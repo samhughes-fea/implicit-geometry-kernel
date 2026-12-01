@@ -15,7 +15,8 @@ edge.
 
 Nodes lie on the section mid-line at each station (the cut's run polylines).
 The skin loop is meshed as one closed ring from the partition boundary nearest
-the trailing edge; it must be closed and have no branches (stringers).
+the trailing edge; it must be closed. Stringers (branches) are strips from a
+foot line to a free edge, surface ``"stringer"``; rib and tip faces ignore them.
 Terminations ride persistent mesh lines (decision 0018): every web foot, every
 partition boundary and every band edge seen anywhere along the span is a line
 round the loop at every station, held between its neighbouring lines where its
@@ -59,10 +60,6 @@ def _graph_signature(graph) -> tuple:
     if chain is None:
         raise PartitionMeshError(
             f"station z={float(graph.z):g}: the skin loop is not closed; the partition mesher needs a closed loop"
-        )
-    if graph.branches:
-        raise PartitionMeshError(
-            f"station z={float(graph.z):g}: branches ({', '.join(b.name for b in graph.branches)}) are not meshed yet"
         )
     return tuple(name for name, _, _ in chain), tuple(sorted(w.name for w in graph.webs))
 
@@ -241,16 +238,22 @@ _TRACK_U = 0.03
 
 
 def _hold_absent(real: list[dict]) -> list[dict]:
-    """Every key at every station: where a key is absent it is held by :func:`_held_u`
-    from the nearest station that has it."""
+    """Every key at every station: where a key is absent it is held by :func:`_held_u`.
+
+    Held lines are carried one station at a time, outwards from where they are
+    real: each takes its fraction of the gap between its neighbours at the
+    station next to it, where every line (real or already held) is known. So a
+    held line keeps its place among lines that are born after it ends, not
+    only among lines that existed with it.
+    """
     n = len(real)
     lines = [dict(at) for at in real]
-    for key in sorted({k for at in real for k in at}, key=repr):
-        have = [j for j in range(n) if key in real[j]]
-        for j in range(n):
-            if key not in real[j]:
-                r = min(have, key=lambda i: abs(i - j))
-                lines[j][key] = _held_u(real[r], real[j], key)
+    for order in (range(1, n), range(n - 2, -1, -1)):
+        for j in order:
+            ref = lines[j - 1] if order.step == 1 else lines[j + 1]
+            missing = sorted((u, repr(k), k) for k, u in ref.items() if k not in lines[j])
+            for _u, _r, key in missing:
+                lines[j][key] = _held_u(ref, lines[j], key)
     return lines
 
 
@@ -335,19 +338,23 @@ def _held_u(ref: dict, here: dict, key) -> float:
     hi_here = here[hi_k] if hi_k is not None else 1.0
     if hi_here < lo_here:  # the upper neighbour is the ring start, reached going round
         hi_here += 1.0
-    return _wrap(lo_here + frac * (hi_here - lo_here))
+    v = lo_here + frac * (hi_here - lo_here)
+    # Not :func:`_wrap`: a held line just short of the ring end would snap onto
+    # the ring start, at the other end of the ring from its neighbours.
+    return v if v < 1.0 else v - 1.0
 
 
-def _ring_breaks(at: dict) -> list:
+def _ring_breaks(at: dict, held: frozenset = frozenset()) -> list:
     """``[(key, u)]`` round the ring from ``("end", 0)`` to ``("end", 1)``.
 
-    A line within :data:`_U_TOL` of the ring start sits on it; ties sort by key
-    so the order is the same at every station.
+    A real line within :data:`_U_TOL` of the ring start sits on it (a held
+    line keeps its place between its neighbours); ties sort by key so the
+    order is the same at every station.
     """
     items = []
     for key, u in at.items():
         u = float(u)
-        if u <= _U_TOL or u >= 1.0 - _U_TOL:
+        if key not in held and (u <= _U_TOL or u >= 1.0 - _U_TOL):
             u = 0.0
         items.append((key, u))
     items.sort(key=lambda kv: (kv[1], repr(kv[0])))
@@ -543,10 +550,13 @@ def partition_mesh(geo, *, h: float, zs: Sequence[float] | None = None,
     # unbroken run. A web that ends on a station (a birth or death anchor) is
     # taken from the section a hair inside its span there, so its strip reaches
     # that station.
-    web_names = sorted({w.name for g in graphs for w in g.webs})
+    # Stringers (graph branches) are meshed as webs with one foot: a strip from
+    # their foot line to a free edge, surface ``"stringer"``.
+    web_names = sorted({w.name for g in graphs for w in (*g.webs, *g.branches)})
+    kind_of = {b.name: "stringer" for g in graphs for b in g.branches}
     web_src: dict = {}  # (station, web) -> (run, skeleton, or None for a run from just inside the span)
     for j, g in enumerate(graphs):
-        for w in g.webs:
+        for w in (*g.webs, *g.branches):
             web_src[(j, w.name)] = (w, skeletons[j])
     for name in web_names:
         js = [j for j in range(n_st) if (j, name) in web_src]
@@ -565,7 +575,7 @@ def partition_mesh(geo, *, h: float, zs: Sequence[float] | None = None,
                     gd = geo.section_at(z_list[j] + side * bay * 10.0 ** -k).shell_graph()
                 except Exception:  # noqa: BLE001 - a cut that fails there (BG-062): try nearer, else stop
                     continue
-                run = next((w for w in gd.webs if w.name == name), None)
+                run = next((w for w in (*gd.webs, *gd.branches) if w.name == name), None)
                 if run is not None:
                     web_src[(j, name)] = (run, None)
                     break
@@ -619,7 +629,8 @@ def partition_mesh(geo, *, h: float, zs: Sequence[float] | None = None,
     # lines, at the same fraction of the gap, as at the nearest station with
     # the feature; so it moves with the loop and never crosses its neighbours.
     lines = _hold_absent([{**foot_lines[j], **real[j]} for j in range(n_st)])
-    ring_breaks = [_ring_breaks(at) for at in lines]
+    held = [frozenset(lines[j]) - frozenset(foot_real[j]) - frozenset(real[j]) for j in range(n_st)]
+    ring_breaks = [_ring_breaks(at, held[j]) for j, at in enumerate(lines)]
     keys0 = [k for k, _ in ring_breaks[0]]
     for j in range(1, n_st):
         if [k for k, _ in ring_breaks[j]] != keys0:
@@ -627,19 +638,29 @@ def partition_mesh(geo, *, h: float, zs: Sequence[float] | None = None,
                 f"the skin loop's mesh lines change order or number at z={z_list[j]:g}"
             )
     # Lines that meet (two feet on one point, or a foot on the ring start) share
-    # a node; they must meet at every station or at none.
+    # a node; they must meet at every station where both are real or at none.
+    # A held line follows that choice: squeezed between converging neighbours it
+    # may come within the tolerance of one without meeting it.
     n_ring = len(keys0) - 1
-    shut = [[ring_breaks[j][k + 1][1] - ring_breaks[j][k][1] <= _U_TOL for k in range(n_ring)] for j in range(n_st)]
-    for j in range(1, n_st):
-        if shut[j] != shut[0]:
-            raise PartitionMeshError(
-                f"two of the skin loop's mesh lines meet at some stations but not at z={z_list[j]:g}"
-            )
-    ring_counts = [0 if shut[0][k] else 1 for k in range(n_ring)]
+    shut = [False] * n_ring
+    for k in range(n_ring):
+        seen = None
+        for j in range(n_st):
+            a, b = ring_breaks[j][k], ring_breaks[j][k + 1]
+            if a[0] in held[j] or b[0] in held[j]:
+                continue
+            here = b[1] - a[1] <= _U_TOL
+            if seen is not None and here != seen:
+                raise PartitionMeshError(
+                    f"two of the skin loop's mesh lines meet at some stations but not at z={z_list[j]:g}"
+                )
+            seen = here
+        shut[k] = bool(seen) if seen is not None else ring_breaks[0][k + 1][1] - ring_breaks[0][k][1] <= _U_TOL
+    ring_counts = [0 if shut[k] else 1 for k in range(n_ring)]
     for j, lp in enumerate(loops):
         b = ring_breaks[j]
         for k in range(n_ring):
-            if not shut[0][k]:
+            if not shut[k]:
                 span = float(np.interp(b[k + 1][1], lp.u, lp.w) - np.interp(b[k][1], lp.u, lp.w))
                 ring_counts[k] = max(ring_counts[k], int(math.ceil(span - 1e-9)))
     # A coarse h must still leave a closed loop that a rib or the tip closure
@@ -765,7 +786,7 @@ def partition_mesh(geo, *, h: float, zs: Sequence[float] | None = None,
             ecc = 0.5 * (float(r0.eccentricity_m) + float(r1.eccentricity_m))
             for i in range(len(a) - 1):
                 elements.append((a[i], a[i + 1], b[i + 1], b[i]))
-                rows.append((name, "web", th, ecc, tuple(r0.layers), tuple(r0.layer_thicknesses_m), j,
+                rows.append((name, kind_of.get(name, "web"), th, ecc, tuple(r0.layers), tuple(r0.layer_thicknesses_m), j,
                              z_list[j], z_list[j + 1], name, "partition"))
 
     n_source = len(nodes)
@@ -784,7 +805,7 @@ def partition_mesh(geo, *, h: float, zs: Sequence[float] | None = None,
             caps.append(("tip_closure", str(tip.name), str(tip.partition), t_tip, (str(tip.partition),)))
         if not caps:
             continue
-        cells = _cells(ids, j, webs_at[j])
+        cells = _cells(ids, j, [w for w in webs_at[j] if w not in kind_of])
         for surface, label, part, th, layers in caps:
             for k, cell in enumerate(cells):
                 ring = np.asarray([nodes[i] for i in cell], float)
@@ -803,7 +824,8 @@ def partition_mesh(geo, *, h: float, zs: Sequence[float] | None = None,
                     if len(set(tri_ids)) < 3:
                         continue
                     a3, b3, c3 = (nodes[i] for i in tri_ids)
-                    if np.linalg.norm(np.cross(b3 - a3, c3 - a3)) <= 1e-12 * max(1.0, chords[j]) ** 2:
+                    longest = max(np.linalg.norm(b3 - a3), np.linalg.norm(c3 - b3), np.linalg.norm(a3 - c3))
+                    if np.linalg.norm(np.cross(b3 - a3, c3 - a3)) <= 1e-9 * longest * longest:
                         continue  # a sliver on three collinear ring nodes (a straight web's row)
                     elements.append(tuple(tri_ids))
                     rows.append((f"{label}:cell_{k}", surface, th, 0.0, layers, (th,), j, z, z, part, "interior"

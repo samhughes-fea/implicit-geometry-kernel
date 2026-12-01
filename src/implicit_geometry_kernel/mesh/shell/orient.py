@@ -116,8 +116,8 @@ def _oriented(nodes: np.ndarray, elements: list[tuple[int, ...]], surface: Seque
     skin elements share, then each connected sheet takes the sign for which
     ``sum(A_e . (x_e - c))`` is positive (``A_e`` area vector, ``c`` any point
     of the station): for a closed section that sum is twice its area with
-    outward normals, whatever the section's concavity. Webs: towards the
-    trailing edge of their station. Ribs and the tip closure: along +z.
+    outward normals, whatever the section's concavity. Webs and stringers:
+    towards the trailing edge of their station. Ribs and the tip closure: along +z.
     """
     out = list(elements)
     flipped = [0] * len(out)
@@ -186,7 +186,7 @@ def _oriented(nodes: np.ndarray, elements: list[tuple[int, ...]], surface: Seque
         if flux < 0.0:
             for i in sheet:
                 flip(i)
-    webs = [i for i, s in enumerate(surface) if s == "web"]
+    webs = [i for i, s in enumerate(surface) if s in ("web", "stringer")]
     areas, means = _areas_means(nodes, out, webs)
     if len(webs):
         station_z = z_st[np.argmin(np.abs(means[:, 2:3] - z_st), axis=1)]

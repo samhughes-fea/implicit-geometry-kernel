@@ -85,7 +85,7 @@ entries are from a retired repo-root log.
 | [BG-059](#bg-059) | Cap edges given on the outer surface move outward where the pressure side is above the chord line | Fixed (#124) |
 | [BG-060](#bg-060) | `offset_rings` moves vertices outward on thin cambered sections | Fixed (#124) |
 | [BG-061](#bg-061) | `_tilted_feet` comment states the opposite tilt sense | Fixed (#124) |
-| [BG-062](#bg-062) | `shell_graph()` fails just before a web leaves the section on `3C-F-LE` | Open |
+| [BG-062](#bg-062) | `shell_graph()` fails just before a web leaves the section on `3C-F-LE` | Fixed |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
 cylinder cluster, pressure-skin holes, ParaView RGB, IEA 15 wrap, IEA 3.4
@@ -1451,8 +1451,9 @@ itself succeeds; `_mid_surface` in `blade/shell_graph_build.py` takes the max ov
 every wall. Found by the partition mesher, which samples the section just inside a
 web's end to reach its end station (decision 0018).
 
-**Root cause.** Not traced. Likely the cap builder emits an empty cap window when
-the web it anchors to is about to drop, instead of dropping the cap piece.
+**Root cause.** In that window the cap window of the dying web has closed and the
+cap strip has an empty midline, but `loft_cut` still made a `SectionWall` of it.
 
-**Workaround.** `partition_mesh` skips a failing sample and ends the web strip at
-the last station that has it. **Open.**
+**Fix.** `loft_cut` skips a strip with fewer than two midline points: a closed cap
+is not a wall. `tests/test_shell_graph.py::test_a_closed_cap_window_is_not_a_wall_bg062`.
+The partition mesher keeps skipping any failing sample near a web end. **Fixed.**

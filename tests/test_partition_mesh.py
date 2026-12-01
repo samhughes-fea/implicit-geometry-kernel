@@ -139,12 +139,25 @@ def test_unknown_band_host_is_rejected():
         partition_mesh(geo, h=0.2, zs=[0.0, 4.0], sub_partitions=[SubPartition("x", "nope", (0.1, 0.2), 0.01)])
 
 
-def test_branches_are_refused_for_now():
+def test_stringers_are_strips_from_their_foot_to_a_free_edge():
+    """Branches mesh as webs with one foot (surface "stringer"); a partial-span one stops on its end stations."""
     from implicit_geometry_kernel import Stringer
+    from implicit_geometry_kernel.mesh.shell import check_shell_mesh
 
-    geo = _blade(stringers=[Stringer("stiff", 0.6, 0.004, 0.02)])
-    with pytest.raises(PartitionMeshError, match="branches"):
-        partition_mesh(geo, h=0.2, zs=[0.0, 4.0])
+    geo = _blade("2D-F-LC-2R", stringers=[Stringer("a", 0.6, 0.004, 0.02, extent=(1.0, 3.0)),
+                                          Stringer("b", 0.75, 0.004, 0.015, side="suction")])
+    mesh = partition_mesh(geo, h=0.25)
+    assert check_shell_mesh(mesh) == []
+    for name, (z0, z1) in {"a": (1.0, 3.0), "b": (0.0, 4.0)}.items():
+        idx = [i for i, p in enumerate(mesh.partition) if p == name]
+        assert idx and {mesh.surface[i] for i in idx} == {"stringer"}
+        assert min(mesh.z0[i] for i in idx) == pytest.approx(z0)
+        assert max(mesh.z1[i] for i in idx) == pytest.approx(z1)
+    # Each stringer row starts on a skin node: its foot is a loop line.
+    skin_nodes = {k for e, s in zip(mesh.elements, mesh.surface) if s == "skin" for k in e}
+    for e, s in zip(mesh.elements, mesh.surface):
+        if s == "stringer":
+            assert len(set(e) & skin_nodes) == 2
 
 
 def test_bad_size_is_rejected():
@@ -183,12 +196,17 @@ def test_auto_is_the_default_and_needs_sizing_by_h_alone():
     assert "partition" not in sheet(shell_mesh(geo, h=0.2, refine=[(1.0, 2.0, 0.1)]))
 
 
-def test_auto_falls_back_to_the_ruled_mesh_where_the_partition_mesher_refuses():
-    from implicit_geometry_kernel import Stringer
+def test_auto_falls_back_to_the_ruled_mesh_where_the_partition_mesher_refuses(monkeypatch):
+    import sys
 
-    geo = _blade(stringers=[Stringer("stiff", 0.6, 0.004, 0.02)])
-    band = SubPartition("x", BAND_HOST, (0.1, 0.2), 0.01)
-    mesh = shell_mesh(geo, h=0.2, zs=[0.0, 2.0, 4.0], method="auto", sub_partitions=[band])
+    pm = sys.modules["implicit_geometry_kernel.mesh.shell.partition_mesh"]
+
+    def refuse(*_a, **_k):
+        raise PartitionMeshError("refused for the test")
+
+    geo = _blade()
+    monkeypatch.setattr(pm, "partition_mesh", refuse)
+    mesh = shell_mesh(geo, h=0.2, zs=[0.0, 2.0, 4.0], method="auto")
     assert "partition" not in set(mesh.constructor)
     with pytest.raises(PartitionMeshError):
         shell_mesh(geo, h=0.2, zs=[0.0, 2.0, 4.0], method="partition")

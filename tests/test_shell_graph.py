@@ -392,3 +392,16 @@ def test_wall_mid_matches_graph_run_interiors(key):
         p = run.points[len(run.points) // 2].reshape(1, 3)
         worst = max(worst, abs(float(mid.evaluate(p).phi[0])))
     assert worst < 5e-4, f"{key} worst |phi| at loop-run interiors: {worst}"
+
+
+def test_a_closed_cap_window_is_not_a_wall_bg062():
+    """BG-062: just before an aft web leaves the section its cap window closes; the cut must not carry an empty cap."""
+    from implicit_geometry_kernel import Airfoil, BladeGeometry, Station
+
+    foil = Airfoil.naca4("0018")
+    stations = [Station(0.0, 1.0, foil, twist=5.0, pitch_axis=0.3), Station(4.0, 0.7, foil, twist=0.0, pitch_axis=0.3)]
+    geo = BladeGeometry(stations, "3C-F-LE-4R", 0.004, spar_cap_thickness=0.008,
+                        shear_web_thickness=0.004, pivot_fraction=0.3)
+    cut = geo.section_at(3.0503)
+    assert all(len(w.xy) >= 2 for w in cut.walls)
+    assert cut.shell_graph().closed_loop_chain() is not None

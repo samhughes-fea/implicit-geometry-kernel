@@ -456,6 +456,10 @@ class LoftCutMixin:
         walls = []
         for s in strips:
             pts = place(s.midline_twisted_pitch_axis_blade_frame)
+            if len(pts) < 2:
+                # A cap whose window has closed (its web is about to leave the
+                # section) has no midline; it is not a wall (BG-062).
+                continue
             side = s.skin_side or s.surface
             side = None if side is None else side.replace("_surface", "")
             bonds = {}

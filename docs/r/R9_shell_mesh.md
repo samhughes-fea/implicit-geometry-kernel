@@ -308,14 +308,16 @@ construction is not derived here; it is kept for one release after the switch
 
 1. Stations by (R9.1)–(R9.3), plus every rib; the cut's shell graph at each; the
    span split by (R9.10).
-2. Check that the loop has the same partitions at every station, is closed and has
-   no branches; otherwise fall back to the ruled-strip mesher.
+2. Check that the loop is closed at every station; otherwise fall back to the
+   ruled-strip mesher. Partitions may appear, vanish or renumber along the span
+   (decision 0018); stringers are meshed as strips from their foot to a free edge.
 3. Build the ring of each station from the TE partition boundary, with its graded
    edge measure (R9.4)–(R9.7).
 4. Collect the mesh lines: web feet (from the web's skeleton junctions, or projected
    from a section just inside the span where a web ends on a station), partition
-   boundaries with no foot, band edges; hold absent feet by (R9.9). Check order
-   and meeting at every station.
+   boundaries with no foot, band edges; hold every absent line by (R9.9), carried
+   one station at a time from its neighbour station. Check order at every station,
+   and meeting at every station where both lines are real.
 5. Count each ring segment and web segment by (R9.8); add edges until the loop has
    at least 8.
 6. Place nodes; join rows into quads with data (R9.11).
@@ -341,9 +343,9 @@ construction is not derived here; it is kept for one release after the switch
 
 ## 6. Limits
 
-1. **Same loop everywhere.** The partition mesher needs the skin loop's partitions
-   to be the same at every station, a closed loop and no branches (stringers); a
-   web may start and stop once. Other blades use the ruled-strip mesher.
+1. **Mesh lines keep their order.** The partition mesher needs a closed loop and
+   its mesh lines in the same order at every station; a web may start and stop
+   once. Other blades use the ruled-strip mesher.
 2. **Span sagitta.** (R9.15) is applied by the ruled-strip mesher only. The
    partition mesher grades the span by the chordwise edge (R9.10), so a leading or
    trailing edge that curves strongly along the span between anchors is not checked

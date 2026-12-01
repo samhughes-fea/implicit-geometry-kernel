@@ -388,17 +388,10 @@ From a key to the walls at one station (`multicell_from_layout`, `MultiCellSecti
 
 ## 7. Verification
 
-| Result | Check | Where |
-|---|---|---|
-| (R5.1), (R5.2) | 40 cores and 120 keys, equal to the set built from the rules; six malformed keys refused | [section example 04](../../examples/section/04_layout_construction/README.md), check 1 |
-| (R5.3) | Ladders from 5A, 5B, 5C, 5D; cap run-out keeps webs, anchoring and ribs | example 04, check 2 |
-| (R5.4) | Default stations for one to five webs | example 04, check 3 |
-| (R5.5), (R5.7), (R5.9) | Skin, cap and web fields along exact normals against $\max(-d, d - t_s)$, $\max(t_s - d, d - t_s - h)$ and $|s| - t_w/2$: $6.2\times10^{-17}$; web feet on $\phi_I = 0$ to $3.5\times10^{-18}$ | example 04, check 4 |
-| (R5.11) | Flapwise axes at the twist from the chord normal for $-10°$ to $30°$: $3.1\times10^{-16}$ rad | example 04, check 5 |
-| (R5.13)–(R5.15) | Bands of D, C and B equal the rule | example 04, check 6 |
-| (R5.16)–(R5.18) | LC, LE and PA stations on a tapered planform; PA lattice | example 04, check 7 |
-| (R5.2), all walls | Counts of webs, caps and cells of all 40 cores; cells tile the skin mid-surface | [section example 01](../../examples/section/01_layout_catalogue/README.md) |
-| (R5.1)–(R5.3) | Registry, step-down and run-out | `tests/catalogue/test_registry.py`, `tests/section/test_layout_step_down_cascade.py` |
+Every result of this document is checked in [V1, Section
+3.5](../v/V1_analytic_checks.md#35-r5--section-layout), which lists for each one the
+closed form or independent computation it is checked against, the largest error
+measured, the bound CI asserts, and the example check or test that runs it.
 
 ```{figure} ../../examples/section/04_layout_construction/figures/layout_construction.png
 :alt: Left, the walls of a 2D-F section on a NACA 2418 in the chord frame; right, web stations for LC, LE and PA anchoring on a tapered planform
@@ -412,8 +405,6 @@ local chord (R5.16), from the leading edge (R5.17) and from the pitch axis (R5.1
 the second LE and PA webs leave the section near the tip. Drawn by
 `examples/section/04_layout_construction/layout_construction.py`.
 ```
-
-These checks move to [V1](../v/index.md) when it is written.
 
 ## 8. References
 

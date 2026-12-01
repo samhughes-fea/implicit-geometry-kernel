@@ -1,0 +1,210 @@
+# V1 · Analytic checks
+
+## 1. Purpose
+
+Every result that the [R manual](../r/index.md) derives is evaluated here against a
+closed form, an exact identity or an independent computation. This document is the
+register of those checks: for each numbered result, what it is checked against, the
+largest error measured, the bound that CI asserts, and where the check lives.
+
+R documents link to the section here that checks them (Section 7 of each R
+document), and each section here links back to the R document.
+
+## 2. How the checks run
+
+Each R document has one checks example under `examples/`. The script computes every
+check, prints the measured error, asserts a bound and draws the R document's figure.
+The `examples` job of [tests.yml](../../.github/workflows/tests.yml) runs every
+example script on every pull request and on `main`
+(`python scripts/run_examples.py`), so a failed assertion fails CI. Checks that need
+many cases, or random ones, are unit tests in the `pytest` job.
+
+The columns of the tables below are:
+
+- **Measured.** The largest error printed by the script on `main` at 914ca3d
+  (2026-12-01), or "exact" where the check is an equality.
+- **Asserted.** The bound in the script's `assert`. A bound is looser than the
+  measured value so that round-off on another platform does not fail CI; the
+  measured value is what the code achieves.
+- **Where.** The example and check number, or the test.
+
+Errors are absolute and in metres unless stated. "Of $c$" is relative to chord;
+"relative" is relative to the exact value.
+
+## 3. Checks by R document
+
+### 3.1 R1 · Coordinate frames and twist
+
+[R1](../r/R1_frames.md). Examples: [frames 01](../../examples/frames/01_frames_and_twist/README.md),
+[frames 02](../../examples/frames/02_frame_triad/README.md).
+
+| Result | Check | Measured | Asserted | Where |
+|---|---|---|---|---|
+| (R1.1)–(R1.7) | Aerofoil → S → B → aerofoil returns every point, twist −90° to 90° | $6.7\times10^{-16}$ m | $10^{-12}$ m | frames 01, check 1 |
+| (R1.10) | $\mathbf{P}\mathbf{Q}(\theta)\mathbf{P}=\mathbf{Q}(-\theta)$ | exact | $10^{-15}$ | frames 02, check 1 |
+| (R1.12) | Twisted cut equals the rotated untwisted cut; positive $\tau$ is nose up | $6.7\times10^{-16}$ m; $5.6\times10^{-16}$ in direction | $10^{-6}c$; $10^{-6}$ | frames 02, check 2; frames 01, check 3 |
+| (R1.14) | Force transforms: round trip and magnitude | exact | test | `tests/frames/unit/test_coordinate_force_transforms.py` |
+| (R1.16) | Moments from rotated points equal the transform at eight twists (CF-004) | round-off | $10^{-12}$ | `tests/frames/unit/test_moments_rotate_with_points.py` |
+| (R1.19)–(R1.22) | Second-moment transform against integration of the rotated outline | $1.0\times10^{-15}$ of $I_{xx}+I_{yy}$ | $10^{-10}$ | frames 01, check 2; `tests/frames/unit/test_second_moments_rotate_with_points.py` |
+| (R1.19)–(R1.22) | Invariants $I_{xx}+I_{yy}$ and $I_{xx}I_{yy}-I_{xy}^2$ | $9.9\times10^{-16}$ relative | $10^{-12}$ | frames 02, check 4 |
+| (R1.24) | Parallel-axis residual | $2\times10^{-16}$ of $I_{xx}+I_{yy}$ | $10^{-12}$ | frames 02, check 3 |
+
+### 3.2 R2 · Aerofoil parametrisation and families
+
+[R2](../r/R2_aerofoils.md). Example: [blade 17](../../examples/blade/17_aerofoil_construction/README.md).
+
+| Result | Check | Measured | Asserted | Where |
+|---|---|---|---|---|
+| (R2.6) | Closed-TE coefficient $-(a_0+a_1+a_2+a_3) = -0.1036$; open TE $2h(1) = 0.021\,t$ | $<5\times10^{-5}$ | $5\times10^{-5}$ | blade 17, check 1 |
+| (R2.7), (R2.8) | NACA 2412: maximum camber 0.02 at $x = 0.4$, `max_thickness` 0.12 | 0.02000 at 0.403; 0.12001 | $2\times10^{-5}$, $5\times10^{-3}$ in $x$; $5\times10^{-5}$ | blade 17, check 2 |
+| (R2.9) | Surfaces are the mean line offset by $h$ along its normal | $1.1\times10^{-16}$ | $10^{-12}$ | blade 17, check 3 |
+| (R2.16) | `Airfoil.cst` against (R2.16); TE gap; equal weights symmetric | $1.5\times10^{-5}$ of $c$; exact; exact | $2\times10^{-4}$; $10^{-12}$; $10^{-12}$ | blade 17, check 4 |
+| (R2.12) | Join $r$ against Abbott and von Doenhoff's table | $3\times10^{-4}$ | $5\times10^{-4}$ | blade 17, check 5 |
+| (R2.11), (R2.13) | 5-digit mean lines, $P = 1$ to 5 and three design lifts; NACA 23012 peak 0.0184 at 0.15; reflexed line; 6-series camber independent of $t$ | $10^{-15}$ | test | `tests/test_naca_mean_lines.py`; blade 17, check 5 ($2\times10^{-4}$) |
+| (R2.20), (R2.21) | Scaled $t/c$; flatback gap; symmetric CST | $10^{-3}$ relative | test | `tests/test_airfoil_families.py` |
+| R2, Section 4 | Selig and Lednicer files read back to the section written | exact | test | `tests/test_airfoil_families.py` |
+
+### 3.3 R3 · Planform and span laws
+
+[R3](../r/R3_span_laws.md). Example: [blade 18](../../examples/blade/18_pchip_span_laws/README.md).
+
+| Result | Check | Measured | Asserted | Where |
+|---|---|---|---|---|
+| (R3.4)–(R3.9) | `PchipLaw` against SciPy's `PchipInterpolator`, value and slope, 300 random knot sets | $7.5\times10^{-14}$ | $10^{-10}$ | blade 18, check 1 |
+| (R3.10) | Collinear, unequally spaced knots stay on the line | $1.7\times10^{-16}$ | $10^{-15}$ | blade 18, check 2 |
+| (R3.8), (R3.11) | 300 monotone knot sets with plateaus: slope ratio, decrease, bay overshoot | 2.86; $1.8\times10^{-15}$; $8.9\times10^{-16}$ | 3; $10^{-12}$; $10^{-12}$ | blade 18, check 3 |
+| (R3.6) | Slope continuous at every knot | $8.6\times10^{-10}\ \mathrm{m^{-1}}$ | $10^{-7}$ | blade 18, check 4 |
+| (R3.12), (R3.13) | Leave-one-out error at a smooth maximum equals $\tfrac12\kappa h^2$, 21–81 stations; 41 refused, 61 accepted | 1.5 % | 2 % | blade 18, check 5 |
+| (R3.15)–(R3.18) | Morph weight $s = w$; rescale $\lambda \ge 1$; peak $t/c$; TE gap follows each rule's weight | exact; 1.000001; $2.8\times10^{-17}$; $8.7\times10^{-17}$ | $10^{-15}$; $\ge 1$; $10^{-12}$; $10^{-12}$ | blade 18, check 6 |
+| Section 3.8 | `auto`, `pchip` and `linear` choices; refusals | exact | test | `tests/test_pchip_span_laws.py` |
+| (R3.18) | A blunt TE gap survives the loft; vectorised morph equals the scalar one | exact | test | `tests/test_loft.py::test_interpolate_preserves_blunt_te_gap`, `tests/test_naca_mean_lines.py` |
+
+### 3.4 R4 · Signed distance fields and constructive solid geometry
+
+[R4](../r/R4_sdf_csg.md). Example: [sdf 03](../../examples/sdf/03_distance_and_csg/README.md).
+The reference distance is to a boundary sampled at $4\times10^5$ points, so the
+measured error of an exact field is the sampling spacing.
+
+| Result | Check | Measured | Asserted | Where |
+|---|---|---|---|---|
+| (R4.3)–(R4.9) | Circle, box, rounded box, oriented box, capsule, star polygon against the sampled distance; half-plane exact | $4.6\times10^{-6}$ (box); 0 (half-plane) | $10^{-5}$; $10^{-15}$ | sdf 03, check 1 |
+| (R4.10) | Ellipse against the sampled distance (SD-001) | $1.2\times10^{-7}$ | $10^{-5}$ | sdf 03, check 1; `tests/sdf/test_sd_fixes.py` |
+| (R4.11)–(R4.13) | Union, intersection, difference of a disk and a box: exact side; on the bound side $\lvert\phi\rvert/\lvert d\rvert \le 1$ and signs agree | $2.8\times10^{-6}$; ratio 1.000000 | $10^{-5}$; $1 + 10^{-5}$ | sdf 03, check 2 |
+| (R4.14) | A min/max/offset tree is 1-Lipschitz, $2\times10^4$ random pairs | ratio 1.000000 | $1 + 10^{-12}$ | sdf 03, check 2 |
+| (R4.15)–(R4.17) | Dilation, erosion and shell of an L-shaped polygon against independent level sets | $3.0\times10^{-7}$; shell exact | $10^{-5}$; $10^{-15}$ | sdf 03, check 3 |
+| (R4.19)–(R4.21) | Smooth union: equals min beyond the band, $k/4$ below at $a = b$, slope continuous, 1-Lipschitz | 0; exact; $5\times10^{-5}$; 1.000000 | $10^{-15}$; $10^{-12}$; $10^{-4}$; $1+10^{-12}$ | sdf 03, check 4 |
+| (R4.22), (R4.23) | Rotate-then-translate equals the oriented box; uniform scaling; anisotropic scaling 1-Lipschitz with correct sign | 0; 0; 0.9998 | $10^{-15}$; $10^{-15}$; $1+10^{-12}$ | sdf 03, check 5 |
+| (R4.27), (R4.28) | One projection step lands on a circle; circle–line crossing converges quadratically | $4\times10^{-10}$; $1.1\times10^{-16}$ in 3 steps | $10^{-9}$; $10^{-12}$ | sdf 03, check 6 |
+| (R4.29)–(R4.31) | Offset box contains its region (SD-002); two circles 0.05 apart give two loops (SD-003); one circle one loop on $\phi = 0$ | contained; 2; $3.2\times10^{-14}$ | contained; 2; $10^{-8}$ | sdf 03, check 7; `tests/sdf/test_sd_fixes.py` |
+| (R4.24) | Ids of union, intersection, priority union and tags | exact | test | `tests/sdf/test_field_meta.py` |
+| (R4.25) | Lofted polygon field against the station polygon; Newton on the lofted field | exact | test | `tests/sdf/test_lofted_solve.py` |
+| (R4.9) | Primitive values, signs and polygon winding | exact | test | `tests/section/test_primitives.py` |
+
+### 3.5 R5 · Section layout
+
+[R5](../r/R5_section_layout.md). Examples: [section 04](../../examples/section/04_layout_construction/README.md),
+[section 01](../../examples/section/01_layout_catalogue/README.md).
+
+| Result | Check | Measured | Asserted | Where |
+|---|---|---|---|---|
+| (R5.1), (R5.2) | 40 cores and 120 keys equal the set built from the rules; six malformed keys refused | exact | equality | section 04, check 1 |
+| (R5.3) | Step-down ladders from 5A, 5B, 5C, 5D; cap run-out keeps webs, anchoring and ribs | exact | equality | section 04, check 2 |
+| (R5.4) | Default web stations for one to five webs | exact | $10^{-8}$ | section 04, check 3 |
+| (R5.5), (R5.7), (R5.9) | Skin, cap and web fields along exact normals against their slab and strip formulas; web feet on $\phi_I = 0$ | $6.2\times10^{-17}$; $3.5\times10^{-18}$ | $10^{-12}$; $10^{-6}$ | section 04, check 4 |
+| (R5.11) | Flapwise axis at the twist from the chord normal, $-10°$ to $30°$ | $3.1\times10^{-16}$ rad | $10^{-9}$ rad | section 04, check 5 |
+| (R5.13)–(R5.15) | Bands of families D, C and B equal the rule | exact | $10^{-9}$ m | section 04, check 6 |
+| (R5.16)–(R5.18) | LC, LE and PA web stations on a tapered planform; PA lattice | $2.2\times10^{-16}$ | $10^{-12}$ | section 04, check 7 |
+| (R5.2), all walls | Webs, caps and cells of all 40 cores; cells tile the skin mid-surface | exact | equality | section 01 |
+| (R5.1)–(R5.3) | Registry, step-down and run-out | exact | test | `tests/catalogue/test_registry.py`, `tests/section/test_layout_step_down_cascade.py` |
+
+### 3.6 R6 · Mid-surfaces, cells and the thin-wall idealisation
+
+[R6](../r/R6_midsurfaces_cells.md). Example: [section 05](../../examples/section/05_midsurfaces_cells/README.md).
+
+| Result | Check | Measured | Asserted | Where |
+|---|---|---|---|---|
+| (R6.1) | Depths of the four reference faces | exact | equality | section 05, check 1 |
+| (R6.2) | Skin mid ring at $t/2$ from the outer mould line; no reflex vertex | $8\times10^{-17}$ | $10^{-12}$ | section 05, check 2 |
+| (R6.3)–(R6.6) | $L(d)$ and $A(d)$ for $d \le d^*$; band identity for $t \le d^*$ | 0; $7\times10^{-15}$; $1.1\times10^{-12}$ | $10^{-12}$; $10^{-12}$; $10^{-10}$ | section 05, check 3 |
+| (R6.7) | Trailing-edge retreat $d/\sin(\beta/2)$ | $<10^{-9}$ relative | $10^{-9}$ | section 05, check 4 |
+| (R6.9), (R6.10) | Circle with the $t^3$ term exact; aerofoil thin-wall error slope | exact; slope 2.01 | $10^{-14}$; slope in (1.9, 2.1) | section 05, check 5 |
+| (R6.11), (R6.12) | Cap mid at $t_s + h/2$; cap runs carry $t_s$ and $e = h/2$ | $4\times10^{-17}$ | $10^{-9}$ | section 05, check 6; `tests/test_shell_graph.py` |
+| (R6.13), (R6.14) | Web feet on the mid ring; reach past the inner skin $t_s/(2\cos\gamma)$, $\gamma$ to 22° | $6\times10^{-17}$; $9.6\times10^{-4}$ relative | $10^{-9}$; $10^{-3}$ | section 05, check 7; `tests/section/test_junction_primitives_web_foot.py`, `tests/section/test_web_foot_axis_snap.py` |
+| (R6.15)–(R6.17) | $V$, $E$ and $n+1$ cells for $n = 0$ to 5; cell areas sum to the ring; webs bound two cells, skin arcs one | $2\times10^{-14}$ | $10^{-12}$ | section 05, check 8; section 01 (all 40 cores) |
+
+### 3.7 R7 · Section properties
+
+[R7](../r/R7_section_properties.md). Example: [integration 02](../../examples/integration/02_property_quadrature/README.md).
+Convergence on a real section is in [V2](V2_integration_convergence.md).
+
+| Result | Check | Measured | Asserted | Where |
+|---|---|---|---|---|
+| (R7.1)–(R7.5) | Rectangle off the origin against closed forms; triangle against (R7.2) | $2\times10^{-16}$ | $10^{-15}$ | integration 02, check 1 |
+| (R7.6) | A hole subtracts; two disjoint squares add about the origin | exact | $10^{-14}$; $10^{-13}$ | integration 02, check 2; `tests/integration/test_area_2d_quadtree.py` |
+| (R7.7) | S′ moments equal the moments of the polygon moved to its centroid | $6\times10^{-17}$ | $10^{-15}$ | integration 02, check 3 |
+| (R7.8) | Inscribed $N$-gon area exact; deficit ratio per doubling | exact; 16.00 | $10^{-15}$; (15.9, 16.1) | integration 02, check 4 |
+| (R7.9) | Area, first, second and product moments of a leaf; $I_{xy}$ of an off-axis circle (IN-001) | exact; $1.5\times10^{-16}$ | $10^{-15}$; $10^{-3}I_{xx}$ | integration 02, checks 5 and 7; `tests/integration/test_quadtree_quadrature.py` |
+| (R7.10) | Straight boundaries with one, two and three inside corners | $6\times10^{-17}$ | $10^{-15}$ | integration 02, check 6 |
+| (R7.12), (R7.13) | Every cut leaf at $h$; area and $I_{xx}$ converge as $h^2$ on a circle | slope 2.02 | slope above 1.8; error below $10^{-4}$ | integration 02, check 7 |
+| (R7.14) | Hybrid against quadtree on the walls of a 2D-F section | $1.2\times10^{-3}$ relative | $5\times10^{-3}$ | integration 02, check 8; [V2](V2_integration_convergence.md) |
+
+### 3.8 R8 · Spanwise members and the loft
+
+[R8](../r/R8_loft_members.md). Example: [blade 19](../../examples/blade/19_loft_checks/README.md).
+
+| Result | Check | Measured | Asserted | Where |
+|---|---|---|---|---|
+| (R8.1), (R8.2) | Placed OML against the hand map; inverse and re-placement; area ratio $c^2$ | $4.4\times10^{-16}$ | $10^{-14}$; $10^{-13}$ | blade 19, check 1 |
+| (R8.3) | A 0.4 m chord with a 1 mm skin ($k = 2.5$) equals 0.4 times the 1 m cut; `web_stations_m` kept at $k = 2.5$ (BG-058) | $3.4\times10^{-14}$ relative | $10^{-12}$; $10^{-9}$ m | blade 19, check 2 |
+| (R8.4), (R8.5) | Both feet of a tilted web on its line; one-surface anchors keep their foot | $4.9\times10^{-17}$ | $10^{-12}$ | blade 19, check 3; `tests/test_web_tilt.py`, `tests/test_skeleton.py` |
+| (R8.6) | LE-frozen webs at 0.3 and 0.7 m on a chord tapering 2 m to 1 m | $1.1\times10^{-16}$ | $10^{-12}$ | blade 19, check 4 |
+| (R8.7) | Cap edges within the inward normal offset, including a pressure surface above the chord line (BG-059) | $2.8\times10^{-5}$ | $10^{-4}$ | blade 19, check 5 |
+| (R8.8) | Rib, stringer and ply-drop ends collected | exact | equality | blade 19, check 6 |
+| (R8.9)–(R8.11) | 13 runs of a 3D-F cut at 41 points; web ends on skin samples; pins at the rounded indices | exact | equality | blade 19, check 7; `tests/test_locked_loft.py` |
+| (R8.12)–(R8.16) | Spline exact on a cubic; cylinder curvature; projection of a 0.03 m offset | $2.2\times10^{-16}$; $8.8\times10^{-4}$; $<10^{-4}$ | $10^{-13}$; $2\times10^{-3}$; $10^{-4}$ | blade 19, check 8; `tests/test_partition_patch.py` |
+| (R8.17), (R8.18) | Edge displacement $d\cos(\pi/N)$; no vertex moved outward on NACA 0012, 4412, 4406, 6409 (BG-060) | $8\times10^{-17}$; 0 of 298 | $10^{-14}$; none | blade 19, check 9 |
+
+### 3.9 R9 · Shell mesh generation
+
+[R9](../r/R9_shell_mesh.md). Example: [blade 20](../../examples/blade/20_shell_mesh_checks/README.md).
+Refinement of whole meshes is in [V3](V3_mesh_convergence.md).
+
+| Result | Check | Measured | Asserted | Where |
+|---|---|---|---|---|
+| (R9.1), (R9.2) | Default edge $0.05\,c$; bays for five gaps; anchors kept; largest bay | exact; $0.99\,h$ | $10^{-12}$; $h(1+10^{-9})$ | blade 20, check 1; `tests/test_sizing.py` |
+| (R9.3) | A web leaving the section found by bisection | $10^{-6}$ of span | one drop either side | blade 20, check 2 |
+| (R9.4) | Chord-to-arc height over $\varepsilon$ on circles | 0.988 to 0.999 | within 2 % of 1 | blade 20, check 3 |
+| (R9.5) | Circle: $\kappa R - 1$; a kink gives angle over window | $2.6\times10^{-6}$; 5 % | $10^{-3}$; 5 % | blade 20, check 4 |
+| (R9.6), (R9.7) | Graded edge below the raw edge and 0.25-Lipschitz; measure density | exact; 0.2500 | $10^{-15}$; $0.25+10^{-9}$ | blade 20, check 5 |
+| (R9.8), (R9.9) | $W = 1/0.15$ on a 1 m run, $n = 7$, equal steps; a held line at its fraction | exact | $10^{-12}$ | blade 20, check 6 |
+| (R9.10), (R9.11), (R9.14) | Partition mesh: all skin and web quads, web feet shared, no long bay, no invariant broken | exact | equality | blade 20, check 7; `tests/test_partition_mesh.py`, `tests/test_mesh_invariants.py` |
+| (R9.13) | Skin flux over $2V$; webs face the TE; ribs face $+z$ | 0.997 | $5\times10^{-3}$ | blade 20, check 8; [V3](V3_mesh_convergence.md) |
+| (R9.12) | Rib triangles cover their ring; $V - E + F = 1$; seed spacing and clearance | exact | $10^{-9}$; $\ge r$, $\ge 0.62r$ | blade 20, check 9 |
+
+### 3.10 R10 · Feasibility, drops and failure modes
+
+[R10](../r/R10_feasibility.md). Example: [section 06](../../examples/section/06_feasibility_checks/README.md).
+
+| Result | Check | Measured | Asserted | Where |
+|---|---|---|---|---|
+| (R10.1) | Asked 2, 1, 0 mm; built 2.5, 4, 5 mm; thinner skins build on the floored skin's anchors (SG-040) | exact | equality | section 06, check 1 |
+| (R10.2), (R10.3) | Six cavities, 0.2 to 2 mm, at $0.8c$ of NACA 0006: every outcome equals "a sample lies in the cavity" (SG-038) | exact | equality | section 06, check 2; `tests/section/test_r10_fixes.py` |
+| (R10.4) | 18 columns: crossing error against the bound | $3.5\times10^{-18}$ | $\Delta y/2^{10}$ | section 06, check 3 |
+| (R10.5) | One web of each drop reason, in order | exact | equality | section 06, check 4; `tests/section/test_assemble_web_layout_contract.py`, `tests/section/test_spanwise_web_anchoring.py` |
+| (R10.6) | 2D-F to 1C-F, 3D-F to 2D-F; no web raises | exact | equality | section 06, check 5; `tests/section/test_layout_step_down_cascade.py` |
+| (R10.7), (R10.9) | Full, trimmed and scaled pads; the trimmed pad symmetric, the next sample infeasible | exact | $10^{-12}$ | section 06, check 6 |
+| (R10.8) | Sample counts equal the formula for four band widths | exact | equality | section 06, check 7 |
+| (R10.10)–(R10.12) | Scale factor; a pad with a non-positive band minimum runs out | exact | $10^{-12}$ | section 06, check 8 |
+| (R10.13) | Suction cap clamped to $d(x_r)/2$, pressure cap kept, extent unchanged | exact | equality | section 06, check 9 |
+| (R10.14) | Gate equals $a/2$ for four depths; a fixed band tested at maximum thickness (SG-039, SG-041) | exact | $10^{-15}$ | section 06, check 10; `tests/section/test_spar_cap_runout.py` |
+| R10, Section 3.11 | Flapwise web at 90° twist raises (SG-033); assembly refuses a drop | raises | raises | section 06, check 11 |
+
+## 4. What V1 does not cover
+
+- **Whole-section and whole-blade convergence.** V1 checks formulas on small cases.
+  How properties converge on a real section is [V2](V2_integration_convergence.md);
+  how meshes behave under refinement is [V3](V3_mesh_convergence.md).
+- **Platform drift.** The asserted bounds are absolute. A regression smaller than
+  the gap between measured and asserted would pass V1; the
+  [golden numbers](V4_golden_numbers.md) pin outputs to $10^{-9}$ relative.
+- **Real blades.** [V5](V5_reference_blades.md).

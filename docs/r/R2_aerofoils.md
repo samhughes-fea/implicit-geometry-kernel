@@ -385,16 +385,11 @@ Lednicer files are reordered into Selig order first.
 
 ## 7. Verification
 
-| Result | Check | Where |
-|---|---|---|
-| (R2.6) | $-(a_0+a_1+a_2+a_3) = -0.1036$; open TE $2h(1) = 0.021\,t$ | [blade example 17](../../examples/blade/17_aerofoil_construction/README.md), check 1 |
-| (R2.7), (R2.8) | NACA 2412: maximum camber 0.02000 at $x = 0.40$, `max_thickness` 0.12001 | example 17, check 2 |
-| (R2.9) | Surfaces are the mean line offset by $h$ along its normal, to $1.1\times10^{-16}$ | example 17, check 3 |
-| (R2.16) | `Airfoil.cst` against (R2.16) to $1.5\times10^{-5}$ of chord; TE gap exact; equal weights symmetric | example 17, check 4 |
-| (R2.12) | Join $r$ against the tabulated values to $3\times10^{-4}$ | example 17, check 5 |
-| (R2.11), (R2.13) | 5-digit mean lines equal Abbott and von Doenhoff's to $10^{-15}$ for $P = 1$ to 5 and three design lifts; NACA 23012 peaks at 0.0184, $x = 0.15$; $Q = 1$ is the reflexed line; 6-series camber independent of $t$ | `tests/test_naca_mean_lines.py` |
-| (R2.20), (R2.21) | Scaled $t/c$ to $10^{-3}$ relative; flatback gap; symmetric CST | `tests/test_airfoil_families.py` |
-| Readers, Section 4 | Selig and Lednicer files read back to the section they were written from | `tests/test_airfoil_families.py` |
+Every result of this document is checked in [V1, Section
+3.2](../v/V1_analytic_checks.md#32-r2--aerofoil-parametrisation-and-families), which
+lists for each one the closed form or independent computation it is checked against,
+the largest error measured, the bound CI asserts, and the example check or test that
+runs it.
 
 ```{figure} ../../examples/blade/17_aerofoil_construction/figures/aerofoil_construction.png
 :alt: Top, a NACA 4418 built from its camber line and thickness; bottom, the families the kernel builds and the NACA 23012 mean line against the kernel's
@@ -406,8 +401,6 @@ each family, chord-normalised, and the NACA 23012 mean line from (R2.11) (dashed
 against the kernel's section mid-line (dotted). Drawn by
 `examples/blade/17_aerofoil_construction/aerofoil_construction.py`.
 ```
-
-These checks move to [V1](../v/index.md) when it is written.
 
 ## 8. References
 

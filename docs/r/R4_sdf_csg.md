@@ -610,20 +610,11 @@ keyed by the (hashable) subtree, so a memo can be shared across trees.
 
 ## 7. Verification
 
-| Result | Check | Where |
-|---|---|---|
-| (R4.3)–(R4.9) | Circle, box, rounded box, oriented box, capsule and a star polygon against the distance to a boundary sampled at $4\times10^5$ points: largest difference $4.6\times10^{-6}$, the sampling spacing; half-plane exact | [sdf example 03](../../examples/sdf/03_distance_and_csg/README.md), check 1 |
-| (R4.10) | Ellipse against the sampled distance: $1.2\times10^{-7}$, the sampling spacing | example 03, check 1; Figure R4.1; `tests/sdf/test_sd_fixes.py` |
-| (R4.11)–(R4.13) | Union, intersection and difference of a disk and a box against the true boundary: exact side to $2.8\times10^{-6}$; on the bound side $|\phi|/|d| \le 1$ and signs agree | example 03, check 2 |
-| (R4.14) | A min/max/offset tree is 1-Lipschitz over $2\times10^4$ random pairs | example 03, check 2 |
-| (R4.15)–(R4.17) | Dilation, erosion and shell of an L-shaped polygon against independently built level sets | example 03, check 3 |
-| (R4.19)–(R4.21) | Smooth union equals min beyond the band, sits $k/4$ below it at $a = b$, is 1-Lipschitz, and its slope is continuous at $|a-b| = k$ | example 03, check 4 |
-| (R4.22), (R4.23) | Rotate-then-translate equals the oriented box; uniform scaling exact; anisotropic scaling 1-Lipschitz with correct sign | example 03, check 5 |
-| (R4.27), (R4.28) | One projection step lands on a circle; the circle-line crossing converges quadratically | example 03, check 6; Figure R4.1 |
-| (R4.29)–(R4.31) | The box of an offset of two disjoint boxes contains its region; two circles 0.05 apart extract as two loops; a single circle as one loop on $\phi = 0$ | example 03, check 7; `tests/sdf/test_sd_fixes.py` |
-| (R4.24) | Ids of union, intersection, priority union and tags | `tests/sdf/test_field_meta.py` |
-| (R4.25) | Lofted polygon field against the station polygon; Newton on the lofted field | `tests/sdf/test_lofted_solve.py` |
-| (R4.9) | Primitive values, signs and polygon winding | `tests/section/test_primitives.py` |
+Every result of this document is checked in [V1, Section
+3.4](../v/V1_analytic_checks.md#34-r4--signed-distance-fields-and-constructive-solid-geometry),
+which lists for each one the closed form or independent computation it is checked
+against, the largest error measured, the bound CI asserts, and the example check or
+test that runs it.
 
 ```{figure} ../../examples/sdf/03_distance_and_csg/figures/distance_and_csg.png
 :alt: Four panels: the shortfall of a union field inside the union; the smooth union against min; the ellipse field's error; Newton residuals for a circle-line crossing
@@ -636,8 +627,6 @@ at $a = b$. Bottom left: the error of `sdf_ellipse` against the distance to a
 densely sampled ellipse, at the sampling spacing. Bottom right: residuals of the two-field Newton solve (R4.28). Drawn by
 `examples/sdf/03_distance_and_csg/distance_and_csg.py`.
 ```
-
-These checks move to [V1](../v/index.md) when it is written.
 
 ## 8. References
 

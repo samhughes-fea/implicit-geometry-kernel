@@ -320,20 +320,15 @@ Properties of one section (`compute_section_properties`, backend `"hybrid"`):
 5. **The grid backend** (`SDFGrid.section_properties`) counts cell centres with
    $\phi < 0$. Its error is first order in the grid step, and it is for debugging
    only.
-7. **Cancellation** in (R7.7) for sections far from the origin: see Section 3.3.
+6. **Cancellation** in (R7.7) for sections far from the origin: see Section 3.3.
 
 ## 7. Verification
 
-| Result | Check | Where |
-|---|---|---|
-| (R7.1)–(R7.5) | A rectangle off the origin against closed forms, and a triangle against (R7.2): $2\times10^{-16}$ | [integration example 02](../../examples/integration/02_property_quadrature/README.md), check 1 |
-| (R7.6) | A hole subtracts; two disjoint squares add about the origin | example 02, check 2; `tests/integration/test_area_2d_quadtree.py` |
-| (R7.7) | S′ moments equal the moments of the polygon moved to its centroid: $6\times10^{-17}$ | example 02, check 3 |
-| (R7.8) | Inscribed $N$-gon area exact; deficit ratio 16.00 per doubling | example 02, check 4; Figure R7.1 |
-| (R7.9) | Area, first, second and product moments of a leaf exact; $I'_{xy}$ of an off-axis circle at round-off | example 02, checks 5 and 7; `tests/integration/test_quadtree_quadrature.py` |
-| (R7.10) | Straight boundaries with one, two and three inside corners: exact | example 02, check 6 |
-| (R7.12), (R7.13) | Every cut leaf at $h$; area and $I_{xx}$ converge with slope 2.02 | example 02, check 7; Figure R7.1; `tests/integration/test_quadtree_quadrature.py` |
-| (R7.14) | Hybrid against quadtree on the walls of a 2D-F section: $1.2\times10^{-3}$ | example 02, check 8; [integration example 01](../../examples/integration/01_quadtree_vs_shoelace/README.md) |
+Every result of this document is checked in [V1, Section
+3.7](../v/V1_analytic_checks.md#37-r7--section-properties), which lists for each one
+the closed form or independent computation it is checked against, the largest error
+measured, the bound CI asserts, and the example check or test that runs it.
+Convergence on a full section is in [V2](../v/V2_integration_convergence.md).
 
 ```{figure} ../../examples/integration/02_property_quadrature/figures/property_quadrature.png
 :alt: Left, quadtree leaves on a quarter circle coloured as interior or cut; centre, area and second moment errors falling as h squared; right, the area deficit of an inscribed N-gon against 2 pi squared over 3 N squared
@@ -345,8 +340,6 @@ leaves contribute their rectangle (R7.9), and cut leaves their inside polygon
 Right: the shoelace on an inscribed $N$-gon, against (R7.8). Drawn by
 `examples/integration/02_property_quadrature/property_quadrature.py`.
 ```
-
-These checks move to [V1](../v/index.md) when it is written.
 
 ## 8. References
 

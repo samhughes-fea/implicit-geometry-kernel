@@ -415,17 +415,11 @@ each name's samples over each maximal set of consecutive stations that carry it
 
 ## 7. Verification
 
-| Result | Check | Where |
-|---|---|---|
-| (R8.1), (R8.2) | Placed OML equals the hand map; inverse and re-placement: $4\times10^{-16}$ m; area ratio $c^2$ | [blade example 19](../../examples/blade/19_loft_checks/README.md), check 1 |
-| (R8.3) | A 0.4 m chord with a 1 mm skin ($k = 2.5$) equals 0.4 times the 1 m cut: $3\times10^{-14}$; `web_stations_m` kept at 0.3 and 0.6 m at $k = 2.5$ | example 19, check 2 |
-| (R8.4), (R8.5) | Both feet on the tilted line: $5\times10^{-17}$; one-surface anchors keep their foot | example 19, check 3; `tests/test_web_tilt.py`, `tests/test_skeleton.py` |
-| (R8.6) | LE-frozen webs at 0.3 and 0.7 m on a chord tapering 2 m to 1 m: $10^{-16}$ m | example 19, check 4 |
-| (R8.7) | Both sides within $10^{-4}$ of the inward normal offset, including a pressure surface above the chord line | example 19, check 5 |
-| (R8.8) | Rib, stringer and ply-drop ends collected | example 19, check 6 |
-| (R8.9)–(R8.11) | 13 runs of a 3D-F cut at 41 points; web ends on skin samples; pins at the rounded indices | example 19, check 7; `tests/test_locked_loft.py`; [blade example 12](../../examples/blade/12_locked_loft_zones/README.md) |
-| (R8.12)–(R8.16) | Spline exact on a cubic; cylinder curvature within $9\times10^{-4}$; projection recovers a 0.03 m offset | example 19, check 8; `tests/test_partition_patch.py` |
-| (R8.17), (R8.18) | Edge displacement $d\cos(\pi/N)$ to $10^{-16}$; no vertex moved outward on NACA 0012, 4412, 4406, 6409 | example 19, check 9 |
+Every result of this document is checked in [V1, Section
+3.8](../v/V1_analytic_checks.md#38-r8--spanwise-members-and-the-loft), which lists
+for each one the closed form or independent computation it is checked against, the
+largest error measured, the bound CI asserts, and the example check or test that
+runs it.
 
 ```{figure} ../../examples/blade/19_loft_checks/figures/loft_checks.png
 :alt: Top left, a unit aerofoil, the same scaled about the pitch axis, and twisted and offset; top right, three tilted webs through their pivots on a symmetric section; bottom left, the patch curvature on a cylinder against the exact value; bottom right, a NACA 4406 offset inward by vertex normals
@@ -437,8 +431,6 @@ $p = 0.3$, $\tau = 12^\circ$ and an offset. Top right: webs tilted about $(f, 0)
 Bottom right: the vertex-normal offset (R8.17) of a NACA 4406; every vertex moves
 inward although the vertex mean lies outside the section. Drawn by `examples/blade/19_loft_checks/loft_checks.py`.
 ```
-
-These checks move to V1 when it is written.
 
 ## 8. References
 

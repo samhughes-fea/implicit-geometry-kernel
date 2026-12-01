@@ -369,16 +369,11 @@ The cells of one station (`build_cell_wall_loops`):
 
 ## 7. Verification
 
-| Result | Check | Where |
-|---|---|---|
-| (R6.1) | Depths for the four reference faces | [section example 05](../../examples/section/05_midsurfaces_cells/README.md), check 1 |
-| (R6.2) | Skin mid ring at distance $t/2$ from the outer mould line: $8\times10^{-17}$ m; no reflex vertex | example 05, check 2 |
-| (R6.3)–(R6.6) | $L(d)$ exact and $A(d)$ to $7\times10^{-15}$ for $d \le d^*$; band identity to $10^{-12}$ for $t \le d^*$ | example 05, check 3 |
-| (R6.7) | Trailing edge retreat $d/\sin(\beta/2)$ to $10^{-9}$ relative | example 05, check 4 |
-| (R6.9), (R6.10) | Circle exact; aerofoil thin-wall error with log-log slope 2.01 | example 05, check 5 |
-| (R6.11), (R6.12) | Cap mid at $t_s + h/2$ to $4\times10^{-17}$ m; cap runs carry $t_s$ and $e = h/2$ | example 05, check 6; `tests/test_shell_graph.py` |
-| (R6.13), (R6.14) | Feet on the mid ring to $6\times10^{-17}$ m; reach $t_s/(2\cos\gamma)$ to $10^{-3}$ relative, $\gamma$ up to 22° | example 05, check 7; `tests/section/test_junction_primitives_web_foot.py`, `tests/section/test_web_foot_axis_snap.py` |
-| (R6.15)–(R6.17) | $V$, $E$ and $n + 1$ cells for $n = 0$ to 5; $\sum A_c / A_M - 1$ below $2\times10^{-14}$; webs bound two cells, skin arcs one | example 05, check 8; [section example 01](../../examples/section/01_layout_catalogue/README.md) (all 40 cores) |
+Every result of this document is checked in [V1, Section
+3.6](../v/V1_analytic_checks.md#36-r6--mid-surfaces-cells-and-the-thin-wall-idealisation),
+which lists for each one the closed form or independent computation it is checked
+against, the largest error measured, the bound CI asserts, and the example check or
+test that runs it.
 
 ```{figure} ../../examples/section/05_midsurfaces_cells/figures/midsurfaces_cells.png
 :alt: Top, the four cells of a 3D-F section bounded by the skin mid ring and three web mid-surfaces; bottom, the trailing edge offsets, the thin-wall second moment error against skin thickness, and a web foot on the skin mid ring
@@ -393,8 +388,6 @@ $t^2$ (R6.10). Bottom right: a web foot on the skin mid ring (R6.13); the web
 mid-surface runs past the inner mould line by $t_s/(2\cos\gamma)$ (R6.14). Drawn by
 `examples/section/05_midsurfaces_cells/midsurfaces_cells.py`.
 ```
-
-These checks move to [V1](../v/index.md) when it is written.
 
 ## 8. References
 

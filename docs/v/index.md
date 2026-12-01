@@ -2,20 +2,45 @@
 
 The V manual is the evidence that the kernel computes what the
 [R manual](../r/index.md) derives. Each V document evaluates the code against a
-closed form, an independent computation or a published reference, states the
-tolerance, and names the test that keeps the check running in CI. Each R document
-links to the V document that checks it, and each V document links back.
+closed form, an independent computation, a published reference or its own past
+output; states the error measured and the tolerance asserted; and names the example
+or test that keeps the check running. Each R document links to the V document that
+checks it, and each V document links back.
 
 ## Documents
 
-| Key | Title | Checks | Evidence today |
+| Key | Title | Checks | Runs in |
 |---|---|---|---|
-| V1 | Analytic sections | Circle, ellipse, thin rectangular box and flat plate against closed-form area, centroid and second moments; frame transforms against direct integration [R1] | [frames example 01](../../examples/frames/01_frames_and_twist/README.md), [second-moment rotation test](../../tests/frames/unit/test_second_moments_rotate_with_points.py) |
-| V2 | Integration convergence | Quadtree integrals against the shoelace formula as depth increases [R7] | [integration example 01](../../examples/integration/01_quadtree_vs_shoelace/README.md) |
-| V3 | Mesh convergence and element quality | Aspect ratio, skew and conformity of the shell mesh under refinement [R9] | [shell mesh example](../../examples/blade/15_shell_mesh/README.md), [mesh health tests](../../tests/test_mesh_health.py) |
-| V4 | Golden numbers | What each snapshot pins and why it may move | [golden snapshots](../../tests/golden/), `python scripts/snapshots.py` |
-| V5 | Reference blades | Summary figures and properties of public reference blades | [reference blades example](../../examples/blade/08_reference_blades/README.md) |
-| V6 | Consumer compatibility | Downstream packages built and tested against each change | `consumer` job in [tests.yml](../../.github/workflows/tests.yml) |
+| V1 | [Analytic checks](V1_analytic_checks.md) | Every numbered result of R1 to R10 against a closed form or an independent computation | `examples` and `pytest` jobs |
+| V2 | [Integration convergence](V2_integration_convergence.md) | Quadtree against shoelace on the walls of a real section as the leaf shrinks; the default leaf; the probe setting [R7] | `examples` job |
+| V3 | [Mesh convergence and element quality](V3_mesh_convergence.md) | Both shell meshers at four sizes: quality, distance from the mid-surface, volume, health detectors [R9] | `examples` job |
+| V4 | [Golden numbers](V4_golden_numbers.md) | What the snapshots pin, how closely, and every time they moved | `pytest` job |
+| V5 | [Reference blades](V5_reference_blades.md) | Lofts of five public windIO blades against the planform of their files | Maintainer's machine (private catalogue) |
+| V6 | [Consumer compatibility](V6_consumer_compatibility.md) | Downstream test suites against the kernel's `main` | `consumers` job (off); by hand |
 
-All six documents are planned. Until they are written, the evidence column lists
-the tests and examples that already make each check.
+## Findings
+
+Writing V found three defects, logged in the
+[blade bug log](../blade/bug_log.md) and open for a separate fix:
+
+- [BG-063](../blade/bug_log.md#bg-063): the `sheet_intersection` health detector
+  reports crossings that are not there, and never runs on a partition mesh.
+- [BG-064](../blade/bug_log.md#bg-064): the `mid_surface_fold` detector flags the
+  trailing-edge ridge.
+- [BG-065](../blade/bug_log.md#bg-065): the ruled-strip mesher, the default for
+  `shell_mesh(geo)`, puts nose nodes off the skin mid-surface, and its geometric
+  error does not fall with $h$.
+
+V6 also records one downstream test that fails against `main`.
+
+```{toctree}
+:maxdepth: 1
+:caption: V documents
+
+V1_analytic_checks
+V2_integration_convergence
+V3_mesh_convergence
+V4_golden_numbers
+V5_reference_blades
+V6_consumer_compatibility
+```

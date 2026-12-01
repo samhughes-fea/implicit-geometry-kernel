@@ -387,16 +387,10 @@ bay.
 
 ## 7. Verification
 
-| Result | Check | Where |
-|---|---|---|
-| (R3.4)–(R3.9) | `PchipLaw` equals SciPy's `PchipInterpolator` in value and slope to $7.5\times10^{-14}$ over 300 random knot sets | [blade example 18](../../examples/blade/18_pchip_span_laws/README.md), check 1 |
-| (R3.10) | Collinear, unequally spaced knots: distance from the line $1.7\times10^{-16}$ | example 18, check 2 |
-| (R3.8), (R3.11) | 300 monotone knot sets with plateaus: largest slope ratio 2.86, no decrease beyond $1.8\times10^{-15}$, no bay overshoot beyond $8.9\times10^{-16}$ | example 18, check 3 |
-| (R3.6) | Slope continuous at every knot to $10^{-9}$; curvature jumps up to $0.86\ \mathrm{m^{-1}}$ | example 18, check 4 |
-| (R3.12), (R3.13) | Leave-one-out error at a smooth maximum equals $\tfrac12\kappa h^2$ to 1.5 % for 21–81 stations; 41 stations refused, 61 accepted | example 18, check 5 |
-| (R3.15)–(R3.18) | $s = w$ exactly; $\lambda \ge 1$; peak $t/c$ equals $t^\ast$ to $3\times10^{-17}$; TE gap follows each rule's own weight | example 18, check 6 |
-| Section 3.8 | `auto`, `pchip` and `linear` choices; refusals; golden numbers | `tests/test_pchip_span_laws.py`, `tests/golden/` |
-| (R3.18) | A blunt TE gap survives the loft; under smoothstep the gap is $S(w)\Delta$, and the vectorised morph matches the scalar one | `tests/test_loft.py::test_interpolate_preserves_blunt_te_gap`, `tests/test_naca_mean_lines.py` |
+Every result of this document is checked in [V1, Section
+3.3](../v/V1_analytic_checks.md#33-r3--planform-and-span-laws), which lists for each
+one the closed form or independent computation it is checked against, the largest
+error measured, the bound CI asserts, and the example check or test that runs it.
 
 ```{figure} ../../examples/blade/18_pchip_span_laws/figures/pchip_span_laws.png
 :alt: A chord law through ten stations, linear, PCHIP and natural spline; its slope; and a circle morphed into a flatback aerofoil
@@ -408,8 +402,6 @@ root. Bottom left: the slope, continuous for PCHIP and stepped for the linear ta
 Bottom right: the smoothstep morph (R3.14) from a circle to a NACA 2418 flatback.
 Drawn by `examples/blade/18_pchip_span_laws/pchip_span_laws.py`.
 ```
-
-These checks move to [V1](../v/index.md) when it is written.
 
 ## 8. References
 

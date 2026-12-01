@@ -86,6 +86,9 @@ entries are from a retired repo-root log.
 | [BG-060](#bg-060) | `offset_rings` moves vertices outward on thin cambered sections | Fixed (#124) |
 | [BG-061](#bg-061) | `_tilted_feet` comment states the opposite tilt sense | Fixed (#124) |
 | [BG-062](#bg-062) | `shell_graph()` fails just before a web leaves the section on `3C-F-LE` | Fixed |
+| [BG-063](#bg-063) | `sheet_intersection` reports crossings that are not there, and never runs on a partition mesh | Open |
+| [BG-064](#bg-064) | `mid_surface_fold` flags the trailing-edge ridge as a fold | Open |
+| [BG-065](#bg-065) | Ruled-strip mesh nodes leave the skin mid ring at the nose; its error does not fall with $h$ | Open |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
 cylinder cluster, pressure-skin holes, ParaView RGB, IEA 15 wrap, IEA 3.4
@@ -1457,3 +1460,71 @@ cap strip has an empty midline, but `loft_cut` still made a `SectionWall` of it.
 **Fix.** `loft_cut` skips a strip with fewer than two midline points: a closed cap
 is not a wall. `tests/test_shell_graph.py::test_a_closed_cap_window_is_not_a_wall_bg062`.
 The partition mesher keeps skipping any failing sample near a web end. **Fixed.**
+
+## BG-063
+
+**Symptom.** `run_mesh_health` on a clean ruled mesh of a 2D-F NACA 2418 blade
+(`examples/blade/21_mesh_refinement`, $h = 0.08$ m) reports 347
+`sheet_intersection` hits between `te_su` and `te_pr`, a `fail`-severity code. An
+exact segment–triangle test on every reported pair finds no crossing. On the
+partition mesh of the same blade the detector reports nothing, because it never
+runs.
+
+**Evidence.** Found while writing [V3](../v/V3_mesh_convergence.md), Section 3.3;
+`examples/blade/21_mesh_refinement` check 5 tests every hit exactly.
+
+**Root cause.** `detect_sheet_intersection` calls two triangles crossing when each
+straddles the other's plane. That is necessary for a crossing, not sufficient:
+two nearly parallel sheets meeting at a ridge pass it everywhere near the ridge.
+Pairs of quads that share one node are not skipped (only those sharing an edge
+are). Its default `region_pairs` names the ruled mesher's regions (`te_su`,
+`te_pr`); partition meshes name regions after the cut's partitions
+(`skin_suction_surface:trailing_edge`), so no pair is found.
+
+**Fix.** Open: an exact triangle–triangle test that ignores shared nodes, and region
+pairs taken from the mesh's own trailing-edge partitions. To be fixed in a separate
+pull request.
+
+## BG-064
+
+**Symptom.** `run_mesh_health` reports a `mid_surface_fold` on every span bay of
+the trailing-edge ridge of a sharp-trailing-edge blade: 76 hits at $h = 0.08$ m on
+both meshers of `examples/blade/21_mesh_refinement`, dihedral 156.4° to 156.7°.
+
+**Evidence.** Found while writing [V3](../v/V3_mesh_convergence.md), Section 3.3;
+`examples/blade/21_mesh_refinement` check 5 asserts that every hit is on a
+trailing-edge partition.
+
+**Root cause.** `detect_mid_surface_fold` flags every skin–skin edge whose dihedral
+exceeds 45°. The ridge where the suction and pressure skins meet at a sharp
+trailing edge is such an edge by construction, at about $180° - \beta$ for a wedge
+angle $\beta$. It is a corner of the geometry, not a seam that should be smooth.
+
+**Fix.** Open: skip edges on the trailing-edge mesh line (a partition end, R9,
+Section 3.3), or compare the mesh dihedral with the geometry's own corner angle
+there. To be fixed in a separate pull request.
+
+## BG-065
+
+**Symptom.** On the ruled-strip mesh (`shell_mesh(geo)` with no size, or any mesh
+sized by `n_span`, `h_over_c`, `region_h` or `refine`), skin nodes at a station lie
+off the skin mid ring of the cut. On the 2D-F NACA 2418 blade of
+`examples/blade/21_mesh_refinement` (root chord 1.5 m) the root nose nodes are up to
+1.74 mm inside the ring, and nodes aft of mid-chord 0.1 to 0.2 mm. The largest
+chord-to-arc height is $1.31\varepsilon$ against the $\varepsilon$ of (R9.4), and it
+is the same at $h$ = 0.12, 0.08, 0.05 and 0.03 m; the skin flux stalls at
+$-3.5\times10^{-3}$ of twice the enclosed volume. The partition mesher on the same
+blade has its nodes on the ring to $3\times10^{-17}$ m, a height of at most
+$\varepsilon$ that falls with $h$, and a flux error that falls to
+$-8.3\times10^{-4}$.
+
+**Evidence.** Found while writing [V3](../v/V3_mesh_convergence.md), Section 3.2;
+Figure V3.1; `examples/blade/21_mesh_refinement` check 3 prints both meshers'
+numbers.
+
+**Root cause.** Not traced yet. The nose nodes do not move as $h$ changes, so they
+are placed from a fixed set of samples rather than from the cut's mid ring.
+
+**Fix.** Open, to be fixed in a separate pull request. Until then, a consumer that
+needs the mesh on the mid-surface meshes with `h` (the partition mesher).
+

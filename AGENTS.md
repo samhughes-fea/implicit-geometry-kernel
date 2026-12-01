@@ -40,8 +40,10 @@ agents alike. [SCOPE.md](SCOPE.md) says what belongs here;
 
 These are this repository's own rules, numbered on from the shared ones above.
 
-13. **Geometry only.** No materials, plies, stiffness, loads, solvers or a Gmsh
-    driver in `src/`. If a feature needs one of those, it belongs downstream
+13. **Geometry only.** No materials, plies, stiffness, loads or solvers in `src/`.
+    Gmsh lives only in the optional `mesh.gmsh` benchmark wrapper
+    ([decision 0019](docs/decisions/0019-gmsh-benchmark-wrapper.md)), never as
+    the production mesh. If a feature needs one of those, it belongs downstream
     ([SCOPE.md](SCOPE.md)).
 14. **Consumer names.** `tests/test_consumer_names.py` checks that `src/` and
     `tests/` name no downstream project. Public docs may name public sibling

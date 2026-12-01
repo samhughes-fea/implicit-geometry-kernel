@@ -351,12 +351,37 @@ longer in span than across (aspect up to about $1/r$ there). Every node row is
 still a station cut, so the feet lie on both mid-lines exactly as before
 (`check_junctions`). With `junction_refine=None` (the default) nothing changes.
 
+### 3.12 Sub-partition lines
+
+A sub-partition ([ADR 0016](../decisions/0016-property-only-sub-partitions.md))
+on host $P$ is a band $t_0(z) \le t \le t_1(z)$, $z_a \le z \le z_b$, where each
+$t_k$ is a number or a span law. Its properties step at its edges, so the
+mesher puts an element edge on each: every end of the span window inside the
+blade is a station, and at station $z_j$ each $t$ edge is a mesh line at
+
+\begin{equation*}
+u_k(z_j) = u_P\big(t_k(\bar z_j)\big),
+\qquad
+\bar z_j = \min\big(\max(z_j, z_a), z_b\big),
+\tag{R9.17}
+\end{equation*}
+
+with $u_P$ the host's map from its own $t$ to ring $u$ (Section 3.4). On the loop the
+line is real only for $z_a \le z_j \le z_b$ and held by (R9.9) elsewhere; on a web
+it keeps its window-end value, as a web has no held lines. Each quad then lies wholly
+inside or wholly outside every band, so `assign_sub_partitions` reports no
+straddles. A band of constant width $w$ in metres beside a web foot at $t_J(z)$
+(`blade.foot_sub_partitions`: bond flange either side, wedge on the acute side
+$\varphi < 90^\circ$ ahead of the foot or $\varphi > 90^\circ$ behind it, web foot
+along the web) has $t_1 - t_0 = w / L_P(z)$, with $L_P$ the host's mid-line length,
+sampled at stations and linear between them; it is clipped at the host's ends.
+
 ## 4. Algorithm
 
 `shell_mesh(geo, h=h)` with the partition mesher:
 
-1. Stations by (R9.1)–(R9.3), plus every rib; the cut's shell graph at each; the
-   span split by (R9.10).
+1. Stations by (R9.1)–(R9.3), plus every rib and every sub-partition span-window
+   end (R9.17); the cut's shell graph at each; the span split by (R9.10).
 2. Check that the loop is closed at every station; otherwise fall back to the
    ruled-strip mesher. Partitions may appear, vanish or renumber along the span
    (decision 0018); stringers are meshed as strips from their foot to a free edge.
@@ -364,7 +389,7 @@ still a station cut, so the feet lie on both mid-lines exactly as before
    edge measure (R9.4)–(R9.7).
 4. Collect the mesh lines: web feet (from the web's skeleton junctions, or projected
    from a section just inside the span where a web ends on a station), partition
-   boundaries with no foot, band edges; hold every absent line by (R9.9), carried
+   boundaries with no foot, band edges by (R9.17); hold every absent line by (R9.9), carried
    one station at a time from its neighbour station. Check order at every station,
    and meeting at every station where both lines are real. With `junction_refine`,
    cap the ring's and each web's edge at every real foot by (R9.16) and rebuild
@@ -391,6 +416,7 @@ still a station cut, so the feet lie on both mid-lines exactly as before
 | (R9.13) | `mesh.shell.orient._oriented` |
 | (R9.14) | `mesh.shell.invariants.check_shell_mesh`, `assert_shell_mesh`, `check_junctions`, `junction_offsets`, `check_skeleton` |
 | (R9.16) | `mesh.shell.partition_mesh.junction_edge`, `_foot_phi`, `_cone_cap`, `_end_cap`, `_StationLoop.refine_at` |
+| (R9.17) | `mesh.shell.partition_mesh._band_t`, `_breakpoints`; `structure.SubPartition.t_window`; `blade.foot_bands.foot_sub_partitions` |
 | (R9.15) | `mesh.shell.spanwise._span_edges`, `_sagitta_pending`, `_freeze_sagitta`; `mesh.shell.shell_mesh._shell_mesh_body` |
 
 ## 6. Limits

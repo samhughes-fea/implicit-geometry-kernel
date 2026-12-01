@@ -109,7 +109,15 @@ def _web_feet(skeleton, web: str, loop_names: Sequence[str], flip: frozenset) ->
     return out
 
 
-def _breakpoints(skeleton, run, bands: Sequence[Any], flip: bool = False) -> dict:
+def _band_t(band, z: float) -> tuple[float, float]:
+    """A band's ``(t0, t1)`` at ``z``, its span window's end value outside the window."""
+    if band.z_range is not None:
+        z = min(max(float(z), band.z_range[0]), band.z_range[1])
+    t0, t1 = band.t_window(float(z))
+    return float(t0), float(t1)
+
+
+def _breakpoints(skeleton, run, bands: Sequence[Any], flip: bool = False, z: float = 0.0) -> dict:
     """``{key: t}`` of interior points on ``run`` that a mesh line must pass through.
 
     ``t`` runs along the loop direction: a run stored against it (``flip``) has
@@ -127,7 +135,7 @@ def _breakpoints(skeleton, run, bands: Sequence[Any], flip: bool = False) -> dic
     for s in bands:
         if s.host != run.name:
             continue
-        for k, t in enumerate(s.t_range):
+        for k, t in enumerate(_band_t(s, z)):
             if _T_TOL < t < 1.0 - _T_TOL:
                 out[("band", s.name, k)] = _along(t, flip)
     return out
@@ -577,7 +585,13 @@ def partition_mesh(geo, *, h: float, zs: Sequence[float] | None = None,
         Span stations; default :func:`mesh_stations` with ``h``.
     sub_partitions:
         :class:`~implicit_geometry_kernel.structure.SubPartition` bands whose
-        ``t`` edges get mesh lines. Their span windows are not mesh lines.
+        edges get mesh lines (decision 0016): each ``t`` edge (a number, or a
+        span law of ``z``) is a line round the loop or across the web, and
+        each end of a span window inside the blade is a mesh station, so a
+        band's thickness and eccentricity step on element edges only. On the
+        loop a band edge outside its span window is held between its
+        neighbours like any absent line (decision 0018); on a web it keeps
+        its value at the window end.
     polygon_size:
         Triangle spacing on ribs and the tip closure (default ``h``).
     junction_refine:
@@ -609,6 +623,11 @@ def partition_mesh(geo, *, h: float, zs: Sequence[float] | None = None,
     for m in getattr(geo, "transverse", ()) or ():
         if min(z_list) - 1e-9 <= float(m.z) <= max(z_list) + 1e-9:
             z_list.append(float(m.z))
+    # A band's span window ends are mesh stations, so its step is a row of edges.
+    for sp in sub_partitions:
+        for zb in sp.z_range or ():
+            if min(z_list) + 1e-9 < float(zb) < max(z_list) - 1e-9:
+                z_list.append(float(zb))
     z_list = sorted({round(z, 9): z for z in z_list}.values())
     if len(z_list) < 2:
         raise ValueError("the partition mesher needs at least two stations")
@@ -718,9 +737,11 @@ def partition_mesh(geo, *, h: float, zs: Sequence[float] | None = None,
     for j, lp in enumerate(loops):
         at: dict = dict(foot_real[j])
         at.update(bounds[j])
+        zj = z_list[j]
         for s in sub_partitions:
-            if s.host in names_at[j]:
-                for k, t in enumerate(s.t_range):
+            in_window = s.z_range is None or s.z_range[0] - 1e-9 <= zj <= s.z_range[1] + 1e-9
+            if s.host in names_at[j] and in_window:
+                for k, t in enumerate(_band_t(s, zj)):
                     if _T_TOL < t < 1.0 - _T_TOL:
                         at[("band", s.name, k)] = lp.u_of(s.host, _along(t, s.host in flips[j]))
         real.append(at)
@@ -783,10 +804,10 @@ def partition_mesh(geo, *, h: float, zs: Sequence[float] | None = None,
         for j in stations:
             run, sk = web_src[(j, name)]
             if sk is not None:
-                bp = _breakpoints(sk, run, sub_partitions)
+                bp = _breakpoints(sk, run, sub_partitions, z=z_list[j])
             else:
                 bp = {("band", s.name, k): t for s in sub_partitions if s.host == name
-                      for k, t in enumerate(s.t_range) if _T_TOL < t < 1.0 - _T_TOL}
+                      for k, t in enumerate(_band_t(s, z_list[j])) if _T_TOL < t < 1.0 - _T_TOL}
             per_station[j] = _segment_breaks(bp)
         wkeys = [k for k, _ in per_station[stations[0]]]
         for j in stations[1:]:

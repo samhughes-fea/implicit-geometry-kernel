@@ -60,8 +60,11 @@ surface frame at each mesh node from its partition patch). *Validation.*
 **Sub-partitions.** *Motivation.* Ply drops and cap steps change thickness inside a
 partition; moving nodes for them would break the shared mid-surface. *Design.*
 [Decision 0016](../decisions/0016-property-only-sub-partitions.md): bands that step
-thickness and eccentricity only. *Pull request.* #103. *Validation.*
-`tests/test_sub_partitions.py`.
+thickness and eccentricity only. Band span windows are mesh stations and band
+edges may move along the span, so no element straddles a band (R9.17); bond
+flanges, web feet and wedges are built at every web foot in metres. *Pull
+requests.* #103, then the foot builders. *Validation.*
+`tests/test_sub_partitions.py`, `tests/test_foot_sub_partitions.py`.
 
 ## FD-005
 

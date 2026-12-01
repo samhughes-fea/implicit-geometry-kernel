@@ -1,0 +1,506 @@
+"""Optional curved, second-order shell mesh: 8-node quads and 6-node triangles (plan G20).
+
+:func:`quadratic_shell_mesh` adds one mid-side node to every element edge of a
+:class:`~implicit_geometry_kernel.mesh.shell.ShellMesh`, so skin and web quads
+become 8-node serendipity quads (``quad8``) and rib and tip triangles 6-node
+triangles (``tri6``). The corner nodes, their ids, the element order and every
+per-element field stay those of the linear mesh; mid-side nodes are appended
+after its nodes.
+
+Mid-side nodes are placed on the geometry, not on the straight edge:
+
+* an edge of a skin, web or stringer element goes on its partition's smooth
+  patch :class:`~implicit_geometry_kernel.blade.patch.PartitionPatch` (decision
+  0017) at the mean of its two corners' (t, z): ``t`` is each corner's
+  normalised arc length across the partition on the cut at its own span, so an
+  edge along a station stays on that station's mid-line and an edge across a bay
+  goes on the surface at mid-bay;
+* an edge shared by the skin and a web (a junction line) goes on the web's
+  patch, whose end row is the junction, so skin and web share that node;
+* where the patch cannot be used (a corner off the partition's mid-line, as on many nodes of
+  the ruled-strip mesh, or a partition present at too few
+  stations) the node goes on the cut's mid-line itself: the arc midpoint for an
+  edge along a station, the closest point at mid-bay for an edge across one;
+* an edge of rib and tip-closure triangles only lies in the station plane, so
+  its mid-side node is the edge midpoint.
+
+Each mid-side node is shared by every element on its edge, so the mesh stays
+conforming. Node order per element is the S8R / Gmsh / VTK order: the corners as
+in the linear element, then the mid-sides of edges 0-1, 1-2, 2-3 (and 3-0).
+Nine-node quads (a centre node) are not offered.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+
+import numpy as np
+
+from implicit_geometry_kernel.mesh.shell.types import ShellMesh
+
+#: How each mid-side node was placed (``QuadraticShellMesh.mid_method``).
+MID_METHODS = ("patch", "section", "plane")
+
+_SHEETS = ("skin", "web", "stringer")
+
+
+@dataclass(frozen=True)
+class QuadraticShellMesh:
+    """A shell mesh with a curved mid-side node on every element edge.
+
+    ``nodes[:n_linear]`` are the linear mesh's nodes with the same ids; the
+    mid-side nodes follow. ``elements[i]`` is element ``i`` of the linear mesh
+    with its mid-side nodes appended: 8 ids for a quad (``quad8``), 6 for a
+    triangle (``tri6``). Every per-element field (``name``, ``surface``,
+    ``partition``, ``thickness``, ``eccentricity``, ``layers``, …) is the linear
+    mesh's, read through :attr:`linear`.
+
+    Attributes
+    ----------
+    linear:
+        The linear mesh the corners come from.
+    nodes:
+        ``(n_linear + n_mid, 3)`` coordinates, metres.
+    elements:
+        Corner then mid-side node ids of each element.
+    mid_edge:
+        ``(n_mid, 2)`` corner node ids of the edge each mid-side node sits on.
+    mid_method:
+        How each mid-side node was placed: one of :data:`MID_METHODS`.
+    mid_offset:
+        Distance of each mid-side node from its straight edge's midpoint,
+        metres: the curvature the linear mesh leaves out.
+    """
+
+    linear: ShellMesh
+    nodes: np.ndarray
+    elements: tuple[tuple[int, ...], ...]
+    mid_edge: np.ndarray
+    mid_method: tuple[str, ...]
+    mid_offset: np.ndarray = field(default_factory=lambda: np.empty(0))
+
+    @property
+    def n_linear(self) -> int:
+        """Number of corner (linear mesh) nodes; mid-side nodes start here."""
+        return len(self.linear.nodes)
+
+    @property
+    def element_type(self) -> tuple[str, ...]:
+        """``quad8`` or ``tri6`` for each element."""
+        return tuple("quad8" if len(e) == 8 else "tri6" for e in self.elements)
+
+    @property
+    def quads(self) -> tuple[int, ...]:
+        """Indices of the 8-node quads."""
+        return tuple(i for i, e in enumerate(self.elements) if len(e) == 8)
+
+    @property
+    def triangles(self) -> tuple[int, ...]:
+        """Indices of the 6-node triangles."""
+        return tuple(i for i, e in enumerate(self.elements) if len(e) == 6)
+
+    # Per-element and per-mesh data of the linear mesh.
+    @property
+    def name(self) -> tuple[str, ...]:
+        """Mesh region of each element (as :attr:`ShellMesh.name`)."""
+        return self.linear.name
+
+    @property
+    def surface(self) -> tuple[str, ...]:
+        """``skin``, ``web``, ``stringer``, ``rib`` or ``tip_closure``."""
+        return self.linear.surface
+
+    @property
+    def partition(self) -> tuple[str, ...]:
+        """The cut's partition of each element."""
+        return self.linear.partition
+
+    @property
+    def thickness(self) -> np.ndarray:
+        """Element thickness, metres."""
+        return self.linear.thickness
+
+    @property
+    def eccentricity(self) -> np.ndarray:
+        """Cap eccentricity of each element, metres (see :attr:`ShellMesh.eccentricity`)."""
+        return self.linear.eccentricity
+
+    @property
+    def layers(self) -> tuple[tuple[str, ...], ...]:
+        """Layer labels of each element."""
+        return self.linear.layers
+
+    @property
+    def layer_thicknesses(self) -> tuple[tuple[float, ...], ...]:
+        """Layer thicknesses of each element, metres."""
+        return self.linear.layer_thicknesses
+
+    @property
+    def stations(self) -> tuple[float, ...]:
+        """Span stations of the linear mesh."""
+        return self.linear.stations
+
+    @property
+    def constructor(self) -> tuple[str, ...]:
+        """How each linear element was built."""
+        return self.linear.constructor
+
+    @property
+    def bay(self) -> tuple[int, ...]:
+        """Span bay (or rib station) of each element."""
+        return self.linear.bay
+
+    @property
+    def skeleton(self) -> tuple:
+        """Skeleton lines of the linear mesh (corner node ids)."""
+        return self.linear.skeleton
+
+    @property
+    def geometry_digest(self) -> str:
+        """Geometry digest of the linear mesh."""
+        return self.linear.geometry_digest
+
+    def edge_use(self) -> dict[tuple[int, int], int]:
+        """How many elements use each corner edge (as :meth:`ShellMesh.edge_use`)."""
+        return self.linear.edge_use()
+
+    def digest(self) -> str:
+        """SHA-256 of the linear mesh's :meth:`~ShellMesh.digest` and the mid-side nodes."""
+        import hashlib
+
+        h = hashlib.sha256(self.linear.digest().encode("ascii"))
+        arr = np.round(np.asarray(self.nodes[self.n_linear:], np.float64), 12) + 0.0
+        h.update(np.ascontiguousarray(arr, dtype="<f8").tobytes())
+        h.update(np.asarray(self.mid_edge, dtype="<i8").tobytes())
+        return h.hexdigest()
+
+    def provenance(self) -> dict:
+        """The linear mesh's :meth:`~ShellMesh.provenance` with ``order = 2`` and this mesh's counts and digest."""
+        out = dict(self.linear.provenance())
+        out.update({
+            "order": 2,
+            "linear_digest": out["digest"],
+            "digest": self.digest(),
+            "n_nodes": int(len(self.nodes)),
+            "mid_methods": {m: int(sum(1 for v in self.mid_method if v == m)) for m in MID_METHODS},
+        })
+        return out
+
+
+# --------------------------------------------------------------------------- shape functions
+
+_QUAD8_NODES = np.array([(-1, -1), (1, -1), (1, 1), (-1, 1), (0, -1), (1, 0), (0, 1), (-1, 0)], float)
+_TRI6_NODES = np.array([(0, 0), (1, 0), (0, 1), (0.5, 0), (0.5, 0.5), (0, 0.5)], float)
+_G = 1.0 / np.sqrt(3.0)
+#: Where the Jacobian is sampled: the nodes, the centre and the 2 x 2 Gauss points.
+_QUAD8_SAMPLES = np.vstack([_QUAD8_NODES, [(0.0, 0.0)], [(-_G, -_G), (_G, -_G), (_G, _G), (-_G, _G)]])
+_TRI6_SAMPLES = np.vstack([_TRI6_NODES, [(1 / 3, 1 / 3)], [(1 / 6, 1 / 6), (2 / 3, 1 / 6), (1 / 6, 2 / 3)]])
+
+
+def quad8_derivatives(xi: float, eta: float) -> np.ndarray:
+    """``(2, 8)`` derivatives of the 8-node serendipity shape functions at ``(xi, eta)``."""
+    d = np.empty((2, 8))
+    for k, (a, b) in enumerate(_QUAD8_NODES):
+        if a != 0.0 and b != 0.0:
+            d[0, k] = 0.25 * a * (1 + eta * b) * (2 * xi * a + eta * b)
+            d[1, k] = 0.25 * b * (1 + xi * a) * (xi * a + 2 * eta * b)
+        elif a == 0.0:
+            d[0, k] = -xi * (1 + eta * b)
+            d[1, k] = 0.5 * (1 - xi * xi) * b
+        else:
+            d[0, k] = 0.5 * a * (1 - eta * eta)
+            d[1, k] = -eta * (1 + xi * a)
+    return d
+
+
+def tri6_derivatives(xi: float, eta: float) -> np.ndarray:
+    """``(2, 6)`` derivatives of the 6-node triangle shape functions at ``(xi, eta)``."""
+    l1 = 1.0 - xi - eta
+    return np.array([
+        [-(4 * l1 - 1), 4 * xi - 1, 0.0, 4 * (l1 - xi), 4 * eta, -4 * eta],
+        [-(4 * l1 - 1), 0.0, 4 * eta - 1, -4 * xi, 4 * xi, 4 * (l1 - eta)],
+    ])
+
+
+_QUAD8_D = [quad8_derivatives(*p) for p in _QUAD8_SAMPLES]
+_TRI6_D = [tri6_derivatives(*p) for p in _TRI6_SAMPLES]
+
+
+def _newell(p: np.ndarray) -> np.ndarray:
+    n = np.zeros(3)
+    for a, b in zip(p, np.roll(p, -1, axis=0)):
+        n += np.cross(a, b)
+    norm = np.linalg.norm(n)
+    return n / norm if norm > 0.0 else n
+
+
+def scaled_jacobians(mesh: QuadraticShellMesh) -> np.ndarray:
+    """Smallest scaled Jacobian of each curved element.
+
+    At the nodes, the centre and the Gauss points of each element,
+    ``(x_xi x x_eta) . n / (|x_xi| |x_eta|)`` with ``n`` the linear element's
+    unit normal: 1 for a square element, 0 where the element folds, negative
+    where it turns inside out. A valid curved mesh has every value above 0.
+    """
+    nodes = np.asarray(mesh.nodes, float)
+    out = np.empty(len(mesh.elements))
+    for i, conn in enumerate(mesh.elements):
+        p = nodes[list(conn)]
+        n_corner = 4 if len(conn) == 8 else 3
+        ref = _newell(p[:n_corner])
+        worst = np.inf
+        for d in _QUAD8_D if len(conn) == 8 else _TRI6_D:
+            g = d @ p
+            c = np.cross(g[0], g[1])
+            s = float(np.linalg.norm(g[0]) * np.linalg.norm(g[1]))
+            worst = min(worst, float(c @ ref) / s if s > 0.0 else -np.inf)
+        out[i] = worst
+    return out
+
+
+# --------------------------------------------------------------------------- placement
+
+class _Cuts:
+    """Cached section cuts: the skin loop and every run, by span position."""
+
+    def __init__(self, geo):
+        self.geo = geo
+        self._graphs: dict = {}
+
+    def graph(self, z: float):
+        key = round(float(z), 12)
+        g = self._graphs.get(key)
+        if g is None:
+            g = self.geo.section_at(float(z)).shell_graph()
+            self._graphs[key] = g
+        return g
+
+    def run(self, z: float, name: str):
+        g = self.graph(z)
+        for r in (*g.loop, *g.webs, *getattr(g, "branches", ())):
+            if r.name == name:
+                return r
+        return None
+
+    def loop(self, z: float) -> np.ndarray:
+        return np.asarray(self.graph(z).loop_polygon(), float)
+
+
+class _Section:
+    def __init__(self, graph):
+        self._graph = graph
+
+    def shell_graph(self):
+        return self._graph
+
+
+class _CachedGeo:
+    """The blade with its section cuts served from a :class:`_Cuts` cache (for the patches)."""
+
+    def __init__(self, geo, cuts: _Cuts):
+        self._geo = geo
+        self._cuts = cuts
+
+    def section_at(self, z: float) -> _Section:
+        return _Section(self._cuts.graph(z))
+
+    def __getattr__(self, name: str):
+        return getattr(self._geo, name)
+
+
+def _project(poly: np.ndarray, xy: np.ndarray) -> tuple[float, float, float]:
+    """``(s, distance, length)``: arc length to the closest point of a polyline, its distance, the total length."""
+    pts = np.asarray(poly, float)[:, :2]
+    a, b = pts[:-1], pts[1:]
+    d = b - a
+    seg = np.linalg.norm(d, axis=1)
+    s0 = np.concatenate([[0.0], np.cumsum(seg)])
+    dd = np.einsum("ij,ij->i", d, d)
+    u = np.where(dd > 0.0, np.einsum("ij,ij->i", xy[:2] - a, d) / np.where(dd > 0.0, dd, 1.0), 0.0)
+    u = np.clip(u, 0.0, 1.0)
+    q = a + u[:, None] * d
+    dist = np.linalg.norm(q - xy[:2], axis=1)
+    k = int(np.argmin(dist))
+    return float(s0[k] + u[k] * seg[k]), float(dist[k]), float(s0[-1])
+
+
+def _point_at(poly: np.ndarray, s: float) -> np.ndarray:
+    pts = np.asarray(poly, float)[:, :2]
+    s0 = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(pts, axis=0), axis=1))])
+    return np.array([np.interp(s, s0, pts[:, 0]), np.interp(s, s0, pts[:, 1])])
+
+
+def _section_mid(cuts: _Cuts, member: str, pa: np.ndarray, pb: np.ndarray) -> np.ndarray | None:
+    """Mid-side node on the cut's mid-line (the fallback): arc midpoint on a station, closest point across a bay."""
+    za, zb = float(pa[2]), float(pb[2])
+    zm = 0.5 * (za + zb)
+    if member == "loop":
+        poly = cuts.loop(zm)
+        closed = True
+    else:
+        run = cuts.run(zm, member)
+        if run is None:
+            return None
+        poly = np.asarray(run.points, float)
+        closed = False
+    if abs(za - zb) <= 1e-12 * max(1.0, abs(za)):
+        sa, _, length = _project(poly, pa)
+        sb, _, _ = _project(poly, pb)
+        if closed:
+            gap = (sb - sa) % length
+            sm = (sa + 0.5 * gap) % length if gap <= 0.5 * length else (sa - 0.5 * (length - gap)) % length
+        else:
+            sm = 0.5 * (sa + sb)
+        xy = _point_at(poly, sm)
+    else:
+        mid = 0.5 * (pa + pb)
+        s, _, _ = _project(poly, mid)
+        xy = _point_at(poly, s)
+    return np.array([xy[0], xy[1], zm])
+
+
+def quadratic_shell_mesh(mesh: ShellMesh, geo, *, n_t: int = 33, tol: float = 1e-6) -> QuadraticShellMesh:
+    """The curved 8-node / 6-node version of ``mesh`` (plan G20).
+
+    Parameters
+    ----------
+    mesh:
+        A linear shell mesh from :func:`~implicit_geometry_kernel.mesh.shell_mesh`
+        (either mesher). Elements of five or more nodes are refused.
+    geo:
+        The blade it was meshed from.
+    n_t:
+        Samples across each partition for its smooth patch (see
+        :class:`~implicit_geometry_kernel.blade.patch.PartitionPatch`).
+    tol:
+        A corner farther than ``tol`` times the local chord from its partition's
+        mid-line on the cut is off the patch; its edges' mid-side nodes are put
+        on the cut instead.
+
+    Returns
+    -------
+    QuadraticShellMesh
+        Corners as ``mesh``; one shared mid-side node per edge, on the geometry.
+    """
+    from implicit_geometry_kernel.blade.patch import PartitionPatch
+
+    if any(len(e) > 4 for e in mesh.elements):
+        raise ValueError("the mesh has polygons of five or more nodes: only triangles and quads can be made quadratic")
+    nodes = np.asarray(mesh.nodes, float)
+    cuts = _Cuts(geo)
+    cached = _CachedGeo(geo, cuts)
+    stations = sorted(float(z) for z in mesh.stations)
+
+    # Every edge once, with the elements on it, in first-use order.
+    users: dict[tuple[int, int], list[int]] = {}
+    for i, conn in enumerate(mesh.elements):
+        for a, b in zip(conn, conn[1:] + conn[:1]):
+            users.setdefault((a, b) if a < b else (b, a), []).append(i)
+
+    def chord_at(z: float) -> float:
+        return float(geo.interpolate(float(z))[0])
+
+    # The (t, distance) of a node on a partition's run at the node's own span.
+    t_cache: dict = {}
+
+    def node_t(n: int, part: str) -> float:
+        key = (n, part)
+        if key not in t_cache:
+            p = nodes[n]
+            run = cuts.run(float(p[2]), part)
+            if run is None:
+                t_cache[key] = np.nan
+            else:
+                s, dist, length = _project(np.asarray(run.points, float), p)
+                ok = dist <= tol * chord_at(float(p[2])) and length > 0.0
+                t_cache[key] = s / length if ok else np.nan
+        return t_cache[key]
+
+    patches: dict = {}
+
+    def patch_for(part: str, za: float, zb: float):
+        """The partition's patch over the contiguous run of stations holding [za, zb], or None."""
+        key = part
+        if key not in patches:
+            present = [z for z in stations if cuts.run(z, part) is not None]
+            patches[key] = (present, {})
+        present, built = patches[key]
+        lo = next((k for k, z in enumerate(present) if abs(z - za) <= 1e-9), None)
+        hi = next((k for k, z in enumerate(present) if abs(z - zb) <= 1e-9), None)
+        if lo is None or hi is None:
+            return None
+        # The contiguous stretch of present stations (as consecutive mesh stations) around lo..hi.
+        idx = [stations.index(z) for z in present]
+        a, b = min(lo, hi), max(lo, hi)
+        while a > 0 and idx[a - 1] == idx[a] - 1:
+            a -= 1
+        while b < len(idx) - 1 and idx[b + 1] == idx[b] + 1:
+            b += 1
+        if b - a < 1:
+            return None
+        if (a, b) not in built:
+            try:
+                built[(a, b)] = PartitionPatch(cached, part, present[a:b + 1], n_t=n_t, sampling="flag")
+            except ValueError:
+                built[(a, b)] = None
+        return built[(a, b)]
+
+    mids: list[np.ndarray] = []
+    methods: list[str] = []
+    edge_ids: dict[tuple[int, int], int] = {}
+    requests: dict = {}  # (patch id, z) -> [(edge, t)]
+    patch_by_id: dict = {}
+    for edge, els in users.items():
+        a, b = edge
+        pa, pb = nodes[a], nodes[b]
+        sheet = [i for i in els if mesh.surface[i] in _SHEETS]
+        edge_ids[edge] = len(mids)
+        mids.append(0.5 * (pa + pb))
+        if not sheet:
+            methods.append("plane")
+            continue
+        members = [i for i in sheet if mesh.surface[i] != "skin"]
+        i0 = members[0] if members else sheet[0]
+        part = mesh.partition[i0]
+        member = "loop" if mesh.surface[i0] == "skin" else mesh.name[i0]
+        ta, tb = node_t(a, part), node_t(b, part)
+        patch = patch_for(part, float(pa[2]), float(pb[2])) if np.isfinite(ta) and np.isfinite(tb) else None
+        if patch is not None:
+            patch_by_id[id(patch)] = patch
+            zm = 0.5 * (float(pa[2]) + float(pb[2]))
+            requests.setdefault((id(patch), round(zm, 12)), []).append((edge, 0.5 * (ta + tb), zm))
+            methods.append("patch")
+            continue
+        q = _section_mid(cuts, member, pa, pb)
+        if q is not None:
+            mids[-1] = q
+        methods.append("section" if q is not None else "plane")
+    for (pid, _zkey), items in requests.items():
+        patch = patch_by_id[pid]
+        zm = items[0][2]
+        pts = patch.points([t for _e, t, _z in items], zm)
+        for (edge, _t, _z), p in zip(items, pts):
+            mids[edge_ids[edge]] = p
+
+    n_lin = len(nodes)
+    mid_arr = np.asarray(mids, float).reshape(-1, 3)
+    edges = list(users)
+    elements = []
+    for conn in mesh.elements:
+        extra = []
+        for a, b in zip(conn, conn[1:] + conn[:1]):
+            extra.append(n_lin + edge_ids[(a, b) if a < b else (b, a)])
+        elements.append(tuple(int(n) for n in conn) + tuple(extra))
+    chord_mid = 0.5 * (nodes[[e[0] for e in edges]] + nodes[[e[1] for e in edges]]) if edges else np.empty((0, 3))
+    return QuadraticShellMesh(
+        linear=mesh,
+        nodes=np.vstack([nodes, mid_arr]),
+        elements=tuple(elements),
+        mid_edge=np.asarray(edges, dtype=np.int64).reshape(-1, 2),
+        mid_method=tuple(methods),
+        mid_offset=np.linalg.norm(mid_arr - chord_mid, axis=1),
+    )
+
+
+__all__ = ["MID_METHODS", "QuadraticShellMesh", "quad8_derivatives", "quadratic_shell_mesh",
+           "scaled_jacobians", "tri6_derivatives"]

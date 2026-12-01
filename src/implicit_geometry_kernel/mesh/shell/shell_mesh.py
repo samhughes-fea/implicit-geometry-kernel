@@ -61,6 +61,7 @@ from implicit_geometry_kernel.mesh.shell.spanwise import (
 from implicit_geometry_kernel.mesh.shell.section_blend import (
     _bay_weight,
     _branch_names,
+    _cut_chord,
     _edge_sagitta,
     _ensure_site_cuts,
     _lerp_polylines,
@@ -68,9 +69,12 @@ from implicit_geometry_kernel.mesh.shell.section_blend import (
     _place_polylines,
     _placed_cuts,
     _resample_counts,
+    _ring_walks,
     _section_projector,
     _shared_count_gap,
+    _snap_stations,
     _station_kind,
+    _station_ring,
     _template_at,
 )
 from implicit_geometry_kernel.mesh.shell.stations import (  # noqa: F401 (re-exported helpers)
@@ -280,13 +284,17 @@ def _sample_stations(geo, zs: Sequence[float], n_chord: int, h: float | None,
         if h is not None or h_over_c is not None:
             h_at = [_target_edge(geo, z, h, h_over_c) for z in zs]
             chords = [_chord_at(geo, z) for z in zs]
+            walks = [_ring_walks(smp, tmpl, _station_ring(cut), _cut_chord(cut))
+                     for cut, smp, tmpl in zip(cuts, smps, tmpls)]
             tmpls = region_counts(
-                tmpls, smps, h_at, region_h=region_h, zs=zs, chords=chords, log=log)
+                tmpls, walks, h_at, region_h=region_h, zs=zs, chords=chords, log=log)
+            smps[:] = walks
             _resample_counts(smps, tmpls)
             _mark("shell_counts", started, stations=len(zs))
             started = time.perf_counter()
         for smp, tmpl in zip(smps, tmpls):
             _pin_station_skin_ends(smp, tmpl)
+        _snap_stations(cuts, smps, tmpls)
         from implicit_geometry_kernel.blade.topology.map_loft import align_event_polylines
         bands = align_event_polylines(smps, tmpls)
         geo.__dict__["_mesh_bands"] = bands

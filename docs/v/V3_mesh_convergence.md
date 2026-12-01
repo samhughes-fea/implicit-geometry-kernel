@@ -49,10 +49,10 @@ The measures are:
 | partition | 0.08 | 3781 | 3994 | 85.1–94.9 | 0.054 | 0.968 | $1.0\times10^{-2}$ | 5.90 | 12 |
 | partition | 0.05 | 8983 | 9338 | 85.1–94.9 | 0.054 | 0.991 | $3.2\times10^{-3}$ | 4.37 | 13 |
 | partition | 0.03 | 24218 | 24860 | 85.1–94.9 | 0.054 | 0.992 | $2.2\times10^{-3}$ | 3.40 | 30 |
-| ruled | 0.12 | 4082 | 4346 | 85.1–94.9 | 0.054 | 0.981 | $4.7\times10^{-3}$ | 8.90 | 2 |
-| ruled | 0.08 | 4686 | 4972 | 85.1–94.9 | 0.054 | 0.988 | $3.3\times10^{-3}$ | 5.86 | 1 |
-| ruled | 0.05 | 17678 | 18316 | 85.1–94.9 | 0.054 | 0.992 | $2.1\times10^{-3}$ | 3.71 | 6 |
-| ruled | 0.03 | 40901 | 41986 | 85.1–94.9 | 0.054 | 0.997 | $1.3\times10^{-3}$ | 1.64 | 13 |
+| ruled | 0.12 | 4258 | 4532 | 85.1–94.9 | 0.054 | 0.981 | $4.7\times10^{-3}$ | 8.85 | 2 |
+| ruled | 0.08 | 4852 | 5152 | 85.1–94.9 | 0.054 | 0.988 | $3.4\times10^{-3}$ | 5.82 | 1 |
+| ruled | 0.05 | 18111 | 18766 | 85.1–94.9 | 0.054 | 0.992 | $2.1\times10^{-3}$ | 3.69 | 6 |
+| ruled | 0.03 | 40904 | 41992 | 85.1–94.9 | 0.054 | 0.997 | $1.5\times10^{-3}$ | 1.64 | 13 |
 
 Skew, Jacobian and warp are the worst element; angles are the range over all quads.
 Both meshers keep every hard invariant (R9.14) at every size.
@@ -75,27 +75,30 @@ Both meshers keep every hard invariant (R9.14) at every size.
 | partition | 0.08 | $3\times10^{-14}$ mm | 1.00 | $-2.8\times10^{-3}$ |
 | partition | 0.05 | $3\times10^{-14}$ mm | 0.93 | $-1.6\times10^{-3}$ |
 | partition | 0.03 | $3\times10^{-14}$ mm | 0.86 | $-8.3\times10^{-4}$ |
-| ruled | 0.12 | 1.74 mm | 1.31 | $-4.6\times10^{-3}$ |
-| ruled | 0.08 | 1.74 mm | 1.31 | $-3.6\times10^{-3}$ |
-| ruled | 0.05 | 1.74 mm | 1.31 | $-3.4\times10^{-3}$ |
-| ruled | 0.03 | 1.74 mm | 1.31 | $-3.5\times10^{-3}$ |
+| ruled | 0.12 | $6\times10^{-14}$ mm | 0.84 | $-3.9\times10^{-3}$ |
+| ruled | 0.08 | $6\times10^{-14}$ mm | 0.84 | $-3.2\times10^{-3}$ |
+| ruled | 0.05 | $6\times10^{-14}$ mm | 0.84 | $-2.5\times10^{-3}$ |
+| ruled | 0.03 | $6\times10^{-14}$ mm | 0.84 | $-2.3\times10^{-3}$ |
 
 - **Partition.** Station nodes lie on the mid ring to round-off. The chord-to-arc
   height is $\varepsilon$ while the sagitta edge governs the nose and falls once
   $h$ is shorter. The volume error falls with $h$.
-- **Ruled.** Station nodes near the nose lie up to 1.74 mm (0.12 % of the root
-  chord) inside the mid ring, and 0.1 to 0.2 mm off it aft of mid-chord. The
-  chord-to-arc height is $1.31\varepsilon$ at every size, and the volume error stops
-  falling at $-3.5\times10^{-3}$. Refining the ruled mesh does not bring it closer to
-  the geometry. This is logged as [BG-065](../blade/bug_log.md#bg-065).
+- **Ruled.** Station nodes lie on the mid ring to round-off and the chord-to-arc
+  height is $0.84\varepsilon$: the nose is sized by the sagitta edge at every $h$
+  tried. Before [BG-065](../blade/bug_log.md#bg-065) was fixed its nose nodes lay
+  up to 1.74 mm (0.12 % of the root chord) inside the ring, the height was
+  $1.31\varepsilon$ at every size and the volume error stalled at
+  $-3.5\times10^{-3}$. The volume error now falls to $-2.3\times10^{-3}$ but more
+  slowly than the partition mesher's: between stations the ruled mesher lofts on
+  blended cuts, not on the section at each $z$.
 
 ```{figure} ../../examples/blade/21_mesh_refinement/figures/mesh_refinement.png
-:alt: Left, element count against target edge for both meshers; centre, largest chord-to-arc height over epsilon, flat at 1.31 for the ruled mesher and at or below 1 for the partition mesher; right, distance of the root station nodes from the skin mid ring, zero for the partition mesher and up to 1.7 mm at the nose for the ruled mesher
+:alt: Left, element count against target edge for both meshers; centre, largest chord-to-arc height over epsilon, at or below 1 for both meshers; right, distance of the root station nodes from the skin mid ring, at round-off for both meshers
 :width: 100%
 
 **Figure V3.1.** Left: element count. Centre: the realised (R9.4) at the root, rib
 and tip stations. Right: the root station's nodes at $h = 0.08$ m, distance from
-the skin mid ring against distance from the leading edge (partition nodes are on
+the skin mid ring against distance from the leading edge (both meshers' nodes are on
 the ring and plotted at the axis floor). Drawn by
 `examples/blade/21_mesh_refinement/mesh_refinement.py`.
 ```
@@ -104,22 +107,20 @@ the ring and plotted at the axis floor). Drawn by
 
 `mesh.health.run_mesh_health` at $h = 0.08$ m:
 
-| Mesher | `sheet_intersection` | Crossings found by an exact test | `mid_surface_fold` | `edge_over_target` |
-|---|---|---|---|---|
-| partition | 0 | 0 | 76, all on the TE ridge, dihedral 156.4°–156.6° | 6, rib triangles, 1.5–2.05 |
-| ruled | 347 | 0 | 76, all on the TE ridge, dihedral 156.5°–156.7° | 0 |
+| Mesher | `sheet_intersection` | `mid_surface_fold` | `edge_over_target` |
+|---|---|---|---|
+| partition | 0 | 0 | 6, rib triangles, 1.5–2.05 |
+| ruled | 0 | 0 | 0 |
 
-- **`sheet_intersection`** reports 347 crossings of the two trailing-edge sheets on
-  the ruled mesh. An exact segment–triangle test finds none: the detector's test
-  (each triangle straddles the other's plane) is necessary for a crossing but not
-  sufficient, and pairs that share one node are not skipped. It looks only at
-  regions named `te_su` and `te_pr`, so on a partition mesh, whose regions are named
-  after the cut's partitions, it never runs. Logged as
-  [BG-063](../blade/bug_log.md#bg-063).
-- **`mid_surface_fold`** flags every bay of the trailing-edge ridge. The dihedral
-  there is about $180° - \beta$, with $\beta \approx 24°$ the NACA 2418
-  trailing-edge wedge angle: a corner of the geometry, not a fold of the mesh. Logged as
-  [BG-064](../blade/bug_log.md#bg-064).
+- **`sheet_intersection`** reported 347 crossings of the two trailing-edge sheets on
+  the ruled mesh, none real, and never ran on a partition mesh
+  ([BG-063](../blade/bug_log.md#bg-063)). It now tests crossings exactly (an edge of
+  one triangle through the interior of the other) and pairs the trailing-edge
+  sheets by partition, so it runs on both meshers and finds nothing on either.
+- **`mid_surface_fold`** flagged every bay of the trailing-edge ridge, 76 hits at a
+  dihedral of about $180° - \beta$ ($\beta \approx 24°$, the NACA 2418 wedge angle):
+  a corner of the geometry ([BG-064](../blade/bug_log.md#bg-064)). The ridge is now
+  skipped; a fold anywhere else is still flagged.
 - **`edge_over_target`** flags six rib triangle edges of the partition mesh at 1.5
   to 2.05 times the target edge: the fill joins ring nodes the skin placed, so its
   edges follow them. It is a warning by design.
@@ -130,12 +131,12 @@ the ring and plotted at the axis floor). Drawn by
    improves with refinement.
 2. The partition mesher meets (R9.4): its nodes are on the mid-surface and its
    chords within $\varepsilon$. Its volume error falls with $h$.
-3. The ruled mesher, which `shell_mesh(geo)` uses by default, does not: its nose
-   nodes are off the mid-surface by 0.12 % of chord and its error does not fall
-   with $h$ (BG-065). Until that is fixed, a consumer that needs a converged
-   geometry should mesh with `h` (partition) rather than `h_over_c`.
-4. Two health detectors report false positives on clean meshes (BG-063, BG-064), so
-   their counts are not a verdict on a mesh.
+3. The ruled mesher, which `shell_mesh(geo)` uses by default, meets it too since
+   BG-065 was fixed: its station nodes are on the mid ring and its chords within
+   $\varepsilon$. Its volume error falls more slowly than the partition mesher's,
+   so a consumer that needs a converged geometry should still mesh with `h`.
+4. The health detectors report nothing false on a clean mesh since BG-063 and
+   BG-064 were fixed.
 
 ## 5. Checks in CI
 
@@ -143,9 +144,9 @@ the ring and plotted at the axis floor). Drawn by
 |---|---|---|
 | Invariants at every size, both meshers | no problem | blade 21, check 1 |
 | Quad quality, both meshers | angle above 60°, Jacobian above 0.85, skew below 0.35, warp below 0.1 | blade 21, check 2 |
-| Partition nodes on the mid ring; chord height | below $10^{-9}$ m; at most $1.02\varepsilon$, below $0.95\varepsilon$ at 0.03 m | blade 21, check 3 |
+| Station nodes on the mid ring; chord height, both meshers | below $10^{-9}$ m; at most $1.02\varepsilon$; partition below $0.95\varepsilon$ at 0.03 m | blade 21, check 3 |
 | Partition flux | falls with $h$, below $2\times10^{-3}$ at 0.03 m | blade 21, check 4 |
-| Health hits | no real crossing; folds only on the TE partitions | blade 21, check 5 |
+| Health hits | no `sheet_intersection` or `mid_surface_fold` hit, both meshers | blade 21, check 5 |
 
-The ruled mesher's fidelity is printed, not asserted, while BG-065 is open; the fix
-adds the partition mesher's assertions for it.
+`tests/test_mesh_fidelity_bg063_065.py` checks the same on a shorter blade in the
+test suite.

@@ -7,14 +7,13 @@ tapered, twisted 2D-F blade meshed at four element sizes by both shell meshers:
    grows as h falls;
 2. element quality stays bounded as the mesh is refined: corner angles, skew, Jacobian
    and warp of the skin and web quads;
-3. the partition mesher's station nodes lie on the skin mid ring, and the largest
-   chord-to-arc height is at most epsilon (R9.4) and falls with h; the ruled-strip
-   mesher's nose nodes leave the mid ring and its chord height stays above epsilon
-   at every h (BG-065);
+3. both meshers' station nodes lie on the skin mid ring, and the largest
+   chord-to-arc height is at most epsilon (R9.4); the partition mesher's falls with
+   h (the ruled-strip mesher's nose nodes left the ring before BG-065 was fixed);
 4. the skin flux (R9.13) converges to twice the enclosed volume of the mid ring;
-5. the geometry-layer health detectors on a clean mesh: every sheet_intersection hit is
-   a pair of quads that do not cross (BG-063), and every mid_surface_fold hit is the
-   trailing-edge ridge (BG-064).
+5. the geometry-layer health detectors on a clean mesh: no sheet_intersection hit (the
+   detector runs on both meshers' trailing-edge sheets and tests crossings exactly,
+   BG-063) and no mid_surface_fold hit (the trailing-edge ridge is a corner, BG-064).
 
     python examples/blade/21_mesh_refinement/mesh_refinement.py
 """
@@ -171,11 +170,10 @@ def check_study(rows):
         "3. Station nodes off the mid ring (mm) and chord-to-arc height over epsilon (R9.4): partition "
         + ", ".join(f"h = {x['h']:g}: {x['off'] * 1e3:.0e}, {x['sag']:.2f}" for x in part)
         + "; ruled "
-        + ", ".join(f"h = {x['h']:g}: {x['off'] * 1e3:.2f}, {x['sag']:.2f}" for x in ruled)
-        + " (BG-065: the ruled mesher's nose nodes leave the mid ring; its chord height does not fall with h)"
+        + ", ".join(f"h = {x['h']:g}: {x['off'] * 1e3:.0e}, {x['sag']:.2f}" for x in ruled)
     )
-    assert all(x["off"] < 1e-9 for x in part)
-    assert all(x["sag"] <= 1.02 for x in part) and part[-1]["sag"] < 0.95
+    assert all(x["off"] < 1e-9 for x in part + ruled)
+    assert all(x["sag"] <= 1.02 for x in part + ruled) and part[-1]["sag"] < 0.95
     flux = [abs(x["flux"]) for x in part]
     assert flux[-1] < flux[0] and flux[-1] < 2e-3
     print(
@@ -230,17 +228,15 @@ def check_health(rows):
         sheet = [h for h in hits if h.code == "sheet_intersection"]
         crossing = sum(quads_cross(mesh, *map(int, h.detail.split("=")[1].split(","))) for h in sheet)
         folds = [h for h in hits if h.code == "mid_surface_fold"]
-        fold_regions = Counter(h.region for h in folds)
         fold_deg = (min(h.measure for h in folds), max(h.measure for h in folds)) if folds else (0.0, 0.0)
-        assert crossing == 0
-        assert all(r in ("te_su", "te_pr") or r.endswith(":trailing_edge") for r in fold_regions)
+        assert crossing == 0 and not sheet
+        assert not folds
         assert not (counts.keys() & {"open_loop_non_root", "open_edge_off_root"})
         out[method] = (counts, crossing, fold_deg)
         print(
             f"5. Health on the {method} mesh at h = 0.08 m: {dict(counts)}. sheet_intersection: {len(sheet)} hits, "
-            f"{crossing} pairs that cross (BG-063; it tests only regions named te_su and te_pr, so it never runs "
-            f"on a partition mesh); mid_surface_fold: {len(folds)} hits, all on the TE ridge, "
-            f"dihedral {fold_deg[0]:.1f} to {fold_deg[1]:.1f} deg (BG-064)"
+            f"{crossing} pairs that cross (BG-063); mid_surface_fold: {len(folds)} hits (BG-064: the TE ridge "
+            f"is a corner, not a fold)"
         )
     return out
 

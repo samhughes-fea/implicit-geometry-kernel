@@ -42,7 +42,7 @@ import numpy as np
 
 from implicit_geometry_kernel.blade.digest import geometry_digest
 from implicit_geometry_kernel.blade.skeleton import run_point_at, run_t
-from implicit_geometry_kernel.blade.topology.sizing import EPS_OVER_C, KAPPA_FLOOR
+from implicit_geometry_kernel.blade.topology.sizing import EPS_OVER_C, KAPPA_FLOOR, KAPPA_WINDOW, window_kappa
 from implicit_geometry_kernel.mesh.fill import triangulate_ring
 from implicit_geometry_kernel.mesh.shell.orient import _oriented
 from implicit_geometry_kernel.mesh.shell.spanwise import _le_te_points
@@ -368,35 +368,6 @@ def _ring_breaks(at: dict, held: frozenset = frozenset()) -> list:
 _GRADING = 0.25
 
 
-#: Arc length, as a fraction of chord, over which the sizing curvature is measured.
-_KAPPA_WINDOW = 0.02
-
-
-def _window_kappa(pts: np.ndarray, window: float) -> np.ndarray:
-    """Curvature at each point as the tangent turn over ``window`` metres of arc, divided by it.
-
-    A nose of radius well above ``window`` gives its true curvature. A single
-    kinked vertex (a midline offset step, a polyline glitch) gives only its
-    angle over ``window``, not over one tiny segment, so it does not shrink the
-    mesh there.
-    """
-    xy = np.asarray(pts, float)[:, :2]
-    d = np.diff(xy, axis=0)
-    seg = np.linalg.norm(d, axis=1)
-    keep = seg > 1e-15
-    if keep.sum() < 2:
-        return np.zeros(len(xy))
-    s = np.concatenate([[0.0], np.cumsum(seg)])
-    mid = 0.5 * (s[:-1] + s[1:])[keep]
-    theta = np.unwrap(np.arctan2(d[keep, 1], d[keep, 0]))
-    half = 0.5 * float(window)
-    lo = np.clip(s - half, mid[0], mid[-1])
-    hi = np.clip(s + half, mid[0], mid[-1])
-    span = np.maximum(hi - lo, 1e-15)
-    turn = np.abs(np.interp(hi, mid, theta) - np.interp(lo, mid, theta))
-    return np.where(hi - lo > 1e-12, turn / span, 0.0)
-
-
 def _edge_measure(pts: np.ndarray, h: float, chord: float | None) -> tuple[np.ndarray, np.ndarray]:
     """``(t, W)`` at the run's points: ``W(t)`` is how many edges fit from the start to ``t``.
 
@@ -414,7 +385,7 @@ def _edge_measure(pts: np.ndarray, h: float, chord: float | None) -> tuple[np.nd
         return np.array([0.0, 1.0]), np.array([0.0, 0.0])
     edge = np.full(len(pts), float(h))
     if chord is not None and chord > 0.0 and len(pts) >= 3:
-        kap = _window_kappa(pts, _KAPPA_WINDOW * float(chord))
+        kap = window_kappa(pts, KAPPA_WINDOW * float(chord))
         with np.errstate(divide="ignore"):
             sag = np.where(kap > KAPPA_FLOOR, np.sqrt(8.0 * EPS_OVER_C * float(chord) / np.maximum(kap, KAPPA_FLOOR)), np.inf)
         edge = np.minimum(edge, sag)

@@ -32,6 +32,54 @@ class MeshRecipe:
     edge: tuple[float, ...]
 
 
+#: Kinds of :class:`SkeletonLine` (decision 0015). ``ring_start`` is the skin
+#: loop's seam; ``web_line`` is a mesh line across a web (a band edge on it).
+SKELETON_LINE_KINDS = ("junction", "partition_boundary", "band", "free_edge", "ring_start", "web_line")
+
+
+@dataclass(frozen=True)
+class SkeletonLine:
+    """One tagged skeleton line of a shell mesh, with its node at each station (decision 0015).
+
+    A skeleton line is a mesh line along the span where partitions or members
+    meet: a web foot on the skin, a partition boundary, a sub-partition band
+    edge, a free member edge, or the skin loop's seam. Its node at each
+    station is shared by every element that meets there, so consumers find a
+    junction or a boundary by its node ids, not by matching coordinates.
+
+    Attributes
+    ----------
+    key:
+        Stable identity along the span, as the mesher keys the line:
+        ``("junction", web, end)``, ``("partition_boundary", ((kind_a, kind_b),
+        foot_line), n)``, ``("band", name, edge)``, ``("free_edge", member,
+        end)``, ``("ring_start",)`` or ``("web_line", web, key)``.
+    kind:
+        One of :data:`SKELETON_LINE_KINDS`.
+    member:
+        The web or stringer of a ``junction``, ``free_edge`` or ``web_line``,
+        the band of a ``band`` line, else ``""``.
+    node:
+        Node id at each of :attr:`ShellMesh.stations`; ``-1`` where the line
+        has no node (its member is absent there).
+    held:
+        True at stations where the line's feature is absent and the line is
+        held between its neighbours (decision 0018). A held line is still a
+        mesh line; it carries no junction or boundary there.
+    """
+
+    key: tuple
+    kind: str
+    member: str
+    node: tuple[int, ...]
+    held: tuple[bool, ...]
+
+    @property
+    def terminates(self) -> bool:
+        """True when the feature starts or stops inside the meshed span (held or absent at some station)."""
+        return any(self.held) or any(n < 0 for n in self.node)
+
+
 @dataclass(frozen=True)
 class ShellMesh:
     """Nodes and elements of the blade shell, with per-element shell data.
@@ -95,6 +143,8 @@ class ShellMesh:
     """One :data:`~implicit_geometry_kernel.mesh.tables.CORNER_DTYPE` row per element corner. Not recomputed on export."""
     diagonal_min: tuple[float, ...] = ()
     """Shortest distance between non-adjacent nodes of each element, metres. A collapsed fan is a tiny diagonal."""
+    skeleton: tuple[SkeletonLine, ...] = ()
+    """Tagged skeleton lines with their node ids (partition mesher only; empty from the ruled-strip mesher)."""
 
     @property
     def quads(self) -> tuple[int, ...]:
@@ -172,4 +222,4 @@ class ShellMesh:
         }
 
 
-__all__ = ["MeshRecipe", "ShellMesh"]
+__all__ = ["MeshRecipe", "SKELETON_LINE_KINDS", "ShellMesh", "SkeletonLine"]

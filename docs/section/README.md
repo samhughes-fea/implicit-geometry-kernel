@@ -471,6 +471,7 @@ This is per-region 2-D geometry, not beam `EA` / `EI` / `GJ`
 - [`reference/structural_systems_gallery.md`](reference/structural_systems_gallery.md) — all 40 layout figures
 - [`guides/anatomy_on_a_figure.md`](guides/anatomy_on_a_figure.md) — labels / midlines / cells on a figure
 - [`guides/feasibility_and_drops.md`](guides/feasibility_and_drops.md) — drops vs `InfeasibleSectionGeometry`
+- [`guides/choose_a_mesher.md`](guides/choose_a_mesher.md) — partition or ruled-strip shell mesher
 - [`guides/geometry_to_mesh.md`](guides/geometry_to_mesh.md) — midlines → `ShellMeshInputs`
 - [`spec/`](spec/README.md) — caller parameters and feasibility
 - [`guides/caller_patterns.md`](guides/caller_patterns.md) — sizing loop and spanwise webs

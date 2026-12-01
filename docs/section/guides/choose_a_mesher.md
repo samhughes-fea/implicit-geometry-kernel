@@ -1,0 +1,55 @@
+# Choose a shell mesher
+
+The kernel has two shell meshers. Both give one conforming mesh of the whole
+blade: quads on the skin and web mid-surfaces, rib and tip-closure faces in
+triangles, every element with its partition, thickness and cap
+eccentricity. They differ in how they place nodes and in what they accept.
+
+↑ [U · Use](../../u/index.md) · derived in [R9](../../r/R9_shell_mesh.md) · measured in [V3](../../v/V3_mesh_convergence.md)
+
+## Which one you get
+
+`shell_mesh(geo, ...)` picks with `method="auto"`:
+
+| Call | Mesher |
+|---|---|
+| `shell_mesh(geo, h=0.05)` | partition, if the blade suits it; ruled otherwise |
+| `shell_mesh(geo)` (no size: $0.05c$ at the tip) | ruled |
+| `shell_mesh(geo, h_over_c=0.04)`, `n_span=...`, `region_h=...`, `refine=...` | ruled |
+| `shell_mesh(geo, h=0.05, method="partition")` | partition, or `PartitionMeshError` |
+| `shell_mesh(geo, h=0.05, method="ruled")` | ruled |
+
+`mesh.constructor` says which one ran: `"partition"` or `"ruled"` on the skin and
+web elements.
+
+## How they differ
+
+| | Partition | Ruled-strip |
+|---|---|---|
+| Nodes | On the skin and web mid-surfaces of each cut, to round-off | Off the skin mid-surface near the nose by up to 0.12 % of chord ([BG-065](../../blade/bug_log.md#bg-065)) |
+| Chord-to-arc height | At most $\varepsilon = 0.0015c$, falling with $h$ | $1.3\varepsilon$, not falling with $h$ (BG-065) |
+| Sizing | One edge length `h` in metres | `h`, `h_over_c`, `n_span`, region sizes, span refinement windows |
+| Region names | The cut's partitions: `skin_suction_surface:leading_edge`, `spar_cap_suction_surface`, `shear_web_0`, … | The region graph's: `le_su`, `cap_su`, `te_su`, `web_0`, … |
+| Accepts | A closed skin loop whose partitions keep their order along the span (R9, Limit 1); webs, caps and partitions that start and stop on held lines. Every feasible catalogue layout on the test blades | Any blade the loft builds |
+| Stringers | Meshed, as quad strips from the foot to a free edge | Not meshed |
+| Skeleton | `mesh.skeleton`: a tagged line per web foot, partition boundary and band edge, with its node id at every station | None |
+| Speed (6 m blade, $h$ = 0.08 m) | 12 s | 1 s |
+
+## Recommendation
+
+- For analysis, where the mesh should converge to the geometry: pass `h` and let
+  `auto` choose the partition mesher. Check `mesh.constructor`.
+- For a quick look, a figure, or a blade the partition mesher refuses: the ruled
+  mesher, by default or with `method="ruled"`.
+- Code that looks elements up by region name must use the names of the mesher it
+  asked for. Asking with `h` alone changed meshers in 0.9.6, and with it the names
+  (see [V6](../../v/V6_consumer_compatibility.md)).
+
+```python
+from implicit_geometry_kernel.mesh import shell_mesh
+from implicit_geometry_kernel.mesh.shell.invariants import check_shell_mesh
+
+mesh = shell_mesh(geo, h=0.05)
+assert set(mesh.constructor) >= {"partition"}
+assert not check_shell_mesh(mesh)
+```

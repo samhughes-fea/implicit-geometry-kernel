@@ -21,6 +21,8 @@ class MeshRecipe:
     ``h_over_c``). It is ``None`` when the mesh was sized by ``h`` alone or by
     a station count. ``edge`` is that target length at each station, and empty
     in count mode. ``h_over_c`` records only a fraction the caller passed.
+    ``junction_refine`` is the partition mesher's junction refinement ratio,
+    ``None`` when off.
     """
 
     tip_h_over_c: float | None
@@ -30,6 +32,7 @@ class MeshRecipe:
     region_h: tuple[tuple[str, float], ...]
     refine: tuple[tuple[float, float, float], ...]
     edge: tuple[float, ...]
+    junction_refine: float | None = None
 
 
 #: Kinds of :class:`SkeletonLine` (decision 0015). ``ring_start`` is the skin
@@ -219,6 +222,7 @@ class ShellMesh:
             "h": None if recipe is None else recipe.h,
             "h_over_c": None if recipe is None else recipe.h_over_c,
             "n_span": None if recipe is None else recipe.n_span,
+            "junction_refine": None if recipe is None else recipe.junction_refine,
             "stations": [float(z) for z in self.stations],
             "n_nodes": int(len(self.nodes)),
             "n_elements": int(len(self.elements)),

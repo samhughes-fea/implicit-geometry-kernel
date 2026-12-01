@@ -320,12 +320,68 @@ region polylines with mapped counts through topology events. Its strip
 construction is not derived here; it is kept for one release after the switch
 (ADR 0015).
 
+### 3.11 Junction refinement
+
+`junction_refine` $= r$, with $0 < r \le 1$, refines the mesh at every web foot
+that is real at a station (a held foot is not refined). Let $\varphi$ be the
+foot's in-plane web-to-skin angle there (the skeleton's `phi_deg`, the nearest
+station's where the web's end station takes its foot from just inside the span).
+In the corner between web and skin, a point at distance $s$ from the foot along
+one surface is $s\,|\sin\varphi|$ from the other, so an element of edge
+$\ell$ at the foot spans the gap across the corner at $\ell/|\sin\varphi|$.
+Holding that at $r\,h$ gives the edge at the foot
+
+\begin{equation*}
+\ell_J = r\,h\,\max\big(|\sin\varphi|,\ 0.25\big),
+\qquad
+\ell(s) \leftarrow \min\big(\ell(s),\ \ell_J + g\,|s - s_J|\big),
+\tag{R9.16}
+\end{equation*}
+
+where $s_J$ is the foot's arc length (round the ring either way on the skin,
+along the web from that end), $g = 0.25$ the grading of (R9.6), and the floor
+$0.25$ (about $14.5^\circ$) keeps a nearly tangent web from driving the edge to
+zero. $\varphi$ and $180^\circ - \varphi$ give the same edge, as the corner on the
+other side of the web is the obtuse one. The cone is $g$-Lipschitz, so the capped
+edge still satisfies (R9.6), and (R9.7)–(R9.8) place the nodes as before: the edge
+at the foot is $\ell_J$ to within the rounding of the count. Only the chordwise
+edge changes; the span bays of (R9.10) do not, because a junction's stress
+gradients run across the junction, not along it, so the quads at a foot are
+longer in span than across (aspect up to about $1/r$ there). Every node row is
+still a station cut, so the feet lie on both mid-lines exactly as before
+(`check_junctions`). With `junction_refine=None` (the default) nothing changes.
+
+### 3.12 Sub-partition lines
+
+A sub-partition ([ADR 0016](../decisions/0016-property-only-sub-partitions.md))
+on host $P$ is a band $t_0(z) \le t \le t_1(z)$, $z_a \le z \le z_b$, where each
+$t_k$ is a number or a span law. Its properties step at its edges, so the
+mesher puts an element edge on each: every end of the span window inside the
+blade is a station, and at station $z_j$ each $t$ edge is a mesh line at
+
+\begin{equation*}
+u_k(z_j) = u_P\big(t_k(\bar z_j)\big),
+\qquad
+\bar z_j = \min\big(\max(z_j, z_a), z_b\big),
+\tag{R9.17}
+\end{equation*}
+
+with $u_P$ the host's map from its own $t$ to ring $u$ (Section 3.4). On the loop the
+line is real only for $z_a \le z_j \le z_b$ and held by (R9.9) elsewhere; on a web
+it keeps its window-end value, as a web has no held lines. Each quad then lies wholly
+inside or wholly outside every band, so `assign_sub_partitions` reports no
+straddles. A band of constant width $w$ in metres beside a web foot at $t_J(z)$
+(`blade.foot_sub_partitions`: bond flange either side, wedge on the acute side
+$\varphi < 90^\circ$ ahead of the foot or $\varphi > 90^\circ$ behind it, web foot
+along the web) has $t_1 - t_0 = w / L_P(z)$, with $L_P$ the host's mid-line length,
+sampled at stations and linear between them; it is clipped at the host's ends.
+
 ## 4. Algorithm
 
 `shell_mesh(geo, h=h)` with the partition mesher:
 
-1. Stations by (R9.1)–(R9.3), plus every rib; the cut's shell graph at each; the
-   span split by (R9.10).
+1. Stations by (R9.1)–(R9.3), plus every rib and every sub-partition span-window
+   end (R9.17); the cut's shell graph at each; the span split by (R9.10).
 2. Check that the loop is closed at every station; otherwise fall back to the
    ruled-strip mesher. Partitions may appear, vanish or renumber along the span
    (decision 0018); stringers are meshed as strips from their foot to a free edge.
@@ -333,9 +389,11 @@ construction is not derived here; it is kept for one release after the switch
    edge measure (R9.4)–(R9.7).
 4. Collect the mesh lines: web feet (from the web's skeleton junctions, or projected
    from a section just inside the span where a web ends on a station), partition
-   boundaries with no foot, band edges; hold every absent line by (R9.9), carried
+   boundaries with no foot, band edges by (R9.17); hold every absent line by (R9.9), carried
    one station at a time from its neighbour station. Check order at every station,
-   and meeting at every station where both lines are real.
+   and meeting at every station where both lines are real. With `junction_refine`,
+   cap the ring's and each web's edge at every real foot by (R9.16) and rebuild
+   the edge measure.
 5. Count each ring segment and web segment by (R9.8); add edges until the loop has
    at least 8.
 6. Place nodes; join rows into quads with data (R9.11).
@@ -357,6 +415,8 @@ construction is not derived here; it is kept for one release after the switch
 | (R9.12) | `mesh.fill.delaunay.triangulate_ring`, `_unstructured_seeds`, `_smooth_interior`, `_recover_boundary`; `partition_mesh._cells` |
 | (R9.13) | `mesh.shell.orient._oriented` |
 | (R9.14) | `mesh.shell.invariants.check_shell_mesh`, `assert_shell_mesh`, `check_junctions`, `junction_offsets`, `check_skeleton` |
+| (R9.16) | `mesh.shell.partition_mesh.junction_edge`, `_foot_phi`, `_cone_cap`, `_end_cap`, `_StationLoop.refine_at` |
+| (R9.17) | `mesh.shell.partition_mesh._band_t`, `_breakpoints`; `structure.SubPartition.t_window`; `blade.foot_bands.foot_sub_partitions` |
 | (R9.15) | `mesh.shell.spanwise._span_edges`, `_sagitta_pending`, `_freeze_sagitta`; `mesh.shell.shell_mesh._shell_mesh_body` |
 
 ## 6. Limits

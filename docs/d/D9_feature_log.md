@@ -100,6 +100,6 @@ and an angle rather than two feet. *Theory.* (R8.4), (R8.5). *Pull request.* #11
 manual that says how to use the kernel, what it computes and why to trust it.
 *Design.* Four manuals after Code_Aster: U use, R reference theory, V validation,
 D development (issue #90). *Pull requests.* #91, #115, #121, #123 (R), #131 (V), #134 (U) and
-D_PR (D). Writing R and V found and fixed 17 defects (CF-004, BG-055 to
+#136 (D). Writing R and V found and fixed 17 defects (CF-004, BG-055 to
 BG-061, SD-001 to SD-004, IN-001, SG-038 to SG-041) and logged three more (BG-063 to
 BG-065).

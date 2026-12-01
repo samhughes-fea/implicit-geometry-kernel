@@ -16,6 +16,10 @@ in a mesher, never a matter of judgement.
 * an edge used by one element only lies on the root station, or on a web or a
   stringer (a web that ends without a rib, and every stringer, has a free end).
 
+Given the blade, :func:`check_junctions` adds one more (decision 0017): every
+station node shared by the skin and a web or stringer lies on both mid-lines
+of the section at its span.
+
 :func:`check_shell_mesh` returns the problems as messages;
 :func:`assert_shell_mesh` raises :class:`ShellMeshInvariantError` on any.
 ``shell_mesh(..., strict=True)`` runs the gate on the mesh it returns.
@@ -23,6 +27,7 @@ in a mesher, never a matter of judgement.
 from __future__ import annotations
 
 from collections import defaultdict
+from typing import Any
 
 import numpy as np
 
@@ -180,12 +185,89 @@ def check_shell_mesh(mesh: ShellMesh, *, tol: float | None = None, limit: int = 
     return out
 
 
-def assert_shell_mesh(mesh: ShellMesh, *, tol: float | None = None) -> ShellMesh:
-    """Return ``mesh`` if every invariant holds, else raise :class:`ShellMeshInvariantError`."""
+def _polyline_distance(points, xy: np.ndarray) -> float:
+    """Distance in the section plane from ``xy`` to a run polyline."""
+    p = np.asarray(points, dtype=float)[:, :2]
+    if len(p) == 1:
+        return float(np.linalg.norm(p[0] - xy))
+    a, d = p[:-1], np.diff(p, axis=0)
+    dd = np.einsum("ij,ij->i", d, d)
+    t = np.clip(np.einsum("ij,ij->i", xy - a, d) / np.where(dd > 0.0, dd, 1.0), 0.0, 1.0)
+    return float(np.min(np.linalg.norm(a + t[:, None] * d - xy, axis=1)))
+
+
+def junction_offsets(mesh: ShellMesh, geo) -> list[tuple[int, str, float, float, float]]:
+    """``(node, member, z, d_skin, d_member)`` for every junction node at a station.
+
+    A junction node is a station node (``node_origin == "station"``) used by a
+    skin element and by a web or stringer element. ``d_skin`` is its distance
+    in the section plane from the skin mid-line of ``geo.section_at(z)`` and
+    ``d_member`` from that member's mid-line there (``nan`` where the member
+    is not in the section, as on the end station of a web that ends there).
+    """
+    used_by_skin: set[int] = set()
+    members: dict[int, set[str]] = defaultdict(set)
+    for cell, surface, part in zip(mesh.elements, mesh.surface, mesh.partition):
+        if surface == "skin":
+            used_by_skin.update(int(n) for n in cell)
+        elif surface in ("web", "stringer"):
+            for n in cell:
+                members[int(n)].add(str(part))
+    origin = tuple(mesh.node_origin)
+    nodes = np.asarray(mesh.nodes, dtype=float)
+    graphs: dict[float, Any] = {}
+    out = []
+    for n in sorted(members.keys() & used_by_skin):
+        if origin and origin[n] != "station":
+            continue
+        x, y, z = nodes[n]
+        key = round(float(z), 12)
+        if key not in graphs:
+            graphs[key] = geo.section_at(float(z)).shell_graph()
+        g = graphs[key]
+        xy = np.array([x, y])
+        d_skin = min(_polyline_distance(r.points, xy) for r in g.loop)
+        runs = {r.name: r for r in (*g.webs, *g.branches)}
+        for name in sorted(members[n]):
+            d = _polyline_distance(runs[name].points, xy) if name in runs else float("nan")
+            out.append((n, name, float(z), d_skin, d))
+    return out
+
+
+def check_junctions(mesh: ShellMesh, geo, *, tol: float | None = None, limit: int = 5) -> list[str]:
+    """Junction nodes off the skin or member mid-line, as messages (decision 0017).
+
+    Every station node shared by the skin and a web or stringer must lie on
+    both mid-lines of the section at its span, within ``tol`` metres
+    (default ``1e-9`` of the mesh's bounding-box diagonal). The partition
+    mesher meets this by construction: each station is a cut, and a web foot
+    is the point where the web's mid-line meets the skin's. The ruled-strip
+    mesher does not (its feet are off by micrometres) and is not checked by
+    ``shell_mesh(strict=True)``.
+    """
+    nodes = np.asarray(mesh.nodes, dtype=float)
+    tol = 1e-9 * _scale(nodes) if tol is None else float(tol)
+    off = [(n, name, round(z, 6), max(ds, 0.0 if np.isnan(dm) else dm))
+           for n, name, z, ds, dm in junction_offsets(mesh, geo)
+           if ds > tol or (not np.isnan(dm) and dm > tol)]
+    if not off:
+        return []
+    shown = ", ".join(f"node {n} on {name} at z={z:g} ({d:.2e} m)" for n, name, z, d in off[:limit])
+    more = f" (+{len(off) - limit} more)" if len(off) > limit else ""
+    return [f"junction nodes off a mid-line: {shown}{more}"]
+
+
+def assert_shell_mesh(mesh: ShellMesh, *, tol: float | None = None, geo=None) -> ShellMesh:
+    """Return ``mesh`` if every invariant holds, else raise :class:`ShellMeshInvariantError`.
+
+    With ``geo``, junction nodes are checked too (:func:`check_junctions`).
+    """
     problems = check_shell_mesh(mesh, tol=tol)
+    if geo is not None:
+        problems += check_junctions(mesh, geo, tol=tol)
     if problems:
         raise ShellMeshInvariantError(problems)
     return mesh
 
 
-__all__ = ["ShellMeshInvariantError", "assert_shell_mesh", "check_shell_mesh"]
+__all__ = ["ShellMeshInvariantError", "assert_shell_mesh", "check_junctions", "check_shell_mesh", "junction_offsets"]

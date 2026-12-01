@@ -283,11 +283,20 @@ directions:
 \tag{R9.14}
 \end{equation*}
 
-while an edge used by one element lies on the root station or on a web.
+while an edge used by one element lies on the root station, on a web or on a
+stringer. Given the blade, `check_junctions` adds the junction invariant of
+decision 0017: a station node $\mathbf{x}$ shared by the skin and a web or stringer
+lies on both mid-lines of the section at its span, $d_\text{skin}(\mathbf{x}) \le
+\tau$ and $d_\text{web}(\mathbf{x}) \le \tau$ with the same $\tau$. The partition
+mesher meets it by construction: every node row is a cut, and a web foot is the
+point where the web's mid-line meets the skin's (offsets of order $10^{-15}$ m on
+the test blades), so no Newton solve is needed while nodes lie on the section
+mid-lines; `shell_mesh(strict=True)` checks it on partition meshes. The ruled-strip
+mesher's feet sit micrometres off the cut and are not checked.
 
 The ruled-strip mesher (`method="ruled"`) is used when the mesh is sized by
-`n_span`, $h/c$, `region_h` or `refine`, or when the skin loop's partitions change
-along the span. It places stations by (R9.1)–(R9.3) and adds a station at the middle
+`n_span`, $h/c$, `region_h` or `refine`, or when the partition mesher refuses the
+blade. It places stations by (R9.1)–(R9.3) and adds a station at the middle
 of any bay whose leading or trailing edge bows past the budget: with $\mathbf{a}$,
 $\mathbf{b}$ the edge points at the bay ends and $\mathbf{m}$ the one at mid-bay,
 
@@ -338,7 +347,7 @@ construction is not derived here; it is kept for one release after the switch
 | (R9.11) | `mesh.shell.partition_mesh.partition_mesh` (element rows) |
 | (R9.12) | `mesh.fill.delaunay.triangulate_ring`, `_unstructured_seeds`, `_smooth_interior`, `_recover_boundary`; `partition_mesh._cells` |
 | (R9.13) | `mesh.shell.orient._oriented` |
-| (R9.14) | `mesh.shell.invariants.check_shell_mesh`, `assert_shell_mesh` |
+| (R9.14) | `mesh.shell.invariants.check_shell_mesh`, `assert_shell_mesh`, `check_junctions`, `junction_offsets` |
 | (R9.15) | `mesh.shell.spanwise._span_edges`, `_sagitta_pending`, `_freeze_sagitta`; `mesh.shell.shell_mesh._shell_mesh_body` |
 
 ## 6. Limits

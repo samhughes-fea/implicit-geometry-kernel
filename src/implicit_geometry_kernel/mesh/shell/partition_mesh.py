@@ -25,8 +25,10 @@ is a plain all-quad strip that stops on its end station, and caps or skin bays
 that appear, vanish or renumber move between existing lines. Boundaries are
 followed by partition kind and position, not by name. Each skin quad takes the
 partition its middle lies in at the lower station of its bay. Ribs and the tip
-closure are triangle fills on the station's skin and web nodes. Branches and
-Newton junction nodes between stations are later steps of plan row L6.
+closure are triangle fills on the station's skin and web nodes. Every node row
+is a station cut, so a web foot is where the web's mid-line meets the skin's
+there and lies on both (``check_junctions``, decision 0017); no node is
+interpolated between stations.
 """
 
 from __future__ import annotations

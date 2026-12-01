@@ -13,8 +13,8 @@ in a mesher, never a matter of judgement.
 * no two elements have the same node set, and none has zero area;
 * on each surface kind, two elements that share an edge run it in opposite
   directions (consistent normals);
-* an edge used by one element only lies on the root station, or on a web
-  (a web that ends without a rib has a free end).
+* an edge used by one element only lies on the root station, or on a web or a
+  stringer (a web that ends without a rib, and every stringer, has a free end).
 
 :func:`check_shell_mesh` returns the problems as messages;
 :func:`assert_shell_mesh` raises :class:`ShellMeshInvariantError` on any.
@@ -29,7 +29,7 @@ import numpy as np
 from implicit_geometry_kernel.mesh.shell.types import ShellMesh
 
 #: Surface kinds a shell mesh may carry (same as ``mesh.shell.SURFACES``).
-_SURFACES = ("skin", "web", "rib", "tip_closure")
+_SURFACES = ("skin", "web", "rib", "tip_closure", "stringer")
 
 #: Per-element fields that must have one entry per element. ``constructor`` is
 #: checked only when it is set.
@@ -172,7 +172,7 @@ def check_shell_mesh(mesh: ShellMesh, *, tol: float | None = None, limit: int = 
     for key, cells in owners.items():
         if len(cells) != 1:
             continue
-        if mesh.surface[cells[0]] == "web":
+        if mesh.surface[cells[0]] in ("web", "stringer"):
             continue
         if abs(nodes[key[0], 2] - z_root) > tol or abs(nodes[key[1], 2] - z_root) > tol:
             free.append(key)

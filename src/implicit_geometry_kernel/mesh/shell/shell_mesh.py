@@ -135,7 +135,7 @@ from implicit_geometry_kernel.mesh.shell.section_blend import (  # noqa: F401 (r
 )
 
 
-SURFACES = ("skin", "web", "rib", "tip_closure")
+SURFACES = ("skin", "web", "rib", "tip_closure", "stringer")
 
 
 def shell_mesh(geo, n_span: int | None = None, *, h: float | None = None,

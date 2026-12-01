@@ -164,6 +164,18 @@ def _tilted_feet(fracs, tilt_deg, x, upper, lower, anchor: str = "chord"):
 
 
 class LoftCutMixin:
+    def _pchip_morph(self: LoftGeometry):
+        """The :class:`~implicit_geometry_kernel.blade.loft.loft_tables.PchipMorph` of the stations (built once)."""
+        from implicit_geometry_kernel.blade.loft.loft_tables import PchipMorph
+
+        cached = getattr(self, "_pchip_morph_cache", None)
+        zs = [float(st.z) for st in self.stations]
+        if cached is None or len(cached.x) != int(self.n_airfoil_points) or cached.z.tolist() != zs:
+            x = 0.5 * (1.0 - np.cos(np.linspace(0.0, np.pi, self.n_airfoil_points)))
+            cached = PchipMorph(self.stations, x, rtol=float(getattr(self, "_span_rtol", 5e-3)))
+            self._pchip_morph_cache = cached
+        return cached
+
     def interpolate(self: LoftGeometry, z: float):
         """(chord, twist, pitch_axis, offset, (x, upper, lower)) interpolated at z.
 
@@ -197,7 +209,11 @@ class LoftCutMixin:
                 (np.asarray(blended.x, float), np.asarray(blended.upper, float), np.asarray(blended.lower, float)),
             )
         x = 0.5 * (1.0 - np.cos(np.linspace(0.0, np.pi, self.n_airfoil_points)))
-        upper, lower = _morph_surfaces(a.airfoil, b.airfoil, w, x, getattr(self, "airfoil_morph", "auto"))
+        if getattr(self, "airfoil_morph", "auto") == "pchip":
+            up, lo = self._pchip_morph().surfaces([float(z)])
+            upper, lower = up[0], lo[0]
+        else:
+            upper, lower = _morph_surfaces(a.airfoil, b.airfoil, w, x, getattr(self, "airfoil_morph", "auto"))
         zz = float(z)
         chord = self._span_scalar(self._chord, [s.chord for s in self.stations], zz)
         twist = self._span_scalar(self._twist, [s.twist for s in self.stations], zz)
@@ -263,7 +279,9 @@ class LoftCutMixin:
         upper = np.empty((len(zs), len(x)), float)
         lower = np.empty_like(upper)
         rule = getattr(self, "airfoil_morph", "auto")
-        for index in np.unique(bay):
+        if rule == "pchip":
+            upper[:], lower[:] = self._pchip_morph().surfaces(zs)
+        for index in (np.unique(bay) if rule != "pchip" else ()):
             mask = bay == index
             a, b = self.stations[int(index)], self.stations[int(index) + 1]
             upper[mask], lower[mask] = _morph_surfaces_many(a.airfoil, b.airfoil, weight[mask], x, rule)

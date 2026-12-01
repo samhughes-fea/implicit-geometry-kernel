@@ -9,7 +9,7 @@ cover. The ones a caller is most likely to meet:
 |---|---|---|
 | Straight blade axis | Every section is cut normal to $z$. The frames assume no precone, prebend or sweep | R1, Limit 3 |
 | Sparse stations and PCHIP | A smooth span law needs enough stations near each extremum, or it falls back to linear (`auto`) or raises (`pchip`) | R3, Limit 1; (R3.13) |
-| The aerofoil between stations | The morph is linear (or smoothstep) within each bay, so the surface is only $C^0$ in $z$ at a station, even when the planform is PCHIP | R3, Limit 2 |
+| The aerofoil between stations | The default morph is linear (or smoothstep) within each bay, so the surface is only $C^0$ in $z$ at a station, even when the planform is PCHIP; `airfoil_morph="pchip"` makes it $C^1$ where the stations pass the $t/c$ check | R3, Limit 2; (R3.20) |
 | Thick walls | Wall fields are exact slabs only where the skin offset keeps every polygon edge; past the first vanishing edge the mid-surface identities are approximate | R5, Limit 1; R6, Limit 1 |
 | Thin-wall properties | Second moments from mid-lines carry an $O(t^2)$ error; the polygon properties do not | R6, Limit 3; (R6.10) |
 | Shallow cavities | A cavity shallower than the probe spacing may be dropped although it exists (about 0.33 mm per metre of chord on a 6 % section) | R10, Limit 1; (R10.2) |

@@ -38,7 +38,7 @@ def test_stations_are_reproduced_exactly(blades):
     x = geo.interpolate(0.0)[4][0]
     for z, code in enumerate(CODES):
         foil = Airfoil.naca4(code)
-        _c, _t, _p, _o, (_x, u, lo) = geo.interpolate(float(z))
+        _x, u, lo = geo.interpolate(float(z))[4]
         assert np.abs(u - foil.surface("upper", x)).max() == 0.0
         assert np.abs(lo - foil.surface("lower", x)).max() == 0.0
 
@@ -75,7 +75,7 @@ def test_interpolate_many_matches_interpolate(blades):
     zs = [0.3, 2.5, 3.0, 5.9]
     many = geo.interpolate_many(zs)
     for i, z in enumerate(zs):
-        _c, _t, _p, _o, (_x, u, lo) = geo.interpolate(z)
+        _x, u, lo = geo.interpolate(z)[4]
         assert np.abs(many[5][i] - u).max() < 1e-15
         assert np.abs(many[6][i] - lo).max() < 1e-15
 

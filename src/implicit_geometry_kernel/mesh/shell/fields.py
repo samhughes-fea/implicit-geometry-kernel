@@ -165,6 +165,61 @@ def node_curvature(mesh, geo, *, partition: str, n_t: int = 33,
     return {"k1": k1, "k2": k2, "theta": theta, "kind": kind}
 
 
+def node_frame(mesh, geo, *, partition: str, n_t: int = 33) -> dict[str, np.ndarray]:
+    """Orthonormal surface frame at each node of one partition, from its analytic patch.
+
+    Each node of ``partition``'s elements is placed on the partition's
+    :class:`~implicit_geometry_kernel.blade.patch.PartitionPatch` at its own
+    (t, z), as :func:`node_curvature` does, so a node on a partition boundary
+    gets that side's frame. ``e1`` is the unit tangent across the partition
+    (increasing ``t``), ``normal`` the unit surface normal ``x_t x x_z``
+    normalised, and ``e2 = normal x e1`` completes a right-handed frame
+    (roughly along the span). Rib and tip-closure nodes lie in a plane of
+    constant z: ``normal`` is ``+z``, ``e1`` is ``+x`` and ``e2`` is ``+y``,
+    exactly. Nodes off the partition, or where no patch could be built, are NaN.
+
+    The patch normal follows the partition's own ``t`` direction, which need
+    not match the element normals of the mesh (those follow the orientation
+    rule of :class:`~implicit_geometry_kernel.mesh.shell.ShellMesh`); flip
+    ``normal`` and ``e2`` together where a consumer needs the element sense.
+
+    Returns
+    -------
+    dict
+        ``e1``, ``e2`` and ``normal``, each ``(n_nodes, 3)``.
+    """
+    n = len(mesh.nodes)
+    e1 = np.full((n, 3), np.nan)
+    e2 = np.full((n, 3), np.nan)
+    normal = np.full((n, 3), np.nan)
+    members = [i for i, p in enumerate(mesh.partition) if p == partition]
+    if not members:
+        raise ValueError(f"no elements on partition {partition!r}")
+    on = sorted({k for i in members for k in mesh.elements[i]})
+    if all(mesh.surface[i] in ("rib", "tip_closure") for i in members):
+        e1[on] = (1.0, 0.0, 0.0)
+        e2[on] = (0.0, 1.0, 0.0)
+        normal[on] = (0.0, 0.0, 1.0)
+        return {"e1": e1, "e2": e2, "normal": normal}
+    patch = _patch_for(mesh, geo, {}, partition, n_t, 1e-6)
+    if patch is None:
+        return {"e1": e1, "e2": e2, "normal": normal}
+    nodes = np.asarray(mesh.nodes, float)
+    cache: dict = {}
+    for k in on:
+        tk = _node_t_on(geo, cache, partition, nodes[k])
+        if not np.isfinite(tk):
+            continue
+        d = patch.derivatives(float(tk), float(nodes[k, 2]))
+        nk = np.cross(d["x_t"], d["x_z"])
+        nk = nk / np.linalg.norm(nk)
+        a = d["x_t"] / np.linalg.norm(d["x_t"])
+        normal[k] = nk
+        e1[k] = a
+        e2[k] = np.cross(nk, a)
+    return {"e1": e1, "e2": e2, "normal": normal}
+
+
 def element_curvature(mesh, geo, *, n_t: int = 33, curvature_tol: float = 1e-6) -> dict[str, np.ndarray]:
     """Principal curvatures, direction and kind at each element centroid (decision 0017).
 
@@ -319,6 +374,7 @@ __all__ = [
     "element_curvature",
     "element_tz",
     "node_curvature",
+    "node_frame",
     "node_thickness",
     "sample_thickness",
 ]

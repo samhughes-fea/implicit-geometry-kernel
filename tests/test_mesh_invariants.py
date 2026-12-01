@@ -13,7 +13,9 @@ from implicit_geometry_kernel.mesh.shell import (
     PartitionMeshError,
     ShellMeshInvariantError,
     assert_shell_mesh,
+    check_junctions,
     check_shell_mesh,
+    junction_offsets,
 )
 
 
@@ -143,6 +145,8 @@ def _fuzz(params, h_over_root, method):
     except PartitionMeshError:
         return  # the partition mesher may refuse a blade; refusing is not a defect
     assert check_shell_mesh(mesh) == []
+    if "partition" in tuple(mesh.constructor):
+        assert check_junctions(mesh, geo) == []
 
 
 @settings(max_examples=6, deadline=None, derandomize=True, suppress_health_check=[HealthCheck.too_slow])
@@ -156,3 +160,26 @@ def test_fuzz_generic_blades_pass_the_gate(params, h_over_root, method):
 @given(params=_blades, h_over_root=st.floats(0.08, 0.35), method=st.sampled_from(["ruled", "partition", "auto"]))
 def test_fuzz_generic_blades_pass_the_gate_long(params, h_over_root, method):
     _fuzz(params, h_over_root, method)
+
+
+def test_partition_junctions_lie_on_both_mid_lines():
+    geo = _blade("4C-F-LE-4R")
+    mesh = shell_mesh(geo, h=0.2, method="partition")
+    offsets = junction_offsets(mesh, geo)
+    assert offsets  # every web foot at every station
+    assert max(d for *_, d, _ in offsets) < 1e-12
+    assert max(d for *_, d in offsets if not np.isnan(d)) < 1e-12
+    assert check_junctions(mesh, geo) == []
+    assert shell_mesh(geo, h=0.2, method="partition", strict=True).digest() == mesh.digest()
+
+
+def test_junction_check_catches_a_moved_foot():
+    geo = _blade()
+    mesh = shell_mesh(geo, h=0.25, method="partition")
+    n = junction_offsets(mesh, geo)[0][0]
+    nodes = np.array(mesh.nodes, dtype=float)
+    nodes[n, 1] += 1e-4  # off the skin and the web
+    problems = check_junctions(dataclasses.replace(mesh, nodes=nodes), geo)
+    assert len(problems) == 1 and f"node {n} on " in problems[0]
+    with pytest.raises(ShellMeshInvariantError):
+        assert_shell_mesh(dataclasses.replace(mesh, nodes=nodes), geo=geo)

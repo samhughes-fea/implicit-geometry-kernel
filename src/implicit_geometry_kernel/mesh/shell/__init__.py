@@ -14,14 +14,18 @@ from implicit_geometry_kernel.mesh.shell.partition_mesh import PartitionMeshErro
 from implicit_geometry_kernel.mesh.shell.invariants import (
     ShellMeshInvariantError,
     assert_shell_mesh,
+    check_junctions,
     check_shell_mesh,
+    junction_offsets,
 )
 
 __all__ = [
     "PartitionMeshError",
     "ShellMeshInvariantError",
     "assert_shell_mesh",
+    "check_junctions",
     "check_shell_mesh",
+    "junction_offsets",
     "partition_mesh",
     "TIP_H_OVER_C",
     "MeshRecipe",

@@ -178,14 +178,17 @@ def shell_mesh(geo, n_span: int | None = None, *, h: float | None = None,
     ``strict=True`` checks the finished mesh against the hard invariants of
     :func:`~implicit_geometry_kernel.mesh.shell.invariants.check_shell_mesh`
     and raises :class:`~implicit_geometry_kernel.mesh.shell.invariants.ShellMeshInvariantError`
-    on any violation.
+    on any violation; a partition mesh is also checked by
+    :func:`~implicit_geometry_kernel.mesh.shell.invariants.check_junctions`.
     """
     if strict:
         from implicit_geometry_kernel.mesh.shell.invariants import assert_shell_mesh
 
-        return assert_shell_mesh(shell_mesh(
+        built = shell_mesh(
             geo, n_span, h=h, h_over_c=h_over_c, n_chord=n_chord, zs=zs, polygon_size=polygon_size,
-            region_h=region_h, refine=refine, method=method, sub_partitions=sub_partitions))
+            region_h=region_h, refine=refine, method=method, sub_partitions=sub_partitions)
+        on_cuts = "partition" in tuple(built.constructor)
+        return assert_shell_mesh(built, geo=geo if on_cuts else None)
     if method == "auto" and (h is None or n_span is not None or h_over_c is not None or region_h or refine):
         method = "ruled"  # sized in a way only the ruled-strip mesher takes
         if sub_partitions:

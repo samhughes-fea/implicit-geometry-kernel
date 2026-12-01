@@ -16,10 +16,11 @@ kernel, installs the package at `PATH` without its dependencies, confirms the
 package imports the kernel from this checkout, and runs the package's tests.
 
 The `consumers` job of `tests.yml` runs it for every package listed in the
-repository variable `CONSUMER_REPOS`. **That variable is not set, so the job is
-skipped on every pull request.** Until it is set, the check is run by hand, as
-below. The kernel's source and tests name no consumer (AGENTS.md, rule 14); the
-list lives only in the variable.
+repository variable `CONSUMER_REPOS`; the job is skipped while it is empty, and
+the check is then run by hand, as below. The kernel's source and tests name no
+consumer (AGENTS.md, rule 14); the list lives only in the variable and in this
+document. The maintainer approved turning the job on (2026-12-01); the value to
+set is in section 5.
 
 ## 3. Results
 
@@ -50,9 +51,9 @@ Either side can close it:
 - the kernel gives both meshers one set of region names, or maps the old names to
   the new.
 
-Which is a decision for the maintainer. By rule 19 a name a consumer has to
-translate is a kernel to-do; it is recorded in the consumer adapter gaps table of
-the plan doc.
+The maintainer chose the first (2026-12-01, decision 0020): the kernel keeps one
+naming scheme, the partition names, and shell-fem#33 moves the test to them. Plan
+row G21 is closed.
 
 ## 4. What is not checked
 
@@ -64,8 +65,56 @@ the plan doc.
   its numbers are unchanged. The kernel's numbers are pinned by
   [V4](V4_golden_numbers.md).
 
-## 5. Recommendation
+## 5. Turning the job on
 
-Set `CONSUMER_REPOS` so the job runs on every pull request, with one entry per
-package above. A consumer's failing test then shows on the pull request that
-caused it.
+Set the repository variable `CONSUMER_REPOS` (Settings, Secrets and variables,
+Actions, Variables) to the JSON below. Each entry installs what the consumer's own
+CI installs, except the kernel, which is this checkout. All three packages are
+public, so the job needs no `CONSUMER_TOKEN`; add one (a read-only token) only if
+a private package is listed.
+
+```json
+[
+  {
+    "name": "shell-fem",
+    "repo": "samhughes-fea/shell-fem",
+    "ref": "main",
+    "setup": "sudo apt-get update && sudo apt-get install -y calculix-ccx libglu1-mesa && pip install \"laminate-constitutive-model @ git+https://github.com/samhughes-fea/laminate-constitutive-model@v0.2.0\" scipy pytest gmsh matplotlib",
+    "pytest": "--durations=10"
+  },
+  {
+    "name": "anisotropic-section-model",
+    "repo": "samhughes-fea/anisotropic-section-model",
+    "ref": "main",
+    "setup": "pip install \"laminate-constitutive-model @ git+https://github.com/samhughes-fea/laminate-constitutive-model@v0.3.0\" scipy matplotlib pyyaml pytest && pip install --no-deps \"shell-fem @ git+https://github.com/samhughes-fea/shell-fem@v0.2.0\"",
+    "pytest": "--durations=10"
+  },
+  {
+    "name": "1d-fem",
+    "repo": "samhughes-fea/1d-fem",
+    "ref": "main",
+    "setup": "pip install -r consumer/requirements-ci.txt -r consumer/requirements-sections.txt",
+    "pytest": "tests -n auto --durations=10"
+  }
+]
+```
+
+- **shell-fem** runs its full suite, with CalculiX and the Gmsh runtime from apt
+  as its own CI installs them.
+- **anisotropic-section-model** runs its full suite; shell-fem comes in at the tag
+  its CI pins, without dependencies, as its own CI installs it.
+- **1d-fem** runs its full suite in parallel (`-n auto`), as its own CI does.
+
+Dry run of these entries on 2026-12-01 (kernel `main` at 6834b1b, Python 3.13,
+four cores, each package at the head of its `main`, every step of the job run by
+hand except the apt install):
+
+| Package | Result | Time |
+|---|---|---|
+| shell-fem | 289 passed, 3 skipped, 1 xfailed, **1 failed** (`test_sets_and_normals`, the G21 break, fixed by shell-fem#33); `tests/test_gmsh.py` left out locally for want of `libGLU`, which the apt step installs | 8 min |
+| anisotropic-section-model | 326 passed, 17 skipped | 6.5 min |
+| 1d-fem | 936 passed, 14 skipped | 18 min |
+
+A consumer's failing test then shows on the pull request that caused it. The job
+is not a required check, so a break shows without blocking the merge; the
+maintainer decides whether the kernel or the consumer moves.

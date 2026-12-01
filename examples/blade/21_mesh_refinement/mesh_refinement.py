@@ -195,7 +195,7 @@ def _segment_hits_triangle(p, q, a, b, c, eps=1e-12):
         return False
     s = p - a
     u = float(s @ h) / det
-    if u < eps or u > 1 - eps:
+    if not eps <= u <= 1 - eps:
         return False
     qq = np.cross(s, e1)
     v = float(d @ qq) / det

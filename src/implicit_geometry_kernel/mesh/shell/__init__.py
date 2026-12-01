@@ -16,8 +16,10 @@ from implicit_geometry_kernel.mesh.shell.invariants import (
     assert_shell_mesh,
     check_junctions,
     check_shell_mesh,
+    check_skeleton,
     junction_offsets,
 )
+from implicit_geometry_kernel.mesh.shell.types import SKELETON_LINE_KINDS, SkeletonLine
 
 __all__ = [
     "PartitionMeshError",
@@ -25,7 +27,10 @@ __all__ = [
     "assert_shell_mesh",
     "check_junctions",
     "check_shell_mesh",
+    "check_skeleton",
     "junction_offsets",
+    "SKELETON_LINE_KINDS",
+    "SkeletonLine",
     "partition_mesh",
     "TIP_H_OVER_C",
     "MeshRecipe",

@@ -158,7 +158,11 @@ def _shallowest_quad_corner(mesh):
 
 
 def write_mesh_tables(mesh, directory) -> Path:
-    """Write one CSV per mesh table, plus ``summary.txt``. Returns the directory."""
+    """Write one CSV per mesh table, plus ``summary.txt``. Returns the directory.
+
+    ``skeleton.csv`` has one row per skeleton line and station where the line
+    has a node (:attr:`ShellMesh.skeleton`; empty for the ruled-strip mesher).
+    """
     directory = Path(directory)
     directory.mkdir(parents=True, exist_ok=True)
     nodes = np.asarray(mesh.nodes, float)
@@ -256,6 +260,11 @@ def write_mesh_tables(mesh, directory) -> Path:
     _csv_columns(directory / "corners.csv", corner_header, corner_columns)
     _csv(directory / "loops.csv", loop_rows)
     _csv(directory / "junctions.csv", seam_rows)
+    skeleton_rows = [{
+        "kind": line.kind, "member": line.member, "key": repr(line.key), "station": j,
+        "z": float(mesh.stations[j]), "node_id": int(node), "held": int(line.held[j]),
+    } for line in getattr(mesh, "skeleton", ()) for j, node in enumerate(line.node) if node >= 0]
+    _csv(directory / "skeleton.csv", skeleton_rows)
     from implicit_geometry_kernel.mesh.health import (
         health_counts_table, hits_to_rows, run_mesh_health,
     )

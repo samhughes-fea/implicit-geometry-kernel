@@ -8,16 +8,16 @@ and fix log, the feature development log and the tracker.
 
 | Key | Title | Status |
 |---|---|---|
-| D1 | Architecture and internals walkthrough | [Architecture](../architecture.md); traced call from `Station` to shell mesh planned |
+| D1 | Architecture and internals walkthrough | [Architecture](../architecture.md); [D1: a traced call from `Station` to the shell mesh](D1_walkthrough.md) |
 | D2 | Contributing, workflow, commits and labels | [Contributing](../project/contributing.md), [shared standard](../conventions/standard/README.md), [conventions](../conventions/README.md), [rules](../project/rules.md) |
-| D3 | Testing, CI jobs and scripts | Planned (see [tests/README](../../tests/README.md) and [.github/workflows](../../.github/workflows/)) |
+| D3 | Testing, CI jobs and scripts | [D3](D3_testing.md); also [tests/README](../../tests/README.md) |
 | D4 | Releases and governance | [Releasing](../conventions/RELEASING.md), [security](../project/security.md), [code of conduct](../project/conduct.md) |
 | D5 | Design decisions | [Architecture decision records](../decisions/README.md) |
 | D6 | Roadmap | [Refactor plan](../internal/REFACTOR_PLAN.md) |
-| D7 | Bug and fix log | [Section (SG)](../section/bug_log.md), [blade (BG)](../blade/bug_log.md), [frames (CF)](../frames/bug_log.md), [sdf (SD)](../sdf/bug_log.md), [integration (IN)](../integration/bug_log.md); one index planned |
+| D7 | Bug and fix log | [Section (SG)](../section/bug_log.md), [blade (BG)](../blade/bug_log.md), [frames (CF)](../frames/bug_log.md), [sdf (SD)](../sdf/bug_log.md), [integration (IN)](../integration/bug_log.md); index and open defects in [D7](D7_bug_index.md) |
 | D8 | Internal reports | [Internal notes](../internal/README.md) |
-| D9 | Feature development log | Planned: one FD-nnn entry per feature |
-| D10 | Tracker | Planned: generated from GitHub Issues at each build; today see [issues](https://github.com/samhughes-fea/implicit-geometry-kernel/issues) |
+| D9 | Feature development log | [D9](D9_feature_log.md) |
+| D10 | Tracker | [D10](D10_tracker.md), written from GitHub Issues at each build |
 
 ## Tracking
 
@@ -32,18 +32,23 @@ and D9 entries they summarise.
 :caption: D documents
 
 /architecture
+D1_walkthrough
 /project/contributing
 /conventions/README
 /conventions/standard/README
 /project/rules
+D3_testing
 /project/security
 /project/conduct
 /decisions/README
 /internal/REFACTOR_PLAN
+D7_bug_index
 /section/bug_log
 /blade/bug_log
 /frames/bug_log
 /sdf/bug_log
 /integration/bug_log
 /internal/README
+D9_feature_log
+D10_tracker
 ```

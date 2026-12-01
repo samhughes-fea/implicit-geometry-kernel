@@ -74,10 +74,10 @@ persistent mesh lines. *Theory.* [R9](../r/R9_shell_mesh.md). *Pull requests.* #
 (mesher), #105 (ribs and tip), #106 (`method="auto"`), #113 (default for `h`), #114
 (curvature grading), #120 (webs that end mid-span), #125 (partitions that come and
 go), #126 (stringers, last fallback layouts), #127 (junction invariant), #130
-(tagged skeleton lines with shared node ids).
+(tagged skeleton lines with shared node ids), junction refinement sized by the
+joint angle (R9.16).
 *Validation.* [V3](../v/V3_mesh_convergence.md): nodes on the mid-surface,
-chord height within $\varepsilon$. *Next.* Junction refinement, then count-changing
-bands.
+chord height within $\varepsilon$. *Next.* Count-changing bands.
 
 ## FD-006
 

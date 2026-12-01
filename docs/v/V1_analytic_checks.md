@@ -178,6 +178,7 @@ Refinement of whole meshes is in [V3](V3_mesh_convergence.md).
 | (R9.6), (R9.7) | Graded edge below the raw edge and 0.25-Lipschitz; measure density | exact; 0.2500 | $10^{-15}$; $0.25+10^{-9}$ | blade 20, check 5 |
 | (R9.8), (R9.9) | $W = 1/0.15$ on a 1 m run, $n = 7$, equal steps; a held line at its fraction | exact | $10^{-12}$ | blade 20, check 6 |
 | (R9.10), (R9.11), (R9.14) | Partition mesh: all skin and web quads, web feet shared, no long bay, no invariant broken | exact | equality | blade 20, check 7; `tests/test_partition_mesh.py`, `tests/test_mesh_invariants.py` |
+| (R9.16) | Junction edge at 90, 30, 150 and 5 degrees (floor); every station edge at a real foot, on skin and web, within 1.25 of $r\,h\,\lvert\sin\varphi\rvert$; skin area within 0.2 %; mesh unchanged when off | exact; within bound | $10^{-12}$; $1.25\,\ell_J$ | `tests/test_junction_refinement.py` |
 | (R9.13) | Skin flux over $2V$; webs face the TE; ribs face $+z$ | 0.997 | $5\times10^{-3}$ | blade 20, check 8; [V3](V3_mesh_convergence.md) |
 | (R9.12) | Rib triangles cover their ring; $V - E + F = 1$; seed spacing and clearance | exact | $10^{-9}$; $\ge r$, $\ge 0.62r$ | blade 20, check 9 |
 

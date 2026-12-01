@@ -190,12 +190,17 @@ def test_vtk_keeps_triangles(tmp_path, mesh):
     assert f"POINTS {len(m.nodes)} double" in text
 
 
-def test_gmsh_path_is_deprecated():
+def test_gmsh_benchmark_wrapper_is_supported():
+    """Decision 0019: the Gmsh wrapper is a supported benchmark, not deprecated."""
     pytest.importorskip("gmsh")
+    import warnings
+
     from implicit_geometry_kernel.mesh.gmsh import triangulate_ring
 
-    with pytest.deprecated_call():
-        triangulate_ring(np.array([[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [1.0, 1.0, 0.0], [0.0, 1.0, 0.0]]))
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", DeprecationWarning)
+        tris = triangulate_ring(np.array([[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [1.0, 1.0, 0.0], [0.0, 1.0, 0.0]]))
+    assert tris
 
 
 def _corner_angles(face):

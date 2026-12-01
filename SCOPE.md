@@ -24,7 +24,10 @@ planform or layout model.
 
 - Materials, plies, laminate stiffness (ABD), section stiffness.
 - Loads, solvers, element formulations, PCOMP cards or solver input decks.
-- A Gmsh remesher or any other mesh driver beyond its own shell mesh.
+- A production mesh from any mesher but its own shell mesh. Gmsh appears only as
+  the optional `[mesh]` benchmark wrapper `mesh.gmsh`, which meshes the same blade
+  so the native mesher can be measured against it
+  ([decision 0019](docs/decisions/0019-gmsh-benchmark-wrapper.md)).
 - Data for specific confidential blades.
 
 ## Where it sits

@@ -109,3 +109,24 @@ def test_bay_rules_refuse_pchip_directly():
     foil = Airfoil.naca4("0012")
     with pytest.raises(ValueError, match="pchip"):
         _morph_surfaces(foil, foil, 0.5, np.linspace(0, 1, 5), "pchip")
+
+
+def test_partition_mesher_takes_the_span_sagitta_stations(monkeypatch):
+    import importlib
+
+    pm = importlib.import_module("implicit_geometry_kernel.mesh.shell.partition_mesh")
+
+    geo = _blade("pchip")
+    real = pm._freeze_sagitta
+    calls = []
+
+    def spy(g, zs, h, fraction):
+        out, inserted = real(g, zs, h, fraction)
+        calls.append(len(out))
+        return tuple(sorted(set(out) | {2.345})), inserted
+
+    monkeypatch.setattr(pm, "_freeze_sagitta", spy)
+    mesh = pm.partition_mesh(geo, h=0.3)
+    assert calls and any(abs(z - 2.345) < 1e-9 for z in mesh.stations)
+    explicit = pm.partition_mesh(geo, h=0.3, zs=[0.0, 3.0, 6.0])
+    assert len(calls) == 1 and not any(abs(z - 2.345) < 1e-9 for z in explicit.stations)

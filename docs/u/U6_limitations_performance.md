@@ -14,7 +14,7 @@ cover. The ones a caller is most likely to meet:
 | Thin-wall properties | Second moments from mid-lines carry an $O(t^2)$ error; the polygon properties do not | R6, Limit 3; (R6.10) |
 | Shallow cavities | A cavity shallower than the probe spacing may be dropped although it exists (about 0.33 mm per metre of chord on a 6 % section) | R10, Limit 1; (R10.2) |
 | Mesh lines keep their order | The partition mesher needs a closed skin loop and the same order of partitions along the span; other blades fall back to the ruled-strip mesher | R9, Limit 1 |
-| Span sagitta | The partition mesher grades the span by the chordwise edge, so an edge that curves strongly along the span between anchors is not checked against $\varepsilon$ | R9, Limit 2 |
+| Span sagitta | Both meshers check the leading and trailing edges' bow along the span against $\varepsilon$ when they choose the stations; other spanwise lines (web feet, cap edges) are not checked | R9, Limit 2 |
 
 ## 2. Open defects
 

@@ -349,7 +349,7 @@ construction is not derived here; it is kept for one release after the switch
 | (R9.1) | `mesh.shell.stations._target_edge`, `_size_fraction`, `TIP_H_OVER_C` |
 | (R9.2) | `mesh.shell.stations._n_bays`, `_fill_gaps`, `_anchor_stations`, `mesh_stations` |
 | (R9.3) | `mesh.shell.stations._drop_stations` |
-| (R9.4)–(R9.7) | `mesh.shell.partition_mesh._window_kappa`, `_edge_measure`; `blade.topology.sizing.EPS_OVER_C` |
+| (R9.4)–(R9.7) | `blade.topology.sizing.window_kappa`, `mesh.shell.partition_mesh._edge_measure`; `blade.topology.sizing.EPS_OVER_C` |
 | (R9.8) | `mesh.shell.partition_mesh._ts_between`, `_StationLoop`, and the counts in `partition_mesh` |
 | (R9.9) | `mesh.shell.partition_mesh._held_u`, `_ring_breaks` |
 | (R9.10) | `mesh.shell.partition_mesh._grade_span`, `_mean_loop_edge` |

@@ -374,17 +374,12 @@ construction is not derived here; it is kept for one release after the switch
 
 ## 7. Verification
 
-| Result | Check | Where |
-|---|---|---|
-| (R9.1), (R9.2) | Default edge $0.05\,c$; bays for five gaps; every anchor kept; largest bay $0.99\,h$ | [blade example 20](../../examples/blade/20_shell_mesh_checks/README.md), check 1; `tests/test_sizing.py` |
-| (R9.3) | A web leaving the section found to $10^{-6}$ of the span | example 20, check 2 |
-| (R9.4) | Chord-to-arc height over $\varepsilon$: 0.988 to 0.999 | example 20, check 3 |
-| (R9.5) | Circle: $\kappa R - 1$ within $3\times10^{-6}$; a kink gives angle over window | example 20, check 4 |
-| (R9.6), (R9.7) | Graded edge $\le$ raw edge and 0.25-Lipschitz; measure density equals (R9.7) | example 20, check 5; Figure R9.1 |
-| (R9.8), (R9.9) | $W = 1/0.15$ on a 1 m run, $n = 7$, equal steps; a held line at its fraction | example 20, check 6 |
-| (R9.10), (R9.11), (R9.14) | 77 stations, all skin and web quads, web feet shared with the skin, no long bay, no invariant broken | example 20, check 7; `tests/test_partition_mesh.py`, `tests/test_mesh_invariants.py` |
-| (R9.13) | Skin flux 0.997 of $2V$ (inscribed rings); webs face the TE; ribs face $+z$ | example 20, check 8 |
-| (R9.12) | Rib triangles cover their ring exactly; $V - E + F = 1$; seeds $\ge r$ apart and $\ge 0.62\,r$ from the boundary | example 20, check 9 |
+Every result of this document is checked in [V1, Section
+3.9](../v/V1_analytic_checks.md#39-r9--shell-mesh-generation), which lists for each
+one the closed form or independent computation it is checked against, the largest
+error measured, the bound CI asserts, and the example check or test that runs it.
+Whole meshes under refinement, and the defects that study found, are in
+[V3](../v/V3_mesh_convergence.md).
 
 ```{figure} ../../examples/blade/20_shell_mesh_checks/figures/shell_mesh_checks.png
 :alt: Top left, the chordwise edge round the root skin loop, with the sagitta edge and the graded edge dipping at the nose; top right, the root station's skin and web nodes with the shared web feet; bottom left, suction-side skin quads from root to mid-span in planform with the rib station; bottom right, a rib fill of an ellipse with its seeds
@@ -398,8 +393,6 @@ rib anchor. Bottom right: the unstructured fill (R9.12) of an ellipse at
 $r = 0.06$ with its seeds. Drawn by
 `examples/blade/20_shell_mesh_checks/shell_mesh_checks.py`.
 ```
-
-These checks move to V1 when it is written.
 
 ## 8. References
 

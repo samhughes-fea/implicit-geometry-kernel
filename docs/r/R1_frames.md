@@ -396,15 +396,11 @@ the argument is `*_deg`.
 
 ## 7. Verification
 
-| Result | Check | Where |
-|---|---|---|
-| (R1.1)–(R1.7) | Aerofoil → S → B → aerofoil returns every point to 6.7e-16 m for twists from −90° to 90° | [frames example 01](../../examples/frames/01_frames_and_twist/README.md), check 1 |
-| (R1.10) | $\mathbf{P}\mathbf{Q}(\theta)\mathbf{P}=\mathbf{Q}(-\theta)$ exactly | [frames example 02](../../examples/frames/02_frame_triad/README.md), check 1 |
-| (R1.12) | Twisted cuts equal the rotated untwisted cut to 6.7e-16 m; positive $\tau$ is nose up | example 02, check 2; example 01, check 3 |
-| (R1.14) | Round trip and magnitude preservation | `tests/frames/unit/test_coordinate_force_transforms.py` |
-| (R1.16) | Moments from rotated points equal the transform to 1e-12 at eight twists; force, moment and point rotate alike (CF-004) | `tests/frames/unit/test_moments_rotate_with_points.py` |
-| (R1.19)–(R1.22) | Transform equals integration of the rotated outline to 1.4e-15 of $I_{xx}+I_{yy}$; invariants to 1e-15 | example 01, check 2; example 02, check 4; `tests/frames/unit/test_second_moments_rotate_with_points.py` |
-| (R1.24) | Parallel-axis residual 2e-16 of $I_{xx}+I_{yy}$ | example 02, check 3 |
+Every result of this document is checked in [V1, Section
+3.1](../v/V1_analytic_checks.md#31-r1--coordinate-frames-and-twist), which lists for
+each one the closed form or independent computation it is checked against, the
+largest error measured, the bound CI asserts, and the example check or test that
+runs it.
 
 ```{figure} ../../examples/frames/01_frames_and_twist/figures/frames_and_twist.png
 :alt: Second moments of a NACA 2418 section against twist, transform and direct integration overlaid
@@ -416,8 +412,6 @@ from the rotated outline, twist −90° to 90°. Bottom right: chord-normal webs
 `BladeGeometry` at $\tau=\pm 20°$, showing positive $\tau$ nose up. Drawn by
 `examples/frames/01_frames_and_twist/frames_and_twist.py`.
 ```
-
-These checks move to [V1](../v/index.md) when it is written.
 
 ## 8. References
 

@@ -294,6 +294,15 @@ the test blades), so no Newton solve is needed while nodes lie on the section
 mid-lines; `shell_mesh(strict=True)` checks it on partition meshes. The ruled-strip
 mesher's feet sit micrometres off the cut and are not checked.
 
+A partition mesh also carries its skeleton (decision 0015): one tagged line per
+web foot, partition boundary, band edge, free member edge and the loop seam, with
+its node id at each station (`ShellMesh.skeleton`, `skeleton.csv` in the mesh
+tables). `check_skeleton`, run by `check_shell_mesh` whenever the lines are
+present, holds each line to being a mesh line: its node $n_j$ at station $j$ lies
+at $z_j$, the pair $\{n_j, n_{j+1}\}$ is an element edge, a loop line's node is on
+skin elements, and a junction's node is on its member's elements wherever the
+member is meshed and the line is not held.
+
 The ruled-strip mesher (`method="ruled"`) is used when the mesh is sized by
 `n_span`, $h/c$, `region_h` or `refine`, or when the partition mesher refuses the
 blade. It places stations by (R9.1)–(R9.3) and adds a station at the middle
@@ -347,7 +356,7 @@ construction is not derived here; it is kept for one release after the switch
 | (R9.11) | `mesh.shell.partition_mesh.partition_mesh` (element rows) |
 | (R9.12) | `mesh.fill.delaunay.triangulate_ring`, `_unstructured_seeds`, `_smooth_interior`, `_recover_boundary`; `partition_mesh._cells` |
 | (R9.13) | `mesh.shell.orient._oriented` |
-| (R9.14) | `mesh.shell.invariants.check_shell_mesh`, `assert_shell_mesh`, `check_junctions`, `junction_offsets` |
+| (R9.14) | `mesh.shell.invariants.check_shell_mesh`, `assert_shell_mesh`, `check_junctions`, `junction_offsets`, `check_skeleton` |
 | (R9.15) | `mesh.shell.spanwise._span_edges`, `_sagitta_pending`, `_freeze_sagitta`; `mesh.shell.shell_mesh._shell_mesh_body` |
 
 ## 6. Limits

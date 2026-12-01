@@ -47,7 +47,7 @@ from implicit_geometry_kernel.mesh.shell.orient import _oriented
 from implicit_geometry_kernel.mesh.shell.spanwise import _le_te_points
 from implicit_geometry_kernel.mesh.quality import _measure, quality_rollup, volume_ratio_from_edges
 from implicit_geometry_kernel.mesh.tables import assemble
-from implicit_geometry_kernel.mesh.shell.types import MeshRecipe, ShellMesh
+from implicit_geometry_kernel.mesh.shell.types import MeshRecipe, ShellMesh, SkeletonLine
 from implicit_geometry_kernel.mesh.shell.stations import mesh_stations
 
 _T_TOL = 1e-9
@@ -712,6 +712,12 @@ def partition_mesh(geo, *, h: float, zs: Sequence[float] | None = None,
 
     ids: dict = {}  # (station, "loop" or web) -> node ids; the loop ring is closed (last id is the first)
     ring_u: dict = {}  # station -> u of each ring node
+    skel: dict = {}  # key -> (kind, member, node per station, held per station)
+
+    def mark(key, kind: str, member: str, j: int, nid: int, is_held: bool = False) -> None:
+        line = skel.setdefault(key, (kind, member, [-1] * n_st, [False] * n_st))
+        line[2][j] = int(nid)
+        line[3][j] = bool(is_held)
     for j, lp in enumerate(loops):
         z = z_list[j]
         b = ring_breaks[j]
@@ -739,6 +745,12 @@ def partition_mesh(geo, *, h: float, zs: Sequence[float] | None = None,
         row.append(row[0])
         us.append(1.0)
         ids[(j, "loop")] = row
+        mark(("ring_start",), "ring_start", "", j, row[0])
+        for key, nid in line_ids.items():
+            if key[0] in ("end", "ring_start") or nid is None:
+                continue
+            member = str(key[1]) if key[0] in ("junction", "band") else ""
+            mark(key, str(key[0]), member, j, nid, key in held[j])
         ring_u[j] = np.asarray(us)
         for name in webs_at[j]:
             run = web_src[(j, name)][0]
@@ -761,6 +773,11 @@ def partition_mesh(geo, *, h: float, zs: Sequence[float] | None = None,
                         p = run_point_at(pts, float(t))
                         wrow.append(new_node(np.array([p[0], p[1], z])))
             ids[(j, name)] = wrow
+            for end in (0, 1):
+                if end not in ends:
+                    mark(("free_edge", name, end), "free_edge", name, j, wrow[0] if end == 0 else wrow[-1])
+            for k in range(1, len(wb) - 1):
+                mark(("web_line", name, wb[k][0]), "web_line", name, j, wrow[sum(counts[name][:k])])
 
     elements: list[tuple[int, ...]] = []
     rows: list[tuple] = []
@@ -860,6 +877,8 @@ def partition_mesh(geo, *, h: float, zs: Sequence[float] | None = None,
         section_distance=np.zeros(len(pts)),
         recipe=MeshRecipe(tip_h_over_c=None, h=float(h), h_over_c=None, n_span=None, region_h=(),
                           refine=(), edge=tuple(float(h) for _ in z_list)),
+        skeleton=tuple(SkeletonLine(key, kind, member, tuple(node), tuple(hl))
+                       for key, (kind, member, node, hl) in skel.items()),
     )
     # The same quality table, rollup and assembled tables as the ruled-strip mesh.
     thickness = np.asarray(mesh.thickness, float)

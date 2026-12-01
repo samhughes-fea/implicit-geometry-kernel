@@ -16,6 +16,12 @@ in a mesher, never a matter of judgement.
 * an edge used by one element only lies on the root station, or on a web or a
   stringer (a web that ends without a rib, and every stringer, has a free end).
 
+When the mesh carries skeleton lines (partition mesher), :func:`check_skeleton`
+runs too (decision 0015): each line's node sits at its station, consecutive
+stations are joined by a mesh edge (a skeleton line is a mesh line), every line
+on the skin loop is on skin elements, and a junction's or free edge's node is
+on its member's elements wherever the member is meshed.
+
 Given the blade, :func:`check_junctions` adds one more (decision 0017): every
 station node shared by the skin and a web or stringer lies on both mid-lines
 of the section at its span.
@@ -182,6 +188,80 @@ def check_shell_mesh(mesh: ShellMesh, *, tol: float | None = None, limit: int = 
         if abs(nodes[key[0], 2] - z_root) > tol or abs(nodes[key[1], 2] - z_root) > tol:
             free.append(key)
     report("free edges away from the root station", free)
+    if mesh.skeleton and not out:
+        out += check_skeleton(mesh, tol=tol, limit=limit)
+    return out
+
+
+#: Skeleton line kinds that lie on the skin loop.
+_LOOP_LINES = ("junction", "partition_boundary", "band", "ring_start")
+
+
+def check_skeleton(mesh: ShellMesh, *, tol: float | None = None, limit: int = 5) -> list[str]:
+    """Problems with the mesh's skeleton lines as messages (decision 0015); empty when none.
+
+    * each line has one node entry and one held flag per station, and node ids
+      are in range (``-1`` marks a station where the line has no node);
+    * each node lies at its station's span, within ``tol``;
+    * the nodes of consecutive stations are joined by a mesh edge, so the line
+      is a mesh line along the span;
+    * a line on the skin loop is on skin elements at every station;
+    * a ``junction`` or ``free_edge`` node is on an element of its member at
+      every station where that member has elements and the line is not held.
+    """
+    nodes = np.asarray(mesh.nodes, dtype=float)
+    tol = 1e-9 * _scale(nodes) if tol is None else float(tol)
+    n_st, n_nodes = len(mesh.stations), len(nodes)
+    out: list[str] = []
+    shape, out_of_range, off_station, unjoined, off_skin, off_member = [], [], [], [], [], []
+    edges: set[tuple[int, int]] = set()
+    on_surface: dict[str, set[int]] = defaultdict(set)
+    member_at: dict[tuple[str, int], set[int]] = defaultdict(set)
+    station_of = {round(float(z), 9): j for j, z in enumerate(mesh.stations)}
+    for e, surface, part in zip(mesh.elements, mesh.surface, mesh.partition):
+        for a, b in zip(e, e[1:] + e[:1]):
+            edges.add((a, b) if a < b else (b, a))
+        on_surface[surface].update(e)
+        if surface in ("web", "stringer"):
+            for k in e:
+                j = station_of.get(round(float(nodes[k, 2]), 9))
+                if j is not None:
+                    member_at[(str(part), j)].add(int(k))
+    for line in mesh.skeleton:
+        name = f"{line.kind} {line.key!r}"
+        if len(line.node) != n_st or len(line.held) != n_st:
+            shape.append(name)
+            continue
+        if any(not -1 <= k < n_nodes for k in line.node):
+            out_of_range.append(name)
+            continue
+        for j, k in enumerate(line.node):
+            if k < 0:
+                continue
+            if abs(nodes[k, 2] - float(mesh.stations[j])) > tol:
+                off_station.append((name, j))
+            if line.kind in _LOOP_LINES and k not in on_surface["skin"]:
+                off_skin.append((name, j))
+            if (line.kind in ("junction", "free_edge") and not line.held[j]
+                    and member_at.get((line.member, j)) and k not in member_at[(line.member, j)]):
+                off_member.append((name, j))
+            if j + 1 < n_st and line.node[j + 1] >= 0:
+                a, b = k, line.node[j + 1]
+                if (min(a, b), max(a, b)) not in edges:
+                    unjoined.append((name, j))
+
+    def report(what: str, items: list) -> None:
+        if items:
+            shown = ", ".join(str(i) for i in items[:limit])
+            more = f" (+{len(items) - limit} more)" if len(items) > limit else ""
+            out.append(f"{what}: {shown}{more}")
+
+    report("skeleton lines without one node and one held flag per station", shape)
+    report("skeleton lines with a node id out of range", out_of_range)
+    report("skeleton nodes off their station", off_station)
+    report("skeleton lines not joined by a mesh edge between stations (line, station)", unjoined)
+    report("skin skeleton nodes not on the skin (line, station)", off_skin)
+    report("junction or free-edge nodes not on their member (line, station)", off_member)
     return out
 
 
@@ -270,4 +350,11 @@ def assert_shell_mesh(mesh: ShellMesh, *, tol: float | None = None, geo=None) ->
     return mesh
 
 
-__all__ = ["ShellMeshInvariantError", "assert_shell_mesh", "check_junctions", "check_shell_mesh", "junction_offsets"]
+__all__ = [
+    "ShellMeshInvariantError",
+    "assert_shell_mesh",
+    "check_junctions",
+    "check_shell_mesh",
+    "check_skeleton",
+    "junction_offsets",
+]

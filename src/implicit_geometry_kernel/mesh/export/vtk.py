@@ -8,6 +8,7 @@ see ``partition_names``).
 """
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import numpy as np
@@ -68,7 +69,9 @@ def write_vtk(mesh: ShellMesh, path: str | Path, title: str = "shell mesh") -> t
 
     Face cells stay in this file. Edge lines go to ``<stem>.edges.vtk`` through
     the same point indices. The integer legends are packed into the title line
-    and written in full to ``<stem>.legend.txt``.
+    and written in full to ``<stem>.legend.txt``; the mesh
+    :meth:`~implicit_geometry_kernel.mesh.shell.ShellMesh.provenance` goes to
+    ``<stem>.provenance.json``.
     """
     path = Path(path)
     partitions = tuple(dict.fromkeys(mesh.partition))
@@ -149,6 +152,8 @@ def write_vtk(mesh: ShellMesh, path: str | Path, title: str = "shell mesh") -> t
             valence = mesh.valence if len(mesh.valence) == n_points else np.zeros(n_points, np.int64)
             _scalars(handle, "valence", "int", valence)
     path.with_name(path.stem + ".legend.txt").write_text(legend + "\n", encoding="utf-8")
+    path.with_name(path.stem + ".provenance.json").write_text(
+        json.dumps(mesh.provenance(), indent=2) + "\n", encoding="utf-8")
     if len(mesh.edges):
         _write_edges(mesh, path.with_name(path.stem + ".edges.vtk"), head)
     if len(mesh.corners):

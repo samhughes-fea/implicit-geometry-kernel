@@ -40,6 +40,7 @@ from typing import Any, Sequence
 
 import numpy as np
 
+from implicit_geometry_kernel.blade.digest import geometry_digest
 from implicit_geometry_kernel.blade.skeleton import run_point_at, run_t
 from implicit_geometry_kernel.blade.topology.sizing import EPS_OVER_C, KAPPA_FLOOR
 from implicit_geometry_kernel.mesh.fill import triangulate_ring
@@ -879,6 +880,7 @@ def partition_mesh(geo, *, h: float, zs: Sequence[float] | None = None,
                           refine=(), edge=tuple(float(h) for _ in z_list)),
         skeleton=tuple(SkeletonLine(key, kind, member, tuple(node), tuple(hl))
                        for key, (kind, member, node, hl) in skel.items()),
+        geometry_digest=geometry_digest(geo, z_list),
     )
     # The same quality table, rollup and assembled tables as the ruled-strip mesh.
     thickness = np.asarray(mesh.thickness, float)

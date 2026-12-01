@@ -34,6 +34,7 @@ from implicit_geometry_kernel.blade.shell_graph import (
     shell_strips_from_graph,
     topology_diff,
 )
+from implicit_geometry_kernel.blade.digest import geometry_digest
 from implicit_geometry_kernel.blade.joints import JointAngles, joint_angles, joint_issues
 from implicit_geometry_kernel.blade.skeleton import (
     SectionSkeleton,
@@ -105,6 +106,7 @@ __all__ = [
     "SkeletonCurve",
     "SkeletonNode",
     "blade_skeleton",
+    "geometry_digest",
     "JointAngles",
     "joint_angles",
     "joint_issues",

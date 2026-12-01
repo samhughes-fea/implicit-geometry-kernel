@@ -217,7 +217,9 @@ def shell_mesh(geo, n_span: int | None = None, *, h: float | None = None,
             rec.set("edge_length", float(h))
         if mesh.recipe is not None and mesh.recipe.tip_h_over_c is not None:
             rec.set("h_over_c", float(mesh.recipe.tip_h_over_c))
-        return mesh
+        from implicit_geometry_kernel.blade.digest import geometry_digest
+
+        return replace(mesh, geometry_digest=geometry_digest(geo, mesh.stations))
 
 
 def _mark(name: str, started: float, **measures: int | float) -> None:

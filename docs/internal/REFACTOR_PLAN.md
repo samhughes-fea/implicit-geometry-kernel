@@ -51,6 +51,7 @@ cut 1.0.0 while the public API is still being worked out. Kernel PRs:
 | L6b | Nodal and element curvature (k1, k2, theta) and kind tags on `ShellMesh`; kind by construction with exact zeros, computed curvature checked against the tag (#98) | Done (#102, #105): element curvature and kind (`element_curvature`); nodal values per partition (`node_curvature`), evaluated at each node's own (t, z) |
 | L7 | Flagged release: PCHIP default for authored blades, partition mesher default, goldens re-baselined (#95, #96) | Done (#113, maintainer's approval 2026-11-24): `span_interp="auto"` (PCHIP per law where the leave-one-out check passes, linear otherwise; `from_section` linear) and `shell_mesh(method="auto")` (partition mesher when sized by `h` alone, ruled-strip fallback) are the defaults; golden numbers unchanged, so no re-baseline was needed. Ruled-strip mesher kept for one more release |
 | L8 | Alongside items from the 2026-11-22 review: mesh provenance (`ShellMesh.digest`, `provenance`), shell-mesh benchmark and binary VTU, junction mode B (one foot plus angle), strict invariant gate and property fuzzer | Done (#107, #109, #110, #111): provenance; binary VTU and `scripts/bench_shell_mesh.py`; junction mode B (`web_tilt_anchor`); strict gate (`check_shell_mesh`, `shell_mesh(strict=True)`) and Hypothesis fuzzer |
+| L9 | Gmsh benchmark wrapper (decision 0019): `mesh.gmsh` supported, not deprecated; next, mesh the partition mesher's own partitions and station rings with Gmsh and add a Gmsh row to `scripts/bench_shell_mesh.py`, so the comparison is like for like (the wrapper still meshes the older template strips) | Part done: decision 0019, deprecation warnings dropped, scope docs updated |
 
 #### Consumer adapter gaps (to do)
 
@@ -167,7 +168,7 @@ Decisions already made by the maintainer:
   must not name consumer packages (`tests/test_consumer_names.py`). Scripts and
   `docs/FORK.md` may name checkouts.
 - Kernel mesh is `build_shared_quadtree`. Optional extra `[mesh]` (`gmsh`) is
-  leftover convenience, not advertised. `[cad]` / STEP patches shipped after
+  the Gmsh benchmark wrapper `mesh.gmsh` (decision 0019, 2026-12-01). `[cad]` / STEP patches shipped after
   step 6.
 - 0.6.0 closes the deprecation window: mid-surface exactness, plots extra,
   alias removal. Maintainer tags it.
@@ -218,8 +219,8 @@ contract  <-  sdf / integration / frames  <-  structure  <-  catalogue  <-  sect
 
 Extras (`plotting` `[plots]`, leftover `mesh` `[mesh]`, `blade.cad` `[cad]`,
 `profiling.py`) are not layers. Geometry modules must not import them. The
-in-kernel mesh is `integration/quadtree`. Consumers own shell mesher jobs;
-`mesh/gmsh/` is unadvertised convenience.
+in-kernel mesh is `integration/quadtree`. Consumers use `shell_mesh` as
+it is; `mesh/gmsh/` is the optional Gmsh benchmark wrapper (decision 0019).
 
 - `catalogue/` holds WX-Y-Z-NR tokens; it imports only itself (and `contract`).
 - `structure/` defines what members exist (wall partitions, branches, regions,
@@ -451,8 +452,9 @@ Polygon distance (`sdf_polygon`, winding-number sign) is already exact and stays
   demos, contract 01, feature-field loft and box-beam assemble use `SectionSpec`
   / `TagNode`.
 - Kernel station/CSG mesh is `build_shared_quadtree` (`integration/quadtree`).
-  Do not advertise `[mesh]` (`gmsh`); it is leftover convenience. Consumers own
-  shell mesher jobs and ply ABD/PCOMP.
+  `[mesh]` (`gmsh`) is the benchmark wrapper `mesh.gmsh` (decision 0019), not a
+  production mesher. Consumers own ply
+  ABD/PCOMP.
 - G10/G11 are **closed for this kernel** (thin-wall adapter and PCOMP stay in
   consumers). The TE classifier park is closed (SG-032). `StackThickness`
   ramps at cap edges; cores sit on default `shell_graph.solids`

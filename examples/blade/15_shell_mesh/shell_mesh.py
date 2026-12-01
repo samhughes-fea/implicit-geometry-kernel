@@ -21,7 +21,6 @@ import runpy
 import sys
 import textwrap
 import time
-import warnings
 from collections import Counter
 from pathlib import Path
 
@@ -570,9 +569,7 @@ def rib_compare(m: ShellMesh, stem: str, title: str, window: tuple[float, float]
         for loop in outers:
             rings.append(m.nodes[list(loop)])
             owner.append(i)
-    with warnings.catch_warnings():
-        warnings.simplefilter("ignore", DeprecationWarning)
-        filled = triangulate_rings(rings)
+    filled = triangulate_rings(rings)
     tris: list[list[np.ndarray]] = [[] for _ in cells]
     for i, faces in enumerate(filled):
         tris[owner[i]].extend(faces)

@@ -38,7 +38,7 @@ integration   quadtree and shoelace integrals
 contract      ShellMidlineStrip, CellWallLoop (public DTOs)
 extract       in-plane zero loops and feature curves (not a mesh)
 catalogue     WX-Y-Z-NR tokens
-mesh          conforming shell mesh (``shell_mesh``); Gmsh comparison stays on ``mesh.gmsh``
+mesh          conforming shell mesh (``shell_mesh``); optional Gmsh benchmark wrapper on ``mesh.gmsh``
 
 Dependencies: numpy and numba; system/conda GEOS (``libgeos_c``) for polygon
 offset and overlay; scipy (``[splines]``) for spline-resampled airfoils.

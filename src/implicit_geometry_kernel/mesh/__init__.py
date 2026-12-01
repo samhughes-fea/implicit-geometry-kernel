@@ -8,7 +8,7 @@ Layout:
 * ``mesh.tables`` — edges/corners/CSV dump
 * ``mesh.export`` — VTK writers
 * ``mesh.fill`` — polygon Voronoi and Steiner Delaunay
-* ``mesh.gmsh`` — optional Gmsh comparison
+* ``mesh.gmsh`` — optional Gmsh benchmark wrapper (decision 0019)
 
 ``shell_mesh`` is the blade's conforming shell mesh (quads on the skin and webs,
 triangles on ribs and the tip). Import from this package or the subpackages

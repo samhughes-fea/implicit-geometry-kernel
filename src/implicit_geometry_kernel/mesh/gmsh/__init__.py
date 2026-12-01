@@ -1,6 +1,10 @@
-"""Gmsh backend (optional extra ``[mesh]``). Deprecated: use :func:`implicit_geometry_kernel.mesh.shell_mesh`.
+"""Gmsh benchmark wrapper (optional extra ``[mesh]``), decision 0019.
 
-The Gmsh strips and triangle rib fills are kept for comparison studies only.
+Meshes the same blade with Gmsh so the native mesher,
+:func:`implicit_geometry_kernel.mesh.shell_mesh`, can be benchmarked against it
+(element quality, counts, wall time). It is not the production mesh: consumers
+use ``shell_mesh`` (decision 0005). ``gmsh`` is imported only when a function here
+runs.
 """
 
 from implicit_geometry_kernel.mesh.gmsh.plane import (

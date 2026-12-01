@@ -207,7 +207,8 @@ class ShellMesh:
         (``None`` when the mesh was built without it), and ``digest`` the mesh
         itself, so a result can be traced to both. A plain dict of strings, numbers and lists, ready for JSON or a VTK
         field. ``mesher`` is ``"partition"`` when the (t, z) partition mesher
-        built the skin and web quads, else ``"ruled"``.
+        built the skin and web quads, ``"gmsh"`` for the Gmsh benchmark mesh
+        (:func:`~implicit_geometry_kernel.mesh.gmsh.mesh_partitions`), else ``"ruled"``.
         """
         from implicit_geometry_kernel import __version__
 
@@ -215,7 +216,7 @@ class ShellMesh:
         recipe = self.recipe
         return {
             "kernel_version": __version__,
-            "mesher": "partition" if sheet == {"partition"} else "ruled",
+            "mesher": {"partition": "partition", "gmsh": "gmsh"}.get("".join(sheet) if len(sheet) == 1 else "", "ruled"),
             "h": None if recipe is None else recipe.h,
             "h_over_c": None if recipe is None else recipe.h_over_c,
             "n_span": None if recipe is None else recipe.n_span,

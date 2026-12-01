@@ -35,6 +35,21 @@ web elements.
 | Skeleton | `mesh.skeleton`: a tagged line per web foot, partition boundary and band edge, with its node id at every station | None |
 | Speed (6 m blade, $h$ = 0.08 m) | 12 s | 1 s |
 
+## Benchmark against Gmsh
+
+`mesh.gmsh.mesh_partitions(geo, h=...)` (extra `[mesh]`,
+[decision 0019](../../decisions/0019-gmsh-benchmark-wrapper.md)) meshes the
+partition mesher's own partitions with Gmsh: the same station rings, split at
+the same skeleton lines (web feet, partition boundaries, band edges), the same
+rib and tip faces, the same target edge `h`. Each partition piece between two
+rib stations is one smooth loft through its station curves, so Gmsh places its
+own nodes along the span (`per_bay=True` keeps the native stations as node
+rows). The result is a `ShellMesh` with `constructor == "gmsh"`, so
+`mesh_check`, `check_shell_mesh` and the writers run on it as on the native
+mesh. `scripts/bench_shell_mesh.py` adds a `gmsh` row when Gmsh is installed.
+It is a benchmark only: never pass a Gmsh mesh to an analysis in place of
+`shell_mesh` (decision 0005).
+
 ## Recommendation
 
 - For analysis, where the mesh should converge to the geometry: pass `h` and let

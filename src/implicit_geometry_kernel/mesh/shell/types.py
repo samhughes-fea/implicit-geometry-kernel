@@ -145,6 +145,8 @@ class ShellMesh:
     """Shortest distance between non-adjacent nodes of each element, metres. A collapsed fan is a tiny diagonal."""
     skeleton: tuple[SkeletonLine, ...] = ()
     """Tagged skeleton lines with their node ids (partition mesher only; empty from the ruled-strip mesher)."""
+    geometry_digest: str = ""
+    """SHA-256 of the blade geometry at :attr:`stations` (:func:`~implicit_geometry_kernel.blade.digest.geometry_digest`); empty if unknown."""
 
     @property
     def quads(self) -> tuple[int, ...]:
@@ -199,9 +201,11 @@ class ShellMesh:
         return h.hexdigest()
 
     def provenance(self) -> dict:
-        """What built this mesh: kernel version, mesher, size controls, stations and :meth:`digest`.
+        """What built this mesh: kernel version, mesher, size controls, stations, :meth:`digest` and the geometry digest.
 
-        A plain dict of strings, numbers and lists, ready for JSON or a VTK
+        ``geometry_digest`` identifies the blade input at the mesh stations
+        (``None`` when the mesh was built without it), and ``digest`` the mesh
+        itself, so a result can be traced to both. A plain dict of strings, numbers and lists, ready for JSON or a VTK
         field. ``mesher`` is ``"partition"`` when the (t, z) partition mesher
         built the skin and web quads, else ``"ruled"``.
         """
@@ -219,6 +223,7 @@ class ShellMesh:
             "n_nodes": int(len(self.nodes)),
             "n_elements": int(len(self.elements)),
             "digest": self.digest(),
+            "geometry_digest": self.geometry_digest or None,
         }
 
 

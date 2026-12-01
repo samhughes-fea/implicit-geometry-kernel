@@ -162,6 +162,7 @@ def write_mesh_tables(mesh, directory) -> Path:
 
     ``skeleton.csv`` has one row per skeleton line and station where the line
     has a node (:attr:`ShellMesh.skeleton`; empty for the ruled-strip mesher).
+    ``provenance.json`` is the mesh's ``provenance()``.
     """
     directory = Path(directory)
     directory.mkdir(parents=True, exist_ok=True)
@@ -265,6 +266,10 @@ def write_mesh_tables(mesh, directory) -> Path:
         "z": float(mesh.stations[j]), "node_id": int(node), "held": int(line.held[j]),
     } for line in getattr(mesh, "skeleton", ()) for j, node in enumerate(line.node) if node >= 0]
     _csv(directory / "skeleton.csv", skeleton_rows)
+    if hasattr(mesh, "provenance"):
+        import json
+
+        (directory / "provenance.json").write_text(json.dumps(mesh.provenance(), indent=2) + "\n", encoding="utf-8")
     from implicit_geometry_kernel.mesh.health import (
         health_counts_table, hits_to_rows, run_mesh_health,
     )

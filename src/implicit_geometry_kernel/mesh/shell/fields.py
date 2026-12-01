@@ -297,8 +297,8 @@ def _node_t_on(geo, cache: dict, part: str, xyz: np.ndarray) -> float:
 
 def _strictly_both_sides(band, t: np.ndarray, z: np.ndarray, tol: float = 1e-6) -> bool:
     """True when some nodes are inside the band and others outside, beyond ``tol`` of its edges."""
-    t0, t1 = band.t_range
     za, zb = band.z_range if band.z_range is not None else (-np.inf, np.inf)
+    t0, t1 = band.t_window(np.clip(z, za, zb) if band.z_range is not None else z)
     ztol = tol * max(1.0, float(np.max(np.abs(z))))
     inside = (t > t0 + tol) & (t < t1 - tol) & (z > za + ztol) & (z < zb - ztol)
     outside = (t < t0 - tol) | (t > t1 + tol) | (z < za - ztol) | (z > zb + ztol)

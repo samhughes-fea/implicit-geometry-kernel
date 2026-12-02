@@ -152,6 +152,7 @@ Convergence on a real section is in [V2](V2_integration_convergence.md).
 | (R7.15), (R7.16) | Ellipse (0.5 by 0.09 m) at 40, 80, 160 points: area and $I_{xx}$ against the closed form, fourth order; polygon curve against the shoelace sums; one cubic against a dense trapezoid | $3.1\times10^{-5}$, $2.2\times10^{-6}$, $1.4\times10^{-7}$; $10^{-16}$ | $6\times10^{-4}(40/n)^4$; $10^{-10}$ | `tests/integration/test_green_moments.py` |
 | (R7.15) corners | Half disc of radius 1 at 41 arc points: two corners kept; area, centroid and $I_{xx}$ about the chord against the closed forms; polygon and an unsplit periodic spline both worse | $8\times10^{-8}$; $5\times10^{-8}$; $2\times10^{-7}$ | $10^{-6}$; $10^{-6}$; $10^{-5}$ | `tests/integration/test_green_moments.py` |
 | (R7.17), (R7.18) | Rotated ellipse: principal values and angle; annulus with a hole; thin ring $I = \pi r^3 t$, $J_{\mathrm{Bredt}} = 2\pi r^3 t$ | $10^{-7}$; $10^{-7}$; $5\times10^{-6}$ | $10^{-6}$; $10^{-6}$; $10^{-5}$ | `tests/integration/test_green_moments.py` |
+| (R7.19) | Ellipse: $\mathrm{d}A/\mathrm{d}b = \pi a$, $\mathrm{d}I_{xx}/\mathrm{d}b = 3\pi ab^2/4$, $\mathrm{d}I_{yy}/\mathrm{d}b = \pi a^3/4$; NACA 0018 SDF against central differences in $t/c$ | $10^{-7}$; $10^{-7}$ | $10^{-6}$; $10^{-5}$ | `tests/test_shape_sensitivity.py` |
 
 ### 3.8 R8 · Spanwise members and the loft
 
@@ -191,6 +192,7 @@ Refinement of whole meshes is in [V3](V3_mesh_convergence.md).
 | (R9.16) | Junction edge at 90, 30, 150 and 5 degrees (floor); every station edge at a real foot, on skin and web, within 1.25 of $r\,h\,\lvert\sin\varphi\rvert$; skin area within 0.2 %; mesh unchanged when off | exact; within bound | $10^{-12}$; $1.25\,\ell_J$ | `tests/test_junction_refinement.py` |
 | (R9.17) | Span-window ends are stations; band lines held outside the window; no quad straddles a band (fixed, moving and foot bands); flange width $w/L_P$ in metres | exact; $5\times10^{-4}$ m | equality; $5\times10^{-4}$ m | `tests/test_foot_sub_partitions.py` |
 | (R9.18) | Polyline mesh unchanged by default; spline mesh keeps elements and skeleton, nodes move by at most the sagitta; feet on both smooth curves; circle radial error | $1.4\times10^{-5}$ m; $1.0\times10^{-17}$ m; $2.4\times10^{-7}$ m against $2.4\times10^{-5}$ m | $10^{-4}$ m; $10^{-12}$ m; ratio $0.2$ | `tests/test_smooth_section_mesh.py` |
+| (R9.19) | Morph onto the same blade; root-chord Jacobian zero at the tip and in $z$, about $1 - x_p/c$ at the root trailing edge | $10^{-15}$ m; exact | $10^{-12}$ m; equality | `tests/test_shape_sensitivity.py` |
 | (R9.13) | Skin flux over $2V$; webs face the TE; ribs face $+z$ | 0.997 | $5\times10^{-3}$ | blade 20, check 8; [V3](V3_mesh_convergence.md) |
 | (R9.12) | Rib triangles cover their ring; $V - E + F = 1$; seed spacing and clearance | exact | $10^{-9}$; $\ge r$, $\ge 0.62r$ | blade 20, check 9 |
 

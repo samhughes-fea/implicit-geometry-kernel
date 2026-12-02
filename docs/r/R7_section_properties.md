@@ -348,6 +348,27 @@ On an ellipse with semi-axes 0.5 and 0.09 m the spline gives $I_{xx}$ within
 $3.1\times10^{-5}$, $2.2\times10^{-6}$ and $1.4\times10^{-7}$ at 40, 80 and 160 points,
 where the polygon is off by $8.2\times10^{-3}$, $2.1\times10^{-3}$ and $5.1\times10^{-4}$.
 
+### 3.11 Shape sensitivities from the signed distance
+
+When a region $\{\phi(\mathbf{x}; p) < 0\}$ moves with a parameter $p$ (a thickness, a
+chord, a web position), the outward normal velocity of its boundary and the
+derivative of any area integral are, by Hadamard's formula,
+
+\begin{equation*}
+V_n = -\frac{\partial\phi/\partial p}{|\nabla\phi|},
+\qquad
+\frac{\mathrm{d}}{\mathrm{d}p}\int_{\Omega(p)} f\,\mathrm{d}A = \oint_{\partial\Omega} f\,V_n\,\mathrm{d}s .
+\tag{R7.19}
+\end{equation*}
+
+For an exact signed distance $|\nabla\phi| = 1$. `sdf.sensitivity.shape_velocity` takes
+$\partial\phi/\partial p$ by a central difference of the field in $p$ at the boundary
+points only, so nothing is remeshed. `integration.green.moment_sensitivity` applies
+(R7.19) with $f = 1, x, y, x^2, y^2, xy$, and `tensor_sensitivity` carries the
+result through the reduction (R7.7) to the derivatives of area, centroid and $J$.
+On an ellipse $\mathrm{d}A/\mathrm{d}b = \pi a$ and $\mathrm{d}I_{xx}/\mathrm{d}b = 3\pi ab^2/4$
+are met to $10^{-7}$; on a NACA 0018, against central differences in the thickness, to $10^{-6}$.
+
 ## 4. Algorithm
 
 Properties of one section (`compute_section_properties`, backend `"hybrid"`):
@@ -375,6 +396,7 @@ Properties of one section (`compute_section_properties`, backend `"hybrid"`):
 | (R7.12) | `integration.quadtree.soa._effective_refine_bands`, `_cells_need_refine_batch`; `integration.quadtree.soa_build.build_shared_quadtree`; defaults in `section.properties.backend.quadtree_spec_for_airfoil` |
 | (R7.15)–(R7.17) | `integration.green.ClosedSpline`, `raw_moments`, `exact_second_moments`, `SecondMomentTensor` |
 | (R7.18) | `integration.green.thin_wall_tensors` |
+| (R7.19) | `sdf.sensitivity.shape_velocity`; `integration.green.moment_sensitivity`, `tensor_sensitivity` |
 | (R7.14), algorithm | `section.properties.compute.compute_section_properties`, `_compute_hybrid`; `section.boundary.labels.classify_property_labels`; `section.properties.area_mesh.section_properties_via_quadtree` |
 
 ## 6. Limits

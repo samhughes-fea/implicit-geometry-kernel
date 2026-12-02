@@ -45,7 +45,7 @@ from implicit_geometry_kernel.blade.skeleton import run_point_at, run_t
 from implicit_geometry_kernel.blade.topology.sizing import EPS_OVER_C, KAPPA_FLOOR, KAPPA_WINDOW, window_kappa
 from implicit_geometry_kernel.mesh.fill import triangulate_ring
 from implicit_geometry_kernel.mesh.shell.orient import _oriented
-from implicit_geometry_kernel.mesh.shell.spanwise import _le_te_points
+from implicit_geometry_kernel.mesh.shell.spanwise import _freeze_sagitta, _le_te_points
 from implicit_geometry_kernel.mesh.quality import _measure, quality_rollup, volume_ratio_from_edges
 from implicit_geometry_kernel.mesh.tables import assemble
 from implicit_geometry_kernel.mesh.shell.types import MeshRecipe, ShellMesh, SkeletonLine
@@ -553,7 +553,9 @@ def partition_mesh(geo, *, h: float, zs: Sequence[float] | None = None,
         between mesh lines gets the largest count it needs at any station, so
         the edge is at most ``h`` everywhere.
     zs:
-        Span stations; default :func:`mesh_stations` with ``h``.
+        Span stations; default :func:`mesh_stations` with ``h``, with a station
+        added mid-bay wherever the leading or trailing edge bows past the
+        chord-height budget (R9.15), as the ruled-strip mesher does.
     sub_partitions:
         :class:`~implicit_geometry_kernel.structure.SubPartition` bands whose
         edges get mesh lines (decision 0016): each ``t`` edge (a number, or a
@@ -591,6 +593,11 @@ def partition_mesh(geo, *, h: float, zs: Sequence[float] | None = None,
     if junction_refine is not None and not 0.0 < float(junction_refine) <= 1.0:
         raise ValueError(f"junction_refine must be in (0, 1], got {junction_refine!r}")
     z_list = [float(z) for z in (zs if zs is not None else mesh_stations(geo, h=float(h)))]
+    if zs is None:
+        # Span sagitta (R9.15), as the ruled mesher: split a bay whose leading or
+        # trailing edge bows past the chord-height budget, so a smooth (PCHIP)
+        # planform or aerofoil is sampled finely enough along the span.
+        z_list = [float(z) for z in _freeze_sagitta(geo, z_list, float(h), None)[0]]
     for m in getattr(geo, "transverse", ()) or ():
         if min(z_list) - 1e-9 <= float(m.z) <= max(z_list) + 1e-9:
             z_list.append(float(m.z))

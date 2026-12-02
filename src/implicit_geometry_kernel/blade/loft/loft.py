@@ -150,8 +150,19 @@ class BladeGeometry(LoftCutMixin, LoftFieldsMixin, LoftLayoutMixin):
         (windIO, CSV, station lists read from a file), which stay linear.
         :meth:`from_section` defaults to it. Callables and the airfoil blend are
         unchanged.
+    airfoil_morph:
+        How the aerofoil changes between stations (R3, Section 3.9).
+        ``"auto"`` (default) picks per bay: smoothstep between a near-circle and
+        an aerofoil, linear between two near-circles, thickness-preserving
+        between two aerofoils. ``"smoothstep"``, ``"thickness"`` and ``"linear"``
+        force one bay rule everywhere; each is only C0 in ``z`` at a station.
+        ``"pchip"`` interpolates the surfaces through all the stations at once
+        with a shape-preserving cubic at each chord sample, so the surface is C1
+        in ``z`` and never passes the stations' own values (R3.20); the station
+        ``t/c`` peaks and TE gaps must pass the leave-one-out check, under
+        ``span_sampling`` and ``span_rtol``.
     span_sampling:
-        With ``span_interp="pchip"`` only: ``"raise"`` (default) refuses knots too
+        With ``span_interp="pchip"`` or ``airfoil_morph="pchip"``: ``"raise"`` (default) refuses knots too
         sparse for PCHIP with :class:`~implicit_geometry_kernel.structure.UnderSampledSpanLaw`
         naming the quantity and station; ``"flag"`` builds the blade and
         :meth:`validate` lists the failures.
@@ -386,6 +397,16 @@ class BladeGeometry(LoftCutMixin, LoftFieldsMixin, LoftLayoutMixin):
         # Set by from_section: already-blended samples, parallel to self.stations.
         # interpolate lerps these and does not call _morph_surfaces.
         self._section_samples: tuple[SectionSample, ...] | None = None
+        self._span_rtol = float(span_rtol)
+        if self.airfoil_morph == "pchip":
+            from implicit_geometry_kernel.structure.laws import UnderSampledSpanLaw
+
+            morph = self._pchip_morph()
+            failed = [r for r in morph.sampling if not r.ok]
+            if failed and self.span_sampling == "raise":
+                raise UnderSampledSpanLaw(failed[0].message(), failed[0])
+            self.span_sampling_reports.extend(morph.sampling)
+            self.span_law_interp["airfoil"] = "pchip"
         # interpolate / section_at / query / write / validate live on mixins
 
     def _pchip_factory(self, rtol: float):

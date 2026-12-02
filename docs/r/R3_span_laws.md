@@ -318,6 +318,28 @@ blended, not scaled. Before 0.9.6 the gap followed $w$ under smoothstep too, whi
 put the last point $(w - S(w))\Delta$ off its neighbours
 ([BG-057](../blade/bug_log.md#bg-057), fixed).
 
+**Across all stations (`airfoil_morph="pchip"`).** Every rule above blends one bay
+from its two parents, so $\partial_z y$ jumps at a station and the surface is only
+$C^0$ there. The PCHIP rule instead takes, at each chord sample $x_i$ of the cosine
+grid, the station surfaces as knots of one shape-preserving cubic in $z$:
+
+\begin{equation*}
+y_{u,l}(x_i, z) = \mathcal{P}_{\{z_k\},\,\{y^{(k)}_{u,l}(x_i)\}}(z),
+\tag{R3.20}
+\end{equation*}
+
+with $\mathcal{P}$ the Hermite cubic (R3.4)–(R3.6) on the slopes (R3.7)–(R3.9). So the
+surface is $C^1$ in $z$, each station aerofoil is reproduced exactly, and by (R3.10)
+$y(x_i, z)$ stays between its two neighbouring station values: no thickness or
+camber beyond the stations' is invented at any $x_i$. The TE point is a sample like
+any other, so the gap follows (R3.20) too. Shape preservation is per $x$, not of
+the section's shape as a whole, so the station peaks of $t/c$ and the TE gaps
+must pass the leave-one-out check (R3.12) with the blade's `span_rtol` and an
+absolute floor of $10^{-6}$ (of chord); otherwise the blade raises
+`UnderSampledSpanLaw` (or, with `span_sampling="flag"`, `validate()` lists it).
+Two stations give the linear blend. The near-circle smoothstep is not applied:
+the cubic's flat slopes at a local extremum of $y(x_i)$ play that part.
+
 ### 3.10 Composite laws and thickness fields
 
 `ScaledLaw`, `SumLaw` and `ProductLaw` evaluate $\lambda v(z) + \mu$,
@@ -368,6 +390,7 @@ bay.
 | Section 3.8 | `BladeGeometry.__init__` (`span_interp`, `span_sampling`, `span_rtol`), `BladeGeometry._pchip_factory`, `span_law_interp` |
 | (R3.14)–(R3.18) | `blade.loft.loft_tables._morph_surfaces`, `_morph_surfaces_many`, `_smoothstep`, `_near_circle` |
 | (R3.19) | `PlyDrop.extra`, `PlyDrop.extra_many` |
+| (R3.20) | `blade.loft.loft_tables.PchipMorph`, `_pchip_columns`, `_hermite_columns`; `LoftCutMixin._pchip_morph` |
 | Section 3.10 | `structure.ScaledLaw`, `SumLaw`, `ProductLaw`, `GridThickness` |
 
 ## 6. Limits
@@ -377,9 +400,11 @@ bay.
    $\sqrt{2\varepsilon/\kappa}$. Under `span_interp="auto"` most chord laws given at
    ordinary station spacing therefore stay linear. This is the intended effect of
    decision 0014: add stations near the maximum, or accept the linear loft.
-2. **The aerofoil is not smooth across stations.** The morph is linear (or
-   smoothstep) in $w$ within each bay, so surfaces are only $C^0$ in $z$ at a
-   station, even when the planform scalars are PCHIP.
+2. **The aerofoil is not smooth across stations** under the bay rules: the morph is
+   linear (or smoothstep) in $w$ within each bay, so surfaces are only $C^0$ in $z$
+   at a station, even when the planform scalars are PCHIP. `airfoil_morph="pchip"`
+   (R3.20) makes them $C^1$; it is opt-in, as the default must not move the
+   golden numbers, and it needs stations dense enough for the $t/c$ check.
 3. **The near-circle test** reads the aerofoil's name. A thick section named
    otherwise is classified by its thickness ratio alone.
 4. **Member laws hold their end values** outside their knots (item 3, Section 2);

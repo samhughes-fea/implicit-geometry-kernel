@@ -406,11 +406,54 @@ def detect_ridge_mismatch(mesh, tol: float = 1e-8) -> tuple[HealthHit, ...]:
     return tuple(hits)
 
 
+def _te_side(region: str) -> str:
+    """``"suction"`` or ``"pressure"`` for a trailing-edge region or partition, else ``""``.
+
+    Both namings are read: the ruled mesher's regions ``te_su`` and ``te_pr``
+    and the cut's partitions, such as ``skin_suction_surface:trailing_edge``
+    (any partition with ``trailing_edge`` in its name and a side in its kind).
+    """
+    region = str(region)
+    if region in ("te_su", "te_pr"):
+        return "suction" if region == "te_su" else "pressure"
+    if "trailing_edge" not in region:
+        return ""
+    for side in ("suction", "pressure"):
+        if side in region:
+            return side
+    return ""
+
+
+def _element_te_sides(mesh) -> list[str]:
+    """Trailing-edge side of each element, from its partition or, failing that, its region name."""
+    n = len(mesh.elements)
+    names = list(getattr(mesh, "name", ()) or ())
+    parts = list(getattr(mesh, "partition", ()) or ())
+    out = []
+    for i in range(n):
+        side = _te_side(parts[i]) if i < len(parts) else ""
+        if not side and i < len(names):
+            side = _te_side(names[i])
+        out.append(side)
+    return out
+
+
 def detect_mid_surface_fold(mesh, fold: float = 45.0) -> tuple[HealthHit, ...]:
-    """Flag skin–skin edges whose absolute dihedral exceeds ``fold`` degrees."""
+    """Flag skin–skin edges whose absolute dihedral exceeds ``fold`` degrees.
+
+    The trailing-edge ridge, an edge between a suction-side and a pressure-side
+    trailing-edge element, is skipped: at a sharp trailing edge its dihedral is
+    about ``180° - β`` for the wedge angle ``β``, a corner of the geometry, not
+    a fold (BG-064). That the two sheets meet there is checked by
+    :func:`detect_ridge_mismatch`, and that they do not cross by
+    :func:`detect_sheet_intersection`.
+    """
     edges = np.asarray(getattr(mesh, "edges", ()))
     if len(edges) == 0:
         return ()
+    sides = _element_te_sides(mesh)
+    n_el = len(sides)
+    names = edges.dtype.names or ()
     hits = []
     for index, edge in enumerate(edges):
         if str(edge["meet"]) != "skin":
@@ -419,6 +462,9 @@ def detect_mid_surface_fold(mesh, fold: float = 45.0) -> tuple[HealthHit, ...]:
         if angle <= fold:
             continue
         el = int(edge["e0"])
+        other = int(edge["e1"]) if "e1" in names else -1
+        if 0 <= el < n_el and 0 <= other < n_el and {sides[el], sides[other]} == {"suction", "pressure"}:
+            continue  # the trailing-edge ridge: a geometric corner (BG-064)
         meta = _meta(mesh, el) if 0 <= el < len(mesh.elements) else {}
         hits.append(_hit(
             "mid_surface_fold", edge=index, element=el if el >= 0 else MISSING_ID,
@@ -462,87 +508,111 @@ def detect_edge_over_target(mesh, ratio: float = 1.5) -> tuple[HealthHit, ...]:
     return tuple(hits)
 
 
-def detect_sheet_intersection(mesh, gap: float = 1e-6,
-                              region_pairs: Sequence[tuple[str, str]] = (("te_su", "te_pr"),)
-                              ) -> tuple[HealthHit, ...]:
-    """Flag approximate face intersections between named region pairs off shared nodes.
+def _segments_pierce(p: np.ndarray, q: np.ndarray, a: np.ndarray, b: np.ndarray, c: np.ndarray,
+                     tol: float = 1e-9) -> np.ndarray:
+    """Whether each segment ``p``–``q`` crosses the interior of triangle ``a b c`` (all ``(m, 3)``).
 
-    A hit means at least one triangle pair from the two regions has crossing
-    half-spaces and no shared element edge. Coarse and conservative; engineer
-    confirms in VTK.
+    Möller–Trumbore with strict bounds: a touch at a shared node, or along a
+    shared edge, is not a crossing. Coplanar pairs are not crossings either.
     """
-    nodes = np.asarray(mesh.nodes, float)
-    names = list(mesh.name) if len(mesh.name) else []
-    by_region: dict[str, list[tuple[int, np.ndarray]]] = {}
-    for i, (element, name) in enumerate(zip(mesh.elements, names)):
+    e1, e2, d = b - a, c - a, q - p
+    h = np.cross(d, e2)
+    det = np.einsum("ij,ij->i", e1, h)
+    scale = np.linalg.norm(e1, axis=1) * np.linalg.norm(e2, axis=1) * np.linalg.norm(d, axis=1)
+    ok = np.abs(det) > 1e-12 * np.maximum(scale, 1e-300)
+    inv = np.where(ok, 1.0 / np.where(ok, det, 1.0), 0.0)
+    s = p - a
+    u = np.einsum("ij,ij->i", s, h) * inv
+    qq = np.cross(s, e1)
+    v = np.einsum("ij,ij->i", d, qq) * inv
+    t = np.einsum("ij,ij->i", e2, qq) * inv
+    return ok & (u > tol) & (v > tol) & (u + v < 1.0 - tol) & (t > tol) & (t < 1.0 - tol)
+
+
+def _triangles_cross(t1: np.ndarray, t2: np.ndarray) -> np.ndarray:
+    """Exact test of triangle pairs ``(m, 3, 3)``: does an edge of one pierce the other?
+
+    Two triangles that are not coplanar intersect off their boundaries exactly
+    when an edge of one crosses the other's interior. Nodes the two share give
+    touches, not crossings (BG-063).
+    """
+    hit = np.zeros(len(t1), bool)
+    for tri, other in ((t1, t2), (t2, t1)):
+        for k in range(3):
+            hit |= _segments_pierce(tri[:, k], tri[:, (k + 1) % 3], other[:, 0], other[:, 1], other[:, 2])
+    return hit
+
+
+def _sheet_regions(mesh) -> dict[str, list[int]]:
+    """Quad elements by the key :func:`detect_sheet_intersection` pairs: partition and region name."""
+    names = list(getattr(mesh, "name", ()) or ())
+    parts = list(getattr(mesh, "partition", ()) or ())
+    out: dict[str, list[int]] = {}
+    for i, element in enumerate(mesh.elements):
         if len(element) != 4:
             continue
-        by_region.setdefault(str(name), []).append((i, nodes[list(element)]))
-    # shared node pairs that are mesh edges (exclude ridge)
-    edge_keys = set(_edge_index(mesh))
+        for key in {str(names[i]) if i < len(names) else "", str(parts[i]) if i < len(parts) else ""}:
+            if key:
+                out.setdefault(key, []).append(i)
+    return out
 
-    def _tris(quad: np.ndarray):
-        return ((quad[0], quad[1], quad[2]), (quad[0], quad[2], quad[3]))
 
-    def _orient(p, q, r, s):
-        return float(np.dot(np.cross(q - p, r - p), s - p))
+def _te_region_pairs(regions: Mapping[str, Sequence[int]]) -> list[tuple[str, str]]:
+    """Every suction trailing-edge region against every pressure one, by partition where there are partitions."""
+    su = sorted(k for k in regions if _te_side(k) == "suction")
+    pr = sorted(k for k in regions if _te_side(k) == "pressure")
+    part_su = [k for k in su if k not in ("te_su",)]
+    part_pr = [k for k in pr if k not in ("te_pr",)]
+    if part_su and part_pr:
+        su, pr = part_su, part_pr
+    return [(a, b) for a in su for b in pr]
 
-    def _cross(t1, t2) -> bool:
-        a, b, c = t1
-        d, e, f = t2
-        o1, o2, o3 = _orient(d, e, f, a), _orient(d, e, f, b), _orient(d, e, f, c)
-        if (o1 > gap and o2 > gap and o3 > gap) or (o1 < -gap and o2 < -gap and o3 < -gap):
-            return False
-        p1, p2, p3 = _orient(a, b, c, d), _orient(a, b, c, e), _orient(a, b, c, f)
-        if (p1 > gap and p2 > gap and p3 > gap) or (p1 < -gap and p2 < -gap and p3 < -gap):
-            return False
-        # require mixed signs on both planes (proper pierce), not coplanar overlap
-        if o1 * o2 > 0 and o1 * o3 > 0:
-            return False
-        if p1 * p2 > 0 and p1 * p3 > 0:
-            return False
-        return abs(o1) + abs(o2) + abs(o3) > gap and abs(p1) + abs(p2) + abs(p3) > gap
 
+def detect_sheet_intersection(mesh, gap: float = 1e-6,
+                              region_pairs: Sequence[tuple[str, str]] | None = None
+                              ) -> tuple[HealthHit, ...]:
+    """Flag quads of two region sheets that cross each other.
+
+    ``region_pairs`` names the sheets, by region name or partition. By default
+    they are the trailing-edge sheets, suction against pressure, found on any
+    mesh: the ruled mesher's ``te_su`` and ``te_pr`` and the partitions of
+    the cut (``skin_suction_surface:trailing_edge`` and so on). Two quads
+    cross when an edge of one of their triangles pierces the interior of a
+    triangle of the other; a touch at a shared node or edge is not a crossing
+    (BG-063). ``gap`` pads the bounding-box screen.
+    """
+    nodes = np.asarray(mesh.nodes, float)
+    regions = _sheet_regions(mesh)
+    pairs = _te_region_pairs(regions) if region_pairs is None else [tuple(p) for p in region_pairs]
+    elements = [tuple(int(k) for k in e) for e in mesh.elements]
+
+    def _boxes(ids: Sequence[int]) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+        quads = nodes[np.asarray([elements[i] for i in ids], int)]
+        return quads, quads.min(axis=1) - gap, quads.max(axis=1) + gap
+
+    split = ((0, 1, 2), (0, 2, 3))
     hits = []
-    for left_name, right_name in region_pairs:
-        left = by_region.get(left_name, [])
-        right = by_region.get(right_name, [])
+    seen: set[tuple[int, int]] = set()
+    for left_name, right_name in pairs:
+        left, right = regions.get(left_name, []), regions.get(right_name, [])
         if not left or not right:
             continue
-        bins: dict[int, list[tuple[int, np.ndarray]]] = {}
-        for item in right:
-            zc = 0.5 * (float(item[1][:, 2].min()) + float(item[1][:, 2].max()))
-            bins.setdefault(int(zc * 4), []).append(item)
-        seen: set[tuple[int, int]] = set()
-        for ei, quad in left:
-            zc = 0.5 * (float(quad[:, 2].min()) + float(quad[:, 2].max()))
-            cand = []
-            for key in (int(zc * 4) - 1, int(zc * 4), int(zc * 4) + 1):
-                cand.extend(bins.get(key, []))
-            for ej, other in cand:
-                # skip if quads share an edge (ridge / seam)
-                ids_a = set(int(k) for k in mesh.elements[ei])
-                ids_b = set(int(k) for k in mesh.elements[ej])
-                shared = ids_a & ids_b
-                if len(shared) >= 2:
-                    pair = tuple(sorted(shared))
-                    if len(pair) == 2 and ((pair[0], pair[1]) in edge_keys):
-                        continue
-                if (quad[:, 0].max() < other[:, 0].min() - gap
-                        or other[:, 0].max() < quad[:, 0].min() - gap
-                        or quad[:, 1].max() < other[:, 1].min() - gap
-                        or other[:, 1].max() < quad[:, 1].min() - gap):
-                    continue
-                crossed = False
-                for t1 in _tris(quad):
-                    for t2 in _tris(other):
-                        if _cross(t1, t2):
-                            crossed = True
-                            break
-                    if crossed:
-                        break
-                if not crossed:
-                    continue
+        lq, llo, lhi = _boxes(left)
+        rq, rlo, rhi = _boxes(right)
+        for a_row, ei in enumerate(left):
+            near = np.all((rlo <= lhi[a_row]) & (rhi >= llo[a_row]), axis=1)
+            cand = np.flatnonzero(near)
+            cand = np.asarray([j for j in cand if right[j] != ei], int)
+            if len(cand) == 0:
+                continue
+            crossed = np.zeros(len(cand), bool)
+            for ta in split:
+                for tb in split:
+                    t1 = np.repeat(lq[a_row][list(ta)][None], len(cand), axis=0)
+                    t2 = rq[cand][:, list(tb)]
+                    crossed |= _triangles_cross(t1, t2)
+            for j in cand[crossed]:
+                ej = right[int(j)]
                 pair = (min(ei, ej), max(ei, ej))
                 if pair in seen:
                     continue

@@ -27,14 +27,14 @@ from implicit_geometry_kernel.blade.topology.sizing import EPS_OVER_C  # noqa: E
 from implicit_geometry_kernel.mesh.fill.delaunay import _edge_clearance, _unstructured_seeds  # noqa: E402
 from implicit_geometry_kernel.mesh.shell import shell_mesh  # noqa: E402
 from implicit_geometry_kernel.mesh.shell.invariants import check_shell_mesh  # noqa: E402
+from implicit_geometry_kernel.blade.topology.sizing import KAPPA_WINDOW as _KAPPA_WINDOW  # noqa: E402
+from implicit_geometry_kernel.blade.topology.sizing import window_kappa as _window_kappa  # noqa: E402
 from implicit_geometry_kernel.mesh.shell.partition_mesh import (  # noqa: E402
     _GRADING,
-    _KAPPA_WINDOW,
     _edge_measure,
     _held_u,
     _mean_loop_edge,
     _ts_between,
-    _window_kappa,
 )
 from implicit_geometry_kernel.mesh.shell.stations import (  # noqa: E402
     TIP_H_OVER_C,

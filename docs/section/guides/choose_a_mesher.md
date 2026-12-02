@@ -26,8 +26,8 @@ web elements.
 
 | | Partition | Ruled-strip |
 |---|---|---|
-| Nodes | On the skin and web mid-surfaces of each cut, to round-off | Off the skin mid-surface near the nose by up to 0.12 % of chord ([BG-065](../../blade/bug_log.md#bg-065)) |
-| Chord-to-arc height | At most $\varepsilon = 0.0015c$, falling with $h$ | $1.3\varepsilon$, not falling with $h$ (BG-065) |
+| Nodes | On the skin and web mid-surfaces of each cut, to round-off | Station nodes on the skin mid ring of the cut, to round-off ([BG-065](../../blade/bug_log.md#bg-065), fixed) |
+| Chord-to-arc height | At most $\varepsilon = 0.0015c$, falling with $h$ | At most $\varepsilon$; $0.84\varepsilon$ on the V3 blade, where the nose is sized by the sagitta edge |
 | Sizing | One edge length `h` in metres | `h`, `h_over_c`, `n_span`, region sizes, span refinement windows |
 | Region names | The cut's partitions: `skin_suction_surface:leading_edge`, `spar_cap_suction_surface`, `shear_web_0`, … | The region graph's: `le_su`, `cap_su`, `te_su`, `web_0`, … |
 | Accepts | A closed skin loop whose partitions keep their order along the span (R9, Limit 1); webs, caps and partitions that start and stop on held lines. Every feasible catalogue layout on the test blades | Any blade the loft builds |

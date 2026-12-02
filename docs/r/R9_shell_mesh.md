@@ -427,6 +427,34 @@ web feet stay on the skin run. Nodes go back on the cut's polyline
 mid-lines, so a mesh made with `section_curve="spline"` (Section 3.13) is
 morphed as its polyline twin.
 
+### 3.15 Curvature metric and metric quality
+
+A flat edge $\mathbf{e}$ on the surface lies off it by about
+$|\mathbf{e}^\mathsf{T}\mathrm{II}\,\mathbf{e}|/8$. Holding that below a chordal
+tolerance $\varepsilon$ asks for a length $\sqrt{8\varepsilon/|k_i|}$ along each
+principal direction $\mathbf{d}_i$ (R8.20), which is the metric
+
+\begin{equation*}
+\mathsf{M} = \sum_{i=1}^{2} \lambda_i\, \mathbf{d}_i \mathbf{d}_i^\mathsf{T},
+\qquad
+\lambda_i = \min\!\Big(\max\!\Big(\frac{|k_i|}{8\varepsilon},\ \frac{1}{h_\mathrm{max}^2}\Big),\ \frac{1}{h_\mathrm{min}^2}\Big),
+\qquad
+\lambda_i \leftarrow \max\!\Big(\lambda_i,\ \frac{\max_j \lambda_j}{A^2}\Big),
+\qquad
+\ell_\mathsf{M}(\mathbf{e}) = \sqrt{\mathbf{e}^\mathsf{T}\mathsf{M}\,\mathbf{e}},
+\tag{R9.20}
+\end{equation*}
+
+with the optional aspect bound $A$ (`mesh.shell.sizing.curvature_metric`). An
+element conforms to $\mathsf{M}$ when every edge has $\ell_\mathsf{M}$ near 1; its
+metric aspect, longest over shortest $\ell_\mathsf{M}$, is 1 for an element shaped
+as the metric asks however stretched it is in metres (`metric_quality`, at each
+element's $(t, z)$ centroid). The chordwise sagitta rule (R9.4) is this metric
+along the chord with $\varepsilon = \epsilon_c\, c$, and the span rule (R9.15)
+along the span; the metric also carries the twist term of $\mathrm{II}$, which
+turns $\mathbf{d}_i$ off $t$ and $z$. It measures a mesh; the partition mesher
+does not yet place nodes by it.
+
 ## 4. Algorithm
 
 `shell_mesh(geo, h=h)` with the partition mesher:
@@ -470,6 +498,7 @@ morphed as its polyline twin.
 | (R9.14) | `mesh.shell.invariants.check_shell_mesh`, `assert_shell_mesh`, `check_junctions`, `junction_offsets`, `check_skeleton` |
 | (R9.16) | `mesh.shell.partition_mesh.junction_edge`, `_foot_phi`, `_cone_cap`, `_end_cap`, `_StationLoop.refine_at` |
 | (R9.19) | `mesh.shell.morph.morph_mesh`, `node_jacobian` |
+| (R9.20) | `mesh.shell.sizing.curvature_metric`, `CurvatureMetric`, `metric_quality` |
 | (R9.17) | `mesh.shell.partition_mesh._band_t`, `_breakpoints`; `structure.SubPartition.t_window`; `blade.foot_bands.foot_sub_partitions` |
 | (R9.15) | `mesh.shell.spanwise._span_edges`, `_sagitta_pending`, `_freeze_sagitta`; `mesh.shell.shell_mesh._shell_mesh_body` |
 | (R9.18) | `blade.section_curves.ring_curve`, `member_curve`, `foot_on_both`; `mesh.shell.smooth_section.check_curve`, `UnderSampledSection`; `partition_mesh(section_curve=...)`, `station_ring_points`; `invariants.junction_offsets` |

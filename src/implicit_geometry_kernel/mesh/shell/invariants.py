@@ -284,6 +284,9 @@ def junction_offsets(mesh: ShellMesh, geo) -> list[tuple[int, str, float, float,
     in the section plane from the skin mid-line of ``geo.section_at(z)`` and
     ``d_member`` from that member's mid-line there (``nan`` where the member
     is not in the section, as on the end station of a web that ends there).
+    On a mesh built with ``section_curve="spline"`` the mid-lines are the
+    smooth curves the mesher used (the member's continued along its end
+    tangent), not the polylines.
     """
     used_by_skin: set[int] = set()
     members: dict[int, set[str]] = defaultdict(set)
@@ -296,6 +299,11 @@ def junction_offsets(mesh: ShellMesh, geo) -> list[tuple[int, str, float, float,
     origin = tuple(mesh.node_origin)
     nodes = np.asarray(mesh.nodes, dtype=float)
     graphs: dict[float, Any] = {}
+    rings: dict[float, Any] = {}
+    smooth = mesh.recipe is not None and getattr(mesh.recipe, "section_curve", "polyline") == "spline"
+    if smooth:
+        from implicit_geometry_kernel.blade.section_curves import member_curve, ring_curve
+        from implicit_geometry_kernel.mesh.shell.partition_mesh import station_ring_points
     out = []
     for n in sorted(members.keys() & used_by_skin):
         if origin and origin[n] != "station":
@@ -306,10 +314,20 @@ def junction_offsets(mesh: ShellMesh, geo) -> list[tuple[int, str, float, float,
             graphs[key] = geo.section_at(float(z)).shell_graph()
         g = graphs[key]
         xy = np.array([x, y])
-        d_skin = min(_polyline_distance(r.points, xy) for r in g.loop)
         runs = {r.name: r for r in (*g.webs, *g.branches)}
+        if smooth:
+            if key not in rings:
+                rings[key] = ring_curve(station_ring_points(g))
+            d_skin = abs(rings[key].distance(xy).phi)
+        else:
+            d_skin = min(_polyline_distance(r.points, xy) for r in g.loop)
         for name in sorted(members[n]):
-            d = _polyline_distance(runs[name].points, xy) if name in runs else float("nan")
+            if name not in runs:
+                d = float("nan")
+            elif smooth:
+                d = abs(member_curve(np.asarray(runs[name].points, float)).distance(xy).phi)
+            else:
+                d = _polyline_distance(runs[name].points, xy)
             out.append((n, name, float(z), d_skin, d))
     return out
 

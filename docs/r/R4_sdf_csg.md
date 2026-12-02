@@ -551,6 +551,65 @@ through it. The kernel emits both segments of such a cell, paired by (R4.31)
 (fixed in SD-003; it used to keep the first two crossings only, and the loops broke
 there).
 
+### 3.12 Smooth curves and the distance Hessian
+
+A polyline's distance field (R4.9) has a gradient that jumps at every vertex and a
+Hessian that is zero between vertices, so it carries no curvature. `SmoothCurve`
+replaces it by a cubic spline $\mathbf{c}(s)$ through the polyline's own vertices
+$\mathbf{x}_k$, parametrised by chord length $s_k$ ([ADR
+0017](../decisions/0017-analytic-surface-derivatives.md)). Between knots
+
+\begin{equation*}
+\mathbf{c}(s) = a\,\mathbf{x}_k + b\,\mathbf{x}_{k+1}
++ \tfrac{h_k^2}{6}\big[(a^3 - a)\,\mathbf{m}_k + (b^3 - b)\,\mathbf{m}_{k+1}\big],
+\qquad a = \frac{s_{k+1} - s}{h_k},\; b = 1 - a,
+\tag{R4.32}
+\end{equation*}
+
+with $h_k = s_{k+1} - s_k$ and knot second derivatives $\mathbf{m}_k$ from the
+tridiagonal C2 system (cyclic on a closed curve, not-a-knot ends on an open piece).
+A vertex within $10^{-10}$ of the chord between its neighbours (a point a cut
+inserted on a straight segment) is not a knot, so it neither bends the curve nor
+changes $s$: $s$ is the polyline's arc length at every vertex. A vertex where the
+polyline turns by more than `corner_deg` (default $30^\circ$) is a corner: the curve
+is split there and is only $C^0$. A piece of two knots is a straight line.
+
+The unit normal is $\mathbf{n} = (t_y, -t_x)$, outward on a closed curve, and the
+curvature $\kappa = \mathbf{c}'' \cdot \mathbf{n} / |\mathbf{c}'|^2$ is positive when the
+curve bends towards $\mathbf{n}$. The foot $s^*$ of a point $\mathbf{p}$ is found by
+Newton's method on $(\mathbf{c}(s) - \mathbf{p})\cdot\mathbf{c}'(s) = 0$ from the
+nearest of a dense sampling. Then $\phi = (\mathbf{p} - \mathbf{c}(s^*))\cdot\mathbf{n}$,
+$\nabla\phi = \mathbf{n}$, and, for a curve or a surface with principal curvatures
+$\kappa_i$ and unit principal directions $\mathbf{e}_i$ at the foot
+{cite:p}`gilbarg2001`,
+
+\begin{equation*}
+\nabla^2\phi = \sum_i \frac{-\kappa_i}{1 - \kappa_i\,\phi}\;\mathbf{e}_i\,\mathbf{e}_i^{\mathsf T},
+\tag{R4.33}
+\end{equation*}
+
+zero along $\mathbf{n}$ and singular at a centre of curvature ($\kappa_i\phi = 1$),
+where the distance has a ridge. For a circle of radius $R$ with outward normal,
+$\kappa = -1/R$ and (R4.33) is $(\mathbf{I} - \mathbf{n}\mathbf{n}^{\mathsf T})/(R + \phi)$, the
+Hessian of $|\mathbf{p}| - R$. Where the foot is an end or a corner the point is not
+normal to, $\phi$ is the distance to that point and $\nabla^2\phi =
+(\mathbf{I} - \nabla\phi\,\nabla\phi^{\mathsf T})/|\phi|$. `PartitionPatch.distance`
+evaluates (R4.33) with the two principal curvatures of a partition patch.
+
+A spline through too few points invents shape between them. The leave-one-out
+check drops each interior knot $k$ of a piece, splines its neighbours (eight either
+side, enough for the C2 system's influence to have decayed), and measures
+
+\begin{equation*}
+e_k = \big|\hat{\mathbf{c}}_{\setminus k}(s_k) - \mathbf{x}_k\big|
+\le \varepsilon_{\mathrm{a}} + \varepsilon_{\mathrm{r}}\,\max(\Delta x, \Delta y),
+\tag{R4.34}
+\end{equation*}
+
+the section analogue of the span-law check (R3.12). Two smooth curves meet where
+both distances vanish; `intersect_fields` solves that by (R4.28) with the analytic
+gradients $\mathbf{n}_A$, $\mathbf{n}_B$ in place of finite differences.
+
 ## 4. Algorithm
 
 Evaluating a tree on $N$ points (`SDFNode.evaluate`):
@@ -582,6 +641,7 @@ keyed by the (hashable) subtree, so a memo can be shared across trees.
 | (R4.27), (R4.28) | `solve.GeometrySolver.project`, `intersect`, `zero_along`, `gradient`; `extract.feature_curve` |
 | (R4.29) | `nodes.bbox.expr_bbox` (via `Expr.bbox`) |
 | (R4.30), (R4.31) | `extract.marching.extract_zero_loops` (SD-003) |
+| (R4.32)–(R4.34) | `shapes.smooth_curve.SmoothCurve` (`distance`, `distances`, `curvature`, `sampling`), `distance_hessian`, `line_field`; `solve.intersect_fields`; `blade.patch.PartitionPatch.distance` |
 | Algorithm, Section 4 | `nodes.base.SDFNode.evaluate`, `EvalCache`; `nodes.csg.eval_expr_batch`, `compile_expr` |
 
 ## 6. Limits
@@ -607,6 +667,11 @@ keyed by the (hashable) subtree, so a memo can be shared across trees.
    linear in the number of edges (SD-004, fixed by describing it so).
 8. **Along the span** (R4.25) is a distance in each plane only. A step in $z$ is not
    bounded by $|\phi|$.
+9. **Smooth curves** (R4.32) pass through the given vertices only: between them the
+   curve is the spline's guess, checked by (R4.34) at the vertices, not between.
+   A sparse curve whose polyline turns by more than `corner_deg` at most vertices
+   is split into straight pieces and passes (R4.34) trivially; it is then no
+   smoother than its polyline.
 
 ## 7. Verification
 

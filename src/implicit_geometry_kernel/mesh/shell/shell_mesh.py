@@ -148,7 +148,8 @@ def shell_mesh(geo, n_span: int | None = None, *, h: float | None = None,
                region_h: Mapping[str, float] | None = None,
                refine: Sequence[tuple[float, float, float]] = (), method: str = "auto",
                sub_partitions: Sequence[Any] = (), strict: bool = False,
-               junction_refine: float | None = None) -> ShellMesh:
+               junction_refine: float | None = None, section_curve: str = "polyline",
+               section_rtol: float = 1e-3, section_sampling: str = "raise") -> ShellMesh:
     """The blade's conforming shell mesh.
 
     Stations are ``zs`` or :func:`mesh_stations`. With no size and no station
@@ -186,6 +187,11 @@ def shell_mesh(geo, n_span: int | None = None, *, h: float | None = None,
     Like ``sub_partitions``, it needs ``h`` alone, and ``"auto"`` raises rather
     than fall back to a mesher that cannot refine junctions.
 
+    ``section_curve="spline"`` puts the station nodes on smooth section
+    curves, with web feet where the curves meet (partition mesher only, opt
+    in; ``section_rtol`` and ``section_sampling`` set its leave-one-out check).
+    Like ``junction_refine``, ``"auto"`` raises rather than fall back.
+
     ``strict=True`` checks the finished mesh against the hard invariants of
     :func:`~implicit_geometry_kernel.mesh.shell.invariants.check_shell_mesh`
     and raises :class:`~implicit_geometry_kernel.mesh.shell.invariants.ShellMeshInvariantError`
@@ -198,13 +204,15 @@ def shell_mesh(geo, n_span: int | None = None, *, h: float | None = None,
         built = shell_mesh(
             geo, n_span, h=h, h_over_c=h_over_c, n_chord=n_chord, zs=zs, polygon_size=polygon_size,
             region_h=region_h, refine=refine, method=method, sub_partitions=sub_partitions,
-            junction_refine=junction_refine)
+            junction_refine=junction_refine, section_curve=section_curve, section_rtol=section_rtol,
+            section_sampling=section_sampling)
         on_cuts = "partition" in tuple(built.constructor)
         return assert_shell_mesh(built, geo=geo if on_cuts else None)
     if method == "auto" and (h is None or n_span is not None or h_over_c is not None or region_h or refine):
         method = "ruled"  # sized in a way only the ruled-strip mesher takes
-        if sub_partitions or junction_refine is not None:
-            raise ValueError("sub_partitions and junction_refine need the partition mesher, which is sized by h alone")
+        if sub_partitions or junction_refine is not None or section_curve != "polyline":
+            raise ValueError("sub_partitions, junction_refine and section_curve need the partition mesher, "
+                             "which is sized by h alone")
     if method in ("partition", "auto"):
         if h is None:
             raise ValueError(f'method="{method}" needs h')
@@ -212,9 +220,10 @@ def shell_mesh(geo, n_span: int | None = None, *, h: float | None = None,
 
         try:
             return partition_mesh(geo, h=float(h), zs=zs, sub_partitions=sub_partitions, polygon_size=polygon_size,
-                                  junction_refine=junction_refine)
+                                  junction_refine=junction_refine, section_curve=section_curve,
+                                  section_rtol=section_rtol, section_sampling=section_sampling)
         except PartitionMeshError:
-            if method == "partition" or junction_refine is not None:
+            if method == "partition" or junction_refine is not None or section_curve != "polyline":
                 raise
         sub_partitions = ()  # the ruled mesh has no band lines; apply bands with assign_sub_partitions
     elif method != "ruled":
@@ -223,6 +232,8 @@ def shell_mesh(geo, n_span: int | None = None, *, h: float | None = None,
         raise ValueError('sub_partitions need method="partition"; for the ruled mesh use assign_sub_partitions')
     if junction_refine is not None:
         raise ValueError('junction_refine needs method="partition" or "auto"')
+    if section_curve != "polyline":
+        raise ValueError('section_curve="spline" needs method="partition" or "auto"')
     with stage("implicit_geometry_kernel", "shell_mesh") as rec:
         mesh = _shell_mesh_body(
             geo, n_span, h=h, h_over_c=h_over_c, n_chord=n_chord, zs=zs,

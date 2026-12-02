@@ -155,13 +155,14 @@ def node_curvature(mesh, geo, *, partition: str, n_t: int = 33,
     patch = _patch_for(mesh, geo, {}, partition, n_t, curvature_tol)
     nodes = np.asarray(mesh.nodes, float)
     cache: dict = {}
-    for k in on:
-        tk = _node_t_on(geo, cache, partition, nodes[k])
-        if patch is None or not np.isfinite(tk):
-            kind[k] = "UNSET"
-            continue
-        sp = patch.at(float(tk), float(nodes[k, 2]))
-        k1[k], k2[k], theta[k], kind[k] = sp.k1, sp.k2, sp.theta, sp.kind
+    on_arr = np.asarray(on, int)
+    tk = np.array([_node_t_on(geo, cache, partition, nodes[k]) for k in on_arr])
+    ok = np.isfinite(tk) if patch is not None else np.zeros(on_arr.size, bool)
+    kind[on_arr[~ok]] = "UNSET"
+    if ok.any():
+        idx = on_arr[ok]
+        sp = patch.surface_many(tk[ok], nodes[idx, 2])
+        k1[idx], k2[idx], theta[idx], kind[idx] = sp["k1"], sp["k2"], sp["theta"], sp["kind"]
     return {"k1": k1, "k2": k2, "theta": theta, "kind": kind}
 
 
@@ -206,17 +207,18 @@ def node_frame(mesh, geo, *, partition: str, n_t: int = 33) -> dict[str, np.ndar
         return {"e1": e1, "e2": e2, "normal": normal}
     nodes = np.asarray(mesh.nodes, float)
     cache: dict = {}
-    for k in on:
-        tk = _node_t_on(geo, cache, partition, nodes[k])
-        if not np.isfinite(tk):
-            continue
-        d = patch.derivatives(float(tk), float(nodes[k, 2]))
+    on_arr = np.asarray(on, int)
+    tk = np.array([_node_t_on(geo, cache, partition, nodes[k]) for k in on_arr])
+    ok = np.isfinite(tk)
+    if ok.any():
+        idx = on_arr[ok]
+        d = patch.derivatives_many(tk[ok], nodes[idx, 2])
         nk = np.cross(d["x_t"], d["x_z"])
-        nk = nk / np.linalg.norm(nk)
-        a = d["x_t"] / np.linalg.norm(d["x_t"])
-        normal[k] = nk
-        e1[k] = a
-        e2[k] = np.cross(nk, a)
+        nk = nk / np.linalg.norm(nk, axis=1, keepdims=True)
+        a = d["x_t"] / np.linalg.norm(d["x_t"], axis=1, keepdims=True)
+        normal[idx] = nk
+        e1[idx] = a
+        e2[idx] = np.cross(nk, a)
     return {"e1": e1, "e2": e2, "normal": normal}
 
 
@@ -244,16 +246,21 @@ def element_curvature(mesh, geo, *, n_t: int = 33, curvature_tol: float = 1e-6) 
     kind = np.array(["FLAT"] * n, dtype=object)
     t, z = element_tz(mesh, geo)
     patches: dict = {}
+    by_part: dict = {}
     for i, part in enumerate(mesh.partition):
-        if mesh.surface[i] not in ("skin", "web"):
-            continue
+        if mesh.surface[i] in ("skin", "web"):
+            by_part.setdefault(part, []).append(i)
+    for part, members in by_part.items():
+        idx = np.asarray(members, int)
         patch = _patch_for(mesh, geo, patches, part, n_t, curvature_tol)
-        if patch is None or not np.isfinite(t[i]):
-            k1[i] = k2[i] = theta[i] = np.nan
-            kind[i] = "UNSET"
-            continue
-        sp = patch.at(float(t[i]), float(z[i]))
-        k1[i], k2[i], theta[i], kind[i] = sp.k1, sp.k2, sp.theta, sp.kind
+        ok = np.isfinite(t[idx]) if patch is not None else np.zeros(idx.size, bool)
+        bad = idx[~ok]
+        k1[bad] = k2[bad] = theta[bad] = np.nan
+        kind[bad] = "UNSET"
+        if ok.any():
+            good = idx[ok]
+            sp = patch.surface_many(t[good], z[good])
+            k1[good], k2[good], theta[good], kind[good] = sp["k1"], sp["k2"], sp["theta"], sp["kind"]
     return {"k1": k1, "k2": k2, "theta": theta, "kind": kind}
 
 

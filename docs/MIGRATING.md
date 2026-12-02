@@ -76,6 +76,19 @@ part of the skin, not a rib.
 | mesh `cap_*` regions bounded by one chord window on both sides | bounded by each side's cap edges in the cut; on a twisted blade the region keys move by up to ~0.1 chord |
 | a cap whose skin is concave under it could be missing from `shell_graph().loop` | it is always there (SG-029) |
 
+## 0.9.5 to 0.9.6
+
+Pin `v0.9.6`. Code that ran on 0.9.5 without a `DeprecationWarning` runs on 0.9.6;
+these changes can move its results:
+
+| Change | What to do |
+|---|---|
+| Flat mesh module paths (`mesh.shell_mesh` as a module, `mesh.vtk`, `mesh.polygon`, `mesh.polygon_voronoi`, `mesh.delaunay`) removed | Import from `mesh`, `mesh.shell`, `mesh.export` or `mesh.fill` (table below) |
+| `BladeGeometry(span_interp=...)` defaults to `"auto"` (PCHIP where the stations support it) | Pass `span_interp="linear"` for the 0.9.5 loft and for tabulated inputs |
+| `shell_mesh(geo, h=...)` defaults to `method="auto"` (the partition mesher) | Pass `method="ruled"` for the 0.9.5 mesh |
+| Shell mesh regions use the partition names only (decision 0020) | Read regions by their partition names (`spar_cap_suction_surface`, `shear_web_0`, ...) |
+| `transform_moments_S_to_B` / `_B_to_S` rotate moments like points (CF-004) | Stop negating the twist if you did so to compensate |
+
 ## 0.9.2 to 0.9.3: flat mesh modules removed (K5)
 
 Import the conforming shell mesh and writers from the package or subpackages.

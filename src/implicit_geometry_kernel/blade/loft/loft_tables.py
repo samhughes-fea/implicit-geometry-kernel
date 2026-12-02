@@ -107,7 +107,81 @@ def _near_circle(foil) -> bool:
     return float(foil.max_thickness) >= 0.6 or "ellipse" in name
 
 
-_MORPH_RULES = ("auto", "smoothstep", "thickness", "linear")
+_MORPH_RULES = ("auto", "smoothstep", "thickness", "linear", "pchip")
+
+
+def _pchip_columns(zk: np.ndarray, values: np.ndarray) -> np.ndarray:
+    """Fritsch–Carlson knot slopes of every column of ``values`` (``(n, m)``) over ``zk``."""
+    from implicit_geometry_kernel.structure.laws import pchip_slopes
+
+    return np.column_stack([pchip_slopes(zk, values[:, i]) for i in range(values.shape[1])])
+
+
+def _hermite_columns(z: np.ndarray, zk: np.ndarray, vk: np.ndarray, dk: np.ndarray, order: int = 0) -> np.ndarray:
+    """Cubic Hermite rows at each ``z`` (``(len(z), m)``) from knot rows ``vk`` and slopes ``dk``."""
+    z = np.clip(np.asarray(z, float).reshape(-1), zk[0], zk[-1])
+    if zk.size == 1:
+        return np.broadcast_to(vk[0] if order == 0 else np.zeros_like(vk[0]), (len(z), vk.shape[1])).copy()
+    k = np.clip(np.searchsorted(zk, z, side="right") - 1, 0, zk.size - 2)
+    h = (zk[k + 1] - zk[k])[:, None]
+    t = (z - zk[k])[:, None] / h
+    y0, y1 = vk[k], vk[k + 1]
+    m0, m1 = dk[k] * h, dk[k + 1] * h
+    if order == 0:
+        t2, t3 = t * t, t * t * t
+        return (2 * t3 - 3 * t2 + 1) * y0 + (t3 - 2 * t2 + t) * m0 + (-2 * t3 + 3 * t2) * y1 + (t3 - t2) * m1
+    t2 = t * t
+    return ((6 * t2 - 6 * t) * y0 + (3 * t2 - 4 * t + 1) * m0 + (-6 * t2 + 6 * t) * y1 + (3 * t2 - 2 * t) * m1) / h
+
+
+#: Absolute leave-one-out floor for the aerofoil checks, in fractions of chord, so
+#: a quantity that hardly varies (a sharp TE's zero gap) is not refused on rounding.
+_MORPH_ATOL = 1e-6
+
+
+class PchipMorph:
+    """The aerofoil surfaces as a C1 function of span: PCHIP through the stations at each ``x``.
+
+    ``airfoil_morph="pchip"`` (decision 0014 extended to the aerofoil): at each
+    chord sample ``x`` the upper and lower surfaces of the station aerofoils are
+    knots of a shape-preserving cubic in ``z`` (R3.20). The surface is then C1 in
+    ``z`` across stations, where the per-bay rules are only C0, and it never
+    overshoots the stations' own values at that ``x``, so no thickness or camber
+    is invented between them. The station sections are reproduced exactly.
+
+    The station thickness peaks (``t/c``) and the trailing-edge gaps must pass the
+    leave-one-out check (:func:`~implicit_geometry_kernel.structure.check_pchip_sampling`);
+    otherwise PCHIP could make up a thickness distribution the stations do not
+    resolve. :attr:`sampling` holds the reports.
+    """
+
+    def __init__(self, stations, x: np.ndarray, *, rtol: float = 5e-3) -> None:
+        from implicit_geometry_kernel.structure.laws import check_pchip_sampling
+
+        self.x = np.asarray(x, float)
+        self.z = np.asarray([float(s.z) for s in stations], float)
+        self.upper = np.vstack([np.asarray(s.airfoil.surface("upper", self.x), float) for s in stations])
+        self.lower = np.vstack([np.asarray(s.airfoil.surface("lower", self.x), float) for s in stations])
+        self.d_upper = _pchip_columns(self.z, self.upper)
+        self.d_lower = _pchip_columns(self.z, self.lower)
+        dense = np.linspace(0.0, 1.0, 401)
+        peaks = [float(np.max(np.asarray(s.airfoil.surface("upper", dense)) - np.asarray(s.airfoil.surface("lower", dense))))
+                 for s in stations]
+        gaps = (self.upper[:, -1] - self.lower[:, -1]).tolist()
+        self.sampling = (
+            check_pchip_sampling(self.z.tolist(), peaks, name="airfoil t/c", rtol=rtol, atol=_MORPH_ATOL),
+            check_pchip_sampling(self.z.tolist(), gaps, name="airfoil TE gap / c", rtol=rtol, atol=_MORPH_ATOL),
+        )
+
+    @property
+    def ok(self) -> bool:
+        """True when every sampling report passes."""
+        return all(r.ok for r in self.sampling)
+
+    def surfaces(self, zs, order: int = 0) -> tuple[np.ndarray, np.ndarray]:
+        """``(upper, lower)``, each ``(len(zs), len(x))``; ``order=1`` gives their z-derivatives."""
+        return (_hermite_columns(zs, self.z, self.upper, self.d_upper, order),
+                _hermite_columns(zs, self.z, self.lower, self.d_lower, order))
 
 
 def _morph_surfaces(fa, fb, w: float, x: np.ndarray, rule: str = "auto") -> tuple[np.ndarray, np.ndarray]:
@@ -128,6 +202,8 @@ def _morph_surfaces(fa, fb, w: float, x: np.ndarray, rule: str = "auto") -> tupl
     x = np.asarray(x, float)
     if rule not in _MORPH_RULES:
         raise ValueError(f"airfoil_morph must be one of {', '.join(_MORPH_RULES)}; got {rule!r}")
+    if rule == "pchip":
+        raise ValueError('airfoil_morph="pchip" blends all stations at once (PchipMorph), not one bay')
     if w <= 1e-15:
         return np.asarray(fa.surface("upper", x), float), np.asarray(fa.surface("lower", x), float)
     if w >= 1.0 - 1e-15:

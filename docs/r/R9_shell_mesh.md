@@ -305,7 +305,8 @@ member is meshed and the line is not held.
 
 The ruled-strip mesher (`method="ruled"`) is used when the mesh is sized by
 `n_span`, $h/c$, `region_h` or `refine`, or when the partition mesher refuses the
-blade. It places stations by (R9.1)–(R9.3) and adds a station at the middle
+blade. It places stations by (R9.1)–(R9.3) and (like the partition mesher, when
+it chooses its own stations) adds a station at the middle
 of any bay whose leading or trailing edge bows past the budget: with $\mathbf{a}$,
 $\mathbf{b}$ the edge points at the bay ends and $\mathbf{m}$ the one at mid-bay,
 
@@ -380,8 +381,8 @@ sampled at stations and linear between them; it is clipped at the host's ends.
 
 `shell_mesh(geo, h=h)` with the partition mesher:
 
-1. Stations by (R9.1)–(R9.3), plus every rib and every sub-partition span-window
-   end (R9.17); the cut's shell graph at each; the span split by (R9.10).
+1. Stations by (R9.1)–(R9.3) and the span sagitta (R9.15), plus every rib and
+   every sub-partition span-window end (R9.17); the cut's shell graph at each; the span split by (R9.10).
 2. Check that the loop is closed at every station; otherwise fall back to the
    ruled-strip mesher. Partitions may appear, vanish or renumber along the span
    (decision 0018); stringers are meshed as strips from their foot to a free edge.
@@ -424,10 +425,10 @@ sampled at stations and linear between them; it is clipped at the host's ends.
 1. **Mesh lines keep their order.** The partition mesher needs a closed loop and
    its mesh lines in the same order at every station; a web may start and stop
    once. Other blades use the ruled-strip mesher.
-2. **Span sagitta.** (R9.15) is applied by the ruled-strip mesher only. The
-   partition mesher grades the span by the chordwise edge (R9.10), so a leading or
-   trailing edge that curves strongly along the span between anchors is not checked
-   against $\varepsilon$.
+2. **Span sagitta.** Both meshers apply (R9.15) to the leading and trailing edges
+   when they choose the stations; the partition mesher does not when `zs` is
+   given. Other spanwise lines (a web foot, a cap edge) are not checked against
+   $\varepsilon$; between stations a bay is ruled.
 3. **Partition ends are not refined.** Curvature is measured on each partition
    alone (R9.5), so the mesh is not refined towards a corner. The corner is a mesh
    line, so the geometry is exact there; a consumer that wants a finer mesh near a

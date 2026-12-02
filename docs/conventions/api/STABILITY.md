@@ -42,5 +42,4 @@ bug-log entry.
 
 | Name | Use instead | Goes in |
 |------|-------------|---------|
-| `mesh.shell_mesh` (module), `mesh.vtk`, `mesh.polygon`, `mesh.polygon_voronoi`, `mesh.delaunay` | `mesh.shell`, `mesh.export`, `mesh.fill` | 0.9.5 |
 | Rare topology helpers imported from the package root | `implicit_geometry_kernel.blade` / `blade.topology` | announced in a later 0.9.x |

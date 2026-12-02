@@ -50,6 +50,13 @@ from implicit_geometry_kernel.mesh.quality import _measure, quality_rollup, volu
 from implicit_geometry_kernel.mesh.tables import assemble
 from implicit_geometry_kernel.mesh.shell.types import MeshRecipe, ShellMesh, SkeletonLine
 from implicit_geometry_kernel.mesh.shell.stations import mesh_stations
+from implicit_geometry_kernel.mesh.shell.smooth_section import (
+    SECTION_CURVES,
+    check_curve,
+    foot_on_both,
+    member_curve,
+    ring_curve,
+)
 
 _T_TOL = 1e-9
 
@@ -65,6 +72,12 @@ def _graph_signature(graph) -> tuple:
             f"station z={float(graph.z):g}: the skin loop is not closed; the partition mesher needs a closed loop"
         )
     return tuple(name for name, _, _ in chain), tuple(sorted(w.name for w in graph.webs))
+
+
+def station_ring_points(graph) -> np.ndarray:
+    """The skin loop's vertices of a section's shell graph, in loop order, as one closed ring."""
+    chain = _graph_signature(graph)[0]
+    return _station_loop(graph, _flipped(graph), chain, 1.0, 1.0).points
 
 
 def _flipped(graph) -> frozenset:
@@ -541,7 +554,8 @@ _MIN_LOOP_EDGES = 8
 
 def partition_mesh(geo, *, h: float, zs: Sequence[float] | None = None,
                    sub_partitions: Sequence[Any] = (), polygon_size: float | None = None,
-                   junction_refine: float | None = None) -> ShellMesh:
+                   junction_refine: float | None = None, section_curve: str = "polyline",
+                   section_rtol: float = 1e-3, section_sampling: str = "raise") -> ShellMesh:
     """A structured (t, z) quad mesh of the blade's skin and webs, with rib and tip triangles.
 
     Parameters
@@ -576,6 +590,22 @@ def partition_mesh(geo, *, h: float, zs: Sequence[float] | None = None,
         back to ``h`` at :data:`_GRADING` per metre. ``None`` (the default)
         leaves the mesh as before. Every node row is still a station cut, so
         the feet stay on both mid-lines.
+    section_curve:
+        ``"polyline"`` (the default) puts station nodes on the section's
+        polyline mid-lines, as before. ``"spline"`` puts them on smooth
+        curves (decision 0017, R9.18): the skin loop at each station is one
+        closed C2 spline through its own vertices, split only at corners
+        (:class:`~implicit_geometry_kernel.sdf.shapes.smooth_curve.SmoothCurve`),
+        each web and stringer a spline through its own, and each web foot is
+        moved to where the two curves meet by Newton's method on their two
+        signed-distance fields. Nodes stay in the same order and count; they
+        move by at most the polyline's sagitta.
+    section_rtol, section_sampling:
+        Leave-one-out check of each station's loop spline with
+        ``section_curve="spline"``: a knot the spline through its neighbours
+        misses by more than ``section_rtol`` of the section's extent raises
+        :class:`~implicit_geometry_kernel.mesh.shell.smooth_section.UnderSampledSection`,
+        or warns with ``section_sampling="flag"``.
 
     Rib stations are added to ``zs``. Each rib face and the tip closure is
     split into cells by the webs; each cell is a triangle fill whose boundary
@@ -592,6 +622,11 @@ def partition_mesh(geo, *, h: float, zs: Sequence[float] | None = None,
         raise ValueError("element size h must be positive")
     if junction_refine is not None and not 0.0 < float(junction_refine) <= 1.0:
         raise ValueError(f"junction_refine must be in (0, 1], got {junction_refine!r}")
+    if section_curve not in SECTION_CURVES:
+        raise ValueError(f"section_curve must be one of {SECTION_CURVES}, got {section_curve!r}")
+    if section_sampling not in ("raise", "flag"):
+        raise ValueError(f'section_sampling must be "raise" or "flag", got {section_sampling!r}')
+    smooth = section_curve == "spline"
     z_list = [float(z) for z in (zs if zs is not None else mesh_stations(geo, h=float(h)))]
     if zs is None:
         # Span sagitta (R9.15), as the ruled mesher: split a bay whose leading or
@@ -826,6 +861,10 @@ def partition_mesh(geo, *, h: float, zs: Sequence[float] | None = None,
     for j, lp in enumerate(loops):
         z = z_list[j]
         b = ring_breaks[j]
+        loop_curve = None
+        if smooth:
+            loop_curve = ring_curve(lp.points)
+            check_curve(loop_curve, rtol=float(section_rtol), sampling=section_sampling, where=f"z = {z:g}")
         line_ids: dict = {}
         row: list[int] = []
         us: list[float] = []
@@ -836,7 +875,7 @@ def partition_mesh(geo, *, h: float, zs: Sequence[float] | None = None,
                 continue
             ts = _ts_between(lp.u, lp.w, b[k][1], b[k + 1][1], n)
             for m, u in enumerate(ts[:-1]):
-                p = run_point_at(lp.points, float(u))
+                p = loop_curve.at_fraction(float(u)) if loop_curve is not None else run_point_at(lp.points, float(u))
                 nid = new_node(np.array([p[0], p[1], z]))
                 row.append(nid)
                 us.append(float(u))
@@ -863,6 +902,14 @@ def partition_mesh(geo, *, h: float, zs: Sequence[float] | None = None,
             wb = breaks[name][j]
             ends = {end: line_ids[("junction", name, end)] for end in (0, 1)
                     if line_ids.get(("junction", name, end)) is not None}
+            web_curve = None
+            if loop_curve is not None:
+                # The foot is where the web's curve meets the loop's: Newton on
+                # the two signed-distance fields, from the node on the loop.
+                web_curve = member_curve(pts)
+                for nid in ends.values():
+                    foot = foot_on_both(loop_curve, web_curve, nodes[nid][:2])
+                    nodes[nid] = np.array([foot[0], foot[1], z])
             wrow: list[int] = []
             for k in range(len(wb) - 1):
                 tt_w = measure[(j, name)]
@@ -875,7 +922,7 @@ def partition_mesh(geo, *, h: float, zs: Sequence[float] | None = None,
                     elif last_pt and 1 in ends:
                         wrow.append(ends[1])
                     else:
-                        p = run_point_at(pts, float(t))
+                        p = web_curve.at_fraction(float(t)) if web_curve is not None else run_point_at(pts, float(t))
                         wrow.append(new_node(np.array([p[0], p[1], z])))
             ids[(j, name)] = wrow
             for end in (0, 1):
@@ -982,7 +1029,8 @@ def partition_mesh(geo, *, h: float, zs: Sequence[float] | None = None,
         section_distance=np.zeros(len(pts)),
         recipe=MeshRecipe(tip_h_over_c=None, h=float(h), h_over_c=None, n_span=None, region_h=(),
                           refine=(), edge=tuple(float(h) for _ in z_list),
-                          junction_refine=None if junction_refine is None else float(junction_refine)),
+                          junction_refine=None if junction_refine is None else float(junction_refine),
+                          section_curve=section_curve),
         skeleton=tuple(SkeletonLine(key, kind, member, tuple(node), tuple(hl))
                        for key, (kind, member, node, hl) in skel.items()),
         geometry_digest=geometry_digest(geo, z_list),

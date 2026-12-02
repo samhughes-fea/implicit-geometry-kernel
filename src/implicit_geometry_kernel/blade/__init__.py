@@ -76,7 +76,7 @@ from implicit_geometry_kernel.blade.windio import (
     web_positions_from_windio_structure,
     web_span_windows_from_windio_structure,
 )
-from implicit_geometry_kernel.blade.patch import KINDS, PartitionPatch, SurfacePoint
+from implicit_geometry_kernel.blade.patch import KINDS, PartitionPatch, PatchDistance, SurfacePoint
 from implicit_geometry_kernel.blade.stations import (
     PlyDrop,
     ShearWeb,
@@ -99,6 +99,7 @@ __all__ = [
     "MidSurface",
     "PartitionEdge",
     "PartitionPatch",
+    "PatchDistance",
     "SurfacePoint",
     "KINDS",
     "Region",

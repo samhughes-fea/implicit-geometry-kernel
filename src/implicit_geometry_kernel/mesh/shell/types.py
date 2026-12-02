@@ -22,7 +22,8 @@ class MeshRecipe:
     a station count. ``edge`` is that target length at each station, and empty
     in count mode. ``h_over_c`` records only a fraction the caller passed.
     ``junction_refine`` is the partition mesher's junction refinement ratio,
-    ``None`` when off.
+    ``None`` when off. ``section_curve`` is ``"spline"`` when the partition
+    mesher put station nodes on smooth section curves, else ``"polyline"``.
     """
 
     tip_h_over_c: float | None
@@ -33,6 +34,7 @@ class MeshRecipe:
     refine: tuple[tuple[float, float, float], ...]
     edge: tuple[float, ...]
     junction_refine: float | None = None
+    section_curve: str = "polyline"
 
 
 #: Kinds of :class:`SkeletonLine` (decision 0015). ``ring_start`` is the skin
@@ -224,6 +226,7 @@ class ShellMesh:
             "h_over_c": None if recipe is None else recipe.h_over_c,
             "n_span": None if recipe is None else recipe.n_span,
             "junction_refine": None if recipe is None else recipe.junction_refine,
+            "section_curve": "polyline" if recipe is None else recipe.section_curve,
             "stations": [float(z) for z in self.stations],
             "n_nodes": int(len(self.nodes)),
             "n_elements": int(len(self.elements)),

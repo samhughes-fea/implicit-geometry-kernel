@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Callable
 
 import numpy as np
 
@@ -109,3 +110,34 @@ class GeometrySolver:
         out = p + t[:, None] * d
         res = np.abs(self._phi(field, out))
         return SolveResult(out, res, (res <= self.tolerance) & (t >= 0.0))
+
+
+#: A distance field with its analytic gradient: ``p -> (phi, gradient)``.
+GradientField = Callable[[np.ndarray], "tuple[float, np.ndarray]"]
+
+
+def intersect_fields(a: GradientField, b: GradientField, p0, *, tol: float = 1e-13,
+                     max_iter: int = 30) -> tuple[np.ndarray, float]:
+    """Newton solve of ``phi_a = phi_b = 0`` in the plane, with analytic gradients.
+
+    The two stacked distance fields of decision 0017: each callable returns its
+    signed distance and gradient at a point, so no finite differences are
+    taken. Returns ``(point, residual)``, the residual being the larger
+    ``|phi|`` at the point. Raises ``ValueError`` when the fields are tangent
+    (the two gradients parallel), where the meeting point is not determined.
+    """
+    p = np.asarray(p0, dtype=np.float64)[:2].copy()
+    fa, ga = a(p)
+    fb, gb = b(p)
+    for _ in range(max_iter):
+        jac = np.array([np.asarray(ga, float)[:2], np.asarray(gb, float)[:2]])
+        det = float(np.linalg.det(jac))
+        if abs(det) < 1e-12:
+            raise ValueError("the two fields are tangent here; their meeting point is not determined")
+        step = np.linalg.solve(jac, -np.array([fa, fb]))
+        p = p + step
+        fa, ga = a(p)
+        fb, gb = b(p)
+        if float(np.linalg.norm(step)) <= tol * max(1.0, float(np.linalg.norm(p))):
+            break
+    return p, float(max(abs(fa), abs(fb)))

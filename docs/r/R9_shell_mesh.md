@@ -448,7 +448,7 @@ $2.4\times10^{-7}$ m.
 | (R9.16) | `mesh.shell.partition_mesh.junction_edge`, `_foot_phi`, `_cone_cap`, `_end_cap`, `_StationLoop.refine_at` |
 | (R9.17) | `mesh.shell.partition_mesh._band_t`, `_breakpoints`; `structure.SubPartition.t_window`; `blade.foot_bands.foot_sub_partitions` |
 | (R9.15) | `mesh.shell.spanwise._span_edges`, `_sagitta_pending`, `_freeze_sagitta`; `mesh.shell.shell_mesh._shell_mesh_body` |
-| (R9.18) | `blade.section_curves.ring_curve`, `member_curve`, `foot_on_both`; `mesh.shell.smooth_section.check_curve`, `UnderSampledSection`; `partition_mesh(section_curve=...)`; `invariants.junction_offsets` |
+| (R9.18) | `blade.section_curves.ring_curve`, `member_curve`, `foot_on_both`; `mesh.shell.smooth_section.check_curve`, `UnderSampledSection`; `partition_mesh(section_curve=...)`, `station_ring_points`; `invariants.junction_offsets` |
 
 ## 6. Limits
 

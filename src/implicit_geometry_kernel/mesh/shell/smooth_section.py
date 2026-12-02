@@ -21,9 +21,7 @@ with ``sampling="flag"``.
 from __future__ import annotations
 
 import warnings
-from typing import Any
 
-import numpy as np
 
 from implicit_geometry_kernel.blade.section_curves import (
     CurveSampling,
@@ -57,14 +55,6 @@ def check_curve(curve: SmoothCurve, *, rtol: float, sampling: str, where: str) -
     return report
 
 
-def station_ring_points(graph: Any) -> np.ndarray:
-    """The skin loop's vertices of a section's shell graph, in loop order, as one closed ring."""
-    from implicit_geometry_kernel.mesh.shell.partition_mesh import _flipped, _graph_signature, _station_loop
-
-    chain = _graph_signature(graph)[0]
-    return _station_loop(graph, _flipped(graph), chain, 1.0, 1.0).points
-
-
 __all__ = [
     "SECTION_CURVES",
     "UnderSampledSection",
@@ -72,5 +62,4 @@ __all__ = [
     "foot_on_both",
     "member_curve",
     "ring_curve",
-    "station_ring_points",
 ]

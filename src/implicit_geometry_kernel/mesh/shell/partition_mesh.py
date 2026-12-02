@@ -74,6 +74,12 @@ def _graph_signature(graph) -> tuple:
     return tuple(name for name, _, _ in chain), tuple(sorted(w.name for w in graph.webs))
 
 
+def station_ring_points(graph) -> np.ndarray:
+    """The skin loop's vertices of a section's shell graph, in loop order, as one closed ring."""
+    chain = _graph_signature(graph)[0]
+    return _station_loop(graph, _flipped(graph), chain, 1.0, 1.0).points
+
+
 def _flipped(graph) -> frozenset:
     """Loop partitions whose points run against the loop direction at this station."""
     chain = graph.closed_loop_chain() or ()

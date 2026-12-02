@@ -302,7 +302,8 @@ def junction_offsets(mesh: ShellMesh, geo) -> list[tuple[int, str, float, float,
     rings: dict[float, Any] = {}
     smooth = mesh.recipe is not None and getattr(mesh.recipe, "section_curve", "polyline") == "spline"
     if smooth:
-        from implicit_geometry_kernel.mesh.shell.smooth_section import member_curve, ring_curve, station_ring_points
+        from implicit_geometry_kernel.blade.section_curves import member_curve, ring_curve
+        from implicit_geometry_kernel.mesh.shell.partition_mesh import station_ring_points
     out = []
     for n in sorted(members.keys() & used_by_skin):
         if origin and origin[n] != "station":

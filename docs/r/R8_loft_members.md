@@ -405,6 +405,48 @@ one polynomial piece; `PartitionPatch.area` integrates $\mathrm{d}A$ the same wa
 On the cylinder and on twisted, tapered NACA 0018 skin, cap and web patches the
 residual is below $10^{-12}$.
 
+### 3.11 Geometric frames
+
+A frame at a point of a partition is a rotation $Q = [\,\mathbf{e}_1\;\mathbf{e}_2\;\mathbf{e}_3\,]$.
+`mesh.shell.frames.reference_frames` takes $\mathbf{e}_3$ as the patch normal turned to
+agree with the mesh's element normals, and projects a global reference axis
+$\mathbf{a}$ (default $+z$) onto the tangent plane:
+
+\begin{equation*}
+P = \mathbf{1} - \mathbf{e}_3\mathbf{e}_3^{\mathsf T},
+\qquad
+\mathbf{e}_1 = \frac{P\mathbf{a}}{|P\mathbf{a}|},
+\qquad
+\mathbf{e}_2 = \mathbf{e}_3 \times \mathbf{e}_1 .
+\tag{R8.22}
+\end{equation*}
+
+Where $|P\mathbf{a}| < 10^{-3}|\mathbf{a}|$ (the axis is nearly normal, as $+z$ is on
+a rib) a fallback axis (default $+x$) is projected and the point flagged. The
+frame reports the angle from the partition's own $\mathbf{x}_t$ to $\mathbf{e}_1$; a
+consumer turns it into a ply angle (decision 0001). The same oriented normal is
+the shell director: `nodal_directors` gives one per node per partition, so every
+element of a partition sees the same director at a shared node. `check_seams`
+reports the angle between the two partitions' directors along every skin partition
+boundary of the skeleton, where the outer surface is smooth.
+
+Along the reference axis $\mathbf{r}(z) = (o_x(z), o_y(z), z)$ the frame $R(z)$ has
+$\mathbf{e}_3 = \mathbf{r}'/|\mathbf{r}'|$ and $\mathbf{e}_1$ the placed chord
+direction projected normal to it. Its Darboux vector, in the frame,
+
+\begin{equation*}
+\boldsymbol\kappa_0 = \operatorname{axial}\!\Big(R^{\mathsf T}\frac{\mathrm{d}R}{\mathrm{d}s}\Big),
+\qquad
+\operatorname{axial}(W) = (W_{32},\, W_{13},\, W_{21}),
+\tag{R8.23}
+\end{equation*}
+
+is the initial curvature ($\kappa_{0,1}$, $\kappa_{0,2}$) and twist rate ($\kappa_{0,3}$,
+right-handed about $\mathbf{e}_3$, so minus the nose-up twist rate on a straight
+axis) of a geometrically exact beam (`blade.reference_axis_frames`). The derivative
+is a central difference inside the station bay that holds $z$, so a law's kink at
+a station is not smeared.
+
 ## 4. Algorithm
 
 `BladeGeometry.section_at(z)`:
@@ -448,6 +490,8 @@ each name's samples over each maximal set of consecutive stations that carry it
 | (R8.17) | `blade.loft.span_place.offset_rings` (used by `mesh.shell._stacked_shell`) |
 | (R8.19) | `blade.patch.PartitionPatch.tensors`, `SurfaceTensors`; on a mesh `mesh.shell.fields.surface_tensors` |
 | (R8.20) | `SurfaceTensors.offset`, `SurfaceTensors.area_ratio` |
+| (R8.22) | `mesh.shell.frames.reference_frames`, `nodal_directors`, `check_seams`; `mesh.shell.fields.node_frame(orient="mesh")` |
+| (R8.23) | `blade.reference_axis.reference_axis_frames` |
 | (R8.21) | `PartitionPatch.gauss_bonnet`, `PartitionPatch.area`; on a mesh `mesh.shell.fields.area_report` |
 
 ## 6. Limits

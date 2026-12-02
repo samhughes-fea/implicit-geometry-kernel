@@ -1,0 +1,241 @@
+"""Geometric frames on a shell mesh: oriented normals, reference frames, directors, seam checks.
+
+Geometry only (decision 0001): a frame here is a rotation built from the
+surface and a reference direction the caller chooses. The kernel names no
+fibre or ply; a consumer turns the angle it reports into a ply angle.
+
+Every value comes from the partition's analytic
+:class:`~implicit_geometry_kernel.blade.patch.PartitionPatch` (decision 0017),
+oriented so that the normal agrees with the element normals of the
+:class:`~implicit_geometry_kernel.mesh.shell.ShellMesh` (out of the section on
+the skin, towards the trailing edge on webs, ``+z`` on ribs and the tip).
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Sequence
+
+import numpy as np
+
+from implicit_geometry_kernel.mesh.shell.fields import surface_tensors
+
+_FLAT = ("rib", "tip_closure")
+
+
+def element_normals(mesh) -> np.ndarray:
+    """Unit normal of every element by Newell's method, in the element's node order, ``(n_elements, 3)``."""
+    nodes = np.asarray(mesh.nodes, float)
+    out = np.zeros((len(mesh.elements), 3))
+    for i, conn in enumerate(mesh.elements):
+        p = nodes[list(conn)]
+        q = np.roll(p, -1, axis=0)
+        n = np.array([
+            np.sum((p[:, 1] - q[:, 1]) * (p[:, 2] + q[:, 2])),
+            np.sum((p[:, 2] - q[:, 2]) * (p[:, 0] + q[:, 0])),
+            np.sum((p[:, 0] - q[:, 0]) * (p[:, 1] + q[:, 1])),
+        ])
+        out[i] = n / max(float(np.linalg.norm(n)), 1e-300)
+    return out
+
+
+def _members(mesh, partition: str) -> list[int]:
+    members = [i for i, p in enumerate(mesh.partition) if p == partition]
+    if not members:
+        raise ValueError(f"no elements on partition {partition!r}")
+    return members
+
+
+def _node_mesh_normals(mesh, members: Sequence[int], elnorm: np.ndarray) -> dict[int, np.ndarray]:
+    acc: dict[int, np.ndarray] = {}
+    for i in members:
+        for k in mesh.elements[i]:
+            acc[k] = acc.get(k, 0.0) + elnorm[i]
+    return acc
+
+
+@dataclass(frozen=True)
+class ReferenceFrames:
+    """Orthonormal frames at sample points of one partition.
+
+    Attributes
+    ----------
+    partition:
+        The partition sampled.
+    node, element, xi, eta, weight:
+        Where each frame is, as on :class:`~implicit_geometry_kernel.mesh.shell.fields.TensorSamples`.
+    frame:
+        ``(n, 3, 3)``; rows ``e1``, ``e2``, ``e3``. ``e3`` is the surface normal
+        in the mesh's sense, ``e1`` the reference axis projected onto the
+        tangent plane, ``e2 = e3 x e1``.
+    angle:
+        Angle from the partition's own ``t`` direction (``x_t``, in the tangent
+        plane) to ``e1``, about ``e3``, radians. On ribs and the tip, from ``+x``.
+    fallback:
+        True where the reference axis was within ``tol`` of the normal and the
+        fallback axis was projected instead.
+    """
+
+    partition: str
+    node: np.ndarray
+    element: np.ndarray
+    xi: np.ndarray
+    eta: np.ndarray
+    weight: np.ndarray
+    frame: np.ndarray
+    angle: np.ndarray
+    fallback: np.ndarray
+
+
+def _project(axis, fallback, normal: np.ndarray, tol: float) -> tuple[np.ndarray, np.ndarray]:
+    a = np.broadcast_to(np.asarray(axis, float), normal.shape)
+    b = np.broadcast_to(np.asarray(fallback, float), normal.shape)
+    pa = a - np.einsum("ij,ij->i", a, normal)[:, None] * normal
+    na = np.linalg.norm(pa, axis=1)
+    use_b = na < tol * np.linalg.norm(a, axis=1)
+    pb = b - np.einsum("ij,ij->i", b, normal)[:, None] * normal
+    e1 = np.where(use_b[:, None], pb, pa)
+    norm = np.linalg.norm(e1, axis=1, keepdims=True)
+    if np.any(norm[:, 0] < 1e-12):
+        raise ValueError("both the reference axis and the fallback axis are normal to the surface somewhere")
+    return e1 / norm, use_b
+
+
+def reference_frames(mesh, geo, *, partition: str, axis: Sequence[float] = (0.0, 0.0, 1.0),
+                     fallback: Sequence[float] = (1.0, 0.0, 0.0), at: str = "nodes", order: int = 2,
+                     tol: float = 1e-3, n_t: int = 33) -> ReferenceFrames:
+    """Frames from a global reference axis projected onto the surface, on one partition.
+
+    ``e3`` is the surface normal oriented like the mesh's element normals;
+    ``e1 = P axis / |P axis|`` with ``P = 1 - e3 e3^T``; where ``|P axis|`` is
+    below ``tol |axis|`` (the axis is nearly normal, as ``+z`` is on a rib),
+    ``fallback`` is projected instead and the point is flagged. The default
+    axis ``+z`` runs along the span on skin and webs.
+
+    ``at`` is ``"nodes"``, ``"centroids"`` or ``"gauss"`` on skin, web and
+    stringer partitions, as in
+    :func:`~implicit_geometry_kernel.mesh.shell.fields.surface_tensors`. Rib and
+    tip-closure partitions are flat in a plane of constant z: their frames are
+    exact, at nodes or centroids only.
+
+    Returns
+    -------
+    ReferenceFrames
+    """
+    members = _members(mesh, partition)
+    elnorm = element_normals(mesh)
+    if all(mesh.surface[i] in _FLAT for i in members):
+        if at not in ("nodes", "centroids"):
+            raise ValueError("rib and tip-closure frames are given at nodes or centroids")
+        if at == "nodes":
+            node = np.array(sorted({k for i in members for k in mesh.elements[i]}), int)
+            element = np.full(node.size, -1)
+        else:
+            element = np.asarray(members, int)
+            node = np.full(element.size, -1)
+        sign = np.sign(np.mean(elnorm[members, 2])) or 1.0
+        e3 = np.tile([0.0, 0.0, sign], (node.size, 1))
+        tdir = np.tile([1.0, 0.0, 0.0], (node.size, 1))
+        nan = np.full(node.size, np.nan)
+        xi = eta = weight = nan
+    else:
+        samples = surface_tensors(mesh, geo, partition=partition, at=at, order=order, n_t=n_t)
+        st = samples.tensors
+        node, element = samples.node, samples.element
+        xi, eta, weight = samples.xi, samples.eta, samples.weight
+        if at == "nodes":
+            acc = _node_mesh_normals(mesh, members, elnorm)
+            ref = np.array([acc[k] for k in node])
+        else:
+            ref = elnorm[element]
+        flip = np.where(np.einsum("ij,ij->i", st.normal, ref) < 0.0, -1.0, 1.0)
+        e3 = st.normal * flip[:, None]
+        tdir = st.x_t / np.linalg.norm(st.x_t, axis=1, keepdims=True)
+    e1, used = _project(axis, fallback, e3, tol)
+    e2 = np.cross(e3, e1)
+    frame = np.stack([e1, e2, e3], axis=1)
+    angle = np.arctan2(np.einsum("ij,ij->i", np.cross(tdir, e1), e3), np.einsum("ij,ij->i", tdir, e1))
+    return ReferenceFrames(partition, np.asarray(node, int), np.asarray(element, int), np.asarray(xi, float),
+                           np.asarray(eta, float), np.asarray(weight, float), frame, angle, used)
+
+
+def nodal_directors(mesh, geo, *, partitions: Sequence[str] | None = None, n_t: int = 33) -> dict[str, np.ndarray]:
+    """One unit director per node per partition, from the patch, in the mesh's normal sense.
+
+    Every element of a partition sees the same director at a shared node, so
+    a curved-shell element's director field is continuous inside a partition.
+    At a seam each side keeps its own (a fold such as a web foot or a sharp
+    trailing edge is a real corner). Rib and tip-closure nodes get ``+-z``
+    exactly, as their elements' normals.
+
+    Returns
+    -------
+    dict
+        ``{partition: (n_nodes, 3)}``; NaN at nodes off the partition.
+    """
+    names = sorted(set(mesh.partition)) if partitions is None else list(partitions)
+    n = len(mesh.nodes)
+    out: dict[str, np.ndarray] = {}
+    for part in names:
+        rf = reference_frames(mesh, geo, partition=part, at="nodes", n_t=n_t)
+        d = np.full((n, 3), np.nan)
+        d[rf.node] = rf.frame[:, 2]
+        out[part] = d
+    return out
+
+
+@dataclass(frozen=True)
+class SeamReport:
+    """Normal jump across one partition boundary of the skin.
+
+    ``line`` is the skeleton key, ``partitions`` the two skin partitions that
+    meet there, ``max_angle_deg`` the largest angle between their oriented
+    patch normals at the line's shared nodes, and ``n_nodes`` how many nodes
+    were compared.
+    """
+
+    line: tuple
+    partitions: tuple[str, str]
+    max_angle_deg: float
+    n_nodes: int
+
+
+def check_seams(mesh, geo, *, n_t: int = 33) -> tuple[SeamReport, ...]:
+    """Normal jumps across every skin partition boundary of a partition mesh.
+
+    The skin's outer surface is smooth across a partition boundary (a cap
+    edge, a band edge), so the two partitions' normals there should agree; a
+    jump measures how well each side's patch reproduces the shared surface.
+    Web feet (``junction``) and the loop seam (``ring_start``, a sharp
+    trailing edge) are real corners and are not checked. Needs the skeleton
+    of the partition mesher; a ruled-strip mesh gives an empty result.
+    """
+    directors: dict[str, np.ndarray] = {}
+    skin = {p for p, s in zip(mesh.partition, mesh.surface) if s == "skin"}
+    node_parts: dict[int, set] = {}
+    for p, conn in zip(mesh.partition, mesh.elements):
+        if p in skin:
+            for k in conn:
+                node_parts.setdefault(k, set()).add(p)
+    out = []
+    for line in getattr(mesh, "skeleton", ()):
+        if line.kind != "partition_boundary":
+            continue
+        nodes = [int(k) for k, held in zip(line.node, line.held) if k >= 0 and not held]
+        pairs: dict[tuple[str, str], list[float]] = {}
+        for k in nodes:
+            parts = sorted(node_parts.get(k, ()))
+            if len(parts) != 2:
+                continue
+            for p in parts:
+                if p not in directors:
+                    directors[p] = nodal_directors(mesh, geo, partitions=[p], n_t=n_t)[p]
+            a, b = directors[parts[0]][k], directors[parts[1]][k]
+            if np.all(np.isfinite(a)) and np.all(np.isfinite(b)):
+                pairs.setdefault((parts[0], parts[1]), []).append(float(np.degrees(np.arccos(np.clip(a @ b, -1, 1)))))
+        for pair, angles in pairs.items():
+            out.append(SeamReport(tuple(line.key), pair, max(angles), len(angles)))
+    return tuple(out)
+
+
+__all__ = ["ReferenceFrames", "SeamReport", "check_seams", "element_normals", "nodal_directors", "reference_frames"]

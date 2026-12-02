@@ -76,6 +76,7 @@ from implicit_geometry_kernel.blade.windio import (
     web_positions_from_windio_structure,
     web_span_windows_from_windio_structure,
 )
+from implicit_geometry_kernel.blade.reference_axis import AxisFrames, reference_axis_frames
 from implicit_geometry_kernel.blade.patch import KINDS, PartitionPatch, PatchDistance, SurfacePoint, SurfaceTensors
 from implicit_geometry_kernel.blade.stations import (
     PlyDrop,
@@ -100,6 +101,8 @@ __all__ = [
     "PartitionEdge",
     "PartitionPatch",
     "PatchDistance",
+    "AxisFrames",
+    "reference_axis_frames",
     "SurfaceTensors",
     "SurfacePoint",
     "KINDS",

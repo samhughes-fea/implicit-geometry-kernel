@@ -16,6 +16,6 @@ needs no consumer.
   every geometry module stay free of it, and no other module imports `mesh.gmsh`.
 - Gmsh output is never used to place nodes in `shell_mesh`, and no consumer is
   told to remesh with it.
-- For a like-for-like benchmark the wrapper should mesh the partition mesher's own
-  partitions and station rings; until then it meshes the older template strips
-  (plan row L9).
+- For a like-for-like benchmark the wrapper meshes the partition mesher's own
+  partitions and station rings (`mesh.gmsh.mesh_partitions`, plan row L9, done);
+  `mesh_shell` still meshes the older template strips.

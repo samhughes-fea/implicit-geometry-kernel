@@ -77,6 +77,7 @@ Errors are absolute and in metres unless stated. "Of $c$" is relative to chord;
 | (R3.12), (R3.13) | Leave-one-out error at a smooth maximum equals $\tfrac12\kappa h^2$, 21–81 stations; 41 refused, 61 accepted | 1.5 % | 2 % | blade 18, check 5 |
 | (R3.15)–(R3.18) | Morph weight $s = w$; rescale $\lambda \ge 1$; peak $t/c$; TE gap follows each rule's weight | exact; 1.000001; $2.8\times10^{-17}$; $8.7\times10^{-17}$ | $10^{-15}$; $\ge 1$; $10^{-12}$; $10^{-12}$ | blade 18, check 6 |
 | Section 3.8 | `auto`, `pchip` and `linear` choices; refusals | exact | test | `tests/test_pchip_span_laws.py` |
+| (R3.20) | PCHIP morph: stations exact; slope jump at a station under $10^{-3}$ (bay rules over 10 times larger); analytic $\partial_z y$ against central differences; no overshoot of neighbouring stations; two stations equal the linear blend; sparse $t/c$ refused | exact; $5.4\times10^{-5}$; $< 10^{-6}$; 0 | equality; $10^{-3}$; $10^{-6}$; $10^{-12}$ | `tests/test_pchip_airfoil_morph.py` |
 | (R3.18) | A blunt TE gap survives the loft; vectorised morph equals the scalar one | exact | test | `tests/test_loft.py::test_interpolate_preserves_blunt_te_gap`, `tests/test_naca_mean_lines.py` |
 
 ### 3.4 R4 · Signed distance fields and constructive solid geometry

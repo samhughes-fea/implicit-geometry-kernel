@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [0.9.6] - 2026-12-02
 
 - **Breaking (removal after deprecation):** the flat mesh module paths
   `implicit_geometry_kernel.mesh.shell_mesh` (the module), `mesh.vtk`,

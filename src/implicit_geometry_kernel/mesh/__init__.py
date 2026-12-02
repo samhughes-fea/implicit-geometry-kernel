@@ -13,9 +13,9 @@ Layout:
 ``shell_mesh`` is the blade's conforming shell mesh (quads on the skin and webs,
 triangles on ribs and the tip). ``quadratic_shell_mesh(mesh, geo)`` makes it
 curved and second order (8-node quads, 6-node triangles; plan G20). Import from this package or the subpackages
-above (``mesh.shell``, ``mesh.export``, ``mesh.fill``). Flat module paths
-(``mesh.shell_mesh``, ``mesh.vtk``, ``mesh.polygon``, ``mesh.polygon_voronoi``,
-``mesh.delaunay``) still import in 0.9.5 with a ``DeprecationWarning`` and go in 0.9.6.
+above (``mesh.shell``, ``mesh.export``, ``mesh.fill``). The flat module paths
+(``mesh.shell_mesh`` as a module, ``mesh.vtk``, ``mesh.polygon``,
+``mesh.polygon_voronoi``, ``mesh.delaunay``), deprecated in 0.9.5, were removed in 0.9.6.
 """
 
 from implicit_geometry_kernel.mesh.export import write_vtk, write_vtu
@@ -25,10 +25,6 @@ from implicit_geometry_kernel.mesh.health import (
     diff_study_folders, run_mesh_health,
 )
 from implicit_geometry_kernel.mesh.quality import MeshCheck, MeshRunQuality, mesh_check, mesh_quality
-# Register the deprecated flat module first: binding the function below then wins
-# the ``mesh.shell_mesh`` attribute, and a later ``import mesh.shell_mesh`` finds the
-# module in sys.modules without rebinding it.
-from implicit_geometry_kernel.mesh import shell_mesh as _flat_shell_mesh  # noqa: F401
 from implicit_geometry_kernel.mesh.shell import (
     MeshRecipe, QuadraticShellMesh, ShellMesh, mesh_stations, quadratic_shell_mesh, shell_mesh,
 )

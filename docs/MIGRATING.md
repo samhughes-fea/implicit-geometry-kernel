@@ -79,9 +79,11 @@ part of the skin, not a rib.
 ## 0.9.2 to 0.9.3: flat mesh modules removed (K5)
 
 Import the conforming shell mesh and writers from the package or subpackages.
-0.9.3 removed the old flat module paths; 0.9.5 brings them back with a
-`DeprecationWarning` on each name read, and 0.9.6 removes them. (The v0.9.4
-tag points at the 0.9.3 commit, so 0.9.5 is the first release with the shims.)
+0.9.3 removed the old flat module paths; 0.9.5 brought them back with a
+`DeprecationWarning` on each name read, and 0.9.6 removed them for good: importing
+one raises `ModuleNotFoundError`. (The v0.9.4 tag points at the 0.9.3 commit, so
+0.9.5 is the only release with the shims.) `mesh.shell_mesh` read as an attribute of
+`implicit_geometry_kernel.mesh` is the shell mesh function and is unchanged.
 
 | Removed module path | Use instead |
 |---|---|

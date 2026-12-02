@@ -278,6 +278,76 @@ P(\text{label}) =
 At the default leaf size ($h = 0.0015c$), the two backends agree on the walls of a
 2 m NACA 2418 section to about $10^{-3}$ in area, which is the quadtree's (R7.13).
 
+### 3.10 Exact moments over smooth curves and the second-moment tensor
+
+The polygon error (R7.8) is second order in the point spacing. A periodic C2 cubic
+spline through the same points, parametrised by chord length $h_k$ per segment,
+has knot second derivatives $M$ from the cyclic system
+
+\begin{equation*}
+h_{k-1}M_{k-1} + 2(h_{k-1} + h_k)M_k + h_k M_{k+1} = 6(\delta_k - \delta_{k-1}),
+\qquad k = 0, \dots, n-1 \ (\text{indices mod } n),
+\tag{R7.15}
+\end{equation*}
+
+and converges to a smooth boundary at fourth order. The loop is the section-curve
+spline of (R4.32) (`sdf.SmoothCurve`, closed): where it turns by more than
+`corner_deg` (30 degrees by default) at a point, such as a sharp trailing edge or a
+cut corner, (R7.15) is replaced by one not-a-knot cubic run between each pair of
+corners, so a corner stays a corner and the order holds up to it. Either way every
+segment is a cubic. Green's theorem turns each
+moment into a boundary integral; with the boundary anticlockwise and holes
+clockwise,
+
+\begin{equation*}
+\begin{gathered}
+A = \tfrac12\oint (x\,\mathrm{d}y - y\,\mathrm{d}x),
+\quad
+\textstyle\int x\,\mathrm{d}A = \oint \tfrac{x^2}{2}\mathrm{d}y,
+\quad
+\int y\,\mathrm{d}A = -\oint \tfrac{y^2}{2}\mathrm{d}x,
+\\
+\textstyle\int x^2\mathrm{d}A = \oint \tfrac{x^3}{3}\mathrm{d}y,
+\quad
+\int y^2\mathrm{d}A = -\oint \tfrac{y^3}{3}\mathrm{d}x,
+\quad
+\int xy\,\mathrm{d}A = \oint \tfrac{x^2 y}{2}\mathrm{d}y .
+\end{gathered}
+\tag{R7.16}
+\end{equation*}
+
+On a cubic segment each integrand is a polynomial of degree at most 11 in the
+segment parameter, so six-point Gauss–Legendre is exact: the moments are those of
+the spline region, with no quadrature error. Reduced to the centroid by (R7.7) they
+form the symmetric tensor
+
+\begin{equation*}
+J = \int (\mathbf{r} - \mathbf{c})(\mathbf{r} - \mathbf{c})^{\mathsf T}\mathrm{d}A
+= \begin{pmatrix} I_{yy} & I_{xy} \\ I_{xy} & I_{xx} \end{pmatrix}
+= Q\,\Lambda\,Q^{\mathsf T},
+\qquad
+J' = Q_\theta^{\mathsf T} J\, Q_\theta ,
+\tag{R7.17}
+\end{equation*}
+
+whose eigenvalues are the principal second moments and whose eigenvectors the
+principal axes; turning the axes by $\theta$ is the congruence $J'$. For a thin wall
+with mid-line $\mathbf{r}(s)$, thickness $t(s)$ and unit normal $\boldsymbol\nu$,
+
+\begin{equation*}
+J_{\mathrm{thin}} = \oint t\,(\mathbf{r} - \mathbf{c})(\mathbf{r} - \mathbf{c})^{\mathsf T}\mathrm{d}s
++ \oint \frac{t^3}{12}\,\boldsymbol\nu\boldsymbol\nu^{\mathsf T}\mathrm{d}s,
+\qquad
+J_{\mathrm{Bredt}} = \frac{4A_m^2}{\oint \mathrm{d}s/t},
+\tag{R7.18}
+\end{equation*}
+
+with $A_m$ the area inside the mid-line; $J_{\mathrm{Bredt}}$ is the geometric torsion
+constant of a homogeneous single cell, to be multiplied by a shear modulus downstream.
+On an ellipse with semi-axes 0.5 and 0.09 m the spline gives $I_{xx}$ within
+$3.1\times10^{-5}$, $2.2\times10^{-6}$ and $1.4\times10^{-7}$ at 40, 80 and 160 points,
+where the polygon is off by $8.2\times10^{-3}$, $2.1\times10^{-3}$ and $5.1\times10^{-4}$.
+
 ## 4. Algorithm
 
 Properties of one section (`compute_section_properties`, backend `"hybrid"`):
@@ -303,6 +373,8 @@ Properties of one section (`compute_section_properties`, backend `"hybrid"`):
 | (R7.10) | `integration.quadtree.moments._inside_polygon_from_cell`, `_boundary_recipe`, `_boundary_moments_batch` |
 | (R7.11) | `integration.quadtree.quadrature._accumulate_moments_vectorized`; `integration.quadtree.moments._accumulate_cell` (hollow leaves) |
 | (R7.12) | `integration.quadtree.soa._effective_refine_bands`, `_cells_need_refine_batch`; `integration.quadtree.soa_build.build_shared_quadtree`; defaults in `section.properties.backend.quadtree_spec_for_airfoil` |
+| (R7.15)–(R7.17) | `integration.green.ClosedSpline`, `raw_moments`, `exact_second_moments`, `SecondMomentTensor` |
+| (R7.18) | `integration.green.thin_wall_tensors` |
 | (R7.14), algorithm | `section.properties.compute.compute_section_properties`, `_compute_hybrid`; `section.boundary.labels.classify_property_labels`; `section.properties.area_mesh.section_properties_via_quadtree` |
 
 ## 6. Limits

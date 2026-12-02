@@ -309,6 +309,23 @@ class SmoothCurve:
         self._seed_s = arr[:, 1]
         self._seed_xy = arr[:, 2:]
 
+    def segments(self) -> dict[str, np.ndarray]:
+        """Every cubic segment in order: ``s0``, ``s1`` (``(m,)``), end points ``y0``, ``y1`` and end second derivatives ``m0``, ``m1`` (``(m, 2)``).
+
+        On ``[s0, s1]`` with ``a = (s1 - s)/h``, ``b = 1 - a``, ``h = s1 - s0``
+        the curve is ``a y0 + b y1 + ((a^3 - a) m0 + (b^3 - b) m1) h^2 / 6``,
+        a cubic, so polynomial integrals along it are exact by Gauss rules.
+        """
+        out: dict[str, list[np.ndarray]] = {k: [] for k in ("s0", "s1", "y0", "y1", "m0", "m1")}
+        for pc in self._pieces:
+            out["s0"].append(pc.s[:-1])
+            out["s1"].append(pc.s[1:])
+            out["y0"].append(pc.p[:-1])
+            out["y1"].append(pc.p[1:])
+            out["m0"].append(pc.m[:-1])
+            out["m1"].append(pc.m[1:])
+        return {k: np.concatenate(v) for k, v in out.items()}
+
     def _corners(self, kp: np.ndarray) -> np.ndarray:
         n = len(kp)
         if n < 3:

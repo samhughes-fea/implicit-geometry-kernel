@@ -20,9 +20,19 @@ from implicit_geometry_kernel.mesh.shell.invariants import (
     junction_offsets,
 )
 from implicit_geometry_kernel.mesh.shell.types import SKELETON_LINE_KINDS, SkeletonLine
+from implicit_geometry_kernel.mesh.shell.quadratic import (
+    MID_METHODS,
+    QuadraticShellMesh,
+    quadratic_shell_mesh,
+    scaled_jacobians,
+)
 
 __all__ = [
+    "MID_METHODS",
     "PartitionMeshError",
+    "QuadraticShellMesh",
+    "quadratic_shell_mesh",
+    "scaled_jacobians",
     "ShellMeshInvariantError",
     "assert_shell_mesh",
     "check_junctions",

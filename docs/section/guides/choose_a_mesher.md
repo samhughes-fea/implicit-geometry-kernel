@@ -35,6 +35,34 @@ web elements.
 | Skeleton | `mesh.skeleton`: a tagged line per web foot, partition boundary and band edge, with its node id at every station | None |
 | Speed (6 m blade, $h$ = 0.08 m) | 12 s | 1 s |
 
+## Curved second-order elements
+
+`mesh.quadratic_shell_mesh(mesh, geo)` ([decision 0021](../../decisions/0021-curved-second-order-shell-mesh.md))
+turns a shell mesh into a curved one: every skin and web quad becomes an
+8-node quad and every rib and tip triangle a 6-node triangle. The corners, their
+ids, the element order, the skeleton and every per-element field stay the linear
+mesh's; one mid-side node per edge is appended, shared by every element on the
+edge. On the skin and webs it lies on the partition's smooth patch (decision
+0017), so the elements follow the section's curvature; rib and tip edges stay
+straight in their plane.
+
+```python
+from implicit_geometry_kernel.mesh import quadratic_shell_mesh, shell_mesh, write_vtu
+from implicit_geometry_kernel.mesh.shell import scaled_jacobians
+
+linear = shell_mesh(geo, h=0.05)
+curved = quadratic_shell_mesh(linear, geo)
+assert (scaled_jacobians(curved) > 0.0).all()
+write_vtu(curved, "blade_quadratic.vtu")   # VTK quadratic cells 23 and 22
+```
+
+On a prismatic NACA 0018 blade at $h$ = 0.25 m the skin area is within
+$6.6\times10^{-6}$ of the mid-surface's against $6.9\times10^{-4}$ for the
+4-node mesh. It takes longer than the linear mesh (a smooth patch per
+partition): about 10 s on the benchmark blade at $h$ = 0.2 m. Node order per
+element is the S8R / Gmsh / VTK order: corners, then the mid-sides of edges
+0-1, 1-2, 2-3 (and 3-0). Nine-node quads are not offered.
+
 ## Benchmark against Gmsh
 
 `mesh.gmsh.mesh_partitions(geo, h=...)` (extra `[mesh]`,

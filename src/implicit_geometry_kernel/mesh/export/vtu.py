@@ -6,6 +6,11 @@ which ParaView and the ``vtk`` package read directly. It is several times
 smaller and faster to write than the legacy ASCII file from
 :func:`~implicit_geometry_kernel.mesh.export.write_vtk`.
 
+A :class:`~implicit_geometry_kernel.mesh.shell.quadratic.QuadraticShellMesh`
+is written with VTK's quadratic cells (``VTK_QUADRATIC_QUAD`` = 23 for its
+8-node quads, ``VTK_QUADRATIC_TRIANGLE`` = 22 for its 6-node triangles), whose
+node order is the mesh's own.
+
 Cell data: ``thickness``, ``eccentricity`` and integer codes for ``surface``,
 ``partition`` and ``constructor``. The code legends and the mesh
 :meth:`~implicit_geometry_kernel.mesh.shell.ShellMesh.provenance` are written as
@@ -20,9 +25,11 @@ from pathlib import Path
 import numpy as np
 
 from implicit_geometry_kernel.mesh.shell import SURFACES, ShellMesh
+from implicit_geometry_kernel.mesh.shell.quadratic import QuadraticShellMesh
 from implicit_geometry_kernel.mesh.tables import CONSTRUCTORS
 
 _VTK_TRIANGLE, _VTK_QUAD, _VTK_POLYGON = 5, 9, 7
+_VTK_QUADRATIC_TRIANGLE, _VTK_QUADRATIC_QUAD = 22, 23
 _TYPES = {np.dtype("<f8"): "Float64", np.dtype("<i8"): "Int64", np.dtype("u1"): "UInt8"}
 
 
@@ -41,15 +48,21 @@ def _array(name: str, values: np.ndarray, components: int = 1) -> str:
     return f'<DataArray type="{kind}" Name="{name}"{comp} format="binary">{payload}</DataArray>'
 
 
-def write_vtu(mesh: ShellMesh, path: str | Path) -> tuple[str, ...]:
-    """Write ``mesh`` to ``path`` as binary ``.vtu``; returns the partition names in id order."""
+def write_vtu(mesh: ShellMesh | QuadraticShellMesh, path: str | Path) -> tuple[str, ...]:
+    """Write ``mesh`` to ``path`` as binary ``.vtu``; returns the partition names in id order.
+
+    ``mesh`` is a linear :class:`ShellMesh` or a curved :class:`QuadraticShellMesh`.
+    """
     path = Path(path)
     partitions = tuple(dict.fromkeys(mesh.partition))
     n_points, n_cells = len(mesh.nodes), len(mesh.elements)
     sizes = np.fromiter((len(e) for e in mesh.elements), np.int64, count=n_cells)
     connectivity = np.fromiter((i for e in mesh.elements for i in e), np.int64, count=int(sizes.sum()))
     offsets = np.cumsum(sizes).astype("<i8")
-    types = np.where(sizes == 3, _VTK_TRIANGLE, np.where(sizes == 4, _VTK_QUAD, _VTK_POLYGON)).astype("u1")
+    if isinstance(mesh, QuadraticShellMesh):
+        types = np.where(sizes == 6, _VTK_QUADRATIC_TRIANGLE, _VTK_QUADRATIC_QUAD).astype("u1")
+    else:
+        types = np.where(sizes == 3, _VTK_TRIANGLE, np.where(sizes == 4, _VTK_QUAD, _VTK_POLYGON)).astype("u1")
     meta = {
         "provenance": mesh.provenance(),
         "surface": list(SURFACES),

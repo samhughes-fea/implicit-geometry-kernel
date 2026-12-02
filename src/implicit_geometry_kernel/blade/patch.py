@@ -240,6 +240,13 @@ class PartitionPatch:
             "x_zz": _spline_eval(self.t, c2, m2, tq, 0),
         }
 
+    def points(self, ts: Sequence[float], z: float) -> np.ndarray:
+        """``(len(ts), 3)`` points ``x(t, z)`` at one span position, the span laws evaluated once."""
+        zq = float(np.clip(z, self.z[0], self.z[-1]))
+        c0 = self._column(zq, 0)
+        m0 = _spline_second(self.t, c0)
+        return np.array([_spline_eval(self.t, c0, m0, float(np.clip(t, 0.0, 1.0)), 0) for t in ts]).reshape(-1, 3)
+
     def __call__(self, t: float, z: float) -> np.ndarray:
         """Point ``x(t, z)`` in the blade frame, metres."""
         return self.derivatives(t, z)["x"]

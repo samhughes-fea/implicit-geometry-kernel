@@ -5,7 +5,8 @@
 **Import:** `implicit_geometry_kernel.sdf`
 
 Tree: `kernels/` (arrays, `SDFGrid`), `nodes/` (`SDFNode` IR), `shapes/`
-(`AirfoilSDF`), `solve.py` (`GeometrySolver`). Product integrals live in
+(`AirfoilSDF`, `SmoothCurve` with its analytic distance gradient and Hessian),
+`solve.py` (`GeometrySolver`, `intersect_fields`). Product integrals live in
 `integration`; zero-set polylines in `extract`.
 
 ↑ [package](../README.md) · [docs](../../../docs/sdf/README.md) ·

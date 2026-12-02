@@ -14,7 +14,10 @@ and ``x_zz`` analytically (no finite differences), and from them the unit
 normal, the principal curvatures ``k1 <= k2`` with their directions, and a
 kind tag. :meth:`PartitionPatch.closest` projects points onto the patch by
 Newton's method on (t, z), so the signed distance and its gradient (the normal)
-near the surface come from the same analytic derivatives.
+near the surface come from the same analytic derivatives, and
+:meth:`PartitionPatch.distance` adds the distance's Hessian from the principal
+curvatures at the foot
+(:func:`~implicit_geometry_kernel.sdf.shapes.smooth_curve.distance_hessian`).
 
 Accuracy is set by the run's own points: on a circular section the interior
 curvature is within about 0.1 % of the mid-surface radius. Near a partition end,
@@ -33,6 +36,7 @@ from typing import Any, Sequence
 import numpy as np
 
 from implicit_geometry_kernel.blade.skeleton import run_t
+from implicit_geometry_kernel.sdf.shapes.smooth_curve import distance_hessian
 from implicit_geometry_kernel.structure.laws import PchipLaw, SamplingReport
 
 KINDS = ("FLAT", "SINGLY", "DOUBLY", "UMBILIC")
@@ -125,6 +129,22 @@ class SurfacePoint:
     d2: np.ndarray
     theta: float
     kind: str
+
+
+@dataclass(frozen=True)
+class PatchDistance:
+    """Signed distance from a partition patch with its analytic gradient and Hessian.
+
+    ``phi`` is positive on the normal's side; ``gradient`` is the unit normal
+    at the foot ``(t, z)``; ``hessian`` is ``(3, 3)``, zero along the normal,
+    ``-k_i / (1 - k_i phi)`` along each principal direction.
+    """
+
+    phi: float
+    gradient: np.ndarray
+    hessian: np.ndarray
+    t: float
+    z: float
 
 
 class PartitionPatch:
@@ -314,5 +334,29 @@ class PartitionPatch:
         sp = self.at(t, z)
         return t, z, float((p - sp.x) @ sp.normal)
 
+    def distance(self, point: Sequence[float], *, t0: float = 0.5, z0: float | None = None) -> PatchDistance:
+        """Signed distance from ``point`` with its gradient and Hessian, all analytic (decision 0017).
 
-__all__ = ["KINDS", "PartitionPatch", "SurfacePoint"]
+        The foot is found by :meth:`closest`; the Hessian follows from the
+        principal curvatures and directions there. Valid where the foot is
+        inside the patch (not clamped to an edge) and the point is nearer
+        than the centres of curvature.
+        """
+        t, z, phi = self.closest(point, t0=t0, z0=z0)
+        sp = self.at(t, z)
+        # Exact curvatures (not the zero-snapped ones) keep the Hessian smooth.
+        d = self.derivatives(t, z)
+        xt, xz = d["x_t"], d["x_z"]
+        first = np.array([[xt @ xt, xt @ xz], [xt @ xz, xz @ xz]])
+        second = np.array([[d["x_tt"] @ sp.normal, d["x_tz"] @ sp.normal], [d["x_tz"] @ sp.normal, d["x_zz"] @ sp.normal]])
+        vals, vecs = np.linalg.eig(np.linalg.solve(first, second))
+        vals, vecs = np.real(vals), np.real(vecs)
+        dirs = [vecs[0, i] * xt + vecs[1, i] * xz for i in range(2)]
+        # Principal directions are orthogonal in 3D; orthonormalise against round-off.
+        e1 = dirs[0] / np.linalg.norm(dirs[0])
+        e2 = np.cross(sp.normal, e1)
+        hess = distance_hessian(sp.normal, [float(vals[0]), float(vals[1])], [e1, e2], phi)
+        return PatchDistance(phi, sp.normal.copy(), hess, t, z)
+
+
+__all__ = ["KINDS", "PartitionPatch", "PatchDistance", "SurfacePoint"]

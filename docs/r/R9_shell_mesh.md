@@ -377,6 +377,33 @@ $\varphi < 90^\circ$ ahead of the foot or $\varphi > 90^\circ$ behind it, web fo
 along the web) has $t_1 - t_0 = w / L_P(z)$, with $L_P$ the host's mid-line length,
 sampled at stations and linear between them; it is clipped at the host's ends.
 
+### 3.13 Smooth section curves
+
+With `section_curve="spline"` the station nodes go on smooth curves instead of the
+cut's polyline mid-lines ([ADR 0017](../decisions/0017-analytic-surface-derivatives.md)).
+At station $z_j$ the skin loop is one closed curve $\mathbf{c}_j$ (R4.32) through the
+ring's vertices, smooth across partition boundaries and split only at corners
+(a sharp trailing edge), checked by (R4.34) with $\varepsilon_{\mathrm{r}}$ =
+`section_rtol`; each web or stringer is an open curve $\mathbf{w}_j$ through its own
+vertices (a straight web stays a line), continued along its end tangents. Nodes keep
+their ring coordinate $u$ from (R9.8), and the web feet move to where the curves meet:
+
+\begin{equation*}
+\mathbf{x} = \mathbf{c}_j(u L_j),
+\qquad
+\phi_{\mathbf{c}_j}(\mathbf{x}_J) = \phi_{\mathbf{w}_j}(\mathbf{x}_J) = 0,
+\tag{R9.18}
+\end{equation*}
+
+with $L_j$ the ring's length and $\mathbf{x}_J$ found by (R4.28) on the two analytic
+distance fields, started at $\mathbf{c}_j(u_J L_j)$. A web node at web coordinate
+$t$ is $\mathbf{w}_j(t\,\ell_j)$. The node count, element connectivity, skeleton and
+element data are those of the polyline mesh; each node moves by at most the
+polyline's sagitta (about $10^{-5}$ m on a 1 m chord at $h = 0.12$ m), and the
+junction invariant (R9.14) is measured against the same curves. On a circular
+section the nodes' radial error falls from $2.4\times10^{-5}$ m to
+$2.4\times10^{-7}$ m.
+
 ## 4. Algorithm
 
 `shell_mesh(geo, h=h)` with the partition mesher:
@@ -397,7 +424,9 @@ sampled at stations and linear between them; it is clipped at the host's ends.
    the edge measure.
 5. Count each ring segment and web segment by (R9.8); add edges until the loop has
    at least 8.
-6. Place nodes; join rows into quads with data (R9.11).
+6. Place nodes; join rows into quads with data (R9.11). With
+   `section_curve="spline"`, place them on the smooth curves and solve each web
+   foot onto both by (R9.18).
 7. Fill rib and tip cells by Section 3.8.
 8. Orient by Section 3.9; measure quality; assemble the edge and corner tables.
 
@@ -419,6 +448,7 @@ sampled at stations and linear between them; it is clipped at the host's ends.
 | (R9.16) | `mesh.shell.partition_mesh.junction_edge`, `_foot_phi`, `_cone_cap`, `_end_cap`, `_StationLoop.refine_at` |
 | (R9.17) | `mesh.shell.partition_mesh._band_t`, `_breakpoints`; `structure.SubPartition.t_window`; `blade.foot_bands.foot_sub_partitions` |
 | (R9.15) | `mesh.shell.spanwise._span_edges`, `_sagitta_pending`, `_freeze_sagitta`; `mesh.shell.shell_mesh._shell_mesh_body` |
+| (R9.18) | `blade.section_curves.ring_curve`, `member_curve`, `foot_on_both`; `mesh.shell.smooth_section.check_curve`, `UnderSampledSection`; `partition_mesh(section_curve=...)`; `invariants.junction_offsets` |
 
 ## 6. Limits
 
@@ -441,6 +471,12 @@ sampled at stations and linear between them; it is clipped at the host's ends.
    strict invariants (R9.14) would report it. None has been seen on blades.
 6. **Seeds** use a fixed random seed, so the rib fill is reproducible but depends on
    the cell's bounding box.
+7. **Smooth curves are per station.** (R9.18) smooths each station's section; along
+   the span a bay is still ruled, and the quadratic mesh's mid-side nodes come from
+   the partition patches (each partition splined on its own), which agree with the
+   station curves to the polyline's sagitta, not to round-off. Rib and tip cells
+   are filled on the moved nodes, so their unstructured fill may differ from the
+   polyline mesh's.
 
 ## 7. Verification
 

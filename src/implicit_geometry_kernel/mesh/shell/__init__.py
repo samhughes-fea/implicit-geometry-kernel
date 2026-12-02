@@ -11,6 +11,7 @@ from implicit_geometry_kernel.mesh.shell.shell_mesh import (
 )
 
 from implicit_geometry_kernel.mesh.shell.partition_mesh import PartitionMeshError, partition_mesh
+from implicit_geometry_kernel.mesh.shell.smooth_section import SECTION_CURVES, UnderSampledSection
 from implicit_geometry_kernel.mesh.shell.invariants import (
     ShellMeshInvariantError,
     assert_shell_mesh,
@@ -30,6 +31,8 @@ from implicit_geometry_kernel.mesh.shell.quadratic import (
 __all__ = [
     "MID_METHODS",
     "PartitionMeshError",
+    "SECTION_CURVES",
+    "UnderSampledSection",
     "QuadraticShellMesh",
     "quadratic_shell_mesh",
     "scaled_jacobians",

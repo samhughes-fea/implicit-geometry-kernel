@@ -23,7 +23,7 @@ from typing import Mapping, Sequence
 
 import numpy as np
 
-from implicit_geometry_kernel.blade.topology.sizing import EPS_OVER_C, KAPPA_FLOOR, polyline_kappa
+from implicit_geometry_kernel.blade.topology.sizing import EPS_OVER_C, KAPPA_FLOOR, KAPPA_WINDOW, window_kappa
 from implicit_geometry_kernel.blade.topology.template import ShellTopologyTemplate
 
 
@@ -136,11 +136,16 @@ class CountDecision:
 
 
 def _sagitta_edge(pts: np.ndarray, chord: float) -> float:
-    """Edge the region's own polyline can carry at ``EPS_OVER_C`` of chord. Infinite when the curve is flat."""
+    """Edge the region's own polyline can carry at ``EPS_OVER_C`` of chord. Infinite when the curve is flat.
+
+    The curvature is the tangent turn over ``KAPPA_WINDOW`` of chord, as in the
+    partition mesher, so a dense polyline on the mid ring (BG-065) gives the
+    ring's own curvature and a single kinked vertex does not shrink the edge.
+    """
     pts = np.asarray(pts, float)
     if len(pts) < 3 or chord <= 0.0:
         return math.inf
-    kap = polyline_kappa(pts)
+    kap = window_kappa(pts, KAPPA_WINDOW * float(chord))
     k = float(np.max(kap)) if len(kap) else 0.0
     if k <= KAPPA_FLOOR:
         return math.inf

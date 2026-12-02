@@ -214,7 +214,8 @@ def test_auto_falls_back_to_the_ruled_mesh_where_the_partition_mesher_refuses(mo
 
 def test_skin_edges_follow_curvature_at_the_nose():
     """The sagitta rule (as the ruled mesher's region counts), graded along each run."""
-    from implicit_geometry_kernel.mesh.shell.partition_mesh import _edge_measure, _window_kappa
+    from implicit_geometry_kernel.blade.topology.sizing import window_kappa as _window_kappa
+    from implicit_geometry_kernel.mesh.shell.partition_mesh import _edge_measure
 
     geo = _blade()
     h = 0.2

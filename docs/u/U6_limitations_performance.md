@@ -21,11 +21,9 @@ cover. The ones a caller is most likely to meet:
 Defects that are logged and not yet fixed, with their effect on results. The
 [D manual](../d/index.md) holds every bug log.
 
-| Id | Effect | Workaround |
-|---|---|---|
-| [BG-063](../blade/bug_log.md#bg-063) | `sheet_intersection` health hits are mostly false; it never runs on partition meshes | Do not treat its count as a verdict |
-| [BG-064](../blade/bug_log.md#bg-064) | `mid_surface_fold` flags every bay of a sharp trailing edge | Ignore hits on trailing-edge partitions |
-| [BG-065](../blade/bug_log.md#bg-065) | The ruled-strip mesh (`shell_mesh(geo)` with no size, or sized by `h_over_c`, `n_span`, `region_h`, `refine`) puts nose nodes up to 0.12 % of chord off the skin mid-surface, and refining does not reduce it | Size the mesh with `h`, which uses the partition mesher |
+None are open. The three logged by the V manual
+([BG-063](../blade/bug_log.md#bg-063), [BG-064](../blade/bug_log.md#bg-064) and
+[BG-065](../blade/bug_log.md#bg-065)) are fixed.
 
 ## 3. Performance
 

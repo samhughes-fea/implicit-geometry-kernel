@@ -1087,6 +1087,137 @@ def _template_at(geo, cut, z: float, n_chord: int, h: float | None, h_over_c: fl
     return _template_from_cut(geo.region_graph, cut, z, n_chord, te_blunt=wrap)
 
 
+def _ring_params(ring: np.ndarray, pts: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Arc parameter and distance of each point's nearest point on the closed ``ring``.
+
+    Returns ``(s, dist, cum)``: ``s`` is in ``[0, L)``, ``cum`` the ring's
+    cumulative arc length with the closing edge (``cum[-1] = L``).
+    """
+    closed = np.vstack([ring, ring[:1]])
+    a, ab = closed[:-1], np.diff(closed, axis=0)
+    seg = np.linalg.norm(ab, axis=1)
+    cum = np.concatenate([[0.0], np.cumsum(seg)])
+    dd = np.maximum(np.einsum("ij,ij->i", ab, ab), 1e-300)
+    rel = pts[:, None, :] - a[None, :, :]
+    t = np.clip(np.einsum("kij,ij->ki", rel, ab) / dd, 0.0, 1.0)
+    foot = a[None, :, :] + t[:, :, None] * ab[None, :, :]
+    dist = np.linalg.norm(foot - pts[:, None, :], axis=2)
+    j = np.argmin(dist, axis=1)
+    k = np.arange(len(pts))
+    s = cum[j] + t[k, j] * seg[j]
+    return np.mod(s, cum[-1]), dist[k, j], cum
+
+
+def _ring_at(ring: np.ndarray, cum: np.ndarray, s: np.ndarray) -> np.ndarray:
+    """Points of the closed ``ring`` at arc parameters ``s`` (taken modulo its length)."""
+    closed = np.vstack([ring, ring[:1]])
+    s = np.mod(s, cum[-1])
+    j = np.clip(np.searchsorted(cum, s, side="right") - 1, 0, len(closed) - 2)
+    seg = np.maximum(cum[j + 1] - cum[j], 1e-300)
+    u = ((s - cum[j]) / seg)[:, None]
+    return closed[j] + u * (closed[j + 1] - closed[j])
+
+
+def _ring_span(ring: np.ndarray, pts: np.ndarray, chord: float):
+    """Where the open run ``pts`` lies on the closed ``ring``: ``(s, span, cum)`` or ``None``.
+
+    ``s`` is each point's arc parameter, ``span`` the signed arc from the first
+    point to the last (negative when the run goes against the ring), ``cum``
+    the ring's cumulative arc length. ``None`` when an end is off the ring by
+    more than ``1e-6 c``, or any point by more than ``0.02 c``.
+    """
+    if len(ring) < 3 or len(pts) < 2:
+        return None
+    s, dist, cum = _ring_params(ring, pts)
+    if dist[0] > 1e-6 * chord or dist[-1] > 1e-6 * chord or float(dist.max()) > 2e-2 * chord:
+        return None
+    length = float(cum[-1])
+    span = (s[-1] - s[0]) % length
+    probe = (s[len(s) // 2] - s[0]) % length if len(s) > 2 else 0.5 * span
+    if probe > span:  # the run goes against the ring's direction
+        span -= length
+    if abs(span) <= 1e-15:
+        return None
+    return s, span, cum
+
+
+def _station_ring(cut) -> np.ndarray:
+    try:
+        return np.asarray(_skin_mid_loop(cut.shell_graph(), float(cut.z)), float)
+    except (ValueError, AttributeError):
+        return np.zeros((0, 3))
+
+
+def _cut_chord(cut) -> float:
+    return max(float(getattr(cut, "chord", 0.0) or 0.0), 1e-9)
+
+
+def _snap_skin_to_ring(smp: dict, tmpl, ring: np.ndarray, chord: float) -> None:
+    """Move each skin region's interior nodes onto the station's skin mid ring (BG-065).
+
+    Each interior node goes to the ring point at the same arc fraction between
+    the region's end keys; the ends, shared with the neighbours, are kept. A
+    region whose ends are not on the ring is left as it is (:func:`_ring_span`).
+    """
+    ring = np.asarray(ring, float)
+    for branch in tmpl.loop:
+        pts = smp.get(branch.name)
+        if pts is None or len(pts) < 3:
+            continue
+        pts = np.asarray(pts, float)
+        found = _ring_span(ring, pts, chord)
+        if found is None:
+            continue
+        s, span, cum = found
+        step = np.linalg.norm(np.diff(pts, axis=0), axis=1)
+        frac = np.concatenate([[0.0], np.cumsum(step)])
+        if frac[-1] <= 1e-15:
+            continue
+        frac /= frac[-1]
+        out = pts.copy()
+        out[1:-1] = _ring_at(ring, cum, s[0] + frac[1:-1] * span)
+        smp[branch.name] = out
+
+
+def _ring_walks(smp: Mapping[str, np.ndarray], tmpl, ring: np.ndarray, chord: float) -> dict:
+    """``smp`` with each skin region replaced by the mid ring's own vertices between its ends (BG-065).
+
+    The ruled mesher samples a region at ``n_chord`` nodes. Sizing and
+    re-arcing that coarse polyline put the sized nodes on its chords, inside
+    the ring by up to its sagitta at every ``h``, and measured the curvature
+    of the chords, not of the ring. The walk has the ring's length and
+    curvature; webs and regions off the ring are kept.
+    """
+    out = dict(smp)
+    ring = np.asarray(ring, float)
+    for branch in tmpl.loop:
+        pts = smp.get(branch.name)
+        if pts is None or len(pts) < 2:
+            continue
+        pts = np.asarray(pts, float)
+        found = _ring_span(ring, pts, chord)
+        if found is None:
+            continue
+        s, span, cum = found
+        a, b = (s[0], s[0] + span) if span > 0 else (s[0] + span, s[0])
+        verts = cum[:-1]
+        inner = np.concatenate([verts[(verts > a) & (verts < b)], verts[(verts + cum[-1] > a) & (verts + cum[-1] < b)] + cum[-1]])
+        inner = np.sort(inner)
+        if span < 0:
+            inner = inner[::-1]
+        keep = np.abs(inner - s[0]) > 1e-12 * chord
+        keep &= np.abs(inner - (s[0] + span)) > 1e-12 * chord
+        walk = _ring_at(ring, cum, inner[keep])
+        out[branch.name] = np.vstack([pts[:1], walk, pts[-1:]])
+    return out
+
+
+def _snap_stations(cuts, smps, tmpls) -> None:
+    """:func:`_snap_skin_to_ring` at every station, on that station's own cut."""
+    for cut, smp, tmpl in zip(cuts, smps, tmpls):
+        _snap_skin_to_ring(smp, tmpl, _station_ring(cut), _cut_chord(cut))
+
+
 def _resample_counts(smps: list, tmpls) -> None:
     """Stations that share a node count are resampled by one interpolation.
 

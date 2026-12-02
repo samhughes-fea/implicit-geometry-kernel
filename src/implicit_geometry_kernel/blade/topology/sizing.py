@@ -57,6 +57,35 @@ def polyline_kappa(pts: np.ndarray) -> np.ndarray:
     return kap
 
 
+#: Arc length, as a fraction of chord, over which the sizing curvature is measured.
+KAPPA_WINDOW = 0.02
+
+
+def window_kappa(pts: np.ndarray, window: float) -> np.ndarray:
+    """Curvature at each point as the tangent turn over ``window`` metres of arc, divided by it.
+
+    A nose of radius well above ``window`` gives its true curvature. A single
+    kinked vertex (a midline offset step, a polyline glitch) gives only its
+    angle over ``window``, not over one tiny segment, so it does not shrink the
+    mesh there.
+    """
+    xy = np.asarray(pts, float)[:, :2]
+    d = np.diff(xy, axis=0)
+    seg = np.linalg.norm(d, axis=1)
+    keep = seg > 1e-15
+    if keep.sum() < 2:
+        return np.zeros(len(xy))
+    s = np.concatenate([[0.0], np.cumsum(seg)])
+    mid = 0.5 * (s[:-1] + s[1:])[keep]
+    theta = np.unwrap(np.arctan2(d[keep, 1], d[keep, 0]))
+    half = 0.5 * float(window)
+    lo = np.clip(s - half, mid[0], mid[-1])
+    hi = np.clip(s + half, mid[0], mid[-1])
+    span = np.maximum(hi - lo, 1e-15)
+    turn = np.abs(np.interp(hi, mid, theta) - np.interp(lo, mid, theta))
+    return np.where(hi - lo > 1e-12, turn / span, 0.0)
+
+
 def resample_open_h(pts: np.ndarray, chord: float, t: float) -> np.ndarray:
     """Arc-length resample with local spacing ``≈ h``. Endpoints are kept."""
     pts = np.asarray(pts, float)

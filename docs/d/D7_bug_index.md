@@ -10,7 +10,7 @@ technical record that outlives an issue thread. Changelog lines cite the ids.
 | Prefix | Covers | Log | Entries | Open |
 |---|---|---|---|---|
 | SG | One station: layouts, walls, mid-lines, cells, feasibility (`section/`, `catalogue/`) | [section](../section/bug_log.md) | SG-001 to SG-041 | 0 |
-| BG | The loft, spanwise members, the shell graph and the shell mesh (`blade/`, `mesh/`) | [blade](../blade/bug_log.md) | BG-001 to BG-065 | 3 |
+| BG | The loft, spanwise members, the shell graph and the shell mesh (`blade/`, `mesh/`) | [blade](../blade/bug_log.md) | BG-001 to BG-065 | 0 |
 | CF | Coordinate frames and transforms (`frames/`) | [frames](../frames/bug_log.md) | CF-001 to CF-004 | 0 |
 | SD | Signed distance fields and CSG (`sdf/`) | [sdf](../sdf/bug_log.md) | SD-001 to SD-004 | 0 |
 | IN | Integration: shoelace and quadtree (`integration/`) | [integration](../integration/bug_log.md) | IN-001 | 0 |
@@ -20,11 +20,9 @@ log at the repository root; the blade log says which.
 
 ## Open defects
 
-| Id | Title | Found by |
-|---|---|---|
-| [BG-063](../blade/bug_log.md#bg-063) | `sheet_intersection` reports crossings that are not there, and never runs on a partition mesh | [V3](../v/V3_mesh_convergence.md) |
-| [BG-064](../blade/bug_log.md#bg-064) | `mid_surface_fold` flags the trailing-edge ridge as a fold | V3 |
-| [BG-065](../blade/bug_log.md#bg-065) | Ruled-strip mesh nodes leave the skin mid ring at the nose; its error does not fall with $h$ | V3 |
+None. The last three, [BG-063](../blade/bug_log.md#bg-063) to
+[BG-065](../blade/bug_log.md#bg-065), found by [V3](../v/V3_mesh_convergence.md), are
+fixed.
 
 ## How to log a defect
 

@@ -61,5 +61,7 @@ def test_benchmark_script_runs(tmp_path):
     bench = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(bench)
     rows = bench.run([0.4])
-    assert {r["mesher"] for r in rows} == {"ruled", "partition"}
+    expected = {"ruled", "partition"} | ({"gmsh"} if importlib.util.find_spec("gmsh") else set())
+    assert {r["mesher"] for r in rows} == expected
+    assert all(r["quads"] + r["triangles"] == r["elements"] for r in rows)
     assert all(r["elements"] > 0 and len(r["digest"]) == 64 for r in rows)

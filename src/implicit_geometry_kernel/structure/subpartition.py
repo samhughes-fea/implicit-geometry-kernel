@@ -48,7 +48,10 @@ class SubPartition:
         Name of the shell-graph run it lies on (a loop partition or a web).
     t_range:
         ``(t0, t1)`` with ``0 <= t0 < t1 <= 1``, in the host's normalised arc
-        length (``blade.skeleton.run_t``).
+        length (``blade.skeleton.run_t``). Either end may be a
+        :class:`SpanLaw` of ``z``, so a band of constant width in metres (a
+        bond flange beside a web foot) can follow its host as the host's
+        length changes along the span; :meth:`t_window` evaluates it.
     z_range:
         ``(z0, z1)`` span window in metres, or ``None`` for wherever the host
         exists.
@@ -67,7 +70,7 @@ class SubPartition:
 
     name: str
     host: str
-    t_range: Tuple[float, float]
+    t_range: Tuple[float | SpanLaw, float | SpanLaw]
     thickness: float | SpanLaw | ThicknessField
     z_range: Tuple[float, float] | None = None
     eccentricity: Tuple[float, float] = (0.0, 0.0)
@@ -75,10 +78,14 @@ class SubPartition:
     layers: Tuple[str, ...] = field(default_factory=tuple)
 
     def __post_init__(self) -> None:
-        t0, t1 = (float(v) for v in self.t_range)
-        if not 0.0 <= t0 < t1 <= 1.0:
-            raise ValueError(f"sub-partition {self.name!r}: t_range must satisfy 0 <= t0 < t1 <= 1, got {self.t_range}")
-        object.__setattr__(self, "t_range", (t0, t1))
+        if len(tuple(self.t_range)) != 2:
+            raise ValueError(f"sub-partition {self.name!r}: t_range is (t0, t1)")
+        ends = tuple(v if isinstance(v, SpanLaw) else float(v) for v in self.t_range)
+        object.__setattr__(self, "t_range", ends)
+        if not self.varies_in_t:
+            t0, t1 = (float(v) for v in ends)  # type: ignore[arg-type]
+            if not 0.0 <= t0 < t1 <= 1.0:
+                raise ValueError(f"sub-partition {self.name!r}: t_range must satisfy 0 <= t0 < t1 <= 1, got {self.t_range}")
         if self.z_range is not None:
             z0, z1 = (float(v) for v in self.z_range)
             if not z0 < z1:
@@ -91,10 +98,36 @@ class SubPartition:
         if isinstance(self.thickness, (int, float)) and float(self.thickness) < 0.0:
             raise ValueError(f"sub-partition {self.name!r}: negative thickness")
 
+    @property
+    def varies_in_t(self) -> bool:
+        """True when an end of ``t_range`` is a :class:`SpanLaw` of ``z``."""
+        return any(isinstance(v, SpanLaw) for v in self.t_range)
+
+    def t_window(self, z: ArrayLike) -> tuple[np.ndarray, np.ndarray]:
+        """``(t0, t1)`` at span ``z`` (broadcast), clipped to ``[0, 1]``.
+
+        A constant window returns its two numbers. Raises ``ValueError`` where
+        a law gives ``t0 >= t1``.
+        """
+        zz = np.asarray(z, float)
+        out = []
+        for v in self.t_range:
+            if isinstance(v, SpanLaw):
+                out.append(np.reshape(np.asarray(v(zz.ravel()), float), zz.shape))
+            else:
+                out.append(np.full(zz.shape, float(v)))
+        t0, t1 = (np.clip(o, 0.0, 1.0) for o in out)
+        if np.any(t0 >= t1):
+            raise ValueError(f"sub-partition {self.name!r}: t_range gives t0 >= t1 at some z")
+        return t0, t1
+
     def contains(self, t: ArrayLike, z: ArrayLike) -> np.ndarray:
         """True where ``(t, z)`` lies in the band (edges included)."""
         tt, zz = np.broadcast_arrays(np.asarray(t, float), np.asarray(z, float))
-        t0, t1 = self.t_range
+        if self.z_range is not None and self.varies_in_t:
+            t0, t1 = self.t_window(np.clip(zz, *self.z_range))
+        else:
+            t0, t1 = self.t_window(zz)
         inside = (tt >= t0) & (tt <= t1)
         if self.z_range is not None:
             inside &= (zz >= self.z_range[0]) & (zz <= self.z_range[1])
@@ -104,11 +137,28 @@ class SubPartition:
         """True when both bands lie on one host and share more than an edge in t and in z."""
         if self.host != other.host:
             return False
-        if min(self.t_range[1], other.t_range[1]) - max(self.t_range[0], other.t_range[0]) <= 0.0:
-            return False
         za = self.z_range or (-np.inf, np.inf)
         zb = other.z_range or (-np.inf, np.inf)
-        return min(za[1], zb[1]) - max(za[0], zb[0]) > 0.0
+        lo, hi = max(za[0], zb[0]), min(za[1], zb[1])
+        if hi - lo <= 0.0:
+            return False
+        if not (self.varies_in_t or other.varies_in_t):
+            a0, a1 = (float(v) for v in self.t_range)  # type: ignore[arg-type]
+            b0, b1 = (float(v) for v in other.t_range)  # type: ignore[arg-type]
+            return min(a1, b1) - max(a0, b0) > 0.0
+        # A window that moves along the span: test at the shared span's knots
+        # and at even samples (where both are laws, their knots bound the shape).
+        zs = [lo, hi] if np.isfinite(lo) and np.isfinite(hi) else []
+        for v in (*self.t_range, *other.t_range):
+            zs.extend(float(k) for k in np.atleast_1d(getattr(v, "z", ())) if lo <= float(k) <= hi)
+        if np.isfinite(lo) and np.isfinite(hi):
+            zs.extend(np.linspace(lo, hi, 33)[1:-1].tolist())
+        if not zs:
+            zs = [0.0]
+        z = np.asarray(sorted(set(zs)), float)
+        w0, w1 = self.t_window(z)
+        v0, v1 = other.t_window(z)
+        return bool(np.any(np.minimum(w1, v1) - np.maximum(w0, v0) > 0.0))
 
     def thickness_at(self, t: ArrayLike, z: ArrayLike) -> np.ndarray:
         """Band thickness in metres at ``(t, z)`` (broadcast)."""

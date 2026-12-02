@@ -67,8 +67,8 @@ bays; [blade 15](../../examples/blade/15_shell_mesh/README.md) meshes the NREL 5
 blade and the DOE RM1 tidal rotor at the default size. Their committed figures are
 evidence that the products build on real blades, not that they are accurate:
 accuracy is V1 to V3. The blade 15
-meshes use the ruled-strip mesher, and so carry the nose offset of
-[BG-065](../blade/bug_log.md#bg-065).
+meshes use the ruled-strip mesher; its station nodes are on the skin mid ring since
+[BG-065](../blade/bug_log.md#bg-065) was fixed.
 
 ## 4. How it runs
 

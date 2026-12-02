@@ -86,14 +86,14 @@ a private package is listed.
     "name": "anisotropic-section-model",
     "repo": "samhughes-fea/anisotropic-section-model",
     "ref": "main",
-    "setup": "pip install \"laminate-constitutive-model @ git+https://github.com/samhughes-fea/laminate-constitutive-model@v0.3.0\" scipy matplotlib pyyaml pytest && pip install --no-deps \"shell-fem @ git+https://github.com/samhughes-fea/shell-fem@v0.2.0\"",
+    "setup": "pip install \"laminate-constitutive-model @ git+https://github.com/samhughes-fea/laminate-constitutive-model@v0.3.0\" scipy matplotlib pyyaml pytest && pip install --no-deps \"shell-fem @ git+https://github.com/samhughes-fea/shell-fem@ade2b801ee5428568ee56af4174281ece9e57e6a\"",
     "pytest": "--durations=10"
   },
   {
     "name": "1d-fem",
     "repo": "samhughes-fea/1d-fem",
     "ref": "main",
-    "setup": "pip install -r consumer/requirements-ci.txt -r consumer/requirements-sections.txt",
+    "setup": "pip install -r consumer/requirements/ci.txt -r consumer/requirements/sections.txt",
     "pytest": "tests -n auto --durations=10"
   }
 ]
@@ -101,7 +101,7 @@ a private package is listed.
 
 - **shell-fem** runs its full suite, with CalculiX and the Gmsh runtime from apt
   as its own CI installs them.
-- **anisotropic-section-model** runs its full suite; shell-fem comes in at the tag
+- **anisotropic-section-model** runs its full suite; shell-fem comes in at the commit
   its CI pins, without dependencies, as its own CI installs it.
 - **1d-fem** runs its full suite in parallel (`-n auto`), as its own CI does.
 

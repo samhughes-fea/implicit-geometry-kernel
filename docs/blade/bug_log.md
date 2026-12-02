@@ -86,9 +86,9 @@ entries are from a retired repo-root log.
 | [BG-060](#bg-060) | `offset_rings` moves vertices outward on thin cambered sections | Fixed (#124) |
 | [BG-061](#bg-061) | `_tilted_feet` comment states the opposite tilt sense | Fixed (#124) |
 | [BG-062](#bg-062) | `shell_graph()` fails just before a web leaves the section on `3C-F-LE` | Fixed |
-| [BG-063](#bg-063) | `sheet_intersection` reports crossings that are not there, and never runs on a partition mesh | Open |
-| [BG-064](#bg-064) | `mid_surface_fold` flags the trailing-edge ridge as a fold | Open |
-| [BG-065](#bg-065) | Ruled-strip mesh nodes leave the skin mid ring at the nose; its error does not fall with $h$ | Open |
+| [BG-063](#bg-063) | `sheet_intersection` reports crossings that are not there, and never runs on a partition mesh | **Fixed** |
+| [BG-064](#bg-064) | `mid_surface_fold` flags the trailing-edge ridge as a fold | **Fixed** |
+| [BG-065](#bg-065) | Ruled-strip mesh nodes leave the skin mid ring at the nose; its error does not fall with $h$ | **Fixed** |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
 cylinder cluster, pressure-skin holes, ParaView RGB, IEA 15 wrap, IEA 3.4
@@ -1481,9 +1481,18 @@ are). Its default `region_pairs` names the ruled mesher's regions (`te_su`,
 `te_pr`); partition meshes name regions after the cut's partitions
 (`skin_suction_surface:trailing_edge`), so no pair is found.
 
-**Fix.** Open: an exact triangle–triangle test that ignores shared nodes, and region
-pairs taken from the mesh's own trailing-edge partitions. To be fixed in a separate
-pull request.
+**Fix.** Two quads now cross only when an edge of one of their triangles pierces
+the interior of a triangle of the other (Möller–Trumbore with strict bounds), so a
+touch at a shared node or edge is not a crossing. With no `region_pairs` the
+detector pairs every suction trailing-edge sheet with every pressure one, read
+from the element's partition (`skin_suction_surface:trailing_edge`, any partition
+with `trailing_edge` and a side in its name) or, on a mesh without partitions, from
+the region names `te_su` and `te_pr`; so it runs on both meshers. A bounding box
+screen in all three axes replaces the span bins. On the blade of
+`examples/blade/21_mesh_refinement` at $h = 0.08$ m it reports no hit on either
+mesher, and a pressure node pushed through the suction sheet is found.
+`tests/test_mesh_fidelity_bg063_065.py::test_clean_meshes_have_no_sheet_crossing_or_te_fold_bg063_bg064`,
+`::test_sheet_intersection_runs_on_partition_names_and_finds_a_real_crossing_bg063`. **Fixed.**
 
 ## BG-064
 
@@ -1500,9 +1509,13 @@ exceeds 45°. The ridge where the suction and pressure skins meet at a sharp
 trailing edge is such an edge by construction, at about $180° - \beta$ for a wedge
 angle $\beta$. It is a corner of the geometry, not a seam that should be smooth.
 
-**Fix.** Open: skip edges on the trailing-edge mesh line (a partition end, R9,
-Section 3.3), or compare the mesh dihedral with the geometry's own corner angle
-there. To be fixed in a separate pull request.
+**Fix.** An edge between a suction-side and a pressure-side trailing-edge element
+(by partition or region name, as for BG-063) is the trailing-edge ridge and is
+skipped: it is a corner of the geometry. That the two sheets meet there is
+`ridge_mismatch`'s check and that they do not cross is `sheet_intersection`'s. A
+fold anywhere else, including where a trailing-edge partition meets a cap, is still
+flagged. `tests/test_mesh_fidelity_bg063_065.py::test_a_fold_off_the_trailing_edge_ridge_is_still_flagged_bg064`.
+**Fixed.**
 
 ## BG-065
 
@@ -1522,9 +1535,22 @@ $-8.3\times10^{-4}$.
 Figure V3.1; `examples/blade/21_mesh_refinement` check 3 prints both meshers'
 numbers.
 
-**Root cause.** Not traced yet. The nose nodes do not move as $h$ changes, so they
-are placed from a fixed set of samples rather than from the cut's mid ring.
+**Root cause.** The ruled mesher samples each skin region at `n_chord` nodes
+(`sample_region_polylines`), carries those polylines to the other stations, and
+then sizes and re-arcs that coarse polyline (`region_counts`, `_resample_counts`
+in `mesh/shell/section_blend.py`). A sized node therefore sits on a chord of the
+nine-node polyline, inside the ring by up to that chord's sagitta, whatever $h$ is;
+and the sagitta edge of `region_counts` measured the curvature of those chords, not
+of the ring, so the nose was sized too coarsely.
 
-**Fix.** Open, to be fixed in a separate pull request. Until then, a consumer that
-needs the mesh on the mid-surface meshes with `h` (the partition mesher).
+**Fix.** Before sizing, each skin region is replaced by the station's own mid ring
+between its end keys (`_ring_walks`), so `region_counts` sees the ring's length and
+curvature; the curvature is now the tangent turn over $0.02c$ of arc
+(`sizing.window_kappa`, moved from the partition mesher, which uses the same rule).
+After re-arcing, each interior node is moved to the ring point at the same arc
+fraction between the region's ends (`_snap_skin_to_ring`); the ends, shared with the
+neighbours, are kept. On the blade above the station nodes are on the ring to
+$6\times10^{-14}$ mm and the chord-to-arc height is $0.84\varepsilon$ at every $h$
+(the nose is sized by the sagitta edge down to $h = 0.03$ m).
+`tests/test_mesh_fidelity_bg063_065.py::test_ruled_station_nodes_are_on_the_mid_ring_bg065`. **Fixed.**
 

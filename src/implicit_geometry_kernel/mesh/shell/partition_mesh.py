@@ -42,10 +42,10 @@ import numpy as np
 
 from implicit_geometry_kernel.blade.digest import geometry_digest
 from implicit_geometry_kernel.blade.skeleton import run_point_at, run_t
-from implicit_geometry_kernel.blade.topology.sizing import EPS_OVER_C, KAPPA_FLOOR
+from implicit_geometry_kernel.blade.topology.sizing import EPS_OVER_C, KAPPA_FLOOR, KAPPA_WINDOW, window_kappa
 from implicit_geometry_kernel.mesh.fill import triangulate_ring
 from implicit_geometry_kernel.mesh.shell.orient import _oriented
-from implicit_geometry_kernel.mesh.shell.spanwise import _le_te_points
+from implicit_geometry_kernel.mesh.shell.spanwise import _freeze_sagitta, _le_te_points
 from implicit_geometry_kernel.mesh.quality import _measure, quality_rollup, volume_ratio_from_edges
 from implicit_geometry_kernel.mesh.tables import assemble
 from implicit_geometry_kernel.mesh.shell.types import MeshRecipe, ShellMesh, SkeletonLine
@@ -109,7 +109,15 @@ def _web_feet(skeleton, web: str, loop_names: Sequence[str], flip: frozenset) ->
     return out
 
 
-def _breakpoints(skeleton, run, bands: Sequence[Any], flip: bool = False) -> dict:
+def _band_t(band, z: float) -> tuple[float, float]:
+    """A band's ``(t0, t1)`` at ``z``, its span window's end value outside the window."""
+    if band.z_range is not None:
+        z = min(max(float(z), band.z_range[0]), band.z_range[1])
+    t0, t1 = band.t_window(float(z))
+    return float(t0), float(t1)
+
+
+def _breakpoints(skeleton, run, bands: Sequence[Any], flip: bool = False, z: float = 0.0) -> dict:
     """``{key: t}`` of interior points on ``run`` that a mesh line must pass through.
 
     ``t`` runs along the loop direction: a run stored against it (``flip``) has
@@ -127,7 +135,7 @@ def _breakpoints(skeleton, run, bands: Sequence[Any], flip: bool = False) -> dic
     for s in bands:
         if s.host != run.name:
             continue
-        for k, t in enumerate(s.t_range):
+        for k, t in enumerate(_band_t(s, z)):
             if _T_TOL < t < 1.0 - _T_TOL:
                 out[("band", s.name, k)] = _along(t, flip)
     return out
@@ -184,22 +192,37 @@ class _StationLoop:
     def __init__(self, graph, flip: frozenset, loop_names: Sequence[str], h: float, chord: float):
         by_name = {r.name: r for r in graph.loop}
         self.runs = [by_name[n] for n in loop_names]
-        pts_all: list[np.ndarray] = []
-        u_all: list[np.ndarray] = []
-        w_all: list[np.ndarray] = []
+        self._h, self._chord = float(h), float(chord)
+        self._oriented: list[np.ndarray] = []
         lengths = []
-        oriented = []
         for r in self.runs:
             p = np.asarray(r.points, float)
             p = p[::-1].copy() if r.name in flip else p
-            oriented.append(p)
+            self._oriented.append(p)
             lengths.append(float(np.sum(np.linalg.norm(np.diff(p[:, :2], axis=0), axis=1))) if len(p) > 1 else 0.0)
+        self._lengths = lengths
         self.length = float(sum(lengths)) or 1.0
         self.s0 = np.concatenate([[0.0], np.cumsum(lengths)[:-1]]) / self.length
         self.s1 = np.cumsum(lengths) / self.length
+        self._build(())
+        self.index = {r.name: i for i, r in enumerate(self.runs)}
+        names = list(loop_names)
+        #: ``[(kind pair, u)]``: each boundary but the ring start, with the kinds
+        #: of the partitions before and after it (see :func:`_kind`).
+        self.boundaries = [((_kind(names[i - 1]), _kind(names[i])), float(self.s0[i])) for i in range(1, len(names))]
+
+    def _build(self, cones: Sequence[tuple[float, float]]) -> None:
+        """``points``, ``u`` and ``w`` round the ring, with junction ``cones`` ``(u, edge)`` (may be empty)."""
+        pts_all: list[np.ndarray] = []
+        u_all: list[np.ndarray] = []
+        w_all: list[np.ndarray] = []
         w_off = 0.0
-        for i, (p, n) in enumerate(zip(oriented, lengths)):
-            tt, w = _edge_measure(p, h, chord)
+        for i, (p, n) in enumerate(zip(self._oriented, self._lengths)):
+            cap = None
+            if cones:
+                def cap(s_local: np.ndarray, _s0: float = float(self.s0[i]) * self.length) -> np.ndarray:
+                    return _cone_cap(_s0 + s_local, cones, self.length)
+            tt, w = _edge_measure(p, self._h, self._chord, cap)
             if len(tt) != len(p):  # a run of zero length
                 continue
             keep = slice(1, None) if pts_all else slice(None)
@@ -210,11 +233,11 @@ class _StationLoop:
         self.points = np.vstack(pts_all)
         self.u = np.concatenate(u_all)
         self.w = np.concatenate(w_all)
-        self.index = {r.name: i for i, r in enumerate(self.runs)}
-        names = list(loop_names)
-        #: ``[(kind pair, u)]``: each boundary but the ring start, with the kinds
-        #: of the partitions before and after it (see :func:`_kind`).
-        self.boundaries = [((_kind(names[i - 1]), _kind(names[i])), float(self.s0[i])) for i in range(1, len(names))]
+
+    def refine_at(self, cones: Sequence[tuple[float, float]]) -> None:
+        """Rebuild the edge measure with the edge capped at ``edge`` at each ring ``u`` (junction refinement)."""
+        if cones:
+            self._build(tuple((float(u), float(e)) for u, e in cones))
 
     def u_of(self, host: str, t: float) -> float:
         """Ring ``u`` of the point at ``t`` (along the loop direction) on partition ``host``."""
@@ -368,43 +391,36 @@ def _ring_breaks(at: dict, held: frozenset = frozenset()) -> list:
 _GRADING = 0.25
 
 
-#: Arc length, as a fraction of chord, over which the sizing curvature is measured.
-_KAPPA_WINDOW = 0.02
+def _cone_cap(s: np.ndarray, cones: Sequence[tuple[float, float]], length: float) -> np.ndarray:
+    """Edge cap at ring arc length ``s`` (metres): each cone ``(u, edge)`` grows at :data:`_GRADING` from its ``u``."""
+    s = np.asarray(s, float)
+    out = np.full(s.shape, np.inf)
+    for u, edge in cones:
+        d = np.abs(s - float(u) * length)
+        d = np.minimum(d, length - d)  # round the closed ring either way
+        out = np.minimum(out, float(edge) + _GRADING * d)
+    return out
 
 
-def _window_kappa(pts: np.ndarray, window: float) -> np.ndarray:
-    """Curvature at each point as the tangent turn over ``window`` metres of arc, divided by it.
-
-    A nose of radius well above ``window`` gives its true curvature. A single
-    kinked vertex (a midline offset step, a polyline glitch) gives only its
-    angle over ``window``, not over one tiny segment, so it does not shrink the
-    mesh there.
-    """
-    xy = np.asarray(pts, float)[:, :2]
-    d = np.diff(xy, axis=0)
-    seg = np.linalg.norm(d, axis=1)
-    keep = seg > 1e-15
-    if keep.sum() < 2:
-        return np.zeros(len(xy))
-    s = np.concatenate([[0.0], np.cumsum(seg)])
-    mid = 0.5 * (s[:-1] + s[1:])[keep]
-    theta = np.unwrap(np.arctan2(d[keep, 1], d[keep, 0]))
-    half = 0.5 * float(window)
-    lo = np.clip(s - half, mid[0], mid[-1])
-    hi = np.clip(s + half, mid[0], mid[-1])
-    span = np.maximum(hi - lo, 1e-15)
-    turn = np.abs(np.interp(hi, mid, theta) - np.interp(lo, mid, theta))
-    return np.where(hi - lo > 1e-12, turn / span, 0.0)
+def _end_cap(s: np.ndarray, ends: Sequence[tuple[float, float]]) -> np.ndarray:
+    """Edge cap at arc length ``s`` along an open run: each ``(s_end, edge)`` grows at :data:`_GRADING`."""
+    s = np.asarray(s, float)
+    out = np.full(s.shape, np.inf)
+    for s_end, edge in ends:
+        out = np.minimum(out, float(edge) + _GRADING * np.abs(s - float(s_end)))
+    return out
 
 
-def _edge_measure(pts: np.ndarray, h: float, chord: float | None) -> tuple[np.ndarray, np.ndarray]:
+def _edge_measure(pts: np.ndarray, h: float, chord: float | None, cap=None) -> tuple[np.ndarray, np.ndarray]:
     """``(t, W)`` at the run's points: ``W(t)`` is how many edges fit from the start to ``t``.
 
     The local edge is ``h``, or on the skin (``chord`` given) the sagitta edge
     ``sqrt(8 EPS_OVER_C c / kappa)`` where that is shorter, the same rule as the
     ruled-strip mesher's region counts. It is graded so it grows by at most
     :data:`_GRADING` per metre of arc, which spreads the leading-edge refinement
-    smoothly into the flatter skin. Equal steps in ``W`` give the node spacing.
+    smoothly into the flatter skin. ``cap``, if given, maps arc length from
+    the run start (metres) to a further edge cap (junction refinement), already
+    graded. Equal steps in ``W`` give the node spacing.
     """
     pts = np.asarray(pts, float)
     tt = run_t(pts)
@@ -414,7 +430,7 @@ def _edge_measure(pts: np.ndarray, h: float, chord: float | None) -> tuple[np.nd
         return np.array([0.0, 1.0]), np.array([0.0, 0.0])
     edge = np.full(len(pts), float(h))
     if chord is not None and chord > 0.0 and len(pts) >= 3:
-        kap = _window_kappa(pts, _KAPPA_WINDOW * float(chord))
+        kap = window_kappa(pts, KAPPA_WINDOW * float(chord))
         with np.errstate(divide="ignore"):
             sag = np.where(kap > KAPPA_FLOOR, np.sqrt(8.0 * EPS_OVER_C * float(chord) / np.maximum(kap, KAPPA_FLOOR)), np.inf)
         edge = np.minimum(edge, sag)
@@ -422,6 +438,9 @@ def _edge_measure(pts: np.ndarray, h: float, chord: float | None) -> tuple[np.nd
             edge[i] = min(edge[i], edge[i - 1] + _GRADING * seg[i - 1])
         for i in range(len(edge) - 2, -1, -1):
             edge[i] = min(edge[i], edge[i + 1] + _GRADING * seg[i])
+    if cap is not None:
+        s_at = np.concatenate([[0.0], np.cumsum(seg)])
+        edge = np.minimum(edge, np.asarray(cap(s_at), float))
     density = 1.0 / edge  # edges per metre
     w = np.concatenate([[0.0], np.cumsum(0.5 * (density[1:] + density[:-1]) * seg)])
     return tt, w
@@ -482,13 +501,47 @@ def _grade_span(geo, z_list: list[float], graphs: list, h: float) -> tuple[list[
     return out_z, out_g
 
 
+#: Smallest sine of the joint angle that junction sizing uses (about 14.5 degrees),
+#: so a nearly tangent web does not drive the edge towards zero.
+_JUNCTION_SIN_FLOOR = 0.25
+
+
+def junction_edge(h: float, ratio: float, phi_deg: float | None) -> float:
+    """Target edge at a web foot for junction refinement.
+
+    ``ratio * h * max(|sin phi|, 0.25)``: ``ratio * h`` at a right-angle joint,
+    shorter as the web leans onto the skin. In the acute corner between web
+    and skin, a point ``s`` from the foot along one surface is ``s sin(phi)``
+    from the other, so an edge of ``ratio * h * sin(phi)`` keeps the first
+    element no longer than the gap across the corner at ``ratio * h``. ``phi``
+    and ``180 - phi`` give the same edge. With ``phi_deg`` unknown, the
+    right-angle edge.
+    """
+    sin = 1.0 if phi_deg is None or not np.isfinite(phi_deg) else abs(math.sin(math.radians(float(phi_deg))))
+    return float(ratio) * float(h) * max(sin, _JUNCTION_SIN_FLOOR)
+
+
+def _foot_phi(skeletons: Sequence[Any], key, n_st: int) -> list:
+    """In-plane joint angle of foot ``key`` at each station, the nearest station's where it is not given."""
+    phi: list = [None] * n_st
+    for j, sk in enumerate(skeletons):
+        node = sk.by_key().get(key)
+        if node is not None and node.phi_deg is not None:
+            phi[j] = float(node.phi_deg)
+    known = [j for j in range(n_st) if phi[j] is not None]
+    if not known:
+        return phi
+    return [phi[j] if phi[j] is not None else phi[min(known, key=lambda k: abs(k - j))] for j in range(n_st)]
+
+
 #: Fewest edges round the skin loop, whatever ``h`` is, so the rib and tip faces
 #: have a ring to fill.
 _MIN_LOOP_EDGES = 8
 
 
 def partition_mesh(geo, *, h: float, zs: Sequence[float] | None = None,
-                   sub_partitions: Sequence[Any] = (), polygon_size: float | None = None) -> ShellMesh:
+                   sub_partitions: Sequence[Any] = (), polygon_size: float | None = None,
+                   junction_refine: float | None = None) -> ShellMesh:
     """A structured (t, z) quad mesh of the blade's skin and webs, with rib and tip triangles.
 
     Parameters
@@ -500,12 +553,29 @@ def partition_mesh(geo, *, h: float, zs: Sequence[float] | None = None,
         between mesh lines gets the largest count it needs at any station, so
         the edge is at most ``h`` everywhere.
     zs:
-        Span stations; default :func:`mesh_stations` with ``h``.
+        Span stations; default :func:`mesh_stations` with ``h``, with a station
+        added mid-bay wherever the leading or trailing edge bows past the
+        chord-height budget (R9.15), as the ruled-strip mesher does.
     sub_partitions:
         :class:`~implicit_geometry_kernel.structure.SubPartition` bands whose
-        ``t`` edges get mesh lines. Their span windows are not mesh lines.
+        edges get mesh lines (decision 0016): each ``t`` edge (a number, or a
+        span law of ``z``) is a line round the loop or across the web, and
+        each end of a span window inside the blade is a mesh station, so a
+        band's thickness and eccentricity step on element edges only. On the
+        loop a band edge outside its span window is held between its
+        neighbours like any absent line (decision 0018); on a web it keeps
+        its value at the window end.
     polygon_size:
         Triangle spacing on ribs and the tip closure (default ``h``).
+    junction_refine:
+        Junction refinement: the edge at each web foot, as a fraction of
+        ``h`` at a right-angle joint (``0 < junction_refine <= 1``). The edge
+        there is :func:`junction_edge` of the foot's in-plane joint angle
+        ``phi`` at that station (shorter as the web leans onto the skin), on
+        the skin either side of the foot and on the web from its foot, graded
+        back to ``h`` at :data:`_GRADING` per metre. ``None`` (the default)
+        leaves the mesh as before. Every node row is still a station cut, so
+        the feet stay on both mid-lines.
 
     Rib stations are added to ``zs``. Each rib face and the tip closure is
     split into cells by the webs; each cell is a triangle fill whose boundary
@@ -520,10 +590,22 @@ def partition_mesh(geo, *, h: float, zs: Sequence[float] | None = None,
     """
     if not float(h) > 0.0:
         raise ValueError("element size h must be positive")
+    if junction_refine is not None and not 0.0 < float(junction_refine) <= 1.0:
+        raise ValueError(f"junction_refine must be in (0, 1], got {junction_refine!r}")
     z_list = [float(z) for z in (zs if zs is not None else mesh_stations(geo, h=float(h)))]
+    if zs is None:
+        # Span sagitta (R9.15), as the ruled mesher: split a bay whose leading or
+        # trailing edge bows past the chord-height budget, so a smooth (PCHIP)
+        # planform or aerofoil is sampled finely enough along the span.
+        z_list = [float(z) for z in _freeze_sagitta(geo, z_list, float(h), None)[0]]
     for m in getattr(geo, "transverse", ()) or ():
         if min(z_list) - 1e-9 <= float(m.z) <= max(z_list) + 1e-9:
             z_list.append(float(m.z))
+    # A band's span window ends are mesh stations, so its step is a row of edges.
+    for sp in sub_partitions:
+        for zb in sp.z_range or ():
+            if min(z_list) + 1e-9 < float(zb) < max(z_list) - 1e-9:
+                z_list.append(float(zb))
     z_list = sorted({round(z, 9): z for z in z_list}.values())
     if len(z_list) < 2:
         raise ValueError("the partition mesher needs at least two stations")
@@ -616,14 +698,28 @@ def partition_mesh(geo, *, h: float, zs: Sequence[float] | None = None,
     # line is then placed relative to them.
     foot_real = [{("junction", w, end): u for (jj, w, end), u in feet.items() if jj == j} for j in range(n_st)]
     foot_lines = _hold_absent(foot_real)
+    # Junction refinement: cap the edge at every real foot, sized by its joint
+    # angle, on the skin either side of it. Held feet are not refined.
+    foot_edge: dict = {}  # (station, web, end) -> edge at the foot
+    if junction_refine is not None:
+        phis = {key: _foot_phi(skeletons, key, n_st) for at in foot_real for key in at}
+        for j, lp in enumerate(loops):
+            cones = []
+            for key, u in foot_real[j].items():
+                edge = junction_edge(float(h), float(junction_refine), phis[key][j])
+                foot_edge[(j, key[1], key[2])] = edge
+                cones.append((u, edge))
+            lp.refine_at(cones)
     bounds = _track_boundaries(loops, feet, foot_lines)
     real: list[dict] = []
     for j, lp in enumerate(loops):
         at: dict = dict(foot_real[j])
         at.update(bounds[j])
+        zj = z_list[j]
         for s in sub_partitions:
-            if s.host in names_at[j]:
-                for k, t in enumerate(s.t_range):
+            in_window = s.z_range is None or s.z_range[0] - 1e-9 <= zj <= s.z_range[1] + 1e-9
+            if s.host in names_at[j] and in_window:
+                for k, t in enumerate(_band_t(s, zj)):
                     if _T_TOL < t < 1.0 - _T_TOL:
                         at[("band", s.name, k)] = lp.u_of(s.host, _along(t, s.host in flips[j]))
         real.append(at)
@@ -686,10 +782,10 @@ def partition_mesh(geo, *, h: float, zs: Sequence[float] | None = None,
         for j in stations:
             run, sk = web_src[(j, name)]
             if sk is not None:
-                bp = _breakpoints(sk, run, sub_partitions)
+                bp = _breakpoints(sk, run, sub_partitions, z=z_list[j])
             else:
                 bp = {("band", s.name, k): t for s in sub_partitions if s.host == name
-                      for k, t in enumerate(s.t_range) if _T_TOL < t < 1.0 - _T_TOL}
+                      for k, t in enumerate(_band_t(s, z_list[j])) if _T_TOL < t < 1.0 - _T_TOL}
             per_station[j] = _segment_breaks(bp)
         wkeys = [k for k, _ in per_station[stations[0]]]
         for j in stations[1:]:
@@ -698,7 +794,15 @@ def partition_mesh(geo, *, h: float, zs: Sequence[float] | None = None,
         need = [1] * (len(wkeys) - 1)
         for j in stations:
             b = per_station[j]
-            tt, w = measure[(j, name)] = _edge_measure(np.asarray(web_src[(j, name)][0].points, float), float(h), None)
+            wpts = np.asarray(web_src[(j, name)][0].points, float)
+            foot_ends = [(e, foot_edge[(j, name, e)]) for e in (0, 1) if (j, name, e) in foot_edge]
+            cap = None
+            if foot_ends:
+                wlen = float(np.sum(np.linalg.norm(np.diff(wpts[:, :2], axis=0), axis=1)))
+
+                def cap(s_local: np.ndarray, _ends=tuple((wlen * e, edge) for e, edge in foot_ends)) -> np.ndarray:
+                    return _end_cap(s_local, _ends)
+            tt, w = measure[(j, name)] = _edge_measure(wpts, float(h), None, cap)
             for k in range(len(need)):
                 span = float(np.interp(b[k + 1][1], tt, w) - np.interp(b[k][1], tt, w))
                 need[k] = max(need[k], int(math.ceil(span - 1e-9)))
@@ -877,7 +981,8 @@ def partition_mesh(geo, *, h: float, zs: Sequence[float] | None = None,
         node_origin=tuple(origins),
         section_distance=np.zeros(len(pts)),
         recipe=MeshRecipe(tip_h_over_c=None, h=float(h), h_over_c=None, n_span=None, region_h=(),
-                          refine=(), edge=tuple(float(h) for _ in z_list)),
+                          refine=(), edge=tuple(float(h) for _ in z_list),
+                          junction_refine=None if junction_refine is None else float(junction_refine)),
         skeleton=tuple(SkeletonLine(key, kind, member, tuple(node), tuple(hl))
                        for key, (kind, member, node, hl) in skel.items()),
         geometry_digest=geometry_digest(geo, z_list),
@@ -890,4 +995,4 @@ def partition_mesh(geo, *, h: float, zs: Sequence[float] | None = None,
     return replace(mesh, element_quality=table, quality=quality_rollup(mesh.partition, table, jmax), **facts)
 
 
-__all__ = ["PartitionMeshError", "partition_mesh"]
+__all__ = ["PartitionMeshError", "junction_edge", "partition_mesh"]

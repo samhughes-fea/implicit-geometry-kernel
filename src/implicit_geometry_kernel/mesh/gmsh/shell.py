@@ -77,6 +77,7 @@ def mesh_shell(geo, zs=None, *, n_chord: int = 8, out: Path | None = None) -> di
                     tris.append([tags[0], tags[i], tags[i + 1]])
     gmsh.initialize()
     try:
+        gmsh.option.restoreDefaults()  # options outlive finalize: start clean
         gmsh.option.setNumber("General.Terminal", 0)
         gmsh.model.add("shell")
         gmsh.model.addDiscreteEntity(2, 1)

@@ -60,8 +60,11 @@ surface frame at each mesh node from its partition patch). *Validation.*
 **Sub-partitions.** *Motivation.* Ply drops and cap steps change thickness inside a
 partition; moving nodes for them would break the shared mid-surface. *Design.*
 [Decision 0016](../decisions/0016-property-only-sub-partitions.md): bands that step
-thickness and eccentricity only. *Pull request.* #103. *Validation.*
-`tests/test_sub_partitions.py`.
+thickness and eccentricity only. Band span windows are mesh stations and band
+edges may move along the span, so no element straddles a band (R9.17); bond
+flanges, web feet and wedges are built at every web foot in metres. *Pull
+requests.* #103, then the foot builders. *Validation.*
+`tests/test_sub_partitions.py`, `tests/test_foot_sub_partitions.py`.
 
 ## FD-005
 
@@ -74,10 +77,10 @@ persistent mesh lines. *Theory.* [R9](../r/R9_shell_mesh.md). *Pull requests.* #
 (mesher), #105 (ribs and tip), #106 (`method="auto"`), #113 (default for `h`), #114
 (curvature grading), #120 (webs that end mid-span), #125 (partitions that come and
 go), #126 (stringers, last fallback layouts), #127 (junction invariant), #130
-(tagged skeleton lines with shared node ids).
+(tagged skeleton lines with shared node ids), junction refinement sized by the
+joint angle (R9.16).
 *Validation.* [V3](../v/V3_mesh_convergence.md): nodes on the mid-surface,
-chord height within $\varepsilon$. *Next.* Junction refinement, then count-changing
-bands.
+chord height within $\varepsilon$. *Next.* Count-changing bands.
 
 ## FD-006
 

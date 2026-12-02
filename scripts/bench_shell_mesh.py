@@ -3,9 +3,16 @@
     python scripts/bench_shell_mesh.py                  # default sizes, prints JSON
     python scripts/bench_shell_mesh.py --h 0.2 0.1 --out bench.json
 
-Each row: mesher (``ruled`` or ``partition``), element size ``h``, wall time to
-mesh, time to write binary ``.vtu`` and legacy ``.vtk``, node and element counts
-and the mesh digest. The blade is a tapered, twisted NACA 0018 with two webs and
+Each row: mesher (``ruled``, ``partition`` or ``gmsh``), element size ``h``, wall
+time to mesh, time to write binary ``.vtu`` and legacy ``.vtk``, node, element,
+quad and triangle counts, quality extremes from the kernel's quality table
+(aspect, equiangle skew, minimum scaled Jacobian) and the mesh digest.
+
+The ``gmsh`` row (when ``gmsh`` is installed, extra ``[mesh]``) meshes the
+partition mesher's own partitions and station rings with Gmsh
+(:func:`implicit_geometry_kernel.mesh.gmsh.mesh_partitions`, decision 0019), so
+the two meshers are compared on the same partitions. Its ``mesh_s`` is the
+Gmsh step alone, given the partition mesh. The blade is a tapered, twisted NACA 0018 with two webs and
 two ribs, built from public inputs only. Numbers depend on the machine: compare
 rows from one run, not across machines.
 """
@@ -32,15 +39,36 @@ def blade():
                          shear_web_thickness=0.004, pivot_fraction=0.3)
 
 
-def run(sizes, methods=("ruled", "partition")) -> list[dict]:
+def _methods() -> tuple[str, ...]:
+    import importlib.util
+
+    base = ("ruled", "partition")
+    return base + ("gmsh",) if importlib.util.find_spec("gmsh") is not None else base
+
+
+def run(sizes, methods=None) -> list[dict]:
+    import numpy as np
+
     from implicit_geometry_kernel.mesh import shell_mesh, write_vtk, write_vtu
 
+    methods = _methods() if methods is None else tuple(methods)
     rows = []
     for h in sizes:
+        native = None
         for method in methods:
             geo = blade()  # fresh geometry: no cut cache carried between rows
-            t0 = time.perf_counter()
-            mesh = shell_mesh(geo, h=float(h), method=method)
+            if method == "gmsh":
+                from implicit_geometry_kernel.mesh.gmsh import mesh_partitions
+
+                if native is None:
+                    native = shell_mesh(geo, h=float(h), method="partition")
+                t0 = time.perf_counter()
+                mesh = mesh_partitions(geo, h=float(h), native=native)
+            else:
+                t0 = time.perf_counter()
+                mesh = shell_mesh(geo, h=float(h), method=method)
+                if method == "partition":
+                    native = mesh
             t_mesh = time.perf_counter() - t0
             with tempfile.TemporaryDirectory() as tmp:
                 t0 = time.perf_counter()
@@ -49,9 +77,15 @@ def run(sizes, methods=("ruled", "partition")) -> list[dict]:
                 t0 = time.perf_counter()
                 write_vtk(mesh, Path(tmp) / "m.vtk")
                 t_vtk = time.perf_counter() - t0
+            q = mesh.element_quality
             rows.append({
                 "mesher": method, "h": float(h), "mesh_s": round(t_mesh, 3), "vtu_s": round(t_vtu, 4),
                 "vtk_s": round(t_vtk, 4), "nodes": len(mesh.nodes), "elements": len(mesh.elements),
+                "quads": len(mesh.quads), "triangles": len(mesh.triangles),
+                "aspect_max": round(float(np.max(q["aspect"])), 3),
+                "aspect_median": round(float(np.median(q["aspect"])), 3),
+                "skew_max": round(float(np.max(q["skew"])), 3),
+                "jacobian_min": round(float(np.min(q["jacobian_min"])), 3),
                 "digest": mesh.digest(),
             })
     return rows

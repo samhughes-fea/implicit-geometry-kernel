@@ -21,6 +21,8 @@ class MeshRecipe:
     ``h_over_c``). It is ``None`` when the mesh was sized by ``h`` alone or by
     a station count. ``edge`` is that target length at each station, and empty
     in count mode. ``h_over_c`` records only a fraction the caller passed.
+    ``junction_refine`` is the partition mesher's junction refinement ratio,
+    ``None`` when off.
     """
 
     tip_h_over_c: float | None
@@ -30,6 +32,7 @@ class MeshRecipe:
     region_h: tuple[tuple[str, float], ...]
     refine: tuple[tuple[float, float, float], ...]
     edge: tuple[float, ...]
+    junction_refine: float | None = None
 
 
 #: Kinds of :class:`SkeletonLine` (decision 0015). ``ring_start`` is the skin
@@ -207,7 +210,8 @@ class ShellMesh:
         (``None`` when the mesh was built without it), and ``digest`` the mesh
         itself, so a result can be traced to both. A plain dict of strings, numbers and lists, ready for JSON or a VTK
         field. ``mesher`` is ``"partition"`` when the (t, z) partition mesher
-        built the skin and web quads, else ``"ruled"``.
+        built the skin and web quads, ``"gmsh"`` for the Gmsh benchmark mesh
+        (:func:`~implicit_geometry_kernel.mesh.gmsh.mesh_partitions`), else ``"ruled"``.
         """
         from implicit_geometry_kernel import __version__
 
@@ -215,10 +219,11 @@ class ShellMesh:
         recipe = self.recipe
         return {
             "kernel_version": __version__,
-            "mesher": "partition" if sheet == {"partition"} else "ruled",
+            "mesher": {"partition": "partition", "gmsh": "gmsh"}.get("".join(sheet) if len(sheet) == 1 else "", "ruled"),
             "h": None if recipe is None else recipe.h,
             "h_over_c": None if recipe is None else recipe.h_over_c,
             "n_span": None if recipe is None else recipe.n_span,
+            "junction_refine": None if recipe is None else recipe.junction_refine,
             "stations": [float(z) for z in self.stations],
             "n_nodes": int(len(self.nodes)),
             "n_elements": int(len(self.elements)),

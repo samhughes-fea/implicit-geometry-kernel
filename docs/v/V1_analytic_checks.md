@@ -77,6 +77,7 @@ Errors are absolute and in metres unless stated. "Of $c$" is relative to chord;
 | (R3.12), (R3.13) | Leave-one-out error at a smooth maximum equals $\tfrac12\kappa h^2$, 21–81 stations; 41 refused, 61 accepted | 1.5 % | 2 % | blade 18, check 5 |
 | (R3.15)–(R3.18) | Morph weight $s = w$; rescale $\lambda \ge 1$; peak $t/c$; TE gap follows each rule's weight | exact; 1.000001; $2.8\times10^{-17}$; $8.7\times10^{-17}$ | $10^{-15}$; $\ge 1$; $10^{-12}$; $10^{-12}$ | blade 18, check 6 |
 | Section 3.8 | `auto`, `pchip` and `linear` choices; refusals | exact | test | `tests/test_pchip_span_laws.py` |
+| (R3.20) | PCHIP morph: stations exact; slope jump at a station under $10^{-3}$ (bay rules over 10 times larger); analytic $\partial_z y$ against central differences; no overshoot of neighbouring stations; two stations equal the linear blend; sparse $t/c$ refused | exact; $5.4\times10^{-5}$; $< 10^{-6}$; 0 | equality; $10^{-3}$; $10^{-6}$; $10^{-12}$ | `tests/test_pchip_airfoil_morph.py` |
 | (R3.18) | A blunt TE gap survives the loft; vectorised morph equals the scalar one | exact | test | `tests/test_loft.py::test_interpolate_preserves_blunt_te_gap`, `tests/test_naca_mean_lines.py` |
 
 ### 3.4 R4 · Signed distance fields and constructive solid geometry
@@ -178,6 +179,8 @@ Refinement of whole meshes is in [V3](V3_mesh_convergence.md).
 | (R9.6), (R9.7) | Graded edge below the raw edge and 0.25-Lipschitz; measure density | exact; 0.2500 | $10^{-15}$; $0.25+10^{-9}$ | blade 20, check 5 |
 | (R9.8), (R9.9) | $W = 1/0.15$ on a 1 m run, $n = 7$, equal steps; a held line at its fraction | exact | $10^{-12}$ | blade 20, check 6 |
 | (R9.10), (R9.11), (R9.14) | Partition mesh: all skin and web quads, web feet shared, no long bay, no invariant broken | exact | equality | blade 20, check 7; `tests/test_partition_mesh.py`, `tests/test_mesh_invariants.py` |
+| (R9.16) | Junction edge at 90, 30, 150 and 5 degrees (floor); every station edge at a real foot, on skin and web, within 1.25 of $r\,h\,\lvert\sin\varphi\rvert$; skin area within 0.2 %; mesh unchanged when off | exact; within bound | $10^{-12}$; $1.25\,\ell_J$ | `tests/test_junction_refinement.py` |
+| (R9.17) | Span-window ends are stations; band lines held outside the window; no quad straddles a band (fixed, moving and foot bands); flange width $w/L_P$ in metres | exact; $5\times10^{-4}$ m | equality; $5\times10^{-4}$ m | `tests/test_foot_sub_partitions.py` |
 | (R9.13) | Skin flux over $2V$; webs face the TE; ribs face $+z$ | 0.997 | $5\times10^{-3}$ | blade 20, check 8; [V3](V3_mesh_convergence.md) |
 | (R9.12) | Rib triangles cover their ring; $V - E + F = 1$; seed spacing and clearance | exact | $10^{-9}$; $\ge r$, $\ge 0.62r$ | blade 20, check 9 |
 

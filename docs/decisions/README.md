@@ -26,3 +26,4 @@ new record that supersedes it; do not edit history.
 | [0018](0018-terminations-on-persistent-mesh-lines.md) | Terminations ride persistent mesh lines; count-changing bands are an opt-in later step | 2026-11-25 |
 | [0019](0019-gmsh-benchmark-wrapper.md) | The kernel keeps an optional Gmsh wrapper to benchmark its own mesher; supersedes "no Gmsh driver" in 0005 | 2026-12-01 |
 | [0020](0020-one-region-naming-scheme.md) | Shell mesh regions keep one naming scheme: the partition names; consumers move off the ruled short names | 2026-12-01 |
+| [0021](0021-curved-second-order-shell-mesh.md) | The curved second-order shell mesh is an optional layer on the linear mesh | 2026-12-01 |

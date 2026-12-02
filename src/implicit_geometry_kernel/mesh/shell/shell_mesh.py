@@ -61,6 +61,7 @@ from implicit_geometry_kernel.mesh.shell.spanwise import (
 from implicit_geometry_kernel.mesh.shell.section_blend import (
     _bay_weight,
     _branch_names,
+    _cut_chord,
     _edge_sagitta,
     _ensure_site_cuts,
     _lerp_polylines,
@@ -68,9 +69,12 @@ from implicit_geometry_kernel.mesh.shell.section_blend import (
     _place_polylines,
     _placed_cuts,
     _resample_counts,
+    _ring_walks,
     _section_projector,
     _shared_count_gap,
+    _snap_stations,
     _station_kind,
+    _station_ring,
     _template_at,
 )
 from implicit_geometry_kernel.mesh.shell.stations import (  # noqa: F401 (re-exported helpers)
@@ -143,7 +147,8 @@ def shell_mesh(geo, n_span: int | None = None, *, h: float | None = None,
                zs: Sequence[float] | None = None, polygon_size: float | None = None,
                region_h: Mapping[str, float] | None = None,
                refine: Sequence[tuple[float, float, float]] = (), method: str = "auto",
-               sub_partitions: Sequence[Any] = (), strict: bool = False) -> ShellMesh:
+               sub_partitions: Sequence[Any] = (), strict: bool = False,
+               junction_refine: float | None = None) -> ShellMesh:
     """The blade's conforming shell mesh.
 
     Stations are ``zs`` or :func:`mesh_stations`. With no size and no station
@@ -175,6 +180,12 @@ def shell_mesh(geo, n_span: int | None = None, *, h: float | None = None,
     mesher takes) and the partition mesher accepts the blade. ``"ruled"`` is
     this mesher, kept for one release after the switch (decision 0015).
 
+    ``junction_refine`` refines the skin and web at every web foot, sized by
+    the joint angle (partition mesher only; see
+    :func:`~implicit_geometry_kernel.mesh.shell.partition_mesh.partition_mesh`).
+    Like ``sub_partitions``, it needs ``h`` alone, and ``"auto"`` raises rather
+    than fall back to a mesher that cannot refine junctions.
+
     ``strict=True`` checks the finished mesh against the hard invariants of
     :func:`~implicit_geometry_kernel.mesh.shell.invariants.check_shell_mesh`
     and raises :class:`~implicit_geometry_kernel.mesh.shell.invariants.ShellMeshInvariantError`
@@ -186,28 +197,32 @@ def shell_mesh(geo, n_span: int | None = None, *, h: float | None = None,
 
         built = shell_mesh(
             geo, n_span, h=h, h_over_c=h_over_c, n_chord=n_chord, zs=zs, polygon_size=polygon_size,
-            region_h=region_h, refine=refine, method=method, sub_partitions=sub_partitions)
+            region_h=region_h, refine=refine, method=method, sub_partitions=sub_partitions,
+            junction_refine=junction_refine)
         on_cuts = "partition" in tuple(built.constructor)
         return assert_shell_mesh(built, geo=geo if on_cuts else None)
     if method == "auto" and (h is None or n_span is not None or h_over_c is not None or region_h or refine):
         method = "ruled"  # sized in a way only the ruled-strip mesher takes
-        if sub_partitions:
-            raise ValueError("sub_partitions need the partition mesher, which is sized by h alone")
+        if sub_partitions or junction_refine is not None:
+            raise ValueError("sub_partitions and junction_refine need the partition mesher, which is sized by h alone")
     if method in ("partition", "auto"):
         if h is None:
             raise ValueError(f'method="{method}" needs h')
         from implicit_geometry_kernel.mesh.shell.partition_mesh import PartitionMeshError, partition_mesh
 
         try:
-            return partition_mesh(geo, h=float(h), zs=zs, sub_partitions=sub_partitions, polygon_size=polygon_size)
+            return partition_mesh(geo, h=float(h), zs=zs, sub_partitions=sub_partitions, polygon_size=polygon_size,
+                                  junction_refine=junction_refine)
         except PartitionMeshError:
-            if method == "partition":
+            if method == "partition" or junction_refine is not None:
                 raise
         sub_partitions = ()  # the ruled mesh has no band lines; apply bands with assign_sub_partitions
     elif method != "ruled":
         raise ValueError(f'method must be "ruled", "partition" or "auto", got {method!r}')
     if sub_partitions:
         raise ValueError('sub_partitions need method="partition"; for the ruled mesh use assign_sub_partitions')
+    if junction_refine is not None:
+        raise ValueError('junction_refine needs method="partition" or "auto"')
     with stage("implicit_geometry_kernel", "shell_mesh") as rec:
         mesh = _shell_mesh_body(
             geo, n_span, h=h, h_over_c=h_over_c, n_chord=n_chord, zs=zs,
@@ -280,13 +295,17 @@ def _sample_stations(geo, zs: Sequence[float], n_chord: int, h: float | None,
         if h is not None or h_over_c is not None:
             h_at = [_target_edge(geo, z, h, h_over_c) for z in zs]
             chords = [_chord_at(geo, z) for z in zs]
+            walks = [_ring_walks(smp, tmpl, _station_ring(cut), _cut_chord(cut))
+                     for cut, smp, tmpl in zip(cuts, smps, tmpls)]
             tmpls = region_counts(
-                tmpls, smps, h_at, region_h=region_h, zs=zs, chords=chords, log=log)
+                tmpls, walks, h_at, region_h=region_h, zs=zs, chords=chords, log=log)
+            smps[:] = walks
             _resample_counts(smps, tmpls)
             _mark("shell_counts", started, stations=len(zs))
             started = time.perf_counter()
         for smp, tmpl in zip(smps, tmpls):
             _pin_station_skin_ends(smp, tmpl)
+        _snap_stations(cuts, smps, tmpls)
         from implicit_geometry_kernel.blade.topology.map_loft import align_event_polylines
         bands = align_event_polylines(smps, tmpls)
         geo.__dict__["_mesh_bands"] = bands

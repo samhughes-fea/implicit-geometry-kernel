@@ -9,23 +9,21 @@ cover. The ones a caller is most likely to meet:
 |---|---|---|
 | Straight blade axis | Every section is cut normal to $z$. The frames assume no precone, prebend or sweep | R1, Limit 3 |
 | Sparse stations and PCHIP | A smooth span law needs enough stations near each extremum, or it falls back to linear (`auto`) or raises (`pchip`) | R3, Limit 1; (R3.13) |
-| The aerofoil between stations | The morph is linear (or smoothstep) within each bay, so the surface is only $C^0$ in $z$ at a station, even when the planform is PCHIP | R3, Limit 2 |
+| The aerofoil between stations | The default morph is linear (or smoothstep) within each bay, so the surface is only $C^0$ in $z$ at a station, even when the planform is PCHIP; `airfoil_morph="pchip"` makes it $C^1$ where the stations pass the $t/c$ check | R3, Limit 2; (R3.20) |
 | Thick walls | Wall fields are exact slabs only where the skin offset keeps every polygon edge; past the first vanishing edge the mid-surface identities are approximate | R5, Limit 1; R6, Limit 1 |
 | Thin-wall properties | Second moments from mid-lines carry an $O(t^2)$ error; the polygon properties do not | R6, Limit 3; (R6.10) |
 | Shallow cavities | A cavity shallower than the probe spacing may be dropped although it exists (about 0.33 mm per metre of chord on a 6 % section) | R10, Limit 1; (R10.2) |
 | Mesh lines keep their order | The partition mesher needs a closed skin loop and the same order of partitions along the span; other blades fall back to the ruled-strip mesher | R9, Limit 1 |
-| Span sagitta | The partition mesher grades the span by the chordwise edge, so an edge that curves strongly along the span between anchors is not checked against $\varepsilon$ | R9, Limit 2 |
+| Span sagitta | Both meshers check the leading and trailing edges' bow along the span against $\varepsilon$ when they choose the stations; other spanwise lines (web feet, cap edges) are not checked | R9, Limit 2 |
 
 ## 2. Open defects
 
 Defects that are logged and not yet fixed, with their effect on results. The
 [D manual](../d/index.md) holds every bug log.
 
-| Id | Effect | Workaround |
-|---|---|---|
-| [BG-063](../blade/bug_log.md#bg-063) | `sheet_intersection` health hits are mostly false; it never runs on partition meshes | Do not treat its count as a verdict |
-| [BG-064](../blade/bug_log.md#bg-064) | `mid_surface_fold` flags every bay of a sharp trailing edge | Ignore hits on trailing-edge partitions |
-| [BG-065](../blade/bug_log.md#bg-065) | The ruled-strip mesh (`shell_mesh(geo)` with no size, or sized by `h_over_c`, `n_span`, `region_h`, `refine`) puts nose nodes up to 0.12 % of chord off the skin mid-surface, and refining does not reduce it | Size the mesh with `h`, which uses the partition mesher |
+None are open. The three logged by the V manual
+([BG-063](../blade/bug_log.md#bg-063), [BG-064](../blade/bug_log.md#bg-064) and
+[BG-065](../blade/bug_log.md#bg-065)) are fixed.
 
 ## 3. Performance
 

@@ -5,8 +5,8 @@ type: software
 authors:
   - family-names: Hughes
     given-names: Sam
-version: 0.9.6
-date-released: "2026-12-02"
+version: 0.9.7
+date-released: "2026-12-03"
 license: MIT
 repository-code: "https://github.com/samhughes-fea/implicit-geometry-kernel"
 url: "https://samhughes-fea.github.io/implicit-geometry-kernel/"

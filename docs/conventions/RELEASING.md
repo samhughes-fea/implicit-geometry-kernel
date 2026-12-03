@@ -15,7 +15,7 @@ Every release is `0.9.N` (`version-line: "0.9"`,
 
 From 0.9.6 the changelog uses the shared form: the top section is
 `## [Unreleased]`, and the release PR renames it `## [0.9.N] - YYYY-MM-DD`.
-Headings up to 0.9.5 keep their old `## 0.9.N (YYYY-MM-DD)` form.
+Older headings were normalised to the same form in 0.9.7.
 
 ## History
 

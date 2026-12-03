@@ -44,7 +44,6 @@ so a PA web walks with the pitch axis until that intercept fails.
 
 from __future__ import annotations
 
-import warnings
 
 from collections import OrderedDict
 from typing import TYPE_CHECKING, Any, Optional, Sequence, Union
@@ -184,8 +183,6 @@ class BladeGeometry(LoftCutMixin, LoftFieldsMixin, LoftLayoutMixin):
         Required pitch-axis chord fraction from the LE (S-frame origin and XY
         stacking point). A float is constant along the span; a callable or
         ``(z, values)`` table varies it. There is no 0.25 / 0.333 fallback.
-    pivot_fraction:
-        Deprecated name for ``pitch_axis``; warns, and goes in 0.9.8.
     transverse:
         Ribs, bulkheads and frames at fixed ``z``. A member appears as a closed
         rib face on ``section_at(z).shell_graph().faces`` at that station only.
@@ -218,7 +215,6 @@ class BladeGeometry(LoftCutMixin, LoftFieldsMixin, LoftLayoutMixin):
         chord: Optional[SpanTable] = None,
         twist: Optional[SpanTable] = None,
         pitch_axis: Optional[Union[float, SpanTable]] = None,
-        pivot_fraction: Optional[Union[float, SpanTable]] = None,
         offset: Optional[SpanTable] = None,
         cap_windows: Optional[SpanTable] = None,
         transverse: Sequence[TransverseMember] = (),
@@ -241,17 +237,6 @@ class BladeGeometry(LoftCutMixin, LoftFieldsMixin, LoftLayoutMixin):
     ):
         from implicit_geometry_kernel.catalogue import resolve_system_type
 
-        if pivot_fraction is not None:
-            if pitch_axis is not None:
-                raise ValueError("give pitch_axis or pivot_fraction, not both")
-            warnings.warn(
-                "BladeGeometry(pivot_fraction=...) is deprecated; pass pitch_axis=... "
-                "(the same chord fraction or span table). pivot_fraction goes in 0.9.8",
-                DeprecationWarning,
-                stacklevel=2,
-            )
-            pitch_axis = pivot_fraction
-            pivot_fraction = None
         self._inputs = {k: v for k, v in locals().items() if k not in ("self", "resolve_system_type")}
         self.stations = tuple(sorted(stations, key=lambda s: s.z))
         if len(self.stations) < 2:
@@ -489,7 +474,7 @@ class BladeGeometry(LoftCutMixin, LoftFieldsMixin, LoftLayoutMixin):
             )
             for s in samples
         )
-        if "pivot_fraction" not in kwargs and "pitch_axis" not in kwargs:
+        if "pitch_axis" not in kwargs:
             kwargs["pitch_axis"] = float(samples[0].pivot_fraction)
         kwargs["n_airfoil_points"] = n_airfoil_points
         kwargs.setdefault("span_interp", "linear")  # tabulated samples: linear between them (0014)
@@ -579,30 +564,17 @@ class BladeGeometry(LoftCutMixin, LoftFieldsMixin, LoftLayoutMixin):
 def _split_tip_closure(
     transverse: tuple[TransverseMember, ...], tip_closure: Optional[TipClosure], z_tip: float
 ) -> tuple[tuple[TransverseMember, ...], TipClosure]:
-    """Separate a legacy ``TransverseMember("tip_closure")`` from the ribs.
+    """Return the ribs and the tip closure, refusing a member named ``tip_closure``.
 
-    Before 0.9.2 the tip closure was a transverse member. A member of that name at
-    the tip becomes the :class:`TipClosure` (keeping its thickness), with a
-    ``DeprecationWarning``; one anywhere else is an error.
+    Before 0.9.2 the tip closure was a transverse member; that form was deprecated
+    in 0.9.2 and removed in 0.9.8. Pass ``tip_closure=TipClosure(thickness=...)``.
     """
-    legacy = [m for m in transverse if str(m.name) == "tip_closure"]
-    if not legacy:
-        return transverse, tip_closure if tip_closure is not None else TipClosure()
-    if tip_closure is not None:
-        raise ValueError("give tip_closure= or a transverse member named 'tip_closure', not both")
-    if len(legacy) > 1 or abs(float(legacy[0].z) - z_tip) > 1e-9:
+    if any(str(m.name) == "tip_closure" for m in transverse):
         raise ValueError(
-            f"a transverse member named 'tip_closure' must sit at the tip (z = {z_tip:g}); "
-            "the tip closure is now BladeGeometry(tip_closure=TipClosure(...))"
+            "a transverse member named 'tip_closure' is no longer accepted (removed in 0.9.8); "
+            "pass BladeGeometry(tip_closure=TipClosure(thickness=...)) instead"
         )
-    warnings.warn(
-        "TransverseMember('tip_closure') is deprecated: every BladeGeometry has a tip closure; "
-        "pass tip_closure=TipClosure(thickness=...) to set its thickness; the old form goes in 0.9.8",
-        DeprecationWarning,
-        stacklevel=3,
-    )
-    ribs = tuple(m for m in transverse if str(m.name) != "tip_closure")
-    return ribs, TipClosure(thickness=float(legacy[0].thickness))
+    return transverse, tip_closure if tip_closure is not None else TipClosure()
 
 
 for _mixin in (LoftCutMixin, LoftFieldsMixin):

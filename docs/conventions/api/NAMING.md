@@ -16,8 +16,9 @@ existing name that breaks one is renamed through a deprecation
   (`te_is_blunt`, `le_web_offsets_m`); they are in the [glossary](../../glossary.md).
 - **Pitch axis.** The chord fraction about which a station twists is
   `pitch_axis` everywhere, as on `Station` (maintainer, 2026-12-03). The older
-  argument names are deprecated: `BladeGeometry(pivot_fraction=)` and
-  `apply_spar_cap_runout(pitch_fraction=)` since 0.9.7. Still to rename:
+  argument names `BladeGeometry(pivot_fraction=)` and
+  `apply_spar_cap_runout(pitch_fraction=)` were deprecated in 0.9.7 and removed
+  in 0.9.8. Still to rename:
   `SectionSpec.pivot_fraction`, `SectionSample.pivot_fraction`, the
   `pivot_fraction` arguments in `frames.geometry`, `section.midlines.export` and
   `plotting`, and `pitch_fraction_of_chord_from_le` on `MultiCellSection`.

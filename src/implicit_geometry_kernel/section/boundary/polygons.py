@@ -6,6 +6,10 @@ Offsets use :func:`offset_polygon_inward` (mitre join; ``docs/section/bug_log.md
 
 from __future__ import annotations
 
+from contextlib import contextmanager
+from contextvars import ContextVar
+from typing import Any, Iterator
+
 import numpy as np
 
 from implicit_geometry_kernel.contract.errors import InfeasibleSectionGeometry
@@ -166,12 +170,35 @@ def envelope(minx, miny, maxx, maxy):
     return OPS.envelope(minx, miny, maxx, maxy)
 
 
+_OFFSET_SINK: ContextVar[list[tuple[Any, float, Any]] | None] = ContextVar("offset_sink", default=None)
+
+
+@contextmanager
+def record_offsets() -> Iterator[list[tuple[Any, float, Any]]]:
+    """Record every :func:`offset_polygon_inward` call made inside the block.
+
+    Yields a list that fills with ``(source polygon, depth, offset polygon)``, so a
+    caller can tell which polygon edges sample an offset curve (the Green's-theorem
+    property backend).
+    """
+    sink: list[tuple[Any, float, Any]] = []
+    token = _OFFSET_SINK.set(sink)
+    try:
+        yield sink
+    finally:
+        _OFFSET_SINK.reset(token)
+
+
 def offset_polygon_inward(poly, depth: float, *, quad_segs: int | None = None):
     """Inward normal offset of ``poly`` by ``depth``, the one offset operator."""
     d = float(depth)
     if not np.isfinite(d) or d < 0.0:
         raise ValueError(f"offset_polygon_inward requires a finite depth >= 0; got {depth!r}.")
-    return OPS.offset_inward(poly, d, quad_segs=quad_segs)
+    out = OPS.offset_inward(poly, d, quad_segs=quad_segs)
+    sink = _OFFSET_SINK.get()
+    if sink is not None:
+        sink.append((poly, d, out))
+    return out
 
 
 def airfoil_polygon(airfoil_sdf) -> Polygon:
@@ -350,6 +377,7 @@ __all__ = [
     "half_plane_clip",
     "locus_at_depth",
     "offset_polygon_inward",
+    "record_offsets",
     "oriented_rings",
     "rotate_geom",
     "validate_and_orient_polygon",

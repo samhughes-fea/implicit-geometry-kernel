@@ -108,6 +108,25 @@ The default band, $0.012c$ (24 mm here, three skins), stays clear of this. A cal
 who narrows `refine_band` below the thickest wall should also pass
 `refine_probes="full"`.
 
+### 3.5 The green backend against the polygon
+
+Case B again, now with the aerofoil sampled at 161, 321 and 641 points per side, and
+the reference the hybrid backend at 4001 points. Worst relative error over the nine
+walls (R7, Section 3.12):
+
+| Points per side | Area, green | Area, hybrid | $I_{xx}$, green | $I_{xx}$, hybrid | $I_{yy}$, green | $I_{yy}$, hybrid |
+|---|---|---|---|---|---|---|
+| 161 | $2.1\times10^{-4}$ | $8.3\times10^{-4}$ | $1.2\times10^{-3}$ | $1.3\times10^{-3}$ | $6.6\times10^{-4}$ | $2.9\times10^{-3}$ |
+| 321 | $5.7\times10^{-5}$ | $2.9\times10^{-4}$ | $2.4\times10^{-4}$ | $3.6\times10^{-4}$ | $1.9\times10^{-4}$ | $1.0\times10^{-3}$ |
+| 641 | $2.1\times10^{-5}$ | $9.7\times10^{-5}$ | $8.3\times10^{-5}$ | $1.0\times10^{-4}$ | $7.1\times10^{-5}$ | $3.6\times10^{-4}$ |
+
+The worst label is a skin at every size: its leading edge, sampled uniformly in
+$x$, is under-resolved for the spline and the polygon alike. On the cores the green
+error at 161 points is $2.3\times10^{-6}$ in area against $8.3\times10^{-4}$. Over the
+2D-CN, 2C-CN and twisted 2D-F layouts at 161 points, summed over every wall and
+second moment, the green error is under half the hybrid's
+(`tests/section/test_green_backend.py`).
+
 ## 4. Conclusions
 
 1. The quadtree converges to the shoelace values on every wall of a real section at
@@ -116,6 +135,9 @@ who narrows `refine_band` below the thickest wall should also pass
    $6\times10^{-3}$ in second moment.
 3. R7, Limit 3 is real and measurable: a refine band no wider than a wall, with
    corner-only probes, stalls at about $3\times10^{-3}$.
+4. The green backend is 2 to 5 times closer than the polygon to the dense reference
+   at the same sampling, at 3 to 6 times the time; the uniform-$x$ leading edge
+   limits it on the skins.
 
 ## 5. Checks in CI
 
@@ -126,3 +148,4 @@ who narrows `refine_band` below the thickest wall should also pass
 | Default spec against hybrid | area $2.5\times10^{-3}$, moments $10^{-2}$ | integration 03, check 2 |
 | Corner probes stall, full probes converge | above $10^{-3}$; below $10^{-4}$ | integration 03, check 3 |
 | Disk, $h^2$ | slope above 1.8 | integration 02, check 7 |
+| Green against a 4001-point reference | worst area and $I_{yy}$ under half the hybrid's, $I_{xx}$ below it; area below $4\times10^{-4}$ (161) and $10^{-4}$ (321) | `tests/section/test_green_backend.py` |

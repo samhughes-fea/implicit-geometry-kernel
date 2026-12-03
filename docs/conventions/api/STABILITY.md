@@ -30,9 +30,11 @@ bug-log entry.
 
 ## Checks
 
-- `tests/test_snapshots.py` compares the call signatures of the top-level
-  `__all__`, `contract` and `structure` with `tests/golden/api.json`; a removed
-  or changed signature fails it.
+- `tests/test_snapshots.py` compares the call signatures of every name in the
+  `__all__` of the top-level package and of each public subpackage listed above
+  with `tests/golden/api.json`; a removed name, a changed parameter or a new
+  required parameter fails it. A new name, or a new optional parameter after the
+  existing ones, does not.
 - Golden numbers (`tests/golden/sections.json`, `blade.json`) catch geometry that
   moves without a changelog entry.
 - The docs build runs with `-W`, so a public name whose docstring does not render

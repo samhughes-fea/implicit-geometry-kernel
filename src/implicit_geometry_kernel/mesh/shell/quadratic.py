@@ -241,6 +241,13 @@ def scaled_jacobians(mesh: QuadraticShellMesh) -> np.ndarray:
     ``(x_xi x x_eta) . n / (|x_xi| |x_eta|)`` with ``n`` the linear element's
     unit normal: 1 for a square element, 0 where the element folds, negative
     where it turns inside out. A valid curved mesh has every value above 0.
+
+    The sign agrees with
+    :func:`~implicit_geometry_kernel.mesh.quality.curved_jacobian_quality`,
+    which also gives the condition number and measures each element against its
+    ideal shape (a 6-node triangle against the equilateral one, in all three
+    corner frames), so its scaled Jacobian is 1 for an equilateral triangle
+    where this one is ``sqrt(3) / 2``.
     """
     nodes = np.asarray(mesh.nodes, float)
     out = np.empty(len(mesh.elements))
@@ -359,7 +366,8 @@ def _section_mid(cuts: _Cuts, member: str, pa: np.ndarray, pb: np.ndarray) -> np
     return np.array([xy[0], xy[1], zm])
 
 
-def quadratic_shell_mesh(mesh: ShellMesh, geo, *, n_t: int = 33, tol: float = 1e-6) -> QuadraticShellMesh:
+def quadratic_shell_mesh(mesh: ShellMesh, geo, *, n_t: int = 33, tol: float = 1e-6,
+                         strict: bool = False) -> QuadraticShellMesh:
     """The curved 8-node / 6-node version of ``mesh`` (plan G20).
 
     Parameters
@@ -376,6 +384,12 @@ def quadratic_shell_mesh(mesh: ShellMesh, geo, *, n_t: int = 33, tol: float = 1e
         A corner farther than ``tol`` times the local chord from its partition's
         mid-line on the cut is off the patch; its edges' mid-side nodes are put
         on the cut instead.
+    strict:
+        Check the result with
+        :func:`~implicit_geometry_kernel.mesh.shell.invariants.check_quadratic_shell_mesh`
+        (conformity and a positive scaled Jacobian at every sample point) and
+        raise :class:`~implicit_geometry_kernel.mesh.shell.ShellMeshInvariantError`
+        on any problem.
 
     Returns
     -------
@@ -492,7 +506,7 @@ def quadratic_shell_mesh(mesh: ShellMesh, geo, *, n_t: int = 33, tol: float = 1e
             extra.append(n_lin + edge_ids[(a, b) if a < b else (b, a)])
         elements.append(tuple(int(n) for n in conn) + tuple(extra))
     chord_mid = 0.5 * (nodes[[e[0] for e in edges]] + nodes[[e[1] for e in edges]]) if edges else np.empty((0, 3))
-    return QuadraticShellMesh(
+    curved = QuadraticShellMesh(
         linear=mesh,
         nodes=np.vstack([nodes, mid_arr]),
         elements=tuple(elements),
@@ -500,6 +514,11 @@ def quadratic_shell_mesh(mesh: ShellMesh, geo, *, n_t: int = 33, tol: float = 1e
         mid_method=tuple(methods),
         mid_offset=np.linalg.norm(mid_arr - chord_mid, axis=1),
     )
+    if strict:
+        from implicit_geometry_kernel.mesh.shell.invariants import assert_quadratic_shell_mesh
+
+        return assert_quadratic_shell_mesh(curved)
+    return curved
 
 
 __all__ = ["MID_METHODS", "QuadraticShellMesh", "quad8_derivatives", "quadratic_shell_mesh",

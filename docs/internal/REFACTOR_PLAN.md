@@ -73,6 +73,14 @@ that curve rather than duplicate it.
 | T4 | Shape sensitivities: normal velocity from the SDF, Hadamard derivatives of area, centroid and second moments, frozen-topology shell meshing, node Jacobians, named differentiable parameters | Done (#153: `sdf.sensitivity.shape_velocity`, `integration.green.moment_sensitivity`, `tensor_sensitivity`, `mesh.shell.morph.morph_mesh`, `node_jacobian`; frozen topology by morphing instead of a mesher option). Named parameters: `blade.parameters` (`with_parameter`, `blade_family`, thicknesses and station fields) (#157). Section sensitivities through clipped labels: `section.properties.green.section_property_sensitivity`, Hadamard on the green backend's tagged boundaries (#165) |
 | T5 | Metric-tensor sizing: curvature metric from the second fundamental form with an isotropic cap and an aspect bound, metric-quality column, metric-driven chordwise measure, local span refinement at the leading edge (new decision) | Done (#155; `mesh.shell.sizing.curvature_metric`, `metric_quality`; at h = 0.1 on the benchmark blade the partition mesh has metric aspect 3.3 max against Gmsh's 6.3, though its raw aspect is 8.1 against 3.4). Sam decided 2026-12-02: measure only; no local span refinement (it would break "every node row is a station cut", ADR 0015, 0018) and no metric-driven measure for now |
 
+#### Mesh trust (direction review, 2026-12-03)
+
+| Id | What | State |
+|----|------|-------|
+| D1 | Element Jacobian quality (idea 4): scaled Jacobian and condition number of the target-normalised Jacobian (R9.21) for 3-node, 4-node and polygon elements and the curved 6- and 8-node elements; `element_quality` columns, rollup, strict gate (`check_shell_mesh`, new `check_quadratic_shell_mesh`, `quadratic_shell_mesh(strict=True)`), fuzzer, benchmark row, V3 thresholds | Done (this PR) |
+| D2 | Partition mesher's trailing-edge rib and tip triangles: linear scaled Jacobian 0.35 (Verdict acceptable 0.5), and 0.03 when curved, because the curved trailing-edge skin edge bows into a thin triangle (V3 3.4); the ruled fill keeps 0.57. Improve the cell fill near the trailing edge | To do |
+| D3 | The curved gate on ruled-strip meshes: on a 5D-F-LE-0R NACA 0012 blade (root 1.31 m, taper 0.5, length 2 m, h = 0.38 m, `method="ruled"`) four 8-node cap quads turn inside out (scaled Jacobian -0.996): their corners sit off the cap patch's t, so `quadratic_shell_mesh` puts mid-side nodes up to 0.10 m away. The partition mesh of the same blade passes. Goes away with the ruled mesher in 0.9.8; until then the fuzzer runs the curved gate on partition meshes only | Open (goes with ruled removal) |
+
 #### Consumer adapter gaps (to do)
 
 Maintainer rule (12 Nov): a consumer hands all of its geometry to the kernel. Anything

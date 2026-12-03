@@ -463,6 +463,51 @@ along the span; the metric also carries the twist term of $\mathrm{II}$, which
 turns $\mathbf{d}_i$ off $t$ and $z$. It measures a mesh; the partition mesher
 does not yet place nodes by it.
 
+### 3.16 Element Jacobian quality
+
+Corner angles, skew and aspect describe a flat element's outline; they do not
+see a curved element that folds inside while its corners look fine. The
+Jacobian measures do. At a point $(\xi, \eta)$ of an element let
+$\mathsf{J} = [\mathbf{x}_{,\xi}\ \mathbf{x}_{,\eta}]$ be its $3 \times 2$
+tangent matrix and $\mathsf{W}$ the same matrix of the ideal element of its kind
+(a square for quads, an equilateral triangle for triangles, the regular $n$-gon
+for a polygon). With $\mathsf{T} = \mathsf{J}\,\mathsf{W}^{-1} = [\mathbf{t}_0\ \mathbf{t}_1]$
+and $\mathbf{n}$ the element's unit Newell normal,
+
+\begin{equation*}
+\hat{J} = \frac{(\mathbf{t}_0 \times \mathbf{t}_1)\cdot\mathbf{n}}{\lvert\mathbf{t}_0\rvert\,\lvert\mathbf{t}_1\rvert},
+\qquad
+\kappa_J = \frac{\lVert\mathsf{T}\rVert_F\,\lVert\mathsf{T}^{-1}\rVert_F}{2}
+       = \frac{\lvert\mathbf{t}_0\rvert^2 + \lvert\mathbf{t}_1\rvert^2}{2\,(\mathbf{t}_0 \times \mathbf{t}_1)\cdot\mathbf{n}},
+\tag{R9.21}
+\end{equation*}
+
+the scaled Jacobian and the condition number of the target-matrix form
+{cite:p}`knupp2001`. Both are 1 exactly where $\mathsf{T}$ is a rotation times a
+size, that is where the element has its ideal shape at that point, whatever its
+size or position. $\hat{J}$ falls to 0 where the element folds and is negative where it
+turns inside out; $\kappa_J$ grows without bound as it degenerates and is taken as
+$\infty$ where $\det\mathsf{T} \le 0$. An element reports the smallest $\hat{J}$ and the
+largest $\kappa_J$ over its samples:
+
+| Element | Samples |
+|---|---|
+| 3-node triangle | the three corners (one constant $\mathsf{J}$, read in each corner's frame) |
+| 4-node quad | the four corners, $\mathsf{J}$ = the two edges leaving the corner |
+| polygon, $n \ge 5$ | the fan of triangles $(\mathbf{c}, \mathbf{p}_k, \mathbf{p}_{k+1})$ from the vertex mean, ideal apex angle $2\pi/n$ |
+| 6-node triangle | nodes, centroid and three Gauss points, each in the three corner frames |
+| 8-node quad | nodes, centre and the $2 \times 2$ Gauss points |
+
+For linear elements these are the 2D measures of the Verdict library
+{cite:p}`stimpson2007`; a polygon measured on its fan from the vertex mean may be
+concave and still valid, as long as it is star-shaped about that point. The
+curved elements take the normal of their corners' facet, so a mid-side node
+pushed through the opposite edge reads $\hat{J} \le 0$ although every corner is square.
+The hard invariants (R9.14) include $\hat{J} > 0$ for every linear element
+(`check_shell_mesh`) and for every curved one (`check_quadratic_shell_mesh`);
+the thresholds a consumer may want on top are in
+[V3](../v/V3_mesh_convergence.md#34-element-jacobian-quality).
+
 ## 4. Algorithm
 
 `shell_mesh(geo, h=h)` with the partition mesher:
@@ -507,6 +552,7 @@ does not yet place nodes by it.
 | (R9.16) | `mesh.shell.partition_mesh.junction_edge`, `_foot_phi`, `_cone_cap`, `_end_cap`, `_StationLoop.refine_at` |
 | (R9.19) | `mesh.shell.morph.morph_mesh`, `node_jacobian`; `blade.parameters.available_parameters`, `parameter_value`, `with_parameter`, `blade_family`; `BladeGeometry.inputs`, `with_inputs` |
 | (R9.20) | `mesh.shell.sizing.curvature_metric`, `CurvatureMetric`, `metric_quality` |
+| (R9.21) | `mesh.quality.linear_jacobian_quality`, `curved_jacobian_quality`; `element_quality` columns `scaled_jacobian`, `condition`; `mesh.shell.check_shell_mesh`, `check_quadratic_shell_mesh`, `quadratic_shell_mesh(strict=True)` |
 | (R9.17) | `mesh.shell.partition_mesh._band_t`, `_breakpoints`; `structure.SubPartition.t_window`; `blade.foot_bands.foot_sub_partitions` |
 | (R9.15) | `mesh.shell.spanwise._span_edges`, `_sagitta_pending`, `_freeze_sagitta`; `mesh.shell.shell_mesh._shell_mesh_body` |
 | (R9.18) | `blade.section_curves.ring_curve`, `member_curve`, `foot_on_both`; `mesh.shell.smooth_section.check_curve`, `UnderSampledSection`; `partition_mesh(section_curve=...)`, `station_ring_points`; `invariants.junction_offsets` |

@@ -86,6 +86,8 @@ def run(sizes, methods=None) -> list[dict]:
                 "aspect_median": round(float(np.median(q["aspect"])), 3),
                 "skew_max": round(float(np.max(q["skew"])), 3),
                 "jacobian_min": round(float(np.min(q["jacobian_min"])), 3),
+                "scaled_jacobian_min": round(float(np.min(q["scaled_jacobian"])), 3),
+                "condition_max": round(float(np.max(q["condition"])), 3),
                 "digest": mesh.digest(),
             })
     return rows

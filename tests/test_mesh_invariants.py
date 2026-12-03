@@ -8,12 +8,13 @@ import numpy as np
 import pytest
 
 from implicit_geometry_kernel import Airfoil, BladeGeometry, Station
-from implicit_geometry_kernel.mesh import shell_mesh
+from implicit_geometry_kernel.mesh import quadratic_shell_mesh, shell_mesh
 from implicit_geometry_kernel.mesh.shell import (
     PartitionMeshError,
     ShellMeshInvariantError,
     assert_shell_mesh,
     check_junctions,
+    check_quadratic_shell_mesh,
     check_shell_mesh,
     junction_offsets,
 )
@@ -151,6 +152,11 @@ def _fuzz(params, h_over_root, method):
     assert check_shell_mesh(mesh) == []
     if "partition" in tuple(mesh.constructor):
         assert check_junctions(mesh, geo) == []
+    if "partition" in tuple(mesh.constructor) and all(len(e) <= 4 for e in mesh.elements):
+        # the curved mesh on the same corners: conforming, no element folds (R9.21). Not
+        # on the ruled-strip mesh (removed in 0.9.8): its cap corners can sit off their
+        # partition's patch t, and the curved gate finds folded 8-node caps there (plan D3).
+        assert check_quadratic_shell_mesh(quadratic_shell_mesh(mesh, geo)) == []
 
 
 @settings(max_examples=6, deadline=None, derandomize=True, suppress_health_check=[HealthCheck.too_slow])

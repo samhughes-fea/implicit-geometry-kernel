@@ -404,15 +404,18 @@ offsets' mitre joins and the polygon's chords drop out, and only the cut ends st
 polygonal. A twisted section is tagged in the chord frame and every point turned by
 the twist.
 
-The spline's corner angle is 45 degrees here (30 for `SmoothCurve`'s default): a
-NACA section sampled uniformly in $x$ turns by about 34 degrees at its leading-edge
-point at 161 points per side, a corner it does not have, while a sharp trailing
-edge turns by well over 90 degrees. Against a 4001-point hybrid reference on the
+The spline's corner angle is 75 degrees here (30 for `SmoothCurve`'s default): a
+NACA section sampled uniformly in $x$ turns at its leading-edge point by about 34
+degrees at 161 points per side, 47 at 81 and 65 at 41, a corner it does not have,
+while a sharp trailing edge turns by well over 90 degrees. (At 45 degrees, the first
+choice, the leading edge of an 81-point section was taken as a corner and the
+spline overshot it: an area error of $1.7\times10^{-2}$ against $1.1\times10^{-3}$ at 75.) Against a 4001-point hybrid reference on the
 2 m NACA 2418 2D-F section (`SectionOptions(props_backend="green")`), the largest
 relative error over the nine labels is
 
 | Points per side | Area, green | Area, hybrid | $I_{yy}$, green | $I_{yy}$, hybrid | Time, green / hybrid |
 |---|---|---|---|---|---|
+| 81 | $1.1\times10^{-3}$ | $2.4\times10^{-3}$ | $3.3\times10^{-3}$ | $8.0\times10^{-3}$ | |
 | 161 | $2.1\times10^{-4}$ | $8.3\times10^{-4}$ | $6.6\times10^{-4}$ | $2.9\times10^{-3}$ | 0.20 s / 0.06 s |
 | 321 | $5.7\times10^{-5}$ | $2.9\times10^{-4}$ | $1.9\times10^{-4}$ | $1.0\times10^{-3}$ | 0.48 s / 0.11 s |
 | 641 | $2.1\times10^{-5}$ | $9.7\times10^{-5}$ | $7.1\times10^{-5}$ | $3.6\times10^{-4}$ | 1.3 s / 0.21 s |

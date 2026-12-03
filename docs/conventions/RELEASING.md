@@ -1,8 +1,8 @@
 # Kernel releases
 
 **Audience: internal.** The release rules, steps and pinning are the shared
-[releasing standard](standard/releasing.md); `release.yml` is synced from it and
-reads this repository's values from `.github/repo.yml`. This page keeps only what
+[releasing standard](https://github.com/samhughes-fea/repository-guidelines/blob/main/standards/releasing.md); `release.yml` is synced from it and
+calls the shared release workflow with this repository's values. This page keeps only what
 is particular to the kernel.
 
 ## Version line

@@ -23,4 +23,4 @@ in the same PR that adds the annotations.
 
 ## Rules
 
-The shared [typing standard](standard/typing.md).
+The shared [typing standard](https://github.com/samhughes-fea/repository-guidelines/blob/main/standards/typing.md).

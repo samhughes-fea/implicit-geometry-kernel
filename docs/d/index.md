@@ -9,7 +9,7 @@ and fix log, the feature development log and the tracker.
 | Key | Title | Status |
 |---|---|---|
 | D1 | Architecture and internals walkthrough | [Architecture](../architecture.md); [D1: a traced call from `Station` to the shell mesh](D1_walkthrough.md) |
-| D2 | Contributing, workflow, commits and labels | [Contributing](../project/contributing.md), [shared standard](../conventions/standard/README.md), [conventions](../conventions/README.md), [rules](../project/rules.md) |
+| D2 | Contributing, workflow, commits and labels | [Contributing](../project/contributing.md), [shared standard](https://github.com/samhughes-fea/repository-guidelines/blob/main/standards), [conventions](../conventions/README.md), [rules](../project/rules.md) |
 | D3 | Testing, CI jobs and scripts | [D3](D3_testing.md); also [tests/README](../../tests/README.md) |
 | D4 | Releases and governance | [Releasing](../conventions/RELEASING.md), [security](../project/security.md), [code of conduct](../project/conduct.md) |
 | D5 | Design decisions | [Architecture decision records](../decisions/README.md) |
@@ -35,7 +35,6 @@ and D9 entries they summarise.
 D1_walkthrough
 /project/contributing
 /conventions/README
-/conventions/standard/README
 /project/rules
 D3_testing
 /project/security

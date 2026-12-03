@@ -43,3 +43,4 @@ bug-log entry.
 | Name | Use instead | Goes in |
 |------|-------------|---------|
 | Rare topology helpers imported from the package root | `implicit_geometry_kernel.blade` / `blade.topology` | announced in a later 0.9.x |
+| `mesh.shell.fields.node_frame` without `orient` (patch sense) | pass `orient="patch"` to keep it, or `orient="mesh"` (the new default) | default changes in 0.9.8 |

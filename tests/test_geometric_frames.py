@@ -48,7 +48,7 @@ def test_oriented_frames_agree_with_every_element_normal(blade_and_mesh):
 
 def test_node_frame_orient_mesh_flips_to_the_element_sense(blade_and_mesh):
     geo, mesh = blade_and_mesh
-    patch = node_frame(mesh, geo, partition=SKIN_LE)
+    patch = node_frame(mesh, geo, partition=SKIN_LE, orient="patch")
     meshed = node_frame(mesh, geo, partition=SKIN_LE, orient="mesh")
     ok = np.isfinite(patch["normal"][:, 0])
     assert np.allclose(meshed["normal"][ok], -patch["normal"][ok])  # patch normals point inwards here

@@ -160,10 +160,19 @@ class SectionCut:
 
         Sandwich cores and inserts sit on ``solids`` by default. Pass
         ``include_solids=False`` to omit them.
+
+        The graph is built once per cut and option, then reused: the graph and
+        its runs are frozen, so callers share one instance.
         """
         from implicit_geometry_kernel.blade.shell_graph import shell_graph as _shell_graph
 
-        return _shell_graph(self, include_solids=include_solids)
+        cache = self.__dict__.setdefault("_shell_graph_cache", {})
+        key = bool(include_solids)
+        graph = cache.get(key)
+        if graph is None:
+            graph = _shell_graph(self, include_solids=include_solids)
+            cache[key] = graph
+        return graph
 
     def key_points(self) -> dict[str, np.ndarray]:
         """LE, TE, cap-edge vertices and web feet at this station."""

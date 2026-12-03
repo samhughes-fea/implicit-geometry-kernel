@@ -37,7 +37,7 @@ import numpy as np
 
 from implicit_geometry_kernel.blade.skeleton import run_t
 from implicit_geometry_kernel.sdf.shapes.smooth_curve import distance_hessian
-from implicit_geometry_kernel.structure.laws import PchipLaw, SamplingReport
+from implicit_geometry_kernel.structure.laws import PchipLaw, SamplingReport, pchip_slopes
 
 KINDS = ("FLAT", "SINGLY", "DOUBLY", "UMBILIC")
 
@@ -84,6 +84,72 @@ def _spline_eval(t: np.ndarray, y: np.ndarray, m: np.ndarray, tq: float, order: 
     if order == 1:
         return (y[k + 1] - y[k]) / h + (-(3 * a * a - 1) * m[k] + (3 * b * b - 1) * m[k + 1]) * h / 6.0
     return a * m[k] + b * m[k + 1]
+
+
+def _spline_operator(t: np.ndarray) -> np.ndarray:
+    """``(n, n)`` matrix taking knot values to knot second derivatives of :func:`_spline_second`.
+
+    The not-a-knot spline is linear in its values, so applying it to the
+    identity gives the operator once per knot vector.
+    """
+    t = np.asarray(t, float)
+    return _spline_second(t, np.eye(t.size))
+
+
+def _spline_eval_many(t: np.ndarray, y: np.ndarray, m: np.ndarray, tq: np.ndarray, order: int) -> np.ndarray:
+    """:func:`_spline_eval` at many points, each with its own column.
+
+    ``y`` and ``m`` are ``(n_knots, n_points, 3)``: column ``j`` is the spline
+    used for ``tq[j]``. Returns ``(n_points, 3)``.
+    """
+    n = len(t)
+    tq = np.asarray(tq, float)
+    j = np.arange(tq.size)
+    k = np.clip(np.searchsorted(t, tq, side="right") - 1, 0, n - 2)
+    h = (t[k + 1] - t[k])[:, None]
+    a = ((t[k + 1] - tq) / h[:, 0])[:, None]
+    b = ((tq - t[k]) / h[:, 0])[:, None]
+    y0, y1, m0, m1 = y[k, j], y[k + 1, j], m[k, j], m[k + 1, j]
+    if order == 0:
+        return a * y0 + b * y1 + ((a**3 - a) * m0 + (b**3 - b) * m1) * h * h / 6.0
+    if order == 1:
+        return (y1 - y0) / h + (-(3 * a * a - 1) * m0 + (3 * b * b - 1) * m1) * h / 6.0
+    return a * m0 + b * m1
+
+
+def _hermite_rows(zq: np.ndarray, zk: np.ndarray, vk: np.ndarray, dk: np.ndarray, order: int) -> np.ndarray:
+    """Cubic Hermite through knots ``zk`` for many rows at once.
+
+    ``vk`` and ``dk`` are ``(n_knots, n_rows)`` values and slopes; ``zq`` lies
+    inside the knots. Returns ``(n_rows, len(zq))``. Same formulas as the span
+    laws' PCHIP evaluation.
+    """
+    k = np.clip(np.searchsorted(zk, zq, side="right") - 1, 0, zk.size - 2)
+    h = (zk[k + 1] - zk[k])[:, None]
+    s = ((zq - zk[k]) / h[:, 0])[:, None]
+    y0, y1 = vk[k], vk[k + 1]
+    m0, m1 = dk[k] * h, dk[k + 1] * h
+    if order == 0:
+        s2, s3 = s * s, s * s * s
+        out = (2 * s3 - 3 * s2 + 1) * y0 + (s3 - 2 * s2 + s) * m0 + (-2 * s3 + 3 * s2) * y1 + (s3 - s2) * m1
+    elif order == 1:
+        s2 = s * s
+        out = ((6 * s2 - 6 * s) * y0 + (3 * s2 - 4 * s + 1) * m0 + (-6 * s2 + 6 * s) * y1 + (3 * s2 - 2 * s) * m1) / h
+    else:
+        out = ((12 * s - 6) * y0 + (6 * s - 4) * m0 + (-12 * s + 6) * y1 + (6 * s - 2) * m1) / (h * h)
+    return out.T
+
+
+def _linear_rows(zq: np.ndarray, zk: np.ndarray, vk: np.ndarray, order: int) -> np.ndarray:
+    """Piecewise-linear rows in z (ruled bays), ``(n_rows, len(zq))``; zero second derivative."""
+    k = np.clip(np.searchsorted(zk, zq, side="right") - 1, 0, zk.size - 2)
+    h = (zk[k + 1] - zk[k])[:, None]
+    if order == 2:
+        return np.zeros((vk.shape[1], zq.size))
+    slope = (vk[k + 1] - vk[k]) / h
+    if order == 1:
+        return slope.T
+    return (vk[k] + slope * (zq - zk[k])[:, None]).T
 
 
 class _LinearRow:
@@ -225,86 +291,111 @@ class PartitionPatch:
                 self.sampling.append(law.sampling)
                 laws.append(law)
             self._rows.append((laws[0], laws[1]))
+        # Knot values and slopes of every row, for evaluation at many points at once.
+        self._vk = grid[:, :, :2].transpose(1, 0, 2).reshape(z.size, -1)  # (n_z, n_t * 2)
+        self._dk: np.ndarray | None = None
+        if self.z_interp == "pchip":
+            self._dk = np.column_stack([pchip_slopes(z, self._vk[:, r]) for r in range(self._vk.shape[1])])
+        self._t_op = _spline_operator(self.t)
 
     @property
     def sampling_ok(self) -> bool:
         """True when every t row passed the station-density check."""
         return all(r.ok for r in self.sampling)
 
-    def _column(self, z: float, order: int) -> np.ndarray:
-        """``(n_t, 3)`` z-derivative ``order`` of the t rows at ``z``."""
-        out = np.empty((self.t.size, 3))
-        for i, (lx, ly) in enumerate(self._rows):
-            if order == 0:
-                out[i] = (lx.at(z), ly.at(z), z)
-            else:
-                out[i] = (
-                    float(lx.derivative([z], order)[0]),
-                    float(ly.derivative([z], order)[0]),
-                    1.0 if order == 1 else 0.0,
-                )
+    def _columns(self, zq: np.ndarray, order: int) -> np.ndarray:
+        """``(n_t, len(zq), 3)`` z-derivative ``order`` of the t rows at each ``zq`` (inside the stations)."""
+        if self._dk is not None:
+            rows = _hermite_rows(zq, self.z, self._vk, self._dk, order)
+        else:
+            rows = _linear_rows(zq, self.z, self._vk, order)
+        out = np.empty((self.t.size, zq.size, 3))
+        out[..., :2] = rows.reshape(self.t.size, 2, zq.size).transpose(0, 2, 1)
+        out[..., 2] = zq if order == 0 else (1.0 if order == 1 else 0.0)
         return out
+
+    def derivatives_many(self, t, z) -> dict[str, np.ndarray]:
+        """:meth:`derivatives` at many points at once: each value is ``(n, 3)``.
+
+        ``t`` and ``z`` broadcast to one shape and are flattened; they are
+        clipped to the patch as in :meth:`derivatives`.
+        """
+        tt, zz = np.broadcast_arrays(np.asarray(t, float), np.asarray(z, float))
+        tq = np.clip(tt.ravel(), 0.0, 1.0)
+        zq = np.clip(zz.ravel(), self.z[0], self.z[-1])
+        c0, c1, c2 = (self._columns(zq, k) for k in (0, 1, 2))
+        op = self._t_op
+        m0, m1, m2 = (np.einsum("ik,kjc->ijc", op, c) for c in (c0, c1, c2))
+        return {
+            "x": _spline_eval_many(self.t, c0, m0, tq, 0),
+            "x_t": _spline_eval_many(self.t, c0, m0, tq, 1),
+            "x_tt": _spline_eval_many(self.t, c0, m0, tq, 2),
+            "x_z": _spline_eval_many(self.t, c1, m1, tq, 0),
+            "x_tz": _spline_eval_many(self.t, c1, m1, tq, 1),
+            "x_zz": _spline_eval_many(self.t, c2, m2, tq, 0),
+        }
 
     def derivatives(self, t: float, z: float) -> dict[str, np.ndarray]:
         """``x``, ``x_t``, ``x_z``, ``x_tt``, ``x_tz``, ``x_zz`` at (t, z), analytic."""
-        tq = float(np.clip(t, 0.0, 1.0))
-        zq = float(np.clip(z, self.z[0], self.z[-1]))
-        c0, c1, c2 = (self._column(zq, k) for k in (0, 1, 2))
-        m0, m1, m2 = (_spline_second(self.t, c) for c in (c0, c1, c2))
-        return {
-            "x": _spline_eval(self.t, c0, m0, tq, 0),
-            "x_t": _spline_eval(self.t, c0, m0, tq, 1),
-            "x_tt": _spline_eval(self.t, c0, m0, tq, 2),
-            "x_z": _spline_eval(self.t, c1, m1, tq, 0),
-            "x_tz": _spline_eval(self.t, c1, m1, tq, 1),
-            "x_zz": _spline_eval(self.t, c2, m2, tq, 0),
-        }
+        return {k: v[0] for k, v in self.derivatives_many(float(t), float(z)).items()}
 
     def points(self, ts: Sequence[float], z: float) -> np.ndarray:
-        """``(len(ts), 3)`` points ``x(t, z)`` at one span position, the span laws evaluated once."""
-        zq = float(np.clip(z, self.z[0], self.z[-1]))
-        c0 = self._column(zq, 0)
-        m0 = _spline_second(self.t, c0)
-        return np.array([_spline_eval(self.t, c0, m0, float(np.clip(t, 0.0, 1.0)), 0) for t in ts]).reshape(-1, 3)
+        """``(len(ts), 3)`` points ``x(t, z)`` at one span position."""
+        tq = np.asarray(ts, float).ravel()
+        if tq.size == 0:
+            return np.zeros((0, 3))
+        return self.derivatives_many(tq, np.full(tq.size, float(z)))["x"]
 
     def __call__(self, t: float, z: float) -> np.ndarray:
         """Point ``x(t, z)`` in the blade frame, metres."""
         return self.derivatives(t, z)["x"]
 
-    def at(self, t: float, z: float) -> SurfacePoint:
-        """Normal, principal curvatures and directions, and kind at (t, z)."""
-        d = self.derivatives(t, z)
+    def surface_many(self, t, z) -> dict[str, np.ndarray]:
+        """Normal, principal curvatures and directions, theta and kind at many points.
+
+        Vectorised :meth:`at`: ``t`` and ``z`` broadcast and are flattened.
+        Returns ``x``, ``x_t``, ``x_z``, ``normal``, ``d1``, ``d2`` (each
+        ``(n, 3)``), ``k1``, ``k2``, ``theta`` (``(n,)``) and ``kind``
+        (``(n,)`` object array of :data:`KINDS`).
+        """
+        d = self.derivatives_many(t, z)
         xt, xz = d["x_t"], d["x_z"]
         n = np.cross(xt, xz)
-        n = n / np.linalg.norm(n)
-        e, f, g = xt @ xt, xt @ xz, xz @ xz
-        l, m, nn = d["x_tt"] @ n, d["x_tz"] @ n, d["x_zz"] @ n
-        first = np.array([[e, f], [f, g]])
-        second = np.array([[l, m], [m, nn]])
+        n = n / np.linalg.norm(n, axis=1, keepdims=True)
+        dot = lambda a, b: np.einsum("ij,ij->i", a, b)  # noqa: E731
+        e, f, g = dot(xt, xt), dot(xt, xz), dot(xz, xz)
+        l, m, nn = dot(d["x_tt"], n), dot(d["x_tz"], n), dot(d["x_zz"], n)
+        first = np.stack([np.stack([e, f], -1), np.stack([f, g], -1)], -2)
+        second = np.stack([np.stack([l, m], -1), np.stack([m, nn], -1)], -2)
         shape = np.linalg.solve(first, second)
         vals, vecs = np.linalg.eig(shape)
         vals, vecs = np.real(vals), np.real(vecs)
-        order = np.argsort(vals)
-        k = vals[order]
-        uv = vecs[:, order]
-        dirs = [uv[0, i] * xt + uv[1, i] * xz for i in range(2)]
-        dirs = [v / np.linalg.norm(v) for v in dirs]
+        order = np.argsort(vals, axis=1)
+        k = np.take_along_axis(vals, order, axis=1)
+        uv = np.take_along_axis(vecs, order[:, None, :], axis=2)
+        dirs = []
+        for i in range(2):
+            v = uv[:, 0, i, None] * xt + uv[:, 1, i, None] * xz
+            dirs.append(v / np.linalg.norm(v, axis=1, keepdims=True))
         tol = self.curvature_tol
         k = np.where(np.abs(k) < tol, 0.0, k)
-        if k[0] == 0.0 and k[1] == 0.0:
-            kind = "FLAT"
-        elif k[0] == 0.0 or k[1] == 0.0:
-            kind = "SINGLY"
-        elif abs(k[0] - k[1]) < tol:
-            kind = "UMBILIC"
-        else:
-            kind = "DOUBLY"
-        tu = xt / np.linalg.norm(xt)
-        theta = float(np.arctan2(np.dot(np.cross(tu, dirs[0]), n), np.dot(tu, dirs[0])))
-        if kind in ("FLAT", "UMBILIC"):
-            theta = 0.0
-        return SurfacePoint(float(t), float(z), d["x"], xt, xz, n, float(k[0]), float(k[1]),
-                            dirs[0], dirs[1], theta, kind)
+        z0, z1 = k[:, 0] == 0.0, k[:, 1] == 0.0
+        kind = np.full(k.shape[0], "DOUBLY", dtype=object)
+        kind[np.abs(k[:, 0] - k[:, 1]) < tol] = "UMBILIC"
+        kind[z0 | z1] = "SINGLY"
+        kind[z0 & z1] = "FLAT"
+        tu = xt / np.linalg.norm(xt, axis=1, keepdims=True)
+        theta = np.arctan2(dot(np.cross(tu, dirs[0]), n), dot(tu, dirs[0]))
+        theta = np.where((kind == "FLAT") | (kind == "UMBILIC"), 0.0, theta)
+        return {"x": d["x"], "x_t": xt, "x_z": xz, "normal": n, "k1": k[:, 0], "k2": k[:, 1],
+                "d1": dirs[0], "d2": dirs[1], "theta": theta, "kind": kind}
+
+    def at(self, t: float, z: float) -> SurfacePoint:
+        """Normal, principal curvatures and directions, and kind at (t, z)."""
+        s = self.surface_many(float(t), float(z))
+        return SurfacePoint(float(t), float(z), s["x"][0], s["x_t"][0], s["x_z"][0], s["normal"][0],
+                            float(s["k1"][0]), float(s["k2"][0]), s["d1"][0], s["d2"][0],
+                            float(s["theta"][0]), str(s["kind"][0]))
 
     def closest(self, point: Sequence[float], *, t0: float = 0.5, z0: float | None = None,
                 tol: float = 1e-12, max_iter: int = 50) -> tuple[float, float, float]:

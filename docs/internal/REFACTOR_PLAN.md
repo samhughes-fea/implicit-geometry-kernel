@@ -54,6 +54,23 @@ cut 1.0.0 while the public API is still being worked out. Kernel PRs:
 | L8 | Alongside items from the 2026-11-22 review: mesh provenance (`ShellMesh.digest`, `provenance`), shell-mesh benchmark and binary VTU, junction mode B (one foot plus angle), strict invariant gate and property fuzzer | Done (#107, #109, #110, #111): provenance; binary VTU and `scripts/bench_shell_mesh.py`; junction mode B (`web_tilt_anchor`); strict gate (`check_shell_mesh`, `shell_mesh(strict=True)`) and Hypothesis fuzzer |
 | L9 | Gmsh benchmark wrapper (decision 0019): `mesh.gmsh` supported, not deprecated; next, mesh the partition mesher's own partitions and station rings with Gmsh and add a Gmsh row to `scripts/bench_shell_mesh.py`, so the comparison is like for like (the wrapper still meshes the older template strips) | Done: decision 0019, deprecation warnings dropped, scope docs updated; `mesh.gmsh.mesh_partitions` meshes the partition mesher's partitions (station rings split at the skeleton lines, one smooth loft per partition piece between rib stations, rib and tip faces) and `scripts/bench_shell_mesh.py` has a `gmsh` row |
 
+#### Tensor programme (T, 2026-12-02)
+
+Maintainer decision (2 Dec): build the five tensor-maths ideas in this order,
+geometry only. The investigation, the maths and the measured numbers are in the
+plan doc https://claude.ai/artifact/1cRbz5Pz47r1GkjYJpgk1d. Smooth section
+curves and the signed-distance Hessian stay in row L4b; the rows below build on
+that curve rather than duplicate it.
+
+| Id | What | State |
+|----|------|-------|
+| T0 | Fast patch evaluation: vectorised `PartitionPatch.derivatives_many` / `surface_many`, one spline operator across t, PCHIP rows evaluated together, shell graph cached per cut; field helpers evaluate a partition in one call | In review (#148) |
+| T1 | Surface tensors: `SurfaceTensors` (first and second fundamental forms, shape operator, H, K, area element) at nodes, centroids and Gauss points of the curved mesh; offset view through the shifter (outer mould line, cap mid-plane); patch-area and Gauss-Bonnet invariants | To do |
+| T2 | Geometric frames: frame normals oriented to the mesh, reference frames by projecting a global axis (fallback axis on ribs), shared nodal directors, seam rotation check; reference-axis frame and its Darboux vector (initial curvature and twist) | To do |
+| T3 | Exact section tensors: Green's-theorem moments over smooth curves (exact per cubic segment), `SecondMomentTensor` with principal values and axes, `backend="exact"`, thin-wall tensors and Bredt geometric constants | To do (needs L4b curves) |
+| T4 | Shape sensitivities: normal velocity from the SDF, Hadamard derivatives of area, centroid and second moments, frozen-topology shell meshing, node Jacobians, named differentiable parameters | To do |
+| T5 | Metric-tensor sizing: curvature metric from the second fundamental form with an isotropic cap and an aspect bound, metric-quality column, metric-driven chordwise measure, local span refinement at the leading edge (new decision) | To do |
+
 #### Consumer adapter gaps (to do)
 
 Maintainer rule (12 Nov): a consumer hands all of its geometry to the kernel. Anything

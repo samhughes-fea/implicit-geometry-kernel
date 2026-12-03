@@ -86,3 +86,36 @@ def test_bad_inputs():
         PartitionPatch(geo, SKIN_LE, [1.0])
     with pytest.raises(ValueError, match="not on the shell graph"):
         PartitionPatch(geo, "no_such_run", [0.0, 1.0])
+
+
+def test_vectorised_derivatives_and_surface_match_the_single_point_calls():
+    patch = PartitionPatch(_twisted(31), SKIN_LE, np.linspace(0.0, 6.0, 31))
+    ts = np.array([0.0, 0.13, 0.5, 0.77, 1.0])
+    zs = np.array([0.0, 1.1, 2.7, 4.9, 6.0])
+    many = patch.derivatives_many(ts, zs)
+    surf = patch.surface_many(ts, zs)
+    for j, (t, z) in enumerate(zip(ts, zs)):
+        one = patch.derivatives(t, z)
+        for key, value in one.items():
+            assert many[key][j] == pytest.approx(value, abs=1e-12)
+        sp = patch.at(t, z)
+        assert (surf["k1"][j], surf["k2"][j], surf["kind"][j]) == (sp.k1, sp.k2, sp.kind)
+        assert surf["normal"][j] == pytest.approx(sp.normal, abs=1e-12)
+
+
+def test_vectorised_derivatives_on_a_linear_patch():
+    patch = PartitionPatch(_twisted(31), SKIN_LE, np.linspace(0.0, 6.0, 31), z_interp="linear")
+    many = patch.derivatives_many([0.3, 0.6], [1.05, 2.0])
+    assert np.allclose(many["x_zz"][:, :2], 0.0)
+    assert many["x"][1] == pytest.approx(patch(0.6, 2.0), abs=1e-12)
+
+
+def test_points_takes_an_empty_list():
+    patch = PartitionPatch(_cylinder(), SKIN_LE, np.linspace(0.0, 4.0, 3))
+    assert patch.points([], 1.0).shape == (0, 3)
+
+
+def test_a_cut_builds_its_shell_graph_once():
+    cut = _cylinder().section_at(1.0)
+    assert cut.shell_graph() is cut.shell_graph()
+    assert cut.shell_graph(include_solids=False) is not cut.shell_graph()

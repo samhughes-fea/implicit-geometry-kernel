@@ -89,6 +89,8 @@ entries are from a retired repo-root log.
 | [BG-063](#bg-063) | `sheet_intersection` reports crossings that are not there, and never runs on a partition mesh | **Fixed** |
 | [BG-064](#bg-064) | `mid_surface_fold` flags the trailing-edge ridge as a fold | **Fixed** |
 | [BG-065](#bg-065) | Ruled-strip mesh nodes leave the skin mid ring at the nose; its error does not fall with $h$ | **Fixed** |
+| [BG-066](#bg-066) | Partition mesher meshes a web over the whole span when `region_graph` gives it a span window | **Open** (#168) |
+| [BG-067](#bg-067) | A shell-mesh element's stack and eccentricity come from different stations across a thickness step | **Open** (#169) |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
 cylinder cluster, pressure-skin holes, ParaView RGB, IEA 15 wrap, IEA 3.4
@@ -1554,3 +1556,78 @@ $6\times10^{-14}$ mm and the chord-to-arc height is $0.84\varepsilon$ at every $
 (the nose is sized by the sagitta edge down to $h = 0.03$ m).
 `tests/test_mesh_fidelity_bg063_065.py::test_ruled_station_nodes_are_on_the_mid_ring_bg065`. **Fixed.**
 
+## BG-066
+
+**Symptom.** A web given a span window through `geo.region_graph` (a `WebMember`
+with `z0`, `z1`) is meshed root to tip by the partition mesher, which since #113 is
+what `shell_mesh(geo, h=...)` returns. On a 6 m two-web blade (NACA 0024 to 0018,
+`2D-F-LC-0R`, chord 1.0 to 0.6 m, pitch axis 0.3) with `web_1` windowed to
+1.0–4.0 m, `shell_mesh(geo, h=0.25, method="partition")` meshes `shear_web_1` from
+0.0 to 6.0 m. Nothing warns, and the mesh passes `check_shell_mesh`, so a caller
+gets a different structure from the one it described. The ruled mesher starts the
+web at 1.0 m on the same blade but ends it at 5.75 m, not 4.0 m, with two elements
+per bay from 4.0 m on. A blade whose window ends fall on forced stations (the
+consumer case below: 1.0–8.0 m on a 12 m blade) ends correctly on the ruled mesh.
+
+**Evidence.** Found by a parametric shell-model consumer when moving to 0.9.7: its
+partial-span web came back full-span from `method="auto"` (filed as #168, consumer
+gap G22 in the plan). `geo.section_at(z).shell_graph().webs` lists `shear_web_1` at
+z = 0.5, 3.9, 4.1, 5.0 and 5.9 m, so the section itself never drops the web.
+Reproduce: the blade above,
+`geo.region_graph = replace(g, webs=(g.webs[0], replace(g.webs[1], z0=1.0, z1=4.0)))`,
+then compare the z range of `shear_web_1` nodes from both methods.
+
+**Root cause.** Partition mesher: it follows the section (decision 0015), and
+`section_at` does not read `region_graph` web windows. Only the ruled mesher's
+strip templates read them. A caller who gives web positions through
+`web_x_from_pitch` has no other way to say where a web is absent: that law must
+return one value per layout web at every z (`BladeGeometry.__init__` raises
+`layout has 2 webs; got 1 pitch-axis positions`). Only `web_positions` (chord
+fractions, the windIO path) may change its count along the span. Ruled mesher's end
+at 5.75 m: not traced yet.
+
+**Fix.** Open. Intended: a web span window that the section honours (for example
+`web_x_from_pitch` rows that may omit a web where it is absent, or a per-web
+`(z_start, z_end)` on `BladeGeometry`), so `section_at` drops the web outside its
+window and both meshers follow the section, as they do for windIO webs. Workaround:
+`method="ruled"` with the window ends on forced stations, until 0.9.8 removes it.
+
+## BG-067
+
+**Symptom.** A shell-mesh element's `layers` and `layer_thicknesses` can come from one
+station while its `eccentricity` (half the cap stack) comes from another. A consumer
+that writes the element's laminate from the stack and its offset from the
+eccentricity then gets an offset that does not belong to that stack. Blade: as in
+BG-066 with both webs full-span and `spar_cap_thickness = 0.030 - 0.004 floor(z / 1.1)`
+(a cap step every 1.1 m, between mesh stations), `h = 0.25`.
+
+- Partition mesher: in the bays where the cap steps, the 40 cap elements carry a
+  0.030 m cap layer and an eccentricity of 0.014 m. That is the average of the two
+  stations' 0.015 and 0.013, not half of 0.030.
+- Ruled mesher: each element is consistent with itself, but all 60 cap quads in step
+  bays take the tip station's stack and eccentricity, although the docstring of
+  `_ruled_station_queries` says a tie stays on the root station. Which station an
+  element belongs to is not exported, so a consumer has to guess it from the
+  geometry.
+
+**Evidence.** Found by the same consumer as BG-066 (filed as #169, consumer gap G23).
+Its tests check that the laminate offset times the thickness equals half the cap
+plies, and on 0.9.7 they failed by 0.25 mm (partition) and 0.5 mm (ruled).
+Reproduce with the blade above: compare `eccentricity[i]` with
+`0.5 * layer_thicknesses[i][0]` on `spar_cap_*` elements (partition), and the cap
+layer with `spar_cap_thickness(z0)` and `(z1)` in step bays (ruled).
+
+**Root cause.** Partition mesher (`mesh/shell/partition_mesh.py`, skin and web rows):
+`layers` and `layer_thicknesses` are the root run `r0`'s, but `thickness` and
+`eccentricity` are the mean of `r0` and `r1` whenever the partition is the same at
+both stations. Ruled mesher (`_ruled_station_queries`, `mesh/shell/orient.py`): a
+ruled quad has two corners on each station, so its centroid is exactly mid-bay, and
+`tip = |zc - z0| > |z1 - zc|` is decided by floating-point rounding, not by the
+documented tie rule.
+
+**Fix.** Open. Intended: one documented rule, under which an element's shell data are
+its partition's run at one station (the bay root for a quad). That station is
+exposed per element, and `thickness`, `eccentricity`, `layers` and
+`layer_thicknesses` all come from it. Any averaged value goes in its own field.
+Workaround (the consumer's): re-read `section_at(z0).shell_graph()` and take the
+partition's run there, or at `z1` where the partition is absent at `z0`.

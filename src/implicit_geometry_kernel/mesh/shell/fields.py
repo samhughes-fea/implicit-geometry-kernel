@@ -166,6 +166,22 @@ def node_curvature(mesh, geo, *, partition: str, n_t: int = 33,
     return {"k1": k1, "k2": k2, "theta": theta, "kind": kind}
 
 
+def element_normals(mesh) -> np.ndarray:
+    """Unit normal of every element by Newell's method, in the element's node order, ``(n_elements, 3)``."""
+    nodes = np.asarray(mesh.nodes, float)
+    out = np.zeros((len(mesh.elements), 3))
+    for i, conn in enumerate(mesh.elements):
+        p = nodes[list(conn)]
+        q = np.roll(p, -1, axis=0)
+        n = np.array([
+            np.sum((p[:, 1] - q[:, 1]) * (p[:, 2] + q[:, 2])),
+            np.sum((p[:, 2] - q[:, 2]) * (p[:, 0] + q[:, 0])),
+            np.sum((p[:, 0] - q[:, 0]) * (p[:, 1] + q[:, 1])),
+        ])
+        out[i] = n / max(float(np.linalg.norm(n)), 1e-300)
+    return out
+
+
 def node_frame(mesh, geo, *, partition: str, n_t: int = 33, orient: str = "patch") -> dict[str, np.ndarray]:
     """Orthonormal surface frame at each node of one partition, from its analytic patch.
 
@@ -223,8 +239,6 @@ def node_frame(mesh, geo, *, partition: str, n_t: int = 33, orient: str = "patch
         nk = nk / np.linalg.norm(nk, axis=1, keepdims=True)
         a = d["x_t"] / np.linalg.norm(d["x_t"], axis=1, keepdims=True)
         if orient == "mesh":
-            from implicit_geometry_kernel.mesh.shell.frames import element_normals
-
             elnorm = element_normals(mesh)
             acc: dict[int, np.ndarray] = {}
             for i in members:
@@ -584,6 +598,7 @@ __all__ = [
     "area_report",
     "assign_sub_partitions",
     "element_curvature",
+    "element_normals",
     "element_tz",
     "node_curvature",
     "node_frame",

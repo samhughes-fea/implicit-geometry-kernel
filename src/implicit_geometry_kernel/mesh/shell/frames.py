@@ -18,25 +18,9 @@ from typing import Sequence
 
 import numpy as np
 
-from implicit_geometry_kernel.mesh.shell.fields import surface_tensors
+from implicit_geometry_kernel.mesh.shell.fields import element_normals, surface_tensors
 
 _FLAT = ("rib", "tip_closure")
-
-
-def element_normals(mesh) -> np.ndarray:
-    """Unit normal of every element by Newell's method, in the element's node order, ``(n_elements, 3)``."""
-    nodes = np.asarray(mesh.nodes, float)
-    out = np.zeros((len(mesh.elements), 3))
-    for i, conn in enumerate(mesh.elements):
-        p = nodes[list(conn)]
-        q = np.roll(p, -1, axis=0)
-        n = np.array([
-            np.sum((p[:, 1] - q[:, 1]) * (p[:, 2] + q[:, 2])),
-            np.sum((p[:, 2] - q[:, 2]) * (p[:, 0] + q[:, 0])),
-            np.sum((p[:, 0] - q[:, 0]) * (p[:, 1] + q[:, 1])),
-        ])
-        out[i] = n / max(float(np.linalg.norm(n)), 1e-300)
-    return out
 
 
 def _members(mesh, partition: str) -> list[int]:

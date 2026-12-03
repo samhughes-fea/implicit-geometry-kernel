@@ -256,7 +256,16 @@ def so3_checks(axis: Axis, twist_z, twist_deg, z_dense):
     rf = frames_dense
     twist_rate_rmf = np.einsum("ij,ij->i", rf[1:, 0] - rf[:-1, 0], rf[:-1, 1]) / ds
     total_proj = float(np.degrees(np.sum(twist_rate_proj * ds)))
+    # today's construction proper: the twisted chord (cos t, -sin t, 0) projected
+    # normal to the tangent, against RMF turned by t (e1 = cos t u1 - sin t u2)
+    t = np.radians(tw_dense)
+    chord = np.column_stack([np.cos(t), -np.sin(t), np.zeros_like(t)])
+    e3 = frames_dense[:, 2]
+    pc = chord - np.sum(chord * e3, axis=1)[:, None] * e3
+    pc /= np.linalg.norm(pc, axis=1)[:, None]
+    today = np.arctan2(-np.sum(pc * frames_dense[:, 1], axis=1), np.sum(pc * frames_dense[:, 0], axis=1))
     return {
+        "max_err_today_twisted_chord_vs_rmf_twist_deg": float(np.degrees(np.abs(today - t).max())),
         "max_err_geodesic_vs_rmf_twist_deg": float(np.degrees(err_geo.max())),
         "max_err_projected_vs_rmf_deg": float(np.degrees(err_proj.max())),
         "projected_frame_spurious_twist_total_deg": total_proj,

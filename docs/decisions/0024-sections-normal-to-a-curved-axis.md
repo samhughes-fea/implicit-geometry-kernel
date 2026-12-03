@@ -18,9 +18,10 @@ recommended answer to each question at the end). The measurements below come fro
    (RMF, by double reflection) turned about the tangent by the authored twist.
    Its Darboux vector is analytic ([0017](0017-analytic-surface-derivatives.md)):
    bending curvature from the axis law, twist rate from the twist law. Today's
-   `reference_axis_frames` projects the global chord direction onto the normal
-   plane instead. The two are identical when the axis lies in a plane (every
-   public reference blade) and differ when prebend and sweep combine.
+   `reference_axis_frames` projects the twisted chord direction onto the normal
+   plane instead. On a planar axis that shortens the twist to
+   `atan(cos θ tan τ)` (0.008° at most on IEA 15 MW, 0.11° on IEA 22 MW); when
+   prebend and sweep combine it also picks up twist that is in no law.
 4. Rotations are interpolated on SO(3) by log/exp **only where frames are the
    input**: a list of station frames, frame averaging, a later axis-normal
    authoring mode. The authored twist stays a scalar span law
@@ -111,12 +112,17 @@ build.
 
 | | IEA 15 MW | IEA 22 MW | IEA 15 MW + sweep |
 |---|---|---|---|
-| Today's projected frame against RMF + twist | 0 | 0 | up to 0.27° (spurious twist, accumulated root to tip) |
+| Today's projected frame against RMF + twist | 0.008° | 0.11° | 0.27° |
 | Per-bay SO(3) geodesic between station frames against RMF + twist | 0.075° | 0.090° | 0.082° |
 
-On a planar axis the projected chord direction is already rotation-minimising,
-so nothing changes for the reference blades. With prebend and sweep together it
-picks up twist that is not in the twist law. A log/exp geodesic between station
+On a planar axis the projected reference direction is already rotation-minimising;
+the gap there comes from projecting the twisted chord, which turns the twist
+`τ` to `atan(cos θ tan τ)`. It is largest where twist and slope are both large
+(IEA 22 MW near the tip, 5.9° of twist on a 10° slope). With prebend and sweep
+together the projection also picks up twist that is not in the twist law (the
+0.27° is accumulated root to tip). The chord of a normal cut itself lies at
+about `atan(tan τ / cos θ)`: neither frame is the cut's chord, so the frame is a
+stated reference and a consumer turns section tensors by the stated angle. A log/exp geodesic between station
 frames is a different interpolant from "RMF, then the twist law": it spreads
 the twist and the bending turn evenly per bay. The 0.08° to 0.09° gap is small,
 but it would put a second, unauthored twist law into the kernel, hence point 4.
@@ -144,8 +150,9 @@ but it would put a second, unauthored twist law into the kernel, hence point 4.
 (`scripts/snapshots.py`) is straight, and on it the normal cut equals the `z`
 cut to 0.0 m. The API snapshot gains the new names only.
 
-**`reference_axis_frames`.** Unchanged for planar axes. On a non-planar axis its
-`e1` turns by up to 0.27°. As a public function's result changes, it would take
+**`reference_axis_frames`.** Its `e1` turns by 0.008° at most on IEA 15 MW,
+0.11° on IEA 22 MW and 0.27° on the swept variant; on a straight axis it is
+unchanged. As a public function's result changes, it would take
 `frame="projected" | "rmf"` with a `DeprecationWarning` when left out and flip
 to `"rmf"` a release later, as the cosine sampling did (#167).
 

@@ -176,7 +176,7 @@ Convergence on a real section is in [V2](V2_integration_convergence.md).
 | (R8.19) | Cylinder: $K = 0$, $|H| = 1/(2r_m)$; $S = \mathrm{I}^{-1}\mathrm{II}$, $K = \det S$, Euler's formula along $d_1$, $d_2$ | $5\times10^{-4}$ rel. on $H$; $K = 0$ exactly | $5\times10^{-3}$ rel. | `tests/test_surface_tensors.py` |
 | (R8.20) | Cylinder offset inward by 2 mm: $\kappa/(1 - \zeta\kappa)$; area ratio $\det\mu$ against the offset area element | $5\times10^{-4}$ rel.; $10^{-16}$ | $10^{-3}$; $10^{-12}$ | `tests/test_surface_tensors.py` |
 | (R8.21) | Gauss–Bonnet residual on cylinder, twisted skin, cap and web patches; Gauss-point area against run length times span on a cylinder | $10^{-12}$ rad; $1.4\times10^{-5}$ rel. | $10^{-9}$ rad; $10^{-4}$ rel. | `tests/test_surface_tensors.py` |
-| (R8.22) | Oriented normals against element normals on every skin and web element; orthonormal, right-handed; rib fallback to $+x$; smooth skin seams | all agree; $10^{-12}$; exact; $0.36^\circ$ at the leading edge (h = 0.05 m) | dot > 0.9; $10^{-12}$; $2^\circ$ | `tests/test_geometric_frames.py` |
+| (R8.22) | Oriented normals against element normals on every skin and web element; orthonormal, right-handed; rib fallback to the twisted chord ($+x$ with no geometry); smooth skin seams | all agree; $10^{-12}$; exact; $0.36^\circ$ at the leading edge (h = 0.05 m) | dot > 0.9; $10^{-12}$; $2^\circ$ | `tests/test_geometric_frames.py` |
 | (R8.23) | Straight axis, linear twist: $\kappa_0 = (0, 0, 5^\circ/\mathrm{m})$; bent PCHIP axis against $|\mathbf{r}'\times\mathbf{r}''|/|\mathbf{r}'|^3$ | $10^{-9}$ rel. | $10^{-6}$ rel. | `tests/test_geometric_frames.py` |
 
 ### 3.9 R9 · Shell mesh generation

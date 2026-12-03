@@ -83,8 +83,7 @@ def _fixed_bands(rule: Any, airfoil: Any, chord: float, pitch_fraction: float | 
             warnings.warn(
                 "apply_spar_cap_runout: a fixed band anchored on the pitch axis needs "
                 "pitch_fraction to test the band the build clamps; testing it at 0.5c as "
-                "before. pitch_fraction will be required for this anchor in a later "
-                "release (SG-041).",
+                "before. pitch_fraction will be required for this anchor in 0.9.8 (SG-041).",
                 DeprecationWarning,
                 stacklevel=4,
             )

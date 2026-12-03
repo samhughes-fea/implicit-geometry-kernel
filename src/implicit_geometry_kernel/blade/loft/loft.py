@@ -587,7 +587,7 @@ def _split_tip_closure(
         )
     warnings.warn(
         "TransverseMember('tip_closure') is deprecated: every BladeGeometry has a tip closure; "
-        "pass tip_closure=TipClosure(thickness=...) to set its thickness",
+        "pass tip_closure=TipClosure(thickness=...) to set its thickness; the old form goes in 0.9.8",
         DeprecationWarning,
         stacklevel=3,
     )

@@ -12,6 +12,7 @@
 - Faster partition patches (plan T0). `PartitionPatch` evaluates many points at once: new `derivatives_many(t, z)` and `surface_many(t, z)` (vectorised `derivatives` and `at`, each value an array over the points), with the not-a-knot spline across the partition applied as one precomputed operator and the PCHIP rows along the span evaluated together. `derivatives`, `at` and `points` now go through them and agree with the old path to about 1e-11. `SectionCut.shell_graph()` builds its graph once per cut and option and reuses it. `element_curvature`, `node_curvature` and `node_frame` evaluate each partition in one call. On the benchmark blade (`scripts/bench_shell_mesh.py`, h = 0.05 m) `element_curvature` falls from 95 s to 12 s, `node_curvature` plus `node_frame` on every skin and web partition from 217 s to 5 s, and one `at` call from 10 ms to 0.5 ms; 10,000 points through `surface_many` take 0.13 s. Golden numbers unchanged (#148).
 - Smooth section curves from the signed-distance Hessian (plan L4b, decision 0017, R4.32–R4.34, R9.18). New `sdf.SmoothCurve`: a C2 cubic spline through a polyline's own vertices by chord length, ignoring points a cut inserted on a straight segment and split only at corners, with point, tangent, normal and curvature (arrays in, arrays out), Newton closest point, and the signed distance with its analytic gradient and Hessian (`distance`, `distances`); `sdf.distance_hessian` (the Hessian from the principal curvatures at the foot, for curves and surfaces), `sdf.line_field`, and `sdf.intersect_fields`, a Newton solve of two stacked distance fields with analytic gradients. `CurveSampling` is the leave-one-out check of a curve's knots, the section analogue of the span-law check. `PartitionPatch.distance` returns the patch's signed distance, gradient and Hessian. Opt in: `partition_mesh(..., section_curve="spline")` (and `shell_mesh`) puts station nodes on the smooth skin loop and member curves and moves each web foot to where the two curves meet, by Newton on their two distance fields; nodes, elements and skeleton keep their count and order and move by at most the polyline's sagitta (on a circle the radial node error falls from 2.4e-5 m to 2.4e-7 m), `check_junctions` measures against the same curves, a too-sparse loop raises `UnderSampledSection` (`section_sampling="flag"` warns), and `MeshRecipe.section_curve` and the provenance record the choice. The default `"polyline"` mesh and golden numbers are unchanged (#147).
 - The private-name check in `tests/test_consumer_names.py` holds only SHA-256 hashes of the names it bans and hashes each word it reads, so the public test no longer spells out the names it guards.
+- Deprecations now name the release that removes them: the root-imported topology helpers, `TransverseMember("tip_closure")` and `apply_spar_cap_runout` without `pitch_fraction` for a pitch-anchored band all go in 0.9.8, and all three are in the "Currently deprecated" table of [API stability](docs/conventions/api/STABILITY.md). New [naming conventions](docs/conventions/api/NAMING.md) page (words, units, kinds of name, frame notation, one class per layer) and [decision 0022](docs/decisions/0022-frame-maps-of-vectors-are-geometry.md): frame maps of force and moment vectors stay in `frames.tensors` as geometry. Older changelog headings use the `## [X.Y.Z] - date` form.
 
 ## [0.9.6] - 2026-12-02
 
@@ -127,7 +128,7 @@
   checked bodies and no stale ignores. ``compute_section_properties`` is typed
   ``tuple[Any, ...]``: it returns two items, or three with ``with_mesh=True``.
 
-## 0.9.5 (2026-11-21)
+## [0.9.5] - 2026-11-21
 
 - Release note: the ``v0.9.4`` tag and GitHub release point at the 0.9.3
   commit, so they carry 0.9.3 code. 0.9.5 is the first release with the
@@ -157,7 +158,9 @@
 - Workflow: issue-first traceability rules in ``docs/conventions/WORKFLOW.md``;
   the PR template asks for ``Closes #N``.
 
-## 0.9.4 (2026-11-21, tag carries 0.9.3 code; see 0.9.5)
+## [0.9.4] - 2026-11-21
+
+The v0.9.4 tag carries the 0.9.3 code; see 0.9.5.
 
 - Commits: Conventional Commits on ``main`` (``docs/conventions/COMMITS.md``,
   decision 0012); PRs are squash-merged on their title and ``pr-title.yml``
@@ -220,7 +223,7 @@
   release of warnings that the versioning rule asks for. ``mesh.shell_mesh`` the
   function is unchanged.
 
-## 0.9.3 (2026-11-21)
+## [0.9.3] - 2026-11-21
 
 - A web foot whose frozen ``web_y`` was resolved at a thinner skin raises
   ``InfeasibleSectionGeometry`` before the foot search, not after it. The
@@ -367,7 +370,7 @@
 - ``docs/REFACTOR_PLAN.md`` lists the geometry a consumer adapter still has to
   do itself, as kernel to-dos (G1 to G18).
 
-## 0.9.2 (2026-11-11)
+## [0.9.2] - 2026-11-11
 
 - ``ShellMesh`` element normals follow one rule per surface: out of the
   section on the skin (consistent across every shared skin edge), towards the
@@ -433,7 +436,7 @@
   ``fill_rib_cells``, ``mesh_rib_cells(_many)``) warn ``DeprecationWarning``;
   use ``mesh.shell_mesh``. They stay for comparison studies.
 
-## 0.9.1 (2026-11-11)
+## [0.9.1] - 2026-11-11
 
 - ``SectionCut.mid_surface()`` docstring: a capped run stays on the skin
   mid-surface (since 0.7.0; 0.2.0 moved it to the stack's mid-surface).
@@ -467,7 +470,7 @@
   3.11 and 3.13; a weekly ``tool-drift`` workflow tries the newest releases.
   Fixed the numpy-typing errors those releases report.
 
-## 0.9.0 (2026-11-10)
+## [0.9.0] - 2026-11-10
 
 ### Breaking
 
@@ -574,7 +577,7 @@ Moving from 0.2.x? Follow [`docs/MIGRATING.md`](docs/MIGRATING.md).
   ``station_family``; ``examples/demos/section`` hosts assemble through
   ``SectionGeometry``.
 
-## 0.8.2
+## [0.8.2]
 
 - Family **C** pad 0 is stored as ``spar_cap_*_0`` in the unrotated pad dict.
   Constructive union is indexed pads only; the canonical label stays the merged
@@ -582,7 +585,7 @@ Moving from 0.2.x? Follow [`docs/MIGRATING.md`](docs/MIGRATING.md).
 - Mapped loft strips resample unmatched station polylines to a shared vertex
   count and omit collapsed or non-finite faces (example 09 3-D autoscale).
 
-## 0.8.1
+## [0.8.1]
 
 - Family **C** constructive cap union includes pad 0 (stored under the
   canonical surface label). Hybrid ``2C-CN-LC-0R`` ``spar_cap_suction_surface``
@@ -590,12 +593,12 @@ Moving from 0.2.x? Follow [`docs/MIGRATING.md`](docs/MIGRATING.md).
   extra pad. Quadtree occupancy was already the pad union; hybrid parity for
   C-family wall solids uses the same tight tolerance as the other families.
 
-## 0.8.0
+## [0.8.0]
 
 - Breaking: ``apply_shapely`` is removed. Use ``apply_clip``. The name was a
   deprecated alias in 0.7.0.
 
-## 0.7.0
+## [0.7.0]
 
 - Breaking: layout codes need web anchoring and rib count. ``"2D-F"`` is
   rejected; write ``"2D-F-LC-0R"`` (or ``-LE-`` / ``-PA-``, and ``nR`` ribs).
@@ -792,7 +795,7 @@ Moving from 0.2.x? Follow [`docs/MIGRATING.md`](docs/MIGRATING.md).
   down-only layers (`contract` ← `sdf` / `integration` / `frames` ←
   `structure` ← `section` ← `blade` ← `extract`).
 
-## 0.6.0
+## [0.6.0]
 
 - Breaking: 0.5.x deprecation aliases are gone. Removed dual names
   (`CellLoop`, `SpanWeb`, `SectionGeometryRunner`, `station_at`,
@@ -869,7 +872,7 @@ Moving from 0.2.x? Follow [`docs/MIGRATING.md`](docs/MIGRATING.md).
 - CI: mypy on `src/implicit_geometry_kernel`, a consumer-name grep on `src/` and
   `tests/`, and `py.typed`. Branch protection on `main` requires the test jobs.
 
-## 0.5.0
+## [0.5.0]
 
 - Package version is `0.5.0`. `SpanWeb` remains an alias of `ShearWeb` until 0.6.0.
 
@@ -985,7 +988,7 @@ Moving from 0.2.x? Follow [`docs/MIGRATING.md`](docs/MIGRATING.md).
   shared the name is now `ShearWebComponent`.
 - Lint: two unused imports in tests (CI was red on 0.4.0).
 
-## 0.4.0
+## [0.4.0]
 
 - README names the public contract: two input tracks (parametric vs windIO) into
   one assembler; `BladeGeometry` interpolates along span then calls
@@ -1008,7 +1011,7 @@ Moving from 0.2.x? Follow [`docs/MIGRATING.md`](docs/MIGRATING.md).
 - Fixed: `frames.transform_second_moments_S_to_B` (and `_B_to_S`) gave the wrong sign to
   the Ixy term of `Ixx_B`, so Ixx + Iyy was not invariant under twist.
 
-## 0.3.0
+## [0.3.0]
 
 Removed the deprecated import paths listed in 0.2.x (`blade_geometry`,
 `section_geometry`, `frames.section_frames`, and the section shims
@@ -1016,7 +1019,7 @@ Removed the deprecated import paths listed in 0.2.x (`blade_geometry`,
 `recipes.sdf_ir`). Offset math lives under `section.midlines`; G-POLY may
 import that leaf. Public docs prefer `Airfoil.to_sdf()` and `SpanWeb`.
 
-## 0.2.0
+## [0.2.0]
 
 The kernel is now the geometry of blade and wing cross-sections only, regrouped into
 `blade`, `section`, `sdf`, `frames`, `integration` and `contract`. See
@@ -1038,7 +1041,7 @@ The kernel is now the geometry of blade and wing cross-sections only, regrouped 
   from 331 files to about 120.
 - Matplotlib is only needed for the sibling `plotting` package; the kernel imports without it.
 
-## 0.1.0 (29 October 2026)
+## [0.1.0] - 2026-10-29
 
 - Split out of [composite-laminate-fea](https://github.com/samhughes-fea/composite-laminate-fea)
   with its history. The package was `blade_geometry_model` there and is now

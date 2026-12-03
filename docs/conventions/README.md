@@ -16,6 +16,7 @@ The pages below are the kernel's own, and add to the standard.
 |---|---|
 | [RELEASING.md](RELEASING.md) | Version line 0.9.x, changelog headings, release history |
 | [api/STABILITY.md](api/STABILITY.md) | What is public in the kernel; currently deprecated names |
+| [api/NAMING.md](api/NAMING.md) | How public names are spelled: words, units, kinds of name, frame notation |
 | [api/API_STANDARDS.md](api/API_STANDARDS.md) | Worker runners (`SectionGeometry.execute`) |
 | [TYPING.md](TYPING.md) | Which package is at which mypy level, and what is next |
 | [MODULE_ARCHITECTURE_STANDARDS.md](MODULE_ARCHITECTURE_STANDARDS.md) | The kernel's import layers, extras, dependencies |

@@ -42,5 +42,10 @@ bug-log entry.
 
 | Name | Use instead | Goes in |
 |------|-------------|---------|
-| Rare topology helpers imported from the package root | `implicit_geometry_kernel.blade` / `blade.topology` | announced in a later 0.9.x |
+| The 17 topology helpers imported from the package root (`TopologyDiff`, `ShellRun`, `partition_edge_curve`, ...; the list is `_DEPRECATED_ROOT` in `__init__.py`) | `implicit_geometry_kernel.blade` / `blade.topology` | 0.9.8 |
+| `TransverseMember("tip_closure")` at the tip | `BladeGeometry(tip_closure=TipClosure(thickness=...))` | 0.9.8 |
+| `apply_spar_cap_runout` without `pitch_fraction` for a band anchored on the pitch axis (SG-041) | pass `pitch_fraction` (required for that anchor) | 0.9.8 |
 | `mesh.shell.fields.node_frame` without `orient` (patch sense) | pass `orient="patch"` to keep it, or `orient="mesh"` (the new default) | default changes in 0.9.8 |
+
+A row stays until the release in "Goes in" removes it. Every deprecated path
+warns with a `DeprecationWarning` that names that release.

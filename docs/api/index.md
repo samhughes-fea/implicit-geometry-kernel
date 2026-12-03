@@ -8,6 +8,7 @@ says what is public and how a public name is retired. The [glossary](../glossary
 :maxdepth: 1
 
 ../conventions/api/STABILITY
+../conventions/api/NAMING
 top_level
 blade
 section

@@ -423,6 +423,33 @@ the uniform-$x$ sampling leaves the leading edge under-resolved for any curve
 through those points, which limits both backends to about second order there.
 Labels with no polygon (inserts) stay on the quadtree, as in (R7.14).
 
+### 3.13 Sensitivities of clipped labels
+
+A label of the green backend is bounded by arcs and cuts, and a parameter $p$
+(a thickness, the twist, a web position) moves both: arcs with their offset depth,
+cuts with their recipe. The label's own field $\phi_\ell(\mathbf x; p)$ vanishes on
+the same polygon, so its normal velocity (R7.19) holds on every piece at once.
+Summed over the tagged pieces $\mathbf X_k(u)$ of Section 3.12,
+
+\begin{equation*}
+\frac{\mathrm d}{\mathrm dp}\int_{\Omega_\ell} f\,\mathrm dA
+= \sum_k \int_0^1 f(\mathbf X_k)\,
+V_n(\mathbf X_k)\,\Big|\frac{\partial\mathbf X_k}{\partial u}\Big|\,\mathrm du,
+\qquad
+V_n = -\frac{\partial\phi_\ell/\partial p}{|\nabla\phi_\ell|},
+\tag{R7.21}
+\end{equation*}
+
+for $f = 1, x, y, x^2, y^2, xy$, carried through (R7.7) by `tensor_sensitivity`.
+Nothing is clipped again and nothing is remeshed: the section is rebuilt only at
+$p \pm \delta$ to difference the field at the quadrature points. A zero-width spike
+left by the Booleans adds no area but would count its two sides twice in (R7.21),
+so it is dropped before tagging. On the 2D-F section at 161 points, against central
+differences of the green backend's own values, the derivatives in skin, cap and web
+thickness meet area and second moments to $2\times10^{-4}$ of the largest
+derivative and centroids to 3 % (the skins' trailing-edge tip); the twist
+derivatives meet them to $2\times10^{-2}$ of each label's area and moments.
+
 ## 4. Algorithm
 
 Properties of one section (`compute_section_properties`, backend `"hybrid"`):
@@ -460,6 +487,7 @@ Backend `"green"` replaces steps 2 and 3:
 | (R7.18) | `integration.green.thin_wall_tensors` |
 | (R7.19) | `sdf.sensitivity.shape_velocity`; `integration.green.moment_sensitivity`, `tensor_sensitivity` |
 | (R7.20), backend `"green"` | `integration.offset_boundary.OffsetFamily`, `BoundaryTagger`, `BoundaryPath`; `section.properties.green.green_section_properties`, `label_boundary_paths`; `section.boundary.record_offsets` |
+| (R7.21) | `section.properties.green.section_property_sensitivity`; `integration.offset_boundary` (spike removal) |
 | (R7.14), algorithm | `section.properties.compute.compute_section_properties`, `_compute_hybrid`; `section.boundary.labels.classify_property_labels`; `section.properties.area_mesh.section_properties_via_quadtree` |
 
 ## 6. Limits

@@ -47,7 +47,7 @@ from __future__ import annotations
 import warnings
 
 from collections import OrderedDict
-from typing import TYPE_CHECKING, Optional, Sequence, Union
+from typing import TYPE_CHECKING, Any, Optional, Sequence, Union
 
 import numpy as np
 
@@ -240,6 +240,7 @@ class BladeGeometry(LoftCutMixin, LoftFieldsMixin, LoftLayoutMixin):
     ):
         from implicit_geometry_kernel.catalogue import resolve_system_type
 
+        self._inputs = {k: v for k, v in locals().items() if k not in ("self", "resolve_system_type")}
         self.stations = tuple(sorted(stations, key=lambda s: s.z))
         if len(self.stations) < 2:
             raise ValueError("a blade needs at least two stations")
@@ -515,6 +516,18 @@ class BladeGeometry(LoftCutMixin, LoftFieldsMixin, LoftLayoutMixin):
                 tip_closure=self.tip_closure,
             ),
         )
+
+    @property
+    def inputs(self) -> dict[str, Any]:
+        """The arguments this blade was built from, by name (a copy)."""
+        return dict(self._inputs)
+
+    def with_inputs(self, **changes: Any) -> "BladeGeometry":
+        """A new blade built from this one's arguments with ``changes`` applied."""
+        unknown = set(changes) - set(self._inputs)
+        if unknown:
+            raise TypeError(f"unknown BladeGeometry arguments: {sorted(unknown)}")
+        return type(self)(**{**self._inputs, **changes})
 
     @property
     def tip_closure_z(self) -> float:

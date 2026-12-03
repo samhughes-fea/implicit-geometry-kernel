@@ -427,6 +427,14 @@ web feet stay on the skin run. Nodes go back on the cut's polyline
 mid-lines, so a mesh made with `section_curve="spline"` (Section 3.13) is
 morphed as its polyline twin.
 
+The parameter $p$ is any named scalar input of the blade (`blade.parameters`): a
+constant skin, cap or web thickness, or one station's chord, twist, pitch axis,
+span position or offset. `blade_family(geo, name)` is $p \mapsto$ the blade with
+that one input changed, the form `node_jacobian` takes. On the skin
+$|\partial\mathbf{X}/\partial t_\mathrm{skin}| = 1/2$ away from the trailing edge,
+as the mid-surface lies $t/2$ inside the outer mould line (R6); it is larger where
+the trailing edge retreats.
+
 ### 3.15 Curvature metric and metric quality
 
 A flat edge $\mathbf{e}$ on the surface lies off it by about
@@ -497,7 +505,7 @@ does not yet place nodes by it.
 | (R9.13) | `mesh.shell.orient._oriented` |
 | (R9.14) | `mesh.shell.invariants.check_shell_mesh`, `assert_shell_mesh`, `check_junctions`, `junction_offsets`, `check_skeleton` |
 | (R9.16) | `mesh.shell.partition_mesh.junction_edge`, `_foot_phi`, `_cone_cap`, `_end_cap`, `_StationLoop.refine_at` |
-| (R9.19) | `mesh.shell.morph.morph_mesh`, `node_jacobian` |
+| (R9.19) | `mesh.shell.morph.morph_mesh`, `node_jacobian`; `blade.parameters.available_parameters`, `parameter_value`, `with_parameter`, `blade_family`; `BladeGeometry.inputs`, `with_inputs` |
 | (R9.20) | `mesh.shell.sizing.curvature_metric`, `CurvatureMetric`, `metric_quality` |
 | (R9.17) | `mesh.shell.partition_mesh._band_t`, `_breakpoints`; `structure.SubPartition.t_window`; `blade.foot_bands.foot_sub_partitions` |
 | (R9.15) | `mesh.shell.spanwise._span_edges`, `_sagitta_pending`, `_freeze_sagitta`; `mesh.shell.shell_mesh._shell_mesh_body` |

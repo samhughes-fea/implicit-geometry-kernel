@@ -1224,7 +1224,7 @@
  "implicit_geometry_kernel.mesh.MeshRunQuality": {
   "kind": "class",
   "members": {},
-  "signature": "(partition: 'str', n: 'int', aspect_min: 'float', aspect_max: 'float', jacobian_min: 'float', jacobian_max: 'float', inverted: 'int', skew_min: 'float' = 0.0, skew_max: 'float' = 0.0, angle_min: 'float' = 0.0, angle_max: 'float' = 0.0, volume_ratio_max: 'float' = 1.0, warp_max: 'float' = 0.0) -> None"
+  "signature": "(partition: 'str', n: 'int', aspect_min: 'float', aspect_max: 'float', jacobian_min: 'float', jacobian_max: 'float', inverted: 'int', skew_min: 'float' = 0.0, skew_max: 'float' = 0.0, angle_min: 'float' = 0.0, angle_max: 'float' = 0.0, volume_ratio_max: 'float' = 1.0, warp_max: 'float' = 0.0, scaled_jacobian_min: 'float' = 1.0, condition_max: 'float' = 1.0) -> None"
  },
  "implicit_geometry_kernel.mesh.QuadraticShellMesh": {
   "kind": "class",
@@ -1302,7 +1302,7 @@
  },
  "implicit_geometry_kernel.mesh.quadratic_shell_mesh": {
   "kind": "function",
-  "signature": "(mesh: 'ShellMesh', geo, *, n_t: 'int' = 33, tol: 'float' = 1e-06) -> 'QuadraticShellMesh'"
+  "signature": "(mesh: 'ShellMesh', geo, *, n_t: 'int' = 33, tol: 'float' = 1e-06, strict: 'bool' = False) -> 'QuadraticShellMesh'"
  },
  "implicit_geometry_kernel.mesh.run_mesh_health": {
   "kind": "function",

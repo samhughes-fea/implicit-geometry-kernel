@@ -42,6 +42,8 @@ from typing import Sequence
 
 import numpy as np
 
+from implicit_geometry_kernel.mesh.quality.shape import _QUAD8_D, _TRI6_D
+
 JACOBIAN_DTYPE = np.dtype([("scaled_jacobian", float), ("condition", float)])
 """One row per element: smallest scaled Jacobian and largest condition number."""
 
@@ -170,8 +172,6 @@ def curved_jacobian_quality(nodes: np.ndarray, elements: Sequence[Sequence[int]]
     numpy.ndarray
         One :data:`JACOBIAN_DTYPE` row per element.
     """
-    from implicit_geometry_kernel.mesh.shell.quadratic import _QUAD8_D, _TRI6_D
-
     nodes = np.asarray(nodes, float).reshape(-1, 3)
     out = _empty(len(elements))
     for size, n_corner, derivs in ((8, 4, _QUAD8_D), (6, 3, _TRI6_D)):

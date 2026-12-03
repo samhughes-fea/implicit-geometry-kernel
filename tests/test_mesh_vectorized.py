@@ -5,7 +5,7 @@ import numpy as np
 from implicit_geometry_kernel.mesh.fill.delaunay import _edge_clearance, _smooth_interior
 from implicit_geometry_kernel.mesh.fill import triangulate_ring
 from implicit_geometry_kernel.mesh.fill import points_in_ring
-from implicit_geometry_kernel.mesh.quality import QUALITY_DTYPE, element_quality
+from implicit_geometry_kernel.mesh.quality import QUALITY_DTYPE, element_quality, linear_jacobian_quality
 from implicit_geometry_kernel.mesh.quality.metrics import (
     _cell_area,
     _corner_angles,
@@ -98,7 +98,13 @@ def _quality_rows(nodes, elements, thickness):
             0.0,
             1.0,
             _warp(p),
+            0.0,
+            0.0,
         )
+        # one element at a time, so the grouped array path is checked against it
+        row = linear_jacobian_quality(p, [tuple(range(len(p)))])[0]
+        table["scaled_jacobian"][i] = row["scaled_jacobian"]
+        table["condition"][i] = row["condition"]
     volume = area * thickness
     table["shell_volume"] = volume
     table["volume_ratio"] = _volume_ratio(elements, volume)

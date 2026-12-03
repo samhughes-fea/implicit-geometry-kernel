@@ -16,7 +16,7 @@ def _prismatic(twist=0.0, offset=(0.0, 0.0)):
 
 def _cut(stations=None, z=1.0, layout="2D-F-LC-0R", **kw):
     options = dict(
-        pivot_fraction=0.3,
+        pitch_axis=0.3,
         spar_cap_thickness=0.008,
         shear_web_thickness=0.002,
         web_positions=(0.18, 0.48),
@@ -84,7 +84,7 @@ def test_ellipse_to_naca_morph_follows_smoothstep_blend():
         Station(0.0, 2.0, ellipse, pitch_axis=0.5),
         Station(10.0, 1.0, naca, pitch_axis=0.3),
     ]
-    geo = BladeGeometry(stations, "2D-F-LC-0R", 0.004, spar_cap_thickness=0.008, shear_web_thickness=0.004, pivot_fraction=0.3)
+    geo = BladeGeometry(stations, "2D-F-LC-0R", 0.004, spar_cap_thickness=0.008, shear_web_thickness=0.004, pitch_axis=0.3)
     x = 0.5 * (1.0 - np.cos(np.linspace(0.0, np.pi, geo.n_airfoil_points)))
     *_, (_x, upper, lower) = geo.interpolate(2.5)
     w = 0.25
@@ -100,7 +100,7 @@ def test_ellipse_to_naca_morph_follows_smoothstep_blend():
 def test_naca_to_naca_hits_station_thickness():
     a, b = Airfoil.naca4("0024"), Airfoil.naca4("0012")
     stations = [Station(0.0, 2.0, a, pitch_axis=0.3), Station(10.0, 1.0, b, pitch_axis=0.3)]
-    geo = BladeGeometry(stations, "2D-F-LC-0R", 0.004, spar_cap_thickness=0.008, shear_web_thickness=0.004, pivot_fraction=0.3)
+    geo = BladeGeometry(stations, "2D-F-LC-0R", 0.004, spar_cap_thickness=0.008, shear_web_thickness=0.004, pitch_axis=0.3)
     *_, (_x, u0, l0) = geo.interpolate(0.0)
     *_, (_x, u1, l1) = geo.interpolate(10.0)
     assert float(np.max(u0 - l0)) == pytest.approx(a.max_thickness, rel=0.05)
@@ -112,7 +112,7 @@ def test_interpolate_keeps_sharp_te_a_point():
         Station(0.0, 2.0, Airfoil.ellipse(1.0), pitch_axis=0.5),
         Station(10.0, 1.0, Airfoil.naca4("0012"), pitch_axis=0.3),
     ]
-    geo = BladeGeometry(stations, "2D-F-LC-0R", 0.004, spar_cap_thickness=0.008, shear_web_thickness=0.004, pivot_fraction=0.3)
+    geo = BladeGeometry(stations, "2D-F-LC-0R", 0.004, spar_cap_thickness=0.008, shear_web_thickness=0.004, pitch_axis=0.3)
     *_, (_x, upper, lower) = geo.interpolate(5.0)
     assert abs(float(upper[-1]) - float(lower[-1])) < 1e-6
 
@@ -123,7 +123,7 @@ def test_interpolate_preserves_blunt_te_gap():
         Station(0.0, 2.0, blunt, pitch_axis=0.3),
         Station(10.0, 1.0, blunt, pitch_axis=0.3),
     ]
-    geo = BladeGeometry(stations, "2D-F-LC-0R", 0.004, spar_cap_thickness=0.008, shear_web_thickness=0.004, pivot_fraction=0.3)
+    geo = BladeGeometry(stations, "2D-F-LC-0R", 0.004, spar_cap_thickness=0.008, shear_web_thickness=0.004, pitch_axis=0.3)
     *_, (_x, upper, lower) = geo.interpolate(5.0)
     assert abs(float(upper[-1]) - float(lower[-1])) == pytest.approx(0.04, rel=0.15)
 
@@ -131,7 +131,7 @@ def test_interpolate_preserves_blunt_te_gap():
 def test_taper_interpolates_chord_twist_and_offset():
     stations = [Station(0.0, 2.0, AIRFOIL, pitch_axis=0.3),
                 Station(10.0, 1.0, AIRFOIL, twist=10.0, pitch_axis=0.3, offset=(0.0, 0.2))]
-    geo = BladeGeometry(stations, "2D-F-LC-0R", 0.004, spar_cap_thickness=0.008, shear_web_thickness=0.004, pivot_fraction=0.3)
+    geo = BladeGeometry(stations, "2D-F-LC-0R", 0.004, spar_cap_thickness=0.008, shear_web_thickness=0.004, pitch_axis=0.3)
     mid = geo.section_at(5.0)
     assert (mid.chord, mid.twist, *mid.offset) == pytest.approx((1.5, 5.0, 0.0, 0.1))
     root, tip = geo.section_at(0.0), geo.section_at(10.0)
@@ -145,7 +145,7 @@ def test_taper_interpolates_chord_twist_and_offset():
 def test_fixed_web_offsets_drop_a_web_that_no_longer_fits():
     stations = [Station(0.0, 2.0, AIRFOIL, pitch_axis=0.3), Station(10.0, 1.0, AIRFOIL, pitch_axis=0.3)]
     geo = BladeGeometry(stations, "2D-F-LC-0R", 0.004, spar_cap_thickness=0.008, shear_web_thickness=0.004,
-                        web_offsets=(0.4, 1.2), pivot_fraction=0.3)
+                        web_offsets=(0.4, 1.2), pitch_axis=0.3)
     root, tip = geo.section_at(0.0), geo.section_at(10.0)
     assert len(root.walls_of("web")) == 2 and root.dropped_webs == ()
     assert len(tip.walls_of("web")) == 1 and len(tip.dropped_webs) == 1
@@ -156,16 +156,16 @@ def test_fixed_web_offsets_drop_a_web_that_no_longer_fits():
 
 def test_thickness_as_a_function_of_span():
     stations = _prismatic()
-    cut = section_at(stations, 3.0, "2D-F-LC-0R", lambda z: 0.002 + 0.001 * z, pivot_fraction=0.3,
+    cut = section_at(stations, 3.0, "2D-F-LC-0R", lambda z: 0.002 + 0.001 * z, pitch_axis=0.3,
                      spar_cap_thickness=0.008, shear_web_thickness=0.004)
     assert [w.thickness for w in cut.walls_of("skin")] == pytest.approx([0.005] * 6)
 
 
 def test_bad_options():
     with pytest.raises(ValueError):
-        BladeGeometry(_prismatic(), "2D-F-LC-0R", 0.003, web_positions=(0.2, 0.5), web_offsets=(0.2, 0.5), pivot_fraction=0.3)
+        BladeGeometry(_prismatic(), "2D-F-LC-0R", 0.003, web_positions=(0.2, 0.5), web_offsets=(0.2, 0.5), pitch_axis=0.3)
     with pytest.raises(ValueError):
-        BladeGeometry(_prismatic(), "2D-F-LC-0R", 0.003, web_offsets=(0.2,), pivot_fraction=0.3)
+        BladeGeometry(_prismatic(), "2D-F-LC-0R", 0.003, web_offsets=(0.2,), pitch_axis=0.3)
 
 
 def test_mid_surface_graph(cut):
@@ -190,7 +190,7 @@ def test_oml_polyline_closed_and_contains_skin():
     from implicit_geometry_kernel.section.boundary import LineString, OPS, Polygon
 
     geo = BladeGeometry(_prismatic(), "2D-F-LC-0R", 0.003, spar_cap_thickness=0.008, shear_web_thickness=0.002,
-                        web_positions=(0.18, 0.48), pivot_fraction=0.3)
+                        web_positions=(0.18, 0.48), pitch_axis=0.3)
     z = 1.0
     oml = geo.oml_polyline(z)
     assert oml.shape[1] == 3
@@ -211,11 +211,11 @@ def test_span_tables_override_station_scalars_not_airfoils():
         stations, "2D-F-LC-0R", 0.004, spar_cap_thickness=0.008, shear_web_thickness=0.004,
         chord=(z, np.array([2.0, 2.0, 1.0])),
         twist=(z, np.array([0.0, 0.0, 10.0])),
-        offset=(z, np.array([[0.0, 0.0], [0.4, 0.0], [0.0, 0.2]])), pivot_fraction=0.3)
+        offset=(z, np.array([[0.0, 0.0], [0.4, 0.0], [0.0, 0.2]])), pitch_axis=0.3)
     chord, twist, pitch, offset, _ = geo.interpolate(5.0)
     assert (chord, twist, *offset) == pytest.approx((2.0, 0.0, 0.4, 0.0))
     assert pitch == pytest.approx(0.3)
-    plain = BladeGeometry(stations, "2D-F-LC-0R", 0.004, spar_cap_thickness=0.008, shear_web_thickness=0.004, pivot_fraction=0.3)
+    plain = BladeGeometry(stations, "2D-F-LC-0R", 0.004, spar_cap_thickness=0.008, shear_web_thickness=0.004, pitch_axis=0.3)
     assert plain.interpolate(5.0)[0] == pytest.approx(1.5)
     cut = geo.section_at(5.0)
     assert cut.chord == pytest.approx(2.0)
@@ -224,7 +224,7 @@ def test_span_tables_override_station_scalars_not_airfoils():
 
 def test_bad_span_table():
     with pytest.raises(ValueError, match="chord"):
-        BladeGeometry(_prismatic(), "2D-F-LC-0R", 0.003, chord=([0.0], [1.0]), pivot_fraction=0.3)
+        BladeGeometry(_prismatic(), "2D-F-LC-0R", 0.003, chord=([0.0], [1.0]), pitch_axis=0.3)
 
 
 def test_span_scalars_are_linear_between_stations():
@@ -234,7 +234,7 @@ def test_span_scalars_are_linear_between_stations():
         Station(10.0, 1.0, AIRFOIL, pitch_axis=0.3),
     ]
     geo = BladeGeometry(stations, "2D-F-LC-0R", 0.004, spar_cap_thickness=0.008, shear_web_thickness=0.004,
-                        pivot_fraction=0.3)
+                        pitch_axis=0.3)
     for z, c in ((0.0, 2.0), (5.0, 1.2), (10.0, 1.0)):
         assert geo.interpolate(z)[0] == pytest.approx(c)
     assert geo.interpolate(2.5)[0] == pytest.approx(1.6)
@@ -243,7 +243,7 @@ def test_span_scalars_are_linear_between_stations():
 def test_pivot_fraction_is_s_frame_origin():
     """BladeGeometry.pivot_fraction is the XY stacking point and the S origin."""
     stations = _prismatic(twist=0.0)
-    geo = BladeGeometry(stations, "0A-LC-0R", 0.003, pivot_fraction=0.40)
+    geo = BladeGeometry(stations, "0A-LC-0R", 0.003, pitch_axis=0.40)
     assert geo.interpolate(1.0)[2] == pytest.approx(0.40)
     oml = geo.oml_polyline(1.0)
     assert float(oml[:, 0].min()) == pytest.approx(-0.40, abs=2e-3)
@@ -254,8 +254,8 @@ def test_pivot_fraction_is_s_frame_origin():
 def test_pivot_fraction_moves_the_twist_axis():
     stations = _prismatic(twist=20.0)
     kw = dict(spar_cap_thickness=0.008, shear_web_thickness=0.002)
-    a = BladeGeometry(stations, "2D-F-LC-0R", 0.003, pivot_fraction=0.25, **kw)
-    b = BladeGeometry(stations, "2D-F-LC-0R", 0.003, pivot_fraction=0.333, **kw)
+    a = BladeGeometry(stations, "2D-F-LC-0R", 0.003, pitch_axis=0.25, **kw)
+    b = BladeGeometry(stations, "2D-F-LC-0R", 0.003, pitch_axis=0.333, **kw)
     assert not np.allclose(a.oml_polyline(2.0), b.oml_polyline(2.0), atol=1e-6)
 
 
@@ -270,6 +270,14 @@ def test_pivot_fraction_conflicts_with_pitch_axis_table():
         )
 
 
+def test_pivot_fraction_is_a_deprecated_name_for_pitch_axis():
+    kw = dict(spar_cap_thickness=0.008, shear_web_thickness=0.002)
+    with pytest.warns(DeprecationWarning, match="pivot_fraction goes in 0.9.8"):
+        old = BladeGeometry(_prismatic(), "2D-F-LC-0R", 0.003, pivot_fraction=0.3, **kw)
+    new = BladeGeometry(_prismatic(), "2D-F-LC-0R", 0.003, pitch_axis=0.3, **kw)
+    assert np.allclose(old.oml_polyline(2.0), new.oml_polyline(2.0))
+
+
 def test_cut_keeps_parent_concept_when_webs_drop():
     """LE freeze drops webs; the cut is still the authored 5D concept."""
     stations = [
@@ -278,7 +286,7 @@ def test_cut_keeps_parent_concept_when_webs_drop():
     ]
     geo = BladeGeometry(
         stations, "5D-F-LE-0R", 0.001,
-        spar_cap_thickness=0.005, shear_web_thickness=0.004, pivot_fraction=0.3,
+        spar_cap_thickness=0.005, shear_web_thickness=0.004, pitch_axis=0.3,
     )
     cut = geo.section_at(10.0)
     assert cut.layout == "5D-F-LE-0R"
@@ -288,8 +296,8 @@ def test_cut_keeps_parent_concept_when_webs_drop():
     assert max(cut.dropped_web_indices) <= 4
 
 
-def test_missing_pivot_fraction_raises():
-    with pytest.raises(TypeError, match="pivot_fraction is required"):
+def test_missing_pitch_axis_raises():
+    with pytest.raises(TypeError, match="pitch_axis is required"):
         BladeGeometry(_prismatic(), "0A-LC-0R", 0.003)
 
 
@@ -302,7 +310,7 @@ def test_prismatic_loft_reproduces_its_sections():
     af = Airfoil.naca4("0024")
     stations = [Station(0.0, 1.0, af, pitch_axis=0.3), Station(4.0, 1.0, af, pitch_axis=0.3)]
     blade = BladeGeometry(stations, "2D-F-LC-0R", 0.003, spar_cap_thickness=0.008,
-                          shear_web_thickness=0.002, web_positions=(0.18, 0.48), pivot_fraction=0.3)
+                          shear_web_thickness=0.002, web_positions=(0.18, 0.48), pitch_axis=0.3)
     root = {str(w.label): np.asarray(w.points)[:, :2] for w in blade.section_at(0.0).walls}
     for z in (4.0 / 3.0, 8.0 / 3.0):
         for w in blade.section_at(z).walls:

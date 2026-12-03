@@ -16,7 +16,7 @@ moments of area, a wall depth, and the spanwise coordinate. It also relates the
    suction side, both scaled by the chord $c$ {cite:p}`abbott1959`. They are not a
    structural frame.
 2. **Station frame S**: origin on the pitch axis, which lies on the chord line at
-   $x_c = f c$, with $f$ the pitch-axis fraction (`pivot_fraction`). The unit vector
+   $x_c = f c$, with $f$ the pitch-axis fraction (`pitch_axis`). The unit vector
    $\mathbf{e}_{X_S}$ is normal to the chord towards the suction side (flapwise),
    $\mathbf{e}_{Y_S}$ lies along the chord towards the TE (chordwise), and
    $\mathbf{e}_{Z}$ points along the span from root to tip. S carries no twist: the

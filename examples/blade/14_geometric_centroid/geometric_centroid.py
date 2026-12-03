@@ -46,7 +46,7 @@ def _loft() -> BladeGeometry:
     ]
     return BladeGeometry(
         stations, layout="2D-F-LC-0R", skin_thickness=0.004,
-        spar_cap_thickness=0.012, shear_web_thickness=0.006, pivot_fraction=0.3,
+        spar_cap_thickness=0.012, shear_web_thickness=0.006, pitch_axis=0.3,
     )
 
 

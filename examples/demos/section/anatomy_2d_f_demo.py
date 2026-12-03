@@ -318,7 +318,7 @@ def main(argv: list[str] | None = None) -> int:
             Station(1.0, float(args.chord), Airfoil.naca4(args.naca), pitch_axis=0.3),
         ],
         _LAYOUT_KEY,
-        pivot_fraction=0.3,
+        pitch_axis=0.3,
         skin_thickness=_SKIN_THICKNESS_M,
         spar_cap_thickness=_SPAR_CAP_THICKNESS_M,
         shear_web_thickness=_SHEAR_WEB_THICKNESS_M,

@@ -4,14 +4,8 @@ from pathlib import Path
 
 import numpy as np
 
-from implicit_geometry_kernel import (
-    Airfoil,
-    BladeGeometry,
-    LockedLoftPlan,
-    Station,
-    resample_locked,
-    shell_loft_zones,
-)
+from implicit_geometry_kernel import Airfoil, BladeGeometry, Station
+from implicit_geometry_kernel.blade import LockedLoftPlan, resample_locked, shell_loft_zones
 from implicit_geometry_kernel.blade.loft.locked_loft import locked_mid_surface_patches
 from implicit_geometry_kernel.blade.shell_graph import partition_edge_curve
 
@@ -22,7 +16,7 @@ def _geo():
         Station(10.0, 1.0, Airfoil.naca4("0018"), pitch_axis=0.3),
     ]
     return BladeGeometry(stations, "2D-F-LC-0R", 0.003, spar_cap_thickness=0.008,
-                         shear_web_thickness=0.002, web_positions=(0.18, 0.48), pivot_fraction=0.3)
+                         shear_web_thickness=0.002, web_positions=(0.18, 0.48), pitch_axis=0.3)
 
 
 def test_shell_loft_zones_break_on_dropped_web():
@@ -31,7 +25,7 @@ def test_shell_loft_zones_break_on_dropped_web():
         Station(10.0, 1.0, Airfoil.naca4("0018"), pitch_axis=0.3),
     ]
     geo = BladeGeometry(stations, "2D-F-LC-0R", 0.004, spar_cap_thickness=0.008,
-                        shear_web_thickness=0.004, web_offsets=(0.4, 1.2), pivot_fraction=0.3)
+                        shear_web_thickness=0.004, web_offsets=(0.4, 1.2), pitch_axis=0.3)
     zs = np.linspace(0.0, 10.0, 21)
     graphs = [geo.section_at(float(z)).shell_graph() for z in zs]
     zones = shell_loft_zones(graphs)
@@ -88,7 +82,7 @@ def test_moving_cap_windows_joint_matches_partition_edge_curve():
     geo = BladeGeometry(
         stations, "2D-F-LC-0R", 0.003, spar_cap_thickness=0.008,
         shear_web_thickness=0.002, web_positions=(0.18, 0.48),
-        cap_windows=windows, pivot_fraction=0.3)
+        cap_windows=windows, pitch_axis=0.3)
     zs = [2.0, 4.0, 8.0]
     graphs = [geo.section_at(z).shell_graph() for z in zs]
     assert len(shell_loft_zones(graphs)) == 1
@@ -137,7 +131,7 @@ def test_shared_names_loft_through_web_drop():
         Station(10.0, 1.0, Airfoil.naca4("0018"), pitch_axis=0.3),
     ]
     geo = BladeGeometry(stations, "2D-F-LC-0R", 0.004, spar_cap_thickness=0.008,
-                        shear_web_thickness=0.004, web_offsets=(0.4, 1.2), pivot_fraction=0.3)
+                        shear_web_thickness=0.004, web_offsets=(0.4, 1.2), pitch_axis=0.3)
     zs = np.linspace(0.0, 10.0, 11)
     graphs = [geo.section_at(float(z)).shell_graph() for z in zs]
     assert len(shell_loft_zones(graphs)) >= 2
@@ -161,7 +155,7 @@ def test_locked_patches_split_when_web_drops():
         Station(10.0, 1.0, Airfoil.naca4("0018"), pitch_axis=0.3),
     ]
     geo = BladeGeometry(stations, "2D-F-LC-0R", 0.004, spar_cap_thickness=0.008,
-                        shear_web_thickness=0.004, web_offsets=(0.4, 1.2), pivot_fraction=0.3)
+                        shear_web_thickness=0.004, web_offsets=(0.4, 1.2), pitch_axis=0.3)
     zs = np.linspace(0.0, 10.0, 11)
     graphs = [geo.section_at(float(z)).shell_graph() for z in zs]
     patches = locked_mid_surface_patches(graphs, n_chord=8)
@@ -178,7 +172,7 @@ def test_resampling_through_a_web_drop_never_moves_a_web_foot():
         Station(10.0, 1.0, Airfoil.naca4("0018"), pitch_axis=0.3),
     ]
     geo = BladeGeometry(stations, "2D-F-LC-0R", 0.004, spar_cap_thickness=0.008,
-                        shear_web_thickness=0.004, web_offsets=(0.4, 1.2), pivot_fraction=0.3)
+                        shear_web_thickness=0.004, web_offsets=(0.4, 1.2), pitch_axis=0.3)
     checked = 0
     for z in np.linspace(0.0, 10.0, 11):
         g = geo.section_at(float(z)).shell_graph()

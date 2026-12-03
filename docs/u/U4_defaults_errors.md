@@ -33,7 +33,7 @@ column. Lengths in metres, $c$ the local chord.
 | Wall reference surface | `"mid"` | `wall_reference` | [R6](../r/R6_midsurfaces_cells.md) |
 | Cap edge reference | `"midplane"` | `cap_edge_reference` | (R8.7) |
 | Caps and skin | stacked (separate cap walls) | `merge_cap_and_skin=True` | [decision 0004](../decisions/0004-cap-on-skin-mid-surface.md) |
-| `pivot_fraction` | none: required | | (R8.1) |
+| `pitch_axis` (`BladeGeometry`; `pivot_fraction` deprecated) | none: required | | (R8.1) |
 
 ### Shell mesh
 

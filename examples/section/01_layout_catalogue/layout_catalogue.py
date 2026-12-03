@@ -52,7 +52,7 @@ def skin_midline_area(airfoil: Airfoil) -> float:
 def cut_all(stations, skin=SKIN, cap=CAP, web=WEB):
     cuts = {}
     for key in SYSTEM_TYPE_LAYOUT_KEYS:
-        geo = BladeGeometry(stations, key, skin, spar_cap_thickness=cap, shear_web_thickness=web, pivot_fraction=0.3)
+        geo = BladeGeometry(stations, key, skin, spar_cap_thickness=cap, shear_web_thickness=web, pitch_axis=0.3)
         cuts[key] = geo.section_at(0.5)
     return cuts
 

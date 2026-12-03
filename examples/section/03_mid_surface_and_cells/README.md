@@ -12,7 +12,7 @@ python examples/section/03_mid_surface_and_cells/mid_surface_and_cells.py
 ## Three views of one section
 
 ```python
-cut = BladeGeometry(stations, "2D-F-LC-0R", 0.008, pivot_fraction=0.3, spar_cap_thickness=0.03,
+cut = BladeGeometry(stations, "2D-F-LC-0R", 0.008, pitch_axis=0.3, spar_cap_thickness=0.03,
                     shear_web_thickness=0.015).section_at(0.5)
 cut.walls          # SectionWall: label, kind, side, midline points, thickness, cap-skin bonds
 cut.cells          # CellPolygon: closed polygon on the midlines, area, labels of its walls

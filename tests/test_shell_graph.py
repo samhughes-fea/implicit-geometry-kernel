@@ -10,9 +10,9 @@ from implicit_geometry_kernel import (
     Stringer,
     SYSTEM_TYPE_LAYOUT_KEYS,
     TransverseMember,
-    station_network,
     wall_meta_from_cut,
 )
+from implicit_geometry_kernel.blade import station_network
 from implicit_geometry_kernel.blade import partition_edge_curve, shared_loft_names, topology_diff
 from implicit_geometry_kernel.blade.shell_graph import ShellGraph, ShellRun
 from implicit_geometry_kernel.contract import InfeasibleSectionGeometry
@@ -25,7 +25,7 @@ def _geo():
         Station(10.0, 1.0, Airfoil.naca4("0018"), pitch_axis=0.3),
     ]
     return BladeGeometry(stations, "2D-F-LC-0R", 0.003, spar_cap_thickness=0.008,
-                         shear_web_thickness=0.002, web_positions=(0.18, 0.48), pivot_fraction=0.3)
+                         shear_web_thickness=0.002, web_positions=(0.18, 0.48), pitch_axis=0.3)
 
 
 def assert_closed_conformal_loop(cut, *, cap_on_loop: bool = True):
@@ -87,7 +87,7 @@ def test_cap_windows_span_published_chord_interval():
     geo = BladeGeometry(
         stations, "2D-F-LC-0R", 0.003, spar_cap_thickness=0.008,
         shear_web_thickness=0.002, web_positions=(0.18, 0.48),
-        cap_windows=((0.20, 0.50),), pivot_fraction=0.3)
+        cap_windows=((0.20, 0.50),), pitch_axis=0.3)
     cut = geo.section_at(0.0)
     _assert_unique_closed_loop(cut)
     caps = [r for r in cut.shell_graph().loop if r.kind == "cap"]
@@ -111,7 +111,7 @@ def test_one_web_loop_run_names_unique_and_closed():
     ]
     geo = BladeGeometry(
         stations, "1C-F-LC-0R", 0.003, spar_cap_thickness=0.008,
-        shear_web_thickness=0.002, web_positions=(0.30,), pivot_fraction=0.3)
+        shear_web_thickness=0.002, web_positions=(0.30,), pitch_axis=0.3)
     cut = geo.section_at(4.0)
     assert sum(1 for w in cut.walls if w.kind == "web") == 1
     _assert_unique_closed_loop(cut)
@@ -125,7 +125,7 @@ def test_one_web_chord_window_keeps_unindexed_cap_name():
     geo = BladeGeometry(
         stations, "1C-F-LC-0R", 0.003, spar_cap_thickness=0.008,
         shear_web_thickness=0.002, web_positions=(0.30,),
-        cap_windows=((0.20, 0.50),), pivot_fraction=0.3)
+        cap_windows=((0.20, 0.50),), pitch_axis=0.3)
     cut = geo.section_at(4.0)
     assert_closed_conformal_loop(cut)
     names = [r.name for r in cut.shell_graph().loop]
@@ -269,7 +269,7 @@ def test_topology_diff_dropped_web_on_tapering_blade():
     stations = [Station(0.0, 2.0, Airfoil.naca4("0024"), pitch_axis=0.3),
                 Station(10.0, 1.0, Airfoil.naca4("0018"), pitch_axis=0.3)]
     geo = BladeGeometry(stations, "2D-F-LC-0R", 0.004, spar_cap_thickness=0.008, shear_web_thickness=0.004,
-                        web_offsets=(0.4, 1.2), pivot_fraction=0.3)
+                        web_offsets=(0.4, 1.2), pitch_axis=0.3)
     root, tip = geo.section_at(0.0).shell_graph(), geo.section_at(10.0).shell_graph()
     diff = topology_diff(root, tip)
     assert any(e.kind == "dropped_web" and e.side == "lost" for e in diff.events)
@@ -315,7 +315,7 @@ def test_rib_face_at_member_z_only():
     ]
     geo = BladeGeometry(stations, "2D-F-LC-0R", 0.003, spar_cap_thickness=0.008,
                         shear_web_thickness=0.002, web_positions=(0.18, 0.48),
-                        transverse=(rib,), pivot_fraction=0.3)
+                        transverse=(rib,), pitch_axis=0.3)
     assert geo.forced_stations() == (5.0,)
     at_rib = geo.section_at(5.0)
     assert at_rib.transverse == (rib,)
@@ -349,7 +349,7 @@ def test_partial_span_stringer_branch_and_topology():
     ]
     geo = BladeGeometry(stations, "2D-F-LC-0R", 0.003, spar_cap_thickness=0.008,
                         shear_web_thickness=0.002, web_positions=(0.18, 0.48),
-                        stringers=(stringer,), pivot_fraction=0.3)
+                        stringers=(stringer,), pitch_axis=0.3)
     assert geo.forced_stations() == (2.0, 6.0)
     inside = geo.section_at(4.0).shell_graph()
     assert len(inside.branches) == 1
@@ -377,7 +377,7 @@ def test_wall_mid_matches_graph_run_interiors(key):
         key,
         skin_thickness=0.004,
         spar_cap_thickness=0.012,
-        shear_web_thickness=0.005, pivot_fraction=0.3)
+        shear_web_thickness=0.005, pitch_axis=0.3)
     try:
         cut = geo.section_at(1.5)
     except InfeasibleSectionGeometry:
@@ -399,7 +399,7 @@ def test_a_closed_cap_window_is_not_a_wall_bg062():
     foil = Airfoil.naca4("0018")
     stations = [Station(0.0, 1.0, foil, twist=5.0, pitch_axis=0.3), Station(4.0, 0.7, foil, twist=0.0, pitch_axis=0.3)]
     geo = BladeGeometry(stations, "3C-F-LE-4R", 0.004, spar_cap_thickness=0.008,
-                        shear_web_thickness=0.004, pivot_fraction=0.3)
+                        shear_web_thickness=0.004, pitch_axis=0.3)
     cut = geo.section_at(3.0503)
     assert all(len(w.xy) >= 2 for w in cut.walls)
     assert cut.shell_graph().closed_loop_chain() is not None

@@ -61,7 +61,7 @@ flowchart LR
 
 | Frame | Origin | Twist | Typical use |
 |-------|--------|-------|-------------|
-| **S** | Pitch pivot (required `BladeGeometry.pivot_fraction` when lofting; standalone section default \(0.333\,c\)) | Zero-twist outline | Authoring / IR / constructive midlines before handoff |
+| **S** | Pitch pivot (required `BladeGeometry(pitch_axis=...)` when lofting; standalone section default \(0.333\,c\)) | Zero-twist outline | Authoring / IR / constructive midlines before handoff |
 | **S′** | Section **centroid** (axes parallel to S) | Zero-twist | Fibre depth, parallel-axis / beam stress in S′ |
 | **B** | Pitch pivot in blade-installed attitude | Outline = S rotated by geometric twist about \(Z\) | Shell midlines, FE mesh, B beam resultants |
 

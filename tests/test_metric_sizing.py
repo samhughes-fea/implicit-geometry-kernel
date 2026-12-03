@@ -26,7 +26,7 @@ def cylinder():
     foil = Airfoil.ellipse(1.0)
     stations = [Station(0.0, 1.0, foil, twist=0.0, pitch_axis=0.5), Station(4.0, 1.0, foil, twist=0.0, pitch_axis=0.5)]
     return BladeGeometry(stations, "2D-F-LC-0R", 0.004, spar_cap_thickness=0.008,
-                         shear_web_thickness=0.004, pivot_fraction=0.5)
+                         shear_web_thickness=0.004, pitch_axis=0.5)
 
 
 def test_target_lengths_follow_the_chordal_rule_and_the_bounds():

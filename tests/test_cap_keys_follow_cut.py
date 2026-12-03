@@ -123,7 +123,7 @@ def test_cap_edge_passing_a_web_gets_a_station_and_stays_conforming():
         [Station(0.0, 1.0, Airfoil.naca4("2418"), twist=10.0),
          Station(3.0, 0.7, Airfoil.naca4("2415"), twist=2.0)],
         "2B-CN-LC-0R", 0.003, spar_cap_thickness=0.008, shear_web_thickness=0.004,
-        pivot_fraction=0.3, web_positions=(0.26, 0.7),
+        pitch_axis=0.3, web_positions=(0.26, 0.7),
         cap_windows=lambda z: (0.20 + 0.04 * z, 0.45 + 0.04 * z))
     zs = [1.0, 2.0]
     extra = key_crossing_stations(geo, zs)

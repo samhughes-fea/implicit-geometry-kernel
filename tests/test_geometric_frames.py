@@ -22,7 +22,7 @@ def _blade(twist_root=5.0):
     stations = [Station(0.0, 1.0, foil, twist=twist_root, pitch_axis=0.3),
                 Station(4.0, 0.7, foil, twist=0.0, pitch_axis=0.3)]
     return BladeGeometry(stations, "2D-F-LC-2R", 0.004, spar_cap_thickness=0.008,
-                         shear_web_thickness=0.004, pivot_fraction=0.3)
+                         shear_web_thickness=0.004, pitch_axis=0.3)
 
 
 @pytest.fixture(scope="module")
@@ -108,7 +108,7 @@ def test_reference_axis_bending_matches_the_axis_curvature():
     stations = [Station(float(z), 1.0, foil, twist=0.0, pitch_axis=0.3,
                         offset=(0.01 * float(z) ** 2, 0.02 * float(z) ** 2)) for z in zs]
     geo = BladeGeometry(stations, "2D-F-LC-0R", 0.004, spar_cap_thickness=0.008,
-                        shear_web_thickness=0.004, pivot_fraction=0.3, span_interp="pchip")
+                        shear_web_thickness=0.004, pitch_axis=0.3, span_interp="pchip")
     for z in (1.05, 2.05, 3.05):
         a = reference_axis_frames(geo, [z])
         h = 1e-3

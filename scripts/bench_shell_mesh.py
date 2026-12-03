@@ -36,7 +36,7 @@ def blade():
         Station(4.0, 0.7, foil, twist=0.0, pitch_axis=0.3),
     ]
     return BladeGeometry(stations, "2D-F-LC-2R", 0.004, spar_cap_thickness=0.008,
-                         shear_web_thickness=0.004, pivot_fraction=0.3)
+                         shear_web_thickness=0.004, pitch_axis=0.3)
 
 
 def _methods() -> tuple[str, ...]:

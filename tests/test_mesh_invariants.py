@@ -26,7 +26,7 @@ def _blade(code="2D-F-LC-2R", *, digits="0018", root=1.0, taper=0.7, length=4.0,
         Station(length, root * taper, foil, twist=0.0, pitch_axis=pivot),
     ]
     return BladeGeometry(stations, code, 0.004, spar_cap_thickness=0.008,
-                         shear_web_thickness=0.004, pivot_fraction=pivot)
+                         shear_web_thickness=0.004, pitch_axis=pivot)
 
 
 @pytest.fixture(scope="module", params=["ruled", "partition"])
@@ -126,6 +126,10 @@ def test_invariant_error_lists_problems(mesh):
 hypothesis = pytest.importorskip("hypothesis")
 from hypothesis import HealthCheck, given, settings  # noqa: E402
 from hypothesis import strategies as st  # noqa: E402
+
+# Some tests here run the ruled-strip mesher, deprecated in 0.9.7; remove or port
+# them to the partition mesher when it goes in 0.9.8.
+pytestmark = pytest.mark.filterwarnings("ignore:the ruled-strip shell mesher:DeprecationWarning")
 
 _blades = st.fixed_dictionaries({
     "code": st.sampled_from(["2D-F-LC-0R", "2D-F-LC-2R", "2D-CN-LC-0R", "3D-F-PA-10R", "5D-F-LE-0R", "3D-F-LE-10R"]),

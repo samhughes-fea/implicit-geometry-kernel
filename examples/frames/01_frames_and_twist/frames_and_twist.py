@@ -96,8 +96,8 @@ def check_twist_sign():
     cuts = {}
     for t in (-20.0, -10.0, 0.0, 10.0, 20.0):
         st = [Station(0.0, CHORD, airfoil, twist=t, pitch_axis=PITCH), Station(1.0, CHORD, airfoil, twist=t, pitch_axis=PITCH)]
-        cn = BladeGeometry(st, "1A-CN-LC-0R", 0.006, shear_web_thickness=0.01, web_positions=(0.4,), pivot_fraction=0.3).section_at(0.5)
-        f = BladeGeometry(st, "1A-F-LC-0R", 0.006, shear_web_thickness=0.01, web_positions=(0.4,), pivot_fraction=0.3).section_at(0.5)
+        cn = BladeGeometry(st, "1A-CN-LC-0R", 0.006, shear_web_thickness=0.01, web_positions=(0.4,), pitch_axis=0.3).section_at(0.5)
+        f = BladeGeometry(st, "1A-F-LC-0R", 0.006, shear_web_thickness=0.01, web_positions=(0.4,), pitch_axis=0.3).section_at(0.5)
         dcn, df = web_direction(cn.walls_of("web")[0]), web_direction(f.walls_of("web")[0])
         expect = np.array([np.sin(np.radians(t)), np.cos(np.radians(t))])
         worst = max(worst, float(np.linalg.norm(dcn - expect)), float(np.linalg.norm(df - [0.0, 1.0])))

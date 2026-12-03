@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import warnings
 from pathlib import Path
 
 import numpy as np
@@ -51,7 +52,16 @@ def mesh_shell(geo, zs=None, *, n_chord: int = 8, out: Path | None = None) -> di
 
     Compatible bands become quads (one per authored strip). Birth/death faces
     stay triangles until all-quad subdivision. Requires the ``gmsh`` package.
+
+    Deprecated, goes in 0.9.8 with the ruled-strip mesher: benchmark the
+    partition mesh with :func:`~implicit_geometry_kernel.mesh.gmsh.mesh_partitions`.
     """
+    warnings.warn(
+        "mesh.gmsh.mesh_shell (Gmsh over the old template strips) is deprecated and goes in "
+        "0.9.8 with the ruled-strip mesher; use mesh.gmsh.mesh_partitions",
+        DeprecationWarning,
+        stacklevel=2,
+    )
     import gmsh
 
     if zs is None:

@@ -17,13 +17,17 @@ from implicit_geometry_kernel.mesh.shell.quadratic import (
     tri6_derivatives,
 )
 
+# Some tests here run the ruled-strip mesher, deprecated in 0.9.7; remove or port
+# them to the partition mesher when it goes in 0.9.8.
+pytestmark = pytest.mark.filterwarnings("ignore:the ruled-strip shell mesher:DeprecationWarning")
+
 
 def _blade(chord_tip=0.7, twist=5.0, layout="2D-F-LC-1R"):
     foil = Airfoil.naca4("0018")
     stations = [Station(0.0, 1.0, foil, twist=twist, pitch_axis=0.3),
                 Station(2.0, chord_tip, foil, twist=0.0, pitch_axis=0.3)]
     return BladeGeometry(stations, layout, 0.004, spar_cap_thickness=0.008,
-                         shear_web_thickness=0.004, pivot_fraction=0.3)
+                         shear_web_thickness=0.004, pitch_axis=0.3)
 
 
 @pytest.fixture(scope="module")

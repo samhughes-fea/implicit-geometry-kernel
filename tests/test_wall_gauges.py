@@ -12,7 +12,7 @@ def _cut(**kw):
         Station(4.0, 1.0, foil, pitch_axis=0.3),
     ]
     options = dict(
-        pivot_fraction=0.3,
+        pitch_axis=0.3,
         spar_cap_thickness=(0.008, 0.014),
         shear_web_thickness=(0.005, 0.009),
         web_positions=(0.2, 0.55),

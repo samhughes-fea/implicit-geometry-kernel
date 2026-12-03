@@ -16,12 +16,16 @@ from implicit_geometry_kernel.blade.topology.sizing import EPS_OVER_C
 from implicit_geometry_kernel.mesh.health import detect_mid_surface_fold, detect_sheet_intersection, run_mesh_health
 from implicit_geometry_kernel.mesh.shell import shell_mesh
 
+# Some tests here run the ruled-strip mesher, deprecated in 0.9.7; remove or port
+# them to the partition mesher when it goes in 0.9.8.
+pytestmark = pytest.mark.filterwarnings("ignore:the ruled-strip shell mesher:DeprecationWarning")
+
 
 def _geo():
     af = Airfoil.naca4("2418")
     stations = [Station(z=0.0, chord=1.5, airfoil=af, twist=8.0), Station(z=3.0, chord=1.0, airfoil=af, twist=0.0)]
     return BladeGeometry(stations, "2D-F-LC-0R", 0.006, spar_cap_thickness=0.012,
-                         shear_web_thickness=0.006, pivot_fraction=0.3)
+                         shear_web_thickness=0.006, pitch_axis=0.3)
 
 
 GEO = _geo()

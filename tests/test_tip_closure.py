@@ -31,7 +31,7 @@ def _stations():
 
 
 def _geo(key="2D-F-LC-0R", skin=0.004, **kwargs):
-    kw = dict(pivot_fraction=0.3, spar_cap_thickness=0.008, shear_web_thickness=0.004)
+    kw = dict(pitch_axis=0.3, spar_cap_thickness=0.008, shear_web_thickness=0.004)
     kw.update(kwargs)
     return BladeGeometry(_stations(), key, skin, **kw)
 
@@ -107,7 +107,7 @@ def test_tip_closure_is_a_topology_event_not_a_rib():
 
 def test_concept_carries_the_tip_closure():
     concept = BladeConcept.from_key("2D-F-LC-0R")
-    geo = BladeGeometry.from_concept(concept, _stations(), 0.004, pivot_fraction=0.3)
+    geo = BladeGeometry.from_concept(concept, _stations(), 0.004, pitch_axis=0.3)
     assert geo.concept.scheme.tip_closure == geo.tip_closure
     tip = TipClosure(thickness=0.006)
     kw = BladeConcept("2D-F-LC-0R", type(concept.scheme)(tip_closure=tip)).to_geometry_kwargs()

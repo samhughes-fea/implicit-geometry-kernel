@@ -35,11 +35,11 @@ def main() -> None:
     fig, axes = plt.subplots(1, len(ladder), figsize=(2.4 * len(ladder), 2.8), sharey=True)
     for ax, key in zip(axes, ladder):
         real = BladeGeometry(
-            stations, key, SKIN, spar_cap_thickness=CAP, shear_web_thickness=WEB, pivot_fraction=0.3,
+            stations, key, SKIN, spar_cap_thickness=CAP, shear_web_thickness=WEB, pitch_axis=0.3,
         ).section_at(0.5)
         cut = BladeGeometry(
             stations, key, DISPLAY * SKIN, spar_cap_thickness=DISPLAY * CAP,
-            shear_web_thickness=DISPLAY * WEB, pivot_fraction=0.3,
+            shear_web_thickness=DISPLAY * WEB, pitch_axis=0.3,
         ).section_at(0.5)
         n_web = len(real.walls_of("web"))
         draw_cut(ax, cut)

@@ -10,11 +10,11 @@ from implicit_geometry_kernel import (
     Airfoil,
     BladeGeometry,
     Station,
-    loft_mapped_strips,
     rib_face_polygons,
     tip_closure_polygons,
     transverse_members_from_windio,
 )
+from implicit_geometry_kernel.blade import loft_mapped_strips
 from implicit_geometry_kernel.blade import signatures_compatible, zone_region_graphs
 from implicit_geometry_kernel.blade.concepts import BladeConcept
 from implicit_geometry_kernel.blade.topology import (
@@ -50,7 +50,7 @@ def _geo(key="2D-F-LC-0R", **kwargs):
         Station(0.0, 2.0, Airfoil.naca4("0024"), pitch_axis=0.3),
         Station(10.0, 1.0, Airfoil.naca4("0018"), pitch_axis=0.3),
     ]
-    kw = dict(pivot_fraction=0.3, spar_cap_thickness=0.008, shear_web_thickness=0.004)
+    kw = dict(pitch_axis=0.3, spar_cap_thickness=0.008, shear_web_thickness=0.004)
     kw.update(kwargs)
     return BladeGeometry(stations, key, 0.004, **kw)
 
@@ -141,7 +141,7 @@ def test_te_wrap_collapsing_patch():
         Station(10.0, 1.0, Airfoil.naca4("0012"), pitch_axis=0.3),
     ]
     geo = BladeGeometry(stations, "2D-F-LC-0R", 0.004, spar_cap_thickness=0.008,
-                        shear_web_thickness=0.004, web_positions=(0.25, 0.50), pivot_fraction=0.5)
+                        shear_web_thickness=0.004, web_positions=(0.25, 0.50), pitch_axis=0.5)
     tpls, samples = _templates(geo, [0.0, 10.0], n_chord=8)
     t0, t1 = tpls
     wrap = next(b for b in t0.loop if b.wrap)
@@ -287,7 +287,7 @@ def test_te_opening_classifies_ellipse_naca_flatback():
         Station(10.0, 1.0, Airfoil.ellipse(1.0), pitch_axis=0.5),
     ]
     ell = BladeGeometry(stations, "2D-F-LC-0R", 0.004, spar_cap_thickness=0.008,
-                        shear_web_thickness=0.004, web_positions=(0.25, 0.50), pivot_fraction=0.5)
+                        shear_web_thickness=0.004, web_positions=(0.25, 0.50), pitch_axis=0.5)
     ecut = ell.section_at(0.0)
     assert te_blunt_of_cut(ecut)
     assert te_opening(ecut, _skin_mid_loop(ecut.shell_graph(), 0.0)) > 0.04 * 2.0
@@ -296,7 +296,7 @@ def test_te_opening_classifies_ellipse_naca_flatback():
     fb = BladeGeometry(
         [Station(0.0, 2.0, blunt, pitch_axis=0.3), Station(10.0, 1.0, blunt, pitch_axis=0.3)],
         "2D-F-LC-0R", 0.004, spar_cap_thickness=0.008, shear_web_thickness=0.004,
-        web_positions=(0.18, 0.48), pivot_fraction=0.3,
+        web_positions=(0.18, 0.48), pitch_axis=0.3,
     )
     fcut = fb.section_at(0.0)
     assert te_blunt_of_cut(fcut)
@@ -310,7 +310,7 @@ def _thin_face_blade():
         Station(10.0, 1.0, foil, pitch_axis=0.3),
     ]
     return BladeGeometry(
-        stations, "2D-F-LC-0R", 0.004, pivot_fraction=0.3,
+        stations, "2D-F-LC-0R", 0.004, pitch_axis=0.3,
         spar_cap_thickness=0.008, shear_web_thickness=0.004,
         web_positions=(0.18, 0.48),
     )
@@ -360,7 +360,7 @@ def test_a_sharp_ridge_is_the_vertex_and_a_flatback_keeps_both_corners():
     fb = BladeGeometry(
         [Station(0.0, 2.0, blunt, pitch_axis=0.3), Station(10.0, 1.0, blunt, pitch_axis=0.3)],
         "2D-F-LC-0R", 0.004, spar_cap_thickness=0.008, shear_web_thickness=0.004,
-        web_positions=(0.18, 0.48), pivot_fraction=0.3,
+        web_positions=(0.18, 0.48), pitch_axis=0.3,
     )
     fcut = fb.section_at(0.0)
     fkeys = place_station_keys(
@@ -407,7 +407,7 @@ def test_ellipse_root_taper_seams():
         Station(10.0, 1.0, Airfoil.naca4("0012"), pitch_axis=0.3),
     ]
     geo = BladeGeometry(stations, "2D-F-LC-0R", 0.004, spar_cap_thickness=0.008,
-                        shear_web_thickness=0.004, web_positions=(0.25, 0.50), pivot_fraction=0.3)
+                        shear_web_thickness=0.004, web_positions=(0.25, 0.50), pitch_axis=0.3)
     _assert_keyed_seams(geo, 0.0)
     _assert_keyed_seams(geo, 5.0)
 
@@ -418,7 +418,7 @@ def test_ellipse_root_lofts_te_wrap():
         Station(10.0, 1.0, Airfoil.naca4("0012"), pitch_axis=0.3),
     ]
     geo = BladeGeometry(stations, "2D-F-LC-0R", 0.004, spar_cap_thickness=0.008,
-                        shear_web_thickness=0.004, web_positions=(0.25, 0.50), pivot_fraction=0.5)
+                        shear_web_thickness=0.004, web_positions=(0.25, 0.50), pitch_axis=0.5)
     tpls, samples = _templates(geo, [0.0, 10.0], n_chord=8)
     assert "te" in samples[0]
     assert "te" not in samples[1]
@@ -487,7 +487,7 @@ def test_ellipse_root_omits_fat_te_wrap():
         Station(10.0, 1.0, Airfoil.naca4("0012"), pitch_axis=0.3),
     ]
     geo = BladeGeometry(stations, "2D-F-LC-0R", 0.004, spar_cap_thickness=0.008,
-                        shear_web_thickness=0.004, web_positions=(0.25, 0.50), pivot_fraction=0.3)
+                        shear_web_thickness=0.004, web_positions=(0.25, 0.50), pitch_axis=0.3)
     t, samples, keys = _assert_keyed_seams(geo, 0.0, n_chord=12)
     wrap = next(b for b in t.loop if b.wrap)
     assert wrap.name in samples
@@ -609,7 +609,7 @@ def test_flatback_wrap_is_monotone_and_does_not_jump():
     geo = BladeGeometry(
         stations, "2D-F-LC-0R", 0.04,
         spar_cap_thickness=0.02, shear_web_thickness=0.01,
-        web_positions=(0.25, 0.55), pivot_fraction=0.3,
+        web_positions=(0.25, 0.55), pitch_axis=0.3,
     )
     lengths = []
     for z in (4.0, 4.5):
@@ -674,7 +674,7 @@ def test_flatback_te_wrap_samples_skin_arc():
         Station(10.0, 1.0, blunt, pitch_axis=0.3),
     ]
     geo = BladeGeometry(stations, "2D-F-LC-0R", 0.004, spar_cap_thickness=0.008,
-                        shear_web_thickness=0.004, web_positions=(0.18, 0.48), pivot_fraction=0.3)
+                        shear_web_thickness=0.004, web_positions=(0.18, 0.48), pitch_axis=0.3)
     t, samples, keys = _assert_keyed_seams(geo, 4.0, n_chord=12)
     su, pr = keys[("te", "suction")], keys[("te", "pressure")]
     assert float(np.linalg.norm(su - pr)) > 1e-4
@@ -870,7 +870,7 @@ def _09_geo(key: str) -> BladeGeometry:
     return BladeGeometry.from_concept(
         BladeConcept(key), st, 0.004 * sc,
         spar_cap_thickness=0.008 * sc, shear_web_thickness=0.004 * sc,
-        pivot_fraction=([sta.z for sta in st], [sta.pitch_axis for sta in st]),
+        pitch_axis=([sta.z for sta in st], [sta.pitch_axis for sta in st]),
     )
 
 

@@ -31,7 +31,7 @@ class Station:
     places the same number the other way.
 
     ``pitch_axis`` is stored for CSV / windIO round-trip. Loft stacking and the
-    S-frame origin use required ``BladeGeometry.pivot_fraction``, not this default.
+    S-frame origin use the required ``BladeGeometry(pitch_axis=...)``, not this default.
     ``offset`` is an (x, y) shift of that piercing point (prebend, sweep).
     """
 

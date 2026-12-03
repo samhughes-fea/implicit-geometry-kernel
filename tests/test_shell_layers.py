@@ -9,6 +9,10 @@ from implicit_geometry_kernel.mesh.shell import shell_mesh
 from implicit_geometry_kernel.mesh.tables import mesh_failures, write_mesh_tables
 from implicit_geometry_kernel.mesh.export import write_vtk
 
+# Some tests here run the ruled-strip mesher, deprecated in 0.9.7; remove or port
+# them to the partition mesher when it goes in 0.9.8.
+pytestmark = pytest.mark.filterwarnings("ignore:the ruled-strip shell mesher:DeprecationWarning")
+
 
 def _concept():
     """Example 15's self-similar two-web blade."""
@@ -17,7 +21,7 @@ def _concept():
         Station(10.0, 1.0, Airfoil.naca4("0018"), pitch_axis=0.3),
     ]
     return BladeGeometry(
-        stations, "2D-F-LC-4R", 0.004, pivot_fraction=0.3,
+        stations, "2D-F-LC-4R", 0.004, pitch_axis=0.3,
         spar_cap_thickness=0.008, shear_web_thickness=0.004,
     )
 
@@ -29,7 +33,7 @@ def _taper():
         Station(2.0, 0.4, Airfoil.naca4("0012"), pitch_axis=0.3),
     ]
     return BladeGeometry(
-        stations, "2D-F-LC-4R", 0.004, pivot_fraction=0.3,
+        stations, "2D-F-LC-4R", 0.004, pitch_axis=0.3,
         spar_cap_thickness=0.008, shear_web_thickness=0.004,
     )
 
@@ -312,7 +316,7 @@ def _scaled(z1: float, chord: float, h: float):
         Station(z1, chord, Airfoil.naca4("0012"), pitch_axis=0.3),
     ]
     geo = BladeGeometry(
-        stations, "2D-F-LC-4R", 0.004, pivot_fraction=0.3,
+        stations, "2D-F-LC-4R", 0.004, pitch_axis=0.3,
         spar_cap_thickness=0.008, shear_web_thickness=0.004,
     )
     return shell_mesh(geo, h=h, zs=(0.0, z1), method="ruled")
@@ -344,7 +348,7 @@ def test_a_thin_trailing_face_is_the_ridge():
         Station(0.4, 0.6, foil, pitch_axis=0.3),
     ]
     geo = BladeGeometry(
-        stations, "2D-F-LC-4R", 0.004, pivot_fraction=0.3,
+        stations, "2D-F-LC-4R", 0.004, pitch_axis=0.3,
         spar_cap_thickness=0.008, shear_web_thickness=0.004,
     )
     root = geo.section_at(0.0)
@@ -393,7 +397,7 @@ def test_a_closing_flatback_leaves_a_legal_trailing_face():
         Station(1.40, 6.0, foil, pitch_axis=0.3),
     ]
     geo = BladeGeometry(
-        stations, "2D-F-LC-4R", 0.004, pivot_fraction=0.3,
+        stations, "2D-F-LC-4R", 0.004, pitch_axis=0.3,
         spar_cap_thickness=0.008, shear_web_thickness=0.004,
     )
     mesh = shell_mesh(geo, h=h, zs=tuple(s.z for s in stations), method="ruled")
@@ -423,7 +427,7 @@ def test_a_long_step_shares_the_taper():
         Station(0.05, 2.16, foil, pitch_axis=0.3),
     ]
     geo = BladeGeometry(
-        stations, "2D-F-LC-4R", 0.004, pivot_fraction=0.3,
+        stations, "2D-F-LC-4R", 0.004, pitch_axis=0.3,
         spar_cap_thickness=0.008, shear_web_thickness=0.004,
     )
     mesh = shell_mesh(geo, h=0.20, zs=(0.0, 0.05), method="ruled")

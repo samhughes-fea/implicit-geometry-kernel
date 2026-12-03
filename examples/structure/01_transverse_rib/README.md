@@ -17,7 +17,7 @@ from implicit_geometry_kernel import Airfoil, BladeGeometry, Station, Transverse
 stations = [Station(0.0, 2.0, Airfoil.naca4("0024"), pitch_axis=0.3),
             Station(10.0, 1.0, Airfoil.naca4("0018"), pitch_axis=0.3)]
 rib = TransverseMember("rib_mid", z=5.0, thickness=0.012)
-blade = BladeGeometry(stations, "2D-F-LC-0R", 0.003, pivot_fraction=0.3, spar_cap_thickness=0.008,
+blade = BladeGeometry(stations, "2D-F-LC-0R", 0.003, pitch_axis=0.3, spar_cap_thickness=0.008,
                       shear_web_thickness=0.002, web_positions=(0.18, 0.48),
                       transverse=(rib,))
 faces = blade.section_at(5.0).shell_graph().faces

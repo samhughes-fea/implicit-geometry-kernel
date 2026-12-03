@@ -20,8 +20,7 @@ Loft       BladeGeometry (layout lofted between stations; optional span
 Section    implicit_geometry_kernel.section: one-station SectionSpec /
            SectionGeometry
 Feature    FieldSample.meta ids, GeometrySolver, wall_meta / wall_mid_sdf,
-           shell_graph / ShellGraph, LockedLoftPlan / resample_locked,
-           WallRegionGraph / loft_mapped_strips.
+           shell_graph / ShellGraph.
 ========== ==================================================================
 
 Rare topology helpers (``TopologyDiff``, ``ShellTopologyTemplate``, …) live under
@@ -62,29 +61,22 @@ from implicit_geometry_kernel.blade import (
     GeometricIntegrals,
     geometric_integrals,
     ShearWeb,
-    LockedLoftPlan,
     SectionSample,
     SectionCut,
     ShellGraph,
     SkinRegion,
     Station,
-    StationNetwork,
     Stringer,
     SpanwiseScheme,
     TipClosure,
     TransverseMember,
-    WallRegionGraph,
     WebMember,
     PlyDrop,
-    loft_mapped_strips,
     read_planform_csv,
     write_windio,
-    resample_locked,
     rib_face_polygons,
     section_at,
     shell_graph,
-    shell_loft_zones,
-    station_network,
     tip_closure_polygons,
     transverse_members_from_windio,
     wall_meta_from_cut,
@@ -128,20 +120,31 @@ _DEPRECATED_ROOT = {
     "zone_region_graphs": "implicit_geometry_kernel.blade",
 }
 
+# Strip machinery of the ruled-strip mesher, demoted from the barrel in 0.9.7.
+# Still importable from ``blade``; root import warns and goes in 0.9.8.
+_DEPRECATED_ROOT.update({
+    "LockedLoftPlan": "implicit_geometry_kernel.blade",
+    "StationNetwork": "implicit_geometry_kernel.blade",
+    "WallRegionGraph": "implicit_geometry_kernel.blade",
+    "loft_mapped_strips": "implicit_geometry_kernel.blade",
+    "resample_locked": "implicit_geometry_kernel.blade",
+    "shell_loft_zones": "implicit_geometry_kernel.blade",
+    "station_network": "implicit_geometry_kernel.blade",
+})
+
 __all__ = [
     "Airfoil", "Anchor", "BladeConcept", "BladeGeometry", "FeatureTable", "FieldSample",
-    "GeometrySolver", "LoftedPolygonSDF", "LockedLoftPlan", "NO_FEATURE", "PriorityUnionNode",
+    "GeometrySolver", "LoftedPolygonSDF", "NO_FEATURE", "PriorityUnionNode",
     "SYSTEM_TYPE_KEYS", "SYSTEM_TYPE_LAYOUT_KEYS",
     "GeometricIntegrals", "geometric_integrals",
     "SectionCut", "ShearWeb", "ShellGraph", "SkinRegion",
-    "Station", "StationNetwork", "Stringer", "TagNode",
-    "SpanwiseScheme", "TipClosure", "TransverseMember", "WallRegionGraph", "WebMember", "PlyDrop",
-    "loft_mapped_strips", "read_planform_csv", "write_windio", "resolve_system_type",
+    "Station", "Stringer", "TagNode",
+    "SpanwiseScheme", "TipClosure", "TransverseMember", "WebMember", "PlyDrop",
+    "read_planform_csv", "write_windio", "resolve_system_type",
     "SectionSample",
-    "resample_locked", "rib_face_polygons",
+    "rib_face_polygons",
     "section_at",
-    "shell_graph", "shell_loft_zones",
-    "station_network", "tip_closure_polygons",
+    "shell_graph", "tip_closure_polygons",
     "transverse_members_from_windio", "wall_meta_from_cut",
 ]
 

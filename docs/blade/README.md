@@ -45,7 +45,7 @@ flowchart LR
   Cut --> Graph[shell_graph]
 ```
 
-`BladeGeometry` requires `pivot_fraction` (the \(\mathrm{S}\)-frame origin). There
+`BladeGeometry` requires `pitch_axis` (the \(\mathrm{S}\)-frame origin). There
 is no implicit \(1/3\) fallback. Catalogue concepts compile through `BladeConcept`
 ([taxonomy](concepts/taxonomy.md)).
 

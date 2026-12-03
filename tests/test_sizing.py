@@ -50,7 +50,7 @@ def test_size_field_sampler_pins_web_feet_and_varies_n():
     ]
     geo = BladeGeometry(
         stations, "2D-F-LC-0R", 0.004,
-        pivot_fraction=0.3, spar_cap_thickness=0.008, shear_web_thickness=0.004,
+        pitch_axis=0.3, spar_cap_thickness=0.008, shear_web_thickness=0.004,
     )
     cut = geo.section_at(5.0)
     sg = cut.shell_graph()

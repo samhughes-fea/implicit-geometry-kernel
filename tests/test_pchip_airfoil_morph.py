@@ -16,7 +16,7 @@ def _blade(rule, codes=CODES, **kw):
     ]
     return BladeGeometry(
         stations, "2D-F-LC-0R", 0.004,
-        spar_cap_thickness=0.008, shear_web_thickness=0.004, pivot_fraction=0.3, airfoil_morph=rule, **kw,
+        spar_cap_thickness=0.008, shear_web_thickness=0.004, pitch_axis=0.3, airfoil_morph=rule, **kw,
     )
 
 

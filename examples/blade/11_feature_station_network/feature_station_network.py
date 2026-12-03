@@ -12,13 +12,8 @@ import numpy as np  # noqa: E402
 from matplotlib.lines import Line2D  # noqa: E402
 
 from _shared.plotting import WALL_COLOURS, legend_outside, note, plt, save  # noqa: E402
-from implicit_geometry_kernel import (
-    Airfoil,
-    BladeGeometry,
-    Station,
-    station_network,
-    wall_meta_from_cut,
-)
+from implicit_geometry_kernel import Airfoil, BladeGeometry, Station, wall_meta_from_cut
+from implicit_geometry_kernel.blade import station_network
 from implicit_geometry_kernel.blade import station_network_from_meta
 
 
@@ -29,7 +24,7 @@ def blade() -> BladeGeometry:
     ]
     return BladeGeometry(
         stations, "2D-F-LC-0R", 0.004, spar_cap_thickness=0.008,
-        shear_web_thickness=0.004, web_positions=(0.18, 0.48), pivot_fraction=0.3,
+        shear_web_thickness=0.004, web_positions=(0.18, 0.48), pitch_axis=0.3,
     )
 
 

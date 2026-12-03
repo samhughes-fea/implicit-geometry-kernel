@@ -31,7 +31,7 @@ def _geo():
         0.003,
         spar_cap_thickness=0.008,
         shear_web_thickness=0.002,
-        web_positions=(0.18, 0.48), pivot_fraction=0.3)
+        web_positions=(0.18, 0.48), pitch_axis=0.3)
 
 
 def test_named_feature_curve_matches_partition_edge():
@@ -120,7 +120,7 @@ def test_blade_concept_compiles_to_existing_kwargs():
         0.003,
         spar_cap_thickness=0.008,
         shear_web_thickness=0.002,
-        web_positions=(0.18, 0.48), pivot_fraction=0.3)
+        web_positions=(0.18, 0.48), pitch_axis=0.3)
     legacy = BladeGeometry(
         stations,
         "2D-F-LC-0R",
@@ -128,7 +128,7 @@ def test_blade_concept_compiles_to_existing_kwargs():
         spar_cap_thickness=0.008,
         shear_web_thickness=0.002,
         web_positions=(0.18, 0.48),
-        transverse=(rib,), pivot_fraction=0.3)
+        transverse=(rib,), pitch_axis=0.3)
     assert blade.concept.layout == "2D-F-LC-0R"
     assert blade.concept.scheme.transverse == (rib,)
     assert len(blade.section_at(5.0).shell_graph().faces) == len(legacy.section_at(5.0).shell_graph().faces)

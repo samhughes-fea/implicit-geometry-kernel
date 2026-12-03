@@ -17,8 +17,8 @@ def read_planform_csv(path, airfoil: Airfoil | None = None, **blade_kw) -> Blade
 
     ``airfoil`` is used when the file has no airfoil column (NACA 4-digit codes
     or ellipse). Layout and thicknesses come from ``blade_kw``.
-    ``pivot_fraction`` is required on ``blade_kw`` unless a pitch-axis column
-    is present (then that column is passed through as ``pivot_fraction``).
+    ``pitch_axis`` is required on ``blade_kw`` unless a pitch-axis column
+    is present (then that column is passed through as ``pitch_axis``).
     """
     text = Path(path).read_text(encoding="utf-8")
     rows = []
@@ -55,8 +55,8 @@ def read_planform_csv(path, airfoil: Airfoil | None = None, **blade_kw) -> Blade
     skin = blade_kw.pop("skin_thickness", 0.004)
     if "pivot_fraction" not in blade_kw and "pitch_axis" not in blade_kw:
         if not has_pitch_col:
-            raise TypeError("pivot_fraction is required (or a pitch-axis CSV column)")
-        blade_kw["pivot_fraction"] = (
+            raise TypeError("pitch_axis is required (or a pitch-axis CSV column)")
+        blade_kw["pitch_axis"] = (
             [s.z for s in stations],
             [s.pitch_axis for s in stations],
         )

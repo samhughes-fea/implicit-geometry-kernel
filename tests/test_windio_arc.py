@@ -25,7 +25,7 @@ def _stations(a="2418", b="2415"):
 
 
 def _oml(**kw):
-    return BladeGeometry(_stations(), "0A-LC-0R", 0.003, pivot_fraction=0.3, **kw)
+    return BladeGeometry(_stations(), "0A-LC-0R", 0.003, pitch_axis=0.3, **kw)
 
 
 def _table(v0, v1=None):
@@ -75,7 +75,7 @@ def test_arc_point_is_at_its_arc_length_and_differs_from_the_fixed_formula():
 def test_two_foot_webs_lie_on_the_line_through_their_oml_feet():
     feet = lambda z: ((0.20 + 0.01 * z, 0.26), (0.55, 0.50))  # noqa: E731
     geo = BladeGeometry(_stations(), "2D-CN-LC-0R", 0.003, spar_cap_thickness=0.008,
-                        shear_web_thickness=0.004, pivot_fraction=0.3, web_positions=feet)
+                        shear_web_thickness=0.004, pitch_axis=0.3, web_positions=feet)
     for z in (0.0, 1.5, 3.0):
         c, t, p, o, (x, upper, lower) = geo.interpolate(z)
         webs = geo.section_at(z).shell_graph().webs
@@ -93,7 +93,7 @@ def test_two_foot_webs_lie_on_the_line_through_their_oml_feet():
 def test_each_side_keeps_its_own_cap_window():
     caps = lambda z: {"suction": (0.20, 0.45), "pressure": (0.25, 0.52)}  # noqa: E731
     geo = BladeGeometry(_stations(), "2B-CN-LC-0R", 0.003, spar_cap_thickness=0.008,
-                        shear_web_thickness=0.004, pivot_fraction=0.3,
+                        shear_web_thickness=0.004, pitch_axis=0.3,
                         web_positions=(0.15, 0.6), cap_windows=caps)
     for z in (0.0, 1.5):
         got = {}
@@ -270,7 +270,7 @@ def test_arc_runs_corner_to_corner_on_a_section_that_lists_its_base():
 
 
 def test_a_partial_span_web_starts_and_ends_on_mesh_stations():
-    from implicit_geometry_kernel import WallRegionGraph
+    from implicit_geometry_kernel.blade import WallRegionGraph
 
     oml = _oml()
     z_of_s = np.array([[0.0, 0.0], [1.0, 3.0]])
@@ -278,7 +278,7 @@ def test_a_partial_span_web_starts_and_ends_on_mesh_stations():
         "name": "web", "start_nd_arc": {"grid": [0.21, 0.83], "values": [0.3, 0.3]},
         "end_nd_arc": {"grid": [0.21, 0.83], "values": [0.7, 0.7]}}]}
     geo = BladeGeometry(
-        _stations(), "1C-CN-LC-0R", 0.003, pivot_fraction=0.3, shear_web_thickness=0.004,
+        _stations(), "1C-CN-LC-0R", 0.003, pitch_axis=0.3, shear_web_thickness=0.004,
         spar_cap_thickness=0.006,
         web_positions=web_feet_fn_from_windio_structure(structure, oml, z_of_s),
         region_graph=WallRegionGraph.from_windio_structure(structure, z_of_s, geo=oml))

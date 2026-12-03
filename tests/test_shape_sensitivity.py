@@ -55,7 +55,7 @@ def _geo_at(root_chord):
     stations = [Station(0.0, root_chord, foil, twist=5.0, pitch_axis=0.3),
                 Station(4.0, 0.7, foil, twist=0.0, pitch_axis=0.3)]
     return BladeGeometry(stations, "2D-F-LC-2R", 0.004, spar_cap_thickness=0.008,
-                         shear_web_thickness=0.004, pivot_fraction=0.3)
+                         shear_web_thickness=0.004, pitch_axis=0.3)
 
 
 @pytest.fixture(scope="module")
@@ -83,6 +83,7 @@ def test_node_jacobian_of_the_root_chord(mesh_and_geo):
     assert len(fresh.nodes) == len(mesh.nodes)
 
 
+@pytest.mark.filterwarnings("ignore:the ruled-strip shell mesher:DeprecationWarning")  # goes in 0.9.8
 def test_morph_refuses_a_ruled_mesh():
     geo = _geo_at(1.0)
     ruled = shell_mesh(geo, h=0.2, method="ruled")

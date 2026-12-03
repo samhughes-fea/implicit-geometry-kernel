@@ -51,13 +51,8 @@ from _shared.plotting import (  # noqa: E402
     panel_colour,
     plt,
 )
-from implicit_geometry_kernel import (  # noqa: E402
-    Airfoil,
-    BladeGeometry,
-    Station,
-    WallRegionGraph,
-    loft_mapped_strips,
-)
+from implicit_geometry_kernel import Airfoil, BladeGeometry, Station
+from implicit_geometry_kernel.blade import WallRegionGraph, loft_mapped_strips
 from implicit_geometry_kernel.blade.topology import (  # noqa: E402
     rib_cell_polygons_from_samples,
     sample_region_polylines,

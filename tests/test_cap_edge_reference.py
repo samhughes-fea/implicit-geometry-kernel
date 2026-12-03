@@ -17,7 +17,7 @@ def _blade(reference="midplane"):
         shear_web_thickness=0.01,
         web_positions=(0.2, 0.8),
         cap_windows=((0.35, 0.65),),
-        pivot_fraction=0.5,
+        pitch_axis=0.5,
         cap_edge_reference=reference,
     )
 

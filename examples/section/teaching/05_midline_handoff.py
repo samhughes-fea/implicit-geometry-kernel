@@ -41,7 +41,7 @@ def main() -> None:
         "2D-F-LC-0R",
         0.004,
         spar_cap_thickness=0.012,
-        shear_web_thickness=0.005, pivot_fraction=0.3).section_at(0.5)
+        shear_web_thickness=0.005, pitch_axis=0.3).section_at(0.5)
     graph = cut.shell_graph()
     regions = graph.offset_regions()
     print(f"n_loop={len(graph.loop)} n_webs={len(graph.webs)} n_offset_regions={len(regions)}")

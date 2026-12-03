@@ -18,14 +18,14 @@ def _cut(twist, sense="nose_up"):
     return BladeGeometry(
         _stations(twist), "2D-F-LC-0R", 0.004,
         spar_cap_thickness=0.008, shear_web_thickness=0.004,
-        pivot_fraction=0.3, twist_sense=sense,
+        pitch_axis=0.3, twist_sense=sense,
     ).section_at(1.0)
 
 
 def test_nose_up_is_the_default_and_lifts_the_leading_edge():
     geo = BladeGeometry(
         _stations(15.0), "2D-F-LC-0R", 0.004,
-        spar_cap_thickness=0.008, shear_web_thickness=0.004, pivot_fraction=0.3,
+        spar_cap_thickness=0.008, shear_web_thickness=0.004, pitch_axis=0.3,
     )
     assert geo.twist_sense == "nose_up"
     le = _cut(15.0).to_blade([-0.3], [0.0])[0]
@@ -47,5 +47,5 @@ def test_unknown_twist_sense_is_rejected():
         BladeGeometry(
             _stations(0.0), "2D-F-LC-0R", 0.004,
             spar_cap_thickness=0.008, shear_web_thickness=0.004,
-            pivot_fraction=0.3, twist_sense="left",
+            pitch_axis=0.3, twist_sense="left",
         )

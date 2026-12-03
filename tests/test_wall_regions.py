@@ -8,9 +8,9 @@ from implicit_geometry_kernel import (
     BladeConcept,
     BladeGeometry,
     Station,
-    WallRegionGraph,
     transverse_members_from_windio,
 )
+from implicit_geometry_kernel.blade import WallRegionGraph
 from implicit_geometry_kernel.section.layout.cap_placement import CapPlacementRule
 from implicit_geometry_kernel.section.layout.section_layout import SectionLayout
 
@@ -20,7 +20,7 @@ def _tapered(key: str, **kwargs):
         Station(0.0, 2.0, Airfoil.naca4("0024"), pitch_axis=0.3),
         Station(10.0, 1.0, Airfoil.naca4("0018"), pitch_axis=0.3),
     ]
-    return BladeGeometry(stations, key, 0.003, pivot_fraction=0.3, spar_cap_thickness=0.008,
+    return BladeGeometry(stations, key, 0.003, pitch_axis=0.3, spar_cap_thickness=0.008,
                          shear_web_thickness=0.002, **kwargs)
 
 
@@ -110,7 +110,7 @@ def test_circular_root_region_count_stable():
         Station(10.0, 1.0, Airfoil.naca4("0018"), pitch_axis=0.3),
     ]
     geo = BladeGeometry(stations, "2D-F-LC-0R", 0.003, spar_cap_thickness=0.008,
-                        shear_web_thickness=0.002, web_positions=(0.18, 0.48), pivot_fraction=0.3)
+                        shear_web_thickness=0.002, web_positions=(0.18, 0.48), pitch_axis=0.3)
     counts = [len(geo.region_graph.regions_at(z)) for z in np.linspace(0.0, 10.0, 15)]
     assert len(set(counts)) == 1
 

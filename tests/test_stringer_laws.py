@@ -16,7 +16,7 @@ def _cut(stringer, z):
         spar_cap_thickness=0.008,
         shear_web_thickness=0.004,
         web_positions=(0.2, 0.6),
-        pivot_fraction=0.3,
+        pitch_axis=0.3,
         stringers=(stringer,),
     ).section_at(z).stringers[0]
 

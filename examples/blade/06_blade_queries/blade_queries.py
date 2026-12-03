@@ -18,7 +18,7 @@ def main():
     ]
     drop = PlyDrop("spar_buildup", s0=0.2, s1=0.5, z0=2.0, z1=8.0, thickness=0.01, taper=0.2)
     blade = BladeGeometry(stations, "2D-F-LC-0R", 0.003, spar_cap_thickness=0.008,
-                          shear_web_thickness=0.002, web_positions=(0.18, 0.48), ply_drops=(drop,), pivot_fraction=0.3)
+                          shear_web_thickness=0.002, web_positions=(0.18, 0.48), ply_drops=(drop,), pitch_axis=0.3)
     print("T(z=5, s=0.35) =", float(blade.thickness_at(5.0, 0.35)))
     print("key points:", sorted(blade.key_points(5.0)))
     p = blade.section_at(5.0).walls[0].points[4]

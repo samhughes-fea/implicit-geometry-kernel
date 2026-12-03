@@ -139,7 +139,7 @@ def test_fixed_band_gate_tests_the_band_the_build_clamps() -> None:
     assert anchor == "band_center"
     assert bands == [pytest.approx((x_mt - 0.1, x_mt + 0.1))]
     pitching = _fixed_band_layout(anchor="pitching", half_width=0.1).cap_placement
-    with pytest.warns(DeprecationWarning, match="pitch_fraction"):
+    with pytest.warns(DeprecationWarning, match="pitch_axis"):
         legacy, _ = _fixed_bands(pitching, af, 1.0, None)
     assert legacy == [pytest.approx((0.4, 0.6))]
     bands, _ = _fixed_bands(pitching, af, 1.0, 0.35)
@@ -154,3 +154,15 @@ def test_pad_gate_uses_the_given_half_width() -> None:
               airfoil=_naca("2412"))
     assert apply_spar_cap_runout(res, **kw) is res
     assert not apply_spar_cap_runout(res, pad_half_width=0.3, **kw).layout.has_spar_caps
+
+
+def test_pitch_fraction_is_a_deprecated_name_for_pitch_axis() -> None:
+    layout = resolve_system_type("1C-F-LC-0R")
+    res = _Resolution(layout, (0.85,))
+    kw = dict(h_local=None, gap_min=0.002, skin_thickness_floor=0.004, spar_min_gauge=0.005,
+              airfoil=_naca("2412"))
+    with pytest.warns(DeprecationWarning, match="pitch_fraction goes in 0.9.8"):
+        old = apply_spar_cap_runout(res, pitch_fraction=0.35, **kw)
+    assert old.layout.has_spar_caps == apply_spar_cap_runout(res, pitch_axis=0.35, **kw).layout.has_spar_caps
+    with pytest.raises(ValueError, match="not both"):
+        apply_spar_cap_runout(res, pitch_axis=0.35, pitch_fraction=0.35, **kw)

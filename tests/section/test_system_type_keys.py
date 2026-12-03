@@ -65,8 +65,8 @@ def test_step_down_preserves_anchoring_and_ribs():
 
 def test_leading_edge_geometry_uses_offsets():
     stations = _stations()
-    lc = BladeGeometry(stations, "2D-F-LC-0R", 0.004, spar_cap_thickness=0.008, shear_web_thickness=0.004, pivot_fraction=0.3)
-    le = BladeGeometry(stations, "2D-F-LE-0R", 0.004, spar_cap_thickness=0.008, shear_web_thickness=0.004, pivot_fraction=0.3)
+    lc = BladeGeometry(stations, "2D-F-LC-0R", 0.004, spar_cap_thickness=0.008, shear_web_thickness=0.004, pitch_axis=0.3)
+    le = BladeGeometry(stations, "2D-F-LE-0R", 0.004, spar_cap_thickness=0.008, shear_web_thickness=0.004, pitch_axis=0.3)
     assert le.web_offsets is not None
     assert lc.web_offsets is None
     assert le.web_offsets == pytest.approx(tuple(f * 2.0 for f in le.spec.web_chord_fracs))
@@ -74,7 +74,7 @@ def test_leading_edge_geometry_uses_offsets():
 
 def test_pitch_axis_holds_blade_x():
     stations = _stations()
-    pa = BladeGeometry(stations, "2D-F-PA-0R", 0.004, spar_cap_thickness=0.008, shear_web_thickness=0.004, pivot_fraction=0.3)
+    pa = BladeGeometry(stations, "2D-F-PA-0R", 0.004, spar_cap_thickness=0.008, shear_web_thickness=0.004, pitch_axis=0.3)
     assert pa._web_x_from_pitch is not None
     root = pa.section_at(0.0)
     tip = pa.section_at(5.0)
@@ -89,8 +89,8 @@ def test_pitch_axis_holds_blade_x():
 
 def test_ribs_suffix_plants_transverse_members():
     stations = _stations()
-    plain = BladeGeometry(stations, "2D-F-LC-0R", 0.004, spar_cap_thickness=0.008, shear_web_thickness=0.004, pivot_fraction=0.3)
-    ribbed = BladeGeometry(stations, "2D-F-LC-10R", 0.004, spar_cap_thickness=0.008, shear_web_thickness=0.004, pivot_fraction=0.3)
+    plain = BladeGeometry(stations, "2D-F-LC-0R", 0.004, spar_cap_thickness=0.008, shear_web_thickness=0.004, pitch_axis=0.3)
+    ribbed = BladeGeometry(stations, "2D-F-LC-10R", 0.004, spar_cap_thickness=0.008, shear_web_thickness=0.004, pitch_axis=0.3)
     assert plain.transverse == ()
     assert len(ribbed.transverse) == 10
     assert all(m.name != "tip_closure" for m in ribbed.transverse)

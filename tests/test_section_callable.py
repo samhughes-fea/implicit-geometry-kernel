@@ -83,7 +83,7 @@ def test_callable_path_does_not_morph_again():
             Station(0.0, 2.0, circle, pitch_axis=0.5),
             Station(4.0, 1.0, foil, pitch_axis=0.5),
         ]
-        table = BladeGeometry(stations, "0A-LC-0R", 0.002, pivot_fraction=0.5, n_airfoil_points=49)
+        table = BladeGeometry(stations, "0A-LC-0R", 0.002, pitch_axis=0.5, n_airfoil_points=49)
         assert table._section_samples is None
         called = {"n": 0}
 

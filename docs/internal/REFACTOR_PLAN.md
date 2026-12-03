@@ -186,7 +186,7 @@ Decisions already made by the maintainer:
   and ply ABD/PCOMP do not. No third blade-model package (decision 4; step 9 no).
 - Public docs describe the three geometry products and roles. `src/` and `tests/`
   must not name consumer packages (`tests/test_consumer_names.py`). Scripts and
-  `docs/FORK.md` may name checkouts.
+  `docs/internal/FORK.md` may name checkouts.
 - Kernel mesh is `build_shared_quadtree`. Optional extra `[mesh]` (`gmsh`) is
   the Gmsh benchmark wrapper `mesh.gmsh` (decision 0019, 2026-12-01). `[cad]` / STEP patches shipped after
   step 6.
@@ -411,7 +411,7 @@ Not a status-table step. 3d is already tracked as step 5.
 - **3e.** Plots: `implicit_geometry_kernel.plotting` behind `[plots]`; root
   `plotting/` removed in 0.6.0.
 - Also: Done: leftover downstream package names stripped from live `docs/`
-  (fork history stays in `docs/FORK.md`).
+  (fork history stays in `docs/internal/FORK.md`).
 
 ## Step 6: seams with materials and meshing
 

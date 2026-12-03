@@ -26,12 +26,13 @@ Feature    FieldSample.meta ids, GeometrySolver, wall_meta / wall_mid_sdf,
 
 Rare topology helpers (``TopologyDiff``, ``ShellTopologyTemplate``, …) live under
 ``implicit_geometry_kernel.blade`` / ``blade.topology``. Importing them from the
-package root still works in 0.9.x with a ``DeprecationWarning``.
+package root still works until 0.9.8 with a ``DeprecationWarning``.
 
 Subpackages
 -----------
 blade         airfoils, stations, lofting and cut sections
 section       one 2-D station: layout, walls, midlines, junctions, cells, properties
+structure     wall partitions, branches, regions and transverse members (geometry only)
 sdf           signed-distance modelling, AirfoilSDF, GeometrySolver
 frames        geometric coordinate frames
 integration   quadtree and shoelace integrals
@@ -39,6 +40,8 @@ contract      ShellMidlineStrip, CellWallLoop (public DTOs)
 extract       in-plane zero loops and feature curves (not a mesh)
 catalogue     WX-Y-Z-NR tokens
 mesh          conforming shell mesh (``shell_mesh``); optional Gmsh benchmark wrapper on ``mesh.gmsh``
+geos          ctypes bindings to GEOS for polygon offset and overlay
+plotting      Matplotlib figures (``[plots]`` extra)
 
 Dependencies: numpy and numba; system/conda GEOS (``libgeos_c``) for polygon
 offset and overlay; scipy (``[splines]``) for spline-resampled airfoils.
@@ -149,7 +152,7 @@ def __getattr__(name: str):
         raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
     warnings.warn(
         f"importing {name!r} from implicit_geometry_kernel is deprecated; "
-        f"import it from {home} instead (removed from the top-level barrel in 0.9.x, K5)",
+        f"import it from {home} instead (removed from the package root in 0.9.8)",
         DeprecationWarning,
         stacklevel=2,
     )

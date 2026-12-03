@@ -171,9 +171,9 @@ def shell_mesh(geo, n_span: int | None = None, *, h: float | None = None,
 
     ``method="partition"`` uses the (t, z) partition mesher instead
     (:func:`~implicit_geometry_kernel.mesh.shell.partition_mesh.partition_mesh`,
-    decision 0015): it needs ``h``, takes ``zs`` and ``sub_partitions``, and, for
-    now, meshes blades whose shell topology
-    is the same at every station. ``"auto"`` (the default since 0.9.6) uses
+    decision 0015): it needs ``h``, takes ``zs`` and ``sub_partitions``, and
+    meshes webs and caps that start or end along the span on persistent mesh
+    lines (decision 0018). ``"auto"`` (the default since 0.9.6) uses
     the partition mesher where it applies and this mesher otherwise
     (``constructor`` tells which built the mesh: ``"partition"`` on its skin
     and web quads). It applies when the mesh is sized by ``h`` alone (no

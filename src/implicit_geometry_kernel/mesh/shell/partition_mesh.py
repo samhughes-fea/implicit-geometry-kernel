@@ -42,7 +42,7 @@ import numpy as np
 
 from implicit_geometry_kernel.blade.digest import geometry_digest
 from implicit_geometry_kernel.blade.skeleton import run_point_at, run_t
-from implicit_geometry_kernel.blade.topology.sizing import EPS_OVER_C, KAPPA_FLOOR, KAPPA_WINDOW, window_kappa
+from implicit_geometry_kernel.blade.topology.sizing import GRADING, graded_edge
 from implicit_geometry_kernel.mesh.fill import triangulate_ring
 from implicit_geometry_kernel.mesh.shell.orient import _oriented
 from implicit_geometry_kernel.mesh.shell.spanwise import _freeze_sagitta, _le_te_points
@@ -402,7 +402,7 @@ def _ring_breaks(at: dict, held: frozenset = frozenset()) -> list:
 
 
 #: How fast the local edge may grow along a run, per metre of arc (graded sizing).
-_GRADING = 0.25
+_GRADING = GRADING
 
 
 def _cone_cap(s: np.ndarray, cones: Sequence[tuple[float, float]], length: float) -> np.ndarray:
@@ -442,16 +442,7 @@ def _edge_measure(pts: np.ndarray, h: float, chord: float | None, cap=None) -> t
     length = float(seg.sum())
     if length <= 0.0 or len(pts) < 2:
         return np.array([0.0, 1.0]), np.array([0.0, 0.0])
-    edge = np.full(len(pts), float(h))
-    if chord is not None and chord > 0.0 and len(pts) >= 3:
-        kap = window_kappa(pts, KAPPA_WINDOW * float(chord))
-        with np.errstate(divide="ignore"):
-            sag = np.where(kap > KAPPA_FLOOR, np.sqrt(8.0 * EPS_OVER_C * float(chord) / np.maximum(kap, KAPPA_FLOOR)), np.inf)
-        edge = np.minimum(edge, sag)
-        for i in range(1, len(edge)):  # grade forwards, then backwards
-            edge[i] = min(edge[i], edge[i - 1] + _GRADING * seg[i - 1])
-        for i in range(len(edge) - 2, -1, -1):
-            edge[i] = min(edge[i], edge[i + 1] + _GRADING * seg[i])
+    edge = graded_edge(pts, h, chord)
     if cap is not None:
         s_at = np.concatenate([[0.0], np.cumsum(seg)])
         edge = np.minimum(edge, np.asarray(cap(s_at), float))

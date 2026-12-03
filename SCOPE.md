@@ -2,9 +2,15 @@
 
 ## What the kernel is
 
-The source of truth for the **geometry** of blade and wing sections and their span
-lofts. Downstream tools read this geometry and must not keep a parallel aerofoil,
-planform or layout model.
+The geometry and discretisation source of truth for blades and wings: from
+parameters to a verified shell mesh, with its errors and derivatives stated.
+It owns the **geometry** of blade and wing sections and their span lofts, and the
+analysis shell mesh built on them. Downstream tools read this geometry and must
+not keep a parallel aerofoil, planform or layout model.
+
+It is not a general CAD kernel, not a general signed-distance library (`sdf/`
+stays self-contained so it could become one, [decision 0002](docs/decisions/0002-sdf-self-contained.md)),
+and not a design tool that chooses shapes.
 
 ## What it owns
 
@@ -32,17 +38,38 @@ planform or layout model.
 
 ## Where it sits
 
-Imports point down only:
+Imports point down only. The kernel is a hub: every package that needs blade
+geometry imports it directly, and the materials package sits beside it, not
+below it.
 
 ```
-implicit-geometry-kernel     geometry (this repository)
-  -> laminate-constitutive-model   materials and laminates
-    -> shell-fem                   3D shell finite elements
-      -> anisotropic-section-model section stiffness
-        -> 1d-fem                  beam solver
+implicit-geometry-kernel (geometry)      laminate-constitutive-model (materials)
+        |                                          |
+        +-----------------+------------------------+
+                          v
+                 shell-fem                  3D shell finite elements
+                          v
+                 anisotropic-section-model  section stiffness
+                          v
+                 1d-fem                     beam solver
 ```
 
-The kernel imports none of them.
+shell-fem, anisotropic-section-model and 1d-fem each import the kernel for
+geometry; the materials package does not import it. The kernel imports none of
+them.
+
+## Boundary rules
+
+- **Keys, not stacks.** The kernel names what an element is (its partition,
+  sub-partition and the station that owns it, `ShellMesh.owner_z`); consumers own
+  what it is made of.
+- **Derivatives cross the boundary as geometry.** Node Jacobians, Hadamard
+  derivatives, frame derivatives and tolerance covariances of geometric
+  quantities are kernel products; stiffness sensitivities are the consumer's chain
+  rule on top.
+- **Public names only.** A consumer that needs a name outside the public
+  `__all__` lists has found a kernel gap: promote the name or add it to the gaps
+  table.
 
 ## Deciding whether something belongs here
 

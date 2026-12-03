@@ -1,4 +1,4 @@
-"""Regression tests for BG-068: the ruled-strip mesher grades its chordwise edges.
+"""Regression tests for BG-068 and BG-069: the shell mesh follows h on a smooth loft.
 
 Each skin region took the sagitta edge of its sharpest point (a nose, or the
 trailing-edge corner of the mid ring) along its whole length, so one corner
@@ -75,3 +75,21 @@ def test_ruled_and_partition_skin_rings_are_alike_bg068(ruled):
 
     assert per_bay(ruled) <= 1.25 * per_bay(part)
 
+
+
+def _sampled(n):
+    """The linear taper of :func:`_geo` given by ``n`` defining stations: the same loft."""
+    af = Airfoil.naca4("2418")
+    zs = np.linspace(0.0, 3.0, n)
+    stations = [Station(z=float(z), chord=1.5 - 0.5 * z / 3.0, airfoil=af, twist=8.0 * (1.0 - z / 3.0)) for z in zs]
+    return BladeGeometry(stations, "2D-F-LC-0R", 0.006, spar_cap_thickness=0.012,
+                         shear_web_thickness=0.006, pitch_axis=0.3, span_interp="linear")
+
+
+@pytest.mark.parametrize("method", ["ruled", "partition"])
+def test_plain_defining_stations_are_not_mesh_anchors_bg069(method):
+    """Sampling the same loft at 31 stations gives the mesh stations of 2 (BG-069)."""
+    coarse = shell_mesh(_sampled(2), h=0.5, method=method)
+    dense = shell_mesh(_sampled(31), h=0.5, method=method)
+    assert len(dense.stations) == len(coarse.stations)
+    assert np.allclose(dense.stations, coarse.stations, atol=1e-9)

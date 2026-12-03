@@ -10,7 +10,6 @@ give each node a thickness. Properties only: node positions never change
 
 from __future__ import annotations
 
-import warnings
 from dataclasses import dataclass
 from typing import Any, Mapping, Sequence
 
@@ -183,7 +182,7 @@ def element_normals(mesh) -> np.ndarray:
     return out
 
 
-def node_frame(mesh, geo, *, partition: str, n_t: int = 33, orient: str | None = None) -> dict[str, np.ndarray]:
+def node_frame(mesh, geo, *, partition: str, n_t: int = 33, orient: str = "mesh") -> dict[str, np.ndarray]:
     """Orthonormal surface frame at each node of one partition, from its analytic patch.
 
     Each node of ``partition``'s elements is placed on the partition's
@@ -205,24 +204,15 @@ def node_frame(mesh, geo, *, partition: str, n_t: int = 33, orient: str | None =
     On the skin and webs of the test blades the patch normal points against
     the element normals everywhere.
 
-    .. deprecated:: 0.9.7
-        Leaving ``orient`` out gives ``"patch"`` with a ``DeprecationWarning``;
-        the default becomes ``"mesh"`` in 0.9.8. Pass ``orient`` to keep
-        either.
+    .. versionchanged:: 0.9.8
+        The default ``orient`` is ``"mesh"`` (it was ``"patch"``, with a
+        ``DeprecationWarning`` in 0.9.7).
 
     Returns
     -------
     dict
         ``e1``, ``e2`` and ``normal``, each ``(n_nodes, 3)``.
     """
-    if orient is None:
-        warnings.warn(
-            "node_frame(): the default orient changes from 'patch' to 'mesh' (the element sense) in 0.9.8; "
-            "pass orient='patch' to keep the patch normal or orient='mesh' for the new default",
-            DeprecationWarning,
-            stacklevel=2,
-        )
-        orient = "patch"
     if orient not in ("patch", "mesh"):
         raise ValueError("orient must be 'patch' or 'mesh'")
     n = len(mesh.nodes)

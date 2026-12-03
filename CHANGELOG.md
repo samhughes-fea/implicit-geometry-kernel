@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- **Removed** (deprecated in 0.9.7 or earlier, see `docs/MIGRATING.md`): `BladeGeometry(pivot_fraction=)` and `apply_spar_cap_runout(pitch_fraction=)` (use `pitch_axis`); the fallback that tested a fixed band anchored on the pitch axis at 0.5c when `apply_spar_cap_runout` had no `pitch_axis` (now a `ValueError`, SG-041); the pre-0.9.2 `TransverseMember("tip_closure")` form (use `tip_closure=TipClosure(...)`); the 24 topology-helper and strip names that still imported from the package root with a warning (import them from `blade`).
+- **Changed:** `mesh.shell.fields.node_frame` defaults to `orient="mesh"` (the element sense), as announced in 0.9.7 (#156); pass `orient="patch"` for the old frames.
+
 ## [0.9.7] - 2026-12-03
 
 - Named blade parameters (plan T4 follow-up). `BladeGeometry.inputs` gives the arguments a blade was built from and `with_inputs(**changes)` rebuilds it with some changed. New `blade.parameters`: `available_parameters(geo)`, `parameter_value(geo, name)`, `with_parameter(geo, name, value)` and `blade_family(geo, name)` for the constant thicknesses (`skin_thickness`, `spar_cap_thickness`, `shear_web_thickness`) and each station's `chord[i]`, `twist[i]`, `pitch_axis[i]`, `z[i]`, `offset_x[i]`, `offset_y[i]`; inputs with no single value (a span law, a per-web list, a station field overridden by a span table) are refused. `blade_family` plugs into `mesh.shell.node_jacobian`: skin nodes move by half a skin-thickness change, as the mid-surface sits t/2 inside the outer mould line (R9.19). Golden numbers unchanged (#157).

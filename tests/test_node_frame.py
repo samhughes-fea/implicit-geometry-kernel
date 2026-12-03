@@ -1,5 +1,7 @@
 """Per-node surface frame from the analytic partition patches (decision 0017)."""
 
+import warnings
+
 import numpy as np
 import pytest
 
@@ -85,10 +87,12 @@ def test_unknown_partition_raises(blade_and_mesh):
 
 
 
-def test_leaving_orient_out_warns_and_keeps_the_patch_sense(blade_and_mesh):
+def test_default_orient_is_the_mesh_sense(blade_and_mesh):
+    """Since 0.9.8 leaving ``orient`` out gives ``"mesh"`` (the element sense), with no warning."""
     geo, mesh = blade_and_mesh
-    with pytest.warns(DeprecationWarning, match="orient"):
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", DeprecationWarning)
         default = node_frame(mesh, geo, partition="shear_web_0")
-    patch = node_frame(mesh, geo, partition="shear_web_0", orient="patch")
-    ok = np.isfinite(patch["normal"][:, 0])
-    assert np.array_equal(default["normal"][ok], patch["normal"][ok])
+    sense = node_frame(mesh, geo, partition="shear_web_0", orient="mesh")
+    ok = np.isfinite(sense["normal"][:, 0])
+    assert np.array_equal(default["normal"][ok], sense["normal"][ok])

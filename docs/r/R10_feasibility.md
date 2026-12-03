@@ -287,7 +287,7 @@ cavity depth. With the default floor $g = v_0$ the bound is $a(d)/2$ of (R10.7):
 gate and the clamp keep the same void. A caller may raise $g$. Its second test runs
 the clamp of Sections 3.6 to 3.9 at minimum gauge, on the bands the build clamps:
 per-web pads of the section's half-width, and a fixed band at its published window or
-centred on its anchor (the pitch axis, given `pitch_fraction`, or the maximum
+centred on its anchor (the pitch axis, from the required `pitch_axis`, or the maximum
 thickness). Before the fixes of [SG-039](../section/bug_log.md#sg-039) and
 [SG-041](../section/bug_log.md#sg-041) the gate kept a 2 mm void with no 15 % term
 and tested a fixed band at $0.5c$. The gate has no caller in the library; consumers
@@ -342,8 +342,8 @@ At one station (`SectionGeometry.resolve`, then `execute`):
    although it exists; on a 6 % section $\Delta y$ is about 0.33 mm per metre of
    chord.
 2. **Zero caps.** A cap height of zero is floored to 5 mm, not removed (R10.1).
-3. **Run-out gate inputs.** Without `pitch_fraction` a band anchored on the pitch
-   axis is still tested at $0.5c$ (with a `DeprecationWarning`); the pad half-width
+3. **Run-out gate inputs.** A band anchored on the pitch axis needs `pitch_axis`
+   (a `ValueError` without it since 0.9.8); the pad half-width
    must be passed when the section does not use the default.
 4. **Fitted sample law.** (R10.8) is fitted on one section; for a much more curved
    cavity mid-line the 1 µm budget is not guaranteed.

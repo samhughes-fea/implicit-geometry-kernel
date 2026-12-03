@@ -192,6 +192,17 @@ def section_property_sensitivity(
     constructive, _ = classify_property_labels([_label_key(k) for k in getattr(here, "labels", ())])
     want = list(constructive) if labels is None else [_label_key(k) for k in labels]
     paths = label_boundary_paths(here, want, corner_deg=corner_deg)
+    return _label_derivatives(here, paths, built, p, step)
+
+
+def _label_derivatives(
+    here: Any,
+    paths: dict[str, list[tuple[BoundaryPath, bool]]],
+    built: Callable[[float], Any],
+    p: float,
+    step: float,
+) -> dict[str, dict[str, float]]:
+    """Hadamard derivatives (R7.21) of each label in ``paths``, with the fields of ``built(p ± step)``."""
     components = {_label_key(k): k for k in getattr(here, "labels", ())}
     out: dict[str, dict[str, float]] = {}
     for key, items in paths.items():

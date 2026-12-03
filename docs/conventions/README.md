@@ -4,11 +4,10 @@
 
 ↑ [docs](../README.md)
 
-The shared development standard, synced into [standard/](standard/README.md),
-holds the rules every tool repository follows: workflow, commits, pull requests,
+The shared [development standard](https://github.com/samhughes-fea/repository-guidelines/blob/main/standards), kept in its own repository, holds
+the rules every tool repository follows: workflow, commits, pull requests,
 labels, releasing, versioning, CI, testing, documentation, API stability,
-typing, architecture, data and security, GitHub settings and planning. Do not
-edit those files here.
+typing, architecture, data and security, GitHub settings and planning.
 
 The pages below are the kernel's own, and add to the standard.
 
@@ -22,5 +21,5 @@ The pages below are the kernel's own, and add to the standard.
 | [MODULE_ARCHITECTURE_STANDARDS.md](MODULE_ARCHITECTURE_STANDARDS.md) | The kernel's import layers, extras, dependencies |
 | [DOCUMENTATION_STANDARDS.md](DOCUMENTATION_STANDARDS.md) | The kernel's doc layers, page types, bug-log IDs |
 
-Commit scopes and area labels: [.github/repo.yml](../../.github/repo.yml) and
-[.github/labels.yml](../../.github/labels.yml).
+Commit scopes: [pr-title.yml](../../.github/workflows/pr-title.yml) (set in the
+guidelines' `repos.yml`); area labels: [.github/labels.yml](../../.github/labels.yml).

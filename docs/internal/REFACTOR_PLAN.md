@@ -56,6 +56,23 @@ cut 1.0.0 while the public API is still being worked out. Kernel PRs:
 | L8 | Alongside items from the 2026-11-22 review: mesh provenance (`ShellMesh.digest`, `provenance`), shell-mesh benchmark and binary VTU, junction mode B (one foot plus angle), strict invariant gate and property fuzzer | Done (#107, #109, #110, #111): provenance; binary VTU and `scripts/bench_shell_mesh.py`; junction mode B (`web_tilt_anchor`); strict gate (`check_shell_mesh`, `shell_mesh(strict=True)`) and Hypothesis fuzzer |
 | L9 | Gmsh benchmark wrapper (decision 0019): `mesh.gmsh` supported, not deprecated; next, mesh the partition mesher's own partitions and station rings with Gmsh and add a Gmsh row to `scripts/bench_shell_mesh.py`, so the comparison is like for like (the wrapper still meshes the older template strips) | Done: decision 0019, deprecation warnings dropped, scope docs updated; `mesh.gmsh.mesh_partitions` meshes the partition mesher's partitions (station rings split at the skeleton lines, one smooth loft per partition piece between rib stations, rib and tip faces) and `scripts/bench_shell_mesh.py` has a `gmsh` row |
 
+#### Direction roadmap (W, 2026-12-03)
+
+Maintainer decision (3 Dec): execute the roadmap of the direction review
+(https://claude.ai/artifact/ERxKAuyMXhCLmDWioTP8BM). Three waves, all on 0.9.x.
+The BG-066 fix, the ruled-mesher removal and the `pitch_axis` renames stay with the
+hygiene work (0.9.8 row above).
+
+| Id | What | State |
+|----|------|-------|
+| W1 | One owning station per shell element: thickness, eccentricity and stack from the bay root, `ShellMesh.owner_z`, strict-gate check (BG-067, consumer gap G23) | Done (#174) |
+| W2 | API snapshot over every public subpackage; optional parameters may be added without failing it | Done (#179) |
+| W3 | Docs: identity line in README and SCOPE, the dependency picture as a hub (the materials package does not import the kernel), tracker refresh | Done (#179) |
+| W4 | Element Jacobian quality: scaled Jacobian and condition number at corners and Gauss points, linear and curved elements, in the strict gate and the Gmsh benchmark | Owned by #177 |
+| W5 | Curved-axis blades: sections normal to a space-curve reference axis (new decision), rotation-minimising frames, SO(3) log/exp interpolation of station frames | Decision 0024 in #176; frames follow as its C1 |
+| W6 | Tolerance propagation: first-order covariance of geometric quantities through the T4 sensitivities, Monte Carlo check in V | Owned by #178 |
+| W7 | Fibre geometry: geodesic and fixed-angle paths on the loft, per-element fibre angle fields; drape mechanics stay downstream | In review |
+
 #### Tensor programme (T, 2026-12-02)
 
 Maintainer decision (2 Dec): build the five tensor-maths ideas in this order,
@@ -107,7 +124,7 @@ family with a root-circle blend, webs, caps, ribs, stringers) and out of windIO 
 | G20 | Keeps its own blade mesher with curved 8-node quads, because the kernel's shell mesh is linear (4-node quads, 3-node triangles); its kernel-cut strip mesher is deprecated (maintainer, 2026-12-01) and the station mesher is to go once this is done | Optional higher-order shell mesh: mid-side (and centre) nodes placed on the partition patch from its analytic surface (decision 0017), same partitions and node sharing | Done in the kernel (decision 0021): `mesh.quadratic_shell_mesh(mesh, geo)` gives 8-node quads and 6-node triangles with mid-side nodes on the partition patches (no centre node); next the consumer takes it through its kernel-mesh builder and drops its station mesher |
 | G21 | Asks for the ruled mesher's region names (`cap_su`, `te_su`, ...) after `shell_mesh(geo, h=...)`, which since #113 returns the partition mesher's names (`spar_cap_suction_surface`, ...); one shell-fem test fails against `main` ([V6](../v/V6_consumer_compatibility.md)) | One set of region names for both meshers, or a stated map from the old names to the new | Done: the consumer moves to the partition names; the kernel keeps one scheme and ships no map (decision 0020, maintainer 2026-12-01; shell-fem#33) |
 | G22 | Keeps `method="ruled"`: the partition mesher meshes a web with a `region_graph` span window over the whole span, and `web_x_from_pitch` cannot drop a web where it is absent (BG-066) | A web span window the section honours, so both meshers follow it | Open (#168) |
-| G23 | Re-reads each element's run at the bay-root station so the laminate and its offset come from one station (BG-067) | One owning station per element, exposed, with every per-element shell field from it | Open (#169) |
+| G23 | Re-reads each element's run at the bay-root station so the laminate and its offset come from one station (BG-067) | One owning station per element, exposed, with every per-element shell field from it | Done (#174) |
 
 Not kernel work: the trailing-edge bond and core fill are materials inside the section,
 and plies, loads and solvers stay in consumers.

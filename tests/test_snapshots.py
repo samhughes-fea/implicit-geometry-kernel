@@ -30,12 +30,22 @@ def test_blade_golden():
 
 
 def test_public_api_unchanged():
-    moved = snapshots.diff(json.loads(snapshots.API_FILE.read_text()), snapshots.compute_api())
-    removed_or_changed = [m for m in moved if not m.endswith(": new")]
-    assert not removed_or_changed, (
+    breaks = snapshots.api_breaks(json.loads(snapshots.API_FILE.read_text()), snapshots.compute_api())
+    assert not breaks, (
         "public API changed; deprecate first (see CHANGELOG.md), then update the snapshot:\n"
-        + "\n".join(removed_or_changed[:20])
+        + "\n".join(breaks[:20])
     )
+
+
+def test_signature_extends_allows_only_optional_additions():
+    ext = snapshots.signature_extends
+    assert ext("(a, b=1)", "(a, b=1, c=2)")
+    assert ext("(a, *, b=1)", "(a, *, b=1, c=None)")
+    assert ext("(x) -> int", "(x, y: 'Sequence[int, str]' = (1, 2)) -> int")
+    assert not ext("(a, b=1)", "(a, c, b=1)")
+    assert not ext("(a, b=1)", "(a, b=2)")
+    assert not ext("(a, b=1)", "(a)")
+    assert not ext("(a) -> int", "(a, b=1) -> str")
 
 
 def test_every_layout_is_covered():

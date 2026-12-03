@@ -82,6 +82,7 @@ from implicit_geometry_kernel.blade.parameters import (
     parameter_value,
     with_parameter,
 )
+from implicit_geometry_kernel.blade.fibre_paths import FibrePath, fixed_angle_path, geodesic_path
 from implicit_geometry_kernel.blade.reference_axis import AxisFrames, reference_axis_frames
 from implicit_geometry_kernel.blade.patch import KINDS, PartitionPatch, PatchDistance, SurfacePoint, SurfaceTensors
 from implicit_geometry_kernel.blade.stations import (
@@ -109,6 +110,9 @@ __all__ = [
     "PatchDistance",
     "AxisFrames",
     "reference_axis_frames",
+    "FibrePath",
+    "fixed_angle_path",
+    "geodesic_path",
     "available_parameters",
     "blade_family",
     "parameter_value",

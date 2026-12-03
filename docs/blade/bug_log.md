@@ -90,7 +90,7 @@ entries are from a retired repo-root log.
 | [BG-064](#bg-064) | `mid_surface_fold` flags the trailing-edge ridge as a fold | **Fixed** |
 | [BG-065](#bg-065) | Ruled-strip mesh nodes leave the skin mid ring at the nose; its error does not fall with $h$ | **Fixed** |
 | [BG-066](#bg-066) | Partition mesher meshes a web over the whole span when `region_graph` gives it a span window | **Open** (#168) |
-| [BG-067](#bg-067) | A shell-mesh element's stack and eccentricity come from different stations across a thickness step | **Open** (#169) |
+| [BG-067](#bg-067) | A shell-mesh element's stack and eccentricity come from different stations across a thickness step | **Fixed** (#174) |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
 cylinder cluster, pressure-skin holes, ParaView RGB, IEA 15 wrap, IEA 3.4
@@ -1625,9 +1625,8 @@ ruled quad has two corners on each station, so its centroid is exactly mid-bay, 
 `tip = |zc - z0| > |z1 - zc|` is decided by floating-point rounding, not by the
 documented tie rule.
 
-**Fix.** Open. Intended: one documented rule, under which an element's shell data are
-its partition's run at one station (the bay root for a quad). That station is
-exposed per element, and `thickness`, `eccentricity`, `layers` and
-`layer_thicknesses` all come from it. Any averaged value goes in its own field.
-Workaround (the consumer's): re-read `section_at(z0).shell_graph()` and take the
-partition's run there, or at `z1` where the partition is absent at `z0`.
+**Fix.** Every shell field of an element now comes from one station: the bay root
+for a skin or web quad, and the station itself for a rib or tip triangle. The new
+`ShellMesh.owner_z` records that station, and `check_shell_mesh` flags an owning
+station outside the element's bay. The ruled mesher's tie rule keeps a mid-bay quad
+on the root station, as its docstring says (#174). **Fixed.**

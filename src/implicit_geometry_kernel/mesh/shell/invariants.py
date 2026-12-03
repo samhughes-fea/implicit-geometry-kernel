@@ -139,6 +139,14 @@ def check_shell_mesh(mesh: ShellMesh, *, tol: float | None = None, limit: int = 
     ecc = np.asarray(mesh.eccentricity, dtype=float).reshape(n_cells, -1)
     report("elements with non-finite eccentricity", [int(i) for i in np.flatnonzero(~np.isfinite(ecc).all(axis=1))])
     report("elements with an unknown surface", [i for i, s in enumerate(mesh.surface) if s not in _SURFACES])
+    owner_z = getattr(mesh, "owner_z", ())
+    if len(owner_z) not in (0, n_cells):
+        out.append(f"owner_z has {len(owner_z)} entries for {n_cells} elements")
+    elif len(owner_z) and len(mesh.z0) == n_cells and len(mesh.z1) == n_cells:
+        # BG-067: the owning station is one end of the element's bay.
+        report("elements owned by a station outside their bay", [
+            i for i, (o, a, b) in enumerate(zip(owner_z, mesh.z0, mesh.z1))
+            if abs(float(o) - float(a)) > tol and abs(float(o) - float(b)) > tol])
 
     # Nodes: all used, none coincident.
     used = np.zeros(n_nodes, dtype=bool)

@@ -181,7 +181,7 @@ def write_mesh_tables(mesh, directory) -> Path:
     width = max((len(e) for e in mesh.elements), default=4)
     element_header = ["element_id", *[f"n{k}" for k in range(width)],
                       "surface", "region", "partition", "bay", "z0", "z1", "count0", "count1",
-                      "constructor", "flipped", "diagonal_min"]
+                      "constructor", "flipped", "diagonal_min", "owner_z"]
     if len(quality) == n_elements and quality.dtype.names:
         element_header.extend(quality.dtype.names)
     node_cols: list[list[int | str]] = [[""] * n_elements for _ in range(width)]
@@ -204,6 +204,7 @@ def write_mesh_tables(mesh, directory) -> Path:
         list(mesh.constructor) if len(mesh.constructor) else [""] * n_elements,
         np.asarray(mesh.flipped, np.int64) if len(mesh.flipped) else np.zeros(n_elements, np.int64),
         np.asarray(mesh.diagonal_min, float) if has_diag else [""] * n_elements,
+        np.asarray(mesh.owner_z, float) if len(mesh.owner_z) == n_elements else [""] * n_elements,
     ]
     if len(quality) == n_elements and quality.dtype.names:
         element_columns.extend(quality[field] for field in quality.dtype.names)

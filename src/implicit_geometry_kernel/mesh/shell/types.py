@@ -122,6 +122,11 @@ class ShellMesh:
     """Span bay index of each element. Ribs and the tip use the station index."""
     z0: tuple[float, ...] = ()
     z1: tuple[float, ...] = ()
+    owner_z: tuple[float, ...] = ()
+    """Span station (m) whose partition run gives the element its ``thickness``,
+    ``eccentricity``, ``layers`` and ``layer_thicknesses`` (one station per element,
+    BG-067). The bay root for a quad; the station itself for a rib or tip triangle.
+    Empty from the ruled-strip mesher, which is removed in 0.9.9."""
     constructor: tuple[str, ...] = ()
     """How the element was built: ``ruled``, ``midspan_split``, ``step_patch``, ``transition``, ``fan``, ``interior``."""
     n0: tuple[int, ...] = ()

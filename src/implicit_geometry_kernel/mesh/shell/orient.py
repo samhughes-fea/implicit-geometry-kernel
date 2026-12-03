@@ -72,7 +72,10 @@ def _ruled_station_queries(quads: np.ndarray, z_root: float, z_tip: float) -> tu
     is the same point the per-face scan uses. A tie stays on the root station.
     """
     zc = quads[:, :, 2].mean(axis=1)
-    tip = np.abs(zc - z_root) > np.abs(z_tip - zc)
+    # A ruled quad's centroid is exactly mid-bay; without a tolerance the tie
+    # was decided by rounding (BG-067).
+    tol = 1e-9 * max(abs(z_tip - z_root), 1.0)
+    tip = np.abs(zc - z_root) > np.abs(z_tip - zc) + tol
     z_sel = np.where(tip, z_tip, z_root)
     on = np.abs(quads[:, :, 2] - z_sel[:, None]) <= 1e-12
     use = on.copy()

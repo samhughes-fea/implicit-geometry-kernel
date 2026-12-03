@@ -62,7 +62,7 @@ def trailing_edge(tau_deg):
     st = [Station(0.0, CHORD, airfoil, twist=tau_deg, pitch_axis=PITCH),
           Station(1.0, CHORD, airfoil, twist=tau_deg, pitch_axis=PITCH)]
     cut = BladeGeometry(st, "1A-CN-LC-0R", 0.006, shear_web_thickness=0.01, web_positions=(0.4,),
-                        pivot_fraction=PITCH).section_at(0.5)
+                        pitch_axis=PITCH).section_at(0.5)
     pts = np.vstack([w.xy[:, :2] for w in cut.walls_of("skin")])
     return pts[np.argmax(np.hypot(pts[:, 0], pts[:, 1]))]
 

@@ -21,7 +21,7 @@ def layouts():
     keys = ["0A-LC-0R", "1A-F-LC-0R", "2A-F-LC-0R", "2B-F-LC-0R", "2D-F-LC-0R", "2D-CN-LC-0R", "3D-F-LC-0R", "4C-F-LC-0R"]
     fig, axes = plt.subplots(4, 2, figsize=(9, 6.4))
     for ax, key in zip(axes.ravel(), keys):
-        cut = BladeGeometry(stations, key, 0.032, spar_cap_thickness=0.12, shear_web_thickness=0.06, pivot_fraction=0.3).section_at(0.5)
+        cut = BladeGeometry(stations, key, 0.032, spar_cap_thickness=0.12, shear_web_thickness=0.06, pitch_axis=0.3).section_at(0.5)
         n_web, n_cell = len(cut.walls_of("web")), len(cut.cells)
         webs = "web" if n_web == 1 else "webs"
         cells = "cell" if n_cell == 1 else "cells"
@@ -38,7 +38,7 @@ def span_cuts():
     stations = [Station(0.0, 3.0, Airfoil.naca4("0030"), twist=12.0, pitch_axis=0.3),
                 Station(20.0, 1.2, Airfoil.naca4("0018"), twist=0.0, pitch_axis=0.3, offset=(0.0, 0.4))]
     wing = BladeGeometry(stations, "2D-F-LC-0R", skin_thickness=0.01, spar_cap_thickness=lambda z: 0.04 - 0.0015 * z,
-                         shear_web_thickness=0.015, web_positions=(0.2, 0.5), pivot_fraction=0.3)
+                         shear_web_thickness=0.015, web_positions=(0.2, 0.5), pitch_axis=0.3)
     fig, axes = plt.subplots(1, 5, figsize=(13, 2.5), sharey=True)
     for ax, z in zip(axes, (0.0, 5.0, 10.0, 15.0, 20.0)):
         cut = wing.section_at(z)

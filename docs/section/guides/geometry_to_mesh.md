@@ -292,13 +292,13 @@ python examples/section/teaching/05_midline_handoff.py
 ## What next
 
 The geometry handoff is frozen. Consumers bind laminates to `offset_regions()`
-and mesh the `shell_graph()` skin-mid loop (plus web branches). `pivot_fraction`
+and mesh the `shell_graph()` skin-mid loop (plus web branches). `pitch_axis`
 is the S-frame origin when placing B midlines in blade XYZ. Mapped loft keep-set
 equals intercept `DroppedWeb.index` ([blade bug log](../../blade/bug_log.md)).
 
 | Consume | Not in this kernel |
 |---|---|
-| `BladeGeometry` + required `pivot_fraction` | Gmsh driver / ThruSections |
+| `BladeGeometry` + required `pitch_axis` | Gmsh driver / ThruSections |
 | `section_at` / `dropped_web_indices` / `shell_graph` | PCOMP, ply stagger, ABD (G11) |
 | `topology_diff` / `shared_loft_names` / `loft_mapped_strips` | `ThinWalledSection` (G10) |
 | `LockedLoftPlan` / `resample_locked` | Versioned `ShellMidlineStrip` |

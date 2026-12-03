@@ -29,7 +29,7 @@ def test_pa_four_web_freeze_matches_helper():
     st = _stations_grow()
     geo = BladeGeometry(
         st, "4D-F-PA-0R", 0.004, spar_cap_thickness=0.008, shear_web_thickness=0.004,
-        pivot_fraction=0.5,
+        pitch_axis=0.5,
     )
     expected = pa_web_x_from_pitch(st, lambda z: 0.5, 4)
     assert geo._web_x_from_pitch == pytest.approx(expected)
@@ -40,7 +40,7 @@ def test_pa_five_web_freeze_matches_helper():
     st = _stations_grow()
     geo = BladeGeometry(
         st, "5D-F-PA-0R", 0.004, spar_cap_thickness=0.008, shear_web_thickness=0.004,
-        pivot_fraction=0.5,
+        pitch_axis=0.5,
     )
     expected = pa_web_x_from_pitch(st, lambda z: 0.5, 5)
     assert geo._web_x_from_pitch == pytest.approx(expected)
@@ -58,7 +58,7 @@ def test_pa_three_web_freeze_stays_in_root_band():
     st = _stations_grow()
     geo = BladeGeometry(
         st, "3D-F-PA-0R", 0.004, spar_cap_thickness=0.008, shear_web_thickness=0.004,
-        pivot_fraction=0.5,
+        pitch_axis=0.5,
     )
     expected = pa_web_x_from_pitch(st, lambda z: 0.5, 3)
     assert geo._web_x_from_pitch == pytest.approx(expected)
@@ -69,7 +69,7 @@ def test_two_web_pa_straddles_pitch_axis():
     st = _stations_grow()
     geo = BladeGeometry(
         st, "2D-F-PA-0R", 0.004, spar_cap_thickness=0.008, shear_web_thickness=0.004,
-        pivot_fraction=0.5,
+        pitch_axis=0.5,
     )
     xs = geo._web_x_from_pitch
     assert xs == pytest.approx(pa_web_x_from_pitch(st, lambda z: 0.5, 2))
@@ -79,7 +79,7 @@ def test_two_web_pa_straddles_pitch_axis():
 def test_pa_onset_keeps_shear_web_3():
     geo = BladeGeometry(
         _stations_grow(), "4D-F-PA-0R", 0.004, spar_cap_thickness=0.008,
-        shear_web_thickness=0.004, pivot_fraction=0.5,
+        shear_web_thickness=0.004, pitch_axis=0.5,
     )
     root = _web_names(geo.section_at(0.0))
     mid = _web_names(geo.section_at(5.0))
@@ -123,7 +123,7 @@ def test_le_te_drop_keeps_leading_indices():
     ]
     geo = BladeGeometry(
         st, "3D-F-LE-0R", 0.004, spar_cap_thickness=0.008, shear_web_thickness=0.004,
-        pivot_fraction=0.3,
+        pitch_axis=0.3,
     )
     tip = _web_names(geo.section_at(10.0))
     assert "shear_web_0" in tip
@@ -142,7 +142,7 @@ def _mean_blade_x(cut, name: str) -> float:
 def test_pa_named_web_keeps_blade_x():
     geo = BladeGeometry(
         _stations_grow(), "4D-F-PA-0R", 0.004, spar_cap_thickness=0.008,
-        shear_web_thickness=0.004, pivot_fraction=0.5,
+        shear_web_thickness=0.004, pitch_axis=0.5,
     )
     root = geo.section_at(0.0)
     mid = geo.section_at(5.0)

@@ -79,6 +79,6 @@ def test_blade_geometry_uses_pa_helper():
     st = _stations()
     geo = BladeGeometry(
         st, "2D-F-PA-0R", 0.004, spar_cap_thickness=0.008, shear_web_thickness=0.004,
-        pivot_fraction=0.5,
+        pitch_axis=0.5,
     )
     assert geo._web_x_from_pitch == pytest.approx(pa_web_x_from_pitch(st, lambda z: 0.5, 2))

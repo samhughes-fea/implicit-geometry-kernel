@@ -43,7 +43,7 @@ def cut_section():
     airfoil = Airfoil.naca4("2418")
     stations = [Station(0.0, CHORD, airfoil, twist=TWIST, pitch_axis=PITCH),
                 Station(1.0, CHORD, airfoil, twist=TWIST, pitch_axis=PITCH)]
-    return BladeGeometry(stations, "2D-F-LC-0R", SKIN, spar_cap_thickness=CAP, shear_web_thickness=WEB, pivot_fraction=0.3).section_at(0.5)
+    return BladeGeometry(stations, "2D-F-LC-0R", SKIN, spar_cap_thickness=CAP, shear_web_thickness=WEB, pitch_axis=0.3).section_at(0.5)
 
 
 def shoelace(p):

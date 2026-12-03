@@ -15,7 +15,7 @@ def _geo():
         Station(10.0, 1.0, Airfoil.naca4("0018"), pitch_axis=0.3),
     ]
     return BladeGeometry(stations, "2D-F-LC-0R", 0.003, spar_cap_thickness=0.008,
-                         shear_web_thickness=0.002, web_positions=(0.18, 0.48), pivot_fraction=0.3)
+                         shear_web_thickness=0.002, web_positions=(0.18, 0.48), pitch_axis=0.3)
 
 
 def test_wall_meta_tags_web_at_midspan():

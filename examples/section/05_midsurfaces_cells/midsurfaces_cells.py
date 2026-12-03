@@ -214,7 +214,7 @@ def check_cap_eccentricity():
         spar_cap_thickness=CAP,
         shear_web_thickness=WEB,
         web_positions=(0.2, 0.5),
-        pivot_fraction=PIVOT,
+        pitch_axis=PIVOT,
     )
     cut = geo.section_at(0.0)
     graph = cut.shell_graph()

@@ -33,7 +33,7 @@ geo = BladeGeometry(
     spar_cap_thickness=0.008,
     shear_web_thickness=0.002,
     web_positions=(0.18, 0.48),
-    pivot_fraction=0.3,
+    pitch_axis=0.3,
 )
 ```
 

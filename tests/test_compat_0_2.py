@@ -36,7 +36,7 @@ def _migrated_cut():
 
     af = Airfoil.naca4("0024")
     st = [Station(0.0, 1.0, af, pitch_axis=0.3), Station(6.0, 1.0, af, pitch_axis=0.3)]
-    geo = BladeGeometry(st, "2D-F-LC-0R", 0.003, 0.008, 0.002, web_positions=(0.18, 0.48), pivot_fraction=0.3)
+    geo = BladeGeometry(st, "2D-F-LC-0R", 0.003, 0.008, 0.002, web_positions=(0.18, 0.48), pitch_axis=0.3)
     return geo.section_at(3.0)
 
 
@@ -72,12 +72,12 @@ def test_short_layout_code_names_the_full_token():
         resolve_system_type("2D-F")
 
 
-def test_blade_geometry_requires_pivot_fraction():
+def test_blade_geometry_requires_pitch_axis():
     from implicit_geometry_kernel import BladeGeometry, Station
 
     af = Airfoil.naca4("0024")
     st = [Station(0.0, 1.0, af), Station(6.0, 1.0, af)]
-    with pytest.raises(TypeError, match="pivot_fraction"):
+    with pytest.raises(TypeError, match="pitch_axis"):
         BladeGeometry(st, "2D-F-LC-0R", 0.003, 0.008, 0.002)
 
 

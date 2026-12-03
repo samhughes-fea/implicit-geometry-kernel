@@ -16,7 +16,7 @@ def _blade():
         Station(10.0, 1.0, Airfoil.naca4("0018"), pitch_axis=0.3, twist=0.0),
     ]
     return BladeGeometry(
-        stations, "2D-F-LC-4R", 0.004, pivot_fraction=0.3,
+        stations, "2D-F-LC-4R", 0.004, pitch_axis=0.3,
         spar_cap_thickness=0.008, shear_web_thickness=0.004,
     )
 
@@ -27,7 +27,7 @@ def _bowed():
         Station(0.0, 2.0, Airfoil.naca4("0012"), pitch_axis=0.25, twist=0.0),
         Station(4.0, 2.0, Airfoil.naca4("0012"), pitch_axis=0.25, twist=40.0),
     ]
-    return BladeGeometry(stations, "0A-LC-0R", 0.004, pivot_fraction=0.25)
+    return BladeGeometry(stations, "0A-LC-0R", 0.004, pitch_axis=0.25)
 
 
 def test_stacked_placement_matches_oml_polyline():
@@ -230,7 +230,7 @@ def test_shape_key_follows_airfoil_and_thickness():
             Station(0.0, 2.0, Airfoil.naca4("0012"), pitch_axis=0.25, twist=0.0),
             Station(10.0, 2.0, Airfoil.naca4("0012"), pitch_axis=0.25, twist=20.0),
         ],
-        "0A-LC-0R", 0.004, pivot_fraction=0.25,
+        "0A-LC-0R", 0.004, pitch_axis=0.25,
     )
     keys = _shape_keys(same, (0.0, 5.0, 10.0))
     assert keys[0] == keys[1] == keys[2]
@@ -240,7 +240,7 @@ def test_shape_key_follows_airfoil_and_thickness():
             Station(0.0, 2.0, Airfoil.naca4("0012"), pitch_axis=0.25),
             Station(10.0, 2.0, Airfoil.naca4("0012"), pitch_axis=0.25),
         ],
-        "0A-LC-0R", lambda z: 0.004 if float(z) < 5.0 else 0.012, pivot_fraction=0.25,
+        "0A-LC-0R", lambda z: 0.004 if float(z) < 5.0 else 0.012, pitch_axis=0.25,
     )
     thick = _shape_keys(stepped, (0.0, 4.0, 8.0))
     assert thick[0] == thick[1]
@@ -254,7 +254,7 @@ def test_shape_key_follows_airfoil_and_thickness():
             Station(0.0, 2.0, Airfoil.naca4("0012"), pitch_axis=0.25, twist=0.0),
             Station(4.0, 1.0, Airfoil.naca4("0012"), pitch_axis=0.25, twist=10.0),
         ],
-        "0A-LC-0R", lambda z: 0.01 * (2.0 - 0.25 * float(z)), pivot_fraction=0.25,
+        "0A-LC-0R", lambda z: 0.01 * (2.0 - 0.25 * float(z)), pitch_axis=0.25,
     )
     shared = _shape_keys(similar, (0.0, 4.0))
     assert shared[0] == shared[1]
@@ -322,7 +322,7 @@ def test_sibling_section_matches_section_at_when_geos_is_present():
             Station(0.0, 2.0, Airfoil.naca4("0012"), pitch_axis=0.25, twist=0.0),
             Station(4.0, 1.0, Airfoil.naca4("0012"), pitch_axis=0.25, twist=10.0),
         ],
-        "0A-LC-0R", lambda z: 0.01 * (2.0 - 0.25 * float(z)), pivot_fraction=0.25,
+        "0A-LC-0R", lambda z: 0.01 * (2.0 - 0.25 * float(z)), pitch_axis=0.25,
     )
     try:
         cuts, _keys = _placed_cuts(geo, (0.0, 4.0))
@@ -343,7 +343,7 @@ def test_cap_passing_a_web_is_a_station_without_a_section():
         [Station(0.0, 1.0, Airfoil.naca4("2418"), twist=10.0),
          Station(3.0, 0.7, Airfoil.naca4("2415"), twist=2.0)],
         "2B-CN-LC-0R", 0.003, spar_cap_thickness=0.008, shear_web_thickness=0.004,
-        pivot_fraction=0.3, web_positions=(0.26, 0.7),
+        pitch_axis=0.3, web_positions=(0.26, 0.7),
         cap_windows=lambda z: (0.20 + 0.04 * z, 0.45 + 0.04 * z),
     )
     extra = key_crossing_stations(geo, [1.0, 2.0])
@@ -360,7 +360,7 @@ def test_section_sample_keeps_a_rib_and_the_ends_of_a_web():
     geo = BladeGeometry(
         [Station(0.0, 2.0, Airfoil.naca4("0012"), pitch_axis=0.25),
          Station(10.0, 2.0, Airfoil.naca4("0012"), pitch_axis=0.25)],
-        "0A-LC-0R", 0.004, pivot_fraction=0.25,
+        "0A-LC-0R", 0.004, pitch_axis=0.25,
     )
 
     def foot(z: float) -> float:
@@ -383,7 +383,7 @@ def test_a_straight_section_keeps_its_defining_stations():
     geo = BladeGeometry(
         [Station(0.0, 2.0, Airfoil.naca4("0012"), pitch_axis=0.25),
          Station(10.0, 2.0, Airfoil.naca4("0012"), pitch_axis=0.25)],
-        "0A-LC-0R", 0.004, pivot_fraction=0.25,
+        "0A-LC-0R", 0.004, pitch_axis=0.25,
     )
     assert _refine_shape_sites(geo, (0.0, 10.0)) == (0.0, 10.0)
 
@@ -394,7 +394,7 @@ def test_a_bowed_cap_law_adds_section_sites():
     geo = BladeGeometry(
         [Station(0.0, 2.0, Airfoil.naca4("0012"), pitch_axis=0.25),
          Station(10.0, 2.0, Airfoil.naca4("0012"), pitch_axis=0.25)],
-        "0A-LC-0R", 0.004, pivot_fraction=0.25,
+        "0A-LC-0R", 0.004, pitch_axis=0.25,
         cap_windows=lambda z: (0.2 + 0.15 * (float(z) / 10.0) ** 2, 0.7),
     )
     sites = _refine_shape_sites(geo, (0.0, 10.0))

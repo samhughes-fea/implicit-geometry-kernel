@@ -19,7 +19,7 @@ def _stations():
 
 def _blade(**kw):
     options = dict(
-        pivot_fraction=0.3,
+        pitch_axis=0.3,
         spar_cap_thickness=0.008,
         shear_web_thickness=0.004,
     )

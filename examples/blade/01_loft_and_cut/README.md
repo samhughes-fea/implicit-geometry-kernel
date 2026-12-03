@@ -33,7 +33,7 @@ from implicit_geometry_kernel import Airfoil, BladeGeometry, Station
 
 stations = [Station(0.0, 3.0, Airfoil.naca4("0030"), twist=12.0, pitch_axis=0.3),
             Station(20.0, 1.2, Airfoil.naca4("0018"), pitch_axis=0.3, offset=(0.0, 0.4))]
-wing = BladeGeometry(stations, "2D-F-LC-0R", skin_thickness=0.01, pivot_fraction=0.3,
+wing = BladeGeometry(stations, "2D-F-LC-0R", skin_thickness=0.01, pitch_axis=0.3,
                      spar_cap_thickness=lambda z: 0.04 - 0.0015 * z,
                      shear_web_thickness=0.015, web_positions=(0.2, 0.5))
 cut = wing.section_at(10.0)

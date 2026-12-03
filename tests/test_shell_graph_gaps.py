@@ -26,7 +26,7 @@ def _geo():
         Station(10.0, 1.0, Airfoil.naca4("0018"), pitch_axis=0.3),
     ]
     return BladeGeometry(stations, "2D-F-LC-0R", 0.003, spar_cap_thickness=0.008,
-                         shear_web_thickness=0.002, web_positions=(0.18, 0.48), pivot_fraction=0.3)
+                         shear_web_thickness=0.002, web_positions=(0.18, 0.48), pitch_axis=0.3)
 
 
 def _catalogue():
@@ -286,7 +286,7 @@ def test_te_classifier_is_frame_free_on_oml_and_loop(code, twist, te):
     geo = BladeGeometry(
         [Station(0.0, 2.0, af, pitch_axis=0.3, twist=twist), Station(10.0, 1.0, af, pitch_axis=0.3, twist=twist)],
         "2D-F-LC-0R", 0.004, spar_cap_thickness=0.008, shear_web_thickness=0.004,
-        web_positions=(0.18, 0.48), pivot_fraction=0.3,
+        web_positions=(0.18, 0.48), pitch_axis=0.3,
     )
     want = "blunt" if te else "sharp"
     assert classify_trailing_edge(geo.oml_polyline(4.0)) == want

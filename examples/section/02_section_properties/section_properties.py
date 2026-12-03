@@ -147,7 +147,7 @@ def airfoil_section():
     for s in SCALES:
         t = {k: v * s for k, v in BASE.items()}
         solid = centroidal(totals_from_solids(solid_props("2D-F-LC-0R", verts, CHORD, t["skin"], t["cap"], t["web"])))
-        geo = BladeGeometry(stations, "2D-F-LC-0R", t["skin"], spar_cap_thickness=t["cap"], shear_web_thickness=t["web"], pivot_fraction=0.3)
+        geo = BladeGeometry(stations, "2D-F-LC-0R", t["skin"], spar_cap_thickness=t["cap"], shear_web_thickness=t["web"], pitch_axis=0.3)
         cut = geo.section_at(0.5)
         cuts[s] = cut
         mid = centroidal(totals_from_midlines(cut))

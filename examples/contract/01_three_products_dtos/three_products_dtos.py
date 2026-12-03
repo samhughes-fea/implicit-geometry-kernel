@@ -51,7 +51,7 @@ def main() -> None:
     cut = BladeGeometry(
         [Station(0.0, 1.0, Airfoil.naca4("2412"), pitch_axis=0.3),
          Station(1.0, 1.0, Airfoil.naca4("2412"), pitch_axis=0.3)],
-        "2D-F-LC-0R", 0.004, spar_cap_thickness=0.012, shear_web_thickness=0.005, pivot_fraction=0.3,
+        "2D-F-LC-0R", 0.004, spar_cap_thickness=0.012, shear_web_thickness=0.005, pitch_axis=0.3,
     ).section_at(0.5)
     regions = cut.shell_graph().offset_regions()
     print(f"n_offset_regions={len(regions)}")

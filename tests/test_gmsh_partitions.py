@@ -9,6 +9,10 @@ from implicit_geometry_kernel import Airfoil, BladeGeometry, Station
 from implicit_geometry_kernel.mesh.gmsh import mesh_partitions, station_rows
 from implicit_geometry_kernel.mesh.shell import check_shell_mesh, partition_mesh, shell_mesh
 
+# Some tests here run the ruled-strip mesher, deprecated in 0.9.7; remove or port
+# them to the partition mesher when it goes in 0.9.8.
+pytestmark = pytest.mark.filterwarnings("ignore:the ruled-strip shell mesher:DeprecationWarning")
+
 needs_gmsh = pytest.mark.skipif(importlib.util.find_spec("gmsh") is None, reason="gmsh not installed")
 
 
@@ -17,7 +21,7 @@ def geo():
     foil = Airfoil.naca4("0018")
     stations = [Station(0.0, 1.0, foil, twist=5.0, pitch_axis=0.3), Station(3.0, 0.7, foil, pitch_axis=0.3)]
     return BladeGeometry(stations, "2D-F-LC-1R", 0.004, spar_cap_thickness=0.008,
-                         shear_web_thickness=0.004, pivot_fraction=0.3)
+                         shear_web_thickness=0.004, pitch_axis=0.3)
 
 
 @pytest.fixture(scope="module")

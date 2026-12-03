@@ -1,7 +1,8 @@
 """ctypes binding to ``libgeos_c``. WKB in, WKB out.
 
 Locate the library with ``GEOS_LIBRARY_PATH``, then conda prefixes, then the
-system loader (``find_library("geos_c")``). A later C++ kernel links the same C API.
+system loader (``find_library("geos_c")``), then the copy bundled in an installed
+Shapely wheel. A later C++ kernel links the same C API.
 """
 
 from __future__ import annotations
@@ -58,7 +59,31 @@ def _candidate_paths() -> list[Path]:
     found = ctypes.util.find_library("geos_c")
     if found:
         out.append(Path(found))
+    out.extend(_shapely_wheel_paths())
     return out
+
+
+def _shapely_wheel_paths() -> list[Path]:
+    """``libgeos_c`` bundled in an installed Shapely wheel, if any (Shapely is not imported)."""
+    import importlib.util
+
+    try:
+        spec = importlib.util.find_spec("shapely")
+    except (ImportError, ValueError):
+        return []
+    if spec is None or not spec.submodule_search_locations:
+        return []
+    pkg = Path(next(iter(spec.submodule_search_locations)))
+    found: list[Path] = []
+    for folder, pattern in (
+        (pkg.parent / "shapely.libs", "libgeos_c*"),  # Linux (auditwheel)
+        (pkg / ".dylibs", "libgeos_c*"),  # macOS (delocate)
+        (pkg.parent / "shapely.libs", "geos_c*.dll"),  # Windows (delvewheel)
+        (pkg.parent / "Shapely.libs", "geos_c*.dll"),
+    ):
+        if folder.is_dir():
+            found.extend(sorted(folder.glob(pattern)))
+    return found
 
 
 def _load_lib():
@@ -80,8 +105,8 @@ def _load_lib():
         except OSError as exc:
             last = exc
     raise OSError(
-        "Could not load libgeos_c. Install GEOS (conda-forge geos, or libgeos-dev) "
-        f"or set GEOS_LIBRARY_PATH to geos_c.dll / libgeos_c.so. Last error: {last}"
+        "Could not load libgeos_c. Install GEOS (conda-forge geos, or libgeos-dev), "
+        f"pip install shapely (its wheel bundles one), or set GEOS_LIBRARY_PATH to geos_c.dll / libgeos_c.so. Last error: {last}"
     )
 
 

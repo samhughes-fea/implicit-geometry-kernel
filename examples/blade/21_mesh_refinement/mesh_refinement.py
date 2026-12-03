@@ -42,7 +42,7 @@ def blade():
     af = Airfoil.naca4("2418")
     st = [Station(z=0.0, chord=1.5, airfoil=af, twist=8.0), Station(z=6.0, chord=0.8, airfoil=af, twist=0.0)]
     return BladeGeometry(
-        st, "2D-F-LC-0R", 0.006, spar_cap_thickness=0.012, shear_web_thickness=0.006, pivot_fraction=0.3,
+        st, "2D-F-LC-0R", 0.006, spar_cap_thickness=0.012, shear_web_thickness=0.006, pitch_axis=0.3,
         transverse=(TransverseMember("rib_1", 3.0, 0.01),),
     )
 

@@ -30,8 +30,8 @@ ribs. Every blade also has a tip closure, which is not a rib (0.9.2).
 
 | 0.2.x | 0.9 |
 |---|---|
-| `BladeGeometry(stations, "2D-F", t_skin, t_cap, t_web, ...)` | `BladeGeometry(stations, "2D-F-LC-0R", t_skin, t_cap, t_web, ..., pivot_fraction=0.333)` |
-| no `pivot_fraction` (fell back to 0.333) | `pivot_fraction` is required: a chord fraction or a span table. Use the stations' pitch axis where you set one |
+| `BladeGeometry(stations, "2D-F", t_skin, t_cap, t_web, ...)` | `BladeGeometry(stations, "2D-F-LC-0R", t_skin, t_cap, t_web, ..., pitch_axis=0.333)` |
+| no `pivot_fraction` (fell back to 0.333) | `pitch_axis` is required (`pivot_fraction` before 0.9.7): a chord fraction or a span table. Use the stations' pitch axis where you set one |
 | `geo.station_at(z)` | `geo.interpolate(z)`: `(chord, twist, pitch_axis, offset, (x, upper, lower))` |
 
 ## Imports
@@ -75,6 +75,19 @@ part of the skin, not a rib.
 | `sample_region_polylines` gave `n_chord` nodes per region | the next odd count: `n_chord + 1` when `n_chord` is even (TE regions and the wrap round up likewise) |
 | mesh `cap_*` regions bounded by one chord window on both sides | bounded by each side's cap edges in the cut; on a twisted blade the region keys move by up to ~0.1 chord |
 | a cap whose skin is concave under it could be missing from `shell_graph().loop` | it is always there (SG-029) |
+
+## 0.9.6 to 0.9.7: deprecations that go in 0.9.8
+
+Nothing breaks in 0.9.7; each old form below warns with a `DeprecationWarning`
+and stops working in 0.9.8.
+
+| Deprecated | Use instead |
+|---|---|
+| `BladeGeometry(..., pivot_fraction=0.3)` | `BladeGeometry(..., pitch_axis=0.3)` (accepted since 0.9.0) |
+| `shell_mesh(geo)`, `shell_mesh(geo, n_span=...)`, `h_over_c=`, `region_h=`, `refine=`, `method="ruled"` | `shell_mesh(geo, h=...)`; region names are the partition names ([decision 0020](decisions/0020-one-region-naming-scheme.md)) |
+| `mesh.gmsh.mesh_shell`, `write_shell_msh` | `mesh.gmsh.mesh_partitions` |
+| `from implicit_geometry_kernel import loft_mapped_strips` (and `LockedLoftPlan`, `StationNetwork`, `WallRegionGraph`, `resample_locked`, `shell_loft_zones`, `station_network`) | `from implicit_geometry_kernel.blade import ...` |
+| `from implicit_geometry_kernel.mesh.shell.fields import assign_sub_partitions` | `from implicit_geometry_kernel.mesh import assign_sub_partitions` (both work) |
 
 ## 0.9.5 to 0.9.6
 

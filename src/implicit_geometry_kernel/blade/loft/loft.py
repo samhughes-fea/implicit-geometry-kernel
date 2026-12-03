@@ -180,11 +180,12 @@ class BladeGeometry(LoftCutMixin, LoftFieldsMixin, LoftLayoutMixin):
         Optional span tables that override the station scalars at ``z`` (callable or
         ``(z, values)``; ``offset`` values are shape ``(n, 2)``). Airfoil graphs morph
         between the bounding ``Station`` foils (circle roots use a smoothstep blend).
-    pivot_fraction:
+    pitch_axis:
         Required pitch-axis chord fraction from the LE (S-frame origin and XY
         stacking point). A float is constant along the span; a callable or
-        ``(z, values)`` table varies it. ``pitch_axis`` is an alias for the same
-        table. There is no 0.25 / 0.333 fallback.
+        ``(z, values)`` table varies it. There is no 0.25 / 0.333 fallback.
+    pivot_fraction:
+        Deprecated name for ``pitch_axis``; warns, and goes in 0.9.8.
     transverse:
         Ribs, bulkheads and frames at fixed ``z``. A member appears as a closed
         rib face on ``section_at(z).shell_graph().faces`` at that station only.
@@ -216,7 +217,7 @@ class BladeGeometry(LoftCutMixin, LoftFieldsMixin, LoftLayoutMixin):
         n_airfoil_points: int = 161,
         chord: Optional[SpanTable] = None,
         twist: Optional[SpanTable] = None,
-        pitch_axis: Optional[SpanTable] = None,
+        pitch_axis: Optional[Union[float, SpanTable]] = None,
         pivot_fraction: Optional[Union[float, SpanTable]] = None,
         offset: Optional[SpanTable] = None,
         cap_windows: Optional[SpanTable] = None,
@@ -240,6 +241,17 @@ class BladeGeometry(LoftCutMixin, LoftFieldsMixin, LoftLayoutMixin):
     ):
         from implicit_geometry_kernel.catalogue import resolve_system_type
 
+        if pivot_fraction is not None:
+            if pitch_axis is not None:
+                raise ValueError("give pitch_axis or pivot_fraction, not both")
+            warnings.warn(
+                "BladeGeometry(pivot_fraction=...) is deprecated; pass pitch_axis=... "
+                "(the same chord fraction or span table). pivot_fraction goes in 0.9.8",
+                DeprecationWarning,
+                stacklevel=2,
+            )
+            pitch_axis = pivot_fraction
+            pivot_fraction = None
         self._inputs = {k: v for k, v in locals().items() if k not in ("self", "resolve_system_type")}
         self.stations = tuple(sorted(stations, key=lambda s: s.z))
         if len(self.stations) < 2:
@@ -274,11 +286,9 @@ class BladeGeometry(LoftCutMixin, LoftFieldsMixin, LoftLayoutMixin):
         self._web_x_from_pitch = None
         n_webs = int(getattr(spec, "n_webs", 0) or 0)
         anchoring = getattr(spec, "web_anchoring", "local_chord")
-        if pitch_axis is not None and pivot_fraction is not None:
-            raise ValueError("give pitch_axis or pivot_fraction, not both")
-        src = pitch_axis if pivot_fraction is None else pivot_fraction
+        src = pitch_axis
         if src is None:
-            raise TypeError("pivot_fraction is required (a chord fraction or span table)")
+            raise TypeError("pitch_axis is required (a chord fraction or span table)")
         if span_interp not in ("auto", "linear", "pchip"):
             raise ValueError("span_interp must be 'auto', 'linear' or 'pchip'")
         if span_sampling not in ("raise", "flag"):
@@ -480,7 +490,7 @@ class BladeGeometry(LoftCutMixin, LoftFieldsMixin, LoftLayoutMixin):
             for s in samples
         )
         if "pivot_fraction" not in kwargs and "pitch_axis" not in kwargs:
-            kwargs["pivot_fraction"] = float(samples[0].pivot_fraction)
+            kwargs["pitch_axis"] = float(samples[0].pivot_fraction)
         kwargs["n_airfoil_points"] = n_airfoil_points
         kwargs.setdefault("span_interp", "linear")  # tabulated samples: linear between them (0014)
         geo = cls(stations, layout, skin_thickness, **kwargs)
@@ -494,7 +504,7 @@ class BladeGeometry(LoftCutMixin, LoftFieldsMixin, LoftLayoutMixin):
         """Build from a :class:`~implicit_geometry_kernel.blade.concepts.BladeConcept`.
 
         Extra kwargs overlay the compiled scheme (thicknesses, web positions, …).
-        ``pivot_fraction`` is required (or the ``pitch_axis`` alias).
+        ``pitch_axis`` is required.
         """
         compiled = dict(concept.to_geometry_kwargs(stations=stations))
         compiled.update(kwargs)
@@ -606,7 +616,7 @@ for _mixin in (LoftCutMixin, LoftFieldsMixin):
 def section_at(stations: Sequence[Station], z: float, layout, skin_thickness: Thickness, **options) -> SectionCut:
     """One-off cut: ``BladeGeometry(stations, layout, skin_thickness, **options).section_at(z)``.
 
-    ``pivot_fraction`` is required on ``options`` (or the ``pitch_axis`` alias).
+    ``pitch_axis`` is required on ``options``.
     """
     return BladeGeometry(stations, layout, skin_thickness, **options).section_at(z)
 

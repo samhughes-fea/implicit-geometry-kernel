@@ -13,7 +13,7 @@ def _blade(rule):
         Station(10.0, 1.0, naca, pitch_axis=0.3),
     ]
     return BladeGeometry(
-        stations, "0A-LC-0R", 0.004, pivot_fraction=0.3, airfoil_morph=rule,
+        stations, "0A-LC-0R", 0.004, pitch_axis=0.3, airfoil_morph=rule,
     )
 
 
@@ -43,7 +43,7 @@ def test_linear_option_does_not_smoothstep():
 def test_smoothstep_option_on_two_foils():
     a, b = Airfoil.naca4("0018"), Airfoil.naca4("0012")
     stations = [Station(0.0, 1.0, a, pitch_axis=0.3), Station(4.0, 1.0, b, pitch_axis=0.3)]
-    geo = BladeGeometry(stations, "0A-LC-0R", 0.003, pivot_fraction=0.3, airfoil_morph="smoothstep")
+    geo = BladeGeometry(stations, "0A-LC-0R", 0.003, pitch_axis=0.3, airfoil_morph="smoothstep")
     x = 0.5 * (1.0 - np.cos(np.linspace(0.0, np.pi, geo.n_airfoil_points)))
     *_, (_x, upper, _lower) = geo.interpolate(1.0)
     w = 0.25

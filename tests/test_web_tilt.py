@@ -13,7 +13,7 @@ def _blade(**kw):
         Station(4.0, 1.0, foil, pitch_axis=0.3),
     ]
     options = dict(
-        pivot_fraction=0.3,
+        pitch_axis=0.3,
         spar_cap_thickness=0.008,
         shear_web_thickness=0.004,
         web_positions=(0.25, 0.55),

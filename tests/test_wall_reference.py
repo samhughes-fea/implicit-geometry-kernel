@@ -17,7 +17,7 @@ def _blade(reference="mid"):
         spar_cap_thickness=0.01,
         shear_web_thickness=0.008,
         web_positions=(0.3, 0.7),
-        pivot_fraction=0.5,
+        pitch_axis=0.5,
         wall_reference=reference,
     )
 

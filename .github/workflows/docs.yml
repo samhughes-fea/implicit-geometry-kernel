@@ -25,7 +25,6 @@ jobs:
       - name: Install GEOS
         run: |
           python -m pip install "shapely==2.2.0"
-          python -c "import glob, os, shapely; d = os.path.join(os.path.dirname(shapely.__file__), os.pardir, 'shapely.libs'); print('GEOS_LIBRARY_PATH=' + os.path.abspath(sorted(glob.glob(os.path.join(d, 'libgeos_c*')))[0]))" >> "$GITHUB_ENV"
       - name: Install package with docs extra
         run: pip install -c requirements/ci.txt -e ".[docs]"
       - name: Tracker page from GitHub Issues

@@ -9,6 +9,10 @@ from implicit_geometry_kernel.mesh.shell.fields import assign_sub_partitions
 from implicit_geometry_kernel.mesh.shell.partition_mesh import PartitionMeshError, partition_mesh
 from implicit_geometry_kernel.structure import SubPartition
 
+# Some tests here run the ruled-strip mesher, deprecated in 0.9.7; remove or port
+# them to the partition mesher when it goes in 0.9.8.
+pytestmark = pytest.mark.filterwarnings("ignore:the ruled-strip shell mesher:DeprecationWarning")
+
 H = 0.08
 
 
@@ -20,7 +24,7 @@ def _blade(layout="2D-F-LC-0R", **kw):
     ]
     return BladeGeometry(
         stations, layout, 0.004,
-        spar_cap_thickness=0.008, shear_web_thickness=0.004, pivot_fraction=0.3, **kw,
+        spar_cap_thickness=0.008, shear_web_thickness=0.004, pitch_axis=0.3, **kw,
     )
 
 
@@ -302,7 +306,7 @@ def test_a_web_that_ends_mid_span_keeps_the_loop_lines_and_reaches_its_end_stati
 def _tapered(layout):
     foil = Airfoil.naca4("2421")
     stations = [Station(0.0, 1.0, foil, twist=5.0, pitch_axis=0.3), Station(6.0, 0.35, foil, twist=0.0, pitch_axis=0.3)]
-    return BladeGeometry(stations, layout, 0.004, spar_cap_thickness=0.008, shear_web_thickness=0.004, pivot_fraction=0.3)
+    return BladeGeometry(stations, layout, 0.004, spar_cap_thickness=0.008, shear_web_thickness=0.004, pitch_axis=0.3)
 
 
 @pytest.mark.parametrize("layout, compare", [("3B-F-PA-4R", True), ("4B-F-PA-4R", True),

@@ -62,7 +62,7 @@ def _cap_rule(layout: Any) -> Any:
     return CapPlacementRule.from_structural_family(str(fam))
 
 
-def _fixed_bands(rule: Any, airfoil: Any, chord: float, pitch_fraction: float | None):
+def _fixed_bands(rule: Any, airfoil: Any, chord: float, pitch_axis: float | None):
     """The chordwise band(s) ``_caps_fixed_band`` clamps, and its extent anchor."""
     from implicit_geometry_kernel.section.layout.section_axes import (
         max_thickness_chord_x,
@@ -77,19 +77,19 @@ def _fixed_bands(rule: Any, airfoil: Any, chord: float, pitch_fraction: float | 
         return [(min(window) * chord, max(window) * chord)], "deepest"
     half = float(getattr(rule, "half_width", None) or (0.05 * chord))
     if (getattr(rule, "anchor", None) or "max_thickness") == "pitching":
-        if pitch_fraction is None:
+        if pitch_axis is None:
             import warnings
 
             warnings.warn(
                 "apply_spar_cap_runout: a fixed band anchored on the pitch axis needs "
-                "pitch_fraction to test the band the build clamps; testing it at 0.5c as "
-                "before. pitch_fraction will be required for this anchor in 0.9.8 (SG-041).",
+                "pitch_axis to test the band the build clamps; testing it at 0.5c as "
+                "before. pitch_axis will be required for this anchor in 0.9.8 (SG-041).",
                 DeprecationWarning,
                 stacklevel=4,
             )
             x_c = 0.5 * chord
         else:
-            x_c = pitch_axis_x_from_le(airfoil, float(pitch_fraction))
+            x_c = pitch_axis_x_from_le(airfoil, float(pitch_axis))
     else:
         x_c = max_thickness_chord_x(airfoil)
     return [(x_c - half, x_c + half)], "band_center"
@@ -101,7 +101,7 @@ def _placement_buildable_at_gauge(
     airfoil: Any,
     skin_thickness: float,
     spar_min_gauge: float,
-    pitch_fraction: float | None = None,
+    pitch_axis: float | None = None,
     pad_half_width: float | None = None,
 ) -> bool:
     """True when min-gauge caps survive the same feasibility build_spar_caps uses.
@@ -171,7 +171,7 @@ def _placement_buildable_at_gauge(
         return float(h_u) >= gauge - 1e-12 and float(h_l) >= gauge - 1e-12
 
     if kind == "fixed_band":
-        bands, extent_anchor = _fixed_bands(rule, airfoil, chord, pitch_fraction)
+        bands, extent_anchor = _fixed_bands(rule, airfoil, chord, pitch_axis)
         for x_lo, x_hi in bands:
             x_c = 0.5 * (x_lo + x_hi)
             _x_lo, _x_hi, h_u, h_l, info = cap_feasibility_clamp(
@@ -205,6 +205,7 @@ def apply_spar_cap_runout(
     spar_min_gauge: float,
     station_idx: int = -1,
     airfoil: Any | None = None,
+    pitch_axis: float | None = None,
     pitch_fraction: float | None = None,
     pad_half_width: float | None = None,
 ) -> Any:
@@ -216,11 +217,24 @@ def apply_spar_cap_runout(
        (pad run-out / continuous-box clamp / fixed-band collapse).
 
     ``h_local`` is the depth between the skin mid-surfaces (see
-    :func:`max_spar_from_cavity`). ``pitch_fraction`` places a fixed band anchored on the pitch
+    :func:`max_spar_from_cavity`). ``pitch_axis`` places a fixed band anchored on the pitch
     axis (without it that band is tested at ``0.5 * chord``, with a
     ``DeprecationWarning``); ``pad_half_width`` is the per-web pad half-width the
-    section is built with (default ``0.04 * chord``).
+    section is built with (default ``0.04 * chord``). ``pitch_fraction`` is the
+    deprecated name of ``pitch_axis`` (goes in 0.9.8).
     """
+    if pitch_fraction is not None:
+        if pitch_axis is not None:
+            raise ValueError("give pitch_axis or pitch_fraction, not both")
+        import warnings
+
+        warnings.warn(
+            "apply_spar_cap_runout(pitch_fraction=...) is deprecated; pass pitch_axis=... "
+            "(the same chord fraction). pitch_fraction goes in 0.9.8",
+            DeprecationWarning,
+            stacklevel=2,
+        )
+        pitch_axis = pitch_fraction
     if resolution is None:
         return resolution
     layout = resolution.layout
@@ -246,7 +260,7 @@ def apply_spar_cap_runout(
             airfoil=airfoil,
             skin_thickness=float(skin_thickness_floor),
             spar_min_gauge=float(spar_min_gauge),
-            pitch_fraction=pitch_fraction,
+            pitch_axis=pitch_axis,
             pad_half_width=pad_half_width,
         ):
             reasons.append("placement cannot host min-gauge caps (pad/box feasibility)")

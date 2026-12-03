@@ -12,14 +12,8 @@ import numpy as np  # noqa: E402
 from matplotlib.lines import Line2D  # noqa: E402
 
 from _shared.plotting import WALL_COLOURS, legend_outside, note, plt, save  # noqa: E402
-from implicit_geometry_kernel import (  # noqa: E402
-    Airfoil,
-    BladeGeometry,
-    LockedLoftPlan,
-    Station,
-    resample_locked,
-    shell_loft_zones,
-)
+from implicit_geometry_kernel import Airfoil, BladeGeometry, Station
+from implicit_geometry_kernel.blade import LockedLoftPlan, resample_locked, shell_loft_zones
 
 
 def _kind(name: str, plan: LockedLoftPlan) -> str:
@@ -37,7 +31,7 @@ def main() -> None:
     ]
     dropped = BladeGeometry(
         stations, "2D-F-LC-0R", 0.004, spar_cap_thickness=0.008,
-        shear_web_thickness=0.004, web_offsets=(0.4, 1.2), pivot_fraction=0.3,
+        shear_web_thickness=0.004, web_offsets=(0.4, 1.2), pitch_axis=0.3,
     )
     zs = np.linspace(0.0, 10.0, 11)
     graphs = [dropped.section_at(float(z)).shell_graph() for z in zs]
@@ -49,7 +43,7 @@ def main() -> None:
 
     geo = BladeGeometry(
         stations, "2D-F-LC-0R", 0.003, spar_cap_thickness=0.008,
-        shear_web_thickness=0.002, web_positions=(0.18, 0.48), pivot_fraction=0.3,
+        shear_web_thickness=0.002, web_positions=(0.18, 0.48), pitch_axis=0.3,
     )
     g = geo.section_at(4.0).shell_graph()
     plan = LockedLoftPlan.from_graph(g, n_chord=12)

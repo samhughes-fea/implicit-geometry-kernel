@@ -67,7 +67,7 @@ def ring_area(xy):
 
 def blade(af, chords=(1.0, 1.0), length=2.0, **kw):
     st = [Station(z=0.0, chord=chords[0], airfoil=af), Station(z=length, chord=chords[1], airfoil=af)]
-    kw.setdefault("pivot_fraction", 0.25)
+    kw.setdefault("pitch_axis", 0.25)
     return BladeGeometry(st, kw.pop("layout", "2D-F-LC-0R"), kw.pop("skin_thickness", 0.004), **kw)
 
 

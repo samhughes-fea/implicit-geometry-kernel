@@ -47,13 +47,8 @@ from _shared.plotting import (  # noqa: E402
     panel_colour,
     plt,
 )
-from implicit_geometry_kernel import (  # noqa: E402
-    Airfoil,
-    BladeConcept,
-    BladeGeometry,
-    Station,
-    loft_mapped_strips,
-)
+from implicit_geometry_kernel import Airfoil, BladeConcept, BladeGeometry, Station
+from implicit_geometry_kernel.blade import loft_mapped_strips
 from implicit_geometry_kernel.blade.topology import (  # noqa: E402
     rib_cell_polygons_from_samples,
     sample_region_polylines,
@@ -109,7 +104,7 @@ def build(key: str) -> BladeGeometry:
         SKIN,
         spar_cap_thickness=CAP,
         shear_web_thickness=WEB_T,
-        pivot_fraction=([s.z for s in st], [s.pitch_axis for s in st]),
+        pitch_axis=([s.z for s in st], [s.pitch_axis for s in st]),
     )
 
 

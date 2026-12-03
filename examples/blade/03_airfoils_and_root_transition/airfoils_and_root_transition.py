@@ -66,7 +66,7 @@ def root_blade():
     return BladeGeometry([Station(0.0, 3.0, Airfoil.ellipse(1.0), pitch_axis=0.5),
                           Station(4.0, 3.4, Airfoil.naca4("0030"), twist=10.0, pitch_axis=0.35),
                           Station(12.0, 2.6, Airfoil.naca4("0021"), twist=5.0, pitch_axis=0.3)],
-                         "2D-F-LC-0R", 0.015, pivot_fraction=0.35,
+                         "2D-F-LC-0R", 0.015, pitch_axis=0.35,
                          spar_cap_thickness=0.04, shear_web_thickness=0.02, web_positions=(0.2, 0.5))
 
 

@@ -46,7 +46,7 @@ def stations():
 
 def blade(**webs):
     return BladeGeometry(
-        stations(), "2D-F-LC-0R", SKIN, pivot_fraction=0.3,
+        stations(), "2D-F-LC-0R", SKIN, pitch_axis=0.3,
         spar_cap_thickness=CAP, shear_web_thickness=WEB, **webs,
     )
 

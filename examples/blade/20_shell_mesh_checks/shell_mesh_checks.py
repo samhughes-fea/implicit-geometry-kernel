@@ -58,7 +58,7 @@ def blade(**kw):
         0.006,
         spar_cap_thickness=0.012,
         shear_web_thickness=0.006,
-        pivot_fraction=0.3,
+        pitch_axis=0.3,
         **kw,
     )
 
@@ -98,7 +98,7 @@ def check_drop():
     af = Airfoil.naca4("2418")
     st = [Station(z=0.0, chord=2.0, airfoil=af), Station(z=8.0, chord=0.6, airfoil=af)]
     geo = BladeGeometry(
-        st, "2D-F-LE-0R", 0.006, spar_cap_thickness=0.012, shear_web_thickness=0.006, pivot_fraction=0.3
+        st, "2D-F-LE-0R", 0.006, spar_cap_thickness=0.012, shear_web_thickness=0.006, pitch_axis=0.3
     )
     drops = _drop_stations(geo)
     zd = drops[0]

@@ -23,7 +23,7 @@ def _blade(layout: str, twist: float) -> BladeGeometry:
         Station(0.0, 2.0, Airfoil.naca4("0024"), pitch_axis=0.3, twist=twist),
         Station(10.0, 0.8, Airfoil.naca4("0012"), pitch_axis=0.3),
     ]
-    return BladeGeometry(stations, layout, 0.004, pivot_fraction=0.3,
+    return BladeGeometry(stations, layout, 0.004, pitch_axis=0.3,
                          spar_cap_thickness=0.008, shear_web_thickness=0.004)
 
 

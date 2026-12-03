@@ -13,7 +13,7 @@ from implicit_geometry_kernel.section.layout.section_layout import SectionLayout
 
 def _blade(af, **kw):
     stations = [Station(z=0.0, chord=1.0, airfoil=af), Station(z=2.0, chord=1.0, airfoil=af)]
-    kw.setdefault("pivot_fraction", 0.25)
+    kw.setdefault("pitch_axis", 0.25)
     return BladeGeometry(stations, kw.pop("layout", "2D-F-LC-0R"), kw.pop("skin_thickness", 0.004), **kw)
 
 

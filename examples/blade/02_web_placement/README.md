@@ -12,9 +12,9 @@ python examples/blade/02_web_placement/web_placement.py
 ## Two ways to place webs
 
 ```python
-BladeGeometry(stations, "2D-F-LC-0R", 0.01, pivot_fraction=0.3, spar_cap_thickness=0.03, shear_web_thickness=0.015,
+BladeGeometry(stations, "2D-F-LC-0R", 0.01, pitch_axis=0.3, spar_cap_thickness=0.03, shear_web_thickness=0.015,
               web_positions=(0.2, 0.5))     # chord fractions: webs taper with the chord
-BladeGeometry(stations, "2D-F-LC-0R", 0.01, pivot_fraction=0.3, spar_cap_thickness=0.03, shear_web_thickness=0.015,
+BladeGeometry(stations, "2D-F-LC-0R", 0.01, pitch_axis=0.3, spar_cap_thickness=0.03, shear_web_thickness=0.015,
               web_offsets=(0.6, 1.5))       # metres from the LE: straight webs
 ```
 

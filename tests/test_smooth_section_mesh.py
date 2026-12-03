@@ -21,7 +21,7 @@ def _blade(foil, pitch=0.3, layout="2D-F-LC-0R", twist=5.0):
     stations = [Station(0.0, 1.0, foil, twist=twist, pitch_axis=pitch),
                 Station(3.0, 0.8, foil, twist=0.0, pitch_axis=pitch)]
     return BladeGeometry(stations, layout, SKIN, spar_cap_thickness=0.008,
-                         shear_web_thickness=0.004, pivot_fraction=pitch)
+                         shear_web_thickness=0.004, pitch_axis=pitch)
 
 
 @pytest.fixture(scope="module")
@@ -116,7 +116,7 @@ def test_patch_distance_hessian_on_a_cylinder():
     foil = Airfoil.ellipse(1.0)
     stations = [Station(0.0, 1.0, foil, twist=0.0, pitch_axis=0.5), Station(4.0, 1.0, foil, twist=0.0, pitch_axis=0.5)]
     geo = BladeGeometry(stations, "2D-F-LC-0R", SKIN, spar_cap_thickness=0.008,
-                        shear_web_thickness=0.004, pivot_fraction=0.5)
+                        shear_web_thickness=0.004, pitch_axis=0.5)
     patch = PartitionPatch(geo, "skin_suction_surface:leading_edge", np.linspace(0.0, 4.0, 9))
     sp = patch.at(0.5, 2.0)
     radius = 1.0 / sp.k2

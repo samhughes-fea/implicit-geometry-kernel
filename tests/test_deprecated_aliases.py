@@ -42,7 +42,7 @@ def test_station_at_removed() -> None:
             Station(z=1.0, chord=1.0, airfoil=Airfoil.naca4("0012"), twist=0.0),
         ],
         "0A-LC-0R",
-        0.01, pivot_fraction=0.3)
+        0.01, pitch_axis=0.3)
     assert not hasattr(geo, "station_at")
 
 

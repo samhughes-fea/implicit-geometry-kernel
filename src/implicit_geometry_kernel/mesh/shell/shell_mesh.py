@@ -16,6 +16,7 @@ A call with no size uses :data:`TIP_H_OVER_C` of the local chord. An explicit
 from __future__ import annotations
 
 import time
+import warnings
 from dataclasses import replace
 from typing import Any, Mapping, Sequence
 
@@ -87,6 +88,14 @@ from implicit_geometry_kernel.mesh.shell.orient import (
 SURFACES = ("skin", "web", "rib", "tip_closure", "stringer")
 
 
+RULED_DEPRECATION = (
+    "the ruled-strip shell mesher is deprecated and goes in 0.9.8 (decision 0015): "
+    "it runs for method=\"ruled\", for a mesh sized by n_span, h_over_c, region_h or "
+    "refine or by no size at all, and where the partition mesher refuses a blade. "
+    "Size the mesh by h alone, shell_mesh(geo, h=...), to use the partition mesher"
+)
+
+
 def shell_mesh(geo, n_span: int | None = None, *, h: float | None = None,
                h_over_c: float | None = None, n_chord: int = 8,
                zs: Sequence[float] | None = None, polygon_size: float | None = None,
@@ -124,7 +133,8 @@ def shell_mesh(geo, n_span: int | None = None, *, h: float | None = None,
     and web quads). It applies when the mesh is sized by ``h`` alone (no
     ``n_span``, ``h_over_c``, ``region_h`` or ``refine``, which only this
     mesher takes) and the partition mesher accepts the blade. ``"ruled"`` is
-    this mesher, kept for one release after the switch (decision 0015).
+    this mesher. It is deprecated and goes in 0.9.8: every call that ends in it
+    warns (:data:`RULED_DEPRECATION`), including a call with no size.
 
     ``junction_refine`` refines the skin and web at every web foot, sized by
     the joint angle (partition mesher only; see
@@ -179,6 +189,7 @@ def shell_mesh(geo, n_span: int | None = None, *, h: float | None = None,
         raise ValueError('junction_refine needs method="partition" or "auto"')
     if section_curve != "polyline":
         raise ValueError('section_curve="spline" needs method="partition" or "auto"')
+    warnings.warn(RULED_DEPRECATION, DeprecationWarning, stacklevel=2)
     with stage("implicit_geometry_kernel", "shell_mesh") as rec:
         mesh = _shell_mesh_body(
             geo, n_span, h=h, h_over_c=h_over_c, n_chord=n_chord, zs=zs,

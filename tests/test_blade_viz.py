@@ -64,7 +64,7 @@ def test_live_web_fracs_match_templates_along():
         Station(0.0, 2.0, Airfoil.naca4("0024"), twist=12.0, pitch_axis=0.3),
         Station(10.0, 1.0, Airfoil.naca4("0018"), twist=8.0, pitch_axis=0.3),
     ]
-    geo = BladeGeometry(stations, "2D-F-LC-0R", 0.004, spar_cap_thickness=0.008, shear_web_thickness=0.004, pivot_fraction=0.3)
+    geo = BladeGeometry(stations, "2D-F-LC-0R", 0.004, spar_cap_thickness=0.008, shear_web_thickness=0.004, pitch_axis=0.3)
     cut = geo.section_at(5.0)
     live = live_web_fracs(cut)
     expected = []
@@ -85,7 +85,7 @@ def test_sample_planform_includes_rib_lines():
         Station(0.0, 2.0, Airfoil.naca4("0024"), pitch_axis=0.3),
         Station(10.0, 1.0, Airfoil.naca4("0018"), pitch_axis=0.3),
     ]
-    geo = BladeGeometry(stations, "2D-F-LC-4R", 0.004, spar_cap_thickness=0.008, shear_web_thickness=0.004, pivot_fraction=0.3)
+    geo = BladeGeometry(stations, "2D-F-LC-4R", 0.004, spar_cap_thickness=0.008, shear_web_thickness=0.004, pitch_axis=0.3)
     data = sample_planform(geo, n=11)
     assert "shear" not in data
     assert len(data["centroid"]) >= 1
@@ -104,7 +104,7 @@ def test_csg_wall_meta_quadtree_caps_leaf_depth_at_ten():
     ]
     geo = BladeGeometry(
         stations, "2D-F-LC-0R", 0.004,
-        spar_cap_thickness=0.008, shear_web_thickness=0.004, pivot_fraction=0.3,
+        spar_cap_thickness=0.008, shear_web_thickness=0.004, pitch_axis=0.3,
     )
     cut = geo.section_at(5.0)
     xlim, ylim = _station_limits(cut)
@@ -147,7 +147,7 @@ def _foil_cut():
     ]
     geo = BladeGeometry(
         stations, "2D-F-LC-0R", 0.004,
-        spar_cap_thickness=0.008, shear_web_thickness=0.004, pivot_fraction=0.3,
+        spar_cap_thickness=0.008, shear_web_thickness=0.004, pitch_axis=0.3,
     )
     return geo, geo.section_at(5.0)
 
@@ -238,7 +238,7 @@ def test_csg_quadtree_max_cells_covers_five_web_root():
     geo = BladeGeometry.from_concept(
         BladeConcept("5D-F-PA-10R"), st, 0.004 * s,
         spar_cap_thickness=0.008 * s, shear_web_thickness=0.004 * s,
-        pivot_fraction=([sta.z for sta in st], [sta.pitch_axis for sta in st]),
+        pitch_axis=([sta.z for sta in st], [sta.pitch_axis for sta in st]),
     )
     cut = geo.section_at(float(st[0].z))
     xlim, ylim = _station_limits(cut)
@@ -258,7 +258,7 @@ def test_te_mesh_limits_contain_te_and_are_smaller_than_station():
     ]
     geo = BladeGeometry(
         stations, "2D-F-LC-0R", 0.004,
-        pivot_fraction=0.3, spar_cap_thickness=0.008, shear_web_thickness=0.004,
+        pitch_axis=0.3, spar_cap_thickness=0.008, shear_web_thickness=0.004,
     )
     cut = geo.section_at(5.0)
     samples = _conformal_samples(geo, cut, 5.0)

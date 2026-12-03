@@ -28,7 +28,7 @@ needs two webs.
 from implicit_geometry_kernel import SYSTEM_TYPE_KEYS, BladeGeometry, resolve_system_type
 
 spec = resolve_system_type("2D-F-LC-0R")      # n_webs 2, n_cells 3, has_spar_caps True
-cut = BladeGeometry(stations, "2D-F-LC-0R", 0.008, pivot_fraction=0.3, spar_cap_thickness=0.03,
+cut = BladeGeometry(stations, "2D-F-LC-0R", 0.008, pitch_axis=0.3, spar_cap_thickness=0.03,
                     shear_web_thickness=0.015).section_at(0.5)
 ```
 

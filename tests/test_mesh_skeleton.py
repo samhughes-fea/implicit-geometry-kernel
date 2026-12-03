@@ -11,6 +11,10 @@ from implicit_geometry_kernel.mesh.shell import SKELETON_LINE_KINDS, check_shell
 from implicit_geometry_kernel.mesh.shell.partition_mesh import partition_mesh
 from implicit_geometry_kernel.structure import SubPartition
 
+# Some tests here run the ruled-strip mesher, deprecated in 0.9.7; remove or port
+# them to the partition mesher when it goes in 0.9.8.
+pytestmark = pytest.mark.filterwarnings("ignore:the ruled-strip shell mesher:DeprecationWarning")
+
 BAND_HOST = "skin_suction_surface:trailing_edge"
 
 
@@ -22,7 +26,7 @@ def _blade(layout="2D-F-LC-0R", **kw):
     ]
     return BladeGeometry(
         stations, layout, 0.004,
-        spar_cap_thickness=0.008, shear_web_thickness=0.004, pivot_fraction=0.3, **kw,
+        spar_cap_thickness=0.008, shear_web_thickness=0.004, pitch_axis=0.3, **kw,
     )
 
 

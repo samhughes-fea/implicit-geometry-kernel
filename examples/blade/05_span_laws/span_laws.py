@@ -65,7 +65,7 @@ def ply_drop():
 def loft_scalars(stations):
     geo = BladeGeometry(
         stations, layout="2D-F-LC-0R", skin_thickness=0.004,
-        spar_cap_thickness=0.008, shear_web_thickness=0.004, pivot_fraction=0.3,
+        spar_cap_thickness=0.008, shear_web_thickness=0.004, pitch_axis=0.3,
     )
     z = np.linspace(0.0, 10.0, 201)
     rows = [geo.interpolate(zz) for zz in z]

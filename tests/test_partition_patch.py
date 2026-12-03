@@ -14,7 +14,7 @@ def _cylinder():
     foil = Airfoil.ellipse(1.0)
     stations = [Station(0.0, 1.0, foil, twist=0.0, pitch_axis=0.5), Station(4.0, 1.0, foil, twist=0.0, pitch_axis=0.5)]
     return BladeGeometry(stations, "2D-F-LC-0R", 0.004, spar_cap_thickness=0.008,
-                         shear_web_thickness=0.004, pivot_fraction=0.5)
+                         shear_web_thickness=0.004, pitch_axis=0.5)
 
 
 def _twisted(n):
@@ -23,7 +23,7 @@ def _twisted(n):
     stations = [Station(float(z), float(1.0 - 0.06 * z), foil, twist=float(12.0 * np.sin(z / 2.0)), pitch_axis=0.3)
                 for z in zs]
     return BladeGeometry(stations, "2D-F-LC-0R", 0.004, spar_cap_thickness=0.008,
-                         shear_web_thickness=0.004, pivot_fraction=0.3, span_interp="pchip")
+                         shear_web_thickness=0.004, pitch_axis=0.3, span_interp="pchip")
 
 
 @pytest.fixture(scope="module")

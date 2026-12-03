@@ -44,7 +44,7 @@ def main() -> None:
         shear_web_thickness=0.002,
         web_positions=(0.18, 0.48),
         ply_drops=(drop,),
-        pivot_fraction=0.3,
+        pitch_axis=0.3,
     )
     merged = BladeGeometry(
         stations,
@@ -54,7 +54,7 @@ def main() -> None:
         shear_web_thickness=0.002,
         web_positions=(0.18, 0.48),
         merge_cap_and_skin=True,
-        pivot_fraction=0.3,
+        pitch_axis=0.3,
     )
     law: ThicknessLaw = stacked.thickness_law()
     z, s = 3.0, 0.3

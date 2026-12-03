@@ -23,10 +23,9 @@ jobs:
           python-version: ${{ matrix.python-version }}
       - name: Install GEOS
         # libgeos_c from the Shapely wheel on PyPI: no apt mirror in the path.
-        # Shapely is used only to fetch the library; the kernel never imports it.
+        # The kernel finds libgeos_c in the wheel itself; it never imports Shapely.
         run: |
           python -m pip install "shapely==2.2.0"
-          python -c "import glob, os, shapely; d = os.path.join(os.path.dirname(shapely.__file__), os.pardir, 'shapely.libs'); print('GEOS_LIBRARY_PATH=' + os.path.abspath(sorted(glob.glob(os.path.join(d, 'libgeos_c*')))[0]))" >> "$GITHUB_ENV"
       - name: Install package with the newest tools
         run: |
           pip install -e ".[dev]"

@@ -7,13 +7,17 @@ from implicit_geometry_kernel import Airfoil, BladeGeometry, Station
 from implicit_geometry_kernel.mesh import shell_mesh, write_vtk, write_vtu
 from implicit_geometry_kernel.mesh.export import read_vtu_arrays
 
+# Some tests here run the ruled-strip mesher, deprecated in 0.9.7; remove or port
+# them to the partition mesher when it goes in 0.9.8.
+pytestmark = pytest.mark.filterwarnings("ignore:the ruled-strip shell mesher:DeprecationWarning")
+
 
 @pytest.fixture(scope="module")
 def mesh():
     foil = Airfoil.naca4("0018")
     stations = [Station(0.0, 1.0, foil, pitch_axis=0.3), Station(4.0, 0.7, foil, pitch_axis=0.3)]
     geo = BladeGeometry(stations, "2D-F-LC-1R", 0.004, spar_cap_thickness=0.008,
-                        shear_web_thickness=0.004, pivot_fraction=0.3)
+                        shear_web_thickness=0.004, pitch_axis=0.3)
     return shell_mesh(geo, h=0.25)
 
 

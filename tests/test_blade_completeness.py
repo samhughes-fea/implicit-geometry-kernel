@@ -25,7 +25,7 @@ def _geo(**kw):
         Station(10.0, 1.0, Airfoil.naca4("0018"), pitch_axis=0.3),
     ]
     options = dict(
-        pivot_fraction=0.3,
+        pitch_axis=0.3,
         spar_cap_thickness=0.008,
         shear_web_thickness=0.002,
         web_positions=(0.18, 0.48),
@@ -109,7 +109,7 @@ def test_query_thickness_matches_thickness_at_at_unique_stations():
     broken = BladeGeometry(
         [Station(0.0, 2.0, Airfoil.naca4("0024"), pitch_axis=0.3),
          Station(10.0, 1.0, Airfoil.naca4("0018"), pitch_axis=0.3)],
-        "2D-F-LC-0R", 0.003, pivot_fraction=0.3, transverse=(TransverseMember("rib", 50.0, 0.01),),
+        "2D-F-LC-0R", 0.003, pitch_axis=0.3, transverse=(TransverseMember("rib", 50.0, 0.01),),
     )
     assert any("leaves the blade" in m for m in broken.validate())
 
@@ -158,7 +158,7 @@ def test_key_points_le_and_te_follow_the_twisted_chord():
         Station(10.0, 1.0, Airfoil.naca4("0018"), twist=30.0, pitch_axis=0.3),
     ]
     geo = BladeGeometry(
-        stations, "2D-F-LC-0R", skin_thickness=0.004, pivot_fraction=0.3,
+        stations, "2D-F-LC-0R", skin_thickness=0.004, pitch_axis=0.3,
         spar_cap_thickness=0.008, shear_web_thickness=0.004, web_positions=(0.18, 0.48),
     )
     pts = geo.key_points(4.0)

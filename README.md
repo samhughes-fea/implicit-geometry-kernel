@@ -53,14 +53,14 @@ SciPy (`[splines]`) is used for spline-resampled airfoils, and Matplotlib
 
 ## Quick start
 
-`BladeGeometry` **requires** `pivot_fraction` (S-frame origin; no 0.333 fallback).
+`BladeGeometry` **requires** `pitch_axis` (S-frame origin; no 0.333 fallback).
 
 ```python
 from implicit_geometry_kernel import Airfoil, BladeGeometry, Station
 
 stations = [Station(0.0, 2.0, Airfoil.naca4("0024"), twist=10.0, pitch_axis=0.3),
             Station(10.0, 1.0, Airfoil.naca4("0018"), pitch_axis=0.3)]
-geo = BladeGeometry(stations, "2D-F-LC-0R", skin_thickness=0.003, pivot_fraction=0.3,
+geo = BladeGeometry(stations, "2D-F-LC-0R", skin_thickness=0.003, pitch_axis=0.3,
                     spar_cap_thickness=0.008, shear_web_thickness=0.002, web_positions=(0.18, 0.48))
 cut = geo.section_at(4.0)   # SectionCut at z = 4 m (calls SectionGeometry)
 cut.walls                   # SectionWall solids (caps listed)

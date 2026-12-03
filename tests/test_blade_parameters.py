@@ -12,7 +12,7 @@ from implicit_geometry_kernel.mesh.shell.shell_mesh import shell_mesh
 def _blade(**kw):
     foil = Airfoil.naca4("0018")
     stations = [Station(0.0, 1.0, foil, twist=5.0, pitch_axis=0.3), Station(4.0, 0.7, foil, pitch_axis=0.3)]
-    args = dict(spar_cap_thickness=0.008, shear_web_thickness=0.004, pivot_fraction=0.3)
+    args = dict(spar_cap_thickness=0.008, shear_web_thickness=0.004, pitch_axis=0.3)
     args.update(kw)
     return BladeGeometry(stations, "2D-F-LC-0R", 0.004, **args)
 

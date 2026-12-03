@@ -9,13 +9,17 @@ from implicit_geometry_kernel import Airfoil, BladeGeometry, PlyDrop, Station, S
 from implicit_geometry_kernel.mesh.quality import mesh_check
 from implicit_geometry_kernel.mesh.shell import TIP_H_OVER_C, mesh_stations, shell_mesh
 
+# Some tests here run the ruled-strip mesher, deprecated in 0.9.7; remove or port
+# them to the partition mesher when it goes in 0.9.8.
+pytestmark = pytest.mark.filterwarnings("ignore:the ruled-strip shell mesher:DeprecationWarning")
+
 
 def _geo(key="2D-F-LC-4R"):
     stations = [
         Station(0.0, 2.0, Airfoil.naca4("0024"), pitch_axis=0.3),
         Station(10.0, 1.0, Airfoil.naca4("0018"), pitch_axis=0.3),
     ]
-    return BladeGeometry(stations, key, 0.004, pivot_fraction=0.3,
+    return BladeGeometry(stations, key, 0.004, pitch_axis=0.3,
                          spar_cap_thickness=0.008, shear_web_thickness=0.004)
 
 
@@ -277,7 +281,7 @@ def _plain(scale: float = 1.0, length: float = 4.0, chord0: float = 2.0, chord1:
         Station(0.0, chord0 * scale, Airfoil.naca4("0012"), pitch_axis=0.5),
         Station(length * scale, chord1 * scale, Airfoil.naca4("0012"), pitch_axis=0.5),
     ]
-    return BladeGeometry(stations, layout, 0.004, pivot_fraction=0.5, **kwargs)
+    return BladeGeometry(stations, layout, 0.004, pitch_axis=0.5, **kwargs)
 
 
 def _skin_edges(m, surface: str = "skin"):
@@ -368,7 +372,7 @@ def test_a_dropped_web_ends_on_its_station_and_the_tip_uses_the_webs_that_remain
         Station(0.0, 2.0, Airfoil.naca4("0024"), pitch_axis=0.3),
         Station(10.0, 1.0, Airfoil.naca4("0018"), pitch_axis=0.3),
     ]
-    geo = BladeGeometry(stations, "2D-F-LC-0R", 0.004, pivot_fraction=0.3,
+    geo = BladeGeometry(stations, "2D-F-LC-0R", 0.004, pitch_axis=0.3,
                         spar_cap_thickness=0.008, shear_web_thickness=0.004,
                         web_offsets=(0.4, 1.2))
     m = shell_mesh(geo, h=1.2)
@@ -399,7 +403,7 @@ def test_a_short_cap_keeps_short_edges():
         Station(0.0, 2.0, Airfoil.naca4("0018"), pitch_axis=0.3),
         Station(4.0, 1.6, Airfoil.naca4("0018"), pitch_axis=0.3),
     ]
-    geo = BladeGeometry(stations, "1B-F-LC-0R", 0.004, pivot_fraction=0.3,
+    geo = BladeGeometry(stations, "1B-F-LC-0R", 0.004, pitch_axis=0.3,
                         spar_cap_thickness=0.008, shear_web_thickness=0.004,
                         cap_windows=((0.46, 0.50),))
     m = shell_mesh(geo, h=0.5, method="ruled")  # region names (cap_*) are the ruled mesher's
@@ -419,7 +423,7 @@ def test_flapwise_web_feet_are_skin_nodes():
         Station(0.0, 2.0, Airfoil.naca4("2412"), pitch_axis=0.3, twist=12.0),
         Station(4.0, 1.6, Airfoil.naca4("2412"), pitch_axis=0.3, twist=4.0),
     ]
-    geo = BladeGeometry(stations, "2D-F-LC-0R", 0.004, pivot_fraction=0.3,
+    geo = BladeGeometry(stations, "2D-F-LC-0R", 0.004, pitch_axis=0.3,
                         spar_cap_thickness=0.008, shear_web_thickness=0.004)
     m = shell_mesh(geo, h=0.8)
     skin = {k for e, s in zip(m.elements, m.surface) if s == "skin" for k in e}
@@ -441,8 +445,8 @@ def test_ply_drop_and_stringer_add_stations_and_no_new_skin_regions():
     ]
     drop = PlyDrop("pad", 0.2, 0.45, 3.15, 3.40, 0.002)
     stringer = Stringer("stiff", 0.35, 0.01, 0.02, extent=(2.15, 5.4))
-    bare = BladeGeometry(stations, "0A-LC-0R", 0.004, pivot_fraction=0.5)
-    full = BladeGeometry(stations, "0A-LC-0R", 0.004, pivot_fraction=0.5,
+    bare = BladeGeometry(stations, "0A-LC-0R", 0.004, pitch_axis=0.5)
+    full = BladeGeometry(stations, "0A-LC-0R", 0.004, pitch_axis=0.5,
                          ply_drops=(drop,), stringers=(stringer,))
     zs = mesh_stations(full, h=1.0)
     for z in (2.15, 3.15, 3.40, 5.4):

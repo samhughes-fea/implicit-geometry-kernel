@@ -76,6 +76,12 @@ from implicit_geometry_kernel.blade.windio import (
     web_positions_from_windio_structure,
     web_span_windows_from_windio_structure,
 )
+from implicit_geometry_kernel.blade.parameters import (
+    available_parameters,
+    blade_family,
+    parameter_value,
+    with_parameter,
+)
 from implicit_geometry_kernel.blade.reference_axis import AxisFrames, reference_axis_frames
 from implicit_geometry_kernel.blade.patch import KINDS, PartitionPatch, PatchDistance, SurfacePoint, SurfaceTensors
 from implicit_geometry_kernel.blade.stations import (
@@ -103,6 +109,10 @@ __all__ = [
     "PatchDistance",
     "AxisFrames",
     "reference_axis_frames",
+    "available_parameters",
+    "blade_family",
+    "parameter_value",
+    "with_parameter",
     "SurfaceTensors",
     "SurfacePoint",
     "KINDS",

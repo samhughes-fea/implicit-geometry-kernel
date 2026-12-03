@@ -641,7 +641,7 @@ keyed by the (hashable) subtree, so a memo can be shared across trees.
 | (R4.27), (R4.28) | `solve.GeometrySolver.project`, `intersect`, `zero_along`, `gradient`; `extract.feature_curve` |
 | (R4.29) | `nodes.bbox.expr_bbox` (via `Expr.bbox`) |
 | (R4.30), (R4.31) | `extract.marching.extract_zero_loops` (SD-003) |
-| (R4.32)–(R4.34) | `shapes.smooth_curve.SmoothCurve` (`distance`, `distances`, `curvature`, `sampling`), `distance_hessian`, `line_field`; `solve.intersect_fields`; `blade.patch.PartitionPatch.distance` |
+| (R4.32)–(R4.34) | `shapes.smooth_curve.SmoothCurve` (`distance`, `distances`, `curvature`, `sampling`, `segments`), `distance_hessian`, `line_field`; `solve.intersect_fields`; `blade.patch.PartitionPatch.distance` |
 | Algorithm, Section 4 | `nodes.base.SDFNode.evaluate`, `EvalCache`; `nodes.csg.eval_expr_batch`, `compile_expr` |
 
 ## 6. Limits

@@ -447,6 +447,40 @@ axis) of a geometrically exact beam (`blade.reference_axis_frames`). The derivat
 is a central difference inside the station bay that holds $z$, so a law's kink at
 a station is not smeared.
 
+### 3.12 Fibre paths: geodesics and fixed-angle curves
+
+A curve $\mathbf{u}(s) = (t(s), z(s))$ on a partition patch, in arc length $s$, is
+a **geodesic** when its tangent turns only with the surface:
+
+\begin{equation*}
+\ddot u^k + \Gamma^k_{ij}\,\dot u^i \dot u^j = 0,
+\qquad
+\Gamma^k_{ij} = g^{kl}\,(\mathbf{x}_{,ij}\cdot\mathbf{x}_{,l}),
+\tag{R8.24}
+\end{equation*}
+
+with $g$ the first fundamental form of (R8.19) and the second derivatives
+$\mathbf{x}_{,ij}$ of the patch (decision 0017). A **fixed-angle** curve holds angle
+$\alpha$ to a reference axis $\mathbf{a}$ projected onto the tangent plane,
+
+\begin{equation*}
+\mathbf{x}_{,k}\,\dot u^k = \cos\alpha\,\mathbf{e}_1 + \sin\alpha\,\mathbf{e}_2,
+\qquad
+\mathbf{e}_1 = \frac{\mathbf{a} - (\mathbf{a}\cdot\mathbf{n})\mathbf{n}}{|\mathbf{a} - (\mathbf{a}\cdot\mathbf{n})\mathbf{n}|},
+\quad \mathbf{e}_2 = \mathbf{n}\times\mathbf{e}_1,
+\qquad
+\kappa_g = \mathbf{T}'\cdot(\mathbf{n}\times\mathbf{T}).
+\tag{R8.25}
+\end{equation*}
+
+Both are integrated by fourth-order Runge–Kutta until they leave the patch. The
+geodesic curvature $\kappa_g$ is zero on a geodesic; on a fixed-angle curve it is
+the in-plane steering a tow must take to hold the ply angle. On a cylinder the two
+coincide as a helix; on a taper the ply angle needs steering and the geodesic's
+angle drifts (Clairaut). `blade.geodesic_path`, `blade.fixed_angle_path`
+(`FibrePath`). Whether a fabric can follow a path, and the shear it takes to drape
+onto it, are material questions left downstream.
+
 ## 4. Algorithm
 
 `BladeGeometry.section_at(z)`:
@@ -492,6 +526,7 @@ each name's samples over each maximal set of consecutive stations that carry it
 | (R8.20) | `SurfaceTensors.offset`, `SurfaceTensors.area_ratio` |
 | (R8.22) | `mesh.shell.frames.reference_frames`, `nodal_directors`, `check_seams`; `mesh.shell.fields.node_frame(orient="mesh")` |
 | (R8.23) | `blade.reference_axis.reference_axis_frames` |
+| (R8.24), (R8.25) | `blade.fibre_paths.geodesic_path`, `fixed_angle_path`, `FibrePath` |
 | (R8.21) | `PartitionPatch.gauss_bonnet`, `PartitionPatch.area`; on a mesh `mesh.shell.fields.area_report` |
 
 ## 6. Limits

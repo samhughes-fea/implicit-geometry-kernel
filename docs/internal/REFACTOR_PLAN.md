@@ -65,13 +65,13 @@ hygiene work (0.9.8 row above).
 
 | Id | What | State |
 |----|------|-------|
-| W1 | One owning station per shell element: thickness, eccentricity and stack from the bay root, `ShellMesh.owner_z`, strict-gate check (BG-067, consumer gap G23) | In review |
-| W2 | API snapshot over every public subpackage; optional parameters may be added without failing it | To do |
-| W3 | Docs: identity line in README and SCOPE, the dependency picture as a hub (the materials package does not import the kernel), tracker refresh | To do |
-| W4 | Element Jacobian quality: scaled Jacobian and condition number at corners and Gauss points, linear and curved elements, in the strict gate and the Gmsh benchmark | To do |
-| W5 | Curved-axis blades: sections normal to a space-curve reference axis (new decision), rotation-minimising frames, SO(3) log/exp interpolation of station frames | To do |
-| W6 | Tolerance propagation: first-order covariance of geometric quantities through the T4 sensitivities, Monte Carlo check in V | To do |
-| W7 | Fibre geometry: geodesic and fixed-angle paths on the loft, per-element fibre angle fields; drape mechanics stay downstream | To do |
+| W1 | One owning station per shell element: thickness, eccentricity and stack from the bay root, `ShellMesh.owner_z`, strict-gate check (BG-067, consumer gap G23) | Done (#174) |
+| W2 | API snapshot over every public subpackage; optional parameters may be added without failing it | Done (#179) |
+| W3 | Docs: identity line in README and SCOPE, the dependency picture as a hub (the materials package does not import the kernel), tracker refresh | Done (#179) |
+| W4 | Element Jacobian quality: scaled Jacobian and condition number at corners and Gauss points, linear and curved elements, in the strict gate and the Gmsh benchmark | Owned by #177 |
+| W5 | Curved-axis blades: sections normal to a space-curve reference axis (new decision), rotation-minimising frames, SO(3) log/exp interpolation of station frames | Decision 0024 in #176; frames follow as its C1 |
+| W6 | Tolerance propagation: first-order covariance of geometric quantities through the T4 sensitivities, Monte Carlo check in V | Done for section properties (#178: `section.properties.tolerance`, R7.22, V2 Section 3.6). Next, if a consumer asks: node-position covariance through `mesh.shell.node_jacobian` and `blade.parameters` |
+| W7 | Fibre geometry: geodesic and fixed-angle paths on the loft, per-element fibre angle fields; drape mechanics stay downstream | In review |
 
 #### Tensor programme (T, 2026-12-02)
 
@@ -89,7 +89,6 @@ that curve rather than duplicate it.
 | T3 | Exact section tensors: Green's-theorem moments over smooth curves (exact per cubic segment), `SecondMomentTensor` with principal values and axes, `backend="exact"`, thin-wall tensors and Bredt geometric constants | Done (#152; `integration.green`: spline Green's moments, `SecondMomentTensor`, `thin_wall_tensors`). `ClosedSpline` builds on L4b's `SmoothCurve`, split at corners. Backend `"green"` (decision 0023): label boundaries tagged as arcs or cuts against the recorded aerofoil offsets, integrated on the spline's parallel curves (#164); corner angle 75 degrees so a coarse leading edge stays smooth (#166). Leading-edge limit: opt-in cosine outline sampling `spacing="cosine"`, default flips in 0.9.9 (maintainer decision 3 Dec; #167) |
 | T4 | Shape sensitivities: normal velocity from the SDF, Hadamard derivatives of area, centroid and second moments, frozen-topology shell meshing, node Jacobians, named differentiable parameters | Done (#153: `sdf.sensitivity.shape_velocity`, `integration.green.moment_sensitivity`, `tensor_sensitivity`, `mesh.shell.morph.morph_mesh`, `node_jacobian`; frozen topology by morphing instead of a mesher option). Named parameters: `blade.parameters` (`with_parameter`, `blade_family`, thicknesses and station fields) (#157). Section sensitivities through clipped labels: `section.properties.green.section_property_sensitivity`, Hadamard on the green backend's tagged boundaries (#165) |
 | T5 | Metric-tensor sizing: curvature metric from the second fundamental form with an isotropic cap and an aspect bound, metric-quality column, metric-driven chordwise measure, local span refinement at the leading edge (new decision) | Done (#155; `mesh.shell.sizing.curvature_metric`, `metric_quality`; at h = 0.1 on the benchmark blade the partition mesh has metric aspect 3.3 max against Gmsh's 6.3, though its raw aspect is 8.1 against 3.4). Sam decided 2026-12-02: measure only; no local span refinement (it would break "every node row is a station cut", ADR 0015, 0018) and no metric-driven measure for now |
-| E1 | Tolerances (direction review idea 5, theme E; started 2026-12-03 after the maintainer approved all five tensor ideas): first-order covariance of section properties from covariance of the parameters, through the T4 section sensitivities, with a Monte Carlo check | Done for section properties (#178: `section.properties.tolerance`, R7.22, V1 and V2). Next: covariance of node positions through `mesh.shell.node_jacobian` and `blade.parameters`, if a consumer asks |
 
 #### Consumer adapter gaps (to do)
 

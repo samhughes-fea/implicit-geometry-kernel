@@ -89,6 +89,9 @@ the `node_frame` default below. These old forms are gone:
 | `TransverseMember("tip_closure", z_tip, t)` | `BladeGeometry(..., tip_closure=TipClosure(thickness=t))` |
 | The 17 topology helpers and 7 strip names imported from the package root (`TopologyDiff`, `ShellRun`, `loft_mapped_strips`, ...) | `from implicit_geometry_kernel.blade import ...` |
 | `node_frame(mesh, geo, partition=...)` returned the patch sense | It now returns the element sense (`orient="mesh"`); pass `orient="patch"` for the old frames |
+| `shell_mesh(geo)` (5% chord default), `shell_mesh(geo, n_span)`, `h_over_c=`, `n_chord=`, `region_h=`, `refine=` (a `TypeError` now) | `shell_mesh(geo, h=...)`, with `zs=` for your own stations |
+| `shell_mesh(..., method="ruled")` (a `ValueError` now), and the `"auto"` fallback to it where the partition mesher refuses (now `PartitionMeshError`) | the partition mesher; region names are the partition names ([decision 0020](decisions/0020-one-region-naming-scheme.md)) |
+| `mesh.gmsh.mesh_shell`, `mesh.gmsh.write_shell_msh` | `mesh.gmsh.mesh_partitions` |
 
 ## 0.9.6 to 0.9.7: deprecations that go in 0.9.8
 

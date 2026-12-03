@@ -9,10 +9,6 @@ from implicit_geometry_kernel import Airfoil, BladeGeometry, Station
 from implicit_geometry_kernel.mesh.gmsh import mesh_partitions, station_rows
 from implicit_geometry_kernel.mesh.shell import check_shell_mesh, partition_mesh, shell_mesh
 
-# Some tests here run the ruled-strip mesher, deprecated in 0.9.7; remove or port
-# them to the partition mesher when it goes in 0.9.8.
-pytestmark = pytest.mark.filterwarnings("ignore:the ruled-strip shell mesher:DeprecationWarning")
-
 needs_gmsh = pytest.mark.skipif(importlib.util.find_spec("gmsh") is None, reason="gmsh not installed")
 
 
@@ -51,10 +47,12 @@ def test_station_rows_close_the_ring_and_match_the_skeleton(native):
     assert len(counts) == 1  # persistent lines: the same pieces at every station
 
 
-def test_station_rows_need_a_partition_mesh(geo):
-    ruled = shell_mesh(geo, h=0.25, method="ruled")
+def test_station_rows_need_a_skeleton(geo):
+    from dataclasses import replace
+
+    bare = replace(shell_mesh(geo, h=0.25), skeleton=())
     with pytest.raises(ValueError, match="skeleton"):
-        station_rows(ruled)
+        station_rows(bare)
 
 
 @needs_gmsh

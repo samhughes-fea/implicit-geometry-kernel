@@ -46,8 +46,8 @@ The kernel's changelog recorded the switch of default but not the change of regi
 names that came with it, and the consumer job that would have caught it was off.
 Either side can close it:
 
-- the test passes `method="ruled"` to keep the names it expects, or reads the
-  partition names; or
+- the test passes `method="ruled"` to keep the names it expects (until 0.9.8,
+  which removed that mesher), or reads the partition names; or
 - the kernel gives both meshers one set of region names, or maps the old names to
   the new.
 

@@ -87,10 +87,6 @@ def test_spline_mesh_through_shell_mesh_and_strict():
     mesh = shell_mesh(geo, h=0.2, zs=ZS, section_curve="spline", strict=True)
     assert "partition" in tuple(mesh.constructor)
     assert mesh.recipe.section_curve == "spline"
-    with pytest.raises(ValueError, match="section_curve"):
-        shell_mesh(geo, h=0.2, method="ruled", section_curve="spline")
-    with pytest.raises(ValueError, match="section_curve"):
-        shell_mesh(geo, 5, section_curve="spline")
 
 
 def test_an_under_sampled_section_raises_or_flags():

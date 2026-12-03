@@ -213,9 +213,9 @@ Lipschitz.
 
 The structural shell is a separate product, `mesh.shell_mesh`. Its node source
 is the skin and web quad sheet. Every interior rib and the tip closure indexes
-that sheet, and the polygon fill adds interior nodes only. With no size and no
-station count the edge is 5% of the local chord (`tip_h_over_c`). An explicit
-`h` in metres, or `n_span`, leaves that default off. `size_field_h` stays the
+that sheet, and the polygon fill adds interior nodes only. It is sized by `h` in
+metres (required since 0.9.8, when the 5% chord default went with the
+ruled-strip mesher). `size_field_h` stays the
 occupancy and viz discretisation above. It does not size the shell.
 
 ---

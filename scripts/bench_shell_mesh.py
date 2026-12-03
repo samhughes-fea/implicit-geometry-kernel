@@ -1,9 +1,9 @@
-"""Time the shell meshers on a generic blade and write the numbers as JSON.
+"""Time the shell mesher and its Gmsh benchmark on a generic blade and write the numbers as JSON.
 
     python scripts/bench_shell_mesh.py                  # default sizes, prints JSON
     python scripts/bench_shell_mesh.py --h 0.2 0.1 --out bench.json
 
-Each row: mesher (``ruled``, ``partition`` or ``gmsh``), element size ``h``, wall
+Each row: mesher (``partition`` or ``gmsh``; the ``ruled`` row went with that mesher in 0.9.8), element size ``h``, wall
 time to mesh, time to write binary ``.vtu`` and legacy ``.vtk``, node, element,
 quad and triangle counts, quality extremes from the kernel's quality table
 (aspect, equiangle skew, minimum scaled Jacobian) and the mesh digest.
@@ -42,7 +42,7 @@ def blade():
 def _methods() -> tuple[str, ...]:
     import importlib.util
 
-    base = ("ruled", "partition")
+    base = ("partition",)
     return base + ("gmsh",) if importlib.util.find_spec("gmsh") is not None else base
 
 

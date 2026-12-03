@@ -9,11 +9,6 @@ import pytest
 from implicit_geometry_kernel import Airfoil, BladeGeometry, Station, __version__
 from implicit_geometry_kernel.mesh import shell_mesh
 
-# Some tests here run the ruled-strip mesher, deprecated in 0.9.7; remove or port
-# them to the partition mesher when it goes in 0.9.8.
-pytestmark = pytest.mark.filterwarnings("ignore:the ruled-strip shell mesher:DeprecationWarning")
-
-
 @pytest.fixture(scope="module")
 def mesh():
     foil = Airfoil.naca4("0018")
@@ -62,14 +57,6 @@ def test_geometry_digest_identifies_the_blade_input(mesh):
     assert geometry_digest(_geo(), zs[:-1]) != d  # other stations, other input
     assert mesh.geometry_digest == d
     assert mesh.provenance()["geometry_digest"] == d
-
-
-def test_both_meshers_record_the_geometry_digest():
-    geo = _geo()
-    ruled = shell_mesh(geo, h=0.25, method="ruled")
-    from implicit_geometry_kernel.blade.digest import geometry_digest
-
-    assert ruled.geometry_digest == geometry_digest(geo, ruled.stations)
 
 
 def test_every_export_carries_the_provenance(mesh, tmp_path):

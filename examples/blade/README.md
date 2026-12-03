@@ -26,5 +26,5 @@ Span loft, airfoils, queries, catalogue concepts, and published blades.
 | 18 | [18_pchip_span_laws](18_pchip_span_laws/) | `PchipLaw`, `check_pchip_sampling`, airfoil morph: Figure R3.1 and checks of R3 |
 | 19 | [19_loft_checks](19_loft_checks/) | `section_at`, `LockedLoftPlan`, `PartitionPatch`: Figure R8.1 and checks of R8 |
 | 20 | [20_shell_mesh_checks](20_shell_mesh_checks/) | `shell_mesh`, `partition_mesh`, `check_shell_mesh`: Figure R9.1 and checks of R9 |
-| 21 | [21_mesh_refinement](21_mesh_refinement/) | `shell_mesh(method=...)`, `element_quality`, `run_mesh_health`: Figure V3.1, both meshers under refinement |
+| 21 | [21_mesh_refinement](21_mesh_refinement/) | `shell_mesh(h=...)`, `element_quality`, `run_mesh_health`: Figure V3.1, the shell mesh under refinement |
 | 22 | [22_reference_planforms](22_reference_planforms/) | windIO lofts against their files (needs the catalogue): Figure V5.1 |

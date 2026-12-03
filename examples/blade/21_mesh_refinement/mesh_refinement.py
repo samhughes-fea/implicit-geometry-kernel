@@ -1,19 +1,18 @@
 """Shell mesh refinement study: element quality, geometric fidelity and the health checks.
 
 Draws Figure V3.1 of the V manual (docs/v/V3_mesh_convergence.md) and checks, on a
-tapered, twisted 2D-F blade meshed at four element sizes by both shell meshers:
+tapered, twisted 2D-F blade meshed at four element sizes by the shell mesher (the
+partition mesher; the ruled-strip mesher it was compared with went in 0.9.8):
 
-1. both meshers keep every hard invariant (R9.14) at every size, and the element count
+1. the mesh keeps every hard invariant (R9.14) at every size, and the element count
    grows as h falls;
 2. element quality stays bounded as the mesh is refined: corner angles, skew, Jacobian
    and warp of the skin and web quads;
-3. both meshers' station nodes lie on the skin mid ring, and the largest
-   chord-to-arc height is at most epsilon (R9.4); the partition mesher's falls with
-   h (the ruled-strip mesher's nose nodes left the ring before BG-065 was fixed);
+3. the station nodes lie on the skin mid ring, and the largest chord-to-arc height
+   is at most epsilon (R9.4) and falls with h;
 4. the skin flux (R9.13) converges to twice the enclosed volume of the mid ring;
 5. the geometry-layer health detectors on a clean mesh: no sheet_intersection hit (the
-   detector runs on both meshers' trailing-edge sheets and tests crossings exactly,
-   BG-063) and no mid_surface_fold hit (the trailing-edge ridge is a corner, BG-064).
+   detector runs on the trailing-edge sheets and tests crossings exactly, BG-063) and no mid_surface_fold hit (the trailing-edge ridge is a corner, BG-064).
 
     python examples/blade/21_mesh_refinement/mesh_refinement.py
 """
@@ -35,7 +34,7 @@ from implicit_geometry_kernel.mesh.shell.invariants import check_shell_mesh  # n
 
 HS = np.array([0.12, 0.08, 0.05, 0.03])
 CHECK_Z = (0.0, 3.0, 6.0)  # root, rib and tip: stations of every mesh
-METHODS = ("partition", "ruled")
+METHODS = ("partition",)
 
 
 def blade():
@@ -165,20 +164,18 @@ def check_study(rows):
                 f"Jacobian >= {q['jacobian']:.3f}, warp <= {q['warp']:.2e}, aspect <= {q['aspect']:.2f}"
             )
             assert q["angle_min"] > 60.0 and q["jacobian"] > 0.85 and q["skew"] < 0.35 and q["warp"] < 0.1
-    part, ruled = rows["partition"], rows["ruled"]
+    part = rows["partition"]
     print(
-        "3. Station nodes off the mid ring (mm) and chord-to-arc height over epsilon (R9.4): partition "
+        "3. Station nodes off the mid ring (mm) and chord-to-arc height over epsilon (R9.4): "
         + ", ".join(f"h = {x['h']:g}: {x['off'] * 1e3:.0e}, {x['sag']:.2f}" for x in part)
-        + "; ruled "
-        + ", ".join(f"h = {x['h']:g}: {x['off'] * 1e3:.0e}, {x['sag']:.2f}" for x in ruled)
     )
-    assert all(x["off"] < 1e-9 for x in part + ruled)
-    assert all(x["sag"] <= 1.02 for x in part + ruled) and part[-1]["sag"] < 0.95
+    assert all(x["off"] < 1e-9 for x in part)
+    assert all(x["sag"] <= 1.02 for x in part) and part[-1]["sag"] < 0.95
     flux = [abs(x["flux"]) for x in part]
     assert flux[-1] < flux[0] and flux[-1] < 2e-3
     print(
-        "4. Skin flux over twice the enclosed volume, minus 1 (R9.13): partition "
-        + ", ".join(f"{x['flux']:+.1e}" for x in part) + "; ruled " + ", ".join(f"{x['flux']:+.1e}" for x in ruled)
+        "4. Skin flux over twice the enclosed volume, minus 1 (R9.13): "
+        + ", ".join(f"{x['flux']:+.1e}" for x in part)
     )
 
 
@@ -246,7 +243,7 @@ def check_health(rows):
 
 def figure(rows):
     fig, axes = plt.subplots(1, 3, figsize=(11.5, 3.9), gridspec_kw={"wspace": 0.38})
-    style = {"partition": ("o-", SERIES[0]), "ruled": ("s--", SERIES[1])}
+    style = {"partition": ("o-", SERIES[0])}
     ax = axes[0]
     for m in METHODS:
         ax.loglog(HS, [x["n_elements"] for x in rows[m]], style[m][0], color=style[m][1], ms=4, label=m)

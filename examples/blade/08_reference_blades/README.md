@@ -21,12 +21,6 @@ python examples/blade/08_reference_blades/reference_blades.py
 `REFERENCE_BLADES` may point at an existing checkout (for example the sibling
 `../reference-blades` folder).
 
-Optional Gmsh OML probe (IEA 15 MW only; skipped if `gmsh` is not installed).
-The kernel does not depend on or advertise Gmsh. If present locally, the script
-may write a gitignored `figures/iea15/oml.msh` as a ThruSections experiment on
-`oml_polyline` rings, not a conformal wall-strip mesh.
-`figures/iea15/mesh_closeup.png` shows those triangles in the same short z-window.
-
 Figures are per blade under `figures/<stem>/` in five visualisation folders.
 Unnamed 3-D PNGs use the leading-edge camera; `*_te.png` is the trailing-edge twin.
 
@@ -45,7 +39,6 @@ figures/<stem>/
 
 `csg_mesh/` is a 2×3 of constructive polygons, `wall_meta` occupancy, and the
 property quadtree (union + by label), then cell bays and mid-surface nodes (`h`).
-Not the optional IEA 15 Gmsh `mesh_closeup.png`.
 
 Regen also writes debug dumps `mids.obj` / `mids.vtk` / `samples.npz` at the stem root
 (gitignored). PNGs stay committed.
@@ -84,8 +77,6 @@ Gmsh. Small worked examples: [10 loft oracles](../10_loft_oracles/),
 ![NREL 5 MW max-chord cutaway](figures/nrel5mw/region_cutaways/max_chord.png)
 
 ![IEA 15 MW stations](figures/iea15/cross_sections/sections.png)
-
-![IEA 15 MW Gmsh close-up](figures/iea15/mesh_closeup.png)
 
 ## What is taken from the file
 

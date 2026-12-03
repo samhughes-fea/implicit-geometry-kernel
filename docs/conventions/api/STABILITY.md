@@ -42,8 +42,7 @@ bug-log entry.
 
 | Name | Use instead | Goes in |
 |------|-------------|---------|
-| The ruled-strip shell mesher: `shell_mesh(method="ruled")`, a mesh sized by `n_span`, `h_over_c`, `region_h` or `refine` or by no size, and the `"auto"` fallback where the partition mesher refuses; with it the short region names (`cap_su`, `te_su`, `web_0`, ...) | `shell_mesh(geo, h=...)` (the partition mesher) | 0.9.8 |
-| `mesh.gmsh.mesh_shell`, `mesh.gmsh.write_shell_msh` (Gmsh over the old template strips) | `mesh.gmsh.mesh_partitions` | 0.9.8 |
+| (none since 0.9.8) | | |
 
 A row stays until the release in "Goes in" removes it. Every deprecated path
 warns with a `DeprecationWarning` that names that release.

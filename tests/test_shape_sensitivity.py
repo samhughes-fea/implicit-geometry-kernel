@@ -81,11 +81,3 @@ def test_node_jacobian_of_the_root_chord(mesh_and_geo):
     # Same connectivity at p + dp: the morphed mesh matches a fresh mesh's node count where the mesher agrees.
     fresh = shell_mesh(_geo_at(1.001), h=0.1, method="partition")
     assert len(fresh.nodes) == len(mesh.nodes)
-
-
-@pytest.mark.filterwarnings("ignore:the ruled-strip shell mesher:DeprecationWarning")  # goes in 0.9.8
-def test_morph_refuses_a_ruled_mesh():
-    geo = _geo_at(1.0)
-    ruled = shell_mesh(geo, h=0.2, method="ruled")
-    with pytest.raises(ValueError):
-        morph_mesh(ruled, geo, geo)

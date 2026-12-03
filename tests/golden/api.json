@@ -310,6 +310,11 @@
   "kind": "dict",
   "signature": ""
  },
+ "implicit_geometry_kernel.blade.FibrePath": {
+  "kind": "class",
+  "members": {},
+  "signature": "(t: 'np.ndarray', z: 'np.ndarray', points: 'np.ndarray', tangent: 'np.ndarray', s: 'np.ndarray', angle: 'np.ndarray', geodesic_curvature: 'np.ndarray', kind: 'str') -> None"
+ },
  "implicit_geometry_kernel.blade.GeometricIntegrals": {
   "kind": "class",
   "members": {},
@@ -586,9 +591,17 @@
   "kind": "function",
   "signature": "(structure: 'Mapping[str, Any]', z_of_s: 'np.ndarray | Sequence | None' = None) -> 'tuple[np.ndarray, np.ndarray] | None'"
  },
+ "implicit_geometry_kernel.blade.fixed_angle_path": {
+  "kind": "function",
+  "signature": "(patch: 'Any', t0: 'float', z0: 'float', angle_deg: 'float', *, axis: 'Sequence[float]' = (0.0, 0.0, 1.0), step: 'float | None' = None, max_length: 'float | None' = None) -> 'FibrePath'"
+ },
  "implicit_geometry_kernel.blade.foot_sub_partitions": {
   "kind": "function",
   "signature": "(geo, kind: 'str', width: 'float', thickness: 'float | SpanLaw | ThicknessField', *, members: 'Sequence[str] | None' = None, side: 'str' = 'both', eccentricity: 'Tuple[float, float]' = (0.0, 0.0), layers: 'Tuple[str, ...]' = (), zs: 'Iterable[float] | None' = None) -> 'Tuple[SubPartition, ...]'"
+ },
+ "implicit_geometry_kernel.blade.geodesic_path": {
+  "kind": "function",
+  "signature": "(patch: 'Any', t0: 'float', z0: 'float', angle_deg: 'float', *, axis: 'Sequence[float]' = (0.0, 0.0, 1.0), step: 'float | None' = None, max_length: 'float | None' = None) -> 'FibrePath'"
  },
  "implicit_geometry_kernel.blade.geometric_integrals": {
   "kind": "function",

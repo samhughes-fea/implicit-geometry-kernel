@@ -45,6 +45,7 @@ Errors are absolute and in metres unless stated. "Of $c$" is relative to chord;
 | (R1.12) | Twisted cut equals the rotated untwisted cut; positive $\tau$ is nose up | $6.7\times10^{-16}$ m; $5.6\times10^{-16}$ in direction | $10^{-6}c$; $10^{-6}$ | frames 02, check 2; frames 01, check 3 |
 | (R1.14) | Force transforms: round trip and magnitude | exact | test | `tests/frames/unit/test_coordinate_force_transforms.py` |
 | (R1.16) | Moments from rotated points equal the transform at eight twists (CF-004) | round-off | $10^{-12}$ | `tests/frames/unit/test_moments_rotate_with_points.py` |
+| (R1.15), (R1.27)–(R1.29) | Moments by the right-handed cross product in B and in $(x, y, z)$ differ by $-\mathbf{P}_3$; twist is $-\theta$ about $Z_B$, $+\theta$ about $z$ (CF-005) | round-off | $10^{-12}$ | `tests/frames/unit/test_swapped_to_B.py` |
 | (R1.19)–(R1.22) | Second-moment transform against integration of the rotated outline | $1.0\times10^{-15}$ of $I_{xx}+I_{yy}$ | $10^{-10}$ | frames 01, check 2; `tests/frames/unit/test_second_moments_rotate_with_points.py` |
 | (R1.19)–(R1.22) | Invariants $I_{xx}+I_{yy}$ and $I_{xx}I_{yy}-I_{xy}^2$ | $9.9\times10^{-16}$ relative | $10^{-12}$ | frames 02, check 4 |
 | (R1.24) | Parallel-axis residual | $2\times10^{-16}$ of $I_{xx}+I_{yy}$ | $10^{-12}$ | frames 02, check 3 |

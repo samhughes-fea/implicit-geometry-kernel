@@ -22,6 +22,12 @@ the pitch-axis shift or the moment polarity outside this package.
 | `SectionCut.walls`, `CellPolygon.points` | B in swapped $(x, y)$ order, twist $\tau=-\theta$, (R1.11) |
 | `ShellMidlineStrip`, `CellWallLoop` | B (`*_twisted_pitch_axis_blade_frame`) |
 | `shell_graph` runs | B |
+| `ShellMesh` nodes and normals, `reference_frames`, `reference_axis_frames` | $(x, y, z)$: B in swapped order, a reflection; read pseudo-vectors in B with `transform_vectors_swapped_to_B(..., pseudo=True)` (R1.27)–(R1.29) |
+
+B, S and S′ are right-handed. The Cartesian order $(x, y, z)$ of cuts and meshes
+(x towards the trailing edge, y towards the suction side, z towards the tip) is
+right-handed too, so moving between them is a reflection: vectors swap their first
+two components, moments and rotations also change sign ([decision 0025](../decisions/0025-B-is-right-handed.md)).
 
 Known and fixed defects: [bug log](bug_log.md). Detail of the section-level
 frame handling: [section_frames](section_frames/README.md); programme inventory:

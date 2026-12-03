@@ -28,4 +28,5 @@ new record that supersedes it; do not edit history.
 | [0020](0020-one-region-naming-scheme.md) | Shell mesh regions keep one naming scheme: the partition names; consumers move off the ruled short names | 2026-12-01 |
 | [0021](0021-curved-second-order-shell-mesh.md) | The curved second-order shell mesh is an optional layer on the linear mesh | 2026-12-01 |
 | [0022](0022-frame-maps-of-vectors-are-geometry.md) | Frame maps of force and moment vectors are geometry; the kernel still computes no loads | 2026-12-03 |
+| [0025](0025-B-is-right-handed.md) | B, S and S′ are right-handed; cuts and meshes are B in swapped order, a reflection (pseudo-vectors change sign) | 2026-12-03 |
 | [0023](0023-green-theorem-property-backend.md) | Green's theorem on tagged label boundaries is a second property-integration path (backend `"green"`) beside the quadtree; `"hybrid"` stays the default | 2026-12-03 |

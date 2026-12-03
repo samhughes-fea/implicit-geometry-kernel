@@ -33,7 +33,7 @@ def _on(mesh, part):
 @pytest.mark.parametrize("part", ["skin_suction_surface:leading_edge", "shear_web_0"])
 def test_frame_is_orthonormal_right_handed_and_normal_to_the_elements(blade_and_mesh, part):
     geo, mesh = blade_and_mesh
-    f = node_frame(mesh, geo, partition=part)
+    f = node_frame(mesh, geo, partition=part, orient="patch")
     on = _on(mesh, part)
     e1, e2, n = f["e1"][on], f["e2"][on], f["normal"][on]
     assert np.all(np.isfinite(n))
@@ -60,7 +60,7 @@ def test_frame_is_orthonormal_right_handed_and_normal_to_the_elements(blade_and_
 
 def test_web_frame_lies_across_the_web(blade_and_mesh):
     geo, mesh = blade_and_mesh
-    f = node_frame(mesh, geo, partition="shear_web_0")
+    f = node_frame(mesh, geo, partition="shear_web_0", orient="patch")
     on = _on(mesh, "shear_web_0")
     # e1 runs across the web in the section plane; the normal is nearly in-plane too.
     assert np.abs(f["e1"][on, 2]).max() < 1e-9
@@ -73,7 +73,7 @@ def test_tip_closure_frame_is_exact(blade_and_mesh):
     part = mesh.partition[tip[0]]
     if not all(mesh.surface[i] in ("rib", "tip_closure") for i, p in enumerate(mesh.partition) if p == part):
         pytest.skip("the tip closure shares its partition name with skin elements")
-    f = node_frame(mesh, geo, partition=part)
+    f = node_frame(mesh, geo, partition=part, orient="patch")
     k = mesh.elements[tip[0]][0]
     assert f["normal"][k].tolist() == [0.0, 0.0, 1.0]
 
@@ -81,4 +81,14 @@ def test_tip_closure_frame_is_exact(blade_and_mesh):
 def test_unknown_partition_raises(blade_and_mesh):
     geo, mesh = blade_and_mesh
     with pytest.raises(ValueError):
-        node_frame(mesh, geo, partition="nope")
+        node_frame(mesh, geo, partition="nope", orient="patch")
+
+
+
+def test_leaving_orient_out_warns_and_keeps_the_patch_sense(blade_and_mesh):
+    geo, mesh = blade_and_mesh
+    with pytest.warns(DeprecationWarning, match="orient"):
+        default = node_frame(mesh, geo, partition="shear_web_0")
+    patch = node_frame(mesh, geo, partition="shear_web_0", orient="patch")
+    ok = np.isfinite(patch["normal"][:, 0])
+    assert np.array_equal(default["normal"][ok], patch["normal"][ok])

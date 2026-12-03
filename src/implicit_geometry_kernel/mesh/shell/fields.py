@@ -166,7 +166,23 @@ def node_curvature(mesh, geo, *, partition: str, n_t: int = 33,
     return {"k1": k1, "k2": k2, "theta": theta, "kind": kind}
 
 
-def node_frame(mesh, geo, *, partition: str, n_t: int = 33) -> dict[str, np.ndarray]:
+def element_normals(mesh) -> np.ndarray:
+    """Unit normal of every element by Newell's method, in the element's node order, ``(n_elements, 3)``."""
+    nodes = np.asarray(mesh.nodes, float)
+    out = np.zeros((len(mesh.elements), 3))
+    for i, conn in enumerate(mesh.elements):
+        p = nodes[list(conn)]
+        q = np.roll(p, -1, axis=0)
+        n = np.array([
+            np.sum((p[:, 1] - q[:, 1]) * (p[:, 2] + q[:, 2])),
+            np.sum((p[:, 2] - q[:, 2]) * (p[:, 0] + q[:, 0])),
+            np.sum((p[:, 0] - q[:, 0]) * (p[:, 1] + q[:, 1])),
+        ])
+        out[i] = n / max(float(np.linalg.norm(n)), 1e-300)
+    return out
+
+
+def node_frame(mesh, geo, *, partition: str, n_t: int = 33, orient: str = "patch") -> dict[str, np.ndarray]:
     """Orthonormal surface frame at each node of one partition, from its analytic patch.
 
     Each node of ``partition``'s elements is placed on the partition's
@@ -182,13 +198,19 @@ def node_frame(mesh, geo, *, partition: str, n_t: int = 33) -> dict[str, np.ndar
     The patch normal follows the partition's own ``t`` direction, which need
     not match the element normals of the mesh (those follow the orientation
     rule of :class:`~implicit_geometry_kernel.mesh.shell.ShellMesh`); flip
-    ``normal`` and ``e2`` together where a consumer needs the element sense.
+    ``normal`` and ``e2`` together where a consumer needs the element sense,
+    or pass ``orient="mesh"``, which does that at every node whose patch
+    normal points against the mean normal of the partition's elements there.
+    On the skin and webs of the test blades the patch normal points against
+    the element normals everywhere.
 
     Returns
     -------
     dict
         ``e1``, ``e2`` and ``normal``, each ``(n_nodes, 3)``.
     """
+    if orient not in ("patch", "mesh"):
+        raise ValueError("orient must be 'patch' or 'mesh'")
     n = len(mesh.nodes)
     e1 = np.full((n, 3), np.nan)
     e2 = np.full((n, 3), np.nan)
@@ -216,6 +238,14 @@ def node_frame(mesh, geo, *, partition: str, n_t: int = 33) -> dict[str, np.ndar
         nk = np.cross(d["x_t"], d["x_z"])
         nk = nk / np.linalg.norm(nk, axis=1, keepdims=True)
         a = d["x_t"] / np.linalg.norm(d["x_t"], axis=1, keepdims=True)
+        if orient == "mesh":
+            elnorm = element_normals(mesh)
+            acc: dict[int, np.ndarray] = {}
+            for i in members:
+                for k in mesh.elements[i]:
+                    acc[k] = acc.get(k, 0.0) + elnorm[i]
+            ref = np.array([acc[int(k)] for k in idx])
+            nk = nk * np.where(np.einsum("ij,ij->i", nk, ref) < 0.0, -1.0, 1.0)[:, None]
         normal[idx] = nk
         e1[idx] = a
         e2[idx] = np.cross(nk, a)
@@ -568,6 +598,7 @@ __all__ = [
     "area_report",
     "assign_sub_partitions",
     "element_curvature",
+    "element_normals",
     "element_tz",
     "node_curvature",
     "node_frame",

@@ -16,7 +16,7 @@ column. Lengths in metres, $c$ the local chord.
 | Flapwise web: least angle to the chord | 1° | raises below it (SG-033) | R10, Section 3.11 |
 | Polygon offset | mitre joins, mitre limit 5, 16 segments per quarter circle | — | (R6.2) |
 | Properties backend | `"hybrid"`: shoelace on wall polygons, quadtree for inserts; `"green"` integrates the same walls on their true curves | `SectionOptions(props_backend=...)`, `SECTION_GEOMETRY_PROPS_BACKEND` | (R7.14), (R7.20) |
-| Green backend corner angle | 45° | `green_section_properties(corner_deg=...)` | R7, Section 3.12 |
+| Green backend corner angle | 75° | `green_section_properties(corner_deg=...)` | R7, Section 3.12 |
 | Quadtree smallest leaf | $0.0015\,c$ | `quadtree_spec_for_airfoil(min_cell_size=...)` | (R7.12) |
 | Quadtree refine band | $0.012\,c$, scale 1.5 | `refine_band`, `refine_band_scale` | (R7.12), [V2](../v/V2_integration_convergence.md) |
 | Quadtree depth and budget | 7 levels, 150 000 leaves | `max_depth`, `max_cells` | R7, Limit 4 |

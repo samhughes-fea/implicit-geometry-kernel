@@ -87,7 +87,7 @@ def label_boundary_paths(
     section: Any,
     labels: Iterable[str] | None = None,
     *,
-    corner_deg: float = 45.0,
+    corner_deg: float = 75.0,
 ) -> dict[str, list[tuple[BoundaryPath, bool]]]:
     """Each constructive label's boundary as tagged paths, in the section frame.
 
@@ -145,7 +145,7 @@ def green_section_properties(
     section: Any,
     labels: Iterable[str] | None = None,
     *,
-    corner_deg: float = 45.0,
+    corner_deg: float = 75.0,
 ) -> tuple[dict[str, dict[str, Any]], dict[str, Any]]:
     """Per-label properties of the constructive labels by Green's theorem on tagged boundaries.
 
@@ -166,7 +166,7 @@ def section_property_sensitivity(
     labels: Iterable[str] | None = None,
     *,
     dp: float | None = None,
-    corner_deg: float = 45.0,
+    corner_deg: float = 75.0,
 ) -> dict[str, dict[str, float]]:
     """Derivatives of each label's area, centroid and second moments with respect to ``p``.
 

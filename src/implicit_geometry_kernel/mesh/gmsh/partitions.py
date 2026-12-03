@@ -388,6 +388,7 @@ def mesh_partitions(geo, *, h: float, zs: Sequence[float] | None = None, native=
         bay=tuple(int(native.bay[i]) for i in src),
         z0=tuple(native.z0[i] for i in src),
         z1=tuple(native.z1[i] for i in src),
+        owner_z=tuple(native.owner_z[i] for i in src) if native.owner_z else (),
         constructor=tuple("gmsh" for _ in src),
         flipped=tuple(int(f) for f in flipped),
         recipe=MeshRecipe(tip_h_over_c=None, h=float(h), h_over_c=None, n_span=None, region_h=(),

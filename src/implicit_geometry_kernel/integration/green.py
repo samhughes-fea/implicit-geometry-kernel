@@ -20,7 +20,7 @@ symmetric tensor with its principal values and axes. NumPy only.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Mapping, Protocol, Sequence
+from typing import Any, Callable, Mapping, Protocol, Sequence
 
 import numpy as np
 
@@ -222,6 +222,50 @@ def exact_second_moments(loops: Sequence[Sequence[Sequence[float]]], *, smooth: 
     return SecondMomentTensor.from_raw(raw_moments(curves))
 
 
+def moment_sensitivity(curves: Any, velocity: Callable[[np.ndarray], np.ndarray]) -> np.ndarray:
+    """Derivative of :func:`raw_moments` for a boundary moving with outward normal velocity ``velocity``.
+
+    Hadamard's formula, ``d/dp int f dA = oint f V_n ds`` for ``f`` = 1, x, y,
+    x^2, y^2, xy. ``velocity`` maps boundary points ``(m, 2)`` to ``V_n``
+    (``(m,)``), for example
+    :func:`~implicit_geometry_kernel.sdf.sensitivity.shape_velocity`. The
+    curves are integrated with six Gauss points per segment, so ``V_n`` should
+    be smooth along each segment.
+    """
+    items: Sequence[Any] = curves if isinstance(curves, (list, tuple)) else [curves]
+    acc = np.zeros(6)
+    for c in items:
+        n = c.segments()
+        k = np.repeat(np.arange(n), _U.size)
+        u = np.tile(_U, n)
+        w = np.tile(_WU, n)
+        p = c.evaluate(k, u, 0)
+        ds = w * np.linalg.norm(c.evaluate(k, u, 1), axis=1)
+        vn = np.asarray(velocity(p), float).reshape(-1)
+        x, y = p[:, 0], p[:, 1]
+        f = np.stack([np.ones_like(x), x, y, x * x, y * y, x * y])
+        acc += f @ (vn * ds)
+    return acc
+
+
+def tensor_sensitivity(raw: Any, draw: Any) -> dict[str, Any]:
+    """Derivatives of area, centroid and the centroidal tensor from raw moments and their derivatives.
+
+    ``raw`` and ``draw`` are ``(A, int x, int y, int x^2, int y^2, int xy)``
+    and its derivative (:func:`moment_sensitivity`). Returns ``area``,
+    ``centroid`` (``(2,)``) and ``matrix`` (``(2, 2)``, as
+    :attr:`SecondMomentTensor.matrix`).
+    """
+    a, sx, sy, sxx, syy, sxy = (float(v) for v in raw)
+    da, dsx, dsy, dsxx, dsyy, dsxy = (float(v) for v in draw)
+    dcx = (dsx * a - sx * da) / a**2
+    dcy = (dsy * a - sy * da) / a**2
+    diyy = dsxx - (2 * sx * dsx * a - sx * sx * da) / a**2
+    dixx = dsyy - (2 * sy * dsy * a - sy * sy * da) / a**2
+    dixy = dsxy - ((dsx * sy + sx * dsy) * a - sx * sy * da) / a**2
+    return {"area": da, "centroid": np.array([dcx, dcy]), "matrix": np.array([[diyy, dixy], [dixy, dixx]])}
+
+
 @dataclass(frozen=True)
 class ThinWallTensors:
     """Thin-wall measures of a closed mid-line with wall thickness ``t(s)``.
@@ -280,6 +324,8 @@ __all__ = [
     "SecondMomentTensor",
     "ThinWallTensors",
     "exact_second_moments",
+    "moment_sensitivity",
     "raw_moments",
+    "tensor_sensitivity",
     "thin_wall_tensors",
 ]

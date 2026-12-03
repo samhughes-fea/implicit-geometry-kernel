@@ -46,7 +46,8 @@ from implicit_geometry_kernel.blade.topology.sizing import EPS_OVER_C, KAPPA_FLO
 from implicit_geometry_kernel.mesh.fill import triangulate_ring
 from implicit_geometry_kernel.mesh.shell.orient import _oriented
 from implicit_geometry_kernel.mesh.shell.spanwise import _freeze_sagitta, _le_te_points
-from implicit_geometry_kernel.mesh.quality import _measure, quality_rollup, volume_ratio_from_edges
+from implicit_geometry_kernel.mesh.quality.metrics import _measure
+from implicit_geometry_kernel.mesh.quality import quality_rollup, volume_ratio_from_edges
 from implicit_geometry_kernel.mesh.tables import assemble
 from implicit_geometry_kernel.mesh.shell.types import MeshRecipe, ShellMesh, SkeletonLine
 from implicit_geometry_kernel.mesh.shell.stations import mesh_stations

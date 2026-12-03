@@ -9,7 +9,8 @@ from implicit_geometry_kernel.blade.topology import (
     sample_region_polylines,
 )
 from implicit_geometry_kernel.blade.topology.ribs import _template_from_cut
-from implicit_geometry_kernel.mesh.fill import _area2, _ring_basis, polygon_mesh_ring
+from implicit_geometry_kernel.mesh.fill.polygon import _area2, _ring_basis
+from implicit_geometry_kernel.mesh.fill import polygon_mesh_ring
 
 
 def _geo():

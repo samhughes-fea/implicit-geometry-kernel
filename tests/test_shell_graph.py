@@ -10,12 +10,10 @@ from implicit_geometry_kernel import (
     Stringer,
     SYSTEM_TYPE_LAYOUT_KEYS,
     TransverseMember,
-    partition_edge_curve,
-    shared_loft_names,
     station_network,
-    topology_diff,
     wall_meta_from_cut,
 )
+from implicit_geometry_kernel.blade import partition_edge_curve, shared_loft_names, topology_diff
 from implicit_geometry_kernel.blade.shell_graph import ShellGraph, ShellRun
 from implicit_geometry_kernel.contract import InfeasibleSectionGeometry
 from implicit_geometry_kernel.sdf import FeatureTable
@@ -293,7 +291,7 @@ def test_web_feet_on_stacked_loop():
 
 
 def test_shell_strips_from_graph_no_extra_cap_surface():
-    from implicit_geometry_kernel import shell_strips_from_graph
+    from implicit_geometry_kernel.blade import shell_strips_from_graph
 
     cut = _geo().section_at(4.0)
     g = cut.shell_graph()

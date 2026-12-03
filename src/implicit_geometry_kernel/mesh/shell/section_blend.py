@@ -755,15 +755,6 @@ def _run_units(runs, cut) -> list[tuple[Any, np.ndarray | None]]:
     return out
 
 
-def _lerp_runs(left_runs, right_runs, left, right, chord, twist, pitch, offset, z, weight):
-    many = _lerp_runs_many(
-        left_runs, right_runs, left, right,
-        np.asarray([chord], float), np.asarray([twist], float), np.asarray([pitch], float),
-        np.asarray([offset], float).reshape(1, 2), np.asarray([z], float), np.asarray([weight], float),
-    )
-    return None if many is None else many[0]
-
-
 def _lerp_runs_many(left_runs, right_runs, left, right, chord, twist, pitch, offset, zs, weights):
     """Blend the site runs onto every station of a bay. ``None`` on a name mismatch."""
     from implicit_geometry_kernel.blade.loft.span_place import place_chord_normal

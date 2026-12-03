@@ -15,12 +15,3 @@ __all__ = [
     "off_root_open_edges", "t_junctions", "trailing_face_failures",
     "transition_band_failures", "valence_per_node", "write_mesh_tables",
 ]
-
-
-def __getattr__(name: str):
-    """Expose tables helpers (including private) for compatibility imports."""
-    import implicit_geometry_kernel.mesh.tables.tables as tables
-    try:
-        return getattr(tables, name)
-    except AttributeError as exc:
-        raise AttributeError(f"module {__name__!r} has no attribute {name!r}") from exc

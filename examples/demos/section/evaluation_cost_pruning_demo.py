@@ -71,9 +71,7 @@ from implicit_geometry_kernel.sdf.nodes import (
     eval_expr_batch,
     expr_bbox,
 )
-from implicit_geometry_kernel.plotting.plot_section import (
-    _component_color,
-)
+from implicit_geometry_kernel.plotting.plot_section_axes import _component_color
 
 _DPI = DEFAULT_DPI
 

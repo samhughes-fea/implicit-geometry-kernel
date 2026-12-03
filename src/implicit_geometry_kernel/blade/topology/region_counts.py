@@ -71,56 +71,6 @@ _SITE_CORNER_MIN = 20.0
 """A 2:1 site whose inner corner would fall under this stays at the previous count."""
 
 
-def _bay_chord_ratio(chords: Sequence[float] | None, index: int) -> float:
-    """``|c1 - c0| / max(c0, c1)`` of the bay ending at ``index``. Zero when the chord is unknown."""
-    if chords is None or index <= 0:
-        return 0.0
-    c0 = float(chords[index - 1])
-    c1 = float(chords[index])
-    den = max(c0, c1)
-    if den <= 0.0:
-        return 0.0
-    return abs(c1 - c0) / den
-
-
-def _site_corner_deg(edge: float, bay: float, chord_ratio: float) -> float:
-    """Acute corner of a full-bay 2:1 trapezoid, in degrees.
-
-    The slant runs from the coarse edge to the fine node across the whole bay,
-    so the corner is ``atan(bay / (edge / 2))``. A chord change shortens that
-    rise. A long bay, or a short edge, clears 20°.
-    """
-    if bay <= 1e-12 or edge <= 1e-12:
-        return 90.0
-    lift = float(bay) * max(0.0, 1.0 - float(chord_ratio))
-    return math.degrees(math.atan2(lift, 0.5 * edge))
-
-
-def _hold_sharp_sites(taken: dict[str, int], reasons: dict[str, str], incoming: dict[str, int],
-                      smp: Mapping[str, np.ndarray], bay: float, chord_ratio: float,
-                      targets: Mapping[str, tuple[float, str]]) -> None:
-    """Revert one region's step when its new edge is on target and the site is under 20°.
-
-    The revert is that region only. A region whose new edge is still outside
-    ``[h / 2, h]`` keeps the two-edge step, including when the corner is under
-    20°, so a long flat arc reaches its own target instead of freezing the
-    station. A region's first station has no previous count and is left as the
-    length asked.
-    """
-    for name, count in list(taken.items()):
-        prev = incoming.get(name)
-        if prev is None or count == prev or count <= 0:
-            continue
-        length = _length(smp[name]) if name in smp else 0.0
-        edge = length / float(count)
-        target = float(targets.get(name, (0.0, ""))[0])
-        if target > 0.0 and (edge < 0.5 * target - 1e-9 or edge > target + 1e-9):
-            continue
-        if _site_corner_deg(edge, bay, chord_ratio) < _SITE_CORNER_MIN:
-            taken[name] = prev
-            reasons[name] = "taper"
-
-
 @dataclass(frozen=True)
 class CountDecision:
     """One region's edge count at one station, and why that count was taken."""

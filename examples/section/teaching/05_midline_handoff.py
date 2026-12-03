@@ -28,7 +28,7 @@ _ensure_mod.ensure_repo_path()
 
 from implicit_geometry_kernel import Airfoil, BladeGeometry, Station
 from implicit_geometry_kernel.contract import LaminateOffsetRegion, ShellMidlineStrip
-from implicit_geometry_kernel import shell_strips_from_graph
+from implicit_geometry_kernel.blade import shell_strips_from_graph
 
 
 def main() -> None:

@@ -20,7 +20,7 @@ from implicit_geometry_kernel.mesh.tables.checks import (
     t_junctions,
     valence_per_node,
 )
-from implicit_geometry_kernel.mesh.tables.records import (  # noqa: F401 (re-exported helpers)
+from implicit_geometry_kernel.mesh.tables.records import (
     CONSTRUCTORS,
     CORNER_DTYPE,
     Corner,
@@ -33,39 +33,13 @@ from implicit_geometry_kernel.mesh.tables.records import (  # noqa: F401 (re-exp
     Seam,
     StationDecision,
     StripDecision,
-    _edge_users,
 )
-from implicit_geometry_kernel.mesh.tables.geometry import (  # noqa: F401 (re-exported helpers)
-    _by_size,
-    _chain_turns,
-    _corner_angles_block,
-    _diagonal_min,
-    _dihedral,
-    _dihedral_block,
-    _dihedral_pair,
-    _element_normals,
-    _face_normal,
-    _kind,
-    _meet,
-    _newell_units,
-    _other_face,
-    _trajectory_angles,
-    _trajectory_block,
-    _unit,
-    _unit_rows,
-)
-from implicit_geometry_kernel.mesh.tables.checks import (  # noqa: F401 (re-exported helpers)
-    _cell_groups,
-    _segment_hits,
+from implicit_geometry_kernel.mesh.tables.checks import (
     mesh_failures,
     trailing_face_failures,
     transition_band_failures,
 )
-from implicit_geometry_kernel.mesh.tables.dump import (  # noqa: F401 (re-exported helpers)
-    _csv,
-    _csv_columns,
-    _shallowest_quad_corner,
-    _summary,
+from implicit_geometry_kernel.mesh.tables.dump import (
     off_root_open_edges,
     write_mesh_tables,
 )

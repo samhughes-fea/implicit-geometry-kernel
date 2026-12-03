@@ -31,8 +31,8 @@ from implicit_geometry_kernel.section.assembly.build_spar_caps_pads import (
     _wrap_expr_cap,
     snap_cap_heights,
 )
+from implicit_geometry_kernel.section.assembly.clips import _parallel_web_strip_clip
 from implicit_geometry_kernel.section.assembly.clip_algebra import (
-    _parallel_web_strip_clip,
     flapwise_strip_params,
     web_station_projection,
 )

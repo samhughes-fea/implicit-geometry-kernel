@@ -2,7 +2,6 @@
 thickness. The package keeps every name the former ``frames/tensors.py`` module had."""
 
 from implicit_geometry_kernel.frames.tensors.inertia import (
-    _GEOM_I_FLOOR,
     structural_product_moment,
     transform_second_moments_B_to_S,
     transform_second_moments_S_to_B,
@@ -21,7 +20,6 @@ from implicit_geometry_kernel.frames.tensors.forces import (
 )
 
 __all__ = [
-    "_GEOM_I_FLOOR",
     "structural_product_moment",
     "transform_second_moments_B_to_S",
     "transform_second_moments_S_to_B",

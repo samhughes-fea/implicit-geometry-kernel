@@ -261,6 +261,4 @@ class OuterSkin(SectionComponent):
 __all__ = [
     "OuterSkin",
     "split_closed_ring_ss_ps",
-    "_SKIN_SIDE_TO_SURFACE",
-    "_SURFACE_TO_SKIN_SIDE",
 ]

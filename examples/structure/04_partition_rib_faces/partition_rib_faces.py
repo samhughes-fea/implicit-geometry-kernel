@@ -11,14 +11,14 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 import numpy as np  # noqa: E402
 
 from _shared.plotting import SERIES, draw_cut, legend_outside, note, plt, save  # noqa: E402
-from implicit_geometry_kernel import (  # noqa: E402
+from implicit_geometry_kernel import (
     Airfoil,
     BladeGeometry,
     Station,
     TransverseMember,
-    partition_edge_curve,
     rib_face_polygons,
 )
+from implicit_geometry_kernel.blade import partition_edge_curve
 
 CELL_LABELS = ("LE cell", "box", "TE cell")
 

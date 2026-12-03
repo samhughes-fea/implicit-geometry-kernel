@@ -360,7 +360,6 @@ def normal_2d_ccw(t: NDArray[np.float64]) -> NDArray[np.float64]:
 
 
 __all__ = [
-    "_MIN_SEGMENT_LENGTH_M",
     "closed_ring_edge_data",
     "merge_sorted_s_values",
     "nearest_on_closed_polyline",

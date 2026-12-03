@@ -2,23 +2,19 @@
 
 import numpy as np
 
-from implicit_geometry_kernel.mesh.fill import (
-    _edge_clearance,
-    _smooth_interior,
-    triangulate_ring,
-)
+from implicit_geometry_kernel.mesh.fill.delaunay import _edge_clearance, _smooth_interior
+from implicit_geometry_kernel.mesh.fill import triangulate_ring
 from implicit_geometry_kernel.mesh.fill import points_in_ring
-from implicit_geometry_kernel.mesh.quality import (
-    QUALITY_DTYPE,
+from implicit_geometry_kernel.mesh.quality import QUALITY_DTYPE, element_quality
+from implicit_geometry_kernel.mesh.quality.metrics import (
     _cell_area,
     _corner_angles,
     _element_metrics,
     _equiangle_skew,
     _volume_ratio,
     _warp,
-    element_quality,
 )
-from implicit_geometry_kernel.mesh.shell import _weld_triangles
+from implicit_geometry_kernel.mesh.shell.orient import _weld_triangles
 
 
 def _smooth_pointwise(cloud, tris, n_boundary, xy, h):

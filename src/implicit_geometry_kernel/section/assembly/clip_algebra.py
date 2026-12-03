@@ -28,7 +28,7 @@ from implicit_geometry_kernel.section.boundary.polygons import (
     flapwise_bay_clip,
     half_plane_clip,
 )
-from implicit_geometry_kernel.section.assembly.clips import _airfoil_offset_arc, _parallel_web_half_gt, _parallel_web_half_lt, _parallel_web_strip_clip, airfoil_expr, chordwise_clip_expr, flapwise_web_normal, lower_half_plane_expr, strip_clip_expr, upper_half_plane_expr, web_station_projection
+from implicit_geometry_kernel.section.assembly.clips import airfoil_expr, chordwise_clip_expr, flapwise_web_normal, lower_half_plane_expr, strip_clip_expr, upper_half_plane_expr, web_station_projection
 
 
 def flapwise_strip_params(nx, ny, c_lo, c_hi) -> dict[str, Any]:
@@ -181,10 +181,6 @@ __all__ = [
     "ClipSpec",
     "FlapwiseStrip",
     "HalfPlaneClip",
-    "_airfoil_offset_arc",
-    "_parallel_web_half_gt",
-    "_parallel_web_half_lt",
-    "_parallel_web_strip_clip",
     "airfoil_expr",
     "flapwise_strip_params",
     "apply_clip",

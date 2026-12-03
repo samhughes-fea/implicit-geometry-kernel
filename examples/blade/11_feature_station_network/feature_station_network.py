@@ -12,14 +12,14 @@ import numpy as np  # noqa: E402
 from matplotlib.lines import Line2D  # noqa: E402
 
 from _shared.plotting import WALL_COLOURS, legend_outside, note, plt, save  # noqa: E402
-from implicit_geometry_kernel import (  # noqa: E402
+from implicit_geometry_kernel import (
     Airfoil,
     BladeGeometry,
     Station,
     station_network,
-    station_network_from_meta,
     wall_meta_from_cut,
 )
+from implicit_geometry_kernel.blade import station_network_from_meta
 
 
 def blade() -> BladeGeometry:

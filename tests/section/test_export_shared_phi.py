@@ -19,10 +19,7 @@ from implicit_geometry_kernel.section.assembly import (
     build_section_view,
 )
 from implicit_geometry_kernel.section.properties.backend import quadtree_spec_for_airfoil
-from implicit_geometry_kernel.section.properties.export import (
-    _multicell_host,
-    _shared_grid_phi,
-)
+from implicit_geometry_kernel.section.properties.export_section_json import _multicell_host, _shared_grid_phi
 from implicit_geometry_kernel.sdf.shapes.airfoil import AirfoilSDF
 from implicit_geometry_kernel.sdf.kernels.grid import SDFGrid
 

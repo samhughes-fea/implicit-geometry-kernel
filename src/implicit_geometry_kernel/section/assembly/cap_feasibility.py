@@ -355,5 +355,4 @@ __all__ = [
     "ExtentAnchor",
     "default_camber_clip_n_samples",
     "cap_feasibility_clamp",
-    "_cap_feasibility_clamp",
 ]

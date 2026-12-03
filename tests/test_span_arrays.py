@@ -6,7 +6,8 @@ import pytest
 from implicit_geometry_kernel import Airfoil, BladeGeometry, Station
 from implicit_geometry_kernel.blade.loft.span_place import offset_rings, split_at_arc, web_lines
 from implicit_geometry_kernel.blade.topology.sizing import EPS_OVER_C
-from implicit_geometry_kernel.mesh.shell import _freeze_sagitta, _span_edges, _stacked_shell
+from implicit_geometry_kernel.mesh.shell.spanwise import _freeze_sagitta, _span_edges
+from implicit_geometry_kernel.mesh.shell.section_blend import _stacked_shell
 
 
 def _blade():
@@ -164,7 +165,7 @@ def _scalar_sag(geo, za: float, zb: float, which: str) -> float:
 
 
 def _scalar_freeze(geo, zs, h, fraction) -> tuple[float, ...]:
-    from implicit_geometry_kernel.mesh.shell import _target_edge, _unique_z
+    from implicit_geometry_kernel.mesh.shell.stations import _target_edge, _unique_z
 
     chosen = [float(z) for z in zs]
     for _round in range(8):
@@ -222,7 +223,7 @@ def test_chord_normal_placement_matches_the_scalar_map():
 
 
 def test_shape_key_follows_airfoil_and_thickness():
-    from implicit_geometry_kernel.mesh.shell import _shape_keys
+    from implicit_geometry_kernel.mesh.shell.section_blend import _shape_keys
 
     same = BladeGeometry(
         [
@@ -287,7 +288,8 @@ def test_open_resample_matches_one_row_at_a_time():
 
 
 def test_grouped_nearest_station_matches_the_scan():
-    from implicit_geometry_kernel.mesh.shell import _nearest_at, _nearest_runs, _nearest_stations
+    from implicit_geometry_kernel.mesh.shell.section_blend import _nearest_at, _nearest_stations
+    from implicit_geometry_kernel.mesh.shell.orient import _nearest_runs
 
     nodes = np.array([
         [0.0, 0.0, 0.0],
@@ -313,7 +315,7 @@ def test_grouped_nearest_station_matches_the_scan():
 
 
 def test_sibling_section_matches_section_at_when_geos_is_present():
-    from implicit_geometry_kernel.mesh.shell import _placed_cuts
+    from implicit_geometry_kernel.mesh.shell.section_blend import _placed_cuts
 
     geo = BladeGeometry(
         [
@@ -353,7 +355,7 @@ def test_section_sample_keeps_a_rib_and_the_ends_of_a_web():
 
     from implicit_geometry_kernel.blade.stations import TransverseMember
     from implicit_geometry_kernel.blade.topology.graph import WebMember
-    from implicit_geometry_kernel.mesh.shell import _section_sites
+    from implicit_geometry_kernel.mesh.shell.section_blend import _section_sites
 
     geo = BladeGeometry(
         [Station(0.0, 2.0, Airfoil.naca4("0012"), pitch_axis=0.25),
@@ -376,7 +378,7 @@ def test_section_sample_keeps_a_rib_and_the_ends_of_a_web():
 
 
 def test_a_straight_section_keeps_its_defining_stations():
-    from implicit_geometry_kernel.mesh.shell import _refine_shape_sites
+    from implicit_geometry_kernel.mesh.shell.section_blend import _refine_shape_sites
 
     geo = BladeGeometry(
         [Station(0.0, 2.0, Airfoil.naca4("0012"), pitch_axis=0.25),
@@ -387,7 +389,7 @@ def test_a_straight_section_keeps_its_defining_stations():
 
 
 def test_a_bowed_cap_law_adds_section_sites():
-    from implicit_geometry_kernel.mesh.shell import _loft_gap, _refine_shape_sites
+    from implicit_geometry_kernel.mesh.shell.section_blend import _loft_gap, _refine_shape_sites
 
     geo = BladeGeometry(
         [Station(0.0, 2.0, Airfoil.naca4("0012"), pitch_axis=0.25),
@@ -403,7 +405,7 @@ def test_a_bowed_cap_law_adds_section_sites():
 
 def test_lofted_polyline_is_the_blend_of_the_bay_ends():
     from implicit_geometry_kernel.blade.loft.span_place import place_chord_normal
-    from implicit_geometry_kernel.mesh.shell import _lerp_polylines
+    from implicit_geometry_kernel.mesh.shell.section_blend import _lerp_polylines
 
     class End:
         def __init__(self, z, chord):
@@ -427,7 +429,7 @@ def test_region_loft_keeps_branch_order_when_the_near_end_is_the_other_foot():
     it folds the strip.
     """
     from implicit_geometry_kernel.blade.loft.span_place import place_chord_normal
-    from implicit_geometry_kernel.mesh.shell import _lerp_polylines
+    from implicit_geometry_kernel.mesh.shell.section_blend import _lerp_polylines
 
     class End:
         def __init__(self, z):

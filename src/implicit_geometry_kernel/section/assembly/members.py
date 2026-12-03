@@ -27,7 +27,7 @@ from implicit_geometry_kernel.sdf.nodes import HalfPlane
 from implicit_geometry_kernel.sdf.nodes.base import NO_FEATURE
 from implicit_geometry_kernel.sdf.nodes.tagged import TagNode
 from implicit_geometry_kernel.section.assembly.build_spar_caps import build_spar_caps
-from implicit_geometry_kernel.section.assembly.clip_algebra import (
+from implicit_geometry_kernel.section.assembly.clips import (
     _parallel_web_half_gt,
     _parallel_web_half_lt,
     _parallel_web_strip_clip,

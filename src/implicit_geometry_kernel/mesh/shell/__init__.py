@@ -53,14 +53,3 @@ __all__ = [
     "orient_shell_elements",
     "shell_mesh",
 ]
-
-
-def __getattr__(name: str):
-    """Expose ``shell_mesh`` module helpers (including private) for tests."""
-    import importlib
-
-    mod = importlib.import_module("implicit_geometry_kernel.mesh.shell.shell_mesh")
-    try:
-        return getattr(mod, name)
-    except AttributeError as exc:
-        raise AttributeError(f"module {__name__!r} has no attribute {name!r}") from exc

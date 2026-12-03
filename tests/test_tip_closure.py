@@ -14,8 +14,8 @@ from implicit_geometry_kernel import (
     TransverseMember,
     rib_face_polygons,
     tip_closure_polygons,
-    topology_diff,
 )
+from implicit_geometry_kernel.blade import topology_diff
 from implicit_geometry_kernel.blade.topology import (
     rib_cell_polygons_from_samples,
     sample_region_polylines,

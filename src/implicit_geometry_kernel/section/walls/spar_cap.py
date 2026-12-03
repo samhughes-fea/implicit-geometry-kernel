@@ -8,8 +8,6 @@ from implicit_geometry_kernel.sdf.nodes import CallableField, Expr, Intersect, O
 
 from implicit_geometry_kernel.section.assembly.clip_algebra import (
     ChordBand,
-    _airfoil_offset_arc,
-    _parallel_web_strip_clip,
     airfoil_expr,
     camber_side_field,
     lower_half_plane_expr,
@@ -17,6 +15,7 @@ from implicit_geometry_kernel.section.assembly.clip_algebra import (
     to_ir,
     upper_half_plane_expr,
 )
+from implicit_geometry_kernel.section.assembly.clips import _airfoil_offset_arc, _parallel_web_strip_clip
 from implicit_geometry_kernel.section.assembly.labels import (
     ComponentLabel,
 )

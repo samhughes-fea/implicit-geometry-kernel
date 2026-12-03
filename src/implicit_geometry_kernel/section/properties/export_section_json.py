@@ -294,4 +294,4 @@ def export_section_json(
     return filepath
 
 
-__all__ = ["export_section_json", "_shared_grid_phi"]
+__all__ = ["export_section_json",]

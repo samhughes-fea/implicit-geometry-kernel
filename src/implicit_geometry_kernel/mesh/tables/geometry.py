@@ -8,7 +8,7 @@ import math
 
 import numpy as np
 
-from implicit_geometry_kernel.mesh.quality import _corner_angles
+from implicit_geometry_kernel.mesh.quality.metrics import _corner_angles
 from implicit_geometry_kernel.mesh.tables.records import (
     CORNER_DTYPE,
     EDGE_DTYPE,
@@ -55,20 +55,6 @@ def _face_normal(points: np.ndarray) -> np.ndarray:
     return normal if unit is None else unit
 
 
-def _trajectory_angles(incoming: np.ndarray, outgoing: np.ndarray,
-                       normal_here: np.ndarray, normal_next: np.ndarray) -> tuple[float, float, float]:
-    """``(yaw, pitch, roll)`` in degrees that carry the edge frame onto the next edge.
-
-    Yaw turns the edge in the element plane, pitch turns it out of that plane,
-    and roll twists the normal about the outgoing edge onto the next face.
-    """
-    yaw, pitch, roll = _trajectory_block(
-        np.asarray(incoming, float).reshape(1, 3), np.asarray(outgoing, float).reshape(1, 3),
-        np.asarray(normal_here, float).reshape(1, 3), np.asarray(normal_next, float).reshape(1, 3),
-    )
-    return float(yaw[0]), float(pitch[0]), float(roll[0])
-
-
 def _unit_rows(vectors: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     length = np.linalg.norm(vectors, axis=1)
     ok = length > 1e-15
@@ -78,7 +64,12 @@ def _unit_rows(vectors: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
 
 def _trajectory_block(incoming: np.ndarray, outgoing: np.ndarray,
                       normal_here: np.ndarray, normal_next: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-    """``_trajectory_angles`` for one row per sample. A missing frame stays at zero."""
+    """``(yaw, pitch, roll)`` in degrees that carry each edge frame onto the next edge.
+
+    One row per sample. Yaw turns the edge in the element plane, pitch turns it
+    out of that plane, and roll twists the normal about the outgoing edge onto
+    the next face. A missing frame stays at zero.
+    """
     tangent_here, ok_here = _unit_rows(incoming)
     tangent_there, ok_there = _unit_rows(outgoing)
     lifted_here = normal_here - tangent_here * np.sum(normal_here * tangent_here, axis=1)[:, None]
@@ -97,17 +88,11 @@ def _trajectory_block(incoming: np.ndarray, outgoing: np.ndarray,
     return np.where(ok, yaw, 0.0), np.where(ok, pitch, 0.0), np.where(ok, roll, 0.0)
 
 
-def _dihedral(normal_a: np.ndarray, normal_b: np.ndarray, edge: np.ndarray) -> float:
-    """Signed fold from ``normal_a`` to ``normal_b`` about ``edge``, in degrees."""
-    fold = _dihedral_block(
-        np.asarray(normal_a, float).reshape(1, 3), np.asarray(normal_b, float).reshape(1, 3),
-        np.asarray(edge, float).reshape(1, 3),
-    )
-    return float(fold[0])
-
-
 def _dihedral_block(normal_a: np.ndarray, normal_b: np.ndarray, edge: np.ndarray) -> np.ndarray:
-    """``_dihedral`` for one row per edge. A missing direction or normal stays at zero."""
+    """Signed fold from ``normal_a`` to ``normal_b`` about ``edge``, in degrees.
+
+    One row per edge. A missing direction or normal stays at zero.
+    """
     direction, ok_edge = _unit_rows(edge)
     ok = ok_edge & (np.linalg.norm(normal_a, axis=1) > 1e-15) & (np.linalg.norm(normal_b, axis=1) > 1e-15)
     signed = np.sum(np.cross(normal_a, normal_b) * direction, axis=1)

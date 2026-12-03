@@ -30,7 +30,7 @@ from implicit_geometry_kernel.section import (
 
 spec = SectionSpec.from_kwargs(
     resolve_system_type("2D-F-LC-0R"),
-    Airfoil.naca4("2412").to_sdf(chord=1.0),
+    Airfoil.naca4("2412").to_sdf(chord=1.0, spacing="uniform"),
     skin_thickness=0.004,
     spar_cap_thickness=0.012,
     shear_web_thickness=0.005,

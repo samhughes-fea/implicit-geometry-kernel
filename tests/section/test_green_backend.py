@@ -13,7 +13,7 @@ CHORD = 2.0
 
 
 def _run(n: int, backend: str, layout: str = "2D-F-LC-0R", twist: float = 0.0):
-    af = Airfoil.naca4("2418").to_sdf(chord=CHORD, n=n)
+    af = Airfoil.naca4("2418").to_sdf(chord=CHORD, n=n, spacing="uniform")
     spec = SectionSpec.from_kwargs(resolve_system_type(layout), af, skin_thickness=0.008,
                                    spar_cap_thickness=0.03, shear_web_thickness=0.015, twist_rad=twist)
     return SectionGeometry(spec, SectionOptions(outputs=("properties",), props_backend=backend)).execute().get_results()

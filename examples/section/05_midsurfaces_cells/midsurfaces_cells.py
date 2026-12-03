@@ -31,7 +31,7 @@ from implicit_geometry_kernel.section.spec import SectionGeometry, SectionOption
 CHORD, SKIN, CAP, WEB = 2.0, 0.008, 0.03, 0.015
 PIVOT = 0.35
 TWIST = np.radians(15.0)
-AF = Airfoil.naca4("2418").to_sdf(chord=CHORD)
+AF = Airfoil.naca4("2418").to_sdf(chord=CHORD, spacing="uniform")
 OML = np.asarray(AF.vertices, dtype=float)
 
 

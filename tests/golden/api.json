@@ -3,7 +3,7 @@
   "kind": "class",
   "members": {
    "blend": "",
-   "contour_points": "(self, n: 'int' = 161) -> 'np.ndarray'",
+   "contour_points": "(self, n: 'int' = 161, spacing: 'str | None' = None) -> 'np.ndarray'",
    "cst": "",
    "cylinder_to_airfoil": "",
    "ellipse": "",
@@ -16,9 +16,9 @@
    "naca6": "",
    "surface": "(self, side: 'str', x_c: 'Union[float, np.ndarray]') -> 'np.ndarray'",
    "thickness": "(self, x_c) -> 'np.ndarray'",
-   "to_sdf": "(self, *, chord: 'float' = 1.0, n: 'int' = 161)",
-   "with_te_thickness": "(self, te: 'float', n: 'int' = 161) -> \"'Airfoil'\"",
-   "with_thickness": "(self, t_c: 'float', n: 'int' = 161) -> \"'Airfoil'\""
+   "to_sdf": "(self, *, chord: 'float' = 1.0, n: 'int' = 161, spacing: 'str | None' = None)",
+   "with_te_thickness": "(self, te: 'float', n: 'int' = 161, spacing: 'str | None' = None) -> \"'Airfoil'\"",
+   "with_thickness": "(self, t_c: 'float', n: 'int' = 161, spacing: 'str | None' = None) -> \"'Airfoil'\""
   },
   "signature": "(points: 'Sequence[Sequence[float]] | np.ndarray', name: 'str' = 'airfoil')"
  },
@@ -47,6 +47,7 @@
    "forced_stations": "(self) -> 'tuple[float, ...]'",
    "from_concept": "",
    "from_section": "",
+   "inputs": "",
    "interpolate": "(self: 'LoftGeometry', z: 'float')",
    "interpolate_many": "(self: 'LoftGeometry', zs) -> 'tuple'",
    "key_points": "(self: 'LoftGeometry', z: 'float') -> 'dict[str, np.ndarray]'",
@@ -67,10 +68,11 @@
    "validate": "(self: 'LoftGeometry') -> 'list[str]'",
    "wall_meta": "(self: 'LoftGeometry', table=None)",
    "wall_mid_sdf": "(self: 'LoftGeometry', meta: 'int' = 0)",
+   "with_inputs": "(self, **changes: 'Any') -> \"'BladeGeometry'\"",
    "write_mid_surfaces": "(self: 'LoftGeometry', path, n_span: 'int' = 41, n_chord: 'int' = 81, members=None, include_solids: 'bool' = False) -> 'str'",
    "write_oml": "(self: 'LoftGeometry', path, n_span: 'int' = 41, n_chord: 'int' = 81) -> 'str'"
   },
-  "signature": "(stations: 'Sequence[Station]', layout: 'str | SystemLayoutSpec | SectionLayout', skin_thickness: 'Thickness', spar_cap_thickness: 'Thickness | Sequence[float]' = 0.0, shear_web_thickness: 'Thickness | Sequence[float]' = 0.0, web_positions: 'Optional[SpanTable]' = None, web_offsets: 'Optional[Sequence[float]]' = None, n_airfoil_points: 'int' = 161, chord: 'Optional[SpanTable]' = None, twist: 'Optional[SpanTable]' = None, pitch_axis: 'Optional[Union[float, SpanTable]]' = None, pivot_fraction: 'Optional[Union[float, SpanTable]]' = None, offset: 'Optional[SpanTable]' = None, cap_windows: 'Optional[SpanTable]' = None, transverse: 'Sequence[TransverseMember]' = (), stringers: 'Sequence[Stringer]' = (), ply_drops: 'Sequence[PlyDrop]' = (), merge_cap_and_skin: 'bool' = False, region_graph=None, tip_closure: 'Optional[TipClosure]' = None, airfoil_morph: 'str' = 'auto', web_x_from_pitch: 'Optional[SpanTable]' = None, cap_x_from_pitch: 'Optional[SpanTable]' = None, twist_sense: 'str' = 'nose_up', cap_edge_reference: 'str' = 'midplane', web_tilt_deg: 'Optional[SpanTable]' = None, web_tilt_anchor: 'str' = 'chord', wall_reference: 'str' = 'mid', span_interp: 'str' = 'auto', span_sampling: 'str' = 'raise', span_rtol: 'float' = 0.005)"
+  "signature": "(stations: 'Sequence[Station]', layout: 'str | SystemLayoutSpec | SectionLayout', skin_thickness: 'Thickness', spar_cap_thickness: 'Thickness | Sequence[float]' = 0.0, shear_web_thickness: 'Thickness | Sequence[float]' = 0.0, web_positions: 'Optional[SpanTable]' = None, web_offsets: 'Optional[Sequence[float]]' = None, n_airfoil_points: 'int' = 161, chord: 'Optional[SpanTable]' = None, twist: 'Optional[SpanTable]' = None, pitch_axis: 'Optional[Union[float, SpanTable]]' = None, offset: 'Optional[SpanTable]' = None, cap_windows: 'Optional[SpanTable]' = None, transverse: 'Sequence[TransverseMember]' = (), stringers: 'Sequence[Stringer]' = (), ply_drops: 'Sequence[PlyDrop]' = (), merge_cap_and_skin: 'bool' = False, region_graph=None, tip_closure: 'Optional[TipClosure]' = None, airfoil_morph: 'str' = 'auto', web_x_from_pitch: 'Optional[SpanTable]' = None, cap_x_from_pitch: 'Optional[SpanTable]' = None, twist_sense: 'str' = 'nose_up', cap_edge_reference: 'str' = 'midplane', web_tilt_deg: 'Optional[SpanTable]' = None, web_tilt_anchor: 'str' = 'chord', wall_reference: 'str' = 'mid', span_interp: 'str' = 'auto', span_sampling: 'str' = 'raise', span_rtol: 'float' = 0.005)"
  },
  "implicit_geometry_kernel.FeatureTable": {
   "kind": "class",

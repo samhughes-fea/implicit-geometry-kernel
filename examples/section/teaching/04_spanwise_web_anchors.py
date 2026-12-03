@@ -47,7 +47,7 @@ def _report(title: str, resolution) -> None:
 
 def main() -> None:
     layout = resolve_system_type("5D-F-LC-0R")
-    tip = Airfoil.naca4("0012").to_sdf(chord=TIP_CHORD_M, n=200)
+    tip = Airfoil.naca4("0012").to_sdf(chord=TIP_CHORD_M, n=200, spacing="uniform")
     anchored = tuple(float(f) * ROOT_CHORD_M for f in layout.web_chord_fracs)
 
     legacy = (

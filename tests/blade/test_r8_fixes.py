@@ -73,7 +73,7 @@ def test_outer_cap_edge_moves_inward_on_a_pressure_surface_above_the_chord():
 @pytest.mark.parametrize("reverse", [False, True])
 def test_offset_rings_moves_every_vertex_inward(code, reverse):
     """BG-060: one orientation per ring from its signed area, either winding."""
-    foil = Airfoil.naca4(code).to_sdf(chord=1.0)
+    foil = Airfoil.naca4(code).to_sdf(chord=1.0, spacing="uniform")
     xy = np.asarray(foil.vertices, float)
     if np.allclose(xy[0], xy[-1]):
         xy = xy[:-1]

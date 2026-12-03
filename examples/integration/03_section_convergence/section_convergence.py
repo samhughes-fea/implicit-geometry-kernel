@@ -33,7 +33,7 @@ SKIN, CAP, WEB = 0.008, 0.03, 0.015
 HS = np.array([0.008, 0.004, 0.002, 0.001, 0.0005])
 GROUPS = {"skin": "skin_", "cap": "spar_cap_", "web": "shear_web_", "core": "sandwich_core_"}
 
-AF = Airfoil.naca4("2418").to_sdf(chord=CHORD)
+AF = Airfoil.naca4("2418").to_sdf(chord=CHORD, spacing="uniform")
 SPEC = SectionSpec.from_kwargs(
     resolve_system_type("2D-F-LC-0R"), AF, skin_thickness=SKIN, spar_cap_thickness=CAP,
     shear_web_thickness=WEB, twist_rad=0.0,

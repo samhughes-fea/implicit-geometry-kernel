@@ -89,7 +89,7 @@ def test_ellipse_to_naca_morph_follows_smoothstep_blend():
     *_, (_x, upper, lower) = geo.interpolate(2.5)
     w = 0.25
     s = w * w * (3.0 - 2.0 * w)
-    blended = Airfoil.blend(ellipse, naca, s)
+    blended = Airfoil.blend(ellipse, naca, s, spacing="uniform")
     lerp_u = 0.75 * ellipse.surface("upper", x) + 0.25 * naca.surface("upper", x)
     d_morph = float(np.max(np.abs(upper - blended.surface("upper", x))))
     d_lerp = float(np.max(np.abs(upper - lerp_u)))
@@ -118,7 +118,7 @@ def test_interpolate_keeps_sharp_te_a_point():
 
 
 def test_interpolate_preserves_blunt_te_gap():
-    blunt = Airfoil.naca4("0018").with_te_thickness(0.04)
+    blunt = Airfoil.naca4("0018").with_te_thickness(0.04, spacing="uniform")
     stations = [
         Station(0.0, 2.0, blunt, pitch_axis=0.3),
         Station(10.0, 1.0, blunt, pitch_axis=0.3),
@@ -259,23 +259,12 @@ def test_pivot_fraction_moves_the_twist_axis():
     assert not np.allclose(a.oml_polyline(2.0), b.oml_polyline(2.0), atol=1e-6)
 
 
-def test_pivot_fraction_conflicts_with_pitch_axis_table():
-    with pytest.raises(ValueError, match="pitch_axis or pivot_fraction"):
-        BladeGeometry(
-            _prismatic(),
-            "0A-LC-0R",
-            0.003,
-            pitch_axis=lambda z: 0.3,
-            pivot_fraction=0.25,
-        )
+def test_pivot_fraction_is_gone():
+    """``pivot_fraction`` was deprecated in 0.9.7 and removed in 0.9.8; use ``pitch_axis``."""
+    import inspect
 
-
-def test_pivot_fraction_is_a_deprecated_name_for_pitch_axis():
-    kw = dict(spar_cap_thickness=0.008, shear_web_thickness=0.002)
-    with pytest.warns(DeprecationWarning, match="pivot_fraction goes in 0.9.8"):
-        old = BladeGeometry(_prismatic(), "2D-F-LC-0R", 0.003, pivot_fraction=0.3, **kw)
-    new = BladeGeometry(_prismatic(), "2D-F-LC-0R", 0.003, pitch_axis=0.3, **kw)
-    assert np.allclose(old.oml_polyline(2.0), new.oml_polyline(2.0))
+    params = inspect.signature(BladeGeometry).parameters
+    assert "pivot_fraction" not in params and "pitch_axis" in params
 
 
 def test_cut_keeps_parent_concept_when_webs_drop():

@@ -42,15 +42,9 @@ bug-log entry.
 
 | Name | Use instead | Goes in |
 |------|-------------|---------|
-| The 17 topology helpers imported from the package root (`TopologyDiff`, `ShellRun`, `partition_edge_curve`, ...; the list is `_DEPRECATED_ROOT` in `__init__.py`) | `implicit_geometry_kernel.blade` / `blade.topology` | 0.9.8 |
-| `TransverseMember("tip_closure")` at the tip | `BladeGeometry(tip_closure=TipClosure(thickness=...))` | 0.9.8 |
-| `apply_spar_cap_runout` without `pitch_axis` for a band anchored on the pitch axis (SG-041) | pass `pitch_axis` (required for that anchor) | 0.9.8 |
-| `BladeGeometry(pivot_fraction=...)` (also through `section_at`, `from_concept`, `read_planform_csv`) | `pitch_axis=...` | 0.9.8 |
-| `apply_spar_cap_runout(pitch_fraction=...)` | `pitch_axis=...` | 0.9.8 |
 | The ruled-strip shell mesher: `shell_mesh(method="ruled")`, a mesh sized by `n_span`, `h_over_c`, `region_h` or `refine` or by no size, and the `"auto"` fallback where the partition mesher refuses; with it the short region names (`cap_su`, `te_su`, `web_0`, ...) | `shell_mesh(geo, h=...)` (the partition mesher) | 0.9.8 |
 | `mesh.gmsh.mesh_shell`, `mesh.gmsh.write_shell_msh` (Gmsh over the old template strips) | `mesh.gmsh.mesh_partitions` | 0.9.8 |
-| `LockedLoftPlan`, `StationNetwork`, `WallRegionGraph`, `loft_mapped_strips`, `resample_locked`, `shell_loft_zones`, `station_network` imported from the package root | `implicit_geometry_kernel.blade` | 0.9.8 |
-| `mesh.shell.fields.node_frame` without `orient` (patch sense) | pass `orient="patch"` to keep it, or `orient="mesh"` (the new default) | default changes in 0.9.8 |
+| `Airfoil.contour_points`, `to_sdf`, `with_thickness`, `with_te_thickness`, `blend`, `cylinder_to_airfoil`, `interpolate_by_thickness` and `AirfoilSDF.from_airfoil` without `spacing` (uniform in x) | pass `spacing="uniform"` to keep it, or `spacing="cosine"` (the new default) | default changes in 0.9.9 |
 
 A row stays until the release in "Goes in" removes it. Every deprecated path
 warns with a `DeprecationWarning` that names that release.

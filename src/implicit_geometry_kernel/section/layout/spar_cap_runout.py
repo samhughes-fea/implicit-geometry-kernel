@@ -78,18 +78,11 @@ def _fixed_bands(rule: Any, airfoil: Any, chord: float, pitch_axis: float | None
     half = float(getattr(rule, "half_width", None) or (0.05 * chord))
     if (getattr(rule, "anchor", None) or "max_thickness") == "pitching":
         if pitch_axis is None:
-            import warnings
-
-            warnings.warn(
+            raise ValueError(
                 "apply_spar_cap_runout: a fixed band anchored on the pitch axis needs "
-                "pitch_axis to test the band the build clamps; testing it at 0.5c as "
-                "before. pitch_axis will be required for this anchor in 0.9.8 (SG-041).",
-                DeprecationWarning,
-                stacklevel=4,
+                "pitch_axis to test the band the build clamps (SG-041)"
             )
-            x_c = 0.5 * chord
-        else:
-            x_c = pitch_axis_x_from_le(airfoil, float(pitch_axis))
+        x_c = pitch_axis_x_from_le(airfoil, float(pitch_axis))
     else:
         x_c = max_thickness_chord_x(airfoil)
     return [(x_c - half, x_c + half)], "band_center"
@@ -206,7 +199,6 @@ def apply_spar_cap_runout(
     station_idx: int = -1,
     airfoil: Any | None = None,
     pitch_axis: float | None = None,
-    pitch_fraction: float | None = None,
     pad_half_width: float | None = None,
 ) -> Any:
     """Return resolution, possibly stepped to ``layout_without_spar_caps``.
@@ -218,23 +210,9 @@ def apply_spar_cap_runout(
 
     ``h_local`` is the depth between the skin mid-surfaces (see
     :func:`max_spar_from_cavity`). ``pitch_axis`` places a fixed band anchored on the pitch
-    axis (without it that band is tested at ``0.5 * chord``, with a
-    ``DeprecationWarning``); ``pad_half_width`` is the per-web pad half-width the
-    section is built with (default ``0.04 * chord``). ``pitch_fraction`` is the
-    deprecated name of ``pitch_axis`` (goes in 0.9.8).
+    axis and is required for one; ``pad_half_width`` is the per-web pad half-width the
+    section is built with (default ``0.04 * chord``).
     """
-    if pitch_fraction is not None:
-        if pitch_axis is not None:
-            raise ValueError("give pitch_axis or pitch_fraction, not both")
-        import warnings
-
-        warnings.warn(
-            "apply_spar_cap_runout(pitch_fraction=...) is deprecated; pass pitch_axis=... "
-            "(the same chord fraction). pitch_fraction goes in 0.9.8",
-            DeprecationWarning,
-            stacklevel=2,
-        )
-        pitch_axis = pitch_fraction
     if resolution is None:
         return resolution
     layout = resolution.layout

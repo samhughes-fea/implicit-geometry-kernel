@@ -222,7 +222,7 @@ def check_hybrid():
     from implicit_geometry_kernel import Airfoil, resolve_system_type
     from implicit_geometry_kernel.section.spec import SectionGeometry, SectionOptions, SectionSpec
 
-    af = Airfoil.naca4("2418").to_sdf(chord=2.0)
+    af = Airfoil.naca4("2418").to_sdf(chord=2.0, spacing="uniform")
     spec = SectionSpec.from_kwargs(
         resolve_system_type("2D-F-LC-0R"),
         af,

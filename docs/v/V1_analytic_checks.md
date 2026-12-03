@@ -62,6 +62,7 @@ Errors are absolute and in metres unless stated. "Of $c$" is relative to chord;
 | (R2.12) | Join $r$ against Abbott and von Doenhoff's table | $3\times10^{-4}$ | $5\times10^{-4}$ | blade 17, check 5 |
 | (R2.11), (R2.13) | 5-digit mean lines, $P = 1$ to 5 and three design lifts; NACA 23012 peak 0.0184 at 0.15; reflexed line; 6-series camber independent of $t$ | $10^{-15}$ | test | `tests/test_naca_mean_lines.py`; blade 17, check 5 ($2\times10^{-4}$) |
 | (R2.20), (R2.21) | Scaled $t/c$; flatback gap; symmetric CST | $10^{-3}$ relative | test | `tests/test_airfoil_families.py` |
+| (R2.23) | `"uniform"` reproduces the old points exactly; cosine stations; NACA 2418 outline area at 161 points against 20 001 | exact; $6.4\times10^{-5}$ against $4.5\times10^{-4}$ uniform | cosine below 0.2 of uniform | `tests/blade/test_airfoil_spacing.py` |
 | R2, Section 4 | Selig and Lednicer files read back to the section written | exact | test | `tests/test_airfoil_families.py` |
 
 ### 3.3 R3 · Planform and span laws

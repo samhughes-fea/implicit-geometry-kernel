@@ -59,7 +59,7 @@ def section_case(key: str, twist_deg: float) -> dict:
     from implicit_geometry_kernel import Airfoil
     from implicit_geometry_kernel.section import SectionGeometry, SectionOptions, SectionSpec, resolve_system_type
 
-    airfoil = Airfoil.naca4("2412").to_sdf(chord=1.0)
+    airfoil = Airfoil.naca4("2412").to_sdf(chord=1.0, spacing="uniform")
     result = SectionGeometry(
         SectionSpec.from_kwargs(
             resolve_system_type(key),

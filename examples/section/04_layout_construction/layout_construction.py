@@ -42,7 +42,7 @@ TWIST = np.radians(15.0)
 
 
 def section(key, twist=TWIST, chord=CHORD, code="2418"):
-    af = Airfoil.naca4(code).to_sdf(chord=chord)
+    af = Airfoil.naca4(code).to_sdf(chord=chord, spacing="uniform")
     sec = multicell_from_layout(
         af,
         resolve_system_type(key),

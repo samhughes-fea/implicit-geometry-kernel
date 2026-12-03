@@ -292,7 +292,7 @@ def test_te_opening_classifies_ellipse_naca_flatback():
     assert te_blunt_of_cut(ecut)
     assert te_opening(ecut, _skin_mid_loop(ecut.shell_graph(), 0.0)) > 0.04 * 2.0
 
-    blunt = Airfoil.naca4("0018").with_te_thickness(0.05)
+    blunt = Airfoil.naca4("0018").with_te_thickness(0.05, spacing="uniform")
     fb = BladeGeometry(
         [Station(0.0, 2.0, blunt, pitch_axis=0.3), Station(10.0, 1.0, blunt, pitch_axis=0.3)],
         "2D-F-LC-0R", 0.004, spar_cap_thickness=0.008, shear_web_thickness=0.004,
@@ -304,7 +304,7 @@ def test_te_opening_classifies_ellipse_naca_flatback():
 
 def _thin_face_blade():
     """A NACA whose trailing face is real and still under the blunt cutoff."""
-    foil = Airfoil.naca4("0012").with_te_thickness(0.004)
+    foil = Airfoil.naca4("0012").with_te_thickness(0.004, spacing="uniform")
     stations = [
         Station(0.0, 2.0, foil, pitch_axis=0.3),
         Station(10.0, 1.0, foil, pitch_axis=0.3),
@@ -356,7 +356,7 @@ def test_a_sharp_ridge_is_the_vertex_and_a_flatback_keeps_both_corners():
     assert np.allclose(keys[("te", "suction")], pts[i_su])
     assert np.allclose(keys[("te", "pressure")], pts[i_pr])
 
-    blunt = Airfoil.naca4("0018").with_te_thickness(0.05)
+    blunt = Airfoil.naca4("0018").with_te_thickness(0.05, spacing="uniform")
     fb = BladeGeometry(
         [Station(0.0, 2.0, blunt, pitch_axis=0.3), Station(10.0, 1.0, blunt, pitch_axis=0.3)],
         "2D-F-LC-0R", 0.004, spar_cap_thickness=0.008, shear_web_thickness=0.004,
@@ -601,7 +601,7 @@ def test_te_corners_stop_at_the_flatback():
 
 
 def test_flatback_wrap_is_monotone_and_does_not_jump():
-    blunt = Airfoil.naca4("0018").with_te_thickness(0.05)
+    blunt = Airfoil.naca4("0018").with_te_thickness(0.05, spacing="uniform")
     stations = [
         Station(0.0, 4.0, blunt, pitch_axis=0.3),
         Station(10.0, 3.0, blunt, pitch_axis=0.3),
@@ -668,7 +668,7 @@ def test_iea15_flatback_wrap_is_monotone_near_16_percent():
 
 
 def test_flatback_te_wrap_samples_skin_arc():
-    blunt = Airfoil.naca4("0018").with_te_thickness(0.05)
+    blunt = Airfoil.naca4("0018").with_te_thickness(0.05, spacing="uniform")
     stations = [
         Station(0.0, 2.0, blunt, pitch_axis=0.3),
         Station(10.0, 1.0, blunt, pitch_axis=0.3),
@@ -851,9 +851,9 @@ def _09_stations():
     root, foil = Airfoil.ellipse(1.0), Airfoil.naca4("0024")
     return [
         Station(0.0 * s, 1.80 * s, root, twist=12.0, pitch_axis=0.50),
-        Station(1.0 * s, 1.88 * s, Airfoil.blend(root, foil, 0.15), twist=11.5, pitch_axis=0.47),
-        Station(2.5 * s, 2.05 * s, Airfoil.blend(root, foil, 0.50), twist=10.0, pitch_axis=0.40),
-        Station(4.0 * s, 2.28 * s, Airfoil.blend(root, foil, 0.85), twist=8.8, pitch_axis=0.33),
+        Station(1.0 * s, 1.88 * s, Airfoil.blend(root, foil, 0.15, spacing="uniform"), twist=11.5, pitch_axis=0.47),
+        Station(2.5 * s, 2.05 * s, Airfoil.blend(root, foil, 0.50, spacing="uniform"), twist=10.0, pitch_axis=0.40),
+        Station(4.0 * s, 2.28 * s, Airfoil.blend(root, foil, 0.85, spacing="uniform"), twist=8.8, pitch_axis=0.33),
         Station(5.0 * s, 2.40 * s, foil, twist=8.0, pitch_axis=0.30),
         Station(6.5 * s, 2.20 * s, Airfoil.naca4("0022"), twist=6.5, pitch_axis=0.30),
         Station(8.5 * s, 1.85 * s, Airfoil.naca4("0020"), twist=4.8, pitch_axis=0.30),

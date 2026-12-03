@@ -68,7 +68,7 @@ def test_dummy_stiffener_flows_through_properties_midlines_and_cells(monkeypatch
 
     spec = SectionSpec.from_kwargs(
         resolve_system_type("2D-F-LC-0R"),
-        Airfoil.naca4("2412").to_sdf(chord=1.0),
+        Airfoil.naca4("2412").to_sdf(chord=1.0, spacing="uniform"),
         skin_thickness=0.004,
         spar_cap_thickness=0.012,
         shear_web_thickness=0.005,
@@ -87,7 +87,7 @@ def test_bondline_region_builder_is_registered_and_idle_by_default():
     assert BondlineBuilder in SECTION_BUILDERS
     spec = SectionSpec.from_kwargs(
         resolve_system_type("2D-F-LC-0R"),
-        Airfoil.naca4("2412").to_sdf(chord=1.0),
+        Airfoil.naca4("2412").to_sdf(chord=1.0, spacing="uniform"),
         skin_thickness=0.004,
         spar_cap_thickness=0.012,
         shear_web_thickness=0.005,
@@ -103,7 +103,7 @@ def test_bondline_region_builder_emits_a_trailing_edge_band():
     from implicit_geometry_kernel.section.assembly.multicell import MultiCellSection
 
     section = MultiCellSection(
-        Airfoil.naca4("2412").to_sdf(chord=1.0),
+        Airfoil.naca4("2412").to_sdf(chord=1.0, spacing="uniform"),
         [0.25, 0.5],
         skin_thickness=0.004,
         cap_height=0.012,
@@ -114,7 +114,7 @@ def test_bondline_region_builder_emits_a_trailing_edge_band():
     assert "bondline_0" in names
     assert any(r.spec.name == "bondline_0" for r in section.structure.regions)
     idle = MultiCellSection(
-        Airfoil.naca4("2412").to_sdf(chord=1.0),
+        Airfoil.naca4("2412").to_sdf(chord=1.0, spacing="uniform"),
         [0.25, 0.5],
         skin_thickness=0.004,
         cap_height=0.012,

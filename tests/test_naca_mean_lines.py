@@ -65,7 +65,7 @@ def test_six_series_keeps_camber_and_scales_thickness(family):
 
 
 def test_smoothstep_morph_moves_the_te_gap_with_the_blend_weight():
-    circle, flat = Airfoil.ellipse(1.0), Airfoil.naca4("2418").with_te_thickness(0.03)
+    circle, flat = Airfoil.ellipse(1.0), Airfoil.naca4("2418").with_te_thickness(0.03, spacing="uniform")
     x = 0.5 * (1.0 - np.cos(np.linspace(0.0, np.pi, 161)))
     ws = np.array([0.25, 0.5, 0.75])
     up_many, lo_many = _morph_surfaces_many(circle, flat, ws, x)

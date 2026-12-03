@@ -229,9 +229,9 @@ def test_csg_quadtree_max_cells_covers_five_web_root():
     root, foil = Airfoil.ellipse(1.0), Airfoil.naca4("0024")
     st = [
         Station(0.0 * s, 1.80 * s, root, twist=12.0, pitch_axis=0.50),
-        Station(1.0 * s, 1.88 * s, Airfoil.blend(root, foil, 0.15), twist=11.5, pitch_axis=0.47),
-        Station(2.5 * s, 2.05 * s, Airfoil.blend(root, foil, 0.50), twist=10.0, pitch_axis=0.40),
-        Station(4.0 * s, 2.28 * s, Airfoil.blend(root, foil, 0.85), twist=8.8, pitch_axis=0.33),
+        Station(1.0 * s, 1.88 * s, Airfoil.blend(root, foil, 0.15, spacing="uniform"), twist=11.5, pitch_axis=0.47),
+        Station(2.5 * s, 2.05 * s, Airfoil.blend(root, foil, 0.50, spacing="uniform"), twist=10.0, pitch_axis=0.40),
+        Station(4.0 * s, 2.28 * s, Airfoil.blend(root, foil, 0.85, spacing="uniform"), twist=8.8, pitch_axis=0.33),
         Station(5.0 * s, 2.40 * s, foil, twist=8.0, pitch_axis=0.30),
         Station(20.0 * s, 0.75 * s, Airfoil.naca4("0012"), twist=-2.0, pitch_axis=0.30),
     ]

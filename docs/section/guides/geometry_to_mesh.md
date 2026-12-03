@@ -249,7 +249,7 @@ junctions). See
 Shell consumers in this kernel:
 
 ```python
-from implicit_geometry_kernel import shell_strips_from_graph
+from implicit_geometry_kernel.blade import shell_strips_from_graph
 
 strips = shell_strips_from_graph(cut)  # one strip per ShellRun; no extra cap surface
 ```

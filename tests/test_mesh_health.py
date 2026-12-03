@@ -16,6 +16,10 @@ from implicit_geometry_kernel.mesh.tables import (
     mesh_failures, trailing_face_failures, write_mesh_tables,
 )
 
+# Some tests here run the ruled-strip mesher, deprecated in 0.9.7; remove or port
+# them to the partition mesher when it goes in 0.9.8.
+pytestmark = pytest.mark.filterwarnings("ignore:the ruled-strip shell mesher:DeprecationWarning")
+
 
 def _flat_quad_mesh(**extra):
     nodes = np.array([

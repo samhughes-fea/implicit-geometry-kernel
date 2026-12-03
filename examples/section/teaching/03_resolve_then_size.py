@@ -30,7 +30,7 @@ from implicit_geometry_kernel.section import (
 
 def main() -> None:
     layout = resolve_system_type("2D-F-LC-0R")
-    airfoil = Airfoil.naca4("2412").to_sdf(chord=1.0)
+    airfoil = Airfoil.naca4("2412").to_sdf(chord=1.0, spacing="uniform")
     t_skin_min = 0.002
 
     frozen = (

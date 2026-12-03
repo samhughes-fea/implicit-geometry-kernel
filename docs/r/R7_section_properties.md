@@ -423,7 +423,11 @@ relative error over the nine labels is
 with the quadtree at $1.9\times10^{-3}$ throughout. The cores, bounded by offsets and
 cuts only, gain the most (from $8.3\times10^{-4}$ to $2.3\times10^{-6}$ in area at 161 points); the skins gain least, because
 the uniform-$x$ sampling leaves the leading edge under-resolved for any curve
-through those points, which limits both backends to about second order there.
+through those points, which limits both backends to about second order there. Sampling
+the outline by the cosine rule instead, `to_sdf(spacing="cosine")` (R2.23), removes
+most of it: at 161 points the walls' worst area error against a 4001-point cosine
+reference is $1.0\times10^{-4}$ for the hybrid and $6.7\times10^{-5}$ for the green
+backend (from $8.4\times10^{-4}$ and $2.1\times10^{-4}$ uniform).
 Labels with no polygon (inserts) stay on the quadtree, as in (R7.14).
 
 ### 3.13 Sensitivities of clipped labels

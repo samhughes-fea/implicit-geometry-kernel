@@ -73,7 +73,7 @@ def run_quickstart():
     )
 
     layout = resolve_system_type("2D-F-LC-0R")
-    airfoil = Airfoil.naca4("2412").to_sdf(chord=1.0)
+    airfoil = Airfoil.naca4("2412").to_sdf(chord=1.0, spacing="uniform")
     spec = SectionSpec.from_kwargs(
         layout,
         airfoil,
@@ -138,7 +138,7 @@ def main(argv: list[str] | None = None) -> int:
     # plot_section samples the regions, so it needs a grid. The quickstart never
     # builds one — drawing is not part of the twelve lines — so it is made here.
     grid = SDFGrid.from_airfoil(
-        Airfoil.naca4("2412").to_sdf(chord=1.0), nx=900, ny=400
+        Airfoil.naca4("2412").to_sdf(chord=1.0, spacing="uniform"), nx=900, ny=400
     )
     plot_section(
         result.section,

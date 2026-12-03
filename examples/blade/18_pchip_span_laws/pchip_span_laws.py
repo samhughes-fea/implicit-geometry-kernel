@@ -162,7 +162,7 @@ def check_morph():
     print(f"\n6. Thickness morph NACA 0030 -> 4412: s = w exactly; smallest rescale factor {worst_scale:.6f} (>= 1); "
           f"peak t/c against the lerped t/c {worst_t:.1e}")
     assert worst_scale >= 1.0 and worst_t < 1e-12
-    flat = Airfoil.naca4("2418").with_te_thickness(0.04)
+    flat = Airfoil.naca4("2418").with_te_thickness(0.04, spacing="uniform")
     gaps = []
     for rule in ("linear", "smoothstep", "thickness"):
         for w in (0.25, 0.5, 0.75):
@@ -201,7 +201,7 @@ def figure(ramp, jumps):
     ax.legend(loc="lower left", frameon=False)
 
     ax = fig.add_subplot(grid[1, 1])
-    ellipse, foil = Airfoil.ellipse(1.0), Airfoil.naca4("2418").with_te_thickness(0.03)
+    ellipse, foil = Airfoil.ellipse(1.0), Airfoil.naca4("2418").with_te_thickness(0.03, spacing="uniform")
     x = 0.5 * (1.0 - np.cos(np.linspace(0.0, np.pi, 161)))
     for i, w in enumerate((0.0, 0.25, 0.5, 0.75, 1.0)):
         u, lo = _morph_surfaces(ellipse, foil, w, x, "auto")

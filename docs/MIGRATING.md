@@ -76,6 +76,22 @@ part of the skin, not a rib.
 | mesh `cap_*` regions bounded by one chord window on both sides | bounded by each side's cap edges in the cut; on a twisted blade the region keys move by up to ~0.1 chord |
 | a cap whose skin is concave under it could be missing from `shell_graph().loop` | it is always there (SG-029) |
 
+## 0.9.7 to 0.9.8: aerofoil sampling default changes in 0.9.9
+
+An aerofoil outline sampled without `spacing=` warns with a `DeprecationWarning`
+and is still uniform in x; in 0.9.9 the default becomes `spacing="cosine"`, which
+clusters points at the leading and trailing edges ([R2, Section
+3.7](r/R2_aerofoils.md)). Section properties of a section built from a cosine
+outline move by up to about 1e-3 relative at 161 points (closer to the true
+section), so golden numbers and stored results move with the flip.
+
+| Call | To keep today's points | To opt in now |
+|---|---|---|
+| `Airfoil.to_sdf(chord=...)`, `AirfoilSDF.from_airfoil(foil, ...)`, `foil.contour_points(n)` | add `spacing="uniform"` | add `spacing="cosine"` |
+| `foil.with_thickness(...)`, `with_te_thickness(...)`, `Airfoil.blend(...)`, `cylinder_to_airfoil(...)`, `interpolate_by_thickness(...)` | add `spacing="uniform"` | add `spacing="cosine"` |
+
+Blade lofts are not affected: their station outlines are already cosine-spaced.
+
 ## 0.9.6 to 0.9.7: deprecations that go in 0.9.8
 
 Nothing breaks in 0.9.7; each old form below warns with a `DeprecationWarning`

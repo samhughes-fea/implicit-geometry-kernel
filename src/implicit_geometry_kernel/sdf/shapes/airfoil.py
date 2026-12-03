@@ -9,9 +9,48 @@ Approach
     thickness distribution, and NACA 4/5/6-digit generation.
 """
 
+import warnings
+
 import numpy as np
 
 from implicit_geometry_kernel.sdf.kernels.primitives import sdf_polygon
+
+#: chordwise sampling of an aerofoil outline: ``"uniform"`` in x, or ``"cosine"``,
+#: ``x = (1 - cos(pi u)) / 2``, which clusters points at both ends (R2, Section 3.7)
+SPACINGS = ("uniform", "cosine")
+#: the sampling used when none is passed; becomes ``"cosine"`` in 0.9.9
+DEFAULT_SPACING = "uniform"
+SPACING_FLIP_RELEASE = "0.9.9"
+
+
+def resolve_spacing(spacing, where, stacklevel=3):
+    """Check ``spacing``; when it is None, warn that the default changes and return it."""
+    if spacing is None:
+        warnings.warn(
+            f"{where} without spacing= samples the aerofoil uniformly in x; the default "
+            f"becomes spacing='cosine' (clustered at the leading and trailing edges) in "
+            f"{SPACING_FLIP_RELEASE}. Pass spacing='uniform' to keep today's points or "
+            f"spacing='cosine' to opt in now.",
+            DeprecationWarning,
+            stacklevel=stacklevel,
+        )
+        return DEFAULT_SPACING
+    if spacing not in SPACINGS:
+        raise ValueError(f"spacing must be one of {SPACINGS}; got {spacing!r}")
+    return spacing
+
+
+def chord_stations(n, spacing):
+    """``n`` chord fractions from 0 to 1, uniform or cosine-clustered (both ends exact)."""
+    n = int(n)
+    if n < 2:
+        raise ValueError(f"need at least 2 chord stations; got {n}")
+    if resolve_spacing(spacing, "chord_stations") == "cosine":
+        x = 0.5 * (1.0 - np.cos(np.linspace(0.0, np.pi, n)))
+    else:
+        x = np.linspace(0.0, 1.0, n)
+    x[0], x[-1] = 0.0, 1.0
+    return x
 
 
 class AirfoilSDF:
@@ -80,10 +119,17 @@ class AirfoilSDF:
         return cls(xy, chord=chord)
 
     @classmethod
-    def from_airfoil(cls, airfoil, chord=None, n=161):
-        """Build from a chord-normalised :class:`~implicit_geometry_kernel.blade.airfoil.Airfoil`."""
+    def from_airfoil(cls, airfoil, chord=None, n=161, spacing=None):
+        """Build from a chord-normalised :class:`~implicit_geometry_kernel.blade.airfoil.Airfoil`.
+
+        ``n`` points per side at chord fractions spaced by ``spacing`` (``"uniform"``
+        or ``"cosine"``; see :meth:`Airfoil.contour_points`). Leaving ``spacing`` out
+        samples uniformly with a ``DeprecationWarning``: the default becomes
+        ``"cosine"`` in 0.9.9.
+        """
+        spacing = resolve_spacing(spacing, "AirfoilSDF.from_airfoil")
         c = 1.0 if chord is None else float(chord)
-        verts = np.asarray(airfoil.contour_points(int(n)), dtype=float) * c
+        verts = np.asarray(airfoil.contour_points(int(n), spacing=spacing), dtype=float) * c
         if np.allclose(verts[0], verts[-1]):
             verts = verts[:-1]
         return cls(verts, chord=c)

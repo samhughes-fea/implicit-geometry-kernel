@@ -21,7 +21,7 @@ def _depth(af, t, x):
 @pytest.mark.parametrize("target", [0.4e-3, 0.6e-3])
 def test_shallow_cavity_that_exists_is_kept(target):
     """SG-038: the probe window is padded by the thickness, so a 0.4 mm cavity is found."""
-    af = Airfoil.naca4("0006").to_sdf(chord=1.0)
+    af = Airfoil.naca4("0006").to_sdf(chord=1.0, spacing="uniform")
     x = 0.8
     lo, hi = 0.0, 0.5 * _depth(af, 0.0, x)
     for _ in range(40):
@@ -35,7 +35,7 @@ def test_shallow_cavity_that_exists_is_kept(target):
 @pytest.mark.parametrize("skin", [0.001, 0.0012, 0.002])
 def test_thin_skin_resolves_at_the_floored_skin(skin):
     """SG-040: a skin under 1.25 mm builds; its webs are anchored on the 2.5 mm skin."""
-    af = Airfoil.naca4("2412").to_sdf(chord=1.0)
+    af = Airfoil.naca4("2412").to_sdf(chord=1.0, spacing="uniform")
     spec = SectionSpec.from_kwargs(
         resolve_system_type("2D-F-LC-0R"),
         af,

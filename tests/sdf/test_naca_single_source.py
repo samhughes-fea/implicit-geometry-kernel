@@ -17,7 +17,7 @@ def test_naca4_and_from_naca_call_the_shared_generator() -> None:
 
 
 def test_to_sdf_returns_airfoil_sdf() -> None:
-    field = Airfoil.naca4("2412").to_sdf(chord=2.0, n=81)
+    field = Airfoil.naca4("2412").to_sdf(chord=2.0, n=81, spacing="uniform")
     assert isinstance(field, AirfoilSDF)
     assert field.chord == 2.0
 

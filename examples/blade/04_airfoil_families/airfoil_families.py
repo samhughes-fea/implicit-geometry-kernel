@@ -35,8 +35,8 @@ def main():
     ]
     thickness = [
         Airfoil.naca4("0012"),
-        Airfoil.naca4("0012").with_thickness(0.18),
-        Airfoil.naca4("0012").with_te_thickness(0.04),
+        Airfoil.naca4("0012").with_thickness(0.18, spacing="uniform"),
+        Airfoil.naca4("0012").with_te_thickness(0.04, spacing="uniform"),
     ]
     fig, axes = plt.subplots(2, 1, figsize=(7.4, 4.8), sharex=True)
     _draw(axes[0], families, SERIES[:3])

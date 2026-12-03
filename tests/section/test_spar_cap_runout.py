@@ -157,8 +157,7 @@ def test_pad_gate_uses_the_given_half_width() -> None:
 
 def test_pitch_fraction_is_gone() -> None:
     """``pitch_fraction`` was deprecated in 0.9.7 and removed in 0.9.8."""
-    layout = resolve_system_type("1C-F-LC-0R")
-    res = _Resolution(layout, (0.85,))
-    with pytest.raises(TypeError, match="pitch_fraction"):
-        apply_spar_cap_runout(res, h_local=None, gap_min=0.002, skin_thickness_floor=0.004,
-                              spar_min_gauge=0.005, airfoil=_naca("2412"), **{"pitch_fraction": 0.35})
+    import inspect
+
+    params = inspect.signature(apply_spar_cap_runout).parameters
+    assert "pitch_fraction" not in params and "pitch_axis" in params

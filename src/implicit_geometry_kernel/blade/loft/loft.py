@@ -513,6 +513,26 @@ class BladeGeometry(LoftCutMixin, LoftFieldsMixin, LoftLayoutMixin):
         )
 
     @property
+    def region_graph(self):
+        """Authored wall regions and web span windows (``WallRegionGraph``).
+
+        A web whose window does not cover ``z`` is left out of ``section_at(z)``,
+        so every mesher follows it (BG-066). Setting a new graph clears the
+        cached sections.
+        """
+        return self._region_graph
+
+    @region_graph.setter
+    def region_graph(self, graph) -> None:
+        self._region_graph = graph
+        cache = getattr(self, "_section_cache", None)
+        if cache is not None:
+            cache.clear()
+        for key in ("_mesh_anchor_z", "_mesh_site_pack", "_mesh_bands", "_mesh_shape_sites",
+                    "_mesh_site_cuts", "_mesh_site_list", "_mesh_z_cuts"):
+            self.__dict__.pop(key, None)
+
+    @property
     def inputs(self) -> dict[str, Any]:
         """The arguments this blade was built from, by name (a copy)."""
         return dict(self._inputs)

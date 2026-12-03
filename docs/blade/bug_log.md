@@ -89,7 +89,7 @@ entries are from a retired repo-root log.
 | [BG-063](#bg-063) | `sheet_intersection` reports crossings that are not there, and never runs on a partition mesh | **Fixed** |
 | [BG-064](#bg-064) | `mid_surface_fold` flags the trailing-edge ridge as a fold | **Fixed** |
 | [BG-065](#bg-065) | Ruled-strip mesh nodes leave the skin mid ring at the nose; its error does not fall with $h$ | **Fixed** |
-| [BG-066](#bg-066) | Partition mesher meshes a web over the whole span when `region_graph` gives it a span window | **Open** (#168) |
+| [BG-066](#bg-066) | Partition mesher meshes a web over the whole span when `region_graph` gives it a span window | **Fixed** (#168) |
 | [BG-067](#bg-067) | A shell-mesh element's stack and eccentricity come from different stations across a thickness step | **Open** (#169) |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
@@ -1586,11 +1586,19 @@ return one value per layout web at every z (`BladeGeometry.__init__` raises
 fractions, the windIO path) may change its count along the span. Ruled mesher's end
 at 5.75 m: not traced yet.
 
-**Fix.** Open. Intended: a web span window that the section honours (for example
-`web_x_from_pitch` rows that may omit a web where it is absent, or a per-web
-`(z_start, z_end)` on `BladeGeometry`), so `section_at` drops the web outside its
-window and both meshers follow the section, as they do for windIO webs. Workaround:
-`method="ruled"` with the window ends on forced stations, until 0.9.8 removes it.
+**Fix.** The section honours the window. `section_at(z)` passes the indices of the
+webs whose `WebMember` window does not cover `z` to `SectionGeometry(absent_webs=)`,
+and layout resolution drops them first, with the reason `"outside_span_window"`,
+before anchoring the rest; the other webs keep their indices and names
+(`shear_web_1` stays `shear_web_1` where `shear_web_0` is absent). A station
+where every web is absent builds no web and no spar cap (family A), as a windIO
+station before its first web does, instead of raising. Both meshers follow the
+section, so on the blade above the partition mesher meshes `shear_web_1` from 1.0
+to 4.0 m; the window ends are forced stations, so the web ends on a mesh line. A
+web dropped by its window changes the cap rule as any dropped web does (a
+two-web box becomes per-web pads). Setting `geo.region_graph` now clears the
+cached sections. Tests: `tests/test_web_span_window.py`. The ruled mesher's end at
+5.75 m is not fixed; that mesher is being retired.
 
 ## BG-067
 

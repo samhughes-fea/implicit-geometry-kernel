@@ -10,7 +10,7 @@ from implicit_geometry_kernel.mesh.quality import mesh_check
 from implicit_geometry_kernel.mesh.shell import TIP_H_OVER_C, mesh_stations, shell_mesh
 
 # Some tests here run the ruled-strip mesher, deprecated in 0.9.7; remove or port
-# them to the partition mesher when it goes in 0.9.8.
+# them to the partition mesher when it goes in 0.9.9.
 pytestmark = pytest.mark.filterwarnings("ignore:the ruled-strip shell mesher:DeprecationWarning")
 
 

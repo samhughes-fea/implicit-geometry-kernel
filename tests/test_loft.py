@@ -262,7 +262,7 @@ def test_pivot_fraction_moves_the_twist_axis():
 def test_pivot_fraction_is_gone():
     """``pivot_fraction`` was deprecated in 0.9.7 and removed in 0.9.8; use ``pitch_axis``."""
     with pytest.raises(TypeError, match="pivot_fraction"):
-        BladeGeometry(_prismatic(), "2D-F-LC-0R", 0.003, pivot_fraction=0.3)
+        BladeGeometry(_prismatic(), "2D-F-LC-0R", 0.003, **{"pivot_fraction": 0.3})
 
 
 def test_cut_keeps_parent_concept_when_webs_drop():

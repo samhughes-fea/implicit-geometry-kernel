@@ -161,4 +161,4 @@ def test_pitch_fraction_is_gone() -> None:
     res = _Resolution(layout, (0.85,))
     with pytest.raises(TypeError, match="pitch_fraction"):
         apply_spar_cap_runout(res, h_local=None, gap_min=0.002, skin_thickness_floor=0.004,
-                              spar_min_gauge=0.005, airfoil=_naca("2412"), pitch_fraction=0.35)
+                              spar_min_gauge=0.005, airfoil=_naca("2412"), **{"pitch_fraction": 0.35})

@@ -212,7 +212,7 @@ jobs:
       - name: Attest build provenance
         # Free on public repositories only.
         if: ${{ github.event.repository.visibility == 'public' }}
-        uses: actions/attest-build-provenance@v2
+        uses: actions/attest-build-provenance@v4
         with:
           subject-path: dist/*
       - uses: actions/upload-artifact@v7
@@ -318,7 +318,7 @@ jobs:
             on {print}
           ' "$log" > notes.md
           test -s notes.md || echo "See CHANGELOG.md." > notes.md
-      - uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3.0.4
+      - uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
         with:
           tag_name: ${{ needs.resolve.outputs.tag }}
           body_path: notes.md

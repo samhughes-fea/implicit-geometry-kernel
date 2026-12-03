@@ -47,10 +47,13 @@ s(z) = \min\big(h,\ (h/c)\,c(z)\big),
 \end{equation*}
 
 taking only the term that is given; a call with neither (and no station count) uses
-$h/c = 0.05$. The stations start from the **anchors**: the defining stations, the
+$h/c = 0.05$. The stations start from the **anchors**, the topology events: the
 root and tip, the forced stations of (R8.8), every rib, the start and end of every
 partial region, the stations where a web leaves the section (Section 3.2), and the
-key crossings. A gap of length $D$ between anchors gets $n$ equal bays with the
+key crossings. A defining station where nothing starts or stops is not an anchor
+(BG-069): it samples a smooth loft, and the span sagitta (R9.15) adds a station
+wherever the loft bows between two mesh stations. The section sample, from which
+the mesh's cuts are placed, still keeps every defining station. A gap of length $D$ between anchors gets $n$ equal bays with the
 step closest to $s$ inside $[s/2, s]$; the step $D/n$ falls as $n$ grows, so the
 closest is the smallest admissible $n$:
 
@@ -317,9 +320,12 @@ $\mathbf{b}$ the edge points at the bay ends and $\mathbf{m}$ the one at mid-bay
 \end{equation*}
 
 for up to eight rounds, unless the bay is shorter than $s/2$. It then lofts named
-region polylines with mapped counts through topology events. Its strip
-construction is not derived here; it is kept for one release after the switch
-(ADR 0015).
+region polylines with mapped counts through topology events. Each skin region's
+edge count is its graded edge measure $W$ (R9.4)–(R9.7) on the station's mid
+ring, rounded up to an even number, and its nodes sit at equal steps of $W$, so
+a nose or trailing-edge corner refines its neighbourhood and not the whole region
+(BG-068). Its strip construction is not derived here; it is kept for one release
+after the switch (ADR 0015).
 
 ### 3.11 Junction refinement
 
@@ -496,7 +502,7 @@ does not yet place nodes by it.
 | (R9.1) | `mesh.shell.stations._target_edge`, `_size_fraction`, `TIP_H_OVER_C` |
 | (R9.2) | `mesh.shell.stations._n_bays`, `_fill_gaps`, `_anchor_stations`, `mesh_stations` |
 | (R9.3) | `mesh.shell.stations._drop_stations` |
-| (R9.4)–(R9.7) | `blade.topology.sizing.window_kappa`, `mesh.shell.partition_mesh._edge_measure`; `blade.topology.sizing.EPS_OVER_C` |
+| (R9.4)–(R9.7) | `blade.topology.sizing.window_kappa`, `graded_edge`, `edge_measure`, `mesh.shell.partition_mesh._edge_measure`; `blade.topology.sizing.EPS_OVER_C` |
 | (R9.8) | `mesh.shell.partition_mesh._ts_between`, `_StationLoop`, and the counts in `partition_mesh` |
 | (R9.9) | `mesh.shell.partition_mesh._held_u`, `_ring_breaks` |
 | (R9.10) | `mesh.shell.partition_mesh._grade_span`, `_mean_loop_edge` |

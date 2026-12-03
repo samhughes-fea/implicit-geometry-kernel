@@ -1472,7 +1472,7 @@
  "implicit_geometry_kernel.sdf.FeatureKind": {
   "kind": "class",
   "members": {},
-  "signature": "(*values)"
+  "signature": ""
  },
  "implicit_geometry_kernel.sdf.FeatureSpec": {
   "kind": "class",

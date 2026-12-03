@@ -42,7 +42,7 @@ bug-log entry.
 
 | Name | Use instead | Goes in |
 |------|-------------|---------|
-| (none since 0.9.8) | | |
+| `Airfoil.contour_points`, `to_sdf`, `with_thickness`, `with_te_thickness`, `blend`, `cylinder_to_airfoil`, `interpolate_by_thickness` and `AirfoilSDF.from_airfoil` without `spacing` (uniform in x) | pass `spacing="uniform"` to keep it, or `spacing="cosine"` (the new default) | default changes in 0.9.9 |
 
 A row stays until the release in "Goes in" removes it. Every deprecated path
 warns with a `DeprecationWarning` that names that release.

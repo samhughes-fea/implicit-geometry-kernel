@@ -148,10 +148,10 @@ def figure(five):
     ax = axes[1]
     fams = [(Airfoil.naca4("2412"), "NACA 2412 (R2.3)"), (Airfoil.naca6(63, 15), "NACA 63-415 (R2.13)"),
             (Airfoil.cst([0.2, 0.25, 0.2], [0.12, 0.05, 0.1], te_thickness=0.01), "CST, 3 weights a side (R2.16)"),
-            (Airfoil.naca4("2418").with_te_thickness(0.05), "NACA 2418 flatback, TE 0.05 (R2.21)"),
+            (Airfoil.naca4("2418").with_te_thickness(0.05, spacing="uniform"), "NACA 2418 flatback, TE 0.05 (R2.21)"),
             (Airfoil.ellipse(0.4), "ellipse t/c = 0.4 (R2.18)")]
     for i, (foil, label) in enumerate(fams):
-        pts = foil.contour_points(301)
+        pts = foil.contour_points(301, spacing="uniform")
         ax.plot(pts[:, 0], pts[:, 1], color=SERIES[i % len(SERIES)], lw=1.2, label=label)
     xs, yc5, kc5 = five
     ax.plot(xs, yc5, color=REFERENCE, lw=0.9, ls="--", label="23012 mean line, Abbott (R2.11)")

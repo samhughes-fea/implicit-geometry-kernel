@@ -3,7 +3,7 @@
   "kind": "class",
   "members": {
    "blend": "",
-   "contour_points": "(self, n: 'int' = 161) -> 'np.ndarray'",
+   "contour_points": "(self, n: 'int' = 161, spacing: 'str | None' = None) -> 'np.ndarray'",
    "cst": "",
    "cylinder_to_airfoil": "",
    "ellipse": "",
@@ -16,9 +16,9 @@
    "naca6": "",
    "surface": "(self, side: 'str', x_c: 'Union[float, np.ndarray]') -> 'np.ndarray'",
    "thickness": "(self, x_c) -> 'np.ndarray'",
-   "to_sdf": "(self, *, chord: 'float' = 1.0, n: 'int' = 161)",
-   "with_te_thickness": "(self, te: 'float', n: 'int' = 161) -> \"'Airfoil'\"",
-   "with_thickness": "(self, t_c: 'float', n: 'int' = 161) -> \"'Airfoil'\""
+   "to_sdf": "(self, *, chord: 'float' = 1.0, n: 'int' = 161, spacing: 'str | None' = None)",
+   "with_te_thickness": "(self, te: 'float', n: 'int' = 161, spacing: 'str | None' = None) -> \"'Airfoil'\"",
+   "with_thickness": "(self, t_c: 'float', n: 'int' = 161, spacing: 'str | None' = None) -> \"'Airfoil'\""
   },
   "signature": "(points: 'Sequence[Sequence[float]] | np.ndarray', name: 'str' = 'airfoil')"
  },

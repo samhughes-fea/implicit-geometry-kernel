@@ -10,7 +10,7 @@ from implicit_geometry_kernel.section.spec.worker import build_section_geometry
 
 
 def _airfoil():
-    return Airfoil.naca4("2412").to_sdf(chord=1.0)
+    return Airfoil.naca4("2412").to_sdf(chord=1.0, spacing="uniform")
 
 
 def test_section_spec_validates_and_normalises():

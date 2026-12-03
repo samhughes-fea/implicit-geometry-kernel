@@ -89,7 +89,7 @@ def test_ellipse_to_naca_morph_follows_smoothstep_blend():
     *_, (_x, upper, lower) = geo.interpolate(2.5)
     w = 0.25
     s = w * w * (3.0 - 2.0 * w)
-    blended = Airfoil.blend(ellipse, naca, s)
+    blended = Airfoil.blend(ellipse, naca, s, spacing="uniform")
     lerp_u = 0.75 * ellipse.surface("upper", x) + 0.25 * naca.surface("upper", x)
     d_morph = float(np.max(np.abs(upper - blended.surface("upper", x))))
     d_lerp = float(np.max(np.abs(upper - lerp_u)))
@@ -118,7 +118,7 @@ def test_interpolate_keeps_sharp_te_a_point():
 
 
 def test_interpolate_preserves_blunt_te_gap():
-    blunt = Airfoil.naca4("0018").with_te_thickness(0.04)
+    blunt = Airfoil.naca4("0018").with_te_thickness(0.04, spacing="uniform")
     stations = [
         Station(0.0, 2.0, blunt, pitch_axis=0.3),
         Station(10.0, 1.0, blunt, pitch_axis=0.3),

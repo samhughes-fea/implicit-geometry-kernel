@@ -130,20 +130,27 @@ def _drop_stations(geo) -> tuple[float, ...]:
     return tuple(found)
 
 
-def _anchor_stations(geo) -> tuple[float, ...]:
-    """Spanwise stations the section sample must contain.
+def _anchor_stations(geo, *, defining: bool = True) -> tuple[float, ...]:
+    """Spanwise stations the section sample (``defining=True``) or the mesh must contain.
 
-    The root, the tip and every defining station. The birth and death of each
-    web, including a web that leaves the section with no authored end. Every
-    rib and other transverse member, the ends of stringers and ply drops, and
-    a key crossing. The section sample is built from this list, and the mesh
-    uses the same stations as its anchors.
+    The root, the tip, the birth and death of each web (including a web that
+    leaves the section with no authored end), every rib and other transverse
+    member, the ends of stringers and ply drops, and a key crossing. With
+    ``defining`` (the section sample) every defining station is added too.
+    The mesh anchors only these topology events (``defining=False``): a
+    defining station where nothing starts or stops is a sample of a smooth
+    loft, and the span sagitta check (R9.15) adds a mesh station wherever the
+    loft bows between two mesh stations (BG-069).
     """
-    cached = geo.__dict__.get("_mesh_anchor_z")
+    key = "_mesh_anchor_z" if defining else "_mesh_event_z"
+    cached = geo.__dict__.get(key)
     if cached is not None:
         return cached
     z0, z1 = float(geo.stations[0].z), float(geo.stations[-1].z)
-    zs = [float(station.z) for station in geo.stations]
+    if defining:
+        zs = [float(station.z) for station in geo.stations]
+    else:
+        zs = [z0, z1]
     zs.append(float(geo.tip_closure_z))
     zs.extend(float(z) for z in geo.forced_stations())
     zs.extend(float(member.z) for member in geo.transverse)
@@ -154,7 +161,7 @@ def _anchor_stations(geo) -> tuple[float, ...]:
     zs.extend(_drop_stations(geo))
     found = _unique_z(z for z in zs if z0 - 1e-9 <= z <= z1 + 1e-9)
     found = _unique_z(list(found) + list(key_crossing_stations(geo, found)))
-    geo.__dict__["_mesh_anchor_z"] = found
+    geo.__dict__[key] = found
     return found
 
 
@@ -198,7 +205,7 @@ def _grade_stations(geo, zs: Sequence[float], tmpls, smps, h: float | None,
     the geometry (a narrow cap, a short web), and the span step does not chase it.
     A bay left long is returned as a refused grade, with the reason.
     """
-    anchors = {round(z, 9) for z in _anchor_stations(geo)}
+    anchors = {round(z, 9) for z in _anchor_stations(geo, defining=False)}
     out = [float(zs[0])]
     changed = False
     refused: list[StationDecision] = []
@@ -241,8 +248,8 @@ def mesh_stations(geo, n_span: int | None = None, *, h: float | None = None,
     """Span stations of the mesh.
 
     With ``h`` (metres) or ``h_over_c`` (a fraction of the local chord), the
-    anchors are the defining stations, the root, the tip and the topology
-    events, and regular stations fill the gaps so each bay is in ``[s/2, s]``
+    anchors are the root, the tip and the topology events (not every
+    defining station, BG-069), and regular stations fill the gaps so each bay is in ``[s/2, s]``
     of the local target edge.
     With ``n_span`` and no size, the stations are that count, plus the same
     anchors. ``refine`` holds ``(z0, z1, dz)`` windows. A key crossing found
@@ -253,7 +260,7 @@ def mesh_stations(geo, n_span: int | None = None, *, h: float | None = None,
         raise ValueError("element size h must be positive")
     if h_over_c is not None and float(h_over_c) <= 0.0:
         raise ValueError("h_over_c must be positive")
-    anchors = _anchor_stations(geo)
+    anchors = _anchor_stations(geo, defining=False)
     if h is None and h_over_c is None:
         if n_span is None:
             raise ValueError("give n_span, h, or h_over_c")

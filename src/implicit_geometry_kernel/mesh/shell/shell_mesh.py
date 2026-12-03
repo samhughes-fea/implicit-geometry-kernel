@@ -267,7 +267,7 @@ def _sample_stations(geo, zs: Sequence[float], n_chord: int, h: float | None,
             tmpls = region_counts(
                 tmpls, walks, h_at, region_h=region_h, zs=zs, chords=chords, log=log)
             smps[:] = walks
-            _resample_counts(smps, tmpls)
+            _resample_counts(smps, tmpls, sizing=list(zip(h_at, chords)), uniform=set(region_h or ()))
             _mark("shell_counts", started, stations=len(zs))
             started = time.perf_counter()
         for smp, tmpl in zip(smps, tmpls):

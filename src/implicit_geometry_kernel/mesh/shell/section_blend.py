@@ -5,7 +5,7 @@ Part of :mod:`implicit_geometry_kernel.mesh.shell.shell_mesh`, split out of it i
 from __future__ import annotations
 
 from dataclasses import replace
-from typing import Any, Mapping, Sequence
+from typing import Any, Collection, Mapping, Sequence
 
 import numpy as np
 
@@ -17,7 +17,7 @@ from implicit_geometry_kernel.blade.topology.map_walk import (
     _skin_mid_loop, te_face_open, te_wrap_for_mesh,
 )
 from implicit_geometry_kernel.blade.topology.ribs import _template_from_cut
-from implicit_geometry_kernel.blade.topology.sizing import EPS_OVER_C
+from implicit_geometry_kernel.blade.topology.sizing import EPS_OVER_C, edge_measure
 from implicit_geometry_kernel.mesh.shell.stations import (
     _anchor_stations,
     _target_edge,
@@ -1209,17 +1209,23 @@ def _snap_stations(cuts, smps, tmpls) -> None:
         _snap_skin_to_ring(smp, tmpl, _station_ring(cut), _cut_chord(cut))
 
 
-def _resample_counts(smps: list, tmpls) -> None:
+def _resample_counts(smps: list, tmpls, sizing: Sequence[tuple[float, float]] | None = None,
+                     uniform: Collection[str] = ()) -> None:
     """Stations that share a node count are resampled by one interpolation.
 
     A sized branch is always re-arced even when the vertex count already
-    matches: the first sample may have bunched TE spacing, and the length/``h``
-    count assumes equal edges so max chordwise length stays within the ceiling.
+    matches: the first sample may have bunched TE spacing. With ``sizing``
+    (one ``(h, chord)`` per station), a sized skin region not named in
+    ``uniform`` is placed at equal steps of its graded edge measure
+    (:func:`edge_measure`), the rule its count came from, so the short
+    edges sit where the curvature is (#175). Webs and ``uniform`` regions
+    are re-arced at equal arc steps.
     """
     from implicit_geometry_kernel.blade.loft.span_place import resample_open_many
 
     groups: dict[tuple, list] = {}
     for i, (smp, tmpl) in enumerate(zip(smps, tmpls)):
+        loop = {b.name for b in tmpl.loop}
         for branch in (*tmpl.loop, *tmpl.webs):
             pts = smp.get(branch.name)
             if pts is None:
@@ -1228,6 +1234,10 @@ def _resample_counts(smps: list, tmpls) -> None:
             sized = bool(getattr(branch, "sized", False))
             if len(pts) == count and not sized:
                 continue
+            if sized and sizing is not None and branch.name in loop and branch.name not in uniform:
+                h, chord = sizing[i]
+                smps[i][branch.name] = _resample_graded(np.asarray(pts, float), count, h, chord)
+                continue
             bunch = (not sized) and str(branch.name).startswith("te_")
             groups.setdefault((count, bunch, len(pts), pts.shape[-1]), []).append((i, branch.name, pts))
     for (count, bunch, _length, _dim), items in groups.items():
@@ -1235,3 +1245,17 @@ def _resample_counts(smps: list, tmpls) -> None:
         resampled = resample_open_many(stack, count, bunch=bunch)
         for row, (i, name, _pts) in enumerate(items):
             smps[i][name] = resampled[row]
+
+
+def _resample_graded(pts: np.ndarray, count: int, h: float, chord: float) -> np.ndarray:
+    """``count`` points on ``pts`` at equal steps of its graded edge measure. Endpoints are kept."""
+    count = max(int(count), 2)
+    seg = np.linalg.norm(np.diff(pts, axis=0), axis=1)
+    s = np.concatenate([[0.0], np.cumsum(seg)])
+    w = edge_measure(pts, h, chord)
+    if len(pts) < 2 or not w[-1] > 0.0 or not s[-1] > 0.0:
+        return np.repeat(pts[:1], count, axis=0) if len(pts) else pts
+    at = np.interp(np.linspace(0.0, float(w[-1]), count), w, s)
+    out = np.column_stack([np.interp(at, s, pts[:, d]) for d in range(pts.shape[1])])
+    out[0], out[-1] = pts[0], pts[-1]
+    return out

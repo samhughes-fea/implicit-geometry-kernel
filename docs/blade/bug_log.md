@@ -91,6 +91,8 @@ entries are from a retired repo-root log.
 | [BG-065](#bg-065) | Ruled-strip mesh nodes leave the skin mid ring at the nose; its error does not fall with $h$ | **Fixed** |
 | [BG-066](#bg-066) | Partition mesher meshes a web over the whole span when `region_graph` gives it a span window | **Fixed** (#168) |
 | [BG-067](#bg-067) | A shell-mesh element's stack and eccentricity come from different stations across a thickness step | **Fixed** (#174) |
+| [BG-068](#bg-068) | The ruled-strip mesh hardly coarsens with $h$: one sharp spot sets the edge of a whole skin region | **Fixed** |
+| [BG-069](#bg-069) | Every defining station is a mesh anchor, so a densely sampled loft fixes the span spacing whatever $h$ is | **Fixed** |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
 cylinder cluster, pressure-skin holes, ParaView RGB, IEA 15 wrap, IEA 3.4
@@ -1633,8 +1635,78 @@ ruled quad has two corners on each station, so its centroid is exactly mid-bay, 
 `tip = |zc - z0| > |z1 - zc|` is decided by floating-point rounding, not by the
 documented tie rule.
 
-**Fix.** Every shell field of an element comes from one owning station: the bay
-root for a quad, the station itself for rib and tip triangles. `ShellMesh.owner_z`
-records it, the element CSV and VTU export it, and `check_shell_mesh` flags an
-owner outside the bay. The ruled mesher's tie rule now keeps a mid-bay quad on the
-root station as documented (#174).
+**Fix.** Every shell field of an element now comes from one station: the bay root
+for a skin or web quad, and the station itself for a rib or tip triangle. The new
+`ShellMesh.owner_z` records that station, and `check_shell_mesh` flags an owning
+station outside the element's bay. The ruled mesher's tie rule keeps a mid-bay quad
+on the root station, as its docstring says (#174). **Fixed.**
+
+## BG-068
+
+**Symptom.** The ruled-strip mesh hardly coarsens as $h$ grows. On the tapered,
+twisted 2D-F NACA 2418 blade of `examples/blade/21_mesh_refinement` (6 m, root chord
+1.5 m), the skin has 40 elements round each bay at $h$ = 0.5 and 0.25 m, against 23
+and 25 on the partition mesher. On a consumer blade (chord 1.0 to 0.5 m) at
+$h$ = 1 m, each trailing-edge panel had 60 to 66 edges and the mesh had 44,120
+elements.
+
+**Evidence.** Kernel issue #175; `CountDecision` records of the consumer mesh: every
+skin region is `edge_from="sagitta"`, and the trailing-edge regions take an edge of
+14 to 16 mm over 0.9 m of arc.
+
+**Root cause.** Since BG-065, `region_counts` sizes each skin region on the station's
+own mid ring. `_sagitta_edge` took the **largest** windowed curvature on the region
+and used its sagitta edge (R9.4) for the whole region. So one sharp spot (the nose,
+or the turn of the mid ring near the trailing edge) set the edge for the whole
+panel, and `_resample_counts` then spaced the nodes evenly. The partition mesher
+grades the same edge along the run (R9.6) and places nodes by the edge measure
+(R9.7), so it never had this problem.
+
+**Fix.** The graded edge and the edge measure move to `blade.topology.sizing`
+(`graded_edge`, `edge_measure`, `GRADING`), and both meshers use them. A ruled skin
+region's count is now its edge measure $W$ rounded up to an even number, and its
+nodes sit at equal steps of $W$ (`section_blend._resample_graded`). Webs and
+`region_h` regions keep the even spacing. Each node is still within the
+$\varepsilon$ budget (the graded edge never exceeds the sagitta edge), and the
+BG-065 test still passes.
+
+On the example blade at $h$ = 0.5 m the skin ring falls from 40 to 26 elements, and
+the mesh from 718 to 450 elements. On the consumer blade at $h$ = 1 m it falls from
+44,120 to 13,988.
+
+The rest of that consumer count is its 210 defining loft stations, which (R9.2)
+made anchors: see BG-069.
+`tests/test_mesh_sizing_bg068.py`. **Fixed.**
+
+## BG-069
+
+**Symptom.** A loft given by many defining stations is meshed with a station at
+every one of them, whatever $h$ is. On the 3 m NACA 2418 linear taper of
+`tests/test_mesh_sizing_bg068.py`, sampled at 31 stations instead of 2 (the same
+loft), the mesh at $h$ = 0.5 m has 31 stations instead of 7. A consumer blade with
+210 defining stations (12 m) kept 210 mesh stations at $h$ = 1 m.
+
+**Evidence.** Kernel issue #175. In that mesh's `station_log`, only four stations
+were root, tip or rib; the other 206 were defining stations with no topology event.
+
+**Root cause.** `_anchor_stations` served two purposes: the section sample, which
+needs every defining station so cuts are placed on the loft as given, and the mesh
+anchors of (R9.2). For the mesh, a defining station where nothing starts or stops
+is only a sample of a smooth loft, but as an anchor it fixed the span spacing at
+the loft's own spacing.
+
+**Fix.** `_anchor_stations(geo, defining=False)` gives the mesh anchors: the root,
+the tip and the topology events (forced stations, ribs, region ends, web drops, key
+crossings). `mesh_stations` and the span grade use it, so both meshers are affected;
+the section sample keeps every defining station. The span sagitta (R9.15) still
+adds a station wherever the leading or trailing edge bows past the budget between
+two mesh stations.
+
+On PCHIP lofts the bow between knots stays under the budget: on a 12 m blade with
+exponential chord and twist laws sampled at 25 and 61 knots, it is 0.52 and 0.087
+of the budget, and the mesh at $h$ = 1 m has the same 16 stations as the linear loft.
+Knots sparse enough to bow past the budget are refused (`UnderSampledSpanLaw`).
+The consumer blade at $h$ = 1 m now has 22 mesh stations and 1,956 elements (from
+44,120 with BG-068 open, and 13,988 with BG-068 fixed).
+`tests/test_mesh_sizing_bg068.py::test_plain_defining_stations_are_not_mesh_anchors_bg069`.
+**Fixed.**

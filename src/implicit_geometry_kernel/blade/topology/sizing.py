@@ -86,6 +86,50 @@ def window_kappa(pts: np.ndarray, window: float) -> np.ndarray:
     return np.where(hi - lo > 1e-12, turn / span, 0.0)
 
 
+#: How fast the local edge may grow along a run, per metre of arc (graded sizing).
+GRADING = 0.25
+
+
+def graded_edge(pts: np.ndarray, h: float, chord: float | None) -> np.ndarray:
+    """Target edge at each point of an open run: ``h``, or the sagitta edge where shorter, graded.
+
+    On a skin run (``chord`` given) the local edge is the smaller of ``h`` and
+    ``sqrt(8 EPS_OVER_C c / kappa)``, with ``kappa`` from :func:`window_kappa`.
+    It then grows by at most :data:`GRADING` per metre of arc away from each
+    short edge, so a nose or trailing-edge corner refines its neighbourhood and
+    not the whole run. Both shell meshers use this rule.
+    """
+    pts = np.asarray(pts, float)
+    edge = np.full(len(pts), float(h))
+    if chord is None or chord <= 0.0 or len(pts) < 3:
+        return edge
+    seg = np.linalg.norm(np.diff(pts[:, :2], axis=0), axis=1)
+    kap = window_kappa(pts, KAPPA_WINDOW * float(chord))
+    with np.errstate(divide="ignore"):
+        sag = np.where(kap > KAPPA_FLOOR,
+                       np.sqrt(8.0 * EPS_OVER_C * float(chord) / np.maximum(kap, KAPPA_FLOOR)), np.inf)
+    edge = np.minimum(edge, sag)
+    for i in range(1, len(edge)):  # grade forwards, then backwards
+        edge[i] = min(edge[i], edge[i - 1] + GRADING * seg[i - 1])
+    for i in range(len(edge) - 2, -1, -1):
+        edge[i] = min(edge[i], edge[i + 1] + GRADING * seg[i])
+    return edge
+
+
+def edge_measure(pts: np.ndarray, h: float, chord: float | None) -> np.ndarray:
+    """``W`` at each point: how many :func:`graded_edge` edges fit from the run start to it.
+
+    ``W[-1]`` is the run's edge count before rounding; equal steps in ``W``
+    give the node spacing.
+    """
+    pts = np.asarray(pts, float)
+    if len(pts) < 2:
+        return np.zeros(len(pts))
+    seg = np.linalg.norm(np.diff(pts[:, :2], axis=0), axis=1)
+    density = 1.0 / graded_edge(pts, h, chord)
+    return np.concatenate([[0.0], np.cumsum(0.5 * (density[1:] + density[:-1]) * seg)])
+
+
 def resample_open_h(pts: np.ndarray, chord: float, t: float) -> np.ndarray:
     """Arc-length resample with local spacing ``≈ h``. Endpoints are kept."""
     pts = np.asarray(pts, float)

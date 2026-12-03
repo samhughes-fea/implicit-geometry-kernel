@@ -6,16 +6,17 @@
 [![python](https://img.shields.io/badge/python-3.11%20%7C%203.12%20%7C%203.13-blue)](pyproject.toml)
 [![licence](https://img.shields.io/badge/licence-MIT-green)](LICENSE)
 
-SDF geometry for aerofoil stations and span lofts — skins, webs, and caps —
-and the three products beam, thin-wall, and shell models consume.
+The geometry and discretisation source of truth for blades and wings: from
+parameters to a verified shell mesh, with its errors and derivatives stated.
 
 ![IEA 15 MW true-scale close-ups (root → tip)](examples/blade/08_reference_blades/figures/iea15/full_blade/closeups.png)
 
 This kernel is the source of truth for aerofoils, planform, the layout
 catalogue, gauges in metres, members, and span topology. Consuming tools read
 this geometry; they must not keep a parallel aerofoil, planform, or layout
-model. The kernel does not own constitutive plies, stiffness, loads, solvers,
-or a mesh driver.
+model. It ships the analysis shell mesh (linear and curved) with partition,
+thickness and owning-station data on every element. It does not own
+constitutive plies, stiffness, loads or solvers ([scope](SCOPE.md)).
 
 [Docs site](https://samhughes-fea.github.io/implicit-geometry-kernel/) (manual and API reference) · [Manual](docs/README.md) · [examples](examples/README.md) · [glossary](docs/glossary.md) · [frames](docs/frames/README.md#which-array) · [catalogue WX-Y-Z-NR](docs/blade/concepts/taxonomy.md)
 
@@ -23,9 +24,9 @@ or a mesh driver.
 
 ```bash
 # a release (recommended: pin the tag)
-pip install "implicit-geometry-kernel @ git+https://github.com/samhughes-fea/implicit-geometry-kernel@v0.9.5"
+pip install "implicit-geometry-kernel @ git+https://github.com/samhughes-fea/implicit-geometry-kernel@v0.9.7"
 # with plotting and spline extras
-pip install "implicit-geometry-kernel[plots,splines] @ git+https://github.com/samhughes-fea/implicit-geometry-kernel@v0.9.5"
+pip install "implicit-geometry-kernel[plots,splines] @ git+https://github.com/samhughes-fea/implicit-geometry-kernel@v0.9.7"
 # development, from a clone
 pip install -e ".[dev]"
 # the docs site locally (manual plus API reference)

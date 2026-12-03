@@ -1,4 +1,4 @@
-"""Prototype for decision 0024 (proposed): sections cut normal to a curved reference axis.
+"""Prototype for decision 0024: sections cut normal to a curved reference axis.
 
 Not production code: nothing in ``src/`` imports it and it adds no API. It measures,
 on a blade's outer mould line (OML), what changes if a section is cut in the plane

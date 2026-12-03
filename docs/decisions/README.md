@@ -29,4 +29,4 @@ new record that supersedes it; do not edit history.
 | [0021](0021-curved-second-order-shell-mesh.md) | The curved second-order shell mesh is an optional layer on the linear mesh | 2026-12-01 |
 | [0022](0022-frame-maps-of-vectors-are-geometry.md) | Frame maps of force and moment vectors are geometry; the kernel still computes no loads | 2026-12-03 |
 | [0023](0023-green-theorem-property-backend.md) | Green's theorem on tagged label boundaries is a second property-integration path (backend `"green"`) beside the quadtree; `"hybrid"` stays the default | 2026-12-03 |
-| [0024](0024-sections-normal-to-a-curved-axis.md) | **Proposed, not decided.** Sections may also be cut normal to a curved reference axis (opt in; the `z` plane stays the authored and default plane); frames are rotation-minimising plus the twist law | 2026-12-03 |
+| [0024](0024-sections-normal-to-a-curved-axis.md) | Sections may also be cut normal to a curved reference axis (opt in; the `z` plane stays the authored and default plane); frames are rotation-minimising plus the twist law | 2026-12-03 |

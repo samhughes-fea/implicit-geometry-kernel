@@ -1,10 +1,10 @@
 # 0024. Sections may be cut normal to a curved reference axis, with rotation-minimising frames
 
-**Status.** Proposed, 2026-12-03. Awaiting the maintainer's decision; nothing in
-`src/` has changed. The measurements below come from
+**Status.** Accepted, 2026-12-03 (maintainer: "Accept as drafted", which takes the
+recommended answer to each question at the end). The measurements below come from
 [`scripts/prototypes/curved_axis_cuts.py`](../../scripts/prototypes/curved_axis_cuts.py).
 
-**Proposed decision.**
+**Decision.**
 
 1. The plane a blade is *authored* in stays the plane of constant `z`. Stations,
    aerofoils, twist and offsets keep their meaning, `section_at(z)` keeps cutting
@@ -134,7 +134,7 @@ but it would put a second, unauthored twist law into the kernel, hence point 4.
   become a sweep along the axis in arc length `s`, and the shell mesh's `(t, z)`
   patches ([0015](0015-partition-mesher.md)) would become `(t, s)`. A much
   larger change, and no input in use needs it. Left for its own decision.
-- **Second cut, opt in, by re-slicing (proposed).** Exact for the loft as
+- **Second cut, opt in, by re-slicing (chosen).** Exact for the loft as
   authored, leaves the 2-D builder, the mesh and every default alone, and the
   prototype shows it reuses the builder unchanged.
 
@@ -193,7 +193,7 @@ is open, because its 4 to 8 % edgewise error is larger than what the normal cut
 corrects. So the pinch should be reopened before consumers adopt normal cuts
 (step 3 below), not before the kernel work.
 
-## If accepted, the work
+## The work
 
 1. **Axis.** A reference-axis object on the blade: C1 check of the offset law,
    arc length `s(z)` and its inverse, tangent and curvature from the law's own
@@ -212,11 +212,9 @@ corrects. So the pinch should be reopened before consumers adopt normal cuts
 
 Wave 2 of the direction review places this in 0.9.10 to 0.9.11.
 
-## Questions for the maintainer
+## Questions settled
 
-1. Accept the second, opt-in normal cut with `z` staying the authored and
-   default plane (recommended), or something else?
-2. Move `reference_axis_frames` to RMF + twist through a deprecation cycle
-   (recommended), or leave it projected and add the RMF frame beside it?
-3. Keep SO(3) log/exp to frame-valued inputs and leave the twist a scalar law
-   (recommended)?
+1. The normal cut is a second, opt-in cut; `z` stays the authored and default
+   plane.
+2. `reference_axis_frames` moves to RMF + twist through a deprecation cycle.
+3. SO(3) log/exp is kept to frame-valued inputs; the twist stays a scalar law.

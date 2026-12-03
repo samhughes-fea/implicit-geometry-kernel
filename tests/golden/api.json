@@ -221,6 +221,576 @@
   },
   "signature": "(index: 'int', frac: 'object', z0: 'float | None' = None, z1: 'float | None' = None, name: 'str' = '') -> None"
  },
+ "implicit_geometry_kernel.blade.Airfoil": {
+  "kind": "class",
+  "members": {
+   "blend": "",
+   "contour_points": "(self, n: 'int' = 161, spacing: 'str | None' = None) -> 'np.ndarray'",
+   "cst": "",
+   "cylinder_to_airfoil": "",
+   "ellipse": "",
+   "from_lednicer": "",
+   "from_selig": "",
+   "interpolate_by_thickness": "",
+   "max_thickness": "",
+   "naca4": "",
+   "naca5": "",
+   "naca6": "",
+   "surface": "(self, side: 'str', x_c: 'Union[float, np.ndarray]') -> 'np.ndarray'",
+   "thickness": "(self, x_c) -> 'np.ndarray'",
+   "to_sdf": "(self, *, chord: 'float' = 1.0, n: 'int' = 161, spacing: 'str | None' = None)",
+   "with_te_thickness": "(self, te: 'float', n: 'int' = 161, spacing: 'str | None' = None) -> \"'Airfoil'\"",
+   "with_thickness": "(self, t_c: 'float', n: 'int' = 161, spacing: 'str | None' = None) -> \"'Airfoil'\""
+  },
+  "signature": "(points: 'Sequence[Sequence[float]] | np.ndarray', name: 'str' = 'airfoil')"
+ },
+ "implicit_geometry_kernel.blade.Anchor": {
+  "kind": "class",
+  "members": {
+   "active": "(self, z: 'float') -> 'bool'",
+   "at": "(self, z: 'float') -> 'float'"
+  },
+  "signature": "(name: 'str', frac: 'object', z0: 'float | None' = None, z1: 'float | None' = None) -> None"
+ },
+ "implicit_geometry_kernel.blade.AxisFrames": {
+  "kind": "class",
+  "members": {},
+  "signature": "(z: 'np.ndarray', point: 'np.ndarray', frame: 'np.ndarray', kappa: 'np.ndarray', ds_dz: 'np.ndarray') -> None"
+ },
+ "implicit_geometry_kernel.blade.BladeConcept": {
+  "kind": "class",
+  "members": {
+   "from_key": "",
+   "region_graph": "(self, **kwargs)",
+   "to_geometry_kwargs": "(self, stations: 'Sequence[Station] | None' = None) -> 'dict'"
+  },
+  "signature": "(layout: 'LayoutInput', scheme: 'SpanwiseScheme' = SpanwiseScheme(transverse=(), stringers=(), ply_drops=(), tip_closure=None)) -> None"
+ },
+ "implicit_geometry_kernel.blade.BladeGeometry": {
+  "kind": "class",
+  "members": {
+   "cavity_sdf": "(self: 'LoftGeometry', meta: 'int' = 0)",
+   "concept": "",
+   "forced_stations": "(self) -> 'tuple[float, ...]'",
+   "from_concept": "",
+   "from_section": "",
+   "inputs": "",
+   "interpolate": "(self: 'LoftGeometry', z: 'float')",
+   "interpolate_many": "(self: 'LoftGeometry', zs) -> 'tuple'",
+   "key_points": "(self: 'LoftGeometry', z: 'float') -> 'dict[str, np.ndarray]'",
+   "named_edges": "(self: 'LoftGeometry', z: 'float')",
+   "oml_polyline": "(self: 'LoftGeometry', z: 'float') -> 'np.ndarray'",
+   "oml_polylines": "(self: 'LoftGeometry', zs) -> 'np.ndarray'",
+   "oml_sdf": "(self: 'LoftGeometry', meta: 'int' = 0)",
+   "query": "(self: 'LoftGeometry', points) -> 'dict[str, np.ndarray]'",
+   "section_at": "(self: 'LoftGeometry', z: 'float') -> 'SectionCut'",
+   "shell_graph": "(self: 'LoftGeometry', z: 'float', include_solids: 'bool' = True)",
+   "size_fields": "(self: 'LoftGeometry', points) -> 'dict[str, np.ndarray]'",
+   "snap_oml": "(self: 'LoftGeometry', points, solver=None)",
+   "snap_wall_mid": "(self: 'LoftGeometry', points, solver=None)",
+   "thickness_at": "(self: 'LoftGeometry', z, s) -> 'np.ndarray'",
+   "thickness_law": "(self: 'LoftGeometry')",
+   "tip_closure_thickness": "(self) -> 'float'",
+   "tip_closure_z": "",
+   "validate": "(self: 'LoftGeometry') -> 'list[str]'",
+   "wall_meta": "(self: 'LoftGeometry', table=None)",
+   "wall_mid_sdf": "(self: 'LoftGeometry', meta: 'int' = 0)",
+   "with_inputs": "(self, **changes: 'Any') -> \"'BladeGeometry'\"",
+   "write_mid_surfaces": "(self: 'LoftGeometry', path, n_span: 'int' = 41, n_chord: 'int' = 81, members=None, include_solids: 'bool' = False) -> 'str'",
+   "write_oml": "(self: 'LoftGeometry', path, n_span: 'int' = 41, n_chord: 'int' = 81) -> 'str'"
+  },
+  "signature": "(stations: 'Sequence[Station]', layout: 'str | SystemLayoutSpec | SectionLayout', skin_thickness: 'Thickness', spar_cap_thickness: 'Thickness | Sequence[float]' = 0.0, shear_web_thickness: 'Thickness | Sequence[float]' = 0.0, web_positions: 'Optional[SpanTable]' = None, web_offsets: 'Optional[Sequence[float]]' = None, n_airfoil_points: 'int' = 161, chord: 'Optional[SpanTable]' = None, twist: 'Optional[SpanTable]' = None, pitch_axis: 'Optional[Union[float, SpanTable]]' = None, offset: 'Optional[SpanTable]' = None, cap_windows: 'Optional[SpanTable]' = None, transverse: 'Sequence[TransverseMember]' = (), stringers: 'Sequence[Stringer]' = (), ply_drops: 'Sequence[PlyDrop]' = (), merge_cap_and_skin: 'bool' = False, region_graph=None, tip_closure: 'Optional[TipClosure]' = None, airfoil_morph: 'str' = 'auto', web_x_from_pitch: 'Optional[SpanTable]' = None, cap_x_from_pitch: 'Optional[SpanTable]' = None, twist_sense: 'str' = 'nose_up', cap_edge_reference: 'str' = 'midplane', web_tilt_deg: 'Optional[SpanTable]' = None, web_tilt_anchor: 'str' = 'chord', wall_reference: 'str' = 'mid', span_interp: 'str' = 'auto', span_sampling: 'str' = 'raise', span_rtol: 'float' = 0.005)"
+ },
+ "implicit_geometry_kernel.blade.CellPolygon": {
+  "kind": "class",
+  "members": {},
+  "signature": "(id: 'int', points: 'np.ndarray', area: 'float', wall_labels: 'Tuple[str, ...]') -> None"
+ },
+ "implicit_geometry_kernel.blade.FOOT_KINDS": {
+  "kind": "dict",
+  "signature": ""
+ },
+ "implicit_geometry_kernel.blade.GeometricIntegrals": {
+  "kind": "class",
+  "members": {},
+  "signature": "(area: 'float', centroid: 'tuple[float, float]', ixx: 'float', iyy: 'float', ixy: 'float', ixx_origin: 'float', iyy_origin: 'float', ixy_origin: 'float') -> None"
+ },
+ "implicit_geometry_kernel.blade.JointAngles": {
+  "kind": "class",
+  "members": {},
+  "signature": "(key: 'Tuple', member: 'str', end: 'int', z: 'np.ndarray', phi_deg: 'np.ndarray', dihedral_deg: 'np.ndarray', roll_deg: 'np.ndarray') -> None"
+ },
+ "implicit_geometry_kernel.blade.KINDS": {
+  "kind": "tuple",
+  "signature": ""
+ },
+ "implicit_geometry_kernel.blade.LockedLoftPlan": {
+  "kind": "class",
+  "members": {
+   "count_of": "(self, name: 'str') -> 'int'",
+   "from_graph": ""
+  },
+  "signature": "(names: 'Tuple[str, ...]', counts: 'Tuple[int, ...]', loop_names: 'Tuple[str, ...]', web_names: 'Tuple[str, ...]') -> None"
+ },
+ "implicit_geometry_kernel.blade.MidSegment": {
+  "kind": "class",
+  "members": {},
+  "signature": "(start: 'int', end: 'int', name: 'str', kind: 'str', layers: 'Tuple[str, ...]') -> None"
+ },
+ "implicit_geometry_kernel.blade.MidSurface": {
+  "kind": "class",
+  "members": {
+   "length": ""
+  },
+  "signature": "(points: 'np.ndarray', segments: 'Tuple[MidSegment, ...]', z: 'float' = 0.0) -> None"
+ },
+ "implicit_geometry_kernel.blade.PartitionEdge": {
+  "kind": "class",
+  "members": {},
+  "signature": "(z: 'float', name_a: 'str', name_b: 'str', point: 'np.ndarray') -> None"
+ },
+ "implicit_geometry_kernel.blade.PartitionPatch": {
+  "kind": "class",
+  "members": {
+   "area": "(self, z0: 'float | None' = None, z1: 'float | None' = None, *, order: 'int' = 4) -> 'float'",
+   "at": "(self, t: 'float', z: 'float') -> 'SurfacePoint'",
+   "closest": "(self, point: 'Sequence[float]', *, t0: 'float' = 0.5, z0: 'float | None' = None, tol: 'float' = 1e-12, max_iter: 'int' = 50) -> 'tuple[float, float, float]'",
+   "derivatives": "(self, t: 'float', z: 'float') -> 'dict[str, np.ndarray]'",
+   "derivatives_many": "(self, t, z) -> 'dict[str, np.ndarray]'",
+   "distance": "(self, point: 'Sequence[float]', *, t0: 'float' = 0.5, z0: 'float | None' = None) -> 'PatchDistance'",
+   "gauss_bonnet": "(self, z0: 'float | None' = None, z1: 'float | None' = None, *, order: 'int' = 6) -> 'float'",
+   "points": "(self, ts: 'Sequence[float]', z: 'float') -> 'np.ndarray'",
+   "sampling_ok": "",
+   "surface_many": "(self, t, z) -> 'dict[str, np.ndarray]'",
+   "tensors": "(self, t, z) -> 'SurfaceTensors'"
+  },
+  "signature": "(geo, name: 'str', zs: 'Sequence[float]', *, n_t: 'int' = 33, rtol: 'float' = 0.005, sampling: 'str' = 'raise', curvature_tol: 'float' = 1e-06, z_interp: 'str | None' = None) -> 'None'"
+ },
+ "implicit_geometry_kernel.blade.PatchDistance": {
+  "kind": "class",
+  "members": {},
+  "signature": "(phi: 'float', gradient: 'np.ndarray', hessian: 'np.ndarray', t: 'float', z: 'float') -> None"
+ },
+ "implicit_geometry_kernel.blade.PlyDrop": {
+  "kind": "class",
+  "members": {
+   "extra": "(self, z: 'float', s: 'float') -> 'float'",
+   "extra_many": "(self, z, s) -> 'np.ndarray'"
+  },
+  "signature": "(name: 'str', s0: 'float', s1: 'float', z0: 'float', z1: 'float', thickness: 'float', taper: 'float' = 0.05) -> None"
+ },
+ "implicit_geometry_kernel.blade.Region": {
+  "kind": "class",
+  "members": {},
+  "signature": "(name: 'str', start: 'str', end: 'str', is_cap: 'bool' = False, side: 'str' = 'suction', wrap: 'bool' = False) -> None"
+ },
+ "implicit_geometry_kernel.blade.SectionCut": {
+  "kind": "class",
+  "members": {
+   "key_points": "(self) -> 'dict[str, np.ndarray]'",
+   "mid_surface": "(self) -> \"'MidSurface'\"",
+   "place_host_xy": "(self, pts_B) -> 'np.ndarray'",
+   "shell_graph": "(self, include_solids: 'bool' = True) -> \"'ShellGraph'\"",
+   "to_blade": "(self, x, y) -> 'np.ndarray'",
+   "wall": "(self, label: 'str') -> 'SectionWall'",
+   "walls_of": "(self, kind: 'str') -> 'Tuple[SectionWall, ...]'"
+  },
+  "signature": "(z: 'float', chord: 'float', twist: 'float', pitch_axis: 'float', offset: 'Tuple[float, float]', layout: 'str', walls: 'Tuple[SectionWall, ...]', cells: 'Tuple[CellPolygon, ...]', dropped_webs: 'Tuple[str, ...]' = (), transverse: 'Tuple[TransverseMember, ...]' = (), stringers: 'Tuple[Stringer, ...]' = (), host: 'SectionMidlineHost | None' = None, scale: 'float' = 1.0, dropped_web_indices: 'Tuple[int, ...]' = (), station_webs: 'int' = 0, station_family: 'str' = '', tip_closure: 'Optional[TipClosure]' = None) -> None"
+ },
+ "implicit_geometry_kernel.blade.SectionSample": {
+  "kind": "class",
+  "members": {},
+  "signature": "(z: 'float', chord: 'float', twist: 'float', pivot_fraction: 'float', offset: 'tuple[float, float]', x: 'np.ndarray', upper: 'np.ndarray', lower: 'np.ndarray') -> None"
+ },
+ "implicit_geometry_kernel.blade.SectionSkeleton": {
+  "kind": "class",
+  "members": {
+   "by_key": "(self) -> 'dict'",
+   "of_class": "(self, name: 'str') -> 'Tuple[SkeletonNode, ...]'"
+  },
+  "signature": "(z: 'float', nodes: 'Tuple[SkeletonNode, ...]') -> None"
+ },
+ "implicit_geometry_kernel.blade.SectionWall": {
+  "kind": "class",
+  "members": {
+   "length": "",
+   "lookup_keys": "",
+   "region": "",
+   "xy": ""
+  },
+  "signature": "(label: 'str', kind: 'str', points: 'np.ndarray', thickness: 'float', side: 'Optional[str]' = None, bonds: 'Dict[str, Tuple[np.ndarray, np.ndarray]]' = <factory>) -> None"
+ },
+ "implicit_geometry_kernel.blade.ShearWeb": {
+  "kind": "class",
+  "members": {},
+  "signature": "(name: 'str', position: 'float', n: 'int' = 4) -> None"
+ },
+ "implicit_geometry_kernel.blade.ShellGraph": {
+  "kind": "class",
+  "members": {
+   "cap_sub_partitions": "(self)",
+   "closed_loop_chain": "(self, *, rel_tol: 'float' = 1e-06)",
+   "edge": "(self, name_a: 'str', name_b: 'str') -> 'PartitionEdge | None'",
+   "loop_polygon": "(self) -> 'np.ndarray'",
+   "offset_regions": "(self) -> 'Tuple'",
+   "partition_edges": "(self) -> 'Tuple[PartitionEdge, ...]'",
+   "runs": "(self) -> 'Tuple[ShellRun, ...]'",
+   "skeleton": "(self)",
+   "with_web_feet_on_loop": "(self) -> \"'ShellGraph'\""
+  },
+  "signature": "(z: 'float', loop: 'Tuple[ShellRun, ...]', webs: 'Tuple[ShellRun, ...]', faces: 'Tuple[ShellRun, ...]' = (), branches: 'Tuple[ShellRun, ...]' = (), solids: 'Tuple[ShellRun, ...]' = ()) -> None"
+ },
+ "implicit_geometry_kernel.blade.ShellRun": {
+  "kind": "class",
+  "members": {},
+  "signature": "(name: 'str', surface: 'str', kind: 'str', layers: 'Tuple[str, ...]', points: 'np.ndarray', thickness: 'float', requires_eccentricity: 'bool' = False, eccentricity_m: 'float' = 0.0, layer_thicknesses_m: 'Tuple[float, ...]' = (), skin_side: 'str | None' = None, reference_surface: 'str' = 'skin_mid') -> None"
+ },
+ "implicit_geometry_kernel.blade.ShellTopologyTemplate": {
+  "kind": "class",
+  "members": {
+   "from_region_graph": "",
+   "map_vertex": "(self, vid: 'ShellVertexId', other: \"'ShellTopologyTemplate'\") -> 'ShellVertexId'"
+  },
+  "signature": "(z: 'float', signature: 'tuple', loop: 'tuple[LoopBranch, ...]', webs: 'tuple[WebBranch, ...]', vertices: 'tuple[ShellVertexId, ...]', n_chord: 'int' = 2) -> None"
+ },
+ "implicit_geometry_kernel.blade.SkeletonCurve": {
+  "kind": "class",
+  "members": {},
+  "signature": "(key: 'Tuple', classes: 'frozenset', z: 'np.ndarray', points: 'np.ndarray', phi_deg: 'np.ndarray', starts: 'str', ends: 'str') -> None"
+ },
+ "implicit_geometry_kernel.blade.SkeletonNode": {
+  "kind": "class",
+  "members": {},
+  "signature": "(key: 'Tuple', classes: 'frozenset', point: 'np.ndarray', runs: 'Mapping[str, float]' = <factory>, phi_deg: 'float | None' = None) -> None"
+ },
+ "implicit_geometry_kernel.blade.SkinRegion": {
+  "kind": "class",
+  "members": {},
+  "signature": "(name: 'str', start: 'float', end: 'float', n: 'int' = 4) -> None"
+ },
+ "implicit_geometry_kernel.blade.SpanTable": {
+  "kind": "_UnionGenericAlias",
+  "signature": "(*args, **kwargs)"
+ },
+ "implicit_geometry_kernel.blade.SpanwiseScheme": {
+  "kind": "class",
+  "members": {},
+  "signature": "(transverse: 'tuple[TransverseMember, ...]' = (), stringers: 'tuple[Stringer, ...]' = (), ply_drops: 'tuple[PlyDrop, ...]' = (), tip_closure: 'TipClosure | None' = None) -> None"
+ },
+ "implicit_geometry_kernel.blade.Station": {
+  "kind": "class",
+  "members": {},
+  "signature": "(z: 'float', chord: 'float', airfoil: 'Airfoil', twist: 'float' = 0.0, pitch_axis: 'float' = 0.25, offset: 'Tuple[float, float]' = (0.0, 0.0)) -> None"
+ },
+ "implicit_geometry_kernel.blade.StationNetwork": {
+  "kind": "class",
+  "members": {
+   "loop_features": "",
+   "wall_meta_field": "(self) -> 'SDFNode'"
+  },
+  "signature": "(z: 'float', walls: 'tuple[WallBranch, ...]') -> None"
+ },
+ "implicit_geometry_kernel.blade.Stringer": {
+  "kind": "class",
+  "members": {},
+  "signature": "(name: 'str', position: 'float', thickness: 'float', depth: 'float', extent: 'Optional[Tuple[float, float]]' = None, side: 'str' = 'pressure', free_end: 'bool' = True, position_m: 'Optional[float]' = None, position_law: 'Optional[object]' = None, depth_law: 'Optional[object]' = None) -> None"
+ },
+ "implicit_geometry_kernel.blade.SurfacePoint": {
+  "kind": "class",
+  "members": {},
+  "signature": "(t: 'float', z: 'float', x: 'np.ndarray', x_t: 'np.ndarray', x_z: 'np.ndarray', normal: 'np.ndarray', k1: 'float', k2: 'float', d1: 'np.ndarray', d2: 'np.ndarray', theta: 'float', kind: 'str') -> None"
+ },
+ "implicit_geometry_kernel.blade.SurfaceTensors": {
+  "kind": "class",
+  "members": {
+   "area_ratio": "(self, zeta) -> 'np.ndarray'",
+   "normal_curvature": "(self, direction) -> 'np.ndarray'",
+   "offset": "(self, zeta) -> \"'SurfaceTensors'\""
+  },
+  "signature": "(t: 'np.ndarray', z: 'np.ndarray', x: 'np.ndarray', x_t: 'np.ndarray', x_z: 'np.ndarray', normal: 'np.ndarray', first: 'np.ndarray', second: 'np.ndarray', shape: 'np.ndarray', k1: 'np.ndarray', k2: 'np.ndarray', d1: 'np.ndarray', d2: 'np.ndarray', mean: 'np.ndarray', gaussian: 'np.ndarray', area_element: 'np.ndarray') -> None"
+ },
+ "implicit_geometry_kernel.blade.Thickness": {
+  "kind": "_UnionGenericAlias",
+  "signature": "(*args, **kwargs)"
+ },
+ "implicit_geometry_kernel.blade.TipClosure": {
+  "kind": "class",
+  "members": {},
+  "signature": "(name: 'str' = 'tip_closure', thickness: 'Optional[float]' = None, partition: 'str' = 'skin') -> None"
+ },
+ "implicit_geometry_kernel.blade.TopologyDiff": {
+  "kind": "class",
+  "members": {},
+  "signature": "(shared: 'Tuple[str, ...]', events: 'Tuple[TopologyEvent, ...]') -> None"
+ },
+ "implicit_geometry_kernel.blade.TopologyEvent": {
+  "kind": "class",
+  "members": {},
+  "signature": "(kind: 'str', name: 'str', side: 'str') -> None"
+ },
+ "implicit_geometry_kernel.blade.TransverseMember": {
+  "kind": "class",
+  "members": {},
+  "signature": "(name: 'str', z: 'float', thickness: 'float', region: 'str' = 'cavity') -> None"
+ },
+ "implicit_geometry_kernel.blade.WallBranch": {
+  "kind": "class",
+  "members": {
+   "feature_id": "",
+   "label": ""
+  },
+  "signature": "(spec: 'FeatureSpec', kind: 'str', points: 'np.ndarray', thickness: 'float', side: 'str | None' = None) -> None"
+ },
+ "implicit_geometry_kernel.blade.WallRegionGraph": {
+  "kind": "class",
+  "members": {
+   "evaluate_anchors": "(self, z: 'float') -> 'tuple[tuple[str, float], ...]'",
+   "from_section_layout": "",
+   "from_windio_structure": "",
+   "regions_at": "(self, z: 'float') -> 'tuple[Region, ...]'",
+   "signature_at": "(self, z: 'float', web_fracs: 'Sequence[float] | None' = None) -> 'tuple'",
+   "webs_at": "(self, z: 'float') -> 'tuple[WebMember, ...]'"
+  },
+  "signature": "(anchors: 'tuple[Anchor, ...]', regions: 'tuple[Region, ...]', webs: 'tuple[WebMember, ...]', te_arc: 'float' = 0.03, min_gap: 'float' = 0.002, cap_windows: 'tuple[tuple[float, float], ...]' = (), cap_placement: 'CapPlacementRule' = <factory>, cap_pad: 'float | None' = None) -> None"
+ },
+ "implicit_geometry_kernel.blade.WebMember": {
+  "kind": "class",
+  "members": {
+   "active": "(self, z: 'float') -> 'bool'",
+   "at": "(self, z: 'float') -> 'float'"
+  },
+  "signature": "(index: 'int', frac: 'object', z0: 'float | None' = None, z1: 'float | None' = None, name: 'str' = '') -> None"
+ },
+ "implicit_geometry_kernel.blade.ZonedShellTopology": {
+  "kind": "class",
+  "members": {},
+  "signature": "(templates: 'tuple[ShellTopologyTemplate, ...]', zones: 'tuple[slice, ...]') -> None"
+ },
+ "implicit_geometry_kernel.blade.available_parameters": {
+  "kind": "function",
+  "signature": "(geo: 'Any') -> 'list[str]'"
+ },
+ "implicit_geometry_kernel.blade.blade_family": {
+  "kind": "function",
+  "signature": "(geo: 'Any', name: 'str') -> 'Callable[[float], Any]'"
+ },
+ "implicit_geometry_kernel.blade.blade_skeleton": {
+  "kind": "function",
+  "signature": "(geo, zs: 'Iterable[float]') -> 'Tuple[SkeletonCurve, ...]'"
+ },
+ "implicit_geometry_kernel.blade.cap_chord_windows_from_windio_structure": {
+  "kind": "function",
+  "signature": "(structure: 'Mapping[str, Any]') -> 'tuple[tuple[float, float], ...]'"
+ },
+ "implicit_geometry_kernel.blade.cap_window_table_from_windio_structure": {
+  "kind": "function",
+  "signature": "(structure: 'Mapping[str, Any]', z_of_s: 'np.ndarray | Sequence | None' = None) -> 'tuple[np.ndarray, np.ndarray] | None'"
+ },
+ "implicit_geometry_kernel.blade.foot_sub_partitions": {
+  "kind": "function",
+  "signature": "(geo, kind: 'str', width: 'float', thickness: 'float | SpanLaw | ThicknessField', *, members: 'Sequence[str] | None' = None, side: 'str' = 'both', eccentricity: 'Tuple[float, float]' = (0.0, 0.0), layers: 'Tuple[str, ...]' = (), zs: 'Iterable[float] | None' = None) -> 'Tuple[SubPartition, ...]'"
+ },
+ "implicit_geometry_kernel.blade.geometric_integrals": {
+  "kind": "function",
+  "signature": "(source: 'SectionCut | list[SectionWall]') -> 'GeometricIntegrals'"
+ },
+ "implicit_geometry_kernel.blade.geometry_digest": {
+  "kind": "function",
+  "signature": "(geo, zs: 'Iterable[float]') -> 'str'"
+ },
+ "implicit_geometry_kernel.blade.joint_angles": {
+  "kind": "function",
+  "signature": "(geo, zs: 'Iterable[float] | None' = None) -> 'Tuple[JointAngles, ...]'"
+ },
+ "implicit_geometry_kernel.blade.joint_issues": {
+  "kind": "function",
+  "signature": "(angles: 'Sequence[JointAngles]', dihedral_range: 'Sequence[float]' = (30.0, 150.0)) -> 'list[str]'"
+ },
+ "implicit_geometry_kernel.blade.loft_mapped_strips": {
+  "kind": "function",
+  "signature": "(s0: 'Mapping[str, np.ndarray]', s1: 'Mapping[str, np.ndarray]', t0: 'ShellTopologyTemplate', t1: 'ShellTopologyTemplate', *, on_section=None, strip_log: 'list | None' = None, pairs: 'list | None' = None) -> 'list'"
+ },
+ "implicit_geometry_kernel.blade.nd_arc_to_chord_frac": {
+  "kind": "function",
+  "signature": "(s: 'float') -> 'float'"
+ },
+ "implicit_geometry_kernel.blade.parameter_value": {
+  "kind": "function",
+  "signature": "(geo: 'Any', name: 'str') -> 'float'"
+ },
+ "implicit_geometry_kernel.blade.partition_edge_curve": {
+  "kind": "function",
+  "signature": "(geo, name_a: 'str', name_b: 'str', zs) -> 'np.ndarray'"
+ },
+ "implicit_geometry_kernel.blade.place_station_keys": {
+  "kind": "function",
+  "signature": "(cut, graph: 'ShellGraph', region_graph: 'WallRegionGraph', z: 'float', te_blunt: 'bool | None' = None) -> 'dict[tuple[str, str], np.ndarray]'"
+ },
+ "implicit_geometry_kernel.blade.read_planform_csv": {
+  "kind": "function",
+  "signature": "(path, airfoil: 'Airfoil | None' = None, **blade_kw) -> 'BladeGeometry'"
+ },
+ "implicit_geometry_kernel.blade.reference_axis_frames": {
+  "kind": "function",
+  "signature": "(geo, zs: 'Sequence[float]', *, h: 'float | None' = None) -> 'AxisFrames'"
+ },
+ "implicit_geometry_kernel.blade.refine_section_samples": {
+  "kind": "function",
+  "signature": "(section: 'SectionCallable', z: 'Union[float, Sequence[float]]', tolerance: 'float', x: 'np.ndarray', *, knots: 'Sequence[float]' = (), probes: 'Sequence[float]' = (0.25, 0.5, 0.75), max_stations: 'int' = 2000) -> 'tuple[SectionSample, ...]'"
+ },
+ "implicit_geometry_kernel.blade.resample_locked": {
+  "kind": "function",
+  "signature": "(graph: 'ShellGraph', plan: 'LockedLoftPlan') -> 'Dict[str, np.ndarray]'"
+ },
+ "implicit_geometry_kernel.blade.rib_cell_polygons_from_samples": {
+  "kind": "function",
+  "signature": "(template: 'ShellTopologyTemplate', samples: 'Mapping[str, np.ndarray]', member: 'TransverseMember | str') -> 'list[tuple[str, np.ndarray]]'"
+ },
+ "implicit_geometry_kernel.blade.rib_face_polygons": {
+  "kind": "function",
+  "signature": "(geo, *, n_chord: 'int' = 12) -> 'list[tuple[str, np.ndarray]]'"
+ },
+ "implicit_geometry_kernel.blade.run_t": {
+  "kind": "function",
+  "signature": "(points: 'np.ndarray') -> 'np.ndarray'"
+ },
+ "implicit_geometry_kernel.blade.sample_region_polylines": {
+  "kind": "function",
+  "signature": "(cut, graph: 'ShellGraph', template: 'ShellTopologyTemplate', region_graph: 'WallRegionGraph', *, size_field: 'bool' = False) -> 'dict[str, np.ndarray]'"
+ },
+ "implicit_geometry_kernel.blade.section_at": {
+  "kind": "function",
+  "signature": "(stations: 'Sequence[Station]', z: 'float', layout, skin_thickness: 'Thickness', **options) -> 'SectionCut'"
+ },
+ "implicit_geometry_kernel.blade.section_skeleton": {
+  "kind": "function",
+  "signature": "(graph) -> 'SectionSkeleton'"
+ },
+ "implicit_geometry_kernel.blade.shared_loft_names": {
+  "kind": "function",
+  "signature": "(names_a, names_b) -> 'Tuple[str, ...]'"
+ },
+ "implicit_geometry_kernel.blade.shell_graph": {
+  "kind": "function",
+  "signature": "(cut: 'SectionCut', include_solids: 'bool' = True) -> 'ShellGraph'"
+ },
+ "implicit_geometry_kernel.blade.shell_loft_zones": {
+  "kind": "function",
+  "signature": "(graphs: 'Sequence[ShellGraph]') -> 'list[slice]'"
+ },
+ "implicit_geometry_kernel.blade.shell_strips_from_graph": {
+  "kind": "function",
+  "signature": "(cut: 'SectionCut')"
+ },
+ "implicit_geometry_kernel.blade.signatures_compatible": {
+  "kind": "function",
+  "signature": "(a, b) -> 'bool'"
+ },
+ "implicit_geometry_kernel.blade.station_network": {
+  "kind": "function",
+  "signature": "(cut: 'SectionCut', table: 'FeatureTable | None' = None) -> 'StationNetwork'"
+ },
+ "implicit_geometry_kernel.blade.station_network_from_meta": {
+  "kind": "function",
+  "signature": "(wall_mid: 'SDFNode', wall_meta: 'SDFNode', z: 'float', bounds: 'tuple[float, float, float, float]', table: 'FeatureTable', n: 'int' = 48) -> 'StationNetwork'"
+ },
+ "implicit_geometry_kernel.blade.tip_closure_polygons": {
+  "kind": "function",
+  "signature": "(geo, *, n_chord: 'int' = 12) -> 'list[tuple[str, np.ndarray]]'"
+ },
+ "implicit_geometry_kernel.blade.topology_diff": {
+  "kind": "function",
+  "signature": "(a: 'ShellGraph', b: 'ShellGraph') -> 'TopologyDiff'"
+ },
+ "implicit_geometry_kernel.blade.transverse_members_from_windio": {
+  "kind": "function",
+  "signature": "(structure: 'Mapping[str, Any]', z_of_s: 'np.ndarray | Sequence | None' = None) -> 'tuple[TransverseMember, ...]'"
+ },
+ "implicit_geometry_kernel.blade.wall_meta_from_cut": {
+  "kind": "function",
+  "signature": "(cut: 'SectionCut', table: 'FeatureTable | None' = None) -> 'tuple[SDFNode, FeatureTable]'"
+ },
+ "implicit_geometry_kernel.blade.web_position_table_from_windio_structure": {
+  "kind": "function",
+  "signature": "(structure: 'Mapping[str, Any]', z_of_s: 'np.ndarray | Sequence | None' = None) -> 'tuple[np.ndarray, np.ndarray] | None'"
+ },
+ "implicit_geometry_kernel.blade.web_positions_fn_from_windio_structure": {
+  "kind": "function",
+  "signature": "(structure: 'Mapping[str, Any]', z_of_s: 'np.ndarray | Sequence | None' = None) -> 'Callable[[float], tuple[float, ...]] | None'"
+ },
+ "implicit_geometry_kernel.blade.web_positions_from_windio_structure": {
+  "kind": "function",
+  "signature": "(structure: 'Mapping[str, Any]') -> 'tuple[float, ...] | None'"
+ },
+ "implicit_geometry_kernel.blade.web_span_windows_from_windio_structure": {
+  "kind": "function",
+  "signature": "(structure: 'Mapping[str, Any]', z_of_s: 'np.ndarray | Sequence | None' = None) -> 'tuple[tuple[float, float] | None, ...]'"
+ },
+ "implicit_geometry_kernel.blade.with_parameter": {
+  "kind": "function",
+  "signature": "(geo: 'Any', name: 'str', value: 'float') -> 'Any'"
+ },
+ "implicit_geometry_kernel.blade.write_windio": {
+  "kind": "function",
+  "signature": "(geo: 'BladeGeometry') -> 'dict[str, Any]'"
+ },
+ "implicit_geometry_kernel.blade.zone_region_graphs": {
+  "kind": "function",
+  "signature": "(templates: 'Sequence[ShellTopologyTemplate]') -> 'ZonedShellTopology'"
+ },
+ "implicit_geometry_kernel.catalogue.SYSTEM_TYPE_KEYS": {
+  "kind": "tuple",
+  "signature": ""
+ },
+ "implicit_geometry_kernel.catalogue.SYSTEM_TYPE_LAYOUT_KEYS": {
+  "kind": "tuple",
+  "signature": ""
+ },
+ "implicit_geometry_kernel.catalogue.StructuralFamily": {
+  "kind": "_LiteralGenericAlias",
+  "signature": "(*args, **kwargs)"
+ },
+ "implicit_geometry_kernel.catalogue.SystemLayoutSpec": {
+  "kind": "class",
+  "members": {},
+  "signature": "(key: 'str', n_cells: 'int', n_webs: 'int', has_spar_caps: 'bool', web_orientation: 'WebOrientation', web_positioning: 'WebPositioning', web_chord_fracs: 'tuple[float, ...]', spar_cap_positioning: \"Literal['max_thickness', 'fixed', 'box_spar', 'none']\", geometry_mode: \"Literal['multicell', 'zero_web_catalogue']\", structural_family: 'StructuralFamily' = 'D', description: 'str' = '', layout_key: 'str' = '', web_anchoring: 'WebAnchoring' = 'local_chord', n_ribs: 'int' = 0) -> None"
+ },
+ "implicit_geometry_kernel.catalogue.WebAnchoring": {
+  "kind": "_LiteralGenericAlias",
+  "signature": "(*args, **kwargs)"
+ },
+ "implicit_geometry_kernel.catalogue.WebOrientation": {
+  "kind": "_LiteralGenericAlias",
+  "signature": "(*args, **kwargs)"
+ },
+ "implicit_geometry_kernel.catalogue.WebPositioning": {
+  "kind": "_LiteralGenericAlias",
+  "signature": "(*args, **kwargs)"
+ },
+ "implicit_geometry_kernel.catalogue.effective_layout_for_web_count": {
+  "kind": "function",
+  "signature": "(layout: 'SystemLayoutSpec', n_webs: 'int') -> 'SystemLayoutSpec'"
+ },
+ "implicit_geometry_kernel.catalogue.family_min_webs": {
+  "kind": "function",
+  "signature": "(family: 'str') -> 'int'"
+ },
+ "implicit_geometry_kernel.catalogue.layout_without_spar_caps": {
+  "kind": "function",
+  "signature": "(layout: 'SystemLayoutSpec') -> 'SystemLayoutSpec'"
+ },
+ "implicit_geometry_kernel.catalogue.parse_structural_family": {
+  "kind": "function",
+  "signature": "(value: 'str | StructuralFamily') -> 'str'"
+ },
+ "implicit_geometry_kernel.catalogue.resolve_system_type": {
+  "kind": "function",
+  "signature": "(key: 'str') -> 'SystemLayoutSpec'"
+ },
+ "implicit_geometry_kernel.catalogue.step_down_cascade": {
+  "kind": "function",
+  "signature": "(layout: 'SystemLayoutSpec') -> 'tuple[str, ...]'"
+ },
  "implicit_geometry_kernel.contract.CellWallLoop": {
   "kind": "class",
   "members": {
@@ -252,9 +822,570 @@
   "members": {},
   "signature": "(host_label: 'str', points: 'NDArray[np.float64]', host_points: 'NDArray[np.float64]') -> None"
  },
+ "implicit_geometry_kernel.extract.classify_trailing_edge": {
+  "kind": "function",
+  "signature": "(ring_xy: 'Any', blunt_tol: 'float' = 0.0001) -> 'str'"
+ },
+ "implicit_geometry_kernel.extract.extract_zero_loops": {
+  "kind": "function",
+  "signature": "(field: 'SDFNode', z: 'float', bounds: 'tuple[float, float, float, float]', n: 'int' = 48, solver: 'GeometrySolver | None' = None) -> 'list[np.ndarray]'"
+ },
+ "implicit_geometry_kernel.extract.feature_curve": {
+  "kind": "function",
+  "signature": "(a: 'Any', b: 'Any', zs: 'ArrayLike', guess_xy: 'ArrayLike | None' = None, solver: 'GeometrySolver | None' = None) -> 'np.ndarray'"
+ },
+ "implicit_geometry_kernel.extract.locate_shell_vertex": {
+  "kind": "function",
+  "signature": "(geo: 'Any', vid: 'Any', zs: 'ArrayLike', n_chord: 'int' = 8) -> 'np.ndarray'"
+ },
+ "implicit_geometry_kernel.frames.CoordinateFrameTransforms": {
+  "kind": "class",
+  "members": {
+   "transform_forces_B_to_S": "(self, V_XB: 'Union[float, np.ndarray]', V_YB: 'Union[float, np.ndarray]' = 0.0, twist_deg: 'Union[float, np.ndarray]' = 0.0) -> 'Tuple[Union[float, np.ndarray], Union[float, np.ndarray]]'",
+   "transform_forces_S_to_B": "(self, V_XS: 'Union[float, np.ndarray]', V_YS: 'Union[float, np.ndarray]' = 0.0, twist_deg: 'Union[float, np.ndarray]' = 0.0) -> 'Tuple[Union[float, np.ndarray], Union[float, np.ndarray]]'",
+   "transform_moments_B_to_S": "(self, M_YB: 'Union[float, np.ndarray]', M_XB: 'Union[float, np.ndarray]' = 0.0, twist_deg: 'Union[float, np.ndarray]' = 0.0) -> 'Tuple[Union[float, np.ndarray], Union[float, np.ndarray]]'",
+   "transform_moments_S_to_B": "(self, M_YS: 'Union[float, np.ndarray]', M_XS: 'Union[float, np.ndarray]' = 0.0, twist_deg: 'Union[float, np.ndarray]' = 0.0) -> 'Tuple[Union[float, np.ndarray], Union[float, np.ndarray]]'",
+   "transform_second_moments_B_to_S": "(self, Ixx_B: 'Union[float, np.ndarray]', Iyy_B: 'Union[float, np.ndarray]', Ixy_B: 'Union[float, np.ndarray]' = 0.0, twist_deg: 'Union[float, np.ndarray]' = 0.0) -> 'Tuple[Union[float, np.ndarray], Union[float, np.ndarray], Union[float, np.ndarray]]'",
+   "transform_second_moments_S_to_B": "(self, Ixx_S: 'Union[float, np.ndarray]', Iyy_S: 'Union[float, np.ndarray]', Ixy_S: 'Union[float, np.ndarray]' = 0.0, twist_deg: 'Union[float, np.ndarray]' = 0.0) -> 'Tuple[Union[float, np.ndarray], Union[float, np.ndarray], Union[float, np.ndarray]]'",
+   "transform_thickness_B_to_Sprime": "(self, thickness_B: 'Union[float, np.ndarray]', twist_deg: 'Union[float, np.ndarray]') -> 'Union[float, np.ndarray]'",
+   "transform_thickness_Sprime_to_B": "(self, thickness_Sprime: 'Union[float, np.ndarray]', twist_deg: 'Union[float, np.ndarray]') -> 'Union[float, np.ndarray]'"
+  },
+  "signature": "(R: 'float' = 0.0, rR_grids: 'Optional[Union[np.ndarray, List[np.ndarray]]]' = None) -> None"
+ },
+ "implicit_geometry_kernel.frames.FRAME_B": {
+  "kind": "str",
+  "signature": ""
+ },
+ "implicit_geometry_kernel.frames.FRAME_C": {
+  "kind": "str",
+  "signature": ""
+ },
+ "implicit_geometry_kernel.frames.FRAME_E": {
+  "kind": "str",
+  "signature": ""
+ },
+ "implicit_geometry_kernel.frames.FRAME_ID_BY_LETTER": {
+  "kind": "dict",
+  "signature": ""
+ },
+ "implicit_geometry_kernel.frames.FRAME_M": {
+  "kind": "str",
+  "signature": ""
+ },
+ "implicit_geometry_kernel.frames.FRAME_R": {
+  "kind": "str",
+  "signature": ""
+ },
+ "implicit_geometry_kernel.frames.FRAME_S": {
+  "kind": "str",
+  "signature": ""
+ },
+ "implicit_geometry_kernel.frames.FRAME_SPRIME": {
+  "kind": "str",
+  "signature": ""
+ },
+ "implicit_geometry_kernel.frames.FRAME_TAGS": {
+  "kind": "tuple",
+  "signature": ""
+ },
+ "implicit_geometry_kernel.frames.FrameTag": {
+  "kind": "_LiteralGenericAlias",
+  "signature": "(*args, **kwargs)"
+ },
+ "implicit_geometry_kernel.frames.LETTER_BY_FRAME_ID": {
+  "kind": "dict",
+  "signature": ""
+ },
+ "implicit_geometry_kernel.frames.PIVOT_FRACTION_DEFAULT": {
+  "kind": "float",
+  "signature": ""
+ },
+ "implicit_geometry_kernel.frames.S_to_naca": {
+  "kind": "function",
+  "signature": "(pts_S: 'np.ndarray', chord_m: 'float', pivot_fraction: 'float' = 0.333) -> 'np.ndarray'"
+ },
+ "implicit_geometry_kernel.frames.TWISTED_PITCH_AXIS_BLADE_FRAME": {
+  "kind": "str",
+  "signature": ""
+ },
+ "implicit_geometry_kernel.frames.ZERO_TWIST_CENTROID_AXIS_STATION_FRAME": {
+  "kind": "str",
+  "signature": ""
+ },
+ "implicit_geometry_kernel.frames.ZERO_TWIST_PITCH_AXIS_STATION_FRAME": {
+  "kind": "str",
+  "signature": ""
+ },
+ "implicit_geometry_kernel.frames.blade_to_chord": {
+  "kind": "function",
+  "signature": "(pts_B: 'np.ndarray', twist_rad: 'float', chord_m: 'float', pivot_fraction: 'float' = 0.333) -> 'np.ndarray'"
+ },
+ "implicit_geometry_kernel.frames.chord_to_blade": {
+  "kind": "function",
+  "signature": "(verts_naca: 'np.ndarray', twist_rad: 'float', chord_m: 'float', pivot_fraction: 'float' = 0.333) -> 'np.ndarray'"
+ },
+ "implicit_geometry_kernel.frames.naca_to_S": {
+  "kind": "function",
+  "signature": "(verts_naca: 'np.ndarray', chord_m: 'float', pivot_fraction: 'float' = 0.333) -> 'np.ndarray'"
+ },
+ "implicit_geometry_kernel.frames.naca_to_twisted_pitch_axis_blade_frame": {
+  "kind": "function",
+  "signature": "(verts_naca: 'np.ndarray', twist_rad: 'float', chord_m: 'float', pivot_fraction: 'float' = 0.333) -> 'np.ndarray'"
+ },
+ "implicit_geometry_kernel.frames.naca_to_zero_twist_pitch_axis_station_frame": {
+  "kind": "function",
+  "signature": "(verts_naca: 'np.ndarray', chord_m: 'float', pivot_fraction: 'float' = 0.333) -> 'np.ndarray'"
+ },
+ "implicit_geometry_kernel.frames.rR_from_zL_scalars": {
+  "kind": "function",
+  "signature": "(zL: 'Union[float, np.ndarray]', *, R: 'float', L: 'float') -> 'Union[float, np.ndarray]'"
+ },
+ "implicit_geometry_kernel.frames.require_frame_tag": {
+  "kind": "function",
+  "signature": "(tag: 'str | None') -> 'FrameTag'"
+ },
+ "implicit_geometry_kernel.frames.rotate_B_to_S": {
+  "kind": "function",
+  "signature": "(pts_B: 'np.ndarray', twist_rad: 'float') -> 'np.ndarray'"
+ },
+ "implicit_geometry_kernel.frames.rotate_S_to_B": {
+  "kind": "function",
+  "signature": "(pts_S: 'np.ndarray', twist_rad: 'float') -> 'np.ndarray'"
+ },
+ "implicit_geometry_kernel.frames.rotate_S_to_B_swapped_order": {
+  "kind": "function",
+  "signature": "(pts_S: 'np.ndarray', twist_rad: 'float') -> 'np.ndarray'"
+ },
+ "implicit_geometry_kernel.frames.rotate_points_2d": {
+  "kind": "function",
+  "signature": "(points: 'np.ndarray', angle_deg: 'Union[float, np.ndarray]') -> 'np.ndarray'"
+ },
+ "implicit_geometry_kernel.frames.rotate_twisted_pitch_axis_blade_frame_to_zero_twist_pitch_axis_station_frame": {
+  "kind": "function",
+  "signature": "(pts_B: 'np.ndarray', twist_rad: 'float') -> 'np.ndarray'"
+ },
+ "implicit_geometry_kernel.frames.rotate_zero_twist_pitch_axis_station_frame_to_twisted_pitch_axis_blade_frame": {
+  "kind": "function",
+  "signature": "(pts_S: 'np.ndarray', twist_rad: 'float') -> 'np.ndarray'"
+ },
+ "implicit_geometry_kernel.frames.rotate_zero_twist_pitch_axis_station_frame_to_twisted_pitch_axis_blade_frame_swapped_order": {
+  "kind": "function",
+  "signature": "(pts_S: 'np.ndarray', twist_rad: 'float') -> 'np.ndarray'"
+ },
+ "implicit_geometry_kernel.frames.structural_product_moment": {
+  "kind": "function",
+  "signature": "(*, Ixy_B_geom: Union[float, numpy.ndarray], Ixx_B_geom: Union[float, numpy.ndarray], Iyy_B_geom: Union[float, numpy.ndarray], Ixx_B_structural: Union[float, numpy.ndarray], Iyy_B_structural: Union[float, numpy.ndarray]) -> numpy.ndarray"
+ },
+ "implicit_geometry_kernel.frames.transform_points_B_to_S": {
+  "kind": "function",
+  "signature": "(points: 'np.ndarray', twist_deg: 'Union[float, np.ndarray]') -> 'np.ndarray'"
+ },
+ "implicit_geometry_kernel.frames.transform_points_S_to_B": {
+  "kind": "function",
+  "signature": "(points: 'np.ndarray', twist_deg: 'Union[float, np.ndarray]') -> 'np.ndarray'"
+ },
+ "implicit_geometry_kernel.frames.transform_points_S_to_Sprime": {
+  "kind": "function",
+  "signature": "(points: 'np.ndarray', centroid_S: 'np.ndarray') -> 'np.ndarray'"
+ },
+ "implicit_geometry_kernel.frames.transform_points_Sprime_to_S": {
+  "kind": "function",
+  "signature": "(points: 'np.ndarray', centroid_S: 'np.ndarray') -> 'np.ndarray'"
+ },
+ "implicit_geometry_kernel.frames.transform_points_aerofoil_to_S": {
+  "kind": "function",
+  "signature": "(points: 'np.ndarray', pivot_xy: 'np.ndarray') -> 'np.ndarray'"
+ },
+ "implicit_geometry_kernel.frames.twisted_pitch_axis_blade_frame_to_naca": {
+  "kind": "function",
+  "signature": "(pts_B: 'np.ndarray', twist_rad: 'float', chord_m: 'float', pivot_fraction: 'float' = 0.333) -> 'np.ndarray'"
+ },
+ "implicit_geometry_kernel.frames.zero_twist_pitch_axis_station_frame_to_naca": {
+  "kind": "function",
+  "signature": "(pts_S: 'np.ndarray', chord_m: 'float', pivot_fraction: 'float' = 0.333) -> 'np.ndarray'"
+ },
  "implicit_geometry_kernel.geometric_integrals": {
   "kind": "function",
   "signature": "(source: 'SectionCut | list[SectionWall]') -> 'GeometricIntegrals'"
+ },
+ "implicit_geometry_kernel.integration.AreaMesh2D": {
+  "kind": "class",
+  "members": {},
+  "signature": "(fields: 'Mapping[str, FieldMesh2D]') -> None"
+ },
+ "implicit_geometry_kernel.integration.BoundaryPath": {
+  "kind": "class",
+  "members": {
+   "arcs": "",
+   "evaluate": "(self, segment: 'np.ndarray', u: 'np.ndarray', order: 'int' = 0) -> 'np.ndarray'",
+   "segments": "(self) -> 'int'"
+  },
+  "signature": "(family: 'OffsetFamily | None', arc: 'np.ndarray', p0: 'np.ndarray', p1: 'np.ndarray', s0: 'np.ndarray', s1: 'np.ndarray', depth: 'np.ndarray', *, rotation: 'float' = 0.0) -> 'None'"
+ },
+ "implicit_geometry_kernel.integration.BoundaryTagger": {
+  "kind": "class",
+  "members": {
+   "path": "(self, ring: 'ArrayLike', *, rotation: 'float' = 0.0) -> 'BoundaryPath'"
+  },
+  "signature": "(source: 'ArrayLike', offsets: 'Mapping[float, Sequence[ArrayLike]] | None' = None, *, corner_deg: 'float' = 30.0) -> 'None'"
+ },
+ "implicit_geometry_kernel.integration.ClosedSpline": {
+  "kind": "class",
+  "members": {
+   "evaluate": "(self, segment: 'np.ndarray', u: 'np.ndarray', order: 'int' = 0) -> 'np.ndarray'",
+   "segments": "(self) -> 'int'"
+  },
+  "signature": "(points: 'Sequence[Sequence[float]]', *, corner_deg: 'float' = 30.0) -> 'None'"
+ },
+ "implicit_geometry_kernel.integration.FieldMesh2D": {
+  "kind": "class",
+  "members": {},
+  "signature": "(mesh: 'QuadTreeMesh', contour: 'np.ndarray | None' = None, stats: 'dict[str, object]' = <factory>) -> None"
+ },
+ "implicit_geometry_kernel.integration.OffsetFamily": {
+  "kind": "class",
+  "members": {
+   "point": "(self, s: 'ArrayLike', depth: 'ArrayLike', order: 'int' = 0) -> 'np.ndarray'",
+   "project": "(self, points: 'ArrayLike') -> 'tuple[np.ndarray, np.ndarray]'"
+  },
+  "signature": "(points: 'ArrayLike', *, corner_deg: 'float' = 30.0) -> 'None'"
+ },
+ "implicit_geometry_kernel.integration.PhiSampler": {
+  "kind": "class",
+  "members": {},
+  "signature": "(*args, **kwargs)"
+ },
+ "implicit_geometry_kernel.integration.QuadCell": {
+  "kind": "class",
+  "members": {
+   "corners": "(self) -> 'np.ndarray'",
+   "height": "",
+   "is_leaf": "",
+   "width": ""
+  },
+  "signature": "(x_min: 'float', x_max: 'float', y_min: 'float', y_max: 'float', level: 'int' = 0, phi_corners: 'np.ndarray | None' = None, phi_fields: 'dict[str, np.ndarray] | None' = None, children: 'list[QuadCell]' = <factory>) -> None"
+ },
+ "implicit_geometry_kernel.integration.QuadTreeMesh": {
+  "kind": "class",
+  "members": {
+   "leaf_cells": "(self) -> 'list[QuadCell]'"
+  },
+  "signature": "(spec: 'QuadtreeSpec', roots: 'list[QuadCell]', refine_stats: 'dict[str, int]' = <factory>) -> None"
+ },
+ "implicit_geometry_kernel.integration.QuadTreeSpec": {
+  "kind": "class",
+  "members": {
+   "from_points": ""
+  },
+  "signature": "(x_min: 'float', x_max: 'float', y_min: 'float', y_max: 'float', max_depth: 'int' = 6, min_cell_size: 'float' = 0.005, refine_band: 'float' = 0.03, refine_band_scale: 'float' = 1.5, refine_probes: 'str' = 'minimal', max_cells: 'int' = 20000, square_cells: 'bool' = True, root_cell_size: 'float | None' = None, thin_band: 'bool' = False) -> None"
+ },
+ "implicit_geometry_kernel.integration.QuadtreeSpec": {
+  "kind": "class",
+  "members": {
+   "from_points": ""
+  },
+  "signature": "(x_min: 'float', x_max: 'float', y_min: 'float', y_max: 'float', max_depth: 'int' = 6, min_cell_size: 'float' = 0.005, refine_band: 'float' = 0.03, refine_band_scale: 'float' = 1.5, refine_probes: 'str' = 'minimal', max_cells: 'int' = 20000, square_cells: 'bool' = True, root_cell_size: 'float | None' = None, thin_band: 'bool' = False) -> None"
+ },
+ "implicit_geometry_kernel.integration.SecondMomentTensor": {
+  "kind": "class",
+  "members": {
+   "Ixx": "",
+   "Ixy": "",
+   "Iyy": "",
+   "angle": "",
+   "as_properties": "(self) -> 'dict[str, float]'",
+   "axes": "",
+   "from_properties": "",
+   "from_raw": "",
+   "principal": "",
+   "rotated": "(self, theta: 'float') -> \"'SecondMomentTensor'\""
+  },
+  "signature": "(area: 'float', centroid: 'np.ndarray', matrix: 'np.ndarray') -> None"
+ },
+ "implicit_geometry_kernel.integration.ThinWallTensors": {
+  "kind": "class",
+  "members": {},
+  "signature": "(tensor: 'SecondMomentTensor', enclosed_area: 'float', ds_over_t: 'float', bredt: 'float') -> None"
+ },
+ "implicit_geometry_kernel.integration.build_area_mesh_2d": {
+  "kind": "function",
+  "signature": "(phi_sampler: 'PhiSampler', spec: 'QuadtreeSpec') -> 'FieldMesh2D'"
+ },
+ "implicit_geometry_kernel.integration.build_area_meshes_2d": {
+  "kind": "function",
+  "signature": "(fields: 'Mapping[str, PhiSampler]', spec: 'QuadtreeSpec') -> 'AreaMesh2D'"
+ },
+ "implicit_geometry_kernel.integration.build_root_quadtree": {
+  "kind": "function",
+  "signature": "(spec: 'QuadtreeSpec', phi_sampler: 'PhiSampler') -> 'QuadTreeMesh'"
+ },
+ "implicit_geometry_kernel.integration.build_shared_quadtree": {
+  "kind": "function",
+  "signature": "(spec: 'QuadtreeSpec', samplers: 'dict[str, Any]', supports: 'dict[str, SupportBox] | None' = None, *, multi_sampler: 'Callable[[np.ndarray], dict[str, np.ndarray]] | None' = None) -> 'QuadTreeMesh'"
+ },
+ "implicit_geometry_kernel.integration.build_square_root_forest": {
+  "kind": "function",
+  "signature": "(spec: 'QuadtreeSpec', samplers: 'dict[str, Any]') -> 'QuadTreeMesh'"
+ },
+ "implicit_geometry_kernel.integration.contour_from_quadtree_marching_squares": {
+  "kind": "function",
+  "signature": "(leaves: 'list[QuadCell]', passes: 'int' = 2) -> 'np.ndarray'"
+ },
+ "implicit_geometry_kernel.integration.ensure_closed": {
+  "kind": "function",
+  "signature": "(points: 'np.ndarray') -> 'np.ndarray'"
+ },
+ "implicit_geometry_kernel.integration.exact_second_moments": {
+  "kind": "function",
+  "signature": "(loops: 'Sequence[Sequence[Sequence[float]]]', *, smooth: 'bool' = True, corner_deg: 'float' = 30.0) -> 'SecondMomentTensor'"
+ },
+ "implicit_geometry_kernel.integration.ring_sums_S": {
+  "kind": "function",
+  "signature": "(coords_S: numpy.ndarray) -> Tuple[float, ...]"
+ },
+ "implicit_geometry_kernel.integration.section_properties_S": {
+  "kind": "function",
+  "signature": "(poly_S: Any) -> Tuple[float, Tuple[float, float], float, float, float]"
+ },
+ "implicit_geometry_kernel.integration.section_properties_Sprime": {
+  "kind": "function",
+  "signature": "(poly_S: Any) -> Tuple[float, Tuple[float, float], float, float, float]"
+ },
+ "implicit_geometry_kernel.integration.section_properties_all_labels": {
+  "kind": "function",
+  "signature": "(mesh: 'QuadTreeMesh', phi_by_label: 'dict[str, np.ndarray]', labels: 'list[str]', *, samplers: 'dict[str, Callable[[np.ndarray], np.ndarray]] | None' = None) -> 'dict[str, dict[str, float]]'"
+ },
+ "implicit_geometry_kernel.integration.section_properties_from_quadtree": {
+  "kind": "function",
+  "signature": "(mesh: 'QuadTreeMesh', phi_by_label: 'dict[str, np.ndarray]', label: 'str', *, sampler: 'Callable[[np.ndarray], np.ndarray] | None' = None) -> 'dict[str, float]'"
+ },
+ "implicit_geometry_kernel.integration.smooth_contour": {
+  "kind": "function",
+  "signature": "(points: 'np.ndarray', passes: 'int' = 3) -> 'np.ndarray'"
+ },
+ "implicit_geometry_kernel.integration.summarize_quadtree": {
+  "kind": "function",
+  "signature": "(mesh: 'QuadTreeMesh') -> 'dict[str, object]'"
+ },
+ "implicit_geometry_kernel.integration.thin_wall_tensors": {
+  "kind": "function",
+  "signature": "(midline: 'Sequence[Sequence[float]]', thickness: 'Any', *, smooth: 'bool' = True) -> 'ThinWallTensors'"
+ },
+ "implicit_geometry_kernel.integration.validate_and_orient_polygon": {
+  "kind": "function",
+  "signature": "(poly: Any, allow_empty: bool = False) -> Any"
+ },
+ "implicit_geometry_kernel.mesh.HEALTH_CLASSES": {
+  "kind": "tuple",
+  "signature": ""
+ },
+ "implicit_geometry_kernel.mesh.HEALTH_CODES": {
+  "kind": "tuple",
+  "signature": ""
+ },
+ "implicit_geometry_kernel.mesh.HealthClass": {
+  "kind": "class",
+  "members": {},
+  "signature": "(code: 'str', layer: 'str', severity: 'str', scope: 'str', detector: 'str', doc: 'str', inspect: 'str' = '') -> None"
+ },
+ "implicit_geometry_kernel.mesh.HealthHit": {
+  "kind": "class",
+  "members": {},
+  "signature": "(code: 'str', severity: 'str', element: 'int' = -1, node: 'int' = -1, edge: 'int' = -1, region: 'str' = '', bay: 'int' = -1, constructor: 'str' = '', z0: 'float' = 0.0, z1: 'float' = 0.0, measure: 'float' = nan, threshold: 'float' = nan, detail: 'str' = '') -> None"
+ },
+ "implicit_geometry_kernel.mesh.HealthThresholds": {
+  "kind": "class",
+  "members": {},
+  "signature": "(angle: 'float' = 20.0, skew: 'float | None' = None, volume_ratio: 'float | None' = None, sagitta: 'float | None' = None, distance: 'float | None' = None, trailing_diagonal: 'float' = 0.001, trailing_edge: 'float' = 0.005, area_ratio: 'float' = 2.0, near_miss: 'float' = 1e-08, t_junction: 'float' = 1e-05, dihedral_fold: 'float' = 45.0, edge_over_target: 'float' = 1.5, sheet_gap: 'float' = 1e-06) -> None"
+ },
+ "implicit_geometry_kernel.mesh.MeshCheck": {
+  "kind": "class",
+  "members": {},
+  "signature": "(edge_over_s_max: 'float | None', quad_angle_min: 'float', open_edges: 'int', volume_ratio_max: 'float', skew_max: 'float', boundary_in_source: 'bool', hit_counts: 'dict[str, int]' = <factory>) -> None"
+ },
+ "implicit_geometry_kernel.mesh.MeshRecipe": {
+  "kind": "class",
+  "members": {},
+  "signature": "(tip_h_over_c: 'float | None', h: 'float | None', h_over_c: 'float | None', n_span: 'int | None', region_h: 'tuple[tuple[str, float], ...]', refine: 'tuple[tuple[float, float, float], ...]', edge: 'tuple[float, ...]', junction_refine: 'float | None' = None, section_curve: 'str' = 'polyline') -> None"
+ },
+ "implicit_geometry_kernel.mesh.MeshRunQuality": {
+  "kind": "class",
+  "members": {},
+  "signature": "(partition: 'str', n: 'int', aspect_min: 'float', aspect_max: 'float', jacobian_min: 'float', jacobian_max: 'float', inverted: 'int', skew_min: 'float' = 0.0, skew_max: 'float' = 0.0, angle_min: 'float' = 0.0, angle_max: 'float' = 0.0, volume_ratio_max: 'float' = 1.0, warp_max: 'float' = 0.0) -> None"
+ },
+ "implicit_geometry_kernel.mesh.QuadraticShellMesh": {
+  "kind": "class",
+  "members": {
+   "bay": "",
+   "constructor": "",
+   "digest": "(self) -> 'str'",
+   "eccentricity": "",
+   "edge_use": "(self) -> 'dict[tuple[int, int], int]'",
+   "element_type": "",
+   "geometry_digest": "",
+   "layer_thicknesses": "",
+   "layers": "",
+   "n_linear": "",
+   "name": "",
+   "partition": "",
+   "provenance": "(self) -> 'dict'",
+   "quads": "",
+   "skeleton": "",
+   "stations": "",
+   "surface": "",
+   "thickness": "",
+   "triangles": ""
+  },
+  "signature": "(linear: 'ShellMesh', nodes: 'np.ndarray', elements: 'tuple[tuple[int, ...], ...]', mid_edge: 'np.ndarray', mid_method: 'tuple[str, ...]', mid_offset: 'np.ndarray' = <factory>) -> None"
+ },
+ "implicit_geometry_kernel.mesh.ShellMesh": {
+  "kind": "class",
+  "members": {
+   "digest": "(self) -> 'str'",
+   "edge_use": "(self) -> 'dict[tuple[int, int], int]'",
+   "polygons": "",
+   "provenance": "(self) -> 'dict'",
+   "quads": "",
+   "triangles": ""
+  },
+  "signature": "(nodes: 'np.ndarray', elements: 'tuple[tuple[int, ...], ...]', name: 'tuple[str, ...]', surface: 'tuple[str, ...]', partition: 'tuple[str, ...]', thickness: 'np.ndarray', eccentricity: 'np.ndarray', layers: 'tuple[tuple[str, ...], ...]', layer_thicknesses: 'tuple[tuple[float, ...], ...]', stations: 'tuple[float, ...]' = (), quality: 'tuple[MeshRunQuality, ...]' = (), recipe: 'MeshRecipe | None' = None, element_quality: 'np.ndarray' = <factory>, n_source: 'int' = 0, bay: 'tuple[int, ...]' = (), z0: 'tuple[float, ...]' = (), z1: 'tuple[float, ...]' = (), constructor: 'tuple[str, ...]' = (), n0: 'tuple[int, ...]' = (), n1: 'tuple[int, ...]' = (), flipped: 'tuple[int, ...]' = (), node_origin: 'tuple[str, ...]' = (), section_distance: 'np.ndarray' = <factory>, valence: 'tuple[int, ...]' = (), edges: 'np.ndarray' = <factory>, loops: 'tuple' = (), counts: 'tuple' = (), station_log: 'tuple' = (), strips: 'tuple' = (), near_miss: 'tuple' = (), junctions: 'tuple' = (), valence_defects: 'tuple[int, ...]' = (), edge_sagitta: 'dict' = <factory>, corners: 'np.ndarray' = <factory>, diagonal_min: 'tuple[float, ...]' = (), skeleton: 'tuple[SkeletonLine, ...]' = (), geometry_digest: 'str' = '') -> None"
+ },
+ "implicit_geometry_kernel.mesh.SubPartitionAssignment": {
+  "kind": "class",
+  "members": {},
+  "signature": "(band: 'np.ndarray', thickness: 'np.ndarray', eccentricity: 'np.ndarray', straddles: 'np.ndarray') -> None"
+ },
+ "implicit_geometry_kernel.mesh.assign_sub_partitions": {
+  "kind": "function",
+  "signature": "(mesh, geo, subs: 'Sequence[Any]', thickness: 'np.ndarray | None' = None) -> 'SubPartitionAssignment'"
+ },
+ "implicit_geometry_kernel.mesh.diff_study_folders": {
+  "kind": "function",
+  "signature": "(before: 'Path | str', after: 'Path | str') -> 'dict'"
+ },
+ "implicit_geometry_kernel.mesh.mesh_check": {
+  "kind": "function",
+  "signature": "(mesh) -> 'MeshCheck'"
+ },
+ "implicit_geometry_kernel.mesh.mesh_failures": {
+  "kind": "function",
+  "signature": "(mesh, *, angle: 'float' = 20.0, skew: 'float | None' = None, volume_ratio: 'float | None' = None, sagitta: 'float | None' = None, distance: 'float | None' = None) -> 'list[dict]'"
+ },
+ "implicit_geometry_kernel.mesh.mesh_quality": {
+  "kind": "function",
+  "signature": "(nodes: 'np.ndarray', elements: 'Sequence[Sequence[int]]', partition: 'Sequence[str]', thickness: 'Sequence[float] | None' = None) -> 'tuple[MeshRunQuality, ...]'"
+ },
+ "implicit_geometry_kernel.mesh.mesh_stations": {
+  "kind": "function",
+  "signature": "(geo, n_span: 'int | None' = None, *, h: 'float | None' = None, h_over_c: 'float | None' = None, refine: 'Sequence[tuple[float, float, float]]' = ()) -> 'tuple[float, ...]'"
+ },
+ "implicit_geometry_kernel.mesh.off_root_open_edges": {
+  "kind": "function",
+  "signature": "(mesh, edges: 'np.ndarray | None' = None) -> 'tuple[dict, ...]'"
+ },
+ "implicit_geometry_kernel.mesh.polygon_mesh_ring": {
+  "kind": "function",
+  "signature": "(*args, **kwargs)"
+ },
+ "implicit_geometry_kernel.mesh.quadratic_shell_mesh": {
+  "kind": "function",
+  "signature": "(mesh: 'ShellMesh', geo, *, n_t: 'int' = 33, tol: 'float' = 1e-06) -> 'QuadraticShellMesh'"
+ },
+ "implicit_geometry_kernel.mesh.run_mesh_health": {
+  "kind": "function",
+  "signature": "(mesh, thresholds: 'HealthThresholds | None' = None, *, include_geometry: 'bool' = True, **overrides) -> 'tuple[HealthHit, ...]'"
+ },
+ "implicit_geometry_kernel.mesh.shell_mesh": {
+  "kind": "function",
+  "signature": "(geo, n_span: 'int | None' = None, *, h: 'float | None' = None, h_over_c: 'float | None' = None, n_chord: 'int' = 8, zs: 'Sequence[float] | None' = None, polygon_size: 'float | None' = None, region_h: 'Mapping[str, float] | None' = None, refine: 'Sequence[tuple[float, float, float]]' = (), method: 'str' = 'auto', sub_partitions: 'Sequence[Any]' = (), strict: 'bool' = False, junction_refine: 'float | None' = None, section_curve: 'str' = 'polyline', section_rtol: 'float' = 0.001, section_sampling: 'str' = 'raise') -> 'ShellMesh'"
+ },
+ "implicit_geometry_kernel.mesh.trailing_face_failures": {
+  "kind": "function",
+  "signature": "(mesh, *, angle: 'float' = 20.0, diagonal: 'float' = 0.001, edge: 'float' = 0.005) -> 'list[dict]'"
+ },
+ "implicit_geometry_kernel.mesh.transition_band_failures": {
+  "kind": "function",
+  "signature": "(mesh, *, angle: 'float' = 20.0, area_ratio: 'float' = 2.0) -> 'list[dict]'"
+ },
+ "implicit_geometry_kernel.mesh.write_mesh_tables": {
+  "kind": "function",
+  "signature": "(mesh, directory) -> 'Path'"
+ },
+ "implicit_geometry_kernel.mesh.write_vtk": {
+  "kind": "function",
+  "signature": "(mesh: 'ShellMesh', path: 'str | Path', title: 'str' = 'shell mesh') -> 'tuple[str, ...]'"
+ },
+ "implicit_geometry_kernel.mesh.write_vtu": {
+  "kind": "function",
+  "signature": "(mesh: 'ShellMesh | QuadraticShellMesh', path: 'str | Path') -> 'tuple[str, ...]'"
+ },
+ "implicit_geometry_kernel.plotting.LOOP_STYLES": {
+  "kind": "tuple",
+  "signature": ""
+ },
+ "implicit_geometry_kernel.plotting.RETRO_PANELS": {
+  "kind": "tuple",
+  "signature": ""
+ },
+ "implicit_geometry_kernel.plotting.apply_structural_section_axes": {
+  "kind": "function",
+  "signature": "(ax, *, invert_horizontal: 'bool' = True, xlabel: 'str | None' = None, ylabel: 'str | None' = None) -> 'None'"
+ },
+ "implicit_geometry_kernel.plotting.draw_cell_wall_loops_dashed": {
+  "kind": "function",
+  "signature": "(ax: 'Any', loops: 'Sequence[Any]', *, lw: 'float' = 1.35) -> 'list[Line2D]'"
+ },
+ "implicit_geometry_kernel.plotting.draw_cell_wall_loops_filled": {
+  "kind": "function",
+  "signature": "(ax: 'Any', strips: 'Sequence[Any]', loops: 'Sequence[Any]') -> 'None'"
+ },
+ "implicit_geometry_kernel.plotting.draw_component_midlines": {
+  "kind": "function",
+  "signature": "(ax: 'Any', strips: 'Sequence[Any]') -> 'list[Line2D]'"
+ },
+ "implicit_geometry_kernel.plotting.draw_section_sdf_panel": {
+  "kind": "function",
+  "signature": "(ax_geom: 'Any', section: 'Any', airfoil: 'Any', twist_rad: 'float') -> 'None'"
+ },
+ "implicit_geometry_kernel.plotting.fit_square_section_axes": {
+  "kind": "function",
+  "signature": "(ax, *, pad_frac: 'float' = 0.08, box_aspect: 'float | None' = 1.0) -> 'None'"
+ },
+ "implicit_geometry_kernel.plotting.panel_colour": {
+  "kind": "function",
+  "signature": "(role: 'str') -> 'str'"
+ },
+ "implicit_geometry_kernel.plotting.plot_sdf_field": {
+  "kind": "function",
+  "signature": "(phi, grid, ax=None, title='SDF field', colorbar=True, contour_zero=True, cmap=None, vmax=None, *, distance_bands: 'bool' = True, band_count: 'int' = 8, twist_rad: 'float' = 0.0, chord_m: 'float | None' = None, structural_axes: 'bool' = True, airfoil=None, sdf_callable=None, nx: 'int | None' = None, ny: 'int | None' = None)"
+ },
+ "implicit_geometry_kernel.plotting.plot_section": {
+  "kind": "function",
+  "signature": "(section_geometry, grid, ax=None, alpha=0.45, show_airfoil=False, title='Blade section geometry', show_legend=True, eval_cache: 'SectionEvalCache | None' = None, *, auto_limits: 'bool' = False, limit_pad_frac: 'float' = 0.06, linewidths: 'float' = 1.0, core_alpha: 'float | None' = None, omit_cores: 'bool' = False, axes_mode: 'str' = 'structural', chord: 'float | None' = None)"
+ },
+ "implicit_geometry_kernel.plotting.plot_section_from_mesh": {
+  "kind": "function",
+  "signature": "(mesh, labels=None, ax=None, *, alpha=0.45, title='Blade section geometry', show_legend=True, color_fn=<function _component_color>, airfoil_vertices=None, structural_axes: 'bool' = True, twist_rad: 'float | None' = None, chord_m: 'float | None' = None, section=None)"
+ },
+ "implicit_geometry_kernel.plotting.plot_section_hybrid": {
+  "kind": "function",
+  "signature": "(section, residual_mesh=None, ax=None, *, alpha=0.45, core_alpha: 'float | None' = None, omit_cores: 'bool' = False, title='Blade section geometry (hybrid)', show_legend=True, color_fn=<function _component_color>, structural_axes: 'bool' = True, twist_rad: 'float | None' = None, chord_m: 'float | None' = None)"
+ },
+ "implicit_geometry_kernel.plotting.plot_section_with_cell_wall_loops": {
+  "kind": "function",
+  "signature": "(section: 'Any', grid: 'Any', strips: 'Sequence[Any]', loops: 'Sequence[Any]', ax: 'Any' = None, *, title: 'str' = '', **plot_section_kwargs: 'Any') -> 'Any'"
+ },
+ "implicit_geometry_kernel.plotting.plot_section_with_quadtree": {
+  "kind": "function",
+  "signature": "(mesh, labels=None, *, title='Blade section geometry', mesh_title=None, alpha=0.45, show_legend=True, color_fn=<function _component_color>, airfoil_vertices=None, figsize=(20, 6), section=None, twist_rad: 'float | None' = None, chord_m: 'float | None' = None)"
+ },
+ "implicit_geometry_kernel.plotting.plot_shell_midline_strip_topology": {
+  "kind": "function",
+  "signature": "(strips: 'Sequence[ShellMidlineStrip]', *, ax: 'Any | None' = None, title: 'str' = 'Shell midline strip topology', kind_colour: 'dict[str, str] | None' = None, figsize: 'tuple[float, float]' = (8.0, 6.0)) -> 'tuple[Any, Any]'"
+ },
+ "implicit_geometry_kernel.plotting.taxonomy_plot_caption": {
+  "kind": "function",
+  "signature": "(layout_key: 'str', layout: 'Any') -> 'str'"
  },
  "implicit_geometry_kernel.read_planform_csv": {
   "kind": "function",
@@ -267,6 +1398,554 @@
  "implicit_geometry_kernel.rib_face_polygons": {
   "kind": "function",
   "signature": "(geo, *, n_chord: 'int' = 12) -> 'list[tuple[str, np.ndarray]]'"
+ },
+ "implicit_geometry_kernel.sdf.AirfoilSDF": {
+  "kind": "class",
+  "members": {
+   "camber_line": "(self, n_points=100)",
+   "from_airfoil": "",
+   "from_array": "",
+   "from_dat": "",
+   "from_naca": "",
+   "from_naca_series": "",
+   "from_surface_graphs": "",
+   "leading_edge": "",
+   "lower_surface": "(self)",
+   "normalise": "(self)",
+   "rotate": "(self, angle)",
+   "scale": "(self, new_chord)",
+   "thickness_distribution": "(self, n_points=100)",
+   "trailing_edge": "",
+   "translate": "(self, dx, dy)",
+   "upper_surface": "(self)",
+   "vertices": ""
+  },
+  "signature": "(vertices, chord=None)"
+ },
+ "implicit_geometry_kernel.sdf.Box": {
+  "kind": "class",
+  "members": {},
+  "signature": "(cx: 'float' = 0.0, cy: 'float' = 0.0, half_w: 'float' = 1.0, half_h: 'float' = 0.5) -> None"
+ },
+ "implicit_geometry_kernel.sdf.CallableField": {
+  "kind": "class",
+  "members": {},
+  "signature": "(key: 'str', fn: 'Any') -> None"
+ },
+ "implicit_geometry_kernel.sdf.Capsule": {
+  "kind": "class",
+  "members": {},
+  "signature": "(ax: 'float', ay: 'float', bx: 'float', by: 'float', r: 'float') -> None"
+ },
+ "implicit_geometry_kernel.sdf.Circle": {
+  "kind": "class",
+  "members": {},
+  "signature": "(cx: 'float' = 0.0, cy: 'float' = 0.0, r: 'float' = 1.0) -> None"
+ },
+ "implicit_geometry_kernel.sdf.ComplementNode": {
+  "kind": "class",
+  "members": {
+   "children": "(self) -> 'tuple[SDFNode, ...]'"
+  },
+  "signature": "(node: 'SDFNode') -> 'None'"
+ },
+ "implicit_geometry_kernel.sdf.CurveDistance": {
+  "kind": "class",
+  "members": {},
+  "signature": "(phi: 'float', gradient: 'np.ndarray', hessian: 'np.ndarray', s: 'float', foot: 'np.ndarray', curvature: 'float') -> None"
+ },
+ "implicit_geometry_kernel.sdf.CurveSampling": {
+  "kind": "class",
+  "members": {
+   "ok": "",
+   "worst": ""
+  },
+  "signature": "(s: 'np.ndarray', loo_error: 'np.ndarray', tolerance: 'float') -> None"
+ },
+ "implicit_geometry_kernel.sdf.Expr": {
+  "kind": "class",
+  "members": {
+   "bbox": "(self) -> 'Optional[BBox]'"
+  },
+  "signature": "() -> None"
+ },
+ "implicit_geometry_kernel.sdf.FeatureKind": {
+  "kind": "class",
+  "members": {},
+  "signature": "(*values)"
+ },
+ "implicit_geometry_kernel.sdf.FeatureSpec": {
+  "kind": "class",
+  "members": {},
+  "signature": "(id: 'int', name: 'str', kind: 'str' = 'skin', priority: 'int' = 0) -> None"
+ },
+ "implicit_geometry_kernel.sdf.FeatureTable": {
+  "kind": "class",
+  "members": {
+   "add": "(self, name: 'str', kind: 'str' = 'skin', priority: 'int | None' = None) -> 'FeatureSpec'",
+   "by_name": "(self, name: 'str') -> 'FeatureSpec'"
+  },
+  "signature": "(_specs: 'list[FeatureSpec]' = <factory>, _by_name: 'dict[str, FeatureSpec]' = <factory>) -> None"
+ },
+ "implicit_geometry_kernel.sdf.FieldSample": {
+  "kind": "class",
+  "members": {},
+  "signature": "(phi: 'np.ndarray', meta: 'np.ndarray') -> None"
+ },
+ "implicit_geometry_kernel.sdf.GeometrySolver": {
+  "kind": "class",
+  "members": {
+   "gradient": "(self, field: 'SDFNode', pts: 'np.ndarray', plane: 'bool' = True) -> 'np.ndarray'",
+   "intersect": "(self, a: 'SDFNode', b: 'SDFNode', pts: 'np.ndarray') -> 'SolveResult'",
+   "project": "(self, field: 'SDFNode', pts: 'np.ndarray', plane: 'bool' = True) -> 'SolveResult'",
+   "zero_along": "(self, field: 'SDFNode', pts: 'np.ndarray', dirs: 'np.ndarray', slope: 'np.ndarray') -> 'SolveResult'"
+  },
+  "signature": "(tolerance: 'float' = 1e-06, max_step: 'float' = 0.02, iterations: 'int' = 12, eps: 'float' = 1e-06) -> None"
+ },
+ "implicit_geometry_kernel.sdf.HalfPlane": {
+  "kind": "class",
+  "members": {},
+  "signature": "(nx: 'float' = 0.0, ny: 'float' = 1.0, d: 'float' = 0.0) -> None"
+ },
+ "implicit_geometry_kernel.sdf.Intersect": {
+  "kind": "class",
+  "members": {
+   "children": "(self)"
+  },
+  "signature": "(left: 'Expr', right: 'Expr') -> None"
+ },
+ "implicit_geometry_kernel.sdf.LawOffsetNode": {
+  "kind": "class",
+  "members": {
+   "children": "(self) -> 'tuple[SDFNode, ...]'"
+  },
+  "signature": "(node: 'SDFNode', law: 'SpanFunction', scale: 'float' = 1.0) -> 'None'"
+ },
+ "implicit_geometry_kernel.sdf.LoftedPolygonSDF": {
+  "kind": "class",
+  "members": {
+   "accel_at": "(self, z: 'float') -> 'dict | None'",
+   "bvh": "",
+   "polygon_at": "(self, z: 'float') -> 'np.ndarray'"
+  },
+  "signature": "(provider: 'SectionPolygon', meta: 'int' = -1, cache_size: 'int' = 4096, accelerate: 'bool' = True) -> 'None'"
+ },
+ "implicit_geometry_kernel.sdf.MaxNode": {
+  "kind": "class",
+  "members": {
+   "children": "(self) -> 'tuple[SDFNode, ...]'"
+  },
+  "signature": "(*nodes: 'SDFNode', meta_from: 'int | None' = None) -> 'None'"
+ },
+ "implicit_geometry_kernel.sdf.NO_FEATURE": {
+  "kind": "int",
+  "signature": ""
+ },
+ "implicit_geometry_kernel.sdf.Offset": {
+  "kind": "class",
+  "members": {
+   "children": "(self)"
+  },
+  "signature": "(base: 'Expr', amount: 'float') -> None"
+ },
+ "implicit_geometry_kernel.sdf.OrientedBox": {
+  "kind": "class",
+  "members": {},
+  "signature": "(cx: 'float' = 0.0, cy: 'float' = 0.0, half_w: 'float' = 1.0, half_h: 'float' = 0.5, angle: 'float' = 0.0) -> None"
+ },
+ "implicit_geometry_kernel.sdf.Polygon": {
+  "kind": "class",
+  "members": {},
+  "signature": "(vertices: 'Tuple[Tuple[float, float], ...]') -> None"
+ },
+ "implicit_geometry_kernel.sdf.PriorityUnionNode": {
+  "kind": "class",
+  "members": {
+   "children": "(self) -> 'tuple[SDFNode, ...]'"
+  },
+  "signature": "(nodes: 'Sequence[SDFNode]', priorities: 'Sequence[int]') -> 'None'"
+ },
+ "implicit_geometry_kernel.sdf.Rotate": {
+  "kind": "class",
+  "members": {
+   "children": "(self)"
+  },
+  "signature": "(base: 'Expr', angle: 'float', cx: 'float' = 0.0, cy: 'float' = 0.0) -> None"
+ },
+ "implicit_geometry_kernel.sdf.RoundedBox": {
+  "kind": "class",
+  "members": {},
+  "signature": "(cx: 'float' = 0.0, cy: 'float' = 0.0, half_w: 'float' = 1.0, half_h: 'float' = 0.5, r: 'float' = 0.1) -> None"
+ },
+ "implicit_geometry_kernel.sdf.SDFCallable": {
+  "kind": "class",
+  "members": {},
+  "signature": "(*args, **kwargs)"
+ },
+ "implicit_geometry_kernel.sdf.SDFFrame": {
+  "kind": "class",
+  "members": {
+   "apply": "(self, f)",
+   "compose": "(self, other)",
+   "inverse": "(self)",
+   "mirror_x": "(self)",
+   "mirror_y": "(self)",
+   "rotate": "(self, angle, cx=0.0, cy=0.0)",
+   "scale": "(self, sx, sy=None, cx=0.0, cy=0.0)",
+   "translate": "(self, dx, dy)"
+  },
+  "signature": "()"
+ },
+ "implicit_geometry_kernel.sdf.SDFGrid": {
+  "kind": "class",
+  "members": {
+   "area": "(self, phi)",
+   "boundary_mask": "(self, phi, tol=None)",
+   "centroid": "(self, phi)",
+   "eikonal_error": "(self, phi)",
+   "eval": "(self, sdf_callable)",
+   "from_airfoil": "",
+   "from_bbox": "",
+   "grad_magnitude": "(self, phi)",
+   "gradient": "(self, phi)",
+   "interior_mask": "(self, phi)",
+   "level_set": "(self, phi, level=0.0)",
+   "rotated_coords": "(self, angle, cx=0.0, cy=0.0)",
+   "rotated_eval": "(self, sdf_callable, angle, cx=0.0, cy=0.0)",
+   "second_moments": "(self, phi)",
+   "section_properties": "(self, phi)",
+   "section_properties_fused": "(self, phi)",
+   "zero_contour": "(self, phi)"
+  },
+  "signature": "(X, Y)"
+ },
+ "implicit_geometry_kernel.sdf.SDFNode": {
+  "kind": "class",
+  "members": {
+   "as_xy": "(self, z: 'float' = 0.0)",
+   "children": "(self) -> 'Sequence[SDFNode]'",
+   "evaluate": "(self, points: 'np.ndarray', cache: 'EvalCache | None' = None) -> 'FieldSample'",
+   "evaluate_plane": "(self, xy: 'np.ndarray', z: 'float') -> 'FieldSample'"
+  },
+  "signature": "()"
+ },
+ "implicit_geometry_kernel.sdf.Shell": {
+  "kind": "class",
+  "members": {
+   "children": "(self)"
+  },
+  "signature": "(base: 'Expr', thickness: 'float') -> None"
+ },
+ "implicit_geometry_kernel.sdf.Slab": {
+  "kind": "class",
+  "members": {
+   "children": "(self)"
+  },
+  "signature": "(base: 'Expr', depth: 'float') -> None"
+ },
+ "implicit_geometry_kernel.sdf.SmoothCurve": {
+  "kind": "class",
+  "members": {
+   "at_fraction": "(self, u) -> 'np.ndarray'",
+   "closest": "(self, point, *, s0: 'float | None' = None, tol: 'float' = 1e-13, max_iter: 'int' = 40) -> 'float'",
+   "curvature": "(self, s)",
+   "derivative": "(self, s, order: 'int' = 1) -> 'np.ndarray'",
+   "distance": "(self, point, *, s0: 'float | None' = None) -> 'CurveDistance'",
+   "distances": "(self, points) -> 'tuple[np.ndarray, np.ndarray, np.ndarray]'",
+   "field": "(self) -> 'Callable[[np.ndarray], tuple[float, np.ndarray]]'",
+   "normal": "(self, s) -> 'np.ndarray'",
+   "sample": "(self, n: 'int' = 200) -> 'np.ndarray'",
+   "sampling": "(self, *, rtol: 'float' = 0.001, atol: 'float' = 0.0, window: 'int' = 8) -> 'CurveSampling'",
+   "segments": "(self) -> 'dict[str, np.ndarray]'",
+   "tangent": "(self, s) -> 'np.ndarray'"
+  },
+  "signature": "(points, *, closed: 'bool' = False, corner_deg: 'float' = 30.0, extend: 'bool' = False) -> 'None'"
+ },
+ "implicit_geometry_kernel.sdf.SolveResult": {
+  "kind": "class",
+  "members": {},
+  "signature": "(points: 'np.ndarray', residual: 'np.ndarray', converged: 'np.ndarray') -> None"
+ },
+ "implicit_geometry_kernel.sdf.SpanIntervalNode": {
+  "kind": "class",
+  "members": {
+   "children": "(self) -> 'tuple[SDFNode, ...]'"
+  },
+  "signature": "(node: 'SDFNode', z_start: 'float', z_end: 'float', tol: 'float' = 1e-09) -> 'None'"
+ },
+ "implicit_geometry_kernel.sdf.Subtract": {
+  "kind": "class",
+  "members": {
+   "children": "(self)"
+  },
+  "signature": "(base: 'Expr', cutter: 'Expr') -> None"
+ },
+ "implicit_geometry_kernel.sdf.TagNode": {
+  "kind": "class",
+  "members": {
+   "children": "(self) -> 'tuple[SDFNode, ...]'"
+  },
+  "signature": "(node: 'SDFNode', meta: 'int') -> 'None'"
+ },
+ "implicit_geometry_kernel.sdf.Union": {
+  "kind": "class",
+  "members": {
+   "children": "(self)"
+  },
+  "signature": "(left: 'Expr', right: 'Expr') -> None"
+ },
+ "implicit_geometry_kernel.sdf.blend": {
+  "kind": "function",
+  "signature": "(f_a, f_b, t)"
+ },
+ "implicit_geometry_kernel.sdf.compile_expr": {
+  "kind": "function",
+  "signature": "(expr: 'Expr', grid, cache: 'Dict[Expr, np.ndarray] | None' = None) -> 'np.ndarray'"
+ },
+ "implicit_geometry_kernel.sdf.distance_hessian": {
+  "kind": "function",
+  "signature": "(normal, curvatures, directions, distance: 'float') -> 'np.ndarray'"
+ },
+ "implicit_geometry_kernel.sdf.eval_expr": {
+  "kind": "function",
+  "signature": "(expr: 'Expr', x, y)"
+ },
+ "implicit_geometry_kernel.sdf.eval_expr_batch": {
+  "kind": "function",
+  "signature": "(expr: 'Expr', x, y, memo: 'Dict[Expr, np.ndarray] | None' = None) -> 'np.ndarray'"
+ },
+ "implicit_geometry_kernel.sdf.flapwise_aligned_web_angle": {
+  "kind": "function",
+  "signature": "(twist_angle)"
+ },
+ "implicit_geometry_kernel.sdf.intersect": {
+  "kind": "function",
+  "signature": "(f_a, f_b)"
+ },
+ "implicit_geometry_kernel.sdf.intersect_all": {
+  "kind": "function",
+  "signature": "(fields)"
+ },
+ "implicit_geometry_kernel.sdf.intersect_expr": {
+  "kind": "function",
+  "signature": "(exprs: 'Sequence[Expr]') -> 'Expr'"
+ },
+ "implicit_geometry_kernel.sdf.intersect_fields": {
+  "kind": "function",
+  "signature": "(a: 'GradientField', b: 'GradientField', p0, *, tol: 'float' = 1e-13, max_iter: 'int' = 30) -> 'tuple[np.ndarray, float]'"
+ },
+ "implicit_geometry_kernel.sdf.line_field": {
+  "kind": "function",
+  "signature": "(a: 'Sequence[float]', b: 'Sequence[float]') -> 'Callable[[np.ndarray], tuple[float, np.ndarray]]'"
+ },
+ "implicit_geometry_kernel.sdf.mirror_field_x": {
+  "kind": "function",
+  "signature": "(f)"
+ },
+ "implicit_geometry_kernel.sdf.mirror_field_y": {
+  "kind": "function",
+  "signature": "(f)"
+ },
+ "implicit_geometry_kernel.sdf.offset": {
+  "kind": "function",
+  "signature": "(f, amount)"
+ },
+ "implicit_geometry_kernel.sdf.rotate_field": {
+  "kind": "function",
+  "signature": "(f, angle, cx=0.0, cy=0.0)"
+ },
+ "implicit_geometry_kernel.sdf.rotate_points": {
+  "kind": "function",
+  "signature": "(x, y, angle, cx=0.0, cy=0.0)"
+ },
+ "implicit_geometry_kernel.sdf.scale_field": {
+  "kind": "function",
+  "signature": "(f, sx, sy=None, cx=0.0, cy=0.0)"
+ },
+ "implicit_geometry_kernel.sdf.sdf_box": {
+  "kind": "function",
+  "signature": "(x, y, cx=0.0, cy=0.0, half_w=1.0, half_h=0.5)"
+ },
+ "implicit_geometry_kernel.sdf.sdf_capsule": {
+  "kind": "function",
+  "signature": "(x, y, ax, ay, bx, by, r)"
+ },
+ "implicit_geometry_kernel.sdf.sdf_circle": {
+  "kind": "function",
+  "signature": "(x, y, cx=0.0, cy=0.0, r=1.0)"
+ },
+ "implicit_geometry_kernel.sdf.sdf_ellipse": {
+  "kind": "function",
+  "signature": "(x, y, cx=0.0, cy=0.0, rx=1.0, ry=0.5)"
+ },
+ "implicit_geometry_kernel.sdf.sdf_half_plane": {
+  "kind": "function",
+  "signature": "(x, y, nx=0.0, ny=1.0, d=0.0)"
+ },
+ "implicit_geometry_kernel.sdf.sdf_oriented_box": {
+  "kind": "function",
+  "signature": "(x, y, cx=0.0, cy=0.0, half_w=1.0, half_h=0.5, angle=0.0)"
+ },
+ "implicit_geometry_kernel.sdf.sdf_polygon": {
+  "kind": "function",
+  "signature": "(x, y, vertices)"
+ },
+ "implicit_geometry_kernel.sdf.sdf_rounded_box": {
+  "kind": "function",
+  "signature": "(x, y, cx=0.0, cy=0.0, half_w=1.0, half_h=0.5, r=0.1)"
+ },
+ "implicit_geometry_kernel.sdf.sdf_segment": {
+  "kind": "function",
+  "signature": "(x, y, ax, ay, bx, by)"
+ },
+ "implicit_geometry_kernel.sdf.shell": {
+  "kind": "function",
+  "signature": "(f, thickness)"
+ },
+ "implicit_geometry_kernel.sdf.smooth_intersect": {
+  "kind": "function",
+  "signature": "(f_a, f_b, k=0.1)"
+ },
+ "implicit_geometry_kernel.sdf.smooth_subtract": {
+  "kind": "function",
+  "signature": "(f_base, f_cutter, k=0.1)"
+ },
+ "implicit_geometry_kernel.sdf.smooth_union": {
+  "kind": "function",
+  "signature": "(f_a, f_b, k=0.1)"
+ },
+ "implicit_geometry_kernel.sdf.subtract": {
+  "kind": "function",
+  "signature": "(f_base, f_cutter)"
+ },
+ "implicit_geometry_kernel.sdf.subtract_expr": {
+  "kind": "function",
+  "signature": "(base: 'Expr', cutters: 'Sequence[Expr]') -> 'Expr'"
+ },
+ "implicit_geometry_kernel.sdf.translate_field": {
+  "kind": "function",
+  "signature": "(f, dx, dy)"
+ },
+ "implicit_geometry_kernel.sdf.union": {
+  "kind": "function",
+  "signature": "(f_a, f_b)"
+ },
+ "implicit_geometry_kernel.sdf.union_all": {
+  "kind": "function",
+  "signature": "(fields)"
+ },
+ "implicit_geometry_kernel.sdf.union_expr": {
+  "kind": "function",
+  "signature": "(exprs: 'Sequence[Expr]') -> 'Expr'"
+ },
+ "implicit_geometry_kernel.section.Gauges": {
+  "kind": "class",
+  "members": {
+   "skin": "",
+   "skin_max": "",
+   "web_arg": ""
+  },
+  "signature": "(skin_ss: 'float', skin_ps: 'float', cap: 'float | tuple[float, float]', web: 'float | tuple[float, ...]') -> None"
+ },
+ "implicit_geometry_kernel.section.MultiCellSection": {
+  "kind": "class",
+  "members": {
+   "airfoil": "",
+   "cap_placement": "",
+   "components": "",
+   "components_unrotated": "",
+   "d_spar": "",
+   "eval": "(self, label, x, y, memo=None)",
+   "eval_union": "(self, x, y)",
+   "labels": "",
+   "n_cells": "",
+   "n_webs": "",
+   "spar_cap_components_unrotated": "",
+   "spar_cap_wall_recipes": "",
+   "structural_family": "",
+   "structure": "",
+   "torsion_box": "",
+   "twin_web": "",
+   "twist_rad": "",
+   "underlying_section": "",
+   "wall_recipes": ""
+  },
+  "signature": "(airfoil_sdf, web_x_positions, web_thickness=0.004, web_alignment='chord_normal', cap_height=0.012, skin_thickness=0.003, twist_angle=0.0, web_y_coords=None, trailing_edge_insert_x_m=None, leading_edge_insert_x_m=None, trailing_edge_bond_x_m=None, leading_edge_bond_x_m=None, le_radius=None, core_enabled=True, y_search=None, structural_family='D', fixed_cap_anchor='pitching', pitch_fraction_of_chord_from_le=0.3333333333333333, fixed_cap_chord_half_width=None, discrete_cap_chord_half_width=None, *, cap_placement=None, web_endpoints=None, stage_sink: 'dict[str, float] | None' = None, spar_cap_ply_pitch_m: 'float | None' = None, web_indices=None, registry: 'BuilderRegistry | None' = None)"
+ },
+ "implicit_geometry_kernel.section.SYSTEM_TYPE_KEYS": {
+  "kind": "tuple",
+  "signature": ""
+ },
+ "implicit_geometry_kernel.section.SYSTEM_TYPE_LAYOUT_KEYS": {
+  "kind": "tuple",
+  "signature": ""
+ },
+ "implicit_geometry_kernel.section.SectionGeometry": {
+  "kind": "class",
+  "members": {
+   "resolve": "(self) -> \"'SectionGeometry'\""
+  },
+  "signature": "(spec: 'SectionSpec', options: 'SectionOptions | None' = None, *, min_cavity_depth_m: 'float' = 0.0, resolution: 'StationLayoutResolution | None' = None) -> 'None'"
+ },
+ "implicit_geometry_kernel.section.SectionGeometryResult": {
+  "kind": "class",
+  "members": {},
+  "signature": "(section: 'SectionMidlineHost', prep_key: 'tuple[Any, ...]', properties_map: 'dict[str, dict[str, float]] | None' = None, properties_meta: 'SectionPropertiesMeta | None' = None, midline_strips: 'tuple[ShellMidlineStrip, ...] | None' = None, cell_wall_loops: 'tuple[CellWallLoop, ...] | None' = None, quadtree_mesh: 'QuadTreeMesh | None' = None, chord_m: 'float | None' = None, twist_rad: 'float | None' = None, leading_edge_twisted_pitch_axis_blade_frame: 'tuple[float, float] | None' = None, trailing_edge_twisted_pitch_axis_blade_frame: 'tuple[float, float] | None' = None, stage_timings: 'dict[str, float] | None' = None) -> None"
+ },
+ "implicit_geometry_kernel.section.SectionLayout": {
+  "kind": "class",
+  "members": {
+   "from_catalogue_key": "(key: 'str') -> 'SectionLayout'",
+   "from_system_layout_spec": "(spec: 'SystemLayoutSpec') -> 'SectionLayout'",
+   "has_spar_caps": "",
+   "key": "",
+   "n_webs": "",
+   "to_system_layout_spec": "(self) -> 'SystemLayoutSpec'",
+   "web_orientation": ""
+  },
+  "signature": "(web_chord_fracs: 'tuple[float, ...]', orientation: 'WebOrientation', cap_placement: 'CapPlacementRule', catalogue_key: 'str | None' = None, web_stations_m: 'tuple[float, ...] | None' = None, web_axes_m: 'tuple[tuple[tuple[float, float], tuple[float, float]], ...] | None' = None, structural_family: 'str | None' = None, flags: 'tuple[str, ...]' = <factory>) -> None"
+ },
+ "implicit_geometry_kernel.section.SectionOptions": {
+  "kind": "class",
+  "members": {
+   "from_kwargs": ""
+  },
+  "signature": "(outputs: 'tuple[str, ...]' = ('properties', 'midlines', 'cell_wall_loops'), props_backend: 'Any | None' = None, n_web_samples: 'int' = 20, n_cap_samples: 'int' = 80, retain_mesh: 'bool' = False, quadtree_spec: 'Any | None' = None, airfoil_for_spec: 'Any | None' = None, qt_depth: 'int | None' = None, qt_max_cells: 'int | None' = None, qt_band_scale: 'float | None' = None, merge_cap_and_skin: 'bool' = False) -> None"
+ },
+ "implicit_geometry_kernel.section.SectionPropertiesMeta": {
+  "kind": "class",
+  "members": {
+   "from_mapping": ""
+  },
+  "signature": "(backend: 'str', grid: 'dict[str, int] | None' = None, quadtree_spec: 'dict[str, Any] | None' = None, constructive_labels: 'tuple[str, ...] | None' = None, wall_solid_labels: 'tuple[str, ...] | None' = None, residual_labels: 'tuple[str, ...] | None' = None, residual_maturity: 'dict[str, str] | None' = None, constructive_s: 'float | None' = None, polygon_count: 'int | None' = None, residual_quadtree_s: 'float | None' = None, quadtree_stats: 'dict[str, Any] | None' = None, constructive_polygons: 'dict[str, str] | None' = None, profiling: 'dict[str, Any] | None' = None) -> None"
+ },
+ "implicit_geometry_kernel.section.SectionSpec": {
+  "kind": "class",
+  "members": {
+   "from_kwargs": ""
+  },
+  "signature": "(layout: 'Any', airfoil: 'Any', twist_rad: 'float', gauges: 'Gauges', webs: 'tuple[float, ...] | None' = None, web_indices: 'tuple[int, ...] | None' = None, web_y_anchors: 'tuple[tuple[float, float], ...] | None' = None, spar_cap_ply_pitch_m: 'float | None' = None, zone_gauges_m: 'tuple[tuple[str, float], ...] | None' = None, pivot_fraction: 'float | None' = None) -> None"
+ },
+ "implicit_geometry_kernel.section.StationLayoutResolution": {
+  "kind": "class",
+  "members": {
+   "concept_key": "",
+   "stepped_down": ""
+  },
+  "signature": "(layout: 'SectionLayout', web_x_positions_m: 'tuple[float, ...]', dropped: 'tuple[DroppedWeb, ...]', nominal_layout: 'SectionLayout', web_y_coords: 'tuple[tuple[float, float], ...]' = (), web_indices: 'tuple[int, ...]' = ()) -> None"
+ },
+ "implicit_geometry_kernel.section.SystemLayoutSpec": {
+  "kind": "class",
+  "members": {},
+  "signature": "(key: 'str', n_cells: 'int', n_webs: 'int', has_spar_caps: 'bool', web_orientation: 'WebOrientation', web_positioning: 'WebPositioning', web_chord_fracs: 'tuple[float, ...]', spar_cap_positioning: \"Literal['max_thickness', 'fixed', 'box_spar', 'none']\", geometry_mode: \"Literal['multicell', 'zero_web_catalogue']\", structural_family: 'StructuralFamily' = 'D', description: 'str' = '', layout_key: 'str' = '', web_anchoring: 'WebAnchoring' = 'local_chord', n_ribs: 'int' = 0) -> None"
+ },
+ "implicit_geometry_kernel.section.resolve_station_layout": {
+  "kind": "function",
+  "signature": "(layout: 'LayoutInput', airfoil: 'AirfoilSDF', *, skin_thickness: 'float | None' = None, web_x_positions_m: 'Sequence[float] | None' = None, min_cavity_depth_m: 'float' = 0.0, y_search: 'Any | None' = None, phi_inner: 'Any | None' = None) -> 'StationLayoutResolution'"
+ },
+ "implicit_geometry_kernel.section.resolve_system_type": {
+  "kind": "function",
+  "signature": "(key: 'str') -> 'SystemLayoutSpec'"
  },
  "implicit_geometry_kernel.section_at": {
   "kind": "function",

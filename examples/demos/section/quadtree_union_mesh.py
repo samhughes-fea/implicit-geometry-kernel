@@ -73,10 +73,8 @@ from implicit_geometry_kernel.section.properties.area_mesh import build_shared_s
 from implicit_geometry_kernel.sdf.shapes.airfoil import AirfoilSDF
 from implicit_geometry_kernel.sdf.kernels.grid import SDFGrid
 from implicit_geometry_kernel.section.properties.backend import quadtree_spec_for_airfoil
-from implicit_geometry_kernel.plotting.plot import (
-    _component_color,
-    plot_section,
-)
+from implicit_geometry_kernel.plotting.plot_section_axes import _component_color
+from implicit_geometry_kernel.plotting.plot import plot_section
 
 
 def render_case(

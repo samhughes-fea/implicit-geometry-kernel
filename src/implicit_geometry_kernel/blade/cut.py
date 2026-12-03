@@ -136,7 +136,7 @@ class SectionCut:
         webs. Shell meshers and an external thin-wall consumer build on it;
         ``implicit_geometry_kernel`` has no ``thin_wall`` module.
         """
-        from implicit_geometry_kernel.blade.shell_graph import _mid_surface
+        from implicit_geometry_kernel.blade.shell_graph_build import _mid_surface
 
         return _mid_surface(self)
 

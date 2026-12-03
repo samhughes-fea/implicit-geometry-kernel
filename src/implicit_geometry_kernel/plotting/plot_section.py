@@ -8,7 +8,6 @@ from implicit_geometry_kernel.section.properties.eval_cache import SectionEvalCa
 from implicit_geometry_kernel.section.boundary.labels import is_core_label
 from implicit_geometry_kernel.integration.quadtree.quadrature import label_boundary_segments
 from .plot_section_axes import (
-    _DEFAULT_COLOR,
     _DEFAULT_CORE_ALPHA,
     _component_color,
     _naca_xy_to_plot_hv,
@@ -372,8 +371,6 @@ def plot_section_with_quadtree(
     return fig, (ax_geom, ax_quad)
 
 __all__ = [
-    "_DEFAULT_COLOR",
-    "_component_color",
     "apply_structural_section_axes",
     "blade_plot_sampling_grid",
     "fit_square_section_axes",

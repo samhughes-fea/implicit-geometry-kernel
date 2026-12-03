@@ -384,14 +384,6 @@ def _mid(p: np.ndarray, q: np.ndarray) -> np.ndarray:
     return 0.5 * (p + q)
 
 
-def _split_quad_arrays(pa: np.ndarray, pb: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
-    """Station-side and far-side quads through the mid-span row, each ``(n, 4, 3)``."""
-    mids = 0.5 * (pa + pb)
-    near = np.stack([pa[:-1], pa[1:], mids[1:], mids[:-1]], axis=1)
-    far = np.stack([mids[:-1], mids[1:], pb[1:], pb[:-1]], axis=1)
-    return near, far
-
-
 def _xyz_key(p: np.ndarray) -> tuple[float, float, float]:
     return (float(p[0]), float(p[1]), float(p[2]))
 
@@ -756,17 +748,6 @@ def _arc_fracs(pts: np.ndarray) -> np.ndarray:
     seg = np.linalg.norm(np.diff(pts, axis=0), axis=1)
     s = np.concatenate([[0.0], np.cumsum(seg)])
     return s / s[-1] if s[-1] > 0.0 else np.linspace(0.0, 1.0, len(pts))
-
-
-def _match_open_counts(pa: np.ndarray, pb: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
-    """Arc-resample both open polylines to the same vertex count (keep endpoints)."""
-    pa, pb = np.asarray(pa, float), np.asarray(pb, float)
-    n = max(len(pa), len(pb), 2)
-    if len(pa) != n:
-        pa = arc_resample_open(pa, n)
-    if len(pb) != n:
-        pb = arc_resample_open(pb, n)
-    return pa, pb
 
 
 def _finite_loft_face(face: np.ndarray) -> bool:

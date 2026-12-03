@@ -62,10 +62,8 @@ from implicit_geometry_kernel.section.properties.export import (
 from implicit_geometry_kernel.section.properties.compute import (
     compute_section_properties,
 )
-from implicit_geometry_kernel.plotting.plot import (
-    _component_color,
-    plot_section,
-)
+from implicit_geometry_kernel.plotting.plot_section_axes import _component_color
+from implicit_geometry_kernel.plotting.plot import plot_section
 
 
 def web_chord_fracs(system: str, n_webs: int) -> tuple[float, ...]:

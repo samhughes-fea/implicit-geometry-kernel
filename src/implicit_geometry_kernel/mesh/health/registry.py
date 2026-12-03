@@ -164,13 +164,6 @@ def _meta(mesh, element: int) -> dict:
     return {"region": str(region), "bay": bay, "constructor": str(constructor), "z0": z0, "z1": z1}
 
 
-def _edge_index(mesh) -> dict[tuple[int, int], int]:
-    edges = np.asarray(getattr(mesh, "edges", ()))
-    if len(edges) == 0:
-        return {}
-    return {(int(edges["a"][i]), int(edges["b"][i])): i for i in range(len(edges))}
-
-
 def run_mesh_health(mesh, thresholds: HealthThresholds | None = None, *,
                     include_geometry: bool = True, **overrides) -> tuple[HealthHit, ...]:
     """Classify the mesh into registered hits. Thresholds classify; they do not judge.

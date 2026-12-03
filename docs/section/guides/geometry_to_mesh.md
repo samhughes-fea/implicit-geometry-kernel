@@ -148,7 +148,7 @@ polylines. Density never relocates a topology key (SG-002).
 | Span loft | same `n` per named run in a zone | `loft_mapped_strips` quads break |
 
 Pinned keys: LE, TE, web feet, cap–web nodes. TE keys come from the skin-mid
-opening, not from `h` or `_te_frac_drop`: blunt OML → two real edge corners plus
+opening, not from `h` or the section's t/c: blunt OML → two real edge corners plus
 wrap; sharp OML → one shared ridge, no wrap. Density only spaces between those
 keys. Caps stay partitions plus OFFSET, not extra midlines.
 

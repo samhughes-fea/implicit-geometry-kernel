@@ -181,11 +181,6 @@ def _web_union(web_polys: list[Polygon | MultiPolygon]) -> Polygon | MultiPolygo
     return unary_union(web_polys)
 
 
-def _spar_cap_label_for_surface(surface: str) -> str:
-    """Map camber ``upper``/``lower`` to canonical spar-cap label."""
-    return CapBuilder.canonical_surface_label(surface)
-
-
 def _host_recipes(section: Any) -> dict[str, Any]:
     """Prefer assemble-time recipes on the host; empty if absent."""
     host = _resolve_host(section)

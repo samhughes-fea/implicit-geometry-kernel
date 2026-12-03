@@ -296,6 +296,5 @@ def insert_cap_web_interior_junctions(
 
 
 __all__ = [
-    "_CAP_WEB_JUNCTION_MERGE_ARC_FRAC",
     "insert_cap_web_interior_junctions",
 ]

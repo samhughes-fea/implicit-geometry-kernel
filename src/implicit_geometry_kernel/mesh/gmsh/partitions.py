@@ -220,7 +220,8 @@ def mesh_partitions(geo, *, h: float, zs: Sequence[float] | None = None, native=
     """
     import gmsh
 
-    from implicit_geometry_kernel.mesh.quality import _measure, quality_rollup
+    from implicit_geometry_kernel.mesh.quality.metrics import _measure
+    from implicit_geometry_kernel.mesh.quality import quality_rollup
     from implicit_geometry_kernel.mesh.shell.orient import _oriented
     from implicit_geometry_kernel.mesh.shell.partition_mesh import partition_mesh
     from implicit_geometry_kernel.mesh.shell.spanwise import _le_te_points

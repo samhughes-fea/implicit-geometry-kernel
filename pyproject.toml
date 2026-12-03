@@ -54,6 +54,9 @@ exclude = ["tests*", "examples*", "docs*", "scripts*", "reference_blades*"]
 # test files in different folders share names (test_import_boundary.py, ...), so
 # modules are imported by path
 addopts = "--import-mode=importlib"
+# a deprecated path the kernel still uses itself fails; tests that check a
+# deprecation catch it with pytest.warns / pytest.deprecated_call
+filterwarnings = ["error::DeprecationWarning"]
 testpaths = ["tests"]
 pythonpath = ["."]
 markers = [

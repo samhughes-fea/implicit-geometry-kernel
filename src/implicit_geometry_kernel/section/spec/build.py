@@ -239,4 +239,4 @@ def _emit_section(spec: Any, options: Any) -> SectionGeometryResult:
     )
 
 
-__all__ = ["_emit_section", "build_section_geometry"]
+__all__ = [ "build_section_geometry"]

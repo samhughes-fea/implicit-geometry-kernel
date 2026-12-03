@@ -27,9 +27,8 @@ from implicit_geometry_kernel.blade.topology import (
 )
 from implicit_geometry_kernel.blade.topology.region_counts import region_counts
 from implicit_geometry_kernel.mesh.fill import triangulate_ring
-from implicit_geometry_kernel.mesh.quality import (
-    MeshRunQuality, _measure, quality_rollup, volume_ratio_from_edges,
-)
+from implicit_geometry_kernel.mesh.quality import MeshRunQuality, quality_rollup, volume_ratio_from_edges
+from implicit_geometry_kernel.mesh.quality.metrics import _measure
 from implicit_geometry_kernel.mesh.tables import (
     StationDecision, StripDecision, assemble,
 )
@@ -77,65 +76,11 @@ from implicit_geometry_kernel.mesh.shell.section_blend import (
     _station_ring,
     _template_at,
 )
-from implicit_geometry_kernel.mesh.shell.stations import (  # noqa: F401 (re-exported helpers)
+from implicit_geometry_kernel.mesh.shell.stations import (
     TIP_H_OVER_C,
-    _anchor_stations,
-    _drop_stations,
-    _fill_gaps,
-    _median_skin_edge,
-    _n_bays,
-    _refine_stations,
 )
-from implicit_geometry_kernel.mesh.shell.orient import (  # noqa: F401 (re-exported helpers)
-    _area_vector,
-    _areas_means,
-    _nearest_run,
-    _run_distances,
+from implicit_geometry_kernel.mesh.shell.orient import (
     orient_shell_elements,
-)
-from implicit_geometry_kernel.mesh.shell.spanwise import (  # noqa: F401 (re-exported helpers)
-    _closest_on_loop,
-    _fill_le_te_cache,
-    _le_te_point,
-    _le_te_points,
-    _span_sagitta,
-    _web_fraction_pairs,
-)
-from implicit_geometry_kernel.mesh.shell.section_blend import (  # noqa: F401 (re-exported helpers)
-    _bay_of,
-    _blend_frames,
-    _blend_open,
-    _blend_open_many,
-    _blend_wall_points,
-    _cache_graph,
-    _cut_at_z,
-    _frame_at,
-    _gauge_key,
-    _lerp_cut,
-    _lerp_cuts_bay,
-    _lerp_runs,
-    _lerp_runs_many,
-    _live_fractions,
-    _loft_gap,
-    _loop_wind,
-    _named_window,
-    _nearest_at,
-    _nearest_key,
-    _nearest_stations,
-    _open_unit_loop,
-    _place_graph,
-    _place_runs,
-    _placed_unit,
-    _refine_shape_sites,
-    _run_units,
-    _section_sites,
-    _shape_keys,
-    _sibling_cut,
-    _sibling_each,
-    _stacked_shell,
-    _station_wrap,
-    _wall_units,
-    _window_key,
 )
 
 

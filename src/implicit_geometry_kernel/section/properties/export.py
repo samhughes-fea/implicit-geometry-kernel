@@ -8,11 +8,9 @@ Standalone medial-axis CSV export was removed from the public API (G3).
 """
 
 from implicit_geometry_kernel.section.properties.properties_report import SectionPropertiesReport
-from implicit_geometry_kernel.section.properties.export_section_json import _multicell_host, _shared_grid_phi, export_section_json
+from implicit_geometry_kernel.section.properties.export_section_json import export_section_json
 
 __all__ = [
     "SectionPropertiesReport",
     "export_section_json",
-    "_shared_grid_phi",
-    "_multicell_host",
 ]

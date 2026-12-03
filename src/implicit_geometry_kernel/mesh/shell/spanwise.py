@@ -80,8 +80,7 @@ def _span_edges(geo, zs_in: Sequence[float], *, cache: dict | None = None):
     """Placed leading and trailing edges, and each bay's sagitta and budget.
 
     The edge point is the unit-chord extreme of the interpolated airfoil, placed
-    with the station's chord, twist and offset. That is the point ``_le_te_point``
-    used to build one station at a time. Sagitta is the bow of the straight
+    with the station's chord, twist and offset. Sagitta is the bow of the straight
     ruling, so it does not build a section. ``cache`` keeps evaluated edges
     across freeze rounds.
     """
@@ -113,18 +112,6 @@ def _span_edges(geo, zs_in: Sequence[float], *, cache: dict | None = None):
         return out
 
     return le, te, sag(le[:-1], mid_le, le[1:]), sag(te[:-1], mid_te, te[1:]), budget
-
-
-def _le_te_point(geo, z: float, which: str) -> np.ndarray:
-    """Leading or trailing edge of the shell placement at ``z``, from the loft interpolation."""
-    le, te, *_rest = _span_edges(geo, (float(z),))
-    return le[0] if which == "le" else te[0]
-
-
-def _span_sagitta(geo, za: float, zb: float) -> tuple[float, float, float]:
-    """``(le, te, budget)`` sagitta of the straight ruling against the section at mid-span."""
-    _le, _te, le, te, budget = _span_edges(geo, (float(za), float(zb)))
-    return float(le[0]), float(te[0]), float(budget[0])
 
 
 def _sagitta_pending(geo, zs: Sequence[float], h: float | None, fraction: float | None,

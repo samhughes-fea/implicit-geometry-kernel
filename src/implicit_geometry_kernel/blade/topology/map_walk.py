@@ -4,10 +4,6 @@ from __future__ import annotations
 import numpy as np
 
 from implicit_geometry_kernel.blade.shell_graph import ShellGraph
-from implicit_geometry_kernel.blade.topology.graph import (
-    TE_ARC,
-    _cut_tc,
-)
 
 
 def _section_local(cut, xy: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
@@ -71,14 +67,6 @@ def _skin_mid_loop(graph: ShellGraph, z: float) -> np.ndarray:
 TE_OPEN_BAND = 0.005
 TE_OPEN_OVER_C = 0.005
 TE_OPEN_OVER_T = 2.0
-
-
-def _te_frac_drop(cut) -> float:
-    """Deprecated: t/c inset that invented wrap on a sharp OML. Prefer ``te_is_blunt``."""
-    tc = _cut_tc(cut)
-    if tc is None:
-        tc = 0.2
-    return float(TE_ARC) * float(np.clip(float(tc) / 0.45, 0.25, 1.0))
 
 
 def te_blunt_eps(cut) -> float:
@@ -328,15 +316,6 @@ def _te_wrap_arc(pts: np.ndarray, a: np.ndarray, b: np.ndarray, i_le: int,
     if not ok:
         return None
     return min(ok, key=length)
-
-
-def _orient_loop_te(pts: np.ndarray, cut) -> np.ndarray:
-    if len(pts) == 0:
-        return pts
-    _i_le, i_su, _i_pr = _te_corner_indices(pts, cut)
-    mid = 0.5 * (pts[i_su] + pts[_i_pr])
-    i = int(np.argmin(np.linalg.norm(pts - mid, axis=1)))
-    return np.roll(pts, -i, axis=0)
 
 
 def _walk_arc_dir(pts: np.ndarray, i0: int, i1: int, step: int) -> np.ndarray:

@@ -23,15 +23,6 @@ from implicit_geometry_kernel.mesh.tables import CONSTRUCTORS, KINDS, MEETS, ORI
 _VTK_VERTEX, _VTK_LINE, _VTK_TRIANGLE, _VTK_QUAD, _VTK_POLYGON = 1, 3, 5, 9, 7
 
 
-def _vtk_cell(element) -> int:
-    n = len(element)
-    if n == 3:
-        return _VTK_TRIANGLE
-    if n == 4:
-        return _VTK_QUAD
-    return _VTK_POLYGON
-
-
 def _scalars(handle, name: str, kind: str, values) -> None:
     handle.write(f"SCALARS {name} {kind} 1\nLOOKUP_TABLE default\n")
     if kind == "int":

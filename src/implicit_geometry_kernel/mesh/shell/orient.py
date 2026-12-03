@@ -41,10 +41,6 @@ def _nearest_runs(runs, pts: np.ndarray):
     return best
 
 
-def _nearest_run(runs, p: np.ndarray):
-    return _nearest_runs(runs, np.asarray(p, float).reshape(1, 2))[0]
-
-
 def _area_vector(p: np.ndarray) -> np.ndarray:
     """Newell normal of a polygon: its area times its unit normal (right-hand rule on the node order)."""
     return 0.5 * np.sum(np.cross(p, np.roll(p, -1, axis=0)), axis=0)
@@ -233,7 +229,7 @@ def _split_crossed_triangles(elements: list, rows: list, meta: list,
     node makes the node a corner. Rib and tip edges use one batched segment
     query; the area reject applies to those triangles.
     """
-    from implicit_geometry_kernel.mesh.tables import _cell_groups, _segment_hits
+    from implicit_geometry_kernel.mesh.tables.checks import _cell_groups, _segment_hits
 
     pts = np.asarray(nodes, float)
     if len(pts) == 0:

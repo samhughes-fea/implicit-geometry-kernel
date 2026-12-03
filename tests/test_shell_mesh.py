@@ -145,7 +145,8 @@ def test_nrel_te_cap_seam_shares_endpoints_on_probe_stations():
     import runpy
     from pathlib import Path
 
-    from implicit_geometry_kernel.mesh.shell import _freeze_sagitta, _sample_stations
+    from implicit_geometry_kernel.mesh.shell.spanwise import _freeze_sagitta
+    from implicit_geometry_kernel.mesh.shell.shell_mesh import _sample_stations
     from implicit_geometry_kernel.mesh.tables import off_root_open_edges
 
     ns = runpy.run_path(str(Path(__file__).resolve().parents[1] / "examples" / "blade" / "08_reference_blades"

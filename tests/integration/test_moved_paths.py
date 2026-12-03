@@ -1,4 +1,4 @@
-"""The integration.quadtree package keeps its split-module names."""
+"""The integration.quadtree package keeps the public names of its split modules."""
 
 from pathlib import Path
 
@@ -13,7 +13,7 @@ def test_quadtree_package_keeps_old_names():
     qt = importlib.import_module(PKG + "quadtree")
     for sub in ("tree", "soa", "marching"):
         mod = importlib.import_module(PKG + "quadtree." + sub)
-        names = [n for n in vars(mod) if getattr(getattr(mod, n), "__module__", None) == mod.__name__]
+        names = [n for n in vars(mod) if not n.startswith("_") and getattr(getattr(mod, n), "__module__", None) == mod.__name__]
         for name in names:
             assert getattr(qt, name) is getattr(mod, name), name
 

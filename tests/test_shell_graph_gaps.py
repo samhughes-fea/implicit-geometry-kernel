@@ -61,7 +61,7 @@ def _loop_xy(loop):
 # --- G1 ----------------------------------------------------------------------
 
 def test_g1_solids_keep_caps_shell_adapter_does_not_duplicate():
-    from implicit_geometry_kernel import shell_strips_from_graph
+    from implicit_geometry_kernel.blade import shell_strips_from_graph
 
     cut = _geo().section_at(4.0)
     g = cut.shell_graph()
@@ -96,7 +96,7 @@ def test_g2_from_meta_is_not_thickness_source():
 # --- G3 ----------------------------------------------------------------------
 
 def test_g3_loft_omits_missing_run_names():
-    from implicit_geometry_kernel import shared_loft_names
+    from implicit_geometry_kernel.blade import shared_loft_names
 
     a = ("skin_bay", "shear_web_0", "cap_runout")
     b = ("skin_bay", "shear_web_0")

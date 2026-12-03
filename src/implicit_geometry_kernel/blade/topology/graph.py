@@ -181,11 +181,6 @@ class WallRegionGraph:
         )
 
 
-def _indexed_cap_name(name: str) -> bool:
-    parts = str(name).split("_")
-    return len(parts) >= 3 and parts[0] == "cap" and parts[1].isdigit() and parts[2] in ("lo", "hi")
-
-
 def live_cap_windows(
     graph: WallRegionGraph,
     fracs: Mapping[str, float],

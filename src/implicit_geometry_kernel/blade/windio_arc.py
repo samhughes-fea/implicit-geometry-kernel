@@ -279,10 +279,6 @@ def _band_between_webs(lo: float, hi: float, feet) -> bool:
     return left - 1e-4 <= float(lo) and float(hi) <= right + 1e-4
 
 
-def _is_cap_layer(layer: Mapping[str, Any]) -> bool:
-    return _cap_decision(layer, None) == "yes"
-
-
 CapSeries = tuple[str, np.ndarray, np.ndarray]
 
 

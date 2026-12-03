@@ -12,11 +12,10 @@ from implicit_geometry_kernel import (
     Station,
     loft_mapped_strips,
     rib_face_polygons,
-    signatures_compatible,
     tip_closure_polygons,
     transverse_members_from_windio,
-    zone_region_graphs,
 )
+from implicit_geometry_kernel.blade import signatures_compatible, zone_region_graphs
 from implicit_geometry_kernel.blade.concepts import BladeConcept
 from implicit_geometry_kernel.blade.topology import (
     Anchor,

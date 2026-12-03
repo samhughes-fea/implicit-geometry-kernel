@@ -10,7 +10,8 @@ from implicit_geometry_kernel.blade.topology.map_loft import (
     _ruled_quads,
     _split_quads,
 )
-from implicit_geometry_kernel.mesh.shell import TIP_H_OVER_C, _sample_stations, mesh_stations
+from implicit_geometry_kernel.mesh.shell import TIP_H_OVER_C, mesh_stations
+from implicit_geometry_kernel.mesh.shell.shell_mesh import _sample_stations
 
 
 def _ruled_loops(name, pa, pb):

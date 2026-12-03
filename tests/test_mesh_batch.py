@@ -3,15 +3,10 @@
 import numpy as np
 
 from implicit_geometry_kernel.blade.topology.map_loft import _span_mids
-from implicit_geometry_kernel.mesh.quality import _corner_angles
-from implicit_geometry_kernel.mesh.shell import (
-    _area_vector,
-    _areas_means,
-    _closest_on_loop,
-    _closest_on_loop_many,
-    _oriented,
-)
-from implicit_geometry_kernel.mesh.tables import (
+from implicit_geometry_kernel.mesh.quality.metrics import _corner_angles
+from implicit_geometry_kernel.mesh.shell.orient import _area_vector, _areas_means, _oriented
+from implicit_geometry_kernel.mesh.shell.spanwise import _closest_on_loop, _closest_on_loop_many
+from implicit_geometry_kernel.mesh.tables.geometry import (
     _corner_angles_block,
     _diagonal_min,
     _element_normals,

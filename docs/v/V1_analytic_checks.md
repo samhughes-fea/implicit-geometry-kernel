@@ -178,6 +178,7 @@ Convergence on a real section is in [V2](V2_integration_convergence.md).
 | (R8.21) | Gauss–Bonnet residual on cylinder, twisted skin, cap and web patches; Gauss-point area against run length times span on a cylinder | $10^{-12}$ rad; $1.4\times10^{-5}$ rel. | $10^{-9}$ rad; $10^{-4}$ rel. | `tests/test_surface_tensors.py` |
 | (R8.22) | Oriented normals against element normals on every skin and web element; orthonormal, right-handed; rib fallback to $+x$; smooth skin seams | all agree; $10^{-12}$; exact; $0.36^\circ$ at the leading edge (h = 0.05 m) | dot > 0.9; $10^{-12}$; $2^\circ$ | `tests/test_geometric_frames.py` |
 | (R8.23) | Straight axis, linear twist: $\kappa_0 = (0, 0, 5^\circ/\mathrm{m})$; bent PCHIP axis against $|\mathbf{r}'\times\mathbf{r}''|/|\mathbf{r}'|^3$ | $10^{-9}$ rel. | $10^{-6}$ rel. | `tests/test_geometric_frames.py` |
+| (R8.26), (R8.27) | Helix of radius 0.5 m and pitch $2\pi\cdot3$ m: RMF turns against the Frenet frame at minus the torsion, curvature $a/(a^2+c^2)$, arc length $z\sqrt{a^2+c^2}/c$; straight axis equals the projected frame; untwisted planar bend equals the projection; twist $\tau$ against $\arctan(\cos\theta\tan\tau)$ on a bent axis; orthonormal, right-handed; kinks of a linear axis | $10^{-8}$ rel.; $10^{-12}$ | $10^{-6}$ rel.; $10^{-12}$ | `tests/blade/test_reference_axis.py` |
 
 ### 3.9 R9 · Shell mesh generation
 

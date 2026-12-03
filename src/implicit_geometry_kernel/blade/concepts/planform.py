@@ -53,7 +53,7 @@ def read_planform_csv(path, airfoil: Airfoil | None = None, **blade_kw) -> Blade
         stations.append(Station(z, chord, foil, twist=twist, pitch_axis=pitch, offset=(ox, oy)))
     layout = blade_kw.pop("layout", "2D-F-LC-0R")
     skin = blade_kw.pop("skin_thickness", 0.004)
-    if "pivot_fraction" not in blade_kw and "pitch_axis" not in blade_kw:
+    if "pitch_axis" not in blade_kw:
         if not has_pitch_col:
             raise TypeError("pitch_axis is required (or a pitch-axis CSV column)")
         blade_kw["pitch_axis"] = (

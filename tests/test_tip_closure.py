@@ -1,6 +1,5 @@
 """Tip closure: every blade closes its skin at the tip, and it is not a rib."""
 
-import warnings
 
 import numpy as np
 import pytest
@@ -114,17 +113,10 @@ def test_concept_carries_the_tip_closure():
     assert kw["tip_closure"] == tip
 
 
-def test_legacy_tip_closure_member_becomes_the_tip_closure():
-    with pytest.warns(DeprecationWarning, match="tip_closure"):
-        geo = _geo(transverse=(TransverseMember("tip_closure", 10.0, 0.012),))
-    assert geo.transverse == ()
-    assert geo.tip_closure == TipClosure(thickness=0.012)
-    with warnings.catch_warnings():
-        warnings.simplefilter("error")
-        with pytest.raises(ValueError, match="must sit at the tip"):
-            _geo(transverse=(TransverseMember("tip_closure", 5.0, 0.012),))
-        with pytest.raises(ValueError, match="not both"):
-            _geo(transverse=(TransverseMember("tip_closure", 10.0, 0.012),), tip_closure=TipClosure())
+def test_legacy_tip_closure_member_is_refused():
+    """The pre-0.9.2 ``TransverseMember("tip_closure")`` form was removed in 0.9.8."""
+    with pytest.raises(ValueError, match="TipClosure"):
+        _geo(transverse=(TransverseMember("tip_closure", 10.0, 0.012),))
 
 
 def test_tip_closure_validates():

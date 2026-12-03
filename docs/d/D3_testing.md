@@ -34,7 +34,7 @@ wheel, so no job needs an apt mirror.
 branch must be up to date with `main` before a merge, and there is no auto-merge.
 The docs build and the title check are not required but are expected green. Pull requests are
 squash-merged, so the title becomes the commit
-([workflow](../conventions/standard/workflow.md)).
+([workflow](https://github.com/samhughes-fea/repository-guidelines/blob/main/standards/workflow.md)).
 
 ## 3. Running the checks locally
 

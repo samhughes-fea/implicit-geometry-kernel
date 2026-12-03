@@ -5,7 +5,7 @@ Layered `README.md` files are the on-ramp. Guides, reference, and reports sit un
 
 ↑ [conventions](README.md)
 
-The shared [documentation standard](standard/documentation.md) holds the
+The shared [documentation standard](https://github.com/samhughes-fea/repository-guidelines/blob/main/standards/documentation.md) holds the
 general rules (manuals, derivations, equations, citations, figures, bug-log
 lifecycle); this page adds the kernel's layers, page types and logs.
 

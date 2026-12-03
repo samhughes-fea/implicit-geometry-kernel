@@ -149,6 +149,9 @@ Convergence on a real section is in [V2](V2_integration_convergence.md).
 | (R7.10) | Straight boundaries with one, two and three inside corners | $6\times10^{-17}$ | $10^{-15}$ | integration 02, check 6 |
 | (R7.12), (R7.13) | Every cut leaf at $h$; area and $I_{xx}$ converge as $h^2$ on a circle | slope 2.02 | slope above 1.8; error below $10^{-4}$ | integration 02, check 7 |
 | (R7.14) | Hybrid against quadtree on the walls of a 2D-F section | $1.2\times10^{-3}$ relative | $5\times10^{-3}$ | integration 02, check 8; [V2](V2_integration_convergence.md) |
+| (R7.15), (R7.16) | Ellipse (0.5 by 0.09 m) at 40, 80, 160 points: area and $I_{xx}$ against the closed form, fourth order; polygon curve against the shoelace sums; one cubic against a dense trapezoid | $3.1\times10^{-5}$, $2.2\times10^{-6}$, $1.4\times10^{-7}$; $10^{-16}$ | $6\times10^{-4}(40/n)^4$; $10^{-10}$ | `tests/integration/test_green_moments.py` |
+| (R7.15) corners | Half disc of radius 1 at 41 arc points: two corners kept; area, centroid and $I_{xx}$ about the chord against the closed forms; polygon and an unsplit periodic spline both worse | $8\times10^{-8}$; $5\times10^{-8}$; $2\times10^{-7}$ | $10^{-6}$; $10^{-6}$; $10^{-5}$ | `tests/integration/test_green_moments.py` |
+| (R7.17), (R7.18) | Rotated ellipse: principal values and angle; annulus with a hole; thin ring $I = \pi r^3 t$, $J_{\mathrm{Bredt}} = 2\pi r^3 t$ | $10^{-7}$; $10^{-7}$; $5\times10^{-6}$ | $10^{-6}$; $10^{-6}$; $10^{-5}$ | `tests/integration/test_green_moments.py` |
 
 ### 3.8 R8 · Spanwise members and the loft
 

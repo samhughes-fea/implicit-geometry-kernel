@@ -6,6 +6,13 @@ Adaptive quadtree meshes over signed-distance fields with quadrature, and shoela
 
 from implicit_geometry_kernel.integration.build import build_area_mesh_2d, build_area_meshes_2d
 from implicit_geometry_kernel.integration.contour import ensure_closed, smooth_contour
+from implicit_geometry_kernel.integration.green import (
+    ClosedSpline,
+    SecondMomentTensor,
+    ThinWallTensors,
+    exact_second_moments,
+    thin_wall_tensors,
+)
 from implicit_geometry_kernel.integration.quadtree.tree import (
     QuadCell,
     QuadTreeMesh,
@@ -27,6 +34,11 @@ from implicit_geometry_kernel.integration.types import AreaMesh2D, FieldMesh2D, 
 
 __all__ = [
     "AreaMesh2D",
+    "ClosedSpline",
+    "SecondMomentTensor",
+    "ThinWallTensors",
+    "exact_second_moments",
+    "thin_wall_tensors",
     "FieldMesh2D",
     "PhiSampler",
     "QuadCell",

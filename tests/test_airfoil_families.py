@@ -25,26 +25,26 @@ def test_cst_symmetric_closed():
 
 def test_thickness_family_and_flatback():
     base = Airfoil.naca4("0012")
-    thick = base.with_thickness(0.18)
+    thick = base.with_thickness(0.18, spacing="uniform")
     assert thick.max_thickness == pytest.approx(0.18, rel=1e-3)
     x = np.linspace(0.0, 1.0, 40)
     camber = 0.5 * (base.surface("upper", x) + base.surface("lower", x))
     camber2 = 0.5 * (thick.surface("upper", x) + thick.surface("lower", x))
     np.testing.assert_allclose(camber[1:], camber2[1:], atol=1e-7)
-    blunt = base.with_te_thickness(0.02)
+    blunt = base.with_te_thickness(0.02, spacing="uniform")
     te = float(blunt.surface("upper", 1.0) - blunt.surface("lower", 1.0))
     assert te == pytest.approx(0.02, abs=1e-6)
 
 
 def test_interpolate_by_thickness():
     a, b = Airfoil.naca4("0012"), Airfoil.naca4("0024")
-    mid = Airfoil.interpolate_by_thickness(a, b, 0.18)
+    mid = Airfoil.interpolate_by_thickness(a, b, 0.18, spacing="uniform")
     assert mid.max_thickness == pytest.approx(0.18, rel=1e-3)
 
 
 def test_selig_and_lednicer_readers(tmp_path: Path):
     foil = Airfoil.naca4("2412", n=41)
-    selig = foil.contour_points(41)
+    selig = foil.contour_points(41, spacing="uniform")
     selig_path = tmp_path / "naca2412.dat"
     selig_path.write_text("NACA 2412\n" + "\n".join(f"{x:.8f} {y:.8f}" for x, y in selig), encoding="utf-8")
     back = Airfoil.from_selig(selig_path)
@@ -64,10 +64,10 @@ def test_selig_and_lednicer_readers(tmp_path: Path):
 
 def test_cylinder_to_airfoil_named_law():
     foil = Airfoil.naca4("0018")
-    root = Airfoil.cylinder_to_airfoil(foil, 0.0)
-    tip = Airfoil.cylinder_to_airfoil(foil, 1.0)
+    root = Airfoil.cylinder_to_airfoil(foil, 0.0, spacing="uniform")
+    tip = Airfoil.cylinder_to_airfoil(foil, 1.0, spacing="uniform")
     assert root.max_thickness == pytest.approx(foil.max_thickness, rel=0.05)
     x = np.linspace(0.1, 0.9, 15)
     np.testing.assert_allclose(tip.surface("upper", x), foil.surface("upper", x), atol=5e-3)
-    mid = Airfoil.cylinder_to_airfoil(foil, 0.5)
+    mid = Airfoil.cylinder_to_airfoil(foil, 0.5, spacing="uniform")
     assert foil.name in mid.name

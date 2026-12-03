@@ -13,6 +13,8 @@ from typing import Any, Sequence, Union
 
 import numpy as np
 
+from implicit_geometry_kernel.sdf.shapes.airfoil import chord_stations, resolve_spacing
+
 
 # ---------------------------------------------------------------------------
 # Airfoils
@@ -200,11 +202,15 @@ class Airfoil:
             return naca_four_digit_thickness(x_c, t_frac, closed_te=getattr(self, "_closed_te", True))
         return self.surface("upper", x_c) - self.surface("lower", x_c)
 
-    def with_thickness(self, t_c: float, n: int = 161) -> "Airfoil":
-        """Same camber line, thickness scaled about it so max t/c is ``t_c``."""
+    def with_thickness(self, t_c: float, n: int = 161, spacing: str | None = None) -> "Airfoil":
+        """Same camber line, thickness scaled about it so max t/c is ``t_c``.
+
+        The new section is tabulated at ``n`` chord stations spaced by ``spacing``
+        (see :meth:`contour_points`).
+        """
         if t_c <= 0.0:
             raise ValueError("t/c must be positive")
-        x = np.linspace(0.0, 1.0, int(n))
+        x = chord_stations(n, resolve_spacing(spacing, "Airfoil.with_thickness"))
         yu, yl = self.surface("upper", x), self.surface("lower", x)
         camber = 0.5 * (yu + yl)
         thick = yu - yl
@@ -215,41 +221,59 @@ class Airfoil:
         yu2, yl2 = camber + 0.5 * thick * scale, camber - 0.5 * thick * scale
         return type(self)(self._selig_from_surfaces(x, yu2, yl2), f"{self.name} t/c={t_c:g}")
 
-    def with_te_thickness(self, te: float, n: int = 161) -> "Airfoil":
-        """Flatback: ramp trailing-edge thickness to ``te`` (chord units) from the LE."""
+    def with_te_thickness(self, te: float, n: int = 161, spacing: str | None = None) -> "Airfoil":
+        """Flatback: ramp trailing-edge thickness to ``te`` (chord units) from the LE.
+
+        The new section is tabulated at ``n`` chord stations spaced by ``spacing``
+        (see :meth:`contour_points`).
+        """
         if te < 0.0:
             raise ValueError("trailing-edge thickness must be >= 0")
-        x = np.linspace(0.0, 1.0, int(n))
+        x = chord_stations(n, resolve_spacing(spacing, "Airfoil.with_te_thickness"))
         yu, yl = self.surface("upper", x), self.surface("lower", x)
         add = 0.5 * (float(te) - float(yu[-1] - yl[-1]))
         return type(self)(self._selig_from_surfaces(x, yu + x * add, yl - x * add),
                           f"{self.name} TE={te:g}")
 
     @classmethod
-    def blend(cls, a: "Airfoil", b: "Airfoil", s: float, n: int = 161, name: str | None = None) -> "Airfoil":
-        """Linear surface blend; ``s = 0`` is ``a`` and ``s = 1`` is ``b``."""
+    def blend(cls, a: "Airfoil", b: "Airfoil", s: float, n: int = 161, name: str | None = None,
+              spacing: str | None = None) -> "Airfoil":
+        """Linear surface blend; ``s = 0`` is ``a`` and ``s = 1`` is ``b``.
+
+        Tabulated at ``n`` chord stations spaced by ``spacing`` (see :meth:`contour_points`).
+        """
         w = float(np.clip(s, 0.0, 1.0))
-        x = np.linspace(0.0, 1.0, int(n))
+        x = chord_stations(n, resolve_spacing(spacing, "Airfoil.blend"))
         yu = (1.0 - w) * a.surface("upper", x) + w * b.surface("upper", x)
         yl = (1.0 - w) * a.surface("lower", x) + w * b.surface("lower", x)
         return cls(cls._selig_from_surfaces(x, yu, yl), name or f"{a.name}->{b.name} s={w:g}")
 
     @classmethod
-    def cylinder_to_airfoil(cls, airfoil: "Airfoil", s: float, n: int = 161) -> "Airfoil":
-        """Named root law: ``s = 0`` is a circle matching t/c, ``s = 1`` is ``airfoil``."""
+    def cylinder_to_airfoil(cls, airfoil: "Airfoil", s: float, n: int = 161,
+                            spacing: str | None = None) -> "Airfoil":
+        """Named root law: ``s = 0`` is a circle matching t/c, ``s = 1`` is ``airfoil``.
+
+        Tabulated at ``n`` chord stations spaced by ``spacing`` (see :meth:`contour_points`).
+        """
+        spacing = resolve_spacing(spacing, "Airfoil.cylinder_to_airfoil")
         root = cls.ellipse(airfoil.max_thickness, n=n)
-        return cls.blend(root, airfoil, s, n=n, name=f"cylinder→{airfoil.name} s={s:g}")
+        return cls.blend(root, airfoil, s, n=n, name=f"cylinder→{airfoil.name} s={s:g}", spacing=spacing)
 
     @classmethod
-    def interpolate_by_thickness(cls, a: "Airfoil", b: "Airfoil", t_c: float, n: int = 161) -> "Airfoil":
-        """Blend two foils in t/c: surfaces lerp by thickness, then rescale to ``t_c``."""
+    def interpolate_by_thickness(cls, a: "Airfoil", b: "Airfoil", t_c: float, n: int = 161,
+                                 spacing: str | None = None) -> "Airfoil":
+        """Blend two foils in t/c: surfaces lerp by thickness, then rescale to ``t_c``.
+
+        Tabulated at ``n`` chord stations spaced by ``spacing`` (see :meth:`contour_points`).
+        """
+        spacing = resolve_spacing(spacing, "Airfoil.interpolate_by_thickness")
         ta, tb = a.max_thickness, b.max_thickness
         w = 0.0 if abs(tb - ta) < 1e-15 else (float(t_c) - ta) / (tb - ta)
-        x = np.linspace(0.0, 1.0, int(n))
+        x = chord_stations(n, spacing)
         yu = (1.0 - w) * a.surface("upper", x) + w * b.surface("upper", x)
         yl = (1.0 - w) * a.surface("lower", x) + w * b.surface("lower", x)
         blended = cls(cls._selig_from_surfaces(x, yu, yl), f"{a.name}+{b.name}")
-        return blended.with_thickness(t_c, n=n)
+        return blended.with_thickness(t_c, n=n, spacing=spacing)
 
     @classmethod
     def from_selig(cls, source, name: str | None = None) -> "Airfoil":
@@ -271,18 +295,31 @@ class Airfoil:
         lower = np.column_stack([x[1:], yl[1:]])
         return np.vstack([upper, lower])
 
-    def contour_points(self, n: int = 161) -> np.ndarray:
-        """Closed-contour vertices in Selig order, chord-normalised, shape ``(N, 2)``."""
-        x = np.linspace(0.0, 1.0, int(n))
+    def contour_points(self, n: int = 161, spacing: str | None = None) -> np.ndarray:
+        """Closed-contour vertices in Selig order, chord-normalised, shape ``(2n - 1, 2)``.
+
+        Each side is sampled at ``n`` chord fractions: ``spacing="uniform"`` spaces them
+        evenly in x, ``spacing="cosine"`` at ``x = (1 - cos(pi u)) / 2``, which puts
+        them closer together at the leading and trailing edges, where the surface
+        turns fastest (R2, Section 3.7). Leaving ``spacing`` out samples uniformly with
+        a ``DeprecationWarning``: the default becomes ``"cosine"`` in 0.9.9.
+        """
+        x = chord_stations(n, resolve_spacing(spacing, "Airfoil.contour_points"))
         upper = np.column_stack([x[::-1], self.surface("upper", x[::-1])])
         lower = np.column_stack([x[1:], self.surface("lower", x[1:])])
         return np.vstack([upper, lower])
 
-    def to_sdf(self, *, chord: float = 1.0, n: int = 161):
-        """Implicit polygon adapter at ``chord`` metres."""
+    def to_sdf(self, *, chord: float = 1.0, n: int = 161, spacing: str | None = None):
+        """Implicit polygon adapter at ``chord`` metres, ``n`` points per side.
+
+        ``spacing`` is ``"uniform"`` or ``"cosine"`` (see :meth:`contour_points`).
+        Leaving it out samples uniformly with a ``DeprecationWarning``: the default
+        becomes ``"cosine"`` in 0.9.9.
+        """
         from implicit_geometry_kernel.sdf.shapes.airfoil import AirfoilSDF
 
-        return AirfoilSDF.from_airfoil(self, chord=chord, n=n)
+        spacing = resolve_spacing(spacing, "Airfoil.to_sdf")
+        return AirfoilSDF.from_airfoil(self, chord=chord, n=n, spacing=spacing)
 
     @property
     def max_thickness(self) -> float:

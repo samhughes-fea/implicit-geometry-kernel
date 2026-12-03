@@ -13,7 +13,7 @@ from implicit_geometry_kernel.section.properties.green import (
 from implicit_geometry_kernel.section.spec import SectionGeometry, SectionOptions, SectionSpec
 
 BASE = dict(skin_thickness=0.008, spar_cap_thickness=0.03, shear_web_thickness=0.015, twist_rad=0.1)
-AF = Airfoil.naca4("2418").to_sdf(chord=2.0, n=161)
+AF = Airfoil.naca4("2418").to_sdf(chord=2.0, n=161, spacing="uniform")
 
 
 def _section_at(name):

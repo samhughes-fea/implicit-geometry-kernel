@@ -331,6 +331,41 @@ aerofoil's, so at $s = 0$ it is an ellipse, and a circle only when $t = 1$.
 and then applies (R2.20) with $t^\ast$. The same pair of steps is the airfoil morph
 along the span, derived in [R3](R3_span_laws.md).
 
+### 3.7 Sampling an outline
+
+A polygon through samples of a surface misses its area by about the sagitta of each
+chord, $\kappa\,\Delta s^3/12$ for a chord $\Delta s$ on a curve of curvature
+$\kappa$, so the error is set where $\kappa\,\Delta s^2$ is largest: the leading
+edge, whose radius is about $1.1\,t^2$ of chord for a NACA section. Points spaced
+uniformly in $x$ leave the arc length there large (the surface is near vertical, so
+a step in $x$ is a long step along it). `contour_points`, `to_sdf`,
+`AirfoilSDF.from_airfoil` and the shape operators of Section 3.6 sample each side at
+$n$ chord fractions chosen by `spacing`:
+
+\begin{equation*}
+x_i = \frac{i}{n-1}\quad(\texttt{"uniform"}),\qquad
+x_i = \tfrac12\left(1 - \cos\frac{\pi i}{n-1}\right)\quad(\texttt{"cosine"}),
+\qquad i = 0,\dots,n-1 ,
+\tag{R2.23}
+\end{equation*}
+
+the cosine rule of Section 3.2, which the loft already uses for its station outlines.
+Its first step is $\pi^2/4(n-1)^2$ in $x$, which on the parabolic nose
+$y \propto \sqrt x$ is a step in arc length of order $1/n$, against $1/\sqrt n$ for
+uniform $x$. For the NACA 2418 the outline's area error against 20 001 cosine points is
+
+| Points per side | Uniform | Cosine |
+|---|---|---|
+| 81 | $1.3\times10^{-3}$ | $2.6\times10^{-4}$ |
+| 161 | $4.5\times10^{-4}$ | $6.4\times10^{-5}$ |
+| 321 | $1.6\times10^{-4}$ | $1.6\times10^{-5}$ |
+
+and the largest relative area error over the walls of the 2 m 2D-F section, hybrid
+backend, against a 4001-point cosine reference, falls from $8.4\times10^{-4}$ to
+$1.0\times10^{-4}$ at 161 points ($I_{yy}$ from $2.9\times10^{-3}$ to
+$1.6\times10^{-4}$); R7, Section 3.12 gives the green backend. The default is
+`"uniform"` until 0.9.9, when it becomes `"cosine"`; leaving `spacing` out warns.
+
 ## 4. Algorithm
 
 Building an `Airfoil` from points:
@@ -361,6 +396,7 @@ Lednicer files are reordered into Selig order first.
 | (R2.20) | `Airfoil.with_thickness` |
 | (R2.21) | `Airfoil.with_te_thickness` |
 | (R2.22) | `Airfoil.blend`, `Airfoil.cylinder_to_airfoil`, `Airfoil.interpolate_by_thickness` |
+| (R2.23) | `Airfoil.contour_points`, `Airfoil.to_sdf`, `sdf.shapes.airfoil.AirfoilSDF.from_airfoil`, `sdf.shapes.airfoil.chord_stations` |
 | Readers | `Airfoil.from_selig`, `Airfoil.from_lednicer` |
 
 ## 6. Limits

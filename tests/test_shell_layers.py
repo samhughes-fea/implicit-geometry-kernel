@@ -342,7 +342,7 @@ def test_a_thin_trailing_face_is_the_ridge():
         te_wrap_for_mesh,
     )
 
-    foil = Airfoil.naca4("0012").with_te_thickness(0.004)
+    foil = Airfoil.naca4("0012").with_te_thickness(0.004, spacing="uniform")
     stations = [
         Station(0.0, 2.0, foil, pitch_axis=0.3),
         Station(0.4, 0.6, foil, pitch_axis=0.3),
@@ -391,9 +391,9 @@ def test_a_closing_flatback_leaves_a_legal_trailing_face():
     foil = Airfoil.naca4("0012")
     h = 0.45
     stations = [
-        Station(0.0, 0.8, foil.with_te_thickness(0.55), pitch_axis=0.3),
-        Station(0.5, 6.0, foil.with_te_thickness(0.08), pitch_axis=0.3),
-        Station(0.95, 6.0, foil.with_te_thickness(0.030), pitch_axis=0.3),
+        Station(0.0, 0.8, foil.with_te_thickness(0.55, spacing="uniform"), pitch_axis=0.3),
+        Station(0.5, 6.0, foil.with_te_thickness(0.08, spacing="uniform"), pitch_axis=0.3),
+        Station(0.95, 6.0, foil.with_te_thickness(0.030, spacing="uniform"), pitch_axis=0.3),
         Station(1.40, 6.0, foil, pitch_axis=0.3),
     ]
     geo = BladeGeometry(
@@ -421,7 +421,7 @@ def test_a_long_step_shares_the_taper():
     """
     from implicit_geometry_kernel.mesh.tables import transition_band_failures
 
-    foil = Airfoil.naca4("0018").with_te_thickness(0.06)
+    foil = Airfoil.naca4("0018").with_te_thickness(0.06, spacing="uniform")
     stations = [
         Station(0.0, 2.0, foil, pitch_axis=0.3),
         Station(0.05, 2.16, foil, pitch_axis=0.3),

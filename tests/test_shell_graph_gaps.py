@@ -282,7 +282,7 @@ def test_wp6_te_classifier_is_oml_not_merged_loop():
 @pytest.mark.parametrize("te", [0.0, 0.02, 0.05])
 def test_te_classifier_is_frame_free_on_oml_and_loop(code, twist, te):
     """SG-032: a twisted flatback stays blunt; the largest-x point is not the TE."""
-    af = Airfoil.naca4(code).with_te_thickness(te) if te else Airfoil.naca4(code)
+    af = Airfoil.naca4(code).with_te_thickness(te, spacing="uniform") if te else Airfoil.naca4(code)
     geo = BladeGeometry(
         [Station(0.0, 2.0, af, pitch_axis=0.3, twist=twist), Station(10.0, 1.0, af, pitch_axis=0.3, twist=twist)],
         "2D-F-LC-0R", 0.004, spar_cap_thickness=0.008, shear_web_thickness=0.004,

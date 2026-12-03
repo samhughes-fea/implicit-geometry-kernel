@@ -61,7 +61,7 @@ def test_wall_region_graph_cap_mode_removed() -> None:
 
 def test_web_x_positions_m_kwarg_removed() -> None:
     layout = resolve_system_type("2D-F-LC-0R")
-    af = Airfoil.naca4("2412").to_sdf(chord=1.0)
+    af = Airfoil.naca4("2412").to_sdf(chord=1.0, spacing="uniform")
     with pytest.raises(TypeError, match="web_offsets"):
         SectionSpec.from_kwargs(
             layout,

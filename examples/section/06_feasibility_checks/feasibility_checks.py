@@ -53,9 +53,9 @@ from implicit_geometry_kernel.section.spec import SectionGeometry, SectionSpec  
 from implicit_geometry_kernel.section.spec.layout_resolution import resolve_station_layout  # noqa: E402
 
 CHORD, SKIN = 1.0, 0.006
-AF = Airfoil.naca4("2412").to_sdf(chord=CHORD)
+AF = Airfoil.naca4("2412").to_sdf(chord=CHORD, spacing="uniform")
 OML = np.asarray(AF.vertices, dtype=float)
-THIN = Airfoil.naca4("0006").to_sdf(chord=CHORD)
+THIN = Airfoil.naca4("0006").to_sdf(chord=CHORD, spacing="uniform")
 N_PROBE = 240
 
 

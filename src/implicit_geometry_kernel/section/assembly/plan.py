@@ -253,7 +253,7 @@ def _check_flapwise_webs_cross_chord(aligns, twist_rad: float, xs, web_indices) 
 def plan_section(
     airfoil_sdf, web_x_positions, web_thickness, web_alignment, cap_height, skin_thickness,
     twist_angle, web_y_coords, trailing_edge_insert_x_m, leading_edge_insert_x_m, le_radius,
-    core_enabled, y_search, structural_family, fixed_cap_anchor, pitch_fraction_of_chord_from_le,
+    core_enabled, y_search, structural_family, fixed_cap_anchor, pitch_axis,
     fixed_cap_chord_half_width, discrete_cap_chord_half_width, *, cap_placement, web_endpoints,
     stage_sink, spar_cap_ply_pitch_m, web_indices=None,
     trailing_edge_bond_x_m=None, leading_edge_bond_x_m=None,
@@ -342,7 +342,7 @@ def plan_section(
         web_alignments=aligns,
         cap_h_upper=clamp_spar_thickness_m(cap_u),
         cap_h_lower=clamp_spar_thickness_m(cap_l),
-        pitch_fr=float(pitch_fraction_of_chord_from_le),
+        pitch_fr=float(pitch_axis),
         fhw=fhw,
         dhw=dhw,
         y_search=y_search,

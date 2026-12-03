@@ -79,7 +79,7 @@ def run(key, twist=TWIST):
         spar_cap_thickness=CAP,
         shear_web_thickness=WEB,
         twist_rad=twist,
-        pivot_fraction=PIVOT,
+        pitch_axis=PIVOT,
     )
     return SectionGeometry(spec, SectionOptions(outputs=("midlines", "cell_wall_loops"))).execute().get_results()
 

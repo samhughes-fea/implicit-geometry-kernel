@@ -42,7 +42,7 @@ def test_thin_skin_resolves_at_the_floored_skin(skin):
         skin_thickness=skin,
         spar_cap_thickness=0.0,
         shear_web_thickness=0.001,
-        pivot_fraction=0.35,
+        pitch_axis=0.35,
     )
     runner = SectionGeometry(spec).execute()
     walls = runner.get_results().section.wall_recipes
@@ -54,7 +54,7 @@ def test_thin_skin_resolves_at_the_floored_skin(skin):
             skin_thickness=0.0025,
             spar_cap_thickness=0.0,
             shear_web_thickness=0.001,
-            pivot_fraction=0.35,
+            pitch_axis=0.35,
         )
     ).execute()
     assert runner.get_layout_resolution().web_y_coords == floored.get_layout_resolution().web_y_coords

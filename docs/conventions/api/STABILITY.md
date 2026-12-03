@@ -47,6 +47,7 @@ bug-log entry.
 | The ruled-strip shell mesher: `shell_mesh(method="ruled")`, a mesh sized by `n_span`, `h_over_c`, `region_h` or `refine` or by no size, and the `"auto"` fallback where the partition mesher refuses; with it the short region names (`cap_su`, `te_su`, `web_0`, ...) | `shell_mesh(geo, h=...)` (the partition mesher) | 0.9.9 |
 | `mesh.gmsh.mesh_shell`, `mesh.gmsh.write_shell_msh` (Gmsh over the old template strips) | `mesh.gmsh.mesh_partitions` | 0.9.9 |
 | `Airfoil.contour_points`, `to_sdf`, `with_thickness`, `with_te_thickness`, `blend`, `cylinder_to_airfoil`, `interpolate_by_thickness` and `AirfoilSDF.from_airfoil` without `spacing` (uniform in x) | pass `spacing="uniform"` to keep it, or `spacing="cosine"` (the new default) | default changes in 0.9.9 |
+| `pivot_fraction` on `SectionSpec`, `SectionSpec.from_kwargs`, `SectionSample` and a `section(z)` mapping; `pivot_fraction=` in the `frames` NACA/S/B transforms, `section.midlines.export` and `plotting.rotated_naca_grid_to_section_plot_axes`; `frames.PIVOT_FRACTION_DEFAULT`; `MultiCellSection(pitch_fraction_of_chord_from_le=)` | `pitch_axis` (`frames.PITCH_AXIS_DEFAULT`) | 0.9.9 |
 
 A row stays until the release in "Goes in" removes it. Every deprecated path
 warns with a `DeprecationWarning` that names that release.

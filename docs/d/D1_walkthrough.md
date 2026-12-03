@@ -17,7 +17,7 @@ Construction is cheap: it builds laws and a region graph, and cuts nothing.
 | Step | Function | Derived in |
 |---|---|---|
 | Read the layout code into a catalogue entry | `catalogue.system_layout.resolve_system_type` | [R5](../r/R5_section_layout.md), Section 3.1 |
-| Turn web fractions, pivot fraction, gauges and station tables into span laws (PCHIP or linear by `span_interp`) | `blade.loft.loft_tables`: `_with_web_fractions`, `_as_pivot_fraction`, `_metres_law`, `_gauge_law`, `_as_span_table`; `blade.loft.loft._pchip_factory` | [R3](../r/R3_span_laws.md) |
+| Turn web fractions, pitch axis, gauges and station tables into span laws (PCHIP or linear by `span_interp`) | `blade.loft.loft_tables`: `_with_web_fractions`, `_as_pitch_axis`, `_metres_law`, `_gauge_law`, `_as_span_table`; `blade.loft.loft._pchip_factory` | [R3](../r/R3_span_laws.md) |
 | Separate the tip closure from the ribs | `blade.loft.loft._split_tip_closure` | [decision 0006](../decisions/0006-tip-closure-not-a-rib.md) |
 | Compile the layout into the region graph | `blade.topology.layout_compile.graph_from_section_layout` | R5 |
 | Anchor web laws on the pitch axis or the cap edges | `blade.loft.loft_layout._with_anchored_web_laws` | [R8](../r/R8_loft_members.md), Section 3.4 |

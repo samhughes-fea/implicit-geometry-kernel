@@ -182,7 +182,7 @@ class LoftCutMixin:
         Circle-like parents morph with a smoothstep blend; otherwise surfaces follow
         ``Airfoil.interpolate_by_thickness``. Chord, twist and offset come from span
         tables when given, otherwise from the stations. Pitch axis is always
-        ``pivot_fraction``.
+        ``pitch_axis``.
 
         A blade built with :meth:`BladeGeometry.from_section` already carries the
         consumer's blend in its samples. Between those stations the surfaces and the
@@ -204,7 +204,7 @@ class LoftCutMixin:
             return (
                 blended.chord,
                 blended.twist,
-                blended.pivot_fraction,
+                blended.pitch_axis,
                 blended.offset,
                 (np.asarray(blended.x, float), np.asarray(blended.upper, float), np.asarray(blended.lower, float)),
             )
@@ -271,7 +271,7 @@ class LoftCutMixin:
                 lower[mask] = (1.0 - s) * np.asarray(a.lower, float) + s * np.asarray(b.lower, float)
                 chord[mask] = (1.0 - w) * float(a.chord) + w * float(b.chord)
                 twist[mask] = (1.0 - w) * float(a.twist) + w * float(b.twist)
-                pitch[mask] = (1.0 - w) * float(a.pivot_fraction) + w * float(b.pivot_fraction)
+                pitch[mask] = (1.0 - w) * float(a.pitch_axis) + w * float(b.pitch_axis)
                 offset[mask, 0] = (1.0 - w) * float(a.offset[0]) + w * float(b.offset[0])
                 offset[mask, 1] = (1.0 - w) * float(a.offset[1]) + w * float(b.offset[1])
             return chord, twist, pitch, offset, x, upper, lower
@@ -425,7 +425,7 @@ class LoftCutMixin:
             spar_cap_thickness=_scale_gauge(t_cap, k),
             shear_web_thickness=_scale_gauge(t_web, k),
             twist_rad=twist_rad,
-            pivot_fraction=pitch,
+            pitch_axis=pitch,
             web_offsets=web_offsets,
         )
         # A web outside its span window is not part of this section, so every
@@ -461,7 +461,7 @@ class LoftCutMixin:
             result.section,
             twist_rad=float(twist_rad),
             chord_m=float(chord * k),
-            pivot_fraction=pitch,
+            pitch_axis=pitch,
         )
         # Solids path: cap recipe midlines + skin/web mesh strips, bonded for
         # graph partitions. Split host skins at footprint ends so cap colouring

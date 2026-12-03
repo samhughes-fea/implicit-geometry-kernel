@@ -165,6 +165,9 @@ Convergence on a real section is in [V2](V2_integration_convergence.md).
 | (R8.9)–(R8.11) | 13 runs of a 3D-F cut at 41 points; web ends on skin samples; pins at the rounded indices | exact | equality | blade 19, check 7; `tests/test_locked_loft.py` |
 | (R8.12)–(R8.16) | Spline exact on a cubic; cylinder curvature; projection of a 0.03 m offset | $2.2\times10^{-16}$; $8.8\times10^{-4}$; $<10^{-4}$ | $10^{-13}$; $2\times10^{-3}$; $10^{-4}$ | blade 19, check 8; `tests/test_partition_patch.py` |
 | (R8.17), (R8.18) | Edge displacement $d\cos(\pi/N)$; no vertex moved outward on NACA 0012, 4412, 4406, 6409 (BG-060) | $8\times10^{-17}$; 0 of 298 | $10^{-14}$; none | blade 19, check 9 |
+| (R8.19) | Cylinder: $K = 0$, $|H| = 1/(2r_m)$; $S = \mathrm{I}^{-1}\mathrm{II}$, $K = \det S$, Euler's formula along $d_1$, $d_2$ | $5\times10^{-4}$ rel. on $H$; $K = 0$ exactly | $5\times10^{-3}$ rel. | `tests/test_surface_tensors.py` |
+| (R8.20) | Cylinder offset inward by 2 mm: $\kappa/(1 - \zeta\kappa)$; area ratio $\det\mu$ against the offset area element | $5\times10^{-4}$ rel.; $10^{-16}$ | $10^{-3}$; $10^{-12}$ | `tests/test_surface_tensors.py` |
+| (R8.21) | Gauss–Bonnet residual on cylinder, twisted skin, cap and web patches; Gauss-point area against run length times span on a cylinder | $10^{-12}$ rad; $1.4\times10^{-5}$ rel. | $10^{-9}$ rad; $10^{-4}$ rel. | `tests/test_surface_tensors.py` |
 
 ### 3.9 R9 · Shell mesh generation
 

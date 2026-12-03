@@ -213,6 +213,148 @@ class PatchDistance:
     z: float
 
 
+@dataclass(frozen=True)
+class SurfaceTensors:
+    """The first and second fundamental forms and what follows from them, at many points.
+
+    All arrays share the leading point axis ``n``. The 2x2 tensors are in the
+    patch's own coordinates (t, z), so ``first`` is the metric of the (t, z)
+    parametrisation and ``second`` is measured along the patch normal
+    ``x_t x x_z`` (decision 0017). A curvature is positive when the surface
+    bends towards ``normal``.
+
+    Attributes
+    ----------
+    t, z:
+        Patch coordinates of each point, ``(n,)``.
+    x, x_t, x_z:
+        Point and tangents, ``(n, 3)``, metres and metres per unit t or z.
+    normal:
+        Unit normal ``x_t x x_z`` normalised, ``(n, 3)``.
+    first:
+        First fundamental form ``[[x_t.x_t, x_t.x_z], [x_t.x_z, x_z.x_z]]``, ``(n, 2, 2)``.
+    second:
+        Second fundamental form ``[[x_tt.n, x_tz.n], [x_tz.n, x_zz.n]]``, ``(n, 2, 2)``.
+    shape:
+        Shape operator (Weingarten map) ``first^-1 second``, ``(n, 2, 2)``, 1/m.
+    k1, k2:
+        Principal curvatures, ``k1 <= k2``, 1/m (not rounded to zero).
+    d1, d2:
+        Unit principal directions in the blade frame, ``(n, 3)``.
+    mean, gaussian:
+        Mean curvature ``H = (k1 + k2) / 2`` (1/m) and Gaussian curvature ``K = k1 k2`` (1/m^2).
+    area_element:
+        ``sqrt(det first)``: area per unit t per unit z, m^2.
+    """
+
+    t: np.ndarray
+    z: np.ndarray
+    x: np.ndarray
+    x_t: np.ndarray
+    x_z: np.ndarray
+    normal: np.ndarray
+    first: np.ndarray
+    second: np.ndarray
+    shape: np.ndarray
+    k1: np.ndarray
+    k2: np.ndarray
+    d1: np.ndarray
+    d2: np.ndarray
+    mean: np.ndarray
+    gaussian: np.ndarray
+    area_element: np.ndarray
+
+    def __len__(self) -> int:
+        return int(self.t.size)
+
+    def normal_curvature(self, direction) -> np.ndarray:
+        """Normal curvature along tangent ``direction`` (``(3,)`` or ``(n, 3)``), 1/m.
+
+        The direction is projected onto each tangent plane and normalised;
+        Euler's formula ``k1 cos^2 a + k2 sin^2 a`` in terms of the angle ``a``
+        from ``d1``.
+        """
+        v = np.broadcast_to(np.asarray(direction, float), self.x.shape)
+        v = v - np.einsum("ij,ij->i", v, self.normal)[:, None] * self.normal
+        v = v / np.linalg.norm(v, axis=1, keepdims=True)
+        c = np.einsum("ij,ij->i", v, self.d1)
+        s = np.einsum("ij,ij->i", v, self.d2)
+        return self.k1 * c * c + self.k2 * s * s
+
+    def area_ratio(self, zeta) -> np.ndarray:
+        """Area of the parallel surface at ``zeta`` per unit area here: ``det(1 - zeta S) = 1 - 2 H zeta + K zeta^2``.
+
+        ``zeta`` (metres, scalar or ``(n,)``) is measured along ``normal``.
+        """
+        z = np.asarray(zeta, float)
+        return 1.0 - 2.0 * self.mean * z + self.gaussian * z * z
+
+    def offset(self, zeta) -> "SurfaceTensors":
+        """The tensors of the parallel surface ``x + zeta normal`` at the same (t, z).
+
+        Through the shifter ``mu = 1 - zeta S`` (Weingarten): the tangents become
+        ``x_b mu^b_a``, the first form ``mu^T I mu`` and the second ``II mu``; the
+        normal is unchanged while ``det mu > 0``, that is while ``zeta`` stays
+        inside every radius of curvature. Use it for the outer mould line
+        (``zeta = +-t/2``) or a cap stack's mid-plane (its eccentricity). Nodes
+        never move (decision 0004): this only reports geometry.
+
+        Raises
+        ------
+        ValueError
+            If ``det mu <= 0`` at some point (the offset passes a centre of curvature).
+        """
+        z = np.broadcast_to(np.asarray(zeta, float), self.t.shape)
+        mu = np.eye(2)[None] - z[:, None, None] * self.shape
+        if np.any(np.linalg.det(mu) <= 0.0):
+            raise ValueError("the offset passes a centre of curvature (det(1 - zeta S) <= 0)")
+        xt = mu[:, 0, 0, None] * self.x_t + mu[:, 1, 0, None] * self.x_z
+        xz = mu[:, 0, 1, None] * self.x_t + mu[:, 1, 1, None] * self.x_z
+        first = np.einsum("nji,njk,nkl->nil", mu, self.first, mu)
+        second = np.einsum("nij,njk->nik", self.second, mu)
+        second = 0.5 * (second + np.swapaxes(second, 1, 2))
+        return _tensors_from_forms(self.t, self.z, self.x + z[:, None] * self.normal, xt, xz, self.normal,
+                                   first, second)
+
+
+def _tensors_from_forms(t, z, x, xt, xz, n, first, second) -> SurfaceTensors:
+    """:class:`SurfaceTensors` from the tangents, normal and both fundamental forms."""
+    shape = np.linalg.solve(first, second)
+    vals, vecs = np.linalg.eig(shape)
+    vals, vecs = np.real(vals), np.real(vecs)
+    order = np.argsort(vals, axis=1)
+    k = np.take_along_axis(vals, order, axis=1)
+    uv = np.take_along_axis(vecs, order[:, None, :], axis=2)
+    dirs = []
+    for i in range(2):
+        v = uv[:, 0, i, None] * xt + uv[:, 1, i, None] * xz
+        dirs.append(v / np.linalg.norm(v, axis=1, keepdims=True))
+    det = first[:, 0, 0] * first[:, 1, 1] - first[:, 0, 1] ** 2
+    return SurfaceTensors(
+        t=t, z=z, x=x, x_t=xt, x_z=xz, normal=n, first=first, second=second, shape=shape,
+        k1=k[:, 0], k2=k[:, 1], d1=dirs[0], d2=dirs[1],
+        mean=0.5 * (k[:, 0] + k[:, 1]), gaussian=k[:, 0] * k[:, 1],
+        area_element=np.sqrt(np.maximum(det, 0.0)),
+    )
+
+
+def surface_tensors(d: dict, t, z) -> SurfaceTensors:
+    """:class:`SurfaceTensors` from patch derivatives (the keys of :meth:`PartitionPatch.derivatives_many`)."""
+    xt, xz = np.atleast_2d(d["x_t"]), np.atleast_2d(d["x_z"])
+    n = np.cross(xt, xz)
+    n = n / np.linalg.norm(n, axis=1, keepdims=True)
+
+    def dot(a, b):
+        return np.einsum("ij,ij->i", a, b)
+
+    e, f, g = dot(xt, xt), dot(xt, xz), dot(xz, xz)
+    l, m, nn = dot(np.atleast_2d(d["x_tt"]), n), dot(np.atleast_2d(d["x_tz"]), n), dot(np.atleast_2d(d["x_zz"]), n)
+    first = np.stack([np.stack([e, f], -1), np.stack([f, g], -1)], -2)
+    second = np.stack([np.stack([l, m], -1), np.stack([m, nn], -1)], -2)
+    tt, zz = np.broadcast_arrays(np.asarray(t, float), np.asarray(z, float))
+    return _tensors_from_forms(tt.ravel().copy(), zz.ravel().copy(), np.atleast_2d(d["x"]), xt, xz, n, first, second)
+
+
 class PartitionPatch:
     """One partition (skin run or web) as a smooth surface over (t, z).
 
@@ -350,6 +492,85 @@ class PartitionPatch:
         """Point ``x(t, z)`` in the blade frame, metres."""
         return self.derivatives(t, z)["x"]
 
+    def tensors(self, t, z) -> SurfaceTensors:
+        """:class:`SurfaceTensors` at many (t, z): fundamental forms, shape operator, H, K, area element.
+
+        ``t`` and ``z`` broadcast and are flattened, and are clipped to the
+        patch as in :meth:`derivatives`. Curvatures are not rounded to zero:
+        :meth:`surface_many` applies ``curvature_tol`` and the kind tags.
+        """
+        return surface_tensors(self.derivatives_many(t, z), t, z)
+
+    def _rule(self, knots: np.ndarray, order: int) -> tuple[np.ndarray, np.ndarray]:
+        """Gauss-Legendre points and weights on every interval between ``knots``."""
+        g, w = np.polynomial.legendre.leggauss(order)
+        a, b = knots[:-1, None], knots[1:, None]
+        return (0.5 * (a + b) + 0.5 * (b - a) * g).ravel(), (0.5 * (b - a) * w).ravel()
+
+    def _span(self, z0: float | None, z1: float | None) -> np.ndarray:
+        za = self.z[0] if z0 is None else float(z0)
+        zb = self.z[-1] if z1 is None else float(z1)
+        if not (self.z[0] <= za < zb <= self.z[-1]):
+            raise ValueError("need z0 < z1 inside the patch's stations")
+        inner = self.z[(self.z > za) & (self.z < zb)]
+        return np.concatenate([[za], inner, [zb]])
+
+    def area(self, z0: float | None = None, z1: float | None = None, *, order: int = 4) -> float:
+        """Surface area of the patch between ``z0`` and ``z1`` (default: all of it), m^2.
+
+        Gauss-Legendre with ``order`` points on every spline interval in t and
+        every station bay in z, where the patch is a smooth polynomial piece.
+        """
+        tq, tw = self._rule(self.t, order)
+        zq, zw = self._rule(self._span(z0, z1), order)
+        T, Z = np.meshgrid(tq, zq, indexing="ij")
+        st = self.tensors(T.ravel(), Z.ravel())
+        return float((st.area_element.reshape(T.shape) * np.outer(tw, zw)).sum())
+
+    def gauss_bonnet(self, z0: float | None = None, z1: float | None = None, *, order: int = 6) -> float:
+        """Gauss-Bonnet residual of the patch between ``z0`` and ``z1``, radians.
+
+        The patch over ``[0, 1] x [z0, z1]`` is a disc, so
+
+        ``integral(K dA) + boundary integral(k_g ds) + sum(corner turns) = 2 pi``.
+
+        Each term uses only first and second derivatives, so the residual
+        checks that the analytic tangents, normals and second derivatives
+        agree with each other (Gauss's theorema egregium in integral form). A
+        smooth patch gives a residual at the level of the quadrature error;
+        a fold, a flipped normal or an inconsistent derivative does not.
+        """
+        tq, tw = self._rule(self.t, order)
+        zk = self._span(z0, z1)
+        zq, zw = self._rule(zk, order)
+        za, zb = float(zk[0]), float(zk[-1])
+        T, Z = np.meshgrid(tq, zq, indexing="ij")
+        st = self.tensors(T.ravel(), Z.ravel())
+        total = float(((st.gaussian * st.area_element).reshape(T.shape) * np.outer(tw, zw)).sum())
+
+        def edge(t, z, dkey, ddkey, sign, w):
+            d = self.derivatives_many(t, z)
+            n = np.cross(d["x_t"], d["x_z"])
+            n = n / np.linalg.norm(n, axis=1, keepdims=True)
+            g1, g2 = sign * d[dkey], d[ddkey]
+            kg = np.einsum("ij,ij->i", g2, np.cross(n, g1)) / np.einsum("ij,ij->i", g1, g1)
+            return float((kg * w).sum())
+
+        total += edge(tq, np.full(tq.size, za), "x_t", "x_tt", 1.0, tw)
+        total += edge(np.ones(zq.size), zq, "x_z", "x_zz", 1.0, zw)
+        total += edge(tq, np.full(tq.size, zb), "x_t", "x_tt", -1.0, tw)
+        total += edge(np.zeros(zq.size), zq, "x_z", "x_zz", -1.0, zw)
+        corners = self.derivatives_many([0.0, 1.0, 1.0, 0.0], [za, za, zb, zb])
+        xt, xz = corners["x_t"], corners["x_z"]
+        n = np.cross(xt, xz)
+        n = n / np.linalg.norm(n, axis=1, keepdims=True)
+        tangents_in = [-xz[0], xt[1], xz[2], -xt[3]]
+        tangents_out = [xt[0], xz[1], -xt[2], -xz[3]]
+        for k in range(4):
+            a, b = tangents_in[k], tangents_out[k]
+            total += float(np.arctan2(np.cross(a, b) @ n[k], a @ b))
+        return total - 2.0 * np.pi
+
     def surface_many(self, t, z) -> dict[str, np.ndarray]:
         """Normal, principal curvatures and directions, theta and kind at many points.
 
@@ -358,37 +579,20 @@ class PartitionPatch:
         ``(n, 3)``), ``k1``, ``k2``, ``theta`` (``(n,)``) and ``kind``
         (``(n,)`` object array of :data:`KINDS`).
         """
-        d = self.derivatives_many(t, z)
-        xt, xz = d["x_t"], d["x_z"]
-        n = np.cross(xt, xz)
-        n = n / np.linalg.norm(n, axis=1, keepdims=True)
-        dot = lambda a, b: np.einsum("ij,ij->i", a, b)  # noqa: E731
-        e, f, g = dot(xt, xt), dot(xt, xz), dot(xz, xz)
-        l, m, nn = dot(d["x_tt"], n), dot(d["x_tz"], n), dot(d["x_zz"], n)
-        first = np.stack([np.stack([e, f], -1), np.stack([f, g], -1)], -2)
-        second = np.stack([np.stack([l, m], -1), np.stack([m, nn], -1)], -2)
-        shape = np.linalg.solve(first, second)
-        vals, vecs = np.linalg.eig(shape)
-        vals, vecs = np.real(vals), np.real(vecs)
-        order = np.argsort(vals, axis=1)
-        k = np.take_along_axis(vals, order, axis=1)
-        uv = np.take_along_axis(vecs, order[:, None, :], axis=2)
-        dirs = []
-        for i in range(2):
-            v = uv[:, 0, i, None] * xt + uv[:, 1, i, None] * xz
-            dirs.append(v / np.linalg.norm(v, axis=1, keepdims=True))
+        st = self.tensors(t, z)
         tol = self.curvature_tol
+        k = np.column_stack([st.k1, st.k2])
         k = np.where(np.abs(k) < tol, 0.0, k)
         z0, z1 = k[:, 0] == 0.0, k[:, 1] == 0.0
         kind = np.full(k.shape[0], "DOUBLY", dtype=object)
         kind[np.abs(k[:, 0] - k[:, 1]) < tol] = "UMBILIC"
         kind[z0 | z1] = "SINGLY"
         kind[z0 & z1] = "FLAT"
-        tu = xt / np.linalg.norm(xt, axis=1, keepdims=True)
-        theta = np.arctan2(dot(np.cross(tu, dirs[0]), n), dot(tu, dirs[0]))
+        tu = st.x_t / np.linalg.norm(st.x_t, axis=1, keepdims=True)
+        theta = np.arctan2(np.einsum("ij,ij->i", np.cross(tu, st.d1), st.normal), np.einsum("ij,ij->i", tu, st.d1))
         theta = np.where((kind == "FLAT") | (kind == "UMBILIC"), 0.0, theta)
-        return {"x": d["x"], "x_t": xt, "x_z": xz, "normal": n, "k1": k[:, 0], "k2": k[:, 1],
-                "d1": dirs[0], "d2": dirs[1], "theta": theta, "kind": kind}
+        return {"x": st.x, "x_t": st.x_t, "x_z": st.x_z, "normal": st.normal, "k1": k[:, 0], "k2": k[:, 1],
+                "d1": st.d1, "d2": st.d2, "theta": theta, "kind": kind}
 
     def at(self, t: float, z: float) -> SurfacePoint:
         """Normal, principal curvatures and directions, and kind at (t, z)."""
@@ -450,4 +654,4 @@ class PartitionPatch:
         return PatchDistance(phi, sp.normal.copy(), hess, t, z)
 
 
-__all__ = ["KINDS", "PartitionPatch", "PatchDistance", "SurfacePoint"]
+__all__ = ["KINDS", "PartitionPatch", "PatchDistance", "SurfacePoint", "SurfaceTensors", "surface_tensors"]

@@ -352,6 +352,59 @@ refined except at true corners such as a sharp TE. One sign per ring is right at
 every vertex; an earlier test against the vertex mean failed on thin cambered
 sections ([BG-060](../blade/bug_log.md#bg-060)).
 
+### 3.10 Surface tensors, parallel surfaces and Gauss–Bonnet
+
+`PartitionPatch.tensors(t, z)` returns, at many points at once, the two forms of
+(R8.15), the shape operator $S = \mathrm{I}^{-1}\mathrm{II}$ (the Weingarten map), the
+mean and Gaussian curvatures and the area element:
+
+\begin{equation*}
+H = \tfrac12\operatorname{tr} S = \tfrac12(\kappa_1 + \kappa_2),
+\qquad
+K = \det S = \kappa_1\kappa_2,
+\qquad
+\mathrm{d}A = \sqrt{\det \mathrm{I}}\;\mathrm{d}t\,\mathrm{d}z .
+\tag{R8.19}
+\end{equation*}
+
+The parallel surface $\mathbf{x}_\zeta = \mathbf{x} + \zeta\mathbf{n}$ (the outer
+mould line at $\zeta = \pm t/2$, a cap stack's mid-plane at its eccentricity) has the
+same normal, and since $\mathbf{n}_{,a} = -\mathbf{x}_{,b}S^b{}_a$ its tangents are
+$\mathbf{x}_{,b}\,\mu^b{}_a$ with the shifter $\mu = \mathbf{1} - \zeta S$ {cite:p}`docarmo2016`:
+
+\begin{equation*}
+\mathrm{I}_\zeta = \mu^{\mathsf T}\,\mathrm{I}\,\mu,
+\qquad
+\mathrm{II}_\zeta = \mathrm{II}\,\mu,
+\qquad
+\frac{\mathrm{d}A_\zeta}{\mathrm{d}A} = \det\mu = 1 - 2H\zeta + K\zeta^2,
+\tag{R8.20}
+\end{equation*}
+
+valid while $\det\mu > 0$, that is while $\zeta$ stays inside every radius of
+curvature (`SurfaceTensors.offset`, `area_ratio`). The principal curvatures become
+$\kappa_i/(1 - \zeta\kappa_i)$. Nodes never move (ADR 0004); this reports geometry only.
+
+A patch over $[0, 1]\times[z_0, z_1]$ is a disc, so its curvature, the geodesic
+curvature $\kappa_g$ of its four boundary curves and the turning angles
+$\varepsilon_i$ at its corners satisfy Gauss–Bonnet:
+
+\begin{equation*}
+\iint K\,\mathrm{d}A + \oint \kappa_g\,\mathrm{d}s + \sum_{i=1}^{4}\varepsilon_i = 2\pi,
+\qquad
+\kappa_g\,\mathrm{d}s = \frac{\boldsymbol\gamma''\cdot(\mathbf{n}\times\boldsymbol\gamma')}{|\boldsymbol\gamma'|^2}\,\mathrm{d}u,
+\tag{R8.21}
+\end{equation*}
+
+with the boundary run anticlockwise about $\mathbf{n}$ ($\boldsymbol\gamma' = \pm\mathbf{x}_t$
+or $\pm\mathbf{x}_z$, $\boldsymbol\gamma'' = \mathbf{x}_{tt}$ or $\mathbf{x}_{zz}$).
+Every term uses only first and second derivatives, so `PartitionPatch.gauss_bonnet`
+checks that they agree with each other. It integrates with Gauss–Legendre points
+on every spline interval in $t$ and every station bay in $z$, where the patch is
+one polynomial piece; `PartitionPatch.area` integrates $\mathrm{d}A$ the same way.
+On the cylinder and on twisted, tapered NACA 0018 skin, cap and web patches the
+residual is below $10^{-12}$.
+
 ## 4. Algorithm
 
 `BladeGeometry.section_at(z)`:
@@ -393,6 +446,9 @@ each name's samples over each maximal set of consecutive stations that carry it
 | (R8.12), (R8.13) | `blade.patch._spline_second`, `_spline_eval` |
 | (R8.14)–(R8.16) | `blade.patch.PartitionPatch.derivatives`, `at`, `closest` |
 | (R8.17) | `blade.loft.span_place.offset_rings` (used by `mesh.shell._stacked_shell`) |
+| (R8.19) | `blade.patch.PartitionPatch.tensors`, `SurfaceTensors`; on a mesh `mesh.shell.fields.surface_tensors` |
+| (R8.20) | `SurfaceTensors.offset`, `SurfaceTensors.area_ratio` |
+| (R8.21) | `PartitionPatch.gauss_bonnet`, `PartitionPatch.area`; on a mesh `mesh.shell.fields.area_report` |
 
 ## 6. Limits
 

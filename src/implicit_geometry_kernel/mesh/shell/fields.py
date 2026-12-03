@@ -264,6 +264,194 @@ def element_curvature(mesh, geo, *, n_t: int = 33, curvature_tol: float = 1e-6) 
     return {"k1": k1, "k2": k2, "theta": theta, "kind": kind}
 
 
+#: Gauss-Legendre points and weights on [-1, 1], by order.
+_GAUSS_1D = {
+    1: (np.array([0.0]), np.array([2.0])),
+    2: (np.array([-1.0, 1.0]) / np.sqrt(3.0), np.array([1.0, 1.0])),
+    3: (np.array([-np.sqrt(0.6), 0.0, np.sqrt(0.6)]), np.array([5.0, 8.0, 5.0]) / 9.0),
+}
+#: Triangle rule (area coordinates of the second and third corner) and weights summing to 1/2.
+_TRI_RULE = (np.array([[1.0 / 6.0, 1.0 / 6.0], [2.0 / 3.0, 1.0 / 6.0], [1.0 / 6.0, 2.0 / 3.0]]), np.full(3, 1.0 / 6.0))
+
+
+@dataclass(frozen=True)
+class TensorSamples:
+    """:class:`~implicit_geometry_kernel.blade.patch.SurfaceTensors` sampled on a shell mesh.
+
+    One row per sample point. ``node`` is the node id (``-1`` off nodes);
+    ``element`` the element id (``-1`` at nodes); ``xi``, ``eta`` and
+    ``weight`` the element's own coordinates and quadrature weight at a Gauss
+    point (a quad on [-1, 1]^2, a triangle on the unit triangle; NaN elsewhere).
+    ``tensors`` holds the values at each point's (t, z) on the partition patch.
+    ``area`` is the surface area a Gauss point stands for, m^2: ``weight``
+    times the element's (t, z) Jacobian times the patch area element, so
+    ``area.sum()`` integrates the partition's true surface area (NaN at nodes
+    and centroids).
+    """
+
+    partition: str
+    node: np.ndarray
+    element: np.ndarray
+    xi: np.ndarray
+    eta: np.ndarray
+    weight: np.ndarray
+    tensors: Any
+    area: np.ndarray
+
+
+def _corner_tz(mesh, geo, partition: str, members: Sequence[int]) -> dict[int, tuple[float, float]]:
+    """(t, z) of every corner node of ``members`` on the partition's run at the node's station."""
+    nodes = np.asarray(mesh.nodes, float)
+    cache: dict = {}
+    out: dict[int, tuple[float, float]] = {}
+    for i in members:
+        for k in mesh.elements[i]:
+            if k not in out:
+                out[k] = (_node_t_on(geo, cache, partition, nodes[k]), float(nodes[k, 2]))
+    return out
+
+
+def surface_tensors(mesh, geo, *, partition: str, at: str = "nodes", order: int = 2,
+                    n_t: int = 33) -> TensorSamples:
+    """Fundamental forms, shape operator, H, K and area element on one partition (decision 0017).
+
+    Values come from the partition's analytic
+    :class:`~implicit_geometry_kernel.blade.patch.PartitionPatch`, never from
+    the mesh nodes.
+
+    Parameters
+    ----------
+    mesh:
+        A :class:`~implicit_geometry_kernel.mesh.shell.ShellMesh` (linear; the
+        curved mesh of :func:`~implicit_geometry_kernel.mesh.quadratic_shell_mesh`
+        has the same corners and its mid-side nodes sit at the corners' mean
+        (t, z), so its Gauss points are these).
+    geo:
+        The blade the mesh was made from.
+    partition:
+        A skin, web or stringer partition name.
+    at:
+        ``"nodes"`` (each node of the partition's elements at its own (t, z),
+        so a node on a partition boundary takes this side's values),
+        ``"centroids"`` (each element at the mean (t, z) of its corners) or
+        ``"gauss"`` (Gauss points of each element: an ``order`` x ``order``
+        Gauss-Legendre rule on quads, the 3-point rule on triangles, placed by
+        the element's bilinear or linear map in (t, z)).
+    order:
+        Gauss points per direction on quads (1, 2 or 3).
+
+    Returns
+    -------
+    TensorSamples
+
+    Raises
+    ------
+    ValueError
+        If the partition has no elements, is a rib or tip closure (flat, no
+        (t, z) patch), has no patch, or ``at`` or ``order`` is unknown.
+    """
+    if at not in ("nodes", "centroids", "gauss"):
+        raise ValueError("at must be 'nodes', 'centroids' or 'gauss'")
+    if order not in _GAUSS_1D:
+        raise ValueError("order must be 1, 2 or 3")
+    members = [i for i, p in enumerate(mesh.partition) if p == partition]
+    if not members:
+        raise ValueError(f"no elements on partition {partition!r}")
+    if any(mesh.surface[i] in ("rib", "tip_closure") for i in members):
+        raise ValueError(f"partition {partition!r} is a rib or tip face: flat, with no (t, z) patch")
+    patch = _patch_for(mesh, geo, {}, partition, n_t, 1e-6)
+    if patch is None:
+        raise ValueError(f"no patch could be built for partition {partition!r}")
+    tz = _corner_tz(mesh, geo, partition, members)
+    node: list[int] = []
+    elem: list[int] = []
+    xi: list[float] = []
+    eta: list[float] = []
+    wt: list[float] = []
+    jacs: list[float] = []
+    ts: list[float] = []
+    zs: list[float] = []
+    if at == "nodes":
+        for k in sorted(tz):
+            if np.isfinite(tz[k][0]):
+                node.append(k)
+                ts.append(tz[k][0])
+                zs.append(tz[k][1])
+    else:
+        g, w = _GAUSS_1D[order]
+        for i in members:
+            conn = mesh.elements[i]
+            c = np.array([tz[k] for k in conn])
+            if not np.all(np.isfinite(c)):
+                continue
+            if at == "centroids":
+                pts = [(np.nan, np.nan, np.nan, c.mean(axis=0), np.nan)]
+            elif len(conn) == 4:
+                pts = []
+                for a, wa in zip(g, w):
+                    for b, wb in zip(g, w):
+                        n = 0.25 * np.array([(1 - a) * (1 - b), (1 + a) * (1 - b), (1 + a) * (1 + b), (1 - a) * (1 + b)])
+                        dn = 0.25 * np.array([[-(1 - b), (1 - b), (1 + b), -(1 + b)],
+                                              [-(1 - a), -(1 + a), (1 + a), (1 - a)]])
+                        pts.append((a, b, wa * wb, n @ c, abs(np.linalg.det(dn @ c))))
+            elif len(conn) == 3:
+                jt = abs(np.linalg.det(np.array([c[1] - c[0], c[2] - c[0]])))
+                pts = [(a, b, ww, (1 - a - b) * c[0] + a * c[1] + b * c[2], jt) for (a, b), ww in zip(*_TRI_RULE)]
+            else:
+                continue
+            for a, b, ww, p, jac in pts:
+                node.append(-1)
+                elem.append(i)
+                xi.append(a)
+                eta.append(b)
+                wt.append(ww)
+                jacs.append(jac)
+                ts.append(float(p[0]))
+                zs.append(float(p[1]))
+    m = len(ts)
+    if at != "nodes":
+        node = [-1] * m
+    else:
+        elem = [-1] * m
+        xi = eta = wt = jacs = [np.nan] * m
+    tensors = patch.tensors(np.asarray(ts), np.asarray(zs))
+    area = np.asarray(wt, float) * np.asarray(jacs, float) * tensors.area_element
+    return TensorSamples(partition, np.asarray(node, int), np.asarray(elem, int), np.asarray(xi, float),
+                         np.asarray(eta, float), np.asarray(wt, float), tensors, area)
+
+
+def area_report(mesh, geo, *, n_t: int = 33) -> dict[str, dict[str, float]]:
+    """True surface area of each skin, web and stringer partition against its mesh area.
+
+    The true area is :meth:`~implicit_geometry_kernel.blade.patch.PartitionPatch.area`
+    of the partition's patch over the mesh stations where it exists (R8.21);
+    the mesh area sums the elements' own areas (``element_quality["area"]``).
+    A flat-faceted mesh of a curved surface converges to the patch area at
+    second order in the element size; the curved mesh of
+    :func:`~implicit_geometry_kernel.mesh.quadratic_shell_mesh` faster.
+
+    Returns
+    -------
+    dict
+        ``{partition: {"patch": m^2, "mesh": m^2, "rel_error": (mesh - patch) / patch}}``;
+        partitions with no patch are left out.
+    """
+    q = mesh.element_quality
+    areas = np.asarray(q["area"], float) if len(q) else np.array([
+        0.5 * float(np.linalg.norm(sum(np.cross(a, b) for a, b in zip(p, np.roll(p, -1, axis=0)))))
+        for p in (np.asarray(mesh.nodes, float)[list(c)] for c in mesh.elements)])
+    out: dict[str, dict[str, float]] = {}
+    patches: dict = {}
+    for part in sorted({p for p, s in zip(mesh.partition, mesh.surface) if s not in ("rib", "tip_closure")}):
+        patch = _patch_for(mesh, geo, patches, part, n_t, 1e-6)
+        if patch is None:
+            continue
+        true = patch.area()
+        meshed = float(sum(areas[i] for i, p in enumerate(mesh.partition) if p == part))
+        out[part] = {"patch": true, "mesh": meshed, "rel_error": (meshed - true) / true}
+    return out
+
+
 @dataclass(frozen=True)
 class SubPartitionAssignment:
     """Per-element properties after applying sub-partitions (decision 0016).
@@ -377,6 +565,7 @@ def assign_sub_partitions(mesh, geo, subs: Sequence[Any], thickness: np.ndarray 
 
 __all__ = [
     "SubPartitionAssignment",
+    "area_report",
     "assign_sub_partitions",
     "element_curvature",
     "element_tz",
@@ -384,4 +573,6 @@ __all__ = [
     "node_frame",
     "node_thickness",
     "sample_thickness",
+    "surface_tensors",
+    "TensorSamples",
 ]

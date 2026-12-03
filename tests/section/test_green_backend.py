@@ -1,0 +1,72 @@
+"""The "green" property backend: Green's theorem on tagged label boundaries (R7.20)."""
+
+from __future__ import annotations
+
+import numpy as np
+import pytest
+
+from implicit_geometry_kernel import Airfoil, resolve_system_type
+from implicit_geometry_kernel.section.properties.backend import props_backend_from_env
+from implicit_geometry_kernel.section.spec import SectionGeometry, SectionOptions, SectionSpec
+
+CHORD = 2.0
+
+
+def _run(n: int, backend: str, layout: str = "2D-F-LC-0R", twist: float = 0.0):
+    af = Airfoil.naca4("2418").to_sdf(chord=CHORD, n=n)
+    spec = SectionSpec.from_kwargs(resolve_system_type(layout), af, skin_thickness=0.008,
+                                   spar_cap_thickness=0.03, shear_web_thickness=0.015, twist_rad=twist)
+    return SectionGeometry(spec, SectionOptions(outputs=("properties",), props_backend=backend)).execute().get_results()
+
+
+def _worst(props, ref, q):
+    keys = [k for k in ref if ref[k]["area"] > 0.0]
+    return max(abs(props[k][q] / ref[k][q] - 1.0) for k in keys)
+
+
+@pytest.fixture(scope="module")
+def reference():
+    return _run(4001, "hybrid").properties_map
+
+
+@pytest.mark.parametrize("n", [161, 321])
+def test_green_converges_faster_than_the_polygon(reference, n):
+    poly = _run(n, "hybrid").properties_map
+    green = _run(n, "green").properties_map
+    for q in ("area", "Iyy"):
+        assert _worst(green, reference, q) < 0.5 * _worst(poly, reference, q)
+    assert _worst(green, reference, "Ixx") < _worst(poly, reference, "Ixx")
+    assert _worst(green, reference, "area") < (4e-4 if n == 161 else 1e-4)
+
+
+@pytest.mark.parametrize("layout,twist", [("2D-CN-LC-0R", 0.0), ("2C-CN-LC-0R", 0.0), ("2D-F-LC-0R", 0.25)])
+def test_green_is_as_close_as_hybrid_to_a_dense_reference(layout, twist):
+    ref = _run(2001, "hybrid", layout, twist).properties_map
+    hy = _run(161, "hybrid", layout, twist)
+    gr = _run(161, "green", layout, twist)
+    assert set(gr.properties_map) == set(hy.properties_map)
+    assert gr.properties_meta.backend == "green"
+    residual = set(gr.properties_meta.residual_labels or ())
+    total_g = total_h = 0.0
+    for k, h in hy.properties_map.items():
+        g, r = gr.properties_map[k], ref[k]
+        if not h["area"] > 0.0:
+            continue
+        if k in residual:
+            assert g == h  # residual labels stay on the quadtree
+            continue
+        err_g, err_h = abs(g["area"] / r["area"] - 1.0), abs(h["area"] / r["area"] - 1.0)
+        assert err_g <= max(1.5 * err_h, 2e-5), k
+        scale = np.sqrt(r["Ixx"] * r["Iyy"])
+        for q in ("Ixx", "Iyy", "Ixy"):
+            e_g, e_h = abs(g[q] - r[q]) / scale, abs(h[q] - r[q]) / scale
+            assert e_g <= 3.0 * e_h + 5e-4, (k, q)
+            total_g += e_g
+            total_h += e_h
+    assert total_g < 0.5 * total_h
+
+
+def test_green_backend_selected_by_environment(monkeypatch):
+    for alias in ("green", "boundary", "green_theorem"):
+        monkeypatch.setenv("SECTION_GEOMETRY_PROPS_BACKEND", alias)
+        assert props_backend_from_env() == "green"

@@ -23,7 +23,7 @@ class SectionPropertiesReport:
     section_geometry : MultiCellSection or SectionMidlineHost
     grid : SDFGrid, optional
         Required when ``backend='grid'``; optional for quadtree (used for spec bbox fallback).
-    backend : {'grid', 'quadtree', 'hybrid'}
+    backend : {'grid', 'quadtree', 'hybrid', 'green'}
         Property integration backend (default from ``SECTION_GEOMETRY_PROPS_BACKEND`` env;
         default ``hybrid``).
     eval_cache : SectionEvalCache, optional

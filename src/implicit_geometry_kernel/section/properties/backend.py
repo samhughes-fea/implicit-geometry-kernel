@@ -9,7 +9,7 @@ import numpy as np
 
 from implicit_geometry_kernel.integration.spec import QuadtreeSpec
 
-PropsBackend = Literal["grid", "quadtree", "hybrid"]
+PropsBackend = Literal["grid", "quadtree", "hybrid", "green"]
 
 
 def _rotation_invariant_min_extent(verts: np.ndarray) -> float:
@@ -31,6 +31,8 @@ def props_backend_from_env(default: PropsBackend = "hybrid") -> PropsBackend:
         return "quadtree"
     if raw in {"hybrid", "constructive", "dual"}:
         return "hybrid"
+    if raw in {"green", "boundary", "green_theorem"}:
+        return "green"
     return default
 
 

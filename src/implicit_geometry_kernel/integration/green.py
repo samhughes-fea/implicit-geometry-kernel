@@ -32,9 +32,11 @@ _WU = 0.5 * _W6
 class ClosedCurve(Protocol):
     """A closed planar curve made of polynomial pieces of degree at most 3."""
 
-    def segments(self) -> int: ...
+    def segments(self) -> int:
+        """Number of polynomial segments."""
 
-    def evaluate(self, segment: np.ndarray, u: np.ndarray, order: int = 0) -> np.ndarray: ...
+    def evaluate(self, segment: np.ndarray, u: np.ndarray, order: int = 0) -> np.ndarray:
+        """Point (``order`` 0) or derivative in ``u`` (1) on ``segment`` at local ``u`` in ``[0, 1]``."""
 
 
 class ClosedSpline:

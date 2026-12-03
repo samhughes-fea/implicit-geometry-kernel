@@ -10,17 +10,24 @@ technical record that outlives an issue thread. Changelog lines cite the ids.
 | Prefix | Covers | Log | Entries | Open |
 |---|---|---|---|---|
 | SG | One station: layouts, walls, mid-lines, cells, feasibility (`section/`, `catalogue/`) | [section](../section/bug_log.md) | SG-001 to SG-041 | 0 |
-| BG | The loft, spanwise members, the shell graph and the shell mesh (`blade/`, `mesh/`) | [blade](../blade/bug_log.md) | BG-001 to BG-065 | 0 |
+| BG | The loft, spanwise members, the shell graph and the shell mesh (`blade/`, `mesh/`) | [blade](../blade/bug_log.md) | BG-001 to BG-069 | 1 |
 | CF | Coordinate frames and transforms (`frames/`) | [frames](../frames/bug_log.md) | CF-001 to CF-004 | 0 |
 | SD | Signed distance fields and CSG (`sdf/`) | [sdf](../sdf/bug_log.md) | SD-001 to SD-004 | 0 |
 | IN | Integration: shoelace and quadtree (`integration/`) | [integration](../integration/bug_log.md) | IN-001 | 0 |
 
-Counts as of 2026-12-01. Some older BG entries carry `BL-nnn` ids from a retired
+Counts as of 2026-12-03. Some older BG entries carry `BL-nnn` ids from a retired
 log at the repository root; the blade log says which.
 
 ## Open defects
 
-None. The last three, [BG-063](../blade/bug_log.md#bg-063) to
+- [BG-066](../blade/bug_log.md#bg-066): the partition mesher meshes a web over the
+  whole span when `region_graph` gives it a span window (#168).
+
+It was found by a consumer moving to 0.9.7, as were
+[BG-067](../blade/bug_log.md#bg-067) (fixed by #174) and
+[BG-068](../blade/bug_log.md#bg-068) and [BG-069](../blade/bug_log.md#bg-069)
+(mesh sizing, #175). The
+three before them, [BG-063](../blade/bug_log.md#bg-063) to
 [BG-065](../blade/bug_log.md#bg-065), found by [V3](../v/V3_mesh_convergence.md), are
 fixed.
 

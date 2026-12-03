@@ -13,6 +13,11 @@ from implicit_geometry_kernel.integration.green import (
     exact_second_moments,
     thin_wall_tensors,
 )
+from implicit_geometry_kernel.integration.offset_boundary import (
+    BoundaryPath,
+    BoundaryTagger,
+    OffsetFamily,
+)
 from implicit_geometry_kernel.integration.quadtree.tree import (
     QuadCell,
     QuadTreeMesh,
@@ -34,7 +39,10 @@ from implicit_geometry_kernel.integration.types import AreaMesh2D, FieldMesh2D, 
 
 __all__ = [
     "AreaMesh2D",
+    "BoundaryPath",
+    "BoundaryTagger",
     "ClosedSpline",
+    "OffsetFamily",
     "SecondMomentTensor",
     "ThinWallTensors",
     "exact_second_moments",

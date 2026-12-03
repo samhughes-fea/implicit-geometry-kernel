@@ -1,4 +1,4 @@
-# R7 · Section properties by shoelace and quadtree integration
+# R7 · Section properties by shoelace, quadtree and Green's-theorem integration
 
 ## 1. Problem
 
@@ -369,6 +369,60 @@ result through the reduction (R7.7) to the derivatives of area, centroid and $J$
 On an ellipse $\mathrm{d}A/\mathrm{d}b = \pi a$ and $\mathrm{d}I_{xx}/\mathrm{d}b = 3\pi ab^2/4$
 are met to $10^{-7}$; on a NACA 0018, against central differences in the thickness, to $10^{-6}$.
 
+### 3.12 The green backend: clipped labels on their true curves
+
+The hybrid backend's error is the polygon's (R7.8). The polygons of the walls and
+cores are cut from one aerofoil polygon $P_0$ and its inward offsets $P_d$ (the
+cavity at the skin depth, the caps' inner surface at skin plus cap depth) by
+straight cuts: web faces, cap ends, the skin's leading and trailing edge splits.
+Polygon Booleans keep the vertices they are given, so each edge of a label's ring
+is one of three kinds. If both ends are consecutive vertices of one $P_d$, or lie
+on one edge of it, the edge samples the parallel curve
+
+\begin{equation*}
+\mathbf X(s, d) = \mathbf c(s) - d\,\mathbf n(s),
+\qquad
+\frac{\partial\mathbf X}{\partial s} = \mathbf c'(s) - d\,\frac{\mathrm d\mathbf n}{\mathrm ds},
+\qquad
+\frac{\mathrm d\mathbf n}{\mathrm ds} = R_{-90^\circ}\,
+\frac{\mathbf c''\,|\mathbf c'|^2 - \mathbf c'(\mathbf c'\cdot\mathbf c'')}{|\mathbf c'|^3},
+\tag{R7.20}
+\end{equation*}
+
+of the section-curve spline $\mathbf c$ through $P_0$ (R7.15) with outward normal
+$\mathbf n$, at the offset's nominal depth $d$; it is an **arc**. Every other edge is
+a straight **cut**. A source edge is not an arc if its two ends' feet $s$ are more
+than twice its chord apart (it crosses the trailing edge), if it ends at or runs
+across a corner of $\mathbf c$ (where the polygon's mitre stands for the meeting of
+two parallel curves), or if its parallel curve's mid-point lies nearer another part
+of $\mathbf c$ than $d$ (past the offset's medial axis, at a closing trailing edge).
+Each tagged vertex moves onto its curve, $\mathbf X(s, d)$, so neighbouring labels
+share their cut ends exactly; zero-width spikes left by the Booleans are dropped.
+(R7.16) is then summed over the arcs, split at the knots of $\mathbf c$ and
+integrated with six-point Gauss on (R7.20), and over the cuts, exactly. The
+offsets' mitre joins and the polygon's chords drop out, and only the cut ends stay
+polygonal. A twisted section is tagged in the chord frame and every point turned by
+the twist.
+
+The spline's corner angle is 45 degrees here (30 for `SmoothCurve`'s default): a
+NACA section sampled uniformly in $x$ turns by about 34 degrees at its leading-edge
+point at 161 points per side, a corner it does not have, while a sharp trailing
+edge turns by well over 90 degrees. Against a 4001-point hybrid reference on the
+2 m NACA 2418 2D-F section (`SectionOptions(props_backend="green")`), the largest
+relative error over the nine labels is
+
+| Points per side | Area, green | Area, hybrid | $I_{yy}$, green | $I_{yy}$, hybrid | Time, green / hybrid |
+|---|---|---|---|---|---|
+| 161 | $2.1\times10^{-4}$ | $8.3\times10^{-4}$ | $6.6\times10^{-4}$ | $2.9\times10^{-3}$ | 0.20 s / 0.06 s |
+| 321 | $5.7\times10^{-5}$ | $2.9\times10^{-4}$ | $1.9\times10^{-4}$ | $1.0\times10^{-3}$ | 0.48 s / 0.11 s |
+| 641 | $2.1\times10^{-5}$ | $9.7\times10^{-5}$ | $7.1\times10^{-5}$ | $3.6\times10^{-4}$ | 1.3 s / 0.21 s |
+
+with the quadtree at $1.9\times10^{-3}$ throughout. The cores, bounded by offsets and
+cuts only, gain the most (from $8.3\times10^{-4}$ to $2.3\times10^{-6}$ in area at 161 points); the skins gain least, because
+the uniform-$x$ sampling leaves the leading edge under-resolved for any curve
+through those points, which limits both backends to about second order there.
+Labels with no polygon (inserts) stay on the quadtree, as in (R7.14).
+
 ## 4. Algorithm
 
 Properties of one section (`compute_section_properties`, backend `"hybrid"`):
@@ -382,6 +436,14 @@ Properties of one section (`compute_section_properties`, backend `"hybrid"`):
    of side about the section's minor extent; refine by (R7.12) to $h$.
 5. Sample the centres, classify the leaves by (R7.11), accumulate (R7.9) and
    (R7.10) for each label, and reduce by (R7.7).
+
+Backend `"green"` replaces steps 2 and 3:
+
+2. Emit the constructive polygons in the chord frame, recording every inward
+   offset made (`section.boundary.record_offsets`).
+3. Fit the spline through the aerofoil polygon, tag each ring's edges as arcs or
+   cuts against the aerofoil and its recorded offsets (Section 3.12), sum (R7.16)
+   over the pieces turned by the twist, and reduce by (R7.7).
 
 ## 5. Implementation
 
@@ -397,6 +459,7 @@ Properties of one section (`compute_section_properties`, backend `"hybrid"`):
 | (R7.15)–(R7.17) | `integration.green.ClosedSpline`, `raw_moments`, `exact_second_moments`, `SecondMomentTensor` |
 | (R7.18) | `integration.green.thin_wall_tensors` |
 | (R7.19) | `sdf.sensitivity.shape_velocity`; `integration.green.moment_sensitivity`, `tensor_sensitivity` |
+| (R7.20), backend `"green"` | `integration.offset_boundary.OffsetFamily`, `BoundaryTagger`, `BoundaryPath`; `section.properties.green.green_section_properties`, `label_boundary_paths`; `section.boundary.record_offsets` |
 | (R7.14), algorithm | `section.properties.compute.compute_section_properties`, `_compute_hybrid`; `section.boundary.labels.classify_property_labels`; `section.properties.area_mesh.section_properties_via_quadtree` |
 
 ## 6. Limits
@@ -415,6 +478,10 @@ Properties of one section (`compute_section_properties`, backend `"hybrid"`):
    $\phi < 0$. Its error is first order in the grid step, and it is for debugging
    only.
 6. **Cancellation** in (R7.7) for sections far from the origin: see Section 3.3.
+7. **Green backend.** Cut ends stay where the polygon put them, moved onto the curve
+   along the source edge, an $O(h^2)$ shift of the cut. Under-sampled leading edges
+   bound the gain (Section 3.12). Only offsets of the aerofoil polygon are curves; a
+   layout whose regions come from another polygon gets the shoelace values there.
 
 ## 7. Verification
 

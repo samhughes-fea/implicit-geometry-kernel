@@ -24,7 +24,7 @@ from implicit_geometry_kernel.section.properties.eval_cache import SectionEvalCa
 from implicit_geometry_kernel.profiling import get_stats, timed_block
 
 
-PropsBackendArg = Literal["grid", "quadtree", "hybrid"] | PropsBackend
+PropsBackendArg = Literal["grid", "quadtree", "hybrid", "green"] | PropsBackend
 
 
 def _label_key(label: Any) -> str:
@@ -54,25 +54,9 @@ def _airfoil_bbox_fallback(grid) -> Any:
     )()
 
 
-def _compute_hybrid(
-    section_geometry: Any,
-    *,
-    spec: QuadtreeSpec,
-    twist_rad: float,
-    labels: list[str],
-) -> tuple[dict[str, dict[str, float]], Any, dict[str, Any]]:
-    constructive_labels, residual_labels = classify_property_labels(labels)
-    meta_extra: dict[str, Any] = {
-        "constructive_labels": list(constructive_labels),
-        "wall_solid_labels": [k for k in constructive_labels if not is_core_label(k)],
-        "residual_labels": list(residual_labels),
-        "residual_maturity": {
-            "core": "constructive polygon path (cavity - wall solids + bay clip)",
-            "leading_edge_insert": "constructive polygon path (default)",
-            "trailing_edge_insert": "constructive polygon path (default)",
-        },
-    }
-
+def _shoelace_constructive(
+    section_geometry: Any, constructive_labels: Any, meta_extra: dict[str, Any]
+) -> tuple[dict[str, dict[str, float]], dict[str, Any]]:
     emit_timings: dict[str, float] = {}
     t0 = time.perf_counter()
     polys = emit_constructive_polygons(section_geometry, stage_sink=emit_timings)
@@ -97,6 +81,44 @@ def _compute_hybrid(
     for k, v in emit_timings.items():
         meta_extra[str(k)] = float(v)
 
+    return constructive_props, polys
+
+
+def _compute_hybrid(
+    section_geometry: Any,
+    *,
+    spec: QuadtreeSpec,
+    twist_rad: float,
+    labels: list[str],
+    boundary: Literal["polygon", "green"] = "polygon",
+) -> tuple[dict[str, dict[str, float]], Any, dict[str, Any]]:
+    constructive_labels, residual_labels = classify_property_labels(labels)
+    meta_extra: dict[str, Any] = {
+        "constructive_labels": list(constructive_labels),
+        "wall_solid_labels": [k for k in constructive_labels if not is_core_label(k)],
+        "residual_labels": list(residual_labels),
+        "residual_maturity": {
+            "core": "constructive polygon path (cavity - wall solids + bay clip)",
+            "leading_edge_insert": "constructive polygon path (default)",
+            "trailing_edge_insert": "constructive polygon path (default)",
+        },
+    }
+
+    if boundary == "green":
+        from implicit_geometry_kernel.section.properties.green import green_section_properties
+
+        meta_extra["residual_maturity"] = {k: v.replace("polygon path", "polygon path, Green's theorem on tagged curves")
+                                           for k, v in meta_extra["residual_maturity"].items()}
+        t0 = time.perf_counter()
+        constructive_props, green_meta = green_section_properties(section_geometry, constructive_labels)
+        meta_extra["constructive_s"] = float(time.perf_counter() - t0)
+        meta_extra["polygon_count"] = int(len(constructive_props))
+        meta_extra.update(green_meta)
+        meta_extra["constructive_polygons"] = {k: "emitted" for k in constructive_props}
+        polys: dict[str, Any] = {}
+    else:
+        constructive_props, polys = _shoelace_constructive(section_geometry, constructive_labels, meta_extra)
+
     mesh = None
     qt_stats: dict[str, object] = {}
     residual_props: dict[str, dict[str, float]] = {}
@@ -112,7 +134,7 @@ def _compute_hybrid(
     meta_extra["residual_quadtree_s"] = float(residual_s)
     meta_extra["quadtree_stats"] = qt_stats
 
-    props_map = dict(constructive_props)
+    props_map: dict[str, dict[str, Any]] = dict(constructive_props)
     props_map.update(residual_props)
     # Ensure every section label has an entry.
     for label in labels:
@@ -126,13 +148,12 @@ def _compute_hybrid(
                 "Ixy": float("nan"),
                 "r_gyr_x": float("nan"),
                 "r_gyr_y": float("nan"),
-                "label": label,  # type: ignore
+                "label": label,
             }
         else:
-            props_map[label]["label"] = label  # type: ignore
-    meta_extra["constructive_polygons"] = {
-        k: "emitted" for k in polys
-    }
+            props_map[label]["label"] = label
+    if boundary != "green":
+        meta_extra["constructive_polygons"] = {k: "emitted" for k in polys}
     return props_map, mesh, meta_extra
 
 
@@ -148,7 +169,12 @@ def compute_section_properties(
     airfoil_for_spec: Any | None = None,
     with_mesh: bool = False,
 ) -> tuple[Any, ...]:
-    """Compute section properties for all labels using grid, quadtree, or hybrid.
+    """Compute section properties for all labels using grid, quadtree, hybrid or green.
+
+    ``hybrid`` integrates the constructive labels' polygons by the shoelace rule;
+    ``green`` integrates the same labels by Green's theorem with every edge that
+    samples the aerofoil or an offset of it taken on the smooth curve (R7.20).
+    Both send residual labels (inserts) to the quadtree.
 
     When ``with_mesh=True`` the return is a 3-tuple ``(data, meta, mesh)`` where
     ``mesh`` is the shared quadtree (full-label for ``quadtree``, residual-only
@@ -182,13 +208,14 @@ def compute_section_properties(
     spec = quadtree_spec or quadtree_spec_for_airfoil(af, chord=float(chord))
     meta["quadtree_spec"] = quadtree_spec_to_dict(spec)
 
-    if backend_use == "hybrid":
+    if backend_use in ("hybrid", "green"):
         with timed_block("properties"):
             props_map, mesh, hybrid_meta = _compute_hybrid(
                 section_geometry,
                 spec=spec,
                 twist_rad=float(twist_rad),
                 labels=labels,
+                boundary="green" if backend_use == "green" else "polygon",
             )
         meta.update(hybrid_meta)
         stats = get_stats()

@@ -153,6 +153,7 @@ Convergence on a real section is in [V2](V2_integration_convergence.md).
 | (R7.15) corners | Half disc of radius 1 at 41 arc points: two corners kept; area, centroid and $I_{xx}$ about the chord against the closed forms; polygon and an unsplit periodic spline both worse | $8\times10^{-8}$; $5\times10^{-8}$; $2\times10^{-7}$ | $10^{-6}$; $10^{-6}$; $10^{-5}$ | `tests/integration/test_green_moments.py` |
 | (R7.17), (R7.18) | Rotated ellipse: principal values and angle; annulus with a hole; thin ring $I = \pi r^3 t$, $J_{\mathrm{Bredt}} = 2\pi r^3 t$ | $10^{-7}$; $10^{-7}$; $5\times10^{-6}$ | $10^{-6}$; $10^{-6}$; $10^{-5}$ | `tests/integration/test_green_moments.py` |
 | (R7.19) | Ellipse: $\mathrm{d}A/\mathrm{d}b = \pi a$, $\mathrm{d}I_{xx}/\mathrm{d}b = 3\pi ab^2/4$, $\mathrm{d}I_{yy}/\mathrm{d}b = \pi a^3/4$; NACA 0018 SDF against central differences in $t/c$ | $10^{-7}$; $10^{-7}$ | $10^{-6}$; $10^{-5}$ | `tests/test_shape_sensitivity.py` |
+| (R7.20) | Annular sector of a 64-gon and its offset, cut between vertices: area against the closed form, shoelace over 100 times worse; half annulus: area, centroid and $I_{yy}$; a turned path's tensor is the congruence; a ring on no source stays straight | $1.0\times10^{-6}$; $1.4\times10^{-7}$, $1.4\times10^{-7}$, $4.1\times10^{-7}$; $10^{-13}$ | $5\times10^{-6}$; $10^{-6}$; $10^{-12}$ | `tests/integration/test_offset_boundary.py` |
 
 ### 3.8 R8 · Spanwise members and the loft
 

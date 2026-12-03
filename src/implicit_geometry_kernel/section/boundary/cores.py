@@ -112,8 +112,12 @@ def emit_constructive_polygons(
     section: SectionMidlineHost,
     *,
     stage_sink: dict[str, float] | None = None,
+    chord_frame: bool = False,
 ) -> dict[str, Polygon | MultiPolygon]:
     """Emit all constructive property carriers: wall solids + sandwich cores.
+
+    ``chord_frame=True`` returns the polygons before the section twist is applied
+    (the frame the aerofoil polygon and its offsets are built in).
 
     Empty / near-zero Boolean leftovers are omitted so shoelace never sees
     degenerate rings (Shapely area can be tiny while shoelace A â†’ 0).
@@ -248,7 +252,7 @@ def emit_constructive_polygons(
 
     out = dict(wall_chord)
     out.update(cores)
-    if abs(twist) > 1e-10:
+    if abs(twist) > 1e-10 and not chord_frame:
         twisted: dict[str, Polygon | MultiPolygon] = {}
         for k, v in out.items():
             tv = rotate_geom(v, twist, cx=0.0, cy=0.0)

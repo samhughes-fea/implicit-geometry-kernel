@@ -92,6 +92,7 @@ entries are from a retired repo-root log.
 | [BG-066](#bg-066) | Partition mesher meshes a web over the whole span when `region_graph` gives it a span window | **Open** (#168) |
 | [BG-067](#bg-067) | A shell-mesh element's stack and eccentricity come from different stations across a thickness step | **Fixed** (#174) |
 | [BG-068](#bg-068) | The ruled-strip mesh hardly coarsens with $h$: one sharp spot sets the edge of a whole skin region | **Fixed** |
+| [BG-069](#bg-069) | Every defining station is a mesh anchor, so a densely sampled loft fixes the span spacing whatever $h$ is | **Fixed** |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
 cylinder cluster, pressure-skin holes, ParaView RGB, IEA 15 wrap, IEA 3.4
@@ -1666,5 +1667,38 @@ the mesh from 718 to 450 elements. On the consumer blade at $h$ = 1 m it falls f
 44,120 to 13,988.
 
 The rest of that consumer count is its 210 defining loft stations, which (R9.2)
-makes anchors. That part is not changed here.
+made anchors: see BG-069.
 `tests/test_mesh_sizing_bg068.py`. **Fixed.**
+
+## BG-069
+
+**Symptom.** A loft given by many defining stations is meshed with a station at
+every one of them, whatever $h$ is. On the 3 m NACA 2418 linear taper of
+`tests/test_mesh_sizing_bg068.py`, sampled at 31 stations instead of 2 (the same
+loft), the mesh at $h$ = 0.5 m has 31 stations instead of 7. A consumer blade with
+210 defining stations (12 m) kept 210 mesh stations at $h$ = 1 m.
+
+**Evidence.** Kernel issue #175. In that mesh's `station_log`, only four stations
+were root, tip or rib; the other 206 were defining stations with no topology event.
+
+**Root cause.** `_anchor_stations` served two purposes: the section sample, which
+needs every defining station so cuts are placed on the loft as given, and the mesh
+anchors of (R9.2). For the mesh, a defining station where nothing starts or stops
+is only a sample of a smooth loft, but as an anchor it fixed the span spacing at
+the loft's own spacing.
+
+**Fix.** `_anchor_stations(geo, defining=False)` gives the mesh anchors: the root,
+the tip and the topology events (forced stations, ribs, region ends, web drops, key
+crossings). `mesh_stations` and the span grade use it, so both meshers are affected;
+the section sample keeps every defining station. The span sagitta (R9.15) still
+adds a station wherever the leading or trailing edge bows past the budget between
+two mesh stations.
+
+On PCHIP lofts the bow between knots stays under the budget: on a 12 m blade with
+exponential chord and twist laws sampled at 25 and 61 knots, it is 0.52 and 0.087
+of the budget, and the mesh at $h$ = 1 m has the same 16 stations as the linear loft.
+Knots sparse enough to bow past the budget are refused (`UnderSampledSpanLaw`).
+The consumer blade at $h$ = 1 m now has 22 mesh stations and 1,956 elements (from
+44,120 with BG-068 open, and 13,988 with BG-068 fixed).
+`tests/test_mesh_sizing_bg068.py::test_plain_defining_stations_are_not_mesh_anchors_bg069`.
+**Fixed.**

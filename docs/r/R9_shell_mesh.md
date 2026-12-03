@@ -47,10 +47,13 @@ s(z) = \min\big(h,\ (h/c)\,c(z)\big),
 \end{equation*}
 
 taking only the term that is given; a call with neither (and no station count) uses
-$h/c = 0.05$. The stations start from the **anchors**: the defining stations, the
+$h/c = 0.05$. The stations start from the **anchors**, the topology events: the
 root and tip, the forced stations of (R8.8), every rib, the start and end of every
 partial region, the stations where a web leaves the section (Section 3.2), and the
-key crossings. A gap of length $D$ between anchors gets $n$ equal bays with the
+key crossings. A defining station where nothing starts or stops is not an anchor
+(BG-069): it samples a smooth loft, and the span sagitta (R9.15) adds a station
+wherever the loft bows between two mesh stations. The section sample, from which
+the mesh's cuts are placed, still keeps every defining station. A gap of length $D$ between anchors gets $n$ equal bays with the
 step closest to $s$ inside $[s/2, s]$; the step $D/n$ falls as $n$ grows, so the
 closest is the smallest admissible $n$:
 

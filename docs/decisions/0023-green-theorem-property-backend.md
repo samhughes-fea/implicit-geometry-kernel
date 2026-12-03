@@ -28,9 +28,10 @@ polygons before the twist is applied.
 - New wall or core constructions that want curved edges in the green backend must
   build them from `offset_polygon_inward` of the aerofoil polygon (they do today). A
   region built some other way is integrated as its polygon.
-- The spline's corner angle for properties is 45 degrees, above a uniformly sampled
-  NACA leading edge (about 34 degrees at 161 points per side) and below any sharp
-  trailing edge.
+- The spline's corner angle for properties is 75 degrees, above a uniformly sampled
+  NACA leading edge (about 34 degrees at 161 points per side, 47 at 81, 65 at 41)
+  and below any sharp trailing edge. It was 45 degrees in #164, which took the
+  leading edge of an 81-point section for a corner.
 - Section-property sensitivities differentiate the same tagged boundaries (R7.19).
 - Not done: integrating the source aerofoil's own analytic curve instead of a spline
   through its samples. It would remove the leading-edge limit, but changes which

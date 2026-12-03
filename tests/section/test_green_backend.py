@@ -39,6 +39,15 @@ def test_green_converges_faster_than_the_polygon(reference, n):
     assert _worst(green, reference, "area") < (4e-4 if n == 161 else 1e-4)
 
 
+def test_coarse_leading_edge_is_not_a_corner(reference):
+    # At 81 points per side a uniformly sampled NACA leading edge turns by about
+    # 47 degrees, above the old 45-degree corner angle; at 75 it stays smooth.
+    poly = _run(81, "hybrid").properties_map
+    green = _run(81, "green").properties_map
+    assert _worst(green, reference, "area") < 0.6 * _worst(poly, reference, "area")
+    assert _worst(green, reference, "area") < 1.5e-3
+
+
 @pytest.mark.parametrize("layout,twist", [("2D-CN-LC-0R", 0.0), ("2C-CN-LC-0R", 0.0), ("2D-F-LC-0R", 0.25)])
 def test_green_is_as_close_as_hybrid_to_a_dense_reference(layout, twist):
     ref = _run(2001, "hybrid", layout, twist).properties_map

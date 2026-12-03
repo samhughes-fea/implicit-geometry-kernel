@@ -193,6 +193,7 @@ Refinement of whole meshes is in [V3](V3_mesh_convergence.md).
 | (R9.17) | Span-window ends are stations; band lines held outside the window; no quad straddles a band (fixed, moving and foot bands); flange width $w/L_P$ in metres | exact; $5\times10^{-4}$ m | equality; $5\times10^{-4}$ m | `tests/test_foot_sub_partitions.py` |
 | (R9.18) | Polyline mesh unchanged by default; spline mesh keeps elements and skeleton, nodes move by at most the sagitta; feet on both smooth curves; circle radial error | $1.4\times10^{-5}$ m; $1.0\times10^{-17}$ m; $2.4\times10^{-7}$ m against $2.4\times10^{-5}$ m | $10^{-4}$ m; $10^{-12}$ m; ratio $0.2$ | `tests/test_smooth_section_mesh.py` |
 | (R9.19) | Morph onto the same blade; root-chord Jacobian zero at the tip and in $z$, about $1 - x_p/c$ at the root trailing edge | $10^{-15}$ m; exact | $10^{-12}$ m; equality | `tests/test_shape_sensitivity.py` |
+| (R9.20) | Cylinder of radius $R$: target lengths $\sqrt{8\varepsilon R}$ round and $h_\mathrm{max}$ along the span; aspect bound; with $\varepsilon$ large the metric aspect is the raw aspect | $10^{-3}$; exact; $10^{-6}$ | $10^{-2}$; $10^{-12}$; $10^{-4}$ | `tests/test_metric_sizing.py` |
 | (R9.13) | Skin flux over $2V$; webs face the TE; ribs face $+z$ | 0.997 | $5\times10^{-3}$ | blade 20, check 8; [V3](V3_mesh_convergence.md) |
 | (R9.12) | Rib triangles cover their ring; $V - E + F = 1$; seed spacing and clearance | exact | $10^{-9}$; $\ge r$, $\ge 0.62r$ | blade 20, check 9 |
 

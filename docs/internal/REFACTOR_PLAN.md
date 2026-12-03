@@ -70,7 +70,7 @@ hygiene work (0.9.8 row above).
 | W3 | Docs: identity line in README and SCOPE, the dependency picture as a hub (the materials package does not import the kernel), tracker refresh | Done (#179) |
 | W4 | Element Jacobian quality: scaled Jacobian and condition number at corners and Gauss points, linear and curved elements, in the strict gate and the Gmsh benchmark | Owned by #177 |
 | W5 | Curved-axis blades: sections normal to a space-curve reference axis (new decision), rotation-minimising frames, SO(3) log/exp interpolation of station frames | Decision 0024 in #176; frames follow as its C1 |
-| W6 | Tolerance propagation: first-order covariance of geometric quantities through the T4 sensitivities, Monte Carlo check in V | Owned by #178 |
+| W6 | Tolerance propagation: first-order covariance of geometric quantities through the T4 sensitivities, Monte Carlo check in V | Done for section properties (#178: `section.properties.tolerance`, R7.22, V2 Section 3.6). Next, if a consumer asks: node-position covariance through `mesh.shell.node_jacobian` and `blade.parameters` |
 | W7 | Fibre geometry: geodesic and fixed-angle paths on the loft, per-element fibre angle fields; drape mechanics stay downstream | In review |
 
 #### Tensor programme (T, 2026-12-02)

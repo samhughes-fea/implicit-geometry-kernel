@@ -20,6 +20,8 @@ only; they are not runtime discriminators (no ``isinstance`` branches here).
 
 from __future__ import annotations
 
+from implicit_geometry_kernel._deprecation import renamed_argument
+
 from typing import Any
 
 from implicit_geometry_kernel.contract.shell_midline_strip import ShellMidlineStrip
@@ -58,6 +60,7 @@ def build_shell_midline_strips(
     n_web_samples: int = 20,
     n_cap_samples: int = 80,
     chord_m: float | None = None,
+    pitch_axis: float | None = None,
     pivot_fraction: float | None = None,
 ) -> tuple[ShellMidlineStrip, ...]:
     """Extract per-subcomponent midline strips from a :class:`SectionMidlineHost`.
@@ -95,9 +98,11 @@ def build_shell_midline_strips(
     chord_m
         Section chord [m] for the pivot shift. Defaults to
         ``section.airfoil.chord``.
-    pivot_fraction
+    pitch_axis
         Pitch-axis chordline as a fraction of chord from the LE. Defaults to
-        ``coordinate_frames.PIVOT_FRACTION_DEFAULT``.
+        ``frames.PITCH_AXIS_DEFAULT``.
+    pivot_fraction
+        Deprecated name of ``pitch_axis`` (removed in 0.9.9).
 
     Returns
     -------
@@ -105,7 +110,7 @@ def build_shell_midline_strips(
         Skin and web strips (web before skin). No extra cap polyline.
     """
     from implicit_geometry_kernel.frames import (
-        PIVOT_FRACTION_DEFAULT,
+        PITCH_AXIS_DEFAULT,
         naca_to_twisted_pitch_axis_blade_frame,
     )
 
@@ -123,9 +128,10 @@ def build_shell_midline_strips(
             "chord_m is required for the chord→B pivot shift and could not be read "
             "from section.airfoil.chord; pass chord_m explicitly."
         )
-    f_pivot = (
-        PIVOT_FRACTION_DEFAULT if pivot_fraction is None else float(pivot_fraction)
+    pitch_axis = renamed_argument(
+        "pivot_fraction", "pitch_axis", pivot_fraction, pitch_axis, where="build_shell_midline_strips", removed_in="0.9.9"
     )
+    f_pivot = PITCH_AXIS_DEFAULT if pitch_axis is None else float(pitch_axis)
 
     def _to_twisted_pitch_axis_blade_frame(mid_zero_twist_pitch_axis_station_frame):
         return naca_to_twisted_pitch_axis_blade_frame(
@@ -205,6 +211,7 @@ def build_solid_cap_strips(
     twist_rad: float,
     n_cap_samples: int = 80,
     chord_m: float | None = None,
+    pitch_axis: float | None = None,
     pivot_fraction: float | None = None,
 ) -> tuple[ShellMidlineStrip, ...]:
     """Cap recipe midlines for stacked **solids** on ``cut.walls``.
@@ -213,7 +220,7 @@ def build_solid_cap_strips(
     eccentricity for constitutives is ``offset_regions()``, not this polyline.
     """
     from implicit_geometry_kernel.frames import (
-        PIVOT_FRACTION_DEFAULT,
+        PITCH_AXIS_DEFAULT,
         naca_to_twisted_pitch_axis_blade_frame,
     )
 
@@ -226,9 +233,10 @@ def build_solid_cap_strips(
             "chord_m is required for the chord→B pivot shift and could not be read "
             "from section.airfoil.chord; pass chord_m explicitly."
         )
-    f_pivot = (
-        PIVOT_FRACTION_DEFAULT if pivot_fraction is None else float(pivot_fraction)
+    pitch_axis = renamed_argument(
+        "pivot_fraction", "pitch_axis", pivot_fraction, pitch_axis, where="build_solid_cap_strips", removed_in="0.9.9"
     )
+    f_pivot = PITCH_AXIS_DEFAULT if pitch_axis is None else float(pitch_axis)
     airfoil = getattr(section, "airfoil", None)
     if airfoil is None:
         raise ValueError("section must expose airfoil for recipe midline projection.")

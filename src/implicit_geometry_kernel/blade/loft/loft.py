@@ -16,7 +16,7 @@ outer mould line in the same frame.
 Blade frame (the ``BladeBuilder`` axes): z along the span, x along the chord from the
 pitch axis towards the trailing edge, y through the thickness (suction side positive).
 Positive twist is nose up: the leading edge moves to +y. Required
-``pivot_fraction`` is the S-frame origin — the chord fraction the spanwise axis
+``pitch_axis`` is the S-frame origin — the chord fraction the spanwise axis
 pierces. ``offset`` then shifts that point (prebend, sweep). The section geometry is built at the station's twist, so
 a layout's flapwise webs (``"-F"``) stay normal to the rotor plane (along y) while its
 chord-normal webs (``"-CN"``) turn with the chord; the two are the same untwisted.
@@ -58,7 +58,7 @@ from implicit_geometry_kernel.blade.loft.loft_tables import (
     Thickness,
     _as_function,
     _gauge_law,
-    _as_pivot_fraction,
+    _as_pitch_axis,
     _as_span_table,
     _is_frac_sequence,
     _metres_law,
@@ -284,7 +284,7 @@ class BladeGeometry(LoftCutMixin, LoftFieldsMixin, LoftLayoutMixin):
         self.span_sampling_reports: list = []
         self.span_law_interp: dict[str, str] = {}
         interp = self._pchip_factory(float(span_rtol)) if span_interp != "linear" else None
-        self._pitch = _as_pivot_fraction(src, interp=interp)
+        self._pitch = _as_pitch_axis(src, interp=interp)
         if self.web_offsets is None and web_positions is None and web_x_from_pitch is None and n_webs > 0:
             from implicit_geometry_kernel.blade.concepts.web_anchoring import (
                 lc_web_fractions,
@@ -444,14 +444,14 @@ class BladeGeometry(LoftCutMixin, LoftFieldsMixin, LoftLayoutMixin):
 
         ``section(z)`` is the consumer's blend at that span: a
         :class:`~implicit_geometry_kernel.blade.loft.section_callable.SectionSample`,
-        a mapping, or ``(chord, twist, pivot_fraction, offset, airfoil)``. Stations
+        a mapping, or ``(chord, twist, pitch_axis, offset, airfoil)``. Stations
         are added, including ``knots``, until a straight loft between neighbours lies
         within ``tolerance`` of ``section(z)`` on the placed outer mould line. The
         60 % smoothstep morph is not applied on this path; it stays the rule for
         blades built from a station table.
 
         ``z`` is ``(z_root, z_tip)`` or a longer list of spans that must be stations.
-        Chord, twist, pitch axis and offset come from the callable. ``pivot_fraction``
+        Chord, twist, pitch axis and offset come from the callable. ``pitch_axis``
         is still required by the constructor: pass it, or it is taken from the first
         sample (a varying pitch axis is then carried by the samples, not the table).
         """
@@ -469,13 +469,13 @@ class BladeGeometry(LoftCutMixin, LoftFieldsMixin, LoftLayoutMixin):
                 s.chord,
                 airfoil_from_surfaces(s.x, s.upper, s.lower, name=f"section-z{s.z:g}"),
                 twist=s.twist,
-                pitch_axis=s.pivot_fraction,
+                pitch_axis=s.pitch_axis,
                 offset=s.offset,
             )
             for s in samples
         )
         if "pitch_axis" not in kwargs:
-            kwargs["pitch_axis"] = float(samples[0].pivot_fraction)
+            kwargs["pitch_axis"] = float(samples[0].pitch_axis)
         kwargs["n_airfoil_points"] = n_airfoil_points
         kwargs.setdefault("span_interp", "linear")  # tabulated samples: linear between them (0014)
         geo = cls(stations, layout, skin_thickness, **kwargs)

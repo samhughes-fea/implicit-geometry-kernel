@@ -81,7 +81,7 @@ def section(t_skin, cap=0.0, web=0.001, key="2D-F-LC-0R", twist=0.0):
         spar_cap_thickness=cap,
         shear_web_thickness=web,
         twist_rad=twist,
-        pivot_fraction=0.35,
+        pitch_axis=0.35,
     )
     return SectionGeometry(spec).execute().get_results()
 

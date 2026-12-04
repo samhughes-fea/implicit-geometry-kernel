@@ -2,8 +2,7 @@
 
 Figure V5.1 of the V manual: the loft of each published windIO blade (NREL
 5 MW, IEA 3.4, 10, 15 and 22 MW) against the planform its file states. The blades
-are loaded as in [08 published blades](../08_published_blades/), from a private data
-checkout; only
+are read by `BladeGeometry.from_windio` (decision 0027), from a private data checkout; only
 these summary figures and numbers are committed. The study is written up in
 [V5 · Published blades](../../../docs/v/V5_published_blades.md).
 

@@ -2,9 +2,9 @@
 
 Draws Figure V5.1 of the V manual (docs/v/V5_published_blades.md) and checks, for the
 five windIO blades of the private blade data (NREL 5 MW, IEA 3.4, 10, 15 and
-22 MW), loaded as in example 08:
+22 MW), read by ``BladeGeometry.from_windio``:
 
-1. the cut's chord and twist equal the file's values at every chord and twist knot;
+1. the cut's chord and twist (as windIO's theta, minus the cut's nose-up angle) equal the file's values at every chord and twist knot;
 2. the placed outer mould line has the stated chord: its extent along the chord line,
    measured on the polyline, equals the chord at every chord knot;
 3. no span law overshoots: the largest lofted chord on a fine span grid is the file's
@@ -27,6 +27,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 import numpy as np  # noqa: E402
 from _shared.plotting import SERIES, note, plt, save  # noqa: E402
+from implicit_geometry_kernel import BladeGeometry, read_windio_outer_shape  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 LOADER = HERE.parent / "08_published_blades" / "published_blades.py"
@@ -62,7 +63,8 @@ def study(rb, root):
     for stem, rel, title in rb.CASES:
         t0 = time.perf_counter()
         path = rb.catalogue_yaml(root, rel)
-        _, geo, z_of_s = rb.load_windio(path)
+        geo = BladeGeometry.from_windio(path)
+        z_of_s = read_windio_outer_shape(path).z_of_s
         outer = yaml.safe_load(path.read_text(encoding="utf-8"))["components"]["blade"]["outer_shape"]
         z0, z1 = float(geo.stations[0].z), float(geo.stations[-1].z)
         zc, cv = _knots(outer["chord"], z_of_s)
@@ -73,7 +75,8 @@ def study(rb, root):
             e_chord = max(e_chord, abs(cut.chord - c) / c)
             e_outline = max(e_outline, _extent_along_chord(cut, geo.oml_polyline(cut.z)) / c)
         for z, t in zip(zt, tv):
-            e_twist = max(e_twist, abs(geo.section_at(float(np.clip(z, z0, z1))).twist - t))
+            # the cut's twist is the nose-up placement angle tau; windIO's twist is theta = -tau (R1.11)
+            e_twist = max(e_twist, abs(-geo.section_at(float(np.clip(z, z0, z1))).twist - t))
         k = int(np.argmax(cv))
         lo, hi = zc[max(k - 1, 0)], zc[min(k + 1, len(zc) - 1)]
         zf = np.union1d(np.linspace(lo, hi, 41), [zc[k]])
@@ -85,7 +88,7 @@ def study(rb, root):
             cmax_file=float(cv[k]), zmax_file=float(zc[k]), cmax_loft=float(chord_f.max()),
             zmax_loft=float(zf[int(np.argmax(chord_f))]),
             zs=zs, chord=np.array([geo.section_at(float(z)).chord for z in zs]),
-            twist=np.array([geo.section_at(float(z)).twist for z in zs]),
+            twist=np.array([-geo.section_at(float(z)).twist for z in zs]),
             knots=(zc, cv, zt, tv), secs=time.perf_counter() - t0,
         ))
     return out

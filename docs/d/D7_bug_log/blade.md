@@ -1736,3 +1736,25 @@ takes its own value, so `shear_web_1` keeps 6 mm where `shear_web_0` is absent. 
 scalar thickness is unchanged. Test:
 `tests/test_web_span_window.py::test_a_per_web_thickness_follows_its_web_when_another_is_absent`.
 **Fixed.**
+
+## BG-071
+
+**Symptom.** A blade read from a windIO file by example 08's `load_windio` had its
+twist mirrored: windIO's positive twist turns the leading edge towards the pressure
+side, and the loft turned it towards the suction side. At the IEA 15 MW root
+(15.6 degrees) the section sat 31 degrees from where the file puts it.
+
+**Evidence.** windIO's twist is the kernel's $\theta$ of (R1.3), the number BeamDyn
+and the suite frame contract use. The reader built `BladeGeometry` with the default
+`twist_sense="nose_up"`, which takes a station twist as the nose-up $\tau=-\theta$.
+Example 22's twist check compared the cut's `twist` (the placement $\tau$) with the
+file's value, so the mirror passed it.
+
+**Root cause.** The reader lived in an example (decision 0027) and was never checked
+against the twist convention of R1.
+
+**Fix.** `BladeGeometry.from_windio` builds with `twist_sense="nose_down"`. Example 22
+compares the file's twist with $-\tau$ of the cut. Golden numbers are unchanged (they
+are not built from windIO files). Test:
+`tests/blade/test_windio_blade.py::test_windio_twist_turns_the_leading_edge_to_the_pressure_side`.
+**Fixed.**

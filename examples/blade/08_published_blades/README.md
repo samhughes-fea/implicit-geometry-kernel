@@ -1,8 +1,10 @@
 # 08 · Published blades
 
-Published windIO 2.0 blades, read from a private data checkout, lofted and cut with the kernel. This pass uses the five windIO files
-(NREL 5 MW, IEA 3.4 / 10 / 15 / 22 MW). Sector-layup YAML (`snl61p5`, `rm1`,
-`tidal_benchmark`) is left for a later reader. Catalogue `BladeConcept` keys on a
+Published windIO 2.0 blades from a private data
+checkout, read by `BladeGeometry.from_windio` (decision 0027), lofted and cut with
+the kernel. This pass draws the five IEA and NREL windIO files (NREL 5 MW, IEA 3.4 /
+10 / 15 / 22 MW). The catalogue keeps a derived windIO file beside each legacy
+sector-layup file, so those blades read the same way. Catalogue `BladeConcept` keys on a
 made-up planform (not these YAML files) live in [09_blade_concepts](../09_blade_concepts/).
 
 The blade files are never copied into this repository: the script reads them from a

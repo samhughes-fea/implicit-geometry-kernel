@@ -18,6 +18,7 @@ Package debug log. Identifiers are `CF-nnn`. Cross-link
 | [CF-002](#cf-002) | `transform_stiffness_B_to_Sprime` invented 1e-6 / 1e-12 EI | **Fixed** (2026-09-26) |
 | [CF-003](#cf-003) | `transform_second_moments_S_to_B` wrong Ixy sign on `Ixx_B` | **Fixed** (2026-11-05) |
 | [CF-004](#cf-004) | `transform_moments_S_to_B` / `B_to_S` rotate by the opposite twist to points and forces | **Fixed** (2026-11-22) |
+| [CF-005](#cf-005) | Handedness of B left open (R1.15 $\pm$); no map for pseudo-vectors from the swapped Cartesian order | **Fixed** (2026-12-03) |
 
 ---
 
@@ -153,3 +154,45 @@ from −90° to 90°, and B → S inverts it; a unit flapwise moment, force and 
 rotate to the same vector. The force–moment agreement test now passes components in
 the same \((X, Y)\) order.
 
+---
+
+<a id="cf-005"></a>
+## CF-005 — Handedness of B left open; no pseudo-vector map from the swapped order
+
+**Status:** Fixed — 2026-12-03 (found while consumers compared frames)
+**Area:** `docs/r/R1_frames.md` (R1.15), `frames`
+
+### Symptom
+R1 wrote the in-plane moment as $M_X=\pm Y F_z$, "the sign fixed by the handedness",
+without fixing the handedness. Cuts and meshes are built in $(x, y, z)$ with $x$
+towards the TE, $y$ towards the suction side and $z$ towards the tip, which is
+right-handed, while B lists the same axes as $(X, Y) = (y, x)$. Taken as a triad,
+$(X_B, Y_B, Z)$ is then the mirror of $(x, y, z)$, so a consumer that swapped the
+components of a moment or rotation from a cut or mesh into B got the wrong sign, and
+consumers documented different frames for the same blade.
+
+### Evidence
+A cut of a NACA 4418 blade at $z = 4$ m: TE at $x = +1.11$ m, LE at $x = -0.48$ m,
+suction skin at mean $y = +0.092$ m, pressure skin at $y = -0.054$ m. The unit test of
+CF-004 already took moments by the right-handed rule in B
+($M_X=\sum Y F_z$, $M_Y=-\sum X F_z$).
+
+### Root cause (diagnosis)
+The handedness was never stated, and the only map between the Cartesian order and B
+was the in-plane swap $\mathbf{P}$ of (R1.8), which is right for points and forces
+and wrong by a sign for pseudo-vectors.
+
+### Fix
+R1 states that B, S and S′ are right-handed (Section 2, item 10), fixes the sign of
+(R1.15) to the one the code and tests use, names the Cartesian order (item 11) and
+derives the three-dimensional maps (R1.27)–(R1.29). New
+`frames.transform_vectors_swapped_to_B` and `transform_vectors_B_to_swapped`
+(`pseudo=True` for moments and rotations) and the constant matrices
+`SWAPPED_TO_B_VECTOR`, `SWAPPED_TO_B_PSEUDO` and `SWAPPED_TO_B_WRENCH`. No existing
+function changes its results. Decision 0025.
+
+### Verification
+`tests/frames/unit/test_swapped_to_B.py`: moments by the right-handed cross product
+in both orders differ by $-\mathbf{P}_3$ to 1e-12; the in-plane moments follow
+(R1.15); the twist of `rotate_S_to_B` is $-\theta$ about $Z_B$ and $+\theta$ about
+$z$ at five twists; the maps are their own inverse.

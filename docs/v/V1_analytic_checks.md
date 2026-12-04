@@ -45,6 +45,7 @@ Errors are absolute and in metres unless stated. "Of $c$" is relative to chord;
 | (R1.12) | Twisted cut equals the rotated untwisted cut; positive $\tau$ is nose up | $6.7\times10^{-16}$ m; $5.6\times10^{-16}$ in direction | $10^{-6}c$; $10^{-6}$ | frames 02, check 2; frames 01, check 3 |
 | (R1.14) | Force transforms: round trip and magnitude | exact | test | `tests/frames/unit/test_coordinate_force_transforms.py` |
 | (R1.16) | Moments from rotated points equal the transform at eight twists (CF-004) | round-off | $10^{-12}$ | `tests/frames/unit/test_moments_rotate_with_points.py` |
+| (R1.15), (R1.27)–(R1.29) | Moments by the right-handed cross product in B and in $(x, y, z)$ differ by $-\mathbf{P}_3$; twist is $-\theta$ about $Z_B$, $+\theta$ about $z$ (CF-005) | round-off | $10^{-12}$ | `tests/frames/unit/test_swapped_to_B.py` |
 | (R1.19)–(R1.22) | Second-moment transform against integration of the rotated outline | $1.0\times10^{-15}$ of $I_{xx}+I_{yy}$ | $10^{-10}$ | frames 01, check 2; `tests/frames/unit/test_second_moments_rotate_with_points.py` |
 | (R1.19)–(R1.22) | Invariants $I_{xx}+I_{yy}$ and $I_{xx}I_{yy}-I_{xy}^2$ | $9.9\times10^{-16}$ relative | $10^{-12}$ | frames 02, check 4 |
 | (R1.24) | Parallel-axis residual | $2\times10^{-16}$ of $I_{xx}+I_{yy}$ | $10^{-12}$ | frames 02, check 3 |
@@ -176,8 +177,10 @@ Convergence on a real section is in [V2](V2_integration_convergence.md).
 | (R8.19) | Cylinder: $K = 0$, $|H| = 1/(2r_m)$; $S = \mathrm{I}^{-1}\mathrm{II}$, $K = \det S$, Euler's formula along $d_1$, $d_2$ | $5\times10^{-4}$ rel. on $H$; $K = 0$ exactly | $5\times10^{-3}$ rel. | `tests/test_surface_tensors.py` |
 | (R8.20) | Cylinder offset inward by 2 mm: $\kappa/(1 - \zeta\kappa)$; area ratio $\det\mu$ against the offset area element | $5\times10^{-4}$ rel.; $10^{-16}$ | $10^{-3}$; $10^{-12}$ | `tests/test_surface_tensors.py` |
 | (R8.21) | Gauss–Bonnet residual on cylinder, twisted skin, cap and web patches; Gauss-point area against run length times span on a cylinder | $10^{-12}$ rad; $1.4\times10^{-5}$ rel. | $10^{-9}$ rad; $10^{-4}$ rel. | `tests/test_surface_tensors.py` |
-| (R8.22) | Oriented normals against element normals on every skin and web element; orthonormal, right-handed; rib fallback to $+x$; smooth skin seams | all agree; $10^{-12}$; exact; $0.36^\circ$ at the leading edge (h = 0.05 m) | dot > 0.9; $10^{-12}$; $2^\circ$ | `tests/test_geometric_frames.py` |
+| (R8.22) | Oriented normals against element normals on every skin and web element; orthonormal, right-handed; rib fallback to the twisted chord ($+x$ with no geometry); smooth skin seams | all agree; $10^{-12}$; exact; $0.36^\circ$ at the leading edge (h = 0.05 m) | dot > 0.9; $10^{-12}$; $2^\circ$ | `tests/test_geometric_frames.py` |
 | (R8.23) | Straight axis, linear twist: $\kappa_0 = (0, 0, 5^\circ/\mathrm{m})$; bent PCHIP axis against $|\mathbf{r}'\times\mathbf{r}''|/|\mathbf{r}'|^3$ | $10^{-9}$ rel. | $10^{-6}$ rel. | `tests/test_geometric_frames.py` |
+| (R8.26), (R8.27) | Helix of radius 0.5 m and pitch $2\pi\cdot3$ m: RMF turns against the Frenet frame at minus the torsion, curvature $a/(a^2+c^2)$, arc length $z\sqrt{a^2+c^2}/c$; straight axis equals the projected frame; untwisted planar bend equals the projection; twist $\tau$ against $\arctan(\cos\theta\tan\tau)$ on a bent axis; orthonormal, right-handed; kinks of a linear axis | $10^{-8}$ rel.; $10^{-12}$ | $10^{-6}$ rel.; $10^{-12}$ | `tests/blade/test_reference_axis.py` |
+| (R8.28) | Straight axis (with and without an offset): every wall of the normal cut equals `section_at`'s less the offset; prism leaning 8°: chord, pitch and twist unchanged, surfaces scaled by $\cos\theta$, arc length $z/\cos\theta$; wall points on the plane on a PCHIP prebend; refusals on a linear kink and at the root | $10^{-15}$; $10^{-12}$; $10^{-12}$ | $10^{-12}$; $10^{-12}$; $10^{-12}$ | `tests/blade/test_normal_cut.py` |
 
 ### 3.9 R9 · Shell mesh generation
 

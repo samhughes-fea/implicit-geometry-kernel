@@ -57,6 +57,7 @@
    "oml_sdf": "(self: 'LoftGeometry', meta: 'int' = 0)",
    "query": "(self: 'LoftGeometry', points) -> 'dict[str, np.ndarray]'",
    "section_at": "(self: 'LoftGeometry', z: 'float') -> 'SectionCut'",
+   "section_normal_at": "(self: 'LoftGeometry', z: 'float') -> 'NormalSectionCut'",
    "shell_graph": "(self: 'LoftGeometry', z: 'float', include_solids: 'bool' = True)",
    "size_fields": "(self: 'LoftGeometry', points) -> 'dict[str, np.ndarray]'",
    "snap_oml": "(self: 'LoftGeometry', points, solver=None)",
@@ -255,7 +256,7 @@
  "implicit_geometry_kernel.blade.AxisFrames": {
   "kind": "class",
   "members": {},
-  "signature": "(z: 'np.ndarray', point: 'np.ndarray', frame: 'np.ndarray', kappa: 'np.ndarray', ds_dz: 'np.ndarray') -> None"
+  "signature": "(z: 'np.ndarray', point: 'np.ndarray', frame: 'np.ndarray', kappa: 'np.ndarray', ds_dz: 'np.ndarray', s: 'Optional[np.ndarray]' = None, kind: 'str' = 'projected') -> None"
  },
  "implicit_geometry_kernel.blade.BladeConcept": {
   "kind": "class",
@@ -284,6 +285,7 @@
    "oml_sdf": "(self: 'LoftGeometry', meta: 'int' = 0)",
    "query": "(self: 'LoftGeometry', points) -> 'dict[str, np.ndarray]'",
    "section_at": "(self: 'LoftGeometry', z: 'float') -> 'SectionCut'",
+   "section_normal_at": "(self: 'LoftGeometry', z: 'float') -> 'NormalSectionCut'",
    "shell_graph": "(self: 'LoftGeometry', z: 'float', include_solids: 'bool' = True)",
    "size_fields": "(self: 'LoftGeometry', points) -> 'dict[str, np.ndarray]'",
    "snap_oml": "(self: 'LoftGeometry', points, solver=None)",
@@ -349,6 +351,13 @@
   },
   "signature": "(points: 'np.ndarray', segments: 'Tuple[MidSegment, ...]', z: 'float' = 0.0) -> None"
  },
+ "implicit_geometry_kernel.blade.NormalSectionCut": {
+  "kind": "class",
+  "members": {
+   "to_blade": "(self, xy) -> 'np.ndarray'"
+  },
+  "signature": "(cut: \"'SectionCut'\", z: 'float', s: 'float', origin: 'np.ndarray', frame: 'np.ndarray', slope_deg: 'float', z_range: 'tuple[float, float]') -> None"
+ },
  "implicit_geometry_kernel.blade.PartitionEdge": {
   "kind": "class",
   "members": {},
@@ -383,6 +392,26 @@
    "extra_many": "(self, z, s) -> 'np.ndarray'"
   },
   "signature": "(name: 'str', s0: 'float', s1: 'float', z0: 'float', z1: 'float', thickness: 'float', taper: 'float' = 0.05) -> None"
+ },
+ "implicit_geometry_kernel.blade.ReferenceAxis": {
+  "kind": "class",
+  "members": {
+   "analytic": "",
+   "arc_length": "(self, z) -> 'np.ndarray'",
+   "curvature": "(self, z) -> 'np.ndarray'",
+   "derivative": "(self, z, order: 'int' = 1) -> 'np.ndarray'",
+   "ds_dz": "(self, z) -> 'np.ndarray'",
+   "frames": "(self, z) -> 'AxisFrames'",
+   "is_c1": "",
+   "kinks": "(self) -> 'list[tuple[float, float]]'",
+   "placed_twist": "(self, z) -> 'np.ndarray'",
+   "point": "(self, z) -> 'np.ndarray'",
+   "rmf": "(self, z) -> 'np.ndarray'",
+   "slope_deg": "(self, z) -> 'np.ndarray'",
+   "tangent": "(self, z) -> 'np.ndarray'",
+   "z_at": "(self, s) -> 'np.ndarray'"
+  },
+  "signature": "(geo, *, h: 'Optional[float]' = None, n_steps: 'int' = 2000) -> 'None'"
  },
  "implicit_geometry_kernel.blade.Region": {
   "kind": "class",
@@ -643,9 +672,13 @@
   "kind": "function",
   "signature": "(path, airfoil: 'Airfoil | None' = None, **blade_kw) -> 'BladeGeometry'"
  },
+ "implicit_geometry_kernel.blade.reference_axis": {
+  "kind": "function",
+  "signature": "(geo, *, h: 'Optional[float]' = None, n_steps: 'int' = 2000) -> 'ReferenceAxis'"
+ },
  "implicit_geometry_kernel.blade.reference_axis_frames": {
   "kind": "function",
-  "signature": "(geo, zs: 'Sequence[float]', *, h: 'float | None' = None) -> 'AxisFrames'"
+  "signature": "(geo, zs: 'Sequence[float]', *, h: 'float | None' = None, frame: 'Optional[str]' = None) -> 'AxisFrames'"
  },
  "implicit_geometry_kernel.blade.refine_section_samples": {
   "kind": "function",
@@ -674,6 +707,10 @@
  "implicit_geometry_kernel.blade.section_at": {
   "kind": "function",
   "signature": "(stations: 'Sequence[Station]', z: 'float', layout, skin_thickness: 'Thickness', **options) -> 'SectionCut'"
+ },
+ "implicit_geometry_kernel.blade.section_normal_at": {
+  "kind": "function",
+  "signature": "(geo, z: 'float', *, axis: 'ReferenceAxis | None' = None) -> 'NormalSectionCut'"
  },
  "implicit_geometry_kernel.blade.section_skeleton": {
   "kind": "function",

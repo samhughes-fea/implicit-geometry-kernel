@@ -85,8 +85,27 @@ def _project(axis, fallback, normal: np.ndarray, tol: float) -> tuple[np.ndarray
     return e1 / norm, use_b
 
 
+def chord_directions(geo, z: Sequence[float] | np.ndarray) -> np.ndarray:
+    """The section's chord direction at each ``z``, leading edge to trailing edge, as placed.
+
+    ``(cos tau, -sin tau, 0)`` with ``tau`` the placement twist: the twisted chord in a
+    plane of constant ``z``, the same ``e1`` as :func:`~implicit_geometry_kernel.blade.
+    reference_axis.reference_axis_frames` before its projection normal to a bent axis.
+    """
+    tau = np.radians([geo._placement_twist(float(geo.interpolate(float(zi))[1])) for zi in np.ravel(z)])
+    return np.stack([np.cos(tau), -np.sin(tau), np.zeros_like(tau)], axis=1)
+
+
+def _sample_z(mesh, node: np.ndarray, element: np.ndarray) -> np.ndarray:
+    xyz = np.asarray(mesh.nodes, float)
+    zs = np.empty(len(node))
+    for k, (n, e) in enumerate(zip(node, element)):
+        zs[k] = xyz[n, 2] if n >= 0 else float(np.mean(xyz[list(mesh.elements[e]), 2]))
+    return zs
+
+
 def reference_frames(mesh, geo, *, partition: str, axis: Sequence[float] = (0.0, 0.0, 1.0),
-                     fallback: Sequence[float] = (1.0, 0.0, 0.0), at: str = "nodes", order: int = 2,
+                     fallback: Sequence[float] | None = None, at: str = "nodes", order: int = 2,
                      tol: float = 1e-3, n_t: int = 33) -> ReferenceFrames:
     """Frames from a global reference axis projected onto the surface, on one partition.
 
@@ -94,7 +113,10 @@ def reference_frames(mesh, geo, *, partition: str, axis: Sequence[float] = (0.0,
     ``e1 = P axis / |P axis|`` with ``P = 1 - e3 e3^T``; where ``|P axis|`` is
     below ``tol |axis|`` (the axis is nearly normal, as ``+z`` is on a rib),
     ``fallback`` is projected instead and the point is flagged. The default
-    axis ``+z`` runs along the span on skin and webs.
+    axis ``+z`` runs along the span on skin and webs. The default fallback is
+    the section's twisted chord at the point's ``z`` (:func:`chord_directions`,
+    decision 0026), so a rib or the tip closure takes the chord of the section it
+    sits in; with no ``geo`` it is ``+x``. A given ``fallback`` is used as it is.
 
     ``at`` is ``"nodes"``, ``"centroids"`` or ``"gauss"`` on skin, web and
     stringer partitions, as in
@@ -135,7 +157,13 @@ def reference_frames(mesh, geo, *, partition: str, axis: Sequence[float] = (0.0,
         flip = np.where(np.einsum("ij,ij->i", st.normal, ref) < 0.0, -1.0, 1.0)
         e3 = st.normal * flip[:, None]
         tdir = st.x_t / np.linalg.norm(st.x_t, axis=1, keepdims=True)
-    e1, used = _project(axis, fallback, e3, tol)
+    if fallback is not None:
+        back = np.asarray(fallback, float)
+    elif geo is not None:
+        back = chord_directions(geo, _sample_z(mesh, np.asarray(node, int), np.asarray(element, int)))
+    else:
+        back = np.array([1.0, 0.0, 0.0])
+    e1, used = _project(axis, back, e3, tol)
     e2 = np.cross(e3, e1)
     frame = np.stack([e1, e2, e3], axis=1)
     angle = np.arctan2(np.einsum("ij,ij->i", np.cross(tdir, e1), e3), np.einsum("ij,ij->i", tdir, e1))
@@ -222,4 +250,5 @@ def check_seams(mesh, geo, *, n_t: int = 33) -> tuple[SeamReport, ...]:
     return tuple(out)
 
 
-__all__ = ["ReferenceFrames", "SeamReport", "check_seams", "element_normals", "nodal_directors", "reference_frames"]
+__all__ = ["ReferenceFrames", "SeamReport", "check_seams", "chord_directions", "element_normals", "nodal_directors",
+           "reference_frames"]

@@ -51,8 +51,8 @@ from _shared.plotting import (  # noqa: E402
     panel_colour,
     plt,
 )
-from implicit_geometry_kernel import Airfoil, BladeGeometry, Station
-from implicit_geometry_kernel.blade import WallRegionGraph, loft_mapped_strips
+from implicit_geometry_kernel import Airfoil, BladeGeometry, read_windio_outer_shape
+from implicit_geometry_kernel.blade import loft_mapped_strips
 from implicit_geometry_kernel.blade.topology import (  # noqa: E402
     rib_cell_polygons_from_samples,
     sample_region_polylines,
@@ -61,17 +61,6 @@ from implicit_geometry_kernel.blade.topology import (  # noqa: E402
 )
 from implicit_geometry_kernel.blade.topology.ribs import _template_from_cut  # noqa: E402
 from implicit_geometry_kernel.mesh.fill import fill_rib_cells  # noqa: E402
-from implicit_geometry_kernel.blade.windio import (  # noqa: E402
-    cap_window_table_from_windio_structure,
-    transverse_members_from_windio,
-    web_positions_from_windio_structure,
-)
-from implicit_geometry_kernel.blade.windio_arc import (  # noqa: E402
-    cap_side_windows_fn_from_windio_structure,
-    web_feet_fn_from_windio_structure,
-)
-from implicit_geometry_kernel.section.layout.cap_placement import CapPlacementRule  # noqa: E402
-from implicit_geometry_kernel.section.layout.section_layout import SectionLayout  # noqa: E402
 from implicit_geometry_kernel.plotting.figure_io import write_png  # noqa: E402
 
 REPO = Path(__file__).resolve().parents[2]
@@ -132,64 +121,14 @@ def _interp(block: dict, s: float) -> float:
     return float(np.interp(s, grid, values))
 
 
-def _sum_tables(tables: list[dict]) -> dict | None:
-    if not tables:
-        return None
-    grid = np.unique(np.concatenate([_curve(t)[0] for t in tables]))
-    values = np.zeros_like(grid)
-    for table in tables:
-        values += np.interp(grid, *_curve(table))
-    return {"grid": grid, "values": values}
 
 
-def _is_core(name: str) -> bool:
-    text = name.lower()
-    return any(w in text for w in ("foam", "filler", "balsa", "sandwich")) or text.endswith("_core")
 
 
-def _is_skin_layer(name: str) -> bool:
-    key = name.lower()
-    if _is_core(key) or key.startswith("dp"):
-        return False
-    return "shell" in key or "skin" in key or "triax" in key
 
 
-def _layer_tables(layers: list, *, needles: tuple[str, ...] | None = None,
-                  require_web: bool | None = None, predicate=None) -> dict | None:
-    matches = []
-    for layer in layers:
-        name = str(layer.get("name", ""))
-        if _is_core(name):
-            continue
-        tagged = layer.get("web") not in (None, "")
-        if require_web is True and not tagged:
-            continue
-        if require_web is False and tagged:
-            continue
-        key = name.lower()
-        if predicate is not None:
-            if not predicate(name):
-                continue
-        elif needles is None or not any(n in key for n in needles):
-            continue
-        matches.append(layer["thickness"])
-    return _sum_tables(matches)
 
 
-def _web_gauge(layers: list) -> dict | None:
-    by_web: dict[str, list] = {}
-    for layer in layers:
-        web = layer.get("web")
-        if not web or _is_core(str(layer.get("name", ""))):
-            continue
-        by_web.setdefault(str(web), []).append(layer["thickness"])
-    summed = [_sum_tables(tables) for tables in by_web.values() if tables]
-    summed = [t for t in summed if t is not None]
-    if not summed:
-        return None
-    grid = np.unique(np.concatenate([_curve(t)[0] for t in summed]))
-    stacked = np.column_stack([np.interp(grid, *_curve(t)) for t in summed])
-    return {"grid": grid, "values": stacked.max(axis=1)}
 
 
 def _z_table(z_of_s: np.ndarray, block: dict) -> tuple[np.ndarray, np.ndarray]:
@@ -227,14 +166,6 @@ def _offset_table(z_of_s: np.ndarray, axis: dict) -> tuple[np.ndarray, np.ndarra
     return z[idx], xy[idx]
 
 
-def _thickness_at_z(table: dict | None, z_of_s, floor: float):
-    def gauge(z: float) -> float:
-        if table is None:
-            return floor
-        s = float(np.interp(z, z_of_s[:, 1], z_of_s[:, 0]))
-        return max(floor, _interp(table, s))
-
-    return gauge
 
 
 def _airfoil(entry: dict) -> Airfoil:
@@ -243,91 +174,13 @@ def _airfoil(entry: dict) -> Airfoil:
     return Airfoil(points, str(entry["name"]))
 
 
-def _layout_from_structure(structure: dict) -> SectionLayout:
-    webs = web_positions_from_windio_structure(structure) or ()
-    windows = cap_window_table_from_windio_structure(structure)
-    n = len(webs)
-    if windows is not None:
-        z, vals = windows
-        pair = ((float(vals[0, 0]), float(vals[0, 1])),)
-        cap = CapPlacementRule.from_chord_windows(pair)
-        fam = "B" if n == 0 else "D"
-    elif n >= 2:
-        cap = CapPlacementRule.continuous_box()
-        fam = "D"
-    elif n == 1:
-        cap = CapPlacementRule.per_web_pads()
-        fam = "C"
-    else:
-        cap = CapPlacementRule.none()
-        fam = "A"
-    return SectionLayout(
-        web_chord_fracs=tuple(float(f) for f in webs),
-        orientation="flapwise",
-        cap_placement=cap,
-        structural_family=fam,
-    )
 
 
 def load_windio(path: Path) -> tuple[str, BladeGeometry, np.ndarray]:
-    import yaml
-
-    data = yaml.safe_load(path.read_text(encoding="utf-8"))
-    blade = data["components"]["blade"]
-    outer = blade["outer_shape"]
-    ref_z_g, ref_z_v = _curve(blade["reference_axis"]["z"])
-    z_of_s = np.column_stack([ref_z_g, ref_z_v])
-    airfoils = {a["name"]: _airfoil(a) for a in data["airfoils"]}
-    stations = []
-    seen_z = set()
-    for row in outer["airfoils"]:
-        s = float(row["spanwise_position"])
-        z = float(np.interp(s, ref_z_g, ref_z_v))
-        key = round(z, 6)
-        if key in seen_z:
-            continue
-        seen_z.add(key)
-        chord = _interp(outer["chord"], s)
-        twist = _interp(outer["twist"], s)
-        pitch_m = _interp(outer["section_offset_y"], s)
-        pitch = float(np.clip(pitch_m / chord, 0.05, 0.95))
-        prebend = _interp(blade["reference_axis"]["x"], s)
-        sweep = _interp(blade["reference_axis"]["y"], s)
-        foil = airfoils[str(row["name"])]
-        stations.append(Station(z, chord, foil, twist=twist, pitch_axis=pitch, offset=(sweep, prebend)))
-    if len(stations) < 2:
-        raise ValueError(f"{path} has fewer than two airfoil stations")
-
-    structure = blade.get("structure", {})
-    layers = list(structure.get("layers", []))
-    webs = list(structure.get("webs", []))
-    skin_t = _layer_tables(layers, require_web=False, predicate=_is_skin_layer)
-    cap_t = _layer_tables(layers, needles=("spar_cap",), require_web=False)
-    web_t = _web_gauge(layers)
-    layout = _layout_from_structure(structure)
-    shape = dict(
-        chord=_z_table(z_of_s, outer["chord"]),
-        twist=_z_table(z_of_s, outer["twist"]),
-        pitch_axis=_pitch_table(z_of_s, outer),
-        offset=_offset_table(z_of_s, blade["reference_axis"]),
-    )
-    # the outer shape alone, on which the file's arcs are placed (web feet, cap edges)
-    oml = BladeGeometry(stations, "0A-LC-0R", 0.0025, **shape)
-    web_positions = web_feet_fn_from_windio_structure(structure, oml, z_of_s)
-    cap_windows = cap_side_windows_fn_from_windio_structure(structure, oml, z_of_s)
-    geo = BladeGeometry(
-        stations,
-        layout,
-        _thickness_at_z(skin_t, z_of_s, 0.0025),
-        spar_cap_thickness=_thickness_at_z(cap_t, z_of_s, 0.005),
-        shear_web_thickness=_thickness_at_z(web_t, z_of_s, 0.004),
-        web_positions=web_positions,
-        cap_windows=cap_windows,
-        region_graph=WallRegionGraph.from_windio_structure(structure, z_of_s, geo=oml),
-        transverse=transverse_members_from_windio(structure, z_of_s),
-        **shape,
-    )
-    return str(data.get("name", path.stem)), geo, z_of_s
+    """``(name, blade, z_of_s)`` of a windIO file, read by the kernel's
+    ``BladeGeometry.from_windio`` (decision 0027)."""
+    shape = read_windio_outer_shape(path)
+    return shape.name, BladeGeometry.from_windio(path), shape.z_of_s
 
 
 def _blade_dir(stem: str) -> Path:

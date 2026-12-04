@@ -133,6 +133,18 @@ same; on a bent one `e1` differs by a fraction of a degree (0.008° at most on t
 IEA 15 MW blade, 0.11° on IEA 22 MW). Pass `frame="projected"` to keep today's
 frames or `frame="rmf"` to opt in now.
 
+### windIO output: the default changes in 0.9.10
+
+`write_windio(geo)` without `version=` warns with a `DeprecationWarning` and still
+returns the old `{"outer_shape_bem": ...}` block. In 0.9.10 the default becomes
+`version="2.0"`, a whole windIO 2.0 document (`windIO_version`, `airfoils` with
+coordinates, `components.blade.reference_axis` and `outer_shape`) that
+`read_windio_outer_shape` and `BladeGeometry.from_windio` read back
+([decision 0027](decisions/0027-windio-reader-in-the-library.md)), and `version="1"`
+goes. Pass `version="2.0"` to move now. A blade read from windIO used to be built by
+example 08's `load_windio` with its twist mirrored (BG-071); build it with
+`BladeGeometry.from_windio` instead.
+
 ## 0.9.6 to 0.9.7: deprecations that go in 0.9.8
 
 Nothing breaks in 0.9.7; each old form below warns with a `DeprecationWarning`

@@ -66,6 +66,11 @@ from implicit_geometry_kernel.blade.topology import (
     wall_meta_from_cut,
     zone_region_graphs,
 )
+from implicit_geometry_kernel.blade.windio_blade import (
+    WindIOOuterShape,
+    blade_from_windio,
+    read_windio_outer_shape,
+)
 from implicit_geometry_kernel.blade.windio import (
     cap_chord_windows_from_windio_structure,
     cap_window_table_from_windio_structure,
@@ -165,6 +170,9 @@ __all__ = [
     "ZonedShellTopology",
     "read_planform_csv",
     "write_windio",
+    "WindIOOuterShape",
+    "blade_from_windio",
+    "read_windio_outer_shape",
     "TopologyDiff",
     "TopologyEvent",
     "loft_mapped_strips",

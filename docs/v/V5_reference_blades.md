@@ -24,12 +24,11 @@ The five windIO 2.0 blades of the catalogue, all openly licensed:
 | IEA Wind 15 MW | 117.000 | 10 | 5.7648 | 23.878 |
 | IEA Wind 22 MW | 137.800 | 16 | 7.2198 | 24.804 |
 
-Each is loaded as in [blade 08](../../examples/blade/08_reference_blades/README.md):
-stations at the file's aerofoil positions, chord, twist, pitch axis and reference
-axis as span tables, webs and cap edges from the file's arcs, and the region graph
-from its layers. The example's `load_windio` assembles the blade from the kernel's
-windIO helpers (`blade.windio`, `blade.windio_arc`, `WallRegionGraph.from_windio_structure`);
-the kernel has no one-call windIO reader.
+Each is read by `BladeGeometry.from_windio`
+([decision 0027](../decisions/0027-windio-reader-in-the-library.md)): stations at the
+file's aerofoil positions, chord, twist (windIO's twist is $\theta$, placed with
+`twist_sense="nose_down"`), pitch axis and reference axis as span tables, webs and cap
+edges from the file's arcs, and the region graph from its layers.
 
 ## 3. Results
 

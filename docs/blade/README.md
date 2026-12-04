@@ -196,12 +196,12 @@ Public names: [glossary](../glossary.md) (loft group). On this package:
 | [05_span_laws](../../examples/blade/05_span_laws/) | Linear `TableLaw` and `PlyDrop` ramps |
 | [06_blade_queries](../../examples/blade/06_blade_queries/) | Thickness field, batched query, validate |
 | [07_mid_surfaces](../../examples/blade/07_mid_surfaces/) | Lofted mid-surface OBJ next to the OML |
-| [08_reference_blades](../../examples/blade/08_reference_blades/) | windIO 2.0 blades |
+| [08_reference_blades](../../examples/blade/08_reference_blades/) | windIO 2.0 blades (`BladeGeometry.from_windio`) |
 | [09_blade_concepts](../../examples/blade/09_blade_concepts/) | Catalogue concepts on a synthetic planform |
 | [10_loft_oracles](../../examples/blade/10_loft_oracles/) | `oml_sdf`, `wall_mid_sdf`, `wall_meta` |
 | [11_feature_station_network](../../examples/blade/11_feature_station_network/) | `station_network`, `FeatureTable` |
 | [12_locked_loft_zones](../../examples/blade/12_locked_loft_zones/) | `LockedLoftPlan`, `resample_locked` |
-| [13_planform_csv_roundtrip](../../examples/blade/13_planform_csv_roundtrip/) | `read_planform_csv`, `write_windio` |
+| [13_planform_csv_roundtrip](../../examples/blade/13_planform_csv_roundtrip/) | `read_planform_csv`, `write_windio(version="2.0")` |
 | [14_geometric_centroid](../../examples/blade/14_geometric_centroid/) | Geometric centroid of the walls (three routes) |
 | [15_shell_mesh](../../examples/blade/15_shell_mesh/) | Conformal `shell_mesh` twin ([geometry to mesh](../section/guides/geometry_to_mesh.md)) |
 | [19_loft_checks](../../examples/blade/19_loft_checks/) | Checks of R8 (Figure R8.1) |

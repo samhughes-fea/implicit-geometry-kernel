@@ -11,7 +11,7 @@ import numpy as np
 import pytest
 
 from implicit_geometry_kernel.frames import (
-    PIVOT_FRACTION_DEFAULT,
+    PITCH_AXIS_DEFAULT,
     naca_to_twisted_pitch_axis_blade_frame,
 )
 from implicit_geometry_kernel.section.assembly.multicell import (
@@ -32,7 +32,7 @@ def af():
 
 def test_rotated_naca_grid_zero_twist_shifts_pitch_pivot_to_origin(af):
     c = float(af.chord)
-    f = float(PIVOT_FRACTION_DEFAULT)
+    f = float(PITCH_AXIS_DEFAULT)
     X = np.array([[0.0, f * c, c]], dtype=float)
     Y = np.array([[0.0, 0.0, 0.0]], dtype=float)
     y_b, x_b = rotated_naca_grid_to_section_plot_axes(X, Y, twist_rad=0.0, chord_m=c)
@@ -81,7 +81,7 @@ def test_plot_section_and_sdf_and_mesh_xlim_straddle_pitch(af):
 
     twin = MultiCellSection.twin_web(af, twist_angle=0.0)
     grid = SDFGrid.from_airfoil(af, padding=0.05, nx=80, ny=40)
-    f = float(PIVOT_FRACTION_DEFAULT)
+    f = float(PITCH_AXIS_DEFAULT)
     c = float(af.chord)
 
     fig, ax = plot_section(twin, grid, show_legend=False, title="t")
@@ -125,7 +125,7 @@ def test_plot_section_xlim_straddles_pitch_origin(af):
         # Inverted axis (LE on RHS): data still has Y_LE < 0 < Y_TE.
         assert min(xmin, xmax) < 0.0 < max(xmin, xmax)
         # Pitch fraction ~0.333c from LE → LE near -0.333, TE near +0.667.
-        f = float(PIVOT_FRACTION_DEFAULT)
+        f = float(PITCH_AXIS_DEFAULT)
         assert min(xmin, xmax) == pytest.approx(-f * float(af.chord), abs=0.12)
         assert max(xmin, xmax) == pytest.approx((1.0 - f) * float(af.chord), abs=0.12)
     finally:

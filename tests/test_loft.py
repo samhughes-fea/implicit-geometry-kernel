@@ -240,8 +240,8 @@ def test_span_scalars_are_linear_between_stations():
     assert geo.interpolate(2.5)[0] == pytest.approx(1.6)
 
 
-def test_pivot_fraction_is_s_frame_origin():
-    """BladeGeometry.pivot_fraction is the XY stacking point and the S origin."""
+def test_pitch_axis_is_s_frame_origin():
+    """BladeGeometry pitch_axis is the XY stacking point and the S origin."""
     stations = _prismatic(twist=0.0)
     geo = BladeGeometry(stations, "0A-LC-0R", 0.003, pitch_axis=0.40)
     assert geo.interpolate(1.0)[2] == pytest.approx(0.40)
@@ -251,7 +251,7 @@ def test_pivot_fraction_is_s_frame_origin():
     assert float(skin_x.min()) == pytest.approx(float(oml[:, 0].min()), abs=2e-3)
 
 
-def test_pivot_fraction_moves_the_twist_axis():
+def test_pitch_axis_moves_the_twist_axis():
     stations = _prismatic(twist=20.0)
     kw = dict(spar_cap_thickness=0.008, shear_web_thickness=0.002)
     a = BladeGeometry(stations, "2D-F-LC-0R", 0.003, pitch_axis=0.25, **kw)

@@ -36,16 +36,16 @@ def _as_function(value: Thickness, name: str) -> Callable[[float], float]:
     return lambda z: v
 
 
-def _as_pivot_fraction(value: Union[float, SpanTable], interp=None):
+def _as_pitch_axis(value: Union[float, SpanTable], interp=None):
     """Required piercing-point fraction: a constant in (0, 1) or a span table."""
     if isinstance(value, bool):
         raise TypeError("pitch_axis is required (a chord fraction or span table)")
     if isinstance(value, (int, float)):
         f = float(value)
         if not 0.0 < f < 1.0:
-            raise ValueError("pivot_fraction must be a chord fraction in (0, 1)")
+            raise ValueError("pitch_axis must be a chord fraction in (0, 1)")
         return lambda z, _f=f: _f
-    table = _as_span_table(value, "pivot_fraction", interp=interp)
+    table = _as_span_table(value, "pitch_axis", interp=interp)
     if table is None:
         raise TypeError("pitch_axis is required (a chord fraction or span table)")
     return table

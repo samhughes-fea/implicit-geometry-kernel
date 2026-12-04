@@ -97,7 +97,7 @@ class SectionGeometry(RunnerLifecycleMixin):
         self._resolution: StationLayoutResolution | None = resolution
         self._result: SectionGeometryResult | None = None
         self._spar_cap_ply_pitch_m = spec.spar_cap_ply_pitch_m
-        self._pivot_fraction = spec.pivot_fraction
+        self._pitch_axis = spec.pitch_axis
 
     def resolve(self) -> "SectionGeometry":
         """Resolve the effective layout **without building geometry**.
@@ -149,7 +149,7 @@ class SectionGeometry(RunnerLifecycleMixin):
             web_indices=resolution.web_indices or None,
             web_y_coords=y,
             spar_cap_ply_pitch_m=self._spar_cap_ply_pitch_m,
-            pivot_fraction=self._pivot_fraction,
+            pitch_axis=self._pitch_axis,
         )
         opts = SectionOptions.from_kwargs(
             outputs=self._outputs,

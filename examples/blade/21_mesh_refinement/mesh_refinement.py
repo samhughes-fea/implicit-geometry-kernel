@@ -123,6 +123,7 @@ def quad_quality(mesh):
         "angle_min": float(q["angle_min"].min()), "angle_max": float(q["angle_max"].max()),
         "skew": float(q["skew"].max()), "jacobian": float(q["jacobian_min"].min()),
         "warp": float(q["warp"].max()), "aspect": float(q["aspect"].max()),
+        "scaled_jacobian": float(q["scaled_jacobian"].min()), "condition": float(q["condition"].max()),
     }
 
 
@@ -162,9 +163,11 @@ def check_study(rows):
                 f"1-2. {method}, h = {x['h']:g} m: {x['n_nodes']} nodes, {x['n_elements']} elements "
                 f"({x['secs']:.0f} s), no invariant broken. Skin and web quads: corner angles "
                 f"{q['angle_min']:.1f} to {q['angle_max']:.1f} deg, skew <= {q['skew']:.3f}, "
-                f"Jacobian >= {q['jacobian']:.3f}, warp <= {q['warp']:.2e}, aspect <= {q['aspect']:.2f}"
+                f"Jacobian >= {q['jacobian']:.3f}, warp <= {q['warp']:.2e}, aspect <= {q['aspect']:.2f}, "
+                f"scaled Jacobian >= {q['scaled_jacobian']:.3f}, condition <= {q['condition']:.2f} (R9.21)"
             )
             assert q["angle_min"] > 60.0 and q["jacobian"] > 0.85 and q["skew"] < 0.35 and q["warp"] < 0.1
+            assert q["scaled_jacobian"] > 0.95 and q["condition"] < 5.0
     part, ruled = rows["partition"], rows["ruled"]
     print(
         "3. Station nodes off the mid ring (mm) and chord-to-arc height over epsilon (R9.4): partition "

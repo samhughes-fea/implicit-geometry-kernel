@@ -17,7 +17,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 from numpy.typing import NDArray
 
-from implicit_geometry_kernel.frames import PIVOT_FRACTION_DEFAULT, naca_to_zero_twist_pitch_axis_station_frame, rotate_S_to_B
+from implicit_geometry_kernel.frames import PITCH_AXIS_DEFAULT, naca_to_zero_twist_pitch_axis_station_frame, rotate_S_to_B
 from implicit_geometry_kernel.plotting.figure_io import apply_doc_style, save_figure
 from implicit_geometry_kernel.plotting.frames import fit_square_section_axes, setup_section_axes
 from implicit_geometry_kernel.plotting.palette import RED, TEAL
@@ -29,7 +29,7 @@ from implicit_geometry_kernel.sdf.shapes.airfoil import AirfoilSDF
 # naca_to_zero_twist_pitch_axis_station_frame (then aliased as naca_to_S) lived
 # only in this file, and production applied a bare rotation.
 _OUT = Path(__file__).resolve().parent.parent / "figures"
-_PIVOT_FRAC = PIVOT_FRACTION_DEFAULT
+_PIVOT_FRAC = PITCH_AXIS_DEFAULT
 _CHORD_M = 1.0
 _TWIST_DEG = 15.0
 _RR = 0.50  # optional R-frame context

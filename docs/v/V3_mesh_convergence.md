@@ -125,6 +125,65 @@ the ring and plotted at the axis floor). Drawn by
   to 2.05 times the target edge: the fill joins ring nodes the skin placed, so its
   edges follow them. It is a warning by design.
 
+### 3.4 Element Jacobian quality
+
+The scaled Jacobian $\hat{J}$ and condition number $\kappa_J$ of (R9.21), both 1
+for the ideal element, for the same meshes (`mesh.element_quality`), the Gmsh
+benchmark mesh of the partition mesher's partitions (`mesh.gmsh.mesh_partitions`,
+decision 0019), and at $h$ = 0.12 and 0.08 m the curved mesh
+(`quadratic_shell_mesh`, `curved_jacobian_quality`). Worst element, median in
+brackets:
+
+| Mesher | $h$ (m) | Quads $\hat{J}$ | Quads $\kappa_J$ | Triangles $\hat{J}$ | Triangles $\kappa_J$ | 8-node $\hat{J}$ | 6-node $\hat{J}$ | 6-node $\kappa_J$ |
+|---|---|---|---|---|---|---|---|---|
+| partition | 0.12 | 0.985 (1.000) | 2.58 (1.05) | 0.350 (0.81) | 3.07 (1.25) | 0.962 | 0.028 | 39.3 |
+| partition | 0.08 | 0.996 (1.000) | 3.03 (1.08) | 0.351 (0.81) | 3.03 (1.27) | 0.962 | 0.029 | 37.2 |
+| partition | 0.05 | 0.996 (1.000) | 2.30 (1.06) | 0.305 (0.83) | 3.53 (1.22) | | | |
+| partition | 0.03 | 0.996 (1.000) | 1.85 (1.05) | 0.393 (0.88) | 2.55 (1.15) | | | |
+| ruled | 0.12 | 0.996 (1.000) | 4.48 (1.22) | 0.573 (0.93) | 1.91 (1.08) | 0.951 | 0.573 | 1.91 |
+| ruled | 0.08 | 0.996 (1.000) | 3.00 (1.17) | 0.577 (0.94) | 1.77 (1.07) | 0.951 | 0.577 | 1.78 |
+| ruled | 0.05 | 0.996 (1.000) | 1.98 (1.04) | 0.580 (0.95) | 1.76 (1.05) | | | |
+| ruled | 0.03 | 0.996 (1.000) | 1.13 (1.02) | 0.581 (0.96) | 1.76 (1.05) | | | |
+| Gmsh | 0.12 | 0.463 (0.997) | 2.29 (1.17) | 0.569 (0.91) | 1.81 (1.11) | | | |
+| Gmsh | 0.08 | 0.307 (0.916) | 3.26 (1.40) | 0.574 (0.93) | 1.79 (1.08) | | | |
+| Gmsh | 0.05 | 0.005 (0.896) | 186 (1.50) | 0.576 (0.93) | 1.78 (1.08) | | | |
+| Gmsh | 0.03 | 0.152 (0.981) | 8.32 (1.95) | 0.579 (0.92) | 1.77 (1.10) | | | |
+
+Every element of every mesh has $\hat{J} > 0$, so all pass the strict gate.
+
+- **Skin and web quads** of both kernel meshers are nearly ideal in shape
+  ($\hat{J} \ge 0.985$); their condition number is the aspect ratio the sagitta
+  edge sets at the nose, and it falls under refinement. The Gmsh quads, recombined
+  from triangles, are less regular: one at $h$ = 0.05 m is close to folding
+  ($\hat{J} = 0.005$, $\kappa_J = 186$).
+- **Curving the quads costs little.** The 8-node quads stay above 0.95: the
+  mid-side nodes follow the surface without folding the element.
+- **Rib and tip triangles of the partition mesh** at the leading edge are the
+  weakest elements: $\hat{J} \approx 0.35$ linear, below the Verdict acceptable
+  0.5. The nose skin nodes are spaced by the sagitta edge (R9.4), far closer
+  than the fill's interior spacing $h$, so the fill joins three consecutive nose
+  nodes into a flat ear (corner angles near 15°, 15° and 147°). Curved, the two
+  short skin edges of such an ear bow outward and it falls to
+  $\hat{J} \approx 0.03$ ($\kappa_J \approx 38$): valid but nearly folded. The
+  ruled mesher's fill keeps its triangles at 0.57. This is recorded in the plan
+  (D2).
+
+**Thresholds.** The hard gate (R9.14) refuses only $\hat{J} \le 0$, which no
+correct mesh has. For an analysis mesh, the acceptable ranges of the Verdict
+library {cite:p}`stimpson2007` are the recommended thresholds, available as
+`mesh.quality.ACCEPTABLE` and passed to `check_shell_mesh(min_scaled_jacobian=...)`
+when a consumer wants them enforced:
+
+| Element | $\hat{J}$ at least | $\kappa_J$ at most |
+|---|---|---|
+| Triangle (3- and 6-node) | 0.5 | 1.3 |
+| Quad (4- and 8-node) | 0.3 | 4 |
+
+The partition mesh's leading-edge rib and tip triangles miss both, and some
+quads at the nose exceed the condition bound through aspect alone, which
+(R9.4) chooses on purpose: an aspect a sagitta rule asks for is not a defect, so
+the condition bound is advice, not a gate.
+
 ## 4. Conclusions
 
 1. Both meshers produce valid, well-shaped quads at every size tried, and quality
@@ -137,6 +196,8 @@ the ring and plotted at the axis floor). Drawn by
    so a consumer that needs a converged geometry should still mesh with `h`.
 4. The health detectors report nothing false on a clean mesh since BG-063 and
    BG-064 were fixed.
+5. No element of any mesh folds, linear or curved (R9.21). The weakest are the
+   partition mesh's leading-edge rib and tip triangles, nearly folded when curved.
 
 ## 5. Checks in CI
 
@@ -147,6 +208,8 @@ the ring and plotted at the axis floor). Drawn by
 | Station nodes on the mid ring; chord height, both meshers | below $10^{-9}$ m; at most $1.02\varepsilon$; partition below $0.95\varepsilon$ at 0.03 m | blade 21, check 3 |
 | Partition flux | falls with $h$, below $2\times10^{-3}$ at 0.03 m | blade 21, check 4 |
 | Health hits | no `sheet_intersection` or `mid_surface_fold` hit, both meshers | blade 21, check 5 |
+| Quad Jacobian quality, both meshers | scaled Jacobian above 0.95, condition below 5 (R9.21) | blade 21, check 2 |
+| No folded element, linear and curved | scaled Jacobian above 0 on every fuzzed blade | `tests/test_mesh_invariants.py`, `tests/test_jacobian_quality.py` |
 
 `tests/test_mesh_fidelity_bg063_065.py` checks the same on a shorter blade in the
 test suite.

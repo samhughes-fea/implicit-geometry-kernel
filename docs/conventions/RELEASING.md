@@ -11,6 +11,12 @@ Every release is `0.9.N` (`version-line: "0.9"`,
 [decision 0008](../decisions/0008-versioning.md)). The workflow refuses
 `0.10.0` and `1.0.0`. Release PRs are titled `chore(release): prepare 0.9.N`.
 
+## Install commands
+
+The release PR also moves the install pins in `README.md`, `docs/index.md` and
+`docs/u/U1_installation.md` to `v0.9.N`; `tests/test_install_pins.py` fails while any
+of them differs from `__version__`.
+
 ## Changelog headings
 
 From 0.9.6 the changelog uses the shared form: the top section is

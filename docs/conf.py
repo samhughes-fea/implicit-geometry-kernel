@@ -55,6 +55,20 @@ autodoc_preserve_defaults = True
 autodoc_mock_imports = ["gmsh", "cadquery", "contourpy"]
 napoleon_google_docstring = False
 napoleon_numpy_docstring = True
+
+# Every cross-reference must resolve (-n), except to the standard library, NumPy and
+# Matplotlib (the build is offline, with no intersphinx inventories) and the known
+# unresolved references in docs/nitpick-baseline.txt. That list only shrinks: a new
+# unresolved reference fails the build, and fixing an old one removes its line.
+nitpicky = True
+nitpick_ignore_regex = [
+    (r"py:(class|obj|exc|func|meth|attr|data|mod)", r"(numpy|np|typing|abc|enum|collections|collections\.abc|logging|pathlib|os|dataclasses|matplotlib)(\..*)?"),
+]
+nitpick_ignore = [
+    tuple(line.split("\t", 1))
+    for line in (Path(__file__).resolve().parent / "nitpick-baseline.txt").read_text(encoding="utf-8").splitlines()
+    if line and not line.startswith("#")
+]
 root_doc = "index"
 exclude_patterns = [
     "_build",
@@ -117,3 +131,11 @@ suppress_warnings = [
     "myst.header",
     "toc.not_included",
 ]
+
+# Link check. Links to this repository's files on GitHub are checked at build time
+# (a missing file is a warning); GitHub renders heading anchors with JavaScript, so
+# anchors on github.com cannot be checked.
+linkcheck_ignore = [r"https://github\.com/samhughes-fea/implicit-geometry-kernel/(blob|tree)/main/"]
+linkcheck_anchors_ignore_for_url = [r"https://github\.com/"]
+linkcheck_retries = 2
+linkcheck_timeout = 30

@@ -597,9 +597,119 @@ def assign_sub_partitions(mesh, geo, subs: Sequence[Any], thickness: np.ndarray 
     return SubPartitionAssignment(band, th, ecc, straddles)
 
 
+@dataclass(frozen=True)
+class LayerAssignment:
+    """Per-element laminate keys after placing layer extents (decision 0028).
+
+    Attributes
+    ----------
+    layers, layer_thicknesses:
+        Per element, the keys and thicknesses (m) of the extents that cover its
+        centroid, innermost first; empty where none does.
+    covered:
+        True where at least one extent covers the element.
+    straddles:
+        True where an extent edge falls inside the element rather than on a
+        mesh line (a mesh built without the extents' lines).
+    """
+
+    layers: tuple[tuple[str, ...], ...]
+    layer_thicknesses: tuple[tuple[float, ...], ...]
+    covered: np.ndarray
+    straddles: np.ndarray
+
+
+def assign_layer_extents(mesh, geo, extents: Sequence[Any]) -> LayerAssignment:
+    """Stack :class:`~implicit_geometry_kernel.structure.LayerExtent` layers on each element.
+
+    An extent covers an element when the centroid's ``(t, z)`` on the element's
+    partition lies in it. The covering extents are ordered by ``position``
+    (innermost first, ties in the order given). Rib and tip-closure elements,
+    which have no ``(t, z)``, are never covered. Node positions never change.
+
+    Raises
+    ------
+    ValueError
+        If :func:`~implicit_geometry_kernel.structure.check_layer_extents`
+        finds a problem, or a layer thickness is negative.
+    """
+    extents = list(extents)
+    # The checks of ``structure.check_layer_extents``, inline: ``mesh`` does not import ``structure``.
+    problems: list[str] = []
+    seen: set = set()
+    for k, a in enumerate(extents):
+        if a.name in seen:
+            problems.append(f"duplicate layer extent name {a.name!r}")
+        seen.add(a.name)
+        problems += [f"layer {a.layer!r} overlaps itself on {a.host!r} ({a.name!r}, {b.name!r})"
+                     for b in extents[k + 1:] if a.layer == b.layer and a.band.overlaps(b.band)]
+    if problems:
+        raise ValueError("; ".join(problems))
+    n = len(mesh.elements)
+    layers: list[tuple[str, ...]] = [()] * n
+    thick: list[tuple[float, ...]] = [()] * n
+    covered = np.zeros(n, bool)
+    straddles = np.zeros(n, bool)
+    if not extents:
+        return LayerAssignment(tuple(layers), tuple(thick), covered, straddles)
+    order = sorted(range(len(extents)), key=lambda k: (extents[k].position, k))
+    by_host: dict = {}
+    for k in order:
+        by_host.setdefault(extents[k].host, []).append(extents[k])
+    t, z = element_tz(mesh, geo)
+    nodes = np.asarray(mesh.nodes, float)
+    cache: dict = {}
+    for i, part in enumerate(mesh.partition):
+        on_host = by_host.get(part)
+        if not on_host or not np.isfinite(t[i]):
+            continue
+        hit = [e for e in on_host if bool(e.contains(t[i], z[i]))]
+        if hit:
+            ts = tuple(float(e.thickness_at(t[i], z[i])) for e in hit)
+            if min(ts) < 0.0:
+                raise ValueError(f"layer extent {hit[ts.index(min(ts))].name!r} has a negative thickness")
+            layers[i] = tuple(e.layer for e in hit)
+            thick[i] = ts
+            covered[i] = True
+        conn = list(mesh.elements[i])
+        nt = np.array([_node_t_on(geo, cache, part, nodes[j]) for j in conn])
+        nz = nodes[conn, 2]
+        ok = np.isfinite(nt)
+        if ok.sum() >= 2:
+            straddles[i] = any(_strictly_both_sides(e, nt[ok], nz[ok]) for e in on_host)
+    return LayerAssignment(tuple(layers), tuple(thick), covered, straddles)
+
+
+def apply_layer_extents(mesh, geo, extents: Sequence[Any]):
+    """``mesh`` with each covered element's ``layers``, ``layer_thicknesses`` and ``thickness`` from the extents.
+
+    The extents that cover an element are its whole laminate, so a layer that
+    runs on through a cap (a skin ply) is given as an extent on the cap host too.
+    An element no extent covers keeps its values. ``eccentricity`` is left as
+    the mesh has it. Mesh lines at the extents' edges come from passing the
+    same extents as ``sub_partitions`` to the partition mesher; a mesh built
+    without them may have elements that straddle an edge
+    (:attr:`LayerAssignment.straddles`).
+    """
+    from dataclasses import replace
+
+    a = assign_layer_extents(mesh, geo, extents)
+    if not a.covered.any():
+        return mesh
+    layers = tuple(a.layers[i] if a.covered[i] else tuple(mesh.layers[i]) for i in range(len(mesh.elements)))
+    lt = tuple(a.layer_thicknesses[i] if a.covered[i] else tuple(mesh.layer_thicknesses[i])
+               for i in range(len(mesh.elements)))
+    th = np.array(mesh.thickness, float, copy=True)
+    th[a.covered] = [sum(a.layer_thicknesses[i]) for i in np.flatnonzero(a.covered)]
+    return replace(mesh, layers=layers, layer_thicknesses=lt, thickness=th)
+
+
 __all__ = [
     "SubPartitionAssignment",
     "area_report",
+    "LayerAssignment",
+    "apply_layer_extents",
+    "assign_layer_extents",
     "assign_sub_partitions",
     "element_curvature",
     "element_normals",

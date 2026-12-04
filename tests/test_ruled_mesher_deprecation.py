@@ -1,4 +1,4 @@
-"""The ruled-strip mesher warns that it goes in 0.9.8; the partition mesher does not."""
+"""The ruled-strip mesher warns that it goes in 0.9.9; the partition mesher does not."""
 
 import warnings
 
@@ -23,7 +23,7 @@ def geo():
     {},
 ], ids=["method", "n_span", "h_over_c", "no-size"])
 def test_every_call_that_ends_in_the_ruled_mesher_warns(geo, kw):
-    with pytest.warns(DeprecationWarning, match="goes in 0.9.8"):
+    with pytest.warns(DeprecationWarning, match="goes in 0.9.9"):
         mesh = shell_mesh(geo, **kw)
     assert "partition" not in tuple(mesh.constructor)
 

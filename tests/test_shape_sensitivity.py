@@ -83,7 +83,7 @@ def test_node_jacobian_of_the_root_chord(mesh_and_geo):
     assert len(fresh.nodes) == len(mesh.nodes)
 
 
-@pytest.mark.filterwarnings("ignore:the ruled-strip shell mesher:DeprecationWarning")  # goes in 0.9.8
+@pytest.mark.filterwarnings("ignore:the ruled-strip shell mesher:DeprecationWarning")  # goes in 0.9.9
 def test_morph_refuses_a_ruled_mesh():
     geo = _geo_at(1.0)
     ruled = shell_mesh(geo, h=0.2, method="ruled")

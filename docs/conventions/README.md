@@ -4,7 +4,7 @@
 
 ↑ [docs](../README.md)
 
-The shared [development standard](https://github.com/samhughes-fea/repository-guidelines/blob/main/standards), kept in its own repository, holds
+The shared [development standard](https://github.com/samhughes-fea/repository-guidelines/tree/main/standards), kept in its own repository, holds
 the rules every tool repository follows: workflow, commits, pull requests,
 labels, releasing, versioning, CI, testing, documentation, API stability,
 typing, architecture, data and security, GitHub settings and planning.

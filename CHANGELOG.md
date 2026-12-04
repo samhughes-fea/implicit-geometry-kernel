@@ -1073,7 +1073,7 @@ The kernel is now the geometry of blade and wing cross-sections only, regrouped 
 
 ## [0.1.0] - 2026-10-29
 
-- Split out of [composite-laminate-fea](https://github.com/samhughes-fea/composite-laminate-fea)
+- Split out of composite-laminate-fea (private)
   with its history. The package was `blade_geometry_model` there and is now
   `implicit_geometry_kernel`.
 - `BladeGeometry` lofts any of the 40 layouts along the span; `section_at(z)` returns

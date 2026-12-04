@@ -135,7 +135,15 @@ suppress_warnings = [
 # Link check. Links to this repository's files on GitHub are checked at build time
 # (a missing file is a warning); GitHub renders heading anchors with JavaScript, so
 # anchors on github.com cannot be checked.
-linkcheck_ignore = [r"https://github\.com/samhughes-fea/implicit-geometry-kernel/(blob|tree)/main/"]
+linkcheck_ignore = [
+    r"https://github\.com/samhughes-fea/implicit-geometry-kernel/(blob|tree)/main/",
+    # A DOI is a persistent identifier; the publishers it resolves to (ACM, SIAM, ...)
+    # answer automated requests with 403, so the check cannot tell a live paper from a
+    # dead one.
+    r"https://doi\.org/.*",
+    # DNV's Bladed documentation does not answer GitHub's runners (connection timeout).
+    r"https://bladednextgen\.dnv\.com/.*",
+]
 linkcheck_anchors_ignore_for_url = [r"https://github\.com/"]
 linkcheck_retries = 2
 linkcheck_timeout = 30

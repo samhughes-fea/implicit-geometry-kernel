@@ -1274,6 +1274,11 @@
   "members": {},
   "signature": "(angle: 'float' = 20.0, skew: 'float | None' = None, volume_ratio: 'float | None' = None, sagitta: 'float | None' = None, distance: 'float | None' = None, trailing_diagonal: 'float' = 0.001, trailing_edge: 'float' = 0.005, area_ratio: 'float' = 2.0, near_miss: 'float' = 1e-08, t_junction: 'float' = 1e-05, dihedral_fold: 'float' = 45.0, edge_over_target: 'float' = 1.5, sheet_gap: 'float' = 1e-06) -> None"
  },
+ "implicit_geometry_kernel.mesh.LayerAssignment": {
+  "kind": "class",
+  "members": {},
+  "signature": "(layers: 'tuple[tuple[str, ...], ...]', layer_thicknesses: 'tuple[tuple[float, ...], ...]', covered: 'np.ndarray', straddles: 'np.ndarray') -> None"
+ },
  "implicit_geometry_kernel.mesh.MeshCheck": {
   "kind": "class",
   "members": {},
@@ -1331,6 +1336,14 @@
   "kind": "class",
   "members": {},
   "signature": "(band: 'np.ndarray', thickness: 'np.ndarray', eccentricity: 'np.ndarray', straddles: 'np.ndarray') -> None"
+ },
+ "implicit_geometry_kernel.mesh.apply_layer_extents": {
+  "kind": "function",
+  "signature": "(mesh, geo, extents: 'Sequence[Any]')"
+ },
+ "implicit_geometry_kernel.mesh.assign_layer_extents": {
+  "kind": "function",
+  "signature": "(mesh, geo, extents: 'Sequence[Any]') -> 'LayerAssignment'"
  },
  "implicit_geometry_kernel.mesh.assign_sub_partitions": {
   "kind": "function",
@@ -2074,6 +2087,17 @@
   "members": {},
   "signature": "(t: 'Sequence[float]', z: 'Sequence[float]', values: 'ArrayLike', *, z_interp: 'str' = 'linear', sampling: 'str' = 'raise') -> 'None'"
  },
+ "implicit_geometry_kernel.structure.LayerExtent": {
+  "kind": "class",
+  "members": {
+   "band": "",
+   "contains": "(self, t: 'ArrayLike', z: 'ArrayLike') -> 'np.ndarray'",
+   "t_window": "(self, z: 'ArrayLike') -> 'tuple[np.ndarray, np.ndarray]'",
+   "thickness_at": "(self, t: 'ArrayLike', z: 'ArrayLike') -> 'np.ndarray'",
+   "varies_in_t": ""
+  },
+  "signature": "(name: 'str', host: 'str', t_range: 'Tuple[float | SpanLaw, float | SpanLaw]', thickness: 'float | SpanLaw | ThicknessField', z_range: 'Tuple[float, float] | None' = None, position: 'float' = 0.0, layer: 'str' = '') -> None"
+ },
  "implicit_geometry_kernel.structure.MemberBuilder": {
   "kind": "class",
   "members": {
@@ -2216,6 +2240,10 @@
   "kind": "function",
   "signature": "(ctx: 'BuildContext', contributions: 'list[Contribution]') -> 'Structure'"
  },
+ "implicit_geometry_kernel.structure.check_layer_extents": {
+  "kind": "function",
+  "signature": "(extents: 'Sequence[LayerExtent]') -> 'list[str]'"
+ },
  "implicit_geometry_kernel.structure.check_pchip_sampling": {
   "kind": "function",
   "signature": "(z: 'Sequence[float]', values: 'Sequence[float]', *, name: 'str' = 'law', rtol: 'float' = 0.005, atol: 'float' = 0.0, samples_per_bay: 'int' = 16) -> 'SamplingReport'"
@@ -2223,6 +2251,10 @@
  "implicit_geometry_kernel.structure.check_sub_partitions": {
   "kind": "function",
   "signature": "(subs: 'Sequence[SubPartition]') -> 'list[str]'"
+ },
+ "implicit_geometry_kernel.structure.drop_stations": {
+  "kind": "function",
+  "signature": "(extents: 'Sequence[LayerExtent]', z_min: 'float' = -inf, z_max: 'float' = inf) -> 'tuple[float, ...]'"
  },
  "implicit_geometry_kernel.tip_closure_polygons": {
   "kind": "function",

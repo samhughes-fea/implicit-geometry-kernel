@@ -151,6 +151,7 @@ family with a root-circle blend, webs, caps, ribs, stringers) and out of windIO 
 | G27 | Tags skin elements by side from partition names it parses itself (the ply book's per-side layups, deck groups) | The skin side of each element on the mesh | Done: `ShellMesh.side` |
 | G28 | Finds the root nodes to clamp, and the tip nodes, by filtering coordinates itself | Node sets on a mesh station | Done: `ShellMesh.station_nodes(index)` |
 | G29 | Builds each element's material axis and its angle from the first edge (a solver's THETA) itself, with its own chord for ribs and the tip | Per-element reference axis and edge angle in the kernel's frames | Done: `mesh.shell.frames.element_axes` (span `+z`, chord fallback of decision 0026) |
+| G30 | Places plies itself: staggered drop footprints, arc bands of windIO layers and the per-element stack, outside the kernel | Named layer extents placed on the mesh, overlapping and stacking, with mesh lines at their edges and stations at their drops | Done for the shell mesh: `structure.LayerExtent`, `mesh.apply_layer_extents`, `drop_stations` (decision 0028). Next: section walls carry their extents' layers; the windIO reader places each layer's arc and thickness as an extent |
 
 Not kernel work: the trailing-edge bond and core fill are materials inside the section,
 and plies, loads and solvers stay in consumers.

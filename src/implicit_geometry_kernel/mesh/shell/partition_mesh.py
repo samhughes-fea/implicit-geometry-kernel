@@ -570,7 +570,10 @@ def partition_mesh(geo, *, h: float, zs: Sequence[float] | None = None,
         band's thickness and eccentricity step on element edges only. On the
         loop a band edge outside its span window is held between its
         neighbours like any absent line (decision 0018); on a web it keeps
-        its value at the window end.
+        its value at the window end. Layer extents
+        (:class:`~implicit_geometry_kernel.structure.LayerExtent`, decision
+        0028) are accepted too and may overlap; apply their stacks with
+        :func:`~implicit_geometry_kernel.mesh.shell.fields.apply_layer_extents`.
     polygon_size:
         Triangle spacing on ribs and the tip closure (default ``h``).
     junction_refine:

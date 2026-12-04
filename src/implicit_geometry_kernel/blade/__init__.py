@@ -69,8 +69,10 @@ from implicit_geometry_kernel.blade.topology import (
 from implicit_geometry_kernel.blade.windio_blade import (
     WindIOOuterShape,
     blade_from_windio,
+    layer_extents_from_windio,
     read_windio_outer_shape,
 )
+from implicit_geometry_kernel.blade.windio_layers import windio_layer_extents
 from implicit_geometry_kernel.blade.windio import (
     cap_chord_windows_from_windio_structure,
     cap_window_table_from_windio_structure,
@@ -172,6 +174,8 @@ __all__ = [
     "write_windio",
     "WindIOOuterShape",
     "blade_from_windio",
+    "layer_extents_from_windio",
+    "windio_layer_extents",
     "read_windio_outer_shape",
     "TopologyDiff",
     "TopologyEvent",

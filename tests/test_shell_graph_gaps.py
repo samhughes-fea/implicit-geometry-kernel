@@ -203,8 +203,8 @@ def test_g7_section_at_lru_and_lofted_aabb():
 
 # --- G8 ----------------------------------------------------------------------
 
-def test_g8_example09_reads_windio_web_positions():
-    src = (ROOT / "examples" / "blade" / "08_reference_blades" / "reference_blades.py").read_text(encoding="utf-8")
+def test_g8_windio_reader_places_web_feet_on_sections():
+    src = (ROOT / "src" / "implicit_geometry_kernel" / "blade" / "windio_blade.py").read_text(encoding="utf-8")
     assert "web_positions=(0.22, 0.50)" not in src
     assert "web_feet_fn_from_windio_structure" in src
     assert "cap_windows=(cap_windows if not web_positions else None)" not in src

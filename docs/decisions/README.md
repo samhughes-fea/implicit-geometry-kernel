@@ -32,4 +32,5 @@ new record that supersedes it; do not edit history.
 | [0026](0026-transverse-members-take-the-twisted-chord.md) | Ribs and the tip closure take the section's twisted chord as the reference-frame fallback | 2026-12-03 |
 | [0023](0023-green-theorem-property-backend.md) | Green's theorem on tagged label boundaries is a second property-integration path (backend `"green"`) beside the quadtree; `"hybrid"` stays the default | 2026-12-03 |
 | [0024](0024-sections-normal-to-a-curved-axis.md) | Sections may also be cut normal to a curved reference axis (opt in; the `z` plane stays the authored and default plane); frames are rotation-minimising plus the twist law | 2026-12-03 |
+| [0027](0027-windio-reader-in-the-library.md) | The windIO 2.x blade reader (outer shape and structure) is in the library: `read_windio_outer_shape`, `BladeGeometry.from_windio`; windIO twist is the kernel's theta | 2026-12-04 |
 | [0028](0028-layer-extents.md) | Layer extents: named layers that stack on bands, placed by the kernel; the caller owns plies and drop rules; amends 0016 | 2026-12-04 |

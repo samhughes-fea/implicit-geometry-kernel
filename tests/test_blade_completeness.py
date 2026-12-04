@@ -122,9 +122,14 @@ def test_planform_csv_roundtrip_windio(tmp_path: Path):
     geo = read_planform_csv(csv, layout="2D-F-LC-0R", skin_thickness=0.004,
                             spar_cap_thickness=0.008, shear_web_thickness=0.004)
     assert geo.stations[0].chord == pytest.approx(2.0)
-    doc = write_windio(geo)
-    assert doc["outer_shape_bem"]["chord"]["values"][0] == pytest.approx(2.0)
-    assert doc["outer_shape_bem"]["airfoil_position"]["labels"][0].startswith("NACA")
+    doc = write_windio(geo, version="2.0")
+    outer = doc["components"]["blade"]["outer_shape"]
+    assert doc["windIO_version"] == "2.0"
+    assert outer["chord"]["values"][0] == pytest.approx(2.0)
+    assert outer["airfoils"][0]["name"].startswith("NACA")
+    with pytest.deprecated_call():
+        legacy = write_windio(geo)
+    assert legacy["outer_shape_bem"]["chord"]["values"][0] == pytest.approx(2.0)
 
 
 def test_naca_nose_thickness_matches_analytic():

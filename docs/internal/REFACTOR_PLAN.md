@@ -126,6 +126,7 @@ family with a root-circle blend, webs, caps, ribs, stringers) and out of windIO 
 | G22 | Keeps `method="ruled"`: the partition mesher meshes a web with a `region_graph` span window over the whole span, and `web_x_from_pitch` cannot drop a web where it is absent (BG-066) | A web span window the section honours, so both meshers follow it | Done: `section_at` drops a web outside its `WebMember` window (`SectionGeometry(absent_webs=)`), the partition mesher follows; the consumer can move off `method="ruled"` |
 | G23 | Re-reads each element's run at the bay-root station so the laminate and its offset come from one station (BG-067) | One owning station per element, exposed, with every per-element shell field from it | Done (#174) |
 | G24 | Gets a far finer ruled mesh than `h` asks for (44,120 elements at `h` = 1 m on a 210-station loft), so its move to 0.9.7 is held (#175) | Chordwise edges graded by curvature as in the partition mesher; span stations that follow `h` where the loft is smooth | Done: chordwise edges graded (BG-068); mesh anchors are topology events, not every defining station (BG-069, maintainer 2026-12-03) |
+| G25 | Its partial-span web (per-web `shear_web_thickness`) raises outside the window once the section honours it, blocking the move to the partition mesher (BG-070) | Per-web values that follow the live webs | Done: the thickness list follows the layout resolution's `web_indices` |
 
 Not kernel work: the trailing-edge bond and core fill are materials inside the section,
 and plies, loads and solvers stay in consumers.

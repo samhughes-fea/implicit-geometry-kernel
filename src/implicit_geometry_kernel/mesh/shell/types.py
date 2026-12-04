@@ -127,9 +127,6 @@ class ShellMesh:
     ``eccentricity``, ``layers`` and ``layer_thicknesses`` (one station per element,
     BG-067). The bay root for a quad; the station itself for a rib or tip triangle.
     Empty from the ruled-strip mesher, which is removed in 0.9.9."""
-    side: tuple[str, ...] = ()
-    """Skin side of each element: ``suction_surface`` or ``pressure_surface`` on the
-    skin, ``""`` on webs, ribs and the tip closure. Empty from the ruled-strip mesher."""
     constructor: tuple[str, ...] = ()
     """How the element was built: ``ruled``, ``midspan_split``, ``step_patch``, ``transition``, ``fan``, ``interior``."""
     n0: tuple[int, ...] = ()
@@ -160,6 +157,9 @@ class ShellMesh:
     """Tagged skeleton lines with their node ids (partition mesher only; empty from the ruled-strip mesher)."""
     geometry_digest: str = ""
     """SHA-256 of the blade geometry at :attr:`stations` (:func:`~implicit_geometry_kernel.blade.digest.geometry_digest`); empty if unknown."""
+    side: tuple[str, ...] = ()
+    """Skin side of each element: ``suction_surface`` or ``pressure_surface`` on the
+    skin, ``""`` on webs, ribs and the tip closure. Empty from the ruled-strip mesher."""
 
     @property
     def quads(self) -> tuple[int, ...]:

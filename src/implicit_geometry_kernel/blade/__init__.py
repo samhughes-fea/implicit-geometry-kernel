@@ -83,6 +83,7 @@ from implicit_geometry_kernel.blade.parameters import (
     with_parameter,
 )
 from implicit_geometry_kernel.blade.fibre_paths import FibrePath, fixed_angle_path, geodesic_path
+from implicit_geometry_kernel.blade.normal_cut import NormalSectionCut, section_normal_at
 from implicit_geometry_kernel.blade.reference_axis import (
     AxisFrames,
     ReferenceAxis,
@@ -114,9 +115,11 @@ __all__ = [
     "PartitionPatch",
     "PatchDistance",
     "AxisFrames",
+    "NormalSectionCut",
     "ReferenceAxis",
     "reference_axis",
     "reference_axis_frames",
+    "section_normal_at",
     "FibrePath",
     "fixed_angle_path",
     "geodesic_path",

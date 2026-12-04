@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import re
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
 
@@ -21,6 +21,9 @@ from implicit_geometry_kernel.section.layout.thickness_limits import (
     MIN_REALISTIC_SPAR_WALL_THICKNESS_M as _MIN_CAP,
     MIN_REALISTIC_WEB_WALL_THICKNESS_M as _MIN_WEB,
 )
+
+if TYPE_CHECKING:
+    from implicit_geometry_kernel.blade.normal_cut import NormalSectionCut
 
 
 def _gauge_values(value) -> tuple[float, ...]:
@@ -340,15 +343,23 @@ class LoftCutMixin:
         return np.vstack([pts, pts[0]])
 
     # ------------------------------------------------------------ cutting
+    def section_normal_at(self: LoftGeometry, z: float) -> NormalSectionCut:
+        """The section in the plane normal to the reference axis at ``z`` (decision 0024).
+
+        Opt in beside :meth:`section_at`, which cuts at constant ``z``. Returns a
+        ``NormalSectionCut`` whose ``cut`` is in plane coordinates; see
+        :func:`implicit_geometry_kernel.blade.normal_cut.section_normal_at`.
+        """
+        from implicit_geometry_kernel.blade.normal_cut import section_normal_at
+
+        return section_normal_at(self, z)
+
     def section_at(self: LoftGeometry, z: float) -> SectionCut:
         """The wall midlines, thicknesses, labels and cell loops of the section at z.
 
         Cuts are cached per ``round(z, 9)`` (LRU 256). ``CutWallMetaSDF`` and
         ``StackThickness`` use the same key; this is the G7 cost fix, not a BVH.
         """
-        from implicit_geometry_kernel.frames import twisted_pitch_axis_blade_frame_to_naca
-        from implicit_geometry_kernel.sdf.shapes.airfoil import AirfoilSDF
-        from implicit_geometry_kernel.section.spec import SectionGeometry, SectionOptions, SectionSpec
 
         z_in = float(z)
         z = round(z_in, 9)
@@ -374,7 +385,23 @@ class LoftCutMixin:
             seen = stats.extra.setdefault("section_at_keys", set())
             seen.add(z)
             stats.section_at_unique_keys = len(seen)
-        chord, twist, pitch, offset, (x, upper, lower) = self.interpolate(z)
+        cut = self._build_cut(z, self.interpolate(z))
+        self._section_cache[z] = cut
+        while len(self._section_cache) > self._section_cache_size:
+            self._section_cache.popitem(last=False)
+        return cut
+
+    def _build_cut(self: LoftGeometry, z: float, interpolated) -> SectionCut:
+        """Build the cut at ``z`` from ``interpolate``'s tuple (no cache).
+
+        ``section_at`` passes ``self.interpolate(z)``; the normal cut passes the
+        outline it re-sliced in the plane normal to the axis (decision 0024).
+        """
+        from implicit_geometry_kernel.frames import twisted_pitch_axis_blade_frame_to_naca
+        from implicit_geometry_kernel.sdf.shapes.airfoil import AirfoilSDF
+        from implicit_geometry_kernel.section.spec import SectionGeometry, SectionOptions, SectionSpec
+
+        chord, twist, pitch, offset, (x, upper, lower) = interpolated
         layout = self._layout_at(z)
         t_skin, t_cap, t_web = self._skin(z), (self._cap(z) if layout.has_spar_caps else 0.0), self._web(z)
         # section_geometry floors wall thicknesses at wind-turbine manufacturing minima
@@ -540,9 +567,6 @@ class LoftCutMixin:
                 merged.append(SectionWall(strip.label, strip.kind, pts, stack_t, None, {}))
             cut = _replace(cut, walls=tuple(merged))
             object.__setattr__(cut, "_partition_graph", partition_graph)
-        self._section_cache[z] = cut
-        while len(self._section_cache) > self._section_cache_size:
-            self._section_cache.popitem(last=False)
         return cut
 
 

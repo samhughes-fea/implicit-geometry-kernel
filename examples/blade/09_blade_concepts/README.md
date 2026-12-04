@@ -14,7 +14,7 @@ design knots, chord 1.08 → 1.44 → 0.45 m, twist 12° → −2°.
 
 ## Web anchoring
 
-Catalogue tokens: [WX-Y-Z-NR taxonomy](../../../docs/blade/concepts/taxonomy.md).
+Catalogue tokens: [WX-Y-Z-NR taxonomy](../../../docs/u/U10_blade_concepts/taxonomy.md).
 Code: `implicit_geometry_kernel.blade.concepts`.
 
 All three modes use **hard-coded positions** in native units. For PA, `n_webs`

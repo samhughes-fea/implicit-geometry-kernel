@@ -21,7 +21,7 @@ region is.
   it is retired; a caller that needs one scheme across both reads
   `ShellMesh.partition`, which both meshers fill with partition names.
 - New region names follow the partition names;
-  [choose a shell mesher](../section/guides/choose_a_mesher.md) lists both
+  [choose a shell mesher](../u/U3_how_to/choose_a_mesher.md) lists both
   meshers' names.
 - Downstream breaks of this kind are caught by the `consumers` job of
   `tests.yml` once `CONSUMER_REPOS` is set (V6).

@@ -3,7 +3,7 @@
 Build: ``pip install -e ".[docs]"`` then ``sphinx-build -W --keep-going -b html docs docs/_build/html``
 or ``make -C docs html``. The manual is the Markdown in ``docs/``, organised as four
 manuals (U use, R reference theory, V validation, D development; see
-``docs/conventions/DOCUMENTATION_STANDARDS.md``); ``docs/api/`` documents each
+``docs/d/D2_contributing/documentation_standards.md``); ``docs/api/`` documents each
 package's ``__all__`` with autodoc, so the reference is the docstrings and nothing
 is copied. Citations come from ``docs/references.bib`` (sphinxcontrib-bibtex). CI builds it with warnings as errors and
 ``docs.yml`` publishes it to GitHub Pages from ``main``.

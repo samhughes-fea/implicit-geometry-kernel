@@ -57,8 +57,8 @@ Architecture, workflow, testing, releases, decisions, roadmap and the bug log.
 :::
 ::::
 
-**Start here:** [getting started](tutorial.md) · [notation](r/R0_notation.md) ·
-[changelog](project/changelog.md) ·
+**Start here:** [getting started](u/U2_tutorial.md) · [notation](r/R0_notation.md) ·
+[changelog](u/U5_stability/changelog.md) ·
 [GitHub](https://github.com/samhughes-fea/implicit-geometry-kernel)
 
 ```{toctree}

@@ -26,7 +26,7 @@ cut 1.0.0 while the public API is still being worked out. Kernel PRs:
 
 | Id | What | State |
 |----|------|-------|
-| K1 | 0.9.0 release notes, `docs/MIGRATING.md`, 0.2 compat check | Done (#52, 0.9.1) |
+| K1 | 0.9.0 release notes, `docs/u/U5_stability/migrating.md`, 0.2 compat check | Done (#52, 0.9.1) |
 | K2 | Private-data tests (`-m reference`), stable cap names at family-C stations, `pyyaml` in `[dev]` | Done (#52, 0.9.1) |
 | K3 | No consumer names in the public repo; report renamed `SHELL_FE_REPLACEMENT_GAPS.md` | Done (#52, 0.9.1) |
 | K4 | Pinned `ruff`/`mypy`, weekly `tool-drift` workflow | Done (#52, 0.9.1) |
@@ -308,7 +308,7 @@ it is; `mesh/gmsh/` is the optional Gmsh benchmark wrapper (decision 0019).
 | Figures | PNGs rewritten only past 0.5 % changed pixels; mesh exports untracked; cross-machine font differences still exceed that, so regenerated PNGs are committed only when the example's subject changed | `figure_io.write_png` |
 | Numbers | Results reproducible between releases unless the changelog says otherwise | Golden-number test |
 | Dependencies | Runtime: numpy, numba. Offset/overlay: ctypes ``libgeos_c`` (system/conda GEOS). Extras: scipy, matplotlib, cadquery, gmsh, pyyaml, contourpy | Core-install CI job |
-| Typing | Ships `py.typed`; public API annotated; strict (`disallow_untyped_defs`) on structure, contract, frames, catalogue and extract, roadmap in `docs/conventions/TYPING.md` | mypy on `src/` in CI |
+| Typing | Ships `py.typed`; public API annotated; strict (`disallow_untyped_defs`) on structure, contract, frames, catalogue and extract, roadmap in `docs/d/D2_contributing/typing.md` | mypy on `src/` in CI |
 | Docstrings | Public functions and classes documented; floor 69 % with plotting excluded, raised as coverage grows | `interrogate` in the lint job |
 | Tests | Tests of 4 s or more are marked `slow` in `tests/conftest.py`; PRs run the full suite on Python 3.13 and fast tests elsewhere | `tests.yml` |
 | CI installs | Dev and docs extras resolve from `requirements/ci.txt`; the core-install job stays unpinned | `tests.yml`, `docs.yml` |
@@ -445,7 +445,7 @@ spec is the source of truth.
 Not a status-table step. 3d is already tracked as step 5.
 
 - **3a.** Done: tracking codes in `src/` and `tests/` comments are plain sentences;
-  history still lives in `docs/section/bug_log.md`.
+  history still lives in `docs/d/D7_bug_log/section.md`.
 - **3b.** Done: `Airfoil` is the shape; `AirfoilSDF` is its field via
   `Airfoil.to_sdf()`. NACA maths lives in `sdf.shapes.naca`.
 - **3c.** Done: one name per concept; dual names removed in 0.6.0
@@ -524,7 +524,7 @@ Polygon distance (`sdf_polygon`, winding-number sign) is already exact and stays
   ([MERGED_SHELL_GAPS](section/reports/MERGED_SHELL_GAPS.md)).
   `LoftedPolygonSDF` BVH (`accelerate` / `accel_at`) is shipped.
 - Mapped loft freeze: loft webs follow intercept `DroppedWeb.index`; no
-  per-blade branches in loft code ([blade bug log](../blade/bug_log.md)).
+  per-blade branches in loft code ([blade bug log](../d/D7_bug_log/blade.md)).
 - Efficiency is an **open scan**, not an infinite emit track
   ([PERFORMANCE_WORK_SUMMARY](section/reports/PERFORMANCE_WORK_SUMMARY.md)
   kernel scan 2026-11-10). Resume code only with a named timing; do not reopen

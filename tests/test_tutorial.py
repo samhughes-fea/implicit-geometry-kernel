@@ -1,11 +1,11 @@
-"""Run every Python block of docs/tutorial.md in order, so the tutorial stays correct."""
+"""Run every Python block of docs/u/U2_tutorial.md in order, so the tutorial stays correct."""
 
 from __future__ import annotations
 
 import re
 from pathlib import Path
 
-TUTORIAL = Path(__file__).resolve().parents[1] / "docs" / "tutorial.md"
+TUTORIAL = Path(__file__).resolve().parents[1] / "docs" / "u" / "U2_tutorial.md"
 
 
 def test_tutorial_blocks_run():

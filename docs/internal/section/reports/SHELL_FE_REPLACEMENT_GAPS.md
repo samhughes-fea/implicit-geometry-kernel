@@ -9,7 +9,7 @@ shell-FE consumer uses after it deletes its own `kernel` / `structure` /
 inventory done-when rows.
 
 ↑ [`reports`](README.md) · [`MERGED_SHELL_GAPS`](MERGED_SHELL_GAPS.md) ·
-[`geometry_to_mesh`](../../../section/guides/geometry_to_mesh.md)
+[`geometry_to_mesh`](../../../u/U3_how_to/geometry_to_mesh.md)
 
 G1–G11 in [`MERGED_SHELL_GAPS.md`](MERGED_SHELL_GAPS.md) are the **shell-graph
 handoff** programme (Waves 0–7 shipped; G10/G11 closed here; G4 `T` locked).
@@ -32,7 +32,7 @@ oracles.
 
 **Stay in the consumer (not gaps here):** Gmsh topology/driver; PCOMP / ply
 stagger / ABD; loads and solvers. Matches closed G10/G11 and
-[`geometry_to_mesh.md`](../../../section/guides/geometry_to_mesh.md).
+[`geometry_to_mesh.md`](../../../u/U3_how_to/geometry_to_mesh.md).
 
 **Already covered (not gaps):** airfoil/planform loft; WX-Y-Z-NR catalogue;
 `BladeGeometry.section_at` → `SectionCut`; `shell_graph` /

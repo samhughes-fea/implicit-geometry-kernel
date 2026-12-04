@@ -22,8 +22,8 @@ Defects that are logged and not yet fixed, with their effect on results. The
 [D manual](../d/index.md) holds every bug log.
 
 None are open. The three logged by the V manual
-([BG-063](../blade/bug_log.md#bg-063), [BG-064](../blade/bug_log.md#bg-064) and
-[BG-065](../blade/bug_log.md#bg-065)) are fixed.
+([BG-063](../d/D7_bug_log/blade.md#bg-063), [BG-064](../d/D7_bug_log/blade.md#bg-064) and
+[BG-065](../d/D7_bug_log/blade.md#bg-065)) are fixed.
 
 ## 3. Performance
 

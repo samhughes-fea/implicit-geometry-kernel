@@ -22,4 +22,4 @@ python examples/blade/17_aerofoil_construction/aerofoil_construction.py
 
 The 23012 camber is read from the section's vertical mid-line, which peaks at
 $x = 0.144$ rather than at the mean line's 0.15 (R2, Section 3.6).
-[BG-055](../../../docs/blade/bug_log.md#bg-055) made it ten times too flat before 0.9.6.
+[BG-055](../../../docs/d/D7_bug_log/blade.md#bg-055) made it ten times too flat before 0.9.6.

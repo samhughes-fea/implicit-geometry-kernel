@@ -1,6 +1,6 @@
 """Characterization of parked Pass 2 gaps. Does not close them.
 
-Numbers here are the inventory in ``docs/section/reports/MERGED_SHELL_GAPS.md``.
+Numbers here are the inventory in ``docs/internal/section/reports/MERGED_SHELL_GAPS.md``.
 Loft from ``shell_graph``; snap with ``wall_mid_sdf`` (signed SDF of the
 skin loop). Partition vertices lie on that loop.
 """

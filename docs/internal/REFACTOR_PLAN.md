@@ -90,6 +90,19 @@ that curve rather than duplicate it.
 | T4 | Shape sensitivities: normal velocity from the SDF, Hadamard derivatives of area, centroid and second moments, frozen-topology shell meshing, node Jacobians, named differentiable parameters | Done (#153: `sdf.sensitivity.shape_velocity`, `integration.green.moment_sensitivity`, `tensor_sensitivity`, `mesh.shell.morph.morph_mesh`, `node_jacobian`; frozen topology by morphing instead of a mesher option). Named parameters: `blade.parameters` (`with_parameter`, `blade_family`, thicknesses and station fields) (#157). Section sensitivities through clipped labels: `section.properties.green.section_property_sensitivity`, Hadamard on the green backend's tagged boundaries (#165) |
 | T5 | Metric-tensor sizing: curvature metric from the second fundamental form with an isotropic cap and an aspect bound, metric-quality column, metric-driven chordwise measure, local span refinement at the leading edge (new decision) | Done (#155; `mesh.shell.sizing.curvature_metric`, `metric_quality`; at h = 0.1 on the benchmark blade the partition mesh has metric aspect 3.3 max against Gmsh's 6.3, though its raw aspect is 8.1 against 3.4). Sam decided 2026-12-02: measure only; no local span refinement (it would break "every node row is a station cut", ADR 0015, 0018) and no metric-driven measure for now |
 
+#### Curved-axis blades (C, decision 0024, 2026-12-03)
+
+Wave 2 of the 2026-12-03 direction review: sections normal to a curved reference
+axis, rotation-minimising frames, SO(3) interpolation of frame-valued inputs.
+Accepted as [decision 0024](../decisions/0024-sections-normal-to-a-curved-axis.md)
+(maintainer, 3 Dec: "Accept as drafted"); prototype `scripts/prototypes/curved_axis_cuts.py`.
+
+| Id | What | State |
+|----|------|-------|
+| C1 | Reference-axis object: C1 check of the offset law, arc length, analytic tangent and curvature, RMF + twist frames, analytic Darboux vector; `reference_axis_frames(frame=...)` through a deprecation cycle | To do |
+| C2 | Opt-in normal cut (`section_normal_at`, name to settle) by re-slicing the outer mould line through the unchanged 2-D builder; refusals for a linear axis or too small a radius; V check against `section_at` on a straight blade | To do (after C1) |
+| C3 | Consumers adopt normal cuts (BeamDyn export, beam initial curvature), after the trailing-edge pinch is reopened | Consumer repositories; after C2 and the pinch |
+
 #### Consumer adapter gaps (to do)
 
 Maintainer rule (12 Nov): a consumer hands all of its geometry to the kernel. Anything

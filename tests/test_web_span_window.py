@@ -15,13 +15,14 @@ from implicit_geometry_kernel.mesh import shell_mesh
 
 
 def _blade(**kw) -> BladeGeometry:
+    kw.setdefault("shear_web_thickness", 0.004)
     stations = [
         Station(0.0, 1.0, Airfoil.naca4("0024"), pitch_axis=0.3),
         Station(6.0, 0.6, Airfoil.naca4("0018"), pitch_axis=0.3),
     ]
     return BladeGeometry(
         stations, "2D-F-LC-0R", 0.004, pitch_axis=0.3,
-        spar_cap_thickness=0.012, shear_web_thickness=0.004, **kw,
+        spar_cap_thickness=0.012, **kw,
     )
 
 
@@ -85,3 +86,16 @@ def test_setting_region_graph_clears_the_cached_sections() -> None:
     assert _webs(geo.section_at(0.5)) == ["shear_web_0", "shear_web_1"]
     _windowed(geo, (None, None), (1.0, 4.0))
     assert _webs(geo.section_at(0.5)) == ["shear_web_0"]
+
+
+@pytest.mark.parametrize("windows", [((None, None), (1.0, 4.0)), ((2.0, None), (None, 3.0))])
+def test_a_per_web_thickness_follows_its_web_when_another_is_absent(windows) -> None:
+    """BG-070: a per-web thickness list is given for every web; an absent web takes its value with it."""
+    geo = _windowed(_blade(web_x_from_pitch=(-0.1, 0.2), shear_web_thickness=(0.004, 0.006)), *windows)
+    want = {"shear_web_0": 0.004, "shear_web_1": 0.006}
+    for z in (0.5, 2.5, 5.0):
+        webs = [w for w in geo.section_at(z).walls if w.label.startswith("shear_web")]
+        assert webs
+        for w in webs:
+            assert w.thickness == pytest.approx(want[w.label])
+    shell_mesh(geo, h=0.5, strict=True)

@@ -422,7 +422,10 @@ P = \mathbf{1} - \mathbf{e}_3\mathbf{e}_3^{\mathsf T},
 \end{equation*}
 
 Where $|P\mathbf{a}| < 10^{-3}|\mathbf{a}|$ (the axis is nearly normal, as $+z$ is on
-a rib) a fallback axis (default $+x$) is projected and the point flagged. The
+a rib) a fallback axis is projected and the point flagged. The default fallback is the
+chord of the section at the point's $z$, as placed, $(\cos\tau, -\sin\tau, 0)$ with
+$\tau$ the placement twist (`chord_directions`, decision 0026), so a rib or the tip
+closure takes the twisted chord of the section it lies in. The
 frame reports the angle from the partition's own $\mathbf{x}_t$ to $\mathbf{e}_1$; a
 consumer turns it into a ply angle (decision 0001). The same oriented normal is
 the shell director: `nodal_directors` gives one per node per partition, so every

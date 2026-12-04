@@ -4,15 +4,15 @@
 
 `section_geometry`, `section_contract`, `coordinate_frames`, `area_2d` and
 `shoelace_integration` are a one-time fork, with history, of the same packages in
-samhughes-fea/blade-structure (private)
+the maintainer's private structural-model repository
 at commit `51ba12f0` (27 October 2026), where `section_geometry` is complete and
-frozen. blade-structure stays separate: neither repo depends on the other.
+frozen. That repository stays separate: neither repo depends on the other.
 
 The fork changed only what moving it needed: imports re-rooted from
-`blade_structure_utilities.*_utilities` onto `implicit_geometry_kernel`, and the
+the source repository's `*_utilities` packages onto `implicit_geometry_kernel`, and the
 `tests` folders renamed. The files below were left out because they import
-packages that stay in blade-structure (its shell mesh hand-off, its thin-wall model,
-its section properties, its layup and loads, and `blade_structure_precompute`). They check the seam between this
+packages that stay in the source repository (its shell mesh hand-off, its thin-wall model,
+its section properties, its layup and loads, and its precompute package). They check the seam between this
 geometry and the physics on top of it, so their counterparts belong in
 `composite_laminate_model` and `anisotropic_section_model`, written against
 those packages.
@@ -45,7 +45,7 @@ those packages.
 
 ## After the split (29 October 2026)
 
-The package moved from `blade_geometry_model` in composite-laminate-fea to its own
+The package moved from `blade_geometry_model` in a private predecessor repository to its own
 repository as `implicit_geometry_kernel`; only import lines changed. The fork's
 package-level test folders (`tests/coordinate_frames`, `tests/section_geometry`) moved
 to the repository's top-level `tests/`.

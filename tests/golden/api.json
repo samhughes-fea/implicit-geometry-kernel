@@ -58,6 +58,7 @@
    "query": "(self: 'LoftGeometry', points) -> 'dict[str, np.ndarray]'",
    "region_graph": "",
    "section_at": "(self: 'LoftGeometry', z: 'float') -> 'SectionCut'",
+   "section_normal_at": "(self: 'LoftGeometry', z: 'float') -> 'NormalSectionCut'",
    "shell_graph": "(self: 'LoftGeometry', z: 'float', include_solids: 'bool' = True)",
    "size_fields": "(self: 'LoftGeometry', points) -> 'dict[str, np.ndarray]'",
    "snap_oml": "(self: 'LoftGeometry', points, solver=None)",
@@ -258,7 +259,7 @@
  "implicit_geometry_kernel.blade.AxisFrames": {
   "kind": "class",
   "members": {},
-  "signature": "(z: 'np.ndarray', point: 'np.ndarray', frame: 'np.ndarray', kappa: 'np.ndarray', ds_dz: 'np.ndarray') -> None"
+  "signature": "(z: 'np.ndarray', point: 'np.ndarray', frame: 'np.ndarray', kappa: 'np.ndarray', ds_dz: 'np.ndarray', s: 'Optional[np.ndarray]' = None, kind: 'str' = 'projected') -> None"
  },
  "implicit_geometry_kernel.blade.BladeConcept": {
   "kind": "class",
@@ -288,6 +289,7 @@
    "query": "(self: 'LoftGeometry', points) -> 'dict[str, np.ndarray]'",
    "region_graph": "",
    "section_at": "(self: 'LoftGeometry', z: 'float') -> 'SectionCut'",
+   "section_normal_at": "(self: 'LoftGeometry', z: 'float') -> 'NormalSectionCut'",
    "shell_graph": "(self: 'LoftGeometry', z: 'float', include_solids: 'bool' = True)",
    "size_fields": "(self: 'LoftGeometry', points) -> 'dict[str, np.ndarray]'",
    "snap_oml": "(self: 'LoftGeometry', points, solver=None)",
@@ -353,6 +355,13 @@
   },
   "signature": "(points: 'np.ndarray', segments: 'Tuple[MidSegment, ...]', z: 'float' = 0.0) -> None"
  },
+ "implicit_geometry_kernel.blade.NormalSectionCut": {
+  "kind": "class",
+  "members": {
+   "to_blade": "(self, xy) -> 'np.ndarray'"
+  },
+  "signature": "(cut: \"'SectionCut'\", z: 'float', s: 'float', origin: 'np.ndarray', frame: 'np.ndarray', slope_deg: 'float', z_range: 'tuple[float, float]') -> None"
+ },
  "implicit_geometry_kernel.blade.PartitionEdge": {
   "kind": "class",
   "members": {},
@@ -387,6 +396,26 @@
    "extra_many": "(self, z, s) -> 'np.ndarray'"
   },
   "signature": "(name: 'str', s0: 'float', s1: 'float', z0: 'float', z1: 'float', thickness: 'float', taper: 'float' = 0.05) -> None"
+ },
+ "implicit_geometry_kernel.blade.ReferenceAxis": {
+  "kind": "class",
+  "members": {
+   "analytic": "",
+   "arc_length": "(self, z) -> 'np.ndarray'",
+   "curvature": "(self, z) -> 'np.ndarray'",
+   "derivative": "(self, z, order: 'int' = 1) -> 'np.ndarray'",
+   "ds_dz": "(self, z) -> 'np.ndarray'",
+   "frames": "(self, z) -> 'AxisFrames'",
+   "is_c1": "",
+   "kinks": "(self) -> 'list[tuple[float, float]]'",
+   "placed_twist": "(self, z) -> 'np.ndarray'",
+   "point": "(self, z) -> 'np.ndarray'",
+   "rmf": "(self, z) -> 'np.ndarray'",
+   "slope_deg": "(self, z) -> 'np.ndarray'",
+   "tangent": "(self, z) -> 'np.ndarray'",
+   "z_at": "(self, s) -> 'np.ndarray'"
+  },
+  "signature": "(geo, *, h: 'Optional[float]' = None, n_steps: 'int' = 2000) -> 'None'"
  },
  "implicit_geometry_kernel.blade.Region": {
   "kind": "class",
@@ -649,9 +678,13 @@
   "kind": "function",
   "signature": "(path, airfoil: 'Airfoil | None' = None, **blade_kw) -> 'BladeGeometry'"
  },
+ "implicit_geometry_kernel.blade.reference_axis": {
+  "kind": "function",
+  "signature": "(geo, *, h: 'Optional[float]' = None, n_steps: 'int' = 2000) -> 'ReferenceAxis'"
+ },
  "implicit_geometry_kernel.blade.reference_axis_frames": {
   "kind": "function",
-  "signature": "(geo, zs: 'Sequence[float]', *, h: 'float | None' = None) -> 'AxisFrames'"
+  "signature": "(geo, zs: 'Sequence[float]', *, h: 'float | None' = None, frame: 'Optional[str]' = None) -> 'AxisFrames'"
  },
  "implicit_geometry_kernel.blade.refine_section_samples": {
   "kind": "function",
@@ -680,6 +713,10 @@
  "implicit_geometry_kernel.blade.section_at": {
   "kind": "function",
   "signature": "(stations: 'Sequence[Station]', z: 'float', layout, skin_thickness: 'Thickness', **options) -> 'SectionCut'"
+ },
+ "implicit_geometry_kernel.blade.section_normal_at": {
+  "kind": "function",
+  "signature": "(geo, z: 'float', *, axis: 'ReferenceAxis | None' = None) -> 'NormalSectionCut'"
  },
  "implicit_geometry_kernel.blade.section_skeleton": {
   "kind": "function",
@@ -919,6 +956,18 @@
   "kind": "float",
   "signature": ""
  },
+ "implicit_geometry_kernel.frames.SWAPPED_TO_B_PSEUDO": {
+  "kind": "ndarray",
+  "signature": ""
+ },
+ "implicit_geometry_kernel.frames.SWAPPED_TO_B_VECTOR": {
+  "kind": "ndarray",
+  "signature": ""
+ },
+ "implicit_geometry_kernel.frames.SWAPPED_TO_B_WRENCH": {
+  "kind": "ndarray",
+  "signature": ""
+ },
  "implicit_geometry_kernel.frames.S_to_naca": {
   "kind": "function",
   "signature": "(pts_S: 'np.ndarray', chord_m: 'float', pitch_axis: 'float | None' = None, *, pivot_fraction: 'float | None' = None) -> 'np.ndarray'"
@@ -1014,6 +1063,14 @@
  "implicit_geometry_kernel.frames.transform_points_aerofoil_to_S": {
   "kind": "function",
   "signature": "(points: 'np.ndarray', pivot_xy: 'np.ndarray') -> 'np.ndarray'"
+ },
+ "implicit_geometry_kernel.frames.transform_vectors_B_to_swapped": {
+  "kind": "function",
+  "signature": "(vectors: 'npt.ArrayLike', *, pseudo: 'bool' = False) -> 'npt.NDArray[np.float64]'"
+ },
+ "implicit_geometry_kernel.frames.transform_vectors_swapped_to_B": {
+  "kind": "function",
+  "signature": "(vectors: 'npt.ArrayLike', *, pseudo: 'bool' = False) -> 'npt.NDArray[np.float64]'"
  },
  "implicit_geometry_kernel.frames.twisted_pitch_axis_blade_frame_to_naca": {
   "kind": "function",
@@ -1230,7 +1287,7 @@
  "implicit_geometry_kernel.mesh.MeshRunQuality": {
   "kind": "class",
   "members": {},
-  "signature": "(partition: 'str', n: 'int', aspect_min: 'float', aspect_max: 'float', jacobian_min: 'float', jacobian_max: 'float', inverted: 'int', skew_min: 'float' = 0.0, skew_max: 'float' = 0.0, angle_min: 'float' = 0.0, angle_max: 'float' = 0.0, volume_ratio_max: 'float' = 1.0, warp_max: 'float' = 0.0) -> None"
+  "signature": "(partition: 'str', n: 'int', aspect_min: 'float', aspect_max: 'float', jacobian_min: 'float', jacobian_max: 'float', inverted: 'int', skew_min: 'float' = 0.0, skew_max: 'float' = 0.0, angle_min: 'float' = 0.0, angle_max: 'float' = 0.0, volume_ratio_max: 'float' = 1.0, warp_max: 'float' = 0.0, scaled_jacobian_min: 'float' = 1.0, condition_max: 'float' = 1.0) -> None"
  },
  "implicit_geometry_kernel.mesh.QuadraticShellMesh": {
   "kind": "class",
@@ -1308,7 +1365,7 @@
  },
  "implicit_geometry_kernel.mesh.quadratic_shell_mesh": {
   "kind": "function",
-  "signature": "(mesh: 'ShellMesh', geo, *, n_t: 'int' = 33, tol: 'float' = 1e-06) -> 'QuadraticShellMesh'"
+  "signature": "(mesh: 'ShellMesh', geo, *, n_t: 'int' = 33, tol: 'float' = 1e-06, strict: 'bool' = False) -> 'QuadraticShellMesh'"
  },
  "implicit_geometry_kernel.mesh.run_mesh_health": {
   "kind": "function",

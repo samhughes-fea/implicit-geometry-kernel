@@ -7,14 +7,19 @@ from typing import Sequence
 
 import numpy as np
 
+from implicit_geometry_kernel.mesh.quality.jacobian import linear_jacobian_quality
+
 
 @dataclass(frozen=True)
 class MeshRunQuality:
     """Quality of the elements that lie on one partition (a shell-graph run).
 
     ``aspect`` is longest edge over shortest edge (1 is equal-sided).
-    ``jacobian`` is the scaled isoparametric Jacobian at the corners: 1 is a
-    rectangle, values in (0, 1] are valid, and a negative value is inverted.
+    ``jacobian`` is the isoparametric Jacobian ratio at the corners (smallest
+    over largest): 1 is a parallelogram, values in (0, 1] are valid, and a
+    negative value is inverted. ``scaled_jacobian_min`` and ``condition_max``
+    are the worst target-normalised measures of
+    :mod:`~implicit_geometry_kernel.mesh.quality.jacobian` (1 is ideal).
     """
 
     partition: str
@@ -30,6 +35,8 @@ class MeshRunQuality:
     angle_max: float = 0.0
     volume_ratio_max: float = 1.0
     warp_max: float = 0.0
+    scaled_jacobian_min: float = 1.0
+    condition_max: float = 1.0
 
 
 def _plane_xy(p: np.ndarray) -> np.ndarray:
@@ -91,8 +98,16 @@ QUALITY_DTYPE = np.dtype([
     ("shell_volume", float),
     ("volume_ratio", float),
     ("warp", float),
+    ("scaled_jacobian", float),
+    ("condition", float),
 ])
-"""One row per element. ``shell_volume`` is area times thickness, not a solid volume."""
+"""One row per element. ``shell_volume`` is area times thickness, not a solid volume.
+
+``jacobian_min`` is the smallest corner Jacobian over the largest (the Jacobian
+ratio, kept for existing readers). ``scaled_jacobian`` and ``condition`` are the
+target-normalised measures of :mod:`implicit_geometry_kernel.mesh.quality.jacobian`
+(R9.21): both 1 for an ideal element.
+"""
 
 
 def _corner_angles(p: np.ndarray) -> np.ndarray:
@@ -294,10 +309,15 @@ def _measure(nodes: np.ndarray, elements: Sequence[Sequence[int]], thickness: np
                 0.0,
                 1.0,
                 _warp(p),
+                0.0,
+                0.0,
             )
             jmax[i] = float(np.max(jac)) if len(jac) else 0.0
     volume = area * thickness
     table["shell_volume"] = volume
+    jac_quality = linear_jacobian_quality(nodes, elements)
+    table["scaled_jacobian"] = jac_quality["scaled_jacobian"]
+    table["condition"] = jac_quality["condition"]
     if with_ratio:
         table["volume_ratio"] = _volume_ratio(elements, volume)
     return table, jmax
@@ -334,6 +354,8 @@ def quality_rollup(partition: Sequence[str], table: np.ndarray, jacobian_max: np
             float(np.max(table["angle_max"][idx])),
             float(np.max(table["volume_ratio"][idx])),
             float(np.max(table["warp"][idx])),
+            float(np.min(table["scaled_jacobian"][idx])),
+            float(np.max(table["condition"][idx])),
         ))
     return tuple(rows)
 

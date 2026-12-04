@@ -481,6 +481,60 @@ angle drifts (Clairaut). `blade.geodesic_path`, `blade.fixed_angle_path`
 (`FibrePath`). Whether a fabric can follow a path, and the shear it takes to drape
 onto it, are material questions left downstream.
 
+### 3.13 Rotation-minimising frames along the reference axis
+
+The frame of (R8.23), `frame="projected"`, projects the *twisted* chord onto the normal
+plane: on an axis bent by $\theta$ it shortens the twist $\tau$ to
+$\arctan(\cos\theta\tan\tau)$, and where prebend and sweep combine (a non-planar
+axis) it picks up twist that is in no law. Decision 0024 makes the frame of
+record the rotation-minimising frame (RMF) turned by the placed twist,
+`frame="rmf"` (`blade.reference_axis(geo).frames`). With
+$\mathbf{t} = \mathbf{r}'/|\mathbf{r}'|$, the RMF basis $\mathbf{u}_1$ is carried
+from the root, where it is $+x$ projected normal to $\mathbf{t}$, by double
+reflection over each step $\mathbf{x}_i \to \mathbf{x}_{i+1}$ of a grid that holds
+every law knot {cite:p}`wang2008`:
+
+\begin{equation*}
+\begin{gathered}
+\mathbf{v}_1 = \mathbf{x}_{i+1} - \mathbf{x}_i, \quad
+\mathbf{u}^L = H_{\mathbf{v}_1}\mathbf{u}_{1,i}, \quad
+\mathbf{t}^L = H_{\mathbf{v}_1}\mathbf{t}_i, \quad
+\mathbf{v}_2 = \mathbf{t}_{i+1} - \mathbf{t}^L, \quad
+\mathbf{u}_{1,i+1} = H_{\mathbf{v}_2}\mathbf{u}^L,
+\\
+H_{\mathbf{v}}\mathbf{a} = \mathbf{a} - \frac{2\,\mathbf{v}\cdot\mathbf{a}}{\mathbf{v}\cdot\mathbf{v}}\,\mathbf{v},
+\qquad
+\mathbf{e}_1 = \cos\tau\,\mathbf{u}_1 - \sin\tau\,\mathbf{u}_2,
+\quad \mathbf{u}_2 = \mathbf{t}\times\mathbf{u}_1,
+\quad \mathbf{e}_3 = \mathbf{t},
+\end{gathered}
+\tag{R8.26}
+\end{equation*}
+
+so on a straight axis $\mathbf{e}_1 = (\cos\tau, -\sin\tau, 0)$, the placed chord,
+as before. The RMF turns with angular velocity
+$\boldsymbol\omega = \mathbf{t}\times\mathrm{d}\mathbf{t}/\mathrm{d}s$, which has no
+component along $\mathbf{t}$, so the Darboux vector of (R8.23) is, analytically,
+
+\begin{equation*}
+\boldsymbol\kappa_0 = \big(\boldsymbol\omega\cdot\mathbf{e}_1,\;
+\boldsymbol\omega\cdot\mathbf{e}_2,\; -\tfrac{\mathrm{d}\tau}{\mathrm{d}s}\big),
+\qquad
+\frac{\mathrm{d}\mathbf{t}}{\mathrm{d}s} =
+\frac{\mathbf{r}'' - (\mathbf{r}''\cdot\mathbf{t})\,\mathbf{t}}{|\mathbf{r}'|^2},
+\qquad
+s(z) = \int_{z_0}^{z} |\mathbf{r}'|\,\mathrm{d}z,
+\tag{R8.27}
+\end{equation*}
+
+with $\mathbf{r}'$, $\mathbf{r}''$ and $\mathrm{d}\tau/\mathrm{d}z$ from the laws'
+own derivatives (decision 0017): a PCHIP law is C1, so $\mathbf{r}''$ and the
+bending curvature may step at its knots; a linear law is straight inside each bay
+and kinks at its knots, which `ReferenceAxis.kinks` lists. An offset given as a
+callable is differentiated by central differences of step $h$. The arc length is
+three-point Gauss–Legendre on each grid step, and `ReferenceAxis.z_at` inverts it
+by Newton.
+
 ## 4. Algorithm
 
 `BladeGeometry.section_at(z)`:
@@ -527,6 +581,7 @@ each name's samples over each maximal set of consecutive stations that carry it
 | (R8.22) | `mesh.shell.frames.reference_frames`, `nodal_directors`, `check_seams`; `mesh.shell.fields.node_frame(orient="mesh")` |
 | (R8.23) | `blade.reference_axis.reference_axis_frames` |
 | (R8.24), (R8.25) | `blade.fibre_paths.geodesic_path`, `fixed_angle_path`, `FibrePath` |
+| (R8.26), (R8.27) | `blade.reference_axis(geo)`: `ReferenceAxis.rmf`, `frames`, `arc_length`, `z_at`, `kinks`; `reference_axis_frames(..., frame="rmf")` |
 | (R8.21) | `PartitionPatch.gauss_bonnet`, `PartitionPatch.area`; on a mesh `mesh.shell.fields.area_report` |
 
 ## 6. Limits
@@ -572,5 +627,6 @@ inward although the vertex mean lies outside the section. Drawn by `examples/bla
 The placement uses the frames of [R1](R1_frames.md), the span laws of
 [R3](R3_span_laws.md) and the layout of [R5](R5_section_layout.md). The fundamental
 forms and the shape operator are as in {cite:t}`docarmo2016`; the not-a-knot spline
-is that of {cite:t}`deboor2001`. Full bibliography entries are in
+is that of {cite:t}`deboor2001`; the rotation-minimising frame's double reflection is
+{cite:t}`wang2008`'s. Full bibliography entries are in
 [R0](R0_notation.md#bibliography).

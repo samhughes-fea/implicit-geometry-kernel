@@ -38,6 +38,14 @@ moments of area, a wall depth, and the spanwise coordinate. It also relates the
 9. **Assumption A1.** Twist is a rotation about $\mathbf{e}_Z$ only: the blade axis
    is straight, with no precone, prebend or sweep. All maps below are therefore
    two-dimensional in the section plane, and $Z_S = Z_B = z$.
+10. **Handedness.** B, S and S′ are right-handed:
+    $\mathbf{e}_X\times\mathbf{e}_Y=\mathbf{e}_Z$. Moments, rotations, curvatures and
+    twist rates are pseudo-vectors in that sense (R1.15).
+11. **Swapped Cartesian order.** The kernel builds its geometry in one Cartesian
+    space $(x, y, z)$: `SectionCut` walls, `ShellMesh` nodes, `reference_frames` and
+    `reference_axis_frames`. There $x = Y_B$ (towards the TE), $y = X_B$ (towards the
+    suction side) and $z = Z$, also right-handed. It is B in swapped order, a
+    reflection of B (Section 3.13).
 
 Figure R1.1 shows the frames on one station.
 
@@ -224,12 +232,14 @@ $\mathbf{x}\times F_z\mathbf{e}_Z$. Its components are linear in $\mathbf{x}$:
 \begin{equation*}
 \mathbf{M} = F_z\,\mathbf{K}\,\mathbf{x},
 \qquad
-\mathbf{K} = \pm\begin{pmatrix} 0 & 1 \\ -1 & 0 \end{pmatrix},
+\mathbf{K} = \begin{pmatrix} 0 & 1 \\ -1 & 0 \end{pmatrix},
 \tag{R1.15}
 \end{equation*}
 
-that is $M_X = \pm Y F_z$ and $M_Y = \mp X F_z$, the sign fixed by the handedness of
-$(\mathbf{e}_X, \mathbf{e}_Y, \mathbf{e}_Z)$. $\mathbf{K}$ is itself a rotation by a
+that is $M_X = Y F_z$ and $M_Y = -X F_z$, because $(\mathbf{e}_X, \mathbf{e}_Y,
+\mathbf{e}_Z)$ is right-handed (Section 2, item 10). A flapwise force towards
+$+X_B$ at the tip therefore gives a root moment about $+Y_B$. Before 0.9.8 this page
+left the sign as $\pm$ (CF-005). $\mathbf{K}$ is itself a rotation by a
 quarter turn, and plane rotations commute, so $\mathbf{K}\mathbf{Q}=\mathbf{Q}\mathbf{K}$.
 Substituting (R1.4) into (R1.15) evaluated in B, and summing over any distribution
 of axial force:
@@ -356,6 +366,47 @@ cap's eccentricity $t_{\mathrm{cap}}/2$ is measured by `LaminateOffsetRegion`). 
 local frame for shell degrees of freedom; `frames` provides its tag `FRAME_C` but no
 transform.
 
+### 3.13 Swapped Cartesian order in three dimensions
+
+Let $\mathbf{P}_3$ swap the first two components and keep the third. A point or any
+other vector $\mathbf{v}$ (displacement, force, shear strain) reads in B as
+
+\begin{equation*}
+\mathbf{v}_B = \mathbf{P}_3\,\mathbf{v}_{xyz},
+\qquad \det\mathbf{P}_3 = -1 .
+\tag{R1.27}
+\end{equation*}
+
+$\mathbf{P}_3$ is a reflection, and for any $\mathbf{a}$, $\mathbf{b}$,
+$(\mathbf{P}_3\mathbf{a})\times(\mathbf{P}_3\mathbf{b}) = \det(\mathbf{P}_3)\,
+\mathbf{P}_3(\mathbf{a}\times\mathbf{b})$. A moment $\mathbf{r}\times\mathbf{F}$, and
+likewise a rotation, curvature or twist rate, therefore reads in B as
+
+\begin{equation*}
+\mathbf{w}_B = -\mathbf{P}_3\,\mathbf{w}_{xyz},
+\tag{R1.28}
+\end{equation*}
+
+and a force-moment 6-vector as
+
+\begin{equation*}
+\begin{pmatrix}\mathbf{F}\\ \mathbf{M}\end{pmatrix}_B =
+\begin{pmatrix}\mathbf{P}_3 & \mathbf{0}\\ \mathbf{0} & -\mathbf{P}_3\end{pmatrix}
+\begin{pmatrix}\mathbf{F}\\ \mathbf{M}\end{pmatrix}_{xyz} .
+\tag{R1.29}
+\end{equation*}
+
+All three maps are their own inverse. The twist of (R1.4) shows the sign change: in
+B the section turns by $-\theta$ about $\mathbf{e}_Z$, right-handed (a point on the
+chord, $X_S=0$, goes to $X_B = Y_S\sin\theta$), and in $(x, y, z)$ by $+\theta$
+about $\mathbf{e}_z$, as (R1.12) with $\tau=-\theta$ says. The Darboux vector of
+`reference_axis_frames` (R8.23) is in $(x, y, z)$, so its twist rate reads with the
+opposite sign in B.
+
+A 6 x 6 matrix that acts on such 6-vectors moves by the same block map on both sides,
+$\mathbf{T}\mathbf{A}\mathbf{T}^{\mathsf{T}}$; the kernel provides $\mathbf{T}$ and
+moves no stiffness itself (decision 0022).
+
 ## 4. Algorithm
 
 Every map in Section 3 is a closed-form expression evaluated pointwise on arrays;
@@ -377,6 +428,7 @@ the argument is `*_deg`.
 | (R1.19)–(R1.21) | `CoordinateFrameTransforms.transform_second_moments_S_to_B`, `transform_second_moments_B_to_S` |
 | (R1.23) | `transform_points_S_to_Sprime`, `transform_points_Sprime_to_S` |
 | (R1.25) | `CoordinateFrameTransforms.transform_thickness_B_to_Sprime`, `transform_thickness_Sprime_to_B` |
+| (R1.27)–(R1.29) | `transform_vectors_swapped_to_B`, `transform_vectors_B_to_swapped` (`pseudo=True` for moments and rotations); `SWAPPED_TO_B_VECTOR`, `SWAPPED_TO_B_PSEUDO`, `SWAPPED_TO_B_WRENCH` |
 | Plot convention | `implicit_geometry_kernel.plotting.frames.section_plot_axes`, `setup_section_axes` |
 
 ## 6. Limits
@@ -391,7 +443,10 @@ the argument is `*_deg`.
    axis, `BladeGeometry.section_normal_at` cuts in the plane normal to the axis and
    returns the section in that plane's coordinates (R8, (R8.28), decision 0024).
 4. **Depth projection.** (R1.25) holds only for a segment along $\mathbf{e}_{X_S}$.
-5. **Out of scope.** `structural_product_moment` closes a product moment from two
+5. **Swapped order is a reflection.** Cuts, meshes and the reference-axis frames are
+   in $(x, y, z)$; read their moments, rotations and twist rates in B with
+   (R1.28), never by swapping components alone (CF-005).
+6. **Out of scope.** `structural_product_moment` closes a product moment from two
    stiffness ratios; it is not a frame transform and is not derived here. The
    laminate frames E and M keep their tags here, but their transforms belong to the
    constitutive package downstream.

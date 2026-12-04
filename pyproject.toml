@@ -47,7 +47,7 @@ version = { attr = "implicit_geometry_kernel.__version__" }
 [tool.setuptools.packages.find]
 where = ["src"]
 include = ["implicit_geometry_kernel*"]
-exclude = ["tests*", "examples*", "docs*", "scripts*", "reference_blades*"]
+exclude = ["tests*", "examples*", "docs*", "scripts*", "private_data*"]
 
 
 [tool.pytest.ini_options]
@@ -61,7 +61,7 @@ testpaths = ["tests"]
 pythonpath = ["."]
 markers = [
     "frame_comparison: coordinate-frame convention checks from the forked geometry",
-    "reference: needs the private reference-blades catalogue cloned beside the kernel",
+    "private_data: needs a private data checkout (PRIVATE_DATA_DIR or private_data/)",
     "slow: takes 4 s or more; listed in tests/conftest.py",
 ]
 

@@ -1,7 +1,7 @@
-"""The loft of each public windIO reference blade reproduces the planform its file states.
+"""The loft of each published windIO blade reproduces the planform its file states.
 
-Draws Figure V5.1 of the V manual (docs/v/V5_reference_blades.md) and checks, for the
-five windIO blades of the reference-blades catalogue (NREL 5 MW, IEA 3.4, 10, 15 and
+Draws Figure V5.1 of the V manual (docs/v/V5_published_blades.md) and checks, for the
+five windIO blades of the private blade data (NREL 5 MW, IEA 3.4, 10, 15 and
 22 MW), loaded as in example 08:
 
 1. the cut's chord and twist equal the file's values at every chord and twist knot;
@@ -11,15 +11,14 @@ five windIO blades of the reference-blades catalogue (NREL 5 MW, IEA 3.4, 10, 15
    largest knot value, at the same span position (R3.11);
 4. the blade length is the span of the reference axis.
 
-The catalogue is private and is read from a separate checkout (REFERENCE_BLADES_DIR,
-REFERENCE_BLADES, or a sibling reference-blades folder). Without it the script prints a
+The blade files are private and are read from a separate checkout (PRIVATE_DATA_DIR,
+or a git-ignored private_data/ folder). Without it the script prints a
 notice and exits 0. Only summary numbers and figures leave the catalogue.
 
-    python examples/blade/22_reference_planforms/reference_planforms.py
+    python examples/blade/22_published_planforms/published_planforms.py
 """
 
 import importlib.util
-import os
 import sys
 import time
 from pathlib import Path
@@ -30,13 +29,11 @@ import numpy as np  # noqa: E402
 from _shared.plotting import SERIES, note, plt, save  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
-LOADER = HERE.parent / "08_reference_blades" / "reference_blades.py"
+LOADER = HERE.parent / "08_published_blades" / "published_blades.py"
 
 
 def _loader():
-    if os.environ.get("REFERENCE_BLADES_DIR") and not os.environ.get("REFERENCE_BLADES"):
-        os.environ["REFERENCE_BLADES"] = os.environ["REFERENCE_BLADES_DIR"]
-    spec = importlib.util.spec_from_file_location("reference_blades_08", LOADER)
+    spec = importlib.util.spec_from_file_location("published_blades_08", LOADER)
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     return mod
@@ -124,17 +121,17 @@ def figure(rows):
     axes[1].set_title("Lofted twist through the file's knots", fontsize=9)
     axes[1].legend(frameon=False, fontsize=7)
     worst = max(max(r["e_chord"], r["e_outline"]) for r in rows)
-    note(fig, f"Five windIO reference blades. Largest chord error at a knot, from the cut and from the placed outline: "
+    note(fig, f"Five windIO published blades. Largest chord error at a knot, from the cut and from the placed outline: "
               f"{worst:.0e} of chord.")
     fig.subplots_adjust(left=0.06, right=0.98, top=0.9, bottom=0.17)
-    save(fig, __file__, "reference_planforms")
+    save(fig, __file__, "published_planforms")
 
 
 if __name__ == "__main__":
     loader = _loader()
     catalogue = loader.catalogue_root()
     if catalogue is None:
-        print("reference-blades catalogue not found: set REFERENCE_BLADES_DIR to a checkout; skipping")
+        print("private blade data not found: set PRIVATE_DATA_DIR to a checkout; skipping")
         sys.exit(0)
     results = study(loader, catalogue)
     check(results)

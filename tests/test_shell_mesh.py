@@ -114,21 +114,21 @@ def _catalogue():
     from pathlib import Path
 
     root = Path(__file__).resolve().parents[1]
-    env = os.environ.get("REFERENCE_BLADES_DIR")
-    for path in ([Path(env)] if env else []) + [root / "reference_blades", root.parent / "reference-blades"]:
+    env = os.environ.get("PRIVATE_DATA_DIR")
+    for path in ([Path(env)] if env else []) + [root / "private_data"]:
         if (path / "wind" / "nrel5mw" / "nrel5mw.yaml").is_file() or (path / "nrel5mw" / "nrel5mw.yaml").is_file():
             return path
     return None
 
 
-@pytest.mark.skipif(_catalogue() is None, reason="reference-blades catalogue not cloned")
+@pytest.mark.skipif(_catalogue() is None, reason="private blade data not cloned")
 @pytest.mark.parametrize("rel", ["nrel5mw/nrel5mw.yaml", "iea22/IEA-22-280-RWT.yaml"])
 def test_reference_blade_mesh_is_all_quad_and_conforming(rel):
     import runpy
     from pathlib import Path
 
-    ns = runpy.run_path(str(Path(__file__).resolve().parents[1] / "examples" / "blade" / "08_reference_blades"
-                            / "reference_blades.py"))
+    ns = runpy.run_path(str(Path(__file__).resolve().parents[1] / "examples" / "blade" / "08_published_blades"
+                            / "published_blades.py"))
     _name, geo, _ = ns["load_windio"](ns["catalogue_yaml"](_catalogue(), rel))
     m = shell_mesh(geo, 21)
     assert all(len(e) == 4 for e, s in zip(m.elements, m.surface) if s in ("skin", "web"))
@@ -143,7 +143,7 @@ def test_reference_blade_mesh_is_all_quad_and_conforming(rel):
         assert on_root or (a in web and b in web)
 
 
-@pytest.mark.skipif(_catalogue() is None, reason="reference-blades catalogue not cloned")
+@pytest.mark.skipif(_catalogue() is None, reason="private blade data not cloned")
 def test_nrel_te_cap_seam_shares_endpoints_on_probe_stations():
     """BG-049: cap_su_1–te_su (and pressure twin) meet; no off-root opens in the band."""
     import runpy
@@ -153,8 +153,8 @@ def test_nrel_te_cap_seam_shares_endpoints_on_probe_stations():
     from implicit_geometry_kernel.mesh.shell.shell_mesh import _sample_stations
     from implicit_geometry_kernel.mesh.tables import off_root_open_edges
 
-    ns = runpy.run_path(str(Path(__file__).resolve().parents[1] / "examples" / "blade" / "08_reference_blades"
-                            / "reference_blades.py"))
+    ns = runpy.run_path(str(Path(__file__).resolve().parents[1] / "examples" / "blade" / "08_published_blades"
+                            / "published_blades.py"))
     _name, geo, _ = ns["load_windio"](ns["catalogue_yaml"](_catalogue(), "nrel5mw/nrel5mw.yaml"))
     zs = list(mesh_stations(geo, h_over_c=TIP_H_OVER_C))
     zs, _ = _freeze_sagitta(geo, zs, None, TIP_H_OVER_C)

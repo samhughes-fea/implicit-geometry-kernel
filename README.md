@@ -9,7 +9,7 @@
 The geometry and discretisation source of truth for blades and wings: from
 parameters to a verified shell mesh, with its errors and derivatives stated.
 
-![IEA 15 MW true-scale close-ups (root → tip)](examples/blade/08_reference_blades/figures/iea15/full_blade/closeups.png)
+![IEA 15 MW true-scale close-ups (root → tip)](examples/blade/08_published_blades/figures/iea15/full_blade/closeups.png)
 
 This kernel is the source of truth for aerofoils, planform, the layout
 catalogue, gauges in metres, members, and span topology. Consuming tools read

@@ -70,12 +70,11 @@ python examples/blade/01_loft_and_cut/loft_and_cut.py   # from a clone
 The first call that uses a signed-distance kernel compiles it with Numba, which
 takes some seconds once per process.
 
-## Reference blades
+## Published blades
 
-Examples and tests that use published blades read the private
-[reference-blades](https://github.com/samhughes-fea/reference-blades) catalogue
-from a separate checkout: set `REFERENCE_BLADES_DIR`, or clone it to a git-ignored
-`reference_blades/` folder. Without it those examples print a notice and exit, and
+Examples and tests that use published blades read the blade files from a private
+data checkout outside version control: set `PRIVATE_DATA_DIR`, or place it in a git-ignored
+`private_data/` folder. Without it those examples print a notice and exit, and
 those tests skip ([decision 0010](../decisions/0010-no-private-data.md)).
 
 ## From a clone

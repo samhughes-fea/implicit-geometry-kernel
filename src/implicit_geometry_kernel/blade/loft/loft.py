@@ -92,7 +92,7 @@ class BladeGeometry(LoftCutMixin, LoftFieldsMixin, LoftLayoutMixin):
         Two or more ``Station`` objects in increasing ``z``.
     layout:
         A catalogue key (``"2D-F-LC-0R"``, …), a ``SystemLayoutSpec``, or a parametric
-        ``SectionLayout`` (web fractions and cap rule, as for reference blades).
+        ``SectionLayout`` (web fractions and cap rule, as for published blades).
     skin_thickness, spar_cap_thickness, shear_web_thickness:
         Wall thicknesses in metres, as numbers or functions of z.
         ``spar_cap_thickness`` may be ``(suction, pressure)``.

@@ -16,7 +16,7 @@ entries are from a retired repo-root log.
 
 **Reference cases.** Example 09 catalogue keys on the synthetic 12 m planform
 (`4D-F-PA-10R` for PA freeze). windIO: IEA 15 / 3.4 / 10 / 22, NREL 5 MW from
-`reference_blades/` (example 08). Tests: [`tests/test_shell_topology.py`](../../tests/test_shell_topology.py),
+`private_data/` (example 08). Tests: [`tests/test_shell_topology.py`](../../tests/test_shell_topology.py),
 [`tests/test_reference_transition.py`](../../tests/test_reference_transition.py),
 [`tests/test_debug_mesh.py`](../../tests/test_debug_mesh.py).
 
@@ -571,7 +571,7 @@ Leftover skin stays on the loop. `ShellGraph.closed_loop_chain` exposes the
 contract.
 
 **Verification.** `assert_closed_conformal_loop` / `test_shell_graph.py` (2D-F,
-1C-F, `cap_windows`); `test_reference_blades_closed_conformal_loop_at_landmarks`
+1C-F, `cap_windows`); `test_published_blades_closed_conformal_loop_at_landmarks`
 (all five 08 blades); IEA 10 root `partition_edges` count 6 and chain ok;
 regenerated `iea10/root.png` / `closeups.png`. **Fixed.**
 
@@ -775,7 +775,7 @@ triangles and left cracks: at the TE ridge versus TE corner key, an upper-only T
 wrap that was never lofted, and a panel born from a point whose one-node side
 was dropped.
 
-**Evidence.** Edge-use and face-size counts on the five reference blades.
+**Evidence.** Edge-use and face-size counts on the five published blades.
 
 **Root cause.** Unequal node counts across an event band were zipped into
 triangles; the TE ridge and corner were different keys; one-node sides were

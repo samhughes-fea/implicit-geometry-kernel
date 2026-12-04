@@ -53,8 +53,8 @@ sphinx-build -W -b html docs docs/_build/html   # with the [docs] extra
 - **Generic code.** `src/` and `tests/` do not name downstream projects or special
   case them.
 - **No private data.** Never commit confidential blade inputs (aerofoil
-  coordinates, layups, planforms). Public reference blades are read from a
-  separate checkout set by `REFERENCE_BLADES_DIR`, never copied in.
+  coordinates, layups, planforms). Published blades are read from a
+  separate checkout set by `PRIVATE_DATA_DIR`, never copied in.
 - **Figures.** Example PNGs are committed and shown in the example READMEs. Font
   rendering differs between machines, so commit a regenerated PNG only when the
   example's subject changed. Mesh exports (STL, OBJ, VTK) are not committed.

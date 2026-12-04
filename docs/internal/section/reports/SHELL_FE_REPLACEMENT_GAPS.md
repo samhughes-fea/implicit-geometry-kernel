@@ -129,7 +129,7 @@ supersedes those done-when criteria.
 |--|--|
 | **Consumer contract** | Continuous wall `T(points)` → field-offset wall reference and cavity; partition meta; combined skin+cap mid-surface |
 | **Here** | [`StackThickness`](../../../../src/implicit_geometry_kernel/blade/topology/fields.py) nearest-run **step** (**G4 locked**); `PlyDrop` ramps on the skin law only; loft `wall_mid_sdf` is the skin-loop polygon SDF. `FieldOffsetNode` exists under `sdf/` / `structure/` but is not the loft wall oracle |
-| **Done when** | Either (a) a continuous `T(points)` plus `wall_mid`/`cavity` fields usable for projection without discrete millimetre jumps at partition vertices, **or** (b) G4 stands and the consumer proves conformity ≤ 0.1 mm on reference blades anyway |
+| **Done when** | Either (a) a continuous `T(points)` plus `wall_mid`/`cavity` fields usable for projection without discrete millimetre jumps at partition vertices, **or** (b) G4 stands and the consumer proves conformity ≤ 0.1 mm on published blades anyway |
 | **Open decision** | Reopen G4 versus prove step-`T`. Not resolved here. |
 
 ### G-EVT — Topology / TE event stations for zoning (blocker)

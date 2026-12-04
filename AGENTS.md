@@ -47,9 +47,9 @@ These are this repository's own rules, numbered on from the shared ones above.
 14. **Consumer names.** `tests/test_consumer_names.py` checks that `src/` and
     `tests/` name no downstream project. Public docs may name public sibling
     packages; nothing anywhere names a private project.
-15. **Reference blades** are read from a separate checkout (`REFERENCE_BLADES_DIR`,
-    or a git-ignored `reference_blades/`); tests and examples skip when it is
-    absent. Figures and summary results of public reference blades are fine.
+15. **Published blades** are read from a separate checkout (`PRIVATE_DATA_DIR`,
+    or a git-ignored `private_data/`); tests and examples skip when it is
+    absent. Figures and summary results of published blades are fine.
 16. **Versions stay on 0.9.x** (`version-line: "0.9"` in the guidelines' `repos.yml`, passed to `release.yml`;
     [decision 0008](docs/decisions/0008-versioning.md)). Never set `__version__`
     to 1.0.0 or plan a 0.10.0. Release PRs are `chore(release): prepare 0.9.N`

@@ -1,10 +1,9 @@
-"""Cut published reference blades (windIO) with the kernel; loft the OML in 3-D.
+"""Cut published blades (windIO) with the kernel; loft the OML in 3-D.
 
-The catalogue https://github.com/samhughes-fea/reference-blades is the
-``reference_blades/`` submodule.
+The blade files are read from a private data checkout outside version control:
+``PRIVATE_DATA_DIR``, or a git-ignored ``private_data/`` folder.
 
-    git submodule update --init reference_blades
-    python examples/blade/08_reference_blades/reference_blades.py
+    python examples/blade/08_published_blades/published_blades.py
 
 Optional Gmsh wall-strip mesh (IEA 15 MW only)::
 
@@ -92,15 +91,13 @@ FIGURES = Path(__file__).resolve().parent / "figures"
 
 
 def catalogue_root() -> Path | None:
-    env = os.environ.get("REFERENCE_BLADES", "").strip()
+    env = os.environ.get("PRIVATE_DATA_DIR", "").strip()
     candidates = [Path(env)] if env else []
     kernel_root = Path(__file__).resolve().parents[3]
     candidates.extend(
         (
-            kernel_root / "reference_blades",
-            kernel_root.parent / "reference-blades",
-            REPO / "reference_blades",
-            REPO.parent / "reference-blades",
+            kernel_root / "private_data",
+            REPO / "private_data",
         )
     )
     for path in candidates:
@@ -766,9 +763,8 @@ def gmsh_shell_probe(geo: BladeGeometry, stem: str) -> None:
 def main() -> int:
     root = catalogue_root()
     if root is None:
-        print("No reference-blades catalogue found. Initialise the submodule:")
-        print("  git submodule update --init reference_blades")
-        print("or set REFERENCE_BLADES to that checkout.")
+        print("No private blade data found: set PRIVATE_DATA_DIR to the checkout")
+        print("or place it in a git-ignored private_data/ folder.")
         return 0
     print(f"catalogue: {root}")
     iea15_geo = None

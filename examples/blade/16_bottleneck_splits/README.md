@@ -3,7 +3,7 @@
 One parametric blade and one recorded quadtree station (NACA 2412, `2D-CN-LC-0R`, `backend="quadtree"`). The script
 prints three splits. The figure is drawn and not saved.
 NREL `h = 1.5` is a second block. It is skipped, with a one-line note, when
-the reference-blades catalogue is absent. GEOS is required, as for the other
+the private blade data is absent. GEOS is required, as for the other
 geometry examples.
 
 ```bash

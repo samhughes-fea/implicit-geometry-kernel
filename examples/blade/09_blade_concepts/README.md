@@ -2,7 +2,7 @@
 
 Catalogue layouts (`BladeConcept` / `SYSTEM_TYPE_KEYS`) lofted on a **made-up**
 planform. This is not a published turbine: airfoils, chord, and twist are invented.
-Published windIO blades stay in [08_reference_blades](../08_reference_blades/).
+Published windIO blades stay in [08_published_blades](../08_published_blades/).
 
 ```bash
 python examples/blade/09_blade_concepts/blade_concepts.py

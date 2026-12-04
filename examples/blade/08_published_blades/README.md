@@ -1,25 +1,23 @@
-# 08 · Reference blades
+# 08 · Published blades
 
-Published windIO 2.0 blades from the private [reference-blades](https://github.com/samhughes-fea/reference-blades)
-catalogue, lofted and cut with the kernel. This pass uses the five windIO files
+Published windIO 2.0 blades, read from a private data checkout, lofted and cut with the kernel. This pass uses the five windIO files
 (NREL 5 MW, IEA 3.4 / 10 / 15 / 22 MW). Sector-layup YAML (`snl61p5`, `rm1`,
 `tidal_benchmark`) is left for a later reader. Catalogue `BladeConcept` keys on a
 made-up planform (not these YAML files) live in [09_blade_concepts](../09_blade_concepts/).
 
-The catalogue is the **only** git history those YAML/PDF files belong in. This project
-records that checkout as the `reference_blades/` submodule, not as copied files.
+The blade files are never copied into this repository: the script reads them from a
+checkout outside version control.
 
 If the catalogue is missing the script prints how to initialise it and exits 0, so
 `scripts/run_examples.py` stays green in CI.
 
 ```bash
-git submodule update --init reference_blades
 pip install -e ".[plots,reference]"
-python examples/blade/08_reference_blades/reference_blades.py
+python examples/blade/08_published_blades/published_blades.py
 ```
 
-`REFERENCE_BLADES` may point at an existing checkout (for example the sibling
-`../reference-blades` folder).
+Set `PRIVATE_DATA_DIR` to the checkout, or place it in a git-ignored `private_data/`
+folder at the repository root.
 
 Optional Gmsh OML probe (IEA 15 MW only; skipped if `gmsh` is not installed).
 The kernel does not depend on or advertise Gmsh. If present locally, the script

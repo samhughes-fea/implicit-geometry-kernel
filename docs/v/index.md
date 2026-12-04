@@ -15,7 +15,7 @@ checks it, and each V document links back.
 | V2 | [Integration convergence](V2_integration_convergence.md) | Quadtree against shoelace on the walls of a real section as the leaf shrinks; the default leaf; the probe setting [R7] | `examples` job |
 | V3 | [Mesh convergence and element quality](V3_mesh_convergence.md) | Both shell meshers at four sizes: quality, distance from the mid-surface, volume, health detectors [R9] | `examples` job |
 | V4 | [Golden numbers](V4_golden_numbers.md) | What the snapshots pin, how closely, and every time they moved | `pytest` job |
-| V5 | [Reference blades](V5_reference_blades.md) | Lofts of five public windIO blades against the planform of their files | Maintainer's machine (private catalogue) |
+| V5 | [Published blades](V5_published_blades.md) | Lofts of five public windIO blades against the planform of their files | Maintainer's machine (private catalogue) |
 | V6 | [Consumer compatibility](V6_consumer_compatibility.md) | Downstream test suites against the kernel's `main` | `consumers` job (off); by hand |
 
 ## Findings
@@ -41,6 +41,6 @@ V1_analytic_checks
 V2_integration_convergence
 V3_mesh_convergence
 V4_golden_numbers
-V5_reference_blades
+V5_published_blades
 V6_consumer_compatibility
 ```

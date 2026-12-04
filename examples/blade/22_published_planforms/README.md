@@ -1,16 +1,16 @@
-# 22 · Reference planforms
+# 22 · Published planforms
 
-Figure V5.1 of the V manual: the loft of each public windIO reference blade (NREL
+Figure V5.1 of the V manual: the loft of each published windIO blade (NREL
 5 MW, IEA 3.4, 10, 15 and 22 MW) against the planform its file states. The blades
-are loaded as in [08 reference blades](../08_reference_blades/), from the private
-[reference-blades](https://github.com/samhughes-fea/reference-blades) catalogue; only
+are loaded as in [08 published blades](../08_published_blades/), from a private data
+checkout; only
 these summary figures and numbers are committed. The study is written up in
-[V5 · Reference blades](../../../docs/v/V5_reference_blades.md).
+[V5 · Published blades](../../../docs/v/V5_published_blades.md).
 
-![Lofted chord and twist of five reference blades through the knots of their windIO files](figures/reference_planforms.png)
+![Lofted chord and twist of five published blades through the knots of their windIO files](figures/published_planforms.png)
 
 ```bash
-REFERENCE_BLADES_DIR=../reference-blades python examples/blade/22_reference_planforms/reference_planforms.py
+PRIVATE_DATA_DIR=/path/to/checkout python examples/blade/22_published_planforms/published_planforms.py
 ```
 
 Without the catalogue the script prints a notice and exits 0, so CI stays green; the

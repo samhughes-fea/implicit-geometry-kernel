@@ -1484,7 +1484,7 @@ LE/TE insert windows are not worker kwargs (CI SKIP). Remaining
 
 ### Symptom
 
-Example 08 reference blades showed only a thin red “pinstripe” where the spar
+Example 08 published blades showed only a thin red “pinstripe” where the spar
 cap should occupy a published chord window (IEA 22 root especially). Cap colour
 was present on the conformal loop but covered ~0.22 m of chord on a ~5.8 m
 section.
@@ -1747,7 +1747,7 @@ monotone check refused it, and the caller swallowed the error.
 Runs of shared feet are spread along the skin by cap arc length between the
 feet either side (`_spread_shared_feet`); geometry does not move. A run at a cap
 end is still refused. The catch in `bond_caps_to_skin` remains for genuinely
-non-monotone caps; no reference blade hits it at 41 stations (scan 2026-11-11).
+non-monotone caps; no published blade hits it at 41 stations (scan 2026-11-11).
 
 ### Verification
 `test_shared_feet_are_spread_by_cap_arc_length`,

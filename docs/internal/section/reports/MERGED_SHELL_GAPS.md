@@ -69,7 +69,7 @@ stays `0.0`.
 
 **Status:** Wave 2 shipped.
 
-**Today:** example 09 [`_wall_faces`](../../../../examples/blade/08_reference_blades/reference_blades.py) lofts `a.keys() & b.keys()`. Missing names are omitted. No kernel `TopologyEvent`. Fixture `dropped_webs` at z=4 is empty. Cap runout / bay split would lerp silently if someone interpolated by index instead of name; the example does not lerp.
+**Today:** example 09 [`_wall_faces`](../../../../examples/blade/08_published_blades/published_blades.py) lofts `a.keys() & b.keys()`. Missing names are omitted. No kernel `TopologyEvent`. Fixture `dropped_webs` at z=4 is empty. Cap runout / bay split would lerp silently if someone interpolated by index instead of name; the example does not lerp.
 
 **API:** `topology_diff(a, b)` emits `cap_runout` / `dropped_web` / `bay_split`
 (and onset / added_web / bay_merge). `shared_loft_names` is the loft rule.

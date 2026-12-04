@@ -62,7 +62,7 @@ default, sub-partitions, the defect fixes of #118, #122 and #124.
   analytic checks of V1 are what say a number is right.
 - **Paths not exercised.** Only `SectionGeometry` on the catalogue and one loft are
   pinned. Spanwise members, windIO input, sub-partitions and the mesh are covered
-  by tests and by V3 and [V5](V5_reference_blades.md), not by golden numbers.
+  by tests and by V3 and [V5](V5_published_blades.md), not by golden numbers.
 - **Default switches.** A change of default that the golden cases do not reach
   (for example `span_interp="auto"` on a blade whose stations are too sparse for
   PCHIP) leaves them unchanged while changing results for other inputs.

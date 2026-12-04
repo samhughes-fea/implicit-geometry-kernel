@@ -84,7 +84,7 @@ def main(argv: list[str] | None = None) -> int:
         help="For structural-family B: anchor chord station for the spar-cap band.",
     )
     p.add_argument(
-        "--pitch-fraction-of-chord-from-le",
+        "--pitch-axis",
         type=float,
         default=1.0 / 3.0,
         help="For B + pitching anchor: x = fraction * chord from LE.",
@@ -190,7 +190,7 @@ def main(argv: list[str] | None = None) -> int:
         "web_alignment": args.web_alignment,
         "structural_family": args.structural_family,
         "fixed_cap_anchor": args.fixed_cap_anchor,
-        "pitch_fraction_of_chord_from_le": float(args.pitch_fraction_of_chord_from_le),
+        "pitch_axis": float(args.pitch_axis),
         "labels": section.labels,
         "n_webs": section.n_webs,
         "n_cells": section.n_cells,

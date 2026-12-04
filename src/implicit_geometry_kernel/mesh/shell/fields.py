@@ -633,10 +633,16 @@ def assign_layer_extents(mesh, geo, extents: Sequence[Any]) -> LayerAssignment:
         If :func:`~implicit_geometry_kernel.structure.check_layer_extents`
         finds a problem, or a layer thickness is negative.
     """
-    from implicit_geometry_kernel.structure.layer_extent import check_layer_extents
-
     extents = list(extents)
-    problems = check_layer_extents(extents)
+    # The checks of ``structure.check_layer_extents``, inline: ``mesh`` does not import ``structure``.
+    problems: list[str] = []
+    seen: set = set()
+    for k, a in enumerate(extents):
+        if a.name in seen:
+            problems.append(f"duplicate layer extent name {a.name!r}")
+        seen.add(a.name)
+        problems += [f"layer {a.layer!r} overlaps itself on {a.host!r} ({a.name!r}, {b.name!r})"
+                     for b in extents[k + 1:] if a.layer == b.layer and a.band.overlaps(b.band)]
     if problems:
         raise ValueError("; ".join(problems))
     n = len(mesh.elements)

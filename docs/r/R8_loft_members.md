@@ -538,6 +538,47 @@ callable is differentiated by central differences of step $h$. The arc length is
 three-point Gauss–Legendre on each grid step, and `ReferenceAxis.z_at` inverts it
 by Newton.
 
+### 3.14 Sections cut normal to the reference axis
+
+`section_at(z)` cuts in the plane of constant $z$. Decision 0024 adds, opt in, the
+cut in the plane $\Pi$ through the axis point $\mathbf{r}(z_0)$ normal to the
+tangent $\mathbf{t}(z_0)$, `BladeGeometry.section_normal_at(z0)`. The loft is
+ruled along the span: each chordwise sample $x_j$ of the upper and lower surface,
+and the two ends of the chord line, trace a ruling $\mathbf{p}_j(z)$ placed by
+(R8.1). The cut re-slices these rulings, inverts the placement in the plane, and
+runs the unchanged 2-D builder on the result:
+
+\begin{equation*}
+\begin{gathered}
+d_j(z) = \big(\mathbf{p}_j(z) - \mathbf{r}(z_0)\big)\cdot\mathbf{t}(z_0) = 0
+\;\Rightarrow\; z_j,
+\qquad
+(u_j, v_j) = \big(\mathbf{p}_j(z_j) - \mathbf{r}(z_0)\big)\cdot(\mathbf{u}_1, \mathbf{u}_2),
+\\
+c_\Pi = |\mathbf{q}_{\mathrm{TE}} - \mathbf{q}_{\mathrm{LE}}|,
+\quad
+\tau_\Pi = -\operatorname{atan2}(q_{\mathrm{TE},v} - q_{\mathrm{LE},v},\; q_{\mathrm{TE},u} - q_{\mathrm{LE},u}),
+\quad
+(x, y)_j = \frac{R(\tau_\Pi)^{-1}\,(\mathbf{q}_j - \mathbf{q}_{\mathrm{LE}})}{c_\Pi},
+\quad
+p_\Pi = -\frac{\big(R(\tau_\Pi)^{-1}\mathbf{q}_{\mathrm{LE}}\big)_u}{c_\Pi},
+\end{gathered}
+\tag{R8.28}
+\end{equation*}
+
+with $\mathbf{q}_j = (u_j, v_j)$, $\mathbf{u}_1, \mathbf{u}_2$ the RMF of (R8.26) at
+$z_0$ and $R$ the placement rotation of (R8.1). Each root $z_j$ is bracketed on 41
+samples of a window $\pm1.5\,\rho\tan\theta$ about $z_0$ ($\rho$ the largest radius of
+the outline from the axis point, $\theta$ the slope) and found by four steps of
+regula falsi on the loft itself. The surfaces at the authored $x_j$ are interpolated
+from $(x, y)_j$; the wall thicknesses, layout, web and cap positions are those of
+$z_0$. The cut is a `NormalSectionCut`: its `cut` is an ordinary `SectionCut` in plane
+coordinates, so on a straight axis ($\theta = 0$) it is `section_at(z0)` less the
+offset, and on a prism leaning by $\theta$ every ruling meets $\Pi$ at
+$(x, y\cos\theta)$. A cut is refused when the axis is not C1 (a linear offset law
+kinks, and planes either side of a kink cross inside the section), when the window
+leaves the blade, or when a ruling crosses $\Pi$ more than once in it.
+
 ## 4. Algorithm
 
 `BladeGeometry.section_at(z)`:
@@ -585,6 +626,7 @@ each name's samples over each maximal set of consecutive stations that carry it
 | (R8.23) | `blade.reference_axis.reference_axis_frames` |
 | (R8.24), (R8.25) | `blade.fibre_paths.geodesic_path`, `fixed_angle_path`, `FibrePath` |
 | (R8.26), (R8.27) | `blade.reference_axis(geo)`: `ReferenceAxis.rmf`, `frames`, `arc_length`, `z_at`, `kinks`; `reference_axis_frames(..., frame="rmf")` |
+| (R8.28) | `blade.normal_cut.section_normal_at`, `NormalSectionCut`; `BladeGeometry.section_normal_at`; the 2-D builder `LoftCutMixin._build_cut` |
 | (R8.21) | `PartitionPatch.gauss_bonnet`, `PartitionPatch.area`; on a mesh `mesh.shell.fields.area_report` |
 
 ## 6. Limits
@@ -605,6 +647,11 @@ each name's samples over each maximal set of consecutive stations that carry it
    $\mathbf{x}_{zz} = 0$ inside a bay.
 7. **Newton projection** (R8.16) converges from a start near the foot; the
    Hessian is singular where $\mathbf{p}$ is at a centre of curvature.
+8. **Normal cut** (R8.28) re-slices the rulings at the loft's chordwise samples, so
+   its outline is as fine as `n_airfoil_points`; thicknesses, webs and caps are those
+   of $z_0$, not re-sliced; and a cut is $C^0$ across an aerofoil morph station that
+   the plane straddles. Its cost is about 0.35 s against one `section_at`, and it is
+   not cached.
 
 ## 7. Verification
 

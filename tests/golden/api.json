@@ -57,6 +57,7 @@
    "oml_sdf": "(self: 'LoftGeometry', meta: 'int' = 0)",
    "query": "(self: 'LoftGeometry', points) -> 'dict[str, np.ndarray]'",
    "section_at": "(self: 'LoftGeometry', z: 'float') -> 'SectionCut'",
+   "section_normal_at": "(self: 'LoftGeometry', z: 'float') -> 'NormalSectionCut'",
    "shell_graph": "(self: 'LoftGeometry', z: 'float', include_solids: 'bool' = True)",
    "size_fields": "(self: 'LoftGeometry', points) -> 'dict[str, np.ndarray]'",
    "snap_oml": "(self: 'LoftGeometry', points, solver=None)",
@@ -284,6 +285,7 @@
    "oml_sdf": "(self: 'LoftGeometry', meta: 'int' = 0)",
    "query": "(self: 'LoftGeometry', points) -> 'dict[str, np.ndarray]'",
    "section_at": "(self: 'LoftGeometry', z: 'float') -> 'SectionCut'",
+   "section_normal_at": "(self: 'LoftGeometry', z: 'float') -> 'NormalSectionCut'",
    "shell_graph": "(self: 'LoftGeometry', z: 'float', include_solids: 'bool' = True)",
    "size_fields": "(self: 'LoftGeometry', points) -> 'dict[str, np.ndarray]'",
    "snap_oml": "(self: 'LoftGeometry', points, solver=None)",
@@ -348,6 +350,13 @@
    "length": ""
   },
   "signature": "(points: 'np.ndarray', segments: 'Tuple[MidSegment, ...]', z: 'float' = 0.0) -> None"
+ },
+ "implicit_geometry_kernel.blade.NormalSectionCut": {
+  "kind": "class",
+  "members": {
+   "to_blade": "(self, xy) -> 'np.ndarray'"
+  },
+  "signature": "(cut: \"'SectionCut'\", z: 'float', s: 'float', origin: 'np.ndarray', frame: 'np.ndarray', slope_deg: 'float', z_range: 'tuple[float, float]') -> None"
  },
  "implicit_geometry_kernel.blade.PartitionEdge": {
   "kind": "class",
@@ -698,6 +707,10 @@
  "implicit_geometry_kernel.blade.section_at": {
   "kind": "function",
   "signature": "(stations: 'Sequence[Station]', z: 'float', layout, skin_thickness: 'Thickness', **options) -> 'SectionCut'"
+ },
+ "implicit_geometry_kernel.blade.section_normal_at": {
+  "kind": "function",
+  "signature": "(geo, z: 'float', *, axis: 'ReferenceAxis | None' = None) -> 'NormalSectionCut'"
  },
  "implicit_geometry_kernel.blade.section_skeleton": {
   "kind": "function",

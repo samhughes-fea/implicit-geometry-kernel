@@ -12,7 +12,7 @@ from implicit_geometry_kernel.mesh.shell.partition_mesh import partition_mesh
 from implicit_geometry_kernel.structure import SubPartition
 
 # Some tests here run the ruled-strip mesher, deprecated in 0.9.7; remove or port
-# them to the partition mesher when it goes in 0.9.8.
+# them to the partition mesher when it goes in 0.9.9.
 pytestmark = pytest.mark.filterwarnings("ignore:the ruled-strip shell mesher:DeprecationWarning")
 
 BAND_HOST = "skin_suction_surface:trailing_edge"

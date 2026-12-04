@@ -178,8 +178,16 @@ def resolve_station_layout(
     min_cavity_depth_m: float = 0.0,
     y_search: Any | None = None,
     phi_inner: Any | None = None,
+    absent_webs: Sequence[int] = (),
 ) -> StationLayoutResolution:
-    """Resolve the layout a station can actually carry, before building anything."""
+    """Resolve the layout a station can actually carry, before building anything.
+
+    ``absent_webs`` are the indices of webs that are not at this station at all
+    (outside their span window). They are dropped first, with the reason
+    ``"outside_span_window"``, and the remaining webs keep their indices. When
+    every web is absent the station builds no web and no spar cap, instead of
+    raising as it does when no web fits.
+    """
     from implicit_geometry_kernel.section.spec.section_spec import (
         resolve_skin_thickness,
     )
@@ -200,6 +208,13 @@ def resolve_station_layout(
     nominal_sl = _as_section_layout(layout)
 
     requested = resolve_web_x_positions(layout, airfoil, web_x_positions_m)
+    absent = sorted({int(i) for i in absent_webs if 0 <= int(i) < len(requested)})
+    if absent:
+        return _resolve_without_absent_webs(
+            layout, nominal_sl, airfoil, requested, absent, wanted_preset,
+            skin_thickness=skin_thickness, min_cavity_depth_m=min_cavity_depth_m,
+            y_search=y_search, phi_inner=phi_inner,
+        )
     if not requested:
         return StationLayoutResolution(
             nominal_sl, (), (), nominal_sl, web_y_coords=()
@@ -251,6 +266,48 @@ def resolve_station_layout(
         nominal_sl,
         web_y_coords=y_coords,
         web_indices=web_indices,
+    )
+
+
+def _resolve_without_absent_webs(
+    layout, nominal_sl, airfoil, requested, absent, wanted_preset, **kwargs,
+) -> StationLayoutResolution:
+    """Resolve the live webs only, then put the absent ones back as dropped (BG-066)."""
+    from dataclasses import replace
+
+    from implicit_geometry_kernel.section.layout.cap_placement import CapPlacementRule
+
+    keep = [i for i in range(len(requested)) if i not in set(absent)]
+    out_of_window = tuple(
+        DroppedWeb(x_m=float(requested[i]), reason="outside_span_window", index=int(i)) for i in absent
+    )
+    if not keep:
+        none = replace(
+            _step_down_section_layout(nominal_sl, 0, indices=()),
+            cap_placement=CapPlacementRule.none(),
+            structural_family="A",
+            catalogue_key=None,
+            flags=tuple(f for f in nominal_sl.flags if f != "has_spar_caps"),
+        )
+        return StationLayoutResolution(none, (), out_of_window, nominal_sl, web_y_coords=())
+    live = _step_down_section_layout(nominal_sl, len(keep), indices=tuple(keep))
+    part = resolve_station_layout(
+        live, airfoil, web_x_positions_m=[requested[i] for i in keep], **kwargs,
+    )
+    dropped = tuple(
+        replace(d, index=keep[int(d.index)]) if d.index is not None else d for d in part.dropped
+    )
+    indices = tuple(keep[int(i)] for i in part.web_indices)
+    effective = part.layout
+    if wanted_preset and len(indices) == _layout_n_webs(nominal_sl):
+        effective = _reattach_catalogue_preset(effective, nominal_sl)
+    return StationLayoutResolution(
+        effective,
+        part.web_x_positions_m,
+        dropped + out_of_window,
+        nominal_sl,
+        web_y_coords=part.web_y_coords,
+        web_indices=indices,
     )
 
 

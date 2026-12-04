@@ -428,8 +428,13 @@ class LoftCutMixin:
             pivot_fraction=pitch,
             web_offsets=web_offsets,
         )
+        # A web outside its span window is not part of this section, so every
+        # mesher and figure that follows the section leaves it out (BG-066).
+        absent = tuple(
+            int(w.index) for w in (getattr(self.region_graph, "webs", ()) or ()) if not w.active(z)
+        )
         runner = SectionGeometry(
-            spec, SectionOptions(outputs=("midlines", "cell_wall_loops"))
+            spec, SectionOptions(outputs=("midlines", "cell_wall_loops")), absent_webs=absent,
         ).execute()
         result = runner.get_results()
         resolution = runner.get_layout_resolution()

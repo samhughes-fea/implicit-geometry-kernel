@@ -158,13 +158,15 @@ Every element of every mesh has $\hat{J} > 0$, so all pass the strict gate.
   ($\hat{J} = 0.005$, $\kappa_J = 186$).
 - **Curving the quads costs little.** The 8-node quads stay above 0.95: the
   mid-side nodes follow the surface without folding the element.
-- **Rib and tip triangles of the partition mesh** at the trailing edge are the
+- **Rib and tip triangles of the partition mesh** at the leading edge are the
   weakest elements: $\hat{J} \approx 0.35$ linear, below the Verdict acceptable
-  0.5, and when curved, the two triangles whose long edge lies on the
-  trailing-edge skin fall to $\hat{J} \approx 0.03$ ($\kappa_J \approx 38$). The
-  curved skin edge bows into a thin triangle. They are valid but nearly folded;
-  the ruled mesher's fill keeps its triangles at 0.57. This is a known weakness
-  of the partition mesher's trailing-edge cell fill, recorded in the plan (D2).
+  0.5. The nose skin nodes are spaced by the sagitta edge (R9.4), far closer
+  than the fill's interior spacing $h$, so the fill joins three consecutive nose
+  nodes into a flat ear (corner angles near 15°, 15° and 147°). Curved, the two
+  short skin edges of such an ear bow outward and it falls to
+  $\hat{J} \approx 0.03$ ($\kappa_J \approx 38$): valid but nearly folded. The
+  ruled mesher's fill keeps its triangles at 0.57. This is recorded in the plan
+  (D2).
 
 **Thresholds.** The hard gate (R9.14) refuses only $\hat{J} \le 0$, which no
 correct mesh has. For an analysis mesh, the acceptable ranges of the Verdict
@@ -177,7 +179,7 @@ when a consumer wants them enforced:
 | Triangle (3- and 6-node) | 0.5 | 1.3 |
 | Quad (4- and 8-node) | 0.3 | 4 |
 
-The partition mesh's trailing-edge rib and tip triangles miss both, and some
+The partition mesh's leading-edge rib and tip triangles miss both, and some
 quads at the nose exceed the condition bound through aspect alone, which
 (R9.4) chooses on purpose: an aspect a sagitta rule asks for is not a defect, so
 the condition bound is advice, not a gate.
@@ -195,7 +197,7 @@ the condition bound is advice, not a gate.
 4. The health detectors report nothing false on a clean mesh since BG-063 and
    BG-064 were fixed.
 5. No element of any mesh folds, linear or curved (R9.21). The weakest are the
-   partition mesh's trailing-edge rib and tip triangles, nearly folded when curved.
+   partition mesh's leading-edge rib and tip triangles, nearly folded when curved.
 
 ## 5. Checks in CI
 

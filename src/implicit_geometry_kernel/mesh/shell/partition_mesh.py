@@ -938,7 +938,7 @@ def partition_mesh(geo, *, h: float, zs: Sequence[float] | None = None,
             elements.append((a[i], a[i + 1], b[i + 1], b[i]))
             rows.append((r0.name, "skin", float(r0.thickness), float(r0.eccentricity_m), tuple(r0.layers),
                          tuple(r0.layer_thicknesses_m), j, z_list[j], z_list[j + 1], r0.name, "partition",
-                         z_list[j]))
+                         z_list[j], r0.skin_side or ""))
         for name in web_names:
             if (j, name) not in ids or (j + 1, name) not in ids:
                 continue  # the web is absent at one end of the bay
@@ -948,7 +948,7 @@ def partition_mesh(geo, *, h: float, zs: Sequence[float] | None = None,
             for i in range(len(a) - 1):
                 elements.append((a[i], a[i + 1], b[i + 1], b[i]))
                 rows.append((name, kind_of.get(name, "web"), th, ecc, tuple(r0.layers), tuple(r0.layer_thicknesses_m), j,
-                             z_list[j], z_list[j + 1], name, "partition", z_list[j]))
+                             z_list[j], z_list[j + 1], name, "partition", z_list[j], ""))
 
     n_source = len(nodes)
     origins = ["station"] * n_source
@@ -990,7 +990,7 @@ def partition_mesh(geo, *, h: float, zs: Sequence[float] | None = None,
                         continue  # a sliver on three collinear ring nodes (a straight web's row)
                     elements.append(tuple(tri_ids))
                     rows.append((f"{label}:cell_{k}", surface, th, 0.0, layers, (th,), j, z, z, part, "interior"
-                                 if any(i >= n_source for i in tri_ids) else "inherited", z))
+                                 if any(i >= n_source for i in tri_ids) else "inherited", z, ""))
 
     pts = np.asarray(nodes, float)
     # The placed trailing edge from the loft (as the ruled mesher), not the loop
@@ -1014,6 +1014,7 @@ def partition_mesh(geo, *, h: float, zs: Sequence[float] | None = None,
         z0=tuple(r[7] for r in rows),
         z1=tuple(r[8] for r in rows),
         owner_z=tuple(float(r[11]) for r in rows),
+        side=tuple(str(r[12]) for r in rows),
         constructor=tuple(r[10] for r in rows),
         flipped=tuple(int(f) for f in flipped),
         node_origin=tuple(origins),

@@ -496,6 +496,48 @@ class BladeGeometry(LoftCutMixin, LoftFieldsMixin, LoftLayoutMixin):
         layout = compiled.pop("layout")
         return cls(stations, layout, skin_thickness, **compiled)
 
+    @classmethod
+    def from_windio(cls, source, *, concept=None, **kwargs) -> "BladeGeometry":
+        """Build a blade from a windIO 2.x file or loaded document (decision 0027).
+
+        The outer shape (stations, chord, twist, pitch axis, prebend and sweep) is the
+        file's, read by
+        :func:`~implicit_geometry_kernel.blade.windio_blade.read_windio_outer_shape`,
+        with windIO's twist taken as the kernel's theta (``twist_sense="nose_down"``).
+
+        With no ``concept`` the structure is the file's too: layout, web feet and cap
+        windows placed on the blade's own sections, wall regions, transverse members
+        and the skin, cap and web gauges. With a
+        :class:`~implicit_geometry_kernel.blade.concepts.BladeConcept` the concept's
+        layout and spanwise scheme go inside the file's outer mould line, keeping the
+        file's gauges. ``kwargs`` override any ``BladeGeometry`` argument.
+
+        Parameters
+        ----------
+        source
+            Path to a windIO YAML file (needs the ``[reference]`` extra), or the
+            loaded document as a mapping.
+        concept
+            Optional ``BladeConcept`` to use instead of the file's structure.
+        **kwargs
+            ``BladeGeometry`` arguments that replace the ones read from the file.
+
+        Returns
+        -------
+        BladeGeometry
+            The lofted blade.
+
+        Raises
+        ------
+        ValueError
+            For a windIO 1.x file or an aerofoil named without coordinates.
+        """
+        from implicit_geometry_kernel.blade.windio_blade import blade_from_windio
+
+        if cls is not BladeGeometry:  # pragma: no cover - subclasses build their own
+            raise TypeError("from_windio builds a BladeGeometry")
+        return blade_from_windio(source, concept=concept, **kwargs)
+
     @property
     def concept(self):
         """Layout plus the spanwise extras already stored on this geometry."""

@@ -2,7 +2,7 @@
 
 Figure V5.1 of the V manual: the loft of each public windIO reference blade (NREL
 5 MW, IEA 3.4, 10, 15 and 22 MW) against the planform its file states. The blades
-are loaded as in [08 reference blades](../08_reference_blades/), from the private
+are read by `BladeGeometry.from_windio` (decision 0027), from the private
 [reference-blades](https://github.com/samhughes-fea/reference-blades) catalogue; only
 these summary figures and numbers are committed. The study is written up in
 [V5 · Reference blades](../../../docs/v/V5_reference_blades.md).

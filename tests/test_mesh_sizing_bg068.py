@@ -17,7 +17,7 @@ from implicit_geometry_kernel.blade.topology.sizing import (
 )
 from implicit_geometry_kernel.mesh.shell import shell_mesh
 
-# The ruled-strip mesher is deprecated in 0.9.7; remove these with it in 0.9.8.
+# The ruled-strip mesher is deprecated in 0.9.7; remove these with it in 0.9.9.
 pytestmark = pytest.mark.filterwarnings("ignore:the ruled-strip shell mesher:DeprecationWarning")
 
 

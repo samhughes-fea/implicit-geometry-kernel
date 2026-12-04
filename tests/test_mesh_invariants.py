@@ -129,7 +129,7 @@ from hypothesis import HealthCheck, given, settings  # noqa: E402
 from hypothesis import strategies as st  # noqa: E402
 
 # Some tests here run the ruled-strip mesher, deprecated in 0.9.7; remove or port
-# them to the partition mesher when it goes in 0.9.8.
+# them to the partition mesher when it goes in 0.9.9.
 pytestmark = pytest.mark.filterwarnings("ignore:the ruled-strip shell mesher:DeprecationWarning")
 
 _blades = st.fixed_dictionaries({
@@ -154,7 +154,7 @@ def _fuzz(params, h_over_root, method):
         assert check_junctions(mesh, geo) == []
     if "partition" in tuple(mesh.constructor) and all(len(e) <= 4 for e in mesh.elements):
         # the curved mesh on the same corners: conforming, no element folds (R9.21). Not
-        # on the ruled-strip mesh (removed in 0.9.8): its cap corners can sit off their
+        # on the ruled-strip mesh (removed in 0.9.9): its cap corners can sit off their
         # partition's patch t, and the curved gate finds folded 8-node caps there (plan D3).
         assert check_quadratic_shell_mesh(quadratic_shell_mesh(mesh, geo)) == []
 

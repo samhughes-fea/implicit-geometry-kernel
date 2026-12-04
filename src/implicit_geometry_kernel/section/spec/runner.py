@@ -13,6 +13,8 @@ product; ``get_results()`` returns the built geometry.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
+
 from implicit_geometry_kernel.section.spec.runner_lifecycle import RunnerLifecycleMixin
 from implicit_geometry_kernel.section.spec.options import SectionOptions
 from implicit_geometry_kernel.section.spec.section_spec import SectionSpec
@@ -33,6 +35,10 @@ class SectionGeometry(RunnerLifecycleMixin):
     min_cavity_depth_m:
         Forwarded to layout resolution: a web whose local cavity is too shallow
         to build minimum-gauge caps against is dropped rather than anchored.
+    absent_webs:
+        Indices of the layout's webs that are not at this station (outside
+        their span window). They are dropped with the reason
+        ``"outside_span_window"`` and the other webs keep their indices.
 
     Raises
     ------
@@ -48,6 +54,7 @@ class SectionGeometry(RunnerLifecycleMixin):
         *,
         min_cavity_depth_m: float = 0.0,
         resolution: StationLayoutResolution | None = None,
+        absent_webs: Sequence[int] = (),
     ) -> None:
         self._bind_spec(
             spec,
@@ -55,6 +62,7 @@ class SectionGeometry(RunnerLifecycleMixin):
             resolution=resolution,
             min_cavity_depth_m=min_cavity_depth_m,
         )
+        self._absent_webs = tuple(int(i) for i in absent_webs)
 
     def _bind_spec(
         self,
@@ -115,6 +123,7 @@ class SectionGeometry(RunnerLifecycleMixin):
                 skin_thickness=self._t_skin,
                 web_x_positions_m=self._web_x_positions_m,
                 min_cavity_depth_m=self._min_cavity_depth_m,
+                absent_webs=getattr(self, "_absent_webs", ()),
             )
         return self
 

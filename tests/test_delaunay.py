@@ -166,3 +166,30 @@ def test_unstructured_keeps_the_notch():
         c = face[:, :2].mean(axis=0)
         in_bay = (c[0] < 2.0 - 1e-6) and (1.0 + 1e-6 < c[1] < 2.0 - 1e-6)
         assert not in_bay
+
+
+def _d_shape(nose_nodes):
+    """A 2 x 0.4 cell with a dense semicircular nose (R9.12), counter-clockwise."""
+    a = np.linspace(0.5 * np.pi, 1.5 * np.pi, nose_nodes)
+    nose = np.column_stack([0.2 * np.cos(a), 0.2 + 0.2 * np.sin(a)])
+    bottom = np.column_stack([np.linspace(0.0, 2.0, 8)[1:], np.zeros(7)])
+    top = np.column_stack([np.linspace(2.0, 0.0, 8)[1:-1], np.full(6, 0.4)])
+    xy = np.vstack([nose, bottom, [[2.0, 0.4]], top])
+    return np.column_stack([xy, np.zeros(len(xy))])
+
+
+def test_unstructured_grades_the_fill_to_a_dense_nose():
+    from implicit_geometry_kernel.mesh.quality import linear_jacobian_quality
+
+    ring = _d_shape(25)  # nose edges about 0.026, a twelfth of the size
+    faces = triangulate_ring(ring, size=0.3, pattern="unstructured", split_boundary=False)
+    nodes = np.vstack(faces)
+    q = linear_jacobian_quality(nodes, [(3 * i, 3 * i + 1, 3 * i + 2) for i in range(len(faces))])
+    assert float(q["scaled_jacobian"].min()) > 0.3  # 0.09 without the graded seeds: flat ears on the nose
+    for i, a in enumerate(ring):
+        assert _segment_covered(faces, a, ring[(i + 1) % len(ring)])
+    covered = sum(
+        abs(float(np.dot(f[:, 0], np.roll(f[:, 1], -1)) - np.dot(f[:, 1], np.roll(f[:, 0], -1)))) / 2.0
+        for f in faces
+    )
+    assert abs(covered - (0.8 + 0.5 * np.pi * 0.04)) < 0.01

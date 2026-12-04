@@ -183,7 +183,7 @@ supersedes those done-when criteria.
 - PCOMP / ply stagger / ABD / failure criteria (G11)
 - Thin-wall section adapter (G10)
 - Mesh conformity **reporting** (consumer, if this kernel supplies φ)
-- Private reference-blade YAML/PDFs (consumer gitignored clone)
+- Private blade data YAML/PDFs (consumer gitignored clone)
 
 ## Integration
 

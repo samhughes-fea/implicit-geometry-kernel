@@ -123,7 +123,7 @@ def _catalogue():
 
 @pytest.mark.skipif(_catalogue() is None, reason="private blade data not cloned")
 @pytest.mark.parametrize("rel", ["nrel5mw/nrel5mw.yaml", "iea22/IEA-22-280-RWT.yaml"])
-def test_reference_blade_mesh_is_all_quad_and_conforming(rel):
+def test_published_blade_mesh_is_all_quad_and_conforming(rel):
     import runpy
     from pathlib import Path
 

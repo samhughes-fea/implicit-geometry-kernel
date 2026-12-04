@@ -217,7 +217,7 @@ Decisions already made by the maintainer:
   (airfoils, planform, layout catalogue, gauges in metres, members, span topology,
   `shell_graph`). It compiles published windIO (and parametric) inputs into
   `BladeGeometry` for suite benchmarks. Source YAML stays in the private
-  reference-blade catalogue. Constitutive plies, loads, solvers and Gmsh stay in
+  private blade data. Constitutive plies, loads, solvers and Gmsh stay in
   consumers. `src/` names no consumer.
 - Plots live in `implicit_geometry_kernel.plotting` behind `[plots]`; root
   `plotting/` was removed in 0.6.0 (decision 1).
@@ -315,7 +315,7 @@ it is; `mesh/gmsh/` is the optional Gmsh benchmark wrapper (decision 0019).
 | Releases page | A tag makes a GitHub release with its changelog section and the wheel | `release.yml` `github-release` |
 | Security scan | CodeQL on Python and workflows, weekly and on PRs | `codeql.yml` |
 | Traceability | Issue first, PR says `Closes #N`, changelog lines end with the PR number | [workflow standard](https://github.com/samhughes-fea/repository-guidelines/blob/main/standards/workflow.md), PR template |
-| Data | No private reference-blade inputs in the repo; examples that need them skip without a local clone | Example 09 pattern |
+| Data | No private blade inputs in the repo; examples that need them skip without a local clone | Example 09 pattern |
 | Submodule use | `pip install -e path/to/kernel`, no build step or generated files | Wheel-build job |
 
 ### Target tree

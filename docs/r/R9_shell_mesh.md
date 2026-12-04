@@ -243,7 +243,15 @@ to four Laplacian passes move each interior seed to the mean of its neighbours,
 \tag{R9.12}
 \end{equation*}
 
-with a new triangulation after each pass. Triangles whose centroid is outside the
+with a new triangulation after each pass. Where the ring's nodes are much closer
+than $r$ (the nose, sized by the sagitta edge), the lattice has no point near
+them and the fill would close them as flat ears of three ring nodes. So each
+ring node whose mean edge $e$ is below $0.62\,r$ also sends seeds inward along
+its bisector, the first $0.87\,e$ in (the apex of an equilateral triangle) and
+each next spacing 1.5 times the last, until the spacing reaches $0.62\,r$; a
+seed of spacing $s$ is kept if it is inside the cell, at least $0.6\,s$ from
+its boundary and $0.8\,s$ from every kept seed. A ring node beside a repeated
+one (a closed trailing edge) sends none. Triangles whose centroid is outside the
 cell, or whose area is below $10^{-16}$, are dropped, and so are slivers on three
 collinear ring nodes. Each cell is then a triangulated disk: $V - E + F = 1$, and
 the triangle areas sum to the area of its boundary ring.
@@ -552,7 +560,7 @@ the thresholds a consumer may want on top are in
 | (R9.9) | `mesh.shell.partition_mesh._held_u`, `_ring_breaks` |
 | (R9.10) | `mesh.shell.partition_mesh._grade_span`, `_mean_loop_edge` |
 | (R9.11) | `mesh.shell.partition_mesh.partition_mesh` (element rows) |
-| (R9.12) | `mesh.fill.delaunay.triangulate_ring`, `_unstructured_seeds`, `_smooth_interior`, `_recover_boundary`; `partition_mesh._cells` |
+| (R9.12) | `mesh.fill.delaunay.triangulate_ring`, `_unstructured_seeds`, `_boundary_layer_seeds`, `_smooth_interior`, `_recover_boundary`; `partition_mesh._cells` |
 | (R9.13) | `mesh.shell.orient._oriented` |
 | (R9.14) | `mesh.shell.invariants.check_shell_mesh`, `assert_shell_mesh`, `check_junctions`, `junction_offsets`, `check_skeleton` |
 | (R9.16) | `mesh.shell.partition_mesh.junction_edge`, `_foot_phi`, `_cone_cap`, `_end_cap`, `_StationLoop.refine_at` |

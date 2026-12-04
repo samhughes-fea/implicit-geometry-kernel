@@ -109,7 +109,9 @@ Blade lofts are not affected: their station outlines are already cosine-spaced.
 ## 0.9.6 to 0.9.7: deprecations that go in 0.9.8
 
 Nothing breaks in 0.9.7; each old form below warns with a `DeprecationWarning`
-and stops working in 0.9.8.
+and stops working in 0.9.8, except the ruled-strip mesher and the Gmsh strip mesh
+(the second and third rows), which stay until 0.9.9 so that a blade with a
+partial-span web can move to the partition mesher first (BG-066, fixed in 0.9.8).
 
 | Deprecated | Use instead |
 |---|---|

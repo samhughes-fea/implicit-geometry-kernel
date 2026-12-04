@@ -89,7 +89,7 @@ SURFACES = ("skin", "web", "rib", "tip_closure", "stringer")
 
 
 RULED_DEPRECATION = (
-    "the ruled-strip shell mesher is deprecated and goes in 0.9.8 (decision 0015): "
+    "the ruled-strip shell mesher is deprecated and goes in 0.9.9 (decision 0015): "
     "it runs for method=\"ruled\", for a mesh sized by n_span, h_over_c, region_h or "
     "refine or by no size at all, and where the partition mesher refuses a blade. "
     "Size the mesh by h alone, shell_mesh(geo, h=...), to use the partition mesher"
@@ -133,7 +133,7 @@ def shell_mesh(geo, n_span: int | None = None, *, h: float | None = None,
     and web quads). It applies when the mesh is sized by ``h`` alone (no
     ``n_span``, ``h_over_c``, ``region_h`` or ``refine``, which only this
     mesher takes) and the partition mesher accepts the blade. ``"ruled"`` is
-    this mesher. It is deprecated and goes in 0.9.8: every call that ends in it
+    this mesher. It is deprecated and goes in 0.9.9: every call that ends in it
     warns (:data:`RULED_DEPRECATION`), including a call with no size.
 
     ``junction_refine`` refines the skin and web at every web foot, sized by

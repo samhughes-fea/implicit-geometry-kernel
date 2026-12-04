@@ -11,7 +11,7 @@ existing name that breaks one is renamed through a deprecation
 - **Surface sides.** Public names and values use the full words `pressure` and
   `suction` (`side="pressure"`, `spar_cap_suction_surface`). The short forms
   `su`, `pr`, `ss`, `ps` are internal only. The ruled-strip mesher's short region
-  names (`cap_su`, `te_su`, ...) leave with it in 0.9.8.
+  names (`cap_su`, `te_su`, ...) leave with it in 0.9.9.
 - **Leading and trailing edge.** `le` and `te` are allowed in names
   (`te_is_blunt`, `le_web_offsets_m`); they are in the [glossary](../../glossary.md).
 - **Pitch axis.** The chord fraction about which a station twists is

@@ -533,5 +533,5 @@ Polygon distance (`sdf_polygon`, winding-number sign) is already exact and stays
 ## Risks
 
 - Silent number drift during moves: caught by the golden test.
-- Downstream breaks: caught by the `consumers` CI job (`check_consumer.py` on each repository listed in the `CONSUMER_REPOS` variable) on each PR; consumers stay on tags.
+- Downstream breaks: caught by the `consumers` CI job (`check_consumer.py` on each repository listed in `.github/consumers.json`) on each PR; consumers stay on tags.
 - Large shape-model changes: done (Phase 1 landed in PR #8 without number changes).

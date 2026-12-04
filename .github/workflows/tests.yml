@@ -96,20 +96,31 @@ jobs:
       - name: Run every example and demo
         run: python scripts/run_examples.py --timeout 480
 
+  consumer-list:
+    # The consumers to check are committed in .github/consumers.json, so a change
+    # to the list is reviewed and has history. Each entry is {"name", "repo",
+    # "ref", "setup", "pytest"}; "setup" installs the consumer's own pinned
+    # requirements files and repeats no pin (docs/v/V6).
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      list: ${{ steps.read.outputs.list }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: read
+        run: echo "list=$(jq -c . .github/consumers.json)" >> "$GITHUB_OUTPUT"
+
   consumers:
     # Downstream test suites against this checkout (scripts/check_consumer.py).
-    # The kernel names no consumer: the list is the repository variable
-    # CONSUMER_REPOS, a JSON list of {"name", "repo", "ref", "setup", "pytest"}.
     # "setup" is shell run from the workspace root after the kernel is installed;
-    # the consumer is checked out at ./consumer. Unset: the job is skipped.
-    # "setup" installs the consumer's own pinned requirements files, never pins of
-    # its own (docs/v/V6). Consumers are public: no token beyond github.token.
-    if: ${{ vars.CONSUMER_REPOS != '' }}
+    # the consumer is checked out at ./consumer. Every consumer is public, so
+    # github.token checks it out.
+    needs: consumer-list
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        consumer: ${{ fromJSON(vars.CONSUMER_REPOS || '[]') }}
+        consumer: ${{ fromJSON(needs.consumer-list.outputs.list) }}
     name: consumer (${{ matrix.consumer.name }})
     steps:
       - uses: actions/checkout@v7

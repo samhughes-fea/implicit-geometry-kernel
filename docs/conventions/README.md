@@ -22,4 +22,4 @@ The pages below are the kernel's own, and add to the standard.
 | [DOCUMENTATION_STANDARDS.md](DOCUMENTATION_STANDARDS.md) | The kernel's doc layers, page types, bug-log IDs |
 
 Commit scopes: [pr-title.yml](../../.github/workflows/pr-title.yml) (set in the
-guidelines' `repos.yml`); area labels: [.github/labels.yml](../../.github/labels.yml).
+guidelines' `repos.yml`); area labels: its scopes there.

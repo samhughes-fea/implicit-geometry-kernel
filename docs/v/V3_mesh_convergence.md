@@ -136,10 +136,10 @@ brackets:
 
 | Mesher | $h$ (m) | Quads $\hat{J}$ | Quads $\kappa_J$ | Triangles $\hat{J}$ | Triangles $\kappa_J$ | 8-node $\hat{J}$ | 6-node $\hat{J}$ | 6-node $\kappa_J$ |
 |---|---|---|---|---|---|---|---|---|
-| partition | 0.12 | 0.985 (1.000) | 2.58 (1.05) | 0.350 (0.81) | 3.07 (1.25) | 0.962 | 0.028 | 39.3 |
-| partition | 0.08 | 0.996 (1.000) | 3.03 (1.08) | 0.351 (0.81) | 3.03 (1.27) | 0.962 | 0.029 | 37.2 |
-| partition | 0.05 | 0.996 (1.000) | 2.30 (1.06) | 0.305 (0.83) | 3.53 (1.22) | | | |
-| partition | 0.03 | 0.996 (1.000) | 1.85 (1.05) | 0.393 (0.88) | 2.55 (1.15) | | | |
+| partition | 0.12 | 0.985 (1.000) | 2.58 (1.05) | 0.575 (0.89) | 1.78 (1.13) | 0.962 | 0.574 | 1.79 |
+| partition | 0.08 | 0.996 (1.000) | 3.03 (1.08) | 0.531 (0.93) | 1.96 (1.08) | 0.962 | 0.525 | 1.98 |
+| partition | 0.05 | 0.996 (1.000) | 2.30 (1.06) | 0.519 (0.92) | 2.01 (1.09) | | | |
+| partition | 0.03 | 0.996 (1.000) | 1.85 (1.05) | 0.576 (0.93) | 1.77 (1.09) | | | |
 | ruled | 0.12 | 0.996 (1.000) | 4.48 (1.22) | 0.573 (0.93) | 1.91 (1.08) | 0.951 | 0.573 | 1.91 |
 | ruled | 0.08 | 0.996 (1.000) | 3.00 (1.17) | 0.577 (0.94) | 1.77 (1.07) | 0.951 | 0.577 | 1.78 |
 | ruled | 0.05 | 0.996 (1.000) | 1.98 (1.04) | 0.580 (0.95) | 1.76 (1.05) | | | |
@@ -158,15 +158,14 @@ Every element of every mesh has $\hat{J} > 0$, so all pass the strict gate.
   ($\hat{J} = 0.005$, $\kappa_J = 186$).
 - **Curving the quads costs little.** The 8-node quads stay above 0.95: the
   mid-side nodes follow the surface without folding the element.
-- **Rib and tip triangles of the partition mesh** at the leading edge are the
-  weakest elements: $\hat{J} \approx 0.35$ linear, below the Verdict acceptable
-  0.5. The nose skin nodes are spaced by the sagitta edge (R9.4), far closer
-  than the fill's interior spacing $h$, so the fill joins three consecutive nose
-  nodes into a flat ear (corner angles near 15°, 15° and 147°). Curved, the two
-  short skin edges of such an ear bow outward and it falls to
-  $\hat{J} \approx 0.03$ ($\kappa_J \approx 38$): valid but nearly folded. The
-  ruled mesher's fill keeps its triangles at 0.57. This is recorded in the plan
-  (D2).
+- **Rib and tip triangles** are the weakest elements of every mesher, at
+  $\hat{J} \approx 0.52$ to 0.58. The nose skin nodes are spaced by the sagitta
+  edge (R9.4), far closer than the fill's interior spacing $h$; the fill grades
+  its interior points down to that spacing (R9.12), so the triangles at the nose
+  stay close to equilateral and curving them costs almost nothing. Before the
+  grading (plan D2) the fill joined three consecutive nose nodes into a flat ear
+  (corner angles near 15°, 15° and 147°): $\hat{J} \approx 0.35$ linear and
+  0.03 curved ($\kappa_J \approx 38$).
 
 **Thresholds.** The hard gate (R9.14) refuses only $\hat{J} \le 0$, which no
 correct mesh has. For an analysis mesh, the acceptable ranges of the Verdict
@@ -179,8 +178,9 @@ when a consumer wants them enforced:
 | Triangle (3- and 6-node) | 0.5 | 1.3 |
 | Quad (4- and 8-node) | 0.3 | 4 |
 
-The partition mesh's leading-edge rib and tip triangles miss both, and some
-quads at the nose exceed the condition bound through aspect alone, which
+Every mesher's triangles meet the $\hat{J}$ range; their worst condition
+number, 1.8 to 2.0, misses the triangle bound, and some quads at the nose
+exceed the quad bound through aspect alone, which
 (R9.4) chooses on purpose: an aspect a sagitta rule asks for is not a defect, so
 the condition bound is advice, not a gate.
 
@@ -197,7 +197,7 @@ the condition bound is advice, not a gate.
 4. The health detectors report nothing false on a clean mesh since BG-063 and
    BG-064 were fixed.
 5. No element of any mesh folds, linear or curved (R9.21). The weakest are the
-   partition mesh's leading-edge rib and tip triangles, nearly folded when curved.
+   rib and tip triangles, at a scaled Jacobian above 0.5 in every mesh.
 
 ## 5. Checks in CI
 

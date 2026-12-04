@@ -49,6 +49,7 @@ from implicit_geometry_kernel.mesh.shell.types import ShellMesh
 
 #: Surface kinds a shell mesh may carry (same as ``mesh.shell.SURFACES``).
 _SURFACES = ("skin", "web", "rib", "tip_closure", "stringer")
+_SIDES = ("suction_surface", "pressure_surface", "")
 
 #: Per-element fields that must have one entry per element. ``constructor`` is
 #: checked only when it is set.
@@ -159,6 +160,12 @@ def check_shell_mesh(mesh: ShellMesh, *, tol: float | None = None, limit: int = 
         report("elements owned by a station outside their bay", [
             i for i, (o, a, b) in enumerate(zip(owner_z, mesh.z0, mesh.z1))
             if abs(float(o) - float(a)) > tol and abs(float(o) - float(b)) > tol])
+    side = getattr(mesh, "side", ())
+    if len(side) not in (0, n_cells):
+        out.append(f"side has {len(side)} entries for {n_cells} elements")
+    elif len(side):
+        report("elements with an unknown side", [
+            i for i, v in enumerate(side) if v not in _SIDES or (v and mesh.surface[i] != "skin")])
 
     # Nodes: all used, none coincident.
     used = np.zeros(n_nodes, dtype=bool)

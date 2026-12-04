@@ -4,7 +4,7 @@
 
 `section_geometry`, `section_contract`, `coordinate_frames`, `area_2d` and
 `shoelace_integration` are a one-time fork, with history, of the same packages in
-[samhughes-fea/blade-structure](https://github.com/samhughes-fea/blade-structure)
+samhughes-fea/blade-structure (private)
 at commit `51ba12f0` (27 October 2026), where `section_geometry` is complete and
 frozen. blade-structure stays separate: neither repo depends on the other.
 

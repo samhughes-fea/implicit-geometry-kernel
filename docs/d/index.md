@@ -9,7 +9,7 @@ and fix log, the feature development log and the tracker.
 | Key | Title | Status |
 |---|---|---|
 | D1 | Architecture and internals walkthrough | [Architecture](D1_architecture.md); [D1: a traced call from `Station` to the shell mesh](D1_walkthrough.md) |
-| D2 | Contributing, workflow, commits and labels | [Contributing](D2_contributing.md), [shared standard](https://github.com/samhughes-fea/repository-guidelines/blob/main/standards), [conventions](D2_contributing/conventions.md), [rules](D2_contributing/rules.md) |
+| D2 | Contributing, workflow, commits and labels | [Contributing](D2_contributing.md), [shared standard](https://github.com/samhughes-fea/repository-guidelines/tree/main/standards), [conventions](D2_contributing/conventions.md), [rules](D2_contributing/rules.md) |
 | D3 | Testing, CI jobs and scripts | [D3](D3_testing.md); also [tests/README](../../tests/README.md) |
 | D4 | Releases and governance | [Releasing](D4_releases.md), [security](D4_releases/security.md), [code of conduct](D4_releases/conduct.md) |
 | D5 | Design decisions | [Architecture decision records](../decisions/README.md) |

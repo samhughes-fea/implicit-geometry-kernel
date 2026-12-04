@@ -101,8 +101,9 @@ jobs:
     # The kernel names no consumer: the list is the repository variable
     # CONSUMER_REPOS, a JSON list of {"name", "repo", "ref", "setup", "pytest"}.
     # "setup" is shell run from the workspace root after the kernel is installed;
-    # the consumer is checked out at ./consumer. Unset: the job is skipped. A
-    # private consumer needs the CONSUMER_TOKEN secret (read access).
+    # the consumer is checked out at ./consumer. Unset: the job is skipped.
+    # "setup" installs the consumer's own pinned requirements files, never pins of
+    # its own (docs/v/V6). Consumers are public: no token beyond github.token.
     if: ${{ vars.CONSUMER_REPOS != '' }}
     runs-on: ubuntu-latest
     strategy:
@@ -117,7 +118,6 @@ jobs:
           repository: ${{ matrix.consumer.repo }}
           ref: ${{ matrix.consumer.ref || 'main' }}
           path: consumer
-          token: ${{ secrets.CONSUMER_TOKEN || github.token }}
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"

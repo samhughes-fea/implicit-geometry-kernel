@@ -69,9 +69,12 @@ row G21 is closed.
 
 Set the repository variable `CONSUMER_REPOS` (Settings, Secrets and variables,
 Actions, Variables) to the JSON below. Each entry installs what the consumer's own
-CI installs, except the kernel, which is this checkout. All three packages are
-public, so the job needs no `CONSUMER_TOKEN`; add one (a read-only token) only if
-a private package is listed.
+CI installs, except the kernel, which is this checkout. An entry holds no version
+pins: its `setup` installs the consumer's own requirements files, so a pin moves
+in the consumer's pull request, where it is reviewed, and never goes stale here.
+Keep the kernel out of the files `setup` installs, or it replaces this checkout.
+All three packages are public, so the job uses `github.token` and no secret; a
+private package is checked by its own owner (section 4).
 
 ```json
 [
@@ -79,14 +82,14 @@ a private package is listed.
     "name": "shell-fem",
     "repo": "samhughes-fea/shell-fem",
     "ref": "main",
-    "setup": "sudo apt-get update && sudo apt-get install -y calculix-ccx libglu1-mesa && pip install \"laminate-constitutive-model @ git+https://github.com/samhughes-fea/laminate-constitutive-model@v0.2.0\" scipy pytest gmsh matplotlib",
+    "setup": "sudo apt-get update && sudo apt-get install -y calculix-ccx libglu1-mesa && pip install scipy pytest gmsh matplotlib -r consumer/requirements/suite.txt",
     "pytest": "--durations=10"
   },
   {
     "name": "anisotropic-section-model",
     "repo": "samhughes-fea/anisotropic-section-model",
     "ref": "main",
-    "setup": "pip install \"laminate-constitutive-model @ git+https://github.com/samhughes-fea/laminate-constitutive-model@v0.3.0\" scipy matplotlib pyyaml pytest && pip install --no-deps \"shell-fem @ git+https://github.com/samhughes-fea/shell-fem@ade2b801ee5428568ee56af4174281ece9e57e6a\"",
+    "setup": "pip install scipy matplotlib pyyaml pytest -r consumer/requirements/suite.txt",
     "pytest": "--durations=10"
   },
   {

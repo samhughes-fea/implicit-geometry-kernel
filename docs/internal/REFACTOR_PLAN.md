@@ -99,8 +99,8 @@ Accepted as [decision 0024](../decisions/0024-sections-normal-to-a-curved-axis.m
 
 | Id | What | State |
 |----|------|-------|
-| C1 | Reference-axis object: C1 check of the offset law, arc length, analytic tangent and curvature, RMF + twist frames, analytic Darboux vector; `reference_axis_frames(frame=...)` through a deprecation cycle | To do |
-| C2 | Opt-in normal cut (`section_normal_at`, name to settle) by re-slicing the outer mould line through the unchanged 2-D builder; refusals for a linear axis or too small a radius; V check against `section_at` on a straight blade | To do (after C1) |
+| C1 | Reference-axis object: C1 check of the offset law, arc length, analytic tangent and curvature, RMF + twist frames, analytic Darboux vector; `reference_axis_frames(frame=...)` through a deprecation cycle | Done: `blade.reference_axis` / `ReferenceAxis` (R8.26, R8.27), `frame="rmf"`; leaving `frame` out warns, default flips to `"rmf"` in 0.9.9 |
+| C2 | Opt-in normal cut (`section_normal_at`, name to settle) by re-slicing the outer mould line through the unchanged 2-D builder; refusals for a linear axis or too small a radius; V check against `section_at` on a straight blade | Next: builds on `ReferenceAxis` (refuse when `is_c1` is not True) |
 | C3 | Consumers adopt normal cuts (BeamDyn export, beam initial curvature), after the trailing-edge pinch is reopened | Consumer repositories; after C2 and the pinch |
 
 #### Consumer adapter gaps (to do)

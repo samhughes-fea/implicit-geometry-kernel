@@ -101,26 +101,26 @@ def test_structure_sits_between_sdf_and_section():
 
 # Down-only layers: contract <- sdf, integration, frames <- structure <- catalogue <- section <- blade <- extract
 _LAYER_ALLOWED = {
-    "contract": {"contract", "profiling"},
-    "geos": {"geos", "profiling"},
-    "sdf": {"sdf", "profiling"},
-    "integration": {"contract", "sdf", "integration", "geos", "profiling"},
-    "frames": {"contract", "sdf", "frames", "profiling"},
-    "structure": {"contract", "sdf", "structure", "profiling"},
-    "catalogue": {"contract", "catalogue", "profiling"},
+    "contract": {"contract", "profiling", "_deprecation"},
+    "geos": {"geos", "profiling", "_deprecation"},
+    "sdf": {"sdf", "profiling", "_deprecation"},
+    "integration": {"contract", "sdf", "integration", "geos", "profiling", "_deprecation"},
+    "frames": {"contract", "sdf", "frames", "profiling", "_deprecation"},
+    "structure": {"contract", "sdf", "structure", "profiling", "_deprecation"},
+    "catalogue": {"contract", "catalogue", "profiling", "_deprecation"},
     "section": {
         "contract", "sdf", "integration", "frames", "structure", "catalogue", "section",
-        "geos", "profiling",
+        "geos", "profiling", "_deprecation",
     },
     "blade": {
         "contract", "sdf", "integration", "frames", "structure", "catalogue", "section", "blade",
-        "extract", "geos", "profiling",
+        "extract", "geos", "profiling", "_deprecation",
     },
     "extract": {
         "contract", "sdf", "integration", "frames", "structure", "catalogue", "section", "blade",
-        "extract", "geos", "profiling",
+        "extract", "geos", "profiling", "_deprecation",
     },
-    "mesh": {"contract", "blade", "extract", "mesh", "geos", "profiling"},
+    "mesh": {"contract", "blade", "extract", "mesh", "geos", "profiling", "_deprecation"},
 }
 
 

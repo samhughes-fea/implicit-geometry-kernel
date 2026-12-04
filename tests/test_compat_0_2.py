@@ -56,7 +56,7 @@ def _area(points):
 
 
 def test_migrated_call_reproduces_0_2_geometry():
-    # docs/u/U5_stability/migrating.md: full layout token plus pivot_fraction gives 0.2.0 geometry
+    # docs/u/U5_stability/migrating.md: full layout token plus pitch_axis gives 0.2.0 geometry
     cut = _migrated_cut()
     walls = {w.label: w for w in cut.walls}
     for label, length in _V020_WALL_LENGTHS.items():

@@ -210,7 +210,7 @@ These axes are not interchangeable.
 | `"B"` | One band; `fixed_cap_anchor` |
 | `"C"` | Union of per-web bands |
 
-Kwargs subset: `fixed_cap_anchor`, `pitch_fraction_of_chord_from_le`,
+Kwargs subset: `fixed_cap_anchor`, `pitch_axis`,
 `fixed_cap_chord_half_width`, `discrete_cap_chord_half_width`.
 
 Older docs used **Y = A/B/C** with **C** = box spar; the extended scheme uses

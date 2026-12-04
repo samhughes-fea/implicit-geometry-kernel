@@ -137,7 +137,7 @@ $$
 | Section-plane \(+x_3\) normal | `section_normal_2d` | `plot.py` |
 | Second moments S ↔ B | `CoordinateFrameTransforms.transform_second_moments_*` | `tensors.py` / `facade.py` |
 | Moments B ↔ S | `CoordinateFrameTransforms.transform_moments_*` | `tensors.py` / `facade.py` |
-| Default pivot fraction | `PIVOT_FRACTION_DEFAULT` | `geometry.py` |
+| Default pitch axis | `PITCH_AXIS_DEFAULT` | `geometry.py` |
 
 ---
 

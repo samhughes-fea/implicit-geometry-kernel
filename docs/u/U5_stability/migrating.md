@@ -106,6 +106,21 @@ section), so golden numbers and stored results move with the flip.
 
 Blade lofts are not affected: their station outlines are already cosine-spaced.
 
+### Deprecated in 0.9.8, gone in 0.9.9
+
+`pitch_axis` is now the only name for the pitch axis
+([NAMING](conventions/api/NAMING.md)). Each old name below still works in 0.9.8
+with a `DeprecationWarning`, gives the same value, and stops working in 0.9.9.
+Passing both names is a `TypeError`.
+
+| Deprecated | Use instead |
+|---|---|
+| `SectionSpec(..., pivot_fraction=0.3)`, `SectionSpec.from_kwargs(..., pivot_fraction=0.3)`, reading `spec.pivot_fraction` | `pitch_axis=0.3`, `spec.pitch_axis` |
+| `SectionSample(..., pivot_fraction=0.3)`, reading `sample.pivot_fraction`, a `section(z)` mapping with a `"pivot_fraction"` key | `pitch_axis=0.3`, `sample.pitch_axis`, the `"pitch_axis"` key |
+| `pivot_fraction=` in the `frames` NACA/S/B transforms, `build_shell_midline_strips`, `build_solid_cap_strips` and `rotated_naca_grid_to_section_plot_axes` | `pitch_axis=` (the fourth positional argument of the transforms is unchanged) |
+| `frames.PIVOT_FRACTION_DEFAULT` | `frames.PITCH_AXIS_DEFAULT` |
+| `MultiCellSection(..., pitch_fraction_of_chord_from_le=0.3)` | `MultiCellSection(..., pitch_axis=0.3)` (same position) |
+
 ### Reference-axis frames: the default changes in 0.9.9
 
 `blade.reference_axis_frames(geo, zs)` without `frame=` warns with a

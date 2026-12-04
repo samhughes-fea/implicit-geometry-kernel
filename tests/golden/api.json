@@ -255,7 +255,7 @@
  "implicit_geometry_kernel.blade.AxisFrames": {
   "kind": "class",
   "members": {},
-  "signature": "(z: 'np.ndarray', point: 'np.ndarray', frame: 'np.ndarray', kappa: 'np.ndarray', ds_dz: 'np.ndarray') -> None"
+  "signature": "(z: 'np.ndarray', point: 'np.ndarray', frame: 'np.ndarray', kappa: 'np.ndarray', ds_dz: 'np.ndarray', s: 'Optional[np.ndarray]' = None, kind: 'str' = 'projected') -> None"
  },
  "implicit_geometry_kernel.blade.BladeConcept": {
   "kind": "class",
@@ -383,6 +383,26 @@
    "extra_many": "(self, z, s) -> 'np.ndarray'"
   },
   "signature": "(name: 'str', s0: 'float', s1: 'float', z0: 'float', z1: 'float', thickness: 'float', taper: 'float' = 0.05) -> None"
+ },
+ "implicit_geometry_kernel.blade.ReferenceAxis": {
+  "kind": "class",
+  "members": {
+   "analytic": "",
+   "arc_length": "(self, z) -> 'np.ndarray'",
+   "curvature": "(self, z) -> 'np.ndarray'",
+   "derivative": "(self, z, order: 'int' = 1) -> 'np.ndarray'",
+   "ds_dz": "(self, z) -> 'np.ndarray'",
+   "frames": "(self, z) -> 'AxisFrames'",
+   "is_c1": "",
+   "kinks": "(self) -> 'list[tuple[float, float]]'",
+   "placed_twist": "(self, z) -> 'np.ndarray'",
+   "point": "(self, z) -> 'np.ndarray'",
+   "rmf": "(self, z) -> 'np.ndarray'",
+   "slope_deg": "(self, z) -> 'np.ndarray'",
+   "tangent": "(self, z) -> 'np.ndarray'",
+   "z_at": "(self, s) -> 'np.ndarray'"
+  },
+  "signature": "(geo, *, h: 'Optional[float]' = None, n_steps: 'int' = 2000) -> 'None'"
  },
  "implicit_geometry_kernel.blade.Region": {
   "kind": "class",
@@ -643,9 +663,13 @@
   "kind": "function",
   "signature": "(path, airfoil: 'Airfoil | None' = None, **blade_kw) -> 'BladeGeometry'"
  },
+ "implicit_geometry_kernel.blade.reference_axis": {
+  "kind": "function",
+  "signature": "(geo, *, h: 'Optional[float]' = None, n_steps: 'int' = 2000) -> 'ReferenceAxis'"
+ },
  "implicit_geometry_kernel.blade.reference_axis_frames": {
   "kind": "function",
-  "signature": "(geo, zs: 'Sequence[float]', *, h: 'float | None' = None) -> 'AxisFrames'"
+  "signature": "(geo, zs: 'Sequence[float]', *, h: 'float | None' = None, frame: 'Optional[str]' = None) -> 'AxisFrames'"
  },
  "implicit_geometry_kernel.blade.refine_section_samples": {
   "kind": "function",

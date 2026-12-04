@@ -2,7 +2,7 @@
 
 WX-Y-Z-NR tokens and the web-count assemble cascade.
 
-↑ [examples](../README.md) · [docs/catalogue](../../docs/catalogue/README.md)
+↑ [examples](../README.md) · [docs/catalogue](../../docs/u/U7_packages/catalogue.md)
 
 | # | Folder | API |
 |---|---|---|

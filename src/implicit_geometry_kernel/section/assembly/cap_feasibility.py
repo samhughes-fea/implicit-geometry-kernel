@@ -187,7 +187,7 @@ def cap_feasibility_clamp(
 
     Returns ``(x_lo_eff, x_hi_eff, cap_h_upper_eff, cap_h_lower_eff, info)``.
     ``info["camber_xy"]`` holds sampled cavity-midline points for the cap split
-    (solids / properties only — not shell midlines; see ``docs/section/bug_log.md``).
+    (solids / properties only — not shell midlines; see ``docs/d/D7_bug_log/section.md``).
 
     Default ``n_samples`` is derived from band width so the clip polyline's
     chord-approximation stays within :data:`CAMBER_CLIP_DEV_BUDGET_M`.

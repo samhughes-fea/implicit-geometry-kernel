@@ -2,7 +2,7 @@
 
 Span loft, airfoils, queries, catalogue concepts, and published blades.
 
-↑ [examples](../README.md) · [docs/blade](../../docs/blade/README.md)
+↑ [examples](../README.md) · [docs/blade](../../docs/u/U7_packages/blade.md)
 
 | # | Folder | API |
 |---|---|---|

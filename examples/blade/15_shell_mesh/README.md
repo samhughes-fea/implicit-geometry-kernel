@@ -91,7 +91,7 @@ is one to two fine edges long: with `region_h` much finer than the span
 spacing, add a `refine` window there (BG-034). A bay between two close events
 stays short.
 
-Known limits are in the [blade bug log](../../../docs/blade/bug_log.md): a
+Known limits are in the [blade bug log](../../../docs/d/D7_bug_log/blade.md): a
 region that runs out at a point (a cap end at the tip) is a thin wedge and so
 is its fan; the IEA 15 blunt trailing edge near 16 % span folds in the section
 geometry (BG-035, SG-030). The Gmsh strips and triangle rib fills in

@@ -41,11 +41,11 @@ sphinx-build -W -b html docs docs/_build/html   # with the [docs] extra
 - **Golden numbers.** A refactor leaves `tests/golden/*.json` unchanged. A change
   that moves geometry on purpose runs `python scripts/snapshots.py --update` and
   says why in `CHANGELOG.md`.
-- **Public API.** See [API stability](docs/conventions/api/STABILITY.md). Adding a
+- **Public API.** See [API stability](docs/u/U5_stability.md). Adding a
   public name is fine; removing or changing one needs a release of
   `DeprecationWarning` first.
 - **Versions and tags.** Releases stay on `0.9.x`. Follow
-  [releasing standard](https://github.com/samhughes-fea/repository-guidelines/blob/main/standards/releasing.md) and the [kernel release notes](docs/conventions/RELEASING.md): the release PR bumps
+  [releasing standard](https://github.com/samhughes-fea/repository-guidelines/blob/main/standards/releasing.md) and the [kernel release notes](docs/d/D4_releases.md): the release PR bumps
   `__version__` and the changelog heading; merging it makes the tag and the
   GitHub release (`release.yml`).
 - **Plan doc.** Update the status in `docs/internal/REFACTOR_PLAN.md` in the same
@@ -58,12 +58,12 @@ sphinx-build -W -b html docs docs/_build/html   # with the [docs] extra
 - **Figures.** Example PNGs are committed and shown in the example READMEs. Font
   rendering differs between machines, so commit a regenerated PNG only when the
   example's subject changed. Mesh exports (STL, OBJ, VTK) are not committed.
-- **Types.** Follow the [typing roadmap](docs/conventions/TYPING.md); a package
+- **Types.** Follow the [typing roadmap](docs/d/D2_contributing/typing.md); a package
   never moves down a level.
 - **Docs.** The manual is the Markdown under `docs/`; the API reference is built
   from docstrings (NumPy style). Keep both building with `-W`.
 
 ## Bugs
 
-Log geometry defects in `docs/section/bug_log.md` or `docs/blade/bug_log.md`
+Log geometry defects in `docs/d/D7_bug_log/section.md` or `docs/d/D7_bug_log/blade.md`
 with symptom, root cause, fix and the test that checks it.

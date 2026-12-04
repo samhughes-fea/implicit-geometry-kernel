@@ -19,4 +19,4 @@ with the commit SHA; the same hand run finishes a release whose tag was made but
 whose GitHub release or upload failed. Each push to `main` is checked commit by
 commit, so a release PR is found whether it is the head of the push or not, and
 there is no workflow-wide concurrency group that could cancel a waiting release
-run (22 Nov review). Rules and steps: [Tags and releases](../conventions/RELEASING.md).
+run (22 Nov review). Rules and steps: [Tags and releases](../d/D4_releases.md).

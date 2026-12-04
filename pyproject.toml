@@ -82,7 +82,7 @@ module = [
 ]
 disable_error_code = ["misc", "attr-defined", "return-value", "has-type"]
 
-# Level 2 (docs/conventions/TYPING.md): bodies of unannotated functions are
+# Level 2 (docs/d/D2_contributing/typing.md): bodies of unannotated functions are
 # type-checked and stale ignores are errors.
 [[tool.mypy.overrides]]
 module = [
@@ -98,7 +98,7 @@ module = [
 check_untyped_defs = true
 warn_unused_ignores = true
 
-# Typing roadmap (docs/conventions/TYPING.md): packages move here once every
+# Typing roadmap (docs/d/D2_contributing/typing.md): packages move here once every
 # function is annotated. Next: sdf, then mesh.
 [[tool.mypy.overrides]]
 module = [

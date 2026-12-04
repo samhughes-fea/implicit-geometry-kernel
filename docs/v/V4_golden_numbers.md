@@ -32,7 +32,7 @@ results differ slightly between platforms and between versions of NumPy and GEOS
 these bounds absorb that and nothing larger. Strings, counts and labels must match
 exactly. In `api.json` a new name is allowed; a removed name or a changed
 signature fails, and needs a deprecation first
-([API stability](../conventions/api/STABILITY.md)).
+([API stability](../u/U5_stability.md)).
 
 The shell mesh is not in the golden files: it is pinned by its invariants and
 quality ([V3](V3_mesh_convergence.md)), which tolerate a node moving along the

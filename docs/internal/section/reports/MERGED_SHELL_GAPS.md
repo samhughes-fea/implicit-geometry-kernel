@@ -11,7 +11,7 @@ Characterization: [`tests/test_shell_graph_gaps.py`](../../../../tests/test_shel
 
 Fixture unless noted: 2D-F, `z = 4` m, NACA 0024→0018, chord 1.6 m, skin 3 mm, cap 8 mm, webs 2 mm at chord fractions `(0.18, 0.48)`.
 
-↑ [`geometry_to_mesh`](../../../section/guides/geometry_to_mesh.md)
+↑ [`geometry_to_mesh`](../../../u/U3_how_to/geometry_to_mesh.md)
 
 ## Summary
 

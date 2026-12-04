@@ -14,13 +14,13 @@
 The kernel is not on PyPI. Install a release tag from GitHub and pin it:
 
 ```bash
-pip install "implicit-geometry-kernel @ git+https://github.com/samhughes-fea/implicit-geometry-kernel@v0.9.5"
+pip install "implicit-geometry-kernel @ git+https://github.com/samhughes-fea/implicit-geometry-kernel@v0.9.7"
 ```
 
 A package that depends on the kernel pins the same way in its `pyproject.toml`.
 As a git submodule, pin a tag, not a branch. Releases stay on 0.9.x
 ([decision 0008](../decisions/0008-versioning.md)); every 0.9.x release keeps the
-public API or deprecates for one release first ([U5](../conventions/api/STABILITY.md)).
+public API or deprecates for one release first ([U5](U5_stability.md)).
 
 ## Optional extras
 
@@ -36,7 +36,7 @@ public API or deprecates for one release first ([U5](../conventions/api/STABILIT
 | `dev` | SciPy, Matplotlib, pytest, Hypothesis, ruff, mypy, … | Contributing |
 
 ```bash
-pip install "implicit-geometry-kernel[plots,splines] @ git+https://github.com/samhughes-fea/implicit-geometry-kernel@v0.9.5"
+pip install "implicit-geometry-kernel[plots,splines] @ git+https://github.com/samhughes-fea/implicit-geometry-kernel@v0.9.7"
 ```
 
 ## GEOS

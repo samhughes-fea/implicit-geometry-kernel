@@ -6,7 +6,7 @@ web positions for LC / LE / PA. Tokens: `implicit_geometry_kernel.catalogue`.
 **Import:** `implicit_geometry_kernel.blade.concepts` (also re-exported from `.blade`).
 
 ↑ [blade](../README.md) ·
-[taxonomy](../../../../docs/blade/concepts/taxonomy.md) ·
+[taxonomy](../../../../docs/u/U10_blade_concepts/taxonomy.md) ·
 [example](../../../../examples/blade/09_blade_concepts/) ·
 [tests](../../../../tests/blade/concepts/)
 

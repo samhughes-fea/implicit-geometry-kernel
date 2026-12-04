@@ -42,7 +42,7 @@ Area integration samples the same wall solids as SDF occupancy on an adaptive
 tree (`max_depth=7`, thin-band refine). It converges to the boundary integral as
 the tree is refined; residual offset is quadrature, not a different definition.
 
-Frame **S′** ([frames](../../../docs/frames/README.md)) takes a geometric centroid
+Frame **S′** ([frames](../../../docs/u/U7_packages/frames.md)) takes a geometric centroid
 as origin. It does not compute one. Enclosed-bay / cell polygons are a different
 domain and are not a shear centre.
 

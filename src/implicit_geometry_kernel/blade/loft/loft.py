@@ -84,7 +84,7 @@ class BladeGeometry(LoftCutMixin, LoftFieldsMixin, LoftLayoutMixin):
     ``section_at(z)`` returns a frozen ``SectionCut`` (``walls``, ``cells``);
     ``cut.shell_graph()`` derives the loftable graph. That is not
     ``SectionGeometryResult`` (the gated station product). Object graph:
-    ``docs/blade/README.md`` (In-memory objects; Loft cut versus station result).
+    ``docs/u/U7_packages/blade.md`` (In-memory objects; Loft cut versus station result).
 
     Parameters
     ----------

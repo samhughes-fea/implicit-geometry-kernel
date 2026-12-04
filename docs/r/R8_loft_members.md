@@ -85,7 +85,7 @@ k = \max\Big(1,\ \max_i \frac{t_i^{\min}}{t_i}\Big)\,(1 + 10^{-9}) \quad (k > 1)
 where the factor $1 + 10^{-9}$ keeps the scaled walls strictly above the minima. The
 chord, the thicknesses, the web offsets and every metre-valued field of the layout
 (`web_stations_m`, `web_axes_m` and a fixed cap half-width) are scaled; before the
-fix of [BG-058](../blade/bug_log.md#bg-058) the layout's own fields were not, and
+fix of [BG-058](../d/D7_bug_log/blade.md#bg-058) the layout's own fields were not, and
 landed at $1/k$ of their value.
 
 ### 3.3 Tilted webs
@@ -104,7 +104,7 @@ r(\xi, \eta) = (\xi - f)\cos\theta - (\eta - \eta_0)\sin\theta = 0,
 where $\mathbf{d}$ is the direction from the pressure end towards the suction end.
 A positive tilt therefore puts the pressure foot aft of the suction foot
 (a code comment that said the opposite was corrected,
-[BG-061](../blade/bug_log.md#bg-061)). The pivot is on the chord line,
+[BG-061](../d/D7_bug_log/blade.md#bg-061)). The pivot is on the chord line,
 $\eta_0 = 0$ (`web_tilt_anchor="chord"`), or on one surface, $\eta_0 = \eta_u(f)$ or
 $\eta_l(f)$, which keeps that foot at $f$. Since (R8.1) scales both axes by $c$ and
 rotates, the angle is the same in the cut.
@@ -164,7 +164,7 @@ traversed from the leading edge on the pressure side, its negative on the suctio
 side. The shift is $f' - f = (t_s + h/2)\,\nu_\xi / c$, of the order of
 $(t_s + h/2)\,\eta'(f)/c$. The side fixes the sense without a reference point,
 which also holds where a pressure surface lies above the chord line (an earlier test
-against $(c/2, 0)$ did not, [BG-059](../blade/bug_log.md#bg-059)).
+against $(c/2, 0)$ did not, [BG-059](../d/D7_bug_log/blade.md#bg-059)).
 
 ### 3.6 Members and forced stations
 
@@ -350,7 +350,7 @@ $d\cos(\pi/N)$ on a regular $N$-gon, against $d$ for an exact offset (R6.2): the
 error is second order in the turning angle, so it vanishes as the sampling is
 refined except at true corners such as a sharp TE. One sign per ring is right at
 every vertex; an earlier test against the vertex mean failed on thin cambered
-sections ([BG-060](../blade/bug_log.md#bg-060)).
+sections ([BG-060](../d/D7_bug_log/blade.md#bg-060)).
 
 ### 3.10 Surface tensors, parallel surfaces and Gauss–Bonnet
 

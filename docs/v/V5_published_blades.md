@@ -67,7 +67,7 @@ blade and the DOE RM1 tidal rotor at the default size. Their committed figures a
 evidence that the products build on real blades, not that they are accurate:
 accuracy is V1 to V3. The blade 15
 meshes use the ruled-strip mesher; its station nodes are on the skin mid ring since
-[BG-065](../blade/bug_log.md#bg-065) was fixed.
+[BG-065](../d/D7_bug_log/blade.md#bg-065) was fixed.
 
 ## 4. How it runs
 
@@ -83,7 +83,7 @@ committed and are regenerated when the subject of an example changes.
 
 - **Published structural results.** The catalogue also holds published section
   properties and blade masses, but those depend on materials, which are outside
-  the kernel ([SCOPE](../project/scope.md)). They validate the packages built on
+  the kernel ([SCOPE](../u/U0_introduction/scope.md)). They validate the packages built on
   the kernel.
 - **Sector-layup inputs** (SNL 61.5, RM1 sector files and others) are not read by
   these examples yet.

@@ -21,13 +21,13 @@ checks it, and each V document links back.
 ## Findings
 
 Writing V found three defects, logged in the
-[blade bug log](../blade/bug_log.md) and fixed in a separate pull request:
+[blade bug log](../d/D7_bug_log/blade.md) and fixed in a separate pull request:
 
-- [BG-063](../blade/bug_log.md#bg-063): the `sheet_intersection` health detector
+- [BG-063](../d/D7_bug_log/blade.md#bg-063): the `sheet_intersection` health detector
   reports crossings that are not there, and never runs on a partition mesh.
-- [BG-064](../blade/bug_log.md#bg-064): the `mid_surface_fold` detector flags the
+- [BG-064](../d/D7_bug_log/blade.md#bg-064): the `mid_surface_fold` detector flags the
   trailing-edge ridge.
-- [BG-065](../blade/bug_log.md#bg-065): the ruled-strip mesher, the default for
+- [BG-065](../d/D7_bug_log/blade.md#bg-065): the ruled-strip mesher, the default for
   `shell_mesh(geo)`, put nose nodes off the skin mid-surface, and its geometric
   error did not fall with $h$.
 

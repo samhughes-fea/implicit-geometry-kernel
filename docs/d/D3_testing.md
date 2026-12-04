@@ -38,7 +38,7 @@ squash-merged, so the title becomes the commit
 
 ## 3. Running the checks locally
 
-From [CONTRIBUTING](../project/contributing.md), in the order CI runs them:
+From [CONTRIBUTING](D2_contributing.md), in the order CI runs them:
 
 ```bash
 ruff check src tests examples scripts

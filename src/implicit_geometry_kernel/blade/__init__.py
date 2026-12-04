@@ -9,6 +9,7 @@ from implicit_geometry_kernel.blade.concepts import (
 )
 from implicit_geometry_kernel.blade.cut import CellPolygon, SectionCut, SectionWall
 from implicit_geometry_kernel.blade.geometric import GeometricIntegrals, geometric_integrals
+from implicit_geometry_kernel.blade.outline import OmlArea, chord_point, oml_area
 from implicit_geometry_kernel.blade.loft import (
     BladeGeometry,
     LockedLoftPlan,
@@ -190,6 +191,9 @@ __all__ = [
     "tip_closure_polygons",
     "sample_region_polylines",
     "geometric_integrals",
+    "OmlArea",
+    "chord_point",
+    "oml_area",
     "section_at",
     "shared_loft_names",
     "signatures_compatible",

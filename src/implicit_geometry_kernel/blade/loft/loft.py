@@ -502,7 +502,7 @@ class BladeGeometry(LoftCutMixin, LoftFieldsMixin, LoftLayoutMixin):
 
         The outer shape (stations, chord, twist, pitch axis, prebend and sweep) is the
         file's, read by
-        :func:`~implicit_geometry_kernel.blade.windio_blade.read_windio_outer_shape`,
+        :func:`~implicit_geometry_kernel.blade.read_windio_outer_shape`,
         with windIO's twist taken as the kernel's theta (``twist_sense="nose_down"``).
 
         With no ``concept`` the structure is the file's too: layout, web feet and cap

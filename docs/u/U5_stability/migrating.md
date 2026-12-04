@@ -140,7 +140,7 @@ returns the old `{"outer_shape_bem": ...}` block. In 0.9.10 the default becomes
 `version="2.0"`, a whole windIO 2.0 document (`windIO_version`, `airfoils` with
 coordinates, `components.blade.reference_axis` and `outer_shape`) that
 `read_windio_outer_shape` and `BladeGeometry.from_windio` read back
-([decision 0027](decisions/0027-windio-reader-in-the-library.md)), and `version="1"`
+([decision 0027](../../decisions/0027-windio-reader-in-the-library.md)), and `version="1"`
 goes. Pass `version="2.0"` to move now. A blade read from windIO used to be built by
 example 08's `load_windio` with its twist mirrored (BG-071); build it with
 `BladeGeometry.from_windio` instead.

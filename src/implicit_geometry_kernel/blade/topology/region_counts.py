@@ -23,7 +23,7 @@ from typing import Mapping, Sequence
 
 import numpy as np
 
-from implicit_geometry_kernel.blade.topology.sizing import EPS_OVER_C, KAPPA_FLOOR, KAPPA_WINDOW, window_kappa
+from implicit_geometry_kernel.blade.topology.sizing import edge_measure, graded_edge
 from implicit_geometry_kernel.blade.topology.template import ShellTopologyTemplate
 
 
@@ -83,23 +83,6 @@ class CountDecision:
     previous: int
     count: int
     reason: str
-
-
-def _sagitta_edge(pts: np.ndarray, chord: float) -> float:
-    """Edge the region's own polyline can carry at ``EPS_OVER_C`` of chord. Infinite when the curve is flat.
-
-    The curvature is the tangent turn over ``KAPPA_WINDOW`` of chord, as in the
-    partition mesher, so a dense polyline on the mid ring (BG-065) gives the
-    ring's own curvature and a single kinked vertex does not shrink the edge.
-    """
-    pts = np.asarray(pts, float)
-    if len(pts) < 3 or chord <= 0.0:
-        return math.inf
-    kap = window_kappa(pts, KAPPA_WINDOW * float(chord))
-    k = float(np.max(kap)) if len(kap) else 0.0
-    if k <= KAPPA_FLOOR:
-        return math.inf
-    return math.sqrt(8.0 * EPS_OVER_C * float(chord) / k)
 
 
 def _fan_edges(length: float, bay: float) -> int:
@@ -205,15 +188,26 @@ def _station_sizes(h: float | Sequence[float], n: int) -> list[float]:
 
 def _region_target(name: str, pts: np.ndarray, ceiling: float, chord: float | None,
                    overrides: Mapping[str, float], webs: set[str]) -> tuple[float, str]:
-    """``(edge, where it came from)``. Webs take the ceiling. Skin takes the tighter of the ceiling and the sagitta."""
+    """``(edge, where it came from)``: the region's mean edge.
+
+    Webs take the ceiling. Skin takes :func:`graded_edge`: the ceiling, or the
+    sagitta edge where shorter, graded along the region, so a nose or a
+    trailing-edge corner refines its neighbourhood and not the whole region
+    (#175). The mean edge is the region's length over its edge measure.
+    """
     if name in overrides:
         return overrides[name], "region_h"
     if name in webs or chord is None:
         return ceiling, "ceiling"
-    sag = _sagitta_edge(pts, chord)
-    if sag < ceiling:
-        return sag, "sagitta"
-    return ceiling, "ceiling"
+    pts = np.asarray(pts, float)
+    length = _length(pts)
+    if len(pts) < 3 or length <= 0.0:
+        return ceiling, "ceiling"
+    measure = float(edge_measure(pts, ceiling, chord)[-1])
+    if measure <= 0.0:
+        return ceiling, "ceiling"
+    graded = float(np.min(graded_edge(pts, ceiling, chord)))
+    return min(ceiling, length / measure), ("sagitta" if graded < ceiling * (1.0 - 1e-12) else "ceiling")
 
 
 def region_counts(templates: Sequence[ShellTopologyTemplate],
@@ -230,7 +224,8 @@ def region_counts(templates: Sequence[ShellTopologyTemplate],
     one edge per station when the target follows the local chord. ``region_h``
     overrides it for named regions (``{"le_su": 0.02, "le_pr": 0.02}`` refines
     the leading edge). A skin region with ``chords`` given uses the smaller of
-    that ceiling and the sagitta of its own polyline. Webs stay on the ceiling.
+    that ceiling and the sagitta edge, graded along the region
+    (:func:`graded_edge`). Webs stay on the ceiling.
     Every region has at least ``minimum`` nodes. Stations where a region exists
     without a gap share one edge count, the most that run asks for. A shorter
     station keeps it and is logged ``block``; a station that asked for it is

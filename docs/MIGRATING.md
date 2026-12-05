@@ -142,8 +142,11 @@ gets a `trailing_edge_closure` partition on an aft-facing face, or a
 `trailing_edge_bond` branch (`ShellRun.node_thickness_m`) from the ring's
 trailing-edge vertex to the outer mould line, and `available_depth_m` on the two
 trailing-edge skin runs. `trailing_edge_depth=` sets the stack depths the measures
-use (default: the skin gauges). The partition mesher refuses such a blade until
-plan TE3. The default, `"pinch"`, is today's shell graph. It becomes `"medial"` in
+use (default: the skin gauges). The partition mesher meshes such a blade (plan
+TE3, [R9](r/R9_shell_mesh.md) Section 3.17): the closure as skin elements with a
+row of triangles where it ends, the bond as elements of the new surface
+`trailing_edge_bond`, each with its own thickness; the ruled-strip mesher refuses
+it. The default, `"pinch"`, is today's shell graph. It becomes `"medial"` in
 the release after plan TE5, which this page will name, with a
 `DeprecationWarning` for one release before it; golden numbers move with that flip.
 

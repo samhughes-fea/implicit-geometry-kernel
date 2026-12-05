@@ -22,7 +22,7 @@ import numpy as np
 
 from implicit_geometry_kernel.blade.skeleton import run_t
 
-_SHEETS = ("skin", "web", "stringer")
+_SHEETS = ("skin", "web", "stringer", "trailing_edge_bond")
 
 
 def _runs(graph) -> dict[str, np.ndarray]:

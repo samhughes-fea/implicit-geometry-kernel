@@ -1,6 +1,6 @@
 # tests/blade
 
-↑ [tests](../README.md) · [docs](../../docs/blade/README.md) ·
+↑ [tests](../README.md) · [docs](../../docs/u/U7_packages/blade.md) ·
 [examples](../../examples/blade/README.md)
 
 `pytest tests/blade -q`

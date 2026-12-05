@@ -62,17 +62,15 @@ def shell_mesh(geo, *, h: float, zs: Sequence[float] | None = None,
     and raises :class:`~implicit_geometry_kernel.mesh.shell.invariants.ShellMeshInvariantError`
     on any violation.
 
-    Raises
-    ------
-    PartitionMeshError
-        Where the partition mesher cannot mesh the blade.
-
     ``method`` is ``"partition"``; ``"auto"`` is accepted as the same mesher.
 
     .. versionchanged:: 0.9.9
         ``h`` is required, ``method="ruled"`` is refused, and ``n_span``,
         ``h_over_c``, ``n_chord``, ``region_h`` and ``refine`` are gone with the
         ruled-strip mesher (deprecated in 0.9.7).
+
+    Where the partition mesher cannot mesh the blade it raises
+    ``implicit_geometry_kernel.mesh.shell.partition_mesh.PartitionMeshError``.
     """
     from implicit_geometry_kernel.mesh.shell.partition_mesh import partition_mesh
 

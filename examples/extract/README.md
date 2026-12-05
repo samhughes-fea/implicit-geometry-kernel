@@ -2,7 +2,7 @@
 
 In-plane zero loops and feature curves (polylines, not meshes).
 
-↑ [examples](../README.md) · [docs/extract](../../docs/extract/README.md)
+↑ [examples](../README.md) · [docs/extract](../../docs/u/U7_packages/extract.md)
 
 | # | Folder | API |
 |---|---|---|

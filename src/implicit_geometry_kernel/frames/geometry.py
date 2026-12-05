@@ -44,7 +44,7 @@ def naca_to_zero_twist_pitch_axis_station_frame(
         Section chord [m].
     pitch_axis : float, optional
         Pitch-axis position as a fraction of chord from the LE
-        (default :data:`PITCH_AXIS_DEFAULT`).
+        (default ``PITCH_AXIS_DEFAULT``).
     """
     f = _pitch_axis(pitch_axis)
     v = np.asarray(verts_naca, dtype=np.float64)

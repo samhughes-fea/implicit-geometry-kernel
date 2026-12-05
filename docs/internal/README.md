@@ -6,7 +6,7 @@
 
 K5 home for architecture reports and long-form maintainer records. Package
 bug logs stay at `docs/<pkg>/bug_log.md` (see
-[DOCUMENTATION_STANDARDS](../conventions/DOCUMENTATION_STANDARDS.md)).
+[DOCUMENTATION_STANDARDS](../d/D2_contributing/documentation_standards.md)).
 
 | Topic | Page |
 |---|---|
@@ -16,5 +16,5 @@ bug logs stay at `docs/<pkg>/bug_log.md` (see
 | Blade structure probes | [blade/reports/STRUCTURE_PROBES.md](blade/reports/STRUCTURE_PROBES.md) |
 | Graphify EXTRACTED | [blade/reports/GRAPHIFY_EXTRACTED_NEXT.md](blade/reports/GRAPHIFY_EXTRACTED_NEXT.md) |
 
-Old paths under `docs/section/reports/` and `docs/blade/reports/` are stubs that
+Old paths under `docs/internal/section/reports/` and `docs/u/U7_packages/blade.mdreports/` are stubs that
 point here.

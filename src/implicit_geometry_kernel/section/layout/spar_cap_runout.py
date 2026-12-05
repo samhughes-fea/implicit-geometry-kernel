@@ -249,7 +249,7 @@ def apply_spar_cap_runout(
     capless = layout_without_spar_caps(layout)
     logger.warning(
         "[Station %d] spar cap runs out: %s. Terminating the cap and building %s "
-        "instead of %s -- every web is kept. See docs/section/bug_log.md.",
+        "instead of %s -- every web is kept. See docs/d/D7_bug_log/section.md.",
         int(station_idx),
         "; ".join(reasons),
         getattr(capless, "key", capless),

@@ -32,7 +32,7 @@ shape-preserving PCHIP for authored laws, linear for tabulated inputs, and a
 leave-one-out check that refuses or falls back when stations are too sparse.
 *Theory.* [R3](../r/R3_span_laws.md), (R3.4)–(R3.13). *Pull requests.* #100 (opt-in),
 #113 (the `auto` default). *Validation.* [V1, Section 3.3](../v/V1_analytic_checks.md);
-on real blades, no overshoot ([V5](../v/V5_reference_blades.md)).
+on real blades, no overshoot ([V5](../v/V5_published_blades.md)).
 
 ## FD-002
 

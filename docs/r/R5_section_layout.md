@@ -113,7 +113,7 @@ edge:
 \end{equation*}
 
 The two-web pair is a fixed legacy choice; three or more webs divide the chord
-evenly. A layout from a reference blade or from windIO gives its own stations
+evenly. A layout from a published blade or from windIO gives its own stations
 instead.
 
 ### 3.4 Wall fields

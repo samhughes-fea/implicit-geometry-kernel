@@ -1,0 +1,23 @@
+[
+  {
+    "name": "shell-fem",
+    "repo": "samhughes-fea/shell-fem",
+    "ref": "main",
+    "setup": "sudo apt-get update && sudo apt-get install -y calculix-ccx libglu1-mesa && pip install scipy pytest gmsh matplotlib -r consumer/requirements/suite.txt",
+    "pytest": "--durations=10"
+  },
+  {
+    "name": "anisotropic-section-model",
+    "repo": "samhughes-fea/anisotropic-section-model",
+    "ref": "main",
+    "setup": "pip install scipy matplotlib pyyaml pytest -r consumer/requirements/suite.txt",
+    "pytest": "--durations=10"
+  },
+  {
+    "name": "1d-fem",
+    "repo": "samhughes-fea/1d-fem",
+    "ref": "main",
+    "setup": "pip install -r consumer/requirements/ci.txt -r consumer/requirements/sections.txt",
+    "pytest": "tests -n auto --durations=10"
+  }
+]

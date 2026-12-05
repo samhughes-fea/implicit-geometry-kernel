@@ -10,8 +10,8 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def _catalogue():
-    env = os.environ.get("REFERENCE_BLADES_DIR")
-    roots = ([Path(env)] if env else []) + [ROOT / "reference_blades", ROOT.parent / "reference-blades"]
+    env = os.environ.get("PRIVATE_DATA_DIR")
+    roots = ([Path(env)] if env else []) + [ROOT / "private_data"]
     for path in roots:
         if (path / "wind" / "iea15" / "IEA-15-240-RWT.yaml").is_file():
             return path
@@ -23,11 +23,11 @@ def _yaml():
     return root / "wind" / "iea15" / "IEA-15-240-RWT.yaml"
 
 
-@pytest.mark.skipif(_catalogue() is None, reason="reference-blades catalogue not cloned")
+@pytest.mark.skipif(_catalogue() is None, reason="private blade data not cloned")
 def test_iea15_cap_stays_outside_the_webs_near_the_tip():
     import runpy
 
-    ns = runpy.run_path(str(ROOT / "examples" / "blade" / "08_reference_blades" / "reference_blades.py"))
+    ns = runpy.run_path(str(ROOT / "examples" / "blade" / "08_published_blades" / "published_blades.py"))
     _name, geo, _z = ns["load_windio"](_yaml())
     # The arc grid's last web sample is near 112.2 m. Past it the section still
     # places the arcs, and the anchors have to follow or the cap passes the web.

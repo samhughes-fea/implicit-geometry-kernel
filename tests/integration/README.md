@@ -1,6 +1,6 @@
 # tests/integration
 
-↑ [tests](../README.md) · [docs](../../docs/integration/README.md)
+↑ [tests](../README.md) · [docs](../../docs/u/U7_packages/integration.md)
 
 `pytest tests/integration -q`
 

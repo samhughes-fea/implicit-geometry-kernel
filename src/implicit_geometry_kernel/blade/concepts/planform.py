@@ -76,7 +76,7 @@ def write_windio(geo: BladeGeometry, version: str | None = None) -> dict[str, An
         ``reference_axis`` (``x`` prebend, ``y`` sweep, ``z``) and ``outer_shape``
         (chord, twist as the kernel's theta, ``section_offset_y`` and the aerofoil at
         each station), and the aerofoil coordinates in ``airfoils``.
-        :func:`~implicit_geometry_kernel.blade.windio_blade.read_windio_outer_shape`
+        :func:`~implicit_geometry_kernel.blade.read_windio_outer_shape`
         reads it back. ``"1"`` writes the old windIO 1.x-style ``outer_shape_bem``
         block. Leaving ``version`` out writes ``"1"`` with a ``DeprecationWarning``:
         the default becomes ``"2.0"`` in 0.9.10 and ``"1"`` goes then (decision 0027).

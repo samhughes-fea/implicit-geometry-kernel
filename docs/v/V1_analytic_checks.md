@@ -232,4 +232,4 @@ Refinement of whole meshes is in [V3](V3_mesh_convergence.md).
 - **Platform drift.** The asserted bounds are absolute. A regression smaller than
   the gap between measured and asserted would pass V1; the
   [golden numbers](V4_golden_numbers.md) pin outputs to $10^{-9}$ relative.
-- **Real blades.** [V5](V5_reference_blades.md).
+- **Real blades.** [V5](V5_published_blades.md).

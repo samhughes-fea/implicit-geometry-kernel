@@ -2,7 +2,7 @@
 
 Members on the lofted shell graph: a station-plane rib and a partial-span stringer.
 
-↑ [examples](../README.md) · [docs/structure](../../docs/structure/README.md)
+↑ [examples](../README.md) · [docs/structure](../../docs/u/U7_packages/structure.md)
 
 | # | Folder | API |
 |---|---|---|

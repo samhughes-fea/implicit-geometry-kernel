@@ -1,0 +1,10 @@
+# Linters, pinned on purpose (the development guidelines' ci standard): a new
+# rule set is a deliberate change, so Dependabot leaves ruff alone.
+ruff==0.17.4
+mypy==2.4.1
+# What mypy needs to import, so the types it checks are real (the ci standard);
+# the same pins as requirements/ci.txt on the newest Python.
+numpy==2.5.5
+numba==0.68.1
+scipy==1.18.1
+contourpy==1.4.0

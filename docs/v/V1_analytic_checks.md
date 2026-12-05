@@ -16,7 +16,7 @@ Each R document has one checks example under `examples/`. The script computes ev
 check, prints the measured error, asserts a bound and draws the R document's figure.
 The `examples` job of [tests.yml](../../.github/workflows/tests.yml) runs every
 example script on every pull request and on `main`
-(`python scripts/run_examples.py`), so a failed assertion fails CI. Checks that need
+(`python examples/run_all.py`), so a failed assertion fails CI. Checks that need
 many cases, or random ones, are unit tests in the `pytest` job.
 
 The columns of the tables below are:

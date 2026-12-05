@@ -1,8 +1,8 @@
 """Run every example and demo script headless and report the ones that fail.
 
-    python scripts/run_examples.py            # all scripts (blade/09 --smoke)
-    python scripts/run_examples.py --full     # blade/09 every catalogue key
-    python scripts/run_examples.py --timeout 300
+    python examples/run_all.py            # all scripts (blade/09 --smoke)
+    python examples/run_all.py --full     # blade/09 every catalogue key
+    python examples/run_all.py --timeout 300
 
 Scripts listed in SKIP are known to be broken or too slow for CI; each says why.
 """
@@ -36,7 +36,7 @@ SLOW = {
 }
 # Imported modules and command-line tools (compare_studies.py diffs two figure
 # folders given on the command line), not examples to run on their own.
-HELPERS = {"_ensure_repo_path.py", "_plot_debug.py", "_taxonomy_cases.py", "cell_wall_loops_case_payload.py",
+HELPERS = {"run_all.py", "_ensure_repo_path.py", "_plot_debug.py", "_taxonomy_cases.py", "cell_wall_loops_case_payload.py",
            "feature_flythrough_specs.py", "compare_studies.py"}
 
 

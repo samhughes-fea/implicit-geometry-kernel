@@ -26,7 +26,11 @@ jobs:
         run: |
           python -m pip install "shapely==2.2.0"
       - name: Install package with docs extra
-        run: pip install -c requirements/ci.txt -e ".[docs]"
+        run: pip install -c requirements/ci.txt -e ".[docs]" interrogate
+      - name: Relative links in the Markdown resolve
+        run: python scripts/check_links.py
+      - name: Docstring coverage
+        run: interrogate src/implicit_geometry_kernel
       - name: Tracker page from GitHub Issues
         # Rewrites docs/d/D10_tracker.md; keeps the committed page if GitHub cannot be reached.
         env:

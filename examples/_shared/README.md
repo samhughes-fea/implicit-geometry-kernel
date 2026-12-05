@@ -6,7 +6,7 @@ Plot helpers for numbered examples (`draw_cut` solids, `draw_shell` conformal sk
 
 ↑ [examples](../README.md)
 
-Not a runnable example. `scripts/run_examples.py` skips this folder.
+Not a runnable example. `examples/run_all.py` skips this folder.
 
 ## Figures
 

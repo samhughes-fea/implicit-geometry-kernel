@@ -23,8 +23,9 @@ It is meshed at $h$ = 0.12, 0.08, 0.05 and 0.03 m by both shell meshers:
 - **partition** (`method="partition"`), the (t, z) mesher of decision 0015, which
   `shell_mesh(geo, h=...)` uses by default;
 - **ruled** (`method="ruled"`), the ruled-strip mesher, which `shell_mesh(geo)` with
-  no size uses, and so does any mesh sized by `n_span`, `h_over_c`, `region_h` or
-  `refine`.
+  no size used, as did any mesh sized by `n_span`, `h_over_c`, `region_h` or
+  `refine`. It was deprecated in 0.9.7 and removed in 0.9.9. Its rows below are
+  the 0.9.7 record; the example and Figure V3.1 now run the partition mesher only.
 
 The measures are:
 
@@ -85,7 +86,7 @@ Both meshers keep every hard invariant (R9.14) at every size.
   $h$ is shorter. The volume error falls with $h$.
 - **Ruled.** Station nodes lie on the mid ring to round-off and the chord-to-arc
   height is $0.84\varepsilon$: the nose is sized by the sagitta edge at every $h$
-  tried. Before [BG-065](../blade/bug_log.md#bg-065) was fixed its nose nodes lay
+  tried. Before [BG-065](../d/D7_bug_log/blade.md#bg-065) was fixed its nose nodes lay
   up to 1.74 mm (0.12 % of the root chord) inside the ring, the height was
   $1.31\varepsilon$ at every size and the volume error stalled at
   $-3.5\times10^{-3}$. The volume error now falls to $-2.3\times10^{-3}$ but more
@@ -93,13 +94,13 @@ Both meshers keep every hard invariant (R9.14) at every size.
   blended cuts, not on the section at each $z$.
 
 ```{figure} ../../examples/blade/21_mesh_refinement/figures/mesh_refinement.png
-:alt: Left, element count against target edge for both meshers; centre, largest chord-to-arc height over epsilon, at or below 1 for both meshers; right, distance of the root station nodes from the skin mid ring, at round-off for both meshers
+:alt: Left, element count against target edge; centre, largest chord-to-arc height over epsilon, at or below 1; right, distance of the root station nodes from the skin mid ring, at round-off
 :width: 100%
 
 **Figure V3.1.** Left: element count. Centre: the realised (R9.4) at the root, rib
 and tip stations. Right: the root station's nodes at $h = 0.08$ m, distance from
-the skin mid ring against distance from the leading edge (both meshers' nodes are on
-the ring and plotted at the axis floor). Drawn by
+the skin mid ring against distance from the leading edge (the nodes are on the ring
+and plotted at the axis floor). Partition mesher only since 0.9.9. Drawn by
 `examples/blade/21_mesh_refinement/mesh_refinement.py`.
 ```
 
@@ -114,12 +115,12 @@ the ring and plotted at the axis floor). Drawn by
 
 - **`sheet_intersection`** reported 347 crossings of the two trailing-edge sheets on
   the ruled mesh, none real, and never ran on a partition mesh
-  ([BG-063](../blade/bug_log.md#bg-063)). It now tests crossings exactly (an edge of
+  ([BG-063](../d/D7_bug_log/blade.md#bg-063)). It now tests crossings exactly (an edge of
   one triangle through the interior of the other) and pairs the trailing-edge
   sheets by partition, so it runs on both meshers and finds nothing on either.
 - **`mid_surface_fold`** flagged every bay of the trailing-edge ridge, 76 hits at a
   dihedral of about $180° - \beta$ ($\beta \approx 24°$, the NACA 2418 wedge angle):
-  a corner of the geometry ([BG-064](../blade/bug_log.md#bg-064)). The ridge is now
+  a corner of the geometry ([BG-064](../d/D7_bug_log/blade.md#bg-064)). The ridge is now
   skipped; a fold anywhere else is still flagged.
 - **`edge_over_target`** flags six rib triangle edges of the partition mesh at 1.5
   to 2.05 times the target edge: the fill joins ring nodes the skin placed, so its
@@ -136,10 +137,10 @@ brackets:
 
 | Mesher | $h$ (m) | Quads $\hat{J}$ | Quads $\kappa_J$ | Triangles $\hat{J}$ | Triangles $\kappa_J$ | 8-node $\hat{J}$ | 6-node $\hat{J}$ | 6-node $\kappa_J$ |
 |---|---|---|---|---|---|---|---|---|
-| partition | 0.12 | 0.985 (1.000) | 2.58 (1.05) | 0.350 (0.81) | 3.07 (1.25) | 0.962 | 0.028 | 39.3 |
-| partition | 0.08 | 0.996 (1.000) | 3.03 (1.08) | 0.351 (0.81) | 3.03 (1.27) | 0.962 | 0.029 | 37.2 |
-| partition | 0.05 | 0.996 (1.000) | 2.30 (1.06) | 0.305 (0.83) | 3.53 (1.22) | | | |
-| partition | 0.03 | 0.996 (1.000) | 1.85 (1.05) | 0.393 (0.88) | 2.55 (1.15) | | | |
+| partition | 0.12 | 0.985 (1.000) | 2.58 (1.05) | 0.575 (0.89) | 1.78 (1.13) | 0.962 | 0.574 | 1.79 |
+| partition | 0.08 | 0.996 (1.000) | 3.03 (1.08) | 0.531 (0.93) | 1.96 (1.08) | 0.962 | 0.525 | 1.98 |
+| partition | 0.05 | 0.996 (1.000) | 2.30 (1.06) | 0.519 (0.92) | 2.01 (1.09) | | | |
+| partition | 0.03 | 0.996 (1.000) | 1.85 (1.05) | 0.576 (0.93) | 1.77 (1.09) | | | |
 | ruled | 0.12 | 0.996 (1.000) | 4.48 (1.22) | 0.573 (0.93) | 1.91 (1.08) | 0.951 | 0.573 | 1.91 |
 | ruled | 0.08 | 0.996 (1.000) | 3.00 (1.17) | 0.577 (0.94) | 1.77 (1.07) | 0.951 | 0.577 | 1.78 |
 | ruled | 0.05 | 0.996 (1.000) | 1.98 (1.04) | 0.580 (0.95) | 1.76 (1.05) | | | |
@@ -158,15 +159,14 @@ Every element of every mesh has $\hat{J} > 0$, so all pass the strict gate.
   ($\hat{J} = 0.005$, $\kappa_J = 186$).
 - **Curving the quads costs little.** The 8-node quads stay above 0.95: the
   mid-side nodes follow the surface without folding the element.
-- **Rib and tip triangles of the partition mesh** at the leading edge are the
-  weakest elements: $\hat{J} \approx 0.35$ linear, below the Verdict acceptable
-  0.5. The nose skin nodes are spaced by the sagitta edge (R9.4), far closer
-  than the fill's interior spacing $h$, so the fill joins three consecutive nose
-  nodes into a flat ear (corner angles near 15°, 15° and 147°). Curved, the two
-  short skin edges of such an ear bow outward and it falls to
-  $\hat{J} \approx 0.03$ ($\kappa_J \approx 38$): valid but nearly folded. The
-  ruled mesher's fill keeps its triangles at 0.57. This is recorded in the plan
-  (D2).
+- **Rib and tip triangles** are the weakest elements of every mesher, at
+  $\hat{J} \approx 0.52$ to 0.58. The nose skin nodes are spaced by the sagitta
+  edge (R9.4), far closer than the fill's interior spacing $h$; the fill grades
+  its interior points down to that spacing (R9.12), so the triangles at the nose
+  stay close to equilateral and curving them costs almost nothing. Before the
+  grading (plan D2) the fill joined three consecutive nose nodes into a flat ear
+  (corner angles near 15°, 15° and 147°): $\hat{J} \approx 0.35$ linear and
+  0.03 curved ($\kappa_J \approx 38$).
 
 **Thresholds.** The hard gate (R9.14) refuses only $\hat{J} \le 0$, which no
 correct mesh has. For an analysis mesh, the acceptable ranges of the Verdict
@@ -179,8 +179,9 @@ when a consumer wants them enforced:
 | Triangle (3- and 6-node) | 0.5 | 1.3 |
 | Quad (4- and 8-node) | 0.3 | 4 |
 
-The partition mesh's leading-edge rib and tip triangles miss both, and some
-quads at the nose exceed the condition bound through aspect alone, which
+Every mesher's triangles meet the $\hat{J}$ range; their worst condition
+number, 1.8 to 2.0, misses the triangle bound, and some quads at the nose
+exceed the quad bound through aspect alone, which
 (R9.4) chooses on purpose: an aspect a sagitta rule asks for is not a defect, so
 the condition bound is advice, not a gate.
 
@@ -190,14 +191,13 @@ the condition bound is advice, not a gate.
    improves with refinement.
 2. The partition mesher meets (R9.4): its nodes are on the mid-surface and its
    chords within $\varepsilon$. Its volume error falls with $h$.
-3. The ruled mesher, which `shell_mesh(geo)` uses by default, meets it too since
-   BG-065 was fixed: its station nodes are on the mid ring and its chords within
-   $\varepsilon$. Its volume error falls more slowly than the partition mesher's,
-   so a consumer that needs a converged geometry should still mesh with `h`.
+3. The ruled mesher met it too once BG-065 was fixed, with a volume error that fell
+   more slowly than the partition mesher's. It was removed in 0.9.9, so every mesh
+   is now the partition mesher's, sized by `h`.
 4. The health detectors report nothing false on a clean mesh since BG-063 and
    BG-064 were fixed.
 5. No element of any mesh folds, linear or curved (R9.21). The weakest are the
-   partition mesh's leading-edge rib and tip triangles, nearly folded when curved.
+   rib and tip triangles, at a scaled Jacobian above 0.5 in every mesh.
 
 ## 5. Checks in CI
 

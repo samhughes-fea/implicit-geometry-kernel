@@ -71,6 +71,7 @@ from implicit_geometry_kernel.blade import (
     WebMember,
     PlyDrop,
     read_planform_csv,
+    read_windio_outer_shape,
     write_windio,
     rib_face_polygons,
     section_at,
@@ -94,7 +95,7 @@ from implicit_geometry_kernel.catalogue import (
     resolve_system_type,
 )
 
-__version__ = "0.9.7"
+__version__ = "0.9.8"
 
 __all__ = [
     "Airfoil", "Anchor", "BladeConcept", "BladeGeometry", "FeatureTable", "FieldSample",
@@ -104,7 +105,7 @@ __all__ = [
     "SectionCut", "ShearWeb", "ShellGraph", "SkinRegion",
     "Station", "Stringer", "TagNode",
     "SpanwiseScheme", "TipClosure", "TransverseMember", "WebMember", "PlyDrop",
-    "read_planform_csv", "write_windio", "resolve_system_type",
+    "read_planform_csv", "read_windio_outer_shape", "write_windio", "resolve_system_type",
     "SectionSample",
     "rib_face_polygons",
     "section_at",

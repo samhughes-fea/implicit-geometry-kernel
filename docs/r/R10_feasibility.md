@@ -12,7 +12,7 @@ three reasons a web is dropped, the step-down that follows a drop, the clamp tha
 fits the caps into the cavity, the cap run-out, and the conditions under which the
 kernel raises `InfeasibleSectionGeometry` instead of building.
 
-The working guide for callers is [feasibility and drops](../section/guides/feasibility_and_drops.md).
+The working guide for callers is [feasibility and drops](../u/U3_how_to/feasibility_and_drops.md).
 
 ## 2. Definitions and assumptions
 
@@ -58,7 +58,7 @@ of zero is raised to $h^{\min}$, not removed (a capless station uses a family A
 layout). The loft avoids them for small chords by building the cut at the scale $k$
 of (R8.3). `resolve_station_layout` applies the skin floor too, before it finds the web
 anchors of Section 3.2, so the anchors are found on the skin that is built. Before
-the fix of [SG-040](../section/bug_log.md#sg-040) they were found on the skin as
+the fix of [SG-040](../d/D7_bug_log/section.md#sg-040) they were found on the skin as
 given, and a skin under $t_s^{\min}/2$ raised.
 
 ### 3.2 The intercept probe
@@ -92,7 +92,7 @@ then reported as `no_inner_skin_intercept`. The pad decides $\Delta y$; the wind
 pads by $p = \max(0.05\,T, 0.01\ \mathrm{m})$. On a 1 m NACA 0006 that is
 $\Delta y = 0.33$ mm, and cavities of 0.4 mm and deeper at $0.8c$ are found. A pad
 of 5 % of the chord, which `resolve_web_anchors` used before the fix of
-[SG-038](../section/bug_log.md#sg-038), doubles $\Delta y$ and dropped cavities of
+[SG-038](../d/D7_bug_log/section.md#sg-038), doubles $\Delta y$ and dropped cavities of
 0.4 and 0.6 mm.
 
 ### 3.3 Crossing accuracy
@@ -288,8 +288,8 @@ gate and the clamp keep the same void. A caller may raise $g$. Its second test r
 the clamp of Sections 3.6 to 3.9 at minimum gauge, on the bands the build clamps:
 per-web pads of the section's half-width, and a fixed band at its published window or
 centred on its anchor (the pitch axis, from the required `pitch_axis`, or the maximum
-thickness). Before the fixes of [SG-039](../section/bug_log.md#sg-039) and
-[SG-041](../section/bug_log.md#sg-041) the gate kept a 2 mm void with no 15 % term
+thickness). Before the fixes of [SG-039](../d/D7_bug_log/section.md#sg-039) and
+[SG-041](../d/D7_bug_log/section.md#sg-041) the gate kept a 2 mm void with no 15 % term
 and tested a fixed band at $0.5c$. The gate has no caller in the library; consumers
 call it.
 

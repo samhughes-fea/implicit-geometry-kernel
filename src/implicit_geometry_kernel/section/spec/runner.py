@@ -1,7 +1,7 @@
 """Geometry worker runner: layout resolution + section build.
 
 One lifecycle seam for the geometry stage, per
-`docs/conventions/api/API_STANDARDS.md` § Worker runners. Wraps
+`docs/d/D2_contributing/api_standards.md` § Worker runners. Wraps
 :func:`resolve_station_layout` and :func:`build_section_geometry`; both stay
 exported and remain the unit-test surface.
 
@@ -97,7 +97,7 @@ class SectionGeometry(RunnerLifecycleMixin):
         self._resolution: StationLayoutResolution | None = resolution
         self._result: SectionGeometryResult | None = None
         self._spar_cap_ply_pitch_m = spec.spar_cap_ply_pitch_m
-        self._pivot_fraction = spec.pivot_fraction
+        self._pitch_axis = spec.pitch_axis
 
     def resolve(self) -> "SectionGeometry":
         """Resolve the effective layout **without building geometry**.
@@ -137,7 +137,7 @@ class SectionGeometry(RunnerLifecycleMixin):
             else {
                 "skin_thickness": self._t_skin_gauges,
                 "spar_cap_thickness": self._t_spar,
-                "shear_web_thickness": self._t_web,
+                "shear_web_thickness": _live_web_thickness(self._t_web, resolution),
             }
         )
         spec = SectionSpec.from_kwargs(
@@ -149,7 +149,7 @@ class SectionGeometry(RunnerLifecycleMixin):
             web_indices=resolution.web_indices or None,
             web_y_coords=y,
             spar_cap_ply_pitch_m=self._spar_cap_ply_pitch_m,
-            pivot_fraction=self._pivot_fraction,
+            pitch_axis=self._pitch_axis,
         )
         opts = SectionOptions.from_kwargs(
             outputs=self._outputs,
@@ -161,6 +161,24 @@ class SectionGeometry(RunnerLifecycleMixin):
             airfoil_for_spec=self._airfoil_for_spec,
         )
         return build_section_geometry(spec, options=opts)
+
+
+def _live_web_thickness(t_web, resolution: StationLayoutResolution):
+    """The per-web thickness of the webs this station builds, in the resolution's order.
+
+    A per-web list is given for every requested web. A web left out of the
+    station (outside its span window, BG-066, or dropped by the layout
+    resolution) takes its thickness with it, so the list follows
+    ``resolution.web_indices`` (BG-070). A scalar applies to every web.
+    """
+    if not isinstance(t_web, (list, tuple)):
+        return t_web
+    indices = tuple(int(i) for i in (resolution.web_indices or ()))
+    if not indices or len(indices) == len(t_web) and indices == tuple(range(len(t_web))):
+        return t_web
+    if max(indices) >= len(t_web):
+        return t_web
+    return [t_web[i] for i in indices]
 
 
 __all__ = ["SectionGeometry"]

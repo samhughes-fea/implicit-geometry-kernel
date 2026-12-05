@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from implicit_geometry_kernel._deprecation import renamed_argument
+
 import numpy as np
 
 from .palette import REGION_FALLBACK, region_color
@@ -78,6 +80,7 @@ def rotated_naca_grid_to_section_plot_axes(
     *,
     twist_rad: float = 0.0,
     chord_m: float,
+    pitch_axis: float | None = None,
     pivot_fraction: float | None = None,
 ) -> tuple[np.ndarray, np.ndarray]:
     """Map SDF-grid ``(x_chord, y_thickness)`` → plot ``(Y_B, X_B)``.
@@ -89,7 +92,7 @@ def rotated_naca_grid_to_section_plot_axes(
     At zero twist: ``Y_B = x_chord - f_pivot * c``, ``X_B = y_thickness``.
     """
     from implicit_geometry_kernel.frames import (
-        PIVOT_FRACTION_DEFAULT,
+        PITCH_AXIS_DEFAULT,
         naca_to_twisted_pitch_axis_blade_frame,
     )
 
@@ -100,9 +103,10 @@ def rotated_naca_grid_to_section_plot_axes(
     c_m = float(chord_m)
     if not np.isfinite(c_m) or c_m <= 0.0:
         raise ValueError(f"chord_m must be positive and finite; got {chord_m!r}")
-    f_pivot = (
-        PIVOT_FRACTION_DEFAULT if pivot_fraction is None else float(pivot_fraction)
+    pitch_axis = renamed_argument(
+        "pivot_fraction", "pitch_axis", pivot_fraction, pitch_axis, where="rotated_naca_grid_to_section_plot_axes", removed_in="0.9.9"
     )
+    f_pivot = PITCH_AXIS_DEFAULT if pitch_axis is None else float(pitch_axis)
     t = float(twist_rad)
     qx = X.ravel()
     qy = Y.ravel()

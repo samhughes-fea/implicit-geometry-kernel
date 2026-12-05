@@ -1,0 +1,101 @@
+"""windIO layers placed as layer extents (decision 0028)."""
+
+import numpy as np
+import pytest
+
+from implicit_geometry_kernel import Airfoil, BladeGeometry, Station
+from implicit_geometry_kernel.blade.windio_layers import windio_layer_extents
+from implicit_geometry_kernel.mesh import apply_layer_extents, assign_layer_extents, shell_mesh
+from implicit_geometry_kernel.structure import check_layer_extents, drop_stations
+
+Z_OF_S = np.array([[0.0, 0.0], [1.0, 5.0]])
+
+
+@pytest.fixture(scope="module")
+def geo():
+    stations = [
+        Station(0.0, 1.0, Airfoil.naca4("2424"), twist=0.0, pitch_axis=0.3),
+        Station(5.0, 0.6, Airfoil.naca4("2418"), twist=0.0, pitch_axis=0.3),
+    ]
+    return BladeGeometry(stations, "2D-F-LC-0R", 0.004, spar_cap_thickness=0.02,
+                         shear_web_thickness=0.004, pitch_axis=0.3)
+
+
+def _table(grid, values):
+    return {"grid": list(grid), "values": list(values)}
+
+
+STRUCTURE = {
+    "layers": [
+        {"name": "shell_triax", "material": "glass_triax", "thickness": _table([0, 1], [0.002, 0.002]),
+         "start_nd_arc": _table([0, 1], [0.0, 0.0]), "end_nd_arc": _table([0, 1], [1.0, 1.0])},
+        {"name": "spar_cap_ss", "material": "carbon_ud",
+         "thickness": _table([0.0, 0.6, 0.6001, 1.0], [0.02, 0.02, 0.0, 0.0]),
+         "start_nd_arc": _table([0, 1], [0.20, 0.22]), "end_nd_arc": _table([0, 1], [0.32, 0.34])},
+        {"name": "web_biax", "web": "fore_web", "thickness": _table([0, 1], [0.004, 0.004]),
+         "start_nd_arc": _table([0, 1], [0.0, 0.0]), "end_nd_arc": _table([0, 1], [1.0, 1.0])},
+    ],
+}
+
+
+@pytest.fixture(scope="module")
+def placed(geo):
+    return windio_layer_extents(STRUCTURE, geo, Z_OF_S, zs=np.linspace(0.0, 5.0, 11))
+
+
+def test_web_layers_are_skipped_and_the_others_placed(placed):
+    extents, skipped = placed
+    assert skipped == ("web_biax",)
+    assert {e.layer for e in extents} == {"shell_triax", "spar_cap_ss"}
+    assert check_layer_extents(extents) == []
+
+
+def test_the_full_loop_layer_covers_every_loop_partition_whole(geo, placed):
+    extents, _ = placed
+    shell = [e for e in extents if e.layer == "shell_triax"]
+    hosts = {r.name for r in geo.section_at(2.5).shell_graph().loop}
+    assert hosts <= {e.host for e in shell}
+    for e in shell:
+        t0, t1 = e.t_window(2.5)
+        assert float(t0) == pytest.approx(0.0, abs=1e-3) and float(t1) == pytest.approx(1.0, abs=1e-3)
+
+
+def test_outer_first_gives_the_outer_layer_the_higher_position(placed):
+    extents, _ = placed
+    pos = {e.layer: e.position for e in extents}
+    assert pos["shell_triax"] > pos["spar_cap_ss"]
+
+
+def test_the_cap_layer_stops_where_its_thickness_does(placed):
+    extents, _ = placed
+    cap = [e for e in extents if e.layer == "spar_cap_ss"]
+    assert cap
+    assert max(e.z_range[1] for e in cap) == pytest.approx(3.0, abs=1e-6)
+    assert 3.0 in [pytest.approx(z) for z in drop_stations(extents, 0.0, 5.0)]
+
+
+def test_on_the_mesh_the_cap_layer_is_suction_side_and_inside_the_shell(geo, placed):
+    extents, _ = placed
+    mesh = shell_mesh(geo, h=0.25, method="partition", sub_partitions=extents)
+    a = assign_layer_extents(mesh, geo, extents)
+    assert not a.straddles.any()
+    with_cap = [i for i in range(len(mesh.elements)) if "spar_cap_ss" in a.layers[i]]
+    assert with_cap
+    assert {mesh.side[i] for i in with_cap} == {"suction_surface"}
+    for i in with_cap:
+        assert a.layers[i] == ("spar_cap_ss", "shell_triax")
+    out = apply_layer_extents(mesh, geo, extents)
+    skin = [i for i, s in enumerate(mesh.surface) if s == "skin"]
+    assert all(a.covered[i] for i in skin)
+    assert all("shell_triax" in out.layers[i] for i in skin)
+
+
+def test_layer_extents_from_a_written_file(geo):
+    from implicit_geometry_kernel.blade import layer_extents_from_windio, write_windio
+
+    doc = write_windio(geo, version="2.0")
+    doc.setdefault("components", {}).setdefault("blade", {})["structure"] = STRUCTURE
+    back = BladeGeometry.from_windio(doc)
+    extents, skipped = layer_extents_from_windio(doc, back)
+    assert {e.layer for e in extents} == {"shell_triax", "spar_cap_ss"}
+    assert "web_biax" in skipped

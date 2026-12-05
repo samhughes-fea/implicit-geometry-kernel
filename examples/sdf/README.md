@@ -2,7 +2,7 @@
 
 Domain-agnostic signed-distance modelling.
 
-↑ [examples](../README.md) · [docs/sdf](../../docs/sdf/README.md)
+↑ [examples](../README.md) · [docs/sdf](../../docs/u/U7_packages/sdf.md)
 
 | # | Folder | API |
 |---|---|---|

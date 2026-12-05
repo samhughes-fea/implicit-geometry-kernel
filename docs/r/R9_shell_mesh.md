@@ -243,7 +243,15 @@ to four Laplacian passes move each interior seed to the mean of its neighbours,
 \tag{R9.12}
 \end{equation*}
 
-with a new triangulation after each pass. Triangles whose centroid is outside the
+with a new triangulation after each pass. Where the ring's nodes are much closer
+than $r$ (the nose, sized by the sagitta edge), the lattice has no point near
+them and the fill would close them as flat ears of three ring nodes. So each
+ring node whose mean edge $e$ is below $0.62\,r$ also sends seeds inward along
+its bisector, the first $0.87\,e$ in (the apex of an equilateral triangle) and
+each next spacing 1.5 times the last, until the spacing reaches $0.62\,r$; a
+seed of spacing $s$ is kept if it is inside the cell, at least $0.6\,s$ from
+its boundary and $0.8\,s$ from every kept seed. A ring node beside a repeated
+one (a closed trailing edge) sends none. Triangles whose centroid is outside the
 cell, or whose area is below $10^{-16}$, are dropped, and so are slivers on three
 collinear ring nodes. Each cell is then a triangulated disk: $V - E + F = 1$, and
 the triangle areas sum to the area of its boundary ring.
@@ -306,9 +314,9 @@ at $z_j$, the pair $\{n_j, n_{j+1}\}$ is an element edge, a loop line's node is 
 skin elements, and a junction's node is on its member's elements wherever the
 member is meshed and the line is not held.
 
-The ruled-strip mesher (`method="ruled"`) is used when the mesh is sized by
-`n_span`, $h/c$, `region_h` or `refine`, or when the partition mesher refuses the
-blade. It places stations by (R9.1)–(R9.3) and (like the partition mesher, when
+The ruled-strip mesher (`method="ruled"`, removed in 0.9.9; kept here as the
+derivation it followed) was used when the mesh was sized by `n_span`, $h/c$,
+`region_h` or `refine`, or when the partition mesher refused the blade. It placed stations by (R9.1)–(R9.3) and (like the partition mesher, when
 it chooses its own stations) adds a station at the middle
 of any bay whose leading or trailing edge bows past the budget: with $\mathbf{a}$,
 $\mathbf{b}$ the edge points at the bay ends and $\mathbf{m}$ the one at mid-bay,
@@ -544,7 +552,7 @@ the thresholds a consumer may want on top are in
 
 | Result | Function |
 |---|---|
-| (R9.1) | `mesh.shell.stations._target_edge`, `_size_fraction`, `TIP_H_OVER_C` |
+| (R9.1) | `mesh.shell.stations._target_edge`, `TIP_H_OVER_C` |
 | (R9.2) | `mesh.shell.stations._n_bays`, `_fill_gaps`, `_anchor_stations`, `mesh_stations` |
 | (R9.3) | `mesh.shell.stations._drop_stations` |
 | (R9.4)–(R9.7) | `blade.topology.sizing.window_kappa`, `graded_edge`, `edge_measure`, `mesh.shell.partition_mesh._edge_measure`; `blade.topology.sizing.EPS_OVER_C` |
@@ -552,7 +560,7 @@ the thresholds a consumer may want on top are in
 | (R9.9) | `mesh.shell.partition_mesh._held_u`, `_ring_breaks` |
 | (R9.10) | `mesh.shell.partition_mesh._grade_span`, `_mean_loop_edge` |
 | (R9.11) | `mesh.shell.partition_mesh.partition_mesh` (element rows) |
-| (R9.12) | `mesh.fill.delaunay.triangulate_ring`, `_unstructured_seeds`, `_smooth_interior`, `_recover_boundary`; `partition_mesh._cells` |
+| (R9.12) | `mesh.fill.delaunay.triangulate_ring`, `_unstructured_seeds`, `_boundary_layer_seeds`, `_smooth_interior`, `_recover_boundary`; `partition_mesh._cells` |
 | (R9.13) | `mesh.shell.orient._oriented` |
 | (R9.14) | `mesh.shell.invariants.check_shell_mesh`, `assert_shell_mesh`, `check_junctions`, `junction_offsets`, `check_skeleton` |
 | (R9.16) | `mesh.shell.partition_mesh.junction_edge`, `_foot_phi`, `_cone_cap`, `_end_cap`, `_StationLoop.refine_at` |
@@ -560,7 +568,7 @@ the thresholds a consumer may want on top are in
 | (R9.20) | `mesh.shell.sizing.curvature_metric`, `CurvatureMetric`, `metric_quality` |
 | (R9.21) | `mesh.quality.linear_jacobian_quality`, `curved_jacobian_quality`; `element_quality` columns `scaled_jacobian`, `condition`; `mesh.shell.check_shell_mesh`, `check_quadratic_shell_mesh`, `quadratic_shell_mesh(strict=True)` |
 | (R9.17) | `mesh.shell.partition_mesh._band_t`, `_breakpoints`; `structure.SubPartition.t_window`; `blade.foot_bands.foot_sub_partitions` |
-| (R9.15) | `mesh.shell.spanwise._span_edges`, `_sagitta_pending`, `_freeze_sagitta`; `mesh.shell.shell_mesh._shell_mesh_body` |
+| (R9.15) | `mesh.shell.spanwise._freeze_sagitta` (called by `mesh.shell.partition_mesh.partition_mesh`) |
 | (R9.18) | `blade.section_curves.ring_curve`, `member_curve`, `foot_on_both`; `mesh.shell.smooth_section.check_curve`, `UnderSampledSection`; `partition_mesh(section_curve=...)`, `station_ring_points`; `invariants.junction_offsets` |
 
 ## 6. Limits

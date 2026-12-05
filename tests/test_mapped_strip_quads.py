@@ -1,17 +1,13 @@
 """Ruled and split loft quads match the per-edge Python loops."""
 
 import numpy as np
-import pytest
 
-from implicit_geometry_kernel import Airfoil, BladeGeometry, Station
 from implicit_geometry_kernel.blade.topology.map_loft import (
     _append_face,
     _quad_bowtie,
     _ruled_quads,
     _split_quads,
 )
-from implicit_geometry_kernel.mesh.shell import TIP_H_OVER_C, mesh_stations
-from implicit_geometry_kernel.mesh.shell.shell_mesh import _sample_stations
 
 
 def _ruled_loops(name, pa, pb):
@@ -85,35 +81,3 @@ def test_array_quads_match_python_loops():
         pa, pb = _pair(n, 0.0, 1.0, bow)
         _same_faces(_ruled_quads("skin", pa, pb), _ruled_loops("skin", pa, pb))
         _same_faces(_split_quads("web", pa, pb), _split_loops("web", pa, pb))
-
-
-def _parametric():
-    stations = [
-        Station(0.0, 2.0, Airfoil.naca4("0024"), pitch_axis=0.3, twist=8.0),
-        Station(10.0, 1.0, Airfoil.naca4("0018"), pitch_axis=0.3),
-    ]
-    return BladeGeometry(
-        stations, "2D-F-LC-4R", 0.004, pitch_axis=0.3,
-        spar_cap_thickness=0.008, shear_web_thickness=0.004,
-    )
-
-
-def test_parametric_blade_quads_match_python_loops():
-    try:
-        geo = _parametric()
-        zs = mesh_stations(geo, h_over_c=TIP_H_OVER_C)
-        _cuts, _tmpls, samples = _sample_stations(geo, zs, 8, None, TIP_H_OVER_C, None)
-    except OSError as exc:
-        pytest.skip(f"GEOS is required for the parametric blade: {exc}")
-    compared = 0
-    for i in range(len(samples) - 1):
-        for name, pa in samples[i].items():
-            pb = samples[i + 1].get(name)
-            if pb is None or len(pa) != len(pb) or len(pa) < 2:
-                continue
-            pa = np.asarray(pa, float)
-            pb = np.asarray(pb, float)
-            _same_faces(_ruled_quads(name, pa, pb), _ruled_loops(name, pa, pb))
-            _same_faces(_split_quads(name, pa, pb), _split_loops(name, pa, pb))
-            compared += 1
-    assert compared > 0

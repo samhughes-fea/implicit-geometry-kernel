@@ -110,7 +110,7 @@ M\big(\textstyle\bigcup_k P_k\big) = \sum_k M(P_k) .
 
 The moments must be summed about the common origin, not about each part's own
 centroid. An earlier version shifted them through the combined centroid and lost
-each part's offset ([SG-036](../section/bug_log.md#sg-036)).
+each part's offset ([SG-036](../d/D7_bug_log/section.md#sg-036)).
 
 ### 3.3 Reduction to the centroid
 
@@ -168,7 +168,7 @@ S_{xy} = \frac{x_1^2 - x_0^2}{2}\cdot\frac{y_1^2 - y_0^2}{2}
 
 and likewise in $y$. Before #124 the kernel's product moment had a factor
 $\tfrac12$ on the mixed terms $x_0y_1 + x_1y_0$
-([IN-001](../integration/bug_log.md#in-001), fixed); it now evaluates the factored
+([IN-001](../d/D7_bug_log/integration.md#in-001), fixed); it now evaluates the factored
 form, and a circle of radius 0.2 centred at $(0.2, 0.1)$ gives $I'_{xy}$ at
 round-off.
 

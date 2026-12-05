@@ -13,12 +13,12 @@ normal to the reference axis instead of the plane of constant ``z``:
 4. station frames interpolated on SO(3) (per-bay log/exp geodesic) against the RMF
    with interpolated twist, and against today's projected-chord frame.
 
-Run with a reference-blades checkout (``REFERENCE_BLADES_DIR`` or ``reference_blades/``)::
+Run with a private blade data checkout (``PRIVATE_DATA_DIR`` or ``private_data/``)::
 
     python scripts/prototypes/curved_axis_cuts.py [--json out.json]
 
 Without one it runs only the straight-blade and synthetic checks. Summary numbers of
-public reference blades are fine to publish (hard rule 15); no blade input is written.
+published blades are fine to publish (hard rule 15); no blade input is written.
 """
 
 from __future__ import annotations
@@ -36,7 +36,7 @@ from scipy.spatial.transform import Rotation, Slerp
 
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "examples"))
-sys.path.insert(0, str(REPO / "examples" / "blade" / "08_reference_blades"))
+sys.path.insert(0, str(REPO / "examples" / "blade" / "08_published_blades"))
 
 from implicit_geometry_kernel import Airfoil, BladeGeometry, Station  # noqa: E402
 from implicit_geometry_kernel.blade.reference_axis import reference_axis_frames  # noqa: E402
@@ -290,7 +290,7 @@ def golden_blade(offsets=None):
 
 def windio_oml(path: Path, add_sweep_tip=0.0, span_interp=None):
     """The OML of a windIO blade, built as example 08 builds it, with optional synthetic sweep."""
-    import reference_blades as ex08  # examples/blade/08_reference_blades
+    import published_blades as ex08  # examples/blade/08_published_blades
 
     import yaml
 
@@ -336,7 +336,7 @@ def windio_oml(path: Path, add_sweep_tip=0.0, span_interp=None):
 
 
 def catalogue() -> Path | None:
-    for cand in (os.environ.get("REFERENCE_BLADES_DIR", ""), REPO / "reference_blades", REPO.parent / "reference-blades"):
+    for cand in (os.environ.get("PRIVATE_DATA_DIR", ""), REPO / "private_data"):
         if cand and (Path(cand) / "wind" / "iea15" / "IEA-15-240-RWT.yaml").is_file():
             return Path(cand)
     return None
@@ -451,7 +451,7 @@ def wall_props(cut):
 
 def study_walls(path: Path, z_fracs, add_sweep_tip=0.0):
     """Cut the full windIO blade (webs, caps) in both planes through the unchanged 2-D builder."""
-    import reference_blades as ex08
+    import published_blades as ex08
 
     _, geo, _ = ex08.load_windio(path)
     z_root, z_tip = geo.stations[0].z, geo.stations[-1].z
@@ -529,7 +529,7 @@ def main(argv=None) -> int:
             "iea15_swept4m": study_walls(iea15, fracs, add_sweep_tip=4.0),
         }
     else:
-        print("no reference-blades checkout: blade studies skipped")
+        print("no private blade data checkout: blade studies skipped")
     text = json.dumps(result, indent=1)
     if args.json:
         args.json.write_text(text)

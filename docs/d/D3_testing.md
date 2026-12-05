@@ -38,7 +38,7 @@ squash-merged, so the title becomes the commit
 
 ## 3. Running the checks locally
 
-From [CONTRIBUTING](../project/contributing.md), in the order CI runs them:
+From [CONTRIBUTING](D2_contributing.md), in the order CI runs them:
 
 ```bash
 ruff check src tests examples scripts
@@ -71,8 +71,8 @@ or one example script); run the whole suite again once it passes.
 - A test for a fixed defect is named after it (`..._bg062`) and the bug log entry
   names the test.
 - A test that takes 4 s or more goes in `SLOW` in `tests/conftest.py`.
-- A test that needs the reference-blades catalogue carries a `skipif` whose reason
+- A test that needs the private blade data carries a `skipif` whose reason
   names the catalogue; `tests/conftest.py` then marks it `reference`, so
-  `pytest -m reference` selects them.
+  `pytest -m private_data` selects them.
 - A new derived result gets a check in its R document's checks example, with an
   `assert` and a printed error, and a row in [V1](../v/V1_analytic_checks.md).

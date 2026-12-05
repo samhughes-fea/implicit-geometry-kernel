@@ -107,21 +107,21 @@ def _catalogue():
     from pathlib import Path
 
     root = Path(__file__).resolve().parents[1]
-    env = os.environ.get("REFERENCE_BLADES_DIR")
-    for path in ([Path(env)] if env else []) + [root / "reference_blades", root.parent / "reference-blades"]:
+    env = os.environ.get("PRIVATE_DATA_DIR")
+    for path in ([Path(env)] if env else []) + [root / "private_data"]:
         if (path / "wind" / "nrel5mw" / "nrel5mw.yaml").is_file() or (path / "nrel5mw" / "nrel5mw.yaml").is_file():
             return path
     return None
 
 
-@pytest.mark.skipif(_catalogue() is None, reason="reference-blades catalogue not cloned")
+@pytest.mark.skipif(_catalogue() is None, reason="private blade data not cloned")
 @pytest.mark.parametrize("rel", ["nrel5mw/nrel5mw.yaml", "iea22/IEA-22-280-RWT.yaml"])
-def test_reference_blade_mesh_is_all_quad_and_conforming(rel):
+def test_published_blade_mesh_is_all_quad_and_conforming(rel):
     import runpy
     from pathlib import Path
 
-    ns = runpy.run_path(str(Path(__file__).resolve().parents[1] / "examples" / "blade" / "08_reference_blades"
-                            / "reference_blades.py"))
+    ns = runpy.run_path(str(Path(__file__).resolve().parents[1] / "examples" / "blade" / "08_published_blades"
+                            / "published_blades.py"))
     _name, geo, _ = ns["load_windio"](ns["catalogue_yaml"](_catalogue(), rel))
     m = shell_mesh(geo, h=0.05 * max(float(s.chord) for s in geo.stations))
     assert all(len(e) == 4 for e, s in zip(m.elements, m.surface) if s in ("skin", "web"))

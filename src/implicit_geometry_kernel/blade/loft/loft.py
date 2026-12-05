@@ -170,7 +170,7 @@ class BladeGeometry(LoftCutMixin, LoftFieldsMixin, LoftLayoutMixin):
         the span (default 0.5 %).
     trailing_edge:
         ``"pinch"`` (default) keeps the skin mid ring ending where it pinches.
-        ``"medial"`` (decision 0029, opt in) adds the trailing-edge measures to
+        ``"medial"`` (decision 0030, opt in) adds the trailing-edge measures to
         each cut and, on ``shell_graph()``, a ``trailing_edge_closure`` partition
         on an aft-facing face or a ``trailing_edge_bond`` branch along the
         mid-line to the trailing edge, and the available depth of the skin

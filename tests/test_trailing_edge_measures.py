@@ -1,4 +1,4 @@
-"""Trailing-edge measures (decision 0029, plan TE1, R6.18 to R6.21)."""
+"""Trailing-edge measures (decision 0030, plan TE1, R6.18 to R6.21)."""
 
 import numpy as np
 import pytest

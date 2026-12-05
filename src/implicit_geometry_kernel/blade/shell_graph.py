@@ -61,11 +61,11 @@ class ShellRun:
     skin_side: str | None = None
     reference_surface: str = "skin_mid"
     #: thickness at each point, where it varies along the run (the trailing-edge
-    #: bond, decision 0029); empty where ``thickness`` holds everywhere
+    #: bond, decision 0030); empty where ``thickness`` holds everywhere
     node_thickness_m: Tuple[float, ...] = ()
     #: depth from the outer mould line to the section's mid-line at each point, the
     #: most a stack laid from the mould line can take without meeting the other
-    #: side's (decision 0029); empty where not computed, ``inf`` ahead of the thickest point
+    #: side's (decision 0030); empty where not computed, ``inf`` ahead of the thickest point
     available_depth_m: Tuple[float, ...] = ()
 
 

@@ -302,6 +302,15 @@ Curvatures below `curvature_tol` are set to zero and name the point flat, singly
 doubly curved, or umbilic. On a cylinder of mid radius $r_m$, $|\kappa| = 1/r_m$
 across the run and 0 along the span.
 
+For shell elements the mesh fields state the sign against a chosen normal
+(decision 0029): with `orient="mesh"` the normal is turned to agree with each
+element's own normal, and where it turns the curvatures become
+$(-\kappa_2, -\kappa_1)$ with the directions swapped. The fields also give the
+principal directions as unit vectors $\mathbf{d}_1$ (along increasing $t$) and
+$\mathbf{d}_2 = \mathbf{n}\times\mathbf{d}_1$ in the blade frame and the curvature
+tensor $\mathbf{b} = \kappa_1\mathbf{d}_1\mathbf{d}_1^{\mathsf T} + \kappa_2\mathbf{d}_2\mathbf{d}_2^{\mathsf T}$,
+whose components in any tangent frame $\mathbf{R}$ are $\mathbf{R}^{\mathsf T}\mathbf{b}\mathbf{R}$.
+
 The closest point to $\mathbf{p}$ minimises $\tfrac12|\mathbf{x}(t, z) - \mathbf{p}|^2$.
 With $\mathbf{r} = \mathbf{x} - \mathbf{p}$, Newton's method on its gradient takes
 the step $\Delta$ from

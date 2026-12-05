@@ -1,4 +1,4 @@
-# 0029. Trailing edge: one rule from root cylinder to sharp tip
+# 0030. Trailing edge: one rule from root cylinder to sharp tip
 
 **Status.** Accepted, 2026-12-05 (maintainer: one centre-line bond shell, as it
 matched the exact solid within 0.13 % in every case tried, and every aft face,

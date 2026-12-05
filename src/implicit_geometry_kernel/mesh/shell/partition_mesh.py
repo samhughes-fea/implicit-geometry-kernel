@@ -615,7 +615,7 @@ def partition_mesh(geo, *, h: float, zs: Sequence[float] | None = None,
     """
     if getattr(geo, "trailing_edge", "pinch") == "medial":
         raise NotImplementedError(
-            "trailing_edge='medial' (decision 0029) is not meshed yet: the bond strip, the "
+            "trailing_edge='medial' (decision 0030) is not meshed yet: the bond strip, the "
             "closure partition and the changeover bay are plan TE3. Build the blade with "
             "trailing_edge='pinch' to mesh it.")
     if not float(h) > 0.0:

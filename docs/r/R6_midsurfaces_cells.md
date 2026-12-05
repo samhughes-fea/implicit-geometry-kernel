@@ -312,7 +312,7 @@ geometric tolerance.
 
 ### 3.9 Trailing-edge measures
 
-Decision [0029](../decisions/0029-trailing-edge-treatment.md) describes every
+Decision [0030](../decisions/0030-trailing-edge-treatment.md) describes every
 trailing edge, from a root cylinder to a sharp point, by four measures of the outer
 mould line and the stacks on its two sides, so that no flag decides the topology.
 Take the chord frame with unit chord direction $\mathbf{e}_c = +x$, the suction and

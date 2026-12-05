@@ -1,4 +1,4 @@
-"""Trailing-edge measures of a section (decision 0029, plan TE1, R6 Section 3.9).
+"""Trailing-edge measures of a section (decision 0030, plan TE1, R6 Section 3.9).
 
 One rule for every trailing edge a blade sweeps through, from the root cylinder
 through flatbacks and thin blunt faces to a sharp point. Each section is described
@@ -50,7 +50,7 @@ __all__ = [
 ]
 
 #: default half-angle [deg] of the cone about the chord direction that an aft-facing
-#: OML normal falls in (decision 0029, point 3)
+#: OML normal falls in (decision 0030, point 3)
 FACE_ANGLE_DEG = 45.0
 
 
@@ -366,7 +366,7 @@ def trailing_edge_crossings(
 
 # --- the shell graph under ``trailing_edge="medial"`` (plan TE2) -------------------------
 
-#: names of the two trailing-edge members on the shell graph (decision 0029)
+#: names of the two trailing-edge members on the shell graph (decision 0030)
 CLOSURE_NAME = "trailing_edge_closure"
 BOND_NAME = "trailing_edge_bond"
 
@@ -432,7 +432,7 @@ def _nearest(points, target) -> int:
 
 
 def apply_trailing_edge(graph, cut):
-    """The shell graph of ``trailing_edge="medial"`` (decision 0029, plan TE2).
+    """The shell graph of ``trailing_edge="medial"`` (decision 0030, plan TE2).
 
     The loop's first and last runs are the suction and pressure runs that meet at
     the trailing edge. A closure section splits the aft-facing face out of them as

@@ -155,7 +155,7 @@ def shell_mesh(geo, n_span: int | None = None, *, h: float | None = None,
     """
     if getattr(geo, "trailing_edge", "pinch") == "medial":
         raise NotImplementedError(
-            "trailing_edge='medial' (decision 0029) is not meshed yet: the bond strip, the "
+            "trailing_edge='medial' (decision 0030) is not meshed yet: the bond strip, the "
             "closure partition and the changeover bay are plan TE3. Build the blade with "
             "trailing_edge='pinch' to mesh it.")
     if strict:
@@ -293,7 +293,7 @@ def _shell_mesh_body(geo, n_span: int | None = None, *, h: float | None = None,
                      refine: Sequence[tuple[float, float, float]] = ()) -> ShellMesh:
     if getattr(geo, "trailing_edge", "pinch") == "medial":
         raise NotImplementedError(
-            "trailing_edge='medial' (decision 0029) is not meshed yet: the bond strip, the "
+            "trailing_edge='medial' (decision 0030) is not meshed yet: the bond strip, the "
             "closure partition and the changeover bay are plan TE3. Build the blade with "
             "trailing_edge='pinch' to mesh it.")
     explicit = zs is not None

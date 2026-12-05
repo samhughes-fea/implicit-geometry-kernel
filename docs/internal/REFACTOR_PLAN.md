@@ -109,13 +109,13 @@ Accepted as [decision 0024](../decisions/0024-sections-normal-to-a-curved-axis.m
 |----|------|-------|
 | C1 | Reference-axis object: C1 check of the offset law, arc length, analytic tangent and curvature, RMF + twist frames, analytic Darboux vector; `reference_axis_frames(frame=...)` through a deprecation cycle | Done: `blade.reference_axis` / `ReferenceAxis` (R8.26, R8.27), `frame="rmf"`; leaving `frame` out warns, default flips to `"rmf"` in 0.9.9 |
 | C2 | Opt-in normal cut (`section_normal_at`, name to settle) by re-slicing the outer mould line through the unchanged 2-D builder; refusals for a linear axis or too small a radius; V check against `section_at` on a straight blade | Done: `BladeGeometry.section_normal_at` / `blade.section_normal_at` returning `NormalSectionCut` (R8.28); the builder split out as `_build_cut`; refuses a non-C1 axis, a plane leaving the blade, or a ruling met twice; equals `section_at` on a straight axis to 1e-12 |
-| C3 | Consumers adopt normal cuts (BeamDyn export, beam initial curvature), after the trailing-edge pinch is reopened | Consumer repositories; after C2 and TE3 (decision 0029) |
+| C3 | Consumers adopt normal cuts (BeamDyn export, beam initial curvature), after the trailing-edge pinch is reopened | Consumer repositories; after C2 and TE3 (decision 0030) |
 
-#### Trailing edge (TE, decision 0029, 2026-12-05)
+#### Trailing edge (TE, decision 0030, 2026-12-05)
 
 The deferred trailing-edge pinch, reopened by the maintainer: one treatment for the
 sweep from root cylinders through flatbacks and thin blunt faces to sharp trailing
-edges. Accepted as [decision 0029](../decisions/0029-trailing-edge-treatment.md)
+edges. Accepted as [decision 0030](../decisions/0030-trailing-edge-treatment.md)
 (maintainer, 5 Dec: one centre-line bond shell, a closure partition on every aft
 face); prototype `scripts/prototypes/trailing_edge_treatment.py`.
 
@@ -169,6 +169,7 @@ family with a root-circle blend, webs, caps, ribs, stringers) and out of windIO 
 | G28 | Finds the root nodes to clamp, and the tip nodes, by filtering coordinates itself | Node sets on a mesh station | Done: `ShellMesh.station_nodes(index)` |
 | G29 | Builds each element's material axis and its angle from the first edge (a solver's THETA) itself, with its own chord for ribs and the tip | Per-element reference axis and edge angle in the kernel's frames | Done: `mesh.shell.frames.element_axes` (span `+z`, chord fallback of decision 0026) |
 | G30 | Places plies itself: staggered drop footprints, arc bands of windIO layers and the per-element stack, outside the kernel | Named layer extents placed on the mesh, overlapping and stacking, with mesh lines at their edges and stations at their drops | Done for the shell mesh: `structure.LayerExtent`, `mesh.apply_layer_extents`, `drop_stations` (decision 0028). windIO skin and cap layers placed as extents (`blade.windio_layer_extents`). Next: web layers; section walls carry their extents' layers |
+| G31 | Would have to flip the kernel's curvature signs to its element normals and rebuild the principal direction in 3D from `theta` on the partition's parametrisation, to feed a shallow-shell element | Curvature signed against the element normal, principal frame in 3D and the curvature tensor `b` (decision 0029) | Done (`element_curvature` / `node_curvature` with `orient="mesh"`; keys `d1`, `d2`, `normal`, `b`) |
 
 Not kernel work: the trailing-edge bond and core fill are materials inside the section,
 and plies, loads and solvers stay in consumers.

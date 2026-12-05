@@ -1,4 +1,4 @@
-"""Trailing-edge measures of a section (decision 0029, plan TE1, R6 Section 3.9).
+"""Trailing-edge measures of a section (decision 0030, plan TE1, R6 Section 3.9).
 
 One rule for every trailing edge a blade sweeps through, from the root cylinder
 through flatbacks and thin blunt faces to a sharp point. Each section is described
@@ -50,7 +50,7 @@ __all__ = [
 ]
 
 #: default half-angle [deg] of the cone about the chord direction that an aft-facing
-#: OML normal falls in (decision 0029, point 3)
+#: OML normal falls in (decision 0030, point 3)
 FACE_ANGLE_DEG = 45.0
 
 

@@ -1,4 +1,4 @@
-"""Prototype for decision 0029: the trailing-edge treatment of the shell mid-surface.
+"""Prototype for decision 0030: the trailing-edge treatment of the shell mid-surface.
 
 Not production code: nothing in ``src/`` imports it and it adds no API. Two parts.
 

@@ -96,6 +96,69 @@ def chord_directions(geo, z: Sequence[float] | np.ndarray) -> np.ndarray:
     return np.stack([np.cos(tau), -np.sin(tau), np.zeros_like(tau)], axis=1)
 
 
+@dataclass(frozen=True)
+class ElementAxes:
+    """One reference frame per element, at its centroid.
+
+    Attributes
+    ----------
+    e1:
+        ``(n_elements, 3)``: the reference axis projected onto the element plane,
+        unit.
+    e3:
+        ``(n_elements, 3)``: the element normal (:func:`element_normals`).
+    edge_angle:
+        ``(n_elements,)``, radians: angle from the element's first edge (node 0 to
+        node 1, projected onto its plane) to ``e1``, positive about ``e3``.
+    fallback:
+        True where the reference axis was within ``tol`` of the normal (ribs and
+        the tip closure under the default ``+z``) and the section's chord was
+        projected instead.
+    """
+
+    e1: np.ndarray
+    e3: np.ndarray
+    edge_angle: np.ndarray
+    fallback: np.ndarray
+
+
+def element_axes(mesh, geo=None, *, axis: Sequence[float] = (0.0, 0.0, 1.0), tol: float = 1e-3) -> ElementAxes:
+    """The reference axis on every element, and its angle from the element's first edge.
+
+    The whole-mesh, per-element companion of :func:`reference_frames`: ``e1`` is
+    ``axis`` projected onto the element plane; where that projection is below
+    ``tol |axis|`` (``+z`` on a rib or the tip closure), the twisted chord of the
+    section at the element's centroid ``z`` (:func:`chord_directions`, decision 0026)
+    is projected instead, or ``+x`` with no ``geo``. ``edge_angle`` is the angle
+    of ``e1`` from the element's first edge, which is how a solver orients a
+    shell element's material axes. Geometry only: a consumer adds its ply angle.
+    """
+    nodes = np.asarray(mesh.nodes, float)
+    e3 = element_normals(mesh)
+    n = len(mesh.elements)
+    if n == 0:
+        empty = np.zeros((0, 3))
+        return ElementAxes(empty, empty, np.zeros(0), np.zeros(0, bool))
+    centroid_z = np.array([nodes[list(e), 2].mean() for e in mesh.elements])
+    a = np.broadcast_to(np.asarray(axis, float), e3.shape)
+    pa = a - np.einsum("ij,ij->i", a, e3)[:, None] * e3
+    fallback = np.linalg.norm(pa, axis=1) < tol * np.linalg.norm(a, axis=1)
+    if np.any(fallback):
+        b = (chord_directions(geo, centroid_z[fallback]) if geo is not None
+             else np.tile([1.0, 0.0, 0.0], (int(fallback.sum()), 1)))
+        nb = e3[fallback]
+        pa[fallback] = b - np.einsum("ij,ij->i", b, nb)[:, None] * nb
+    norm = np.linalg.norm(pa, axis=1)
+    if np.any(norm < 1e-12):
+        raise ValueError("both the reference axis and the chord are normal to an element")
+    e1 = pa / norm[:, None]
+    first = np.array([nodes[e[1]] - nodes[e[0]] for e in mesh.elements])
+    first -= np.einsum("ij,ij->i", first, e3)[:, None] * e3
+    first /= np.maximum(np.linalg.norm(first, axis=1), 1e-300)[:, None]
+    angle = np.arctan2(np.einsum("ij,ij->i", np.cross(first, e1), e3), np.einsum("ij,ij->i", first, e1))
+    return ElementAxes(e1, e3, angle, fallback)
+
+
 def _sample_z(mesh, node: np.ndarray, element: np.ndarray) -> np.ndarray:
     xyz = np.asarray(mesh.nodes, float)
     zs = np.empty(len(node))
@@ -250,5 +313,5 @@ def check_seams(mesh, geo, *, n_t: int = 33) -> tuple[SeamReport, ...]:
     return tuple(out)
 
 
-__all__ = ["ReferenceFrames", "SeamReport", "check_seams", "chord_directions", "element_normals", "nodal_directors",
-           "reference_frames"]
+__all__ = ["ElementAxes", "ReferenceFrames", "SeamReport", "check_seams", "chord_directions", "element_axes",
+           "element_normals", "nodal_directors", "reference_frames"]

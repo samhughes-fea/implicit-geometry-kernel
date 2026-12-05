@@ -63,13 +63,13 @@ These are this repository's own rules, numbered on from the shared ones above.
 16. **Consumer names.** `tests/test_consumer_names.py` checks that `src/` and
     `tests/` name no downstream project. Public docs may name public sibling
     packages; nothing anywhere names a private project.
-17. **Reference blades** are read from a separate checkout (`REFERENCE_BLADES_DIR`,
-    or a git-ignored `reference_blades/`); tests and examples skip when it is
-    absent. Figures and summary results of public reference blades are fine.
+17. **Published blades** are read from a separate checkout (`PRIVATE_DATA_DIR`,
+    or a git-ignored `private_data/`); tests and examples skip when it is
+    absent. Figures and summary results of published blades are fine.
 18. **Versions stay on 0.9.x** (`version-line: "0.9"` in the guidelines' `repos.yml`, passed to `release.yml`;
     [decision 0008](docs/decisions/0008-versioning.md)). Never set `__version__`
     to 1.0.0 or plan a 0.10.0. Release PRs are `chore(release): prepare 0.9.N`
-    ([kernel release notes](docs/conventions/RELEASING.md)).
+    ([kernel release notes](docs/d/D4_releases.md)).
 19. **Golden numbers.** `python scripts/snapshots.py` must pass; a deliberate
     geometry change runs it with `--update` and says why in the changelog.
 20. **The plan doc** is [docs/internal/REFACTOR_PLAN.md](docs/internal/REFACTOR_PLAN.md).
@@ -84,6 +84,6 @@ These are this repository's own rules, numbered on from the shared ones above.
 - Run the checks in [CONTRIBUTING.md](CONTRIBUTING.md) before pushing.
 - `sdf/` stays self-contained: nothing in it imports `section/` or `blade/`.
 - Never commit mesh exports (STL, OBJ, VTK).
-- Log a geometry defect in `docs/section/bug_log.md`, `docs/blade/bug_log.md` or
-  `docs/frames/bug_log.md` (symptom, root cause, fix, test) in the PR that fixes it.
+- Log a geometry defect in `docs/d/D7_bug_log/section.md`, `docs/d/D7_bug_log/blade.md` or
+  `docs/d/D7_bug_log/frames.md` (symptom, root cause, fix, test) in the PR that fixes it.
 - Docstrings are NumPy style and must build with `sphinx-build -W`.

@@ -67,7 +67,7 @@ def test_api_and_recipe_homes_exist() -> None:
     assert (ROOT / "junctions").is_dir()
     assert (ROOT / "cells").is_dir()
     assert (ROOT / "properties").is_dir()
-    assert (Path(__file__).resolve().parents[2] / "docs" / "section" / "reference" / "G_ROW_OWNERSHIP_MATRIX.md").is_file()
+    assert (Path(__file__).resolve().parents[2] / "docs" / "internal" / "section" / "G_ROW_OWNERSHIP_MATRIX.md").is_file()
 
 
 def test_assembly_does_not_export_sdf_ir_components() -> None:

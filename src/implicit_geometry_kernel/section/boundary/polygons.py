@@ -1,7 +1,7 @@
 """Constructive polygon helpers; GEOS algorithms go through ``implicit_geometry_kernel.geos``.
 
 Callers use ``PolygonOps`` and kernel geometry types (not Shapely).
-Offsets use :func:`offset_polygon_inward` (mitre join; ``docs/section/bug_log.md``).
+Offsets use :func:`offset_polygon_inward` (mitre join; ``docs/d/D7_bug_log/section.md``).
 """
 
 from __future__ import annotations

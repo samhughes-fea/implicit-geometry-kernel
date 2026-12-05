@@ -51,7 +51,7 @@ def naca_to_zero_twist_pitch_axis_station_frame(
         Section chord [m].
     pitch_axis : float, optional
         Pitch-axis position as a fraction of chord from the LE
-        (default :data:`PITCH_AXIS_DEFAULT`). ``pivot_fraction`` is its
+        (default ``PITCH_AXIS_DEFAULT``). ``pivot_fraction`` is its
         deprecated name (removed in 0.9.9).
     """
     f = _pitch_axis(pitch_axis, pivot_fraction, "naca_to_zero_twist_pitch_axis_station_frame")

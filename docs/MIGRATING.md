@@ -95,14 +95,14 @@ the `node_frame` default below. These old forms are gone:
 
 ### Aerofoil sampling: the default changes in 0.9.9
 
-An aerofoil outline sampled without `spacing=` warns with a `DeprecationWarning`
-and is still uniform in x; in 0.9.9 the default becomes `spacing="cosine"`, which
+An aerofoil outline sampled without `spacing=` warned with a `DeprecationWarning`
+and was uniform in x in 0.9.7 and 0.9.8; since 0.9.9 the default is `spacing="cosine"`, which
 clusters points at the leading and trailing edges ([R2, Section
 3.7](r/R2_aerofoils.md)). Section properties of a section built from a cosine
 outline move by up to about 1e-3 relative at 161 points (closer to the true
 section), so golden numbers and stored results move with the flip.
 
-| Call | To keep today's points | To opt in now |
+| Call | To keep the 0.9.8 points | Cosine (the default now) |
 |---|---|---|
 | `Airfoil.to_sdf(chord=...)`, `AirfoilSDF.from_airfoil(foil, ...)`, `foil.contour_points(n)` | add `spacing="uniform"` | add `spacing="cosine"` |
 | `foil.with_thickness(...)`, `with_te_thickness(...)`, `Airfoil.blend(...)`, `cylinder_to_airfoil(...)`, `interpolate_by_thickness(...)` | add `spacing="uniform"` | add `spacing="cosine"` |

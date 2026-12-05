@@ -374,10 +374,24 @@ def blade_from_windio(source: str | Path | Mapping[str, Any], *, concept=None, *
     return BladeGeometry(shape.stations, layout, skin, **built)
 
 
+def layer_extents_from_windio(source: str | Path | Mapping[str, Any], geo, *, zs=None):
+    """The file's skin and cap layers placed on ``geo`` as layer extents, and the layers skipped.
+
+    See :func:`~implicit_geometry_kernel.blade.windio_layers.windio_layer_extents`;
+    ``geo`` is usually ``blade_from_windio(source)``.
+    """
+    from implicit_geometry_kernel.blade.windio_layers import windio_layer_extents
+
+    doc = read_windio_document(source)
+    shape = read_windio_outer_shape(doc)
+    return windio_layer_extents(_blade(doc).get("structure") or {}, geo, shape.z_of_s, zs=zs)
+
+
 __all__ = [
     "WINDIO_MAJOR_VERSIONS",
     "WindIOOuterShape",
     "blade_from_windio",
+    "layer_extents_from_windio",
     "read_windio_document",
     "read_windio_outer_shape",
     "windio_gauges",

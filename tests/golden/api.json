@@ -47,6 +47,7 @@
    "forced_stations": "(self) -> 'tuple[float, ...]'",
    "from_concept": "",
    "from_section": "",
+   "from_windio": "",
    "inputs": "",
    "interpolate": "(self: 'LoftGeometry', z: 'float')",
    "interpolate_many": "(self: 'LoftGeometry', zs) -> 'tuple'",
@@ -278,6 +279,7 @@
    "forced_stations": "(self) -> 'tuple[float, ...]'",
    "from_concept": "",
    "from_section": "",
+   "from_windio": "",
    "inputs": "",
    "interpolate": "(self: 'LoftGeometry', z: 'float')",
    "interpolate_many": "(self: 'LoftGeometry', zs) -> 'tuple'",
@@ -606,6 +608,13 @@
   },
   "signature": "(index: 'int', frac: 'object', z0: 'float | None' = None, z1: 'float | None' = None, name: 'str' = '') -> None"
  },
+ "implicit_geometry_kernel.blade.WindIOOuterShape": {
+  "kind": "class",
+  "members": {
+   "span_tables": "(self) -> 'dict[str, Any]'"
+  },
+  "signature": "(name: 'str', version: 'str', stations: 'tuple[Station, ...]', chord: 'Table', twist: 'Table', pitch_axis: 'Table', offset: 'Table', z_of_s: 'np.ndarray') -> None"
+ },
  "implicit_geometry_kernel.blade.ZonedShellTopology": {
   "kind": "class",
   "members": {},
@@ -618,6 +627,10 @@
  "implicit_geometry_kernel.blade.blade_family": {
   "kind": "function",
   "signature": "(geo: 'Any', name: 'str') -> 'Callable[[float], Any]'"
+ },
+ "implicit_geometry_kernel.blade.blade_from_windio": {
+  "kind": "function",
+  "signature": "(source: 'str | Path | Mapping[str, Any]', *, concept=None, **kwargs)"
  },
  "implicit_geometry_kernel.blade.blade_skeleton": {
   "kind": "function",
@@ -663,6 +676,10 @@
   "kind": "function",
   "signature": "(angles: 'Sequence[JointAngles]', dihedral_range: 'Sequence[float]' = (30.0, 150.0)) -> 'list[str]'"
  },
+ "implicit_geometry_kernel.blade.layer_extents_from_windio": {
+  "kind": "function",
+  "signature": "(source: 'str | Path | Mapping[str, Any]', geo, *, zs=None)"
+ },
  "implicit_geometry_kernel.blade.loft_mapped_strips": {
   "kind": "function",
   "signature": "(s0: 'Mapping[str, np.ndarray]', s1: 'Mapping[str, np.ndarray]', t0: 'ShellTopologyTemplate', t1: 'ShellTopologyTemplate', *, on_section=None, strip_log: 'list | None' = None, pairs: 'list | None' = None) -> 'list'"
@@ -690,6 +707,10 @@
  "implicit_geometry_kernel.blade.read_planform_csv": {
   "kind": "function",
   "signature": "(path, airfoil: 'Airfoil | None' = None, **blade_kw) -> 'BladeGeometry'"
+ },
+ "implicit_geometry_kernel.blade.read_windio_outer_shape": {
+  "kind": "function",
+  "signature": "(source: 'str | Path | Mapping[str, Any]') -> 'WindIOOuterShape'"
  },
  "implicit_geometry_kernel.blade.reference_axis": {
   "kind": "function",
@@ -795,13 +816,17 @@
   "kind": "function",
   "signature": "(structure: 'Mapping[str, Any]', z_of_s: 'np.ndarray | Sequence | None' = None) -> 'tuple[tuple[float, float] | None, ...]'"
  },
+ "implicit_geometry_kernel.blade.windio_layer_extents": {
+  "kind": "function",
+  "signature": "(structure: 'Mapping[str, Any]', geo, z_of_s: 'np.ndarray | None' = None, *, zs: 'Sequence[float] | None' = None, outer_first: 'bool' = True) -> 'tuple[tuple[LayerExtent, ...], tuple[str, ...]]'"
+ },
  "implicit_geometry_kernel.blade.with_parameter": {
   "kind": "function",
   "signature": "(geo: 'Any', name: 'str', value: 'float') -> 'Any'"
  },
  "implicit_geometry_kernel.blade.write_windio": {
   "kind": "function",
-  "signature": "(geo: 'BladeGeometry') -> 'dict[str, Any]'"
+  "signature": "(geo: 'BladeGeometry', version: 'str | None' = None) -> 'dict[str, Any]'"
  },
  "implicit_geometry_kernel.blade.zone_region_graphs": {
   "kind": "function",
@@ -1493,6 +1518,10 @@
  "implicit_geometry_kernel.read_planform_csv": {
   "kind": "function",
   "signature": "(path, airfoil: 'Airfoil | None' = None, **blade_kw) -> 'BladeGeometry'"
+ },
+ "implicit_geometry_kernel.read_windio_outer_shape": {
+  "kind": "function",
+  "signature": "(source: 'str | Path | Mapping[str, Any]') -> 'WindIOOuterShape'"
  },
  "implicit_geometry_kernel.resolve_system_type": {
   "kind": "function",
@@ -2283,6 +2312,6 @@
  },
  "implicit_geometry_kernel.write_windio": {
   "kind": "function",
-  "signature": "(geo: 'BladeGeometry') -> 'dict[str, Any]'"
+  "signature": "(geo: 'BladeGeometry', version: 'str | None' = None) -> 'dict[str, Any]'"
  }
 }

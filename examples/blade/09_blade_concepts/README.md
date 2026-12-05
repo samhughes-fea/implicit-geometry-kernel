@@ -2,7 +2,7 @@
 
 Catalogue layouts (`BladeConcept` / `SYSTEM_TYPE_KEYS`) lofted on a **made-up**
 planform. This is not a published turbine: airfoils, chord, and twist are invented.
-Published windIO blades stay in [08_reference_blades](../08_reference_blades/).
+Published windIO blades stay in [08_published_blades](../08_published_blades/).
 
 ```bash
 python examples/blade/09_blade_concepts/blade_concepts.py
@@ -14,7 +14,7 @@ design knots, chord 1.08 → 1.44 → 0.45 m, twist 12° → −2°.
 
 ## Web anchoring
 
-Catalogue tokens: [WX-Y-Z-NR taxonomy](../../../docs/blade/concepts/taxonomy.md).
+Catalogue tokens: [WX-Y-Z-NR taxonomy](../../../docs/u/U10_blade_concepts/taxonomy.md).
 Code: `implicit_geometry_kernel.blade.concepts`.
 
 All three modes use **hard-coded positions** in native units. For PA, `n_webs`

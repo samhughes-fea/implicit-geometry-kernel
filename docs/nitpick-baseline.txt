@@ -1,0 +1,110 @@
+# Known unresolved cross-references (type<TAB>target), one per line, sorted.
+# The docs build ignores only these; fix one, and delete its line. Never add a line.
+py:attr	ShellMesh.thickness
+py:attr	bvh
+py:attr	orientation
+py:attr	sampling
+py:attr	span_law_interp
+py:attr	stations
+py:class	"YB_XB_over_c"}
+py:class	"default"
+py:class	'dict[str
+py:class	2
+py:class	3
+py:class	AirfoilSDF
+py:class	CapPlacementRule
+py:class	Colormap
+py:class	FrameTag
+py:class	How the element was built
+py:class	Mesh region
+py:class	N
+py:class	One quality row per element
+py:class	Per node
+py:class	SectionMidlineHost
+py:class	Span position
+py:class	SpanFrameTransforms
+py:class	SpanTable
+py:class	StationGaugeState
+py:class	Stations where the section topology changes
+py:class	The label without its part suffix
+py:class	Thickness
+py:class	ThicknessField
+py:class	TipClosure
+py:class	WallRegionGraph
+py:class	array-like
+py:class	array_like
+py:class	ax
+py:class	dict[str
+py:class	fig
+py:class	implicit_geometry_kernel.blade.concepts.BladeConcept
+py:class	implicit_geometry_kernel.blade.loft.loft_cut.LoftCutMixin
+py:class	implicit_geometry_kernel.blade.loft.loft_fields.LoftFieldsMixin
+py:class	implicit_geometry_kernel.blade.loft.loft_layout.LoftLayoutMixin
+py:class	implicit_geometry_kernel.blade.topology.fields.StackThickness
+py:class	implicit_geometry_kernel.blade.topology.template.LoopBranch
+py:class	implicit_geometry_kernel.blade.topology.template.WebBranch
+py:class	implicit_geometry_kernel.integration.green.ClosedCurve
+py:class	implicit_geometry_kernel.mesh.shell.ShellMeshInvariantError
+py:class	implicit_geometry_kernel.mesh.shell.SkeletonLine
+py:class	implicit_geometry_kernel.mesh.shell.invariants.ShellMeshInvariantError
+py:class	implicit_geometry_kernel.mesh.shell.types.SkeletonLine
+py:class	implicit_geometry_kernel.sdf.nodes.base.LeafNode
+py:class	implicit_geometry_kernel.sdf.nodes.primitives._Leaf
+py:class	implicit_geometry_kernel.section.layout.cap_placement.CapPlacementRule
+py:class	implicit_geometry_kernel.section.midlines.host.SectionMidlineHost
+py:class	implicit_geometry_kernel.section.properties.eval_cache.SectionEvalCache
+py:class	implicit_geometry_kernel.section.spec.results.DroppedWeb
+py:class	implicit_geometry_kernel.section.spec.runner_lifecycle.RunnerLifecycleMixin
+py:class	implicit_geometry_kernel.structure.assembler._PartialThickness
+py:class	matplotlib Axes
+py:class	ndarray
+py:class	nx
+py:class	ny
+py:class	optional
+py:class	the tip closure
+py:class	{"structural"
+py:data	FRAME_TAGS
+py:data	FrameTag
+py:data	KINDS
+py:data	MID_METHODS
+py:data	RULED_DEPRECATION
+py:data	SUB_PARTITION_KINDS
+py:data	TIP_H_OVER_C
+py:data	implicit_geometry_kernel.blade.topology.ShellVertexId
+py:data	implicit_geometry_kernel.mesh.tables.CORNER_DTYPE
+py:data	implicit_geometry_kernel.mesh.tables.EDGE_DTYPE
+py:func	compute_section_properties
+py:func	implicit_geometry_kernel.blade.digest.geometry_digest
+py:func	implicit_geometry_kernel.blade.normal_cut.section_normal_at
+py:func	implicit_geometry_kernel.blade.shell_graph.partition_edge_curve
+py:func	implicit_geometry_kernel.blade.topology.region_counts.region_counts
+py:func	implicit_geometry_kernel.mesh.gmsh.mesh_partitions
+py:func	implicit_geometry_kernel.mesh.health.run_mesh_health
+py:func	implicit_geometry_kernel.mesh.shell.invariants.check_junctions
+py:func	implicit_geometry_kernel.mesh.shell.invariants.check_quadratic_shell_mesh
+py:func	implicit_geometry_kernel.mesh.shell.invariants.check_shell_mesh
+py:func	implicit_geometry_kernel.mesh.shell.partition_mesh.partition_mesh
+py:func	implicit_geometry_kernel.sdf.solve.intersect_fields
+py:func	rotated_naca_grid_to_section_plot_axes
+py:func	sample_thickness
+py:func	sections.from_layout.multicell_from_section_layout
+py:func	tip_closure_polygons
+py:meth	Airfoil.contour_points
+py:meth	BladeGeometry.from_section
+py:meth	_eval
+py:meth	accel_at
+py:meth	contour_points
+py:meth	extra
+py:meth	from_section
+py:meth	from_span
+py:meth	implicit_geometry_kernel.mesh.shell.ShellMesh.provenance
+py:meth	implicit_geometry_kernel.sdf.shapes.smooth_curve.SmoothCurve.distance
+py:meth	oml_polyline
+py:meth	section_at
+py:meth	thickness_at
+py:meth	validate
+py:mod	implicit_geometry_kernel.blade.skeleton
+py:mod	implicit_geometry_kernel.blade.windio_arc
+py:mod	implicit_geometry_kernel.mesh.health
+py:mod	implicit_geometry_kernel.mesh.quality.jacobian
+py:mod	windio_nd

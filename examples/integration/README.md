@@ -2,7 +2,7 @@
 
 Shoelace (Green) on polygons and adaptive quadtree quadrature on SDF solids.
 
-↑ [examples](../README.md) · [docs/integration](../../docs/integration/README.md)
+↑ [examples](../README.md) · [docs/integration](../../docs/u/U7_packages/integration.md)
 
 | # | Folder | API |
 |---|---|---|

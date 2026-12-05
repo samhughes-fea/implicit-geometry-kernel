@@ -25,7 +25,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
 import sys
 import time
 from pathlib import Path
@@ -336,10 +335,9 @@ def windio_oml(path: Path, add_sweep_tip=0.0, span_interp=None):
 
 
 def catalogue() -> Path | None:
-    for cand in (os.environ.get("REFERENCE_BLADES_DIR", ""), REPO / "reference_blades", REPO.parent / "reference-blades"):
-        if cand and (Path(cand) / "wind" / "iea15" / "IEA-15-240-RWT.yaml").is_file():
-            return Path(cand)
-    return None
+    from _shared.reference_catalogue import catalogue_root
+
+    return catalogue_root()
 
 
 def study_windio(name, geo, axis_knots, twist, length, z_fracs):

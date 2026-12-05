@@ -12,14 +12,13 @@ five windIO blades of the reference-blades catalogue (NREL 5 MW, IEA 3.4, 10, 15
 4. the blade length is the span of the reference axis.
 
 The catalogue is private and is read from a separate checkout (REFERENCE_BLADES_DIR,
-REFERENCE_BLADES, or a sibling reference-blades folder). Without it the script prints a
+or the git-ignored reference_blades/ in the kernel root). Without it the script prints a
 notice and exits 0. Only summary numbers and figures leave the catalogue.
 
     python examples/blade/22_reference_planforms/reference_planforms.py
 """
 
 import importlib.util
-import os
 import sys
 import time
 from pathlib import Path
@@ -35,8 +34,6 @@ LOADER = HERE.parent / "08_reference_blades" / "reference_blades.py"
 
 
 def _loader():
-    if os.environ.get("REFERENCE_BLADES_DIR") and not os.environ.get("REFERENCE_BLADES"):
-        os.environ["REFERENCE_BLADES"] = os.environ["REFERENCE_BLADES_DIR"]
     spec = importlib.util.spec_from_file_location("reference_blades_08", LOADER)
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
@@ -137,7 +134,7 @@ if __name__ == "__main__":
     loader = _loader()
     catalogue = loader.catalogue_root()
     if catalogue is None:
-        print("reference-blades catalogue not found: set REFERENCE_BLADES_DIR to a checkout; skipping")
+        print(f"reference-blades catalogue not found: {loader.SETUP_HINT}; skipping")
         sys.exit(0)
     results = study(loader, catalogue)
     check(results)

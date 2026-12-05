@@ -1,6 +1,6 @@
 """Cap keys sit on the cut's own cap edges, and a cap bonds across a concave skin vertex."""
 
-import os
+import sys
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -14,6 +14,8 @@ from implicit_geometry_kernel.section.junctions.cap_skin_bonds import (
 )
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "examples"))
+from _shared.reference_catalogue import catalogue_root, find_reference_blade  # noqa: E402
 
 
 def test_shared_feet_are_spread_by_cap_arc_length():
@@ -57,14 +59,8 @@ def test_cap_bonds_round_a_concave_skin_vertex():
 
 
 def _catalogue():
-    env = os.environ.get("REFERENCE_BLADES_DIR")
-    roots = ([Path(env)] if env else []) + [ROOT / "reference_blades", ROOT.parent / "reference-blades"]
-    for path in roots:
-        if (path / "wind" / "iea22" / "IEA-22-280-RWT.yaml").is_file() or (
-            path / "iea22" / "IEA-22-280-RWT.yaml"
-        ).is_file():
-            return path
-    return None
+    # REFERENCE_BLADES_DIR, then <kernel root>/reference_blades/ (reference-blades RULES.md)
+    return catalogue_root() if find_reference_blade("wind/iea22/IEA-22-280-RWT.yaml") else None
 
 
 @pytest.mark.skipif(_catalogue() is None, reason="reference-blades catalogue not cloned")
@@ -100,10 +96,7 @@ def _iea34_catalogue():
     cat = _catalogue()
     if cat is None:
         return None
-    for rel in ("wind/iea3.4_iea10/IEA-3.4-130-RWT.yaml", "iea3.4_iea10/IEA-3.4-130-RWT.yaml"):
-        if (cat / rel).is_file():
-            return cat
-    return None
+    return cat if (cat / "wind" / "iea3.4_iea10" / "IEA-3.4-130-RWT.yaml").is_file() else None
 
 
 def test_cap_edge_passing_a_web_gets_a_station_and_stays_conforming():

@@ -1,13 +1,13 @@
 """The kernel's shell mesh: all-quad skin and webs, triangle ribs and tip closure.
 
-``mesh.shell_mesh`` (the package function) builds one conforming sheet: mapped quad strips on the skin
-and web mid-surfaces, and an unstructured Delaunay triangle mesh on each rib
+``mesh.shell_mesh`` (the package function) builds one conforming sheet: (t, z)
+partition quads on the skin and web mid-surfaces, and a polygon mesh on each rib
 face and the tip closure, whose perimeter nodes are the skin and web nodes of
 its station. Each element carries its partition and shell data.
 
 With the reference-blades catalogue this writes two blades, NREL 5 MW and the
-DOE RM1 tidal rotor, each at the 5% chord default. A folder holds the span and
-tip pictures, the check tables, and the VTK set.
+DOE RM1 tidal rotor, each with h = 5% of the tip chord. A folder holds the span
+and tip pictures, the check tables, and the VTK set.
 
     python examples/blade/15_shell_mesh/shell_mesh.py
 """
@@ -701,18 +701,20 @@ def main() -> int:
         print("No reference-blades catalogue; skip NREL 5 MW and RM1 (see example 08).")
         return 0
     blades = (
-        ("nrel5mw/nrel5mw.yaml", "nrel_5mw", "nrel5mw", "NREL 5 MW, tip h/c = 5%"),
-        ("tidal/rm1/RM1_Bir2011_web-ud_core.windio.yaml", "rm1", "rm1", "DOE RM1 tidal, tip h/c = 5%"),
+        ("nrel5mw/nrel5mw.yaml", "nrel_5mw", "nrel5mw", "NREL 5 MW"),
+        ("tidal/rm1/RM1_Bir2011_web-ud_core.windio.yaml", "rm1", "rm1", "DOE RM1 tidal"),
     )
     for rel, folder, stem, label in blades:
         _name, geo, _z = ns["load_windio"](ns["catalogue_yaml"](root, rel))
+        h = 0.05 * float(geo.stations[-1].chord)
+        label = f"{label}, h = {h:.3g} m (5% of the tip chord)"
         log = logging.getLogger(LOGGER_NAME)
         echo = _Echo(level=STAGE)
         log.addHandler(echo)
         t0 = time.perf_counter()
         try:
             with collecting() as handler:
-                mesh = shell_mesh(geo)
+                mesh = shell_mesh(geo, h=h)
             reports = handler.take()
         finally:
             log.removeHandler(echo)

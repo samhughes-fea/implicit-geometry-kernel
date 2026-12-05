@@ -17,6 +17,6 @@ jobs:
     permissions:
       contents: read
       pull-requests: write # the strip-attribution job edits the PR body
-    uses: samhughes-fea/repository-guidelines/.github/workflows/reusable-pr-title.yml@cde057bcb3623b88d5df6f972cc4dbfdbdb2bece # pinned by the sync
+    uses: samhughes-fea/repository-guidelines/.github/workflows/reusable-pr-title.yml@82327f01a66a9a9b8ca12b3314fbff2826e143da # pinned by the sync
     with:
       scopes: "sdf section blade structure mesh"

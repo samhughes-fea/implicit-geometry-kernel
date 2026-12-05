@@ -18,7 +18,7 @@ Run with a private blade data checkout (``PRIVATE_DATA_DIR`` or ``private_data/`
     python scripts/prototypes/curved_axis_cuts.py [--json out.json]
 
 Without one it runs only the straight-blade and synthetic checks. Summary numbers of
-published blades are fine to publish (hard rule 15); no blade input is written.
+published blades are fine to publish (hard rule 17); no blade input is written.
 """
 
 from __future__ import annotations

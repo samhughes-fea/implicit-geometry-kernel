@@ -6,16 +6,14 @@ name: consumers
 # and has history. Each entry is {"name", "repo", "ref", "setup", "pytest"};
 # "setup" installs the consumer's own pinned requirements files and repeats no
 # pin. A pull request runs each consumer's fast lane (tests not marked slow);
-# main, the nightly run and a pull request labelled full-ci run its full suite
-# (the ci standard's fast lane).
+# main and a pull request labelled full-ci run its full suite (the ci
+# standard's fast lane). No schedule or manual trigger: those would run another
+# repository's code in the default branch's context, where caches are shared.
 on:
   push:
     branches: [main]
   pull_request:
     types: [opened, synchronize, reopened, labeled]
-  schedule:
-    - cron: "45 2 * * *"
-  workflow_dispatch:
 
 permissions:
   contents: read
@@ -57,11 +55,14 @@ jobs:
     name: consumer (${{ matrix.consumer.name }})
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - uses: actions/checkout@v7
         with:
           repository: ${{ matrix.consumer.repo }}
           ref: ${{ matrix.consumer.ref || 'main' }}
           path: consumer
+          persist-credentials: false
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"

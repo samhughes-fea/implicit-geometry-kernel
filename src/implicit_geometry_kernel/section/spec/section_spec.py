@@ -6,7 +6,6 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any, TypeAlias
 
-from implicit_geometry_kernel._deprecation import renamed_argument, renamed_dataclass_field
 
 SkinGaugeArg: TypeAlias = float | Sequence[float] | None
 WebThicknessArg: TypeAlias = float | Sequence[float] | None
@@ -209,8 +208,6 @@ class SectionSpec:
     """One name per geometry quantity. Validates in ``__post_init__``.
 
     ``pitch_axis`` is the pitch-axis chord fraction from the leading edge.
-    ``pivot_fraction`` is its deprecated name, accepted and readable with a
-    warning until 0.9.9.
     """
 
     layout: Any
@@ -278,20 +275,18 @@ class SectionSpec:
         spar_cap_ply_pitch_m: float | None = None,
         zone_gauges_m: Mapping[str, float] | None = None,
         pitch_axis: float | None = None,
-        pivot_fraction: float | None = None,
         **_ignored: Any,
     ) -> SectionSpec:
         """Build a spec from the historical keyword form.
 
         Alias conflicts (``cap_height`` vs ``spar_cap_thickness``, twist
         names, web offsets) are resolved here; canonical fields are then
-        checked in ``__post_init__``. ``pivot_fraction`` is the deprecated
-        name of ``pitch_axis`` (removed in 0.9.9).
+        checked in ``__post_init__``. ``pivot_fraction`` (removed in 0.9.9)
+        is refused rather than ignored, so an old call cannot fall back to
+        the default pitch axis unseen.
         """
-        pitch_axis = renamed_argument(
-            "pivot_fraction", "pitch_axis", pivot_fraction, pitch_axis,
-            where="SectionSpec.from_kwargs", removed_in="0.9.9",
-        )
+        if "pivot_fraction" in _ignored:
+            raise TypeError("SectionSpec.from_kwargs: pivot_fraction was removed in 0.9.9; pass pitch_axis=")
         zone_items = None
         if zone_gauges_m:
             from implicit_geometry_kernel.section.spec.prep import (
@@ -350,5 +345,3 @@ class SectionSpec:
             pitch_axis=pitch_axis,
         )
 
-
-renamed_dataclass_field(SectionSpec, "pivot_fraction", "pitch_axis", removed_in="0.9.9")

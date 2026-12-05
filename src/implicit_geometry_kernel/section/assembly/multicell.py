@@ -18,7 +18,6 @@ import numpy as np
 from implicit_geometry_kernel.sdf.nodes import Offset, Rotate, union_expr
 from implicit_geometry_kernel.sdf.kernels.transforms import rotate_field
 from implicit_geometry_kernel.section.assembly import members as section_members
-from implicit_geometry_kernel._deprecation import renamed_argument
 from implicit_geometry_kernel.section.assembly.plan import SectionMember, plan_section
 from implicit_geometry_kernel.section.layout.cap_placement import CapPlacementRule
 from implicit_geometry_kernel.section.assembly.labels import ComponentLabel
@@ -66,7 +65,6 @@ class MultiCellSection:
         spar_cap_ply_pitch_m: float | None = None,
         web_indices=None,
         registry: BuilderRegistry | None = None,
-        pitch_fraction_of_chord_from_le=None,
     ):
         """Assemble a multi-cell section.
 
@@ -85,12 +83,7 @@ class MultiCellSection:
 
         ``pitch_axis`` (optional): pitch-axis chord fraction from the leading edge
         that a ``"pitching"`` fixed cap is anchored on (default 1/3).
-        ``pitch_fraction_of_chord_from_le`` is its deprecated name (removed in 0.9.9).
         """
-        pitch_axis = renamed_argument(
-            "pitch_fraction_of_chord_from_le", "pitch_axis", pitch_fraction_of_chord_from_le, pitch_axis,
-            where="MultiCellSection", removed_in="0.9.9",
-        )
         if pitch_axis is None:
             pitch_axis = 1.0 / 3.0
         plan = plan_section(

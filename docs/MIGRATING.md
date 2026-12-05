@@ -112,9 +112,10 @@ Blade lofts are not affected: their station outlines are already cosine-spaced.
 ### Deprecated in 0.9.8, gone in 0.9.9
 
 `pitch_axis` is now the only name for the pitch axis
-([NAMING](conventions/api/NAMING.md)). Each old name below still works in 0.9.8
-with a `DeprecationWarning`, gives the same value, and stops working in 0.9.9.
-Passing both names is a `TypeError`.
+([NAMING](conventions/api/NAMING.md)). Each old name below worked in 0.9.8
+with a `DeprecationWarning` and gave the same value; in 0.9.9 it is gone (a
+`TypeError` for an argument or mapping key, an `AttributeError` for an
+attribute or the old constant).
 
 | Deprecated | Use instead |
 |---|---|

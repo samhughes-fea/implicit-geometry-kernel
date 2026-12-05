@@ -14,10 +14,7 @@
 - Labels follow the shared standard's single source: the `area:` labels come from this repository's scopes in the guidelines' `repos.yml`, so `.github/labels.yml` is removed; `label-sync` also runs weekly and deletes labels made by hand; the PR check asks for exactly one type label; the gap form sets `consumer-gap` (#198).
 - **Removed: the ruled-strip shell mesher** (deprecated in 0.9.7, decision 0015; this also clears plan row D3, the folded curved caps the ruled mesh gave). `shell_mesh(geo, h=...)` is the partition mesher and `h` is required; `n_span`, `h_over_c`, `n_chord`, `region_h` and `refine` are gone (a `TypeError`), `method="ruled"` is a `ValueError`, and a blade the partition mesher refuses raises `PartitionMeshError` instead of falling back. `mesh.gmsh.mesh_shell` and `write_shell_msh` are removed (`mesh.gmsh.mesh_partitions` is the Gmsh benchmark). Private code only the ruled mesher used is deleted. Example 21 and Figure V3.1 now show the partition mesher only (V3 keeps the 0.9.7 ruled rows); example 15 meshes its reference blades with h = 5 % of the tip chord; example 08 drops its Gmsh strip probe. `scripts/bench_shell_mesh.py` has no `ruled` row (#208).
 
-### Changed
-
 - Shared standard re-pinned: AGENTS rule 14 (log a bug when you find it) and the `conventional / bug-log` check; this repository's own rules now number from 15 (#213).
-
 
 ## [0.9.8] - 2026-12-04
 

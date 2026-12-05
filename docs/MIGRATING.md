@@ -127,15 +127,15 @@ attribute or the old constant).
 
 ### Reference-axis frames: the default changes in 0.9.9
 
-`blade.reference_axis_frames(geo, zs)` without `frame=` warns with a
-`DeprecationWarning` and still returns the projected frame (the placed chord
-projected normal to the axis). In 0.9.9 the default becomes `frame="rmf"`: the
+`blade.reference_axis_frames(geo, zs)` without `frame=` warned with a
+`DeprecationWarning` in 0.9.8 and returned the projected frame (the placed chord
+projected normal to the axis). Since 0.9.9 the default is `frame="rmf"`, with no warning: the
 rotation-minimising frame turned by the placed twist, with an analytic Darboux
 vector ([decision 0024](decisions/0024-sections-normal-to-a-curved-axis.md),
 [R8](r/R8_loft_members.md) (R8.26), (R8.27)). On a straight axis the two are the
 same; on a bent one `e1` differs by a fraction of a degree (0.008° at most on the
-IEA 15 MW blade, 0.11° on IEA 22 MW). Pass `frame="projected"` to keep today's
-frames or `frame="rmf"` to opt in now.
+IEA 15 MW blade, 0.11° on IEA 22 MW). Pass `frame="projected"` to keep the
+0.9.8 frames.
 
 ### windIO output: the default changes in 0.9.10
 

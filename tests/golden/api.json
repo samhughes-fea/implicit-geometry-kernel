@@ -714,7 +714,7 @@
  },
  "implicit_geometry_kernel.blade.reference_axis_frames": {
   "kind": "function",
-  "signature": "(geo, zs: 'Sequence[float]', *, h: 'float | None' = None, frame: 'Optional[str]' = None) -> 'AxisFrames'"
+  "signature": "(geo, zs: 'Sequence[float]', *, h: 'float | None' = None, frame: 'str' = 'rmf') -> 'AxisFrames'"
  },
  "implicit_geometry_kernel.blade.refine_section_samples": {
   "kind": "function",

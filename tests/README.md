@@ -24,4 +24,4 @@ oracles, import layers, snapshots, and naming rules.
 Cross-cutting: `test_import_boundary.py`, `test_snapshots.py`,
 `test_consumer_names.py`, `test_shell_graph.py`.
 
-Examples are not pytest; CI runs `python scripts/run_examples.py`.
+Examples are not pytest; CI runs `python examples/run_all.py`.

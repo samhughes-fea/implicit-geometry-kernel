@@ -14,7 +14,7 @@ See also [`../README.md`](../README.md).
 python examples/demos/section/<script>.py
 ```
 
-Scripts listed in [`scripts/run_examples.py`](../../../scripts/run_examples.py)
+Scripts listed in [`examples/run_all.py`](../../run_all.py)
 `SKIP` stay in-tree but are not run in CI:
 [`le_te_insert_residual_demo.py`](le_te_insert_residual_demo.py) (hybrid residual
 quadtree no longer exposed) and [`quadtree_union_mesh.py`](quadtree_union_mesh.py)
@@ -167,7 +167,7 @@ passed to Matplotlib calls for any demo script.
 
 ## Figures
 
-Every figure the demos write, committed under [`../figures/`](../figures/) so it renders here. `python scripts/run_examples.py` regenerates them.
+Every figure the demos write, committed under [`../figures/`](../figures/) so it renders here. `python examples/run_all.py` regenerates them.
 
 ### `naca2412_section` · [`naca2412_section.py`](naca2412_section.py)
 

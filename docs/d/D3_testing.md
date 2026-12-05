@@ -47,7 +47,7 @@ python scripts/check_links.py                 # relative links; new files must b
 interrogate src/implicit_geometry_kernel      # public docstring coverage
 pytest -q -m "not slow"                       # about 4 minutes; drop -m for all (about 8)
 python scripts/snapshots.py                   # golden numbers and API
-python scripts/run_examples.py                # every example; optional
+python examples/run_all.py                # every example; optional
 sphinx-build -W -b html docs docs/_build/html # with the [docs] extra
 ```
 
@@ -58,7 +58,7 @@ or one example script); run the whole suite again once it passes.
 
 | Script | Does |
 |---|---|
-| `scripts/run_examples.py` | Runs every example headless, in parallel, with a timeout; lists failures. `SKIP` names the scripts excluded and why; `--full` runs the slow galleries in full |
+| `examples/run_all.py` | Runs every example headless, in parallel, with a timeout; lists failures. `SKIP` names the scripts excluded and why; `--full` runs the slow galleries in full |
 | `scripts/snapshots.py` | Checks or (`--update`) rewrites the golden numbers and the API snapshot |
 | `scripts/check_links.py` | Checks every relative Markdown link in the repository |
 | `scripts/check_consumer.py PATH` | Installs a downstream checkout against this kernel and runs its tests |

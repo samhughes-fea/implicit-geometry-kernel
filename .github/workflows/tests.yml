@@ -1,134 +1,39 @@
+# Synced from the shared development standard 0.2.1. Edit it there, not here.
 name: tests
 
+# The standard checks, the same in every repository (shared): lint and type
+# check, the test suite on the Python matrix, the wheel alone, and the examples.
+# A pull request takes the fast lane (tests not marked slow, oldest and newest
+# Python); main, the nightly run and a pull request labelled full-ci run
+# everything. Checks only this repository needs go in a workflow of its own.
 on:
   push:
     branches: [main]
   pull_request:
+    types: [opened, synchronize, reopened, labeled]
+  schedule:
+    - cron: "30 2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  # A label other than full-ci gets a group of its own, so it cancels nothing.
+  group: tests-${{ github.ref }}${{ github.event.action == 'labeled' && github.event.label.name != 'full-ci' && format('-{0}', github.run_id) || '' }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
-  pytest:
-    runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        python-version: ["3.11", "3.12", "3.13"]
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
-        with:
-          python-version: ${{ matrix.python-version }}
-      - name: Install GEOS
-        # libgeos_c from the Shapely wheel on PyPI: no apt mirror in the path.
-        # The kernel finds libgeos_c in the wheel itself; it never imports Shapely.
-        run: |
-          python -m pip install "shapely==2.2.0"
-      - name: Install package
-        # Pinned set (requirements/ci.txt) so a new upstream release cannot turn main red;
-        # Dependabot proposes the bumps. core-install below stays unpinned.
-        run: pip install -c requirements/ci.txt -e ".[dev]"
-      - name: Lint
-        run: |
-          ruff check src tests examples scripts
-          python scripts/check_links.py
-          interrogate src/implicit_geometry_kernel
-      - name: Typecheck
-        if: matrix.python-version != '3.12'
-        run: mypy src/implicit_geometry_kernel
-      - name: Run tests
-        # On a pull request the full suite runs on 3.13 (with coverage) and the
-        # other versions skip the tests marked slow (tests/conftest.py); pushes to
-        # main run everything on every version.
-        if: matrix.python-version != '3.13'
-        run: pytest -q ${{ github.event_name == 'pull_request' && '-m "not slow"' || '' }}
-      - name: Run tests with coverage
-        # 81 % at 0.9.4; the floor stops a large untested addition slipping in.
-        if: matrix.python-version == '3.13'
-        run: |
-          pytest -q --cov=implicit_geometry_kernel --cov-report=term --cov-report=markdown-append:"$GITHUB_STEP_SUMMARY" --cov-fail-under=78
-      - name: Build sdist and wheel
-        run: python -m build
-
-  core-install:
-    # every module except plotting must import without Matplotlib or SciPy
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
-        with:
-          python-version: "3.12"
-      - name: Install GEOS
-        # libgeos_c from the Shapely wheel on PyPI: no apt mirror in the path.
-        # The kernel finds libgeos_c in the wheel itself; it never imports Shapely.
-        run: |
-          python -m pip install "shapely==2.2.0"
-      - name: Install the package alone
-        run: pip install .
-      - name: Import every non-plotting module
-        run: |
-          cd /tmp
-          python - <<'PY'
-          import importlib, pkgutil
-          import implicit_geometry_kernel as k
-          names = [m.name for m in pkgutil.walk_packages(k.__path__, "implicit_geometry_kernel.")
-                   if not m.name.startswith("implicit_geometry_kernel.plotting")
-                   and not m.name.endswith(("blade_geometry", "system_layout"))]
-          for name in names:
-              importlib.import_module(name)
-          print(len(names), "modules imported")
-          PY
-
-  examples:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
-        with:
-          python-version: "3.12"
-      - name: Install GEOS
-        # libgeos_c from the Shapely wheel on PyPI: no apt mirror in the path.
-        # The kernel finds libgeos_c in the wheel itself; it never imports Shapely.
-        run: |
-          python -m pip install "shapely==2.2.0"
-      - name: Install package
-        # Pinned set (requirements/ci.txt) so a new upstream release cannot turn main red;
-        # Dependabot proposes the bumps. core-install below stays unpinned.
-        run: pip install -c requirements/ci.txt -e ".[dev]"
-      - name: Run every example and demo
-        run: python scripts/run_examples.py --timeout 480
-
-  consumers:
-    # Downstream test suites against this checkout (scripts/check_consumer.py).
-    # The kernel names no consumer: the list is the repository variable
-    # CONSUMER_REPOS, a JSON list of {"name", "repo", "ref", "setup", "pytest"}.
-    # "setup" is shell run from the workspace root after the kernel is installed;
-    # the consumer is checked out at ./consumer. Unset: the job is skipped. A
-    # private consumer needs the CONSUMER_TOKEN secret (read access).
-    if: ${{ vars.CONSUMER_REPOS != '' }}
-    runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        consumer: ${{ fromJSON(vars.CONSUMER_REPOS || '[]') }}
-    name: consumer (${{ matrix.consumer.name }})
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/checkout@v7
-        with:
-          repository: ${{ matrix.consumer.repo }}
-          ref: ${{ matrix.consumer.ref || 'main' }}
-          path: consumer
-          token: ${{ secrets.CONSUMER_TOKEN || github.token }}
-      - uses: actions/setup-python@v7
-        with:
-          python-version: "3.12"
-      - name: Install GEOS
-        # libgeos_c from the Shapely wheel on PyPI: no apt mirror in the path.
-        run: |
-          python -m pip install "shapely==2.2.0"
-      - name: Install the kernel checkout
-        run: pip install -e .
-      - name: Install the consumer and its dependencies
-        run: ${{ matrix.consumer.setup }}
-      - name: Run the consumer's tests against this kernel
-        run: python scripts/check_consumer.py consumer ${{ matrix.consumer.pytest }}
-
+  tests:
+    # A label other than full-ci starts no new run.
+    if: github.event.action != 'labeled' || github.event.label.name == 'full-ci'
+    uses: samhughes-fea/repository-guidelines/.github/workflows/reusable-tests.yml@3dc4ed436173c3f2ff126959da3ae1b24054a096 # pinned by the sync
+    with:
+      package: "implicit_geometry_kernel"
+      python: '["3.11", "3.12", "3.13"]'
+      system-packages: ""
+      setup: "pip install \"shapely==2.2.0\""
+      install: "pip install -c requirements/ci.txt -e \".[dev]\""
+      coverage: true
+      core-install-skip: "implicit_geometry_kernel.plotting implicit_geometry_kernel.catalogue.system_layout"
+      coverage-floor: 78

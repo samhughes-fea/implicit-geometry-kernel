@@ -12,3 +12,7 @@ uv pip compile pyproject.toml --extra dev --extra docs --universal --python-vers
 ```
 
 Dependabot proposes monthly bumps to this file.
+
+`lint.txt` is what the shared `lint` job installs: ruff and mypy, pinned on
+purpose, and the packages mypy imports, at the same versions as `ci.txt` on the
+newest Python. Keep the two in step when Dependabot bumps `ci.txt`.

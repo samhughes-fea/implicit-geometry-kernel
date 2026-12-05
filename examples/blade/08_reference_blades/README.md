@@ -11,7 +11,7 @@ The catalogue is the **only** git history those YAML/PDF files belong in. This p
 records that checkout as the `reference_blades/` submodule, not as copied files.
 
 If the catalogue is missing the script prints how to initialise it and exits 0, so
-`scripts/run_examples.py` stays green in CI.
+`examples/run_all.py` stays green in CI.
 
 ```bash
 git submodule update --init reference_blades

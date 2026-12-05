@@ -1,0 +1,88 @@
+name: consumers
+
+# This repository's own check, kept out of the shared tests.yml: the downstream
+# packages' test suites against this checkout (scripts/check_consumer.py, V6).
+# The list is committed in .github/consumers.json, so a change to it is reviewed
+# and has history. Each entry is {"name", "repo", "ref", "setup", "pytest"};
+# "setup" installs the consumer's own pinned requirements files and repeats no
+# pin. A pull request runs each consumer's fast lane (tests not marked slow);
+# main, the nightly run and a pull request labelled full-ci run its full suite
+# (the ci standard's fast lane).
+on:
+  push:
+    branches: [main]
+  pull_request:
+    types: [opened, synchronize, reopened, labeled]
+  schedule:
+    - cron: "45 2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  # A label other than full-ci gets a group of its own, so it cancels nothing.
+  group: consumers-${{ github.ref }}${{ github.event.action == 'labeled' && github.event.label.name != 'full-ci' && format('-{0}', github.run_id) || '' }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  consumer-list:
+    # A label other than full-ci starts no new run.
+    if: github.event.action != 'labeled' || github.event.label.name == 'full-ci'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      list: ${{ steps.read.outputs.list }}
+      marker: ${{ steps.read.outputs.marker }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: read
+        env:
+          FAST: ${{ github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'full-ci') }}
+        run: |
+          echo "list=$(jq -c . .github/consumers.json)" >> "$GITHUB_OUTPUT"
+          if [ "$FAST" = "true" ]; then echo "marker=not slow" >> "$GITHUB_OUTPUT"; else echo "marker=" >> "$GITHUB_OUTPUT"; fi
+
+  consumers:
+    # "setup" is shell run from the workspace root after the kernel is installed;
+    # the consumer is checked out at ./consumer. Every consumer is public, so
+    # github.token checks it out.
+    needs: consumer-list
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        consumer: ${{ fromJSON(needs.consumer-list.outputs.list) }}
+    name: consumer (${{ matrix.consumer.name }})
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
+        with:
+          repository: ${{ matrix.consumer.repo }}
+          ref: ${{ matrix.consumer.ref || 'main' }}
+          path: consumer
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install GEOS
+        # libgeos_c from the Shapely wheel on PyPI: no apt mirror in the path.
+        run: |
+          python -m pip install "shapely==2.2.0"
+      - name: Install the kernel checkout
+        run: pip install -e .
+      - name: Install the consumer and its dependencies
+        env:
+          SETUP: ${{ matrix.consumer.setup }}
+        run: |
+          bash -euo pipefail -c "$SETUP"
+          pip install pytest-xdist
+      - name: Run the consumer's tests against this kernel
+        env:
+          MARKER: ${{ needs.consumer-list.outputs.marker }}
+          PYTEST_ARGS: ${{ matrix.consumer.pytest }}
+        run: |
+          args=(-n auto)
+          if [ -n "$MARKER" ]; then args+=(-m "$MARKER"); fi
+          # shellcheck disable=SC2086 # the entry's pytest arguments, one word each
+          python scripts/check_consumer.py consumer "${args[@]}" $PYTEST_ARGS

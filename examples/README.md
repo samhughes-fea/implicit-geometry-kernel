@@ -152,7 +152,7 @@ Teaching: [section/teaching/](section/teaching/) (`01_first_station` … `06_con
 ```bash
 pip install -e ".[dev]"
 python examples/section/01_layout_catalogue/layout_catalogue.py
-python scripts/run_examples.py
+python examples/run_all.py
 ```
 
 Each numbered script writes figures into its own `figures/` folder. A PNG is
@@ -162,8 +162,8 @@ Font rendering still differs between machines and Matplotlib versions, by more
 than that on some figures, so commit regenerated PNGs only when the example's
 subject changed. Mesh exports (`*.stl`, `*.obj`, `*.vtk`) are not committed.
 
-Bulk headless run: `python scripts/run_examples.py` (CI uses `--smoke` for
-`blade/09`; `python scripts/run_examples.py --full` draws every catalogue key).
+Bulk headless run: `python examples/run_all.py` (CI uses `--smoke` for
+`blade/09`; `python examples/run_all.py --full` draws every catalogue key).
 Gallery artefact commands: [demos/section/ARTIFACTS.md](demos/section/ARTIFACTS.md).
 Golden numbers (not figures): `python scripts/snapshots.py`.
 

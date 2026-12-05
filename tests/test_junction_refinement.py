@@ -123,14 +123,10 @@ def test_skin_area_is_unchanged_by_refinement(pair):
     assert area(refined) == pytest.approx(area(plain), rel=2e-3)
 
 
-def test_shell_mesh_passes_it_through_and_refuses_the_ruled_mesher():
+def test_shell_mesh_passes_it_through():
     geo = _blade()
     mesh = shell_mesh(geo, h=H, junction_refine=0.5, strict=True)
     assert mesh.recipe.junction_refine == pytest.approx(0.5)
-    with pytest.raises(ValueError, match="junction_refine"):
-        shell_mesh(geo, h=H, junction_refine=0.5, method="ruled")
-    with pytest.raises(ValueError, match="junction_refine"):
-        shell_mesh(geo, h_over_c=0.05, junction_refine=0.5)
 
 
 @pytest.mark.parametrize("bad", [0.0, -0.1, 1.5])

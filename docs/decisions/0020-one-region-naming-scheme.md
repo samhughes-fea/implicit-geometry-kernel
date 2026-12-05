@@ -17,8 +17,8 @@ region is.
 
 **Follows.**
 - `ShellMesh.name` and `ShellMesh.partition` on a partition mesh use partition
-  names only. The ruled mesher (`method="ruled"`) keeps its own short names until
-  it is retired; a caller that needs one scheme across both reads
+  names only. The ruled mesher (`method="ruled"`) kept its own short names until
+  it was retired in 0.9.9; a caller that needs one scheme across both reads
   `ShellMesh.partition`, which both meshers fill with partition names.
 - New region names follow the partition names;
   [choose a shell mesher](../u/U3_how_to/choose_a_mesher.md) lists both

@@ -333,36 +333,6 @@ def _ruled_quad_array(pa: np.ndarray, pb: np.ndarray) -> np.ndarray:
     return np.stack([pa[:-1], pa[1:], pb[1:], pb[:-1]], axis=1)
 
 
-def _ruled_quad_masks(quads: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
-    """Which ruled quads are real faces, and which of those are bowties.
-
-    ``quads`` is ``(n, 4, 3)`` in corner order ``a, b, c, d``. A face needs three
-    distinct corners, matching :func:`_finite_loft_face`. A bowtie is the same
-    fold :func:`_quad_bowtie` splits into two triangles.
-    """
-    quads = np.asarray(quads, float)
-    if len(quads) == 0:
-        empty = np.zeros(0, dtype=bool)
-        return empty, empty
-    a, b, c, d = quads[:, 0], quads[:, 1], quads[:, 2], quads[:, 3]
-
-    def apart(u: np.ndarray, v: np.ndarray) -> np.ndarray:
-        return np.linalg.norm(u - v, axis=1) > 1e-12
-
-    keep_b = apart(b, a)
-    last = np.where(keep_b[:, None], b, a)
-    keep_c = apart(c, last)
-    last = np.where(keep_c[:, None], c, last)
-    keep_d = apart(d, last) & apart(d, a)
-    keep = (1 + keep_b.astype(np.int64) + keep_c.astype(np.int64) + keep_d.astype(np.int64)) >= 3
-    n1 = np.cross(b - a, c - a)
-    n2 = np.cross(c - a, d - a)
-    ln1 = np.linalg.norm(n1, axis=1)
-    ln2 = np.linalg.norm(n2, axis=1)
-    bow = keep & (ln1 >= 1e-18) & (ln2 >= 1e-18) & (np.sum(n1 * n2, axis=1) < -0.2 * ln1 * ln2)
-    return keep, bow
-
-
 def _ruled_quads(name: str, pa: np.ndarray, pb: np.ndarray) -> list[LoftFace]:
     pa = np.asarray(pa, float)
     pb = np.asarray(pb, float)

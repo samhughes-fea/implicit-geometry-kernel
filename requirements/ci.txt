@@ -6,7 +6,7 @@ ast-serialize==0.13.1
     # via mypy
 attrs==26.1.0
     # via interrogate
-babel==2.18.0
+babel==2.19.0
     # via sphinx
 beautifulsoup4==4.15.0
     # via furo
@@ -14,7 +14,7 @@ build==1.6.1
     # via implicit-geometry-kernel (pyproject.toml)
 certifi==2026.11.20
     # via requests
-charset-normalizer==3.5.2
+charset-normalizer==3.5.3
     # via requests
 click==8.5.1
     # via interrogate
@@ -32,7 +32,7 @@ contourpy==1.4.0 ; python_full_version >= '3.12'
     # via
     #   implicit-geometry-kernel (pyproject.toml)
     #   matplotlib
-coverage==7.17.4
+coverage==7.18.0
     # via pytest-cov
 cycler==0.12.1
     # via matplotlib
@@ -48,7 +48,7 @@ docutils==0.23 ; python_full_version >= '3.13'
     #   pybtex-docutils
     #   sphinx
     #   sphinxcontrib-bibtex
-fonttools==4.68.0
+fonttools==4.69.1
     # via matplotlib
 furo==2025.12.19
     # via implicit-geometry-kernel (pyproject.toml)
@@ -109,7 +109,7 @@ numpy==2.5.5 ; python_full_version >= '3.12'
     #   matplotlib
     #   numba
     #   scipy
-packaging==26.3
+packaging==26.4
     # via
     #   build
     #   matplotlib

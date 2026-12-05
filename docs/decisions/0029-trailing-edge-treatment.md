@@ -133,7 +133,7 @@ sections are thin-blunt: the stacks meet before the face, which is the bond's ca
 | | Option | For | Against |
 |---|---|---|---|
 | **M1** | Keep the pinch (today) | No change | Double count forward, lost tip behind; sliver folds that CalculiX turns inside out (`straighten_slivers` in consumers) |
-| **M2** | **Medial bond** (proposed) | Matches the solid; one shell with one laminate, as the maintainer prefers for cap and skin; Y junction already exists at web feet | New branch kind (outward from the loop); consumers must build the bond's laminate |
+| **M2** | **Medial bond** (chosen) | Matches the solid; one shell with one laminate, as the maintainer prefers for cap and skin; Y junction already exists at web feet | New branch kind (outward from the loop); consumers must build the bond's laminate |
 | M3 | Both skins continue on the medial axis as two coincident sheets with eccentricity ±h/4 | Continuous across the span crossing; each side keeps its own laminate | Duplicate elements on shared nodes: health checks, exports and solvers that expand shells into bricks all stumble |
 | M4 | Skin nodes on the OML near the trailing edge, laminate offset inward | Reaches the TE | Brings back the offset-facet torsion error that made the kernel move to mid-surfaces (shell-fem U7: GJ 7 % to 35 % low), and still counts the overlap twice |
 
@@ -142,7 +142,7 @@ sections are thin-blunt: the stacks meet before the face, which is the bond's ca
 | | Option | For | Against |
 |---|---|---|---|
 | B1 | Today: unnamed `wrap` segment carrying the skin gauge, switched by the gap flag | No change | Real faces pinched shut outboard; a flatback cannot carry its own laminate; thick skins move the threshold |
-| **B2** | **Named `trailing_edge_closure` partition by the aft-facing arc** (proposed) | Same rule for cylinder, round TE and flatback; continuous along the span; layers bind to it by name or arc (0028) | One more partition name for consumers (0020) |
+| **B2** | **Named `trailing_edge_closure` partition by the aft-facing arc** (chosen) | Same rule for cylinder, round TE and flatback; continuous along the span; layers bind to it by name or arc (0028) | One more partition name for consumers (0020) |
 | B3 | Close a flatback with a web, as the old station mesher did | Matches PreComp's TE web | A face is part of the outer loop and the aero surface, not a branch inside it; webs cannot take layers by OML arc |
 
 ### Transitions along the span
@@ -150,7 +150,7 @@ sections are thin-blunt: the stacks meet before the face, which is the bond's ca
 | | Option | For | Against |
 |---|---|---|---|
 | T1 | Per-station flag with hysteresis (today) | No change | A label decides topology; the switch station is set by a heuristic, not geometry |
-| **T2** | **Continuous measures; one changeover bay per crossing on persistent rows** (proposed) | The crossing is where the geometry says; the rest of 0018 is unchanged | One row of triangles in the changeover bay, a second exception to all-quad skins beside 0007 |
+| **T2** | **Continuous measures; one changeover bay per crossing on persistent rows** (chosen) | The crossing is where the geometry says; the rest of 0018 is unchanged | One row of triangles in the changeover bay, a second exception to all-quad skins beside 0007 |
 | T3 | Two meshes tied at the changeover station | All-quad | Multi-point constraints in every consumer, against the reasons for 0004 and 0016 |
 
 ## What the kernel and the consumers own
@@ -181,9 +181,9 @@ blade comparisons on it.
 1. **Bond or coincident sheets?** Proposed: one bond shell (M2), as caps and
    skins are one shell.
 2. **Closure always named where an aft-facing arc exists**, cylinders and round
-   trailing edges included? Proposed: yes (B2).
+   trailing edges included? Chosen: yes (B2).
 3. **One row of triangles in each changeover bay** (T2), as a documented exception
-   to all-quad skins? Proposed: yes.
+   to all-quad skins? Chosen: yes.
 4. **The exact solid replaces PreComp as the trailing-edge reference** in the V
-   documents and consumer comparisons? Proposed: yes; PreComp stays as a
+   documents and consumer comparisons? Chosen: yes; PreComp stays as a
    comparison with its double count stated.

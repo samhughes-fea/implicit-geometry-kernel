@@ -1,0 +1,169 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0605",
+  "module": "src/implicit_geometry_kernel/integration",
+  "domain": "documentation",
+  "subclass": "directory_cohesion",
+  "detected_by": "detector:layout@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "cohesion(src/implicit_geometry_kernel/integration)",
+      "result": {
+        "cohesion": 0.018,
+        "threshold": 0.2,
+        "pairs": [
+          {
+            "a": "src/implicit_geometry_kernel/integration/build.py",
+            "b": "src/implicit_geometry_kernel/integration/contour.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/integration/build.py",
+            "b": "src/implicit_geometry_kernel/integration/green.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/integration/build.py",
+            "b": "src/implicit_geometry_kernel/integration/offset_boundary.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/integration/build.py",
+            "b": "src/implicit_geometry_kernel/integration/quadtree",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/integration/build.py",
+            "b": "src/implicit_geometry_kernel/integration/shoelace.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/integration/build.py",
+            "b": "src/implicit_geometry_kernel/integration/spec.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/integration/build.py",
+            "b": "src/implicit_geometry_kernel/integration/types.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/integration/contour.py",
+            "b": "src/implicit_geometry_kernel/integration/green.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/integration/contour.py",
+            "b": "src/implicit_geometry_kernel/integration/offset_boundary.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/integration/contour.py",
+            "b": "src/implicit_geometry_kernel/integration/quadtree",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/integration/contour.py",
+            "b": "src/implicit_geometry_kernel/integration/shoelace.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/integration/contour.py",
+            "b": "src/implicit_geometry_kernel/integration/spec.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/integration/contour.py",
+            "b": "src/implicit_geometry_kernel/integration/types.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/integration/green.py",
+            "b": "src/implicit_geometry_kernel/integration/offset_boundary.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/integration/green.py",
+            "b": "src/implicit_geometry_kernel/integration/quadtree",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/integration/green.py",
+            "b": "src/implicit_geometry_kernel/integration/shoelace.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/integration/green.py",
+            "b": "src/implicit_geometry_kernel/integration/spec.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/integration/green.py",
+            "b": "src/implicit_geometry_kernel/integration/types.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/integration/offset_boundary.py",
+            "b": "src/implicit_geometry_kernel/integration/quadtree",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/integration/offset_boundary.py",
+            "b": "src/implicit_geometry_kernel/integration/shoelace.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/integration/offset_boundary.py",
+            "b": "src/implicit_geometry_kernel/integration/spec.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/integration/offset_boundary.py",
+            "b": "src/implicit_geometry_kernel/integration/types.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/integration/quadtree",
+            "b": "src/implicit_geometry_kernel/integration/shoelace.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/integration/quadtree",
+            "b": "src/implicit_geometry_kernel/integration/spec.py",
+            "jaccard": 0.5
+          },
+          {
+            "a": "src/implicit_geometry_kernel/integration/quadtree",
+            "b": "src/implicit_geometry_kernel/integration/types.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/integration/shoelace.py",
+            "b": "src/implicit_geometry_kernel/integration/spec.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/integration/shoelace.py",
+            "b": "src/implicit_geometry_kernel/integration/types.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/integration/spec.py",
+            "b": "src/implicit_geometry_kernel/integration/types.py",
+            "jaccard": 0
+          }
+        ]
+      },
+      "extractor": "python-deps@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/integration, max_tokens=8000)",
+    "bundle_hash": "sha256:a621ead5ee3dec7925bf6d3fc78302ae3f2db9e06d26568290e1de3113d66095",
+    "tokens": 7233
+  },
+  "proposed_resolution": "design_note",
+  "status": "open",
+  "severity": "low"
+}

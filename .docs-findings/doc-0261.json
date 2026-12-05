@@ -1,0 +1,78 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0261",
+  "module": "src/implicit_geometry_kernel/blade/airfoil.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:xref@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "xref(docs/u/U7_packages/section.md)",
+      "result": {
+        "doc": "docs/u/U7_packages/section.md",
+        "broken": [
+          {
+            "ref": "section.spec",
+            "line": 91
+          },
+          {
+            "ref": "section.spec",
+            "line": 245
+          },
+          {
+            "ref": "sdf.shapes.airfoil",
+            "line": 268
+          },
+          {
+            "ref": "section.walls",
+            "line": 336
+          },
+          {
+            "ref": "section.boundary",
+            "line": 337
+          },
+          {
+            "ref": "section.properties",
+            "line": 338
+          },
+          {
+            "ref": "section.spec.build_section_geometry",
+            "line": 367
+          },
+          {
+            "ref": "section.spec.build_section_view",
+            "line": 368
+          },
+          {
+            "ref": "section.layout.thickness_limits",
+            "line": 368
+          },
+          {
+            "ref": "SectionGeometry.execute()",
+            "line": 374
+          },
+          {
+            "ref": "StationLayoutResolution.dropped",
+            "line": 451
+          },
+          {
+            "ref": "section.walls",
+            "line": 478
+          }
+        ]
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    },
+    "artifact_ref": "docs/u/U7_packages/section.md#L91"
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/blade/airfoil.py, max_tokens=8000)",
+    "bundle_hash": "sha256:cca45439390596906b5a030822672403bf3be62d21d9373ff5107fd20eaadada",
+    "tokens": 4834,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

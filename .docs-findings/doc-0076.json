@@ -1,0 +1,37 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0076",
+  "module": "src/implicit_geometry_kernel/integration/quadtree/tree.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:coverage@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "unmapped()",
+      "result": {
+        "undocumented": [
+          "implicit_geometry_kernel.integration.quadtree.tree",
+          "implicit_geometry_kernel.integration.quadtree.tree.QuadCell.corners",
+          "implicit_geometry_kernel.integration.quadtree.tree.QuadCell.height",
+          "implicit_geometry_kernel.integration.quadtree.tree.QuadCell.is_leaf",
+          "implicit_geometry_kernel.integration.quadtree.tree.QuadCell.width",
+          "implicit_geometry_kernel.integration.quadtree.tree.QuadTreeMesh.leaf_cells",
+          "implicit_geometry_kernel.integration.quadtree.tree.leaf_bounds"
+        ],
+        "coverage": 0.359,
+        "threshold": 1
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/integration/quadtree/tree.py, max_tokens=8000)",
+    "bundle_hash": "sha256:9521cc9a0c95a2269737f8061e896fa4111c4acab9e467d37e2b7c364a039f84",
+    "tokens": 6955,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

@@ -1,0 +1,27 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0476",
+  "module": "src/implicit_geometry_kernel/section/assembly/members.py",
+  "domain": "documentation",
+  "subclass": "test_mirror_missing",
+  "detected_by": "detector:naming@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "test_mirror(module)",
+      "result": {
+        "expected": "tests/implicit_geometry_kernel/section/assembly/test_members.py"
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/section/assembly/members.py, max_tokens=8000)",
+    "bundle_hash": "sha256:7d64f08989771bc8da5a9bd24a8b3eeb3c7b57738ed312efbf43cc715a3689da",
+    "tokens": 5320,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "test_fix",
+  "status": "open",
+  "severity": "low"
+}

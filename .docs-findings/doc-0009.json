@@ -1,0 +1,32 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0009",
+  "module": "src/implicit_geometry_kernel/blade/foot_bands.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:coverage@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "unmapped()",
+      "result": {
+        "undocumented": [
+          "implicit_geometry_kernel.blade.foot_bands",
+          "implicit_geometry_kernel.blade.foot_bands.foot_sub_partitions"
+        ],
+        "coverage": 0.359,
+        "threshold": 1
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/blade/foot_bands.py, max_tokens=8000)",
+    "bundle_hash": "sha256:458624d69e024e1beb0f1419290b6184f9bd4327eaf616a2275ea9a03fb29840",
+    "tokens": 1170,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

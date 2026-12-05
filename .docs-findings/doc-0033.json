@@ -1,0 +1,35 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0033",
+  "module": "src/implicit_geometry_kernel/blade/topology/layout_compile.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:coverage@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "unmapped()",
+      "result": {
+        "undocumented": [
+          "implicit_geometry_kernel.blade.topology.layout_compile",
+          "implicit_geometry_kernel.blade.topology.layout_compile.coerce_section_layout",
+          "implicit_geometry_kernel.blade.topology.layout_compile.graph_from_section_layout",
+          "implicit_geometry_kernel.blade.topology.layout_compile.graph_from_windio_structure",
+          "implicit_geometry_kernel.blade.topology.layout_compile.layout_parts"
+        ],
+        "coverage": 0.359,
+        "threshold": 1
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/blade/topology/layout_compile.py, max_tokens=8000)",
+    "bundle_hash": "sha256:380a7de226fca2e6e6d52dbc57c689d521312f77581588b20843259825442355",
+    "tokens": 3415,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

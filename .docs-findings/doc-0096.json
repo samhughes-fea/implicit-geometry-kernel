@@ -1,0 +1,31 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0096",
+  "module": "src/implicit_geometry_kernel/mesh/shell/orient.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:coverage@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "unmapped()",
+      "result": {
+        "undocumented": [
+          "implicit_geometry_kernel.mesh.shell.orient.orient_shell_elements"
+        ],
+        "coverage": 0.359,
+        "threshold": 1
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/mesh/shell/orient.py, max_tokens=8000)",
+    "bundle_hash": "sha256:82b34abf43feec9bd412abe4e0cdf36615c6f0ede64cb00588796c2d8ec6a6d6",
+    "tokens": 1534,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

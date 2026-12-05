@@ -1,0 +1,33 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0031",
+  "module": "src/implicit_geometry_kernel/blade/topology/fields.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:coverage@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "unmapped()",
+      "result": {
+        "undocumented": [
+          "implicit_geometry_kernel.blade.topology.fields",
+          "implicit_geometry_kernel.blade.topology.fields.span_thickness",
+          "implicit_geometry_kernel.blade.topology.fields.windio_stack_layup"
+        ],
+        "coverage": 0.359,
+        "threshold": 1
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/blade/topology/fields.py, max_tokens=8000)",
+    "bundle_hash": "sha256:a93dcd348ede6a6ca452488f7d240ed9e494e918ef8366e48bce25928398686b",
+    "tokens": 3197,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

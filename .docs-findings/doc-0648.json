@@ -1,0 +1,52 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0648",
+  "module": "src/implicit_geometry_kernel/sdf/__init__.py",
+  "domain": "documentation",
+  "subclass": "context_fragmentation",
+  "detected_by": "detector:layout@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "graphify(scope=src/implicit_geometry_kernel/sdf/__init__.py) files",
+      "result": {
+        "files": [
+          "src/implicit_geometry_kernel/__init__.py",
+          "src/implicit_geometry_kernel/sdf/__init__.py",
+          "src/implicit_geometry_kernel/sdf/kernels/csg.py",
+          "src/implicit_geometry_kernel/sdf/kernels/grid.py",
+          "src/implicit_geometry_kernel/sdf/kernels/primitives.py",
+          "src/implicit_geometry_kernel/sdf/kernels/transforms.py",
+          "src/implicit_geometry_kernel/sdf/nodes/__init__.py",
+          "src/implicit_geometry_kernel/sdf/nodes/base.py",
+          "src/implicit_geometry_kernel/sdf/nodes/lofted.py",
+          "src/implicit_geometry_kernel/sdf/nodes/span.py",
+          "src/implicit_geometry_kernel/sdf/nodes/tagged.py",
+          "src/implicit_geometry_kernel/sdf/shapes/airfoil.py",
+          "src/implicit_geometry_kernel/sdf/shapes/smooth_curve.py",
+          "src/implicit_geometry_kernel/sdf/solve.py",
+          "src/implicit_geometry_kernel/section/layout/types.py"
+        ],
+        "limit": 12,
+        "fan_in": 2,
+        "fan_out": 12
+      },
+      "extractor": "python-deps@0.1.0",
+      "authoritative": true
+    },
+    "measurement": {
+      "metric": "files",
+      "value": 15,
+      "unit": "files",
+      "threshold": 12
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/sdf/__init__.py, max_tokens=8000)",
+    "bundle_hash": "sha256:61bc74178836ea8fe46a41c3464fef54a021c942e919b10587e9328d6b4e0d5c",
+    "tokens": 3689,
+    "summary_source": "docstring"
+  },
+  "proposed_resolution": "code_fix",
+  "status": "open",
+  "severity": "medium"
+}

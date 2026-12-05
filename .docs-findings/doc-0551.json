@@ -1,0 +1,53 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0551",
+  "module": "src/implicit_geometry_kernel/blade/topology/template.py",
+  "domain": "documentation",
+  "subclass": "boundary_leak",
+  "detected_by": "detector:layout@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "hierarchy_conformance() where leak",
+      "result": [
+        {
+          "from": "implicit_geometry_kernel.blade.topology.template",
+          "to": "implicit_geometry_kernel.blade.topology.graph",
+          "distance": 0,
+          "up": 0,
+          "down": 0,
+          "leak": true,
+          "symbol": "implicit_geometry_kernel.blade.topology.graph._cluster_web_members"
+        },
+        {
+          "from": "implicit_geometry_kernel.blade.topology.template",
+          "to": "implicit_geometry_kernel.blade.topology.graph",
+          "distance": 0,
+          "up": 0,
+          "down": 0,
+          "leak": true,
+          "symbol": "implicit_geometry_kernel.blade.topology.graph._match_web_indices"
+        },
+        {
+          "from": "implicit_geometry_kernel.blade.topology.template",
+          "to": "implicit_geometry_kernel.blade.topology.layout_compile",
+          "distance": 0,
+          "up": 0,
+          "down": 0,
+          "leak": true,
+          "symbol": "implicit_geometry_kernel.blade.topology.layout_compile._regions_from_ordered"
+        }
+      ],
+      "extractor": "python-deps@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/blade/topology/template.py, max_tokens=8000)",
+    "bundle_hash": "sha256:4612f1728a5cc0ed77d8c76021ed30ee8313402fca02d64d58f766cc07527870",
+    "tokens": 5597,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "code_fix",
+  "status": "open",
+  "severity": "medium"
+}

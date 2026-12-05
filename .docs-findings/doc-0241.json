@@ -1,0 +1,90 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0241",
+  "module": "src/implicit_geometry_kernel/__init__.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:xref@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "xref(docs/r/R6_midsurfaces_cells.md)",
+      "result": {
+        "doc": "docs/r/R6_midsurfaces_cells.md",
+        "broken": [
+          {
+            "ref": "section.layout.anchoring.airfoil_inward_depth_for_midsurface",
+            "line": 339
+          },
+          {
+            "ref": "section.boundary.airfoil_offset_ring",
+            "line": 340
+          },
+          {
+            "ref": "section.walls.outer_skin._closed_mid_ring",
+            "line": 340
+          },
+          {
+            "ref": "ShellMidlineStrip.thickness_m",
+            "line": 341
+          },
+          {
+            "ref": "section.assembly.clips._airfoil_offset_arc",
+            "line": 342
+          },
+          {
+            "ref": "section.walls.spar_cap.SparCap.midline_polyline",
+            "line": 342
+          },
+          {
+            "ref": "section.midlines.export.build_solid_cap_strips",
+            "line": 342
+          },
+          {
+            "ref": "blade.shell_graph_build",
+            "line": 343
+          },
+          {
+            "ref": "ShellRun.eccentricity_m",
+            "line": 343
+          },
+          {
+            "ref": "structure.subpartition",
+            "line": 343
+          },
+          {
+            "ref": "section.midlines.junction_primitives.solve_web_foot_on_skin_mid",
+            "line": 344
+          },
+          {
+            "ref": "section.walls.shear_web.ShearWebComponent._extend_to_skin_mid_surface",
+            "line": 344
+          },
+          {
+            "ref": "section.midlines.skin_split.split_skin_at_junctions",
+            "line": 345
+          },
+          {
+            "ref": "section.cells.builders.build_cell_wall_loops",
+            "line": 346
+          },
+          {
+            "ref": "section.cells.geom.shoelace_area",
+            "line": 346
+          }
+        ]
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    },
+    "artifact_ref": "docs/r/R6_midsurfaces_cells.md#L339"
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/__init__.py, max_tokens=8000)",
+    "bundle_hash": "sha256:81f07642e6520bf6c0d1ed8f40e54d770d5025d23347fc62cd65a32cbb68daf9",
+    "tokens": 1900,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

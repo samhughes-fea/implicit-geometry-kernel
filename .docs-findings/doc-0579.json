@@ -1,0 +1,35 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0579",
+  "module": "src/implicit_geometry_kernel/blade/shell_graph.py",
+  "domain": "documentation",
+  "subclass": "circular_dependency",
+  "detected_by": "detector:layout@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "cycles()",
+      "result": {
+        "cycle": [
+          "implicit_geometry_kernel.blade.shell_graph",
+          "implicit_geometry_kernel.blade.shell_graph_build"
+        ]
+      },
+      "extractor": "python-deps@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/blade/shell_graph.py, max_tokens=8000)",
+    "bundle_hash": "sha256:26fa1a1182ce2b770a12764d4d8c0e90599af1fe4d4589e0a768d8b4f4b9ec49",
+    "tokens": 7409,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "code_fix",
+  "proposed_break_point": {
+    "from": "implicit_geometry_kernel.blade.shell_graph_build",
+    "to": "implicit_geometry_kernel.blade.shell_graph",
+    "reason": "implicit_geometry_kernel.blade.shell_graph has the fewest dependants inside the cycle"
+  },
+  "status": "open",
+  "severity": "medium"
+}

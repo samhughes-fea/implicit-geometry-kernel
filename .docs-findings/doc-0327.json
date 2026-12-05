@@ -1,0 +1,32 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0327",
+  "module": "src/implicit_geometry_kernel/mesh/shell/morph.py",
+  "domain": "documentation",
+  "subclass": "name_content_mismatch",
+  "detected_by": "detector:naming@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "import_vs_path(module)",
+      "result": {
+        "directory": "src/implicit_geometry_kernel/mesh/shell",
+        "siblings_shared": 0,
+        "depends_with": "src/implicit_geometry_kernel/blade",
+        "modules": [
+          "implicit_geometry_kernel.blade.skeleton"
+        ]
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/mesh/shell/morph.py, max_tokens=8000)",
+    "bundle_hash": "sha256:44870cce560f224adfcaf4d8c1619f4f3223f51d011ab045648c1074aede719d",
+    "tokens": 913,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "code_fix",
+  "status": "open",
+  "severity": "medium"
+}

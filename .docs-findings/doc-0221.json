@@ -1,0 +1,38 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0221",
+  "module": "src/implicit_geometry_kernel/structure/layer_extent.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:xref@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "xref(docs/decisions/0028-layer-extents.md)",
+      "result": {
+        "doc": "docs/decisions/0028-layer-extents.md",
+        "broken": [
+          {
+            "ref": "structure.LayerExtent",
+            "line": 6
+          },
+          {
+            "ref": "mesh.apply_layer_extents",
+            "line": 11
+          }
+        ]
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    },
+    "artifact_ref": "docs/decisions/0028-layer-extents.md#L6"
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/structure/layer_extent.py, max_tokens=8000)",
+    "bundle_hash": "sha256:6044940c532481b3f728cab95b593e9f8d06f9764b8e9738cec398974052e4e0",
+    "tokens": 1715,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

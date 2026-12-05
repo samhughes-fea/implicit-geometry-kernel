@@ -1,0 +1,35 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0570",
+  "module": "src/implicit_geometry_kernel/section/assembly/build_spar_caps_pads.py",
+  "domain": "documentation",
+  "subclass": "boundary_leak",
+  "detected_by": "detector:layout@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "hierarchy_conformance() where leak",
+      "result": [
+        {
+          "from": "implicit_geometry_kernel.section.assembly.build_spar_caps_pads",
+          "to": "implicit_geometry_kernel.section.assembly.clips",
+          "distance": 0,
+          "up": 0,
+          "down": 0,
+          "leak": true,
+          "symbol": "implicit_geometry_kernel.section.assembly.clips._parallel_web_strip_clip"
+        }
+      ],
+      "extractor": "python-deps@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/section/assembly/build_spar_caps_pads.py, max_tokens=8000)",
+    "bundle_hash": "sha256:f7926c044b21e218d1e52c3e1ce30fb94b3cd1dd1054e209411a4425282185b2",
+    "tokens": 4000,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "code_fix",
+  "status": "open",
+  "severity": "medium"
+}

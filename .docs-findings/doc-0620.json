@@ -1,0 +1,44 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0620",
+  "module": "src/implicit_geometry_kernel/plotting",
+  "domain": "documentation",
+  "subclass": "decorative_hierarchy",
+  "detected_by": "detector:layout@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "dependency components of a descriptively named directory",
+      "result": {
+        "name": "plotting",
+        "dependency_components": [
+          [
+            "src/implicit_geometry_kernel/plotting/figure_io.py",
+            "src/implicit_geometry_kernel/plotting/frames.py",
+            "src/implicit_geometry_kernel/plotting/palette.py",
+            "src/implicit_geometry_kernel/plotting/plot.py",
+            "src/implicit_geometry_kernel/plotting/plot_sdf.py",
+            "src/implicit_geometry_kernel/plotting/plot_section.py",
+            "src/implicit_geometry_kernel/plotting/plot_section_axes.py",
+            "src/implicit_geometry_kernel/plotting/plot_section_hybrid.py",
+            "src/implicit_geometry_kernel/plotting/plot_subcomponents.py",
+            "src/implicit_geometry_kernel/plotting/plot_topology.py"
+          ],
+          [
+            "src/implicit_geometry_kernel/plotting/plot_cell_wall_loops.py"
+          ]
+        ],
+        "cohesion": 0
+      },
+      "extractor": "python-deps@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/plotting, max_tokens=8000)",
+    "bundle_hash": "sha256:9a9052df77299ec51f93c999e2f7215a8cc7dd9fe7a5391b44c6bf371e4448e7",
+    "tokens": 7435
+  },
+  "proposed_resolution": "code_fix",
+  "status": "open",
+  "severity": "high"
+}

@@ -1,0 +1,202 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0226",
+  "module": "src/implicit_geometry_kernel/blade/airfoil.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:xref@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "xref(docs/internal/REFACTOR_PLAN.md)",
+      "result": {
+        "doc": "docs/internal/REFACTOR_PLAN.md",
+        "broken": [
+          {
+            "ref": "mesh.gmsh.mesh_shell",
+            "line": 45
+          },
+          {
+            "ref": "ShellMesh.skeleton",
+            "line": 51
+          },
+          {
+            "ref": "skeleton.csv",
+            "line": 51
+          },
+          {
+            "ref": "blade.joint_angles",
+            "line": 51
+          },
+          {
+            "ref": "mesh.shell.fields.node_frame",
+            "line": 51
+          },
+          {
+            "ref": "blade.foot_sub_partitions",
+            "line": 52
+          },
+          {
+            "ref": "sdf.SmoothCurve",
+            "line": 53
+          },
+          {
+            "ref": "mesh.gmsh",
+            "line": 58
+          },
+          {
+            "ref": "mesh.gmsh.mesh_partitions",
+            "line": 58
+          },
+          {
+            "ref": "ShellMesh.owner_z",
+            "line": 69
+          },
+          {
+            "ref": "section.properties.tolerance",
+            "line": 74
+          },
+          {
+            "ref": "mesh.shell.node_jacobian",
+            "line": 74
+          },
+          {
+            "ref": "blade.parameters",
+            "line": 74
+          },
+          {
+            "ref": "mesh.shell.frames",
+            "line": 89
+          },
+          {
+            "ref": "blade.reference_axis_frames",
+            "line": 89
+          },
+          {
+            "ref": "integration.green",
+            "line": 90
+          },
+          {
+            "ref": "sdf.sensitivity.shape_velocity",
+            "line": 91
+          },
+          {
+            "ref": "integration.green.moment_sensitivity",
+            "line": 91
+          },
+          {
+            "ref": "mesh.shell.morph.morph_mesh",
+            "line": 91
+          },
+          {
+            "ref": "blade.parameters",
+            "line": 91
+          },
+          {
+            "ref": "section.properties.green.section_property_sensitivity",
+            "line": 91
+          },
+          {
+            "ref": "mesh.shell.sizing.curvature_metric",
+            "line": 92
+          },
+          {
+            "ref": "blade.reference_axis",
+            "line": 111
+          },
+          {
+            "ref": "BladeGeometry.section_normal_at",
+            "line": 112
+          },
+          {
+            "ref": "blade.section_normal_at",
+            "line": 112
+          },
+          {
+            "ref": "Stringer.position_m",
+            "line": 134
+          },
+          {
+            "ref": "Stringer.position_law",
+            "line": 141
+          },
+          {
+            "ref": "Stringer.depth_law",
+            "line": 141
+          },
+          {
+            "ref": "ShellMesh.side",
+            "line": 153
+          },
+          {
+            "ref": "mesh.shell.frames.element_axes",
+            "line": 155
+          },
+          {
+            "ref": "structure.LayerExtent",
+            "line": 156
+          },
+          {
+            "ref": "mesh.apply_layer_extents",
+            "line": 156
+          },
+          {
+            "ref": "blade.windio_layer_extents",
+            "line": 156
+          },
+          {
+            "ref": "mesh.gmsh",
+            "line": 242
+          },
+          {
+            "ref": "blade.cad",
+            "line": 291
+          },
+          {
+            "ref": "figure_io.write_png",
+            "line": 316
+          },
+          {
+            "ref": "BladeGeometry.section_at",
+            "line": 406
+          },
+          {
+            "ref": "sdf.shapes.naca",
+            "line": 458
+          },
+          {
+            "ref": "BladeGeometry.transverse",
+            "line": 488
+          },
+          {
+            "ref": "ShellGraph.faces",
+            "line": 488
+          },
+          {
+            "ref": "mesh.gmsh",
+            "line": 526
+          },
+          {
+            "ref": "shell_graph.solids",
+            "line": 531
+          },
+          {
+            "ref": "DroppedWeb.index",
+            "line": 534
+          }
+        ]
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    },
+    "artifact_ref": "docs/internal/REFACTOR_PLAN.md#L45"
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/blade/airfoil.py, max_tokens=8000)",
+    "bundle_hash": "sha256:cca45439390596906b5a030822672403bf3be62d21d9373ff5107fd20eaadada",
+    "tokens": 4834,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

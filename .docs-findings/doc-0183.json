@@ -1,0 +1,37 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0183",
+  "module": "src/implicit_geometry_kernel/section/properties/properties_report.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:coverage@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "unmapped()",
+      "result": {
+        "undocumented": [
+          "implicit_geometry_kernel.section.properties.properties_report",
+          "implicit_geometry_kernel.section.properties.properties_report.SectionPropertiesReport.backend_meta",
+          "implicit_geometry_kernel.section.properties.properties_report.SectionPropertiesReport.summary",
+          "implicit_geometry_kernel.section.properties.properties_report.SectionPropertiesReport.to_csv",
+          "implicit_geometry_kernel.section.properties.properties_report.SectionPropertiesReport.to_dataframe",
+          "implicit_geometry_kernel.section.properties.properties_report.SectionPropertiesReport.to_dict",
+          "implicit_geometry_kernel.section.properties.properties_report.SectionPropertiesReport.to_json"
+        ],
+        "coverage": 0.359,
+        "threshold": 1
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/section/properties/properties_report.py, max_tokens=8000)",
+    "bundle_hash": "sha256:c816adfb01564fc6288f43227dbccdcec94071f1358e5642974ff1b70af3e9a4",
+    "tokens": 2244,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

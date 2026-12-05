@@ -1,0 +1,35 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0557",
+  "module": "src/implicit_geometry_kernel/integration/quadtree/soa.py",
+  "domain": "documentation",
+  "subclass": "boundary_leak",
+  "detected_by": "detector:layout@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "hierarchy_conformance() where leak",
+      "result": [
+        {
+          "from": "implicit_geometry_kernel.integration.quadtree.soa",
+          "to": "implicit_geometry_kernel.integration.quadtree.tree",
+          "distance": 0,
+          "up": 0,
+          "down": 0,
+          "leak": true,
+          "symbol": "implicit_geometry_kernel.integration.quadtree.tree._exterior_sentinel"
+        }
+      ],
+      "extractor": "python-deps@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/integration/quadtree/soa.py, max_tokens=8000)",
+    "bundle_hash": "sha256:da668f0fb14a7937701e450f70108174e39fa6885caa03579137d823f8c917d4",
+    "tokens": 2358,
+    "summary_source": "docstring"
+  },
+  "proposed_resolution": "code_fix",
+  "status": "open",
+  "severity": "medium"
+}

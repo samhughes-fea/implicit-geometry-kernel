@@ -1,0 +1,37 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0005",
+  "module": "src/implicit_geometry_kernel/blade/concepts/web_anchoring.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:coverage@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "unmapped()",
+      "result": {
+        "undocumented": [
+          "implicit_geometry_kernel.blade.concepts.web_anchoring.PaRegions",
+          "implicit_geometry_kernel.blade.concepts.web_anchoring.PaRegions.primary",
+          "implicit_geometry_kernel.blade.concepts.web_anchoring.PaRegions.root_half_width",
+          "implicit_geometry_kernel.blade.concepts.web_anchoring.PaRegions.secondary",
+          "implicit_geometry_kernel.blade.concepts.web_anchoring.PaRegions.secondary_width",
+          "implicit_geometry_kernel.blade.concepts.web_anchoring.blade_x_le_te",
+          "implicit_geometry_kernel.blade.concepts.web_anchoring.lc_web_fractions"
+        ],
+        "coverage": 0.359,
+        "threshold": 1
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/blade/concepts/web_anchoring.py, max_tokens=8000)",
+    "bundle_hash": "sha256:391a6779d5bf12a1c2688dfb2da578b4dc399e81ef09c73972f75a66cbd9d027",
+    "tokens": 2019,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

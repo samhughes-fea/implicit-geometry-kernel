@@ -1,0 +1,32 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0081",
+  "module": "src/implicit_geometry_kernel/mesh/export/vtu.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:coverage@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "unmapped()",
+      "result": {
+        "undocumented": [
+          "implicit_geometry_kernel.mesh.export.vtu",
+          "implicit_geometry_kernel.mesh.export.vtu.read_vtu_arrays"
+        ],
+        "coverage": 0.359,
+        "threshold": 1
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/mesh/export/vtu.py, max_tokens=8000)",
+    "bundle_hash": "sha256:97c38fc73152345e165a474f8cd227794791a58d06177452618833d872d85cf3",
+    "tokens": 1082,
+    "summary_source": "docstring"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

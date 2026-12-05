@@ -1,0 +1,44 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0565",
+  "module": "src/implicit_geometry_kernel/mesh/tables/tables.py",
+  "domain": "documentation",
+  "subclass": "boundary_leak",
+  "detected_by": "detector:layout@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "hierarchy_conformance() where leak",
+      "result": [
+        {
+          "from": "implicit_geometry_kernel.mesh.tables.tables",
+          "to": "implicit_geometry_kernel.mesh.tables.checks",
+          "distance": 0,
+          "up": 0,
+          "down": 0,
+          "leak": true,
+          "symbol": "implicit_geometry_kernel.mesh.tables.checks._chain_open"
+        },
+        {
+          "from": "implicit_geometry_kernel.mesh.tables.tables",
+          "to": "implicit_geometry_kernel.mesh.tables.checks",
+          "distance": 0,
+          "up": 0,
+          "down": 0,
+          "leak": true,
+          "symbol": "implicit_geometry_kernel.mesh.tables.checks._ruled_valence_defects"
+        }
+      ],
+      "extractor": "python-deps@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/mesh/tables/tables.py, max_tokens=8000)",
+    "bundle_hash": "sha256:74ab7506f10376c16e12442e08a81686107daab3ea31ce089f7093ada7c9e990",
+    "tokens": 2074,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "code_fix",
+  "status": "open",
+  "severity": "medium"
+}

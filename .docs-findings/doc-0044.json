@@ -1,0 +1,38 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0044",
+  "module": "src/implicit_geometry_kernel/blade/windio_blade.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:coverage@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "unmapped()",
+      "result": {
+        "undocumented": [
+          "implicit_geometry_kernel.blade.windio_blade",
+          "implicit_geometry_kernel.blade.windio_blade.WindIOOuterShape",
+          "implicit_geometry_kernel.blade.windio_blade.WindIOOuterShape.span_tables",
+          "implicit_geometry_kernel.blade.windio_blade.blade_from_windio",
+          "implicit_geometry_kernel.blade.windio_blade.layer_extents_from_windio",
+          "implicit_geometry_kernel.blade.windio_blade.read_windio_document",
+          "implicit_geometry_kernel.blade.windio_blade.windio_gauges",
+          "implicit_geometry_kernel.blade.windio_blade.windio_version"
+        ],
+        "coverage": 0.359,
+        "threshold": 1
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/blade/windio_blade.py, max_tokens=8000)",
+    "bundle_hash": "sha256:7da01fbf32f8dfcfc0bd5daea241f72d5aa670dbd89d35f22bd6b1f25f1c07cc",
+    "tokens": 2814,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

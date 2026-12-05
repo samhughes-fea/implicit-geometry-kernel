@@ -1,0 +1,37 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0110",
+  "module": "src/implicit_geometry_kernel/plotting/palette.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:coverage@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "unmapped()",
+      "result": {
+        "undocumented": [
+          "implicit_geometry_kernel.plotting.palette",
+          "implicit_geometry_kernel.plotting.palette.distance_field_norm",
+          "implicit_geometry_kernel.plotting.palette.distance_field_scales",
+          "implicit_geometry_kernel.plotting.palette.draw_distance_field",
+          "implicit_geometry_kernel.plotting.palette.region_color",
+          "implicit_geometry_kernel.plotting.palette.strip_axes_chrome",
+          "implicit_geometry_kernel.plotting.palette.tighten_to_section"
+        ],
+        "coverage": 0.359,
+        "threshold": 1
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/plotting/palette.py, max_tokens=8000)",
+    "bundle_hash": "sha256:dd5ed6e436687a01e4058ced50871709c33513d98dfce004c635fa22408a2434",
+    "tokens": 1393,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

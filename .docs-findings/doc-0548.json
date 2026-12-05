@@ -1,0 +1,44 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0548",
+  "module": "src/implicit_geometry_kernel/blade/shell_graph_build.py",
+  "domain": "documentation",
+  "subclass": "boundary_leak",
+  "detected_by": "detector:layout@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "hierarchy_conformance() where leak",
+      "result": [
+        {
+          "from": "implicit_geometry_kernel.blade.shell_graph_build",
+          "to": "implicit_geometry_kernel.blade.shell_graph",
+          "distance": 0,
+          "up": 0,
+          "down": 0,
+          "leak": true,
+          "symbol": "implicit_geometry_kernel.blade.shell_graph._chain"
+        },
+        {
+          "from": "implicit_geometry_kernel.blade.shell_graph_build",
+          "to": "implicit_geometry_kernel.blade.shell_graph",
+          "distance": 0,
+          "up": 0,
+          "down": 0,
+          "leak": true,
+          "symbol": "implicit_geometry_kernel.blade.shell_graph._side_from_name"
+        }
+      ],
+      "extractor": "python-deps@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/blade/shell_graph_build.py, max_tokens=8000)",
+    "bundle_hash": "sha256:2a02a9e93302c29d154d0db215b338ce3a851f58abe6d98a1fe9ec1e4f117232",
+    "tokens": 3540,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "code_fix",
+  "status": "open",
+  "severity": "medium"
+}

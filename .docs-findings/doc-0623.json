@@ -1,0 +1,43 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0623",
+  "module": "src/implicit_geometry_kernel/sdf/kernels",
+  "domain": "documentation",
+  "subclass": "decorative_hierarchy",
+  "detected_by": "detector:layout@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "dependency components of a descriptively named directory",
+      "result": {
+        "name": "kernels",
+        "dependency_components": [
+          [
+            "src/implicit_geometry_kernel/sdf/kernels/csg.py"
+          ],
+          [
+            "src/implicit_geometry_kernel/sdf/kernels/grid.py"
+          ],
+          [
+            "src/implicit_geometry_kernel/sdf/kernels/polygon_bvh.py",
+            "src/implicit_geometry_kernel/sdf/kernels/polygon_numba.py",
+            "src/implicit_geometry_kernel/sdf/kernels/primitives.py"
+          ],
+          [
+            "src/implicit_geometry_kernel/sdf/kernels/transforms.py"
+          ]
+        ],
+        "cohesion": 0
+      },
+      "extractor": "python-deps@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/sdf/kernels, max_tokens=8000)",
+    "bundle_hash": "sha256:881b3774b99dc91bd2126b486722806e33d5b2b286bf446c6b40ce6456617fb4",
+    "tokens": 7882
+  },
+  "proposed_resolution": "code_fix",
+  "status": "open",
+  "severity": "high"
+}

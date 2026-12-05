@@ -1,0 +1,32 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0082",
+  "module": "src/implicit_geometry_kernel/mesh/fill/delaunay.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:coverage@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "unmapped()",
+      "result": {
+        "undocumented": [
+          "implicit_geometry_kernel.mesh.fill.delaunay.mesh_rib_cells_many",
+          "implicit_geometry_kernel.mesh.fill.delaunay.triangulate_rings"
+        ],
+        "coverage": 0.359,
+        "threshold": 1
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/mesh/fill/delaunay.py, max_tokens=8000)",
+    "bundle_hash": "sha256:f0d03e8453aa215c29ee50a7be27041f69c354a744a5078068cb043440d38583",
+    "tokens": 2944,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

@@ -1,0 +1,110 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0251",
+  "module": "src/implicit_geometry_kernel/blade/loft/locked_loft.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:xref@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "xref(docs/u/U3_how_to/geometry_to_mesh.md)",
+      "result": {
+        "doc": "docs/u/U3_how_to/geometry_to_mesh.md",
+        "broken": [
+          {
+            "ref": "cut.walls",
+            "line": 43
+          },
+          {
+            "ref": "cut.shell_graph()",
+            "line": 49
+          },
+          {
+            "ref": "graph.partition_edges()",
+            "line": 50
+          },
+          {
+            "ref": "BladeGeometry.tip_closure",
+            "line": 58
+          },
+          {
+            "ref": "graph.offset_regions()",
+            "line": 60
+          },
+          {
+            "ref": "geo.oml_sdf()",
+            "line": 64
+          },
+          {
+            "ref": "geo.cavity_sdf()",
+            "line": 65
+          },
+          {
+            "ref": "geo.wall_mid_sdf()",
+            "line": 65
+          },
+          {
+            "ref": "geo.wall_meta()",
+            "line": 66
+          },
+          {
+            "ref": "SectionGeometryResult.midline_strips",
+            "line": 83
+          },
+          {
+            "ref": "cut.walls",
+            "line": 84
+          },
+          {
+            "ref": "cut.shell_graph()",
+            "line": 110
+          },
+          {
+            "ref": "geo.wall_mid_sdf()",
+            "line": 111
+          },
+          {
+            "ref": "LaminateOffsetRegion.eccentricity_m",
+            "line": 120
+          },
+          {
+            "ref": "cut.host",
+            "line": 199
+          },
+          {
+            "ref": "cut.place_host_xy",
+            "line": 202
+          },
+          {
+            "ref": "mesh.shell_mesh",
+            "line": 214
+          },
+          {
+            "ref": "cut.walls",
+            "line": 257
+          },
+          {
+            "ref": "DroppedWeb.index",
+            "line": 297
+          },
+          {
+            "ref": "geo.oml_sdf()",
+            "line": 306
+          }
+        ]
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    },
+    "artifact_ref": "docs/u/U3_how_to/geometry_to_mesh.md#L43"
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/blade/loft/locked_loft.py, max_tokens=8000)",
+    "bundle_hash": "sha256:b002d00f603150af83ada5b66edf56346338bd05065c2090ffca20187dd8406d",
+    "tokens": 3066,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

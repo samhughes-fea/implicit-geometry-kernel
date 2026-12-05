@@ -1,0 +1,36 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0036",
+  "module": "src/implicit_geometry_kernel/blade/topology/map_walk.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:coverage@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "unmapped()",
+      "result": {
+        "undocumented": [
+          "implicit_geometry_kernel.blade.topology.map_walk.hold_te_blunt",
+          "implicit_geometry_kernel.blade.topology.map_walk.te_blunt_eps",
+          "implicit_geometry_kernel.blade.topology.map_walk.te_face_open",
+          "implicit_geometry_kernel.blade.topology.map_walk.te_opening",
+          "implicit_geometry_kernel.blade.topology.map_walk.te_ridge_point",
+          "implicit_geometry_kernel.blade.topology.map_walk.te_wrap_for_mesh"
+        ],
+        "coverage": 0.359,
+        "threshold": 1
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/blade/topology/map_walk.py, max_tokens=8000)",
+    "bundle_hash": "sha256:2a5a6a4902450a35672faae1148af717ad0c72b16d5dfa6a0a7bda6bba85cbdd",
+    "tokens": 5413,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

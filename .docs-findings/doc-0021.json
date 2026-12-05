@@ -1,0 +1,32 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0021",
+  "module": "src/implicit_geometry_kernel/blade/normal_cut.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:coverage@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "unmapped()",
+      "result": {
+        "undocumented": [
+          "implicit_geometry_kernel.blade.normal_cut",
+          "implicit_geometry_kernel.blade.normal_cut.NormalSectionCut.to_blade"
+        ],
+        "coverage": 0.359,
+        "threshold": 1
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/blade/normal_cut.py, max_tokens=8000)",
+    "bundle_hash": "sha256:23de470074481765fafc71cfb74eb738f48efa8deda89f01b2ec62a98caf3c1e",
+    "tokens": 1322,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

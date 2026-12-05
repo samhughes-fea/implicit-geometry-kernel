@@ -1,0 +1,89 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0562",
+  "module": "src/implicit_geometry_kernel/mesh/shell/section_blend.py",
+  "domain": "documentation",
+  "subclass": "boundary_leak",
+  "detected_by": "detector:layout@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "hierarchy_conformance() where leak",
+      "result": [
+        {
+          "from": "implicit_geometry_kernel.mesh.shell.section_blend",
+          "to": "implicit_geometry_kernel.blade.topology.map_walk",
+          "distance": 4,
+          "up": 2,
+          "down": 2,
+          "leak": true,
+          "symbol": "implicit_geometry_kernel.blade.topology.map_walk._skin_mid_loop"
+        },
+        {
+          "from": "implicit_geometry_kernel.mesh.shell.section_blend",
+          "to": "implicit_geometry_kernel.mesh.shell.spanwise",
+          "distance": 0,
+          "up": 0,
+          "down": 0,
+          "leak": true,
+          "symbol": "implicit_geometry_kernel.mesh.shell.spanwise._closest_on_loop"
+        },
+        {
+          "from": "implicit_geometry_kernel.mesh.shell.section_blend",
+          "to": "implicit_geometry_kernel.mesh.shell.spanwise",
+          "distance": 0,
+          "up": 0,
+          "down": 0,
+          "leak": true,
+          "symbol": "implicit_geometry_kernel.mesh.shell.spanwise._closest_on_loop_many"
+        },
+        {
+          "from": "implicit_geometry_kernel.mesh.shell.section_blend",
+          "to": "implicit_geometry_kernel.mesh.shell.spanwise",
+          "distance": 0,
+          "up": 0,
+          "down": 0,
+          "leak": true,
+          "symbol": "implicit_geometry_kernel.mesh.shell.spanwise._span_edges"
+        },
+        {
+          "from": "implicit_geometry_kernel.mesh.shell.section_blend",
+          "to": "implicit_geometry_kernel.mesh.shell.spanwise",
+          "distance": 0,
+          "up": 0,
+          "down": 0,
+          "leak": true,
+          "symbol": "implicit_geometry_kernel.mesh.shell.spanwise._web_fraction_pairs"
+        },
+        {
+          "from": "implicit_geometry_kernel.mesh.shell.section_blend",
+          "to": "implicit_geometry_kernel.mesh.shell.stations",
+          "distance": 0,
+          "up": 0,
+          "down": 0,
+          "leak": true,
+          "symbol": "implicit_geometry_kernel.mesh.shell.stations._anchor_stations"
+        },
+        {
+          "from": "implicit_geometry_kernel.mesh.shell.section_blend",
+          "to": "implicit_geometry_kernel.mesh.shell.stations",
+          "distance": 0,
+          "up": 0,
+          "down": 0,
+          "leak": true,
+          "symbol": "implicit_geometry_kernel.mesh.shell.stations._unique_z"
+        }
+      ],
+      "extractor": "python-deps@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/mesh/shell/section_blend.py, max_tokens=8000)",
+    "bundle_hash": "sha256:d4bd48db67ad4de4908a36ec9a97f17be7e069efe274475893cfc8f3a372ce1f",
+    "tokens": 5309,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "code_fix",
+  "status": "open",
+  "severity": "medium"
+}

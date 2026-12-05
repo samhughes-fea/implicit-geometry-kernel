@@ -1,0 +1,47 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0296",
+  "module": "src/implicit_geometry_kernel/geos/geom.py",
+  "domain": "documentation",
+  "subclass": "summary_unavailable",
+  "detected_by": "detector:naming@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "summary_source(nodes)",
+      "result": {
+        "nodes": [
+          "implicit_geometry_kernel.geos.geom.CoordinateSequence.xy",
+          "implicit_geometry_kernel.geos.geom.GeometryCollection.geoms",
+          "implicit_geometry_kernel.geos.geom.GeometryCollection.wkb",
+          "implicit_geometry_kernel.geos.geom.LineString.bounds",
+          "implicit_geometry_kernel.geos.geom.LineString.distance",
+          "implicit_geometry_kernel.geos.geom.LineString.wkb",
+          "implicit_geometry_kernel.geos.geom.LinearRing.hausdorff_distance",
+          "implicit_geometry_kernel.geos.geom.LinearRing.xy",
+          "implicit_geometry_kernel.geos.geom.MultiPolygon.bounds",
+          "implicit_geometry_kernel.geos.geom.MultiPolygon.geoms",
+          "implicit_geometry_kernel.geos.geom.MultiPolygon.wkb",
+          "implicit_geometry_kernel.geos.geom.Point.bounds",
+          "implicit_geometry_kernel.geos.geom.Point.wkb",
+          "implicit_geometry_kernel.geos.geom.Point.xy",
+          "implicit_geometry_kernel.geos.geom.Polygon.bounds",
+          "implicit_geometry_kernel.geos.geom.Polygon.interiors",
+          "implicit_geometry_kernel.geos.geom.Polygon.wkb"
+        ],
+        "summary_source": "inferred",
+        "minimum": "derived"
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/geos/geom.py, max_tokens=8000)",
+    "bundle_hash": "sha256:d4f3dc36873741955e905953bd0ad3d93dd728423fd40e9e2a858ee8c57cc81c",
+    "tokens": 5575,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "code_fix",
+  "status": "open",
+  "severity": "low"
+}

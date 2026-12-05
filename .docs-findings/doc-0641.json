@@ -1,0 +1,104 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0641",
+  "module": "src/implicit_geometry_kernel/structure",
+  "domain": "documentation",
+  "subclass": "directory_cohesion",
+  "detected_by": "detector:layout@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "cohesion(src/implicit_geometry_kernel/structure)",
+      "result": {
+        "cohesion": 0,
+        "threshold": 0.2,
+        "pairs": [
+          {
+            "a": "src/implicit_geometry_kernel/structure/assembler.py",
+            "b": "src/implicit_geometry_kernel/structure/builders.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/structure/assembler.py",
+            "b": "src/implicit_geometry_kernel/structure/contributions.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/structure/assembler.py",
+            "b": "src/implicit_geometry_kernel/structure/laws.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/structure/assembler.py",
+            "b": "src/implicit_geometry_kernel/structure/layer_extent.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/structure/assembler.py",
+            "b": "src/implicit_geometry_kernel/structure/subpartition.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/structure/builders.py",
+            "b": "src/implicit_geometry_kernel/structure/contributions.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/structure/builders.py",
+            "b": "src/implicit_geometry_kernel/structure/laws.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/structure/builders.py",
+            "b": "src/implicit_geometry_kernel/structure/layer_extent.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/structure/builders.py",
+            "b": "src/implicit_geometry_kernel/structure/subpartition.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/structure/contributions.py",
+            "b": "src/implicit_geometry_kernel/structure/laws.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/structure/contributions.py",
+            "b": "src/implicit_geometry_kernel/structure/layer_extent.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/structure/contributions.py",
+            "b": "src/implicit_geometry_kernel/structure/subpartition.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/structure/laws.py",
+            "b": "src/implicit_geometry_kernel/structure/layer_extent.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/structure/laws.py",
+            "b": "src/implicit_geometry_kernel/structure/subpartition.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/structure/layer_extent.py",
+            "b": "src/implicit_geometry_kernel/structure/subpartition.py",
+            "jaccard": 0
+          }
+        ]
+      },
+      "extractor": "python-deps@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/structure, max_tokens=8000)",
+    "bundle_hash": "sha256:05162f6ebc34d547029c34c84438db663d33b423bcfb64bbd3192d3647789289",
+    "tokens": 4369
+  },
+  "proposed_resolution": "design_note",
+  "status": "open",
+  "severity": "low"
+}

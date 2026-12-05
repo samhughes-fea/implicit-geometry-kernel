@@ -1,0 +1,41 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0017",
+  "module": "src/implicit_geometry_kernel/blade/loft/loft_protocol.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:coverage@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "unmapped()",
+      "result": {
+        "undocumented": [
+          "implicit_geometry_kernel.blade.loft.loft_protocol",
+          "implicit_geometry_kernel.blade.loft.loft_protocol.LoftGeometry",
+          "implicit_geometry_kernel.blade.loft.loft_protocol.LoftGeometry.interpolate",
+          "implicit_geometry_kernel.blade.loft.loft_protocol.LoftGeometry.oml_polyline",
+          "implicit_geometry_kernel.blade.loft.loft_protocol.LoftGeometry.oml_sdf",
+          "implicit_geometry_kernel.blade.loft.loft_protocol.LoftGeometry.query",
+          "implicit_geometry_kernel.blade.loft.loft_protocol.LoftGeometry.section_at",
+          "implicit_geometry_kernel.blade.loft.loft_protocol.LoftGeometry.thickness_at",
+          "implicit_geometry_kernel.blade.loft.loft_protocol.LoftGeometry.tip_closure_thickness",
+          "implicit_geometry_kernel.blade.loft.loft_protocol.LoftGeometry.wall_meta",
+          "implicit_geometry_kernel.blade.loft.loft_protocol.LoftGeometry.wall_mid_sdf"
+        ],
+        "coverage": 0.359,
+        "threshold": 1
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/blade/loft/loft_protocol.py, max_tokens=8000)",
+    "bundle_hash": "sha256:e0a7cf55b6ae922169291520ffe63edb108b08adaba2fb2d4ae7a6a690ebda0d",
+    "tokens": 3391,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

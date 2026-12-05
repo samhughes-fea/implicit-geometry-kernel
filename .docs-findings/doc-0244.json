@@ -1,0 +1,170 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0244",
+  "module": "src/implicit_geometry_kernel/blade/loft/loft.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:xref@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "xref(docs/r/R9_shell_mesh.md)",
+      "result": {
+        "doc": "docs/r/R9_shell_mesh.md",
+        "broken": [
+          {
+            "ref": "mesh.shell.shell_mesh",
+            "line": 5
+          },
+          {
+            "ref": "ShellMesh.skeleton",
+            "line": 310
+          },
+          {
+            "ref": "skeleton.csv",
+            "line": 310
+          },
+          {
+            "ref": "blade.foot_sub_partitions",
+            "line": 389
+          },
+          {
+            "ref": "mesh.shell.morph_mesh",
+            "line": 424
+          },
+          {
+            "ref": "blade.parameters",
+            "line": 444
+          },
+          {
+            "ref": "mesh.shell.sizing.curvature_metric",
+            "line": 470
+          },
+          {
+            "ref": "mesh.shell.stations._target_edge",
+            "line": 555
+          },
+          {
+            "ref": "mesh.shell.stations._n_bays",
+            "line": 556
+          },
+          {
+            "ref": "mesh.shell.stations._drop_stations",
+            "line": 557
+          },
+          {
+            "ref": "blade.topology.sizing.window_kappa",
+            "line": 558
+          },
+          {
+            "ref": "mesh.shell.partition_mesh._edge_measure",
+            "line": 558
+          },
+          {
+            "ref": "blade.topology.sizing.EPS_OVER_C",
+            "line": 558
+          },
+          {
+            "ref": "mesh.shell.partition_mesh._ts_between",
+            "line": 559
+          },
+          {
+            "ref": "mesh.shell.partition_mesh._held_u",
+            "line": 560
+          },
+          {
+            "ref": "mesh.shell.partition_mesh._grade_span",
+            "line": 561
+          },
+          {
+            "ref": "mesh.shell.partition_mesh.partition_mesh",
+            "line": 562
+          },
+          {
+            "ref": "mesh.fill.delaunay.triangulate_ring",
+            "line": 563
+          },
+          {
+            "ref": "partition_mesh._cells",
+            "line": 563
+          },
+          {
+            "ref": "mesh.shell.orient._oriented",
+            "line": 564
+          },
+          {
+            "ref": "mesh.shell.invariants.check_shell_mesh",
+            "line": 565
+          },
+          {
+            "ref": "mesh.shell.partition_mesh.junction_edge",
+            "line": 566
+          },
+          {
+            "ref": "mesh.shell.morph.morph_mesh",
+            "line": 567
+          },
+          {
+            "ref": "blade.parameters.available_parameters",
+            "line": 567
+          },
+          {
+            "ref": "mesh.shell.sizing.curvature_metric",
+            "line": 568
+          },
+          {
+            "ref": "mesh.quality.linear_jacobian_quality",
+            "line": 569
+          },
+          {
+            "ref": "mesh.shell.check_shell_mesh",
+            "line": 569
+          },
+          {
+            "ref": "mesh.shell.partition_mesh._band_t",
+            "line": 570
+          },
+          {
+            "ref": "structure.SubPartition.t_window",
+            "line": 570
+          },
+          {
+            "ref": "blade.foot_bands.foot_sub_partitions",
+            "line": 570
+          },
+          {
+            "ref": "mesh.shell.spanwise._freeze_sagitta",
+            "line": 571
+          },
+          {
+            "ref": "mesh.shell.partition_mesh.partition_mesh",
+            "line": 571
+          },
+          {
+            "ref": "blade.section_curves.ring_curve",
+            "line": 572
+          },
+          {
+            "ref": "mesh.shell.smooth_section.check_curve",
+            "line": 572
+          },
+          {
+            "ref": "invariants.junction_offsets",
+            "line": 572
+          }
+        ]
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    },
+    "artifact_ref": "docs/r/R9_shell_mesh.md#L5"
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/blade/loft/loft.py, max_tokens=8000)",
+    "bundle_hash": "sha256:1d801ee0f4c1eb764e5ae7fa32a5c55ac29af8ecb4735ab5dd15c06e90aac5a1",
+    "tokens": 5847,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

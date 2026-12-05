@@ -1,0 +1,41 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0205",
+  "module": "src/implicit_geometry_kernel/structure/laws.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:coverage@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "unmapped()",
+      "result": {
+        "undocumented": [
+          "implicit_geometry_kernel.structure.laws",
+          "implicit_geometry_kernel.structure.laws.SamplingReport.message",
+          "implicit_geometry_kernel.structure.laws.SamplingReport.ok",
+          "implicit_geometry_kernel.structure.laws.SamplingReport.worst",
+          "implicit_geometry_kernel.structure.laws.SpanLaw.at",
+          "implicit_geometry_kernel.structure.laws.ThicknessField",
+          "implicit_geometry_kernel.structure.laws.ThicknessField.from_span",
+          "implicit_geometry_kernel.structure.laws.ThicknessLaw.from_span",
+          "implicit_geometry_kernel.structure.laws.as_law",
+          "implicit_geometry_kernel.structure.laws.check_pchip_sampling",
+          "implicit_geometry_kernel.structure.laws.pchip_slopes"
+        ],
+        "coverage": 0.359,
+        "threshold": 1
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/structure/laws.py, max_tokens=8000)",
+    "bundle_hash": "sha256:cada199e65684bee3e6792572de906585f34770a52255a40bfde849ef770c4da",
+    "tokens": 6665,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

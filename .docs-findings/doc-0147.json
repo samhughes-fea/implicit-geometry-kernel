@@ -1,0 +1,36 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0147",
+  "module": "src/implicit_geometry_kernel/section/boundary/clip_geom.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:coverage@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "unmapped()",
+      "result": {
+        "undocumented": [
+          "implicit_geometry_kernel.section.boundary.clip_geom",
+          "implicit_geometry_kernel.section.boundary.clip_geom.cavity_polygon",
+          "implicit_geometry_kernel.section.boundary.clip_geom.chordwise_box",
+          "implicit_geometry_kernel.section.boundary.clip_geom.flapwise_bay_clip",
+          "implicit_geometry_kernel.section.boundary.clip_geom.half_plane_clip",
+          "implicit_geometry_kernel.section.boundary.clip_geom.stadium_polygon"
+        ],
+        "coverage": 0.359,
+        "threshold": 1
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/section/boundary/clip_geom.py, max_tokens=8000)",
+    "bundle_hash": "sha256:e9a216c81fdeca82829f18bbd230a0717f9bf27d1641f48db9a61b8c67638add",
+    "tokens": 1977,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

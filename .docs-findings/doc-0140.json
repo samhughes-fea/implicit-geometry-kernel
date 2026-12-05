@@ -1,0 +1,37 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0140",
+  "module": "src/implicit_geometry_kernel/section/assembly/clip_algebra.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:coverage@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "unmapped()",
+      "result": {
+        "undocumented": [
+          "implicit_geometry_kernel.section.assembly.clip_algebra",
+          "implicit_geometry_kernel.section.assembly.clip_algebra.CamberSide",
+          "implicit_geometry_kernel.section.assembly.clip_algebra.ChordBand",
+          "implicit_geometry_kernel.section.assembly.clip_algebra.HalfPlaneClip",
+          "implicit_geometry_kernel.section.assembly.clip_algebra.camber_side_field",
+          "implicit_geometry_kernel.section.assembly.clip_algebra.flapwise_strip_params",
+          "implicit_geometry_kernel.section.assembly.clip_algebra.to_ir"
+        ],
+        "coverage": 0.359,
+        "threshold": 1
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/section/assembly/clip_algebra.py, max_tokens=8000)",
+    "bundle_hash": "sha256:1ebca38fa710ba32c8a06d92bd7aa782ca84663b5f2a25941ee9dc8cab4b8a7e",
+    "tokens": 3782,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

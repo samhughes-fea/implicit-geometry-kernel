@@ -1,0 +1,44 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0133",
+  "module": "src/implicit_geometry_kernel/sdf/shapes/airfoil.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:coverage@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "unmapped()",
+      "result": {
+        "undocumented": [
+          "implicit_geometry_kernel.sdf.shapes.airfoil.AirfoilSDF.from_array",
+          "implicit_geometry_kernel.sdf.shapes.airfoil.AirfoilSDF.from_dat",
+          "implicit_geometry_kernel.sdf.shapes.airfoil.AirfoilSDF.from_naca_series",
+          "implicit_geometry_kernel.sdf.shapes.airfoil.AirfoilSDF.from_surface_graphs",
+          "implicit_geometry_kernel.sdf.shapes.airfoil.AirfoilSDF.leading_edge",
+          "implicit_geometry_kernel.sdf.shapes.airfoil.AirfoilSDF.lower_surface",
+          "implicit_geometry_kernel.sdf.shapes.airfoil.AirfoilSDF.normalise",
+          "implicit_geometry_kernel.sdf.shapes.airfoil.AirfoilSDF.rotate",
+          "implicit_geometry_kernel.sdf.shapes.airfoil.AirfoilSDF.scale",
+          "implicit_geometry_kernel.sdf.shapes.airfoil.AirfoilSDF.trailing_edge",
+          "implicit_geometry_kernel.sdf.shapes.airfoil.AirfoilSDF.translate",
+          "implicit_geometry_kernel.sdf.shapes.airfoil.AirfoilSDF.upper_surface",
+          "implicit_geometry_kernel.sdf.shapes.airfoil.chord_stations",
+          "implicit_geometry_kernel.sdf.shapes.airfoil.resolve_spacing"
+        ],
+        "coverage": 0.359,
+        "threshold": 1
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/sdf/shapes/airfoil.py, max_tokens=8000)",
+    "bundle_hash": "sha256:b3e3a88ba5582e3bad57b4e134e16e9124d19439eecb6695b59ca78d4f45b8c6",
+    "tokens": 6516,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

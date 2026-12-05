@@ -1,0 +1,169 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0599",
+  "module": "src/implicit_geometry_kernel/frames",
+  "domain": "documentation",
+  "subclass": "directory_cohesion",
+  "detected_by": "detector:layout@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "cohesion(src/implicit_geometry_kernel/frames)",
+      "result": {
+        "cohesion": 0,
+        "threshold": 0.2,
+        "pairs": [
+          {
+            "a": "src/implicit_geometry_kernel/frames/facade.py",
+            "b": "src/implicit_geometry_kernel/frames/frame_ids.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/frames/facade.py",
+            "b": "src/implicit_geometry_kernel/frames/frame_tags.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/frames/facade.py",
+            "b": "src/implicit_geometry_kernel/frames/geometry.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/frames/facade.py",
+            "b": "src/implicit_geometry_kernel/frames/point_transforms.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/frames/facade.py",
+            "b": "src/implicit_geometry_kernel/frames/span.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/frames/facade.py",
+            "b": "src/implicit_geometry_kernel/frames/swapped.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/frames/facade.py",
+            "b": "src/implicit_geometry_kernel/frames/tensors",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/frames/frame_ids.py",
+            "b": "src/implicit_geometry_kernel/frames/frame_tags.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/frames/frame_ids.py",
+            "b": "src/implicit_geometry_kernel/frames/geometry.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/frames/frame_ids.py",
+            "b": "src/implicit_geometry_kernel/frames/point_transforms.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/frames/frame_ids.py",
+            "b": "src/implicit_geometry_kernel/frames/span.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/frames/frame_ids.py",
+            "b": "src/implicit_geometry_kernel/frames/swapped.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/frames/frame_ids.py",
+            "b": "src/implicit_geometry_kernel/frames/tensors",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/frames/frame_tags.py",
+            "b": "src/implicit_geometry_kernel/frames/geometry.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/frames/frame_tags.py",
+            "b": "src/implicit_geometry_kernel/frames/point_transforms.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/frames/frame_tags.py",
+            "b": "src/implicit_geometry_kernel/frames/span.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/frames/frame_tags.py",
+            "b": "src/implicit_geometry_kernel/frames/swapped.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/frames/frame_tags.py",
+            "b": "src/implicit_geometry_kernel/frames/tensors",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/frames/geometry.py",
+            "b": "src/implicit_geometry_kernel/frames/point_transforms.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/frames/geometry.py",
+            "b": "src/implicit_geometry_kernel/frames/span.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/frames/geometry.py",
+            "b": "src/implicit_geometry_kernel/frames/swapped.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/frames/geometry.py",
+            "b": "src/implicit_geometry_kernel/frames/tensors",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/frames/point_transforms.py",
+            "b": "src/implicit_geometry_kernel/frames/span.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/frames/point_transforms.py",
+            "b": "src/implicit_geometry_kernel/frames/swapped.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/frames/point_transforms.py",
+            "b": "src/implicit_geometry_kernel/frames/tensors",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/frames/span.py",
+            "b": "src/implicit_geometry_kernel/frames/swapped.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/frames/span.py",
+            "b": "src/implicit_geometry_kernel/frames/tensors",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/frames/swapped.py",
+            "b": "src/implicit_geometry_kernel/frames/tensors",
+            "jaccard": 0
+          }
+        ]
+      },
+      "extractor": "python-deps@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/frames, max_tokens=8000)",
+    "bundle_hash": "sha256:2b71c81c66a57fdb25b25253a4c06018d7c2e0b986ea5f96f62b19ab4ea85b23",
+    "tokens": 6916
+  },
+  "proposed_resolution": "design_note",
+  "status": "open",
+  "severity": "low"
+}

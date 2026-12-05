@@ -1,0 +1,1784 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0583",
+  "module": "src/implicit_geometry_kernel/blade",
+  "domain": "documentation",
+  "subclass": "directory_cohesion",
+  "detected_by": "detector:layout@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "cohesion(src/implicit_geometry_kernel/blade)",
+      "result": {
+        "cohesion": 0.011,
+        "threshold": 0.2,
+        "pairs": [
+          {
+            "a": "src/implicit_geometry_kernel/blade/airfoil.py",
+            "b": "src/implicit_geometry_kernel/blade/cad.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/airfoil.py",
+            "b": "src/implicit_geometry_kernel/blade/concepts",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/airfoil.py",
+            "b": "src/implicit_geometry_kernel/blade/cut.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/airfoil.py",
+            "b": "src/implicit_geometry_kernel/blade/digest.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/airfoil.py",
+            "b": "src/implicit_geometry_kernel/blade/fibre_paths.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/airfoil.py",
+            "b": "src/implicit_geometry_kernel/blade/foot_bands.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/airfoil.py",
+            "b": "src/implicit_geometry_kernel/blade/geometric.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/airfoil.py",
+            "b": "src/implicit_geometry_kernel/blade/joints.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/airfoil.py",
+            "b": "src/implicit_geometry_kernel/blade/loft",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/airfoil.py",
+            "b": "src/implicit_geometry_kernel/blade/normal_cut.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/airfoil.py",
+            "b": "src/implicit_geometry_kernel/blade/oml.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/airfoil.py",
+            "b": "src/implicit_geometry_kernel/blade/outline.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/airfoil.py",
+            "b": "src/implicit_geometry_kernel/blade/parameters.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/airfoil.py",
+            "b": "src/implicit_geometry_kernel/blade/patch.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/airfoil.py",
+            "b": "src/implicit_geometry_kernel/blade/reference_axis.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/airfoil.py",
+            "b": "src/implicit_geometry_kernel/blade/section_curves.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/airfoil.py",
+            "b": "src/implicit_geometry_kernel/blade/shell_graph.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/airfoil.py",
+            "b": "src/implicit_geometry_kernel/blade/shell_graph_build.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/airfoil.py",
+            "b": "src/implicit_geometry_kernel/blade/skeleton.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/airfoil.py",
+            "b": "src/implicit_geometry_kernel/blade/stations.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/airfoil.py",
+            "b": "src/implicit_geometry_kernel/blade/topology",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/airfoil.py",
+            "b": "src/implicit_geometry_kernel/blade/windio.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/airfoil.py",
+            "b": "src/implicit_geometry_kernel/blade/windio_arc.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/airfoil.py",
+            "b": "src/implicit_geometry_kernel/blade/windio_blade.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/airfoil.py",
+            "b": "src/implicit_geometry_kernel/blade/windio_layers.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/airfoil.py",
+            "b": "src/implicit_geometry_kernel/blade/windio_nd.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/cad.py",
+            "b": "src/implicit_geometry_kernel/blade/concepts",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/cad.py",
+            "b": "src/implicit_geometry_kernel/blade/cut.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/cad.py",
+            "b": "src/implicit_geometry_kernel/blade/digest.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/cad.py",
+            "b": "src/implicit_geometry_kernel/blade/fibre_paths.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/cad.py",
+            "b": "src/implicit_geometry_kernel/blade/foot_bands.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/cad.py",
+            "b": "src/implicit_geometry_kernel/blade/geometric.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/cad.py",
+            "b": "src/implicit_geometry_kernel/blade/joints.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/cad.py",
+            "b": "src/implicit_geometry_kernel/blade/loft",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/cad.py",
+            "b": "src/implicit_geometry_kernel/blade/normal_cut.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/cad.py",
+            "b": "src/implicit_geometry_kernel/blade/oml.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/cad.py",
+            "b": "src/implicit_geometry_kernel/blade/outline.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/cad.py",
+            "b": "src/implicit_geometry_kernel/blade/parameters.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/cad.py",
+            "b": "src/implicit_geometry_kernel/blade/patch.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/cad.py",
+            "b": "src/implicit_geometry_kernel/blade/reference_axis.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/cad.py",
+            "b": "src/implicit_geometry_kernel/blade/section_curves.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/cad.py",
+            "b": "src/implicit_geometry_kernel/blade/shell_graph.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/cad.py",
+            "b": "src/implicit_geometry_kernel/blade/shell_graph_build.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/cad.py",
+            "b": "src/implicit_geometry_kernel/blade/skeleton.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/cad.py",
+            "b": "src/implicit_geometry_kernel/blade/stations.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/cad.py",
+            "b": "src/implicit_geometry_kernel/blade/topology",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/cad.py",
+            "b": "src/implicit_geometry_kernel/blade/windio.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/cad.py",
+            "b": "src/implicit_geometry_kernel/blade/windio_arc.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/cad.py",
+            "b": "src/implicit_geometry_kernel/blade/windio_blade.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/cad.py",
+            "b": "src/implicit_geometry_kernel/blade/windio_layers.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/cad.py",
+            "b": "src/implicit_geometry_kernel/blade/windio_nd.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/concepts",
+            "b": "src/implicit_geometry_kernel/blade/cut.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/concepts",
+            "b": "src/implicit_geometry_kernel/blade/digest.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/concepts",
+            "b": "src/implicit_geometry_kernel/blade/fibre_paths.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/concepts",
+            "b": "src/implicit_geometry_kernel/blade/foot_bands.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/concepts",
+            "b": "src/implicit_geometry_kernel/blade/geometric.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/concepts",
+            "b": "src/implicit_geometry_kernel/blade/joints.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/concepts",
+            "b": "src/implicit_geometry_kernel/blade/loft",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/concepts",
+            "b": "src/implicit_geometry_kernel/blade/normal_cut.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/concepts",
+            "b": "src/implicit_geometry_kernel/blade/oml.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/concepts",
+            "b": "src/implicit_geometry_kernel/blade/outline.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/concepts",
+            "b": "src/implicit_geometry_kernel/blade/parameters.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/concepts",
+            "b": "src/implicit_geometry_kernel/blade/patch.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/concepts",
+            "b": "src/implicit_geometry_kernel/blade/reference_axis.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/concepts",
+            "b": "src/implicit_geometry_kernel/blade/section_curves.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/concepts",
+            "b": "src/implicit_geometry_kernel/blade/shell_graph.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/concepts",
+            "b": "src/implicit_geometry_kernel/blade/shell_graph_build.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/concepts",
+            "b": "src/implicit_geometry_kernel/blade/skeleton.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/concepts",
+            "b": "src/implicit_geometry_kernel/blade/stations.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/concepts",
+            "b": "src/implicit_geometry_kernel/blade/topology",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/concepts",
+            "b": "src/implicit_geometry_kernel/blade/windio.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/concepts",
+            "b": "src/implicit_geometry_kernel/blade/windio_arc.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/concepts",
+            "b": "src/implicit_geometry_kernel/blade/windio_blade.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/concepts",
+            "b": "src/implicit_geometry_kernel/blade/windio_layers.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/concepts",
+            "b": "src/implicit_geometry_kernel/blade/windio_nd.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/cut.py",
+            "b": "src/implicit_geometry_kernel/blade/digest.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/cut.py",
+            "b": "src/implicit_geometry_kernel/blade/fibre_paths.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/cut.py",
+            "b": "src/implicit_geometry_kernel/blade/foot_bands.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/cut.py",
+            "b": "src/implicit_geometry_kernel/blade/geometric.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/cut.py",
+            "b": "src/implicit_geometry_kernel/blade/joints.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/cut.py",
+            "b": "src/implicit_geometry_kernel/blade/loft",
+            "jaccard": 0.041666666666666664
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/cut.py",
+            "b": "src/implicit_geometry_kernel/blade/normal_cut.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/cut.py",
+            "b": "src/implicit_geometry_kernel/blade/oml.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/cut.py",
+            "b": "src/implicit_geometry_kernel/blade/outline.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/cut.py",
+            "b": "src/implicit_geometry_kernel/blade/parameters.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/cut.py",
+            "b": "src/implicit_geometry_kernel/blade/patch.py",
+            "jaccard": 0.2
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/cut.py",
+            "b": "src/implicit_geometry_kernel/blade/reference_axis.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/cut.py",
+            "b": "src/implicit_geometry_kernel/blade/section_curves.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/cut.py",
+            "b": "src/implicit_geometry_kernel/blade/shell_graph.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/cut.py",
+            "b": "src/implicit_geometry_kernel/blade/shell_graph_build.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/cut.py",
+            "b": "src/implicit_geometry_kernel/blade/skeleton.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/cut.py",
+            "b": "src/implicit_geometry_kernel/blade/stations.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/cut.py",
+            "b": "src/implicit_geometry_kernel/blade/topology",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/cut.py",
+            "b": "src/implicit_geometry_kernel/blade/windio.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/cut.py",
+            "b": "src/implicit_geometry_kernel/blade/windio_arc.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/cut.py",
+            "b": "src/implicit_geometry_kernel/blade/windio_blade.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/cut.py",
+            "b": "src/implicit_geometry_kernel/blade/windio_layers.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/cut.py",
+            "b": "src/implicit_geometry_kernel/blade/windio_nd.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/digest.py",
+            "b": "src/implicit_geometry_kernel/blade/fibre_paths.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/digest.py",
+            "b": "src/implicit_geometry_kernel/blade/foot_bands.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/digest.py",
+            "b": "src/implicit_geometry_kernel/blade/geometric.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/digest.py",
+            "b": "src/implicit_geometry_kernel/blade/joints.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/digest.py",
+            "b": "src/implicit_geometry_kernel/blade/loft",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/digest.py",
+            "b": "src/implicit_geometry_kernel/blade/normal_cut.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/digest.py",
+            "b": "src/implicit_geometry_kernel/blade/oml.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/digest.py",
+            "b": "src/implicit_geometry_kernel/blade/outline.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/digest.py",
+            "b": "src/implicit_geometry_kernel/blade/parameters.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/digest.py",
+            "b": "src/implicit_geometry_kernel/blade/patch.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/digest.py",
+            "b": "src/implicit_geometry_kernel/blade/reference_axis.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/digest.py",
+            "b": "src/implicit_geometry_kernel/blade/section_curves.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/digest.py",
+            "b": "src/implicit_geometry_kernel/blade/shell_graph.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/digest.py",
+            "b": "src/implicit_geometry_kernel/blade/shell_graph_build.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/digest.py",
+            "b": "src/implicit_geometry_kernel/blade/skeleton.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/digest.py",
+            "b": "src/implicit_geometry_kernel/blade/stations.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/digest.py",
+            "b": "src/implicit_geometry_kernel/blade/topology",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/digest.py",
+            "b": "src/implicit_geometry_kernel/blade/windio.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/digest.py",
+            "b": "src/implicit_geometry_kernel/blade/windio_arc.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/digest.py",
+            "b": "src/implicit_geometry_kernel/blade/windio_blade.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/digest.py",
+            "b": "src/implicit_geometry_kernel/blade/windio_layers.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/digest.py",
+            "b": "src/implicit_geometry_kernel/blade/windio_nd.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/fibre_paths.py",
+            "b": "src/implicit_geometry_kernel/blade/foot_bands.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/fibre_paths.py",
+            "b": "src/implicit_geometry_kernel/blade/geometric.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/fibre_paths.py",
+            "b": "src/implicit_geometry_kernel/blade/joints.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/fibre_paths.py",
+            "b": "src/implicit_geometry_kernel/blade/loft",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/fibre_paths.py",
+            "b": "src/implicit_geometry_kernel/blade/normal_cut.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/fibre_paths.py",
+            "b": "src/implicit_geometry_kernel/blade/oml.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/fibre_paths.py",
+            "b": "src/implicit_geometry_kernel/blade/outline.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/fibre_paths.py",
+            "b": "src/implicit_geometry_kernel/blade/parameters.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/fibre_paths.py",
+            "b": "src/implicit_geometry_kernel/blade/patch.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/fibre_paths.py",
+            "b": "src/implicit_geometry_kernel/blade/reference_axis.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/fibre_paths.py",
+            "b": "src/implicit_geometry_kernel/blade/section_curves.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/fibre_paths.py",
+            "b": "src/implicit_geometry_kernel/blade/shell_graph.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/fibre_paths.py",
+            "b": "src/implicit_geometry_kernel/blade/shell_graph_build.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/fibre_paths.py",
+            "b": "src/implicit_geometry_kernel/blade/skeleton.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/fibre_paths.py",
+            "b": "src/implicit_geometry_kernel/blade/stations.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/fibre_paths.py",
+            "b": "src/implicit_geometry_kernel/blade/topology",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/fibre_paths.py",
+            "b": "src/implicit_geometry_kernel/blade/windio.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/fibre_paths.py",
+            "b": "src/implicit_geometry_kernel/blade/windio_arc.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/fibre_paths.py",
+            "b": "src/implicit_geometry_kernel/blade/windio_blade.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/fibre_paths.py",
+            "b": "src/implicit_geometry_kernel/blade/windio_layers.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/fibre_paths.py",
+            "b": "src/implicit_geometry_kernel/blade/windio_nd.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/foot_bands.py",
+            "b": "src/implicit_geometry_kernel/blade/geometric.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/foot_bands.py",
+            "b": "src/implicit_geometry_kernel/blade/joints.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/foot_bands.py",
+            "b": "src/implicit_geometry_kernel/blade/loft",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/foot_bands.py",
+            "b": "src/implicit_geometry_kernel/blade/normal_cut.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/foot_bands.py",
+            "b": "src/implicit_geometry_kernel/blade/oml.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/foot_bands.py",
+            "b": "src/implicit_geometry_kernel/blade/outline.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/foot_bands.py",
+            "b": "src/implicit_geometry_kernel/blade/parameters.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/foot_bands.py",
+            "b": "src/implicit_geometry_kernel/blade/patch.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/foot_bands.py",
+            "b": "src/implicit_geometry_kernel/blade/reference_axis.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/foot_bands.py",
+            "b": "src/implicit_geometry_kernel/blade/section_curves.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/foot_bands.py",
+            "b": "src/implicit_geometry_kernel/blade/shell_graph.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/foot_bands.py",
+            "b": "src/implicit_geometry_kernel/blade/shell_graph_build.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/foot_bands.py",
+            "b": "src/implicit_geometry_kernel/blade/skeleton.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/foot_bands.py",
+            "b": "src/implicit_geometry_kernel/blade/stations.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/foot_bands.py",
+            "b": "src/implicit_geometry_kernel/blade/topology",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/foot_bands.py",
+            "b": "src/implicit_geometry_kernel/blade/windio.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/foot_bands.py",
+            "b": "src/implicit_geometry_kernel/blade/windio_arc.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/foot_bands.py",
+            "b": "src/implicit_geometry_kernel/blade/windio_blade.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/foot_bands.py",
+            "b": "src/implicit_geometry_kernel/blade/windio_layers.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/foot_bands.py",
+            "b": "src/implicit_geometry_kernel/blade/windio_nd.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/geometric.py",
+            "b": "src/implicit_geometry_kernel/blade/joints.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/geometric.py",
+            "b": "src/implicit_geometry_kernel/blade/loft",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/geometric.py",
+            "b": "src/implicit_geometry_kernel/blade/normal_cut.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/geometric.py",
+            "b": "src/implicit_geometry_kernel/blade/oml.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/geometric.py",
+            "b": "src/implicit_geometry_kernel/blade/outline.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/geometric.py",
+            "b": "src/implicit_geometry_kernel/blade/parameters.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/geometric.py",
+            "b": "src/implicit_geometry_kernel/blade/patch.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/geometric.py",
+            "b": "src/implicit_geometry_kernel/blade/reference_axis.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/geometric.py",
+            "b": "src/implicit_geometry_kernel/blade/section_curves.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/geometric.py",
+            "b": "src/implicit_geometry_kernel/blade/shell_graph.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/geometric.py",
+            "b": "src/implicit_geometry_kernel/blade/shell_graph_build.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/geometric.py",
+            "b": "src/implicit_geometry_kernel/blade/skeleton.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/geometric.py",
+            "b": "src/implicit_geometry_kernel/blade/stations.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/geometric.py",
+            "b": "src/implicit_geometry_kernel/blade/topology",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/geometric.py",
+            "b": "src/implicit_geometry_kernel/blade/windio.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/geometric.py",
+            "b": "src/implicit_geometry_kernel/blade/windio_arc.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/geometric.py",
+            "b": "src/implicit_geometry_kernel/blade/windio_blade.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/geometric.py",
+            "b": "src/implicit_geometry_kernel/blade/windio_layers.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/geometric.py",
+            "b": "src/implicit_geometry_kernel/blade/windio_nd.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/joints.py",
+            "b": "src/implicit_geometry_kernel/blade/loft",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/joints.py",
+            "b": "src/implicit_geometry_kernel/blade/normal_cut.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/joints.py",
+            "b": "src/implicit_geometry_kernel/blade/oml.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/joints.py",
+            "b": "src/implicit_geometry_kernel/blade/outline.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/joints.py",
+            "b": "src/implicit_geometry_kernel/blade/parameters.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/joints.py",
+            "b": "src/implicit_geometry_kernel/blade/patch.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/joints.py",
+            "b": "src/implicit_geometry_kernel/blade/reference_axis.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/joints.py",
+            "b": "src/implicit_geometry_kernel/blade/section_curves.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/joints.py",
+            "b": "src/implicit_geometry_kernel/blade/shell_graph.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/joints.py",
+            "b": "src/implicit_geometry_kernel/blade/shell_graph_build.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/joints.py",
+            "b": "src/implicit_geometry_kernel/blade/skeleton.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/joints.py",
+            "b": "src/implicit_geometry_kernel/blade/stations.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/joints.py",
+            "b": "src/implicit_geometry_kernel/blade/topology",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/joints.py",
+            "b": "src/implicit_geometry_kernel/blade/windio.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/joints.py",
+            "b": "src/implicit_geometry_kernel/blade/windio_arc.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/joints.py",
+            "b": "src/implicit_geometry_kernel/blade/windio_blade.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/joints.py",
+            "b": "src/implicit_geometry_kernel/blade/windio_layers.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/joints.py",
+            "b": "src/implicit_geometry_kernel/blade/windio_nd.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/loft",
+            "b": "src/implicit_geometry_kernel/blade/normal_cut.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/loft",
+            "b": "src/implicit_geometry_kernel/blade/oml.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/loft",
+            "b": "src/implicit_geometry_kernel/blade/outline.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/loft",
+            "b": "src/implicit_geometry_kernel/blade/parameters.py",
+            "jaccard": 0.045454545454545456
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/loft",
+            "b": "src/implicit_geometry_kernel/blade/patch.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/loft",
+            "b": "src/implicit_geometry_kernel/blade/reference_axis.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/loft",
+            "b": "src/implicit_geometry_kernel/blade/section_curves.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/loft",
+            "b": "src/implicit_geometry_kernel/blade/shell_graph.py",
+            "jaccard": 0.08695652173913043
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/loft",
+            "b": "src/implicit_geometry_kernel/blade/shell_graph_build.py",
+            "jaccard": 0.09090909090909091
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/loft",
+            "b": "src/implicit_geometry_kernel/blade/skeleton.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/loft",
+            "b": "src/implicit_geometry_kernel/blade/stations.py",
+            "jaccard": 0.09090909090909091
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/loft",
+            "b": "src/implicit_geometry_kernel/blade/topology",
+            "jaccard": 0.125
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/loft",
+            "b": "src/implicit_geometry_kernel/blade/windio.py",
+            "jaccard": 0.045454545454545456
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/loft",
+            "b": "src/implicit_geometry_kernel/blade/windio_arc.py",
+            "jaccard": 0.1111111111111111
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/loft",
+            "b": "src/implicit_geometry_kernel/blade/windio_blade.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/loft",
+            "b": "src/implicit_geometry_kernel/blade/windio_layers.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/loft",
+            "b": "src/implicit_geometry_kernel/blade/windio_nd.py",
+            "jaccard": 0.045454545454545456
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/normal_cut.py",
+            "b": "src/implicit_geometry_kernel/blade/oml.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/normal_cut.py",
+            "b": "src/implicit_geometry_kernel/blade/outline.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/normal_cut.py",
+            "b": "src/implicit_geometry_kernel/blade/parameters.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/normal_cut.py",
+            "b": "src/implicit_geometry_kernel/blade/patch.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/normal_cut.py",
+            "b": "src/implicit_geometry_kernel/blade/reference_axis.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/normal_cut.py",
+            "b": "src/implicit_geometry_kernel/blade/section_curves.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/normal_cut.py",
+            "b": "src/implicit_geometry_kernel/blade/shell_graph.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/normal_cut.py",
+            "b": "src/implicit_geometry_kernel/blade/shell_graph_build.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/normal_cut.py",
+            "b": "src/implicit_geometry_kernel/blade/skeleton.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/normal_cut.py",
+            "b": "src/implicit_geometry_kernel/blade/stations.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/normal_cut.py",
+            "b": "src/implicit_geometry_kernel/blade/topology",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/normal_cut.py",
+            "b": "src/implicit_geometry_kernel/blade/windio.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/normal_cut.py",
+            "b": "src/implicit_geometry_kernel/blade/windio_arc.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/normal_cut.py",
+            "b": "src/implicit_geometry_kernel/blade/windio_blade.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/normal_cut.py",
+            "b": "src/implicit_geometry_kernel/blade/windio_layers.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/normal_cut.py",
+            "b": "src/implicit_geometry_kernel/blade/windio_nd.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/oml.py",
+            "b": "src/implicit_geometry_kernel/blade/outline.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/oml.py",
+            "b": "src/implicit_geometry_kernel/blade/parameters.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/oml.py",
+            "b": "src/implicit_geometry_kernel/blade/patch.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/oml.py",
+            "b": "src/implicit_geometry_kernel/blade/reference_axis.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/oml.py",
+            "b": "src/implicit_geometry_kernel/blade/section_curves.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/oml.py",
+            "b": "src/implicit_geometry_kernel/blade/shell_graph.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/oml.py",
+            "b": "src/implicit_geometry_kernel/blade/shell_graph_build.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/oml.py",
+            "b": "src/implicit_geometry_kernel/blade/skeleton.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/oml.py",
+            "b": "src/implicit_geometry_kernel/blade/stations.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/oml.py",
+            "b": "src/implicit_geometry_kernel/blade/topology",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/oml.py",
+            "b": "src/implicit_geometry_kernel/blade/windio.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/oml.py",
+            "b": "src/implicit_geometry_kernel/blade/windio_arc.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/oml.py",
+            "b": "src/implicit_geometry_kernel/blade/windio_blade.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/oml.py",
+            "b": "src/implicit_geometry_kernel/blade/windio_layers.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/oml.py",
+            "b": "src/implicit_geometry_kernel/blade/windio_nd.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/outline.py",
+            "b": "src/implicit_geometry_kernel/blade/parameters.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/outline.py",
+            "b": "src/implicit_geometry_kernel/blade/patch.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/outline.py",
+            "b": "src/implicit_geometry_kernel/blade/reference_axis.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/outline.py",
+            "b": "src/implicit_geometry_kernel/blade/section_curves.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/outline.py",
+            "b": "src/implicit_geometry_kernel/blade/shell_graph.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/outline.py",
+            "b": "src/implicit_geometry_kernel/blade/shell_graph_build.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/outline.py",
+            "b": "src/implicit_geometry_kernel/blade/skeleton.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/outline.py",
+            "b": "src/implicit_geometry_kernel/blade/stations.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/outline.py",
+            "b": "src/implicit_geometry_kernel/blade/topology",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/outline.py",
+            "b": "src/implicit_geometry_kernel/blade/windio.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/outline.py",
+            "b": "src/implicit_geometry_kernel/blade/windio_arc.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/outline.py",
+            "b": "src/implicit_geometry_kernel/blade/windio_blade.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/outline.py",
+            "b": "src/implicit_geometry_kernel/blade/windio_layers.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/outline.py",
+            "b": "src/implicit_geometry_kernel/blade/windio_nd.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/parameters.py",
+            "b": "src/implicit_geometry_kernel/blade/patch.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/parameters.py",
+            "b": "src/implicit_geometry_kernel/blade/reference_axis.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/parameters.py",
+            "b": "src/implicit_geometry_kernel/blade/section_curves.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/parameters.py",
+            "b": "src/implicit_geometry_kernel/blade/shell_graph.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/parameters.py",
+            "b": "src/implicit_geometry_kernel/blade/shell_graph_build.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/parameters.py",
+            "b": "src/implicit_geometry_kernel/blade/skeleton.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/parameters.py",
+            "b": "src/implicit_geometry_kernel/blade/stations.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/parameters.py",
+            "b": "src/implicit_geometry_kernel/blade/topology",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/parameters.py",
+            "b": "src/implicit_geometry_kernel/blade/windio.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/parameters.py",
+            "b": "src/implicit_geometry_kernel/blade/windio_arc.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/parameters.py",
+            "b": "src/implicit_geometry_kernel/blade/windio_blade.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/parameters.py",
+            "b": "src/implicit_geometry_kernel/blade/windio_layers.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/parameters.py",
+            "b": "src/implicit_geometry_kernel/blade/windio_nd.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/patch.py",
+            "b": "src/implicit_geometry_kernel/blade/reference_axis.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/patch.py",
+            "b": "src/implicit_geometry_kernel/blade/section_curves.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/patch.py",
+            "b": "src/implicit_geometry_kernel/blade/shell_graph.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/patch.py",
+            "b": "src/implicit_geometry_kernel/blade/shell_graph_build.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/patch.py",
+            "b": "src/implicit_geometry_kernel/blade/skeleton.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/patch.py",
+            "b": "src/implicit_geometry_kernel/blade/stations.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/patch.py",
+            "b": "src/implicit_geometry_kernel/blade/topology",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/patch.py",
+            "b": "src/implicit_geometry_kernel/blade/windio.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/patch.py",
+            "b": "src/implicit_geometry_kernel/blade/windio_arc.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/patch.py",
+            "b": "src/implicit_geometry_kernel/blade/windio_blade.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/patch.py",
+            "b": "src/implicit_geometry_kernel/blade/windio_layers.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/patch.py",
+            "b": "src/implicit_geometry_kernel/blade/windio_nd.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/reference_axis.py",
+            "b": "src/implicit_geometry_kernel/blade/section_curves.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/reference_axis.py",
+            "b": "src/implicit_geometry_kernel/blade/shell_graph.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/reference_axis.py",
+            "b": "src/implicit_geometry_kernel/blade/shell_graph_build.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/reference_axis.py",
+            "b": "src/implicit_geometry_kernel/blade/skeleton.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/reference_axis.py",
+            "b": "src/implicit_geometry_kernel/blade/stations.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/reference_axis.py",
+            "b": "src/implicit_geometry_kernel/blade/topology",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/reference_axis.py",
+            "b": "src/implicit_geometry_kernel/blade/windio.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/reference_axis.py",
+            "b": "src/implicit_geometry_kernel/blade/windio_arc.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/reference_axis.py",
+            "b": "src/implicit_geometry_kernel/blade/windio_blade.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/reference_axis.py",
+            "b": "src/implicit_geometry_kernel/blade/windio_layers.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/reference_axis.py",
+            "b": "src/implicit_geometry_kernel/blade/windio_nd.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/section_curves.py",
+            "b": "src/implicit_geometry_kernel/blade/shell_graph.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/section_curves.py",
+            "b": "src/implicit_geometry_kernel/blade/shell_graph_build.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/section_curves.py",
+            "b": "src/implicit_geometry_kernel/blade/skeleton.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/section_curves.py",
+            "b": "src/implicit_geometry_kernel/blade/stations.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/section_curves.py",
+            "b": "src/implicit_geometry_kernel/blade/topology",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/section_curves.py",
+            "b": "src/implicit_geometry_kernel/blade/windio.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/section_curves.py",
+            "b": "src/implicit_geometry_kernel/blade/windio_arc.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/section_curves.py",
+            "b": "src/implicit_geometry_kernel/blade/windio_blade.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/section_curves.py",
+            "b": "src/implicit_geometry_kernel/blade/windio_layers.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/section_curves.py",
+            "b": "src/implicit_geometry_kernel/blade/windio_nd.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/shell_graph.py",
+            "b": "src/implicit_geometry_kernel/blade/shell_graph_build.py",
+            "jaccard": 0.25
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/shell_graph.py",
+            "b": "src/implicit_geometry_kernel/blade/skeleton.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/shell_graph.py",
+            "b": "src/implicit_geometry_kernel/blade/stations.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/shell_graph.py",
+            "b": "src/implicit_geometry_kernel/blade/topology",
+            "jaccard": 0.0625
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/shell_graph.py",
+            "b": "src/implicit_geometry_kernel/blade/windio.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/shell_graph.py",
+            "b": "src/implicit_geometry_kernel/blade/windio_arc.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/shell_graph.py",
+            "b": "src/implicit_geometry_kernel/blade/windio_blade.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/shell_graph.py",
+            "b": "src/implicit_geometry_kernel/blade/windio_layers.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/shell_graph.py",
+            "b": "src/implicit_geometry_kernel/blade/windio_nd.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/shell_graph_build.py",
+            "b": "src/implicit_geometry_kernel/blade/skeleton.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/shell_graph_build.py",
+            "b": "src/implicit_geometry_kernel/blade/stations.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/shell_graph_build.py",
+            "b": "src/implicit_geometry_kernel/blade/topology",
+            "jaccard": 0.06666666666666667
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/shell_graph_build.py",
+            "b": "src/implicit_geometry_kernel/blade/windio.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/shell_graph_build.py",
+            "b": "src/implicit_geometry_kernel/blade/windio_arc.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/shell_graph_build.py",
+            "b": "src/implicit_geometry_kernel/blade/windio_blade.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/shell_graph_build.py",
+            "b": "src/implicit_geometry_kernel/blade/windio_layers.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/shell_graph_build.py",
+            "b": "src/implicit_geometry_kernel/blade/windio_nd.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/skeleton.py",
+            "b": "src/implicit_geometry_kernel/blade/stations.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/skeleton.py",
+            "b": "src/implicit_geometry_kernel/blade/topology",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/skeleton.py",
+            "b": "src/implicit_geometry_kernel/blade/windio.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/skeleton.py",
+            "b": "src/implicit_geometry_kernel/blade/windio_arc.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/skeleton.py",
+            "b": "src/implicit_geometry_kernel/blade/windio_blade.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/skeleton.py",
+            "b": "src/implicit_geometry_kernel/blade/windio_layers.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/skeleton.py",
+            "b": "src/implicit_geometry_kernel/blade/windio_nd.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/stations.py",
+            "b": "src/implicit_geometry_kernel/blade/topology",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/stations.py",
+            "b": "src/implicit_geometry_kernel/blade/windio.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/stations.py",
+            "b": "src/implicit_geometry_kernel/blade/windio_arc.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/stations.py",
+            "b": "src/implicit_geometry_kernel/blade/windio_blade.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/stations.py",
+            "b": "src/implicit_geometry_kernel/blade/windio_layers.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/stations.py",
+            "b": "src/implicit_geometry_kernel/blade/windio_nd.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/topology",
+            "b": "src/implicit_geometry_kernel/blade/windio.py",
+            "jaccard": 0.07142857142857142
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/topology",
+            "b": "src/implicit_geometry_kernel/blade/windio_arc.py",
+            "jaccard": 0.2222222222222222
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/topology",
+            "b": "src/implicit_geometry_kernel/blade/windio_blade.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/topology",
+            "b": "src/implicit_geometry_kernel/blade/windio_layers.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/topology",
+            "b": "src/implicit_geometry_kernel/blade/windio_nd.py",
+            "jaccard": 0.07142857142857142
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/windio.py",
+            "b": "src/implicit_geometry_kernel/blade/windio_arc.py",
+            "jaccard": 0.125
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/windio.py",
+            "b": "src/implicit_geometry_kernel/blade/windio_blade.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/windio.py",
+            "b": "src/implicit_geometry_kernel/blade/windio_layers.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/windio.py",
+            "b": "src/implicit_geometry_kernel/blade/windio_nd.py",
+            "jaccard": 1
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/windio_arc.py",
+            "b": "src/implicit_geometry_kernel/blade/windio_blade.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/windio_arc.py",
+            "b": "src/implicit_geometry_kernel/blade/windio_layers.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/windio_arc.py",
+            "b": "src/implicit_geometry_kernel/blade/windio_nd.py",
+            "jaccard": 0.125
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/windio_blade.py",
+            "b": "src/implicit_geometry_kernel/blade/windio_layers.py",
+            "jaccard": 1
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/windio_blade.py",
+            "b": "src/implicit_geometry_kernel/blade/windio_nd.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/windio_layers.py",
+            "b": "src/implicit_geometry_kernel/blade/windio_nd.py",
+            "jaccard": 0
+          }
+        ]
+      },
+      "extractor": "python-deps@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/blade, max_tokens=8000)",
+    "bundle_hash": "sha256:c5c10bcb482a0c335fea553d640d2ad6d175bff591a26c9eca1beb3050e3188d",
+    "tokens": 12165
+  },
+  "proposed_resolution": "design_note",
+  "status": "open",
+  "severity": "low"
+}

@@ -1,0 +1,31 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0317",
+  "module": "src/implicit_geometry_kernel/section/boundary/polygons.py",
+  "domain": "documentation",
+  "subclass": "summary_unavailable",
+  "detected_by": "detector:naming@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "summary_source(nodes)",
+      "result": {
+        "nodes": [
+          "implicit_geometry_kernel.section.boundary.polygons.unary_union"
+        ],
+        "summary_source": "inferred",
+        "minimum": "derived"
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/section/boundary/polygons.py, max_tokens=8000)",
+    "bundle_hash": "sha256:c55befec63dafd67ab95427e5b985eefa68b1309d63260bb0cd097fe7366edc0",
+    "tokens": 6163,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "code_fix",
+  "status": "open",
+  "severity": "low"
+}

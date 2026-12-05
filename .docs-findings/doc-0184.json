@@ -1,0 +1,40 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0184",
+  "module": "src/implicit_geometry_kernel/section/properties/section_evaluator.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:coverage@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "unmapped()",
+      "result": {
+        "undocumented": [
+          "implicit_geometry_kernel.section.properties.section_evaluator",
+          "implicit_geometry_kernel.section.properties.section_evaluator.SectionFieldEvaluator.eval",
+          "implicit_geometry_kernel.section.properties.section_evaluator.SectionFieldEvaluator.eval_labels",
+          "implicit_geometry_kernel.section.properties.section_evaluator.SectionFieldEvaluator.eval_union",
+          "implicit_geometry_kernel.section.properties.section_evaluator.SectionFieldEvaluator.exprs_for",
+          "implicit_geometry_kernel.section.properties.section_evaluator.SectionFieldEvaluator.labels",
+          "implicit_geometry_kernel.section.properties.section_evaluator.SectionFieldEvaluator.make_multi_sampler",
+          "implicit_geometry_kernel.section.properties.section_evaluator.SectionFieldEvaluator.make_sampler",
+          "implicit_geometry_kernel.section.properties.section_evaluator.SectionFieldEvaluator.make_samplers",
+          "implicit_geometry_kernel.section.properties.section_evaluator.SectionFieldEvaluator.sample"
+        ],
+        "coverage": 0.359,
+        "threshold": 1
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/section/properties/section_evaluator.py, max_tokens=8000)",
+    "bundle_hash": "sha256:53c968bc3ee4a2b75c1efce9f563b87716e3be0e6471df27e2d4dce917e72780",
+    "tokens": 2266,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

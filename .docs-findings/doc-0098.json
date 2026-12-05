@@ -1,0 +1,51 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0098",
+  "module": "src/implicit_geometry_kernel/mesh/shell/quadratic.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:coverage@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "unmapped()",
+      "result": {
+        "undocumented": [
+          "implicit_geometry_kernel.mesh.shell.quadratic",
+          "implicit_geometry_kernel.mesh.shell.quadratic.QuadraticShellMesh",
+          "implicit_geometry_kernel.mesh.shell.quadratic.QuadraticShellMesh.bay",
+          "implicit_geometry_kernel.mesh.shell.quadratic.QuadraticShellMesh.constructor",
+          "implicit_geometry_kernel.mesh.shell.quadratic.QuadraticShellMesh.digest",
+          "implicit_geometry_kernel.mesh.shell.quadratic.QuadraticShellMesh.eccentricity",
+          "implicit_geometry_kernel.mesh.shell.quadratic.QuadraticShellMesh.edge_use",
+          "implicit_geometry_kernel.mesh.shell.quadratic.QuadraticShellMesh.element_type",
+          "implicit_geometry_kernel.mesh.shell.quadratic.QuadraticShellMesh.geometry_digest",
+          "implicit_geometry_kernel.mesh.shell.quadratic.QuadraticShellMesh.layer_thicknesses",
+          "implicit_geometry_kernel.mesh.shell.quadratic.QuadraticShellMesh.layers",
+          "implicit_geometry_kernel.mesh.shell.quadratic.QuadraticShellMesh.n_linear",
+          "implicit_geometry_kernel.mesh.shell.quadratic.QuadraticShellMesh.name",
+          "implicit_geometry_kernel.mesh.shell.quadratic.QuadraticShellMesh.partition",
+          "implicit_geometry_kernel.mesh.shell.quadratic.QuadraticShellMesh.provenance",
+          "implicit_geometry_kernel.mesh.shell.quadratic.QuadraticShellMesh.quads",
+          "implicit_geometry_kernel.mesh.shell.quadratic.QuadraticShellMesh.skeleton",
+          "implicit_geometry_kernel.mesh.shell.quadratic.QuadraticShellMesh.stations",
+          "implicit_geometry_kernel.mesh.shell.quadratic.QuadraticShellMesh.surface",
+          "implicit_geometry_kernel.mesh.shell.quadratic.QuadraticShellMesh.thickness",
+          "implicit_geometry_kernel.mesh.shell.quadratic.QuadraticShellMesh.triangles"
+        ],
+        "coverage": 0.359,
+        "threshold": 1
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/mesh/shell/quadratic.py, max_tokens=8000)",
+    "bundle_hash": "sha256:15afe49091a503325213b7a29f59d6c017779e8a0b351704f188da644e481c7a",
+    "tokens": 3657,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

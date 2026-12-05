@@ -1,0 +1,32 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0094",
+  "module": "src/implicit_geometry_kernel/mesh/shell/invariants.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:coverage@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "unmapped()",
+      "result": {
+        "undocumented": [
+          "implicit_geometry_kernel.mesh.shell.invariants",
+          "implicit_geometry_kernel.mesh.shell.invariants.assert_quadratic_shell_mesh"
+        ],
+        "coverage": 0.359,
+        "threshold": 1
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/mesh/shell/invariants.py, max_tokens=8000)",
+    "bundle_hash": "sha256:7045252fb2830ef947120713a845e5f3fdc2b34d7f91f0c9063f97c7e4f8a363",
+    "tokens": 3123,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

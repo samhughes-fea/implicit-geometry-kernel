@@ -1,0 +1,36 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0037",
+  "module": "src/implicit_geometry_kernel/blade/topology/network.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:coverage@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "unmapped()",
+      "result": {
+        "undocumented": [
+          "implicit_geometry_kernel.blade.topology.network",
+          "implicit_geometry_kernel.blade.topology.network.StationNetwork.loop_features",
+          "implicit_geometry_kernel.blade.topology.network.StationNetwork.wall_meta_field",
+          "implicit_geometry_kernel.blade.topology.network.WallBranch.feature_id",
+          "implicit_geometry_kernel.blade.topology.network.WallBranch.label",
+          "implicit_geometry_kernel.blade.topology.network.feature_table_from_walls"
+        ],
+        "coverage": 0.359,
+        "threshold": 1
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/blade/topology/network.py, max_tokens=8000)",
+    "bundle_hash": "sha256:845ed70d2e04521eb335a17135dce8664defff2f4420de83d4c8a649b7a09d2e",
+    "tokens": 3170,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

@@ -1,0 +1,33 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0066",
+  "module": "src/implicit_geometry_kernel/geos/wkb.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:coverage@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "unmapped()",
+      "result": {
+        "undocumented": [
+          "implicit_geometry_kernel.geos.wkb",
+          "implicit_geometry_kernel.geos.wkb.dumps",
+          "implicit_geometry_kernel.geos.wkb.loads"
+        ],
+        "coverage": 0.359,
+        "threshold": 1
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/geos/wkb.py, max_tokens=8000)",
+    "bundle_hash": "sha256:8482dd4e0dcaebfd92ce328899cbc9d0d8d5ae6049799619916626482f734aa5",
+    "tokens": 1527,
+    "summary_source": "docstring"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

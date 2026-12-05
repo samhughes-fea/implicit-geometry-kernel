@@ -1,0 +1,32 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0138",
+  "module": "src/implicit_geometry_kernel/section/assembly/build_spar_caps_pads.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:coverage@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "unmapped()",
+      "result": {
+        "undocumented": [
+          "implicit_geometry_kernel.section.assembly.build_spar_caps_pads.fill_per_web_pads",
+          "implicit_geometry_kernel.section.assembly.build_spar_caps_pads.snap_cap_height_at_most"
+        ],
+        "coverage": 0.359,
+        "threshold": 1
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/section/assembly/build_spar_caps_pads.py, max_tokens=8000)",
+    "bundle_hash": "sha256:f7926c044b21e218d1e52c3e1ce30fb94b3cd1dd1054e209411a4425282185b2",
+    "tokens": 4000,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

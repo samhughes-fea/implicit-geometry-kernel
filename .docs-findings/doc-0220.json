@@ -1,0 +1,38 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0220",
+  "module": "src/implicit_geometry_kernel/mesh/shell/frames.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:xref@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "xref(docs/decisions/0026-transverse-members-take-the-twisted-chord.md)",
+      "result": {
+        "doc": "docs/decisions/0026-transverse-members-take-the-twisted-chord.md",
+        "broken": [
+          {
+            "ref": "mesh.shell.frames.reference_frames",
+            "line": 3
+          },
+          {
+            "ref": "ReferenceFrames.angle",
+            "line": 21
+          }
+        ]
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    },
+    "artifact_ref": "docs/decisions/0026-transverse-members-take-the-twisted-chord.md#L3"
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/mesh/shell/frames.py, max_tokens=8000)",
+    "bundle_hash": "sha256:2426103b8241f2cdf4a98b7148643d5e757888445893afdb867a9c2aeee66332",
+    "tokens": 2255,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

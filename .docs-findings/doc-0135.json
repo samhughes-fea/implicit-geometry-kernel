@@ -1,0 +1,46 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0135",
+  "module": "src/implicit_geometry_kernel/sdf/shapes/smooth_curve.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:coverage@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "unmapped()",
+      "result": {
+        "undocumented": [
+          "implicit_geometry_kernel.sdf.shapes.smooth_curve",
+          "implicit_geometry_kernel.sdf.shapes.smooth_curve.CurveDistance",
+          "implicit_geometry_kernel.sdf.shapes.smooth_curve.CurveSampling",
+          "implicit_geometry_kernel.sdf.shapes.smooth_curve.CurveSampling.ok",
+          "implicit_geometry_kernel.sdf.shapes.smooth_curve.CurveSampling.worst",
+          "implicit_geometry_kernel.sdf.shapes.smooth_curve.SmoothCurve.at_fraction",
+          "implicit_geometry_kernel.sdf.shapes.smooth_curve.SmoothCurve.closest",
+          "implicit_geometry_kernel.sdf.shapes.smooth_curve.SmoothCurve.curvature",
+          "implicit_geometry_kernel.sdf.shapes.smooth_curve.SmoothCurve.derivative",
+          "implicit_geometry_kernel.sdf.shapes.smooth_curve.SmoothCurve.distances",
+          "implicit_geometry_kernel.sdf.shapes.smooth_curve.SmoothCurve.field",
+          "implicit_geometry_kernel.sdf.shapes.smooth_curve.SmoothCurve.normal",
+          "implicit_geometry_kernel.sdf.shapes.smooth_curve.SmoothCurve.sample",
+          "implicit_geometry_kernel.sdf.shapes.smooth_curve.SmoothCurve.sampling",
+          "implicit_geometry_kernel.sdf.shapes.smooth_curve.SmoothCurve.segments",
+          "implicit_geometry_kernel.sdf.shapes.smooth_curve.SmoothCurve.tangent"
+        ],
+        "coverage": 0.359,
+        "threshold": 1
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/sdf/shapes/smooth_curve.py, max_tokens=8000)",
+    "bundle_hash": "sha256:4e62ddd9e3faefe6036b42e4e6aea91407d38545b24a4b992f678d38875edbca",
+    "tokens": 4133,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

@@ -1,0 +1,44 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0612",
+  "module": "src/implicit_geometry_kernel/mesh/fill",
+  "domain": "documentation",
+  "subclass": "directory_cohesion",
+  "detected_by": "detector:layout@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "cohesion(src/implicit_geometry_kernel/mesh/fill)",
+      "result": {
+        "cohesion": 0,
+        "threshold": 0.2,
+        "pairs": [
+          {
+            "a": "src/implicit_geometry_kernel/mesh/fill/delaunay.py",
+            "b": "src/implicit_geometry_kernel/mesh/fill/polygon.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/fill/delaunay.py",
+            "b": "src/implicit_geometry_kernel/mesh/fill/polygon_voronoi.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/fill/polygon.py",
+            "b": "src/implicit_geometry_kernel/mesh/fill/polygon_voronoi.py",
+            "jaccard": 0
+          }
+        ]
+      },
+      "extractor": "python-deps@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/mesh/fill, max_tokens=8000)",
+    "bundle_hash": "sha256:2d4159f271e84c3583f099eb02b43d54d027ad2c421f759b97bd3b343ef7cd53",
+    "tokens": 6384
+  },
+  "proposed_resolution": "design_note",
+  "status": "open",
+  "severity": "low"
+}

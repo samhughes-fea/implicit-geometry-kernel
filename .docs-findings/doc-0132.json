@@ -1,0 +1,32 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0132",
+  "module": "src/implicit_geometry_kernel/sdf/sensitivity.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:coverage@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "unmapped()",
+      "result": {
+        "undocumented": [
+          "implicit_geometry_kernel.sdf.sensitivity",
+          "implicit_geometry_kernel.sdf.sensitivity.shape_velocity"
+        ],
+        "coverage": 0.359,
+        "threshold": 1
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/sdf/sensitivity.py, max_tokens=8000)",
+    "bundle_hash": "sha256:620d0efab2580143b38ce2f611971a00805d8671cfd5b8f2cc1fd40f3ed7f1bd",
+    "tokens": 573,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

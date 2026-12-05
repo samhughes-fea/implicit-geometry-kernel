@@ -1,0 +1,39 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0127",
+  "module": "src/implicit_geometry_kernel/sdf/nodes/csg.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:coverage@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "unmapped()",
+      "result": {
+        "undocumented": [
+          "implicit_geometry_kernel.sdf.nodes.csg",
+          "implicit_geometry_kernel.sdf.nodes.csg.Intersect.children",
+          "implicit_geometry_kernel.sdf.nodes.csg.Offset.children",
+          "implicit_geometry_kernel.sdf.nodes.csg.Rotate.children",
+          "implicit_geometry_kernel.sdf.nodes.csg.Shell.children",
+          "implicit_geometry_kernel.sdf.nodes.csg.Slab.children",
+          "implicit_geometry_kernel.sdf.nodes.csg.Subtract.children",
+          "implicit_geometry_kernel.sdf.nodes.csg.Union.children",
+          "implicit_geometry_kernel.sdf.nodes.csg.eval_expr"
+        ],
+        "coverage": 0.359,
+        "threshold": 1
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/sdf/nodes/csg.py, max_tokens=8000)",
+    "bundle_hash": "sha256:cf6aaf3c190a3b2a57f4601ab06e5884ea59ebcf6a73af6cba575e7976d9dc42",
+    "tokens": 4360,
+    "summary_source": "docstring"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

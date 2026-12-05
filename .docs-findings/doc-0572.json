@@ -1,0 +1,143 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0572",
+  "module": "src/implicit_geometry_kernel/section/boundary/cores.py",
+  "domain": "documentation",
+  "subclass": "boundary_leak",
+  "detected_by": "detector:layout@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "hierarchy_conformance() where leak",
+      "result": [
+        {
+          "from": "implicit_geometry_kernel.section.boundary.cores",
+          "to": "implicit_geometry_kernel.section.boundary.walls",
+          "distance": 0,
+          "up": 0,
+          "down": 0,
+          "leak": true,
+          "symbol": "implicit_geometry_kernel.section.boundary.walls._cap_from_recipes"
+        },
+        {
+          "from": "implicit_geometry_kernel.section.boundary.cores",
+          "to": "implicit_geometry_kernel.section.boundary.walls",
+          "distance": 0,
+          "up": 0,
+          "down": 0,
+          "leak": true,
+          "symbol": "implicit_geometry_kernel.section.boundary.walls._component_map"
+        },
+        {
+          "from": "implicit_geometry_kernel.section.boundary.cores",
+          "to": "implicit_geometry_kernel.section.boundary.walls",
+          "distance": 0,
+          "up": 0,
+          "down": 0,
+          "leak": true,
+          "symbol": "implicit_geometry_kernel.section.boundary.walls._core_poly_via_recipe"
+        },
+        {
+          "from": "implicit_geometry_kernel.section.boundary.cores",
+          "to": "implicit_geometry_kernel.section.boundary.walls",
+          "distance": 0,
+          "up": 0,
+          "down": 0,
+          "leak": true,
+          "symbol": "implicit_geometry_kernel.section.boundary.walls._host_cap_recipes"
+        },
+        {
+          "from": "implicit_geometry_kernel.section.boundary.cores",
+          "to": "implicit_geometry_kernel.section.boundary.walls",
+          "distance": 0,
+          "up": 0,
+          "down": 0,
+          "leak": true,
+          "symbol": "implicit_geometry_kernel.section.boundary.walls._host_recipes"
+        },
+        {
+          "from": "implicit_geometry_kernel.section.boundary.cores",
+          "to": "implicit_geometry_kernel.section.boundary.walls",
+          "distance": 0,
+          "up": 0,
+          "down": 0,
+          "leak": true,
+          "symbol": "implicit_geometry_kernel.section.boundary.walls._insert_poly_via_recipe"
+        },
+        {
+          "from": "implicit_geometry_kernel.section.boundary.cores",
+          "to": "implicit_geometry_kernel.section.boundary.walls",
+          "distance": 0,
+          "up": 0,
+          "down": 0,
+          "leak": true,
+          "symbol": "implicit_geometry_kernel.section.boundary.walls._is_web_key"
+        },
+        {
+          "from": "implicit_geometry_kernel.section.boundary.cores",
+          "to": "implicit_geometry_kernel.section.boundary.walls",
+          "distance": 0,
+          "up": 0,
+          "down": 0,
+          "leak": true,
+          "symbol": "implicit_geometry_kernel.section.boundary.walls._label_key"
+        },
+        {
+          "from": "implicit_geometry_kernel.section.boundary.cores",
+          "to": "implicit_geometry_kernel.section.boundary.walls",
+          "distance": 0,
+          "up": 0,
+          "down": 0,
+          "leak": true,
+          "symbol": "implicit_geometry_kernel.section.boundary.walls._resolve_host"
+        },
+        {
+          "from": "implicit_geometry_kernel.section.boundary.cores",
+          "to": "implicit_geometry_kernel.section.boundary.walls",
+          "distance": 0,
+          "up": 0,
+          "down": 0,
+          "leak": true,
+          "symbol": "implicit_geometry_kernel.section.boundary.walls._shared_deeper_by_surface"
+        },
+        {
+          "from": "implicit_geometry_kernel.section.boundary.cores",
+          "to": "implicit_geometry_kernel.section.boundary.walls",
+          "distance": 0,
+          "up": 0,
+          "down": 0,
+          "leak": true,
+          "symbol": "implicit_geometry_kernel.section.boundary.walls._skin_via_recipe"
+        },
+        {
+          "from": "implicit_geometry_kernel.section.boundary.cores",
+          "to": "implicit_geometry_kernel.section.boundary.walls",
+          "distance": 0,
+          "up": 0,
+          "down": 0,
+          "leak": true,
+          "symbol": "implicit_geometry_kernel.section.boundary.walls._web_poly_via_recipe"
+        },
+        {
+          "from": "implicit_geometry_kernel.section.boundary.cores",
+          "to": "implicit_geometry_kernel.section.boundary.walls",
+          "distance": 0,
+          "up": 0,
+          "down": 0,
+          "leak": true,
+          "symbol": "implicit_geometry_kernel.section.boundary.walls._web_union"
+        }
+      ],
+      "extractor": "python-deps@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/section/boundary/cores.py, max_tokens=8000)",
+    "bundle_hash": "sha256:a472652ba8c52e851841607eceef097f7e1b467936b5c80266fe4fa4b21c3cbb",
+    "tokens": 4777,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "code_fix",
+  "status": "open",
+  "severity": "medium"
+}

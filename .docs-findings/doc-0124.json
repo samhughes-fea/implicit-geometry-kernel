@@ -1,0 +1,41 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0124",
+  "module": "src/implicit_geometry_kernel/sdf/kernels/transforms.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:coverage@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "unmapped()",
+      "result": {
+        "undocumented": [
+          "implicit_geometry_kernel.sdf.kernels.transforms",
+          "implicit_geometry_kernel.sdf.kernels.transforms.SDFFrame.apply",
+          "implicit_geometry_kernel.sdf.kernels.transforms.SDFFrame.compose",
+          "implicit_geometry_kernel.sdf.kernels.transforms.SDFFrame.inverse",
+          "implicit_geometry_kernel.sdf.kernels.transforms.SDFFrame.mirror_x",
+          "implicit_geometry_kernel.sdf.kernels.transforms.SDFFrame.mirror_y",
+          "implicit_geometry_kernel.sdf.kernels.transforms.SDFFrame.rotate",
+          "implicit_geometry_kernel.sdf.kernels.transforms.SDFFrame.scale",
+          "implicit_geometry_kernel.sdf.kernels.transforms.SDFFrame.translate",
+          "implicit_geometry_kernel.sdf.kernels.transforms.flapwise_aligned_web_angle",
+          "implicit_geometry_kernel.sdf.kernels.transforms.rotate_points"
+        ],
+        "coverage": 0.359,
+        "threshold": 1
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/sdf/kernels/transforms.py, max_tokens=8000)",
+    "bundle_hash": "sha256:f56c7f21282f25d129efdb462dbdeaed9a509ed728350c6cdb87a2f5f45375bd",
+    "tokens": 2412,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

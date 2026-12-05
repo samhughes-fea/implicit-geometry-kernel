@@ -1,0 +1,104 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0606",
+  "module": "src/implicit_geometry_kernel/integration/quadtree",
+  "domain": "documentation",
+  "subclass": "directory_cohesion",
+  "detected_by": "detector:layout@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "cohesion(src/implicit_geometry_kernel/integration/quadtree)",
+      "result": {
+        "cohesion": 0,
+        "threshold": 0.2,
+        "pairs": [
+          {
+            "a": "src/implicit_geometry_kernel/integration/quadtree/marching.py",
+            "b": "src/implicit_geometry_kernel/integration/quadtree/moments.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/integration/quadtree/marching.py",
+            "b": "src/implicit_geometry_kernel/integration/quadtree/quadrature.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/integration/quadtree/marching.py",
+            "b": "src/implicit_geometry_kernel/integration/quadtree/soa.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/integration/quadtree/marching.py",
+            "b": "src/implicit_geometry_kernel/integration/quadtree/soa_build.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/integration/quadtree/marching.py",
+            "b": "src/implicit_geometry_kernel/integration/quadtree/tree.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/integration/quadtree/moments.py",
+            "b": "src/implicit_geometry_kernel/integration/quadtree/quadrature.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/integration/quadtree/moments.py",
+            "b": "src/implicit_geometry_kernel/integration/quadtree/soa.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/integration/quadtree/moments.py",
+            "b": "src/implicit_geometry_kernel/integration/quadtree/soa_build.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/integration/quadtree/moments.py",
+            "b": "src/implicit_geometry_kernel/integration/quadtree/tree.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/integration/quadtree/quadrature.py",
+            "b": "src/implicit_geometry_kernel/integration/quadtree/soa.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/integration/quadtree/quadrature.py",
+            "b": "src/implicit_geometry_kernel/integration/quadtree/soa_build.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/integration/quadtree/quadrature.py",
+            "b": "src/implicit_geometry_kernel/integration/quadtree/tree.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/integration/quadtree/soa.py",
+            "b": "src/implicit_geometry_kernel/integration/quadtree/soa_build.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/integration/quadtree/soa.py",
+            "b": "src/implicit_geometry_kernel/integration/quadtree/tree.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/integration/quadtree/soa_build.py",
+            "b": "src/implicit_geometry_kernel/integration/quadtree/tree.py",
+            "jaccard": 0
+          }
+        ]
+      },
+      "extractor": "python-deps@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/integration/quadtree, max_tokens=8000)",
+    "bundle_hash": "sha256:762a62af93abed93ea1152c505569b34f827efb8726d21c5e5fd4a283daef508",
+    "tokens": 7896
+  },
+  "proposed_resolution": "design_note",
+  "status": "open",
+  "severity": "low"
+}

@@ -1,0 +1,39 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0131",
+  "module": "src/implicit_geometry_kernel/sdf/nodes/tagged.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:coverage@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "unmapped()",
+      "result": {
+        "undocumented": [
+          "implicit_geometry_kernel.sdf.nodes.tagged",
+          "implicit_geometry_kernel.sdf.nodes.tagged.CallableSDF",
+          "implicit_geometry_kernel.sdf.nodes.tagged.FieldOffsetNode.children",
+          "implicit_geometry_kernel.sdf.nodes.tagged.MidSurfaceNode.children",
+          "implicit_geometry_kernel.sdf.nodes.tagged.PriorityUnionNode.children",
+          "implicit_geometry_kernel.sdf.nodes.tagged.TagNode.children",
+          "implicit_geometry_kernel.sdf.nodes.tagged.TrimNode",
+          "implicit_geometry_kernel.sdf.nodes.tagged.TrimNode.children",
+          "implicit_geometry_kernel.sdf.nodes.tagged.as_node"
+        ],
+        "coverage": 0.359,
+        "threshold": 1
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/sdf/nodes/tagged.py, max_tokens=8000)",
+    "bundle_hash": "sha256:00d48ad4f44a57ad3ac5215c5678d5f3234995f213f424c360591ea008a26394",
+    "tokens": 6485,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

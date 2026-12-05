@@ -1,0 +1,32 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0162",
+  "module": "src/implicit_geometry_kernel/section/layout/section_axes.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:coverage@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "unmapped()",
+      "result": {
+        "undocumented": [
+          "implicit_geometry_kernel.section.layout.section_axes",
+          "implicit_geometry_kernel.section.layout.section_axes.pitch_axis_x_from_le"
+        ],
+        "coverage": 0.359,
+        "threshold": 1
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/section/layout/section_axes.py, max_tokens=8000)",
+    "bundle_hash": "sha256:3f8c413e8a2b15dd9c96d3ac3487d9e93200fb77d2b2d91babd3026057283221",
+    "tokens": 920,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

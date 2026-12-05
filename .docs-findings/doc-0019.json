@@ -1,0 +1,36 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0019",
+  "module": "src/implicit_geometry_kernel/blade/loft/section_callable.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:coverage@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "unmapped()",
+      "result": {
+        "undocumented": [
+          "implicit_geometry_kernel.blade.loft.section_callable",
+          "implicit_geometry_kernel.blade.loft.section_callable.airfoil_from_surfaces",
+          "implicit_geometry_kernel.blade.loft.section_callable.cosine_x",
+          "implicit_geometry_kernel.blade.loft.section_callable.lerp_sample",
+          "implicit_geometry_kernel.blade.loft.section_callable.placed_oml",
+          "implicit_geometry_kernel.blade.loft.section_callable.polyline_gap"
+        ],
+        "coverage": 0.359,
+        "threshold": 1
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/blade/loft/section_callable.py, max_tokens=8000)",
+    "bundle_hash": "sha256:45bce331a0bc12befad65340bc06d6ce307bcf2a54cd41368995de283dfb5be6",
+    "tokens": 2128,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

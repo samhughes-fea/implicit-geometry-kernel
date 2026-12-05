@@ -1,0 +1,32 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0052",
+  "module": "src/implicit_geometry_kernel/extract/curves.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:coverage@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "unmapped()",
+      "result": {
+        "undocumented": [
+          "implicit_geometry_kernel.extract.curves",
+          "implicit_geometry_kernel.extract.curves.locate_shell_vertex"
+        ],
+        "coverage": 0.359,
+        "threshold": 1
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/extract/curves.py, max_tokens=8000)",
+    "bundle_hash": "sha256:2a4c3451bfc3840acb14db9b4f711e3809c413faabb2098c00527c4d56249ed9",
+    "tokens": 1384,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

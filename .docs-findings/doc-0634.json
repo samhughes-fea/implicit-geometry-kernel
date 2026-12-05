@@ -1,0 +1,254 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0634",
+  "module": "src/implicit_geometry_kernel/section/layout",
+  "domain": "documentation",
+  "subclass": "directory_cohesion",
+  "detected_by": "detector:layout@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "cohesion(src/implicit_geometry_kernel/section/layout)",
+      "result": {
+        "cohesion": 0,
+        "threshold": 0.2,
+        "pairs": [
+          {
+            "a": "src/implicit_geometry_kernel/section/layout/anchoring.py",
+            "b": "src/implicit_geometry_kernel/section/layout/cap_placement.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/layout/anchoring.py",
+            "b": "src/implicit_geometry_kernel/section/layout/collision.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/layout/anchoring.py",
+            "b": "src/implicit_geometry_kernel/section/layout/handoff.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/layout/anchoring.py",
+            "b": "src/implicit_geometry_kernel/section/layout/section_axes.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/layout/anchoring.py",
+            "b": "src/implicit_geometry_kernel/section/layout/section_layout.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/layout/anchoring.py",
+            "b": "src/implicit_geometry_kernel/section/layout/spar_cap_runout.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/layout/anchoring.py",
+            "b": "src/implicit_geometry_kernel/section/layout/structural.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/layout/anchoring.py",
+            "b": "src/implicit_geometry_kernel/section/layout/thickness_limits.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/layout/anchoring.py",
+            "b": "src/implicit_geometry_kernel/section/layout/types.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/layout/cap_placement.py",
+            "b": "src/implicit_geometry_kernel/section/layout/collision.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/layout/cap_placement.py",
+            "b": "src/implicit_geometry_kernel/section/layout/handoff.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/layout/cap_placement.py",
+            "b": "src/implicit_geometry_kernel/section/layout/section_axes.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/layout/cap_placement.py",
+            "b": "src/implicit_geometry_kernel/section/layout/section_layout.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/layout/cap_placement.py",
+            "b": "src/implicit_geometry_kernel/section/layout/spar_cap_runout.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/layout/cap_placement.py",
+            "b": "src/implicit_geometry_kernel/section/layout/structural.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/layout/cap_placement.py",
+            "b": "src/implicit_geometry_kernel/section/layout/thickness_limits.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/layout/cap_placement.py",
+            "b": "src/implicit_geometry_kernel/section/layout/types.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/layout/collision.py",
+            "b": "src/implicit_geometry_kernel/section/layout/handoff.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/layout/collision.py",
+            "b": "src/implicit_geometry_kernel/section/layout/section_axes.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/layout/collision.py",
+            "b": "src/implicit_geometry_kernel/section/layout/section_layout.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/layout/collision.py",
+            "b": "src/implicit_geometry_kernel/section/layout/spar_cap_runout.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/layout/collision.py",
+            "b": "src/implicit_geometry_kernel/section/layout/structural.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/layout/collision.py",
+            "b": "src/implicit_geometry_kernel/section/layout/thickness_limits.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/layout/collision.py",
+            "b": "src/implicit_geometry_kernel/section/layout/types.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/layout/handoff.py",
+            "b": "src/implicit_geometry_kernel/section/layout/section_axes.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/layout/handoff.py",
+            "b": "src/implicit_geometry_kernel/section/layout/section_layout.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/layout/handoff.py",
+            "b": "src/implicit_geometry_kernel/section/layout/spar_cap_runout.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/layout/handoff.py",
+            "b": "src/implicit_geometry_kernel/section/layout/structural.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/layout/handoff.py",
+            "b": "src/implicit_geometry_kernel/section/layout/thickness_limits.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/layout/handoff.py",
+            "b": "src/implicit_geometry_kernel/section/layout/types.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/layout/section_axes.py",
+            "b": "src/implicit_geometry_kernel/section/layout/section_layout.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/layout/section_axes.py",
+            "b": "src/implicit_geometry_kernel/section/layout/spar_cap_runout.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/layout/section_axes.py",
+            "b": "src/implicit_geometry_kernel/section/layout/structural.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/layout/section_axes.py",
+            "b": "src/implicit_geometry_kernel/section/layout/thickness_limits.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/layout/section_axes.py",
+            "b": "src/implicit_geometry_kernel/section/layout/types.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/layout/section_layout.py",
+            "b": "src/implicit_geometry_kernel/section/layout/spar_cap_runout.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/layout/section_layout.py",
+            "b": "src/implicit_geometry_kernel/section/layout/structural.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/layout/section_layout.py",
+            "b": "src/implicit_geometry_kernel/section/layout/thickness_limits.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/layout/section_layout.py",
+            "b": "src/implicit_geometry_kernel/section/layout/types.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/layout/spar_cap_runout.py",
+            "b": "src/implicit_geometry_kernel/section/layout/structural.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/layout/spar_cap_runout.py",
+            "b": "src/implicit_geometry_kernel/section/layout/thickness_limits.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/layout/spar_cap_runout.py",
+            "b": "src/implicit_geometry_kernel/section/layout/types.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/layout/structural.py",
+            "b": "src/implicit_geometry_kernel/section/layout/thickness_limits.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/layout/structural.py",
+            "b": "src/implicit_geometry_kernel/section/layout/types.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/layout/thickness_limits.py",
+            "b": "src/implicit_geometry_kernel/section/layout/types.py",
+            "jaccard": 0
+          }
+        ]
+      },
+      "extractor": "python-deps@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/section/layout, max_tokens=8000)",
+    "bundle_hash": "sha256:45ae51ae1254529592a9a284b6ca71291f07f65486be418576bfde7110138a6c",
+    "tokens": 6990
+  },
+  "proposed_resolution": "design_note",
+  "status": "open",
+  "severity": "low"
+}

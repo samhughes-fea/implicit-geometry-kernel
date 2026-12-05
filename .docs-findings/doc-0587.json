@@ -1,0 +1,46 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0587",
+  "module": "src/implicit_geometry_kernel/blade/loft",
+  "domain": "documentation",
+  "subclass": "decorative_hierarchy",
+  "detected_by": "detector:layout@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "dependency components of a descriptively named directory",
+      "result": {
+        "name": "loft",
+        "dependency_components": [
+          [
+            "src/implicit_geometry_kernel/blade/loft/locked_loft.py"
+          ],
+          [
+            "src/implicit_geometry_kernel/blade/loft/loft.py",
+            "src/implicit_geometry_kernel/blade/loft/loft_cut.py",
+            "src/implicit_geometry_kernel/blade/loft/loft_fields.py",
+            "src/implicit_geometry_kernel/blade/loft/loft_layout.py",
+            "src/implicit_geometry_kernel/blade/loft/loft_protocol.py",
+            "src/implicit_geometry_kernel/blade/loft/loft_tables.py"
+          ],
+          [
+            "src/implicit_geometry_kernel/blade/loft/section_callable.py"
+          ],
+          [
+            "src/implicit_geometry_kernel/blade/loft/span_place.py"
+          ]
+        ],
+        "cohesion": 0.153
+      },
+      "extractor": "python-deps@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/blade/loft, max_tokens=8000)",
+    "bundle_hash": "sha256:d77a6a85a5184bcece1b951f59bd65f5c215c7d44490bc7a99c4cc9019fca4fb",
+    "tokens": 6246
+  },
+  "proposed_resolution": "code_fix",
+  "status": "open",
+  "severity": "high"
+}

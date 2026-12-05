@@ -1,0 +1,39 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0600",
+  "module": "src/implicit_geometry_kernel/frames/tensors",
+  "domain": "documentation",
+  "subclass": "decorative_hierarchy",
+  "detected_by": "detector:layout@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "dependency components of a descriptively named directory",
+      "result": {
+        "name": "tensors",
+        "dependency_components": [
+          [
+            "src/implicit_geometry_kernel/frames/tensors/forces.py",
+            "src/implicit_geometry_kernel/frames/tensors/moments.py"
+          ],
+          [
+            "src/implicit_geometry_kernel/frames/tensors/inertia.py"
+          ],
+          [
+            "src/implicit_geometry_kernel/frames/tensors/thickness.py"
+          ]
+        ],
+        "cohesion": 0.167
+      },
+      "extractor": "python-deps@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/frames/tensors, max_tokens=8000)",
+    "bundle_hash": "sha256:843f08bf50fac626807331ab5977b23f8c23d46405c636ddb82a6cbfe19a8fd4",
+    "tokens": 2748
+  },
+  "proposed_resolution": "code_fix",
+  "status": "open",
+  "severity": "high"
+}

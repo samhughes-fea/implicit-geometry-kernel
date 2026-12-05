@@ -1,0 +1,66 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0264",
+  "module": "src/implicit_geometry_kernel/blade/airfoil.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:xref@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "xref(docs/u/U9_glossary.md)",
+      "result": {
+        "doc": "docs/u/U9_glossary.md",
+        "broken": [
+          {
+            "ref": "implicit_geometry_kernel.__all__",
+            "line": 6
+          },
+          {
+            "ref": "blade.topology",
+            "line": 9
+          },
+          {
+            "ref": "BladeGeometry.section_at",
+            "line": 39
+          },
+          {
+            "ref": "sdf.shapes",
+            "line": 103
+          },
+          {
+            "ref": "sdf.nodes",
+            "line": 105
+          },
+          {
+            "ref": "sdf.solve",
+            "line": 114
+          },
+          {
+            "ref": "junctions.csv",
+            "line": 129
+          },
+          {
+            "ref": "cut.walls",
+            "line": 144
+          },
+          {
+            "ref": "SectionCut.layout",
+            "line": 150
+          }
+        ]
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    },
+    "artifact_ref": "docs/u/U9_glossary.md#L6"
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/blade/airfoil.py, max_tokens=8000)",
+    "bundle_hash": "sha256:cca45439390596906b5a030822672403bf3be62d21d9373ff5107fd20eaadada",
+    "tokens": 4834,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

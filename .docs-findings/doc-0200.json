@@ -1,0 +1,33 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0200",
+  "module": "src/implicit_geometry_kernel/section/walls/tagged.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:coverage@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "unmapped()",
+      "result": {
+        "undocumented": [
+          "implicit_geometry_kernel.section.walls.tagged",
+          "implicit_geometry_kernel.section.walls.tagged.kind_from_label",
+          "implicit_geometry_kernel.section.walls.tagged.tagged_component"
+        ],
+        "coverage": 0.359,
+        "threshold": 1
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/section/walls/tagged.py, max_tokens=8000)",
+    "bundle_hash": "sha256:b9e87bf1ae215d54a10e8d23e249bdbb923eb31c9cdf77d0c02f335babf84240",
+    "tokens": 1005,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

@@ -1,0 +1,52 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0653",
+  "module": "src/implicit_geometry_kernel/section/assembly/plan.py",
+  "domain": "documentation",
+  "subclass": "context_fragmentation",
+  "detected_by": "detector:layout@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "graphify(scope=src/implicit_geometry_kernel/section/assembly/plan.py) files",
+      "result": {
+        "files": [
+          "src/implicit_geometry_kernel/contract/errors.py",
+          "src/implicit_geometry_kernel/profiling.py",
+          "src/implicit_geometry_kernel/sdf/nodes/__init__.py",
+          "src/implicit_geometry_kernel/sdf/nodes/base.py",
+          "src/implicit_geometry_kernel/sdf/nodes/tagged.py",
+          "src/implicit_geometry_kernel/section/assembly/clip_algebra.py",
+          "src/implicit_geometry_kernel/section/assembly/members.py",
+          "src/implicit_geometry_kernel/section/assembly/multicell.py",
+          "src/implicit_geometry_kernel/section/assembly/plan.py",
+          "src/implicit_geometry_kernel/section/assembly/web_layout.py",
+          "src/implicit_geometry_kernel/section/layout/cap_placement.py",
+          "src/implicit_geometry_kernel/section/layout/structural.py",
+          "src/implicit_geometry_kernel/section/layout/thickness_limits.py",
+          "src/implicit_geometry_kernel/section/walls/base.py",
+          "src/implicit_geometry_kernel/structure/__init__.py"
+        ],
+        "limit": 12,
+        "fan_in": 2,
+        "fan_out": 12
+      },
+      "extractor": "python-deps@0.1.0",
+      "authoritative": true
+    },
+    "measurement": {
+      "metric": "files",
+      "value": 15,
+      "unit": "files",
+      "threshold": 12
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/section/assembly/plan.py, max_tokens=8000)",
+    "bundle_hash": "sha256:ef4f90dbc021f2f012a59b5091dd9399d85c69af3657cf8386f9afc4d84b1c6a",
+    "tokens": 6586,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "code_fix",
+  "status": "open",
+  "severity": "medium"
+}

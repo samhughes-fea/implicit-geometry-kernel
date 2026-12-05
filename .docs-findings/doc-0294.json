@@ -1,0 +1,31 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0294",
+  "module": "src/implicit_geometry_kernel/contract/laminate_offset_region.py",
+  "domain": "documentation",
+  "subclass": "summary_unavailable",
+  "detected_by": "detector:naming@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "summary_source(nodes)",
+      "result": {
+        "nodes": [
+          "implicit_geometry_kernel.contract.laminate_offset_region.LaminateOffsetRegion.id"
+        ],
+        "summary_source": "inferred",
+        "minimum": "derived"
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/contract/laminate_offset_region.py, max_tokens=8000)",
+    "bundle_hash": "sha256:8b530e41ebe3e1bf3d08870169b5967a2b1fca7b3f5f3e715a29c09dc003d41c",
+    "tokens": 602,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "code_fix",
+  "status": "open",
+  "severity": "low"
+}

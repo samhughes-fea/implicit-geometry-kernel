@@ -1,0 +1,41 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0217",
+  "module": "docs/decisions/0020-one-region-naming-scheme.md",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:xref@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "xref(docs/decisions/0020-one-region-naming-scheme.md)",
+      "result": {
+        "doc": "docs/decisions/0020-one-region-naming-scheme.md",
+        "broken": [
+          {
+            "ref": "ShellMesh.name",
+            "line": 19
+          },
+          {
+            "ref": "ShellMesh.partition",
+            "line": 19
+          },
+          {
+            "ref": "ShellMesh.partition",
+            "line": 22
+          }
+        ]
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    },
+    "artifact_ref": "docs/decisions/0020-one-region-naming-scheme.md#L19"
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src, max_tokens=8000)",
+    "bundle_hash": "sha256:be6613f4ee243e5ba70b7eedf07b7543a89bfb5f9ec04db8ca0ce2989304f864",
+    "tokens": 28203
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

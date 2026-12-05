@@ -1,0 +1,32 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0117",
+  "module": "src/implicit_geometry_kernel/plotting/plot_topology.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:coverage@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "unmapped()",
+      "result": {
+        "undocumented": [
+          "implicit_geometry_kernel.plotting.plot_topology",
+          "implicit_geometry_kernel.plotting.plot_topology.plot_shell_midline_strip_topology"
+        ],
+        "coverage": 0.359,
+        "threshold": 1
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/plotting/plot_topology.py, max_tokens=8000)",
+    "bundle_hash": "sha256:995f6cace3a43ec30ea4f6fc2069210b115976701390bda33fa4135683b119d0",
+    "tokens": 671,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

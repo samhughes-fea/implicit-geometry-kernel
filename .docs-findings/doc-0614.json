@@ -1,0 +1,44 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0614",
+  "module": "src/implicit_geometry_kernel/mesh/gmsh",
+  "domain": "documentation",
+  "subclass": "directory_cohesion",
+  "detected_by": "detector:layout@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "cohesion(src/implicit_geometry_kernel/mesh/gmsh)",
+      "result": {
+        "cohesion": 0.167,
+        "threshold": 0.2,
+        "pairs": [
+          {
+            "a": "src/implicit_geometry_kernel/mesh/gmsh/partitions.py",
+            "b": "src/implicit_geometry_kernel/mesh/gmsh/plane.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/gmsh/partitions.py",
+            "b": "src/implicit_geometry_kernel/mesh/gmsh/shell.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/gmsh/plane.py",
+            "b": "src/implicit_geometry_kernel/mesh/gmsh/shell.py",
+            "jaccard": 0.5
+          }
+        ]
+      },
+      "extractor": "python-deps@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/mesh/gmsh, max_tokens=8000)",
+    "bundle_hash": "sha256:b89d410cc19a6acf884e2d8932e01c35e0c4ecbafc6883745e96fac83001dccf",
+    "tokens": 3095
+  },
+  "proposed_resolution": "design_note",
+  "status": "open",
+  "severity": "low"
+}

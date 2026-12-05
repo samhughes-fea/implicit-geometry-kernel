@@ -1,0 +1,35 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0112",
+  "module": "src/implicit_geometry_kernel/plotting/plot_cell_wall_loops.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:coverage@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "unmapped()",
+      "result": {
+        "undocumented": [
+          "implicit_geometry_kernel.plotting.plot_cell_wall_loops",
+          "implicit_geometry_kernel.plotting.plot_cell_wall_loops.draw_cell_wall_loops_dashed",
+          "implicit_geometry_kernel.plotting.plot_cell_wall_loops.draw_cell_wall_loops_filled",
+          "implicit_geometry_kernel.plotting.plot_cell_wall_loops.draw_component_midlines",
+          "implicit_geometry_kernel.plotting.plot_cell_wall_loops.plot_section_with_cell_wall_loops"
+        ],
+        "coverage": 0.359,
+        "threshold": 1
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/plotting/plot_cell_wall_loops.py, max_tokens=8000)",
+    "bundle_hash": "sha256:833b3805bfae4607666f643bbcf4a60ef71cd77a1841481ebffdcb3bdcb77a60",
+    "tokens": 777,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

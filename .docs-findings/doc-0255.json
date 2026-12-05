@@ -1,0 +1,186 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0255",
+  "module": "src/implicit_geometry_kernel/blade/__init__.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:xref@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "xref(docs/u/U5_stability/migrating.md)",
+      "result": {
+        "doc": "docs/u/U5_stability/migrating.md",
+        "broken": [
+          {
+            "ref": "implicit_geometry_kernel.section_geometry.layout.system_layout.SYSTEM_TYPE_KEYS",
+            "line": 41
+          },
+          {
+            "ref": "implicit_geometry_kernel.SYSTEM_TYPE_KEYS",
+            "line": 41
+          },
+          {
+            "ref": "implicit_geometry_kernel.blade_geometry",
+            "line": 42
+          },
+          {
+            "ref": "cut.mid_surface()",
+            "line": 50
+          },
+          {
+            "ref": "WallRegionGraph.cap_mode",
+            "line": 53
+          },
+          {
+            "ref": "mesh.gmsh.mesh_shell",
+            "line": 73
+          },
+          {
+            "ref": "mesh.write_vtk",
+            "line": 73
+          },
+          {
+            "ref": "mesh.gmsh.triangulate_ring",
+            "line": 74
+          },
+          {
+            "ref": "mesh.polygon_mesh_ring",
+            "line": 74
+          },
+          {
+            "ref": "mesh.gmsh.mesh_shell",
+            "line": 94
+          },
+          {
+            "ref": "mesh.gmsh.write_shell_msh",
+            "line": 94
+          },
+          {
+            "ref": "mesh.gmsh.mesh_partitions",
+            "line": 94
+          },
+          {
+            "ref": "spec.pivot_fraction",
+            "line": 121
+          },
+          {
+            "ref": "spec.pitch_axis",
+            "line": 121
+          },
+          {
+            "ref": "frames.PIVOT_FRACTION_DEFAULT",
+            "line": 124
+          },
+          {
+            "ref": "frames.PITCH_AXIS_DEFAULT",
+            "line": 124
+          },
+          {
+            "ref": "mesh.gmsh.mesh_shell",
+            "line": 162
+          },
+          {
+            "ref": "mesh.gmsh.mesh_partitions",
+            "line": 162
+          },
+          {
+            "ref": "mesh.shell_mesh",
+            "line": 173
+          },
+          {
+            "ref": "mesh.vtk",
+            "line": 173
+          },
+          {
+            "ref": "mesh.polygon",
+            "line": 173
+          },
+          {
+            "ref": "mesh.polygon_voronoi",
+            "line": 173
+          },
+          {
+            "ref": "mesh.delaunay",
+            "line": 173
+          },
+          {
+            "ref": "mesh.shell",
+            "line": 173
+          },
+          {
+            "ref": "mesh.export",
+            "line": 173
+          },
+          {
+            "ref": "mesh.fill",
+            "line": 173
+          },
+          {
+            "ref": "mesh.shell_mesh",
+            "line": 185
+          },
+          {
+            "ref": "implicit_geometry_kernel.mesh.shell_mesh",
+            "line": 190
+          },
+          {
+            "ref": "mesh.shell",
+            "line": 190
+          },
+          {
+            "ref": "implicit_geometry_kernel.mesh.vtk",
+            "line": 191
+          },
+          {
+            "ref": "mesh.export",
+            "line": 191
+          },
+          {
+            "ref": "implicit_geometry_kernel.mesh.polygon",
+            "line": 192
+          },
+          {
+            "ref": "mesh.fill",
+            "line": 192
+          },
+          {
+            "ref": "mesh.mesh_rib_cells",
+            "line": 193
+          },
+          {
+            "ref": "mesh.mesh_shell",
+            "line": 193
+          },
+          {
+            "ref": "mesh.write_shell_msh",
+            "line": 193
+          },
+          {
+            "ref": "mesh.gmsh",
+            "line": 193
+          },
+          {
+            "ref": "blade.topology",
+            "line": 202
+          },
+          {
+            "ref": "blade.topology",
+            "line": 208
+          }
+        ]
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    },
+    "artifact_ref": "docs/u/U5_stability/migrating.md#L41"
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/blade/__init__.py, max_tokens=8000)",
+    "bundle_hash": "sha256:0ebdcc839d8cce2d69a6c1f1e623a3212343925afae09082b3bbf79fbaf13703",
+    "tokens": 4657,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

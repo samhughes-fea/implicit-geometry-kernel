@@ -1,0 +1,38 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0206",
+  "module": "src/implicit_geometry_kernel/structure/layer_extent.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:coverage@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "unmapped()",
+      "result": {
+        "undocumented": [
+          "implicit_geometry_kernel.structure.layer_extent",
+          "implicit_geometry_kernel.structure.layer_extent.LayerExtent",
+          "implicit_geometry_kernel.structure.layer_extent.LayerExtent.band",
+          "implicit_geometry_kernel.structure.layer_extent.LayerExtent.contains",
+          "implicit_geometry_kernel.structure.layer_extent.LayerExtent.t_window",
+          "implicit_geometry_kernel.structure.layer_extent.LayerExtent.thickness_at",
+          "implicit_geometry_kernel.structure.layer_extent.LayerExtent.varies_in_t",
+          "implicit_geometry_kernel.structure.layer_extent.check_layer_extents"
+        ],
+        "coverage": 0.359,
+        "threshold": 1
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/structure/layer_extent.py, max_tokens=8000)",
+    "bundle_hash": "sha256:6044940c532481b3f728cab95b593e9f8d06f9764b8e9738cec398974052e4e0",
+    "tokens": 1715,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

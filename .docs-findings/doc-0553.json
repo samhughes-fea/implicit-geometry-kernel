@@ -1,0 +1,62 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0553",
+  "module": "src/implicit_geometry_kernel/blade/windio_arc.py",
+  "domain": "documentation",
+  "subclass": "boundary_leak",
+  "detected_by": "detector:layout@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "hierarchy_conformance() where leak",
+      "result": [
+        {
+          "from": "implicit_geometry_kernel.blade.windio_arc",
+          "to": "implicit_geometry_kernel.blade.windio_nd",
+          "distance": 0,
+          "up": 0,
+          "down": 0,
+          "leak": true,
+          "symbol": "implicit_geometry_kernel.blade.windio_nd._anchors_by_name"
+        },
+        {
+          "from": "implicit_geometry_kernel.blade.windio_arc",
+          "to": "implicit_geometry_kernel.blade.windio_nd",
+          "distance": 0,
+          "up": 0,
+          "down": 0,
+          "leak": true,
+          "symbol": "implicit_geometry_kernel.blade.windio_nd._grid_to_z"
+        },
+        {
+          "from": "implicit_geometry_kernel.blade.windio_arc",
+          "to": "implicit_geometry_kernel.blade.windio_nd",
+          "distance": 0,
+          "up": 0,
+          "down": 0,
+          "leak": true,
+          "symbol": "implicit_geometry_kernel.blade.windio_nd._web_start_end"
+        },
+        {
+          "from": "implicit_geometry_kernel.blade.windio_arc",
+          "to": "implicit_geometry_kernel.blade.windio_nd",
+          "distance": 0,
+          "up": 0,
+          "down": 0,
+          "leak": true,
+          "symbol": "implicit_geometry_kernel.blade.windio_nd._z_of_grid"
+        }
+      ],
+      "extractor": "python-deps@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/blade/windio_arc.py, max_tokens=8000)",
+    "bundle_hash": "sha256:716aad1477b2bbafd1e6992ae6b920d53d4e2ab30062d58dcebc7ee633056b67",
+    "tokens": 3514,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "code_fix",
+  "status": "open",
+  "severity": "medium"
+}

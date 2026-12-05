@@ -1,0 +1,36 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0159",
+  "module": "src/implicit_geometry_kernel/section/layout/cap_placement.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:coverage@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "unmapped()",
+      "result": {
+        "undocumented": [
+          "implicit_geometry_kernel.section.layout.cap_placement",
+          "implicit_geometry_kernel.section.layout.cap_placement.CapPlacementRule.continuous_box",
+          "implicit_geometry_kernel.section.layout.cap_placement.CapPlacementRule.fixed_band",
+          "implicit_geometry_kernel.section.layout.cap_placement.CapPlacementRule.from_structural_family",
+          "implicit_geometry_kernel.section.layout.cap_placement.CapPlacementRule.none",
+          "implicit_geometry_kernel.section.layout.cap_placement.CapPlacementRule.per_web_pads"
+        ],
+        "coverage": 0.359,
+        "threshold": 1
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/section/layout/cap_placement.py, max_tokens=8000)",
+    "bundle_hash": "sha256:140b4166eb4c6d2ac050865fa487e65f9957f203ce2e56ebd45f6ab38193c6c2",
+    "tokens": 3687,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

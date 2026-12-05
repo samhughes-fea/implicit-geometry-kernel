@@ -1,0 +1,54 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0260",
+  "module": "src/implicit_geometry_kernel/blade/__init__.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:xref@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "xref(docs/u/U7_packages/sdf.md)",
+      "result": {
+        "doc": "docs/u/U7_packages/sdf.md",
+        "broken": [
+          {
+            "ref": "sdf.kernels",
+            "line": 14
+          },
+          {
+            "ref": "sdf.nodes",
+            "line": 15
+          },
+          {
+            "ref": "sdf.shapes",
+            "line": 16
+          },
+          {
+            "ref": "sdf.solve",
+            "line": 17
+          },
+          {
+            "ref": "sdf.shapes.airfoil.AirfoilSDF",
+            "line": 20
+          },
+          {
+            "ref": "sdf.solve",
+            "line": 29
+          }
+        ]
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    },
+    "artifact_ref": "docs/u/U7_packages/sdf.md#L14"
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/blade/__init__.py, max_tokens=8000)",
+    "bundle_hash": "sha256:0ebdcc839d8cce2d69a6c1f1e623a3212343925afae09082b3bbf79fbaf13703",
+    "tokens": 4657,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

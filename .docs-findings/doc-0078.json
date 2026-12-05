@@ -1,0 +1,32 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0078",
+  "module": "src/implicit_geometry_kernel/integration/spec.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:coverage@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "unmapped()",
+      "result": {
+        "undocumented": [
+          "implicit_geometry_kernel.integration.spec.QuadtreeSpec",
+          "implicit_geometry_kernel.integration.spec.QuadtreeSpec.from_points"
+        ],
+        "coverage": 0.359,
+        "threshold": 1
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/integration/spec.py, max_tokens=8000)",
+    "bundle_hash": "sha256:cf5accb69eec2d4d92a456c599a743914ec77fe189040fe405de6e768b207436",
+    "tokens": 2193,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

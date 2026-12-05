@@ -1,0 +1,32 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0134",
+  "module": "src/implicit_geometry_kernel/sdf/shapes/naca.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:coverage@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "unmapped()",
+      "result": {
+        "undocumented": [
+          "implicit_geometry_kernel.sdf.shapes.naca",
+          "implicit_geometry_kernel.sdf.shapes.naca.spanwise_airfoil_label"
+        ],
+        "coverage": 0.359,
+        "threshold": 1
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/sdf/shapes/naca.py, max_tokens=8000)",
+    "bundle_hash": "sha256:66add96ba32696c395272f0815edd2e6eae8404eba5d41ed307fa12d2e9302d3",
+    "tokens": 2122,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

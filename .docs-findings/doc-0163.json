@@ -1,0 +1,37 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0163",
+  "module": "src/implicit_geometry_kernel/section/layout/section_layout.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:coverage@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "unmapped()",
+      "result": {
+        "undocumented": [
+          "implicit_geometry_kernel.section.layout.section_layout",
+          "implicit_geometry_kernel.section.layout.section_layout.SectionLayout.from_system_layout_spec",
+          "implicit_geometry_kernel.section.layout.section_layout.SectionLayout.has_spar_caps",
+          "implicit_geometry_kernel.section.layout.section_layout.SectionLayout.key",
+          "implicit_geometry_kernel.section.layout.section_layout.SectionLayout.n_webs",
+          "implicit_geometry_kernel.section.layout.section_layout.SectionLayout.to_system_layout_spec",
+          "implicit_geometry_kernel.section.layout.section_layout.SectionLayout.web_orientation"
+        ],
+        "coverage": 0.359,
+        "threshold": 1
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/section/layout/section_layout.py, max_tokens=8000)",
+    "bundle_hash": "sha256:ea91cdce9b7eed6fa711719f7a27177ee8287dbf4168d2acabb6bdf2f5eae500",
+    "tokens": 4137,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

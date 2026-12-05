@@ -1,0 +1,62 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0561",
+  "module": "src/implicit_geometry_kernel/mesh/shell/partition_mesh.py",
+  "domain": "documentation",
+  "subclass": "boundary_leak",
+  "detected_by": "detector:layout@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "hierarchy_conformance() where leak",
+      "result": [
+        {
+          "from": "implicit_geometry_kernel.mesh.shell.partition_mesh",
+          "to": "implicit_geometry_kernel.mesh.quality.metrics",
+          "distance": 2,
+          "up": 1,
+          "down": 1,
+          "leak": true,
+          "symbol": "implicit_geometry_kernel.mesh.quality.metrics._measure"
+        },
+        {
+          "from": "implicit_geometry_kernel.mesh.shell.partition_mesh",
+          "to": "implicit_geometry_kernel.mesh.shell.orient",
+          "distance": 0,
+          "up": 0,
+          "down": 0,
+          "leak": true,
+          "symbol": "implicit_geometry_kernel.mesh.shell.orient._oriented"
+        },
+        {
+          "from": "implicit_geometry_kernel.mesh.shell.partition_mesh",
+          "to": "implicit_geometry_kernel.mesh.shell.spanwise",
+          "distance": 0,
+          "up": 0,
+          "down": 0,
+          "leak": true,
+          "symbol": "implicit_geometry_kernel.mesh.shell.spanwise._freeze_sagitta"
+        },
+        {
+          "from": "implicit_geometry_kernel.mesh.shell.partition_mesh",
+          "to": "implicit_geometry_kernel.mesh.shell.spanwise",
+          "distance": 0,
+          "up": 0,
+          "down": 0,
+          "leak": true,
+          "symbol": "implicit_geometry_kernel.mesh.shell.spanwise._le_te_points"
+        }
+      ],
+      "extractor": "python-deps@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/mesh/shell/partition_mesh.py, max_tokens=8000)",
+    "bundle_hash": "sha256:c157d1348e51d5d039f444f1e6adb28f916bb09d75ee0251fa2354bdeb834848",
+    "tokens": 6450,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "code_fix",
+  "status": "open",
+  "severity": "medium"
+}

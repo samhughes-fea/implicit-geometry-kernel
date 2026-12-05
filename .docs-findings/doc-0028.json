@@ -1,0 +1,37 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0028",
+  "module": "src/implicit_geometry_kernel/blade/shell_graph.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:coverage@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "unmapped()",
+      "result": {
+        "undocumented": [
+          "implicit_geometry_kernel.blade.shell_graph.MidSegment",
+          "implicit_geometry_kernel.blade.shell_graph.MidSurface.length",
+          "implicit_geometry_kernel.blade.shell_graph.ShellGraph.edge",
+          "implicit_geometry_kernel.blade.shell_graph.ShellGraph.loop_polygon",
+          "implicit_geometry_kernel.blade.shell_graph.ShellGraph.offset_regions",
+          "implicit_geometry_kernel.blade.shell_graph.ShellGraph.runs",
+          "implicit_geometry_kernel.blade.shell_graph.ShellGraph.skeleton"
+        ],
+        "coverage": 0.359,
+        "threshold": 1
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/blade/shell_graph.py, max_tokens=8000)",
+    "bundle_hash": "sha256:26fa1a1182ce2b770a12764d4d8c0e90599af1fe4d4589e0a768d8b4f4b9ec49",
+    "tokens": 7409,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

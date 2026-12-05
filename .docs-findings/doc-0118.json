@@ -1,0 +1,50 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0118",
+  "module": "src/implicit_geometry_kernel/profiling.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:coverage@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "unmapped()",
+      "result": {
+        "undocumented": [
+          "implicit_geometry_kernel.profiling.SdfProfilingStats",
+          "implicit_geometry_kernel.profiling.SdfProfilingStats.to_dict",
+          "implicit_geometry_kernel.profiling.StageCollector",
+          "implicit_geometry_kernel.profiling.StageCollector.emit",
+          "implicit_geometry_kernel.profiling.StageCollector.take",
+          "implicit_geometry_kernel.profiling.StageReport",
+          "implicit_geometry_kernel.profiling.StageSlot",
+          "implicit_geometry_kernel.profiling.StageSlot.set",
+          "implicit_geometry_kernel.profiling.StageSlot.snapshot",
+          "implicit_geometry_kernel.profiling.collecting",
+          "implicit_geometry_kernel.profiling.fold_reports",
+          "implicit_geometry_kernel.profiling.get_stats",
+          "implicit_geometry_kernel.profiling.profiling_enabled",
+          "implicit_geometry_kernel.profiling.record_grid_eval",
+          "implicit_geometry_kernel.profiling.record_sdf_polygon",
+          "implicit_geometry_kernel.profiling.report_stage",
+          "implicit_geometry_kernel.profiling.reset_stats",
+          "implicit_geometry_kernel.profiling.stage",
+          "implicit_geometry_kernel.profiling.timed_block",
+          "implicit_geometry_kernel.profiling.timed_stage"
+        ],
+        "coverage": 0.359,
+        "threshold": 1
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/profiling.py, max_tokens=8000)",
+    "bundle_hash": "sha256:a4f013e0cc487d19ba5e04d2709b3e58f9253865ac52cacbafd3bebe896d5f85",
+    "tokens": 4010,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

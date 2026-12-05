@@ -1,0 +1,41 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0125",
+  "module": "src/implicit_geometry_kernel/sdf/nodes/base.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:coverage@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "unmapped()",
+      "result": {
+        "undocumented": [
+          "implicit_geometry_kernel.sdf.nodes.base",
+          "implicit_geometry_kernel.sdf.nodes.base.EvalCache.lookup",
+          "implicit_geometry_kernel.sdf.nodes.base.EvalCache.store",
+          "implicit_geometry_kernel.sdf.nodes.base.FeatureKind",
+          "implicit_geometry_kernel.sdf.nodes.base.FeatureSpec",
+          "implicit_geometry_kernel.sdf.nodes.base.FeatureTable.add",
+          "implicit_geometry_kernel.sdf.nodes.base.FeatureTable.by_name",
+          "implicit_geometry_kernel.sdf.nodes.base.LeafNode",
+          "implicit_geometry_kernel.sdf.nodes.base.SDFNode.as_xy",
+          "implicit_geometry_kernel.sdf.nodes.base.SDFNode.children",
+          "implicit_geometry_kernel.sdf.nodes.base.SDFNode.evaluate_plane"
+        ],
+        "coverage": 0.359,
+        "threshold": 1
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/sdf/nodes/base.py, max_tokens=8000)",
+    "bundle_hash": "sha256:e80c05be3eed2245488e5af62c75a13645557916efddc2b6e157422840b8926b",
+    "tokens": 3850,
+    "summary_source": "docstring"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

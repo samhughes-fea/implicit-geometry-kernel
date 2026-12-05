@@ -1,0 +1,48 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0201",
+  "module": "src/implicit_geometry_kernel/section/walls/walls.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:coverage@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "unmapped()",
+      "result": {
+        "undocumented": [
+          "implicit_geometry_kernel.section.walls.walls.CapWall.to_boundary_polygon",
+          "implicit_geometry_kernel.section.walls.walls.CapWall.to_midline",
+          "implicit_geometry_kernel.section.walls.walls.CapWall.to_sdf_component",
+          "implicit_geometry_kernel.section.walls.walls.CapWall.to_sdf_expr",
+          "implicit_geometry_kernel.section.walls.walls.CoreWall.to_boundary_polygon",
+          "implicit_geometry_kernel.section.walls.walls.CoreWall.to_sdf_component",
+          "implicit_geometry_kernel.section.walls.walls.CoreWall.to_sdf_expr",
+          "implicit_geometry_kernel.section.walls.walls.InsertWall.to_boundary_polygon",
+          "implicit_geometry_kernel.section.walls.walls.InsertWall.to_sdf_component",
+          "implicit_geometry_kernel.section.walls.walls.InsertWall.to_sdf_expr",
+          "implicit_geometry_kernel.section.walls.walls.SkinWall.to_boundary_polygon",
+          "implicit_geometry_kernel.section.walls.walls.SkinWall.to_midline",
+          "implicit_geometry_kernel.section.walls.walls.SkinWall.to_sdf_component",
+          "implicit_geometry_kernel.section.walls.walls.SkinWall.to_sdf_expr",
+          "implicit_geometry_kernel.section.walls.walls.WebWall.to_boundary_polygon",
+          "implicit_geometry_kernel.section.walls.walls.WebWall.to_midline",
+          "implicit_geometry_kernel.section.walls.walls.WebWall.to_sdf_component",
+          "implicit_geometry_kernel.section.walls.walls.WebWall.to_sdf_expr"
+        ],
+        "coverage": 0.359,
+        "threshold": 1
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/section/walls/walls.py, max_tokens=8000)",
+    "bundle_hash": "sha256:7a5598349ee93a6ca0a43e93072511372f65b9a81ee748ddb270782c2dc8b5bf",
+    "tokens": 5961,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

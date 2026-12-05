@@ -1,0 +1,42 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0170",
+  "module": "src/implicit_geometry_kernel/section/midlines/host.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:coverage@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "unmapped()",
+      "result": {
+        "undocumented": [
+          "implicit_geometry_kernel.section.midlines.host.CapShellComponentLike.midline_polyline",
+          "implicit_geometry_kernel.section.midlines.host.SectionMidlineHost.airfoil",
+          "implicit_geometry_kernel.section.midlines.host.SectionMidlineHost.components",
+          "implicit_geometry_kernel.section.midlines.host.SectionMidlineHost.components_unrotated",
+          "implicit_geometry_kernel.section.midlines.host.SectionMidlineHost.labels",
+          "implicit_geometry_kernel.section.midlines.host.SectionMidlineHost.spar_cap_components_unrotated",
+          "implicit_geometry_kernel.section.midlines.host.SectionMidlineHost.twist_rad",
+          "implicit_geometry_kernel.section.midlines.host.ShellComponentLike",
+          "implicit_geometry_kernel.section.midlines.host.ShellComponentLike.midline_polyline",
+          "implicit_geometry_kernel.section.midlines.host.SkinShellComponentLike.midline_polyline",
+          "implicit_geometry_kernel.section.midlines.host.WebShellComponentLike.midline_polyline",
+          "implicit_geometry_kernel.section.midlines.host.resolve_section_host"
+        ],
+        "coverage": 0.359,
+        "threshold": 1
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/section/midlines/host.py, max_tokens=8000)",
+    "bundle_hash": "sha256:f92a4ddb2a1aa2e94b1b96bcb30c5a66927cb62f3028433933513655e38dde50",
+    "tokens": 3304,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

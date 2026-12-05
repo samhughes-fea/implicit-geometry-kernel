@@ -1,0 +1,36 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0100",
+  "module": "src/implicit_geometry_kernel/mesh/shell/sizing.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:coverage@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "unmapped()",
+      "result": {
+        "undocumented": [
+          "implicit_geometry_kernel.mesh.shell.sizing",
+          "implicit_geometry_kernel.mesh.shell.sizing.CurvatureMetric.edge_length",
+          "implicit_geometry_kernel.mesh.shell.sizing.CurvatureMetric.lengths",
+          "implicit_geometry_kernel.mesh.shell.sizing.CurvatureMetric.matrix",
+          "implicit_geometry_kernel.mesh.shell.sizing.MetricQuality",
+          "implicit_geometry_kernel.mesh.shell.sizing.curvature_metric"
+        ],
+        "coverage": 0.359,
+        "threshold": 1
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/mesh/shell/sizing.py, max_tokens=8000)",
+    "bundle_hash": "sha256:ba107aefa6b71d71ab1236624b8364b82e17ee8c5b3a5bf6cfe7c882cae06943",
+    "tokens": 987,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

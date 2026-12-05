@@ -1,0 +1,54 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0230",
+  "module": "src/implicit_geometry_kernel/contract/errors.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:xref@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "xref(docs/internal/section/modules/README.md)",
+      "result": {
+        "doc": "docs/internal/section/modules/README.md",
+        "broken": [
+          {
+            "ref": "section.walls",
+            "line": 31
+          },
+          {
+            "ref": "section.boundary",
+            "line": 31
+          },
+          {
+            "ref": "section.properties",
+            "line": 32
+          },
+          {
+            "ref": "section.walls",
+            "line": 118
+          },
+          {
+            "ref": "section.boundary",
+            "line": 119
+          },
+          {
+            "ref": "section.properties",
+            "line": 120
+          }
+        ]
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    },
+    "artifact_ref": "docs/internal/section/modules/README.md#L31"
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/contract/errors.py, max_tokens=8000)",
+    "bundle_hash": "sha256:7d5ccfd3cbd97282d6e13d1104df2f512355453e20653dcd47cc08c67a952cc2",
+    "tokens": 2578,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

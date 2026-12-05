@@ -1,0 +1,35 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0178",
+  "module": "src/implicit_geometry_kernel/section/properties/eval_cache.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:coverage@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "unmapped()",
+      "result": {
+        "undocumented": [
+          "implicit_geometry_kernel.section.properties.eval_cache.SectionEvalCache.clear",
+          "implicit_geometry_kernel.section.properties.eval_cache.SectionEvalCache.get",
+          "implicit_geometry_kernel.section.properties.eval_cache.SectionEvalCache.get_or_eval",
+          "implicit_geometry_kernel.section.properties.eval_cache.SectionEvalCache.get_or_eval_with_owner",
+          "implicit_geometry_kernel.section.properties.eval_cache.SectionEvalCache.set"
+        ],
+        "coverage": 0.359,
+        "threshold": 1
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/section/properties/eval_cache.py, max_tokens=8000)",
+    "bundle_hash": "sha256:3f6058ea8c0fd4727a12e2d10059b041401bd759ba422a693c91a6300808940e",
+    "tokens": 1471,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

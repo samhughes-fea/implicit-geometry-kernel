@@ -1,0 +1,33 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0018",
+  "module": "src/implicit_geometry_kernel/blade/loft/loft_tables.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:coverage@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "unmapped()",
+      "result": {
+        "undocumented": [
+          "implicit_geometry_kernel.blade.loft.loft_tables.PchipMorph",
+          "implicit_geometry_kernel.blade.loft.loft_tables.PchipMorph.ok",
+          "implicit_geometry_kernel.blade.loft.loft_tables.PchipMorph.surfaces"
+        ],
+        "coverage": 0.359,
+        "threshold": 1
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/blade/loft/loft_tables.py, max_tokens=8000)",
+    "bundle_hash": "sha256:619db644ec1708ed1724e9f064868ab316f3fb9399af07c3784c394d6b0b363e",
+    "tokens": 4323,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

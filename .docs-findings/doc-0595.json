@@ -1,0 +1,35 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0595",
+  "module": "src/implicit_geometry_kernel/extract",
+  "domain": "documentation",
+  "subclass": "decorative_hierarchy",
+  "detected_by": "detector:layout@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "dependency components of a descriptively named directory",
+      "result": {
+        "name": "extract",
+        "dependency_components": [
+          [
+            "src/implicit_geometry_kernel/extract/curves.py"
+          ],
+          [
+            "src/implicit_geometry_kernel/extract/marching.py"
+          ]
+        ],
+        "cohesion": 0
+      },
+      "extractor": "python-deps@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/extract, max_tokens=8000)",
+    "bundle_hash": "sha256:47a1acd0ed260661ac575cc740ce4ee599fb720bc568ee5ef719aef96b2f29fa",
+    "tokens": 2120
+  },
+  "proposed_resolution": "code_fix",
+  "status": "open",
+  "severity": "high"
+}

@@ -1,0 +1,44 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0616",
+  "module": "src/implicit_geometry_kernel/mesh/quality",
+  "domain": "documentation",
+  "subclass": "directory_cohesion",
+  "detected_by": "detector:layout@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "cohesion(src/implicit_geometry_kernel/mesh/quality)",
+      "result": {
+        "cohesion": 0,
+        "threshold": 0.2,
+        "pairs": [
+          {
+            "a": "src/implicit_geometry_kernel/mesh/quality/jacobian.py",
+            "b": "src/implicit_geometry_kernel/mesh/quality/metrics.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/quality/jacobian.py",
+            "b": "src/implicit_geometry_kernel/mesh/quality/shape.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/quality/metrics.py",
+            "b": "src/implicit_geometry_kernel/mesh/quality/shape.py",
+            "jaccard": 0
+          }
+        ]
+      },
+      "extractor": "python-deps@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/mesh/quality, max_tokens=8000)",
+    "bundle_hash": "sha256:fa2b55b46136168dcbf1afa9ccb2a450e27a16f2b7591a93bdea8a513f23e385",
+    "tokens": 3934
+  },
+  "proposed_resolution": "design_note",
+  "status": "open",
+  "severity": "low"
+}

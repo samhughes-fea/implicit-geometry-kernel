@@ -1,0 +1,35 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0181",
+  "module": "src/implicit_geometry_kernel/section/properties/handoff.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:coverage@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "unmapped()",
+      "result": {
+        "undocumented": [
+          "implicit_geometry_kernel.section.properties.handoff",
+          "implicit_geometry_kernel.section.properties.handoff.fiber_extents_from_airfoil",
+          "implicit_geometry_kernel.section.properties.handoff.fiber_extents_from_outline",
+          "implicit_geometry_kernel.section.properties.handoff.outer_polygon_from_airfoil",
+          "implicit_geometry_kernel.section.properties.handoff.topology_for_section_properties"
+        ],
+        "coverage": 0.359,
+        "threshold": 1
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/section/properties/handoff.py, max_tokens=8000)",
+    "bundle_hash": "sha256:6b4db6b9543fa6d8eb908ea52828c7e78581c050d7237231caf2a296e53aaf50",
+    "tokens": 737,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

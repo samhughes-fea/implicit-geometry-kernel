@@ -1,0 +1,33 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0122",
+  "module": "src/implicit_geometry_kernel/sdf/kernels/polygon_numba.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:coverage@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "unmapped()",
+      "result": {
+        "undocumented": [
+          "implicit_geometry_kernel.sdf.kernels.polygon_numba",
+          "implicit_geometry_kernel.sdf.kernels.polygon_numba.sdf_polygon_numba",
+          "implicit_geometry_kernel.sdf.kernels.polygon_numba.sdf_polyline_unsigned_numba"
+        ],
+        "coverage": 0.359,
+        "threshold": 1
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/sdf/kernels/polygon_numba.py, max_tokens=8000)",
+    "bundle_hash": "sha256:13567b9fbec4a397874ea8250a4f42c1b348f202760781acc6f633484ed87488",
+    "tokens": 1174,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

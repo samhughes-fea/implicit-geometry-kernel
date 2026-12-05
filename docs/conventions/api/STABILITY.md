@@ -45,7 +45,6 @@ bug-log entry.
 | Name | Use instead | Goes in |
 |------|-------------|---------|
 | `Airfoil.contour_points`, `to_sdf`, `with_thickness`, `with_te_thickness`, `blend`, `cylinder_to_airfoil`, `interpolate_by_thickness` and `AirfoilSDF.from_airfoil` without `spacing` (uniform in x) | pass `spacing="uniform"` to keep it, or `spacing="cosine"` (the new default) | default changes in 0.9.9 |
-| `blade.reference_axis_frames` without `frame` (the projected frame) | pass `frame="projected"` to keep it, or `frame="rmf"` (the new default, decision 0024) | default changes in 0.9.9 |
 | `write_windio(geo)` without `version` (the windIO 1.x-style `outer_shape_bem` block) | pass `version="2.0"` for a windIO 2.0 document (the new default), or `version="1"` to keep the old block until it goes | default changes in 0.9.10, `"1"` goes then |
 
 A row stays until the release in "Goes in" removes it. Every deprecated path

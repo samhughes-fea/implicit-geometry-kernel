@@ -1,11 +1,14 @@
 # 0029. Trailing edge: one rule from root cylinder to sharp tip
 
-**Status.** Proposed, 2026-12-05; waits for the maintainer (`needs-decision`). The
+**Status.** Accepted, 2026-12-05 (maintainer: one centre-line bond shell, as it
+matched the exact solid within 0.13 % in every case tried, and every aft face,
+flatbacks and the root cylinder included, gets its own closure partition; this takes
+the proposed answer to each question at the end). The
 measurements below come from
 [`scripts/prototypes/trailing_edge_treatment.py`](../../scripts/prototypes/trailing_edge_treatment.py).
 No code in `src/` changes with this record.
 
-**Proposal.**
+**Decision.**
 
 1. **The shell follows the medial axis behind the point where the stacks meet.**
    The skin mid-surfaces stay where they are (decision
@@ -159,7 +162,7 @@ changeover bay, health checks that know the Y junction. Consumers: the laminate 
 the bond (both sides' layers clipped, plus filler), the closure's laminate, and the
 eccentricity of every stack (0004).
 
-## The work, if accepted
+## The work
 
 | Id | What |
 |---|---|
@@ -173,7 +176,7 @@ Decision [0024](0024-sections-normal-to-a-curved-axis.md) step C3 (consumers ado
 normal cuts) can go ahead once TE3 is merged and consumers have rerun their
 blade comparisons on it.
 
-## Questions for the maintainer
+## Questions settled
 
 1. **Bond or coincident sheets?** Proposed: one bond shell (M2), as caps and
    skins are one shell.

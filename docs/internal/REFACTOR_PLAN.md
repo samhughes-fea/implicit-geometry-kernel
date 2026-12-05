@@ -111,21 +111,21 @@ Accepted as [decision 0024](../decisions/0024-sections-normal-to-a-curved-axis.m
 | C2 | Opt-in normal cut (`section_normal_at`, name to settle) by re-slicing the outer mould line through the unchanged 2-D builder; refusals for a linear axis or too small a radius; V check against `section_at` on a straight blade | Done: `BladeGeometry.section_normal_at` / `blade.section_normal_at` returning `NormalSectionCut` (R8.28); the builder split out as `_build_cut`; refuses a non-C1 axis, a plane leaving the blade, or a ruling met twice; equals `section_at` on a straight axis to 1e-12 |
 | C3 | Consumers adopt normal cuts (BeamDyn export, beam initial curvature), after the trailing-edge pinch is reopened | Consumer repositories; after C2 and TE3 (decision 0029) |
 
-#### Trailing edge (TE, decision 0029, proposed 2026-12-05)
+#### Trailing edge (TE, decision 0029, 2026-12-05)
 
 The deferred trailing-edge pinch, reopened by the maintainer: one treatment for the
 sweep from root cylinders through flatbacks and thin blunt faces to sharp trailing
-edges. [Decision 0029](../decisions/0029-trailing-edge-treatment.md) is proposed and
-waits for the maintainer; prototype `scripts/prototypes/trailing_edge_treatment.py`.
-Nothing below starts before it is accepted.
+edges. Accepted as [decision 0029](../decisions/0029-trailing-edge-treatment.md)
+(maintainer, 5 Dec: one centre-line bond shell, a closure partition on every aft
+face); prototype `scripts/prototypes/trailing_edge_treatment.py`.
 
 | Id | What | State |
 |----|------|-------|
-| TE1 | Medial axis of the aft section, local thickness `h(s)`, stacks' meeting point, aft-facing arc, bond length and closure height per station; V document; deprecate `te_blunt_eps` and the blunt flag | Proposed |
-| TE2 | Bond branch and `trailing_edge_closure` partition on `shell_graph()` / `mid_surface()`, node fields `h` and available depth, opt-in `trailing_edge="medial"` | Proposed |
-| TE3 | Partition mesher: bond strip, closure partition, one changeover bay per crossing, health checks for the Y junction, fuzzer over the regimes | Proposed |
-| TE4 | windIO reader places TE layers on the bond and closure hosts (0028) | Proposed |
-| TE5 | V check against the exact solid in every regime; examples; default flips one release later with golden numbers | Proposed |
+| TE1 | Medial axis of the aft section, local thickness `h(s)`, stacks' meeting point, aft-facing arc, bond length and closure height per station; V document; deprecate `te_blunt_eps` and the blunt flag | To do |
+| TE2 | Bond branch and `trailing_edge_closure` partition on `shell_graph()` / `mid_surface()`, node fields `h` and available depth, opt-in `trailing_edge="medial"` | To do |
+| TE3 | Partition mesher: bond strip, closure partition, one changeover bay per crossing, health checks for the Y junction, fuzzer over the regimes | To do |
+| TE4 | windIO reader places TE layers on the bond and closure hosts (0028) | To do |
+| TE5 | V check against the exact solid in every regime; examples; default flips one release later with golden numbers | To do |
 
 #### Consumer adapter gaps (to do)
 

@@ -9,6 +9,7 @@ from implicit_geometry_kernel.blade.concepts import (
 )
 from implicit_geometry_kernel.blade.cut import CellPolygon, SectionCut, SectionWall
 from implicit_geometry_kernel.blade.geometric import GeometricIntegrals, geometric_integrals
+from implicit_geometry_kernel.blade.outline import OmlArea, chord_point, oml_area
 from implicit_geometry_kernel.blade.loft import (
     BladeGeometry,
     LockedLoftPlan,
@@ -66,6 +67,13 @@ from implicit_geometry_kernel.blade.topology import (
     wall_meta_from_cut,
     zone_region_graphs,
 )
+from implicit_geometry_kernel.blade.windio_blade import (
+    WindIOOuterShape,
+    blade_from_windio,
+    layer_extents_from_windio,
+    read_windio_outer_shape,
+)
+from implicit_geometry_kernel.blade.windio_layers import windio_layer_extents
 from implicit_geometry_kernel.blade.windio import (
     cap_chord_windows_from_windio_structure,
     cap_window_table_from_windio_structure,
@@ -165,6 +173,11 @@ __all__ = [
     "ZonedShellTopology",
     "read_planform_csv",
     "write_windio",
+    "WindIOOuterShape",
+    "blade_from_windio",
+    "layer_extents_from_windio",
+    "windio_layer_extents",
+    "read_windio_outer_shape",
     "TopologyDiff",
     "TopologyEvent",
     "loft_mapped_strips",
@@ -178,6 +191,9 @@ __all__ = [
     "tip_closure_polygons",
     "sample_region_polylines",
     "geometric_integrals",
+    "OmlArea",
+    "chord_point",
+    "oml_area",
     "section_at",
     "shared_loft_names",
     "signatures_compatible",

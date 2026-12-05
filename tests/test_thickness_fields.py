@@ -13,11 +13,6 @@ from implicit_geometry_kernel.structure import (
     UnderSampledSpanLaw,
 )
 
-# Some tests here run the ruled-strip mesher, deprecated in 0.9.7; remove or port
-# them to the partition mesher when it goes in 0.9.9.
-pytestmark = pytest.mark.filterwarnings("ignore:the ruled-strip shell mesher:DeprecationWarning")
-
-
 def _blade():
     foil = Airfoil.naca4("0018")
     stations = [
@@ -33,9 +28,8 @@ def _blade():
 @pytest.fixture(scope="module")
 def blade_and_mesh():
     geo = _blade()
-    # Ruled: its leading-edge counts follow curvature, so h=0.08 resolves the nose.
-    # The partition mesher spaces t evenly and needs about h=0.04 for the same check.
-    return geo, shell_mesh(geo, h=0.08, method="ruled")
+    # The partition mesher spaces t evenly and needs about h=0.04 to resolve the nose.
+    return geo, shell_mesh(geo, h=0.04)
 
 
 def test_grid_thickness_is_linear_across_and_along():

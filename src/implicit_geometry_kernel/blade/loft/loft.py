@@ -84,7 +84,7 @@ class BladeGeometry(LoftCutMixin, LoftFieldsMixin, LoftLayoutMixin):
     ``section_at(z)`` returns a frozen ``SectionCut`` (``walls``, ``cells``);
     ``cut.shell_graph()`` derives the loftable graph. That is not
     ``SectionGeometryResult`` (the gated station product). Object graph:
-    ``docs/blade/README.md`` (In-memory objects; Loft cut versus station result).
+    ``docs/u/U7_packages/blade.md`` (In-memory objects; Loft cut versus station result).
 
     Parameters
     ----------
@@ -92,7 +92,7 @@ class BladeGeometry(LoftCutMixin, LoftFieldsMixin, LoftLayoutMixin):
         Two or more ``Station`` objects in increasing ``z``.
     layout:
         A catalogue key (``"2D-F-LC-0R"``, …), a ``SystemLayoutSpec``, or a parametric
-        ``SectionLayout`` (web fractions and cap rule, as for reference blades).
+        ``SectionLayout`` (web fractions and cap rule, as for published blades).
     skin_thickness, spar_cap_thickness, shear_web_thickness:
         Wall thicknesses in metres, as numbers or functions of z.
         ``spar_cap_thickness`` may be ``(suction, pressure)``.
@@ -495,6 +495,48 @@ class BladeGeometry(LoftCutMixin, LoftFieldsMixin, LoftLayoutMixin):
         compiled.update(kwargs)
         layout = compiled.pop("layout")
         return cls(stations, layout, skin_thickness, **compiled)
+
+    @classmethod
+    def from_windio(cls, source, *, concept=None, **kwargs) -> "BladeGeometry":
+        """Build a blade from a windIO 2.x file or loaded document (decision 0027).
+
+        The outer shape (stations, chord, twist, pitch axis, prebend and sweep) is the
+        file's, read by
+        :func:`~implicit_geometry_kernel.blade.read_windio_outer_shape`,
+        with windIO's twist taken as the kernel's theta (``twist_sense="nose_down"``).
+
+        With no ``concept`` the structure is the file's too: layout, web feet and cap
+        windows placed on the blade's own sections, wall regions, transverse members
+        and the skin, cap and web gauges. With a
+        :class:`~implicit_geometry_kernel.blade.concepts.BladeConcept` the concept's
+        layout and spanwise scheme go inside the file's outer mould line, keeping the
+        file's gauges. ``kwargs`` override any ``BladeGeometry`` argument.
+
+        Parameters
+        ----------
+        source
+            Path to a windIO YAML file (needs the ``[reference]`` extra), or the
+            loaded document as a mapping.
+        concept
+            Optional ``BladeConcept`` to use instead of the file's structure.
+        **kwargs
+            ``BladeGeometry`` arguments that replace the ones read from the file.
+
+        Returns
+        -------
+        BladeGeometry
+            The lofted blade.
+
+        Raises
+        ------
+        ValueError
+            For a windIO 1.x file or an aerofoil named without coordinates.
+        """
+        from implicit_geometry_kernel.blade.windio_blade import blade_from_windio
+
+        if cls is not BladeGeometry:  # pragma: no cover - subclasses build their own
+            raise TypeError("from_windio builds a BladeGeometry")
+        return blade_from_windio(source, concept=concept, **kwargs)
 
     @property
     def concept(self):

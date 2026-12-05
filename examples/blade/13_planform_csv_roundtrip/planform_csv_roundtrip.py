@@ -22,11 +22,11 @@ def main() -> None:
         spar_cap_thickness=0.008,
         shear_web_thickness=0.004,
     )
-    doc = write_windio(geo)
-    bem = doc["outer_shape_bem"]
+    doc = write_windio(geo, version="2.0")
+    outer = doc["components"]["blade"]["outer_shape"]
     print(f"stations={len(geo.stations)} span={geo.stations[-1].z - geo.stations[0].z:.1f} m")
-    print("windIO chords:", bem["chord"]["values"])
-    print("windIO labels:", bem["airfoil_position"]["labels"])
+    print("windIO chords:", outer["chord"]["values"])
+    print("windIO aerofoils:", [row["name"] for row in outer["airfoils"]])
     zs = (0.0, 5.0, 10.0)
     fig, axes = plt.subplots(1, 3, figsize=(9.0, 2.7), sharey=True)
     for ax, z in zip(axes, zs):

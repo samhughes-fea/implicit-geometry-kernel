@@ -28,7 +28,9 @@ from implicit_geometry_kernel.mesh.quality import MeshCheck, MeshRunQuality, mes
 from implicit_geometry_kernel.mesh.shell import (
     MeshRecipe, QuadraticShellMesh, ShellMesh, mesh_stations, quadratic_shell_mesh, shell_mesh,
 )
-from implicit_geometry_kernel.mesh.shell.fields import SubPartitionAssignment, assign_sub_partitions
+from implicit_geometry_kernel.mesh.shell.fields import (
+    LayerAssignment, SubPartitionAssignment, apply_layer_extents, assign_layer_extents, assign_sub_partitions,
+)
 from implicit_geometry_kernel.mesh.tables import (
     mesh_failures, off_root_open_edges, trailing_face_failures, transition_band_failures,
     write_mesh_tables,
@@ -37,7 +39,8 @@ from implicit_geometry_kernel.mesh.tables import (
 __all__ = [
     "HEALTH_CLASSES", "HEALTH_CODES", "HealthClass", "HealthHit", "HealthThresholds",
     "MeshCheck", "MeshRecipe", "MeshRunQuality", "QuadraticShellMesh", "ShellMesh",
-    "SubPartitionAssignment", "assign_sub_partitions",
+    "LayerAssignment", "SubPartitionAssignment", "apply_layer_extents", "assign_layer_extents",
+    "assign_sub_partitions",
     "diff_study_folders", "mesh_check", "mesh_failures", "mesh_quality", "mesh_stations",
     "off_root_open_edges", "polygon_mesh_ring", "quadratic_shell_mesh", "run_mesh_health", "shell_mesh",
     "trailing_face_failures", "transition_band_failures", "write_mesh_tables", "write_vtk", "write_vtu",

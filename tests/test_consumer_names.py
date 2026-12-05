@@ -75,7 +75,7 @@ def test_no_private_consumer_names_anywhere() -> None:
         rel = path.relative_to(ROOT)
         if path.suffix.lower() not in TEXT or not path.is_file():
             continue
-        if rel.parts[0] in {".git", "build", "dist", "reference_blades"} or "__pycache__" in rel.parts:
+        if rel.parts[0] in {".git", "build", "dist", "private_data"} or "__pycache__" in rel.parts:
             continue
         if path.resolve() == Path(__file__).resolve():
             continue

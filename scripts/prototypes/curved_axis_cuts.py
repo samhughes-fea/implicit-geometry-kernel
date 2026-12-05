@@ -18,7 +18,7 @@ Run with a reference-blades checkout (``REFERENCE_BLADES_DIR`` or ``reference_bl
     python scripts/prototypes/curved_axis_cuts.py [--json out.json]
 
 Without one it runs only the straight-blade and synthetic checks. Summary numbers of
-public reference blades are fine to publish (hard rule 15); no blade input is written.
+public reference blades are fine to publish (hard rule 16); no blade input is written.
 """
 
 from __future__ import annotations

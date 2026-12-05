@@ -42,7 +42,7 @@ mid-surface but not off it.
 
 A pull request that changes geometry on purpose runs
 `python scripts/snapshots.py --update`, carries the `golden-change` label, and says
-in the changelog what moved and why (AGENTS.md, rules 7 and 17). Every other pull
+in the changelog what moved and why (AGENTS.md, rules 7 and 18). Every other pull
 request leaves them unchanged. The changelog records each move:
 
 | Version | Change | What moved |

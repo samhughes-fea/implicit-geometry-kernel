@@ -1,7 +1,8 @@
-"""Planform CSV in and a windIO-shaped dict out so a geometry round-trips."""
+"""Planform CSV in and a windIO document out so a geometry round-trips."""
 
 from __future__ import annotations
 
+import warnings
 from pathlib import Path
 from typing import Any
 
@@ -63,8 +64,99 @@ def read_planform_csv(path, airfoil: Airfoil | None = None, **blade_kw) -> Blade
     return BladeGeometry(stations, layout, skin, **blade_kw)
 
 
-def write_windio(geo: BladeGeometry) -> dict[str, Any]:
-    """Minimal windIO 2.0-shaped outer_shape_bem from the loft stations."""
+def write_windio(geo: BladeGeometry, version: str | None = None) -> dict[str, Any]:
+    """The blade's outer shape as a windIO document (a ``dict``, ready for ``yaml.safe_dump``).
+
+    Parameters
+    ----------
+    geo
+        The blade.
+    version
+        ``"2.0"`` writes a windIO 2.0 document: ``components.blade`` with its
+        ``reference_axis`` (``x`` prebend, ``y`` sweep, ``z``) and ``outer_shape``
+        (chord, twist as the kernel's theta, ``section_offset_y`` and the aerofoil at
+        each station), and the aerofoil coordinates in ``airfoils``.
+        :func:`~implicit_geometry_kernel.blade.windio_blade.read_windio_outer_shape`
+        reads it back. ``"1"`` writes the old windIO 1.x-style ``outer_shape_bem``
+        block. Leaving ``version`` out writes ``"1"`` with a ``DeprecationWarning``:
+        the default becomes ``"2.0"`` in 0.9.10 and ``"1"`` goes then (decision 0027).
+
+    Returns
+    -------
+    dict
+        The windIO document.
+    """
+    if version is None:
+        warnings.warn(
+            "write_windio(geo) without version writes the windIO 1.x outer_shape_bem block; "
+            'pass version="2.0" for a windIO 2.0 document (the default from 0.9.10) or '
+            'version="1" to keep it until then',
+            DeprecationWarning,
+            stacklevel=2,
+        )
+        version = "1"
+    if str(version).split(".")[0] == "2":
+        return _windio_v2(geo)
+    if str(version).split(".")[0] != "1":
+        raise ValueError(f'write_windio writes version "2.0" or "1", not {version!r}')
+    return _outer_shape_bem(geo)
+
+
+def _windio_v2(geo: BladeGeometry) -> dict[str, Any]:
+    zs = np.array([s.z for s in geo.stations], float)
+    span = float(zs[-1] - zs[0]) or 1.0
+    grid = ((zs - zs[0]) / span).tolist()
+    theta = 1.0 if getattr(geo, "twist_sense", "nose_up") == "nose_down" else -1.0
+    chords, twists, offsets_y, prebend, sweep = [], [], [], [], []
+    for z in zs:
+        c, t, p, off, _ = geo.interpolate(float(z))
+        chords.append(float(c))
+        twists.append(theta * float(t))
+        offsets_y.append(float(p) * float(c))
+        sweep.append(float(off[0]))
+        prebend.append(float(off[1]))
+    airfoils: dict[str, dict[str, Any]] = {}
+    positions = []
+    for s, station in zip(grid, geo.stations):
+        foil = station.airfoil
+        name = str(foil.name)
+        if name in airfoils and not np.allclose(
+                airfoils[name]["_points"], foil.contour_points(spacing="cosine")):
+            name = f"{name}@{s:.6g}"
+        if name not in airfoils:
+            pts = foil.contour_points(spacing="cosine")
+            airfoils[name] = {
+                "name": name,
+                "coordinates": {"x": pts[:, 0].tolist(), "y": pts[:, 1].tolist()},
+                "rthick": float(foil.max_thickness),
+                "_points": pts,
+            }
+        positions.append({"name": name, "spanwise_position": s,
+                          "configuration": ["default"], "weight": [1.0]})
+    for entry in airfoils.values():
+        entry.pop("_points")
+    return {
+        "windIO_version": "2.0",
+        "airfoils": list(airfoils.values()),
+        "components": {
+            "blade": {
+                "reference_axis": {
+                    "x": {"grid": grid, "values": prebend},
+                    "y": {"grid": grid, "values": sweep},
+                    "z": {"grid": grid, "values": zs.tolist()},
+                },
+                "outer_shape": {
+                    "chord": {"grid": grid, "values": chords},
+                    "twist": {"grid": grid, "values": twists},
+                    "section_offset_y": {"grid": grid, "values": offsets_y},
+                    "airfoils": positions,
+                },
+            }
+        },
+    }
+
+
+def _outer_shape_bem(geo: BladeGeometry) -> dict[str, Any]:
     zs = np.array([s.z for s in geo.stations], float)
     span = float(zs[-1] - zs[0]) or 1.0
     grid = ((zs - zs[0]) / span).tolist()

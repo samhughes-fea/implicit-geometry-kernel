@@ -1,39 +1,32 @@
 # Choose a shell mesher
 
-The kernel has two shell meshers. Both give one conforming mesh of the whole
-blade: quads on the skin and web mid-surfaces, rib and tip-closure faces in
-triangles, every element with its partition, thickness and cap
-eccentricity. They differ in how they place nodes and in what they accept.
+The kernel has one shell mesher, the (t, z) partition mesher of
+[decision 0015](../../decisions/0015-partition-mesher.md). It gives one
+conforming mesh of the whole blade: quads on the skin and web mid-surfaces, rib
+and tip-closure faces as polygons, every element with its partition, thickness
+and cap eccentricity. The ruled-strip mesher it replaced was deprecated in 0.9.7
+and removed in 0.9.9; this page used to compare the two.
 
 ↑ [U · Use](../../u/index.md) · derived in [R9](../../r/R9_shell_mesh.md) · measured in [V3](../../v/V3_mesh_convergence.md)
 
-## Which one you get
+## What you get
 
-`shell_mesh(geo, ...)` picks with `method="auto"`:
-
-| Call | Mesher |
+| Call | Result |
 |---|---|
-| `shell_mesh(geo, h=0.05)` | partition, if the blade suits it; ruled otherwise |
-| `shell_mesh(geo)` (no size: $0.05c$ at the tip) | ruled |
-| `shell_mesh(geo, h_over_c=0.04)`, `n_span=...`, `region_h=...`, `refine=...` | ruled |
-| `shell_mesh(geo, h=0.05, method="partition")` | partition, or `PartitionMeshError` |
-| `shell_mesh(geo, h=0.05, method="ruled")` | ruled |
+| `shell_mesh(geo, h=0.05)` | the partition mesh, or `PartitionMeshError` |
+| `shell_mesh(geo, h=0.05, zs=[...])` | the same on your own span stations |
+| `shell_mesh(geo)`, `n_span=...`, `h_over_c=...`, `region_h=...`, `refine=...` | `TypeError` since 0.9.9: size the mesh by `h` |
+| `shell_mesh(geo, h=0.05, method="ruled")` | `ValueError` since 0.9.9 |
 
-`mesh.constructor` says which one ran: `"partition"` or `"ruled"` on the skin and
-web elements.
-
-## How they differ
-
-| | Partition | Ruled-strip |
-|---|---|---|
-| Nodes | On the skin and web mid-surfaces of each cut, to round-off | Station nodes on the skin mid ring of the cut, to round-off ([BG-065](../../blade/bug_log.md#bg-065), fixed) |
-| Chord-to-arc height | At most $\varepsilon = 0.0015c$, falling with $h$ | At most $\varepsilon$; $0.84\varepsilon$ on the V3 blade, where the nose is sized by the sagitta edge |
-| Sizing | One edge length `h` in metres | `h`, `h_over_c`, `n_span`, region sizes, span refinement windows |
-| Region names | The cut's partitions: `skin_suction_surface:leading_edge`, `spar_cap_suction_surface`, `shear_web_0`, … | The region graph's: `le_su`, `cap_su`, `te_su`, `web_0`, … |
-| Accepts | A closed skin loop whose partitions keep their order along the span (R9, Limit 1); webs, caps and partitions that start and stop on held lines. Every feasible catalogue layout on the test blades | Any blade the loft builds |
-| Stringers | Meshed, as quad strips from the foot to a free edge | Not meshed |
-| Skeleton | `mesh.skeleton`: a tagged line per web foot, partition boundary and band edge, with its node id at every station | None |
-| Speed (6 m blade, $h$ = 0.08 m) | 12 s | 1 s |
+| | Partition mesher |
+|---|---|
+| Nodes | On the skin and web mid-surfaces of each cut, to round-off |
+| Chord-to-arc height | At most $\varepsilon = 0.0015c$, falling with $h$ |
+| Sizing | One edge length `h` in metres |
+| Region names | The cut's partitions: `skin_suction_surface:leading_edge`, `spar_cap_suction_surface`, `shear_web_0`, … ([decision 0020](../../decisions/0020-one-region-naming-scheme.md)) |
+| Accepts | A closed skin loop whose partitions keep their order along the span (R9, Limit 1); webs, caps and partitions that start and stop on held lines. Every feasible catalogue layout on the test blades |
+| Stringers | Meshed, as quad strips from the foot to a free edge |
+| Skeleton | `mesh.skeleton`: a tagged line per web foot, partition boundary and band edge, with its node id at every station |
 
 ## Curved second-order elements
 
@@ -80,13 +73,9 @@ It is a benchmark only: never pass a Gmsh mesh to an analysis in place of
 
 ## Recommendation
 
-- For analysis, where the mesh should converge to the geometry: pass `h` and let
-  `auto` choose the partition mesher. Check `mesh.constructor`.
-- For a quick look, a figure, or a blade the partition mesher refuses: the ruled
-  mesher, by default or with `method="ruled"`.
-- Code that looks elements up by region name must use the names of the mesher it
-  asked for. Asking with `h` alone changed meshers in 0.9.6, and with it the names
-  (see [V6](../../v/V6_consumer_compatibility.md)).
+- Pass `h`. A blade the partition mesher refuses raises `PartitionMeshError`
+  rather than falling back to another mesher.
+- Look elements up by partition name (`mesh.partition`).
 
 ```python
 from implicit_geometry_kernel.mesh import shell_mesh

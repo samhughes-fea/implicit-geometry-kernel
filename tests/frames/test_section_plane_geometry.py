@@ -10,13 +10,13 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pytest
 
-from implicit_geometry_kernel.frames import PIVOT_FRACTION_DEFAULT, naca_to_twisted_pitch_axis_blade_frame, naca_to_zero_twist_pitch_axis_station_frame, twisted_pitch_axis_blade_frame_to_naca
+from implicit_geometry_kernel.frames import PITCH_AXIS_DEFAULT, naca_to_twisted_pitch_axis_blade_frame, naca_to_zero_twist_pitch_axis_station_frame, twisted_pitch_axis_blade_frame_to_naca
 from implicit_geometry_kernel.plotting.frames import section_plot_axes, setup_section_axes
 
 
 def test_naca_to_station_leading_edge_at_negative_y():
     c = 1.0
-    f = float(PIVOT_FRACTION_DEFAULT)
+    f = float(PITCH_AXIS_DEFAULT)
     verts = np.array([[0.0, 0.0], [f * c, 0.0], [c, 0.0]], dtype=float)
     pts = naca_to_zero_twist_pitch_axis_station_frame(verts, c)
     assert pts[0, 1] == pytest.approx(-f * c)
@@ -27,7 +27,7 @@ def test_naca_to_station_leading_edge_at_negative_y():
 
 def test_naca_to_blade_yle_negative_yte_positive():
     c = 2.0
-    f = float(PIVOT_FRACTION_DEFAULT)
+    f = float(PITCH_AXIS_DEFAULT)
     verts = np.array([[0.0, 0.1], [c, -0.05]], dtype=float)
     pts = naca_to_twisted_pitch_axis_blade_frame(verts, 0.0, c)
     assert pts[0, 1] < 0.0 < pts[1, 1]

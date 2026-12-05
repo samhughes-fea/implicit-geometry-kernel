@@ -1,5 +1,8 @@
 # Scope
 
+**Type: tool** ([repository types](https://github.com/samhughes-fea/repository-guidelines/blob/main/standards/repo-types.md)),
+layer 1 of the suite: it imports no other tool.
+
 ## What the kernel is
 
 The geometry and discretisation source of truth for blades and wings: from

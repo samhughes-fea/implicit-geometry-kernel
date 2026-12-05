@@ -48,15 +48,6 @@ def test_bg067_ribs_and_tip_are_owned_by_their_own_station():
             assert mesh.owner_z[i] == mesh.z0[i] == mesh.z1[i]
 
 
-def test_bg067_ruled_tie_stays_on_the_root_station():
-    from implicit_geometry_kernel.mesh.shell.orient import _ruled_station_queries
-
-    z0, z1 = 0.1, 0.7  # mid-bay is not exact in binary
-    quads = np.array([[[0.0, 0.0, z0], [1.0, 0.0, z0], [1.0, 0.0, z1], [0.0, 0.0, z1]]])
-    _xy, tip = _ruled_station_queries(quads, z0, z1)
-    assert not tip.any()
-
-
 def test_bg067_strict_gate_flags_an_owner_outside_the_bay():
     from dataclasses import replace
 

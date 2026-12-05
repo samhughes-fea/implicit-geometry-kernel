@@ -299,6 +299,53 @@ def _unstructured_seeds(xy: np.ndarray, h: float) -> np.ndarray:
     return np.asarray(kept, float)
 
 
+def _boundary_layer_seeds(xy: np.ndarray, h: float, seeds: np.ndarray) -> np.ndarray:
+    """Interior points graded from a ring whose edges are shorter than ``h``.
+
+    The unstructured fill's own points are about ``h`` apart and at least
+    ``0.62 h`` from the ring. Where the ring's nodes are much closer than ``h``
+    (a nose sized by the sagitta edge), the triangles between them have no
+    interior point to reach and close as flat ears of three ring nodes. Here
+    each ring node whose mean edge ``e`` is below ``0.62 h`` sends points inward
+    along its bisector, the first about ``0.87 e`` in (an equilateral apex) and
+    each next one 1.5 times the last spacing, until the spacing reaches
+    ``0.62 h``. A point is kept when it lies inside the ring, at least ``0.6 s``
+    from it and ``0.8 s`` from every kept point, ``s`` its own spacing (R9.12).
+    A ring node beside a (nearly) repeated one, as at a closed trailing edge,
+    sends none. The ring is counter-clockwise.
+    """
+    r = float(h)
+    n = len(xy)
+    if r < 1e-15 or n < 3:
+        return seeds
+    prev, nxt = np.roll(xy, 1, axis=0), np.roll(xy, -1, axis=0)
+    back, ahead = np.linalg.norm(xy - prev, axis=1), np.linalg.norm(nxt - xy, axis=1)
+    edge = 0.5 * (back + ahead)
+    if float(np.min(edge)) >= 0.62 * r:
+        return seeds
+    tangent = nxt - prev
+    tangent = tangent / np.maximum(np.linalg.norm(tangent, axis=1, keepdims=True), 1e-30)
+    inward = np.column_stack([-tangent[:, 1], tangent[:, 0]])
+    kept = [np.asarray(p, float) for p in seeds]
+    for i in np.argsort(edge, kind="stable"):
+        s = float(edge[i])
+        if s >= 0.62 * r:
+            break
+        if min(back[i], ahead[i]) <= 1e-3 * r:
+            continue  # beside a (nearly) repeated ring node, a closed trailing edge: left to the fill
+        depth = 0.866 * s
+        while s < 0.62 * r:
+            p = xy[i] + inward[i] * depth
+            ok = bool(points_in_ring(xy, p[None])[0]) and float(_edge_clearance(xy, p[None])[0]) >= 0.6 * s
+            if ok and kept:
+                ok = bool(np.all(np.linalg.norm(np.asarray(kept) - p, axis=1) >= 0.8 * s))
+            if ok:
+                kept.append(p)
+            s = min(1.5 * s, r)
+            depth += 0.866 * s
+    return np.asarray(kept, float).reshape(-1, 2)
+
+
 def _orient2(pts: np.ndarray, a: int, b: int, c: int) -> float:
     return float(
         (pts[b, 0] - pts[a, 0]) * (pts[c, 1] - pts[a, 1])
@@ -411,6 +458,7 @@ def triangulate_ring(
         h = float(size) if size is not None else _median_edge(xy)
         boundary = _split_boundary(xy, h) if split_boundary and h >= 1e-12 else xy
         seeds = _unstructured_seeds(boundary, h) if h >= 1e-12 else np.zeros((0, 2), float)
+        seeds = _boundary_layer_seeds(boundary, h, seeds)
     else:
         raise ValueError(f"unknown triangulation pattern {pattern!r}")
     if h < 1e-12:

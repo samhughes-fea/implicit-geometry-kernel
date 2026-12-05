@@ -93,6 +93,7 @@ entries are from a retired repo-root log.
 | [BG-067](#bg-067) | A shell-mesh element's stack and eccentricity come from different stations across a thickness step | **Fixed** (#174) |
 | [BG-068](#bg-068) | The ruled-strip mesh hardly coarsens with $h$: one sharp spot sets the edge of a whole skin region | **Fixed** |
 | [BG-069](#bg-069) | Every defining station is a mesh anchor, so a densely sampled loft fixes the span spacing whatever $h$ is | **Fixed** |
+| [BG-070](#bg-070) | A per-web `shear_web_thickness` raises where a web is outside its span window | **Fixed** |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
 cylinder cluster, pressure-skin holes, ParaView RGB, IEA 15 wrap, IEA 3.4
@@ -1709,4 +1710,51 @@ Knots sparse enough to bow past the budget are refused (`UnderSampledSpanLaw`).
 The consumer blade at $h$ = 1 m now has 22 mesh stations and 1,956 elements (from
 44,120 with BG-068 open, and 13,988 with BG-068 fixed).
 `tests/test_mesh_sizing_bg068.py::test_plain_defining_stations_are_not_mesh_anchors_bg069`.
+**Fixed.**
+
+## BG-070
+
+**Symptom.** A blade with a per-web `shear_web_thickness` (one value per layout
+web) and a web span window on `geo.region_graph` raises at every station outside
+the window: `section_at(z)` fails with `web_thickness must be scalar or length 1
+(got 2)`, and so does `shell_mesh`, whose station search cuts the root and the
+tip. On the 6 m two-web test blade with `shear_web_thickness=(0.004, 0.006)` and
+`shear_web_1` windowed to 1.0–4.0 m, `section_at(0.5)` raises.
+
+**Evidence.** Found by the same parametric shell-model consumer as BG-066 when it
+moved to the partition mesher: its partial-span web test (a 12 m blade, the aft
+web windowed to 1.0–8.0 m, per-web thicknesses from the layups) raised on main
+after #173 and passed before it, since before #173 the section never left a web out.
+
+**Root cause.** BG-066 drops an absent web from the layout resolution, but
+`SectionGeometry._assemble` still passed the thickness list for every requested
+web, so the plan saw one live web and two thicknesses. A web dropped by the
+resolution for another reason met the same list.
+
+**Fix.** The per-web thickness follows `resolution.web_indices`: each live web
+takes its own value, so `shear_web_1` keeps 6 mm where `shear_web_0` is absent. A
+scalar thickness is unchanged. Test:
+`tests/test_web_span_window.py::test_a_per_web_thickness_follows_its_web_when_another_is_absent`.
+**Fixed.**
+
+## BG-071
+
+**Symptom.** A blade read from a windIO file by example 08's `load_windio` had its
+twist mirrored: windIO's positive twist turns the leading edge towards the pressure
+side, and the loft turned it towards the suction side. At the IEA 15 MW root
+(15.6 degrees) the section sat 31 degrees from where the file puts it.
+
+**Evidence.** windIO's twist is the kernel's $\theta$ of (R1.3), the number BeamDyn
+and the suite frame contract use. The reader built `BladeGeometry` with the default
+`twist_sense="nose_up"`, which takes a station twist as the nose-up $\tau=-\theta$.
+Example 22's twist check compared the cut's `twist` (the placement $\tau$) with the
+file's value, so the mirror passed it.
+
+**Root cause.** The reader lived in an example (decision 0027) and was never checked
+against the twist convention of R1.
+
+**Fix.** `BladeGeometry.from_windio` builds with `twist_sense="nose_down"`. Example 22
+compares the file's twist with $-\tau$ of the cut. Golden numbers are unchanged (they
+are not built from windIO files). Test:
+`tests/blade/test_windio_blade.py::test_windio_twist_turns_the_leading_edge_to_the_pressure_side`.
 **Fixed.**

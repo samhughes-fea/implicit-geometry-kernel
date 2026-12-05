@@ -12,9 +12,6 @@ from implicit_geometry_kernel.blade.topology import (
     section_cut_near,
 )
 from implicit_geometry_kernel.blade.topology.crossings import key_crossing_stations
-from implicit_geometry_kernel.mesh.tables import (
-    StationDecision,
-)
 
 
 TIP_H_OVER_C = 0.05
@@ -178,70 +175,6 @@ def _refine_stations(zs: Sequence[float], z0: float, z1: float,
     return _unique_z(out)
 
 
-def _median_skin_edge(tmpl, smp) -> float | None:
-    """Median chordwise edge of the skin regions. Webs and the blunt wrap are left out."""
-    lengths = []
-    for branch in tmpl.loop:
-        if branch.wrap or branch.name not in smp:
-            continue
-        pts = np.asarray(smp[branch.name], float)
-        edges = len(pts) - 1
-        if edges <= 0:
-            continue
-        length = float(np.sum(np.linalg.norm(np.diff(pts, axis=0), axis=1)))
-        if length > 0.0:
-            lengths.append(length / edges)
-    if not lengths:
-        return None
-    return float(np.median(lengths))
-
-
-def _grade_stations(geo, zs: Sequence[float], tmpls, smps, h: float | None,
-                    h_over_c: float | None):
-    """Split a bay longer than about 1.25 times the outboard skin edge. One pass.
-
-    The new step stays at least half the local target, so a station is not
-    placed on top of an anchor. A skin edge already shorter than that half is
-    the geometry (a narrow cap, a short web), and the span step does not chase it.
-    A bay left long is returned as a refused grade, with the reason.
-    """
-    anchors = {round(z, 9) for z in _anchor_stations(geo, defining=False)}
-    out = [float(zs[0])]
-    changed = False
-    refused: list[StationDecision] = []
-    for i in range(len(zs) - 1):
-        za, zb = float(zs[i]), float(zs[i + 1])
-        med = _median_skin_edge(tmpls[i + 1], smps[i + 1])
-        bay = zb - za
-        mid = 0.5 * (za + zb)
-        if med is not None and bay > 1.25 * med * (1.0 + 1e-12):
-            step_min = 0.5 * _target_edge(geo, zb, h, h_over_c)
-            if med < step_min:
-                refused.append(StationDecision(
-                    mid, "grade", True, "skin edge already under half the target"))
-            else:
-                n = max(int(np.ceil(bay / med - 1e-9)), 1)
-                step = bay / n
-                if n > 1 and step + 1e-9 >= step_min:
-                    clear = True
-                    for k in range(1, n):
-                        p = za + step * k
-                        for end in (za, zb):
-                            if round(end, 9) in anchors and abs(p - end) < step_min - 1e-8:
-                                clear = False
-                    if clear:
-                        out.extend(za + step * k for k in range(1, n))
-                        changed = True
-                    else:
-                        refused.append(StationDecision(
-                            mid, "grade", True, "step would land on an anchor"))
-                else:
-                    refused.append(StationDecision(
-                        mid, "grade", True, "split step under half the target"))
-        out.append(zb)
-    return _unique_z(out), changed, tuple(refused)
-
-
 def mesh_stations(geo, n_span: int | None = None, *, h: float | None = None,
                   h_over_c: float | None = None,
                   refine: Sequence[tuple[float, float, float]] = ()) -> tuple[float, ...]:
@@ -277,18 +210,3 @@ def mesh_stations(geo, n_span: int | None = None, *, h: float | None = None,
     return filled
 
 
-def _size_fraction(n_span: int | None, h: float | None, h_over_c: float | None,
-                   explicit: bool) -> float | None:
-    """The chord fraction in force, or ``None`` when the caller sized by metres or by count.
-
-    A bare call uses :data:`TIP_H_OVER_C`. ``h`` alone, ``n_span``, and an
-    explicit station list leave that default off. A passed ``h_over_c`` is the
-    fraction and overrides the default.
-    """
-    if h_over_c is not None:
-        if float(h_over_c) <= 0.0:
-            raise ValueError("h_over_c must be positive")
-        return float(h_over_c)
-    if h is not None or n_span is not None or explicit:
-        return None
-    return TIP_H_OVER_C

@@ -89,6 +89,9 @@ the `node_frame` default below. These old forms are gone:
 | `TransverseMember("tip_closure", z_tip, t)` | `BladeGeometry(..., tip_closure=TipClosure(thickness=t))` |
 | The 17 topology helpers and 7 strip names imported from the package root (`TopologyDiff`, `ShellRun`, `loft_mapped_strips`, ...) | `from implicit_geometry_kernel.blade import ...` |
 | `node_frame(mesh, geo, partition=...)` returned the patch sense | It now returns the element sense (`orient="mesh"`); pass `orient="patch"` for the old frames |
+| `shell_mesh(geo)` (5% chord default), `shell_mesh(geo, n_span)`, `h_over_c=`, `n_chord=`, `region_h=`, `refine=` (a `TypeError` now) | `shell_mesh(geo, h=...)`, with `zs=` for your own stations |
+| `shell_mesh(..., method="ruled")` (a `ValueError` now), and the `"auto"` fallback to it where the partition mesher refuses (now `PartitionMeshError`) | the partition mesher; region names are the partition names ([decision 0020](decisions/0020-one-region-naming-scheme.md)) |
+| `mesh.gmsh.mesh_shell`, `mesh.gmsh.write_shell_msh` | `mesh.gmsh.mesh_partitions` |
 
 ### Aerofoil sampling: the default changes in 0.9.9
 
@@ -106,6 +109,21 @@ section), so golden numbers and stored results move with the flip.
 
 Blade lofts are not affected: their station outlines are already cosine-spaced.
 
+### Deprecated in 0.9.8, gone in 0.9.9
+
+`pitch_axis` is now the only name for the pitch axis
+([NAMING](conventions/api/NAMING.md)). Each old name below still works in 0.9.8
+with a `DeprecationWarning`, gives the same value, and stops working in 0.9.9.
+Passing both names is a `TypeError`.
+
+| Deprecated | Use instead |
+|---|---|
+| `SectionSpec(..., pivot_fraction=0.3)`, `SectionSpec.from_kwargs(..., pivot_fraction=0.3)`, reading `spec.pivot_fraction` | `pitch_axis=0.3`, `spec.pitch_axis` |
+| `SectionSample(..., pivot_fraction=0.3)`, reading `sample.pivot_fraction`, a `section(z)` mapping with a `"pivot_fraction"` key | `pitch_axis=0.3`, `sample.pitch_axis`, the `"pitch_axis"` key |
+| `pivot_fraction=` in the `frames` NACA/S/B transforms, `build_shell_midline_strips`, `build_solid_cap_strips` and `rotated_naca_grid_to_section_plot_axes` | `pitch_axis=` (the fourth positional argument of the transforms is unchanged) |
+| `frames.PIVOT_FRACTION_DEFAULT` | `frames.PITCH_AXIS_DEFAULT` |
+| `MultiCellSection(..., pitch_fraction_of_chord_from_le=0.3)` | `MultiCellSection(..., pitch_axis=0.3)` (same position) |
+
 ### Reference-axis frames: the default changes in 0.9.9
 
 `blade.reference_axis_frames(geo, zs)` without `frame=` warns with a
@@ -117,6 +135,18 @@ vector ([decision 0024](decisions/0024-sections-normal-to-a-curved-axis.md),
 same; on a bent one `e1` differs by a fraction of a degree (0.008° at most on the
 IEA 15 MW blade, 0.11° on IEA 22 MW). Pass `frame="projected"` to keep today's
 frames or `frame="rmf"` to opt in now.
+
+### windIO output: the default changes in 0.9.10
+
+`write_windio(geo)` without `version=` warns with a `DeprecationWarning` and still
+returns the old `{"outer_shape_bem": ...}` block. In 0.9.10 the default becomes
+`version="2.0"`, a whole windIO 2.0 document (`windIO_version`, `airfoils` with
+coordinates, `components.blade.reference_axis` and `outer_shape`) that
+`read_windio_outer_shape` and `BladeGeometry.from_windio` read back
+([decision 0027](decisions/0027-windio-reader-in-the-library.md)), and `version="1"`
+goes. Pass `version="2.0"` to move now. A blade read from windIO used to be built by
+example 08's `load_windio` with its twist mirrored (BG-071); build it with
+`BladeGeometry.from_windio` instead.
 
 ## 0.9.6 to 0.9.7: deprecations that go in 0.9.8
 

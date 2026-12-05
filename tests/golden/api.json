@@ -1425,7 +1425,7 @@
  },
  "implicit_geometry_kernel.mesh.shell_mesh": {
   "kind": "function",
-  "signature": "(geo, n_span: 'int | None' = None, *, h: 'float | None' = None, h_over_c: 'float | None' = None, n_chord: 'int' = 8, zs: 'Sequence[float] | None' = None, polygon_size: 'float | None' = None, region_h: 'Mapping[str, float] | None' = None, refine: 'Sequence[tuple[float, float, float]]' = (), method: 'str' = 'auto', sub_partitions: 'Sequence[Any]' = (), strict: 'bool' = False, junction_refine: 'float | None' = None, section_curve: 'str' = 'polyline', section_rtol: 'float' = 0.001, section_sampling: 'str' = 'raise') -> 'ShellMesh'"
+  "signature": "(geo, *, h: 'float', zs: 'Sequence[float] | None' = None, polygon_size: 'float | None' = None, sub_partitions: 'Sequence[Any]' = (), strict: 'bool' = False, junction_refine: 'float | None' = None, section_curve: 'str' = 'polyline', section_rtol: 'float' = 0.001, section_sampling: 'str' = 'raise', method: 'str' = 'partition') -> 'ShellMesh'"
  },
  "implicit_geometry_kernel.mesh.trailing_face_failures": {
   "kind": "function",

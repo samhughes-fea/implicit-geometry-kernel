@@ -613,6 +613,11 @@ def partition_mesh(geo, *, h: float, zs: Sequence[float] | None = None,
         If the loop is open or branched, a web stops and starts again, or mesh
         lines round the loop would cross or meet at some stations only.
     """
+    if getattr(geo, "trailing_edge", "pinch") == "medial":
+        raise NotImplementedError(
+            "trailing_edge='medial' (decision 0029) is not meshed yet: the bond strip, the "
+            "closure partition and the changeover bay are plan TE3. Build the blade with "
+            "trailing_edge='pinch' to mesh it.")
     if not float(h) > 0.0:
         raise ValueError("element size h must be positive")
     if junction_refine is not None and not 0.0 < float(junction_refine) <= 1.0:

@@ -122,7 +122,7 @@ face); prototype `scripts/prototypes/trailing_edge_treatment.py`.
 | Id | What | State |
 |----|------|-------|
 | TE1 | Medial axis of the aft section, local thickness `h(s)`, stacks' meeting point, aft-facing arc, bond length and closure height per station; V document | Done: `blade.trailing_edge_measures` / `trailing_edge_measures_of_surfaces` / `trailing_edge_crossings` (`TrailingEdgeMeasures`, R6.18–R6.21, V1 3.6); the mid-line is chord-normal, $O(y_m'^2)$ from the medial axis. Deprecating `te_blunt_eps` and the blunt flag moves to TE2, where their replacement is used |
-| TE2 | Bond branch and `trailing_edge_closure` partition on `shell_graph()` / `mid_surface()`, node fields `h` and available depth, opt-in `trailing_edge="medial"` | To do |
+| TE2 | Bond branch and `trailing_edge_closure` partition on `shell_graph()` / `mid_surface()`, node fields `h` and available depth, opt-in `trailing_edge="medial"` | Done on `shell_graph()`: `BladeGeometry(trailing_edge="medial", trailing_edge_depth=)`, closure partition, `trailing_edge_bond` branch with `ShellRun.node_thickness_m`, `ShellRun.available_depth_m`; the meshers refuse it until TE3. `mid_surface()` and the section walls are unchanged. Deprecating `te_blunt_eps` and the blunt flag moves to TE3, where the mesher stops using them |
 | TE3 | Partition mesher: bond strip, closure partition, one changeover bay per crossing, health checks for the Y junction, fuzzer over the regimes | To do |
 | TE4 | windIO reader places TE layers on the bond and closure hosts (0028) | To do |
 | TE5 | V check against the exact solid in every regime; examples; default flips one release later with golden numbers | To do |

@@ -102,3 +102,81 @@ def test_bad_inputs_are_refused():
     with pytest.raises(ValueError):
         trailing_edge_measures_of_surfaces(x, 0.1 * (1 - x), x, -0.1 * (1 - x), chord=1.0,
                                            t_suction=-0.01, t_pressure=0.01)
+
+
+# --- trailing_edge="medial" on the shell graph (plan TE2) -------------------------------
+
+def _medial_blade(twist=10.0, **kw):
+    root = Airfoil.naca4("2424").with_te_thickness(0.04, spacing="cosine")
+    tip = Airfoil.naca4("2418")
+    stations = [Station(0.0, 3.0, root, pitch_axis=0.3, twist=twist), Station(10.0, 1.5, tip, pitch_axis=0.3)]
+    return BladeGeometry(stations, "2D-F-LC-0R", 0.004, spar_cap_thickness=0.01,
+                         shear_web_thickness=0.005, web_positions=(0.2, 0.5), pitch_axis=0.3, **kw)
+
+
+def test_pinch_is_the_default_and_leaves_the_graph_alone():
+    pinch, medial = _medial_blade(), _medial_blade(trailing_edge="medial")
+    assert pinch.trailing_edge == "pinch"
+    g = pinch.section_at(9.0).shell_graph()
+    assert not hasattr(pinch.section_at(9.0), "_te_measures")
+    assert all(not r.available_depth_m for r in g.loop) and not g.branches
+    # the ring itself is the same under both
+    gm = medial.section_at(9.0).shell_graph()
+    assert [r.name for r in gm.loop] == [r.name for r in g.loop]
+
+
+def test_flatback_station_gets_a_closure_partition_on_the_mid_ring():
+    geo = _medial_blade(trailing_edge="medial")
+    cut = geo.section_at(0.0)
+    g = cut.shell_graph()
+    names = [r.name for r in g.loop]
+    assert names[0] == "trailing_edge_closure" and not g.branches
+    closure = g.loop[0]
+    assert closure.surface == "skin" and closure.kind == "trailing_edge_closure"
+    # the loop still closes, the closure meets both trailing-edge skins
+    assert np.linalg.norm(closure.points[0, :2] - g.loop[1].points[-1, :2]) < 1e-12
+    assert np.linalg.norm(closure.points[-1, :2] - g.loop[-1].points[0, :2]) < 1e-12
+    # face height 0.04 c less the skin: the closure spans the inset face
+    span = np.linalg.norm(closure.points[-1, :2] - closure.points[0, :2])
+    assert span == pytest.approx(0.04 * 3.0 - 0.004, rel=2e-2)
+    edges = {(e.name_a, e.name_b) for e in g.partition_edges()}
+    assert ("trailing_edge_closure", "skin_suction_surface:trailing_edge") in edges
+
+
+def test_sharp_station_gets_a_bond_branch_to_the_trailing_edge():
+    geo = _medial_blade(trailing_edge="medial", trailing_edge_depth=0.02)
+    cut = geo.section_at(9.0)
+    g = cut.shell_graph()
+    bond = [b for b in g.branches if b.name == "trailing_edge_bond"]
+    assert len(bond) == 1 and "trailing_edge_closure" not in [r.name for r in g.loop]
+    b = bond[0]
+    # starts on the ring's trailing-edge vertex, ends on the outer mould line's trailing
+    # point (here the middle of a small face left over from the flatback root)
+    assert np.linalg.norm(b.points[0, :2] - g.loop[0].points[-1, :2]) < 1e-12
+    oml = np.asarray(geo.oml_polyline(9.0))[:, :2]
+    seg_a, seg_b = oml[:-1], oml[1:]
+    d = seg_b - seg_a
+    t = np.clip(np.einsum("ij,ij->i", b.points[-1, :2] - seg_a, d) / np.einsum("ij,ij->i", d, d), 0, 1)
+    assert np.min(np.linalg.norm(seg_a + t[:, None] * d - b.points[-1, :2], axis=1)) < 1e-6
+    assert len(b.node_thickness_m) == len(b.points)
+    assert b.node_thickness_m[0] > b.node_thickness_m[-1] >= 0.0
+    # skins carry their available depth: finite and at least half the gauge aft
+    d = np.asarray(g.loop[0].available_depth_m)
+    assert len(d) == len(g.loop[0].points)
+    aft = np.isfinite(d)
+    assert aft.any() and np.all(d[aft] >= 0.5 * g.loop[0].thickness - 1e-12)
+
+
+def test_medial_blades_are_not_meshed_until_te3():
+    from implicit_geometry_kernel.mesh.shell.shell_mesh import shell_mesh
+
+    with pytest.raises(NotImplementedError, match="TE3"):
+        shell_mesh(_medial_blade(trailing_edge="medial"), h=0.5)
+
+
+def test_bad_trailing_edge_options_are_refused():
+    with pytest.raises(ValueError, match="trailing_edge"):
+        _medial_blade(trailing_edge="round")
+    geo = _medial_blade(trailing_edge="medial", trailing_edge_depth=(0.01, 0.02, 0.03))
+    with pytest.raises(ValueError, match="trailing_edge_depth"):
+        geo.section_at(5.0)

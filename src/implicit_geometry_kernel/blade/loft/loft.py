@@ -168,6 +168,19 @@ class BladeGeometry(LoftCutMixin, LoftFieldsMixin, LoftLayoutMixin):
     span_rtol:
         Leave-one-out tolerance as a fraction of each quantity's range over
         the span (default 0.5 %).
+    trailing_edge:
+        ``"pinch"`` (default) keeps the skin mid ring ending where it pinches.
+        ``"medial"`` (decision 0029, opt in) adds the trailing-edge measures to
+        each cut and, on ``shell_graph()``, a ``trailing_edge_closure`` partition
+        on an aft-facing face or a ``trailing_edge_bond`` branch along the
+        mid-line to the trailing edge, and the available depth of the skin
+        nodes behind the thickest point. The partition mesher refuses it until
+        plan TE3. The default becomes ``"medial"`` once the mesher takes it
+        (plan TE5; see MIGRATING).
+    trailing_edge_depth:
+        Depth of each side's stack at the trailing edge for the measures, in
+        metres: ``None`` (the skin gauges), a float for both sides, a pair
+        ``(suction, pressure)``, or a callable of ``z`` returning the pair.
     wall_reference:
         ``"mid"`` (default) puts shell nodes on the laminate mid-surface.
         ``"oml"`` moves skin runs out along the surface normal by half the
@@ -234,6 +247,8 @@ class BladeGeometry(LoftCutMixin, LoftFieldsMixin, LoftLayoutMixin):
         span_interp: str = "auto",
         span_sampling: str = "raise",
         span_rtol: float = 5e-3,
+        trailing_edge: str = "pinch",
+        trailing_edge_depth: Any = None,
     ):
         from implicit_geometry_kernel.catalogue import resolve_system_type
 
@@ -379,6 +394,10 @@ class BladeGeometry(LoftCutMixin, LoftFieldsMixin, LoftLayoutMixin):
         if wall_reference not in ("mid", "oml"):
             raise ValueError("wall_reference must be 'mid' or 'oml'")
         self.wall_reference = str(wall_reference)
+        if trailing_edge not in ("pinch", "medial"):
+            raise ValueError("trailing_edge must be 'pinch' or 'medial'")
+        self.trailing_edge = str(trailing_edge)
+        self.trailing_edge_depth = trailing_edge_depth
         if region_graph is None:
             from implicit_geometry_kernel.blade.topology import WallRegionGraph
             self.region_graph = self._with_anchored_web_laws(

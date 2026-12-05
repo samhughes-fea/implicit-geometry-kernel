@@ -367,6 +367,15 @@ a blade changes over along its span. The measures use the chord-normal mid-line,
 the medial axis of the inscribed circles; the two differ by $O(y_m'^2)$ of the
 thickness, below $10^{-3}$ for the camber slopes of a blade's aft chord.
 
+With `trailing_edge="medial"` the shell graph carries the measures. A closure is
+split out of the two trailing-edge skin runs as the partition
+`trailing_edge_closure`, from the ring point nearest each end of $\mathcal{F}$, on
+the same mid ring (decision 0016). A bond is the branch `trailing_edge_bond` from
+the ring's trailing-edge vertex along $y_m$ to the trailing-edge point, with $h(x)$
+at each node. Each trailing-edge skin node gets its available depth: half the skin
+gauge plus its distance to the mid-line, the most a stack laid from the mould line
+can take before it meets the other side's.
+
 ## 4. Algorithm
 
 The cells of one station (`build_cell_wall_loops`):
@@ -400,7 +409,7 @@ The cells of one station (`build_cell_wall_loops`):
 | (R6.12) | `blade.shell_graph_build` (`ShellRun.eccentricity_m`, `requires_eccentricity`); `structure.subpartition` for sub-partitions |
 | (R6.13) | `section.midlines.junction_primitives.solve_web_foot_on_skin_mid`, `intersect_axis_offset_ring`; `section.walls.shear_web.ShearWebComponent._extend_to_skin_mid_surface` |
 | Algorithm step 1 | `section.midlines.skin_split.split_skin_at_junctions` |
-| (R6.18)–(R6.21) | `blade.trailing_edge_measures`, `trailing_edge_measures_of_surfaces`, `trailing_edge_crossings` (`TrailingEdgeMeasures`) |
+| (R6.18)–(R6.21) | `blade.trailing_edge_measures`, `trailing_edge_measures_of_surfaces`, `trailing_edge_crossings` (`TrailingEdgeMeasures`); on the shell graph `blade.trailing_edge.apply_trailing_edge` (`BladeGeometry(trailing_edge="medial")`) |
 | (R6.15)–(R6.17), algorithm | `section.cells.builders.build_cell_wall_loops`, `_chain_ring`, `_attach_webs`, `_check_webs_do_not_cross`, `_faces`, `_order_le_to_te`; `section.cells.geom.shoelace_area` |
 
 ## 6. Limits

@@ -544,6 +544,12 @@ class LoftCutMixin:
             tip_closure=self._tip_closure_at(z),
         )
         object.__setattr__(cut, "_wall_reference", getattr(self, "wall_reference", "mid"))
+        if getattr(self, "trailing_edge", "pinch") == "medial":
+            from implicit_geometry_kernel.blade.trailing_edge import measures_for_cut
+
+            object.__setattr__(cut, "_trailing_edge", "medial")
+            object.__setattr__(cut, "_te_measures", measures_for_cut(
+                cut, x, upper, lower, getattr(self, "trailing_edge_depth", None)))
         if self.merge_cap_and_skin:
             from implicit_geometry_kernel.blade.shell_graph import shell_graph, shell_strips_from_graph
             from dataclasses import replace as _replace

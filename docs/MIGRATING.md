@@ -133,6 +133,20 @@ same; on a bent one `e1` differs by a fraction of a degree (0.008° at most on t
 IEA 15 MW blade, 0.11° on IEA 22 MW). Pass `frame="projected"` to keep today's
 frames or `frame="rmf"` to opt in now.
 
+### Trailing edge: opt in now, the default changes after plan TE5
+
+`BladeGeometry(..., trailing_edge="medial")` opts in to [decision
+0030](decisions/0030-trailing-edge-treatment.md): each cut carries its trailing-edge
+measures ([R6](r/R6_midsurfaces_cells.md) (R6.18)–(R6.21)), and `shell_graph()`
+gets a `trailing_edge_closure` partition on an aft-facing face, or a
+`trailing_edge_bond` branch (`ShellRun.node_thickness_m`) from the ring's
+trailing-edge vertex to the outer mould line, and `available_depth_m` on the two
+trailing-edge skin runs. `trailing_edge_depth=` sets the stack depths the measures
+use (default: the skin gauges). The partition mesher refuses such a blade until
+plan TE3. The default, `"pinch"`, is today's shell graph. It becomes `"medial"` in
+the release after plan TE5, which this page will name, with a
+`DeprecationWarning` for one release before it; golden numbers move with that flip.
+
 ### windIO output: the default changes in 0.9.10
 
 `write_windio(geo)` without `version=` warns with a `DeprecationWarning` and still

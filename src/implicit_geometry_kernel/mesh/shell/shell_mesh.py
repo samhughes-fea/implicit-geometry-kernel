@@ -153,6 +153,11 @@ def shell_mesh(geo, n_span: int | None = None, *, h: float | None = None,
     on any violation; a partition mesh is also checked by
     :func:`~implicit_geometry_kernel.mesh.shell.invariants.check_junctions`.
     """
+    if getattr(geo, "trailing_edge", "pinch") == "medial":
+        raise NotImplementedError(
+            "trailing_edge='medial' (decision 0030) is not meshed yet: the bond strip, the "
+            "closure partition and the changeover bay are plan TE3. Build the blade with "
+            "trailing_edge='pinch' to mesh it.")
     if strict:
         from implicit_geometry_kernel.mesh.shell.invariants import assert_shell_mesh
 
@@ -286,6 +291,11 @@ def _shell_mesh_body(geo, n_span: int | None = None, *, h: float | None = None,
                      zs: Sequence[float] | None = None, polygon_size: float | None = None,
                      region_h: Mapping[str, float] | None = None,
                      refine: Sequence[tuple[float, float, float]] = ()) -> ShellMesh:
+    if getattr(geo, "trailing_edge", "pinch") == "medial":
+        raise NotImplementedError(
+            "trailing_edge='medial' (decision 0030) is not meshed yet: the bond strip, the "
+            "closure partition and the changeover bay are plan TE3. Build the blade with "
+            "trailing_edge='pinch' to mesh it.")
     explicit = zs is not None
     fraction = _size_fraction(n_span, h, h_over_c, explicit)
     if region_h and h is None and fraction is None:

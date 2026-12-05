@@ -1,7 +1,7 @@
 """Print the shell mesh, figure and quadtree splits.
 
 A parametric 10 m blade. NREL ``h = 1.5`` is a second block and is
-skipped, with a one-line note, when the reference-blades catalogue is absent.
+skipped, with a one-line note, when the private blade data is absent.
 The figure is drawn and not saved.
 
     python examples/blade/16_bottleneck_splits/timings.py
@@ -23,7 +23,7 @@ from implicit_geometry_kernel.mesh import shell_mesh  # noqa: E402
 from implicit_geometry_kernel.profiling import collecting  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
-REF = HERE.parents[0] / "08_reference_blades" / "reference_blades.py"
+REF = HERE.parents[0] / "08_published_blades" / "published_blades.py"
 FIGURE = HERE.parents[0] / "15_shell_mesh" / "shell_mesh.py"
 
 
@@ -115,7 +115,7 @@ def main(_argv: list[str] | None = None) -> int:
     ns = runpy.run_path(str(REF))
     root = ns["catalogue_root"]()
     if root is None:
-        print("No reference-blades catalogue; skip NREL h = 1.5.")
+        print("No private blade data; skip NREL h = 1.5.")
     else:
         _name, nrel, _meta = ns["load_windio"](ns["catalogue_yaml"](root, "nrel5mw/nrel5mw.yaml"))
         nrel_mesh, wall = _shell(nrel, 1.5)

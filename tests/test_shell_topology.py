@@ -629,10 +629,9 @@ def test_flatback_wrap_is_monotone_and_does_not_jump():
 
 
 def _iea15_yaml() -> Path | None:
-    env = os.environ.get("REFERENCE_BLADES_DIR")
+    env = os.environ.get("PRIVATE_DATA_DIR")
     roots = ([Path(env)] if env else []) + [
-        Path(__file__).resolve().parents[1] / "reference_blades",
-        Path(__file__).resolve().parents[1].parent / "reference-blades",
+        Path(__file__).resolve().parents[1] / "private_data",
     ]
     for path in roots:
         yaml = path / "wind" / "iea15" / "IEA-15-240-RWT.yaml"
@@ -641,12 +640,12 @@ def _iea15_yaml() -> Path | None:
     return None
 
 
-@pytest.mark.skipif(_iea15_yaml() is None, reason="reference-blades catalogue not cloned")
+@pytest.mark.skipif(_iea15_yaml() is None, reason="private blade data not cloned")
 def test_iea15_flatback_wrap_is_monotone_near_16_percent():
     import runpy
 
     root = Path(__file__).resolve().parents[1]
-    ns = runpy.run_path(str(root / "examples" / "blade" / "08_reference_blades" / "reference_blades.py"))
+    ns = runpy.run_path(str(root / "examples" / "blade" / "08_published_blades" / "published_blades.py"))
     _name, geo, _z = ns["load_windio"](_iea15_yaml())
     span = float(geo.stations[-1].z)
     lengths = []

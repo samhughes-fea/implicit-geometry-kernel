@@ -70,8 +70,8 @@ python examples/blade/15_shell_mesh/compare_studies.py figures/nrel_5mw figures/
 python examples/blade/15_shell_mesh/shell_mesh.py
 ```
 
-The pictures need the reference-blades catalogue (see
-[example 08](../08_reference_blades/)); without it the script prints a line and
+The pictures need the private blade data (see
+[example 08](../08_published_blades/)); without it the script prints a line and
 writes nothing. The span view draws faces with no edge stroke; the tip
 close-up keeps a thin stroke. Colours come from
 `implicit_geometry_kernel.plotting.panel_colour`, the same retro role palette
@@ -83,7 +83,7 @@ on the root only.
 
 A bay between two close events stays short.
 
-Known limits are in the [blade bug log](../../../docs/blade/bug_log.md): a
+Known limits are in the [blade bug log](../../../docs/d/D7_bug_log/blade.md): a
 region that runs out at a point (a cap end at the tip) is a thin wedge and so
 is its fan; the IEA 15 blunt trailing edge near 16 % span folds in the section
 geometry (BG-035, SG-030). `mesh.gmsh.mesh_partitions` meshes the same

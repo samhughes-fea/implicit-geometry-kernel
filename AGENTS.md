@@ -41,6 +41,12 @@ for each rule, is in the [development guidelines](https://github.com/samhughes-f
     the fix, and moves the entry to **Fixed** with its verification and PR; the
     `conventional / bug-log` check fails a `bug` pull request that leaves the
     bug log unchanged ([documentation](https://github.com/samhughes-fea/repository-guidelines/blob/main/standards/documentation.md#bug-and-feature-logs)).
+15. **Open an issue first.** Every pull request answers an issue: open it (with
+    the issue form) before the work if none exists, and put `Closes #N`, or
+    `Refs #N` for part of the work, in the pull request body. The
+    `conventional / issue` check fails a body that links no issue; only
+    Dependabot's and the sync's pull requests are exempt
+    ([workflow](https://github.com/samhughes-fea/repository-guidelines/blob/main/standards/workflow.md#1-issue)).
 
 This repository's plan doc is `docs/internal/REFACTOR_PLAN.md`.
 <!-- guidelines:end -->
@@ -55,25 +61,25 @@ agents alike. [SCOPE.md](SCOPE.md) says what belongs here;
 
 These are this repository's own rules, numbered on from the shared ones above.
 
-15. **Geometry only.** No materials, plies, stiffness, loads or solvers in `src/`.
+16. **Geometry only.** No materials, plies, stiffness, loads or solvers in `src/`.
     Gmsh lives only in the optional `mesh.gmsh` benchmark wrapper
     ([decision 0019](docs/decisions/0019-gmsh-benchmark-wrapper.md)), never as
     the production mesh. If a feature needs one of those, it belongs downstream
     ([SCOPE.md](SCOPE.md)).
-16. **Consumer names.** `tests/test_consumer_names.py` checks that `src/` and
+17. **Consumer names.** `tests/test_consumer_names.py` checks that `src/` and
     `tests/` name no downstream project. Public docs may name public sibling
     packages; nothing anywhere names a private project.
-17. **Reference blades** are read from a separate checkout (`REFERENCE_BLADES_DIR`,
-    or a git-ignored `reference_blades/`); tests and examples skip when it is
-    absent. Figures and summary results of public reference blades are fine.
-18. **Versions stay on 0.9.x** (`version-line: "0.9"` in the guidelines' `repos.yml`, passed to `release.yml`;
+18. **Published blades** are read from a separate checkout (`PRIVATE_DATA_DIR`,
+    or a git-ignored `private_data/`); tests and examples skip when it is
+    absent. Figures and summary results of published blades are fine.
+19. **Versions stay on 0.9.x** (`version-line: "0.9"` in the guidelines' `repos.yml`, passed to `release.yml`;
     [decision 0008](docs/decisions/0008-versioning.md)). Never set `__version__`
     to 1.0.0 or plan a 0.10.0. Release PRs are `chore(release): prepare 0.9.N`
-    ([kernel release notes](docs/conventions/RELEASING.md)).
-19. **Golden numbers.** `python scripts/snapshots.py` must pass; a deliberate
+    ([kernel release notes](docs/d/D4_releases.md)).
+20. **Golden numbers.** `python scripts/snapshots.py` must pass; a deliberate
     geometry change runs it with `--update` and says why in the changelog.
-20. **The plan doc** is [docs/internal/REFACTOR_PLAN.md](docs/internal/REFACTOR_PLAN.md).
-21. **Fix the kernel, not the consumer.** Geometry a consumer has to compute,
+21. **The plan doc** is [docs/internal/REFACTOR_PLAN.md](docs/internal/REFACTOR_PLAN.md).
+22. **Fix the kernel, not the consumer.** Geometry a consumer has to compute,
     convert or refuse on top of the kernel is a kernel to-do: add it to the
     consumer adapter gaps table in the plan doc, with the `consumer-gap` label.
 
@@ -84,6 +90,6 @@ These are this repository's own rules, numbered on from the shared ones above.
 - Run the checks in [CONTRIBUTING.md](CONTRIBUTING.md) before pushing.
 - `sdf/` stays self-contained: nothing in it imports `section/` or `blade/`.
 - Never commit mesh exports (STL, OBJ, VTK).
-- Log a geometry defect in `docs/section/bug_log.md`, `docs/blade/bug_log.md` or
-  `docs/frames/bug_log.md` (symptom, root cause, fix, test) in the PR that fixes it.
+- Log a geometry defect in `docs/d/D7_bug_log/section.md`, `docs/d/D7_bug_log/blade.md` or
+  `docs/d/D7_bug_log/frames.md` (symptom, root cause, fix, test) in the PR that fixes it.
 - Docstrings are NumPy style and must build with `sphinx-build -W`.

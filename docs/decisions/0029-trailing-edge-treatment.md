@@ -178,7 +178,7 @@ blade comparisons on it.
 
 ## Questions settled
 
-1. **Bond or coincident sheets?** Proposed: one bond shell (M2), as caps and
+1. **Bond or coincident sheets?** Chosen: one bond shell (M2), as caps and
    skins are one shell.
 2. **Closure always named where an aft-facing arc exists**, cylinders and round
    trailing edges included? Chosen: yes (B2).

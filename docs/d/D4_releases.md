@@ -1,0 +1,36 @@
+# D4 · Kernel releases
+
+**Audience: internal.** The release rules, steps and pinning are the shared
+[releasing standard](https://github.com/samhughes-fea/repository-guidelines/blob/main/standards/releasing.md); `release.yml` is synced from it and
+calls the shared release workflow with this repository's values. This page keeps only what
+is particular to the kernel.
+
+## Version line
+
+Every release is `0.9.N` (`version-line: "0.9"`,
+[decision 0008](../decisions/0008-versioning.md)). The workflow refuses
+`0.10.0` and `1.0.0`. Release PRs are titled `chore(release): prepare 0.9.N`.
+
+## Install commands
+
+The release PR also moves the install pins in `README.md`, `docs/index.md` and
+`docs/u/U1_installation.md` to `v0.9.N`; `tests/test_install_pins.py` fails while any
+of them differs from `__version__`.
+
+## Changelog headings
+
+From 0.9.6 the changelog uses the shared form: the top section is
+`## [Unreleased]`, and the release PR renames it `## [0.9.N] - YYYY-MM-DD`.
+Older headings were normalised to the same form in 0.9.7.
+
+## History
+
+- `v0.9.4` was tagged by hand on the commit before its release PR merged, so it
+  carries 0.9.3 code. Tags never move, so it stays; pin `v0.9.5` or later.
+- `v0.9.5` was the first release tagged by the workflow
+  ([decision 0013](../decisions/0013-release-workflow-tags.md)).
+
+## Pinning the kernel
+
+`implicit-geometry-kernel @ git+https://github.com/samhughes-fea/implicit-geometry-kernel@v0.9.N`.
+A git submodule points at the tagged commit.

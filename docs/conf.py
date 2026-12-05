@@ -3,7 +3,7 @@
 Build: ``pip install -e ".[docs]"`` then ``sphinx-build -W --keep-going -b html docs docs/_build/html``
 or ``make -C docs html``. The manual is the Markdown in ``docs/``, organised as four
 manuals (U use, R reference theory, V validation, D development; see
-``docs/conventions/DOCUMENTATION_STANDARDS.md``); ``docs/api/`` documents each
+``docs/d/D2_contributing/documentation_standards.md``); ``docs/api/`` documents each
 package's ``__all__`` with autodoc, so the reference is the docstrings and nothing
 is copied. Citations come from ``docs/references.bib`` (sphinxcontrib-bibtex). CI builds it with warnings as errors and
 ``docs.yml`` publishes it to GitHub Pages from ``main``.
@@ -55,6 +55,20 @@ autodoc_preserve_defaults = True
 autodoc_mock_imports = ["gmsh", "cadquery", "contourpy"]
 napoleon_google_docstring = False
 napoleon_numpy_docstring = True
+
+# Every cross-reference must resolve (-n), except to the standard library, NumPy and
+# Matplotlib (the build is offline, with no intersphinx inventories) and the known
+# unresolved references in docs/nitpick-baseline.txt. That list only shrinks: a new
+# unresolved reference fails the build, and fixing an old one removes its line.
+nitpicky = True
+nitpick_ignore_regex = [
+    (r"py:(class|obj|exc|func|meth|attr|data|mod)", r"(numpy|np|typing|abc|enum|collections|collections\.abc|logging|pathlib|os|dataclasses|matplotlib)(\..*)?"),
+]
+nitpick_ignore = [
+    tuple(line.split("\t", 1))
+    for line in (Path(__file__).resolve().parent / "nitpick-baseline.txt").read_text(encoding="utf-8").splitlines()
+    if line and not line.startswith("#")
+]
 root_doc = "index"
 exclude_patterns = [
     "_build",
@@ -117,3 +131,19 @@ suppress_warnings = [
     "myst.header",
     "toc.not_included",
 ]
+
+# Link check. Links to this repository's files on GitHub are checked at build time
+# (a missing file is a warning); GitHub renders heading anchors with JavaScript, so
+# anchors on github.com cannot be checked.
+linkcheck_ignore = [
+    r"https://github\.com/samhughes-fea/implicit-geometry-kernel/(blob|tree)/main/",
+    # A DOI is a persistent identifier; the publishers it resolves to (ACM, SIAM, ...)
+    # answer automated requests with 403, so the check cannot tell a live paper from a
+    # dead one.
+    r"https://doi\.org/.*",
+    # DNV's Bladed documentation does not answer GitHub's runners (connection timeout).
+    r"https://bladednextgen\.dnv\.com/.*",
+]
+linkcheck_anchors_ignore_for_url = [r"https://github\.com/"]
+linkcheck_retries = 2
+linkcheck_timeout = 30

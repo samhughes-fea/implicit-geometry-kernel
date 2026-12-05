@@ -41,7 +41,7 @@ column. Lengths in metres, $c$ the local chord.
 
 | Quantity | Default | Where to change it | Derived in |
 |---|---|---|---|
-| Mesher | `"auto"`: partition when sized by `h` alone, ruled otherwise | `shell_mesh(method=...)` | [U3 guide](../section/guides/choose_a_mesher.md) |
+| Mesher | `"auto"`: partition when sized by `h` alone, ruled otherwise | `shell_mesh(method=...)` | [U3 guide](U3_how_to/choose_a_mesher.md) |
 | Target edge | $0.05\,c$ at the tip (ruled) | `h`, `h_over_c`, `n_span` | (R9.1) |
 | Sagitta tolerance $\varepsilon$ | $0.0015\,c$ | `EPS_OVER_C` | (R9.4) |
 | Curvature window | $0.02\,c$ | — | (R9.5) |
@@ -65,7 +65,7 @@ catches every refusal; the specific class says why.
 | `PartitionMeshError` | The partition mesher cannot mesh this blade: an open skin loop, or mesh lines that change order along the span (R9, Limit 1) | `method="ruled"`; with `method="auto"` the fallback is automatic | `mesh.shell.partition_mesh` |
 | `ShellMeshInvariantError` | `shell_mesh(..., strict=True)` or `assert_shell_mesh` found a broken invariant (R9.14); `.problems` lists them | Report it: a valid input should never break an invariant | `mesh.shell.invariants` |
 | `ValueError` | An argument is out of range or inconsistent: fewer than two stations, repeated `z`, both `web_positions` and `web_offsets`, web fractions outside (0, 1), a flapwise web at 90° twist, an unknown layout key | The message names the argument | throughout |
-| `DeprecationWarning` | A name or argument that will be removed in the next release ([U5](../conventions/api/STABILITY.md)) | Follow the message; [migrating](../MIGRATING.md) has the table | throughout |
+| `DeprecationWarning` | A name or argument that will be removed in the next release ([U5](U5_stability.md)) | Follow the message; [migrating](U5_stability/migrating.md) has the table | throughout |
 
 None of these exception classes is in the top-level namespace; import them from the
 module in the last column, for example

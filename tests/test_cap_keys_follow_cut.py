@@ -57,8 +57,8 @@ def test_cap_bonds_round_a_concave_skin_vertex():
 
 
 def _catalogue():
-    env = os.environ.get("REFERENCE_BLADES_DIR")
-    roots = ([Path(env)] if env else []) + [ROOT / "reference_blades", ROOT.parent / "reference-blades"]
+    env = os.environ.get("PRIVATE_DATA_DIR")
+    roots = ([Path(env)] if env else []) + [ROOT / "private_data"]
     for path in roots:
         if (path / "wind" / "iea22" / "IEA-22-280-RWT.yaml").is_file() or (
             path / "iea22" / "IEA-22-280-RWT.yaml"
@@ -67,7 +67,7 @@ def _catalogue():
     return None
 
 
-@pytest.mark.skipif(_catalogue() is None, reason="reference-blades catalogue not cloned")
+@pytest.mark.skipif(_catalogue() is None, reason="private blade data not cloned")
 def test_iea22_cap_keys_are_the_cut_cap_edges():
     import runpy
 
@@ -75,7 +75,7 @@ def test_iea22_cap_keys_are_the_cut_cap_edges():
     from implicit_geometry_kernel.blade.topology.map import place_station_keys
     from implicit_geometry_kernel.section.assembly.members import wall_type_for_label
 
-    ns = runpy.run_path(str(ROOT / "examples" / "blade" / "08_reference_blades" / "reference_blades.py"))
+    ns = runpy.run_path(str(ROOT / "examples" / "blade" / "08_published_blades" / "published_blades.py"))
     _name, geo, _ = ns["load_windio"](ns["catalogue_yaml"](_catalogue(), "iea22/IEA-22-280-RWT.yaml"))
 
     def is_cap(label):

@@ -85,7 +85,7 @@ Both meshers keep every hard invariant (R9.14) at every size.
   $h$ is shorter. The volume error falls with $h$.
 - **Ruled.** Station nodes lie on the mid ring to round-off and the chord-to-arc
   height is $0.84\varepsilon$: the nose is sized by the sagitta edge at every $h$
-  tried. Before [BG-065](../blade/bug_log.md#bg-065) was fixed its nose nodes lay
+  tried. Before [BG-065](../d/D7_bug_log/blade.md#bg-065) was fixed its nose nodes lay
   up to 1.74 mm (0.12 % of the root chord) inside the ring, the height was
   $1.31\varepsilon$ at every size and the volume error stalled at
   $-3.5\times10^{-3}$. The volume error now falls to $-2.3\times10^{-3}$ but more
@@ -114,12 +114,12 @@ the ring and plotted at the axis floor). Drawn by
 
 - **`sheet_intersection`** reported 347 crossings of the two trailing-edge sheets on
   the ruled mesh, none real, and never ran on a partition mesh
-  ([BG-063](../blade/bug_log.md#bg-063)). It now tests crossings exactly (an edge of
+  ([BG-063](../d/D7_bug_log/blade.md#bg-063)). It now tests crossings exactly (an edge of
   one triangle through the interior of the other) and pairs the trailing-edge
   sheets by partition, so it runs on both meshers and finds nothing on either.
 - **`mid_surface_fold`** flagged every bay of the trailing-edge ridge, 76 hits at a
   dihedral of about $180° - \beta$ ($\beta \approx 24°$, the NACA 2418 wedge angle):
-  a corner of the geometry ([BG-064](../blade/bug_log.md#bg-064)). The ridge is now
+  a corner of the geometry ([BG-064](../d/D7_bug_log/blade.md#bg-064)). The ridge is now
   skipped; a fold anywhere else is still flagged.
 - **`edge_over_target`** flags six rib triangle edges of the partition mesh at 1.5
   to 2.05 times the target edge: the fill joins ring nodes the skin placed, so its

@@ -7,11 +7,6 @@ from implicit_geometry_kernel import Airfoil, BladeGeometry, Station
 from implicit_geometry_kernel.mesh import shell_mesh, write_vtk, write_vtu
 from implicit_geometry_kernel.mesh.export import read_vtu_arrays
 
-# Some tests here run the ruled-strip mesher, deprecated in 0.9.7; remove or port
-# them to the partition mesher when it goes in 0.9.9.
-pytestmark = pytest.mark.filterwarnings("ignore:the ruled-strip shell mesher:DeprecationWarning")
-
-
 @pytest.fixture(scope="module")
 def mesh():
     foil = Airfoil.naca4("0018")
@@ -65,7 +60,7 @@ def test_benchmark_script_runs(tmp_path):
     bench = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(bench)
     rows = bench.run([0.4])
-    expected = {"ruled", "partition"} | ({"gmsh"} if importlib.util.find_spec("gmsh") else set())
+    expected = {"partition"} | ({"gmsh"} if importlib.util.find_spec("gmsh") else set())
     assert {r["mesher"] for r in rows} == expected
     assert all(r["quads"] + r["triangles"] == r["elements"] for r in rows)
     assert all(r["elements"] > 0 and len(r["digest"]) == 64 for r in rows)

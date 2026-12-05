@@ -18,4 +18,5 @@ needs no consumer.
   told to remesh with it.
 - For a like-for-like benchmark the wrapper meshes the partition mesher's own
   partitions and station rings (`mesh.gmsh.mesh_partitions`, plan row L9, done);
-  `mesh_shell` still meshes the older template strips.
+  `mesh_shell`, which meshed the older template strips, went in 0.9.9 with the
+  ruled-strip mesher.

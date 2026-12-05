@@ -16,11 +16,6 @@ from implicit_geometry_kernel.mesh.tables import (
     mesh_failures, trailing_face_failures, write_mesh_tables,
 )
 
-# Some tests here run the ruled-strip mesher, deprecated in 0.9.7; remove or port
-# them to the partition mesher when it goes in 0.9.9.
-pytestmark = pytest.mark.filterwarnings("ignore:the ruled-strip shell mesher:DeprecationWarning")
-
-
 def _flat_quad_mesh(**extra):
     nodes = np.array([
         [0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [1.0, 1.0, 0.0], [0.0, 1.0, 0.0],
@@ -215,7 +210,7 @@ def concept_mesh():
         stations, "2D-F-LC-4R", 0.004, pitch_axis=0.3,
         spar_cap_thickness=0.008, shear_web_thickness=0.004,
     )
-    return shell_mesh(geo)
+    return shell_mesh(geo, h=0.08)
 
 
 def test_hits_to_rows_joinable_ids():

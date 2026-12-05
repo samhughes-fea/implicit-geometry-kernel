@@ -18,7 +18,7 @@ package imports the kernel from this checkout, and runs the package's tests.
 The `consumers` job of `tests.yml` runs it for every package listed in the
 repository variable `CONSUMER_REPOS`; the job is skipped while it is empty, and
 the check is then run by hand, as below. The kernel's source and tests name no
-consumer (AGENTS.md, rule 14); the list lives only in the variable and in this
+consumer (AGENTS.md, rule 15); the list lives only in the variable and in this
 document. The maintainer approved turning the job on (2026-12-01); the value to
 set is in section 5.
 

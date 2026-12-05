@@ -23,8 +23,9 @@ It is meshed at $h$ = 0.12, 0.08, 0.05 and 0.03 m by both shell meshers:
 - **partition** (`method="partition"`), the (t, z) mesher of decision 0015, which
   `shell_mesh(geo, h=...)` uses by default;
 - **ruled** (`method="ruled"`), the ruled-strip mesher, which `shell_mesh(geo)` with
-  no size uses, and so does any mesh sized by `n_span`, `h_over_c`, `region_h` or
-  `refine`.
+  no size used, as did any mesh sized by `n_span`, `h_over_c`, `region_h` or
+  `refine`. It was deprecated in 0.9.7 and removed in 0.9.9. Its rows below are
+  the 0.9.7 record; the example and Figure V3.1 now run the partition mesher only.
 
 The measures are:
 
@@ -93,13 +94,13 @@ Both meshers keep every hard invariant (R9.14) at every size.
   blended cuts, not on the section at each $z$.
 
 ```{figure} ../../examples/blade/21_mesh_refinement/figures/mesh_refinement.png
-:alt: Left, element count against target edge for both meshers; centre, largest chord-to-arc height over epsilon, at or below 1 for both meshers; right, distance of the root station nodes from the skin mid ring, at round-off for both meshers
+:alt: Left, element count against target edge; centre, largest chord-to-arc height over epsilon, at or below 1; right, distance of the root station nodes from the skin mid ring, at round-off
 :width: 100%
 
 **Figure V3.1.** Left: element count. Centre: the realised (R9.4) at the root, rib
 and tip stations. Right: the root station's nodes at $h = 0.08$ m, distance from
-the skin mid ring against distance from the leading edge (both meshers' nodes are on
-the ring and plotted at the axis floor). Drawn by
+the skin mid ring against distance from the leading edge (the nodes are on the ring
+and plotted at the axis floor). Partition mesher only since 0.9.9. Drawn by
 `examples/blade/21_mesh_refinement/mesh_refinement.py`.
 ```
 
@@ -190,10 +191,9 @@ the condition bound is advice, not a gate.
    improves with refinement.
 2. The partition mesher meets (R9.4): its nodes are on the mid-surface and its
    chords within $\varepsilon$. Its volume error falls with $h$.
-3. The ruled mesher, which `shell_mesh(geo)` uses by default, meets it too since
-   BG-065 was fixed: its station nodes are on the mid ring and its chords within
-   $\varepsilon$. Its volume error falls more slowly than the partition mesher's,
-   so a consumer that needs a converged geometry should still mesh with `h`.
+3. The ruled mesher met it too once BG-065 was fixed, with a volume error that fell
+   more slowly than the partition mesher's. It was removed in 0.9.9, so every mesh
+   is now the partition mesher's, sized by `h`.
 4. The health detectors report nothing false on a clean mesh since BG-063 and
    BG-064 were fixed.
 5. No element of any mesh folds, linear or curved (R9.21). The weakest are the

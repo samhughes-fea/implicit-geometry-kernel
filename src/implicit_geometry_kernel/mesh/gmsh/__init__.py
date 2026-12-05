@@ -8,7 +8,6 @@ runs.
 
 :func:`mesh_partitions` is the like-for-like benchmark: it meshes the partition
 mesher's own partitions and station rings with Gmsh and returns a ``ShellMesh``.
-:func:`mesh_shell` meshes the older template strips.
 """
 
 from implicit_geometry_kernel.mesh.gmsh.plane import (
@@ -18,11 +17,7 @@ from implicit_geometry_kernel.mesh.gmsh.plane import (
     triangulate_ring,
 )
 from implicit_geometry_kernel.mesh.gmsh.partitions import mesh_partitions, station_rows
-from implicit_geometry_kernel.mesh.gmsh.shell import (
-    junction_web_errors,
-    mesh_shell,
-    write_shell_msh,
-)
+from implicit_geometry_kernel.mesh.gmsh.shell import junction_web_errors
 
 __all__ = [
     "fill_rib_cells",
@@ -30,8 +25,6 @@ __all__ = [
     "mesh_rib_cells",
     "mesh_rib_cells_many",
     "mesh_partitions",
-    "mesh_shell",
     "station_rows",
     "triangulate_ring",
-    "write_shell_msh",
 ]

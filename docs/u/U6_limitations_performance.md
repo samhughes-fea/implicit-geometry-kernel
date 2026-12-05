@@ -13,7 +13,7 @@ cover. The ones a caller is most likely to meet:
 | Thick walls | Wall fields are exact slabs only where the skin offset keeps every polygon edge; past the first vanishing edge the mid-surface identities are approximate | R5, Limit 1; R6, Limit 1 |
 | Thin-wall properties | Second moments from mid-lines carry an $O(t^2)$ error; the polygon properties do not | R6, Limit 3; (R6.10) |
 | Shallow cavities | A cavity shallower than the probe spacing may be dropped although it exists (about 0.33 mm per metre of chord on a 6 % section) | R10, Limit 1; (R10.2) |
-| Mesh lines keep their order | The partition mesher needs a closed skin loop and the same order of partitions along the span; other blades fall back to the ruled-strip mesher | R9, Limit 1 |
+| Mesh lines keep their order | The partition mesher needs a closed skin loop and the same order of partitions along the span; other blades raise `PartitionMeshError` (no fallback since 0.9.9) | R9, Limit 1 |
 | Span sagitta | Both meshers check the leading and trailing edges' bow along the span against $\varepsilon$ when they choose the stations; other spanwise lines (web feet, cap edges) are not checked | R9, Limit 2 |
 
 ## 2. Open defects
@@ -34,7 +34,6 @@ Times on one core of the CI runner class of machine, from the V studies:
 | One section, hybrid properties | 2D-F, 2 m chord | well under 1 s | [V2](../v/V2_integration_convergence.md) |
 | One section, quadtree properties | leaf 4 mm / 1 mm / 0.5 mm | 0.6 s / 3.7 s / 8.1 s | V2 |
 | Shell mesh, partition mesher | 6 m blade, $h$ = 0.08 / 0.03 m (4 000 / 25 000 elements) | 12 s / 30 s | [V3](../v/V3_mesh_convergence.md) |
-| Shell mesh, ruled mesher | same blade, $h$ = 0.08 / 0.03 m (5 000 / 42 000 elements) | 1 s / 13 s | V3 |
 | Load a windIO reference blade | 60 m to 138 m, 8 to 16 aerofoil stations | 25 to 45 s, with 100 cuts | [V5](../v/V5_reference_blades.md) |
 
 - The first call in a process compiles the signed-distance kernels with Numba; it

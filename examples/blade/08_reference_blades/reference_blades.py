@@ -13,7 +13,6 @@ Optional Gmsh wall-strip mesh (IEA 15 MW only)::
 
 from __future__ import annotations
 
-import importlib.util
 import os
 import sys
 from pathlib import Path
@@ -76,7 +75,6 @@ RING_POINTS = 96
 WALL_POINTS = 48
 CLOSEUP_HALF_CHORDS = 0.4
 CLOSEUP_STRIPS = 8
-GMSH_STEM = "iea15"
 FIGURES = Path(__file__).resolve().parent / "figures"
 
 
@@ -580,42 +578,6 @@ def figure_cutaways(stem: str, title: str, wall_stations: list,
         save_fig(te, stem, f"{key}_te", dpi=200, category=REGION_CUTAWAYS)
 
 
-def figure_mesh_closeup(stem: str, faces: list[np.ndarray], half: float, n_nodes: int, n_elem: int) -> None:
-    if not faces:
-        print("Gmsh close-up: no triangles in the z-window")
-        return
-    fig = plt.figure(figsize=(7.2, 5.4))
-    ax = fig.add_subplot(111, projection="3d")
-    rgba = np.broadcast_to(to_rgba(NAVY, 0.82), (len(faces), 4)).copy()
-    edges = np.broadcast_to(to_rgba("#d1d5db", 0.7), (len(faces), 4)).copy()
-    add_faces_3d(ax, faces, facecolors=rgba, edgecolors=edges, linewidths=0.2, shade=True)
-    _finish_3d(ax, np.concatenate(faces), elev=8, azim=0)
-    ax.set_title(f"IEA 15 MW Gmsh wall strips at max chord |Δz| ≤ {half:.2f} m")
-    note(fig, f"Transfinite wall-strip mesh ({n_nodes} nodes, {n_elem} faces globally).")
-    fig.tight_layout(rect=(0, 0.08, 1, 0.96))
-    save_fig(fig, stem, "mesh_closeup", dpi=200)
-
-
-def gmsh_shell_probe(geo: BladeGeometry, stem: str) -> None:
-    if importlib.util.find_spec("gmsh") is None:
-        print("gmsh not installed; skip wall-strip mesh probe")
-        return
-    from implicit_geometry_kernel.mesh.gmsh import write_shell_msh
-
-    marks = _landmarks(geo)
-    z_maxc = next(z for k, z, _ in marks if k == "max_chord")
-    z0, z1 = float(geo.stations[0].z), float(geo.stations[-1].z)
-    zs = np.linspace(z0, z1, 9)
-    out = _blade_dir(stem) / "shell.msh"
-    stats = write_shell_msh(geo, out, zs, n_chord=6)
-    print(f"Gmsh wall-strip mesh: {stats['n_nodes']} nodes, {stats['n_elements']} faces "
-          f"-> {out.relative_to(REPO)}")
-    half = 0.15 * max(float(geo.interpolate(z_maxc)[0]), 1e-3)
-    faces = [_span_xyz(f) for f in stats.get("faces", [])
-             if abs(float(np.mean(np.asarray(f)[:, 2])) - z_maxc) <= half]
-    figure_mesh_closeup(stem, faces, half, stats["n_nodes"], stats["n_elements"])
-
-
 def main() -> int:
     root = catalogue_root()
     if root is None:
@@ -624,7 +586,6 @@ def main() -> int:
         print("or set REFERENCE_BLADES to that checkout.")
         return 0
     print(f"catalogue: {root}")
-    iea15_geo = None
     for stem, rel, title in CASES:
         path = catalogue_yaml(root, rel)
         if not path.is_file():
@@ -646,12 +607,6 @@ def main() -> int:
             figure_cutaways(stem, heading, walls, marks, geo)
         else:
             print(f"{stem}: no feasible section_at stations; span views stay OML-only")
-        if stem == GMSH_STEM:
-            iea15_geo = geo
-    if iea15_geo is not None:
-        gmsh_shell_probe(iea15_geo, GMSH_STEM)
-    else:
-        print("IEA 15 MW not loaded; skip Gmsh probe.")
     return 0
 
 

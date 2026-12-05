@@ -18,9 +18,9 @@ fewer than two aerofoil positions, naming what is missing: it never invents a se
 stations plus a layout; only who makes the stations differs. The library could read a
 windIO file's structure but not its outer shape: the full reader lived in example 08,
 which example 22, five test modules and a prototype script loaded from that file. So a
-consumer that wanted a reference blade wrote its own outer-shape reader and handed the
+consumer that wanted a published blade wrote its own outer-shape reader and handed the
 kernel stations, geometry the kernel should own (decision 0009). Every file in the
-reference-blades catalogue is windIO 2.0 or 2.1.1, and its other formats (sector
+private blade catalogue is windIO 2.0 or 2.1.1, and its other formats (sector
 layups, NuMAD, PreComp tables) are converted to windIO there, so windIO 2.x is the one
 adapter the kernel needs. The example's reader also placed the twist nose up, which
 mirrors windIO's twist (BG-071).

@@ -64,12 +64,12 @@ def transform_moments_B_to_S(
     
     Examples
     --------
-    Flapwise loading with 10° twist:
-    >>> transform = CoordinateFrameTransforms()
-    >>> M_YB = 1000.0  # N·m
-    >>> M_YS, M_XS = transform.transform_moments_B_to_S(M_YB, M_XB=0.0, twist_deg=10.0)
-    >>> # M_YS ≈ 985 N·m (cos(10°) ≈ 0.985)
-    >>> # M_XS ≈ -174 N·m (sin(10°) ≈ 0.174)
+    Flapwise loading of 1000 N·m with 10° twist; the moments are 1000 cos 10° and
+    -1000 sin 10°:
+
+    >>> M_YS, M_XS = transform_moments_B_to_S(1000.0, M_XB=0.0, twist_deg=10.0)
+    >>> round(float(M_YS), 1), round(float(M_XS), 1)
+    (984.8, -173.6)
     
     Notes
     -----

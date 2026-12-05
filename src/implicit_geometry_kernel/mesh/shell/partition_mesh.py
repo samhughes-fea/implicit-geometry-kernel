@@ -41,6 +41,7 @@ from typing import Any, Sequence
 import numpy as np
 
 from implicit_geometry_kernel.blade.digest import geometry_digest
+from implicit_geometry_kernel.blade.hosts import resolve_insets
 from implicit_geometry_kernel.blade.skeleton import run_point_at, run_t
 from implicit_geometry_kernel.blade.topology.sizing import GRADING, graded_edge
 from implicit_geometry_kernel.mesh.fill import triangulate_ring
@@ -574,6 +575,10 @@ def partition_mesh(geo, *, h: float, zs: Sequence[float] | None = None,
         (:class:`~implicit_geometry_kernel.structure.LayerExtent`, decision
         0028) are accepted too and may overlap; apply their stacks with
         :func:`~implicit_geometry_kernel.mesh.shell.fields.apply_layer_extents`.
+        A ``t`` end given as an :class:`~implicit_geometry_kernel.structure.Inset`
+        in metres is resolved through the host's width at these stations
+        (decision 0031), and an extent with ``mesh_lines="span"`` adds its
+        stations but no ``t`` lines.
     polygon_size:
         Triangle spacing on ribs and the tip closure (default ``h``).
     junction_refine:
@@ -642,6 +647,11 @@ def partition_mesh(geo, *, h: float, zs: Sequence[float] | None = None,
     graphs = [geo.section_at(z).shell_graph() for z in z_list]
     if zs is None:
         z_list, graphs = _grade_span(geo, z_list, graphs, float(h))
+    # Metric band edges (decision 0031) become t laws through these stations.
+    sub_partitions = resolve_insets(sub_partitions, geo, z_list, graphs=graphs)
+    # Bands whose t edges are mesh lines; a layer extent with mesh_lines="span"
+    # keeps its stations but no lines (its elements carry a covered share).
+    line_bands = [s for s in sub_partitions if getattr(s, "mesh_lines", "all") == "all"]
     chains = [_graph_signature(g)[0] for g in graphs]
     n_st = len(z_list)
     flips = [_flipped(g) for g in graphs]
@@ -746,7 +756,7 @@ def partition_mesh(geo, *, h: float, zs: Sequence[float] | None = None,
         at: dict = dict(foot_real[j])
         at.update(bounds[j])
         zj = z_list[j]
-        for s in sub_partitions:
+        for s in line_bands:
             in_window = s.z_range is None or s.z_range[0] - 1e-9 <= zj <= s.z_range[1] + 1e-9
             if s.host in names_at[j] and in_window:
                 for k, t in enumerate(_band_t(s, zj)):
@@ -812,9 +822,9 @@ def partition_mesh(geo, *, h: float, zs: Sequence[float] | None = None,
         for j in stations:
             run, sk = web_src[(j, name)]
             if sk is not None:
-                bp = _breakpoints(sk, run, sub_partitions, z=z_list[j])
+                bp = _breakpoints(sk, run, line_bands, z=z_list[j])
             else:
-                bp = {("band", s.name, k): t for s in sub_partitions if s.host == name
+                bp = {("band", s.name, k): t for s in line_bands if s.host == name
                       for k, t in enumerate(_band_t(s, z_list[j])) if _T_TOL < t < 1.0 - _T_TOL}
             per_station[j] = _segment_breaks(bp)
         wkeys = [k for k, _ in per_station[stations[0]]]

@@ -112,7 +112,7 @@ def metric_quality(mesh, geo, *, eps: float, h_max: float, aspect_max: float | N
     """
     nodes = np.asarray(mesh.nodes, float)
     ids, longest, shortest = [], [], []
-    for part in sorted({p for p, s in zip(mesh.partition, mesh.surface) if s in ("skin", "web", "stringer")}):
+    for part in sorted({p for p, s in zip(mesh.partition, mesh.surface) if s in ("skin", "web", "stringer", "trailing_edge_bond")}):
         try:
             smp = surface_tensors(mesh, geo, partition=part, at="centroids", n_t=n_t)
         except ValueError:

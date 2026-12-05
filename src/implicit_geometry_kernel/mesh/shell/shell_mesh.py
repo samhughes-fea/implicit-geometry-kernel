@@ -85,7 +85,12 @@ from implicit_geometry_kernel.mesh.shell.orient import (
 )
 
 
-SURFACES = ("skin", "web", "rib", "tip_closure", "stringer")
+SURFACES = ("skin", "web", "rib", "tip_closure", "stringer", "trailing_edge_bond")
+
+
+_RULED_MEDIAL = (
+    "the ruled-strip mesher (removed in 0.9.9) does not mesh trailing_edge='medial' "
+    "(decision 0030): mesh it with the partition mesher, method='partition' or 'auto' with h")
 
 
 RULED_DEPRECATION = (
@@ -147,17 +152,17 @@ def shell_mesh(geo, n_span: int | None = None, *, h: float | None = None,
     in; ``section_rtol`` and ``section_sampling`` set its leave-one-out check).
     Like ``junction_refine``, ``"auto"`` raises rather than fall back.
 
+    A blade built with ``trailing_edge="medial"`` (decision 0030) is meshed by
+    the partition mesher only: ``method="ruled"`` raises ``NotImplementedError``,
+    and ``"auto"`` raises rather than fall back.
+
     ``strict=True`` checks the finished mesh against the hard invariants of
     :func:`~implicit_geometry_kernel.mesh.shell.invariants.check_shell_mesh`
     and raises :class:`~implicit_geometry_kernel.mesh.shell.invariants.ShellMeshInvariantError`
     on any violation; a partition mesh is also checked by
     :func:`~implicit_geometry_kernel.mesh.shell.invariants.check_junctions`.
     """
-    if getattr(geo, "trailing_edge", "pinch") == "medial":
-        raise NotImplementedError(
-            "trailing_edge='medial' (decision 0030) is not meshed yet: the bond strip, the "
-            "closure partition and the changeover bay are plan TE3. Build the blade with "
-            "trailing_edge='pinch' to mesh it.")
+    medial = getattr(geo, "trailing_edge", "pinch") == "medial"
     if strict:
         from implicit_geometry_kernel.mesh.shell.invariants import assert_shell_mesh
 
@@ -183,7 +188,7 @@ def shell_mesh(geo, n_span: int | None = None, *, h: float | None = None,
                                   junction_refine=junction_refine, section_curve=section_curve,
                                   section_rtol=section_rtol, section_sampling=section_sampling)
         except PartitionMeshError:
-            if method == "partition" or junction_refine is not None or section_curve != "polyline":
+            if method == "partition" or junction_refine is not None or section_curve != "polyline" or medial:
                 raise
         sub_partitions = ()  # the ruled mesh has no band lines; apply bands with assign_sub_partitions
     elif method != "ruled":
@@ -194,6 +199,8 @@ def shell_mesh(geo, n_span: int | None = None, *, h: float | None = None,
         raise ValueError('junction_refine needs method="partition" or "auto"')
     if section_curve != "polyline":
         raise ValueError('section_curve="spline" needs method="partition" or "auto"')
+    if medial:
+        raise NotImplementedError(_RULED_MEDIAL)
     warnings.warn(RULED_DEPRECATION, DeprecationWarning, stacklevel=2)
     with stage("implicit_geometry_kernel", "shell_mesh") as rec:
         mesh = _shell_mesh_body(
@@ -292,10 +299,7 @@ def _shell_mesh_body(geo, n_span: int | None = None, *, h: float | None = None,
                      region_h: Mapping[str, float] | None = None,
                      refine: Sequence[tuple[float, float, float]] = ()) -> ShellMesh:
     if getattr(geo, "trailing_edge", "pinch") == "medial":
-        raise NotImplementedError(
-            "trailing_edge='medial' (decision 0030) is not meshed yet: the bond strip, the "
-            "closure partition and the changeover bay are plan TE3. Build the blade with "
-            "trailing_edge='pinch' to mesh it.")
+        raise NotImplementedError(_RULED_MEDIAL)
     explicit = zs is not None
     fraction = _size_fraction(n_span, h, h_over_c, explicit)
     if region_h and h is None and fraction is None:

@@ -522,6 +522,54 @@ The hard invariants (R9.14) include $\hat{J} > 0$ for every linear element
 the thresholds a consumer may want on top are in
 [V3](../v/V3_mesh_convergence.md#34-element-jacobian-quality).
 
+### 3.17 Trailing edge: closure, bond and changeover bay
+
+A blade built with `trailing_edge="medial"` (decision
+[0030](../decisions/0030-trailing-edge-treatment.md)) has, at each station, either
+a `trailing_edge_closure` partition on the skin loop (an aft-facing face taller
+than the stacks beside it) or a `trailing_edge_bond` branch from the ring's
+trailing-edge vertex to the outer mould line ([R6](R6_midsurfaces_cells.md)
+Section 3.9). The partition mesher meshes both on the persistent rows of
+Sections 3.4 and 3.5, with four rules of its own.
+
+1. **The ring starts at the closure.** Where a station has one, the ring starts
+   at the closure's first node, not at the boundary nearest the trailing-edge
+   point: that point is near the middle of the closure, and nearest-start would
+   pick either end from one station to the next. Each of the closure's two
+   boundaries is one mesh line along the span however far it moves (on a root
+   cylinder turning into an aerofoil the aft arc shrinks fast), instead of being
+   tracked within the distance of Section 3.5.
+2. **The closure's count follows its length.** The ring segments inside the
+   closure take their own count at each station, $\lceil W ceil$ of their edge
+   measure there and at least 1, in place of the largest count over the span
+   (R9.8): many elements round a root cylinder's aft arc, one on the face near
+   the changeover. Where the closure is absent its lines all move to the ring's
+   trailing-edge vertex and share its node; its count there is 0.
+3. **A bay whose counts differ is zipped.** Walking the two rows of such a
+   segment by their fraction along it, a step on both rows is a quad and a step
+   on one row a triangle, so the bay has one triangle per edge of difference. In
+   the changeover bay, where the closure shuts, it ends in a row of triangles on
+   the trailing-edge vertex. These triangles are the closure's, owned by the
+   station whose rows have more edges; they are the only skin triangles
+   (decision 0030, question 3).
+4. **The bond is a strip with a free edge.** It is meshed as a stringer is, with
+   surface `trailing_edge_bond`: rows from its foot on the trailing-edge vertex,
+   all quads, starting in the bay after the changeover. Each element takes the
+   mean of the section thickness `node_thickness_m` at its two nodes on the
+   owning station. Its normal is the in-plane left normal of its run towards the
+   trailing edge, the sign chosen for each connected strip by the area-weighted
+   sum over it (the run lies along the chord, so the web rule of Section 3.9,
+   "towards the trailing edge", does not fix a side). A bond found at one
+   station only has no bay and is left out.
+
+The hard invariants (R9.14) add three rules on a mesh with a closure or a bond:
+no bay holds both, skin triangles lie in the closure only, and each bond row
+shares a node with the skin (the Y junction). The curved mesh puts the bond's
+junction line on the skin's patch, an edge of the bond along a station on its
+mid-line there, and moves every other bond edge across a bay as far as the
+junction's mid-side node in that bay: the bond is a few skin thicknesses wide,
+and the trailing edge's sagitta across a bay can be wider.
+
 ## 4. Algorithm
 
 `shell_mesh(geo, h=h)` with the partition mesher:
@@ -545,7 +593,8 @@ the thresholds a consumer may want on top are in
 6. Place nodes; join rows into quads with data (R9.11). With
    `section_curve="spline"`, place them on the smooth curves and solve each web
    foot onto both by (R9.18).
-7. Fill rib and tip cells by Section 3.8.
+7. Fill rib and tip cells by Section 3.8. With `trailing_edge="medial"`, steps 3
+   to 6 follow Section 3.17 at the trailing edge.
 8. Orient by Section 3.9; measure quality; assemble the edge and corner tables.
 
 ## 5. Implementation
@@ -558,6 +607,7 @@ the thresholds a consumer may want on top are in
 | (R9.4)–(R9.7) | `blade.topology.sizing.window_kappa`, `graded_edge`, `edge_measure`, `mesh.shell.partition_mesh._edge_measure`; `blade.topology.sizing.EPS_OVER_C` |
 | (R9.8) | `mesh.shell.partition_mesh._ts_between`, `_StationLoop`, and the counts in `partition_mesh` |
 | (R9.9) | `mesh.shell.partition_mesh._held_u`, `_ring_breaks` |
+| Section 3.17 | `mesh.shell.partition_mesh._start_at_te`, `_collapse_closure`, `_skin_bay`, `_segment_fractions`; `mesh.shell.orient._oriented`, `_in_plane_direction`; `mesh.shell.invariants._check_trailing_edge`; `mesh.shell.quadratic.quadratic_shell_mesh` |
 | (R9.10) | `mesh.shell.partition_mesh._grade_span`, `_mean_loop_edge` |
 | (R9.11) | `mesh.shell.partition_mesh.partition_mesh` (element rows) |
 | (R9.12) | `mesh.fill.delaunay.triangulate_ring`, `_unstructured_seeds`, `_boundary_layer_seeds`, `_smooth_interior`, `_recover_boundary`; `partition_mesh._cells` |
@@ -592,7 +642,13 @@ the thresholds a consumer may want on top are in
    strict invariants (R9.14) would report it. None has been seen on blades.
 6. **Seeds** use a fixed random seed, so the rib fill is reproducible but depends on
    the cell's bounding box.
-7. **Smooth curves are per station.** (R9.18) smooths each station's section; along
+7. **The trailing edge (Section 3.17).** The changeover bay's triangles are as
+   thin as the face is short against the bay, and a bond a few millimetres long
+   gives strip elements of high aspect; the ADR's minimum closure height and
+   minimum bond length are not applied yet. Where the trailing edge moves
+   farther across a bay than its skin elements are wide, curved skin elements
+   there can fold; a pinched trailing edge folds more often on the same blades.
+8. **Smooth curves are per station.** (R9.18) smooths each station's section; along
    the span a bay is still ruled, and the quadratic mesh's mid-side nodes come from
    the partition patches (each partition splined on its own), which agree with the
    station curves to the polyline's sagitta, not to round-off. Rib and tip cells

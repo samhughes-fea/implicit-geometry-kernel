@@ -5,7 +5,7 @@ Loft from ``shell_graph``; snap with ``wall_mid_sdf`` (signed SDF of the
 skin loop). Partition vertices lie on that loop.
 """
 
-import os
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -18,6 +18,8 @@ from implicit_geometry_kernel.extract import classify_trailing_edge
 from implicit_geometry_kernel.sdf import LoftedPolygonSDF
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "examples"))
+from _shared.reference_catalogue import catalogue_root, find_reference_blade  # noqa: E402
 
 
 def _geo():
@@ -30,22 +32,12 @@ def _geo():
 
 
 def _catalogue():
-    env = os.environ.get("REFERENCE_BLADES_DIR")
-    roots = ([Path(env)] if env else []) + [ROOT / "reference_blades", ROOT.parent / "reference-blades"]
-    for path in roots:
-        if (path / "wind" / "iea3.4_iea10" / "IEA-10-198-RWT.yaml").is_file() or (
-            path / "iea3.4_iea10" / "IEA-10-198-RWT.yaml"
-        ).is_file():
-            return path
-    return None
+    # REFERENCE_BLADES_DIR, then <kernel root>/reference_blades/ (reference-blades RULES.md)
+    return catalogue_root() if find_reference_blade("wind/iea3.4_iea10/IEA-10-198-RWT.yaml") else None
 
 
 def _catalogue_yaml(rel: str):
-    root = _catalogue()
-    wind = root / "wind" / rel
-    if wind.is_file():
-        return wind
-    return root / rel
+    return _catalogue() / "wind" / rel
 
 
 def _max_abs_phi(field, pts):

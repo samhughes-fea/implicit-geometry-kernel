@@ -61,7 +61,7 @@ testpaths = ["tests"]
 pythonpath = ["."]
 markers = [
     "frame_comparison: coordinate-frame convention checks from the forked geometry",
-    "reference: needs the private reference-blades catalogue cloned beside the kernel",
+    "reference: needs the private reference-blades checkout (REFERENCE_BLADES_DIR or a git-ignored reference_blades/)",
     "slow: takes 4 s or more; listed in tests/conftest.py",
 ]
 

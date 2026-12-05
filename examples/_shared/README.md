@@ -2,6 +2,7 @@
 
 Plot helpers for numbered examples (`draw_cut` solids, `draw_shell` conformal skin mid, wall colours, `save`).
 `blade_viz` holds the blade figure tree (`cross_sections` / `csg_mesh` / `regions` / `region_cutaways` / `planform` / `full_blade`), suction-role filter, and planform sampling.
+`reference_catalogue` finds the private reference-blades checkout (`REFERENCE_BLADES_DIR`, then a git-ignored `reference_blades/`), for examples, tests and scripts only.
 `debug_mesh.dump_debug_mesh` writes `mids.obj` / `mids.vtk` / `samples.npz` next to loft figures (optional `cutaway.*` stem).
 
 ↑ [examples](../README.md)

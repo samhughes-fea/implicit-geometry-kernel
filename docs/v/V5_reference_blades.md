@@ -73,8 +73,8 @@ meshes use the ruled-strip mesher; its station nodes are on the skin mid ring si
 
 The catalogue is private, and the kernel's CI has no access to it
 ([decision 0010](../decisions/0010-no-private-data.md)). Blade 08, 15 and 22 look
-for a checkout at `REFERENCE_BLADES_DIR` (or `REFERENCE_BLADES`, or a sibling
-`reference-blades` folder) and print a notice and exit 0 without one. So the checks
+for a checkout at `REFERENCE_BLADES_DIR`, then at the git-ignored `reference_blades/`
+in the kernel root, and print a notice and exit 0 without one. So the checks
 of this document run on a maintainer's machine, not in CI: they were last run on
 2026-12-01 against `main` at 914ca3d. The figures in the example folders are
 committed and are regenerated when the subject of an example changes.

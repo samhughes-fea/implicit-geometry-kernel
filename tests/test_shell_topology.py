@@ -1,6 +1,6 @@
 """Mapped loft: identity, zones, web drop, cap flicker, TE wrap, rib faces."""
 
-import os
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -629,16 +629,11 @@ def test_flatback_wrap_is_monotone_and_does_not_jump():
 
 
 def _iea15_yaml() -> Path | None:
-    env = os.environ.get("REFERENCE_BLADES_DIR")
-    roots = ([Path(env)] if env else []) + [
-        Path(__file__).resolve().parents[1] / "reference_blades",
-        Path(__file__).resolve().parents[1].parent / "reference-blades",
-    ]
-    for path in roots:
-        yaml = path / "wind" / "iea15" / "IEA-15-240-RWT.yaml"
-        if yaml.is_file():
-            return yaml
-    return None
+    # REFERENCE_BLADES_DIR, then <kernel root>/reference_blades/ (reference-blades RULES.md)
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "examples"))
+    from _shared.reference_catalogue import find_reference_blade
+
+    return find_reference_blade("wind/iea15/IEA-15-240-RWT.yaml")
 
 
 @pytest.mark.skipif(_iea15_yaml() is None, reason="reference-blades catalogue not cloned")

@@ -1,6 +1,6 @@
 """Published blades: cylinder–airfoil stations should cut after plateau collapse."""
 
-import os
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -8,17 +8,13 @@ import pytest
 
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "examples"))
+from _shared.reference_catalogue import catalogue_root, find_reference_blade  # noqa: E402
 
 
 def _catalogue():
-    env = os.environ.get("REFERENCE_BLADES_DIR")
-    roots = ([Path(env)] if env else []) + [ROOT / "reference_blades", ROOT.parent / "reference-blades"]
-    for path in roots:
-        if (path / "wind" / "nrel5mw" / "nrel5mw.yaml").is_file() or (
-            path / "nrel5mw" / "nrel5mw.yaml"
-        ).is_file():
-            return path
-    return None
+    # REFERENCE_BLADES_DIR, then <kernel root>/reference_blades/ (reference-blades RULES.md)
+    return catalogue_root() if find_reference_blade("wind/nrel5mw/nrel5mw.yaml") else None
 
 
 @pytest.mark.skipif(_catalogue() is None, reason="reference-blades catalogue not cloned")

@@ -1,9 +1,11 @@
 """Cut published reference blades (windIO) with the kernel; loft the OML in 3-D.
 
-The catalogue https://github.com/samhughes-fea/reference-blades is the
-``reference_blades/`` submodule.
+The private catalogue https://github.com/samhughes-fea/reference-blades is read
+from a separate checkout, never copied in or added as a submodule: set
+``REFERENCE_BLADES_DIR``, or clone it to the git-ignored ``reference_blades/`` in the
+kernel root. Without it the script prints a notice and exits 0.
 
-    git submodule update --init reference_blades
+    git clone https://github.com/samhughes-fea/reference-blades.git reference_blades
     python examples/blade/08_reference_blades/reference_blades.py
 
 Optional Gmsh wall-strip mesh (IEA 15 MW only)::
@@ -14,7 +16,6 @@ Optional Gmsh wall-strip mesh (IEA 15 MW only)::
 from __future__ import annotations
 
 import importlib.util
-import os
 import sys
 from pathlib import Path
 
@@ -38,6 +39,7 @@ from _shared.blade_viz import (  # noqa: E402
     tidy_legacy_pngs,
 )
 from _shared.debug_mesh import as_quad, dump_debug_mesh  # noqa: E402
+from _shared.reference_catalogue import SETUP_HINT, catalogue_root  # noqa: E402
 from _shared.plotting import (  # noqa: E402
     add_faces_3d,
     MESH_LW_3D,
@@ -80,36 +82,9 @@ GMSH_STEM = "iea15"
 FIGURES = Path(__file__).resolve().parent / "figures"
 
 
-def catalogue_root() -> Path | None:
-    env = os.environ.get("REFERENCE_BLADES", "").strip()
-    candidates = [Path(env)] if env else []
-    kernel_root = Path(__file__).resolve().parents[3]
-    candidates.extend(
-        (
-            kernel_root / "reference_blades",
-            kernel_root.parent / "reference-blades",
-            REPO / "reference_blades",
-            REPO.parent / "reference-blades",
-        )
-    )
-    for path in candidates:
-        if not path:
-            continue
-        for marker in (
-            path / "wind" / "nrel5mw" / "nrel5mw.yaml",
-            path / "nrel5mw" / "nrel5mw.yaml",
-        ):
-            if marker.is_file():
-                return path
-    return None
-
-
 def catalogue_yaml(root: Path, rel: str) -> Path:
-    """Resolve a blade YAML; catalogue folders are ``wind/<blade>/``."""
-    wind = root / "wind" / rel
-    if wind.is_file():
-        return wind
-    return root / rel
+    """Resolve a wind blade YAML: catalogue folders are ``wind/<blade>/``."""
+    return root / "wind" / rel
 
 
 def _curve(block: dict) -> tuple[np.ndarray, np.ndarray]:
@@ -619,9 +594,7 @@ def gmsh_shell_probe(geo: BladeGeometry, stem: str) -> None:
 def main() -> int:
     root = catalogue_root()
     if root is None:
-        print("No reference-blades catalogue found. Initialise the submodule:")
-        print("  git submodule update --init reference_blades")
-        print("or set REFERENCE_BLADES to that checkout.")
+        print(f"No reference-blades catalogue: {SETUP_HINT}. Skipping.")
         return 0
     print(f"catalogue: {root}")
     iea15_geo = None

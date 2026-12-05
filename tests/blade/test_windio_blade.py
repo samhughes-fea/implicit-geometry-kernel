@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import copy
-import os
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -19,6 +19,8 @@ from implicit_geometry_kernel import (
 )
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "examples"))
+from _shared.reference_catalogue import catalogue_root  # noqa: E402
 
 
 def _blade(twist_sense: str = "nose_down") -> BladeGeometry:
@@ -113,11 +115,8 @@ def test_write_windio_refuses_an_unknown_version():
 # --- the reference catalogue -----------------------------------------------------------
 
 def _catalogue() -> Path | None:
-    env = os.environ.get("REFERENCE_BLADES_DIR")
-    for path in ([Path(env)] if env else []) + [ROOT / "reference_blades", ROOT.parent / "reference-blades"]:
-        if (path / "catalogue.yaml").is_file():
-            return path
-    return None
+    # REFERENCE_BLADES_DIR, then <kernel root>/reference_blades/ (reference-blades RULES.md)
+    return catalogue_root()
 
 
 def _windio_inputs() -> list[Path]:

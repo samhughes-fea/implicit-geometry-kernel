@@ -110,15 +110,14 @@ def test_stations_include_ribs_and_tip():
 
 
 def _catalogue():
-    import os
+    # REFERENCE_BLADES_DIR, then <kernel root>/reference_blades/ (reference-blades RULES.md)
+    import sys
     from pathlib import Path
 
-    root = Path(__file__).resolve().parents[1]
-    env = os.environ.get("REFERENCE_BLADES_DIR")
-    for path in ([Path(env)] if env else []) + [root / "reference_blades", root.parent / "reference-blades"]:
-        if (path / "wind" / "nrel5mw" / "nrel5mw.yaml").is_file() or (path / "nrel5mw" / "nrel5mw.yaml").is_file():
-            return path
-    return None
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "examples"))
+    from _shared.reference_catalogue import catalogue_root, find_reference_blade
+
+    return catalogue_root() if find_reference_blade("wind/nrel5mw/nrel5mw.yaml") else None
 
 
 @pytest.mark.skipif(_catalogue() is None, reason="reference-blades catalogue not cloned")

@@ -26,12 +26,18 @@ and not a design tool that chooses shapes.
   geometric properties.
 - The conforming analysis shell mesh: quads on skin and webs, triangles on ribs
   and the tip closure, with partition and thickness data on each element.
+- Where each ply lies, in metres: the named layer extents a ply book hands in
+  (span window, arc window, thickness, stack position) placed on sections and the
+  mesh, reported as the ordered layer keys and thicknesses of every element and
+  wall ([decision 0028](docs/decisions/0028-layer-extents.md)). The names are
+  opaque keys.
 - Signed distance fields and CSG (`sdf/`), coordinate frames, integration, and
   readers that turn published formats (windIO, CSV, Selig) into geometry.
 
 ## What it never owns
 
-- Materials, plies, laminate stiffness (ABD), section stiffness.
+- Materials, ply definitions and angles, drop design rules, laminate stiffness
+  (ABD), section stiffness: a layer is a key and a thickness here.
 - Loads, solvers, element formulations, PCOMP cards or solver input decks.
 - A production mesh from any mesher but its own shell mesh. Gmsh appears only as
   the optional `[mesh]` benchmark wrapper `mesh.gmsh`, which meshes the same blade
@@ -41,25 +47,24 @@ and not a design tool that chooses shapes.
 
 ## Where it sits
 
-Imports point down only. The kernel is a hub: every package that needs blade
-geometry imports it directly, and the materials package sits beside it, not
-below it.
+Imports point down only. The kernel is in layer 1 and imports no other tool.
+Every tool that needs blade geometry takes it from here, and none keeps a copy.
+An arrow means "imports".
 
 ```
-implicit-geometry-kernel (geometry)      laminate-constitutive-model (materials)
-        |                                          |
-        +-----------------+------------------------+
-                          v
-                 shell-fem                  3D shell finite elements
-                          v
-                 anisotropic-section-model  section stiffness
-                          v
-                 1d-fem                     beam solver
+plybook (layer 3)                    ply book        -> kernel, laminate-constitutive-model
+shell-fem (layer 4)                  shell FE        -> kernel, laminate-constitutive-model
+anisotropic-section-model (layer 5)  sections        -> laminate-constitutive-model; reads
+                                                        kernel cuts by duck typing, no import
+1d-fem (layer 6)                     beams           -> kernel (optional), section model,
+                                                        laminate-constitutive-model
+laminate-constitutive-model (2)      materials       -> nothing
+bem (layer 1)                        aerodynamics    -> nothing: takes aerofoil coordinates
+                                                        as input, in the kernel's frames
 ```
 
-shell-fem, anisotropic-section-model and 1d-fem each import the kernel for
-geometry; the materials package does not import it. The kernel imports none of
-them.
+The layers are set in the suite's shared standard
+([repository-guidelines `repos.yml`](https://github.com/samhughes-fea/repository-guidelines/blob/main/repos.yml)).
 
 ## Boundary rules
 

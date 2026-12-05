@@ -6,14 +6,9 @@ import numpy as np
 import pytest
 
 from implicit_geometry_kernel import Airfoil, BladeGeometry, Station, Stringer
-from implicit_geometry_kernel.mesh import shell_mesh
 from implicit_geometry_kernel.mesh.shell import SKELETON_LINE_KINDS, check_shell_mesh, check_skeleton
 from implicit_geometry_kernel.mesh.shell.partition_mesh import partition_mesh
 from implicit_geometry_kernel.structure import SubPartition
-
-# Some tests here run the ruled-strip mesher, deprecated in 0.9.7; remove or port
-# them to the partition mesher when it goes in 0.9.9.
-pytestmark = pytest.mark.filterwarnings("ignore:the ruled-strip shell mesher:DeprecationWarning")
 
 BAND_HOST = "skin_suction_surface:trailing_edge"
 
@@ -79,12 +74,6 @@ def test_a_line_is_a_mesh_line_along_the_span(banded):
     for line in mesh.skeleton:
         for a, b in zip(line.node, line.node[1:]):
             assert (min(a, b), max(a, b)) in edges
-
-
-def test_the_ruled_strip_mesh_has_no_skeleton():
-    mesh = shell_mesh(_blade(), h=0.25, method="ruled")
-    assert mesh.skeleton == ()
-    assert check_skeleton(mesh) == []
 
 
 def test_a_web_that_ends_mid_span_holds_its_foot_lines():

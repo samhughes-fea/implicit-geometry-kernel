@@ -18,7 +18,7 @@ package imports the kernel from this checkout, and runs the package's tests.
 The `consumers` job of `tests.yml` runs it for every package listed in the
 repository variable `CONSUMER_REPOS`; the job is skipped while it is empty, and
 the check is then run by hand, as below. The kernel's source and tests name no
-consumer (AGENTS.md, rule 15); the list lives only in the variable and in this
+consumer (AGENTS.md, rule 16); the list lives only in the variable and in this
 document. The maintainer approved turning the job on (2026-12-01); the value to
 set is in section 5.
 
@@ -46,8 +46,8 @@ The kernel's changelog recorded the switch of default but not the change of regi
 names that came with it, and the consumer job that would have caught it was off.
 Either side can close it:
 
-- the test passes `method="ruled"` to keep the names it expects, or reads the
-  partition names; or
+- the test passes `method="ruled"` to keep the names it expects (until 0.9.9,
+  which removed that mesher), or reads the partition names; or
 - the kernel gives both meshers one set of region names, or maps the old names to
   the new.
 

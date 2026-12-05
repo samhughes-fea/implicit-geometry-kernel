@@ -38,6 +38,7 @@ from implicit_geometry_kernel.blade.shell_graph import (
 from implicit_geometry_kernel.blade.digest import geometry_digest
 from implicit_geometry_kernel.blade.joints import JointAngles, joint_angles, joint_issues
 from implicit_geometry_kernel.blade.foot_bands import FOOT_KINDS, foot_sub_partitions
+from implicit_geometry_kernel.blade.hosts import host_width, resolve_insets
 from implicit_geometry_kernel.blade.skeleton import (
     SectionSkeleton,
     SkeletonCurve,
@@ -148,6 +149,8 @@ __all__ = [
     "JointAngles",
     "joint_angles",
     "foot_sub_partitions",
+    "host_width",
+    "resolve_insets",
     "FOOT_KINDS",
     "joint_issues",
     "run_t",

@@ -24,3 +24,5 @@ that cover an element are its whole laminate, so a layer that runs on through a
 cap is given on the cap host too. Eccentricity is unchanged by extents. Next:
 section walls carrying their extents' layers, and the windIO reader placing the
 arc and thickness half of each layer as an extent under the layer's name.
+
+*Amended by [0031](0031-metric-layer-edges-and-partial-layers.md): metric edges, host widths and layers carried in part.*

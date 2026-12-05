@@ -1,15 +1,18 @@
 # implicit-geometry-kernel
 
 [![tests](https://github.com/samhughes-fea/implicit-geometry-kernel/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/samhughes-fea/implicit-geometry-kernel/actions/workflows/tests.yml)
+[![CodeQL](https://github.com/samhughes-fea/implicit-geometry-kernel/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/samhughes-fea/implicit-geometry-kernel/actions/workflows/codeql.yml)
 [![docs](https://github.com/samhughes-fea/implicit-geometry-kernel/actions/workflows/docs.yml/badge.svg?branch=main)](https://samhughes-fea.github.io/implicit-geometry-kernel/)
-[![release](https://img.shields.io/github/v/tag/samhughes-fea/implicit-geometry-kernel?label=release&sort=semver)](https://github.com/samhughes-fea/implicit-geometry-kernel/tags)
-[![python](https://img.shields.io/badge/python-3.11%20%7C%203.12%20%7C%203.13-blue)](pyproject.toml)
-[![licence](https://img.shields.io/badge/licence-MIT-green)](LICENSE)
+[![docs audit](https://github.com/samhughes-fea/implicit-geometry-kernel/actions/workflows/doc-audit.yml/badge.svg?branch=main)](https://github.com/samhughes-fea/implicit-geometry-kernel/actions/workflows/doc-audit.yml)
+[![release](https://img.shields.io/github/v/tag/samhughes-fea/implicit-geometry-kernel?label=release&sort=semver)](https://github.com/samhughes-fea/implicit-geometry-kernel/releases)
+[![python](https://img.shields.io/python/required-version-toml?tomlFilePath=https://raw.githubusercontent.com/samhughes-fea/implicit-geometry-kernel/main/pyproject.toml)](pyproject.toml)
+[![licence](https://img.shields.io/github/license/samhughes-fea/implicit-geometry-kernel?label=licence)](LICENSE)
+[![Ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)](https://github.com/astral-sh/ruff)
 
 The geometry and discretisation source of truth for blades and wings: from
 parameters to a verified shell mesh, with its errors and derivatives stated.
 
-![IEA 15 MW true-scale close-ups (root → tip)](examples/blade/08_reference_blades/figures/iea15/full_blade/closeups.png)
+![IEA 15 MW true-scale close-ups (root → tip)](examples/blade/08_published_blades/figures/iea15/full_blade/closeups.png)
 
 This kernel is the source of truth for aerofoils, planform, the layout
 catalogue, gauges in metres, members, and span topology. Consuming tools read
@@ -18,15 +21,15 @@ model. It ships the analysis shell mesh (linear and curved) with partition,
 thickness and owning-station data on every element. It does not own
 constitutive plies, stiffness, loads or solvers ([scope](SCOPE.md)).
 
-[Docs site](https://samhughes-fea.github.io/implicit-geometry-kernel/) (manual and API reference) · [Manual](docs/README.md) · [examples](examples/README.md) · [glossary](docs/glossary.md) · [frames](docs/frames/README.md#which-array) · [catalogue WX-Y-Z-NR](docs/blade/concepts/taxonomy.md)
+[Docs site](https://samhughes-fea.github.io/implicit-geometry-kernel/) (manual and API reference) · [Manual](docs/README.md) · [examples](examples/README.md) · [glossary](docs/u/U9_glossary.md) · [frames](docs/u/U7_packages/frames.md#which-array) · [catalogue WX-Y-Z-NR](docs/u/U10_blade_concepts/taxonomy.md)
 
 ## Install
 
 ```bash
 # a release (recommended: pin the tag)
-pip install "implicit-geometry-kernel @ git+https://github.com/samhughes-fea/implicit-geometry-kernel@v0.9.7"
+pip install "implicit-geometry-kernel @ git+https://github.com/samhughes-fea/implicit-geometry-kernel@v0.9.8"
 # with plotting and spline extras
-pip install "implicit-geometry-kernel[plots,splines] @ git+https://github.com/samhughes-fea/implicit-geometry-kernel@v0.9.7"
+pip install "implicit-geometry-kernel[plots,splines] @ git+https://github.com/samhughes-fea/implicit-geometry-kernel@v0.9.8"
 # development, from a clone
 pip install -e ".[dev]"
 # the docs site locally (manual plus API reference)
@@ -115,7 +118,7 @@ A–D, Y is flapwise (`F`) or chord-normal (`CN`), Z is web freeze (`LC` / `LE` 
 (`SYSTEM_TYPE_LAYOUT_KEYS`, the `*-LC-0R` goldens) and **120** enumerated public
 keys (`SYSTEM_TYPE_KEYS` = 40 cores × `{LC,LE,PA}` × `0R`). Other rib counts
 (`4R`, `10R`, …) resolve but are not listed in the 120. Decode:
-[taxonomy](docs/blade/concepts/taxonomy.md). Example
+[taxonomy](docs/u/U10_blade_concepts/taxonomy.md). Example
 [09](examples/blade/09_blade_concepts/) lofts **18** of those tokens on one
 made-up planform, including the `5D-F-PA-10R` cutaway below (five flapwise webs,
 box cap, pitch-axis freeze, ten ribs; suction skin omitted).
@@ -148,7 +151,7 @@ Three **products**. Loft wraps them in `SectionCut`; a station returns `SectionG
 
 Loft extras (oracles, not a fourth product): `oml_polyline` / `oml_sdf` / `wall_mid_sdf` / `wall_meta`.
 
-Names that look similar but are different layers: [glossary](docs/glossary.md#lookalikes)
+Names that look similar but are different layers: [glossary](docs/u/U9_glossary.md#lookalikes)
 (`ShearWeb` / `WebWall`; `CellPolygon` / `CellWallLoop`; `SectionCut` /
 `SectionGeometryResult`; solids on `cut.walls` versus `shell_graph` partitions).
 
@@ -192,7 +195,7 @@ See [ARCHITECTURE](ARCHITECTURE.md) for how the packages fit together,
 [SCOPE](SCOPE.md) for what belongs in the kernel, [AGENTS](AGENTS.md) for
 the repository rules, [decision records](docs/decisions/README.md) for past
 choices, [CONTRIBUTING](CONTRIBUTING.md) for every check CI runs, and
-[API stability](docs/conventions/api/STABILITY.md) for what counts as public.
+[API stability](docs/u/U5_stability.md) for what counts as public.
 To cite the kernel, use [CITATION.cff](CITATION.cff) (GitHub's "Cite this
 repository" button).
 

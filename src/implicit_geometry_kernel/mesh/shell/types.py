@@ -158,8 +158,8 @@ class ShellMesh:
     geometry_digest: str = ""
     """SHA-256 of the blade geometry at :attr:`stations` (:func:`~implicit_geometry_kernel.blade.digest.geometry_digest`); empty if unknown."""
     side: tuple[str, ...] = ()
-    """Skin side of each element: ``suction_surface`` or ``pressure_surface`` on the
-    skin, ``""`` on webs, ribs and the tip closure. Empty from the ruled-strip mesher."""
+    """The skin side of each element, ``suction_surface`` or ``pressure_surface`` on
+    the skin and ``""`` on webs, ribs and the tip closure. Empty from the ruled-strip mesher."""
 
     @property
     def quads(self) -> tuple[int, ...]:

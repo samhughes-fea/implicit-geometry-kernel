@@ -5,7 +5,7 @@ Part of :mod:`implicit_geometry_kernel.mesh.shell.shell_mesh`, split out of it i
 from __future__ import annotations
 
 from dataclasses import replace
-from typing import Any, Collection, Mapping, Sequence
+from typing import Any, Mapping, Sequence
 
 import numpy as np
 
@@ -14,13 +14,11 @@ from implicit_geometry_kernel.blade.topology import (
     section_cut_near,
 )
 from implicit_geometry_kernel.blade.topology.map_walk import (
-    _skin_mid_loop, te_face_open, te_wrap_for_mesh,
+    _skin_mid_loop,
 )
-from implicit_geometry_kernel.blade.topology.ribs import _template_from_cut
-from implicit_geometry_kernel.blade.topology.sizing import EPS_OVER_C, edge_measure
+from implicit_geometry_kernel.blade.topology.sizing import EPS_OVER_C
 from implicit_geometry_kernel.mesh.shell.stations import (
     _anchor_stations,
-    _target_edge,
     _unique_z,
 )
 from implicit_geometry_kernel.mesh.shell.spanwise import (
@@ -53,44 +51,6 @@ def _stacked_shell(geo, zs: Sequence[float]):
     splits = split_at_arc(skin, fractions) if fractions.size else np.zeros((len(zs), 0, 3), float)
     le, te, le_sag, te_sag, budget = _span_edges(geo, zs)
     return skin, webs, splits, le, te, le_sag, te_sag, budget
-
-
-def _shared_count_gap(tmpls) -> list[int]:
-    """Bays where a region present on both stations changes its node count by more than two."""
-    gaps = []
-    for i in range(len(tmpls) - 1):
-        a = {b.name: int(b.n) for b in (*tmpls[i].loop, *tmpls[i].webs)}
-        b = {b.name: int(b.n) for b in (*tmpls[i + 1].loop, *tmpls[i + 1].webs)}
-        if any(abs(a[name] - b[name]) > 2 for name in set(a) & set(b)):
-            gaps.append(i)
-    return gaps
-
-
-def _station_kind(geo, z: float, inserted: Mapping[float, str], explicit: bool) -> str:
-    """Anchor kind of a kept station. Inserted stations keep the reason they were added."""
-    key = round(float(z), 9)
-    if key in inserted:
-        return inserted[key]
-    z0, z1 = float(geo.stations[0].z), float(geo.stations[-1].z)
-    if abs(z - z0) <= 1e-8:
-        return "root"
-    if abs(z - z1) <= 1e-8 or abs(z - float(geo.tip_closure_z)) <= 1e-8:
-        return "tip"
-    for member in geo.transverse:
-        if abs(float(member.z) - z) <= 1e-8:
-            return "rib"
-    for web in getattr(geo.region_graph, "webs", ()) or ():
-        for end in (getattr(web, "z0", None), getattr(web, "z1", None)):
-            if end is not None and abs(float(end) - z) <= 1e-8:
-                return "web_end"
-    for stringer in getattr(geo, "stringers", ()) or ():
-        extent = getattr(stringer, "extent", None)
-        if extent is not None and any(abs(float(end) - z) <= 1e-8 for end in extent):
-            return "stringer"
-    for drop in getattr(geo, "ply_drops", ()) or ():
-        if any(abs(float(end) - z) <= 1e-8 for end in (drop.z0, drop.z1)):
-            return "ply_drop"
-    return "caller" if explicit else "grade"
 
 
 def _nearest_key(keys: Mapping[tuple[str, str], np.ndarray], xyz: np.ndarray) -> np.ndarray | None:
@@ -301,63 +261,6 @@ def _section_projector(geo, web_names: set[str]):
         return out
 
     return project, loop_at
-
-
-def _edge_sagitta(geo, nodes: np.ndarray, origins: Sequence[str], zs: Sequence[float],
-                  elements, surface: Sequence[str], span=None) -> dict:
-    """Chord sagitta of each station edge, and span sagitta of the LE and TE rulings.
-
-    A station edge's sagitta is the distance from its chord to the shell midline.
-    A spanwise ruling's sagitta is the bow of the leading or trailing edge.
-    """
-    sag: dict[tuple[int, int], float] = {}
-    chord: dict[float, list[tuple[tuple[int, int], np.ndarray]]] = {}
-    cuts = getattr(geo, "_mesh_z_cuts", {}) or {}
-    seen: set[tuple[int, int]] = set()
-    for element, surf in zip(elements, surface):
-        if surf not in ("skin", "web"):
-            continue
-        for a, b in zip(element, element[1:] + element[:1]):
-            if origins[a] != "station" or origins[b] != "station":
-                continue
-            if abs(float(nodes[a, 2]) - float(nodes[b, 2])) > 1e-9:
-                continue
-            key = (a, b) if a < b else (b, a)
-            if key in seen:
-                continue
-            seen.add(key)
-            if surf != "skin":
-                sag[key] = 0.0
-                continue
-            mid = 0.5 * (nodes[a] + nodes[b])
-            chord.setdefault(round(float(mid[2]), 9), []).append((key, mid))
-    for zkey, group in chord.items():
-        mids = np.stack([mid for _key, mid in group])
-        cut = cuts.get(zkey)
-        loop = None if cut is None else _skin_mid_loop(cut.shell_graph(), float(mids[0, 2]))
-        on = mids if loop is None or len(loop) < 2 else _closest_on_loop_many(loop, mids)
-        for (key, mid), hit in zip(group, on):
-            sag[key] = float(np.linalg.norm(mid - hit))
-    if span is None:
-        le_p, te_p, le_s, te_s, _budget = _span_edges(geo, zs)
-    else:
-        le_p, te_p, le_s, te_s = span
-    if len(zs) > 1:
-        za = np.asarray(zs[:-1], float)
-        zb = np.asarray(zs[1:], float)
-        query_z = np.concatenate([za, zb, za, zb])
-        query_xy = np.concatenate([le_p[:-1], le_p[1:], te_p[:-1], te_p[1:]])
-        ids = _nearest_stations(nodes, origins, query_z, query_xy)
-        n = len(za)
-        pairs = ((ids[:n], ids[n:2 * n], le_s), (ids[2 * n:3 * n], ids[3 * n:], te_s))
-        for left, right, value in pairs:
-            for i in range(n):
-                a, b = int(left[i]), int(right[i])
-                if a < 0 or b < 0 or a == b:
-                    continue
-                key = (a, b) if a < b else (b, a)
-                sag[key] = float(value[i])
-    return sag
 
 
 def _nearest_stations(nodes: np.ndarray, origins: Sequence[str], zs, targets) -> np.ndarray:
@@ -1010,18 +913,6 @@ def _placed_cuts(geo, zs: Sequence[float]):
     return cuts, tuple(keys)
 
 
-def _branch_names(tmpl) -> tuple[str, ...]:
-    return tuple(branch.name for branch in tmpl.loop) + tuple(web.name for web in tmpl.webs)
-
-
-def _pin_station_skin_ends(smp: dict, tmpl) -> dict:
-    """Share adjacent skin endpoints after place/lerp (BG-049)."""
-    from implicit_geometry_kernel.blade.topology.map import _share_adjacent_skin_ends
-
-    _share_adjacent_skin_ends(smp, tmpl)
-    return smp
-
-
 def _place_polylines(samples: Mapping[str, np.ndarray], rep, cut) -> dict[str, np.ndarray]:
     """Carry the representative's region polylines onto ``cut``'s placement."""
     from implicit_geometry_kernel.blade.loft.span_place import place_chord_normal, to_chord_normal
@@ -1060,78 +951,6 @@ def _lerp_polylines(left_samples, right_samples, left, right, cut, weight: float
     return out
 
 
-def _station_wrap(cut, z: float, h: float | None, h_over_c: float | None, geo) -> bool:
-    skin = _skin_mid_loop(cut.shell_graph(), float(z))
-    if h is None and h_over_c is None:
-        return te_face_open(cut, skin)
-    return te_wrap_for_mesh(cut, skin, _target_edge(geo, float(z), h, h_over_c))
-
-
-def _template_at(geo, cut, z: float, n_chord: int, h: float | None, h_over_c: float | None, donor=None):
-    wrap = _station_wrap(cut, z, h, h_over_c, geo)
-    donor_wrap = any(branch.wrap for branch in donor.loop) if donor is not None else None
-    if donor is not None and donor_wrap == bool(wrap):
-        return replace(donor, z=float(z))
-    sources = getattr(cut, "_wall_sources", None)
-    if sources is not None and (not cut.walls or len(np.asarray(cut.walls[0].points)) == 0):
-        cut = _lerp_cut(geo, sources[0], sources[1], float(z), float(sources[2]), place_walls=True)
-    return _template_from_cut(geo.region_graph, cut, z, n_chord, te_blunt=wrap)
-
-
-def _ring_params(ring: np.ndarray, pts: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-    """Arc parameter and distance of each point's nearest point on the closed ``ring``.
-
-    Returns ``(s, dist, cum)``: ``s`` is in ``[0, L)``, ``cum`` the ring's
-    cumulative arc length with the closing edge (``cum[-1] = L``).
-    """
-    closed = np.vstack([ring, ring[:1]])
-    a, ab = closed[:-1], np.diff(closed, axis=0)
-    seg = np.linalg.norm(ab, axis=1)
-    cum = np.concatenate([[0.0], np.cumsum(seg)])
-    dd = np.maximum(np.einsum("ij,ij->i", ab, ab), 1e-300)
-    rel = pts[:, None, :] - a[None, :, :]
-    t = np.clip(np.einsum("kij,ij->ki", rel, ab) / dd, 0.0, 1.0)
-    foot = a[None, :, :] + t[:, :, None] * ab[None, :, :]
-    dist = np.linalg.norm(foot - pts[:, None, :], axis=2)
-    j = np.argmin(dist, axis=1)
-    k = np.arange(len(pts))
-    s = cum[j] + t[k, j] * seg[j]
-    return np.mod(s, cum[-1]), dist[k, j], cum
-
-
-def _ring_at(ring: np.ndarray, cum: np.ndarray, s: np.ndarray) -> np.ndarray:
-    """Points of the closed ``ring`` at arc parameters ``s`` (taken modulo its length)."""
-    closed = np.vstack([ring, ring[:1]])
-    s = np.mod(s, cum[-1])
-    j = np.clip(np.searchsorted(cum, s, side="right") - 1, 0, len(closed) - 2)
-    seg = np.maximum(cum[j + 1] - cum[j], 1e-300)
-    u = ((s - cum[j]) / seg)[:, None]
-    return closed[j] + u * (closed[j + 1] - closed[j])
-
-
-def _ring_span(ring: np.ndarray, pts: np.ndarray, chord: float):
-    """Where the open run ``pts`` lies on the closed ``ring``: ``(s, span, cum)`` or ``None``.
-
-    ``s`` is each point's arc parameter, ``span`` the signed arc from the first
-    point to the last (negative when the run goes against the ring), ``cum``
-    the ring's cumulative arc length. ``None`` when an end is off the ring by
-    more than ``1e-6 c``, or any point by more than ``0.02 c``.
-    """
-    if len(ring) < 3 or len(pts) < 2:
-        return None
-    s, dist, cum = _ring_params(ring, pts)
-    if dist[0] > 1e-6 * chord or dist[-1] > 1e-6 * chord or float(dist.max()) > 2e-2 * chord:
-        return None
-    length = float(cum[-1])
-    span = (s[-1] - s[0]) % length
-    probe = (s[len(s) // 2] - s[0]) % length if len(s) > 2 else 0.5 * span
-    if probe > span:  # the run goes against the ring's direction
-        span -= length
-    if abs(span) <= 1e-15:
-        return None
-    return s, span, cum
-
-
 def _station_ring(cut) -> np.ndarray:
     try:
         return np.asarray(_skin_mid_loop(cut.shell_graph(), float(cut.z)), float)
@@ -1139,123 +958,3 @@ def _station_ring(cut) -> np.ndarray:
         return np.zeros((0, 3))
 
 
-def _cut_chord(cut) -> float:
-    return max(float(getattr(cut, "chord", 0.0) or 0.0), 1e-9)
-
-
-def _snap_skin_to_ring(smp: dict, tmpl, ring: np.ndarray, chord: float) -> None:
-    """Move each skin region's interior nodes onto the station's skin mid ring (BG-065).
-
-    Each interior node goes to the ring point at the same arc fraction between
-    the region's end keys; the ends, shared with the neighbours, are kept. A
-    region whose ends are not on the ring is left as it is (:func:`_ring_span`).
-    """
-    ring = np.asarray(ring, float)
-    for branch in tmpl.loop:
-        pts = smp.get(branch.name)
-        if pts is None or len(pts) < 3:
-            continue
-        pts = np.asarray(pts, float)
-        found = _ring_span(ring, pts, chord)
-        if found is None:
-            continue
-        s, span, cum = found
-        step = np.linalg.norm(np.diff(pts, axis=0), axis=1)
-        frac = np.concatenate([[0.0], np.cumsum(step)])
-        if frac[-1] <= 1e-15:
-            continue
-        frac /= frac[-1]
-        out = pts.copy()
-        out[1:-1] = _ring_at(ring, cum, s[0] + frac[1:-1] * span)
-        smp[branch.name] = out
-
-
-def _ring_walks(smp: Mapping[str, np.ndarray], tmpl, ring: np.ndarray, chord: float) -> dict:
-    """``smp`` with each skin region replaced by the mid ring's own vertices between its ends (BG-065).
-
-    The ruled mesher samples a region at ``n_chord`` nodes. Sizing and
-    re-arcing that coarse polyline put the sized nodes on its chords, inside
-    the ring by up to its sagitta at every ``h``, and measured the curvature
-    of the chords, not of the ring. The walk has the ring's length and
-    curvature; webs and regions off the ring are kept.
-    """
-    out = dict(smp)
-    ring = np.asarray(ring, float)
-    for branch in tmpl.loop:
-        pts = smp.get(branch.name)
-        if pts is None or len(pts) < 2:
-            continue
-        pts = np.asarray(pts, float)
-        found = _ring_span(ring, pts, chord)
-        if found is None:
-            continue
-        s, span, cum = found
-        a, b = (s[0], s[0] + span) if span > 0 else (s[0] + span, s[0])
-        verts = cum[:-1]
-        inner = np.concatenate([verts[(verts > a) & (verts < b)], verts[(verts + cum[-1] > a) & (verts + cum[-1] < b)] + cum[-1]])
-        inner = np.sort(inner)
-        if span < 0:
-            inner = inner[::-1]
-        keep = np.abs(inner - s[0]) > 1e-12 * chord
-        keep &= np.abs(inner - (s[0] + span)) > 1e-12 * chord
-        walk = _ring_at(ring, cum, inner[keep])
-        out[branch.name] = np.vstack([pts[:1], walk, pts[-1:]])
-    return out
-
-
-def _snap_stations(cuts, smps, tmpls) -> None:
-    """:func:`_snap_skin_to_ring` at every station, on that station's own cut."""
-    for cut, smp, tmpl in zip(cuts, smps, tmpls):
-        _snap_skin_to_ring(smp, tmpl, _station_ring(cut), _cut_chord(cut))
-
-
-def _resample_counts(smps: list, tmpls, sizing: Sequence[tuple[float, float]] | None = None,
-                     uniform: Collection[str] = ()) -> None:
-    """Stations that share a node count are resampled by one interpolation.
-
-    A sized branch is always re-arced even when the vertex count already
-    matches: the first sample may have bunched TE spacing. With ``sizing``
-    (one ``(h, chord)`` per station), a sized skin region not named in
-    ``uniform`` is placed at equal steps of its graded edge measure
-    (:func:`edge_measure`), the rule its count came from, so the short
-    edges sit where the curvature is (#175). Webs and ``uniform`` regions
-    are re-arced at equal arc steps.
-    """
-    from implicit_geometry_kernel.blade.loft.span_place import resample_open_many
-
-    groups: dict[tuple, list] = {}
-    for i, (smp, tmpl) in enumerate(zip(smps, tmpls)):
-        loop = {b.name for b in tmpl.loop}
-        for branch in (*tmpl.loop, *tmpl.webs):
-            pts = smp.get(branch.name)
-            if pts is None:
-                continue
-            count = int(branch.n)
-            sized = bool(getattr(branch, "sized", False))
-            if len(pts) == count and not sized:
-                continue
-            if sized and sizing is not None and branch.name in loop and branch.name not in uniform:
-                h, chord = sizing[i]
-                smps[i][branch.name] = _resample_graded(np.asarray(pts, float), count, h, chord)
-                continue
-            bunch = (not sized) and str(branch.name).startswith("te_")
-            groups.setdefault((count, bunch, len(pts), pts.shape[-1]), []).append((i, branch.name, pts))
-    for (count, bunch, _length, _dim), items in groups.items():
-        stack = np.stack([np.asarray(pts, float) for _i, _name, pts in items])
-        resampled = resample_open_many(stack, count, bunch=bunch)
-        for row, (i, name, _pts) in enumerate(items):
-            smps[i][name] = resampled[row]
-
-
-def _resample_graded(pts: np.ndarray, count: int, h: float, chord: float) -> np.ndarray:
-    """``count`` points on ``pts`` at equal steps of its graded edge measure. Endpoints are kept."""
-    count = max(int(count), 2)
-    seg = np.linalg.norm(np.diff(pts, axis=0), axis=1)
-    s = np.concatenate([[0.0], np.cumsum(seg)])
-    w = edge_measure(pts, h, chord)
-    if len(pts) < 2 or not w[-1] > 0.0 or not s[-1] > 0.0:
-        return np.repeat(pts[:1], count, axis=0) if len(pts) else pts
-    at = np.interp(np.linspace(0.0, float(w[-1]), count), w, s)
-    out = np.column_stack([np.interp(at, s, pts[:, d]) for d in range(pts.shape[1])])
-    out[0], out[-1] = pts[0], pts[-1]
-    return out

@@ -40,12 +40,12 @@ SLOW = {
 
 
 def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
-    # Tests that need the private reference-blades catalogue carry a skipif whose
-    # reason names it. Mark them ``reference`` so ``pytest -m reference`` selects them.
+    # Tests that need the private blade data carry a skipif whose
+    # reason names it. Mark them ``private_data`` so ``pytest -m private_data`` selects them.
     for item in items:
         if item.nodeid.split("[")[0] in SLOW:
             item.add_marker(pytest.mark.slow)
         for mark in item.iter_markers("skipif"):
-            if "catalogue" in str(mark.kwargs.get("reason", "")):
-                item.add_marker(pytest.mark.reference)
+            if "private blade data" in str(mark.kwargs.get("reason", "")):
+                item.add_marker(pytest.mark.private_data)
                 break

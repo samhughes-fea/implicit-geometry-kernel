@@ -87,7 +87,7 @@ def test_two_foot_webs_lie_on_the_line_through_their_oml_feet():
             n = np.array([-d[1], d[0]]) / np.linalg.norm(d)
             P = np.asarray(web.points, float)[:, :2]
             assert np.abs((P - a) @ n).max() < 1e-9, (z, web.name)
-    assert "web" in set(shell_mesh(geo, None, h=0.1).surface)
+    assert "web" in set(shell_mesh(geo, h=0.1).surface)
 
 
 def test_each_side_keeps_its_own_cap_window():
@@ -109,7 +109,7 @@ def test_each_side_keeps_its_own_cap_window():
             # mid-plane, so the chord fractions sit within a wall thickness (0.1 % of chord here)
             assert got[side][0] == pytest.approx(lo, abs=2e-3), (z, side)
             assert got[side][1] == pytest.approx(hi, abs=2e-3), (z, side)
-    parts = Counter(shell_mesh(geo, None, h=0.1).partition)
+    parts = Counter(shell_mesh(geo, h=0.1).partition)
     assert any("cap" in p for p in parts)
 
 
@@ -201,7 +201,7 @@ def test_windio_cap_windows_per_side_leave_out_a_band_round_the_le():
 def test_a_single_cell_tip_still_gets_its_tip_closure():
     # no webs at the tip and a coarse h: the loop alone must close on enough nodes
     geo = _oml()
-    mesh = shell_mesh(geo, None, h=5.0)
+    mesh = shell_mesh(geo, h=5.0)
     tips = [e for e, s in zip(mesh.elements, mesh.surface) if s == "tip_closure"]
     assert tips
     ring = {k for e in tips for k in e}
@@ -284,7 +284,7 @@ def test_a_partial_span_web_starts_and_ends_on_mesh_stations():
         region_graph=WallRegionGraph.from_windio_structure(structure, z_of_s, geo=oml))
     ends = (0.21 * 3.0, 0.83 * 3.0)  # neither is a multiple of h
     assert geo.forced_stations() == pytest.approx(ends)
-    mesh = shell_mesh(geo, None, h=0.25)
+    mesh = shell_mesh(geo, h=0.25)
     ids = sorted({k for e, s in zip(mesh.elements, mesh.surface) if s == "web" for k in e})
     z = mesh.nodes[ids][:, 2]
     assert z.min() == pytest.approx(ends[0], abs=1e-9)

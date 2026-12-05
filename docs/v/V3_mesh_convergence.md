@@ -23,8 +23,9 @@ It is meshed at $h$ = 0.12, 0.08, 0.05 and 0.03 m by both shell meshers:
 - **partition** (`method="partition"`), the (t, z) mesher of decision 0015, which
   `shell_mesh(geo, h=...)` uses by default;
 - **ruled** (`method="ruled"`), the ruled-strip mesher, which `shell_mesh(geo)` with
-  no size uses, and so does any mesh sized by `n_span`, `h_over_c`, `region_h` or
-  `refine`.
+  no size used, as did any mesh sized by `n_span`, `h_over_c`, `region_h` or
+  `refine`. It was deprecated in 0.9.7 and removed in 0.9.9. Its rows below are
+  the 0.9.7 record; the example and Figure V3.1 now run the partition mesher only.
 
 The measures are:
 
@@ -85,7 +86,7 @@ Both meshers keep every hard invariant (R9.14) at every size.
   $h$ is shorter. The volume error falls with $h$.
 - **Ruled.** Station nodes lie on the mid ring to round-off and the chord-to-arc
   height is $0.84\varepsilon$: the nose is sized by the sagitta edge at every $h$
-  tried. Before [BG-065](../blade/bug_log.md#bg-065) was fixed its nose nodes lay
+  tried. Before [BG-065](../d/D7_bug_log/blade.md#bg-065) was fixed its nose nodes lay
   up to 1.74 mm (0.12 % of the root chord) inside the ring, the height was
   $1.31\varepsilon$ at every size and the volume error stalled at
   $-3.5\times10^{-3}$. The volume error now falls to $-2.3\times10^{-3}$ but more
@@ -93,13 +94,13 @@ Both meshers keep every hard invariant (R9.14) at every size.
   blended cuts, not on the section at each $z$.
 
 ```{figure} ../../examples/blade/21_mesh_refinement/figures/mesh_refinement.png
-:alt: Left, element count against target edge for both meshers; centre, largest chord-to-arc height over epsilon, at or below 1 for both meshers; right, distance of the root station nodes from the skin mid ring, at round-off for both meshers
+:alt: Left, element count against target edge; centre, largest chord-to-arc height over epsilon, at or below 1; right, distance of the root station nodes from the skin mid ring, at round-off
 :width: 100%
 
 **Figure V3.1.** Left: element count. Centre: the realised (R9.4) at the root, rib
 and tip stations. Right: the root station's nodes at $h = 0.08$ m, distance from
-the skin mid ring against distance from the leading edge (both meshers' nodes are on
-the ring and plotted at the axis floor). Drawn by
+the skin mid ring against distance from the leading edge (the nodes are on the ring
+and plotted at the axis floor). Partition mesher only since 0.9.9. Drawn by
 `examples/blade/21_mesh_refinement/mesh_refinement.py`.
 ```
 
@@ -114,12 +115,12 @@ the ring and plotted at the axis floor). Drawn by
 
 - **`sheet_intersection`** reported 347 crossings of the two trailing-edge sheets on
   the ruled mesh, none real, and never ran on a partition mesh
-  ([BG-063](../blade/bug_log.md#bg-063)). It now tests crossings exactly (an edge of
+  ([BG-063](../d/D7_bug_log/blade.md#bg-063)). It now tests crossings exactly (an edge of
   one triangle through the interior of the other) and pairs the trailing-edge
   sheets by partition, so it runs on both meshers and finds nothing on either.
 - **`mid_surface_fold`** flagged every bay of the trailing-edge ridge, 76 hits at a
   dihedral of about $180° - \beta$ ($\beta \approx 24°$, the NACA 2418 wedge angle):
-  a corner of the geometry ([BG-064](../blade/bug_log.md#bg-064)). The ridge is now
+  a corner of the geometry ([BG-064](../d/D7_bug_log/blade.md#bg-064)). The ridge is now
   skipped; a fold anywhere else is still flagged.
 - **`edge_over_target`** flags six rib triangle edges of the partition mesh at 1.5
   to 2.05 times the target edge: the fill joins ring nodes the skin placed, so its
@@ -190,10 +191,9 @@ the condition bound is advice, not a gate.
    improves with refinement.
 2. The partition mesher meets (R9.4): its nodes are on the mid-surface and its
    chords within $\varepsilon$. Its volume error falls with $h$.
-3. The ruled mesher, which `shell_mesh(geo)` uses by default, meets it too since
-   BG-065 was fixed: its station nodes are on the mid ring and its chords within
-   $\varepsilon$. Its volume error falls more slowly than the partition mesher's,
-   so a consumer that needs a converged geometry should still mesh with `h`.
+3. The ruled mesher met it too once BG-065 was fixed, with a volume error that fell
+   more slowly than the partition mesher's. It was removed in 0.9.9, so every mesh
+   is now the partition mesher's, sized by `h`.
 4. The health detectors report nothing false on a clean mesh since BG-063 and
    BG-064 were fixed.
 5. No element of any mesh folds, linear or curved (R9.21). The weakest are the

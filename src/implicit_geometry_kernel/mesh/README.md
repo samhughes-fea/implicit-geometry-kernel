@@ -31,4 +31,4 @@ Prefer the subpackages above. Flat module paths (`mesh.shell_mesh`, `mesh.vtk`,
 `mesh.polygon`, `mesh.delaunay`, `mesh.polygon_voronoi`) were removed; use
 `from implicit_geometry_kernel.mesh import shell_mesh, write_vtk, …` or
 `mesh.shell` / `mesh.export` / `mesh.fill`. `run_mesh_health` flags only; the engineer judges the dump. See the
-[glossary](../../../docs/glossary.md) for registry codes.
+[glossary](../../../docs/u/U9_glossary.md) for registry codes.

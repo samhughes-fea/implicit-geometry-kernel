@@ -1,6 +1,6 @@
 """Characterization of parked Pass 2 gaps. Does not close them.
 
-Numbers here are the inventory in ``docs/section/reports/MERGED_SHELL_GAPS.md``.
+Numbers here are the inventory in ``docs/internal/section/reports/MERGED_SHELL_GAPS.md``.
 Loft from ``shell_graph``; snap with ``wall_mid_sdf`` (signed SDF of the
 skin loop). Partition vertices lie on that loop.
 """
@@ -30,8 +30,8 @@ def _geo():
 
 
 def _catalogue():
-    env = os.environ.get("REFERENCE_BLADES_DIR")
-    roots = ([Path(env)] if env else []) + [ROOT / "reference_blades", ROOT.parent / "reference-blades"]
+    env = os.environ.get("PRIVATE_DATA_DIR")
+    roots = ([Path(env)] if env else []) + [ROOT / "private_data"]
     for path in roots:
         if (path / "wind" / "iea3.4_iea10" / "IEA-10-198-RWT.yaml").is_file() or (
             path / "iea3.4_iea10" / "IEA-10-198-RWT.yaml"
@@ -167,11 +167,11 @@ def test_g6_web_foot_vs_stacked_loop():
     assert len(gaps) == 4
 
 
-@pytest.mark.skipif(_catalogue() is None, reason="reference-blades catalogue not cloned")
+@pytest.mark.skipif(_catalogue() is None, reason="private blade data not cloned")
 def test_g6_iea10_tip_section_at_builds_or_drops_web():
     import runpy
 
-    ns = runpy.run_path(str(ROOT / "examples" / "blade" / "08_reference_blades" / "reference_blades.py"))
+    ns = runpy.run_path(str(ROOT / "examples" / "blade" / "08_published_blades" / "published_blades.py"))
     _name, geo, _ = ns["load_windio"](_catalogue_yaml("iea3.4_iea10/IEA-10-198-RWT.yaml"))
     z_tip = float(geo.stations[-1].z)
     cut = geo.section_at(z_tip)
@@ -210,7 +210,7 @@ def test_g8_windio_reader_places_web_feet_on_sections():
     assert "cap_windows=(cap_windows if not web_positions else None)" not in src
 
 
-@pytest.mark.skipif(_catalogue() is None, reason="reference-blades catalogue not cloned")
+@pytest.mark.skipif(_catalogue() is None, reason="private blade data not cloned")
 def test_g8_iea10_web_positions_from_yaml_anchors():
     import yaml
 

@@ -26,8 +26,8 @@ cut 1.0.0 while the public API is still being worked out. Kernel PRs:
 
 | Id | What | State |
 |----|------|-------|
-| K1 | 0.9.0 release notes, `docs/MIGRATING.md`, 0.2 compat check | Done (#52, 0.9.1) |
-| K2 | Reference-catalogue tests (`-m reference`), stable cap names at family-C stations, `pyyaml` in `[dev]` | Done (#52, 0.9.1) |
+| K1 | 0.9.0 release notes, `docs/u/U5_stability/migrating.md`, 0.2 compat check | Done (#52, 0.9.1) |
+| K2 | Private-data tests (`-m reference`), stable cap names at family-C stations, `pyyaml` in `[dev]` | Done (#52, 0.9.1) |
 | K3 | No consumer names in the public repo; report renamed `SHELL_FE_REPLACEMENT_GAPS.md` | Done (#52, 0.9.1) |
 | K4 | Pinned `ruff`/`mypy`, weekly `tool-drift` workflow | Done (#52, 0.9.1) |
 | K6 | Tip closure on every blade: closes the skin shell at z/L = 1 with the polygon mesher, skin partition; `nR` counts interior ribs only | Done (#54, 0.9.2) |
@@ -42,6 +42,7 @@ cut 1.0.0 while the public API is still being worked out. Kernel PRs:
 | 0.9.6 | SG-033 flapwise twist limit, SG-034 key-point LE/TE under twist, SG-018 re-check, SG-035 web feet built on the skin (no snaps), SG-037 OML offset, flat mesh shims removed (#146), plus everything merged since 0.9.5 (partition mesher defaults, PCHIP, sub-partitions, skeleton, curved mesh, decision 0020) | Released by the release PR (`chore(release): prepare 0.9.6`); tag `v0.9.6` made by `release.yml` on merge. Consumers then move their kernel pins from commit SHAs to `v0.9.6` |
 | 0.9.7 | Hygiene audit of 2026-12-03: private-name test hashed (#154), naming conventions and decision 0022 (#158), dead private code and helper shims removed (#159), ruled-strip mesher, `pivot_fraction`, `pitch_fraction` and root strip exports deprecated for removal in 0.9.8 (#160), plus the tensor-maths programme (#148 to #157) | Released by the release PR (`chore(release): prepare 0.9.7`); tag `v0.9.7` made by `release.yml` on merge. Next: 0.9.8 removes everything deprecated for it |
 | 0.9.8 | Removals announced in 0.9.7: PR 1 `pivot_fraction`, `pitch_fraction`, the SG-041 0.5c fallback, `TransverseMember("tip_closure")`, root topology and strip imports, `node_frame` default orient to `"mesh"`. BG-066 fixed (a web's span window is part of the section). Then rename the remaining `pivot_fraction` names (NAMING.md) with warnings until 0.9.9 | Released by the release PR (`chore(release): prepare 0.9.8`); tag `v0.9.8` made by `release.yml` on merge. PR 1 merged (#163); BG-066 fixed (#173); the remaining `pivot_fraction` names renamed to `pitch_axis`, warning until 0.9.9 (#183). The ruled-strip mesher's removal (#171, closed, branch kept) moved to 0.9.9 by the maintainer (2026-12-03) so a consumer that needs partial-span webs can move to the partition mesher first; reopen it once that consumer has moved |
+| 0.9.9 | Removals and default flips announced in 0.9.7 and 0.9.8: the ruled-strip mesher with `n_span`/`h_over_c`/`region_h`/`refine` sizing (`h` required) and `mesh.gmsh.mesh_shell`/`write_shell_msh` (clears D3); the old pitch-axis names (`pivot_fraction`, `pitch_fraction_of_chord_from_le`, `PIVOT_FRACTION_DEFAULT`); `reference_axis_frames` default `frame="rmf"`; aerofoil `spacing="cosine"` default | In progress: ruled-strip mesher removal (reopens #171 on current main) |
 | Manual | Docs as U, R, V, D manuals (issue #90): PR 1 restructure, R0 notation and bibliography, R1 frames; then R2–R3, R4–R6, R7–R10, V, U, D. Plan: issue #90 | PR 1 merged (#91); PR 2 (R2 aerofoils, R3 span laws) merged (#115); PR 3 (R4 SDF and CSG, R5 section layout, R6 mid-surfaces and cells) merged; PR 4 (R7 properties, R8 loft and members, R9 shell mesh, R10 feasibility) merged (#123); IN-001, BG-058 to BG-061 and SG-038 to SG-041 logged from it, fixed in a separate PR (#124); PR 5 (V1 to V6) merged (#131), BG-063 to BG-065 logged from it and fixed in a separate PR (ruled mesher on the mid ring, exact sheet test, TE ridge not a fold); PR 6 (U0, U1, U4 defaults and errors, U6, choose a shell mesher) merged (#134); PR 7 (D1 traced call, D3 testing, D7 bug index, D9 feature log, D10 tracker) merged (#136). CF-004 fixed in #93. BG-055 to BG-057 logged from R2–R3, fixed in #118. SD-001 to SD-004 logged from R4, fixed in a separate PR (#122) |
 | L1 | Decisions 0014 (smooth authored laws, PCHIP with a station-density check, t = f(s, z)), 0015 (partition mesher), 0016 (property-only sub-partitions), 0017 (analytic surface derivatives); issues #95, #96, #97, #98 | Done (#99) |
 | L2 | `PchipLaw` and `span_interp="pchip"` (opt-in), leave-one-out station-density check that refuses or flags under-sampled inputs (#95) | Done (#100) |
@@ -96,7 +97,7 @@ that curve rather than duplicate it.
 |----|------|-------|
 | D1 | Element Jacobian quality (idea 4): scaled Jacobian and condition number of the target-normalised Jacobian (R9.21) for 3-node, 4-node and polygon elements and the curved 6- and 8-node elements; `element_quality` columns, rollup, strict gate (`check_shell_mesh`, new `check_quadratic_shell_mesh`, `quadratic_shell_mesh(strict=True)`), fuzzer, benchmark row, V3 thresholds | Done (#177) |
 | D2 | Partition mesher's rib and tip triangles at the leading edge: linear scaled Jacobian 0.35 (Verdict acceptable 0.5), and 0.03 when curved. The nose skin nodes sit at the sagitta edge, far closer than the fill's interior spacing h, so the fill makes flat ears of three consecutive nose nodes (V3 3.4); the ruled fill keeps 0.57. Grade the fill's interior points to the boundary spacing | Done: the fill grades its seeds from dense ring nodes; worst triangle 0.52 to 0.58, linear and curved (V3 3.4) |
-| D3 | The curved gate on ruled-strip meshes: on a 5D-F-LE-0R NACA 0012 blade (root 1.31 m, taper 0.5, length 2 m, h = 0.38 m, `method="ruled"`) four 8-node cap quads turn inside out (scaled Jacobian -0.996): their corners sit off the cap patch's t, so `quadratic_shell_mesh` puts mid-side nodes up to 0.10 m away. The partition mesh of the same blade passes. Goes away with the ruled mesher in 0.9.9; until then the fuzzer runs the curved gate on partition meshes only | Open (goes with ruled removal) |
+| D3 | The curved gate on ruled-strip meshes: on a 5D-F-LE-0R NACA 0012 blade (root 1.31 m, taper 0.5, length 2 m, h = 0.38 m, `method="ruled"`) four 8-node cap quads turn inside out (scaled Jacobian -0.996): their corners sit off the cap patch's t, so `quadratic_shell_mesh` puts mid-side nodes up to 0.10 m away. The partition mesh of the same blade passes. Gone with the ruled mesher in 0.9.9 | Done (ruled-strip mesher removed, 0.9.9) |
 
 #### Curved-axis blades (C, decision 0024, 2026-12-03)
 
@@ -224,7 +225,7 @@ Decisions already made by the maintainer:
   (airfoils, planform, layout catalogue, gauges in metres, members, span topology,
   `shell_graph`). It compiles published windIO (and parametric) inputs into
   `BladeGeometry` for suite benchmarks. Source YAML stays in the private
-  reference-blade catalogue. Constitutive plies, loads, solvers and Gmsh stay in
+  private blade data. Constitutive plies, loads, solvers and Gmsh stay in
   consumers. `src/` names no consumer.
 - Plots live in `implicit_geometry_kernel.plotting` behind `[plots]`; root
   `plotting/` was removed in 0.6.0 (decision 1).
@@ -315,14 +316,14 @@ it is; `mesh/gmsh/` is the optional Gmsh benchmark wrapper (decision 0019).
 | Figures | PNGs rewritten only past 0.5 % changed pixels; mesh exports untracked; cross-machine font differences still exceed that, so regenerated PNGs are committed only when the example's subject changed | `figure_io.write_png` |
 | Numbers | Results reproducible between releases unless the changelog says otherwise | Golden-number test |
 | Dependencies | Runtime: numpy, numba. Offset/overlay: ctypes ``libgeos_c`` (system/conda GEOS). Extras: scipy, matplotlib, cadquery, gmsh, pyyaml, contourpy | Core-install CI job |
-| Typing | Ships `py.typed`; public API annotated; strict (`disallow_untyped_defs`) on structure, contract, frames, catalogue and extract, roadmap in `docs/conventions/TYPING.md` | mypy on `src/` in CI |
+| Typing | Ships `py.typed`; public API annotated; strict (`disallow_untyped_defs`) on structure, contract, frames, catalogue and extract, roadmap in `docs/d/D2_contributing/typing.md` | mypy on `src/` in CI |
 | Docstrings | Public functions and classes documented; floor 69 % with plotting excluded, raised as coverage grows | `interrogate` in the lint job |
 | Tests | Tests of 4 s or more are marked `slow` in `tests/conftest.py`; PRs run the full suite on Python 3.13 and fast tests elsewhere | `tests.yml` |
 | CI installs | Dev and docs extras resolve from `requirements/ci.txt`; the core-install job stays unpinned | `tests.yml`, `docs.yml` |
 | Releases page | A tag makes a GitHub release with its changelog section and the wheel | `release.yml` `github-release` |
 | Security scan | CodeQL on Python and workflows, weekly and on PRs | `codeql.yml` |
 | Traceability | Issue first, PR says `Closes #N`, changelog lines end with the PR number | [workflow standard](https://github.com/samhughes-fea/repository-guidelines/blob/main/standards/workflow.md), PR template |
-| Data | No private reference-blade inputs in the repo; examples that need them skip without a local clone | Example 09 pattern |
+| Data | No private blade inputs in the repo; examples that need them skip without a local clone | Example 09 pattern |
 | Submodule use | `pip install -e path/to/kernel`, no build step or generated files | Wheel-build job |
 
 ### Target tree
@@ -452,7 +453,7 @@ spec is the source of truth.
 Not a status-table step. 3d is already tracked as step 5.
 
 - **3a.** Done: tracking codes in `src/` and `tests/` comments are plain sentences;
-  history still lives in `docs/section/bug_log.md`.
+  history still lives in `docs/d/D7_bug_log/section.md`.
 - **3b.** Done: `Airfoil` is the shape; `AirfoilSDF` is its field via
   `Airfoil.to_sdf()`. NACA maths lives in `sdf.shapes.naca`.
 - **3c.** Done: one name per concept; dual names removed in 0.6.0
@@ -531,7 +532,7 @@ Polygon distance (`sdf_polygon`, winding-number sign) is already exact and stays
   ([MERGED_SHELL_GAPS](section/reports/MERGED_SHELL_GAPS.md)).
   `LoftedPolygonSDF` BVH (`accelerate` / `accel_at`) is shipped.
 - Mapped loft freeze: loft webs follow intercept `DroppedWeb.index`; no
-  per-blade branches in loft code ([blade bug log](../blade/bug_log.md)).
+  per-blade branches in loft code ([blade bug log](../d/D7_bug_log/blade.md)).
 - Efficiency is an **open scan**, not an infinite emit track
   ([PERFORMANCE_WORK_SUMMARY](section/reports/PERFORMANCE_WORK_SUMMARY.md)
   kernel scan 2026-11-10). Resume code only with a named timing; do not reopen

@@ -314,9 +314,9 @@ at $z_j$, the pair $\{n_j, n_{j+1}\}$ is an element edge, a loop line's node is 
 skin elements, and a junction's node is on its member's elements wherever the
 member is meshed and the line is not held.
 
-The ruled-strip mesher (`method="ruled"`) is used when the mesh is sized by
-`n_span`, $h/c$, `region_h` or `refine`, or when the partition mesher refuses the
-blade. It places stations by (R9.1)–(R9.3) and (like the partition mesher, when
+The ruled-strip mesher (`method="ruled"`, removed in 0.9.9; kept here as the
+derivation it followed) was used when the mesh was sized by `n_span`, $h/c$,
+`region_h` or `refine`, or when the partition mesher refused the blade. It placed stations by (R9.1)–(R9.3) and (like the partition mesher, when
 it chooses its own stations) adds a station at the middle
 of any bay whose leading or trailing edge bows past the budget: with $\mathbf{a}$,
 $\mathbf{b}$ the edge points at the bay ends and $\mathbf{m}$ the one at mid-bay,
@@ -583,7 +583,7 @@ stiffness, a response) is its own chain rule.
 
 | Result | Function |
 |---|---|
-| (R9.1) | `mesh.shell.stations._target_edge`, `_size_fraction`, `TIP_H_OVER_C` |
+| (R9.1) | `mesh.shell.stations._target_edge`, `TIP_H_OVER_C` |
 | (R9.2) | `mesh.shell.stations._n_bays`, `_fill_gaps`, `_anchor_stations`, `mesh_stations` |
 | (R9.3) | `mesh.shell.stations._drop_stations` |
 | (R9.4)–(R9.7) | `blade.topology.sizing.window_kappa`, `graded_edge`, `edge_measure`, `mesh.shell.partition_mesh._edge_measure`; `blade.topology.sizing.EPS_OVER_C` |
@@ -600,7 +600,7 @@ stiffness, a response) is its own chain rule.
 | (R9.20) | `mesh.shell.sizing.curvature_metric`, `CurvatureMetric`, `metric_quality` |
 | (R9.21) | `mesh.quality.linear_jacobian_quality`, `curved_jacobian_quality`; `element_quality` columns `scaled_jacobian`, `condition`; `mesh.shell.check_shell_mesh`, `check_quadratic_shell_mesh`, `quadratic_shell_mesh(strict=True)` |
 | (R9.17) | `mesh.shell.partition_mesh._band_t`, `_breakpoints`; `structure.SubPartition.t_window`; `blade.foot_bands.foot_sub_partitions` |
-| (R9.15) | `mesh.shell.spanwise._span_edges`, `_sagitta_pending`, `_freeze_sagitta`; `mesh.shell.shell_mesh._shell_mesh_body` |
+| (R9.15) | `mesh.shell.spanwise._freeze_sagitta` (called by `mesh.shell.partition_mesh.partition_mesh`) |
 | (R9.18) | `blade.section_curves.ring_curve`, `member_curve`, `foot_on_both`; `mesh.shell.smooth_section.check_curve`, `UnderSampledSection`; `partition_mesh(section_curve=...)`, `station_ring_points`; `invariants.junction_offsets` |
 
 ## 6. Limits

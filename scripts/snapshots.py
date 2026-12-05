@@ -140,7 +140,7 @@ API_PACKAGES = (
     "", "blade", "catalogue", "contract", "extract", "frames", "integration",
     "mesh", "plotting", "sdf", "section", "structure",
 )
-"""Subpackages whose ``__all__`` is public (docs/conventions/api/STABILITY.md); ``""`` is the root."""
+"""Subpackages whose ``__all__`` is public (docs/u/U5_stability.md); ``""`` is the root."""
 
 
 def compute_api() -> dict:

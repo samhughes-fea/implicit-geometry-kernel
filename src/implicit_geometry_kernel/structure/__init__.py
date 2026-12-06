@@ -27,6 +27,7 @@ from implicit_geometry_kernel.structure.contributions import (
 )
 from implicit_geometry_kernel.structure.laws import (
     ConstantLaw,
+    CubicSplineLaw,
     GridThickness,
     PchipLaw,
     ProductLaw,
@@ -45,7 +46,7 @@ from implicit_geometry_kernel.structure.subpartition import SUB_PARTITION_KINDS,
 from implicit_geometry_kernel.structure.layer_extent import LayerExtent, check_layer_extents, drop_stations
 
 __all__ = [
-    "BranchContribution", "BranchField", "BuildContext", "BuilderRegistry", "ConstantLaw", "GridThickness",
+    "BranchContribution", "BranchField", "BuildContext", "BuilderRegistry", "ConstantLaw", "CubicSplineLaw", "GridThickness",
     "Contribution", "MemberBuilder", "PchipLaw", "ProductLaw", "RegionContribution", "SamplingReport", "ScaledLaw", "SpanLaw",
     "Structure", "StructureAssembler", "StructureError", "SumLaw", "TableLaw", "ThicknessField",
     "ThicknessLaw", "TransverseContribution", "UnderSampledSpanLaw", "WallContribution", "WallThickness", "as_law",

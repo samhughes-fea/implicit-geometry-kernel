@@ -12,6 +12,10 @@ shape-preserving cubic (C1, no overshoot past neighbouring knots, flat plateaus 
 flat) with analytic first and second derivatives. A PCHIP loft adds curvature between
 knots, so it needs denser knots than a linear one; :func:`check_pchip_sampling` tests
 that with a leave-one-out prediction and :class:`PchipLaw` refuses knots that fail.
+
+:class:`CubicSplineLaw` is the C2 cubic spline through the same kind of knots, for the
+reference-axis offsets, whose curvature needs a continuous second derivative
+(decision 0030).
 """
 
 from __future__ import annotations
@@ -221,6 +225,37 @@ def pchip_slopes(z: np.ndarray, values: np.ndarray) -> np.ndarray:
     return d
 
 
+def spline_slopes(z: np.ndarray, values: np.ndarray) -> np.ndarray:
+    """Knot slopes of the C2 cubic spline with not-a-knot ends.
+
+    Interior rows make the second derivative continuous at each knot; the end rows
+    make the third derivative continuous at the second and last-but-one knots.
+    Three knots give the parabola through them, two the secant.
+    """
+    z = np.asarray(z, dtype=np.float64)
+    v = np.asarray(values, dtype=np.float64)
+    n = z.size
+    if n == 1:
+        return np.zeros(1)
+    h = np.diff(z)
+    delta = np.diff(v) / h
+    if n == 2:
+        return np.array([delta[0], delta[0]])
+    if n == 3:
+        a = (delta[1] - delta[0]) / (z[2] - z[0])  # the parabola's half second derivative
+        return np.array([delta[0] - a * h[0], delta[0] + a * h[0], delta[1] + a * h[1]])
+    M = np.zeros((n, n))
+    r = np.zeros(n)
+    for i in range(1, n - 1):
+        M[i, i - 1], M[i, i], M[i, i + 1] = h[i], 2.0 * (h[i - 1] + h[i]), h[i - 1]
+        r[i] = 3.0 * (h[i] * delta[i - 1] + h[i - 1] * delta[i])
+    M[0, 0], M[0, 1] = h[1], h[0] + h[1]
+    r[0] = ((h[0] + 2.0 * (h[0] + h[1])) * h[1] * delta[0] + h[0] ** 2 * delta[1]) / (h[0] + h[1])
+    M[-1, -2], M[-1, -1] = h[-1] + h[-2], h[-2]
+    r[-1] = (h[-1] ** 2 * delta[-2] + (2.0 * (h[-2] + h[-1]) + h[-1]) * h[-2] * delta[-1]) / (h[-2] + h[-1])
+    return np.linalg.solve(M, r)
+
+
 def _pchip_end(h0: float, h1: float, m0: float, m1: float) -> float:
     d = ((2.0 * h0 + h1) * m0 - h0 * m1) / (h0 + h1)
     if np.sign(d) != np.sign(m0):
@@ -257,6 +292,18 @@ def _pchip_eval(z: np.ndarray, zk: np.ndarray, vk: np.ndarray, order: int = 0) -
     if zk.size == 1:
         return np.full(zz.shape, vk[0] if order == 0 else 0.0)
     dk = pchip_slopes(zk, vk)
+    zc = np.clip(zz, zk[0], zk[-1])
+    out = _hermite(zc, zk, vk, dk, order)
+    if order > 0:
+        out = np.where((zz < zk[0]) | (zz > zk[-1]), 0.0, out)
+    return out
+
+
+def _slopes_eval(z: np.ndarray, zk: np.ndarray, vk: np.ndarray, dk: np.ndarray, order: int = 0) -> np.ndarray:
+    """Cubic Hermite through ``(zk, vk)`` with knot slopes ``dk``, held constant beyond the ends."""
+    zz = np.asarray(z, dtype=np.float64)
+    if zk.size == 1:
+        return np.full(zz.shape, vk[0] if order == 0 else 0.0)
     zc = np.clip(zz, zk[0], zk[-1])
     out = _hermite(zc, zk, vk, dk, order)
     if order > 0:
@@ -359,7 +406,7 @@ class PchipLaw(SpanLaw):
             raise UnderSampledSpanLaw(self.sampling.message(), self.sampling)
 
     def _eval(self, z: np.ndarray) -> np.ndarray:
-        return _pchip_eval(z, self.z, self.values)
+        return _slopes_eval(z, self.z, self.values, self.slopes)
 
     def derivative(self, z: ArrayLike, order: int = 1) -> np.ndarray:
         """First (``order=1``) or second (``order=2``) derivative in z; zero outside the knots.
@@ -368,10 +415,35 @@ class PchipLaw(SpanLaw):
         """
         if order not in (1, 2):
             raise ValueError("order must be 1 or 2")
-        return _pchip_eval(np.asarray(z, dtype=np.float64), self.z, self.values, order)
+        return _slopes_eval(np.asarray(z, dtype=np.float64), self.z, self.values, self.slopes, order)
 
     def __repr__(self) -> str:
-        return f"PchipLaw(z={self.z.tolist()}, values={self.values.tolist()}, name={self.name!r})"
+        return f"{type(self).__name__}(z={self.z.tolist()}, values={self.values.tolist()}, name={self.name!r})"
+
+
+class CubicSplineLaw(PchipLaw):
+    """C2 cubic spline (not-a-knot ends) through knots, held constant beyond the ends.
+
+    The same cubic Hermite pieces as :class:`PchipLaw`, with the knot slopes solved
+    so the second derivative is continuous (``spline_slopes``). It is the law
+    of the reference-axis offsets (decision 0030), whose curvature is read from the
+    second derivative: PCHIP's second derivative jumps at every knot. It is not
+    shape preserving (it may pass a neighbouring knot's value), so it is not used
+    for chord, thickness or twist. The knots pass the same leave-one-out density
+    check as :class:`PchipLaw`.
+    """
+
+    def __init__(self, z: Sequence[float], values: Sequence[float], *, name: str = "CubicSplineLaw",
+                 rtol: float = 5e-3, atol: float = 0.0, sampling: str = "raise") -> None:
+        super().__init__(z, values, name=name, rtol=rtol, atol=atol, sampling=sampling)
+        self.slopes = spline_slopes(self.z, self.values)
+
+    def derivative(self, z: ArrayLike, order: int = 1) -> np.ndarray:
+        """First (``order=1``) or second (``order=2``) derivative in z; zero outside the knots.
+
+        Both are continuous inside the knots (C2).
+        """
+        return super().derivative(z, order)
 
 
 class ThicknessField(ABC):
@@ -497,7 +569,7 @@ def as_law(value: float | SpanLaw) -> SpanLaw:
 
 
 __all__ = [
-    "ConstantLaw", "GridThickness", "PchipLaw", "ProductLaw", "SamplingReport", "ScaledLaw", "SpanLaw", "SumLaw",
+    "ConstantLaw", "CubicSplineLaw", "GridThickness", "PchipLaw", "ProductLaw", "SamplingReport", "ScaledLaw", "SpanLaw", "SumLaw",
     "TableLaw", "ThicknessField", "ThicknessLaw", "UnderSampledSpanLaw", "as_law", "check_pchip_sampling",
-    "pchip_slopes",
+    "pchip_slopes", "spline_slopes",
 ]

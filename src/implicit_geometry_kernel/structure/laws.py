@@ -425,7 +425,7 @@ class CubicSplineLaw(PchipLaw):
     """C2 cubic spline (not-a-knot ends) through knots, held constant beyond the ends.
 
     The same cubic Hermite pieces as :class:`PchipLaw`, with the knot slopes solved
-    so the second derivative is continuous (:func:`spline_slopes`). It is the law
+    so the second derivative is continuous (``spline_slopes``). It is the law
     of the reference-axis offsets (decision 0030), whose curvature is read from the
     second derivative: PCHIP's second derivative jumps at every knot. It is not
     shape preserving (it may pass a neighbouring knot's value), so it is not used

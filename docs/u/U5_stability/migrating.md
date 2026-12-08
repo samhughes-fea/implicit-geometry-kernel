@@ -1,0 +1,223 @@
+# Migrating from 0.2.x to 0.9
+
+Code written against 0.2.x stops at the first of these changes. Each row gives
+the 0.2.x call and its 0.9 form. Geometry is unchanged by the migration: on a
+NACA 0024 two-web blade, web lengths, cap length and cell areas agree with
+0.2.0 to 2e-4 relative (`tests/test_compat_0_2.py`).
+
+## Install
+
+| 0.2.x | 0.9 |
+|---|---|
+| Shapely 2 pulled in by pip | Install GEOS first: `apt install libgeos-dev`, `brew install geos` or `conda install geos`. The kernel loads `libgeos_c` through ctypes; set `GEOS_LIBRARY_PATH` if it is not on the loader path |
+
+## Layout codes
+
+A layout code names the section family, the web anchoring and the rib count.
+The short form is rejected with `KeyError`.
+
+| 0.2.x | 0.9 |
+|---|---|
+| `"2D-F"` | `"2D-F-LC-0R"` |
+| `"0A"`, `"3B-CN"`, ... | `"0A-LC-0R"`, `"3B-CN-LC-0R"`, ... |
+
+Anchoring is `LC` (local chord fraction), `LE` (distance from the leading
+edge) or `PA` (blade-x from the pitch axis). Web positions given as chord
+fractions match 0.2.x with `LC`. `0R` means no ribs; `10R` adds ten interior
+ribs. Every blade also has a tip closure, which is not a rib (0.9.2).
+
+## BladeGeometry
+
+| 0.2.x | 0.9 |
+|---|---|
+| `BladeGeometry(stations, "2D-F", t_skin, t_cap, t_web, ...)` | `BladeGeometry(stations, "2D-F-LC-0R", t_skin, t_cap, t_web, ..., pitch_axis=0.333)` |
+| no `pivot_fraction` (fell back to 0.333) | `pitch_axis` is required (`pivot_fraction` before 0.9.7): a chord fraction or a span table. Use the stations' pitch axis where you set one |
+| `geo.station_at(z)` | `geo.interpolate(z)`: `(chord, twist, pitch_axis, offset, (x, upper, lower))` |
+
+## Imports
+
+| 0.2.x | 0.9 |
+|---|---|
+| `implicit_geometry_kernel.section_geometry.layout.system_layout.SYSTEM_TYPE_KEYS` | `implicit_geometry_kernel.SYSTEM_TYPE_KEYS` |
+| `implicit_geometry_kernel.blade_geometry` | `implicit_geometry_kernel.blade` |
+
+## Section level
+
+| 0.2.x | 0.9 |
+|---|---|
+| `SectionGeometry(layout=..., airfoil=..., ...)` | `SectionGeometry(SectionSpec.from_kwargs(...), SectionOptions.from_kwargs(...))` |
+| `apply_shapely` | `apply_clip` |
+| `cut.mid_surface()` put a cap + skin run on the stack's mid-surface | The run stays on the skin mid-surface. Give the stacked laminate an offset of half the cap thickness, inward (`cut.shell_graph().offset_regions()`) |
+
+Changes made after 0.2 and removed again before 0.9 (`span_kind`, `SpanWeb`,
+`ExprSDF`, `WallRegionGraph.cap_mode`) are listed in the changelog.
+
+## 0.9.1 to 0.9.2: the tip closure
+
+Every `BladeGeometry` now closes its skin at the tip with a `TipClosure`. It is
+part of the skin, not a rib.
+
+| 0.9.1 | 0.9.2 |
+|---|---|
+| `-10R` gave 9 ribs plus a `tip_closure` rib at the tip | 10 interior ribs at `z0 + k (z1 - z0) / 11`, plus the tip closure |
+| `TransverseMember("tip_closure", z_tip, t)` | `BladeGeometry(..., tip_closure=TipClosure(thickness=t))`. The old member still works at the tip, with a `DeprecationWarning` |
+| tip closure thickness 0.012 m (catalogue) or the windIO skin/TE gauge | the skin thickness law at the tip, unless `TipClosure(thickness=...)` sets it |
+| `transverse_members_from_windio` returned a `tip_closure` member first | it returns the YAML ribs/bulkheads only |
+| tip face in `shell_graph().faces` with `surface="rib"` | `surface="skin"`, `kind="tip_closure"`, `layers=("skin",)` |
+| `rib_face_polygons(geo)` included the tip | ribs only; `tip_closure_polygons(geo)` gives the tip closure |
+
+## 0.9.1 to 0.9.2: the shell mesh
+
+| 0.9.1 | 0.9.2 |
+|---|---|
+| `mesh.gmsh.mesh_shell` / `write_shell_msh` (quads plus triangles, own nodes per strip) | `mesh.shell_mesh(geo, n_span \| h=)`: one conforming sheet, all-quad skin and webs, polygon ribs and tip; `mesh.write_vtk` to write it. The Gmsh calls warn `DeprecationWarning` |
+| `mesh.gmsh.triangulate_ring`, `fill_rib_cells`, `mesh_rib_cells` (triangles) | `mesh.polygon_mesh_ring` (cells of 5 or more nodes), or the rib elements of `shell_mesh` |
+| `sample_region_polylines` gave `n_chord` nodes per region | the next odd count: `n_chord + 1` when `n_chord` is even (TE regions and the wrap round up likewise) |
+| mesh `cap_*` regions bounded by one chord window on both sides | bounded by each side's cap edges in the cut; on a twisted blade the region keys move by up to ~0.1 chord |
+| a cap whose skin is concave under it could be missing from `shell_graph().loop` | it is always there (SG-029) |
+
+## 0.9.7 to 0.9.8
+
+Code that ran on 0.9.7 without a `DeprecationWarning` runs on 0.9.8, except for
+the `node_frame` default below. These old forms are gone:
+
+| Removed | Use instead |
+|---|---|
+| `BladeGeometry(..., pivot_fraction=0.3)` (a `TypeError` now) | `BladeGeometry(..., pitch_axis=0.3)` |
+| `apply_spar_cap_runout(..., pitch_fraction=0.35)` | `apply_spar_cap_runout(..., pitch_axis=0.35)` |
+| `apply_spar_cap_runout` with no `pitch_axis` for a band anchored on the pitch axis (was tested at 0.5c) | pass `pitch_axis`; without it the gate raises `ValueError` (SG-041) |
+| `TransverseMember("tip_closure", z_tip, t)` | `BladeGeometry(..., tip_closure=TipClosure(thickness=t))` |
+| The 17 topology helpers and 7 strip names imported from the package root (`TopologyDiff`, `ShellRun`, `loft_mapped_strips`, ...) | `from implicit_geometry_kernel.blade import ...` |
+| `node_frame(mesh, geo, partition=...)` returned the patch sense | It now returns the element sense (`orient="mesh"`); pass `orient="patch"` for the old frames |
+| `shell_mesh(geo)` (5% chord default), `shell_mesh(geo, n_span)`, `h_over_c=`, `n_chord=`, `region_h=`, `refine=` (a `TypeError` now) | `shell_mesh(geo, h=...)`, with `zs=` for your own stations |
+| `shell_mesh(..., method="ruled")` (a `ValueError` now), and the `"auto"` fallback to it where the partition mesher refuses (now `PartitionMeshError`) | the partition mesher; region names are the partition names ([decision 0020](../../decisions/0020-one-region-naming-scheme.md)) |
+| `mesh.gmsh.mesh_shell`, `mesh.gmsh.write_shell_msh` | `mesh.gmsh.mesh_partitions` |
+
+### Aerofoil sampling: the default changes in 0.9.9
+
+An aerofoil outline sampled without `spacing=` warns with a `DeprecationWarning`
+and is still uniform in x; in 0.9.9 the default becomes `spacing="cosine"`, which
+clusters points at the leading and trailing edges ([R2, Section
+3.7](../../r/R2_aerofoils.md)). Section properties of a section built from a cosine
+outline move by up to about 1e-3 relative at 161 points (closer to the true
+section), so golden numbers and stored results move with the flip.
+
+| Call | To keep today's points | To opt in now |
+|---|---|---|
+| `Airfoil.to_sdf(chord=...)`, `AirfoilSDF.from_airfoil(foil, ...)`, `foil.contour_points(n)` | add `spacing="uniform"` | add `spacing="cosine"` |
+| `foil.with_thickness(...)`, `with_te_thickness(...)`, `Airfoil.blend(...)`, `cylinder_to_airfoil(...)`, `interpolate_by_thickness(...)` | add `spacing="uniform"` | add `spacing="cosine"` |
+
+Blade lofts are not affected: their station outlines are already cosine-spaced.
+
+### Deprecated in 0.9.8, gone in 0.9.9
+
+`pitch_axis` is now the only name for the pitch axis
+([NAMING](../../d/D2_contributing/naming.md)). Each old name below still works in 0.9.8
+with a `DeprecationWarning`, gives the same value, and stops working in 0.9.9.
+Passing both names is a `TypeError`.
+
+| Deprecated | Use instead |
+|---|---|
+| `SectionSpec(..., pivot_fraction=0.3)`, `SectionSpec.from_kwargs(..., pivot_fraction=0.3)`, reading `spec.pivot_fraction` | `pitch_axis=0.3`, `spec.pitch_axis` |
+| `SectionSample(..., pivot_fraction=0.3)`, reading `sample.pivot_fraction`, a `section(z)` mapping with a `"pivot_fraction"` key | `pitch_axis=0.3`, `sample.pitch_axis`, the `"pitch_axis"` key |
+| `pivot_fraction=` in the `frames` NACA/S/B transforms, `build_shell_midline_strips`, `build_solid_cap_strips` and `rotated_naca_grid_to_section_plot_axes` | `pitch_axis=` (the fourth positional argument of the transforms is unchanged) |
+| `frames.PIVOT_FRACTION_DEFAULT` | `frames.PITCH_AXIS_DEFAULT` |
+| `MultiCellSection(..., pitch_fraction_of_chord_from_le=0.3)` | `MultiCellSection(..., pitch_axis=0.3)` (same position) |
+
+### Reference-axis frames: the default changes in 0.9.9
+
+`blade.reference_axis_frames(geo, zs)` without `frame=` warns with a
+`DeprecationWarning` and still returns the projected frame (the placed chord
+projected normal to the axis). In 0.9.9 the default becomes `frame="rmf"`: the
+rotation-minimising frame turned by the placed twist, with an analytic Darboux
+vector ([decision 0024](../../decisions/0024-sections-normal-to-a-curved-axis.md),
+[R8](../../r/R8_loft_members.md) (R8.26), (R8.27)). On a straight axis the two are the
+same; on a bent one `e1` differs by a fraction of a degree (0.008° at most on the
+IEA 15 MW blade, 0.11° on IEA 22 MW). Pass `frame="projected"` to keep today's
+frames or `frame="rmf"` to opt in now.
+
+### windIO output: the default changes in 0.9.10
+
+`write_windio(geo)` without `version=` warns with a `DeprecationWarning` and still
+returns the old `{"outer_shape_bem": ...}` block. In 0.9.10 the default becomes
+`version="2.0"`, a whole windIO 2.0 document (`windIO_version`, `airfoils` with
+coordinates, `components.blade.reference_axis` and `outer_shape`) that
+`read_windio_outer_shape` and `BladeGeometry.from_windio` read back
+([decision 0027](../../decisions/0027-windio-reader-in-the-library.md)), and `version="1"`
+goes. Pass `version="2.0"` to move now. A blade read from windIO used to be built by
+example 08's `load_windio` with its twist mirrored (BG-071); build it with
+`BladeGeometry.from_windio` instead.
+
+## 0.9.6 to 0.9.7: deprecations that go in 0.9.8
+
+Nothing breaks in 0.9.7; each old form below warns with a `DeprecationWarning`
+and stops working in 0.9.8, except the ruled-strip mesher and the Gmsh strip mesh
+(the second and third rows), which stay until 0.9.9 so that a blade with a
+partial-span web can move to the partition mesher first (BG-066, fixed in 0.9.8).
+
+| Deprecated | Use instead |
+|---|---|
+| `BladeGeometry(..., pivot_fraction=0.3)` | `BladeGeometry(..., pitch_axis=0.3)` (accepted since 0.9.0) |
+| `shell_mesh(geo)`, `shell_mesh(geo, n_span=...)`, `h_over_c=`, `region_h=`, `refine=`, `method="ruled"` | `shell_mesh(geo, h=...)`; region names are the partition names ([decision 0020](../../decisions/0020-one-region-naming-scheme.md)) |
+| `mesh.gmsh.mesh_shell`, `write_shell_msh` | `mesh.gmsh.mesh_partitions` |
+| `from implicit_geometry_kernel import loft_mapped_strips` (and `LockedLoftPlan`, `StationNetwork`, `WallRegionGraph`, `resample_locked`, `shell_loft_zones`, `station_network`) | `from implicit_geometry_kernel.blade import ...` |
+| `from implicit_geometry_kernel.mesh.shell.fields import assign_sub_partitions` | `from implicit_geometry_kernel.mesh import assign_sub_partitions` (both work) |
+
+## 0.9.5 to 0.9.6
+
+Pin `v0.9.6`. Code that ran on 0.9.5 without a `DeprecationWarning` runs on 0.9.6;
+these changes can move its results:
+
+| Change | What to do |
+|---|---|
+| Flat mesh module paths (`mesh.shell_mesh` as a module, `mesh.vtk`, `mesh.polygon`, `mesh.polygon_voronoi`, `mesh.delaunay`) removed | Import from `mesh`, `mesh.shell`, `mesh.export` or `mesh.fill` (table below) |
+| `BladeGeometry(span_interp=...)` defaults to `"auto"` (PCHIP where the stations support it) | Pass `span_interp="linear"` for the 0.9.5 loft and for tabulated inputs |
+| `shell_mesh(geo, h=...)` defaults to `method="auto"` (the partition mesher) | Pass `method="ruled"` for the 0.9.5 mesh |
+| Shell mesh regions use the partition names only (decision 0020) | Read regions by their partition names (`spar_cap_suction_surface`, `shear_web_0`, ...) |
+| `transform_moments_S_to_B` / `_B_to_S` rotate moments like points (CF-004) | Stop negating the twist if you did so to compensate |
+
+## 0.9.2 to 0.9.3: flat mesh modules removed (K5)
+
+Import the conforming shell mesh and writers from the package or subpackages.
+0.9.3 removed the old flat module paths; 0.9.5 brought them back with a
+`DeprecationWarning` on each name read, and 0.9.6 removed them for good: importing
+one raises `ModuleNotFoundError`. (The v0.9.4 tag points at the 0.9.3 commit, so
+0.9.5 is the only release with the shims.) `mesh.shell_mesh` read as an attribute of
+`implicit_geometry_kernel.mesh` is the shell mesh function and is unchanged.
+
+| Removed module path | Use instead |
+|---|---|
+| `implicit_geometry_kernel.mesh.shell_mesh` | `from implicit_geometry_kernel.mesh import shell_mesh` or `mesh.shell` |
+| `implicit_geometry_kernel.mesh.vtk` | `from implicit_geometry_kernel.mesh import write_vtk` or `mesh.export` |
+| `implicit_geometry_kernel.mesh.polygon` / `polygon_voronoi` / `delaunay` | `mesh.fill` (`polygon_mesh_ring`, `triangulate_ring`, …) |
+| `mesh.mesh_rib_cells`, `mesh.mesh_shell`, `mesh.write_shell_msh` at the package root | `mesh.gmsh` (comparison only) |
+| `ShellMesh` per-element fields as lists | tuples; convert with `list(...)` where a list is needed |
+| rib and tip-closure cells: one polygon of 5 or more nodes each | triangles (`len(element) == 3`); a consumer that fanned polygons takes them as they are |
+
+Maintainer reports live under `docs/internal/`. The stub pages at the old paths were removed in 0.9.4.
+
+## 0.9.2 to 0.9.3: top-level barrel trim (K5)
+
+Rare topology helpers left the top-level `__all__`. Import them from
+`implicit_geometry_kernel.blade` (or `blade.topology`). A root import still
+works in 0.9.x with a `DeprecationWarning`.
+
+| Left the barrel | Import from |
+|---|---|
+| `TopologyDiff`, `TopologyEvent`, `topology_diff` | `blade` |
+| `ShellTopologyTemplate`, `Region` | `blade` / `blade.topology` |
+| `PartitionEdge`, `partition_edge_curve`, `ShellRun`, `MidSurface` | `blade` |
+| `CellPolygon`, `SectionWall` | `blade` |
+| `shared_loft_names`, `signatures_compatible`, `zone_region_graphs` | `blade` |
+| `shell_strips_from_graph`, `station_network_from_meta`, `refine_section_samples` | `blade` |
+
+Loft, station, SDF and catalogue names the consumer already imports at the
+root stay on `__all__`.
+
+## Checking a consumer
+
+Run the consumer's tests against a kernel checkout:
+
+```bash
+python scripts/check_consumer.py PATH/TO/CONSUMER
+```

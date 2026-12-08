@@ -17,7 +17,7 @@ package imports the kernel from this checkout, and runs the package's tests.
 
 The `consumers` job of `tests.yml` runs it for every package listed in
 [`.github/consumers.json`](../../.github/consumers.json) (section 5). The kernel's
-source and tests name no consumer (AGENTS.md, rule 14); the list lives only in
+source and tests name no consumer (AGENTS.md, rule 16); the list lives only in
 that file and in this document. The maintainer approved turning the job on
 (2026-12-01) and moved the list from a repository variable into the file
 (2026-12-04).

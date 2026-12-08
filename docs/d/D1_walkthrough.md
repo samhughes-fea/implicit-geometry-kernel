@@ -1,12 +1,12 @@
 # D1 · A traced call: from `Station` to the shell mesh
 
-[Architecture](../architecture.md) describes the packages and the rules between
+[Architecture](D1_architecture.md) describes the packages and the rules between
 them. This page follows one call through them: the five steps of the
-[tutorial](../tutorial.md), with the functions each step reaches, in the order
+[tutorial](../u/U2_tutorial.md), with the functions each step reaches, in the order
 they run, and the R document that derives each one. The function lists were taken
 by tracing the tutorial blade (two NACA stations, `2D-F-LC-0R`, a 10 m span) with
 `sys.setprofile` at this version; internal names may move between releases, the
-public calls will not ([API stability](../conventions/api/STABILITY.md)).
+public calls will not ([API stability](../u/U5_stability.md)).
 
 Module paths are relative to `implicit_geometry_kernel`.
 
@@ -64,7 +64,7 @@ thickness.
 ## 4. `shell_mesh(geo, h=...)`
 
 Sized by `h` alone, `method="auto"` takes the partition mesher
-([choose a shell mesher](../section/guides/choose_a_mesher.md)).
+([choose a shell mesher](../u/U3_how_to/choose_a_mesher.md)).
 
 | Step | Function | Derived in |
 |---|---|---|

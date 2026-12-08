@@ -1,8 +1,8 @@
 # tests/structure
 
-↑ [tests](../README.md) · [docs](../../docs/structure/README.md) ·
+↑ [tests](../README.md) · [docs](../../docs/u/U7_packages/structure.md) ·
 [examples](../../examples/structure/README.md)
 
 `pytest tests/structure -q`
 
-Assembler, builders, span laws. See `docs/structure/README.md`.
+Assembler, builders, span laws. See `docs/u/U7_packages/structure.md`.

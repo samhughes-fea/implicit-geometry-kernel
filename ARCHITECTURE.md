@@ -75,7 +75,7 @@ entry point and the `ShellMesh` result).
 - Geometry only: no materials, loads or solvers anywhere
   ([0001](docs/decisions/0001-geometry-only.md)).
 - Public names are each package's `__all__`
-  ([API stability](docs/conventions/api/STABILITY.md)); everything else can move.
+  ([API stability](docs/u/U5_stability.md)); everything else can move.
 
 ## Where to look
 

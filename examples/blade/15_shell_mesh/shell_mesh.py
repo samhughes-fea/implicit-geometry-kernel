@@ -5,7 +5,7 @@ partition quads on the skin and web mid-surfaces, and a polygon mesh on each rib
 face and the tip closure, whose perimeter nodes are the skin and web nodes of
 its station. Each element carries its partition and shell data.
 
-With the reference-blades catalogue this writes two blades, NREL 5 MW and the
+With the private blade data this writes two blades, NREL 5 MW and the
 DOE RM1 tidal rotor, each with h = 5% of the tip chord. A folder holds the span
 and tip pictures, the check tables, and the VTK set.
 
@@ -43,7 +43,7 @@ from implicit_geometry_kernel.mesh.fill import triangulate_ring  # noqa: E402
 from implicit_geometry_kernel.plotting.figure_io import write_png  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
-REF = HERE.parents[0] / "08_reference_blades" / "reference_blades.py"
+REF = HERE.parents[0] / "08_published_blades" / "published_blades.py"
 
 
 def _colour(m: ShellMesh, i: int) -> str:
@@ -698,7 +698,7 @@ def main() -> int:
     ns = runpy.run_path(str(REF))
     root = ns["catalogue_root"]()
     if root is None:
-        print("No reference-blades catalogue; skip NREL 5 MW and RM1 (see example 08).")
+        print("No private blade data; skip NREL 5 MW and RM1 (see example 08).")
         return 0
     blades = (
         ("nrel5mw/nrel5mw.yaml", "nrel_5mw", "nrel5mw", "NREL 5 MW"),

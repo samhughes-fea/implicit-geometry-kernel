@@ -316,7 +316,7 @@ For the linear and smoothstep rules this is what (R2.22) already gives at $x = 1
 for the thickness rule it undoes the rescale (R3.16) at the TE, so a flatback gap is
 blended, not scaled. Before 0.9.6 the gap followed $w$ under smoothstep too, which
 put the last point $(w - S(w))\Delta$ off its neighbours
-([BG-057](../blade/bug_log.md#bg-057), fixed).
+([BG-057](../d/D7_bug_log/blade.md#bg-057), fixed).
 
 **Across all stations (`airfoil_morph="pchip"`).** Every rule above blends one bay
 from its two parents, so $\partial_z y$ jumps at a station and the surface is only

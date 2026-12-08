@@ -10,19 +10,19 @@ equations by number, for example (R1.4), rather than restating them.
 | Key | Title | Status |
 |---|---|---|
 | R0 | [Notation and bibliography](R0_notation.md) | Written |
-| R1 | [Coordinate frames and twist](R1_frames.md) | Written |
+| R1 | [Coordinate frames and twist](R1_frames.md); supporting note: [section frames B, S, S′](R1_frames/section_frames.md) | Written |
 | R2 | [Aerofoil parametrisation and families](R2_aerofoils.md) | Written |
 | R3 | [Planform and span laws](R3_span_laws.md) | Written |
 | R4 | [Signed distance fields and constructive solid geometry](R4_sdf_csg.md) | Written |
 | R5 | [Section layout: skin, caps, webs and the WX-Y-Z-NR catalogue](R5_section_layout.md) | Written |
 | R6 | [Mid-surfaces, cells and the thin-wall idealisation](R6_midsurfaces_cells.md) | Written |
-| R7 | [Section properties by quadtree and shoelace integration](R7_section_properties.md) | Written |
+| R7 | [Section properties by quadtree and shoelace integration](R7_section_properties.md); supporting note: [shoelace integrals](R7_section_properties/shoelace.md) | Written |
 | R8 | [Spanwise members and the loft](R8_loft_members.md) | Written |
 | R9 | [Shell mesh generation](R9_shell_mesh.md) | Written |
 | R10 | [Feasibility, drops and failure modes](R10_feasibility.md) | Written |
 
 Documents marked "current text" keep their present page until they are rewritten
-to the template below; zero-level extraction ([extract](../extract/README.md)) is
+to the template below; zero-level extraction ([extract](../u/U7_packages/extract.md)) is
 derived in R4, Section 3.11.
 
 ## Document template
@@ -50,21 +50,15 @@ Each R document has the same eight parts, in this order:
 
 R0_notation
 R1_frames
+R1_frames/section_frames
 R2_aerofoils
 R3_span_laws
 R4_sdf_csg
 R5_section_layout
 R6_midsurfaces_cells
 R7_section_properties
+R7_section_properties/shoelace
 R8_loft_members
 R9_shell_mesh
 R10_feasibility
-/sdf/README
-/section/README
-/blade/concepts/taxonomy
-/structure/README
-/integration/README
-/integration/shoelace
-/blade/README
-/extract/README
 ```

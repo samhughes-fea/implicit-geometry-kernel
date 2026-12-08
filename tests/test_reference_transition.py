@@ -11,8 +11,8 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def _catalogue():
-    env = os.environ.get("REFERENCE_BLADES_DIR")
-    roots = ([Path(env)] if env else []) + [ROOT / "reference_blades", ROOT.parent / "reference-blades"]
+    env = os.environ.get("PRIVATE_DATA_DIR")
+    roots = ([Path(env)] if env else []) + [ROOT / "private_data"]
     for path in roots:
         if (path / "wind" / "nrel5mw" / "nrel5mw.yaml").is_file() or (
             path / "nrel5mw" / "nrel5mw.yaml"
@@ -21,11 +21,11 @@ def _catalogue():
     return None
 
 
-@pytest.mark.skipif(_catalogue() is None, reason="reference-blades catalogue not cloned")
+@pytest.mark.skipif(_catalogue() is None, reason="private blade data not cloned")
 def test_nrel_transition_section_at():
     import runpy
 
-    ns = runpy.run_path(str(ROOT / "examples" / "blade" / "08_reference_blades" / "reference_blades.py"))
+    ns = runpy.run_path(str(ROOT / "examples" / "blade" / "08_published_blades" / "published_blades.py"))
     name, geo, _ = ns["load_windio"](
         ns["catalogue_yaml"](_catalogue(), "nrel5mw/nrel5mw.yaml")
     )
@@ -64,10 +64,10 @@ _08_CASES = (
 def _08_ns():
     import runpy
 
-    return runpy.run_path(str(ROOT / "examples" / "blade" / "08_reference_blades" / "reference_blades.py"))
+    return runpy.run_path(str(ROOT / "examples" / "blade" / "08_published_blades" / "published_blades.py"))
 
 
-@pytest.mark.skipif(_catalogue() is None, reason="reference-blades catalogue not cloned")
+@pytest.mark.skipif(_catalogue() is None, reason="private blade data not cloned")
 @pytest.mark.parametrize(
     "rel, zs",
     [
@@ -78,7 +78,7 @@ def _08_ns():
 def test_windio_loop_run_names_unique_at_root_and_max_chord(rel, zs):
     import runpy
 
-    ns = runpy.run_path(str(ROOT / "examples" / "blade" / "08_reference_blades" / "reference_blades.py"))
+    ns = runpy.run_path(str(ROOT / "examples" / "blade" / "08_published_blades" / "published_blades.py"))
     _name, geo, _ = ns["load_windio"](ns["catalogue_yaml"](_catalogue(), rel))
     for z in zs:
         _assert_unique_closed_loop(geo.section_at(float(z)))
@@ -102,14 +102,14 @@ def _painted_cap_span(cut) -> float:
     return max(spans)
 
 
-@pytest.mark.skipif(_catalogue() is None, reason="reference-blades catalogue not cloned")
+@pytest.mark.skipif(_catalogue() is None, reason="private blade data not cloned")
 @pytest.mark.parametrize("z_key", ("root", "max_chord"))
 def test_iea22_painted_cap_matches_yaml_window(z_key):
     import runpy
 
     from implicit_geometry_kernel.blade.windio import cap_window_table_from_windio_structure
 
-    ns = runpy.run_path(str(ROOT / "examples" / "blade" / "08_reference_blades" / "reference_blades.py"))
+    ns = runpy.run_path(str(ROOT / "examples" / "blade" / "08_published_blades" / "published_blades.py"))
     path = ns["catalogue_yaml"](_catalogue(), "iea22/IEA-22-280-RWT.yaml")
     _name, geo, z_of_s = ns["load_windio"](path)
     z = float(geo.stations[0].z) if z_key == "root" else _max_chord_z(geo)
@@ -127,9 +127,9 @@ def test_iea22_painted_cap_matches_yaml_window(z_key):
     assert _painted_cap_span(cut) >= 0.5 * expect
 
 
-@pytest.mark.skipif(_catalogue() is None, reason="reference-blades catalogue not cloned")
+@pytest.mark.skipif(_catalogue() is None, reason="private blade data not cloned")
 @pytest.mark.parametrize("rel", _08_CASES)
-def test_reference_blades_closed_conformal_loop_at_landmarks(rel):
+def test_published_blades_closed_conformal_loop_at_landmarks(rel):
     ns = _08_ns()
     _name, geo, _ = ns["load_windio"](ns["catalogue_yaml"](_catalogue(), rel))
     for _key, z, _label in ns["_landmarks"](geo):
@@ -140,7 +140,7 @@ def test_reference_blades_closed_conformal_loop_at_landmarks(rel):
                                    needs_caps=own is not None and own(float(z)) is not None)
 
 
-@pytest.mark.skipif(_catalogue() is None, reason="reference-blades catalogue not cloned")
+@pytest.mark.skipif(_catalogue() is None, reason="private blade data not cloned")
 def test_iea10_cap_loft_key_stable_along_span():
     ns = _08_ns()
     _name, geo, z_of_s = ns["load_windio"](
@@ -165,7 +165,7 @@ def test_iea10_cap_loft_key_stable_along_span():
     assert pressure == {"spar_cap_pressure_surface"}
 
 
-@pytest.mark.skipif(_catalogue() is None, reason="reference-blades catalogue not cloned")
+@pytest.mark.skipif(_catalogue() is None, reason="private blade data not cloned")
 def test_iea22_te_corners_do_not_chatter():
     from implicit_geometry_kernel.blade.topology import (
         ShellTopologyTemplate,
@@ -198,7 +198,7 @@ def test_iea22_te_corners_do_not_chatter():
         assert min(d0, d1) < 0.08 * chord, (z, min(d0, d1), cut.chord)
 
 
-@pytest.mark.skipif(_catalogue() is None, reason="reference-blades catalogue not cloned")
+@pytest.mark.skipif(_catalogue() is None, reason="private blade data not cloned")
 def test_iea10_cylinder_has_spar_webs_not_te_plug():
     from implicit_geometry_kernel.blade.topology import ShellTopologyTemplate
 
@@ -255,7 +255,7 @@ def _span_metrics_for(geo, n=9):
     return span_metrics(walls, face_arr, np.asarray(kinds, dtype="U64"), geo=geo)
 
 
-@pytest.mark.skipif(_catalogue() is None, reason="reference-blades catalogue not cloned")
+@pytest.mark.skipif(_catalogue() is None, reason="private blade data not cloned")
 @pytest.mark.parametrize(
     "rel, checks",
     [
@@ -284,7 +284,7 @@ def test_windio_span_metrics(rel, checks):
         assert metrics["max_te_chatter"] < checks["max_te_chatter"], metrics
 
 
-@pytest.mark.skipif(_catalogue() is None, reason="reference-blades catalogue not cloned")
+@pytest.mark.skipif(_catalogue() is None, reason="private blade data not cloned")
 def test_iea10_loft_keepset_matches_intercept():
     from implicit_geometry_kernel.blade.topology import (
         sample_region_polylines,
@@ -321,7 +321,7 @@ def test_iea10_loft_keepset_matches_intercept():
             assert w.name in samples, (tmpl.z, w.name, sorted(samples))
 
 
-@pytest.mark.skipif(_catalogue() is None, reason="reference-blades catalogue not cloned")
+@pytest.mark.skipif(_catalogue() is None, reason="private blade data not cloned")
 def test_iea34_fore_web_up_to_its_end():
     from implicit_geometry_kernel.blade.topology import (
         sample_region_polylines,

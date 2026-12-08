@@ -35,3 +35,4 @@ new record that supersedes it; do not edit history.
 | [0027](0027-windio-reader-in-the-library.md) | The windIO 2.x blade reader (outer shape and structure) is in the library: `read_windio_outer_shape`, `BladeGeometry.from_windio`; windIO twist is the kernel's theta | 2026-12-04 |
 | [0028](0028-layer-extents.md) | Layer extents: named layers that stack on bands, placed by the kernel; the caller owns plies and drop rules; amends 0016 | 2026-12-04 |
 | [0029](0029-curvature-contract-for-shell-elements.md) | Curvature for shell elements: k1, k2 signed against the reported normal (patch or element), d1, d2 as 3D unit vectors, and the curvature tensor b; additive | 2026-12-05 |
+| [0032](0032-solid-geometry-for-benchmarks.md) | Solid geometry is exported for benchmarks and meshed by Gmsh; the shell mesh stays the product; extends 0019 | 2026-12-08 |

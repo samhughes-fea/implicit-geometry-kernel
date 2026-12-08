@@ -12,6 +12,7 @@ SLOW = {
     "tests/test_gmsh_partitions.py::test_gmsh_per_bay_keeps_the_native_stations",
     "tests/test_quadratic_shell_mesh.py::test_curved_skin_area_converges_faster_than_linear",
     "tests/section/test_section_tolerance.py::test_first_order_covariance_meets_monte_carlo_on_common_samples",
+    "tests/mesh/test_node_tolerance.py::test_first_order_model_matches_monte_carlo_on_the_same_draws",
     "tests/section/test_plot_section_with_quadtree.py::test_plot_section_with_quadtree_two_axes_and_rectangles",
     "tests/test_mapped_strip_quads.py::test_parametric_blade_quads_match_python_loops",
     "tests/test_mesh_health.py::test_write_mesh_tables_emits_failures_and_health_counts",

@@ -36,7 +36,7 @@ trailing_edge_crossings.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Sequence
 
 import numpy as np
@@ -93,6 +93,11 @@ class TrailingEdgeMeasures:
         without a bond.
     bond_thickness : numpy.ndarray
         ``(n,)`` local section thickness normal to the chord at ``bond_points``.
+    mid_points : numpy.ndarray
+        ``(m, 2)`` the mid-line from the thickest point to the face (or the
+        trailing end), whatever the regime.
+    mid_thickness : numpy.ndarray
+        ``(m,)`` section thickness normal to the chord at ``mid_points``.
     """
 
     chord: float
@@ -108,6 +113,8 @@ class TrailingEdgeMeasures:
     bond_length: float
     bond_points: npt.NDArray[np.float64]
     bond_thickness: npt.NDArray[np.float64]
+    mid_points: npt.NDArray[np.float64] = field(default_factory=lambda: np.zeros((0, 2)))
+    mid_thickness: npt.NDArray[np.float64] = field(default_factory=lambda: np.zeros(0))
 
     @property
     def regime(self) -> str:
@@ -270,6 +277,8 @@ def trailing_edge_measures_of_surfaces(
         bond_length=bond_length,
         bond_points=bond_points,
         bond_thickness=bond_thickness,
+        mid_points=np.column_stack([xs, ym]),
+        mid_thickness=np.maximum(h, 0.0),
     )
 
 
@@ -353,3 +362,149 @@ def trailing_edge_crossings(
         if (a > 0.0) != (b > 0.0):
             out.append(z_arr[i] + (a / (a - b)) * (z_arr[i + 1] - z_arr[i]) if a != b else z_arr[i])
     return np.asarray(out, dtype=float), measures
+
+
+# --- the shell graph under ``trailing_edge="medial"`` (plan TE2) -------------------------
+
+#: names of the two trailing-edge members on the shell graph (decision 0030)
+CLOSURE_NAME = "trailing_edge_closure"
+BOND_NAME = "trailing_edge_bond"
+
+
+def _depths(cut, depth) -> tuple[float, float]:
+    if depth is None:
+        return _side_thickness(cut, "suction"), _side_thickness(cut, "pressure")
+    if callable(depth):
+        depth = depth(float(cut.z))
+    arr = np.atleast_1d(np.asarray(depth, dtype=float))
+    if arr.size == 1:
+        return float(arr[0]), float(arr[0])
+    if arr.size == 2:
+        return float(arr[0]), float(arr[1])
+    raise ValueError("trailing_edge_depth must be a float, a pair or a callable of z returning one")
+
+
+def measures_for_cut(cut, x, upper, lower, depth=None) -> TrailingEdgeMeasures:
+    """Measures of a cut from its interpolated surfaces (``BladeGeometry.section_at``)."""
+    ts, tp = _depths(cut, depth)
+    return trailing_edge_measures_of_surfaces(x, upper, x, lower, chord=float(cut.chord),
+                                              t_suction=ts, t_pressure=tp)
+
+
+def _to_blade(cut, pts) -> np.ndarray:
+    """Section-frame points (leading edge at the origin) to the cut's blade frame."""
+    p = np.atleast_2d(np.asarray(pts, dtype=float))
+    return np.asarray(cut.to_blade(p[:, 0] - float(cut.pitch_axis) * float(cut.chord), p[:, 1]))
+
+
+def _to_section(cut, xy) -> np.ndarray:
+    """Inverse of :func:`_to_blade`."""
+    xy = np.atleast_2d(np.asarray(xy, dtype=float))[:, :2]
+    o = _to_blade(cut, np.zeros((1, 2)))[0]
+    ex = _to_blade(cut, np.array([[1.0, 0.0]]))[0] - o
+    ey = _to_blade(cut, np.array([[0.0, 1.0]]))[0] - o
+    M = np.column_stack([ex, ey])
+    return np.linalg.solve(M, (xy - o).T).T
+
+
+def _available_depth(cut, run_points, m: TrailingEdgeMeasures, thickness: float) -> tuple[float, ...]:
+    """Depth from the mould line to the mid-line at each run point (``inf`` ahead of it)."""
+    q = _to_section(cut, run_points)
+    mid = m.mid_points
+    if len(mid) < 2:
+        return tuple(float("inf") for _ in q)
+    a, b = mid[:-1], mid[1:]
+    d = b - a
+    L2 = np.maximum(np.einsum("ij,ij->i", d, d), 1e-300)
+    out = []
+    for p in q:
+        if p[0] < mid[0, 0]:
+            out.append(float("inf"))
+            continue
+        t = np.clip(np.einsum("ij,ij->i", p - a, d) / L2, 0.0, 1.0)
+        dist = np.min(np.linalg.norm(a + t[:, None] * d - p, axis=1))
+        out.append(float(0.5 * thickness + dist))
+    return tuple(out)
+
+
+def _nearest(points, target) -> int:
+    return int(np.argmin(np.linalg.norm(np.asarray(points, float)[:, :2] - target[:2], axis=1)))
+
+
+def apply_trailing_edge(graph, cut):
+    """The shell graph of ``trailing_edge="medial"`` (decision 0030, plan TE2).
+
+    The loop's first and last runs are the suction and pressure runs that meet at
+    the trailing edge. A closure section splits the aft-facing face out of them as
+    the partition ``trailing_edge_closure``, on the same mid ring (decision 0016);
+    a bond section adds the branch ``trailing_edge_bond`` from the ring's
+    trailing-edge vertex along the mid-line to the trailing-edge point, with its
+    thickness at each point. Both trailing-edge runs get their available depth.
+
+    Returns
+    -------
+    graph : ShellGraph
+        With the closure split out and the available depths set.
+    bond : tuple of ShellRun
+        The bond branch, or empty.
+    """
+    from dataclasses import replace
+
+    m: TrailingEdgeMeasures | None = getattr(cut, "_te_measures", None)
+    loop = list(graph.loop)
+    if m is None or len(loop) < 2:
+        return graph, ()
+    first, last = loop[0], loop[-1]
+    pf, pl = np.asarray(first.points, float), np.asarray(last.points, float)
+    z = float(cut.z)
+    if np.linalg.norm(pf[-1, :2] - pl[0, :2]) > 1e-6 * max(float(cut.chord), 1.0):
+        raise ValueError(f"z = {z}: the loop does not start and end at the trailing edge")
+
+    bond: tuple = ()
+    if m.closure and m.face_ends is not None:
+        ends = _to_blade(cut, np.asarray(m.face_ends))
+        path = np.vstack([pf, pl[1:]])  # suction run then pressure run, through the TE vertex
+        n_f = len(pf)
+        ip = _nearest(pf, ends[0])
+        jp = n_f - 1 + _nearest(pl, ends[1])
+        if 0 < ip < jp < len(path) - 1:
+            closure = replace(first, name=CLOSURE_NAME, kind=CLOSURE_NAME, points=path[ip:jp + 1],
+                              layers=tuple(dict.fromkeys(first.layers + last.layers)), skin_side=None,
+                              available_depth_m=())
+            first = replace(first, points=path[: ip + 1])
+            last = replace(last, points=path[jp:])
+            loop = [closure, first, *loop[1:-1], last]
+    else:
+        te_vertex = pf[-1]
+        start = _to_section(cut, te_vertex[None, :])[0]
+        aft = m.bond_points[:, 0] > start[0] + 1e-12 * float(cut.chord)
+        sec = np.vstack([start, m.bond_points[aft]])
+        h = np.concatenate([[float(np.interp(start[0], m.mid_points[:, 0], m.mid_thickness))
+                             if len(m.mid_points) else 0.0], m.bond_thickness[aft]])
+        if len(sec) >= 2:
+            xy = _to_blade(cut, sec)
+            xy[0] = te_vertex[:2]
+            pts = np.column_stack([xy, np.full(len(xy), z)])
+            bond = (_bond_run(first, pts, h, first.layers + last.layers),)
+
+    ts, tp = float(first.thickness), float(last.thickness)
+    loop[loop.index(first)] = replace(first, available_depth_m=_available_depth(cut, first.points, m, ts))
+    loop[-1] = replace(loop[-1], available_depth_m=_available_depth(cut, loop[-1].points, m, tp))
+    return replace(graph, loop=tuple(loop)), bond
+
+
+def _bond_run(template, points, node_thickness, layers):
+    """The ``trailing_edge_bond`` branch run, made from a skin run of the same graph.
+
+    Built with ``dataclasses.replace`` on ``template`` so that this module does not
+    import the shell graph (which imports it). Its thickness is the mean of its nodes'.
+    """
+    from dataclasses import replace
+
+    h = np.asarray(node_thickness, float)
+    return replace(template, name=BOND_NAME, surface="skin", kind=BOND_NAME,
+                   layers=tuple(dict.fromkeys(layers)), points=points,
+                   thickness=float(np.mean(h)) if len(h) else 0.0, requires_eccentricity=False,
+                   eccentricity_m=0.0, layer_thicknesses_m=(), skin_side=None,
+                   reference_surface="skin_mid", node_thickness_m=tuple(h.tolist()),
+                   available_depth_m=())

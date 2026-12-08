@@ -19,7 +19,7 @@ Not production code: nothing in ``src/`` imports it and it adds no API. Two part
      (local thickness h = T_suction + T_pressure); aft of that, one wall on the medial
      (camber) line with thickness h(x) to the TE; a flatback face keeps its closure.
 
-2. **Regimes along real blades** (needs a reference-blades checkout): for each
+2. **Regimes along real blades** (needs the private blade data): for each
    station of the open windIO blades, the TE opening over chord and over the skin
    gauge, and the kernel's current blunt flag, to show where each blade sits in the
    sweep cylinder -> flatback -> thin blunt -> sharp.
@@ -208,8 +208,8 @@ CASES = [
 # --- regimes along reference blades ------------------------------------------------------
 
 def _blades_dir():
-    env = os.environ.get("REFERENCE_BLADES_DIR")
-    for cand in ([Path(env)] if env else []) + [Path("reference_blades"), Path("../reference-blades")]:
+    env = os.environ.get("PRIVATE_DATA_DIR")
+    for cand in ([Path(env)] if env else []) + [Path("private_data")]:
         if (cand / "catalogue.yaml").exists():
             return cand
     return None
@@ -268,7 +268,7 @@ def main(argv=None):
     result = {"idealisations_pct_vs_solid": rows}
     root = _blades_dir()
     if root is None:
-        print("No reference-blades checkout: regime survey skipped.")
+        print("No private blade data: regime survey skipped.")
     else:
         result["regimes"] = regimes(root)
         for key, rs in result["regimes"].items():

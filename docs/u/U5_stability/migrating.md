@@ -139,8 +139,8 @@ frames or `frame="rmf"` to opt in now.
 ### Trailing edge: opt in now, the default changes after plan TE5
 
 `BladeGeometry(..., trailing_edge="medial")` opts in to [decision
-0030](decisions/0030-trailing-edge-treatment.md): each cut carries its trailing-edge
-measures ([R6](r/R6_midsurfaces_cells.md) (R6.18)–(R6.21)), and `shell_graph()`
+0030](../../decisions/0030-trailing-edge-treatment.md): each cut carries its trailing-edge
+measures ([R6](../../r/R6_midsurfaces_cells.md) (R6.18)–(R6.21)), and `shell_graph()`
 gets a `trailing_edge_closure` partition on an aft-facing face, or a
 `trailing_edge_bond` branch (`ShellRun.node_thickness_m`) from the ring's
 trailing-edge vertex to the outer mould line, and `available_depth_m` on the two

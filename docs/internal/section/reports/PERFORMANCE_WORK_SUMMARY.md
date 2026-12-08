@@ -4,7 +4,7 @@
 
 > **Status:** Historical performance handoff. Paths that cite deleted
 > `engine/` / `interface/` / `core/` trees are **stale** — those homes are gone
-> (see [G_ROW_OWNERSHIP_MATRIX](../../../section/reference/G_ROW_OWNERSHIP_MATRIX.md)). Prefer
+> (see [G_ROW_OWNERSHIP_MATRIX](../G_ROW_OWNERSHIP_MATRIX.md)). Prefer
 > live domain homes (`sdf/`, `section.walls`, `section.properties`, …) when following links.
 > Citations of `sdf/ir.py` now mean `sdf/nodes/` (the CSG expression tree).
 > There is no `section_geometry_efficiency_review.md` in this tree; this file is
@@ -12,7 +12,7 @@
 
 Phase timings for computational-efficiency work on `section_geometry`.
 
-↑ [`docs index`](../../../section/docs_index.md) · [`section_geometry`](../../../section/docs_index.md)
+↑ [`docs index`](../modules/README.md) · [`section_geometry`](../modules/README.md)
 
 ## Table of contents
 

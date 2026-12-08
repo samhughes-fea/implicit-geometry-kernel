@@ -314,9 +314,9 @@ at $z_j$, the pair $\{n_j, n_{j+1}\}$ is an element edge, a loop line's node is 
 skin elements, and a junction's node is on its member's elements wherever the
 member is meshed and the line is not held.
 
-The ruled-strip mesher (`method="ruled"`) is used when the mesh is sized by
-`n_span`, $h/c$, `region_h` or `refine`, or when the partition mesher refuses the
-blade. It places stations by (R9.1)–(R9.3) and (like the partition mesher, when
+The ruled-strip mesher (`method="ruled"`, removed in 0.9.9; kept here as the
+derivation it followed) was used when the mesh was sized by `n_span`, $h/c$,
+`region_h` or `refine`, or when the partition mesher refused the blade. It placed stations by (R9.1)–(R9.3) and (like the partition mesher, when
 it chooses its own stations) adds a station at the middle
 of any bay whose leading or trailing edge bows past the budget: with $\mathbf{a}$,
 $\mathbf{b}$ the edge points at the bay ends and $\mathbf{m}$ the one at mid-bay,
@@ -522,7 +522,38 @@ The hard invariants (R9.14) include $\hat{J} > 0$ for every linear element
 the thresholds a consumer may want on top are in
 [V3](../v/V3_mesh_convergence.md#34-element-jacobian-quality).
 
-### 3.17 Trailing edge: closure, bond and changeover bay
+### 3.17 Node-position tolerances
+
+A blade built from named inputs $\mathbf p \in \mathbb R^n$ (`blade.parameters`:
+a constant thickness, one station's chord, twist, pitch axis, span position or
+offset) whose spread is stated as a covariance $\boldsymbol\Sigma_p$ moves the nodes
+of a partition mesh made at the nominal $\bar{\mathbf p}$. With the topology frozen
+(Section 3.14), to first order
+
+\begin{equation*}
+\mathbf X_k(\bar{\mathbf p} + \delta\mathbf p) \approx \mathbf X_k(\bar{\mathbf p}) + \mathbf J_k\,\delta\mathbf p,
+\qquad
+\boldsymbol\Sigma_{kl} = \mathbf J_k\,\boldsymbol\Sigma_p\,\mathbf J_l^{\mathsf T},
+\qquad
+\mathbf J_k = \frac{\partial\mathbf X_k}{\partial\mathbf p} \in \mathbb R^{3\times n},
+\tag{R9.22}
+\end{equation*}
+
+with column $j$ of $\mathbf J_k$ from (R9.19) in input $p_j$
+(`mesh.shell.tolerance.node_position_jacobian`). The nominal blade is cut once
+and the mesh morphed onto two blades per input. The $(3N)^2$ covariance of all
+$N$ nodes is never formed: `NodePositionCovariance` gives a node's $3\times3$
+block $\boldsymbol\Sigma_{kk}$, a cross block $\boldsymbol\Sigma_{kl}$, every node's
+coordinate standard deviations, the spread $\sqrt{\mathbf u_k^{\mathsf T}\boldsymbol\Sigma_{kk}\mathbf u_k}$
+along one direction per node (a surface normal, say), and the share of that
+variance owed to each input, as (R7.22) does for section properties; `full(nodes)`
+forms the stacked covariance of chosen nodes. Since $z$ is held, the third row of
+every $\mathbf J_k$ is zero. The model holds while the nodes move close to
+linearly over the band and no partition appears or vanishes inside it; it
+gives the spread of positions only, and what a consumer carries it into (mass,
+stiffness, a response) is its own chain rule.
+
+### 3.18 Trailing edge: closure, bond and changeover bay
 
 A blade built with `trailing_edge="medial"` (decision
 [0030](../decisions/0030-trailing-edge-treatment.md)) has, at each station, either
@@ -540,7 +571,8 @@ Sections 3.4 and 3.5, with four rules of its own.
    cylinder turning into an aerofoil the aft arc shrinks fast), instead of being
    tracked within the distance of Section 3.5.
 2. **The closure's count follows its length.** The ring segments inside the
-   closure take their own count at each station, $\lceil W ceil$ of their edge
+   closure take their own count at each station, $\lceil W 
+ceil$ of their edge
    measure there and at least 1, in place of the largest count over the span
    (R9.8): many elements round a root cylinder's aft arc, one on the face near
    the changeover. Where the closure is absent its lines all move to the ring's
@@ -594,20 +626,20 @@ and the trailing edge's sagitta across a bay can be wider.
    `section_curve="spline"`, place them on the smooth curves and solve each web
    foot onto both by (R9.18).
 7. Fill rib and tip cells by Section 3.8. With `trailing_edge="medial"`, steps 3
-   to 6 follow Section 3.17 at the trailing edge.
+   to 6 follow Section 3.18 at the trailing edge.
 8. Orient by Section 3.9; measure quality; assemble the edge and corner tables.
 
 ## 5. Implementation
 
 | Result | Function |
 |---|---|
-| (R9.1) | `mesh.shell.stations._target_edge`, `_size_fraction`, `TIP_H_OVER_C` |
+| (R9.1) | `mesh.shell.stations._target_edge`, `TIP_H_OVER_C` |
 | (R9.2) | `mesh.shell.stations._n_bays`, `_fill_gaps`, `_anchor_stations`, `mesh_stations` |
 | (R9.3) | `mesh.shell.stations._drop_stations` |
 | (R9.4)–(R9.7) | `blade.topology.sizing.window_kappa`, `graded_edge`, `edge_measure`, `mesh.shell.partition_mesh._edge_measure`; `blade.topology.sizing.EPS_OVER_C` |
 | (R9.8) | `mesh.shell.partition_mesh._ts_between`, `_StationLoop`, and the counts in `partition_mesh` |
 | (R9.9) | `mesh.shell.partition_mesh._held_u`, `_ring_breaks` |
-| Section 3.17 | `mesh.shell.partition_mesh._start_at_te`, `_collapse_closure`, `_skin_bay`, `_segment_fractions`; `mesh.shell.orient._oriented`, `_in_plane_direction`; `mesh.shell.invariants._check_trailing_edge`; `mesh.shell.quadratic.quadratic_shell_mesh` |
+| Section 3.18 | `mesh.shell.partition_mesh._start_at_te`, `_collapse_closure`, `_skin_bay`, `_segment_fractions`; `mesh.shell.orient._oriented`, `_in_plane_direction`; `mesh.shell.invariants._check_trailing_edge`; `mesh.shell.quadratic.quadratic_shell_mesh` |
 | (R9.10) | `mesh.shell.partition_mesh._grade_span`, `_mean_loop_edge` |
 | (R9.11) | `mesh.shell.partition_mesh.partition_mesh` (element rows) |
 | (R9.12) | `mesh.fill.delaunay.triangulate_ring`, `_unstructured_seeds`, `_boundary_layer_seeds`, `_smooth_interior`, `_recover_boundary`; `partition_mesh._cells` |
@@ -615,10 +647,11 @@ and the trailing edge's sagitta across a bay can be wider.
 | (R9.14) | `mesh.shell.invariants.check_shell_mesh`, `assert_shell_mesh`, `check_junctions`, `junction_offsets`, `check_skeleton` |
 | (R9.16) | `mesh.shell.partition_mesh.junction_edge`, `_foot_phi`, `_cone_cap`, `_end_cap`, `_StationLoop.refine_at` |
 | (R9.19) | `mesh.shell.morph.morph_mesh`, `node_jacobian`; `blade.parameters.available_parameters`, `parameter_value`, `with_parameter`, `blade_family`; `BladeGeometry.inputs`, `with_inputs` |
+| (R9.22) | `mesh.shell.tolerance.node_position_jacobian`, `NodePositionJacobian`, `node_position_covariance`, `NodePositionCovariance` |
 | (R9.20) | `mesh.shell.sizing.curvature_metric`, `CurvatureMetric`, `metric_quality` |
 | (R9.21) | `mesh.quality.linear_jacobian_quality`, `curved_jacobian_quality`; `element_quality` columns `scaled_jacobian`, `condition`; `mesh.shell.check_shell_mesh`, `check_quadratic_shell_mesh`, `quadratic_shell_mesh(strict=True)` |
 | (R9.17) | `mesh.shell.partition_mesh._band_t`, `_breakpoints`; `structure.SubPartition.t_window`; `blade.foot_bands.foot_sub_partitions` |
-| (R9.15) | `mesh.shell.spanwise._span_edges`, `_sagitta_pending`, `_freeze_sagitta`; `mesh.shell.shell_mesh._shell_mesh_body` |
+| (R9.15) | `mesh.shell.spanwise._freeze_sagitta` (called by `mesh.shell.partition_mesh.partition_mesh`) |
 | (R9.18) | `blade.section_curves.ring_curve`, `member_curve`, `foot_on_both`; `mesh.shell.smooth_section.check_curve`, `UnderSampledSection`; `partition_mesh(section_curve=...)`, `station_ring_points`; `invariants.junction_offsets` |
 
 ## 6. Limits
@@ -642,7 +675,7 @@ and the trailing edge's sagitta across a bay can be wider.
    strict invariants (R9.14) would report it. None has been seen on blades.
 6. **Seeds** use a fixed random seed, so the rib fill is reproducible but depends on
    the cell's bounding box.
-7. **The trailing edge (Section 3.17).** The changeover bay's triangles are as
+7. **The trailing edge (Section 3.18).** The changeover bay's triangles are as
    thin as the face is short against the bay, and a bond a few millimetres long
    gives strip elements of high aspect; the ADR's minimum closure height and
    minimum bond length are not applied yet. Where the trailing edge moves

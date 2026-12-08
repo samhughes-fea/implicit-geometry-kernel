@@ -167,14 +167,6 @@ def test_sharp_station_gets_a_bond_branch_to_the_trailing_edge():
     assert aft.any() and np.all(d[aft] >= 0.5 * g.loop[0].thickness - 1e-12)
 
 
-@pytest.mark.filterwarnings("ignore:the ruled-strip shell mesher:DeprecationWarning")
-def test_the_ruled_mesher_refuses_medial_blades():
-    from implicit_geometry_kernel.mesh.shell.shell_mesh import shell_mesh
-
-    with pytest.raises(NotImplementedError, match="partition mesher"):
-        shell_mesh(_medial_blade(trailing_edge="medial"), h=0.5, method="ruled")
-
-
 def test_bad_trailing_edge_options_are_refused():
     with pytest.raises(ValueError, match="trailing_edge"):
         _medial_blade(trailing_edge="round")

@@ -9,8 +9,8 @@ Tree: `kernels/` (arrays, `SDFGrid`), `nodes/` (`SDFNode` IR), `shapes/`
 `solve.py` (`GeometrySolver`, `intersect_fields`). Product integrals live in
 `integration`; zero-set polylines in `extract`.
 
-↑ [package](../README.md) · [docs](../../../docs/sdf/README.md) ·
+↑ [package](../README.md) · [docs](../../../docs/u/U7_packages/sdf.md) ·
 [examples](../../../examples/sdf/README.md) · [tests](../../../tests/sdf/README.md)
 
 Prefer `Airfoil.to_sdf()` from `blade` for station outlines.
-Barrel SDF names: [glossary](../../../docs/glossary.md#sdf).
+Barrel SDF names: [glossary](../../../docs/u/U9_glossary.md#sdf).

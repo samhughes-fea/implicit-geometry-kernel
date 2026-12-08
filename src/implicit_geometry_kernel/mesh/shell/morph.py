@@ -73,52 +73,74 @@ def morph_mesh(mesh, geo, new_geo, *, tol: float = 1e-6) -> np.ndarray:
         If the mesh is not a partition mesh, a node is not on its run, or a
         partition is missing on ``new_geo`` at a station.
     """
-    if not getattr(mesh, "skeleton", ()):
-        raise ValueError("morph_mesh needs a partition mesh (every node row a station cut)")
-    nodes = np.asarray(mesh.nodes, float)
-    out = nodes.copy()
-    owner: dict[int, str] = {}
-    owner_is_skin: dict[int, bool] = {}
-    for i, (p, s) in enumerate(zip(mesh.partition, mesh.surface)):
-        if s in _SHEETS:
-            for k in mesh.elements[i]:
-                if k not in owner or (s == "skin" and not owner_is_skin[k]):
-                    owner[k] = p  # a node on the skin follows the skin (web feet included)
-                    owner_is_skin[k] = s == "skin"
-    by_z: dict[float, list[int]] = {}
-    for k in range(len(nodes)):
-        by_z.setdefault(round(float(nodes[k, 2]), 9), []).append(k)
-    moved = np.zeros(len(nodes), bool)
-    for zk, ids in by_z.items():
-        old = _runs(geo.section_at(zk).shell_graph())
-        new = _runs(new_geo.section_at(zk).shell_graph())
-        for k in ids:
-            part = owner.get(k)
-            if part is None:
+    return _MorphPlan(mesh, geo, tol=tol).apply(new_geo)
+
+
+class _MorphPlan:
+    """Each sheet node's ``(station, partition, t)`` on the blade the mesh was made on.
+
+    Built once, applied to any number of changed blades, so a Jacobian in
+    several parameters cuts the original blade only once.
+    """
+
+    def __init__(self, mesh, geo, *, tol: float = 1e-6) -> None:
+        if not getattr(mesh, "skeleton", ()):
+            raise ValueError("morph_mesh needs a partition mesh (every node row a station cut)")
+        nodes = np.asarray(mesh.nodes, float)
+        owner: dict[int, str] = {}
+        owner_is_skin: dict[int, bool] = {}
+        for i, (p, s) in enumerate(zip(mesh.partition, mesh.surface)):
+            if s in _SHEETS:
+                for k in mesh.elements[i]:
+                    if k not in owner or (s == "skin" and not owner_is_skin[k]):
+                        owner[k] = p  # a node on the skin follows the skin (web feet included)
+                        owner_is_skin[k] = s == "skin"
+        by_z: dict[float, list[int]] = {}
+        for k in range(len(nodes)):
+            by_z.setdefault(round(float(nodes[k, 2]), 9), []).append(k)
+        self.nodes = nodes
+        # per station: [(node, partition, t)] for sheet nodes, and the other nodes
+        self.stations: list[tuple[float, list[tuple[int, str, float]], list[int]]] = []
+        for zk, ids in by_z.items():
+            old = _runs(geo.section_at(zk).shell_graph())
+            on: list[tuple[int, str, float]] = []
+            off: list[int] = []
+            for k in ids:
+                part = owner.get(k)
+                if part is None:
+                    off.append(k)
+                    continue
+                if part not in old:
+                    raise ValueError(f"partition {part!r} is missing at z = {zk:g} on one of the blades")
+                t, dist = _foot(old[part], nodes[k, :2])
+                if dist > tol:
+                    raise ValueError(f"node {k} is {dist:.3g} m off its run {part!r}; is this the blade the mesh was made on?")
+                on.append((k, part, t))
+            self.stations.append((zk, on, off))
+
+    def apply(self, new_geo) -> np.ndarray:
+        """Node coordinates on ``new_geo``."""
+        nodes = self.nodes
+        out = nodes.copy()
+        for zk, on, off in self.stations:
+            new = _runs(new_geo.section_at(zk).shell_graph()) if on else {}
+            for k, part, t in on:
+                if part not in new:
+                    raise ValueError(f"partition {part!r} is missing at z = {zk:g} on one of the blades")
+                out[k, :2] = _at_t(new[part], t)
+            # Interior rib and tip nodes: inverse-distance weighted displacement of the moved nodes here.
+            if not on or not off:
                 continue
-            if part not in old or part not in new:
-                raise ValueError(f"partition {part!r} is missing at z = {zk:g} on one of the blades")
-            t, dist = _foot(old[part], nodes[k, :2])
-            if dist > tol:
-                raise ValueError(f"node {k} is {dist:.3g} m off its run {part!r}; is this the blade the mesh was made on?")
-            out[k, :2] = _at_t(new[part], t)
-            moved[k] = True
-        # Interior rib and tip nodes: inverse-distance weighted displacement of the moved nodes here.
-        ring = [k for k in ids if moved[k]]
-        if not ring:
-            continue
-        rp, rd = nodes[ring, :2], out[ring, :2] - nodes[ring, :2]
-        for k in ids:
-            if moved[k]:
-                continue
-            r2 = np.sum((rp - nodes[k, :2]) ** 2, axis=1)
-            if np.any(r2 < 1e-24):
-                out[k, :2] = nodes[k, :2] + rd[int(np.argmin(r2))]
-            else:
-                w = 1.0 / r2
-                out[k, :2] = nodes[k, :2] + (w[:, None] * rd).sum(axis=0) / w.sum()
-            moved[k] = True
-    return out
+            ring = [k for k, _, _ in on]
+            rp, rd = nodes[ring, :2], out[ring, :2] - nodes[ring, :2]
+            for k in off:
+                r2 = np.sum((rp - nodes[k, :2]) ** 2, axis=1)
+                if np.any(r2 < 1e-24):
+                    out[k, :2] = nodes[k, :2] + rd[int(np.argmin(r2))]
+                else:
+                    w = 1.0 / r2
+                    out[k, :2] = nodes[k, :2] + (w[:, None] * rd).sum(axis=0) / w.sum()
+        return out
 
 
 def node_jacobian(mesh, geo_at: Callable[[float], Any], p: float, *, dp: float = 1e-6) -> np.ndarray:
@@ -127,9 +149,9 @@ def node_jacobian(mesh, geo_at: Callable[[float], Any], p: float, *, dp: float =
     Central differences of :func:`morph_mesh` onto ``geo_at(p +- dp)``, with
     the topology frozen to ``mesh``.
     """
-    base = geo_at(p)
-    plus = morph_mesh(mesh, base, geo_at(p + dp))
-    minus = morph_mesh(mesh, base, geo_at(p - dp))
+    plan = _MorphPlan(mesh, geo_at(p))
+    plus = plan.apply(geo_at(p + dp))
+    minus = plan.apply(geo_at(p - dp))
     return (plus - minus) / (2.0 * dp)
 
 

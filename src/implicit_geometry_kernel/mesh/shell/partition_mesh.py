@@ -30,7 +30,7 @@ is a station cut, so a web foot is where the web's mid-line meets the skin's
 there and lies on both (``check_junctions``, decision 0017); no node is
 interpolated between stations.
 
-A ``trailing_edge="medial"`` blade (decision 0030, R9 Section 3.17): the ring
+A ``trailing_edge="medial"`` blade (decision 0030, R9 Section 3.18): the ring
 starts at the ``trailing_edge_closure`` where a station has one; the closure's
 segments take their own count at each station and shut onto the trailing-edge
 vertex where it is absent, and a bay whose counts differ is zipped into quads

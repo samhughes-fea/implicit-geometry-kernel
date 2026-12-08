@@ -2,7 +2,7 @@
 
 Unit and integration tests for `implicit_geometry_kernel.section`.
 
-↑ [tests](../README.md) · [docs](../../docs/section/README.md) ·
+↑ [tests](../README.md) · [docs](../../docs/u/U7_packages/section.md) ·
 [examples](../../examples/section/README.md)
 
 ```bash

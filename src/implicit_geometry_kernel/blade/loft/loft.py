@@ -84,7 +84,7 @@ class BladeGeometry(LoftCutMixin, LoftFieldsMixin, LoftLayoutMixin):
     ``section_at(z)`` returns a frozen ``SectionCut`` (``walls``, ``cells``);
     ``cut.shell_graph()`` derives the loftable graph. That is not
     ``SectionGeometryResult`` (the gated station product). Object graph:
-    ``docs/blade/README.md`` (In-memory objects; Loft cut versus station result).
+    ``docs/u/U7_packages/blade.md`` (In-memory objects; Loft cut versus station result).
 
     Parameters
     ----------
@@ -92,7 +92,7 @@ class BladeGeometry(LoftCutMixin, LoftFieldsMixin, LoftLayoutMixin):
         Two or more ``Station`` objects in increasing ``z``.
     layout:
         A catalogue key (``"2D-F-LC-0R"``, …), a ``SystemLayoutSpec``, or a parametric
-        ``SectionLayout`` (web fractions and cap rule, as for reference blades).
+        ``SectionLayout`` (web fractions and cap rule, as for published blades).
     skin_thickness, spar_cap_thickness, shear_web_thickness:
         Wall thicknesses in metres, as numbers or functions of z.
         ``spar_cap_thickness`` may be ``(suction, pressure)``.
@@ -521,7 +521,7 @@ class BladeGeometry(LoftCutMixin, LoftFieldsMixin, LoftLayoutMixin):
 
         The outer shape (stations, chord, twist, pitch axis, prebend and sweep) is the
         file's, read by
-        :func:`~implicit_geometry_kernel.blade.windio_blade.read_windio_outer_shape`,
+        :func:`~implicit_geometry_kernel.blade.read_windio_outer_shape`,
         with windIO's twist taken as the kernel's theta (``twist_sense="nose_down"``).
 
         With no ``concept`` the structure is the file's too: layout, web feet and cap

@@ -112,9 +112,14 @@ class TrailingEdgeMeasures:
         ``t_min = 2 t_ply``, the thinnest structure resolved (amendment 1); 0 resolves
         the bond to the point.
     truncation_point : tuple of float or None
-        Where the bond stops because the section is thinner than ``min_thickness``
-        behind it: the bond's last point, its thickness ``min_thickness``. ``None``
-        when the bond reaches ``te_point`` or there is no bond.
+        Where the bond stops: the first point on the mid-line (camber line) behind
+        the meeting point where the section, measured along the normal to the
+        mid-line, is ``min_thickness`` across (R6.22). It is the bond's last point.
+        ``None`` when the bond reaches ``te_point`` or there is no bond.
+    truncation_ends : tuple or None
+        The cut's ends on the suction and pressure surfaces, ``((x, y), (x, y))``:
+        the segment through ``truncation_point`` normal to the mid-line, of length
+        ``min_thickness``.
     mid_points : numpy.ndarray
         ``(m, 2)`` the mid-line from the thickest point to the face (or the
         trailing end), whatever the regime.
@@ -139,6 +144,7 @@ class TrailingEdgeMeasures:
     mid_thickness: npt.NDArray[np.float64] = field(default_factory=lambda: np.zeros(0))
     min_thickness: float = 0.0
     truncation_point: tuple[float, float] | None = None
+    truncation_ends: tuple[tuple[float, float], tuple[float, float]] | None = None
 
     @property
     def truncated(self) -> bool:
@@ -273,6 +279,7 @@ def trailing_edge_measures_of_surfaces(
 
     meet_point = None
     truncation_point: tuple[float, float] | None = None
+    truncation_ends: tuple[tuple[float, float], tuple[float, float]] | None = None
     bond_points = np.zeros((0, 2))
     bond_thickness = np.zeros(0)
     bond_length = 0.0
@@ -291,25 +298,38 @@ def trailing_edge_measures_of_surfaces(
             else:
                 xm = float(xs[j])
         # The truncation point: the first place behind the meeting point where the
-        # section is thinner than two plies (amendment 1).
+        # wall, measured normal to the camber line, is thinner than two plies
+        # (amendment 1, R6.22).
         xt = None
+        cut_ends = None
         if t_min > 0.0:
-            thin = np.nonzero((xs > xm) & (h <= t_min))[0]
+            across = np.array([_normal_chord(up, lo, xs, ym, float(xx))[0] if xx > xm else np.inf
+                               for xx in xs])
+            thin = np.nonzero((xs > xm) & (across <= t_min))[0]
             if len(thin):
                 j = int(thin[0])
                 if j == 0 or xs[j - 1] < xm:
                     xt = xm
                 else:
-                    w = (h[j - 1] - t_min) / (h[j - 1] - h[j]) if h[j - 1] != h[j] else 1.0
-                    xt = float(xs[j - 1] + w * (xs[j] - xs[j - 1]))
+                    f_t = lambda xx: _normal_chord(up, lo, xs, ym, xx)[0] - t_min
+                    a_, b_ = float(xs[j - 1]), float(xs[j])
+                    for _ in range(60):  # bisection: the chord is monotone over one sample
+                        mid_ = 0.5 * (a_ + b_)
+                        a_, b_ = (mid_, b_) if f_t(mid_) > 0.0 else (a_, mid_)
+                    xt = 0.5 * (a_ + b_)
             elif has_arc and face_height < t_min:
                 xt = float(xs[-1])
+            if xt is not None:
+                cut_ends = _normal_chord(up, lo, xs, ym, float(xt))[1]
         end = xs[-1] if xt is None else xt
         keep = (xs > xm) & (xs < end)
         pts = np.vstack([[xm, np.interp(xm, xs, ym)], np.column_stack([xs[keep], ym[keep]])])
         hh = np.concatenate([[np.interp(xm, xs, h)], h[keep]])
         if xt is not None:
             truncation_point = (float(xt), float(np.interp(xt, xs, ym)))
+            if cut_ends is not None:
+                truncation_ends = ((float(cut_ends[0][0]), float(cut_ends[0][1])),
+                                   (float(cut_ends[1][0]), float(cut_ends[1][1])))
             if xt > pts[-1, 0] + 1e-12 * c:
                 pts = np.vstack([pts, truncation_point])
                 hh = np.concatenate([hh, [max(t_min, float(np.interp(xt, xs, h)))]])
@@ -339,7 +359,36 @@ def trailing_edge_measures_of_surfaces(
         mid_thickness=np.maximum(h, 0.0),
         min_thickness=t_min,
         truncation_point=truncation_point,
+        truncation_ends=truncation_ends,
     )
+
+
+def _normal_chord(up, lo, xs, ym, x0: float):
+    """The section's chord through the mid-line point at ``x0`` along the mid-line's normal.
+
+    Returns its length and its ends on the suction and pressure surfaces.
+    """
+    y0 = float(np.interp(x0, xs, ym))
+    dx = max(1e-9, 1e-6 * float(xs[-1] - xs[0]))
+    a, b = max(float(xs[0]), x0 - dx), min(float(xs[-1]), x0 + dx)
+    slope = (float(np.interp(b, xs, ym)) - float(np.interp(a, xs, ym))) / max(b - a, 1e-300)
+    n = np.array([-slope, 1.0]) / np.hypot(slope, 1.0)
+
+    def hit(side: np.ndarray, sign: float) -> np.ndarray:
+        g = lambda s_: float(np.interp(x0 + s_ * n[0], side[:, 0], side[:, 1])) - (y0 + s_ * n[1])
+        lo_, hi_ = 0.0, sign * max(1e-12, 2.0 * abs(g(0.0)) + 1e-9)
+        for _ in range(60):
+            if g(lo_) * g(hi_) <= 0.0:
+                break
+            hi_ *= 2.0
+        for _ in range(80):
+            mid_ = 0.5 * (lo_ + hi_)
+            lo_, hi_ = (mid_, hi_) if g(lo_) * g(mid_) > 0.0 else (lo_, mid_)
+        s_ = 0.5 * (lo_ + hi_)
+        return np.array([x0 + s_ * n[0], y0 + s_ * n[1]])
+
+    pu, pl = hit(up, 1.0), hit(lo, -1.0)
+    return float(np.linalg.norm(pu - pl)), (pu, pl)
 
 
 def _side_thickness(cut, side: str) -> float:

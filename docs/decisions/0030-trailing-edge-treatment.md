@@ -205,9 +205,10 @@ trailing-edge taxonomy.
    the kernel keeps it as given. The structure resolved on it is truncated.
 2. **The floor is two plies.** Where the section is thinner than
    `t_min = 2 t_ply` there is no room for one ply from each side, so no
-   structure is resolved there. The bond stops where the section thickness
-   `h(s)` falls to `t_min` (the **truncation point**), ending on a flat edge of
-   that height, and the sliver behind it carries no structure. A face lower than
+   structure is resolved there. The bond stops at the **truncation point**: where
+   the section, measured across the camber line (along its normal), is `t_min`
+   thick. It ends on that cut, normal to the camber line and `t_min` long, and the
+   sliver behind it carries no structure. A face lower than
    `t_min` is no closure: the structure ends on it as it would on a point.
    The trigger is the thickness, not whether the OML has a vertex, so a face open by less than
    two plies (the IEA 15 MW tip is open by under 1 mm) is treated as a point

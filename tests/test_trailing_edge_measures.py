@@ -242,7 +242,8 @@ def test_structure_ends_two_plies_ahead_of_a_sharp_oml():
     assert not trailing_edge_measures(to_point, 5.0).truncated
     # the bond branch ends on the truncation line, a flat edge 2 t_ply high
     b = [r for r in geo.section_at(5.0).shell_graph().branches if r.name == "trailing_edge_bond"][0]
-    assert b.node_thickness_m[-1] == pytest.approx(2e-3)
+    # chord-normal thickness at the cut: 2 t_ply / cos(camber slope), a few degrees here
+    assert b.node_thickness_m[-1] == pytest.approx(2e-3, rel=1e-2)
     assert min(b.node_thickness_m) >= 2e-3 - 1e-12
     b0 = [r for r in to_point.section_at(5.0).shell_graph().branches if r.name == "trailing_edge_bond"][0]
     assert b0.node_thickness_m[-1] == pytest.approx(0.0, abs=1e-9)
@@ -252,3 +253,22 @@ def test_structure_ends_two_plies_ahead_of_a_sharp_oml():
     assert trailing_edge_measures(thick, 5.0).bond_length < m.bond_length
     with pytest.raises(ValueError, match="trailing_edge_ply_thickness"):
         _sharp_medial_blade(trailing_edge_ply_thickness=-1e-3)
+
+
+def test_cut_is_normal_to_the_camber_line_and_two_plies_long():
+    af = Airfoil.naca4("4418")  # cambered: the cut tilts away from the chord normal
+    m = _of(af, 1.0, 0.004, 0.004, min_thickness=0.002)
+    (xu, yu), (xl, yl) = m.truncation_ends
+    cut = np.array([xu - xl, yu - yl])
+    assert np.linalg.norm(cut) == pytest.approx(0.002, rel=1e-6)
+    x0 = m.truncation_point[0]
+    xs = np.array([x0 - 1e-5, x0 + 1e-5])
+    ym = 0.5 * (af.surface("upper", xs) + af.surface("lower", xs))
+    tangent = np.array([xs[1] - xs[0], ym[1] - ym[0]])
+    assert abs(cut @ tangent) / (np.linalg.norm(cut) * np.linalg.norm(tangent)) < 1e-3
+    assert abs(cut[0]) > 1e-5  # not the chord normal
+    # the cut passes through the bond's last point, between the two surfaces
+    p = np.asarray(m.truncation_point)
+    assert np.allclose(m.bond_points[-1], p)
+    d = p - np.array([xl, yl])
+    assert cut[0] * d[1] - cut[1] * d[0] == pytest.approx(0.0, abs=1e-9)

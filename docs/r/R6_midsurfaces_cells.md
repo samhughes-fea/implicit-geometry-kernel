@@ -369,18 +369,24 @@ thickness, below $10^{-3}$ for the camber slopes of a blade's aft chord.
 
 No structure is thinner than two plies (decision 0030, amendment 1). With
 $t_{\min} = 2\,t_{\text{ply}}$, a face lower than $t_{\min}$ is no closure, and the
-bond stops at the **truncation point**, the first $x_T > x_M$ with
+bond stops at the **truncation point**, the first $x_T > x_M$ where the section's
+chord through the mid-line point along the mid-line's normal
+$\mathbf n(x) \propto (-y_m'(x), 1)$ is $t_{\min}$ long:
 
 \begin{equation*}
-h(x_T) = t_{\min},
+\bigl\lVert \mathbf p_s(x_T) - \mathbf p_p(x_T) \bigr\rVert = t_{\min},
+\qquad
+\mathbf p_{s,p}(x) = \bigl(x, y_m(x)\bigr) + \sigma_{s,p}\,\mathbf n(x) \in \text{suction, pressure surface}.
 \tag{R6.22}
 \end{equation*}
 
-ending on a flat edge of that height; the sliver behind it carries no structure,
-while the outer mould line keeps its shape. Where the section is thinner than
-$t_{\min}$ only at its face, the bond ends at the face. On the wedge,
-$x_T = c - t_{\min}/(2\tan\alpha)$. `BladeGeometry(trailing_edge_ply_thickness=)`
-sets $t_{\text{ply}}$ (default 1 mm); $t_{\text{ply}} = 0$ gives the bond to the point.
+The bond ends on that cut, normal to the camber line and $t_{\min}$ long
+(`TrailingEdgeMeasures.truncation_ends`); the sliver behind it carries no
+structure, while the outer mould line keeps its shape. Where the section is
+thinner than $t_{\min}$ only at its face, the bond ends at the face. On the
+symmetric wedge $y_m' = 0$ and $x_T = c - t_{\min}/(2\tan\alpha)$.
+`BladeGeometry(trailing_edge_ply_thickness=)` sets $t_{\text{ply}}$ (default
+1 mm); $t_{\text{ply}} = 0$ gives the bond to the point.
 
 With `trailing_edge="medial"` the shell graph carries the measures. A closure is
 split out of the two trailing-edge skin runs as the partition

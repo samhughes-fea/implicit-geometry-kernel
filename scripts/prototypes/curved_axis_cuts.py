@@ -363,7 +363,7 @@ def study_windio(name, geo, axis_knots, twist, length, z_fracs):
     out["min_radius_over_chord"] = float(np.min(1.0 / np.maximum(curv[::40], 1e-30) / chord_z))
     # what reference_axis_frames reports today (finite differences on the loft's own axis law)
     zs_frames = np.linspace(z_axis[0] + 0.5, z_axis[-1] - 0.5, 200)
-    k_now = reference_axis_frames(geo, zs_frames).kappa
+    k_now = reference_axis_frames(geo, zs_frames, frame="projected").kappa
     out["today_max_bending_curvature_per_m"] = float(np.abs(k_now[:, :2]).max())
     out["pchip_max_curvature_per_m"] = float(curv.max())
     # cuts

@@ -28,13 +28,12 @@ geometrically exact beam, in the frame itself: ``kappa_0[2]`` is the twist rate
 
 from __future__ import annotations
 
-import warnings
 from dataclasses import dataclass
 from typing import Optional, Sequence
 
 import numpy as np
 
-#: Release in which ``reference_axis_frames`` defaults to ``frame="rmf"``.
+#: Release in which ``reference_axis_frames`` started to default to ``frame="rmf"``.
 FRAME_FLIP_RELEASE = "0.9.9"
 FRAMES = ("projected", "rmf")
 
@@ -438,7 +437,7 @@ def _projected_frames(geo, zq: np.ndarray, h: Optional[float]) -> AxisFrames:
 
 
 def reference_axis_frames(geo, zs: Sequence[float], *, h: float | None = None,
-                          frame: Optional[str] = None) -> AxisFrames:
+                          frame: str = "rmf") -> AxisFrames:
     """Frames and Darboux vectors of the blade reference axis at ``zs``.
 
     Parameters
@@ -456,19 +455,9 @@ def reference_axis_frames(geo, zs: Sequence[float], *, h: float | None = None,
         with the analytic Darboux vector (R8.26, R8.27; decision 0024).
         ``"projected"``: the placed chord direction projected normal to the
         tangent (R8.23), differentiated by central differences inside the
-        station bay that holds ``z``. Leaving ``frame`` out gives
-        ``"projected"`` with a ``DeprecationWarning``; the default becomes
-        ``"rmf"`` in 0.9.9.
+        station bay that holds ``z``. The default is ``"rmf"`` since 0.9.9
+        (it was ``"projected"`` before).
     """
-    if frame is None:
-        warnings.warn(
-            "reference_axis_frames without frame= returns the projected frame; the default "
-            f"becomes frame='rmf' (rotation-minimising, decision 0024) in {FRAME_FLIP_RELEASE}. "
-            "Pass frame='projected' to keep today's frames or frame='rmf' to opt in now.",
-            DeprecationWarning,
-            stacklevel=2,
-        )
-        frame = "projected"
     if frame not in FRAMES:
         raise ValueError(f"frame must be one of {FRAMES}; got {frame!r}")
     zst = np.asarray([s.z for s in geo.stations], float)

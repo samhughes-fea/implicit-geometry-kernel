@@ -10,6 +10,12 @@ from implicit_geometry_kernel.blade.concepts import (
 from implicit_geometry_kernel.blade.cut import CellPolygon, SectionCut, SectionWall
 from implicit_geometry_kernel.blade.geometric import GeometricIntegrals, geometric_integrals
 from implicit_geometry_kernel.blade.outline import OmlArea, chord_point, oml_area
+from implicit_geometry_kernel.blade.trailing_edge import (
+    TrailingEdgeMeasures,
+    trailing_edge_crossings,
+    trailing_edge_measures,
+    trailing_edge_measures_of_surfaces,
+)
 from implicit_geometry_kernel.blade.loft import (
     BladeGeometry,
     LockedLoftPlan,
@@ -196,6 +202,10 @@ __all__ = [
     "geometric_integrals",
     "OmlArea",
     "chord_point",
+    "TrailingEdgeMeasures",
+    "trailing_edge_crossings",
+    "trailing_edge_measures",
+    "trailing_edge_measures_of_surfaces",
     "oml_area",
     "section_at",
     "shared_loft_names",

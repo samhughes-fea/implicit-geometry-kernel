@@ -310,6 +310,63 @@ with each $A_c$ of the same sign as $A_M$. This holds to rounding for any planar
 subdivision, so the kernel uses it as a check: relative tolerance $10^{-9}$, not a
 geometric tolerance.
 
+### 3.9 Trailing-edge measures
+
+Decision [0030](../decisions/0030-trailing-edge-treatment.md) describes every
+trailing edge, from a root cylinder to a sharp point, by four measures of the outer
+mould line and the stacks on its two sides, so that no flag decides the topology.
+Take the chord frame with unit chord direction $\mathbf{e}_c = +x$, the suction and
+pressure surfaces $y_s(x)$ and $y_p(x)$ from the leading edge to their trailing ends,
+and the depths $T_s$, $T_p$ of the stacks laid inward along each surface's normal.
+
+The **aft-facing arc** is the run of the outer mould line at the trailing end whose
+outward normal $\mathbf{n}$ lies within the half-angle $\varphi$ (45°) of the chord
+direction, together with the closing segment between the two trailing ends when they
+differ:
+
+\begin{equation*}
+\mathcal{F} = \{\,\mathbf{x} \in \partial\Omega_A : \mathbf{n}\cdot\mathbf{e}_c \ge \cos\varphi\,\},
+\qquad H_F = \max_{\mathcal{F}} y - \min_{\mathcal{F}} y .
+\tag{R6.18}
+\end{equation*}
+
+A flatback face, the aft quarter of a circle ($H_F = D\sin\varphi$, arc length
+$\pi D/4$) and a round trailing edge have one; a sharp trailing edge has none
+($H_F = 0$). A stack of depth $T$ laid along the normal of a surface of slope $y'$
+occupies $T\sqrt{1 + y'^2}$ normal to the chord, so the two stacks need
+
+\begin{equation*}
+D(x) = T_s\sqrt{1 + y_s'^2} + T_p\sqrt{1 + y_p'^2},
+\qquad D_F = D(x_F),
+\tag{R6.19}
+\end{equation*}
+
+with $x_F$ the forward end of $\mathcal{F}$ (the trailing end when there is no arc).
+The **margin**
+
+\begin{equation*}
+m = H_F - D_F
+\tag{R6.20}
+\end{equation*}
+
+is positive when the stacks do not meet before the face: the arc is a **closure**.
+Otherwise they meet ahead of it, at the **meeting point** on the mid-line
+$y_m = (y_s + y_p)/2$, the last zero of
+
+\begin{equation*}
+h(x_M) = D(x_M), \qquad h(x) = y_s(x) - y_p(x),
+\tag{R6.21}
+\end{equation*}
+
+ahead of the face, and behind it the section is one **bond** wall along $y_m$ to the
+trailing-edge point (the mid-point of the two trailing ends), of thickness $h(x)$.
+On a symmetric wedge of half-angle $\alpha$, $h = 2(c - x)\tan\alpha$ and
+$D = 2T/\cos\alpha$, so the stacks meet $T/\sin\alpha$ ahead of the point. Closure
+and bond exclude each other, and both vanish where $m$ crosses zero, which is where
+a blade changes over along its span. The measures use the chord-normal mid-line, not
+the medial axis of the inscribed circles; the two differ by $O(y_m'^2)$ of the
+thickness, below $10^{-3}$ for the camber slopes of a blade's aft chord.
+
 ## 4. Algorithm
 
 The cells of one station (`build_cell_wall_loops`):
@@ -343,6 +400,7 @@ The cells of one station (`build_cell_wall_loops`):
 | (R6.12) | `blade.shell_graph_build` (`ShellRun.eccentricity_m`, `requires_eccentricity`); `structure.subpartition` for sub-partitions |
 | (R6.13) | `section.midlines.junction_primitives.solve_web_foot_on_skin_mid`, `intersect_axis_offset_ring`; `section.walls.shear_web.ShearWebComponent._extend_to_skin_mid_surface` |
 | Algorithm step 1 | `section.midlines.skin_split.split_skin_at_junctions` |
+| (R6.18)–(R6.21) | `blade.trailing_edge_measures`, `trailing_edge_measures_of_surfaces`, `trailing_edge_crossings` (`TrailingEdgeMeasures`) |
 | (R6.15)–(R6.17), algorithm | `section.cells.builders.build_cell_wall_loops`, `_chain_ring`, `_attach_webs`, `_check_webs_do_not_cross`, `_faces`, `_order_le_to_te`; `section.cells.geom.shoelace_area` |
 
 ## 6. Limits

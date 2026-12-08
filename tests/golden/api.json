@@ -575,6 +575,13 @@
   "members": {},
   "signature": "(kind: 'str', name: 'str', side: 'str') -> None"
  },
+ "implicit_geometry_kernel.blade.TrailingEdgeMeasures": {
+  "kind": "class",
+  "members": {
+   "regime": ""
+  },
+  "signature": "(chord: 'float', te_point: 'tuple[float, float]', face_height: 'float', face_ends: 'tuple[tuple[float, float], tuple[float, float]] | None', face_length: 'float', required_depth: 'float', margin: 'float', closure: 'bool', bond: 'bool', meet_point: 'tuple[float, float] | None', bond_length: 'float', bond_points: 'npt.NDArray[np.float64]', bond_thickness: 'npt.NDArray[np.float64]') -> None"
+ },
  "implicit_geometry_kernel.blade.TransverseMember": {
   "kind": "class",
   "members": {},
@@ -791,6 +798,18 @@
  "implicit_geometry_kernel.blade.topology_diff": {
   "kind": "function",
   "signature": "(a: 'ShellGraph', b: 'ShellGraph') -> 'TopologyDiff'"
+ },
+ "implicit_geometry_kernel.blade.trailing_edge_crossings": {
+  "kind": "function",
+  "signature": "(geo, zs: 'Sequence[float] | npt.ArrayLike', **kwargs) -> 'tuple[npt.NDArray[np.float64], list[TrailingEdgeMeasures]]'"
+ },
+ "implicit_geometry_kernel.blade.trailing_edge_measures": {
+  "kind": "function",
+  "signature": "(geo, z: 'float', *, t_suction: 'float | None' = None, t_pressure: 'float | None' = None, face_angle_deg: 'float' = 45.0) -> 'TrailingEdgeMeasures'"
+ },
+ "implicit_geometry_kernel.blade.trailing_edge_measures_of_surfaces": {
+  "kind": "function",
+  "signature": "(x_upper: 'npt.ArrayLike', y_upper: 'npt.ArrayLike', x_lower: 'npt.ArrayLike', y_lower: 'npt.ArrayLike', *, chord: 'float', t_suction: 'float', t_pressure: 'float', face_angle_deg: 'float' = 45.0, n_mid: 'int' = 401) -> 'TrailingEdgeMeasures'"
  },
  "implicit_geometry_kernel.blade.transverse_members_from_windio": {
   "kind": "function",

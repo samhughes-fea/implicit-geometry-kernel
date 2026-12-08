@@ -377,7 +377,7 @@ def blade_from_windio(source: str | Path | Mapping[str, Any], *, concept=None, *
 def layer_extents_from_windio(source: str | Path | Mapping[str, Any], geo, *, zs=None):
     """The file's skin and cap layers placed on ``geo`` as layer extents, and the layers skipped.
 
-    See :func:`~implicit_geometry_kernel.blade.windio_layers.windio_layer_extents`;
+    See ``implicit_geometry_kernel.blade.windio_layers.windio_layer_extents``;
     ``geo`` is usually ``blade_from_windio(source)``.
     """
     from implicit_geometry_kernel.blade.windio_layers import windio_layer_extents

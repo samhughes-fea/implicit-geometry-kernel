@@ -204,6 +204,7 @@ Refinement of whole meshes is in [V3](V3_mesh_convergence.md).
 | (R9.19) parameters | Skin node derivative with respect to a constant skin thickness: median $1/2$; one named input changed, the rest kept; rebuilt blade identical | $3\times10^{-2}$; exact; exact | 5 %; equality; equality | `tests/test_blade_parameters.py` |
 | (R9.20) | Cylinder of radius $R$: target lengths $\sqrt{8\varepsilon R}$ round and $h_\mathrm{max}$ along the span; aspect bound; with $\varepsilon$ large the metric aspect is the raw aspect | $10^{-3}$; exact; $10^{-6}$ | $10^{-2}$; $10^{-12}$; $10^{-4}$ | `tests/test_metric_sizing.py` |
 | (R9.21) | Equilateral triangle, square and regular 5-, 6- and 9-gons score $\hat{J} = \kappa_J = 1$; right isosceles triangle $\kappa_J = 2/\sqrt{3}$; 2 x 1 rectangle $\kappa_J = 1.25$; 60° rhombus $\hat{J} = \sin 60°$; both unchanged by size, rigid motion and first node; bowtie, dart and collapsed quads $\hat{J} \le 0$, $\kappa_J = \infty$; straight-sided 8- and 6-node elements equal their corners; a mid-side node pushed through the opposite edge $\hat{J} \le 0$ | exact | $10^{-12}$ | `tests/test_jacobian_quality.py` |
+| (R9.22) | Columns against the one-input node Jacobian (R9.19); skin nodes spread by $\sigma_t/2$ for a skin-thickness tolerance $\sigma_t$; $3\times3$ blocks, cross blocks and directional spreads against the stacked $\mathbf J\boldsymbol\Sigma_p\mathbf J^{\mathsf T}$, variance shares summing to one; 8 blades drawn in skin thickness, root chord and tip twist, morphed, against the linearised nodes on the same draws | $10^{-9}$ relative; $1.5\times10^{-2}$; $10^{-12}$ relative; linearisation $1.1\times10^{-3}$ of the largest move, spreads 0.2 % | $10^{-9}$; 5 %; $10^{-12}$; 2 %, 3 % | `tests/mesh/test_node_tolerance.py` |
 | (R9.13) | Skin flux over $2V$; webs face the TE; ribs face $+z$ | 0.997 | $5\times10^{-3}$ | blade 20, check 8; [V3](V3_mesh_convergence.md) |
 | (R9.12) | Rib triangles cover their ring; $V - E + F = 1$; seed spacing and clearance | exact | $10^{-9}$; $\ge r$, $\ge 0.62r$ | blade 20, check 9 |
 
@@ -233,4 +234,4 @@ Refinement of whole meshes is in [V3](V3_mesh_convergence.md).
 - **Platform drift.** The asserted bounds are absolute. A regression smaller than
   the gap between measured and asserted would pass V1; the
   [golden numbers](V4_golden_numbers.md) pin outputs to $10^{-9}$ relative.
-- **Real blades.** [V5](V5_reference_blades.md).
+- **Real blades.** [V5](V5_published_blades.md).

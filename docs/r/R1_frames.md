@@ -436,7 +436,7 @@ the argument is `*_deg`.
 1. **Argument order of the moment transforms.** They take and return
    $(M_Y, M_X)$, not $(M_X, M_Y)$. Before 0.9.6 they applied the $(X, Y)$ matrix to
    that order, which by (R1.10) rotated moments by $-\theta$ (CF-004, fixed; see the
-   [frames bug log](../frames/bug_log.md#cf-004)).
+   [frames bug log](../d/D7_bug_log/frames.md#cf-004)).
 2. **Two twist signs.** `frames` and `BladeGeometry` use opposite signs, (R1.11).
    Pass $\theta = -\tau$ when moving a cut's properties with the `frames` functions.
 3. **Planar only.** Assumption A1 excludes precone, prebend and sweep. On a curved

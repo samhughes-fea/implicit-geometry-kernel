@@ -110,11 +110,11 @@ def test_write_windio_refuses_an_unknown_version():
         write_windio(_blade(), version="3.0")
 
 
-# --- the reference catalogue -----------------------------------------------------------
+# --- the private blade catalogue -----------------------------------------------------------
 
 def _catalogue() -> Path | None:
-    env = os.environ.get("REFERENCE_BLADES_DIR")
-    for path in ([Path(env)] if env else []) + [ROOT / "reference_blades", ROOT.parent / "reference-blades"]:
+    env = os.environ.get("PRIVATE_DATA_DIR")
+    for path in ([Path(env)] if env else []) + [ROOT / "private_data"]:
         if (path / "catalogue.yaml").is_file():
             return path
     return None
@@ -138,8 +138,8 @@ def _windio_inputs() -> list[Path]:
     return out
 
 
-@pytest.mark.reference
-@pytest.mark.skipif(_catalogue() is None, reason="reference-blades catalogue not cloned")
+@pytest.mark.private_data
+@pytest.mark.skipif(_catalogue() is None, reason="private data checkout not available")
 @pytest.mark.parametrize("path", _windio_inputs(), ids=lambda p: p.stem)
 def test_every_catalogue_windio_blade_builds_or_says_what_it_lacks(path):
     import yaml

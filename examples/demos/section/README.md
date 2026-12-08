@@ -45,7 +45,7 @@ After teaching `01`–`06`, these gallery scripts are a useful figure tour
 5. [`cell_wall_loops_demo.py`](cell_wall_loops_demo.py) — cell-wall loops
 
 Checked-in gallery:
-[`../../../docs/section/reference/structural_systems_gallery.md`](../../../docs/section/reference/structural_systems_gallery.md).
+[`../../../docs/u/U11_structural_systems_gallery.md`](../../../docs/u/U11_structural_systems_gallery.md).
 Regen commands: [`ARTIFACTS.md`](ARTIFACTS.md).
 
 Figures use [`figure_io.py`](../../../src/implicit_geometry_kernel/plotting/figure_io.py)

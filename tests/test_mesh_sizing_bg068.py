@@ -7,7 +7,6 @@ node spacing now follow :func:`graded_edge`, the rule the partition mesher uses.
 """
 
 import numpy as np
-import pytest
 
 from implicit_geometry_kernel import Airfoil, BladeGeometry, Station
 from implicit_geometry_kernel.blade.topology.sizing import (
@@ -16,9 +15,6 @@ from implicit_geometry_kernel.blade.topology.sizing import (
     graded_edge,
 )
 from implicit_geometry_kernel.mesh.shell import shell_mesh
-
-# The ruled-strip mesher is deprecated in 0.9.7; remove these with it in 0.9.9.
-pytestmark = pytest.mark.filterwarnings("ignore:the ruled-strip shell mesher:DeprecationWarning")
 
 
 def _geo():
@@ -59,24 +55,6 @@ def test_edge_measure_counts_fewer_edges_than_the_sharpest_edge_over_the_whole_r
     assert 0.0 < w[-1] < 0.5 * uniform
 
 
-@pytest.fixture(scope="module")
-def ruled():
-    return shell_mesh(GEO, h=0.5, method="ruled")
-
-
-def test_ruled_and_partition_skin_rings_are_alike_bg068(ruled):
-    """Both meshers grade by the same rule, so their skin rings have similar counts."""
-    part = shell_mesh(GEO, h=0.5, method="partition")
-
-    def per_bay(m):
-        zs = np.unique(np.round(m.nodes[:, 2], 9))
-        skin = sum(1 for s in m.surface if s == "skin")
-        return skin / (len(zs) - 1)
-
-    assert per_bay(ruled) <= 1.25 * per_bay(part)
-
-
-
 def _sampled(n):
     """The linear taper of :func:`_geo` given by ``n`` defining stations: the same loft."""
     af = Airfoil.naca4("2418")
@@ -86,10 +64,9 @@ def _sampled(n):
                          shear_web_thickness=0.006, pitch_axis=0.3, span_interp="linear")
 
 
-@pytest.mark.parametrize("method", ["ruled", "partition"])
-def test_plain_defining_stations_are_not_mesh_anchors_bg069(method):
+def test_plain_defining_stations_are_not_mesh_anchors_bg069():
     """Sampling the same loft at 31 stations gives the mesh stations of 2 (BG-069)."""
-    coarse = shell_mesh(_sampled(2), h=0.5, method=method)
-    dense = shell_mesh(_sampled(31), h=0.5, method=method)
+    coarse = shell_mesh(_sampled(2), h=0.5)
+    dense = shell_mesh(_sampled(31), h=0.5)
     assert len(dense.stations) == len(coarse.stations)
     assert np.allclose(dense.stations, coarse.stations, atol=1e-9)

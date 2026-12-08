@@ -98,6 +98,9 @@ def windio_layer_extents(structure: Mapping[str, Any], geo, z_of_s: np.ndarray |
                          ) -> tuple[tuple[LayerExtent, ...], tuple[str, ...]]:
     """The skin and cap layers of a windIO ``structure`` as layer extents on ``geo``'s loop partitions.
 
+    It returns the extents and the names of the layers not placed (web layers,
+    layers with no thickness or arc window), as ``(extents, skipped)``.
+
     Parameters
     ----------
     structure:
@@ -114,12 +117,6 @@ def windio_layer_extents(structure: Mapping[str, Any], geo, z_of_s: np.ndarray |
     outer_first:
         windIO lists a wall's layers from the outer mould line inwards; their stack
         position is the reverse (innermost lowest).
-
-    Returns
-    -------
-    extents, skipped
-        The extents, and the names of layers not placed (web layers, layers with
-        no thickness or arc window).
     """
     layers = list(structure.get("layers") or [])
     anchors = _anchors_by_name(structure)

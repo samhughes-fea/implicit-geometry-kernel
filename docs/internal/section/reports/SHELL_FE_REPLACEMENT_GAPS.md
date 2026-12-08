@@ -9,7 +9,7 @@ shell-FE consumer uses after it deletes its own `kernel` / `structure` /
 inventory done-when rows.
 
 ↑ [`reports`](README.md) · [`MERGED_SHELL_GAPS`](MERGED_SHELL_GAPS.md) ·
-[`geometry_to_mesh`](../../../section/guides/geometry_to_mesh.md)
+[`geometry_to_mesh`](../../../u/U3_how_to/geometry_to_mesh.md)
 
 G1–G11 in [`MERGED_SHELL_GAPS.md`](MERGED_SHELL_GAPS.md) are the **shell-graph
 handoff** programme (Waves 0–7 shipped; G10/G11 closed here; G4 `T` locked).
@@ -32,7 +32,7 @@ oracles.
 
 **Stay in the consumer (not gaps here):** Gmsh topology/driver; PCOMP / ply
 stagger / ABD; loads and solvers. Matches closed G10/G11 and
-[`geometry_to_mesh.md`](../../../section/guides/geometry_to_mesh.md).
+[`geometry_to_mesh.md`](../../../u/U3_how_to/geometry_to_mesh.md).
 
 **Already covered (not gaps):** airfoil/planform loft; WX-Y-Z-NR catalogue;
 `BladeGeometry.section_at` → `SectionCut`; `shell_graph` /
@@ -129,7 +129,7 @@ supersedes those done-when criteria.
 |--|--|
 | **Consumer contract** | Continuous wall `T(points)` → field-offset wall reference and cavity; partition meta; combined skin+cap mid-surface |
 | **Here** | [`StackThickness`](../../../../src/implicit_geometry_kernel/blade/topology/fields.py) nearest-run **step** (**G4 locked**); `PlyDrop` ramps on the skin law only; loft `wall_mid_sdf` is the skin-loop polygon SDF. `FieldOffsetNode` exists under `sdf/` / `structure/` but is not the loft wall oracle |
-| **Done when** | Either (a) a continuous `T(points)` plus `wall_mid`/`cavity` fields usable for projection without discrete millimetre jumps at partition vertices, **or** (b) G4 stands and the consumer proves conformity ≤ 0.1 mm on reference blades anyway |
+| **Done when** | Either (a) a continuous `T(points)` plus `wall_mid`/`cavity` fields usable for projection without discrete millimetre jumps at partition vertices, **or** (b) G4 stands and the consumer proves conformity ≤ 0.1 mm on published blades anyway |
 | **Open decision** | Reopen G4 versus prove step-`T`. Not resolved here. |
 
 ### G-EVT — Topology / TE event stations for zoning (blocker)
@@ -183,7 +183,7 @@ supersedes those done-when criteria.
 - PCOMP / ply stagger / ABD / failure criteria (G11)
 - Thin-wall section adapter (G10)
 - Mesh conformity **reporting** (consumer, if this kernel supplies φ)
-- Private reference-blade YAML/PDFs (consumer gitignored clone)
+- Private blade data YAML/PDFs (consumer gitignored clone)
 
 ## Integration
 

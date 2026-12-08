@@ -39,7 +39,7 @@ Every section is cut normal to `z` ([R1](../r/R1_frames.md), Limit 3;
 section sideways, so on a prebent blade the cut is a slanted slice of the shell,
 stretched by `1/cos θ` along the direction of the slope `θ`. Since #151 the
 kernel already reports a curved, smooth axis: `span_interp="auto"` puts the
-offsets of both IEA reference blades on PCHIP, and `reference_axis_frames`
+offsets of both IEA published blades on PCHIP, and `reference_axis_frames`
 returns tangent frames and a Darboux vector along it (its bending curvature
 matches the PCHIP axis's with a median relative difference of 3e-9). Only the cut ignores it.
 
@@ -59,7 +59,7 @@ with PreComp.
 Three blades: IEA 15 MW (4 m tip prebend, 117 m), IEA 22 MW (7 m prebend,
 137.8 m), and a synthetic IEA 15 MW with a 4 m aft tip sweep added, growing as
 the square of span from 25 % of the length (prebend and sweep together, so the
-axis is not planar). Public reference blades read from a reference-blades
+axis is not planar). Published blades read from a private blade data
 checkout (hard rule 15); only summary numbers are given here.
 
 ### The axis

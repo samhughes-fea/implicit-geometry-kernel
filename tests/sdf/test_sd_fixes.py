@@ -1,4 +1,4 @@
-"""Regression tests for SD-001 to SD-004 (docs/sdf/bug_log.md, R4)."""
+"""Regression tests for SD-001 to SD-004 (docs/d/D7_bug_log/sdf.md, R4)."""
 
 import numpy as np
 import pytest

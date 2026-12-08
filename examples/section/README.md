@@ -2,7 +2,7 @@
 
 Numbered worked examples plus print-first teaching scripts.
 
-↑ [examples](../README.md) · [docs/section](../../docs/section/README.md)
+↑ [examples](../README.md) · [docs/section](../../docs/u/U7_packages/section.md)
 
 ## Numbered
 
@@ -28,6 +28,6 @@ python examples/section/teaching/01_first_station.py
 5. [05_midline_handoff.py](teaching/05_midline_handoff.py) — print `ShellMidlineStrip` fields (no mesher)
 6. [06_consumer_seams.py](teaching/06_consumer_seams.py) — `ThicknessLaw`, named edges, size fields, merged cap+skin
 
-Guides: [quickstart](../../docs/section/guides/quickstart.md),
-[geometry_to_mesh](../../docs/section/guides/geometry_to_mesh.md).
+Guides: [quickstart](../../docs/u/U3_how_to/quickstart.md),
+[geometry_to_mesh](../../docs/u/U3_how_to/geometry_to_mesh.md).
 Gallery: [../demos/section/](../demos/section/).

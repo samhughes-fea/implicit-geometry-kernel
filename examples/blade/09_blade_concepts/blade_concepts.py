@@ -1,4 +1,4 @@
-"""Catalogue blade concepts on a made-up planform (not a published reference blade).
+"""Catalogue blade concepts on a made-up planform (not a published blade).
 
 A ``2D-F`` matrix (``LC``/``LE`` × ``0R``/``4R``/``10R``) plus ``PA-10R``,
 three-web ``LC``/``LE``/``PA``, ``4D``/``5D-F-PA-10R``, and six extra cores
@@ -514,7 +514,7 @@ def figure_elevation(key: str, title: str, faces: list[np.ndarray], kinds: list[
     _save_elevation(
         key, "elevation", faces, kinds,
         title=f"{title} — elevation ({note_txt})",
-        caption="Mapped loft by authored region. Catalogue concept on a made-up chord/twist; not a reference blade.",
+        caption="Mapped loft by authored region. Catalogue concept on a made-up chord/twist; not a published blade.",
         legend=True,
     )
 

@@ -32,7 +32,7 @@ results differ slightly between platforms and between versions of NumPy and GEOS
 these bounds absorb that and nothing larger. Strings, counts and labels must match
 exactly. In `api.json` a new name is allowed; a removed name or a changed
 signature fails, and needs a deprecation first
-([API stability](../conventions/api/STABILITY.md)).
+([API stability](../u/U5_stability.md)).
 
 The shell mesh is not in the golden files: it is pinned by its invariants and
 quality ([V3](V3_mesh_convergence.md)), which tolerate a node moving along the
@@ -42,7 +42,7 @@ mid-surface but not off it.
 
 A pull request that changes geometry on purpose runs
 `python scripts/snapshots.py --update`, carries the `golden-change` label, and says
-in the changelog what moved and why (AGENTS.md, rules 7 and 17). Every other pull
+in the changelog what moved and why (AGENTS.md, rules 7 and 19). Every other pull
 request leaves them unchanged. The changelog records each move:
 
 | Version | Change | What moved |
@@ -62,7 +62,7 @@ default, sub-partitions, the defect fixes of #118, #122 and #124.
   analytic checks of V1 are what say a number is right.
 - **Paths not exercised.** Only `SectionGeometry` on the catalogue and one loft are
   pinned. Spanwise members, windIO input, sub-partitions and the mesh are covered
-  by tests and by V3 and [V5](V5_reference_blades.md), not by golden numbers.
+  by tests and by V3 and [V5](V5_published_blades.md), not by golden numbers.
 - **Default switches.** A change of default that the golden cases do not reach
   (for example `span_interp="auto"` on a blade whose stations are too sparse for
   PCHIP) leaves them unchanged while changing results for other inputs.

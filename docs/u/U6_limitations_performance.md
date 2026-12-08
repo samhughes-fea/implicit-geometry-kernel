@@ -22,8 +22,8 @@ Defects that are logged and not yet fixed, with their effect on results. The
 [D manual](../d/index.md) holds every bug log.
 
 None are open. The three logged by the V manual
-([BG-063](../blade/bug_log.md#bg-063), [BG-064](../blade/bug_log.md#bg-064) and
-[BG-065](../blade/bug_log.md#bg-065)) are fixed.
+([BG-063](../d/D7_bug_log/blade.md#bg-063), [BG-064](../d/D7_bug_log/blade.md#bg-064) and
+[BG-065](../d/D7_bug_log/blade.md#bg-065)) are fixed.
 
 ## 3. Performance
 
@@ -34,7 +34,7 @@ Times on one core of the CI runner class of machine, from the V studies:
 | One section, hybrid properties | 2D-F, 2 m chord | well under 1 s | [V2](../v/V2_integration_convergence.md) |
 | One section, quadtree properties | leaf 4 mm / 1 mm / 0.5 mm | 0.6 s / 3.7 s / 8.1 s | V2 |
 | Shell mesh, partition mesher | 6 m blade, $h$ = 0.08 / 0.03 m (4 000 / 25 000 elements) | 12 s / 30 s | [V3](../v/V3_mesh_convergence.md) |
-| Load a windIO reference blade | 60 m to 138 m, 8 to 16 aerofoil stations | 25 to 45 s, with 100 cuts | [V5](../v/V5_reference_blades.md) |
+| Load a windIO published blade | 60 m to 138 m, 8 to 16 aerofoil stations | 25 to 45 s, with 100 cuts | [V5](../v/V5_published_blades.md) |
 
 - The first call in a process compiles the signed-distance kernels with Numba; it
   adds a few seconds once.

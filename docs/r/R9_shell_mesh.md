@@ -522,6 +522,37 @@ The hard invariants (R9.14) include $\hat{J} > 0$ for every linear element
 the thresholds a consumer may want on top are in
 [V3](../v/V3_mesh_convergence.md#34-element-jacobian-quality).
 
+### 3.17 Node-position tolerances
+
+A blade built from named inputs $\mathbf p \in \mathbb R^n$ (`blade.parameters`:
+a constant thickness, one station's chord, twist, pitch axis, span position or
+offset) whose spread is stated as a covariance $\boldsymbol\Sigma_p$ moves the nodes
+of a partition mesh made at the nominal $\bar{\mathbf p}$. With the topology frozen
+(Section 3.14), to first order
+
+\begin{equation*}
+\mathbf X_k(\bar{\mathbf p} + \delta\mathbf p) \approx \mathbf X_k(\bar{\mathbf p}) + \mathbf J_k\,\delta\mathbf p,
+\qquad
+\boldsymbol\Sigma_{kl} = \mathbf J_k\,\boldsymbol\Sigma_p\,\mathbf J_l^{\mathsf T},
+\qquad
+\mathbf J_k = \frac{\partial\mathbf X_k}{\partial\mathbf p} \in \mathbb R^{3\times n},
+\tag{R9.22}
+\end{equation*}
+
+with column $j$ of $\mathbf J_k$ from (R9.19) in input $p_j$
+(`mesh.shell.tolerance.node_position_jacobian`). The nominal blade is cut once
+and the mesh morphed onto two blades per input. The $(3N)^2$ covariance of all
+$N$ nodes is never formed: `NodePositionCovariance` gives a node's $3\times3$
+block $\boldsymbol\Sigma_{kk}$, a cross block $\boldsymbol\Sigma_{kl}$, every node's
+coordinate standard deviations, the spread $\sqrt{\mathbf u_k^{\mathsf T}\boldsymbol\Sigma_{kk}\mathbf u_k}$
+along one direction per node (a surface normal, say), and the share of that
+variance owed to each input, as (R7.22) does for section properties; `full(nodes)`
+forms the stacked covariance of chosen nodes. Since $z$ is held, the third row of
+every $\mathbf J_k$ is zero. The model holds while the nodes move close to
+linearly over the band and no partition appears or vanishes inside it; it
+gives the spread of positions only, and what a consumer carries it into (mass,
+stiffness, a response) is its own chain rule.
+
 ## 4. Algorithm
 
 `shell_mesh(geo, h=h)` with the partition mesher:
@@ -565,6 +596,7 @@ the thresholds a consumer may want on top are in
 | (R9.14) | `mesh.shell.invariants.check_shell_mesh`, `assert_shell_mesh`, `check_junctions`, `junction_offsets`, `check_skeleton` |
 | (R9.16) | `mesh.shell.partition_mesh.junction_edge`, `_foot_phi`, `_cone_cap`, `_end_cap`, `_StationLoop.refine_at` |
 | (R9.19) | `mesh.shell.morph.morph_mesh`, `node_jacobian`; `blade.parameters.available_parameters`, `parameter_value`, `with_parameter`, `blade_family`; `BladeGeometry.inputs`, `with_inputs` |
+| (R9.22) | `mesh.shell.tolerance.node_position_jacobian`, `NodePositionJacobian`, `node_position_covariance`, `NodePositionCovariance` |
 | (R9.20) | `mesh.shell.sizing.curvature_metric`, `CurvatureMetric`, `metric_quality` |
 | (R9.21) | `mesh.quality.linear_jacobian_quality`, `curved_jacobian_quality`; `element_quality` columns `scaled_jacobian`, `condition`; `mesh.shell.check_shell_mesh`, `check_quadratic_shell_mesh`, `quadratic_shell_mesh(strict=True)` |
 | (R9.17) | `mesh.shell.partition_mesh._band_t`, `_breakpoints`; `structure.SubPartition.t_window`; `blade.foot_bands.foot_sub_partitions` |

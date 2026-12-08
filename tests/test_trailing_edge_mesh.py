@@ -200,3 +200,10 @@ def test_fuzz_medial_regimes_pass_the_gate(params, h):
 @given(params=_regimes, h=st.floats(0.15, 0.45))
 def test_fuzz_medial_regimes_pass_the_gate_long(params, h):
     _fuzz(params, h)
+
+
+def test_no_bond_element_is_thinner_than_two_plies(flatback):
+    # decision 0030, amendment 1: the sharp tip's structure stops at 2 t_ply (1 mm default)
+    geo, mesh = flatback
+    bond = np.nonzero(np.asarray(mesh.surface) == BOND)[0]
+    assert len(bond) and float(np.min(np.asarray(mesh.thickness)[bond])) >= 2e-3 - 1e-12

@@ -8,6 +8,9 @@ measurements below come from
 [`scripts/prototypes/trailing_edge_treatment.py`](../../scripts/prototypes/trailing_edge_treatment.py).
 No code in `src/` changes with this record.
 
+**Amended, 2026-12-08** (amendment 1, maintainer): three trailing-edge shapes, and no
+structure thinner than two plies. See [Amendment 1](#amendment-1-three-shapes-and-a-two-ply-floor).
+
 **Decision.**
 
 1. **The shell follows the medial axis behind the point where the stacks meet.**
@@ -43,7 +46,8 @@ No code in `src/` changes with this record.
    over in one bay per crossing: the closure, one element tall by then, ends in a
    row of triangles, and the bond starts as an all-quad strip, as a web does. A
    closure shorter than a minimum height folds into the bond; a bond shorter than
-   a minimum length is lengthened by moving its root forward. Hysteresis stays, so
+   a minimum length is lengthened by moving its root forward (both minima are set
+   by amendment 1: two plies). Hysteresis stays, so
    a section that grazes the crossing does not flicker.
 6. **The reference at the trailing edge is the exact solid, not PreComp.** The
    kernel already has it: the OML minus its inner offset, overlap counted once,
@@ -187,3 +191,40 @@ blade comparisons on it.
 4. **The exact solid replaces PreComp as the trailing-edge reference** in the V
    documents and consumer comparisons? Chosen: yes; PreComp stays as a
    comparison with its double count stated.
+
+## Amendment 1: three shapes and a two-ply floor
+
+**Accepted, 2026-12-08** (maintainer). It records the maintainer's revision of the
+trailing-edge taxonomy.
+
+1. **Three shapes, no sharp structure.** A blade's trailing edge is
+   **cylindrical** (a root circle, no trailing edge), **blunt** (round, no
+   vertex) or **truncated** (a flat face between two vertices). A single-vertex
+   trailing edge is not built: no blade is made that way. The outer mould line
+   may still be given sharp (an aerofoil's coordinates, the aero geometry), and
+   the kernel keeps it as given. The structure resolved on it is truncated.
+2. **The floor is two plies.** Where the section is thinner than
+   `t_min = 2 t_ply` there is no room for one ply from each side, so no
+   structure is resolved there. The bond stops where the section thickness
+   `h(s)` falls to `t_min` (the **truncation point**), ending on a flat edge of
+   that height, and the sliver behind it carries no structure. A face lower than
+   `t_min` is no closure: the structure ends on it as it would on a point.
+   The trigger is the thickness, not whether the OML has a vertex, so a face open by less than
+   two plies (the IEA 15 MW tip is open by under 1 mm) is treated as a point
+   would be, and the change along the span stays continuous.
+3. **`t_ply` is the caller's, with a default.** The kernel holds no ply data
+   (decision [0001](0001-geometry-only.md)): `BladeGeometry(trailing_edge_ply_thickness=)`,
+   in metres, default 1 mm (`t_min = 2 mm`). 0 resolves the bond to the point.
+4. **Minima of point 5.** The minimum closure height is `t_min`. The minimum bond
+   length is not separate: a bond ends at the truncation point, and a bond of zero
+   length is no bond.
+5. **Names.** The kernel's older "blunt" (the flatback of `classify_trailing_edge`
+   and of `te_blunt_eps`, BG-005) is the "truncated" shape here; "blunt" now means
+   round. `classify_trailing_edge` moves to these three shapes when it is unified
+   with the measures in TE5.
+
+On the earlier record: the cases in the prototype and the R6 and V1 checks with a sharp
+point stay as checks of the measures at `t_ply = 0`. The loss of the sliver
+behind the truncation point against the exact solid (about `t_min^2 / (4 tan a)`
+per section for a wedge of half-angle `a`) is measured in the TE5 V check.
+

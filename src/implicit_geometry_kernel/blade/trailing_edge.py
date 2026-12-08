@@ -21,6 +21,14 @@ Closure and bond exclude each other, and both shrink to nothing where the margin
 crosses zero, so the margin along the span says where a blade changes over
 (:func:`trailing_edge_crossings`).
 
+No structure is thinner than two plies (decision 0030, amendment 1). With a
+minimum structural thickness ``t_min = 2 t_ply``, a face lower than ``t_min`` is
+no closure, and the bond stops where the section thickness falls to ``t_min``
+(the **truncation point**): the OML may stay sharp, but the structure resolved on
+it ends on a flat edge of height ``t_min``. A trailing edge is then cylindrical,
+blunt (round) or truncated (a flat end, of the OML or of the structure), never a
+structural point.
+
 Geometry only (decision 0001): which plies the stacks hold, how a consumer clips them
 where they would overlap, and the bond's filler stay with the caller. No mesh or
 section topology changes here; that is plan TE2 and TE3.
@@ -31,7 +39,7 @@ origin, ``x`` along the chord to the trailing edge, ``y`` towards the suction si
 Public API
 ----------
 TrailingEdgeMeasures, trailing_edge_measures, trailing_edge_measures_of_surfaces,
-trailing_edge_crossings.
+trailing_edge_crossings, structural_min_thickness.
 """
 
 from __future__ import annotations
@@ -47,7 +55,12 @@ __all__ = [
     "trailing_edge_crossings",
     "trailing_edge_measures",
     "trailing_edge_measures_of_surfaces",
+    "structural_min_thickness",
 ]
+
+#: default ply thickness [m] whose double is the thinnest trailing-edge structure
+#: resolved (decision 0030, amendment 1; ``BladeGeometry(trailing_edge_ply_thickness=)``)
+DEFAULT_PLY_THICKNESS = 1.0e-3
 
 #: default half-angle [deg] of the cone about the chord direction that an aft-facing
 #: OML normal falls in (decision 0030, point 3)
@@ -81,18 +94,27 @@ class TrailingEdgeMeasures:
     margin : float
         ``face_height - required_depth`` (R6.20); positive is a closure.
     closure : bool
-        The aft-facing arc is a closure: it exists and the margin is positive.
+        The aft-facing arc is a closure: it exists, the margin is positive and the
+        face is at least ``min_thickness`` high.
     bond : bool
         The stacks meet ahead of the trailing edge: ``not closure``.
     meet_point : tuple of float or None
         On the mid-line where the stacks meet (R6.21); ``None`` without a bond.
     bond_length : float
-        Length of the mid-line from the meeting point to ``te_point``.
+        Length of the mid-line from the meeting point to the bond's end:
+        ``te_point``, or the truncation point.
     bond_points : numpy.ndarray
-        ``(n, 2)`` mid-line points from the meeting point to ``te_point``; empty
+        ``(n, 2)`` mid-line points from the meeting point to the bond's end; empty
         without a bond.
     bond_thickness : numpy.ndarray
         ``(n,)`` local section thickness normal to the chord at ``bond_points``.
+    min_thickness : float
+        ``t_min = 2 t_ply``, the thinnest structure resolved (amendment 1); 0 resolves
+        the bond to the point.
+    truncation_point : tuple of float or None
+        Where the bond stops because the section is thinner than ``min_thickness``
+        behind it: the bond's last point, its thickness ``min_thickness``. ``None``
+        when the bond reaches ``te_point`` or there is no bond.
     mid_points : numpy.ndarray
         ``(m, 2)`` the mid-line from the thickest point to the face (or the
         trailing end), whatever the regime.
@@ -115,6 +137,13 @@ class TrailingEdgeMeasures:
     bond_thickness: npt.NDArray[np.float64]
     mid_points: npt.NDArray[np.float64] = field(default_factory=lambda: np.zeros((0, 2)))
     mid_thickness: npt.NDArray[np.float64] = field(default_factory=lambda: np.zeros(0))
+    min_thickness: float = 0.0
+    truncation_point: tuple[float, float] | None = None
+
+    @property
+    def truncated(self) -> bool:
+        """The structure ends ahead of the OML on a flat edge of height ``min_thickness``."""
+        return self.truncation_point is not None
 
     @property
     def regime(self) -> str:
@@ -161,6 +190,7 @@ def trailing_edge_measures_of_surfaces(
     t_pressure: float,
     face_angle_deg: float = FACE_ANGLE_DEG,
     n_mid: int = 401,
+    min_thickness: float = 0.0,
 ) -> TrailingEdgeMeasures:
     """Trailing-edge measures from two chord-normalised surfaces.
 
@@ -178,6 +208,10 @@ def trailing_edge_measures_of_surfaces(
         Half-angle of the aft-facing cone (default 45).
     n_mid : int, optional
         Mid-line samples behind the thickest point.
+    min_thickness : float, optional
+        Thinnest structure resolved, ``2 t_ply``, in metres (amendment 1). A face
+        lower than this is no closure, and the bond stops where the section is this
+        thin. Default 0: the bond runs to the point.
 
     Returns
     -------
@@ -188,6 +222,9 @@ def trailing_edge_measures_of_surfaces(
         raise ValueError("chord must be positive")
     if t_suction < 0.0 or t_pressure < 0.0:
         raise ValueError("stack depths must be >= 0")
+    t_min = float(min_thickness)
+    if not np.isfinite(t_min) or t_min < 0.0:
+        raise ValueError("min_thickness must be >= 0")
     up = np.column_stack([np.asarray(x_upper, float), np.asarray(y_upper, float)]) * c
     lo = np.column_stack([np.asarray(x_lower, float), np.asarray(y_lower, float)]) * c
     if up[0, 0] > up[-1, 0]:
@@ -232,9 +269,10 @@ def trailing_edge_measures_of_surfaces(
     else:
         required = float(need[-1]) if len(need) else float(t_suction + t_pressure)
         margin = -required
-    closure = bool(has_arc and margin > 0.0)
+    closure = bool(has_arc and margin > 0.0 and face_height >= t_min)
 
     meet_point = None
+    truncation_point: tuple[float, float] | None = None
     bond_points = np.zeros((0, 2))
     bond_thickness = np.zeros(0)
     bond_length = 0.0
@@ -252,10 +290,30 @@ def trailing_edge_measures_of_surfaces(
                 xm = float(xs[j] + w * (xs[j + 1] - xs[j]))
             else:
                 xm = float(xs[j])
-        keep = xs > xm
+        # The truncation point: the first place behind the meeting point where the
+        # section is thinner than two plies (amendment 1).
+        xt = None
+        if t_min > 0.0:
+            thin = np.nonzero((xs > xm) & (h <= t_min))[0]
+            if len(thin):
+                j = int(thin[0])
+                if j == 0 or xs[j - 1] < xm:
+                    xt = xm
+                else:
+                    w = (h[j - 1] - t_min) / (h[j - 1] - h[j]) if h[j - 1] != h[j] else 1.0
+                    xt = float(xs[j - 1] + w * (xs[j] - xs[j - 1]))
+            elif has_arc and face_height < t_min:
+                xt = float(xs[-1])
+        end = xs[-1] if xt is None else xt
+        keep = (xs > xm) & (xs < end)
         pts = np.vstack([[xm, np.interp(xm, xs, ym)], np.column_stack([xs[keep], ym[keep]])])
         hh = np.concatenate([[np.interp(xm, xs, h)], h[keep]])
-        if np.linalg.norm(pts[-1] - te) > 1e-12 * c:
+        if xt is not None:
+            truncation_point = (float(xt), float(np.interp(xt, xs, ym)))
+            if xt > pts[-1, 0] + 1e-12 * c:
+                pts = np.vstack([pts, truncation_point])
+                hh = np.concatenate([hh, [max(t_min, float(np.interp(xt, xs, h)))]])
+        elif np.linalg.norm(pts[-1] - te) > 1e-12 * c:
             pts = np.vstack([pts, te])
             hh = np.concatenate([hh, [face_height if has_arc else 0.0]])
         meet_point = (float(pts[0, 0]), float(pts[0, 1]))
@@ -279,6 +337,8 @@ def trailing_edge_measures_of_surfaces(
         bond_thickness=bond_thickness,
         mid_points=np.column_stack([xs, ym]),
         mid_thickness=np.maximum(h, 0.0),
+        min_thickness=t_min,
+        truncation_point=truncation_point,
     )
 
 
@@ -299,6 +359,7 @@ def trailing_edge_measures(
     t_suction: float | None = None,
     t_pressure: float | None = None,
     face_angle_deg: float = FACE_ANGLE_DEG,
+    min_thickness: float | None = None,
 ) -> TrailingEdgeMeasures:
     """Trailing-edge measures of the blade's section at span ``z`` (R6.18 to R6.21).
 
@@ -314,6 +375,9 @@ def trailing_edge_measures(
         the full stack (skin plus trailing-edge reinforcement) where layers add to it.
     face_angle_deg : float, optional
         Half-angle of the aft-facing cone (default 45).
+    min_thickness : float, optional
+        Thinnest structure resolved, metres. Default: ``2 *
+        geo.trailing_edge_ply_thickness`` (amendment 1).
 
     Returns
     -------
@@ -330,7 +394,13 @@ def trailing_edge_measures(
     return trailing_edge_measures_of_surfaces(
         x, yu, x, yl, chord=float(chord), t_suction=float(t_suction), t_pressure=float(t_pressure),
         face_angle_deg=face_angle_deg,
+        min_thickness=structural_min_thickness(geo) if min_thickness is None else float(min_thickness),
     )
+
+
+def structural_min_thickness(geo) -> float:
+    """``2 t_ply`` of a blade: the thinnest structure resolved at its trailing edge."""
+    return 2.0 * float(getattr(geo, "trailing_edge_ply_thickness", DEFAULT_PLY_THICKNESS))
 
 
 def trailing_edge_crossings(
@@ -384,11 +454,11 @@ def _depths(cut, depth) -> tuple[float, float]:
     raise ValueError("trailing_edge_depth must be a float, a pair or a callable of z returning one")
 
 
-def measures_for_cut(cut, x, upper, lower, depth=None) -> TrailingEdgeMeasures:
+def measures_for_cut(cut, x, upper, lower, depth=None, min_thickness: float = 0.0) -> TrailingEdgeMeasures:
     """Measures of a cut from its interpolated surfaces (``BladeGeometry.section_at``)."""
     ts, tp = _depths(cut, depth)
     return trailing_edge_measures_of_surfaces(x, upper, x, lower, chord=float(cut.chord),
-                                              t_suction=ts, t_pressure=tp)
+                                              t_suction=ts, t_pressure=tp, min_thickness=min_thickness)
 
 
 def _to_blade(cut, pts) -> np.ndarray:
@@ -438,8 +508,9 @@ def apply_trailing_edge(graph, cut):
     the trailing edge. A closure section splits the aft-facing face out of them as
     the partition ``trailing_edge_closure``, on the same mid ring (decision 0016);
     a bond section adds the branch ``trailing_edge_bond`` from the ring's
-    trailing-edge vertex along the mid-line to the trailing-edge point, with its
-    thickness at each point. Both trailing-edge runs get their available depth.
+    trailing-edge vertex along the mid-line to the trailing-edge point, or to the
+    truncation point where the section is thinner than two plies behind it, with
+    its thickness at each point. Both trailing-edge runs get their available depth.
 
     Returns
     -------

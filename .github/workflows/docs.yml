@@ -1,18 +1,25 @@
 name: docs
 
 # Builds the Sphinx site (Markdown manual + API reference from docstrings) on every
-# PR with warnings as errors, and publishes it to GitHub Pages from main.
+# PR with warnings as errors and every cross-reference resolved (outside
+# docs/nitpick-baseline.txt), runs the docstring examples, checks the external links,
+# and publishes the site to GitHub Pages from main.
 # Publishing needs Settings > Pages > Source set to "GitHub Actions".
 
 on:
   push:
     branches: [main]
   pull_request:
+  schedule:
+    - cron: "29 5 * * 1" # weekly, for link rot between pull requests
   workflow_dispatch:
 
 concurrency:
   group: docs-${{ github.ref }}
   cancel-in-progress: true
+
+permissions:
+  contents: read
 
 jobs:
   build:
@@ -26,21 +33,39 @@ jobs:
         run: |
           python -m pip install "shapely==2.2.0"
       - name: Install package with docs extra
-        run: pip install -c requirements/ci.txt -e ".[docs]"
+        run: pip install -c requirements/ci.txt -e ".[docs]" pytest
+      - name: Docstring examples
+        run: python -m pytest --doctest-modules src/implicit_geometry_kernel -q -p no:cacheprovider
       - name: Tracker page from GitHub Issues
         # Rewrites docs/d/D10_tracker.md; keeps the committed page if GitHub cannot be reached.
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: python scripts/tracker.py
       - name: Build HTML
-        run: sphinx-build -W --keep-going -b html docs docs/_build/html
+        run: sphinx-build -W --keep-going -n -b html docs docs/_build/html
       - uses: actions/upload-pages-artifact@v5
-        if: github.event_name != 'pull_request'
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
         with:
           path: docs/_build/html
 
+  linkcheck:
+    # Separate from the build so a slow or flaky external site never blocks a deploy.
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: Install GEOS
+        run: python -m pip install "shapely==2.2.0"
+      - name: Install package with docs extra
+        run: pip install -c requirements/ci.txt -e ".[docs]"
+      - name: Check links
+        run: sphinx-build -b linkcheck docs docs/_build/linkcheck
+
   deploy:
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.DOCS_PUBLISH != 'false'
+    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main' && vars.DOCS_PUBLISH != 'false'
     needs: build
     runs-on: ubuntu-latest
     permissions:

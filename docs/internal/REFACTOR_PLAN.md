@@ -26,8 +26,8 @@ cut 1.0.0 while the public API is still being worked out. Kernel PRs:
 
 | Id | What | State |
 |----|------|-------|
-| K1 | 0.9.0 release notes, `docs/MIGRATING.md`, 0.2 compat check | Done (#52, 0.9.1) |
-| K2 | Reference-catalogue tests (`-m reference`), stable cap names at family-C stations, `pyyaml` in `[dev]` | Done (#52, 0.9.1) |
+| K1 | 0.9.0 release notes, `docs/u/U5_stability/migrating.md`, 0.2 compat check | Done (#52, 0.9.1) |
+| K2 | Private-data tests (`-m reference`), stable cap names at family-C stations, `pyyaml` in `[dev]` | Done (#52, 0.9.1) |
 | K3 | No consumer names in the public repo; report renamed `SHELL_FE_REPLACEMENT_GAPS.md` | Done (#52, 0.9.1) |
 | K4 | Pinned `ruff`/`mypy`, weekly `tool-drift` workflow | Done (#52, 0.9.1) |
 | K6 | Tip closure on every blade: closes the skin shell at z/L = 1 with the polygon mesher, skin partition; `nR` counts interior ribs only | Done (#54, 0.9.2) |
@@ -71,7 +71,7 @@ hygiene work (0.9.8 row above).
 | W3 | Docs: identity line in README and SCOPE, the dependency picture as a hub (the materials package does not import the kernel), tracker refresh | Done (#179) |
 | W4 | Element Jacobian quality: scaled Jacobian and condition number at corners and Gauss points, linear and curved elements, in the strict gate and the Gmsh benchmark | Done (#177; rows D1-D3) |
 | W5 | Curved-axis blades: sections normal to a space-curve reference axis (new decision), rotation-minimising frames, SO(3) log/exp interpolation of station frames | Decision 0024 in #176; frames follow as its C1 |
-| W6 | Tolerance propagation: first-order covariance of geometric quantities through the T4 sensitivities, Monte Carlo check in V | Done for section properties (#178: `section.properties.tolerance`, R7.22, V2 Section 3.6). Next, if a consumer asks: node-position covariance through `mesh.shell.node_jacobian` and `blade.parameters` |
+| W6 | Tolerance propagation: first-order covariance of geometric quantities through the T4 sensitivities, Monte Carlo check in V | Done for section properties (#178: `section.properties.tolerance`, R7.22, V2 Section 3.6) and for node positions (`mesh.shell.tolerance.node_position_covariance` through the frozen-topology node Jacobian and `blade.parameters`, R9.22) |
 | W7 | Fibre geometry: geodesic and fixed-angle paths on the loft, per-element fibre angle fields; drape mechanics stay downstream | In review |
 
 #### Tensor programme (T, 2026-12-02)
@@ -225,7 +225,7 @@ Decisions already made by the maintainer:
   (airfoils, planform, layout catalogue, gauges in metres, members, span topology,
   `shell_graph`). It compiles published windIO (and parametric) inputs into
   `BladeGeometry` for suite benchmarks. Source YAML stays in the private
-  reference-blade catalogue. Constitutive plies, loads, solvers and Gmsh stay in
+  private blade data. Constitutive plies, loads, solvers and Gmsh stay in
   consumers. `src/` names no consumer.
 - Plots live in `implicit_geometry_kernel.plotting` behind `[plots]`; root
   `plotting/` was removed in 0.6.0 (decision 1).
@@ -316,14 +316,14 @@ it is; `mesh/gmsh/` is the optional Gmsh benchmark wrapper (decision 0019).
 | Figures | PNGs rewritten only past 0.5 % changed pixels; mesh exports untracked; cross-machine font differences still exceed that, so regenerated PNGs are committed only when the example's subject changed | `figure_io.write_png` |
 | Numbers | Results reproducible between releases unless the changelog says otherwise | Golden-number test |
 | Dependencies | Runtime: numpy, numba. Offset/overlay: ctypes ``libgeos_c`` (system/conda GEOS). Extras: scipy, matplotlib, cadquery, gmsh, pyyaml, contourpy | Core-install CI job |
-| Typing | Ships `py.typed`; public API annotated; strict (`disallow_untyped_defs`) on structure, contract, frames, catalogue and extract, roadmap in `docs/conventions/TYPING.md` | mypy on `src/` in CI |
+| Typing | Ships `py.typed`; public API annotated; strict (`disallow_untyped_defs`) on structure, contract, frames, catalogue and extract, roadmap in `docs/d/D2_contributing/typing.md` | mypy on `src/` in CI |
 | Docstrings | Public functions and classes documented; floor 69 % with plotting excluded, raised as coverage grows | `interrogate` in the lint job |
 | Tests | Tests of 4 s or more are marked `slow` in `tests/conftest.py`; PRs run the full suite on Python 3.13 and fast tests elsewhere | `tests.yml` |
 | CI installs | Dev and docs extras resolve from `requirements/ci.txt`; the core-install job stays unpinned | `tests.yml`, `docs.yml` |
 | Releases page | A tag makes a GitHub release with its changelog section and the wheel | `release.yml` `github-release` |
 | Security scan | CodeQL on Python and workflows, weekly and on PRs | `codeql.yml` |
 | Traceability | Issue first, PR says `Closes #N`, changelog lines end with the PR number | [workflow standard](https://github.com/samhughes-fea/repository-guidelines/blob/main/standards/workflow.md), PR template |
-| Data | No private reference-blade inputs in the repo; examples that need them skip without a local clone | Example 09 pattern |
+| Data | No private blade inputs in the repo; examples that need them skip without a local clone | Example 09 pattern |
 | Submodule use | `pip install -e path/to/kernel`, no build step or generated files | Wheel-build job |
 
 ### Target tree
@@ -453,7 +453,7 @@ spec is the source of truth.
 Not a status-table step. 3d is already tracked as step 5.
 
 - **3a.** Done: tracking codes in `src/` and `tests/` comments are plain sentences;
-  history still lives in `docs/section/bug_log.md`.
+  history still lives in `docs/d/D7_bug_log/section.md`.
 - **3b.** Done: `Airfoil` is the shape; `AirfoilSDF` is its field via
   `Airfoil.to_sdf()`. NACA maths lives in `sdf.shapes.naca`.
 - **3c.** Done: one name per concept; dual names removed in 0.6.0
@@ -532,7 +532,7 @@ Polygon distance (`sdf_polygon`, winding-number sign) is already exact and stays
   ([MERGED_SHELL_GAPS](section/reports/MERGED_SHELL_GAPS.md)).
   `LoftedPolygonSDF` BVH (`accelerate` / `accel_at`) is shipped.
 - Mapped loft freeze: loft webs follow intercept `DroppedWeb.index`; no
-  per-blade branches in loft code ([blade bug log](../blade/bug_log.md)).
+  per-blade branches in loft code ([blade bug log](../d/D7_bug_log/blade.md)).
 - Efficiency is an **open scan**, not an infinite emit track
   ([PERFORMANCE_WORK_SUMMARY](section/reports/PERFORMANCE_WORK_SUMMARY.md)
   kernel scan 2026-11-10). Resume code only with a named timing; do not reopen

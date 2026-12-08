@@ -5,7 +5,7 @@ The kernel is the base of the suite:
     implicit_geometry_kernel  <-  shell_fem  (with laminate_constitutive_model)
 
 and the section model reads its cuts, so it never imports the laminate, shell or section
-packages. Matplotlib lives in ``implicit_geometry_kernel.plotting`` (extra ``[plots]``),
+packages, or any other tool of the suite. Matplotlib lives in ``implicit_geometry_kernel.plotting`` (extra ``[plots]``),
 not in geometry modules.
 ``sdf`` stands on its own (it may be split out as a general implicit-geometry
 library), so it imports nothing from ``section`` or ``blade``.
@@ -17,8 +17,10 @@ from pathlib import Path
 import pytest
 
 PACKAGE = Path(__file__).resolve().parents[1] / "src" / "implicit_geometry_kernel"
-FORBIDDEN = {"laminate_constitutive_model", "shell_fem", "composite_laminate_model", "anisotropic_section_model",
-             "laminate_modelling_package", "blade_geometry_model"}
+# Every other tool of the suite (`layer` in the guidelines' repos.yml): the kernel is in the
+# bottom layer, so it imports none of them, plus the old package names.
+FORBIDDEN = {"laminate_constitutive_model", "shell_fem", "anisotropic_section_model", "onedfem", "plybook", "bem",
+             "rotor_dynamics", "composite_laminate_model", "laminate_modelling_package", "blade_geometry_model"}
 
 
 def _imports(path: Path):

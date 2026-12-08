@@ -1,6 +1,6 @@
 """Section geometry worker package public barrel.
 
-Public products (see ``docs/section/reference/G_ROW_OWNERSHIP_MATRIX.md``):
+Public products (see ``docs/internal/section/G_ROW_OWNERSHIP_MATRIX.md``):
 ``SectionGeometry``, ``SectionGeometryResult``, ``MultiCellSection``,
 ``resolve_system_type`` / ``SYSTEM_TYPE_KEYS``, ``SectionLayout``.
 

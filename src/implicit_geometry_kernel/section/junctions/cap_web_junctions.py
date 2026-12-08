@@ -99,7 +99,7 @@ def insert_cap_web_interior_junctions(
     placing a web vertex exactly on the cap turns a polyline×polyline crossing
     into a tangency (the ``4D-F`` swap). Axis×cap detection does not have that
     trap, but insertions are still held and applied afterwards so both sides get
-    the same solved point. See ``docs/section/bug_log.md``.
+    the same solved point. See ``docs/d/D7_bug_log/section.md``.
     """
     from implicit_geometry_kernel.section.assembly.members import wall_cell_face
 
@@ -213,7 +213,7 @@ def insert_cap_web_interior_junctions(
         # guard skipped it, and a family-B/C free end is 38.6-148.6 mm from the
         # nearest web, so the tolerance guard skipped it. Removed after
         # confirming byte-identical output across 108 layout x twist x chord
-        # configurations with the branch disabled. See ``docs/section/bug_log.md``.
+        # configurations with the branch disabled. See ``docs/d/D7_bug_log/section.md``.
 
         def _queue_web_nodes(final_cap_pts: NDArray[np.float64]) -> None:
             """Queue the web half of every crossing the cap actually carries.

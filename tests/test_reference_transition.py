@@ -25,7 +25,7 @@ def _catalogue():
 def test_nrel_transition_section_at():
     import runpy
 
-    ns = runpy.run_path(str(ROOT / "examples" / "blade" / "08_published_blades" / "published_blades.py"))
+    ns = runpy.run_path(str(ROOT / "examples" / "_shared" / "private_data.py"))
     name, geo, _ = ns["load_windio"](
         ns["catalogue_yaml"](_catalogue(), "nrel5mw/nrel5mw.yaml")
     )
@@ -64,7 +64,7 @@ _08_CASES = (
 def _08_ns():
     import runpy
 
-    return runpy.run_path(str(ROOT / "examples" / "blade" / "08_published_blades" / "published_blades.py"))
+    return runpy.run_path(str(ROOT / "examples" / "_shared" / "private_data.py"))
 
 
 @pytest.mark.skipif(_catalogue() is None, reason="private blade data not cloned")
@@ -78,7 +78,7 @@ def _08_ns():
 def test_windio_loop_run_names_unique_at_root_and_max_chord(rel, zs):
     import runpy
 
-    ns = runpy.run_path(str(ROOT / "examples" / "blade" / "08_published_blades" / "published_blades.py"))
+    ns = runpy.run_path(str(ROOT / "examples" / "_shared" / "private_data.py"))
     _name, geo, _ = ns["load_windio"](ns["catalogue_yaml"](_catalogue(), rel))
     for z in zs:
         _assert_unique_closed_loop(geo.section_at(float(z)))
@@ -109,7 +109,7 @@ def test_iea22_painted_cap_matches_yaml_window(z_key):
 
     from implicit_geometry_kernel.blade.windio import cap_window_table_from_windio_structure
 
-    ns = runpy.run_path(str(ROOT / "examples" / "blade" / "08_published_blades" / "published_blades.py"))
+    ns = runpy.run_path(str(ROOT / "examples" / "_shared" / "private_data.py"))
     path = ns["catalogue_yaml"](_catalogue(), "iea22/IEA-22-280-RWT.yaml")
     _name, geo, z_of_s = ns["load_windio"](path)
     z = float(geo.stations[0].z) if z_key == "root" else _max_chord_z(geo)
@@ -132,7 +132,9 @@ def test_iea22_painted_cap_matches_yaml_window(z_key):
 def test_published_blades_closed_conformal_loop_at_landmarks(rel):
     ns = _08_ns()
     _name, geo, _ = ns["load_windio"](ns["catalogue_yaml"](_catalogue(), rel))
-    for _key, z, _label in ns["_landmarks"](geo):
+    from implicit_geometry_kernel.plotting.blade import landmarks
+
+    for _key, z, _label in landmarks(geo):
         # caps bound by the webs exist only where webs are live; caps the file
         # places itself (cap windows) wherever it places them
         own = getattr(geo, "_cap_windows_fn", None)

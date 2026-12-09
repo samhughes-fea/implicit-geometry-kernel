@@ -36,7 +36,7 @@ from scipy.spatial.transform import Rotation, Slerp
 
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "examples"))
-sys.path.insert(0, str(REPO / "examples" / "blade" / "08_published_blades"))
+sys.path.insert(0, str(REPO / "examples" / "_shared"))
 
 from implicit_geometry_kernel import Airfoil, BladeGeometry, Station  # noqa: E402
 from implicit_geometry_kernel.blade.reference_axis import reference_axis_frames  # noqa: E402
@@ -289,8 +289,8 @@ def golden_blade(offsets=None):
 
 
 def windio_oml(path: Path, add_sweep_tip=0.0, span_interp=None):
-    """The OML of a windIO blade, built as example 08 builds it, with optional synthetic sweep."""
-    import published_blades as ex08  # examples/blade/08_published_blades
+    """The OML of a windIO blade, built as the published-blade reader builds it, with optional synthetic sweep."""
+    import private_data as ex08  # examples/_shared/private_data.py
 
     import yaml
 
@@ -451,7 +451,7 @@ def wall_props(cut):
 
 def study_walls(path: Path, z_fracs, add_sweep_tip=0.0):
     """Cut the full windIO blade (webs, caps) in both planes through the unchanged 2-D builder."""
-    import published_blades as ex08
+    import private_data as ex08
 
     _, geo, _ = ex08.load_windio(path)
     z_root, z_tip = geo.stations[0].z, geo.stations[-1].z

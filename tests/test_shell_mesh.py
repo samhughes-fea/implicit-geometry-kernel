@@ -120,8 +120,8 @@ def test_published_blade_mesh_is_all_quad_and_conforming(rel):
     import runpy
     from pathlib import Path
 
-    ns = runpy.run_path(str(Path(__file__).resolve().parents[1] / "examples" / "blade" / "08_published_blades"
-                            / "published_blades.py"))
+    ns = runpy.run_path(str(Path(__file__).resolve().parents[1] / "examples" / "_shared"
+                            / "private_data.py"))
     _name, geo, _ = ns["load_windio"](ns["catalogue_yaml"](_catalogue(), rel))
     m = shell_mesh(geo, h=0.05 * max(float(s.chord) for s in geo.stations))
     assert all(len(e) == 4 for e, s in zip(m.elements, m.surface) if s in ("skin", "web"))

@@ -172,7 +172,7 @@ def test_g6_web_foot_vs_stacked_loop():
 def test_g6_iea10_tip_section_at_builds_or_drops_web():
     import runpy
 
-    ns = runpy.run_path(str(ROOT / "examples" / "blade" / "08_published_blades" / "published_blades.py"))
+    ns = runpy.run_path(str(ROOT / "examples" / "_shared" / "private_data.py"))
     _name, geo, _ = ns["load_windio"](_catalogue_yaml("iea3.4_iea10/IEA-10-198-RWT.yaml"))
     z_tip = float(geo.stations[-1].z)
     cut = geo.section_at(z_tip)

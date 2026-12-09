@@ -23,7 +23,7 @@ from implicit_geometry_kernel.mesh import shell_mesh  # noqa: E402
 from implicit_geometry_kernel.profiling import collecting  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
-REF = HERE.parents[0] / "08_published_blades" / "published_blades.py"
+REF = HERE.parents[1] / "_shared" / "private_data.py"
 FIGURE = HERE.parents[0] / "15_shell_mesh" / "shell_mesh.py"
 
 

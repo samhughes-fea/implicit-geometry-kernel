@@ -19,6 +19,7 @@ from matplotlib.patches import Patch  # noqa: E402
 from implicit_geometry_kernel.plotting.palette import NAVY, RED, RETRO_PANELS, TEAL, panel_colour  # noqa: E402, F401 (panel_colour is re-exported)
 from implicit_geometry_kernel.section.boundary import LineString, OPS  # noqa: E402
 from implicit_geometry_kernel.plotting.figure_io import write_png  # noqa: E402
+from implicit_geometry_kernel.plotting.blade import draw_cap_solids, draw_shell  # noqa: E402, F401 (re-exported)
 
 TEXT_SECONDARY = "#52514e"
 REFERENCE = "#0b0b0b"  # closed-form references are drawn in ink, dashed
@@ -97,50 +98,6 @@ def draw_cut(ax, cut, midlines: bool = True, alpha: float = 0.35) -> None:
     ax.set_aspect("equal")
 
 
-_CAP_FILL_THICKNESS_OVER_CHORD = 0.04
-
-
-def draw_cap_solids(ax, cut, alpha: float = 0.35) -> None:
-    """Stacked cap walls as thickness bands (solid midline, not mesh).
-
-    Fill is skipped when ``t/chord`` is large (tiny tip sections) so OFFSET
-    midlines stay readable next to ``draw_shell``.
-    """
-    chord = max(float(getattr(cut, "chord", 0.0)), 1e-12)
-    for wall in cut.walls:
-        if wall.kind != "cap":
-            continue
-        colour = WALL_COLOURS["cap"]
-        if float(wall.thickness) / chord < _CAP_FILL_THICKNESS_OVER_CHORD:
-            for poly in _thickness_band(wall.xy, wall.thickness):
-                if poly.is_empty:
-                    continue
-                ax.fill(*poly.exterior.xy, color=colour, alpha=alpha, lw=0)
-        ax.plot(wall.xy[:, 0], wall.xy[:, 1], color=colour, lw=0.8)
-    ax.set_aspect("equal")
-
-
-def draw_shell(ax, cut, alpha: float = 0.35) -> None:
-    """Conformal skin-mid loop: offset regions recoloured, no second cap polyline."""
-    graph = cut.shell_graph()
-    offset = {r.name for r in graph.offset_regions()}
-    for run in graph.loop:
-        xy = np.asarray(run.points[:, :2], float)
-        colour = WALL_COLOURS["cap"] if run.name in offset else WALL_COLOURS["skin"]
-        for poly in _thickness_band(xy, run.thickness):
-            if poly.is_empty:
-                continue
-            ax.fill(*poly.exterior.xy, color=colour, alpha=alpha, lw=0)
-        ax.plot(xy[:, 0], xy[:, 1], color=colour, lw=0.8)
-    for run in graph.webs:
-        xy = np.asarray(run.points[:, :2], float)
-        colour = WALL_COLOURS["web"]
-        for poly in _thickness_band(xy, run.thickness):
-            if poly.is_empty:
-                continue
-            ax.fill(*poly.exterior.xy, color=colour, alpha=alpha, lw=0)
-        ax.plot(xy[:, 0], xy[:, 1], color=colour, lw=0.8)
-    ax.set_aspect("equal")
 
 
 def legend_outside(ax, **kwargs):

@@ -395,7 +395,7 @@ to 1.28 m). `5D-F-PA-10R` `csg_mesh/10.png` (φ + nodes only); later
 (`plot_section_hybrid` / `emit_constructive_polygons`). Occupancy used a coarse
 regular grid; `wall_meta` leaf occupancy was unused.
 
-**Root cause.** `figure_csg_mesh` (`examples/_shared/blade_viz.py`) sampled a
+**Root cause.** `figure_csg_mesh` (`src/implicit_geometry_kernel/plotting/blade.py`) sampled a
 scalar field and plotted mesh nodes. `_paint_kind_solid` then painted the foil
 interior, not `emit_constructive_polygons(cut.host)`.
 
@@ -416,7 +416,7 @@ Feature-ownership and constructive-band panels were tried on 5D and dropped.
 **Symptom.** Planform `structure.png` / `axes.png` carried a grey sentence under
 the axes repeating what the legend already named (web loci, ribs, LE/TE).
 
-**Evidence.** `_finish_planform` (`blade_viz.py`) called `note()` / fig text
+**Evidence.** `_finish_planform` (`plotting/blade.py`) called `note()` / fig text
 below the legend. Taxonomy Z pages showed the same caption under every
 LC/LE/PA pair.
 
@@ -688,7 +688,7 @@ change the band law.
 
 **Fix.** `_property_quadtree_spec` reuses `_csg_quadtree_spec` (`thin_band=True`,
 `refine_band = t/2`, `min_cell ≤ t/4`) so wall-solid φ splits millimetre webs.
-Cores share that tree. [`examples/_shared/blade_viz.py`](../../../examples/_shared/blade_viz.py).
+Cores share that tree. [`src/implicit_geometry_kernel/plotting/blade.py`](../../../src/implicit_geometry_kernel/plotting/blade.py).
 
 **Verification.** `test_csg_property_quadtree_uses_thin_band_wall_tubes`.
 Regenerated example 09 `csg_mesh` (including `5D-F-PA-10R` `04.png`: occupancy
@@ -709,7 +709,7 @@ a five-web root/transition station. Truncation drops further splits.
 
 **Fix.** CSG occupancy (and the property tree that reuses it) uses
 `_CSG_QT_MAX_CELLS = 400000`, above the observed 330k five-web root. No
-per-token branch. [`examples/_shared/blade_viz.py`](../../../examples/_shared/blade_viz.py).
+per-token branch. [`src/implicit_geometry_kernel/plotting/blade.py`](../../../src/implicit_geometry_kernel/plotting/blade.py).
 
 **Verification.** `test_csg_quadtree_max_cells_covers_five_web_root`.
 Regenerated example 09 `5D-F-PA-10R` `csg_mesh/01.png`–`16.png` after
@@ -723,7 +723,7 @@ next to the geometric centroid. The kernel has no materials or loads.
 
 **Evidence.** [`5D-F-PA-10R/planform/axes.png`](../../../examples/blade/09_blade_concepts/figures/5D-F-PA-10R/planform/axes.png)
 legend: pitch axis, centroid, shear centre. Code: `_cell_centroid_x` in
-[`examples/_shared/blade_viz.py`](../../../examples/_shared/blade_viz.py) area-weighted
+[`src/implicit_geometry_kernel/plotting/blade.py`](../../../src/implicit_geometry_kernel/plotting/blade.py) area-weighted
 cell-polygon \(x\), plotted as `label="shear centre"`.
 
 **Root cause.** A cell-bay geometric proxy was misnamed. Enclosed-cell centroids

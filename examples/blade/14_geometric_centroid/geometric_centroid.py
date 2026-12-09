@@ -19,7 +19,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from _shared.blade_viz import _map_host_xy  # noqa: E402
+from implicit_geometry_kernel.plotting.blade import _map_host_xy  # noqa: E402
 from _shared.plotting import NAVY, RED, SERIES, TEAL, draw_cut, note, plt, save  # noqa: E402
 from implicit_geometry_kernel import Airfoil, BladeGeometry, Station  # noqa: E402
 from implicit_geometry_kernel.contract import InfeasibleSectionGeometry  # noqa: E402

@@ -79,7 +79,7 @@ Field at [`cut.py` L104](../../../../src/implicit_geometry_kernel/blade/cut.py):
 L197. `SectionGeometryResult.section` is
 [`SectionMidlineHost`](../../../../src/implicit_geometry_kernel/section/midlines/host.py)
 (`section/spec/results.py` L145). Reader:
-`examples/_shared/blade_viz.py` (`_sample_property_qt` requires `cut.host`,
+`src/implicit_geometry_kernel/plotting/blade.py` (`_sample_property_qt` requires `cut.host`,
 then `SectionFieldEvaluator.from_section`). Test:
 `test_cut_host_is_section_midline_host` in `tests/test_loft.py`.
 

@@ -1,18 +1,26 @@
-"""Shared figure tree, suction filter, loft live-web fracs, and planform sampling."""
+"""Published-blade figures: span cut grids, CSG and mesh panels, planforms.
+
+The figures the kernel's own examples and a blade catalogue's worked examples draw
+from a ``BladeGeometry``. Each ``figure_*`` writes
+PNGs under ``<figures>/<stem>/<category>/``, one category per entry of
+:data:`VIZ_DIRS`. Needs the ``[plots]`` extra (matplotlib); geometry modules never
+import this one.
+
+Walls keep one colour in every figure: skins navy, spar caps red, webs teal.
+"""
 
 from __future__ import annotations
 
 from pathlib import Path
 
+import matplotlib.pyplot as plt
 import numpy as np
-
 from matplotlib.collections import LineCollection, PolyCollection
 from matplotlib.patches import PathPatch
 from matplotlib.path import Path as MplPath
 
-from _shared.plotting import (
-    NAVY, RED, SERIES, TEAL, draw_cap_solids, draw_shell, note, panel_colour, plt,
-)
+from implicit_geometry_kernel.plotting.palette import NAVY, RED, TEAL, panel_colour
+from implicit_geometry_kernel.section.boundary import LineString, OPS
 from implicit_geometry_kernel.blade.topology.network import wall_meta_from_cut
 from implicit_geometry_kernel.blade.topology import (
     role_atom,
@@ -39,6 +47,124 @@ from implicit_geometry_kernel.section.properties.backend import quadtree_spec_fo
 from implicit_geometry_kernel.section.properties.section_evaluator import SectionFieldEvaluator
 from implicit_geometry_kernel.plotting.figure_io import write_png
 
+__all__ = [
+    "CROSS_SECTIONS",
+    "CSG_MESH",
+    "FULL_BLADE",
+    "PLANFORM",
+    "REGIONS",
+    "REGION_CUTAWAYS",
+    "SERIES",
+    "VIEW_LE",
+    "VIEW_TE",
+    "VIZ_DIRS",
+    "WALL_COLOURS",
+    "constructive_polygons_blade_xy",
+    "draw_cap_solids",
+    "draw_shell",
+    "figure_csg_mesh",
+    "figure_planform_axes",
+    "figure_planform_structure",
+    "figure_planforms",
+    "figure_section_grid",
+    "is_rib_role",
+    "is_suction_role",
+    "landmarks",
+    "live_web_fracs",
+    "note",
+    "sample_planform",
+    "save_fig",
+    "span_section_zs",
+]
+
+SERIES = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#e87ba4", "#6250d6"]
+"""Line colours for series that have no wall kind (web loci on a planform)."""
+WALL_COLOURS = {"skin": NAVY, "cap": RED, "web": TEAL}
+"""Maps each wall kind to its colour (skins navy, spar caps red, webs teal)."""
+_TEXT_SECONDARY = "#52514e"
+_CAP_FILL_THICKNESS_OVER_CHORD = 0.04
+
+
+def _thickness_band(xy, thickness):
+    band = OPS.buffer(LineString(xy), 0.5 * float(thickness), cap_style=2, join_style=2)
+    if getattr(band, "geom_type", "") == "MultiPolygon":
+        return band.geoms
+    return (band,)
+
+
+def _draw_band(ax, xy, thickness, colour, alpha: float) -> None:
+    for poly in _thickness_band(xy, thickness):
+        if poly.is_empty:
+            continue
+        ax.fill(*poly.exterior.xy, color=colour, alpha=alpha, lw=0)
+    ax.plot(xy[:, 0], xy[:, 1], color=colour, lw=0.8)
+
+
+def draw_cap_solids(ax, cut, alpha: float = 0.35) -> None:
+    """Draw a cut's spar-cap walls as bands of their thickness, with their mid-lines.
+
+    Parameters
+    ----------
+    ax : matplotlib.axes.Axes
+        Axes in the blade frame (metres).
+    cut : SectionCut
+        The section, from ``BladeGeometry.section_at``.
+    alpha : float, optional
+        Fill opacity of the bands.
+
+    Notes
+    -----
+    The fill is skipped where the cap is thicker than 4 % of the chord (small tip
+    sections), so the offset mid-lines stay readable beside :func:`draw_shell`.
+    """
+    chord = max(float(getattr(cut, "chord", 0.0)), 1e-12)
+    for wall in cut.walls:
+        if wall.kind != "cap":
+            continue
+        xy = np.asarray(wall.xy, float)
+        if float(wall.thickness) / chord < _CAP_FILL_THICKNESS_OVER_CHORD:
+            _draw_band(ax, xy, wall.thickness, WALL_COLOURS["cap"], alpha)
+        else:
+            ax.plot(xy[:, 0], xy[:, 1], color=WALL_COLOURS["cap"], lw=0.8)
+    ax.set_aspect("equal")
+
+
+def draw_shell(ax, cut, alpha: float = 0.35) -> None:
+    """Draw a cut's shell graph: the skin mid loop, offset regions as caps, and webs.
+
+    Parameters
+    ----------
+    ax : matplotlib.axes.Axes
+        Axes in the blade frame (metres).
+    cut : SectionCut
+        The section, from ``BladeGeometry.section_at``.
+    alpha : float, optional
+        Fill opacity of the thickness bands.
+    """
+    graph = cut.shell_graph()
+    offset = {r.name for r in graph.offset_regions()}
+    for run in graph.loop:
+        colour = WALL_COLOURS["cap"] if run.name in offset else WALL_COLOURS["skin"]
+        _draw_band(ax, np.asarray(run.points[:, :2], float), run.thickness, colour, alpha)
+    for run in graph.webs:
+        _draw_band(ax, np.asarray(run.points[:, :2], float), run.thickness,
+                   WALL_COLOURS["web"], alpha)
+    ax.set_aspect("equal")
+
+
+def note(fig, text: str) -> None:
+    """Write a grey note under a figure: the model and what the figure checks against.
+
+    Parameters
+    ----------
+    fig : matplotlib.figure.Figure
+        The figure.
+    text : str
+        The note.
+    """
+    fig.text(0.01, 0.005, text, fontsize=7.5, color=_TEXT_SECONDARY, ha="left", va="bottom")
+
+
 CROSS_SECTIONS = "cross_sections"
 CSG_MESH = "csg_mesh"
 REGIONS = "regions"
@@ -46,6 +172,7 @@ REGION_CUTAWAYS = "region_cutaways"
 PLANFORM = "planform"
 FULL_BLADE = "full_blade"
 VIZ_DIRS = (CROSS_SECTIONS, CSG_MESH, REGIONS, REGION_CUTAWAYS, PLANFORM, FULL_BLADE)
+"""The figure categories, one folder each under ``<figures>/<stem>/``."""
 N_SECTION_GRID = 16
 _OCC_EXTERIOR, _OCC_CAVITY = "#f4f4f2", "#c5d4e0"
 _CSG_QT_DEPTH = 10
@@ -60,19 +187,37 @@ _BAY_LOOP_DASH = (0, (8.0, 3.5))
 _UNION_KEY = "_union_walls"
 VIEW_LE = (26.0, -62.0)
 VIEW_TE = (26.0, 118.0)
-_KEEP_ROOT = frozenset({
-    "mids.obj", "mids.vtk", "cutaway.obj", "cutaway.vtk",
-    "samples.npz", "oml.msh", "mesh_closeup.png",
-})
+"""Elevation and azimuth, in degrees, of the leading-edge (``VIEW_LE``) and trailing-edge 3-D cameras."""
 
 
 def is_rib_role(name: str) -> bool:
+    """Return True for a rib or tip-plate region role.
+
+    Parameters
+    ----------
+    name : str
+        A region role from the blade's region graph.
+
+    Returns
+    -------
+    bool
+    """
     key = str(name).lower()
     return "rib" in key or key.startswith("tip")
 
 
 def is_suction_role(name: str) -> bool:
-    """True for suction-side loop strips; false for ribs, tip plates, webs, pressure."""
+    """Return True for a suction-side loop region; False for ribs, tip plates, webs and pressure side.
+
+    Parameters
+    ----------
+    name : str
+        A region role from the blade's region graph.
+
+    Returns
+    -------
+    bool
+    """
     key = str(name).lower()
     if "rib" in key or key.startswith("tip"):
         return False
@@ -83,7 +228,19 @@ def is_suction_role(name: str) -> bool:
 
 
 def live_web_fracs(cut) -> list[float]:
-    """Twist-aware web chord fractions, matching ``templates_along``."""
+    """Chord fraction of each live web at a cut, in the twisted chord frame.
+
+    Parameters
+    ----------
+    cut : SectionCut
+        The section, from ``BladeGeometry.section_at``.
+
+    Returns
+    -------
+    list of float
+        One ``x/c`` in [0, 1] per web of ``cut.shell_graph()``, matching
+        ``templates_along``.
+    """
     live = []
     for run in cut.shell_graph().webs:
         pts = np.asarray(run.points, float)[:, :2]
@@ -92,7 +249,20 @@ def live_web_fracs(cut) -> list[float]:
 
 
 def span_section_zs(geo, n: int = N_SECTION_GRID) -> np.ndarray:
-    """Equally spaced z from root to tip (inclusive)."""
+    """Equally spaced span positions from root to tip, both included.
+
+    Parameters
+    ----------
+    geo : BladeGeometry
+        The blade.
+    n : int, optional
+        Number of positions (16, the 4 by 4 grid, by default).
+
+    Returns
+    -------
+    numpy.ndarray
+        Span positions z in metres.
+    """
     z0, z1 = float(geo.stations[0].z), float(geo.stations[-1].z)
     return np.linspace(z0, z1, int(n))
 
@@ -163,9 +333,30 @@ def _sample_cuts(geo):
     return zs, cuts, errors
 
 
-def figure_section_grid(stem: str, title: str, geo, *, figures: Path, repo: Path,
-                        caption: str) -> None:
-    """4×4 ``sections.png``, dual-scale ``01.png``–``16.png``, and 2×3 ``csg_mesh`` singles."""
+def figure_section_grid(stem: str, title: str, geo, *, figures: Path, repo: Path | None = None,
+                        caption: str = "") -> None:
+    """Draw a blade's span cuts: a 4 by 4 grid, one page per cut, and the CSG and mesh panels.
+
+    Writes ``cross_sections/sections.png`` (16 cuts in one root-anchored window),
+    ``cross_sections/01.png`` to ``16.png`` (each cut in the root window and in its
+    own window) and, through :func:`figure_csg_mesh`, ``csg_mesh/``. A station where
+    ``section_at`` refuses is left blank, and the table printed to stdout says why.
+
+    Parameters
+    ----------
+    stem : str
+        Folder name for this blade under ``figures``.
+    title : str
+        Figure title.
+    geo : BladeGeometry
+        The blade.
+    figures : pathlib.Path
+        Root of the figure tree; PNGs go to ``<figures>/<stem>/<category>/``.
+    repo : pathlib.Path, optional
+        If given, each written path is printed relative to it; otherwise in full.
+    caption : str, optional
+        Note written under the grid (:func:`note`).
+    """
     zs, cuts, errors = _sample_cuts(geo)
     xlim, ylim = _root_anchored_limits(cuts)
     fig, axes = plt.subplots(4, 4, figsize=(12.0, 13.2))
@@ -330,7 +521,19 @@ def _constructive_draw_priority(label: str) -> int:
 
 
 def constructive_polygons_blade_xy(cut) -> dict[str, list[np.ndarray]]:
-    """``emit_constructive_polygons(cut.host)`` rings mapped into blade xy."""
+    """Return the constructive polygons of a cut's host section, mapped into the blade frame.
+
+    Parameters
+    ----------
+    cut : SectionCut
+        The section, from ``BladeGeometry.section_at``.
+
+    Returns
+    -------
+    dict
+        Label to a list of rings ``(n, 2)`` in metres, as ``emit_constructive_polygons``
+        gives them for ``cut.host``; empty when the cut has no host.
+    """
     host = getattr(cut, "host", None)
     if host is None:
         return {}
@@ -639,8 +842,30 @@ def _blank_csg_axes(axes, z: float) -> None:
         ax.tick_params(labelsize=7)
 
 
-def figure_csg_mesh(stem: str, geo, zs, cuts, *, figures: Path, repo: Path) -> None:
-    """``csg_mesh/01.png``–``16.png`` plus ``te_01.png``–``te_16.png`` TE zooms."""
+def figure_csg_mesh(stem: str, geo, zs, cuts, *, figures: Path,
+                    repo: Path | None = None) -> None:
+    """Draw the CSG, occupancy, property-quadtree, bay and mesh-node panels for each cut.
+
+    Writes ``csg_mesh/01.png`` onwards (a 2 by 3 panel per cut: constructive
+    polygons, ``wall_meta`` occupancy, property quadtree as a union and by label,
+    cell bays, mid-surface nodes) and ``csg_mesh/te_01.png`` onwards (the nodes near
+    the trailing edge).
+
+    Parameters
+    ----------
+    stem : str
+        Folder name for this blade under ``figures``.
+    geo : BladeGeometry
+        The blade.
+    zs : list of float
+        Span positions of the cuts.
+    cuts : list of SectionCut or None
+        The cuts at ``zs``; None draws a blank, infeasible panel.
+    figures : pathlib.Path
+        Root of the figure tree; PNGs go to ``<figures>/<stem>/<category>/``.
+    repo : pathlib.Path, optional
+        If given, each written path is printed relative to it; otherwise in full.
+    """
     for i, (z, cut) in enumerate(zip(zs, cuts), start=1):
         samples = None
         if cut is None:
@@ -688,7 +913,21 @@ def figure_csg_mesh(stem: str, geo, zs, cuts, *, figures: Path, repo: Path) -> N
 
 
 def landmarks(geo) -> list[tuple[str, float, str]]:
-    """Root, cylinder–airfoil transition, max chord, 70% span, tip."""
+    """Return the blade's five landmark stations.
+
+    Root, the cylinder-to-aerofoil transition (where the thickness first falls
+    below 88 % of chord), maximum chord, 70 % span and tip.
+
+    Parameters
+    ----------
+    geo : BladeGeometry
+        The blade.
+
+    Returns
+    -------
+    list of tuple of (str, float, str)
+        ``(key, z, label)`` for each landmark, root to tip.
+    """
     z0, z1 = float(geo.stations[0].z), float(geo.stations[-1].z)
     zs = np.linspace(z0, z1, 241)
     chords = np.array([geo.interpolate(float(z))[0] for z in zs])
@@ -716,6 +955,30 @@ def landmarks(geo) -> list[tuple[str, float, str]]:
 
 def save_fig(fig, root: Path, stem: str, category: str, name: str, *,
              dpi: int = 150, repo: Path | None = None) -> Path:
+    """Write a figure to ``<root>/<stem>/<category>/<name>.png`` and close it.
+
+    Parameters
+    ----------
+    fig : matplotlib.figure.Figure
+        The figure.
+    root : pathlib.Path
+        Root of the figure tree.
+    stem : str
+        Folder name for the blade.
+    category : str
+        One of :data:`VIZ_DIRS`.
+    name : str
+        File name without the extension.
+    dpi : int, optional
+        Resolution.
+    repo : pathlib.Path, optional
+        If given, the written path is printed relative to it.
+
+    Returns
+    -------
+    pathlib.Path
+        The written file.
+    """
     out = Path(root) / stem / category
     out.mkdir(parents=True, exist_ok=True)
     path = out / f"{name}.png"
@@ -729,15 +992,6 @@ def save_fig(fig, root: Path, stem: str, category: str, name: str, *,
     else:
         print(f"wrote {path}")
     return path
-
-
-def tidy_legacy_pngs(blade_dir: Path) -> None:
-    """Remove flat PNGs left at the stem root after the subdirectory move."""
-    if not blade_dir.is_dir():
-        return
-    for path in blade_dir.iterdir():
-        if path.is_file() and path.suffix.lower() == ".png" and path.name not in _KEEP_ROOT:
-            path.unlink()
 
 
 def _midline_centroid_x(cut) -> float | None:
@@ -756,6 +1010,23 @@ def _midline_centroid_x(cut) -> float | None:
 
 
 def sample_planform(geo, n: int = 80) -> dict:
+    """Sample a blade's planform: edges, pitch axis, thin-wall centroid, web loci and ribs.
+
+    Parameters
+    ----------
+    geo : BladeGeometry
+        The blade.
+    n : int, optional
+        Number of span positions, root to tip.
+
+    Returns
+    -------
+    dict
+        ``z`` (n,), ``le`` and ``te`` (n, 2) outer mould line points with the least
+        and greatest x, ``pitch`` (n, 3) offset and z, ``centroid`` (m, 2) mid-line
+        centroid x and z where the cut is feasible, ``webs`` (name to (k, 2) mean
+        x and z) and ``ribs`` (list of z, x_le, x_te, name).
+    """
     z0, z1 = float(geo.stations[0].z), float(geo.stations[-1].z)
     zs = np.linspace(z0, z1, n)
     le, te, pitch, centroid = [], [], [], []
@@ -825,15 +1096,51 @@ def _finish_planform(ax, fig, title: str, marks, te_x) -> None:
         pass
 
 
-def figure_planforms(stem: str, title: str, geo, marks, *, figures: Path, repo: Path,
-                    n: int = 80) -> None:
+def figure_planforms(stem: str, title: str, geo, marks, *, figures: Path,
+                     repo: Path | None = None, n: int = 80) -> None:
+    """Draw both planform figures, ``planform/axes.png`` and ``planform/structure.png``.
+
+    Parameters
+    ----------
+    stem : str
+        Folder name for this blade under ``figures``.
+    title : str
+        Figure title.
+    geo : BladeGeometry
+        The blade.
+    marks : list of tuple
+        Landmarks from :func:`landmarks`, drawn as vertical lines.
+    figures : pathlib.Path
+        Root of the figure tree; PNGs go to ``<figures>/<stem>/<category>/``.
+    repo : pathlib.Path, optional
+        If given, each written path is printed relative to it; otherwise in full.
+    n : int, optional
+        Number of span samples (:func:`sample_planform`).
+    """
     data = sample_planform(geo, n=n)
     figure_planform_axes(stem, title, marks, data, figures=figures, repo=repo)
     figure_planform_structure(stem, title, marks, data, figures=figures, repo=repo)
 
 
 def figure_planform_axes(stem: str, title: str, marks, data: dict, *, figures: Path,
-                         repo: Path) -> None:
+                         repo: Path | None = None) -> None:
+    """Draw ``planform/axes.png``: leading and trailing edges, pitch axis and centroid.
+
+    Parameters
+    ----------
+    stem : str
+        Folder name for this blade under ``figures``.
+    title : str
+        Figure title.
+    marks : list of tuple
+        Landmarks from :func:`landmarks`.
+    data : dict
+        Samples from :func:`sample_planform`.
+    figures : pathlib.Path
+        Root of the figure tree; PNGs go to ``<figures>/<stem>/<category>/``.
+    repo : pathlib.Path, optional
+        If given, each written path is printed relative to it; otherwise in full.
+    """
     le, te, pitch = data["le"], data["te"], data["pitch"]
     fig, ax = plt.subplots(figsize=(10.5, 3.9))
     ax.plot(le[:, 2], le[:, 0], color=NAVY, lw=1.2, label="LE")
@@ -848,7 +1155,24 @@ def figure_planform_axes(stem: str, title: str, marks, data: dict, *, figures: P
 
 
 def figure_planform_structure(stem: str, title: str, marks, data: dict, *, figures: Path,
-                              repo: Path) -> None:
+                              repo: Path | None = None) -> None:
+    """Draw ``planform/structure.png``: edges with the web loci and ribs.
+
+    Parameters
+    ----------
+    stem : str
+        Folder name for this blade under ``figures``.
+    title : str
+        Figure title.
+    marks : list of tuple
+        Landmarks from :func:`landmarks`.
+    data : dict
+        Samples from :func:`sample_planform`.
+    figures : pathlib.Path
+        Root of the figure tree; PNGs go to ``<figures>/<stem>/<category>/``.
+    repo : pathlib.Path, optional
+        If given, each written path is printed relative to it; otherwise in full.
+    """
     le, te, pitch = data["le"], data["te"], data["pitch"]
     fig, ax = plt.subplots(figsize=(10.5, 3.9))
     ax.plot(le[:, 2], le[:, 0], color=NAVY, lw=1.2, label="LE")

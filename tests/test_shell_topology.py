@@ -653,7 +653,7 @@ def test_iea15_flatback_wrap_is_monotone_near_16_percent():
     import runpy
 
     root = Path(__file__).resolve().parents[1]
-    ns = runpy.run_path(str(root / "examples" / "blade" / "08_published_blades" / "published_blades.py"))
+    ns = runpy.run_path(str(root / "examples" / "_shared" / "private_data.py"))
     _name, geo, _z = ns["load_windio"](_iea15_yaml())
     span = float(geo.stations[-1].z)
     lengths = []

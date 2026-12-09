@@ -30,11 +30,11 @@ from _shared.plotting import SERIES, note, plt, save  # noqa: E402
 from implicit_geometry_kernel import BladeGeometry, read_windio_outer_shape  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
-LOADER = HERE.parent / "08_published_blades" / "published_blades.py"
+LOADER = HERE.parents[1] / "_shared" / "private_data.py"
 
 
 def _loader():
-    spec = importlib.util.spec_from_file_location("published_blades_08", LOADER)
+    spec = importlib.util.spec_from_file_location("private_data", LOADER)
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     return mod

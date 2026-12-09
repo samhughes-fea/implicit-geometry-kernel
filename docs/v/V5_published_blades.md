@@ -59,8 +59,9 @@ the knots of their files (dots). Drawn by
 
 ### 3.2 Sections and meshes along the span
 
-[Blade 08](../../examples/blade/08_published_blades/README.md) cuts each blade at 16
-stations from root to tip and draws every wall, the property quadtree and the cell
+The published-blade gallery (formerly blade 08, now a worked example in the private
+data repository, drawn with `implicit_geometry_kernel.plotting.blade`) cuts each blade
+at 16 stations from root to tip and draws every wall, the property quadtree and the cell
 bays; [blade 15](../../examples/blade/15_shell_mesh/README.md) meshes the NREL 5 MW
 blade and the DOE RM1 tidal rotor at the default size. Their committed figures are
 evidence that the products build on real blades, not that they are accurate:

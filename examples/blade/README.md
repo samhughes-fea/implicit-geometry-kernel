@@ -13,7 +13,7 @@ Span loft, airfoils, queries, catalogue concepts, and published blades.
 | 05 | [05_span_laws](05_span_laws/) | linear `TableLaw`, `PlyDrop` ramps |
 | 06 | [06_blade_queries](06_blade_queries/) | `thickness_at`, `write_oml` |
 | 07 | [07_mid_surfaces](07_mid_surfaces/) | `write_mid_surfaces` |
-| 08 | [08_published_blades](08_published_blades/) | windIO (needs `[reference]` / catalogue) |
+| 08 | moved to the private data repository's worked examples | windIO (needs `[reference]` / catalogue) |
 | 09 | [09_blade_concepts](09_blade_concepts/) | `BladeConcept` on a made-up planform |
 | 10 | [10_loft_oracles](10_loft_oracles/) | `oml_sdf`, `wall_mid_sdf`, `wall_meta` |
 | 11 | [11_feature_station_network](11_feature_station_network/) | `station_network`, `FeatureTable` |

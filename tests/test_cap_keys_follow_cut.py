@@ -81,7 +81,7 @@ def test_iea22_cap_keys_are_the_cut_cap_edges():
     from implicit_geometry_kernel.blade.topology.map import place_station_keys
     from implicit_geometry_kernel.section.assembly.members import wall_type_for_label
 
-    ns = runpy.run_path(str(ROOT / "examples" / "blade" / "08_published_blades" / "published_blades.py"))
+    ns = runpy.run_path(str(ROOT / "examples" / "_shared" / "private_data.py"))
     _name, geo, _ = ns["load_windio"](ns["catalogue_yaml"](_catalogue(), "iea22/IEA-22-280-RWT.yaml"))
 
     def is_cap(label):

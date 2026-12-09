@@ -2175,6 +2175,6 @@ thickness, not for the file's own. On a 2 mm skin the mid-line sits 0.25 mm too 
 layer, so the floor bounded every gauge from below (since #196).
 
 **Fix.** The floor applies only where the summed gauge is zero (no layer covers the
-wall at that span). A layer thinner than the floor keeps its thickness (#262). Test:
+wall at that span). A layer thinner than the floor keeps its thickness (#262, #263). Test:
 `tests/blade/test_windio_cap_id.py::test_a_wall_thinner_than_the_floor_keeps_its_own_gauge`.
 **Fixed.**

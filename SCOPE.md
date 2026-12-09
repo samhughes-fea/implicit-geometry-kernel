@@ -95,3 +95,16 @@ Ask in order:
 
 Data a consumer applies to geometry (for example a cap eccentricity used in a
 constitutive law) is produced here as geometry and applied downstream.
+
+## Related work
+
+**BladeSDF** ([arXiv:2601.13445](https://arxiv.org/abs/2601.13445), January 2026) is a
+generative deep-learning framework for turbine blade geometry built on signed distance
+functions. By its abstract it learns a continuous signed-distance representation of
+outer blade shapes and maps engineering descriptors to latent codes. The abstract
+describes outer geometry only, with no mention of internal structure, layups or shell
+meshes. This kernel differs in kind: it is a parametric, non-learned, geometry-only
+kernel for composite rotor-blade sections and lofts, with an explicit structural layout
+catalogue (skins, caps, webs, ribs), and it hands section properties, a conforming shell
+mesh and cell-wall loops to downstream tools. Both use signed distance functions as the
+underlying representation.

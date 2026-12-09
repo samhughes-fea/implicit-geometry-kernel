@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from implicit_geometry_kernel._deprecation import deprecated
+
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
@@ -138,6 +140,7 @@ class WallRegionGraph:
     def webs_at(self, z: float) -> tuple[WebMember, ...]:
         return tuple(w for w in self.webs if w.active(z) and 0.0 < w.at(z) < 1.0)
 
+    @deprecated(use="``cut.shell_graph()`` partitions at ``z``", removed_in="0.9.11", name="WallRegionGraph.signature_at")
     def signature_at(self, z: float, web_fracs: Sequence[float] | None = None) -> tuple:
         regions = tuple(r.name for r in self.regions_at(z))
         if web_fracs is None:

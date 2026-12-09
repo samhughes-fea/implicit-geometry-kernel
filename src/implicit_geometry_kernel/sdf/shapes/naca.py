@@ -14,6 +14,8 @@ from the reference section thickness.
 
 from __future__ import annotations
 
+from implicit_geometry_kernel._deprecation import deprecated
+
 import math
 import re
 from functools import lru_cache
@@ -355,6 +357,7 @@ def _airfoil_vertices_from_spanwise_cached(series, m, p, xx, n_points, chord, cl
     raise ValueError(f"Unsupported NACA series {series!r} (expected 4, 5, or 6).")
 
 
+@deprecated(use="nothing (no caller in the kernel or its consumers)", removed_in="0.9.11")
 def spanwise_airfoil_label(series, m, p, xx):
     """Short label for logs / plots."""
     s = int(series)

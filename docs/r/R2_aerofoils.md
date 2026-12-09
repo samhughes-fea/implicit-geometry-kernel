@@ -364,7 +364,7 @@ and the largest relative area error over the walls of the 2 m 2D-F section, hybr
 backend, against a 4001-point cosine reference, falls from $8.4\times10^{-4}$ to
 $1.0\times10^{-4}$ at 161 points ($I_{yy}$ from $2.9\times10^{-3}$ to
 $1.6\times10^{-4}$); R7, Section 3.12 gives the green backend. The default is
-`"uniform"` until 0.9.9, when it becomes `"cosine"`; leaving `spacing` out warns.
+`"cosine"` since 0.9.9 (it was `"uniform"` before, with a warning in 0.9.7 and 0.9.8).
 
 ## 4. Algorithm
 

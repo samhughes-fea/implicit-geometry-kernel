@@ -135,6 +135,7 @@ measured error of an exact field is the sampling spacing.
 | (R6.11), (R6.12) | Cap mid at $t_s + h/2$; cap runs carry $t_s$ and $e = h/2$ | $4\times10^{-17}$ | $10^{-9}$ | section 05, check 6; `tests/test_shell_graph.py` |
 | (R6.13), (R6.14) | Web feet on the mid ring; reach past the inner skin $t_s/(2\cos\gamma)$, $\gamma$ to 22° | $6\times10^{-17}$; $9.6\times10^{-4}$ relative | $10^{-9}$; $10^{-3}$ | section 05, check 7; `tests/section/test_junction_primitives_web_foot.py`, `tests/section/test_web_foot_axis_snap.py` |
 | (R6.15)–(R6.17) | $V$, $E$ and $n+1$ cells for $n = 0$ to 5; cell areas sum to the ring; webs bound two cells, skin arcs one | $2\times10^{-14}$ | $10^{-12}$ | section 05, check 8; section 01 (all 40 cores) |
+| (R6.18)–(R6.21) | Symmetric wedges, half-angle 3° to 25°, stacks 2 and 10 mm: meeting point $T/\sin\alpha$ ahead of the point and $D = 2T/\cos\alpha$; flatback face height; aft quarter of a circle ($D\sin 45°$, $\pi D/4$); margin monotone and one sign change as a flatback closes | $<10^{-9}$; $10^{-9}$ relative; $2\times10^{-3}$ | $10^{-9}$; $10^{-9}$; $2\times10^{-3}$ | `tests/test_trailing_edge_measures.py` |
 
 ### 3.7 R7 · Section properties
 

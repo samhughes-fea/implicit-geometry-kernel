@@ -24,7 +24,13 @@ import numpy as np
 from numpy.typing import ArrayLike
 
 from implicit_geometry_kernel.structure.laws import SpanLaw, ThicknessField
-from implicit_geometry_kernel.structure.subpartition import SubPartition
+from implicit_geometry_kernel.structure.subpartition import Inset, SubPartition
+
+#: How a layer extent's edges reach the partition mesher (decision 0031).
+#: ``"all"``: a mesh line on each ``t`` edge and a station at each span end.
+#: ``"span"``: the stations only; an element a ``t`` edge crosses carries the
+#: layer at the fraction of its width the extent covers.
+MESH_LINES = ("all", "span")
 
 
 @dataclass(frozen=True)
@@ -40,7 +46,10 @@ class LayerExtent:
     t_range:
         ``(t0, t1)`` in the host's normalised arc length, as on
         :class:`~implicit_geometry_kernel.structure.SubPartition`; either end
-        may be a :class:`SpanLaw` of ``z`` (a staggered or tapering edge).
+        may be a :class:`SpanLaw` of ``z`` (a staggered or tapering edge) or
+        an :class:`~implicit_geometry_kernel.structure.Inset` in metres from a
+        host edge or a reference ``t`` (a ply stepped a fixed distance in from
+        a cap edge, decision 0031).
     thickness:
         Metres: a number, a :class:`SpanLaw` of ``z`` or a
         :class:`ThicknessField` of ``(t, z)``.
@@ -52,6 +61,12 @@ class LayerExtent:
     layer:
         The layer key reported on the mesh. Defaults to ``name``; several
         extents may share a key (one ply cut into bands on several hosts).
+    mesh_lines:
+        ``"all"`` (default): each ``t`` edge is a mesh line and each span end a
+        station, so no element straddles the extent. ``"span"``: only the span
+        ends are stations; an element that a ``t`` edge crosses carries the
+        layer at the share of its width the extent covers (decision 0031), so
+        a stagger of many plies does not put a mesh line at every ply edge.
     """
 
     name: str
@@ -61,8 +76,11 @@ class LayerExtent:
     z_range: Tuple[float, float] | None = None
     position: float = 0.0
     layer: str = ""
+    mesh_lines: str = "all"
 
     def __post_init__(self) -> None:
+        if self.mesh_lines not in MESH_LINES:
+            raise ValueError(f"layer extent {self.name!r}: mesh_lines must be one of {MESH_LINES}, got {self.mesh_lines!r}")
         band = SubPartition(self.name, self.host, self.t_range, self.thickness, self.z_range,
                             kind="layer_extent", layers=(self.layer or self.name,))
         object.__setattr__(self, "t_range", band.t_range)
@@ -79,7 +97,13 @@ class LayerExtent:
 
     @property
     def varies_in_t(self) -> bool:
+        """True when an end of ``t_range`` follows ``z`` (a span law or an inset)."""
         return self.band.varies_in_t
+
+    @property
+    def has_insets(self) -> bool:
+        """True when an end of ``t_range`` is an :class:`Inset` not yet resolved."""
+        return self.band.has_insets
 
     def t_window(self, z: ArrayLike) -> tuple[np.ndarray, np.ndarray]:
         """``(t0, t1)`` at span ``z``; see :meth:`SubPartition.t_window`."""
@@ -98,7 +122,8 @@ def check_layer_extents(extents: Sequence[LayerExtent]) -> list[str]:
     """Problems with a set of layer extents: duplicate names, and one key twice in one stack.
 
     Overlap is allowed (layers stack); the same ``layer`` key overlapping itself
-    on one host is not, since a point would carry that layer twice.
+    on one host is not, since a point would carry that layer twice. Extents
+    with :class:`Inset` ends are checked once resolved (``blade.resolve_insets``).
     """
     out: list[str] = []
     seen: set = set()
@@ -125,4 +150,4 @@ def drop_stations(extents: Sequence[LayerExtent], z_min: float = -np.inf, z_max:
     return tuple(sorted(zs.values()))
 
 
-__all__ = ["LayerExtent", "check_layer_extents", "drop_stations"]
+__all__ = ["MESH_LINES", "Inset", "LayerExtent", "check_layer_extents", "drop_stations"]

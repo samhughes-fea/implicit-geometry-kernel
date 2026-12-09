@@ -67,6 +67,3 @@ __all__ = [
     "transform_vectors_swapped_to_B",
 ]
 
-from implicit_geometry_kernel._deprecation import renamed_module_attribute as _renamed
-
-__getattr__ = _renamed(__name__, {"PIVOT_FRACTION_DEFAULT": "PITCH_AXIS_DEFAULT"}, removed_in="0.9.9")

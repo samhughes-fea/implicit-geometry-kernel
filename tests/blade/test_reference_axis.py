@@ -130,11 +130,14 @@ def test_linear_offsets_report_their_kinks():
     assert reference_axis(_blade(lambda z: (0.0, 0.02 * z * z))).is_c1 is True
 
 
-def test_frame_must_be_named_until_the_flip():
+def test_frame_defaults_to_rmf():
+    import warnings
+
     geo = _blade(lambda z: (0.0, 0.0), n=2, span_interp="linear")
-    with pytest.warns(DeprecationWarning, match="rmf"):
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
         out = reference_axis_frames(geo, [1.0])
-    assert out.kind == "projected"
+    assert out.kind == "rmf"
     with pytest.raises(ValueError):
         reference_axis_frames(geo, [1.0], frame="frenet")
     with pytest.raises(ValueError):

@@ -77,6 +77,7 @@ def test_g1_solids_keep_caps_shell_adapter_does_not_duplicate():
 
 # --- G2 ----------------------------------------------------------------------
 
+@pytest.mark.filterwarnings("ignore:.*goes in 0.9.11:DeprecationWarning")  # strip machinery, goes in 0.9.11 (#236)
 def test_g2_from_meta_is_not_thickness_source():
     """D1.3: station_network_from_meta still carries thickness 0 (Wave 1)."""
     cut = _geo().section_at(4.0)

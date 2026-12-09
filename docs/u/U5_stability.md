@@ -45,6 +45,10 @@ bug-log entry.
 | Name | Use instead | Goes in |
 |------|-------------|---------|
 | `write_windio(geo)` without `version` (the windIO 1.x-style `outer_shape_bem` block) | pass `version="2.0"` for a windIO 2.0 document (the new default), or `version="1"` to keep the old block until it goes | default changes in 0.9.10, `"1"` goes then |
+| `BladeGeometry.write_mid_surfaces` | `mesh.write_mid_surfaces(mesh.shell_mesh(geo, h=...), path)` | 0.9.11 |
+| `rib_face_polygons`, `rib_face_triangles`, `tip_closure_polygons`, `rib_cell_triangles_from_samples`, `ear_clip_ring` | the `rib` and `tip_closure` elements of `mesh.shell_mesh(geo, h=...)` | 0.9.11 |
+| The strip loft: `loft_mapped_strips`, `align_event_polylines`, `LockedLoftPlan`, `resample_locked`, `shell_loft_zones`, `locked_mid_surface_patches`, `loft_signature`, `loftable_runs`, `ZonedShellTopology`, `zone_region_graphs` | `mesh.shell_mesh(geo, h=...)` | 0.9.11 |
+| The station network: `station_network`, `station_network_from_meta`, `StationNetwork`, `feature_table_from_walls` | `ShellMesh.skeleton` and the partition names | 0.9.11 |
 | `BladeGeometry(...)` without `trailing_edge` (the pinch, [decision 0030](../decisions/0030-trailing-edge-treatment.md)) | pass `trailing_edge="medial"` (the new default), or `trailing_edge="pinch"` to keep today's mesh | default changes in 0.9.11 |
 
 A row stays until the release in "Goes in" removes it. Every deprecated path

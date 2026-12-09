@@ -1,6 +1,7 @@
 """Wall-meta DAG, solver snap, extractors, station network v2."""
 
 import numpy as np
+import pytest
 
 from implicit_geometry_kernel import Airfoil, BladeGeometry, Station
 from implicit_geometry_kernel.blade import station_network_from_meta
@@ -96,6 +97,7 @@ def test_classify_te_sharp_naca():
     assert classify_trailing_edge(ring) in {"sharp", "blunt"}
 
 
+@pytest.mark.filterwarnings("ignore:.*goes in 0.9.11:DeprecationWarning")  # strip machinery, goes in 0.9.11 (#236)
 def test_station_network_v2_from_meta():
     geo = _geo()
     z = 4.0

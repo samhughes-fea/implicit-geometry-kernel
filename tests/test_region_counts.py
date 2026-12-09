@@ -42,6 +42,7 @@ def test_counts_are_held_while_the_element_size_stays_within_h_over_2_and_h():
     assert _held_edges(0.0, 4, h, 3) == (2, "step")
 
 
+@pytest.mark.filterwarnings("ignore:.*goes in 0.9.11:DeprecationWarning")  # strip machinery, goes in 0.9.11 (#236)
 def test_sized_strips_are_quads_and_share_station_nodes():
     geo = _geo()
     cuts, tmpls, smps = [], [], []

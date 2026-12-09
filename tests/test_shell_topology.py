@@ -70,6 +70,7 @@ def _templates(geo, zs, n_chord=8):
     return out, samples
 
 
+@pytest.mark.filterwarnings("ignore:.*goes in 0.9.11:DeprecationWarning")  # strip machinery, goes in 0.9.11 (#236)
 def test_web_add_lofts_t1_only_roles_as_birth():
     graph = WallRegionGraph(
         anchors=(
@@ -98,6 +99,7 @@ def test_web_add_lofts_t1_only_roles_as_birth():
     assert extras
 
 
+@pytest.mark.filterwarnings("ignore:.*goes in 0.9.11:DeprecationWarning")  # strip machinery, goes in 0.9.11 (#236)
 def test_web_drop_loop_vertices_map_and_skin_covers_span():
     geo = _geo(web_offsets=(0.4, 1.2))
     zs = np.linspace(0.0, 10.0, 11)
@@ -122,6 +124,7 @@ def test_web_drop_loop_vertices_map_and_skin_covers_span():
         assert both <= got, (both - got, t0.z, t1.z)
 
 
+@pytest.mark.filterwarnings("ignore:.*goes in 0.9.11:DeprecationWarning")  # strip machinery, goes in 0.9.11 (#236)
 def test_one_station_cap_flicker_is_transition_not_hole():
     tpls, samples = _templates(_geo(web_positions=(0.18, 0.48)), [2.0, 4.0, 4.1, 6.0])
     mid = tpls[1]
@@ -135,6 +138,7 @@ def test_one_station_cap_flicker_is_transition_not_hole():
     assert zoned.zones
 
 
+@pytest.mark.filterwarnings("ignore:.*goes in 0.9.11:DeprecationWarning")  # strip machinery, goes in 0.9.11 (#236)
 def test_te_wrap_collapsing_patch():
     stations = [
         Station(0.0, 2.0, Airfoil.ellipse(1.0), pitch_axis=0.5),
@@ -154,6 +158,7 @@ def test_te_wrap_collapsing_patch():
     assert mapped == ("TE",) or mapped in t1.vertices
 
 
+@pytest.mark.filterwarnings("ignore:.*goes in 0.9.11:DeprecationWarning")  # strip machinery, goes in 0.9.11 (#236)
 def test_write_mid_surfaces_obj_region_groups_and_tip_closure(tmp_path: Path):
     from implicit_geometry_kernel.blade.stations import TransverseMember
 
@@ -173,6 +178,7 @@ def test_write_mid_surfaces_obj_region_groups_and_tip_closure(tmp_path: Path):
     assert all(n.startswith("tip_closure") for n, _r in tips)
 
 
+@pytest.mark.filterwarnings("ignore:.*goes in 0.9.11:DeprecationWarning")  # strip machinery, goes in 0.9.11 (#236)
 def test_mapped_loft_omits_rib_strips():
 
     z_of_s = np.column_stack([[0.0, 1.0], [0.0, 10.0]])
@@ -412,6 +418,7 @@ def test_ellipse_root_taper_seams():
     _assert_keyed_seams(geo, 5.0)
 
 
+@pytest.mark.filterwarnings("ignore:.*goes in 0.9.11:DeprecationWarning")  # strip machinery, goes in 0.9.11 (#236)
 def test_ellipse_root_lofts_te_wrap():
     stations = [
         Station(0.0, 2.0, Airfoil.ellipse(1.0), pitch_axis=0.5),
@@ -518,6 +525,7 @@ def test_le_te_loop_still_holds_web_keys_on_skin():
             assert np.min(np.linalg.norm(wall - end, axis=1)) == 0.0
 
 
+@pytest.mark.filterwarnings("ignore:.*goes in 0.9.11:DeprecationWarning")  # strip machinery, goes in 0.9.11 (#236)
 def test_bowtie_quad_is_not_lofted():
     from implicit_geometry_kernel.blade.topology import loft_mapped_strips
     from implicit_geometry_kernel.blade.topology.map_loft import _quad_bowtie
@@ -743,6 +751,7 @@ def test_rib_ngons_use_loft_skin_and_web_nodes():
         assert n_hit == 2
 
 
+@pytest.mark.filterwarnings("ignore:.*goes in 0.9.11:DeprecationWarning")  # strip machinery, goes in 0.9.11 (#236)
 def test_rib_triangles_use_only_ngon_vertices():
     geo = _geo(web_positions=(0.18, 0.48))
     tpls, samples = _templates(geo, [10.0], n_chord=8)
@@ -754,6 +763,7 @@ def test_rib_triangles_use_only_ngon_vertices():
         assert len(tri) == 3
 
 
+@pytest.mark.filterwarnings("ignore:.*goes in 0.9.11:DeprecationWarning")  # strip machinery, goes in 0.9.11 (#236)
 def test_ear_clip_le_cell_stays_inside_ngon():
     from implicit_geometry_kernel.blade.topology.ribs import (
         _point_in_ring,
@@ -795,6 +805,7 @@ def _barycentric(tri: np.ndarray, n: int = 4) -> np.ndarray:
     return np.asarray(pts)
 
 
+@pytest.mark.filterwarnings("ignore:.*goes in 0.9.11:DeprecationWarning")  # strip machinery, goes in 0.9.11 (#236)
 def test_ear_clip_concave_cell_stays_inside():
     from implicit_geometry_kernel.blade.topology.ribs import (
         _point_in_ring,
@@ -818,6 +829,7 @@ def test_ear_clip_concave_cell_stays_inside():
             assert _point_in_ring(p, xy)
 
 
+@pytest.mark.filterwarnings("ignore:.*goes in 0.9.11:DeprecationWarning")  # strip machinery, goes in 0.9.11 (#236)
 def test_2df_span_metrics_are_watertight():
     import sys
     from pathlib import Path
@@ -930,6 +942,7 @@ def test_09_pa_4d_loft_tracks_pitch_offset_not_catalogue():
     assert "web_3" in samples[0]
 
 
+@pytest.mark.filterwarnings("ignore:.*goes in 0.9.11:DeprecationWarning")  # strip machinery, goes in 0.9.11 (#236)
 def test_09_pa_4d_web3_onset_and_drop_are_skin_ruled():
     geo = _09_geo("4D-F-PA-10R")
     zs = np.linspace(0.0, 12.0, 41)
@@ -963,6 +976,7 @@ def _assert_all_quad_and_shared(faces, samples):
         assert skin <= used
 
 
+@pytest.mark.filterwarnings("ignore:.*goes in 0.9.11:DeprecationWarning")  # strip machinery, goes in 0.9.11 (#236)
 def test_09_pa_4d_pressure_skin_covers_web_events():
     geo = _09_geo("4D-F-PA-10R")
     zs = np.linspace(0.0, 12.0, 41)
@@ -1081,6 +1095,7 @@ def test_rib_patches_zero_webs_one_ring():
 
 
 @pytest.mark.parametrize("key", ["2D-F-LC-0R", "4D-F-PA-10R"])
+@pytest.mark.filterwarnings("ignore:.*goes in 0.9.11:DeprecationWarning")  # strip machinery, goes in 0.9.11 (#236)
 def test_09_mapped_loft_faces_are_finite_and_bounded(key):
     geo = _09_geo(key)
     zs = (0.0, 1.0, 5.0, 12.0)
@@ -1099,6 +1114,7 @@ def test_09_mapped_loft_faces_are_finite_and_bounded(key):
     assert n_faces > 0
 
 
+@pytest.mark.filterwarnings("ignore:.*goes in 0.9.11:DeprecationWarning")  # strip machinery, goes in 0.9.11 (#236)
 def test_09_te_chatter_and_tip_span():
     import sys
     from pathlib import Path

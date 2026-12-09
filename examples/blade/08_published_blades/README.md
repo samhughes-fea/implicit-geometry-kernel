@@ -7,6 +7,8 @@ the kernel. This pass draws the five IEA and NREL windIO files (NREL 5 MW, IEA 3
 sector-layup file, so those blades read the same way. Catalogue `BladeConcept` keys on a
 made-up planform (not these YAML files) live in [09_blade_concepts](../09_blade_concepts/).
 
+> **Deprecated:** This example still lofts strips with `loft_mapped_strips`, which is deprecated in 0.9.10 and goes in 0.9.11 (#236); it moves to the shell mesh before then.
+
 The blade files are never copied into this repository: the script reads them from a
 checkout outside version control.
 

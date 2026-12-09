@@ -1,6 +1,8 @@
 """Loft mapped strips between sampled stations."""
 from __future__ import annotations
 
+from implicit_geometry_kernel._deprecation import deprecated
+
 import math
 from typing import Mapping
 
@@ -48,6 +50,7 @@ def _resample_polyline(pts: np.ndarray, count: int) -> np.ndarray:
     return out
 
 
+@deprecated(use="the partition mesh (``mesh.shell_mesh``) and ``mesh.export.write_mid_surfaces``", removed_in="0.9.11")
 def align_event_polylines(samples: list, templates: list) -> list:
     """Give both ends of a topology bay the station chain's node count.
 
@@ -93,6 +96,7 @@ def _polyline_covered(pts: np.ndarray, pairs, own: str) -> bool:
     return False
 
 
+@deprecated(use="the partition mesh (``mesh.shell_mesh``) and ``mesh.export.write_mid_surfaces``", removed_in="0.9.11")
 def loft_mapped_strips(s0: Mapping[str, np.ndarray], s1: Mapping[str, np.ndarray],
                        t0: ShellTopologyTemplate, t1: ShellTopologyTemplate,
                        *, on_section=None, strip_log: list | None = None,

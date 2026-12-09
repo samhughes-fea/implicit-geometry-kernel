@@ -69,6 +69,7 @@ def test_tip_closure_splits_at_webs_that_reach_the_tip():
     assert {f.name for f in tips} == {f"tip_closure:cell_{c.id}" for c in cut.cells}
 
 
+@pytest.mark.filterwarnings("ignore:.*goes in 0.9.11:DeprecationWarning")  # strip machinery, goes in 0.9.11 (#236)
 def test_ribs_are_interior_and_the_tip_closure_is_extra():
     geo = _geo("2D-F-LC-10R")
     assert [m.name for m in geo.transverse] == [f"rib_{i}" for i in range(1, 11)]

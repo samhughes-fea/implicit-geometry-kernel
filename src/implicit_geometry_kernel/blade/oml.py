@@ -74,7 +74,7 @@ def write_oml(geo, path, n_span: int = 41, n_chord: int = 81) -> str:
     return str(path)
 
 
-@deprecated(use="``mesh.export.write_mid_surfaces(mesh.shell_mesh(geo, h=...), path)``", removed_in="0.9.11")
+@deprecated(use="``mesh.export.write_mid_surfaces(mesh.shell_mesh(geo, h=...), path)``", removed_in="0.9.12")
 def write_mid_surfaces(
     geo,
     path,

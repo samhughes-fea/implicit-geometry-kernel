@@ -199,7 +199,7 @@ class LoftFieldsMixin:
 
     @deprecated(
         use="``mesh.export.write_mid_surfaces(mesh.shell_mesh(geo, h=...), path)``",
-        removed_in="0.9.11",
+        removed_in="0.9.12",
         name="BladeGeometry.write_mid_surfaces",
     )
     def write_mid_surfaces(

@@ -17,7 +17,7 @@ def _geo():
                          shear_web_thickness=0.002, web_positions=(0.18, 0.48), pitch_axis=0.3)
 
 
-@pytest.mark.filterwarnings("ignore:.*goes in 0.9.11:DeprecationWarning")  # strip machinery, goes in 0.9.11 (#236)
+@pytest.mark.filterwarnings("ignore:.*goes in 0.9.12:DeprecationWarning")  # strip machinery, goes in 0.9.12 (#236)
 def test_station_network_ids_stable_across_span():
     geo = _geo()
     table = FeatureTable()

@@ -1,4 +1,4 @@
-﻿# D7 Â· Bug and fix log
+# D7 · Bug and fix log
 
 Every geometry defect found in the kernel is logged with its symptom, the evidence,
 the root cause, the fix and the test that keeps it fixed. Entries stay after they
@@ -10,7 +10,7 @@ technical record that outlives an issue thread. Changelog lines cite the ids.
 | Prefix | Covers | Log | Entries | Open |
 |---|---|---|---|---|
 | SG | One station: layouts, walls, mid-lines, cells, feasibility (`section/`, `catalogue/`) | [section](D7_bug_log/section.md) | SG-001 to SG-041 | 0 |
-| BG | The loft, spanwise members, the shell graph and the shell mesh (`blade/`, `mesh/`) | [blade](D7_bug_log/blade.md) | BG-001 to BG-071, BG-080 | 0 |
+| BG | The loft, spanwise members, the shell graph and the shell mesh (`blade/`, `mesh/`) | [blade](D7_bug_log/blade.md) | BG-001 to BG-071, BG-080, BG-082 to BG-089 | 8 |
 | CF | Coordinate frames and transforms (`frames/`) | [frames](D7_bug_log/frames.md) | CF-001 to CF-004 | 0 |
 | SD | Signed distance fields and CSG (`sdf/`) | [sdf](D7_bug_log/sdf.md) | SD-001 to SD-004 | 0 |
 | IN | Integration: shoelace and quadtree (`integration/`) | [integration](D7_bug_log/integration.md) | IN-001 | 0 |
@@ -48,6 +48,3 @@ fixed.
 4. **Cite the id** in the changelog line and in the test name.
 5. **Update R and V.** If the fix changes a formula, the R document changes in the
    same pull request; if it changes a measured error, so does the V row.
-
-
-

@@ -95,6 +95,14 @@ entries are from a retired repo-root log.
 | [BG-069](#bg-069) | Every defining station is a mesh anchor, so a densely sampled loft fixes the span spacing whatever $h$ is | **Fixed** |
 | [BG-070](#bg-070) | A per-web `shear_web_thickness` raises where a web is outside its span window | **Fixed** |
 | [BG-080](#bg-080) | windIO webs and caps on a blunt trailing edge land up to 1 m off when the file's arcs include the base | **Fixed** |
+| [BG-082](#bg-082) | Trailing-edge figures smeared between the root cylinder and the aerofoil | **Open** |
+| [BG-083](#bg-083) | Spar cap thickness varies across the cap but is held per span only | **Open** |
+| [BG-084](#bg-084) | Transition bands meshed with triangles | **Open** |
+| [BG-085](#bg-085) | Web-skin junctions have no bond flange, fillet or adhesive | **Open** |
+| [BG-086](#bg-086) | Internal structure rotation: reference vs parametric blades | **Open** |
+| [BG-087](#bg-087) | Cross-section frame misalignment | **Open** |
+| [BG-088](#bg-088) | Web twisting without core | **Open** |
+| [BG-089](#bg-089) | Close-up mesh delta-z bounds | **Open** |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
 cylinder cluster, pressure-skin holes, ParaView RGB, IEA 15 wrap, IEA 3.4
@@ -1790,7 +1798,7 @@ aerofoil's point order, x range and trailing edge (decision 0033, rule 2). Files
 measure the surface only build as before. Test:
 `tests/blade/test_windio_arc_convention.py::test_web_feet_land_where_a_with_base_file_means_them_bg080`.
 **Fixed.**
-## BG-072
+## BG-082
 
 **Symptom.** The trailing-edge area in CSG mesh figures shows smeared / noisy quadtree rendering on stations between the cylindrical root and the sharp/truncated TE. On IEA 3.4 MW, stations 02-04 (z = 4.2 m, 8.4 m, 12.6 m) show jagged TE walls and property occupancy artifacts in `csg_mesh/*.png`, while station 01 (cylinder) and stations 06+ (clean two-vertex truncation) render cleanly. The mid-surface nodes (`mid-surface nodes (h)` panel) show irregular spacing near the TE on affected stations.
 
@@ -1823,7 +1831,7 @@ Workaround: None. Figures show the artifact but underlying geometry is usable fo
 The current `te_blunt_eps` threshold and hysteresis logic was tuned for reference blades and fails in the cylindrical -> airfoil transition zone. A robust solution must handle both cases.
 
 
-## BG-073
+## BG-083
 
 **Symptom.** Spar caps in reference blades (windIO files) often have thickness that varies both along the span $z$ (tapered caps) and along the contour $s$ (thicker in the middle, thinner at edges). The current `windio_layer_extents()` reader only supports thickness that varies with $z$ via `SpanLaw`, not the full $(t, z)$ variation that `ThicknessField` supports. On IEA 15 MW, IEA 22 MW and NREL 5 MW, the spar cap thickness is given as a table over both nondimensional arc position and span, but the reader collapses this to $z$-only variation.
 
@@ -1854,7 +1862,7 @@ Workaround: None. Current figures and analysis use $z$-only thickness, which und
 The kernel's `ThicknessField` ABC supports all four; the windIO reader currently only implements 1 and 2.
 
 
-## BG-074
+## BG-084
 
 **Symptom.** Transition bands - the spanwise zones where properties change (spar cap runout, web start/end, root-to-airfoil blend, core inserts, ply drops) - are currently meshed with triangles by the polygon mesher rather than being represented as explicit geometric features with their own parameterization. On IEA 15 MW, the spar cap runout zone (approximately 2-4 m spanwise length where cap thickness tapers to zero) is meshed as a triangular fan zone rather than a structured transition band. Similarly, web feet transitions and root cylinder-to-airfoil blends use unstructured triangles.
 
@@ -1896,7 +1904,7 @@ The current workaround is to use the polygon mesher (designed for ribs/tip) to f
 3. **Sub-partition integration**: transition bands are a special case of sub-partitions where properties vary in both `t` and `z`
 
 Related to:
-- BG-073 (spar cap thickness variation `h(t, z)`)
+- BG-083 (spar cap thickness variation `h(t, z)`)
 - L5 (sub-partitions, decision 0016)
 - L6 (mesh lines at band edges)
 
@@ -1920,7 +1928,7 @@ Workaround: None. Current triangular mesh is valid but suboptimal for shell elem
 Current sub-partition representation (`SubPartition`) captures the geometry but the mesher lacks a transition-band-specific strategy.
 
 
-## BG-075
+## BG-085
 
 **Symptom.** Web-skin junctions are modelled as sharp kinks with no bond flange, fillet or adhesive representation. The `foot_sub_partitions()` function (decision 0016, L5 complete) can build sub-partitions for bond flanges, wedges and web feet, but these are **not integrated into the default section build** - callers must manually invoke `foot_sub_partitions()` and pass the result to the mesher. On IEA 15 MW and IEA 22 MW, the web foot appears as a sharp junction between web and skin panels with no distinct constitutive region for the bonded joint.
 
@@ -1960,7 +1968,7 @@ However, this creates a gap for reference blades where:
 
 Related to:
 - L5 (sub-partitions, decision 0016) - marked done but integration incomplete
-- BG-074 (transition bands) - web feet are a type of transition
+- BG-084 (transition bands) - web feet are a type of transition
 
 Workaround: Callers must manually invoke `foot_sub_partitions()` and pass bands to the mesher.
 
@@ -1978,15 +1986,15 @@ The following are **known limitations** of the current geometry representation. 
 | Gap | Description | Priority | Notes |
 |-----|-------------|----------|-------|
 | **Root blend parameterization** | Cylinder->airfoil transition uses linear blend in chord, twist and thickness; some blades use CST morph, elliptical blend or user-defined laws | Low | Current linear blend is sufficient for most reference blades. CST/elliptical would require span law extensions. |
-| **Spar cap edge taper** | Cap edges are thickness steps in the current representation; real layups have tapered plies (1:30 to 1:50 slope) | Medium | Affects stress concentrations at cap edges. `ThicknessField(t, z)` (BG-073) would enable this. |
+| **Spar cap edge taper** | Cap edges are thickness steps in the current representation; real layups have tapered plies (1:30 to 1:50 slope) | Medium | Affects stress concentrations at cap edges. `ThicknessField(t, z)` (BG-083) would enable this. |
 | **Core insert boundaries** | Core thickness changes are vertical steps; real cores have chamfered edges or foam ramps | Low | Primarily affects local stress analysis. Current step representation conservative for global analysis. |
 | **Ply drop stacking** | Multiple ply drops at same span location treated as one thickness step; real layups stagger drops (min 20t spacing) | Medium | Affects thickness distribution and mass. windIO reader would need to parse individual ply tables. |
-| **TE adhesive / insert** | Sharp TE is a single vertex; real blades have TE adhesive joint, foam insert or truncated TE panel | Medium | See BG-072. **Mesher enforcement:** all TEs must be truncated to manufacturable thickness. Taxonomy: cylindrical, blunt, truncated. "Sharp" is idealization only. |
-| **Web foot constitutive regions** | Bond flanges, wedges and web feet exist as sub-partitions (decision 0016) but are not integrated into default section build | Medium | BG-075. Fix: default + parameterised (see bug entry). |
+| **TE adhesive / insert** | Sharp TE is a single vertex; real blades have TE adhesive joint, foam insert or truncated TE panel | Medium | See BG-082. **Mesher enforcement:** all TEs must be truncated to manufacturable thickness. Taxonomy: cylindrical, blunt, truncated. "Sharp" is idealization only. |
+| **Web foot constitutive regions** | Bond flanges, wedges and web feet exist as sub-partitions (decision 0016) but are not integrated into default section build | Medium | BG-085. Fix: default + parameterised (see bug entry). |
 
 ### TE Taxonomy Revision
 
-The four-type TE taxonomy in BG-072 should be reduced to three:
+The four-type TE taxonomy in BG-082 should be reduced to three:
 
 1. **Cylindrical** - root cylinder, circular cross-section, no TE (z/L < 0.02 typically)
 2. **Blunt** - open TE with no vertex, skin walls separated by finite gap filled with adhesive or foam (common on thick-root transitions)
@@ -2008,8 +2016,9 @@ The kernel's "sharp" TE should be treated as a **limiting case** of truncated TE
 This moves TE handling from **classification** (what type is this?) to **enforcement** (all TEs must be manufacturable). The `te_blunt` logic then only distinguishes blunt vs. truncated.
 
 
-## BG-076 - Internal structure rotation: reference vs parametric blades
+## BG-086
 
+**Title.** Internal structure rotation: reference vs parametric blades.
 **Status:** Open  
 **Severity:** High  
 **Found:** 2026-12-07  
@@ -2039,8 +2048,9 @@ These are explicit arc positions, not parametric rules. Cross-section figures sh
 4. Verify with cross-section figures that webs are correctly aligned
 
 
-## BG-077 - Cross-section frame misalignment
+## BG-087
 
+**Title.** Cross-section frame misalignment.
 **Status:** Open  
 **Severity:** High  
 **Found:** 2026-12-07  
@@ -2053,7 +2063,7 @@ These are explicit arc positions, not parametric rules. Cross-section figures sh
 - Spar caps not aligned with airfoil thickness maxima
 - Core boundary not matching expected position
 
-**Root cause.** Likely related to BG-076 (internal structure rotation). Frame confusion between:
+**Root cause.** Likely related to BG-086 (internal structure rotation). Frame confusion between:
 - Airfoil coordinate frame (from windIO)
 - Section frame (rotated by twist)
 - Global blade frame
@@ -2064,8 +2074,9 @@ These are explicit arc positions, not parametric rules. Cross-section figures sh
 3. Add frame annotation to cross-section figures for debugging
 
 
-## BG-078 - Web twisting without core
+## BG-088
 
+**Title.** Web twisting without core.
 **Status:** Open  
 **Severity:** Medium  
 **Found:** 2026-12-07  
@@ -2083,8 +2094,9 @@ These are explicit arc positions, not parametric rules. Cross-section figures sh
 3. Verify with cross-section figures
 
 
-## BG-079 - Close-up mesh delta-z bounds
+## BG-089
 
+**Title.** Close-up mesh delta-z bounds.
 **Status:** Open  
 **Severity:** Low  
 **Found:** 2026-12-07  

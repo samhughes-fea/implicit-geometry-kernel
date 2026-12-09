@@ -10,6 +10,8 @@ as the Wave 2 event helper; ``write_mid_surfaces`` no longer joins on it alone.
 
 from __future__ import annotations
 
+from implicit_geometry_kernel._deprecation import deprecated
+
 from dataclasses import dataclass
 from typing import Dict, Sequence, Tuple
 
@@ -20,16 +22,19 @@ from implicit_geometry_kernel.blade.shell_graph import ShellGraph, ShellRun
 LOFTABLE_SURFACES = frozenset({"skin", "web", "core", "insert"})
 
 
+@deprecated(use="the partition mesh (``mesh.shell_mesh``) and ``mesh.export.write_mid_surfaces``", removed_in="0.9.11")
 def loftable_runs(graph: ShellGraph) -> Tuple[ShellRun, ...]:
     """Skin/web (and solid) runs in graph order; ribs and stringers omitted."""
     return tuple(r for r in graph.runs() if r.surface in LOFTABLE_SURFACES)
 
 
+@deprecated(use="the partition mesh (``mesh.shell_mesh``) and ``mesh.export.write_mid_surfaces``", removed_in="0.9.11")
 def loft_signature(graph: ShellGraph) -> Tuple[str, ...]:
     """Ordered loftable names. A change is a topology event for loft, not a lerp."""
     return tuple(r.name for r in loftable_runs(graph))
 
 
+@deprecated(use="the partition mesh (``mesh.shell_mesh``) and ``mesh.export.write_mid_surfaces``", removed_in="0.9.11")
 def shell_loft_zones(graphs: Sequence[ShellGraph]) -> list[slice]:
     """Maximal contiguous bands of constant loftable signature.
 
@@ -88,6 +93,7 @@ def _held_counts(runs: Sequence[ShellRun], n_chord: int) -> Tuple[int, ...]:
     return tuple(n for _ in runs)
 
 
+@deprecated(use="the partition mesh (``mesh.shell_mesh``) and ``mesh.export.write_mid_surfaces``", removed_in="0.9.11")
 @dataclass(frozen=True)
 class LockedLoftPlan:
     """Held point counts for one constant-signature loft zone.
@@ -167,6 +173,7 @@ def _resample_with_pins(pts: np.ndarray, n: int, pins: Sequence[np.ndarray], tol
     return out
 
 
+@deprecated(use="the partition mesh (``mesh.shell_mesh``) and ``mesh.export.write_mid_surfaces``", removed_in="0.9.11")
 def resample_locked(graph: ShellGraph, plan: LockedLoftPlan) -> Dict[str, np.ndarray]:
     """Resample ``plan`` names on ``graph`` with shared partition vertices.
 
@@ -217,6 +224,7 @@ def resample_locked(graph: ShellGraph, plan: LockedLoftPlan) -> Dict[str, np.nda
     return out
 
 
+@deprecated(use="the partition mesh (``mesh.shell_mesh``) and ``mesh.export.write_mid_surfaces``", removed_in="0.9.11")
 def locked_mid_surface_patches(
     graphs: Sequence[ShellGraph],
     n_chord: int = 81,

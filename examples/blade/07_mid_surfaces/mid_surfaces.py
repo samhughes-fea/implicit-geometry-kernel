@@ -1,4 +1,4 @@
-"""Write lofted mid-surface patches next to the OML.
+"""Write the shell mesh's mid-surfaces next to the OML.
 
     python examples/blade/07_mid_surfaces/mid_surfaces.py
 """
@@ -9,6 +9,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from implicit_geometry_kernel import Airfoil, BladeGeometry, Station  # noqa: E402
+from implicit_geometry_kernel.mesh import shell_mesh, write_mid_surfaces  # noqa: E402
 
 
 def main():
@@ -26,7 +27,8 @@ def main():
     out = Path(__file__).resolve().parent / "figures"
     out.mkdir(exist_ok=True)
     oml = blade.write_oml(out / "oml.stl", n_span=8, n_chord=24)
-    mids = blade.write_mid_surfaces(out / "mid_surfaces.obj", n_span=8, n_chord=24)
+    mesh = shell_mesh(blade, h=0.25)
+    mids = write_mid_surfaces(mesh, out / "mid_surfaces.obj")
     print("wrote", Path(oml).name, "and", Path(mids).name)
 
 

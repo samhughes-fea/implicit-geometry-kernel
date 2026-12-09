@@ -1,6 +1,7 @@
 """Station network and wall-meta field from section_at."""
 
 import numpy as np
+import pytest
 
 from implicit_geometry_kernel import Airfoil, BladeGeometry, Station, wall_meta_from_cut
 from implicit_geometry_kernel.blade import station_network
@@ -16,6 +17,7 @@ def _geo():
                          shear_web_thickness=0.002, web_positions=(0.18, 0.48), pitch_axis=0.3)
 
 
+@pytest.mark.filterwarnings("ignore:.*goes in 0.9.11:DeprecationWarning")  # strip machinery, goes in 0.9.11 (#236)
 def test_station_network_ids_stable_across_span():
     geo = _geo()
     table = FeatureTable()

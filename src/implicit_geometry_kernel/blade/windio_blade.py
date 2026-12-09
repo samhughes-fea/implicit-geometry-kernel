@@ -503,7 +503,7 @@ def windio_gauges(structure: Mapping[str, Any], z_of_s: np.ndarray, *, skin_id=N
     layer where its arcs cover the whole loop (gelcoat, veils and linings included),
     whatever its name; a sequence of layer names takes exactly those layers.
     ``cap_sides`` (``{layer name: side}``, as
-    :func:`~implicit_geometry_kernel.blade.windio_arc.cap_layer_sides_from_windio_structure`
+    ``windio_arc.cap_layer_sides_from_windio_structure``
     gives) takes the cap gauge as the thicker side's cap layers summed.
     """
     layers = list(structure.get("layers") or [])
@@ -572,13 +572,13 @@ def blade_from_windio(source: str | Path | Mapping[str, Any], *, concept=None,
     :func:`windio_import_report` reports; ``"surface"`` or ``"with_base"`` force it.
 
     ``cap_id`` chooses the spar-cap layers, as
-    :func:`~implicit_geometry_kernel.blade.windio_arc.cap_side_series_from_windio_structure`
+    ``windio_arc.cap_side_series_from_windio_structure``
     does: ``None`` (default) is the name rule; ``"between_webs"`` also keeps a
     one-sided band between the outer web feet, for a file whose caps are not named
     as caps; a sequence of names is an explicit list. Given, the same layers set
     the cap gauge, the cap windows, the region graph and the layout's cap placement.
     ``skin_id`` chooses the skin layers that set the skin gauge (see
-    :func:`windio_gauges`): ``None`` is the name rule, ``"whole_loop"`` every layer
+    ``windio_gauges``): ``None`` is the name rule, ``"whole_loop"`` every layer
     that covers the whole loop.
     """
     from implicit_geometry_kernel.blade.loft import BladeGeometry
@@ -598,7 +598,7 @@ def blade_from_windio(source: str | Path | Mapping[str, Any], *, concept=None,
     shape = read_windio_outer_shape(doc)
     structure = _blade(doc).get("structure") or {}
     oml = None
-    conv = None
+    conv = "surface"
     cap_sides = None
     if cap_id is not None and concept is None:
         oml = _oml_blade(shape)

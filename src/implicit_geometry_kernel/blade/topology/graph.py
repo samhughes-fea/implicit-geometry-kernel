@@ -174,7 +174,7 @@ class WallRegionGraph:
         cap_id=None,
     ) -> WallRegionGraph:
         """The file's webs and cap edges as anchors. ``cap_id`` chooses the cap layers
-        as :func:`~implicit_geometry_kernel.blade.windio_arc.cap_side_series_from_windio_structure`
+        as ``windio_arc.cap_side_series_from_windio_structure``
         does: ``None`` is the name rule, a sequence of names is an explicit list, and
         ``"between_webs"`` (which needs ``geo``) also keeps a band between the web feet. With ``geo`` (a blade carrying the
         outer shape) the arcs are placed on its sections

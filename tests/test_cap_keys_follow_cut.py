@@ -53,7 +53,13 @@ def test_cap_bonds_round_a_concave_skin_vertex():
         a, b = skin[:-1], skin[1:]
         t = np.clip(((p - a) * (b - a)).sum(1) / ((b - a) ** 2).sum(1), 0.0, 1.0)
         assert np.min(np.linalg.norm(a + t[:, None] * (b - a) - p, axis=1)) < 1e-12
-    assert len(new_cap) >= len(cap)
+    # the cap keeps its ends and runs through points on its own polyline; it takes
+    # the skin's resolution rather than inserting its vertices on the skin (SG-042)
+    assert np.allclose(new_cap[0], cap[0]) and np.allclose(new_cap[-1], cap[-1])
+    for p in new_cap:
+        a, b = cap[:-1], cap[1:]
+        t = np.clip(((p - a) * (b - a)).sum(1) / ((b - a) ** 2).sum(1), 0.0, 1.0)
+        assert np.min(np.linalg.norm(a + t[:, None] * (b - a) - p, axis=1)) < 1e-12
 
 
 def _catalogue():

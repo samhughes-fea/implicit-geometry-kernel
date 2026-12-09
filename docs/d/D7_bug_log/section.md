@@ -70,6 +70,7 @@ Deviations are stated per entry.
 | [SG-039](#sg-039) | The cap run-out gate keeps a 2 mm void where the clamp keeps max(1 mm, 0.15 d), and its `h_local` is undefined | **Fixed** (#124) |
 | [SG-040](#sg-040) | Web anchors are resolved at the given skin but built at the floored skin; a skin under 1.25 mm raises | **Fixed** (#124) |
 | [SG-041](#sg-041) | The run-out gate tests a fixed band at 0.5c and pads at 0.04c, not the band and pads the build uses | **Fixed** (#124) |
+| [SG-042](#sg-042) | The skin under a spar cap took the cap's own vertices, leaving sliver segments down to 41 µm | **Fixed** (#227) |
 
 ## Standing invariant (established 2026-08-30)
 
@@ -2114,3 +2115,46 @@ while deriving R10 ((R10.14)).
 thickness, or the pitch axis from the new `pitch_fraction` argument; without it that
 band is still tested at 0.5c, with a `DeprecationWarning`). `apply_spar_cap_runout` gains `pitch_fraction` and `pad_half_width`
 (default 0.04c, the builder's default). Tests in `tests/section/test_spar_cap_runout.py`.
+
+## SG-042
+
+**The skin under a spar cap took the cap's own vertices, leaving sliver segments**
+
+**Status:** Fixed (#227)
+**Area:** `section/junctions/cap_skin_bonds.py` `_bond_one_cap`
+
+### Symptom
+On a capped section the skin and cap mid-lines carried sliver segments: on the
+NACA 0024 three-cell test blade (`2D-F-LC-0R`, 0.5 mm skin, 8 mm caps, webs at
+0.18 and 0.48) cut at `n_airfoil_points=161`, 42 mid-surface segments under 1 mm,
+the shortest 41 µm between 3.3 mm ones (4 at 41 points, 14 at 81). A thin-wall
+consumer's cross-section distortion modes broke on those walls: spurious modes at
+81 points, unordered and partly negative eigenvalues at 161 (issue #226).
+
+### Evidence
+Found by a section-analysis consumer building a distortion example. The cap's own
+mid-line already had segments down to 15 µm before bonding: `_airfoil_offset_arc`
+merges an 80-point uniform grid with the offset locus's vertices and drops only
+exact duplicates, so the two spacings beat. Bonding then inserted every cap
+vertex's foot on the skin. Merging only the sub-millimetre walls brought the
+consumer's lowest distortional eigenvalue to 2.388 1/m⁴ at 41, 81 and 161 points.
+The first statement of the issue blamed the bond pass's merge distance; that was
+the wrong pass.
+
+### Root cause
+`_bond_one_cap` made the cap-to-skin correspondence by inserting each cap vertex's
+foot on the skin, so the skin under a cap was the union of its own vertices and
+the cap's grid. Under decision 0004 the cap is an eccentric laminate on the skin
+mid-surface (`offset_regions()`), so the skin needs none of the cap's vertices.
+
+### Fix
+The skin keeps its own vertices: only the feet of the cap's two ends are inserted
+on it, and an interior cap vertex with no skin vertex beside it is dropped, so the
+cap runs through the partners of the skin vertices (all on its own polyline). At
+161 points the capped segments are no shorter than a tenth of their median, and
+the consumer's lowest mode is 2.388 at 41 and 81 points. Golden numbers move: the
+skin `bay_0` and cap walls of `tests/golden/blade.json` have fewer vertices (for
+example 119 to 41); cells and OML are unchanged. Test:
+`tests/section/test_cap_footprint_slivers.py` (fails before the fix). Short
+segments that remain come from elsewhere: a web foot beside a skin vertex
+(0.2 mm) and the trailing-edge closure.

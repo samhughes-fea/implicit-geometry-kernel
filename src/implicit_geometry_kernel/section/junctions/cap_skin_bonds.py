@@ -11,10 +11,14 @@ This pass makes the correspondence exist and emits it:
   of the cap's surface; the cap-to-skin map is piecewise linear between those
   pairs, and every skin vertex inside the cap's footprint takes its cap partner
   from that same map (one map, so the pairing is one-to-one by construction);
-* a foot that lands close to an existing vertex of the other strip is paired
-  with that vertex instead (``_PAIR_MERGE_FRACTION`` of the adjacent segment) —
-  this chooses *which* points correspond, never where anything is; every other
-  foot is inserted as a new vertex **on** its polyline, so no geometry moves;
+* a foot that lands close to an existing skin vertex is paired with that vertex
+  instead (``_PAIR_MERGE_FRACTION`` of the adjacent segment) — this chooses
+  *which* points correspond, never where anything is;
+* the skin keeps its own vertices: only the feet of the cap's two ends are
+  inserted on it, and an interior cap vertex with no skin vertex beside it is
+  dropped, so the cap runs through the skin vertices' partners (SG-042; the cap
+  sits on the skin mid-surface, its offset carried downstream, decision 0004). Every
+  inserted point lies **on** its polyline, so no geometry moves off it;
 * the correspondence must be monotone along both strips, or the cap is refused.
 
 Which skin a cap belongs to is declared (``ShellMidlineStrip.surface`` against
@@ -211,10 +215,16 @@ def _bond_one_cap(cap: ShellMidlineStrip, chain: list[_Arc]):
             chain_partner[i] = chain_points[j]
             chain_insert[i] = None
 
+    # The skin keeps its own vertices (decision 0004: the cap sits on the skin
+    # mid-surface, its offset carried downstream): only the cap's two ends are inserted on
+    # it, where no skin vertex is close. An interior cap vertex with no skin vertex
+    # beside it is dropped; the cap takes the skin's resolution instead (SG-042).
+    last = len(cap_points) - 1
     pairs = [
         {"sigma": float(sigma[i]), "chain": chain_partner[i], "cap": cap_points[i], "chain_insert": chain_insert[i],
          "cap_insert": None}
         for i in range(len(cap_points))
+        if i in (0, last) or chain_insert[i] is None
     ]
     order = np.argsort(sigma)
     sigma_sorted, tau_sorted = sigma[order], cap_prefix[order]
@@ -239,7 +249,10 @@ def _bond_one_cap(cap: ShellMidlineStrip, chain: list[_Arc]):
     ):
         raise ValueError(f"cap {cap.label!r}: the cap-to-skin correspondence is not one-to-one")
 
-    new_cap = _with_inserts(cap_points, [(*p["cap_insert"], p["cap"]) for p in pairs if p["cap_insert"] is not None])
+    # The cap runs through its paired points in its own order (taus are monotone).
+    new_cap = np.asarray([p["cap"] for p in pairs], dtype=np.float64)
+    if taus[0] > taus[-1]:
+        new_cap = new_cap[::-1]
     arc_inserts: dict[int, list[tuple[int, float, NDArray[np.float64]]]] = {}
     for p in pairs:
         if p["chain_insert"] is None:

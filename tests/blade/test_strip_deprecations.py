@@ -1,4 +1,4 @@
-"""The strip-loft machinery warns in 0.9.10 and goes in 0.9.11 (#236)."""
+"""The strip-loft machinery warns in 0.9.10 and goes in 0.9.12 (#236)."""
 
 from __future__ import annotations
 
@@ -21,7 +21,7 @@ def _geo():
 
 def test_blade_write_mid_surfaces_warns_once(tmp_path):
     geo = _geo()
-    with pytest.warns(DeprecationWarning, match=r"BladeGeometry.write_mid_surfaces .*goes in 0.9.11") as rec:
+    with pytest.warns(DeprecationWarning, match=r"BladeGeometry.write_mid_surfaces .*goes in 0.9.12") as rec:
         geo.write_mid_surfaces(tmp_path / "mids.obj", n_span=3, n_chord=8)
     assert len([w for w in rec if issubclass(w.category, DeprecationWarning)]) == 1
 
@@ -50,8 +50,8 @@ def test_blade_write_mid_surfaces_warns_once(tmp_path):
 )
 def test_strip_function_warns_before_it_runs(module, name):
     fn = getattr(importlib.import_module(module), name)
-    assert "goes in 0.9.11" in (fn.__doc__ or "").replace("Goes", "goes")
-    with pytest.warns(DeprecationWarning, match=rf"{name} is deprecated.*goes in 0.9.11"):
+    assert "goes in 0.9.12" in (fn.__doc__ or "").replace("Goes", "goes")
+    with pytest.warns(DeprecationWarning, match=rf"{name} is deprecated.*goes in 0.9.12"):
         # called without arguments: the warning comes before the missing-argument error
         with contextlib.suppress(TypeError):
             fn()
@@ -67,7 +67,7 @@ def test_strip_function_warns_before_it_runs(module, name):
 )
 def test_strip_class_warns_when_built(module, name):
     cls = getattr(importlib.import_module(module), name)
-    with pytest.warns(DeprecationWarning, match=rf"{name} is deprecated.*goes in 0.9.11"):
+    with pytest.warns(DeprecationWarning, match=rf"{name} is deprecated.*goes in 0.9.12"):
         # built without fields: the warning comes before the missing-field error
         with contextlib.suppress(TypeError):
             cls()

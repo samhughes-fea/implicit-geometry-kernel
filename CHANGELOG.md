@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+## [0.9.11] - 2026-12-09
+
+- **Deprecation schedule:** the removals announced for 0.9.11 (the strip-loft machinery of #236, the unused helpers of #248) and the `trailing_edge="medial"` default flip (decision 0030, plan TE5) move to 0.9.12, so this release carries only the windIO reader fixes. The warnings, MIGRATING, the stability table and the examples say 0.9.12.
 - **Fixed BG-090:** `windio_gauges` (and so `blade_from_windio`) raised every wall thinner than its floor to the floor (`SKIN_FLOOR` 2.5 mm, `CAP_FLOOR` 5 mm, `WEB_FLOOR` 4 mm), so a 2 mm skin had its mid-line placed for 2.5 mm. The floors now stand in only where the file gives the wall no layer, as documented. Blades whose layers are all thicker than the floors build as before; golden numbers unchanged (#262, #263).
 - Bug log: SG-043 (open), a spar cap's bond spills 0.52 mm onto the skin panel past the aft web foot at 81 and 161 aerofoil points (#242) (#229).
 - Decision 0032: solid geometry is exported only to benchmark the shell mesh, and Gmsh meshes it; the shell mesh and the reduced-order products stay the kernel's products (extends 0019). `SCOPE.md` and plan row L10 follow (#229).

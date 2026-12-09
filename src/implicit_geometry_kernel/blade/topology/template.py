@@ -218,7 +218,7 @@ class ShellTopologyTemplate:
         return ("TE",)
 
 
-@deprecated(use="the partition mesh (``mesh.shell_mesh``) and ``mesh.export.write_mid_surfaces``", removed_in="0.9.11")
+@deprecated(use="the partition mesh (``mesh.shell_mesh``) and ``mesh.export.write_mid_surfaces``", removed_in="0.9.12")
 @dataclass(frozen=True)
 class ZonedShellTopology:
     """Zones of compatible templates; 1-station blips are transition bands."""
@@ -227,7 +227,7 @@ class ZonedShellTopology:
     zones: tuple[slice, ...]
 
 
-@deprecated(use="the partition mesh (``mesh.shell_mesh``) and ``mesh.export.write_mid_surfaces``", removed_in="0.9.11")
+@deprecated(use="the partition mesh (``mesh.shell_mesh``) and ``mesh.export.write_mid_surfaces``", removed_in="0.9.12")
 def zone_region_graphs(templates: Sequence[ShellTopologyTemplate]) -> ZonedShellTopology:
     tpls = tuple(templates)
     if not tpls:

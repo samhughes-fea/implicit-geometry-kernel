@@ -137,7 +137,7 @@ same; on a bent one `e1` differs by a fraction of a degree (0.008° at most on t
 IEA 15 MW blade, 0.11° on IEA 22 MW). Pass `frame="projected"` to keep the
 0.9.8 frames.
 
-### Trailing edge: the default changes in 0.9.11
+### Trailing edge: the default changes in 0.9.12
 
 `BladeGeometry(..., trailing_edge="medial")` opts in to [decision
 0030](../../decisions/0030-trailing-edge-treatment.md): each cut carries its trailing-edge
@@ -152,12 +152,12 @@ row of triangles where it ends, the bond as elements of the new surface
 `trailing_edge_bond`, each with its own thickness.
 
 `BladeGeometry(...)` without `trailing_edge=` warns with a `DeprecationWarning` and
-uses `"pinch"`, today's shell graph. In 0.9.11 the default becomes `"medial"`, and
+uses `"pinch"`, today's shell graph. In 0.9.12 the default becomes `"medial"`, and
 golden numbers move with that flip. The pinch folds curved (8-node) trailing-edge
 skin elements on blunt and flatback sections, which `quadratic_shell_mesh` reports
 with a `FoldedElementsWarning`; the medial trailing edge does not.
 
-| Call | To keep today's mesh | The 0.9.11 default now |
+| Call | To keep today's mesh | The 0.9.12 default now |
 |---|---|---|
 | `BladeGeometry(...)`, `BladeGeometry.from_windio(...)`, `BladeGeometry.from_concept(...)` | add `trailing_edge="pinch"` | add `trailing_edge="medial"` |
 
@@ -173,10 +173,10 @@ goes. Pass `version="2.0"` to move now. A blade read from windIO used to be buil
 example 08's `load_windio` with its twist mirrored (BG-071); build it with
 `BladeGeometry.from_windio` instead.
 
-## 0.9.9 to 0.9.10: the strip loft goes in 0.9.11
+## 0.9.9 to 0.9.10: the strip loft goes in 0.9.12
 
 Nothing breaks in 0.9.10. The strip-loft machinery that served the ruled-strip
-mesher (removed in 0.9.9) warns with a `DeprecationWarning` and goes in 0.9.11
+mesher (removed in 0.9.9) warns with a `DeprecationWarning` and goes in 0.9.12
 (#236). The shell mesh replaces it: its elements are the mid-surfaces, rib cells
 and tip closure a solver meshes.
 

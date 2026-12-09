@@ -169,7 +169,7 @@ def resolve_twist_rad(
     )
 
 
-@deprecated(use="nothing (no caller in the kernel or its consumers)", removed_in="0.9.11")
+@deprecated(use="nothing (no caller in the kernel or its consumers)", removed_in="0.9.12")
 def resolve_geometry_mode(token: str | None) -> str:
     """Map legacy ``airfoil_sdf_only`` → ``zero_web_catalogue``."""
     if token is None:

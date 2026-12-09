@@ -2149,7 +2149,10 @@ times the skin slope.
 
 ### Impact
 - The spilled feet are inserted as vertices on the trailing-edge skin within 0.52 mm
-  of the web foot: more short segments, as in SG-042.
+  of the web foot. The mid-surface then has segments of 0.343 mm and 0.180 mm at the
+  aft web foot on each side, at 81 and 161 points; at 41 points there are none. These
+  are the "web-foot" short walls (about 0.2 mm) that remain once SG-042 is fixed
+  (checked on #227's branch), so they are this defect, not a separate web-foot one.
 - `SectionWall.bonds` lists the trailing-edge panel as a host. A consumer that takes
   the cap's extent from its bonds extends the cap 0.52 mm past the web foot.
 - The shell graph and mesh are not affected: `blade/shell_graph_build._mid_surface`

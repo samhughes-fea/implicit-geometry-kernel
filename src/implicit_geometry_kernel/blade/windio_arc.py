@@ -432,11 +432,30 @@ def cap_side_series_from_windio_structure(structure: Mapping[str, Any], geo,
     ``(side, z, rows)`` with ``rows`` the ``(lo, hi)`` chord fractions of the layer's arcs
     placed on ``geo``'s section at each grid point. A band that wraps the leading edge
     is not a spar cap and is left out."""
+    return [entry[1:] for entry in _named_cap_series(structure, geo, z_of_s, cap_id=cap_id,
+                                                     arc_convention=arc_convention)]
+
+
+def cap_layer_sides_from_windio_structure(structure: Mapping[str, Any], geo,
+                                          z_of_s: np.ndarray | Sequence | None = None,
+                                          *,
+                                          cap_id=None,
+                                          arc_convention: str = "surface",
+                                          ) -> dict[str, str]:
+    """``{layer name: "suction" | "pressure"}`` for the layers ``cap_id`` keeps as spar
+    caps, as :func:`cap_side_series_from_windio_structure` chooses them. A consumer
+    uses it to treat the same layers as caps everywhere (gauges, stacks)."""
+    return {name: side for name, side, *_ in _named_cap_series(
+        structure, geo, z_of_s, cap_id=cap_id, arc_convention=arc_convention)}
+
+
+def _named_cap_series(structure: Mapping[str, Any], geo, z_of_s, *, cap_id,
+                      arc_convention: str) -> list[tuple[str, str, np.ndarray, np.ndarray]]:
     anchors = _anchors_by_name(structure)
     arc = section_arc_map(geo, arc_convention=arc_convention)
     z_table = None if z_of_s is None else np.asarray(z_of_s, float)
     feet_fn = web_feet_fn_from_windio_structure(structure, geo, z_of_s, arc_convention=arc_convention) if cap_id == "between_webs" else None
-    out: list[CapSeries] = []
+    out: list[tuple[str, str, np.ndarray, np.ndarray]] = []
     for layer in structure.get("layers") or ():
         if not isinstance(layer, Mapping):
             continue
@@ -464,7 +483,7 @@ def cap_side_series_from_windio_structure(structure: Mapping[str, Any], geo,
                 _band_between_webs(lo, hi, feet_fn(float(z))) for z, (lo, hi) in zip(zs, rows)
             ):
                 continue
-        out.append((sides.pop(), zs, np.asarray(rows, float)))
+        out.append((str(layer.get("name", "")), sides.pop(), zs, np.asarray(rows, float)))
     return out
 
 
@@ -586,6 +605,7 @@ __all__ = [
     "ArcConventionEvidence",
     "arc_point",
     "detect_arc_convention",
+    "cap_layer_sides_from_windio_structure",
     "cap_side_series_from_windio_structure",
     "cap_side_windows_fn_from_windio_structure",
     "cap_union_table_from_windio_structure",

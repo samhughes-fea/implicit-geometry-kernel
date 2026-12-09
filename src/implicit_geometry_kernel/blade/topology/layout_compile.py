@@ -208,11 +208,14 @@ def graph_from_windio_structure(
     min_gap: float = MIN_GAP,
     geo=None,
     arc_convention: str = "surface",
+    cap_id=None,
 ) -> WallRegionGraph:
     if geo is not None:
         return _graph_from_windio_on_sections(cls, structure, z_of_s, geo, te_arc=te_arc,
                                               arc_convention=arc_convention,
-                                              min_gap=min_gap)
+                                              min_gap=min_gap, cap_id=cap_id)
+    if cap_id is not None and isinstance(cap_id, str):
+        raise ValueError(f"cap_id={cap_id!r} places the file's arcs on sections: pass geo")
     from implicit_geometry_kernel.blade.windio import (
         cap_window_table_from_windio_structure,
         web_position_table_from_windio_structure,
@@ -238,7 +241,7 @@ def graph_from_windio_structure(
             name = names[j] if j < len(names) else f"web_{j}"
             webs.append(WebMember(int(j), law, z0, z1, name=name))
             anchors.append(Anchor(f"web_{j}", law, z0, z1))
-    windows = cap_window_table_from_windio_structure(structure, z_table)
+    windows = cap_window_table_from_windio_structure(structure, z_table, cap_id=cap_id)
     if windows is not None:
         zg, vals = windows
         anchors.append(Anchor("cap_lo", (zg, vals[:, 0])))
@@ -259,7 +262,8 @@ def graph_from_windio_structure(
 
 def _graph_from_windio_on_sections(cls: type[WallRegionGraph], structure: Mapping, z_of_s, geo,
                                    *, te_arc: float, min_gap: float,
-                                   arc_convention: str = "surface") -> WallRegionGraph:
+                                   arc_convention: str = "surface",
+                                   cap_id=None) -> WallRegionGraph:
     """As :func:`graph_from_windio_structure`, with the file's arcs placed on ``geo``'s
     sections (:mod:`implicit_geometry_kernel.blade.windio_arc`): each web anchor is the
     mid-point of its two feet, the cap anchors the union of the two sides' windows."""
@@ -289,8 +293,10 @@ def _graph_from_windio_on_sections(cls: type[WallRegionGraph], structure: Mappin
         float(np.median(0.5 * by_name[laws[k][0]][1].sum(axis=1)))
         for k in order if laws[k][0] in by_name
     )
-    windows = cap_union_table_from_windio_structure(structure, geo, z_of_s, arc_convention=arc_convention)
-    side_windows = cap_side_windows_fn_from_windio_structure(structure, geo, z_of_s, arc_convention=arc_convention)
+    windows = cap_union_table_from_windio_structure(structure, geo, z_of_s, cap_id=cap_id,
+                                                    arc_convention=arc_convention)
+    side_windows = cap_side_windows_fn_from_windio_structure(structure, geo, z_of_s, cap_id=cap_id,
+                                                             arc_convention=arc_convention)
     cap = None
     if windows is not None and side_windows is not None:
         zg, vals = windows

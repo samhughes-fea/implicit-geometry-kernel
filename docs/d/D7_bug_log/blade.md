@@ -94,6 +94,8 @@ entries are from a retired repo-root log.
 | [BG-068](#bg-068) | The ruled-strip mesh hardly coarsens with $h$: one sharp spot sets the edge of a whole skin region | **Fixed** |
 | [BG-069](#bg-069) | Every defining station is a mesh anchor, so a densely sampled loft fixes the span spacing whatever $h$ is | **Fixed** |
 | [BG-070](#bg-070) | A per-web `shear_web_thickness` raises where a web is outside its span window | **Fixed** |
+| [BG-071](#bg-071) | windIO twist placed nose up, mirrored | **Fixed** |
+| [BG-072](#bg-072) | Reference-axis curvature jagged: PCHIP offsets are only C1 | **Fixed** |
 | [BG-080](#bg-080) | windIO webs and caps on a blunt trailing edge land up to 1 m off when the file's arcs include the base | **Fixed** |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
@@ -1759,6 +1761,34 @@ compares the file's twist with $-\tau$ of the cut. Golden numbers are unchanged 
 are not built from windIO files). Test:
 `tests/blade/test_windio_blade.py::test_windio_twist_turns_the_leading_edge_to_the_pressure_side`.
 **Fixed.**
+
+## BG-072
+
+**Symptom.** `reference_axis(geo).curvature(z)` on the IEA 15 MW blade read from
+its windIO 2.0 file was a sawtooth: from one windIO grid point to the next it swung
+between about zero and twice the prebend's own curvature (peak 4.0e-3 1/m, where
+the data's second differences peak at 2.5e-3 1/m). The Darboux vector of
+`reference_axis_frames(..., frame="rmf")` had the same teeth.
+
+**Evidence.** Found by a section-analysis consumer (issue #219) that wanted the
+axis curvature for curvature corrections. The prebend law's second derivative
+jumped by up to 3.3e-3 1/m across its knots; the data's own second differences
+change sign once in 48 grid points, and a C2 spline through the same knots is
+smooth (peak 2.7e-3 1/m).
+
+**Root cause.** With `span_interp="auto"` the offsets pass the leave-one-out
+check and were built as `PchipLaw`s. PCHIP is C1 only: its second derivative is
+linear in each bay and jumps at every knot, and the Fritsch–Carlson harmonic-mean
+slopes make the jumps alternate. `ReferenceAxis` takes the curvature from that
+second derivative, so the curve inherited the jumps. The docstring of
+`ReferenceAxis.derivative` said the second derivative may jump; nothing read it.
+
+**Fix.** The offsets are built as `CubicSplineLaw`, the not-a-knot C2 cubic spline
+through the same knots (decision 0034); the other span laws keep PCHIP. On the
+IEA 15 MW the axis moves by at most 0.28 mm and the curvature jumps fall to
+round-off. Tests: `tests/blade/test_axis_spline.py`
+(`test_windio_style_offsets_build_spline_laws_and_the_curvature_is_continuous`
+fails without the fix; the spline is checked against SciPy's not-a-knot spline).
 
 ## BG-080
 

@@ -106,6 +106,7 @@ entries are from a retired repo-root log.
 | [BG-087](#bg-087) | Cross-section frame misalignment | **Open** |
 | [BG-088](#bg-088) | Web twisting without core | **Open** |
 | [BG-089](#bg-089) | Close-up mesh delta-z bounds | **Open** |
+| [BG-090](#bg-090) | windIO gauges raise a wall thinner than the floor to the floor | **Fixed** |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
 cylinder cluster, pressure-skin holes, ParaView RGB, IEA 15 wrap, IEA 3.4
@@ -2160,3 +2161,20 @@ These are explicit arc positions, not parametric rules. Cross-section figures sh
 **Fix path.**
 1. Update closeup generation to use actual z-bounds
 2. Regenerate closeup figures
+
+## BG-090
+
+**Symptom.** A windIO blade whose skin is thinner than 2.5 mm (or whose caps are thinner
+than 5 mm, or whose webs are thinner than 4 mm) gets its walls placed for the floor
+thickness, not for the file's own. On a 2 mm skin the mid-line sits 0.25 mm too far in.
+
+**Evidence.** `windio_gauges` on a file with one whole-loop 1 mm skin layer returned
+2.5 mm. The docstring says the floors are for missing walls.
+
+**Root cause.** `_gauge_law` returned `max(floor, value)` wherever the file had a
+layer, so the floor bounded every gauge from below (since #196).
+
+**Fix.** The floor applies only where the summed gauge is zero (no layer covers the
+wall at that span). A layer thinner than the floor keeps its thickness (#262). Test:
+`tests/blade/test_windio_cap_id.py::test_a_wall_thinner_than_the_floor_keeps_its_own_gauge`.
+**Fixed.**

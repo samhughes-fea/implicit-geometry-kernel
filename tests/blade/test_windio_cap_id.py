@@ -91,7 +91,7 @@ def test_cap_id_sets_the_gauge_windows_graph_and_layout_together():
 def test_skin_whole_loop_counts_every_full_loop_layer_but_caps_and_cores():
     by_name = blade_from_windio(_doc())._inputs["skin_thickness"](3.0)
     whole = blade_from_windio(_doc(), skin_id="whole_loop")._inputs["skin_thickness"](3.0)
-    assert by_name == pytest.approx(0.0025)  # "skin" alone, at the floor
+    assert by_name == pytest.approx(0.002)  # "skin" alone
     assert whole == pytest.approx(0.0005 + 0.002 + 0.0008)
     listed = windio_gauges(_structure(), np.array([[0.0, 0.0], [1.0, SPAN]]),
                            skin_id=("skin", "lining"))["skin_thickness"](3.0)
@@ -119,3 +119,17 @@ def test_the_graph_needs_sections_for_between_webs():
     graph = WallRegionGraph.from_windio_structure(_structure(),
                                                   cap_id=("box_ud_suction", "box_ud_pressure"))
     assert {a.name for a in graph.anchors} >= {"cap_lo", "cap_hi"}
+
+
+def test_a_wall_thinner_than_the_floor_keeps_its_own_gauge():
+    """The floors stand in for walls the file gives no layer; a 1 mm skin stays 1 mm."""
+    structure = {"webs": [], "layers": [_loop("skin", 0.001)]}
+    z_of_s = np.array([[0.0, 0.0], [1.0, SPAN]])
+    gauges = windio_gauges(structure, z_of_s)
+    assert gauges["skin_thickness"](3.0) == pytest.approx(0.001)
+    assert gauges["spar_cap_thickness"](3.0) == pytest.approx(0.005)  # no cap layer: CAP_FLOOR
+    structure["layers"].append({"name": "tip_skin", "thickness": {"grid": [0.0, 0.5, 1.0],
+                                                                  "values": [0.0, 0.0, 0.002]},
+                                "start_nd_arc": _table([0.0, 0.0]), "end_nd_arc": _table([1.0, 1.0])})
+    only_tip = windio_gauges({"webs": [], "layers": structure["layers"][1:]}, z_of_s)
+    assert only_tip["skin_thickness"](0.0) == pytest.approx(0.0025)  # no layer there: SKIN_FLOOR

@@ -144,7 +144,9 @@ class BladeGeometry(LoftCutMixin, LoftFieldsMixin, LoftLayoutMixin):
         cubic (PCHIP, C1) for each law whose knots pass the leave-one-out test
         (:func:`~implicit_geometry_kernel.structure.check_pchip_sampling`) and
         linear for the others, so sparse knots never invent curvature;
-        :attr:`span_law_interp` records the choice per law. ``"pchip"`` uses
+        :attr:`span_law_interp` records the choice per law. The two offsets
+        (the reference axis) that pass take a C2 cubic spline instead
+        (``"cubic"``, decision 0034), so the axis curvature is continuous. ``"pchip"`` uses
         PCHIP for every law and applies ``span_sampling`` to the ones that fail.
         ``"linear"`` is the loft before 0.9.6; pass it for tabulated inputs
         (windIO, CSV, station lists read from a file), which stay linear.
@@ -364,7 +366,8 @@ class BladeGeometry(LoftCutMixin, LoftFieldsMixin, LoftLayoutMixin):
                     self._offset = _as_span_table((station_z, offsets), "offset", cols=2, interp=interp)
         if span_interp == "auto":
             # The patch and mesh follow the blade: smooth where any law is smooth.
-            self.span_interp = "pchip" if "pchip" in self.span_law_interp.values() else "linear"
+            smooth = {"pchip", "cubic"} & set(self.span_law_interp.values())
+            self.span_interp = "pchip" if smooth else "linear"
         self.n_airfoil_points = int(n_airfoil_points)
         self.transverse, self.tip_closure = _split_tip_closure(
             tuple(transverse), tip_closure, float(self.stations[-1].z)
@@ -457,16 +460,19 @@ class BladeGeometry(LoftCutMixin, LoftFieldsMixin, LoftLayoutMixin):
         check is built linear instead (a :class:`TableLaw`), and the choice is
         kept in :attr:`span_law_interp`; nothing is raised or flagged.
         """
-        from implicit_geometry_kernel.structure.laws import PchipLaw, TableLaw
+        from implicit_geometry_kernel.structure.laws import CubicSplineLaw, PchipLaw, TableLaw
 
         auto = self.span_interp_requested == "auto"
 
         def make(z, values, name):
-            law = PchipLaw(z, values, name=name, rtol=rtol, sampling="flag" if auto else self.span_sampling)
+            # The offsets are the reference axis, whose curvature is their second
+            # derivative: a C2 spline there, PCHIP for the rest (decision 0034).
+            cls, kind = (CubicSplineLaw, "cubic") if name.startswith("offset[") else (PchipLaw, "pchip")
+            law = cls(z, values, name=name, rtol=rtol, sampling="flag" if auto else self.span_sampling)
             if auto and not law.sampling.ok:
                 self.span_law_interp[name] = "linear"
                 return TableLaw(z, values)
-            self.span_law_interp[name] = "pchip"
+            self.span_law_interp[name] = kind
             self.span_sampling_reports.append(law.sampling)
             return law
 

@@ -19,7 +19,6 @@ from matplotlib.patches import Patch  # noqa: E402
 from implicit_geometry_kernel.plotting.palette import NAVY, RED, RETRO_PANELS, TEAL, panel_colour  # noqa: E402, F401 (panel_colour is re-exported)
 from implicit_geometry_kernel.section.boundary import LineString, OPS  # noqa: E402
 from implicit_geometry_kernel.plotting.figure_io import write_png  # noqa: E402
-from implicit_geometry_kernel.plotting.blade import draw_cap_solids, draw_shell  # noqa: E402, F401 (re-exported)
 
 TEXT_SECONDARY = "#52514e"
 REFERENCE = "#0b0b0b"  # closed-form references are drawn in ink, dashed

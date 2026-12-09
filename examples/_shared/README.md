@@ -1,6 +1,6 @@
 # _shared
 
-Plot helpers for numbered examples (`draw_cut` solids, `draw_shell` conformal skin mid, wall colours, `save`).
+Plot helpers for numbered examples (`draw_cut` solids, wall colours, `save`; `draw_shell` is in `implicit_geometry_kernel.plotting.blade`).
 The blade figure tree (`cross_sections` / `csg_mesh` / `regions` / `region_cutaways` / `planform` / `full_blade`), suction-role filter and planform sampling are in the package: `implicit_geometry_kernel.plotting.blade` (extra `[plots]`).
 `debug_mesh.dump_debug_mesh` writes `mids.obj` / `mids.vtk` / `samples.npz` next to loft figures (optional `cutaway.*` stem).
 

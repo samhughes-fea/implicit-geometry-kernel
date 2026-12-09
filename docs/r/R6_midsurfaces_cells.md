@@ -345,12 +345,16 @@ with $x_F$ the forward end of $\mathcal{F}$ (the trailing end when there is no a
 The **margin**
 
 \begin{equation*}
-m = H_F - D_F
+m = H_F - \tfrac12 D_F
 \tag{R6.20}
 \end{equation*}
 
-is positive when the stacks do not meet before the face: the arc is a **closure**.
-Otherwise they meet ahead of it, at the **meeting point** on the mid-line
+is the height of the aft segment that the skins' mid ring (each skin's mid-surface,
+half its stack in from the mould line) keeps. Where it is positive the arc is a
+**closure** (decision 0030, amendment 2), also where $D_F/2 < H_F < D_F$ and the
+stacks overlap ahead of the face: the skin runs are clipped to their available
+depth there, and the face is counted once. Otherwise the mid ring pinches to a
+vertex, and the stacks meet ahead of it, at the **meeting point** on the mid-line
 $y_m = (y_s + y_p)/2$, the last zero of
 
 \begin{equation*}
@@ -362,7 +366,7 @@ ahead of the face, and behind it the section is one **bond** wall along $y_m$ to
 trailing-edge point (the mid-point of the two trailing ends), of thickness $h(x)$.
 On a symmetric wedge of half-angle $\alpha$, $h = 2(c - x)\tan\alpha$ and
 $D = 2T/\cos\alpha$, so the stacks meet $T/\sin\alpha$ ahead of the point. Closure
-and bond exclude each other, and both vanish where $m$ crosses zero, which is where
+and bond exclude each other, and change over where $m$ crosses zero, which is where
 a blade changes over along its span. The measures use the chord-normal mid-line, not
 the medial axis of the inscribed circles; the two differ by $O(y_m'^2)$ of the
 thickness, below $10^{-3}$ for the camber slopes of a blade's aft chord.

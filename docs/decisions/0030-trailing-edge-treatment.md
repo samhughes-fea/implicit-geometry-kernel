@@ -11,6 +11,10 @@ No code in `src/` changes with this record.
 **Amended, 2026-12-08** (amendment 1, maintainer): three trailing-edge shapes, and no
 structure thinner than two plies. See [Amendment 1](#amendment-1-three-shapes-and-a-two-ply-floor).
 
+**Amended, 2026-12-09** (amendment 2, maintainer): a face is a closure until the
+skins' mid ring pinches, not until the stacks meet. See
+[Amendment 2](#amendment-2-closure-until-the-mid-ring-pinches).
+
 **Decision.**
 
 1. **The shell follows the medial axis behind the point where the stacks meet.**
@@ -39,7 +43,8 @@ structure thinner than two plies. See [Amendment 1](#amendment-1-three-shapes-an
    the closure arc, all from the OML and the stack thickness. The heuristic
    `te_blunt_eps = 2 t + 0.005 c` and its blunt/sharp flag go through a deprecation.
 5. **Span transitions.** Closure and bond exclude each other by geometry: a closure
-   exists where the stacks do not meet before the face, a bond where they do, and
+   exists where the stacks do not meet before the face, a bond where they do (amended:
+   [where the mid ring pinches](#amendment-2-closure-until-the-mid-ring-pinches)), and
    both shrink to zero at the span where the face height equals the stacks
    beside it. The partition mesher keeps the rows of both through the blade
    (decision [0018](0018-terminations-on-persistent-mesh-lines.md)) and changes
@@ -229,3 +234,29 @@ point stay as checks of the measures at `t_ply = 0`. The loss of the sliver
 behind the truncation point against the exact solid (about `t_min^2 / (4 tan a)`
 per section for a wedge of half-angle `a`) is measured in the TE5 V check.
 
+## Amendment 2: closure until the mid ring pinches
+
+**Accepted, 2026-12-09** (maintainer). Point 5 put the changeover where the face
+height equals the two stacks beside it. The TE5 V check against the exact solid
+showed that rule counts a blunt face twice when the face is taller than half the
+stacks but lower than both: the skins' mid ring still has an aft segment there, the
+skin runs keep it, and the bond is added from the ring's vertex as well. On a
+NACA 2424 with a 40 mm face at 2 m chord and 20 mm to 30 mm skins that gave
++1.8 % to +2.5 % edgewise EI and up to +0.9 % EA (BG-081).
+
+1. **The changeover is where the mid ring pinches.** A face is a closure while the
+   mid ring keeps an aft segment: the margin is `H_F - D_F / 2` (R6.20), the face
+   height less half the depth the two stacks need. Where the stacks overlap ahead of
+   such a face, the skin runs are clipped to their available depth, as on any
+   section. A bond starts only where the mid ring pinches to a vertex.
+2. **Measured.** On the case above the closure is within 0.1 % of the exact solid
+   for every gauge up to 25 mm; at the changeover itself (skin about equal to the
+   face) both sides of it are within 0.8 %, against 1.5 % for the pinch. The check
+   is `tests/blade/test_trailing_edge_v_check.py`.
+3. Moving the Y junction to the middle of the face was tried and only halved the
+   error; clipping the skin on the aft segment was not taken, as it keeps two
+   structures on one face.
+
+The changeover moves outboard on a blade whose face shrinks along the span: a face
+between `D_F / 2` and `D_F` was a bond and is now a closure. Default `"pinch"`
+blades and golden numbers are unchanged.

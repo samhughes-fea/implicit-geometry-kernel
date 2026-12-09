@@ -9,7 +9,7 @@ technical record that outlives an issue thread. Changelog lines cite the ids.
 
 | Prefix | Covers | Log | Entries | Open |
 |---|---|---|---|---|
-| SG | One station: layouts, walls, mid-lines, cells, feasibility (`section/`, `catalogue/`) | [section](D7_bug_log/section.md) | SG-001 to SG-042 | 0 |
+| SG | One station: layouts, walls, mid-lines, cells, feasibility (`section/`, `catalogue/`) | [section](D7_bug_log/section.md) | SG-001 to SG-043 | 1 |
 | BG | The loft, spanwise members, the shell graph and the shell mesh (`blade/`, `mesh/`) | [blade](D7_bug_log/blade.md) | BG-001 to BG-072, BG-080 to BG-089 | 8 |
 | CF | Coordinate frames and transforms (`frames/`) | [frames](D7_bug_log/frames.md) | CF-001 to CF-004 | 0 |
 | SD | Signed distance fields and CSG (`sdf/`) | [sdf](D7_bug_log/sdf.md) | SD-001 to SD-004 | 0 |
@@ -20,7 +20,9 @@ log at the repository root; the blade log says which.
 
 ## Open defects
 
-None. The last four were found by a consumer moving to 0.9.7 and are fixed:
+- [SG-043](D7_bug_log/section.md#sg-043): a spar cap's bond spills 0.52 mm onto the skin panel past the aft web foot (#242).
+
+Before SG-043 there were none. The last four were found by a consumer moving to 0.9.7 and are fixed:
 [BG-066](D7_bug_log/blade.md#bg-066) (a web meshed outside its span window, #173),
 [BG-067](D7_bug_log/blade.md#bg-067) (fixed by #174) and
 [BG-068](D7_bug_log/blade.md#bg-068) and [BG-069](D7_bug_log/blade.md#bg-069)

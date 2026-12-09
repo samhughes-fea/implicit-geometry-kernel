@@ -42,7 +42,10 @@ and not a design tool that chooses shapes.
 - A production mesh from any mesher but its own shell mesh. Gmsh appears only as
   the optional `[mesh]` benchmark wrapper `mesh.gmsh`, which meshes the same blade
   so the native mesher can be measured against it
-  ([decision 0019](docs/decisions/0019-gmsh-benchmark-wrapper.md)).
+  ([decision 0019](docs/decisions/0019-gmsh-benchmark-wrapper.md)). Solid-element
+  meshes, too, come only from that wrapper, meshing the kernel's exact solid
+  geometry to benchmark the shell mesh
+  ([decision 0032](docs/decisions/0032-solid-geometry-for-benchmarks.md)).
 - Data for specific confidential blades.
 
 ## Where it sits

@@ -3,6 +3,8 @@
 ## [Unreleased]
 
 - `SCOPE.md` names related work: BladeSDF, a learned signed-distance model of outer blade shapes, and how the kernel differs from it (parametric, with internal structure and a shell mesh). Docs only.
+- Bug log: SG-043 (open), a spar cap's bond spills 0.52 mm onto the skin panel past the aft web foot at 81 and 161 aerofoil points (#242) (#229).
+- Decision 0032: solid geometry is exported only to benchmark the shell mesh, and Gmsh meshes it; the shell mesh and the reduced-order products stay the kernel's products (extends 0019). `SCOPE.md` and plan row L10 follow (#229).
 - `blade_from_windio` chooses caps and the skin gauge by rule as well as by name (plan G34). New `cap_id=` (`None`, the name rule, by default; `"between_webs"`, which also keeps a one-sided band between the outer web feet; or a list of layer names) sets the cap gauge, the cap windows, the region graph and the layout's cap placement from the same layers, so a file whose caps are named by place (`box_ud_suction`) gets caps. With it the cap gauge is the thicker side's cap layers summed, not both sides. New `skin_id="whole_loop"` takes the skin gauge from every non-web, non-core, non-cap layer where its arcs cover the whole loop (gelcoat, veils and linings included), or a list of names. Also `windio_gauges(skin_id=, cap_sides=)`, `WallRegionGraph.from_windio_structure(cap_id=)` (`"between_webs"` needs `geo`), `cap_window_table_from_windio_structure(cap_id=)` and `windio_arc.cap_layer_sides_from_windio_structure`. Defaults are unchanged; golden numbers unchanged (#256, #261).
 
 ## [0.9.10] - 2026-12-09

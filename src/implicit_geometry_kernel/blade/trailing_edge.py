@@ -11,11 +11,14 @@ stacks laid on its two sides, not by a blunt/sharp flag:
 * the **face height**: the arc's extent normal to the chord;
 * the **required depth** at the face: what the two stacks occupy normal to the chord
   there, ``T_s / cos(theta_s) + T_p / cos(theta_p)`` (R6.19);
-* the **margin** = face height - required depth (R6.20). Positive: the stacks do not
-  meet before the face, which is a **closure**. Zero or negative: they meet ahead of
-  it, at the **meeting point** (R6.21), and behind it the section is one **bond**
-  wall on the mid-line (chord-normal mid-points of the two surfaces), thickness the
-  local section thickness ``h(x)``, to the trailing-edge point.
+* the **margin** = face height - half the required depth (R6.20): how much of the
+  face the skins' mid-surfaces keep. Positive: the mid ring still has an aft-facing
+  segment, which is a **closure** (decision 0030, amendment 2), even where the
+  stacks themselves overlap ahead of the face. Zero or negative: the mid ring pinches
+  to a vertex; the stacks meet ahead of it, at the **meeting point** (R6.21), and
+  behind it the section is one **bond** wall on the mid-line (chord-normal
+  mid-points of the two surfaces), thickness the local section thickness ``h(x)``,
+  to the trailing-edge point.
 
 Closure and bond exclude each other, and both shrink to nothing where the margin
 crosses zero, so the margin along the span says where a blade changes over
@@ -92,12 +95,14 @@ class TrailingEdgeMeasures:
         Depth normal to the chord that the two stacks occupy at the face, or at the
         trailing end when there is no arc (R6.19).
     margin : float
-        ``face_height - required_depth`` (R6.20); positive is a closure.
+        ``face_height - required_depth / 2`` (R6.20): the height of the aft
+        segment the skins' mid ring keeps; positive is a closure (amendment 2).
     closure : bool
         The aft-facing arc is a closure: it exists, the margin is positive and the
         face is at least ``min_thickness`` high.
     bond : bool
-        The stacks meet ahead of the trailing edge: ``not closure``.
+        The mid ring pinches to a vertex, the stacks meeting ahead of it:
+        ``not closure``.
     meet_point : tuple of float or None
         On the mid-line where the stacks meet (R6.21); ``None`` without a bond.
     bond_length : float
@@ -271,10 +276,10 @@ def trailing_edge_measures_of_surfaces(
 
     if has_arc:
         required = float(need[-1]) if len(need) else float(t_suction + t_pressure)
-        margin = face_height - required
+        margin = face_height - 0.5 * required
     else:
         required = float(need[-1]) if len(need) else float(t_suction + t_pressure)
-        margin = -required
+        margin = -0.5 * required
     closure = bool(has_arc and margin > 0.0 and face_height >= t_min)
 
     meet_point = None

@@ -41,14 +41,20 @@ from implicit_geometry_kernel.structure.laws import (
     as_law,
     check_pchip_sampling,
 )
-from implicit_geometry_kernel.structure.subpartition import SUB_PARTITION_KINDS, SubPartition, check_sub_partitions
-from implicit_geometry_kernel.structure.layer_extent import LayerExtent, check_layer_extents, drop_stations
+from implicit_geometry_kernel.structure.subpartition import (
+    SUB_PARTITION_KINDS,
+    Inset,
+    SubPartition,
+    check_sub_partitions,
+    resolve_t_range,
+)
+from implicit_geometry_kernel.structure.layer_extent import MESH_LINES, LayerExtent, check_layer_extents, drop_stations
 
 __all__ = [
     "BranchContribution", "BranchField", "BuildContext", "BuilderRegistry", "ConstantLaw", "GridThickness",
     "Contribution", "MemberBuilder", "PchipLaw", "ProductLaw", "RegionContribution", "SamplingReport", "ScaledLaw", "SpanLaw",
     "Structure", "StructureAssembler", "StructureError", "SumLaw", "TableLaw", "ThicknessField",
     "ThicknessLaw", "TransverseContribution", "UnderSampledSpanLaw", "WallContribution", "WallThickness", "as_law",
-    "assemble", "check_pchip_sampling", "SUB_PARTITION_KINDS", "SubPartition", "check_sub_partitions",
-    "LayerExtent", "check_layer_extents", "drop_stations",
+    "assemble", "check_pchip_sampling", "SUB_PARTITION_KINDS", "Inset", "SubPartition", "check_sub_partitions", "resolve_t_range",
+    "LayerExtent", "MESH_LINES", "check_layer_extents", "drop_stations",
 ]

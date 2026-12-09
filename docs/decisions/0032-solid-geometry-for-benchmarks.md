@@ -14,7 +14,9 @@ checks. A solid made by pushing the shell mesh through its thickness would carry
 the shell's own idealisations (one mid-surface, eccentric caps per
 [0004](0004-cap-on-skin-mid-surface.md) and [0016](0016-property-only-sub-partitions.md),
 idealised T-joints) and would test little. The constructive polygons have none of
-those idealisations, and Gmsh is already the kernel's benchmark mesher.
+those idealisations, and Gmsh is already the kernel's benchmark mesher. It is the same
+reference [0030](0030-trailing-edge-treatment.md) already uses at the trailing edge
+(rule 6: the exact solid, not PreComp).
 
 **Follows.**
 - No native solid mesher. Solid meshes come from `mesh.gmsh` only, and

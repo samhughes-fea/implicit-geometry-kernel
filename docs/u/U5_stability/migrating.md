@@ -95,14 +95,14 @@ the `node_frame` default below. These old forms are gone:
 
 ### Aerofoil sampling: the default changes in 0.9.9
 
-An aerofoil outline sampled without `spacing=` warns with a `DeprecationWarning`
-and is still uniform in x; in 0.9.9 the default becomes `spacing="cosine"`, which
+An aerofoil outline sampled without `spacing=` warned with a `DeprecationWarning`
+and was uniform in x in 0.9.7 and 0.9.8; since 0.9.9 the default is `spacing="cosine"`, which
 clusters points at the leading and trailing edges ([R2, Section
 3.7](../../r/R2_aerofoils.md)). Section properties of a section built from a cosine
 outline move by up to about 1e-3 relative at 161 points (closer to the true
 section), so golden numbers and stored results move with the flip.
 
-| Call | To keep today's points | To opt in now |
+| Call | To keep the 0.9.8 points | Cosine (the default now) |
 |---|---|---|
 | `Airfoil.to_sdf(chord=...)`, `AirfoilSDF.from_airfoil(foil, ...)`, `foil.contour_points(n)` | add `spacing="uniform"` | add `spacing="cosine"` |
 | `foil.with_thickness(...)`, `with_te_thickness(...)`, `Airfoil.blend(...)`, `cylinder_to_airfoil(...)`, `interpolate_by_thickness(...)` | add `spacing="uniform"` | add `spacing="cosine"` |
@@ -112,9 +112,10 @@ Blade lofts are not affected: their station outlines are already cosine-spaced.
 ### Deprecated in 0.9.8, gone in 0.9.9
 
 `pitch_axis` is now the only name for the pitch axis
-([NAMING](../../d/D2_contributing/naming.md)). Each old name below still works in 0.9.8
-with a `DeprecationWarning`, gives the same value, and stops working in 0.9.9.
-Passing both names is a `TypeError`.
+([NAMING](../../d/D2_contributing/naming.md)). Each old name below worked in 0.9.8
+with a `DeprecationWarning` and gave the same value; in 0.9.9 it is gone (a
+`TypeError` for an argument or mapping key, an `AttributeError` for an
+attribute or the old constant).
 
 | Deprecated | Use instead |
 |---|---|
@@ -126,15 +127,31 @@ Passing both names is a `TypeError`.
 
 ### Reference-axis frames: the default changes in 0.9.9
 
-`blade.reference_axis_frames(geo, zs)` without `frame=` warns with a
-`DeprecationWarning` and still returns the projected frame (the placed chord
-projected normal to the axis). In 0.9.9 the default becomes `frame="rmf"`: the
+`blade.reference_axis_frames(geo, zs)` without `frame=` warned with a
+`DeprecationWarning` in 0.9.8 and returned the projected frame (the placed chord
+projected normal to the axis). Since 0.9.9 the default is `frame="rmf"`, with no warning: the
 rotation-minimising frame turned by the placed twist, with an analytic Darboux
 vector ([decision 0024](../../decisions/0024-sections-normal-to-a-curved-axis.md),
 [R8](../../r/R8_loft_members.md) (R8.26), (R8.27)). On a straight axis the two are the
 same; on a bent one `e1` differs by a fraction of a degree (0.008° at most on the
-IEA 15 MW blade, 0.11° on IEA 22 MW). Pass `frame="projected"` to keep today's
-frames or `frame="rmf"` to opt in now.
+IEA 15 MW blade, 0.11° on IEA 22 MW). Pass `frame="projected"` to keep the
+0.9.8 frames.
+
+### Trailing edge: opt in now, the default changes after plan TE5
+
+`BladeGeometry(..., trailing_edge="medial")` opts in to [decision
+0030](../../decisions/0030-trailing-edge-treatment.md): each cut carries its trailing-edge
+measures ([R6](../../r/R6_midsurfaces_cells.md) (R6.18)–(R6.21)), and `shell_graph()`
+gets a `trailing_edge_closure` partition on an aft-facing face, or a
+`trailing_edge_bond` branch (`ShellRun.node_thickness_m`) from the ring's
+trailing-edge vertex to the outer mould line, and `available_depth_m` on the two
+trailing-edge skin runs. `trailing_edge_depth=` sets the stack depths the measures
+use (default: the skin gauges). The partition mesher meshes such a blade (plan
+TE3, [R9](../../r/R9_shell_mesh.md) Section 3.18): the closure as skin elements with a
+row of triangles where it ends, the bond as elements of the new surface
+`trailing_edge_bond`, each with its own thickness. The default, `"pinch"`, is today's shell graph. It becomes `"medial"` in
+the release after plan TE5, which this page will name, with a
+`DeprecationWarning` for one release before it; golden numbers move with that flip.
 
 ### windIO output: the default changes in 0.9.10
 

@@ -26,7 +26,7 @@ column. Lengths in metres, $c$ the local chord.
 | Quantity | Default | Where to change it | Derived in |
 |---|---|---|---|
 | Points per station aerofoil | 161 | `BladeGeometry(n_airfoil_points=...)` | [R2](../r/R2_aerofoils.md) |
-| Chordwise sampling of `Airfoil.to_sdf`, `contour_points` and the shape operators | `"uniform"`, with a `DeprecationWarning` when not passed; `"cosine"` from 0.9.9 | `spacing="uniform"` or `"cosine"` | (R2.23) |
+| Chordwise sampling of `Airfoil.to_sdf`, `contour_points` and the shape operators | `"cosine"` (since 0.9.9; `"uniform"` before) | `spacing="uniform"` or `"cosine"` | (R2.23) |
 | Span interpolation | `"auto"`: PCHIP where the leave-one-out check passes, linear otherwise | `span_interp` | (R3.12) |
 | Leave-one-out tolerance | 0.5 % of the quantity's range | `span_rtol` | (R3.13) |
 | Undersampled PCHIP law | raise `UnderSampledSpanLaw` | `span_sampling="flag"` lists it in `validate()` | R3, Section 3.8 |

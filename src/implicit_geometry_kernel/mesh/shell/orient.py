@@ -153,12 +153,70 @@ def _oriented(nodes: np.ndarray, elements: list[tuple[int, ...]], surface: Seque
             te = te_at.get(float(z))
             if te is not None and float(area[:2] @ (te - mean)[:2]) < 0.0:
                 flip(i)
+    # The trailing-edge bond (decision 0030) runs along the chord to the
+    # trailing edge, so "toward the trailing edge" lies in its plane. It is made
+    # consistent across its shared edges, then each sheet takes the sign whose
+    # normals point, summed over its area, to the left of its run to the
+    # trailing edge.
+    bond = [i for i, s in enumerate(surface) if s == "trailing_edge_bond"]
+    bond_edges: dict[tuple[int, int], list[int]] = {}
+    for i in bond:
+        e = out[i]
+        for a, b in zip(e, e[1:] + e[:1]):
+            bond_edges.setdefault((min(a, b), max(a, b)), []).append(i)
+    done: set[int] = set()
+    for start in bond:
+        if start in done:
+            continue
+        done.add(start)
+        sheet, stack = [start], [start]
+        while stack:
+            i = stack.pop()
+            e = out[i]
+            for a, b in zip(e, e[1:] + e[:1]):
+                users = bond_edges[(min(a, b), max(a, b))]
+                if len(users) != 2:
+                    continue
+                j = users[0] if users[1] == i else users[1]
+                if j in done:
+                    continue
+                if directed(j, a, b):
+                    flip(j)
+                done.add(j)
+                sheet.append(j)
+                stack.append(j)
+        areas, means = _areas_means(nodes, out, sheet)
+        score = 0.0
+        for i, area, mean in zip(sheet, areas, means):
+            te = te_at.get(station(mean))
+            if te is None:
+                continue
+            d = _in_plane_direction(nodes[list(out[i])])
+            if float(d @ (te - mean)[:2]) < 0.0:
+                d = -d
+            score += float(area[:2] @ np.array([-d[1], d[0]]))
+        if score < 0.0:
+            for i in sheet:
+                flip(i)
     ribs = [i for i, s in enumerate(surface) if s in ("rib", "tip_closure")]
     areas, _means = _areas_means(nodes, out, ribs)
     for i, area in zip(ribs, areas):
         if area[2] < 0.0:
             flip(i)
     return out, flipped
+
+
+def _in_plane_direction(pts: np.ndarray) -> np.ndarray:
+    """The longest edge of an element between two corners on one station, as a 2-D vector."""
+    p = np.asarray(pts, float)
+    best, out = -1.0, np.array([1.0, 0.0])
+    for a in range(len(p)):
+        for b in range(a + 1, len(p)):
+            d = p[b, :2] - p[a, :2]
+            n = float(d @ d)
+            if abs(p[b, 2] - p[a, 2]) <= 1e-9 * max(1.0, abs(p[a, 2])) and n > best:
+                best, out = n, d
+    return out
 
 
 def orient_shell_elements(
@@ -171,7 +229,8 @@ def orient_shell_elements(
     """Public wrapper: reorder element corners so normals follow the shell rule.
 
     Skin normals point out of the section, webs toward the trailing edge of
-    their station, ribs and tip closures along +z. Used by comparison remeshers
+    their station, the trailing-edge bond to the left of its run to the
+    trailing edge, ribs and tip closures along +z. Used by comparison remeshers
     that build their own connectivity.
     """
     out, _flipped = _oriented(nodes, elements, surface, zs, te_at)

@@ -9,7 +9,6 @@ Approach
     thickness distribution, and NACA 4/5/6-digit generation.
 """
 
-import warnings
 
 import numpy as np
 
@@ -18,25 +17,18 @@ from implicit_geometry_kernel.sdf.kernels.primitives import sdf_polygon
 #: chordwise sampling of an aerofoil outline: ``"uniform"`` in x, or ``"cosine"``,
 #: ``x = (1 - cos(pi u)) / 2``, which clusters points at both ends (R2, Section 3.7)
 SPACINGS = ("uniform", "cosine")
-#: the sampling used when none is passed; becomes ``"cosine"`` in 0.9.9
-DEFAULT_SPACING = "uniform"
+#: the sampling used when none is passed (``"cosine"`` since 0.9.9, ``"uniform"`` before)
+DEFAULT_SPACING = "cosine"
+#: release in which the default became ``"cosine"``
 SPACING_FLIP_RELEASE = "0.9.9"
 
 
 def resolve_spacing(spacing, where, stacklevel=3):
-    """Check ``spacing``; when it is None, warn that the default changes and return it."""
+    """Check ``spacing``; None gives :data:`DEFAULT_SPACING` (``where`` names the caller in errors)."""
     if spacing is None:
-        warnings.warn(
-            f"{where} without spacing= samples the aerofoil uniformly in x; the default "
-            f"becomes spacing='cosine' (clustered at the leading and trailing edges) in "
-            f"{SPACING_FLIP_RELEASE}. Pass spacing='uniform' to keep today's points or "
-            f"spacing='cosine' to opt in now.",
-            DeprecationWarning,
-            stacklevel=stacklevel,
-        )
         return DEFAULT_SPACING
     if spacing not in SPACINGS:
-        raise ValueError(f"spacing must be one of {SPACINGS}; got {spacing!r}")
+        raise ValueError(f"{where}: spacing must be one of {SPACINGS}; got {spacing!r}")
     return spacing
 
 
@@ -124,8 +116,7 @@ class AirfoilSDF:
 
         ``n`` points per side at chord fractions spaced by ``spacing`` (``"uniform"``
         or ``"cosine"``; see :meth:`Airfoil.contour_points`). Leaving ``spacing`` out
-        samples uniformly with a ``DeprecationWarning``: the default becomes
-        ``"cosine"`` in 0.9.9.
+        gives ``"cosine"`` (the default since 0.9.9).
         """
         spacing = resolve_spacing(spacing, "AirfoilSDF.from_airfoil")
         c = 1.0 if chord is None else float(chord)

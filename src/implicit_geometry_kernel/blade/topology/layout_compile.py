@@ -207,9 +207,11 @@ def graph_from_windio_structure(
     te_arc: float = TE_ARC,
     min_gap: float = MIN_GAP,
     geo=None,
+    arc_convention: str = "surface",
 ) -> WallRegionGraph:
     if geo is not None:
         return _graph_from_windio_on_sections(cls, structure, z_of_s, geo, te_arc=te_arc,
+                                              arc_convention=arc_convention,
                                               min_gap=min_gap)
     from implicit_geometry_kernel.blade.windio import (
         cap_window_table_from_windio_structure,
@@ -256,7 +258,8 @@ def graph_from_windio_structure(
 
 
 def _graph_from_windio_on_sections(cls: type[WallRegionGraph], structure: Mapping, z_of_s, geo,
-                                   *, te_arc: float, min_gap: float) -> WallRegionGraph:
+                                   *, te_arc: float, min_gap: float,
+                                   arc_convention: str = "surface") -> WallRegionGraph:
     """As :func:`graph_from_windio_structure`, with the file's arcs placed on ``geo``'s
     sections (:mod:`implicit_geometry_kernel.blade.windio_arc`): each web anchor is the
     mid-point of its two feet, the cap anchors the union of the two sides' windows."""
@@ -272,8 +275,8 @@ def _graph_from_windio_on_sections(cls: type[WallRegionGraph], structure: Mappin
     # Laws follow the arc placed on the section at z. A chord-fraction table of the
     # file's grid freezes at the last sample, and the cap edge then passes that
     # frozen web near the tip (IEA 15, about 113.3 m; BG-037).
-    laws = web_midpoint_laws_from_windio_structure(structure, geo, z_of_s) or []
-    series = web_feet_series_from_windio_structure(structure, geo, z_of_s) or []
+    laws = web_midpoint_laws_from_windio_structure(structure, geo, z_of_s, arc_convention=arc_convention) or []
+    series = web_feet_series_from_windio_structure(structure, geo, z_of_s, arc_convention=arc_convention) or []
     by_name = {name: (zs, feet) for name, zs, feet, _window in series}
     order = sorted(range(len(laws)), key=lambda j: float(np.median(by_name[laws[j][0]][1].sum(axis=1)))
                    if laws[j][0] in by_name and len(by_name[laws[j][0]][1]) else j)
@@ -286,8 +289,8 @@ def _graph_from_windio_on_sections(cls: type[WallRegionGraph], structure: Mappin
         float(np.median(0.5 * by_name[laws[k][0]][1].sum(axis=1)))
         for k in order if laws[k][0] in by_name
     )
-    windows = cap_union_table_from_windio_structure(structure, geo, z_of_s)
-    side_windows = cap_side_windows_fn_from_windio_structure(structure, geo, z_of_s)
+    windows = cap_union_table_from_windio_structure(structure, geo, z_of_s, arc_convention=arc_convention)
+    side_windows = cap_side_windows_fn_from_windio_structure(structure, geo, z_of_s, arc_convention=arc_convention)
     cap = None
     if windows is not None and side_windows is not None:
         zg, vals = windows

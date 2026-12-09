@@ -21,6 +21,11 @@ Mid-side nodes are placed on the geometry, not on the straight edge:
   the ruled-strip mesh, or a partition present at too few
   stations) the node goes on the cut's mid-line itself: the arc midpoint for an
   edge along a station, the closest point at mid-bay for an edge across one;
+* the trailing-edge bond (decision 0030): its junction line with the skin goes
+  on the skin's patch; an edge along a station goes on the bond's mid-line
+  there; any other edge across a bay is moved from the straight edge as far as
+  the junction's mid-side node in that bay, because the bond is a few skin
+  thicknesses wide and the trailing edge's sagitta across a bay can be wider;
 * an edge of rib and tip-closure triangles only lies in the station plane, so
   its mid-side node is the edge midpoint.
 
@@ -47,7 +52,7 @@ from implicit_geometry_kernel.mesh.shell.types import ShellMesh
 #: How each mid-side node was placed (``QuadraticShellMesh.mid_method``).
 MID_METHODS = ("patch", "section", "plane")
 
-_SHEETS = ("skin", "web", "stringer")
+_SHEETS = ("skin", "web", "stringer", "trailing_edge_bond")
 
 
 @dataclass(frozen=True)
@@ -434,6 +439,7 @@ def quadratic_shell_mesh(mesh: ShellMesh, geo, *, n_t: int = 33, tol: float = 1e
     methods: list[str] = []
     edge_ids: dict[tuple[int, int], int] = {}
     requests: dict = {}  # (patch id, z) -> [(edge, t)]
+    bond_across: list = []  # (edge, bay): trailing-edge bond edges across a bay, off the junction
     patch_by_id: dict = {}
     for edge, els in users.items():
         a, b = edge
@@ -444,11 +450,28 @@ def quadratic_shell_mesh(mesh: ShellMesh, geo, *, n_t: int = 33, tol: float = 1e
         if not sheet:
             methods.append("plane")
             continue
-        members = [i for i in sheet if mesh.surface[i] != "skin"]
+        # The trailing-edge bond's junction with the skin goes on the skin's
+        # patch, like the rest of the trailing edge; on a web it is the web's.
+        members = [i for i in sheet if mesh.surface[i] not in ("skin", "trailing_edge_bond")]
+        if not members and all(mesh.surface[i] == "trailing_edge_bond" for i in sheet):
+            members = sheet
         i0 = members[0] if members else sheet[0]
         part = mesh.partition[i0]
         member = "loop" if mesh.surface[i0] == "skin" else mesh.name[i0]
         ta, tb = node_t(a, part), node_t(b, part)
+        if mesh.surface[i0] == "trailing_edge_bond":
+            # The bond is a strip a few skin thicknesses wide; the trailing
+            # edge's sagitta across a bay can be wider. An edge along a station
+            # goes on the bond's mid-line; one across a bay moves with the
+            # bond's junction in that bay (below), so the strip does not fold.
+            across = abs(float(pa[2]) - float(pb[2])) > 1e-9
+            q = None if across else _section_mid(cuts, member, pa, pb)
+            if q is not None:
+                mids[-1] = q
+            elif across:
+                bond_across.append((edge, int(mesh.bay[i0])))
+            methods.append("section" if q is not None else "plane")
+            continue
         patch = patch_for(part, float(pa[2]), float(pb[2])) if np.isfinite(ta) and np.isfinite(tb) else None
         if patch is not None:
             patch_by_id[id(patch)] = patch
@@ -466,6 +489,22 @@ def quadratic_shell_mesh(mesh: ShellMesh, geo, *, n_t: int = 33, tol: float = 1e
         pts = patch.points([t for _e, t, _z in items], zm)
         for (edge, _t, _z), p in zip(items, pts):
             mids[edge_ids[edge]] = p
+
+    if bond_across:
+        # Each moves as the bond's junction with the skin moves in its bay.
+        skin_nodes = {int(k) for e, srf in zip(mesh.elements, mesh.surface) if srf == "skin" for k in e}
+        shift: dict = {}
+        for (a, b), els in users.items():
+            if a in skin_nodes and b in skin_nodes and abs(float(nodes[a, 2] - nodes[b, 2])) > 1e-9:
+                for i in els:
+                    if mesh.surface[i] == "trailing_edge_bond":
+                        k = edge_ids[(a, b)]
+                        shift[int(mesh.bay[i])] = (mids[k] - 0.5 * (nodes[a] + nodes[b]), methods[k])
+        for edge, bay in bond_across:
+            if bay in shift:
+                k = edge_ids[edge]
+                mids[k] = mids[k] + shift[bay][0]
+                methods[k] = shift[bay][1]
 
     n_lin = len(nodes)
     mid_arr = np.asarray(mids, float).reshape(-1, 3)

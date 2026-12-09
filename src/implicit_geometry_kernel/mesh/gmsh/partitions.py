@@ -126,7 +126,7 @@ def station_rows(mesh) -> dict:
         if _signed_area(nodes[cyc[:-1], :2]) < 0.0:
             cyc = cyc[::-1]
         rows[("loop", j)] = _split(cyc, marks_ring.get(j, set()) | {start})
-    members = sorted({mesh.name[i] for i in range(len(mesh.elements)) if surface[i] in ("web", "stringer")})
+    members = sorted({mesh.name[i] for i in range(len(mesh.elements)) if surface[i] in ("web", "stringer", "trailing_edge_bond")})
     for name in members:
         adj_by_j = _station_edges(mesh, st, lambda i, name=name: mesh.name[i] == name)
         for j, adj in adj_by_j.items():
@@ -139,8 +139,8 @@ def station_rows(mesh) -> dict:
 
 def _bay_patches(mesh, rows: dict) -> list[tuple[str, str, int, int, tuple, tuple]]:
     """``(surface, member, piece index, bay, piece at j, piece at j + 1)`` for every patch the native mesh fills."""
-    present = {(mesh.name[i] if mesh.surface[i] in ("web", "stringer") else "loop", int(mesh.bay[i]))
-               for i in range(len(mesh.elements)) if mesh.surface[i] in ("skin", "web", "stringer")}
+    present = {(mesh.name[i] if mesh.surface[i] in ("web", "stringer", "trailing_edge_bond") else "loop", int(mesh.bay[i]))
+               for i in range(len(mesh.elements)) if mesh.surface[i] in ("skin", "web", "stringer", "trailing_edge_bond")}
     kind = {mesh.name[i]: mesh.surface[i] for i in range(len(mesh.elements))}
     out: list[tuple[str, str, int, int, tuple, tuple]] = []
     for member, j in sorted(present, key=lambda mj: (mj[1], mj[0])):
@@ -322,7 +322,7 @@ def mesh_partitions(geo, *, h: float, zs: Sequence[float] | None = None, native=
                 gmsh.option.setNumber(key, float(value))
         if recombine:
             for tag, (surf, _j) in label.items():
-                if surf in ("skin", "web", "stringer"):
+                if surf in ("skin", "web", "stringer", "trailing_edge_bond"):
                     gmsh.model.mesh.setRecombine(2, tag)
 
         gmsh.model.mesh.generate(2)
@@ -363,7 +363,7 @@ def mesh_partitions(geo, *, h: float, zs: Sequence[float] | None = None, native=
     src = []
     for e, (surf, j) in zip(elements, where):
         c = pts[list(e)].mean(axis=0)
-        if surf in ("skin", "web", "stringer"):
+        if surf in ("skin", "web", "stringer", "trailing_edge_bond"):
             j = int(np.clip(np.searchsorted(zs_arr, c[2]) - 1, 0, len(z_list) - 2))
             if (surf, j) not in cand:  # a member absent from this bay in the native mesh
                 j = min((jj for (s2, jj) in cand if s2 == surf), key=lambda jj: abs(jj - j))

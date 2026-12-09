@@ -20,7 +20,6 @@ only; they are not runtime discriminators (no ``isinstance`` branches here).
 
 from __future__ import annotations
 
-from implicit_geometry_kernel._deprecation import renamed_argument
 
 from typing import Any
 
@@ -61,7 +60,6 @@ def build_shell_midline_strips(
     n_cap_samples: int = 80,
     chord_m: float | None = None,
     pitch_axis: float | None = None,
-    pivot_fraction: float | None = None,
 ) -> tuple[ShellMidlineStrip, ...]:
     """Extract per-subcomponent midline strips from a :class:`SectionMidlineHost`.
 
@@ -101,8 +99,6 @@ def build_shell_midline_strips(
     pitch_axis
         Pitch-axis chordline as a fraction of chord from the LE. Defaults to
         ``frames.PITCH_AXIS_DEFAULT``.
-    pivot_fraction
-        Deprecated name of ``pitch_axis`` (removed in 0.9.9).
 
     Returns
     -------
@@ -128,9 +124,6 @@ def build_shell_midline_strips(
             "chord_m is required for the chord→B pivot shift and could not be read "
             "from section.airfoil.chord; pass chord_m explicitly."
         )
-    pitch_axis = renamed_argument(
-        "pivot_fraction", "pitch_axis", pivot_fraction, pitch_axis, where="build_shell_midline_strips", removed_in="0.9.9"
-    )
     f_pivot = PITCH_AXIS_DEFAULT if pitch_axis is None else float(pitch_axis)
 
     def _to_twisted_pitch_axis_blade_frame(mid_zero_twist_pitch_axis_station_frame):
@@ -212,7 +205,6 @@ def build_solid_cap_strips(
     n_cap_samples: int = 80,
     chord_m: float | None = None,
     pitch_axis: float | None = None,
-    pivot_fraction: float | None = None,
 ) -> tuple[ShellMidlineStrip, ...]:
     """Cap recipe midlines for stacked **solids** on ``cut.walls``.
 
@@ -233,9 +225,6 @@ def build_solid_cap_strips(
             "chord_m is required for the chord→B pivot shift and could not be read "
             "from section.airfoil.chord; pass chord_m explicitly."
         )
-    pitch_axis = renamed_argument(
-        "pivot_fraction", "pitch_axis", pivot_fraction, pitch_axis, where="build_solid_cap_strips", removed_in="0.9.9"
-    )
     f_pivot = PITCH_AXIS_DEFAULT if pitch_axis is None else float(pitch_axis)
     airfoil = getattr(section, "airfoil", None)
     if airfoil is None:

@@ -1375,6 +1375,11 @@
   "kind": "function",
   "signature": "(poly: Any, allow_empty: bool = False) -> Any"
  },
+ "implicit_geometry_kernel.mesh.FoldedElementsWarning": {
+  "kind": "class",
+  "members": {},
+  "signature": "(message: 'str', *, elements: 'tuple[int, ...]', bays: 'tuple[int, ...]', min_scaled_jacobian: 'float') -> 'None'"
+ },
  "implicit_geometry_kernel.mesh.HEALTH_CLASSES": {
   "kind": "tuple",
   "signature": ""

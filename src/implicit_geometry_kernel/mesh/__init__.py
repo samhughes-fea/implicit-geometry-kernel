@@ -26,7 +26,7 @@ from implicit_geometry_kernel.mesh.health import (
 )
 from implicit_geometry_kernel.mesh.quality import MeshCheck, MeshRunQuality, mesh_check, mesh_quality
 from implicit_geometry_kernel.mesh.shell import (
-    MeshRecipe, QuadraticShellMesh, ShellMesh, mesh_stations, quadratic_shell_mesh, shell_mesh,
+    FoldedElementsWarning, MeshRecipe, QuadraticShellMesh, ShellMesh, mesh_stations, quadratic_shell_mesh, shell_mesh,
 )
 from implicit_geometry_kernel.mesh.shell.fields import (
     LayerAssignment, SubPartitionAssignment, apply_layer_extents, assign_layer_extents, assign_sub_partitions,
@@ -38,6 +38,7 @@ from implicit_geometry_kernel.mesh.tables import (
 
 __all__ = [
     "HEALTH_CLASSES", "HEALTH_CODES", "HealthClass", "HealthHit", "HealthThresholds",
+    "FoldedElementsWarning",
     "MeshCheck", "MeshRecipe", "MeshRunQuality", "QuadraticShellMesh", "ShellMesh",
     "LayerAssignment", "SubPartitionAssignment", "apply_layer_extents", "assign_layer_extents",
     "assign_sub_partitions",

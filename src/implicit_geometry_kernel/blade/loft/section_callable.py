@@ -14,7 +14,6 @@ from typing import Callable, Sequence, Union
 
 import numpy as np
 
-from implicit_geometry_kernel._deprecation import renamed_argument, renamed_dataclass_field
 from implicit_geometry_kernel.blade.airfoil import Airfoil
 from implicit_geometry_kernel.blade.cut import _twist_offset
 
@@ -28,7 +27,6 @@ class SectionSample:
     ``x``, ``upper`` and ``lower`` are unit chord (leading edge at 0). ``twist`` is
     degrees, nose up. ``pitch_axis`` is the pitch-axis chord fraction from the
     leading edge. ``offset`` is the ``(x, y)`` shift of that point, in metres.
-    ``pivot_fraction`` is the deprecated name of ``pitch_axis`` (removed in 0.9.9).
     """
 
     z: float
@@ -40,8 +38,6 @@ class SectionSample:
     upper: np.ndarray
     lower: np.ndarray
 
-
-renamed_dataclass_field(SectionSample, "pivot_fraction", "pitch_axis", removed_in="0.9.9")
 
 
 def cosine_x(n: int) -> np.ndarray:
@@ -142,10 +138,9 @@ def _as_sample(value, z: float, x: np.ndarray) -> SectionSample:
 
 
 def _mapping_pitch_axis(value: dict):
-    return renamed_argument(
-        "pivot_fraction", "pitch_axis", value.get("pivot_fraction"), value.get("pitch_axis"),
-        where="section(z) mapping", removed_in="0.9.9",
-    )
+    if "pivot_fraction" in value:
+        raise TypeError('section(z) mapping: the "pivot_fraction" key was removed in 0.9.9; use "pitch_axis"')
+    return value.get("pitch_axis")
 
 
 def _resample(sample: SectionSample, x: np.ndarray) -> SectionSample:

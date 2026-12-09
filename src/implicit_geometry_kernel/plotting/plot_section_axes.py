@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from implicit_geometry_kernel._deprecation import renamed_argument
 
 import numpy as np
 
@@ -81,7 +80,6 @@ def rotated_naca_grid_to_section_plot_axes(
     twist_rad: float = 0.0,
     chord_m: float,
     pitch_axis: float | None = None,
-    pivot_fraction: float | None = None,
 ) -> tuple[np.ndarray, np.ndarray]:
     """Map SDF-grid ``(x_chord, y_thickness)`` → plot ``(Y_B, X_B)``.
 
@@ -103,9 +101,6 @@ def rotated_naca_grid_to_section_plot_axes(
     c_m = float(chord_m)
     if not np.isfinite(c_m) or c_m <= 0.0:
         raise ValueError(f"chord_m must be positive and finite; got {chord_m!r}")
-    pitch_axis = renamed_argument(
-        "pivot_fraction", "pitch_axis", pivot_fraction, pitch_axis, where="rotated_naca_grid_to_section_plot_axes", removed_in="0.9.9"
-    )
     f_pivot = PITCH_AXIS_DEFAULT if pitch_axis is None else float(pitch_axis)
     t = float(twist_rad)
     qx = X.ravel()

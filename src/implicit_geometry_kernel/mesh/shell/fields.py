@@ -15,6 +15,7 @@ from typing import Any, Mapping, Sequence
 
 import numpy as np
 
+from implicit_geometry_kernel.blade.hosts import resolve_insets
 from implicit_geometry_kernel.blade.skeleton import run_t
 
 
@@ -643,6 +644,42 @@ def _node_t_on(geo, cache: dict, part: str, xyz: np.ndarray) -> float:
     return float("nan")
 
 
+def _mesh_stations(mesh) -> tuple[float, ...]:
+    """The mesh's span stations, or its distinct node ``z`` if it records none."""
+    if getattr(mesh, "stations", ()):
+        return tuple(float(z) for z in mesh.stations)
+    z = np.asarray(mesh.nodes, float)[:, 2]
+    return tuple(sorted({round(float(v), 9): float(v) for v in z}.values()))
+
+
+def _covered_share(extent, nt: np.ndarray, nz: np.ndarray, zc: float) -> float:
+    """Share of an element's width in ``t`` that an extent covers, averaged over its node rows.
+
+    The element's nodes are grouped by station (equal ``z``); on each row with
+    two nodes or more, the share is the overlap of the row's ``t`` interval with
+    the extent's window at that ``z``. An element outside the extent's span
+    window (judged at the centroid, since span ends are stations) has none.
+    """
+    if extent.z_range is not None and not extent.z_range[0] <= zc <= extent.z_range[1]:
+        return 0.0
+    zr = extent.z_range
+    rows: dict = {}
+    for t, z in zip(nt, nz):
+        rows.setdefault(round(float(z), 9), []).append(float(t))
+    shares = []
+    for zk, ts in rows.items():
+        if len(ts) < 2:
+            continue
+        a, b = min(ts), max(ts)
+        t0, t1 = extent.t_window(min(max(zk, zr[0]), zr[1]) if zr is not None else zk)
+        t0, t1 = float(t0), float(t1)
+        if b - a <= 1e-12:
+            shares.append(1.0 if t0 <= a <= t1 else 0.0)
+        else:
+            shares.append(max(0.0, min(b, t1) - max(a, t0)) / (b - a))
+    return float(np.mean(shares)) if shares else 0.0
+
+
 def _strictly_both_sides(band, t: np.ndarray, z: np.ndarray, tol: float = 1e-6) -> bool:
     """True when some nodes are inside the band and others outside, beyond ``tol`` of its edges."""
     za, zb = band.z_range if band.z_range is not None else (-np.inf, np.inf)
@@ -668,7 +705,7 @@ def assign_sub_partitions(mesh, geo, subs: Sequence[Any], thickness: np.ndarray 
         :func:`~implicit_geometry_kernel.structure.check_sub_partitions`) or a
         band thickness is negative.
     """
-    subs = list(subs)
+    subs = list(resolve_insets(subs, geo, _mesh_stations(mesh)))
     problems = []
     seen: set = set()
     for i, a in enumerate(subs):
@@ -718,33 +755,48 @@ def assign_sub_partitions(mesh, geo, subs: Sequence[Any], thickness: np.ndarray 
 
 @dataclass(frozen=True)
 class LayerAssignment:
-    """Per-element laminate keys after placing layer extents (decision 0028).
+    """Per-element laminate keys after placing layer extents (decisions 0028 and 0031).
 
     Attributes
     ----------
     layers, layer_thicknesses:
-        Per element, the keys and thicknesses (m) of the extents that cover its
-        centroid, innermost first; empty where none does.
+        Per element, the keys and thicknesses (m) of the extents that cover it,
+        innermost first; empty where none does. A layer an element carries in
+        part (``mesh_lines="span"``) has its thickness times its share.
     covered:
         True where at least one extent covers the element.
     straddles:
-        True where an extent edge falls inside the element rather than on a
-        mesh line (a mesh built without the extents' lines).
+        True where the edge of an extent with ``mesh_lines="all"`` falls inside
+        the element rather than on a mesh line (a mesh built without the
+        extents' lines).
+    layer_shares:
+        Per element, aligned with ``layers``: the share of the element's width
+        each layer covers, 1 for a whole layer and below 1 where the edge of a
+        ``mesh_lines="span"`` extent crosses the element.
     """
 
     layers: tuple[tuple[str, ...], ...]
     layer_thicknesses: tuple[tuple[float, ...], ...]
     covered: np.ndarray
     straddles: np.ndarray
+    layer_shares: tuple[tuple[float, ...], ...] = ()
 
 
 def assign_layer_extents(mesh, geo, extents: Sequence[Any]) -> LayerAssignment:
     """Stack :class:`~implicit_geometry_kernel.structure.LayerExtent` layers on each element.
 
-    An extent covers an element when the centroid's ``(t, z)`` on the element's
-    partition lies in it. The covering extents are ordered by ``position``
-    (innermost first, ties in the order given). Rib and tip-closure elements,
-    which have no ``(t, z)``, are never covered. Node positions never change.
+    An extent with ``mesh_lines="all"`` covers an element when the centroid's
+    ``(t, z)`` on the element's partition lies in it. An extent with
+    ``mesh_lines="span"`` covers the share of the element's width in ``t``
+    that its window overlaps (averaged over the element's two station rows;
+    span ends are stations, so in ``z`` an element is in or out), and the
+    element carries the layer's thickness times that share: the element's
+    areal mass and membrane stiffness then match a mesh with a line at the
+    edge, without the line (decision 0031). The covering extents are ordered
+    by ``position`` (innermost first, ties in the order given). Rib and
+    tip-closure elements, which have no ``(t, z)``, are never covered. Metric
+    :class:`~implicit_geometry_kernel.structure.Inset` ends are resolved at the
+    mesh's stations. Node positions never change.
 
     Raises
     ------
@@ -752,7 +804,7 @@ def assign_layer_extents(mesh, geo, extents: Sequence[Any]) -> LayerAssignment:
         If :func:`~implicit_geometry_kernel.structure.check_layer_extents`
         finds a problem, or a layer thickness is negative.
     """
-    extents = list(extents)
+    extents = list(resolve_insets(extents, geo, _mesh_stations(mesh)))
     # The checks of ``structure.check_layer_extents``, inline: ``mesh`` does not import ``structure``.
     problems: list[str] = []
     seen: set = set()
@@ -767,10 +819,11 @@ def assign_layer_extents(mesh, geo, extents: Sequence[Any]) -> LayerAssignment:
     n = len(mesh.elements)
     layers: list[tuple[str, ...]] = [()] * n
     thick: list[tuple[float, ...]] = [()] * n
+    shares: list[tuple[float, ...]] = [()] * n
     covered = np.zeros(n, bool)
     straddles = np.zeros(n, bool)
     if not extents:
-        return LayerAssignment(tuple(layers), tuple(thick), covered, straddles)
+        return LayerAssignment(tuple(layers), tuple(thick), covered, straddles, tuple(shares))
     order = sorted(range(len(extents)), key=lambda k: (extents[k].position, k))
     by_host: dict = {}
     for k in order:
@@ -782,21 +835,39 @@ def assign_layer_extents(mesh, geo, extents: Sequence[Any]) -> LayerAssignment:
         on_host = by_host.get(part)
         if not on_host or not np.isfinite(t[i]):
             continue
-        hit = [e for e in on_host if bool(e.contains(t[i], z[i]))]
-        if hit:
-            ts = tuple(float(e.thickness_at(t[i], z[i])) for e in hit)
-            if min(ts) < 0.0:
-                raise ValueError(f"layer extent {hit[ts.index(min(ts))].name!r} has a negative thickness")
-            layers[i] = tuple(e.layer for e in hit)
-            thick[i] = ts
-            covered[i] = True
         conn = list(mesh.elements[i])
         nt = np.array([_node_t_on(geo, cache, part, nodes[j]) for j in conn])
         nz = nodes[conn, 2]
         ok = np.isfinite(nt)
+        keys, ts, ss = [], [], []
+        for e in on_host:
+            if getattr(e, "mesh_lines", "all") == "span":
+                share = _covered_share(e, nt[ok], nz[ok], float(z[i])) if ok.sum() >= 2 else float(e.contains(t[i], z[i]))
+            else:
+                share = 1.0 if bool(e.contains(t[i], z[i])) else 0.0
+            if share <= 1e-9:
+                continue
+            th = float(e.thickness_at(t[i], z[i])) if bool(e.contains(t[i], z[i])) else _thickness_inside(e, t[i], z[i])
+            if th < 0.0:
+                raise ValueError(f"layer extent {e.name!r} has a negative thickness")
+            keys.append(e.layer)
+            ts.append(th * share)
+            ss.append(share)
+        if keys:
+            layers[i], thick[i], shares[i] = tuple(keys), tuple(ts), tuple(ss)
+            covered[i] = True
         if ok.sum() >= 2:
-            straddles[i] = any(_strictly_both_sides(e, nt[ok], nz[ok]) for e in on_host)
-    return LayerAssignment(tuple(layers), tuple(thick), covered, straddles)
+            straddles[i] = any(_strictly_both_sides(e, nt[ok], nz[ok]) for e in on_host
+                               if getattr(e, "mesh_lines", "all") == "all")
+    return LayerAssignment(tuple(layers), tuple(thick), covered, straddles, tuple(shares))
+
+
+def _thickness_inside(extent, t: float, z: float) -> float:
+    """An extent's thickness at the nearest point of its window to ``(t, z)``."""
+    zr = extent.z_range
+    zc = min(max(z, zr[0]), zr[1]) if zr is not None else z
+    t0, t1 = extent.t_window(zc)
+    return float(extent.thickness_at(min(max(t, float(t0)), float(t1)), zc))
 
 
 def apply_layer_extents(mesh, geo, extents: Sequence[Any]):
@@ -808,7 +879,8 @@ def apply_layer_extents(mesh, geo, extents: Sequence[Any]):
     the mesh has it. Mesh lines at the extents' edges come from passing the
     same extents as ``sub_partitions`` to the partition mesher; a mesh built
     without them may have elements that straddle an edge
-    (:attr:`LayerAssignment.straddles`).
+    (:attr:`LayerAssignment.straddles`). An extent with ``mesh_lines="span"``
+    adds each layer it crosses at its covered share (decision 0031).
     """
     from dataclasses import replace
 

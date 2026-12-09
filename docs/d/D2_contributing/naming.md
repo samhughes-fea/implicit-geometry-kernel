@@ -18,8 +18,8 @@ existing name that breaks one is renamed through a deprecation
   `pitch_axis` everywhere, as on `Station` (maintainer, 2026-12-03). The older
   argument names `BladeGeometry(pivot_fraction=)` and
   `apply_spar_cap_runout(pitch_fraction=)` were deprecated in 0.9.7 and removed
-  in 0.9.8. The rest were renamed in 0.9.8 and keep their old names with a
-  warning until 0.9.9: `SectionSpec.pivot_fraction`,
+  in 0.9.8. The rest were renamed in 0.9.8, warned for one release and were
+  removed in 0.9.9: `SectionSpec.pivot_fraction`,
   `SectionSample.pivot_fraction`, the `pivot_fraction` arguments in
   `frames.geometry`, `section.midlines.export` and `plotting`,
   `frames.PIVOT_FRACTION_DEFAULT` (now `PITCH_AXIS_DEFAULT`) and

@@ -9,8 +9,18 @@ two differ by several percent of chord.
 
 Here each arc is measured on the section the blade actually has at that span (its
 interpolated airfoil, unit chord), so a point at ``nd_arc = s`` is the OML point at that
-arc length and its chord fraction is that point's ``x``. A blunt trailing edge's closing
-segment is not part of the arc. Webs become two-foot webs (the line through the OML
+arc length and its chord fraction is that point's ``x``.
+
+Files measure the arc in one of two ways on a blunt trailing edge
+(``ARC_CONVENTIONS``, decision 0033): ``"surface"`` runs along the two
+surfaces only, so the base is not part of the arc (the older WISDEM files);
+``"with_base"`` is windIO 2's own definition, where the arc "starts and ends at
+the mid-point of the trailing edge" of an open trailing edge, so each half of
+the base is part of it. Every function here takes ``arc_convention`` and
+defaults to ``"surface"``; :func:`detect_arc_convention` reads which one a file
+uses from the widths it gives in metres.
+
+Webs become two-foot webs (the line through the OML
 points at their two arcs) and each side's spar cap keeps its own chord window, which
 ``BladeGeometry`` takes as ``web_positions`` pairs and ``cap_windows`` per side.
 
@@ -21,6 +31,7 @@ layout is not used.
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass
 from typing import Any
 
 import numpy as np
@@ -28,6 +39,7 @@ import numpy as np
 from implicit_geometry_kernel.blade.windio_nd import (
     _anchors_by_name,
     _grid_to_z,
+    _nd_table,
     _web_start_end,
     _z_of_grid,
     resolve_nd_arc_table,
@@ -35,6 +47,15 @@ from implicit_geometry_kernel.blade.windio_nd import (
 )
 
 ArcMap = Callable[[float, float], tuple[float, str]]
+
+#: The two ways a file measures ``nd_arc`` on a blunt trailing edge (decision 0033).
+ARC_CONVENTIONS = ("surface", "with_base")
+
+
+def _check_convention(arc_convention: str) -> str:
+    if arc_convention not in ARC_CONVENTIONS:
+        raise ValueError(f"arc_convention must be one of {ARC_CONVENTIONS}, not {arc_convention!r}")
+    return arc_convention
 
 
 def _is_base_segment(a: np.ndarray, b: np.ndarray, c: np.ndarray) -> bool:
@@ -50,7 +71,8 @@ def _is_base_segment(a: np.ndarray, b: np.ndarray, c: np.ndarray) -> bool:
     return bool(turn > np.radians(20.0) and abs(last[1]) > abs(last[0]))
 
 
-def section_arc_loop(x: np.ndarray, upper: np.ndarray, lower: np.ndarray
+def section_arc_loop(x: np.ndarray, upper: np.ndarray, lower: np.ndarray, *,
+                     arc_convention: str = "surface",
                      ) -> tuple[np.ndarray, np.ndarray, int]:
     """The unit-chord OML as an open polyline TE (suction) -> LE -> TE (pressure).
 
@@ -62,33 +84,147 @@ def section_arc_loop(x: np.ndarray, upper: np.ndarray, lower: np.ndarray
     lists it (each surface runs on down the base to a common end point, a corner
     before the last segment) those two segments have no arc length: the arc is 0 all
     along the suction half of the base and 1 all along the pressure half.
+
+    With ``arc_convention="with_base"`` (windIO 2) the base is part of the arc: an
+    open base gets the mid-point of its two ends as the first and last point, so
+    the arc starts and ends there, and a listed base keeps its two segments' length.
+    On a closed sharp trailing edge the two conventions agree.
     """
+    with_base = _check_convention(arc_convention) == "with_base"
     x = np.asarray(x, float)
     su = np.column_stack([x[::-1], np.asarray(upper, float)[::-1]])
     pr = np.column_stack([x[1:], np.asarray(lower, float)[1:]])
     pts = np.vstack([su, pr])
+    i_le = len(x) - 1
+    if with_base and np.linalg.norm(pts[0] - pts[-1]) > 1e-9:
+        mid = 0.5 * (pts[0] + pts[-1])
+        pts = np.vstack([mid, pts, mid])
+        i_le += 1
     seg = np.linalg.norm(np.diff(pts, axis=0), axis=1)
-    if len(pts) >= 7 and np.linalg.norm(pts[0] - pts[-1]) <= 1e-9:
+    if not with_base and len(pts) >= 7 and np.linalg.norm(pts[0] - pts[-1]) <= 1e-9:
         if _is_base_segment(pts[2], pts[1], pts[0]):
             seg[0] = 0.0
         if _is_base_segment(pts[-3], pts[-2], pts[-1]):
             seg[-1] = 0.0
     cum = np.concatenate([[0.0], np.cumsum(seg)])
-    return pts, cum / cum[-1], len(x) - 1
+    return pts, cum / cum[-1], i_le
 
 
-def arc_point(x: np.ndarray, upper: np.ndarray, lower: np.ndarray, s: float
-              ) -> tuple[float, float, str]:
+def _arc_lengths(x: np.ndarray, upper: np.ndarray, lower: np.ndarray) -> tuple[float, float]:
+    """Unit-chord arc length of the section under each convention: ``(surface, with_base)``."""
+    lengths = []
+    for convention in ARC_CONVENTIONS:
+        pts, _arc, _ = section_arc_loop(x, upper, lower, arc_convention=convention)
+        seg = np.linalg.norm(np.diff(pts, axis=0), axis=1)
+        if convention == "surface" and len(pts) >= 7 and np.linalg.norm(pts[0] - pts[-1]) <= 1e-9:
+            if _is_base_segment(pts[2], pts[1], pts[0]):
+                seg[0] = 0.0
+            if _is_base_segment(pts[-3], pts[-2], pts[-1]):
+                seg[-1] = 0.0
+        lengths.append(float(seg.sum()))
+    return lengths[0], lengths[1]
+
+
+@dataclass(frozen=True)
+class ArcConventionEvidence:
+    """Which arc convention a windIO ``structure`` uses, and the evidence for it.
+
+    ``convention`` is one of ``ARC_CONVENTIONS``. ``detected`` is ``True``
+    when the file's metric widths decided it, ``False`` when there was no
+    evidence or it was ambiguous and ``convention`` is the default
+    (``"surface"``). ``samples`` holds one row per anchor and grid point used:
+    ``(anchor, z, width in metres, relative misfit under "surface", relative
+    misfit under "with_base")``, the misfit being how far the width over the
+    anchor's arc span is from the section's arc length in metres. ``reason`` says
+    in words what decided it.
+    """
+
+    convention: str
+    detected: bool
+    samples: tuple[tuple[str, float, float, float, float], ...]
+    reason: str
+
+
+def detect_arc_convention(structure: Mapping[str, Any], geo,
+                          z_of_s: np.ndarray | Sequence | None = None, *,
+                          min_base_share: float = 0.01,
+                          ratio: float = 3.0) -> ArcConventionEvidence:
+    """Which arc convention a windIO ``structure`` measures its arcs in (decision 0033).
+
+    Anchors that give a ``width`` in metres and both arc tables are the
+    evidence: at each of their grid points, the width over the arc span
+    (``end - start``) should equal the section's arc length in metres. Only
+    sections whose trailing-edge base is at least ``min_base_share`` of the
+    arc length count; elsewhere the two conventions agree. The convention whose
+    median misfit is at least ``ratio`` times smaller wins; with no evidence, or
+    none decisive, the answer is ``"surface"`` with ``detected=False``.
+
+    Parameters
+    ----------
+    structure:
+        The blade's windIO ``structure`` block.
+    geo:
+        A blade carrying the file's outer shape (``z`` in metres).
+    z_of_s:
+        The file's span grid to ``z`` table (``WindIOOuterShape.z_of_s``).
+    """
+    anchors = _anchors_by_name(structure)
+    z_table = None if z_of_s is None else np.asarray(z_of_s, float)
+    rows: list[tuple[str, float, float, float, float]] = []
+    for name, anchor in anchors.items():
+        width = anchor.get("width")
+        if width is None:
+            continue
+        start = resolve_nd_arc_table(anchor.get("start_nd_arc"), anchors)
+        end = resolve_nd_arc_table(anchor.get("end_nd_arc"), anchors)
+        if start is None or end is None:
+            continue
+        w_table = None if isinstance(width, (int, float)) else _nd_table(width)
+        if w_table is None and not isinstance(width, (int, float)):
+            continue
+        for g in np.unique(np.concatenate([start[0], end[0]])):
+            w = float(width) if w_table is None else float(np.interp(g, *w_table))
+            span = (float(np.interp(g, *end)) - float(np.interp(g, *start))) % 1.0
+            if w <= 0.0 or span <= 1e-6:
+                continue
+            z = _clip_z(float(_grid_to_z(np.asarray([g]), z_table)[0]), geo)
+            chord, _tw, _pa, _off, (x, upper, lower) = geo.interpolate(round(z, 9))
+            surface, with_base = _arc_lengths(np.asarray(x, float), np.asarray(upper, float),
+                                              np.asarray(lower, float))
+            if with_base - surface < min_base_share * surface:
+                continue
+            implied = w / span / float(chord)
+            rows.append((str(name), float(z), w, abs(implied - surface) / surface,
+                         abs(implied - with_base) / with_base))
+    if not rows:
+        return ArcConventionEvidence(
+            "surface", False, (),
+            "no anchor gives a width in metres at a section with a trailing-edge base; "
+            "the two conventions agree there or cannot be told apart")
+    misfit_surface = float(np.median([r[3] for r in rows]))
+    misfit_base = float(np.median([r[4] for r in rows]))
+    numbers = (f"median misfit {misfit_surface:.2%} along the surfaces, "
+               f"{misfit_base:.2%} with the base, over {len(rows)} samples")
+    if misfit_base * ratio <= misfit_surface:
+        return ArcConventionEvidence("with_base", True, tuple(rows), numbers)
+    if misfit_surface * ratio <= misfit_base:
+        return ArcConventionEvidence("surface", True, tuple(rows), numbers)
+    return ArcConventionEvidence("surface", False, tuple(rows), "not decisive: " + numbers)
+
+
+def arc_point(x: np.ndarray, upper: np.ndarray, lower: np.ndarray, s: float, *,
+              arc_convention: str = "surface") -> tuple[float, float, str]:
     """``(x, y, side)`` of the unit-chord OML point at arc fraction ``s``."""
-    pts, arc, i_le = section_arc_loop(x, upper, lower)
+    pts, arc, i_le = section_arc_loop(x, upper, lower, arc_convention=arc_convention)
     u = float(np.clip(s, 0.0, 1.0))
     px = float(np.interp(u, arc, pts[:, 0]))
     py = float(np.interp(u, arc, pts[:, 1]))
     return px, py, "suction" if u <= arc[i_le] else "pressure"
 
 
-def section_arc_map(geo) -> ArcMap:
+def section_arc_map(geo, *, arc_convention: str = "surface") -> ArcMap:
     """``f(z, s) -> (chord fraction, side)`` of arc fraction ``s`` on ``geo``'s section."""
+    _check_convention(arc_convention)
     cache: dict[float, tuple[np.ndarray, np.ndarray, np.ndarray]] = {}
 
     def at(z: float, s: float) -> tuple[float, str]:
@@ -97,7 +233,7 @@ def section_arc_map(geo) -> ArcMap:
             *_, (x, upper, lower) = geo.interpolate(key)
             cache[key] = (np.asarray(x, float), np.asarray(upper, float),
                           np.asarray(lower, float))
-        px, _py, side = arc_point(*cache[key], s)
+        px, _py, side = arc_point(*cache[key], s, arc_convention=arc_convention)
         return px, side
 
     return at
@@ -120,6 +256,7 @@ WebSeries = tuple[str, np.ndarray, np.ndarray, "tuple[float, float] | None"]
 
 def web_feet_series_from_windio_structure(structure: Mapping[str, Any], geo,
                                           z_of_s: np.ndarray | Sequence | None = None,
+                                          *, arc_convention: str = "surface",
                                           ) -> list[WebSeries] | None:
     """Per web, in file order: ``(name, z, feet, window)``.
 
@@ -132,7 +269,7 @@ def web_feet_series_from_windio_structure(structure: Mapping[str, Any], geo,
     if not webs:
         return None
     anchors = _anchors_by_name(structure)
-    arc = section_arc_map(geo)
+    arc = section_arc_map(geo, arc_convention=arc_convention)
     z_table = None if z_of_s is None else np.asarray(z_of_s, float)
     series: list[WebSeries] = []
     for j, web in enumerate(webs):
@@ -183,6 +320,7 @@ def _web_midpoint(arc, geo, z_table, start, end) -> Callable[[float], float]:
 
 def web_midpoint_laws_from_windio_structure(structure: Mapping[str, Any], geo,
                                             z_of_s: np.ndarray | Sequence | None = None,
+                                          *, arc_convention: str = "surface",
                                             ) -> list[tuple[str, Callable[[float], float], "tuple[float, float] | None"]] | None:
     """One ``(name, f(z) -> chord fraction, window)`` per web, file order.
 
@@ -194,7 +332,7 @@ def web_midpoint_laws_from_windio_structure(structure: Mapping[str, Any], geo,
     if not webs:
         return None
     anchors = _anchors_by_name(structure)
-    arc = section_arc_map(geo)
+    arc = section_arc_map(geo, arc_convention=arc_convention)
     z_table = None if z_of_s is None else np.asarray(z_of_s, float)
     laws = []
     for j, web in enumerate(webs):
@@ -215,6 +353,7 @@ def web_midpoint_laws_from_windio_structure(structure: Mapping[str, Any], geo,
 
 def web_feet_fn_from_windio_structure(structure: Mapping[str, Any], geo,
                                       z_of_s: np.ndarray | Sequence | None = None,
+                                          *, arc_convention: str = "surface",
                                       ) -> Callable[[float], tuple[tuple[float, float], ...]] | None:
     """``f(z) ->`` the ``(suction, pressure)`` chord fractions of each web live at z,
     LE to TE (``BladeGeometry(web_positions=...)``).
@@ -223,12 +362,13 @@ def web_feet_fn_from_windio_structure(structure: Mapping[str, Any], geo,
     them) and placed on the section at z, so the feet are the outer-surface points at
     those arcs at every z, not only at the grid points: a chord fraction interpolated
     between grid points is off by millimetres where the section changes between them."""
-    laws = web_midpoint_laws_from_windio_structure(structure, geo, z_of_s)
+    laws = web_midpoint_laws_from_windio_structure(structure, geo, z_of_s,
+                                                   arc_convention=arc_convention)
     if laws is None:
         return None
     # recover the two feet, not only the midpoint, with the same placement
     anchors = _anchors_by_name(structure)
-    arc = section_arc_map(geo)
+    arc = section_arc_map(geo, arc_convention=arc_convention)
     z_table = None if z_of_s is None else np.asarray(z_of_s, float)
     webs = [w for w in (structure.get("webs") or ()) if isinstance(w, Mapping)]
     rows = []
@@ -286,15 +426,16 @@ def cap_side_series_from_windio_structure(structure: Mapping[str, Any], geo,
                                           z_of_s: np.ndarray | Sequence | None = None,
                                           *,
                                           cap_id=None,
+                                          arc_convention: str = "surface",
                                           ) -> list[CapSeries]:
     """Per spar-cap layer (by name, as :func:`windio.cap_window_table_from_windio_structure`):
     ``(side, z, rows)`` with ``rows`` the ``(lo, hi)`` chord fractions of the layer's arcs
     placed on ``geo``'s section at each grid point. A band that wraps the leading edge
     is not a spar cap and is left out."""
     anchors = _anchors_by_name(structure)
-    arc = section_arc_map(geo)
+    arc = section_arc_map(geo, arc_convention=arc_convention)
     z_table = None if z_of_s is None else np.asarray(z_of_s, float)
-    feet_fn = web_feet_fn_from_windio_structure(structure, geo, z_of_s) if cap_id == "between_webs" else None
+    feet_fn = web_feet_fn_from_windio_structure(structure, geo, z_of_s, arc_convention=arc_convention) if cap_id == "between_webs" else None
     out: list[CapSeries] = []
     for layer in structure.get("layers") or ():
         if not isinstance(layer, Mapping):
@@ -346,20 +487,22 @@ def cap_side_windows_fn_from_windio_structure(
     structure: Mapping[str, Any], geo, z_of_s: np.ndarray | Sequence | None = None,
     *,
     cap_id=None,
+    arc_convention: str = "surface",
 ) -> Callable[[float], dict[str, tuple[float, float]] | None] | None:
     """``f(z) -> {"suction": (lo, hi), "pressure": (lo, hi)}`` (``BladeGeometry
     (cap_windows=...)``): each side's cap window, the union of that side's cap layers
     live at z, their arcs interpolated to z and placed on the section at z (as
     :func:`web_feet_fn_from_windio_structure`); ``None`` where a side has none, and
     ``None`` overall when the file has no caps on both sides."""
-    series = cap_side_series_from_windio_structure(structure, geo, z_of_s, cap_id=cap_id)
+    series = cap_side_series_from_windio_structure(structure, geo, z_of_s, cap_id=cap_id,
+                                                   arc_convention=arc_convention)
     if not {s for s, *_ in series} >= {"suction", "pressure"}:
         return None
     anchors = _anchors_by_name(structure)
-    arc = section_arc_map(geo)
+    arc = section_arc_map(geo, arc_convention=arc_convention)
     z_table = None if z_of_s is None else np.asarray(z_of_s, float)
     rows = []
-    feet_fn = web_feet_fn_from_windio_structure(structure, geo, z_of_s) if cap_id == "between_webs" else None
+    feet_fn = web_feet_fn_from_windio_structure(structure, geo, z_of_s, arc_convention=arc_convention) if cap_id == "between_webs" else None
     for layer in structure.get("layers") or ():
         if not isinstance(layer, Mapping):
             continue
@@ -414,10 +557,12 @@ def cap_union_table_from_windio_structure(
     structure: Mapping[str, Any], geo, z_of_s: np.ndarray | Sequence | None = None,
     *,
     cap_id=None,
+    arc_convention: str = "surface",
 ) -> tuple[np.ndarray, np.ndarray] | None:
     """``(z, values)``, values ``(n, 2)``: the union of both sides' cap windows at each
     cap grid point where both sides have a cap (the wall-region graph's cap anchors)."""
-    series = cap_side_series_from_windio_structure(structure, geo, z_of_s, cap_id=cap_id)
+    series = cap_side_series_from_windio_structure(structure, geo, z_of_s, cap_id=cap_id,
+                                                   arc_convention=arc_convention)
     if not series:
         return None
     zs = np.unique(np.concatenate([z for _s, z, _r in series]))
@@ -437,7 +582,10 @@ def cap_union_table_from_windio_structure(
 
 
 __all__ = [
+    "ARC_CONVENTIONS",
+    "ArcConventionEvidence",
     "arc_point",
+    "detect_arc_convention",
     "cap_side_series_from_windio_structure",
     "cap_side_windows_fn_from_windio_structure",
     "cap_union_table_from_windio_structure",

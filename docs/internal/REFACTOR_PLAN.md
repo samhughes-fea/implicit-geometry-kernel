@@ -137,10 +137,10 @@ One canonical blade behind two doors (readers and authored inputs), eight rules
 
 | Id | What | State |
 |----|------|-------|
-| F0 | Decision 0033 | Done (this PR) |
+| F0 | Decision 0033 | Done (#234) |
 | F1 | Trailing-edge chain: TE3 (#211), amendment 1 (#231), TE4, TE5 | TE3 and amendment 1 in review; TE4, TE5 to do |
 | F2 | Open fixes: cap slivers (#227), C2 reference-axis offsets (#220) | In review |
-| F3 | Import report and windIO arc convention: detect from metric evidence, place under it, report it (#232) | To do |
+| F3 | Import report and windIO arc convention: detect from metric evidence, place under it, report it (#232) | Done (#235) |
 | F4 | Feasibility margins as an interface; a mesh bay that would fold is refined or refused | To do |
 | F5 | Reference-blade acceptance suite: per published blade, expected import report, section values against published ones, mesh invariants; reads the private checkout, skips without it | To do |
 | F6 | Topology signature: whether two blades share partitions, crossings and counts | To do |

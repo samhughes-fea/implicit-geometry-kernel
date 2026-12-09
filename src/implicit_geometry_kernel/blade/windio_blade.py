@@ -22,6 +22,14 @@ towards the pressure side. ``BladeGeometry`` takes it with ``twist_sense="nose_d
 Only windIO 2.x is read. A 1.x file (``outer_shape_bem``) is refused with a message;
 convert it with windIO's own converter first. A file that names an aerofoil without
 coordinates is refused too: the reader never invents a section.
+
+Conventions (decision 0033). The reader converts what files do differently at the
+door and says so in :func:`windio_import_report`: which way the file measures
+``nd_arc`` on a blunt trailing edge (``"surface"`` or windIO 2's ``"with_base"``,
+detected from the anchor widths it gives in metres), each aerofoil's point order,
+whether its ``x`` spans the chord (an aerofoil cut short of ``x = 1`` is stretched
+to the unit chord), and how its trailing edge is given (closed, open, or with the
+base listed as points).
 """
 
 from __future__ import annotations
@@ -237,6 +245,146 @@ def read_windio_outer_shape(source: str | Path | Mapping[str, Any]) -> WindIOOut
         z_of_s=z_of_s)
 
 
+# ----------------------------------------------------------------------------- import report
+
+@dataclass(frozen=True)
+class AirfoilImportNote:
+    """How one aerofoil of a windIO file is given, as the reader found it.
+
+    ``point_order`` is ``"suction_first"`` (windIO's own order: trailing edge,
+    suction side, leading edge, pressure side) or ``"pressure_first"``; the reader
+    takes either. ``x_range`` is the file's smallest and largest ``x``;
+    ``rescaled`` is ``True`` when that is not ``(0, 1)`` and the section is
+    stretched to the unit chord. ``trailing_edge`` is ``"closed"`` (the two ends
+    meet), ``"open"`` (they are ``te_gap`` apart, chord fractions) or ``"listed"``
+    (the ends meet, but the last segment on a side runs down a base: a blunt
+    trailing edge whose base is given as points, so the end-point gap understates
+    it).
+    """
+
+    name: str
+    point_order: str
+    x_range: tuple[float, float]
+    rescaled: bool
+    trailing_edge: str
+    te_gap: float
+
+
+@dataclass(frozen=True)
+class WindIOImportReport:
+    """What the windIO reader converted, and why (decision 0033, rule 2).
+
+    ``arc`` is the arc convention the reader uses for this file and its evidence
+    (:class:`~implicit_geometry_kernel.blade.windio_arc.ArcConventionEvidence`).
+    ``airfoils`` has one note per aerofoil the outer shape uses, file order.
+    :meth:`notes` gives one plain line per thing the reader changed or a person
+    should know.
+    """
+
+    name: str
+    version: str
+    arc: Any
+    airfoils: tuple[AirfoilImportNote, ...]
+
+    def notes(self) -> tuple[str, ...]:
+        """One line for each convention converted or worth knowing; empty when none."""
+        out = []
+        how = "detected from the anchor widths" if self.arc.detected else "the default"
+        out.append(f"nd_arc measured {'with the trailing-edge base' if self.arc.convention == 'with_base' else 'along the surfaces only'} ({how}; {self.arc.reason})")
+        for a in self.airfoils:
+            if a.point_order == "pressure_first":
+                out.append(f"{a.name}: points run pressure side first; read in that order")
+            if a.rescaled:
+                out.append(f"{a.name}: x runs {a.x_range[0]:.5g} to {a.x_range[1]:.5g}; stretched to the unit chord")
+            if a.trailing_edge == "listed":
+                out.append(f"{a.name}: trailing-edge base given as points; its end-point gap understates it")
+        return tuple(out)
+
+
+def _is_listed_base(p: np.ndarray, first: bool) -> bool:
+    from implicit_geometry_kernel.blade.windio_arc import _is_base_segment
+
+    if len(p) < 4:
+        return False
+    a, b, c = (p[2], p[1], p[0]) if first else (p[-3], p[-2], p[-1])
+    return _is_base_segment(a, b, c)
+
+
+def _airfoil_note(name: str, x: np.ndarray, y: np.ndarray) -> AirfoilImportNote:
+    p = np.column_stack([x, y])
+    te = 0.5 * (p[0] + p[-1])
+    le = int(np.argmax(np.linalg.norm(p - te, axis=1)))
+    first_mean = float(np.mean(p[: le + 1, 1]))
+    second_mean = float(np.mean(p[le:, 1]))
+    order = "suction_first" if first_mean >= second_mean else "pressure_first"
+    x0, x1 = float(np.min(x)), float(np.max(x))
+    gap = float(np.linalg.norm(p[0] - p[-1]))
+    if gap > 1e-9:
+        kind = "open"
+    elif _is_listed_base(p, True) or _is_listed_base(p, False):
+        kind = "listed"
+    else:
+        kind = "closed"
+    rescaled = abs(x0) > 1e-3 or abs(x1 - 1.0) > 1e-3
+    return AirfoilImportNote(name, order, (x0, x1), rescaled, kind, gap)
+
+
+def windio_import_report(source: str | Path | Mapping[str, Any], *,
+                         arc_convention: str = "auto") -> WindIOImportReport:
+    """What :func:`blade_from_windio` converts in this file, and why (decision 0033).
+
+    Parameters
+    ----------
+    source
+        A path to a windIO YAML file, or the loaded document.
+    arc_convention
+        ``"auto"`` (default) detects it from the file
+        (:func:`~implicit_geometry_kernel.blade.detect_arc_convention`);
+        ``"surface"`` or ``"with_base"`` force it, and the report says so.
+    """
+    from implicit_geometry_kernel.blade.windio_arc import ArcConventionEvidence
+
+    doc = read_windio_document(source)
+    shape = read_windio_outer_shape(doc)
+    structure = _blade(doc).get("structure") or {}
+    if arc_convention == "auto":
+        arc = _detect(structure, shape)
+    else:
+        from implicit_geometry_kernel.blade.windio_arc import _check_convention
+
+        arc = ArcConventionEvidence(_check_convention(arc_convention), False, (),
+                                    "set by the caller")
+    entries = {str(a.get("name")): a for a in doc.get("airfoils") or []}
+    used = dict.fromkeys(str(r["name"]) for r in _blade(doc)["outer_shape"].get("airfoils") or [])
+    notes = []
+    for name in used:
+        coords = (entries.get(name) or {}).get("coordinates") or {}
+        notes.append(_airfoil_note(name, np.asarray(coords["x"], float), np.asarray(coords["y"], float)))
+    return WindIOImportReport(shape.name, shape.version, arc, tuple(notes))
+
+
+def _oml_blade(shape: WindIOOuterShape):
+    from implicit_geometry_kernel.blade.loft import BladeGeometry
+
+    return BladeGeometry(shape.stations, "0A-LC-0R", SKIN_FLOOR, **shape.span_tables(),
+                         twist_sense="nose_down")
+
+
+def _detect(structure: Mapping[str, Any], shape: WindIOOuterShape, oml=None):
+    from implicit_geometry_kernel.blade.windio_arc import detect_arc_convention
+
+    return detect_arc_convention(structure, oml if oml is not None else _oml_blade(shape),
+                                 shape.z_of_s)
+
+
+def _resolve_convention(arc_convention: str, structure, shape, oml) -> str:
+    if arc_convention == "auto":
+        return _detect(structure, shape, oml).convention
+    from implicit_geometry_kernel.blade.windio_arc import _check_convention
+
+    return _check_convention(arc_convention)
+
+
 # ----------------------------------------------------------------------------- gauges
 def _sum_tables(tables: list[Mapping[str, Any]]) -> dict[str, np.ndarray] | None:
     if not tables:
@@ -338,8 +486,14 @@ def _layout_from_structure(structure: Mapping[str, Any]):
 
 
 # ----------------------------------------------------------------------------- blade
-def blade_from_windio(source: str | Path | Mapping[str, Any], *, concept=None, **kwargs):
-    """A ``BladeGeometry`` from a windIO 2.x file (see :meth:`BladeGeometry.from_windio`)."""
+def blade_from_windio(source: str | Path | Mapping[str, Any], *, concept=None,
+                      arc_convention: str = "auto", **kwargs):
+    """A ``BladeGeometry`` from a windIO 2.x file (see :meth:`BladeGeometry.from_windio`).
+
+    ``arc_convention`` is how the file's ``nd_arc`` is measured on a blunt trailing
+    edge: ``"auto"`` (default) detects it from the file's anchor widths, as
+    :func:`windio_import_report` reports; ``"surface"`` or ``"with_base"`` force it.
+    """
     from implicit_geometry_kernel.blade.loft import BladeGeometry
     from implicit_geometry_kernel.blade.topology import WallRegionGraph
     from implicit_geometry_kernel.blade.windio import transverse_members_from_windio
@@ -358,14 +512,17 @@ def blade_from_windio(source: str | Path | Mapping[str, Any], *, concept=None, *
         skin = common.pop("skin_thickness")
         return BladeGeometry.from_concept(concept, shape.stations, skin, **common)
     # the outer shape alone, on which the file's arcs are placed (web feet, cap edges)
-    oml = BladeGeometry(shape.stations, "0A-LC-0R", SKIN_FLOOR, **shape.span_tables(),
-                        twist_sense="nose_down")
+    oml = _oml_blade(shape)
     z_of_s = shape.z_of_s
+    conv = _resolve_convention(arc_convention, structure, shape, oml)
     built: dict[str, Any] = {
         **common,
-        "web_positions": web_feet_fn_from_windio_structure(structure, oml, z_of_s),
-        "cap_windows": cap_side_windows_fn_from_windio_structure(structure, oml, z_of_s),
-        "region_graph": WallRegionGraph.from_windio_structure(structure, z_of_s, geo=oml),
+        "web_positions": web_feet_fn_from_windio_structure(structure, oml, z_of_s,
+                                                           arc_convention=conv),
+        "cap_windows": cap_side_windows_fn_from_windio_structure(structure, oml, z_of_s,
+                                                                 arc_convention=conv),
+        "region_graph": WallRegionGraph.from_windio_structure(structure, z_of_s, geo=oml,
+                                                              arc_convention=conv),
         "transverse": transverse_members_from_windio(structure, z_of_s),
     }
     built.update(kwargs)
@@ -374,26 +531,33 @@ def blade_from_windio(source: str | Path | Mapping[str, Any], *, concept=None, *
     return BladeGeometry(shape.stations, layout, skin, **built)
 
 
-def layer_extents_from_windio(source: str | Path | Mapping[str, Any], geo, *, zs=None):
+def layer_extents_from_windio(source: str | Path | Mapping[str, Any], geo, *, zs=None,
+                              arc_convention: str = "auto"):
     """The file's skin and cap layers placed on ``geo`` as layer extents, and the layers skipped.
 
     See ``implicit_geometry_kernel.blade.windio_layers.windio_layer_extents``;
-    ``geo`` is usually ``blade_from_windio(source)``.
+    ``geo`` is usually ``blade_from_windio(source)``. ``arc_convention`` as
+    :func:`blade_from_windio`.
     """
     from implicit_geometry_kernel.blade.windio_layers import windio_layer_extents
 
     doc = read_windio_document(source)
     shape = read_windio_outer_shape(doc)
-    return windio_layer_extents(_blade(doc).get("structure") or {}, geo, shape.z_of_s, zs=zs)
+    structure = _blade(doc).get("structure") or {}
+    conv = _resolve_convention(arc_convention, structure, shape, None)
+    return windio_layer_extents(structure, geo, shape.z_of_s, zs=zs, arc_convention=conv)
 
 
 __all__ = [
     "WINDIO_MAJOR_VERSIONS",
+    "AirfoilImportNote",
+    "WindIOImportReport",
     "WindIOOuterShape",
     "blade_from_windio",
     "layer_extents_from_windio",
     "read_windio_document",
     "read_windio_outer_shape",
     "windio_gauges",
+    "windio_import_report",
     "windio_version",
 ]

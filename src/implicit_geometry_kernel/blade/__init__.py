@@ -74,11 +74,19 @@ from implicit_geometry_kernel.blade.topology import (
     wall_meta_from_cut,
     zone_region_graphs,
 )
+from implicit_geometry_kernel.blade.windio_arc import (
+    ARC_CONVENTIONS,
+    ArcConventionEvidence,
+    detect_arc_convention,
+)
 from implicit_geometry_kernel.blade.windio_blade import (
+    AirfoilImportNote,
+    WindIOImportReport,
     WindIOOuterShape,
     blade_from_windio,
     layer_extents_from_windio,
     read_windio_outer_shape,
+    windio_import_report,
 )
 from implicit_geometry_kernel.blade.windio_layers import windio_layer_extents
 from implicit_geometry_kernel.blade.windio import (
@@ -183,6 +191,12 @@ __all__ = [
     "read_planform_csv",
     "write_windio",
     "WindIOOuterShape",
+    "windio_import_report",
+    "detect_arc_convention",
+    "WindIOImportReport",
+    "ArcConventionEvidence",
+    "AirfoilImportNote",
+    "ARC_CONVENTIONS",
     "blade_from_windio",
     "layer_extents_from_windio",
     "windio_layer_extents",

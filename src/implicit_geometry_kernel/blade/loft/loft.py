@@ -528,7 +528,8 @@ class BladeGeometry(LoftCutMixin, LoftFieldsMixin, LoftLayoutMixin):
         return cls(stations, layout, skin_thickness, **compiled)
 
     @classmethod
-    def from_windio(cls, source, *, concept=None, **kwargs) -> "BladeGeometry":
+    def from_windio(cls, source, *, concept=None, arc_convention: str = "auto",
+                    **kwargs) -> "BladeGeometry":
         """Build a blade from a windIO 2.x file or loaded document (decision 0027).
 
         The outer shape (stations, chord, twist, pitch axis, prebend and sweep) is the
@@ -550,6 +551,12 @@ class BladeGeometry(LoftCutMixin, LoftFieldsMixin, LoftLayoutMixin):
             loaded document as a mapping.
         concept
             Optional ``BladeConcept`` to use instead of the file's structure.
+        arc_convention
+            How the file measures ``nd_arc`` on a blunt trailing edge (decision 0033):
+            ``"auto"`` (default) detects it from the file's anchor widths in metres,
+            ``"surface"`` (along the two surfaces only) or ``"with_base"`` (windIO 2:
+            the base is part of the arc) force it. ``blade.windio_import_report``
+            says which was used and why.
         **kwargs
             ``BladeGeometry`` arguments that replace the ones read from the file.
 
@@ -567,7 +574,7 @@ class BladeGeometry(LoftCutMixin, LoftFieldsMixin, LoftLayoutMixin):
 
         if cls is not BladeGeometry:  # pragma: no cover - subclasses build their own
             raise TypeError("from_windio builds a BladeGeometry")
-        return blade_from_windio(source, concept=concept, **kwargs)
+        return blade_from_windio(source, concept=concept, arc_convention=arc_convention, **kwargs)
 
     @property
     def concept(self):

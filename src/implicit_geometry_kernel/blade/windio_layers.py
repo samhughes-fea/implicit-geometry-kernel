@@ -31,11 +31,22 @@ from implicit_geometry_kernel.structure.layer_extent import LayerExtent
 _MIN_DT = 1e-4
 
 
-def _oml_arc(geo, z: float) -> tuple[np.ndarray, np.ndarray]:
-    """OML points ``(x, y)`` at ``z`` and their arc fraction, trailing edge, suction side, leading edge, pressure side."""
+def _oml_arc(geo, z: float, arc_convention: str = "surface") -> tuple[np.ndarray, np.ndarray]:
+    """OML points ``(x, y)`` at ``z`` and their arc fraction, trailing edge, suction side, leading edge, pressure side.
+
+    With ``arc_convention="with_base"`` an open trailing edge's base is part of the
+    arc: the mid-point of its two corners is the first and last point (decision 0033).
+    """
     p = np.asarray(geo.oml_polyline(float(z)), float)[:, :2]
     if len(p) > 2 and np.allclose(p[0], p[-1]):
         p = p[:-1]
+    if arc_convention == "with_base":
+        chord, *_rest, (_x, upper, lower) = geo.interpolate(float(z))
+        if abs(float(upper[-1]) - float(lower[-1])) * float(chord) > 1e-9:
+            mid = 0.5 * (p[0] + p[-1])
+            p = np.vstack([mid, p, mid])
+    elif arc_convention != "surface":
+        raise ValueError(f"arc_convention must be 'surface' or 'with_base', not {arc_convention!r}")
     seg = np.linalg.norm(np.diff(p, axis=0), axis=1)
     arc = np.concatenate([[0.0], np.cumsum(seg)])
     return p, arc / arc[-1]
@@ -59,9 +70,10 @@ def _run_t(points: np.ndarray) -> np.ndarray:
     return t / t[-1] if t[-1] > 0.0 else t
 
 
-def _windows_on_loop(geo, z: float, s0: float, s1: float) -> dict[str, tuple[float, float]]:
+def _windows_on_loop(geo, z: float, s0: float, s1: float,
+                     arc_convention: str = "surface") -> dict[str, tuple[float, float]]:
     """``{partition: (t0, t1)}`` that the arc window ``[s0, s1]`` covers at ``z``."""
-    p, arc = _oml_arc(geo, z)
+    p, arc = _oml_arc(geo, z, arc_convention)
     out: dict[str, tuple[float, float]] = {}
     for run in geo.section_at(float(z)).shell_graph().loop:
         pts = np.asarray(run.points, float)[:, :2]
@@ -94,7 +106,8 @@ def _law(z: list[float], v: list[float]):
 
 
 def windio_layer_extents(structure: Mapping[str, Any], geo, z_of_s: np.ndarray | None = None, *,
-                         zs: Sequence[float] | None = None, outer_first: bool = True
+                         zs: Sequence[float] | None = None, outer_first: bool = True,
+                         arc_convention: str = "surface",
                          ) -> tuple[tuple[LayerExtent, ...], tuple[str, ...]]:
     """The skin and cap layers of a windIO ``structure`` as layer extents on ``geo``'s loop partitions.
 
@@ -117,6 +130,11 @@ def windio_layer_extents(structure: Mapping[str, Any], geo, z_of_s: np.ndarray |
     outer_first:
         windIO lists a wall's layers from the outer mould line inwards; their stack
         position is the reverse (innermost lowest).
+    arc_convention:
+        How the file measures ``nd_arc`` on a blunt trailing edge: ``"surface"``
+        (along the two surfaces only, the default) or ``"with_base"`` (windIO 2:
+        the base is part of the arc). See
+        :func:`~implicit_geometry_kernel.blade.detect_arc_convention`.
     """
     layers = list(structure.get("layers") or [])
     anchors = _anchors_by_name(structure)
@@ -144,7 +162,7 @@ def windio_layer_extents(structure: Mapping[str, Any], geo, z_of_s: np.ndarray |
             s1 = float(np.interp(z, _grid_to_z(end[0], z_of_s), end[1]))
             windows = (((s0, s1),) if s0 < s1 else ((s0, 1.0), (0.0, s1)))
             for a, b in windows:
-                for host, (t0, t1) in _windows_on_loop(geo, z, a, b).items():
+                for host, (t0, t1) in _windows_on_loop(geo, z, a, b, arc_convention).items():
                     per_host.setdefault(host, []).append((z, t0, t1, th))
         position = float(n - idx) if outer_first else float(idx)
         placed = False

@@ -70,6 +70,7 @@ Deviations are stated per entry.
 | [SG-039](#sg-039) | The cap run-out gate keeps a 2 mm void where the clamp keeps max(1 mm, 0.15 d), and its `h_local` is undefined | **Fixed** (#124) |
 | [SG-040](#sg-040) | Web anchors are resolved at the given skin but built at the floored skin; a skin under 1.25 mm raises | **Fixed** (#124) |
 | [SG-041](#sg-041) | The run-out gate tests a fixed band at 0.5c and pads at 0.04c, not the band and pads the build uses | **Fixed** (#124) |
+| [SG-043](#sg-043) | A spar cap's bond spills 0.52 mm onto the skin panel past the aft web foot | **Open** (#242) |
 
 ## Standing invariant (established 2026-08-30)
 
@@ -2114,3 +2115,53 @@ while deriving R10 ((R10.14)).
 thickness, or the pitch axis from the new `pitch_fraction` argument; without it that
 band is still tested at 0.5c, with a `DeprecationWarning`). `apply_spar_cap_runout` gains `pitch_fraction` and `pad_half_width`
 (default 0.04c, the builder's default). Tests in `tests/section/test_spar_cap_runout.py`.
+
+## SG-043
+
+**A spar cap's bond spills 0.52 mm onto the skin panel past the aft web foot**
+
+**Status:** Open (#242)
+**Area:** `section/junctions/cap_skin_bonds.py` `_bond_one_cap`, `bond_caps_to_skin`
+
+### Symptom
+On `2D-F-LC-0R` (NACA 0024, chord 1 m, pitch axis 0.3, skin 0.5 mm, caps 8 mm,
+webs 2 mm at 0.18 and 0.48, cut at z = 3 m) each spar cap is bonded to two skin
+panels at 81 and 161 aerofoil points: `bay_0` over 300.86 mm and
+`skin_<side>_surface:trailing_edge` over 0.522 mm (3 points). At 41 points only
+`bay_0` is a host. The cap ends on the aft web's line (x = 180 mm), but the
+perpendicular foot of that end on the sloped skin lands 0.52 mm aft of the web foot,
+on the next panel. At 41 points the foot falls within `_PAIR_MERGE_FRACTION` of the
+web-foot vertex and is paired with it, so whether the spill appears depends on the
+aerofoil discretisation.
+
+### Evidence
+Found in the cap-skin bonding deprecation review (2026-12-08), re-measured on main
+8a20590 (0.9.9). The script in #242 prints `list(cap.bonds)` at 41 and 81 points.
+Host points of the spilled bond: x = 180.52, 180.34 and 180.00 mm on the trailing-edge
+skin, paired with cap points at x = 180.00, 179.84 and 179.50 mm.
+
+### Root cause
+`_chain` joins every skin arc of the cap's surface into one polyline, and
+`_bond_one_cap` projects each cap vertex onto that chain with no bound at the web
+feet. A cap that ends at a web projects past the web foot wherever the skin slopes:
+the offset is about the cap-to-skin distance (half cap plus half skin, 4.25 mm here)
+times the skin slope.
+
+### Impact
+- The spilled feet are inserted as vertices on the trailing-edge skin within 0.52 mm
+  of the web foot: more short segments, as in SG-042.
+- `SectionWall.bonds` lists the trailing-edge panel as a host. A consumer that takes
+  the cap's extent from its bonds extends the cap 0.52 mm past the web foot.
+- The shell graph and mesh are not affected: `blade/shell_graph_build._mid_surface`
+  drops a bond shorter than the cap thickness on a non-primary host, which hides the
+  spill rather than preventing it. Golden numbers are not affected.
+
+### Fix
+None yet. Under decisions 0004 and 0016 the cap's footprint ends at the web foot.
+Planned with the cap-footprint windows that replace the bond pass (deprecation
+review of cap-skin bonding); until then the bond could be clipped to the cap's own
+panel.
+
+### Verification
+To add with the fix: a test that the cap's footprint has one host panel at 41, 81
+and 161 points.

@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Bug log: SG-043 (open), a spar cap's bond spills 0.52 mm onto the skin panel past the aft web foot at 81 and 161 aerofoil points (#242) (#229).
 - Decision 0032: solid geometry is exported only to benchmark the shell mesh, and Gmsh meshes it; the shell mesh and the reduced-order products stay the kernel's products (extends 0019). `SCOPE.md` and plan row L10 follow (#229).
 
 ## [0.9.9] - 2026-12-09

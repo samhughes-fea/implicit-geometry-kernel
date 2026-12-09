@@ -97,6 +97,7 @@ entries are from a retired repo-root log.
 | [BG-071](#bg-071) | windIO twist placed nose up, mirrored | **Fixed** |
 | [BG-072](#bg-072) | Reference-axis curvature jagged: PCHIP offsets are only C1 | **Fixed** |
 | [BG-080](#bg-080) | windIO webs and caps on a blunt trailing edge land up to 1 m off when the file's arcs include the base | **Fixed** |
+| [BG-081](#bg-081) | A medial blunt face lower than the two skins but taller than one is counted twice (closure skin plus bond) | **Fixed** |
 | [BG-082](#bg-082) | Trailing-edge figures smeared between the root cylinder and the aerofoil | **Open** |
 | [BG-083](#bg-083) | Spar cap thickness varies across the cap but is held per span only | **Open** |
 | [BG-084](#bg-084) | Transition bands meshed with triangles | **Open** |
@@ -1828,6 +1829,28 @@ aerofoil's point order, x range and trailing edge (decision 0033, rule 2). Files
 measure the surface only build as before. Test:
 `tests/blade/test_windio_arc_convention.py::test_web_feet_land_where_a_with_base_file_means_them_bg080`.
 **Fixed.**
+## BG-081
+
+**Symptom.** On a `trailing_edge="medial"` section whose blunt face is taller than
+one skin but lower than the two together, the shell is stiffer than the exact solid:
+on a NACA 2424 with a 40 mm face at 2 m chord, 20 mm to 30 mm skins gave +1.8 % to
++2.5 % edgewise EI and up to +0.9 % EA, where the pinch was within 0.1 %.
+
+**Evidence.** The TE5 V check (thin-wall moments of the shell graph against the
+outer mould line minus its inward offset). Below 16 mm (a closure) and in sharp
+sections the medial shell is within 0.1 %.
+
+**Root cause.** Decision 0030 point 5 made the face a bond as soon as the two stacks
+meet before it (`H_F <= D_F`). The skins' mid ring still had an aft segment there:
+the suction skin run kept it, ending at the pressure-side ring corner, and the bond
+was added from that corner as well, so the face was counted twice.
+
+**Fix.** Decision 0030, amendment 2: the margin (R6.20) is `H_F - D_F / 2`, so a
+face stays a closure until the mid ring pinches to a vertex. Now within 0.1 % up to
+25 mm and within 0.8 % at the changeover. Test:
+`tests/blade/test_trailing_edge_v_check.py::test_a_blunt_face_taller_than_one_skin_is_a_closure_and_matches_the_solid_bg081`.
+**Fixed.**
+
 ## BG-082
 
 **Symptom.** The trailing-edge area in CSG mesh figures shows smeared / noisy quadtree rendering on stations between the cylindrical root and the sharp/truncated TE. On IEA 3.4 MW, stations 02-04 (z = 4.2 m, 8.4 m, 12.6 m) show jagged TE walls and property occupancy artifacts in `csg_mesh/*.png`, while station 01 (cylinder) and stations 06+ (clean two-vertex truncation) render cleanly. The mid-surface nodes (`mid-surface nodes (h)` panel) show irregular spacing near the TE on affected stations.
@@ -2137,4 +2160,3 @@ These are explicit arc positions, not parametric rules. Cross-section figures sh
 **Fix path.**
 1. Update closeup generation to use actual z-bounds
 2. Regenerate closeup figures
-

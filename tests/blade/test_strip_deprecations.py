@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+import contextlib
+import importlib
+
 import pytest
 
-from implicit_geometry_kernel import Airfoil, BladeGeometry, Station
+from implicit_geometry_kernel import Airfoil, BladeGeometry, Station, rib_face_polygons
 
 
 def _geo():
@@ -46,15 +49,12 @@ def test_blade_write_mid_surfaces_warns_once(tmp_path):
     ],
 )
 def test_strip_function_warns_before_it_runs(module, name):
-    import importlib
-
     fn = getattr(importlib.import_module(module), name)
     assert "goes in 0.9.11" in (fn.__doc__ or "").replace("Goes", "goes")
     with pytest.warns(DeprecationWarning, match=rf"{name} is deprecated.*goes in 0.9.11"):
-        try:
+        # called without arguments: the warning comes before the missing-argument error
+        with contextlib.suppress(TypeError):
             fn()
-        except TypeError:
-            pass
 
 
 @pytest.mark.parametrize(
@@ -66,18 +66,13 @@ def test_strip_function_warns_before_it_runs(module, name):
     ],
 )
 def test_strip_class_warns_when_built(module, name):
-    import importlib
-
     cls = getattr(importlib.import_module(module), name)
     with pytest.warns(DeprecationWarning, match=rf"{name} is deprecated.*goes in 0.9.11"):
-        try:
+        # built without fields: the warning comes before the missing-field error
+        with contextlib.suppress(TypeError):
             cls()
-        except TypeError:
-            pass
 
 
 def test_rib_face_polygons_root_export_warns():
-    import implicit_geometry_kernel as k
-
     with pytest.warns(DeprecationWarning, match="rib_face_polygons is deprecated"):
-        k.rib_face_polygons(_geo(), n_chord=8)
+        rib_face_polygons(_geo(), n_chord=8)

@@ -8,6 +8,14 @@ from implicit_geometry_kernel.blade.concepts import (
     write_windio,
 )
 from implicit_geometry_kernel.blade.cut import CellPolygon, SectionCut, SectionWall
+from implicit_geometry_kernel.blade.feasibility import (
+    FeasibilityMargin,
+    FeasibilityMargins,
+    check_feasible,
+    feasibility_along_span,
+    feasibility_margins,
+    inscribed_radius,
+)
 from implicit_geometry_kernel.blade.geometric import GeometricIntegrals, geometric_integrals
 from implicit_geometry_kernel.blade.outline import OmlArea, chord_point, oml_area
 from implicit_geometry_kernel.blade.trailing_edge import (
@@ -216,6 +224,12 @@ __all__ = [
     "geometric_integrals",
     "OmlArea",
     "chord_point",
+    "FeasibilityMargin",
+    "FeasibilityMargins",
+    "check_feasible",
+    "feasibility_along_span",
+    "feasibility_margins",
+    "inscribed_radius",
     "TrailingEdgeMeasures",
     "trailing_edge_crossings",
     "trailing_edge_measures",

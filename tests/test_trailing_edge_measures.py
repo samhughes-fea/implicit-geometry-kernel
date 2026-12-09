@@ -167,16 +167,108 @@ def test_sharp_station_gets_a_bond_branch_to_the_trailing_edge():
     assert aft.any() and np.all(d[aft] >= 0.5 * g.loop[0].thickness - 1e-12)
 
 
-def test_medial_blades_are_not_meshed_until_te3():
-    from implicit_geometry_kernel.mesh.shell.shell_mesh import shell_mesh
-
-    with pytest.raises(NotImplementedError, match="TE3"):
-        shell_mesh(_medial_blade(trailing_edge="medial"), h=0.5)
-
-
 def test_bad_trailing_edge_options_are_refused():
     with pytest.raises(ValueError, match="trailing_edge"):
         _medial_blade(trailing_edge="round")
     geo = _medial_blade(trailing_edge="medial", trailing_edge_depth=(0.01, 0.02, 0.03))
     with pytest.raises(ValueError, match="trailing_edge_depth"):
         geo.section_at(5.0)
+
+
+# --- no structure thinner than two plies (decision 0030, amendment 1) ------------------
+
+@pytest.mark.parametrize("half_angle_deg", [3.0, 10.0])
+def test_wedge_bond_stops_where_the_section_is_two_plies_thick(half_angle_deg):
+    # h = 2 (c - x) tan a falls to t_min a distance t_min / (2 tan a) ahead of the point
+    a, t, t_min = np.radians(half_angle_deg), 0.01, 0.002
+    x = np.linspace(0.0, 1.0, 2001)
+    y = (1.0 - x) * np.tan(a)
+    m = trailing_edge_measures_of_surfaces(x, y, x, -y, chord=1.0, t_suction=t, t_pressure=t,
+                                           min_thickness=t_min)
+    assert m.bond and m.truncated and m.min_thickness == t_min
+    assert m.truncation_point[0] == pytest.approx(1.0 - t_min / (2.0 * np.tan(a)), abs=1e-6)
+    assert m.bond_points[-1] == pytest.approx(m.truncation_point, abs=1e-12)
+    assert m.bond_thickness[-1] == pytest.approx(t_min)
+    assert np.all(m.bond_thickness >= t_min - 1e-12)
+    # the meeting point does not move; the bond is shorter by the cut
+    full = trailing_edge_measures_of_surfaces(x, y, x, -y, chord=1.0, t_suction=t, t_pressure=t)
+    assert m.meet_point == pytest.approx(full.meet_point)
+    assert m.bond_length == pytest.approx(full.bond_length - t_min / (2.0 * np.tan(a)), abs=1e-6)
+    assert not full.truncated and full.bond_thickness[-1] == pytest.approx(0.0, abs=1e-12)
+
+
+def test_face_lower_than_two_plies_is_no_closure_and_is_truncated():
+    # 1.5 mm face on a 1 m chord: a closure with thin stacks, but under 2 t_ply = 2 mm
+    af = Airfoil.naca4("2418").with_te_thickness(0.0015, spacing="cosine")
+    open_face = _of(af, 1.0, 0.0002, 0.0002)
+    assert open_face.closure
+    m = _of(af, 1.0, 0.0002, 0.0002, min_thickness=0.002)
+    assert m.bond and not m.closure and m.truncated
+    # the stacks reach the face, so the structure ends on the face itself, as a flat
+    # edge with no closure partition: the face is too low for one
+    assert m.truncation_point[0] == pytest.approx(m.te_point[0], abs=1e-3)
+    assert m.bond_length < 1e-3
+
+
+def test_faces_and_bonds_thicker_than_two_plies_are_unchanged():
+    flat = Airfoil.naca4("2418").with_te_thickness(0.05, spacing="cosine")
+    a, b = _of(flat, 5.5, 0.02, 0.02, min_thickness=0.002), _of(flat, 5.5, 0.02, 0.02)
+    assert a.closure and b.closure and a.margin == b.margin and not a.truncated
+    thin = Airfoil.naca4("2418").with_te_thickness(0.003, spacing="cosine")  # 12 mm face
+    m = _of(thin, 4.0, 0.02, 0.02, min_thickness=0.002)
+    assert m.bond and not m.truncated
+    assert m.bond_points[-1] == pytest.approx(m.te_point, abs=1e-12)
+    with pytest.raises(ValueError, match="min_thickness"):
+        _of(thin, 4.0, 0.02, 0.02, min_thickness=-1.0)
+
+
+def _sharp_medial_blade(**kw):
+    stations = [Station(0.0, 2.0, Airfoil.naca4("2424"), pitch_axis=0.3),
+                Station(10.0, 1.0, Airfoil.naca4("2418"), pitch_axis=0.3)]
+    return BladeGeometry(stations, "2D-F-LC-0R", 0.004, spar_cap_thickness=0.01,
+                         shear_web_thickness=0.005, web_positions=(0.2, 0.5), pitch_axis=0.3,
+                         trailing_edge="medial", **kw)
+
+
+def test_structure_ends_two_plies_ahead_of_a_sharp_oml():
+    geo = _sharp_medial_blade()
+    assert geo.trailing_edge_ply_thickness == pytest.approx(1e-3)
+    m = trailing_edge_measures(geo, 5.0)
+    assert m.min_thickness == pytest.approx(2e-3) and m.truncated
+    # the OML is not cut: its trailing edge is still the aerofoil's point
+    oml = np.asarray(geo.oml_polyline(5.0))[:, :2]
+    to_point = _sharp_medial_blade(trailing_edge_ply_thickness=0.0)
+    assert np.allclose(oml, np.asarray(to_point.oml_polyline(5.0))[:, :2])
+    assert not trailing_edge_measures(to_point, 5.0).truncated
+    # the bond branch ends on the truncation line, a flat edge 2 t_ply high
+    b = [r for r in geo.section_at(5.0).shell_graph().branches if r.name == "trailing_edge_bond"][0]
+    # chord-normal thickness at the cut: 2 t_ply / cos(camber slope), a few degrees here
+    assert b.node_thickness_m[-1] == pytest.approx(2e-3, rel=1e-2)
+    assert min(b.node_thickness_m) >= 2e-3 - 1e-12
+    b0 = [r for r in to_point.section_at(5.0).shell_graph().branches if r.name == "trailing_edge_bond"][0]
+    assert b0.node_thickness_m[-1] == pytest.approx(0.0, abs=1e-9)
+    tip = np.asarray(b.points)[-1, :2]
+    assert np.linalg.norm(oml[0] - tip) > 2e-3  # oml[0] is the sharp point
+    thick = _sharp_medial_blade(trailing_edge_ply_thickness=2e-3)
+    assert trailing_edge_measures(thick, 5.0).bond_length < m.bond_length
+    with pytest.raises(ValueError, match="trailing_edge_ply_thickness"):
+        _sharp_medial_blade(trailing_edge_ply_thickness=-1e-3)
+
+
+def test_cut_is_normal_to_the_camber_line_and_two_plies_long():
+    af = Airfoil.naca4("4418")  # cambered: the cut tilts away from the chord normal
+    m = _of(af, 1.0, 0.004, 0.004, min_thickness=0.002)
+    (xu, yu), (xl, yl) = m.truncation_ends
+    cut = np.array([xu - xl, yu - yl])
+    assert np.linalg.norm(cut) == pytest.approx(0.002, rel=1e-6)
+    x0 = m.truncation_point[0]
+    xs = np.array([x0 - 1e-5, x0 + 1e-5])
+    ym = 0.5 * (af.surface("upper", xs) + af.surface("lower", xs))
+    tangent = np.array([xs[1] - xs[0], ym[1] - ym[0]])
+    assert abs(cut @ tangent) / (np.linalg.norm(cut) * np.linalg.norm(tangent)) < 1e-3
+    assert abs(cut[0]) > 1e-5  # not the chord normal
+    # the cut passes through the bond's last point, between the two surfaces
+    p = np.asarray(m.truncation_point)
+    assert np.allclose(m.bond_points[-1], p)
+    d = p - np.array([xl, yl])
+    assert cut[0] * d[1] - cut[1] * d[0] == pytest.approx(0.0, abs=1e-9)

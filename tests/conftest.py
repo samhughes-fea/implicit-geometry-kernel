@@ -36,6 +36,9 @@ SLOW = {
     "tests/test_shell_topology.py::test_09_te_chatter_and_tip_span",
     "tests/test_shell_topology.py::test_09_te_wrap_held_without_flicker",
     "tests/test_shell_topology.py::test_catalogue_2df_te_trace_is_smooth",
+    "tests/test_trailing_edge_mesh.py::test_medial_blades_pass_the_gate",
+    "tests/test_trailing_edge_mesh.py::test_fuzz_medial_regimes_pass_the_gate",
+    "tests/test_trailing_edge_mesh.py::test_shell_mesh_takes_medial_blades_to_the_partition_mesher",
 }
 
 

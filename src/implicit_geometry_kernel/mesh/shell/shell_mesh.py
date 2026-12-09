@@ -33,7 +33,7 @@ __all__ = [
     "shell_mesh",
 ]
 
-SURFACES = ("skin", "web", "rib", "tip_closure", "stringer")
+SURFACES = ("skin", "web", "rib", "tip_closure", "stringer", "trailing_edge_bond")
 
 
 def shell_mesh(geo, *, h: float, zs: Sequence[float] | None = None,

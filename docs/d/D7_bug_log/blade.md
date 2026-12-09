@@ -96,6 +96,7 @@ entries are from a retired repo-root log.
 | [BG-070](#bg-070) | A per-web `shear_web_thickness` raises where a web is outside its span window | **Fixed** |
 | [BG-071](#bg-071) | windIO twist placed nose up, mirrored | **Fixed** |
 | [BG-072](#bg-072) | Reference-axis curvature jagged: PCHIP offsets are only C1 | **Fixed** |
+| [BG-080](#bg-080) | windIO webs and caps on a blunt trailing edge land up to 1 m off when the file's arcs include the base | **Fixed** |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
 cylinder cluster, pressure-skin holes, ParaView RGB, IEA 15 wrap, IEA 3.4
@@ -1788,4 +1789,34 @@ IEA 15 MW the axis moves by at most 0.28 mm and the curvature jumps fall to
 round-off. Tests: `tests/blade/test_axis_spline.py`
 (`test_windio_style_offsets_build_spline_laws_and_the_curvature_is_continuous`
 fails without the fix; the spline is checked against SciPy's not-a-knot spline).
+
+## BG-080
+
+**Symptom.** On a windIO 2 blade whose arcs include the trailing-edge base, webs and
+caps read by `BladeGeometry.from_windio` land off their planes wherever the trailing
+edge is open. The error is the base length times $(s-0.5)$, so it is largest near the
+trailing edge: on the IEA 22 MW blade at 80 % flatback the suction foot of the first
+web sits at arc 0.316 where the web plane crosses the skin at 0.404, 0.3 m to 1.0 m
+along the surface.
+
+**Evidence.** windIO 2 measures `nd_arc` from the mid-point of the trailing edge on
+an open section, so the base halves count. The IEA 22 MW file follows it: its anchor
+widths divided by the arc length agree with the length with the base to 0.1 % to
+0.6 %, and with the surface-only length 12 % to 14 % off. The IEA 15 MW and 10 MW files
+measure the surface only (their widths fit that length). Placing the IEA 22 MW webs
+with the base counted puts the feet on the web planes to 0.002.
+
+**Root cause.** `windio_arc.section_arc_loop` had one convention: surface only, with
+a listed base segment given zero length. Decision 0027 did not name the windIO 2 rule
+for an open trailing edge.
+
+**Fix.** Two conventions, `arc_convention="surface"` or `"with_base"`, on every
+windIO arc helper, `windio_layer_extents`, the region graph and
+`BladeGeometry.from_windio`. The reader's default `"auto"` takes the convention the
+file's anchor widths fit (`detect_arc_convention`), and falls back to `"surface"`,
+saying so, where the file gives no evidence (no widths, or no open trailing edge).
+`windio_import_report` records the convention and how it was chosen, with each
+aerofoil's point order, x range and trailing edge (decision 0033, rule 2). Files that
+measure the surface only build as before. Test:
+`tests/blade/test_windio_arc_convention.py::test_web_feet_land_where_a_with_base_file_means_them_bg080`.
 **Fixed.**

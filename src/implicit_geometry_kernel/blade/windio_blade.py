@@ -443,19 +443,75 @@ def _gauge_law(table: dict[str, np.ndarray] | None, z_of_s: np.ndarray, floor: f
     return gauge
 
 
-def windio_gauges(structure: Mapping[str, Any], z_of_s: np.ndarray) -> dict[str, Any]:
+def _whole_loop_table(layer: Mapping[str, Any], anchors: Mapping[str, Any]) -> dict[str, np.ndarray] | None:
+    """The layer's thickness where its arcs cover the whole loop (start 0, end 1), else 0."""
+    from implicit_geometry_kernel.blade.windio_nd import resolve_nd_arc_table
+
+    start = resolve_nd_arc_table(layer.get("start_nd_arc"), anchors)
+    end = resolve_nd_arc_table(layer.get("end_nd_arc"), anchors)
+    if start is None or end is None:
+        return None
+    grid, values = _curve(layer["thickness"])
+    covers = (np.interp(grid, *start) <= 1e-6) & (np.interp(grid, *end) >= 1.0 - 1e-6)
+    if not covers.any():
+        return None
+    return {"grid": grid, "values": np.where(covers, values, 0.0)}
+
+
+def _skin_table(layers: list[Mapping[str, Any]], structure: Mapping[str, Any], skin_id,
+                cap_names: frozenset[str]) -> dict[str, np.ndarray] | None:
+    if skin_id is None:
+        return _layer_gauge(layers, _is_skin_layer)
+    if isinstance(skin_id, str):
+        if skin_id != "whole_loop":
+            raise ValueError(f"skin_id must be None, 'whole_loop' or a list of layer names; got {skin_id!r}")
+        from implicit_geometry_kernel.blade.windio_nd import _anchors_by_name
+
+        anchors = _anchors_by_name(structure)
+        tables = [_whole_loop_table(layer, anchors) for layer in layers
+                  if not layer.get("web") and not _is_core(str(layer.get("name", "")))
+                  and str(layer.get("name", "")) not in cap_names]
+        return _sum_tables([t for t in tables if t is not None])
+    names = {str(item) for item in skin_id}
+    return _layer_gauge(layers, lambda name: name in names)
+
+
+def _cap_table(layers: list[Mapping[str, Any]],
+               cap_sides: Mapping[str, str] | None) -> dict[str, np.ndarray] | None:
+    if cap_sides is None:
+        return _layer_gauge(layers, _is_cap_layer)
+    per_side = [t for t in (_layer_gauge(layers, lambda name, side=side: cap_sides.get(name) == side)
+                            for side in ("suction", "pressure")) if t is not None]
+    if not per_side:
+        return None
+    grid = np.unique(np.concatenate([t["grid"] for t in per_side]))
+    stacked = np.column_stack([np.interp(grid, t["grid"], t["values"]) for t in per_side])
+    return {"grid": grid, "values": stacked.max(axis=1)}
+
+
+def windio_gauges(structure: Mapping[str, Any], z_of_s: np.ndarray, *, skin_id=None,
+                  cap_sides: Mapping[str, str] | None = None) -> dict[str, Any]:
     """Skin, spar-cap and shear-web thickness laws of ``z`` from a windIO ``structure``.
 
     Wall thickness is geometry here: it places each wall's mid-line. Core layers
-    (foam, balsa, filler) are left out. Skin layers are the non-web layers named
-    ``shell``, ``skin`` or ``triax``; cap layers those named ``spar_cap``; the web
-    gauge is the thickest web's layers summed. Missing walls take the floors
-    ``SKIN_FLOOR``, ``CAP_FLOOR`` and ``WEB_FLOOR``.
+    (foam, balsa, filler) are left out. By default skin layers are the non-web
+    layers named ``shell``, ``skin`` or ``triax``; cap layers those named
+    ``spar_cap``; the web gauge is the thickest web's layers summed. Missing walls
+    take the floors ``SKIN_FLOOR``, ``CAP_FLOOR`` and ``WEB_FLOOR``.
+
+    ``skin_id="whole_loop"`` takes the skin as every non-web, non-core, non-cap
+    layer where its arcs cover the whole loop (gelcoat, veils and linings included),
+    whatever its name; a sequence of layer names takes exactly those layers.
+    ``cap_sides`` (``{layer name: side}``, as
+    :func:`~implicit_geometry_kernel.blade.windio_arc.cap_layer_sides_from_windio_structure`
+    gives) takes the cap gauge as the thicker side's cap layers summed.
     """
     layers = list(structure.get("layers") or [])
+    cap_names = frozenset(cap_sides or ())
     return {
-        "skin_thickness": _gauge_law(_layer_gauge(layers, _is_skin_layer), z_of_s, SKIN_FLOOR),
-        "spar_cap_thickness": _gauge_law(_layer_gauge(layers, _is_cap_layer), z_of_s, CAP_FLOOR),
+        "skin_thickness": _gauge_law(_skin_table(layers, structure, skin_id, cap_names),
+                                     z_of_s, SKIN_FLOOR),
+        "spar_cap_thickness": _gauge_law(_cap_table(layers, cap_sides), z_of_s, CAP_FLOOR),
         "shear_web_thickness": _gauge_law(_web_gauge(layers), z_of_s, WEB_FLOOR),
     }
 
@@ -485,14 +541,45 @@ def _layout_from_structure(structure: Mapping[str, Any]):
                          cap_placement=cap, structural_family=family)
 
 
+def _layout_from_side_windows(structure: Mapping[str, Any], side_windows, union):
+    """As :func:`_layout_from_structure`, with the cap placement taken from the caps
+    ``cap_id`` chose: each side's window where both sides have a cap, at the middle
+    of the caps' span."""
+    from implicit_geometry_kernel.blade.windio import web_positions_from_windio_structure
+    from implicit_geometry_kernel.section.layout.cap_placement import CapPlacementRule
+    from implicit_geometry_kernel.section.layout.section_layout import SectionLayout
+
+    base = _layout_from_structure(structure)
+    if side_windows is None or union is None:
+        return base
+    zg = union[0]
+    at = side_windows(float(zg[len(zg) // 2]))
+    if not at or set(at) != {"suction", "pressure"}:
+        return base
+    webs = web_positions_from_windio_structure(structure) or ()
+    cap = CapPlacementRule.from_side_windows(at["suction"], at["pressure"])
+    return SectionLayout(web_chord_fracs=tuple(float(f) for f in webs), orientation="flapwise",
+                         cap_placement=cap, structural_family="B" if not webs else "D")
+
+
 # ----------------------------------------------------------------------------- blade
 def blade_from_windio(source: str | Path | Mapping[str, Any], *, concept=None,
-                      arc_convention: str = "auto", **kwargs):
+                      arc_convention: str = "auto", cap_id=None, skin_id=None, **kwargs):
     """A ``BladeGeometry`` from a windIO 2.x file (see :meth:`BladeGeometry.from_windio`).
 
     ``arc_convention`` is how the file's ``nd_arc`` is measured on a blunt trailing
     edge: ``"auto"`` (default) detects it from the file's anchor widths, as
     :func:`windio_import_report` reports; ``"surface"`` or ``"with_base"`` force it.
+
+    ``cap_id`` chooses the spar-cap layers, as
+    :func:`~implicit_geometry_kernel.blade.windio_arc.cap_side_series_from_windio_structure`
+    does: ``None`` (default) is the name rule; ``"between_webs"`` also keeps a
+    one-sided band between the outer web feet, for a file whose caps are not named
+    as caps; a sequence of names is an explicit list. Given, the same layers set
+    the cap gauge, the cap windows, the region graph and the layout's cap placement.
+    ``skin_id`` chooses the skin layers that set the skin gauge (see
+    :func:`windio_gauges`): ``None`` is the name rule, ``"whole_loop"`` every layer
+    that covers the whole loop.
     """
     from implicit_geometry_kernel.blade.loft import BladeGeometry
     from implicit_geometry_kernel.blade.topology import WallRegionGraph
@@ -502,31 +589,52 @@ def blade_from_windio(source: str | Path | Mapping[str, Any], *, concept=None,
         web_feet_fn_from_windio_structure,
     )
 
+    from implicit_geometry_kernel.blade.windio_arc import (
+        cap_layer_sides_from_windio_structure,
+        cap_union_table_from_windio_structure,
+    )
+
     doc = read_windio_document(source)
     shape = read_windio_outer_shape(doc)
     structure = _blade(doc).get("structure") or {}
+    oml = None
+    conv = None
+    cap_sides = None
+    if cap_id is not None and concept is None:
+        oml = _oml_blade(shape)
+        conv = _resolve_convention(arc_convention, structure, shape, oml)
+        cap_sides = cap_layer_sides_from_windio_structure(structure, oml, shape.z_of_s,
+                                                          cap_id=cap_id, arc_convention=conv)
     common: dict[str, Any] = {**shape.span_tables(), "twist_sense": "nose_down",
-                              **windio_gauges(structure, shape.z_of_s)}
+                              **windio_gauges(structure, shape.z_of_s, skin_id=skin_id,
+                                              cap_sides=cap_sides)}
     if concept is not None:
         common.update(kwargs)
         skin = common.pop("skin_thickness")
         return BladeGeometry.from_concept(concept, shape.stations, skin, **common)
     # the outer shape alone, on which the file's arcs are placed (web feet, cap edges)
-    oml = _oml_blade(shape)
+    if oml is None:
+        oml = _oml_blade(shape)
+        conv = _resolve_convention(arc_convention, structure, shape, oml)
     z_of_s = shape.z_of_s
-    conv = _resolve_convention(arc_convention, structure, shape, oml)
+    cap_windows = cap_side_windows_fn_from_windio_structure(structure, oml, z_of_s, cap_id=cap_id,
+                                                            arc_convention=conv)
     built: dict[str, Any] = {
         **common,
         "web_positions": web_feet_fn_from_windio_structure(structure, oml, z_of_s,
                                                            arc_convention=conv),
-        "cap_windows": cap_side_windows_fn_from_windio_structure(structure, oml, z_of_s,
-                                                                 arc_convention=conv),
+        "cap_windows": cap_windows,
         "region_graph": WallRegionGraph.from_windio_structure(structure, z_of_s, geo=oml,
-                                                              arc_convention=conv),
+                                                              arc_convention=conv, cap_id=cap_id),
         "transverse": transverse_members_from_windio(structure, z_of_s),
     }
     built.update(kwargs)
-    layout = built.pop("layout", None) or _layout_from_structure(structure)
+    layout = built.pop("layout", None)
+    if layout is None and cap_id is not None:
+        union = cap_union_table_from_windio_structure(structure, oml, z_of_s, cap_id=cap_id,
+                                                      arc_convention=conv)
+        layout = _layout_from_side_windows(structure, cap_windows, union)
+    layout = layout or _layout_from_structure(structure)
     skin = built.pop("skin_thickness")
     return BladeGeometry(shape.stations, layout, skin, **built)
 

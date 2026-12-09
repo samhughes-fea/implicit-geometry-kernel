@@ -72,7 +72,7 @@ def _cap_window_series(structure: Mapping[str, Any]) -> list[tuple[np.ndarray, f
     return out
 
 
-def _cap_layer_frac_tables(structure: Mapping[str, Any]) -> list[tuple[np.ndarray, np.ndarray, np.ndarray]]:
+def _cap_layer_frac_tables(structure: Mapping[str, Any], cap_id=None) -> list[tuple[np.ndarray, np.ndarray, np.ndarray]]:
     anchors = _anchors_by_name(structure)
     out: list[tuple[np.ndarray, np.ndarray, np.ndarray]] = []
     for layer in structure.get("layers") or ():
@@ -81,7 +81,10 @@ def _cap_layer_frac_tables(structure: Mapping[str, Any]) -> list[tuple[np.ndarra
         name = str(layer.get("name", "")).lower()
         if layer.get("web") not in (None, ""):
             continue
-        if not any(tag in name for tag in ("spar", "cap")):
+        if cap_id is not None:
+            if str(layer.get("name", "")) not in {str(item) for item in cap_id}:
+                continue
+        elif not any(tag in name for tag in ("spar", "cap")):
             continue
         start = resolve_nd_arc_table(layer.get("start_nd_arc"), anchors)
         end = resolve_nd_arc_table(layer.get("end_nd_arc"), anchors)
@@ -103,9 +106,14 @@ def _cap_layer_frac_tables(structure: Mapping[str, Any]) -> list[tuple[np.ndarra
 def cap_window_table_from_windio_structure(
     structure: Mapping[str, Any],
     z_of_s: np.ndarray | Sequence | None = None,
+    *,
+    cap_id=None,
 ) -> tuple[np.ndarray, np.ndarray] | None:
-    """Union chord window as ``(z, values)`` with ``values`` shape ``(n, 2)`` (lo, hi)."""
-    layers = _cap_layer_frac_tables(structure)
+    """Union chord window as ``(z, values)`` with ``values`` shape ``(n, 2)`` (lo, hi).
+
+    The cap layers are those whose name has ``spar`` or ``cap`` in it, or the names
+    in ``cap_id`` when it is given."""
+    layers = _cap_layer_frac_tables(structure, cap_id)
     if not layers:
         return None
     z_table = None if z_of_s is None else np.asarray(z_of_s, float)

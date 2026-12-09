@@ -52,6 +52,22 @@ from implicit_geometry_kernel.mesh.shell.types import ShellMesh
 #: How each mid-side node was placed (``QuadraticShellMesh.mid_method``).
 MID_METHODS = ("patch", "section", "plane")
 
+
+class FoldedElementsWarning(UserWarning):
+    """:func:`quadratic_shell_mesh` made curved elements that fold (decision 0033, rule 7).
+
+    Carries ``elements`` (their indices), ``bays`` and ``min_scaled_jacobian``, the
+    signed margin: the smallest scaled Jacobian of any curved element (at or below
+    0 where one folds). ``strict=True`` refuses such a mesh instead.
+    """
+
+    def __init__(self, message: str, *, elements: tuple[int, ...], bays: tuple[int, ...],
+                 min_scaled_jacobian: float) -> None:
+        super().__init__(message)
+        self.elements = elements
+        self.bays = bays
+        self.min_scaled_jacobian = min_scaled_jacobian
+
 _SHEETS = ("skin", "web", "stringer", "trailing_edge_bond")
 
 
@@ -528,8 +544,37 @@ def quadratic_shell_mesh(mesh: ShellMesh, geo, *, n_t: int = 33, tol: float = 1e
         from implicit_geometry_kernel.mesh.shell.invariants import assert_quadratic_shell_mesh
 
         return assert_quadratic_shell_mesh(curved)
+    _warn_on_folds(curved)
     return curved
 
 
-__all__ = ["MID_METHODS", "QuadraticShellMesh", "quad8_derivatives", "quadratic_shell_mesh",
+def _warn_on_folds(curved: QuadraticShellMesh) -> None:
+    """Warn, with the margin, where a curved element folds (rule 7: never hand one back silently)."""
+    import warnings
+
+    if not len(curved.elements):
+        return
+    scaled = scaled_jacobians(curved)
+    folded = np.flatnonzero(~(scaled > 0.0))
+    if not len(folded):
+        return
+    mesh = curved.linear
+    bays = tuple(sorted({int(mesh.bay[i]) for i in folded})) if len(getattr(mesh, "bay", ())) else ()
+    parts = sorted({str(mesh.partition[i]) for i in folded}) if len(getattr(mesh, "partition", ())) else []
+    worst = float(np.min(scaled[folded]))
+    hint = ""
+    if any("trailing_edge" in p for p in parts):
+        hint = (" On a blunt or flatback trailing edge this is the pinch; BladeGeometry(trailing_edge=\"medial\")"
+                " meshes it without folding (decision 0030).")
+    warnings.warn(
+        FoldedElementsWarning(
+            f"{len(folded)} curved elements fold (smallest scaled Jacobian {worst:.3g}) in bays {list(bays)}"
+            f" of {parts}; pass strict=True to refuse such a mesh.{hint}",
+            elements=tuple(int(i) for i in folded), bays=bays, min_scaled_jacobian=worst,
+        ),
+        stacklevel=3,
+    )
+
+
+__all__ = ["MID_METHODS", "FoldedElementsWarning", "QuadraticShellMesh", "quad8_derivatives", "quadratic_shell_mesh",
            "scaled_jacobians", "tri6_derivatives"]

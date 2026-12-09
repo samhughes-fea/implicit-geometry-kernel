@@ -25,6 +25,7 @@ from implicit_geometry_kernel.mesh.shell.invariants import (
 from implicit_geometry_kernel.mesh.shell.types import SKELETON_LINE_KINDS, SkeletonLine
 from implicit_geometry_kernel.mesh.shell.quadratic import (
     MID_METHODS,
+    FoldedElementsWarning,
     QuadraticShellMesh,
     quadratic_shell_mesh,
     scaled_jacobians,
@@ -32,6 +33,7 @@ from implicit_geometry_kernel.mesh.shell.quadratic import (
 
 __all__ = [
     "MID_METHODS",
+    "FoldedElementsWarning",
     "PartitionMeshError",
     "SECTION_CURVES",
     "UnderSampledSection",

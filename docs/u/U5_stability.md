@@ -45,6 +45,7 @@ bug-log entry.
 | Name | Use instead | Goes in |
 |------|-------------|---------|
 | `write_windio(geo)` without `version` (the windIO 1.x-style `outer_shape_bem` block) | pass `version="2.0"` for a windIO 2.0 document (the new default), or `version="1"` to keep the old block until it goes | default changes in 0.9.10, `"1"` goes then |
+| `BladeGeometry(...)` without `trailing_edge` (the pinch, [decision 0030](../decisions/0030-trailing-edge-treatment.md)) | pass `trailing_edge="medial"` (the new default), or `trailing_edge="pinch"` to keep today's mesh | default changes in 0.9.11 |
 
 A row stays until the release in "Goes in" removes it. Every deprecated path
 warns with a `DeprecationWarning` that names that release.

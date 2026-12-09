@@ -367,7 +367,7 @@ def _oml_blade(shape: WindIOOuterShape):
     from implicit_geometry_kernel.blade.loft import BladeGeometry
 
     return BladeGeometry(shape.stations, "0A-LC-0R", SKIN_FLOOR, **shape.span_tables(),
-                         twist_sense="nose_down")
+                         twist_sense="nose_down", trailing_edge="pinch")
 
 
 def _detect(structure: Mapping[str, Any], shape: WindIOOuterShape, oml=None):

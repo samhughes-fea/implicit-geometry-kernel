@@ -121,11 +121,11 @@ def write_mid_surfaces(mesh: ShellMesh, path, members: Iterable[str] | None = No
     The surfaces are the mesh itself (decision 0005), so what a CAD tool or
     viewer shows is what a solver meshes: skin and web quads, rib and tip
     closure triangles, with the region names of
-    :attr:`~implicit_geometry_kernel.mesh.shell.ShellMesh.name`. ``.obj`` writes
+    ``ShellMesh.name``. ``.obj`` writes
     one ``g`` group per region with quads kept; ``.stl`` one ``solid`` per
     region, quads split into two triangles; ``.step`` / ``.stp`` one shell of
     planar faces per region (warped quads as two triangles) and needs the
-    ``[cad]`` extra. ``members`` filters as in :func:`mid_surface_groups`.
+    ``[cad]`` extra. ``members`` filters as in ``mesh.export.mid_surface_groups``.
 
     Example::
 

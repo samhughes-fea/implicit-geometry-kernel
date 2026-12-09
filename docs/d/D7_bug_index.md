@@ -1,4 +1,4 @@
-# D7 · Bug and fix log
+﻿# D7 Â· Bug and fix log
 
 Every geometry defect found in the kernel is logged with its symptom, the evidence,
 the root cause, the fix and the test that keeps it fixed. Entries stay after they
@@ -48,3 +48,6 @@ fixed.
 4. **Cite the id** in the changelog line and in the test name.
 5. **Update R and V.** If the fix changes a formula, the R document changes in the
    same pull request; if it changes a measured error, so does the V row.
+
+
+

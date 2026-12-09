@@ -1790,3 +1790,309 @@ aerofoil's point order, x range and trailing edge (decision 0033, rule 2). Files
 measure the surface only build as before. Test:
 `tests/blade/test_windio_arc_convention.py::test_web_feet_land_where_a_with_base_file_means_them_bg080`.
 **Fixed.**
+## BG-072
+
+**Symptom.** The trailing-edge area in CSG mesh figures shows smeared / noisy quadtree rendering on stations between the cylindrical root and the sharp/truncated TE. On IEA 3.4 MW, stations 02-04 (z = 4.2 m, 8.4 m, 12.6 m) show jagged TE walls and property occupancy artifacts in `csg_mesh/*.png`, while station 01 (cylinder) and stations 06+ (clean two-vertex truncation) render cleanly. The mid-surface nodes (`mid-surface nodes (h)` panel) show irregular spacing near the TE on affected stations.
+
+**Evidence.** Regenerated figures for v0.9.8 (implicit-geometry-kernel#213, parent repo PR). Affected blades: IEA 3.4 MW, IEA 10 MW, IEA 15 MW, IEA 22 MW in the transition from cylindrical root (0-2% span) to airfoil sections with truncated or sharp TE. Symptom visible in `examples/blade/08_published_blades/figures/<blade>/csg_mesh/02.png` through `04.png`.
+
+**Root cause.** The `te_blunt` hysteresis logic in `blade.topology.map_walk.te_blunt_flags_for_cuts()` fails to converge cleanly in the transition zone. Four TE types exist in the kernel:
+1. **Cylindrical** - root cylinder, circular cross-section, no TE (z/L < 0.02 typically)
+2. **Blunt** - open TE with no vertex (skin walls separated by finite gap)
+3. **Truncated** - two-vertex TE (upper and lower TE corners distinct)
+4. **Sharp** - single-vertex TE (upper and lower corners coincide)
+
+The threshold `te_blunt_eps()` uses `2 t + 0.005 c` to decide blunt vs. sharp, but in the transition zone the opening crosses this threshold over several stations. The hysteresis (`hold_te_blunt`) keeps stations blunt once entered, but the underlying geometry oscillates between representations as the airfoil shape evolves from cylinder to foil. This causes:
+- Inconsistent loop partition topology between adjacent stations
+- Quadtree sampling artifacts where the SDF changes representation
+- Noisy wall occupancy and property CSG rendering
+
+**Fix.** Not yet traced. Likely requires:
+1. Smoother transition in `te_blunt_eps()` threshold function
+2. Earlier lock-in to blunt representation in the root transition zone
+3. Or: explicit handling of the cylindrical -> airfoil transition as a special case
+
+Workaround: None. Figures show the artifact but underlying geometry is usable for analysis.
+
+**Status.** Open. Logged 2026-12-07 during v0.9.8 figure regeneration.
+
+**Design requirement.** The TE taxonomy must be robust for both:
+1. **Parametric blade concepts** - user-defined planforms in optimization schemes, where chord, thickness, TE width and pitch axis may take arbitrary values (including unphysical combinations). The kernel must not crash, fold or produce artifacts for any parameter combination.
+2. **Reference geometries** - windIO blades whose airfoil families have native TE types (NACA 4-digit = sharp, NACA 6-digit = rounded, thick-root cylinders = blunt, truncated TE foils = two-vertex). The kernel must faithfully represent the source TE without imposing artificial truncation or vertex count.
+
+The current `te_blunt_eps` threshold and hysteresis logic was tuned for reference blades and fails in the cylindrical -> airfoil transition zone. A robust solution must handle both cases.
+
+
+## BG-073
+
+**Symptom.** Spar caps in reference blades (windIO files) often have thickness that varies both along the span $z$ (tapered caps) and along the contour $s$ (thicker in the middle, thinner at edges). The current `windio_layer_extents()` reader only supports thickness that varies with $z$ via `SpanLaw`, not the full $(t, z)$ variation that `ThicknessField` supports. On IEA 15 MW, IEA 22 MW and NREL 5 MW, the spar cap thickness is given as a table over both nondimensional arc position and span, but the reader collapses this to $z$-only variation.
+
+**Evidence.** windIO `structure.layers[]` entries for spar caps have `thickness` as a 2D table: `grid` and `values` where values may be a 2D array over `[nd_arc, span]`. Example: IEA 15 MW spar cap layers have thickness defined at multiple arc positions within the cap window, not a single value per span station. Current reader in `blade/windio_layers.py` line ~85:
+```python
+def _law(z: list[float], v: list[float]):
+    return float(v[0]) if np.allclose(v, v[0], rtol=0.0, atol=1e-12) else TableLaw(z, v)
+```
+This collapses the 2D table to 1D by taking the first arc position's values.
+
+**Root cause.** `windio_layer_extents()` was built for the simple case where each layer has uniform thickness across its $t$-window at each $z$ station. The `LayerExtent` class supports `ThicknessField` (full $(t, z)$ variation) but the windIO reader never creates them. Decision 0028 (layer extents) documented this as "geometry only" but did not address the full windIO thickness ontology.
+
+**Fix.** Not yet traced. Requires:
+1. Parse windIO 2D thickness tables into a `ThicknessField` subclass (e.g., `BilinearTableField(t_grid, z_grid, values_2d)`)
+2. Pass `ThicknessField` to `LayerExtent.thickness` instead of collapsing to `SpanLaw`
+3. Ensure `assign_layer_extents()` and `apply_layer_extents()` sample the field correctly at element centroids
+
+Workaround: None. Current figures and analysis use $z$-only thickness, which underestimates cap mass and stiffness gradients.
+
+**Status.** Open. Logged 2026-12-07 during v0.9.8 figure regeneration and reference blade review.
+
+**Design requirement.** Layer thickness representation must support:
+1. **Uniform** - constant thickness (simplest, fastest)
+2. **Span-tapered** - $h(z)$ only, via `SpanLaw` (common for skin panels)
+3. **Contour-tapered** - $h(t)$ only at fixed $z$ (rare, but occurs in some root transitions)
+4. **Bi-directional** - $h(t, z)$ via `ThicknessField` (spar caps, some core inserts)
+
+The kernel's `ThicknessField` ABC supports all four; the windIO reader currently only implements 1 and 2.
+
+
+## BG-074
+
+**Symptom.** Transition bands - the spanwise zones where properties change (spar cap runout, web start/end, root-to-airfoil blend, core inserts, ply drops) - are currently meshed with triangles by the polygon mesher rather than being represented as explicit geometric features with their own parameterization. On IEA 15 MW, the spar cap runout zone (approximately 2-4 m spanwise length where cap thickness tapers to zero) is meshed as a triangular fan zone rather than a structured transition band. Similarly, web feet transitions and root cylinder-to-airfoil blends use unstructured triangles.
+
+**Evidence.** Current mesh output shows:
+- Skin/web partitions: structured quad mesh (4-node elements)
+- Rib/tip zones: structured triangle fan mesh (polygon mesher)
+- **Transition bands**: unstructured triangles where thickness changes, property boundaries shift, or one region blends into another
+
+Visual inspection of `csg_mesh/*.png` figures shows triangle fans at:
+1. Spar cap ends (where cap thickness -> 0)
+2. Web feet (where web meets skin)
+3. Root transition (cylinder -> airfoil, typically 0-5% span)
+4. Core insert boundaries (where core thickness changes)
+
+Current implementation in `mesh/fill/rib_fill.py` and `mesh/fill/tip_fill.py` uses polygon mesher for these zones. Sub-partitions (`structure/subpartition.py`) define the bands but the mesher treats them as region boundaries requiring triangular fill.
+
+**Root cause.** The partition mesher was designed for:
+- Skin panels: quad mesh along span and chord
+- Webs: quad mesh along span and height
+- Ribs/tip: triangle fan mesh (transverse, closed polygons)
+
+Transition bands don't fit this taxonomy:
+- They're **spanwise** like skin/webs (not transverse like ribs)
+- They have **tapering properties** (thickness, eccentricity) like sub-partitions
+- But they require **mesh refinement** and **node alignment** across property boundaries
+
+The current workaround is to use the polygon mesher (designed for ribs/tip) to fill these zones with triangles, which:
+1. Loses the structured quad topology that shell elements prefer
+2. Introduces unnecessary nodes (triangle fans vs. graded quads)
+3. Makes property assignment ambiguous (which station's thickness applies?)
+
+**Fix.** Not yet traced. Requires:
+1. **TransitionBand** class: explicit representation of spanwise transition zones
+   - Host partition (which skin/web panel)
+   - Span window `(z0, z1)` where transition occurs
+   - Property laws: `thickness(t, z)`, `eccentricity(t, z)` across the band
+   - Node alignment rules: match adjacent quad mesh on all four edges
+2. **Graded quad mesh** for transitions: stretch quads along span to capture property gradients
+3. **Sub-partition integration**: transition bands are a special case of sub-partitions where properties vary in both `t` and `z`
+
+Related to:
+- BG-073 (spar cap thickness variation `h(t, z)`)
+- L5 (sub-partitions, decision 0016)
+- L6 (mesh lines at band edges)
+
+Workaround: None. Current triangular mesh is valid but suboptimal for shell element accuracy and property assignment.
+
+**Status.** Open. Logged 2026-12-07 during geometry resolution review.
+
+**Design requirement.** Transition bands must support:
+1. **Structured quad mesh** - preferred for shell elements, maintains element alignment with property gradients
+2. **Property gradients** - thickness, eccentricity, layer count varying across the band
+3. **Node matching** - mesh edges must align with adjacent quad panels (no hanging nodes)
+4. **Spanwise grading** - finer mesh where properties change rapidly, coarser where constant
+5. **Multiple transition types**:
+   - Cap runout (thickness -> 0)
+   - Web start/end (web appears/disappears)
+   - Root blend (cylinder -> airfoil)
+   - Core insert (core thickness step)
+   - Ply drop (layer count reduction)
+   - Bond flange (adhesive joint taper)
+
+Current sub-partition representation (`SubPartition`) captures the geometry but the mesher lacks a transition-band-specific strategy.
+
+
+## BG-075
+
+**Symptom.** Web-skin junctions are modelled as sharp kinks with no bond flange, fillet or adhesive representation. The `foot_sub_partitions()` function (decision 0016, L5 complete) can build sub-partitions for bond flanges, wedges and web feet, but these are **not integrated into the default section build** - callers must manually invoke `foot_sub_partitions()` and pass the result to the mesher. On IEA 15 MW and IEA 22 MW, the web foot appears as a sharp junction between web and skin panels with no distinct constitutive region for the bonded joint.
+
+**Evidence.** Kernel has `blade.foot_bands.foot_sub_partitions()` exported and tested (`tests/test_foot_sub_partitions.py`), but:
+- Not called by `SectionGeometry.execute()` or `shell_graph()`
+- Not part of the standard `section_at(z)` workflow
+- Bond flanges, wedges and web feet require manual setup:
+  ```python
+  bands = foot_sub_partitions(geo, "bond_flange", width=0.03, thickness=0.006)
+  # Must then pass bands to mesher explicitly
+  ```
+
+Visual inspection of `csg_mesh/*.png` figures shows sharp web-skin corners with no distinct bond flange region.
+
+**Root cause.** Decision 0016 (layer extents and sub-partitions) was implemented as **opt-in geometry** rather than **default topology**. The machinery exists but is not wired into the standard section build pipeline. This reflects a design choice: the kernel provides the tools but doesn't assume a particular joint geometry.
+
+However, this creates a gap for reference blades where:
+- Bond flanges are specified in windIO `structure.layers` (as distinct plies at web feet)
+- Adhesive joints have different material properties than skin or web laminates
+- Wedge fillers (foam, balsa) have distinct core properties
+
+**Fix.** Integrate into default build with parameterised control:
+
+1. **Default behaviour** - `BladeGeometry.from_windio()` and `shell_graph()` automatically call `foot_sub_partitions()` when the structure defines web foot layers (bond flanges, wedges, web feet). Sensible defaults:
+   - Bond flange width: 30 mm per side (or windIO layer width if specified)
+   - Wedge: acute side only, width = web thickness / tan(phi)
+   - Web foot: 20 mm along web from junction
+
+2. **Parameterised override** - callers can customise via:
+   - `BladeGeometry(foot_bands={...})` constructor argument
+   - `foot_bands=` parameter on `from_windio()`
+   - Per-web overrides in windIO structure (if windIO schema supports it)
+
+3. **Constitution deferred** - geometry is built by the kernel; material/ply assignment stays with caller (decision 0001). The mesh carries sub-partition labels (`bond_flange`, `wedge`, `web_foot`) for downstream constitutive assignment.
+
+4. **Backwards compatibility** - existing code without foot bands continues to work; opt-out via `foot_bands=None` if a caller explicitly wants sharp junctions.
+
+Related to:
+- L5 (sub-partitions, decision 0016) - marked done but integration incomplete
+- BG-074 (transition bands) - web feet are a type of transition
+
+Workaround: Callers must manually invoke `foot_sub_partitions()` and pass bands to the mesher.
+
+**Status.** Open. Logged 2026-12-07 during geometry resolution review.
+
+**Design note.** The sub-partition machinery correctly separates **geometry** (where the band lies) from **constitution** (what material it is). The gap is that geometry is built but constitution is deferred to downstream tools. This is correct per decision 0001 (geometry only) but should be documented as a consumer adapter gap.
+
+
+---
+
+## Known geometry gaps (not logged as bugs)
+
+The following are **known limitations** of the current geometry representation. They are not logged as bugs because they reflect design trade-offs or downstream concerns. They should be addressed when a consumer requires them.
+
+| Gap | Description | Priority | Notes |
+|-----|-------------|----------|-------|
+| **Root blend parameterization** | Cylinder->airfoil transition uses linear blend in chord, twist and thickness; some blades use CST morph, elliptical blend or user-defined laws | Low | Current linear blend is sufficient for most reference blades. CST/elliptical would require span law extensions. |
+| **Spar cap edge taper** | Cap edges are thickness steps in the current representation; real layups have tapered plies (1:30 to 1:50 slope) | Medium | Affects stress concentrations at cap edges. `ThicknessField(t, z)` (BG-073) would enable this. |
+| **Core insert boundaries** | Core thickness changes are vertical steps; real cores have chamfered edges or foam ramps | Low | Primarily affects local stress analysis. Current step representation conservative for global analysis. |
+| **Ply drop stacking** | Multiple ply drops at same span location treated as one thickness step; real layups stagger drops (min 20t spacing) | Medium | Affects thickness distribution and mass. windIO reader would need to parse individual ply tables. |
+| **TE adhesive / insert** | Sharp TE is a single vertex; real blades have TE adhesive joint, foam insert or truncated TE panel | Medium | See BG-072. **Mesher enforcement:** all TEs must be truncated to manufacturable thickness. Taxonomy: cylindrical, blunt, truncated. "Sharp" is idealization only. |
+| **Web foot constitutive regions** | Bond flanges, wedges and web feet exist as sub-partitions (decision 0016) but are not integrated into default section build | Medium | BG-075. Fix: default + parameterised (see bug entry). |
+
+### TE Taxonomy Revision
+
+The four-type TE taxonomy in BG-072 should be reduced to three:
+
+1. **Cylindrical** - root cylinder, circular cross-section, no TE (z/L < 0.02 typically)
+2. **Blunt** - open TE with no vertex, skin walls separated by finite gap filled with adhesive or foam (common on thick-root transitions)
+3. **Truncated** - two-vertex TE, upper and lower TE corners distinct, connected by short straight segment (all real manufactured blades)
+
+**"Sharp" (single-vertex TE) is an idealization** that does not occur in real manufactured blades. All real blades have:
+- TE adhesive (bonding the two shell halves)
+- TE foam insert (structural core)
+- TE panel (separate trailing edge component)
+
+The kernel's "sharp" TE should be treated as a **limiting case** of truncated TE where the TE panel width -> 0, not as a distinct type. This simplifies the `te_blunt` logic and aligns with manufacturing reality.
+
+**Mesher enforcement rule.** Even when an airfoil definition specifies a sharp TE (NACA 4-digit, CST with zero TE thickness), the **mesher must apply a truncation rule** to produce manufacturable geometry:
+- Minimum TE thickness: `max(0.002 * chord, 0.005 m)` (0.2% chord or 5 mm, whichever is larger)
+- Alternative formulation: `max(2 * skin_thickness, 0.005 m)` (2x skin or 5 mm)
+- Truncation is applied as OML post-process before mesh generation
+- Airfoil definition is preserved; only the meshed geometry is modified
+
+This moves TE handling from **classification** (what type is this?) to **enforcement** (all TEs must be manufacturable). The `te_blunt` logic then only distinguishes blunt vs. truncated.
+
+
+## BG-076 - Internal structure rotation: reference vs parametric blades
+
+**Status:** Open  
+**Severity:** High  
+**Found:** 2026-12-07  
+**Area:** blade/topology, blade/internal_structure
+
+**Symptom.** Internal structure (spar caps, webs, core) rotation behavior differs between parametric blades and reference blades. For parametric blades, structure rotates with section twist based on blade concept key. For reference blades (windIO), structure positions should be explicitly defined in space from the YAML file but may be incorrectly rotated by section twist.
+
+**Evidence.** windIO YAML explicitly defines web and layer positions via start_nd_arc and end_nd_arc anchors:
+```yaml
+structure:
+    webs:
+       - name: web0
+         anchors:
+            - name: web0_shell_attachment
+              start_nd_arc:
+                  grid: [0.0, 1.0]
+                  values: [0.0, 0.0]  # Explicit arc positions
+```
+These are explicit arc positions, not parametric rules. Cross-section figures show webs at angles suggesting twist rotation is being applied incorrectly to reference blades.
+
+**Root cause.** Geometry kernel may be applying section twist rotation to internal structure positions that are already defined in the global/section frame. For parametric blades, structure position is derived from rules (e.g., "web at 30% chord") and should rotate with twist. For reference blades, structure position is explicit and should not be additionally rotated.
+
+**Fix path.**
+1. Distinguish reference vs parametric blade modes in geometry kernel
+2. For reference blades: use explicit anchor positions from windIO without twist rotation
+3. For parametric blades: apply twist-based rotation to structure positions
+4. Verify with cross-section figures that webs are correctly aligned
+
+
+## BG-077 - Cross-section frame misalignment
+
+**Status:** Open  
+**Severity:** High  
+**Found:** 2026-12-07  
+**Area:** blade/frames, blade/cross_section
+
+**Symptom.** Cross sections are rendering in the wrong frame. Internal components (webs, spar caps) appear rotated or misaligned relative to OML.
+
+**Evidence.** Visual inspection of cross-section figures shows:
+- Webs not perpendicular to chord line as expected
+- Spar caps not aligned with airfoil thickness maxima
+- Core boundary not matching expected position
+
+**Root cause.** Likely related to BG-076 (internal structure rotation). Frame confusion between:
+- Airfoil coordinate frame (from windIO)
+- Section frame (rotated by twist)
+- Global blade frame
+
+**Fix path.**
+1. Audit frame transformations in cross-section generation
+2. Ensure all components use consistent frame
+3. Add frame annotation to cross-section figures for debugging
+
+
+## BG-078 - Web twisting without core
+
+**Status:** Open  
+**Severity:** Medium  
+**Found:** 2026-12-07  
+**Area:** blade/core, blade/webs
+
+**Symptom.** Some sections show webs twisting but core does not twist correspondingly. The core and webs should have consistent twist behavior.
+
+**Evidence.** Cross-section figures at mid-span show webs rotated relative to chord line while core boundary is not rotated, or rotated differently.
+
+**Root cause.** Core and webs may be generated by separate code paths with different twist handling.
+
+**Fix path.**
+1. Audit core and web generation code paths
+2. Ensure both use same twist transformation
+3. Verify with cross-section figures
+
+
+## BG-079 - Close-up mesh delta-z bounds
+
+**Status:** Open  
+**Severity:** Low  
+**Found:** 2026-12-07  
+**Area:** blade/mesh/closeups
+
+**Symptom.** Close-up rendered geometry mesh delta-z span should bound the z-axis rather than keeping z = [0, L]. Current closeups (e.g., iea10/full_blade/closeups.png, iea10/full_blade/closeups_te.png) show z-axis starting at 0, but should show the actual z-bounds of the closeup region.
+
+**Fix path.**
+1. Update closeup generation to use actual z-bounds
+2. Regenerate closeup figures
+

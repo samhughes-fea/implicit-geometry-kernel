@@ -23,13 +23,28 @@ class InfeasibleSectionGeometry(ValueError):
     ``except ValueError`` handlers keep working.
 
     ``web_index`` / ``web_x`` name the authored web that failed (flapwise
-    re-anchor), when the caller knows it.
+    re-anchor), when the caller knows it. ``limit``, ``margin_m``, ``where`` and
+    ``z`` carry the signed margin of the limit that failed, in metres (decision
+    0033, rule 7; ``blade.feasibility_margins``), when the raiser measured it.
     """
 
-    def __init__(self, *args: object, web_index: int | None = None, web_x: float | None = None) -> None:
+    def __init__(
+        self,
+        *args: object,
+        web_index: int | None = None,
+        web_x: float | None = None,
+        limit: str | None = None,
+        margin_m: float | None = None,
+        where: str | None = None,
+        z: float | None = None,
+    ) -> None:
         super().__init__(*args)
         self.web_index = web_index
         self.web_x = web_x
+        self.limit = limit
+        self.margin_m = margin_m
+        self.where = where
+        self.z = z
 
 
 __all__ = ["InfeasibleSectionGeometry"]

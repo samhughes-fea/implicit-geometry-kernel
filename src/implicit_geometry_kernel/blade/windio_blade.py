@@ -438,7 +438,9 @@ def _gauge_law(table: dict[str, np.ndarray] | None, z_of_s: np.ndarray, floor: f
         if table is None:
             return floor
         s = float(np.interp(z, z_of_s[:, 1], z_of_s[:, 0]))
-        return max(floor, float(np.interp(s, table["grid"], table["values"])))
+        value = float(np.interp(s, table["grid"], table["values"]))
+        # the floor stands in for a wall the file gives no layer for, not for a thin one
+        return value if value > 0.0 else floor
 
     return gauge
 
@@ -496,8 +498,9 @@ def windio_gauges(structure: Mapping[str, Any], z_of_s: np.ndarray, *, skin_id=N
     Wall thickness is geometry here: it places each wall's mid-line. Core layers
     (foam, balsa, filler) are left out. By default skin layers are the non-web
     layers named ``shell``, ``skin`` or ``triax``; cap layers those named
-    ``spar_cap``; the web gauge is the thickest web's layers summed. Missing walls
-    take the floors ``SKIN_FLOOR``, ``CAP_FLOOR`` and ``WEB_FLOOR``.
+    ``spar_cap``; the web gauge is the thickest web's layers summed. Where the file
+    gives a wall no layer, it takes the floor ``SKIN_FLOOR``, ``CAP_FLOOR`` or
+    ``WEB_FLOOR``; a layer thinner than the floor keeps its own thickness.
 
     ``skin_id="whole_loop"`` takes the skin as every non-web, non-core, non-cap
     layer where its arcs cover the whole loop (gelcoat, veils and linings included),

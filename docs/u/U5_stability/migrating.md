@@ -165,6 +165,21 @@ goes. Pass `version="2.0"` to move now. A blade read from windIO used to be buil
 example 08's `load_windio` with its twist mirrored (BG-071); build it with
 `BladeGeometry.from_windio` instead.
 
+## 0.9.9 to 0.9.10: the strip loft goes in 0.9.11
+
+Nothing breaks in 0.9.10. The strip-loft machinery that served the ruled-strip
+mesher (removed in 0.9.9) warns with a `DeprecationWarning` and goes in 0.9.11
+(#236). The shell mesh replaces it: its elements are the mid-surfaces, rib cells
+and tip closure a solver meshes.
+
+| Deprecated | Use instead |
+|---|---|
+| `geo.write_mid_surfaces(path, n_span=, n_chord=, members=)` | `mesh.write_mid_surfaces(mesh.shell_mesh(geo, h=...), path, members=)`: one OBJ group, STL solid or STEP shell per mesh region; `members` matches a region, its prefix before `:`, a partition or a surface |
+| `rib_face_polygons`, `rib_face_triangles`, `tip_closure_polygons`, `rib_cell_triangles_from_samples`, `ear_clip_ring` | the `rib` and `tip_closure` elements of `mesh.shell_mesh(geo, h=...)` (`ShellMesh.surface`, `ShellMesh.name`); `mesh.fill.triangulate_ring` for a ring |
+| `loft_mapped_strips`, `align_event_polylines`, `LockedLoftPlan`, `resample_locked`, `shell_loft_zones`, `locked_mid_surface_patches`, `loft_signature`, `loftable_runs` | `mesh.shell_mesh(geo, h=...)`; web feet and partition ends sit on persistent mesh lines ([decision 0018](../../decisions/0018-terminations-on-persistent-mesh-lines.md)) |
+| `station_network`, `station_network_from_meta`, `StationNetwork`, `feature_table_from_walls` | `ShellMesh.skeleton` and the partition names; `cut.shell_graph()` at one station |
+| `ZonedShellTopology`, `zone_region_graphs` | `mesh.shell_mesh(geo, h=...)` |
+
 ## 0.9.6 to 0.9.7: deprecations that go in 0.9.8
 
 Nothing breaks in 0.9.7; each old form below warns with a `DeprecationWarning`

@@ -106,6 +106,7 @@ def _iea34_catalogue():
     return None
 
 
+@pytest.mark.filterwarnings("ignore:.*goes in 0.9.11:DeprecationWarning")  # strip machinery, goes in 0.9.11 (#236)
 def test_cap_edge_passing_a_web_gets_a_station_and_stays_conforming():
     from collections import Counter
 

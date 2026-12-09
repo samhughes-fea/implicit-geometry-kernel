@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from implicit_geometry_kernel._deprecation import deprecated
+
 from typing import Mapping, Sequence
 
 import numpy as np
@@ -189,6 +191,7 @@ def _point_in_ring(p, xy: np.ndarray) -> bool:
     return inside
 
 
+@deprecated(use="the ``rib`` and ``tip_closure`` elements of ``mesh.shell_mesh(geo, h=...)``", removed_in="0.9.11")
 def ear_clip_ring(ring: np.ndarray) -> list[np.ndarray]:
     """Triangles that fill ``ring`` using only its vertices (no Steiner points)."""
     pts = np.asarray(ring, float)
@@ -231,6 +234,7 @@ def ear_clip_ring(ring: np.ndarray) -> list[np.ndarray]:
     return faces
 
 
+@deprecated(use="the ``rib`` and ``tip_closure`` elements of ``mesh.shell_mesh(geo, h=...)``", removed_in="0.9.11")
 def rib_cell_triangles_from_samples(
     template: ShellTopologyTemplate,
     samples: Mapping[str, np.ndarray],
@@ -244,6 +248,7 @@ def rib_cell_triangles_from_samples(
     return out
 
 
+@deprecated(use="the ``rib`` and ``tip_closure`` elements of ``mesh.shell_mesh(geo, h=...)``", removed_in="0.9.11")
 def rib_face_polygons(geo, *, n_chord: int = 12) -> list[tuple[str, np.ndarray]]:
     """Rib n-gons at each ``TransverseMember.z``, vertices from the mapped loft.
 
@@ -258,6 +263,7 @@ def rib_face_polygons(geo, *, n_chord: int = 12) -> list[tuple[str, np.ndarray]]
     return out
 
 
+@deprecated(use="the ``rib`` and ``tip_closure`` elements of ``mesh.shell_mesh(geo, h=...)``", removed_in="0.9.11")
 def tip_closure_polygons(geo, *, n_chord: int = 12) -> list[tuple[str, np.ndarray]]:
     """The tip closure's n-gons on the tip station, vertices from the mapped loft.
 
@@ -282,6 +288,7 @@ def _face_polygons_at(geo, graph, z: float, member, n_chord: int) -> list[tuple[
     return rib_cell_polygons_from_samples(tmpl, samples, member)
 
 
+@deprecated(use="the ``rib`` and ``tip_closure`` elements of ``mesh.shell_mesh(geo, h=...)``", removed_in="0.9.11")
 def rib_face_triangles(geo, *, n_chord: int = 12) -> list[tuple[str, np.ndarray]]:
     """STL tessellation: ear-clip of each rib n-gon (same vertices, no centroid)."""
     faces = []

@@ -1,4 +1,4 @@
-"""Renamed-argument and renamed-field shims for one deprecation release (standard library only, so any layer may import it).
+"""Deprecation shims (renamed arguments, fields and module names, deprecated callables) for one release (standard library only, so any layer may import it).
 
 Each shim warns with ``DeprecationWarning`` and names the release that removes
 the old name, so callers have one release to move (docs/MIGRATING.md).
@@ -7,6 +7,7 @@ the old name, so callers have one release to move (docs/MIGRATING.md).
 from __future__ import annotations
 
 import functools
+import threading
 import warnings
 from typing import Any
 
@@ -72,3 +73,51 @@ def renamed_module_attribute(module_name: str, renames: dict[str, str], *, remov
         raise AttributeError(f"module {module_name!r} has no attribute {name!r}")
 
     return __getattr__
+
+
+_inside = threading.local()
+
+
+def _with_note(doc: str | None, use: str, removed_in: str) -> str:
+    import inspect
+
+    body = inspect.cleandoc(doc or "")
+    return f"{body}\n\n.. deprecated:: 0.9.10\n    Use {use}. Goes in {removed_in}.\n"
+
+
+def deprecated(*, use: str, removed_in: str, name: str | None = None):
+    """Mark a function or class as deprecated: calling it (or building the class) warns.
+
+    The warning names ``use`` and the release ``removed_in`` that removes it. A
+    deprecated callable that calls another one warns once, for the outer call.
+    """
+
+    def wrap(obj):
+        label = name or getattr(obj, "__qualname__", getattr(obj, "__name__", str(obj)))
+        message = f"{label} is deprecated; use {use}. It goes in {removed_in}"
+
+        def guard(fn):
+            @functools.wraps(fn)
+            def inner(*args, **kwargs):
+                depth = getattr(_inside, "depth", 0)
+                if depth == 0:
+                    warnings.warn(message, DeprecationWarning, stacklevel=2)
+                _inside.depth = depth + 1
+                try:
+                    return fn(*args, **kwargs)
+                finally:
+                    _inside.depth = depth
+            return inner
+
+        if isinstance(obj, type):
+            setattr(obj, "__init__", guard(obj.__init__))
+            for attr, value in list(vars(obj).items()):
+                if isinstance(value, classmethod):
+                    setattr(obj, attr, classmethod(guard(value.__func__)))
+            obj.__doc__ = _with_note(obj.__doc__, use, removed_in)
+            return obj
+        out = guard(obj)
+        out.__doc__ = _with_note(obj.__doc__, use, removed_in)
+        return out
+
+    return wrap

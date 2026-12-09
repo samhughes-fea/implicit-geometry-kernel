@@ -326,6 +326,13 @@
   "members": {},
   "signature": "(id: 'int', points: 'np.ndarray', area: 'float', wall_labels: 'Tuple[str, ...]') -> None"
  },
+ "implicit_geometry_kernel.blade.CutLayerAssignment": {
+  "kind": "class",
+  "members": {
+   "thickness": "(self) -> 'np.ndarray'"
+  },
+  "signature": "(z: 'float', hosts: 'tuple[str, ...]', layers: 'tuple[tuple[str, ...], ...]', layer_thicknesses: 'tuple[tuple[float, ...], ...]', layer_shares: 'tuple[tuple[float, ...], ...]', covered: 'np.ndarray', straddles: 'np.ndarray') -> None"
+ },
  "implicit_geometry_kernel.blade.FOOT_KINDS": {
   "kind": "dict",
   "signature": ""
@@ -693,6 +700,10 @@
  "implicit_geometry_kernel.blade.chord_point": {
   "kind": "function",
   "signature": "(geo, z: 'float | npt.ArrayLike', fraction: 'float' = 0.5) -> 'npt.NDArray[np.float64]'"
+ },
+ "implicit_geometry_kernel.blade.cut_layer_assignment": {
+  "kind": "function",
+  "signature": "(cut: 'Any', geo: 'Any', extents: 'Sequence[Any]') -> 'CutLayerAssignment'"
  },
  "implicit_geometry_kernel.blade.detect_arc_convention": {
   "kind": "function",

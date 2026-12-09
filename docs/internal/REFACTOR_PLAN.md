@@ -129,6 +129,22 @@ face); prototype `scripts/prototypes/trailing_edge_treatment.py`.
 | TE4 | windIO reader places TE layers on the bond and closure hosts (0028) | To do |
 | TE5 | V check against the exact solid in every regime, including the sliver lost behind the truncation point; examples; `classify_trailing_edge` reports the three shapes and the regime from the measures, deprecated with `te_blunt_eps`; default flips one release later with golden numbers | To do |
 
+#### Reference blades and new designs (F, decision 0033, 2026-12-09)
+
+One canonical blade behind two doors (readers and authored inputs), eight rules
+([decision 0033](../decisions/0033-one-blade-two-doors.md)). Tracking issue #233.
+
+| Id | What | State |
+|----|------|-------|
+| F0 | Decision 0033 | Done (this PR) |
+| F1 | Trailing-edge chain: TE3 (#211), amendment 1 (#231), TE4, TE5 | TE3 and amendment 1 in review; TE4, TE5 to do |
+| F2 | Open fixes: cap slivers (#227), C2 reference-axis offsets (#220) | In review |
+| F3 | Import report and windIO arc convention: detect from metric evidence, place under it, report it (#232) | To do |
+| F4 | Feasibility margins as an interface; a mesh bay that would fold is refined or refused | To do |
+| F5 | Reference-blade acceptance suite: per published blade, expected import report, section values against published ones, mesh invariants; reads the private checkout, skips without it | To do |
+| F6 | Topology signature: whether two blades share partitions, crossings and counts | To do |
+| F7 | Imported blade as a starting design: CST fit within a stated tolerance, span-table values as parameters, round trip | To do |
+
 #### Consumer adapter gaps (to do)
 
 Maintainer rule (12 Nov): a consumer hands all of its geometry to the kernel. Anything

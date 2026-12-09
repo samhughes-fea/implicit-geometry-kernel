@@ -181,6 +181,13 @@ class BladeGeometry(LoftCutMixin, LoftFieldsMixin, LoftLayoutMixin):
         Depth of each side's stack at the trailing edge for the measures, in
         metres: ``None`` (the skin gauges), a float for both sides, a pair
         ``(suction, pressure)``, or a callable of ``z`` returning the pair.
+    trailing_edge_ply_thickness:
+        Ply thickness ``t_ply`` in metres (default 1 mm; decision 0030,
+        amendment 1). With ``trailing_edge="medial"`` no structure thinner than
+        ``2 t_ply`` is resolved: a face lower than that is no closure, and the
+        bond stops where the section thickness falls to it, so a sharp or
+        thin trailing edge keeps its OML but its structure ends on a flat edge
+        of height ``2 t_ply``. 0 resolves the bond to the point.
     wall_reference:
         ``"mid"`` (default) puts shell nodes on the laminate mid-surface.
         ``"oml"`` moves skin runs out along the surface normal by half the
@@ -249,6 +256,7 @@ class BladeGeometry(LoftCutMixin, LoftFieldsMixin, LoftLayoutMixin):
         span_rtol: float = 5e-3,
         trailing_edge: str = "pinch",
         trailing_edge_depth: Any = None,
+        trailing_edge_ply_thickness: float = 1.0e-3,
     ):
         from implicit_geometry_kernel.catalogue import resolve_system_type
 
@@ -398,6 +406,10 @@ class BladeGeometry(LoftCutMixin, LoftFieldsMixin, LoftLayoutMixin):
             raise ValueError("trailing_edge must be 'pinch' or 'medial'")
         self.trailing_edge = str(trailing_edge)
         self.trailing_edge_depth = trailing_edge_depth
+        t_ply = float(trailing_edge_ply_thickness)
+        if not np.isfinite(t_ply) or t_ply < 0.0:
+            raise ValueError("trailing_edge_ply_thickness must be >= 0 metres")
+        self.trailing_edge_ply_thickness = t_ply
         if region_graph is None:
             from implicit_geometry_kernel.blade.topology import WallRegionGraph
             self.region_graph = self._with_anchored_web_laws(
@@ -516,7 +528,8 @@ class BladeGeometry(LoftCutMixin, LoftFieldsMixin, LoftLayoutMixin):
         return cls(stations, layout, skin_thickness, **compiled)
 
     @classmethod
-    def from_windio(cls, source, *, concept=None, **kwargs) -> "BladeGeometry":
+    def from_windio(cls, source, *, concept=None, arc_convention: str = "auto",
+                    **kwargs) -> "BladeGeometry":
         """Build a blade from a windIO 2.x file or loaded document (decision 0027).
 
         The outer shape (stations, chord, twist, pitch axis, prebend and sweep) is the
@@ -538,6 +551,12 @@ class BladeGeometry(LoftCutMixin, LoftFieldsMixin, LoftLayoutMixin):
             loaded document as a mapping.
         concept
             Optional ``BladeConcept`` to use instead of the file's structure.
+        arc_convention
+            How the file measures ``nd_arc`` on a blunt trailing edge (decision 0033):
+            ``"auto"`` (default) detects it from the file's anchor widths in metres,
+            ``"surface"`` (along the two surfaces only) or ``"with_base"`` (windIO 2:
+            the base is part of the arc) force it. ``blade.windio_import_report``
+            says which was used and why.
         **kwargs
             ``BladeGeometry`` arguments that replace the ones read from the file.
 
@@ -555,7 +574,7 @@ class BladeGeometry(LoftCutMixin, LoftFieldsMixin, LoftLayoutMixin):
 
         if cls is not BladeGeometry:  # pragma: no cover - subclasses build their own
             raise TypeError("from_windio builds a BladeGeometry")
-        return blade_from_windio(source, concept=concept, **kwargs)
+        return blade_from_windio(source, concept=concept, arc_convention=arc_convention, **kwargs)
 
     @property
     def concept(self):

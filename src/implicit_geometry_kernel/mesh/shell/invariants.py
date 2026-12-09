@@ -15,8 +15,11 @@ in a mesher, never a matter of judgement.
   none folds or turns inside out against its own normal;
 * on each surface kind, two elements that share an edge run it in opposite
   directions (consistent normals);
-* an edge used by one element only lies on the root station, or on a web or a
-  stringer (a web that ends without a rib, and every stringer, has a free end).
+* an edge used by one element only lies on the root station, or on a web, a
+  stringer or the trailing-edge bond (each may have a free end);
+* with a trailing-edge closure or bond (decision 0030): no bay holds both,
+  skin triangles lie in the closure only (its changeover bay), and every bond
+  row meets the skin (a Y junction).
 
 When the mesh carries skeleton lines (partition mesher), :func:`check_skeleton`
 runs too (decision 0015): each line's node sits at its station, consecutive
@@ -48,8 +51,10 @@ from implicit_geometry_kernel.mesh.quality.jacobian import curved_jacobian_quali
 from implicit_geometry_kernel.mesh.shell.types import ShellMesh
 
 #: Surface kinds a shell mesh may carry (same as ``mesh.shell.SURFACES``).
-_SURFACES = ("skin", "web", "rib", "tip_closure", "stringer")
+_SURFACES = ("skin", "web", "rib", "tip_closure", "stringer", "trailing_edge_bond")
 _SIDES = ("suction_surface", "pressure_surface", "")
+#: The trailing-edge closure partition (decision 0030).
+_CLOSURE = "trailing_edge_closure"
 
 #: Per-element fields that must have one entry per element. ``constructor`` is
 #: checked only when it is set.
@@ -216,13 +221,52 @@ def check_shell_mesh(mesh: ShellMesh, *, tol: float | None = None, limit: int = 
     for key, cells in owners.items():
         if len(cells) != 1:
             continue
-        if mesh.surface[cells[0]] in ("web", "stringer"):
+        if mesh.surface[cells[0]] in ("web", "stringer", "trailing_edge_bond"):
             continue
         if abs(nodes[key[0], 2] - z_root) > tol or abs(nodes[key[1], 2] - z_root) > tol:
             free.append(key)
     report("free edges away from the root station", free)
+    out += _check_trailing_edge(mesh, limit)
     if mesh.skeleton and not out:
         out += check_skeleton(mesh, tol=tol, limit=limit)
+    return out
+
+
+def _check_trailing_edge(mesh: ShellMesh, limit: int) -> list[str]:
+    """The trailing-edge rules of decision 0030, on a mesh with a closure or a bond.
+
+    * no bay holds both the closure and the bond (they exclude each other);
+    * skin triangles lie in the closure only (its changeover bay);
+    * the bond is a Y junction: at both stations of each of its bays, one of
+      its nodes is a skin node.
+    """
+    parts, surface, bays = mesh.partition, mesh.surface, mesh.bay
+    closure = [i for i, p in enumerate(parts) if p == _CLOSURE]
+    bond = [i for i, s in enumerate(surface) if s == "trailing_edge_bond"]
+    if not closure and not bond:
+        return []
+    out: list[str] = []
+
+    def report(what: str, items: list) -> None:
+        if items:
+            shown = ", ".join(str(i) for i in items[:limit])
+            more = f" (+{len(items) - limit} more)" if len(items) > limit else ""
+            out.append(f"{what}: {shown}{more}")
+
+    if len(bays) == len(parts):
+        both = sorted({int(bays[i]) for i in closure} & {int(bays[i]) for i in bond})
+        report("bays with both a trailing-edge closure and a bond (decision 0030)", both)
+    report("skin triangles outside the trailing-edge closure (decision 0030)",
+           [i for i, (e, s, p) in enumerate(zip(mesh.elements, surface, parts))
+            if s == "skin" and len(e) == 3 and p != _CLOSURE])
+    nodes = np.asarray(mesh.nodes, dtype=float)
+    skin_nodes = {int(k) for e, s in zip(mesh.elements, surface) if s == "skin" for k in e}
+    rows: dict[tuple[int, float], set[int]] = defaultdict(set)  # (bay, z) -> bond nodes there
+    for i in bond:
+        for k in mesh.elements[i]:
+            rows[(int(bays[i]) if len(bays) == len(parts) else 0, round(float(nodes[k, 2]), 9))].add(int(k))
+    report("trailing-edge bond rows without a skin node (no Y junction; bay, z)",
+           sorted(key for key, ks in rows.items() if not ks & skin_nodes))
     return out
 
 
@@ -255,7 +299,7 @@ def check_skeleton(mesh: ShellMesh, *, tol: float | None = None, limit: int = 5)
         for a, b in zip(e, e[1:] + e[:1]):
             edges.add((a, b) if a < b else (b, a))
         on_surface[surface].update(e)
-        if surface in ("web", "stringer"):
+        if surface in ("web", "stringer", "trailing_edge_bond"):
             for k in e:
                 j = station_of.get(round(float(nodes[k, 2]), 9))
                 if j is not None:
@@ -326,7 +370,7 @@ def junction_offsets(mesh: ShellMesh, geo) -> list[tuple[int, str, float, float,
     for cell, surface, part in zip(mesh.elements, mesh.surface, mesh.partition):
         if surface == "skin":
             used_by_skin.update(int(n) for n in cell)
-        elif surface in ("web", "stringer"):
+        elif surface in ("web", "stringer", "trailing_edge_bond"):
             for n in cell:
                 members[int(n)].add(str(part))
     origin = tuple(mesh.node_origin)

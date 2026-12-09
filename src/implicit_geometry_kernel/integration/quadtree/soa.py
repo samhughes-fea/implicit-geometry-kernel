@@ -83,8 +83,9 @@ def _samplers_as_batch(samplers: dict[str, Any], labels: list[str]) -> BatchEval
 def _refine_points_for_bounds(bounds: np.ndarray, spec: QuadtreeSpec) -> np.ndarray:
     """Interior probe points ``(M, n_probes, 2)`` for a batch of cells.
 
-    Column order matches :func:`_cell_interior_points` exactly so that the first
-    five probes (centre + 4 edge midpoints) coincide with the children's new
+    Columns are the centre, then the midpoints of the bottom, right, top and left
+    edges (and with ``refine_probes="full"`` the quarter points of each edge in
+    the same order), so the first five probes coincide with the children's new
     corners (see ``_CHILD_CORNER_RECIPE``).
     """
     x0, x1, y0, y1 = bounds[:, 0], bounds[:, 1], bounds[:, 2], bounds[:, 3]

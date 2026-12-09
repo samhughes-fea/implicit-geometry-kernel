@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 
 from implicit_geometry_kernel import Airfoil
-from implicit_geometry_kernel.sdf.shapes.airfoil import AirfoilSDF, chord_stations
+from implicit_geometry_kernel.sdf.shapes.airfoil import DEFAULT_SPACING, AirfoilSDF, chord_stations
 
 
 def _area(pts: np.ndarray) -> float:
@@ -69,11 +69,15 @@ def test_spacing_reaches_the_field_and_the_derived_sections():
         lambda f: Airfoil.interpolate_by_thickness(f, Airfoil.naca4("0012"), 0.15),
     ],
 )
-def test_omitting_spacing_warns_and_keeps_uniform(call):
+def test_omitting_spacing_is_cosine_without_a_warning(call):
+    import warnings
+
     foil = Airfoil.naca4("2418")
-    with pytest.warns(DeprecationWarning, match="0.9.9") as rec:
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
         call(foil)
-    assert len(rec) == 1
+    assert DEFAULT_SPACING == "cosine"
+    np.testing.assert_allclose(foil.contour_points(41), foil.contour_points(41, spacing="cosine"))
 
 
 def test_unknown_spacing_is_refused():

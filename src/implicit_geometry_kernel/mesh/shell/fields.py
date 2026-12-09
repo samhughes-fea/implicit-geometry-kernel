@@ -871,12 +871,16 @@ def _thickness_inside(extent, t: float, z: float) -> float:
 
 
 def apply_layer_extents(mesh, geo, extents: Sequence[Any]):
-    """``mesh`` with each covered element's ``layers``, ``layer_thicknesses`` and ``thickness`` from the extents.
+    """``mesh`` with each covered element's ``layers``, ``layer_thicknesses``, ``thickness`` and ``eccentricity`` from the extents.
 
     The extents that cover an element are its whole laminate, so a layer that
     runs on through a cap (a skin ply) is given as an extent on the cap host too.
-    An element no extent covers keeps its values. ``eccentricity`` is left as
-    the mesh has it. Mesh lines at the extents' edges come from passing the
+    An element no extent covers keeps its values. A covered skin element keeps
+    its outer face where the mesh has it (``thickness / 2 - eccentricity``
+    outside the nodes, on the outer mould line): its new eccentricity is
+    ``t / 2`` less that distance, ``t`` the extents' total, so a stack thicker
+    than the node surface's own gauge lies inward of it as a cap does. Web
+    elements stay centred on their nodes. Mesh lines at the extents' edges come from passing the
     same extents as ``sub_partitions`` to the partition mesher; a mesh built
     without them may have elements that straddle an edge
     (:attr:`LayerAssignment.straddles`). An extent with ``mesh_lines="span"``
@@ -891,8 +895,14 @@ def apply_layer_extents(mesh, geo, extents: Sequence[Any]):
     lt = tuple(a.layer_thicknesses[i] if a.covered[i] else tuple(mesh.layer_thicknesses[i])
                for i in range(len(mesh.elements)))
     th = np.array(mesh.thickness, float, copy=True)
-    th[a.covered] = [sum(a.layer_thicknesses[i]) for i in np.flatnonzero(a.covered)]
-    return replace(mesh, layers=layers, layer_thicknesses=lt, thickness=th)
+    ecc = np.array(mesh.eccentricity, float, copy=True)
+    for i in np.flatnonzero(a.covered):
+        total = float(sum(a.layer_thicknesses[i]))
+        if mesh.surface[i] == "skin":
+            outer = 0.5 * float(mesh.thickness[i]) - float(mesh.eccentricity[i])
+            ecc[i] = 0.5 * total - outer
+        th[i] = total
+    return replace(mesh, layers=layers, layer_thicknesses=lt, thickness=th, eccentricity=ecc)
 
 
 __all__ = [

@@ -31,7 +31,7 @@ def test_wedge_meets_where_the_stacks_fill_it(half_angle_deg, t):
     assert m.meet_point[0] == pytest.approx(1.0 - t / np.sin(a), abs=1e-9)
     assert m.bond_length == pytest.approx(t / np.sin(a), abs=1e-9)
     assert m.required_depth == pytest.approx(2 * t / np.cos(a), rel=1e-6)
-    assert m.margin == pytest.approx(-m.required_depth)
+    assert m.margin == pytest.approx(-0.5 * m.required_depth)
     # the bond's thickness is the section's: full at the meeting point, zero at the tip
     assert m.bond_thickness[0] == pytest.approx(m.required_depth, rel=1e-6)
     assert m.bond_thickness[-1] == pytest.approx(0.0, abs=1e-12)
@@ -43,7 +43,7 @@ def test_flatback_face_is_a_closure_with_its_height():
     m = _of(af, 5.5, 0.02, 0.02)
     assert m.closure and not m.bond and m.meet_point is None and m.bond_length == 0.0
     assert m.face_height == pytest.approx(0.05 * 5.5, rel=1e-9)
-    assert m.margin == pytest.approx(m.face_height - m.required_depth)
+    assert m.margin == pytest.approx(m.face_height - 0.5 * m.required_depth)
     assert m.te_point[0] == pytest.approx(5.5, rel=1e-12)
 
 
@@ -117,11 +117,11 @@ def _medial_blade(twist=10.0, **kw):
 def test_pinch_is_the_default_and_leaves_the_graph_alone():
     pinch, medial = _medial_blade(), _medial_blade(trailing_edge="medial")
     assert pinch.trailing_edge == "pinch"
-    g = pinch.section_at(9.0).shell_graph()
-    assert not hasattr(pinch.section_at(9.0), "_te_measures")
+    g = pinch.section_at(9.5).shell_graph()
+    assert not hasattr(pinch.section_at(9.5), "_te_measures")
     assert all(not r.available_depth_m for r in g.loop) and not g.branches
     # the ring itself is the same under both
-    gm = medial.section_at(9.0).shell_graph()
+    gm = medial.section_at(9.5).shell_graph()
     assert [r.name for r in gm.loop] == [r.name for r in g.loop]
 
 

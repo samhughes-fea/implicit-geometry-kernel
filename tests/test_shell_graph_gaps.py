@@ -77,6 +77,7 @@ def test_g1_solids_keep_caps_shell_adapter_does_not_duplicate():
 
 # --- G2 ----------------------------------------------------------------------
 
+@pytest.mark.filterwarnings("ignore:.*goes in 0.9.11:DeprecationWarning")  # strip machinery, goes in 0.9.11 (#236)
 def test_g2_from_meta_is_not_thickness_source():
     """D1.3: station_network_from_meta still carries thickness 0 (Wave 1)."""
     cut = _geo().section_at(4.0)
@@ -171,7 +172,7 @@ def test_g6_web_foot_vs_stacked_loop():
 def test_g6_iea10_tip_section_at_builds_or_drops_web():
     import runpy
 
-    ns = runpy.run_path(str(ROOT / "examples" / "blade" / "08_published_blades" / "published_blades.py"))
+    ns = runpy.run_path(str(ROOT / "examples" / "_shared" / "private_data.py"))
     _name, geo, _ = ns["load_windio"](_catalogue_yaml("iea3.4_iea10/IEA-10-198-RWT.yaml"))
     z_tip = float(geo.stations[-1].z)
     cut = geo.section_at(z_tip)

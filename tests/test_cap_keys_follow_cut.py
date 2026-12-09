@@ -53,7 +53,13 @@ def test_cap_bonds_round_a_concave_skin_vertex():
         a, b = skin[:-1], skin[1:]
         t = np.clip(((p - a) * (b - a)).sum(1) / ((b - a) ** 2).sum(1), 0.0, 1.0)
         assert np.min(np.linalg.norm(a + t[:, None] * (b - a) - p, axis=1)) < 1e-12
-    assert len(new_cap) >= len(cap)
+    # the cap keeps its ends and runs through points on its own polyline; it takes
+    # the skin's resolution rather than inserting its vertices on the skin (SG-042)
+    assert np.allclose(new_cap[0], cap[0]) and np.allclose(new_cap[-1], cap[-1])
+    for p in new_cap:
+        a, b = cap[:-1], cap[1:]
+        t = np.clip(((p - a) * (b - a)).sum(1) / ((b - a) ** 2).sum(1), 0.0, 1.0)
+        assert np.min(np.linalg.norm(a + t[:, None] * (b - a) - p, axis=1)) < 1e-12
 
 
 def _catalogue():
@@ -75,7 +81,7 @@ def test_iea22_cap_keys_are_the_cut_cap_edges():
     from implicit_geometry_kernel.blade.topology.map import place_station_keys
     from implicit_geometry_kernel.section.assembly.members import wall_type_for_label
 
-    ns = runpy.run_path(str(ROOT / "examples" / "blade" / "08_published_blades" / "published_blades.py"))
+    ns = runpy.run_path(str(ROOT / "examples" / "_shared" / "private_data.py"))
     _name, geo, _ = ns["load_windio"](ns["catalogue_yaml"](_catalogue(), "iea22/IEA-22-280-RWT.yaml"))
 
     def is_cap(label):
@@ -106,6 +112,7 @@ def _iea34_catalogue():
     return None
 
 
+@pytest.mark.filterwarnings("ignore:.*goes in 0.9.11:DeprecationWarning")  # strip machinery, goes in 0.9.11 (#236)
 def test_cap_edge_passing_a_web_gets_a_station_and_stays_conforming():
     from collections import Counter
 

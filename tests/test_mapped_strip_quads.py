@@ -1,6 +1,7 @@
 """Ruled and split loft quads match the per-edge Python loops."""
 
 import numpy as np
+import pytest
 
 from implicit_geometry_kernel.blade.topology.map_loft import (
     _append_face,
@@ -51,6 +52,7 @@ def _pair(n: int, z0: float, z1: float, bow: bool) -> tuple[np.ndarray, np.ndarr
     return pa, pb
 
 
+@pytest.mark.filterwarnings("ignore:.*goes in 0.9.11:DeprecationWarning")  # strip machinery, goes in 0.9.11 (#236)
 def test_a_ruled_strip_does_not_ask_for_a_section():
     from implicit_geometry_kernel.blade.topology.map_loft import loft_mapped_strips
     from implicit_geometry_kernel.blade.topology.template import LoopBranch, ShellTopologyTemplate

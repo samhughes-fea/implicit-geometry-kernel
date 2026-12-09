@@ -43,7 +43,7 @@ def placed(geo):
     return windio_layer_extents(STRUCTURE, geo, Z_OF_S, zs=np.linspace(0.0, 5.0, 11))
 
 
-def test_web_layers_are_skipped_and_the_others_placed(placed):
+def test_a_web_layer_whose_web_the_file_lacks_is_skipped(placed):
     extents, skipped = placed
     assert skipped == ("web_biax",)
     assert {e.layer for e in extents} == {"shell_triax", "spar_cap_ss"}

@@ -27,7 +27,7 @@ def _yaml():
 def test_iea15_cap_stays_outside_the_webs_near_the_tip():
     import runpy
 
-    ns = runpy.run_path(str(ROOT / "examples" / "blade" / "08_published_blades" / "published_blades.py"))
+    ns = runpy.run_path(str(ROOT / "examples" / "_shared" / "private_data.py"))
     _name, geo, _z = ns["load_windio"](_yaml())
     # The arc grid's last web sample is near 112.2 m. Past it the section still
     # places the arcs, and the anchors have to follow or the cap passes the web.

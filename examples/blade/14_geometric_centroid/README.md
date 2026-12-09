@@ -47,4 +47,4 @@ as origin. It does not compute one. Enclosed-bay / cell polygons are a different
 domain and are not a shear centre.
 
 Related: [quadtree versus shoelace](../../integration/01_quadtree_vs_shoelace/)
-(disk area), [08 planform axes](../08_published_blades/) (thin-wall locus only).
+(disk area), `plotting.blade.figure_planform_axes` (thin-wall locus only).

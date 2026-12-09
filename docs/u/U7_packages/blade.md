@@ -196,7 +196,6 @@ Public names: [glossary](../U9_glossary.md) (loft group). On this package:
 | [05_span_laws](../../../examples/blade/05_span_laws/) | Linear `TableLaw` and `PlyDrop` ramps |
 | [06_blade_queries](../../../examples/blade/06_blade_queries/) | Thickness field, batched query, validate |
 | [07_mid_surfaces](../../../examples/blade/07_mid_surfaces/) | Lofted mid-surface OBJ next to the OML |
-| [08_published_blades](../../../examples/blade/08_published_blades/) | windIO 2.0 blades (`BladeGeometry.from_windio`) |
 | [09_blade_concepts](../../../examples/blade/09_blade_concepts/) | Catalogue concepts on a synthetic planform |
 | [10_loft_oracles](../../../examples/blade/10_loft_oracles/) | `oml_sdf`, `wall_mid_sdf`, `wall_meta` |
 | [11_feature_station_network](../../../examples/blade/11_feature_station_network/) | `station_network`, `FeatureTable` |

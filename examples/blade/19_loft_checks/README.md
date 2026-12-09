@@ -5,6 +5,8 @@ the curvature of a partition patch, and the vertex-normal skin offset. The
 derivations are in
 [R8 · Spanwise members and the loft](../../../docs/r/R8_loft_members.md).
 
+> **Deprecated:** The locked-resample panel uses `LockedLoftPlan` and `resample_locked`, deprecated in 0.9.10 and gone in 0.9.11 (#236); it moves to the shell mesh before then.
+
 ![Placement, tilted webs, patch curvature and the vertex-normal offset](figures/loft_checks.png)
 
 ```bash

@@ -8,7 +8,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from _shared.plotting import draw_shell, note, plt, save  # noqa: E402
+from _shared.plotting import note, plt, save  # noqa: E402
+from implicit_geometry_kernel.plotting.blade import draw_shell  # noqa: E402
 from implicit_geometry_kernel import read_planform_csv, write_windio  # noqa: E402
 
 HERE = Path(__file__).resolve().parent

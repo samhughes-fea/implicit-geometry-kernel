@@ -28,7 +28,7 @@ cut.layout         # '1C-F-LC-0R': with one web left, the box cap becomes a cap 
 ```
 
 Published windIO internals (span-varying `nd_arc`, not these two authoring knobs) are
-compiled in [08_published_blades](../08_published_blades/).
+compiled by `BladeGeometry.from_windio` (the published-blade gallery is in the private data repository's worked examples).
 
 ## The model
 

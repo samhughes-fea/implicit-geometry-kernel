@@ -78,8 +78,21 @@ def test_apply_sets_layers_thicknesses_and_thickness_only_where_covered(geo):
         else:
             assert out.layers[i] == mesh.layers[i]
             assert out.thickness[i] == mesh.thickness[i]
-    assert np.array_equal(out.eccentricity, mesh.eccentricity)
     assert np.array_equal(out.nodes, mesh.nodes)
+
+
+def test_apply_keeps_each_covered_skin_elements_outer_face_and_webs_centred(geo):
+    ex = _staggered()
+    mesh = shell_mesh(geo, h=0.3, method="partition", sub_partitions=ex)
+    out = apply_layer_extents(mesh, geo, ex)
+    a = assign_layer_extents(mesh, geo, ex)
+    for i in range(len(mesh.elements)):
+        outer_before = 0.5 * mesh.thickness[i] - mesh.eccentricity[i]
+        outer_after = 0.5 * out.thickness[i] - out.eccentricity[i]
+        if a.covered[i] and mesh.surface[i] == "skin":
+            assert outer_after == pytest.approx(outer_before, abs=1e-15)
+        else:
+            assert out.eccentricity[i] == mesh.eccentricity[i]
 
 
 def test_a_staggered_edge_follows_its_span_law(geo):

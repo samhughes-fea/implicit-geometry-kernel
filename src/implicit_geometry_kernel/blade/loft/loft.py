@@ -47,6 +47,7 @@ from __future__ import annotations
 
 from collections import OrderedDict
 from typing import TYPE_CHECKING, Any, Optional, Sequence, Union
+import warnings
 
 import numpy as np
 
@@ -143,7 +144,9 @@ class BladeGeometry(LoftCutMixin, LoftFieldsMixin, LoftLayoutMixin):
         cubic (PCHIP, C1) for each law whose knots pass the leave-one-out test
         (:func:`~implicit_geometry_kernel.structure.check_pchip_sampling`) and
         linear for the others, so sparse knots never invent curvature;
-        :attr:`span_law_interp` records the choice per law. ``"pchip"`` uses
+        :attr:`span_law_interp` records the choice per law. The two offsets
+        (the reference axis) that pass take a C2 cubic spline instead
+        (``"cubic"``, decision 0034), so the axis curvature is continuous. ``"pchip"`` uses
         PCHIP for every law and applies ``span_sampling`` to the ones that fail.
         ``"linear"`` is the loft before 0.9.6; pass it for tabulated inputs
         (windIO, CSV, station lists read from a file), which stay linear.
@@ -169,14 +172,15 @@ class BladeGeometry(LoftCutMixin, LoftFieldsMixin, LoftLayoutMixin):
         Leave-one-out tolerance as a fraction of each quantity's range over
         the span (default 0.5 %).
     trailing_edge:
-        ``"pinch"`` (default) keeps the skin mid ring ending where it pinches.
+        ``"pinch"`` keeps the skin mid ring ending where it pinches; it is used
+        when the argument is omitted, with a ``DeprecationWarning``: the default
+        becomes ``"medial"`` in 0.9.11.
         ``"medial"`` (decision 0030, opt in) adds the trailing-edge measures to
         each cut and, on ``shell_graph()``, a ``trailing_edge_closure`` partition
         on an aft-facing face or a ``trailing_edge_bond`` branch along the
         mid-line to the trailing edge, and the available depth of the skin
-        nodes behind the thickest point. The partition mesher refuses it until
-        plan TE3. The default becomes ``"medial"`` once the mesher takes it
-        (plan TE5; see MIGRATING).
+        nodes behind the thickest point; the partition mesher meshes it (plan
+        TE3). See MIGRATING.
     trailing_edge_depth:
         Depth of each side's stack at the trailing edge for the measures, in
         metres: ``None`` (the skin gauges), a float for both sides, a pair
@@ -254,7 +258,7 @@ class BladeGeometry(LoftCutMixin, LoftFieldsMixin, LoftLayoutMixin):
         span_interp: str = "auto",
         span_sampling: str = "raise",
         span_rtol: float = 5e-3,
-        trailing_edge: str = "pinch",
+        trailing_edge: str | None = None,
         trailing_edge_depth: Any = None,
         trailing_edge_ply_thickness: float = 1.0e-3,
     ):
@@ -362,7 +366,8 @@ class BladeGeometry(LoftCutMixin, LoftFieldsMixin, LoftLayoutMixin):
                     self._offset = _as_span_table((station_z, offsets), "offset", cols=2, interp=interp)
         if span_interp == "auto":
             # The patch and mesh follow the blade: smooth where any law is smooth.
-            self.span_interp = "pchip" if "pchip" in self.span_law_interp.values() else "linear"
+            smooth = {"pchip", "cubic"} & set(self.span_law_interp.values())
+            self.span_interp = "pchip" if smooth else "linear"
         self.n_airfoil_points = int(n_airfoil_points)
         self.transverse, self.tip_closure = _split_tip_closure(
             tuple(transverse), tip_closure, float(self.stations[-1].z)
@@ -402,6 +407,18 @@ class BladeGeometry(LoftCutMixin, LoftFieldsMixin, LoftLayoutMixin):
         if wall_reference not in ("mid", "oml"):
             raise ValueError("wall_reference must be 'mid' or 'oml'")
         self.wall_reference = str(wall_reference)
+        if trailing_edge is None:
+            # Decision 0030, point 7: the pinch stays the default for one release, with
+            # a notice that names the release in which "medial" becomes the default.
+            warnings.warn(
+                "BladeGeometry() without trailing_edge uses the pinch, which folds curved "
+                "trailing-edge elements on blunt and flatback sections; the default becomes "
+                "trailing_edge='medial' in 0.9.11 (decision 0030). Pass trailing_edge='pinch' "
+                "to keep today's mesh, or 'medial' to take the new one now (see MIGRATING).",
+                DeprecationWarning,
+                stacklevel=2,
+            )
+            trailing_edge = "pinch"
         if trailing_edge not in ("pinch", "medial"):
             raise ValueError("trailing_edge must be 'pinch' or 'medial'")
         self.trailing_edge = str(trailing_edge)
@@ -443,16 +460,19 @@ class BladeGeometry(LoftCutMixin, LoftFieldsMixin, LoftLayoutMixin):
         check is built linear instead (a :class:`TableLaw`), and the choice is
         kept in :attr:`span_law_interp`; nothing is raised or flagged.
         """
-        from implicit_geometry_kernel.structure.laws import PchipLaw, TableLaw
+        from implicit_geometry_kernel.structure.laws import CubicSplineLaw, PchipLaw, TableLaw
 
         auto = self.span_interp_requested == "auto"
 
         def make(z, values, name):
-            law = PchipLaw(z, values, name=name, rtol=rtol, sampling="flag" if auto else self.span_sampling)
+            # The offsets are the reference axis, whose curvature is their second
+            # derivative: a C2 spline there, PCHIP for the rest (decision 0034).
+            cls, kind = (CubicSplineLaw, "cubic") if name.startswith("offset[") else (PchipLaw, "pchip")
+            law = cls(z, values, name=name, rtol=rtol, sampling="flag" if auto else self.span_sampling)
             if auto and not law.sampling.ok:
                 self.span_law_interp[name] = "linear"
                 return TableLaw(z, values)
-            self.span_law_interp[name] = "pchip"
+            self.span_law_interp[name] = kind
             self.span_sampling_reports.append(law.sampling)
             return law
 

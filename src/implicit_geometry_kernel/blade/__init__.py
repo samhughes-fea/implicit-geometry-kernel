@@ -8,6 +8,14 @@ from implicit_geometry_kernel.blade.concepts import (
     write_windio,
 )
 from implicit_geometry_kernel.blade.cut import CellPolygon, SectionCut, SectionWall
+from implicit_geometry_kernel.blade.feasibility import (
+    FeasibilityMargin,
+    FeasibilityMargins,
+    check_feasible,
+    feasibility_along_span,
+    feasibility_margins,
+    inscribed_radius,
+)
 from implicit_geometry_kernel.blade.geometric import GeometricIntegrals, geometric_integrals
 from implicit_geometry_kernel.blade.outline import OmlArea, chord_point, oml_area
 from implicit_geometry_kernel.blade.trailing_edge import (
@@ -44,6 +52,7 @@ from implicit_geometry_kernel.blade.shell_graph import (
 from implicit_geometry_kernel.blade.digest import geometry_digest
 from implicit_geometry_kernel.blade.joints import JointAngles, joint_angles, joint_issues
 from implicit_geometry_kernel.blade.foot_bands import FOOT_KINDS, foot_sub_partitions
+from implicit_geometry_kernel.blade.cut_layers import CutLayerAssignment, cut_layer_assignment
 from implicit_geometry_kernel.blade.hosts import host_width, resolve_insets
 from implicit_geometry_kernel.blade.skeleton import (
     SectionSkeleton,
@@ -163,6 +172,8 @@ __all__ = [
     "JointAngles",
     "joint_angles",
     "foot_sub_partitions",
+    "CutLayerAssignment",
+    "cut_layer_assignment",
     "host_width",
     "resolve_insets",
     "FOOT_KINDS",
@@ -216,6 +227,12 @@ __all__ = [
     "geometric_integrals",
     "OmlArea",
     "chord_point",
+    "FeasibilityMargin",
+    "FeasibilityMargins",
+    "check_feasible",
+    "feasibility_along_span",
+    "feasibility_margins",
+    "inscribed_radius",
     "TrailingEdgeMeasures",
     "trailing_edge_crossings",
     "trailing_edge_measures",

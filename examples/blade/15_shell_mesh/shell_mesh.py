@@ -43,7 +43,7 @@ from implicit_geometry_kernel.mesh.fill import triangulate_ring  # noqa: E402
 from implicit_geometry_kernel.plotting.figure_io import write_png  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
-REF = HERE.parents[0] / "08_published_blades" / "published_blades.py"
+REF = HERE.parents[1] / "_shared" / "private_data.py"
 
 
 def _colour(m: ShellMesh, i: int) -> str:
@@ -698,7 +698,7 @@ def main() -> int:
     ns = runpy.run_path(str(REF))
     root = ns["catalogue_root"]()
     if root is None:
-        print("No private blade data; skip NREL 5 MW and RM1 (see example 08).")
+        print("No private blade data; skip NREL 5 MW and RM1 (see examples/_shared/private_data.py).")
         return 0
     blades = (
         ("nrel5mw/nrel5mw.yaml", "nrel_5mw", "nrel5mw", "NREL 5 MW"),

@@ -71,7 +71,7 @@ python examples/blade/15_shell_mesh/shell_mesh.py
 ```
 
 The pictures need the private blade data (see
-[example 08](../08_published_blades/)); without it the script prints a line and
+[`_shared/private_data.py`](../../_shared/private_data.py)); without it the script prints a line and
 writes nothing. The span view draws faces with no edge stroke; the tip
 close-up keeps a thin stroke. Colours come from
 `implicit_geometry_kernel.plotting.panel_colour`, the same retro role palette

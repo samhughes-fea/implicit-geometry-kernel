@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from implicit_geometry_kernel._deprecation import deprecated
+
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any, TypeAlias
@@ -167,6 +169,7 @@ def resolve_twist_rad(
     )
 
 
+@deprecated(use="nothing (no caller in the kernel or its consumers)", removed_in="0.9.11")
 def resolve_geometry_mode(token: str | None) -> str:
     """Map legacy ``airfoil_sdf_only`` → ``zero_web_catalogue``."""
     if token is None:

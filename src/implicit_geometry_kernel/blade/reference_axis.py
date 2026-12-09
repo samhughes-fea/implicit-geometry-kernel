@@ -6,9 +6,9 @@ prebend and sweep offsets. Each section is still cut in a plane of constant
 ``z`` (the authored plane); this module describes the axis itself.
 
 :func:`reference_axis` returns a :class:`ReferenceAxis`: points, derivatives in
-``z`` taken from the offset laws' own derivatives (decision 0017; PCHIP laws
-are C1, linear tables have kinks at their knots, which :meth:`ReferenceAxis.kinks`
-lists), tangent, curvature, arc length ``s(z)`` and its inverse, and two frames:
+``z`` taken from the offset laws' own derivatives (decision 0017; smooth offsets
+are C2 cubic splines, decision 0034, so the curvature is continuous; linear tables
+have kinks at their knots, which :meth:`ReferenceAxis.kinks` lists), tangent, curvature, arc length ``s(z)`` and its inverse, and two frames:
 
 * ``"rmf"``: the rotation-minimising frame (double reflection, Wang et al. 2008)
   seeded at the root with ``+x``, turned about the tangent by the placed twist,
@@ -134,7 +134,7 @@ class ReferenceAxis:
     """The reference axis of a blade: curve, arc length, rotation-minimising frames.
 
     Build it with :func:`reference_axis`. Offsets given as tables or stations
-    (linear or PCHIP, decision 0014) are differentiated analytically; offsets
+    (linear, PCHIP or C2 spline; decisions 0014, 0034) are differentiated analytically; offsets
     given as a callable are differentiated by central differences of step
     ``h`` (default 1e-4 of the blade length).
 
@@ -193,7 +193,8 @@ class ReferenceAxis:
     def derivative(self, z, order: int = 1) -> np.ndarray:
         """``d^order r / dz^order``, ``(n, 3)``; ``order`` is 1 or 2.
 
-        A PCHIP offset's second derivative may jump at its knots (C1, not C2); a
+        A spline offset (decision 0034) is C2; a PCHIP one, built by hand, is only
+        C1 and its second derivative may jump at its knots; a
         linear one is zero inside each bay and its slope jumps at the knots
         (:meth:`kinks`). At a knot the bay to the right is used.
         """

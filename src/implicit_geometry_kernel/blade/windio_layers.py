@@ -13,7 +13,13 @@ Each sampled section maps a loop partition's mid-line points to the arc fraction
 of their nearest point on that section's outer mould line, so a layer's arc
 window becomes a ``t`` window on every partition it covers. A layer split
 across partitions gives one extent per partition, with the same layer key.
-Layers on webs are not placed yet (their names are returned as skipped).
+
+A layer on a web (``web: <name>``) covers that web's whole depth. At each sample
+the file's web is the shear-web run of the section whose two ends lie nearest,
+in arc fraction, to the web's ``start_nd_arc`` and ``end_nd_arc`` there; the
+layer becomes an extent on that run's partition with the full ``t`` window. A
+layer whose web is not in ``structure.webs``, has no arc tables, or matches no
+run at any sample is returned as skipped.
 """
 
 from __future__ import annotations
@@ -23,12 +29,24 @@ from typing import Any
 
 import numpy as np
 
-from implicit_geometry_kernel.blade.windio_nd import _anchors_by_name, _grid_to_z, _nd_table, resolve_nd_arc_table
+from implicit_geometry_kernel.blade.windio_nd import (
+    _anchors_by_name,
+    _grid_to_z,
+    _nd_table,
+    _web_start_end,
+    resolve_nd_arc_table,
+)
 from implicit_geometry_kernel.structure.laws import TableLaw
 from implicit_geometry_kernel.structure.layer_extent import LayerExtent
 
 #: Narrowest ``t`` window kept at a sample (a layer that only touches a partition).
 _MIN_DT = 1e-4
+
+#: Largest summed arc-fraction distance of a web run's two ends from the file
+#: web's two arcs for the run to be that web. Runs end on the skin mid-surface,
+#: half a skin inside the outer mould line, so a match lands within about 1e-3;
+#: two webs of a blade sit a tenth of the arc or more apart.
+_WEB_ARC_TOL = 0.02
 
 
 def _oml_arc(geo, z: float, arc_convention: str = "surface") -> tuple[np.ndarray, np.ndarray]:
@@ -101,6 +119,28 @@ def _windows_on_loop(geo, z: float, s0: float, s1: float,
     return out
 
 
+def _web_on_section(geo, z: float, s0: float, s1: float,
+                    arc_convention: str = "surface") -> dict[str, tuple[float, float]]:
+    """``{web partition: (0, 1)}`` for the section's web whose ends are nearest the arcs ``s0`` and ``s1`` at ``z``.
+
+    Empty when the section has no web there within ``_WEB_ARC_TOL``: a file web
+    outside its span window is never put on a neighbouring web.
+    """
+    runs = [r for r in geo.section_at(float(z)).shell_graph().webs if len(r.points) >= 2]
+    if not runs:
+        return {}
+    p, arc = _oml_arc(geo, z, arc_convention)
+    want = sorted((s0 % 1.0, s1 % 1.0))
+    best, best_d = None, np.inf
+    for run in runs:
+        pts = np.asarray(run.points, float)[:, :2]
+        ends = sorted(float(v) for v in _nearest_arc(p, arc, pts[[0, -1]]))
+        d = abs(ends[0] - want[0]) + abs(ends[1] - want[1])
+        if d < best_d:
+            best, best_d = run.name, d
+    return {} if best is None or best_d > _WEB_ARC_TOL else {best: (0.0, 1.0)}
+
+
 def _law(z: list[float], v: list[float]):
     return float(v[0]) if np.allclose(v, v[0], rtol=0.0, atol=1e-12) else TableLaw(z, v)
 
@@ -109,10 +149,12 @@ def windio_layer_extents(structure: Mapping[str, Any], geo, z_of_s: np.ndarray |
                          zs: Sequence[float] | None = None, outer_first: bool = True,
                          arc_convention: str = "surface",
                          ) -> tuple[tuple[LayerExtent, ...], tuple[str, ...]]:
-    """The skin and cap layers of a windIO ``structure`` as layer extents on ``geo``'s loop partitions.
+    """The layers of a windIO ``structure`` as layer extents on ``geo``'s loop and web partitions.
 
-    It returns the extents and the names of the layers not placed (web layers,
-    layers with no thickness or arc window), as ``(extents, skipped)``.
+    Skin and cap layers go on the loop partitions their arc window covers; web
+    layers cover their web's partition whole. It returns the extents and the
+    names of the layers not placed (no thickness or arc window, or a web the
+    file or the section does not have), as ``(extents, skipped)``.
 
     Parameters
     ----------
@@ -138,6 +180,7 @@ def windio_layer_extents(structure: Mapping[str, Any], geo, z_of_s: np.ndarray |
     """
     layers = list(structure.get("layers") or [])
     anchors = _anchors_by_name(structure)
+    webs = {str(w.get("name")): w for w in (structure.get("webs") or ()) if isinstance(w, Mapping)}
     z_lo, z_hi = float(geo.stations[0].z), float(geo.stations[-1].z)
     base = [float(s.z) for s in geo.stations] if zs is None else [float(z) for z in zs]
     extents: list[LayerExtent] = []
@@ -146,9 +189,13 @@ def windio_layer_extents(structure: Mapping[str, Any], geo, z_of_s: np.ndarray |
     for idx, layer in enumerate(layers):
         name = str(layer.get("name", f"layer_{idx}"))
         thick = _nd_table(layer.get("thickness"))
-        start = resolve_nd_arc_table(layer.get("start_nd_arc"), anchors)
-        end = resolve_nd_arc_table(layer.get("end_nd_arc"), anchors)
-        if layer.get("web") or thick is None or start is None or end is None:
+        web = layer.get("web")
+        if web:
+            start, end = _web_start_end(webs[str(web)], anchors) if str(web) in webs else (None, None)
+        else:
+            start = resolve_nd_arc_table(layer.get("start_nd_arc"), anchors)
+            end = resolve_nd_arc_table(layer.get("end_nd_arc"), anchors)
+        if thick is None or start is None or end is None:
             skipped.append(name)
             continue
         zt = _grid_to_z(thick[0], z_of_s)
@@ -160,6 +207,10 @@ def windio_layer_extents(structure: Mapping[str, Any], geo, z_of_s: np.ndarray |
                 continue
             s0 = float(np.interp(z, _grid_to_z(start[0], z_of_s), start[1]))
             s1 = float(np.interp(z, _grid_to_z(end[0], z_of_s), end[1]))
+            if web:
+                for host, (t0, t1) in _web_on_section(geo, z, s0, s1, arc_convention).items():
+                    per_host.setdefault(host, []).append((z, t0, t1, th))
+                continue
             windows = (((s0, s1),) if s0 < s1 else ((s0, 1.0), (0.0, s1)))
             for a, b in windows:
                 for host, (t0, t1) in _windows_on_loop(geo, z, a, b, arc_convention).items():

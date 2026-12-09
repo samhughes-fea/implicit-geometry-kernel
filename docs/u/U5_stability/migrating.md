@@ -137,7 +137,7 @@ same; on a bent one `e1` differs by a fraction of a degree (0.008° at most on t
 IEA 15 MW blade, 0.11° on IEA 22 MW). Pass `frame="projected"` to keep the
 0.9.8 frames.
 
-### Trailing edge: opt in now, the default changes after plan TE5
+### Trailing edge: the default changes in 0.9.11
 
 `BladeGeometry(..., trailing_edge="medial")` opts in to [decision
 0030](../../decisions/0030-trailing-edge-treatment.md): each cut carries its trailing-edge
@@ -149,9 +149,17 @@ trailing-edge skin runs. `trailing_edge_depth=` sets the stack depths the measur
 use (default: the skin gauges). The partition mesher meshes such a blade (plan
 TE3, [R9](../../r/R9_shell_mesh.md) Section 3.18): the closure as skin elements with a
 row of triangles where it ends, the bond as elements of the new surface
-`trailing_edge_bond`, each with its own thickness. The default, `"pinch"`, is today's shell graph. It becomes `"medial"` in
-the release after plan TE5, which this page will name, with a
-`DeprecationWarning` for one release before it; golden numbers move with that flip.
+`trailing_edge_bond`, each with its own thickness.
+
+`BladeGeometry(...)` without `trailing_edge=` warns with a `DeprecationWarning` and
+uses `"pinch"`, today's shell graph. In 0.9.11 the default becomes `"medial"`, and
+golden numbers move with that flip. The pinch folds curved (8-node) trailing-edge
+skin elements on blunt and flatback sections, which `quadratic_shell_mesh` reports
+with a `FoldedElementsWarning`; the medial trailing edge does not.
+
+| Call | To keep today's mesh | The 0.9.11 default now |
+|---|---|---|
+| `BladeGeometry(...)`, `BladeGeometry.from_windio(...)`, `BladeGeometry.from_concept(...)` | add `trailing_edge="pinch"` | add `trailing_edge="medial"` |
 
 ### windIO output: the default changes in 0.9.10
 
@@ -164,6 +172,23 @@ coordinates, `components.blade.reference_axis` and `outer_shape`) that
 goes. Pass `version="2.0"` to move now. A blade read from windIO used to be built by
 example 08's `load_windio` with its twist mirrored (BG-071); build it with
 `BladeGeometry.from_windio` instead.
+
+## 0.9.9 to 0.9.10: the strip loft goes in 0.9.11
+
+Nothing breaks in 0.9.10. The strip-loft machinery that served the ruled-strip
+mesher (removed in 0.9.9) warns with a `DeprecationWarning` and goes in 0.9.11
+(#236). The shell mesh replaces it: its elements are the mid-surfaces, rib cells
+and tip closure a solver meshes.
+
+| Deprecated | Use instead |
+|---|---|
+| `geo.write_mid_surfaces(path, n_span=, n_chord=, members=)` | `mesh.write_mid_surfaces(mesh.shell_mesh(geo, h=...), path, members=)`: one OBJ group, STL solid or STEP shell per mesh region; `members` matches a region, its prefix before `:`, a partition or a surface |
+| `rib_face_polygons`, `rib_face_triangles`, `tip_closure_polygons`, `rib_cell_triangles_from_samples`, `ear_clip_ring` | the `rib` and `tip_closure` elements of `mesh.shell_mesh(geo, h=...)` (`ShellMesh.surface`, `ShellMesh.name`); `mesh.fill.triangulate_ring` for a ring |
+| `loft_mapped_strips`, `align_event_polylines`, `LockedLoftPlan`, `resample_locked`, `shell_loft_zones`, `locked_mid_surface_patches`, `loft_signature`, `loftable_runs` | `mesh.shell_mesh(geo, h=...)`; web feet and partition ends sit on persistent mesh lines ([decision 0018](../../decisions/0018-terminations-on-persistent-mesh-lines.md)) |
+| `station_network`, `station_network_from_meta`, `StationNetwork`, `feature_table_from_walls` | `ShellMesh.skeleton` and the partition names; `cut.shell_graph()` at one station |
+| `ZonedShellTopology`, `zone_region_graphs` | `mesh.shell_mesh(geo, h=...)` |
+| `spanwise_airfoil_label`, `emit_core_polygons`, `resolve_geometry_mode`, `WallRegionGraph.signature_at` | nothing: no caller in the kernel or its consumers (#248) |
+| `plotting.frames.plot_section_polyline`, `section_normal_2d` | `ax.plot(*section_plot_axes(pts_B))`; `section.midlines.ring_geometry.normal_2d_ccw` (#248) |
 
 ## 0.9.6 to 0.9.7: deprecations that go in 0.9.8
 

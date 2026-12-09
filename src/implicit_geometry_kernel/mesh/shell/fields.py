@@ -15,6 +15,7 @@ from typing import Any, Mapping, Sequence
 
 import numpy as np
 
+from implicit_geometry_kernel.blade.hosts import resolve_insets
 from implicit_geometry_kernel.blade.skeleton import run_t
 
 
@@ -127,9 +128,72 @@ def _patch_for(mesh, geo, patches: dict, part: str, n_t: int, curvature_tol: flo
     return patch
 
 
-def node_curvature(mesh, geo, *, partition: str, n_t: int = 33,
-                   curvature_tol: float = 1e-6) -> dict[str, np.ndarray]:
-    """Principal curvatures, direction and kind at each node of one partition (decision 0017).
+_ISOTROPIC = ("FLAT", "UMBILIC")
+
+
+def _curvature_frame(sp: Mapping[str, np.ndarray], flip: np.ndarray) -> dict[str, np.ndarray]:
+    """Signed principal curvatures and a right-handed principal frame (decision 0029).
+
+    ``sp`` holds :meth:`PartitionPatch.surface_many` values; ``flip`` is True
+    where the reported normal is the opposite of the patch normal
+    ``x_t x x_z``. There the curvatures change sign and swap places, so
+    ``k1 <= k2`` still holds and ``d1`` stays the direction of ``k1``. ``d1``
+    is turned to point along increasing ``t`` (``d1 . x_t >= 0``), so
+    ``theta`` lies in ``(-pi/2, pi/2]``; on ``FLAT`` and ``UMBILIC`` points it
+    is the unit ``x_t`` and ``theta`` is 0. ``d2 = normal x d1`` and ``b`` is
+    the curvature tensor ``k1 d1 d1^T + k2 d2 d2^T`` in the blade frame.
+    """
+    flip = np.asarray(flip, bool)
+    sign = np.where(flip, -1.0, 1.0)
+    normal = sp["normal"] * sign[:, None]
+    k1 = np.where(flip, -sp["k2"], sp["k1"]) + 0.0
+    k2 = np.where(flip, -sp["k1"], sp["k2"]) + 0.0
+    tu = sp["x_t"] / np.linalg.norm(sp["x_t"], axis=1, keepdims=True)
+    iso = np.isin(np.asarray(sp["kind"], dtype=object), _ISOTROPIC)
+    d1 = np.where(flip[:, None], sp["d2"], sp["d1"])
+    d1 = np.where(iso[:, None], tu, d1)
+    d1 = d1 - np.einsum("ij,ij->i", d1, normal)[:, None] * normal
+    d1 = d1 / np.linalg.norm(d1, axis=1, keepdims=True)
+    d1 = d1 * np.where(np.einsum("ij,ij->i", d1, tu) < 0.0, -1.0, 1.0)[:, None]
+    d2 = np.cross(normal, d1)
+    theta = np.arctan2(np.einsum("ij,ij->i", np.cross(tu, d1), normal), np.einsum("ij,ij->i", tu, d1))
+    theta = np.where(iso, 0.0, theta)
+    b = k1[:, None, None] * np.einsum("ni,nj->nij", d1, d1) + k2[:, None, None] * np.einsum("ni,nj->nij", d2, d2)
+    return {"k1": k1, "k2": k2, "theta": theta, "kind": np.asarray(sp["kind"], dtype=object),
+            "d1": d1, "d2": d2, "normal": normal, "b": b}
+
+
+def _empty_curvature(n: int, fill: float = np.nan) -> dict[str, np.ndarray]:
+    """Curvature dict of :func:`element_curvature` / :func:`node_curvature` filled with ``fill``."""
+    return {"k1": np.full(n, fill), "k2": np.full(n, fill), "theta": np.full(n, fill),
+            "kind": np.array([""] * n, dtype=object), "d1": np.full((n, 3), fill),
+            "d2": np.full((n, 3), fill), "normal": np.full((n, 3), fill), "b": np.full((n, 3, 3), fill)}
+
+
+def _put(out: dict[str, np.ndarray], idx, values: Mapping[str, np.ndarray]) -> None:
+    for key, val in values.items():
+        out[key][idx] = val
+
+
+def _flat_plane(n: int, normal_sign: np.ndarray | float = 1.0) -> dict[str, np.ndarray]:
+    """Curvature dict of ``n`` points on a plane of constant z (ribs, tip closure): exact zeros."""
+    s = np.broadcast_to(np.asarray(normal_sign, float), (n,))
+    normal = np.zeros((n, 3))
+    normal[:, 2] = s
+    d1 = np.tile([1.0, 0.0, 0.0], (n, 1))
+    return {"k1": np.zeros(n), "k2": np.zeros(n), "theta": np.zeros(n),
+            "kind": np.array(["FLAT"] * n, dtype=object), "d1": d1, "d2": np.cross(normal, d1),
+            "normal": normal, "b": np.zeros((n, 3, 3))}
+
+
+def _check_orient(orient: str) -> None:
+    if orient not in ("patch", "mesh"):
+        raise ValueError("orient must be 'patch' or 'mesh'")
+
+
+def node_curvature(mesh, geo, *, partition: str, n_t: int = 33, curvature_tol: float = 1e-6,
+                   orient: str = "patch") -> dict[str, np.ndarray]:
+    """Principal curvatures, directions and kind at each node of one partition (decisions 0017, 0029).
 
     Each node of ``partition``'s elements is placed on the partition's patch at
     its own (t, z) and evaluated there, so a node on a partition boundary gets
@@ -137,33 +201,50 @@ def node_curvature(mesh, geo, *, partition: str, n_t: int = 33,
     partition are NaN with kind ``""``. Rib and tip-closure partitions are flat:
     their nodes get exact zeros and ``FLAT``.
 
+    ``orient`` chooses the normal the signs are measured against, as in
+    :func:`element_curvature`; with ``"mesh"`` a node's reference is the sum of
+    the normals of the partition's elements around it, as in :func:`node_frame`.
+
     Returns the same keys as :func:`element_curvature`.
+
+    .. versionchanged:: 0.9.9
+        Added ``orient`` and the keys ``d1``, ``d2``, ``normal`` and ``b``;
+        ``theta`` lies in ``(-pi/2, pi/2]``.
     """
+    _check_orient(orient)
     n = len(mesh.nodes)
-    k1 = np.full(n, np.nan)
-    k2 = np.full(n, np.nan)
-    theta = np.full(n, np.nan)
-    kind = np.array([""] * n, dtype=object)
+    out = _empty_curvature(n)
     members = [i for i, p in enumerate(mesh.partition) if p == partition]
     if not members:
         raise ValueError(f"no elements on partition {partition!r}")
     on = sorted({k for i in members for k in mesh.elements[i]})
+    acc: dict[int, np.ndarray] = {}
+    if orient == "mesh":
+        elnorm = element_normals(mesh)
+        for i in members:
+            for k in mesh.elements[i]:
+                acc[k] = acc.get(k, 0.0) + elnorm[i]
     if all(mesh.surface[i] in ("rib", "tip_closure") for i in members):
-        k1[on] = k2[on] = theta[on] = 0.0
-        kind[on] = "FLAT"
-        return {"k1": k1, "k2": k2, "theta": theta, "kind": kind}
+        sign = np.array([1.0 if orient == "patch" or acc[k][2] >= 0.0 else -1.0 for k in on])
+        _put(out, on, _flat_plane(len(on), sign))
+        return out
     patch = _patch_for(mesh, geo, {}, partition, n_t, curvature_tol)
     nodes = np.asarray(mesh.nodes, float)
     cache: dict = {}
     on_arr = np.asarray(on, int)
     tk = np.array([_node_t_on(geo, cache, partition, nodes[k]) for k in on_arr])
     ok = np.isfinite(tk) if patch is not None else np.zeros(on_arr.size, bool)
-    kind[on_arr[~ok]] = "UNSET"
+    out["kind"][on_arr[~ok]] = "UNSET"
     if ok.any():
         idx = on_arr[ok]
         sp = patch.surface_many(tk[ok], nodes[idx, 2])
-        k1[idx], k2[idx], theta[idx], kind[idx] = sp["k1"], sp["k2"], sp["theta"], sp["kind"]
-    return {"k1": k1, "k2": k2, "theta": theta, "kind": kind}
+        if orient == "mesh":
+            ref = np.array([acc[int(k)] for k in idx])
+            flip = np.einsum("ij,ij->i", sp["normal"], ref) < 0.0
+        else:
+            flip = np.zeros(idx.size, bool)
+        _put(out, idx, _curvature_frame(sp, flip))
+    return out
 
 
 def element_normals(mesh) -> np.ndarray:
@@ -256,8 +337,9 @@ def node_frame(mesh, geo, *, partition: str, n_t: int = 33, orient: str = "mesh"
     return {"e1": e1, "e2": e2, "normal": normal}
 
 
-def element_curvature(mesh, geo, *, n_t: int = 33, curvature_tol: float = 1e-6) -> dict[str, np.ndarray]:
-    """Principal curvatures, direction and kind at each element centroid (decision 0017).
+def element_curvature(mesh, geo, *, n_t: int = 33, curvature_tol: float = 1e-6,
+                      orient: str = "patch") -> dict[str, np.ndarray]:
+    """Principal curvatures, directions and kind at each element centroid (decisions 0017, 0029).
 
     Skin and web elements are evaluated on a :class:`~implicit_geometry_kernel.blade.patch.PartitionPatch`
     of their partition, built over the mesh stations where the partition exists
@@ -265,19 +347,55 @@ def element_curvature(mesh, geo, *, n_t: int = 33, curvature_tol: float = 1e-6) 
     tip-closure elements lie in a plane of constant z, so they are ``FLAT`` with
     exactly zero curvature by construction.
 
+    The curvature contract (decision 0029): a curvature is positive where the
+    surface bends towards ``normal``. With ``orient="patch"`` (the default)
+    ``normal`` is the patch normal ``x_t x x_z`` (``+z`` on ribs and the tip
+    closure); with ``orient="mesh"`` it is turned to agree with each element's
+    own normal (:func:`element_normals`, the node order of the mesh), the sense
+    a shell element's local frame uses. A shallow-shell element reads its
+    curvature tensor from ``b`` (or from ``k1``, ``k2`` and ``d1``) with
+    ``orient="mesh"``.
+
+    Parameters
+    ----------
+    mesh:
+        A :class:`~implicit_geometry_kernel.mesh.shell.ShellMesh`, linear or curved.
+    geo:
+        The blade the mesh was made from.
+    n_t:
+        Samples across each partition for its patch.
+    curvature_tol:
+        Curvatures below this magnitude (1/m) are exactly zero and set the kind.
+    orient:
+        ``"patch"`` or ``"mesh"``: the normal the signs are measured against.
+
     Returns
     -------
     dict
-        ``k1``, ``k2`` (1/m, ``k1 <= k2``), ``theta`` (radians, from the
-        partition's t direction to the first principal direction) and ``kind``
-        (``FLAT``, ``SINGLY``, ``DOUBLY``, ``UMBILIC``; ``UNSET`` only where a
-        patch could not be built).
+        ``k1``, ``k2`` (1/m, ``k1 <= k2``, signed against ``normal``),
+        ``theta`` (radians in ``(-pi/2, pi/2]``, from the partition's t
+        direction to ``d1`` about ``normal``; 0 where ``FLAT`` or ``UMBILIC``)
+        and ``kind`` (``FLAT``, ``SINGLY``, ``DOUBLY``, ``UMBILIC``; ``UNSET``
+        only where a patch could not be built), each ``(n_elements,)``;
+        ``d1`` (unit first principal direction in the blade frame, along
+        increasing ``t``; the unit ``x_t`` where ``FLAT`` or ``UMBILIC``),
+        ``d2 = normal x d1`` and ``normal`` (unit), each ``(n_elements, 3)``;
+        and ``b``, the curvature tensor ``k1 d1 d1^T + k2 d2 d2^T`` in the
+        blade frame, ``(n_elements, 3, 3)``. ``UNSET`` elements are NaN.
+
+    .. versionchanged:: 0.9.9
+        Added ``orient`` and the keys ``d1``, ``d2``, ``normal`` and ``b``;
+        ``theta`` lies in ``(-pi/2, pi/2]`` (the same line as before, which
+        could be reported a half turn apart).
     """
+    _check_orient(orient)
     n = len(mesh.elements)
-    k1 = np.zeros(n)
-    k2 = np.zeros(n)
-    theta = np.zeros(n)
-    kind = np.array(["FLAT"] * n, dtype=object)
+    out = _empty_curvature(n)
+    elnorm = element_normals(mesh) if orient == "mesh" else None
+    flat = [i for i in range(n) if mesh.surface[i] not in ("skin", "web")]
+    if flat:
+        sign = 1.0 if elnorm is None else np.where(elnorm[flat, 2] < 0.0, -1.0, 1.0)
+        _put(out, flat, _flat_plane(len(flat), sign))
     t, z = element_tz(mesh, geo)
     patches: dict = {}
     by_part: dict = {}
@@ -288,14 +406,16 @@ def element_curvature(mesh, geo, *, n_t: int = 33, curvature_tol: float = 1e-6) 
         idx = np.asarray(members, int)
         patch = _patch_for(mesh, geo, patches, part, n_t, curvature_tol)
         ok = np.isfinite(t[idx]) if patch is not None else np.zeros(idx.size, bool)
-        bad = idx[~ok]
-        k1[bad] = k2[bad] = theta[bad] = np.nan
-        kind[bad] = "UNSET"
+        out["kind"][idx[~ok]] = "UNSET"
         if ok.any():
             good = idx[ok]
             sp = patch.surface_many(t[good], z[good])
-            k1[good], k2[good], theta[good], kind[good] = sp["k1"], sp["k2"], sp["theta"], sp["kind"]
-    return {"k1": k1, "k2": k2, "theta": theta, "kind": kind}
+            if elnorm is None:
+                flip = np.zeros(good.size, bool)
+            else:
+                flip = np.einsum("ij,ij->i", sp["normal"], elnorm[good]) < 0.0
+            _put(out, good, _curvature_frame(sp, flip))
+    return out
 
 
 #: Gauss-Legendre points and weights on [-1, 1], by order.
@@ -524,6 +644,42 @@ def _node_t_on(geo, cache: dict, part: str, xyz: np.ndarray) -> float:
     return float("nan")
 
 
+def _mesh_stations(mesh) -> tuple[float, ...]:
+    """The mesh's span stations, or its distinct node ``z`` if it records none."""
+    if getattr(mesh, "stations", ()):
+        return tuple(float(z) for z in mesh.stations)
+    z = np.asarray(mesh.nodes, float)[:, 2]
+    return tuple(sorted({round(float(v), 9): float(v) for v in z}.values()))
+
+
+def _covered_share(extent, nt: np.ndarray, nz: np.ndarray, zc: float) -> float:
+    """Share of an element's width in ``t`` that an extent covers, averaged over its node rows.
+
+    The element's nodes are grouped by station (equal ``z``); on each row with
+    two nodes or more, the share is the overlap of the row's ``t`` interval with
+    the extent's window at that ``z``. An element outside the extent's span
+    window (judged at the centroid, since span ends are stations) has none.
+    """
+    if extent.z_range is not None and not extent.z_range[0] <= zc <= extent.z_range[1]:
+        return 0.0
+    zr = extent.z_range
+    rows: dict = {}
+    for t, z in zip(nt, nz):
+        rows.setdefault(round(float(z), 9), []).append(float(t))
+    shares = []
+    for zk, ts in rows.items():
+        if len(ts) < 2:
+            continue
+        a, b = min(ts), max(ts)
+        t0, t1 = extent.t_window(min(max(zk, zr[0]), zr[1]) if zr is not None else zk)
+        t0, t1 = float(t0), float(t1)
+        if b - a <= 1e-12:
+            shares.append(1.0 if t0 <= a <= t1 else 0.0)
+        else:
+            shares.append(max(0.0, min(b, t1) - max(a, t0)) / (b - a))
+    return float(np.mean(shares)) if shares else 0.0
+
+
 def _strictly_both_sides(band, t: np.ndarray, z: np.ndarray, tol: float = 1e-6) -> bool:
     """True when some nodes are inside the band and others outside, beyond ``tol`` of its edges."""
     za, zb = band.z_range if band.z_range is not None else (-np.inf, np.inf)
@@ -549,7 +705,7 @@ def assign_sub_partitions(mesh, geo, subs: Sequence[Any], thickness: np.ndarray 
         :func:`~implicit_geometry_kernel.structure.check_sub_partitions`) or a
         band thickness is negative.
     """
-    subs = list(subs)
+    subs = list(resolve_insets(subs, geo, _mesh_stations(mesh)))
     problems = []
     seen: set = set()
     for i, a in enumerate(subs):
@@ -597,9 +753,164 @@ def assign_sub_partitions(mesh, geo, subs: Sequence[Any], thickness: np.ndarray 
     return SubPartitionAssignment(band, th, ecc, straddles)
 
 
+@dataclass(frozen=True)
+class LayerAssignment:
+    """Per-element laminate keys after placing layer extents (decisions 0028 and 0031).
+
+    Attributes
+    ----------
+    layers, layer_thicknesses:
+        Per element, the keys and thicknesses (m) of the extents that cover it,
+        innermost first; empty where none does. A layer an element carries in
+        part (``mesh_lines="span"``) has its thickness times its share.
+    covered:
+        True where at least one extent covers the element.
+    straddles:
+        True where the edge of an extent with ``mesh_lines="all"`` falls inside
+        the element rather than on a mesh line (a mesh built without the
+        extents' lines).
+    layer_shares:
+        Per element, aligned with ``layers``: the share of the element's width
+        each layer covers, 1 for a whole layer and below 1 where the edge of a
+        ``mesh_lines="span"`` extent crosses the element.
+    """
+
+    layers: tuple[tuple[str, ...], ...]
+    layer_thicknesses: tuple[tuple[float, ...], ...]
+    covered: np.ndarray
+    straddles: np.ndarray
+    layer_shares: tuple[tuple[float, ...], ...] = ()
+
+
+def assign_layer_extents(mesh, geo, extents: Sequence[Any]) -> LayerAssignment:
+    """Stack :class:`~implicit_geometry_kernel.structure.LayerExtent` layers on each element.
+
+    An extent with ``mesh_lines="all"`` covers an element when the centroid's
+    ``(t, z)`` on the element's partition lies in it. An extent with
+    ``mesh_lines="span"`` covers the share of the element's width in ``t``
+    that its window overlaps (averaged over the element's two station rows;
+    span ends are stations, so in ``z`` an element is in or out), and the
+    element carries the layer's thickness times that share: the element's
+    areal mass and membrane stiffness then match a mesh with a line at the
+    edge, without the line (decision 0031). The covering extents are ordered
+    by ``position`` (innermost first, ties in the order given). Rib and
+    tip-closure elements, which have no ``(t, z)``, are never covered. Metric
+    :class:`~implicit_geometry_kernel.structure.Inset` ends are resolved at the
+    mesh's stations. Node positions never change.
+
+    Raises
+    ------
+    ValueError
+        If :func:`~implicit_geometry_kernel.structure.check_layer_extents`
+        finds a problem, or a layer thickness is negative.
+    """
+    extents = list(resolve_insets(extents, geo, _mesh_stations(mesh)))
+    # The checks of ``structure.check_layer_extents``, inline: ``mesh`` does not import ``structure``.
+    problems: list[str] = []
+    seen: set = set()
+    for k, a in enumerate(extents):
+        if a.name in seen:
+            problems.append(f"duplicate layer extent name {a.name!r}")
+        seen.add(a.name)
+        problems += [f"layer {a.layer!r} overlaps itself on {a.host!r} ({a.name!r}, {b.name!r})"
+                     for b in extents[k + 1:] if a.layer == b.layer and a.band.overlaps(b.band)]
+    if problems:
+        raise ValueError("; ".join(problems))
+    n = len(mesh.elements)
+    layers: list[tuple[str, ...]] = [()] * n
+    thick: list[tuple[float, ...]] = [()] * n
+    shares: list[tuple[float, ...]] = [()] * n
+    covered = np.zeros(n, bool)
+    straddles = np.zeros(n, bool)
+    if not extents:
+        return LayerAssignment(tuple(layers), tuple(thick), covered, straddles, tuple(shares))
+    order = sorted(range(len(extents)), key=lambda k: (extents[k].position, k))
+    by_host: dict = {}
+    for k in order:
+        by_host.setdefault(extents[k].host, []).append(extents[k])
+    t, z = element_tz(mesh, geo)
+    nodes = np.asarray(mesh.nodes, float)
+    cache: dict = {}
+    for i, part in enumerate(mesh.partition):
+        on_host = by_host.get(part)
+        if not on_host or not np.isfinite(t[i]):
+            continue
+        conn = list(mesh.elements[i])
+        nt = np.array([_node_t_on(geo, cache, part, nodes[j]) for j in conn])
+        nz = nodes[conn, 2]
+        ok = np.isfinite(nt)
+        keys, ts, ss = [], [], []
+        for e in on_host:
+            if getattr(e, "mesh_lines", "all") == "span":
+                share = _covered_share(e, nt[ok], nz[ok], float(z[i])) if ok.sum() >= 2 else float(e.contains(t[i], z[i]))
+            else:
+                share = 1.0 if bool(e.contains(t[i], z[i])) else 0.0
+            if share <= 1e-9:
+                continue
+            th = float(e.thickness_at(t[i], z[i])) if bool(e.contains(t[i], z[i])) else _thickness_inside(e, t[i], z[i])
+            if th < 0.0:
+                raise ValueError(f"layer extent {e.name!r} has a negative thickness")
+            keys.append(e.layer)
+            ts.append(th * share)
+            ss.append(share)
+        if keys:
+            layers[i], thick[i], shares[i] = tuple(keys), tuple(ts), tuple(ss)
+            covered[i] = True
+        if ok.sum() >= 2:
+            straddles[i] = any(_strictly_both_sides(e, nt[ok], nz[ok]) for e in on_host
+                               if getattr(e, "mesh_lines", "all") == "all")
+    return LayerAssignment(tuple(layers), tuple(thick), covered, straddles, tuple(shares))
+
+
+def _thickness_inside(extent, t: float, z: float) -> float:
+    """An extent's thickness at the nearest point of its window to ``(t, z)``."""
+    zr = extent.z_range
+    zc = min(max(z, zr[0]), zr[1]) if zr is not None else z
+    t0, t1 = extent.t_window(zc)
+    return float(extent.thickness_at(min(max(t, float(t0)), float(t1)), zc))
+
+
+def apply_layer_extents(mesh, geo, extents: Sequence[Any]):
+    """``mesh`` with each covered element's ``layers``, ``layer_thicknesses``, ``thickness`` and ``eccentricity`` from the extents.
+
+    The extents that cover an element are its whole laminate, so a layer that
+    runs on through a cap (a skin ply) is given as an extent on the cap host too.
+    An element no extent covers keeps its values. A covered skin element keeps
+    its outer face where the mesh has it (``thickness / 2 - eccentricity``
+    outside the nodes, on the outer mould line): its new eccentricity is
+    ``t / 2`` less that distance, ``t`` the extents' total, so a stack thicker
+    than the node surface's own gauge lies inward of it as a cap does. Web
+    elements stay centred on their nodes. Mesh lines at the extents' edges come from passing the
+    same extents as ``sub_partitions`` to the partition mesher; a mesh built
+    without them may have elements that straddle an edge
+    (:attr:`LayerAssignment.straddles`). An extent with ``mesh_lines="span"``
+    adds each layer it crosses at its covered share (decision 0031).
+    """
+    from dataclasses import replace
+
+    a = assign_layer_extents(mesh, geo, extents)
+    if not a.covered.any():
+        return mesh
+    layers = tuple(a.layers[i] if a.covered[i] else tuple(mesh.layers[i]) for i in range(len(mesh.elements)))
+    lt = tuple(a.layer_thicknesses[i] if a.covered[i] else tuple(mesh.layer_thicknesses[i])
+               for i in range(len(mesh.elements)))
+    th = np.array(mesh.thickness, float, copy=True)
+    ecc = np.array(mesh.eccentricity, float, copy=True)
+    for i in np.flatnonzero(a.covered):
+        total = float(sum(a.layer_thicknesses[i]))
+        if mesh.surface[i] == "skin":
+            outer = 0.5 * float(mesh.thickness[i]) - float(mesh.eccentricity[i])
+            ecc[i] = 0.5 * total - outer
+        th[i] = total
+    return replace(mesh, layers=layers, layer_thicknesses=lt, thickness=th, eccentricity=ecc)
+
+
 __all__ = [
     "SubPartitionAssignment",
     "area_report",
+    "LayerAssignment",
+    "apply_layer_extents",
+    "assign_layer_extents",
     "assign_sub_partitions",
     "element_curvature",
     "element_normals",

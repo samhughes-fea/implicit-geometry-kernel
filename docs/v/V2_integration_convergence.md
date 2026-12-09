@@ -127,6 +127,32 @@ error at 161 points is $2.3\times10^{-6}$ in area against $8.3\times10^{-4}$. Ov
 second moment, the green error is under half the hybrid's
 (`tests/section/test_green_backend.py`).
 
+### 3.6 Tolerances against Monte Carlo
+
+Case B at 161 points per side, turned by 0.1 rad as in the (R7.21) checks, with webs at
+0.5 m and 1.0 m from the leading edge,
+and five tolerances read as three standard deviations: skin, cap and web thickness
+$\pm10$ %, and each web position $\pm5$ mm. The first-order covariance (R7.22,
+R7, Section 3.14) took 11 sections and 1.5 s; 400 Monte Carlo sections of the green
+backend, drawn from the same normal spread, took 98 s. Over the nine labels:
+
+| Quantity | MC std / first order | MC std / first order, same draws | Worst residual / spread |
+|---|---|---|---|
+| Area | 0.95 to 1.01 | 0.9999 to 1.0004 | 1 % |
+| Centroid | 0.95 to 1.07 | 0.998 to 1.053 | 6 % |
+| $I_{xx}$, $I_{yy}$, $I_{xy}$ | 0.95 to 1.07 | 0.999 to 1.005 | 12 % |
+
+The second column scatters by the sampling error of 400 draws (about 3.5 % in a
+standard deviation). The third compares each Monte Carlo value with the
+linearisation on the same draw, which removes that scatter and leaves the error of
+the first-order model itself: within 0.5 % for areas and moments; up to 5 % for the
+suction skin's chordwise centroid, the most nonlinear quantity, where the skin's
+trailing-edge tip moves with the cap and web positions. The last column is the
+largest difference between a section and its linearisation, over the largest
+deviation of that quantity from nominal. The total wall area, whose spread needs the
+cross terms between labels, is $2.37\times10^{-3}$ m$^2$ to first order against
+$2.40\times10^{-3}$ m$^2$ from the samples, on a nominal 0.754 m$^2$.
+
 ## 4. Conclusions
 
 1. The quadtree converges to the shoelace values on every wall of a real section at
@@ -138,6 +164,10 @@ second moment, the green error is under half the hybrid's
 4. The green backend is 2 to 5 times closer than the polygon to the dense reference
    at the same sampling, at 3 to 6 times the time; the uniform-$x$ leading edge
    limits it on the skins.
+5. First-order tolerance propagation (R7.22) reproduces a 400-sample Monte Carlo
+   spread of every label's area and second moments to 0.5 % on the same draws,
+   for thickness and web-position tolerances of a few per cent, at about one
+   sixtieth of the cost.
 
 ## 5. Checks in CI
 
@@ -148,4 +178,5 @@ second moment, the green error is under half the hybrid's
 | Default spec against hybrid | area $2.5\times10^{-3}$, moments $10^{-2}$ | integration 03, check 2 |
 | Corner probes stall, full probes converge | above $10^{-3}$; below $10^{-4}$ | integration 03, check 3 |
 | Disk, $h^2$ | slope above 1.8 | integration 02, check 7 |
+| First order against Monte Carlo, 16 common draws | every standard deviation within 10 %, residual under 20 % of the spread | `tests/section/test_section_tolerance.py` |
 | Green against a 4001-point reference | worst area and $I_{yy}$ under half the hybrid's, $I_{xx}$ below it; area below $4\times10^{-4}$ (161) and $10^{-4}$ (321) | `tests/section/test_green_backend.py` |

@@ -8,9 +8,13 @@ import pytest
 # run the full suite on one Python version and ``-m "not slow"`` on the others;
 # pushes to main run everything everywhere. Update the list when timings move.
 SLOW = {
+    "tests/test_quadratic_fold_warning.py::test_a_pinched_flatback_warns_with_the_margin_and_strict_refuses",
+    "tests/test_quadratic_fold_warning.py::test_the_medial_trailing_edge_meshes_curved_without_a_warning",
     "tests/test_gmsh_partitions.py::test_gmsh_meshes_the_same_partitions",
     "tests/test_gmsh_partitions.py::test_gmsh_per_bay_keeps_the_native_stations",
     "tests/test_quadratic_shell_mesh.py::test_curved_skin_area_converges_faster_than_linear",
+    "tests/section/test_section_tolerance.py::test_first_order_covariance_meets_monte_carlo_on_common_samples",
+    "tests/mesh/test_node_tolerance.py::test_first_order_model_matches_monte_carlo_on_the_same_draws",
     "tests/section/test_plot_section_with_quadtree.py::test_plot_section_with_quadtree_two_axes_and_rectangles",
     "tests/test_mapped_strip_quads.py::test_parametric_blade_quads_match_python_loops",
     "tests/test_mesh_health.py::test_write_mesh_tables_emits_failures_and_health_counts",
@@ -34,16 +38,19 @@ SLOW = {
     "tests/test_shell_topology.py::test_09_te_chatter_and_tip_span",
     "tests/test_shell_topology.py::test_09_te_wrap_held_without_flicker",
     "tests/test_shell_topology.py::test_catalogue_2df_te_trace_is_smooth",
+    "tests/test_trailing_edge_mesh.py::test_medial_blades_pass_the_gate",
+    "tests/test_trailing_edge_mesh.py::test_fuzz_medial_regimes_pass_the_gate",
+    "tests/test_trailing_edge_mesh.py::test_shell_mesh_takes_medial_blades_to_the_partition_mesher",
 }
 
 
 def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
-    # Tests that need the private reference-blades catalogue carry a skipif whose
-    # reason names it. Mark them ``reference`` so ``pytest -m reference`` selects them.
+    # Tests that need the private blade data carry a skipif whose
+    # reason names it. Mark them ``private_data`` so ``pytest -m private_data`` selects them.
     for item in items:
         if item.nodeid.split("[")[0] in SLOW:
             item.add_marker(pytest.mark.slow)
         for mark in item.iter_markers("skipif"):
-            if "catalogue" in str(mark.kwargs.get("reason", "")):
-                item.add_marker(pytest.mark.reference)
+            if "private blade data" in str(mark.kwargs.get("reason", "")):
+                item.add_marker(pytest.mark.private_data)
                 break

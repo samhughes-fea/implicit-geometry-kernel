@@ -45,6 +45,7 @@ Errors are absolute and in metres unless stated. "Of $c$" is relative to chord;
 | (R1.12) | Twisted cut equals the rotated untwisted cut; positive $\tau$ is nose up | $6.7\times10^{-16}$ m; $5.6\times10^{-16}$ in direction | $10^{-6}c$; $10^{-6}$ | frames 02, check 2; frames 01, check 3 |
 | (R1.14) | Force transforms: round trip and magnitude | exact | test | `tests/frames/unit/test_coordinate_force_transforms.py` |
 | (R1.16) | Moments from rotated points equal the transform at eight twists (CF-004) | round-off | $10^{-12}$ | `tests/frames/unit/test_moments_rotate_with_points.py` |
+| (R1.15), (R1.27)–(R1.29) | Moments by the right-handed cross product in B and in $(x, y, z)$ differ by $-\mathbf{P}_3$; twist is $-\theta$ about $Z_B$, $+\theta$ about $z$ (CF-005) | round-off | $10^{-12}$ | `tests/frames/unit/test_swapped_to_B.py` |
 | (R1.19)–(R1.22) | Second-moment transform against integration of the rotated outline | $1.0\times10^{-15}$ of $I_{xx}+I_{yy}$ | $10^{-10}$ | frames 01, check 2; `tests/frames/unit/test_second_moments_rotate_with_points.py` |
 | (R1.19)–(R1.22) | Invariants $I_{xx}+I_{yy}$ and $I_{xx}I_{yy}-I_{xy}^2$ | $9.9\times10^{-16}$ relative | $10^{-12}$ | frames 02, check 4 |
 | (R1.24) | Parallel-axis residual | $2\times10^{-16}$ of $I_{xx}+I_{yy}$ | $10^{-12}$ | frames 02, check 3 |
@@ -134,6 +135,7 @@ measured error of an exact field is the sampling spacing.
 | (R6.11), (R6.12) | Cap mid at $t_s + h/2$; cap runs carry $t_s$ and $e = h/2$ | $4\times10^{-17}$ | $10^{-9}$ | section 05, check 6; `tests/test_shell_graph.py` |
 | (R6.13), (R6.14) | Web feet on the mid ring; reach past the inner skin $t_s/(2\cos\gamma)$, $\gamma$ to 22° | $6\times10^{-17}$; $9.6\times10^{-4}$ relative | $10^{-9}$; $10^{-3}$ | section 05, check 7; `tests/section/test_junction_primitives_web_foot.py`, `tests/section/test_web_foot_axis_snap.py` |
 | (R6.15)–(R6.17) | $V$, $E$ and $n+1$ cells for $n = 0$ to 5; cell areas sum to the ring; webs bound two cells, skin arcs one | $2\times10^{-14}$ | $10^{-12}$ | section 05, check 8; section 01 (all 40 cores) |
+| (R6.18)–(R6.21) | Symmetric wedges, half-angle 3° to 25°, stacks 2 and 10 mm: meeting point $T/\sin\alpha$ ahead of the point and $D = 2T/\cos\alpha$; flatback face height; aft quarter of a circle ($D\sin 45°$, $\pi D/4$); margin monotone and one sign change as a flatback closes | $<10^{-9}$; $10^{-9}$ relative; $2\times10^{-3}$ | $10^{-9}$; $10^{-9}$; $2\times10^{-3}$ | `tests/test_trailing_edge_measures.py` |
 
 ### 3.7 R7 · Section properties
 
@@ -156,6 +158,7 @@ Convergence on a real section is in [V2](V2_integration_convergence.md).
 | (R7.19) | Ellipse: $\mathrm{d}A/\mathrm{d}b = \pi a$, $\mathrm{d}I_{xx}/\mathrm{d}b = 3\pi ab^2/4$, $\mathrm{d}I_{yy}/\mathrm{d}b = \pi a^3/4$; NACA 0018 SDF against central differences in $t/c$ | $10^{-7}$; $10^{-7}$ | $10^{-6}$; $10^{-5}$ | `tests/test_shape_sensitivity.py` |
 | (R7.20) | Annular sector of a 64-gon and its offset, cut between vertices: area against the closed form, shoelace over 100 times worse; half annulus: area, centroid and $I_{yy}$; a turned path's tensor is the congruence; a ring on no source stays straight | $1.0\times10^{-6}$; $1.4\times10^{-7}$, $1.4\times10^{-7}$, $4.1\times10^{-7}$; $10^{-13}$ | $5\times10^{-6}$; $10^{-6}$; $10^{-12}$ | `tests/integration/test_offset_boundary.py` |
 | (R7.21) | 2D-F section, 161 points: derivatives in skin, cap and web thickness and twist against central differences of the green backend | $2\times10^{-4}$ of the largest derivative (area, moments); 3 % (centroids); twist $2\times10^{-2}$ of label area | $2\times10^{-3}$; 5 %; $2\times10^{-2}$ | `tests/section/test_green_sensitivity.py` |
+| (R7.22) | Covariance of a large linear sample against $\mathbf J\boldsymbol\Sigma_p\mathbf J^{\mathsf T}$; Jacobian columns against the one-parameter sensitivities; 2D-F section, 16 Monte Carlo sections of the green backend against the first-order model on the same draws ([V2, Section 3.6](V2_integration_convergence.md#36-tolerances-against-monte-carlo)) | $2\times10^{-3}$; $10^{-9}$ relative; 0.5 % (areas, moments), 5 % (centroids) in standard deviation | 2 %; $10^{-9}$; 10 % | `tests/section/test_section_tolerance.py` |
 
 ### 3.8 R8 · Spanwise members and the loft
 
@@ -175,8 +178,10 @@ Convergence on a real section is in [V2](V2_integration_convergence.md).
 | (R8.19) | Cylinder: $K = 0$, $|H| = 1/(2r_m)$; $S = \mathrm{I}^{-1}\mathrm{II}$, $K = \det S$, Euler's formula along $d_1$, $d_2$ | $5\times10^{-4}$ rel. on $H$; $K = 0$ exactly | $5\times10^{-3}$ rel. | `tests/test_surface_tensors.py` |
 | (R8.20) | Cylinder offset inward by 2 mm: $\kappa/(1 - \zeta\kappa)$; area ratio $\det\mu$ against the offset area element | $5\times10^{-4}$ rel.; $10^{-16}$ | $10^{-3}$; $10^{-12}$ | `tests/test_surface_tensors.py` |
 | (R8.21) | Gauss–Bonnet residual on cylinder, twisted skin, cap and web patches; Gauss-point area against run length times span on a cylinder | $10^{-12}$ rad; $1.4\times10^{-5}$ rel. | $10^{-9}$ rad; $10^{-4}$ rel. | `tests/test_surface_tensors.py` |
-| (R8.22) | Oriented normals against element normals on every skin and web element; orthonormal, right-handed; rib fallback to $+x$; smooth skin seams | all agree; $10^{-12}$; exact; $0.36^\circ$ at the leading edge (h = 0.05 m) | dot > 0.9; $10^{-12}$; $2^\circ$ | `tests/test_geometric_frames.py` |
+| (R8.22) | Oriented normals against element normals on every skin and web element; orthonormal, right-handed; rib fallback to the twisted chord ($+x$ with no geometry); smooth skin seams | all agree; $10^{-12}$; exact; $0.36^\circ$ at the leading edge (h = 0.05 m) | dot > 0.9; $10^{-12}$; $2^\circ$ | `tests/test_geometric_frames.py` |
 | (R8.23) | Straight axis, linear twist: $\kappa_0 = (0, 0, 5^\circ/\mathrm{m})$; bent PCHIP axis against $|\mathbf{r}'\times\mathbf{r}''|/|\mathbf{r}'|^3$ | $10^{-9}$ rel. | $10^{-6}$ rel. | `tests/test_geometric_frames.py` |
+| (R8.26), (R8.27) | Helix of radius 0.5 m and pitch $2\pi\cdot3$ m: RMF turns against the Frenet frame at minus the torsion, curvature $a/(a^2+c^2)$, arc length $z\sqrt{a^2+c^2}/c$; straight axis equals the projected frame; untwisted planar bend equals the projection; twist $\tau$ against $\arctan(\cos\theta\tan\tau)$ on a bent axis; orthonormal, right-handed; kinks of a linear axis | $10^{-8}$ rel.; $10^{-12}$ | $10^{-6}$ rel.; $10^{-12}$ | `tests/blade/test_reference_axis.py` |
+| (R8.28) | Straight axis (with and without an offset): every wall of the normal cut equals `section_at`'s less the offset; prism leaning 8°: chord, pitch and twist unchanged, surfaces scaled by $\cos\theta$, arc length $z/\cos\theta$; wall points on the plane on a PCHIP prebend; refusals on a linear kink and at the root | $10^{-15}$; $10^{-12}$; $10^{-12}$ | $10^{-12}$; $10^{-12}$; $10^{-12}$ | `tests/blade/test_normal_cut.py` |
 
 ### 3.9 R9 · Shell mesh generation
 
@@ -198,6 +203,8 @@ Refinement of whole meshes is in [V3](V3_mesh_convergence.md).
 | (R9.19) | Morph onto the same blade; root-chord Jacobian zero at the tip and in $z$, about $1 - x_p/c$ at the root trailing edge | $10^{-15}$ m; exact | $10^{-12}$ m; equality | `tests/test_shape_sensitivity.py` |
 | (R9.19) parameters | Skin node derivative with respect to a constant skin thickness: median $1/2$; one named input changed, the rest kept; rebuilt blade identical | $3\times10^{-2}$; exact; exact | 5 %; equality; equality | `tests/test_blade_parameters.py` |
 | (R9.20) | Cylinder of radius $R$: target lengths $\sqrt{8\varepsilon R}$ round and $h_\mathrm{max}$ along the span; aspect bound; with $\varepsilon$ large the metric aspect is the raw aspect | $10^{-3}$; exact; $10^{-6}$ | $10^{-2}$; $10^{-12}$; $10^{-4}$ | `tests/test_metric_sizing.py` |
+| (R9.21) | Equilateral triangle, square and regular 5-, 6- and 9-gons score $\hat{J} = \kappa_J = 1$; right isosceles triangle $\kappa_J = 2/\sqrt{3}$; 2 x 1 rectangle $\kappa_J = 1.25$; 60° rhombus $\hat{J} = \sin 60°$; both unchanged by size, rigid motion and first node; bowtie, dart and collapsed quads $\hat{J} \le 0$, $\kappa_J = \infty$; straight-sided 8- and 6-node elements equal their corners; a mid-side node pushed through the opposite edge $\hat{J} \le 0$ | exact | $10^{-12}$ | `tests/test_jacobian_quality.py` |
+| (R9.22) | Columns against the one-input node Jacobian (R9.19); skin nodes spread by $\sigma_t/2$ for a skin-thickness tolerance $\sigma_t$; $3\times3$ blocks, cross blocks and directional spreads against the stacked $\mathbf J\boldsymbol\Sigma_p\mathbf J^{\mathsf T}$, variance shares summing to one; 8 blades drawn in skin thickness, root chord and tip twist, morphed, against the linearised nodes on the same draws | $10^{-9}$ relative; $1.5\times10^{-2}$; $10^{-12}$ relative; linearisation $1.1\times10^{-3}$ of the largest move, spreads 0.2 % | $10^{-9}$; 5 %; $10^{-12}$; 2 %, 3 % | `tests/mesh/test_node_tolerance.py` |
 | (R9.13) | Skin flux over $2V$; webs face the TE; ribs face $+z$ | 0.997 | $5\times10^{-3}$ | blade 20, check 8; [V3](V3_mesh_convergence.md) |
 | (R9.12) | Rib triangles cover their ring; $V - E + F = 1$; seed spacing and clearance | exact | $10^{-9}$; $\ge r$, $\ge 0.62r$ | blade 20, check 9 |
 
@@ -227,4 +234,4 @@ Refinement of whole meshes is in [V3](V3_mesh_convergence.md).
 - **Platform drift.** The asserted bounds are absolute. A regression smaller than
   the gap between measured and asserted would pass V1; the
   [golden numbers](V4_golden_numbers.md) pin outputs to $10^{-9}$ relative.
-- **Real blades.** [V5](V5_reference_blades.md).
+- **Real blades.** [V5](V5_published_blades.md).

@@ -301,8 +301,8 @@ class Airfoil:
         Each side is sampled at ``n`` chord fractions: ``spacing="uniform"`` spaces them
         evenly in x, ``spacing="cosine"`` at ``x = (1 - cos(pi u)) / 2``, which puts
         them closer together at the leading and trailing edges, where the surface
-        turns fastest (R2, Section 3.7). Leaving ``spacing`` out samples uniformly with
-        a ``DeprecationWarning``: the default becomes ``"cosine"`` in 0.9.9.
+        turns fastest (R2, Section 3.7). Leaving ``spacing`` out gives ``"cosine"``
+        (the default since 0.9.9; it was ``"uniform"`` before).
         """
         x = chord_stations(n, resolve_spacing(spacing, "Airfoil.contour_points"))
         upper = np.column_stack([x[::-1], self.surface("upper", x[::-1])])
@@ -313,8 +313,7 @@ class Airfoil:
         """Implicit polygon adapter at ``chord`` metres, ``n`` points per side.
 
         ``spacing`` is ``"uniform"`` or ``"cosine"`` (see :meth:`contour_points`).
-        Leaving it out samples uniformly with a ``DeprecationWarning``: the default
-        becomes ``"cosine"`` in 0.9.9.
+        Leaving it out gives ``"cosine"`` (the default since 0.9.9).
         """
         from implicit_geometry_kernel.sdf.shapes.airfoil import AirfoilSDF
 

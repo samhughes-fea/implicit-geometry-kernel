@@ -1,6 +1,6 @@
 """Characterization of parked Pass 2 gaps. Does not close them.
 
-Numbers here are the inventory in ``docs/section/reports/MERGED_SHELL_GAPS.md``.
+Numbers here are the inventory in ``docs/internal/section/reports/MERGED_SHELL_GAPS.md``.
 Loft from ``shell_graph``; snap with ``wall_mid_sdf`` (signed SDF of the
 skin loop). Partition vertices lie on that loop.
 """
@@ -30,8 +30,8 @@ def _geo():
 
 
 def _catalogue():
-    env = os.environ.get("REFERENCE_BLADES_DIR")
-    roots = ([Path(env)] if env else []) + [ROOT / "reference_blades", ROOT.parent / "reference-blades"]
+    env = os.environ.get("PRIVATE_DATA_DIR")
+    roots = ([Path(env)] if env else []) + [ROOT / "private_data"]
     for path in roots:
         if (path / "wind" / "iea3.4_iea10" / "IEA-10-198-RWT.yaml").is_file() or (
             path / "iea3.4_iea10" / "IEA-10-198-RWT.yaml"
@@ -77,6 +77,7 @@ def test_g1_solids_keep_caps_shell_adapter_does_not_duplicate():
 
 # --- G2 ----------------------------------------------------------------------
 
+@pytest.mark.filterwarnings("ignore:.*goes in 0.9.11:DeprecationWarning")  # strip machinery, goes in 0.9.11 (#236)
 def test_g2_from_meta_is_not_thickness_source():
     """D1.3: station_network_from_meta still carries thickness 0 (Wave 1)."""
     cut = _geo().section_at(4.0)
@@ -167,11 +168,11 @@ def test_g6_web_foot_vs_stacked_loop():
     assert len(gaps) == 4
 
 
-@pytest.mark.skipif(_catalogue() is None, reason="reference-blades catalogue not cloned")
+@pytest.mark.skipif(_catalogue() is None, reason="private blade data not cloned")
 def test_g6_iea10_tip_section_at_builds_or_drops_web():
     import runpy
 
-    ns = runpy.run_path(str(ROOT / "examples" / "blade" / "08_reference_blades" / "reference_blades.py"))
+    ns = runpy.run_path(str(ROOT / "examples" / "_shared" / "private_data.py"))
     _name, geo, _ = ns["load_windio"](_catalogue_yaml("iea3.4_iea10/IEA-10-198-RWT.yaml"))
     z_tip = float(geo.stations[-1].z)
     cut = geo.section_at(z_tip)
@@ -203,14 +204,14 @@ def test_g7_section_at_lru_and_lofted_aabb():
 
 # --- G8 ----------------------------------------------------------------------
 
-def test_g8_example09_reads_windio_web_positions():
-    src = (ROOT / "examples" / "blade" / "08_reference_blades" / "reference_blades.py").read_text(encoding="utf-8")
+def test_g8_windio_reader_places_web_feet_on_sections():
+    src = (ROOT / "src" / "implicit_geometry_kernel" / "blade" / "windio_blade.py").read_text(encoding="utf-8")
     assert "web_positions=(0.22, 0.50)" not in src
     assert "web_feet_fn_from_windio_structure" in src
     assert "cap_windows=(cap_windows if not web_positions else None)" not in src
 
 
-@pytest.mark.skipif(_catalogue() is None, reason="reference-blades catalogue not cloned")
+@pytest.mark.skipif(_catalogue() is None, reason="private blade data not cloned")
 def test_g8_iea10_web_positions_from_yaml_anchors():
     import yaml
 

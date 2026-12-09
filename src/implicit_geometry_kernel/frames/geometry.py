@@ -8,19 +8,23 @@ from __future__ import annotations
 
 import numpy as np
 
-PIVOT_FRACTION_DEFAULT = 0.333
+PITCH_AXIS_DEFAULT = 0.333
 """Fallback pitch-axis chordline as a fraction of chord, measured from the LE.
 
-Lofted blades must pass ``BladeGeometry.pivot_fraction`` through as
-``pivot_fraction``. This default exists so the transform is usable standalone
-(section-only workers).
+Lofted blades pass each station's ``pitch_axis`` through as ``pitch_axis``.
+This default exists so the transform is usable standalone (section-only
+workers).
 """
+
+
+def _pitch_axis(pitch_axis: float | None) -> float:
+    return PITCH_AXIS_DEFAULT if pitch_axis is None else float(pitch_axis)
 
 
 def naca_to_zero_twist_pitch_axis_station_frame(
     verts_naca: np.ndarray,
     chord_m: float,
-    pivot_fraction: float = PIVOT_FRACTION_DEFAULT,
+    pitch_axis: float | None = None,
 ) -> np.ndarray:
     """Raw NACA ``(x_chord, y_thickness)`` → canonical S ``(X_S, Y_S)``.
 
@@ -38,25 +42,28 @@ def naca_to_zero_twist_pitch_axis_station_frame(
         ``(N, 2)`` raw NACA vertices, LE at ``x = 0``.
     chord_m : float
         Section chord [m].
-    pivot_fraction : float
-        Pitch-axis position as a fraction of chord from the LE.
+    pitch_axis : float, optional
+        Pitch-axis position as a fraction of chord from the LE
+        (default ``PITCH_AXIS_DEFAULT``).
     """
+    f = _pitch_axis(pitch_axis)
     v = np.asarray(verts_naca, dtype=np.float64)
     if v.ndim != 2 or v.shape[1] != 2:
         raise ValueError(f"verts_naca must be (N, 2); got {v.shape}")
-    return np.column_stack([v[:, 1], v[:, 0] - float(pivot_fraction) * float(chord_m)])
+    return np.column_stack([v[:, 1], v[:, 0] - f * float(chord_m)])
 
 
 def zero_twist_pitch_axis_station_frame_to_naca(
     pts_S: np.ndarray,
     chord_m: float,
-    pivot_fraction: float = PIVOT_FRACTION_DEFAULT,
+    pitch_axis: float | None = None,
 ) -> np.ndarray:
     """Inverse of :func:`naca_to_zero_twist_pitch_axis_station_frame`."""
+    f = _pitch_axis(pitch_axis)
     p = np.asarray(pts_S, dtype=np.float64)
     if p.ndim != 2 or p.shape[1] != 2:
         raise ValueError(f"pts_S must be (N, 2); got {p.shape}")
-    return np.column_stack([p[:, 1] + float(pivot_fraction) * float(chord_m), p[:, 0]])
+    return np.column_stack([p[:, 1] + f * float(chord_m), p[:, 0]])
 
 
 def rotate_zero_twist_pitch_axis_station_frame_to_twisted_pitch_axis_blade_frame(
@@ -117,15 +124,16 @@ def naca_to_twisted_pitch_axis_blade_frame(
     verts_naca: np.ndarray,
     twist_rad: float,
     chord_m: float,
-    pivot_fraction: float = PIVOT_FRACTION_DEFAULT,
+    pitch_axis: float | None = None,
 ) -> np.ndarray:
     """Raw NACA ``(x_chord, y_thickness)`` → canonical B ``(X_B, Y_B)``.
 
     Full handoff: NACA → S then S → B. Use at the geometry→shell boundary.
     """
+    f = _pitch_axis(pitch_axis)
     return rotate_zero_twist_pitch_axis_station_frame_to_twisted_pitch_axis_blade_frame(
         naca_to_zero_twist_pitch_axis_station_frame(
-            verts_naca, chord_m, pivot_fraction
+            verts_naca, chord_m, f
         ),
         twist_rad,
     )
@@ -135,15 +143,16 @@ def twisted_pitch_axis_blade_frame_to_naca(
     pts_B: np.ndarray,
     twist_rad: float,
     chord_m: float,
-    pivot_fraction: float = PIVOT_FRACTION_DEFAULT,
+    pitch_axis: float | None = None,
 ) -> np.ndarray:
     """Inverse of :func:`naca_to_twisted_pitch_axis_blade_frame`."""
+    f = _pitch_axis(pitch_axis)
     return zero_twist_pitch_axis_station_frame_to_naca(
         rotate_twisted_pitch_axis_blade_frame_to_zero_twist_pitch_axis_station_frame(
             pts_B, twist_rad
         ),
         chord_m,
-        pivot_fraction,
+        f,
     )
 
 

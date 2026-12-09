@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from implicit_geometry_kernel._deprecation import deprecated
+
 from typing import Any
 
 from implicit_geometry_kernel.section.midlines.host import SectionMidlineHost
@@ -41,6 +43,7 @@ from implicit_geometry_kernel.section.boundary.walls import (
 )
 
 
+@deprecated(use="nothing (no caller in the kernel or its consumers)", removed_in="0.9.11")
 def emit_core_polygons(
     section: Any,
     wall_solid_polys: dict[str, Polygon | MultiPolygon] | None = None,

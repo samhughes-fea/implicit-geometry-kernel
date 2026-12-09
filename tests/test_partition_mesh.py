@@ -1,4 +1,4 @@
-"""The (t, z) partition mesher beside the ruled-strip mesher (decision 0015)."""
+"""The (t, z) partition mesher (decision 0015), the only shell mesher since 0.9.9."""
 
 import numpy as np
 import pytest
@@ -8,10 +8,6 @@ from implicit_geometry_kernel.mesh import shell_mesh
 from implicit_geometry_kernel.mesh.shell.fields import assign_sub_partitions
 from implicit_geometry_kernel.mesh.shell.partition_mesh import PartitionMeshError, partition_mesh
 from implicit_geometry_kernel.structure import SubPartition
-
-# Some tests here run the ruled-strip mesher, deprecated in 0.9.7; remove or port
-# them to the partition mesher when it goes in 0.9.8.
-pytestmark = pytest.mark.filterwarnings("ignore:the ruled-strip shell mesher:DeprecationWarning")
 
 H = 0.08
 
@@ -35,7 +31,7 @@ BAND_HOST = "skin_suction_surface:trailing_edge"
 def meshes():
     geo = _blade()
     band = SubPartition("flange", BAND_HOST, (0.13, 0.41), 0.006, kind="bond_flange")
-    return geo, partition_mesh(geo, h=H, sub_partitions=[band]), shell_mesh(geo, h=H), band
+    return geo, partition_mesh(geo, h=H, sub_partitions=[band]), partition_mesh(geo, h=H / 2), band
 
 
 def _area(mesh, surface):
@@ -52,7 +48,7 @@ def _area(mesh, surface):
 
 
 def test_quads_on_skin_and_webs_triangles_on_the_tip(meshes):
-    _geo, mesh, _ruled, _band = meshes
+    _geo, mesh, _fine, _band = meshes
     assert set(mesh.surface) == {"skin", "web", "tip_closure"}
     for e, s, c in zip(mesh.elements, mesh.surface, mesh.constructor):
         if s in ("skin", "web"):
@@ -65,7 +61,7 @@ def test_quads_on_skin_and_webs_triangles_on_the_tip(meshes):
 
 
 def test_nodes_are_shared_by_identity_not_coordinate(meshes):
-    _geo, mesh, _ruled, _band = meshes
+    _geo, mesh, _fine, _band = meshes
     rounded = {tuple(np.round(p, 9)) for p in mesh.nodes}
     assert len(rounded) == len(mesh.nodes)
     used = {i for e in mesh.elements for i in e}
@@ -73,7 +69,7 @@ def test_nodes_are_shared_by_identity_not_coordinate(meshes):
 
 
 def test_edges_are_conforming_with_junctions_at_web_feet(meshes):
-    _geo, mesh, _ruled, _band = meshes
+    _geo, mesh, _fine, _band = meshes
     use = mesh.edge_use()
     assert set(use.values()) <= {1, 2, 3}
     z0 = min(mesh.stations)
@@ -86,7 +82,7 @@ def test_edges_are_conforming_with_junctions_at_web_feet(meshes):
 
 
 def test_skin_sheet_is_consistently_oriented(meshes):
-    _geo, mesh, _ruled, _band = meshes
+    _geo, mesh, _fine, _band = meshes
     directed: dict = {}
     for e, s in zip(mesh.elements, mesh.surface):
         if s != "skin":
@@ -96,22 +92,23 @@ def test_skin_sheet_is_consistently_oriented(meshes):
     assert max(directed.values()) == 1
 
 
-def test_area_matches_the_ruled_strip_mesher(meshes):
-    _geo, mesh, ruled, _band = meshes
+def test_area_is_converged_at_h(meshes):
+    """Halving h moves no surface's area by more than 1 % (it was checked against the ruled mesher before 0.9.9)."""
+    _geo, mesh, fine, _band = meshes
     for surface in ("skin", "web", "tip_closure"):
-        assert _area(mesh, surface) == pytest.approx(_area(ruled, surface), rel=1e-2)
+        assert _area(mesh, surface) == pytest.approx(_area(fine, surface), rel=1e-2)
 
 
 def test_ribs_are_cells_on_the_station_nodes():
     geo = _blade(layout="2D-F-LC-2R")
     mesh = partition_mesh(geo, h=0.1)
-    ruled = shell_mesh(geo, h=0.1)
+    fine = partition_mesh(geo, h=0.05)
     ribs = [i for i, s in enumerate(mesh.surface) if s == "rib"]
     assert {mesh.partition[i] for i in ribs} == {m.name for m in geo.transverse}
     for m in geo.transverse:
         assert any(abs(z - m.z) < 1e-9 for z in mesh.stations)
-    # Coarse h: both meshers inscribe the rib outline in chords, the ruled one with more nodes.
-    assert _area(mesh, "rib") == pytest.approx(_area(ruled, "rib"), rel=2e-2)
+    # Coarse h inscribes the rib outline in chords; halving h changes its area little.
+    assert _area(mesh, "rib") == pytest.approx(_area(fine, "rib"), rel=2e-2)
     # Each rib's boundary nodes are skin or web nodes of that station.
     for i in ribs:
         for k in mesh.elements[i]:
@@ -121,7 +118,7 @@ def test_ribs_are_cells_on_the_station_nodes():
 
 
 def test_edges_across_partitions_are_at_most_h(meshes):
-    _geo, mesh, _ruled, _band = meshes
+    _geo, mesh, _fine, _band = meshes
     for e, s in zip(mesh.elements, mesh.surface):
         if s not in ("skin", "web"):
             continue
@@ -130,7 +127,7 @@ def test_edges_across_partitions_are_at_most_h(meshes):
 
 
 def test_band_edges_are_mesh_lines(meshes):
-    geo, mesh, _ruled, band = meshes
+    geo, mesh, _fine, band = meshes
     out = assign_sub_partitions(mesh, geo, [band])
     assert (out.band == "flange").any()
     assert not out.straddles.any()
@@ -173,47 +170,33 @@ def test_shell_mesh_method_switch():
     geo = _blade()
     mesh = shell_mesh(geo, h=0.2, zs=[0.0, 2.0, 4.0], method="partition")
     assert {c for c, s in zip(mesh.constructor, mesh.surface) if s in ("skin", "web")} == {"partition"}
-    with pytest.raises(ValueError, match="needs h"):
+    with pytest.raises(TypeError, match="h"):
         shell_mesh(geo, method="partition", zs=[0.0, 4.0])
     with pytest.raises(ValueError, match="method"):
         shell_mesh(geo, h=0.2, method="coons")
     auto = shell_mesh(geo, h=0.2, zs=[0.0, 2.0, 4.0], method="auto")
     assert {c for c, s in zip(auto.constructor, auto.surface) if s in ("skin", "web")} == {"partition"}
-    with pytest.raises(ValueError, match="sub_partitions"):
-        shell_mesh(geo, h=0.2, method="ruled", sub_partitions=[SubPartition("x", BAND_HOST, (0.1, 0.2), 0.01)])
-    with pytest.raises(ValueError, match="sub_partitions"):
-        shell_mesh(geo, h=0.2, h_over_c=0.1, sub_partitions=[SubPartition("x", BAND_HOST, (0.1, 0.2), 0.01)])
+    with pytest.raises(ValueError, match="removed in 0.9.9"):
+        shell_mesh(geo, h=0.2, method="ruled")
 
 
-def test_auto_is_the_default_and_needs_sizing_by_h_alone():
-    """Decision 0015 at 0.9.6: the partition mesher by default, the ruled mesher for its own controls."""
-    geo = _blade()
-
-    def sheet(mesh):
-        return {c for c, s in zip(mesh.constructor, mesh.surface) if s in ("skin", "web")}
-
-    default = shell_mesh(geo, h=0.2, zs=[0.0, 2.0, 4.0])
-    assert sheet(default) == {"partition"}
-    assert default.digest() == shell_mesh(geo, h=0.2, zs=[0.0, 2.0, 4.0], method="partition").digest()
-    assert "partition" not in sheet(shell_mesh(geo, n_span=3))
-    assert "partition" not in sheet(shell_mesh(geo, h=0.2, h_over_c=0.1))
-    assert "partition" not in sheet(shell_mesh(geo, h=0.2, refine=[(1.0, 2.0, 0.1)]))
-
-
-def test_auto_falls_back_to_the_ruled_mesh_where_the_partition_mesher_refuses(monkeypatch):
+def test_the_partition_mesher_is_the_default_and_refusals_raise(monkeypatch):
+    """Since 0.9.9 there is no fallback: a blade the partition mesher refuses raises."""
     import sys
 
+    geo = _blade()
+    default = shell_mesh(geo, h=0.2, zs=[0.0, 2.0, 4.0])
+    assert {c for c, s in zip(default.constructor, default.surface) if s in ("skin", "web")} == {"partition"}
+    assert default.digest() == shell_mesh(geo, h=0.2, zs=[0.0, 2.0, 4.0], method="partition").digest()
     pm = sys.modules["implicit_geometry_kernel.mesh.shell.partition_mesh"]
 
     def refuse(*_a, **_k):
         raise PartitionMeshError("refused for the test")
 
-    geo = _blade()
     monkeypatch.setattr(pm, "partition_mesh", refuse)
-    mesh = shell_mesh(geo, h=0.2, zs=[0.0, 2.0, 4.0], method="auto")
-    assert "partition" not in set(mesh.constructor)
-    with pytest.raises(PartitionMeshError):
-        shell_mesh(geo, h=0.2, zs=[0.0, 2.0, 4.0], method="partition")
+    for method in ("auto", "partition"):
+        with pytest.raises(PartitionMeshError):
+            shell_mesh(geo, h=0.2, zs=[0.0, 2.0, 4.0], method=method)
 
 
 def test_skin_edges_follow_curvature_at_the_nose():
@@ -297,10 +280,6 @@ def test_a_web_that_ends_mid_span_keeps_the_loop_lines_and_reaches_its_end_stati
             for k in e:
                 skin_nodes.setdefault(round(float(mesh.nodes[k][2]), 9), set()).add(k)
     assert len({len(v) for v in skin_nodes.values()}) == 1
-    # The webs' area is the ruled mesh's to a few percent (it labels the end bay from its upper station).
-    ruled = shell_mesh(geo, h=0.25, method="ruled")
-    assert _area(mesh, "web") == pytest.approx(_area(ruled, "web"), rel=0.02)
-    assert _area(mesh, "skin") == pytest.approx(_area(ruled, "skin"), rel=0.02)
 
 
 def _tapered(layout):
@@ -309,9 +288,8 @@ def _tapered(layout):
     return BladeGeometry(stations, layout, 0.004, spar_cap_thickness=0.008, shear_web_thickness=0.004, pitch_axis=0.3)
 
 
-@pytest.mark.parametrize("layout, compare", [("3B-F-PA-4R", True), ("4B-F-PA-4R", True),
-                                             ("4C-F-LE-4R", False), ("2C-F-PA-4R", False)])
-def test_skin_partitions_that_come_and_go_ride_held_lines(layout, compare):
+@pytest.mark.parametrize("layout", ["3B-F-PA-4R", "4B-F-PA-4R", "4C-F-LE-4R", "2C-F-PA-4R"])
+def test_skin_partitions_that_come_and_go_ride_held_lines(layout):
     """Decision 0018: caps and skin bays that appear, vanish or renumber along the span keep one line count."""
     from implicit_geometry_kernel.mesh.shell import check_shell_mesh
 
@@ -326,6 +304,3 @@ def test_skin_partitions_that_come_and_go_ride_held_lines(layout, compare):
             for k in e:
                 per_station.setdefault(round(float(mesh.nodes[k][2]), 9), set()).add(k)
     assert len({len(v) for v in per_station.values()}) == 1
-    if compare:  # the ruled mesh takes minutes on the other two
-        ruled = shell_mesh(geo, h=0.25, method="ruled")
-        assert _area(mesh, "skin") == pytest.approx(_area(ruled, "skin"), rel=0.02)

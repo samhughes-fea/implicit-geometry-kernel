@@ -73,6 +73,7 @@ def test_lofted_polygon_bvh_matches_unaccelerated_phi():
     assert dict(slow.bvh) == {}
 
 
+@pytest.mark.filterwarnings("ignore:.*goes in 0.9.11:DeprecationWarning")  # strip machinery, goes in 0.9.11 (#236)
 def test_write_mid_surfaces_obj_and_stl(tmp_path: Path):
     geo = _geo()
     obj = geo.write_mid_surfaces(tmp_path / "mids.obj", n_span=5, n_chord=12)
@@ -82,6 +83,7 @@ def test_write_mid_surfaces_obj_and_stl(tmp_path: Path):
     assert "solid" in Path(stl).read_text(encoding="utf-8")
 
 
+@pytest.mark.filterwarnings("ignore:.*goes in 0.9.11:DeprecationWarning")  # strip machinery, goes in 0.9.11 (#236)
 def test_write_mid_surfaces_member_filter(tmp_path: Path):
     geo = _geo()
     full = Path(geo.write_mid_surfaces(tmp_path / "all.obj", n_span=4, n_chord=10)).read_text(encoding="utf-8")
@@ -94,6 +96,7 @@ def test_write_mid_surfaces_member_filter(tmp_path: Path):
     assert f"g {other}" not in text
 
 
+@pytest.mark.filterwarnings("ignore:.*goes in 0.9.11:DeprecationWarning")  # strip machinery, goes in 0.9.11 (#236)
 def test_write_mid_surfaces_step_skips_without_cadquery(tmp_path: Path):
     from implicit_geometry_kernel.blade.cad import cadquery_available
 

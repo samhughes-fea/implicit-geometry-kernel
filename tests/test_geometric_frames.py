@@ -8,6 +8,7 @@ from implicit_geometry_kernel.blade.reference_axis import reference_axis_frames
 from implicit_geometry_kernel.mesh.shell.fields import node_frame
 from implicit_geometry_kernel.mesh.shell.frames import (
     check_seams,
+    chord_directions,
     element_normals,
     nodal_directors,
     reference_frames,
@@ -65,7 +66,19 @@ def test_span_axis_projects_along_the_span_and_rib_frames_fall_back(blade_and_me
     rib = next(p for p, s in zip(mesh.partition, mesh.surface) if s == "rib")
     rr = reference_frames(mesh, geo, partition=rib)
     assert rr.fallback.all()
-    assert rr.frame[:, 0] == pytest.approx(np.tile([1.0, 0.0, 0.0], (len(rr.frame), 1)))
+    # the rib takes the twisted chord of the section it sits in (decision 0026)
+    z = np.asarray(mesh.nodes, float)[rr.node, 2]
+    tau = np.radians([geo._placement_twist(float(geo.interpolate(float(zi))[1])) for zi in z])
+    chord = np.stack([np.cos(tau), -np.sin(tau), np.zeros_like(tau)], axis=1)
+    assert rr.frame[:, 0] == pytest.approx(chord)
+    assert rr.frame[:, 0] == pytest.approx(chord_directions(geo, z))
+    assert np.ptp(tau) == pytest.approx(0.0) and abs(tau[0]) > np.radians(0.5)  # a twisted rib
+    assert np.all(rr.frame[:, 0, 0] > 0.0)  # leading edge to trailing edge
+    # a given fallback is used as it is; with no geometry the fallback is +x
+    rx = reference_frames(mesh, geo, partition=rib, fallback=(1.0, 0.0, 0.0))
+    assert rx.frame[:, 0] == pytest.approx(np.tile([1.0, 0.0, 0.0], (len(rx.frame), 1)))
+    rn = reference_frames(mesh, None, partition=rib)
+    assert rn.frame[:, 0] == pytest.approx(np.tile([1.0, 0.0, 0.0], (len(rn.frame), 1)))
     with pytest.raises(ValueError):
         reference_frames(mesh, geo, partition=rib, at="gauss")
 
@@ -95,7 +108,7 @@ def test_seams_between_skin_partitions_are_smooth(blade_and_mesh):
 
 def test_reference_axis_twist_rate_on_a_straight_axis():
     geo = _blade(twist_root=20.0)
-    a = reference_axis_frames(geo, [0.0, 1.0, 2.5, 4.0])
+    a = reference_axis_frames(geo, [0.0, 1.0, 2.5, 4.0], frame="projected")
     assert a.kappa[:, :2] == pytest.approx(np.zeros((4, 2)), abs=1e-9)
     # nose-up twist falls 20 degrees over 4 m: the frame turns by +5 deg/m about +z
     assert a.kappa[:, 2] == pytest.approx(np.full(4, np.radians(5.0)), rel=1e-6)
@@ -110,7 +123,7 @@ def test_reference_axis_bending_matches_the_axis_curvature():
     geo = BladeGeometry(stations, "2D-F-LC-0R", 0.004, spar_cap_thickness=0.008,
                         shear_web_thickness=0.004, pitch_axis=0.3, span_interp="pchip")
     for z in (1.05, 2.05, 3.05):
-        a = reference_axis_frames(geo, [z])
+        a = reference_axis_frames(geo, [z], frame="projected")
         h = 1e-3
 
         def r(zz):
@@ -121,4 +134,4 @@ def test_reference_axis_bending_matches_the_axis_curvature():
         expected = np.linalg.norm(np.cross(d1, d2)) / np.linalg.norm(d1) ** 3
         assert np.hypot(*a.kappa[0, :2]) == pytest.approx(expected, rel=1e-6)
     with pytest.raises(ValueError):
-        reference_axis_frames(geo, [5.0])
+        reference_axis_frames(geo, [5.0], frame="projected")

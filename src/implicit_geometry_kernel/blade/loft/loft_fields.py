@@ -1,6 +1,8 @@
 """SDF oracles, query and size fields for BladeGeometry."""
 from __future__ import annotations
 
+from implicit_geometry_kernel._deprecation import deprecated
+
 import numpy as np
 
 from implicit_geometry_kernel.blade.loft.loft_protocol import LoftGeometry
@@ -195,6 +197,11 @@ class LoftFieldsMixin:
 
         return _write_oml(self, path, n_span=n_span, n_chord=n_chord)
 
+    @deprecated(
+        use="``mesh.export.write_mid_surfaces(mesh.shell_mesh(geo, h=...), path)``",
+        removed_in="0.9.11",
+        name="BladeGeometry.write_mid_surfaces",
+    )
     def write_mid_surfaces(
         self: LoftGeometry,
         path,

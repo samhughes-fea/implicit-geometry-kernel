@@ -17,11 +17,6 @@ from implicit_geometry_kernel.mesh.shell.quadratic import (
     tri6_derivatives,
 )
 
-# Some tests here run the ruled-strip mesher, deprecated in 0.9.7; remove or port
-# them to the partition mesher when it goes in 0.9.8.
-pytestmark = pytest.mark.filterwarnings("ignore:the ruled-strip shell mesher:DeprecationWarning")
-
-
 def _blade(chord_tip=0.7, twist=5.0, layout="2D-F-LC-1R"):
     foil = Airfoil.naca4("0018")
     stations = [Station(0.0, 1.0, foil, twist=twist, pitch_axis=0.3),
@@ -138,14 +133,6 @@ def test_curved_skin_area_converges_faster_than_linear():
     a_quad = sum(area(quad, quad.elements[i]) for i in skin)
     err_lin, err_quad = abs(a_lin - exact) / exact, abs(a_quad - exact) / exact
     assert err_quad < 0.1 * err_lin
-
-
-def test_ruled_mesh_falls_back_to_the_section(geo):
-    lin = shell_mesh(geo, h=0.25, method="ruled")
-    quad = quadratic_shell_mesh(lin, geo)
-    assert len(quad.elements) == len(lin.elements)
-    assert "section" in quad.mid_method or "patch" in quad.mid_method
-    assert np.all(scaled_jacobians(quad) > 0.0)
 
 
 def test_polygons_are_refused(linear, geo):

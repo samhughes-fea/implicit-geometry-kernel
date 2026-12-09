@@ -55,7 +55,7 @@ class MultiCellSection:
         y_search=None,
         structural_family="D",
         fixed_cap_anchor="pitching",
-        pitch_fraction_of_chord_from_le=1.0 / 3.0,
+        pitch_axis=None,
         fixed_cap_chord_half_width=None,
         discrete_cap_chord_half_width=None,
         *,
@@ -80,12 +80,17 @@ class MultiCellSection:
 
         ``registry`` (optional): the member builders to run; defaults to
         :func:`section_registry`. A new member type is one more builder.
+
+        ``pitch_axis`` (optional): pitch-axis chord fraction from the leading edge
+        that a ``"pitching"`` fixed cap is anchored on (default 1/3).
         """
+        if pitch_axis is None:
+            pitch_axis = 1.0 / 3.0
         plan = plan_section(
             airfoil_sdf, web_x_positions, web_thickness, web_alignment, cap_height,
             skin_thickness, twist_angle, web_y_coords, trailing_edge_insert_x_m,
             leading_edge_insert_x_m, le_radius, core_enabled, y_search, structural_family,
-            fixed_cap_anchor, pitch_fraction_of_chord_from_le, fixed_cap_chord_half_width,
+            fixed_cap_anchor, pitch_axis, fixed_cap_chord_half_width,
             discrete_cap_chord_half_width, cap_placement=cap_placement,
             web_endpoints=web_endpoints, stage_sink=stage_sink,
             spar_cap_ply_pitch_m=spar_cap_ply_pitch_m, web_indices=web_indices,

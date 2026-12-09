@@ -2,7 +2,7 @@
 
 Span loft, airfoils, queries, catalogue concepts, and published blades.
 
-↑ [examples](../README.md) · [docs/blade](../../docs/blade/README.md)
+↑ [examples](../README.md) · [docs/blade](../../docs/u/U7_packages/blade.md)
 
 | # | Folder | API |
 |---|---|---|
@@ -13,7 +13,7 @@ Span loft, airfoils, queries, catalogue concepts, and published blades.
 | 05 | [05_span_laws](05_span_laws/) | linear `TableLaw`, `PlyDrop` ramps |
 | 06 | [06_blade_queries](06_blade_queries/) | `thickness_at`, `write_oml` |
 | 07 | [07_mid_surfaces](07_mid_surfaces/) | `write_mid_surfaces` |
-| 08 | [08_reference_blades](08_reference_blades/) | windIO (needs `[reference]` / catalogue) |
+| 08 | moved to the private data repository's worked examples | windIO (needs `[reference]` / catalogue) |
 | 09 | [09_blade_concepts](09_blade_concepts/) | `BladeConcept` on a made-up planform |
 | 10 | [10_loft_oracles](10_loft_oracles/) | `oml_sdf`, `wall_mid_sdf`, `wall_meta` |
 | 11 | [11_feature_station_network](11_feature_station_network/) | `station_network`, `FeatureTable` |
@@ -26,5 +26,5 @@ Span loft, airfoils, queries, catalogue concepts, and published blades.
 | 18 | [18_pchip_span_laws](18_pchip_span_laws/) | `PchipLaw`, `check_pchip_sampling`, airfoil morph: Figure R3.1 and checks of R3 |
 | 19 | [19_loft_checks](19_loft_checks/) | `section_at`, `LockedLoftPlan`, `PartitionPatch`: Figure R8.1 and checks of R8 |
 | 20 | [20_shell_mesh_checks](20_shell_mesh_checks/) | `shell_mesh`, `partition_mesh`, `check_shell_mesh`: Figure R9.1 and checks of R9 |
-| 21 | [21_mesh_refinement](21_mesh_refinement/) | `shell_mesh(method=...)`, `element_quality`, `run_mesh_health`: Figure V3.1, both meshers under refinement |
-| 22 | [22_reference_planforms](22_reference_planforms/) | windIO lofts against their files (needs the catalogue): Figure V5.1 |
+| 21 | [21_mesh_refinement](21_mesh_refinement/) | `shell_mesh(h=...)`, `element_quality`, `run_mesh_health`: Figure V3.1, the shell mesh under refinement |
+| 22 | [22_published_planforms](22_published_planforms/) | windIO lofts against their files (needs the catalogue): Figure V5.1 |

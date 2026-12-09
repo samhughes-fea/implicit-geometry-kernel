@@ -13,10 +13,10 @@ spanwise members, and a conforming shell mesh. Signed distance fields and
 constructive solid geometry, with no materials, loads or solvers.</p>
 </div>
 
-![IEA 15 MW blade, true-scale close-ups from root to tip](../examples/blade/08_reference_blades/figures/iea15/full_blade/closeups.png)
+![A two-web blade concept, true-scale close-ups from root to tip](../examples/blade/09_blade_concepts/figures/2D-F-LC-10R/full_blade/closeups.png)
 
 ```bash
-pip install "implicit-geometry-kernel @ git+https://github.com/samhughes-fea/implicit-geometry-kernel@v0.9.5"
+pip install "implicit-geometry-kernel @ git+https://github.com/samhughes-fea/implicit-geometry-kernel@v0.9.9"
 ```
 
 The documentation is four manuals, after the structure used by large open-source
@@ -46,7 +46,7 @@ derived equation by equation.
 :link: v/index
 :link-type: doc
 
-Analytic checks, convergence studies, golden numbers and reference blades.
+Analytic checks, convergence studies, golden numbers and published blades.
 :::
 
 :::{grid-item-card} D · Development
@@ -57,8 +57,8 @@ Architecture, workflow, testing, releases, decisions, roadmap and the bug log.
 :::
 ::::
 
-**Start here:** [getting started](tutorial.md) · [notation](r/R0_notation.md) ·
-[changelog](project/changelog.md) ·
+**Start here:** [getting started](u/U2_tutorial.md) · [notation](r/R0_notation.md) ·
+[changelog](u/U5_stability/changelog.md) ·
 [GitHub](https://github.com/samhughes-fea/implicit-geometry-kernel)
 
 ```{toctree}

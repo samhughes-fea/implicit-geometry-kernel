@@ -8,7 +8,22 @@ from implicit_geometry_kernel.blade.concepts import (
     write_windio,
 )
 from implicit_geometry_kernel.blade.cut import CellPolygon, SectionCut, SectionWall
+from implicit_geometry_kernel.blade.feasibility import (
+    FeasibilityMargin,
+    FeasibilityMargins,
+    check_feasible,
+    feasibility_along_span,
+    feasibility_margins,
+    inscribed_radius,
+)
 from implicit_geometry_kernel.blade.geometric import GeometricIntegrals, geometric_integrals
+from implicit_geometry_kernel.blade.outline import OmlArea, chord_point, oml_area
+from implicit_geometry_kernel.blade.trailing_edge import (
+    TrailingEdgeMeasures,
+    trailing_edge_crossings,
+    trailing_edge_measures,
+    trailing_edge_measures_of_surfaces,
+)
 from implicit_geometry_kernel.blade.loft import (
     BladeGeometry,
     LockedLoftPlan,
@@ -37,6 +52,8 @@ from implicit_geometry_kernel.blade.shell_graph import (
 from implicit_geometry_kernel.blade.digest import geometry_digest
 from implicit_geometry_kernel.blade.joints import JointAngles, joint_angles, joint_issues
 from implicit_geometry_kernel.blade.foot_bands import FOOT_KINDS, foot_sub_partitions
+from implicit_geometry_kernel.blade.cut_layers import CutLayerAssignment, cut_layer_assignment
+from implicit_geometry_kernel.blade.hosts import host_width, resolve_insets
 from implicit_geometry_kernel.blade.skeleton import (
     SectionSkeleton,
     SkeletonCurve,
@@ -66,6 +83,21 @@ from implicit_geometry_kernel.blade.topology import (
     wall_meta_from_cut,
     zone_region_graphs,
 )
+from implicit_geometry_kernel.blade.windio_arc import (
+    ARC_CONVENTIONS,
+    ArcConventionEvidence,
+    detect_arc_convention,
+)
+from implicit_geometry_kernel.blade.windio_blade import (
+    AirfoilImportNote,
+    WindIOImportReport,
+    WindIOOuterShape,
+    blade_from_windio,
+    layer_extents_from_windio,
+    read_windio_outer_shape,
+    windio_import_report,
+)
+from implicit_geometry_kernel.blade.windio_layers import windio_layer_extents
 from implicit_geometry_kernel.blade.windio import (
     cap_chord_windows_from_windio_structure,
     cap_window_table_from_windio_structure,
@@ -82,7 +114,14 @@ from implicit_geometry_kernel.blade.parameters import (
     parameter_value,
     with_parameter,
 )
-from implicit_geometry_kernel.blade.reference_axis import AxisFrames, reference_axis_frames
+from implicit_geometry_kernel.blade.fibre_paths import FibrePath, fixed_angle_path, geodesic_path
+from implicit_geometry_kernel.blade.normal_cut import NormalSectionCut, section_normal_at
+from implicit_geometry_kernel.blade.reference_axis import (
+    AxisFrames,
+    ReferenceAxis,
+    reference_axis,
+    reference_axis_frames,
+)
 from implicit_geometry_kernel.blade.patch import KINDS, PartitionPatch, PatchDistance, SurfacePoint, SurfaceTensors
 from implicit_geometry_kernel.blade.stations import (
     PlyDrop,
@@ -108,7 +147,14 @@ __all__ = [
     "PartitionPatch",
     "PatchDistance",
     "AxisFrames",
+    "NormalSectionCut",
+    "ReferenceAxis",
+    "reference_axis",
     "reference_axis_frames",
+    "section_normal_at",
+    "FibrePath",
+    "fixed_angle_path",
+    "geodesic_path",
     "available_parameters",
     "blade_family",
     "parameter_value",
@@ -126,6 +172,10 @@ __all__ = [
     "JointAngles",
     "joint_angles",
     "foot_sub_partitions",
+    "CutLayerAssignment",
+    "cut_layer_assignment",
+    "host_width",
+    "resolve_insets",
     "FOOT_KINDS",
     "joint_issues",
     "run_t",
@@ -151,6 +201,17 @@ __all__ = [
     "ZonedShellTopology",
     "read_planform_csv",
     "write_windio",
+    "WindIOOuterShape",
+    "windio_import_report",
+    "detect_arc_convention",
+    "WindIOImportReport",
+    "ArcConventionEvidence",
+    "AirfoilImportNote",
+    "ARC_CONVENTIONS",
+    "blade_from_windio",
+    "layer_extents_from_windio",
+    "windio_layer_extents",
+    "read_windio_outer_shape",
     "TopologyDiff",
     "TopologyEvent",
     "loft_mapped_strips",
@@ -164,6 +225,19 @@ __all__ = [
     "tip_closure_polygons",
     "sample_region_polylines",
     "geometric_integrals",
+    "OmlArea",
+    "chord_point",
+    "FeasibilityMargin",
+    "FeasibilityMargins",
+    "check_feasible",
+    "feasibility_along_span",
+    "feasibility_margins",
+    "inscribed_radius",
+    "TrailingEdgeMeasures",
+    "trailing_edge_crossings",
+    "trailing_edge_measures",
+    "trailing_edge_measures_of_surfaces",
+    "oml_area",
     "section_at",
     "shared_loft_names",
     "signatures_compatible",

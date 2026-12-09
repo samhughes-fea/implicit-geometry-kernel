@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+from implicit_geometry_kernel._deprecation import deprecated
+
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any, TypeAlias
+
 
 SkinGaugeArg: TypeAlias = float | Sequence[float] | None
 WebThicknessArg: TypeAlias = float | Sequence[float] | None
@@ -166,6 +169,7 @@ def resolve_twist_rad(
     )
 
 
+@deprecated(use="nothing (no caller in the kernel or its consumers)", removed_in="0.9.11")
 def resolve_geometry_mode(token: str | None) -> str:
     """Map legacy ``airfoil_sdf_only`` → ``zero_web_catalogue``."""
     if token is None:
@@ -204,7 +208,10 @@ class Gauges:
 
 @dataclass(frozen=True)
 class SectionSpec:
-    """One name per geometry quantity. Validates in ``__post_init__``."""
+    """One name per geometry quantity. Validates in ``__post_init__``.
+
+    ``pitch_axis`` is the pitch-axis chord fraction from the leading edge.
+    """
 
     layout: Any
     airfoil: Any
@@ -215,7 +222,7 @@ class SectionSpec:
     web_y_anchors: tuple[tuple[float, float], ...] | None = None
     spar_cap_ply_pitch_m: float | None = None
     zone_gauges_m: tuple[tuple[str, float], ...] | None = None
-    pivot_fraction: float | None = None
+    pitch_axis: float | None = None
 
     def __post_init__(self) -> None:
         if self.layout is None:
@@ -235,11 +242,11 @@ class SectionSpec:
             )
         if self.spar_cap_ply_pitch_m is not None:
             object.__setattr__(self, "spar_cap_ply_pitch_m", float(self.spar_cap_ply_pitch_m))
-        if self.pivot_fraction is not None:
-            f = float(self.pivot_fraction)
+        if self.pitch_axis is not None:
+            f = float(self.pitch_axis)
             if not 0.0 < f < 1.0:
-                raise ValueError("pivot_fraction must be a chord fraction in (0, 1)")
-            object.__setattr__(self, "pivot_fraction", f)
+                raise ValueError("pitch_axis must be a chord fraction in (0, 1)")
+            object.__setattr__(self, "pitch_axis", f)
         g = self.gauges
         caps = g.cap if isinstance(g.cap, tuple) else (g.cap,)
         if min(g.skin_ss, g.skin_ps, *caps) < 0.0:
@@ -270,15 +277,19 @@ class SectionSpec:
         web_y_coords: Sequence[tuple[float, float]] | None = None,
         spar_cap_ply_pitch_m: float | None = None,
         zone_gauges_m: Mapping[str, float] | None = None,
-        pivot_fraction: float | None = None,
+        pitch_axis: float | None = None,
         **_ignored: Any,
     ) -> SectionSpec:
         """Build a spec from the historical keyword form.
 
         Alias conflicts (``cap_height`` vs ``spar_cap_thickness``, twist
         names, web offsets) are resolved here; canonical fields are then
-        checked in ``__post_init__``.
+        checked in ``__post_init__``. ``pivot_fraction`` (removed in 0.9.9)
+        is refused rather than ignored, so an old call cannot fall back to
+        the default pitch axis unseen.
         """
+        if "pivot_fraction" in _ignored:
+            raise TypeError("SectionSpec.from_kwargs: pivot_fraction was removed in 0.9.9; pass pitch_axis=")
         zone_items = None
         if zone_gauges_m:
             from implicit_geometry_kernel.section.spec.prep import (
@@ -334,5 +345,6 @@ class SectionSpec:
             web_y_anchors=None if web_y_coords is None else tuple((float(a), float(b)) for a, b in web_y_coords),
             spar_cap_ply_pitch_m=spar_cap_ply_pitch_m,
             zone_gauges_m=zone_items,
-            pivot_fraction=pivot_fraction,
+            pitch_axis=pitch_axis,
         )
+

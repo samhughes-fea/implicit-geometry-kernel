@@ -20,7 +20,7 @@ python examples/blade/05_span_laws/span_laws.py
 equal values are plateaus; a change between knots is a straight ramp.
 
 Station **chord**, **twist** and **offset** use `np.interp` between stations.
-Override `SpanTable`s (`chord=`, `twist=`, `offset=`, `pivot_fraction`) are the
+Override `SpanTable`s (`chord=`, `twist=`, `offset=`, `pitch_axis=`) are the
 same. Airfoil surfaces stay a linear / smoothstep blend between neighbouring
 stations.
 

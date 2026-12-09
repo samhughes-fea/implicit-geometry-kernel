@@ -14,13 +14,13 @@
 The kernel is not on PyPI. Install a release tag from GitHub and pin it:
 
 ```bash
-pip install "implicit-geometry-kernel @ git+https://github.com/samhughes-fea/implicit-geometry-kernel@v0.9.5"
+pip install "implicit-geometry-kernel @ git+https://github.com/samhughes-fea/implicit-geometry-kernel@v0.9.9"
 ```
 
 A package that depends on the kernel pins the same way in its `pyproject.toml`.
 As a git submodule, pin a tag, not a branch. Releases stay on 0.9.x
 ([decision 0008](../decisions/0008-versioning.md)); every 0.9.x release keeps the
-public API or deprecates for one release first ([U5](../conventions/api/STABILITY.md)).
+public API or deprecates for one release first ([U5](U5_stability.md)).
 
 ## Optional extras
 
@@ -36,7 +36,7 @@ public API or deprecates for one release first ([U5](../conventions/api/STABILIT
 | `dev` | SciPy, Matplotlib, pytest, Hypothesis, ruff, mypy, … | Contributing |
 
 ```bash
-pip install "implicit-geometry-kernel[plots,splines] @ git+https://github.com/samhughes-fea/implicit-geometry-kernel@v0.9.5"
+pip install "implicit-geometry-kernel[plots,splines] @ git+https://github.com/samhughes-fea/implicit-geometry-kernel@v0.9.9"
 ```
 
 ## GEOS
@@ -70,12 +70,11 @@ python examples/blade/01_loft_and_cut/loft_and_cut.py   # from a clone
 The first call that uses a signed-distance kernel compiles it with Numba, which
 takes some seconds once per process.
 
-## Reference blades
+## Published blades
 
-Examples and tests that use published blades read the private
-[reference-blades](https://github.com/samhughes-fea/reference-blades) catalogue
-from a separate checkout: set `REFERENCE_BLADES_DIR`, or clone it to a git-ignored
-`reference_blades/` folder. Without it those examples print a notice and exit, and
+Examples and tests that use published blades read the blade files from a private
+data checkout outside version control: set `PRIVATE_DATA_DIR`, or place it in a git-ignored
+`private_data/` folder. Without it those examples print a notice and exit, and
 those tests skip ([decision 0010](../decisions/0010-no-private-data.md)).
 
 ## From a clone

@@ -29,9 +29,9 @@ def _blade(code="2D-F-LC-2R", *, digits="0018", root=1.0, taper=0.7, length=4.0,
                          shear_web_thickness=0.004, pitch_axis=pivot)
 
 
-@pytest.fixture(scope="module", params=["ruled", "partition"])
-def mesh(request):
-    return shell_mesh(_blade(), h=0.25, method=request.param)
+@pytest.fixture(scope="module")
+def mesh():
+    return shell_mesh(_blade(), h=0.25)
 
 
 def test_kernel_meshes_pass_the_gate(mesh):
@@ -127,10 +127,6 @@ hypothesis = pytest.importorskip("hypothesis")
 from hypothesis import HealthCheck, given, settings  # noqa: E402
 from hypothesis import strategies as st  # noqa: E402
 
-# Some tests here run the ruled-strip mesher, deprecated in 0.9.7; remove or port
-# them to the partition mesher when it goes in 0.9.8.
-pytestmark = pytest.mark.filterwarnings("ignore:the ruled-strip shell mesher:DeprecationWarning")
-
 _blades = st.fixed_dictionaries({
     "code": st.sampled_from(["2D-F-LC-0R", "2D-F-LC-2R", "2D-CN-LC-0R", "3D-F-PA-10R", "5D-F-LE-0R", "3D-F-LE-10R"]),
     "digits": st.sampled_from(["0012", "0018", "0024", "2418", "4421"]),
@@ -142,28 +138,27 @@ _blades = st.fixed_dictionaries({
 })
 
 
-def _fuzz(params, h_over_root, method):
+def _fuzz(params, h_over_root):
     geo = _blade(**params)
     try:
-        mesh = shell_mesh(geo, h=h_over_root * params["root"], method=method)
+        mesh = shell_mesh(geo, h=h_over_root * params["root"])
     except PartitionMeshError:
         return  # the partition mesher may refuse a blade; refusing is not a defect
     assert check_shell_mesh(mesh) == []
-    if "partition" in tuple(mesh.constructor):
-        assert check_junctions(mesh, geo) == []
+    assert check_junctions(mesh, geo) == []
 
 
 @settings(max_examples=6, deadline=None, derandomize=True, suppress_health_check=[HealthCheck.too_slow])
-@given(params=_blades, h_over_root=st.floats(0.18, 0.35), method=st.sampled_from(["ruled", "auto"]))
-def test_fuzz_generic_blades_pass_the_gate(params, h_over_root, method):
-    _fuzz(params, h_over_root, method)
+@given(params=_blades, h_over_root=st.floats(0.18, 0.35))
+def test_fuzz_generic_blades_pass_the_gate(params, h_over_root):
+    _fuzz(params, h_over_root)
 
 
 @pytest.mark.skipif(not os.environ.get("IGK_FUZZ"), reason="long fuzz run: set IGK_FUZZ=1 (about 4 minutes)")
 @settings(max_examples=60, deadline=None, suppress_health_check=[HealthCheck.too_slow])
-@given(params=_blades, h_over_root=st.floats(0.08, 0.35), method=st.sampled_from(["ruled", "partition", "auto"]))
-def test_fuzz_generic_blades_pass_the_gate_long(params, h_over_root, method):
-    _fuzz(params, h_over_root, method)
+@given(params=_blades, h_over_root=st.floats(0.08, 0.35))
+def test_fuzz_generic_blades_pass_the_gate_long(params, h_over_root):
+    _fuzz(params, h_over_root)
 
 
 def test_partition_junctions_lie_on_both_mid_lines():

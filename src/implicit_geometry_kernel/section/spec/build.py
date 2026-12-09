@@ -177,7 +177,7 @@ def _emit_section(spec: Any, options: Any) -> SectionGeometryResult:
                 twist_rad=float(twist_rad),
                 n_web_samples=int(n_web_samples),
                 n_cap_samples=int(n_cap_samples),
-                pivot_fraction=spec.pivot_fraction,
+                pitch_axis=spec.pitch_axis,
             )
         with timed_stage("junction_preparation", stage_s):
             midline_strips = tuple(
@@ -197,15 +197,11 @@ def _emit_section(spec: Any, options: Any) -> SectionGeometryResult:
         # strips above. A bare rotation would leave LE/TE in the raw-NACA frame
         # while the strips were canonical B.
         from implicit_geometry_kernel.frames import (
-            PIVOT_FRACTION_DEFAULT,
+            PITCH_AXIS_DEFAULT,
             naca_to_twisted_pitch_axis_blade_frame,
         )
 
-        f_pivot = (
-            PIVOT_FRACTION_DEFAULT
-            if spec.pivot_fraction is None
-            else float(spec.pivot_fraction)
-        )
+        f_pivot = PITCH_AXIS_DEFAULT if spec.pitch_axis is None else float(spec.pitch_axis)
         le_S = np.asarray(airfoil.leading_edge, dtype=float).reshape(1, 2)
         te_S = np.asarray(airfoil.trailing_edge, dtype=float).reshape(1, 2)
         leading_edge_twisted_pitch_axis_blade_frame = tuple(  # type: ignore

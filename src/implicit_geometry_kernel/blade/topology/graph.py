@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from implicit_geometry_kernel._deprecation import deprecated
+
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
@@ -138,6 +140,7 @@ class WallRegionGraph:
     def webs_at(self, z: float) -> tuple[WebMember, ...]:
         return tuple(w for w in self.webs if w.active(z) and 0.0 < w.at(z) < 1.0)
 
+    @deprecated(use="``cut.shell_graph()`` partitions at ``z``", removed_in="0.9.11", name="WallRegionGraph.signature_at")
     def signature_at(self, z: float, web_fracs: Sequence[float] | None = None) -> tuple:
         regions = tuple(r.name for r in self.regions_at(z))
         if web_fracs is None:
@@ -167,17 +170,20 @@ class WallRegionGraph:
         te_arc: float = TE_ARC,
         min_gap: float = MIN_GAP,
         geo=None,
+        arc_convention: str = "surface",
     ) -> WallRegionGraph:
         """The file's webs and cap edges as anchors. With ``geo`` (a blade carrying the
         outer shape) the arcs are placed on its sections
-        (:mod:`implicit_geometry_kernel.blade.windio_arc`); without it they use the
-        fixed ``x/c = 1 - 2 min(s, 1 - s)`` map of :mod:`windio_nd`."""
+        (:mod:`implicit_geometry_kernel.blade.windio_arc`), measured under
+        ``arc_convention`` (``"surface"`` or ``"with_base"``, decision 0033); without
+        it they use the fixed ``x/c = 1 - 2 min(s, 1 - s)`` map of :mod:`windio_nd`."""
         from implicit_geometry_kernel.blade.topology.layout_compile import (
             graph_from_windio_structure,
         )
 
         return graph_from_windio_structure(
-            cls, structure, z_of_s, te_arc=te_arc, min_gap=min_gap, geo=geo
+            cls, structure, z_of_s, te_arc=te_arc, min_gap=min_gap, geo=geo,
+            arc_convention=arc_convention,
         )
 
 

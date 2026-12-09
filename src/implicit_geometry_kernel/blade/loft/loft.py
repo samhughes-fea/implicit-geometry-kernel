@@ -16,7 +16,7 @@ outer mould line in the same frame.
 Blade frame (the ``BladeBuilder`` axes): z along the span, x along the chord from the
 pitch axis towards the trailing edge, y through the thickness (suction side positive).
 Positive twist is nose up: the leading edge moves to +y. Required
-``pivot_fraction`` is the S-frame origin — the chord fraction the spanwise axis
+``pitch_axis`` is the S-frame origin — the chord fraction the spanwise axis
 pierces. ``offset`` then shifts that point (prebend, sweep). The section geometry is built at the station's twist, so
 a layout's flapwise webs (``"-F"``) stay normal to the rotor plane (along y) while its
 chord-normal webs (``"-CN"``) turn with the chord; the two are the same untwisted.
@@ -47,6 +47,7 @@ from __future__ import annotations
 
 from collections import OrderedDict
 from typing import TYPE_CHECKING, Any, Optional, Sequence, Union
+import warnings
 
 import numpy as np
 
@@ -58,7 +59,7 @@ from implicit_geometry_kernel.blade.loft.loft_tables import (
     Thickness,
     _as_function,
     _gauge_law,
-    _as_pivot_fraction,
+    _as_pitch_axis,
     _as_span_table,
     _is_frac_sequence,
     _metres_law,
@@ -84,7 +85,7 @@ class BladeGeometry(LoftCutMixin, LoftFieldsMixin, LoftLayoutMixin):
     ``section_at(z)`` returns a frozen ``SectionCut`` (``walls``, ``cells``);
     ``cut.shell_graph()`` derives the loftable graph. That is not
     ``SectionGeometryResult`` (the gated station product). Object graph:
-    ``docs/blade/README.md`` (In-memory objects; Loft cut versus station result).
+    ``docs/u/U7_packages/blade.md`` (In-memory objects; Loft cut versus station result).
 
     Parameters
     ----------
@@ -92,7 +93,7 @@ class BladeGeometry(LoftCutMixin, LoftFieldsMixin, LoftLayoutMixin):
         Two or more ``Station`` objects in increasing ``z``.
     layout:
         A catalogue key (``"2D-F-LC-0R"``, …), a ``SystemLayoutSpec``, or a parametric
-        ``SectionLayout`` (web fractions and cap rule, as for reference blades).
+        ``SectionLayout`` (web fractions and cap rule, as for published blades).
     skin_thickness, spar_cap_thickness, shear_web_thickness:
         Wall thicknesses in metres, as numbers or functions of z.
         ``spar_cap_thickness`` may be ``(suction, pressure)``.
@@ -143,7 +144,9 @@ class BladeGeometry(LoftCutMixin, LoftFieldsMixin, LoftLayoutMixin):
         cubic (PCHIP, C1) for each law whose knots pass the leave-one-out test
         (:func:`~implicit_geometry_kernel.structure.check_pchip_sampling`) and
         linear for the others, so sparse knots never invent curvature;
-        :attr:`span_law_interp` records the choice per law. ``"pchip"`` uses
+        :attr:`span_law_interp` records the choice per law. The two offsets
+        (the reference axis) that pass take a C2 cubic spline instead
+        (``"cubic"``, decision 0034), so the axis curvature is continuous. ``"pchip"`` uses
         PCHIP for every law and applies ``span_sampling`` to the ones that fail.
         ``"linear"`` is the loft before 0.9.6; pass it for tabulated inputs
         (windIO, CSV, station lists read from a file), which stay linear.
@@ -168,6 +171,27 @@ class BladeGeometry(LoftCutMixin, LoftFieldsMixin, LoftLayoutMixin):
     span_rtol:
         Leave-one-out tolerance as a fraction of each quantity's range over
         the span (default 0.5 %).
+    trailing_edge:
+        ``"pinch"`` keeps the skin mid ring ending where it pinches; it is used
+        when the argument is omitted, with a ``DeprecationWarning``: the default
+        becomes ``"medial"`` in 0.9.11.
+        ``"medial"`` (decision 0030, opt in) adds the trailing-edge measures to
+        each cut and, on ``shell_graph()``, a ``trailing_edge_closure`` partition
+        on an aft-facing face or a ``trailing_edge_bond`` branch along the
+        mid-line to the trailing edge, and the available depth of the skin
+        nodes behind the thickest point; the partition mesher meshes it (plan
+        TE3). See MIGRATING.
+    trailing_edge_depth:
+        Depth of each side's stack at the trailing edge for the measures, in
+        metres: ``None`` (the skin gauges), a float for both sides, a pair
+        ``(suction, pressure)``, or a callable of ``z`` returning the pair.
+    trailing_edge_ply_thickness:
+        Ply thickness ``t_ply`` in metres (default 1 mm; decision 0030,
+        amendment 1). With ``trailing_edge="medial"`` no structure thinner than
+        ``2 t_ply`` is resolved: a face lower than that is no closure, and the
+        bond stops where the section thickness falls to it, so a sharp or
+        thin trailing edge keeps its OML but its structure ends on a flat edge
+        of height ``2 t_ply``. 0 resolves the bond to the point.
     wall_reference:
         ``"mid"`` (default) puts shell nodes on the laminate mid-surface.
         ``"oml"`` moves skin runs out along the surface normal by half the
@@ -234,6 +258,9 @@ class BladeGeometry(LoftCutMixin, LoftFieldsMixin, LoftLayoutMixin):
         span_interp: str = "auto",
         span_sampling: str = "raise",
         span_rtol: float = 5e-3,
+        trailing_edge: str | None = None,
+        trailing_edge_depth: Any = None,
+        trailing_edge_ply_thickness: float = 1.0e-3,
     ):
         from implicit_geometry_kernel.catalogue import resolve_system_type
 
@@ -284,7 +311,7 @@ class BladeGeometry(LoftCutMixin, LoftFieldsMixin, LoftLayoutMixin):
         self.span_sampling_reports: list = []
         self.span_law_interp: dict[str, str] = {}
         interp = self._pchip_factory(float(span_rtol)) if span_interp != "linear" else None
-        self._pitch = _as_pivot_fraction(src, interp=interp)
+        self._pitch = _as_pitch_axis(src, interp=interp)
         if self.web_offsets is None and web_positions is None and web_x_from_pitch is None and n_webs > 0:
             from implicit_geometry_kernel.blade.concepts.web_anchoring import (
                 lc_web_fractions,
@@ -339,7 +366,8 @@ class BladeGeometry(LoftCutMixin, LoftFieldsMixin, LoftLayoutMixin):
                     self._offset = _as_span_table((station_z, offsets), "offset", cols=2, interp=interp)
         if span_interp == "auto":
             # The patch and mesh follow the blade: smooth where any law is smooth.
-            self.span_interp = "pchip" if "pchip" in self.span_law_interp.values() else "linear"
+            smooth = {"pchip", "cubic"} & set(self.span_law_interp.values())
+            self.span_interp = "pchip" if smooth else "linear"
         self.n_airfoil_points = int(n_airfoil_points)
         self.transverse, self.tip_closure = _split_tip_closure(
             tuple(transverse), tip_closure, float(self.stations[-1].z)
@@ -379,6 +407,26 @@ class BladeGeometry(LoftCutMixin, LoftFieldsMixin, LoftLayoutMixin):
         if wall_reference not in ("mid", "oml"):
             raise ValueError("wall_reference must be 'mid' or 'oml'")
         self.wall_reference = str(wall_reference)
+        if trailing_edge is None:
+            # Decision 0030, point 7: the pinch stays the default for one release, with
+            # a notice that names the release in which "medial" becomes the default.
+            warnings.warn(
+                "BladeGeometry() without trailing_edge uses the pinch, which folds curved "
+                "trailing-edge elements on blunt and flatback sections; the default becomes "
+                "trailing_edge='medial' in 0.9.11 (decision 0030). Pass trailing_edge='pinch' "
+                "to keep today's mesh, or 'medial' to take the new one now (see MIGRATING).",
+                DeprecationWarning,
+                stacklevel=2,
+            )
+            trailing_edge = "pinch"
+        if trailing_edge not in ("pinch", "medial"):
+            raise ValueError("trailing_edge must be 'pinch' or 'medial'")
+        self.trailing_edge = str(trailing_edge)
+        self.trailing_edge_depth = trailing_edge_depth
+        t_ply = float(trailing_edge_ply_thickness)
+        if not np.isfinite(t_ply) or t_ply < 0.0:
+            raise ValueError("trailing_edge_ply_thickness must be >= 0 metres")
+        self.trailing_edge_ply_thickness = t_ply
         if region_graph is None:
             from implicit_geometry_kernel.blade.topology import WallRegionGraph
             self.region_graph = self._with_anchored_web_laws(
@@ -412,16 +460,19 @@ class BladeGeometry(LoftCutMixin, LoftFieldsMixin, LoftLayoutMixin):
         check is built linear instead (a :class:`TableLaw`), and the choice is
         kept in :attr:`span_law_interp`; nothing is raised or flagged.
         """
-        from implicit_geometry_kernel.structure.laws import PchipLaw, TableLaw
+        from implicit_geometry_kernel.structure.laws import CubicSplineLaw, PchipLaw, TableLaw
 
         auto = self.span_interp_requested == "auto"
 
         def make(z, values, name):
-            law = PchipLaw(z, values, name=name, rtol=rtol, sampling="flag" if auto else self.span_sampling)
+            # The offsets are the reference axis, whose curvature is their second
+            # derivative: a C2 spline there, PCHIP for the rest (decision 0034).
+            cls, kind = (CubicSplineLaw, "cubic") if name.startswith("offset[") else (PchipLaw, "pchip")
+            law = cls(z, values, name=name, rtol=rtol, sampling="flag" if auto else self.span_sampling)
             if auto and not law.sampling.ok:
                 self.span_law_interp[name] = "linear"
                 return TableLaw(z, values)
-            self.span_law_interp[name] = "pchip"
+            self.span_law_interp[name] = kind
             self.span_sampling_reports.append(law.sampling)
             return law
 
@@ -444,14 +495,14 @@ class BladeGeometry(LoftCutMixin, LoftFieldsMixin, LoftLayoutMixin):
 
         ``section(z)`` is the consumer's blend at that span: a
         :class:`~implicit_geometry_kernel.blade.loft.section_callable.SectionSample`,
-        a mapping, or ``(chord, twist, pivot_fraction, offset, airfoil)``. Stations
+        a mapping, or ``(chord, twist, pitch_axis, offset, airfoil)``. Stations
         are added, including ``knots``, until a straight loft between neighbours lies
         within ``tolerance`` of ``section(z)`` on the placed outer mould line. The
         60 % smoothstep morph is not applied on this path; it stays the rule for
         blades built from a station table.
 
         ``z`` is ``(z_root, z_tip)`` or a longer list of spans that must be stations.
-        Chord, twist, pitch axis and offset come from the callable. ``pivot_fraction``
+        Chord, twist, pitch axis and offset come from the callable. ``pitch_axis``
         is still required by the constructor: pass it, or it is taken from the first
         sample (a varying pitch axis is then carried by the samples, not the table).
         """
@@ -469,13 +520,13 @@ class BladeGeometry(LoftCutMixin, LoftFieldsMixin, LoftLayoutMixin):
                 s.chord,
                 airfoil_from_surfaces(s.x, s.upper, s.lower, name=f"section-z{s.z:g}"),
                 twist=s.twist,
-                pitch_axis=s.pivot_fraction,
+                pitch_axis=s.pitch_axis,
                 offset=s.offset,
             )
             for s in samples
         )
         if "pitch_axis" not in kwargs:
-            kwargs["pitch_axis"] = float(samples[0].pivot_fraction)
+            kwargs["pitch_axis"] = float(samples[0].pitch_axis)
         kwargs["n_airfoil_points"] = n_airfoil_points
         kwargs.setdefault("span_interp", "linear")  # tabulated samples: linear between them (0014)
         geo = cls(stations, layout, skin_thickness, **kwargs)
@@ -496,6 +547,55 @@ class BladeGeometry(LoftCutMixin, LoftFieldsMixin, LoftLayoutMixin):
         layout = compiled.pop("layout")
         return cls(stations, layout, skin_thickness, **compiled)
 
+    @classmethod
+    def from_windio(cls, source, *, concept=None, arc_convention: str = "auto",
+                    **kwargs) -> "BladeGeometry":
+        """Build a blade from a windIO 2.x file or loaded document (decision 0027).
+
+        The outer shape (stations, chord, twist, pitch axis, prebend and sweep) is the
+        file's, read by
+        :func:`~implicit_geometry_kernel.blade.read_windio_outer_shape`,
+        with windIO's twist taken as the kernel's theta (``twist_sense="nose_down"``).
+
+        With no ``concept`` the structure is the file's too: layout, web feet and cap
+        windows placed on the blade's own sections, wall regions, transverse members
+        and the skin, cap and web gauges. With a
+        :class:`~implicit_geometry_kernel.blade.concepts.BladeConcept` the concept's
+        layout and spanwise scheme go inside the file's outer mould line, keeping the
+        file's gauges. ``kwargs`` override any ``BladeGeometry`` argument.
+
+        Parameters
+        ----------
+        source
+            Path to a windIO YAML file (needs the ``[reference]`` extra), or the
+            loaded document as a mapping.
+        concept
+            Optional ``BladeConcept`` to use instead of the file's structure.
+        arc_convention
+            How the file measures ``nd_arc`` on a blunt trailing edge (decision 0033):
+            ``"auto"`` (default) detects it from the file's anchor widths in metres,
+            ``"surface"`` (along the two surfaces only) or ``"with_base"`` (windIO 2:
+            the base is part of the arc) force it. ``blade.windio_import_report``
+            says which was used and why.
+        **kwargs
+            ``BladeGeometry`` arguments that replace the ones read from the file.
+
+        Returns
+        -------
+        BladeGeometry
+            The lofted blade.
+
+        Raises
+        ------
+        ValueError
+            For a windIO 1.x file or an aerofoil named without coordinates.
+        """
+        from implicit_geometry_kernel.blade.windio_blade import blade_from_windio
+
+        if cls is not BladeGeometry:  # pragma: no cover - subclasses build their own
+            raise TypeError("from_windio builds a BladeGeometry")
+        return blade_from_windio(source, concept=concept, arc_convention=arc_convention, **kwargs)
+
     @property
     def concept(self):
         """Layout plus the spanwise extras already stored on this geometry."""
@@ -511,6 +611,26 @@ class BladeGeometry(LoftCutMixin, LoftFieldsMixin, LoftLayoutMixin):
                 tip_closure=self.tip_closure,
             ),
         )
+
+    @property
+    def region_graph(self):
+        """Authored wall regions and web span windows (``WallRegionGraph``).
+
+        A web whose window does not cover ``z`` is left out of ``section_at(z)``,
+        so every mesher follows it (BG-066). Setting a new graph clears the
+        cached sections.
+        """
+        return self._region_graph
+
+    @region_graph.setter
+    def region_graph(self, graph) -> None:
+        self._region_graph = graph
+        cache = getattr(self, "_section_cache", None)
+        if cache is not None:
+            cache.clear()
+        for key in ("_mesh_anchor_z", "_mesh_site_pack", "_mesh_bands", "_mesh_shape_sites",
+                    "_mesh_site_cuts", "_mesh_site_list", "_mesh_z_cuts"):
+            self.__dict__.pop(key, None)
 
     @property
     def inputs(self) -> dict[str, Any]:

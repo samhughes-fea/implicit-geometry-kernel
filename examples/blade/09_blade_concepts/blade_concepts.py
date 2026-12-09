@@ -1,4 +1,4 @@
-"""Catalogue blade concepts on a made-up planform (not a published reference blade).
+"""Catalogue blade concepts on a made-up planform (not a published blade).
 
 A ``2D-F`` matrix (``LC``/``LE`` × ``0R``/``4R``/``10R``) plus ``PA-10R``,
 three-web ``LC``/``LE``/``PA``, ``4D``/``5D-F-PA-10R``, and six extra cores
@@ -21,7 +21,7 @@ import numpy as np  # noqa: E402
 from matplotlib.collections import PolyCollection  # noqa: E402
 from matplotlib.colors import to_rgba  # noqa: E402
 
-from _shared.blade_viz import (  # noqa: E402
+from implicit_geometry_kernel.plotting.blade import (  # noqa: E402
     FULL_BLADE,
     REGION_CUTAWAYS,
     REGIONS,
@@ -34,7 +34,6 @@ from _shared.blade_viz import (  # noqa: E402
     _sample_cuts,
     landmarks,
     save_fig as save_viz,
-    tidy_legacy_pngs,
 )
 from _shared.debug_mesh import dump_debug_mesh  # noqa: E402
 from _shared.plotting import (  # noqa: E402
@@ -57,6 +56,21 @@ from implicit_geometry_kernel.blade.topology import (  # noqa: E402
 )
 from implicit_geometry_kernel.blade.topology.ribs import _template_from_cut  # noqa: E402
 from implicit_geometry_kernel.mesh.fill import fill_rib_cells  # noqa: E402
+_KEEP_ROOT = frozenset({
+    "mids.obj", "mids.vtk", "cutaway.obj", "cutaway.vtk",
+    "samples.npz", "oml.msh", "mesh_closeup.png",
+})
+
+
+def tidy_legacy_pngs(blade_dir: Path) -> None:
+    """Remove flat PNGs left at the stem root after the subdirectory move."""
+    if not blade_dir.is_dir():
+        return
+    for path in blade_dir.iterdir():
+        if path.is_file() and path.suffix.lower() == ".png" and path.name not in _KEEP_ROOT:
+            path.unlink()
+
+
 KEYS = (
     "2D-F-LC-0R", "2D-F-LC-4R", "2D-F-LC-10R",
     "2D-F-LE-0R", "2D-F-LE-4R", "2D-F-LE-10R",
@@ -514,7 +528,7 @@ def figure_elevation(key: str, title: str, faces: list[np.ndarray], kinds: list[
     _save_elevation(
         key, "elevation", faces, kinds,
         title=f"{title} — elevation ({note_txt})",
-        caption="Mapped loft by authored region. Catalogue concept on a made-up chord/twist; not a reference blade.",
+        caption="Mapped loft by authored region. Catalogue concept on a made-up chord/twist; not a published blade.",
         legend=True,
     )
 

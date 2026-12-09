@@ -23,7 +23,7 @@ mathematics is derived in the [R manual](../r/index.md) and checked in the
 
 The kernel owns no materials, plies, laminate or section stiffness, loads, solvers
 or solver input decks, and drives no external mesher
-([scope](../project/scope.md), [decision 0001](../decisions/0001-geometry-only.md)).
+([scope](U0_introduction/scope.md), [decision 0001](../decisions/0001-geometry-only.md)).
 Those belong to packages built on it:
 
 | Package | Adds |
@@ -37,10 +37,10 @@ Imports point down that list only; the kernel imports none of them.
 
 ## Who it is for
 
-- **Callers** who need blade geometry: read [U2](../tutorial.md) and the how-to
+- **Callers** who need blade geometry: read [U2](U2_tutorial.md) and the how-to
   guides of U3, then look names up in U4.
 - **Developers of a package built on it**: also read the
-  [data contract](../contract/README.md) and [API stability](../conventions/api/STABILITY.md).
+  [data contract](U8_data_contract.md) and [API stability](U5_stability.md).
 - **Contributors**: the [D manual](../d/index.md).
 
 ## How to cite

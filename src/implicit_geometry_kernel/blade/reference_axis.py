@@ -1,33 +1,41 @@
-"""Frames along the blade reference axis and their Darboux vector (initial curvature and twist).
+"""The blade reference axis: its curve, arc length and frames (decision 0024).
 
 The reference axis is the line through every section's pitch-axis point,
 ``r(z) = (offset_x(z), offset_y(z), z)``: straight for a plain blade, bent by
-prebend and sweep offsets. Each section lies in a plane of constant ``z``;
-its chord direction is turned by the section's placement twist.
+prebend and sweep offsets. Each section is still cut in a plane of constant
+``z`` (the authored plane); this module describes the axis itself.
 
-At each requested ``z`` the frame ``R = [e1 e2 e3]`` has ``e3`` the unit
-tangent of the axis, ``e1`` the chord direction (leading edge to trailing
-edge, as placed) projected normal to ``e3``, and ``e2 = e3 x e1``. Its rate of
-change along the axis arc length ``s`` defines the Darboux vector
+:func:`reference_axis` returns a :class:`ReferenceAxis`: points, derivatives in
+``z`` taken from the offset laws' own derivatives (decision 0017; smooth offsets
+are C2 cubic splines, decision 0034, so the curvature is continuous; linear tables
+have kinks at their knots, which :meth:`ReferenceAxis.kinks` lists), tangent, curvature, arc length ``s(z)`` and its inverse, and two frames:
 
-``kappa_0 = axial(R^T dR/ds)``,
+* ``"rmf"``: the rotation-minimising frame (double reflection, Wang et al. 2008)
+  seeded at the root with ``+x``, turned about the tangent by the placed twist,
+  so ``e1 = cos(tau) u1 - sin(tau) u2`` (R8.26). It turns only as much as the
+  axis bends plus the twist law: its Darboux vector is analytic (R8.27).
+* ``"projected"``: the placed chord direction projected normal to the tangent
+  (R8.23). On a straight axis the two agree; on a bent one the projection turns
+  the twist ``tau`` into ``atan(cos(theta) tan(tau))``, and when prebend and
+  sweep combine it picks up twist that is in no law.
 
-the initial curvature and twist of a geometrically exact beam, in the frame
-itself: ``kappa_0[2]`` is the twist rate (rad/m) and ``kappa_0[0:2]`` the
-bending curvatures (1/m). Geometry only (decision 0001).
-
-Derivatives are central differences of ``h`` metres taken inside the
-station bay that holds ``z``, so a kink of a piecewise-linear law at a
-station is not smeared across it; a linear law within a bay is
-differentiated to round-off.
+:func:`reference_axis_frames` gives either frame at many ``z`` with its Darboux
+vector, ``kappa_0 = axial(R^T dR/ds)``, the initial curvature and twist of a
+geometrically exact beam, in the frame itself: ``kappa_0[2]`` is the twist rate
+(rad/m) and ``kappa_0[0:2]`` the bending curvatures (1/m). Geometry only
+(decision 0001).
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Sequence
+from typing import Optional, Sequence
 
 import numpy as np
+
+#: Release in which ``reference_axis_frames`` started to default to ``frame="rmf"``.
+FRAME_FLIP_RELEASE = "0.9.9"
+FRAMES = ("projected", "rmf")
 
 
 @dataclass(frozen=True)
@@ -47,6 +55,10 @@ class AxisFrames:
         ``e1`` and ``e2`` (1/m) and the twist rate about ``e3`` (rad/m).
     ds_dz:
         Axis arc length per unit z, ``(n,)``.
+    s:
+        Axis arc length from the root, ``(n,)``.
+    kind:
+        ``"projected"`` or ``"rmf"``.
     """
 
     z: np.ndarray
@@ -54,6 +66,325 @@ class AxisFrames:
     frame: np.ndarray
     kappa: np.ndarray
     ds_dz: np.ndarray
+    s: Optional[np.ndarray] = None
+    kind: str = "projected"
+
+
+# ----------------------------------------------------------------------------- laws
+
+
+def _law_derivative(law, z: np.ndarray, order: int) -> np.ndarray:
+    """``order``-th derivative of a ``SpanLaw`` in z (linear tables: the bay's slope)."""
+    from implicit_geometry_kernel.structure.laws import ConstantLaw, PchipLaw, TableLaw
+
+    z = np.asarray(z, float)
+    if isinstance(law, PchipLaw):
+        return np.asarray(law.derivative(z, order), float)
+    if isinstance(law, ConstantLaw):
+        return np.zeros_like(z)
+    if isinstance(law, TableLaw):
+        if order == 2 or law.z.size < 2:
+            return np.zeros_like(z)
+        slope = np.diff(law.values) / np.diff(law.z)
+        k = np.clip(np.searchsorted(law.z, z, side="right") - 1, 0, law.z.size - 2)
+        inside = (z >= law.z[0]) & (z <= law.z[-1])
+        return np.where(inside, slope[k], 0.0)
+    raise TypeError(f"no analytic derivative for {type(law).__name__}")
+
+
+def _station_table(geo, values):
+    from implicit_geometry_kernel.structure.laws import TableLaw
+
+    zs = [float(s.z) for s in geo.stations]
+    return TableLaw(zs, [float(v) for v in values])
+
+
+def _offset_laws(geo):
+    """The two offset laws, or ``None`` for a callable the kernel cannot differentiate."""
+    lookup = getattr(geo, "_offset", None)
+    if lookup is None:
+        return (
+            _station_table(geo, [s.offset[0] for s in geo.stations]),
+            _station_table(geo, [s.offset[1] for s in geo.stations]),
+        )
+    return getattr(lookup, "span_laws", None)
+
+
+def _twist_law(geo):
+    lookup = getattr(geo, "_twist", None)
+    if lookup is None:
+        return _station_table(geo, [s.twist for s in geo.stations])
+    laws = getattr(lookup, "span_laws", None)
+    return None if laws is None else laws[0]
+
+
+def _rotate_about(e3: np.ndarray, u1: np.ndarray, tau: np.ndarray) -> np.ndarray:
+    """Frames with ``e1 = cos(tau) u1 - sin(tau) u2``, ``u2 = e3 x u1`` (rows e1 e2 e3)."""
+    u2 = np.cross(e3, u1)
+    c, s = np.cos(tau)[:, None], np.sin(tau)[:, None]
+    e1 = c * u1 - s * u2
+    e2 = s * u1 + c * u2
+    return np.stack([e1, e2, e3], axis=1)
+
+
+# ----------------------------------------------------------------------------- axis
+
+
+class ReferenceAxis:
+    """The reference axis of a blade: curve, arc length, rotation-minimising frames.
+
+    Build it with :func:`reference_axis`. Offsets given as tables or stations
+    (linear, PCHIP or C2 spline; decisions 0014, 0034) are differentiated analytically; offsets
+    given as a callable are differentiated by central differences of step
+    ``h`` (default 1e-4 of the blade length).
+
+    Parameters
+    ----------
+    geo:
+        A blade (``BladeGeometry``).
+    h:
+        Difference step in metres for laws without analytic derivatives.
+    n_steps:
+        Double-reflection steps from root to tip for the rotation-minimising
+        frame (the law knots are always steps too).
+    """
+
+    def __init__(self, geo, *, h: Optional[float] = None, n_steps: int = 2000) -> None:
+        self.geo = geo
+        zst = np.asarray([s.z for s in geo.stations], float)
+        self.z_root, self.z_tip = float(zst[0]), float(zst[-1])
+        self.length = self.z_tip - self.z_root
+        self.h = 1e-4 * self.length if h is None else float(h)
+        self._offset_laws = _offset_laws(geo)
+        self._twist_law = _twist_law(geo)
+        knots = [zst]
+        for law in self._offset_laws or ():
+            if hasattr(law, "z"):
+                knots.append(np.asarray(law.z, float))
+        grid = np.unique(np.concatenate([np.linspace(self.z_root, self.z_tip, int(n_steps) + 1), *knots]))
+        self._grid = grid[(grid >= self.z_root) & (grid <= self.z_tip)]
+        self._grid_rmf: Optional[np.ndarray] = None
+        self._grid_s: Optional[np.ndarray] = None
+
+    # -- the curve ---------------------------------------------------------
+
+    @property
+    def analytic(self) -> bool:
+        """True when the offsets are laws the kernel differentiates itself."""
+        return self._offset_laws is not None
+
+    def _check(self, z) -> np.ndarray:
+        zq = np.atleast_1d(np.asarray(z, float)).ravel()
+        tol = 1e-12 * max(1.0, abs(self.z_root), abs(self.z_tip))
+        if zq.size and (zq.min() < self.z_root - tol or zq.max() > self.z_tip + tol):
+            raise ValueError(f"z must lie inside the blade's stations ({self.z_root} to {self.z_tip})")
+        return np.clip(zq, self.z_root, self.z_tip)
+
+    def _offsets(self, z: np.ndarray) -> np.ndarray:
+        if self._offset_laws is not None and getattr(self.geo, "_section_samples", None) is None:
+            return np.column_stack([np.asarray(law(z), float).reshape(-1) for law in self._offset_laws])
+        return np.asarray(self.geo.interpolate_many(z)[3], float).reshape(-1, 2)
+
+    def point(self, z) -> np.ndarray:
+        """Axis points ``r(z)``, ``(n, 3)``."""
+        zq = self._check(z)
+        return np.column_stack([self._offsets(zq), zq])
+
+    def derivative(self, z, order: int = 1) -> np.ndarray:
+        """``d^order r / dz^order``, ``(n, 3)``; ``order`` is 1 or 2.
+
+        A spline offset (decision 0034) is C2; a PCHIP one, built by hand, is only
+        C1 and its second derivative may jump at its knots; a
+        linear one is zero inside each bay and its slope jumps at the knots
+        (:meth:`kinks`). At a knot the bay to the right is used.
+        """
+        if order not in (1, 2):
+            raise ValueError("order must be 1 or 2")
+        zq = self._check(z)
+        if self._offset_laws is not None:
+            o = np.column_stack([_law_derivative(law, zq, order) for law in self._offset_laws])
+        else:
+            h = self.h
+            lo = np.clip(zq - h, self.z_root, self.z_tip)
+            hi = np.clip(zq + h, self.z_root, self.z_tip)
+            if order == 1:
+                o = (self._offsets(hi) - self._offsets(lo)) / (hi - lo)[:, None]
+            else:
+                mid = 0.5 * (lo + hi)
+                half = 0.5 * (hi - lo)
+                o = (self._offsets(hi) - 2.0 * self._offsets(mid) + self._offsets(lo)) / (half**2)[:, None]
+        last = np.ones(len(zq)) if order == 1 else np.zeros(len(zq))
+        return np.column_stack([o, last])
+
+    def tangent(self, z) -> np.ndarray:
+        """Unit tangent ``e3``, ``(n, 3)``."""
+        d1 = self.derivative(z, 1)
+        return d1 / np.linalg.norm(d1, axis=1)[:, None]
+
+    def ds_dz(self, z) -> np.ndarray:
+        """Arc length per unit z, ``|r'(z)|``."""
+        return np.linalg.norm(self.derivative(z, 1), axis=1)
+
+    def curvature(self, z) -> np.ndarray:
+        """Curvature ``|r' x r''| / |r'|^3`` (1/m)."""
+        d1, d2 = self.derivative(z, 1), self.derivative(z, 2)
+        return np.linalg.norm(np.cross(d1, d2), axis=1) / np.linalg.norm(d1, axis=1) ** 3
+
+    def slope_deg(self, z) -> np.ndarray:
+        """Angle between the tangent and ``+z``, degrees."""
+        return np.degrees(np.arccos(np.clip(self.tangent(z)[:, 2], -1.0, 1.0)))
+
+    def kinks(self) -> list[tuple[float, float]]:
+        """``(z, angle in degrees)`` at every interior knot where the tangent jumps.
+
+        Empty for a C1 axis (PCHIP or constant offsets). A linear offset law
+        (``span_interp="linear"``, or ``"auto"`` where its knots fail the
+        density check) kinks at each knot whose two bays differ in slope. For a
+        callable offset the kernel cannot tell and returns an empty list.
+        """
+        from implicit_geometry_kernel.structure.laws import TableLaw
+
+        laws = self._offset_laws or ()
+        zk = sorted({float(v) for law in laws if isinstance(law, TableLaw) for v in law.z[1:-1]})
+        out = []
+        for z in zk:
+            if not self.z_root < z < self.z_tip:
+                continue
+            eps = 1e-9 * max(1.0, self.length)
+            a, b = self.tangent([z - eps])[0], self.tangent([z])[0]
+            ang = float(np.degrees(np.arccos(np.clip(a @ b, -1.0, 1.0))))
+            if ang > 1e-9:
+                out.append((z, ang))
+        return out
+
+    @property
+    def is_c1(self) -> Optional[bool]:
+        """True for a C1 axis, False when it has kinks, None for a callable offset."""
+        if self._offset_laws is None:
+            return None
+        return not self.kinks()
+
+    # -- arc length --------------------------------------------------------
+
+    def _arc_grid(self) -> np.ndarray:
+        if self._grid_s is None:
+            g = self._grid
+            # three-point Gauss-Legendre on each step of the grid
+            xg = np.array([-np.sqrt(0.6), 0.0, np.sqrt(0.6)])
+            wg = np.array([5.0, 8.0, 5.0]) / 9.0
+            half = 0.5 * np.diff(g)
+            mid = 0.5 * (g[1:] + g[:-1])
+            pts = (mid[:, None] + half[:, None] * xg[None, :]).ravel()
+            f = self.ds_dz(pts).reshape(-1, 3)
+            seg = half * (f @ wg)
+            self._grid_s = np.concatenate([[0.0], np.cumsum(seg)])
+        return self._grid_s
+
+    def arc_length(self, z) -> np.ndarray:
+        """Axis arc length from the root, ``s(z)``."""
+        zq = self._check(z)
+        g, sg = self._grid, self._arc_grid()
+        k = np.clip(np.searchsorted(g, zq, side="right") - 1, 0, g.size - 2)
+        xg = np.array([-np.sqrt(0.6), 0.0, np.sqrt(0.6)])
+        wg = np.array([5.0, 8.0, 5.0]) / 9.0
+        half = 0.5 * (zq - g[k])
+        mid = 0.5 * (zq + g[k])
+        f = self.ds_dz((mid[:, None] + half[:, None] * xg[None, :]).ravel()).reshape(-1, 3)
+        return sg[k] + half * (f @ wg)
+
+    def z_at(self, s) -> np.ndarray:
+        """The span position at arc length ``s`` from the root (inverse of :meth:`arc_length`)."""
+        sq = np.atleast_1d(np.asarray(s, float)).ravel()
+        sg = self._arc_grid()
+        if sq.size and (sq.min() < -1e-12 or sq.max() > sg[-1] * (1 + 1e-12) + 1e-12):
+            raise ValueError(f"s must lie in [0, {sg[-1]}]")
+        z = np.interp(sq, sg, self._grid)
+        for _ in range(3):
+            z = np.clip(z - (self.arc_length(z) - sq) / self.ds_dz(z), self.z_root, self.z_tip)
+        return z
+
+    # -- frames ------------------------------------------------------------
+
+    def _reflect(self, x0, t0, r0, x1, t1):
+        v1 = x1 - x0
+        c1 = v1 @ v1
+        if c1 <= 0.0:
+            return r0
+        rl = r0 - (2.0 / c1) * (v1 @ r0) * v1
+        tl = t0 - (2.0 / c1) * (v1 @ t0) * v1
+        v2 = t1 - tl
+        c2 = v2 @ v2
+        r = rl - (2.0 / c2) * (v2 @ rl) * v2 if c2 > 1e-30 else rl
+        r = r - (r @ t1) * t1
+        return r / np.linalg.norm(r)
+
+    def _rmf_grid(self) -> np.ndarray:
+        if self._grid_rmf is None:
+            g = self._grid
+            x, t = self.point(g), self.tangent(g)
+            r = np.array([1.0, 0.0, 0.0]) - t[0, 0] * t[0]
+            r /= np.linalg.norm(r)
+            u1 = np.empty((g.size, 3))
+            u1[0] = r
+            for i in range(g.size - 1):
+                u1[i + 1] = self._reflect(x[i], t[i], u1[i], x[i + 1], t[i + 1])
+            self._grid_rmf = u1
+        return self._grid_rmf
+
+    def rmf(self, z) -> np.ndarray:
+        """Untwisted rotation-minimising frames, rows ``u1``, ``u2``, ``e3``, ``(n, 3, 3)`` (R8.26)."""
+        zq = self._check(z)
+        g, u = self._grid, self._rmf_grid()
+        k = np.clip(np.searchsorted(g, zq, side="right") - 1, 0, g.size - 1)
+        x0, t0 = self.point(g[k]), self.tangent(g[k])
+        x1, t1 = self.point(zq), self.tangent(zq)
+        u1 = np.array([self._reflect(x0[i], t0[i], u[k[i]], x1[i], t1[i]) for i in range(zq.size)])
+        return np.stack([u1, np.cross(t1, u1), t1], axis=1)
+
+    def placed_twist(self, z) -> np.ndarray:
+        """The placed twist ``tau`` in radians (nose up positive; ``twist_sense`` applied)."""
+        zq = self._check(z)
+        if self._twist_law is not None and getattr(self.geo, "_section_samples", None) is None:
+            tw = np.asarray(self._twist_law(zq), float).reshape(-1)
+        else:
+            tw = np.asarray(self.geo.interpolate_many(zq)[1], float)
+        return np.radians([self.geo._placement_twist(float(v)) for v in tw])
+
+    def _twist_rate_dz(self, z: np.ndarray) -> np.ndarray:
+        """d(placed twist)/dz in rad/m."""
+        sign = 1.0 if getattr(self.geo, "twist_sense", "nose_up") != "nose_down" else -1.0
+        if self._twist_law is not None:
+            return sign * np.radians(_law_derivative(self._twist_law, z, 1))
+        h = self.h
+        lo = np.clip(z - h, self.z_root, self.z_tip)
+        hi = np.clip(z + h, self.z_root, self.z_tip)
+        return (self.placed_twist(hi) - self.placed_twist(lo)) / (hi - lo)
+
+    def frames(self, z) -> AxisFrames:
+        """Rotation-minimising frames turned by the placed twist, with the analytic Darboux vector (R8.27)."""
+        zq = self._check(z)
+        base = self.rmf(zq)
+        tau = self.placed_twist(zq)
+        frame = _rotate_about(base[:, 2], base[:, 0], tau)
+        d1, d2 = self.derivative(zq, 1), self.derivative(zq, 2)
+        speed = np.linalg.norm(d1, axis=1)
+        t = d1 / speed[:, None]
+        dt_ds = (d2 - np.sum(d2 * t, axis=1)[:, None] * t) / (speed**2)[:, None]
+        omega = np.cross(t, dt_ds)  # angular velocity of the RMF, normal to t
+        kappa = np.column_stack([
+            np.sum(omega * frame[:, 0], axis=1),
+            np.sum(omega * frame[:, 1], axis=1),
+            -self._twist_rate_dz(zq) / speed,
+        ])
+        return AxisFrames(zq.copy(), self.point(zq), frame, kappa, speed, self.arc_length(zq), "rmf")
+
+
+def reference_axis(geo, *, h: Optional[float] = None, n_steps: int = 2000) -> ReferenceAxis:
+    """The blade's reference axis (decision 0024). See :class:`ReferenceAxis`."""
+    return ReferenceAxis(geo, h=h, n_steps=n_steps)
+
+
+# ----------------------------------------------------------------------------- projected frames
 
 
 def _state(geo, z: float) -> tuple[np.ndarray, np.ndarray]:
@@ -73,23 +404,8 @@ def _frame(point_m, point_p, chord, h2: float) -> np.ndarray:
     return np.stack([e1, np.cross(e3, e1), e3])
 
 
-def reference_axis_frames(geo, zs: Sequence[float], *, h: float | None = None) -> AxisFrames:
-    """Frames and Darboux vectors of the blade reference axis at ``zs``.
-
-    Parameters
-    ----------
-    geo:
-        A blade (``BladeGeometry``).
-    zs:
-        Span positions inside the blade.
-    h:
-        Difference step in metres (default: 1e-4 of the blade length, and at
-        most a quarter of the bay holding each ``z``).
-    """
+def _projected_frames(geo, zq: np.ndarray, h: Optional[float]) -> AxisFrames:
     zst = np.asarray([s.z for s in geo.stations], float)
-    zq = np.asarray(zs, float).ravel()
-    if zq.size and (zq.min() < zst[0] - 1e-12 or zq.max() > zst[-1] + 1e-12):
-        raise ValueError("zs must lie inside the blade's stations")
     length = float(zst[-1] - zst[0])
     base = 1e-4 * length if h is None else float(h)
     n = zq.size
@@ -118,7 +434,42 @@ def reference_axis_frames(geo, zs: Sequence[float], *, h: float | None = None) -
         w = 0.5 * (w - w.T)
         kappa[i] = (w[2, 1], w[0, 2], w[1, 0])
         point[i], frame[i], ds_dz[i] = p0, f0, 1.0 / dz_ds
-    return AxisFrames(zq.copy(), point, frame, kappa, ds_dz)
+    return AxisFrames(zq.copy(), point, frame, kappa, ds_dz, None, "projected")
 
 
-__all__ = ["AxisFrames", "reference_axis_frames"]
+def reference_axis_frames(geo, zs: Sequence[float], *, h: float | None = None,
+                          frame: str = "rmf") -> AxisFrames:
+    """Frames and Darboux vectors of the blade reference axis at ``zs``.
+
+    Parameters
+    ----------
+    geo:
+        A blade (``BladeGeometry``).
+    zs:
+        Span positions inside the blade.
+    h:
+        Difference step in metres (default: 1e-4 of the blade length, and at
+        most a quarter of the bay holding each ``z``), for the projected frame
+        and for laws without analytic derivatives.
+    frame:
+        ``"rmf"``: the rotation-minimising frame turned by the placed twist,
+        with the analytic Darboux vector (R8.26, R8.27; decision 0024).
+        ``"projected"``: the placed chord direction projected normal to the
+        tangent (R8.23), differentiated by central differences inside the
+        station bay that holds ``z``. The default is ``"rmf"`` since 0.9.9
+        (it was ``"projected"`` before).
+    """
+    if frame not in FRAMES:
+        raise ValueError(f"frame must be one of {FRAMES}; got {frame!r}")
+    zst = np.asarray([s.z for s in geo.stations], float)
+    zq = np.asarray(zs, float).ravel()
+    if zq.size and (zq.min() < zst[0] - 1e-12 or zq.max() > zst[-1] + 1e-12):
+        raise ValueError("zs must lie inside the blade's stations")
+    if frame == "rmf":
+        return reference_axis(geo, h=h).frames(zq)
+    out = _projected_frames(geo, zq, h)
+    return AxisFrames(out.z, out.point, out.frame, out.kappa, out.ds_dz,
+                      reference_axis(geo, h=h).arc_length(zq) if zq.size else zq.copy(), "projected")
+
+
+__all__ = ["AxisFrames", "FRAME_FLIP_RELEASE", "ReferenceAxis", "reference_axis", "reference_axis_frames"]

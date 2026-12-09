@@ -2,7 +2,7 @@
 
 Hand-off DTOs between station geometry and downstream mesh or beam models.
 
-↑ [examples](../README.md) · [docs/contract](../../docs/contract/README.md)
+↑ [examples](../README.md) · [docs/contract](../../docs/u/U8_data_contract.md)
 
 | # | Folder | API |
 |---|---|---|

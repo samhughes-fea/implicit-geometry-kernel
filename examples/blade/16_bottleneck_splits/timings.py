@@ -1,7 +1,7 @@
-"""Print the shell, figure, quadtree, and station/strip splits.
+"""Print the shell mesh, figure and quadtree splits.
 
 A parametric 10 m blade. NREL ``h = 1.5`` is a second block and is
-skipped, with a one-line note, when the reference-blades catalogue is absent.
+skipped, with a one-line note, when the private blade data is absent.
 The figure is drawn and not saved.
 
     python examples/blade/16_bottleneck_splits/timings.py
@@ -23,7 +23,7 @@ from implicit_geometry_kernel.mesh import shell_mesh  # noqa: E402
 from implicit_geometry_kernel.profiling import collecting  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
-REF = HERE.parents[0] / "08_reference_blades" / "reference_blades.py"
+REF = HERE.parents[1] / "_shared" / "private_data.py"
 FIGURE = HERE.parents[0] / "15_shell_mesh" / "shell_mesh.py"
 
 
@@ -42,13 +42,10 @@ def _stage_seconds(reports, name: str) -> float:
     return float(sum(item.seconds for item in reports if item.stage == name))
 
 
-def _shell(geo: BladeGeometry, h: float | None):
-    with collecting() as handler:
-        t0 = time.perf_counter()
-        mesh = shell_mesh(geo) if h is None else shell_mesh(geo, h=h)
-        wall = time.perf_counter() - t0
-    reports = handler.take()
-    return mesh, wall, _stage_seconds(reports, "shell_stations"), _stage_seconds(reports, "shell_strips")
+def _shell(geo: BladeGeometry, h: float):
+    t0 = time.perf_counter()
+    mesh = shell_mesh(geo, h=h)
+    return mesh, time.perf_counter() - t0
 
 
 def _figure_module():
@@ -75,10 +72,9 @@ def _figure(module, mesh, stem: str, title: str, text: str, window, *, save: boo
     return time.perf_counter() - t0
 
 
-def _print_shell(label: str, wall: float, figure_s: float, stations: float, strips: float) -> None:
+def _print_shell(label: str, wall: float, figure_s: float) -> None:
     prefix = f"{label} " if label else ""
     print(f"{prefix}shell_mesh {wall:.3f}s  figure {figure_s:.3f}s")
-    print(f"{prefix}shell_stations {stations:.3f}s  shell_strips {strips:.3f}s")
 
 
 def _quadtree() -> None:
@@ -107,29 +103,29 @@ def _quadtree() -> None:
 def main(_argv: list[str] | None = None) -> int:
     module = _figure_module()
     geo = parametric_blade()
-    mesh, wall, stations, strips = _shell(geo, None)
+    mesh, wall = _shell(geo, 0.08)
     rib = geo.transverse[1].z
     figure_s = _figure(
-        module, mesh, "parametric", "2D-F-LC-4R, tip h/c = 5%",
+        module, mesh, "parametric", "2D-F-LC-4R, h = 0.08 m",
         module.report("2D-F-LC-4R", mesh), (rib - 0.6, rib + 0.6),
         save=False,
     )
-    _print_shell("", wall, figure_s, stations, strips)
+    _print_shell("", wall, figure_s)
 
     ns = runpy.run_path(str(REF))
     root = ns["catalogue_root"]()
     if root is None:
-        print("No reference-blades catalogue; skip NREL h = 1.5.")
+        print("No private blade data; skip NREL h = 1.5.")
     else:
         _name, nrel, _meta = ns["load_windio"](ns["catalogue_yaml"](root, "nrel5mw/nrel5mw.yaml"))
-        nrel_mesh, wall, stations, strips = _shell(nrel, 1.5)
+        nrel_mesh, wall = _shell(nrel, 1.5)
         length = float(nrel.stations[-1].z)
         figure_s = _figure(
             module, nrel_mesh, "nrel5mw", "NREL 5 MW, h = 1.5 m",
             module.report("NREL 5 MW", nrel_mesh), (length - 4.0, length),
             save=False, azim=-40,
         )
-        _print_shell("nrel", wall, figure_s, stations, strips)
+        _print_shell("nrel", wall, figure_s)
 
     _quadtree()
     return 0

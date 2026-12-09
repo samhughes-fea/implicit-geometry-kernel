@@ -1,10 +1,19 @@
 # Scope
 
+**Type: tool** ([repository types](https://github.com/samhughes-fea/repository-guidelines/blob/main/standards/repo-types.md)),
+layer 1 of the suite: it imports no other tool.
+
 ## What the kernel is
 
-The source of truth for the **geometry** of blade and wing sections and their span
-lofts. Downstream tools read this geometry and must not keep a parallel aerofoil,
-planform or layout model.
+The geometry and discretisation source of truth for blades and wings: from
+parameters to a verified shell mesh, with its errors and derivatives stated.
+It owns the **geometry** of blade and wing sections and their span lofts, and the
+analysis shell mesh built on them. Downstream tools read this geometry and must
+not keep a parallel aerofoil, planform or layout model.
+
+It is not a general CAD kernel, not a general signed-distance library (`sdf/`
+stays self-contained so it could become one, [decision 0002](docs/decisions/0002-sdf-self-contained.md)),
+and not a design tool that chooses shapes.
 
 ## What it owns
 
@@ -17,12 +26,18 @@ planform or layout model.
   geometric properties.
 - The conforming analysis shell mesh: quads on skin and webs, triangles on ribs
   and the tip closure, with partition and thickness data on each element.
+- Where each ply lies, in metres: the named layer extents a ply book hands in
+  (span window, arc window, thickness, stack position) placed on sections and the
+  mesh, reported as the ordered layer keys and thicknesses of every element and
+  wall ([decision 0028](docs/decisions/0028-layer-extents.md)). The names are
+  opaque keys.
 - Signed distance fields and CSG (`sdf/`), coordinate frames, integration, and
   readers that turn published formats (windIO, CSV, Selig) into geometry.
 
 ## What it never owns
 
-- Materials, plies, laminate stiffness (ABD), section stiffness.
+- Materials, ply definitions and angles, drop design rules, laminate stiffness
+  (ABD), section stiffness: a layer is a key and a thickness here.
 - Loads, solvers, element formulations, PCOMP cards or solver input decks.
 - A production mesh from any mesher but its own shell mesh. Gmsh appears only as
   the optional `[mesh]` benchmark wrapper `mesh.gmsh`, which meshes the same blade
@@ -32,17 +47,37 @@ planform or layout model.
 
 ## Where it sits
 
-Imports point down only:
+Imports point down only. The kernel is in layer 1 and imports no other tool.
+Every tool that needs blade geometry takes it from here, and none keeps a copy.
+An arrow means "imports".
 
 ```
-implicit-geometry-kernel     geometry (this repository)
-  -> laminate-constitutive-model   materials and laminates
-    -> shell-fem                   3D shell finite elements
-      -> anisotropic-section-model section stiffness
-        -> 1d-fem                  beam solver
+plybook (layer 3)                    ply book        -> kernel, laminate-constitutive-model
+shell-fem (layer 4)                  shell FE        -> kernel, laminate-constitutive-model
+anisotropic-section-model (layer 5)  sections        -> laminate-constitutive-model; reads
+                                                        kernel cuts by duck typing, no import
+1d-fem (layer 6)                     beams           -> kernel (optional), section model,
+                                                        laminate-constitutive-model
+laminate-constitutive-model (2)      materials       -> nothing
+bem (layer 1)                        aerodynamics    -> nothing: takes aerofoil coordinates
+                                                        as input, in the kernel's frames
 ```
 
-The kernel imports none of them.
+The layers are set in the suite's shared standard
+([repository-guidelines `repos.yml`](https://github.com/samhughes-fea/repository-guidelines/blob/main/repos.yml)).
+
+## Boundary rules
+
+- **Keys, not stacks.** The kernel names what an element is (its partition,
+  sub-partition and the station that owns it, `ShellMesh.owner_z`); consumers own
+  what it is made of.
+- **Derivatives cross the boundary as geometry.** Node Jacobians, Hadamard
+  derivatives, frame derivatives and tolerance covariances of geometric
+  quantities are kernel products; stiffness sensitivities are the consumer's chain
+  rule on top.
+- **Public names only.** A consumer that needs a name outside the public
+  `__all__` lists has found a kernel gap: promote the name or add it to the gaps
+  table.
 
 ## Deciding whether something belongs here
 

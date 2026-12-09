@@ -49,7 +49,7 @@ flowchart TB
 
 | Package | Folder | What it shows |
 |---|---|---|
-| blade | [blade/](blade/README.md) | Loft, airfoils, queries, oracles, reference blades |
+| blade | [blade/](blade/README.md) | Loft, airfoils, queries, oracles, published blades |
 | section | [section/](section/README.md) | Catalogue, properties, mid-surface; teaching `01`–`06` |
 | structure | [structure/](structure/README.md) | Rib face, stringer, `assemble`, rib n-gons |
 | sdf | [sdf/](sdf/README.md) | Primitives, CSG, Steiner, tagged loft field |
@@ -73,7 +73,7 @@ flowchart TB
 | 05 | [Span laws](blade/05_span_laws/) | Linear `TableLaw`, `PlyDrop` |
 | 06 | [Blade queries](blade/06_blade_queries/) | `thickness_at`, `query`, `write_oml`, `validate` |
 | 07 | [Mid-surfaces](blade/07_mid_surfaces/) | `write_mid_surfaces` |
-| 08 | [Reference blades](blade/08_reference_blades/) | windIO → `BladeGeometry` |
+| 08 | Published blades: moved to the private data repository's worked examples (2026-12-09), because its figures are computed from published-blade files | windIO → `BladeGeometry` |
 | 09 | [Blade concepts](blade/09_blade_concepts/) | `BladeConcept` on a made-up planform |
 | 10 | [Loft oracles](blade/10_loft_oracles/) | `oml_sdf`, `wall_mid_sdf`, `wall_meta` |
 | 11 | [Feature station network](blade/11_feature_station_network/) | `FeatureTable`, `station_network` |
@@ -172,7 +172,7 @@ On-ramp: [section/teaching](section/teaching/) (`01`–`05`) → [blade/01](blad
 [blade/02](blade/02_web_placement/) → [section/teaching/06](section/teaching/06_consumer_seams.py) →
 [blade/10](blade/10_loft_oracles/) → [blade/11](blade/11_feature_station_network/) →
 [structure/03](structure/03_assemble_box_beam/) → [extract/01](extract/01_zero_loops_and_features/) →
-[blade/09](blade/09_blade_concepts/) → [blade/14](blade/14_geometric_centroid/) → [blade/08](blade/08_reference_blades/) → [demos](demos/).
+[blade/09](blade/09_blade_concepts/) → [blade/14](blade/14_geometric_centroid/) → [blade/22](blade/22_published_planforms/) → [demos](demos/).
 
 ## Layout
 

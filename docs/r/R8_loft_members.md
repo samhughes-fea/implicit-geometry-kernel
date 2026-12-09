@@ -85,7 +85,7 @@ k = \max\Big(1,\ \max_i \frac{t_i^{\min}}{t_i}\Big)\,(1 + 10^{-9}) \quad (k > 1)
 where the factor $1 + 10^{-9}$ keeps the scaled walls strictly above the minima. The
 chord, the thicknesses, the web offsets and every metre-valued field of the layout
 (`web_stations_m`, `web_axes_m` and a fixed cap half-width) are scaled; before the
-fix of [BG-058](../blade/bug_log.md#bg-058) the layout's own fields were not, and
+fix of [BG-058](../d/D7_bug_log/blade.md#bg-058) the layout's own fields were not, and
 landed at $1/k$ of their value.
 
 ### 3.3 Tilted webs
@@ -104,7 +104,7 @@ r(\xi, \eta) = (\xi - f)\cos\theta - (\eta - \eta_0)\sin\theta = 0,
 where $\mathbf{d}$ is the direction from the pressure end towards the suction end.
 A positive tilt therefore puts the pressure foot aft of the suction foot
 (a code comment that said the opposite was corrected,
-[BG-061](../blade/bug_log.md#bg-061)). The pivot is on the chord line,
+[BG-061](../d/D7_bug_log/blade.md#bg-061)). The pivot is on the chord line,
 $\eta_0 = 0$ (`web_tilt_anchor="chord"`), or on one surface, $\eta_0 = \eta_u(f)$ or
 $\eta_l(f)$, which keeps that foot at $f$. Since (R8.1) scales both axes by $c$ and
 rotates, the angle is the same in the cut.
@@ -164,7 +164,7 @@ traversed from the leading edge on the pressure side, its negative on the suctio
 side. The shift is $f' - f = (t_s + h/2)\,\nu_\xi / c$, of the order of
 $(t_s + h/2)\,\eta'(f)/c$. The side fixes the sense without a reference point,
 which also holds where a pressure surface lies above the chord line (an earlier test
-against $(c/2, 0)$ did not, [BG-059](../blade/bug_log.md#bg-059)).
+against $(c/2, 0)$ did not, [BG-059](../d/D7_bug_log/blade.md#bg-059)).
 
 ### 3.6 Members and forced stations
 
@@ -302,6 +302,15 @@ Curvatures below `curvature_tol` are set to zero and name the point flat, singly
 doubly curved, or umbilic. On a cylinder of mid radius $r_m$, $|\kappa| = 1/r_m$
 across the run and 0 along the span.
 
+For shell elements the mesh fields state the sign against a chosen normal
+(decision 0029): with `orient="mesh"` the normal is turned to agree with each
+element's own normal, and where it turns the curvatures become
+$(-\kappa_2, -\kappa_1)$ with the directions swapped. The fields also give the
+principal directions as unit vectors $\mathbf{d}_1$ (along increasing $t$) and
+$\mathbf{d}_2 = \mathbf{n}\times\mathbf{d}_1$ in the blade frame and the curvature
+tensor $\mathbf{b} = \kappa_1\mathbf{d}_1\mathbf{d}_1^{\mathsf T} + \kappa_2\mathbf{d}_2\mathbf{d}_2^{\mathsf T}$,
+whose components in any tangent frame $\mathbf{R}$ are $\mathbf{R}^{\mathsf T}\mathbf{b}\mathbf{R}$.
+
 The closest point to $\mathbf{p}$ minimises $\tfrac12|\mathbf{x}(t, z) - \mathbf{p}|^2$.
 With $\mathbf{r} = \mathbf{x} - \mathbf{p}$, Newton's method on its gradient takes
 the step $\Delta$ from
@@ -350,7 +359,7 @@ $d\cos(\pi/N)$ on a regular $N$-gon, against $d$ for an exact offset (R6.2): the
 error is second order in the turning angle, so it vanishes as the sampling is
 refined except at true corners such as a sharp TE. One sign per ring is right at
 every vertex; an earlier test against the vertex mean failed on thin cambered
-sections ([BG-060](../blade/bug_log.md#bg-060)).
+sections ([BG-060](../d/D7_bug_log/blade.md#bg-060)).
 
 ### 3.10 Surface tensors, parallel surfaces and Gauss–Bonnet
 
@@ -422,7 +431,10 @@ P = \mathbf{1} - \mathbf{e}_3\mathbf{e}_3^{\mathsf T},
 \end{equation*}
 
 Where $|P\mathbf{a}| < 10^{-3}|\mathbf{a}|$ (the axis is nearly normal, as $+z$ is on
-a rib) a fallback axis (default $+x$) is projected and the point flagged. The
+a rib) a fallback axis is projected and the point flagged. The default fallback is the
+chord of the section at the point's $z$, as placed, $(\cos\tau, -\sin\tau, 0)$ with
+$\tau$ the placement twist (`chord_directions`, decision 0026), so a rib or the tip
+closure takes the twisted chord of the section it lies in. The
 frame reports the angle from the partition's own $\mathbf{x}_t$ to $\mathbf{e}_1$; a
 consumer turns it into a ply angle (decision 0001). The same oriented normal is
 the shell director: `nodal_directors` gives one per node per partition, so every
@@ -446,6 +458,135 @@ right-handed about $\mathbf{e}_3$, so minus the nose-up twist rate on a straight
 axis) of a geometrically exact beam (`blade.reference_axis_frames`). The derivative
 is a central difference inside the station bay that holds $z$, so a law's kink at
 a station is not smeared.
+
+### 3.12 Fibre paths: geodesics and fixed-angle curves
+
+A curve $\mathbf{u}(s) = (t(s), z(s))$ on a partition patch, in arc length $s$, is
+a **geodesic** when its tangent turns only with the surface:
+
+\begin{equation*}
+\ddot u^k + \Gamma^k_{ij}\,\dot u^i \dot u^j = 0,
+\qquad
+\Gamma^k_{ij} = g^{kl}\,(\mathbf{x}_{,ij}\cdot\mathbf{x}_{,l}),
+\tag{R8.24}
+\end{equation*}
+
+with $g$ the first fundamental form of (R8.19) and the second derivatives
+$\mathbf{x}_{,ij}$ of the patch (decision 0017). A **fixed-angle** curve holds angle
+$\alpha$ to a reference axis $\mathbf{a}$ projected onto the tangent plane,
+
+\begin{equation*}
+\mathbf{x}_{,k}\,\dot u^k = \cos\alpha\,\mathbf{e}_1 + \sin\alpha\,\mathbf{e}_2,
+\qquad
+\mathbf{e}_1 = \frac{\mathbf{a} - (\mathbf{a}\cdot\mathbf{n})\mathbf{n}}{|\mathbf{a} - (\mathbf{a}\cdot\mathbf{n})\mathbf{n}|},
+\quad \mathbf{e}_2 = \mathbf{n}\times\mathbf{e}_1,
+\qquad
+\kappa_g = \mathbf{T}'\cdot(\mathbf{n}\times\mathbf{T}).
+\tag{R8.25}
+\end{equation*}
+
+Both are integrated by fourth-order Runge–Kutta until they leave the patch. The
+geodesic curvature $\kappa_g$ is zero on a geodesic; on a fixed-angle curve it is
+the in-plane steering a tow must take to hold the ply angle. On a cylinder the two
+coincide as a helix; on a taper the ply angle needs steering and the geodesic's
+angle drifts (Clairaut). `blade.geodesic_path`, `blade.fixed_angle_path`
+(`FibrePath`). Whether a fabric can follow a path, and the shear it takes to drape
+onto it, are material questions left downstream.
+
+### 3.13 Rotation-minimising frames along the reference axis
+
+The frame of (R8.23), `frame="projected"`, projects the *twisted* chord onto the normal
+plane: on an axis bent by $\theta$ it shortens the twist $\tau$ to
+$\arctan(\cos\theta\tan\tau)$, and where prebend and sweep combine (a non-planar
+axis) it picks up twist that is in no law. Decision 0024 makes the frame of
+record the rotation-minimising frame (RMF) turned by the placed twist,
+`frame="rmf"` (`blade.reference_axis(geo).frames`). With
+$\mathbf{t} = \mathbf{r}'/|\mathbf{r}'|$, the RMF basis $\mathbf{u}_1$ is carried
+from the root, where it is $+x$ projected normal to $\mathbf{t}$, by double
+reflection over each step $\mathbf{x}_i \to \mathbf{x}_{i+1}$ of a grid that holds
+every law knot {cite:p}`wang2008`:
+
+\begin{equation*}
+\begin{gathered}
+\mathbf{v}_1 = \mathbf{x}_{i+1} - \mathbf{x}_i, \quad
+\mathbf{u}^L = H_{\mathbf{v}_1}\mathbf{u}_{1,i}, \quad
+\mathbf{t}^L = H_{\mathbf{v}_1}\mathbf{t}_i, \quad
+\mathbf{v}_2 = \mathbf{t}_{i+1} - \mathbf{t}^L, \quad
+\mathbf{u}_{1,i+1} = H_{\mathbf{v}_2}\mathbf{u}^L,
+\\
+H_{\mathbf{v}}\mathbf{a} = \mathbf{a} - \frac{2\,\mathbf{v}\cdot\mathbf{a}}{\mathbf{v}\cdot\mathbf{v}}\,\mathbf{v},
+\qquad
+\mathbf{e}_1 = \cos\tau\,\mathbf{u}_1 - \sin\tau\,\mathbf{u}_2,
+\quad \mathbf{u}_2 = \mathbf{t}\times\mathbf{u}_1,
+\quad \mathbf{e}_3 = \mathbf{t},
+\end{gathered}
+\tag{R8.26}
+\end{equation*}
+
+so on a straight axis $\mathbf{e}_1 = (\cos\tau, -\sin\tau, 0)$, the placed chord,
+as before. The RMF turns with angular velocity
+$\boldsymbol\omega = \mathbf{t}\times\mathrm{d}\mathbf{t}/\mathrm{d}s$, which has no
+component along $\mathbf{t}$, so the Darboux vector of (R8.23) is, analytically,
+
+\begin{equation*}
+\boldsymbol\kappa_0 = \big(\boldsymbol\omega\cdot\mathbf{e}_1,\;
+\boldsymbol\omega\cdot\mathbf{e}_2,\; -\tfrac{\mathrm{d}\tau}{\mathrm{d}s}\big),
+\qquad
+\frac{\mathrm{d}\mathbf{t}}{\mathrm{d}s} =
+\frac{\mathbf{r}'' - (\mathbf{r}''\cdot\mathbf{t})\,\mathbf{t}}{|\mathbf{r}'|^2},
+\qquad
+s(z) = \int_{z_0}^{z} |\mathbf{r}'|\,\mathrm{d}z,
+\tag{R8.27}
+\end{equation*}
+
+with $\mathbf{r}'$, $\mathbf{r}''$ and $\mathrm{d}\tau/\mathrm{d}z$ from the laws'
+own derivatives (decision 0017): a PCHIP law is C1, so $\mathbf{r}''$ and the
+bending curvature may step at its knots; a linear law is straight inside each bay
+and kinks at its knots, which `ReferenceAxis.kinks` lists. An offset given as a
+callable is differentiated by central differences of step $h$. The arc length is
+three-point Gauss–Legendre on each grid step, and `ReferenceAxis.z_at` inverts it
+by Newton.
+
+### 3.14 Sections cut normal to the reference axis
+
+`section_at(z)` cuts in the plane of constant $z$. Decision 0024 adds, opt in, the
+cut in the plane $\Pi$ through the axis point $\mathbf{r}(z_0)$ normal to the
+tangent $\mathbf{t}(z_0)$, `BladeGeometry.section_normal_at(z0)`. The loft is
+ruled along the span: each chordwise sample $x_j$ of the upper and lower surface,
+and the two ends of the chord line, trace a ruling $\mathbf{p}_j(z)$ placed by
+(R8.1). The cut re-slices these rulings, inverts the placement in the plane, and
+runs the unchanged 2-D builder on the result:
+
+\begin{equation*}
+\begin{gathered}
+d_j(z) = \big(\mathbf{p}_j(z) - \mathbf{r}(z_0)\big)\cdot\mathbf{t}(z_0) = 0
+\;\Rightarrow\; z_j,
+\qquad
+(u_j, v_j) = \big(\mathbf{p}_j(z_j) - \mathbf{r}(z_0)\big)\cdot(\mathbf{u}_1, \mathbf{u}_2),
+\\
+c_\Pi = |\mathbf{q}_{\mathrm{TE}} - \mathbf{q}_{\mathrm{LE}}|,
+\quad
+\tau_\Pi = -\operatorname{atan2}(q_{\mathrm{TE},v} - q_{\mathrm{LE},v},\; q_{\mathrm{TE},u} - q_{\mathrm{LE},u}),
+\quad
+(x, y)_j = \frac{R(\tau_\Pi)^{-1}\,(\mathbf{q}_j - \mathbf{q}_{\mathrm{LE}})}{c_\Pi},
+\quad
+p_\Pi = -\frac{\big(R(\tau_\Pi)^{-1}\mathbf{q}_{\mathrm{LE}}\big)_u}{c_\Pi},
+\end{gathered}
+\tag{R8.28}
+\end{equation*}
+
+with $\mathbf{q}_j = (u_j, v_j)$, $\mathbf{u}_1, \mathbf{u}_2$ the RMF of (R8.26) at
+$z_0$ and $R$ the placement rotation of (R8.1). Each root $z_j$ is bracketed on 41
+samples of a window $\pm1.5\,\rho\tan\theta$ about $z_0$ ($\rho$ the largest radius of
+the outline from the axis point, $\theta$ the slope) and found by four steps of
+regula falsi on the loft itself. The surfaces at the authored $x_j$ are interpolated
+from $(x, y)_j$; the wall thicknesses, layout, web and cap positions are those of
+$z_0$. The cut is a `NormalSectionCut`: its `cut` is an ordinary `SectionCut` in plane
+coordinates, so on a straight axis ($\theta = 0$) it is `section_at(z0)` less the
+offset, and on a prism leaning by $\theta$ every ruling meets $\Pi$ at
+$(x, y\cos\theta)$. A cut is refused when the axis is not C1 (a linear offset law
+kinks, and planes either side of a kink cross inside the section), when the window
+leaves the blade, or when a ruling crosses $\Pi$ more than once in it.
 
 ## 4. Algorithm
 
@@ -492,6 +633,9 @@ each name's samples over each maximal set of consecutive stations that carry it
 | (R8.20) | `SurfaceTensors.offset`, `SurfaceTensors.area_ratio` |
 | (R8.22) | `mesh.shell.frames.reference_frames`, `nodal_directors`, `check_seams`; `mesh.shell.fields.node_frame(orient="mesh")` |
 | (R8.23) | `blade.reference_axis.reference_axis_frames` |
+| (R8.24), (R8.25) | `blade.fibre_paths.geodesic_path`, `fixed_angle_path`, `FibrePath` |
+| (R8.26), (R8.27) | `blade.reference_axis(geo)`: `ReferenceAxis.rmf`, `frames`, `arc_length`, `z_at`, `kinks`; `reference_axis_frames(..., frame="rmf")` |
+| (R8.28) | `blade.normal_cut.section_normal_at`, `NormalSectionCut`; `BladeGeometry.section_normal_at`; the 2-D builder `LoftCutMixin._build_cut` |
 | (R8.21) | `PartitionPatch.gauss_bonnet`, `PartitionPatch.area`; on a mesh `mesh.shell.fields.area_report` |
 
 ## 6. Limits
@@ -512,6 +656,11 @@ each name's samples over each maximal set of consecutive stations that carry it
    $\mathbf{x}_{zz} = 0$ inside a bay.
 7. **Newton projection** (R8.16) converges from a start near the foot; the
    Hessian is singular where $\mathbf{p}$ is at a centre of curvature.
+8. **Normal cut** (R8.28) re-slices the rulings at the loft's chordwise samples, so
+   its outline is as fine as `n_airfoil_points`; thicknesses, webs and caps are those
+   of $z_0$, not re-sliced; and a cut is $C^0$ across an aerofoil morph station that
+   the plane straddles. Its cost is about 0.35 s against one `section_at`, and it is
+   not cached.
 
 ## 7. Verification
 
@@ -537,5 +686,6 @@ inward although the vertex mean lies outside the section. Drawn by `examples/bla
 The placement uses the frames of [R1](R1_frames.md), the span laws of
 [R3](R3_span_laws.md) and the layout of [R5](R5_section_layout.md). The fundamental
 forms and the shape operator are as in {cite:t}`docarmo2016`; the not-a-knot spline
-is that of {cite:t}`deboor2001`. Full bibliography entries are in
+is that of {cite:t}`deboor2001`; the rotation-minimising frame's double reflection is
+{cite:t}`wang2008`'s. Full bibliography entries are in
 [R0](R0_notation.md#bibliography).

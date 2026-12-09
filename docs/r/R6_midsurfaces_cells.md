@@ -310,6 +310,97 @@ with each $A_c$ of the same sign as $A_M$. This holds to rounding for any planar
 subdivision, so the kernel uses it as a check: relative tolerance $10^{-9}$, not a
 geometric tolerance.
 
+### 3.9 Trailing-edge measures
+
+Decision [0030](../decisions/0030-trailing-edge-treatment.md) describes every
+trailing edge, from a root cylinder to a sharp point, by four measures of the outer
+mould line and the stacks on its two sides, so that no flag decides the topology.
+Take the chord frame with unit chord direction $\mathbf{e}_c = +x$, the suction and
+pressure surfaces $y_s(x)$ and $y_p(x)$ from the leading edge to their trailing ends,
+and the depths $T_s$, $T_p$ of the stacks laid inward along each surface's normal.
+
+The **aft-facing arc** is the run of the outer mould line at the trailing end whose
+outward normal $\mathbf{n}$ lies within the half-angle $\varphi$ (45°) of the chord
+direction, together with the closing segment between the two trailing ends when they
+differ:
+
+\begin{equation*}
+\mathcal{F} = \{\,\mathbf{x} \in \partial\Omega_A : \mathbf{n}\cdot\mathbf{e}_c \ge \cos\varphi\,\},
+\qquad H_F = \max_{\mathcal{F}} y - \min_{\mathcal{F}} y .
+\tag{R6.18}
+\end{equation*}
+
+A flatback face, the aft quarter of a circle ($H_F = D\sin\varphi$, arc length
+$\pi D/4$) and a round trailing edge have one; a sharp trailing edge has none
+($H_F = 0$). A stack of depth $T$ laid along the normal of a surface of slope $y'$
+occupies $T\sqrt{1 + y'^2}$ normal to the chord, so the two stacks need
+
+\begin{equation*}
+D(x) = T_s\sqrt{1 + y_s'^2} + T_p\sqrt{1 + y_p'^2},
+\qquad D_F = D(x_F),
+\tag{R6.19}
+\end{equation*}
+
+with $x_F$ the forward end of $\mathcal{F}$ (the trailing end when there is no arc).
+The **margin**
+
+\begin{equation*}
+m = H_F - \tfrac12 D_F
+\tag{R6.20}
+\end{equation*}
+
+is the height of the aft segment that the skins' mid ring (each skin's mid-surface,
+half its stack in from the mould line) keeps. Where it is positive the arc is a
+**closure** (decision 0030, amendment 2), also where $D_F/2 < H_F < D_F$ and the
+stacks overlap ahead of the face: the skin runs are clipped to their available
+depth there, and the face is counted once. Otherwise the mid ring pinches to a
+vertex, and the stacks meet ahead of it, at the **meeting point** on the mid-line
+$y_m = (y_s + y_p)/2$, the last zero of
+
+\begin{equation*}
+h(x_M) = D(x_M), \qquad h(x) = y_s(x) - y_p(x),
+\tag{R6.21}
+\end{equation*}
+
+ahead of the face, and behind it the section is one **bond** wall along $y_m$ to the
+trailing-edge point (the mid-point of the two trailing ends), of thickness $h(x)$.
+On a symmetric wedge of half-angle $\alpha$, $h = 2(c - x)\tan\alpha$ and
+$D = 2T/\cos\alpha$, so the stacks meet $T/\sin\alpha$ ahead of the point. Closure
+and bond exclude each other, and change over where $m$ crosses zero, which is where
+a blade changes over along its span. The measures use the chord-normal mid-line, not
+the medial axis of the inscribed circles; the two differ by $O(y_m'^2)$ of the
+thickness, below $10^{-3}$ for the camber slopes of a blade's aft chord.
+
+No structure is thinner than two plies (decision 0030, amendment 1). With
+$t_{\min} = 2\,t_{\text{ply}}$, a face lower than $t_{\min}$ is no closure, and the
+bond stops at the **truncation point**, the first $x_T > x_M$ where the section's
+chord through the mid-line point along the mid-line's normal
+$\mathbf n(x) \propto (-y_m'(x), 1)$ is $t_{\min}$ long:
+
+\begin{equation*}
+\bigl\lVert \mathbf p_s(x_T) - \mathbf p_p(x_T) \bigr\rVert = t_{\min},
+\qquad
+\mathbf p_{s,p}(x) = \bigl(x, y_m(x)\bigr) + \sigma_{s,p}\,\mathbf n(x) \in \text{suction, pressure surface}.
+\tag{R6.22}
+\end{equation*}
+
+The bond ends on that cut, normal to the camber line and $t_{\min}$ long
+(`TrailingEdgeMeasures.truncation_ends`); the sliver behind it carries no
+structure, while the outer mould line keeps its shape. Where the section is
+thinner than $t_{\min}$ only at its face, the bond ends at the face. On the
+symmetric wedge $y_m' = 0$ and $x_T = c - t_{\min}/(2\tan\alpha)$.
+`BladeGeometry(trailing_edge_ply_thickness=)` sets $t_{\text{ply}}$ (default
+1 mm); $t_{\text{ply}} = 0$ gives the bond to the point.
+
+With `trailing_edge="medial"` the shell graph carries the measures. A closure is
+split out of the two trailing-edge skin runs as the partition
+`trailing_edge_closure`, from the ring point nearest each end of $\mathcal{F}$, on
+the same mid ring (decision 0016). A bond is the branch `trailing_edge_bond` from
+the ring's trailing-edge vertex along $y_m$ to the trailing-edge point, or to the
+truncation point (R6.22), with $h(x)$ at each node. Each trailing-edge skin node gets its available depth: half the skin
+gauge plus its distance to the mid-line, the most a stack laid from the mould line
+can take before it meets the other side's.
+
 ## 4. Algorithm
 
 The cells of one station (`build_cell_wall_loops`):
@@ -343,6 +434,7 @@ The cells of one station (`build_cell_wall_loops`):
 | (R6.12) | `blade.shell_graph_build` (`ShellRun.eccentricity_m`, `requires_eccentricity`); `structure.subpartition` for sub-partitions |
 | (R6.13) | `section.midlines.junction_primitives.solve_web_foot_on_skin_mid`, `intersect_axis_offset_ring`; `section.walls.shear_web.ShearWebComponent._extend_to_skin_mid_surface` |
 | Algorithm step 1 | `section.midlines.skin_split.split_skin_at_junctions` |
+| (R6.18)–(R6.22) | `blade.trailing_edge_measures`, `trailing_edge_measures_of_surfaces`, `trailing_edge_crossings` (`TrailingEdgeMeasures`); on the shell graph `blade.trailing_edge.apply_trailing_edge` (`BladeGeometry(trailing_edge="medial")`) |
 | (R6.15)–(R6.17), algorithm | `section.cells.builders.build_cell_wall_loops`, `_chain_ring`, `_attach_webs`, `_check_webs_do_not_cross`, `_faces`, `_order_le_to_te`; `section.cells.geom.shoelace_area` |
 
 ## 6. Limits

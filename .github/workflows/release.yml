@@ -19,7 +19,7 @@ permissions:
 
 jobs:
   release:
-    uses: samhughes-fea/repository-guidelines/.github/workflows/reusable-release.yml@c95e8b6876287c6f732036181359130baba7065a # pinned by the sync
+    uses: samhughes-fea/repository-guidelines/.github/workflows/reusable-release.yml@795bd94387a9a73124373c38e35a1d20a91aee47 # pinned by the sync
     permissions:
       contents: write
       id-token: write
@@ -27,5 +27,6 @@ jobs:
     with:
       package: "implicit_geometry_kernel"
       version-line: "0.9"
+      version-file: "src/implicit_geometry_kernel/__init__.py"
       stable: false
       sha: ${{ inputs.sha }}

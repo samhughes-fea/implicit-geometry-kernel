@@ -64,7 +64,7 @@ def test_structural_B_pitching_vs_max_thickness(af):
         web_x_positions=[0.25, 0.55],
         structural_family="B",
         fixed_cap_anchor="pitching",
-        pitch_fraction_of_chord_from_le=1.0 / 3.0,
+        pitch_axis=1.0 / 3.0,
         fixed_cap_chord_half_width=0.06,
         twist_angle=0.0,
     )

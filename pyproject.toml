@@ -47,7 +47,7 @@ version = { attr = "implicit_geometry_kernel.__version__" }
 [tool.setuptools.packages.find]
 where = ["src"]
 include = ["implicit_geometry_kernel*"]
-exclude = ["tests*", "examples*", "docs*", "scripts*", "reference_blades*"]
+exclude = ["tests*", "examples*", "docs*", "scripts*", "private_data*"]
 
 
 [tool.pytest.ini_options]
@@ -56,12 +56,16 @@ exclude = ["tests*", "examples*", "docs*", "scripts*", "reference_blades*"]
 addopts = "--import-mode=importlib"
 # a deprecated path the kernel still uses itself fails; tests that check a
 # deprecation catch it with pytest.warns / pytest.deprecated_call
-filterwarnings = ["error::DeprecationWarning"]
+filterwarnings = [
+    "error::DeprecationWarning",
+    # decision 0030: the trailing-edge default notice (until the 0.9.11 flip); its own test asks for it
+    "ignore:BladeGeometry\\(\\) without trailing_edge:DeprecationWarning",
+]
 testpaths = ["tests"]
 pythonpath = ["."]
 markers = [
     "frame_comparison: coordinate-frame convention checks from the forked geometry",
-    "reference: needs the private reference-blades catalogue cloned beside the kernel",
+    "private_data: needs a private data checkout (PRIVATE_DATA_DIR or private_data/)",
     "slow: takes 4 s or more; listed in tests/conftest.py",
 ]
 
@@ -82,7 +86,7 @@ module = [
 ]
 disable_error_code = ["misc", "attr-defined", "return-value", "has-type"]
 
-# Level 2 (docs/conventions/TYPING.md): bodies of unannotated functions are
+# Level 2 (docs/d/D2_contributing/typing.md): bodies of unannotated functions are
 # type-checked and stale ignores are errors.
 [[tool.mypy.overrides]]
 module = [
@@ -98,7 +102,7 @@ module = [
 check_untyped_defs = true
 warn_unused_ignores = true
 
-# Typing roadmap (docs/conventions/TYPING.md): packages move here once every
+# Typing roadmap (docs/d/D2_contributing/typing.md): packages move here once every
 # function is annotated. Next: sdf, then mesh.
 [[tool.mypy.overrides]]
 module = [

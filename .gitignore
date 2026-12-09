@@ -11,7 +11,7 @@ docs/**/*.fdb_latexmk
 docs/**/*.synctex.gz
 
 # Private blade catalogue: clone locally, never commit (see that repo's README).
-/reference_blades/
+/private_data/
 
 # Graphify cache (repo root and under src/)
 graphify-out/
@@ -30,10 +30,10 @@ dist/
 # demo figures (PNG, GIF) are committed; their data dumps are regenerated
 examples/demos/figures/**/*.json
 examples/demos/figures/**/*.csv
-examples/blade/08_reference_blades/figures/**/*.obj
-examples/blade/08_reference_blades/figures/**/*.npz
-examples/blade/08_reference_blades/figures/**/*.vtk
-examples/blade/08_reference_blades/figures/**/*.msh
+examples/blade/08_published_blades/figures/**/*.obj
+examples/blade/08_published_blades/figures/**/*.npz
+examples/blade/08_published_blades/figures/**/*.vtk
+examples/blade/08_published_blades/figures/**/*.msh
 examples/blade/09_blade_concepts/figures/**/*.obj
 examples/blade/09_blade_concepts/figures/**/*.npz
 examples/blade/09_blade_concepts/figures/**/*.vtk

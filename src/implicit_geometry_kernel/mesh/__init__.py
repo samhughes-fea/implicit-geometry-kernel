@@ -18,7 +18,7 @@ above (``mesh.shell``, ``mesh.export``, ``mesh.fill``). The flat module paths
 ``mesh.polygon_voronoi``, ``mesh.delaunay``), deprecated in 0.9.5, were removed in 0.9.6.
 """
 
-from implicit_geometry_kernel.mesh.export import write_vtk, write_vtu
+from implicit_geometry_kernel.mesh.export import write_mid_surfaces, write_vtk, write_vtu
 from implicit_geometry_kernel.mesh.fill import polygon_mesh_ring
 from implicit_geometry_kernel.mesh.health import (
     HEALTH_CLASSES, HEALTH_CODES, HealthClass, HealthHit, HealthThresholds,
@@ -26,9 +26,11 @@ from implicit_geometry_kernel.mesh.health import (
 )
 from implicit_geometry_kernel.mesh.quality import MeshCheck, MeshRunQuality, mesh_check, mesh_quality
 from implicit_geometry_kernel.mesh.shell import (
-    MeshRecipe, QuadraticShellMesh, ShellMesh, mesh_stations, quadratic_shell_mesh, shell_mesh,
+    FoldedElementsWarning, MeshRecipe, QuadraticShellMesh, ShellMesh, mesh_stations, quadratic_shell_mesh, shell_mesh,
 )
-from implicit_geometry_kernel.mesh.shell.fields import SubPartitionAssignment, assign_sub_partitions
+from implicit_geometry_kernel.mesh.shell.fields import (
+    LayerAssignment, SubPartitionAssignment, apply_layer_extents, assign_layer_extents, assign_sub_partitions,
+)
 from implicit_geometry_kernel.mesh.tables import (
     mesh_failures, off_root_open_edges, trailing_face_failures, transition_band_failures,
     write_mesh_tables,
@@ -36,9 +38,11 @@ from implicit_geometry_kernel.mesh.tables import (
 
 __all__ = [
     "HEALTH_CLASSES", "HEALTH_CODES", "HealthClass", "HealthHit", "HealthThresholds",
+    "FoldedElementsWarning",
     "MeshCheck", "MeshRecipe", "MeshRunQuality", "QuadraticShellMesh", "ShellMesh",
-    "SubPartitionAssignment", "assign_sub_partitions",
+    "LayerAssignment", "SubPartitionAssignment", "apply_layer_extents", "assign_layer_extents",
+    "assign_sub_partitions",
     "diff_study_folders", "mesh_check", "mesh_failures", "mesh_quality", "mesh_stations",
     "off_root_open_edges", "polygon_mesh_ring", "quadratic_shell_mesh", "run_mesh_health", "shell_mesh",
-    "trailing_face_failures", "transition_band_failures", "write_mesh_tables", "write_vtk", "write_vtu",
+    "trailing_face_failures", "transition_band_failures", "write_mesh_tables", "write_mid_surfaces", "write_vtk", "write_vtu",
 ]

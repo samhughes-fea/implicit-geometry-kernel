@@ -199,7 +199,7 @@ $p = P/20$ from the published table (whose joins (R2.12) reproduces), scales $k_
 $C_{l,i}/0.3$, and builds the surfaces by (R2.9), so the mean line of the vertices is
 (R2.11) to rounding. Before 0.9.6 it read the two digits $PQ$ together as $r$ and used
 a table that was not the published one, which made NACA 23012 about ten times too
-flat ([BG-055](../blade/bug_log.md#bg-055), fixed). $Q = 1$ selects the reflexed
+flat ([BG-055](../d/D7_bug_log/blade.md#bg-055), fixed). $Q = 1$ selects the reflexed
 mean line, a cubic ahead of $r$ and a second cubic behind it whose extra factor
 $k_2/k_1$ is also tabulated by Abbott and von Doenhoff; it returns to the chord at
 the TE.
@@ -225,7 +225,7 @@ stays the reference's, and the name says so: `naca6(64, 18)` is "NACA 64-218". T
 spanwise path (`airfoil_vertices_from_spanwise`) also takes a design lift in tenths
 and scales $\bar y_{\mathrm{ref}}$ by it, since a uniform-load mean line is linear in
 the design lift. Before 0.9.6 the whole ordinate was scaled, so the camber grew with
-the thickness ([BG-056](../blade/bug_log.md#bg-056), fixed).
+the thickness ([BG-056](../d/D7_bug_log/blade.md#bg-056), fixed).
 
 ### 3.5 Class-shape transformation (CST)
 
@@ -364,7 +364,7 @@ and the largest relative area error over the walls of the 2 m 2D-F section, hybr
 backend, against a 4001-point cosine reference, falls from $8.4\times10^{-4}$ to
 $1.0\times10^{-4}$ at 161 points ($I_{yy}$ from $2.9\times10^{-3}$ to
 $1.6\times10^{-4}$); R7, Section 3.12 gives the green backend. The default is
-`"uniform"` until 0.9.9, when it becomes `"cosine"`; leaving `spacing` out warns.
+`"cosine"` since 0.9.9 (it was `"uniform"` before, with a warning in 0.9.7 and 0.9.8).
 
 ## 4. Algorithm
 

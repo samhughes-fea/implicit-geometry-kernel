@@ -1,7 +1,7 @@
 """Geometry worker runner: layout resolution + section build.
 
 One lifecycle seam for the geometry stage, per
-`docs/conventions/api/API_STANDARDS.md` § Worker runners. Wraps
+`docs/d/D2_contributing/api_standards.md` § Worker runners. Wraps
 :func:`resolve_station_layout` and :func:`build_section_geometry`; both stay
 exported and remain the unit-test surface.
 
@@ -12,6 +12,8 @@ product; ``get_results()`` returns the built geometry.
 """
 
 from __future__ import annotations
+
+from collections.abc import Sequence
 
 from implicit_geometry_kernel.section.spec.runner_lifecycle import RunnerLifecycleMixin
 from implicit_geometry_kernel.section.spec.options import SectionOptions
@@ -33,6 +35,10 @@ class SectionGeometry(RunnerLifecycleMixin):
     min_cavity_depth_m:
         Forwarded to layout resolution: a web whose local cavity is too shallow
         to build minimum-gauge caps against is dropped rather than anchored.
+    absent_webs:
+        Indices of the layout's webs that are not at this station (outside
+        their span window). They are dropped with the reason
+        ``"outside_span_window"`` and the other webs keep their indices.
 
     Raises
     ------
@@ -48,6 +54,7 @@ class SectionGeometry(RunnerLifecycleMixin):
         *,
         min_cavity_depth_m: float = 0.0,
         resolution: StationLayoutResolution | None = None,
+        absent_webs: Sequence[int] = (),
     ) -> None:
         self._bind_spec(
             spec,
@@ -55,6 +62,7 @@ class SectionGeometry(RunnerLifecycleMixin):
             resolution=resolution,
             min_cavity_depth_m=min_cavity_depth_m,
         )
+        self._absent_webs = tuple(int(i) for i in absent_webs)
 
     def _bind_spec(
         self,
@@ -89,7 +97,7 @@ class SectionGeometry(RunnerLifecycleMixin):
         self._resolution: StationLayoutResolution | None = resolution
         self._result: SectionGeometryResult | None = None
         self._spar_cap_ply_pitch_m = spec.spar_cap_ply_pitch_m
-        self._pivot_fraction = spec.pivot_fraction
+        self._pitch_axis = spec.pitch_axis
 
     def resolve(self) -> "SectionGeometry":
         """Resolve the effective layout **without building geometry**.
@@ -115,6 +123,7 @@ class SectionGeometry(RunnerLifecycleMixin):
                 skin_thickness=self._t_skin,
                 web_x_positions_m=self._web_x_positions_m,
                 min_cavity_depth_m=self._min_cavity_depth_m,
+                absent_webs=getattr(self, "_absent_webs", ()),
             )
         return self
 
@@ -128,7 +137,7 @@ class SectionGeometry(RunnerLifecycleMixin):
             else {
                 "skin_thickness": self._t_skin_gauges,
                 "spar_cap_thickness": self._t_spar,
-                "shear_web_thickness": self._t_web,
+                "shear_web_thickness": _live_web_thickness(self._t_web, resolution),
             }
         )
         spec = SectionSpec.from_kwargs(
@@ -140,7 +149,7 @@ class SectionGeometry(RunnerLifecycleMixin):
             web_indices=resolution.web_indices or None,
             web_y_coords=y,
             spar_cap_ply_pitch_m=self._spar_cap_ply_pitch_m,
-            pivot_fraction=self._pivot_fraction,
+            pitch_axis=self._pitch_axis,
         )
         opts = SectionOptions.from_kwargs(
             outputs=self._outputs,
@@ -152,6 +161,24 @@ class SectionGeometry(RunnerLifecycleMixin):
             airfoil_for_spec=self._airfoil_for_spec,
         )
         return build_section_geometry(spec, options=opts)
+
+
+def _live_web_thickness(t_web, resolution: StationLayoutResolution):
+    """The per-web thickness of the webs this station builds, in the resolution's order.
+
+    A per-web list is given for every requested web. A web left out of the
+    station (outside its span window, BG-066, or dropped by the layout
+    resolution) takes its thickness with it, so the list follows
+    ``resolution.web_indices`` (BG-070). A scalar applies to every web.
+    """
+    if not isinstance(t_web, (list, tuple)):
+        return t_web
+    indices = tuple(int(i) for i in (resolution.web_indices or ()))
+    if not indices or len(indices) == len(t_web) and indices == tuple(range(len(t_web))):
+        return t_web
+    if max(indices) >= len(t_web):
+        return t_web
+    return [t_web[i] for i in indices]
 
 
 __all__ = ["SectionGeometry"]

@@ -1,8 +1,9 @@
 """Regression tests for BG-063, BG-064 and BG-065 (logged by V3, Section 3).
 
-BG-065: the ruled-strip mesher's station nodes lie on the skin mid ring of the
-cut, and its chords stay within the (R9.4) sagitta at every size.
-BG-063: ``sheet_intersection`` reports only crossings, on either mesher's names.
+BG-065: the shell mesh's station nodes lie on the skin mid ring of the cut, and
+its chords stay within the (R9.4) sagitta at every size. (Logged on the ruled-strip
+mesher, removed in 0.9.9; checked on the partition mesher since.)
+BG-063: ``sheet_intersection`` reports only crossings, on the partition names.
 BG-064: ``mid_surface_fold`` does not flag the trailing-edge ridge.
 """
 
@@ -16,11 +17,6 @@ from implicit_geometry_kernel.blade.topology.sizing import EPS_OVER_C
 from implicit_geometry_kernel.mesh.health import detect_mid_surface_fold, detect_sheet_intersection, run_mesh_health
 from implicit_geometry_kernel.mesh.shell import shell_mesh
 
-# Some tests here run the ruled-strip mesher, deprecated in 0.9.7; remove or port
-# them to the partition mesher when it goes in 0.9.8.
-pytestmark = pytest.mark.filterwarnings("ignore:the ruled-strip shell mesher:DeprecationWarning")
-
-
 def _geo():
     af = Airfoil.naca4("2418")
     stations = [Station(z=0.0, chord=1.5, airfoil=af, twist=8.0), Station(z=3.0, chord=1.0, airfoil=af, twist=0.0)]
@@ -31,9 +27,9 @@ def _geo():
 GEO = _geo()
 
 
-@pytest.fixture(scope="module", params=["ruled", "partition"])
-def mesh(request):
-    return shell_mesh(GEO, h=0.1, method=request.param)
+@pytest.fixture(scope="module")
+def mesh():
+    return shell_mesh(GEO, h=0.1)
 
 
 def _mid_ring(z):
@@ -72,10 +68,9 @@ def _to_polyline(points, poly):
     return out
 
 
-@pytest.mark.parametrize("sizing", [{"h": 0.1}, {"h": 0.05}, {}], ids=["h=0.1", "h=0.05", "default"])
-def test_ruled_station_nodes_are_on_the_mid_ring_bg065(sizing):
-    m = shell_mesh(GEO, method="ruled", **sizing) if sizing else shell_mesh(GEO)
-    assert "partition" not in tuple(m.constructor)
+@pytest.mark.parametrize("h", [0.1, 0.05])
+def test_station_nodes_are_on_the_mid_ring_bg065(h):
+    m = shell_mesh(GEO, h=h)
     for z in (0.0, 3.0):
         ring, mid = _station_ring(m, z), _mid_ring(z)
         assert float(_to_polyline(ring, mid).max()) < 1e-9

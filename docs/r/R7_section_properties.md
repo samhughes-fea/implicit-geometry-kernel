@@ -110,7 +110,7 @@ M\big(\textstyle\bigcup_k P_k\big) = \sum_k M(P_k) .
 
 The moments must be summed about the common origin, not about each part's own
 centroid. An earlier version shifted them through the combined centroid and lost
-each part's offset ([SG-036](../section/bug_log.md#sg-036)).
+each part's offset ([SG-036](../d/D7_bug_log/section.md#sg-036)).
 
 ### 3.3 Reduction to the centroid
 
@@ -168,7 +168,7 @@ S_{xy} = \frac{x_1^2 - x_0^2}{2}\cdot\frac{y_1^2 - y_0^2}{2}
 
 and likewise in $y$. Before #124 the kernel's product moment had a factor
 $\tfrac12$ on the mixed terms $x_0y_1 + x_1y_0$
-([IN-001](../integration/bug_log.md#in-001), fixed); it now evaluates the factored
+([IN-001](../d/D7_bug_log/integration.md#in-001), fixed); it now evaluates the factored
 form, and a circle of radius 0.2 centred at $(0.2, 0.1)$ gives $I'_{xy}$ at
 round-off.
 
@@ -457,6 +457,39 @@ thickness meet area and second moments to $2\times10^{-4}$ of the largest
 derivative and centroids to 3 % (the skins' trailing-edge tip); the twist
 derivatives meet them to $2\times10^{-2}$ of each label's area and moments.
 
+### 3.14 Tolerances
+
+A section built from parameters $\mathbf p \in \mathbb R^n$ (thicknesses, web
+positions, the twist) whose manufacturing spread is stated as a covariance
+$\boldsymbol\Sigma_p$ has properties $\mathbf q(\mathbf p)$: the area, centroid and
+$I_{xx}, I_{yy}, I_{xy}$ of every label, stacked. To first order about the nominal
+$\bar{\mathbf p}$,
+
+\begin{equation*}
+\mathbf q(\bar{\mathbf p} + \delta\mathbf p) \approx \mathbf q(\bar{\mathbf p}) + \mathbf J\,\delta\mathbf p,
+\qquad
+\boldsymbol\Sigma_q = \mathbf J\,\boldsymbol\Sigma_p\,\mathbf J^{\mathsf T},
+\qquad
+J_{ij} = \frac{\partial q_i}{\partial p_j},
+\tag{R7.22}
+\end{equation*}
+
+with each column of $\mathbf J$ from (R7.21) in one parameter. The boundary is
+tagged once at $\bar{\mathbf p}$ and shared by every column, so the cost is one
+section at $\bar{\mathbf p}$ and two per parameter, against hundreds for a Monte
+Carlo estimate of the same spread. $\boldsymbol\Sigma_q$ holds the cross terms
+between labels too, so the spread of a sum over labels (the total wall area, say)
+is $\mathbf 1^{\mathsf T}\boldsymbol\Sigma_q\mathbf 1$, not the sum of the variances.
+A tolerance stated as a band $\pm w$ is read as $w/k$ standard deviations for a
+normal spread ($k = 3$ by default) or $w/\sqrt3$ for a uniform one, and
+$\boldsymbol\Sigma_p = \mathbf D\mathbf R\mathbf D$ from the standard deviations
+$\mathbf D$ and a correlation $\mathbf R$. The share of a quantity's variance owed
+to parameter $j$ is $J_{ij}(\boldsymbol\Sigma_p\mathbf J^{\mathsf T})_{ji} / (\boldsymbol\Sigma_q)_{ii}$;
+the shares sum to one.
+
+The result is a covariance of geometric quantities only: carrying it into stiffness
+or mass is the consumer's chain rule, with its own material spread on top.
+
 ## 4. Algorithm
 
 Properties of one section (`compute_section_properties`, backend `"hybrid"`):
@@ -495,6 +528,7 @@ Backend `"green"` replaces steps 2 and 3:
 | (R7.19) | `sdf.sensitivity.shape_velocity`; `integration.green.moment_sensitivity`, `tensor_sensitivity` |
 | (R7.20), backend `"green"` | `integration.offset_boundary.OffsetFamily`, `BoundaryTagger`, `BoundaryPath`; `section.properties.green.green_section_properties`, `label_boundary_paths`; `section.boundary.record_offsets` |
 | (R7.21) | `section.properties.green.section_property_sensitivity`; `integration.offset_boundary` (spike removal) |
+| (R7.22) | `section.properties.tolerance.section_property_jacobian`, `section_property_covariance`, `SectionPropertyCovariance`, `propagate_covariance`, `parameter_covariance`, `tolerance_std` |
 | (R7.14), algorithm | `section.properties.compute.compute_section_properties`, `_compute_hybrid`; `section.boundary.labels.classify_property_labels`; `section.properties.area_mesh.section_properties_via_quadtree` |
 
 ## 6. Limits
@@ -517,6 +551,12 @@ Backend `"green"` replaces steps 2 and 3:
    along the source edge, an $O(h^2)$ shift of the cut. Under-sampled leading edges
    bound the gain (Section 3.12). Only offsets of the aerofoil polygon are curves; a
    layout whose regions come from another polygon gets the shoelace values there.
+8. **Tolerances** (R7.22) are first order. They hold while the properties are close
+   to linear over the stated band, which a tolerance that keeps the section's
+   topology satisfies (V2, Section 3.6); a band wide enough to drop a web, merge two
+   walls or move a cut across a corner is not. The derivative in a web position
+   carries the $O(h^2)$ cut-end shift of Limit 7: on the 2D-F section at 161 points
+   it is 3 % off central differences in the web's own area.
 
 ## 7. Verification
 

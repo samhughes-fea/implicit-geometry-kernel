@@ -11,7 +11,7 @@ Characterization: [`tests/test_shell_graph_gaps.py`](../../../../tests/test_shel
 
 Fixture unless noted: 2D-F, `z = 4` m, NACA 0024→0018, chord 1.6 m, skin 3 mm, cap 8 mm, webs 2 mm at chord fractions `(0.18, 0.48)`.
 
-↑ [`geometry_to_mesh`](../../../section/guides/geometry_to_mesh.md)
+↑ [`geometry_to_mesh`](../../../u/U3_how_to/geometry_to_mesh.md)
 
 ## Summary
 
@@ -69,7 +69,7 @@ stays `0.0`.
 
 **Status:** Wave 2 shipped.
 
-**Today:** example 09 [`_wall_faces`](../../../../examples/blade/08_reference_blades/reference_blades.py) lofts `a.keys() & b.keys()`. Missing names are omitted. No kernel `TopologyEvent`. Fixture `dropped_webs` at z=4 is empty. Cap runout / bay split would lerp silently if someone interpolated by index instead of name; the example does not lerp.
+**Today:** example 09 [`_wall_faces`](../../../../examples/blade/09_blade_concepts/blade_concepts.py) lofts `a.keys() & b.keys()`. Missing names are omitted. No kernel `TopologyEvent`. Fixture `dropped_webs` at z=4 is empty. Cap runout / bay split would lerp silently if someone interpolated by index instead of name; the example does not lerp.
 
 **API:** `topology_diff(a, b)` emits `cap_runout` / `dropped_web` / `bay_split`
 (and onset / added_web / bay_merge). `shared_loft_names` is the loft rule.

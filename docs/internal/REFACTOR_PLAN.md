@@ -26,8 +26,8 @@ cut 1.0.0 while the public API is still being worked out. Kernel PRs:
 
 | Id | What | State |
 |----|------|-------|
-| K1 | 0.9.0 release notes, `docs/MIGRATING.md`, 0.2 compat check | Done (#52, 0.9.1) |
-| K2 | Reference-catalogue tests (`-m reference`), stable cap names at family-C stations, `pyyaml` in `[dev]` | Done (#52, 0.9.1) |
+| K1 | 0.9.0 release notes, `docs/u/U5_stability/migrating.md`, 0.2 compat check | Done (#52, 0.9.1) |
+| K2 | Private-data tests (`-m reference`), stable cap names at family-C stations, `pyyaml` in `[dev]` | Done (#52, 0.9.1) |
 | K3 | No consumer names in the public repo; report renamed `SHELL_FE_REPLACEMENT_GAPS.md` | Done (#52, 0.9.1) |
 | K4 | Pinned `ruff`/`mypy`, weekly `tool-drift` workflow | Done (#52, 0.9.1) |
 | K6 | Tip closure on every blade: closes the skin shell at z/L = 1 with the polygon mesher, skin partition; `nR` counts interior ribs only | Done (#54, 0.9.2) |
@@ -41,7 +41,9 @@ cut 1.0.0 while the public API is still being worked out. Kernel PRs:
 | 0.9.5 | Release of #79 and #81 (docs site polish, GitHub releases, CodeQL, typing, slow-test split); flat mesh shims removed in 0.9.6 | Merged (#81, 8f11101); tag v0.9.5 made by running the `release` workflow on 8f11101, then consumers move to it |
 | 0.9.6 | SG-033 flapwise twist limit, SG-034 key-point LE/TE under twist, SG-018 re-check, SG-035 web feet built on the skin (no snaps), SG-037 OML offset, flat mesh shims removed (#146), plus everything merged since 0.9.5 (partition mesher defaults, PCHIP, sub-partitions, skeleton, curved mesh, decision 0020) | Released by the release PR (`chore(release): prepare 0.9.6`); tag `v0.9.6` made by `release.yml` on merge. Consumers then move their kernel pins from commit SHAs to `v0.9.6` |
 | 0.9.7 | Hygiene audit of 2026-12-03: private-name test hashed (#154), naming conventions and decision 0022 (#158), dead private code and helper shims removed (#159), ruled-strip mesher, `pivot_fraction`, `pitch_fraction` and root strip exports deprecated for removal in 0.9.8 (#160), plus the tensor-maths programme (#148 to #157) | Released by the release PR (`chore(release): prepare 0.9.7`); tag `v0.9.7` made by `release.yml` on merge. Next: 0.9.8 removes everything deprecated for it |
-| 0.9.8 | Removals announced in 0.9.7: PR 1 `pivot_fraction`, `pitch_fraction`, the SG-041 0.5c fallback, `TransverseMember("tip_closure")`, root topology and strip imports, `node_frame` default orient to `"mesh"`; PR 2 the ruled-strip mesher with its strip machinery, short region names and `n_span`/`h_over_c`/`region_h`/`refine` sizing (`h` required), `mesh.gmsh.mesh_shell`/`write_shell_msh`. Then deprecate the remaining `pivot_fraction` names (NAMING.md) for 0.9.9 | PR 1 in review; PR 2 next |
+| 0.9.8 | Removals announced in 0.9.7: PR 1 `pivot_fraction`, `pitch_fraction`, the SG-041 0.5c fallback, `TransverseMember("tip_closure")`, root topology and strip imports, `node_frame` default orient to `"mesh"`. BG-066 fixed (a web's span window is part of the section). Then rename the remaining `pivot_fraction` names (NAMING.md) with warnings until 0.9.9 | Released by the release PR (`chore(release): prepare 0.9.8`); tag `v0.9.8` made by `release.yml` on merge. PR 1 merged (#163); BG-066 fixed (#173); the remaining `pivot_fraction` names renamed to `pitch_axis`, warning until 0.9.9 (#183). The ruled-strip mesher's removal (#171, closed, branch kept) moved to 0.9.9 by the maintainer (2026-12-03) so a consumer that needs partial-span webs can move to the partition mesher first; reopen it once that consumer has moved |
+| 0.9.9 | Removals and default flips announced in 0.9.7 and 0.9.8: the ruled-strip mesher with `n_span`/`h_over_c`/`region_h`/`refine` sizing (`h` required) and `mesh.gmsh.mesh_shell`/`write_shell_msh` (clears D3); the old pitch-axis names (`pivot_fraction`, `pitch_fraction_of_chord_from_le`, `PIVOT_FRACTION_DEFAULT`); `reference_axis_frames` default `frame="rmf"`; aerofoil `spacing="cosine"` default | Released by the release PR (`chore(release): prepare 0.9.9`); tag `v0.9.9` made by `release.yml` on merge. Ruled-strip mesher removed (#208); old pitch-axis names removed and the `rmf`/`cosine` defaults flipped (#212). Also carries layer extents, mesh side, station nodes and element axes (#197), windIO layers as extents (#199), metric layer edges, host widths and partial layers (decision 0031, #217), the trailing-edge measures, shell graph and mesh, opt in (#209, #210, #211), node-position covariance (#207), chord points (#195) and the curvature contract (#205) |
+| 0.9.10 / 0.9.11 | Retire the strip loft (graphify and deprecation review of 2026-12-09, maintainer decision 9 Dec, #236): `mesh.write_mid_surfaces` writes the shell mesh; `BladeGeometry.write_mid_surfaces` and the strip-only names (map_loft, locked_loft, station network, zoned topologies, template-sampled rib and tip polygons) warn in 0.9.10 and go in 0.9.11 with their tests and examples 11 and 12 (08, 09, 19 and structure 04 move to the shell mesh). The removal also takes `blade/topology/network.py`'s import of `extract`, half of the `blade`/`extract` cycle | 0.9.10 deprecations merged (#237); review cleanups R2 to R4 (unused public helpers warn for 0.9.11, dead quadtree helpers deleted, one removed-names test) in review (#248); 0.9.11 removal next |
 | Manual | Docs as U, R, V, D manuals (issue #90): PR 1 restructure, R0 notation and bibliography, R1 frames; then R2–R3, R4–R6, R7–R10, V, U, D. Plan: issue #90 | PR 1 merged (#91); PR 2 (R2 aerofoils, R3 span laws) merged (#115); PR 3 (R4 SDF and CSG, R5 section layout, R6 mid-surfaces and cells) merged; PR 4 (R7 properties, R8 loft and members, R9 shell mesh, R10 feasibility) merged (#123); IN-001, BG-058 to BG-061 and SG-038 to SG-041 logged from it, fixed in a separate PR (#124); PR 5 (V1 to V6) merged (#131), BG-063 to BG-065 logged from it and fixed in a separate PR (ruled mesher on the mid ring, exact sheet test, TE ridge not a fold); PR 6 (U0, U1, U4 defaults and errors, U6, choose a shell mesher) merged (#134); PR 7 (D1 traced call, D3 testing, D7 bug index, D9 feature log, D10 tracker) merged (#136). CF-004 fixed in #93. BG-055 to BG-057 logged from R2–R3, fixed in #118. SD-001 to SD-004 logged from R4, fixed in a separate PR (#122) |
 | L1 | Decisions 0014 (smooth authored laws, PCHIP with a station-density check, t = f(s, z)), 0015 (partition mesher), 0016 (property-only sub-partitions), 0017 (analytic surface derivatives); issues #95, #96, #97, #98 | Done (#99) |
 | L2 | `PchipLaw` and `span_interp="pchip"` (opt-in), leave-one-out station-density check that refuses or flags under-sampled inputs (#95) | Done (#100) |
@@ -56,6 +58,23 @@ cut 1.0.0 while the public API is still being worked out. Kernel PRs:
 | L8 | Alongside items from the 2026-11-22 review: mesh provenance (`ShellMesh.digest`, `provenance`), shell-mesh benchmark and binary VTU, junction mode B (one foot plus angle), strict invariant gate and property fuzzer | Done (#107, #109, #110, #111): provenance; binary VTU and `scripts/bench_shell_mesh.py`; junction mode B (`web_tilt_anchor`); strict gate (`check_shell_mesh`, `shell_mesh(strict=True)`) and Hypothesis fuzzer |
 | L9 | Gmsh benchmark wrapper (decision 0019): `mesh.gmsh` supported, not deprecated; next, mesh the partition mesher's own partitions and station rings with Gmsh and add a Gmsh row to `scripts/bench_shell_mesh.py`, so the comparison is like for like (the wrapper still meshes the older template strips) | Done: decision 0019, deprecation warnings dropped, scope docs updated; `mesh.gmsh.mesh_partitions` meshes the partition mesher's partitions (station rings split at the skeleton lines, one smooth loft per partition piece between rib stations, rib and tip faces) and `scripts/bench_shell_mesh.py` has a `gmsh` row |
 
+#### Direction roadmap (W, 2026-12-03)
+
+Maintainer decision (3 Dec): execute the roadmap of the direction review
+(https://claude.ai/artifact/ERxKAuyMXhCLmDWioTP8BM). Three waves, all on 0.9.x.
+The BG-066 fix, the ruled-mesher removal and the `pitch_axis` renames stay with the
+hygiene work (0.9.8 row above).
+
+| Id | What | State |
+|----|------|-------|
+| W1 | One owning station per shell element: thickness, eccentricity and stack from the bay root, `ShellMesh.owner_z`, strict-gate check (BG-067, consumer gap G23) | Done (#174) |
+| W2 | API snapshot over every public subpackage; optional parameters may be added without failing it | Done (#179) |
+| W3 | Docs: identity line in README and SCOPE, the dependency picture as a hub (the materials package does not import the kernel), tracker refresh | Done (#179) |
+| W4 | Element Jacobian quality: scaled Jacobian and condition number at corners and Gauss points, linear and curved elements, in the strict gate and the Gmsh benchmark | Done (#177; rows D1-D3) |
+| W5 | Curved-axis blades: sections normal to a space-curve reference axis (new decision), rotation-minimising frames, SO(3) log/exp interpolation of station frames | Decision 0024 in #176; frames follow as its C1 |
+| W6 | Tolerance propagation: first-order covariance of geometric quantities through the T4 sensitivities, Monte Carlo check in V | Done for section properties (#178: `section.properties.tolerance`, R7.22, V2 Section 3.6) and for node positions (`mesh.shell.tolerance.node_position_covariance` through the frozen-topology node Jacobian and `blade.parameters`, R9.22) |
+| W7 | Fibre geometry: geodesic and fixed-angle paths on the loft, per-element fibre angle fields; drape mechanics stay downstream | In review |
+
 #### Tensor programme (T, 2026-12-02)
 
 Maintainer decision (2 Dec): build the five tensor-maths ideas in this order,
@@ -68,10 +87,64 @@ that curve rather than duplicate it.
 |----|------|-------|
 | T0 | Fast patch evaluation: vectorised `PartitionPatch.derivatives_many` / `surface_many`, one spline operator across t, PCHIP rows evaluated together, shell graph cached per cut; field helpers evaluate a partition in one call | Done (#148) |
 | T1 | Surface tensors: `SurfaceTensors` (first and second fundamental forms, shape operator, H, K, area element) at nodes, centroids and Gauss points of the curved mesh; offset view through the shifter (outer mould line, cap mid-plane); patch-area and Gauss-Bonnet invariants | Done (#150: tensors, Gauss-point sampling, offsets, `area`, `gauss_bonnet`, `area_report`) |
-| T2 | Geometric frames: frame normals oriented to the mesh, reference frames by projecting a global axis (fallback axis on ribs), shared nodal directors, seam rotation check; reference-axis frame and its Darboux vector (initial curvature and twist) | Done (#151: `mesh.shell.frames`, `blade.reference_axis_frames`; `node_frame` default orient deprecated, becomes `"mesh"` in 0.9.8 (#156)) |
+| T2 | Geometric frames: frame normals oriented to the mesh, reference frames by projecting a global axis (fallback axis on ribs), shared nodal directors, seam rotation check; reference-axis frame and its Darboux vector (initial curvature and twist) | Done (#151: `mesh.shell.frames`, `blade.reference_axis_frames`; `node_frame` default orient deprecated, becomes `"mesh"` in 0.9.8 (#156)). Handedness of B fixed and the swapped-order map for vectors and pseudo-vectors added (CF-005, decision 0025) |
 | T3 | Exact section tensors: Green's-theorem moments over smooth curves (exact per cubic segment), `SecondMomentTensor` with principal values and axes, `backend="exact"`, thin-wall tensors and Bredt geometric constants | Done (#152; `integration.green`: spline Green's moments, `SecondMomentTensor`, `thin_wall_tensors`). `ClosedSpline` builds on L4b's `SmoothCurve`, split at corners. Backend `"green"` (decision 0023): label boundaries tagged as arcs or cuts against the recorded aerofoil offsets, integrated on the spline's parallel curves (#164); corner angle 75 degrees so a coarse leading edge stays smooth (#166). Leading-edge limit: opt-in cosine outline sampling `spacing="cosine"`, default flips in 0.9.9 (maintainer decision 3 Dec; #167) |
 | T4 | Shape sensitivities: normal velocity from the SDF, Hadamard derivatives of area, centroid and second moments, frozen-topology shell meshing, node Jacobians, named differentiable parameters | Done (#153: `sdf.sensitivity.shape_velocity`, `integration.green.moment_sensitivity`, `tensor_sensitivity`, `mesh.shell.morph.morph_mesh`, `node_jacobian`; frozen topology by morphing instead of a mesher option). Named parameters: `blade.parameters` (`with_parameter`, `blade_family`, thicknesses and station fields) (#157). Section sensitivities through clipped labels: `section.properties.green.section_property_sensitivity`, Hadamard on the green backend's tagged boundaries (#165) |
 | T5 | Metric-tensor sizing: curvature metric from the second fundamental form with an isotropic cap and an aspect bound, metric-quality column, metric-driven chordwise measure, local span refinement at the leading edge (new decision) | Done (#155; `mesh.shell.sizing.curvature_metric`, `metric_quality`; at h = 0.1 on the benchmark blade the partition mesh has metric aspect 3.3 max against Gmsh's 6.3, though its raw aspect is 8.1 against 3.4). Sam decided 2026-12-02: measure only; no local span refinement (it would break "every node row is a station cut", ADR 0015, 0018) and no metric-driven measure for now |
+
+#### Mesh trust (direction review, 2026-12-03)
+
+| Id | What | State |
+|----|------|-------|
+| D1 | Element Jacobian quality (idea 4): scaled Jacobian and condition number of the target-normalised Jacobian (R9.21) for 3-node, 4-node and polygon elements and the curved 6- and 8-node elements; `element_quality` columns, rollup, strict gate (`check_shell_mesh`, new `check_quadratic_shell_mesh`, `quadratic_shell_mesh(strict=True)`), fuzzer, benchmark row, V3 thresholds | Done (#177) |
+| D2 | Partition mesher's rib and tip triangles at the leading edge: linear scaled Jacobian 0.35 (Verdict acceptable 0.5), and 0.03 when curved. The nose skin nodes sit at the sagitta edge, far closer than the fill's interior spacing h, so the fill makes flat ears of three consecutive nose nodes (V3 3.4); the ruled fill keeps 0.57. Grade the fill's interior points to the boundary spacing | Done: the fill grades its seeds from dense ring nodes; worst triangle 0.52 to 0.58, linear and curved (V3 3.4) |
+| D3 | The curved gate on ruled-strip meshes: on a 5D-F-LE-0R NACA 0012 blade (root 1.31 m, taper 0.5, length 2 m, h = 0.38 m, `method="ruled"`) four 8-node cap quads turn inside out (scaled Jacobian -0.996): their corners sit off the cap patch's t, so `quadratic_shell_mesh` puts mid-side nodes up to 0.10 m away. The partition mesh of the same blade passes. Gone with the ruled mesher in 0.9.9 | Done (ruled-strip mesher removed, 0.9.9) |
+
+#### Curved-axis blades (C, decision 0024, 2026-12-03)
+
+Wave 2 of the 2026-12-03 direction review: sections normal to a curved reference
+axis, rotation-minimising frames, SO(3) interpolation of frame-valued inputs.
+Accepted as [decision 0024](../decisions/0024-sections-normal-to-a-curved-axis.md)
+(maintainer, 3 Dec: "Accept as drafted"); prototype `scripts/prototypes/curved_axis_cuts.py`.
+
+| Id | What | State |
+|----|------|-------|
+| C1 | Reference-axis object: C1 check of the offset law, arc length, analytic tangent and curvature, RMF + twist frames, analytic Darboux vector; `reference_axis_frames(frame=...)` through a deprecation cycle | Done: `blade.reference_axis` / `ReferenceAxis` (R8.26, R8.27), `frame="rmf"`; leaving `frame` out warns, default flips to `"rmf"` in 0.9.9 |
+| C2 | Opt-in normal cut (`section_normal_at`, name to settle) by re-slicing the outer mould line through the unchanged 2-D builder; refusals for a linear axis or too small a radius; V check against `section_at` on a straight blade | Done: `BladeGeometry.section_normal_at` / `blade.section_normal_at` returning `NormalSectionCut` (R8.28); the builder split out as `_build_cut`; refuses a non-C1 axis, a plane leaving the blade, or a ruling met twice; equals `section_at` on a straight axis to 1e-12 |
+| C3 | Consumers adopt normal cuts (BeamDyn export, beam initial curvature), after the trailing-edge pinch is reopened | Consumer repositories; after C2 and TE3 (decision 0030) |
+
+#### Trailing edge (TE, decision 0030, 2026-12-05)
+
+The deferred trailing-edge pinch, reopened by the maintainer: one treatment for the
+sweep from root cylinders through flatbacks and thin blunt faces to sharp trailing
+edges. Accepted as [decision 0030](../decisions/0030-trailing-edge-treatment.md)
+(maintainer, 5 Dec: one centre-line bond shell, a closure partition on every aft
+face); prototype `scripts/prototypes/trailing_edge_treatment.py`.
+
+| Id | What | State |
+|----|------|-------|
+| TE1 | Medial axis of the aft section, local thickness `h(s)`, stacks' meeting point, aft-facing arc, bond length and closure height per station; V document | Done: `blade.trailing_edge_measures` / `trailing_edge_measures_of_surfaces` / `trailing_edge_crossings` (`TrailingEdgeMeasures`, R6.18–R6.21, V1 3.6); the mid-line is chord-normal, $O(y_m'^2)$ from the medial axis. Deprecating `te_blunt_eps` and the blunt flag moves to TE2, where their replacement is used |
+| TE2 | Bond branch and `trailing_edge_closure` partition on `shell_graph()` / `mid_surface()`, node fields `h` and available depth, opt-in `trailing_edge="medial"` | Done on `shell_graph()`: `BladeGeometry(trailing_edge="medial", trailing_edge_depth=)`, closure partition, `trailing_edge_bond` branch with `ShellRun.node_thickness_m`, `ShellRun.available_depth_m`; the meshers refuse it until TE3. `mid_surface()` and the section walls are unchanged. Deprecating `te_blunt_eps` and the blunt flag moves to TE3, where the mesher stops using them |
+| TE3 | Partition mesher: bond strip, closure partition, one changeover bay per crossing, health checks for the Y junction, fuzzer over the regimes | Done: R9 Section 3.18. Closure counted per station and zipped where its count changes (a root cylinder's aft arc grades down to one element), triangles on the trailing-edge vertex in the changeover bay, bond strip as surface `trailing_edge_bond` with per-element thickness, three new hard invariants, curved bond edges follow the junction, fuzzer `test_fuzz_medial_regimes_pass_the_gate` (cylinder, flatback, blunt, thin blunt, sharp). The ADR's minimum closure height and bond length come with TE3a. Deprecating `te_blunt_eps` and the blunt flag moves to TE5: the default `"pinch"` still uses them until it flips |
+| TE3a | Amendment 1 of 0030: shapes cylindrical, blunt (round), truncated; no structure thinner than `2 t_ply` (`BladeGeometry(trailing_edge_ply_thickness=)`, default 1 mm) | Done: R6.22, the bond stops at the truncation point and a face lower than `2 t_ply` is no closure; the OML is unchanged and golden numbers too |
+| TE4 | windIO reader places TE layers on the bond and closure hosts (0028) | To do |
+| TE5 | V check against the exact solid in every regime, including the sliver lost behind the truncation point; examples; `classify_trailing_edge` reports the three shapes and the regime from the measures, deprecated with `te_blunt_eps`; default flips one release later with golden numbers | Default notice in review (`BladeGeometry` without `trailing_edge=` warns; medial default in 0.9.11); V check, examples and `classify_trailing_edge` to do |
+
+#### Reference blades and new designs (F, decision 0033, 2026-12-09)
+
+One canonical blade behind two doors (readers and authored inputs), eight rules
+([decision 0033](../decisions/0033-one-blade-two-doors.md)). Tracking issue #233.
+
+| Id | What | State |
+|----|------|-------|
+| F0 | Decision 0033 | Done (#234) |
+| F1 | Trailing-edge chain: TE3 (#211), amendment 1 (#231), TE4, TE5 | TE3 and amendment 1 in review; TE4, TE5 to do |
+| F2 | Open fixes: cap slivers (#227), C2 reference-axis offsets (#220) | In review |
+| F3 | Import report and windIO arc convention: detect from metric evidence, place under it, report it (#232) | Done (#235) |
+| F4 | Feasibility margins as an interface; a mesh bay that would fold is refined or refused | Done: signed margins `blade.feasibility_margins` (#238); a curved mesh that folds warns with its margin (#239). Every fold found came from the pinch trailing edge, so its cure is the TE5 default flip, not bay refinement |
+| F5 | Reference-blade acceptance suite: per published blade, expected import report, section values against published ones, mesh invariants; reads the private checkout, skips without it | To do |
+| F6 | Topology signature: whether two blades share partitions, crossings and counts | To do |
+| F7 | Imported blade as a starting design: CST fit within a stated tolerance, span-table values as parameters, round trip | To do |
 
 #### Consumer adapter gaps (to do)
 
@@ -106,6 +179,18 @@ family with a root-circle blend, webs, caps, ribs, stringers) and out of windIO 
 | G19 | Splits rib and tip-closure polygon cells into triangles for a solver element that takes triangles. A fan split at a reflex corner put a triangle outside its cell, over the next one (0.09 % extra rib and tip area at a production size; nothing raised because each triangle was rewound to positive area) | Ship a valid split of each polygon cell (through reflex corners, every piece inside its cell, a piece outside raises), so the consumer takes cells or triangles from the kernel | Done (0.9.3 meshes rib and tip cells as triangles, unstructured, with boundary recovery; `tests/test_rib_triangles_cover_cells.py` checks no fold and no overlap per station plane) |
 | G20 | Keeps its own blade mesher with curved 8-node quads, because the kernel's shell mesh is linear (4-node quads, 3-node triangles); its kernel-cut strip mesher is deprecated (maintainer, 2026-12-01) and the station mesher is to go once this is done | Optional higher-order shell mesh: mid-side (and centre) nodes placed on the partition patch from its analytic surface (decision 0017), same partitions and node sharing | Done in the kernel (decision 0021): `mesh.quadratic_shell_mesh(mesh, geo)` gives 8-node quads and 6-node triangles with mid-side nodes on the partition patches (no centre node); next the consumer takes it through its kernel-mesh builder and drops its station mesher |
 | G21 | Asks for the ruled mesher's region names (`cap_su`, `te_su`, ...) after `shell_mesh(geo, h=...)`, which since #113 returns the partition mesher's names (`spar_cap_suction_surface`, ...); one shell-fem test fails against `main` ([V6](../v/V6_consumer_compatibility.md)) | One set of region names for both meshers, or a stated map from the old names to the new | Done: the consumer moves to the partition names; the kernel keeps one scheme and ships no map (decision 0020, maintainer 2026-12-01; shell-fem#33) |
+| G22 | Keeps `method="ruled"`: the partition mesher meshes a web with a `region_graph` span window over the whole span, and `web_x_from_pitch` cannot drop a web where it is absent (BG-066) | A web span window the section honours, so both meshers follow it | Done: `section_at` drops a web outside its `WebMember` window (`SectionGeometry(absent_webs=)`), the partition mesher follows; the consumer can move off `method="ruled"` |
+| G23 | Re-reads each element's run at the bay-root station so the laminate and its offset come from one station (BG-067) | One owning station per element, exposed, with every per-element shell field from it | Done (#174) |
+| G24 | Gets a far finer ruled mesh than `h` asks for (44,120 elements at `h` = 1 m on a 210-station loft), so its move to 0.9.7 is held (#175) | Chordwise edges graded by curvature as in the partition mesher; span stations that follow `h` where the loft is smooth | Done: chordwise edges graded (BG-068); mesh anchors are topology events, not every defining station (BG-069, maintainer 2026-12-03) |
+| G25 | Its partial-span web (per-web `shear_web_thickness`) raises outside the window once the section honours it, blocking the move to the partition mesher (BG-070) | Per-web values that follow the live webs | Done: the thickness list follows the layout resolution's `web_indices` |
+| G26 | Reads a windIO file's outer shape itself (planform, aerofoils, reference axis) and hands the kernel stations or a `section(z)`, because the library read only the `structure` block; the full reader was example 08's | `read_windio_outer_shape` and `BladeGeometry.from_windio` in the library, windIO 2.x, with an optional `BladeConcept` in the file's outer mould line; `write_windio(version="2.0")` round-trips | Done (decision 0027; BG-071 fixes the reader's mirrored twist) |
+| G27 | Tags skin elements by side from partition names it parses itself (the ply book's per-side layups, deck groups) | The skin side of each element on the mesh | Done: `ShellMesh.side` |
+| G28 | Finds the root nodes to clamp, and the tip nodes, by filtering coordinates itself | Node sets on a mesh station | Done: `ShellMesh.station_nodes(index)` |
+| G29 | Builds each element's material axis and its angle from the first edge (a solver's THETA) itself, with its own chord for ribs and the tip | Per-element reference axis and edge angle in the kernel's frames | Done: `mesh.shell.frames.element_axes` (span `+z`, chord fallback of decision 0026) |
+| G30 | Places plies itself: staggered drop footprints, arc bands of windIO layers and the per-element stack, outside the kernel | Named layer extents placed on the mesh, overlapping and stacking, with mesh lines at their edges and stations at their drops | Done: `structure.LayerExtent`, `mesh.apply_layer_extents`, `drop_stations` (decision 0028). windIO skin, cap and web layers placed as extents (`blade.windio_layer_extents`; web layers cover their web whole, #251). Section cuts: `blade.cut_layer_assignment` gives each mid-surface segment its keys and thicknesses from the same extents (#253). `apply_layer_extents` keeps a covered skin element's outer face on the mould line (#255) |
+| G31 | Would have to flip the kernel's curvature signs to its element normals and rebuild the principal direction in 3D from `theta` on the partition's parametrisation, to feed a shallow-shell element | Curvature signed against the element normal, principal frame in 3D and the curvature tensor `b` (decision 0029) | Done (`element_curvature` / `node_curvature` with `orient="mesh"`; keys `d1`, `d2`, `normal`, `b`) |
+| G32 | Staggers plies across a wall itself: rebuilds each host's arc length to keep a ply edge a fixed distance in metres from the cap edge, and would need a mesh line at every ply edge | Band edges in metres from a host edge, the host's width, and partial layers spread over the element their edge crosses | Done (decision 0031): `structure.Inset`, `blade.host_width`, `blade.resolve_insets`, `LayerExtent(mesh_lines="span")`, `LayerAssignment.layer_shares` |
+| G33 | Cuts the blade twice (z and z + dz) and differences the two sections to get taper rates: each wall point's dX/dZ, dY/dZ and each wall's dt/dZ in the section frame. Needs equal topology at both cuts, a guessed step, and carries the difference error (`section_taper_from_geometry` in the section model) | Exact span rates of a section cut: per wall point d(point)/dz and per wall dt/dz, from the partition patches' analytic x_z and the thickness laws (decision 0017), in the cut's point order and frame. Geometry only | To do (#244) |
 
 Not kernel work: the trailing-edge bond and core fill are materials inside the section,
 and plies, loads and solvers stay in consumers.
@@ -176,7 +261,7 @@ Decisions already made by the maintainer:
   (airfoils, planform, layout catalogue, gauges in metres, members, span topology,
   `shell_graph`). It compiles published windIO (and parametric) inputs into
   `BladeGeometry` for suite benchmarks. Source YAML stays in the private
-  reference-blade catalogue. Constitutive plies, loads, solvers and Gmsh stay in
+  private blade data. Constitutive plies, loads, solvers and Gmsh stay in
   consumers. `src/` names no consumer.
 - Plots live in `implicit_geometry_kernel.plotting` behind `[plots]`; root
   `plotting/` was removed in 0.6.0 (decision 1).
@@ -267,14 +352,14 @@ it is; `mesh/gmsh/` is the optional Gmsh benchmark wrapper (decision 0019).
 | Figures | PNGs rewritten only past 0.5 % changed pixels; mesh exports untracked; cross-machine font differences still exceed that, so regenerated PNGs are committed only when the example's subject changed | `figure_io.write_png` |
 | Numbers | Results reproducible between releases unless the changelog says otherwise | Golden-number test |
 | Dependencies | Runtime: numpy, numba. Offset/overlay: ctypes ``libgeos_c`` (system/conda GEOS). Extras: scipy, matplotlib, cadquery, gmsh, pyyaml, contourpy | Core-install CI job |
-| Typing | Ships `py.typed`; public API annotated; strict (`disallow_untyped_defs`) on structure, contract, frames, catalogue and extract, roadmap in `docs/conventions/TYPING.md` | mypy on `src/` in CI |
+| Typing | Ships `py.typed`; public API annotated; strict (`disallow_untyped_defs`) on structure, contract, frames, catalogue and extract, roadmap in `docs/d/D2_contributing/typing.md` | mypy on `src/` in CI |
 | Docstrings | Public functions and classes documented; floor 69 % with plotting excluded, raised as coverage grows | `interrogate` in the lint job |
 | Tests | Tests of 4 s or more are marked `slow` in `tests/conftest.py`; PRs run the full suite on Python 3.13 and fast tests elsewhere | `tests.yml` |
 | CI installs | Dev and docs extras resolve from `requirements/ci.txt`; the core-install job stays unpinned | `tests.yml`, `docs.yml` |
 | Releases page | A tag makes a GitHub release with its changelog section and the wheel | `release.yml` `github-release` |
 | Security scan | CodeQL on Python and workflows, weekly and on PRs | `codeql.yml` |
 | Traceability | Issue first, PR says `Closes #N`, changelog lines end with the PR number | [workflow standard](https://github.com/samhughes-fea/repository-guidelines/blob/main/standards/workflow.md), PR template |
-| Data | No private reference-blade inputs in the repo; examples that need them skip without a local clone | Example 09 pattern |
+| Data | No private blade inputs in the repo; examples that need them skip without a local clone | Example 09 pattern |
 | Submodule use | `pip install -e path/to/kernel`, no build step or generated files | Wheel-build job |
 
 ### Target tree
@@ -404,7 +489,7 @@ spec is the source of truth.
 Not a status-table step. 3d is already tracked as step 5.
 
 - **3a.** Done: tracking codes in `src/` and `tests/` comments are plain sentences;
-  history still lives in `docs/section/bug_log.md`.
+  history still lives in `docs/d/D7_bug_log/section.md`.
 - **3b.** Done: `Airfoil` is the shape; `AirfoilSDF` is its field via
   `Airfoil.to_sdf()`. NACA maths lives in `sdf.shapes.naca`.
 - **3c.** Done: one name per concept; dual names removed in 0.6.0
@@ -483,7 +568,7 @@ Polygon distance (`sdf_polygon`, winding-number sign) is already exact and stays
   ([MERGED_SHELL_GAPS](section/reports/MERGED_SHELL_GAPS.md)).
   `LoftedPolygonSDF` BVH (`accelerate` / `accel_at`) is shipped.
 - Mapped loft freeze: loft webs follow intercept `DroppedWeb.index`; no
-  per-blade branches in loft code ([blade bug log](../blade/bug_log.md)).
+  per-blade branches in loft code ([blade bug log](../d/D7_bug_log/blade.md)).
 - Efficiency is an **open scan**, not an infinite emit track
   ([PERFORMANCE_WORK_SUMMARY](section/reports/PERFORMANCE_WORK_SUMMARY.md)
   kernel scan 2026-11-10). Resume code only with a named timing; do not reopen

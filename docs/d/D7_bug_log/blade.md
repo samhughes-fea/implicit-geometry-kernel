@@ -1,0 +1,2162 @@
+# bug_log — blade loft
+
+**Audience: internal.** Maintainer notes; not part of the library manual.
+
+↑ [`blade`](../../u/U7_packages/blade.md) · [docs hub](../../README.md)
+
+Worker debug log for span loft (`BladeGeometry`, `shell_graph`, mapped strips).
+Each entry records the **symptom**, **evidence**, **root cause**, and
+**verification**. Entries stay after they close, per
+[`DOCUMENTATION_STANDARDS`](../D2_contributing/documentation_standards.md).
+
+**Identifiers.** `BG-nnn` here. Independent of `SG-nnn`
+([D7 section log](section.md)) and `CF-nnn`
+([D7 frames log](frames.md)). Historical `BL-nnn` ids in closed
+entries are from a retired repo-root log.
+
+**Reference cases.** Example 09 catalogue keys on the synthetic 12 m planform
+(`4D-F-PA-10R` for PA freeze). windIO: IEA 15 / 3.4 / 10 / 22, NREL 5 MW from
+`private_data/` (example 08). Tests: [`tests/test_shell_topology.py`](../../../tests/test_shell_topology.py),
+[`tests/test_reference_transition.py`](../../../tests/test_reference_transition.py),
+[`tests/test_debug_mesh.py`](../../../tests/test_debug_mesh.py).
+
+## Index
+
+| ID | Title | Status |
+|---|---|---|
+| [BG-001](#bg-001) | PA loft used catalogue LC fractions instead of the live intercept | **Fixed** |
+| [BG-002](#bg-002) | Cylinder cluster radius 0.20 merged PA `web_2` | **Fixed** |
+| [BG-003](#bg-003) | Pressure-skin holes at web onset/drop (loop name reuse) | **Fixed** |
+| [BG-004](#bg-004) | VTK loft patches were grey in ParaView | **Fixed** |
+| [BG-005](#bg-005) | IEA 15 TE wrap on/off wrinkled the loft | **Fixed** |
+| [BG-006](#bg-006) | IEA 3.4 `fore_web` dropped at one station vs `cap_lo` | **Fixed** |
+| [BG-007](#bg-007) | IEA 10 loft webs ≠ intercept; TE-oml ~0.41 | **Fixed** |
+| [BG-008](#bg-008) | 5D CSG stations 05/06 lost suction TE (held wrap on a foil) | **Fixed** |
+| [BG-009](#bg-009) | Family C conformal mesh had no per-web skin–sparcap patch | **Fixed** |
+| [BG-010](#bg-010) | Cap loop branches partitioned rib mesh patches | **Fixed** |
+| [BG-011](#bg-011) | Unconstrained rib fill sawtoothed skin/web edges | **Fixed** |
+| [BG-012](#bg-012) | Example 09 at 12 m truncated the 20 m planform | **Fixed** |
+| [BG-013](#bg-013) | Station CSG figures showed φ / OML disk, not wall CSG | **Fixed** |
+| [BG-014](#bg-014) | Planform PNGs duplicated the legend in a grey caption | **Fixed** |
+| [BG-015](#bg-015) | `LoftedPolygonSDF` BVH path disagreed with edge-loop φ | **Fixed** |
+| [BG-016](#bg-016) | Cap loft identity flips `*_0` ↔ unindexed across web onset | **Fixed** |
+| [BG-017](#bg-017) | Sparse PCHIP invented curvature; docs claimed it interpolated pitch | **Fixed** |
+| [BG-018](#bg-018) | Bowtie loft quads on one span band | **Fixed** |
+| [BG-019](#bg-019) | Live web anchors were not loop partition vertices | **Fixed** |
+| [BG-020](#bg-020) | Jump-join of non-adjacent cap fragments opens the skin-mid loop | **Fixed** |
+| [BG-021](#bg-021) | PA extra web sat two Δx past the last primary | **Fixed** |
+| [BG-022](#bg-022) | `SectionCut.layout` became a sibling token after web drop | **Fixed** |
+| [BG-023](#bg-023) | Example 09 mapped loft emitted collapsed or unmatched strip faces | **Fixed** |
+| [BG-024](#bg-024) | Property CSG quadtree was rotated vs wall occupancy | **Fixed** |
+| [BG-025](#bg-025) | Property CSG column 3 undersamples thin wall tubes | **Fixed** |
+| [BG-026](#bg-026) | 5D occupancy QT hits `max_cells=150000` and truncates | **Fixed** |
+| [BG-027](#bg-027) | Planform `axes.png` labelled cell-area locus as shear centre | **Fixed** |
+| [BG-028](#bg-028) | Loft strips resampled the lower station: cracks on station lines | **Fixed** |
+| [BG-029](#bg-029) | Rib/tip polygon fill left hanging nodes and 3–4-node cells | **Fixed** |
+| [BG-030](#bg-030) | Web/cap start and end bands meshed with triangles and cracks | **Fixed** |
+| [BG-031](#bg-031) | Mesh cap regions used one chord window for both sides | **Fixed** |
+| [BG-032](#bg-032) | Cap edge passing a web foot between stations folded the strips | **Fixed** |
+| [BG-033](#bg-033) | Side arcs walked through the other TE corner (IEA 15) | **Fixed** |
+| [BG-034](#bg-034) | Sliver transition quads where node counts change | Resolved (K8) |
+| [BG-035](#bg-035) | IEA 15 TE wrap folds at 15–22 % span | **Fixed** (SG-030) |
+| [BG-036](#bg-036) | windIO webs kept root to tip without `start_nd_span` | **Fixed** (K9) |
+| [BG-037](#bg-037) | Webs cross each other between stations (IEA 15, IEA 10) | **Fixed** (IEA 15 web anchors follow the placed arcs through the window end) |
+| [BG-038](#bg-038) | windIO `nd_arc` read as chord position (IEA 15 webs 25–290 mm off) | **Fixed** (K9) |
+| [BG-039](#bg-039) | Tip closure left out on a single-cell tip at a coarse `h` | **Fixed** (K9) |
+| [BG-040](#bg-040) | `merge_cap_and_skin=True` drops the caps from the shell graph | **Fixed** |
+| [BG-041](#bg-041) | windIO caps found by layer name only (IEA 10 gets none) | **Fixed** |
+| [BG-042](#bg-042) | Station airfoil missed its own points at a blunt-TE corner (0.1 mm at 4.5 m chord) | **Fixed** (K9) |
+| [BG-043](#bg-043) | Round trailing end bulged aft of its end point and was scrambled (0.1 mm at 5.4 m chord) | **Fixed** (K9) |
+| [BG-044](#bg-044) | windIO web feet and cap edges interpolated in chord fraction between grid points (up to 10 mm) | **Fixed** (K9) |
+| [BG-045](#bg-045) | A partial-span web started and ended at the nearest mesh station, not at its own ends | **Fixed** (K9) |
+| [BG-046](#bg-046) | Columnar mesh tables broke edge CSV and trailing-face checks | **Fixed** |
+| [BG-047](#bg-047) | Ruled strip index path emitted illegal 3-node TE skin faces | **Fixed** |
+| [BG-048](#bg-048) | `ShellMesh.stations` as a list broke the chord-default-off test | **Fixed** |
+| [BG-049](#bg-049) | NREL default-h mesh has open spanwise edges off the root on `te_su` / `le_pr` | **Fixed** |
+| [BG-050](#bg-050) | Per-station edge counts remeshed the same curve twice (`step_patch` / fan) | **Fixed** |
+| [BG-051](#bg-051) | Block-max count on collapsing skin made fans under 20° | **Fixed** |
+| [BG-052](#bg-052) | Key-snapped seam folded a three-node collapse fan flat | **Fixed** |
+| [BG-053](#bg-053) | Tip weld missed by 1 ulp; collinear TE left a T-junction | **Fixed** |
+| [BG-054](#bg-054) | `_window_key` crashed on windIO side-window dicts | **Fixed** |
+| [BG-055](#bg-055) | NACA 5-digit mean line is about ten times too flat and peaks in the wrong place | **Fixed** |
+| [BG-056](#bg-056) | `Airfoil.naca6` scales the reference camber with the thickness | **Fixed** |
+| [BG-057](#bg-057) | Smoothstep morph moves the trailing-edge point with the wrong weight | **Fixed** |
+| [BG-058](#bg-058) | A thin-walled cut scales the chord and thicknesses but not metre-valued layout fields | Fixed (#124) |
+| [BG-059](#bg-059) | Cap edges given on the outer surface move outward where the pressure side is above the chord line | Fixed (#124) |
+| [BG-060](#bg-060) | `offset_rings` moves vertices outward on thin cambered sections | Fixed (#124) |
+| [BG-061](#bg-061) | `_tilted_feet` comment states the opposite tilt sense | Fixed (#124) |
+| [BG-062](#bg-062) | `shell_graph()` fails just before a web leaves the section on `3C-F-LE` | Fixed |
+| [BG-063](#bg-063) | `sheet_intersection` reports crossings that are not there, and never runs on a partition mesh | **Fixed** |
+| [BG-064](#bg-064) | `mid_surface_fold` flags the trailing-edge ridge as a fold | **Fixed** |
+| [BG-065](#bg-065) | Ruled-strip mesh nodes leave the skin mid ring at the nose; its error does not fall with $h$ | **Fixed** |
+| [BG-066](#bg-066) | Partition mesher meshes a web over the whole span when `region_graph` gives it a span window | **Fixed** (#168) |
+| [BG-067](#bg-067) | A shell-mesh element's stack and eccentricity come from different stations across a thickness step | **Fixed** (#174) |
+| [BG-068](#bg-068) | The ruled-strip mesh hardly coarsens with $h$: one sharp spot sets the edge of a whole skin region | **Fixed** |
+| [BG-069](#bg-069) | Every defining station is a mesh anchor, so a densely sampled loft fixes the span spacing whatever $h$ is | **Fixed** |
+| [BG-070](#bg-070) | A per-web `shear_web_thickness` raises where a web is outside its span window | **Fixed** |
+| [BG-071](#bg-071) | windIO twist placed nose up, mirrored | **Fixed** |
+| [BG-072](#bg-072) | Reference-axis curvature jagged: PCHIP offsets are only C1 | **Fixed** |
+| [BG-080](#bg-080) | windIO webs and caps on a blunt trailing edge land up to 1 m off when the file's arcs include the base | **Fixed** |
+| [BG-081](#bg-081) | A medial blunt face lower than the two skins but taller than one is counted twice (closure skin plus bond) | **Fixed** |
+| [BG-082](#bg-082) | Trailing-edge figures smeared between the root cylinder and the aerofoil | **Open** |
+| [BG-083](#bg-083) | Spar cap thickness varies across the cap but is held per span only | **Open** |
+| [BG-084](#bg-084) | Transition bands meshed with triangles | **Open** |
+| [BG-085](#bg-085) | Web-skin junctions have no bond flange, fillet or adhesive | **Open** |
+| [BG-086](#bg-086) | Internal structure rotation: reference vs parametric blades | **Open** |
+| [BG-087](#bg-087) | Cross-section frame misalignment | **Open** |
+| [BG-088](#bg-088) | Web twisting without core | **Open** |
+| [BG-089](#bg-089) | Close-up mesh delta-z bounds | **Open** |
+
+Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
+cylinder cluster, pressure-skin holes, ParaView RGB, IEA 15 wrap, IEA 3.4
+web-vs-cap, IEA 10 keep-set and TE-oml). Freeze rules in the next section.
+
+## Mapped loft freeze (2026-11-08)
+
+Do not add per-blade branches (`if iea10`) in loft code.
+
+| Rule | When |
+|---|---|
+| Loft webs = intercept `DroppedWeb.index` | `dropped_web_indices` is passed (`_template_from_cut`, examples 08/09) |
+| No 0.08 cluster, no extra TE-plug omit | same keep-set path |
+| `_cluster_web_members` (0.08, cylinder TE-plug) | only when `dropped_web_indices is None` |
+| `_regularise_anchors`: `web_*` wins over nearby `cap_*` | always; do not merge two distinct webs |
+| Placement graph law = section law | PA/LE freeze in metres (PA: uniform root-band Δx lattice, extras continue that lattice); LC is local chord fraction |
+| Skin `t0` mould walk | PA onset/drop; not a cavity chord or collapsed TE |
+| TE wrap includes the OML ridge | `_te_wrap_arc`; metrics use ridge / max chord-frac, not max blade-x |
+| Wrap presence from skin-mid opening | Blunt vs sharp held on a loft `z` list; a single `section_at` / CSG frame uses the raw test (BG-005, BG-008) |
+| Active web anchors are loop joints | Template rebuilds regions from `evaluate_anchors`; web mid ends share skin nodes (BG-019) |
+| Bowtie loft quads | `_quad_bowtie` splits an opposing-normal quad into two triangles (BG-018); K7 removes their causes (BG-031–BG-033); the IEA 15 TE wrap fold was the corner choice (BG-035) |
+| Rib rings = `n_live_webs + 1` | `rib_cell_polygons_from_samples` splits only at live web feet; `cap_lo` / `cap_hi` stay on the skin (BG-010) |
+| Cut `layout` is the authored concept | Web drop lists `dropped_web_indices`; realised W/X are `station_webs` / `station_family` (BG-022) |
+
+## BG-001
+
+**Symptom.** On `4D-F-PA-10R`, `web_0` / `web_3` vanished mid-chord (ribs 5–6)
+instead of walking to the LE/TE with the live intercept.
+
+**Evidence.** Authored `WebMember.at(z)` followed catalogue LC fractions, not
+the PA blade-x freeze. `test_09_pa_4d_loft_tracks_pitch_offset_not_catalogue`.
+
+**Root cause.** Loft anchors used the layout token as a chord-fraction table
+rather than the metre freeze (PA blade-x / LE offset).
+
+**Fix.** PA is hard-coded blade-x about the pitch axis (uniform interiors of
+the root band; extra webs continue that lattice). Labels keep authored
+indices.
+
+**Verification.** `test_09_pa_4d_loft_tracks_pitch_offset_not_catalogue`,
+`test_09_pa_4d_loft_keeps_live_webs_on_cylinder`. **Fixed.**
+
+## BG-002
+
+**Symptom.** `web_2` missing through the cylinder root on the four-web PA lattice
+(0.2 / 0.4 / 0.6 / 0.8).
+
+**Evidence.** `_cluster_web_members` `min_sep` 0.20 merged neighbours;
+`0.6 - 0.4` is slightly under 0.20 in float.
+
+**Root cause.** Cylinder cluster radius was 0.20 chord, not `min_gap`.
+
+**Fix.** Cluster radius stays `min_sep` (0.08 on the legacy path). TE-named plugs
+still omit on a cylinder when `dropped_web_indices is None`.
+
+**Verification.** `test_cluster_keeps_pa_lattice_on_cylinder`. **Fixed.**
+
+## BG-003
+
+**Symptom.** Two holes in the pressure skin at web-3 onset and just after drop
+(VTK `bay_pr_*` missing).
+
+**Evidence.** Loop names (`te_pr`, `bay_*`) reused across add/drop;
+`loft_mapped_strips` parented the new panel to a collapsed TE or cavity chord.
+
+**Root cause.** Skin loft at a topology event did not rule each t1 panel from
+the t0 mould walk between mapped ends.
+
+**Fix.** `_skin_parent` mould walk; dropped web anchors leave the loop.
+
+**Verification.** `test_09_pa_4d_pressure_skin_covers_web_events`,
+`test_09_pa_4d_web3_onset_and_drop_are_skin_ruled`. **Fixed.**
+
+## BG-004
+
+**Symptom.** Example PNG panel colours did not appear in ParaView (grey loft).
+
+**Evidence.** VTK had `role` strings only; ParaView maps RGB from
+`COLOR_SCALARS` (and “Map Scalars” off for PNG-true colour).
+
+**Root cause.** `write_loft_vtk` omitted cell RGB.
+
+**Fix.** Write `COLOR_SCALARS rgb 3` from the same `panel_colour` table; keep
+`role` as the region name.
+
+**Verification.** `test_write_loft_vtk_polydata_roles`. **Fixed.**
+
+## BG-005
+
+**Symptom.** IEA 15 TE gap at root/transition, then spanwise wrinkles
+(wrap on/off, y-span ~0.04c). Example 08 dumps also lofted a zero-area `te`
+wrap strip on every sharp station (~7520 degenerate faces = 160 bands × 47
+chord steps; 09: 920 = 40 × 23).
+
+**Evidence.** Sampling omitted wrap when suction/pressure keys snapped to the
+ridge; a t/c-scaled inboard drop invented wrap on every sharp OML. Dump review
+of skin-mid + web-mid OBJ/NPZ: almost all “deg” faces were role `te` with
+coincident SS/PS TE keys.
+
+**Root cause.** Wrap presence was a sampling threshold, not a loft-zone event
+from the skin-mid opening. On a sharp TE the wrap chord SS→PS collapsed to a
+line and was still lofted.
+
+**Fix.** Classifier: blunt if TE opening `> 2 t_skin + 0.005 c` (skin-mid
+offset of a point TE is ~2t; 0.005c is a finite OML edge). Else sharp. Hold
+the boolean along a loft `z` list: leave blunt when opening `≤ ε`, enter when
+`> ε`. A single `section_at` (including CSG frames) uses the raw test. Blunt
+stations keep wrap on the real TE edge; sharp stations drop the wrap branch
+and share one ridge key. Sampling also skips wrap when
+`‖TE_ss − TE_ps‖ < 1e-6 c`. Wrap-off is only the collapsing patch at the zone
+face (`loft_mapped_strips`). `_te_frac_drop` is superseded. `TE_ARC` remains
+the web-exclusion band.
+
+**Verification.** `test_ellipse_root_lofts_te_wrap`, `test_sharp_te_has_no_wrap_branch`,
+`test_flatback_te_wrap_samples_skin_arc`, IEA 15
+`test_windio_span_metrics` (`n_coverage_holes == 0`); regenerated 08/09
+`samples.npz` show wrap-role `te` degenerates gone on sharp stations. **Fixed.**
+
+Hold applied to independent CSG frames is [BG-008](#bg-008).
+
+## BG-006
+
+**Symptom.** IEA 3.4 `fore_web` missing from loft samples at z = 59.85 m
+(neighbours present).
+
+**Evidence.** `web_0` at 0.2488 vs `cap_lo` at 0.2469; `min_gap=0.002` dropped
+the web so `place_station_keys` had no feet.
+
+**Root cause.** Close-pair regularise kept `cap_*` (sorted first) and discarded
+`web_*`.
+
+**Fix.** Never discard a `web_*` for a cap; skip a cap that lands on an existing
+web.
+
+**Verification.** `test_regularise_keeps_web_over_nearby_cap`,
+`test_iea34_fore_web_at_5985`. **Fixed.**
+
+## BG-007
+
+**Symptom.** IEA 10 midspan loft omitted `web_te` / `rear_web` while intercept
+`n_int==3`. TE-oml ~0.41 (IEA 22 ~0.10).
+
+**Evidence.** 0.08 cluster + TE-plug omit after `dropped_web_indices` filter.
+TE sample used `argmax` blade-x; wrap could miss the OML ridge. Tip OML
+`argmax x` ≠ chord-fraction TE.
+
+**Root cause.** Extra keep-set gates; TE metric not locked to the ridge.
+
+**Fix.** When `dropped_web_indices` is set, filter by index only. Wrap must
+include `i_te`. `_te_xyz` nearest ridge / max chord-frac;
+`span_metrics` uses `_oml_te_xyz`.
+
+**Verification.** `test_iea10_loft_keepset_matches_intercept`,
+`test_windio_span_metrics` IEA 10 `max_te_oml` / `max_te_chatter`,
+`test_te_wrap_arc_includes_oml_ridge`. **Fixed.**
+
+## BG-008
+
+**Symptom.** `5D-F-PA-10R` CSG `05.png` / `06.png` (z = 3.2 m, 4.0 m): occupancy
+and CSG solid were a foil; conformal nodes dropped the suction skin and grew a
+TE spur past the OML. `07.png` (z = 4.8 m) was already a closed ridge.
+
+**Evidence.** `te_06.png` wrap stub near x = 0.90 m; suction loop names missing
+from `sample_region_polylines`. `figure_csg_mesh` passed `te_blunt_flags_for_cuts`
+(loft hysteresis) into each independent frame. Leave-at-`0.5 ε` never fired
+while opening sat near `2t`.
+
+**Root cause.** Hold used on a single `section_at`. Farthest-pair TE corners in
+the `0.005c` band could lie on one skin, so `_side_arcs` collapsed suction.
+
+**Fix.** CSG uses the raw `te_is_blunt` / `te_blunt_of_cut`. Same-side corner
+pair collapses to the ridge. Loft hold leaves blunt when opening `≤ ε`.
+
+**Verification.** `test_09_5d_foil_stations_have_no_te_spur`; regenerated
+`5D-F-PA-10R` `csg_mesh/05.png`–`07.png` and `te_05`–`te_07`. **Fixed.**
+
+## BG-009
+
+**Symptom.** Family C (`2C-F-LC-10R`) CSG solids showed a discrete pad on each
+web, but the conformal-node panel (skin-shell midsurface mesh) had no
+skin–sparcap patch at those pads. The strip between the webs was labelled as
+the cap; the real pad halves were bays.
+
+**Evidence.** Example 09 `2C-F-LC-10R` `csg_mesh/10.png` (z = 7.2 m): occupancy
+and CSG solid had two short red pads; conformal nodes (`n_chord=8`) did not.
+`WallRegionGraph.from_section_layout("2C-F-LC-0R")` authored `cap_su` as
+`web_0 → web_1` and `bay_su_0` / `bay_su_1` as the outer pad halves.
+
+**Root cause.** `_layout_parts` collapsed `per_web_pads` to one outer
+`cap_lo`/`cap_hi` box. `_regions_from_ordered` then marked every web-to-web
+span as a cap (the family D predicate).
+`ShellTopologyTemplate.from_region_graph` rebuilt regions from that same
+helper, so `sample_region_polylines` never saw per-web pad edges.
+
+**Fix.** One chord window per web (`web_i ±` pad half-width, overlapping pads
+merged). A loop branch is a cap only when its interval lies inside a window.
+Family B (fixed band) and D (box between outer webs) unchanged. Template uses
+`live_cap_windows`.
+
+**Verification.** `test_family_c_regions_are_per_web_pads_not_a_box`,
+`test_family_c_one_web_marks_both_pad_halves`,
+`test_overlapping_family_c_pads_merge_into_one_window`,
+`test_family_c_template_has_pad_patches_and_inter_pad_bay`,
+`test_family_d_cap_still_spans_outer_webs`,
+`test_family_b_cap_is_the_fixed_band`. **Fixed.**
+
+## BG-010
+
+**Symptom.** Rib faces in example 09 were extra-cut where caps painted the
+skin. `2C-F-LC-10R` (two webs) showed five independently meshed rib patches
+per station instead of three; `1B-F-LC-10R` (one web) showed three instead of
+two. `0B-LC-0R` has no ribs — the brown root is `cap_pr` loft — but the same
+seeder would have emitted three rings with zero webs.
+
+**Evidence.** Cutaways
+`examples/blade/09_blade_concepts/figures/2C-F-LC-10R/full_blade/cutaway.png`
+and `0B-LC-0R/full_blade/cutaway.png`. Template suction branches for 2C were
+`le, cap_lo, web_0, web_1, cap_hi, te` (five `LoopBranch` pairs). CSG
+`build_cell_wall_loops` already ignores caps (`n_webs + 1`).
+
+**Root cause.** `rib_cell_polygons_from_samples` treated every suction/pressure
+`LoopBranch` pair as a rib patch. Those branches exist so the skin midsurface
+can name constitutive OFFSET regions (`LaminateOffsetRegion`; xy stays the
+skin). Cap anchors are not cell walls.
+
+**Fix.** Group consecutive skin branches between `le` / live `web_*` / `te`
+and concatenate cap-split arcs into one ring per void cell. Patch count is
+`n_live_webs + 1`. Voronoi n-gon fill inside each patch is unchanged.
+
+**Verification.** `test_rib_patches_split_only_at_live_webs` (2A/2C/2D → 3,
+1B → 2), `test_rib_patches_follow_dropped_pa_webs`,
+`test_rib_patches_zero_webs_one_ring`. Regenerated 09
+`1B-F-LC-10R` and `2C-F-LC-10R` galleries. **Fixed.**
+
+## BG-011
+
+**Symptom.** Rib interiors meshed with unconstrained Delaunay or a vertex-0
+fan did not keep the parent skin/web edges: loft-node rings became sawtooth
+triangles, the LE C-cell could clip empty, and cutaways looked like solid fans
+with no interior edges matching loft quads.
+
+**Evidence.** 09 cutaways vs loft quads on the same walls. `fill_rib_cells`
+lived in `mesh/delaunay.py` / ear-clip; matplotlib/STL fanned each n-gon from
+vertex 0. C-cell tests needed a synthetic ring because LE ear-clip produced no
+triangles. Cutaway captions: both LE/TE views use `skip_suction=True`.
+
+**Root cause.** Steiner triangulation of a closed loft ring does not treat the
+ring edges as hard constraints. A vertex-0 fan leaves a non-convex LE cell.
+
+**Fix.** `mesh/polygon.py`: Qhull Voronoi of hex seeds, numba clip to the
+parent ring, merge 3/4-gons so faces have more than four nodes. Examples
+08/09 call `polygon.fill_rib_cells`. OBJ/VTK still dump the authored cell
+n-gon. Rib stroke weights match loft quads (`MESH_EDGE`).
+
+**Verification.** `tests/test_polygon_mesh.py` (len > 4, boundary coverage,
+C-cell); `test_rib_triangles_use_only_ngon_vertices`,
+`test_ear_clip_le_cell_stays_inside_ngon`; 5D and later 18-key 09 galleries.
+**Fixed.**
+
+## BG-012
+
+**Symptom.** Capping example 09 at 12 m by dropping 20 m stations beyond that
+span made the tip look truncated and killed PA web-drop events (those knots
+sat past 12 m on the original planform). Root chord and wall gauges stayed at
+the old 20 m scale.
+
+**Evidence.** 5D cutaway chord envelope 1.08 → 1.44 → 0.45 m after the scale
+fix, vs a chopped 20 m tip. Station tables printed `z` up to 12 m with
+webs still dropping on PA keys.
+
+**Root cause.** Span, chord, and gauges were not scaled; the blade was a
+prefix of the 20 m knot list.
+
+**Fix.** Scale the original 20 m stations by `12/20` (z, chord, wall
+thicknesses `SKIN`/`CAP`/`WEB_T`). Catalogue keys and loft `N_SPAN` unchanged.
+Shell-topology fixtures use the same scale.
+
+**Verification.** `test_09_extra_keys_build` (`stations[-1].z == 12`);
+`test_09_te_chatter_and_tip_span`; full 09 gallery on the scaled planform.
+**Fixed.**
+
+## BG-013
+
+**Symptom.** Example 08/09 `csg_mesh` was a 1×2 of `wall_meta` **φ**
+(`contourf` RdBu) and conformal nodes. That is a distance field, not the CSG
+product: on IEA 15 at the root, |φ| spans ~1.3 m while the walls are
+millimetres, so the panel is a rainbow with a thin φ=0 ring. A later
+“CSG solid” panel filled the OML cavity (`oml_polyline`) with un-unioned
+thickness bands, so the station still read as a foil silhouette rather than
+wall solids.
+
+**Evidence.** IEA 15 `figures/iea15/csg_mesh/01.png` (circular root, φ colourbar
+to 1.28 m). `5D-F-PA-10R` `csg_mesh/10.png` (φ + nodes only); later
+`csg_mesh/04.png` (uniform disk) vs `2D-F_labelled.png`
+(`plot_section_hybrid` / `emit_constructive_polygons`). Occupancy used a coarse
+regular grid; `wall_meta` leaf occupancy was unused.
+
+**Root cause.** `figure_csg_mesh` (`src/implicit_geometry_kernel/plotting/blade.py`) sampled a
+scalar field and plotted mesh nodes. `_paint_kind_solid` then painted the foil
+interior, not `emit_constructive_polygons(cut.host)`.
+
+**Fix.** 2×3: constructive polygons in blade \(xy\) (`place_host_xy`, including
+cores) | `wall_meta` occupancy (quadtree depth 10 / 150k cells) | property
+union; cell bays | mid-surface nodes | property occupancy by label. Per-bay
+dashed loops use the bay hue. Property tree `max_depth` later set to 10 (same
+as occupancy); filled-solid `thin_band=False` remains (BG-025).
+Feature-ownership and constructive-band panels were tried on 5D and dropped.
+
+**Verification.** `test_csg_constructive_polygons_are_wall_solids_not_oml_disk`,
+`test_csg_property_quadtree_is_filled_solid_not_thin_band`; regenerated
+`5D-F-PA-10R` `csg_mesh/01.png`–`16.png`; example 08/09 READMEs document the
+2×3. **Fixed.**
+
+## BG-014
+
+**Symptom.** Planform `structure.png` / `axes.png` carried a grey sentence under
+the axes repeating what the legend already named (web loci, ribs, LE/TE).
+
+**Evidence.** `_finish_planform` (`plotting/blade.py`) called `note()` / fig text
+below the legend. Taxonomy Z pages showed the same caption under every
+LC/LE/PA pair.
+
+**Root cause.** Caption and legend both described the same artists.
+
+**Fix.** Remove the bottom note. Keep the legend. Regenerated example 08 and 09
+`planform/` PNGs and rebuilt `taxonomy.pdf`.
+
+**Verification.** Planform PNGs have title + legend only; Z figures in
+`docs/u/U10_blade_concepts/taxonomy.pdf` match. **Fixed.**
+
+## BG-015
+
+**Symptom.** With `LoftedPolygonSDF(..., accelerate=True)` (WP6 optional AABB /
+grid cache), batched OML queries disagreed with the unaccelerated edge-loop SDF
+on the same polygon.
+
+**Evidence.** `test_lofted_polygon_bvh_matches_unaccelerated_phi` on a 2D-F loft
+at `z = 4` m: 34 / 40 query points mismatched; max absolute difference about
+0.23 m (relative up to ~1.8). Unaccelerated path matched `sdf_polygon`.
+
+**Root cause.** The first accelerator reimplemented nearest-edge distance with a
+uniform-grid neighbourhood walk that could miss the true closest edge while the
+winding-number sign still came from the full edge set, so φ magnitude was wrong.
+
+**Fix.** Keep the acceleration structure as cached closed-ring edges (and an
+AABB / grid inventory for later), but evaluate φ with the same Numba edge loop as
+`sdf_polygon` (`_sdf_polygon_numba_core` via `sdf.kernels.polygon_bvh`).
+`accelerate=False` still calls `sdf_polygon` directly. Files:
+`sdf/kernels/polygon_bvh.py`, `sdf/nodes/lofted.py`.
+
+**Verification.** `test_lofted_polygon_bvh_matches_unaccelerated_phi` (atol /
+rtol `1e-12`). **Fixed.**
+
+## BG-016
+
+**Symptom.** Cap loft strips vanished or renamed across stations where a web
+was added or dropped: `spar_cap_suction_surface_0` at the root became
+`spar_cap_suction_surface` once a second web survived (~`z=2.4` m on IEA 10).
+`shared_loft_names` then omitted the cap between those stations.
+
+**Evidence.** Span scan of IEA 10 loop names; close-up windows that cross web
+onset showed broken cap colour. Catalogue step-down rewrote
+`continuous_box` → `per_web_pads`, and pad 0 was labelled `*_0`.
+
+**Root cause.** Unstable loft keys: `per_web_pads` indexed every pad from
+`_0`, and layout resolution / catalogue re-attach replaced a published
+`chord_window` `fixed_band` with pads on web drop.
+
+**Fix.** First pad uses the unindexed `spar_cap_{side}` label. Keep
+`chord_window` through `_step_down_section_layout` and
+`_reattach_catalogue_preset` (do not rewrite to `per_web_pads` when a
+published window exists).
+
+**Verification.** `test_iea10_cap_loft_key_stable_along_span`;
+`test_one_web_chord_window_keeps_unindexed_cap_name`;
+`test_step_down_keeps_published_chord_window`. **Fixed.**
+
+## BG-017
+
+**Symptom.** Sparse PCHIP on station chord / twist / offset invented curvature
+between knots (offset “tent” became a round hump; mid-bay chord sagged). Docs
+(`CHANGELOG`, `docs/REFACTOR_PLAN.md`, `BladeGeometry.span_kind`) said optional
+monotone PCHIP interpolated **chord, twist, pitch axis and offset**. Setting
+`span_kind="pchip"` still left pitch linear. Default loft and goldens were
+already linear, so the mismatch looked like a smoothness defect rather than an
+unwired interpolator.
+
+**Evidence.** Example `05_pchip_span` / `loft_scalars.png`: three stations at
+z = 0, 5, 10 m. Mid-bay chord z = 2.5 m: linear 1.600 m vs PCHIP 1.503 m;
+pitch matched. `LoftCutMixin.interpolate`: chord / twist / station offset went
+through `_span_scalar` (the only `TableLaw(..., kind="pchip")` site). Pitch was
+always `self._pitch(z)` from `_as_pivot_fraction` / `_as_span_table`
+(`np.interp`). Override `SpanTable`s ignored `span_kind`. Airfoil morph stayed
+linear / smoothstep. `tests/golden/blade.json` did not use PCHIP.
+`TableLaw` defaulted to `"pchip"` while `span_kind` defaulted to `"linear"`.
+
+**Root cause.** PCHIP is C¹ Hermite: on a sparse knot set the slopes invent
+geometry between stations. Ply-drop gauges are constant, then piecewise linear,
+then constant — they do not need a cubic. Pitch was never passed through
+`_span_scalar`. Docs copied the loft-scalar list onto `span_kind`.
+
+**Fix.** Span interpolation is linear only (`TableLaw` / `np.interp`;
+`span_kind` and `kind=` removed). Ply-drop gauges are plateaus with linear
+ramps. Example `05_span_laws` shows table plateaus, `PlyDrop`, and station
+chord / twist / offset. Example 09 regenerated on the linear loft. Historical
+PCHIP wording stays in `CHANGELOG` and `docs/REFACTOR_PLAN.md` as shipped
+history.
+
+**Verification.** `loft_cut._span_scalar` is `np.interp`; package `__init__`
+states scalars interpolate linearly; example 05 no longer claims a cubic pitch
+law; `test_span_scalars_are_linear_between_stations`; 09 gallery on the linear
+11-station planform. **Fixed.**
+
+## BG-018
+
+**Symptom.** One full station band of bay quads folded (opposing triangle
+normals): IEA 22 ≈ 226 bowties (`bay_su/pr_0/1` 47 each + `te_pr`), IEA 3.4 ≈
+199 (same four bays), IEA 10 ≈ 12 (`te_pr` only). 09 / NREL had none.
+
+**Evidence.** 47 = `n_chord − 1` for one span interval of one region. Dump
+`faces` / `roles` on example 08 `samples.npz`. Typical `map_vertex` /
+signature flicker (one end maps to TE and the strip twists).
+
+**Root cause.** `loft_mapped_strips` emitted every quad between matched samples
+even when the two loft triangles had opposing normals.
+
+**Fix.** `_quad_bowtie` skips (or collapses) strips whose triangle normals
+oppose (`dot < −0.2 ‖n1‖ ‖n2‖`).
+
+**Verification.** `test_bowtie_quad_is_not_lofted`; regenerated IEA 3.4 / 10 /
+22 dumps with bowtie count 0. **Fixed.**
+
+## BG-019
+
+**Symptom.** IEA 10 dump alone had a web–skin gap (`max_web_skin ≈ 0.042 m` at
+z ≈ 17.5 m; 294 misses on `rear_web` / `web_te` from z ≈ 1.2–89 m). Catalogue
+09 and NREL / IEA 15 stayed at gap 0. All dumps had `max_loop_seam = 0`.
+
+**Evidence.** Station names were only `le_*` / `te_*` while extra webs still
+lofted. Web keys were projected onto the geometric loop, but `le_su` was
+resampled LE→TE without holding those keys, so the nearest skin sample sat up
+to ~one chord step away. Not a T-joint / web-foot issue: contract is SHARED
+nodes (a shared-junction policy).
+
+**Root cause.** Authored windIO regions stayed LE–TE; live web anchors were
+not loop partition vertices. Distinct from [BG-007](#bg-007) (keep-set /
+TE-oml).
+
+**Fix.** `ShellTopologyTemplate.from_region_graph` rebuilds loop regions from
+`evaluate_anchors` at `z`, so active `web_*` keys split the skin walk. Web mid
+ends reuse those loop vertex ids; samples share nodes (gap 0).
+
+**Verification.** `test_le_te_loop_still_holds_web_keys_on_skin`; regenerated
+IEA 10 `samples.npz` (`max_web_skin = 0`, loop names include `bay_*` at web
+keys). **Fixed.**
+
+## BG-020
+
+**Symptom.** Example 08 IEA 10 root (and 1C-F / one-web stations) lofted as an
+open skin C: cap did not share a vertex with TE, web read as a filled plate,
+`partition_edges` under-counted the ring.
+
+**Evidence.** At IEA 10 `z=0`, skin walls included `bay_0`/`bay_1` bonded to
+the cap, but `shell_graph().loop` was only `TE / cap / LE` per side. Cap SS
+met LE and sat **0.18 m** from TE (`NEAR`). `closed_loop_chain()` returned
+`None`. Regenerated `iea10/root.png` before the fix.
+
+**Root cause.** `_runs_of` in `shell_graph.py` joined same-name cap fragments
+even when endpoints did not meet (footprint across two web-bounded panels).
+That concatenated a jump, dropped the unpainted host remnant from the loop,
+and opened the cap–skin joint.
+
+**Fix.** Join same-name arcs only when endpoints meet (correct orientation).
+Non-adjacent arcs stay separate runs with unique names (`:bay_k` suffix).
+Leftover skin stays on the loop. `ShellGraph.closed_loop_chain` exposes the
+contract.
+
+**Verification.** `assert_closed_conformal_loop` / `test_shell_graph.py` (2D-F,
+1C-F, `cap_windows`); `test_published_blades_closed_conformal_loop_at_landmarks`
+(all five 08 blades); IEA 10 root `partition_edges` count 6 and chain ok;
+regenerated `iea10/root.png` / `closeups.png`. **Fixed.**
+
+## BG-021
+
+**Symptom.** On `4D-F-PA-10R` planform structure, shear web 3 sat roughly
+**two** root Δx past the last primary, not one — so the secondary did not match
+the primary lattice spacing.
+
+**Evidence.** Regenerated
+`examples/blade/09_blade_concepts/figures/4D-F-PA-10R/planform/structure.png`
+after the uniform-lattice rewrite. Root band interiors use
+`x_i = x_LE + i·Δx` with `Δx = (x_TE − x_LE) / (n_primary + 1)`; the first
+extra was coded as `x_TE + Δx`, which is already one Δx outside the last
+primary, so the plotted gap was 2Δx.
+
+**Root cause.** Secondary placement restarted from root TE instead of
+continuing the same arithmetic lattice (`x_LE + (n_primary + k)·Δx`).
+
+**Fix.** `pa_web_x_from_pitch` returns
+`x_LE + i·Δx` for `i = 1 … n_primary + n_secondary` (first extra lands on
+root TE). Example 09 adds `5D-F-PA-10R` for the second extra at two Δx.
+
+**Verification.** `test_four_web_pa_last_slot_is_secondary`,
+`test_five_web_pa_second_secondary_is_two_dx`,
+`test_pa_five_web_freeze_matches_helper`; regenerated 4D/5D PA planforms.
+**Fixed.**
+
+## BG-022
+
+**Symptom.** After LE/PA web drop, `SectionCut.layout` was rewritten to a
+sibling catalogue token for the remaining webs (e.g. `5D-F-LE-0R` at the tip
+became `1C-…`). Callers that keyed on the authored concept saw a different
+layout than the blade they built.
+
+**Evidence.** `5D-F-LE-0R` `section_at(10.0)`: remaining intercept is one web
+(family C) and `dropped_web_indices` is non-empty, but the cut still named
+the parent as `5D-F-LE-0R` after the fix. Before, cascade helpers minted a
+new token. `tests/test_loft.py::test_cut_keeps_parent_concept_when_webs_drop`.
+
+**Root cause.** Station assemble treated the live web count as a new concept.
+`layout` was the realised W/X string, not the blade’s authored key.
+
+**Fix.** `SectionCut.layout` stays the parent concept. Realised W and X are
+`station_webs` / `station_family`. Cascade helpers remain assemble recipes
+for that slice (`layout_resolution`, `system_layout`); loft copies the
+authored token through (`cut.py`, `loft.py`, `loft_cut.py`).
+
+**Verification.** `test_cut_keeps_parent_concept_when_webs_drop`; assemble
+contract tests no longer expect a sibling token. PR #50 (`822e833`). **Fixed.**
+
+## BG-023
+
+**Symptom.** Example 09 3-D mapped-strip figures (`csg_mesh/`) produced
+non-finite or collapsed faces: unmatched open polylines lofted vertex-to-vertex
+without resampling, and birth fans from a point onto a strip collapsed to a
+line. Matplotlib autoscale then failed or showed a degenerate axis.
+
+**Evidence.** `5D-F-PA-10R` loft bands with web onset/drop; faces with NaN or
+fewer than three distinct vertices. Tests:
+`tests/test_shell_topology.py` (`_finite_loft_face`).
+
+**Root cause.** `loft_mapped_strips` required equal vertex counts on both
+station polylines and kept every emitted quad, including collapsed birth fans.
+
+**Fix.** Arc-resample unmatched open strips to a common count; drop faces that
+are non-finite or have fewer than three distinct vertices
+(`map_loft._finite_loft_face` / `_append_face`). Example 09 runner timeout
+raised so the gallery can finish after the extra resample.
+
+**Verification.** Finite-face unit tests; regenerated 09 loft figures; PR #47
+(`895dc64`). **Fixed.**
+
+## BG-024
+
+**Symptom.** Example 09 `csg_mesh` column 3 (property quadtree) showed a
+diamond/rotated lattice; wall occupancy in the same blade \(xy\) window was
+axis-aligned.
+
+**Evidence.** `5D-F-PA-10R` `csg_mesh/04.png`: occupancy squares vs property
+cells skewed by station twist.
+
+**Root cause.** The property tree was grown in host NACA, then
+`_map_naca_chord_xy` / `cut.to_blade` rotated every leaf into the plot.
+Occupancy already refines on the twisted OML in blade \(xy\).
+
+**Fix.** Grow the property tree on the occupancy OML box (`thin_band=False`).
+Map sample points back to NACA for host \(\varphi\). Paint leaves in blade
+\(xy\) with no twist of the lattice.
+
+**Verification.** `test_csg_property_quadtree_is_filled_solid_not_thin_band`
+(axis-aligned leaves on a twisted cut); regenerated `5D-F-PA-10R` `csg_mesh`.
+**Fixed.**
+
+## BG-025
+
+**Symptom.** After the lattice was axis-aligned (BG-024) and `max_depth` was
+raised to 10, column 3 still shows blocky OML and staircased webs; occupancy
+on the same station hugs the wall tubes.
+
+**Evidence.** `5D-F-PA-10R` `csg_mesh/04.png` and `08.png`: occupancy
+`thin_band` tubes vs property union/by-label with coarse wall bands.
+
+**Root cause.** Property spec keeps filled-solid refine (`thin_band=False`,
+`refine_band ≈ 0.012c`). That ceiling stops a coarse cell whose probes sit in
+the cavity from seeing a millimetre-scale web. Occupancy uses
+`thin_band=True`, `refine_band = t/2`, `min_cell ≤ t/4`. Depth 10 does not
+change the band law.
+
+**Fix.** `_property_quadtree_spec` reuses `_csg_quadtree_spec` (`thin_band=True`,
+`refine_band = t/2`, `min_cell ≤ t/4`) so wall-solid φ splits millimetre webs.
+Cores share that tree. [`src/implicit_geometry_kernel/plotting/blade.py`](../../../src/implicit_geometry_kernel/plotting/blade.py).
+
+**Verification.** `test_csg_property_quadtree_uses_thin_band_wall_tubes`.
+Regenerated example 09 `csg_mesh` (including `5D-F-PA-10R` `04.png`: occupancy
+tubes and property union share thin-band refine).
+**Fixed.**
+
+## BG-026
+
+**Symptom.** Example 09 `5D-F-PA-10R` occupancy (and possibly property) refine
+stops with `_refine_soa: max_cells=150000 reached`; the mesh is truncated.
+
+**Evidence.** Regen of `csg_mesh/04.png`–`06.png` and `09.png`–`10.png`:
+212k / 295k / 330k / 156k / 176k leaves vs cap 150k. Foil stations 07–08 and
+11–16 did not warn.
+
+**Root cause.** Occupancy uses depth 10, `thin_band`, and 150k `max_cells` on
+a five-web root/transition station. Truncation drops further splits.
+
+**Fix.** CSG occupancy (and the property tree that reuses it) uses
+`_CSG_QT_MAX_CELLS = 400000`, above the observed 330k five-web root. No
+per-token branch. [`src/implicit_geometry_kernel/plotting/blade.py`](../../../src/implicit_geometry_kernel/plotting/blade.py).
+
+**Verification.** `test_csg_quadtree_max_cells_covers_five_web_root`.
+Regenerated example 09 `5D-F-PA-10R` `csg_mesh/01.png`–`16.png` after
+`max_cells=400000` (no truncation in the gallery pass).
+**Fixed.**
+
+## BG-027
+
+**Symptom.** Example 08/09 `planform/axes.png` drew a purple dotted “shear centre”
+next to the geometric centroid. The kernel has no materials or loads.
+
+**Evidence.** [`5D-F-PA-10R/planform/axes.png`](../../../examples/blade/09_blade_concepts/figures/5D-F-PA-10R/planform/axes.png)
+legend: pitch axis, centroid, shear centre. Code: `_cell_centroid_x` in
+[`src/implicit_geometry_kernel/plotting/blade.py`](../../../src/implicit_geometry_kernel/plotting/blade.py) area-weighted
+cell-polygon \(x\), plotted as `label="shear centre"`.
+
+**Root cause.** A cell-bay geometric proxy was misnamed. Enclosed-cell centroids
+are not a thin-wall shear centre.
+
+**Fix.** Drop `_cell_centroid_x` and the shear series. `axes.png` keeps LE/TE,
+pitch, and the thin-wall (midline × thickness) geometric centroid. The three
+geometric-centroid routes (boundary integral, thin-wall strip, area integration)
+are compared in [`examples/blade/14_geometric_centroid`](../../../examples/blade/14_geometric_centroid/).
+
+**Verification.** `test_sample_planform_includes_rib_lines` asserts `"shear" not
+in data`. Regenerated example 09 `planform/axes.png`.
+**Fixed.**
+
+## BG-028
+
+**Symptom.** Mapped loft strips cracked along interior station lines: the strip
+below and the strip above a station met at different nodes.
+
+**Evidence.** Edge-use count on the assembled faces: edges used once on interior
+station lines (`tests/test_loft_conformity.py`).
+
+**Root cause.** `_skin_parent` resampled the lower station's arc between the
+mapped keys instead of reusing that station's own nodes.
+
+**Fix.** `_chain_nodes_between` takes the t0 station's own nodes; where the two
+stations' counts differ the band takes an all-quad transition (BG-030).
+
+**Verification.** `test_strips_share_the_station_nodes` (commit 45af12a).
+**Fixed.**
+
+## BG-029
+
+**Symptom.** Rib and tip-closure polygon fills left hanging nodes on the skin and
+web edges of their ring, and some cells had 3 or 4 nodes.
+
+**Evidence.** `tests/test_polygon_conforming.py`: interior nodes on ring edges;
+area sums short of the ring area with the angle-sort clipper.
+
+**Root cause.** Voronoi cells were clipped with a convex angle-sort clipper that
+lost area and inserted new points on the ring.
+
+**Fix.** Exact GEOS clip, cells snapped onto ring nodes (ring nodes returned bit
+for bit), a tiling check, seed spacing grown until the cells tile, 3- and 4-node
+cells merged into an edge neighbour. The numba clipper is deleted.
+
+**Verification.** `tests/test_polygon_conforming.py` (commit dbb73d5).
+**Fixed.**
+
+## BG-030
+
+**Symptom.** Where a web or cap starts or ends, loft strips fell back to
+triangles and left cracks: at the TE ridge versus TE corner key, an upper-only TE
+wrap that was never lofted, and a panel born from a point whose one-node side
+was dropped.
+
+**Evidence.** Edge-use and face-size counts on the five published blades.
+
+**Root cause.** Unequal node counts across an event band were zipped into
+triangles; the TE ridge and corner were different keys; one-node sides were
+skipped.
+
+**Fix.** Odd node counts per region (an even number of edges), a mid-span row in
+event bands, `_transition_quads` (coarse sides zipped, each triangle split into
+three quads through real station nodes), the TE ridge and corner aliased, an
+upper-only wrap lofted as a fan, a point-born panel meshed as an apex fan.
+
+**Verification.** `test_09_pa_4d_web3_onset_and_drop_are_skin_ruled`,
+`test_transition_quads_keep_both_stations_and_drop_nonfinite` (commit b0ab78c).
+**Fixed.**
+
+## BG-031
+
+**Symptom.** Folded loft quads (split into triangles) near the root of IEA 22,
+IEA 3.4 and NREL 5MW, mostly in pressure-side cap regions.
+
+**Evidence.** IEA 22 at z = 13.8 m: the mesh put both cap edges at chord fraction
+0.29 / 0.50 on both sides; the cut's suction cap was 0.23–0.44 and pressure cap
+0.34–0.53. On the pressure side the `web_1` foot crossed the window edge and
+`cap_pr_2` shrank to 2 mm and flipped.
+
+**Root cause.** Cap keys came from the region graph's single chord window for
+both sides. The section builds each side's cap where the layup puts it; on a
+twisted section with upright webs the two sides differ.
+
+**Fix.** Cap keys sit on the cut's own cap partition edges per side, matched by
+lo/hi role (`_cap_keys_on_side`); templates order each side's regions by that
+side's keys (`side_fracs`); per-web pads use the side's web foot.
+
+**Verification.** `test_iea22_cap_keys_are_the_cut_cap_edges` (commit a4096d1).
+Folded quads NREL 5MW / IEA 22 / IEA 3.4: 32 / 84 / 84 → 0.
+**Fixed.**
+
+## BG-032
+
+**Symptom.** A crack and overlapping strips where a cap edge passes a web foot
+between two stations (IEA 22 near the tip, IEA 3.4 at 7.5 % and 95 % span).
+
+**Evidence.** IEA 22 z = 130.9 → 134.4 m: `cap_lo` moves from the LE side of the
+`web_0` foot to its TE side; the t0 arc between them was covered by `le_su`,
+`bay_su_0` (reversed) and `cap_su`.
+
+**Root cause.** The region between two keys that swap order shrinks to nothing
+inside the band and grows back reversed; a ruled strip cannot represent that.
+
+**Fix.** `key_crossing_stations` bisects each band for the span where two keys
+meet and the mesh adds a station there; met keys are merged into one point; a
+t0 region whose keys meet on t1 dies to that point, and its neighbours take the
+outer keys.
+
+**Verification.** `test_iea34_cap_edge_passing_a_web_gets_a_station_and_stays_conforming`
+(commit 82c4fc8).
+**Fixed.**
+
+## BG-033
+
+**Symptom.** IEA 15 near 52 % span: pressure regions ten times their length and
+folded quads; the pressure web feet sat on the suction skin.
+
+**Evidence.** The pressure side arc's mean y was +0.26 (same as suction).
+
+**Root cause.** `_side_arcs` walked each TE corner to the LE the shorter way
+round, which passed the other TE corner when the LE was nearly opposite.
+
+**Fix.** Each corner walks the way that reaches the LE before the other corner.
+
+**Verification.** `tests/test_side_arcs.py` (fails on the old rule; commit
+56fe1b6). IEA 15 folded quads 22 → 8.
+**Fixed.**
+
+## BG-034
+
+**Symptom.** Sliver quads (a corner under 20° or over 160°) in bands where a
+region's node count changes.
+
+**Evidence.** NREL 5MW at `h = 0.25` m, 247 stations: 15 bad quads of 17 687,
+all in the one band at 17.5–17.75 m where the TE wrap closes. There the webs
+drop from 17 to 7 nodes over 0.25 m for the same 1.42 m length. The parametric
+2D-F blade's 7 → 5 and 5 → 3 transitions had corners of 164–173°.
+
+**Root cause.** Three parts.
+1. One count per zone, from the zone's longest length: a zone that starts at
+   the root keeps the root's fine count to its far end, then drops to the next
+   zone's count in one band (17 → 7).
+2. TE regions bunched their nodes at the ends even when sized from `h`, so the
+   coarse nodes a transition zips were unevenly spaced.
+3. The transition zip compared the next coarse node's arc fraction, so ties
+   went to the first station: a 5 → 3 strip got a skewed middle triangle that
+   the 3 → 5 strip did not (165° against 143° for the same shape).
+
+**Fix.** `region_counts` sets each region's count from its own length at every
+station, holding it while the element size stays in `[h/2, h]`. Regions
+sized from `h` are evenly spaced. The zip advances the side whose next coarse
+edge is centred earlier, so it is symmetric.
+
+Quads with a corner under 20° or over 160°, `shell_mesh(geo, h=0.25)`:
+
+| Blade | Before (zone counts) | After |
+|---|---|---|
+| Parametric 2D-F-LC-4R | 0 / 1 120 | 0 / 1 062 |
+| NREL 5MW | 15 / 17 687 | 3 / 16 034 |
+| IEA 15 MW | 100 / 41 413 | 3 / 35 964 |
+| IEA 22 MW | 222 / 75 494 | 27 / 53 738 |
+| IEA 3.4 MW | 92 / 15 817 | 33 / 15 340 |
+| IEA 10 MW | 221 / 35 216 | 39 / 31 425 |
+
+On IEA 22 every quad left is where a region ends at a point: the TE wrap
+closing (100 m) and the caps and bays running out at the tip, 3 cm wide over
+a 0.25 m band. The region itself is a wedge of a few degrees there, so its
+fan is too. A transition needs a band about one to two fine
+edges long; with `region_h` much finer than the span spacing, add `refine`
+windows (test `test_region_counts.py`).
+**Resolved** (K8).
+
+## BG-035
+
+**Symptom.** IEA 15 TE wrap quads fold between 15 % and 22 % span (8 split quads
+at 41 stations, 2 bands at 161).
+
+**Evidence.** Wrap length jumps 0.12 → 0.15 → 0.12 m between stations; at 16.3 %
+span the raw wrap polyline runs down, back up and down again.
+
+**Root cause.** The loft walk is faithful to the corners it is given. Those
+corners were the farthest pair inside the trailing band, which on the IEA 15 MW
+sits past the flatback on the pressure skin
+([SG-030](section.md#sg-030)). The skin mid-ring itself does not fold.
+
+**Fix.** `_te_corner_indices` stops at the ends of the thickness-aligned run
+that contains the trailing ridge. **Fixed** (SG-030).
+
+## BG-036
+
+**Symptom.** windIO webs run root to tip unless `start_nd_span` is given.
+
+**Evidence.** Found reading `web_span_windows_from_windio_structure` and the web
+reader during K7: a web with no span keys gets the full span.
+
+**Root cause.** The reader takes a web's span extent only from explicit span
+keys, not from its `nd_arc` grid narrowed to the plane-intersection offset grid.
+
+**Fix.** `windio_nd.web_span_extent`: the span window is the web's `nd_arc`
+grid, narrowed to the offset grid of a plane-intersection anchor. Where no web
+is live (the IEA 10 root) the layout steps down to a section without webs and
+without web-bound caps (`loft_layout._layout_at`). **Fixed** (K9).
+
+## BG-037
+
+**Symptom.** Two webs swap chordwise order between stations: IEA 15 at 10 % span
+(pressure side) and at the tip, IEA 10 at 2.5 %, 5 % and 50 % span.
+
+**Evidence.** Per-side key order of `web_*` feet differs between consecutive
+stations (station key scan, 41 stations).
+
+**Root cause.** Not established. Webs cannot cross; this comes from the windIO
+data or how the reader places webs. The mesh adds a station at the crossing
+(BG-032), so the skin stays conforming, but the webs meet there.
+
+**Update (K9).** Most of these came from the reader's arc mapping (BG-038) and
+from webs kept outside their span window (BG-036). With arcs placed on the real
+sections, the same 41-station scan finds no crossing on IEA 10, IEA 3.4, IEA 22
+or NREL 5 MW, and one on IEA 15 near the web ends (z about 113.3 m of 117 m).
+
+**Fix.** The section's webs keep placing the file's arc on the section at that
+z through the end of the span window. The wall-region anchors were a chord
+fraction table of the arc grid, which stops at the last sample (112.2 m here)
+and holds that fraction. The cap edge, still placed on the live section, then
+passes the frozen web anchor. The anchors now use the same arc placement as the
+webs, so at 113.3 m the cap stays forward of the forward web and aft of the aft
+web. **Fixed.**
+
+
+## BG-038
+
+**Symptom.** Webs and cap edges read from windIO sit at the wrong chord
+position: IEA 15 webs 25 to 290 mm from the points the file gives.
+
+**Evidence.** The OML point at a web's `nd_arc`, measured along the section's
+own outline, against the kernel web's foot at the same span.
+
+**Root cause.** `windio_nd` maps arc to chord with `x/c = 1 - 2 min(s, 1 - s)`:
+arc length taken as chord position, leading edge at `s = 0.5`. The same value
+was used for both feet of a web (one chord position) and for both sides' caps
+(one window).
+
+**Fix.** `blade/windio_arc.py` measures each arc on the section the blade has
+at that span. Webs take two feet (`web_positions` pairs; the web mid-line is the
+line through the two OML points) and each side keeps its own cap window
+(`CapPlacementRule.from_side_windows`). `WallRegionGraph.from_windio_structure`
+takes `geo=` to place its anchors the same way. **Fixed** (K9).
+
+## BG-039
+
+**Symptom.** IEA 10 at `h = 1` m meshes without a tip closure once its webs
+stop before the tip (BG-036).
+
+**Evidence.** The tip is one cell; `region_counts` gave its two loop regions
+three nodes each, a 4-node ring, and `polygon_mesh_ring` fills only rings of
+five nodes or more (it returned no faces, without an error).
+
+**Root cause.** The count rule had a minimum per region but none per closure
+cell. A cell bounded by a web always has six nodes or more; a cell with no web
+is the bare loop.
+
+**Fix.** `region_counts` closes a web-less loop on at least `MIN_CELL_NODES`
+(5) nodes; the longest region takes the extra edges. **Fixed** (K9).
+
+## BG-040
+
+**Symptom.** With `merge_cap_and_skin=True` the shell graph has no cap
+partitions, and one cap run meshes a degenerate triangle at `h = 0.25`.
+
+**Evidence.** Seen building a parametric blade with stacked caps; with the
+option off the caps are there and the mesh is clean. The merged cut's walls
+still listed the cap runs, and a second `shell_graph()` did not.
+
+**Root cause.** Merged runs carry no skin bonds. The mid-surface paints a cap
+only where a bond says so, so the rebuilt loop was bare skin and the cap
+region was lofted onto a neighbouring skin. The graph built before that
+replacement is kept on the cut. **Fixed** (G10).
+
+## BG-041
+
+**Symptom.** The windIO reader finds no spar caps on IEA 10.
+
+**Evidence.** Caps are taken from layers whose name contains `spar` or `cap`;
+IEA 10 names its layers by keypoint pair and material.
+
+**Root cause.** Identification by name. `cap_id="between_webs"` keeps a
+non-web layer whose band sits between the outermost web feet, and `cap_id`
+may be an explicit list of layer names. The default name rule is unchanged.
+**Fixed** (G16).
+
+## BG-042
+
+**Symptom.** A blade lofted through stations taken from another surface model
+sits 0.1 mm off that surface at the trailing edge of a 4.5 m chord section,
+however close the stations are.
+
+**Evidence.** At a station, `Airfoil.surface` returned y/c = 0.003659 at the
+last point before the trailing edge where the given point is 0.003701. The
+section flares into a blunt trailing edge over the last 0.005 % of chord.
+
+**Root cause.** `Airfoil._monotone` samples its arc-length spline at 4001
+cosine-spaced points, fine at the leading edge and 0.04 % of chord apart at the
+trailing edge, then interpolates linearly: a corner sharper than that spacing
+is cut.
+
+**Fix.** The given points are kept among the samples, so each surface passes
+through them. The gap above falls to 0.001 mm. The golden numbers move by at
+most 4e-8 (sections, unit chord) and 4e-7 (blade, sums of coordinates), with no
+change of structure; re-baselined. **Fixed** (K9).
+
+## BG-043
+
+**Symptom.** A root transition section (80 % thick, round at both ends) lofted
+from its own points sits 0.1 mm off them at the trailing end, at any station
+spacing.
+
+**Evidence.** The section's surfaces meet at (1, 0) with a vertical tangent.
+The kernel's upper surface ended at x = 1.0000129 with y = 0.0028 instead of 0,
+and its last samples alternated in y.
+
+**Root cause.** Each surface is splined on its own with a free end. At a round
+end the spline bulges 1e-5 of chord aft of the end point, y(x) is no longer
+single-valued there, and `_monotone` sorts the samples by x, which interleaves
+the two branches of the bulge.
+
+**Fix.** A closed trailing end that a surface reaches steeper than 45 degrees is
+round: its spline gets a vertical end tangent and the surface is cut at the end
+point's x (under 1e-6 of chord is left aft of it). The gap falls to under
+0.001 mm. A blunt base listed as points (the surface runs on down the
+base to its mid-point: 11.5 mm off on a 5.4 m flatback section) is the same
+defect at a corner: the corner is found by the jump in turning angle at the
+last point (over 20 degrees and three times the turn before it), the spline
+stops there and the base segment is straight. Golden numbers do not move (no golden section has a round trailing
+end). **Fixed** (K9).
+
+## BG-044
+
+**Symptom.** Web feet placed from windIO arcs are exact at the file's grid
+points and up to 10 mm off between them (61.5 m blade, 30 grid points).
+
+**Evidence.** Distance from the outer-surface points at a web's arcs to the
+kernel's web line: 0.007 mm at grid points, 3 to 10 mm half-way between.
+
+**Root cause.** The first version of `windio_arc` placed the arcs at the grid
+points and interpolated the resulting chord fractions in z. windIO interpolates
+the arc; the chord fraction of a fixed arc is not linear in z where the section
+changes.
+
+**Fix.** `web_feet_fn_from_windio_structure` and
+`cap_side_windows_fn_from_windio_structure` interpolate the arc to z and place
+it on the section at z. The same check gives 0.09 mm at most. **Fixed** (K9).
+
+## BG-045
+
+**Symptom.** IEA 15 at `h = 1` m: the webs start at z = 12.0 m and end at
+110.0 m in the mesh; the file starts them at 11.939 m and ends them at
+109.837 m.
+
+**Evidence.** `forced_stations()` was empty for the blade; the web nodes'
+z-range was the first and last mesh station inside the web's window.
+
+**Root cause.** Two things. The ends of a partial-span web were not forced
+stations. And a span window compared z to 1e-12 while stations are keyed at
+`round(z, 9)`, so a window end added as a station fell outside its own window
+after rounding (by 2e-10 here).
+
+**Fix.** `forced_stations()` includes the wall-region graph's web window ends,
+and span windows include their ends to the station key resolution (1e-9).
+**Fixed** (K9).
+
+## BG-050
+
+**Symptom.** The NREL tip `h/c = 5%` mesh was not a structured conformal sheet:
+73 `step_patch` strips (440 quads) and 18 `fan` quads that left open loops and
+T-junctions, even when `transition_band_failures` was empty.
+
+**Evidence.** `strips.csv` / element constructors on
+`examples/blade/15_shell_mesh/figures/nrel_5mw` after the equal-taper work;
+`te_pr` alone ran from 13 to 39 edges between stations.
+
+**Root cause.** `region_counts` gave every station its own even-edge count, then
+`loft_mapped_strips` invented a `step_patch` or a `fan` to join the two
+polylines. The shared curve was meshed twice.
+
+**Fix.** One edge count per region between topology events: the largest even
+count any station in that contiguous run asks for; every station in the block
+takes that count and is resampled. The product loft fills equal counts with
+`_ruled_quads` and no longer calls `_step_quads`. A bay whose regions all match
+is not an event, so it does not grow a mid-span row.
+
+**Verification.** `test_a_long_step_shares_the_taper`,
+`test_a_mild_shell_bay_is_ruled`, `test_a_block_takes_the_finer_station_count`,
+`test_an_oversized_edge_takes_the_block_count`. NREL and DOE RM1 meshes:
+constructors are `ruled`, `midspan_split`, and a collapsed `fan` only where a
+region appears or ends; no `step_patch`. **Fixed.**
+
+## BG-051
+
+**Symptom.** After BG-050, the NREL mesh still failed the transition-band check:
+collapse fans at `bay_su_0`, `bay_pr_0` and `cap_pr` had corners of a few
+degrees when the long side kept the block's fine count.
+
+**Evidence.** Local loft of the four NREL collapse bays; a 0.05 m arc over a
+0.07 m bay at 15 nodes had fan min angles about 4°.
+
+**Root cause.** The block took the max ask for the whole life of a skin region.
+A terminal pinch of a few centimetres cannot carry that many edges through the
+3-quad fan split and still keep every corner ≥ 20° and areas within 2× of the
+median.
+
+**Fix.** `_fan_edges(length, bay)` caps a skin run that opens or closes to the
+most even edges the collapsed arc can carry. Regions that never open or close
+(for example `te_pr`) keep the true max, including edges below `h/2`.
+
+**Verification.** `test_a_closing_run_keeps_the_fan_budget`. NREL collapse
+probe: `te` 5→1, `bay_su_0` / `bay_pr_0` / `cap_pr` 3↔1, all min angles ≥ 20°
+and area/median in [0.5, 2]. Full NREL and RM1: 0 quads under 20°. **Fixed.**
+
+## BG-052
+
+**Symptom.** With the fan budget in place, NREL still reported nine bad collapse
+quads: two corners at 0° and one healthy-angle quad per fan for `bay_su_0`,
+`bay_pr_0` and `cap_pr`.
+
+**Evidence.** Constructors `{'ruled': 10060, 'midspan_split': 54, 'fan': 5}`;
+the healthy angles (55.12, 53.81, 46.46) matched an unprojected 3-node fan, so
+the node count was already legal.
+
+**Root cause.** `_band_seams` projected every spanwise mid with `at_end=True`
+(nearest station key). On a 4–5 cm / 3-node pinch the two mids snapped onto
+corners and two of the three fan quads folded flat; the area median went to ~0
+and the remaining healthy quad failed the 2× area test.
+
+**Fix.** A three-node skin collapse (not the trailing edge) keeps its seam on
+the midline (`at_end=False`). The trailing edge still snaps to the key so the
+tip ring does not gain a duplicate node in the middle of the flatback. The fan
+centroid stays unprojected (`section=None`).
+
+**Verification.** Local projected-seam probe of the four NREL collapses; full
+NREL and RM1 remesh with empty `transition_band_failures`. **Fixed.**
+
+## BG-053
+
+**Symptom.** `test_a_closing_flatback_leaves_a_legal_trailing_face` failed with
+one T-junction: station node 189 on tip edge 158–180 by 2.22e-16, and open tip
+loops at the tip station.
+
+**Evidence.** Tip triangle `(180, 158, 189)` after weld; corners had been
+written as new `interior` nodes 2.22e-16 from the station nodes until a coarse
+key was added.
+
+**Root cause.** Exact `_point_key` missed tip corners by 1 ulp, so the tip ring
+was not welded to the sheet. After a 1e-8 coarse weld fixed the corners, the
+straight three-node TE still put the middle station node on the chord of a tip
+triangle; splitting that triangle left a zero-area sibling that kept the full
+chord as an edge.
+
+**Fix.** `_weld_triangles` falls back to `round(coord, 8)` against nodes already
+in the mesh. `_split_crossed_triangles` then drops any tip or rib triangle
+whose area is ≤ 1e-12 after the split.
+
+**Verification.** `test_a_closing_flatback_leaves_a_legal_trailing_face`;
+`mesh.junctions == ()` and every loop `is_root` on that fixture; NREL and RM1
+meshes have no T-junction. Off-root open loops on those blades were a separate
+defect (BG-049), now fixed. **Fixed.**
+
+## BG-054
+
+**Symptom.** Example 15 remesh of NREL crashed before any figure was written:
+`TypeError: float() argument must be a string or a real number, not 'dict'` in
+`_window_key`.
+
+**Evidence.** Traceback in `_shape_keys` → `_window_key` while placing the first
+stations of the NREL blade loaded through `cap_side_windows_fn_from_windio_structure`.
+
+**Root cause.** That reader returns `{"suction": (lo, hi), "pressure": (lo, hi)}`.
+`_window_key` passed the dict straight to `np.asarray(..., float)`.
+
+**Fix.** When the raw window is a `Mapping`, flatten the sorted sides' `(lo, hi)`
+pairs into the hashable tuple; numeric tables stay on the array path.
+
+**Verification.** NREL and DOE RM1 remesh through example 15 complete; tables,
+span/tip PNGs and VTK written under `figures/nrel_5mw` and `figures/rm1`.
+**Fixed.**
+
+## BG-046
+
+**Symptom.** After edges and corners became structured arrays, writing mesh
+tables and the trailing-face failure query crashed.
+
+**Evidence.** `tests/test_shell_layers.py::test_mesh_tables_and_vtk_carry_the_record`
+raised `TypeError: sequence item 0: expected str instance, int found` in the
+edge CSV. `test_a_closing_flatback_leaves_a_legal_trailing_face` raised
+`ValueError: The truth value of an array with more than one element is ambiguous`
+on `diagonal_min`.
+
+**Root cause.** Edge element ids were joined with `" ".join(_edge_users(edge))`
+without `str`. `diagonal_mins` returned an ndarray, and
+`getattr(..., ()) or ()` / `if mesh.diagonal_min` treated that array as a
+boolean.
+
+**Fix.** Join with `str(i)`. Read diagonal and name columns with an explicit
+`len(...)` check. `tests/test_shell_layers.py` passes. **Fixed**.
+
+## BG-047
+
+**Symptom.** NREL `shell_mesh(geo, 21)` raised
+`element of 'te' has 3 nodes; skin and webs are quads` while building strips.
+
+**Evidence.** The failure was inside `add()` on a skin/web face from the ruled
+strip path. Event bays and a loft-only forced path still hit illegal faces when
+a bay mixed kept quads with bowties or collapsed corners.
+
+**Root cause.** The ruled index emitter welded polylines and emitted every
+kept cell, including bowties split into triangles that then failed the skin/web
+quad rule. A bay that is not a clean run of four-corner quads must stay on
+`loft_mapped_strips`.
+
+**Fix.** `_plain_ruled` accepts a bay only when every strip has equal length at
+least 2 and every quad is kept with no bowtie; otherwise the bay uses the face
+loft. Default-h NREL mesh rebuilds (83 198 nodes, 83 051 quads). **Fixed**.
+
+## BG-048
+
+**Symptom.** `test_an_explicit_size_or_count_leaves_the_chord_default_off`
+asserted `counted.stations == mesh_stations(...)` and failed because the mesh
+held a list.
+
+**Evidence.** `ShellMesh.stations` was built as a list so assemble would not
+copy tuples twice; `mesh_stations` returns a tuple.
+
+**Root cause.** List/tuple inequality under `==`.
+
+**Fix.** Store `stations=tuple(...)`. The explicit-size test passes. **Fixed**.
+
+## BG-049
+
+**Symptom.** NREL 5 MW default-h shell mesh (`examples/blade/15_shell_mesh`)
+shows a trailing-edge defect in the span figure: open edges off the root along
+the suction TE and pressure LE.
+
+**Evidence.** Published dump and a fresh `shell_mesh(geo)`: 94 open edges off
+the root — 46 spanwise on `te_su` for z ≈ 29.1–36.7 m, 46 on `le_pr`, plus one
+each on `cap_su_2` / `cap_pr`. `summary.txt` reported non-root open loops without
+region or z. Tip `te_su` / `te_pr` quads were fine. Probe stations z ≈ 28–38
+reproduced the spanwise opens. Align / loft-only / walls-on bisects on the probe
+left the open count unchanged. Sample endpoints: site-pack lerp from z ≈ 29.04
+(zero-length `cap_su_2`) to z ≈ 36.93 (finite `cap_su_2`) omitted the mid panel,
+so `cap_su_1` ended at `web_1` while `te_su` started at `cap_hi` (gap grew to
+~50 mm). The first open edge's rootward node sat on `cap_su_1`, `te_su`, and
+`Web_aft`.
+
+**Root cause.** Bay lerp kept only left-site region names. A skin panel collapsed
+at the rootward site never reappeared mid-bay even after the keys separated, so
+adjacent TE/LE strips did not share a station node (use 1 on the forward
+spanwise edge). Health dumps counted open loops without region or z-range.
+
+**Fix.** After sampling (and again after place/lerp/count), pin each skin
+region's start to the previous live region's end on that side when they share a
+station key or when an omitted zero-length panel sits between them; snap web
+feet back onto the updated skin wall
+(`_share_adjacent_skin_ends` in `map.py`). `summary.txt` / `off_root_open_edges`
+report off-root opens by region, kind, and z-range.
+
+**Verification.** NREL probe: shared skin endpoints exact, no spanwise opens off
+the free ends. Full NREL default-h and RM1: `off_root_open_edges == ()`, no
+non-root loops, empty junctions, node/quad counts ~84k. Example 15 NREL span
+figure regenerated. `test_nrel_te_cap_seam_shares_endpoints_on_probe_stations`.
+**Fixed.**
+
+## BG-055
+
+**Symptom.** `Airfoil.naca5("23012")` has a maximum camber of 0.0017 at
+$x = 0.11$. Abbott and von Doenhoff's NACA 23012 has 0.0184 at $x = 0.15$.
+
+**Evidence.** Found while deriving [R2](../../r/R2_aerofoils.md), Section 3.3.
+`examples/blade/17_aerofoil_construction` check 5 prints both mean lines and
+Figure R2.1 overlays them. Codes 21012 to 25012 peak at 0.0002 to 0.0053, at
+$x = 0.02$ to 0.17. The thickness is correct (`max_thickness` 0.12).
+
+**Root cause.** `naca_five_digit_vertices` takes the middle digits $PQ$ together as
+the join, $r = PQ/200$ (0.15 for 23012), where the standard reads $p = P/20$ as the
+position of maximum camber and finds the join $r$ from (R2.12) (0.2025). It then
+reads $k_1$ and an extra multiplier from `_NACA5_RMK1`, whose rows do not match the
+published $(p, r, k_1)$ table (only the first $k_1$, 361.4, agrees). The existing
+test checks only that the upper surface exceeds 0.02, which the thickness alone
+satisfies.
+
+**Fix.** `naca_five_digit_vertices` reads $P$ and $Q$ from the middle digits,
+takes $(r, k_1)$ for $p = P/20$ from the published table (`_NACA5_NORMAL`; between
+rows $r$ from (R2.12) and $k_1$ interpolated in log space), scales $k_1$ by
+$C_{l,i}/0.3$ with no other multiplier, sends $Q = 1$ to the reflex branch, and
+refuses $P$ outside 1 to 5 or $Q$ other than 0 or 1.
+
+**Verification.** `tests/test_naca_mean_lines.py`: the vertex mid-points equal
+(R2.11) to $10^{-15}$ for $P = 1$ to 5 and $L = 1, 2, 4$; NACA 23012 peaks at 0.0184
+at $x = 0.15$; 23112 equals the reflex branch and returns to the chord at the TE.
+Example 17 check 5 now asserts the 23012 camber. Golden numbers unchanged (no golden
+blade uses a 5-digit code). **Fixed.**
+
+## BG-056
+
+**Symptom.** `Airfoil.naca6(64, 18)` has a maximum camber of 0.0166, 1.5 times
+that of the NACA 64₁-212 it is scaled from; `naca6(63, 21)` has 0.031.
+
+**Evidence.** [R2](../../r/R2_aerofoils.md), Section 3.4 and (R2.13).
+
+**Root cause.** `naca_six_series_vertices` multiplies every ordinate of the
+reference section by $t/t_{\mathrm{ref}}$, so the camber scales with the thickness,
+and $t_{\mathrm{ref}}$ is $\max y - \min y$ rather than the largest thickness, which
+leaves the result about $3.5\times10^{-4}$ thinner than asked. The name
+`NACA 64-18` does not say which camber it carries.
+
+**Fix.** `naca_six_series_vertices` splits the reference into its vertical mid-line
+and thickness on a cosine grid (`six_series_camber_thickness`), scales only the
+thickness to $t$ with $t_{\mathrm{ref}} = \max\delta_{\mathrm{ref}}$, and keeps the
+reference camber; the spanwise path's design-lift digit now scales the mid-line.
+`Airfoil.naca6` names the section after the camber it carries (`naca6(64, 18)` is
+`NACA 64-218`).
+
+**Verification.** `tests/test_naca_mean_lines.py`: for both families and $t$ = 12,
+18 and 24 % the mid-line equals the reference's to $2\times10^{-4}$ and the thickness
+is $t$ to $10^{-3}$ relative. **Fixed.**
+
+## BG-057
+
+**Symptom.** In a smoothstep morph between a closed section and a flatback of gap
+$\Delta$, the last point of the blended section has gap $w\Delta$ while the blend
+puts its neighbours at about $S(w)\Delta$, $S(w) = w^2(3-2w)$: a step of
+$(w - S(w))\Delta$, $0.09\Delta$ at $w = 0.25$.
+
+**Evidence.** [R3](../../r/R3_span_laws.md), Section 3.9 and Limit 3. Circle to NACA
+2418 with $\Delta = 0.03$ at $w = 0.25$: gaps 0.0378, 0.0213 and 0.0075 at the
+last three samples, against $S(0.25)\Delta = 0.0047$ for the blend at $x = 1$.
+
+**Root cause.** `_morph_surfaces` and `_morph_surfaces_many` reset the TE gap with
+the span weight $w$ (R3.18) after every rule, including the smoothstep rule, which
+blends the rest of the section with $S(w)$.
+
+**Fix.** `_morph_surfaces` and `_morph_surfaces_many` reset the gap with the weight
+the rule used, $S(w)$ for smoothstep and $w$ otherwise (R3.18). Station sections are
+unchanged ($S = w$ at 0 and 1).
+
+**Verification.** `tests/test_naca_mean_lines.py`: circle to a flatback of gap 0.03
+gives a TE gap of $S(w)\,0.03$ at $w$ = 0.25, 0.5 and 0.75, and the vectorised morph
+equals the scalar one to $10^{-14}$. Golden numbers unchanged. **Fixed.**
+
+## BG-058
+
+**Symptom.** A `SectionLayout` with `web_stations_m=(0.3, 0.6)` on a 1 m chord puts
+the webs at 0.3 and 0.6 m with a 4 mm skin, and at 0.12 and 0.24 m with a 1 mm skin.
+A `fixed_band` cap of half-width 0.1 m is 0.2 m wide with a 4 mm skin and 0.08 m
+wide with a 1 mm skin.
+
+**Evidence.** Found while deriving [R8](../../r/R8_loft_members.md), (R8.3).
+`examples/blade/19_loft_checks` check 2 prints the web case.
+
+**Root cause.** `BladeGeometry.section_at` builds a section whose skin, web or cap
+is thinner than the manufacturing minimum (2.5, 4 and 5 mm) $k$ times larger and
+divides the result by $k$ (R8.3). It multiplies the chord, the thicknesses, the web
+offsets and the two-foot web axes by $k$, but passes the layout's own metre-valued
+fields (`web_stations_m`, `CapPlacementRule.half_width`) unscaled, so after the
+division they are $1/k$ of their value. Catalogue layouts and chord-fraction fields
+are not affected.
+
+**Fix (#124).** `section_at` passes the layout through `_scale_layout_metres`, which
+multiplies `web_stations_m`, `web_axes_m` and a cap half-width by $k$. Example 19
+check 2 now finds the webs at 0.300 and 0.600 m at $k = 2.5$;
+`tests/blade/test_r8_fixes.py` covers the stations and every scaled field.
+## BG-059
+
+**Symptom.** With `cap_edge_reference="outer"`, a cap edge given at chord fraction
+$f$ on the pressure surface of a NACA 4406 ($c$ = 2 m, inset 30 mm) lands at 0.20106
+for $f = 0.2$; moving the outer point 30 mm along the inward normal gives 0.19894.
+The suction side agrees to $3\times10^{-5}$.
+
+**Evidence.** Found while deriving [R8](../../r/R8_loft_members.md), (R8.7).
+`examples/blade/19_loft_checks` check 5.
+
+**Root cause.** `_outer_fraction_to_midplane` orients the normal so that it points
+towards the mid-chord point $(c/2, 0)$. Where the pressure surface lies above the
+chord line, as on thin cambered sections, that point is outside the section and
+the normal points outward.
+
+**Fix (#124).** The normal is the left normal of the surface traversed from the leading
+edge, negated on the suction side. Both sides now agree with the inward normal to
+$3\times10^{-5}$ (example 19 check 5; `tests/blade/test_r8_fixes.py`).
+## BG-060
+
+**Symptom.** `offset_rings(rings, 0.002)` on a unit NACA 4406 moves 58 of 298
+vertices outward, on the pressure side between $x = 0.1$ and 0.25 and aft of 0.83;
+NACA 6409 moves 57. NACA 0012 and 4412 move none.
+
+**Evidence.** Found while deriving [R8](../../r/R8_loft_members.md), (R8.17).
+`examples/blade/19_loft_checks` check 9 and Figure R8.1.
+
+**Root cause.** The function orients each vertex normal by the sign of its dot
+product with the vector from the vertex to the mean of the vertices. On a thin
+cambered section the mean lies above parts of the pressure surface, where that
+vector points out of the section.
+
+**Scope.** `offset_rings` is called only by `mesh.shell._stacked_shell`, which the
+shell mesher does not yet use in place of the section midline (see
+`tests/test_span_arrays.py`). No current output is affected.
+
+**Fix (#124).** One sign per ring from its signed area. No vertex moves outward on
+NACA 0012, 4412, 4406 or 6409 in either winding (example 19 check 9;
+`tests/blade/test_r8_fixes.py`).
+## BG-061
+
+**Symptom.** The comment in `_tilted_feet` says a positive tilt walks the suction
+foot toward the trailing edge. For a web at $f = 0.3$ tilted $+10^\circ$ on NACA
+0018 the feet are 0.2841 (suction) and 0.3159 (pressure): the suction foot moves
+toward the leading edge and the pressure foot toward the trailing edge.
+
+**Evidence.** Found while deriving [R8](../../r/R8_loft_members.md), (R8.4).
+`examples/blade/19_loft_checks` check 3; `tests/test_web_tilt.py` measures the
+angle from the suction end down, which agrees with the code.
+
+**Root cause.** Documentation only: the code and its test agree; the comment, and
+the `web_tilt_deg` docstring's "toward the trailing edge", do not say which end.
+
+**Fix (#124).** The comment and the `web_tilt_deg` docstring now say a positive tilt walks the suction foot toward the
+leading edge and the pressure foot toward the trailing edge.
+
+## BG-062
+
+**Symptom.** `section_at(z).shell_graph()` raises `ValueError: zero-size array to
+reduction operation maximum` for z in about [3.050, 3.0507) on a two-station
+NACA 0018 blade, `3C-F-LE-4R`, root chord 1 m, taper 0.7, length 4 m, caps 8 mm:
+the last 0.7 mm before its aft web leaves the section.
+
+**Evidence.** The cut there has two `cap` walls with no points. `section_at(3.05)`
+itself succeeds; `_mid_surface` in `blade/shell_graph_build.py` takes the max over
+every wall. Found by the partition mesher, which samples the section just inside a
+web's end to reach its end station (decision 0018).
+
+**Root cause.** In that window the cap window of the dying web has closed and the
+cap strip has an empty midline, but `loft_cut` still made a `SectionWall` of it.
+
+**Fix.** `loft_cut` skips a strip with fewer than two midline points: a closed cap
+is not a wall. `tests/test_shell_graph.py::test_a_closed_cap_window_is_not_a_wall_bg062`.
+The partition mesher keeps skipping any failing sample near a web end. **Fixed.**
+
+## BG-063
+
+**Symptom.** `run_mesh_health` on a clean ruled mesh of a 2D-F NACA 2418 blade
+(`examples/blade/21_mesh_refinement`, $h = 0.08$ m) reports 347
+`sheet_intersection` hits between `te_su` and `te_pr`, a `fail`-severity code. An
+exact segment–triangle test on every reported pair finds no crossing. On the
+partition mesh of the same blade the detector reports nothing, because it never
+runs.
+
+**Evidence.** Found while writing [V3](../../v/V3_mesh_convergence.md), Section 3.3;
+`examples/blade/21_mesh_refinement` check 5 tests every hit exactly.
+
+**Root cause.** `detect_sheet_intersection` calls two triangles crossing when each
+straddles the other's plane. That is necessary for a crossing, not sufficient:
+two nearly parallel sheets meeting at a ridge pass it everywhere near the ridge.
+Pairs of quads that share one node are not skipped (only those sharing an edge
+are). Its default `region_pairs` names the ruled mesher's regions (`te_su`,
+`te_pr`); partition meshes name regions after the cut's partitions
+(`skin_suction_surface:trailing_edge`), so no pair is found.
+
+**Fix.** Two quads now cross only when an edge of one of their triangles pierces
+the interior of a triangle of the other (Möller–Trumbore with strict bounds), so a
+touch at a shared node or edge is not a crossing. With no `region_pairs` the
+detector pairs every suction trailing-edge sheet with every pressure one, read
+from the element's partition (`skin_suction_surface:trailing_edge`, any partition
+with `trailing_edge` and a side in its name) or, on a mesh without partitions, from
+the region names `te_su` and `te_pr`; so it runs on both meshers. A bounding box
+screen in all three axes replaces the span bins. On the blade of
+`examples/blade/21_mesh_refinement` at $h = 0.08$ m it reports no hit on either
+mesher, and a pressure node pushed through the suction sheet is found.
+`tests/test_mesh_fidelity_bg063_065.py::test_clean_meshes_have_no_sheet_crossing_or_te_fold_bg063_bg064`,
+`::test_sheet_intersection_runs_on_partition_names_and_finds_a_real_crossing_bg063`. **Fixed.**
+
+## BG-064
+
+**Symptom.** `run_mesh_health` reports a `mid_surface_fold` on every span bay of
+the trailing-edge ridge of a sharp-trailing-edge blade: 76 hits at $h = 0.08$ m on
+both meshers of `examples/blade/21_mesh_refinement`, dihedral 156.4° to 156.7°.
+
+**Evidence.** Found while writing [V3](../../v/V3_mesh_convergence.md), Section 3.3;
+`examples/blade/21_mesh_refinement` check 5 asserts that every hit is on a
+trailing-edge partition.
+
+**Root cause.** `detect_mid_surface_fold` flags every skin–skin edge whose dihedral
+exceeds 45°. The ridge where the suction and pressure skins meet at a sharp
+trailing edge is such an edge by construction, at about $180° - \beta$ for a wedge
+angle $\beta$. It is a corner of the geometry, not a seam that should be smooth.
+
+**Fix.** An edge between a suction-side and a pressure-side trailing-edge element
+(by partition or region name, as for BG-063) is the trailing-edge ridge and is
+skipped: it is a corner of the geometry. That the two sheets meet there is
+`ridge_mismatch`'s check and that they do not cross is `sheet_intersection`'s. A
+fold anywhere else, including where a trailing-edge partition meets a cap, is still
+flagged. `tests/test_mesh_fidelity_bg063_065.py::test_a_fold_off_the_trailing_edge_ridge_is_still_flagged_bg064`.
+**Fixed.**
+
+## BG-065
+
+**Symptom.** On the ruled-strip mesh (`shell_mesh(geo)` with no size, or any mesh
+sized by `n_span`, `h_over_c`, `region_h` or `refine`), skin nodes at a station lie
+off the skin mid ring of the cut. On the 2D-F NACA 2418 blade of
+`examples/blade/21_mesh_refinement` (root chord 1.5 m) the root nose nodes are up to
+1.74 mm inside the ring, and nodes aft of mid-chord 0.1 to 0.2 mm. The largest
+chord-to-arc height is $1.31\varepsilon$ against the $\varepsilon$ of (R9.4), and it
+is the same at $h$ = 0.12, 0.08, 0.05 and 0.03 m; the skin flux stalls at
+$-3.5\times10^{-3}$ of twice the enclosed volume. The partition mesher on the same
+blade has its nodes on the ring to $3\times10^{-17}$ m, a height of at most
+$\varepsilon$ that falls with $h$, and a flux error that falls to
+$-8.3\times10^{-4}$.
+
+**Evidence.** Found while writing [V3](../../v/V3_mesh_convergence.md), Section 3.2;
+Figure V3.1; `examples/blade/21_mesh_refinement` check 3 prints both meshers'
+numbers.
+
+**Root cause.** The ruled mesher samples each skin region at `n_chord` nodes
+(`sample_region_polylines`), carries those polylines to the other stations, and
+then sizes and re-arcs that coarse polyline (`region_counts`, `_resample_counts`
+in `mesh/shell/section_blend.py`). A sized node therefore sits on a chord of the
+nine-node polyline, inside the ring by up to that chord's sagitta, whatever $h$ is;
+and the sagitta edge of `region_counts` measured the curvature of those chords, not
+of the ring, so the nose was sized too coarsely.
+
+**Fix.** Before sizing, each skin region is replaced by the station's own mid ring
+between its end keys (`_ring_walks`), so `region_counts` sees the ring's length and
+curvature; the curvature is now the tangent turn over $0.02c$ of arc
+(`sizing.window_kappa`, moved from the partition mesher, which uses the same rule).
+After re-arcing, each interior node is moved to the ring point at the same arc
+fraction between the region's ends (`_snap_skin_to_ring`); the ends, shared with the
+neighbours, are kept. On the blade above the station nodes are on the ring to
+$6\times10^{-14}$ mm and the chord-to-arc height is $0.84\varepsilon$ at every $h$
+(the nose is sized by the sagitta edge down to $h = 0.03$ m).
+`tests/test_mesh_fidelity_bg063_065.py::test_ruled_station_nodes_are_on_the_mid_ring_bg065`. **Fixed.**
+
+## BG-066
+
+**Symptom.** A web given a span window through `geo.region_graph` (a `WebMember`
+with `z0`, `z1`) is meshed root to tip by the partition mesher, which since #113 is
+what `shell_mesh(geo, h=...)` returns. On a 6 m two-web blade (NACA 0024 to 0018,
+`2D-F-LC-0R`, chord 1.0 to 0.6 m, pitch axis 0.3) with `web_1` windowed to
+1.0–4.0 m, `shell_mesh(geo, h=0.25, method="partition")` meshes `shear_web_1` from
+0.0 to 6.0 m. Nothing warns, and the mesh passes `check_shell_mesh`, so a caller
+gets a different structure from the one it described. The ruled mesher starts the
+web at 1.0 m on the same blade but ends it at 5.75 m, not 4.0 m, with two elements
+per bay from 4.0 m on. A blade whose window ends fall on forced stations (the
+consumer case below: 1.0–8.0 m on a 12 m blade) ends correctly on the ruled mesh.
+
+**Evidence.** Found by a parametric shell-model consumer when moving to 0.9.7: its
+partial-span web came back full-span from `method="auto"` (filed as #168, consumer
+gap G22 in the plan). `geo.section_at(z).shell_graph().webs` lists `shear_web_1` at
+z = 0.5, 3.9, 4.1, 5.0 and 5.9 m, so the section itself never drops the web.
+Reproduce: the blade above,
+`geo.region_graph = replace(g, webs=(g.webs[0], replace(g.webs[1], z0=1.0, z1=4.0)))`,
+then compare the z range of `shear_web_1` nodes from both methods.
+
+**Root cause.** Partition mesher: it follows the section (decision 0015), and
+`section_at` does not read `region_graph` web windows. Only the ruled mesher's
+strip templates read them. A caller who gives web positions through
+`web_x_from_pitch` has no other way to say where a web is absent: that law must
+return one value per layout web at every z (`BladeGeometry.__init__` raises
+`layout has 2 webs; got 1 pitch-axis positions`). Only `web_positions` (chord
+fractions, the windIO path) may change its count along the span. Ruled mesher's end
+at 5.75 m: not traced yet.
+
+**Fix.** The section honours the window. `section_at(z)` passes the indices of the
+webs whose `WebMember` window does not cover `z` to `SectionGeometry(absent_webs=)`,
+and layout resolution drops them first, with the reason `"outside_span_window"`,
+before anchoring the rest; the other webs keep their indices and names
+(`shear_web_1` stays `shear_web_1` where `shear_web_0` is absent). A station
+where every web is absent builds no web and no spar cap (family A), as a windIO
+station before its first web does, instead of raising. Both meshers follow the
+section, so on the blade above the partition mesher meshes `shear_web_1` from 1.0
+to 4.0 m; the window ends are forced stations, so the web ends on a mesh line. A
+web dropped by its window changes the cap rule as any dropped web does (a
+two-web box becomes per-web pads). Setting `geo.region_graph` now clears the
+cached sections. Tests: `tests/test_web_span_window.py`. The ruled mesher's end at
+5.75 m is not fixed; that mesher is being retired.
+
+## BG-067
+
+**Symptom.** A shell-mesh element's `layers` and `layer_thicknesses` can come from one
+station while its `eccentricity` (half the cap stack) comes from another. A consumer
+that writes the element's laminate from the stack and its offset from the
+eccentricity then gets an offset that does not belong to that stack. Blade: as in
+BG-066 with both webs full-span and `spar_cap_thickness = 0.030 - 0.004 floor(z / 1.1)`
+(a cap step every 1.1 m, between mesh stations), `h = 0.25`.
+
+- Partition mesher: in the bays where the cap steps, the 40 cap elements carry a
+  0.030 m cap layer and an eccentricity of 0.014 m. That is the average of the two
+  stations' 0.015 and 0.013, not half of 0.030.
+- Ruled mesher: each element is consistent with itself, but all 60 cap quads in step
+  bays take the tip station's stack and eccentricity, although the docstring of
+  `_ruled_station_queries` says a tie stays on the root station. Which station an
+  element belongs to is not exported, so a consumer has to guess it from the
+  geometry.
+
+**Evidence.** Found by the same consumer as BG-066 (filed as #169, consumer gap G23).
+Its tests check that the laminate offset times the thickness equals half the cap
+plies, and on 0.9.7 they failed by 0.25 mm (partition) and 0.5 mm (ruled).
+Reproduce with the blade above: compare `eccentricity[i]` with
+`0.5 * layer_thicknesses[i][0]` on `spar_cap_*` elements (partition), and the cap
+layer with `spar_cap_thickness(z0)` and `(z1)` in step bays (ruled).
+
+**Root cause.** Partition mesher (`mesh/shell/partition_mesh.py`, skin and web rows):
+`layers` and `layer_thicknesses` are the root run `r0`'s, but `thickness` and
+`eccentricity` are the mean of `r0` and `r1` whenever the partition is the same at
+both stations. Ruled mesher (`_ruled_station_queries`, `mesh/shell/orient.py`): a
+ruled quad has two corners on each station, so its centroid is exactly mid-bay, and
+`tip = |zc - z0| > |z1 - zc|` is decided by floating-point rounding, not by the
+documented tie rule.
+
+**Fix.** Every shell field of an element now comes from one station: the bay root
+for a skin or web quad, and the station itself for a rib or tip triangle. The new
+`ShellMesh.owner_z` records that station, and `check_shell_mesh` flags an owning
+station outside the element's bay. The ruled mesher's tie rule keeps a mid-bay quad
+on the root station, as its docstring says (#174). **Fixed.**
+
+## BG-068
+
+**Symptom.** The ruled-strip mesh hardly coarsens as $h$ grows. On the tapered,
+twisted 2D-F NACA 2418 blade of `examples/blade/21_mesh_refinement` (6 m, root chord
+1.5 m), the skin has 40 elements round each bay at $h$ = 0.5 and 0.25 m, against 23
+and 25 on the partition mesher. On a consumer blade (chord 1.0 to 0.5 m) at
+$h$ = 1 m, each trailing-edge panel had 60 to 66 edges and the mesh had 44,120
+elements.
+
+**Evidence.** Kernel issue #175; `CountDecision` records of the consumer mesh: every
+skin region is `edge_from="sagitta"`, and the trailing-edge regions take an edge of
+14 to 16 mm over 0.9 m of arc.
+
+**Root cause.** Since BG-065, `region_counts` sizes each skin region on the station's
+own mid ring. `_sagitta_edge` took the **largest** windowed curvature on the region
+and used its sagitta edge (R9.4) for the whole region. So one sharp spot (the nose,
+or the turn of the mid ring near the trailing edge) set the edge for the whole
+panel, and `_resample_counts` then spaced the nodes evenly. The partition mesher
+grades the same edge along the run (R9.6) and places nodes by the edge measure
+(R9.7), so it never had this problem.
+
+**Fix.** The graded edge and the edge measure move to `blade.topology.sizing`
+(`graded_edge`, `edge_measure`, `GRADING`), and both meshers use them. A ruled skin
+region's count is now its edge measure $W$ rounded up to an even number, and its
+nodes sit at equal steps of $W$ (`section_blend._resample_graded`). Webs and
+`region_h` regions keep the even spacing. Each node is still within the
+$\varepsilon$ budget (the graded edge never exceeds the sagitta edge), and the
+BG-065 test still passes.
+
+On the example blade at $h$ = 0.5 m the skin ring falls from 40 to 26 elements, and
+the mesh from 718 to 450 elements. On the consumer blade at $h$ = 1 m it falls from
+44,120 to 13,988.
+
+The rest of that consumer count is its 210 defining loft stations, which (R9.2)
+made anchors: see BG-069.
+`tests/test_mesh_sizing_bg068.py`. **Fixed.**
+
+## BG-069
+
+**Symptom.** A loft given by many defining stations is meshed with a station at
+every one of them, whatever $h$ is. On the 3 m NACA 2418 linear taper of
+`tests/test_mesh_sizing_bg068.py`, sampled at 31 stations instead of 2 (the same
+loft), the mesh at $h$ = 0.5 m has 31 stations instead of 7. A consumer blade with
+210 defining stations (12 m) kept 210 mesh stations at $h$ = 1 m.
+
+**Evidence.** Kernel issue #175. In that mesh's `station_log`, only four stations
+were root, tip or rib; the other 206 were defining stations with no topology event.
+
+**Root cause.** `_anchor_stations` served two purposes: the section sample, which
+needs every defining station so cuts are placed on the loft as given, and the mesh
+anchors of (R9.2). For the mesh, a defining station where nothing starts or stops
+is only a sample of a smooth loft, but as an anchor it fixed the span spacing at
+the loft's own spacing.
+
+**Fix.** `_anchor_stations(geo, defining=False)` gives the mesh anchors: the root,
+the tip and the topology events (forced stations, ribs, region ends, web drops, key
+crossings). `mesh_stations` and the span grade use it, so both meshers are affected;
+the section sample keeps every defining station. The span sagitta (R9.15) still
+adds a station wherever the leading or trailing edge bows past the budget between
+two mesh stations.
+
+On PCHIP lofts the bow between knots stays under the budget: on a 12 m blade with
+exponential chord and twist laws sampled at 25 and 61 knots, it is 0.52 and 0.087
+of the budget, and the mesh at $h$ = 1 m has the same 16 stations as the linear loft.
+Knots sparse enough to bow past the budget are refused (`UnderSampledSpanLaw`).
+The consumer blade at $h$ = 1 m now has 22 mesh stations and 1,956 elements (from
+44,120 with BG-068 open, and 13,988 with BG-068 fixed).
+`tests/test_mesh_sizing_bg068.py::test_plain_defining_stations_are_not_mesh_anchors_bg069`.
+**Fixed.**
+
+## BG-070
+
+**Symptom.** A blade with a per-web `shear_web_thickness` (one value per layout
+web) and a web span window on `geo.region_graph` raises at every station outside
+the window: `section_at(z)` fails with `web_thickness must be scalar or length 1
+(got 2)`, and so does `shell_mesh`, whose station search cuts the root and the
+tip. On the 6 m two-web test blade with `shear_web_thickness=(0.004, 0.006)` and
+`shear_web_1` windowed to 1.0–4.0 m, `section_at(0.5)` raises.
+
+**Evidence.** Found by the same parametric shell-model consumer as BG-066 when it
+moved to the partition mesher: its partial-span web test (a 12 m blade, the aft
+web windowed to 1.0–8.0 m, per-web thicknesses from the layups) raised on main
+after #173 and passed before it, since before #173 the section never left a web out.
+
+**Root cause.** BG-066 drops an absent web from the layout resolution, but
+`SectionGeometry._assemble` still passed the thickness list for every requested
+web, so the plan saw one live web and two thicknesses. A web dropped by the
+resolution for another reason met the same list.
+
+**Fix.** The per-web thickness follows `resolution.web_indices`: each live web
+takes its own value, so `shear_web_1` keeps 6 mm where `shear_web_0` is absent. A
+scalar thickness is unchanged. Test:
+`tests/test_web_span_window.py::test_a_per_web_thickness_follows_its_web_when_another_is_absent`.
+**Fixed.**
+
+## BG-071
+
+**Symptom.** A blade read from a windIO file by example 08's `load_windio` had its
+twist mirrored: windIO's positive twist turns the leading edge towards the pressure
+side, and the loft turned it towards the suction side. At the IEA 15 MW root
+(15.6 degrees) the section sat 31 degrees from where the file puts it.
+
+**Evidence.** windIO's twist is the kernel's $\theta$ of (R1.3), the number BeamDyn
+and the suite frame contract use. The reader built `BladeGeometry` with the default
+`twist_sense="nose_up"`, which takes a station twist as the nose-up $\tau=-\theta$.
+Example 22's twist check compared the cut's `twist` (the placement $\tau$) with the
+file's value, so the mirror passed it.
+
+**Root cause.** The reader lived in an example (decision 0027) and was never checked
+against the twist convention of R1.
+
+**Fix.** `BladeGeometry.from_windio` builds with `twist_sense="nose_down"`. Example 22
+compares the file's twist with $-\tau$ of the cut. Golden numbers are unchanged (they
+are not built from windIO files). Test:
+`tests/blade/test_windio_blade.py::test_windio_twist_turns_the_leading_edge_to_the_pressure_side`.
+**Fixed.**
+
+## BG-072
+
+**Symptom.** `reference_axis(geo).curvature(z)` on the IEA 15 MW blade read from
+its windIO 2.0 file was a sawtooth: from one windIO grid point to the next it swung
+between about zero and twice the prebend's own curvature (peak 4.0e-3 1/m, where
+the data's second differences peak at 2.5e-3 1/m). The Darboux vector of
+`reference_axis_frames(..., frame="rmf")` had the same teeth.
+
+**Evidence.** Found by a section-analysis consumer (issue #219) that wanted the
+axis curvature for curvature corrections. The prebend law's second derivative
+jumped by up to 3.3e-3 1/m across its knots; the data's own second differences
+change sign once in 48 grid points, and a C2 spline through the same knots is
+smooth (peak 2.7e-3 1/m).
+
+**Root cause.** With `span_interp="auto"` the offsets pass the leave-one-out
+check and were built as `PchipLaw`s. PCHIP is C1 only: its second derivative is
+linear in each bay and jumps at every knot, and the Fritsch–Carlson harmonic-mean
+slopes make the jumps alternate. `ReferenceAxis` takes the curvature from that
+second derivative, so the curve inherited the jumps. The docstring of
+`ReferenceAxis.derivative` said the second derivative may jump; nothing read it.
+
+**Fix.** The offsets are built as `CubicSplineLaw`, the not-a-knot C2 cubic spline
+through the same knots (decision 0034); the other span laws keep PCHIP. On the
+IEA 15 MW the axis moves by at most 0.28 mm and the curvature jumps fall to
+round-off. Tests: `tests/blade/test_axis_spline.py`
+(`test_windio_style_offsets_build_spline_laws_and_the_curvature_is_continuous`
+fails without the fix; the spline is checked against SciPy's not-a-knot spline).
+
+## BG-080
+
+**Symptom.** On a windIO 2 blade whose arcs include the trailing-edge base, webs and
+caps read by `BladeGeometry.from_windio` land off their planes wherever the trailing
+edge is open. The error is the base length times $(s-0.5)$, so it is largest near the
+trailing edge: on the IEA 22 MW blade at 80 % flatback the suction foot of the first
+web sits at arc 0.316 where the web plane crosses the skin at 0.404, 0.3 m to 1.0 m
+along the surface.
+
+**Evidence.** windIO 2 measures `nd_arc` from the mid-point of the trailing edge on
+an open section, so the base halves count. The IEA 22 MW file follows it: its anchor
+widths divided by the arc length agree with the length with the base to 0.1 % to
+0.6 %, and with the surface-only length 12 % to 14 % off. The IEA 15 MW and 10 MW files
+measure the surface only (their widths fit that length). Placing the IEA 22 MW webs
+with the base counted puts the feet on the web planes to 0.002.
+
+**Root cause.** `windio_arc.section_arc_loop` had one convention: surface only, with
+a listed base segment given zero length. Decision 0027 did not name the windIO 2 rule
+for an open trailing edge.
+
+**Fix.** Two conventions, `arc_convention="surface"` or `"with_base"`, on every
+windIO arc helper, `windio_layer_extents`, the region graph and
+`BladeGeometry.from_windio`. The reader's default `"auto"` takes the convention the
+file's anchor widths fit (`detect_arc_convention`), and falls back to `"surface"`,
+saying so, where the file gives no evidence (no widths, or no open trailing edge).
+`windio_import_report` records the convention and how it was chosen, with each
+aerofoil's point order, x range and trailing edge (decision 0033, rule 2). Files that
+measure the surface only build as before. Test:
+`tests/blade/test_windio_arc_convention.py::test_web_feet_land_where_a_with_base_file_means_them_bg080`.
+**Fixed.**
+## BG-081
+
+**Symptom.** On a `trailing_edge="medial"` section whose blunt face is taller than
+one skin but lower than the two together, the shell is stiffer than the exact solid:
+on a NACA 2424 with a 40 mm face at 2 m chord, 20 mm to 30 mm skins gave +1.8 % to
++2.5 % edgewise EI and up to +0.9 % EA, where the pinch was within 0.1 %.
+
+**Evidence.** The TE5 V check (thin-wall moments of the shell graph against the
+outer mould line minus its inward offset). Below 16 mm (a closure) and in sharp
+sections the medial shell is within 0.1 %.
+
+**Root cause.** Decision 0030 point 5 made the face a bond as soon as the two stacks
+meet before it (`H_F <= D_F`). The skins' mid ring still had an aft segment there:
+the suction skin run kept it, ending at the pressure-side ring corner, and the bond
+was added from that corner as well, so the face was counted twice.
+
+**Fix.** Decision 0030, amendment 2: the margin (R6.20) is `H_F - D_F / 2`, so a
+face stays a closure until the mid ring pinches to a vertex. Now within 0.1 % up to
+25 mm and within 0.8 % at the changeover. Test:
+`tests/blade/test_trailing_edge_v_check.py::test_a_blunt_face_taller_than_one_skin_is_a_closure_and_matches_the_solid_bg081`.
+**Fixed.**
+
+## BG-082
+
+**Symptom.** The trailing-edge area in CSG mesh figures shows smeared / noisy quadtree rendering on stations between the cylindrical root and the sharp/truncated TE. On IEA 3.4 MW, stations 02-04 (z = 4.2 m, 8.4 m, 12.6 m) show jagged TE walls and property occupancy artifacts in `csg_mesh/*.png`, while station 01 (cylinder) and stations 06+ (clean two-vertex truncation) render cleanly. The mid-surface nodes (`mid-surface nodes (h)` panel) show irregular spacing near the TE on affected stations.
+
+**Evidence.** Regenerated figures for v0.9.8 (implicit-geometry-kernel#213, parent repo PR). Affected blades: IEA 3.4 MW, IEA 10 MW, IEA 15 MW, IEA 22 MW in the transition from cylindrical root (0-2% span) to airfoil sections with truncated or sharp TE. Symptom visible in `examples/blade/08_published_blades/figures/<blade>/csg_mesh/02.png` through `04.png`.
+
+**Root cause.** The `te_blunt` hysteresis logic in `blade.topology.map_walk.te_blunt_flags_for_cuts()` fails to converge cleanly in the transition zone. Four TE types exist in the kernel:
+1. **Cylindrical** - root cylinder, circular cross-section, no TE (z/L < 0.02 typically)
+2. **Blunt** - open TE with no vertex (skin walls separated by finite gap)
+3. **Truncated** - two-vertex TE (upper and lower TE corners distinct)
+4. **Sharp** - single-vertex TE (upper and lower corners coincide)
+
+The threshold `te_blunt_eps()` uses `2 t + 0.005 c` to decide blunt vs. sharp, but in the transition zone the opening crosses this threshold over several stations. The hysteresis (`hold_te_blunt`) keeps stations blunt once entered, but the underlying geometry oscillates between representations as the airfoil shape evolves from cylinder to foil. This causes:
+- Inconsistent loop partition topology between adjacent stations
+- Quadtree sampling artifacts where the SDF changes representation
+- Noisy wall occupancy and property CSG rendering
+
+**Fix.** Not yet traced. Likely requires:
+1. Smoother transition in `te_blunt_eps()` threshold function
+2. Earlier lock-in to blunt representation in the root transition zone
+3. Or: explicit handling of the cylindrical -> airfoil transition as a special case
+
+Workaround: None. Figures show the artifact but underlying geometry is usable for analysis.
+
+**Status.** Open. Logged 2026-12-07 during v0.9.8 figure regeneration.
+
+**Design requirement.** The TE taxonomy must be robust for both:
+1. **Parametric blade concepts** - user-defined planforms in optimization schemes, where chord, thickness, TE width and pitch axis may take arbitrary values (including unphysical combinations). The kernel must not crash, fold or produce artifacts for any parameter combination.
+2. **Reference geometries** - windIO blades whose airfoil families have native TE types (NACA 4-digit = sharp, NACA 6-digit = rounded, thick-root cylinders = blunt, truncated TE foils = two-vertex). The kernel must faithfully represent the source TE without imposing artificial truncation or vertex count.
+
+The current `te_blunt_eps` threshold and hysteresis logic was tuned for reference blades and fails in the cylindrical -> airfoil transition zone. A robust solution must handle both cases.
+
+
+## BG-083
+
+**Symptom.** Spar caps in reference blades (windIO files) often have thickness that varies both along the span $z$ (tapered caps) and along the contour $s$ (thicker in the middle, thinner at edges). The current `windio_layer_extents()` reader only supports thickness that varies with $z$ via `SpanLaw`, not the full $(t, z)$ variation that `ThicknessField` supports. On IEA 15 MW, IEA 22 MW and NREL 5 MW, the spar cap thickness is given as a table over both nondimensional arc position and span, but the reader collapses this to $z$-only variation.
+
+**Evidence.** windIO `structure.layers[]` entries for spar caps have `thickness` as a 2D table: `grid` and `values` where values may be a 2D array over `[nd_arc, span]`. Example: IEA 15 MW spar cap layers have thickness defined at multiple arc positions within the cap window, not a single value per span station. Current reader in `blade/windio_layers.py` line ~85:
+```python
+def _law(z: list[float], v: list[float]):
+    return float(v[0]) if np.allclose(v, v[0], rtol=0.0, atol=1e-12) else TableLaw(z, v)
+```
+This collapses the 2D table to 1D by taking the first arc position's values.
+
+**Root cause.** `windio_layer_extents()` was built for the simple case where each layer has uniform thickness across its $t$-window at each $z$ station. The `LayerExtent` class supports `ThicknessField` (full $(t, z)$ variation) but the windIO reader never creates them. Decision 0028 (layer extents) documented this as "geometry only" but did not address the full windIO thickness ontology.
+
+**Fix.** Not yet traced. Requires:
+1. Parse windIO 2D thickness tables into a `ThicknessField` subclass (e.g., `BilinearTableField(t_grid, z_grid, values_2d)`)
+2. Pass `ThicknessField` to `LayerExtent.thickness` instead of collapsing to `SpanLaw`
+3. Ensure `assign_layer_extents()` and `apply_layer_extents()` sample the field correctly at element centroids
+
+Workaround: None. Current figures and analysis use $z$-only thickness, which underestimates cap mass and stiffness gradients.
+
+**Status.** Open. Logged 2026-12-07 during v0.9.8 figure regeneration and reference blade review.
+
+**Design requirement.** Layer thickness representation must support:
+1. **Uniform** - constant thickness (simplest, fastest)
+2. **Span-tapered** - $h(z)$ only, via `SpanLaw` (common for skin panels)
+3. **Contour-tapered** - $h(t)$ only at fixed $z$ (rare, but occurs in some root transitions)
+4. **Bi-directional** - $h(t, z)$ via `ThicknessField` (spar caps, some core inserts)
+
+The kernel's `ThicknessField` ABC supports all four; the windIO reader currently only implements 1 and 2.
+
+
+## BG-084
+
+**Symptom.** Transition bands - the spanwise zones where properties change (spar cap runout, web start/end, root-to-airfoil blend, core inserts, ply drops) - are currently meshed with triangles by the polygon mesher rather than being represented as explicit geometric features with their own parameterization. On IEA 15 MW, the spar cap runout zone (approximately 2-4 m spanwise length where cap thickness tapers to zero) is meshed as a triangular fan zone rather than a structured transition band. Similarly, web feet transitions and root cylinder-to-airfoil blends use unstructured triangles.
+
+**Evidence.** Current mesh output shows:
+- Skin/web partitions: structured quad mesh (4-node elements)
+- Rib/tip zones: structured triangle fan mesh (polygon mesher)
+- **Transition bands**: unstructured triangles where thickness changes, property boundaries shift, or one region blends into another
+
+Visual inspection of `csg_mesh/*.png` figures shows triangle fans at:
+1. Spar cap ends (where cap thickness -> 0)
+2. Web feet (where web meets skin)
+3. Root transition (cylinder -> airfoil, typically 0-5% span)
+4. Core insert boundaries (where core thickness changes)
+
+Current implementation in `mesh/fill/rib_fill.py` and `mesh/fill/tip_fill.py` uses polygon mesher for these zones. Sub-partitions (`structure/subpartition.py`) define the bands but the mesher treats them as region boundaries requiring triangular fill.
+
+**Root cause.** The partition mesher was designed for:
+- Skin panels: quad mesh along span and chord
+- Webs: quad mesh along span and height
+- Ribs/tip: triangle fan mesh (transverse, closed polygons)
+
+Transition bands don't fit this taxonomy:
+- They're **spanwise** like skin/webs (not transverse like ribs)
+- They have **tapering properties** (thickness, eccentricity) like sub-partitions
+- But they require **mesh refinement** and **node alignment** across property boundaries
+
+The current workaround is to use the polygon mesher (designed for ribs/tip) to fill these zones with triangles, which:
+1. Loses the structured quad topology that shell elements prefer
+2. Introduces unnecessary nodes (triangle fans vs. graded quads)
+3. Makes property assignment ambiguous (which station's thickness applies?)
+
+**Fix.** Not yet traced. Requires:
+1. **TransitionBand** class: explicit representation of spanwise transition zones
+   - Host partition (which skin/web panel)
+   - Span window `(z0, z1)` where transition occurs
+   - Property laws: `thickness(t, z)`, `eccentricity(t, z)` across the band
+   - Node alignment rules: match adjacent quad mesh on all four edges
+2. **Graded quad mesh** for transitions: stretch quads along span to capture property gradients
+3. **Sub-partition integration**: transition bands are a special case of sub-partitions where properties vary in both `t` and `z`
+
+Related to:
+- BG-083 (spar cap thickness variation `h(t, z)`)
+- L5 (sub-partitions, decision 0016)
+- L6 (mesh lines at band edges)
+
+Workaround: None. Current triangular mesh is valid but suboptimal for shell element accuracy and property assignment.
+
+**Status.** Open. Logged 2026-12-07 during geometry resolution review.
+
+**Design requirement.** Transition bands must support:
+1. **Structured quad mesh** - preferred for shell elements, maintains element alignment with property gradients
+2. **Property gradients** - thickness, eccentricity, layer count varying across the band
+3. **Node matching** - mesh edges must align with adjacent quad panels (no hanging nodes)
+4. **Spanwise grading** - finer mesh where properties change rapidly, coarser where constant
+5. **Multiple transition types**:
+   - Cap runout (thickness -> 0)
+   - Web start/end (web appears/disappears)
+   - Root blend (cylinder -> airfoil)
+   - Core insert (core thickness step)
+   - Ply drop (layer count reduction)
+   - Bond flange (adhesive joint taper)
+
+Current sub-partition representation (`SubPartition`) captures the geometry but the mesher lacks a transition-band-specific strategy.
+
+
+## BG-085
+
+**Symptom.** Web-skin junctions are modelled as sharp kinks with no bond flange, fillet or adhesive representation. The `foot_sub_partitions()` function (decision 0016, L5 complete) can build sub-partitions for bond flanges, wedges and web feet, but these are **not integrated into the default section build** - callers must manually invoke `foot_sub_partitions()` and pass the result to the mesher. On IEA 15 MW and IEA 22 MW, the web foot appears as a sharp junction between web and skin panels with no distinct constitutive region for the bonded joint.
+
+**Evidence.** Kernel has `blade.foot_bands.foot_sub_partitions()` exported and tested (`tests/test_foot_sub_partitions.py`), but:
+- Not called by `SectionGeometry.execute()` or `shell_graph()`
+- Not part of the standard `section_at(z)` workflow
+- Bond flanges, wedges and web feet require manual setup:
+  ```python
+  bands = foot_sub_partitions(geo, "bond_flange", width=0.03, thickness=0.006)
+  # Must then pass bands to mesher explicitly
+  ```
+
+Visual inspection of `csg_mesh/*.png` figures shows sharp web-skin corners with no distinct bond flange region.
+
+**Root cause.** Decision 0016 (layer extents and sub-partitions) was implemented as **opt-in geometry** rather than **default topology**. The machinery exists but is not wired into the standard section build pipeline. This reflects a design choice: the kernel provides the tools but doesn't assume a particular joint geometry.
+
+However, this creates a gap for reference blades where:
+- Bond flanges are specified in windIO `structure.layers` (as distinct plies at web feet)
+- Adhesive joints have different material properties than skin or web laminates
+- Wedge fillers (foam, balsa) have distinct core properties
+
+**Fix.** Integrate into default build with parameterised control:
+
+1. **Default behaviour** - `BladeGeometry.from_windio()` and `shell_graph()` automatically call `foot_sub_partitions()` when the structure defines web foot layers (bond flanges, wedges, web feet). Sensible defaults:
+   - Bond flange width: 30 mm per side (or windIO layer width if specified)
+   - Wedge: acute side only, width = web thickness / tan(phi)
+   - Web foot: 20 mm along web from junction
+
+2. **Parameterised override** - callers can customise via:
+   - `BladeGeometry(foot_bands={...})` constructor argument
+   - `foot_bands=` parameter on `from_windio()`
+   - Per-web overrides in windIO structure (if windIO schema supports it)
+
+3. **Constitution deferred** - geometry is built by the kernel; material/ply assignment stays with caller (decision 0001). The mesh carries sub-partition labels (`bond_flange`, `wedge`, `web_foot`) for downstream constitutive assignment.
+
+4. **Backwards compatibility** - existing code without foot bands continues to work; opt-out via `foot_bands=None` if a caller explicitly wants sharp junctions.
+
+Related to:
+- L5 (sub-partitions, decision 0016) - marked done but integration incomplete
+- BG-084 (transition bands) - web feet are a type of transition
+
+Workaround: Callers must manually invoke `foot_sub_partitions()` and pass bands to the mesher.
+
+**Status.** Open. Logged 2026-12-07 during geometry resolution review.
+
+**Design note.** The sub-partition machinery correctly separates **geometry** (where the band lies) from **constitution** (what material it is). The gap is that geometry is built but constitution is deferred to downstream tools. This is correct per decision 0001 (geometry only) but should be documented as a consumer adapter gap.
+
+
+---
+
+## Known geometry gaps (not logged as bugs)
+
+The following are **known limitations** of the current geometry representation. They are not logged as bugs because they reflect design trade-offs or downstream concerns. They should be addressed when a consumer requires them.
+
+| Gap | Description | Priority | Notes |
+|-----|-------------|----------|-------|
+| **Root blend parameterization** | Cylinder->airfoil transition uses linear blend in chord, twist and thickness; some blades use CST morph, elliptical blend or user-defined laws | Low | Current linear blend is sufficient for most reference blades. CST/elliptical would require span law extensions. |
+| **Spar cap edge taper** | Cap edges are thickness steps in the current representation; real layups have tapered plies (1:30 to 1:50 slope) | Medium | Affects stress concentrations at cap edges. `ThicknessField(t, z)` (BG-083) would enable this. |
+| **Core insert boundaries** | Core thickness changes are vertical steps; real cores have chamfered edges or foam ramps | Low | Primarily affects local stress analysis. Current step representation conservative for global analysis. |
+| **Ply drop stacking** | Multiple ply drops at same span location treated as one thickness step; real layups stagger drops (min 20t spacing) | Medium | Affects thickness distribution and mass. windIO reader would need to parse individual ply tables. |
+| **TE adhesive / insert** | Sharp TE is a single vertex; real blades have TE adhesive joint, foam insert or truncated TE panel | Medium | See BG-082. **Mesher enforcement:** all TEs must be truncated to manufacturable thickness. Taxonomy: cylindrical, blunt, truncated. "Sharp" is idealization only. |
+| **Web foot constitutive regions** | Bond flanges, wedges and web feet exist as sub-partitions (decision 0016) but are not integrated into default section build | Medium | BG-085. Fix: default + parameterised (see bug entry). |
+
+### TE Taxonomy Revision
+
+The four-type TE taxonomy in BG-082 should be reduced to three:
+
+1. **Cylindrical** - root cylinder, circular cross-section, no TE (z/L < 0.02 typically)
+2. **Blunt** - open TE with no vertex, skin walls separated by finite gap filled with adhesive or foam (common on thick-root transitions)
+3. **Truncated** - two-vertex TE, upper and lower TE corners distinct, connected by short straight segment (all real manufactured blades)
+
+**"Sharp" (single-vertex TE) is an idealization** that does not occur in real manufactured blades. All real blades have:
+- TE adhesive (bonding the two shell halves)
+- TE foam insert (structural core)
+- TE panel (separate trailing edge component)
+
+The kernel's "sharp" TE should be treated as a **limiting case** of truncated TE where the TE panel width -> 0, not as a distinct type. This simplifies the `te_blunt` logic and aligns with manufacturing reality.
+
+**Mesher enforcement rule.** Even when an airfoil definition specifies a sharp TE (NACA 4-digit, CST with zero TE thickness), the **mesher must apply a truncation rule** to produce manufacturable geometry:
+- Minimum TE thickness: `max(0.002 * chord, 0.005 m)` (0.2% chord or 5 mm, whichever is larger)
+- Alternative formulation: `max(2 * skin_thickness, 0.005 m)` (2x skin or 5 mm)
+- Truncation is applied as OML post-process before mesh generation
+- Airfoil definition is preserved; only the meshed geometry is modified
+
+This moves TE handling from **classification** (what type is this?) to **enforcement** (all TEs must be manufacturable). The `te_blunt` logic then only distinguishes blunt vs. truncated.
+
+
+## BG-086
+
+**Title.** Internal structure rotation: reference vs parametric blades.
+**Status:** Open  
+**Severity:** High  
+**Found:** 2026-12-07  
+**Area:** blade/topology, blade/internal_structure
+
+**Symptom.** Internal structure (spar caps, webs, core) rotation behavior differs between parametric blades and reference blades. For parametric blades, structure rotates with section twist based on blade concept key. For reference blades (windIO), structure positions should be explicitly defined in space from the YAML file but may be incorrectly rotated by section twist.
+
+**Evidence.** windIO YAML explicitly defines web and layer positions via start_nd_arc and end_nd_arc anchors:
+```yaml
+structure:
+    webs:
+       - name: web0
+         anchors:
+            - name: web0_shell_attachment
+              start_nd_arc:
+                  grid: [0.0, 1.0]
+                  values: [0.0, 0.0]  # Explicit arc positions
+```
+These are explicit arc positions, not parametric rules. Cross-section figures show webs at angles suggesting twist rotation is being applied incorrectly to reference blades.
+
+**Root cause.** Geometry kernel may be applying section twist rotation to internal structure positions that are already defined in the global/section frame. For parametric blades, structure position is derived from rules (e.g., "web at 30% chord") and should rotate with twist. For reference blades, structure position is explicit and should not be additionally rotated.
+
+**Fix path.**
+1. Distinguish reference vs parametric blade modes in geometry kernel
+2. For reference blades: use explicit anchor positions from windIO without twist rotation
+3. For parametric blades: apply twist-based rotation to structure positions
+4. Verify with cross-section figures that webs are correctly aligned
+
+
+## BG-087
+
+**Title.** Cross-section frame misalignment.
+**Status:** Open  
+**Severity:** High  
+**Found:** 2026-12-07  
+**Area:** blade/frames, blade/cross_section
+
+**Symptom.** Cross sections are rendering in the wrong frame. Internal components (webs, spar caps) appear rotated or misaligned relative to OML.
+
+**Evidence.** Visual inspection of cross-section figures shows:
+- Webs not perpendicular to chord line as expected
+- Spar caps not aligned with airfoil thickness maxima
+- Core boundary not matching expected position
+
+**Root cause.** Likely related to BG-086 (internal structure rotation). Frame confusion between:
+- Airfoil coordinate frame (from windIO)
+- Section frame (rotated by twist)
+- Global blade frame
+
+**Fix path.**
+1. Audit frame transformations in cross-section generation
+2. Ensure all components use consistent frame
+3. Add frame annotation to cross-section figures for debugging
+
+
+## BG-088
+
+**Title.** Web twisting without core.
+**Status:** Open  
+**Severity:** Medium  
+**Found:** 2026-12-07  
+**Area:** blade/core, blade/webs
+
+**Symptom.** Some sections show webs twisting but core does not twist correspondingly. The core and webs should have consistent twist behavior.
+
+**Evidence.** Cross-section figures at mid-span show webs rotated relative to chord line while core boundary is not rotated, or rotated differently.
+
+**Root cause.** Core and webs may be generated by separate code paths with different twist handling.
+
+**Fix path.**
+1. Audit core and web generation code paths
+2. Ensure both use same twist transformation
+3. Verify with cross-section figures
+
+
+## BG-089
+
+**Title.** Close-up mesh delta-z bounds.
+**Status:** Open  
+**Severity:** Low  
+**Found:** 2026-12-07  
+**Area:** blade/mesh/closeups
+
+**Symptom.** Close-up rendered geometry mesh delta-z span should bound the z-axis rather than keeping z = [0, L]. Current closeups (e.g., iea10/full_blade/closeups.png, iea10/full_blade/closeups_te.png) show z-axis starting at 0, but should show the actual z-bounds of the closeup region.
+
+**Fix path.**
+1. Update closeup generation to use actual z-bounds
+2. Regenerate closeup figures

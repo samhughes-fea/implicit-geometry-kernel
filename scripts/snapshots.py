@@ -7,10 +7,10 @@ The golden numbers cover every layout in the catalogue at three twists, plus a
 lofted blade cut at five stations. Refactors must leave them unchanged; a PR that
 changes geometry on purpose updates them and says why in the changelog.
 
-The API snapshot lists every public name (top-level ``__all__``, ``contract`` and
-``structure``)
-with its call signature. Adding a name is fine; removing or changing one needs a
-deprecation first (see CHANGELOG.md).
+The API snapshot lists every public name (the ``__all__`` of the top-level package
+and of each public subpackage, see ``API_PACKAGES``) with its call signature.
+Adding a name, or an optional parameter after the existing ones, is fine;
+removing or changing one needs a deprecation first (see CHANGELOG.md).
 """
 
 from __future__ import annotations
@@ -19,6 +19,7 @@ import argparse
 import inspect
 import json
 import math
+import re
 import sys
 from pathlib import Path
 
@@ -123,22 +124,34 @@ def compute_blade() -> dict:
 
 
 def _signature(obj) -> str:
+    import enum
+
+    if inspect.isclass(obj) and issubclass(obj, enum.Enum):
+        return ""  # an enum's call signature differs between Python versions
     try:
-        return str(inspect.signature(obj))
+        text = str(inspect.signature(obj))
     except (TypeError, ValueError):
         return ""
+    # A default that is a function prints its address, which changes per run.
+    return re.sub(r" at 0x[0-9a-fA-F]+>", ">", text)
+
+
+API_PACKAGES = (
+    "", "blade", "catalogue", "contract", "extract", "frames", "integration",
+    "mesh", "plotting", "sdf", "section", "structure",
+)
+"""Subpackages whose ``__all__`` is public (docs/u/U5_stability.md); ``""`` is the root."""
 
 
 def compute_api() -> dict:
-    import implicit_geometry_kernel as k
-    import implicit_geometry_kernel.contract as contract
-    import implicit_geometry_kernel.structure as structure
+    import importlib
 
     out = {}
-    contract_names = getattr(contract, "__all__", None) or [
-        n for n in dir(contract) if not n.startswith("_") and inspect.isclass(getattr(contract, n))
-    ]
-    for module, names in ((k, k.__all__), (contract, contract_names), (structure, structure.__all__)):
+    for sub in API_PACKAGES:
+        module = importlib.import_module("implicit_geometry_kernel" + (f".{sub}" if sub else ""))
+        names = getattr(module, "__all__", None) or [
+            n for n in dir(module) if not n.startswith("_") and inspect.isclass(getattr(module, n))
+        ]
         for name in sorted(names):
             obj = getattr(module, name)
             entry = {"kind": type(obj).__name__, "signature": _signature(obj) if callable(obj) else ""}
@@ -149,6 +162,92 @@ def compute_api() -> dict:
                     if not m.startswith("_") and (callable(v) or isinstance(v, (property, classmethod, staticmethod)))
                 }
             out[f"{module.__name__}.{name}"] = entry
+    return out
+
+
+def _split_top(text: str) -> list[str]:
+    """Split ``text`` at commas that are not inside brackets or quotes."""
+    parts, depth, quote, start = [], 0, "", 0
+    for i, ch in enumerate(text):
+        if quote:
+            if ch == quote and text[i - 1] != "\\":
+                quote = ""
+        elif ch in "'\"":
+            quote = ch
+        elif ch in "([{":
+            depth += 1
+        elif ch in ")]}":
+            depth -= 1
+        elif ch == "," and depth == 0:
+            parts.append(text[start:i].strip())
+            start = i + 1
+    tail = text[start:].strip()
+    if tail:
+        parts.append(tail)
+    return parts
+
+
+def _params(signature: str) -> list[str] | None:
+    """The parameter texts of a signature string ``(a, b=1) -> T``, or None if unparseable."""
+    if not signature.startswith("("):
+        return None
+    depth = 0
+    for i, ch in enumerate(signature):
+        depth += ch == "("
+        depth -= ch == ")"
+        if depth == 0:
+            return _split_top(signature[1:i])
+    return None
+
+
+def _param_name(text: str) -> str:
+    for stop in (":", "="):
+        text = text.split(stop, 1)[0]
+    return text.strip()
+
+
+def signature_extends(old: str, new: str) -> bool:
+    """True when ``new`` only adds optional parameters to ``old``.
+
+    Every old parameter is kept with the same text and order (its kind and
+    default unchanged), and each added one has a default or is ``*``,
+    ``*args`` or ``**kwargs``. The return annotation may not change.
+    """
+    a, b = _params(old), _params(new)
+    if a is None or b is None or old[old.rindex(")"):] != new[new.rindex(")"):]:
+        return False
+    it = iter(b)
+    for param in a:
+        for candidate in it:
+            if candidate == param:
+                break
+            if not ("=" in candidate or candidate.startswith("*") or candidate == "/"):
+                return False
+        else:
+            return False
+    return all("=" in c or c.startswith("*") for c in it)
+
+
+def api_breaks(expected: dict, actual: dict) -> list[str]:
+    """Removed or changed public names; added names and optional parameters are not breaks."""
+    out = []
+    for name, old in sorted(expected.items()):
+        new = actual.get(name)
+        if new is None:
+            out.append(f"{name}: removed")
+            continue
+        if old.get("kind") != new.get("kind"):
+            out.append(f"{name}: kind {old.get('kind')} -> {new.get('kind')}")
+        pairs = [("", old.get("signature", ""), new.get("signature", ""))]
+        new_members = new.get("members", {})
+        for m, sig in old.get("members", {}).items():
+            if m not in new_members:
+                out.append(f"{name}.{m}: removed")
+            else:
+                pairs.append((f".{m}", sig, new_members[m]))
+        for suffix, a, b in pairs:
+            if a != b and not signature_extends(a, b):
+                out.append(f"{name}{suffix}: {a} -> {b}")
     return out
 
 
@@ -188,9 +287,10 @@ def main() -> int:
         return 0
     failed = False
     for path, fn in jobs:
-        moved = diff(json.loads(path.read_text()), fn())
-        if path == API_FILE:  # new public names are allowed; removals and changes are not
-            moved = [m for m in moved if not m.endswith(": new")]
+        if path == API_FILE:  # new names and optional parameters are allowed; removals and changes are not
+            moved = api_breaks(json.loads(path.read_text()), fn())
+        else:
+            moved = diff(json.loads(path.read_text()), fn())
         print(f"{path.relative_to(ROOT)}: {'unchanged' if not moved else f'{len(moved)} differences'}")
         for line in moved[:40]:
             print("  " + line)

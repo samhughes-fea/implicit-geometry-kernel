@@ -9,11 +9,6 @@ from implicit_geometry_kernel.mesh.shell import shell_mesh
 from implicit_geometry_kernel.mesh.tables import mesh_failures, write_mesh_tables
 from implicit_geometry_kernel.mesh.export import write_vtk
 
-# Some tests here run the ruled-strip mesher, deprecated in 0.9.7; remove or port
-# them to the partition mesher when it goes in 0.9.8.
-pytestmark = pytest.mark.filterwarnings("ignore:the ruled-strip shell mesher:DeprecationWarning")
-
-
 def _concept():
     """Example 15's self-similar two-web blade."""
     stations = [
@@ -96,72 +91,9 @@ def test_two_coarse_edges_are_both_sites():
     assert left and right and sorted(left) == sorted(right)
 
 
-def test_self_similar_skin_stays_ruled_when_the_nose_fits():
-    geo = _concept()
-    zs = np.linspace(0.0, 10.0, 5)
-    mesh = shell_mesh(geo, h_over_c=0.05, zs=zs)
-    skin = [s for s in mesh.strips if not s.region.startswith("web") and s.constructor != "omitted"]
-    assert skin
-    assert {s.constructor for s in skin} == {"ruled"}
-    assert all(s.n0 == s.n1 for s in skin)
-    assert "centroid" not in mesh.node_origin
-
-
 @pytest.fixture(scope="module")
 def taper():
-    return shell_mesh(_taper(), h=0.12, method="ruled")
-
-
-def test_a_halving_arc_keeps_one_count(taper):
-    """A region that exists on every station of the taper takes one block count."""
-    shared = [s for s in taper.strips if s.n0 and s.n1]
-    assert shared
-    assert all(s.constructor != "step_patch" for s in shared)
-    by: dict[str, set[int]] = {}
-    for decision in taper.counts:
-        by.setdefault(decision.region, set()).add(decision.count)
-    assert by and all(len(counts) == 1 for counts in by.values())
-    for strip in shared:
-        if strip.n0 == strip.n1:
-            assert strip.constructor in ("ruled", "midspan_split")
-    assert float(np.max(taper.section_distance)) < 1e-8
-    for i in taper.quads:
-        if float(taper.element_quality["angle_min"][i]) < 20.0:
-            assert taper.constructor[i] in ("fan", "transition")
-    assert mesh_failures(taper) == []
-
-
-def test_web_foot_matches_the_skin_and_a_rib_uses_source_nodes(taper):
-    skin = {k for e, s in zip(taper.elements, taper.surface) if s == "skin" for k in e}
-    web = {k for e, s in zip(taper.elements, taper.surface) if s == "web" for k in e}
-    feet = [k for k in skin & web if taper.node_origin[k] in ("station", "span_mid")]
-    assert feet
-    for node in feet:
-        skin_bays = {taper.bay[i] for i, e in enumerate(taper.elements)
-                     if node in e and taper.surface[i] == "skin"}
-        web_bays = {taper.bay[i] for i, e in enumerate(taper.elements)
-                    if node in e and taper.surface[i] == "web"}
-        assert skin_bays & web_bays
-    for bay in {s.bay for s in taper.strips if s.trigger}:
-        for strip in taper.strips:
-            if strip.bay != bay or strip.constructor == "omitted" or not (strip.n0 and strip.n1):
-                continue
-            if strip.n0 == strip.n1:
-                assert strip.constructor == "midspan_split"
-            else:
-                assert strip.constructor == "fan" and min(strip.n0, strip.n1) == 1
-    assert any(s == "rib" for s in taper.surface)
-    for element, surface, constructor in zip(taper.elements, taper.surface, taper.constructor):
-        if surface not in ("rib", "tip_closure"):
-            continue
-        for node in element:
-            if node < taper.n_source:
-                assert taper.node_origin[node] in ("station", "span_mid")
-            else:
-                assert constructor == "interior"
-                assert taper.node_origin[node] == "interior"
-    assert all(len(e) == 4 for e, s in zip(taper.elements, taper.surface) if s in ("skin", "web"))
-    assert all(len(e) == 3 for e, s in zip(taper.elements, taper.surface) if s in ("rib", "tip_closure"))
+    return shell_mesh(_taper(), h=0.12)
 
 
 def test_mesh_tables_and_vtk_carry_the_record(tmp_path, taper):
@@ -176,8 +108,7 @@ def test_mesh_tables_and_vtk_carry_the_record(tmp_path, taper):
         assert (tmp_path / name).exists()
     header = (tmp_path / "elements.csv").read_text(encoding="utf-8").splitlines()[0]
     assert "constructor" in header and "count0" in header
-    strips = (tmp_path / "strips.csv").read_text(encoding="utf-8").splitlines()[0]
-    assert "chord_ratio" in strips and "site0" in strips and "site1" in strips
+    assert (tmp_path / "strips.csv").read_text(encoding="utf-8") == ""  # no ruled strips on a partition mesh
     corners = (tmp_path / "corners.csv").read_text(encoding="utf-8").splitlines()[0]
     assert "element_id" in corners and "node_id" in corners and "angle_deg" in corners
     assert "yaw_deg" in corners and "pitch_deg" in corners and "roll_deg" in corners
@@ -309,58 +240,6 @@ def test_the_size_ceiling_wins_over_the_fan_budget():
     assert panel[1].reason == "block"
 
 
-def _scaled(z1: float, chord: float, h: float):
-    """Two stations, explicit, so the bay is the whole span and the mesh stays small."""
-    stations = [
-        Station(0.0, 2.0, Airfoil.naca4("0012"), pitch_axis=0.3),
-        Station(z1, chord, Airfoil.naca4("0012"), pitch_axis=0.3),
-    ]
-    geo = BladeGeometry(
-        stations, "2D-F-LC-4R", 0.004, pitch_axis=0.3,
-        spar_cap_thickness=0.008, shear_web_thickness=0.004,
-    )
-    return shell_mesh(geo, h=h, zs=(0.0, z1), method="ruled")
-
-
-def test_a_steep_shell_bay_stays_ruled():
-    mesh = _scaled(0.08, 0.6, 0.4)
-    shared = [s for s in mesh.strips if s.n0 and s.n1 and s.n0 == s.n1]
-    assert shared
-    for strip in shared:
-        assert strip.constructor == "ruled"
-        assert strip.site0 < 0 and strip.site1 < 0
-    assert not any(s.constructor == "step_patch" for s in mesh.strips)
-
-
-def test_a_thin_trailing_face_is_the_ridge():
-    """A face under ``2 * h * tan(10°)`` is the shared ridge. The corners have not met."""
-    from implicit_geometry_kernel.blade.topology.map_walk import (
-        _skin_mid_loop,
-        te_blunt_eps,
-        te_face_open,
-        te_opening,
-        te_wrap_for_mesh,
-    )
-
-    foil = Airfoil.naca4("0012").with_te_thickness(0.004, spacing="uniform")
-    stations = [
-        Station(0.0, 2.0, foil, pitch_axis=0.3),
-        Station(0.4, 0.6, foil, pitch_axis=0.3),
-    ]
-    geo = BladeGeometry(
-        stations, "2D-F-LC-4R", 0.004, pitch_axis=0.3,
-        spar_cap_thickness=0.008, shear_web_thickness=0.004,
-    )
-    root = geo.section_at(0.0)
-    root_pts = _skin_mid_loop(root.shell_graph(), 0.0)
-    opening = te_opening(root, root_pts)
-    assert opening < te_blunt_eps(root)
-    assert te_face_open(root, root_pts)
-    assert not te_wrap_for_mesh(root, root_pts, 0.5)
-    mesh = shell_mesh(geo, h=0.5, zs=(0.0, 0.4), method="ruled")
-    assert [s for s in mesh.strips if s.region == "te"] == []
-
-
 def test_a_closing_fan_stays_on_the_triangle():
     """The apex fan does not send its samples to a section that no longer has the face."""
     from implicit_geometry_kernel.blade.topology.map_loft import _transition_quads
@@ -377,78 +256,6 @@ def test_a_closing_fan_stays_on_the_triangle():
     assert float(np.max(np.abs(cloud[:, 1]))) < 1e-9
     assert float(np.max(cloud[:, 0])) <= 0.4 + 1e-9
     assert not np.any(np.all(np.abs(cloud - 9.0) < 1e-9, axis=1))
-
-
-def test_a_closing_flatback_leaves_a_legal_trailing_face():
-    """A flatback that closes keeps a legal trailing face, and the fan uses the neighbour seam.
-
-    The last open station sits just above ``2 * h * tan(10°)`` and the next
-    station is sharp, so the close is a fan of one bay. Its spanwise corners
-    are nodes of the neighbouring strips.
-    """
-    from implicit_geometry_kernel.mesh.tables import trailing_face_failures
-
-    foil = Airfoil.naca4("0012")
-    h = 0.45
-    stations = [
-        Station(0.0, 0.8, foil.with_te_thickness(0.55, spacing="uniform"), pitch_axis=0.3),
-        Station(0.5, 6.0, foil.with_te_thickness(0.08, spacing="uniform"), pitch_axis=0.3),
-        Station(0.95, 6.0, foil.with_te_thickness(0.030, spacing="uniform"), pitch_axis=0.3),
-        Station(1.40, 6.0, foil, pitch_axis=0.3),
-    ]
-    geo = BladeGeometry(
-        stations, "2D-F-LC-4R", 0.004, pitch_axis=0.3,
-        spar_cap_thickness=0.008, shear_web_thickness=0.004,
-    )
-    mesh = shell_mesh(geo, h=h, zs=tuple(s.z for s in stations), method="ruled")
-    te = [s for s in mesh.strips if s.region == "te"]
-    assert any(s.constructor == "fan" for s in te)
-    assert trailing_face_failures(mesh) == []
-    assert mesh.junctions == ()
-    assert all(lp.is_root for lp in mesh.loops)
-    fan_nodes = {n for i, e in enumerate(mesh.elements) if mesh.constructor[i] == "fan" for n in e}
-    other = {n for i, e in enumerate(mesh.elements) if mesh.constructor[i] != "fan" for n in e}
-    shared = fan_nodes & other
-    assert shared
-    assert all(mesh.node_origin[n] != "centroid" for n in shared)
-
-
-def test_a_long_step_shares_the_taper():
-    """A long flat region takes one block count and the bay stays ruled.
-
-    The root edge would be several times the bay at the coarse count. The block
-    uses the finer station, so both ends match and the strip is ruled quads.
-    """
-    from implicit_geometry_kernel.mesh.tables import transition_band_failures
-
-    foil = Airfoil.naca4("0018").with_te_thickness(0.06, spacing="uniform")
-    stations = [
-        Station(0.0, 2.0, foil, pitch_axis=0.3),
-        Station(0.05, 2.16, foil, pitch_axis=0.3),
-    ]
-    geo = BladeGeometry(
-        stations, "2D-F-LC-4R", 0.004, pitch_axis=0.3,
-        spar_cap_thickness=0.008, shear_web_thickness=0.004,
-    )
-    mesh = shell_mesh(geo, h=0.20, zs=(0.0, 0.05), method="ruled")
-    webs = [c for c in mesh.counts if c.region == "web_1"]
-    assert len(webs) == 2 and webs[0].count == webs[1].count
-    strips = [s for s in mesh.strips if s.region == "web_1"]
-    assert len(strips) == 1 and strips[0].constructor == "ruled"
-    assert strips[0].n0 == strips[0].n1
-    assert not any(s.constructor == "step_patch" for s in mesh.strips)
-    assert transition_band_failures(mesh) == []
-
-
-def test_a_mild_shell_bay_is_ruled():
-    mesh = _scaled(0.4, 0.6, 0.5)
-    shared = [s for s in mesh.strips if s.n0 and s.n1]
-    assert shared
-    assert not any(s.constructor == "step_patch" for s in shared)
-    for strip in shared:
-        assert strip.n0 == strip.n1
-        assert strip.constructor == "ruled"
-    assert all(float(mesh.element_quality["angle_min"][i]) >= 20.0 - 1e-6 for i in mesh.quads)
 
 
 def test_corner_rows_name_the_node_they_sit_on(taper):

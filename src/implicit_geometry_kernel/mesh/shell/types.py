@@ -122,6 +122,11 @@ class ShellMesh:
     """Span bay index of each element. Ribs and the tip use the station index."""
     z0: tuple[float, ...] = ()
     z1: tuple[float, ...] = ()
+    owner_z: tuple[float, ...] = ()
+    """Span station (m) whose partition run gives the element its ``thickness``,
+    ``eccentricity``, ``layers`` and ``layer_thicknesses`` (one station per element,
+    BG-067). The bay root for a quad; the station itself for a rib or tip triangle.
+    Empty from the ruled-strip mesher, which is removed in 0.9.9."""
     constructor: tuple[str, ...] = ()
     """How the element was built: ``ruled``, ``midspan_split``, ``step_patch``, ``transition``, ``fan``, ``interior``."""
     n0: tuple[int, ...] = ()
@@ -152,6 +157,9 @@ class ShellMesh:
     """Tagged skeleton lines with their node ids (partition mesher only; empty from the ruled-strip mesher)."""
     geometry_digest: str = ""
     """SHA-256 of the blade geometry at :attr:`stations` (:func:`~implicit_geometry_kernel.blade.digest.geometry_digest`); empty if unknown."""
+    side: tuple[str, ...] = ()
+    """The skin side of each element, ``suction_surface`` or ``pressure_surface`` on
+    the skin and ``""`` on webs, ribs and the tip closure. Empty from the ruled-strip mesher."""
 
     @property
     def quads(self) -> tuple[int, ...]:
@@ -164,6 +172,17 @@ class ShellMesh:
     @property
     def polygons(self) -> tuple[int, ...]:
         return tuple(i for i, e in enumerate(self.elements) if len(e) > 4)
+
+    def station_nodes(self, index: int, *, tol: float = 1e-9) -> np.ndarray:
+        """Sorted ids of the nodes on station ``stations[index]`` (``0`` is the root, ``-1`` the tip).
+
+        Every node within ``tol`` (m) of the station's ``z``: the skin and web
+        rings and the interior nodes of a rib or tip closure there.
+        """
+        if not self.stations:
+            raise ValueError("the mesh has no stations")
+        z = float(self.stations[index])
+        return np.flatnonzero(np.abs(np.asarray(self.nodes, float)[:, 2] - z) <= tol)
 
     def edge_use(self) -> dict[tuple[int, int], int]:
         """How many elements use each edge (2 on a smooth sheet, more at a junction)."""

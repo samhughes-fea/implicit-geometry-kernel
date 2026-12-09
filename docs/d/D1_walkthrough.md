@@ -1,12 +1,12 @@
 # D1 · A traced call: from `Station` to the shell mesh
 
-[Architecture](../architecture.md) describes the packages and the rules between
+[Architecture](D1_architecture.md) describes the packages and the rules between
 them. This page follows one call through them: the five steps of the
-[tutorial](../tutorial.md), with the functions each step reaches, in the order
+[tutorial](../u/U2_tutorial.md), with the functions each step reaches, in the order
 they run, and the R document that derives each one. The function lists were taken
 by tracing the tutorial blade (two NACA stations, `2D-F-LC-0R`, a 10 m span) with
 `sys.setprofile` at this version; internal names may move between releases, the
-public calls will not ([API stability](../conventions/api/STABILITY.md)).
+public calls will not ([API stability](../u/U5_stability.md)).
 
 Module paths are relative to `implicit_geometry_kernel`.
 
@@ -17,7 +17,7 @@ Construction is cheap: it builds laws and a region graph, and cuts nothing.
 | Step | Function | Derived in |
 |---|---|---|
 | Read the layout code into a catalogue entry | `catalogue.system_layout.resolve_system_type` | [R5](../r/R5_section_layout.md), Section 3.1 |
-| Turn web fractions, pivot fraction, gauges and station tables into span laws (PCHIP or linear by `span_interp`) | `blade.loft.loft_tables`: `_with_web_fractions`, `_as_pivot_fraction`, `_metres_law`, `_gauge_law`, `_as_span_table`; `blade.loft.loft._pchip_factory` | [R3](../r/R3_span_laws.md) |
+| Turn web fractions, pitch axis, gauges and station tables into span laws (PCHIP or linear by `span_interp`) | `blade.loft.loft_tables`: `_with_web_fractions`, `_as_pitch_axis`, `_metres_law`, `_gauge_law`, `_as_span_table`; `blade.loft.loft._pchip_factory` | [R3](../r/R3_span_laws.md) |
 | Separate the tip closure from the ribs | `blade.loft.loft._split_tip_closure` | [decision 0006](../decisions/0006-tip-closure-not-a-rib.md) |
 | Compile the layout into the region graph | `blade.topology.layout_compile.graph_from_section_layout` | R5 |
 | Anchor web laws on the pitch axis or the cap edges | `blade.loft.loft_layout._with_anchored_web_laws` | [R8](../r/R8_loft_members.md), Section 3.4 |
@@ -64,7 +64,7 @@ thickness.
 ## 4. `shell_mesh(geo, h=...)`
 
 Sized by `h` alone, `method="auto"` takes the partition mesher
-([choose a shell mesher](../section/guides/choose_a_mesher.md)).
+([choose a shell mesher](../u/U3_how_to/choose_a_mesher.md)).
 
 | Step | Function | Derived in |
 |---|---|---|

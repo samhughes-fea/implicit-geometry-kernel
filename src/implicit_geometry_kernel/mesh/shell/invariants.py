@@ -11,10 +11,15 @@ in a mesher, never a matter of judgement.
 * every ``surface`` is one of :data:`~implicit_geometry_kernel.mesh.shell.SURFACES`;
 * every node is used, and no two nodes coincide (nodes are shared, not duplicated);
 * no two elements have the same node set, and none has zero area;
+* every element has a positive scaled Jacobian at every sample point (R9.21):
+  none folds or turns inside out against its own normal;
 * on each surface kind, two elements that share an edge run it in opposite
   directions (consistent normals);
-* an edge used by one element only lies on the root station, or on a web or a
-  stringer (a web that ends without a rib, and every stringer, has a free end).
+* an edge used by one element only lies on the root station, or on a web, a
+  stringer or the trailing-edge bond (each may have a free end);
+* with a trailing-edge closure or bond (decision 0030): no bay holds both,
+  skin triangles lie in the closure only (its changeover bay), and every bond
+  row meets the skin (a Y junction).
 
 When the mesh carries skeleton lines (partition mesher), :func:`check_skeleton`
 runs too (decision 0015): each line's node sits at its station, consecutive
@@ -25,6 +30,11 @@ on its member's elements wherever the member is meshed.
 Given the blade, :func:`check_junctions` adds one more (decision 0017): every
 station node shared by the skin and a web or stringer lies on both mid-lines
 of the section at its span.
+
+:func:`check_quadratic_shell_mesh` is the gate for the curved 8-node / 6-node
+mesh (decision 0021): its linear mesh passes :func:`check_shell_mesh`, every
+mid-side node is shared by the elements on its edge, and every curved element
+has a positive scaled Jacobian at its nodes, centre and Gauss points.
 
 :func:`check_shell_mesh` returns the problems as messages;
 :func:`assert_shell_mesh` raises :class:`ShellMeshInvariantError` on any.
@@ -37,10 +47,14 @@ from typing import Any
 
 import numpy as np
 
+from implicit_geometry_kernel.mesh.quality.jacobian import curved_jacobian_quality, linear_jacobian_quality
 from implicit_geometry_kernel.mesh.shell.types import ShellMesh
 
 #: Surface kinds a shell mesh may carry (same as ``mesh.shell.SURFACES``).
-_SURFACES = ("skin", "web", "rib", "tip_closure", "stringer")
+_SURFACES = ("skin", "web", "rib", "tip_closure", "stringer", "trailing_edge_bond")
+_SIDES = ("suction_surface", "pressure_surface", "")
+#: The trailing-edge closure partition (decision 0030).
+_CLOSURE = "trailing_edge_closure"
 
 #: Per-element fields that must have one entry per element. ``constructor`` is
 #: checked only when it is set.
@@ -85,13 +99,17 @@ def _close_pairs(nodes: np.ndarray, tol: float) -> list[tuple[int, int]]:
     return sorted(out)
 
 
-def check_shell_mesh(mesh: ShellMesh, *, tol: float | None = None, limit: int = 5) -> list[str]:
+def check_shell_mesh(mesh: ShellMesh, *, tol: float | None = None, limit: int = 5,
+                     min_scaled_jacobian: float = 0.0) -> list[str]:
     """Problems with ``mesh`` as messages; empty when every invariant holds.
 
     ``tol`` is the node-coincidence distance in metres (default ``1e-9`` of
     the mesh's bounding-box diagonal); zero-area elements are those below
-    ``tol**2``. Each check reports at most ``limit`` offending items, then a
-    count.
+    ``tol**2``. An element whose scaled Jacobian
+    (:func:`~implicit_geometry_kernel.mesh.quality.linear_jacobian_quality`)
+    is at or below ``min_scaled_jacobian`` is reported; the default 0 reports
+    folded and inverted elements only. Each check reports at most ``limit``
+    offending items, then a count.
     """
     out: list[str] = []
     nodes = np.asarray(mesh.nodes, dtype=float)
@@ -139,6 +157,20 @@ def check_shell_mesh(mesh: ShellMesh, *, tol: float | None = None, limit: int = 
     ecc = np.asarray(mesh.eccentricity, dtype=float).reshape(n_cells, -1)
     report("elements with non-finite eccentricity", [int(i) for i in np.flatnonzero(~np.isfinite(ecc).all(axis=1))])
     report("elements with an unknown surface", [i for i, s in enumerate(mesh.surface) if s not in _SURFACES])
+    owner_z = getattr(mesh, "owner_z", ())
+    if len(owner_z) not in (0, n_cells):
+        out.append(f"owner_z has {len(owner_z)} entries for {n_cells} elements")
+    elif len(owner_z) and len(mesh.z0) == n_cells and len(mesh.z1) == n_cells:
+        # BG-067: the owning station is one end of the element's bay.
+        report("elements owned by a station outside their bay", [
+            i for i, (o, a, b) in enumerate(zip(owner_z, mesh.z0, mesh.z1))
+            if abs(float(o) - float(a)) > tol and abs(float(o) - float(b)) > tol])
+    side = getattr(mesh, "side", ())
+    if len(side) not in (0, n_cells):
+        out.append(f"side has {len(side)} entries for {n_cells} elements")
+    elif len(side):
+        report("elements with an unknown side", [
+            i for i, v in enumerate(side) if v not in _SIDES or (v and mesh.surface[i] != "skin")])
 
     # Nodes: all used, none coincident.
     used = np.zeros(n_nodes, dtype=bool)
@@ -160,8 +192,14 @@ def check_shell_mesh(mesh: ShellMesh, *, tol: float | None = None, limit: int = 
             seen[cell] = i
     report("duplicate elements", dup)
     if np.all(np.isfinite(nodes)):
-        report("zero-area elements", [i for i, e in enumerate(mesh.elements)
-                                      if len(set(e)) >= 3 and _area(nodes[list(e)]) <= tol * tol])
+        zero = [i for i, e in enumerate(mesh.elements)
+                if len(set(e)) >= 3 and _area(nodes[list(e)]) <= tol * tol]
+        report("zero-area elements", zero)
+        scaled = linear_jacobian_quality(nodes, mesh.elements)["scaled_jacobian"]
+        skip = set(zero) | set(short)
+        report(f"elements with a scaled Jacobian at or below {min_scaled_jacobian:g} (folded or inverted)",
+               [(int(i), round(float(scaled[i]), 4)) for i in np.flatnonzero(scaled <= min_scaled_jacobian)
+                if int(i) not in skip])
 
     # Edges: orientation per surface kind, and where free edges may lie.
     directed: dict[str, dict[tuple[int, int], list[bool]]] = defaultdict(lambda: defaultdict(list))
@@ -183,13 +221,52 @@ def check_shell_mesh(mesh: ShellMesh, *, tol: float | None = None, limit: int = 
     for key, cells in owners.items():
         if len(cells) != 1:
             continue
-        if mesh.surface[cells[0]] in ("web", "stringer"):
+        if mesh.surface[cells[0]] in ("web", "stringer", "trailing_edge_bond"):
             continue
         if abs(nodes[key[0], 2] - z_root) > tol or abs(nodes[key[1], 2] - z_root) > tol:
             free.append(key)
     report("free edges away from the root station", free)
+    out += _check_trailing_edge(mesh, limit)
     if mesh.skeleton and not out:
         out += check_skeleton(mesh, tol=tol, limit=limit)
+    return out
+
+
+def _check_trailing_edge(mesh: ShellMesh, limit: int) -> list[str]:
+    """The trailing-edge rules of decision 0030, on a mesh with a closure or a bond.
+
+    * no bay holds both the closure and the bond (they exclude each other);
+    * skin triangles lie in the closure only (its changeover bay);
+    * the bond is a Y junction: at both stations of each of its bays, one of
+      its nodes is a skin node.
+    """
+    parts, surface, bays = mesh.partition, mesh.surface, mesh.bay
+    closure = [i for i, p in enumerate(parts) if p == _CLOSURE]
+    bond = [i for i, s in enumerate(surface) if s == "trailing_edge_bond"]
+    if not closure and not bond:
+        return []
+    out: list[str] = []
+
+    def report(what: str, items: list) -> None:
+        if items:
+            shown = ", ".join(str(i) for i in items[:limit])
+            more = f" (+{len(items) - limit} more)" if len(items) > limit else ""
+            out.append(f"{what}: {shown}{more}")
+
+    if len(bays) == len(parts):
+        both = sorted({int(bays[i]) for i in closure} & {int(bays[i]) for i in bond})
+        report("bays with both a trailing-edge closure and a bond (decision 0030)", both)
+    report("skin triangles outside the trailing-edge closure (decision 0030)",
+           [i for i, (e, s, p) in enumerate(zip(mesh.elements, surface, parts))
+            if s == "skin" and len(e) == 3 and p != _CLOSURE])
+    nodes = np.asarray(mesh.nodes, dtype=float)
+    skin_nodes = {int(k) for e, s in zip(mesh.elements, surface) if s == "skin" for k in e}
+    rows: dict[tuple[int, float], set[int]] = defaultdict(set)  # (bay, z) -> bond nodes there
+    for i in bond:
+        for k in mesh.elements[i]:
+            rows[(int(bays[i]) if len(bays) == len(parts) else 0, round(float(nodes[k, 2]), 9))].add(int(k))
+    report("trailing-edge bond rows without a skin node (no Y junction; bay, z)",
+           sorted(key for key, ks in rows.items() if not ks & skin_nodes))
     return out
 
 
@@ -222,7 +299,7 @@ def check_skeleton(mesh: ShellMesh, *, tol: float | None = None, limit: int = 5)
         for a, b in zip(e, e[1:] + e[:1]):
             edges.add((a, b) if a < b else (b, a))
         on_surface[surface].update(e)
-        if surface in ("web", "stringer"):
+        if surface in ("web", "stringer", "trailing_edge_bond"):
             for k in e:
                 j = station_of.get(round(float(nodes[k, 2]), 9))
                 if j is not None:
@@ -293,7 +370,7 @@ def junction_offsets(mesh: ShellMesh, geo) -> list[tuple[int, str, float, float,
     for cell, surface, part in zip(mesh.elements, mesh.surface, mesh.partition):
         if surface == "skin":
             used_by_skin.update(int(n) for n in cell)
-        elif surface in ("web", "stringer"):
+        elif surface in ("web", "stringer", "trailing_edge_bond"):
             for n in cell:
                 members[int(n)].add(str(part))
     origin = tuple(mesh.node_origin)
@@ -355,6 +432,67 @@ def check_junctions(mesh: ShellMesh, geo, *, tol: float | None = None, limit: in
     return [f"junction nodes off a mid-line: {shown}{more}"]
 
 
+def check_quadratic_shell_mesh(mesh, *, tol: float | None = None, limit: int = 5,
+                               min_scaled_jacobian: float = 0.0) -> list[str]:
+    """Problems with a curved :class:`~implicit_geometry_kernel.mesh.shell.QuadraticShellMesh`.
+
+    * the linear mesh passes :func:`check_shell_mesh`;
+    * each element has its linear element's corners, then one mid-side node
+      per edge (8 for a quad, 6 for a triangle), each a mid-side node id;
+    * each mid-side node is the one :attr:`mid_edge` gives for its edge, so
+      every element on an edge shares it (the mesh is conforming);
+    * mid-side nodes are finite;
+    * every element's scaled Jacobian at its nodes, centre and Gauss points
+      (:func:`~implicit_geometry_kernel.mesh.quality.curved_jacobian_quality`)
+      is above ``min_scaled_jacobian``: no curved element folds inside while
+      its corners look fine.
+    """
+    out = check_shell_mesh(mesh.linear, tol=tol, limit=limit, min_scaled_jacobian=min_scaled_jacobian)
+    if out:
+        return out
+    nodes = np.asarray(mesh.nodes, dtype=float)
+    n_lin = len(mesh.linear.nodes)
+
+    def report(what: str, items: list) -> None:
+        if items:
+            shown = ", ".join(str(i) for i in items[:limit])
+            more = f" (+{len(items) - limit} more)" if len(items) > limit else ""
+            out.append(f"{what}: {shown}{more}")
+
+    if len(mesh.elements) != len(mesh.linear.elements):
+        return [f"{len(mesh.elements)} curved elements for {len(mesh.linear.elements)} linear ones"]
+    mid_of = {(int(a), int(b)): n_lin + k for k, (a, b) in enumerate(np.asarray(mesh.mid_edge).reshape(-1, 2))}
+    if len(nodes) != n_lin + len(mid_of):
+        out.append(f"{len(nodes) - n_lin} mid-side nodes for {len(mid_of)} mid edges")
+    wrong_corners, wrong_mids = [], []
+    for i, (conn, lin) in enumerate(zip(mesh.elements, mesh.linear.elements)):
+        k = len(lin)
+        if len(conn) != 2 * k or tuple(conn[:k]) != tuple(lin):
+            wrong_corners.append(i)
+            continue
+        for j, (a, b) in enumerate(zip(lin, lin[1:] + lin[:1])):
+            if mid_of.get((a, b) if a < b else (b, a)) != conn[k + j]:
+                wrong_mids.append(i)
+                break
+    report("curved elements whose corners are not their linear element's", wrong_corners)
+    report("curved elements with a mid-side node not shared on its edge", wrong_mids)
+    report("non-finite mid-side nodes", [int(i) + n_lin for i in np.flatnonzero(~np.isfinite(nodes[n_lin:]).all(axis=1))])
+    if out:
+        return out
+    scaled = curved_jacobian_quality(nodes, mesh.elements)["scaled_jacobian"]
+    report(f"curved elements with a scaled Jacobian at or below {min_scaled_jacobian:g} (folded or inverted)",
+           [(int(i), round(float(scaled[i]), 4)) for i in np.flatnonzero(scaled <= min_scaled_jacobian)])
+    return out
+
+
+def assert_quadratic_shell_mesh(mesh, *, tol: float | None = None):
+    """Return the curved ``mesh`` if :func:`check_quadratic_shell_mesh` finds nothing, else raise."""
+    problems = check_quadratic_shell_mesh(mesh, tol=tol)
+    if problems:
+        raise ShellMeshInvariantError(problems)
+    return mesh
+
+
 def assert_shell_mesh(mesh: ShellMesh, *, tol: float | None = None, geo=None) -> ShellMesh:
     """Return ``mesh`` if every invariant holds, else raise :class:`ShellMeshInvariantError`.
 
@@ -370,8 +508,10 @@ def assert_shell_mesh(mesh: ShellMesh, *, tol: float | None = None, geo=None) ->
 
 __all__ = [
     "ShellMeshInvariantError",
+    "assert_quadratic_shell_mesh",
     "assert_shell_mesh",
     "check_junctions",
+    "check_quadratic_shell_mesh",
     "check_shell_mesh",
     "check_skeleton",
     "junction_offsets",

@@ -21,6 +21,11 @@ Mid-side nodes are placed on the geometry, not on the straight edge:
   the ruled-strip mesh, or a partition present at too few
   stations) the node goes on the cut's mid-line itself: the arc midpoint for an
   edge along a station, the closest point at mid-bay for an edge across one;
+* the trailing-edge bond (decision 0030): its junction line with the skin goes
+  on the skin's patch; an edge along a station goes on the bond's mid-line
+  there; any other edge across a bay is moved from the straight edge as far as
+  the junction's mid-side node in that bay, because the bond is a few skin
+  thicknesses wide and the trailing edge's sagitta across a bay can be wider;
 * an edge of rib and tip-closure triangles only lies in the station plane, so
   its mid-side node is the edge midpoint.
 
@@ -36,12 +41,34 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
+from implicit_geometry_kernel.mesh.quality.shape import (
+    _QUAD8_D,
+    _TRI6_D,
+    quad8_derivatives,
+    tri6_derivatives,
+)
 from implicit_geometry_kernel.mesh.shell.types import ShellMesh
 
 #: How each mid-side node was placed (``QuadraticShellMesh.mid_method``).
 MID_METHODS = ("patch", "section", "plane")
 
-_SHEETS = ("skin", "web", "stringer")
+
+class FoldedElementsWarning(UserWarning):
+    """:func:`quadratic_shell_mesh` made curved elements that fold (decision 0033, rule 7).
+
+    Carries ``elements`` (their indices), ``bays`` and ``min_scaled_jacobian``, the
+    signed margin: the smallest scaled Jacobian of any curved element (at or below
+    0 where one folds). ``strict=True`` refuses such a mesh instead.
+    """
+
+    def __init__(self, message: str, *, elements: tuple[int, ...], bays: tuple[int, ...],
+                 min_scaled_jacobian: float) -> None:
+        super().__init__(message)
+        self.elements = elements
+        self.bays = bays
+        self.min_scaled_jacobian = min_scaled_jacobian
+
+_SHEETS = ("skin", "web", "stringer", "trailing_edge_bond")
 
 
 @dataclass(frozen=True)
@@ -188,43 +215,8 @@ class QuadraticShellMesh:
 
 
 # --------------------------------------------------------------------------- shape functions
-
-_QUAD8_NODES = np.array([(-1, -1), (1, -1), (1, 1), (-1, 1), (0, -1), (1, 0), (0, 1), (-1, 0)], float)
-_TRI6_NODES = np.array([(0, 0), (1, 0), (0, 1), (0.5, 0), (0.5, 0.5), (0, 0.5)], float)
-_G = 1.0 / np.sqrt(3.0)
-#: Where the Jacobian is sampled: the nodes, the centre and the 2 x 2 Gauss points.
-_QUAD8_SAMPLES = np.vstack([_QUAD8_NODES, [(0.0, 0.0)], [(-_G, -_G), (_G, -_G), (_G, _G), (-_G, _G)]])
-_TRI6_SAMPLES = np.vstack([_TRI6_NODES, [(1 / 3, 1 / 3)], [(1 / 6, 1 / 6), (2 / 3, 1 / 6), (1 / 6, 2 / 3)]])
-
-
-def quad8_derivatives(xi: float, eta: float) -> np.ndarray:
-    """``(2, 8)`` derivatives of the 8-node serendipity shape functions at ``(xi, eta)``."""
-    d = np.empty((2, 8))
-    for k, (a, b) in enumerate(_QUAD8_NODES):
-        if a != 0.0 and b != 0.0:
-            d[0, k] = 0.25 * a * (1 + eta * b) * (2 * xi * a + eta * b)
-            d[1, k] = 0.25 * b * (1 + xi * a) * (xi * a + 2 * eta * b)
-        elif a == 0.0:
-            d[0, k] = -xi * (1 + eta * b)
-            d[1, k] = 0.5 * (1 - xi * xi) * b
-        else:
-            d[0, k] = 0.5 * a * (1 - eta * eta)
-            d[1, k] = -eta * (1 + xi * a)
-    return d
-
-
-def tri6_derivatives(xi: float, eta: float) -> np.ndarray:
-    """``(2, 6)`` derivatives of the 6-node triangle shape functions at ``(xi, eta)``."""
-    l1 = 1.0 - xi - eta
-    return np.array([
-        [-(4 * l1 - 1), 4 * xi - 1, 0.0, 4 * (l1 - xi), 4 * eta, -4 * eta],
-        [-(4 * l1 - 1), 0.0, 4 * eta - 1, -4 * xi, 4 * xi, 4 * (l1 - eta)],
-    ])
-
-
-_QUAD8_D = [quad8_derivatives(*p) for p in _QUAD8_SAMPLES]
-_TRI6_D = [tri6_derivatives(*p) for p in _TRI6_SAMPLES]
-
+# Defined in mesh.quality.shape (the Jacobian measures need them, and mesh.quality
+# must not import mesh.shell); re-exported here under their public names.
 
 def _newell(p: np.ndarray) -> np.ndarray:
     n = np.zeros(3)
@@ -241,6 +233,13 @@ def scaled_jacobians(mesh: QuadraticShellMesh) -> np.ndarray:
     ``(x_xi x x_eta) . n / (|x_xi| |x_eta|)`` with ``n`` the linear element's
     unit normal: 1 for a square element, 0 where the element folds, negative
     where it turns inside out. A valid curved mesh has every value above 0.
+
+    The sign agrees with
+    :func:`~implicit_geometry_kernel.mesh.quality.curved_jacobian_quality`,
+    which also gives the condition number and measures each element against its
+    ideal shape (a 6-node triangle against the equilateral one, in all three
+    corner frames), so its scaled Jacobian is 1 for an equilateral triangle
+    where this one is ``sqrt(3) / 2``.
     """
     nodes = np.asarray(mesh.nodes, float)
     out = np.empty(len(mesh.elements))
@@ -359,7 +358,8 @@ def _section_mid(cuts: _Cuts, member: str, pa: np.ndarray, pb: np.ndarray) -> np
     return np.array([xy[0], xy[1], zm])
 
 
-def quadratic_shell_mesh(mesh: ShellMesh, geo, *, n_t: int = 33, tol: float = 1e-6) -> QuadraticShellMesh:
+def quadratic_shell_mesh(mesh: ShellMesh, geo, *, n_t: int = 33, tol: float = 1e-6,
+                         strict: bool = False) -> QuadraticShellMesh:
     """The curved 8-node / 6-node version of ``mesh`` (plan G20).
 
     Parameters
@@ -376,6 +376,12 @@ def quadratic_shell_mesh(mesh: ShellMesh, geo, *, n_t: int = 33, tol: float = 1e
         A corner farther than ``tol`` times the local chord from its partition's
         mid-line on the cut is off the patch; its edges' mid-side nodes are put
         on the cut instead.
+    strict:
+        Check the result with
+        :func:`~implicit_geometry_kernel.mesh.shell.invariants.check_quadratic_shell_mesh`
+        (conformity and a positive scaled Jacobian at every sample point) and
+        raise :class:`~implicit_geometry_kernel.mesh.shell.ShellMeshInvariantError`
+        on any problem.
 
     Returns
     -------
@@ -449,6 +455,7 @@ def quadratic_shell_mesh(mesh: ShellMesh, geo, *, n_t: int = 33, tol: float = 1e
     methods: list[str] = []
     edge_ids: dict[tuple[int, int], int] = {}
     requests: dict = {}  # (patch id, z) -> [(edge, t)]
+    bond_across: list = []  # (edge, bay): trailing-edge bond edges across a bay, off the junction
     patch_by_id: dict = {}
     for edge, els in users.items():
         a, b = edge
@@ -459,11 +466,28 @@ def quadratic_shell_mesh(mesh: ShellMesh, geo, *, n_t: int = 33, tol: float = 1e
         if not sheet:
             methods.append("plane")
             continue
-        members = [i for i in sheet if mesh.surface[i] != "skin"]
+        # The trailing-edge bond's junction with the skin goes on the skin's
+        # patch, like the rest of the trailing edge; on a web it is the web's.
+        members = [i for i in sheet if mesh.surface[i] not in ("skin", "trailing_edge_bond")]
+        if not members and all(mesh.surface[i] == "trailing_edge_bond" for i in sheet):
+            members = sheet
         i0 = members[0] if members else sheet[0]
         part = mesh.partition[i0]
         member = "loop" if mesh.surface[i0] == "skin" else mesh.name[i0]
         ta, tb = node_t(a, part), node_t(b, part)
+        if mesh.surface[i0] == "trailing_edge_bond":
+            # The bond is a strip a few skin thicknesses wide; the trailing
+            # edge's sagitta across a bay can be wider. An edge along a station
+            # goes on the bond's mid-line; one across a bay moves with the
+            # bond's junction in that bay (below), so the strip does not fold.
+            across = abs(float(pa[2]) - float(pb[2])) > 1e-9
+            q = None if across else _section_mid(cuts, member, pa, pb)
+            if q is not None:
+                mids[-1] = q
+            elif across:
+                bond_across.append((edge, int(mesh.bay[i0])))
+            methods.append("section" if q is not None else "plane")
+            continue
         patch = patch_for(part, float(pa[2]), float(pb[2])) if np.isfinite(ta) and np.isfinite(tb) else None
         if patch is not None:
             patch_by_id[id(patch)] = patch
@@ -482,6 +506,22 @@ def quadratic_shell_mesh(mesh: ShellMesh, geo, *, n_t: int = 33, tol: float = 1e
         for (edge, _t, _z), p in zip(items, pts):
             mids[edge_ids[edge]] = p
 
+    if bond_across:
+        # Each moves as the bond's junction with the skin moves in its bay.
+        skin_nodes = {int(k) for e, srf in zip(mesh.elements, mesh.surface) if srf == "skin" for k in e}
+        shift: dict = {}
+        for (a, b), els in users.items():
+            if a in skin_nodes and b in skin_nodes and abs(float(nodes[a, 2] - nodes[b, 2])) > 1e-9:
+                for i in els:
+                    if mesh.surface[i] == "trailing_edge_bond":
+                        k = edge_ids[(a, b)]
+                        shift[int(mesh.bay[i])] = (mids[k] - 0.5 * (nodes[a] + nodes[b]), methods[k])
+        for edge, bay in bond_across:
+            if bay in shift:
+                k = edge_ids[edge]
+                mids[k] = mids[k] + shift[bay][0]
+                methods[k] = shift[bay][1]
+
     n_lin = len(nodes)
     mid_arr = np.asarray(mids, float).reshape(-1, 3)
     edges = list(users)
@@ -492,7 +532,7 @@ def quadratic_shell_mesh(mesh: ShellMesh, geo, *, n_t: int = 33, tol: float = 1e
             extra.append(n_lin + edge_ids[(a, b) if a < b else (b, a)])
         elements.append(tuple(int(n) for n in conn) + tuple(extra))
     chord_mid = 0.5 * (nodes[[e[0] for e in edges]] + nodes[[e[1] for e in edges]]) if edges else np.empty((0, 3))
-    return QuadraticShellMesh(
+    curved = QuadraticShellMesh(
         linear=mesh,
         nodes=np.vstack([nodes, mid_arr]),
         elements=tuple(elements),
@@ -500,7 +540,41 @@ def quadratic_shell_mesh(mesh: ShellMesh, geo, *, n_t: int = 33, tol: float = 1e
         mid_method=tuple(methods),
         mid_offset=np.linalg.norm(mid_arr - chord_mid, axis=1),
     )
+    if strict:
+        from implicit_geometry_kernel.mesh.shell.invariants import assert_quadratic_shell_mesh
+
+        return assert_quadratic_shell_mesh(curved)
+    _warn_on_folds(curved)
+    return curved
 
 
-__all__ = ["MID_METHODS", "QuadraticShellMesh", "quad8_derivatives", "quadratic_shell_mesh",
+def _warn_on_folds(curved: QuadraticShellMesh) -> None:
+    """Warn, with the margin, where a curved element folds (rule 7: never hand one back silently)."""
+    import warnings
+
+    if not len(curved.elements):
+        return
+    scaled = scaled_jacobians(curved)
+    folded = np.flatnonzero(~(scaled > 0.0))
+    if not len(folded):
+        return
+    mesh = curved.linear
+    bays = tuple(sorted({int(mesh.bay[i]) for i in folded})) if len(getattr(mesh, "bay", ())) else ()
+    parts = sorted({str(mesh.partition[i]) for i in folded}) if len(getattr(mesh, "partition", ())) else []
+    worst = float(np.min(scaled[folded]))
+    hint = ""
+    if any("trailing_edge" in p for p in parts):
+        hint = (" On a blunt or flatback trailing edge this is the pinch; BladeGeometry(trailing_edge=\"medial\")"
+                " meshes it without folding (decision 0030).")
+    warnings.warn(
+        FoldedElementsWarning(
+            f"{len(folded)} curved elements fold (smallest scaled Jacobian {worst:.3g}) in bays {list(bays)}"
+            f" of {parts}; pass strict=True to refuse such a mesh.{hint}",
+            elements=tuple(int(i) for i in folded), bays=bays, min_scaled_jacobian=worst,
+        ),
+        stacklevel=3,
+    )
+
+
+__all__ = ["MID_METHODS", "FoldedElementsWarning", "QuadraticShellMesh", "quad8_derivatives", "quadratic_shell_mesh",
            "scaled_jacobians", "tri6_derivatives"]

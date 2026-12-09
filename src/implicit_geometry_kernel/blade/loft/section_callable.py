@@ -25,18 +25,19 @@ class SectionSample:
     """An already-evaluated outer section at one span station.
 
     ``x``, ``upper`` and ``lower`` are unit chord (leading edge at 0). ``twist`` is
-    degrees, nose up. ``pivot_fraction`` is the pitch-axis chord fraction from the
+    degrees, nose up. ``pitch_axis`` is the pitch-axis chord fraction from the
     leading edge. ``offset`` is the ``(x, y)`` shift of that point, in metres.
     """
 
     z: float
     chord: float
     twist: float
-    pivot_fraction: float
+    pitch_axis: float
     offset: tuple[float, float]
     x: np.ndarray
     upper: np.ndarray
     lower: np.ndarray
+
 
 
 def cosine_x(n: int) -> np.ndarray:
@@ -65,7 +66,7 @@ def placed_oml(sample: SectionSample) -> np.ndarray:
     ]) * float(sample.chord)
     if np.allclose(naca[0], naca[-1]):
         naca = naca[:-1]
-    local = np.column_stack([naca[:, 0] - float(sample.pivot_fraction) * float(sample.chord), naca[:, 1]])
+    local = np.column_stack([naca[:, 0] - float(sample.pitch_axis) * float(sample.chord), naca[:, 1]])
     xy = _twist_offset(local, float(sample.twist), sample.offset)
     if np.linalg.norm(xy[0] - xy[-1]) > 1e-12:
         xy = np.vstack([xy, xy[0]])
@@ -105,7 +106,7 @@ def lerp_sample(a: SectionSample, b: SectionSample, w: float, z: float) -> Secti
         z=float(z),
         chord=(1.0 - w) * float(a.chord) + w * float(b.chord),
         twist=(1.0 - w) * float(a.twist) + w * float(b.twist),
-        pivot_fraction=(1.0 - w) * float(a.pivot_fraction) + w * float(b.pivot_fraction),
+        pitch_axis=(1.0 - w) * float(a.pitch_axis) + w * float(b.pitch_axis),
         offset=offset,
         x=np.asarray(a.x, float),
         upper=(1.0 - w) * np.asarray(a.upper, float) + w * np.asarray(b.upper, float),
@@ -122,7 +123,7 @@ def _as_sample(value, z: float, x: np.ndarray) -> SectionSample:
             z,
             value["chord"],
             value.get("twist", 0.0),
-            value.get("pivot_fraction", value.get("pitch_axis")),
+            _mapping_pitch_axis(value),
             value.get("offset", (0.0, 0.0)),
             shape,
             x,
@@ -132,8 +133,14 @@ def _as_sample(value, z: float, x: np.ndarray) -> SectionSample:
         return _from_parts(z, chord, twist, pivot, offset, shape, x)
     raise TypeError(
         "section(z) must return a SectionSample, a mapping, or "
-        "(chord, twist, pivot_fraction, offset, airfoil or (x, upper, lower))"
+        "(chord, twist, pitch_axis, offset, airfoil or (x, upper, lower))"
     )
+
+
+def _mapping_pitch_axis(value: dict):
+    if "pivot_fraction" in value:
+        raise TypeError('section(z) mapping: the "pivot_fraction" key was removed in 0.9.9; use "pitch_axis"')
+    return value.get("pitch_axis")
 
 
 def _resample(sample: SectionSample, x: np.ndarray) -> SectionSample:
@@ -149,7 +156,7 @@ def _resample(sample: SectionSample, x: np.ndarray) -> SectionSample:
         z=float(sample.z),
         chord=float(sample.chord),
         twist=float(sample.twist),
-        pivot_fraction=float(sample.pivot_fraction),
+        pitch_axis=float(sample.pitch_axis),
         offset=(float(sample.offset[0]), float(sample.offset[1])),
         x=grid,
         upper=upper,
@@ -159,7 +166,7 @@ def _resample(sample: SectionSample, x: np.ndarray) -> SectionSample:
 
 def _from_parts(z, chord, twist, pivot, offset, shape, x: np.ndarray) -> SectionSample:
     if pivot is None:
-        raise ValueError("section(z) needs a pivot_fraction")
+        raise ValueError("section(z) needs a pitch_axis")
     grid = np.asarray(x, float)
     if isinstance(shape, Airfoil):
         upper = np.asarray(shape.surface("upper", grid), float)
@@ -178,7 +185,7 @@ def _from_parts(z, chord, twist, pivot, offset, shape, x: np.ndarray) -> Section
         z=float(z),
         chord=float(chord),
         twist=float(twist),
-        pivot_fraction=float(pivot),
+        pitch_axis=float(pivot),
         offset=(float(offset[0]), float(offset[1])),
         x=grid,
         upper=upper,
@@ -224,7 +231,7 @@ def refine_section_samples(
             hit = _as_sample(section(float(zz)), float(zz), x)
             if abs(hit.z - float(zz)) > 1e-6 * max(1.0, abs(float(zz))):
                 hit = SectionSample(
-                    float(zz), hit.chord, hit.twist, hit.pivot_fraction, hit.offset,
+                    float(zz), hit.chord, hit.twist, hit.pitch_axis, hit.offset,
                     hit.x, hit.upper, hit.lower,
                 )
             cache[key] = hit

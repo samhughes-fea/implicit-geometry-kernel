@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import re
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
 
@@ -21,6 +21,9 @@ from implicit_geometry_kernel.section.layout.thickness_limits import (
     MIN_REALISTIC_SPAR_WALL_THICKNESS_M as _MIN_CAP,
     MIN_REALISTIC_WEB_WALL_THICKNESS_M as _MIN_WEB,
 )
+
+if TYPE_CHECKING:
+    from implicit_geometry_kernel.blade.normal_cut import NormalSectionCut
 
 
 def _gauge_values(value) -> tuple[float, ...]:
@@ -182,7 +185,7 @@ class LoftCutMixin:
         Circle-like parents morph with a smoothstep blend; otherwise surfaces follow
         ``Airfoil.interpolate_by_thickness``. Chord, twist and offset come from span
         tables when given, otherwise from the stations. Pitch axis is always
-        ``pivot_fraction``.
+        ``pitch_axis``.
 
         A blade built with :meth:`BladeGeometry.from_section` already carries the
         consumer's blend in its samples. Between those stations the surfaces and the
@@ -204,7 +207,7 @@ class LoftCutMixin:
             return (
                 blended.chord,
                 blended.twist,
-                blended.pivot_fraction,
+                blended.pitch_axis,
                 blended.offset,
                 (np.asarray(blended.x, float), np.asarray(blended.upper, float), np.asarray(blended.lower, float)),
             )
@@ -271,7 +274,7 @@ class LoftCutMixin:
                 lower[mask] = (1.0 - s) * np.asarray(a.lower, float) + s * np.asarray(b.lower, float)
                 chord[mask] = (1.0 - w) * float(a.chord) + w * float(b.chord)
                 twist[mask] = (1.0 - w) * float(a.twist) + w * float(b.twist)
-                pitch[mask] = (1.0 - w) * float(a.pivot_fraction) + w * float(b.pivot_fraction)
+                pitch[mask] = (1.0 - w) * float(a.pitch_axis) + w * float(b.pitch_axis)
                 offset[mask, 0] = (1.0 - w) * float(a.offset[0]) + w * float(b.offset[0])
                 offset[mask, 1] = (1.0 - w) * float(a.offset[1]) + w * float(b.offset[1])
             return chord, twist, pitch, offset, x, upper, lower
@@ -340,15 +343,23 @@ class LoftCutMixin:
         return np.vstack([pts, pts[0]])
 
     # ------------------------------------------------------------ cutting
+    def section_normal_at(self: LoftGeometry, z: float) -> NormalSectionCut:
+        """The section in the plane normal to the reference axis at ``z`` (decision 0024).
+
+        Opt in beside :meth:`section_at`, which cuts at constant ``z``. Returns a
+        ``NormalSectionCut`` whose ``cut`` is in plane coordinates; see
+        :func:`implicit_geometry_kernel.blade.normal_cut.section_normal_at`.
+        """
+        from implicit_geometry_kernel.blade.normal_cut import section_normal_at
+
+        return section_normal_at(self, z)
+
     def section_at(self: LoftGeometry, z: float) -> SectionCut:
         """The wall midlines, thicknesses, labels and cell loops of the section at z.
 
         Cuts are cached per ``round(z, 9)`` (LRU 256). ``CutWallMetaSDF`` and
         ``StackThickness`` use the same key; this is the G7 cost fix, not a BVH.
         """
-        from implicit_geometry_kernel.frames import twisted_pitch_axis_blade_frame_to_naca
-        from implicit_geometry_kernel.sdf.shapes.airfoil import AirfoilSDF
-        from implicit_geometry_kernel.section.spec import SectionGeometry, SectionOptions, SectionSpec
 
         z_in = float(z)
         z = round(z_in, 9)
@@ -374,7 +385,23 @@ class LoftCutMixin:
             seen = stats.extra.setdefault("section_at_keys", set())
             seen.add(z)
             stats.section_at_unique_keys = len(seen)
-        chord, twist, pitch, offset, (x, upper, lower) = self.interpolate(z)
+        cut = self._build_cut(z, self.interpolate(z))
+        self._section_cache[z] = cut
+        while len(self._section_cache) > self._section_cache_size:
+            self._section_cache.popitem(last=False)
+        return cut
+
+    def _build_cut(self: LoftGeometry, z: float, interpolated) -> SectionCut:
+        """Build the cut at ``z`` from ``interpolate``'s tuple (no cache).
+
+        ``section_at`` passes ``self.interpolate(z)``; the normal cut passes the
+        outline it re-sliced in the plane normal to the axis (decision 0024).
+        """
+        from implicit_geometry_kernel.frames import twisted_pitch_axis_blade_frame_to_naca
+        from implicit_geometry_kernel.sdf.shapes.airfoil import AirfoilSDF
+        from implicit_geometry_kernel.section.spec import SectionGeometry, SectionOptions, SectionSpec
+
+        chord, twist, pitch, offset, (x, upper, lower) = interpolated
         layout = self._layout_at(z)
         t_skin, t_cap, t_web = self._skin(z), (self._cap(z) if layout.has_spar_caps else 0.0), self._web(z)
         # section_geometry floors wall thicknesses at wind-turbine manufacturing minima
@@ -425,11 +452,16 @@ class LoftCutMixin:
             spar_cap_thickness=_scale_gauge(t_cap, k),
             shear_web_thickness=_scale_gauge(t_web, k),
             twist_rad=twist_rad,
-            pivot_fraction=pitch,
+            pitch_axis=pitch,
             web_offsets=web_offsets,
         )
+        # A web outside its span window is not part of this section, so every
+        # mesher and figure that follows the section leaves it out (BG-066).
+        absent = tuple(
+            int(w.index) for w in (getattr(self.region_graph, "webs", ()) or ()) if not w.active(z)
+        )
         runner = SectionGeometry(
-            spec, SectionOptions(outputs=("midlines", "cell_wall_loops"))
+            spec, SectionOptions(outputs=("midlines", "cell_wall_loops")), absent_webs=absent,
         ).execute()
         result = runner.get_results()
         resolution = runner.get_layout_resolution()
@@ -456,7 +488,7 @@ class LoftCutMixin:
             result.section,
             twist_rad=float(twist_rad),
             chord_m=float(chord * k),
-            pivot_fraction=pitch,
+            pitch_axis=pitch,
         )
         # Solids path: cap recipe midlines + skin/web mesh strips, bonded for
         # graph partitions. Split host skins at footprint ends so cap colouring
@@ -512,6 +544,15 @@ class LoftCutMixin:
             tip_closure=self._tip_closure_at(z),
         )
         object.__setattr__(cut, "_wall_reference", getattr(self, "wall_reference", "mid"))
+        if getattr(self, "trailing_edge", "pinch") == "medial":
+            from implicit_geometry_kernel.blade.trailing_edge import measures_for_cut
+
+            object.__setattr__(cut, "_trailing_edge", "medial")
+            from implicit_geometry_kernel.blade.trailing_edge import structural_min_thickness
+
+            object.__setattr__(cut, "_te_measures", measures_for_cut(
+                cut, x, upper, lower, getattr(self, "trailing_edge_depth", None),
+                structural_min_thickness(self)))
         if self.merge_cap_and_skin:
             from implicit_geometry_kernel.blade.shell_graph import shell_graph, shell_strips_from_graph
             from dataclasses import replace as _replace
@@ -535,9 +576,6 @@ class LoftCutMixin:
                 merged.append(SectionWall(strip.label, strip.kind, pts, stack_t, None, {}))
             cut = _replace(cut, walls=tuple(merged))
             object.__setattr__(cut, "_partition_graph", partition_graph)
-        self._section_cache[z] = cut
-        while len(self._section_cache) > self._section_cache_size:
-            self._section_cache.popitem(last=False)
         return cut
 
 

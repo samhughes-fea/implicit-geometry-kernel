@@ -36,16 +36,16 @@ def _as_function(value: Thickness, name: str) -> Callable[[float], float]:
     return lambda z: v
 
 
-def _as_pivot_fraction(value: Union[float, SpanTable], interp=None):
+def _as_pitch_axis(value: Union[float, SpanTable], interp=None):
     """Required piercing-point fraction: a constant in (0, 1) or a span table."""
     if isinstance(value, bool):
         raise TypeError("pitch_axis is required (a chord fraction or span table)")
     if isinstance(value, (int, float)):
         f = float(value)
         if not 0.0 < f < 1.0:
-            raise ValueError("pivot_fraction must be a chord fraction in (0, 1)")
+            raise ValueError("pitch_axis must be a chord fraction in (0, 1)")
         return lambda z, _f=f: _f
-    table = _as_span_table(value, "pivot_fraction", interp=interp)
+    table = _as_span_table(value, "pitch_axis", interp=interp)
     if table is None:
         raise TypeError("pitch_axis is required (a chord fraction or span table)")
     return table
@@ -55,7 +55,12 @@ def _as_span_table(value: Optional[SpanTable], name: str, *, cols: int = 1, inte
     """Lookup ``f(z)``: linear, or through ``interp(z, values, name)`` (PCHIP).
 
     ``None`` means use the bounding stations. Callables pass through unchanged.
+    A lookup built from a table carries ``span_laws``, one ``SpanLaw`` per column
+    (``PchipLaw`` or ``TableLaw``), so its derivatives can be taken analytically
+    (decision 0017); evaluation does not go through them on the linear path.
     """
+    from implicit_geometry_kernel.structure.laws import TableLaw
+
     if value is None:
         return None
     if callable(value):
@@ -71,17 +76,22 @@ def _as_span_table(value: Optional[SpanTable], name: str, *, cols: int = 1, inte
     if interp is not None:
         if cols == 1:
             law = interp(z, np.asarray(v, float).reshape(z.size), name)
-            return lambda zz, _law=law: float(_law.at(float(zz)))
+            fn = lambda zz, _law=law: float(_law.at(float(zz)))  # noqa: E731
+            fn.span_laws = (law,)  # type: ignore[attr-defined]
+            return fn
         if v.ndim != 2 or v.shape[1] != cols:
             raise ValueError(f"{name} values must have shape (n, {cols})")
         laws = tuple(interp(z, v[:, i], f"{name}[{i}]") for i in range(cols))
-        return lambda zz, _laws=laws: tuple(float(law.at(float(zz))) for law in _laws)
+        fn_vec = lambda zz, _laws=laws: tuple(float(law.at(float(zz))) for law in _laws)  # noqa: E731
+        fn_vec.span_laws = laws  # type: ignore[attr-defined]
+        return fn_vec
     if cols == 1:
         v = np.asarray(v, float).reshape(z.size)
 
         def lookup(zz: float) -> float:
             return float(np.interp(zz, z, v))
 
+        lookup.span_laws = (TableLaw(z.tolist(), v.tolist()),)  # type: ignore[attr-defined]
         return lookup
     if v.ndim != 2 or v.shape[1] != cols:
         raise ValueError(f"{name} values must have shape (n, {cols})")
@@ -89,6 +99,7 @@ def _as_span_table(value: Optional[SpanTable], name: str, *, cols: int = 1, inte
     def lookup_vec(zz: float):
         return tuple(float(np.interp(zz, z, v[:, i])) for i in range(cols))
 
+    lookup_vec.span_laws = tuple(TableLaw(z.tolist(), v[:, i].tolist()) for i in range(cols))  # type: ignore[attr-defined]
     return lookup_vec
 
 

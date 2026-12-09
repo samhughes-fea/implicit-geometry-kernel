@@ -1,18 +1,15 @@
-"""Example viz helpers: suction-side names and twist-aware web fractions."""
+"""Blade figures (``plotting.blade``): suction-side names and twist-aware web fractions."""
 
 from __future__ import annotations
 
-import sys
 import warnings
-from pathlib import Path
 
 import numpy as np
 import pytest
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "examples"))
+pytest.importorskip("matplotlib")
 
-from _shared.blade_viz import (  # noqa: E402
+from implicit_geometry_kernel.plotting.blade import (  # noqa: E402
     _CSG_FIG_H_MIN,
     _CSG_FIG_W,
     _CSG_QT_DEPTH,
@@ -273,3 +270,26 @@ def test_te_mesh_limits_contain_te_and_are_smaller_than_station():
         assert xlim[0] < x < xlim[1]
     assert (xlim[1] - xlim[0]) < (full_x[1] - full_x[0])
     assert (ylim[1] - ylim[0]) == pytest.approx(xlim[1] - xlim[0])
+
+
+def test_figure_planforms_and_landmarks_write_the_figure_tree(tmp_path):
+    from implicit_geometry_kernel.plotting.blade import (
+        PLANFORM,
+        VIZ_DIRS,
+        figure_planforms,
+        landmarks,
+    )
+
+    stations = [
+        Station(0.0, 2.0, Airfoil.naca4("0024"), pitch_axis=0.3),
+        Station(10.0, 1.0, Airfoil.naca4("0018"), pitch_axis=0.3),
+    ]
+    geo = BladeGeometry(stations, "2D-F-LC-0R", 0.004, spar_cap_thickness=0.008,
+                        shear_web_thickness=0.004, pitch_axis=0.3)
+    marks = landmarks(geo)
+    assert [m[0] for m in marks] == ["root", "transition", "max_chord", "span70", "tip"]
+    assert marks[0][1] == 0.0 and marks[-1][1] == 10.0
+    figure_planforms("toy", "toy blade", geo, marks, figures=tmp_path, n=11)
+    assert PLANFORM in VIZ_DIRS
+    assert (tmp_path / "toy" / PLANFORM / "axes.png").is_file()
+    assert (tmp_path / "toy" / PLANFORM / "structure.png").is_file()

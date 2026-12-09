@@ -14,6 +14,7 @@ from the reference section thickness.
 
 from __future__ import annotations
 
+
 import math
 import re
 from functools import lru_cache
@@ -356,7 +357,20 @@ def _airfoil_vertices_from_spanwise_cached(series, m, p, xx, n_points, chord, cl
 
 
 def spanwise_airfoil_label(series, m, p, xx):
-    """Short label for logs / plots."""
+    """Short label for logs / plots.
+
+    .. deprecated:: 0.9.10
+        No caller in the kernel or its consumers. Goes in 0.9.11.
+    """
+    # sdf/ imports nothing outside itself (decision 0002), so the warning is inline
+    import warnings
+
+    warnings.warn(
+        "spanwise_airfoil_label is deprecated; use nothing (no caller in the kernel or its consumers). "
+        "It goes in 0.9.11",
+        DeprecationWarning,
+        stacklevel=2,
+    )
     s = int(series)
     if s == 4:
         mi = int(np.clip(int(round(float(m))), 0, 9))

@@ -164,6 +164,7 @@ def test_shell_graph_loop_partitions_and_combined_thickness():
     assert all(np.allclose(r.points[:, 2], cut.z) for r in g.runs())
 
 
+@pytest.mark.filterwarnings("ignore:.*goes in 0.9.11:DeprecationWarning")  # strip machinery, goes in 0.9.11 (#236)
 def test_wall_meta_from_shell_graph_not_nested_cap():
     cut = _geo().section_at(4.0)
     field, table = wall_meta_from_cut(cut)
@@ -186,6 +187,7 @@ def test_wall_meta_from_shell_graph_not_nested_cap():
     assert names.count(cap.name) == 1
 
 
+@pytest.mark.filterwarnings("ignore:.*goes in 0.9.11:DeprecationWarning")  # strip machinery, goes in 0.9.11 (#236)
 def test_feature_ids_reuse_shared_run_names():
     geo = _geo()
     table = FeatureTable()

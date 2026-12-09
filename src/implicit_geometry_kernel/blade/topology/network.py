@@ -6,6 +6,8 @@ not from Gmsh. Feature ids come from :class:`~implicit_geometry_kernel.sdf.nodes
 
 from __future__ import annotations
 
+from implicit_geometry_kernel._deprecation import deprecated
+
 from dataclasses import dataclass
 
 import numpy as np
@@ -34,6 +36,7 @@ class WallBranch:
         return self.spec.id
 
 
+@deprecated(use="the partition mesh (``mesh.shell_mesh``) and ``mesh.export.write_mid_surfaces``", removed_in="0.9.11")
 @dataclass(frozen=True)
 class StationNetwork:
     """Wall loop / branches at one ``z``, with ``loop_features`` for a mesher."""
@@ -56,6 +59,7 @@ class StationNetwork:
         return PriorityUnionNode(nodes, prios)
 
 
+@deprecated(use="the partition mesh (``mesh.shell_mesh``) and ``mesh.export.write_mid_surfaces``", removed_in="0.9.11")
 def station_network(cut: SectionCut, table: FeatureTable | None = None) -> StationNetwork:
     """Build a station network from the merged shell graph (caps are partitions, not extra loops)."""
     from implicit_geometry_kernel.blade.shell_graph import shell_graph
@@ -90,6 +94,7 @@ def wall_meta_from_cut(cut: SectionCut, table: FeatureTable | None = None) -> tu
     return PriorityUnionNode(nodes, prios), table
 
 
+@deprecated(use="the partition mesh (``mesh.shell_mesh``) and ``mesh.export.write_mid_surfaces``", removed_in="0.9.11")
 def station_network_from_meta(wall_mid: SDFNode, wall_meta: SDFNode, z: float,
                               bounds: tuple[float, float, float, float], table: FeatureTable,
                               n: int = 48) -> StationNetwork:
@@ -121,6 +126,7 @@ def station_network_from_meta(wall_mid: SDFNode, wall_meta: SDFNode, z: float,
     return StationNetwork(float(z), tuple(walls))
 
 
+@deprecated(use="the partition mesh (``mesh.shell_mesh``) and ``mesh.export.write_mid_surfaces``", removed_in="0.9.11")
 def feature_table_from_walls(walls: tuple[SectionWall, ...] | list[SectionWall]) -> FeatureTable:
     table = FeatureTable()
     for wall in walls:

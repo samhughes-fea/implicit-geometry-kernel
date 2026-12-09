@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from implicit_geometry_kernel._deprecation import deprecated
+
 import numpy as np
 
 
@@ -87,6 +89,7 @@ def fit_square_section_axes(
         ax.set_box_aspect(float(box_aspect))
 
 
+@deprecated(use="``ax.plot(*section_plot_axes(pts_B))``", removed_in="0.9.11")
 def plot_section_polyline(ax, pts_B: np.ndarray, /, **kwargs):
     """``ax.plot`` a canonical-B polyline with the section axis convention applied.
 
@@ -97,11 +100,11 @@ def plot_section_polyline(ax, pts_B: np.ndarray, /, **kwargs):
     return ax.plot(h, v, **kwargs)
 
 
+@deprecated(use="``section.midlines.ring_geometry.normal_2d_ccw``", removed_in="0.9.11")
 def section_normal_2d(t: np.ndarray) -> np.ndarray:
     """Unit normal 90° CCW of a section-plane tangent ``t``.
 
-    Canonical owner of the section-plane ``+x3`` convention; the shell mesh's
-    ``panel_x3_orientation.normal_2d`` delegates here. With a canonical
+    With a canonical
     ``(X_B, Y_B)`` array this is ``Z_B × t``, making ``(x1, x2, x3)``
     right-handed for ``x1 = +Z_B``.
     """

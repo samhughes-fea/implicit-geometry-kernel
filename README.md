@@ -27,9 +27,9 @@ constitutive plies, stiffness, loads or solvers ([scope](SCOPE.md)).
 
 ```bash
 # a release (recommended: pin the tag)
-pip install "implicit-geometry-kernel @ git+https://github.com/samhughes-fea/implicit-geometry-kernel@v0.9.9"
+pip install "implicit-geometry-kernel @ git+https://github.com/samhughes-fea/implicit-geometry-kernel@v0.9.10"
 # with plotting and spline extras
-pip install "implicit-geometry-kernel[plots,splines] @ git+https://github.com/samhughes-fea/implicit-geometry-kernel@v0.9.9"
+pip install "implicit-geometry-kernel[plots,splines] @ git+https://github.com/samhughes-fea/implicit-geometry-kernel@v0.9.10"
 # development, from a clone
 pip install -e ".[dev]"
 # the docs site locally (manual plus API reference)

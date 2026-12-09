@@ -171,8 +171,12 @@ class WallRegionGraph:
         min_gap: float = MIN_GAP,
         geo=None,
         arc_convention: str = "surface",
+        cap_id=None,
     ) -> WallRegionGraph:
-        """The file's webs and cap edges as anchors. With ``geo`` (a blade carrying the
+        """The file's webs and cap edges as anchors. ``cap_id`` chooses the cap layers
+        as ``windio_arc.cap_side_series_from_windio_structure``
+        does: ``None`` is the name rule, a sequence of names is an explicit list, and
+        ``"between_webs"`` (which needs ``geo``) also keeps a band between the web feet. With ``geo`` (a blade carrying the
         outer shape) the arcs are placed on its sections
         (:mod:`implicit_geometry_kernel.blade.windio_arc`), measured under
         ``arc_convention`` (``"surface"`` or ``"with_base"``, decision 0033); without
@@ -183,7 +187,7 @@ class WallRegionGraph:
 
         return graph_from_windio_structure(
             cls, structure, z_of_s, te_arc=te_arc, min_gap=min_gap, geo=geo,
-            arc_convention=arc_convention,
+            arc_convention=arc_convention, cap_id=cap_id,
         )
 
 

@@ -181,6 +181,13 @@ class BladeGeometry(LoftCutMixin, LoftFieldsMixin, LoftLayoutMixin):
         Depth of each side's stack at the trailing edge for the measures, in
         metres: ``None`` (the skin gauges), a float for both sides, a pair
         ``(suction, pressure)``, or a callable of ``z`` returning the pair.
+    trailing_edge_ply_thickness:
+        Ply thickness ``t_ply`` in metres (default 1 mm; decision 0030,
+        amendment 1). With ``trailing_edge="medial"`` no structure thinner than
+        ``2 t_ply`` is resolved: a face lower than that is no closure, and the
+        bond stops where the section thickness falls to it, so a sharp or
+        thin trailing edge keeps its OML but its structure ends on a flat edge
+        of height ``2 t_ply``. 0 resolves the bond to the point.
     wall_reference:
         ``"mid"`` (default) puts shell nodes on the laminate mid-surface.
         ``"oml"`` moves skin runs out along the surface normal by half the
@@ -249,6 +256,7 @@ class BladeGeometry(LoftCutMixin, LoftFieldsMixin, LoftLayoutMixin):
         span_rtol: float = 5e-3,
         trailing_edge: str = "pinch",
         trailing_edge_depth: Any = None,
+        trailing_edge_ply_thickness: float = 1.0e-3,
     ):
         from implicit_geometry_kernel.catalogue import resolve_system_type
 
@@ -398,6 +406,10 @@ class BladeGeometry(LoftCutMixin, LoftFieldsMixin, LoftLayoutMixin):
             raise ValueError("trailing_edge must be 'pinch' or 'medial'")
         self.trailing_edge = str(trailing_edge)
         self.trailing_edge_depth = trailing_edge_depth
+        t_ply = float(trailing_edge_ply_thickness)
+        if not np.isfinite(t_ply) or t_ply < 0.0:
+            raise ValueError("trailing_edge_ply_thickness must be >= 0 metres")
+        self.trailing_edge_ply_thickness = t_ply
         if region_graph is None:
             from implicit_geometry_kernel.blade.topology import WallRegionGraph
             self.region_graph = self._with_anchored_web_laws(

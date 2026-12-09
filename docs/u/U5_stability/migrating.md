@@ -137,7 +137,7 @@ same; on a bent one `e1` differs by a fraction of a degree (0.008° at most on t
 IEA 15 MW blade, 0.11° on IEA 22 MW). Pass `frame="projected"` to keep the
 0.9.8 frames.
 
-### Trailing edge: opt in now, the default changes after plan TE5
+### Trailing edge: the default changes in 0.9.11
 
 `BladeGeometry(..., trailing_edge="medial")` opts in to [decision
 0030](../../decisions/0030-trailing-edge-treatment.md): each cut carries its trailing-edge
@@ -149,9 +149,17 @@ trailing-edge skin runs. `trailing_edge_depth=` sets the stack depths the measur
 use (default: the skin gauges). The partition mesher meshes such a blade (plan
 TE3, [R9](../../r/R9_shell_mesh.md) Section 3.18): the closure as skin elements with a
 row of triangles where it ends, the bond as elements of the new surface
-`trailing_edge_bond`, each with its own thickness. The default, `"pinch"`, is today's shell graph. It becomes `"medial"` in
-the release after plan TE5, which this page will name, with a
-`DeprecationWarning` for one release before it; golden numbers move with that flip.
+`trailing_edge_bond`, each with its own thickness.
+
+`BladeGeometry(...)` without `trailing_edge=` warns with a `DeprecationWarning` and
+uses `"pinch"`, today's shell graph. In 0.9.11 the default becomes `"medial"`, and
+golden numbers move with that flip. The pinch folds curved (8-node) trailing-edge
+skin elements on blunt and flatback sections, which `quadratic_shell_mesh` reports
+with a `FoldedElementsWarning`; the medial trailing edge does not.
+
+| Call | To keep today's mesh | The 0.9.11 default now |
+|---|---|---|
+| `BladeGeometry(...)`, `BladeGeometry.from_windio(...)`, `BladeGeometry.from_concept(...)` | add `trailing_edge="pinch"` | add `trailing_edge="medial"` |
 
 ### windIO output: the default changes in 0.9.10
 

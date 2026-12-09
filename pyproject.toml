@@ -56,7 +56,11 @@ exclude = ["tests*", "examples*", "docs*", "scripts*", "private_data*"]
 addopts = "--import-mode=importlib"
 # a deprecated path the kernel still uses itself fails; tests that check a
 # deprecation catch it with pytest.warns / pytest.deprecated_call
-filterwarnings = ["error::DeprecationWarning"]
+filterwarnings = [
+    "error::DeprecationWarning",
+    # decision 0030: the trailing-edge default notice (until the 0.9.11 flip); its own test asks for it
+    "ignore:BladeGeometry\\(\\) without trailing_edge:DeprecationWarning",
+]
 testpaths = ["tests"]
 pythonpath = ["."]
 markers = [

@@ -10,6 +10,12 @@ from implicit_geometry_kernel.blade.concepts import (
 from implicit_geometry_kernel.blade.cut import CellPolygon, SectionCut, SectionWall
 from implicit_geometry_kernel.blade.geometric import GeometricIntegrals, geometric_integrals
 from implicit_geometry_kernel.blade.outline import OmlArea, chord_point, oml_area
+from implicit_geometry_kernel.blade.trailing_edge import (
+    TrailingEdgeMeasures,
+    trailing_edge_crossings,
+    trailing_edge_measures,
+    trailing_edge_measures_of_surfaces,
+)
 from implicit_geometry_kernel.blade.loft import (
     BladeGeometry,
     LockedLoftPlan,
@@ -38,6 +44,7 @@ from implicit_geometry_kernel.blade.shell_graph import (
 from implicit_geometry_kernel.blade.digest import geometry_digest
 from implicit_geometry_kernel.blade.joints import JointAngles, joint_angles, joint_issues
 from implicit_geometry_kernel.blade.foot_bands import FOOT_KINDS, foot_sub_partitions
+from implicit_geometry_kernel.blade.hosts import host_width, resolve_insets
 from implicit_geometry_kernel.blade.skeleton import (
     SectionSkeleton,
     SkeletonCurve,
@@ -148,6 +155,8 @@ __all__ = [
     "JointAngles",
     "joint_angles",
     "foot_sub_partitions",
+    "host_width",
+    "resolve_insets",
     "FOOT_KINDS",
     "joint_issues",
     "run_t",
@@ -193,6 +202,10 @@ __all__ = [
     "geometric_integrals",
     "OmlArea",
     "chord_point",
+    "TrailingEdgeMeasures",
+    "trailing_edge_crossings",
+    "trailing_edge_measures",
+    "trailing_edge_measures_of_surfaces",
     "oml_area",
     "section_at",
     "shared_loft_names",

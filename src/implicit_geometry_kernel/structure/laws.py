@@ -15,7 +15,7 @@ that with a leave-one-out prediction and :class:`PchipLaw` refuses knots that fa
 
 :class:`CubicSplineLaw` is the C2 cubic spline through the same kind of knots, for the
 reference-axis offsets, whose curvature needs a continuous second derivative
-(decision 0030).
+(decision 0034).
 """
 
 from __future__ import annotations
@@ -426,7 +426,7 @@ class CubicSplineLaw(PchipLaw):
 
     The same cubic Hermite pieces as :class:`PchipLaw`, with the knot slopes solved
     so the second derivative is continuous (``spline_slopes``). It is the law
-    of the reference-axis offsets (decision 0030), whose curvature is read from the
+    of the reference-axis offsets (decision 0034), whose curvature is read from the
     second derivative: PCHIP's second derivative jumps at every knot. It is not
     shape preserving (it may pass a neighbouring knot's value), so it is not used
     for chord, thickness or twist. The knots pass the same leave-one-out density

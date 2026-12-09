@@ -1783,7 +1783,7 @@ second derivative, so the curve inherited the jumps. The docstring of
 `ReferenceAxis.derivative` said the second derivative may jump; nothing read it.
 
 **Fix.** The offsets are built as `CubicSplineLaw`, the not-a-knot C2 cubic spline
-through the same knots (decision 0030); the other span laws keep PCHIP. On the
+through the same knots (decision 0034); the other span laws keep PCHIP. On the
 IEA 15 MW the axis moves by at most 0.28 mm and the curvature jumps fall to
 round-off. Tests: `tests/blade/test_axis_spline.py`
 (`test_windio_style_offsets_build_spline_laws_and_the_curvature_is_continuous`

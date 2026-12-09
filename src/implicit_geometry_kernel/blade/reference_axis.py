@@ -7,7 +7,7 @@ prebend and sweep offsets. Each section is still cut in a plane of constant
 
 :func:`reference_axis` returns a :class:`ReferenceAxis`: points, derivatives in
 ``z`` taken from the offset laws' own derivatives (decision 0017; smooth offsets
-are C2 cubic splines, decision 0030, so the curvature is continuous; linear tables
+are C2 cubic splines, decision 0034, so the curvature is continuous; linear tables
 have kinks at their knots, which :meth:`ReferenceAxis.kinks` lists), tangent, curvature, arc length ``s(z)`` and its inverse, and two frames:
 
 * ``"rmf"``: the rotation-minimising frame (double reflection, Wang et al. 2008)
@@ -28,13 +28,12 @@ geometrically exact beam, in the frame itself: ``kappa_0[2]`` is the twist rate
 
 from __future__ import annotations
 
-import warnings
 from dataclasses import dataclass
 from typing import Optional, Sequence
 
 import numpy as np
 
-#: Release in which ``reference_axis_frames`` defaults to ``frame="rmf"``.
+#: Release in which ``reference_axis_frames`` started to default to ``frame="rmf"``.
 FRAME_FLIP_RELEASE = "0.9.9"
 FRAMES = ("projected", "rmf")
 
@@ -135,7 +134,7 @@ class ReferenceAxis:
     """The reference axis of a blade: curve, arc length, rotation-minimising frames.
 
     Build it with :func:`reference_axis`. Offsets given as tables or stations
-    (linear, PCHIP or C2 spline; decisions 0014, 0030) are differentiated analytically; offsets
+    (linear, PCHIP or C2 spline; decisions 0014, 0034) are differentiated analytically; offsets
     given as a callable are differentiated by central differences of step
     ``h`` (default 1e-4 of the blade length).
 
@@ -194,7 +193,7 @@ class ReferenceAxis:
     def derivative(self, z, order: int = 1) -> np.ndarray:
         """``d^order r / dz^order``, ``(n, 3)``; ``order`` is 1 or 2.
 
-        A spline offset (decision 0030) is C2; a PCHIP one, built by hand, is only
+        A spline offset (decision 0034) is C2; a PCHIP one, built by hand, is only
         C1 and its second derivative may jump at its knots; a
         linear one is zero inside each bay and its slope jumps at the knots
         (:meth:`kinks`). At a knot the bay to the right is used.
@@ -439,7 +438,7 @@ def _projected_frames(geo, zq: np.ndarray, h: Optional[float]) -> AxisFrames:
 
 
 def reference_axis_frames(geo, zs: Sequence[float], *, h: float | None = None,
-                          frame: Optional[str] = None) -> AxisFrames:
+                          frame: str = "rmf") -> AxisFrames:
     """Frames and Darboux vectors of the blade reference axis at ``zs``.
 
     Parameters
@@ -457,19 +456,9 @@ def reference_axis_frames(geo, zs: Sequence[float], *, h: float | None = None,
         with the analytic Darboux vector (R8.26, R8.27; decision 0024).
         ``"projected"``: the placed chord direction projected normal to the
         tangent (R8.23), differentiated by central differences inside the
-        station bay that holds ``z``. Leaving ``frame`` out gives
-        ``"projected"`` with a ``DeprecationWarning``; the default becomes
-        ``"rmf"`` in 0.9.9.
+        station bay that holds ``z``. The default is ``"rmf"`` since 0.9.9
+        (it was ``"projected"`` before).
     """
-    if frame is None:
-        warnings.warn(
-            "reference_axis_frames without frame= returns the projected frame; the default "
-            f"becomes frame='rmf' (rotation-minimising, decision 0024) in {FRAME_FLIP_RELEASE}. "
-            "Pass frame='projected' to keep today's frames or frame='rmf' to opt in now.",
-            DeprecationWarning,
-            stacklevel=2,
-        )
-        frame = "projected"
     if frame not in FRAMES:
         raise ValueError(f"frame must be one of {FRAMES}; got {frame!r}")
     zst = np.asarray([s.z for s in geo.stations], float)

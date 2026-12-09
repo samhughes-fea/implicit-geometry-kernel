@@ -1,4 +1,4 @@
-"""Reference-axis offsets are a C2 cubic spline, so the axis curvature is continuous (BG-072, decision 0030)."""
+"""Reference-axis offsets are a C2 cubic spline, so the axis curvature is continuous (BG-072, decision 0034)."""
 
 import numpy as np
 import pytest

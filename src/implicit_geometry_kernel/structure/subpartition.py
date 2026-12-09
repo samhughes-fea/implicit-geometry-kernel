@@ -22,7 +22,7 @@ from typing import Sequence, Tuple
 import numpy as np
 from numpy.typing import ArrayLike
 
-from implicit_geometry_kernel.structure.laws import SpanLaw, ThicknessField
+from implicit_geometry_kernel.structure.laws import SpanLaw, TableLaw, ThicknessField
 
 #: Kinds of sub-partition named in decision 0016. Any other string is allowed.
 SUB_PARTITION_KINDS = (
@@ -34,6 +34,86 @@ SUB_PARTITION_KINDS = (
     "le_protection",
     "core",
 )
+
+
+_INSET_EDGES = ("start", "end")
+
+
+@dataclass(frozen=True)
+class Inset:
+    """A band edge given in metres along its host, not in normalised arc length (decision 0031).
+
+    ``Inset("start", d)`` is ``d`` metres in from the host's own start
+    (``t = d / L``), ``Inset("end", d)`` is ``d`` metres in from its end
+    (``t = 1 - d / L``), and ``Inset(t_ref, d)`` with a number or a
+    :class:`SpanLaw` ``t_ref`` is ``d`` metres from that point, positive towards
+    increasing ``t`` (``t = t_ref + d / L``). ``L`` is the host's arc length at
+    each station (``blade.host_width``), so a ply staggered a fixed distance in
+    from a cap edge stays that distance in as the cap narrows along the span.
+
+    Attributes
+    ----------
+    edge:
+        ``"start"``, ``"end"`` or a reference ``t`` (a number or a span law).
+    metres:
+        The distance in metres: a number or a :class:`SpanLaw` of ``z``.
+    """
+
+    edge: str | float | SpanLaw
+    metres: float | SpanLaw
+
+    def __post_init__(self) -> None:
+        if isinstance(self.edge, str):
+            if self.edge not in _INSET_EDGES:
+                raise ValueError(f"Inset edge must be one of {_INSET_EDGES}, a number or a span law; got {self.edge!r}")
+        elif not isinstance(self.edge, SpanLaw):
+            object.__setattr__(self, "edge", float(self.edge))
+        if not isinstance(self.metres, SpanLaw):
+            object.__setattr__(self, "metres", float(self.metres))
+
+    def t_at(self, z: ArrayLike, length: ArrayLike) -> np.ndarray:
+        """``t`` at span ``z`` on a host of arc length ``length`` (metres; broadcast with ``z``)."""
+        zz = np.asarray(z, float)
+        ll = np.asarray(length, float)
+        d = self.metres(zz) if isinstance(self.metres, SpanLaw) else np.full(zz.shape, float(self.metres))
+        frac = np.asarray(d, float) / ll
+        if self.edge == "start":
+            return frac
+        if self.edge == "end":
+            return 1.0 - frac
+        ref = self.edge(zz) if isinstance(self.edge, SpanLaw) else np.full(zz.shape, float(self.edge))  # type: ignore[arg-type]
+        return np.asarray(ref, float) + frac
+
+
+def resolve_t_range(t_range: Sequence, zs: ArrayLike, lengths: ArrayLike) -> tuple:
+    """``t_range`` with each :class:`Inset` end turned into a :class:`TableLaw` of ``z``.
+
+    ``lengths`` is the host's arc length at each of ``zs`` (metres); stations
+    where it is not finite (the host is absent) are left out. The law is linear
+    between the stations, as the mesh is. Other ends are returned unchanged.
+
+    Raises
+    ------
+    ValueError
+        If an end is an :class:`Inset` and no station has a finite length.
+    """
+    z = np.asarray(zs, float).ravel()
+    ln = np.asarray(lengths, float).ravel()
+    ok = np.isfinite(ln) & (ln > 0.0)
+    z, ln = z[ok], ln[ok]
+    order = np.argsort(z, kind="stable")
+    z, ln = z[order], ln[order]
+    keep = np.concatenate([[True], np.diff(z) > 0.0]) if z.size else np.zeros(0, bool)
+    z, ln = z[keep], ln[keep]
+    out = []
+    for v in t_range:
+        if not isinstance(v, Inset):
+            out.append(v)
+            continue
+        if z.size == 0:
+            raise ValueError("an Inset band edge needs the host's length at one station at least")
+        out.append(TableLaw(z.tolist(), v.t_at(z, ln).tolist()))
+    return tuple(out)
 
 
 @dataclass(frozen=True)
@@ -51,7 +131,11 @@ class SubPartition:
         length (``blade.skeleton.run_t``). Either end may be a
         :class:`SpanLaw` of ``z``, so a band of constant width in metres (a
         bond flange beside a web foot) can follow its host as the host's
-        length changes along the span; :meth:`t_window` evaluates it.
+        length changes along the span; :meth:`t_window` evaluates it. Either
+        end may also be an :class:`Inset` in metres (decision 0031), which
+        must be resolved against the geometry (``blade.resolve_insets``)
+        before :meth:`t_window` can evaluate it; the meshing and assignment
+        functions resolve it themselves.
     z_range:
         ``(z0, z1)`` span window in metres, or ``None`` for wherever the host
         exists.
@@ -80,7 +164,7 @@ class SubPartition:
     def __post_init__(self) -> None:
         if len(tuple(self.t_range)) != 2:
             raise ValueError(f"sub-partition {self.name!r}: t_range is (t0, t1)")
-        ends = tuple(v if isinstance(v, SpanLaw) else float(v) for v in self.t_range)
+        ends = tuple(v if isinstance(v, (SpanLaw, Inset)) else float(v) for v in self.t_range)
         object.__setattr__(self, "t_range", ends)
         if not self.varies_in_t:
             t0, t1 = (float(v) for v in ends)  # type: ignore[arg-type]
@@ -100,8 +184,13 @@ class SubPartition:
 
     @property
     def varies_in_t(self) -> bool:
-        """True when an end of ``t_range`` is a :class:`SpanLaw` of ``z``."""
-        return any(isinstance(v, SpanLaw) for v in self.t_range)
+        """True when an end of ``t_range`` is a :class:`SpanLaw` of ``z`` or an :class:`Inset`."""
+        return any(isinstance(v, (SpanLaw, Inset)) for v in self.t_range)
+
+    @property
+    def has_insets(self) -> bool:
+        """True when an end of ``t_range`` is an :class:`Inset` not yet resolved against the geometry."""
+        return any(isinstance(v, Inset) for v in self.t_range)
 
     def t_window(self, z: ArrayLike) -> tuple[np.ndarray, np.ndarray]:
         """``(t0, t1)`` at span ``z`` (broadcast), clipped to ``[0, 1]``.
@@ -109,6 +198,9 @@ class SubPartition:
         A constant window returns its two numbers. Raises ``ValueError`` where
         a law gives ``t0 >= t1``.
         """
+        if self.has_insets:
+            raise ValueError(f"sub-partition {self.name!r}: its t_range has metric insets; "
+                             "resolve them against the geometry first (blade.resolve_insets)")
         zz = np.asarray(z, float)
         out = []
         for v in self.t_range:
@@ -193,4 +285,4 @@ def check_sub_partitions(subs: Sequence[SubPartition]) -> list[str]:
     return out
 
 
-__all__ = ["SUB_PARTITION_KINDS", "SubPartition", "check_sub_partitions"]
+__all__ = ["SUB_PARTITION_KINDS", "Inset", "SubPartition", "check_sub_partitions", "resolve_t_range"]

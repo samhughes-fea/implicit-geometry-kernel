@@ -1,4 +1,4 @@
-# 0030. Reference-axis offsets are a C2 cubic spline; PCHIP stays for the other span laws
+# 0034. Reference-axis offsets are a C2 cubic spline; PCHIP stays for the other span laws
 
 *Proposed for the maintainer's review on 2026-12-06 (issue #219, BG-072).*
 

@@ -145,7 +145,7 @@ class BladeGeometry(LoftCutMixin, LoftFieldsMixin, LoftLayoutMixin):
         linear for the others, so sparse knots never invent curvature;
         :attr:`span_law_interp` records the choice per law. The two offsets
         (the reference axis) that pass take a C2 cubic spline instead
-        (``"cubic"``, decision 0030), so the axis curvature is continuous. ``"pchip"`` uses
+        (``"cubic"``, decision 0034), so the axis curvature is continuous. ``"pchip"`` uses
         PCHIP for every law and applies ``span_sampling`` to the ones that fail.
         ``"linear"`` is the loft before 0.9.6; pass it for tabulated inputs
         (windIO, CSV, station lists read from a file), which stay linear.
@@ -170,6 +170,19 @@ class BladeGeometry(LoftCutMixin, LoftFieldsMixin, LoftLayoutMixin):
     span_rtol:
         Leave-one-out tolerance as a fraction of each quantity's range over
         the span (default 0.5 %).
+    trailing_edge:
+        ``"pinch"`` (default) keeps the skin mid ring ending where it pinches.
+        ``"medial"`` (decision 0030, opt in) adds the trailing-edge measures to
+        each cut and, on ``shell_graph()``, a ``trailing_edge_closure`` partition
+        on an aft-facing face or a ``trailing_edge_bond`` branch along the
+        mid-line to the trailing edge, and the available depth of the skin
+        nodes behind the thickest point. The partition mesher refuses it until
+        plan TE3. The default becomes ``"medial"`` once the mesher takes it
+        (plan TE5; see MIGRATING).
+    trailing_edge_depth:
+        Depth of each side's stack at the trailing edge for the measures, in
+        metres: ``None`` (the skin gauges), a float for both sides, a pair
+        ``(suction, pressure)``, or a callable of ``z`` returning the pair.
     wall_reference:
         ``"mid"`` (default) puts shell nodes on the laminate mid-surface.
         ``"oml"`` moves skin runs out along the surface normal by half the
@@ -236,6 +249,8 @@ class BladeGeometry(LoftCutMixin, LoftFieldsMixin, LoftLayoutMixin):
         span_interp: str = "auto",
         span_sampling: str = "raise",
         span_rtol: float = 5e-3,
+        trailing_edge: str = "pinch",
+        trailing_edge_depth: Any = None,
     ):
         from implicit_geometry_kernel.catalogue import resolve_system_type
 
@@ -382,6 +397,10 @@ class BladeGeometry(LoftCutMixin, LoftFieldsMixin, LoftLayoutMixin):
         if wall_reference not in ("mid", "oml"):
             raise ValueError("wall_reference must be 'mid' or 'oml'")
         self.wall_reference = str(wall_reference)
+        if trailing_edge not in ("pinch", "medial"):
+            raise ValueError("trailing_edge must be 'pinch' or 'medial'")
+        self.trailing_edge = str(trailing_edge)
+        self.trailing_edge_depth = trailing_edge_depth
         if region_graph is None:
             from implicit_geometry_kernel.blade.topology import WallRegionGraph
             self.region_graph = self._with_anchored_web_laws(
@@ -421,7 +440,7 @@ class BladeGeometry(LoftCutMixin, LoftFieldsMixin, LoftLayoutMixin):
 
         def make(z, values, name):
             # The offsets are the reference axis, whose curvature is their second
-            # derivative: a C2 spline there, PCHIP for the rest (decision 0030).
+            # derivative: a C2 spline there, PCHIP for the rest (decision 0034).
             cls, kind = (CubicSplineLaw, "cubic") if name.startswith("offset[") else (PchipLaw, "pchip")
             law = cls(z, values, name=name, rtol=rtol, sampling="flag" if auto else self.span_sampling)
             if auto and not law.sampling.ok:

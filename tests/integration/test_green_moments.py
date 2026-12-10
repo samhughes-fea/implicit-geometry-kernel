@@ -55,7 +55,9 @@ def test_a_cubic_is_integrated_exactly():
     for k in range(n):
         p = spline.evaluate(np.full(u.size, k), u)
         dp = spline.evaluate(np.full(u.size, k), u, 1)
-        acc += np.trapezoid(p[:, 0] ** 3 / 3.0 * dp[:, 1], u)
+        f = p[:, 0] ** 3 / 3.0 * dp[:, 1]
+        # Written out: np.trapezoid is numpy 2 only and the package allows numpy 1.22 (#181).
+        acc += float(np.sum(0.5 * (f[1:] + f[:-1]) * np.diff(u)))
     assert raw[3] == pytest.approx(acc, rel=1e-7)
 
 

@@ -875,12 +875,14 @@ def apply_layer_extents(mesh, geo, extents: Sequence[Any]):
 
     The extents that cover an element are its whole laminate, so a layer that
     runs on through a cap (a skin ply) is given as an extent on the cap host too.
-    An element no extent covers keeps its values. A covered skin element keeps
-    its outer face where the mesh has it (``thickness / 2 - eccentricity``
-    outside the nodes, on the outer mould line): its new eccentricity is
-    ``t / 2`` less that distance, ``t`` the extents' total, so a stack thicker
-    than the node surface's own gauge lies inward of it as a cap does. Web
-    elements stay centred on their nodes. Mesh lines at the extents' edges come from passing the
+    An element no extent covers keeps its values. On a skin element the nodes
+    are the skin mid-surface, half the skin's own gauge (``thickness``, which
+    leaves a cap out) inside the outer mould line, and that gauge is kept: the
+    stack's outer face stays on the mould line, so its new eccentricity is
+    ``(t - thickness) / 2``, ``t`` the extents' total (``sum(layer_thicknesses)``),
+    and a stack thicker than the gauge lies inward of the nodes as a cap does.
+    Applying the same extents again changes nothing. A covered web element
+    stays centred on its nodes and takes ``t`` as its thickness. Mesh lines at the extents' edges come from passing the
     same extents as ``sub_partitions`` to the partition mesher; a mesh built
     without them may have elements that straddle an edge
     (:attr:`LayerAssignment.straddles`). An extent with ``mesh_lines="span"``
@@ -899,9 +901,11 @@ def apply_layer_extents(mesh, geo, extents: Sequence[Any]):
     for i in np.flatnonzero(a.covered):
         total = float(sum(a.layer_thicknesses[i]))
         if mesh.surface[i] == "skin":
-            outer = 0.5 * float(mesh.thickness[i]) - float(mesh.eccentricity[i])
-            ecc[i] = 0.5 * total - outer
-        th[i] = total
+            # the nodes sit half the skin gauge inside the mould line (``cut``: mesh
+            # thickness is the skin's, a cap is an offset); the gauge stays
+            ecc[i] = 0.5 * (total - float(mesh.thickness[i]))
+        else:
+            th[i] = total
     return replace(mesh, layers=layers, layer_thicknesses=lt, thickness=th, eccentricity=ecc)
 
 

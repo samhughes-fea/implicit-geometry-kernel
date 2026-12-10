@@ -74,7 +74,11 @@ def test_apply_sets_layers_thicknesses_and_thickness_only_where_covered(geo):
     for i in range(len(mesh.elements)):
         if a.covered[i]:
             assert out.layers[i] == a.layers[i]
-            assert out.thickness[i] == pytest.approx(sum(a.layer_thicknesses[i]))
+            assert sum(out.layer_thicknesses[i]) == pytest.approx(sum(a.layer_thicknesses[i]))
+            if mesh.surface[i] == "skin":
+                assert out.thickness[i] == mesh.thickness[i]  # the node gauge stays
+            else:
+                assert out.thickness[i] == pytest.approx(sum(a.layer_thicknesses[i]))
         else:
             assert out.layers[i] == mesh.layers[i]
             assert out.thickness[i] == mesh.thickness[i]
@@ -86,13 +90,21 @@ def test_apply_keeps_each_covered_skin_elements_outer_face_and_webs_centred(geo)
     mesh = shell_mesh(geo, h=0.3, method="partition", sub_partitions=ex)
     out = apply_layer_extents(mesh, geo, ex)
     a = assign_layer_extents(mesh, geo, ex)
+    capped = 0
     for i in range(len(mesh.elements)):
-        outer_before = 0.5 * mesh.thickness[i] - mesh.eccentricity[i]
-        outer_after = 0.5 * out.thickness[i] - out.eccentricity[i]
         if a.covered[i] and mesh.surface[i] == "skin":
-            assert outer_after == pytest.approx(outer_before, abs=1e-15)
+            # nodes on the skin mid-surface, half the skin gauge inside the mould line:
+            # the stack's outer face is there, so its mid-plane is (t - gauge)/2 inside
+            total = sum(out.layer_thicknesses[i])
+            assert out.eccentricity[i] == pytest.approx(0.5 * (total - mesh.thickness[i]), abs=1e-15)
+            assert 0.5 * total - out.eccentricity[i] == pytest.approx(0.5 * mesh.thickness[i], abs=1e-15)
+            capped += mesh.eccentricity[i] > 0.0
         else:
             assert out.eccentricity[i] == mesh.eccentricity[i]
+    assert capped  # the host is a cap: the mesh's own cap offset is replaced, not added to
+    again = apply_layer_extents(out, geo, ex)
+    assert np.array_equal(again.eccentricity, out.eccentricity)
+    assert np.array_equal(again.thickness, out.thickness)
 
 
 def test_a_staggered_edge_follows_its_span_law(geo):

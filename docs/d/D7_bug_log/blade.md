@@ -107,6 +107,7 @@ entries are from a retired repo-root log.
 | [BG-088](#bg-088) | Web twisting without core | **Open** |
 | [BG-089](#bg-089) | Close-up mesh delta-z bounds | **Open** |
 | [BG-090](#bg-090) | windIO gauges raise a wall thinner than the floor to the floor | **Fixed** |
+| [BG-091](#bg-091) | Layer extents double the cap offset on capped skin elements | **Fixed** |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
 cylinder cluster, pressure-skin holes, ParaView RGB, IEA 15 wrap, IEA 3.4
@@ -2177,4 +2178,28 @@ layer, so the floor bounded every gauge from below (since #196).
 **Fix.** The floor applies only where the summed gauge is zero (no layer covers the
 wall at that span). A layer thinner than the floor keeps its thickness (#262, #263). Test:
 `tests/blade/test_windio_cap_id.py::test_a_wall_thinner_than_the_floor_keeps_its_own_gauge`.
+**Fixed.**
+
+## BG-091
+
+**Symptom.** After `apply_layer_extents`, a skin element on a spar-cap partition had
+its stack offset a cap thickness too far inward: with a 2.8 mm skin and a 12 mm cap
+band the eccentricity was 12 mm, not 6 mm, and an element of the cap partition outside
+the band kept the cap's 6 mm instead of 0. A shell model offsetting each element's
+laminate by the eccentricity put the cap stack off the outer mould line.
+
+**Evidence.** A windIO box blade with whole-loop skin layers and two 12 mm cap bands,
+its layers placed with `windio_layer_extents` and applied to a partition mesh with
+the same extents as sub-partitions: cap-band elements 0.012, the rest of the cap
+partition 0.006.
+
+**Root cause.** #255 took the outer face as `thickness/2 - eccentricity` outside the
+nodes. A mesh's skin `thickness` is the skin's own gauge with the cap left out
+(`blade/cut.py`), so the nodes are `thickness/2` inside the mould line whatever the
+eccentricity. It also overwrote that gauge with the stack total, so a second apply
+moved the offset again.
+
+**Fix.** A covered skin element takes `eccentricity = (t - thickness)/2` for a stack
+of total `t` and keeps its gauge; webs take `t` and stay centred (#266, #267). Test:
+`tests/test_layer_extents.py::test_apply_keeps_each_covered_skin_elements_outer_face_and_webs_centred`.
 **Fixed.**

@@ -304,3 +304,47 @@ def test_skin_partitions_that_come_and_go_ride_held_lines(layout):
             for k in e:
                 per_station.setdefault(round(float(mesh.nodes[k][2]), 9), set()).add(k)
     assert len({len(v) for v in per_station.values()}) == 1
+
+
+def test_band_edges_a_hair_apart_that_cross_along_the_span_are_one_line():
+    """Two bands whose edges trade places by a hair along the span mesh as one line.
+
+    A file that places each layer by its own arc measure lands edges drawn on one
+    feature a fraction of a millimetre either side of it; as two lines they would
+    cross, which the mesher cannot do.
+    """
+    from implicit_geometry_kernel.mesh import assign_layer_extents
+    from implicit_geometry_kernel.structure import LayerExtent
+    from implicit_geometry_kernel.structure.laws import TableLaw
+
+    geo = _blade()
+    z = [0.0, 4.0]
+    a = LayerExtent("a", BAND_HOST, (0.2, TableLaw(z, [0.4000, 0.4004])), 0.002, (0.0, 4.0), position=0.0, layer="a")
+    b = LayerExtent("b", BAND_HOST, (TableLaw(z, [0.4004, 0.4000]), 0.7), 0.002, (0.0, 4.0), position=1.0, layer="b")
+    mesh = partition_mesh(geo, h=H, sub_partitions=[a, b])
+    covered = assign_layer_extents(mesh, geo, [a, b]).covered
+    assert covered.any()
+
+
+def test_close_lines_merge_only_when_close_wherever_both_are_there():
+    from implicit_geometry_kernel.mesh.shell.partition_mesh import _merge_close_lines
+
+    foot, foot2 = ("junction", "web", 0), ("junction", "web2", 0)
+    near, far = ("band", "near", 0), ("band", "far", 1)
+    real = [
+        {foot: 0.30, near: 0.3001, far: 0.31, foot2: 0.3002},
+        {foot: 0.30, near: 0.2999, far: 0.40},
+    ]
+    merged, alias = _merge_close_lines(real, [0.001, 0.001])
+    assert alias == {near: foot}  # far strays; two feet never merge
+    assert merged[0] == {foot: 0.30, far: 0.31, foot2: 0.3002}
+    assert merged[1] == {foot: 0.30, far: 0.40}
+
+
+def test_a_hint_places_a_held_line():
+    from implicit_geometry_kernel.mesh.shell.partition_mesh import _hold_absent
+
+    a, b, edge = ("junction", "a", 0), ("junction", "b", 0), ("band", "e", 0)
+    real = [{a: 0.1, b: 0.5}, {a: 0.1, b: 0.5, edge: 0.4}]
+    assert _hold_absent(real)[0][edge] == pytest.approx(0.4)
+    assert _hold_absent(real, [{edge: 0.11}, {}])[0][edge] == pytest.approx(0.11)

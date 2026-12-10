@@ -109,6 +109,12 @@ entries are from a retired repo-root log.
 | [BG-090](#bg-090) | windIO gauges raise a wall thinner than the floor to the floor | **Fixed** |
 | [BG-091](#bg-091) | Layer extents double the cap offset on capped skin elements | **Fixed** |
 | [BG-092](#bg-092) | A zero-width windIO layer window is read as a whole-loop wrap | **Fixed** |
+| [BG-093](#bg-093) | A loop partition's points reverse direction partway along the span | **Fixed** |
+| [BG-094](#bg-094) | Band edges drawn on one feature cross it by a hair along the span | **Fixed** |
+| [BG-095](#bg-095) | A held web foot is crossed by a real cap edge | **Fixed** |
+| [BG-096](#bg-096) | windIO pressure-side cap band lands about 1 % of the cap width off its partition | Open (#268) |
+| [BG-097](#bg-097) | Mesh lines born mid-span or held near the ring start change order | Open (#277) |
+| [BG-098](#bg-098) | Downloaded wheel files committed at the repository root | **Fixed** |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
 cylinder cluster, pressure-skin holes, ParaView RGB, IEA 15 wrap, IEA 3.4
@@ -2223,3 +2229,101 @@ both halves put a row on the same host at the same z.
 layer starts where its window opens (#273). Test:
 `tests/blade/test_windio_layers.py::test_a_zero_width_window_places_nothing_there`.
 **Fixed.**
+
+## BG-093
+
+**Symptom.** The partition mesher raised `PartitionMeshError: the skin loop's mesh lines
+change order or number` on a windIO blade meshed with its layers as layer extents; the
+two edges of a cap band traded places along the span.
+
+**Evidence.** A tidal reference design from the blade database: its pressure-side spar
+cap partition ran from the trailing-edge side to the leading-edge side up to about two
+thirds of the span and the other way beyond. A layer extent's window, measured in the
+host's own `t`, then sat at the wrong end across the reversal.
+
+**Root cause.** `shell_graph` builds each loop partition from whichever end its
+mid-surface segments start at, which can change between two stations. Nothing kept a
+run's direction, and so the sense of its `t`, the same along the span.
+
+**Fix.** Every loop partition's points run clockwise round the section
+(`blade.shell_graph._clockwise_loop`), with per-point data reversed alongside (#277). Test:
+`tests/test_shell_graph.py::test_a_reversed_loop_partition_is_turned_back`,
+`::test_every_loop_partition_runs_clockwise_at_every_station`.
+**Fixed.**
+
+## BG-094
+
+**Symptom.** The same error on blades whose cap layers are drawn between the webs: a
+cap band edge and the web foot it was drawn on changed order from one station to the
+next.
+
+**Evidence.** The tidal reference design above: the edge sat about 1e-4 of the loop
+either side of the foot (a fraction of a millimetre). Two layers sharing an edge did
+the same with each other.
+
+**Root cause.** A file places each layer by its own arc measure, so edges drawn on one
+feature land a hair either side of it. The mesher made every band edge a line of its
+own, and lines cannot cross.
+
+**Fix.** A band edge that stays within 1 % of the local chord of a web foot, a
+partition boundary or another band edge, wherever both are there, is merged into that
+line (`_merge_close_lines`); it keeps its own node record on the merged line. A group
+never holds two feet or boundaries. The error now names the two lines that swap (#277).
+Tests: `tests/test_partition_mesh.py::test_band_edges_a_hair_apart_that_cross_along_the_span_are_one_line`,
+`::test_close_lines_merge_only_when_close_wherever_both_are_there`.
+**Fixed.**
+
+## BG-095
+
+**Symptom.** On a wind reference design whose webs start partway along the span, a cap
+boundary crossed the place a web foot was held inboard of the web, and the mesh failed.
+
+**Root cause.** Held web feet were placed among the other feet only, then treated as
+fixed while every other line was held around them, so a real line could pass a held
+foot.
+
+**Fix.** Feet where their web is absent are held among all the loop's lines, like any
+other absent feature. A band edge that sits on its host's end (in its span window but
+not yet inside the host) is held just inside that end, where it will appear, not
+carried from a station far away (#277). Test:
+`tests/test_partition_mesh.py::test_a_hint_places_a_held_line`.
+**Fixed.**
+
+## BG-096
+
+**Symptom.** On the synthetic box blade, the pressure-side cap band `box_ud_pressure` is
+placed at `t` (0.0044, 1.0) on its cap partition plus a sliver (0, 0.0104) on the next
+skin partition; the suction side is (0.0025, 0.9994).
+
+**Root cause.** Not yet found: the band's arc window and the cap partition's ends are
+measured differently on the pressure side.
+
+**Status.** Open (#268). BG-094 merges the sliver's edges into the partition boundary in
+the mesh; the layer assignment still sees the offset.
+
+## BG-097
+
+**Symptom.** After BG-092 to BG-095, six of the eight wind reference files that
+failed still fail with `the skin loop's mesh lines change order or number`, each
+now further out along the span than before; the tidal design and one wind design mesh.
+
+**Evidence.** One example: a trailing-edge filler that starts partway along the span is
+held, inboard of its start, far from where it appears; a held cap boundary from the
+other surface lands between it and a web foot after the ring start moves.
+
+**Root cause.** Under investigation: lines born mid-span, or held near the ring start,
+are placed relative to neighbours that themselves move round the ring start, so the
+held position can be on the wrong side of a real line.
+
+**Status.** Open (#277).
+
+## BG-098
+
+**Symptom.** Six downloaded wheels (mypy, librt, ast_serialize, mypy_extensions,
+pathspec, typing_extensions) sat at the repository root.
+
+**Root cause.** Committed with #261; nothing ignored `*.whl`.
+
+**Fix.** Removed, and `*.whl` is ignored (#275, #276).
+**Fixed.**
+

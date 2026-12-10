@@ -405,3 +405,35 @@ def test_a_closed_cap_window_is_not_a_wall_bg062():
     cut = geo.section_at(3.0503)
     assert all(len(w.xy) >= 2 for w in cut.walls)
     assert cut.shell_graph().closed_loop_chain() is not None
+
+
+def test_every_loop_partition_runs_clockwise_at_every_station():
+    """BG-093: a run's own t keeps its sense along the span.
+
+    Sub-partitions and layer extents measure their windows in their host's t,
+    so a partition whose points ran one way at one station and the other way
+    further out put every window on it at the wrong end.
+    """
+    geo = _geo()
+    z0, z1 = float(geo.stations[0].z), float(geo.stations[-1].z)
+    for z in np.linspace(z0, z1, 9):
+        chain = geo.section_at(float(z)).shell_graph().closed_loop_chain()
+        assert chain is not None
+        ring = np.vstack([xy[::-1] if rev else xy for _, xy, rev in chain])
+        x, y = ring[:, 0], ring[:, 1]
+        ccw = float(np.sum(x * np.roll(y, -1) - np.roll(x, -1) * y)) > 0.0
+        assert all(rev == ccw for _, _, rev in chain), (z, [(n, rev) for n, _, rev in chain])
+
+
+def test_a_reversed_loop_partition_is_turned_back():
+    """BG-093: the cut may hand a partition over in either direction; the graph turns it."""
+    from dataclasses import replace
+
+    from implicit_geometry_kernel.blade.shell_graph import _clockwise_loop
+
+    loop = _geo().section_at(5.0).shell_graph().loop
+    k = next(i for i, r in enumerate(loop) if "spar_cap" in r.name)
+    turned = tuple(replace(r, points=r.points[::-1].copy()) if i == k else r for i, r in enumerate(loop))
+    fixed = _clockwise_loop(turned)
+    for r0, r1 in zip(loop, fixed):
+        np.testing.assert_array_equal(r1.points, r0.points)

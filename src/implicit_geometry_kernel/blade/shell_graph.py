@@ -376,6 +376,40 @@ from implicit_geometry_kernel.blade.shell_graph_build import (  # noqa: E402
 )
 
 
+def _clockwise_loop(loop: Tuple[ShellRun, ...]) -> Tuple[ShellRun, ...]:
+    """Every loop partition with its points running clockwise round the section.
+
+    A run's own ``t`` (0 at its first point) is what sub-partitions and layer
+    extents measure their windows in, so it must keep its sense along the span:
+    the cut builds a cap partition from whichever end its segments start at,
+    which can change between two stations (BG-093). Per-point data are reversed
+    with the points.
+    """
+    strips = [(r.name, np.asarray(r.points[:, :2], float)) for r in loop if len(r.points) >= 2]
+    if len(strips) != len(loop) or len({n for n, _ in strips}) != len(strips):
+        return loop
+    scale = max(1.0, max(float(np.max(np.abs(xy))) for _, xy in strips))
+    chain = _chain(strips, 1e-6 * scale)
+    if chain is None:
+        return loop
+    ring = np.vstack([xy[::-1] if rev else xy for _, xy, rev in chain])
+    x, y = ring[:, 0], ring[:, 1]
+    ccw = float(np.sum(x * np.roll(y, -1) - np.roll(x, -1) * y)) > 0.0
+    turn = {name for name, _, rev in chain if rev != ccw}
+    if not turn:
+        return loop
+
+    def flipped(r: ShellRun) -> ShellRun:
+        return replace(
+            r,
+            points=np.ascontiguousarray(r.points[::-1]),
+            node_thickness_m=tuple(reversed(r.node_thickness_m)),
+            available_depth_m=tuple(reversed(r.available_depth_m)),
+        )
+
+    return tuple(flipped(r) if r.name in turn else r for r in loop)
+
+
 def shell_graph(cut: SectionCut, include_solids: bool = True) -> ShellGraph:
     """Loftable shell graph: skin partitions, web branches, rib faces and stringers.
 
@@ -396,7 +430,7 @@ def shell_graph(cut: SectionCut, include_solids: bool = True) -> ShellGraph:
     ms = _mid_surface(cut)
     skins = tuple(s for s in ms.segments if s.kind == "skin")
     webs = tuple(s for s in ms.segments if s.kind == "web")
-    loop = _runs_of(ms, skins, cut, "skin")
+    loop = _clockwise_loop(_runs_of(ms, skins, cut, "skin"))
     web_runs = _runs_of(ms, webs, cut, "web")
     if getattr(cut, "_wall_reference", "mid") == "oml":
         # Imported here: shell_graph_build imports this module (cycle).

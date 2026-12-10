@@ -304,6 +304,78 @@ def _segment_fractions(u: np.ndarray, start: int, n: int) -> np.ndarray:
 _U_TOL = 1e-6
 
 
+#: A band edge closer than this fraction of the local chord to a web foot, a
+#: partition boundary or another band edge, at every station where both are
+#: there, is that line: an edge a file places by its own arc
+#: measure lands a hair either side of the feature it was drawn on, and as two
+#: lines it would cross that feature along the span.
+_MERGE_CHORD = 1e-2
+
+#: Where a band edge on its host's end waits, held, in the host's own ``t``.
+_HOLD_T = 1e-3
+
+
+def _merge_close_lines(real: list[dict], tols: Sequence[float]) -> tuple[list[dict], dict]:
+    """Merge band-edge lines into the lines they stay within ``tols[j]`` of.
+
+    Two lines merge when at least one is a band edge, both are real at some
+    station, and they are within ``tols[j]`` (normalised ring ``u``) at every
+    station where both are real; merging is transitive, but a group never holds
+    two web feet or partition boundaries. A merged group is one line: real where
+    any member is, at its foot or boundary where that is real, else at its first
+    real member by key. Returns the stations' lines and ``{member: group key}``
+    for every member that is not its group's key.
+    """
+    keys = sorted({k for at in real for k in at}, key=repr)
+    parent = {k: k for k in keys}
+
+    def find(k):
+        while parent[k] != k:
+            parent[k] = parent[parent[k]]
+            k = parent[k]
+        return k
+
+    fixed = {k for k in keys if k[0] != "band"}
+    n_fixed = {k: int(k in fixed) for k in keys}
+    candidates: set = set()
+    for j, at in enumerate(real):
+        order = sorted(at.items(), key=lambda kv: float(kv[1]))
+        for i, (ka, ua) in enumerate(order):
+            for kb, ub in order[i + 1:]:
+                if float(ub) - float(ua) > tols[j]:
+                    break
+                if ka[0] == "band" or kb[0] == "band":
+                    candidates.add(tuple(sorted((ka, kb), key=repr)))
+    for ka, kb in sorted(candidates, key=repr):
+        both = [j for j, at in enumerate(real) if ka in at and kb in at]
+        if not all(abs(float(real[j][ka]) - float(real[j][kb])) <= tols[j] for j in both):
+            continue
+        ra, rb = find(ka), find(kb)
+        if ra == rb or n_fixed[ra] + n_fixed[rb] > 1:
+            continue
+        # The group's key is its fixed line, else its first band edge by key.
+        keep, drop = (ra, rb) if (ra in fixed or (rb not in fixed and repr(ra) < repr(rb))) else (rb, ra)
+        parent[drop] = keep
+        n_fixed[keep] += n_fixed[drop]
+    alias = {k: find(k) for k in keys if find(k) != k}
+    if not alias:
+        return real, alias
+    members: dict = {}
+    for k in keys:
+        members.setdefault(find(k), []).append(k)
+    out = []
+    for at in real:
+        merged = {k: u for k, u in at.items() if k not in alias}
+        for root, group in members.items():
+            if len(group) < 2 or root in at:
+                continue
+            here = [k for k in group if k in at]
+            if here:
+                merged[root] = at[here[0]]
+        out.append(merged)
+    return out, alias
+
+
 class _StationLoop:
     """The skin loop at one station as one closed ring along the loop direction.
 
@@ -387,8 +459,11 @@ def _kind(name: str) -> str:
 _TRACK_U = 0.03
 
 
-def _hold_absent(real: list[dict]) -> list[dict]:
+def _hold_absent(real: list[dict], hints: list[dict] | None = None) -> list[dict]:
     """Every key at every station: where a key is absent it is held by :func:`_held_u`.
+
+    ``hints[j]`` gives the held ``u`` of a key at station ``j`` where the caller
+    knows better than its neighbours (a band edge on its host's end, BG-094).
 
     Held lines are carried one station at a time, outwards from where they are
     real: each takes its fraction of the gap between its neighbours at the
@@ -403,7 +478,8 @@ def _hold_absent(real: list[dict]) -> list[dict]:
             ref = lines[j - 1] if order.step == 1 else lines[j + 1]
             missing = sorted((u, repr(k), k) for k, u in ref.items() if k not in lines[j])
             for _u, _r, key in missing:
-                lines[j][key] = _held_u(ref, lines[j], key)
+                hint = hints[j].get(key) if hints is not None else None
+                lines[j][key] = float(hint) if hint is not None else _held_u(ref, lines[j], key)
     return lines
 
 
@@ -879,8 +955,10 @@ def partition_mesh(geo, *, h: float, zs: Sequence[float] | None = None,
             lp.refine_at(cones)
     bounds = _track_boundaries(loops, feet, foot_lines)
     real: list[dict] = []
+    hints: list[dict] = []
     for j, lp in enumerate(loops):
         at: dict = dict(foot_real[j])
+        hint: dict = {}
         at.update(bounds[j])
         zj = z_list[j]
         for s in line_bands:
@@ -889,19 +967,34 @@ def partition_mesh(geo, *, h: float, zs: Sequence[float] | None = None,
                 for k, t in enumerate(_band_t(s, zj)):
                     if _T_TOL < t < 1.0 - _T_TOL:
                         at[("band", s.name, k)] = lp.u_of(s.host, _along(t, s.host in flips[j]))
+                    else:
+                        # On its host's end the edge is no line of its own; held,
+                        # it waits just inside that end, where it will appear.
+                        t_in = min(max(float(t), _HOLD_T), 1.0 - _HOLD_T)
+                        hint[("band", s.name, k)] = lp.u_of(s.host, _along(t_in, s.host in flips[j]))
         real.append(at)
+        hints.append(hint)
+    real_before = [frozenset(at) for at in real]
+    # Band edges a hair from a foot, a boundary or each other are one line.
+    real, line_alias = _merge_close_lines(
+        real, [_MERGE_CHORD * chords[j] / max(lp.length, 1e-300) for j, lp in enumerate(loops)]
+    )
     # A line whose feature is absent at a station (a web that has ended, a
     # partition that has vanished) is held between the same two neighbouring
     # lines, at the same fraction of the gap, as at the nearest station with
     # the feature; so it moves with the loop and never crosses its neighbours.
-    lines = _hold_absent([{**foot_lines[j], **real[j]} for j in range(n_st)])
+    lines = _hold_absent(real, hints)
     held = [frozenset(lines[j]) - frozenset(foot_real[j]) - frozenset(real[j]) for j in range(n_st)]
     ring_breaks = [_ring_breaks(at, held[j]) for j, at in enumerate(lines)]
     keys0 = [k for k, _ in ring_breaks[0]]
     for j in range(1, n_st):
-        if [k for k, _ in ring_breaks[j]] != keys0:
+        keys = [k for k, _ in ring_breaks[j]]
+        if keys != keys0:
+            prev = [k for k, _ in ring_breaks[j - 1]]
+            moved = [(a, b) for a, b in zip(prev, keys) if a != b][:2]
             raise PartitionMeshError(
                 f"the skin loop's mesh lines change order or number at z={z_list[j]:g}"
+                + (f" (from z={z_list[j - 1]:g}: {moved[0][0]} and {moved[0][1]} swap)" if moved else "")
             )
     # Trailing-edge closure (decision 0030): at a station without one, the
     # closure's segments shut onto the ring's trailing-edge vertex, so its
@@ -1050,6 +1143,11 @@ def partition_mesh(geo, *, h: float, zs: Sequence[float] | None = None,
                 continue
             member = str(key[1]) if key[0] in ("junction", "band") else ""
             mark(key, str(key[0]), member, j, nid, key in held[j])
+        # A band edge merged into another line keeps its own record, on that line's node.
+        for key, root in line_alias.items():
+            nid = line_ids.get(root)
+            if nid is not None:
+                mark(key, str(key[0]), str(key[1]), j, nid, key not in real_before[j])
         ring_u[j] = np.asarray(us)
         for name in webs_at[j]:
             run = web_src[(j, name)][0]

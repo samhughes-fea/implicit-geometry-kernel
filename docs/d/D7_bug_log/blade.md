@@ -108,6 +108,7 @@ entries are from a retired repo-root log.
 | [BG-089](#bg-089) | Close-up mesh delta-z bounds | **Open** |
 | [BG-090](#bg-090) | windIO gauges raise a wall thinner than the floor to the floor | **Fixed** |
 | [BG-091](#bg-091) | Layer extents double the cap offset on capped skin elements | **Fixed** |
+| [BG-092](#bg-092) | A zero-width windIO layer window is read as a whole-loop wrap | **Fixed** |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
 cylinder cluster, pressure-skin holes, ParaView RGB, IEA 15 wrap, IEA 3.4
@@ -2202,4 +2203,23 @@ moved the offset again.
 **Fix.** A covered skin element takes `eccentricity = (t - thickness)/2` for a stack
 of total `t` and keeps its gauge; webs take `t` and stay centred (#266, #267). Test:
 `tests/test_layer_extents.py::test_apply_keeps_each_covered_skin_elements_outer_face_and_webs_centred`.
+**Fixed.**
+
+## BG-092
+
+**Symptom.** `windio_layer_extents` raised `ValueError: TableLaw knot positions must be
+distinct` on a windIO blade whose spar-cap and leading-edge reinforcement layers have
+`start_nd_arc == end_nd_arc` at the root stations.
+
+**Evidence.** A public reference design read from the blade database: three layers close
+to zero width at the first two stations. Reproduced on the test blade with a cap whose
+window is zero wide at z = 0.
+
+**Root cause.** A window with `s0 < s1` false was always taken as one that wraps through
+the trailing edge, `(s0, 1)` and `(0, s1)`. With `s0 == s1` that is the whole loop, and
+both halves put a row on the same host at the same z.
+
+**Fix.** A window narrower than 1e-9 in nd arc places nothing at that sample, so the
+layer starts where its window opens (#273). Test:
+`tests/blade/test_windio_layers.py::test_a_zero_width_window_places_nothing_there`.
 **Fixed.**

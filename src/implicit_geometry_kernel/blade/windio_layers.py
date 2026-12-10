@@ -145,6 +145,9 @@ def _law(z: list[float], v: list[float]):
     return float(v[0]) if np.allclose(v, v[0], rtol=0.0, atol=1e-12) else TableLaw(z, v)
 
 
+_ZERO_WIDTH = 1e-9  # nd arc; a window this narrow covers nothing
+
+
 def windio_layer_extents(structure: Mapping[str, Any], geo, z_of_s: np.ndarray | None = None, *,
                          zs: Sequence[float] | None = None, outer_first: bool = True,
                          arc_convention: str = "surface",
@@ -211,6 +214,8 @@ def windio_layer_extents(structure: Mapping[str, Any], geo, z_of_s: np.ndarray |
                 for host, (t0, t1) in _web_on_section(geo, z, s0, s1, arc_convention).items():
                     per_host.setdefault(host, []).append((z, t0, t1, th))
                 continue
+            if abs(s1 - s0) <= _ZERO_WIDTH:
+                continue  # a zero-width window places nothing (it is not a whole-loop wrap)
             windows = (((s0, s1),) if s0 < s1 else ((s0, 1.0), (0.0, s1)))
             for a, b in windows:
                 for host, (t0, t1) in _windows_on_loop(geo, z, a, b, arc_convention).items():

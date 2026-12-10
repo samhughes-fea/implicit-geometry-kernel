@@ -679,7 +679,7 @@
  },
  "implicit_geometry_kernel.blade.blade_from_windio": {
   "kind": "function",
-  "signature": "(source: 'str | Path | Mapping[str, Any]', *, concept=None, arc_convention: 'str' = 'auto', **kwargs)"
+  "signature": "(source: 'str | Path | Mapping[str, Any]', *, concept=None, arc_convention: 'str' = 'auto', cap_id=None, skin_id=None, **kwargs)"
  },
  "implicit_geometry_kernel.blade.blade_skeleton": {
   "kind": "function",
@@ -691,7 +691,7 @@
  },
  "implicit_geometry_kernel.blade.cap_window_table_from_windio_structure": {
   "kind": "function",
-  "signature": "(structure: 'Mapping[str, Any]', z_of_s: 'np.ndarray | Sequence | None' = None) -> 'tuple[np.ndarray, np.ndarray] | None'"
+  "signature": "(structure: 'Mapping[str, Any]', z_of_s: 'np.ndarray | Sequence | None' = None, *, cap_id=None) -> 'tuple[np.ndarray, np.ndarray] | None'"
  },
  "implicit_geometry_kernel.blade.check_feasible": {
   "kind": "function",
@@ -1541,13 +1541,17 @@
   "kind": "function",
   "signature": "(mesh, directory) -> 'Path'"
  },
+ "implicit_geometry_kernel.mesh.write_mid_surfaces": {
+  "kind": "function",
+  "signature": "(mesh: 'ShellMesh', path, members: 'Iterable[str] | None' = None) -> 'str'"
+ },
  "implicit_geometry_kernel.mesh.write_vtk": {
   "kind": "function",
   "signature": "(mesh: 'ShellMesh', path: 'str | Path', title: 'str' = 'shell mesh') -> 'tuple[str, ...]'"
  },
  "implicit_geometry_kernel.mesh.write_vtu": {
   "kind": "function",
-  "signature": "(mesh: 'ShellMesh | QuadraticShellMesh', path: 'str | Path') -> 'tuple[str, ...]'"
+  "signature": "(mesh: 'ShellMesh | QuadraticShellMesh', path: 'str | Path', cell_data: 'Mapping[str, np.ndarray] | None' = None) -> 'tuple[str, ...]'"
  },
  "implicit_geometry_kernel.plotting.LOOP_STYLES": {
   "kind": "tuple",
@@ -2224,6 +2228,13 @@
  "implicit_geometry_kernel.structure.Contribution": {
   "kind": "UnionType",
   "signature": ""
+ },
+ "implicit_geometry_kernel.structure.CubicSplineLaw": {
+  "kind": "class",
+  "members": {
+   "derivative": "(self, z: 'ArrayLike', order: 'int' = 1) -> 'np.ndarray'"
+  },
+  "signature": "(z: 'Sequence[float]', values: 'Sequence[float]', *, name: 'str' = 'CubicSplineLaw', rtol: 'float' = 0.005, atol: 'float' = 0.0, sampling: 'str' = 'raise') -> 'None'"
  },
  "implicit_geometry_kernel.structure.GridThickness": {
   "kind": "class",

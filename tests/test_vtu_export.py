@@ -64,3 +64,33 @@ def test_benchmark_script_runs(tmp_path):
     assert {r["mesher"] for r in rows} == expected
     assert all(r["quads"] + r["triangles"] == r["elements"] for r in rows)
     assert all(r["elements"] > 0 and len(r["digest"]) == 64 for r in rows)
+
+
+def test_cell_data_written_with_the_mesh(mesh, tmp_path):
+    n = len(mesh.elements)
+    path = tmp_path / "fields.vtu"
+    fields = {
+        "old_thickness": np.linspace(0.0, 1.0, n),
+        "layers": np.arange(n),
+        "covered": np.arange(n) % 2 == 0,
+        "axes": np.ones((n, 3)),
+    }
+    write_vtu(mesh, path, cell_data=fields)
+    data = read_vtu_arrays(path)
+    np.testing.assert_array_equal(data["old_thickness"], fields["old_thickness"])
+    np.testing.assert_array_equal(data["layers"], fields["layers"])
+    np.testing.assert_array_equal(data["covered"], fields["covered"].astype(np.uint8))
+    np.testing.assert_array_equal(data["axes"], fields["axes"])
+    np.testing.assert_array_equal(data["thickness"], mesh.thickness)
+
+
+@pytest.mark.parametrize(
+    "fields",
+    [{"thickness": None}, {"bad name": None}, {"short": "len"}, {"text": "str"}],
+)
+def test_cell_data_refused(mesh, tmp_path, fields):
+    n = len(mesh.elements)
+    name, kind = next(iter(fields.items()))
+    values = {None: np.zeros(n), "len": np.zeros(n - 1), "str": np.array(["a"] * n)}[kind]
+    with pytest.raises((ValueError, TypeError)):
+        write_vtu(mesh, tmp_path / "x.vtu", cell_data={name: values})

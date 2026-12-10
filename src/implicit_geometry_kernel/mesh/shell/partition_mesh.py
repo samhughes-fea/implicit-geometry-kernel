@@ -311,6 +311,9 @@ _U_TOL = 1e-6
 #: lines it would cross that feature along the span.
 _MERGE_CHORD = 1e-2
 
+#: Most crossing stations the mesher adds before it gives up (BG-100).
+_MAX_CROSSINGS = 64
+
 #: Where a band edge on its host's end waits, held, in the host's own ``t``.
 _HOLD_T = 1e-3
 
@@ -472,15 +475,45 @@ def _hold_absent(real: list[dict], hints: list[dict] | None = None) -> list[dict
     only among lines that existed with it.
     """
     n = len(real)
-    lines = [dict(at) for at in real]
-    for order in (range(1, n), range(n - 2, -1, -1)):
+
+    def carried(order) -> list[dict]:
+        lines = [dict(at) for at in real]
         for j in order:
             ref = lines[j - 1] if order.step == 1 else lines[j + 1]
-            missing = sorted((u, repr(k), k) for k, u in ref.items() if k not in lines[j])
-            for _u, _r, key in missing:
-                hint = hints[j].get(key) if hints is not None else None
+            # Hinted lines first, so lines held by fraction keep their place
+            # among them as well as among the real ones.
+            hinted = hints[j] if hints is not None else {}
+            missing = sorted((key not in hinted, u, repr(key), key) for key, u in ref.items() if key not in lines[j])
+            for _h, _u, _r, key in missing:
+                hint = hinted.get(key)
                 lines[j][key] = float(hint) if hint is not None else _held_u(ref, lines[j], key)
-    return lines
+        return lines
+
+    fwd, bwd = carried(range(1, n)), carried(range(n - 2, -1, -1))
+    # A line absent between two stretches where it is real (a layer that stops
+    # and starts again elsewhere) moves from the one place to the other across
+    # the gap, rather than jumping where it reappears (BG-100).
+    where = {}
+    for j, at in enumerate(real):
+        for key in at:
+            where.setdefault(key, []).append(j)
+    out = []
+    for j in range(n):
+        at = dict(bwd[j])
+        at.update(fwd[j])
+        for key in list(at):
+            if key in real[j] or key not in fwd[j] or key not in bwd[j]:
+                continue
+            if hints is not None and key in hints[j]:
+                continue
+            js = where.get(key, [])
+            j0 = max((i for i in js if i < j), default=None)
+            j1 = min((i for i in js if i > j), default=None)
+            if j0 is not None and j1 is not None:
+                w = (j - j0) / (j1 - j0)
+                at[key] = (1.0 - w) * float(fwd[j][key]) + w * float(bwd[j][key])
+        out.append(at)
+    return out
 
 
 def _slot(foot_lines: dict, u: float):
@@ -763,7 +796,8 @@ _MIN_LOOP_EDGES = 8
 def partition_mesh(geo, *, h: float, zs: Sequence[float] | None = None,
                    sub_partitions: Sequence[Any] = (), polygon_size: float | None = None,
                    junction_refine: float | None = None, section_curve: str = "polyline",
-                   section_rtol: float = 1e-3, section_sampling: str = "raise") -> ShellMesh:
+                   section_rtol: float = 1e-3, section_sampling: str = "raise",
+                   _crossings: dict | None = None) -> ShellMesh:
     """A structured (t, z) quad mesh of the blade's skin and webs, with rib and tip triangles.
 
     Parameters
@@ -993,6 +1027,31 @@ def partition_mesh(geo, *, h: float, zs: Sequence[float] | None = None,
                         hint[("band", s.name, k)] = lp.u_of(s.host, _along(t_in, s.host in flips[j]))
         real.append(at)
         hints.append(hint)
+    # A layer's edge is one line wherever it lies (BG-100): when the partition
+    # under it changes (a cap partition that grows to a new web), the edge keeps
+    # its line instead of one line ending and another starting at the same place.
+    # Only where no station has two edges of the layer on that side.
+    layer_of = {s.name: str(s.layer) for s in line_bands if getattr(s, "layer", None)}
+    if layer_of:
+        def by_layer(key):
+            return ("band", layer_of[key[1]], key[2]) if key[0] == "band" and key[1] in layer_of else key
+
+        clash = set()
+        for at in (*real, *hints):
+            seen: set = set()
+            for key in at:
+                lk = by_layer(key)
+                if lk != key:
+                    if lk in seen:
+                        clash.add(lk)
+                    seen.add(lk)
+        for at in real:
+            for key in at:
+                if by_layer(key) != key and key in hints[real.index(at)]:
+                    clash.add(by_layer(key))
+        for j in range(n_st):
+            for at in (real, hints):
+                at[j] = {(lk if (lk := by_layer(k)) not in clash else k): u for k, u in at[j].items()}
     real_before = [frozenset(at) for at in real]
     # Band edges a hair from a foot, a boundary or each other are one line.
     real, line_alias = _merge_close_lines(
@@ -1004,17 +1063,55 @@ def partition_mesh(geo, *, h: float, zs: Sequence[float] | None = None,
     # the feature; so it moves with the loop and never crosses its neighbours.
     lines = _hold_absent(real, hints)
     held = [frozenset(lines[j]) - frozenset(foot_real[j]) - frozenset(real[j]) for j in range(n_st)]
+    # Two real lines that cross between two stations (a layer edge passing a web
+    # foot, BG-100) cross at a station of their own, where they share a node:
+    # add the station where they meet and mesh again.
+    zi = {round(z, 9): i for i, z in enumerate(z_list)}
+    for zc, pairs in (_crossings or {}).items():
+        j = zi.get(zc)
+        if j is None:
+            continue
+        for a, b in pairs:
+            if a in lines[j] and b in lines[j]:
+                mid = 0.5 * (float(lines[j][a]) + float(lines[j][b]))
+                lines[j][a] = lines[j][b] = mid
     ring_breaks = _stable_ring_breaks(lines, held)
     keys0 = [k for k, _ in ring_breaks[0]]
+    new_z: dict = {}
     for j in range(1, n_st):
         keys = [k for k, _ in ring_breaks[j]]
-        if keys != keys0:
-            prev = [k for k, _ in ring_breaks[j - 1]]
-            moved = [(a, b) for a, b in zip(prev, keys) if a != b][:2]
+        prev = [k for k, _ in ring_breaks[j - 1]]
+        if len(keys) != len(keys0) or set(keys) != set(keys0):
+            raise PartitionMeshError(f"the skin loop's mesh lines change number at z={z_list[j]:g}")
+        if keys == prev:
+            continue
+        u0, u1 = dict(ring_breaks[j - 1]), dict(ring_breaks[j])
+        at1 = {k: i for i, k in enumerate(keys)}
+        swapped = [(a, b) for i, a in enumerate(prev) for b in prev[i + 1:] if at1[b] < at1[a]]
+        for a, b in swapped:
+            # Lines tied at either station may be listed either way round.
+            if abs(u0[a] - u0[b]) <= _U_TOL or abs(u1[a] - u1[b]) <= _U_TOL:
+                continue
+            da, db = u0[a] - u0[b], u1[a] - u1[b]
+            if len(_crossings or {}) < _MAX_CROSSINGS and da * db < 0.0:
+                zc = z_list[j - 1] + (z_list[j] - z_list[j - 1]) * da / (da - db)
+                new_z.setdefault(round(zc, 9), set()).add(tuple(sorted((a, b), key=repr)))
+                continue
             raise PartitionMeshError(
                 f"the skin loop's mesh lines change order or number at z={z_list[j]:g}"
-                + (f" (from z={z_list[j - 1]:g}: {moved[0][0]} and {moved[0][1]} swap)" if moved else "")
+                f" (from z={z_list[j - 1]:g}: {a} and {b} swap)"
             )
+    if new_z:
+        zs_all = sorted({round(z, 9): z for z in [*z_list, *new_z]}.values())
+        crossings = {k: set(v) for k, v in (_crossings or {}).items()}
+        for zc, pairs in new_z.items():
+            crossings.setdefault(zc, set()).update(pairs)
+        return partition_mesh(
+            geo, h=h, zs=zs_all, sub_partitions=sub_partitions, polygon_size=polygon_size,
+            junction_refine=junction_refine, section_curve=section_curve,
+            section_rtol=section_rtol, section_sampling=section_sampling,
+            _crossings=crossings,
+        )
     # Trailing-edge closure (decision 0030): at a station without one, the
     # closure's segments shut onto the ring's trailing-edge vertex, so its
     # lines share one node there and the changeover bay is a row of triangles.

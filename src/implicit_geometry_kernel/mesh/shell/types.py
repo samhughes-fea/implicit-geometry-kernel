@@ -105,6 +105,9 @@ class ShellMesh:
     partition: tuple[str, ...]
     """The cut's partition the element lies on (``spar_cap_suction_surface``, a rib name, …)."""
     thickness: np.ndarray
+    """The node surface's own gauge (m): on the skin, the skin's, a cap left out (the nodes are
+    the skin mid-surface, half of it inside the outer mould line); on webs, ribs and the tip
+    closure, the wall's. A stack's total is ``sum(layer_thicknesses[i])``."""
     eccentricity: np.ndarray
     """Cap eccentricity of the partition (``ShellRun.eccentricity_m``, m): half the cap stack; 0 off the caps."""
     layers: tuple[tuple[str, ...], ...]

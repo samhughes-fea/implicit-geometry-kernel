@@ -10,8 +10,8 @@ from implicit_geometry_kernel.blade import LockedLoftPlan, resample_locked, shel
 from implicit_geometry_kernel.blade.loft.locked_loft import locked_mid_surface_patches
 from implicit_geometry_kernel.blade.shell_graph import partition_edge_curve
 
-# The strip-loft machinery these tests cover is deprecated and goes in 0.9.11 (#236).
-pytestmark = pytest.mark.filterwarnings("ignore:.*goes in 0.9.11:DeprecationWarning")
+# The strip-loft machinery these tests cover is deprecated and goes in 0.9.12 (#236).
+pytestmark = pytest.mark.filterwarnings("ignore:.*goes in 0.9.12:DeprecationWarning")
 
 
 def _geo():

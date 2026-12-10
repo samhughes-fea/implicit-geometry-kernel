@@ -97,7 +97,7 @@ def test_classify_te_sharp_naca():
     assert classify_trailing_edge(ring) in {"sharp", "blunt"}
 
 
-@pytest.mark.filterwarnings("ignore:.*goes in 0.9.11:DeprecationWarning")  # strip machinery, goes in 0.9.11 (#236)
+@pytest.mark.filterwarnings("ignore:.*goes in 0.9.12:DeprecationWarning")  # strip machinery, goes in 0.9.12 (#236)
 def test_station_network_v2_from_meta():
     geo = _geo()
     z = 4.0

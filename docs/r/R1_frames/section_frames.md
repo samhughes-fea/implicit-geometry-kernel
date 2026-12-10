@@ -133,8 +133,8 @@ $$
 | Plot arrays \((h,v)=(Y,X)\) | `section_plot_axes` | `plot.py` |
 | Labels + invert | `setup_section_axes` | `plot.py` |
 | Square window + box | `fit_square_section_axes` | `plot.py` |
-| Plot polyline | `plot_section_polyline` (deprecated, goes in 0.9.11) | `plot.py` |
-| Section-plane \(+x_3\) normal | `section_normal_2d` (deprecated, goes in 0.9.11; use `normal_2d_ccw`) | `plot.py` |
+| Plot polyline | `plot_section_polyline` (deprecated, goes in 0.9.12) | `plot.py` |
+| Section-plane \(+x_3\) normal | `section_normal_2d` (deprecated, goes in 0.9.12; use `normal_2d_ccw`) | `plot.py` |
 | Second moments S ↔ B | `CoordinateFrameTransforms.transform_second_moments_*` | `tensors.py` / `facade.py` |
 | Moments B ↔ S | `CoordinateFrameTransforms.transform_moments_*` | `tensors.py` / `facade.py` |
 | Default pitch axis | `PITCH_AXIS_DEFAULT` | `geometry.py` |

@@ -360,14 +360,14 @@ def spanwise_airfoil_label(series, m, p, xx):
     """Short label for logs / plots.
 
     .. deprecated:: 0.9.10
-        No caller in the kernel or its consumers. Goes in 0.9.11.
+        No caller in the kernel or its consumers. Goes in 0.9.12.
     """
     # sdf/ imports nothing outside itself (decision 0002), so the warning is inline
     import warnings
 
     warnings.warn(
         "spanwise_airfoil_label is deprecated; use nothing (no caller in the kernel or its consumers). "
-        "It goes in 0.9.11",
+        "It goes in 0.9.12",
         DeprecationWarning,
         stacklevel=2,
     )

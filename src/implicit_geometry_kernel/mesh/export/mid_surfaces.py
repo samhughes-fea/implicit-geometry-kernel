@@ -136,7 +136,7 @@ def write_mid_surfaces(mesh: ShellMesh, path, members: Iterable[str] | None = No
 
     .. versionadded:: 0.9.10
         Replaces ``BladeGeometry.write_mid_surfaces``, which lofted strips
-        between sampled stations and goes in 0.9.11.
+        between sampled stations and goes in 0.9.12.
     """
     path = Path(path)
     groups = mid_surface_groups(mesh, members)

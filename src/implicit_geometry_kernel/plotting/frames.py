@@ -89,7 +89,7 @@ def fit_square_section_axes(
         ax.set_box_aspect(float(box_aspect))
 
 
-@deprecated(use="``ax.plot(*section_plot_axes(pts_B))``", removed_in="0.9.11")
+@deprecated(use="``ax.plot(*section_plot_axes(pts_B))``", removed_in="0.9.12")
 def plot_section_polyline(ax, pts_B: np.ndarray, /, **kwargs):
     """``ax.plot`` a canonical-B polyline with the section axis convention applied.
 
@@ -100,7 +100,7 @@ def plot_section_polyline(ax, pts_B: np.ndarray, /, **kwargs):
     return ax.plot(h, v, **kwargs)
 
 
-@deprecated(use="``section.midlines.ring_geometry.normal_2d_ccw``", removed_in="0.9.11")
+@deprecated(use="``section.midlines.ring_geometry.normal_2d_ccw``", removed_in="0.9.12")
 def section_normal_2d(t: np.ndarray) -> np.ndarray:
     """Unit normal 90° CCW of a section-plane tangent ``t``.
 

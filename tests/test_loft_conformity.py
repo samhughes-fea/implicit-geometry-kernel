@@ -13,8 +13,8 @@ from implicit_geometry_kernel.blade.topology import (
 )
 from implicit_geometry_kernel.blade.topology.ribs import _template_from_cut
 
-# The strip-loft machinery these tests cover is deprecated and goes in 0.9.11 (#236).
-pytestmark = pytest.mark.filterwarnings("ignore:.*goes in 0.9.11:DeprecationWarning")
+# The strip-loft machinery these tests cover is deprecated and goes in 0.9.12 (#236).
+pytestmark = pytest.mark.filterwarnings("ignore:.*goes in 0.9.12:DeprecationWarning")
 
 
 def _geo(key):

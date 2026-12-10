@@ -99,3 +99,20 @@ def test_layer_extents_from_a_written_file(geo):
     extents, skipped = layer_extents_from_windio(doc, back)
     assert {e.layer for e in extents} == {"shell_triax", "spar_cap_ss"}
     assert "web_biax" in skipped
+
+
+def test_a_zero_width_window_places_nothing_there(geo):
+    # A cap whose window closes to zero width at the root: start == end there.
+    structure = {"layers": [
+        {"name": "cap", "material": "carbon_ud", "thickness": _table([0, 1], [0.02, 0.02]),
+         "start_nd_arc": _table([0.0, 0.2, 1.0], [0.25, 0.20, 0.22]),
+         "end_nd_arc": _table([0.0, 0.2, 1.0], [0.25, 0.32, 0.34])},
+    ]}
+    extents, skipped = windio_layer_extents(structure, geo, Z_OF_S, zs=np.linspace(0.0, 5.0, 11))
+    assert skipped == ()
+    assert extents and check_layer_extents(extents) == []
+    # Not a wrap of the whole loop at the root: no extent reaches z = 0.
+    assert min(e.z_range[0] for e in extents) == pytest.approx(0.5)
+    for e in extents:
+        t0, t1 = e.t_window(2.5)
+        assert float(t1) - float(t0) < 1.0

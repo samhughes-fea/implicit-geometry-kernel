@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- **Fixed BG-092:** `blade.windio_layer_extents` read a layer window of zero width (`start_nd_arc == end_nd_arc`, a cap that closes at the root) as a wrap of the whole loop and raised on repeated knots; it now places nothing there (#273).
 - `mesh.write_vtu(mesh, path, cell_data=...)` writes the caller's own per-element fields (floats, integers, booleans, or `(n_cells, k)` rows) into the same `.vtu` as the mesh, so a study stores its mesh and its results in one file. Names that are not words, or that are the mesh's own fields, are refused. The API snapshot also catches up with #261 and `write_mid_surfaces`. Golden numbers unchanged (#271).
 - `SCOPE.md` names related work: BladeSDF, a learned signed-distance model of outer blade shapes, and how the kernel differs from it (parametric, with internal structure and a shell mesh). Docs only.
 - **Fixed BG-091:** `mesh.apply_layer_extents` doubled the cap offset on capped skin elements (#255). A skin element's nodes are the skin mid-surface, half the skin's own gauge (`ShellMesh.thickness`, the cap left out) inside the outer mould line, so a covered skin element's eccentricity is now `(t - thickness) / 2` for a stack of total `t` and its `thickness` stays the skin gauge; before, a 12 mm cap band on a 2.8 mm skin gave 12 mm instead of 6 mm, and a cap-partition element outside the band kept the cap's 6 mm instead of 0. Webs take `t` and stay centred, as before. Applying the same extents twice changes nothing. `ShellMesh.thickness` is now documented. Golden numbers unchanged (#266, #267).

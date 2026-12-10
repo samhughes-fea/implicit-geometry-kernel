@@ -2,7 +2,7 @@
 
 ## [Unreleased]
 
-- **Fixed:** `mesh.apply_layer_extents` doubled the cap offset on capped skin elements (#255). A skin element's nodes are the skin mid-surface, half the skin's own gauge (`ShellMesh.thickness`, the cap left out) inside the outer mould line, so a covered skin element's eccentricity is now `(t - thickness) / 2` for a stack of total `t` and its `thickness` stays the skin gauge; before, a 12 mm cap band on a 2.8 mm skin gave 12 mm instead of 6 mm, and a cap-partition element outside the band kept the cap's 6 mm instead of 0. Webs take `t` and stay centred, as before. Applying the same extents twice changes nothing. `ShellMesh.thickness` is now documented. Golden numbers unchanged (#266, #267).
+- **Fixed BG-091:** `mesh.apply_layer_extents` doubled the cap offset on capped skin elements (#255). A skin element's nodes are the skin mid-surface, half the skin's own gauge (`ShellMesh.thickness`, the cap left out) inside the outer mould line, so a covered skin element's eccentricity is now `(t - thickness) / 2` for a stack of total `t` and its `thickness` stays the skin gauge; before, a 12 mm cap band on a 2.8 mm skin gave 12 mm instead of 6 mm, and a cap-partition element outside the band kept the cap's 6 mm instead of 0. Webs take `t` and stay centred, as before. Applying the same extents twice changes nothing. `ShellMesh.thickness` is now documented. Golden numbers unchanged (#266, #267).
 
 ## [0.9.11] - 2026-12-09
 

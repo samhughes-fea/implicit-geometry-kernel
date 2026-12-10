@@ -51,3 +51,6 @@ examples/**/figures/*.vtk
 # coverage data
 .coverage
 coverage.xml
+
+# built or downloaded wheels never belong in the repository
+*.whl

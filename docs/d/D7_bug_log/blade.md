@@ -114,6 +114,7 @@ entries are from a retired repo-root log.
 | [BG-095](#bg-095) | A held web foot is crossed by a real cap edge | **Fixed** |
 | [BG-096](#bg-096) | windIO pressure-side cap band lands about 1 % of the cap width off its partition | Open (#268) |
 | [BG-097](#bg-097) | Mesh lines born mid-span or held near the ring start change order | Open (#277) |
+| [BG-099](#bg-099) | Two layer edges that meet partway along the span stop the mesh | **Fixed** |
 | [BG-098](#bg-098) | Downloaded wheel files committed at the repository root | **Fixed** |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
@@ -2315,7 +2316,7 @@ other surface lands between it and a web foot after the ring start moves.
 are placed relative to neighbours that themselves move round the ring start, so the
 held position can be on the wrong side of a real line.
 
-**Status.** Open (#277).
+**Status.** Open (#277). BG-099 fixes one of its forms; the four other wind designs still fail.
 
 ## BG-098
 
@@ -2325,5 +2326,24 @@ pathspec, typing_extensions) sat at the repository root.
 **Root cause.** Committed with #261; nothing ignored `*.whl`.
 
 **Fix.** Removed, and `*.whl` is ignored (#275, #276).
+**Fixed.**
+
+## BG-099
+
+**Symptom.** `PartitionMeshError: two of the skin loop's mesh lines meet at some
+stations but not at z=...`, or the two lines swapping, on a wind reference design
+whose trailing-edge foam panel ends where a gelcoat strip begins: the two edges are
+apart inboard and the same line from mid-span outwards.
+
+**Root cause.** The mesher needed every pair of lines to meet at every station or at
+none, and it broke ties between lines at the same `u` by key, so where the two met
+their order could flip.
+
+**Fix.** Lines at the same `u` keep the order they have where they part (a forward
+then a backward pass over the stations, `_stable_ring_breaks`). A segment whose lines
+meet at some stations only takes its own count at each station, none where they meet,
+and its bays become rows of triangles, as for the trailing-edge closure (#277). Both
+files of that design now mesh. Test:
+`tests/test_partition_mesh.py::test_a_band_edge_that_runs_onto_another_zips_with_triangles`.
 **Fixed.**
 

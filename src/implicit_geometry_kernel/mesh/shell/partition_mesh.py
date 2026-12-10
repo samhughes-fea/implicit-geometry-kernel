@@ -581,12 +581,14 @@ def _held_u(ref: dict, here: dict, key) -> float:
     return v if v < 1.0 else v - 1.0
 
 
-def _ring_breaks(at: dict, held: frozenset = frozenset()) -> list:
+def _ring_breaks(at: dict, held: frozenset = frozenset(), order: dict | None = None) -> list:
     """``[(key, u)]`` round the ring from ``("end", 0)`` to ``("end", 1)``.
 
     A real line within :data:`_U_TOL` of the ring start sits on it (a held
-    line keeps its place between its neighbours); ties sort by key so the
-    order is the same at every station.
+    line keeps its place between its neighbours). Lines at the same ``u`` keep
+    their places in ``order`` (a neighbouring station's ring, so two lines
+    that run onto each other keep the order they had apart, BG-097), else
+    sort by key.
     """
     items = []
     for key, u in at.items():
@@ -594,8 +596,25 @@ def _ring_breaks(at: dict, held: frozenset = frozenset()) -> list:
         if key not in held and (u <= _U_TOL or u >= 1.0 - _U_TOL):
             u = 0.0
         items.append((key, u))
-    items.sort(key=lambda kv: (kv[1], repr(kv[0])))
+    rank = order or {}
+    items.sort(key=lambda kv: (kv[1], rank.get(kv[0], len(rank)), repr(kv[0])))
     return [(("end", 0), 0.0)] + items + [(("end", 1), 1.0)]
+
+
+def _stable_ring_breaks(lines: list[dict], held: list[frozenset]) -> list:
+    """:func:`_ring_breaks` at every station, ties ordered as at the nearest station where they part.
+
+    A forward pass carries each station's order to the next; a backward pass
+    then carries it inwards, so lines that meet at the root and part further
+    out take the order they part in.
+    """
+    n = len(lines)
+    rings = [_ring_breaks(lines[0], held[0])]
+    for j in range(1, n):
+        rings.append(_ring_breaks(lines[j], held[j], {k: i for i, (k, _) in enumerate(rings[j - 1])}))
+    for j in range(n - 2, -1, -1):
+        rings[j] = _ring_breaks(lines[j], held[j], {k: i for i, (k, _) in enumerate(rings[j + 1])})
+    return rings
 
 
 #: How fast the local edge may grow along a run, per metre of arc (graded sizing).
@@ -985,7 +1004,7 @@ def partition_mesh(geo, *, h: float, zs: Sequence[float] | None = None,
     # the feature; so it moves with the loop and never crosses its neighbours.
     lines = _hold_absent(real, hints)
     held = [frozenset(lines[j]) - frozenset(foot_real[j]) - frozenset(real[j]) for j in range(n_st)]
-    ring_breaks = [_ring_breaks(at, held[j]) for j, at in enumerate(lines)]
+    ring_breaks = _stable_ring_breaks(lines, held)
     keys0 = [k for k, _ in ring_breaks[0]]
     for j in range(1, n_st):
         keys = [k for k, _ in ring_breaks[j]]
@@ -1004,8 +1023,13 @@ def partition_mesh(geo, *, h: float, zs: Sequence[float] | None = None,
     # a node; they must meet at every station where both are real or at none.
     # A held line follows that choice: squeezed between converging neighbours it
     # may come within the tolerance of one without meeting it.
+    # Two lines that meet at some stations and part at others (a layer edge
+    # that runs onto another and stays there, BG-097) zip: their segment takes
+    # its own count at each station, none where they meet, and the bay between
+    # is a row of triangles, as for the trailing-edge closure.
     n_ring = len(keys0) - 1
     shut = [False] * n_ring
+    zip_ks: set = set()
     for k in range(n_ring):
         seen = None
         for j in range(n_st):
@@ -1014,11 +1038,14 @@ def partition_mesh(geo, *, h: float, zs: Sequence[float] | None = None,
                 continue
             here = b[1] - a[1] <= _U_TOL
             if seen is not None and here != seen:
-                raise PartitionMeshError(
-                    f"two of the skin loop's mesh lines meet at some stations but not at z={z_list[j]:g}"
-                )
+                zip_ks.add(k)
+                break
             seen = here
-        shut[k] = bool(seen) if seen is not None else ring_breaks[0][k + 1][1] - ring_breaks[0][k][1] <= _U_TOL
+        if k not in zip_ks:
+            shut[k] = bool(seen) if seen is not None else ring_breaks[0][k + 1][1] - ring_breaks[0][k][1] <= _U_TOL
+    if closure_ks and zip_ks & set(closure_ks):
+        raise PartitionMeshError("two of the trailing-edge closure's mesh lines meet at some stations only")
+    own_count = set(closure_ks) | zip_ks
     ring_counts = [0 if shut[k] else 1 for k in range(n_ring)]
     # The closure's segments take their own count at each station, from their
     # length there (decision 0030): a root cylinder's aft arc is many elements,
@@ -1034,19 +1061,21 @@ def partition_mesh(geo, *, h: float, zs: Sequence[float] | None = None,
             n_seg = int(math.ceil(span - 1e-9))
             if k in closure_ks:
                 seg_counts[j][k] = max(n_seg, 1)
+            elif k in zip_ks:
+                seg_counts[j][k] = 0 if b[k + 1][1] - b[k][1] <= _U_TOL else max(n_seg, 1)
             else:
                 ring_counts[k] = max(ring_counts[k], n_seg)
     # A coarse h must still leave a closed loop that a rib or the tip closure
     # can fill (decision 0007): at least _MIN_LOOP_EDGES edges round the loop,
     # added one at a time to the longest-per-edge segment.
-    while sum(ring_counts[k] for k in range(n_ring) if k not in closure_ks) < _MIN_LOOP_EDGES:
+    while sum(ring_counts[k] for k in range(n_ring) if k not in own_count) < _MIN_LOOP_EDGES:
         b, length = ring_breaks[0], loops[0].length
-        k_best = max((k for k in range(n_ring) if ring_counts[k] > 0 and k not in closure_ks),
+        k_best = max((k for k in range(n_ring) if ring_counts[k] > 0 and k not in own_count),
                      key=lambda k: (b[k + 1][1] - b[k][1]) * length / ring_counts[k])
         ring_counts[k_best] += 1
     for j in range(n_st):
         for k in range(n_ring):
-            if k not in closure_ks:
+            if k not in own_count:
                 seg_counts[j][k] = ring_counts[k]
 
     # Mesh lines on each web: the same keys, in the same order, at every

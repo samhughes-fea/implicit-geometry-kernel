@@ -348,3 +348,23 @@ def test_a_hint_places_a_held_line():
     real = [{a: 0.1, b: 0.5}, {a: 0.1, b: 0.5, edge: 0.4}]
     assert _hold_absent(real)[0][edge] == pytest.approx(0.4)
     assert _hold_absent(real, [{edge: 0.11}, {}])[0][edge] == pytest.approx(0.11)
+
+
+def test_a_band_edge_that_runs_onto_another_zips_with_triangles():
+    """BG-097: two edges that part at the root and meet further out share a node there.
+
+    A foam panel ending where a gelcoat strip begins: apart inboard, one line from
+    mid-span. The segment between them shrinks to nothing; the bays it shrinks in
+    are triangles, and the elements still close the loop.
+    """
+    from implicit_geometry_kernel.structure import LayerExtent
+    from implicit_geometry_kernel.structure.laws import TableLaw
+
+    geo = _blade()
+    z = [0.0, 2.0, 4.0]
+    a = LayerExtent("a", BAND_HOST, (0.2, TableLaw(z, [0.40, 0.45, 0.45])), 0.002, (0.0, 4.0), position=0.0, layer="a")
+    b = LayerExtent("b", BAND_HOST, (TableLaw(z, [0.50, 0.45, 0.45]), 0.7), 0.002, (0.0, 4.0), position=1.0, layer="b")
+    mesh = partition_mesh(geo, h=H, sub_partitions=[a, b])
+    sizes = {len(e) for e, s in zip(mesh.elements, mesh.surface) if s == "skin"}
+    assert sizes == {3, 4}
+    assert _area(mesh, "skin") == pytest.approx(_area(partition_mesh(geo, h=H), "skin"), rel=1e-3)

@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- **Fixed BG-099:** the partition mesher meshes two layer edges that part at one station and meet at another: tied lines keep the order they have where they part, and the segment between them zips to nothing with a row of triangles, as the trailing-edge closure does (#277).
 - `tests/integration/test_green_moments.py` no longer calls `np.trapezoid` (numpy 2 only) while the package allows numpy 1.22; the D7 index lists the open defects BG-096, BG-097 and SG-043 and its counts run to BG-098 and CF-005 (#181).
 - **Fixed BG-093, BG-094, BG-095:** the partition mesher could not mesh windIO layer extents on most reference designs. Loop partitions now always run clockwise round the section, so a host's `t` keeps its sense along the span (a spar cap partition used to reverse partway out). Band edges that stay within 1 % of the chord of a web foot, a partition boundary or another band edge are merged into that line instead of crossing it by a hair. Absent web feet are held among all lines, and a band edge on its host's end waits just inside it. The order error now names the two lines that swap. Some designs still fail further out (BG-097, #277); the cap-band offset BG-096 (#268) is logged. Golden numbers unchanged.
 - **Fixed BG-092:** `blade.windio_layer_extents` read a layer window of zero width (`start_nd_arc == end_nd_arc`, a cap that closes at the root) as a wrap of the whole loop and raised on repeated knots; it now places nothing there (#273).

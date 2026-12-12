@@ -11,6 +11,8 @@ from typing import TYPE_CHECKING, Tuple
 
 import numpy as np
 
+from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES
+
 if TYPE_CHECKING:
     from implicit_geometry_kernel.blade.cut import SectionCut
 
@@ -342,7 +344,7 @@ def topology_events(geo, zs, *, tol: float | None = None) -> Tuple[TopologyEvent
 
     The signature (:func:`~implicit_geometry_kernel.blade.topology_signature`) is a step function of ``z``. Between
     consecutive ``zs`` whose signatures differ, each run that appears or goes is
-    located by bisection to within ``tol`` metres (default 1e-6 of the span of
+    located by bisection to within ``tol`` metres (default the solve tolerance times the span of
     ``zs``) and reported with ``z``, the first position past the change. Applying
     the events in order from ``zs[0]`` rebuilds the signature at every one of ``zs``.
     A run that appears and goes again between two of ``zs`` is not seen: sample
@@ -351,7 +353,7 @@ def topology_events(geo, zs, *, tol: float | None = None) -> Tuple[TopologyEvent
     z = [float(v) for v in zs]
     if len(z) < 2 or any(b <= a for a, b in zip(z, z[1:])):
         raise ValueError("zs must be two or more increasing span positions")
-    step = (z[-1] - z[0]) * 1e-6 if tol is None else float(tol)
+    step = (z[-1] - z[0]) * DEFAULT_TOLERANCES.solve if tol is None else float(tol)
     cache: dict[float, frozenset] = {}
 
     def sig(v: float) -> frozenset:

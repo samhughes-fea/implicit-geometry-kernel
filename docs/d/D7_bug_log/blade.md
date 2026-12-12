@@ -116,7 +116,7 @@ entries are from a retired repo-root log.
 | [BG-097](#bg-097) | Mesh lines born mid-span or held near the ring start change order | Open (#277) |
 | [BG-099](#bg-099) | Two layer edges that meet partway along the span stop the mesh | **Fixed** |
 | [BG-098](#bg-098) | Downloaded wheel files committed at the repository root | **Fixed** |
-| [BG-100](#bg-100) | On a bent axis the frame's twist and `k3` are the authored twist, not the twist the normal cut measures | Open (#282) |
+| [BG-100](#bg-100) | On a bent axis the frame's twist and `k3` are the authored twist, not the twist the normal cut measures | **Fixed** |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
 cylinder cluster, pressure-skin holes, ParaView RGB, IEA 15 wrap, IEA 3.4
@@ -2361,9 +2361,18 @@ presweep reaching 17 deg slope at z = 3 m: the twists differ by 0.5 deg (prebend
 measured twist's rate along the arc (0.0477 to 0.0551 rad/m). On a straight axis they
 agree to round-off. Tests:
 `tests/canonical/test_twist_and_frames.py::test_on_a_bent_axis_the_measured_twist_is_the_frame_twist`
-and `::test_on_a_bent_axis_k3_is_the_rate_of_the_measured_twist` (strict `xfail`).
+and `::test_on_a_bent_axis_k3_is_the_rate_of_the_measured_twist` (strict `xfail` until the fix).
 
 **Root cause.** Two definitions of twist: the authored angle about `z`, and the angle in
 the normal plane. Decision 0035 (accepted 2026-12-12) keeps the second.
 
-**Status.** Open (#282); the fix follows decision 0035.
+**Fix.** `ReferenceAxis.frames` turns the rotation-minimising frame by the section
+twist, the angle of the chord line where its leading- and trailing-edge rulings meet the
+normal plane, and `k3` is minus its rate along the arc, differentiated through the
+meeting points analytically (R8.29). New `ReferenceAxis.section_twist` and
+`section_twist_rate`; `placed_twist` stays the authored input. The frame's `e1` is now
+the normal cut's chord line to 1e-9 and `k3` matches a central difference of the
+measured twist to 1e-5. Tests:
+`tests/canonical/test_twist_and_frames.py::test_the_frame_twist_is_the_measured_twist`
+and `::test_k3_is_minus_the_rate_of_the_measured_twist` (CR1).
+**Fixed.**

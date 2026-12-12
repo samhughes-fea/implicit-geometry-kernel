@@ -66,9 +66,13 @@ def test_a_straight_axis_has_no_bending_rates():
     assert kappa[:, 2] == pytest.approx(np.full(len(ZS), np.radians(3.0)), abs=1e-12)
 
 
-def test_an_untwisted_bend_has_no_twist_rate():
-    axis = reference_axis(_blade(BENT["both"], twist=lambda z: 7.0))
-    assert axis.frames(list(ZS)).kappa[:, 2] == pytest.approx(np.zeros(len(ZS)), abs=1e-12)
+@pytest.mark.parametrize("bend", ["flapwise", "edgewise"])
+def test_an_untwisted_planar_bend_has_no_twist_rate(bend):
+    """The chord stays the rotation-minimising u1 when the axis bends in one plane."""
+    geo = _blade(BENT[bend], twist=lambda z: 0.0)
+    axis = reference_axis(geo)
+    assert axis.section_twist(list(ZS)) == pytest.approx(np.zeros(len(ZS)), abs=1e-9)
+    assert axis.frames(list(ZS)).kappa[:, 2] == pytest.approx(np.zeros(len(ZS)), abs=1e-9)
 
 
 @pytest.mark.parametrize("pseudo", [False, True])
@@ -84,31 +88,34 @@ def _measured_twist(geo, axis, z):
 
 
 @pytest.mark.parametrize("offset", list(STRAIGHT.values()), ids=list(STRAIGHT))
-def test_on_a_straight_axis_the_measured_twist_is_the_frame_twist(offset):
+def test_on_a_straight_axis_the_section_twist_is_the_authored_twist(offset):
     geo = _blade(offset)
     axis = reference_axis(geo)
+    assert axis.section_twist(list(ZS)) == pytest.approx(axis.placed_twist(list(ZS)), abs=1e-12)
     for z in ZS:
         assert _measured_twist(geo, axis, z) == pytest.approx(axis.placed_twist([z])[0], abs=1e-9)
 
 
-@pytest.mark.xfail(strict=True, reason="BG-100: frames() turns the RMF by the authored twist about z, "
-                   "not the chord angle measured in the normal plane (decision 0035)")
-@pytest.mark.parametrize("offset", list(BENT.values()), ids=list(BENT))
-def test_on_a_bent_axis_the_measured_twist_is_the_frame_twist(offset):
+@pytest.mark.parametrize("offset", [*STRAIGHT.values(), *BENT.values()], ids=[*STRAIGHT, *BENT])
+def test_the_frame_twist_is_the_measured_twist(offset):
+    """BG-100: the frame's e1 is the chord line of the normal cut."""
     geo = _blade(offset)
     axis = reference_axis(geo)
-    for z in ZS:
-        assert _measured_twist(geo, axis, z) == pytest.approx(axis.placed_twist([z])[0], abs=1e-6)
+    frames = axis.frames(list(ZS))
+    for z, e in zip(ZS, frames.frame):
+        cut = section_normal_at(geo, z, axis=axis)
+        tau = np.radians(cut.cut.twist)
+        chord = np.cos(tau) * cut.frame[0] - np.sin(tau) * cut.frame[1]
+        assert axis.section_twist([z])[0] == pytest.approx(tau, abs=1e-9)
+        assert e[0] == pytest.approx(chord, abs=1e-9)
 
 
-@pytest.mark.xfail(strict=True, reason="BG-100: k3 is the authored twist rate, not the rate of the "
-                   "measured twist along the arc (decision 0035)")
-@pytest.mark.parametrize("offset", list(BENT.values()), ids=list(BENT))
-def test_on_a_bent_axis_k3_is_the_rate_of_the_measured_twist(offset):
+@pytest.mark.parametrize("offset", [*STRAIGHT.values(), *BENT.values()], ids=[*STRAIGHT, *BENT])
+def test_k3_is_minus_the_rate_of_the_measured_twist(offset):
     geo = _blade(offset)
     axis = reference_axis(geo)
     h = 1e-3
     for z in ZS:
         ds = float(axis.arc_length([z + h])[0] - axis.arc_length([z - h])[0])
         rate = (_measured_twist(geo, axis, z + h) - _measured_twist(geo, axis, z - h)) / ds
-        assert axis.frames([z]).kappa[0, 2] == pytest.approx(-rate, rel=1e-4, abs=1e-6)
+        assert axis.frames([z]).kappa[0, 2] == pytest.approx(-rate, rel=1e-5, abs=1e-8)

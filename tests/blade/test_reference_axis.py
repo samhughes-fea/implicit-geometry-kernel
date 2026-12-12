@@ -73,16 +73,21 @@ def test_planar_bend_rmf_untwisted_equals_projection_and_curvature_is_analytic()
     assert np.hypot(proj.kappa[:, 0], proj.kappa[:, 1]) == pytest.approx(curvature, rel=1e-6)
 
 
-def test_projection_shortens_twist_on_a_bent_axis():
+def test_bent_axis_frame_takes_the_section_twist():
+    """Decision 0035: on a bent axis the frame turns by the chord angle in the normal plane, not the authored twist."""
     tau = 20.0
     geo = _blade(lambda z: (0.0, 0.05 * z * z), twist=lambda z: tau)
+    axis = reference_axis(geo)
     z = 3.05
     rmf = reference_axis_frames(geo, [z], frame="rmf").frame[0]
+    base = axis.rmf([z])[0]
+    section = axis.section_twist([z])[0]
+    assert rmf[0] == pytest.approx(np.cos(section) * base[0] - np.sin(section) * base[1], abs=1e-12)
+    # the authored twist about z is not the angle in the normal plane on a bent axis
+    assert abs(section - np.radians(tau)) > 1e-3
+    # and the chord line in the normal plane lies close to the projected chord
     proj = reference_axis_frames(geo, [z], frame="projected").frame[0]
-    theta = np.arccos(rmf[2, 2])
-    expected = np.radians(tau) - np.arctan(np.cos(theta) * np.tan(np.radians(tau)))
-    got = np.arccos(np.clip(rmf[0] @ proj[0], -1.0, 1.0))
-    assert got == pytest.approx(expected, rel=1e-6)
+    assert np.arccos(np.clip(rmf[0] @ proj[0], -1.0, 1.0)) < 1e-3
 
 
 def test_helix_rmf_turns_against_the_frenet_frame_at_the_torsion():
@@ -106,7 +111,11 @@ def test_helix_rmf_turns_against_the_frenet_frame_at_the_torsion():
     torsion = c / (a * a + c * c)
     assert np.diff(angle) / np.diff(s) == pytest.approx(np.full(7, -torsion), rel=1e-6)
     kappa = axis.frames(z).kappa
-    assert kappa[:, 2] == pytest.approx(np.zeros(8), abs=1e-12)  # no twist law, no twist
+    # no twist about z, but the chord turns against the RMF in the normal plane (decision 0035)
+    assert kappa[:, 2] == pytest.approx(-axis.section_twist_rate(z), abs=1e-12)
+    h = 1e-3
+    rate = (axis.section_twist(z + h) - axis.section_twist(z - h)) / (axis.arc_length(z + h) - axis.arc_length(z - h))
+    assert axis.section_twist_rate(z) == pytest.approx(rate, rel=1e-4, abs=1e-8)
     assert np.hypot(kappa[:, 0], kappa[:, 1]) == pytest.approx(np.full(8, a / (a * a + c * c)), rel=1e-6)
 
 

@@ -19,6 +19,7 @@ oracles, import layers, snapshots, and naming rules.
 | [frames](frames/README.md) | Frame maps |
 | [integration](integration/README.md) | Quadtree / shoelace |
 | [contract](contract/README.md) | DTO shape |
+| [canonical](canonical/README.md) | Closure checks of the canonical representations (decisions 0035 to 0040) |
 | `golden/` | Number snapshots (`python scripts/snapshots.py`) |
 
 Cross-cutting: `test_import_boundary.py`, `test_snapshots.py`,

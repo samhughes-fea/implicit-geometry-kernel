@@ -15,7 +15,8 @@ import numpy as np
 import pytest
 
 from implicit_geometry_kernel import Airfoil, BladeGeometry, Station
-from implicit_geometry_kernel.blade import cut_layer_assignment
+from implicit_geometry_kernel.blade import cut_layer_assignment, point_layers
+from implicit_geometry_kernel.blade.cut_layers import _project_t
 from implicit_geometry_kernel.mesh import apply_layer_extents, layer_intervals, shell_mesh
 from implicit_geometry_kernel.structure import LayerExtent
 
@@ -151,3 +152,33 @@ def test_the_cut_and_the_mesh_give_the_same_intervals(geo):
     for iv in seg_iv:
         if len(iv):
             assert iv[1:, 0] == pytest.approx(iv[:-1, 1], abs=1e-15)
+
+
+@pytest.mark.parametrize("z", [0.5, 2.0, 3.5])
+def test_the_point_report_equals_the_segment_report_where_the_layers_are_uniform(geo, z):
+    ex, cut = _staggered(), geo.section_at(z)
+    seg = cut_layer_assignment(cut, geo, ex)
+    seg_iv = seg.intervals(cut)
+    graph = geo.section_at(z).shell_graph()
+    runs = {r.name: np.asarray(r.points, float) for r in (*graph.loop, *graph.webs)}
+    P = np.asarray(cut.mid_surface().points, float)[:, :2]
+    seen = 0
+    for i, s in enumerate(cut.mid_surface().segments):
+        if not seg.covered[i] or any(abs(sh - 1.0) > 1e-12 for sh in seg.layer_shares[i]):
+            continue  # a layer reaches part of this segment only: not uniform along it
+        ta, _ = _project_t(runs[seg.hosts[i]], P[s.start])
+        tb, _ = _project_t(runs[seg.hosts[i]], P[s.end])
+        rep = point_layers(cut, geo, ex, seg.hosts[i], [0.5 * (ta + tb)])
+        assert rep.layers[0] == seg.layers[i]
+        assert rep.layer_thicknesses[0] == pytest.approx(seg.layer_thicknesses[i], abs=1e-15)
+        assert rep.intervals[0] == pytest.approx(seg_iv[i], abs=1e-15)
+        seen += 1
+    assert seen
+
+
+def test_the_point_report_follows_a_ply_edge_inside_a_wall(geo):
+    ex, z = _staggered(), 1.0
+    rep = point_layers(geo.section_at(z), geo, ex, HOST, [0.02, 0.07, 0.5])
+    assert len(rep.layers[0]) < len(rep.layers[1]) < len(rep.layers[2])
+    for iv in rep.intervals:
+        assert iv[1:, 0] == pytest.approx(iv[:-1, 1], abs=1e-15)  # they tile

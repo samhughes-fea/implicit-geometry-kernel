@@ -54,7 +54,14 @@ from implicit_geometry_kernel.blade.shell_graph import (
 from implicit_geometry_kernel.blade.digest import geometry_digest
 from implicit_geometry_kernel.blade.joints import JointAngles, joint_angles, joint_issues
 from implicit_geometry_kernel.blade.foot_bands import FOOT_KINDS, foot_sub_partitions
-from implicit_geometry_kernel.blade.field import BladeField, FieldEvent, FieldLocation, FieldReport, RunCurve
+from implicit_geometry_kernel.blade.field import (
+    BladeField,
+    FieldDerivative,
+    FieldEvent,
+    FieldLocation,
+    FieldReport,
+    RunCurve,
+)
 from implicit_geometry_kernel.blade.probe import (
     SECTION_JET_VERSION,
     JetCell,
@@ -195,6 +202,7 @@ __all__ = [
     "point_layers",
     "BladeField",
     "FieldEvent",
+    "FieldDerivative",
     "FieldLocation",
     "FieldReport",
     "RunCurve",

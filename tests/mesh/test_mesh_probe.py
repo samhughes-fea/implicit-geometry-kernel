@@ -8,11 +8,15 @@ from implicit_geometry_kernel.mesh import probe, shell_mesh
 
 
 @pytest.fixture(scope="module")
-def mesh():
+def geo():
     st = [Station(0.0, 1.2, Airfoil.naca4("0024"), twist=8.0, pitch_axis=0.3),
           Station(4.0, 0.7, Airfoil.naca4("2412"), twist=0.0, pitch_axis=0.3)]
-    geo = BladeGeometry(st, "2D-F-LC-0R", 0.004, spar_cap_thickness=0.012, shear_web_thickness=0.006,
-                        pitch_axis=0.3, trailing_edge="pinch")
+    return BladeGeometry(st, "2D-F-LC-0R", 0.004, spar_cap_thickness=0.012, shear_web_thickness=0.006,
+                         pitch_axis=0.3, trailing_edge="pinch")
+
+
+@pytest.fixture(scope="module")
+def mesh(geo):
     return shell_mesh(geo, h=0.2)
 
 
@@ -59,3 +63,13 @@ def test_a_tilted_plane(mesh):
 def test_the_plane_is_given_once(mesh):
     with pytest.raises(ValueError, match="z, or origin"):
         probe(mesh)
+
+
+def test_a_quadratic_mesh_is_cut_through_its_corners(geo, mesh):
+    from implicit_geometry_kernel.mesh import quadratic_shell_mesh
+
+    quad = quadratic_shell_mesh(mesh, geo)
+    z = 0.41 * mesh.stations[2] + 0.59 * mesh.stations[3]
+    a, b = probe(mesh, z), probe(quad, z)
+    assert len(a.segments) == len(b.segments)
+    np.testing.assert_allclose(b.points(), a.points(), atol=1e-12)

@@ -23,11 +23,10 @@ it is the frame shell-fem already reads from E. Parallel transport of the axis
 direction was the alternative (proposal G14); it gives a frame with zero geodesic
 twist but different answers on the two sides of a closed cell, so it would need a cut
 and a convention that the projected tangent does not. The kernel answers where a
-direction points, never which ply sits there (the boundary record in tidalshell's
-`docs/boundaries.md`).
+direction points, never which ply sits there ([SCOPE.md](../../SCOPE.md)).
 
 **Follows.**
 - Closure: on skin nodes the field frame's `e1` equals the mesh frame's `e1` to the
   mesh's normal error (`tests/blade/test_field_reference_frame.py`).
 - plybook's angle-rule type (its P9, after kernel W7) evaluates through
-  `fibre_direction`; the tidalshell boundary record names this hand-off.
+  `fibre_direction`; the suite's boundary record names this hand-off.

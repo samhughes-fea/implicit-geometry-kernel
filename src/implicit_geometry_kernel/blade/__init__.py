@@ -48,6 +48,8 @@ from implicit_geometry_kernel.blade.shell_graph import (
     shell_graph,
     shell_strips_from_graph,
     topology_diff,
+    topology_events,
+    topology_signature,
 )
 from implicit_geometry_kernel.blade.digest import geometry_digest
 from implicit_geometry_kernel.blade.joints import JointAngles, joint_angles, joint_issues
@@ -281,6 +283,8 @@ __all__ = [
     "station_network",
     "station_network_from_meta",
     "topology_diff",
+    "topology_events",
+    "topology_signature",
     "zone_region_graphs",
     "cap_chord_windows_from_windio_structure",
     "cap_window_table_from_windio_structure",

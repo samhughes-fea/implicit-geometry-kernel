@@ -20,3 +20,7 @@ both need the same object.
   intersection. All pass on 0.9.11.
 - Code (after acceptance): the span position of each event (the crossing, not a
   station), built on `blade/shell_graph.py`, not on the deprecated `StationNetwork`.
+- Ply drops (maintainer's boundary supplement, 2026-12-12): topology events stay runs
+  (webs, caps, bays, ribs, stringers, the tip closure) and carry no ply keys. The
+  drops a ply book defines are reported by `drop_stations`, with the layer keys that
+  start and stop at each station.

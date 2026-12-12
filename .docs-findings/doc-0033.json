@@ -1,0 +1,41 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0033",
+  "module": "src/implicit_geometry_kernel/blade/skeleton.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:coverage@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "unmapped()",
+      "result": {
+        "undocumented": [
+          "implicit_geometry_kernel.blade.skeleton",
+          "implicit_geometry_kernel.blade.skeleton.SectionSkeleton",
+          "implicit_geometry_kernel.blade.skeleton.SectionSkeleton.by_key",
+          "implicit_geometry_kernel.blade.skeleton.SectionSkeleton.of_class",
+          "implicit_geometry_kernel.blade.skeleton.SkeletonCurve",
+          "implicit_geometry_kernel.blade.skeleton.SkeletonNode",
+          "implicit_geometry_kernel.blade.skeleton.blade_skeleton",
+          "implicit_geometry_kernel.blade.skeleton.phi_issues",
+          "implicit_geometry_kernel.blade.skeleton.run_point_at",
+          "implicit_geometry_kernel.blade.skeleton.run_t",
+          "implicit_geometry_kernel.blade.skeleton.section_skeleton"
+        ],
+        "coverage": 0.362,
+        "threshold": 1
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/blade/skeleton.py, max_tokens=8000)",
+    "bundle_hash": "sha256:5ecbafebe8a6cb35d93d20a8e77ef1154e4d6de1d3979224f0ae9eeeb529a332",
+    "tokens": 3031,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

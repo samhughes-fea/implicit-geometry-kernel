@@ -1,0 +1,27 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0470",
+  "module": "src/implicit_geometry_kernel/mesh/shell/quadratic.py",
+  "domain": "documentation",
+  "subclass": "test_mirror_missing",
+  "detected_by": "detector:naming@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "test_mirror(module)",
+      "result": {
+        "expected": "tests/implicit_geometry_kernel/mesh/shell/test_quadratic.py"
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/mesh/shell/quadratic.py, max_tokens=8000)",
+    "bundle_hash": "sha256:e397bbc51eabcf1b5f684b65184f319cba8dac4f4c52c6c9d6fc9c4816db6936",
+    "tokens": 4114,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "test_fix",
+  "status": "open",
+  "severity": "low"
+}

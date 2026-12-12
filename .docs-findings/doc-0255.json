@@ -1,0 +1,106 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0255",
+  "module": "src/implicit_geometry_kernel/contract/errors.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:xref@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "xref(docs/r/R10_feasibility.md)",
+      "result": {
+        "doc": "docs/r/R10_feasibility.md",
+        "broken": [
+          {
+            "ref": "catalogue.system_layout",
+            "line": 303
+          },
+          {
+            "ref": "section.assembly.plan._anchor_webs",
+            "line": 304
+          },
+          {
+            "ref": "section.boundary.polygons",
+            "line": 307
+          },
+          {
+            "ref": "web_layout.flapwise_web_sframe_inputs",
+            "line": 308
+          },
+          {
+            "ref": "plan._check_flapwise_webs_cross_chord",
+            "line": 309
+          },
+          {
+            "ref": "section.assembly.members",
+            "line": 310
+          },
+          {
+            "ref": "section.assembly.clips",
+            "line": 312
+          },
+          {
+            "ref": "blade.loft.loft_cut",
+            "line": 313
+          },
+          {
+            "ref": "implicit_geometry_kernel.",
+            "line": 329
+          },
+          {
+            "ref": "section.layout.thickness_limits.clamp_skin_thickness_m",
+            "line": 331
+          },
+          {
+            "ref": "section.assembly.plan.plan_section",
+            "line": 331
+          },
+          {
+            "ref": "section.assembly.web_layout.inner_y_at_x",
+            "line": 332
+          },
+          {
+            "ref": "section.assembly.web_layout.resolve_web_anchors",
+            "line": 333
+          },
+          {
+            "ref": "section.spec.results.DroppedWeb",
+            "line": 333
+          },
+          {
+            "ref": "section.spec.layout_resolution.resolve_station_layout",
+            "line": 334
+          },
+          {
+            "ref": "section.assembly.cap_feasibility.cap_feasibility_clamp",
+            "line": 335
+          },
+          {
+            "ref": "section.assembly.build_spar_caps_pads.fill_per_web_pads",
+            "line": 335
+          },
+          {
+            "ref": "section.assembly.build_spar_caps._caps_continuous_box",
+            "line": 336
+          },
+          {
+            "ref": "section.layout.spar_cap_runout.max_spar_from_cavity",
+            "line": 337
+          }
+        ]
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    },
+    "artifact_ref": "docs/r/R10_feasibility.md#L303"
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/contract/errors.py, max_tokens=8000)",
+    "bundle_hash": "sha256:e69c98b77db93667012ee2d5e2dd4639754911b8251790263e9021cd37860e8d",
+    "tokens": 2845,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

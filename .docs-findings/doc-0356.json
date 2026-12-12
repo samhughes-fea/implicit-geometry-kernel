@@ -1,0 +1,32 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0356",
+  "module": "src/implicit_geometry_kernel/blade/topology/crossings.py",
+  "domain": "documentation",
+  "subclass": "name_content_mismatch",
+  "detected_by": "detector:naming@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "import_vs_path(module)",
+      "result": {
+        "directory": "src/implicit_geometry_kernel/blade/topology",
+        "siblings_shared": 0,
+        "depends_with": "src/implicit_geometry_kernel/mesh/shell",
+        "modules": [
+          "implicit_geometry_kernel.mesh.shell.stations"
+        ]
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/blade/topology/crossings.py, max_tokens=8000)",
+    "bundle_hash": "sha256:07aab7e0a6ca3d83b894578ae5f9467ac2b032cdc366a8d7b08f57cebd6cb164",
+    "tokens": 1050,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "code_fix",
+  "status": "open",
+  "severity": "medium"
+}

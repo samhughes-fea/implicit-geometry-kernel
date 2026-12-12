@@ -1,0 +1,41 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0683",
+  "module": "src/implicit_geometry_kernel/section/midlines",
+  "domain": "documentation",
+  "subclass": "decorative_hierarchy",
+  "detected_by": "detector:layout@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "dependency components of a descriptively named directory",
+      "result": {
+        "name": "midlines",
+        "dependency_components": [
+          [
+            "src/implicit_geometry_kernel/section/midlines/cap_skin_ray_resample.py",
+            "src/implicit_geometry_kernel/section/midlines/junction_primitives.py",
+            "src/implicit_geometry_kernel/section/midlines/offset_ring.py",
+            "src/implicit_geometry_kernel/section/midlines/ring_geometry.py",
+            "src/implicit_geometry_kernel/section/midlines/skin_split.py",
+            "src/implicit_geometry_kernel/section/midlines/skin_split_footprints.py"
+          ],
+          [
+            "src/implicit_geometry_kernel/section/midlines/export.py",
+            "src/implicit_geometry_kernel/section/midlines/host.py"
+          ]
+        ],
+        "cohesion": 0
+      },
+      "extractor": "python-deps@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/section/midlines, max_tokens=8000)",
+    "bundle_hash": "sha256:3aff689ff1a6c717c1c9962600455876a25384d09226ea949244e0458b73da5b",
+    "tokens": 7774
+  },
+  "proposed_resolution": "code_fix",
+  "status": "open",
+  "severity": "high"
+}

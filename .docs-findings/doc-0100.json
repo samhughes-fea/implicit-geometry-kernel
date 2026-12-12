@@ -1,0 +1,35 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0100",
+  "module": "src/implicit_geometry_kernel/mesh/section_probe.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:coverage@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "unmapped()",
+      "result": {
+        "undocumented": [
+          "implicit_geometry_kernel.mesh.section_probe",
+          "implicit_geometry_kernel.mesh.section_probe.MeshSection.by_partition",
+          "implicit_geometry_kernel.mesh.section_probe.MeshSection.points",
+          "implicit_geometry_kernel.mesh.section_probe.MeshSection.z",
+          "implicit_geometry_kernel.mesh.section_probe.MeshSegment.interpolate"
+        ],
+        "coverage": 0.362,
+        "threshold": 1
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/mesh/section_probe.py, max_tokens=8000)",
+    "bundle_hash": "sha256:59d1c5b118fda4601ff1b8a38534e43c37f2c683247a47267cc1cb9a54c4db0b",
+    "tokens": 1256,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

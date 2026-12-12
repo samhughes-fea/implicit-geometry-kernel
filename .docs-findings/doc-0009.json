@@ -1,0 +1,41 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0009",
+  "module": "src/implicit_geometry_kernel/blade/feasibility.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:coverage@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "unmapped()",
+      "result": {
+        "undocumented": [
+          "implicit_geometry_kernel.blade.feasibility.FeasibilityMargin",
+          "implicit_geometry_kernel.blade.feasibility.FeasibilityMargin.feasible",
+          "implicit_geometry_kernel.blade.feasibility.FeasibilityMargins",
+          "implicit_geometry_kernel.blade.feasibility.FeasibilityMargins.as_array",
+          "implicit_geometry_kernel.blade.feasibility.FeasibilityMargins.feasible",
+          "implicit_geometry_kernel.blade.feasibility.FeasibilityMargins.of",
+          "implicit_geometry_kernel.blade.feasibility.FeasibilityMargins.worst",
+          "implicit_geometry_kernel.blade.feasibility.check_feasible",
+          "implicit_geometry_kernel.blade.feasibility.feasibility_along_span",
+          "implicit_geometry_kernel.blade.feasibility.feasibility_margins",
+          "implicit_geometry_kernel.blade.feasibility.inscribed_radius"
+        ],
+        "coverage": 0.362,
+        "threshold": 1
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/blade/feasibility.py, max_tokens=8000)",
+    "bundle_hash": "sha256:21ee21bcdf8412fca00a81a24409f9da5d5950c9b0ca1d1320f3f2516b5ace30",
+    "tokens": 2241,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

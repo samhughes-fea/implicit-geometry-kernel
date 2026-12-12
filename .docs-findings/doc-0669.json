@@ -1,0 +1,359 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0669",
+  "module": "src/implicit_geometry_kernel/plotting",
+  "domain": "documentation",
+  "subclass": "directory_cohesion",
+  "detected_by": "detector:layout@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "cohesion(src/implicit_geometry_kernel/plotting)",
+      "result": {
+        "cohesion": 0,
+        "threshold": 0.2,
+        "pairs": [
+          {
+            "a": "src/implicit_geometry_kernel/plotting/blade.py",
+            "b": "src/implicit_geometry_kernel/plotting/figure_io.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/plotting/blade.py",
+            "b": "src/implicit_geometry_kernel/plotting/frames.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/plotting/blade.py",
+            "b": "src/implicit_geometry_kernel/plotting/palette.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/plotting/blade.py",
+            "b": "src/implicit_geometry_kernel/plotting/plot.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/plotting/blade.py",
+            "b": "src/implicit_geometry_kernel/plotting/plot_cell_wall_loops.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/plotting/blade.py",
+            "b": "src/implicit_geometry_kernel/plotting/plot_sdf.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/plotting/blade.py",
+            "b": "src/implicit_geometry_kernel/plotting/plot_section.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/plotting/blade.py",
+            "b": "src/implicit_geometry_kernel/plotting/plot_section_axes.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/plotting/blade.py",
+            "b": "src/implicit_geometry_kernel/plotting/plot_section_hybrid.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/plotting/blade.py",
+            "b": "src/implicit_geometry_kernel/plotting/plot_subcomponents.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/plotting/blade.py",
+            "b": "src/implicit_geometry_kernel/plotting/plot_topology.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/plotting/figure_io.py",
+            "b": "src/implicit_geometry_kernel/plotting/frames.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/plotting/figure_io.py",
+            "b": "src/implicit_geometry_kernel/plotting/palette.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/plotting/figure_io.py",
+            "b": "src/implicit_geometry_kernel/plotting/plot.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/plotting/figure_io.py",
+            "b": "src/implicit_geometry_kernel/plotting/plot_cell_wall_loops.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/plotting/figure_io.py",
+            "b": "src/implicit_geometry_kernel/plotting/plot_sdf.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/plotting/figure_io.py",
+            "b": "src/implicit_geometry_kernel/plotting/plot_section.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/plotting/figure_io.py",
+            "b": "src/implicit_geometry_kernel/plotting/plot_section_axes.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/plotting/figure_io.py",
+            "b": "src/implicit_geometry_kernel/plotting/plot_section_hybrid.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/plotting/figure_io.py",
+            "b": "src/implicit_geometry_kernel/plotting/plot_subcomponents.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/plotting/figure_io.py",
+            "b": "src/implicit_geometry_kernel/plotting/plot_topology.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/plotting/frames.py",
+            "b": "src/implicit_geometry_kernel/plotting/palette.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/plotting/frames.py",
+            "b": "src/implicit_geometry_kernel/plotting/plot.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/plotting/frames.py",
+            "b": "src/implicit_geometry_kernel/plotting/plot_cell_wall_loops.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/plotting/frames.py",
+            "b": "src/implicit_geometry_kernel/plotting/plot_sdf.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/plotting/frames.py",
+            "b": "src/implicit_geometry_kernel/plotting/plot_section.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/plotting/frames.py",
+            "b": "src/implicit_geometry_kernel/plotting/plot_section_axes.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/plotting/frames.py",
+            "b": "src/implicit_geometry_kernel/plotting/plot_section_hybrid.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/plotting/frames.py",
+            "b": "src/implicit_geometry_kernel/plotting/plot_subcomponents.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/plotting/frames.py",
+            "b": "src/implicit_geometry_kernel/plotting/plot_topology.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/plotting/palette.py",
+            "b": "src/implicit_geometry_kernel/plotting/plot.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/plotting/palette.py",
+            "b": "src/implicit_geometry_kernel/plotting/plot_cell_wall_loops.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/plotting/palette.py",
+            "b": "src/implicit_geometry_kernel/plotting/plot_sdf.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/plotting/palette.py",
+            "b": "src/implicit_geometry_kernel/plotting/plot_section.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/plotting/palette.py",
+            "b": "src/implicit_geometry_kernel/plotting/plot_section_axes.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/plotting/palette.py",
+            "b": "src/implicit_geometry_kernel/plotting/plot_section_hybrid.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/plotting/palette.py",
+            "b": "src/implicit_geometry_kernel/plotting/plot_subcomponents.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/plotting/palette.py",
+            "b": "src/implicit_geometry_kernel/plotting/plot_topology.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/plotting/plot.py",
+            "b": "src/implicit_geometry_kernel/plotting/plot_cell_wall_loops.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/plotting/plot.py",
+            "b": "src/implicit_geometry_kernel/plotting/plot_sdf.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/plotting/plot.py",
+            "b": "src/implicit_geometry_kernel/plotting/plot_section.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/plotting/plot.py",
+            "b": "src/implicit_geometry_kernel/plotting/plot_section_axes.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/plotting/plot.py",
+            "b": "src/implicit_geometry_kernel/plotting/plot_section_hybrid.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/plotting/plot.py",
+            "b": "src/implicit_geometry_kernel/plotting/plot_subcomponents.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/plotting/plot.py",
+            "b": "src/implicit_geometry_kernel/plotting/plot_topology.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/plotting/plot_cell_wall_loops.py",
+            "b": "src/implicit_geometry_kernel/plotting/plot_sdf.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/plotting/plot_cell_wall_loops.py",
+            "b": "src/implicit_geometry_kernel/plotting/plot_section.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/plotting/plot_cell_wall_loops.py",
+            "b": "src/implicit_geometry_kernel/plotting/plot_section_axes.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/plotting/plot_cell_wall_loops.py",
+            "b": "src/implicit_geometry_kernel/plotting/plot_section_hybrid.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/plotting/plot_cell_wall_loops.py",
+            "b": "src/implicit_geometry_kernel/plotting/plot_subcomponents.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/plotting/plot_cell_wall_loops.py",
+            "b": "src/implicit_geometry_kernel/plotting/plot_topology.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/plotting/plot_sdf.py",
+            "b": "src/implicit_geometry_kernel/plotting/plot_section.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/plotting/plot_sdf.py",
+            "b": "src/implicit_geometry_kernel/plotting/plot_section_axes.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/plotting/plot_sdf.py",
+            "b": "src/implicit_geometry_kernel/plotting/plot_section_hybrid.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/plotting/plot_sdf.py",
+            "b": "src/implicit_geometry_kernel/plotting/plot_subcomponents.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/plotting/plot_sdf.py",
+            "b": "src/implicit_geometry_kernel/plotting/plot_topology.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/plotting/plot_section.py",
+            "b": "src/implicit_geometry_kernel/plotting/plot_section_axes.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/plotting/plot_section.py",
+            "b": "src/implicit_geometry_kernel/plotting/plot_section_hybrid.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/plotting/plot_section.py",
+            "b": "src/implicit_geometry_kernel/plotting/plot_subcomponents.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/plotting/plot_section.py",
+            "b": "src/implicit_geometry_kernel/plotting/plot_topology.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/plotting/plot_section_axes.py",
+            "b": "src/implicit_geometry_kernel/plotting/plot_section_hybrid.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/plotting/plot_section_axes.py",
+            "b": "src/implicit_geometry_kernel/plotting/plot_subcomponents.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/plotting/plot_section_axes.py",
+            "b": "src/implicit_geometry_kernel/plotting/plot_topology.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/plotting/plot_section_hybrid.py",
+            "b": "src/implicit_geometry_kernel/plotting/plot_subcomponents.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/plotting/plot_section_hybrid.py",
+            "b": "src/implicit_geometry_kernel/plotting/plot_topology.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/plotting/plot_subcomponents.py",
+            "b": "src/implicit_geometry_kernel/plotting/plot_topology.py",
+            "jaccard": 0
+          }
+        ]
+      },
+      "extractor": "python-deps@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/plotting, max_tokens=8000)",
+    "bundle_hash": "sha256:d356ca1fb146b34c7f68ec515b1eb1752589050d56016bd0f1de2a33d1d977bb",
+    "tokens": 3407
+  },
+  "proposed_resolution": "design_note",
+  "status": "open",
+  "severity": "low"
+}

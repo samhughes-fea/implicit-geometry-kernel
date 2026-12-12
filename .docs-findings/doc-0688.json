@@ -1,0 +1,169 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0688",
+  "module": "src/implicit_geometry_kernel/section/walls",
+  "domain": "documentation",
+  "subclass": "directory_cohesion",
+  "detected_by": "detector:layout@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "cohesion(src/implicit_geometry_kernel/section/walls)",
+      "result": {
+        "cohesion": 0,
+        "threshold": 0.2,
+        "pairs": [
+          {
+            "a": "src/implicit_geometry_kernel/section/walls/base.py",
+            "b": "src/implicit_geometry_kernel/section/walls/inserts.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/walls/base.py",
+            "b": "src/implicit_geometry_kernel/section/walls/outer_skin.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/walls/base.py",
+            "b": "src/implicit_geometry_kernel/section/walls/sandwich_core.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/walls/base.py",
+            "b": "src/implicit_geometry_kernel/section/walls/shear_web.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/walls/base.py",
+            "b": "src/implicit_geometry_kernel/section/walls/spar_cap.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/walls/base.py",
+            "b": "src/implicit_geometry_kernel/section/walls/tagged.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/walls/base.py",
+            "b": "src/implicit_geometry_kernel/section/walls/walls.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/walls/inserts.py",
+            "b": "src/implicit_geometry_kernel/section/walls/outer_skin.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/walls/inserts.py",
+            "b": "src/implicit_geometry_kernel/section/walls/sandwich_core.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/walls/inserts.py",
+            "b": "src/implicit_geometry_kernel/section/walls/shear_web.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/walls/inserts.py",
+            "b": "src/implicit_geometry_kernel/section/walls/spar_cap.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/walls/inserts.py",
+            "b": "src/implicit_geometry_kernel/section/walls/tagged.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/walls/inserts.py",
+            "b": "src/implicit_geometry_kernel/section/walls/walls.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/walls/outer_skin.py",
+            "b": "src/implicit_geometry_kernel/section/walls/sandwich_core.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/walls/outer_skin.py",
+            "b": "src/implicit_geometry_kernel/section/walls/shear_web.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/walls/outer_skin.py",
+            "b": "src/implicit_geometry_kernel/section/walls/spar_cap.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/walls/outer_skin.py",
+            "b": "src/implicit_geometry_kernel/section/walls/tagged.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/walls/outer_skin.py",
+            "b": "src/implicit_geometry_kernel/section/walls/walls.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/walls/sandwich_core.py",
+            "b": "src/implicit_geometry_kernel/section/walls/shear_web.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/walls/sandwich_core.py",
+            "b": "src/implicit_geometry_kernel/section/walls/spar_cap.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/walls/sandwich_core.py",
+            "b": "src/implicit_geometry_kernel/section/walls/tagged.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/walls/sandwich_core.py",
+            "b": "src/implicit_geometry_kernel/section/walls/walls.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/walls/shear_web.py",
+            "b": "src/implicit_geometry_kernel/section/walls/spar_cap.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/walls/shear_web.py",
+            "b": "src/implicit_geometry_kernel/section/walls/tagged.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/walls/shear_web.py",
+            "b": "src/implicit_geometry_kernel/section/walls/walls.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/walls/spar_cap.py",
+            "b": "src/implicit_geometry_kernel/section/walls/tagged.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/walls/spar_cap.py",
+            "b": "src/implicit_geometry_kernel/section/walls/walls.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/walls/tagged.py",
+            "b": "src/implicit_geometry_kernel/section/walls/walls.py",
+            "jaccard": 0
+          }
+        ]
+      },
+      "extractor": "python-deps@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/section/walls, max_tokens=8000)",
+    "bundle_hash": "sha256:4f3565f605949e5673276c9e44e7e5ca8827b94200527d53908509fbf8f632f2",
+    "tokens": 7846
+  },
+  "proposed_resolution": "design_note",
+  "status": "open",
+  "severity": "low"
+}

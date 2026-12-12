@@ -1,0 +1,27 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0527",
+  "module": "src/implicit_geometry_kernel/section/boundary/polygon_ops.py",
+  "domain": "documentation",
+  "subclass": "test_mirror_missing",
+  "detected_by": "detector:naming@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "test_mirror(module)",
+      "result": {
+        "expected": "tests/implicit_geometry_kernel/section/boundary/test_polygon_ops.py"
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/section/boundary/polygon_ops.py, max_tokens=8000)",
+    "bundle_hash": "sha256:a94afd19c976558fbec0c78acbcc2e44c36d704d6eb5e567b59cd24f361ec6a0",
+    "tokens": 1937,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "test_fix",
+  "status": "open",
+  "severity": "low"
+}

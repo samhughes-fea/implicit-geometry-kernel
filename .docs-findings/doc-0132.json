@@ -1,0 +1,44 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0132",
+  "module": "src/implicit_geometry_kernel/sdf/kernels/grid.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:coverage@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "unmapped()",
+      "result": {
+        "undocumented": [
+          "implicit_geometry_kernel.sdf.kernels.grid.SDFGrid.area",
+          "implicit_geometry_kernel.sdf.kernels.grid.SDFGrid.boundary_mask",
+          "implicit_geometry_kernel.sdf.kernels.grid.SDFGrid.centroid",
+          "implicit_geometry_kernel.sdf.kernels.grid.SDFGrid.eikonal_error",
+          "implicit_geometry_kernel.sdf.kernels.grid.SDFGrid.eval",
+          "implicit_geometry_kernel.sdf.kernels.grid.SDFGrid.from_airfoil",
+          "implicit_geometry_kernel.sdf.kernels.grid.SDFGrid.from_bbox",
+          "implicit_geometry_kernel.sdf.kernels.grid.SDFGrid.grad_magnitude",
+          "implicit_geometry_kernel.sdf.kernels.grid.SDFGrid.gradient",
+          "implicit_geometry_kernel.sdf.kernels.grid.SDFGrid.interior_mask",
+          "implicit_geometry_kernel.sdf.kernels.grid.SDFGrid.rotated_coords",
+          "implicit_geometry_kernel.sdf.kernels.grid.SDFGrid.rotated_eval",
+          "implicit_geometry_kernel.sdf.kernels.grid.SDFGrid.second_moments",
+          "implicit_geometry_kernel.sdf.kernels.grid.SDFGrid.zero_contour"
+        ],
+        "coverage": 0.362,
+        "threshold": 1
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/sdf/kernels/grid.py, max_tokens=8000)",
+    "bundle_hash": "sha256:e62d2840896d77c6921ef650b1d79e7a8b13826738ae140363d7ef96fe3ec599",
+    "tokens": 2472,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

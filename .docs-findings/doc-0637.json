@@ -1,0 +1,209 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0637",
+  "module": "src/implicit_geometry_kernel/blade/loft",
+  "domain": "documentation",
+  "subclass": "directory_cohesion",
+  "detected_by": "detector:layout@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "cohesion(src/implicit_geometry_kernel/blade/loft)",
+      "result": {
+        "cohesion": 0.169,
+        "threshold": 0.2,
+        "pairs": [
+          {
+            "a": "src/implicit_geometry_kernel/blade/loft/locked_loft.py",
+            "b": "src/implicit_geometry_kernel/blade/loft/loft.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/loft/locked_loft.py",
+            "b": "src/implicit_geometry_kernel/blade/loft/loft_cut.py",
+            "jaccard": 0.1
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/loft/locked_loft.py",
+            "b": "src/implicit_geometry_kernel/blade/loft/loft_fields.py",
+            "jaccard": 0.25
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/loft/locked_loft.py",
+            "b": "src/implicit_geometry_kernel/blade/loft/loft_layout.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/loft/locked_loft.py",
+            "b": "src/implicit_geometry_kernel/blade/loft/loft_protocol.py",
+            "jaccard": 0.5
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/loft/locked_loft.py",
+            "b": "src/implicit_geometry_kernel/blade/loft/loft_tables.py",
+            "jaccard": 0.2
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/loft/locked_loft.py",
+            "b": "src/implicit_geometry_kernel/blade/loft/section_callable.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/loft/locked_loft.py",
+            "b": "src/implicit_geometry_kernel/blade/loft/span_place.py",
+            "jaccard": 0.5
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/loft/loft.py",
+            "b": "src/implicit_geometry_kernel/blade/loft/loft_cut.py",
+            "jaccard": 0.375
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/loft/loft.py",
+            "b": "src/implicit_geometry_kernel/blade/loft/loft_fields.py",
+            "jaccard": 0.14285714285714285
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/loft/loft.py",
+            "b": "src/implicit_geometry_kernel/blade/loft/loft_layout.py",
+            "jaccard": 0.21428571428571427
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/loft/loft.py",
+            "b": "src/implicit_geometry_kernel/blade/loft/loft_protocol.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/loft/loft.py",
+            "b": "src/implicit_geometry_kernel/blade/loft/loft_tables.py",
+            "jaccard": 0.21428571428571427
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/loft/loft.py",
+            "b": "src/implicit_geometry_kernel/blade/loft/section_callable.py",
+            "jaccard": 0.07692307692307693
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/loft/loft.py",
+            "b": "src/implicit_geometry_kernel/blade/loft/span_place.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/loft/loft_cut.py",
+            "b": "src/implicit_geometry_kernel/blade/loft/loft_fields.py",
+            "jaccard": 0.2
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/loft/loft_cut.py",
+            "b": "src/implicit_geometry_kernel/blade/loft/loft_layout.py",
+            "jaccard": 0.08333333333333333
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/loft/loft_cut.py",
+            "b": "src/implicit_geometry_kernel/blade/loft/loft_protocol.py",
+            "jaccard": 0.1111111111111111
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/loft/loft_cut.py",
+            "b": "src/implicit_geometry_kernel/blade/loft/loft_tables.py",
+            "jaccard": 0.18181818181818182
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/loft/loft_cut.py",
+            "b": "src/implicit_geometry_kernel/blade/loft/section_callable.py",
+            "jaccard": 0.1111111111111111
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/loft/loft_cut.py",
+            "b": "src/implicit_geometry_kernel/blade/loft/span_place.py",
+            "jaccard": 0.1111111111111111
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/loft/loft_fields.py",
+            "b": "src/implicit_geometry_kernel/blade/loft/loft_layout.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/loft/loft_fields.py",
+            "b": "src/implicit_geometry_kernel/blade/loft/loft_protocol.py",
+            "jaccard": 0.3333333333333333
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/loft/loft_fields.py",
+            "b": "src/implicit_geometry_kernel/blade/loft/loft_tables.py",
+            "jaccard": 0.4
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/loft/loft_fields.py",
+            "b": "src/implicit_geometry_kernel/blade/loft/section_callable.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/loft/loft_fields.py",
+            "b": "src/implicit_geometry_kernel/blade/loft/span_place.py",
+            "jaccard": 0.3333333333333333
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/loft/loft_layout.py",
+            "b": "src/implicit_geometry_kernel/blade/loft/loft_protocol.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/loft/loft_layout.py",
+            "b": "src/implicit_geometry_kernel/blade/loft/loft_tables.py",
+            "jaccard": 0.14285714285714285
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/loft/loft_layout.py",
+            "b": "src/implicit_geometry_kernel/blade/loft/section_callable.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/loft/loft_layout.py",
+            "b": "src/implicit_geometry_kernel/blade/loft/span_place.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/loft/loft_protocol.py",
+            "b": "src/implicit_geometry_kernel/blade/loft/loft_tables.py",
+            "jaccard": 0.25
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/loft/loft_protocol.py",
+            "b": "src/implicit_geometry_kernel/blade/loft/section_callable.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/loft/loft_protocol.py",
+            "b": "src/implicit_geometry_kernel/blade/loft/span_place.py",
+            "jaccard": 1
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/loft/loft_tables.py",
+            "b": "src/implicit_geometry_kernel/blade/loft/section_callable.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/loft/loft_tables.py",
+            "b": "src/implicit_geometry_kernel/blade/loft/span_place.py",
+            "jaccard": 0.25
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/loft/section_callable.py",
+            "b": "src/implicit_geometry_kernel/blade/loft/span_place.py",
+            "jaccard": 0
+          }
+        ]
+      },
+      "extractor": "python-deps@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/blade/loft, max_tokens=8000)",
+    "bundle_hash": "sha256:a5b173785e2f5f56fb644d6f11024dfaabc17b12676de61a6de75a846dd6674e",
+    "tokens": 5403
+  },
+  "proposed_resolution": "design_note",
+  "status": "open",
+  "severity": "low"
+}

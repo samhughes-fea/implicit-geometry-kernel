@@ -1,0 +1,42 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0217",
+  "module": "src/implicit_geometry_kernel/structure/laws.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:coverage@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "unmapped()",
+      "result": {
+        "undocumented": [
+          "implicit_geometry_kernel.structure.laws",
+          "implicit_geometry_kernel.structure.laws.CubicSplineLaw.derivative",
+          "implicit_geometry_kernel.structure.laws.SamplingReport.message",
+          "implicit_geometry_kernel.structure.laws.SamplingReport.ok",
+          "implicit_geometry_kernel.structure.laws.SamplingReport.worst",
+          "implicit_geometry_kernel.structure.laws.SpanLaw.at",
+          "implicit_geometry_kernel.structure.laws.ThicknessField.from_span",
+          "implicit_geometry_kernel.structure.laws.ThicknessLaw.from_span",
+          "implicit_geometry_kernel.structure.laws.as_law",
+          "implicit_geometry_kernel.structure.laws.check_pchip_sampling",
+          "implicit_geometry_kernel.structure.laws.pchip_slopes",
+          "implicit_geometry_kernel.structure.laws.spline_slopes"
+        ],
+        "coverage": 0.362,
+        "threshold": 1
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/structure/laws.py, max_tokens=8000)",
+    "bundle_hash": "sha256:004723745da9682e53aeb36ca7fbc0a5ba53502b8af67a7682b211a0a1fb5640",
+    "tokens": 7743,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

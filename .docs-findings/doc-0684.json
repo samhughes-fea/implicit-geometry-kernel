@@ -1,0 +1,169 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0684",
+  "module": "src/implicit_geometry_kernel/section/midlines",
+  "domain": "documentation",
+  "subclass": "directory_cohesion",
+  "detected_by": "detector:layout@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "cohesion(src/implicit_geometry_kernel/section/midlines)",
+      "result": {
+        "cohesion": 0,
+        "threshold": 0.2,
+        "pairs": [
+          {
+            "a": "src/implicit_geometry_kernel/section/midlines/cap_skin_ray_resample.py",
+            "b": "src/implicit_geometry_kernel/section/midlines/export.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/midlines/cap_skin_ray_resample.py",
+            "b": "src/implicit_geometry_kernel/section/midlines/host.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/midlines/cap_skin_ray_resample.py",
+            "b": "src/implicit_geometry_kernel/section/midlines/junction_primitives.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/midlines/cap_skin_ray_resample.py",
+            "b": "src/implicit_geometry_kernel/section/midlines/offset_ring.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/midlines/cap_skin_ray_resample.py",
+            "b": "src/implicit_geometry_kernel/section/midlines/ring_geometry.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/midlines/cap_skin_ray_resample.py",
+            "b": "src/implicit_geometry_kernel/section/midlines/skin_split.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/midlines/cap_skin_ray_resample.py",
+            "b": "src/implicit_geometry_kernel/section/midlines/skin_split_footprints.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/midlines/export.py",
+            "b": "src/implicit_geometry_kernel/section/midlines/host.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/midlines/export.py",
+            "b": "src/implicit_geometry_kernel/section/midlines/junction_primitives.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/midlines/export.py",
+            "b": "src/implicit_geometry_kernel/section/midlines/offset_ring.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/midlines/export.py",
+            "b": "src/implicit_geometry_kernel/section/midlines/ring_geometry.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/midlines/export.py",
+            "b": "src/implicit_geometry_kernel/section/midlines/skin_split.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/midlines/export.py",
+            "b": "src/implicit_geometry_kernel/section/midlines/skin_split_footprints.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/midlines/host.py",
+            "b": "src/implicit_geometry_kernel/section/midlines/junction_primitives.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/midlines/host.py",
+            "b": "src/implicit_geometry_kernel/section/midlines/offset_ring.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/midlines/host.py",
+            "b": "src/implicit_geometry_kernel/section/midlines/ring_geometry.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/midlines/host.py",
+            "b": "src/implicit_geometry_kernel/section/midlines/skin_split.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/midlines/host.py",
+            "b": "src/implicit_geometry_kernel/section/midlines/skin_split_footprints.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/midlines/junction_primitives.py",
+            "b": "src/implicit_geometry_kernel/section/midlines/offset_ring.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/midlines/junction_primitives.py",
+            "b": "src/implicit_geometry_kernel/section/midlines/ring_geometry.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/midlines/junction_primitives.py",
+            "b": "src/implicit_geometry_kernel/section/midlines/skin_split.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/midlines/junction_primitives.py",
+            "b": "src/implicit_geometry_kernel/section/midlines/skin_split_footprints.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/midlines/offset_ring.py",
+            "b": "src/implicit_geometry_kernel/section/midlines/ring_geometry.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/midlines/offset_ring.py",
+            "b": "src/implicit_geometry_kernel/section/midlines/skin_split.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/midlines/offset_ring.py",
+            "b": "src/implicit_geometry_kernel/section/midlines/skin_split_footprints.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/midlines/ring_geometry.py",
+            "b": "src/implicit_geometry_kernel/section/midlines/skin_split.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/midlines/ring_geometry.py",
+            "b": "src/implicit_geometry_kernel/section/midlines/skin_split_footprints.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/midlines/skin_split.py",
+            "b": "src/implicit_geometry_kernel/section/midlines/skin_split_footprints.py",
+            "jaccard": 0
+          }
+        ]
+      },
+      "extractor": "python-deps@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/section/midlines, max_tokens=8000)",
+    "bundle_hash": "sha256:3aff689ff1a6c717c1c9962600455876a25384d09226ea949244e0458b73da5b",
+    "tokens": 7774
+  },
+  "proposed_resolution": "design_note",
+  "status": "open",
+  "severity": "low"
+}

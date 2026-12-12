@@ -1,0 +1,47 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0685",
+  "module": "src/implicit_geometry_kernel/section/properties",
+  "domain": "documentation",
+  "subclass": "decorative_hierarchy",
+  "detected_by": "detector:layout@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "dependency components of a descriptively named directory",
+      "result": {
+        "name": "properties",
+        "dependency_components": [
+          [
+            "src/implicit_geometry_kernel/section/properties/area_mesh.py",
+            "src/implicit_geometry_kernel/section/properties/backend.py",
+            "src/implicit_geometry_kernel/section/properties/compute.py",
+            "src/implicit_geometry_kernel/section/properties/eval_cache.py",
+            "src/implicit_geometry_kernel/section/properties/export.py",
+            "src/implicit_geometry_kernel/section/properties/export_section_json.py",
+            "src/implicit_geometry_kernel/section/properties/polygons.py",
+            "src/implicit_geometry_kernel/section/properties/properties_report.py",
+            "src/implicit_geometry_kernel/section/properties/section_evaluator.py"
+          ],
+          [
+            "src/implicit_geometry_kernel/section/properties/green.py",
+            "src/implicit_geometry_kernel/section/properties/tolerance.py"
+          ],
+          [
+            "src/implicit_geometry_kernel/section/properties/handoff.py"
+          ]
+        ],
+        "cohesion": 0.005
+      },
+      "extractor": "python-deps@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/section/properties, max_tokens=8000)",
+    "bundle_hash": "sha256:aac2f5ba6b7e871779bf2a5a08b7733b963f7379eff1abb0da4603d51bed0523",
+    "tokens": 7103
+  },
+  "proposed_resolution": "code_fix",
+  "status": "open",
+  "severity": "high"
+}

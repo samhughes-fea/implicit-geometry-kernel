@@ -1,0 +1,62 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0242",
+  "module": "src/implicit_geometry_kernel/blade/__init__.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:xref@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "xref(docs/internal/blade/reports/STRUCTURE_PROBES.md)",
+      "result": {
+        "doc": "docs/internal/blade/reports/STRUCTURE_PROBES.md",
+        "broken": [
+          {
+            "ref": "cut.shell_graph()",
+            "line": 31
+          },
+          {
+            "ref": "cut.mid_surface()",
+            "line": 41
+          },
+          {
+            "ref": "cut.shell_graph()",
+            "line": 44
+          },
+          {
+            "ref": "cut.mid_surface()",
+            "line": 44
+          },
+          {
+            "ref": "SectionCut.host",
+            "line": 72
+          },
+          {
+            "ref": "SectionGeometryResult.section",
+            "line": 79
+          },
+          {
+            "ref": "cut.host",
+            "line": 82
+          },
+          {
+            "ref": "cut.shell_graph()",
+            "line": 131
+          }
+        ]
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    },
+    "artifact_ref": "docs/internal/blade/reports/STRUCTURE_PROBES.md#L31"
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/blade/__init__.py, max_tokens=8000)",
+    "bundle_hash": "sha256:763ec91ab4c105c020fad61af356d5bb4307b5145b8e2a7500ace21334eb7e5e",
+    "tokens": 7193,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

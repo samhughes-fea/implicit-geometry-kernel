@@ -1,0 +1,134 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0673",
+  "module": "src/implicit_geometry_kernel/sdf/nodes",
+  "domain": "documentation",
+  "subclass": "directory_cohesion",
+  "detected_by": "detector:layout@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "cohesion(src/implicit_geometry_kernel/sdf/nodes)",
+      "result": {
+        "cohesion": 0,
+        "threshold": 0.2,
+        "pairs": [
+          {
+            "a": "src/implicit_geometry_kernel/sdf/nodes/base.py",
+            "b": "src/implicit_geometry_kernel/sdf/nodes/bbox.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/sdf/nodes/base.py",
+            "b": "src/implicit_geometry_kernel/sdf/nodes/csg.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/sdf/nodes/base.py",
+            "b": "src/implicit_geometry_kernel/sdf/nodes/lofted.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/sdf/nodes/base.py",
+            "b": "src/implicit_geometry_kernel/sdf/nodes/primitives.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/sdf/nodes/base.py",
+            "b": "src/implicit_geometry_kernel/sdf/nodes/span.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/sdf/nodes/base.py",
+            "b": "src/implicit_geometry_kernel/sdf/nodes/tagged.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/sdf/nodes/bbox.py",
+            "b": "src/implicit_geometry_kernel/sdf/nodes/csg.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/sdf/nodes/bbox.py",
+            "b": "src/implicit_geometry_kernel/sdf/nodes/lofted.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/sdf/nodes/bbox.py",
+            "b": "src/implicit_geometry_kernel/sdf/nodes/primitives.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/sdf/nodes/bbox.py",
+            "b": "src/implicit_geometry_kernel/sdf/nodes/span.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/sdf/nodes/bbox.py",
+            "b": "src/implicit_geometry_kernel/sdf/nodes/tagged.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/sdf/nodes/csg.py",
+            "b": "src/implicit_geometry_kernel/sdf/nodes/lofted.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/sdf/nodes/csg.py",
+            "b": "src/implicit_geometry_kernel/sdf/nodes/primitives.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/sdf/nodes/csg.py",
+            "b": "src/implicit_geometry_kernel/sdf/nodes/span.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/sdf/nodes/csg.py",
+            "b": "src/implicit_geometry_kernel/sdf/nodes/tagged.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/sdf/nodes/lofted.py",
+            "b": "src/implicit_geometry_kernel/sdf/nodes/primitives.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/sdf/nodes/lofted.py",
+            "b": "src/implicit_geometry_kernel/sdf/nodes/span.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/sdf/nodes/lofted.py",
+            "b": "src/implicit_geometry_kernel/sdf/nodes/tagged.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/sdf/nodes/primitives.py",
+            "b": "src/implicit_geometry_kernel/sdf/nodes/span.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/sdf/nodes/primitives.py",
+            "b": "src/implicit_geometry_kernel/sdf/nodes/tagged.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/sdf/nodes/span.py",
+            "b": "src/implicit_geometry_kernel/sdf/nodes/tagged.py",
+            "jaccard": 0
+          }
+        ]
+      },
+      "extractor": "python-deps@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/sdf/nodes, max_tokens=8000)",
+    "bundle_hash": "sha256:63ffb9f7d40f28522f52f97225921c4d5e3b5af3fb1eaa4811e2736b2655e491",
+    "tokens": 6711
+  },
+  "proposed_resolution": "design_note",
+  "status": "open",
+  "severity": "low"
+}

@@ -1,0 +1,54 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0696",
+  "module": "src/implicit_geometry_kernel/plotting/blade.py",
+  "domain": "documentation",
+  "subclass": "context_fragmentation",
+  "detected_by": "detector:layout@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "graphify(scope=src/implicit_geometry_kernel/plotting/blade.py) files",
+      "result": {
+        "files": [
+          "src/implicit_geometry_kernel/blade/topology/__init__.py",
+          "src/implicit_geometry_kernel/blade/topology/map_walk.py",
+          "src/implicit_geometry_kernel/blade/topology/network.py",
+          "src/implicit_geometry_kernel/blade/topology/ribs.py",
+          "src/implicit_geometry_kernel/contract/__init__.py",
+          "src/implicit_geometry_kernel/integration/quadtree/__init__.py",
+          "src/implicit_geometry_kernel/integration/quadtree/quadrature.py",
+          "src/implicit_geometry_kernel/plotting/blade.py",
+          "src/implicit_geometry_kernel/plotting/figure_io.py",
+          "src/implicit_geometry_kernel/plotting/palette.py",
+          "src/implicit_geometry_kernel/plotting/plot_cell_wall_loops.py",
+          "src/implicit_geometry_kernel/section/boundary/__init__.py",
+          "src/implicit_geometry_kernel/section/boundary/cores.py",
+          "src/implicit_geometry_kernel/section/boundary/labels.py",
+          "src/implicit_geometry_kernel/section/boundary/polygon_ops.py",
+          "src/implicit_geometry_kernel/section/properties/backend.py",
+          "src/implicit_geometry_kernel/section/properties/section_evaluator.py"
+        ],
+        "limit": 12,
+        "fan_in": 0,
+        "fan_out": 16
+      },
+      "extractor": "python-deps@0.1.0",
+      "authoritative": true
+    },
+    "measurement": {
+      "metric": "files",
+      "value": 17,
+      "unit": "files",
+      "threshold": 12
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/plotting/blade.py, max_tokens=8000)",
+    "bundle_hash": "sha256:227d6807f882edfa1c27de6c01b5694aaaab724c790029ec7b0b7a66e615c873",
+    "tokens": 6022,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "code_fix",
+  "status": "open",
+  "severity": "medium"
+}

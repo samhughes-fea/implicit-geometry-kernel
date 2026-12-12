@@ -1,0 +1,62 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0596",
+  "module": "src/implicit_geometry_kernel/blade/topology/ribs.py",
+  "domain": "documentation",
+  "subclass": "boundary_leak",
+  "detected_by": "detector:layout@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "hierarchy_conformance() where leak",
+      "result": [
+        {
+          "from": "implicit_geometry_kernel.blade.topology.ribs",
+          "to": "implicit_geometry_kernel.blade.topology.graph",
+          "distance": 0,
+          "up": 0,
+          "down": 0,
+          "leak": true,
+          "symbol": "implicit_geometry_kernel.blade.topology.graph._cut_tc"
+        },
+        {
+          "from": "implicit_geometry_kernel.blade.topology.ribs",
+          "to": "implicit_geometry_kernel.blade.topology.map",
+          "distance": 0,
+          "up": 0,
+          "down": 0,
+          "leak": true,
+          "symbol": "implicit_geometry_kernel.blade.topology.map._key_name"
+        },
+        {
+          "from": "implicit_geometry_kernel.blade.topology.ribs",
+          "to": "implicit_geometry_kernel.blade.topology.map_walk",
+          "distance": 0,
+          "up": 0,
+          "down": 0,
+          "leak": true,
+          "symbol": "implicit_geometry_kernel.blade.topology.map_walk._chord_fracs"
+        },
+        {
+          "from": "implicit_geometry_kernel.blade.topology.ribs",
+          "to": "implicit_geometry_kernel.blade.topology.map_walk",
+          "distance": 0,
+          "up": 0,
+          "down": 0,
+          "leak": true,
+          "symbol": "implicit_geometry_kernel.blade.topology.map_walk._skin_mid_loop"
+        }
+      ],
+      "extractor": "python-deps@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/blade/topology/ribs.py, max_tokens=8000)",
+    "bundle_hash": "sha256:52ecf983c0dfeff4fc54812df542d6d66cef12f3bc7ab1b1b567ead6b724b81a",
+    "tokens": 4023,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "code_fix",
+  "status": "open",
+  "severity": "medium"
+}

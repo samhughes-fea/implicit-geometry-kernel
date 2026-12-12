@@ -1,0 +1,359 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0639",
+  "module": "src/implicit_geometry_kernel/blade/topology",
+  "domain": "documentation",
+  "subclass": "directory_cohesion",
+  "detected_by": "detector:layout@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "cohesion(src/implicit_geometry_kernel/blade/topology)",
+      "result": {
+        "cohesion": 0,
+        "threshold": 0.2,
+        "pairs": [
+          {
+            "a": "src/implicit_geometry_kernel/blade/topology/crossings.py",
+            "b": "src/implicit_geometry_kernel/blade/topology/fields.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/topology/crossings.py",
+            "b": "src/implicit_geometry_kernel/blade/topology/graph.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/topology/crossings.py",
+            "b": "src/implicit_geometry_kernel/blade/topology/layout_compile.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/topology/crossings.py",
+            "b": "src/implicit_geometry_kernel/blade/topology/map.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/topology/crossings.py",
+            "b": "src/implicit_geometry_kernel/blade/topology/map_walk.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/topology/crossings.py",
+            "b": "src/implicit_geometry_kernel/blade/topology/network.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/topology/crossings.py",
+            "b": "src/implicit_geometry_kernel/blade/topology/region_counts.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/topology/crossings.py",
+            "b": "src/implicit_geometry_kernel/blade/topology/ribs.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/topology/crossings.py",
+            "b": "src/implicit_geometry_kernel/blade/topology/signatures.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/topology/crossings.py",
+            "b": "src/implicit_geometry_kernel/blade/topology/sizing.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/topology/crossings.py",
+            "b": "src/implicit_geometry_kernel/blade/topology/template.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/topology/fields.py",
+            "b": "src/implicit_geometry_kernel/blade/topology/graph.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/topology/fields.py",
+            "b": "src/implicit_geometry_kernel/blade/topology/layout_compile.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/topology/fields.py",
+            "b": "src/implicit_geometry_kernel/blade/topology/map.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/topology/fields.py",
+            "b": "src/implicit_geometry_kernel/blade/topology/map_walk.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/topology/fields.py",
+            "b": "src/implicit_geometry_kernel/blade/topology/network.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/topology/fields.py",
+            "b": "src/implicit_geometry_kernel/blade/topology/region_counts.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/topology/fields.py",
+            "b": "src/implicit_geometry_kernel/blade/topology/ribs.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/topology/fields.py",
+            "b": "src/implicit_geometry_kernel/blade/topology/signatures.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/topology/fields.py",
+            "b": "src/implicit_geometry_kernel/blade/topology/sizing.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/topology/fields.py",
+            "b": "src/implicit_geometry_kernel/blade/topology/template.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/topology/graph.py",
+            "b": "src/implicit_geometry_kernel/blade/topology/layout_compile.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/topology/graph.py",
+            "b": "src/implicit_geometry_kernel/blade/topology/map.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/topology/graph.py",
+            "b": "src/implicit_geometry_kernel/blade/topology/map_walk.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/topology/graph.py",
+            "b": "src/implicit_geometry_kernel/blade/topology/network.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/topology/graph.py",
+            "b": "src/implicit_geometry_kernel/blade/topology/region_counts.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/topology/graph.py",
+            "b": "src/implicit_geometry_kernel/blade/topology/ribs.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/topology/graph.py",
+            "b": "src/implicit_geometry_kernel/blade/topology/signatures.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/topology/graph.py",
+            "b": "src/implicit_geometry_kernel/blade/topology/sizing.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/topology/graph.py",
+            "b": "src/implicit_geometry_kernel/blade/topology/template.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/topology/layout_compile.py",
+            "b": "src/implicit_geometry_kernel/blade/topology/map.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/topology/layout_compile.py",
+            "b": "src/implicit_geometry_kernel/blade/topology/map_walk.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/topology/layout_compile.py",
+            "b": "src/implicit_geometry_kernel/blade/topology/network.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/topology/layout_compile.py",
+            "b": "src/implicit_geometry_kernel/blade/topology/region_counts.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/topology/layout_compile.py",
+            "b": "src/implicit_geometry_kernel/blade/topology/ribs.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/topology/layout_compile.py",
+            "b": "src/implicit_geometry_kernel/blade/topology/signatures.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/topology/layout_compile.py",
+            "b": "src/implicit_geometry_kernel/blade/topology/sizing.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/topology/layout_compile.py",
+            "b": "src/implicit_geometry_kernel/blade/topology/template.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/topology/map.py",
+            "b": "src/implicit_geometry_kernel/blade/topology/map_walk.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/topology/map.py",
+            "b": "src/implicit_geometry_kernel/blade/topology/network.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/topology/map.py",
+            "b": "src/implicit_geometry_kernel/blade/topology/region_counts.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/topology/map.py",
+            "b": "src/implicit_geometry_kernel/blade/topology/ribs.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/topology/map.py",
+            "b": "src/implicit_geometry_kernel/blade/topology/signatures.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/topology/map.py",
+            "b": "src/implicit_geometry_kernel/blade/topology/sizing.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/topology/map.py",
+            "b": "src/implicit_geometry_kernel/blade/topology/template.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/topology/map_walk.py",
+            "b": "src/implicit_geometry_kernel/blade/topology/network.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/topology/map_walk.py",
+            "b": "src/implicit_geometry_kernel/blade/topology/region_counts.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/topology/map_walk.py",
+            "b": "src/implicit_geometry_kernel/blade/topology/ribs.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/topology/map_walk.py",
+            "b": "src/implicit_geometry_kernel/blade/topology/signatures.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/topology/map_walk.py",
+            "b": "src/implicit_geometry_kernel/blade/topology/sizing.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/topology/map_walk.py",
+            "b": "src/implicit_geometry_kernel/blade/topology/template.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/topology/network.py",
+            "b": "src/implicit_geometry_kernel/blade/topology/region_counts.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/topology/network.py",
+            "b": "src/implicit_geometry_kernel/blade/topology/ribs.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/topology/network.py",
+            "b": "src/implicit_geometry_kernel/blade/topology/signatures.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/topology/network.py",
+            "b": "src/implicit_geometry_kernel/blade/topology/sizing.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/topology/network.py",
+            "b": "src/implicit_geometry_kernel/blade/topology/template.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/topology/region_counts.py",
+            "b": "src/implicit_geometry_kernel/blade/topology/ribs.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/topology/region_counts.py",
+            "b": "src/implicit_geometry_kernel/blade/topology/signatures.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/topology/region_counts.py",
+            "b": "src/implicit_geometry_kernel/blade/topology/sizing.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/topology/region_counts.py",
+            "b": "src/implicit_geometry_kernel/blade/topology/template.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/topology/ribs.py",
+            "b": "src/implicit_geometry_kernel/blade/topology/signatures.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/topology/ribs.py",
+            "b": "src/implicit_geometry_kernel/blade/topology/sizing.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/topology/ribs.py",
+            "b": "src/implicit_geometry_kernel/blade/topology/template.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/topology/signatures.py",
+            "b": "src/implicit_geometry_kernel/blade/topology/sizing.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/topology/signatures.py",
+            "b": "src/implicit_geometry_kernel/blade/topology/template.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/topology/sizing.py",
+            "b": "src/implicit_geometry_kernel/blade/topology/template.py",
+            "jaccard": 0
+          }
+        ]
+      },
+      "extractor": "python-deps@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/blade/topology, max_tokens=8000)",
+    "bundle_hash": "sha256:0ef57a40d722cdbc4e4d59adfe66e7edb5c5234d86e5fcc377112f3527ed16f8",
+    "tokens": 4581
+  },
+  "proposed_resolution": "design_note",
+  "status": "open",
+  "severity": "low"
+}

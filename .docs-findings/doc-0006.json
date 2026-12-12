@@ -1,0 +1,38 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0006",
+  "module": "src/implicit_geometry_kernel/blade/cut.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:coverage@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "unmapped()",
+      "result": {
+        "undocumented": [
+          "implicit_geometry_kernel.blade.cut.SectionCut.place_host_xy",
+          "implicit_geometry_kernel.blade.cut.SectionCut.to_blade",
+          "implicit_geometry_kernel.blade.cut.SectionCut.wall",
+          "implicit_geometry_kernel.blade.cut.SectionCut.walls_of",
+          "implicit_geometry_kernel.blade.cut.SectionWall.length",
+          "implicit_geometry_kernel.blade.cut.SectionWall.lookup_keys",
+          "implicit_geometry_kernel.blade.cut.SectionWall.region",
+          "implicit_geometry_kernel.blade.cut.SectionWall.xy"
+        ],
+        "coverage": 0.362,
+        "threshold": 1
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/blade/cut.py, max_tokens=8000)",
+    "bundle_hash": "sha256:bce9f4f00debe46bc03081d6675dcf0ebb86a940131c49d9c27ff16d1c5e2590",
+    "tokens": 4519,
+    "summary_source": "docstring"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

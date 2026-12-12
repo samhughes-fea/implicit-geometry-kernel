@@ -1,0 +1,38 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0235",
+  "module": "src/implicit_geometry_kernel/mesh/shell/fields.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:xref@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "xref(docs/decisions/0029-curvature-contract-for-shell-elements.md)",
+      "result": {
+        "doc": "docs/decisions/0029-curvature-contract-for-shell-elements.md",
+        "broken": [
+          {
+            "ref": "mesh.shell.fields.element_curvature",
+            "line": 5
+          },
+          {
+            "ref": "blade.patch",
+            "line": 40
+          }
+        ]
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    },
+    "artifact_ref": "docs/decisions/0029-curvature-contract-for-shell-elements.md#L5"
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/mesh/shell/fields.py, max_tokens=8000)",
+    "bundle_hash": "sha256:4079e1958f63f55e5e92fe970346236ca22caaf216d5d3823387f9fe9ed7a49a",
+    "tokens": 5099,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

@@ -1,0 +1,35 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0623",
+  "module": "src/implicit_geometry_kernel/section/properties/area_mesh.py",
+  "domain": "documentation",
+  "subclass": "boundary_leak",
+  "detected_by": "detector:layout@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "hierarchy_conformance() where leak",
+      "result": [
+        {
+          "from": "implicit_geometry_kernel.section.properties.area_mesh",
+          "to": "implicit_geometry_kernel.integration.quadtree.quadrature",
+          "distance": 4,
+          "up": 2,
+          "down": 2,
+          "leak": true,
+          "symbol": "implicit_geometry_kernel.integration.quadtree.quadrature._attach_center_phi"
+        }
+      ],
+      "extractor": "python-deps@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/section/properties/area_mesh.py, max_tokens=8000)",
+    "bundle_hash": "sha256:152f89b6ef5f018e9ee64a170ee48303d1661a92f9d93be953ac7db0f2e37f75",
+    "tokens": 4095,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "code_fix",
+  "status": "open",
+  "severity": "medium"
+}

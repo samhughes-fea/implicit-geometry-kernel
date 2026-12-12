@@ -1,0 +1,38 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0243",
+  "module": "src/implicit_geometry_kernel/__init__.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:xref@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "xref(docs/internal/FORK.md)",
+      "result": {
+        "doc": "docs/internal/FORK.md",
+        "broken": [
+          {
+            "ref": "implicit_geometry_kernel.blade_geometry",
+            "line": 82
+          },
+          {
+            "ref": "implicit_geometry_kernel.section_geometry",
+            "line": 83
+          }
+        ]
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    },
+    "artifact_ref": "docs/internal/FORK.md#L82"
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/__init__.py, max_tokens=8000)",
+    "bundle_hash": "sha256:75f6d78f68a28ee9cd5e573e23581487130246be3ddfa4eb6420db389aed915a",
+    "tokens": 2372,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

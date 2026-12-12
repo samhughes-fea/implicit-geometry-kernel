@@ -1,0 +1,33 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0690",
+  "module": "src/implicit_geometry_kernel",
+  "domain": "documentation",
+  "subclass": "context_bloat",
+  "detected_by": "detector:layout@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "graphify(scope=src/implicit_geometry_kernel, max_tokens=8000)",
+      "result": {
+        "budget_used": 30924,
+        "budget_max": 8000
+      },
+      "extractor": "python-deps@0.1.0",
+      "authoritative": true
+    },
+    "measurement": {
+      "metric": "budget_used",
+      "value": 30924,
+      "unit": "tokens",
+      "threshold": 8000
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel, max_tokens=8000)",
+    "bundle_hash": "sha256:3e8c3c1bfe05906f8f3b61980879e0a3ed0c3f4942a05d95b19a5f16304927c3",
+    "tokens": 30924
+  },
+  "proposed_resolution": "code_fix",
+  "status": "open",
+  "severity": "medium"
+}

@@ -1,0 +1,59 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0643",
+  "module": "src/implicit_geometry_kernel/contract",
+  "domain": "documentation",
+  "subclass": "directory_cohesion",
+  "detected_by": "detector:layout@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "cohesion(src/implicit_geometry_kernel/contract)",
+      "result": {
+        "cohesion": 0,
+        "threshold": 0.2,
+        "pairs": [
+          {
+            "a": "src/implicit_geometry_kernel/contract/cell_wall_loop.py",
+            "b": "src/implicit_geometry_kernel/contract/errors.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/contract/cell_wall_loop.py",
+            "b": "src/implicit_geometry_kernel/contract/laminate_offset_region.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/contract/cell_wall_loop.py",
+            "b": "src/implicit_geometry_kernel/contract/shell_midline_strip.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/contract/errors.py",
+            "b": "src/implicit_geometry_kernel/contract/laminate_offset_region.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/contract/errors.py",
+            "b": "src/implicit_geometry_kernel/contract/shell_midline_strip.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/contract/laminate_offset_region.py",
+            "b": "src/implicit_geometry_kernel/contract/shell_midline_strip.py",
+            "jaccard": 0
+          }
+        ]
+      },
+      "extractor": "python-deps@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/contract, max_tokens=8000)",
+    "bundle_hash": "sha256:5e6819c71a83f19df8f9a035a46a4094a1b7da8f897da5a76525e5caaac0dec1",
+    "tokens": 5507
+  },
+  "proposed_resolution": "design_note",
+  "status": "open",
+  "severity": "low"
+}

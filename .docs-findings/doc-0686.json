@@ -1,0 +1,359 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0686",
+  "module": "src/implicit_geometry_kernel/section/properties",
+  "domain": "documentation",
+  "subclass": "directory_cohesion",
+  "detected_by": "detector:layout@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "cohesion(src/implicit_geometry_kernel/section/properties)",
+      "result": {
+        "cohesion": 0.005,
+        "threshold": 0.2,
+        "pairs": [
+          {
+            "a": "src/implicit_geometry_kernel/section/properties/area_mesh.py",
+            "b": "src/implicit_geometry_kernel/section/properties/backend.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/properties/area_mesh.py",
+            "b": "src/implicit_geometry_kernel/section/properties/compute.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/properties/area_mesh.py",
+            "b": "src/implicit_geometry_kernel/section/properties/eval_cache.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/properties/area_mesh.py",
+            "b": "src/implicit_geometry_kernel/section/properties/export.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/properties/area_mesh.py",
+            "b": "src/implicit_geometry_kernel/section/properties/export_section_json.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/properties/area_mesh.py",
+            "b": "src/implicit_geometry_kernel/section/properties/green.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/properties/area_mesh.py",
+            "b": "src/implicit_geometry_kernel/section/properties/handoff.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/properties/area_mesh.py",
+            "b": "src/implicit_geometry_kernel/section/properties/polygons.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/properties/area_mesh.py",
+            "b": "src/implicit_geometry_kernel/section/properties/properties_report.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/properties/area_mesh.py",
+            "b": "src/implicit_geometry_kernel/section/properties/section_evaluator.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/properties/area_mesh.py",
+            "b": "src/implicit_geometry_kernel/section/properties/tolerance.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/properties/backend.py",
+            "b": "src/implicit_geometry_kernel/section/properties/compute.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/properties/backend.py",
+            "b": "src/implicit_geometry_kernel/section/properties/eval_cache.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/properties/backend.py",
+            "b": "src/implicit_geometry_kernel/section/properties/export.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/properties/backend.py",
+            "b": "src/implicit_geometry_kernel/section/properties/export_section_json.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/properties/backend.py",
+            "b": "src/implicit_geometry_kernel/section/properties/green.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/properties/backend.py",
+            "b": "src/implicit_geometry_kernel/section/properties/handoff.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/properties/backend.py",
+            "b": "src/implicit_geometry_kernel/section/properties/polygons.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/properties/backend.py",
+            "b": "src/implicit_geometry_kernel/section/properties/properties_report.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/properties/backend.py",
+            "b": "src/implicit_geometry_kernel/section/properties/section_evaluator.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/properties/backend.py",
+            "b": "src/implicit_geometry_kernel/section/properties/tolerance.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/properties/compute.py",
+            "b": "src/implicit_geometry_kernel/section/properties/eval_cache.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/properties/compute.py",
+            "b": "src/implicit_geometry_kernel/section/properties/export.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/properties/compute.py",
+            "b": "src/implicit_geometry_kernel/section/properties/export_section_json.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/properties/compute.py",
+            "b": "src/implicit_geometry_kernel/section/properties/green.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/properties/compute.py",
+            "b": "src/implicit_geometry_kernel/section/properties/handoff.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/properties/compute.py",
+            "b": "src/implicit_geometry_kernel/section/properties/polygons.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/properties/compute.py",
+            "b": "src/implicit_geometry_kernel/section/properties/properties_report.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/properties/compute.py",
+            "b": "src/implicit_geometry_kernel/section/properties/section_evaluator.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/properties/compute.py",
+            "b": "src/implicit_geometry_kernel/section/properties/tolerance.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/properties/eval_cache.py",
+            "b": "src/implicit_geometry_kernel/section/properties/export.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/properties/eval_cache.py",
+            "b": "src/implicit_geometry_kernel/section/properties/export_section_json.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/properties/eval_cache.py",
+            "b": "src/implicit_geometry_kernel/section/properties/green.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/properties/eval_cache.py",
+            "b": "src/implicit_geometry_kernel/section/properties/handoff.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/properties/eval_cache.py",
+            "b": "src/implicit_geometry_kernel/section/properties/polygons.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/properties/eval_cache.py",
+            "b": "src/implicit_geometry_kernel/section/properties/properties_report.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/properties/eval_cache.py",
+            "b": "src/implicit_geometry_kernel/section/properties/section_evaluator.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/properties/eval_cache.py",
+            "b": "src/implicit_geometry_kernel/section/properties/tolerance.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/properties/export.py",
+            "b": "src/implicit_geometry_kernel/section/properties/export_section_json.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/properties/export.py",
+            "b": "src/implicit_geometry_kernel/section/properties/green.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/properties/export.py",
+            "b": "src/implicit_geometry_kernel/section/properties/handoff.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/properties/export.py",
+            "b": "src/implicit_geometry_kernel/section/properties/polygons.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/properties/export.py",
+            "b": "src/implicit_geometry_kernel/section/properties/properties_report.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/properties/export.py",
+            "b": "src/implicit_geometry_kernel/section/properties/section_evaluator.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/properties/export.py",
+            "b": "src/implicit_geometry_kernel/section/properties/tolerance.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/properties/export_section_json.py",
+            "b": "src/implicit_geometry_kernel/section/properties/green.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/properties/export_section_json.py",
+            "b": "src/implicit_geometry_kernel/section/properties/handoff.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/properties/export_section_json.py",
+            "b": "src/implicit_geometry_kernel/section/properties/polygons.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/properties/export_section_json.py",
+            "b": "src/implicit_geometry_kernel/section/properties/properties_report.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/properties/export_section_json.py",
+            "b": "src/implicit_geometry_kernel/section/properties/section_evaluator.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/properties/export_section_json.py",
+            "b": "src/implicit_geometry_kernel/section/properties/tolerance.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/properties/green.py",
+            "b": "src/implicit_geometry_kernel/section/properties/handoff.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/properties/green.py",
+            "b": "src/implicit_geometry_kernel/section/properties/polygons.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/properties/green.py",
+            "b": "src/implicit_geometry_kernel/section/properties/properties_report.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/properties/green.py",
+            "b": "src/implicit_geometry_kernel/section/properties/section_evaluator.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/properties/green.py",
+            "b": "src/implicit_geometry_kernel/section/properties/tolerance.py",
+            "jaccard": 0.3333333333333333
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/properties/handoff.py",
+            "b": "src/implicit_geometry_kernel/section/properties/polygons.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/properties/handoff.py",
+            "b": "src/implicit_geometry_kernel/section/properties/properties_report.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/properties/handoff.py",
+            "b": "src/implicit_geometry_kernel/section/properties/section_evaluator.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/properties/handoff.py",
+            "b": "src/implicit_geometry_kernel/section/properties/tolerance.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/properties/polygons.py",
+            "b": "src/implicit_geometry_kernel/section/properties/properties_report.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/properties/polygons.py",
+            "b": "src/implicit_geometry_kernel/section/properties/section_evaluator.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/properties/polygons.py",
+            "b": "src/implicit_geometry_kernel/section/properties/tolerance.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/properties/properties_report.py",
+            "b": "src/implicit_geometry_kernel/section/properties/section_evaluator.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/properties/properties_report.py",
+            "b": "src/implicit_geometry_kernel/section/properties/tolerance.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/properties/section_evaluator.py",
+            "b": "src/implicit_geometry_kernel/section/properties/tolerance.py",
+            "jaccard": 0
+          }
+        ]
+      },
+      "extractor": "python-deps@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/section/properties, max_tokens=8000)",
+    "bundle_hash": "sha256:aac2f5ba6b7e871779bf2a5a08b7733b963f7379eff1abb0da4603d51bed0523",
+    "tokens": 7103
+  },
+  "proposed_resolution": "design_note",
+  "status": "open",
+  "severity": "low"
+}

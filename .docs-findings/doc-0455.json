@@ -1,0 +1,27 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0455",
+  "module": "src/implicit_geometry_kernel/mesh/gmsh/partitions.py",
+  "domain": "documentation",
+  "subclass": "test_mirror_missing",
+  "detected_by": "detector:naming@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "test_mirror(module)",
+      "result": {
+        "expected": "tests/implicit_geometry_kernel/mesh/gmsh/test_partitions.py"
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/mesh/gmsh/partitions.py, max_tokens=8000)",
+    "bundle_hash": "sha256:8bae4f336a67e55ca01474f94c67879469e05c39497dd22b50f8e41cfab54d6d",
+    "tokens": 1471,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "test_fix",
+  "status": "open",
+  "severity": "low"
+}

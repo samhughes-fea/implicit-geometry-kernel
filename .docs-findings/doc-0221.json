@@ -1,0 +1,222 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0221",
+  "module": "src/implicit_geometry_kernel/__init__.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:xref@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "xref(docs/d/D1_walkthrough.md)",
+      "result": {
+        "doc": "docs/d/D1_walkthrough.md",
+        "broken": [
+          {
+            "ref": "catalogue.system_layout.resolve_system_type",
+            "line": 19
+          },
+          {
+            "ref": "blade.loft.loft_tables",
+            "line": 20
+          },
+          {
+            "ref": "blade.loft.loft._pchip_factory",
+            "line": 20
+          },
+          {
+            "ref": "blade.loft.loft._split_tip_closure",
+            "line": 21
+          },
+          {
+            "ref": "blade.topology.layout_compile.graph_from_section_layout",
+            "line": 22
+          },
+          {
+            "ref": "blade.loft.loft_layout._with_anchored_web_laws",
+            "line": 23
+          },
+          {
+            "ref": "blade.loft.loft_cut.interpolate",
+            "line": 32
+          },
+          {
+            "ref": "loft_tables._morph_surfaces",
+            "line": 32
+          },
+          {
+            "ref": "loft_cut._span_scalar",
+            "line": 32
+          },
+          {
+            "ref": "blade.loft.loft_layout",
+            "line": 33
+          },
+          {
+            "ref": "blade.loft.loft_cut",
+            "line": 34
+          },
+          {
+            "ref": "sdf.shapes.airfoil.from_surface_graphs",
+            "line": 35
+          },
+          {
+            "ref": "section.spec.section_spec.SectionSpec.from_kwargs",
+            "line": 36
+          },
+          {
+            "ref": "section.spec.layout_resolution.resolve_station_layout",
+            "line": 37
+          },
+          {
+            "ref": "section.assembly.web_layout.resolve_web_anchors",
+            "line": 37
+          },
+          {
+            "ref": "section.assembly.from_layout.multicell_from_layout",
+            "line": 38
+          },
+          {
+            "ref": "section.midlines.export.build_shell_midline_strips",
+            "line": 39
+          },
+          {
+            "ref": "section.walls.walls.to_midline",
+            "line": 39
+          },
+          {
+            "ref": "section.junctions.prepare.prepare_shell_midline_junctions",
+            "line": 40
+          },
+          {
+            "ref": "section.cells.builders.build_cell_wall_loops",
+            "line": 41
+          },
+          {
+            "ref": "frames.geometry.naca_to_twisted_pitch_axis_blade_frame",
+            "line": 42
+          },
+          {
+            "ref": "section.midlines.export.build_solid_cap_strips",
+            "line": 43
+          },
+          {
+            "ref": "section.junctions.cap_skin_bonds.bond_caps_to_skin",
+            "line": 43
+          },
+          {
+            "ref": "section.midlines.skin_split_footprints.split_skin_at_cap_footprints",
+            "line": 43
+          },
+          {
+            "ref": "blade.loft.loft_cut.place",
+            "line": 44
+          },
+          {
+            "ref": "blade.loft.loft_layout",
+            "line": 45
+          },
+          {
+            "ref": "cut.shell_graph()",
+            "line": 51
+          },
+          {
+            "ref": "blade.shell_graph_build._mid_surface",
+            "line": 59
+          },
+          {
+            "ref": "blade.shell_graph_build._runs_of",
+            "line": 60
+          },
+          {
+            "ref": "blade.shell_graph.ShellGraph.with_web_feet_on_loop",
+            "line": 61
+          },
+          {
+            "ref": "blade.shell_graph_build._rib_faces",
+            "line": 62
+          },
+          {
+            "ref": "mesh.shell.stations.mesh_stations",
+            "line": 71
+          },
+          {
+            "ref": "partition_mesh._grade_span",
+            "line": 71
+          },
+          {
+            "ref": "blade.loft.loft_cut.section_at",
+            "line": 72
+          },
+          {
+            "ref": "blade.cut.SectionCut.shell_graph",
+            "line": 72
+          },
+          {
+            "ref": "partition_mesh._graph_signature",
+            "line": 73
+          },
+          {
+            "ref": "blade.shell_graph.ShellGraph.skeleton",
+            "line": 74
+          },
+          {
+            "ref": "partition_mesh._start_at_te",
+            "line": 75
+          },
+          {
+            "ref": "partition_mesh._hold_absent",
+            "line": 76
+          },
+          {
+            "ref": "partition_mesh._breakpoints",
+            "line": 77
+          },
+          {
+            "ref": "blade.skeleton.run_point_at",
+            "line": 78
+          },
+          {
+            "ref": "partition_mesh.new_node",
+            "line": 78
+          },
+          {
+            "ref": "blade.loft.loft.BladeGeometry.tip_closure_z",
+            "line": 79
+          },
+          {
+            "ref": "partition_mesh._cells",
+            "line": 79
+          },
+          {
+            "ref": "mesh.fill.delaunay.triangulate_ring",
+            "line": 79
+          },
+          {
+            "ref": "mesh.shell.orient._oriented",
+            "line": 80
+          },
+          {
+            "ref": "mesh.quality.metrics",
+            "line": 81
+          },
+          {
+            "ref": "mesh.tables.tables.assemble",
+            "line": 81
+          }
+        ]
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    },
+    "artifact_ref": "docs/d/D1_walkthrough.md#L19"
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/__init__.py, max_tokens=8000)",
+    "bundle_hash": "sha256:75f6d78f68a28ee9cd5e573e23581487130246be3ddfa4eb6420db389aed915a",
+    "tokens": 2372,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

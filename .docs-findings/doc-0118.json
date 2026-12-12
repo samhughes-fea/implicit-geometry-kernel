@@ -1,0 +1,37 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0118",
+  "module": "src/implicit_geometry_kernel/mesh/tables/records.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:coverage@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "unmapped()",
+      "result": {
+        "undocumented": [
+          "implicit_geometry_kernel.mesh.tables.records",
+          "implicit_geometry_kernel.mesh.tables.records.Corner",
+          "implicit_geometry_kernel.mesh.tables.records.MeshEdge",
+          "implicit_geometry_kernel.mesh.tables.records.OpenLoop",
+          "implicit_geometry_kernel.mesh.tables.records.Seam",
+          "implicit_geometry_kernel.mesh.tables.records.StationDecision",
+          "implicit_geometry_kernel.mesh.tables.records.StripDecision"
+        ],
+        "coverage": 0.362,
+        "threshold": 1
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/mesh/tables/records.py, max_tokens=8000)",
+    "bundle_hash": "sha256:40172621f383c0e0030a79d36c98058931f346d805afcc2b2274691efbc88de0",
+    "tokens": 1884,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

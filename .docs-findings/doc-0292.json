@@ -1,0 +1,29 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0292",
+  "module": "src/implicit_geometry_kernel/blade/windio_arc.py",
+  "domain": "documentation",
+  "subclass": "generic_bucket",
+  "detected_by": "detector:naming@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "symbol_count(public top-level symbols, call components)",
+      "result": {
+        "symbols": 12,
+        "limit": 10,
+        "components": 3
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/blade/windio_arc.py, max_tokens=8000)",
+    "bundle_hash": "sha256:e4b7b9a0bf6e0d130ec873319c9648534a8dfc6bbe81f21f27ca2b416681ee7d",
+    "tokens": 4703,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "code_fix",
+  "status": "open",
+  "severity": "low"
+}

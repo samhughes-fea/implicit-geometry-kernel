@@ -1,0 +1,44 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0113",
+  "module": "src/implicit_geometry_kernel/mesh/shell/tolerance.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:coverage@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "unmapped()",
+      "result": {
+        "undocumented": [
+          "implicit_geometry_kernel.mesh.shell.tolerance.NodePositionCovariance.correlation",
+          "implicit_geometry_kernel.mesh.shell.tolerance.NodePositionCovariance.cov",
+          "implicit_geometry_kernel.mesh.shell.tolerance.NodePositionCovariance.covariances",
+          "implicit_geometry_kernel.mesh.shell.tolerance.NodePositionCovariance.full",
+          "implicit_geometry_kernel.mesh.shell.tolerance.NodePositionCovariance.parameters",
+          "implicit_geometry_kernel.mesh.shell.tolerance.NodePositionCovariance.radial_std",
+          "implicit_geometry_kernel.mesh.shell.tolerance.NodePositionCovariance.std",
+          "implicit_geometry_kernel.mesh.shell.tolerance.NodePositionCovariance.std_along",
+          "implicit_geometry_kernel.mesh.shell.tolerance.NodePositionCovariance.variance_shares",
+          "implicit_geometry_kernel.mesh.shell.tolerance.NodePositionJacobian.column",
+          "implicit_geometry_kernel.mesh.shell.tolerance.NodePositionJacobian.flat",
+          "implicit_geometry_kernel.mesh.shell.tolerance.NodePositionJacobian.linearised",
+          "implicit_geometry_kernel.mesh.shell.tolerance.NodePositionJacobian.n_nodes",
+          "implicit_geometry_kernel.mesh.shell.tolerance.node_position_jacobian"
+        ],
+        "coverage": 0.362,
+        "threshold": 1
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/mesh/shell/tolerance.py, max_tokens=8000)",
+    "bundle_hash": "sha256:9aa6993248c13c371f1a3e031bdf69f6609144d3cd798d35ab05ceae283e2daa",
+    "tokens": 2144,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

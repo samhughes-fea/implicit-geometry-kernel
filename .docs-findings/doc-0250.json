@@ -1,0 +1,38 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0250",
+  "module": "src/implicit_geometry_kernel/blade/airfoil.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:xref@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "xref(docs/internal/section/modules/spec.md)",
+      "result": {
+        "doc": "docs/internal/section/modules/spec.md",
+        "broken": [
+          {
+            "ref": "BladeGeometry.web_offsets",
+            "line": 81
+          },
+          {
+            "ref": "StationLayoutResolution.dropped",
+            "line": 97
+          }
+        ]
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    },
+    "artifact_ref": "docs/internal/section/modules/spec.md#L81"
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/blade/airfoil.py, max_tokens=8000)",
+    "bundle_hash": "sha256:099ba6e1e4fba73a2ddb9208b6803a4308056f32fb015db0dbadf3157c62a905",
+    "tokens": 4817,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

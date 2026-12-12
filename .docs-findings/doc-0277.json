@@ -1,0 +1,54 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0277",
+  "module": "src/implicit_geometry_kernel/blade/reference_axis.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:xref@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "xref(docs/u/U7_packages/frames.md)",
+      "result": {
+        "doc": "docs/u/U7_packages/frames.md",
+        "broken": [
+          {
+            "ref": "SectionCut.walls",
+            "line": 22
+          },
+          {
+            "ref": "CellPolygon.points",
+            "line": 22
+          },
+          {
+            "ref": "AxisFrames.kappa",
+            "line": 26
+          },
+          {
+            "ref": "AxisFrames.frame",
+            "line": 26
+          },
+          {
+            "ref": "ReferenceFrames.frame",
+            "line": 27
+          },
+          {
+            "ref": "mesh.shell.fields.CURVATURE_FIELD_FRAMES",
+            "line": 51
+          }
+        ]
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    },
+    "artifact_ref": "docs/u/U7_packages/frames.md#L22"
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/blade/reference_axis.py, max_tokens=8000)",
+    "bundle_hash": "sha256:39603b04c61033ba3e7a0855f8e5c9774193bea8fdb3688f1adaef5208d65dd6",
+    "tokens": 4695,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

@@ -1,0 +1,42 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0070",
+  "module": "src/implicit_geometry_kernel/frames/typed.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:coverage@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "unmapped()",
+      "result": {
+        "undocumented": [
+          "implicit_geometry_kernel.frames.typed",
+          "implicit_geometry_kernel.frames.typed.FrameAtlas.basis",
+          "implicit_geometry_kernel.frames.typed.FrameAtlas.from_axis_frames",
+          "implicit_geometry_kernel.frames.typed.FrameAtlas.merged",
+          "implicit_geometry_kernel.frames.typed.TypedTensors.dim",
+          "implicit_geometry_kernel.frames.typed.TypedTensors.to",
+          "implicit_geometry_kernel.frames.typed.TypedTensors.voigt",
+          "implicit_geometry_kernel.frames.typed.TypedVectors.cross",
+          "implicit_geometry_kernel.frames.typed.TypedVectors.to",
+          "implicit_geometry_kernel.frames.typed.VoigtVectors.tensor",
+          "implicit_geometry_kernel.frames.typed.VoigtVectors.to",
+          "implicit_geometry_kernel.frames.typed.check_field_frames"
+        ],
+        "coverage": 0.362,
+        "threshold": 1
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/frames/typed.py, max_tokens=8000)",
+    "bundle_hash": "sha256:b6e6b4108914e03f46dc05f8e4d97b703a71280f361f47967693a3e69b16a2c6",
+    "tokens": 3071,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

@@ -1,0 +1,32 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0078",
+  "module": "src/implicit_geometry_kernel/integration/quadtree/marching.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:coverage@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "unmapped()",
+      "result": {
+        "undocumented": [
+          "implicit_geometry_kernel.integration.quadtree.marching",
+          "implicit_geometry_kernel.integration.quadtree.marching.contour_from_quadtree_marching_squares"
+        ],
+        "coverage": 0.362,
+        "threshold": 1
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/integration/quadtree/marching.py, max_tokens=8000)",
+    "bundle_hash": "sha256:e24c15757db5de109ecd1023c2ea3f8cf0d77b8ebca75eaa8ace68a53f64a3a7",
+    "tokens": 2122,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

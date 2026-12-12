@@ -1,0 +1,554 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0630",
+  "module": "src/implicit_geometry_kernel",
+  "domain": "documentation",
+  "subclass": "directory_cohesion",
+  "detected_by": "detector:layout@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "cohesion(src/implicit_geometry_kernel)",
+      "result": {
+        "cohesion": 0.018,
+        "threshold": 0.2,
+        "pairs": [
+          {
+            "a": "src/implicit_geometry_kernel/_deprecation.py",
+            "b": "src/implicit_geometry_kernel/blade",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/_deprecation.py",
+            "b": "src/implicit_geometry_kernel/catalogue",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/_deprecation.py",
+            "b": "src/implicit_geometry_kernel/contract",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/_deprecation.py",
+            "b": "src/implicit_geometry_kernel/extract",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/_deprecation.py",
+            "b": "src/implicit_geometry_kernel/frames",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/_deprecation.py",
+            "b": "src/implicit_geometry_kernel/geos",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/_deprecation.py",
+            "b": "src/implicit_geometry_kernel/integration",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/_deprecation.py",
+            "b": "src/implicit_geometry_kernel/mesh",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/_deprecation.py",
+            "b": "src/implicit_geometry_kernel/plotting",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/_deprecation.py",
+            "b": "src/implicit_geometry_kernel/profiling.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/_deprecation.py",
+            "b": "src/implicit_geometry_kernel/sdf",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/_deprecation.py",
+            "b": "src/implicit_geometry_kernel/section",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/_deprecation.py",
+            "b": "src/implicit_geometry_kernel/structure",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/_deprecation.py",
+            "b": "src/implicit_geometry_kernel/tolerance.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade",
+            "b": "src/implicit_geometry_kernel/catalogue",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade",
+            "b": "src/implicit_geometry_kernel/contract",
+            "jaccard": 0.02040816326530612
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade",
+            "b": "src/implicit_geometry_kernel/extract",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade",
+            "b": "src/implicit_geometry_kernel/frames",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade",
+            "b": "src/implicit_geometry_kernel/geos",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade",
+            "b": "src/implicit_geometry_kernel/integration",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade",
+            "b": "src/implicit_geometry_kernel/mesh",
+            "jaccard": 0.11392405063291139
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade",
+            "b": "src/implicit_geometry_kernel/plotting",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade",
+            "b": "src/implicit_geometry_kernel/profiling.py",
+            "jaccard": 0.0196078431372549
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade",
+            "b": "src/implicit_geometry_kernel/sdf",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade",
+            "b": "src/implicit_geometry_kernel/section",
+            "jaccard": 0.01818181818181818
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade",
+            "b": "src/implicit_geometry_kernel/structure",
+            "jaccard": 0.08163265306122448
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade",
+            "b": "src/implicit_geometry_kernel/tolerance.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/catalogue",
+            "b": "src/implicit_geometry_kernel/contract",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/catalogue",
+            "b": "src/implicit_geometry_kernel/extract",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/catalogue",
+            "b": "src/implicit_geometry_kernel/frames",
+            "jaccard": 0.5
+          },
+          {
+            "a": "src/implicit_geometry_kernel/catalogue",
+            "b": "src/implicit_geometry_kernel/geos",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/catalogue",
+            "b": "src/implicit_geometry_kernel/integration",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/catalogue",
+            "b": "src/implicit_geometry_kernel/mesh",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/catalogue",
+            "b": "src/implicit_geometry_kernel/plotting",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/catalogue",
+            "b": "src/implicit_geometry_kernel/profiling.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/catalogue",
+            "b": "src/implicit_geometry_kernel/sdf",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/catalogue",
+            "b": "src/implicit_geometry_kernel/section",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/catalogue",
+            "b": "src/implicit_geometry_kernel/structure",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/catalogue",
+            "b": "src/implicit_geometry_kernel/tolerance.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/contract",
+            "b": "src/implicit_geometry_kernel/extract",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/contract",
+            "b": "src/implicit_geometry_kernel/frames",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/contract",
+            "b": "src/implicit_geometry_kernel/geos",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/contract",
+            "b": "src/implicit_geometry_kernel/integration",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/contract",
+            "b": "src/implicit_geometry_kernel/mesh",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/contract",
+            "b": "src/implicit_geometry_kernel/plotting",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/contract",
+            "b": "src/implicit_geometry_kernel/profiling.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/contract",
+            "b": "src/implicit_geometry_kernel/sdf",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/contract",
+            "b": "src/implicit_geometry_kernel/section",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/contract",
+            "b": "src/implicit_geometry_kernel/structure",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/contract",
+            "b": "src/implicit_geometry_kernel/tolerance.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/extract",
+            "b": "src/implicit_geometry_kernel/frames",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/extract",
+            "b": "src/implicit_geometry_kernel/geos",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/extract",
+            "b": "src/implicit_geometry_kernel/integration",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/extract",
+            "b": "src/implicit_geometry_kernel/mesh",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/extract",
+            "b": "src/implicit_geometry_kernel/plotting",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/extract",
+            "b": "src/implicit_geometry_kernel/profiling.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/extract",
+            "b": "src/implicit_geometry_kernel/sdf",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/extract",
+            "b": "src/implicit_geometry_kernel/section",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/extract",
+            "b": "src/implicit_geometry_kernel/structure",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/extract",
+            "b": "src/implicit_geometry_kernel/tolerance.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/frames",
+            "b": "src/implicit_geometry_kernel/geos",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/frames",
+            "b": "src/implicit_geometry_kernel/integration",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/frames",
+            "b": "src/implicit_geometry_kernel/mesh",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/frames",
+            "b": "src/implicit_geometry_kernel/plotting",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/frames",
+            "b": "src/implicit_geometry_kernel/profiling.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/frames",
+            "b": "src/implicit_geometry_kernel/sdf",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/frames",
+            "b": "src/implicit_geometry_kernel/section",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/frames",
+            "b": "src/implicit_geometry_kernel/structure",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/frames",
+            "b": "src/implicit_geometry_kernel/tolerance.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/geos",
+            "b": "src/implicit_geometry_kernel/integration",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/geos",
+            "b": "src/implicit_geometry_kernel/mesh",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/geos",
+            "b": "src/implicit_geometry_kernel/plotting",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/geos",
+            "b": "src/implicit_geometry_kernel/profiling.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/geos",
+            "b": "src/implicit_geometry_kernel/sdf",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/geos",
+            "b": "src/implicit_geometry_kernel/section",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/geos",
+            "b": "src/implicit_geometry_kernel/structure",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/geos",
+            "b": "src/implicit_geometry_kernel/tolerance.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/integration",
+            "b": "src/implicit_geometry_kernel/mesh",
+            "jaccard": 0.025
+          },
+          {
+            "a": "src/implicit_geometry_kernel/integration",
+            "b": "src/implicit_geometry_kernel/plotting",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/integration",
+            "b": "src/implicit_geometry_kernel/profiling.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/integration",
+            "b": "src/implicit_geometry_kernel/sdf",
+            "jaccard": 1
+          },
+          {
+            "a": "src/implicit_geometry_kernel/integration",
+            "b": "src/implicit_geometry_kernel/section",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/integration",
+            "b": "src/implicit_geometry_kernel/structure",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/integration",
+            "b": "src/implicit_geometry_kernel/tolerance.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh",
+            "b": "src/implicit_geometry_kernel/plotting",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh",
+            "b": "src/implicit_geometry_kernel/profiling.py",
+            "jaccard": 0.05
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh",
+            "b": "src/implicit_geometry_kernel/sdf",
+            "jaccard": 0.025
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh",
+            "b": "src/implicit_geometry_kernel/section",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh",
+            "b": "src/implicit_geometry_kernel/structure",
+            "jaccard": 0.023809523809523808
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh",
+            "b": "src/implicit_geometry_kernel/tolerance.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/plotting",
+            "b": "src/implicit_geometry_kernel/profiling.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/plotting",
+            "b": "src/implicit_geometry_kernel/sdf",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/plotting",
+            "b": "src/implicit_geometry_kernel/section",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/plotting",
+            "b": "src/implicit_geometry_kernel/structure",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/plotting",
+            "b": "src/implicit_geometry_kernel/tolerance.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/profiling.py",
+            "b": "src/implicit_geometry_kernel/sdf",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/profiling.py",
+            "b": "src/implicit_geometry_kernel/section",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/profiling.py",
+            "b": "src/implicit_geometry_kernel/structure",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/profiling.py",
+            "b": "src/implicit_geometry_kernel/tolerance.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/sdf",
+            "b": "src/implicit_geometry_kernel/section",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/sdf",
+            "b": "src/implicit_geometry_kernel/structure",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/sdf",
+            "b": "src/implicit_geometry_kernel/tolerance.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section",
+            "b": "src/implicit_geometry_kernel/structure",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section",
+            "b": "src/implicit_geometry_kernel/tolerance.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/structure",
+            "b": "src/implicit_geometry_kernel/tolerance.py",
+            "jaccard": 0
+          }
+        ]
+      },
+      "extractor": "python-deps@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel, max_tokens=8000)",
+    "bundle_hash": "sha256:3e8c3c1bfe05906f8f3b61980879e0a3ed0c3f4942a05d95b19a5f16304927c3",
+    "tokens": 30924
+  },
+  "proposed_resolution": "design_note",
+  "status": "open",
+  "severity": "low"
+}

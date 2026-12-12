@@ -1,0 +1,48 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0629",
+  "module": "src/implicit_geometry_kernel",
+  "domain": "documentation",
+  "subclass": "decorative_hierarchy",
+  "detected_by": "detector:layout@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "dependency components of a descriptively named directory",
+      "result": {
+        "name": "implicit_geometry_kernel",
+        "dependency_components": [
+          [
+            "src/implicit_geometry_kernel/_deprecation.py"
+          ],
+          [
+            "src/implicit_geometry_kernel/blade",
+            "src/implicit_geometry_kernel/catalogue",
+            "src/implicit_geometry_kernel/contract",
+            "src/implicit_geometry_kernel/extract",
+            "src/implicit_geometry_kernel/frames",
+            "src/implicit_geometry_kernel/geos",
+            "src/implicit_geometry_kernel/integration",
+            "src/implicit_geometry_kernel/mesh",
+            "src/implicit_geometry_kernel/plotting",
+            "src/implicit_geometry_kernel/sdf",
+            "src/implicit_geometry_kernel/section",
+            "src/implicit_geometry_kernel/structure",
+            "src/implicit_geometry_kernel/profiling.py",
+            "src/implicit_geometry_kernel/tolerance.py"
+          ]
+        ],
+        "cohesion": 0.018
+      },
+      "extractor": "python-deps@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel, max_tokens=8000)",
+    "bundle_hash": "sha256:3e8c3c1bfe05906f8f3b61980879e0a3ed0c3f4942a05d95b19a5f16304927c3",
+    "tokens": 30924
+  },
+  "proposed_resolution": "code_fix",
+  "status": "open",
+  "severity": "high"
+}

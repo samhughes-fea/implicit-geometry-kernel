@@ -1,0 +1,304 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0677",
+  "module": "src/implicit_geometry_kernel/section/assembly",
+  "domain": "documentation",
+  "subclass": "directory_cohesion",
+  "detected_by": "detector:layout@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "cohesion(src/implicit_geometry_kernel/section/assembly)",
+      "result": {
+        "cohesion": 0,
+        "threshold": 0.2,
+        "pairs": [
+          {
+            "a": "src/implicit_geometry_kernel/section/assembly/build_spar_caps.py",
+            "b": "src/implicit_geometry_kernel/section/assembly/build_spar_caps_pads.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/assembly/build_spar_caps.py",
+            "b": "src/implicit_geometry_kernel/section/assembly/cap_feasibility.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/assembly/build_spar_caps.py",
+            "b": "src/implicit_geometry_kernel/section/assembly/clip_algebra.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/assembly/build_spar_caps.py",
+            "b": "src/implicit_geometry_kernel/section/assembly/clips.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/assembly/build_spar_caps.py",
+            "b": "src/implicit_geometry_kernel/section/assembly/from_layout.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/assembly/build_spar_caps.py",
+            "b": "src/implicit_geometry_kernel/section/assembly/labels.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/assembly/build_spar_caps.py",
+            "b": "src/implicit_geometry_kernel/section/assembly/members.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/assembly/build_spar_caps.py",
+            "b": "src/implicit_geometry_kernel/section/assembly/multicell.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/assembly/build_spar_caps.py",
+            "b": "src/implicit_geometry_kernel/section/assembly/plan.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/assembly/build_spar_caps.py",
+            "b": "src/implicit_geometry_kernel/section/assembly/web_layout.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/assembly/build_spar_caps_pads.py",
+            "b": "src/implicit_geometry_kernel/section/assembly/cap_feasibility.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/assembly/build_spar_caps_pads.py",
+            "b": "src/implicit_geometry_kernel/section/assembly/clip_algebra.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/assembly/build_spar_caps_pads.py",
+            "b": "src/implicit_geometry_kernel/section/assembly/clips.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/assembly/build_spar_caps_pads.py",
+            "b": "src/implicit_geometry_kernel/section/assembly/from_layout.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/assembly/build_spar_caps_pads.py",
+            "b": "src/implicit_geometry_kernel/section/assembly/labels.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/assembly/build_spar_caps_pads.py",
+            "b": "src/implicit_geometry_kernel/section/assembly/members.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/assembly/build_spar_caps_pads.py",
+            "b": "src/implicit_geometry_kernel/section/assembly/multicell.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/assembly/build_spar_caps_pads.py",
+            "b": "src/implicit_geometry_kernel/section/assembly/plan.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/assembly/build_spar_caps_pads.py",
+            "b": "src/implicit_geometry_kernel/section/assembly/web_layout.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/assembly/cap_feasibility.py",
+            "b": "src/implicit_geometry_kernel/section/assembly/clip_algebra.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/assembly/cap_feasibility.py",
+            "b": "src/implicit_geometry_kernel/section/assembly/clips.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/assembly/cap_feasibility.py",
+            "b": "src/implicit_geometry_kernel/section/assembly/from_layout.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/assembly/cap_feasibility.py",
+            "b": "src/implicit_geometry_kernel/section/assembly/labels.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/assembly/cap_feasibility.py",
+            "b": "src/implicit_geometry_kernel/section/assembly/members.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/assembly/cap_feasibility.py",
+            "b": "src/implicit_geometry_kernel/section/assembly/multicell.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/assembly/cap_feasibility.py",
+            "b": "src/implicit_geometry_kernel/section/assembly/plan.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/assembly/cap_feasibility.py",
+            "b": "src/implicit_geometry_kernel/section/assembly/web_layout.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/assembly/clip_algebra.py",
+            "b": "src/implicit_geometry_kernel/section/assembly/clips.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/assembly/clip_algebra.py",
+            "b": "src/implicit_geometry_kernel/section/assembly/from_layout.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/assembly/clip_algebra.py",
+            "b": "src/implicit_geometry_kernel/section/assembly/labels.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/assembly/clip_algebra.py",
+            "b": "src/implicit_geometry_kernel/section/assembly/members.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/assembly/clip_algebra.py",
+            "b": "src/implicit_geometry_kernel/section/assembly/multicell.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/assembly/clip_algebra.py",
+            "b": "src/implicit_geometry_kernel/section/assembly/plan.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/assembly/clip_algebra.py",
+            "b": "src/implicit_geometry_kernel/section/assembly/web_layout.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/assembly/clips.py",
+            "b": "src/implicit_geometry_kernel/section/assembly/from_layout.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/assembly/clips.py",
+            "b": "src/implicit_geometry_kernel/section/assembly/labels.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/assembly/clips.py",
+            "b": "src/implicit_geometry_kernel/section/assembly/members.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/assembly/clips.py",
+            "b": "src/implicit_geometry_kernel/section/assembly/multicell.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/assembly/clips.py",
+            "b": "src/implicit_geometry_kernel/section/assembly/plan.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/assembly/clips.py",
+            "b": "src/implicit_geometry_kernel/section/assembly/web_layout.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/assembly/from_layout.py",
+            "b": "src/implicit_geometry_kernel/section/assembly/labels.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/assembly/from_layout.py",
+            "b": "src/implicit_geometry_kernel/section/assembly/members.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/assembly/from_layout.py",
+            "b": "src/implicit_geometry_kernel/section/assembly/multicell.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/assembly/from_layout.py",
+            "b": "src/implicit_geometry_kernel/section/assembly/plan.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/assembly/from_layout.py",
+            "b": "src/implicit_geometry_kernel/section/assembly/web_layout.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/assembly/labels.py",
+            "b": "src/implicit_geometry_kernel/section/assembly/members.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/assembly/labels.py",
+            "b": "src/implicit_geometry_kernel/section/assembly/multicell.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/assembly/labels.py",
+            "b": "src/implicit_geometry_kernel/section/assembly/plan.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/assembly/labels.py",
+            "b": "src/implicit_geometry_kernel/section/assembly/web_layout.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/assembly/members.py",
+            "b": "src/implicit_geometry_kernel/section/assembly/multicell.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/assembly/members.py",
+            "b": "src/implicit_geometry_kernel/section/assembly/plan.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/assembly/members.py",
+            "b": "src/implicit_geometry_kernel/section/assembly/web_layout.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/assembly/multicell.py",
+            "b": "src/implicit_geometry_kernel/section/assembly/plan.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/assembly/multicell.py",
+            "b": "src/implicit_geometry_kernel/section/assembly/web_layout.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/assembly/plan.py",
+            "b": "src/implicit_geometry_kernel/section/assembly/web_layout.py",
+            "jaccard": 0
+          }
+        ]
+      },
+      "extractor": "python-deps@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/section/assembly, max_tokens=8000)",
+    "bundle_hash": "sha256:6c04831c6c9f9a367647c3a292b692333befde634c957fb93696553c28e75c55",
+    "tokens": 6350
+  },
+  "proposed_resolution": "design_note",
+  "status": "open",
+  "severity": "low"
+}

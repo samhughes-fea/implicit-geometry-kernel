@@ -1,0 +1,46 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0254",
+  "module": "src/implicit_geometry_kernel/blade/cut.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:xref@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "xref(docs/r/R1_frames.md)",
+      "result": {
+        "doc": "docs/r/R1_frames.md",
+        "broken": [
+          {
+            "ref": "AxisFrames.frame",
+            "line": 53
+          },
+          {
+            "ref": "AxisFrames.kappa",
+            "line": 53
+          },
+          {
+            "ref": "BladeGeometry.section_at",
+            "line": 496
+          },
+          {
+            "ref": "BladeGeometry.section_normal_at",
+            "line": 516
+          }
+        ]
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    },
+    "artifact_ref": "docs/r/R1_frames.md#L53"
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/blade/cut.py, max_tokens=8000)",
+    "bundle_hash": "sha256:bce9f4f00debe46bc03081d6675dcf0ebb86a940131c49d9c27ff16d1c5e2590",
+    "tokens": 4519,
+    "summary_source": "docstring"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

@@ -1,0 +1,43 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0653",
+  "module": "src/implicit_geometry_kernel/integration",
+  "domain": "documentation",
+  "subclass": "decorative_hierarchy",
+  "detected_by": "detector:layout@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "dependency components of a descriptively named directory",
+      "result": {
+        "name": "integration",
+        "dependency_components": [
+          [
+            "src/implicit_geometry_kernel/integration/quadtree",
+            "src/implicit_geometry_kernel/integration/build.py",
+            "src/implicit_geometry_kernel/integration/contour.py",
+            "src/implicit_geometry_kernel/integration/spec.py",
+            "src/implicit_geometry_kernel/integration/types.py"
+          ],
+          [
+            "src/implicit_geometry_kernel/integration/green.py",
+            "src/implicit_geometry_kernel/integration/offset_boundary.py"
+          ],
+          [
+            "src/implicit_geometry_kernel/integration/shoelace.py"
+          ]
+        ],
+        "cohesion": 0
+      },
+      "extractor": "python-deps@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/integration, max_tokens=8000)",
+    "bundle_hash": "sha256:2d5470e69e3a8b955ca9fa6afe1b180bdcbd725c690fc152a3121b47ca2469a3",
+    "tokens": 7359
+  },
+  "proposed_resolution": "code_fix",
+  "status": "open",
+  "severity": "high"
+}

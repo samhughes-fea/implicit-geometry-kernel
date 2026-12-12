@@ -1,0 +1,38 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0236",
+  "module": "src/implicit_geometry_kernel/mesh/shell/fields.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:xref@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "xref(docs/decisions/0031-metric-layer-edges-and-partial-layers.md)",
+      "result": {
+        "doc": "docs/decisions/0031-metric-layer-edges-and-partial-layers.md",
+        "broken": [
+          {
+            "ref": "blade.resolve_insets",
+            "line": 13
+          },
+          {
+            "ref": "LayerAssignment.layer_shares",
+            "line": 25
+          }
+        ]
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    },
+    "artifact_ref": "docs/decisions/0031-metric-layer-edges-and-partial-layers.md#L13"
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/mesh/shell/fields.py, max_tokens=8000)",
+    "bundle_hash": "sha256:4079e1958f63f55e5e92fe970346236ca22caaf216d5d3823387f9fe9ed7a49a",
+    "tokens": 5099,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

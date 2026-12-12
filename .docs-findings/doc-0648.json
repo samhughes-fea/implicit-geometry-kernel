@@ -1,0 +1,254 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0648",
+  "module": "src/implicit_geometry_kernel/frames",
+  "domain": "documentation",
+  "subclass": "directory_cohesion",
+  "detected_by": "detector:layout@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "cohesion(src/implicit_geometry_kernel/frames)",
+      "result": {
+        "cohesion": 0,
+        "threshold": 0.2,
+        "pairs": [
+          {
+            "a": "src/implicit_geometry_kernel/frames/facade.py",
+            "b": "src/implicit_geometry_kernel/frames/frame_ids.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/frames/facade.py",
+            "b": "src/implicit_geometry_kernel/frames/frame_tags.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/frames/facade.py",
+            "b": "src/implicit_geometry_kernel/frames/geometry.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/frames/facade.py",
+            "b": "src/implicit_geometry_kernel/frames/point_transforms.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/frames/facade.py",
+            "b": "src/implicit_geometry_kernel/frames/rotations.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/frames/facade.py",
+            "b": "src/implicit_geometry_kernel/frames/span.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/frames/facade.py",
+            "b": "src/implicit_geometry_kernel/frames/swapped.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/frames/facade.py",
+            "b": "src/implicit_geometry_kernel/frames/tensors",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/frames/facade.py",
+            "b": "src/implicit_geometry_kernel/frames/typed.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/frames/frame_ids.py",
+            "b": "src/implicit_geometry_kernel/frames/frame_tags.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/frames/frame_ids.py",
+            "b": "src/implicit_geometry_kernel/frames/geometry.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/frames/frame_ids.py",
+            "b": "src/implicit_geometry_kernel/frames/point_transforms.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/frames/frame_ids.py",
+            "b": "src/implicit_geometry_kernel/frames/rotations.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/frames/frame_ids.py",
+            "b": "src/implicit_geometry_kernel/frames/span.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/frames/frame_ids.py",
+            "b": "src/implicit_geometry_kernel/frames/swapped.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/frames/frame_ids.py",
+            "b": "src/implicit_geometry_kernel/frames/tensors",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/frames/frame_ids.py",
+            "b": "src/implicit_geometry_kernel/frames/typed.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/frames/frame_tags.py",
+            "b": "src/implicit_geometry_kernel/frames/geometry.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/frames/frame_tags.py",
+            "b": "src/implicit_geometry_kernel/frames/point_transforms.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/frames/frame_tags.py",
+            "b": "src/implicit_geometry_kernel/frames/rotations.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/frames/frame_tags.py",
+            "b": "src/implicit_geometry_kernel/frames/span.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/frames/frame_tags.py",
+            "b": "src/implicit_geometry_kernel/frames/swapped.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/frames/frame_tags.py",
+            "b": "src/implicit_geometry_kernel/frames/tensors",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/frames/frame_tags.py",
+            "b": "src/implicit_geometry_kernel/frames/typed.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/frames/geometry.py",
+            "b": "src/implicit_geometry_kernel/frames/point_transforms.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/frames/geometry.py",
+            "b": "src/implicit_geometry_kernel/frames/rotations.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/frames/geometry.py",
+            "b": "src/implicit_geometry_kernel/frames/span.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/frames/geometry.py",
+            "b": "src/implicit_geometry_kernel/frames/swapped.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/frames/geometry.py",
+            "b": "src/implicit_geometry_kernel/frames/tensors",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/frames/geometry.py",
+            "b": "src/implicit_geometry_kernel/frames/typed.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/frames/point_transforms.py",
+            "b": "src/implicit_geometry_kernel/frames/rotations.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/frames/point_transforms.py",
+            "b": "src/implicit_geometry_kernel/frames/span.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/frames/point_transforms.py",
+            "b": "src/implicit_geometry_kernel/frames/swapped.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/frames/point_transforms.py",
+            "b": "src/implicit_geometry_kernel/frames/tensors",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/frames/point_transforms.py",
+            "b": "src/implicit_geometry_kernel/frames/typed.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/frames/rotations.py",
+            "b": "src/implicit_geometry_kernel/frames/span.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/frames/rotations.py",
+            "b": "src/implicit_geometry_kernel/frames/swapped.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/frames/rotations.py",
+            "b": "src/implicit_geometry_kernel/frames/tensors",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/frames/rotations.py",
+            "b": "src/implicit_geometry_kernel/frames/typed.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/frames/span.py",
+            "b": "src/implicit_geometry_kernel/frames/swapped.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/frames/span.py",
+            "b": "src/implicit_geometry_kernel/frames/tensors",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/frames/span.py",
+            "b": "src/implicit_geometry_kernel/frames/typed.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/frames/swapped.py",
+            "b": "src/implicit_geometry_kernel/frames/tensors",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/frames/swapped.py",
+            "b": "src/implicit_geometry_kernel/frames/typed.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/frames/tensors",
+            "b": "src/implicit_geometry_kernel/frames/typed.py",
+            "jaccard": 0
+          }
+        ]
+      },
+      "extractor": "python-deps@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/frames, max_tokens=8000)",
+    "bundle_hash": "sha256:496684042557b5d8ba991044e1597f10dd9067a0449b239a7032bf16704c076d",
+    "tokens": 5390
+  },
+  "proposed_resolution": "design_note",
+  "status": "open",
+  "severity": "low"
+}

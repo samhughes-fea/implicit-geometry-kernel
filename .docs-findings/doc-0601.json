@@ -1,0 +1,35 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0601",
+  "module": "src/implicit_geometry_kernel/integration/quadtree/moments.py",
+  "domain": "documentation",
+  "subclass": "boundary_leak",
+  "detected_by": "detector:layout@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "hierarchy_conformance() where leak",
+      "result": [
+        {
+          "from": "implicit_geometry_kernel.integration.quadtree.moments",
+          "to": "implicit_geometry_kernel.integration.quadtree.marching",
+          "distance": 0,
+          "up": 0,
+          "down": 0,
+          "leak": true,
+          "symbol": "implicit_geometry_kernel.integration.quadtree.marching._interpolate_zero_crossing"
+        }
+      ],
+      "extractor": "python-deps@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/integration/quadtree/moments.py, max_tokens=8000)",
+    "bundle_hash": "sha256:c4a15e3a29483e63da80508aa63220f8955c64dba65adbe99ffdeba8d378b063",
+    "tokens": 2676,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "code_fix",
+  "status": "open",
+  "severity": "medium"
+}

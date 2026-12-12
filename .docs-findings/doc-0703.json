@@ -1,0 +1,52 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0703",
+  "module": "src/implicit_geometry_kernel/tolerance.py",
+  "domain": "documentation",
+  "subclass": "context_fragmentation",
+  "detected_by": "detector:layout@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "graphify(scope=src/implicit_geometry_kernel/tolerance.py) files",
+      "result": {
+        "files": [
+          "src/implicit_geometry_kernel/blade/field.py",
+          "src/implicit_geometry_kernel/blade/loft/loft_tables.py",
+          "src/implicit_geometry_kernel/blade/probe.py",
+          "src/implicit_geometry_kernel/blade/shell_graph.py",
+          "src/implicit_geometry_kernel/blade/topology/graph.py",
+          "src/implicit_geometry_kernel/frames/rotations.py",
+          "src/implicit_geometry_kernel/frames/typed.py",
+          "src/implicit_geometry_kernel/mesh/section_probe.py",
+          "src/implicit_geometry_kernel/mesh/shell/partition_mesh.py",
+          "src/implicit_geometry_kernel/sdf/shapes/smooth_curve.py",
+          "src/implicit_geometry_kernel/section/assembly/build_spar_caps_pads.py",
+          "src/implicit_geometry_kernel/section/cells/builders.py",
+          "src/implicit_geometry_kernel/section/junctions/cap_skin_bonds.py",
+          "src/implicit_geometry_kernel/section/midlines/skin_split.py",
+          "src/implicit_geometry_kernel/tolerance.py"
+        ],
+        "limit": 12,
+        "fan_in": 14,
+        "fan_out": 0
+      },
+      "extractor": "python-deps@0.1.0",
+      "authoritative": true
+    },
+    "measurement": {
+      "metric": "files",
+      "value": 15,
+      "unit": "files",
+      "threshold": 12
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/tolerance.py, max_tokens=8000)",
+    "bundle_hash": "sha256:096b758f81e35eef6ef9af4254bbb068d37e1e38c441ac16965f385d9c1df1c3",
+    "tokens": 1465,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "code_fix",
+  "status": "open",
+  "severity": "medium"
+}

@@ -1,0 +1,50 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0256",
+  "module": "src/implicit_geometry_kernel/__init__.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:xref@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "xref(docs/r/R2_aerofoils.md)",
+      "result": {
+        "doc": "docs/r/R2_aerofoils.md",
+        "broken": [
+          {
+            "ref": "sdf.shapes.naca.naca_four_digit_vertices",
+            "line": 390
+          },
+          {
+            "ref": "sdf.shapes.naca.naca_five_digit_vertices",
+            "line": 391
+          },
+          {
+            "ref": "sdf.shapes.naca.naca_six_series_vertices",
+            "line": 392
+          },
+          {
+            "ref": "sdf.shapes.airfoil.AirfoilSDF.from_airfoil",
+            "line": 399
+          },
+          {
+            "ref": "sdf.shapes.airfoil.chord_stations",
+            "line": 399
+          }
+        ]
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    },
+    "artifact_ref": "docs/r/R2_aerofoils.md#L390"
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/__init__.py, max_tokens=8000)",
+    "bundle_hash": "sha256:75f6d78f68a28ee9cd5e573e23581487130246be3ddfa4eb6420db389aed915a",
+    "tokens": 2372,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

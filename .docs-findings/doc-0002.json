@@ -1,0 +1,32 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0002",
+  "module": "src/implicit_geometry_kernel/blade/cad.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:coverage@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "unmapped()",
+      "result": {
+        "undocumented": [
+          "implicit_geometry_kernel.blade.cad.cadquery_available",
+          "implicit_geometry_kernel.blade.cad.write_mid_surface_step"
+        ],
+        "coverage": 0.362,
+        "threshold": 1
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/blade/cad.py, max_tokens=8000)",
+    "bundle_hash": "sha256:baa1f84d81f468cd91ee60437ce8060f0f60e06daf0d7b36ee4fa443307746f6",
+    "tokens": 288,
+    "summary_source": "docstring"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

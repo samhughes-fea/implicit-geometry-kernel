@@ -1,0 +1,44 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0635",
+  "module": "src/implicit_geometry_kernel/blade/concepts",
+  "domain": "documentation",
+  "subclass": "directory_cohesion",
+  "detected_by": "detector:layout@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "cohesion(src/implicit_geometry_kernel/blade/concepts)",
+      "result": {
+        "cohesion": 0,
+        "threshold": 0.2,
+        "pairs": [
+          {
+            "a": "src/implicit_geometry_kernel/blade/concepts/concept.py",
+            "b": "src/implicit_geometry_kernel/blade/concepts/planform.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/concepts/concept.py",
+            "b": "src/implicit_geometry_kernel/blade/concepts/web_anchoring.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/concepts/planform.py",
+            "b": "src/implicit_geometry_kernel/blade/concepts/web_anchoring.py",
+            "jaccard": 0
+          }
+        ]
+      },
+      "extractor": "python-deps@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/blade/concepts, max_tokens=8000)",
+    "bundle_hash": "sha256:89e9979ff053e4723f69757fbb2d41e8ef3b26167e26148946290e52352ea982",
+    "tokens": 5006
+  },
+  "proposed_resolution": "design_note",
+  "status": "open",
+  "severity": "low"
+}

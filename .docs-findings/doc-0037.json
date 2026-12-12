@@ -1,0 +1,40 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0037",
+  "module": "src/implicit_geometry_kernel/blade/topology/graph.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:coverage@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "unmapped()",
+      "result": {
+        "undocumented": [
+          "implicit_geometry_kernel.blade.topology.graph",
+          "implicit_geometry_kernel.blade.topology.graph.Anchor.active",
+          "implicit_geometry_kernel.blade.topology.graph.Anchor.at",
+          "implicit_geometry_kernel.blade.topology.graph.WallRegionGraph.evaluate_anchors",
+          "implicit_geometry_kernel.blade.topology.graph.WallRegionGraph.from_section_layout",
+          "implicit_geometry_kernel.blade.topology.graph.WallRegionGraph.regions_at",
+          "implicit_geometry_kernel.blade.topology.graph.WallRegionGraph.webs_at",
+          "implicit_geometry_kernel.blade.topology.graph.WebMember.active",
+          "implicit_geometry_kernel.blade.topology.graph.WebMember.at",
+          "implicit_geometry_kernel.blade.topology.graph.cap_windows_from_fracs"
+        ],
+        "coverage": 0.362,
+        "threshold": 1
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/blade/topology/graph.py, max_tokens=8000)",
+    "bundle_hash": "sha256:e64b44250e87a0e5acbb2c957ab1c40f68609c8a462925a89b0bb3158a6e2622",
+    "tokens": 5427,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

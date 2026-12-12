@@ -1,0 +1,42 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0227",
+  "module": "src/implicit_geometry_kernel/frames/__init__.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:xref@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "xref(docs/d/D7_bug_log/frames.md)",
+      "result": {
+        "doc": "docs/d/D7_bug_log/frames.md",
+        "broken": [
+          {
+            "ref": "frames.tensors.inertia",
+            "line": 80
+          },
+          {
+            "ref": "frames.tensors.moments",
+            "line": 114
+          },
+          {
+            "ref": "frames.transform_vectors_swapped_to_B",
+            "line": 189
+          }
+        ]
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    },
+    "artifact_ref": "docs/d/D7_bug_log/frames.md#L80"
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/frames/__init__.py, max_tokens=8000)",
+    "bundle_hash": "sha256:689ce0274273b3795db40ac71917ee2e805ad6037f58f4ebf4ff523e1ad7a871",
+    "tokens": 2870,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

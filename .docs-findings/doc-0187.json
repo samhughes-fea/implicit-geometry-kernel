@@ -1,0 +1,35 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0187",
+  "module": "src/implicit_geometry_kernel/section/properties/area_mesh.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:coverage@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "unmapped()",
+      "result": {
+        "undocumented": [
+          "implicit_geometry_kernel.section.properties.area_mesh",
+          "implicit_geometry_kernel.section.properties.area_mesh.build_section_area_meshes",
+          "implicit_geometry_kernel.section.properties.area_mesh.build_shared_section_quadtree",
+          "implicit_geometry_kernel.section.properties.area_mesh.section_phi_samplers",
+          "implicit_geometry_kernel.section.properties.area_mesh.section_properties_via_quadtree"
+        ],
+        "coverage": 0.362,
+        "threshold": 1
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/section/properties/area_mesh.py, max_tokens=8000)",
+    "bundle_hash": "sha256:152f89b6ef5f018e9ee64a170ee48303d1661a92f9d93be953ac7db0f2e37f75",
+    "tokens": 4095,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

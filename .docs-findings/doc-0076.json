@@ -1,0 +1,51 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0076",
+  "module": "src/implicit_geometry_kernel/integration/green.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:coverage@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "unmapped()",
+      "result": {
+        "undocumented": [
+          "implicit_geometry_kernel.integration.green",
+          "implicit_geometry_kernel.integration.green.ClosedCurve",
+          "implicit_geometry_kernel.integration.green.ClosedCurve.evaluate",
+          "implicit_geometry_kernel.integration.green.ClosedCurve.segments",
+          "implicit_geometry_kernel.integration.green.ClosedSpline.evaluate",
+          "implicit_geometry_kernel.integration.green.ClosedSpline.segments",
+          "implicit_geometry_kernel.integration.green.PolygonCurve",
+          "implicit_geometry_kernel.integration.green.PolygonCurve.evaluate",
+          "implicit_geometry_kernel.integration.green.PolygonCurve.segments",
+          "implicit_geometry_kernel.integration.green.SecondMomentTensor.Ixx",
+          "implicit_geometry_kernel.integration.green.SecondMomentTensor.Ixy",
+          "implicit_geometry_kernel.integration.green.SecondMomentTensor.Iyy",
+          "implicit_geometry_kernel.integration.green.SecondMomentTensor.angle",
+          "implicit_geometry_kernel.integration.green.SecondMomentTensor.as_properties",
+          "implicit_geometry_kernel.integration.green.SecondMomentTensor.axes",
+          "implicit_geometry_kernel.integration.green.SecondMomentTensor.from_properties",
+          "implicit_geometry_kernel.integration.green.SecondMomentTensor.from_raw",
+          "implicit_geometry_kernel.integration.green.SecondMomentTensor.principal",
+          "implicit_geometry_kernel.integration.green.SecondMomentTensor.rotated",
+          "implicit_geometry_kernel.integration.green.ThinWallTensors",
+          "implicit_geometry_kernel.integration.green.moment_sensitivity"
+        ],
+        "coverage": 0.362,
+        "threshold": 1
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/integration/green.py, max_tokens=8000)",
+    "bundle_hash": "sha256:35b625a7387f4b3438d974b5ee41daf635f7ec8d97cc5373f350e40678ffc944",
+    "tokens": 3606,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

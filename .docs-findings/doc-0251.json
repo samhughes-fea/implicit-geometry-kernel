@@ -1,0 +1,86 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0251",
+  "module": "src/implicit_geometry_kernel/blade/cut.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:xref@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "xref(docs/internal/section/reports/MERGED_SHELL_GAPS.md)",
+      "result": {
+        "doc": "docs/internal/section/reports/MERGED_SHELL_GAPS.md",
+        "broken": [
+          {
+            "ref": "cut.walls",
+            "line": 20
+          },
+          {
+            "ref": "shell_graph.solids",
+            "line": 28
+          },
+          {
+            "ref": "cut.walls",
+            "line": 43
+          },
+          {
+            "ref": "cut.walls",
+            "line": 47
+          },
+          {
+            "ref": "cut.walls",
+            "line": 49
+          },
+          {
+            "ref": "ShellRun.kind",
+            "line": 57
+          },
+          {
+            "ref": "BladeGeometry.section_at",
+            "line": 116
+          },
+          {
+            "ref": "structure.anchors",
+            "line": 124
+          },
+          {
+            "ref": "BladeGeometry.web_positions",
+            "line": 124
+          },
+          {
+            "ref": "cut.walls",
+            "line": 134
+          },
+          {
+            "ref": "implicit_geometry_kernel.thin_wall",
+            "line": 144
+          },
+          {
+            "ref": "cut.cells",
+            "line": 144
+          },
+          {
+            "ref": "cut.walls",
+            "line": 221
+          },
+          {
+            "ref": "cut.walls",
+            "line": 222
+          }
+        ]
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    },
+    "artifact_ref": "docs/internal/section/reports/MERGED_SHELL_GAPS.md#L20"
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/blade/cut.py, max_tokens=8000)",
+    "bundle_hash": "sha256:bce9f4f00debe46bc03081d6675dcf0ebb86a940131c49d9c27ff16d1c5e2590",
+    "tokens": 4519,
+    "summary_source": "docstring"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

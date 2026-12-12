@@ -1,0 +1,44 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0348",
+  "module": "src/implicit_geometry_kernel/section/properties/tolerance.py",
+  "domain": "documentation",
+  "subclass": "opaque_name",
+  "detected_by": "detector:naming@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "summary_source(nodes)",
+      "result": {
+        "nodes": [
+          {
+            "id": "implicit_geometry_kernel.section.properties.tolerance.SectionPropertyCovariance.cov",
+            "summary_source": "docstring"
+          },
+          {
+            "id": "implicit_geometry_kernel.section.properties.tolerance.SectionPropertyCovariance.std",
+            "summary_source": "docstring"
+          },
+          {
+            "id": "implicit_geometry_kernel.section.properties.tolerance.SectionPropertyCovariance.value",
+            "summary_source": "docstring"
+          },
+          {
+            "id": "implicit_geometry_kernel.section.properties.tolerance.SectionPropertyJacobian.row",
+            "summary_source": "docstring"
+          }
+        ]
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/section/properties/tolerance.py, max_tokens=8000)",
+    "bundle_hash": "sha256:7968c3f7a28973db467f2f9442dcecff04924afe734e1eee0a64781b3a6bb50b",
+    "tokens": 3226,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "code_fix",
+  "status": "open",
+  "severity": "low"
+}

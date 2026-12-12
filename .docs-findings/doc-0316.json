@@ -1,0 +1,36 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0316",
+  "module": "src/implicit_geometry_kernel/blade/topology/graph.py",
+  "domain": "documentation",
+  "subclass": "opaque_name",
+  "detected_by": "detector:naming@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "summary_source(nodes)",
+      "result": {
+        "nodes": [
+          {
+            "id": "implicit_geometry_kernel.blade.topology.graph.Anchor.at",
+            "summary_source": "derived"
+          },
+          {
+            "id": "implicit_geometry_kernel.blade.topology.graph.WebMember.at",
+            "summary_source": "derived"
+          }
+        ]
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/blade/topology/graph.py, max_tokens=8000)",
+    "bundle_hash": "sha256:e64b44250e87a0e5acbb2c957ab1c40f68609c8a462925a89b0bb3158a6e2622",
+    "tokens": 5427,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "code_fix",
+  "status": "open",
+  "severity": "low"
+}

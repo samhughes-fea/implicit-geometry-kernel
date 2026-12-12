@@ -1,0 +1,33 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0034",
+  "module": "src/implicit_geometry_kernel/blade/solid_regions.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:coverage@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "unmapped()",
+      "result": {
+        "undocumented": [
+          "implicit_geometry_kernel.blade.solid_regions.SolidRegion",
+          "implicit_geometry_kernel.blade.solid_regions.SolidRegion.area",
+          "implicit_geometry_kernel.blade.solid_regions.SolidRegion.rings"
+        ],
+        "coverage": 0.362,
+        "threshold": 1
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/blade/solid_regions.py, max_tokens=8000)",
+    "bundle_hash": "sha256:5e6edf7562f503c0894c274e0b8a61f8a4e6ca5f76de1ff8021d6276ed7b169e",
+    "tokens": 1627,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

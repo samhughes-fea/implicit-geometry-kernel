@@ -1,0 +1,89 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0586",
+  "module": "src/implicit_geometry_kernel/blade/loft/loft.py",
+  "domain": "documentation",
+  "subclass": "boundary_leak",
+  "detected_by": "detector:layout@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "hierarchy_conformance() where leak",
+      "result": [
+        {
+          "from": "implicit_geometry_kernel.blade.loft.loft",
+          "to": "implicit_geometry_kernel.blade.loft.loft_tables",
+          "distance": 0,
+          "up": 0,
+          "down": 0,
+          "leak": true,
+          "symbol": "implicit_geometry_kernel.blade.loft.loft_tables._as_function"
+        },
+        {
+          "from": "implicit_geometry_kernel.blade.loft.loft",
+          "to": "implicit_geometry_kernel.blade.loft.loft_tables",
+          "distance": 0,
+          "up": 0,
+          "down": 0,
+          "leak": true,
+          "symbol": "implicit_geometry_kernel.blade.loft.loft_tables._gauge_law"
+        },
+        {
+          "from": "implicit_geometry_kernel.blade.loft.loft",
+          "to": "implicit_geometry_kernel.blade.loft.loft_tables",
+          "distance": 0,
+          "up": 0,
+          "down": 0,
+          "leak": true,
+          "symbol": "implicit_geometry_kernel.blade.loft.loft_tables._as_pitch_axis"
+        },
+        {
+          "from": "implicit_geometry_kernel.blade.loft.loft",
+          "to": "implicit_geometry_kernel.blade.loft.loft_tables",
+          "distance": 0,
+          "up": 0,
+          "down": 0,
+          "leak": true,
+          "symbol": "implicit_geometry_kernel.blade.loft.loft_tables._as_span_table"
+        },
+        {
+          "from": "implicit_geometry_kernel.blade.loft.loft",
+          "to": "implicit_geometry_kernel.blade.loft.loft_tables",
+          "distance": 0,
+          "up": 0,
+          "down": 0,
+          "leak": true,
+          "symbol": "implicit_geometry_kernel.blade.loft.loft_tables._is_frac_sequence"
+        },
+        {
+          "from": "implicit_geometry_kernel.blade.loft.loft",
+          "to": "implicit_geometry_kernel.blade.loft.loft_tables",
+          "distance": 0,
+          "up": 0,
+          "down": 0,
+          "leak": true,
+          "symbol": "implicit_geometry_kernel.blade.loft.loft_tables._metres_law"
+        },
+        {
+          "from": "implicit_geometry_kernel.blade.loft.loft",
+          "to": "implicit_geometry_kernel.blade.loft.loft_tables",
+          "distance": 0,
+          "up": 0,
+          "down": 0,
+          "leak": true,
+          "symbol": "implicit_geometry_kernel.blade.loft.loft_tables._with_web_fractions"
+        }
+      ],
+      "extractor": "python-deps@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/blade/loft/loft.py, max_tokens=8000)",
+    "bundle_hash": "sha256:60d6b985eff8f0dd399c598a78a7f6778f3482a46f12e864a32a75edf0df9fa2",
+    "tokens": 5965,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "code_fix",
+  "status": "open",
+  "severity": "medium"
+}

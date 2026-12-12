@@ -1,0 +1,53 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0665",
+  "module": "src/implicit_geometry_kernel/mesh/shell",
+  "domain": "documentation",
+  "subclass": "decorative_hierarchy",
+  "detected_by": "detector:layout@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "dependency components of a descriptively named directory",
+      "result": {
+        "name": "shell",
+        "dependency_components": [
+          [
+            "src/implicit_geometry_kernel/mesh/shell/fields.py",
+            "src/implicit_geometry_kernel/mesh/shell/frames.py",
+            "src/implicit_geometry_kernel/mesh/shell/sizing.py"
+          ],
+          [
+            "src/implicit_geometry_kernel/mesh/shell/invariants.py",
+            "src/implicit_geometry_kernel/mesh/shell/orient.py",
+            "src/implicit_geometry_kernel/mesh/shell/partition_mesh.py",
+            "src/implicit_geometry_kernel/mesh/shell/quadratic.py",
+            "src/implicit_geometry_kernel/mesh/shell/section_blend.py",
+            "src/implicit_geometry_kernel/mesh/shell/shell_mesh.py",
+            "src/implicit_geometry_kernel/mesh/shell/smooth_section.py",
+            "src/implicit_geometry_kernel/mesh/shell/spanwise.py",
+            "src/implicit_geometry_kernel/mesh/shell/stations.py",
+            "src/implicit_geometry_kernel/mesh/shell/types.py"
+          ],
+          [
+            "src/implicit_geometry_kernel/mesh/shell/morph.py",
+            "src/implicit_geometry_kernel/mesh/shell/tolerance.py"
+          ],
+          [
+            "src/implicit_geometry_kernel/mesh/shell/node_records.py"
+          ]
+        ],
+        "cohesion": 0.027
+      },
+      "extractor": "python-deps@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/mesh/shell, max_tokens=8000)",
+    "bundle_hash": "sha256:35b601b1217802a2cd385d203b3672ea8b9c1b9ffad17f83089220d1f134512f",
+    "tokens": 7116
+  },
+  "proposed_resolution": "code_fix",
+  "status": "open",
+  "severity": "high"
+}

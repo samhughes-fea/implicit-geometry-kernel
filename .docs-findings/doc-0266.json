@@ -1,0 +1,42 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0266",
+  "module": "src/implicit_geometry_kernel/blade/concepts/concept.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:xref@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "xref(docs/u/U10_blade_concepts/taxonomy.md)",
+      "result": {
+        "doc": "docs/u/U10_blade_concepts/taxonomy.md",
+        "broken": [
+          {
+            "ref": "blade.concepts.BladeConcept",
+            "line": 5
+          },
+          {
+            "ref": "blade.concepts.web_anchoring",
+            "line": 95
+          },
+          {
+            "ref": "SectionCut.layout",
+            "line": 163
+          }
+        ]
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    },
+    "artifact_ref": "docs/u/U10_blade_concepts/taxonomy.md#L5"
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/blade/concepts/concept.py, max_tokens=8000)",
+    "bundle_hash": "sha256:4c96c85d23651c39e5642f0d8391c5da05c30945c265a52f6f132619193df474",
+    "tokens": 2261,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

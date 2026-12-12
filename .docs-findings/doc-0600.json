@@ -1,0 +1,62 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0600",
+  "module": "src/implicit_geometry_kernel/blade/windio_layers.py",
+  "domain": "documentation",
+  "subclass": "boundary_leak",
+  "detected_by": "detector:layout@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "hierarchy_conformance() where leak",
+      "result": [
+        {
+          "from": "implicit_geometry_kernel.blade.windio_layers",
+          "to": "implicit_geometry_kernel.blade.windio_nd",
+          "distance": 0,
+          "up": 0,
+          "down": 0,
+          "leak": true,
+          "symbol": "implicit_geometry_kernel.blade.windio_nd._anchors_by_name"
+        },
+        {
+          "from": "implicit_geometry_kernel.blade.windio_layers",
+          "to": "implicit_geometry_kernel.blade.windio_nd",
+          "distance": 0,
+          "up": 0,
+          "down": 0,
+          "leak": true,
+          "symbol": "implicit_geometry_kernel.blade.windio_nd._grid_to_z"
+        },
+        {
+          "from": "implicit_geometry_kernel.blade.windio_layers",
+          "to": "implicit_geometry_kernel.blade.windio_nd",
+          "distance": 0,
+          "up": 0,
+          "down": 0,
+          "leak": true,
+          "symbol": "implicit_geometry_kernel.blade.windio_nd._nd_table"
+        },
+        {
+          "from": "implicit_geometry_kernel.blade.windio_layers",
+          "to": "implicit_geometry_kernel.blade.windio_nd",
+          "distance": 0,
+          "up": 0,
+          "down": 0,
+          "leak": true,
+          "symbol": "implicit_geometry_kernel.blade.windio_nd._web_start_end"
+        }
+      ],
+      "extractor": "python-deps@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/blade/windio_layers.py, max_tokens=8000)",
+    "bundle_hash": "sha256:a294f396e3db7c0f2d0bce874ee7d7326163a9f105fec9914b4831a82510f4df",
+    "tokens": 2201,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "code_fix",
+  "status": "open",
+  "severity": "medium"
+}

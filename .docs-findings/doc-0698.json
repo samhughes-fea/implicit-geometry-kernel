@@ -1,0 +1,55 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0698",
+  "module": "src/implicit_geometry_kernel/sdf/nodes/base.py",
+  "domain": "documentation",
+  "subclass": "context_fragmentation",
+  "detected_by": "detector:layout@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "graphify(scope=src/implicit_geometry_kernel/sdf/nodes/base.py) files",
+      "result": {
+        "files": [
+          "src/implicit_geometry_kernel/blade/topology/fields.py",
+          "src/implicit_geometry_kernel/blade/topology/network.py",
+          "src/implicit_geometry_kernel/extract/marching.py",
+          "src/implicit_geometry_kernel/sdf/__init__.py",
+          "src/implicit_geometry_kernel/sdf/nodes/__init__.py",
+          "src/implicit_geometry_kernel/sdf/nodes/base.py",
+          "src/implicit_geometry_kernel/sdf/nodes/csg.py",
+          "src/implicit_geometry_kernel/sdf/nodes/lofted.py",
+          "src/implicit_geometry_kernel/sdf/nodes/primitives.py",
+          "src/implicit_geometry_kernel/sdf/nodes/span.py",
+          "src/implicit_geometry_kernel/sdf/nodes/tagged.py",
+          "src/implicit_geometry_kernel/sdf/solve.py",
+          "src/implicit_geometry_kernel/section/assembly/members.py",
+          "src/implicit_geometry_kernel/section/assembly/plan.py",
+          "src/implicit_geometry_kernel/section/walls/tagged.py",
+          "src/implicit_geometry_kernel/structure/assembler.py",
+          "src/implicit_geometry_kernel/structure/builders.py",
+          "src/implicit_geometry_kernel/structure/contributions.py"
+        ],
+        "limit": 12,
+        "fan_in": 17,
+        "fan_out": 0
+      },
+      "extractor": "python-deps@0.1.0",
+      "authoritative": true
+    },
+    "measurement": {
+      "metric": "files",
+      "value": 18,
+      "unit": "files",
+      "threshold": 12
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/sdf/nodes/base.py, max_tokens=8000)",
+    "bundle_hash": "sha256:3a6eb25861df2b630425030347ef4b71b80e515985e0571cb57ec2cf70369dae",
+    "tokens": 3715,
+    "summary_source": "docstring"
+  },
+  "proposed_resolution": "code_fix",
+  "status": "open",
+  "severity": "medium"
+}

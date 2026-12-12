@@ -1,0 +1,32 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0199",
+  "module": "src/implicit_geometry_kernel/section/spec/options.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:coverage@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "unmapped()",
+      "result": {
+        "undocumented": [
+          "implicit_geometry_kernel.section.spec.options",
+          "implicit_geometry_kernel.section.spec.options.SectionOptions.from_kwargs"
+        ],
+        "coverage": 0.362,
+        "threshold": 1
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/section/spec/options.py, max_tokens=8000)",
+    "bundle_hash": "sha256:9aef6236e57d5b49603e67204f485ad17b3538786f815f3c98ed8fc1e9b99a8b",
+    "tokens": 1293,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

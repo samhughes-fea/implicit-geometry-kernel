@@ -1,0 +1,44 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0613",
+  "module": "src/implicit_geometry_kernel/plotting/blade.py",
+  "domain": "documentation",
+  "subclass": "boundary_leak",
+  "detected_by": "detector:layout@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "hierarchy_conformance() where leak",
+      "result": [
+        {
+          "from": "implicit_geometry_kernel.plotting.blade",
+          "to": "implicit_geometry_kernel.blade.topology.map_walk",
+          "distance": 3,
+          "up": 1,
+          "down": 2,
+          "leak": true,
+          "symbol": "implicit_geometry_kernel.blade.topology.map_walk._chord_fracs"
+        },
+        {
+          "from": "implicit_geometry_kernel.plotting.blade",
+          "to": "implicit_geometry_kernel.blade.topology.ribs",
+          "distance": 3,
+          "up": 1,
+          "down": 2,
+          "leak": true,
+          "symbol": "implicit_geometry_kernel.blade.topology.ribs._template_from_cut"
+        }
+      ],
+      "extractor": "python-deps@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/plotting/blade.py, max_tokens=8000)",
+    "bundle_hash": "sha256:227d6807f882edfa1c27de6c01b5694aaaab724c790029ec7b0b7a66e615c873",
+    "tokens": 6022,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "code_fix",
+  "status": "open",
+  "severity": "medium"
+}

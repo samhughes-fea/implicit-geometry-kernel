@@ -1,0 +1,59 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0650",
+  "module": "src/implicit_geometry_kernel/frames/tensors",
+  "domain": "documentation",
+  "subclass": "directory_cohesion",
+  "detected_by": "detector:layout@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "cohesion(src/implicit_geometry_kernel/frames/tensors)",
+      "result": {
+        "cohesion": 0.167,
+        "threshold": 0.2,
+        "pairs": [
+          {
+            "a": "src/implicit_geometry_kernel/frames/tensors/forces.py",
+            "b": "src/implicit_geometry_kernel/frames/tensors/inertia.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/frames/tensors/forces.py",
+            "b": "src/implicit_geometry_kernel/frames/tensors/moments.py",
+            "jaccard": 1
+          },
+          {
+            "a": "src/implicit_geometry_kernel/frames/tensors/forces.py",
+            "b": "src/implicit_geometry_kernel/frames/tensors/thickness.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/frames/tensors/inertia.py",
+            "b": "src/implicit_geometry_kernel/frames/tensors/moments.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/frames/tensors/inertia.py",
+            "b": "src/implicit_geometry_kernel/frames/tensors/thickness.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/frames/tensors/moments.py",
+            "b": "src/implicit_geometry_kernel/frames/tensors/thickness.py",
+            "jaccard": 0
+          }
+        ]
+      },
+      "extractor": "python-deps@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/frames/tensors, max_tokens=8000)",
+    "bundle_hash": "sha256:bef96098028bc8ff9753fce6b4503641d5a9f4bd8833b97a8de8d25519808898",
+    "tokens": 2779
+  },
+  "proposed_resolution": "design_note",
+  "status": "open",
+  "severity": "low"
+}

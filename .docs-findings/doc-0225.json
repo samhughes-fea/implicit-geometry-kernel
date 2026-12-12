@@ -1,0 +1,78 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0225",
+  "module": "src/implicit_geometry_kernel/blade/__init__.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:xref@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "xref(docs/d/D2_contributing/naming.md)",
+      "result": {
+        "doc": "docs/d/D2_contributing/naming.md",
+        "broken": [
+          {
+            "ref": "SectionSpec.pivot_fraction",
+            "line": 22
+          },
+          {
+            "ref": "SectionSample.pivot_fraction",
+            "line": 23
+          },
+          {
+            "ref": "frames.geometry",
+            "line": 24
+          },
+          {
+            "ref": "section.midlines.export",
+            "line": 24
+          },
+          {
+            "ref": "frames.PIVOT_FRACTION_DEFAULT",
+            "line": 25
+          },
+          {
+            "ref": "Station.twist",
+            "line": 35
+          },
+          {
+            "ref": "Stringer.position",
+            "line": 38
+          },
+          {
+            "ref": "Stringer.position_m",
+            "line": 38
+          },
+          {
+            "ref": "section.walls",
+            "line": 68
+          },
+          {
+            "ref": "section.walls",
+            "line": 69
+          },
+          {
+            "ref": "blade.topology",
+            "line": 70
+          },
+          {
+            "ref": "section.spec",
+            "line": 71
+          }
+        ]
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    },
+    "artifact_ref": "docs/d/D2_contributing/naming.md#L22"
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/blade/__init__.py, max_tokens=8000)",
+    "bundle_hash": "sha256:763ec91ab4c105c020fad61af356d5bb4307b5145b8e2a7500ace21334eb7e5e",
+    "tokens": 7193,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

@@ -1,0 +1,35 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0059",
+  "module": "src/implicit_geometry_kernel/frames/facade.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:coverage@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "unmapped()",
+      "result": {
+        "undocumented": [
+          "implicit_geometry_kernel.frames.facade",
+          "implicit_geometry_kernel.frames.facade.CoordinateFrameTransforms.transform_forces_B_to_S",
+          "implicit_geometry_kernel.frames.facade.CoordinateFrameTransforms.transform_moments_B_to_S",
+          "implicit_geometry_kernel.frames.facade.CoordinateFrameTransforms.transform_second_moments_B_to_S",
+          "implicit_geometry_kernel.frames.facade.CoordinateFrameTransforms.transform_thickness_Sprime_to_B"
+        ],
+        "coverage": 0.362,
+        "threshold": 1
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/frames/facade.py, max_tokens=8000)",
+    "bundle_hash": "sha256:3d627e6a7171909711d59d0a0e1edcb74a57cd99ea96e1a400b0b8d4284d0b26",
+    "tokens": 2174,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

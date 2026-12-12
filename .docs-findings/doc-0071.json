@@ -1,0 +1,69 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0071",
+  "module": "src/implicit_geometry_kernel/geos/geom.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:coverage@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "unmapped()",
+      "result": {
+        "undocumented": [
+          "implicit_geometry_kernel.geos.geom",
+          "implicit_geometry_kernel.geos.geom.CoordinateSequence",
+          "implicit_geometry_kernel.geos.geom.CoordinateSequence.hausdorff_distance",
+          "implicit_geometry_kernel.geos.geom.CoordinateSequence.xy",
+          "implicit_geometry_kernel.geos.geom.GeometryCollection",
+          "implicit_geometry_kernel.geos.geom.GeometryCollection.area",
+          "implicit_geometry_kernel.geos.geom.GeometryCollection.geoms",
+          "implicit_geometry_kernel.geos.geom.GeometryCollection.is_empty",
+          "implicit_geometry_kernel.geos.geom.GeometryCollection.wkb",
+          "implicit_geometry_kernel.geos.geom.LineString",
+          "implicit_geometry_kernel.geos.geom.LineString.bounds",
+          "implicit_geometry_kernel.geos.geom.LineString.distance",
+          "implicit_geometry_kernel.geos.geom.LineString.is_empty",
+          "implicit_geometry_kernel.geos.geom.LineString.wkb",
+          "implicit_geometry_kernel.geos.geom.LinearRing",
+          "implicit_geometry_kernel.geos.geom.LinearRing.hausdorff_distance",
+          "implicit_geometry_kernel.geos.geom.LinearRing.xy",
+          "implicit_geometry_kernel.geos.geom.MultiPolygon.area",
+          "implicit_geometry_kernel.geos.geom.MultiPolygon.bounds",
+          "implicit_geometry_kernel.geos.geom.MultiPolygon.geoms",
+          "implicit_geometry_kernel.geos.geom.MultiPolygon.is_empty",
+          "implicit_geometry_kernel.geos.geom.MultiPolygon.is_valid",
+          "implicit_geometry_kernel.geos.geom.MultiPolygon.wkb",
+          "implicit_geometry_kernel.geos.geom.Point",
+          "implicit_geometry_kernel.geos.geom.Point.bounds",
+          "implicit_geometry_kernel.geos.geom.Point.coords",
+          "implicit_geometry_kernel.geos.geom.Point.is_empty",
+          "implicit_geometry_kernel.geos.geom.Point.wkb",
+          "implicit_geometry_kernel.geos.geom.Point.xy",
+          "implicit_geometry_kernel.geos.geom.Polygon.area",
+          "implicit_geometry_kernel.geos.geom.Polygon.bounds",
+          "implicit_geometry_kernel.geos.geom.Polygon.centroid",
+          "implicit_geometry_kernel.geos.geom.Polygon.contains",
+          "implicit_geometry_kernel.geos.geom.Polygon.exterior",
+          "implicit_geometry_kernel.geos.geom.Polygon.interiors",
+          "implicit_geometry_kernel.geos.geom.Polygon.is_empty",
+          "implicit_geometry_kernel.geos.geom.Polygon.representative_point",
+          "implicit_geometry_kernel.geos.geom.Polygon.wkb",
+          "implicit_geometry_kernel.geos.geom.signed_area"
+        ],
+        "coverage": 0.362,
+        "threshold": 1
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/geos/geom.py, max_tokens=8000)",
+    "bundle_hash": "sha256:40072f032b46936013e1357a70a9e0f8012b086aacf696230014eea34aa5dd71",
+    "tokens": 5982,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

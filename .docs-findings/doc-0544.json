@@ -1,0 +1,27 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0544",
+  "module": "src/implicit_geometry_kernel/section/midlines/cap_skin_ray_resample.py",
+  "domain": "documentation",
+  "subclass": "test_mirror_missing",
+  "detected_by": "detector:naming@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "test_mirror(module)",
+      "result": {
+        "expected": "tests/implicit_geometry_kernel/section/midlines/test_cap_skin_ray_resample.py"
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/section/midlines/cap_skin_ray_resample.py, max_tokens=8000)",
+    "bundle_hash": "sha256:82227988315b49b64cc7748701385d598a57a15d88912f4edce072799217c3e1",
+    "tokens": 2786,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "test_fix",
+  "status": "open",
+  "severity": "low"
+}

@@ -1,0 +1,53 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0647",
+  "module": "src/implicit_geometry_kernel/frames",
+  "domain": "documentation",
+  "subclass": "decorative_hierarchy",
+  "detected_by": "detector:layout@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "dependency components of a descriptively named directory",
+      "result": {
+        "name": "frames",
+        "dependency_components": [
+          [
+            "src/implicit_geometry_kernel/frames/tensors",
+            "src/implicit_geometry_kernel/frames/facade.py",
+            "src/implicit_geometry_kernel/frames/span.py"
+          ],
+          [
+            "src/implicit_geometry_kernel/frames/frame_ids.py"
+          ],
+          [
+            "src/implicit_geometry_kernel/frames/frame_tags.py",
+            "src/implicit_geometry_kernel/frames/typed.py"
+          ],
+          [
+            "src/implicit_geometry_kernel/frames/geometry.py"
+          ],
+          [
+            "src/implicit_geometry_kernel/frames/point_transforms.py"
+          ],
+          [
+            "src/implicit_geometry_kernel/frames/rotations.py"
+          ],
+          [
+            "src/implicit_geometry_kernel/frames/swapped.py"
+          ]
+        ],
+        "cohesion": 0
+      },
+      "extractor": "python-deps@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/frames, max_tokens=8000)",
+    "bundle_hash": "sha256:496684042557b5d8ba991044e1597f10dd9067a0449b239a7032bf16704c076d",
+    "tokens": 5390
+  },
+  "proposed_resolution": "code_fix",
+  "status": "open",
+  "severity": "high"
+}

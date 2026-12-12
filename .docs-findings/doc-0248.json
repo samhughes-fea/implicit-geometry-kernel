@@ -1,0 +1,42 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0248",
+  "module": "src/implicit_geometry_kernel/blade/shell_graph.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:xref@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "xref(docs/internal/section/modules/midlines.md)",
+      "result": {
+        "doc": "docs/internal/section/modules/midlines.md",
+        "broken": [
+          {
+            "ref": "cut.walls",
+            "line": 10
+          },
+          {
+            "ref": "skin_split_footprints.split_skin_at_cap_footprints",
+            "line": 41
+          },
+          {
+            "ref": "cut.walls",
+            "line": 48
+          }
+        ]
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    },
+    "artifact_ref": "docs/internal/section/modules/midlines.md#L10"
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/blade/shell_graph.py, max_tokens=8000)",
+    "bundle_hash": "sha256:644cb3cf261013ddfa28588de7d5c4714015353fddf536b860489bf619ae3078",
+    "tokens": 7520,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

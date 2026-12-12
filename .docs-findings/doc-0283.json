@@ -1,0 +1,50 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0283",
+  "module": "src/implicit_geometry_kernel/mesh/quality/jacobian.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:xref@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "xref(docs/v/V3_mesh_convergence.md)",
+      "result": {
+        "doc": "docs/v/V3_mesh_convergence.md",
+        "broken": [
+          {
+            "ref": "mesh.element_quality",
+            "line": 32
+          },
+          {
+            "ref": "mesh.health.run_mesh_health",
+            "line": 109
+          },
+          {
+            "ref": "mesh.element_quality",
+            "line": 132
+          },
+          {
+            "ref": "mesh.gmsh.mesh_partitions",
+            "line": 133
+          },
+          {
+            "ref": "mesh.quality.ACCEPTABLE",
+            "line": 174
+          }
+        ]
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    },
+    "artifact_ref": "docs/v/V3_mesh_convergence.md#L32"
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/mesh/quality/jacobian.py, max_tokens=8000)",
+    "bundle_hash": "sha256:1cfaa7cd9496bd323559798fdd0452aa5cb3c783b33efaef037408b1427efa23",
+    "tokens": 1484,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

@@ -1,0 +1,33 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0188",
+  "module": "src/implicit_geometry_kernel/section/properties/backend.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:coverage@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "unmapped()",
+      "result": {
+        "undocumented": [
+          "implicit_geometry_kernel.section.properties.backend",
+          "implicit_geometry_kernel.section.properties.backend.props_backend_from_env",
+          "implicit_geometry_kernel.section.properties.backend.quadtree_spec_to_dict"
+        ],
+        "coverage": 0.362,
+        "threshold": 1
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/section/properties/backend.py, max_tokens=8000)",
+    "bundle_hash": "sha256:b71ec816343835bb3846754cef1dd6cee03760d648fd94fca5246e901d85cd1c",
+    "tokens": 2477,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

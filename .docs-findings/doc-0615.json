@@ -1,0 +1,53 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0615",
+  "module": "src/implicit_geometry_kernel/plotting/plot_section_hybrid.py",
+  "domain": "documentation",
+  "subclass": "boundary_leak",
+  "detected_by": "detector:layout@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "hierarchy_conformance() where leak",
+      "result": [
+        {
+          "from": "implicit_geometry_kernel.plotting.plot_section_hybrid",
+          "to": "implicit_geometry_kernel.plotting.plot_section_axes",
+          "distance": 0,
+          "up": 0,
+          "down": 0,
+          "leak": true,
+          "symbol": "implicit_geometry_kernel.plotting.plot_section_axes._component_color"
+        },
+        {
+          "from": "implicit_geometry_kernel.plotting.plot_section_hybrid",
+          "to": "implicit_geometry_kernel.plotting.plot_section_axes",
+          "distance": 0,
+          "up": 0,
+          "down": 0,
+          "leak": true,
+          "symbol": "implicit_geometry_kernel.plotting.plot_section_axes._naca_xy_to_plot_hv"
+        },
+        {
+          "from": "implicit_geometry_kernel.plotting.plot_section_hybrid",
+          "to": "implicit_geometry_kernel.plotting.plot_section_axes",
+          "distance": 0,
+          "up": 0,
+          "down": 0,
+          "leak": true,
+          "symbol": "implicit_geometry_kernel.plotting.plot_section_axes._resolve_section_twist_chord"
+        }
+      ],
+      "extractor": "python-deps@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/plotting/plot_section_hybrid.py, max_tokens=8000)",
+    "bundle_hash": "sha256:b543fe50ebd5f7a31547ed947a37d5946b4a9fb30ac059061b22417ad180cd29",
+    "tokens": 2412,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "code_fix",
+  "status": "open",
+  "severity": "medium"
+}

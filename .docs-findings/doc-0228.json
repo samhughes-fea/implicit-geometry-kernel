@@ -1,0 +1,134 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0228",
+  "module": "src/implicit_geometry_kernel/blade/__init__.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:xref@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "xref(docs/d/D7_bug_log/section.md)",
+      "result": {
+        "doc": "docs/d/D7_bug_log/section.md",
+        "broken": [
+          {
+            "ref": "SparCap._camber_surface",
+            "line": 47
+          },
+          {
+            "ref": "ShellMidlineStrip.bonds",
+            "line": 48
+          },
+          {
+            "ref": "cut.layout.key",
+            "line": 56
+          },
+          {
+            "ref": "cap_skin_bonds._foot",
+            "line": 126
+          },
+          {
+            "ref": "ShearWeb.midline_polyline",
+            "line": 313
+          },
+          {
+            "ref": "ShearWeb.midline_polyline",
+            "line": 333
+          },
+          {
+            "ref": "ShearWeb.midline_polyline",
+            "line": 346
+          },
+          {
+            "ref": "CellWallLoop.wall_labels",
+            "line": 1155
+          },
+          {
+            "ref": "SparCap._camber_surface",
+            "line": 1224
+          },
+          {
+            "ref": "SparCap.__new__",
+            "line": 1237
+          },
+          {
+            "ref": "cap_skin_bonds._foot",
+            "line": 1320
+          },
+          {
+            "ref": "SectionCut.layout",
+            "line": 1432
+          },
+          {
+            "ref": "SectionGeometry.execute()",
+            "line": 1471
+          },
+          {
+            "ref": "BladeGeometry.cap_windows",
+            "line": 1487
+          },
+          {
+            "ref": "cut.layout.key",
+            "line": 1603
+          },
+          {
+            "ref": "SectionCut.layout",
+            "line": 1615
+          },
+          {
+            "ref": "sdf.shapes.naca",
+            "line": 1702
+          },
+          {
+            "ref": "blade.Airfoil",
+            "line": 1712
+          },
+          {
+            "ref": "sdf.shapes.naca",
+            "line": 1721
+          },
+          {
+            "ref": "section.junctions.cap_skin_bonds",
+            "line": 1734
+          },
+          {
+            "ref": "section.walls.shear_web.ShearWebComponent._extend_to_skin_mid_surface",
+            "line": 1800
+          },
+          {
+            "ref": "LoftGeometry.key_points",
+            "line": 1909
+          },
+          {
+            "ref": "integration.section_properties_S",
+            "line": 1994
+          },
+          {
+            "ref": "SectionWall.bonds",
+            "line": 2202
+          },
+          {
+            "ref": "geos.lib.is_valid",
+            "line": 2281
+          },
+          {
+            "ref": "bool()",
+            "line": 2282
+          }
+        ]
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    },
+    "artifact_ref": "docs/d/D7_bug_log/section.md#L47"
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/blade/__init__.py, max_tokens=8000)",
+    "bundle_hash": "sha256:763ec91ab4c105c020fad61af356d5bb4307b5145b8e2a7500ace21334eb7e5e",
+    "tokens": 7193,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

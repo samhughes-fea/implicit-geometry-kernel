@@ -1,0 +1,62 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0587",
+  "module": "src/implicit_geometry_kernel/blade/loft/loft_cut.py",
+  "domain": "documentation",
+  "subclass": "boundary_leak",
+  "detected_by": "detector:layout@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "hierarchy_conformance() where leak",
+      "result": [
+        {
+          "from": "implicit_geometry_kernel.blade.loft.loft_cut",
+          "to": "implicit_geometry_kernel.blade.cut",
+          "distance": 1,
+          "up": 1,
+          "down": 0,
+          "leak": true,
+          "symbol": "implicit_geometry_kernel.blade.cut._twist_offset"
+        },
+        {
+          "from": "implicit_geometry_kernel.blade.loft.loft_cut",
+          "to": "implicit_geometry_kernel.blade.loft.loft_tables",
+          "distance": 0,
+          "up": 0,
+          "down": 0,
+          "leak": true,
+          "symbol": "implicit_geometry_kernel.blade.loft.loft_tables._match"
+        },
+        {
+          "from": "implicit_geometry_kernel.blade.loft.loft_cut",
+          "to": "implicit_geometry_kernel.blade.loft.loft_tables",
+          "distance": 0,
+          "up": 0,
+          "down": 0,
+          "leak": true,
+          "symbol": "implicit_geometry_kernel.blade.loft.loft_tables._morph_surfaces"
+        },
+        {
+          "from": "implicit_geometry_kernel.blade.loft.loft_cut",
+          "to": "implicit_geometry_kernel.blade.loft.loft_tables",
+          "distance": 0,
+          "up": 0,
+          "down": 0,
+          "leak": true,
+          "symbol": "implicit_geometry_kernel.blade.loft.loft_tables._morph_surfaces_many"
+        }
+      ],
+      "extractor": "python-deps@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/blade/loft/loft_cut.py, max_tokens=8000)",
+    "bundle_hash": "sha256:5e7d55fe660f25c0d6a9ae4e0e5b83a6dfe9c8a3d3b258d57d7037c0baa26f11",
+    "tokens": 4522,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "code_fix",
+  "status": "open",
+  "severity": "medium"
+}

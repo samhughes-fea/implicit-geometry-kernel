@@ -1,0 +1,32 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0651",
+  "module": "src/implicit_geometry_kernel/geos",
+  "domain": "documentation",
+  "subclass": "flat_namespace",
+  "detected_by": "detector:layout@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "units and dependency components of the directory",
+      "result": {
+        "files": 3,
+        "dependency_components": 3,
+        "units": [
+          "src/implicit_geometry_kernel/geos/geom.py",
+          "src/implicit_geometry_kernel/geos/lib.py",
+          "src/implicit_geometry_kernel/geos/wkb.py"
+        ]
+      },
+      "extractor": "python-deps@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/geos, max_tokens=8000)",
+    "bundle_hash": "sha256:0f1f2f5332422b6c91d3324a0d3df8297bb2bc6e38b25e6ac348253c38df20cc",
+    "tokens": 7991
+  },
+  "proposed_resolution": "code_fix",
+  "status": "open",
+  "severity": "medium"
+}

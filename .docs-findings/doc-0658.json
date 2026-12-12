@@ -1,0 +1,32 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0658",
+  "module": "src/implicit_geometry_kernel/mesh/export",
+  "domain": "documentation",
+  "subclass": "flat_namespace",
+  "detected_by": "detector:layout@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "units and dependency components of the directory",
+      "result": {
+        "files": 3,
+        "dependency_components": 3,
+        "units": [
+          "src/implicit_geometry_kernel/mesh/export/mid_surfaces.py",
+          "src/implicit_geometry_kernel/mesh/export/vtk.py",
+          "src/implicit_geometry_kernel/mesh/export/vtu.py"
+        ]
+      },
+      "extractor": "python-deps@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/mesh/export, max_tokens=8000)",
+    "bundle_hash": "sha256:8b3737501348c6cd3c993a5831d157c4fd755d1c1f0aa88ec761874c678685bd",
+    "tokens": 3380
+  },
+  "proposed_resolution": "code_fix",
+  "status": "open",
+  "severity": "medium"
+}

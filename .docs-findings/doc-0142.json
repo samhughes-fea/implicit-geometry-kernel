@@ -1,0 +1,35 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0142",
+  "module": "src/implicit_geometry_kernel/sdf/nodes/span.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:coverage@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "unmapped()",
+      "result": {
+        "undocumented": [
+          "implicit_geometry_kernel.sdf.nodes.span",
+          "implicit_geometry_kernel.sdf.nodes.span.ComplementNode.children",
+          "implicit_geometry_kernel.sdf.nodes.span.LawOffsetNode.children",
+          "implicit_geometry_kernel.sdf.nodes.span.MaxNode.children",
+          "implicit_geometry_kernel.sdf.nodes.span.SpanIntervalNode.children"
+        ],
+        "coverage": 0.362,
+        "threshold": 1
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/sdf/nodes/span.py, max_tokens=8000)",
+    "bundle_hash": "sha256:bf6f8f3d6e1e7000691d665ec247cc0c7b8182dafffa14d468a5cb6918dd666e",
+    "tokens": 3071,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

@@ -1,0 +1,35 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0616",
+  "module": "src/implicit_geometry_kernel/sdf/kernels/polygon_bvh.py",
+  "domain": "documentation",
+  "subclass": "boundary_leak",
+  "detected_by": "detector:layout@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "hierarchy_conformance() where leak",
+      "result": [
+        {
+          "from": "implicit_geometry_kernel.sdf.kernels.polygon_bvh",
+          "to": "implicit_geometry_kernel.sdf.kernels.polygon_numba",
+          "distance": 0,
+          "up": 0,
+          "down": 0,
+          "leak": true,
+          "symbol": "implicit_geometry_kernel.sdf.kernels.polygon_numba._sdf_polygon_numba_core"
+        }
+      ],
+      "extractor": "python-deps@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/sdf/kernels/polygon_bvh.py, max_tokens=8000)",
+    "bundle_hash": "sha256:f74a2e0642857ad34025a5bd2a4f66f2eaee05e4e6e6003b551b4aaa792ec02d",
+    "tokens": 874,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "code_fix",
+  "status": "open",
+  "severity": "medium"
+}

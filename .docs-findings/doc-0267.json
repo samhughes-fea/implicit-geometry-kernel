@@ -1,0 +1,33 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0267",
+  "module": "docs/u/U11_structural_systems_gallery.md",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:xref@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "xref(docs/u/U11_structural_systems_gallery.md)",
+      "result": {
+        "doc": "docs/u/U11_structural_systems_gallery.md",
+        "broken": [
+          {
+            "ref": "SectionSpec.layout",
+            "line": 4
+          }
+        ]
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    },
+    "artifact_ref": "docs/u/U11_structural_systems_gallery.md#L4"
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src, max_tokens=8000)",
+    "bundle_hash": "sha256:e71b9e050ff090e593e794242fa5378e2611ed09d431122ec308aca5abf28de9",
+    "tokens": 30547
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

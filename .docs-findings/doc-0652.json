@@ -1,0 +1,44 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0652",
+  "module": "src/implicit_geometry_kernel/geos",
+  "domain": "documentation",
+  "subclass": "directory_cohesion",
+  "detected_by": "detector:layout@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "cohesion(src/implicit_geometry_kernel/geos)",
+      "result": {
+        "cohesion": 0,
+        "threshold": 0.2,
+        "pairs": [
+          {
+            "a": "src/implicit_geometry_kernel/geos/geom.py",
+            "b": "src/implicit_geometry_kernel/geos/lib.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/geos/geom.py",
+            "b": "src/implicit_geometry_kernel/geos/wkb.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/geos/lib.py",
+            "b": "src/implicit_geometry_kernel/geos/wkb.py",
+            "jaccard": 0
+          }
+        ]
+      },
+      "extractor": "python-deps@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/geos, max_tokens=8000)",
+    "bundle_hash": "sha256:0f1f2f5332422b6c91d3324a0d3df8297bb2bc6e38b25e6ac348253c38df20cc",
+    "tokens": 7991
+  },
+  "proposed_resolution": "design_note",
+  "status": "open",
+  "severity": "low"
+}

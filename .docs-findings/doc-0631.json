@@ -1,0 +1,87 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0631",
+  "module": "src/implicit_geometry_kernel/blade",
+  "domain": "documentation",
+  "subclass": "decorative_hierarchy",
+  "detected_by": "detector:layout@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "dependency components of a descriptively named directory",
+      "result": {
+        "name": "blade",
+        "dependency_components": [
+          [
+            "src/implicit_geometry_kernel/blade/concepts",
+            "src/implicit_geometry_kernel/blade/loft",
+            "src/implicit_geometry_kernel/blade/topology",
+            "src/implicit_geometry_kernel/blade/airfoil.py",
+            "src/implicit_geometry_kernel/blade/cut.py",
+            "src/implicit_geometry_kernel/blade/geometric.py",
+            "src/implicit_geometry_kernel/blade/outline.py",
+            "src/implicit_geometry_kernel/blade/shell_graph.py",
+            "src/implicit_geometry_kernel/blade/shell_graph_build.py",
+            "src/implicit_geometry_kernel/blade/stations.py",
+            "src/implicit_geometry_kernel/blade/windio.py",
+            "src/implicit_geometry_kernel/blade/windio_arc.py",
+            "src/implicit_geometry_kernel/blade/windio_blade.py",
+            "src/implicit_geometry_kernel/blade/windio_layers.py",
+            "src/implicit_geometry_kernel/blade/windio_nd.py"
+          ],
+          [
+            "src/implicit_geometry_kernel/blade/cad.py"
+          ],
+          [
+            "src/implicit_geometry_kernel/blade/cut_layers.py",
+            "src/implicit_geometry_kernel/blade/field.py",
+            "src/implicit_geometry_kernel/blade/hosts.py",
+            "src/implicit_geometry_kernel/blade/joints.py",
+            "src/implicit_geometry_kernel/blade/normal_cut.py",
+            "src/implicit_geometry_kernel/blade/patch.py",
+            "src/implicit_geometry_kernel/blade/probe.py",
+            "src/implicit_geometry_kernel/blade/reference_axis.py",
+            "src/implicit_geometry_kernel/blade/skeleton.py"
+          ],
+          [
+            "src/implicit_geometry_kernel/blade/digest.py"
+          ],
+          [
+            "src/implicit_geometry_kernel/blade/feasibility.py"
+          ],
+          [
+            "src/implicit_geometry_kernel/blade/fibre_paths.py"
+          ],
+          [
+            "src/implicit_geometry_kernel/blade/foot_bands.py"
+          ],
+          [
+            "src/implicit_geometry_kernel/blade/oml.py"
+          ],
+          [
+            "src/implicit_geometry_kernel/blade/parameters.py"
+          ],
+          [
+            "src/implicit_geometry_kernel/blade/section_curves.py"
+          ],
+          [
+            "src/implicit_geometry_kernel/blade/solid_regions.py"
+          ],
+          [
+            "src/implicit_geometry_kernel/blade/trailing_edge.py"
+          ]
+        ],
+        "cohesion": 0.006
+      },
+      "extractor": "python-deps@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/blade, max_tokens=8000)",
+    "bundle_hash": "sha256:889733803578db10de2f570a9ac7f79a2dbfbcccb4134c709bdd573cc1e214eb",
+    "tokens": 13962
+  },
+  "proposed_resolution": "code_fix",
+  "status": "open",
+  "severity": "high"
+}

@@ -1,0 +1,50 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0700",
+  "module": "src/implicit_geometry_kernel/section/assembly/clip_algebra.py",
+  "domain": "documentation",
+  "subclass": "context_fragmentation",
+  "detected_by": "detector:layout@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "graphify(scope=src/implicit_geometry_kernel/section/assembly/clip_algebra.py) files",
+      "result": {
+        "files": [
+          "src/implicit_geometry_kernel/sdf/nodes/__init__.py",
+          "src/implicit_geometry_kernel/section/assembly/build_spar_caps.py",
+          "src/implicit_geometry_kernel/section/assembly/build_spar_caps_pads.py",
+          "src/implicit_geometry_kernel/section/assembly/clip_algebra.py",
+          "src/implicit_geometry_kernel/section/assembly/clips.py",
+          "src/implicit_geometry_kernel/section/assembly/plan.py",
+          "src/implicit_geometry_kernel/section/boundary/__init__.py",
+          "src/implicit_geometry_kernel/section/boundary/polygons.py",
+          "src/implicit_geometry_kernel/section/walls/inserts.py",
+          "src/implicit_geometry_kernel/section/walls/outer_skin.py",
+          "src/implicit_geometry_kernel/section/walls/sandwich_core.py",
+          "src/implicit_geometry_kernel/section/walls/shear_web.py",
+          "src/implicit_geometry_kernel/section/walls/spar_cap.py"
+        ],
+        "limit": 12,
+        "fan_in": 8,
+        "fan_out": 4
+      },
+      "extractor": "python-deps@0.1.0",
+      "authoritative": true
+    },
+    "measurement": {
+      "metric": "files",
+      "value": 13,
+      "unit": "files",
+      "threshold": 12
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/section/assembly/clip_algebra.py, max_tokens=8000)",
+    "bundle_hash": "sha256:1f58ec0bea32e5fff92bd4a86d61af686f30c760dc6865de61a884c920525983",
+    "tokens": 3846,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "code_fix",
+  "status": "open",
+  "severity": "medium"
+}

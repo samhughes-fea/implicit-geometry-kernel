@@ -1,0 +1,36 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0023",
+  "module": "src/implicit_geometry_kernel/blade/loft/span_place.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:coverage@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "unmapped()",
+      "result": {
+        "undocumented": [
+          "implicit_geometry_kernel.blade.loft.span_place",
+          "implicit_geometry_kernel.blade.loft.span_place.place_oml",
+          "implicit_geometry_kernel.blade.loft.span_place.resample_open_many",
+          "implicit_geometry_kernel.blade.loft.span_place.split_at_arc",
+          "implicit_geometry_kernel.blade.loft.span_place.to_chord_normal",
+          "implicit_geometry_kernel.blade.loft.span_place.web_lines"
+        ],
+        "coverage": 0.362,
+        "threshold": 1
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/blade/loft/span_place.py, max_tokens=8000)",
+    "bundle_hash": "sha256:58c24a7856daf6f6dae2e34bf5e94e69a2464eb7765bde7d42a542f744de4b9f",
+    "tokens": 1099,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

@@ -1,0 +1,43 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0656",
+  "module": "src/implicit_geometry_kernel/mesh",
+  "domain": "documentation",
+  "subclass": "decorative_hierarchy",
+  "detected_by": "detector:layout@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "dependency components of a descriptively named directory",
+      "result": {
+        "name": "mesh",
+        "dependency_components": [
+          [
+            "src/implicit_geometry_kernel/mesh/export",
+            "src/implicit_geometry_kernel/mesh/fill",
+            "src/implicit_geometry_kernel/mesh/health",
+            "src/implicit_geometry_kernel/mesh/quality",
+            "src/implicit_geometry_kernel/mesh/shell",
+            "src/implicit_geometry_kernel/mesh/tables"
+          ],
+          [
+            "src/implicit_geometry_kernel/mesh/gmsh"
+          ],
+          [
+            "src/implicit_geometry_kernel/mesh/section_probe.py"
+          ]
+        ],
+        "cohesion": 0.046
+      },
+      "extractor": "python-deps@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/mesh, max_tokens=8000)",
+    "bundle_hash": "sha256:e9498be2708672b27e8e04471c9572e46e191e9d8a8736a0269d6b7f0cbf3ccf",
+    "tokens": 7957
+  },
+  "proposed_resolution": "code_fix",
+  "status": "open",
+  "severity": "high"
+}

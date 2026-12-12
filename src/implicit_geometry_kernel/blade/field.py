@@ -30,7 +30,7 @@ from __future__ import annotations
 
 import time
 from dataclasses import dataclass
-from typing import Any, Sequence
+from typing import Any, ClassVar, Sequence
 
 import numpy as np
 
@@ -72,7 +72,12 @@ def spline_derivatives(t: np.ndarray, y: np.ndarray, tq: np.ndarray) -> tuple[np
 
 @dataclass(frozen=True)
 class RunCurve:
-    """One run of the shell graph at one station: its points and their arc parameter ``t``."""
+    """One run of the shell graph at one station: its points and their arc parameter ``t``.
+
+    ``points`` are in-plane components in ``xyz`` (``FIELD_FRAMES``, plan CR14).
+    """
+
+    FIELD_FRAMES: ClassVar[dict] = {"points": ("xyz", "point"), "t": (None, "parametric")}
 
     name: str
     z: float

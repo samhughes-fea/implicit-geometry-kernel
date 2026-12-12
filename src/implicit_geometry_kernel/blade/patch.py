@@ -31,7 +31,7 @@ when the surface bends towards the normal.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Sequence
+from typing import Any, ClassVar, Sequence
 
 import numpy as np
 
@@ -203,8 +203,11 @@ class PatchDistance:
 
     ``phi`` is positive on the normal's side; ``gradient`` is the unit normal
     at the foot ``(t, z)``; ``hessian`` is ``(3, 3)``, zero along the normal,
-    ``-k_i / (1 - k_i phi)`` along each principal direction.
+    ``-k_i / (1 - k_i phi)`` along each principal direction. Vectors and the
+    Hessian are in the kernel's Cartesian order (``FIELD_FRAMES``, plan CR14).
     """
+
+    FIELD_FRAMES: ClassVar[dict] = {"gradient": ("xyz", "vector"), "hessian": ("xyz", "tensor")}
 
     phi: float
     gradient: np.ndarray
@@ -223,6 +226,10 @@ class SurfaceTensors:
     ``x_t x x_z`` (decision 0017). A curvature is positive when the surface
     bends towards ``normal``.
 
+    ``FIELD_FRAMES`` says each array's frame and kind (plan CR14): points,
+    tangents, the normal and the principal directions are in ``xyz``; ``first``,
+    ``second`` and ``shape`` are in the patch parameters ``(t, z)``, not a frame.
+
     Attributes
     ----------
     t, z:
@@ -240,12 +247,20 @@ class SurfaceTensors:
     k1, k2:
         Principal curvatures, ``k1 <= k2``, 1/m (not rounded to zero).
     d1, d2:
-        Unit principal directions in the blade frame, ``(n, 3)``.
+        Unit principal directions in the kernel's Cartesian order ``xyz``, ``(n, 3)``.
     mean, gaussian:
         Mean curvature ``H = (k1 + k2) / 2`` (1/m) and Gaussian curvature ``K = k1 k2`` (1/m^2).
     area_element:
         ``sqrt(det first)``: area per unit t per unit z, m^2.
     """
+
+    FIELD_FRAMES: ClassVar[dict] = {
+        "t": (None, "scalar"), "z": (None, "scalar"), "x": ("xyz", "point"),
+        "x_t": ("xyz", "vector"), "x_z": ("xyz", "vector"), "normal": ("xyz", "vector"),
+        "first": (None, "parametric"), "second": (None, "parametric"), "shape": (None, "parametric"),
+        "k1": (None, "scalar"), "k2": (None, "scalar"), "d1": ("xyz", "vector"), "d2": ("xyz", "vector"),
+        "mean": (None, "scalar"), "gaussian": (None, "scalar"), "area_element": (None, "scalar"),
+    }
 
     t: np.ndarray
     z: np.ndarray

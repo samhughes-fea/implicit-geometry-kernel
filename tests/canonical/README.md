@@ -20,3 +20,4 @@ splits it into parts, and checks that the parts add back to the whole.
 | `test_section_regions.py` | 0042 | Regions union to the outer mould line; region areas add up, untwisted and twisted (passes since the SG-044 fix); hybrid and quadtree agree label by label |
 | `test_member_records.py` | 0043 | `geo.members()` lists member records (strict `xfail`) |
 | `test_span_position.py` | 0044 | Mesh frame `e1` is the projected axis tangent: straight axis passes, bent axis strict `xfail` |
+| `test_typed_tensors.py` | 0025, 0035 (plan CR14) | Vectors, pseudo-vectors, tensors and Voigt columns round-trip through every frame pair; cross products and tensor action commute with every map; every array of a declared output names its frame |

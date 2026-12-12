@@ -32,7 +32,7 @@ geometrically exact beam, in the frame itself: ``kappa_0[2]`` is the twist rate
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Optional, Sequence
+from typing import ClassVar, Optional, Sequence
 
 import numpy as np
 
@@ -44,6 +44,10 @@ FRAMES = ("projected", "rmf")
 @dataclass(frozen=True)
 class AxisFrames:
     """Frames and Darboux vectors along the reference axis.
+
+    ``FIELD_FRAMES`` says each array's frame and kind (plan CR14):
+    ``frames.typed_field(af, "kappa").to("B")`` gives the Darboux vectors in B
+    with the pseudo-vector sign of decision 0025, using these rows as the ``D`` bases.
 
     Attributes
     ----------
@@ -63,6 +67,12 @@ class AxisFrames:
     kind:
         ``"projected"`` or ``"rmf"``.
     """
+
+    FIELD_FRAMES: ClassVar[dict] = {
+        "z": (None, "scalar"), "point": ("xyz", "point"), "frame": ("xyz", "vector"),
+        "kappa": ("D", "pseudo"), "ds_dz": (None, "scalar"), "s": (None, "scalar"),
+    }
+    FIELD_ATLAS: ClassVar[dict] = {"D": "frame"}
 
     z: np.ndarray
     point: np.ndarray

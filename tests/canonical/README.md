@@ -16,7 +16,7 @@ splits it into parts, and checks that the parts add back to the whole.
 | `test_mesh_node_parameters.py` | 0038 | Every shell node is the mid-line at a mesh station, and is rebuilt from its stored host and arc position |
 | `test_topology_signature.py` | 0039 | Events from the root rebuild every station's signature; located events sit at the change |
 | `test_trailing_edge_regions.py` | 0040 | One trailing-edge treatment per station, joined to the trailing-edge skins |
-| `test_section_probe.py` | 0041 | Patch surface equals the cut at stations and stays within `eps` of the rebuilt cut between them; a mesh probe exists (strict `xfail`, CR7 and CR11) |
+| `test_section_probe.py` | 0041 | The blade field equals the builder's cut at its stations and stays within `eps` of it between them (`BladeField`, CR7s); without refinement it does not; a mesh probe exists (strict `xfail`, CR11) |
 | `test_section_regions.py` | 0042 | Regions union to the outer mould line; region areas add up, untwisted (SG-044, #285) and twisted (SG-045, #286) strict `xfail`; hybrid and quadtree agree label by label |
 | `test_member_records.py` | 0043 | `geo.members()` lists member records (strict `xfail`) |
 | `test_span_position.py` | 0044 | Mesh frame `e1` is the projected axis tangent: straight axis passes, bent axis strict `xfail` |

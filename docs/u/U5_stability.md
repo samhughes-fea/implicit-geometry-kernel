@@ -7,7 +7,7 @@ that line, these rules hold.
 
 - Names in the `__all__` of the top-level package and of each subpackage
   (`blade`, `section`, `structure`, `sdf`, `mesh`, `extract`, `frames`,
-  `catalogue`, `contract`, `integration`, `plotting`). These are the names the
+  `catalogue`, `contract`, `integration`, `plotting`, `tolerance`). These are the names the
   [API reference](../api/index.md) documents.
 - Their call signatures, return types and documented behaviour.
 

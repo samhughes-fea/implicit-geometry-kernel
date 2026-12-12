@@ -68,8 +68,9 @@ from implicit_geometry_kernel.mesh.shell.smooth_section import (
     member_curve,
     ring_curve,
 )
+from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES
 
-_T_TOL = 1e-9
+_T_TOL = DEFAULT_TOLERANCES.parameter
 
 
 class PartitionMeshError(ValueError):
@@ -301,7 +302,7 @@ def _segment_fractions(u: np.ndarray, start: int, n: int) -> np.ndarray:
 
 #: Two mesh lines round the loop closer than this (in normalised loop arc
 #: length) are one point: they share a node.
-_U_TOL = 1e-6
+_U_TOL = DEFAULT_TOLERANCES.solve
 
 
 #: A band edge closer than this fraction of the local chord to a web foot, a

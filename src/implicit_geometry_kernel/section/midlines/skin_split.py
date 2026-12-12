@@ -20,6 +20,7 @@ from implicit_geometry_kernel.section.midlines.ring_geometry import (
     point_to_open_polyline_nearest,
 )
 from implicit_geometry_kernel.section.midlines.skin_split_footprints import split_skin_at_cap_footprints
+from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES
 
 #: Split positions closer than this fraction of a skin half-ring's arc length
 #: are treated as one cut. Chosen to reproduce the historic absolute 1e-4 m
@@ -29,7 +30,7 @@ from implicit_geometry_kernel.section.midlines.skin_split_footprints import spli
 #: web spacing (``min_web_gap_frac`` = 2 % of chord) as the chord shrinks —
 #: 200x at 1.0 m, 48x at the 0.241 m tip chord, 10x at 0.05 m. Callers that
 #: need the old behaviour still pass ``merge_s_tol_m`` explicitly.
-_MERGE_S_TOL_FRAC: float = 1e-4
+_MERGE_S_TOL_FRAC: float = DEFAULT_TOLERANCES.gap
 
 _SUCTION = "suction_surface"
 _PRESSURE = "pressure_surface"

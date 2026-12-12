@@ -31,18 +31,19 @@ from implicit_geometry_kernel.contract.shell_midline_strip import ShellMidlineSt
 
 from implicit_geometry_kernel.section.midlines.skin_split import split_skin_at_junctions
 from implicit_geometry_kernel.section.cells.geom import _normalise_skin_arc, _normalise_skin_side, _skin_ring_order_key, drop_closing_vertex, shoelace_area
+from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES
 
 #: A web end and the skin junction it was split at are the same point;
 #: measured <= 5e-13 m on 1 m and 0.2 m chords. 1 nm matches the coincide
 #: tolerance and sits ~6 orders below the closest pair of junctions seen (4 mm).
-WEB_FOOT_COINCIDENCE_TOL_M = 1e-9
+WEB_FOOT_COINCIDENCE_TOL_M = DEFAULT_TOLERANCES.coincident
 
 #: Skin arcs from one split share bit-identical endpoints; a legacy
 #: unlabelled skin may be chained with the historical stitch gap.
-_SKIN_CHAIN_GAP_TOL_M = 1e-4
+_SKIN_CHAIN_GAP_TOL_M = DEFAULT_TOLERANCES.gap
 
 #: Σ cell area must equal the skin-ring area -- exact for a planar subdivision.
-_AREA_IDENTITY_RTOL = 1e-9
+_AREA_IDENTITY_RTOL = DEFAULT_TOLERANCES.coincident
 
 
 @dataclass(frozen=True)

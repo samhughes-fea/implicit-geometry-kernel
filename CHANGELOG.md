@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- **Fixed:** the kernel's GEOS validity check always said a polygon was valid (`GEOSisValid_r` returns one byte, and `bool` of any byte string is True), so `ensure_polygon` never repaired a ring. Twisted spar caps and cores were passed on self-intersecting, and Booleans on them were unreliable (SG-045, #286). Golden numbers unchanged (#309).
+
 ## [0.9.12] - 2026-12-12
 
 - Release of the blade field and its section probe (plan rows TM, CR7s, CR7 to CR16: #297, #298, #300, #302, #305), the flapwise end-bay core fix (#306) and the strip-loft removal (#303). The `trailing_edge="medial"` default moves to 0.9.13 (#303) (#308).

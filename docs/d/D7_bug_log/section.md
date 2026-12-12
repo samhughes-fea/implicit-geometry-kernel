@@ -73,7 +73,7 @@ Deviations are stated per entry.
 | [SG-042](#sg-042) | The skin under a spar cap took the cap's own vertices, leaving sliver segments down to 41 µm | **Fixed** (#227) |
 | [SG-043](#sg-043) | A spar cap's bond spills 0.52 mm onto the skin panel past the aft web foot | **Open** (#242) |
 | [SG-044](#sg-044) | Flapwise end-bay cores took the wrong side of their web and double-counted the middle bays | **Fixed** (#285) |
-| [SG-045](#sg-045) | Twisted spar-cap constructive polygons self-intersect at the web | **Open** (#286) |
+| [SG-045](#sg-045) | Twisted spar-cap and core polygons self-intersect: the GEOS validity check always said valid | **Fixed** (#286) |
 
 ## Standing invariant (established 2026-08-30)
 
@@ -2259,32 +2259,45 @@ web k between cores k and k+1. All eight fail before the fix.
 
 ## SG-045
 
-**Twisted spar-cap constructive polygons self-intersect at the web**
+**Twisted spar-cap and core polygons self-intersect: the GEOS validity check always said valid**
 
-**Status:** Open (#286)
-**Area:** `section/boundary/cores.py` `emit_constructive_polygons` (cap emission and the web difference)
+**Status:** Fixed (#286)
+**Area:** `geos/lib.py` `is_valid`; seen in `section/boundary/cores.py` `emit_constructive_polygons`
 
 ### Symptom
 `4D-F-LC-0R` (NACA 2412, chord 1 m, golden gauges) at 15° twist: both spar-cap polygons
-fail `shapely.is_valid` with a self-intersection near x = 0.38 m, at the first web.
+failed `shapely.is_valid` with a self-intersection near x = 0.38 m, at the first web.
+Across the catalogue, 181 constructive polygons were invalid at 15° and 35° (caps and
+cores) and none at 0°.
 
 ### Evidence
-Shoelace areas 69.4 and 71.2 cm² (70.5 and 70.3 cm² untwisted), so the properties move
-little. Booleans with a cap are unreliable: GEOS raises `TopologyException`, and
-`OPS.intersection` reports a 168.5 cm² overlap with `sandwich_core_1`, more than the cap.
-Across the catalogue 100 region pairs overlap at 15° and 35° and none at 0°.
+Shoelace areas were close to the untwisted ones (69.4 and 71.2 cm² against 70.5 and
+70.3 cm²), but Booleans with a cap were unreliable: GEOS raised `TopologyException`,
+and `OPS.intersection` reported a 168.5 cm² overlap with `sandwich_core_1`, more than
+the cap. The kernel's own `Polygon.is_valid` said True for the same ring for which
+`OPS.explain_validity` said "Self-intersection".
 
 ### Root cause
-Not yet traced. Likely the cap slab clipped by the flapwise strip and then differenced
-with the twisted web union leaves a bow-tie at the web foot.
+`geos.lib.is_valid` declares `GEOSisValid_r` with `restype = c_char`, so the call
+returns one byte, and `bool()` of any one-byte string is True. Every validity check
+passed, so `ensure_polygon` never ran `make_valid`. The rings themselves come from
+rotating the chord-frame polygons by the twist: a cap cut by a web whose square end
+meets the sloping inner skin at one corner keeps a sliver past the web face, and after
+the rotation its edges cross at round-off.
 
 ### Impact
-Blocks `SectionCut.solid_regions()` (plan L10) and the area tiling of decision 0040,
-which need valid regions that tile.
+Invalid rings reached every consumer of `emit_constructive_polygons` (section
+properties, the green backend, plots, exports) on twisted sections. Areas and moments
+were nearly right, so golden numbers did not show it; Booleans on the regions did.
+Blocked `SectionCut.solid_regions()` (plan L10) and the area tiling of decision 0040.
 
 ### Fix
-None yet.
+`is_valid` compares the returned byte with 1, so an invalid ring is reported and
+`ensure_polygon` repairs it. Golden numbers unchanged.
 
 ### Verification
-To add with the fix: every constructive polygon of every layout is valid at 0°, 15°
-and 35°, and the regions are pairwise disjoint.
+`tests/section/test_geos_wrapper.py::test_is_valid_reports_an_invalid_ring` (a bow-tie
+is invalid, a box valid) and `tests/section/test_constructive_region_validity.py`
+(every region of four layouts at 0°, 15° and 35° is valid and the regions are
+pairwise disjoint). Across the catalogue: 0 invalid, 0 overlapping pairs. Both fail
+before the fix.

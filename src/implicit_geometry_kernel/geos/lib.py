@@ -309,7 +309,10 @@ def is_valid(wkb: bytes) -> bool:
     h = _handle()
     geom = _from_wkb(h, wkb)
     try:
-        return bool(_GEOS_C.GEOSisValid_r(h, geom))
+        # restype is c_char, so the call returns one byte: b"\x01" valid, b"\x00"
+        # invalid, b"\x02" an exception. bool() of any one-byte string is True (SG-045).
+        flag = _GEOS_C.GEOSisValid_r(h, geom)
+        return (ord(flag) if isinstance(flag, bytes) else int(flag)) == 1
     finally:
         _destroy(h, geom)
 

@@ -49,3 +49,12 @@ def test_ctypes_polygon_distance():
     b = Polygon([(2.0, 0.0), (3.0, 0.0), (3.0, 1.0), (2.0, 1.0)])
     assert abs(geos_lib.distance(dumps(a), dumps(b)) - 1.0) < 1e-9
     assert abs(GeosPolygonOps().distance(a, b) - 1.0) < 1e-9
+
+
+def test_is_valid_reports_an_invalid_ring():
+    """``GEOSisValid_r`` returns one byte; ``bool`` of any byte string was True (SG-045)."""
+    bow_tie = Polygon([(0.0, 0.0), (1.0, 1.0), (1.0, 0.0), (0.0, 1.0)])
+    assert not geos_lib.is_valid(dumps(bow_tie))
+    assert not bow_tie.is_valid
+    assert geos_lib.is_valid(dumps(_box()))
+    assert _box().is_valid

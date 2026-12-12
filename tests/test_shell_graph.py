@@ -10,6 +10,7 @@ from implicit_geometry_kernel import (
     Stringer,
     SYSTEM_TYPE_LAYOUT_KEYS,
     TransverseMember,
+    wall_meta_from_cut,
 )
 from implicit_geometry_kernel.blade import partition_edge_curve, shared_loft_names, topology_diff
 from implicit_geometry_kernel.blade.shell_graph import ShellGraph, ShellRun
@@ -159,6 +160,22 @@ def test_shell_graph_loop_partitions_and_combined_thickness():
     assert not any(r.surface == "cap" for r in g.runs())
     assert all(r.points.shape[1] == 3 for r in g.runs())
     assert all(np.allclose(r.points[:, 2], cut.z) for r in g.runs())
+
+
+def test_wall_meta_from_shell_graph_not_nested_cap():
+    cut = _geo().section_at(4.0)
+    field, table = wall_meta_from_cut(cut)
+    g = cut.shell_graph()
+    web = g.webs[0]
+    sample = field.evaluate_plane(web.points[len(web.points) // 2, :2].reshape(1, 2), cut.z)
+    assert sample.phi[0] < 0.0
+    assert table[int(sample.meta[0])].kind == "web"
+    assert table[int(sample.meta[0])].name == web.name
+    cap = next(r for r in g.loop if r.kind == "cap")
+    sample = field.evaluate_plane(cap.points[len(cap.points) // 2, :2].reshape(1, 2), cut.z)
+    spec = table[int(sample.meta[0])]
+    assert spec.kind == "cap"
+    assert spec.name == cap.name
 
 
 def test_wall_mid_near_stacked_cap_and_bare_skin():
@@ -345,6 +362,7 @@ def test_wall_mid_matches_graph_run_interiors(key):
         cut = geo.section_at(1.5)
     except InfeasibleSectionGeometry:
         pytest.skip("layout infeasible at these gauges")
+        return
     mid = geo.wall_mid_sdf()
     worst = 0.0
     for run in cut.shell_graph().loop:

@@ -294,6 +294,7 @@
    "fibre_direction": "(self, name: 'str', t: 'Any', z: 'float', angle: 'Any') -> 'np.ndarray'",
    "gap": "(self, z: 'float') -> 'tuple[float, str]'",
    "gauge": "(self, name: 'str', z: 'float') -> 'float'",
+   "jet_covariance": "(self, s: 'float', parameters: 'Sequence[str]', cov: 'Any') -> 'np.ndarray'",
    "locate": "(self, points: 'Any', *, runs: 'Sequence[str] | None' = None, iterations: 'int' = 30) -> 'FieldLocation'",
    "point": "(self, name: 'str', t: 'Any', z: 'float') -> 'np.ndarray'",
    "point_rate": "(self, name: 'str', t: 'Any', z: 'float') -> 'np.ndarray'",

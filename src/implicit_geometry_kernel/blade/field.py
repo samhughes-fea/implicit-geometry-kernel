@@ -470,6 +470,26 @@ class BladeField:
         s = axis.arc_length(out[:, 1])
         return FieldLocation(tuple(out_run), out[:, 0], out[:, 1], np.asarray(s, float), feet, out[:, 2], normals)
 
+    #: Quantities of :meth:`jet_covariance`, in order.
+    JET_QUANTITIES = ("area", "centroid_x", "centroid_y", "ixx", "iyy", "ixy")
+
+    def jet_covariance(self, s: float, parameters: Sequence[str], cov: Any) -> np.ndarray:
+        """First-order covariance of the section jet's thin-wall integrals at ``s`` (decision 0045).
+
+        ``parameters`` are named blade parameters and ``cov`` their covariance (``(n, n)``,
+        or ``n`` variances for independent ones). The Jacobian is the field's own design
+        derivative (:meth:`derivative`), the same one the mesh and the jet read, so a
+        tolerance study and an optimiser see one ``dX/dp``. Returns the ``(6, 6)``
+        covariance of :attr:`JET_QUANTITIES`.
+        """
+        from implicit_geometry_kernel.section.properties.tolerance import propagate_covariance
+
+        cols = []
+        for p in parameters:
+            d = self.derivative(p).jet(s)
+            cols.append([d["area"], d["centroid"][0], d["centroid"][1], d["ixx"], d["iyy"], d["ixy"]])
+        return propagate_covariance(np.array(cols, float).T, cov)
+
     def gauge(self, name: str, z: float) -> float:
         """The wall gauge of run ``name`` at ``z``: linear between the bay's station cuts."""
         z0, z1 = self._bay(z)

@@ -8,6 +8,8 @@ import pytest
 # run the full suite on one Python version and ``-m "not slow"`` on the others;
 # pushes to main run everything everywhere. Update the list when timings move.
 SLOW = {
+    "tests/canonical/test_span_position.py::test_on_a_straight_axis_e1_is_the_projected_tangent",
+    "tests/canonical/test_span_position.py::test_on_a_bent_axis_e1_is_the_projected_tangent",
     "tests/test_quadratic_fold_warning.py::test_a_pinched_flatback_warns_with_the_margin_and_strict_refuses",
     "tests/test_quadratic_fold_warning.py::test_the_medial_trailing_edge_meshes_curved_without_a_warning",
     "tests/test_gmsh_partitions.py::test_gmsh_meshes_the_same_partitions",

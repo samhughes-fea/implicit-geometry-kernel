@@ -16,5 +16,5 @@ python examples/section/teaching/01_first_station.py
 5. [05_midline_handoff.py](05_midline_handoff.py) — print `ShellMidlineStrip` / `LaminateOffsetRegion` (no mesher)
 6. [06_consumer_seams.py](06_consumer_seams.py) — `ThicknessLaw`, named edges, size fields, merged cap+skin
 
-After `05`, feature ids on a cut: [blade/11](../../blade/11_feature_station_network/).
+After `05`, feature ids on a cut: [blade/10](../../blade/10_loft_oracles/) (`wall_meta`).
 DTO walkthrough: [contract/01](../../contract/01_three_products_dtos/).

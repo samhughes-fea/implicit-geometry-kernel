@@ -2,7 +2,6 @@
 
 import numpy as np
 
-from implicit_geometry_kernel.blade.topology.map_loft import _span_mids
 from implicit_geometry_kernel.mesh.quality.metrics import _corner_angles
 from implicit_geometry_kernel.mesh.shell.orient import _area_vector, _areas_means, _oriented
 from implicit_geometry_kernel.mesh.shell.spanwise import _closest_on_loop, _closest_on_loop_many
@@ -121,27 +120,6 @@ def test_closest_points_match_one_query_at_a_time():
         [0.5, 1.2, 0.1],
     ])
     assert np.allclose(_closest_on_loop_many(loop, pts), _closest_pointwise(loop, pts))
-
-
-def test_span_mids_project_the_interior_together():
-    pa = np.array([[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [2.0, 0.0, 0.0], [3.0, 0.0, 0.0]])
-    pb = pa + np.array([0.0, 0.0, 2.0])
-    calls = []
-
-    def on_section(_name, xyz, at_end):
-        calls.append((np.asarray(xyz, float).shape, bool(at_end)))
-        xyz = np.asarray(xyz, float)
-        if xyz.ndim == 1:
-            return xyz + np.array([0.0, 1.0, 0.0])
-        return xyz + np.array([0.0, 2.0, 0.0])
-
-    mids = _span_mids("skin", pa, pb, on_section)
-    assert calls[0] == ((3,), True)
-    assert calls[1] == ((3,), True)
-    assert calls[2] == ((2, 3), False)
-    assert np.allclose(mids[0, 1], 1.0)
-    assert np.allclose(mids[-1, 1], 1.0)
-    assert np.allclose(mids[1:-1, 1], 2.0)
 
 
 def test_off_station_seam_blends_the_station_keys(monkeypatch):

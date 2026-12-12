@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from implicit_geometry_kernel._deprecation import deprecated
 
 from dataclasses import dataclass
 from typing import Mapping, Sequence
@@ -217,49 +216,4 @@ class ShellTopologyTemplate:
             raise KeyError(vid)
         return ("TE",)
 
-
-@deprecated(use="the partition mesh (``mesh.shell_mesh``) and ``mesh.export.write_mid_surfaces``", removed_in="0.9.12")
-@dataclass(frozen=True)
-class ZonedShellTopology:
-    """Zones of compatible templates; 1-station blips are transition bands."""
-
-    templates: tuple[ShellTopologyTemplate, ...]
-    zones: tuple[slice, ...]
-
-
-@deprecated(use="the partition mesh (``mesh.shell_mesh``) and ``mesh.export.write_mid_surfaces``", removed_in="0.9.12")
-def zone_region_graphs(templates: Sequence[ShellTopologyTemplate]) -> ZonedShellTopology:
-    tpls = tuple(templates)
-    if not tpls:
-        return ZonedShellTopology((), ())
-    sigs = [t.signature for t in tpls]
-    n = len(sigs)
-    flags = [True] * n
-    for i in range(1, n - 1):
-        if sigs[i] != sigs[i - 1] and sigs[i - 1] == sigs[i + 1]:
-            flags[i] = False
-    zones: list[slice] = []
-    start = 0
-    cur = _zone_sig(sigs, flags, 0)
-    for i in range(1, n):
-        nxt = _zone_sig(sigs, flags, i)
-        if nxt != cur and flags[i]:
-            if not signatures_compatible(cur, nxt):
-                zones.append(slice(start, i))
-                start = i
-                cur = nxt
-            else:
-                cur = nxt
-        elif flags[i]:
-            cur = nxt
-    zones.append(slice(start, n))
-    return ZonedShellTopology(tpls, tuple(zones))
-
-
-def _zone_sig(sigs, flags, i):
-    if flags[i]:
-        return sigs[i]
-    if i > 0:
-        return sigs[i - 1]
-    return sigs[min(i + 1, len(sigs) - 1)]
 

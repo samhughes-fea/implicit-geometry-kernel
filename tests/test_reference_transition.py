@@ -226,66 +226,6 @@ def test_iea10_cylinder_has_spar_webs_not_te_plug():
     assert all("web_te" not in n or len(n) >= 2 for n in names)
 
 
-def _span_metrics_for(geo, n=9):
-    import sys
-
-    sys.path.insert(0, str(ROOT / "examples"))
-    from _shared.debug_mesh import as_quad, span_metrics
-    from implicit_geometry_kernel.blade.topology import (
-        loft_mapped_strips,
-        sample_region_polylines,
-        section_cut_near,
-        templates_along,
-    )
-
-    z0, z1 = float(geo.stations[0].z), float(geo.stations[-1].z)
-    zs = np.linspace(z0, z1, n)
-    tpls = templates_along(geo, zs, n_chord=8)
-    walls = []
-    for tmpl in tpls:
-        cut = section_cut_near(geo, tmpl.z)
-        if cut is None:
-            continue
-        samples = sample_region_polylines(cut, cut.shell_graph(), tmpl, geo.region_graph)
-        walls.append((tmpl.z, tmpl, samples))
-    faces, kinds = [], []
-    for (_z0, t0, s0), (_z1, t1, s1) in zip(walls, walls[1:]):
-        for name, face, _c in loft_mapped_strips(s0, s1, t0, t1):
-            faces.append(face)
-            kinds.append(name)
-    face_arr = np.stack([as_quad(f) for f in faces]) if faces else np.zeros((0, 4, 3))
-    return span_metrics(walls, face_arr, np.asarray(kinds, dtype="U64"), geo=geo)
-
-
-@pytest.mark.skipif(_catalogue() is None, reason="private blade data not cloned")
-@pytest.mark.parametrize(
-    "rel, checks",
-    [
-        ("iea3.4_iea10/IEA-10-198-RWT.yaml", {
-            # the file's webs start at 3 % span: none at the root station
-            "n_web_clusters": 0, "n_coverage_holes": 0,
-            "max_te_oml": 0.10, "max_te_chatter": 0.05,
-        }),
-        ("iea15/IEA-15-240-RWT.yaml", {"n_coverage_holes": 0}),
-        ("iea22/IEA-22-280-RWT.yaml", {"n_coverage_holes": 0, "max_te_oml": 0.10}),
-    ],
-)
-def test_windio_span_metrics(rel, checks):
-    ns = _08_ns()
-    _name, geo, _ = ns["load_windio"](ns["catalogue_yaml"](_catalogue(), rel))
-    metrics = _span_metrics_for(geo)
-    if "n_web_clusters" in checks:
-        assert metrics["n_web_clusters"] == checks["n_web_clusters"], metrics
-    if "max_wrap_frac" in checks:
-        assert metrics["max_wrap_frac"] < checks["max_wrap_frac"], metrics
-    if "n_coverage_holes" in checks:
-        assert metrics["n_coverage_holes"] == checks["n_coverage_holes"], metrics
-    if "max_te_oml" in checks:
-        assert metrics["max_te_oml"] < checks["max_te_oml"], metrics
-    if "max_te_chatter" in checks:
-        assert metrics["max_te_chatter"] < checks["max_te_chatter"], metrics
-
-
 @pytest.mark.skipif(_catalogue() is None, reason="private blade data not cloned")
 def test_iea10_loft_keepset_matches_intercept():
     from implicit_geometry_kernel.blade.topology import (

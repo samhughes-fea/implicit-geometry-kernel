@@ -1,7 +1,6 @@
 """SDF oracles, query and size fields for BladeGeometry."""
 from __future__ import annotations
 
-from implicit_geometry_kernel._deprecation import deprecated
 
 import numpy as np
 
@@ -196,27 +195,6 @@ class LoftFieldsMixin:
         from implicit_geometry_kernel.blade.oml import write_oml as _write_oml
 
         return _write_oml(self, path, n_span=n_span, n_chord=n_chord)
-
-    @deprecated(
-        use="``mesh.export.write_mid_surfaces(mesh.shell_mesh(geo, h=...), path)``",
-        removed_in="0.9.12",
-        name="BladeGeometry.write_mid_surfaces",
-    )
-    def write_mid_surfaces(
-        self: LoftGeometry,
-        path,
-        n_span: int = 41,
-        n_chord: int = 81,
-        members=None,
-        include_solids: bool = False,
-    ) -> str:
-        """One lofted patch per authored region / web, as STL or OBJ (groups)."""
-        from implicit_geometry_kernel.blade.oml import write_mid_surfaces as _write_mids
-
-        return _write_mids(
-            self, path, n_span=n_span, n_chord=n_chord,
-            members=members, include_solids=include_solids,
-        )
 
     def validate(self: LoftGeometry) -> list[str]:
         """Named station/member checks: span order, thin walls, members outside the OML."""

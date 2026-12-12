@@ -1,4 +1,4 @@
-"""rib_face_polygons and partition_edge_curve on a loft with a midspan rib.
+"""Rib cells of the shell mesh and partition_edge_curve on a loft with a midspan rib.
 
     python examples/structure/04_partition_rib_faces/partition_rib_faces.py
 """
@@ -16,9 +16,9 @@ from implicit_geometry_kernel import (
     BladeGeometry,
     Station,
     TransverseMember,
-    rib_face_polygons,
 )
 from implicit_geometry_kernel.blade import partition_edge_curve
+from implicit_geometry_kernel.mesh import shell_mesh
 
 CELL_LABELS = ("LE cell", "box", "TE cell")
 
@@ -33,10 +33,15 @@ def main() -> None:
         shear_web_thickness=0.002, web_positions=(0.18, 0.48), pitch_axis=0.3,
         transverse=(TransverseMember("rib_mid", z=5.0, thickness=0.012),),
     )
-    faces = rib_face_polygons(geo, n_chord=8)
-    print(f"rib_face_polygons: {len(faces)}")
-    for name, ring in faces:
-        print(f"  {name}: n={len(ring)} z={ring[0, 2]:.2f}")
+    mesh = shell_mesh(geo, h=0.05)
+    nodes = np.asarray(mesh.nodes, float)
+    cells: dict[str, list[np.ndarray]] = {}
+    for elem, name in zip(mesh.elements, mesh.name):
+        if str(name).startswith("rib_mid"):
+            cells.setdefault(str(name), []).append(nodes[list(elem)])
+    print(f"rib_mid cells: {len(cells)}")
+    for name, polys in cells.items():
+        print(f"  {name}: {len(polys)} elements z={polys[0][0, 2]:.2f}")
     cut = geo.section_at(5.0)
     edges = cut.shell_graph().partition_edges()
     print(f"partition edges at rib: {len(edges)}")
@@ -47,17 +52,20 @@ def main() -> None:
         print(f"  {e.name_a} ∩ {e.name_b}: {len(curve)} span samples")
 
     fig, ax = plt.subplots(figsize=(6.6, 3.4))
-    for i, (name, ring) in enumerate(faces):
+    # LE to TE by mean chordwise position
+    ordered = sorted(cells.items(), key=lambda kv: float(np.mean([p[:, 0].mean() for p in kv[1]])))
+    for i, (name, polys) in enumerate(ordered):
         colour = SERIES[i % len(SERIES)]
         label = CELL_LABELS[i] if i < len(CELL_LABELS) else name
-        ax.fill(ring[:, 0], ring[:, 1], color=colour, alpha=0.35, lw=0, label=label)
-        ax.plot(ring[:, 0], ring[:, 1], color=colour, lw=0.8)
+        for j, poly in enumerate(polys):
+            ax.fill(poly[:, 0], poly[:, 1], color=colour, alpha=0.35, lw=0, label=label if j == 0 else None)
+            ax.plot(np.r_[poly[:, 0], poly[:1, 0]], np.r_[poly[:, 1], poly[:1, 1]], color=colour, lw=0.3)
     draw_cut(ax, cut)
     ax.set_xlabel("x / m")
     ax.set_ylabel("y / m")
-    ax.set_title("rib n-gons at z = 5 m")
+    ax.set_title("rib cells of the shell mesh at z = 5 m")
     legend_outside(ax)
-    note(fig, "Filled rib n-gons (LE / box / TE); walls at manufacturing gauges.")
+    note(fig, "Rib elements of mesh.shell_mesh by cell (LE / box / TE); walls at manufacturing gauges.")
     fig.tight_layout(rect=(0, 0.05, 1, 1))
     save(fig, __file__, "partition_rib_faces")
 

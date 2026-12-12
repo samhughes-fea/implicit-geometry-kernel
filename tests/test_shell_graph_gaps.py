@@ -77,22 +77,6 @@ def test_g1_solids_keep_caps_shell_adapter_does_not_duplicate():
 
 # --- G2 ----------------------------------------------------------------------
 
-@pytest.mark.filterwarnings("ignore:.*goes in 0.9.12:DeprecationWarning")  # strip machinery, goes in 0.9.12 (#236)
-def test_g2_from_meta_is_not_thickness_source():
-    """D1.3: station_network_from_meta still carries thickness 0 (Wave 1)."""
-    cut = _geo().section_at(4.0)
-    from implicit_geometry_kernel.blade.topology.network import station_network_from_meta
-
-    geo = _geo()
-    field = geo.wall_meta()
-    xs = np.concatenate([w.xy[:, 0] for w in cut.walls])
-    ys = np.concatenate([w.xy[:, 1] for w in cut.walls])
-    pad = 0.05
-    bounds = (float(xs.min()) - pad, float(xs.max()) + pad, float(ys.min()) - pad, float(ys.max()) + pad)
-    net = station_network_from_meta(geo.wall_mid_sdf(), field, 4.0, bounds, field.table, n=36)
-    assert all(w.thickness == 0.0 for w in net.walls)
-    assert cut.shell_graph().partition_edges()
-
 
 # --- G3 ----------------------------------------------------------------------
 

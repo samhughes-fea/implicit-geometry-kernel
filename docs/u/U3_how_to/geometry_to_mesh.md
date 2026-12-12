@@ -49,12 +49,9 @@ Sandwich cores and trailing-edge inserts stay constructive solids (not loop runs
 | `cut.shell_graph()` | Loftable **skin-mid** loop (caps as partitions) + web branches; mesh `T` is `t_skin` |
 | `graph.partition_edges()` / `partition_edge_curve` | Named feature lines `(z, name_a, name_b) → xy`; omit if a name is missing |
 | `topology_diff` / `shared_loft_names` | Cap runout, dropped web, bay split; loft intersection only (no lerp) |
-| `shell_loft_zones` | Maximal span bands of constant loftable run-name signature |
-| `LockedLoftPlan` | Held point count per run (derived `n_held` from `h`, not an authored 8) |
-| `resample_locked` | Resample a station onto that plan; shared partition vertices; web feet on the loop |
 | `WallRegionGraph` | Authored loop regions + webs (`from_section_layout` / `from_windio_structure`) |
-| `ShellTopologyTemplate` / `map_vertex` / `zone_region_graphs` | Identity + compatible zones; 1-station paint blip is a transition band |
-| `loft_mapped_strips` | Quad or collapsing strip between templates; omit one-sided webs only |
+| `ShellTopologyTemplate` / `map_vertex` | Region identity at one station |
+| `mesh.shell_mesh(geo, h=...)` | The shell mesh along the span: partitions as quads, ribs and the tip closure as polygon cells |
 | `transverse_members_from_windio` | YAML ribs/bulkheads only (the tip closure is `BladeGeometry.tip_closure`); draw, do not loft |
 | `shell_strips_from_graph(cut)` | Shell `ShellMidlineStrip`s from the graph (no extra cap loop) |
 | `graph.offset_regions()` | Cap footprints that need constitutive OFFSET (`LaminateOffsetRegion`) |
@@ -65,8 +62,6 @@ Sandwich cores and trailing-edge inserts stay constructive solids (not loop runs
 | `geo.cavity_sdf()` / `geo.wall_mid_sdf()` | cavity is `oml + T`; mid is the signed SDF of the `shell_graph` skin loop |
 | `geo.wall_meta()` | Tagged bands of that graph; `evaluate((x,y,z)).meta` is the partition id |
 | `GeometrySolver.project(..., plane=True)` | Snap nodes onto `phi = 0` in the station plane |
-| `station_network(cut)` | Discrete graph from `shell_graph()` (loop runs + webs) |
-| `station_network_from_meta(wall_mid, wall_meta, z, bounds, table)` | Samples the stacked mid loop, not a nested cap |
 | `extract.feature_curve(a, b, zs, guess)` | Spanwise junction locator (`phi_a = phi_b = 0`) |
 
 Do **not** copy Gmsh ThruSections, element `feature` arrays, or ply stacks into this
@@ -126,8 +121,8 @@ Numbers and parked G10/G11 notes: [`MERGED_SHELL_GAPS.md`](../../internal/sectio
 `ShellMidlineStrip` is unchanged. Shell loft uses `shell_strips_from_graph` /
 `shell_graph` (no extra cap surface). If a run name is missing at a station,
 `shared_loft_names` omits that strip (`topology_diff` records the event).
-`shell_loft_zones` records those events as span bands. `resample_locked` holds
-counts and shared partition vertices; surviving names loft through the band.
+The shell mesh holds web feet and partition ends on persistent mesh lines
+through those events ([decision 0018](../../decisions/0018-terminations-on-persistent-mesh-lines.md)).
 
 ---
 
@@ -145,7 +140,6 @@ polylines. Density never relocates a topology key (SG-002).
 | Cap–web join | SG-004 shared vertex | gap vs clustering tolerance |
 | LE / TE / root circle | local radius `R = 1/κ` | polygonal OML |
 | Long box bay | modest κ, large `L` | visible chords if `n` is shared with the LE D-cell |
-| Span loft | same `n` per named run in a zone | `loft_mapped_strips` quads break |
 
 Pinned keys: LE, TE, web feet, cap–web nodes. TE keys come from the skin-mid
 opening, not from `h` or the section's t/c: blunt OML → two real edge corners plus
@@ -173,23 +167,19 @@ flowchart TB
   keys["Pinned keys: LE TE web feet cap-web"]
   h["h = max h_min, min of h_max, sagitta"]
   viz["CSG conformal: variable n per branch"]
-  loft["LockedLoftPlan: n_held = max n over the zone"]
   qt["wall_meta QT: min_cell = t/4, thin_band Lipschitz"]
   keys --> h
   h --> viz
-  h --> loft
   h --> qt
 ```
 
-Same `h`, three discretisations. The **in-kernel mesh** is the shared quadtree
+Same `h`, two discretisations. The **in-kernel mesh** is the shared quadtree
 (`build_shared_quadtree` / `quadtree_spec_for_airfoil`): occupancy and property
-union on thin-band wall tubes. Locked loft `n_held` is a loft-strip contract,
-not a Gmsh job. Downstream shell meshing stays in consumers.
+union on thin-band wall tubes. Downstream shell meshing stays in consumers.
 
 | Product | Discretisation |
 |---|---|
 | CSG conformal viz | Variable `n` per branch from `h` (no loft contract) |
-| Locked loft | Raw `n(z)` from `h`; **hold** `n_held = max n` in the `shell_loft_zones` band; extra vertices redistributed at fixed `n` |
 | `wall_meta` / property quadtree | `thin_band` Lipschitz refine; `min_cell ≤ t/4`. Not `n_chord`. This is the kernel area/CSG mesh |
 
 Example 09 `csg_mesh/` is a 2×3 of those products in the blade frame (not structural LE-on-right axes):
@@ -202,14 +192,11 @@ Example 09 `csg_mesh/` is a 2×3 of those products in the blade frame (not struc
 The top-left fill is the same polygon set as [`anatomy_on_a_figure.md`](anatomy_on_a_figure.md) / `plot_section_hybrid`, mapped with `cut.place_host_xy`. It is not an OML-disk fill. The two right-hand panels share `build_shared_quadtree` with occupancy: the union panel is wall-solid φ on thin-band tubes; the by-label panel is the layer view the integrator sums.
 
 Do not: one `n_chord` for every bay/LE/TE; κ-only clustering with no `h_max`;
-moving web feet onto a grid or chord-fraction skin keys; feeding variable `n(z)`
-into `loft_mapped_strips`; using the filled-airfoil refine ceiling on wall tubes.
-Held count is a lock derived from `h`, not an authored 8.
+moving web feet onto a grid or chord-fraction skin keys; using the filled-airfoil
+refine ceiling on wall tubes.
 
 CSG conformal viz (`_paint_mesh_nodes`) uses `h` (`sample_region_polylines(...,
-size_field=True)`). `LockedLoftPlan` still holds an authored `n_chord`. Next:
-promote `h` into that plan as derived `n_held`; keep the quadtree on `t` /
-Lipschitz.
+size_field=True)`); the quadtree stays on `t` / Lipschitz.
 
 The structural shell is a separate product, `mesh.shell_mesh`. Its node source
 is the skin and web quad sheet. Every interior rib and the tip closure indexes
@@ -300,8 +287,7 @@ equals intercept `DroppedWeb.index` ([blade bug log](../../d/D7_bug_log/blade.md
 |---|---|
 | `BladeGeometry` + required `pitch_axis` | Gmsh driver / ThruSections |
 | `section_at` / `dropped_web_indices` / `shell_graph` | PCOMP, ply stagger, ABD (G11) |
-| `topology_diff` / `shared_loft_names` / `loft_mapped_strips` | `ThinWalledSection` (G10) |
-| `LockedLoftPlan` / `resample_locked` | Versioned `ShellMidlineStrip` |
+| `topology_diff` / `shared_loft_names` / `mesh.shell_mesh` | `ThinWalledSection` (G10) |
 | `shell_strips_from_graph` / `offset_regions` | Cores/TE inserts on the shell loop |
 | `geo.oml_sdf()` (`accelerate`, `accel_at` / `bvh`) | TE classifier stays an OML-ring helper |
 

@@ -149,7 +149,7 @@ of `section_normal_at`, and the twist rate includes the turning a bent or swept 
 gives the chord. The authored twist is still `ReferenceAxis.placed_twist`; the new
 `section_twist` and `section_twist_rate` give the section's.
 
-### Trailing edge: the default changes in 0.9.12
+### Trailing edge: the default changes in 0.9.13
 
 `BladeGeometry(..., trailing_edge="medial")` opts in to [decision
 0030](../../decisions/0030-trailing-edge-treatment.md): each cut carries its trailing-edge
@@ -164,12 +164,12 @@ row of triangles where it ends, the bond as elements of the new surface
 `trailing_edge_bond`, each with its own thickness.
 
 `BladeGeometry(...)` without `trailing_edge=` warns with a `DeprecationWarning` and
-uses `"pinch"`, today's shell graph. In 0.9.12 the default becomes `"medial"`, and
+uses `"pinch"`, today's shell graph. In 0.9.13 the default becomes `"medial"`, and
 golden numbers move with that flip. The pinch folds curved (8-node) trailing-edge
 skin elements on blunt and flatback sections, which `quadratic_shell_mesh` reports
 with a `FoldedElementsWarning`; the medial trailing edge does not.
 
-| Call | To keep today's mesh | The 0.9.12 default now |
+| Call | To keep today's mesh | The 0.9.13 default now |
 |---|---|---|
 | `BladeGeometry(...)`, `BladeGeometry.from_windio(...)`, `BladeGeometry.from_concept(...)` | add `trailing_edge="pinch"` | add `trailing_edge="medial"` |
 
@@ -185,14 +185,15 @@ goes. Pass `version="2.0"` to move now. A blade read from windIO used to be buil
 example 08's `load_windio` with its twist mirrored (BG-071); build it with
 `BladeGeometry.from_windio` instead.
 
-## 0.9.9 to 0.9.10: the strip loft goes in 0.9.12
+## 0.9.9 to 0.9.10: the strip loft, gone in 0.9.12
 
-Nothing breaks in 0.9.10. The strip-loft machinery that served the ruled-strip
-mesher (removed in 0.9.9) warns with a `DeprecationWarning` and goes in 0.9.12
-(#236). The shell mesh replaces it: its elements are the mid-surfaces, rib cells
+Nothing broke in 0.9.10. The strip-loft machinery that served the ruled-strip
+mesher (removed in 0.9.9) warned with a `DeprecationWarning` in 0.9.10 and 0.9.11,
+and is gone in 0.9.12 (#236): each name below is an `ImportError` or an
+`AttributeError`, and examples 11 and 12 went with it. The shell mesh replaces it: its elements are the mid-surfaces, rib cells
 and tip closure a solver meshes.
 
-| Deprecated | Use instead |
+| Removed in 0.9.12 | Use instead |
 |---|---|
 | `geo.write_mid_surfaces(path, n_span=, n_chord=, members=)` | `mesh.write_mid_surfaces(mesh.shell_mesh(geo, h=...), path, members=)`: one OBJ group, STL solid or STEP shell per mesh region; `members` matches a region, its prefix before `:`, a partition or a surface |
 | `rib_face_polygons`, `rib_face_triangles`, `tip_closure_polygons`, `rib_cell_triangles_from_samples`, `ear_clip_ring` | the `rib` and `tip_closure` elements of `mesh.shell_mesh(geo, h=...)` (`ShellMesh.surface`, `ShellMesh.name`); `mesh.fill.triangulate_ring` for a ring |

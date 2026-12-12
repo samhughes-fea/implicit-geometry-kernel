@@ -16,12 +16,6 @@ from implicit_geometry_kernel.blade.topology.graph import (
 from implicit_geometry_kernel.blade.topology.template import (
     ShellTopologyTemplate,
 )
-from implicit_geometry_kernel.blade.topology.map_loft import (
-    _append_ring as _append_ring,
-    _quad_bowtie as _quad_bowtie,
-    _web_pts_from_su as _web_pts_from_su,
-    loft_mapped_strips as loft_mapped_strips,
-)
 from implicit_geometry_kernel.blade.topology.map_walk import (
     _as_xyz,
     _chord_fracs as _chord_fracs,
@@ -34,9 +28,49 @@ from implicit_geometry_kernel.blade.topology.map_walk import (
     te_is_blunt,
     te_ridge_point,
 )
-from implicit_geometry_kernel.blade.topology.map_loft import (
-    _resample_keys,
-)
+
+
+def _resample_keys(p0: np.ndarray, p1: np.ndarray, arc: np.ndarray, n: int,
+                   *, bunch_end: bool = False, size_field: bool = False,
+                   chord: float = 1.0, t: float = 0.0) -> np.ndarray:
+    """Arc-length resample between two keys that already lie on ``arc`` (TE→LE)."""
+    n = max(int(n), 2)
+    if len(arc) < 2:
+        out = np.repeat(np.asarray(p0, float).reshape(1, -1), n, axis=0)
+        out[-1] = p1
+        return out
+    i0 = int(np.argmin(np.linalg.norm(arc - p0, axis=1)))
+    i1 = int(np.argmin(np.linalg.norm(arc - p1, axis=1)))
+    if i0 == i1:
+        sub = np.vstack([p0, p1])
+    elif i0 < i1:
+        sub = np.vstack([p0, arc[i0 + 1 : i1], p1])
+    else:
+        sub = np.vstack([p0, arc[i0 - 1 : i1 : -1], p1])
+    if size_field:
+        sampled = resample_open_h(sub, chord, t)
+    elif bunch_end and n > 2:
+        sampled = _arc_resample_bunched(sub, n)
+    else:
+        sampled = arc_resample_open(sub, n)
+    sampled[0] = np.asarray(p0, float)
+    sampled[-1] = np.asarray(p1, float)
+    return sampled
+
+
+def _arc_resample_bunched(pts: np.ndarray, n: int) -> np.ndarray:
+    """Arc-length resample clustered toward the last vertex (TE)."""
+    pts = np.asarray(pts, float)
+    n = max(int(n), 2)
+    if len(pts) < 2:
+        return arc_resample_open(pts, n)
+    seg = np.linalg.norm(np.diff(pts, axis=0), axis=1)
+    s = np.concatenate([[0.0], np.cumsum(seg)])
+    if s[-1] <= 1e-15:
+        return arc_resample_open(pts, n)
+    from implicit_geometry_kernel.blade.loft.span_place import resample_open_many
+
+    return resample_open_many(pts[None, :, :], n, bunch=True)[0]
 
 
 def station_key_points(cut) -> dict[str, np.ndarray]:
@@ -260,7 +294,7 @@ def _odd_count(n: int) -> int:
     """Nodes per region: odd, so each region has an even number of edges.
 
     An all-quad mesh needs an even number of edges on each station side of a
-    transition strip (see ``loft_mapped_strips``); the next odd count up keeps
+    transition strip; the next odd count up keeps
     every region and every sum of regions even.
     """
     return int(n) if int(n) % 2 else int(n) + 1

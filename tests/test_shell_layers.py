@@ -4,7 +4,6 @@ import numpy as np
 import pytest
 
 from implicit_geometry_kernel import Airfoil, BladeGeometry, Station
-from implicit_geometry_kernel.blade.topology.map_loft import _step_quads
 from implicit_geometry_kernel.mesh.shell import shell_mesh
 from implicit_geometry_kernel.mesh.tables import mesh_failures, write_mesh_tables
 from implicit_geometry_kernel.mesh.export import write_vtk
@@ -52,43 +51,6 @@ def _site_halves(faces) -> tuple[list, list]:
         angles = tuple(round(a, 6) for a in sorted(_angles(face.face)))
         (left if x < mid - 1e-9 else right).append(angles)
     return left, right
-
-
-def test_flat_two_edge_patch_keeps_its_corners():
-    coarse = np.column_stack([np.linspace(0, 1, 5), np.zeros(5), np.zeros(5)])
-    fine = np.column_stack([np.linspace(0, 1, 7), np.zeros(7), np.full(7, 1.0)])
-    stats: dict = {}
-    faces = _step_quads("panel", coarse, fine, stats=stats)
-    assert faces
-    assert (stats["site0"], stats["site1"]) == (1, 2)
-    assert {f.constructor for f in faces} <= {"step_patch", "midspan_split"}
-    assert sum(f.constructor == "step_patch" for f in faces) == 8
-    angles = [a for f in faces for a in _angles(f.face)]
-    assert min(angles) >= 20.0 - 1e-6
-    assert max(angles) <= 160.0 + 1e-6
-    assert all("centroid" not in f.origins for f in faces)
-    left, right = _site_halves(faces)
-    assert left and right and sorted(left) == sorted(right)
-    rev_stats: dict = {}
-    rev = _step_quads("panel", fine, coarse, stats=rev_stats)
-    assert (rev_stats["site0"], rev_stats["site1"]) == (1, 2)
-    rev_angles = [a for f in rev for a in _angles(f.face)]
-    assert min(rev_angles) >= 20.0 - 1e-6
-    assert sorted(_site_halves(rev)[0]) == sorted(_site_halves(rev)[1])
-
-
-def test_two_coarse_edges_are_both_sites():
-    coarse = np.column_stack([np.linspace(0, 1, 3), np.zeros(3), np.zeros(3)])
-    fine = np.column_stack([np.linspace(0, 1, 5), np.zeros(5), np.ones(5)])
-    stats: dict = {}
-    faces = _step_quads("te", coarse, fine, stats=stats)
-    assert (stats["site0"], stats["site1"]) == (0, 1)
-    assert faces and {f.constructor for f in faces} == {"step_patch"}
-    assert all("centroid" not in f.origins for f in faces)
-    angles = [a for f in faces for a in _angles(f.face)]
-    assert min(angles) >= 20.0 - 1e-6
-    left, right = _site_halves(faces)
-    assert left and right and sorted(left) == sorted(right)
 
 
 @pytest.fixture(scope="module")
@@ -238,24 +200,6 @@ def test_the_size_ceiling_wins_over_the_fan_budget():
     assert [row.count for row in panel] == [6, 6]
     assert all(row.edge <= 0.2 + 1e-12 for row in panel)
     assert panel[1].reason == "block"
-
-
-def test_a_closing_fan_stays_on_the_triangle():
-    """The apex fan does not send its samples to a section that no longer has the face."""
-    from implicit_geometry_kernel.blade.topology.map_loft import _transition_quads
-
-    pa = np.array([[0.0, 0.0, 0.0], [0.2, 0.0, 0.0], [0.4, 0.0, 0.0]])
-    pb = np.array([[0.2, 0.0, 1.0]])
-
-    def snap(_name, _xyz, _at_end):
-        return np.array([9.0, 9.0, 9.0])
-
-    faces = _transition_quads("te", pa, pb, on_section=snap)
-    cloud = np.vstack([face.face for face in faces])
-    assert len(faces) > 0
-    assert float(np.max(np.abs(cloud[:, 1]))) < 1e-9
-    assert float(np.max(cloud[:, 0])) <= 0.4 + 1e-9
-    assert not np.any(np.all(np.abs(cloud - 9.0) < 1e-9, axis=1))
 
 
 def test_corner_rows_name_the_node_they_sit_on(taper):

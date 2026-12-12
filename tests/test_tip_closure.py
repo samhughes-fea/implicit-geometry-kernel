@@ -11,8 +11,6 @@ from implicit_geometry_kernel import (
     Station,
     TipClosure,
     TransverseMember,
-    rib_face_polygons,
-    tip_closure_polygons,
 )
 from implicit_geometry_kernel.blade import topology_diff
 from implicit_geometry_kernel.blade.topology import (
@@ -67,16 +65,6 @@ def test_tip_closure_splits_at_webs_that_reach_the_tip():
     tips = [f for f in cut.shell_graph().faces if f.kind == "tip_closure"]
     assert len(tips) == len(cut.cells) == 3
     assert {f.name for f in tips} == {f"tip_closure:cell_{c.id}" for c in cut.cells}
-
-
-@pytest.mark.filterwarnings("ignore:.*goes in 0.9.12:DeprecationWarning")  # strip machinery, goes in 0.9.12 (#236)
-def test_ribs_are_interior_and_the_tip_closure_is_extra():
-    geo = _geo("2D-F-LC-10R")
-    assert [m.name for m in geo.transverse] == [f"rib_{i}" for i in range(1, 11)]
-    assert [m.z for m in geo.transverse] == pytest.approx(np.linspace(0.0, 10.0, 12)[1:-1])
-    names = {n.split(":")[0] for n, _r in rib_face_polygons(geo, n_chord=8)}
-    assert names == {f"rib_{i}" for i in range(1, 11)}
-    assert {n.split(":")[0] for n, _r in tip_closure_polygons(geo, n_chord=8)} == {"tip_closure"}
 
 
 def test_tip_closure_perimeter_is_the_skin_tip_ring():

@@ -116,9 +116,8 @@ on the skin loop; webs are branches. Default `merge_cap_and_skin=False` keeps
 stacked cap solids on `cut.walls`. `True` follows `shell_graph` runs (caps as
 partitions, combined thickness).
 
-`LockedLoftPlan` / `resample_locked` hold the same chord count on every named run
-so a surviving name can loft through a topology event
-([geometry to mesh](../U3_how_to/geometry_to_mesh.md)).
+The shell mesh (`mesh.shell_mesh`) carries a surviving name through a topology
+event on persistent mesh lines ([geometry to mesh](../U3_how_to/geometry_to_mesh.md)).
 
 ---
 
@@ -175,13 +174,12 @@ PA or LE is in force. Standing loft rules: [bug_log.md](../../d/D7_bug_log/blade
 
 `section_at` yields `SectionCut` (solids on `walls`, interiors on `cells`,
 loftable graph on `shell_graph()`). Caps remain solids; conformal strips are
-skin-mid plus web branches. Write helpers: `write_oml`, `write_mid_surfaces`.
+skin-mid plus web branches. Write helpers: `write_oml`; `mesh.write_mid_surfaces` writes the shell mesh.
 
 Public names: [glossary](../U9_glossary.md) (loft group). On this package:
 `Airfoil`, `Station`, `SkinRegion`, `ShearWeb`, `Stringer`, `TransverseMember`,
 `PlyDrop`, `BladeGeometry`, `BladeConcept`, `SectionCut`, `SectionWall`,
-`CellPolygon`, `shell_graph`, `LockedLoftPlan`, `WallRegionGraph`,
-`StationNetwork`.
+`CellPolygon`, `shell_graph`, `WallRegionGraph`.
 
 ---
 
@@ -195,11 +193,9 @@ Public names: [glossary](../U9_glossary.md) (loft group). On this package:
 | [04_airfoil_families](../../../examples/blade/04_airfoil_families/) | CST, \(t/c\) family, NACA 5/6 |
 | [05_span_laws](../../../examples/blade/05_span_laws/) | Linear `TableLaw` and `PlyDrop` ramps |
 | [06_blade_queries](../../../examples/blade/06_blade_queries/) | Thickness field, batched query, validate |
-| [07_mid_surfaces](../../../examples/blade/07_mid_surfaces/) | Lofted mid-surface OBJ next to the OML |
+| [07_mid_surfaces](../../../examples/blade/07_mid_surfaces/) | Shell-mesh mid-surface OBJ next to the OML |
 | [09_blade_concepts](../../../examples/blade/09_blade_concepts/) | Catalogue concepts on a synthetic planform |
 | [10_loft_oracles](../../../examples/blade/10_loft_oracles/) | `oml_sdf`, `wall_mid_sdf`, `wall_meta` |
-| [11_feature_station_network](../../../examples/blade/11_feature_station_network/) | `station_network`, `FeatureTable` |
-| [12_locked_loft_zones](../../../examples/blade/12_locked_loft_zones/) | `LockedLoftPlan`, `resample_locked` |
 | [13_planform_csv_roundtrip](../../../examples/blade/13_planform_csv_roundtrip/) | `read_planform_csv`, `write_windio(version="2.0")` |
 | [14_geometric_centroid](../../../examples/blade/14_geometric_centroid/) | Geometric centroid of the walls (three routes) |
 | [15_shell_mesh](../../../examples/blade/15_shell_mesh/) | Conformal `shell_mesh` twin ([geometry to mesh](../U3_how_to/geometry_to_mesh.md)) |

@@ -2,10 +2,8 @@
 
 from __future__ import annotations
 
-from pathlib import Path
 
 import numpy as np
-import pytest
 
 from implicit_geometry_kernel import (
     Airfoil,
@@ -71,43 +69,6 @@ def test_lofted_polygon_bvh_matches_unaccelerated_phi():
     assert 4.0 in fast.bvh
     assert slow.accel_at(4.0) is None
     assert dict(slow.bvh) == {}
-
-
-@pytest.mark.filterwarnings("ignore:.*goes in 0.9.12:DeprecationWarning")  # strip machinery, goes in 0.9.12 (#236)
-def test_write_mid_surfaces_obj_and_stl(tmp_path: Path):
-    geo = _geo()
-    obj = geo.write_mid_surfaces(tmp_path / "mids.obj", n_span=5, n_chord=12)
-    stl = geo.write_mid_surfaces(tmp_path / "mids.stl", n_span=5, n_chord=12)
-    text = Path(obj).read_text(encoding="utf-8")
-    assert "g " in text and "v " in text and "f " in text
-    assert "solid" in Path(stl).read_text(encoding="utf-8")
-
-
-@pytest.mark.filterwarnings("ignore:.*goes in 0.9.12:DeprecationWarning")  # strip machinery, goes in 0.9.12 (#236)
-def test_write_mid_surfaces_member_filter(tmp_path: Path):
-    geo = _geo()
-    full = Path(geo.write_mid_surfaces(tmp_path / "all.obj", n_span=4, n_chord=10)).read_text(encoding="utf-8")
-    groups = [ln[2:] for ln in full.splitlines() if ln.startswith("g ")]
-    assert len(groups) >= 2
-    keep, other = groups[0], groups[1]
-    path = geo.write_mid_surfaces(tmp_path / "one.obj", n_span=4, n_chord=10, members=(keep,))
-    text = Path(path).read_text(encoding="utf-8")
-    assert f"g {keep}" in text
-    assert f"g {other}" not in text
-
-
-@pytest.mark.filterwarnings("ignore:.*goes in 0.9.12:DeprecationWarning")  # strip machinery, goes in 0.9.12 (#236)
-def test_write_mid_surfaces_step_skips_without_cadquery(tmp_path: Path):
-    from implicit_geometry_kernel.blade.cad import cadquery_available
-
-    geo = _geo()
-    if not cadquery_available():
-        with pytest.raises(ImportError, match="cadquery"):
-            geo.write_mid_surfaces(tmp_path / "mids.step", n_span=3, n_chord=8)
-        return
-    path = geo.write_mid_surfaces(tmp_path / "mids.step", n_span=3, n_chord=8)
-    assert Path(path).is_file()
-    assert Path(path).stat().st_size > 0
 
 
 def test_blade_concept_compiles_to_existing_kwargs():

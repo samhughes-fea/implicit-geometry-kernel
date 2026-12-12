@@ -174,7 +174,7 @@ class BladeGeometry(LoftCutMixin, LoftFieldsMixin, LoftLayoutMixin):
     trailing_edge:
         ``"pinch"`` keeps the skin mid ring ending where it pinches; it is used
         when the argument is omitted, with a ``DeprecationWarning``: the default
-        becomes ``"medial"`` in 0.9.12.
+        becomes ``"medial"`` in 0.9.13.
         ``"medial"`` (decision 0030, opt in) adds the trailing-edge measures to
         each cut and, on ``shell_graph()``, a ``trailing_edge_closure`` partition
         on an aft-facing face or a ``trailing_edge_bond`` branch along the
@@ -413,7 +413,7 @@ class BladeGeometry(LoftCutMixin, LoftFieldsMixin, LoftLayoutMixin):
             warnings.warn(
                 "BladeGeometry() without trailing_edge uses the pinch, which folds curved "
                 "trailing-edge elements on blunt and flatback sections; the default becomes "
-                "trailing_edge='medial' in 0.9.12 (decision 0030). Pass trailing_edge='pinch' "
+                "trailing_edge='medial' in 0.9.13 (decision 0030). Pass trailing_edge='pinch' "
                 "to keep today's mesh, or 'medial' to take the new one now (see MIGRATING).",
                 DeprecationWarning,
                 stacklevel=2,

@@ -191,6 +191,11 @@ at $z_0 - \ell$ and $z_1 + \ell$; those kinks of the thickness are not in $F$.
 
 ### 3.7 Loft zones and locked resampling
 
+The strip loft that lofted runs between cuts by (R8.9) and (R8.11) went in 0.9.12
+(#236); the shell mesh (R9) holds web feet and partition ends on persistent mesh lines
+instead ([decision 0018](../decisions/0018-terminations-on-persistent-mesh-lines.md)).
+The derivation is kept for the record; (R8.10) is still the kernel's open resample.
+
 Lofting a run between two cuts joins its samples by index, so the run must exist on
 both cuts and carry the same number of samples on each. Let $\sigma(z)$ be the
 signature of the cut at $z$. A zone is a maximal run of consecutive stations with
@@ -633,11 +638,6 @@ leaves the blade, or when a ruling crosses $\Pi$ more than once in it.
    dropped webs, and the realised web count and family. With
    `merge_cap_and_skin=True`, replace the stacked walls by one wall per shell-graph run.
 
-`locked_mid_surface_patches(graphs, n)`: resample each cut's runs by (R8.10)–(R8.11)
-with its own plan, share partition points, snap web ends to skin samples, and stack
-each name's samples over each maximal set of consecutive stations that carry it
-(R8.9).
-
 ## 5. Implementation
 
 | Result | Function |
@@ -649,9 +649,9 @@ each name's samples over each maximal set of consecutive stations that carry it
 | (R8.6) | `blade.concepts.web_anchoring.chord_fraction_from_pitch`; `LoftLayoutMixin._web_chord_frac_law`, `_stringer_on_chord`, `_cap_metres_at` |
 | (R8.7) | `LoftLayoutMixin._outer_fraction_to_midplane`, `_cap_windows_from_outer_surface` |
 | (R8.8) | `BladeGeometry.forced_stations`; `_transverse_at`, `_stringers_at`, `_tip_closure_at`; `blade.loft.loft._split_tip_closure` |
-| (R8.9) | `blade.loft.locked_loft.loft_signature`, `shell_loft_zones`, `locked_mid_surface_patches` |
+| (R8.9) | none since 0.9.12 (the strip loft, #236) |
 | (R8.10) | `blade.loft.span_place.resample_open_many`; `blade.loft.locked_loft.arc_resample_open` |
-| (R8.11) | `blade.loft.locked_loft._resample_with_pins`, `resample_locked` |
+| (R8.11) | none since 0.9.12 (the strip loft, #236) |
 | (R8.12), (R8.13) | `blade.patch._spline_second`, `_spline_eval` |
 | (R8.14)–(R8.16) | `blade.patch.PartitionPatch.derivatives`, `at`, `closest` |
 | (R8.17) | `blade.loft.span_place.offset_rings` (used by `mesh.shell._stacked_shell`) |
@@ -672,8 +672,7 @@ each name's samples over each maximal set of consecutive stations that carry it
 3. **Outer-surface tangent** (R8.7) is a central difference of step $10^{-3}$ on
    the linear interpolant; its error is of the order of the sample spacing.
 4. **Forced stations** (R8.8) omit the outer ends of ply-drop ramps.
-5. **Locked resampling** (R8.11) moves a pin to the rounded index, so the samples
-   either side of it are spaced unevenly by up to half a sample.
+5. **Locked resampling** (R8.11) went with the strip loft in 0.9.12.
 6. **Partition patch.** The run's points set its accuracy: on a circle the
    curvature is within about 0.1 % of $1/r_m$ away from the ends; a vertex the
    section inserted near an end (a cap edge or web foot) can move the end curvature

@@ -5,7 +5,6 @@ the curvature of a partition patch, and the vertex-normal skin offset. The
 derivations are in
 [R8 · Spanwise members and the loft](../../../docs/r/R8_loft_members.md).
 
-> **Deprecated:** The locked-resample panel uses `LockedLoftPlan` and `resample_locked`, deprecated in 0.9.10 and gone in 0.9.12 (#236); it moves to the shell mesh before then.
 
 ![Placement, tilted webs, patch curvature and the vertex-normal offset](figures/loft_checks.png)
 
@@ -23,6 +22,5 @@ python examples/blade/19_loft_checks/loft_checks.py
 | 4 | LE-frozen webs keep 0.3 and 0.7 m from the LE on a tapering chord | (R8.6) | $10^{-16}$ m |
 | 5 | Cap edges given on the outer surface, NACA 4406: suction side against the normal offset; pressure side printed | (R8.7) | $3\times10^{-5}$ ([BG-059](../../../docs/d/D7_bug_log/blade.md#bg-059)) |
 | 6 | Forced stations from a rib, a stringer and a ply drop | (R8.8) | exact |
-| 7 | Locked resampling of a 3D-F cut: equal counts, web ends on skin samples, shared partition points, pin indices | (R8.9)–(R8.11) | exact |
 | 8 | Not-a-knot spline on a cubic; cylinder curvature; Newton projection | (R8.12)–(R8.16) | $2\times10^{-16}$; $9\times10^{-4}$; $10^{-6}$ m |
 | 9 | Vertex-normal offset of a regular $N$-gon moves its edges $d\cos(\pi/N)$; outward vertices counted | (R8.17), (R8.18) | $10^{-16}$ ([BG-060](../../../docs/d/D7_bug_log/blade.md#bg-060)) |

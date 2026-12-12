@@ -10,13 +10,10 @@ from implicit_geometry_kernel import (
     Stringer,
     SYSTEM_TYPE_LAYOUT_KEYS,
     TransverseMember,
-    wall_meta_from_cut,
 )
-from implicit_geometry_kernel.blade import station_network
 from implicit_geometry_kernel.blade import partition_edge_curve, shared_loft_names, topology_diff
 from implicit_geometry_kernel.blade.shell_graph import ShellGraph, ShellRun
 from implicit_geometry_kernel.contract import InfeasibleSectionGeometry
-from implicit_geometry_kernel.sdf import FeatureTable
 
 
 def _geo():
@@ -162,42 +159,6 @@ def test_shell_graph_loop_partitions_and_combined_thickness():
     assert not any(r.surface == "cap" for r in g.runs())
     assert all(r.points.shape[1] == 3 for r in g.runs())
     assert all(np.allclose(r.points[:, 2], cut.z) for r in g.runs())
-
-
-@pytest.mark.filterwarnings("ignore:.*goes in 0.9.12:DeprecationWarning")  # strip machinery, goes in 0.9.12 (#236)
-def test_wall_meta_from_shell_graph_not_nested_cap():
-    cut = _geo().section_at(4.0)
-    field, table = wall_meta_from_cut(cut)
-    g = cut.shell_graph()
-    web = g.webs[0]
-    sample = field.evaluate_plane(web.points[len(web.points) // 2, :2].reshape(1, 2), cut.z)
-    assert sample.phi[0] < 0.0
-    assert table[int(sample.meta[0])].kind == "web"
-    assert table[int(sample.meta[0])].name == web.name
-    cap = next(r for r in g.loop if r.kind == "cap")
-    sample = field.evaluate_plane(cap.points[len(cap.points) // 2, :2].reshape(1, 2), cut.z)
-    spec = table[int(sample.meta[0])]
-    assert spec.kind == "cap"
-    assert spec.name == cap.name
-    net = station_network(cut, FeatureTable())
-    assert {w.kind for w in net.walls} <= {"skin", "web", "cap"}
-    assert any(w.kind == "cap" for w in net.walls)
-    assert any(w.kind == "web" for w in net.walls)
-    names = [w.label for w in net.walls]
-    assert names.count(cap.name) == 1
-
-
-@pytest.mark.filterwarnings("ignore:.*goes in 0.9.12:DeprecationWarning")  # strip machinery, goes in 0.9.12 (#236)
-def test_feature_ids_reuse_shared_run_names():
-    geo = _geo()
-    table = FeatureTable()
-    n0 = station_network(geo.section_at(2.0), table)
-    n1 = station_network(geo.section_at(8.0), table)
-    shared = {w.label for w in n0.walls} & {w.label for w in n1.walls}
-    assert shared
-    for name in shared:
-        assert table.by_name(name).id == next(w.feature_id for w in n0.walls if w.label == name)
-        assert table.by_name(name).id == next(w.feature_id for w in n1.walls if w.label == name)
 
 
 def test_wall_mid_near_stacked_cap_and_bare_skin():

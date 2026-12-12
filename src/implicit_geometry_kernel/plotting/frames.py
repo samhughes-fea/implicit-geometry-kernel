@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from implicit_geometry_kernel._deprecation import deprecated
 
 import numpy as np
 
@@ -88,30 +87,4 @@ def fit_square_section_axes(
     if box_aspect is not None:
         ax.set_box_aspect(float(box_aspect))
 
-
-@deprecated(use="``ax.plot(*section_plot_axes(pts_B))``", removed_in="0.9.12")
-def plot_section_polyline(ax, pts_B: np.ndarray, /, **kwargs):
-    """``ax.plot`` a canonical-B polyline with the section axis convention applied.
-
-    Convenience over :func:`section_plot_axes` for the common case; the caller
-    still owns styling via ``kwargs``.
-    """
-    h, v = section_plot_axes(pts_B)
-    return ax.plot(h, v, **kwargs)
-
-
-@deprecated(use="``section.midlines.ring_geometry.normal_2d_ccw``", removed_in="0.9.12")
-def section_normal_2d(t: np.ndarray) -> np.ndarray:
-    """Unit normal 90° CCW of a section-plane tangent ``t``.
-
-    With a canonical
-    ``(X_B, Y_B)`` array this is ``Z_B × t``, making ``(x1, x2, x3)``
-    right-handed for ``x1 = +Z_B``.
-    """
-    v = np.asarray(t, dtype=np.float64).ravel()[:2]
-    n = float(np.linalg.norm(v))
-    if n < 1e-14:
-        return np.array([1.0, 0.0], dtype=np.float64)
-    v = v / n
-    return np.array([-float(v[1]), float(v[0])], dtype=np.float64)
 

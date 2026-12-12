@@ -4,8 +4,6 @@ Catalogue layouts (`BladeConcept` / `SYSTEM_TYPE_KEYS`) lofted on a **made-up**
 planform. This is not a published turbine: airfoils, chord, and twist are invented.
 Published windIO blades are drawn by the same `implicit_geometry_kernel.plotting.blade` figures in the private data repository's worked examples.
 
-> **Deprecated:** This example still lofts strips with `loft_mapped_strips`, which is deprecated in 0.9.10 and goes in 0.9.12 (#236); it moves to the shell mesh before then.
-
 ```bash
 python examples/blade/09_blade_concepts/blade_concepts.py
 ```
@@ -54,7 +52,7 @@ none, `4R` four faces, `10R` ten faces from just after the root through the tip.
 | `2C-F-LC-10R` | two webs, per-web cap patches, local chord, ten ribs |
 | `2D-CN-LC-10R` | two webs, box cap, chord-normal webs, local chord, ten ribs |
 
-Each concept compiles `BladeConcept(key)` → `BladeGeometry.from_concept`. Wall strips use the authored `WallRegionGraph` and `loft_mapped_strips`. Web ends are the shared skin-loop keys (not T-joint feet). Unnamed 3-D PNGs use the leading-edge camera; `*_te.png` is the trailing-edge twin.
+Each concept compiles `BladeConcept(key)` → `BladeGeometry.from_concept`. The 3-D figures draw the kernel's shell mesh (`mesh.shell_mesh(geo, h=0.08)`): skin, caps and webs as quads, ribs and the tip closure as polygon cells, coloured by region. Unnamed 3-D PNGs use the leading-edge camera; `*_te.png` is the trailing-edge twin.
 
 Figures per key under `figures/<key>/`:
 

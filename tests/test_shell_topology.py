@@ -10,12 +10,7 @@ from implicit_geometry_kernel import (
     Airfoil,
     BladeGeometry,
     Station,
-    rib_face_polygons,
-    tip_closure_polygons,
-    transverse_members_from_windio,
 )
-from implicit_geometry_kernel.blade import loft_mapped_strips
-from implicit_geometry_kernel.blade import signatures_compatible, zone_region_graphs
 from implicit_geometry_kernel.blade.concepts import BladeConcept
 from implicit_geometry_kernel.blade.topology import (
     Anchor,
@@ -25,7 +20,6 @@ from implicit_geometry_kernel.blade.topology import (
     WebMember,
     place_station_keys,
     rib_cell_polygons_from_samples,
-    rib_cell_triangles_from_samples,
     sample_region_polylines,
     hold_te_blunt,
     te_blunt_flags_for_cuts,
@@ -68,141 +62,6 @@ def _templates(geo, zs, n_chord=8):
         out.append(t)
         samples.append(sample_region_polylines(cut, sg, t, geo.region_graph))
     return out, samples
-
-
-@pytest.mark.filterwarnings("ignore:.*goes in 0.9.12:DeprecationWarning")  # strip machinery, goes in 0.9.12 (#236)
-def test_web_add_lofts_t1_only_roles_as_birth():
-    graph = WallRegionGraph(
-        anchors=(
-            Anchor("le", 0.0),
-            Anchor("web_0", 0.25),
-            Anchor("web_1", 0.55, z0=5.0),
-            Anchor("te", 1.0),
-        ),
-        regions=(),
-        webs=(
-            WebMember(0, 0.25, name="fore_web"),
-            WebMember(1, 0.55, z0=5.0, name="rear_web"),
-        ),
-    )
-    geo = _geo(web_positions=(0.25, 0.55), region_graph=graph)
-    tpls, samples = _templates(geo, [4.0, 6.0])
-    extra = {b.name for b in tpls[1].loop} - {b.name for b in tpls[0].loop}
-    assert extra
-    got = {n for n, face, collapsing in loft_mapped_strips(
-        samples[0], samples[1], tpls[0], tpls[1],
-    )}
-    assert extra & got, extra - got
-    extras = [n for n, _f, _c in loft_mapped_strips(
-        samples[0], samples[1], tpls[0], tpls[1],
-    ) if n in extra]
-    assert extras
-
-
-@pytest.mark.filterwarnings("ignore:.*goes in 0.9.12:DeprecationWarning")  # strip machinery, goes in 0.9.12 (#236)
-def test_web_drop_loop_vertices_map_and_skin_covers_span():
-    geo = _geo(web_offsets=(0.4, 1.2))
-    zs = np.linspace(0.0, 10.0, 11)
-    tpls, samples = _templates(geo, zs)
-    assert any(len(a.webs) != len(b.webs) for a, b in zip(tpls, tpls[1:]))
-    loop_roles = [set(b.name for b in t.loop) for t in tpls]
-    shared = set.intersection(*loop_roles)
-    assert shared
-    for t0, t1 in zip(tpls, tpls[1:]):
-        for vid in t0.vertices:
-            assert t0.map_vertex(vid, t1) in t1.vertices or t0.map_vertex(vid, t1) == ("TE",)
-    strips = []
-    for s0, s1, t0, t1 in zip(samples, samples[1:], tpls, tpls[1:]):
-        strips.extend(loft_mapped_strips(s0, s1, t0, t1))
-    loop_names = {n for n, _f, _c in strips if not str(n).startswith("web")}
-    assert shared & loop_names
-    assert all(n not in {f[0] for f in strips if f[2]} or True for n in shared)
-    # no skipped adjacent pair for a loop role present on both
-    for s0, s1, t0, t1 in zip(samples, samples[1:], tpls, tpls[1:]):
-        both = {b.name for b in t0.loop} & {b.name for b in t1.loop} & set(s0) & set(s1)
-        got = {n for n, _f, _c in loft_mapped_strips(s0, s1, t0, t1)}
-        assert both <= got, (both - got, t0.z, t1.z)
-
-
-@pytest.mark.filterwarnings("ignore:.*goes in 0.9.12:DeprecationWarning")  # strip machinery, goes in 0.9.12 (#236)
-def test_one_station_cap_flicker_is_transition_not_hole():
-    tpls, samples = _templates(_geo(web_positions=(0.18, 0.48)), [2.0, 4.0, 4.1, 6.0])
-    mid = tpls[1]
-    # paint-compatible: same webs, loop atoms
-    assert signatures_compatible(tpls[0].signature, tpls[2].signature)
-    zoned = zone_region_graphs(tpls)
-    names = []
-    for s0, s1, t0, t1 in zip(samples, samples[1:], tpls, tpls[1:]):
-        names.extend(n for n, _f, _c in loft_mapped_strips(s0, s1, t0, t1))
-    assert names
-    assert zoned.zones
-
-
-@pytest.mark.filterwarnings("ignore:.*goes in 0.9.12:DeprecationWarning")  # strip machinery, goes in 0.9.12 (#236)
-def test_te_wrap_collapsing_patch():
-    stations = [
-        Station(0.0, 2.0, Airfoil.ellipse(1.0), pitch_axis=0.5),
-        Station(10.0, 1.0, Airfoil.naca4("0012"), pitch_axis=0.3),
-    ]
-    geo = BladeGeometry(stations, "2D-F-LC-0R", 0.004, spar_cap_thickness=0.008,
-                        shear_web_thickness=0.004, web_positions=(0.25, 0.50), pitch_axis=0.5)
-    tpls, samples = _templates(geo, [0.0, 10.0], n_chord=8)
-    t0, t1 = tpls
-    wrap = next(b for b in t0.loop if b.wrap)
-    assert next((b for b in t1.loop if b.wrap), None) is None
-    faces = loft_mapped_strips(samples[0], samples[1], t0, t1)
-    te = [(n, f, c) for n, f, c in faces if n == wrap.name]
-    assert te
-    assert any(c or len(f) == 3 for _n, f, c in te)
-    mapped = t0.map_vertex(wrap.start, t1)
-    assert mapped == ("TE",) or mapped in t1.vertices
-
-
-@pytest.mark.filterwarnings("ignore:.*goes in 0.9.12:DeprecationWarning")  # strip machinery, goes in 0.9.12 (#236)
-def test_write_mid_surfaces_obj_region_groups_and_tip_closure(tmp_path: Path):
-    from implicit_geometry_kernel.blade.stations import TransverseMember
-
-    geo = _geo(web_positions=(0.18, 0.48), transverse=(TransverseMember("rib_mid", 5.0, 0.012),))
-    obj = Path(geo.write_mid_surfaces(tmp_path / "mids.obj", n_span=5, n_chord=8)).read_text(
-        encoding="utf-8")
-    assert "g " in obj and "v " in obj
-    groups = {ln.split()[1] for ln in obj.splitlines() if ln.startswith("g ")}
-    assert any(g.startswith("tip_closure") for g in groups)
-    assert any(g.startswith("rib_mid") for g in groups)
-    n_gons = [ln for ln in obj.splitlines() if ln.startswith("f ") and len(ln.split()) > 5]
-    assert n_gons, "rib and tip OBJ groups must keep n-gon faces (n>4)"
-    ribs = rib_face_polygons(geo, n_chord=8)
-    assert ribs and all(abs(float(ring[0, 2]) - 5.0) < 1e-6 for _n, ring in ribs)
-    tips = tip_closure_polygons(geo, n_chord=8)
-    assert tips and all(abs(float(ring[0, 2]) - 10.0) < 1e-6 for _n, ring in tips)
-    assert all(n.startswith("tip_closure") for n, _r in tips)
-
-
-@pytest.mark.filterwarnings("ignore:.*goes in 0.9.12:DeprecationWarning")  # strip machinery, goes in 0.9.12 (#236)
-def test_mapped_loft_omits_rib_strips():
-
-    z_of_s = np.column_stack([[0.0, 1.0], [0.0, 10.0]])
-    structure = {
-        "webs": [
-            {"name": "w0", "start_nd_arc": {"grid": [0.0, 1.0], "values": [0.3, 0.3]},
-             "end_nd_arc": {"grid": [0.0, 1.0], "values": [0.7, 0.7]}},
-            {"name": "w1", "start_nd_arc": {"grid": [0.0, 1.0], "values": [0.2, 0.2]},
-             "end_nd_arc": {"grid": [0.0, 1.0], "values": [0.8, 0.8]}},
-        ],
-        "layers": [
-            {"name": "Shell_skin",
-             "start_nd_arc": {"grid": [0.0, 1.0], "values": [0.0, 0.0]},
-             "end_nd_arc": {"grid": [0.0, 1.0], "values": [1.0, 1.0]},
-             "thickness": {"grid": [0.0, 1.0], "values": [0.004, 0.003]}},
-        ],
-    }
-    assert transverse_members_from_windio(structure, z_of_s) == ()
-    geo = _geo(web_positions=(0.18, 0.48))
-    tpls, samples = _templates(geo, [8.0, 10.0])
-    strips = loft_mapped_strips(samples[0], samples[1], tpls[0], tpls[1])
-    assert all("rib" not in n and not n.startswith("tip_closure") for n, _f, _c in strips)
-    assert rib_face_polygons(geo) == []
-    assert tip_closure_polygons(geo)
 
 
 def _assert_keyed_seams(geo, z, n_chord=10):
@@ -418,23 +277,6 @@ def test_ellipse_root_taper_seams():
     _assert_keyed_seams(geo, 5.0)
 
 
-@pytest.mark.filterwarnings("ignore:.*goes in 0.9.12:DeprecationWarning")  # strip machinery, goes in 0.9.12 (#236)
-def test_ellipse_root_lofts_te_wrap():
-    stations = [
-        Station(0.0, 2.0, Airfoil.ellipse(1.0), pitch_axis=0.5),
-        Station(10.0, 1.0, Airfoil.naca4("0012"), pitch_axis=0.3),
-    ]
-    geo = BladeGeometry(stations, "2D-F-LC-0R", 0.004, spar_cap_thickness=0.008,
-                        shear_web_thickness=0.004, web_positions=(0.25, 0.50), pitch_axis=0.5)
-    tpls, samples = _templates(geo, [0.0, 10.0], n_chord=8)
-    assert "te" in samples[0]
-    assert "te" not in samples[1]
-    wrap = np.asarray(samples[0]["te"], float)
-    assert float(np.linalg.norm(wrap[0] - wrap[-1])) > 0.04 * 2.0
-    names = {n for n, _f, _c in loft_mapped_strips(samples[0], samples[1], tpls[0], tpls[1])}
-    assert "te" in names
-
-
 def test_blade_concept_authors_same_key_graph_as_layout():
     concept = BladeConcept("2D-F-LC-0R")
     authored = concept.region_graph()
@@ -523,24 +365,6 @@ def test_le_te_loop_still_holds_web_keys_on_skin():
     for web in t.webs:
         for end in (samples[web.name][0], samples[web.name][-1]):
             assert np.min(np.linalg.norm(wall - end, axis=1)) == 0.0
-
-
-@pytest.mark.filterwarnings("ignore:.*goes in 0.9.12:DeprecationWarning")  # strip machinery, goes in 0.9.12 (#236)
-def test_bowtie_quad_is_not_lofted():
-    from implicit_geometry_kernel.blade.topology import loft_mapped_strips
-    from implicit_geometry_kernel.blade.topology.map_loft import _quad_bowtie
-
-    a = np.array([[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [1.0, 1.0, 0.0], [0.0, 1.0, 0.0]])
-    assert not _quad_bowtie(a)
-    bow = np.array([[0.0, 0.0, 0.0], [1.0, 1.0, 0.0], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0]])
-    assert _quad_bowtie(bow)
-    tpls, samples = _templates(_geo(web_positions=(0.18, 0.48)), [3.0, 5.0])
-    faces = loft_mapped_strips(samples[0], samples[1], tpls[0], tpls[1])
-    assert faces
-    for _n, face, collapsing in faces:
-        if collapsing or len(face) < 4:
-            continue
-        assert not _quad_bowtie(face)
 
 
 def test_09_5d_foil_stations_have_no_te_spur():
@@ -751,51 +575,6 @@ def test_rib_ngons_use_loft_skin_and_web_nodes():
         assert n_hit == 2
 
 
-@pytest.mark.filterwarnings("ignore:.*goes in 0.9.12:DeprecationWarning")  # strip machinery, goes in 0.9.12 (#236)
-def test_rib_triangles_use_only_ngon_vertices():
-    geo = _geo(web_positions=(0.18, 0.48))
-    tpls, samples = _templates(geo, [10.0], n_chord=8)
-    rings = dict(rib_cell_polygons_from_samples(tpls[0], samples[0], "tip_closure"))
-    tris = rib_cell_triangles_from_samples(tpls[0], samples[0], "tip_closure")
-    assert tris
-    for name, tri in tris:
-        assert _ptset(tri) <= _ptset(rings[name])
-        assert len(tri) == 3
-
-
-@pytest.mark.filterwarnings("ignore:.*goes in 0.9.12:DeprecationWarning")  # strip machinery, goes in 0.9.12 (#236)
-def test_ear_clip_le_cell_stays_inside_ngon():
-    from implicit_geometry_kernel.blade.topology.ribs import (
-        _point_in_ring,
-        _project_xy,
-        _ring_basis,
-        ear_clip_ring,
-    )
-
-    geo = _09_geo("5D-F-PA-10R")
-    member = next(m for m in geo.transverse if str(m.name) == "rib_1")
-    z = float(member.z)
-    assert z == pytest.approx(np.linspace(0.0, 12.0, 12)[1])  # 10 interior ribs
-    tpls, samples = _templates(geo, [z], n_chord=24)
-    samp = samples[0]
-    z_loft = float(next(iter(samp.values()))[0, 2])
-    assert z_loft == pytest.approx(float(geo.section_at(z).z), abs=1e-9)
-    rings = rib_cell_polygons_from_samples(tpls[0], samp, member)
-    assert rings
-    name, ring = rings[0]
-    assert name.endswith("cell_0")
-    tris = rib_cell_triangles_from_samples(tpls[0], samp, member)
-    assert tris
-    for _n, tri in tris:
-        assert np.allclose(tri[:, 2], z_loft, atol=1e-8)
-    origin, u, v, xy = _ring_basis(ring)
-    clipped = ear_clip_ring(ring)
-    assert clipped
-    for tri in clipped:
-        for p in _project_xy(_barycentric(tri), origin, u, v):
-            assert _point_in_ring(p, xy)
-
-
 def _barycentric(tri: np.ndarray, n: int = 4) -> np.ndarray:
     pts = []
     for i in range(n + 1):
@@ -803,58 +582,6 @@ def _barycentric(tri: np.ndarray, n: int = 4) -> np.ndarray:
             k = n - i - j
             pts.append((i * tri[0] + j * tri[1] + k * tri[2]) / n)
     return np.asarray(pts)
-
-
-@pytest.mark.filterwarnings("ignore:.*goes in 0.9.12:DeprecationWarning")  # strip machinery, goes in 0.9.12 (#236)
-def test_ear_clip_concave_cell_stays_inside():
-    from implicit_geometry_kernel.blade.topology.ribs import (
-        _point_in_ring,
-        _project_xy,
-        _ring_basis,
-        ear_clip_ring,
-    )
-
-    ring = np.array([
-        [0.0, 0.0, 0.0], [3.0, 0.0, 0.0], [3.0, 3.0, 0.0], [0.0, 3.0, 0.0],
-        [0.0, 2.0, 0.0], [2.0, 2.0, 0.0], [2.0, 1.0, 0.0], [0.0, 1.0, 0.0],
-    ])
-    origin, u, v, xy = _ring_basis(ring)
-    fan = [np.stack([ring[0], ring[i], ring[i + 1]]) for i in range(1, len(ring) - 1)]
-    assert any(
-        any(not _point_in_ring(p, xy) for p in _project_xy(_barycentric(t), origin, u, v))
-        for t in fan
-    )
-    for tri in ear_clip_ring(ring):
-        for p in _project_xy(_barycentric(tri), origin, u, v):
-            assert _point_in_ring(p, xy)
-
-
-@pytest.mark.filterwarnings("ignore:.*goes in 0.9.12:DeprecationWarning")  # strip machinery, goes in 0.9.12 (#236)
-def test_2df_span_metrics_are_watertight():
-    import sys
-    from pathlib import Path
-
-    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "examples"))
-    from _shared.debug_mesh import as_quad, span_metrics
-
-    geo = _geo(web_positions=(0.18, 0.48))
-    zs = np.linspace(0.0, 10.0, 11)
-    tpls, samples = _templates(geo, zs, n_chord=8)
-    walls = list(zip([float(z) for z in zs], tpls, samples))
-    faces, kinds = [], []
-    for s0, s1, t0, t1 in zip(samples, samples[1:], tpls, tpls[1:]):
-        for name, face, _c in loft_mapped_strips(s0, s1, t0, t1):
-            faces.append(face)
-            kinds.append(name)
-    face_arr = np.stack([as_quad(f) for f in faces]) if faces else np.zeros((0, 4, 3))
-    roles = np.asarray(kinds, dtype="U64")
-    metrics = span_metrics(walls, face_arr, roles, geo=geo)
-    assert metrics["n_coverage_holes"] == 0
-    assert metrics["max_wrap_frac"] < 0.05
-    assert metrics["max_te_oml"] < 0.08
-    assert metrics["max_te_chatter"] < 0.05
-    assert metrics["n_web_clusters"] == 2
-    assert metrics["z_tip"] == pytest.approx(10.0)
 
 
 def _09_stations():
@@ -942,30 +669,6 @@ def test_09_pa_4d_loft_tracks_pitch_offset_not_catalogue():
     assert "web_3" in samples[0]
 
 
-@pytest.mark.filterwarnings("ignore:.*goes in 0.9.12:DeprecationWarning")  # strip machinery, goes in 0.9.12 (#236)
-def test_09_pa_4d_web3_onset_and_drop_are_skin_ruled():
-    geo = _09_geo("4D-F-PA-10R")
-    zs = np.linspace(0.0, 12.0, 41)
-    live = [3 not in geo.section_at(float(z)).dropped_web_indices for z in zs]
-    assert any(live) and not live[0]
-    i_on = next(i for i, v in enumerate(live) if v)
-    tpls, samples = _templates(geo, [zs[i_on - 1], zs[i_on]], n_chord=8)
-    faces = loft_mapped_strips(samples[0], samples[1], tpls[0], tpls[1])
-    names = {n for n, _f, _c in faces}
-    assert any(n.startswith("bay_pr") or n.startswith("te") for n in names)
-    ruled = [f for n, f, _c in faces if n.startswith("bay_pr") or n in ("te", "te_pr")]
-    assert ruled
-    _assert_all_quad_and_shared(faces, samples)
-    live0 = [0 not in geo.section_at(float(z)).dropped_web_indices for z in zs]
-    assert live0[0] and not live0[-1]
-    i_off = next(i for i in range(1, len(live0)) if not live0[i])
-    tpls, samples = _templates(geo, [zs[i_off - 1], zs[i_off]], n_chord=8)
-    faces = loft_mapped_strips(samples[0], samples[1], tpls[0], tpls[1])
-    te = [f for n, f, _c in faces if n in ("te_pr", "te") or n.startswith("bay_pr")]
-    assert te
-    _assert_all_quad_and_shared(faces, samples)
-
-
 def _assert_all_quad_and_shared(faces, samples):
     """A web onset or drop band is all quads and uses every skin node of both stations."""
     assert all(len(f) == 4 for _n, f, _c in faces)
@@ -974,18 +677,6 @@ def _assert_all_quad_and_shared(faces, samples):
         skin = {tuple(np.round(p, 9)) for name, pts in smp.items() if not name.startswith("web")
                 for p in np.asarray(pts, float)}
         assert skin <= used
-
-
-@pytest.mark.filterwarnings("ignore:.*goes in 0.9.12:DeprecationWarning")  # strip machinery, goes in 0.9.12 (#236)
-def test_09_pa_4d_pressure_skin_covers_web_events():
-    geo = _09_geo("4D-F-PA-10R")
-    zs = np.linspace(0.0, 12.0, 41)
-    tpls, samples = _templates(geo, zs, n_chord=8)
-    for s0, s1, t0, t1 in zip(samples, samples[1:], tpls, tpls[1:]):
-        got = {n for n, _f, _c in loft_mapped_strips(s0, s1, t0, t1)}
-        pr1 = {b.name for b in t1.loop if b.side == "pressure" and not b.wrap and b.name in s1}
-        assert pr1 <= got, (float(t0.z), float(t1.z), sorted(pr1 - got),
-                            t0.signature[1], t1.signature[1])
 
 
 def test_09_pa_loft_keeps_surviving_web_index():
@@ -1016,29 +707,6 @@ def test_09_le_loft_tracks_web_indices():
                 assert label not in names, (z, names, cut.dropped_web_indices)
             else:
                 assert label in names, (z, names, cut.dropped_web_indices)
-
-
-def test_transition_quads_keep_both_stations_and_drop_nonfinite():
-    from implicit_geometry_kernel.blade.topology.map_loft import _finite_loft_face, _transition_quads
-
-    pa = np.column_stack([np.linspace(0.0, 1.0, 3), np.zeros(3), np.zeros(3)])
-    pb = np.column_stack([np.linspace(0.0, 1.0, 9), np.zeros(9), np.ones(9)])
-    faces = _transition_quads("te_pr", pa, pb)
-    assert faces
-    assert all(len(face) == 4 for _n, face, _c in faces)
-    assert all(_finite_loft_face(face) for _n, face, _c in faces)
-    used = {tuple(p) for _n, face, _c in faces for p in face}
-    # both stations keep their own nodes: no resampling, no hanging node
-    assert {tuple(p) for p in pa} <= used and {tuple(p) for p in pb} <= used
-    on_station = {p for p in used if p[2] in (0.0, 1.0)}
-    assert on_station == {tuple(p) for p in pa} | {tuple(p) for p in pb}
-    area = sum(0.5 * np.linalg.norm(np.cross(f[2] - f[0], f[3] - f[1])) for _n, f, _c in faces)
-    assert area == pytest.approx(1.0)
-    with pytest.raises(ValueError, match="even number"):
-        _transition_quads("te_pr", pa[:2], pb)
-    nan_face = np.array([[np.nan, 0.0, 0.0], [1.0, 0.0, 0.0], [1.0, 1.0, 0.0], [0.0, 1.0, 0.0]])
-    assert not _finite_loft_face(nan_face)
-    assert not _finite_loft_face(np.zeros((4, 3)))
 
 
 @pytest.mark.parametrize("key", [
@@ -1092,50 +760,6 @@ def test_rib_patches_zero_webs_one_ring():
         tpls[0], samples[0], TransverseMember("rib_x", 6.0, 0.01))
     assert len(rings) == 1
     assert rings[0][0] == "rib_x"
-
-
-@pytest.mark.parametrize("key", ["2D-F-LC-0R", "4D-F-PA-10R"])
-@pytest.mark.filterwarnings("ignore:.*goes in 0.9.12:DeprecationWarning")  # strip machinery, goes in 0.9.12 (#236)
-def test_09_mapped_loft_faces_are_finite_and_bounded(key):
-    geo = _09_geo(key)
-    zs = (0.0, 1.0, 5.0, 12.0)
-    tpls, samples = _templates(geo, zs, n_chord=12)
-    bound = 1.0e3
-    n_faces = 0
-    for s0, s1, t0, t1 in zip(samples, samples[1:], tpls, tpls[1:]):
-        for name, face, _c in loft_mapped_strips(s0, s1, t0, t1):
-            n_faces += 1
-            arr = np.asarray(face, float)
-            z0, z1 = float(t0.z), float(t1.z)
-            assert arr.ndim == 2 and arr.shape[1] == 3 and len(arr) >= 3, (name, z0, z1, arr.shape)
-            assert np.all(np.isfinite(arr)), (name, z0, z1)
-            extent = float(np.max(np.abs(arr)))
-            assert extent <= bound, (name, z0, z1, extent)
-    assert n_faces > 0
-
-
-@pytest.mark.filterwarnings("ignore:.*goes in 0.9.12:DeprecationWarning")  # strip machinery, goes in 0.9.12 (#236)
-def test_09_te_chatter_and_tip_span():
-    import sys
-    from pathlib import Path
-
-    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "examples"))
-    from _shared.debug_mesh import as_quad, span_metrics
-
-    geo = _09_geo("2D-F-LC-0R")
-    zs = np.linspace(0.0, 12.0, 41)
-    tpls, samples = _templates(geo, zs, n_chord=12)
-    walls = list(zip([float(z) for z in zs], tpls, samples))
-    faces, kinds = [], []
-    for s0, s1, t0, t1 in zip(samples, samples[1:], tpls, tpls[1:]):
-        for name, face, _c in loft_mapped_strips(s0, s1, t0, t1):
-            faces.append(face)
-            kinds.append(name)
-    face_arr = np.stack([as_quad(f) for f in faces]) if faces else np.zeros((0, 4, 3))
-    metrics = span_metrics(walls, face_arr, np.asarray(kinds, dtype="U64"), geo=geo)
-    assert metrics["n_coverage_holes"] == 0
-    assert metrics["max_te_chatter"] < 0.05
-    assert metrics["z_tip"] == pytest.approx(12.0)
 
 
 def test_09_3df_le_tip_anchors_one_web():

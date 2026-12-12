@@ -88,7 +88,6 @@ py:func	implicit_geometry_kernel.sdf.solve.intersect_fields
 py:func	rotated_naca_grid_to_section_plot_axes
 py:func	sample_thickness
 py:func	sections.from_layout.multicell_from_section_layout
-py:func	tip_closure_polygons
 py:meth	Airfoil.contour_points
 py:meth	BladeGeometry.from_section
 py:meth	_eval

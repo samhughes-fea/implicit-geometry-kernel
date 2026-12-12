@@ -30,6 +30,7 @@ from implicit_geometry_kernel.blade.stations import Stringer, TipClosure, Transv
 
 if TYPE_CHECKING:
     from implicit_geometry_kernel.blade.shell_graph import MidSurface, ShellGraph
+    from implicit_geometry_kernel.blade.solid_regions import SolidRegion
     from implicit_geometry_kernel.section.midlines.host import SectionMidlineHost
 
 
@@ -183,6 +184,15 @@ class SectionCut:
             graph = _shell_graph(self, include_solids=include_solids)
             cache[key] = graph
         return graph
+
+    def solid_regions(self) -> tuple["SolidRegion", ...]:
+        """The exact solid of this cut as regions keyed by shell-graph partition (decisions 0032, 0040).
+
+        See :func:`~implicit_geometry_kernel.blade.solid_regions`.
+        """
+        from implicit_geometry_kernel.blade.solid_regions import solid_regions as _solid_regions
+
+        return _solid_regions(self)
 
     def key_points(self) -> dict[str, np.ndarray]:
         """LE, TE, cap-edge vertices and web feet at this station."""

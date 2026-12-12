@@ -3,14 +3,20 @@
 At every station the trailing edge is treated by exactly one region kind (a closure
 on an aft-facing face, a bond behind the point where the stacks meet, or neither on a
 sharp edge treated by the pinch), and that region joins the skin loop where the two
-trailing-edge skins end, with no gap. The tiling of the section plane by these regions
-is checked once the solid regions exist (plan L10).
+trailing-edge skins end, with no gap. The cut's solid regions (``SectionCut.solid_regions``,
+plan L10) tile the section's material: no two overlap, together they are all of it,
+and the trailing-edge treatment is a region of its own that meets both trailing-edge skins.
 """
+
+import itertools
 
 import numpy as np
 import pytest
 
 from implicit_geometry_kernel import Airfoil, BladeGeometry, Station
+from implicit_geometry_kernel.section.boundary import OPS, unary_union
+from implicit_geometry_kernel.section.boundary.cores import emit_constructive_polygons
+from implicit_geometry_kernel.section.boundary.labels import is_residual_label
 
 CLOSURE, BOND = "trailing_edge_closure", "trailing_edge_bond"
 SKINS = ("skin_suction_surface:trailing_edge", "skin_pressure_surface:trailing_edge")
@@ -60,3 +66,26 @@ def test_the_treatment_joins_the_loop_where_the_trailing_edge_skins_end(geo, z):
         start = np.asarray(runs[BOND].points)[0, :2]
         for e in ends:
             assert float(np.min(np.linalg.norm(e[[0, -1]] - start, axis=1))) <= 1e-12 * scale
+
+
+@pytest.mark.parametrize("z", ZS[::4])
+def test_the_solid_regions_tile_the_section_and_hold_the_treatment(geo, z):
+    cut = geo.section_at(z)
+    regions = cut.solid_regions()
+    by_name = {r.name: r for r in regions}
+    assert len(by_name) == len(regions)
+    chord_area = cut.chord ** 2
+    for a, b in itertools.combinations(regions, 2):
+        overlap = float(getattr(OPS.intersection(a.polygon, b.polygon), "area", 0.0))
+        assert overlap <= 1e-12 * chord_area, (a.name, b.name, overlap)
+    material = unary_union([v for k, v in emit_constructive_polygons(cut.host).items() if not is_residual_label(k)])
+    assert sum(r.area for r in regions) == pytest.approx(float(material.area) / cut.scale ** 2, rel=1e-9)
+    graph_runs = set(_runs(cut.shell_graph()))
+    for kind in (CLOSURE, BOND):
+        if kind in graph_runs:
+            region = by_name[kind]
+            assert region.area > 0.0
+            for skin in SKINS:
+                assert OPS.distance(region.polygon, by_name[skin].polygon) <= 1e-12 * cut.chord
+    for r in regions:
+        assert r.polygon.is_valid and r.layers  # layer keys, never a laminate

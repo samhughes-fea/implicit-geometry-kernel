@@ -166,6 +166,15 @@ class ShellMesh:
     side: tuple[str, ...] = ()
     """The skin side of each element, ``suction_surface`` or ``pressure_surface`` on
     the skin and ``""`` on webs, ribs and the tip closure. Empty from the ruled-strip mesher."""
+    node_host: tuple[str, ...] = ()
+    """Per node, the host its parameters live on (decision 0038). That is ``"loop"`` for a
+    node on the skin loop, the web's name for a node on a web only, and ``""`` for an
+    interior rib or tip node. Filled by :func:`~implicit_geometry_kernel.mesh.shell_mesh`."""
+    node_arc: np.ndarray = field(default_factory=lambda: np.empty(0))
+    """Per node, its arc position in metres on ``node_host`` at its station. That is the loop
+    coordinate of ``ShellGraph.arc_intervals`` (decision 0037) or the distance along
+    the web; NaN for an interior node. With the node's ``z`` this is the parameter
+    point the node is the geometry at."""
 
     @property
     def quads(self) -> tuple[int, ...]:

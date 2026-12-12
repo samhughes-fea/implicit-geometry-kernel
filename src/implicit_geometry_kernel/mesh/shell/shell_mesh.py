@@ -84,6 +84,12 @@ def shell_mesh(geo, *, h: float, zs: Sequence[float] | None = None,
     built = partition_mesh(geo, h=float(h), zs=zs, sub_partitions=sub_partitions, polygon_size=polygon_size,
                            junction_refine=junction_refine, section_curve=section_curve,
                            section_rtol=section_rtol, section_sampling=section_sampling)
+    from dataclasses import replace
+
+    from implicit_geometry_kernel.mesh.shell.fields import node_parameters
+
+    host, arc = node_parameters(built, geo)
+    built = replace(built, node_host=host, node_arc=arc)
     if strict:
         from implicit_geometry_kernel.mesh.shell.invariants import assert_shell_mesh
 

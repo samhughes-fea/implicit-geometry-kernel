@@ -45,11 +45,20 @@ from implicit_geometry_kernel.blade.shell_graph import (
     shell_graph,
     shell_strips_from_graph,
     topology_diff,
+    topology_events,
+    topology_signature,
 )
 from implicit_geometry_kernel.blade.digest import geometry_digest
 from implicit_geometry_kernel.blade.joints import JointAngles, joint_angles, joint_issues
 from implicit_geometry_kernel.blade.foot_bands import FOOT_KINDS, foot_sub_partitions
-from implicit_geometry_kernel.blade.field import BladeField, FieldEvent, FieldLocation, FieldReport, RunCurve
+from implicit_geometry_kernel.blade.field import (
+    BladeField,
+    FieldDerivative,
+    FieldEvent,
+    FieldLocation,
+    FieldReport,
+    RunCurve,
+)
 from implicit_geometry_kernel.blade.probe import (
     SECTION_JET_VERSION,
     JetCell,
@@ -181,6 +190,7 @@ __all__ = [
     "point_layers",
     "BladeField",
     "FieldEvent",
+    "FieldDerivative",
     "FieldLocation",
     "FieldReport",
     "RunCurve",
@@ -260,6 +270,8 @@ __all__ = [
     "shell_graph",
     "shell_strips_from_graph",
     "topology_diff",
+    "topology_events",
+    "topology_signature",
     "cap_chord_windows_from_windio_structure",
     "cap_window_table_from_windio_structure",
     "nd_arc_to_chord_frac",

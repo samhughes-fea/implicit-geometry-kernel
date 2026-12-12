@@ -115,6 +115,10 @@ def probe(mesh: Any, z: float | None = None, *, origin: ArrayLike | None = None,
     An element is cut when its nodes lie on both sides of the plane or the plane passes
     through one of its edges; an element that only touches the plane at its lower edge
     is left to the element below it, so a station is cut once.
+
+    A :class:`~implicit_geometry_kernel.mesh.QuadraticShellMesh` is cut through its
+    corner mesh (``mesh.linear``, whose node ids it keeps): segment ends lie on the
+    straight corner edges, and the mid-side node of a cut edge is ``mesh.mid_edge``'s.
     """
     if (z is None) == (origin is None):
         raise ValueError("give z, or origin and normal")
@@ -125,6 +129,7 @@ def probe(mesh: Any, z: float | None = None, *, origin: ArrayLike | None = None,
         o = np.asarray(origin, float).reshape(3)
         nv = np.asarray(normal if normal is not None else (0.0, 0.0, 1.0), float).reshape(3)
         nv = nv / np.linalg.norm(nv)
+    mesh = getattr(mesh, "linear", mesh)  # a quadratic mesh: its corners
     X = np.asarray(mesh.nodes, float)
     scale = max(1.0, float(np.abs(X).max()))
     tol = DEFAULT_TOLERANCES.coincident_at(scale)

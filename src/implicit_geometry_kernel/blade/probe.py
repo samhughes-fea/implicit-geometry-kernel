@@ -36,7 +36,7 @@ jet the same way; ``SECTION_JET_VERSION`` names the protocol.
 from __future__ import annotations
 
 from dataclasses import dataclass, field, replace
-from typing import Any, Callable, Sequence, Tuple
+from typing import Any, Callable, ClassVar, Sequence, Tuple
 
 import numpy as np
 
@@ -78,10 +78,19 @@ class JetPlacement:
     """Where the section sits: on the axis at ``s`` with its frame (decisions 0035, 0044).
 
     ``frame`` rows are ``d1`` (chord direction, measured twist), ``d2`` and ``d3`` (the
-    axis tangent), in B. ``kappa`` is the Darboux vector in that frame per metre of arc.
-    ``basis`` rows are the plane's coordinate axes and its normal, ``origin`` the point
-    plane coordinates are measured from (see :meth:`SectionJet.to_blade`).
+    axis tangent), in the kernel's Cartesian order ``xyz``: they are the axis section
+    frame D. ``kappa`` is the Darboux vector in D per metre of arc, so
+    ``frames.typed_field(placement, "kappa").to("B")`` reads it in B (``FIELD_FRAMES``,
+    plan CR14). ``basis`` rows are the plane's coordinate axes and its normal, in
+    ``xyz``; ``origin`` the point plane coordinates are measured from (see
+    :meth:`SectionJet.to_blade`).
     """
+
+    FIELD_FRAMES: ClassVar[dict] = {
+        "point": ("xyz", "point"), "frame": ("xyz", "vector"), "kappa": ("D", "pseudo"),
+        "origin": ("xyz", "point"), "basis": ("xyz", "vector"),
+    }
+    FIELD_ATLAS: ClassVar[dict] = {"D": "frame"}
 
     s: float
     z: float

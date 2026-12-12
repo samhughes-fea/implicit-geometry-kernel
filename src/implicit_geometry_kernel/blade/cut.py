@@ -22,7 +22,7 @@ Graph types and builders live in :mod:`implicit_geometry_kernel.blade.shell_grap
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Dict, Optional, Tuple
+from typing import TYPE_CHECKING, ClassVar, Dict, Optional, Tuple
 
 import numpy as np
 
@@ -35,7 +35,7 @@ if TYPE_CHECKING:
 
 @dataclass(frozen=True)
 class SectionWall:
-    """One wall midline of a cut section, in the blade frame.
+    """One wall midline of a cut section, in the kernel's Cartesian order ``xyz`` (B in swapped order, R1.11).
 
     ``kind`` is ``"skin"``, ``"web"`` or ``"cap"``. ``label`` is the section
     geometry's region label (``"skin_suction_surface:bay_0"``, ``"shear_web_1"``,
@@ -43,6 +43,8 @@ class SectionWall:
     ``bonds`` maps each host skin label to the (cap vertex, skin vertex) pairs that
     face each other across the bond, as index arrays into the two midlines.
     """
+
+    FIELD_FRAMES: ClassVar[dict] = {"points": ("xyz", "point"), "bonds": (None, "scalar")}
 
     label: str
     kind: str
@@ -74,6 +76,8 @@ class SectionWall:
 class CellPolygon:
     """A closed cell of the section: its wall-midline polygon and the walls around it."""
 
+    FIELD_FRAMES: ClassVar[dict] = {"points": ("xyz", "point")}
+
     id: int
     points: np.ndarray  # (n, 3), first point repeated at the end
     area: float
@@ -89,7 +93,13 @@ class SectionCut:
     station slice is ``station_webs`` (W) and ``station_family`` (X). Those two
     are not a new catalogue token. ``tip_closure`` is set on the tip station's cut
     only, with its thickness resolved.
+
+    Every coordinate of a cut is in the kernel's Cartesian order (``FRAME``,
+    ``"xyz"``; R1.11, decision 0025): read its vectors in B through
+    ``frames.TypedVectors(..., "xyz", kind).to("B")``.
     """
+
+    FRAME: ClassVar[str] = "xyz"
 
     z: float
     chord: float

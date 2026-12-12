@@ -30,7 +30,7 @@ from __future__ import annotations
 
 import time
 from dataclasses import dataclass
-from typing import Any, Sequence
+from typing import Any, ClassVar, Sequence
 
 import numpy as np
 
@@ -39,7 +39,7 @@ from implicit_geometry_kernel.blade.skeleton import run_t
 from implicit_geometry_kernel.structure.laws import pchip_slopes
 from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES, Tolerances
 
-__all__ = ["BladeField", "FieldEvent", "FieldLocation", "FieldReport", "RunCurve"]
+__all__ = ["BladeField", "FieldDerivative", "FieldEvent", "FieldLocation", "FieldReport", "RunCurve"]
 
 
 def _spline_eval_vec(t: np.ndarray, y: np.ndarray, m: np.ndarray, tq: np.ndarray) -> np.ndarray:
@@ -72,7 +72,12 @@ def spline_derivatives(t: np.ndarray, y: np.ndarray, tq: np.ndarray) -> tuple[np
 
 @dataclass(frozen=True)
 class RunCurve:
-    """One run of the shell graph at one station: its points and their arc parameter ``t``."""
+    """One run of the shell graph at one station: its points and their arc parameter ``t``.
+
+    ``points`` are in-plane components in ``xyz`` (``FIELD_FRAMES``, plan CR14).
+    """
+
+    FIELD_FRAMES: ClassVar[dict] = {"points": ("xyz", "point"), "t": (None, "parametric")}
 
     name: str
     z: float
@@ -465,6 +470,42 @@ class BladeField:
         s = axis.arc_length(out[:, 1])
         return FieldLocation(tuple(out_run), out[:, 0], out[:, 1], np.asarray(s, float), feet, out[:, 2], normals)
 
+    def reference_frame(self, name: str, t: Any, z: float) -> np.ndarray:
+        """The ply-angle reference frame of run ``name`` at ``(t, z)`` (decision 0046, plan CR16).
+
+        Returns ``(n, 3, 3)`` with rows ``e1``, ``e2``, ``e3``: ``e3`` is the field's unit
+        normal ``x_t × x_z`` (as :meth:`locate` measures ``n``), ``e1`` the reference
+        axis tangent ``d3`` at ``z`` projected onto the tangent plane (decision 0044, the
+        same ``e1`` as the mesh's laminate frame E), and ``e2 = e3 × e1``. Where ``d3``
+        is within ``Tolerances.solve`` of the normal the frame is undefined and raises.
+        """
+        from implicit_geometry_kernel.blade.reference_axis import reference_axis
+
+        tq = np.atleast_1d(np.asarray(t, float))
+        d3 = np.asarray(reference_axis(self.geo).tangent(float(z)), float).reshape(3)
+        out = np.zeros((tq.size, 3, 3))
+        for i, ti in enumerate(tq):
+            _, xt, xz = self._tangents(name, float(ti), float(z))
+            e3 = np.cross(xt, xz)
+            e3 = e3 / float(np.linalg.norm(e3))
+            p = d3 - (d3 @ e3) * e3
+            size = float(np.linalg.norm(p))
+            if size <= self.tolerances.solve:
+                raise ValueError(f"the axis tangent is normal to run {name!r} at t={ti:g}, z={z:g}: no ply-angle reference")
+            e1 = p / size
+            out[i] = (e1, np.cross(e3, e1), e3)
+        return out
+
+    def fibre_direction(self, name: str, t: Any, z: float, angle: Any) -> np.ndarray:
+        """Unit fibre directions ``(n, 3)`` at ``angle`` radians from ``e1`` about ``e3`` (decision 0046).
+
+        The angle is the plybook's rule (a rule type on ``LayerExtent``): the kernel has
+        no default angle, so ``angle`` is required, one value or one per ``t``.
+        """
+        frame = self.reference_frame(name, t, z)
+        a = np.broadcast_to(np.asarray(angle, float), (frame.shape[0],))
+        return np.cos(a)[:, None] * frame[:, 0] + np.sin(a)[:, None] * frame[:, 1]
+
     def gap(self, z: float) -> tuple[float, str]:
         """The largest gap between the field and the builder at ``z`` over all runs, and its run."""
         z = float(z)
@@ -493,3 +534,69 @@ class BladeField:
             if a == z0 and b == z1:
                 return g
         return self._bay_gap(z0, z1)[0]
+
+    # -- design derivatives (decision 0045) ----------------------------------
+
+    def derivative(self, parameter: str, *, step: float | None = None) -> "FieldDerivative":
+        """The field's derivative with respect to a named blade parameter (decision 0045, plan CR15).
+
+        ``parameter`` is a name from ``blade.available_parameters``. The two neighbouring
+        blades ``p ± step`` are cut at this field's own stations (no refinement), so the
+        derivative is the field's own, with its topology frozen; a parameter that changes
+        the topology is refused. ``step`` defaults to ``Tolerances.gap · max(|p|, 1)``.
+        """
+        return FieldDerivative(self, parameter, step)
+
+
+class FieldDerivative:
+    """``dX/dp`` of a blade field for one named parameter (decision 0045). See :meth:`BladeField.derivative`.
+
+    Every image of the field takes its derivative from this one object: points of runs
+    (:meth:`point`), mesh nodes through their run parameters, and a section jet
+    (:meth:`jet`, the derivative of its points and thin-wall integrals).
+    """
+
+    def __init__(self, base: BladeField, parameter: str, step: float | None = None) -> None:
+        from implicit_geometry_kernel.blade.parameters import parameter_value, with_parameter
+
+        self.base, self.parameter = base, str(parameter)
+        p0 = float(parameter_value(base.geo, parameter))
+        self.step = float(step) if step is not None else DEFAULT_TOLERANCES.gap * max(abs(p0), 1.0)
+        self.value = p0
+        fields = []
+        for sign in (1.0, -1.0):
+            geo = with_parameter(base.geo, parameter, p0 + sign * self.step)
+            f = BladeField(geo, base.stations, tolerances=base.tolerances, refine=False)
+            for z in base.stations:
+                if set(f._curves[z]) != set(base._curves[z]):
+                    raise ValueError(f"changing {parameter!r} by {self.step:g} changes the runs at z = {z:g}; "
+                                     "a design derivative needs one topology")
+            fields.append(f)
+        self.plus, self.minus = fields
+
+    def point(self, name: str, t: Any, z: float) -> np.ndarray:
+        """``(n, 3)`` ``dX/dp`` of run ``name`` at ``(t, z)`` (the ``z`` part is zero)."""
+        return (self.plus.point(name, t, z) - self.minus.point(name, t, z)) / (2.0 * self.step)
+
+    def jet(self, s: float) -> dict[str, Any]:
+        """Derivatives of the section jet at ``s``: its mid-surface points and thin-wall integrals.
+
+        ``points`` is ``None`` when the two neighbouring jets have different vertex counts
+        (a wall gauge moves where the builder inserts vertices); the integrals are always given.
+        """
+        from implicit_geometry_kernel.blade.probe import probe
+
+        a, b = probe(self.plus, s), probe(self.minus, s)
+        ia, ib = a.integrals(), b.integrals()
+        h2 = 2.0 * self.step
+        pa, pb = np.asarray(a.mid_surface().points), np.asarray(b.mid_surface().points)
+        return {
+            # None where the builder places a different number of vertices either side
+            "points": (pa - pb) / h2 if pa.shape == pb.shape else None,
+            "area": (ia.area - ib.area) / h2,
+            "centroid": tuple((x - y) / h2 for x, y in zip(ia.centroid, ib.centroid)),
+            "ixx": (ia.ixx - ib.ixx) / h2,
+            "iyy": (ia.iyy - ib.iyy) / h2,
+            "ixy": (ia.ixy - ib.ixy) / h2,
+        }
+

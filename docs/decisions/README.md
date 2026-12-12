@@ -50,3 +50,5 @@ new record that supersedes it; do not edit history.
 | [0042](0042-section-regions-tile-the-section.md) | section regions tile the section; the two property methods (Green's theorem on boundaries, area integration on the SDF) read the same regions and agree | 2026-12-12 |
 | [0043](0043-members-are-records.md) | members are records in (s, a); both doors compile to them, and layout family letters only name presets | 2026-12-12 |
 | [0044](0044-span-position-is-s.md) | past the door the span position is the axis arc length s; z is an input format | 2026-12-12 |
+| [0045](0045-design-derivatives-of-the-field.md) | Proposed: design derivatives are derivatives of the one blade field | 2026-12-12 |
+| [0046](0046-ply-angle-reference-field.md) | Proposed: ply angles are measured from one reference field, the projected axis tangent | 2026-12-12 |

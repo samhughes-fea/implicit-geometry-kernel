@@ -6,6 +6,7 @@ Kept apart from the meshers so that each mesher (``shell_mesh``,
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from typing import ClassVar
 
 import numpy as np
 
@@ -94,7 +95,17 @@ class ShellMesh:
     rule on that order) point out of the section on the skin, towards the
     trailing edge on webs, and along +z on ribs and the tip closure; a cap
     stack's mid-plane lies ``eccentricity`` inside the skin, along -normal.
+
+    ``nodes`` are in the kernel's Cartesian order (``FRAME``, ``"xyz"``; R1.11,
+    decision 0025), B in swapped order (``FIELD_FRAMES``, plan CR14).
     """
+
+    FRAME: ClassVar[str] = "xyz"
+    FIELD_FRAMES: ClassVar[dict] = {
+        "nodes": ("xyz", "point"), "thickness": (None, "scalar"), "eccentricity": (None, "scalar"),
+        "element_quality": (None, "scalar"), "section_distance": (None, "scalar"),
+        "edges": (None, "scalar"), "corners": (None, "scalar"), "node_arc": (None, "scalar"),
+    }
 
     nodes: np.ndarray
     elements: tuple[tuple[int, ...], ...]

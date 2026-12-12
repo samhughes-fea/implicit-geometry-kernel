@@ -159,7 +159,7 @@ checks in `tests/canonical/` (#283). Issue #282. Implementation order: CR1, CR2,
 | CR2 | Position through the wall `X(s, t, n)`; layers are `n` intervals; eccentricity derived (0036) | Done: `mesh.layer_intervals`, `CutLayerAssignment.intervals`, per-point `blade.point_layers` |
 | CR3 | One arc length in metres around the section; `t`, insets and windIO arcs derived (0037) | Done: `ShellGraph.arc_intervals()` |
 | CR4 | Mesh nodes carry (partition, station, arc position) (0038) | Done: `ShellMesh.node_host`, `node_arc`, `mesh.node_parameters` |
-| CR5 | Topology signature as a step function of span; events with positions (0039) | Accepted; checks pass. Code: event positions; with F6 |
+| CR5 | Topology signature as a step function of span; events with positions (0039) | Done: `blade.topology_signature`, `blade.topology_events` (events carry `z`, runs only); drop keys from `structure.drop_stations(..., keys=True)` |
 | CR6 | Trailing-edge regions tile their zone (0040) | Accepted; join checks pass. Area tiling with L10 `solid_regions()` |
 
 #### Section probe and one blade field (CR7 to CR18, proposed decisions 0041 to 0046, 2026-12-12)
@@ -168,7 +168,7 @@ From the generalisation-gap audit after 0035 to 0040 (gaps G1 to G16 in the audi
 section is a probe of one blade field `X(s, a, n)`; the maintainer chose on 2026-12-12
 that the field is refined to a tolerance on every line between stations (0041 option B).
 Decisions 0041 to 0044 accepted by the maintainer on 2026-12-12; closure checks in `tests/canonical/` are strict `xfail` until
-their row lands. Starts after the CR rows above (CR3, CR4, CR5, the SG-044 fix; CR6 waits
+their row lands. Starts after the CR rows above (CR3, CR4, CR5, the SG-044 fix, done; CR6 waits
 on SG-045).
 
 **How this block is run.**
@@ -200,10 +200,10 @@ on SG-045).
 | CR11 | Mesh probe for shell-fem post-processing, replacing the node search by distance from `z_station`; L10 `solid_regions()` and a 3D signed distance of the blade from the field (0041, 0042) | 0.9.14 | Mesh probe done: `mesh.probe(mesh, z)` or `probe(mesh, origin=, normal=)` returns `MeshSection` (`MeshSegment` per crossed skin or web element: element id, partition, laminate data, the edge and weight of each end, `interpolate(nodal)`); at a mesh station it is the station nodes exactly, a station is cut once. Still to do: `solid_regions()` (waits on 0042, SG-044/045), the 3D signed distance (with CR13's inverse map) |
 | CR12 | Consumers: ASM `from_section_jet(jet, laminate_for)`; shell-fem mesh probe, no label-to-kind laminate fallback; 1d-fem stations from `s` and initial curvature from the jet; absorbs C3 (normal cuts become the `plane` argument) | 0.9.15 | To do; consumer regression gate |
 | CR13 | Inverse map of the whole field: a 3D point gives (partition, `s`, `a`, `n`) and its distance, choosing the partition itself (today `PartitionPatch.closest` and `SmoothCurve.closest` invert one patch or curve). For load mapping, sensors, mesh-to-mesh transfer, deformed or scanned shape comparison (0041) | 0.9.15 | Done: `BladeField.locate(points)` returns `FieldLocation` (run, `t`, `z`, `s`, foot, signed `n` along `x_t × x_z`, normal), Gauss-Newton on `(t, z)` per candidate run, nearest wins. Check: round trip of random `(run, t, z, n)` to 1e-7 in parameters and 1e-9 m in `n`. Arc length `a` follows from the jet's runs |
-| CR14 | Typed tensors and one frame vocabulary: every returned vector or tensor carries its frame tag, kind (vector or pseudo-vector, 0025) and, for symmetric 2-tensors, Voigt order and shear factor; R1, `FrameTag` and the frame table agree after 0035 | any | To do; check: round trips through every frame pair |
-| D45-46 | Decisions 0045 (design derivatives of the field) and 0046 (reference direction field for ply angles) | 0.9.15 | To write |
-| CR15 | Design derivatives of the field: `dX/dp` for the named blade parameters (`blade.parameters`), chained to mesh nodes, the jet and section properties; tolerance covariance then follows from the same Jacobian for the mesh and the jet alike (extends W6) (0045) | 0.9.16 | To do, after CR9; check: chained derivatives equal finite differences |
-| CR16 | Reference direction field for ply angles: one surface vector field (the projected axis tangent of 0044) carried by parallel transport from the fundamental forms, so plybook's angle 0 means the same on the leading edge, the root cylinder and the webs; W7 paths start from it; angles stay plybook's (0046) | 0.9.16 | To do, after 0044 |
+| CR14 | Typed tensors and one frame vocabulary: every returned vector or tensor carries its frame tag, kind (vector or pseudo-vector, 0025) and, for symmetric 2-tensors, Voigt order and shear factor; R1, `FrameTag` and the frame table agree after 0035 | any | Done (#295, #298): `frames.TypedVectors`, `TypedTensors`, `VoigtVectors`, `FrameAtlas`, `typed_field`; tags `D` and `xyz`; outputs declare `FIELD_FRAMES`; R1.30 to R1.33; check `tests/canonical/test_typed_tensors.py` (round trips through all 49 frame pairs). The suite's frame table is updated in its own record |
+| D45-46 | Decisions 0045 (design derivatives of the field) and 0046 (reference direction field for ply angles) | 0.9.15 | 0045 (#305) and 0046 (#305) written, Proposed |
+| CR15 | Design derivatives of the field: `dX/dp` for the named blade parameters (`blade.parameters`), chained to mesh nodes, the jet and section properties; tolerance covariance then follows from the same Jacobian for the mesh and the jet alike (extends W6) (0045) | 0.9.16 | Done (#305): `BladeField.derivative` gives points and jet integrals; covariance from the same Jacobian to follow |
+| CR16 | Reference direction field for ply angles: one surface vector field (the projected axis tangent of 0044) carried by parallel transport from the fundamental forms, so plybook's angle 0 means the same on the leading edge, the root cylinder and the webs; W7 paths start from it; angles stay plybook's (0046) | 0.9.16 | Done (#305): `BladeField.reference_frame` and `fibre_direction` (angle required); 0046 chooses projection over parallel transport (path independent, equals E's e1); webs and W7 paths read it |
 | CR17 | Removals: the builder path of `section_at`, `cut_layer_assignment`, taper differencing and the other names CR9 to CR12 deprecate | 0.9.16 | To do |
 
 **Section properties, stated plainly (0042).** There are two integration methods.

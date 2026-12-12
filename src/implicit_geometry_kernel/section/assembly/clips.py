@@ -65,7 +65,7 @@ def _parallel_web_strip_clip(nx, ny, c_a, c_b):
 
 
 def _parallel_web_half_lt(nx, ny, c_bound):
-    """Interior: n·p < c_bound (e.g. fore of first flapwise web)."""
+    """Interior: n·p < c_bound (aft of the last flapwise web: n points to the LE)."""
     nx = float(nx)
     ny = float(ny)
     c = float(c_bound)
@@ -80,7 +80,7 @@ def _parallel_web_half_lt(nx, ny, c_bound):
 
 
 def _parallel_web_half_gt(nx, ny, c_bound):
-    """Interior: n·p > c_bound (e.g. aft of last flapwise web)."""
+    """Interior: n·p > c_bound (fore of the first flapwise web: n points to the LE)."""
     nx = float(nx)
     ny = float(ny)
     c = float(c_bound)

@@ -49,7 +49,7 @@ from implicit_geometry_kernel.structure.subpartition import (
     check_sub_partitions,
     resolve_t_range,
 )
-from implicit_geometry_kernel.structure.layer_extent import MESH_LINES, LayerExtent, check_layer_extents, drop_stations
+from implicit_geometry_kernel.structure.layer_extent import MESH_LINES, DropStation, LayerExtent, check_layer_extents, drop_stations
 
 __all__ = [
     "BranchContribution", "BranchField", "BuildContext", "BuilderRegistry", "ConstantLaw", "CubicSplineLaw", "GridThickness",
@@ -57,5 +57,5 @@ __all__ = [
     "Structure", "StructureAssembler", "StructureError", "SumLaw", "TableLaw", "ThicknessField",
     "ThicknessLaw", "TransverseContribution", "UnderSampledSpanLaw", "WallContribution", "WallThickness", "as_law",
     "assemble", "check_pchip_sampling", "SUB_PARTITION_KINDS", "Inset", "SubPartition", "check_sub_partitions", "resolve_t_range",
-    "LayerExtent", "MESH_LINES", "check_layer_extents", "drop_stations",
+    "DropStation", "LayerExtent", "MESH_LINES", "check_layer_extents", "drop_stations",
 ]

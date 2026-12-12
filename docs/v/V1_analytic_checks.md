@@ -49,6 +49,7 @@ Errors are absolute and in metres unless stated. "Of $c$" is relative to chord;
 | (R1.19)–(R1.22) | Second-moment transform against integration of the rotated outline | $1.0\times10^{-15}$ of $I_{xx}+I_{yy}$ | $10^{-10}$ | frames 01, check 2; `tests/frames/unit/test_second_moments_rotate_with_points.py` |
 | (R1.19)–(R1.22) | Invariants $I_{xx}+I_{yy}$ and $I_{xx}I_{yy}-I_{xy}^2$ | $9.9\times10^{-16}$ relative | $10^{-12}$ | frames 02, check 4 |
 | (R1.24) | Parallel-axis residual | $2\times10^{-16}$ of $I_{xx}+I_{yy}$ | $10^{-12}$ | frames 02, check 3 |
+| (R1.30)–(R1.33) | Vectors, pseudo-vectors, tensors and Voigt columns round-trip through all 49 frame pairs; cross products and tensor action commute with every map; S agrees with (R1.4), (R1.16), (R1.19)–(R1.21); `xyz` to B agrees with (R1.27), (R1.28); the Darboux vector reads in B as $-\mathbf{P}_3\kappa_i\mathbf{d}_i$ | round-off | $10^{-12}$ | `tests/canonical/test_typed_tensors.py` |
 
 ### 3.2 R2 · Aerofoil parametrisation and families
 

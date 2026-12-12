@@ -21,7 +21,7 @@ principal directions off ``t`` and ``z``.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, ClassVar
 
 import numpy as np
 
@@ -30,7 +30,14 @@ from implicit_geometry_kernel.mesh.shell.fields import surface_tensors
 
 @dataclass(frozen=True)
 class CurvatureMetric:
-    """Metric tensors at sample points: eigenvalues ``lam`` (``(n, 2)``, 1/m^2) along ``d1``, ``d2`` (``(n, 3)``)."""
+    """Metric tensors at sample points: eigenvalues ``lam`` (``(n, 2)``, 1/m^2) along ``d1``, ``d2`` (``(n, 3)``).
+
+    ``d1``, ``d2`` and :attr:`matrix` are in ``xyz`` (``FIELD_FRAMES``, plan CR14).
+    """
+
+    FIELD_FRAMES: ClassVar[dict] = {
+        "lam": (None, "scalar"), "d1": ("xyz", "vector"), "d2": ("xyz", "vector"), "matrix": ("xyz", "tensor"),
+    }
 
     lam: np.ndarray
     d1: np.ndarray

@@ -14,7 +14,7 @@ the skin, towards the trailing edge on webs, ``+z`` on ribs and the tip).
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Sequence
+from typing import ClassVar, Sequence
 
 import numpy as np
 
@@ -42,6 +42,10 @@ def _node_mesh_normals(mesh, members: Sequence[int], elnorm: np.ndarray) -> dict
 class ReferenceFrames:
     """Orthonormal frames at sample points of one partition.
 
+    ``frame`` holds the laminate frame E at each point, rows in ``xyz``
+    (``FIELD_FRAMES``, plan CR14), so ``frames.typed_field(rf, "frame")`` maps to
+    any kernel frame and a vector in E maps out with these bases.
+
     Attributes
     ----------
     partition:
@@ -59,6 +63,13 @@ class ReferenceFrames:
         True where the reference axis was within ``tol`` of the normal and the
         fallback axis was projected instead.
     """
+
+    FIELD_FRAMES: ClassVar[dict] = {
+        "node": (None, "scalar"), "element": (None, "scalar"), "xi": (None, "parametric"),
+        "eta": (None, "parametric"), "weight": (None, "scalar"), "frame": ("xyz", "vector"),
+        "angle": (None, "scalar"), "fallback": (None, "scalar"),
+    }
+    FIELD_ATLAS: ClassVar[dict] = {"E": "frame"}
 
     partition: str
     node: np.ndarray
@@ -100,6 +111,9 @@ def chord_directions(geo, z: Sequence[float] | np.ndarray) -> np.ndarray:
 class ElementAxes:
     """One reference frame per element, at its centroid.
 
+    ``e1`` and ``e3`` are in ``xyz`` (``FIELD_FRAMES``, plan CR14); :attr:`basis`
+    gives the per-element laminate frame E.
+
     Attributes
     ----------
     e1:
@@ -115,6 +129,18 @@ class ElementAxes:
         the tip closure under the default ``+z``) and the section's chord was
         projected instead.
     """
+
+    FIELD_FRAMES: ClassVar[dict] = {
+        "e1": ("xyz", "vector"), "e3": ("xyz", "vector"),
+        "edge_angle": (None, "scalar"), "fallback": (None, "scalar"),
+    }
+    FIELD_ATLAS: ClassVar[dict] = {"E": "basis"}
+
+    @property
+    def basis(self) -> np.ndarray:
+        """The laminate frame E of each element, ``(n_elements, 3, 3)``, rows ``e1``, ``e3 x e1``, ``e3`` in ``xyz``."""
+        e1, e3 = np.asarray(self.e1, float), np.asarray(self.e3, float)
+        return np.stack([e1, np.cross(e3, e1), e3], axis=1)
 
     e1: np.ndarray
     e3: np.ndarray

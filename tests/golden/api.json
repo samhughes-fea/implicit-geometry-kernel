@@ -288,11 +288,14 @@
   "members": {
    "bay_gap": "(self, z: 'float') -> 'float'",
    "cut": "(self, z: 'float') -> 'Any'",
+   "derivative": "(self, parameter: 'str', *, step: 'float | None' = None) -> \"'FieldDerivative'\"",
    "events": "(self) -> \"tuple['FieldEvent', ...]\"",
+   "fibre_direction": "(self, name: 'str', t: 'Any', z: 'float', angle: 'Any') -> 'np.ndarray'",
    "gap": "(self, z: 'float') -> 'tuple[float, str]'",
    "locate": "(self, points: 'Any', *, runs: 'Sequence[str] | None' = None, iterations: 'int' = 30) -> 'FieldLocation'",
    "point": "(self, name: 'str', t: 'Any', z: 'float') -> 'np.ndarray'",
    "point_rate": "(self, name: 'str', t: 'Any', z: 'float') -> 'np.ndarray'",
+   "reference_frame": "(self, name: 'str', t: 'Any', z: 'float') -> 'np.ndarray'",
    "run_names": "(self, z: 'float') -> 'tuple[str, ...]'"
   },
   "signature": "(geo: 'Any', zs: 'Sequence[float] | None' = None, *, tolerances: 'Tolerances' = Tolerances(coincident=1e-09, collinear=1e-10, parameter=1e-09, solve=1e-06, gap=0.0001, fidelity=0.001), refine: 'bool' = True, max_stations: 'int' = 257, samples: 'int' = 65) -> 'None'"
@@ -372,6 +375,14 @@
   "kind": "class",
   "members": {},
   "signature": "(t: 'np.ndarray', z: 'np.ndarray', points: 'np.ndarray', tangent: 'np.ndarray', s: 'np.ndarray', angle: 'np.ndarray', geodesic_curvature: 'np.ndarray', kind: 'str') -> None"
+ },
+ "implicit_geometry_kernel.blade.FieldDerivative": {
+  "kind": "class",
+  "members": {
+   "jet": "(self, s: 'float') -> 'dict[str, Any]'",
+   "point": "(self, name: 'str', t: 'Any', z: 'float') -> 'np.ndarray'"
+  },
+  "signature": "(base: 'BladeField', parameter: 'str', step: 'float | None' = None) -> 'None'"
  },
  "implicit_geometry_kernel.blade.FieldEvent": {
   "kind": "class",
@@ -712,7 +723,7 @@
  "implicit_geometry_kernel.blade.TopologyEvent": {
   "kind": "class",
   "members": {},
-  "signature": "(kind: 'str', name: 'str', side: 'str') -> None"
+  "signature": "(kind: 'str', name: 'str', side: 'str', z: 'float | None' = None) -> None"
  },
  "implicit_geometry_kernel.blade.TrailingEdgeMeasures": {
   "kind": "class",
@@ -952,6 +963,14 @@
   "kind": "function",
   "signature": "(a: 'ShellGraph', b: 'ShellGraph') -> 'TopologyDiff'"
  },
+ "implicit_geometry_kernel.blade.topology_events": {
+  "kind": "function",
+  "signature": "(geo, zs, *, tol: 'float | None' = None) -> 'Tuple[TopologyEvent, ...]'"
+ },
+ "implicit_geometry_kernel.blade.topology_signature": {
+  "kind": "function",
+  "signature": "(graph: 'ShellGraph') -> 'frozenset'"
+ },
  "implicit_geometry_kernel.blade.trailing_edge_crossings": {
   "kind": "function",
   "signature": "(geo, zs: 'Sequence[float] | npt.ArrayLike', **kwargs) -> 'tuple[npt.NDArray[np.float64], list[TrailingEdgeMeasures]]'"
@@ -1118,11 +1137,19 @@
   },
   "signature": "(R: 'float' = 0.0, rR_grids: 'Optional[Union[np.ndarray, List[np.ndarray]]]' = None) -> None"
  },
+ "implicit_geometry_kernel.frames.FOREIGN_FRAMES": {
+  "kind": "dict",
+  "signature": ""
+ },
  "implicit_geometry_kernel.frames.FRAME_B": {
   "kind": "str",
   "signature": ""
  },
  "implicit_geometry_kernel.frames.FRAME_C": {
+  "kind": "str",
+  "signature": ""
+ },
+ "implicit_geometry_kernel.frames.FRAME_D": {
   "kind": "str",
   "signature": ""
  },
@@ -1154,12 +1181,29 @@
   "kind": "tuple",
   "signature": ""
  },
+ "implicit_geometry_kernel.frames.FRAME_XYZ": {
+  "kind": "str",
+  "signature": ""
+ },
+ "implicit_geometry_kernel.frames.FrameAtlas": {
+  "kind": "class",
+  "members": {
+   "basis": "(self, tag: 'str') -> 'npt.NDArray[np.float64]'",
+   "from_axis_frames": "",
+   "merged": "(self, other: \"Optional['FrameAtlas']\") -> \"'FrameAtlas'\""
+  },
+  "signature": "(twist: 'Optional[npt.NDArray[np.float64]]' = None, D: 'Optional[npt.NDArray[np.float64]]' = None, C: 'Optional[npt.NDArray[np.float64]]' = None, E: 'Optional[npt.NDArray[np.float64]]' = None) -> None"
+ },
  "implicit_geometry_kernel.frames.FrameTag": {
   "kind": "_LiteralGenericAlias",
   "signature": "(*args, **kwargs)"
  },
  "implicit_geometry_kernel.frames.LETTER_BY_FRAME_ID": {
   "kind": "dict",
+  "signature": ""
+ },
+ "implicit_geometry_kernel.frames.MAPPED_FRAMES": {
+  "kind": "tuple",
   "signature": ""
  },
  "implicit_geometry_kernel.frames.PITCH_AXIS_DEFAULT": {
@@ -1193,6 +1237,39 @@
  "implicit_geometry_kernel.frames.TWISTED_PITCH_AXIS_BLADE_FRAME": {
   "kind": "str",
   "signature": ""
+ },
+ "implicit_geometry_kernel.frames.TypedTensors": {
+  "kind": "class",
+  "members": {
+   "dim": "",
+   "to": "(self, frame: 'str', atlas: 'Optional[FrameAtlas]' = None) -> \"'TypedTensors'\"",
+   "voigt": "(self, order: 'Optional[tuple[str, ...]]' = None, shear: 'float' = 1.0) -> \"'VoigtVectors'\""
+  },
+  "signature": "(values: 'npt.NDArray[np.float64]', frame: 'FrameTag', atlas: 'FrameAtlas' = <factory>) -> None"
+ },
+ "implicit_geometry_kernel.frames.TypedVectors": {
+  "kind": "class",
+  "members": {
+   "cross": "(self, other: \"'TypedVectors'\") -> \"'TypedVectors'\"",
+   "to": "(self, frame: 'str', atlas: 'Optional[FrameAtlas]' = None) -> \"'TypedVectors'\""
+  },
+  "signature": "(values: 'npt.NDArray[np.float64]', frame: 'FrameTag', kind: 'VectorKind', atlas: 'FrameAtlas' = <factory>) -> None"
+ },
+ "implicit_geometry_kernel.frames.VOIGT_2D": {
+  "kind": "tuple",
+  "signature": ""
+ },
+ "implicit_geometry_kernel.frames.VOIGT_3D": {
+  "kind": "tuple",
+  "signature": ""
+ },
+ "implicit_geometry_kernel.frames.VoigtVectors": {
+  "kind": "class",
+  "members": {
+   "tensor": "(self) -> 'TypedTensors'",
+   "to": "(self, frame: 'str', atlas: 'Optional[FrameAtlas]' = None) -> \"'VoigtVectors'\""
+  },
+  "signature": "(values: 'npt.NDArray[np.float64]', frame: 'FrameTag', order: 'tuple[str, ...]', shear: 'float', atlas: 'FrameAtlas' = <factory>) -> None"
  },
  "implicit_geometry_kernel.frames.ZERO_TWIST_CENTROID_AXIS_STATION_FRAME": {
   "kind": "str",
@@ -1309,6 +1386,10 @@
  "implicit_geometry_kernel.frames.twisted_pitch_axis_blade_frame_to_naca": {
   "kind": "function",
   "signature": "(pts_B: 'np.ndarray', twist_rad: 'float', chord_m: 'float', pitch_axis: 'float | None' = None) -> 'np.ndarray'"
+ },
+ "implicit_geometry_kernel.frames.typed_field": {
+  "kind": "function",
+  "signature": "(obj: 'Any', name: 'str', *, declared: 'Optional[Mapping[str, Any]]' = None) -> 'Typed'"
  },
  "implicit_geometry_kernel.frames.zero_twist_pitch_axis_station_frame_to_naca": {
   "kind": "function",
@@ -2371,6 +2452,11 @@
   },
   "signature": "(z: 'Sequence[float]', values: 'Sequence[float]', *, name: 'str' = 'CubicSplineLaw', rtol: 'float' = 0.005, atol: 'float' = 0.0, sampling: 'str' = 'raise') -> 'None'"
  },
+ "implicit_geometry_kernel.structure.DropStation": {
+  "kind": "class",
+  "members": {},
+  "signature": "(z: 'float', started: 'Tuple[str, ...]', stopped: 'Tuple[str, ...]') -> None"
+ },
  "implicit_geometry_kernel.structure.GridThickness": {
   "kind": "class",
   "members": {},
@@ -2556,7 +2642,7 @@
  },
  "implicit_geometry_kernel.structure.drop_stations": {
   "kind": "function",
-  "signature": "(extents: 'Sequence[LayerExtent]', z_min: 'float' = -inf, z_max: 'float' = inf) -> 'tuple[float, ...]'"
+  "signature": "(extents: 'Sequence[LayerExtent]', z_min: 'float' = -inf, z_max: 'float' = inf, *, keys: 'bool' = False) -> 'tuple[float, ...] | tuple[DropStation, ...]'"
  },
  "implicit_geometry_kernel.structure.resolve_t_range": {
   "kind": "function",

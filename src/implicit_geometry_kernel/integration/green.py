@@ -20,7 +20,7 @@ symmetric tensor with its principal values and axes. NumPy only.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Callable, Mapping, Protocol, Sequence
+from typing import Any, Callable, ClassVar, Mapping, Protocol, Sequence
 
 import numpy as np
 
@@ -139,6 +139,10 @@ class SecondMomentTensor:
     with the kernel's names: ``Ixx = int (y - c_y)^2 dA``, ``Iyy = int (x - c_x)^2 dA``,
     ``Ixy = int (x - c_x)(y - c_y) dA``.
 
+    ``centroid`` and ``matrix`` are in-plane components in ``xyz``
+    (``FIELD_FRAMES``, plan CR14): ``frames.typed_field(t, "matrix").to("B")``
+    gives the tensor in B order, whatever the names ``Ixx`` and ``Iyy`` mean there.
+
     Attributes
     ----------
     area, centroid:
@@ -146,6 +150,8 @@ class SecondMomentTensor:
     matrix:
         The 2x2 tensor above, m^4.
     """
+
+    FIELD_FRAMES: ClassVar[dict] = {"centroid": ("xyz", "point"), "matrix": ("xyz", "tensor")}
 
     area: float
     centroid: np.ndarray

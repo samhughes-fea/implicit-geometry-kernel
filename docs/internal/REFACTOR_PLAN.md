@@ -157,7 +157,7 @@ checks in `tests/canonical/` (#283). Issue #282. Implementation order: CR1, CR2,
 |----|------|-------|
 | CR1 | One twist (measured in the normal plane) and one exchange frame; frame rates carry prebend, presweep and pretwist (0035) | Done: `frames()` and `k3` take the section twist, `ReferenceAxis.section_twist` / `section_twist_rate` (BG-100 fixed). Feeds G33 (#244) |
 | CR2 | Position through the wall `X(s, t, n)`; layers are `n` intervals; eccentricity derived (0036) | Done: `mesh.layer_intervals`, `CutLayerAssignment.intervals`, per-point `blade.point_layers` |
-| CR3 | One arc length in metres around the section; `t`, insets and windIO arcs derived (0037) | Accepted; checks pass. Code: arc intervals on the shell graph |
+| CR3 | One arc length in metres around the section; `t`, insets and windIO arcs derived (0037) | Done: `ShellGraph.arc_intervals()` |
 | CR4 | Mesh nodes carry (partition, station, arc position) (0038) | Accepted; check recovers them and passes. Code: parameter arrays on `ShellMesh` |
 | CR5 | Topology signature as a step function of span; events with positions (0039) | Accepted; checks pass. Code: event positions; with F6 |
 | CR6 | Trailing-edge regions tile their zone (0040) | Accepted; join checks pass. Area tiling with L10 `solid_regions()` |

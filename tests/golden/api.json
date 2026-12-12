@@ -454,6 +454,8 @@
    "placed_twist": "(self, z) -> 'np.ndarray'",
    "point": "(self, z) -> 'np.ndarray'",
    "rmf": "(self, z) -> 'np.ndarray'",
+   "section_twist": "(self, z) -> 'np.ndarray'",
+   "section_twist_rate": "(self, z) -> 'np.ndarray'",
    "slope_deg": "(self, z) -> 'np.ndarray'",
    "tangent": "(self, z) -> 'np.ndarray'",
    "z_at": "(self, s) -> 'np.ndarray'"

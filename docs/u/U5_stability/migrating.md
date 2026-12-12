@@ -137,6 +137,18 @@ same; on a bent one `e1` differs by a fraction of a degree (0.008° at most on t
 IEA 15 MW blade, 0.11° on IEA 22 MW). Pass `frame="projected"` to keep the
 0.9.8 frames.
 
+### Reference-axis frames take the section twist (0.9.12)
+
+`ReferenceAxis.frames` and `reference_axis_frames(geo, zs)` (`frame="rmf"`) turn the
+rotation-minimising frame by the section twist, the chord line's angle in the plane
+normal to the axis, and `kappa[:, 2]` is minus its rate along the arc
+([decision 0035](../../decisions/0035-one-twist-and-one-exchange-frame.md),
+[R8](../../r/R8_loft_members.md) (R8.29)). Before, they used the authored twist about
+`z`. On a straight axis nothing changes. On a bent axis `e1` now lies on the chord line
+of `section_normal_at`, and the twist rate includes the turning a bent or swept axis
+gives the chord. The authored twist is still `ReferenceAxis.placed_twist`; the new
+`section_twist` and `section_twist_rate` give the section's.
+
 ### Trailing edge: the default changes in 0.9.12
 
 `BladeGeometry(..., trailing_edge="medial")` opts in to [decision

@@ -499,7 +499,8 @@ The frame of (R8.23), `frame="projected"`, projects the *twisted* chord onto the
 plane: on an axis bent by $\theta$ it shortens the twist $\tau$ to
 $\arctan(\cos\theta\tan\tau)$, and where prebend and sweep combine (a non-planar
 axis) it picks up twist that is in no law. Decision 0024 makes the frame of
-record the rotation-minimising frame (RMF) turned by the placed twist,
+record the rotation-minimising frame (RMF) turned by the twist, which decision
+0035 takes as the section twist (R8.29),
 `frame="rmf"` (`blade.reference_axis(geo).frames`). With
 $\mathbf{t} = \mathbf{r}'/|\mathbf{r}'|$, the RMF basis $\mathbf{u}_1$ is carried
 from the root, where it is $+x$ projected normal to $\mathbf{t}$, by double
@@ -546,6 +547,31 @@ and kinks at its knots, which `ReferenceAxis.kinks` lists. An offset given as a
 callable is differentiated by central differences of step $h$. The arc length is
 three-point Gauss–Legendre on each grid step, and `ReferenceAxis.z_at` inverts it
 by Newton.
+
+**The section twist** (decision 0035). The angle $\tau$ in (R8.26) is the twist of the
+section cut normal to the axis (Section 3.14), not the authored angle about $z$. The
+leading- and trailing-edge rulings $\mathbf{p}_L(z)$, $\mathbf{p}_T(z)$ of the chord
+line meet the plane through $\mathbf{r}(z_0)$ normal to $\mathbf{t}(z_0)$ at
+$z_e$, found by Newton on $g_e = (\mathbf{p}_e(z_e) - \mathbf{r}(z_0))\cdot\mathbf{t}(z_0) = 0$,
+and with $\mathbf{c} = \mathbf{p}_T(z_T) - \mathbf{p}_L(z_L)$,
+
+\begin{equation*}
+\tau = -\operatorname{atan2}(\mathbf{c}\cdot\mathbf{u}_2,\ \mathbf{c}\cdot\mathbf{u}_1),
+\qquad
+\frac{\mathrm{d}z_e}{\mathrm{d}z_0} =
+\frac{\mathbf{r}'\cdot\mathbf{t} - (\mathbf{p}_e - \mathbf{r})\cdot\mathbf{t}'}{\mathbf{p}_e'\cdot\mathbf{t}},
+\qquad
+\mathbf{u}_1' = -(\mathbf{u}_1\cdot\mathbf{t}')\,\mathbf{t},
+\tag{R8.29}
+\end{equation*}
+
+so $\mathrm{d}\tau/\mathrm{d}z_0$ follows from $\mathbf{c}' = \mathbf{p}_T'\,\mathrm{d}z_T/\mathrm{d}z_0 - \mathbf{p}_L'\,\mathrm{d}z_L/\mathrm{d}z_0$
+and $\mathbf{u}_1'$, $\mathbf{u}_2' = \mathbf{t}'\times\mathbf{u}_1 + \mathbf{t}\times\mathbf{u}_1'$,
+with $\mathbf{p}_e'$ from the chord, pitch-axis, twist and offset laws' own
+derivatives. On a straight axis $z_e = z_0$ and $\tau$ is the placed twist; on a
+bent one they differ (by 0.5° to 1.1° at 17° slope on a 4 m test blade, BG-100),
+and $\tau$ is the angle `section_normal_at` recovers. `ReferenceAxis.section_twist`
+and `section_twist_rate` give it; `placed_twist` stays the authored input.
 
 ### 3.14 Sections cut normal to the reference axis
 

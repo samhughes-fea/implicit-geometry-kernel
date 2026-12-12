@@ -11,9 +11,12 @@ are C2 cubic splines, decision 0034, so the curvature is continuous; linear tabl
 have kinks at their knots, which :meth:`ReferenceAxis.kinks` lists), tangent, curvature, arc length ``s(z)`` and its inverse, and two frames:
 
 * ``"rmf"``: the rotation-minimising frame (double reflection, Wang et al. 2008)
-  seeded at the root with ``+x``, turned about the tangent by the placed twist,
-  so ``e1 = cos(tau) u1 - sin(tau) u2`` (R8.26). It turns only as much as the
-  axis bends plus the twist law: its Darboux vector is analytic (R8.27).
+  seeded at the root with ``+x``, turned about the tangent by the section twist,
+  so ``e1 = cos(tau) u1 - sin(tau) u2`` (R8.26). ``tau`` is the chord line's angle
+  in the plane normal to the axis, the twist ``section_normal_at`` measures
+  (decision 0035, R8.29); on a straight axis it is the placed twist. The frame
+  turns only as much as the axis bends plus that twist: its Darboux vector is
+  analytic (R8.27).
 * ``"projected"``: the placed chord direction projected normal to the tangent
   (R8.23). On a straight axis the two agree; on a bent one the projection turns
   the twist ``tau`` into ``atan(cos(theta) tan(tau))``, and when prebend and
@@ -360,11 +363,118 @@ class ReferenceAxis:
         hi = np.clip(z + h, self.z_root, self.z_tip)
         return (self.placed_twist(hi) - self.placed_twist(lo)) / (hi - lo)
 
+    # -- the section twist (decision 0035) --------------------------------
+
+    def _rate(self, lookup_name: str, column: int, z: np.ndarray) -> np.ndarray:
+        """d/dz of the chord (``column`` 0) or pitch-axis (2) law: analytic where it is a law."""
+        laws = getattr(getattr(self.geo, lookup_name, None), "span_laws", None)
+        if laws is not None and getattr(self.geo, "_section_samples", None) is None:
+            try:
+                return np.asarray(_law_derivative(laws[0], z, 1), float).reshape(-1)
+            except TypeError:
+                pass
+        h = self.h
+        lo = np.clip(z - h, self.z_root, self.z_tip)
+        hi = np.clip(z + h, self.z_root, self.z_tip)
+        v_lo = np.asarray(self.geo.interpolate_many(lo)[column], float).reshape(-1)
+        v_hi = np.asarray(self.geo.interpolate_many(hi)[column], float).reshape(-1)
+        return (v_hi - v_lo) / (hi - lo)
+
+    def _chord_line(self, z: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+        """Placed leading and trailing ends of the chord line at each ``z`` and their z-derivatives.
+
+        Both ``(n, 2, 3)``, leading end first: the two rulings ``section_at`` places
+        the chord line with. Outside the blade they run on along their end tangents,
+        so a plane through a root or tip axis point still meets them.
+        """
+        zq = np.asarray(z, float).reshape(-1)
+        zc = np.clip(zq, self.z_root, self.z_tip)
+        chord, _twist, pitch = (np.asarray(v, float).reshape(-1) for v in self.geo.interpolate_many(zc)[:3])
+        tau = self.placed_twist(zc)
+        dtau = self._twist_rate_dz(zc)
+        off = self.point(zc)[:, :2]
+        doff = self.derivative(zc, 1)[:, :2]
+        dchord = self._rate("_chord", 0, zc)
+        dpitch = self._rate("_pitch", 2, zc)
+        ends = np.array([0.0, 1.0])[None, :]
+        lx = (ends - pitch[:, None]) * chord[:, None]
+        dlx = -dpitch[:, None] * chord[:, None] + (ends - pitch[:, None]) * dchord[:, None]
+        c, s = np.cos(tau)[:, None], np.sin(tau)[:, None]
+        p = np.stack([c * lx + off[:, :1], -s * lx + off[:, 1:], np.broadcast_to(zc[:, None], lx.shape)], axis=-1)
+        dp = np.stack([-s * dtau[:, None] * lx + c * dlx + doff[:, :1],
+                       -c * dtau[:, None] * lx - s * dlx + doff[:, 1:],
+                       np.ones_like(lx)], axis=-1)
+        return p + (zq - zc)[:, None, None] * dp, dp
+
+    def _section_twist(self, zq: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+        """The section twist and its z-derivative at axis points ``zq`` (decision 0035).
+
+        The twist is the angle of the chord line in the plane normal to the axis,
+        from the rotation-minimising ``u1``: where the leading- and trailing-edge
+        rulings meet that plane, as :func:`section_normal_at` measures it. Its rate
+        follows by differentiating the two meeting points with the plane.
+        """
+        r0, d1, d2 = self.point(zq), self.derivative(zq, 1), self.derivative(zq, 2)
+        speed = np.linalg.norm(d1, axis=1)
+        t = d1 / speed[:, None]
+        dt = (d2 - np.sum(d2 * t, axis=1)[:, None] * t) / speed[:, None]  # dt/dz
+        base = self.rmf(zq)
+        u1, u2 = base[:, 0], base[:, 1]
+        du1 = -np.sum(u1 * dt, axis=1)[:, None] * t
+        du2 = np.cross(dt, u1) + np.cross(t, du1)
+        zz = np.stack([zq, zq], axis=1)  # where each ruling meets the plane
+        tol = 1e-14 * max(1.0, abs(self.z_root), abs(self.z_tip))
+        for _ in range(20):
+            p_l, dp_l = self._chord_line(zz[:, 0])
+            p_t, dp_t = self._chord_line(zz[:, 1])
+            p = np.stack([p_l[:, 0], p_t[:, 1]], axis=1)
+            dp = np.stack([dp_l[:, 0], dp_t[:, 1]], axis=1)
+            g = np.einsum("nej,nj->ne", p - r0[:, None, :], t)
+            step = g / np.einsum("nej,nj->ne", dp, t)
+            zz = zz - step
+            if np.max(np.abs(step)) <= tol:
+                break
+        p_l, dp_l = self._chord_line(zz[:, 0])
+        p_t, dp_t = self._chord_line(zz[:, 1])
+        p = np.stack([p_l[:, 0], p_t[:, 1]], axis=1)
+        dp = np.stack([dp_l[:, 0], dp_t[:, 1]], axis=1)
+        # the plane moves with z: d(meeting z)/dz from (P(z_e) - r(z)) . t(z) = 0
+        g_z = -np.sum(d1 * t, axis=1)[:, None] + np.einsum("nej,nj->ne", p - r0[:, None, :], dt)
+        dz_e = -g_z / np.einsum("nej,nj->ne", dp, t)
+        dpoint = dp * dz_e[:, :, None]
+        c = p[:, 1] - p[:, 0]
+        dc = dpoint[:, 1] - dpoint[:, 0]
+        a, b = np.sum(c * u1, axis=1), np.sum(c * u2, axis=1)
+        da = np.sum(dc * u1, axis=1) + np.sum(c * du1, axis=1)
+        db = np.sum(dc * u2, axis=1) + np.sum(c * du2, axis=1)
+        tau = -np.arctan2(b, a)
+        dtau = -(a * db - b * da) / (a * a + b * b)
+        return tau, dtau
+
+    def section_twist(self, z) -> np.ndarray:
+        """The section twist in radians: the chord line's angle in the plane normal to the axis (decision 0035).
+
+        Measured from the rotation-minimising ``u1``, with the same sign as
+        :meth:`placed_twist`; it is the twist :func:`section_normal_at` recovers.
+        On a straight axis it equals :meth:`placed_twist`; on a bent one it differs
+        from it, and it is the twist :meth:`frames` turns the frame by.
+        """
+        return self._section_twist(self._check(z))[0]
+
+    def section_twist_rate(self, z) -> np.ndarray:
+        """d(:meth:`section_twist`)/ds in rad per metre of axis arc (decision 0035)."""
+        zq = self._check(z)
+        return self._section_twist(zq)[1] / self.ds_dz(zq)
+
     def frames(self, z) -> AxisFrames:
-        """Rotation-minimising frames turned by the placed twist, with the analytic Darboux vector (R8.27)."""
+        """Rotation-minimising frames turned by the section twist, with the analytic Darboux vector (R8.27).
+
+        The twist is :meth:`section_twist`, the chord angle in the plane normal to
+        the axis (decision 0035), so ``kappa[:, 2]`` is minus its rate along the arc.
+        """
         zq = self._check(z)
         base = self.rmf(zq)
-        tau = self.placed_twist(zq)
+        tau, dtau_dz = self._section_twist(zq)
         frame = _rotate_about(base[:, 2], base[:, 0], tau)
         d1, d2 = self.derivative(zq, 1), self.derivative(zq, 2)
         speed = np.linalg.norm(d1, axis=1)
@@ -374,7 +484,7 @@ class ReferenceAxis:
         kappa = np.column_stack([
             np.sum(omega * frame[:, 0], axis=1),
             np.sum(omega * frame[:, 1], axis=1),
-            -self._twist_rate_dz(zq) / speed,
+            -dtau_dz / speed,
         ])
         return AxisFrames(zq.copy(), self.point(zq), frame, kappa, speed, self.arc_length(zq), "rmf")
 
@@ -452,7 +562,8 @@ def reference_axis_frames(geo, zs: Sequence[float], *, h: float | None = None,
         most a quarter of the bay holding each ``z``), for the projected frame
         and for laws without analytic derivatives.
     frame:
-        ``"rmf"``: the rotation-minimising frame turned by the placed twist,
+        ``"rmf"``: the rotation-minimising frame turned by the section twist
+        (decision 0035),
         with the analytic Darboux vector (R8.26, R8.27; decision 0024).
         ``"projected"``: the placed chord direction projected normal to the
         tangent (R8.23), differentiated by central differences inside the

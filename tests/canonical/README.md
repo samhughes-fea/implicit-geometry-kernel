@@ -10,7 +10,7 @@ splits it into parts, and checks that the parts add back to the whole.
 
 | Module | Decision | Checks |
 |---|---|---|
-| `test_twist_and_frames.py` | 0035 | Frame orthonormal with `d3` the tangent; Darboux vector equals the frame's rotation rate; B round trip; measured and frame twist agree (strict `xfail` on bent axes, BG-100) |
+| `test_twist_and_frames.py` | 0035 | Frame orthonormal with `d3` the tangent; Darboux vector equals the frame's rotation rate; B round trip; the frame's chord is the normal cut's and `k3` is minus the measured twist's rate (BG-100) |
 | `test_through_thickness.py` | 0036 | Layers tile the wall; skin outer face on the mould line; eccentricity derived from the stack on mesh, cut and offset region |
 | `test_wall_coordinate.py` | 0037 | Loop partitions tile the loop; host width is the partition interval; metric edges round-trip through `t` |
 | `test_mesh_node_parameters.py` | 0038 | Every shell node is the mid-line at a mesh station |

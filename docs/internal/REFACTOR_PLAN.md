@@ -162,6 +162,32 @@ checks in `tests/canonical/` (#283). Issue #282. Implementation order: CR1, CR2,
 | CR5 | Topology signature as a step function of span; events with positions (0039) | Accepted; checks pass. Code: event positions; with F6 |
 | CR6 | Trailing-edge regions tile their zone (0040) | Accepted; join checks pass. Area tiling with L10 `solid_regions()` |
 
+#### Section probe and one blade field (CR7 to CR11, proposed decisions 0041 to 0044, 2026-12-12)
+
+From the generalisation-gap audit after 0035 to 0040 (gaps G1 to G10). A section is a
+probe of one blade field `X(s, a, n)`; the maintainer chose on 2026-12-12 that the field
+is refined to a tolerance on every line between stations (0041 option B). Decisions are
+Proposed; closure checks in `tests/canonical/` are strict `xfail` until their row lands.
+Order: after the CR rows above (CR3, CR4, CR5, the SG-044 fix; CR6 waits on SG-045).
+
+| Id | What | State |
+|----|------|-------|
+| D41-44 | Decisions 0041 (section probe), 0042 (regions tile, two property methods), 0043 (member records), 0044 (span position `s`) | Proposed |
+| CR7 | Blade field: patches through builder cuts, refined until the rebuilt cut is within `eps` on every line (0041) | To do; check `test_section_probe.py` strict `xfail` |
+| CR8 | Point record per mesh node and section point: (partition, `s`, `a`, `n`), layers, provenance (0038, 0041) | To do; with CR4 |
+| CR9 | `probe(s, plane)` returns the section jet: placement, walls and cell loops, layer intervals, regions and properties, rates, topology context, provenance (0041) | To do |
+| CR10 | Jet rates: `v_n` and partition end velocities in the moving frame; closes G33 (#244) (0035, 0041) | To do |
+| CR11 | Mesh probe for shell-fem post-processing, replacing the node search by distance from `z_station`; L10 `solid_regions()` (0041, 0042) | To do; check strict `xfail` |
+| CR12 | Consumers: ASM `from_section_jet(jet, laminate_for)`; shell-fem mesh probe and no label-to-kind laminate fallback; 1d-fem stations from `s` | To do, after CR9 to CR11 |
+
+**Section properties, stated plainly (0042).** There are two integration methods.
+(1) Boundary integration by Green's theorem: backend `"hybrid"` (default) applies it as
+the shoelace sum on the polygon edges of each emitted label, and backend `"green"` on
+smooth label curves. (2) Area integration over the SDF: backend `"quadtree"` (adaptive)
+and `"grid"` (uniform). `"hybrid"` uses the shoelace sum for emitted labels and the
+quadtree only for residual labels. Both methods read one region set; 0042 adds the check
+that they agree label by label. See R7 section 1.
+
 #### Consumer adapter gaps (to do)
 
 Maintainer rule (12 Nov): a consumer hands all of its geometry to the kernel. Anything

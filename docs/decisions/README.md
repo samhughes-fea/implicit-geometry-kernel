@@ -46,3 +46,7 @@ new record that supersedes it; do not edit history.
 | [0038](0038-mesh-nodes-carry-their-parameters.md) | shell mesh nodes are images of (partition, station, arc position) and carry them | 2026-12-12 |
 | [0039](0039-topology-signature-along-the-span.md) | topology is a step function of span; events are its jumps, with their positions | 2026-12-12 |
 | [0040](0040-trailing-edge-regions-tile.md) | the trailing-edge treatment and its joints are one set of regions that tile their zone | 2026-12-12 |
+| [0041](0041-a-section-is-a-probe-of-one-blade-field.md) | Proposed: a section is a probe of one blade field X(s, a, n), refined between stations; it returns a section jet (placement, walls, layers, regions and properties, rates, topology, provenance); the mesh is probed the same way | 2026-12-12 |
+| [0042](0042-section-regions-tile-the-section.md) | Proposed: section regions tile the section; the two property methods (Green's theorem on boundaries, area integration on the SDF) read the same regions and agree | 2026-12-12 |
+| [0043](0043-members-are-records.md) | Proposed: members are records in (s, a); both doors compile to them, and layout family letters only name presets | 2026-12-12 |
+| [0044](0044-span-position-is-s.md) | Proposed: past the door the span position is the axis arc length s; z is an input format | 2026-12-12 |

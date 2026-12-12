@@ -5,7 +5,7 @@
 `pytest tests/canonical -q`
 
 Closure checks for the kernel's canonical representations (decisions
-0035 to 0040, issue #282). Each module fixes one description of the geometry,
+0035 to 0040, issue #282; proposed decisions 0041 to 0044, strict `xfail` until their plan rows land). Each module fixes one description of the geometry,
 splits it into parts, and checks that the parts add back to the whole.
 
 | Module | Decision | Checks |
@@ -16,3 +16,7 @@ splits it into parts, and checks that the parts add back to the whole.
 | `test_mesh_node_parameters.py` | 0038 | Every shell node is the mid-line at a mesh station |
 | `test_topology_signature.py` | 0039 | Events from the root rebuild every station's signature |
 | `test_trailing_edge_regions.py` | 0040 | One trailing-edge treatment per station, joined to the trailing-edge skins |
+| `test_section_probe.py` | 0041 | Patch surface equals the cut at stations and stays within `eps` of the rebuilt cut between them; a mesh probe exists (strict `xfail`, CR7 and CR11) |
+| `test_section_regions.py` | 0042 | Regions union to the outer mould line; region areas add up, untwisted (SG-044, #285) and twisted (SG-045, #286) strict `xfail`; hybrid and quadtree agree label by label |
+| `test_member_records.py` | 0043 | `geo.members()` lists member records (strict `xfail`) |
+| `test_span_position.py` | 0044 | Mesh frame `e1` is the projected axis tangent: straight axis passes, bent axis strict `xfail` |

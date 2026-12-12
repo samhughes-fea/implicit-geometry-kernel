@@ -147,6 +147,7 @@
    "mid_surface": "(self) -> \"'MidSurface'\"",
    "place_host_xy": "(self, pts_B) -> 'np.ndarray'",
    "shell_graph": "(self, include_solids: 'bool' = True) -> \"'ShellGraph'\"",
+   "solid_regions": "(self) -> \"tuple['SolidRegion', ...]\"",
    "to_blade": "(self, x, y) -> 'np.ndarray'",
    "wall": "(self, label: 'str') -> 'SectionWall'",
    "walls_of": "(self, kind: 'str') -> 'Tuple[SectionWall, ...]'"
@@ -580,6 +581,7 @@
    "mid_surface": "(self) -> \"'MidSurface'\"",
    "place_host_xy": "(self, pts_B) -> 'np.ndarray'",
    "shell_graph": "(self, include_solids: 'bool' = True) -> \"'ShellGraph'\"",
+   "solid_regions": "(self) -> \"tuple['SolidRegion', ...]\"",
    "to_blade": "(self, x, y) -> 'np.ndarray'",
    "wall": "(self, label: 'str') -> 'SectionWall'",
    "walls_of": "(self, kind: 'str') -> 'Tuple[SectionWall, ...]'"
@@ -672,6 +674,14 @@
   "kind": "class",
   "members": {},
   "signature": "(name: 'str', start: 'float', end: 'float', n: 'int' = 4) -> None"
+ },
+ "implicit_geometry_kernel.blade.SolidRegion": {
+  "kind": "class",
+  "members": {
+   "area": "",
+   "rings": "(self) -> 'list[np.ndarray]'"
+  },
+  "signature": "(name: 'str', kind: 'str', layers: 'tuple[str, ...]', polygon: 'Any') -> None"
  },
  "implicit_geometry_kernel.blade.SpanTable": {
   "kind": "_UnionGenericAlias",
@@ -958,6 +968,10 @@
  "implicit_geometry_kernel.blade.signatures_compatible": {
   "kind": "function",
   "signature": "(a, b) -> 'bool'"
+ },
+ "implicit_geometry_kernel.blade.solid_regions": {
+  "kind": "function",
+  "signature": "(cut: 'Any') -> 'tuple[SolidRegion, ...]'"
  },
  "implicit_geometry_kernel.blade.topology_diff": {
   "kind": "function",

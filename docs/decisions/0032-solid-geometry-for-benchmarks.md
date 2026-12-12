@@ -28,3 +28,7 @@ reference [0030](0030-trailing-edge-treatment.md) already uses at the trailing e
 - Planned: `SectionCut.solid_regions()` and `mesh.gmsh.section_solid_mesh`
   first; blade or span-range solid volumes only if a 3D check is needed
   (plan row L10).
+- Amended 2026-12-12 by the maintainer's boundary supplement: the section-plane regions
+  (`SectionCut.solid_regions()`, decision 0040) are also a hand-off to section models,
+  not only a benchmark. They carry the partitions' layer keys, never a laminate or a
+  material, and the kernel does not mesh them for a section solver.

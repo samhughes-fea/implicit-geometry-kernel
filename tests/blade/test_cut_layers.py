@@ -4,7 +4,8 @@ import numpy as np
 import pytest
 
 from implicit_geometry_kernel import Airfoil, BladeGeometry, Station
-from implicit_geometry_kernel.blade import cut_layer_assignment, host_width
+from implicit_geometry_kernel.blade import host_width
+from implicit_geometry_kernel.blade.cut_layers import _cut_layer_assignment as cut_layer_assignment
 from implicit_geometry_kernel.mesh import assign_layer_extents, shell_mesh
 from implicit_geometry_kernel.structure import LayerExtent
 
@@ -84,3 +85,11 @@ def test_the_cut_and_the_mesh_agree_on_the_keys_of_each_host(geo, extents):
                 and abs(nodes[list(mesh.elements[i]), 2].mean() - z) < 0.2]
         on_mesh = {k for i in rows for k in m.layers[i]}
         assert on_cut == on_mesh, host
+
+
+def test_the_public_cut_assignment_warns_and_names_the_jet(geo, extents):
+    from implicit_geometry_kernel.blade import cut_layer_assignment as public
+
+    ext, _ = extents
+    with pytest.warns(DeprecationWarning, match=r"SectionJet\.layer_assignment.*0\.9\.16"):
+        public(geo.section_at(2.0), geo, ext)

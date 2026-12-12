@@ -15,7 +15,8 @@ import numpy as np
 import pytest
 
 from implicit_geometry_kernel import Airfoil, BladeGeometry, Station
-from implicit_geometry_kernel.blade import cut_layer_assignment, point_layers
+from implicit_geometry_kernel.blade import point_layers
+from implicit_geometry_kernel.blade.cut_layers import _cut_layer_assignment as cut_layer_assignment
 from implicit_geometry_kernel.blade.cut_layers import _project_t
 from implicit_geometry_kernel.mesh import apply_layer_extents, layer_intervals, shell_mesh
 from implicit_geometry_kernel.structure import LayerExtent

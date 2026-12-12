@@ -405,14 +405,14 @@ class SectionJet:
         return out
 
     def layer_assignment(self, extents: Sequence[Any]) -> Any:
-        """Each mid-surface segment's layers (``blade.cut_layer_assignment``, decision 0036).
+        """Each mid-surface segment's layers and thicknesses from ``extents`` (decision 0036).
 
         Segments are the jet's own, in the same order, so the report binds to
         ``mid_surface().segments`` on either plane.
         """
-        from implicit_geometry_kernel.blade.cut_layers import cut_layer_assignment
+        from implicit_geometry_kernel.blade.cut_layers import _cut_layer_assignment
 
-        return cut_layer_assignment(self.cut, self.geo, extents)
+        return _cut_layer_assignment(self.cut, self.geo, extents)
 
     def point_layers(self, extents: Sequence[Any], host: str, t: Any) -> Any:
         """The layers at points ``t`` along run ``host`` (``blade.point_layers``)."""

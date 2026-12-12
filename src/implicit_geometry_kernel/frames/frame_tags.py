@@ -8,7 +8,7 @@ Containers should type ``frame`` /
 
 Notes
 -----
-Canonical short tags are single letters (plus ``S'``). Only exact
+Canonical short tags are single letters (plus ``S'`` and ``xyz``). Only exact
 :data:`FRAME_TAGS` members are accepted (ASCII apostrophe on S′; no alias
 rewriting).
 
@@ -28,6 +28,17 @@ M
     Ply-material constitutive frame.
 C
     Midline / shell-panel contour frame.
+D
+    Axis section frame (decision 0035): rows ``d1`` (chord, towards the trailing
+    edge), ``d2 = d3 x d1``, ``d3`` the reference-axis tangent, the rotation-minimising
+    frame turned by the measured twist. ``AxisFrames.frame`` and ``kappa`` are in it.
+xyz
+    The kernel's Cartesian order (R1.11): ``x`` towards the trailing edge, ``y``
+    towards the suction side, ``z`` root to tip. B in swapped order, a reflection of
+    B; ``SectionCut`` and ``ShellMesh`` are built in it.
+
+The kernel maps between its geometric frames only (:mod:`.typed`): M needs a ply
+angle and R the turbine, so neither is mapped.
 """
 
 from __future__ import annotations
@@ -35,10 +46,10 @@ from __future__ import annotations
 from typing import Literal
 
 # Canonical short tags used on structural frame fields
-FrameTag = Literal["R", "B", "S", "S'", "E", "M", "C"]
+FrameTag = Literal["R", "B", "S", "S'", "E", "M", "C", "D", "xyz"]
 
 # Ordered catalogue of valid FrameTag values [-]
-FRAME_TAGS: tuple[FrameTag, ...] = ("R", "B", "S", "S'", "E", "M", "C")
+FRAME_TAGS: tuple[FrameTag, ...] = ("R", "B", "S", "S'", "E", "M", "C", "D", "xyz")
 
 FRAME_R: FrameTag = "R"
 FRAME_B: FrameTag = "B"
@@ -47,6 +58,8 @@ FRAME_SPRIME: FrameTag = "S'"
 FRAME_E: FrameTag = "E"
 FRAME_M: FrameTag = "M"
 FRAME_C: FrameTag = "C"
+FRAME_D: FrameTag = "D"
+FRAME_XYZ: FrameTag = "xyz"
 
 
 def require_frame_tag(tag: str | None) -> FrameTag:
@@ -76,12 +89,14 @@ def require_frame_tag(tag: str | None) -> FrameTag:
 __all__ = [
     "FRAME_B",
     "FRAME_C",
+    "FRAME_D",
     "FRAME_E",
     "FRAME_M",
     "FRAME_R",
     "FRAME_S",
     "FRAME_SPRIME",
     "FRAME_TAGS",
+    "FRAME_XYZ",
     "FrameTag",
     "require_frame_tag",
 ]

@@ -163,6 +163,16 @@ def _curvature_frame(sp: Mapping[str, np.ndarray], flip: np.ndarray) -> dict[str
             "d1": d1, "d2": d2, "normal": normal, "b": b}
 
 
+#: Frame and kind of each key of :func:`element_curvature` and :func:`node_curvature`
+#: (plan CR14): pass it to ``frames.typed_field(out, key, declared=CURVATURE_FIELD_FRAMES)``.
+CURVATURE_FIELD_FRAMES: dict = {
+    "k1": (None, "scalar"), "k2": (None, "scalar"), "theta": (None, "scalar"), "kind": (None, "scalar"),
+    "d1": ("xyz", "vector"), "d2": ("xyz", "vector"), "normal": ("xyz", "vector"), "b": ("xyz", "tensor"),
+}
+#: Frame and kind of each key of :func:`node_frame` (plan CR14).
+NODE_FRAME_FIELD_FRAMES: dict = {"e1": ("xyz", "vector"), "e2": ("xyz", "vector"), "normal": ("xyz", "vector")}
+
+
 def _empty_curvature(n: int, fill: float = np.nan) -> dict[str, np.ndarray]:
     """Curvature dict of :func:`element_curvature` / :func:`node_curvature` filled with ``fill``."""
     return {"k1": np.full(n, fill), "k2": np.full(n, fill), "theta": np.full(n, fill),
@@ -987,6 +997,8 @@ def layer_intervals(mesh) -> tuple[np.ndarray, ...]:
 
 
 __all__ = [
+    "CURVATURE_FIELD_FRAMES",
+    "NODE_FRAME_FIELD_FRAMES",
     "SubPartitionAssignment",
     "area_report",
     "LayerAssignment",

@@ -45,7 +45,19 @@ moments of area, a wall depth, and the spanwise coordinate. It also relates the
     space $(x, y, z)$: `SectionCut` walls, `ShellMesh` nodes, `reference_frames` and
     `reference_axis_frames`. There $x = Y_B$ (towards the TE), $y = X_B$ (towards the
     suction side) and $z = Z$, also right-handed. It is B in swapped order, a
-    reflection of B (Section 3.13).
+    reflection of B (Section 3.13). Its tag is `xyz`.
+12. **Axis section frame D** (decision 0035): at a point of the reference axis,
+    rows $\mathbf{d}_1$ (the chord, towards the TE), $\mathbf{d}_2 =
+    \mathbf{d}_3\times\mathbf{d}_1$ and $\mathbf{d}_3$ (the axis tangent), the
+    rotation-minimising frame turned by the twist measured in the plane normal to
+    the axis. `AxisFrames.frame` holds its rows in `xyz` and `AxisFrames.kappa` its
+    Darboux vector in its own components. On a straight axis it is `xyz` turned by
+    the twist. Its tag is `D`.
+13. **Laminate frame E**: at a point of the shell, $\mathbf{e}_3$ the shell normal,
+    $\mathbf{e}_1$ the reference axis projected onto the surface,
+    $\mathbf{e}_2 = \mathbf{e}_3\times\mathbf{e}_1$ (`reference_frames`,
+    `ElementAxes.basis`, R8.22). The ply material frame M (E turned by a ply angle)
+    belongs to the constitutive package; the kernel names it and never maps into it.
 
 Figure R1.1 shows the frames on one station.
 
@@ -400,12 +412,72 @@ All three maps are their own inverse. The twist of (R1.4) shows the sign change:
 B the section turns by $-\theta$ about $\mathbf{e}_Z$, right-handed (a point on the
 chord, $X_S=0$, goes to $X_B = Y_S\sin\theta$), and in $(x, y, z)$ by $+\theta$
 about $\mathbf{e}_z$, as (R1.12) with $\tau=-\theta$ says. The Darboux vector of
-`reference_axis_frames` (R8.23) is in $(x, y, z)$, so its twist rate reads with the
-opposite sign in B.
+`reference_axis_frames` (R8.23) has its components in D, whose handedness is that of
+$(x, y, z)$: as a vector in `xyz` it is $\boldsymbol{\omega} = \kappa_i\mathbf{d}_i$, and
+its twist rate reads with the opposite sign in B, (R1.31).
 
 A 6 x 6 matrix that acts on such 6-vectors moves by the same block map on both sides,
 $\mathbf{T}\mathbf{A}\mathbf{T}^{\mathsf{T}}$; the kernel provides $\mathbf{T}$ and
 moves no stiffness itself (decision 0022).
+
+### 3.14 Typed vectors and tensors
+
+Every frame the kernel maps is an orthonormal basis $\mathbf{Q}_F$ whose rows are its
+unit axes in `xyz`, so the components of a vector in $F$ are
+
+\begin{equation*}
+\mathbf{v}_F = \mathbf{Q}_F\,\mathbf{v}_{xyz},\qquad
+\mathbf{Q}_{xyz} = \mathbf{I},\quad
+\mathbf{Q}_B = \mathbf{P}_3,\quad
+\mathbf{Q}_S = \mathbf{Q}_{S'} = \begin{pmatrix}\mathbf{Q}(\theta)^{\mathsf{T}} & \mathbf{0}\\ \mathbf{0} & 1\end{pmatrix}\mathbf{P}_3,
+\tag{R1.30}
+\end{equation*}
+
+with $\mathbf{Q}(\theta)$ of (R1.4), and $\mathbf{Q}_D$, $\mathbf{Q}_C$, $\mathbf{Q}_E$ the
+bases at each point. Between any two frames $\mathbf{M} = \mathbf{Q}_G\mathbf{Q}_F^{\mathsf{T}}$,
+and by the identity under (R1.27), $(\mathbf{M}\mathbf{a})\times(\mathbf{M}\mathbf{b}) =
+\det(\mathbf{M})\,\mathbf{M}(\mathbf{a}\times\mathbf{b})$, a vector, a pseudo-vector and a
+symmetric 2-tensor map as
+
+\begin{equation*}
+\mathbf{v}_G = \mathbf{M}\mathbf{v}_F,\qquad
+\mathbf{w}_G = \det(\mathbf{M})\,\mathbf{M}\mathbf{w}_F,\qquad
+\mathbf{T}_G = \mathbf{M}\mathbf{T}_F\mathbf{M}^{\mathsf{T}} .
+\tag{R1.31}
+\end{equation*}
+
+(R1.27) and (R1.28) are the case $F = $ `xyz`, $G = $ B. A point maps like a vector
+only between frames with one origin (`xyz` and B); (R1.23) moves the origin. In-plane
+components (two of them, or a 2 x 2 tensor) map between frames that share their third
+axis, $|M_{33}| = 1$: `xyz`, B, S and S′.
+
+A symmetric tensor written as a column lists its independent entries in a stated
+order of index pairs $(i_k j_k)$ with a stated shear factor $\gamma$ on the
+off-diagonal ones,
+
+\begin{equation*}
+c_k = \begin{cases} T_{i_k i_k} & i_k = j_k,\\ \gamma\,T_{i_k j_k} & i_k \ne j_k, \end{cases}
+\qquad \gamma = 1 \text{ (tensor)},\ 2 \text{ (engineering)},\ \sqrt{2} \text{ (Mandel)},
+\tag{R1.32}
+\end{equation*}
+
+and maps by reading the tensor back, (R1.31), and writing it again in the same order
+with the same $\gamma$. The defaults are $(11, 22, 12)$ in 2D and
+$(11, 22, 33, 23, 13, 12)$ in 3D. This is notation for the kernel's own geometric
+tensors (curvature, second moments of area, metric); a laminate's or a material's
+convention stays with the constitutive package.
+
+Round trips through every pair of frames are the identity, and for all frames
+$F$, $G$
+
+\begin{equation*}
+\mathbf{u}_G\times\mathbf{v}_G = (\mathbf{u}\times\mathbf{v})_G,\qquad
+\mathbf{T}_G\mathbf{v}_G = (\mathbf{T}\mathbf{v})_G ,
+\tag{R1.33}
+\end{equation*}
+
+with $\mathbf{u}\times\mathbf{v}$ a pseudo-vector: the cross product taken in any frame's own
+components is the same pseudo-vector.
 
 ## 4. Algorithm
 
@@ -429,6 +501,7 @@ the argument is `*_deg`.
 | (R1.23) | `transform_points_S_to_Sprime`, `transform_points_Sprime_to_S` |
 | (R1.25) | `CoordinateFrameTransforms.transform_thickness_B_to_Sprime`, `transform_thickness_Sprime_to_B` |
 | (R1.27)–(R1.29) | `transform_vectors_swapped_to_B`, `transform_vectors_B_to_swapped` (`pseudo=True` for moments and rotations); `SWAPPED_TO_B_VECTOR`, `SWAPPED_TO_B_PSEUDO`, `SWAPPED_TO_B_WRENCH` |
+| (R1.30)–(R1.33) | `TypedVectors`, `TypedTensors`, `VoigtVectors`, `FrameAtlas`; `typed_field(output, name)` reads a declared array of a kernel output (`FIELD_FRAMES`) with its frame, kind and bases |
 | Plot convention | `implicit_geometry_kernel.plotting.frames.section_plot_axes`, `setup_section_axes` |
 
 ## 6. Limits
@@ -448,8 +521,9 @@ the argument is `*_deg`.
    (R1.28), never by swapping components alone (CF-005).
 6. **Out of scope.** `structural_product_moment` closes a product moment from two
    stiffness ratios; it is not a frame transform and is not derived here. The
-   laminate frames E and M keep their tags here, but their transforms belong to the
-   constitutive package downstream.
+   laminate frame E is geometry and maps like D and C; the ply material frame M and
+   the rotor frame R keep their tags, but the typed maps refuse them: M needs a ply
+   angle (constitutive package and ply book) and R the turbine.
 
 ## 7. Verification
 

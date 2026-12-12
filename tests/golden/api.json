@@ -1193,11 +1193,19 @@
   },
   "signature": "(R: 'float' = 0.0, rR_grids: 'Optional[Union[np.ndarray, List[np.ndarray]]]' = None) -> None"
  },
+ "implicit_geometry_kernel.frames.FOREIGN_FRAMES": {
+  "kind": "dict",
+  "signature": ""
+ },
  "implicit_geometry_kernel.frames.FRAME_B": {
   "kind": "str",
   "signature": ""
  },
  "implicit_geometry_kernel.frames.FRAME_C": {
+  "kind": "str",
+  "signature": ""
+ },
+ "implicit_geometry_kernel.frames.FRAME_D": {
   "kind": "str",
   "signature": ""
  },
@@ -1229,12 +1237,29 @@
   "kind": "tuple",
   "signature": ""
  },
+ "implicit_geometry_kernel.frames.FRAME_XYZ": {
+  "kind": "str",
+  "signature": ""
+ },
+ "implicit_geometry_kernel.frames.FrameAtlas": {
+  "kind": "class",
+  "members": {
+   "basis": "(self, tag: 'str') -> 'npt.NDArray[np.float64]'",
+   "from_axis_frames": "",
+   "merged": "(self, other: \"Optional['FrameAtlas']\") -> \"'FrameAtlas'\""
+  },
+  "signature": "(twist: 'Optional[npt.NDArray[np.float64]]' = None, D: 'Optional[npt.NDArray[np.float64]]' = None, C: 'Optional[npt.NDArray[np.float64]]' = None, E: 'Optional[npt.NDArray[np.float64]]' = None) -> None"
+ },
  "implicit_geometry_kernel.frames.FrameTag": {
   "kind": "_LiteralGenericAlias",
   "signature": "(*args, **kwargs)"
  },
  "implicit_geometry_kernel.frames.LETTER_BY_FRAME_ID": {
   "kind": "dict",
+  "signature": ""
+ },
+ "implicit_geometry_kernel.frames.MAPPED_FRAMES": {
+  "kind": "tuple",
   "signature": ""
  },
  "implicit_geometry_kernel.frames.PITCH_AXIS_DEFAULT": {
@@ -1268,6 +1293,39 @@
  "implicit_geometry_kernel.frames.TWISTED_PITCH_AXIS_BLADE_FRAME": {
   "kind": "str",
   "signature": ""
+ },
+ "implicit_geometry_kernel.frames.TypedTensors": {
+  "kind": "class",
+  "members": {
+   "dim": "",
+   "to": "(self, frame: 'str', atlas: 'Optional[FrameAtlas]' = None) -> \"'TypedTensors'\"",
+   "voigt": "(self, order: 'Optional[tuple[str, ...]]' = None, shear: 'float' = 1.0) -> \"'VoigtVectors'\""
+  },
+  "signature": "(values: 'npt.NDArray[np.float64]', frame: 'FrameTag', atlas: 'FrameAtlas' = <factory>) -> None"
+ },
+ "implicit_geometry_kernel.frames.TypedVectors": {
+  "kind": "class",
+  "members": {
+   "cross": "(self, other: \"'TypedVectors'\") -> \"'TypedVectors'\"",
+   "to": "(self, frame: 'str', atlas: 'Optional[FrameAtlas]' = None) -> \"'TypedVectors'\""
+  },
+  "signature": "(values: 'npt.NDArray[np.float64]', frame: 'FrameTag', kind: 'VectorKind', atlas: 'FrameAtlas' = <factory>) -> None"
+ },
+ "implicit_geometry_kernel.frames.VOIGT_2D": {
+  "kind": "tuple",
+  "signature": ""
+ },
+ "implicit_geometry_kernel.frames.VOIGT_3D": {
+  "kind": "tuple",
+  "signature": ""
+ },
+ "implicit_geometry_kernel.frames.VoigtVectors": {
+  "kind": "class",
+  "members": {
+   "tensor": "(self) -> 'TypedTensors'",
+   "to": "(self, frame: 'str', atlas: 'Optional[FrameAtlas]' = None) -> \"'VoigtVectors'\""
+  },
+  "signature": "(values: 'npt.NDArray[np.float64]', frame: 'FrameTag', order: 'tuple[str, ...]', shear: 'float', atlas: 'FrameAtlas' = <factory>) -> None"
  },
  "implicit_geometry_kernel.frames.ZERO_TWIST_CENTROID_AXIS_STATION_FRAME": {
   "kind": "str",
@@ -1384,6 +1442,10 @@
  "implicit_geometry_kernel.frames.twisted_pitch_axis_blade_frame_to_naca": {
   "kind": "function",
   "signature": "(pts_B: 'np.ndarray', twist_rad: 'float', chord_m: 'float', pitch_axis: 'float | None' = None) -> 'np.ndarray'"
+ },
+ "implicit_geometry_kernel.frames.typed_field": {
+  "kind": "function",
+  "signature": "(obj: 'Any', name: 'str', *, declared: 'Optional[Mapping[str, Any]]' = None) -> 'Typed'"
  },
  "implicit_geometry_kernel.frames.zero_twist_pitch_axis_station_frame_to_naca": {
   "kind": "function",

@@ -909,6 +909,61 @@ def apply_layer_extents(mesh, geo, extents: Sequence[Any]):
     return replace(mesh, layers=layers, layer_thicknesses=lt, thickness=th, eccentricity=ecc)
 
 
+def _foot_arc(points: np.ndarray, xy: np.ndarray) -> tuple[float, float]:
+    """Distance from ``xy`` to a polyline and the arc length of its foot along it."""
+    p = np.asarray(points, float)[:, :2]
+    a, b = p[:-1], p[1:]
+    d = b - a
+    lengths = np.linalg.norm(d, axis=1)
+    w = np.clip(np.einsum("ij,ij->i", xy - a, d) / np.maximum(lengths**2, 1e-300), 0.0, 1.0)
+    dist = np.linalg.norm(a + w[:, None] * d - xy, axis=1)
+    k = int(np.argmin(dist))
+    return float(dist[k]), float(np.sum(lengths[:k]) + w[k] * lengths[k])
+
+
+def node_parameters(mesh, geo) -> tuple[tuple[str, ...], np.ndarray]:
+    """Each node's host and arc position at its station (decision 0038).
+
+    Returns ``(host, arc)`` as stored on :attr:`ShellMesh.node_host` and
+    :attr:`ShellMesh.node_arc`: a skin-loop node takes ``"loop"`` and its loop
+    coordinate ``a`` (``ShellGraph.arc_intervals``), a node on a web only takes the
+    web's name and its distance along the web, and an interior rib or tip node
+    ``""`` and NaN. Every skin and web node lies on a station of the mesh.
+    """
+    nodes = np.asarray(mesh.nodes, float)
+    n = len(nodes)
+    host = [""] * n
+    arc = np.full(n, np.nan)
+    on: dict[int, set] = {}
+    for i, el in enumerate(mesh.elements):
+        if mesh.surface[i] in ("skin", "web"):
+            for k in el:
+                on.setdefault(int(k), set()).add(mesh.partition[i])
+    stations = np.asarray(sorted(set(float(z) for z in mesh.stations)), float)
+    graphs: dict[float, Any] = {}
+    for k, parts in on.items():
+        z = float(stations[int(np.argmin(np.abs(stations - nodes[k, 2])))]) if stations.size else float(nodes[k, 2])
+        graph = graphs.get(z)
+        if graph is None:
+            graph = graphs[z] = geo.section_at(z).shell_graph()
+        intervals = graph.arc_intervals()
+        loop = {r.name: r for r in graph.loop}
+        webs = {r.name: r for r in (*graph.webs, *graph.branches)}
+        best = None
+        for name in sorted(parts):
+            run = loop.get(name) or webs.get(name)
+            if run is None or len(run.points) < 2:
+                continue
+            dist, along = _foot_arc(run.points, nodes[k, :2])
+            on_loop = name in loop
+            key = (not on_loop, dist)  # a loop host wins: it is the shared coordinate
+            if best is None or key < best[0]:
+                best = (key, "loop" if on_loop else name, intervals[name][0] + along)
+        if best is not None:
+            host[k], arc[k] = best[1], best[2]
+    return tuple(host), arc
+
+
 def layer_intervals(mesh) -> tuple[np.ndarray, ...]:
     """Each element's layers as intervals of ``n`` through the wall (decision 0036).
 
@@ -942,6 +997,7 @@ __all__ = [
     "element_normals",
     "element_tz",
     "layer_intervals",
+    "node_parameters",
     "node_curvature",
     "node_frame",
     "node_thickness",

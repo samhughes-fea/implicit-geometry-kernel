@@ -1484,7 +1484,7 @@
    "station_nodes": "(self, index: 'int', *, tol: 'float' = 1e-09) -> 'np.ndarray'",
    "triangles": ""
   },
-  "signature": "(nodes: 'np.ndarray', elements: 'tuple[tuple[int, ...], ...]', name: 'tuple[str, ...]', surface: 'tuple[str, ...]', partition: 'tuple[str, ...]', thickness: 'np.ndarray', eccentricity: 'np.ndarray', layers: 'tuple[tuple[str, ...], ...]', layer_thicknesses: 'tuple[tuple[float, ...], ...]', stations: 'tuple[float, ...]' = (), quality: 'tuple[MeshRunQuality, ...]' = (), recipe: 'MeshRecipe | None' = None, element_quality: 'np.ndarray' = <factory>, n_source: 'int' = 0, bay: 'tuple[int, ...]' = (), z0: 'tuple[float, ...]' = (), z1: 'tuple[float, ...]' = (), owner_z: 'tuple[float, ...]' = (), constructor: 'tuple[str, ...]' = (), n0: 'tuple[int, ...]' = (), n1: 'tuple[int, ...]' = (), flipped: 'tuple[int, ...]' = (), node_origin: 'tuple[str, ...]' = (), section_distance: 'np.ndarray' = <factory>, valence: 'tuple[int, ...]' = (), edges: 'np.ndarray' = <factory>, loops: 'tuple' = (), counts: 'tuple' = (), station_log: 'tuple' = (), strips: 'tuple' = (), near_miss: 'tuple' = (), junctions: 'tuple' = (), valence_defects: 'tuple[int, ...]' = (), edge_sagitta: 'dict' = <factory>, corners: 'np.ndarray' = <factory>, diagonal_min: 'tuple[float, ...]' = (), skeleton: 'tuple[SkeletonLine, ...]' = (), geometry_digest: 'str' = '', side: 'tuple[str, ...]' = ()) -> None"
+  "signature": "(nodes: 'np.ndarray', elements: 'tuple[tuple[int, ...], ...]', name: 'tuple[str, ...]', surface: 'tuple[str, ...]', partition: 'tuple[str, ...]', thickness: 'np.ndarray', eccentricity: 'np.ndarray', layers: 'tuple[tuple[str, ...], ...]', layer_thicknesses: 'tuple[tuple[float, ...], ...]', stations: 'tuple[float, ...]' = (), quality: 'tuple[MeshRunQuality, ...]' = (), recipe: 'MeshRecipe | None' = None, element_quality: 'np.ndarray' = <factory>, n_source: 'int' = 0, bay: 'tuple[int, ...]' = (), z0: 'tuple[float, ...]' = (), z1: 'tuple[float, ...]' = (), owner_z: 'tuple[float, ...]' = (), constructor: 'tuple[str, ...]' = (), n0: 'tuple[int, ...]' = (), n1: 'tuple[int, ...]' = (), flipped: 'tuple[int, ...]' = (), node_origin: 'tuple[str, ...]' = (), section_distance: 'np.ndarray' = <factory>, valence: 'tuple[int, ...]' = (), edges: 'np.ndarray' = <factory>, loops: 'tuple' = (), counts: 'tuple' = (), station_log: 'tuple' = (), strips: 'tuple' = (), near_miss: 'tuple' = (), junctions: 'tuple' = (), valence_defects: 'tuple[int, ...]' = (), edge_sagitta: 'dict' = <factory>, corners: 'np.ndarray' = <factory>, diagonal_min: 'tuple[float, ...]' = (), skeleton: 'tuple[SkeletonLine, ...]' = (), geometry_digest: 'str' = '', side: 'tuple[str, ...]' = (), node_host: 'tuple[str, ...]' = (), node_arc: 'np.ndarray' = <factory>) -> None"
  },
  "implicit_geometry_kernel.mesh.SubPartitionAssignment": {
   "kind": "class",
@@ -1526,6 +1526,10 @@
  "implicit_geometry_kernel.mesh.mesh_stations": {
   "kind": "function",
   "signature": "(geo, n_span: 'int | None' = None, *, h: 'float | None' = None, h_over_c: 'float | None' = None, refine: 'Sequence[tuple[float, float, float]]' = ()) -> 'tuple[float, ...]'"
+ },
+ "implicit_geometry_kernel.mesh.node_parameters": {
+  "kind": "function",
+  "signature": "(mesh, geo) -> 'tuple[tuple[str, ...], np.ndarray]'"
  },
  "implicit_geometry_kernel.mesh.off_root_open_edges": {
   "kind": "function",

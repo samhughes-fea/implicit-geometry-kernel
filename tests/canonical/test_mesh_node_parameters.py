@@ -60,3 +60,36 @@ def test_every_shell_node_is_the_geometry_at_its_parameters(case):
             params.setdefault((mesh.partition[i], n), (z, t))
     assert params
 
+
+
+def _point_at(points, along):
+    p = np.asarray(points, float)[:, :2]
+    seg = np.linalg.norm(np.diff(p, axis=0), axis=1)
+    cum = np.concatenate([[0.0], np.cumsum(seg)])
+    k = int(np.clip(np.searchsorted(cum, along, side="right") - 1, 0, len(seg) - 1))
+    w = (along - cum[k]) / seg[k] if seg[k] > 0 else 0.0
+    return p[k] + w * (p[k + 1] - p[k])
+
+
+def test_the_mesh_carries_its_node_parameters_and_they_rebuild_every_node(case):
+    geo, mesh = case
+    nodes = np.asarray(mesh.nodes)
+    assert len(mesh.node_host) == len(nodes) == len(mesh.node_arc)
+    scale = float(np.max(np.abs(nodes[:, :2])))
+    graphs: dict = {}
+    shell = {int(k) for i, el in enumerate(mesh.elements) if mesh.surface[i] in ("skin", "web") for k in el}
+    for k in range(len(nodes)):
+        host, a = mesh.node_host[k], float(mesh.node_arc[k])
+        if k not in shell:
+            assert host == "" and np.isnan(a)
+            continue
+        z = float(nodes[k, 2])
+        graph = graphs.setdefault(round(z, 9), geo.section_at(z).shell_graph())
+        iv = graph.arc_intervals()
+        if host == "loop":
+            run = next(r for r in graph.loop if iv[r.name][0] - 1e-12 <= a <= iv[r.name][1] + 1e-12)
+            xy = _point_at(run.points, a - iv[run.name][0])
+        else:
+            run = next(r for r in (*graph.webs, *graph.branches) if r.name == host)
+            xy = _point_at(run.points, a)
+        assert xy == pytest.approx(nodes[k, :2], abs=1e-12 * scale)

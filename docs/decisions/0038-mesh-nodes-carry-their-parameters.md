@@ -5,12 +5,14 @@
 **Decision.** Every skin and web node of the shell mesh is `X` at a parameter point:
 its partition, a span station of the mesh, and its arc position `a` (decision 0037) on
 that partition's mid-line there. `ShellMesh` carries those parameters beside the node
-positions, so a node, a mid-side node, a fibre angle or a transferred field is found
-from its parameters, never by a search.
+positions, so a node, a mid-side node or a transferred field is found from its
+parameters, never by a search. Fibre directions are evaluated the same way, at a
+node's parameters, from the angle rule a ply book hands in with the ply's extent; the
+kernel holds no default angle of its own (`SCOPE.md`).
 
 **Why.** `ShellMesh` stores positions only. `quadratic_shell_mesh` recomputes each
 corner's `t` to place mid-side nodes on the patch ([0021](0021-curved-second-order-shell-mesh.md)),
-and a consumer that wants fibre angles or curvature at a node has to project it back onto
+and a consumer that wants the surface frame or curvature at a node has to project it back onto
 the surface. Stored parameters make the mesh an exact image of the geometry, checkable
 node by node.
 

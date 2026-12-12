@@ -24,6 +24,7 @@ from implicit_geometry_kernel.mesh.health import (
     HEALTH_CLASSES, HEALTH_CODES, HealthClass, HealthHit, HealthThresholds,
     diff_study_folders, run_mesh_health,
 )
+from implicit_geometry_kernel.mesh.section_probe import MeshSection, MeshSegment, probe
 from implicit_geometry_kernel.mesh.quality import MeshCheck, MeshRunQuality, mesh_check, mesh_quality
 from implicit_geometry_kernel.mesh.shell import (
     FoldedElementsWarning, MeshRecipe, QuadraticShellMesh, ShellMesh, mesh_stations, quadratic_shell_mesh, shell_mesh,
@@ -31,6 +32,9 @@ from implicit_geometry_kernel.mesh.shell import (
 from implicit_geometry_kernel.mesh.shell.fields import (
     LayerAssignment, SubPartitionAssignment, apply_layer_extents, assign_layer_extents, assign_sub_partitions,
     layer_intervals, node_parameters,
+)
+from implicit_geometry_kernel.mesh.shell.node_records import (
+    NodeRecords, node_records,
 )
 from implicit_geometry_kernel.mesh.tables import (
     mesh_failures, off_root_open_edges, trailing_face_failures, transition_band_failures,
@@ -40,10 +44,10 @@ from implicit_geometry_kernel.mesh.tables import (
 __all__ = [
     "HEALTH_CLASSES", "HEALTH_CODES", "HealthClass", "HealthHit", "HealthThresholds",
     "FoldedElementsWarning",
-    "MeshCheck", "MeshRecipe", "MeshRunQuality", "QuadraticShellMesh", "ShellMesh",
+    "MeshCheck", "MeshRecipe", "MeshRunQuality", "MeshSection", "MeshSegment", "probe", "QuadraticShellMesh", "ShellMesh",
     "LayerAssignment", "SubPartitionAssignment", "apply_layer_extents", "assign_layer_extents",
     "assign_sub_partitions",
-    "diff_study_folders", "layer_intervals", "mesh_check", "node_parameters", "mesh_failures", "mesh_quality", "mesh_stations",
+    "diff_study_folders", "layer_intervals", "mesh_check", "node_parameters", "NodeRecords", "node_records", "mesh_failures", "mesh_quality", "mesh_stations",
     "off_root_open_edges", "polygon_mesh_ring", "quadratic_shell_mesh", "run_mesh_health", "shell_mesh",
     "trailing_face_failures", "transition_band_failures", "write_mesh_tables", "write_mid_surfaces", "write_vtk", "write_vtu",
 ]

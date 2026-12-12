@@ -4,6 +4,7 @@ from __future__ import annotations
 from typing import Callable, Optional, Sequence, Union
 
 import numpy as np
+from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES
 
 Thickness = Union[float, Callable[[float], float]]
 SpanTable = Union[Callable, Sequence]
@@ -147,7 +148,7 @@ def _hermite_columns(z: np.ndarray, zk: np.ndarray, vk: np.ndarray, dk: np.ndarr
 
 #: Absolute leave-one-out floor for the aerofoil checks, in fractions of chord, so
 #: a quantity that hardly varies (a sharp TE's zero gap) is not refused on rounding.
-_MORPH_ATOL = 1e-6
+_MORPH_ATOL = DEFAULT_TOLERANCES.solve
 
 
 class PchipMorph:

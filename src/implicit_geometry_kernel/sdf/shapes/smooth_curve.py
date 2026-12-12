@@ -34,10 +34,11 @@ from dataclasses import dataclass
 from typing import Callable, Sequence
 
 import numpy as np
+from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES
 
 #: A vertex is on the chord between its neighbours when its distance from that
 #: chord is below this fraction of the chord's length.
-COLLINEAR_TOL = 1e-10
+COLLINEAR_TOL = DEFAULT_TOLERANCES.collinear
 
 
 def distance_hessian(normal, curvatures, directions, distance: float) -> np.ndarray:

@@ -21,4 +21,5 @@ catalogue
 contract
 integration
 plotting
+tolerance
 ```

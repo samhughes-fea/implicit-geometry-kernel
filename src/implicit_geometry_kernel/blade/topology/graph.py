@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING
 import numpy as np
 
 from implicit_geometry_kernel.section.layout.cap_placement import CapPlacementRule
+from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES
 
 if TYPE_CHECKING:
     from implicit_geometry_kernel.catalogue.system_layout import SystemLayoutSpec
@@ -55,7 +56,7 @@ def _as_law(value) -> FracLaw:
 #: a span window includes its ends to the resolution stations are keyed at: cuts are
 #: cached per ``round(z, 9)`` and mesh stations are rounded the same way, so a window end
 #: that is itself a station must still be inside the window after rounding
-_Z_KEY_TOL = 1e-9
+_Z_KEY_TOL = DEFAULT_TOLERANCES.parameter
 
 
 @dataclass(frozen=True)

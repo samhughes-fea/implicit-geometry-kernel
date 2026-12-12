@@ -68,6 +68,28 @@ class CutLayerAssignment:
         """Per segment, the sum of its layer thicknesses (0 where uncovered)."""
         return np.array([float(sum(t)) for t in self.layer_thicknesses])
 
+    def intervals(self, cut: Any) -> tuple[np.ndarray, ...]:
+        """Per segment, its layers as intervals ``(n0, n1)`` of ``n`` through the wall (decision 0036).
+
+        ``n`` is along the segment's laminate normal from the mid-surface
+        (``cut.mid_surface()``: out of the section on skins). As on the mesh
+        (:func:`~implicit_geometry_kernel.mesh.layer_intervals`), a skin
+        segment's stack ends on the outer mould line, ``n = +g / 2`` with ``g``
+        the gauge of the skin run it lies on, and a web stack is centred.
+        ``(k, 2)`` per segment, innermost first; ``(0, 2)`` where uncovered.
+        """
+        mid = cut.mid_surface()
+        graph = cut.shell_graph()
+        gauge = {r.name: float(r.thickness) for r in (*graph.loop, *graph.webs)}
+        out = []
+        for seg, host, lt in zip(mid.segments, self.hosts, self.layer_thicknesses):
+            stack = np.asarray(lt, float).reshape(-1)
+            total = float(stack.sum())
+            top = 0.5 * gauge.get(host, total) if seg.kind == "skin" else 0.5 * total
+            edges = top - total + np.concatenate([[0.0], np.cumsum(stack)])
+            out.append(np.column_stack([edges[:-1], edges[1:]]))
+        return tuple(out)
+
 
 def _project_t(points: np.ndarray, xy: np.ndarray) -> tuple[float, float]:
     """``(t, distance)`` of the nearest point on a polyline to ``xy``."""

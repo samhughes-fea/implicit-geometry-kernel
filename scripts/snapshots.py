@@ -138,7 +138,7 @@ def _signature(obj) -> str:
 
 API_PACKAGES = (
     "", "blade", "catalogue", "contract", "extract", "frames", "integration",
-    "mesh", "plotting", "sdf", "section", "structure",
+    "mesh", "plotting", "sdf", "section", "structure", "tolerance",
 )
 """Subpackages whose ``__all__`` is public (docs/u/U5_stability.md); ``""`` is the root."""
 

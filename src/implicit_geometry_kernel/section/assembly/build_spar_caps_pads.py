@@ -17,8 +17,9 @@ from implicit_geometry_kernel.section.assembly.clip_algebra import (
 from implicit_geometry_kernel.section.assembly.labels import ComponentLabel
 from implicit_geometry_kernel.section.walls.spar_cap import SparCap
 from implicit_geometry_kernel.section.walls.walls import CapWall
+from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES
 
-_ONE_PLY_REL_TOL = 1e-9
+_ONE_PLY_REL_TOL = DEFAULT_TOLERANCES.coincident
 
 
 def snap_cap_height_at_most(height_m: float, pitch_m: float | None) -> float:

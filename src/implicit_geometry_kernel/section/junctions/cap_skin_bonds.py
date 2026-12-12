@@ -39,10 +39,11 @@ from implicit_geometry_kernel.contract.shell_midline_strip import (
 )
 
 from implicit_geometry_kernel.section.midlines.cap_skin_ray_resample import _surface_side
+from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES
 
 __all__ = ["bond_caps_to_skin"]
 
-_JUNCTION_TOL_M = 1e-9
+_JUNCTION_TOL_M = DEFAULT_TOLERANCES.coincident
 """Adjacent skin arcs share their ends to this distance (they are bit-identical)."""
 
 _PAIR_MERGE_FRACTION = 0.25

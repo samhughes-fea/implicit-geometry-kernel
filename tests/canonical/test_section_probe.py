@@ -11,11 +11,11 @@ import numpy as np
 import pytest
 
 from implicit_geometry_kernel import Airfoil, BladeGeometry, Station
-from implicit_geometry_kernel.blade.patch import PartitionPatch
+from implicit_geometry_kernel.blade.field import BladeField
 from implicit_geometry_kernel.blade.skeleton import run_t
+from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES
 
 EPS = 1.0e-3  # metres
-ZS = (0.0, 2.0, 4.0, 6.0)
 PROBES = (1.25, 1.4)
 
 
@@ -28,50 +28,35 @@ def geo():
                          pitch_axis=0.3, trailing_edge="pinch")
 
 
+@pytest.fixture(scope="module")
+def field(geo):
+    return BladeField(geo, tolerances=DEFAULT_TOLERANCES.with_(fidelity=EPS))
+
+
 def _runs(geo, z):
     graph = geo.section_at(z).shell_graph()
     return {r.name: np.asarray(r.points, float)[:, :2] for r in (*graph.loop, *graph.webs)}
 
 
-def _distance_to_polyline(q, pts):
-    a, b = pts[:-1], pts[1:]
-    ab = b - a
-    length2 = np.where((ab ** 2).sum(1) > 0.0, (ab ** 2).sum(1), 1.0)
-    u = np.clip(((q[:, None, :] - a[None]) * ab[None]).sum(2) / length2[None], 0.0, 1.0)
-    return np.linalg.norm(a[None] + u[..., None] * ab[None] - q[:, None, :], axis=2).min(1)
-
-
-def _largest_offset(geo, z):
-    """Largest distance from the field (patches through the station cuts) to the cut at z.
-
-    The patch is a cubic in ``t`` through the run points, so it also bows off the cut's
-    straight segments by their sagitta (about 0.2 mm here), well inside ``EPS``.
-    """
-    runs = _runs(geo, z)
-    worst = 0.0
-    for name, pts in runs.items():
-        patch = PartitionPatch(geo, name, ZS, sampling="flag")
-        q = np.array([patch(float(t), z)[:2] for t in np.linspace(0.0, 1.0, 101)])
-        worst = max(worst, float(_distance_to_polyline(q, pts).max()))
-    return worst
-
-
-@pytest.mark.xfail(strict=True, reason="decision 0041: PartitionPatch resamples each run at n_t = 33 values of t, "
-                                       "so at a station it leaves the builder's points by up to about 0.05 mm here")
-@pytest.mark.parametrize("z", ZS)
-def test_the_field_is_the_builder_at_its_stations(geo, z):
+def test_the_field_is_the_builder_at_its_stations(geo, field):
     """At a station every run point is the field at that point's own arc parameter."""
-    for name, pts in _runs(geo, z).items():
-        patch = PartitionPatch(geo, name, ZS, sampling="flag")
-        field = np.array([patch(float(t), z)[:2] for t in run_t(pts)])
-        assert np.abs(field - pts).max() <= 1e-9 * max(1.0, float(np.abs(pts).max())), name
+    for z in field.stations:
+        for name, pts in _runs(geo, z).items():
+            pts = pts[np.concatenate([[True], np.linalg.norm(np.diff(pts, axis=0), axis=1) > 1e-12])]
+            got = field.point(name, run_t(pts), z)[:, :2]
+            assert np.abs(got - pts).max() <= 1e-9 * max(1.0, float(np.abs(pts).max())), (z, name)
 
 
-@pytest.mark.xfail(strict=True, reason="decision 0041: the field is not yet refined to EPS on every line; "
-                                       "section_at rebuilds and the patches interpolate (14 mm apart here)")
 @pytest.mark.parametrize("z", PROBES)
-def test_between_stations_the_field_is_within_eps_of_the_builder(geo, z):
-    assert _largest_offset(geo, z) <= EPS
+def test_between_stations_the_field_is_within_eps_of_the_builder(field, z):
+    assert not field.report.cap_hit
+    gap, run = field.gap(z)
+    assert gap <= EPS, run
+
+
+def test_without_refinement_the_defining_stations_are_far_from_the_builder(geo):
+    """The reason for option B: patches through the defining stations alone miss by centimetres."""
+    assert BladeField(geo, refine=False).report.max_gap > 10 * EPS
 
 
 @pytest.mark.xfail(strict=True, raises=(ImportError, AttributeError),

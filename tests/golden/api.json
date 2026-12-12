@@ -284,6 +284,17 @@
   },
   "signature": "(layout: 'LayoutInput', scheme: 'SpanwiseScheme' = SpanwiseScheme(transverse=(), stringers=(), ply_drops=(), tip_closure=None)) -> None"
  },
+ "implicit_geometry_kernel.blade.BladeField": {
+  "kind": "class",
+  "members": {
+   "bay_gap": "(self, z: 'float') -> 'float'",
+   "cut": "(self, z: 'float') -> 'Any'",
+   "gap": "(self, z: 'float') -> 'tuple[float, str]'",
+   "point": "(self, name: 'str', t: 'Any', z: 'float') -> 'np.ndarray'",
+   "run_names": "(self, z: 'float') -> 'tuple[str, ...]'"
+  },
+  "signature": "(geo: 'Any', zs: 'Sequence[float] | None' = None, *, tolerances: 'Tolerances' = Tolerances(coincident=1e-09, collinear=1e-10, parameter=1e-09, solve=1e-06, gap=0.0001, fidelity=0.001), refine: 'bool' = True, max_stations: 'int' = 257, samples: 'int' = 65) -> 'None'"
+ },
  "implicit_geometry_kernel.blade.BladeGeometry": {
   "kind": "class",
   "members": {
@@ -361,10 +372,28 @@
   "members": {},
   "signature": "(t: 'np.ndarray', z: 'np.ndarray', points: 'np.ndarray', tangent: 'np.ndarray', s: 'np.ndarray', angle: 'np.ndarray', geodesic_curvature: 'np.ndarray', kind: 'str') -> None"
  },
+ "implicit_geometry_kernel.blade.FieldReport": {
+  "kind": "class",
+  "members": {
+   "added": "",
+   "max_gap": ""
+  },
+  "signature": "(stations: 'tuple[float, ...]', defining: 'tuple[float, ...]', fidelity: 'float', bay_gaps: 'tuple[tuple[float, float, float, str], ...]', cap_hit: 'bool', builder_cuts: 'int', build_seconds: 'float') -> None"
+ },
  "implicit_geometry_kernel.blade.GeometricIntegrals": {
   "kind": "class",
   "members": {},
   "signature": "(area: 'float', centroid: 'tuple[float, float]', ixx: 'float', iyy: 'float', ixy: 'float', ixx_origin: 'float', iyy_origin: 'float', ixy_origin: 'float') -> None"
+ },
+ "implicit_geometry_kernel.blade.JetPlacement": {
+  "kind": "class",
+  "members": {},
+  "signature": "(s: 'float', z: 'float', point: 'np.ndarray', frame: 'np.ndarray', kappa: 'np.ndarray', ds_dz: 'float') -> None"
+ },
+ "implicit_geometry_kernel.blade.JetProvenance": {
+  "kind": "class",
+  "members": {},
+  "signature": "(source: 'str', gap_bound_m: 'float', stations: 'tuple[float, float]', fidelity: 'float', unmatched: 'int' = 0) -> None"
  },
  "implicit_geometry_kernel.blade.JointAngles": {
   "kind": "class",
@@ -474,6 +503,17 @@
   "members": {},
   "signature": "(name: 'str', start: 'str', end: 'str', is_cap: 'bool' = False, side: 'str' = 'suction', wrap: 'bool' = False) -> None"
  },
+ "implicit_geometry_kernel.blade.RunCurve": {
+  "kind": "class",
+  "members": {
+   "at": "(self, tq: 'Any') -> 'np.ndarray'"
+  },
+  "signature": "(name: 'str', z: 'float', points: 'np.ndarray', t: 'np.ndarray') -> None"
+ },
+ "implicit_geometry_kernel.blade.SECTION_JET_VERSION": {
+  "kind": "tuple",
+  "signature": ""
+ },
  "implicit_geometry_kernel.blade.SectionCut": {
   "kind": "class",
   "members": {
@@ -486,6 +526,15 @@
    "walls_of": "(self, kind: 'str') -> 'Tuple[SectionWall, ...]'"
   },
   "signature": "(z: 'float', chord: 'float', twist: 'float', pitch_axis: 'float', offset: 'Tuple[float, float]', layout: 'str', walls: 'Tuple[SectionWall, ...]', cells: 'Tuple[CellPolygon, ...]', dropped_webs: 'Tuple[str, ...]' = (), transverse: 'Tuple[TransverseMember, ...]' = (), stringers: 'Tuple[Stringer, ...]' = (), host: 'SectionMidlineHost | None' = None, scale: 'float' = 1.0, dropped_web_indices: 'Tuple[int, ...]' = (), station_webs: 'int' = 0, station_family: 'str' = '', tip_closure: 'Optional[TipClosure]' = None) -> None"
+ },
+ "implicit_geometry_kernel.blade.SectionJet": {
+  "kind": "class",
+  "members": {
+   "mid_surface": "(self) -> 'Any'",
+   "wall": "(self, label: 'str') -> 'Any'",
+   "walls": ""
+  },
+  "signature": "(s: 'float', z: 'float', plane: 'str', placement: 'JetPlacement', provenance: 'JetProvenance', cut: 'Any', _mid: 'Any', version: 'tuple[int, int]' = (0, 1)) -> None"
  },
  "implicit_geometry_kernel.blade.SectionSample": {
   "kind": "class",
@@ -794,6 +843,10 @@
  "implicit_geometry_kernel.blade.point_layers": {
   "kind": "function",
   "signature": "(cut: 'Any', geo: 'Any', extents: 'Sequence[Any]', host: 'str', t: 'Any') -> 'PointLayers'"
+ },
+ "implicit_geometry_kernel.blade.probe": {
+  "kind": "function",
+  "signature": "(field_: 'BladeField | Any', s: 'float', plane: 'str' = 'z') -> 'SectionJet'"
  },
  "implicit_geometry_kernel.blade.read_planform_csv": {
   "kind": "function",
@@ -2452,6 +2505,18 @@
  "implicit_geometry_kernel.tip_closure_polygons": {
   "kind": "function",
   "signature": "(geo, *, n_chord: 'int' = 12) -> 'list[tuple[str, np.ndarray]]'"
+ },
+ "implicit_geometry_kernel.tolerance.DEFAULT_TOLERANCES": {
+  "kind": "Tolerances",
+  "signature": ""
+ },
+ "implicit_geometry_kernel.tolerance.Tolerances": {
+  "kind": "class",
+  "members": {
+   "coincident_at": "(self, scale: 'float' = 1.0) -> 'float'",
+   "with_": "(self, **changes: 'float') -> \"'Tolerances'\""
+  },
+  "signature": "(coincident: 'float' = 1e-09, collinear: 'float' = 1e-10, parameter: 'float' = 1e-09, solve: 'float' = 1e-06, gap: 'float' = 0.0001, fidelity: 'float' = 0.001) -> None"
  },
  "implicit_geometry_kernel.transverse_members_from_windio": {
   "kind": "function",

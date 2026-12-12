@@ -915,7 +915,7 @@ def _foot_arc(points: np.ndarray, xy: np.ndarray) -> tuple[float, float]:
     a, b = p[:-1], p[1:]
     d = b - a
     lengths = np.linalg.norm(d, axis=1)
-    w = np.clip(np.einsum("ij,ij->i", xy - a, d) / np.maximum(lengths**2, 1e-300), 0.0, 1.0)
+    w = np.clip(np.einsum("ij,ij->i", xy - a, d) / np.maximum(lengths**2, np.finfo(float).tiny), 0.0, 1.0)
     dist = np.linalg.norm(a + w[:, None] * d - xy, axis=1)
     k = int(np.argmin(dist))
     return float(dist[k]), float(np.sum(lengths[:k]) + w[k] * lengths[k])

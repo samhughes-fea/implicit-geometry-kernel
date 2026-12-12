@@ -46,7 +46,7 @@ _MIN_DT = 1e-4
 #: web's two arcs for the run to be that web. Runs end on the skin mid-surface,
 #: half a skin inside the outer mould line, so a match lands within about 1e-3;
 #: two webs of a blade sit a tenth of the arc or more apart.
-_WEB_ARC_TOL = 0.02
+_WEB_ARC_TOL = 0.02  # a matching window (which web is meant), not a tolerance: see tolerance.py
 
 
 def _oml_arc(geo, z: float, arc_convention: str = "surface") -> tuple[np.ndarray, np.ndarray]:

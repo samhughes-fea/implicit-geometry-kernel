@@ -7,7 +7,7 @@ cover. The ones a caller is most likely to meet:
 
 | Limitation | Effect | Detail |
 |---|---|---|
-| Straight blade axis | `section_at` cuts normal to $z$, and the 2-D frames assume no precone, prebend or sweep. On a curved C1 axis `section_normal_at` cuts normal to the axis instead (thin-wall flap moment 1 % to 3 % lower at 95 % span on IEA 15 MW and 22 MW) | R1, Limit 3; R8, (R8.28) |
+| Straight blade axis | `section_at` cuts normal to $z$, and the 2-D frames assume no precone, prebend or sweep. On a curved C1 axis `blade.probe(field, s, plane="normal")` cuts the blade field normal to the axis instead (`section_normal_at`, deprecated, goes in 0.9.16) (thin-wall flap moment 1 % to 3 % lower at 95 % span on IEA 15 MW and 22 MW) | R1, Limit 3; R8, (R8.28) |
 | Sparse stations and PCHIP | A smooth span law needs enough stations near each extremum, or it falls back to linear (`auto`) or raises (`pchip`) | R3, Limit 1; (R3.13) |
 | The aerofoil between stations | The default morph is linear (or smoothstep) within each bay, so the surface is only $C^0$ in $z$ at a station, even when the planform is PCHIP; `airfoil_morph="pchip"` makes it $C^1$ where the stations pass the $t/c$ check | R3, Limit 2; (R3.20) |
 | Thick walls | Wall fields are exact slabs only where the skin offset keeps every polygon edge; past the first vanishing edge the mid-surface identities are approximate | R5, Limit 1; R6, Limit 1 |

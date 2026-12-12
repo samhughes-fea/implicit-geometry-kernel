@@ -29,6 +29,7 @@ from typing import TYPE_CHECKING
 
 import numpy as np
 
+from implicit_geometry_kernel._deprecation import deprecated
 from implicit_geometry_kernel.blade.reference_axis import ReferenceAxis, reference_axis
 
 if TYPE_CHECKING:
@@ -169,7 +170,18 @@ def _outline_to_interpolated(uv: np.ndarray, x: np.ndarray, twist_sense: str):
     return chord, twist, pitch, (0.0, 0.0), (x, upper, lower)
 
 
+@deprecated(use="blade.probe(field, s, plane='normal'), which reads the blade field (decision 0041)", removed_in="0.9.16")
 def section_normal_at(geo, z: float, *, axis: ReferenceAxis | None = None) -> NormalSectionCut:
+    """The section of ``geo`` normal to its reference axis at ``z``, re-resolved from the builder (deprecated).
+
+    Use :func:`~implicit_geometry_kernel.blade.probe` with ``plane="normal"``: it
+    reads the blade field, while this cut re-resolves the walls from constant-``z``
+    chord fractions and drifts from the field between stations (decision 0041).
+    """
+    return _section_normal_at(geo, z, axis=axis)
+
+
+def _section_normal_at(geo, z: float, *, axis: ReferenceAxis | None = None) -> NormalSectionCut:
     """The section of ``geo`` in the plane normal to its reference axis at ``z`` (R8.28).
 
     Parameters

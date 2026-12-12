@@ -352,7 +352,7 @@ class LoftCutMixin:
         """
         from implicit_geometry_kernel.blade.normal_cut import section_normal_at
 
-        return section_normal_at(self, z)
+        return section_normal_at(self, z)  # warns: deprecated, goes in 0.9.16
 
     def section_at(self: LoftGeometry, z: float) -> SectionCut:
         """The wall midlines, thicknesses, labels and cell loops of the section at z.

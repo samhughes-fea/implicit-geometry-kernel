@@ -112,7 +112,7 @@ Accepted as [decision 0024](../decisions/0024-sections-normal-to-a-curved-axis.m
 |----|------|-------|
 | C1 | Reference-axis object: C1 check of the offset law, arc length, analytic tangent and curvature, RMF + twist frames, analytic Darboux vector; `reference_axis_frames(frame=...)` through a deprecation cycle | Done: `blade.reference_axis` / `ReferenceAxis` (R8.26, R8.27), `frame="rmf"`; leaving `frame` out warns, default flips to `"rmf"` in 0.9.9 |
 | C2 | Opt-in normal cut (`section_normal_at`, name to settle) by re-slicing the outer mould line through the unchanged 2-D builder; refusals for a linear axis or too small a radius; V check against `section_at` on a straight blade | Done: `BladeGeometry.section_normal_at` / `blade.section_normal_at` returning `NormalSectionCut` (R8.28); the builder split out as `_build_cut`; refuses a non-C1 axis, a plane leaving the blade, or a ruling met twice; equals `section_at` on a straight axis to 1e-12 |
-| C3 | Consumers adopt normal cuts (BeamDyn export, beam initial curvature), after the trailing-edge pinch is reopened | Consumer repositories; after C2 and TE3 (decision 0030) |
+| C3 | Consumers adopt normal cuts (BeamDyn export, beam initial curvature), after the trailing-edge pinch is reopened | Consumer repositories; after C2 and TE3 (decision 0030). Absorbed by CR12 (the `plane` argument of `probe`) |
 
 #### Trailing edge (TE, decision 0030, 2026-12-05)
 
@@ -161,6 +161,58 @@ checks in `tests/canonical/` (#283). Issue #282. Implementation order: CR1, CR2,
 | CR4 | Mesh nodes carry (partition, station, arc position) (0038) | Done: `ShellMesh.node_host`, `node_arc`, `mesh.node_parameters` |
 | CR5 | Topology signature as a step function of span; events with positions (0039) | Accepted; checks pass. Code: event positions; with F6 |
 | CR6 | Trailing-edge regions tile their zone (0040) | Accepted; join checks pass. Area tiling with L10 `solid_regions()` |
+
+#### Section probe and one blade field (CR7 to CR18, proposed decisions 0041 to 0046, 2026-12-12)
+
+From the generalisation-gap audit after 0035 to 0040 (gaps G1 to G16 in the audit). A
+section is a probe of one blade field `X(s, a, n)`; the maintainer chose on 2026-12-12
+that the field is refined to a tolerance on every line between stations (0041 option B).
+Decisions 0041 to 0044 accepted by the maintainer on 2026-12-12; closure checks in `tests/canonical/` are strict `xfail` until
+their row lands. Starts after the CR rows above (CR3, CR4, CR5, the SG-044 fix; CR6 waits
+on SG-045).
+
+**How this block is run.**
+
+1. *Thin slice first.* CR7s runs the whole chain (field, probe, jet, ASM
+   `from_section_jet`) on one straight blade with one topology and two stations before
+   any row is generalised, so the jet protocol meets a consumer before it is fixed.
+2. *One tolerance before refinement.* The tolerance model (TM) comes before CR7: option
+   B refines until within `eps`, so `eps` must have one meaning and one source.
+3. *Gates on every row:* its closure check; a runtime budget (CR7 states the station
+   count and build time it may add over today's build, and caches patches); a consumer
+   regression gate (at defining stations, ASM stiffness and shell-fem section results
+   before and after agree within a stated tolerance); and the closure checks over the
+   catalogue, under the Hypothesis fuzzer, and in the private reference suite (F5)
+   where present.
+4. *Releases and removals.* Rows are grouped by target release (0.9.12 already carries the
+   trailing-edge default flip and the strip removals, so this block starts at 0.9.13).
+   What each row replaces is deprecated in the release it lands and removed in the next.
+
+| Id | What | Release | State |
+|----|------|---------|-------|
+| D41-44 | Decisions 0041 (section probe), 0042 (regions tile, two property methods), 0043 (member records), 0044 (span position `s`) | 0.9.13 | Accepted (#294) |
+| TM | Tolerance model: one `eps` family (length, angle, relative) with one source, replacing the scattered constants and literals; `eps` of 0041 is one of them | 0.9.13 | To do; before CR7 |
+| CR7s | Thin slice: field, `probe`, jet and an ASM adapter on one straight blade, one topology, two stations | 0.9.13 | To do; gate: jet stiffness equals today's `from_cut` at both stations |
+| CR7 | Blade field: patches per constant-topology interval (CR5 events) through builder cuts, refined until the rebuilt cut is within `eps` on every line; station cap reported when hit (0041) | 0.9.14 | To do; check `test_section_probe.py`; runtime budget |
+| CR8 | Point record: CR4's node parameters extended to (partition, `s`, `a`, `n`), layer intervals with the through-thickness metric `1 − n κ` (CR2, `SurfaceTensors.offset`), frame and curvature, on mesh nodes and section points (0036, 0038, 0041) | 0.9.14 | To do; extends CR4; check: layer areas from the metric equal the offset-region areas of the cut |
+| CR9 | `probe(s, plane)` returns the section jet: placement, walls and cell loops, layer intervals, regions and properties, topology context, provenance; `section_at` and `section_normal_at` become wrappers (0041) | 0.9.14 | To do; deprecates the builder path of `section_at` and `cut_layer_assignment` |
+| CR10 | Jet rates: `v_n` and partition end velocities in the moving frame, as one screw vector (Darboux vector and translation); placements and frames interpolated on SO(3)/SE(3) by exp and log (0035, 0041). Closes G33 (#244) | 0.9.14 | To do; deprecates taper differencing; check: exp(log R) = R, centred-difference closure |
+| CR11 | Mesh probe for shell-fem post-processing, replacing the node search by distance from `z_station`; L10 `solid_regions()` and a 3D signed distance of the blade from the field (0041, 0042) | 0.9.14 | To do; check strict `xfail` |
+| CR12 | Consumers: ASM `from_section_jet(jet, laminate_for)`; shell-fem mesh probe, no label-to-kind laminate fallback; 1d-fem stations from `s` and initial curvature from the jet; absorbs C3 (normal cuts become the `plane` argument) | 0.9.15 | To do; consumer regression gate |
+| CR13 | Inverse map of the whole field: a 3D point gives (partition, `s`, `a`, `n`) and its distance, choosing the partition itself (today `PartitionPatch.closest` and `SmoothCurve.closest` invert one patch or curve). For load mapping, sensors, mesh-to-mesh transfer, deformed or scanned shape comparison (0041) | 0.9.15 | To do; check: `X⁻¹(X(s, a, n))` returns the parameters to round-off |
+| CR14 | Typed tensors and one frame vocabulary: every returned vector or tensor carries its frame tag, kind (vector or pseudo-vector, 0025) and, for symmetric 2-tensors, Voigt order and shear factor; R1, `FrameTag` and the frame table agree after 0035 | any | To do; check: round trips through every frame pair |
+| D45-46 | Decisions 0045 (design derivatives of the field) and 0046 (reference direction field for ply angles) | 0.9.15 | To write |
+| CR15 | Design derivatives of the field: `dX/dp` for the named blade parameters (`blade.parameters`), chained to mesh nodes, the jet and section properties; tolerance covariance then follows from the same Jacobian for the mesh and the jet alike (extends W6) (0045) | 0.9.16 | To do, after CR9; check: chained derivatives equal finite differences |
+| CR16 | Reference direction field for ply angles: one surface vector field (the projected axis tangent of 0044) carried by parallel transport from the fundamental forms, so plybook's angle 0 means the same on the leading edge, the root cylinder and the webs; W7 paths start from it; angles stay plybook's (0046) | 0.9.16 | To do, after 0044 |
+| CR17 | Removals: the builder path of `section_at`, `cut_layer_assignment`, taper differencing and the other names CR9 to CR12 deprecate | 0.9.16 | To do |
+
+**Section properties, stated plainly (0042).** There are two integration methods.
+(1) Boundary integration by Green's theorem: backend `"hybrid"` (default) applies it as
+the shoelace sum on the polygon edges of each emitted label, and backend `"green"` on
+smooth label curves. (2) Area integration over the SDF: backend `"quadtree"` (adaptive)
+and `"grid"` (uniform). `"hybrid"` uses the shoelace sum for emitted labels and the
+quadtree only for residual labels. Both methods read one region set; 0042 adds the check
+that they agree label by label. See R7 section 1.
 
 #### Consumer adapter gaps (to do)
 

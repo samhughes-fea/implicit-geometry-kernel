@@ -16,6 +16,25 @@ the kernel builds, and the quadtree for regions that are known only as fields. T
 document derives both rules and their errors, the leaf classes and the refinement
 rule of the quadtree, and the reduction to the centroid.
 
+There are two integration methods and four backends that choose between them. The
+shoelace and the green backend are the same method, Green's theorem on a label's
+boundary, taken on two boundaries: the polygon, or the smooth curves behind its edges
+(Section 3.12). The quadtree and the grid are the same method, quadrature of $\phi$
+over an area, on two meshes.
+
+| Backend | Method | Boundary or mesh | Geometry it reads |
+|---|---|---|---|
+| `"hybrid"` (default) | Green's theorem (shoelace), then quadrature for the rest | Polygon edges; quadtree for residual labels | Constructive polygons; SDF for residual labels |
+| `"green"` | Green's theorem, then quadrature for the rest | Smooth curves and straight cuts (R7.20); quadtree for residual labels | Constructive polygons with tagged edges; SDF for residual labels |
+| `"quadtree"` | Quadrature | Adaptive quadtree (R7.9)–(R7.12) | SDF |
+| `"grid"` | Quadrature | Uniform grid, cell centres (debugging only) | SDF |
+
+The two methods read two geometry sources, polygons and the SDF, built by separate
+code. Decision [0042](../decisions/0042-section-regions-tile-the-section.md)
+(proposed) makes both read one set of section regions and checks that they agree
+label by label. SG-044 (#285) is a defect of that kind: the polygon route and the SDF
+route read the flapwise cores' half-planes the opposite way round.
+
 ## 2. Definitions and assumptions
 
 1. **Frame.** Coordinates $(X, Y)$ in the station frame S of [R1](R1_frames.md),

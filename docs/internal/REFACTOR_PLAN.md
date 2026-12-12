@@ -168,7 +168,7 @@ From the generalisation-gap audit after 0035 to 0040 (gaps G1 to G16 in the audi
 section is a probe of one blade field `X(s, a, n)`; the maintainer chose on 2026-12-12
 that the field is refined to a tolerance on every line between stations (0041 option B).
 Decisions 0041 to 0044 accepted by the maintainer on 2026-12-12; closure checks in `tests/canonical/` are strict `xfail` until
-their row lands. Starts after the CR rows above (CR3, CR4, CR5, the SG-044 fix; CR6 waits
+their row lands. Starts after the CR rows above (CR3, CR4, CR5, the SG-044 fix, done; CR6 waits
 on SG-045).
 
 **How this block is run.**

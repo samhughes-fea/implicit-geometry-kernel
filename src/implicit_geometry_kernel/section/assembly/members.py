@@ -284,10 +284,13 @@ class CoreBuilder(WallTypeMixin, MemberBuilder):
 
 
 def _flapwise_core(ctx, nx, ny, c_station, fore, aft):
+    # The flapwise normal points to the leading edge (``flapwise_web_normal``), so n·p
+    # falls from fore to aft: the bay fore of the first web is n·p > c and the bay aft
+    # of the last web is n·p < c (SG-044).
     if fore is None:
-        sclip, mode, c_lo, c_hi = _parallel_web_half_lt(nx, ny, c_station[0]), "half_lt", float(c_station[0]), None
+        sclip, mode, c_lo, c_hi = _parallel_web_half_gt(nx, ny, c_station[0]), "half_gt", float(c_station[0]), None
     elif aft is None:
-        sclip, mode, c_lo, c_hi = _parallel_web_half_gt(nx, ny, c_station[-1]), "half_gt", float(c_station[-1]), None
+        sclip, mode, c_lo, c_hi = _parallel_web_half_lt(nx, ny, c_station[-1]), "half_lt", float(c_station[-1]), None
     else:
         a, b = c_station[fore], c_station[aft]
         sclip, mode, c_lo, c_hi = _parallel_web_strip_clip(nx, ny, a, b), "strip", float(min(a, b)), float(max(a, b))

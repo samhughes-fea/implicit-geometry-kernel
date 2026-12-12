@@ -72,6 +72,8 @@ Deviations are stated per entry.
 | [SG-041](#sg-041) | The run-out gate tests a fixed band at 0.5c and pads at 0.04c, not the band and pads the build uses | **Fixed** (#124) |
 | [SG-042](#sg-042) | The skin under a spar cap took the cap's own vertices, leaving sliver segments down to 41 µm | **Fixed** (#227) |
 | [SG-043](#sg-043) | A spar cap's bond spills 0.52 mm onto the skin panel past the aft web foot | **Open** (#242) |
+| [SG-044](#sg-044) | Flapwise end-bay cores took the wrong side of their web and double-counted the middle bays | **Fixed** (#285) |
+| [SG-045](#sg-045) | Twisted spar-cap constructive polygons self-intersect at the web | **Open** (#286) |
 
 ## Standing invariant (established 2026-08-30)
 
@@ -2212,3 +2214,77 @@ panel.
 ### Verification
 To add with the fix: a test that the cap's footprint has one host panel at 41, 81
 and 161 points.
+
+## SG-044
+
+**Flapwise end-bay cores took the wrong side of their web and double-counted the middle bays**
+
+**Status:** Fixed (#285)
+**Area:** `section/assembly/members.py` `_flapwise_core`, `section/assembly/clip_algebra.py` `FlapwiseStrip`
+
+### Symptom
+In every `F` layout (cores in the bays, all webs flapwise) the core fore of the first
+web and the core aft of the last web were on the wrong side of their web. On
+`2D-F-LC-0R` (NACA 2412, chord 1 m, no twist) the three cores had 543.3, 288.1 and
+389.2 cm², 1220.6 cm² in all, in a cavity that holds 644.3 cm². With one web the two
+cores swapped labels.
+
+### Evidence
+`emit_constructive_polygons`: `sandwich_core_0` overlapped all of `sandwich_core_1`,
+and so did `sandwich_core_2`; core 0's bounds ran from the first web to the trailing
+edge.
+
+### Root cause
+`flapwise_web_normal` points to the leading edge, so `n·p` falls from fore to aft.
+`_flapwise_core` gave the fore bay `half_lt` (`n·p < c`, which is aft of the web) and
+the aft bay `half_gt`. The SDF route read the two modes the other way round from the
+polygon route (`FlapwiseStrip` `half_lt` was `n·p >= c`), so the SDF cores came out
+right and the two routes disagreed.
+
+### Impact
+Section properties of every `F` layout with two or more webs counted the middle bays'
+cores two or three times; with one web the labels were swapped. Golden numbers carried
+it (114 core entries over 19 layouts). Walls, mid-lines, cells, the shell graph and
+the mesh were not affected.
+
+### Fix
+The fore bay is `half_gt` and the aft bay `half_lt`. `FlapwiseStrip` now reads both
+modes as `flapwise_bay_clip` does (`half_lt` is `n·p <= c`), so the SDF and the
+polygons agree. Golden numbers moved on purpose (`golden-change`).
+
+### Verification
+`tests/section/test_flapwise_core_bays.py`: on `1A`, `2D`, `4D` and `5D` `-F-LC-0R`
+at 0° and 15° the cores are pairwise disjoint and ordered from the leading edge, with
+web k between cores k and k+1. All eight fail before the fix.
+
+## SG-045
+
+**Twisted spar-cap constructive polygons self-intersect at the web**
+
+**Status:** Open (#286)
+**Area:** `section/boundary/cores.py` `emit_constructive_polygons` (cap emission and the web difference)
+
+### Symptom
+`4D-F-LC-0R` (NACA 2412, chord 1 m, golden gauges) at 15° twist: both spar-cap polygons
+fail `shapely.is_valid` with a self-intersection near x = 0.38 m, at the first web.
+
+### Evidence
+Shoelace areas 69.4 and 71.2 cm² (70.5 and 70.3 cm² untwisted), so the properties move
+little. Booleans with a cap are unreliable: GEOS raises `TopologyException`, and
+`OPS.intersection` reports a 168.5 cm² overlap with `sandwich_core_1`, more than the cap.
+Across the catalogue 100 region pairs overlap at 15° and 35° and none at 0°.
+
+### Root cause
+Not yet traced. Likely the cap slab clipped by the flapwise strip and then differenced
+with the twisted web union leaves a bow-tie at the web foot.
+
+### Impact
+Blocks `SectionCut.solid_regions()` (plan L10) and the area tiling of decision 0040,
+which need valid regions that tile.
+
+### Fix
+None yet.
+
+### Verification
+To add with the fix: every constructive polygon of every layout is valid at 0°, 15°
+and 35°, and the regions are pairwise disjoint.

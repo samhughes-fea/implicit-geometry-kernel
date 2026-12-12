@@ -1,35 +1,76 @@
 """A section is a probe of the blade field; it returns a section jet (decision 0041).
 
-``probe(field, s)`` reads the blade field at arc length ``s`` along the reference
-axis (decision 0044) and returns a :class:`SectionJet`. This is the thin slice of plan
-row CR7s: the plane is the authored constant-``z`` plane, and the jet carries
+``probe(field, s, plane)`` reads the blade field at arc length ``s`` along the reference
+axis (decision 0044) and returns a :class:`SectionJet`. The plane is the authored
+constant-``z`` plane (``"z"``) or the plane through the axis point normal to the axis
+(``"normal"``, decision 0024). The jet carries
 
-1. its placement (axis point, frame with the measured twist, Darboux vector, ``ds/dz``);
-2. its walls, as the mid-surface graph a section model reads (``mid_surface()``,
-   ``wall(label)``, ``walls``), with every vertex moved onto the field;
-3. its provenance: the source, the gap to the builder in its bay, the stations used.
+1. its placement: axis point, frame with the measured twist, Darboux vector, ``ds/dz``;
+2. its walls: every run of the shell graph as a curve in the plane, with its arc
+   parameter ``t``, arc length ``a`` in metres (decision 0037), unit tangent and signed
+   curvature; and the mid-surface graph a section model reads (``mid_surface()``,
+   ``wall(label)``), every vertex on the field;
+3. through the wall: :meth:`SectionJet.layer_assignment` and :meth:`SectionJet.point_layers`
+   give each segment's or point's layer intervals (decision 0036) for the caller's extents;
+4. cells and integrals: the closed cell wall loops on the field, and the thin-wall
+   integrals of the jet's own walls (area, centroid, second moments);
+5. rates: :meth:`SectionJet.rates`, each run point's span rate split into its normal,
+   tangential and shape parts, and the placement's screw (plan CR10);
+6. topology context: the runs at ``s``, the nearest events either side, and whether
+   ``s`` lies inside an event's bracket (the jet then reads the nearer side);
+7. provenance: the source, the gap to the builder in its bay, the stations used.
 
-Layer intervals, regions, rates, topology context and the normal plane follow with
-plan rows CR8 to CR10. A section model that reads ``SectionCut.mid_surface()`` reads
-a jet the same way; ``SECTION_JET_VERSION`` names the protocol.
+Coordinates. On the ``"z"`` plane a jet's points are blade-frame ``x, y``, as a
+``section_at`` cut's are. On the ``"normal"`` plane they are coordinates along the
+plane's rotation-minimising basis ``u1, u2`` measured from the axis point, as a
+:func:`~implicit_geometry_kernel.blade.normal_cut.section_normal_at` cut's are;
+:meth:`SectionJet.to_blade` places either in the blade frame. On a straight axis the two
+planes give the same section, measured from different origins.
+
+The walls' kinds, labels and thicknesses (``wall``, ``walls``), the cut's structure and
+the layer report come from the builder's ``z`` cut at the axis point: the field moves
+positions, not structure. A section model that reads ``SectionCut.mid_surface()`` reads a
+jet the same way; ``SECTION_JET_VERSION`` names the protocol.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass, field, replace
-from typing import Any
+from typing import Any, Callable, Sequence, Tuple
 
 import numpy as np
 
-from implicit_geometry_kernel.blade.field import BladeField
+from implicit_geometry_kernel.blade.field import BladeField, FieldEvent, spline_derivatives
 from implicit_geometry_kernel.blade.patch import _dedupe
 from implicit_geometry_kernel.blade.reference_axis import reference_axis
 from implicit_geometry_kernel.blade.skeleton import run_t
+from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES
 
-__all__ = ["SECTION_JET_VERSION", "JetPlacement", "JetProvenance", "SectionJet", "probe"]
+__all__ = [
+    "SECTION_JET_VERSION",
+    "JetCell",
+    "JetIntegrals",
+    "JetRates",
+    "RunRates",
+    "JetPlacement",
+    "JetProvenance",
+    "JetRun",
+    "JetTopology",
+    "PointRecord",
+    "SectionJet",
+    "probe",
+]
 
-SECTION_JET_VERSION = (0, 1)
-"""Version of the section-jet protocol: (major, minor). Minors add members."""
+SECTION_JET_VERSION = (0, 5)
+"""Version of the section-jet protocol: (major, minor). Minors add members.
+
+0.1: placement, ``mid_surface()``, ``wall()``, provenance (plan CR7s).
+0.2: the normal plane, runs with arc length, tangent and curvature, cells, wall
+integrals, layer reports, topology context (plan CR9).
+0.3: ``rates()`` on the ``z`` plane, with the screw (plan CR10).
+0.4: ``point_record()``, points of a run with the through-thickness metric (plan CR8).
+0.5: ``rates()`` on the normal plane, in the moving basis (plan CR10b).
+"""
 
 
 @dataclass(frozen=True)
@@ -38,6 +79,8 @@ class JetPlacement:
 
     ``frame`` rows are ``d1`` (chord direction, measured twist), ``d2`` and ``d3`` (the
     axis tangent), in B. ``kappa`` is the Darboux vector in that frame per metre of arc.
+    ``basis`` rows are the plane's coordinate axes and its normal, ``origin`` the point
+    plane coordinates are measured from (see :meth:`SectionJet.to_blade`).
     """
 
     s: float
@@ -46,17 +89,18 @@ class JetPlacement:
     frame: np.ndarray
     kappa: np.ndarray
     ds_dz: float
+    origin: np.ndarray = field(default_factory=lambda: np.zeros(3))
+    basis: np.ndarray = field(default_factory=lambda: np.eye(3))
 
 
 @dataclass(frozen=True)
 class JetProvenance:
     """Where the jet's numbers come from.
 
-    ``source`` is ``"field"`` (or ``"builder"`` for a jet read off the builder).
-    ``gap_bound_m`` is the largest gap between the field and the builder measured in
-    the bay holding ``z``; it is zero at a station. ``stations`` are the bay's two
-    stations. ``unmatched`` counts wall vertices that lie on no run of the shell graph
-    and keep the builder's position.
+    ``source`` is ``"field"``. ``gap_bound_m`` is the largest gap between the field and
+    the builder measured in the bay holding ``z``; it is zero at a station on the ``z``
+    plane. ``stations`` are the bay's two stations. ``unmatched`` counts wall vertices
+    that lie on no run of the shell graph and keep the builder's position.
     """
 
     source: str
@@ -64,6 +108,166 @@ class JetProvenance:
     stations: tuple[float, float]
     fidelity: float
     unmatched: int = 0
+
+
+@dataclass(frozen=True)
+class JetRun:
+    """One run of the shell graph in the jet's plane (decision 0037 for ``a``).
+
+    ``points`` ``(n, 2)`` are in plane coordinates, ``t`` their normalised arc parameter on
+    the builder's run, ``a`` the arc length in metres along the jet's own polyline from
+    the run's first point. ``tangent`` is the unit tangent and ``curvature`` the signed
+    curvature (positive turning anticlockwise in the plane) of the cubic through the
+    points. ``z`` is each point's span position (constant on the ``z`` plane).
+    """
+
+    name: str
+    surface: str
+    kind: str
+    points: np.ndarray
+    t: np.ndarray
+    a: np.ndarray
+    tangent: np.ndarray
+    curvature: np.ndarray
+    z: np.ndarray
+
+    @property
+    def length(self) -> float:
+        return float(self.a[-1]) if self.a.size else 0.0
+
+
+@dataclass(frozen=True)
+class JetCell:
+    """A closed cell of the section: its wall-loop polygon on the field and its walls."""
+
+    id: int
+    points: np.ndarray  # (n, 2), first point repeated at the end
+    area: float
+    wall_labels: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class JetIntegrals:
+    """Thin-wall integrals of the jet's mid-surface segments, in plane coordinates.
+
+    Each segment carries the summed thickness of its layers (a cap stacked on a skin
+    counts both, on the skin mid-line). ``ixx``, ``iyy`` and ``ixy`` are about the
+    centroid: the integrals of ``y^2``, ``x^2`` and ``x y`` times thickness along the walls.
+    """
+
+    area: float
+    centroid: tuple[float, float]
+    ixx: float
+    iyy: float
+    ixy: float
+
+
+@dataclass(frozen=True)
+class RunRates:
+    """Span rates of one run at its points, per metre of axis arc (decision 0041, plan CR10).
+
+    ``total`` ``(n, 2)`` is ``d(x, y)/ds`` of each point at fixed ``t`` in plane
+    coordinates. ``normal`` is its component along the run's in-plane normal (the left
+    normal of ``tangent``), the part no reparametrisation changes; ``tangential`` the
+    rest, which only says how ``t`` slides. ``shape`` is ``total`` minus the rigid motion
+    of the section's frame (the screw), the rate the section itself changes by; its
+    normal part is zero on a prismatic blade on a straight axis, whatever its twist. ``ends`` are the full rates at ``t = 0`` and
+    ``t = 1``, the velocities of the partition's ends (web feet, cap and band edges).
+    """
+
+    total: np.ndarray
+    normal: np.ndarray
+    tangential: np.ndarray
+    shape: np.ndarray
+    ends: np.ndarray
+
+
+@dataclass(frozen=True)
+class JetRates:
+    """Span rates of a section jet, per metre of axis arc (decisions 0035, 0041).
+
+    ``screw`` is the rigid rate of the section's placement: the frame's angular
+    velocity (in B; its frame components are ``placement.kappa``) and the axis
+    point's velocity, the unit tangent. ``runs`` are each run's point rates.
+    """
+
+    screw: Any
+    runs: dict[str, RunRates]
+
+
+@dataclass(frozen=True)
+class JetTopology:
+    """The topology around ``s`` (decision 0039).
+
+    ``runs`` are the runs the jet reads; ``before`` and ``after`` the nearest events on
+    either side, or ``None``; ``one_sided`` is True inside an event's bracket, where the
+    jet reads the nearer side.
+    """
+
+    runs: tuple[str, ...]
+    before: FieldEvent | None
+    after: FieldEvent | None
+    one_sided: bool
+
+
+@dataclass(frozen=True)
+class PointRecord:
+    """Points of one run of a section jet, with what a wall model needs there (decision 0036, plan CR8).
+
+    One entry per ``t``. ``s`` is the jet's axis arc length, ``a`` the arc length in metres
+    along the run from its first point (decision 0037), ``x`` the point in plane
+    coordinates and ``X`` in blade coordinates. ``tangent`` and ``normal`` are unit
+    vectors in the plane: ``normal`` is the laminate normal ``n`` is measured along, out
+    of the section on a skin run, the left normal of the run on a web. ``curvature`` is
+    signed so that the parallel curve at ``n`` has length ``1 - n κ`` per unit ``a``
+    (the through-thickness metric, the shifter of ``SurfaceTensors.offset`` in the plane).
+    ``intervals`` holds each point's layers as ``(k, 2)`` intervals of ``n`` when
+    extents were given (:func:`point_layers`), else ``None``.
+    """
+
+    host: str
+    kind: str
+    s: float
+    t: np.ndarray
+    a: np.ndarray
+    x: np.ndarray
+    X: np.ndarray
+    tangent: np.ndarray
+    normal: np.ndarray
+    curvature: np.ndarray
+    intervals: tuple[np.ndarray, ...] | None = None
+    layers: tuple[tuple[str, ...], ...] | None = None
+
+    def metric(self, n: Any) -> np.ndarray:
+        """``1 - n κ``: length of the parallel curve at ``n`` per unit length of the run."""
+        return 1.0 - np.asarray(n, float) * self.curvature
+
+    def band_area(self, n0: Any, n1: Any) -> np.ndarray:
+        """Area per unit ``a`` between ``n0`` and ``n1``: ``∫ (1 - n κ) dn``, exact for the metric."""
+        a, b = np.asarray(n0, float), np.asarray(n1, float)
+        return (b - a) - 0.5 * self.curvature * (b * b - a * a)
+
+    def layer_areas(self) -> tuple[np.ndarray, ...]:
+        """Per point, the area per unit ``a`` of each layer interval (needs ``intervals``)."""
+        if self.intervals is None:
+            raise ValueError("no layer intervals: pass extents to SectionJet.point_record")
+        return tuple(
+            (iv[:, 1] - iv[:, 0]) - 0.5 * k * (iv[:, 1] ** 2 - iv[:, 0] ** 2)
+            for iv, k in zip(self.intervals, self.curvature)
+        )
+
+
+def _inside(polygon: np.ndarray, q: np.ndarray) -> np.ndarray:
+    """Even-odd test of points ``q`` ``(n, 2)`` against a closed polygon ``(m, 2)``."""
+    x0, y0 = polygon[:-1, 0], polygon[:-1, 1]
+    x1, y1 = polygon[1:, 0], polygon[1:, 1]
+    out = np.zeros(len(q), bool)
+    for i, (qx, qy) in enumerate(q):
+        cross = (y0 > qy) != (y1 > qy)
+        with np.errstate(divide="ignore", invalid="ignore"):
+            xs = x0 + (qy - y0) * (x1 - x0) / (y1 - y0)
+        out[i] = bool(np.count_nonzero(cross & (qx < xs)) % 2)
+    return out
 
 
 @dataclass(frozen=True)
@@ -77,7 +281,12 @@ class SectionJet:
     provenance: JetProvenance
     cut: Any = field(repr=False)
     _mid: Any = field(repr=False)
-    version: tuple[int, int] = SECTION_JET_VERSION
+    _field: Any = field(default=None, repr=False)
+    runs: dict[str, JetRun] = field(default_factory=dict, repr=False)
+    cells: Tuple[JetCell, ...] = field(default=(), repr=False)
+    topology: JetTopology | None = None
+    geo: Any = field(default=None, repr=False)
+    version: Tuple[int, int] = SECTION_JET_VERSION
 
     def mid_surface(self) -> Any:
         """The walls as one graph of mid-surface segments, every vertex on the field."""
@@ -91,10 +300,165 @@ class SectionJet:
     def walls(self) -> tuple[Any, ...]:
         return tuple(self.cut.walls)
 
+    def to_blade(self, xy: Any) -> np.ndarray:
+        """Blade-frame points ``(n, 3)`` of plane coordinates ``xy``."""
+        q = np.atleast_2d(np.asarray(xy, float))[:, :2]
+        if self.plane == "z":
+            return np.column_stack([q, np.full(len(q), self.z)])
+        b = self.placement.basis
+        return self.placement.origin[None, :] + q[:, :1] * b[0][None, :] + q[:, 1:2] * b[1][None, :]
+
+    def rates(self) -> JetRates:
+        """Span rates of the section per metre of axis arc (plan CR10, CR10b).
+
+        Each run point's rate at fixed ``t`` is split into its normal and tangential parts
+        and, by removing the frame's rigid motion (the screw), into the shape rate.
+
+        On the ``z`` plane the rate is the field's analytic span slope divided by ``ds/dz``,
+        in blade ``x, y``. On the normal plane it is the rate of the point's plane
+        coordinates as the plane slides along the axis (a centred difference in ``s`` of
+        the plane solve, step ``Tolerances.gap``), so it is in the moving, rotation-minimising
+        basis: bending of the axis carries no rate there, and the rigid part is the twist
+        rate ``κ₃`` turning the section about the axis point. At a station the rates are
+        one-sided (the field's bay towards the tip).
+        """
+        from implicit_geometry_kernel.frames.rotations import Screw
+
+        pl = self.placement
+        omega = pl.frame.T @ pl.kappa  # Darboux vector in B
+        screw = Screw(omega, pl.frame[2].copy())
+        if self.plane == "normal":
+            return JetRates(screw, self._normal_rates())
+        out: dict[str, RunRates] = {}
+        for name, run in self.runs.items():
+            total = self._field.point_rate(name, run.t, self.z) / pl.ds_dz
+            nrm = np.column_stack([-run.tangent[:, 1], run.tangent[:, 0]])
+            vn = np.sum(total * nrm, axis=1)
+            vt = np.sum(total * run.tangent, axis=1)
+            P = np.column_stack([run.points, np.full(len(run.points), self.z)])
+            rigid = screw.point_velocity(pl.point, P)
+            # the z plane moves at dz/ds = d3_z; a rigidly carried point that runs ahead of it or
+            # behind it is followed back to the plane along the axis tangent
+            d3 = pl.frame[2]
+            rigid_xy = rigid[:, :2] - (rigid[:, 2:3] - d3[2]) * d3[None, :2] / max(d3[2], self._field.tolerances.solve)
+            shape = total - rigid_xy
+            out[name] = RunRates(total, vn, vt, shape, total[[0, -1]])
+        return JetRates(screw, out)
+
+    def _normal_rates(self) -> dict[str, RunRates]:
+        """Rates of a normal-plane jet in its moving basis (plan CR10b)."""
+        fld = self._field
+        axis = reference_axis(fld.geo)
+        s_lo, s_hi = (float(v) for v in np.atleast_1d(axis.arc_length([fld.stations[0], fld.stations[-1]])))
+        h = fld.tolerances.gap * max(1.0, abs(self.s))
+        z0, z1 = fld._bay(self.z)
+        at_station = self.z in (z0, z1)
+        lo = self.s if at_station or self.s - h < s_lo else self.s - h
+        hi = min(self.s + h, s_hi)
+
+        def reader(s: float) -> _Plane:
+            z = float(axis.z_at(float(s))[0])
+            return _Plane(fld, z, "normal", axis.frames(z).point[0], axis.rmf(z)[0])
+
+        a, b = reader(lo), reader(hi)
+        twist = float(self.placement.kappa[2])
+        out: dict[str, RunRates] = {}
+        for name, run in self.runs.items():
+            total = (b.points(name, run.t)[0] - a.points(name, run.t)[0]) / (hi - lo)
+            nrm = np.column_stack([-run.tangent[:, 1], run.tangent[:, 0]])
+            rigid = twist * np.column_stack([-run.points[:, 1], run.points[:, 0]])
+            out[name] = RunRates(total, np.sum(total * nrm, axis=1), np.sum(total * run.tangent, axis=1),
+                                 total - rigid, total[[0, -1]])
+        return out
+
+    def layer_assignment(self, extents: Sequence[Any]) -> Any:
+        """Each mid-surface segment's layers (``blade.cut_layer_assignment``, decision 0036).
+
+        Segments are the jet's own, in the same order, so the report binds to
+        ``mid_surface().segments`` on either plane.
+        """
+        from implicit_geometry_kernel.blade.cut_layers import cut_layer_assignment
+
+        return cut_layer_assignment(self.cut, self.geo, extents)
+
+    def point_layers(self, extents: Sequence[Any], host: str, t: Any) -> Any:
+        """The layers at points ``t`` along run ``host`` (``blade.point_layers``)."""
+        from implicit_geometry_kernel.blade.cut_layers import point_layers
+
+        return point_layers(self.cut, self.geo, extents, host, t)
+
+    def point_record(self, host: str, t: Any, extents: Sequence[Any] | None = None) -> PointRecord:
+        """Points ``t`` of run ``host`` with arc length, frame, curvature and layers (plan CR8).
+
+        Read from the jet's own run (``runs``) through the same cubic that gives its
+        tangent and curvature; ``extents`` adds each point's layer intervals of ``n``
+        (``blade.point_layers``, decision 0036), which the record's metric turns into areas.
+        """
+        run = self.runs[host]
+        tq = np.atleast_1d(np.asarray(t, float))
+        x, d1, d2 = spline_derivatives(run.t, run.points, tq)
+        speed = np.linalg.norm(d1, axis=1)
+        tangent = d1 / np.where(speed > 0.0, speed, 1.0)[:, None]
+        kappa = (d1[:, 0] * d2[:, 1] - d1[:, 1] * d2[:, 0]) / np.where(speed > 0.0, speed, 1.0) ** 3
+        left = np.column_stack([-tangent[:, 1], tangent[:, 0]])
+        sign = np.ones(tq.size)
+        if run.kind != "web":
+            loop = self._loop_polygon()
+            step = max(float(np.ptp(loop, axis=0).max()), 1.0) * self._solve_tol()
+            sign = np.where(_inside(loop, x + step * left), -1.0, 1.0)
+        normal = left * sign[:, None]
+        a = np.interp(tq, run.t, run.a)
+        X = self.to_blade(x)
+        intervals = layers = None
+        if extents is not None:
+            pl = self.point_layers(extents, host, tq)
+            intervals, layers = tuple(pl.intervals), tuple(pl.layers)
+        return PointRecord(host, run.kind, float(self.s), tq, a, x, X, tangent, normal, sign * kappa,
+                           intervals, layers)
+
+    def _solve_tol(self) -> float:
+        fld = self._field
+        return float((fld.tolerances if fld is not None else DEFAULT_TOLERANCES).solve)
+
+    def _loop_polygon(self) -> np.ndarray:
+        """The jet's skin loop as a closed polygon in plane coordinates."""
+        chain = self.cut.shell_graph().closed_loop_chain()
+        if chain is None:
+            raise ValueError("the section's skin runs do not close a loop")
+        parts = []
+        for name, _, rev in chain:
+            pts = self.runs[name].points
+            parts.append(pts[::-1] if rev else pts)
+        ring = np.vstack(parts)
+        return np.vstack([ring, ring[:1]])
+
+    def integrals(self) -> JetIntegrals:
+        """Thin-wall area, centroid and second moments of the jet's mid-surface segments."""
+        mid = self._mid
+        P = np.asarray(mid.points, float)
+        thick = {w.label: float(w.thickness) for w in self.cut.walls}
+        t = np.array([sum(thick.get(lab, 0.0) for lab in seg.layers) for seg in mid.segments])
+        a = P[[seg.start for seg in mid.segments]]
+        b = P[[seg.end for seg in mid.segments]]
+        w = t * np.linalg.norm(b - a, axis=1)
+        area = float(w.sum())
+        if area <= 0.0:
+            return JetIntegrals(0.0, (0.0, 0.0), 0.0, 0.0, 0.0)
+        c = (w[:, None] * 0.5 * (a + b)).sum(0) / area
+        a0, b0 = a - c, b - c
+        # exact second moments of a straight segment of uniform weight
+        ixx = float((w * (a0[:, 1] ** 2 + a0[:, 1] * b0[:, 1] + b0[:, 1] ** 2) / 3.0).sum())
+        iyy = float((w * (a0[:, 0] ** 2 + a0[:, 0] * b0[:, 0] + b0[:, 0] ** 2) / 3.0).sum())
+        ixy = float((w * (2 * a0[:, 0] * a0[:, 1] + a0[:, 0] * b0[:, 1] + b0[:, 0] * a0[:, 1]
+                          + 2 * b0[:, 0] * b0[:, 1]) / 6.0).sum())
+        return JetIntegrals(area, (float(c[0]), float(c[1])), ixx, iyy, ixy)
+
 
 def _match_vertices(points: np.ndarray, graph: Any, tol: float) -> list[tuple[str, float] | None]:
-    """For each mid-surface vertex, a run of the graph it lies on and its ``t`` there."""
+    """For each vertex, a run of the graph it lies on and its ``t`` there."""
     out: list[tuple[str, float] | None] = [None] * len(points)
+    if not len(points):
+        return out
     for run in (*graph.loop, *graph.webs):
         pts = _dedupe(np.asarray(run.points, float)[:, :2])
         tt = run_t(pts)
@@ -107,40 +471,143 @@ def _match_vertices(points: np.ndarray, graph: Any, tol: float) -> list[tuple[st
     return out
 
 
-def probe(field_: BladeField | Any, s: float, plane: str = "z") -> SectionJet:
-    """The section of the blade field at arc length ``s`` from the root (decision 0041).
+class _Plane:
+    """Reads field points in the probe's plane."""
 
-    ``field_`` is a :class:`~implicit_geometry_kernel.blade.field.BladeField` or a blade,
-    for which a field is built with the default tolerances. ``plane`` is ``"z"``, the
-    authored plane; the normal plane comes with plan row CR9.
-    """
-    if plane != "z":
-        raise NotImplementedError("probe(plane='normal') comes with plan row CR9; use plane='z'")
-    fld = field_ if isinstance(field_, BladeField) else BladeField(field_)
-    axis = reference_axis(fld.geo)
-    z = float(axis.z_at(float(s))[0])
-    frames = axis.frames(z)
-    placement = JetPlacement(float(s), z, frames.point[0], frames.frame[0], frames.kappa[0], float(frames.ds_dz[0]))
-    cut = fld.cut(z)
-    mid = cut.mid_surface()
-    pts = np.asarray(mid.points, float)
-    tol = fld.tolerances.coincident_at(max(1.0, float(np.abs(pts).max())))
-    matches = _match_vertices(pts, cut.shell_graph(), tol)
-    moved = pts.copy()
-    names = fld.run_names(z)
+    def __init__(self, fld: BladeField, z: float, plane: str, origin: np.ndarray, basis: np.ndarray) -> None:
+        self.fld, self.z, self.plane, self.origin, self.basis = fld, z, plane, origin, basis
+        self.lo, self.hi = fld.stations[0], fld.stations[-1]
+        self.tol = fld.tolerances.coincident_at(max(abs(self.lo), abs(self.hi), 1.0))
+
+    def points(self, name: str, t: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+        """Plane coordinates ``(n, 2)`` and span positions ``(n,)`` of run ``name`` at ``t``."""
+        t = np.atleast_1d(np.asarray(t, float))
+        if self.plane == "z":
+            P = self.fld.point(name, t, self.z)
+            return P[:, :2], np.full(t.size, self.z)
+        xy = np.empty((t.size, 2))
+        zz = np.empty(t.size)
+        for i, ti in enumerate(t):
+            zz[i], P = self._solve(name, float(ti))
+            d = P - self.origin
+            xy[i] = (float(d @ self.basis[0]), float(d @ self.basis[1]))
+        return xy, zz
+
+    def _height(self, name: str, t: float, z: float) -> tuple[float, np.ndarray]:
+        P = self.fld.point(name, t, min(max(z, self.lo), self.hi))[0]
+        return float((P - self.origin) @ self.basis[2]), P
+
+    def _solve(self, name: str, t: float) -> tuple[float, np.ndarray]:
+        """The span position where run ``name`` at ``t`` meets the plane (secant on z)."""
+        za = self.z
+        fa, Pa = self._height(name, t, za)
+        if abs(fa) <= self.tol:
+            return za, Pa
+        zb = za - fa / max(abs(float(self.basis[2][2])), self.fld.tolerances.solve)
+        fb, Pb = self._height(name, t, zb)
+        for _ in range(60):
+            if abs(fb) <= self.tol or fb == fa:
+                break
+            zn = zb - fb * (zb - za) / (fb - fa)
+            za, fa = zb, fb
+            zb = zn
+            fb, Pb = self._height(name, t, zb)
+        if abs(fb) > 1e3 * self.tol:
+            raise ValueError(f"the normal plane at z = {self.z:g} does not meet run {name!r} at t = {t:g} "
+                             "inside the field")
+        return zb, Pb
+
+
+def _jet_runs(cut: Any, plane: _Plane, names: tuple[str, ...]) -> dict[str, JetRun]:
+    out: dict[str, JetRun] = {}
+    graph = cut.shell_graph()
+    for run in (*graph.loop, *graph.webs):
+        if run.name not in names:
+            continue
+        pts = _dedupe(np.asarray(run.points, float)[:, :2])
+        t = run_t(pts)
+        xy, zz = plane.points(run.name, t)
+        a = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(xy, axis=0), axis=1))])
+        if t.size >= 2:
+            _, d1, d2 = spline_derivatives(t, xy, t)
+            speed = np.linalg.norm(d1, axis=1)
+            safe = np.where(speed > 0.0, speed, 1.0)
+            tangent = d1 / safe[:, None]
+            curvature = (d1[:, 0] * d2[:, 1] - d1[:, 1] * d2[:, 0]) / safe**3
+        else:
+            tangent, curvature = np.zeros_like(xy), np.zeros(t.size)
+        out[run.name] = JetRun(run.name, run.surface, run.kind, xy, t, a, tangent, curvature, zz)
+    return out
+
+
+def _move(points: np.ndarray, matches: list[tuple[str, float] | None], plane: _Plane,
+          names: tuple[str, ...], fallback: Callable[[np.ndarray], np.ndarray]) -> tuple[np.ndarray, int]:
+    moved = np.array(points, float, copy=True)
     unmatched = 0
     for i, m in enumerate(matches):
         if m is None or m[0] not in names:
             unmatched += 1
+            moved[i] = fallback(moved[i])
             continue
-        moved[i] = fld.point(m[0], m[1], z)[0, :2]
+        moved[i] = plane.points(m[0], np.array([m[1]]))[0][0]
+    return moved, unmatched
+
+
+def _shoelace(p: np.ndarray) -> float:
+    return 0.5 * float(np.sum(p[:-1, 0] * p[1:, 1] - p[1:, 0] * p[:-1, 1]))
+
+
+def probe(field_: BladeField | Any, s: float, plane: str = "z") -> SectionJet:
+    """The section of the blade field at arc length ``s`` from the root (decision 0041).
+
+    ``field_`` is a :class:`~implicit_geometry_kernel.blade.field.BladeField` or a blade,
+    for which a field is built with the default tolerances. ``plane`` is ``"z"`` (the
+    authored plane) or ``"normal"`` (normal to the reference axis at ``s``).
+    """
+    if plane not in ("z", "normal"):
+        raise ValueError("plane must be 'z' or 'normal'")
+    fld = field_ if isinstance(field_, BladeField) else BladeField(field_)
+    axis = reference_axis(fld.geo)
+    z = float(axis.z_at(float(s))[0])
+    frames = axis.frames(z)
+    if plane == "z":
+        origin, basis = np.zeros(3), np.eye(3)
+    else:
+        origin, basis = frames.point[0], axis.rmf(z)[0]
+    placement = JetPlacement(float(s), z, frames.point[0], frames.frame[0], frames.kappa[0], float(frames.ds_dz[0]),
+                             origin, basis)
+    cut = fld.cut(z)
+    names = fld.run_names(z)
+    reader = _Plane(fld, z, plane, origin, basis)
+
+    def fallback(xy: np.ndarray) -> np.ndarray:
+        if plane == "z":
+            return xy
+        d = np.array([xy[0], xy[1], z]) - origin
+        return np.array([d @ basis[0], d @ basis[1]])
+
+    graph = cut.shell_graph()
+    mid = cut.mid_surface()
+    pts = np.asarray(mid.points, float)
+    tol = fld.tolerances.coincident_at(max(1.0, float(np.abs(pts).max())))
+    moved, unmatched = _move(pts, _match_vertices(pts, graph, tol), reader, names, fallback)
+    cells = []
+    for c in cut.cells:
+        cp = np.asarray(c.points, float)[:, :2]
+        cm, _ = _move(cp, _match_vertices(cp, graph, tol), reader, names, fallback)
+        cells.append(JetCell(int(c.id), cm, abs(_shoelace(cm)), tuple(c.wall_labels)))
     z0, z1 = fld._bay(z)
-    at_station = z in (z0, z1)
+    on_station = plane == "z" and z in (z0, z1)
+    events = fld.report.events
+    before = max((e for e in events if e.z1 <= z), key=lambda e: e.z1, default=None)
+    after = min((e for e in events if e.z0 >= z), key=lambda e: e.z0, default=None)
+    topology = JetTopology(names, before, after, any(e.z0 < z < e.z1 for e in events))
     provenance = JetProvenance(
         source="field",
-        gap_bound_m=0.0 if at_station else float(fld.bay_gap(z)),
+        gap_bound_m=0.0 if on_station else float(fld.bay_gap(z)),
         stations=(z0, z1),
         fidelity=fld.tolerances.fidelity,
         unmatched=unmatched,
     )
-    return SectionJet(float(s), z, plane, placement, provenance, cut, replace(mid, points=moved))
+    return SectionJet(float(s), z, plane, placement, provenance, cut, replace(mid, points=moved), fld,
+                      runs=_jet_runs(cut, reader, names), cells=tuple(cells), topology=topology, geo=fld.geo)

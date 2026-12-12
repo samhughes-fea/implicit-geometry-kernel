@@ -441,6 +441,11 @@
   },
   "signature": "(name: 'str', s0: 'float', s1: 'float', z0: 'float', z1: 'float', thickness: 'float', taper: 'float' = 0.05) -> None"
  },
+ "implicit_geometry_kernel.blade.PointLayers": {
+  "kind": "class",
+  "members": {},
+  "signature": "(z: 'float', host: 'str', t: 'np.ndarray', layers: 'tuple[tuple[str, ...], ...]', layer_thicknesses: 'tuple[tuple[float, ...], ...]', intervals: 'tuple[np.ndarray, ...]') -> None"
+ },
  "implicit_geometry_kernel.blade.ReferenceAxis": {
   "kind": "class",
   "members": {
@@ -783,6 +788,10 @@
  "implicit_geometry_kernel.blade.place_station_keys": {
   "kind": "function",
   "signature": "(cut, graph: 'ShellGraph', region_graph: 'WallRegionGraph', z: 'float', te_blunt: 'bool | None' = None) -> 'dict[tuple[str, str], np.ndarray]'"
+ },
+ "implicit_geometry_kernel.blade.point_layers": {
+  "kind": "function",
+  "signature": "(cut: 'Any', geo: 'Any', extents: 'Sequence[Any]', host: 'str', t: 'Any') -> 'PointLayers'"
  },
  "implicit_geometry_kernel.blade.read_planform_csv": {
   "kind": "function",

@@ -197,4 +197,84 @@ def cut_layer_assignment(cut: Any, geo: Any, extents: Sequence[Any]) -> CutLayer
     return CutLayerAssignment(z, tuple(hosts), tuple(layers), tuple(thick), tuple(shares), covered, straddles)
 
 
-__all__ = ["CutLayerAssignment", "cut_layer_assignment"]
+@dataclass(frozen=True)
+class PointLayers:
+    """The layers at points along one wall of a cut (decision 0036, per-point report).
+
+    Attributes
+    ----------
+    z:
+        Span position of the cut, metres.
+    host:
+        The shell-graph run the points lie on (a loop partition or a web).
+    t:
+        ``(m,)`` the points' normalised arc positions on ``host``.
+    layers, layer_thicknesses:
+        Per point, the keys and thicknesses (m) of the extents whose window holds
+        it, innermost first; empty where none does. No share: a point is in a
+        layer or not.
+    intervals:
+        Per point, ``(k, 2)`` the layers as intervals ``(n0, n1)`` of ``n``, as
+        :meth:`CutLayerAssignment.intervals` gives them for a segment: a skin stack
+        ends on the outer mould line, a web stack is centred.
+    """
+
+    z: float
+    host: str
+    t: np.ndarray
+    layers: tuple[tuple[str, ...], ...]
+    layer_thicknesses: tuple[tuple[float, ...], ...]
+    intervals: tuple[np.ndarray, ...]
+
+
+def point_layers(cut: Any, geo: Any, extents: Sequence[Any], host: str, t: Any) -> PointLayers:
+    """Layer keys, thicknesses and ``n`` intervals at points ``t`` of one wall of ``cut``.
+
+    The per-point counterpart of :func:`cut_layer_assignment`, so a laminate may vary
+    within a wall: each extent on ``host`` whose window at the cut's ``z`` holds a point
+    reaches it, with its thickness at that point. Where the layers are uniform along a
+    segment, the report at any point of it equals the segment's. The layer keys stay
+    opaque; binding them to laminates is the ply book's.
+
+    Raises
+    ------
+    KeyError
+        ``host`` is not a loop or web run of the cut's shell graph.
+    ValueError
+        A layer thickness is negative.
+    """
+    z = float(cut.z)
+    graph = geo.section_at(z).shell_graph()
+    gauge = {r.name: float(r.thickness) for r in (*graph.loop, *graph.webs)}
+    if host not in gauge:
+        raise KeyError(f"{host!r} is not a loop or web run of the section at z = {z:g}")
+    is_web = host in {r.name for r in graph.webs}
+    on_host = [e for e in resolve_insets(extents, geo, (z,))
+               if e.host == host and (e.z_range is None or e.z_range[0] - 1e-12 <= z <= e.z_range[1] + 1e-12)]
+    on_host = [on_host[k] for k in sorted(range(len(on_host)), key=lambda k: (on_host[k].position, k))]
+    windows = [tuple(float(v) for v in e.t_window(z)) for e in on_host]
+    tt = np.atleast_1d(np.asarray(t, float))
+    layers: list[tuple[str, ...]] = []
+    thick: list[tuple[float, ...]] = []
+    intervals: list[np.ndarray] = []
+    for tq in tt:
+        keys, ts = [], []
+        for e, (w0, w1) in zip(on_host, windows):
+            if not (w0 - 1e-12 <= tq <= w1 + 1e-12):
+                continue
+            th = float(e.thickness_at(min(max(float(tq), w0), w1), z))
+            if th < 0.0:
+                raise ValueError(f"layer extent {e.name!r} has a negative thickness")
+            keys.append(e.layer)
+            ts.append(th)
+        stack = np.asarray(ts, float)
+        total = float(stack.sum())
+        top = 0.5 * total if is_web else 0.5 * gauge[host]
+        edges = top - total + np.concatenate([[0.0], np.cumsum(stack)])
+        layers.append(tuple(keys))
+        thick.append(tuple(ts))
+        intervals.append(np.column_stack([edges[:-1], edges[1:]]))
+    return PointLayers(z, host, tt, tuple(layers), tuple(thick), tuple(intervals))
+
+
+__all__ = ["CutLayerAssignment", "PointLayers", "cut_layer_assignment", "point_layers"]

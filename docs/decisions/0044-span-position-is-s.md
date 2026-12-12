@@ -1,6 +1,6 @@
 # 0044. Past the door the span position is s; z is an input format
 
-*Proposed (plan gap G3).*
+*Accepted 2026-12-12 (plan gap G3).*
 
 **Decision.** Decision [0035](0035-one-twist-and-one-exchange-frame.md) measures the
 frame and its rates per metre of the reference axis's arc length `s`. Past the door

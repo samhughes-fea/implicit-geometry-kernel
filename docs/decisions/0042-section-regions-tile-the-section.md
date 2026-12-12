@@ -1,6 +1,6 @@
 # 0042. Section regions tile the section; both property methods read them
 
-*Proposed. Amends [0040](0040-trailing-edge-regions-tile.md) (from the trailing-edge
+*Accepted 2026-12-12. Amends [0040](0040-trailing-edge-regions-tile.md) (from the trailing-edge
 zone to the whole section) and [0032](0032-solid-geometry-for-benchmarks.md) (the
 regions are a product, not only a benchmark export).*
 

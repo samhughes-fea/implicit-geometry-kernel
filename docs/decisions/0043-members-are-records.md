@@ -1,6 +1,6 @@
 # 0043. Members are records in (s, a); both doors compile to them
 
-*Proposed (plan gap G2).*
+*Accepted 2026-12-12 (plan gap G2).*
 
 **Decision.** Each structural member (a web, a spar cap, a core, a band, a stringer)
 is one record: its host, a span window `[s0, s1]` whose ends are crossings

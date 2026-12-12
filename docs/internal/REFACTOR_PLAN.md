@@ -167,7 +167,7 @@ checks in `tests/canonical/` (#283). Issue #282. Implementation order: CR1, CR2,
 From the generalisation-gap audit after 0035 to 0040 (gaps G1 to G16 in the audit). A
 section is a probe of one blade field `X(s, a, n)`; the maintainer chose on 2026-12-12
 that the field is refined to a tolerance on every line between stations (0041 option B).
-Decisions are Proposed; closure checks in `tests/canonical/` are strict `xfail` until
+Decisions 0041 to 0044 accepted by the maintainer on 2026-12-12; closure checks in `tests/canonical/` are strict `xfail` until
 their row lands. Starts after the CR rows above (CR3, CR4, CR5, the SG-044 fix; CR6 waits
 on SG-045).
 
@@ -190,7 +190,7 @@ on SG-045).
 
 | Id | What | Release | State |
 |----|------|---------|-------|
-| D41-44 | Decisions 0041 (section probe), 0042 (regions tile, two property methods), 0043 (member records), 0044 (span position `s`) | 0.9.13 | Proposed (#294) |
+| D41-44 | Decisions 0041 (section probe), 0042 (regions tile, two property methods), 0043 (member records), 0044 (span position `s`) | 0.9.13 | Accepted (#294) |
 | TM | Tolerance model: one `eps` family (length, angle, relative) with one source, replacing the scattered constants and literals; `eps` of 0041 is one of them | 0.9.13 | To do; before CR7 |
 | CR7s | Thin slice: field, `probe`, jet and an ASM adapter on one straight blade, one topology, two stations | 0.9.13 | To do; gate: jet stiffness equals today's `from_cut` at both stations |
 | CR7 | Blade field: patches per constant-topology interval (CR5 events) through builder cuts, refined until the rebuilt cut is within `eps` on every line; station cap reported when hit (0041) | 0.9.14 | To do; check `test_section_probe.py`; runtime budget |

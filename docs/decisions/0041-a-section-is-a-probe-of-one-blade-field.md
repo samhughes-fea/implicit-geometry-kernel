@@ -1,7 +1,7 @@
 # 0041. A section is a probe of one blade field; it returns a section jet
 
-*Proposed (plan rows CR7 to CR11). The truth between stations, option B below, was
-chosen by the maintainer on 2026-12-12; the rest awaits acceptance.*
+*Accepted 2026-12-12 (plan rows CR7 to CR11). The truth between stations, option B
+below, was chosen by the maintainer on 2026-12-12.*
 
 **Decision.** The blade has one 3D description, the **blade field**
 X(s, a, n) of decisions [0035](0035-one-twist-and-one-exchange-frame.md) to

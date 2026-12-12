@@ -5,7 +5,7 @@
 `pytest tests/canonical -q`
 
 Closure checks for the kernel's canonical representations (decisions
-0035 to 0040, issue #282; proposed decisions 0041 to 0044, strict `xfail` until their plan rows land). Each module fixes one description of the geometry,
+0035 to 0040, issue #282; decisions 0041 to 0044, strict `xfail` until their plan rows land). Each module fixes one description of the geometry,
 splits it into parts, and checks that the parts add back to the whole.
 
 | Module | Decision | Checks |

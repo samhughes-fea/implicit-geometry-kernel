@@ -1174,9 +1174,9 @@ def partition_mesh(geo, *, h: float, zs: Sequence[float] | None = None,
             mark(key, str(key[0]), member, j, nid, key in held[j])
         # A band edge merged into another line keeps its own record, on that line's node.
         for key, root in line_alias.items():
-            nid = line_ids.get(root)
-            if nid is not None:
-                mark(key, str(key[0]), str(key[1]), j, nid, key not in real_before[j])
+            root_nid = line_ids.get(root)
+            if root_nid is not None:
+                mark(key, str(key[0]), str(key[1]), j, root_nid, key not in real_before[j])
         ring_u[j] = np.asarray(us)
         for name in webs_at[j]:
             run = web_src[(j, name)][0]

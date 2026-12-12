@@ -116,6 +116,7 @@ entries are from a retired repo-root log.
 | [BG-097](#bg-097) | Mesh lines born mid-span or held near the ring start change order | Open (#277) |
 | [BG-099](#bg-099) | Two layer edges that meet partway along the span stop the mesh | **Fixed** |
 | [BG-098](#bg-098) | Downloaded wheel files committed at the repository root | **Fixed** |
+| [BG-100](#bg-100) | On a bent axis the frame's twist and `k3` are the authored twist, not the twist the normal cut measures | Open (#282) |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
 cylinder cluster, pressure-skin holes, ParaView RGB, IEA 15 wrap, IEA 3.4
@@ -2347,3 +2348,22 @@ files of that design now mesh. Test:
 `tests/test_partition_mesh.py::test_a_band_edge_that_runs_onto_another_zips_with_triangles`.
 **Fixed.**
 
+## BG-100
+
+**Symptom.** On a blade with prebend or presweep, `ReferenceAxis.frames(z)` turns the
+rotation-minimising frame by the authored twist about `z` (`placed_twist`), and its
+`kappa[:, 2]` is that twist's rate. `section_normal_at(z)` measures the twist as the
+chord angle in the plane normal to the axis. The two disagree.
+
+**Evidence.** A 4 m NACA 0018 blade with twist 20 - 3z deg and quadratic prebend or
+presweep reaching 17 deg slope at z = 3 m: the twists differ by 0.5 deg (prebend),
+0.8 deg (presweep) and 1.1 deg (both), and `k3` (0.0524 rad/m) differs from the
+measured twist's rate along the arc (0.0477 to 0.0551 rad/m). On a straight axis they
+agree to round-off. Tests:
+`tests/canonical/test_twist_and_frames.py::test_on_a_bent_axis_the_measured_twist_is_the_frame_twist`
+and `::test_on_a_bent_axis_k3_is_the_rate_of_the_measured_twist` (strict `xfail`).
+
+**Root cause.** Two definitions of twist: the authored angle about `z`, and the angle in
+the normal plane. Decision 0035 (accepted 2026-12-12) keeps the second.
+
+**Status.** Open (#282); the fix follows decision 0035.

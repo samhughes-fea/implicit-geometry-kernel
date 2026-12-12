@@ -40,3 +40,9 @@ new record that supersedes it; do not edit history.
 | [0032](0032-solid-geometry-for-benchmarks.md) | Solid geometry is exported for benchmarks and meshed by Gmsh; the shell mesh stays the product; extends 0019 | 2026-12-08 |
 | [0033](0033-one-blade-two-doors.md) | One blade, two doors: reference blades and new designs share every step after input; eight rules (conventions converted at the door and reported, metres on the surface, no thresholds, margins not folds, two verification ladders) | 2026-12-09 |
 | [0034](0034-reference-axis-offsets-are-c2.md) | Reference-axis offsets are a C2 cubic spline (`CubicSplineLaw`) where they would be PCHIP, so the axis curvature is continuous; PCHIP stays for chord, twist, pitch and thickness | 2026-12-06 |
+| [0035](0035-one-twist-and-one-exchange-frame.md) | one twist (the chord angle in the plane normal to the axis) and one exchange frame; the frame's Darboux vector carries prebend, presweep and pretwist, so taper rates carry none | 2026-12-12 |
+| [0036](0036-position-through-the-wall.md) | a wall point is X(s, t, n); layers are intervals of n; every eccentricity is derived from the stack | 2026-12-12 |
+| [0037](0037-position-around-the-wall.md) | one arc length in metres around the section; partition t, insets and windIO arcs are derived from it | 2026-12-12 |
+| [0038](0038-mesh-nodes-carry-their-parameters.md) | shell mesh nodes are images of (partition, station, arc position) and carry them | 2026-12-12 |
+| [0039](0039-topology-signature-along-the-span.md) | topology is a step function of span; events are its jumps, with their positions | 2026-12-12 |
+| [0040](0040-trailing-edge-regions-tile.md) | the trailing-edge treatment and its joints are one set of regions that tile their zone | 2026-12-12 |

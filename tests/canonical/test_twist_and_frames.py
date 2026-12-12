@@ -1,0 +1,114 @@
+"""Closure checks for one twist and one exchange frame (decision 0035, issue #282).
+
+The blade is ``X(s, t) = r(s) + xi_1 d_1(s) + xi_2 d_2(s)``: the frame ``d_i`` is the
+rotation-minimising frame of the reference axis turned by the twist, and its Darboux
+vector ``k`` carries all of prebend, presweep and pretwist. These checks hold the frame,
+its rates and the twist a section cut measures to one definition.
+"""
+
+import numpy as np
+import pytest
+
+from implicit_geometry_kernel import Airfoil, BladeGeometry, Station
+from implicit_geometry_kernel.blade import reference_axis, section_normal_at
+from implicit_geometry_kernel.frames import transform_vectors_B_to_swapped, transform_vectors_swapped_to_B
+
+FOIL = Airfoil.naca4("0018")
+LENGTH = 4.0
+
+
+def _blade(offset, twist=lambda z: 20.0 - 3.0 * z, n=41):
+    zs = np.linspace(0.0, LENGTH, n)
+    stations = [Station(float(z), 1.0, FOIL, twist=float(twist(z)), pitch_axis=0.3, offset=tuple(offset(z)))
+                for z in zs]
+    return BladeGeometry(stations, "2D-F-LC-0R", 0.004, spar_cap_thickness=0.008, shear_web_thickness=0.004,
+                         pitch_axis=0.3, span_interp="pchip", trailing_edge="pinch")
+
+
+STRAIGHT = {"straight": lambda z: (0.0, 0.0), "offset": lambda z: (0.1, -0.05)}
+BENT = {"flapwise": lambda z: (0.0, 0.05 * z * z), "edgewise": lambda z: (0.05 * z * z, 0.0),
+        "both": lambda z: (0.03 * z * z, 0.04 * z * z)}
+ZS = (1.0, 2.0, 3.0)
+
+
+def _frame_rates_by_differences(axis, z, h=1e-4):
+    """Darboux components (k1, k2, k3) per metre of arc from differences of the frames."""
+    fm, f0, fp = axis.frames([z - h, z, z + h]).frame
+    ds = float(axis.arc_length([z + h])[0] - axis.arc_length([z - h])[0])
+    d = (fp - fm) / ds
+    e1, e2, e3 = f0
+    return np.array([d[1] @ e3, d[2] @ e1, d[0] @ e2])
+
+
+@pytest.mark.parametrize("offset", [*STRAIGHT.values(), *BENT.values()], ids=[*STRAIGHT, *BENT])
+def test_the_frame_is_orthonormal_right_handed_and_its_third_axis_is_the_tangent(offset):
+    axis = reference_axis(_blade(offset))
+    frames = axis.frames(list(ZS))
+    for f, t in zip(frames.frame, axis.tangent(list(ZS))):
+        assert f @ f.T == pytest.approx(np.eye(3), abs=1e-12)
+        assert np.linalg.det(f) == pytest.approx(1.0, abs=1e-12)
+        assert f[2] == pytest.approx(t, abs=1e-12)
+
+
+@pytest.mark.parametrize("offset", [*STRAIGHT.values(), *BENT.values()], ids=[*STRAIGHT, *BENT])
+def test_frame_rates_add_back_to_the_turning_of_the_frame(offset):
+    """``d_i' = k x d_i``: the reported Darboux vector is the frame's own rotation rate."""
+    axis = reference_axis(_blade(offset))
+    kappa = axis.frames(list(ZS)).kappa
+    for z, k in zip(ZS, kappa):
+        assert _frame_rates_by_differences(axis, z) == pytest.approx(k, rel=1e-5, abs=1e-7)
+
+
+def test_a_straight_axis_has_no_bending_rates():
+    axis = reference_axis(_blade(STRAIGHT["offset"]))
+    kappa = axis.frames(list(ZS)).kappa
+    assert kappa[:, :2] == pytest.approx(np.zeros((len(ZS), 2)), abs=1e-12)
+    assert kappa[:, 2] == pytest.approx(np.full(len(ZS), np.radians(3.0)), abs=1e-12)
+
+
+def test_an_untwisted_bend_has_no_twist_rate():
+    axis = reference_axis(_blade(BENT["both"], twist=lambda z: 7.0))
+    assert axis.frames(list(ZS)).kappa[:, 2] == pytest.approx(np.zeros(len(ZS)), abs=1e-12)
+
+
+@pytest.mark.parametrize("pseudo", [False, True])
+def test_the_exchange_frame_round_trip_is_the_identity(pseudo):
+    frames = reference_axis(_blade(BENT["both"])).frames(list(ZS))
+    for v in (frames.frame.reshape(-1, 3), frames.kappa):
+        b = transform_vectors_swapped_to_B(v, pseudo=pseudo)
+        assert transform_vectors_B_to_swapped(b, pseudo=pseudo) == pytest.approx(v, abs=0.0)
+
+
+def _measured_twist(geo, axis, z):
+    return np.radians(section_normal_at(geo, z, axis=axis).cut.twist)
+
+
+@pytest.mark.parametrize("offset", list(STRAIGHT.values()), ids=list(STRAIGHT))
+def test_on_a_straight_axis_the_measured_twist_is_the_frame_twist(offset):
+    geo = _blade(offset)
+    axis = reference_axis(geo)
+    for z in ZS:
+        assert _measured_twist(geo, axis, z) == pytest.approx(axis.placed_twist([z])[0], abs=1e-9)
+
+
+@pytest.mark.xfail(strict=True, reason="BG-100: frames() turns the RMF by the authored twist about z, "
+                   "not the chord angle measured in the normal plane (decision 0035)")
+@pytest.mark.parametrize("offset", list(BENT.values()), ids=list(BENT))
+def test_on_a_bent_axis_the_measured_twist_is_the_frame_twist(offset):
+    geo = _blade(offset)
+    axis = reference_axis(geo)
+    for z in ZS:
+        assert _measured_twist(geo, axis, z) == pytest.approx(axis.placed_twist([z])[0], abs=1e-6)
+
+
+@pytest.mark.xfail(strict=True, reason="BG-100: k3 is the authored twist rate, not the rate of the "
+                   "measured twist along the arc (decision 0035)")
+@pytest.mark.parametrize("offset", list(BENT.values()), ids=list(BENT))
+def test_on_a_bent_axis_k3_is_the_rate_of_the_measured_twist(offset):
+    geo = _blade(offset)
+    axis = reference_axis(geo)
+    h = 1e-3
+    for z in ZS:
+        ds = float(axis.arc_length([z + h])[0] - axis.arc_length([z - h])[0])
+        rate = (_measured_twist(geo, axis, z + h) - _measured_twist(geo, axis, z - h)) / ds
+        assert axis.frames([z]).kappa[0, 2] == pytest.approx(-rate, rel=1e-4, abs=1e-6)

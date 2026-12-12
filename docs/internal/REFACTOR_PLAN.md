@@ -147,6 +147,21 @@ One canonical blade behind two doors (readers and authored inputs), eight rules
 | F6 | Topology signature: whether two blades share partitions, crossings and counts | To do |
 | F7 | Imported blade as a starting design: CST fit within a stated tolerance, span-table values as parameters, round trip | To do |
 
+#### Canonical representations (CR, decisions 0035 to 0040, 2026-12-12)
+
+One description per quantity, a unique split into parts, and a closure check that the
+parts add back to the whole. Decisions accepted by the maintainer on 2026-12-12; closure
+checks in `tests/canonical/` (#283). Issue #282. Implementation order: CR1, CR2, CR3, then CR4 to CR6.
+
+| Id | What | State |
+|----|------|-------|
+| CR1 | One twist (measured in the normal plane) and one exchange frame; frame rates carry prebend, presweep and pretwist (0035) | Accepted; checks added, two strict `xfail` on BG-100. Code after acceptance; feeds G33 (#244) |
+| CR2 | Position through the wall `X(s, t, n)`; layers are `n` intervals; eccentricity derived (0036) | Accepted; checks pass on 0.9.11. Code: layer intervals helper |
+| CR3 | One arc length in metres around the section; `t`, insets and windIO arcs derived (0037) | Accepted; checks pass. Code: arc intervals on the shell graph |
+| CR4 | Mesh nodes carry (partition, station, arc position) (0038) | Accepted; check recovers them and passes. Code: parameter arrays on `ShellMesh` |
+| CR5 | Topology signature as a step function of span; events with positions (0039) | Accepted; checks pass. Code: event positions; with F6 |
+| CR6 | Trailing-edge regions tile their zone (0040) | Accepted; join checks pass. Area tiling with L10 `solid_regions()` |
+
 #### Consumer adapter gaps (to do)
 
 Maintainer rule (12 Nov): a consumer hands all of its geometry to the kernel. Anything

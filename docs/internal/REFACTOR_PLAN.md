@@ -159,7 +159,7 @@ checks in `tests/canonical/` (#283). Issue #282. Implementation order: CR1, CR2,
 | CR2 | Position through the wall `X(s, t, n)`; layers are `n` intervals; eccentricity derived (0036) | Done: `mesh.layer_intervals`, `CutLayerAssignment.intervals`, per-point `blade.point_layers` |
 | CR3 | One arc length in metres around the section; `t`, insets and windIO arcs derived (0037) | Done: `ShellGraph.arc_intervals()` |
 | CR4 | Mesh nodes carry (partition, station, arc position) (0038) | Done: `ShellMesh.node_host`, `node_arc`, `mesh.node_parameters` |
-| CR5 | Topology signature as a step function of span; events with positions (0039) | Accepted; checks pass. Code: event positions; with F6 |
+| CR5 | Topology signature as a step function of span; events with positions (0039) | Done: `blade.topology_signature`, `blade.topology_events` (events carry `z`, runs only); drop keys from `structure.drop_stations(..., keys=True)` |
 | CR6 | Trailing-edge regions tile their zone (0040) | Accepted; join checks pass. Area tiling with L10 `solid_regions()` |
 
 #### Section probe and one blade field (CR7 to CR18, proposed decisions 0041 to 0046, 2026-12-12)
@@ -168,7 +168,7 @@ From the generalisation-gap audit after 0035 to 0040 (gaps G1 to G16 in the audi
 section is a probe of one blade field `X(s, a, n)`; the maintainer chose on 2026-12-12
 that the field is refined to a tolerance on every line between stations (0041 option B).
 Decisions 0041 to 0044 accepted by the maintainer on 2026-12-12; closure checks in `tests/canonical/` are strict `xfail` until
-their row lands. Starts after the CR rows above (CR3, CR4, CR5, the SG-044 fix; CR6 waits
+their row lands. Starts after the CR rows above (CR3, CR4, CR5, the SG-044 fix, done; CR6 waits
 on SG-045).
 
 **How this block is run.**

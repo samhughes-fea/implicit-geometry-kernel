@@ -42,10 +42,7 @@ def test_the_regions_cover_the_section():
     assert union.area == pytest.approx(_oml_area(), rel=1e-9)
 
 
-@pytest.mark.parametrize("twist_deg", [
-    pytest.param(0.0, marks=pytest.mark.xfail(strict=True, reason="SG-044 (#285): flapwise end cores overlap the middle bays")),
-    pytest.param(15.0, marks=pytest.mark.xfail(strict=True, reason="SG-045 (#286): twisted cap polygons self-intersect at the web")),
-])
+@pytest.mark.parametrize("twist_deg", [0.0, 15.0])
 def test_region_areas_add_to_the_section(twist_deg):
     regions = _regions(twist_deg)
     assert sum(r.area for r in regions.values()) == pytest.approx(_oml_area(), rel=1e-6)

@@ -121,12 +121,14 @@ def to_ir(clip: ClipSpec):
         if mode == "half_lt":
             if clip.c_lo is None:
                 raise ValueError("FlapwiseStrip half_lt requires c_lo.")
-            return HalfPlane(nx=-float(clip.nx), ny=-float(clip.ny), d=float(clip.c_lo))
+            # Inside when n·p <= c_lo, as flapwise_bay_clip (SG-044).
+            return HalfPlane(nx=float(clip.nx), ny=float(clip.ny), d=-float(clip.c_lo))
         if mode == "half_gt":
             c = clip.c_hi if clip.c_hi is not None else clip.c_lo
             if c is None:
                 raise ValueError("FlapwiseStrip half_gt requires c_hi or c_lo.")
-            return HalfPlane(nx=float(clip.nx), ny=float(clip.ny), d=-float(c))
+            # Inside when n·p >= c.
+            return HalfPlane(nx=-float(clip.nx), ny=-float(clip.ny), d=float(c))
         raise ValueError(f"Unknown FlapwiseStrip.clip_mode {mode!r}")
     raise TypeError(f"Unsupported clip type: {type(clip)!r}")
 

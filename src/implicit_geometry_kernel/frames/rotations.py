@@ -1,0 +1,103 @@
+"""Rotations and rigid placements on SO(3) and SE(3) (plan CR10, decision 0035).
+
+A frame is a rotation ``R`` whose rows are its axes in B (as ``AxisFrames.frame``). Two
+frames are joined by the rotation between them, not by their components: the
+interpolated frame is ``R0 · exp(w · log(R0ᵀ R1))``-style on the group, so it stays
+orthonormal, turns at a constant rate about one axis, and composes without an Euler
+order. A rigid placement is a rotation and a point; its rate along the axis is one
+screw: an angular velocity and a velocity, the form a geometrically exact beam takes.
+
+Rows convention: ``R`` rows are the frame's axes, so a vector's frame components are
+``R @ v`` and its B components ``R.T @ c``.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+import numpy as np
+from numpy.typing import ArrayLike
+
+from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES
+
+__all__ = ["Screw", "so3_exp", "so3_log", "interpolate_frames", "screw_between"]
+
+
+def _hat(w: np.ndarray) -> np.ndarray:
+    return np.array([[0.0, -w[2], w[1]], [w[2], 0.0, -w[0]], [-w[1], w[0], 0.0]])
+
+
+def so3_exp(w: ArrayLike) -> np.ndarray:
+    """The rotation matrix of rotation vector ``w`` (axis times angle, radians), Rodrigues."""
+    w = np.asarray(w, float).reshape(3)
+    theta = float(np.linalg.norm(w))
+    K = _hat(w)
+    if theta < DEFAULT_TOLERANCES.solve:
+        return np.eye(3) + K + 0.5 * K @ K
+    return np.eye(3) + np.sin(theta) / theta * K + (1.0 - np.cos(theta)) / theta**2 * K @ K
+
+
+def so3_log(R: ArrayLike) -> np.ndarray:
+    """The rotation vector of rotation matrix ``R`` (angle in [0, pi])."""
+    R = np.asarray(R, float).reshape(3, 3)
+    c = float(np.clip(0.5 * (np.trace(R) - 1.0), -1.0, 1.0))
+    theta = float(np.arccos(c))
+    v = np.array([R[2, 1] - R[1, 2], R[0, 2] - R[2, 0], R[1, 0] - R[0, 1]])
+    if theta < DEFAULT_TOLERANCES.solve:
+        return 0.5 * v
+    if np.pi - theta < DEFAULT_TOLERANCES.solve:
+        # near a half turn: the axis from the symmetric part
+        B = 0.5 * (R + np.eye(3))
+        k = int(np.argmax(np.diag(B)))
+        axis = B[:, k] / np.sqrt(max(B[k, k], 0.0))
+        axis = axis / np.linalg.norm(axis)
+        if axis @ v < 0.0:
+            axis = -axis
+        return theta * axis
+    return theta / (2.0 * np.sin(theta)) * v
+
+
+def interpolate_frames(F0: ArrayLike, F1: ArrayLike, w: float) -> np.ndarray:
+    """The frame a fraction ``w`` of the way from frame ``F0`` to ``F1`` on SO(3).
+
+    Frames are row matrices (rows are axes in B). ``w = 0`` gives ``F0``, ``w = 1`` gives
+    ``F1``; in between the frame turns at a constant rate about one fixed axis.
+    """
+    F0 = np.asarray(F0, float)
+    F1 = np.asarray(F1, float)
+    # rows are axes, so F1 = F0 Q^T for the B rotation Q = F1^T F0 that turns F0's axes into F1's
+    Q = F1.T @ F0
+    return F0 @ so3_exp(float(w) * so3_log(Q)).T
+
+
+@dataclass(frozen=True)
+class Screw:
+    """The rate of a rigid placement along the axis: angular velocity and velocity, in B.
+
+    For a frame ``F(s)`` and point ``r(s)``, ``omega`` is the angular velocity with
+    each axis turning as ``d e/ds = omega × e`` and ``velocity`` is ``dr/ds``. ``in_frame`` gives the
+    angular velocity in the frame's own components, the Darboux vector.
+    """
+
+    omega: np.ndarray
+    velocity: np.ndarray
+
+    def in_frame(self, F: ArrayLike) -> np.ndarray:
+        return np.asarray(F, float) @ self.omega
+
+    def point_velocity(self, origin: ArrayLike, points: ArrayLike) -> np.ndarray:
+        """Velocity of points carried rigidly with the placement: ``v + omega × (p - origin)``."""
+        p = np.atleast_2d(np.asarray(points, float)) - np.asarray(origin, float)[None, :]
+        return self.velocity[None, :] + np.cross(self.omega[None, :], p)
+
+
+def screw_between(F0: ArrayLike, r0: ArrayLike, F1: ArrayLike, r1: ArrayLike, ds: float) -> Screw:
+    """The constant screw that carries placement ``(F0, r0)`` to ``(F1, r1)`` over ``ds``.
+
+    The angular velocity is ``log`` of the relative rotation over ``ds``, in B; the
+    velocity is the chord ``(r1 - r0) / ds``.
+    """
+    F0 = np.asarray(F0, float)
+    F1 = np.asarray(F1, float)
+    omega = so3_log(F1.T @ F0) / float(ds)  # B rotation turning F0's axes into F1's
+    return Screw(omega, (np.asarray(r1, float) - np.asarray(r0, float)) / float(ds))

@@ -59,6 +59,112 @@ def test_a_blade_is_accepted_in_place_of_a_field(geo):
     assert probe(geo, 0.0).provenance.gap_bound_m == 0.0
 
 
-def test_the_normal_plane_waits_for_cr9(field):
-    with pytest.raises(NotImplementedError, match="CR9"):
-        probe(field, 1.0, plane="normal")
+def test_an_unknown_plane_is_refused(field):
+    with pytest.raises(ValueError, match="plane"):
+        probe(field, 1.0, plane="chord")
+
+
+def test_on_a_straight_axis_the_normal_and_z_probes_are_the_same_section(field):
+    jz, jn = probe(field, 1.37), probe(field, 1.37, plane="normal")
+    np.testing.assert_allclose(jn.to_blade(jn.mid_surface().points), jz.to_blade(jz.mid_surface().points), atol=1e-9)
+    assert jn.integrals().area == pytest.approx(jz.integrals().area, rel=1e-12)
+
+
+def test_runs_carry_arc_length_tangent_and_curvature(field):
+    jet = probe(field, 2.0)
+    for run in jet.runs.values():
+        seg = np.linalg.norm(np.diff(run.points, axis=0), axis=1)
+        np.testing.assert_allclose(np.diff(run.a), seg)
+        np.testing.assert_allclose(np.linalg.norm(run.tangent, axis=1), 1.0, atol=1e-12)
+        assert run.t[0] == 0.0 and run.t[-1] == 1.0
+    webs = [r for r in jet.runs.values() if r.surface == "web"]
+    assert webs and all(np.abs(r.curvature).max() < 1e-6 for r in webs)  # webs are straight
+
+
+def test_cells_tile_the_enclosed_area_and_integrals_match_the_walls(geo, field):
+    jet = probe(field, 0.0)
+    cut = geo.section_at(0.0)
+    assert len(jet.cells) == len(cut.cells)
+    for a, b in zip(jet.cells, cut.cells):
+        assert a.area == pytest.approx(b.area, rel=1e-12)
+    ints = jet.integrals()
+    assert ints.area > 0.0 and ints.ixx > 0.0 and ints.iyy > ints.ixx  # a chordwise section is wider than deep
+
+
+def test_topology_context(field):
+    jet = probe(field, 2.0)
+    assert set(jet.topology.runs) == set(jet.runs) and not jet.topology.one_sided
+    assert jet.topology.before is None and jet.topology.after is None
+
+
+@pytest.fixture(scope="module")
+def prebent():
+    stations = [Station(float(z), 2.0 - 0.15 * z, Airfoil.naca4("0024" if z < 3 else "2418"), twist=10.0 - z,
+                        pitch_axis=0.3, offset=(0.0, 0.02 * z * z)) for z in range(0, 9)]
+    geo = BladeGeometry(stations, "2D-F-LC-0R", 0.004, spar_cap_thickness=0.01, shear_web_thickness=0.005,
+                        pitch_axis=0.3, trailing_edge="pinch", span_interp="pchip")
+    return geo, BladeField(geo)
+
+
+def test_a_normal_probe_lies_in_its_plane_and_meets_every_run(prebent):
+    geo, field = prebent
+    jet = probe(field, 4.5, plane="normal")
+    P = jet.to_blade(jet.mid_surface().points)
+    n = jet.placement.basis[2]
+    assert np.abs((P - jet.placement.origin) @ n).max() < 1e-9
+    assert jet.provenance.unmatched == 0
+    for run in jet.runs.values():
+        assert np.ptp(run.z) > 0.0  # on a bent axis the plane crosses span positions
+    # the plane is normal to the axis tangent, the frame's d3
+    np.testing.assert_allclose(n, jet.placement.frame[2], atol=1e-9)
+
+
+def test_the_jet_layer_report_binds_to_its_segments(geo, field):
+    from implicit_geometry_kernel.structure import LayerExtent
+
+    jet = probe(field, 1.0)
+    host = "spar_cap_suction_surface"
+    report = jet.layer_assignment([LayerExtent("ud", host, (0.0, 1.0), 0.002, layer="ud")])
+    assert len(report.hosts) == len(jet.mid_surface().segments)
+    assert any(keys == ("ud",) for keys in report.layers)
+
+
+@pytest.fixture(scope="module")
+def web_ending():
+    """A blade whose aft web runs out before the tip (a topology event, decision 0039)."""
+    stations = [Station(0.0, 2.0, Airfoil.naca4("0024"), pitch_axis=0.3),
+                Station(10.0, 1.0, Airfoil.naca4("0018"), pitch_axis=0.3)]
+    geo = BladeGeometry(stations, "2D-F-LC-0R", 0.004, spar_cap_thickness=0.008, shear_web_thickness=0.004,
+                        web_offsets=(0.4, 1.2), pitch_axis=0.3, trailing_edge="pinch")
+    return geo, BladeField(geo)
+
+
+def test_the_field_brackets_each_topology_event_within_the_gap_tolerance(web_ending):
+    geo, field = web_ending
+    events = field.report.events
+    assert len(events) == 1
+    e = events[0]
+    assert e.lost == ("shear_web_1",) and e.gained == ()
+    assert 0.0 < e.z1 - e.z0 <= field.tolerances.gap
+    names = lambda z: {r.name for r in (*geo.section_at(z).shell_graph().loop, *geo.section_at(z).shell_graph().webs)}
+    assert "shear_web_1" in names(e.z0) and "shear_web_1" not in names(e.z1)
+    assert not field.report.cap_hit and field.report.max_gap <= field.report.fidelity
+
+
+def test_patches_do_not_cross_an_event(web_ending):
+    geo, field = web_ending
+    e = field.report.events[0]
+    # every probe along the span moves every wall vertex onto the field, within the bound
+    for s in np.linspace(0.0, 10.0, 11):
+        jet = probe(field, float(s))
+        moved = np.linalg.norm(jet.mid_surface().points - geo.section_at(jet.z).mid_surface().points, axis=1)
+        assert jet.provenance.unmatched == 0 and moved.max() <= jet.provenance.fidelity
+    # inside the bracket the field reads the nearer side: the web is there just before it
+    assert "shear_web_1" in field.run_names(e.z0) and "shear_web_1" not in field.run_names(e.z1)
+
+
+def test_the_event_costs_a_bounded_number_of_builder_cuts(web_ending):
+    _, field = web_ending
+    r = field.report
+    bisections = int(np.ceil(np.log2(10.0 / field.tolerances.gap))) + 1
+    assert r.builder_cuts <= len(r.stations) + bisections + 2 * len(r.stations)

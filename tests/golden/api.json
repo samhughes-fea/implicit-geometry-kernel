@@ -293,11 +293,14 @@
    "events": "(self) -> \"tuple['FieldEvent', ...]\"",
    "fibre_direction": "(self, name: 'str', t: 'Any', z: 'float', angle: 'Any') -> 'np.ndarray'",
    "gap": "(self, z: 'float') -> 'tuple[float, str]'",
+   "gauge": "(self, name: 'str', z: 'float') -> 'float'",
+   "jet_covariance": "(self, s: 'float', parameters: 'Sequence[str]', cov: 'Any') -> 'np.ndarray'",
    "locate": "(self, points: 'Any', *, runs: 'Sequence[str] | None' = None, iterations: 'int' = 30) -> 'FieldLocation'",
    "point": "(self, name: 'str', t: 'Any', z: 'float') -> 'np.ndarray'",
    "point_rate": "(self, name: 'str', t: 'Any', z: 'float') -> 'np.ndarray'",
    "reference_frame": "(self, name: 'str', t: 'Any', z: 'float') -> 'np.ndarray'",
-   "run_names": "(self, z: 'float') -> 'tuple[str, ...]'"
+   "run_names": "(self, z: 'float') -> 'tuple[str, ...]'",
+   "wall_distance": "(self, points: 'Any', *, runs: 'Sequence[str] | None' = None) -> 'np.ndarray'"
   },
   "signature": "(geo: 'Any', zs: 'Sequence[float] | None' = None, *, tolerances: 'Tolerances' = Tolerances(coincident=1e-09, collinear=1e-10, parameter=1e-09, solve=1e-06, gap=0.0001, fidelity=0.001), refine: 'bool' = True, max_stations: 'int' = 257, samples: 'int' = 65) -> 'None'"
  },
@@ -568,7 +571,7 @@
  "implicit_geometry_kernel.blade.RunRates": {
   "kind": "class",
   "members": {},
-  "signature": "(total: 'np.ndarray', normal: 'np.ndarray', tangential: 'np.ndarray', shape: 'np.ndarray', ends: 'np.ndarray') -> None"
+  "signature": "(total: 'np.ndarray', normal: 'np.ndarray', tangential: 'np.ndarray', shape: 'np.ndarray', ends: 'np.ndarray', thickness: 'float' = nan) -> None"
  },
  "implicit_geometry_kernel.blade.SECTION_JET_VERSION": {
   "kind": "tuple",
@@ -601,7 +604,7 @@
    "wall": "(self, label: 'str') -> 'Any'",
    "walls": ""
   },
-  "signature": "(s: 'float', z: 'float', plane: 'str', placement: 'JetPlacement', provenance: 'JetProvenance', cut: 'Any', _mid: 'Any', _field: 'Any' = None, runs: 'dict[str, JetRun]' = <factory>, cells: 'Tuple[JetCell, ...]' = (), topology: 'JetTopology | None' = None, geo: 'Any' = None, version: 'Tuple[int, int]' = (0, 5)) -> None"
+  "signature": "(s: 'float', z: 'float', plane: 'str', placement: 'JetPlacement', provenance: 'JetProvenance', cut: 'Any', _mid: 'Any', _field: 'Any' = None, runs: 'dict[str, JetRun]' = <factory>, cells: 'Tuple[JetCell, ...]' = (), topology: 'JetTopology | None' = None, geo: 'Any' = None, version: 'Tuple[int, int]' = (0, 6)) -> None"
  },
  "implicit_geometry_kernel.blade.SectionSample": {
   "kind": "class",

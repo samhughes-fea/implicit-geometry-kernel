@@ -39,3 +39,14 @@ def test_a_point_derivative_is_in_the_section_plane(blade):
     name = field.run_names(2.0)[0]
     dX = d.point(name, [0.2, 0.5], 2.0)
     assert np.all(dX[:, 2] == 0.0) and np.abs(dX[:, :2]).max() > 0.0
+
+
+def test_jet_covariance_is_the_jacobian_sandwich(blade):
+    _, field = blade
+    params = ["chord[1]", "skin_thickness"]
+    std = np.array([0.01, 0.0002])
+    cov = field.jet_covariance(1.3, params, std**2)
+    assert cov.shape == (6, 6)
+    np.testing.assert_allclose(cov, cov.T)
+    d = [field.derivative(p).jet(1.3)["area"] for p in params]
+    assert cov[0, 0] == pytest.approx(sum((di * si) ** 2 for di, si in zip(d, std)), rel=1e-9)

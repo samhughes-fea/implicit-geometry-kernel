@@ -90,3 +90,16 @@ def test_interpolated_frames_match_the_axis_frames_on_a_straight_twisting_axis(t
     np.testing.assert_allclose(interpolate_frames(f[0], f[2], 0.0), f[0], atol=1e-12)
     sc = screw_between(f[0], [0, 0, 0], f[2], [0, 0, 4.0], 4.0)
     np.testing.assert_allclose(sc.in_frame(f[1]), axis.frames([2.0]).kappa[0], atol=1e-9)
+
+
+def test_wall_gauge_rates_follow_a_tapering_skin():
+    """A skin thinning linearly along the span: its gauge rate is the slope, the webs' is zero."""
+    st = [Station(0.0, 1.0, Airfoil.naca4("0018"), pitch_axis=0.3),
+          Station(4.0, 1.0, Airfoil.naca4("0018"), pitch_axis=0.3)]
+    geo = BladeGeometry(st, "2D-F-LC-0R", lambda z: 0.006 - 0.001 * z, spar_cap_thickness=0.01, shear_web_thickness=0.005,
+                        pitch_axis=0.3, trailing_edge="pinch")
+    rates = probe(BladeField(geo), 1.7).rates()
+    skins = [r.thickness for n, r in rates.runs.items() if n.startswith("skin")]
+    webs = [r.thickness for n, r in rates.runs.items() if n.startswith("shear_web")]
+    assert skins and np.allclose(skins, -0.001, rtol=1e-3)
+    assert webs and np.allclose(webs, 0.0, atol=1e-9)

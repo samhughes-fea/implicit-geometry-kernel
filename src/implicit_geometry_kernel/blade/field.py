@@ -470,6 +470,50 @@ class BladeField:
         s = axis.arc_length(out[:, 1])
         return FieldLocation(tuple(out_run), out[:, 0], out[:, 1], np.asarray(s, float), feet, out[:, 2], normals)
 
+    #: Quantities of :meth:`jet_covariance`, in order.
+    JET_QUANTITIES = ("area", "centroid_x", "centroid_y", "ixx", "iyy", "ixy")
+
+    def jet_covariance(self, s: float, parameters: Sequence[str], cov: Any) -> np.ndarray:
+        """First-order covariance of the section jet's thin-wall integrals at ``s`` (decision 0045).
+
+        ``parameters`` are named blade parameters and ``cov`` their covariance (``(n, n)``,
+        or ``n`` variances for independent ones). The Jacobian is the field's own design
+        derivative (:meth:`derivative`), the same one the mesh and the jet read, so a
+        tolerance study and an optimiser see one ``dX/dp``. Returns the ``(6, 6)``
+        covariance of :attr:`JET_QUANTITIES`.
+        """
+        from implicit_geometry_kernel.section.properties.tolerance import propagate_covariance
+
+        cols = []
+        for p in parameters:
+            d = self.derivative(p).jet(s)
+            cols.append([d["area"], d["centroid"][0], d["centroid"][1], d["ixx"], d["iyy"], d["ixy"]])
+        return propagate_covariance(np.array(cols, float).T, cov)
+
+    def gauge(self, name: str, z: float) -> float:
+        """The wall gauge of run ``name`` at ``z``: linear between the bay's station cuts."""
+        z0, z1 = self._bay(z)
+        g = []
+        for zz in (z0, z1):
+            graph = self.cut(zz).shell_graph()
+            g.append(next(float(r.thickness) for r in (*graph.loop, *graph.webs) if r.name == name))
+        w = 0.0 if z1 == z0 else (float(z) - z0) / (z1 - z0)
+        return (1.0 - w) * g[0] + w * g[1]
+
+    def wall_distance(self, points: Any, *, runs: Sequence[str] | None = None) -> np.ndarray:
+        """Signed distance of 3D points from the blade's walls (plan CR11, decision 0041).
+
+        Each point is located on the field (:meth:`locate`); its distance is ``|n| - g/2``
+        with ``g`` the wall gauge of its run there, so it is negative inside a wall, zero
+        on its faces and the distance to the nearer face outside, to first order in the
+        wall's curvature. Points off the ends of a run take its end. This is the field's
+        3D signed distance of the shell walls, read from the same description as every
+        other image of the field.
+        """
+        where = self.locate(points, runs=runs)
+        half = np.array([0.5 * self.gauge(r, z) for r, z in zip(where.run, where.z)])
+        return np.abs(where.n) - half
+
     def reference_frame(self, name: str, t: Any, z: float) -> np.ndarray:
         """The ply-angle reference frame of run ``name`` at ``(t, z)`` (decision 0046, plan CR16).
 

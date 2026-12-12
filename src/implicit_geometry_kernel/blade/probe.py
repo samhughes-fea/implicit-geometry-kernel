@@ -61,7 +61,7 @@ __all__ = [
     "probe",
 ]
 
-SECTION_JET_VERSION = (0, 5)
+SECTION_JET_VERSION = (0, 6)
 """Version of the section-jet protocol: (major, minor). Minors add members.
 
 0.1: placement, ``mid_surface()``, ``wall()``, provenance (plan CR7s).
@@ -70,6 +70,7 @@ integrals, layer reports, topology context (plan CR9).
 0.3: ``rates()`` on the ``z`` plane, with the screw (plan CR10).
 0.4: ``point_record()``, points of a run with the through-thickness metric (plan CR8).
 0.5: ``rates()`` on the normal plane, in the moving basis (plan CR10b).
+0.6: ``RunRates.thickness``, the rate of each run's wall gauge (plan CR10, gap G33).
 """
 
 
@@ -182,6 +183,8 @@ class RunRates:
     of the section's frame (the screw), the rate the section itself changes by; its
     normal part is zero on a prismatic blade on a straight axis, whatever its twist. ``ends`` are the full rates at ``t = 0`` and
     ``t = 1``, the velocities of the partition's ends (web feet, cap and band edges).
+    ``thickness`` is the rate of the run's wall gauge per metre of axis arc (plan CR10,
+    the rest of gap G33), NaN where the run is not on both sides of the jet.
     """
 
     total: np.ndarray
@@ -189,6 +192,7 @@ class RunRates:
     tangential: np.ndarray
     shape: np.ndarray
     ends: np.ndarray
+    thickness: float = float("nan")
 
 
 @dataclass(frozen=True)
@@ -336,8 +340,10 @@ class SectionJet:
         pl = self.placement
         omega = pl.frame.T @ pl.kappa  # Darboux vector in B
         screw = Screw(omega, pl.frame[2].copy())
+        gauge = self._gauge_rates()
         if self.plane == "normal":
-            return JetRates(screw, self._normal_rates())
+            normal_rates = self._normal_rates()
+            return JetRates(screw, {k: replace(v, thickness=gauge.get(k, float("nan"))) for k, v in normal_rates.items()})
         out: dict[str, RunRates] = {}
         for name, run in self.runs.items():
             total = self._field.point_rate(name, run.t, self.z) / pl.ds_dz
@@ -351,8 +357,26 @@ class SectionJet:
             d3 = pl.frame[2]
             rigid_xy = rigid[:, :2] - (rigid[:, 2:3] - d3[2]) * d3[None, :2] / max(d3[2], self._field.tolerances.solve)
             shape = total - rigid_xy
-            out[name] = RunRates(total, vn, vt, shape, total[[0, -1]])
+            out[name] = RunRates(total, vn, vt, shape, total[[0, -1]], gauge.get(name, float("nan")))
         return JetRates(screw, out)
+
+    def _gauge_rates(self) -> dict[str, float]:
+        """Rate of each run's wall gauge per metre of axis arc (one-sided at a station)."""
+        fld = self._field
+        h = fld.tolerances.gap * max(1.0, abs(self.z))
+        z0, z1 = fld._bay(self.z)
+        lo = self.z if self.z in (z0, z1) or self.z - h < fld.stations[0] else self.z - h
+        hi = min(self.z + h, fld.stations[-1])
+        if hi <= lo:
+            lo, hi = max(self.z - h, fld.stations[0]), self.z
+
+        def gauges(z: float) -> dict[str, float]:
+            graph = fld.cut(z).shell_graph()
+            return {r.name: float(r.thickness) for r in (*graph.loop, *graph.webs)}
+
+        a, b = gauges(lo), gauges(hi)
+        rate = 1.0 / ((hi - lo) * self.placement.ds_dz)
+        return {k: (b[k] - a[k]) * rate for k in self.runs if k in a and k in b}
 
     def _normal_rates(self) -> dict[str, RunRates]:
         """Rates of a normal-plane jet in its moving basis (plan CR10b)."""

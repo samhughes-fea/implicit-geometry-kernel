@@ -11,7 +11,8 @@ import numpy as np
 import pytest
 
 from implicit_geometry_kernel import Airfoil, BladeGeometry, Station
-from implicit_geometry_kernel.blade.field import BladeField
+from implicit_geometry_kernel.blade.field import BladeField, _distance_to_polyline
+from implicit_geometry_kernel.blade.probe import probe
 from implicit_geometry_kernel.blade.skeleton import run_t
 from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES
 
@@ -59,7 +60,18 @@ def test_without_refinement_the_defining_stations_are_far_from_the_builder(geo):
     assert BladeField(geo, refine=False).report.max_gap > 10 * EPS
 
 
-@pytest.mark.xfail(strict=True, raises=(ImportError, AttributeError),
-                   reason="decision 0041: no public probe of the shell mesh yet (plan CR11)")
-def test_a_probe_of_the_mesh_is_the_section_at_a_mesh_station():
-    from implicit_geometry_kernel.mesh import probe  # noqa: F401
+def test_a_probe_of_the_mesh_is_the_section_at_a_mesh_station(geo, field):
+    """At a mesh station the mesh's section is made of station nodes on the field's runs."""
+    from implicit_geometry_kernel.mesh import probe as mesh_probe
+    from implicit_geometry_kernel.mesh import shell_mesh
+
+    mesh = shell_mesh(geo, h=0.25)
+    z = float(mesh.stations[len(mesh.stations) // 2])
+    section = mesh_probe(mesh, z)
+    assert section.at_station and section.segments
+    jet = probe(field, z)
+    lines = [run.points for run in jet.runs.values()]
+    for p in section.points():
+        assert p[2] == z
+        d = min(float(_distance_to_polyline(p[None, :2], line)[0]) for line in lines)
+        assert d <= EPS, (p, d)

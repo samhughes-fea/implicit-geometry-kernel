@@ -18,8 +18,12 @@ through the vertices, so on a straight builder segment it also counts its sagitt
 is a property of the discretised builder, not of the field, and is small against the
 fidelity tolerance.
 
-This first version covers one topology between neighbouring stations: a bay whose two
-stations do not carry the same runs is refused (topology events land with plan row CR7).
+Where a bay's two stations carry different runs, the bay holds a topology event
+(decision 0039). The field bisects it until the two stations are within
+``Tolerances.gap`` of span apart and reports the event there (``FieldReport.events``).
+Patches never cross an event: each run is interpolated only through the stations of
+its own interval of constant topology, and a position inside an event's bracket is read
+on the nearer side.
 """
 
 from __future__ import annotations
@@ -35,7 +39,7 @@ from implicit_geometry_kernel.blade.skeleton import run_t
 from implicit_geometry_kernel.structure.laws import pchip_slopes
 from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES, Tolerances
 
-__all__ = ["BladeField", "FieldReport", "RunCurve"]
+__all__ = ["BladeField", "FieldEvent", "FieldLocation", "FieldReport", "RunCurve"]
 
 
 def _spline_eval_vec(t: np.ndarray, y: np.ndarray, m: np.ndarray, tq: np.ndarray) -> np.ndarray:
@@ -47,6 +51,23 @@ def _spline_eval_vec(t: np.ndarray, y: np.ndarray, m: np.ndarray, tq: np.ndarray
     a = ((t[k + 1] - tq)[:, None]) / h
     b = ((tq - t[k])[:, None]) / h
     return a * y[k] + b * y[k + 1] + ((a**3 - a) * m[k] + (b**3 - b) * m[k + 1]) * h * h / 6.0
+
+
+def spline_derivatives(t: np.ndarray, y: np.ndarray, tq: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Value, first and second ``t`` derivative of the not-a-knot cubic through ``(t, y)`` at ``tq``."""
+    t = np.asarray(t, float)
+    y = np.asarray(y, float)
+    m = _spline_second(t, y)
+    tq = np.clip(np.asarray(tq, float), t[0], t[-1])
+    n = len(t)
+    k = np.clip(np.searchsorted(t, tq, side="right") - 1, 0, n - 2)
+    h = (t[k + 1] - t[k])[:, None]
+    a = ((t[k + 1] - tq)[:, None]) / h
+    b = ((tq - t[k])[:, None]) / h
+    v = a * y[k] + b * y[k + 1] + ((a**3 - a) * m[k] + (b**3 - b) * m[k + 1]) * h * h / 6.0
+    d1 = (y[k + 1] - y[k]) / h + (-(3 * a * a - 1) * m[k] + (3 * b * b - 1) * m[k + 1]) * h / 6.0
+    d2 = a * m[k] + b * m[k + 1]
+    return v, d1, d2
 
 
 @dataclass(frozen=True)
@@ -71,6 +92,45 @@ class RunCurve:
 
 
 @dataclass(frozen=True)
+class FieldEvent:
+    """A topology event found by the field: the runs change between ``z0`` and ``z1``.
+
+    ``z0`` and ``z1`` are within ``Tolerances.gap`` of each other; ``z`` is their middle.
+    """
+
+    z0: float
+    z1: float
+    gained: tuple[str, ...]
+    lost: tuple[str, ...]
+
+    @property
+    def z(self) -> float:
+        return 0.5 * (self.z0 + self.z1)
+
+
+@dataclass(frozen=True)
+class FieldLocation:
+    """Where points sit on the blade field (plan CR13): the inverse map of ``X(run, t, z) + n N``.
+
+    Per point: ``run`` (the run of the shell graph), ``t`` (its arc parameter), ``z`` and
+    ``s`` (span position and axis arc length), ``foot`` ``(n, 3)`` (the nearest point of
+    the field) and ``n`` (signed distance along the unit normal ``x_t × x_z`` there).
+    """
+
+    run: tuple[str, ...]
+    t: np.ndarray
+    z: np.ndarray
+    s: np.ndarray
+    foot: np.ndarray
+    n: np.ndarray
+    normal: np.ndarray
+
+    @property
+    def distance(self) -> np.ndarray:
+        return np.abs(self.n)
+
+
+@dataclass(frozen=True)
 class FieldReport:
     """How the field was built: its stations, the gap to the builder and the cost.
 
@@ -87,6 +147,7 @@ class FieldReport:
     cap_hit: bool
     builder_cuts: int
     build_seconds: float
+    events: tuple["FieldEvent", ...] = ()
 
     @property
     def max_gap(self) -> float:
@@ -153,12 +214,13 @@ class BladeField:
         self._curves: dict[float, dict[str, RunCurve]] = {}
         for zj in z:
             self._station(zj)
+        self._events: list[FieldEvent] = []
+        self._locate_events()
         gaps: dict[tuple[float, float], tuple[float, str]] = {}
         cap_hit = False
         while True:
-            z = sorted(self._curves)
             worst: list[tuple[float, float, float, str]] = []
-            for z0, z1 in zip(z[:-1], z[1:]):
+            for z0, z1 in self._smooth_bays():
                 if (z0, z1) not in gaps:
                     gaps[(z0, z1)] = self._bay_gap(z0, z1)
                 gap, name = gaps[(z0, z1)]
@@ -166,7 +228,7 @@ class BladeField:
                     worst.append((gap, z0, z1, name))
             if not refine or not worst:
                 break
-            room = int(max_stations) - len(z)
+            room = int(max_stations) - len(self._curves)
             if room <= 0:
                 cap_hit = True
                 break
@@ -174,17 +236,48 @@ class BladeField:
             for _, z0, z1, _ in worst[:room]:
                 self._station(0.5 * (z0 + z1))
                 gaps.pop((z0, z1), None)
-        z = sorted(self._curves)
-        self.stations = tuple(z)
+            # a station added inside a bay may show an event the two ends did not
+            self._locate_events()
+        self.stations = tuple(sorted(self._curves))
         self.report = FieldReport(
             stations=self.stations,
             defining=defining,
             fidelity=tolerances.fidelity,
-            bay_gaps=tuple((a, b, *gaps.get((a, b), self._bay_gap(a, b))) for a, b in zip(z[:-1], z[1:])),
+            bay_gaps=tuple((a, b, *gaps.get((a, b), self._bay_gap(a, b))) for a, b in self._smooth_bays()),
             cap_hit=cap_hit,
             builder_cuts=len(self._cuts),
             build_seconds=time.perf_counter() - t0,
+            events=tuple(sorted(self._events, key=lambda e: e.z0)),
         )
+
+    # -- topology ------------------------------------------------------------
+
+    def _same_runs(self, z0: float, z1: float) -> bool:
+        return set(self._curves[z0]) == set(self._curves[z1])
+
+    def _smooth_bays(self) -> list[tuple[float, float]]:
+        """Bays whose two stations carry the same runs (the field interpolates across these)."""
+        z = sorted(self._curves)
+        return [(a, b) for a, b in zip(z[:-1], z[1:]) if self._same_runs(a, b)]
+
+    def _locate_events(self) -> None:
+        """Bisect every bay whose ends carry different runs down to ``Tolerances.gap`` of span."""
+        width = self.tolerances.gap
+        known = {(e.z0, e.z1) for e in self._events}
+        while True:
+            z = sorted(self._curves)
+            open_ = [(a, b) for a, b in zip(z[:-1], z[1:])
+                     if not self._same_runs(a, b) and b - a > width and (a, b) not in known]
+            if not open_:
+                break
+            for a, b in open_:
+                self._station(0.5 * (a + b))
+        z = sorted(self._curves)
+        for a, b in zip(z[:-1], z[1:]):
+            if not self._same_runs(a, b) and (a, b) not in known:
+                ra, rb = set(self._curves[a]), set(self._curves[b])
+                self._events.append(FieldEvent(a, b, tuple(sorted(rb - ra)), tuple(sorted(ra - rb))))
+                known.add((a, b))
 
     # -- stations ------------------------------------------------------------
 
@@ -216,6 +309,7 @@ class BladeField:
         return tuple(n for n in self._curves[z0] if n in self._curves[z1])
 
     def _bay(self, z: float) -> tuple[float, float]:
+        """The smooth bay holding ``z``; inside an event's bracket, the bay on the nearer side."""
         zs = np.asarray(sorted(self._curves))
         z = float(z)
         tol = self.tolerances.coincident_at(max(abs(zs[0]), abs(zs[-1])))
@@ -223,19 +317,37 @@ class BladeField:
             raise ValueError(f"z = {z:g} lies outside the field ({zs[0]:g} to {zs[-1]:g})")
         k = int(np.clip(np.searchsorted(zs, z, side="right") - 1, 0, zs.size - 2))
         z0, z1 = float(zs[k]), float(zs[k + 1])
-        a, b = set(self._curves[z0]), set(self._curves[z1])
-        if a != b:
-            raise NotImplementedError(
-                f"the runs change between z = {z0:g} and {z1:g} ({sorted(a ^ b)}); fields across topology "
-                "events come with plan row CR7")
-        return z0, z1
+        if self._same_runs(z0, z1):
+            return z0, z1
+        # an event bracket: read on the nearer side's bay (the bracket is within Tolerances.gap)
+        if z - z0 <= z1 - z and k > 0:
+            return float(zs[k - 1]), z0
+        if k + 2 < zs.size:
+            return z1, float(zs[k + 2])
+        return (float(zs[k - 1]), z0) if k > 0 else (z1, float(zs[k + 2]))
+
+    def _interval(self, z0: float, z1: float) -> np.ndarray:
+        """The stations of the interval of constant topology holding the bay ``(z0, z1)``."""
+        zs = sorted(self._curves)
+        i, j = zs.index(z0), zs.index(z1)
+        while i > 0 and self._same_runs(zs[i - 1], zs[i]):
+            i -= 1
+        while j < len(zs) - 1 and self._same_runs(zs[j], zs[j + 1]):
+            j += 1
+        return np.asarray(zs[i:j + 1])
+
+    def events(self) -> tuple["FieldEvent", ...]:
+        """The topology events the field found (decision 0039), root to tip."""
+        return tuple(sorted(self._events, key=lambda e: e.z0))
 
     def point(self, name: str, t: Any, z: float) -> np.ndarray:
         """``(n, 3)`` points of run ``name`` at parameters ``t`` and span position ``z``."""
         tq = np.atleast_1d(np.asarray(t, float))
-        z = float(z)
+        z = z_out = float(z)
         z0, z1 = self._bay(z)
+        zc = min(max(z, z0), z1)  # inside an event bracket: the nearer side's end
         if self.z_interp == "linear":
+            z = zc
             p0 = self._curves[z0][name].at(tq)
             if z == z0:
                 xy = p0
@@ -244,8 +356,9 @@ class BladeField:
                 w = (z - z0) / (z1 - z0)
                 xy = p1 if z == z1 else (1.0 - w) * p0 + w * p1
         else:
-            zs = np.asarray([zj for zj in sorted(self._curves) if name in self._curves[zj]])
+            zs = self._interval(z0, z1)
             vals = np.stack([self._curves[float(zj)][name].at(tq) for zj in zs])  # (nz, n, 2)
+            z = zc
             exact = np.flatnonzero(zs == z)
             if exact.size:
                 xy = vals[exact[0]]
@@ -259,7 +372,98 @@ class BladeField:
                 row = ((2 * s3 - 3 * s2 + 1) * flat[k] + (s3 - 2 * s2 + s) * h * slopes[k]
                        + (-2 * s3 + 3 * s2) * flat[k + 1] + (s3 - s2) * h * slopes[k + 1])
                 xy = row.reshape(tq.size, 2)
-        return np.column_stack([xy, np.full(tq.size, z)])
+        return np.column_stack([xy, np.full(tq.size, z_out)])
+
+    def point_rate(self, name: str, t: Any, z: float) -> np.ndarray:
+        """``(n, 2)`` rate ``d(x, y)/dz`` of run ``name`` at fixed parameters ``t`` (decision 0041).
+
+        Analytic: the slope of the linear or PCHIP span interpolation. At a station the
+        rate is the one of the bay :meth:`point` reads there (the bay to the tip side,
+        except at the tip), so it is one-sided where the field has a knot.
+        """
+        tq = np.atleast_1d(np.asarray(t, float))
+        z0, z1 = self._bay(float(z))
+        z = min(max(float(z), z0), z1)
+        if self.z_interp == "linear":
+            return (self._curves[z1][name].at(tq) - self._curves[z0][name].at(tq)) / (z1 - z0)
+        zs = self._interval(z0, z1)
+        flat = np.stack([self._curves[float(zj)][name].at(tq) for zj in zs]).reshape(zs.size, -1)
+        slopes = np.column_stack([pchip_slopes(zs, flat[:, r]) for r in range(flat.shape[1])])
+        k = int(np.clip(np.searchsorted(zs, z, side="right") - 1, 0, zs.size - 2))
+        h = zs[k + 1] - zs[k]
+        u = (z - zs[k]) / h
+        row = ((6 * u * u - 6 * u) * flat[k] / h + (3 * u * u - 4 * u + 1) * slopes[k]
+               + (-6 * u * u + 6 * u) * flat[k + 1] / h + (3 * u * u - 2 * u) * slopes[k + 1])
+        return row.reshape(tq.size, 2)
+
+    def _tangents(self, name: str, t: float, z: float) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+        """Point, ``x_t`` and ``x_z`` of run ``name`` at ``(t, z)``, all ``(3,)``."""
+        P = self.point(name, t, z)[0]
+        z0, z1 = self._bay(z)
+        if self.z_interp == "linear" and z0 < z < z1:
+            w = (z - z0) / (z1 - z0)
+            c0, c1 = self._curves[z0][name], self._curves[z1][name]
+            d0 = spline_derivatives(c0.t, c0.points, np.array([t]))[1][0]
+            d1 = spline_derivatives(c1.t, c1.points, np.array([t]))[1][0]
+            xt = (1.0 - w) * d0 + w * d1
+        else:
+            h = self.tolerances.solve
+            lo, hi = max(t - h, 0.0), min(t + h, 1.0)
+            xt = (self.point(name, hi, z)[0, :2] - self.point(name, lo, z)[0, :2]) / (hi - lo)
+        xz = self.point_rate(name, t, z)[0]
+        return P, np.array([xt[0], xt[1], 0.0]), np.array([xz[0], xz[1], 1.0])
+
+    def locate(self, points: Any, *, runs: Sequence[str] | None = None, iterations: int = 30) -> FieldLocation:
+        """The inverse map of the field (plan CR13): each point's run, ``t``, ``z``, ``s`` and ``n``.
+
+        Each point is projected onto every candidate run (the runs at its own ``z``, or
+        ``runs``) by Gauss-Newton on ``(t, z)`` from the nearest of a few samples, and the
+        nearest foot wins. ``n`` is the signed distance along ``x_t × x_z`` normalised. A
+        point off the ends of a run projects onto its end.
+        """
+        from implicit_geometry_kernel.blade.reference_axis import reference_axis
+
+        P = np.atleast_2d(np.asarray(points, float))
+        lo, hi = self.stations[0], self.stations[-1]
+        tq = np.linspace(0.0, 1.0, self._samples)
+        out_run: list[str] = []
+        out = np.zeros((len(P), 4))  # t, z, n, dist
+        feet = np.zeros((len(P), 3))
+        normals = np.zeros((len(P), 3))
+        tol = self.tolerances.coincident_at(max(abs(lo), abs(hi), 1.0))
+        for i, p in enumerate(P):
+            z_start = float(np.clip(p[2], lo, hi))
+            names = tuple(runs) if runs is not None else self.run_names(z_start)
+            best: tuple[float, str, float, float, np.ndarray, np.ndarray] | None = None
+            for name in names:
+                samples = self.point(name, tq, z_start)
+                k = int(np.argmin(np.linalg.norm(samples - p, axis=1)))
+                t, z = float(tq[k]), z_start
+                for _ in range(int(iterations)):
+                    X, xt, xz = self._tangents(name, t, z)
+                    J = np.column_stack([xt, xz])
+                    r = X - p
+                    step, *_ = np.linalg.lstsq(J, -r, rcond=None)
+                    t_new = float(np.clip(t + step[0], 0.0, 1.0))
+                    z_new = float(np.clip(z + step[1], lo, hi))
+                    moved = abs(t_new - t) * float(np.linalg.norm(xt)) + abs(z_new - z) * float(np.linalg.norm(xz))
+                    t, z = t_new, z_new
+                    if moved <= tol:
+                        break
+                X, xt, xz = self._tangents(name, t, z)
+                N = np.cross(xt, xz)
+                N = N / max(float(np.linalg.norm(N)), tol)
+                d = float(np.linalg.norm(X - p))
+                if best is None or d < best[0]:
+                    best = (d, name, t, z, X, N)
+            assert best is not None
+            d, name, t, z, X, N = best
+            out_run.append(name)
+            out[i] = (t, z, float((p - X) @ N), d)
+            feet[i], normals[i] = X, N
+        axis = reference_axis(self.geo)
+        s = axis.arc_length(out[:, 1])
+        return FieldLocation(tuple(out_run), out[:, 0], out[:, 1], np.asarray(s, float), feet, out[:, 2], normals)
 
     def gap(self, z: float) -> tuple[float, str]:
         """The largest gap between the field and the builder at ``z`` over all runs, and its run."""

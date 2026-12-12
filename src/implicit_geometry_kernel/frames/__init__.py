@@ -14,6 +14,7 @@ homes.
 
 from implicit_geometry_kernel.frames.frame_tags import FRAME_B, FRAME_C, FRAME_E, FRAME_M, FRAME_R, FRAME_S, FRAME_SPRIME, FRAME_TAGS, FrameTag, require_frame_tag
 from implicit_geometry_kernel.frames.facade import CoordinateFrameTransforms
+from implicit_geometry_kernel.frames.rotations import Screw, interpolate_frames, screw_between, so3_exp, so3_log
 from implicit_geometry_kernel.frames.frame_ids import FRAME_ID_BY_LETTER, LETTER_BY_FRAME_ID, TWISTED_PITCH_AXIS_BLADE_FRAME, ZERO_TWIST_CENTROID_AXIS_STATION_FRAME, ZERO_TWIST_PITCH_AXIS_STATION_FRAME
 from implicit_geometry_kernel.frames.geometry import PITCH_AXIS_DEFAULT, S_to_naca, blade_to_chord, chord_to_blade, naca_to_S, naca_to_twisted_pitch_axis_blade_frame, naca_to_zero_twist_pitch_axis_station_frame, rotate_B_to_S, rotate_S_to_B, rotate_S_to_B_swapped_order, rotate_twisted_pitch_axis_blade_frame_to_zero_twist_pitch_axis_station_frame, rotate_zero_twist_pitch_axis_station_frame_to_twisted_pitch_axis_blade_frame, rotate_zero_twist_pitch_axis_station_frame_to_twisted_pitch_axis_blade_frame_swapped_order, twisted_pitch_axis_blade_frame_to_naca, zero_twist_pitch_axis_station_frame_to_naca
 from implicit_geometry_kernel.frames.tensors.inertia import structural_product_moment
@@ -65,5 +66,10 @@ __all__ = [
     "rR_from_zL_scalars",
     "transform_vectors_B_to_swapped",
     "transform_vectors_swapped_to_B",
+    "Screw",
+    "interpolate_frames",
+    "screw_between",
+    "so3_exp",
+    "so3_log",
 ]
 

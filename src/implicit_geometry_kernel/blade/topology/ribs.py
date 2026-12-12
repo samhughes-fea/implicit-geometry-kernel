@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from implicit_geometry_kernel._deprecation import deprecated
 
 from typing import Mapping, Sequence
 
@@ -12,11 +11,6 @@ from implicit_geometry_kernel.blade.stations import TransverseMember
 from implicit_geometry_kernel.blade.topology.graph import WallRegionGraph, _cut_tc
 from implicit_geometry_kernel.blade.topology.map import (
     _key_name,
-    sample_region_polylines,
-)
-from implicit_geometry_kernel.blade.topology.map_loft import (
-    _append_ring,
-    _web_pts_from_su,
 )
 from implicit_geometry_kernel.blade.topology.map_walk import (
     _chord_fracs,
@@ -24,7 +18,32 @@ from implicit_geometry_kernel.blade.topology.map_walk import (
     te_blunt_flags_for_cuts,
     te_is_blunt,
 )
-from implicit_geometry_kernel.blade.topology.template import ShellTopologyTemplate
+from implicit_geometry_kernel.blade.topology.template import ShellTopologyTemplate, WebBranch
+
+
+def _append_ring(parts: list[np.ndarray], chain: np.ndarray | None) -> None:
+    if chain is None:
+        return
+    c = np.asarray(chain, float)
+    if len(c) == 0:
+        return
+    if parts and np.allclose(parts[-1][-1], c[0], atol=1e-12, rtol=0.0):
+        c = c[1:]
+    if len(c):
+        parts.append(c)
+
+
+def _web_pts_from_su(samples: Mapping[str, np.ndarray], web: WebBranch | None,
+                     su_end: np.ndarray) -> np.ndarray | None:
+    if web is None or web.name not in samples:
+        return None
+    pts = np.asarray(samples[web.name], float)
+    if len(pts) < 2:
+        return None
+    if np.linalg.norm(pts[-1] - su_end) < np.linalg.norm(pts[0] - su_end):
+        pts = pts[::-1].copy()
+    return pts
+
 
 def _web_cell_end(vid, web_keys: set[str]) -> bool:
     name = _key_name(vid)
@@ -165,11 +184,6 @@ def _cross2(a, b, c) -> float:
     return float((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]))
 
 
-def _in_tri(p, a, b, c, *, eps: float = 1e-12) -> bool:
-    c1, c2, c3 = _cross2(a, b, p), _cross2(b, c, p), _cross2(c, a, p)
-    return not ((c1 < -eps or c2 < -eps or c3 < -eps) and (c1 > eps or c2 > eps or c3 > eps))
-
-
 def _point_in_ring(p, xy: np.ndarray) -> bool:
     """Even-odd test in the ring plane (includes boundary)."""
     x, y = float(p[0]), float(p[1])
@@ -189,113 +203,6 @@ def _point_in_ring(p, xy: np.ndarray) -> bool:
         if cond:
             inside = not inside
     return inside
-
-
-@deprecated(use="the ``rib`` and ``tip_closure`` elements of ``mesh.shell_mesh(geo, h=...)``", removed_in="0.9.12")
-def ear_clip_ring(ring: np.ndarray) -> list[np.ndarray]:
-    """Triangles that fill ``ring`` using only its vertices (no Steiner points)."""
-    pts = np.asarray(ring, float)
-    if len(pts) > 2 and np.allclose(pts[0], pts[-1], atol=1e-12, rtol=0.0):
-        pts = pts[:-1]
-    if len(pts) < 3:
-        return []
-    if len(pts) == 3:
-        return [pts.copy()]
-    _origin, _u, _v, xy = _ring_basis(pts)
-    if _area2(xy) < 0.0:
-        pts = pts[::-1].copy()
-        xy = xy[::-1].copy()
-    idx = list(range(len(pts)))
-    faces: list[np.ndarray] = []
-    guard = 0
-    while len(idx) > 3 and guard < 8 * len(pts):
-        guard += 1
-        n = len(idx)
-        clipped = False
-        for k in range(n):
-            i0, i1, i2 = idx[(k - 1) % n], idx[k], idx[(k + 1) % n]
-            a, b, c = xy[i0], xy[i1], xy[i2]
-            if _cross2(a, b, c) <= 1e-14:
-                continue
-            if any(
-                _in_tri(xy[j], a, b, c)
-                for j in idx
-                if j not in (i0, i1, i2)
-            ):
-                continue
-            faces.append(np.stack([pts[i0], pts[i1], pts[i2]]))
-            del idx[k]
-            clipped = True
-            break
-        if not clipped:
-            break
-    if len(idx) == 3:
-        faces.append(np.stack([pts[idx[0]], pts[idx[1]], pts[idx[2]]]))
-    return faces
-
-
-@deprecated(use="the ``rib`` and ``tip_closure`` elements of ``mesh.shell_mesh(geo, h=...)``", removed_in="0.9.12")
-def rib_cell_triangles_from_samples(
-    template: ShellTopologyTemplate,
-    samples: Mapping[str, np.ndarray],
-    member: TransverseMember | str,
-) -> list[tuple[str, np.ndarray]]:
-    """Ear-clip of :func:`rib_cell_polygons_from_samples` (drawing / STL only)."""
-    out: list[tuple[str, np.ndarray]] = []
-    for name, ring in rib_cell_polygons_from_samples(template, samples, member):
-        for tri in ear_clip_ring(ring):
-            out.append((name, tri))
-    return out
-
-
-@deprecated(use="the ``rib`` and ``tip_closure`` elements of ``mesh.shell_mesh(geo, h=...)``", removed_in="0.9.12")
-def rib_face_polygons(geo, *, n_chord: int = 12) -> list[tuple[str, np.ndarray]]:
-    """Rib n-gons at each ``TransverseMember.z``, vertices from the mapped loft.
-
-    The tip closure is not a rib: see :func:`tip_closure_polygons`.
-    """
-    out: list[tuple[str, np.ndarray]] = []
-    graph = getattr(geo, "region_graph", None)
-    if graph is None:
-        return out
-    for member in getattr(geo, "transverse", ()) or ():
-        out.extend(_face_polygons_at(geo, graph, float(member.z), member, int(n_chord)))
-    return out
-
-
-@deprecated(use="the ``rib`` and ``tip_closure`` elements of ``mesh.shell_mesh(geo, h=...)``", removed_in="0.9.12")
-def tip_closure_polygons(geo, *, n_chord: int = 12) -> list[tuple[str, np.ndarray]]:
-    """The tip closure's n-gons on the tip station, vertices from the mapped loft.
-
-    Its perimeter vertices are the skin (and any live web) samples of the tip
-    station, so it closes the skin mid-surface loop. One n-gon per web-bounded
-    cell, named ``tip_closure`` or ``tip_closure:cell_k``.
-    """
-    graph = getattr(geo, "region_graph", None)
-    tip = getattr(geo, "tip_closure", None)
-    if graph is None or tip is None:
-        return []
-    return _face_polygons_at(geo, graph, float(geo.tip_closure_z), str(tip.name), int(n_chord))
-
-
-def _face_polygons_at(geo, graph, z: float, member, n_chord: int) -> list[tuple[str, np.ndarray]]:
-    cut = section_cut_near(geo, z)
-    if cut is None:
-        return []
-    sg = cut.shell_graph()
-    tmpl = _template_from_cut(graph, cut, z, n_chord)
-    samples = sample_region_polylines(cut, sg, tmpl, graph)
-    return rib_cell_polygons_from_samples(tmpl, samples, member)
-
-
-@deprecated(use="the ``rib`` and ``tip_closure`` elements of ``mesh.shell_mesh(geo, h=...)``", removed_in="0.9.12")
-def rib_face_triangles(geo, *, n_chord: int = 12) -> list[tuple[str, np.ndarray]]:
-    """STL tessellation: ear-clip of each rib n-gon (same vertices, no centroid)."""
-    faces = []
-    for name, ring in rib_face_polygons(geo, n_chord=n_chord):
-        for tri in ear_clip_ring(ring):
-            faces.append((name, tri))
-    return faces
 
 
 def section_cut_near(geo, z: float):

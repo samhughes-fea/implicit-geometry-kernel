@@ -49,9 +49,6 @@ Home: [blade](U7_packages/blade.md#in-memory-objects). Source: `blade/`.
 | `shell_graph` | Builder: `SectionCut` → `ShellGraph` | `blade/shell_graph.py` |
 | `BladeConcept` | Catalogue or parametric layout plus spanwise extras | `blade/concepts/concept.py` |
 | `SpanwiseScheme` | Ribs, stringers, ply drops compiled to kwargs | `blade/concepts/concept.py` |
-| `LockedLoftPlan` | Held point count per run across topology events | `blade/loft/locked_loft.py` |
-| `resample_locked` | Resample graph runs to a locked plan | `blade/loft/locked_loft.py` |
-| `shell_loft_zones` | Name-signature bands along the span | `blade/loft/locked_loft.py` |
 | `StackThickness` | Nearest-run stack \(T\) on `shell_graph`, ramped at cap edges | `blade/topology/fields.py` |
 | `CutWallMetaSDF` | Spanwise `wall_meta` DAG (`section_at` per unique \(z\)) | `blade/topology/fields.py` |
 | `WallRegionGraph` | Authored loop regions and webs | `blade/topology/graph.py` |
@@ -59,7 +56,6 @@ Home: [blade](U7_packages/blade.md#in-memory-objects). Source: `blade/`.
 | `Anchor` | Named vertex on a region graph | `blade/topology/graph.py` |
 | `WebMember` | Web on the region graph | `blade/topology/graph.py` |
 | `ShellTopologyTemplate` | Authored topology template (blade package; not on barrel) | `blade/topology/template.py` |
-| `StationNetwork` | Merged wall graph from feature meta | `blade/topology/network.py` |
 | `TopologyEvent` | Onset or drop of a named run (blade package; not on barrel) | `blade/shell_graph.py` |
 | `TopologyDiff` | Difference of two graph signatures (blade package; not on barrel) | `blade/shell_graph.py` |
 
@@ -153,16 +149,13 @@ Flags **classify** observations; they do not pass or fail a mesh.
 
 | Name | Role | Home |
 |---|---|---|
-| `loft_mapped_strips` | Map authored regions along the span | [blade](U7_packages/blade.md) |
-| `rib_face_polygons` | Rib n-gons at a transverse station | [blade](U7_packages/blade.md) |
-| `station_network` | Build `StationNetwork` | [blade](U7_packages/blade.md) |
 | `wall_meta_from_cut` | Feature meta from a cut | [blade](U7_packages/blade.md) |
 | `read_planform_csv` / `write_windio` | Planform I/O | [blade](U7_packages/blade.md) |
 | `transverse_members_from_windio` | Ribs from a windIO structure | [blade](U7_packages/blade.md) |
 
 Demoted from the barrel in 0.9.x (still on [blade](U7_packages/blade.md)):
 `partition_edge_curve`, `shared_loft_names`, `signatures_compatible`,
-`shell_strips_from_graph`, `station_network_from_meta`, `zone_region_graphs`,
+`shell_strips_from_graph`,
 `topology_diff`, `refine_section_samples`. Station helpers
 `build_shell_midline_strips` / `build_solid_cap_strips` /
 `emit_constructive_polygons` stay on their packages, not the barrel.

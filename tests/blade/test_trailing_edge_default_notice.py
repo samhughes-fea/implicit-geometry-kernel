@@ -16,7 +16,7 @@ def _blade(**kw):
 
 
 def test_omitting_trailing_edge_warns_and_names_the_release():
-    with pytest.warns(DeprecationWarning, match=r"trailing_edge='medial' in 0\.9\.12"):
+    with pytest.warns(DeprecationWarning, match=r"trailing_edge='medial' in 0\.9\.13"):
         geo = _blade()
     assert geo.trailing_edge == "pinch"
 

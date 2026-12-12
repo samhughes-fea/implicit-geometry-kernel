@@ -40,7 +40,7 @@ flowchart TB
 |------|--------|--------|
 | Gated station / properties / midlines | `SectionGeometry` | `section/teaching/01` |
 | Span loft, cuts, webs, concepts | `BladeGeometry` / `section_at` | `blade/01` |
-| Loft SDF oracles / feature ids | `wall_mid_sdf`, `station_network` | `blade/10`, `blade/11` |
+| Loft SDF oracles / feature ids | `wall_mid_sdf`, `wall_meta` | `blade/10` |
 | Member SDF assembly | `structure.assemble` | `structure/03` |
 | Consumer seams | `ThicknessLaw` | `section/teaching/06` |
 | Figure gallery | demos | last |
@@ -76,8 +76,6 @@ flowchart TB
 | 08 | Published blades: moved to the private data repository's worked examples (2026-12-09), because its figures are computed from published-blade files | windIO → `BladeGeometry` |
 | 09 | [Blade concepts](blade/09_blade_concepts/) | `BladeConcept` on a made-up planform |
 | 10 | [Loft oracles](blade/10_loft_oracles/) | `oml_sdf`, `wall_mid_sdf`, `wall_meta` |
-| 11 | [Feature station network](blade/11_feature_station_network/) | `FeatureTable`, `station_network` |
-| 12 | [Locked loft zones](blade/12_locked_loft_zones/) | `LockedLoftPlan`, `resample_locked` |
 | 13 | [Planform CSV](blade/13_planform_csv_roundtrip/) | `read_planform_csv`, `write_windio` |
 | 14 | [Geometric centroid](blade/14_geometric_centroid/) | shoelace / thin-wall strip / quadtree |
 | 17 | [Aerofoil construction](blade/17_aerofoil_construction/) | NACA, CST and ellipse families (Figure R2.1) |
@@ -105,7 +103,7 @@ Teaching: [section/teaching/](section/teaching/) (`01_first_station` … `06_con
 | 01 | [Transverse rib](structure/01_transverse_rib/) | `TransverseMember`, `ShellGraph.faces` |
 | 02 | [Partial-span stringer](structure/02_partial_span_stringer/) | `Stringer`, `ShellGraph.branches` |
 | 03 | [Assemble box beam](structure/03_assemble_box_beam/) | `assemble`, `WallContribution` |
-| 04 | [Partition rib faces](structure/04_partition_rib_faces/) | `rib_face_polygons`, `partition_edge_curve` |
+| 04 | [Partition rib faces](structure/04_partition_rib_faces/) | rib cells of `mesh.shell_mesh`, `partition_edge_curve` |
 
 ### sdf
 
@@ -170,7 +168,7 @@ Golden numbers (not figures): `python scripts/snapshots.py`.
 On-ramp: [section/teaching](section/teaching/) (`01`–`05`) → [blade/01](blade/01_loft_and_cut/) →
 [section/03](section/03_mid_surface_and_cells/) (conformal skin-mid graph) →
 [blade/02](blade/02_web_placement/) → [section/teaching/06](section/teaching/06_consumer_seams.py) →
-[blade/10](blade/10_loft_oracles/) → [blade/11](blade/11_feature_station_network/) →
+[blade/10](blade/10_loft_oracles/) →
 [structure/03](structure/03_assemble_box_beam/) → [extract/01](extract/01_zero_loops_and_features/) →
 [blade/09](blade/09_blade_concepts/) → [blade/14](blade/14_geometric_centroid/) → [blade/22](blade/22_published_planforms/) → [demos](demos/).
 

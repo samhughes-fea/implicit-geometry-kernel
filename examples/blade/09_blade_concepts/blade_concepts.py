@@ -3,7 +3,7 @@
 A ``2D-F`` matrix (``LC``/``LE`` × ``0R``/``4R``/``10R``) plus ``PA-10R``,
 three-web ``LC``/``LE``/``PA``, ``4D``/``5D-F-PA-10R``, and six extra cores
 (zero-web, one-web, A/C caps, chord-normal) on one synthetic loft.
-Wall strips use the authored ``WallRegionGraph`` and ``loft_mapped_strips``.
+Walls, ribs and the tip closure are the kernel's shell mesh (``mesh.shell_mesh``).
 
     python examples/blade/09_blade_concepts/blade_concepts.py
 """
@@ -47,15 +47,13 @@ from _shared.plotting import (  # noqa: E402
     plt,
 )
 from implicit_geometry_kernel import Airfoil, BladeConcept, BladeGeometry, Station
-from implicit_geometry_kernel.blade import loft_mapped_strips
+from implicit_geometry_kernel.mesh import shell_mesh
 from implicit_geometry_kernel.blade.topology import (  # noqa: E402
-    rib_cell_polygons_from_samples,
     sample_region_polylines,
     section_cut_near,
     te_blunt_flags_for_cuts,
 )
 from implicit_geometry_kernel.blade.topology.ribs import _template_from_cut  # noqa: E402
-from implicit_geometry_kernel.mesh.fill import fill_rib_cells  # noqa: E402
 _KEEP_ROOT = frozenset({
     "mids.obj", "mids.vtk", "cutaway.obj", "cutaway.vtk",
     "samples.npz", "oml.msh", "mesh_closeup.png",
@@ -154,45 +152,42 @@ def _wall_stations(geo: BladeGeometry) -> list[tuple[float, object, dict]]:
     return out
 
 
-_WALL_CACHE: dict[tuple, tuple[list[np.ndarray], list[str]]] = {}
+MESH_H = 0.08  # shell-mesh element size in metres for the 3-D figures
+
+_MESH_CACHE: dict[int, tuple[list[np.ndarray], list[str], list[float]]] = {}
+
+
+def _mesh_faces(geo: BladeGeometry) -> tuple[list[np.ndarray], list[str], list[float]]:
+    """Every element of the blade's shell mesh: corner points, region name, mid span."""
+    hit = _MESH_CACHE.get(id(geo))
+    if hit is None:
+        mesh = shell_mesh(geo, h=MESH_H)
+        nodes = np.asarray(mesh.nodes, float)
+        faces = [nodes[list(e)] for e in mesh.elements]
+        hit = (faces, [str(n).split(":")[0] for n in mesh.name], [float(f[:, 2].mean()) for f in faces])
+        _MESH_CACHE[id(geo)] = hit
+    return hit
 
 
 def _wall_faces(stations: list, geo: BladeGeometry | None = None, *,
                 skip_suction: bool = False) -> tuple[list[np.ndarray], list[str]]:
-    key = (
-        id(geo) if geo is not None else 0,
-        skip_suction,
-        tuple(round(float(s[0]), 9) for s in stations),
-    )
-    hit = _WALL_CACHE.get(key)
-    if hit is not None:
-        return hit
+    """Shell-mesh elements between the first and last station of ``stations``.
+
+    The faces are the kernel's own shell mesh (``mesh.shell_mesh``): skin, caps and
+    webs as quads, ribs and the tip closure as polygon cells, named by region.
+    """
+    if geo is None or not stations:
+        return [], []
+    z0, z1 = float(stations[0][0]), float(stations[-1][0])
+    tol = 1e-6 * max(abs(z1 - z0), 1.0)
     faces, roles = [], []
-    for (_z0, t0, a), (_z1, t1, b) in zip(stations[:-1], stations[1:]):
-        for name, face, _collapsing in loft_mapped_strips(a, b, t0, t1):
-            if skip_suction and is_suction_role(name):
-                continue
-            faces.append(face)
-            roles.append(name)
-    if geo is not None and stations:
-        z0, z1 = float(stations[0][0]), float(stations[-1][0])
-        seen = set()
-        cells: list[tuple[str, np.ndarray]] = []
-        # interior ribs, then the tip closure (part of the skin, drawn as a station face)
-        members = [(float(m.z), m, str(m.name)) for m in geo.transverse]
-        members.append((float(geo.tip_closure_z), str(geo.tip_closure.name), str(geo.tip_closure.name)))
-        for zm, member, name in members:
-            if not (z0 - 1e-9 <= zm <= z1 + 1e-9):
-                continue
-            _z, tmpl, samples = min(stations, key=lambda s: abs(float(s[0]) - zm))
-            if name in seen:
-                continue
-            seen.add(name)
-            cells.extend(rib_cell_polygons_from_samples(tmpl, samples, member))
-        for name, face in fill_rib_cells(cells):
-            faces.append(face)
-            roles.append(name)
-    _WALL_CACHE[key] = (faces, roles)
+    for face, name, zm in zip(*_mesh_faces(geo)):
+        if not (z0 - tol <= zm <= z1 + tol):
+            continue
+        if skip_suction and is_suction_role(name):
+            continue
+        faces.append(face)
+        roles.append(name)
     return faces, roles
 
 
@@ -317,9 +312,9 @@ def figure_closeups(key: str, geo: BladeGeometry, walls: list, marks: list) -> N
         _draw_walls(ax, faces, kinds, elev=VIEW_LE[0], azim=VIEW_LE[1])
         panel_kinds.extend(kinds)
         ax.set_title(f"{label}\nz={z0:.1f}–{z1:.1f} m", fontsize=8)
-    fig.suptitle(f"{key} — mapped loft close-ups (true scale)", fontsize=10)
+    fig.suptitle(f"{key} — shell-mesh close-ups (true scale)", fontsize=10)
     _legend_kinds(fig, panel_kinds)
-    note(fig, "Authored WallRegionGraph; web ends are shared skin-loop keys. tip_closure is a station face.")
+    note(fig, "Kernel shell mesh: skin, caps and webs as quads, ribs and tip_closure as polygon cells.")
     _tight(fig, rect=(0, 0.10, 1, 0.92))
     save_fig(fig, key, "closeups", category=FULL_BLADE)
     te_strip = plt.figure(figsize=(16.5, 3.8))
@@ -332,9 +327,9 @@ def figure_closeups(key: str, geo: BladeGeometry, walls: list, marks: list) -> N
         _draw_walls(ax, faces, kinds, elev=VIEW_TE[0], azim=VIEW_TE[1])
         te_kinds.extend(kinds)
         ax.set_title(f"{label}\nz={z0:.1f}–{z1:.1f} m", fontsize=8)
-    te_strip.suptitle(f"{key} — mapped loft close-ups TE (true scale)", fontsize=10)
+    te_strip.suptitle(f"{key} — shell-mesh close-ups TE (true scale)", fontsize=10)
     _legend_kinds(te_strip, te_kinds)
-    note(te_strip, "Trailing-edge view of the same five landmark strips.")
+    note(te_strip, "Trailing-edge view of the same five landmark windows.")
     _tight(te_strip, rect=(0, 0.10, 1, 0.92))
     save_fig(te_strip, key, "closeups_te", category=FULL_BLADE)
     for name, zc, label in marks:
@@ -346,7 +341,7 @@ def figure_closeups(key: str, geo: BladeGeometry, walls: list, marks: list) -> N
         _draw_walls(ax, faces, kinds, elev=VIEW_LE[0], azim=VIEW_LE[1])
         ax.set_title(f"{key} — {label}, true scale, z = {z0:.2f}–{z1:.2f} m")
         _legend_kinds(one, kinds)
-        note(one, f"{max(len(crop) - 1, 0)} mapped loft strips (region roles + ribs).")
+        note(one, f"{len(faces)} shell-mesh elements (regions + ribs).")
         _tight(one, rect=(0, 0.10, 1, 0.96))
         save_fig(one, key, name, category=REGIONS)
         te = plt.figure(figsize=(8.5, 6.1))
@@ -354,7 +349,7 @@ def figure_closeups(key: str, geo: BladeGeometry, walls: list, marks: list) -> N
         _draw_walls(ax_te, faces, kinds, elev=VIEW_TE[0], azim=VIEW_TE[1])
         ax_te.set_title(f"{key} — {label} TE, true scale, z = {z0:.2f}–{z1:.2f} m")
         _legend_kinds(te, kinds)
-        note(te, f"{max(len(crop) - 1, 0)} mapped loft strips, trailing-edge view.")
+        note(te, f"{len(faces)} shell-mesh elements, trailing-edge view.")
         _tight(te, rect=(0, 0.10, 1, 0.96))
         save_fig(te, key, f"{name}_te", category=REGIONS)
 
@@ -528,7 +523,7 @@ def figure_elevation(key: str, title: str, faces: list[np.ndarray], kinds: list[
     _save_elevation(
         key, "elevation", faces, kinds,
         title=f"{title} — elevation ({note_txt})",
-        caption="Mapped loft by authored region. Catalogue concept on a made-up chord/twist; not a published blade.",
+        caption="Kernel shell mesh by region. Catalogue concept on a made-up chord/twist; not a published blade.",
         legend=True,
     )
 

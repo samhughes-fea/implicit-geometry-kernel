@@ -1,10 +1,8 @@
 """Wall-meta DAG, solver snap, extractors, station network v2."""
 
 import numpy as np
-import pytest
 
 from implicit_geometry_kernel import Airfoil, BladeGeometry, Station
-from implicit_geometry_kernel.blade import station_network_from_meta
 from implicit_geometry_kernel.extract import classify_trailing_edge, extract_zero_loops, feature_curve
 from implicit_geometry_kernel.sdf import GeometrySolver
 from implicit_geometry_kernel.sdf.nodes import Circle
@@ -97,17 +95,3 @@ def test_classify_te_sharp_naca():
     assert classify_trailing_edge(ring) in {"sharp", "blunt"}
 
 
-@pytest.mark.filterwarnings("ignore:.*goes in 0.9.12:DeprecationWarning")  # strip machinery, goes in 0.9.12 (#236)
-def test_station_network_v2_from_meta():
-    geo = _geo()
-    z = 4.0
-    field = geo.wall_meta()
-    cut = geo.section_at(z)
-    xs = np.concatenate([w.xy[:, 0] for w in cut.walls])
-    ys = np.concatenate([w.xy[:, 1] for w in cut.walls])
-    pad = 0.05
-    bounds = (float(xs.min()) - pad, float(xs.max()) + pad, float(ys.min()) - pad, float(ys.max()) + pad)
-    net = station_network_from_meta(geo.wall_mid_sdf(), field, z, bounds, field.table, n=36)
-    assert net.z == z
-    assert net.loop_features
-    assert all(fid in range(len(field.table)) for fid in net.loop_features)

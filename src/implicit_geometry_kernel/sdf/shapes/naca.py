@@ -356,35 +356,3 @@ def _airfoil_vertices_from_spanwise_cached(series, m, p, xx, n_points, chord, cl
     raise ValueError(f"Unsupported NACA series {series!r} (expected 4, 5, or 6).")
 
 
-def spanwise_airfoil_label(series, m, p, xx):
-    """Short label for logs / plots.
-
-    .. deprecated:: 0.9.10
-        No caller in the kernel or its consumers. Goes in 0.9.12.
-    """
-    # sdf/ imports nothing outside itself (decision 0002), so the warning is inline
-    import warnings
-
-    warnings.warn(
-        "spanwise_airfoil_label is deprecated; use nothing (no caller in the kernel or its consumers). "
-        "It goes in 0.9.12",
-        DeprecationWarning,
-        stacklevel=2,
-    )
-    s = int(series)
-    if s == 4:
-        mi = int(np.clip(int(round(float(m))), 0, 9))
-        pi = int(np.clip(int(round(float(p))), 0, 9))
-        xxi = int(np.clip(int(round(float(xx))), 0, 99))
-        return f"{mi:d}{pi:d}{xxi:02d}"
-    if s == 5:
-        L = int(np.clip(int(round(float(m))), 1, 9))
-        PQ = int(np.clip(int(round(float(p))), 0, 99))
-        TT = int(np.clip(int(round(float(xx))), 1, 99))
-        return f"{L:d}{PQ:02d}{TT:02d}"
-    if s == 6:
-        fam = int(round(float(m)))
-        clt = int(np.clip(int(round(float(p))), 0, 9))
-        t = int(np.clip(int(round(float(xx))), 1, 99))
-        return f"{fam}-{clt}{t:02d}"
-    return f"series{s}"

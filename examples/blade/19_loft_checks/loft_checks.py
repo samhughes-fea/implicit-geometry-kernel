@@ -1,4 +1,4 @@
-"""The loft: placement, scaling, anchored members, locked resampling and patches.
+"""The loft: placement, scaling, anchored members and patches.
 
 Draws Figure R8.1 of the R manual (docs/r/R8_loft_members.md) and checks:
 
@@ -9,7 +9,6 @@ Draws Figure R8.1 of the R manual (docs/r/R8_loft_members.md) and checks:
 4. metre anchors: an LE-frozen web keeps its distance from the leading edge, (R8.6);
 5. cap edges given on the outer surface move half a cap and one skin inward, (R8.7);
 6. forced stations collect member ends, (R8.8);
-7. locked resampling: equal counts, web feet kept as skin vertices, (R8.9)-(R8.11);
 8. the partition patch: not-a-knot spline exact on cubics, curvature of a cylinder,
    Newton projection, (R8.12)-(R8.16);
 9. the vertex-normal skin offset and its corner error, (R8.17)-(R8.18), inward on thin cambered sections (BG-060).
@@ -31,11 +30,6 @@ from implicit_geometry_kernel import (  # noqa: E402
     Station,
     Stringer,
     TransverseMember,
-)
-from implicit_geometry_kernel.blade.loft.locked_loft import (  # noqa: E402
-    LockedLoftPlan,
-    _resample_with_pins,
-    resample_locked,
 )
 from implicit_geometry_kernel.blade.loft.loft_cut import _tilted_feet  # noqa: E402
 from implicit_geometry_kernel.blade.loft.span_place import (  # noqa: E402
@@ -247,49 +241,6 @@ def check_forced():
     )
 
 
-# --- 7. locked resampling -------------------------------------------------------------------
-
-
-def check_locked():
-    geo = blade(
-        Airfoil.naca4("2418"),
-        chords=(2.0, 2.0),
-        skin_thickness=0.01,
-        shear_web_thickness=0.01,
-        spar_cap_thickness=0.02,
-        layout="3D-F-LC-0R",
-    )
-    graph = geo.section_at(1.0).shell_graph()
-    plan = LockedLoftPlan.from_graph(graph, n_chord=41)
-    out = resample_locked(graph, plan)
-    counts = {len(v) for v in out.values()}
-    loop = np.vstack([out[n] for n in plan.loop_names])
-    gap = 0.0
-    for name in plan.web_names:
-        for end in (out[name][0], out[name][-1]):
-            gap = max(gap, float(np.min(np.linalg.norm(loop - end, axis=1))))
-    shared = 0.0
-    for edge in graph.partition_edges():
-        if edge.name_a in out and edge.name_b in out:
-            pa, pb = out[edge.name_a], out[edge.name_b]
-            da = min(np.linalg.norm(pa[0] - edge.point), np.linalg.norm(pa[-1] - edge.point))
-            db = min(np.linalg.norm(pb[0] - edge.point), np.linalg.norm(pb[-1] - edge.point))
-            shared = max(shared, float(da), float(db))
-    pts = np.column_stack([np.linspace(0.0, 1.0, 23), np.zeros(23), np.zeros(23)])
-    pts[:, 1] = np.sin(3 * pts[:, 0])
-    pins = [pts[7], pts[15]]
-    res = _resample_with_pins(pts, 12, pins, 1e-12)
-    kept = [int(np.argmin(np.linalg.norm(res - pin, axis=1))) for pin in pins]
-    s = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(pts, axis=0), axis=1))])
-    expect = [int(round(s[j] / s[-1] * 11)) for j in (7, 15)]
-    assert counts == {41} and gap == 0.0 and shared == 0.0 and kept == expect
-    print(
-        f"7. Locked resampling (R8.9)-(R8.11), 3D-F: {len(out)} runs at 41 points each; web ends on skin vertices "
-        f"(gap {gap:.0e} m); partition points shared exactly ({shared:.0e}); pins of a 23-point run kept at "
-        f"output indices {kept} = round(s_j / L * (n - 1)) = {expect}"
-    )
-
-
 # --- 8. partition patch ---------------------------------------------------------------------
 
 
@@ -442,7 +393,7 @@ def figure(unit, ring, params, tilts, curv):
     note(
         fig,
         "Checks: placement; scaling; tilted webs; LE freeze; cap edges; forced stations; "
-        "locked resampling; partition patch; vertex-normal offset.",
+        "partition patch; vertex-normal offset.",
     )
     fig.subplots_adjust(left=0.07, right=0.98, top=0.96, bottom=0.1)
     save(fig, __file__, "loft_checks")
@@ -455,7 +406,6 @@ if __name__ == "__main__":
     check_anchors()
     check_cap_edges()
     check_forced()
-    check_locked()
     curv = check_patch()
     check_offset()
     figure(unit, ring, params, tilts, curv)

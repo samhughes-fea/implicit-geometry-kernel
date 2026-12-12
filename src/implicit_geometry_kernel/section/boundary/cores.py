@@ -2,9 +2,7 @@
 
 from __future__ import annotations
 
-from implicit_geometry_kernel._deprecation import deprecated
 
-from typing import Any
 
 from implicit_geometry_kernel.section.midlines.host import SectionMidlineHost
 
@@ -39,67 +37,7 @@ from implicit_geometry_kernel.section.boundary.walls import (
     _skin_via_recipe,
     _web_poly_via_recipe,
     _web_union,
-    emit_wall_solid_polygons,
 )
-
-
-@deprecated(use="nothing (no caller in the kernel or its consumers)", removed_in="0.9.12")
-def emit_core_polygons(
-    section: Any,
-    wall_solid_polys: dict[str, Polygon | MultiPolygon] | None = None,
-) -> dict[str, Polygon | MultiPolygon]:
-    """Emit constructive ``core_*`` bay polygons (chord frame then section twist)."""
-    host = _resolve_host(section)
-    comps = _component_map(section)
-    twist = float(getattr(host, "twist_rad", 0.0) or 0.0)
-
-    if wall_solid_polys is None:
-        # Wall solids needed in chord frame for exclusions â€” emit then un-rotate if twisted.
-        wall_solid_polys = emit_wall_solid_polygons(section)
-        if abs(twist) > 1e-10:
-            wall_solid_polys = {
-                k: rotate_geom(v, -twist, cx=0.0, cy=0.0) for k, v in wall_solid_polys.items()
-            }
-    elif abs(twist) > 1e-10:
-        # Caller passed section-frame wall solids; undo twist for chord-frame Booleans.
-        wall_solid_polys = {
-            k: rotate_geom(v, -twist, cx=0.0, cy=0.0) for k, v in wall_solid_polys.items()
-        }
-
-    exclusion_parts = [
-        v
-        for k, v in wall_solid_polys.items()
-        if not is_skin_label(k) and not v.is_empty
-    ]
-    exclusion = unary_union(exclusion_parts) if exclusion_parts else None
-
-    # Shared cavity + one cavity−wall-solids difference for all bays.
-    cavity = None
-    open_region: Polygon | MultiPolygon | None = None
-    out: dict[str, Polygon | MultiPolygon] = {}
-    for label, comp in comps.items():
-        key = _label_key(label)
-        if not is_core_label(key):
-            continue
-        if cavity is None:
-            cavity = emit_inner_cavity_polygon(comp._af, float(comp.skin_thickness))
-            open_region = cavity
-            if exclusion is not None and not exclusion.is_empty:
-                open_region = OPS.difference(cavity, exclusion)
-        poly = _core_poly_via_recipe(
-            section, key, comp, cavity=open_region, wall_exclusion_union=None
-        )
-        if poly.is_empty or float(poly.area) <= 0.0:
-            out[key] = Polygon()
-        else:
-            out[key] = poly
-
-    if abs(twist) > 1e-10:
-        out = {
-            k: (rotate_geom(v, twist, cx=0.0, cy=0.0) if not v.is_empty else v)
-            for k, v in out.items()
-        }
-    return out
 
 
 def _keep_poly(poly: Polygon | MultiPolygon | None) -> bool:

@@ -8,7 +8,7 @@ Run from the repository root::
 
     python examples/section/teaching/05_midline_handoff.py
 
-Feature ids after midlines: ``examples/blade/11_feature_station_network``.
+Feature ids after midlines: ``examples/blade/10_loft_oracles`` (``wall_meta``).
 DTO fields: ``examples/contract/01_three_products_dtos``.
 """
 

@@ -10,4 +10,4 @@ python examples/blade/10_loft_oracles/loft_oracles.py
 
 ![OML polyline, wall mid, and meta ids](figures/loft_oracles.png)
 
-Related: [sdf/02](../../sdf/02_feature_field_loft/), [blade/11](../11_feature_station_network/).
+Related: [sdf/02](../../sdf/02_feature_field_loft/).

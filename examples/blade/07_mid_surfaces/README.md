@@ -14,6 +14,6 @@ conformal **skin mid**. `.stl` writes one solid per region; `.step` writes one
 shell per region and needs the `[cad]` extra.
 
 Before 0.9.10 this example used `BladeGeometry.write_mid_surfaces`, which lofted
-strips between sampled stations; it is deprecated and goes in 0.9.12.
+strips between sampled stations; that method went in 0.9.12.
 
 ↑ [blade examples](../README.md)

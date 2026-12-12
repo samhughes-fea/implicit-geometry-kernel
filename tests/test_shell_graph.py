@@ -12,11 +12,9 @@ from implicit_geometry_kernel import (
     TransverseMember,
     wall_meta_from_cut,
 )
-from implicit_geometry_kernel.blade import station_network
 from implicit_geometry_kernel.blade import partition_edge_curve, shared_loft_names, topology_diff
 from implicit_geometry_kernel.blade.shell_graph import ShellGraph, ShellRun
 from implicit_geometry_kernel.contract import InfeasibleSectionGeometry
-from implicit_geometry_kernel.sdf import FeatureTable
 
 
 def _geo():
@@ -164,7 +162,6 @@ def test_shell_graph_loop_partitions_and_combined_thickness():
     assert all(np.allclose(r.points[:, 2], cut.z) for r in g.runs())
 
 
-@pytest.mark.filterwarnings("ignore:.*goes in 0.9.12:DeprecationWarning")  # strip machinery, goes in 0.9.12 (#236)
 def test_wall_meta_from_shell_graph_not_nested_cap():
     cut = _geo().section_at(4.0)
     field, table = wall_meta_from_cut(cut)
@@ -179,25 +176,6 @@ def test_wall_meta_from_shell_graph_not_nested_cap():
     spec = table[int(sample.meta[0])]
     assert spec.kind == "cap"
     assert spec.name == cap.name
-    net = station_network(cut, FeatureTable())
-    assert {w.kind for w in net.walls} <= {"skin", "web", "cap"}
-    assert any(w.kind == "cap" for w in net.walls)
-    assert any(w.kind == "web" for w in net.walls)
-    names = [w.label for w in net.walls]
-    assert names.count(cap.name) == 1
-
-
-@pytest.mark.filterwarnings("ignore:.*goes in 0.9.12:DeprecationWarning")  # strip machinery, goes in 0.9.12 (#236)
-def test_feature_ids_reuse_shared_run_names():
-    geo = _geo()
-    table = FeatureTable()
-    n0 = station_network(geo.section_at(2.0), table)
-    n1 = station_network(geo.section_at(8.0), table)
-    shared = {w.label for w in n0.walls} & {w.label for w in n1.walls}
-    assert shared
-    for name in shared:
-        assert table.by_name(name).id == next(w.feature_id for w in n0.walls if w.label == name)
-        assert table.by_name(name).id == next(w.feature_id for w in n1.walls if w.label == name)
 
 
 def test_wall_mid_near_stacked_cap_and_bare_skin():
@@ -384,6 +362,7 @@ def test_wall_mid_matches_graph_run_interiors(key):
         cut = geo.section_at(1.5)
     except InfeasibleSectionGeometry:
         pytest.skip("layout infeasible at these gauges")
+        return
     mid = geo.wall_mid_sdf()
     worst = 0.0
     for run in cut.shell_graph().loop:

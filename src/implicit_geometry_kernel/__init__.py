@@ -73,10 +73,8 @@ from implicit_geometry_kernel.blade import (
     read_planform_csv,
     read_windio_outer_shape,
     write_windio,
-    rib_face_polygons,
     section_at,
     shell_graph,
-    tip_closure_polygons,
     transverse_members_from_windio,
     wall_meta_from_cut,
 )
@@ -107,9 +105,8 @@ __all__ = [
     "SpanwiseScheme", "TipClosure", "TransverseMember", "WebMember", "PlyDrop",
     "read_planform_csv", "read_windio_outer_shape", "write_windio", "resolve_system_type",
     "SectionSample",
-    "rib_face_polygons",
     "section_at",
-    "shell_graph", "tip_closure_polygons",
+    "shell_graph",
     "transverse_members_from_windio", "wall_meta_from_cut",
 ]
 

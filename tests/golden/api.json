@@ -293,11 +293,13 @@
    "events": "(self) -> \"tuple['FieldEvent', ...]\"",
    "fibre_direction": "(self, name: 'str', t: 'Any', z: 'float', angle: 'Any') -> 'np.ndarray'",
    "gap": "(self, z: 'float') -> 'tuple[float, str]'",
+   "gauge": "(self, name: 'str', z: 'float') -> 'float'",
    "locate": "(self, points: 'Any', *, runs: 'Sequence[str] | None' = None, iterations: 'int' = 30) -> 'FieldLocation'",
    "point": "(self, name: 'str', t: 'Any', z: 'float') -> 'np.ndarray'",
    "point_rate": "(self, name: 'str', t: 'Any', z: 'float') -> 'np.ndarray'",
    "reference_frame": "(self, name: 'str', t: 'Any', z: 'float') -> 'np.ndarray'",
-   "run_names": "(self, z: 'float') -> 'tuple[str, ...]'"
+   "run_names": "(self, z: 'float') -> 'tuple[str, ...]'",
+   "wall_distance": "(self, points: 'Any', *, runs: 'Sequence[str] | None' = None) -> 'np.ndarray'"
   },
   "signature": "(geo: 'Any', zs: 'Sequence[float] | None' = None, *, tolerances: 'Tolerances' = Tolerances(coincident=1e-09, collinear=1e-10, parameter=1e-09, solve=1e-06, gap=0.0001, fidelity=0.001), refine: 'bool' = True, max_stations: 'int' = 257, samples: 'int' = 65) -> 'None'"
  },

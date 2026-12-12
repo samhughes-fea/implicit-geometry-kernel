@@ -173,12 +173,20 @@ Order: after the CR rows above (CR3, CR4, CR5, the SG-044 fix; CR6 waits on SG-0
 | Id | What | State |
 |----|------|-------|
 | D41-44 | Decisions 0041 (section probe), 0042 (regions tile, two property methods), 0043 (member records), 0044 (span position `s`) | Proposed |
+| D45-46 | Decisions 0045 (design derivatives of the field, CR15) and 0046 (reference direction field for ply angles, CR16) | To write |
 | CR7 | Blade field: patches through builder cuts, refined until the rebuilt cut is within `eps` on every line (0041) | To do; check `test_section_probe.py` strict `xfail` |
 | CR8 | Point record per mesh node and section point: (partition, `s`, `a`, `n`), layers, provenance (0038, 0041) | To do; with CR4 |
 | CR9 | `probe(s, plane)` returns the section jet: placement, walls and cell loops, layer intervals, regions and properties, rates, topology context, provenance (0041) | To do |
 | CR10 | Jet rates: `v_n` and partition end velocities in the moving frame; closes G33 (#244) (0035, 0041) | To do |
 | CR11 | Mesh probe for shell-fem post-processing, replacing the node search by distance from `z_station`; L10 `solid_regions()` (0041, 0042) | To do; check strict `xfail` |
 | CR12 | Consumers: ASM `from_section_jet(jet, laminate_for)`; shell-fem mesh probe and no label-to-kind laminate fallback; 1d-fem stations from `s` | To do, after CR9 to CR11 |
+| CR13 | Inverse map of the whole field: a 3D point gives (partition, `s`, `a`, `n`) and its distance, choosing the partition itself. Today only one patch (`PartitionPatch.closest`) or one curve (`SmoothCurve.closest`) inverts. For load mapping, sensors, mesh-to-mesh transfer and deformed or scanned shape comparison (0041) | To do, after CR7; check: `X⁻¹(X(s, a, n))` returns the parameters to round-off |
+| CR14 | Through-thickness metric on layers: each layer `n` interval carries the shifter `1 − n κ` (and `1 − n κ₂` along the span), so a layer's area, mass and section moments use the offset surface, not the mid-surface. `SurfaceTensors.offset` and `area_ratio` already compute it (0036, 0041) | To do, with CR8; check: layer areas from the metric equal the offset-region areas of the cut |
+| CR15 | Design derivatives of the field: `dX/dp` for the named blade parameters (`blade.parameters`), chained to mesh nodes, the jet and section properties (Hadamard velocity from `dX/dp`). Today sensitivities exist only for section properties and node covariance. Needs a decision (0045) | To do, after CR9; check: chained derivatives equal finite differences |
+| CR16 | Reference direction field for ply angles: the kernel owns one surface vector field (the projected axis tangent of 0044), carried by parallel transport from the fundamental forms, so plybook's angle 0 means the same everywhere (leading edge, root cylinder, webs); W7 paths start from it. Needs a decision (0046); angles stay plybook's | To do, after 0044 |
+| CR17 | Rotations on SO(3)/SE(3): placements and frames interpolated by exp and log; jet rates as one screw vector (Darboux vector and translation) for geometrically exact beams; pitch, cone and prebend compose without Euler order (0035, G7) | To do, with CR10; check: exp(log R) = R, and interpolated frames match the RMF plus twist to tolerance |
+| CR18 | Typed tensors: every returned vector or tensor carries its frame tag, its kind (vector or pseudo-vector, 0025) and, for symmetric 2-tensors, its Voigt order and shear factor, so transforms need no caller convention (G7, `FrameTag`) | To do; check: round trips through every frame pair |
+| CR19 | Smaller: tolerance covariance as a property of the field, shared by the mesh and the jet (W6); a 3D signed distance of the whole blade from the field for L10 solids and overset grids | To do, after CR7 |
 
 **Section properties, stated plainly (0042).** There are two integration methods.
 (1) Boundary integration by Green's theorem: backend `"hybrid"` (default) applies it as

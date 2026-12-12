@@ -617,7 +617,7 @@
  "implicit_geometry_kernel.blade.TopologyEvent": {
   "kind": "class",
   "members": {},
-  "signature": "(kind: 'str', name: 'str', side: 'str') -> None"
+  "signature": "(kind: 'str', name: 'str', side: 'str', z: 'float | None' = None) -> None"
  },
  "implicit_geometry_kernel.blade.TrailingEdgeMeasures": {
   "kind": "class",
@@ -886,6 +886,14 @@
  "implicit_geometry_kernel.blade.topology_diff": {
   "kind": "function",
   "signature": "(a: 'ShellGraph', b: 'ShellGraph') -> 'TopologyDiff'"
+ },
+ "implicit_geometry_kernel.blade.topology_events": {
+  "kind": "function",
+  "signature": "(geo, zs, *, tol: 'float | None' = None) -> 'Tuple[TopologyEvent, ...]'"
+ },
+ "implicit_geometry_kernel.blade.topology_signature": {
+  "kind": "function",
+  "signature": "(graph: 'ShellGraph') -> 'frozenset'"
  },
  "implicit_geometry_kernel.blade.trailing_edge_crossings": {
   "kind": "function",
@@ -2258,6 +2266,11 @@
   },
   "signature": "(z: 'Sequence[float]', values: 'Sequence[float]', *, name: 'str' = 'CubicSplineLaw', rtol: 'float' = 0.005, atol: 'float' = 0.0, sampling: 'str' = 'raise') -> 'None'"
  },
+ "implicit_geometry_kernel.structure.DropStation": {
+  "kind": "class",
+  "members": {},
+  "signature": "(z: 'float', started: 'Tuple[str, ...]', stopped: 'Tuple[str, ...]') -> None"
+ },
  "implicit_geometry_kernel.structure.GridThickness": {
   "kind": "class",
   "members": {},
@@ -2443,7 +2456,7 @@
  },
  "implicit_geometry_kernel.structure.drop_stations": {
   "kind": "function",
-  "signature": "(extents: 'Sequence[LayerExtent]', z_min: 'float' = -inf, z_max: 'float' = inf) -> 'tuple[float, ...]'"
+  "signature": "(extents: 'Sequence[LayerExtent]', z_min: 'float' = -inf, z_max: 'float' = inf, *, keys: 'bool' = False) -> 'tuple[float, ...] | tuple[DropStation, ...]'"
  },
  "implicit_geometry_kernel.structure.resolve_t_range": {
   "kind": "function",

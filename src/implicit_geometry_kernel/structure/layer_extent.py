@@ -18,7 +18,7 @@ This module sits in ``structure`` and imports nothing above it.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Sequence, Tuple
+from typing import Literal, Sequence, Tuple, overload
 
 import numpy as np
 from numpy.typing import ArrayLike
@@ -139,15 +139,50 @@ def check_layer_extents(extents: Sequence[LayerExtent]) -> list[str]:
     return out
 
 
-def drop_stations(extents: Sequence[LayerExtent], z_min: float = -np.inf, z_max: float = np.inf) -> tuple[float, ...]:
+@dataclass(frozen=True)
+class DropStation:
+    """A span position where layer extents start or stop, with their layer keys.
+
+    ``started`` and ``stopped`` are the layer keys (``LayerExtent.layer``) of the
+    extents whose span window starts or ends at ``z``, sorted, each once. A key cut
+    into bands on several hosts is listed when any of its bands starts or stops there.
+    The keys are the ply book's, unchanged; which ply drops where stays its own.
+    """
+
+    z: float
+    started: Tuple[str, ...]
+    stopped: Tuple[str, ...]
+
+
+@overload
+def drop_stations(extents: Sequence[LayerExtent], z_min: float = ..., z_max: float = ...,
+                  *, keys: Literal[False] = ...) -> tuple[float, ...]: ...
+
+
+@overload
+def drop_stations(extents: Sequence[LayerExtent], z_min: float = ..., z_max: float = ...,
+                  *, keys: Literal[True]) -> tuple[DropStation, ...]: ...
+
+
+def drop_stations(extents: Sequence[LayerExtent], z_min: float = -np.inf, z_max: float = np.inf,
+                  *, keys: bool = False) -> tuple[float, ...] | tuple[DropStation, ...]:
     """Sorted span positions where a layer extent starts or stops, strictly inside ``(z_min, z_max)``.
 
     These are the mesh stations the partition mesher adds for the extents, and
-    the stations a beam model needs nodes at so its stiffness steps there.
+    the stations a beam model needs nodes at so its stiffness steps there. With
+    ``keys=True`` each station is a :class:`DropStation` carrying the layer keys
+    that start and stop there (the ply book's drop keys).
     """
     zs = {round(float(z), 9): float(z) for e in extents for z in (e.z_range or ())
           if z_min + 1e-9 < float(z) < z_max - 1e-9}
-    return tuple(sorted(zs.values()))
+    if not keys:
+        return tuple(sorted(zs.values()))
+    out = []
+    for r, z in sorted(zs.items()):
+        started = {e.layer for e in extents if e.z_range is not None and round(float(e.z_range[0]), 9) == r}
+        stopped = {e.layer for e in extents if e.z_range is not None and round(float(e.z_range[1]), 9) == r}
+        out.append(DropStation(z, tuple(sorted(started)), tuple(sorted(stopped))))
+    return tuple(out)
 
 
-__all__ = ["MESH_LINES", "Inset", "LayerExtent", "check_layer_extents", "drop_stations"]
+__all__ = ["MESH_LINES", "DropStation", "Inset", "LayerExtent", "check_layer_extents", "drop_stations"]

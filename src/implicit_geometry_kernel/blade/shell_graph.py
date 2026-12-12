@@ -265,11 +265,17 @@ class ShellGraph:
 
 @dataclass(frozen=True)
 class TopologyEvent:
-    """A run present on only one of two stations: no label lerp across the gap."""
+    """A run present on only one of two stations: no label lerp across the gap.
+
+    ``z`` is the span position of the change where it has been located
+    (:func:`~implicit_geometry_kernel.blade.topology_events`, decision 0039); ``None`` from :func:`~implicit_geometry_kernel.blade.topology_diff`,
+    which only compares two stations.
+    """
 
     kind: str
     name: str
     side: str  # "lost" (in the first graph only) or "gained"
+    z: float | None = None
 
 
 @dataclass(frozen=True)
@@ -324,6 +330,51 @@ def topology_diff(a: ShellGraph, b: ShellGraph) -> TopologyDiff:
     events.extend(_events_for(a.faces, b.faces))
     events.extend(_events_for(a.branches, b.branches))
     return TopologyDiff(shared, tuple(events))
+
+
+def topology_signature(graph: ShellGraph) -> frozenset:
+    """The names of a station's runs, faces and branches: its topology (decision 0039)."""
+    return frozenset(r.name for r in (*graph.runs(), *graph.faces, *graph.branches))
+
+
+def topology_events(geo, zs, *, tol: float | None = None) -> Tuple[TopologyEvent, ...]:
+    """Topology events along the span, each at the position where it happens (decision 0039).
+
+    The signature (:func:`~implicit_geometry_kernel.blade.topology_signature`) is a step function of ``z``. Between
+    consecutive ``zs`` whose signatures differ, each run that appears or goes is
+    located by bisection to within ``tol`` metres (default 1e-6 of the span of
+    ``zs``) and reported with ``z``, the first position past the change. Applying
+    the events in order from ``zs[0]`` rebuilds the signature at every one of ``zs``.
+    A run that appears and goes again between two of ``zs`` is not seen: sample
+    finely enough for the features of interest.
+    """
+    z = [float(v) for v in zs]
+    if len(z) < 2 or any(b <= a for a, b in zip(z, z[1:])):
+        raise ValueError("zs must be two or more increasing span positions")
+    step = (z[-1] - z[0]) * 1e-6 if tol is None else float(tol)
+    cache: dict[float, frozenset] = {}
+
+    def sig(v: float) -> frozenset:
+        if v not in cache:
+            cache[v] = topology_signature(geo.section_at(v).shell_graph())
+        return cache[v]
+
+    out: list[TopologyEvent] = []
+    for a, b in zip(z, z[1:]):
+        if sig(a) == sig(b):
+            continue
+        diff = topology_diff(geo.section_at(a).shell_graph(), geo.section_at(b).shell_graph())
+        for e in diff.events:
+            lo, hi = a, b
+            present_lo = e.side == "lost"  # a lost run is present at a, gone at b
+            while hi - lo > step:
+                mid = 0.5 * (lo + hi)
+                if (e.name in sig(mid)) == present_lo:
+                    lo = mid
+                else:
+                    hi = mid
+            out.append(TopologyEvent(e.kind, e.name, e.side, hi))
+    return tuple(sorted(out, key=lambda e: (e.z, e.side, e.name)))
 
 
 def _side_from_name(name: str) -> str | None:

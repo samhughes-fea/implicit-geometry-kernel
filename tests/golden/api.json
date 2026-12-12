@@ -167,6 +167,7 @@
  "implicit_geometry_kernel.ShellGraph": {
   "kind": "class",
   "members": {
+   "arc_intervals": "(self) -> 'dict[str, Tuple[float, float]]'",
    "cap_sub_partitions": "(self)",
    "closed_loop_chain": "(self, *, rel_tol: 'float' = 1e-06)",
    "edge": "(self, name_a: 'str', name_b: 'str') -> 'PartitionEdge | None'",
@@ -517,6 +518,7 @@
  "implicit_geometry_kernel.blade.ShellGraph": {
   "kind": "class",
   "members": {
+   "arc_intervals": "(self) -> 'dict[str, Tuple[float, float]]'",
    "cap_sub_partitions": "(self)",
    "closed_loop_chain": "(self, *, rel_tol: 'float' = 1e-06)",
    "edge": "(self, name_a: 'str', name_b: 'str') -> 'PartitionEdge | None'",

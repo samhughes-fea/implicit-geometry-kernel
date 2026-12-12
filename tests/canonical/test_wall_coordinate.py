@@ -62,3 +62,34 @@ def test_a_metric_edge_round_trips_through_t_at_every_station(geo, metres):
         width = float(host_width(geo, HOST, z))
         assert float(t0(z)) * width == pytest.approx(metres, rel=1e-12)
         assert (1.0 - float(t1(z))) * width == pytest.approx(metres, rel=1e-12)
+
+
+@pytest.mark.parametrize("z", ZS)
+def test_arc_intervals_tile_the_loop_in_point_order(geo, z):
+    graph = geo.section_at(z).shell_graph()
+    iv = graph.arc_intervals()
+    loop = sorted(graph.loop, key=lambda r: iv[r.name][0])
+    assert iv[loop[0].name][0] == 0.0
+    scale = max(float(np.max(np.abs(np.asarray(r.points)[:, :2]))) for r in loop)
+    for run, nxt in zip(loop, loop[1:]):
+        assert iv[nxt.name][0] == pytest.approx(iv[run.name][1], abs=1e-15)  # no gap, no overlap
+        # and the coordinate runs on: one run ends where the next one starts
+        assert np.asarray(run.points)[-1, :2] == pytest.approx(np.asarray(nxt.points)[0, :2], abs=1e-12 * scale)
+    total = iv[loop[-1].name][1]
+    assert total == pytest.approx(sum(_length(r.points) for r in loop), rel=1e-12)
+    for run in (*graph.loop, *graph.webs):
+        a0, a1 = iv[run.name]
+        assert a1 - a0 == pytest.approx(float(host_width(geo, run.name, z)), rel=1e-12)
+
+
+@pytest.mark.parametrize("z", ZS)
+def test_partition_t_is_derived_from_the_arc_coordinate(geo, z):
+    from implicit_geometry_kernel.blade.skeleton import run_t
+
+    graph = geo.section_at(z).shell_graph()
+    iv = graph.arc_intervals()
+    for run in graph.loop:
+        p = np.asarray(run.points, float)[:, :2]
+        a0, a1 = iv[run.name]
+        a = a0 + np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))])
+        assert run_t(p) == pytest.approx((a - a0) / (a1 - a0), abs=1e-12)

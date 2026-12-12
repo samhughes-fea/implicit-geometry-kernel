@@ -15,6 +15,11 @@ if TYPE_CHECKING:
     from implicit_geometry_kernel.blade.cut import SectionCut
 
 
+def _polyline_length(points) -> float:
+    p = np.asarray(points, float)[:, :2]
+    return float(np.sum(np.linalg.norm(np.diff(p, axis=0), axis=1))) if len(p) > 1 else 0.0
+
+
 @dataclass(frozen=True)
 class MidSegment:
     """One straight piece of a wall mid-surface: point indices, name and wall layers (inside first)."""
@@ -130,6 +135,28 @@ class ShellGraph:
             for run in self.loop
             if run.kind == "cap"
         )
+
+    def arc_intervals(self) -> dict[str, Tuple[float, float]]:
+        """Each run's interval ``(a0, a1)`` of arc length in metres (decision 0037).
+
+        Loop partitions share one coordinate ``a`` along the skin loop's mid-line,
+        from 0 at the start of the first loop run, following the runs' own point
+        order; the intervals tile ``[0, loop length]`` with no gap or overlap. A web
+        or branch has its own, ``(0, length)``. A run's normalised ``t`` is
+        ``(a - a0) / (a1 - a0)``, and a metric inset is a distance in ``a``.
+        """
+        out: dict[str, Tuple[float, float]] = {}
+        loop = list(self.loop)
+        if loop:
+            order = [loop[0], *reversed(loop[1:])]  # each run ends where the one before it in the loop starts
+            a = 0.0
+            for run in order:
+                length = _polyline_length(run.points)
+                out[run.name] = (a, a + length)
+                a += length
+        for run in (*self.webs, *self.branches):
+            out[run.name] = (0.0, _polyline_length(run.points))
+        return out
 
     def partition_edges(self) -> Tuple[PartitionEdge, ...]:
         """``(z, name_a, name_b) → xy`` where two loop runs share an endpoint."""

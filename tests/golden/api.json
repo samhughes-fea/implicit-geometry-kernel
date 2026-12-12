@@ -329,6 +329,7 @@
  "implicit_geometry_kernel.blade.CutLayerAssignment": {
   "kind": "class",
   "members": {
+   "intervals": "(self, cut: 'Any') -> 'tuple[np.ndarray, ...]'",
    "thickness": "(self) -> 'np.ndarray'"
   },
   "signature": "(z: 'float', hosts: 'tuple[str, ...]', layers: 'tuple[tuple[str, ...], ...]', layer_thicknesses: 'tuple[tuple[float, ...], ...]', layer_shares: 'tuple[tuple[float, ...], ...]', covered: 'np.ndarray', straddles: 'np.ndarray') -> None"
@@ -1494,6 +1495,10 @@
  "implicit_geometry_kernel.mesh.diff_study_folders": {
   "kind": "function",
   "signature": "(before: 'Path | str', after: 'Path | str') -> 'dict'"
+ },
+ "implicit_geometry_kernel.mesh.layer_intervals": {
+  "kind": "function",
+  "signature": "(mesh) -> 'tuple[np.ndarray, ...]'"
  },
  "implicit_geometry_kernel.mesh.mesh_check": {
   "kind": "function",

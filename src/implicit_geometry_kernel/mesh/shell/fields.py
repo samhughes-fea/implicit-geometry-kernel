@@ -909,6 +909,28 @@ def apply_layer_extents(mesh, geo, extents: Sequence[Any]):
     return replace(mesh, layers=layers, layer_thicknesses=lt, thickness=th, eccentricity=ecc)
 
 
+def layer_intervals(mesh) -> tuple[np.ndarray, ...]:
+    """Each element's layers as intervals of ``n`` through the wall (decision 0036).
+
+    A point of an element is ``X + n N``: ``X`` on the element's nodes (the skin
+    or web mid-surface) and ``N`` its unit normal (``element_normals``, out of
+    the section on the skin). Returns, per element, a ``(k, 2)`` array of
+    ``(n0, n1)`` in metres for its ``k`` layers, innermost first; consecutive
+    intervals share an end, so they tile the wall. The stack's mid-plane lies at
+    ``n = -eccentricity`` and its total is ``sum(layer_thicknesses)``, so a skin
+    element's stack ends on the outer mould line, ``n = +thickness / 2``, and a web
+    stack is centred. The stored ``eccentricity`` is this stack's offset, not an
+    independent number.
+    """
+    out = []
+    for i in range(len(mesh.elements)):
+        lt = np.asarray(mesh.layer_thicknesses[i], float).reshape(-1)
+        inner = -float(mesh.eccentricity[i]) - 0.5 * float(lt.sum())
+        edges = inner + np.concatenate([[0.0], np.cumsum(lt)])
+        out.append(np.column_stack([edges[:-1], edges[1:]]))
+    return tuple(out)
+
+
 __all__ = [
     "SubPartitionAssignment",
     "area_report",
@@ -919,6 +941,7 @@ __all__ = [
     "element_curvature",
     "element_normals",
     "element_tz",
+    "layer_intervals",
     "node_curvature",
     "node_frame",
     "node_thickness",

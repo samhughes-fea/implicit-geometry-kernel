@@ -15,7 +15,8 @@ import numpy as np
 import pytest
 
 from implicit_geometry_kernel import Airfoil, BladeGeometry, Station
-from implicit_geometry_kernel.mesh import apply_layer_extents, shell_mesh
+from implicit_geometry_kernel.blade import cut_layer_assignment
+from implicit_geometry_kernel.mesh import apply_layer_extents, layer_intervals, shell_mesh
 from implicit_geometry_kernel.structure import LayerExtent
 
 HOST = "spar_cap_suction_surface"
@@ -107,3 +108,46 @@ def test_the_mesh_and_the_cut_agree_at_a_station(geo, meshes):
         assert sum(mesh.layer_thicknesses[i]) == pytest.approx(total, abs=1e-12)
         seen += 1
     assert seen
+
+
+@pytest.mark.parametrize("which", [0, 1], ids=["mesh", "with layer extents"])
+def test_layer_intervals_are_the_stack_in_n(meshes, which):
+    mesh = meshes[which]
+    intervals = layer_intervals(mesh)
+    assert len(intervals) == len(mesh.elements)
+    for i, iv in enumerate(intervals):
+        edges, t, total = _intervals(mesh, i)
+        assert iv.shape == (len(mesh.layers[i]), 2)
+        assert iv[:, 0] == pytest.approx(edges[:-1], abs=1e-15)
+        assert iv[:, 1] == pytest.approx(edges[1:], abs=1e-15)
+        assert iv[1:, 0] == pytest.approx(iv[:-1, 1], abs=1e-15)  # they tile
+        assert 0.5 * (iv[0, 0] + iv[-1, 1]) == pytest.approx(-mesh.eccentricity[i], abs=1e-15)
+
+
+def test_the_cut_and_the_mesh_give_the_same_intervals(geo):
+    ex = _staggered()
+    mesh = apply_layer_extents(shell_mesh(geo, h=0.3, method="partition", sub_partitions=ex), geo, ex)
+    nodes = np.asarray(mesh.nodes)
+    z = 1.0
+    cut = geo.section_at(z)
+    a = cut_layer_assignment(cut, geo, ex)
+    seg_iv = a.intervals(cut)
+    mesh_iv = layer_intervals(mesh)
+    seen = 0
+    for k in np.flatnonzero(a.covered):
+        host = a.hosts[k]
+        for i, el in enumerate(mesh.elements):
+            zs = nodes[list(el), 2]
+            if mesh.partition[i] != host or not (zs.min() - 1e-9 <= z <= zs.max() + 1e-9):
+                continue
+            if tuple(mesh.layers[i]) != tuple(a.layers[k]) or a.straddles[k]:
+                continue
+            assert seg_iv[k] == pytest.approx(mesh_iv[i], abs=1e-12)
+            seen += 1
+            break
+    assert seen
+    for k in np.flatnonzero(~a.covered):
+        assert seg_iv[k].shape == (0, 2)
+    for iv in seg_iv:
+        if len(iv):
+            assert iv[1:, 0] == pytest.approx(iv[:-1, 1], abs=1e-15)

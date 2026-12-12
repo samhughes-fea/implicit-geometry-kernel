@@ -109,7 +109,10 @@ class ShellMesh:
     (the nodes are the skin mid-surface, half of it inside the outer mould line); on webs, ribs
     and the tip closure it is the wall's. A stack's total is ``sum(layer_thicknesses[i])``."""
     eccentricity: np.ndarray
-    """Cap eccentricity of the partition (``ShellRun.eccentricity_m``, m): half the cap stack; 0 off the caps."""
+    """Cap eccentricity of the partition (``ShellRun.eccentricity_m``, m): half the cap stack; 0 off the caps.
+
+    Derived from the stack, not independent (decision 0036): the stack's mid-plane is at
+    ``n = -eccentricity``; ``mesh.layer_intervals`` gives each layer's ``(n0, n1)``."""
     layers: tuple[tuple[str, ...], ...]
     layer_thicknesses: tuple[tuple[float, ...], ...]
     stations: tuple[float, ...] = field(default=())

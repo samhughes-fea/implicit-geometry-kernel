@@ -568,7 +568,7 @@
  "implicit_geometry_kernel.blade.RunRates": {
   "kind": "class",
   "members": {},
-  "signature": "(total: 'np.ndarray', normal: 'np.ndarray', tangential: 'np.ndarray', shape: 'np.ndarray', ends: 'np.ndarray') -> None"
+  "signature": "(total: 'np.ndarray', normal: 'np.ndarray', tangential: 'np.ndarray', shape: 'np.ndarray', ends: 'np.ndarray', thickness: 'float' = nan) -> None"
  },
  "implicit_geometry_kernel.blade.SECTION_JET_VERSION": {
   "kind": "tuple",
@@ -601,7 +601,7 @@
    "wall": "(self, label: 'str') -> 'Any'",
    "walls": ""
   },
-  "signature": "(s: 'float', z: 'float', plane: 'str', placement: 'JetPlacement', provenance: 'JetProvenance', cut: 'Any', _mid: 'Any', _field: 'Any' = None, runs: 'dict[str, JetRun]' = <factory>, cells: 'Tuple[JetCell, ...]' = (), topology: 'JetTopology | None' = None, geo: 'Any' = None, version: 'Tuple[int, int]' = (0, 5)) -> None"
+  "signature": "(s: 'float', z: 'float', plane: 'str', placement: 'JetPlacement', provenance: 'JetProvenance', cut: 'Any', _mid: 'Any', _field: 'Any' = None, runs: 'dict[str, JetRun]' = <factory>, cells: 'Tuple[JetCell, ...]' = (), topology: 'JetTopology | None' = None, geo: 'Any' = None, version: 'Tuple[int, int]' = (0, 6)) -> None"
  },
  "implicit_geometry_kernel.blade.SectionSample": {
   "kind": "class",

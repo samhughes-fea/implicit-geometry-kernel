@@ -4,6 +4,7 @@
 
 - **Fixed:** the kernel's GEOS validity check always said a polygon was valid (`GEOSisValid_r` returns one byte, and `bool` of any byte string is True), so `ensure_polygon` never repaired a ring. Twisted spar caps and cores were passed on self-intersecting, and Booleans on them were unreliable (SG-045, #286). Golden numbers unchanged (#309).
 - New `SectionCut.solid_regions()` and `blade.solid_regions(cut)` (plan CR6 and L10, decisions 0032 and 0040): the cut's exact solid (the constructive polygons) in the blade frame, as `SolidRegion`s keyed by shell-graph partition with its layer keys. The skin and cap material is split among the loop partitions and the trailing-edge bond by bands square to each mid-line; webs, cores and inserts are their own regions. The regions tile the section's material with no gap or overlap, and a trailing-edge closure or bond is a region of its own meeting both trailing-edge skins (closure check in `tests/canonical/test_trailing_edge_regions.py`). Golden numbers unchanged (#310).
+- `RunRates.thickness` (plan CR10, gap G33; section-jet protocol 0.6): `SectionJet.rates()` gives the rate of each run's wall gauge per metre of axis arc, one-sided at a station, so a section model reads the taper of its walls from the jet instead of differencing two cuts. Golden numbers unchanged (#CR10TPR).
 
 ## [0.9.12] - 2026-12-12
 

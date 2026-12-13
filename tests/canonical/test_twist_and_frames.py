@@ -10,7 +10,8 @@ import numpy as np
 import pytest
 
 from implicit_geometry_kernel import Airfoil, BladeGeometry, Station
-from implicit_geometry_kernel.blade import reference_axis, section_normal_at
+from implicit_geometry_kernel.blade import reference_axis
+from implicit_geometry_kernel.blade.normal_cut import _section_normal_at as section_normal_at
 from implicit_geometry_kernel.frames import transform_vectors_B_to_swapped, transform_vectors_swapped_to_B
 
 FOIL = Airfoil.naca4("0018")

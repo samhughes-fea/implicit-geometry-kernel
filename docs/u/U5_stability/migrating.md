@@ -185,6 +185,22 @@ goes. Pass `version="2.0"` to move now. A blade read from windIO used to be buil
 example 08's `load_windio` with its twist mirrored (BG-071); build it with
 `BladeGeometry.from_windio` instead.
 
+## 0.9.12 to 0.9.13: builder section paths, gone in 0.9.16
+
+Nothing breaks in 0.9.13. Two section paths that re-resolve the builder instead of
+reading the blade field ([decision
+0041](../../decisions/0041-a-section-is-a-probe-of-one-blade-field.md)) warn with a
+`DeprecationWarning` and go in 0.9.16 (plan CR17). Between stations the normal cut
+re-resolves the walls from constant-`z` chord fractions, so it drifts from the field
+and the shell mesh; the probe reads the field.
+
+| Deprecated | Use instead |
+|---|---|
+| `blade.section_normal_at(geo, z)`, `BladeGeometry.section_normal_at(z)` | `blade.probe(field, s, plane="normal")` with `field = blade.BladeField(geo)` and `s` the axis arc length (`reference_axis(geo).arc_length(z)`): a `SectionJet` (runs, cells, placement, rates) |
+| `blade.cut_layer_assignment(geo.section_at(z), geo, extents)` | `blade.probe(field, s).layer_assignment(extents)`: the same report, segments in the jet's order |
+
+`section_at(z)` stays: it is the builder cut the field is built through.
+
 ## 0.9.9 to 0.9.10: the strip loft, gone in 0.9.12
 
 Nothing broke in 0.9.10. The strip-loft machinery that served the ruled-strip

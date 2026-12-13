@@ -2,8 +2,8 @@
 
 :func:`~implicit_geometry_kernel.mesh.assign_layer_extents` reports, for each shell
 element, the ordered layer keys and thicknesses of the extents that cover it.
-:func:`cut_layer_assignment` reports the same for each segment of a cut's
-mid-surface (:meth:`SectionCut.mid_surface`), so a section model can bind each
+:meth:`SectionJet.layer_assignment <implicit_geometry_kernel.blade.SectionJet.layer_assignment>` reports the same for each segment of a section's
+mid-surface (the deprecated :func:`cut_layer_assignment` does so on a builder cut), so a section model can bind each
 wall segment to its laminate from the same extents the mesh used.
 
 A segment lies on one shell-graph run of its own section: a web segment on the
@@ -25,6 +25,7 @@ from typing import Any
 
 import numpy as np
 
+from implicit_geometry_kernel._deprecation import deprecated
 from implicit_geometry_kernel.blade.hosts import resolve_insets
 from implicit_geometry_kernel.blade.skeleton import run_t
 
@@ -107,7 +108,17 @@ def _project_t(points: np.ndarray, xy: np.ndarray) -> tuple[float, float]:
     return float(tt[k] + w[k] * (tt[k + 1] - tt[k])), float(d[k])
 
 
+@deprecated(use="SectionJet.layer_assignment(extents) on blade.probe(field, s)", removed_in="0.9.16")
 def cut_layer_assignment(cut: Any, geo: Any, extents: Sequence[Any]) -> CutLayerAssignment:
+    """Each mid-surface segment's layers on a builder cut (deprecated).
+
+    Use :meth:`SectionJet.layer_assignment <implicit_geometry_kernel.blade.SectionJet.layer_assignment>`
+    on the probe of the blade field (decision 0041).
+    """
+    return _cut_layer_assignment(cut, geo, extents)
+
+
+def _cut_layer_assignment(cut: Any, geo: Any, extents: Sequence[Any]) -> CutLayerAssignment:
     """Layer keys and thicknesses of each mid-surface segment of ``cut`` from ``extents``.
 
     Parameters
@@ -126,19 +137,6 @@ def cut_layer_assignment(cut: Any, geo: Any, extents: Sequence[Any]) -> CutLayer
     ------
     ValueError
         A layer thickness is negative.
-
-    Examples
-    --------
-    >>> from implicit_geometry_kernel import Airfoil, BladeGeometry, Station
-    >>> from implicit_geometry_kernel.structure import LayerExtent
-    >>> geo = BladeGeometry([Station(0.0, 1.0, Airfoil.naca4("2418"), pitch_axis=0.3),
-    ...                      Station(4.0, 0.8, Airfoil.naca4("2418"), pitch_axis=0.3)],
-    ...                     "0A-LC-0R", 0.004, pitch_axis=0.3)
-    >>> hosts = {r.name for r in geo.section_at(2.0).shell_graph().loop}
-    >>> shell = [LayerExtent(f"shell@{h}", h, (0.0, 1.0), 0.004, layer="shell") for h in hosts]
-    >>> a = cut_layer_assignment(geo.section_at(2.0), geo, shell)
-    >>> bool(a.covered.all()), round(float(a.thickness().max()), 6)
-    (True, 0.004)
     """
     z = float(cut.z)
     extents = [e for e in resolve_insets(extents, geo, (z,))
@@ -230,7 +228,7 @@ class PointLayers:
 def point_layers(cut: Any, geo: Any, extents: Sequence[Any], host: str, t: Any) -> PointLayers:
     """Layer keys, thicknesses and ``n`` intervals at points ``t`` of one wall of ``cut``.
 
-    The per-point counterpart of :func:`cut_layer_assignment`, so a laminate may vary
+    The per-point counterpart of :meth:`SectionJet.layer_assignment <implicit_geometry_kernel.blade.SectionJet.layer_assignment>`, so a laminate may vary
     within a wall: each extent on ``host`` whose window at the cut's ``z`` holds a point
     reaches it, with its thickness at that point. Where the layers are uniform along a
     segment, the report at any point of it equals the segment's. The layer keys stay

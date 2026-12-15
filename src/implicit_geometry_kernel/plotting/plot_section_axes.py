@@ -11,22 +11,6 @@ _DEFAULT_COLOR = REGION_FALLBACK
 _DEFAULT_CORE_ALPHA = 0.22
 
 
-def fit_square_section_axes(
-    ax,
-    *,
-    pad_frac: float = 0.08,
-    box_aspect: float | None = 1.0,
-) -> None:
-    """Expand current data limits to a square window (for twisted B-frame views).
-
-    Canon owner: ``coordinate_frames.section_frames.plot.fit_square_section_axes``.
-    This is a compatibility delegate.
-    """
-    from .frames import fit_square_section_axes as _fit_square_section_axes
-
-    _fit_square_section_axes(ax, pad_frac=pad_frac, box_aspect=box_aspect)
-
-
 def apply_structural_section_axes(
     ax,
     *,

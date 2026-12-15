@@ -76,7 +76,6 @@ py:data	implicit_geometry_kernel.mesh.tables.EDGE_DTYPE
 py:func	compute_section_properties
 py:func	implicit_geometry_kernel.blade.digest.geometry_digest
 py:func	implicit_geometry_kernel.blade.shell_graph.partition_edge_curve
-py:func	implicit_geometry_kernel.blade.topology.region_counts.region_counts
 py:func	implicit_geometry_kernel.mesh.gmsh.mesh_partitions
 py:func	implicit_geometry_kernel.mesh.health.run_mesh_health
 py:func	implicit_geometry_kernel.mesh.shell.invariants.check_junctions

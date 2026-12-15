@@ -8,7 +8,7 @@ Conforming shell meshes, fills, quality metrics, and health classification.
 
 | Subpackage | Role |
 |---|---|
-| `shell/` | Blade shell mesh: `shell_mesh.py` (entry point, `ShellMesh`, `MeshRecipe`), `stations.py`, `spanwise.py`, `section_blend.py`, `orient.py` |
+| `shell/` | Blade shell mesh: `shell_mesh.py` (entry point, `ShellMesh`, `MeshRecipe`), `stations.py`, `spanwise.py`, `orient.py` |
 | `health/` | Flag registry (`run_mesh_health`, `HealthHit`) — classify only |
 | `quality/` | Element metrics and `MeshCheck` rollups |
 | `tables/` | Mesh tables: `records.py`, `geometry.py` (edges, corners), `checks.py` (failure queries), `dump.py` (CSV), `tables.py` (`assemble`) |

@@ -7,7 +7,7 @@ Every module in `src/implicit_geometry_kernel`, one page per package, with its p
 
 | Package | Modules | Lines | Public names | Does |
 |---|---|---|---|---|
-| [`blade`](D11_module_map/blade.md) | 58 | 16,349 | 403 | Blades and wings: airfoils, spanwise stations, lofting and cut sections. |
+| [`blade`](D11_module_map/blade.md) | 58 | 16,384 | 403 | Blades and wings: airfoils, spanwise stations, lofting and cut sections. |
 | [`catalogue`](D11_module_map/catalogue.md) | 3 | 452 | 7 | WX-Y-Z-NR catalogue: tokens, `SystemLayoutSpec`, and the web-count cascade. |
 | [`contract`](D11_module_map/contract.md) | 5 | 299 | 8 | The geometry hand-off types that downstream mesh and section models consume. |
 | [`extract`](D11_module_map/extract.md) | 3 | 245 | 4 | In-plane geometry extractors: polylines and feature curves, not meshes. |
@@ -20,7 +20,7 @@ Every module in `src/implicit_geometry_kernel`, one page per package, with its p
 | [`section`](D11_module_map/section.md) | 80 | 14,238 | 373 | One structural cross-section built from an aerofoil, a layout and wall gauges. |
 | [`structure`](D11_module_map/structure.md) | 7 | 1,562 | 76 | Members of a thin-walled structure and how they combine (geometry only). |
 | [top level](D11_module_map/top_level.md) | 5 | 1,087 | 44 | The package root, deprecation helpers, profiling and tolerances. |
-| **Total** | **272** | **57,834** | **1533** | |
+| **Total** | **272** | **57,869** | **1533** | |
 
 ## Package dependencies
 

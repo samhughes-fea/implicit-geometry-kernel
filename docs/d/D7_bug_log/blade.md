@@ -118,6 +118,7 @@ entries are from a retired repo-root log.
 | [BG-098](#bg-098) | Downloaded wheel files committed at the repository root | **Fixed** |
 | [BG-100](#bg-100) | On a bent axis the frame's twist and `k3` are the authored twist, not the twist the normal cut measures | **Fixed** |
 | [BG-101](#bg-101) | The cut layer report raised on an `Inset` extent whose span window misses the section | **Fixed** |
+| [BG-102](#bg-102) | Aerofoil surfaces and the Delaunay and Voronoi fills changed when SciPy was not installed | **Fixed** |
 | [BG-103](#bg-103) | Mesh provenance named the removed `ruled` mesher for any mesh it could not classify | **Fixed** |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
@@ -2395,6 +2396,27 @@ extents' insets are resolved, in the layer report the jet reads
 (`SectionJet.layer_assignment`) and in `point_layers` (plan CR17, with the removal of
 the public `cut_layer_assignment`). Test:
 `tests/blade/test_cut_layers.py::test_an_inset_extent_whose_span_window_misses_the_section_is_left_out`.
+**Fixed.**
+
+## BG-102
+
+**Symptom.** The same blade gave different sections, meshes and properties depending
+on whether SciPy was installed. Without SciPy, 121 golden snapshot tests failed; with
+it they all passed (#329).
+
+**Root cause.** SciPy was an optional extra (`[splines]`), and three code paths changed
+what they built without it. `Airfoil._monotone` fits an arc-length cubic spline through
+the given points with `scipy.interpolate.CubicSpline`; an `except ImportError` kept the
+raw points instead, so the aerofoil became the straight-line polygon through them. The
+Delaunay fill switched from Qhull to its Numba Bowyer-Watson engine, and the Voronoi
+polygon fill from Qhull cells to the dual construction.
+
+**Fix.** SciPy is a runtime dependency (`scipy>=1.8`, the maintainer's choice over a
+NumPy spline). The spline always runs and the fallback is gone; the Delaunay default
+engine is Qhull (`engine="numba"` stays selectable) and the Voronoi fill always tries
+Qhull first, keeping the dual construction only for seed sets Qhull refuses. The
+`[splines]` extra name stays so older install lines work. Golden numbers unchanged
+(they were made with SciPy). Tests: `tests/blade/test_scipy_required.py`.
 **Fixed.**
 
 ## BG-103

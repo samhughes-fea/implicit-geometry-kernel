@@ -5,7 +5,7 @@
 
 Blades and wings: airfoils, spanwise stations, lofting and cut sections.
 
-59 modules, 16,710 lines, 408 public names. ↑ [Module map](../D11_module_map.md)
+59 modules, 16,674 lines, 408 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.blade`
 
@@ -64,7 +64,7 @@ Blade concepts: catalogue token plus spanwise scheme, and web anchoring. Package
 
 ## `implicit_geometry_kernel.blade.concepts.planform`
 
-Planform CSV in and a windIO document out so a geometry round-trips. Module, 186 lines, [source](../../../src/implicit_geometry_kernel/blade/concepts/planform.py).
+Planform CSV in and a windIO document out so a geometry round-trips. Module, 150 lines, [source](../../../src/implicit_geometry_kernel/blade/concepts/planform.py).
 
 | Name | Kind | Summary |
 |---|---|---|

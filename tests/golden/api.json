@@ -1035,7 +1035,7 @@
  },
  "implicit_geometry_kernel.blade.write_windio": {
   "kind": "function",
-  "signature": "(geo: 'BladeGeometry', version: 'str | None' = None) -> 'dict[str, Any]'"
+  "signature": "(geo: 'BladeGeometry', version: 'str' = '2.0') -> 'dict[str, Any]'"
  },
  "implicit_geometry_kernel.catalogue.SYSTEM_TYPE_KEYS": {
   "kind": "tuple",
@@ -2684,6 +2684,6 @@
  },
  "implicit_geometry_kernel.write_windio": {
   "kind": "function",
-  "signature": "(geo: 'BladeGeometry', version: 'str | None' = None) -> 'dict[str, Any]'"
+  "signature": "(geo: 'BladeGeometry', version: 'str' = '2.0') -> 'dict[str, Any]'"
  }
 }

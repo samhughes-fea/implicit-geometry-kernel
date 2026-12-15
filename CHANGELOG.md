@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- **Removed:** `write_windio(geo, version="1")` and the windIO 1.x-style `outer_shape_bem` output, deprecated since 0.9.9 and due in 0.9.10 (decision 0027). `version="2.0"` is now the default, so `write_windio(geo)` returns a windIO 2.0 document; `version="1"` raises a `ValueError` (MIGRATING). Golden numbers unchanged.
 - Module map on the docs site (D11, #327): every module and public class, function and method, with the first sentence of its docstring, one page per package, and the package dependency table. `scripts/module_map.py` writes it from the source and `tests/test_module_map.py` fails when it falls behind; the shared documentation audit's coverage goes from 36 % to 100 % of public names. Docs only.
 - Package guides for `mesh`, `contract`, `plotting`, `geos` and the top-level utilities (tolerances, profiling, deprecation helpers) in U7; one-line docstrings for the 85 public functions and classes that had none, and package docstrings that read as a summary; U6 lists the open defects (BG-096, BG-097, SG-043) instead of saying none are open; R9 names `mesh.shell.morph.morph_mesh` where it moved (#327). Docs only.
 

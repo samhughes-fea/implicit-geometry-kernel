@@ -5,7 +5,7 @@
 
 One structural cross-section built from an aerofoil, a layout and wall gauges.
 
-81 modules, 14,286 lines, 378 public names. ↑ [Module map](../D11_module_map.md)
+80 modules, 14,156 lines, 373 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.section`
 
@@ -394,18 +394,6 @@ Placement collision checks — raise, do not repair (WP3 D3.3). Module, 123 line
 | `assert_anchored_wall_feasible` | function | Refuse non-positive thickness or inverted free-face offsets. |
 | `find_placement_collisions` | function | Detect cap/skin intrusion, negative cavity, and wall inversions. |
 | `raise_on_placement_collisions` | function | Raise `PlacementGeometryError` when any collision is found. |
-
-## `implicit_geometry_kernel.section.layout.handoff`
-
-Stamp placement identity onto `ShellMidlineStrip` (WP3 D3.4). Module, 130 lines, [source](../../../src/implicit_geometry_kernel/section/layout/handoff.py).
-
-| Name | Kind | Summary |
-|---|---|---|
-| `placement_stamp_for_kind` | function | Default placement stamp fields for a strip `kind` (policy id + reference). |
-| `require_placement_stamp` | function | Refuse a partial placement claim (policy without digest/face). |
-| `stamp_strip_placement_fields` | function | Return `strip` with the three placement fields populated. |
-| `stamp_strip_placement` | function | Stamp defaults for `kind`, optionally overriding with explicit fields. |
-| `stamp_strips_placement` | function | Stamp strips when a per-kind placement digest is provided. |
 
 ## `implicit_geometry_kernel.section.layout.section_axes`
 

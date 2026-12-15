@@ -49,7 +49,7 @@ from implicit_geometry_kernel.plotting.figure_io import (
     save_figure,
 )
 from implicit_geometry_kernel.plotting.palette import (
-    region_color,
+    region_colour,
     strip_axes_chrome,
 )
 from implicit_geometry_kernel.plotting.plot import (
@@ -150,7 +150,7 @@ def _draw_annotated(section, airfoil, web_x_m, *, twist_rad: float, out_dir: Pat
         if label not in _WALL_SIDE:
             continue
         name, side = _WALL_SIDE[label]
-        colour = region_color(label)
+        colour = region_colour(label)
         parts = _polygon_parts(geom)
         for part in parts:
             ring = _to_plot(np.asarray(part.exterior.coords, dtype=float), chord, twist_rad)

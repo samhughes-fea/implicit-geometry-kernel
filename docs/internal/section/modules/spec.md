@@ -101,8 +101,8 @@ skin ± optional caps (no web junctions) — see
 Thicknesses are clamped to package limits before assembly; clamping alone does
 not raise.
 
-Environment knobs: `SECTION_GEOMETRY_PROPS_BACKEND=hybrid|quadtree|grid`;
-`SECTION_GEOMETRY_PROFILE=1` fills `result.stage_timings`.
+Environment knobs: `IGK_PROPS_BACKEND=hybrid|quadtree|grid`;
+`IGK_PROFILE=1` fills `result.stage_timings`.
 
 ## Usage in the package
 

@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- **Deprecated** (API review section D, plan AF3b): the environment variables are now `IGK_PROFILE`, `IGK_PROPS_BACKEND`, `IGK_QT_DEPTH`, `IGK_QT_MAX_CELLS`, `IGK_QT_BAND_SCALE` and `IGK_REDISTANCE`; the old `SECTION_GEOMETRY_*` names are still read with a `DeprecationWarning` and ignored from 0.9.16 (U4 lists them). The plotting palette's internal `region_color` is now `region_colour`, the spelling of the public `panel_colour`. Golden numbers unchanged.
 - U8 rewritten as the data contracts consumers read: the section-jet protocol (every member's shape, units, frame and sign, and the version history) and the `ShellMesh` arrays and mesh records (`NodeRecords`, `LayerAssignment`, `MeshSection`), with the 0.2 strip records as a short legacy section. New U7 guide to the blade field and probe. Docs only (#365).
 - New V8, Limitations: scope, approximations with their size, fixed thresholds, open gaps and what to report with a result. Docs only (#365)
 - New `mesh.shell.fields.geometric_error(mesh, geo)` (API review G4): each element's distance from the mid-surface it replaces, estimated from the curvature tensor and the element's edges (R9.23, a sizing guide), or measured exactly against the blade field with `field=` by locating each element centroid (R9.24). Golden numbers unchanged (#365).

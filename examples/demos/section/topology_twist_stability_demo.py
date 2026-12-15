@@ -168,7 +168,7 @@ def _worst_raw_foot(strips) -> tuple[str, int, np.ndarray]:
 
 def _draw_junction_zoom(ax, strips, centre: np.ndarray, *, half: float, show_nodes: bool) -> None:
     from implicit_geometry_kernel.plotting.palette import (
-        region_color,
+        region_colour,
         strip_axes_chrome,
     )
     from implicit_geometry_kernel.plotting.plot_section import (
@@ -176,9 +176,9 @@ def _draw_junction_zoom(ax, strips, centre: np.ndarray, *, half: float, show_nod
     )
 
     kind_colour = {
-        "skin": region_color("skin_suction_surface"),
-        "web": region_color("shear_web"),
-        "cap": region_color("spar_cap_suction_surface"),
+        "skin": region_colour("skin_suction_surface"),
+        "web": region_colour("shear_web"),
+        "cap": region_colour("spar_cap_suction_surface"),
     }
     for strip in strips:
         points = np.asarray(strip.midline_twisted_pitch_axis_blade_frame, dtype=float)

@@ -1,4 +1,4 @@
-"""Optional section_geometry profiling (``SECTION_GEOMETRY_PROFILE=1``).
+"""Optional section_geometry profiling (``IGK_PROFILE=1``).
 
 Cross-cutting timing helpers shared by api / assemble / constructive / topology.
 Kept out of ``sdf/`` so section packages do not skip-import the SDF kernel for timers.
@@ -16,7 +16,6 @@ from __future__ import annotations
 
 import logging
 import math
-import os
 import threading
 import time
 from collections.abc import Iterator, Mapping, Sequence
@@ -26,10 +25,12 @@ from dataclasses import dataclass, field
 from types import MappingProxyType
 from typing import Any
 
+from implicit_geometry_kernel._env import env_flag
+
 
 def profiling_enabled() -> bool:
-    """Whether ``SECTION_GEOMETRY_PROFILE`` turns profiling on (``1``, ``true`` or ``yes``)."""
-    return os.getenv("SECTION_GEOMETRY_PROFILE", "0").lower() in {"1", "true", "yes"}
+    """Whether ``IGK_PROFILE`` turns profiling on (``1``, ``true`` or ``yes``)."""
+    return env_flag("PROFILE")
 
 
 @dataclass
@@ -117,7 +118,7 @@ def timed_block(name: str):
 def timed_stage(name: str, sink: dict[str, float] | None = None):
     """Time a named stage into ``sink`` and, when enabled, into profiling extras.
 
-    ``sink`` is filled even when ``SECTION_GEOMETRY_PROFILE`` is off so callers
+    ``sink`` is filled even when ``IGK_PROFILE`` is off so callers
     can decide whether to attach timings. The reserved ``properties`` /
     ``station_build`` / ``plot`` buckets are left alone — ``props_compute``
     already records ``properties_s`` via :func:`timed_block`. The same seconds

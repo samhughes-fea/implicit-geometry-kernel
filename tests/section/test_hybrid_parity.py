@@ -155,7 +155,7 @@ def test_inserts_are_constructive_classifier():
 
 
 def test_default_env_backend_is_hybrid(monkeypatch):
-    monkeypatch.delenv("SECTION_GEOMETRY_PROPS_BACKEND", raising=False)
+    monkeypatch.delenv("IGK_PROPS_BACKEND", raising=False)
     assert props_backend_from_env() == "hybrid"
-    monkeypatch.setenv("SECTION_GEOMETRY_PROPS_BACKEND", "quadtree")
+    monkeypatch.setenv("IGK_PROPS_BACKEND", "quadtree")
     assert props_backend_from_env() == "quadtree"

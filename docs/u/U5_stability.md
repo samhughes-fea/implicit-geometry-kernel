@@ -70,7 +70,7 @@ bug-log entry.
 |------|-------------|---------|
 | `BladeGeometry(...)` without `trailing_edge` (the pinch, [decision 0030](../decisions/0030-trailing-edge-treatment.md)) | pass `trailing_edge="medial"` (the new default), or `trailing_edge="pinch"` to keep today's mesh | default changes in 0.9.15 |
 
-| The section D renames of the API review: long frame names, frame-id constants, `rR_from_zL_scalars`, `integration.QuadTreeSpec`, `mesh.probe`, `blade.KINDS`, `blade.FOOT_KINDS`, `blade.windio_layer_extents` | the new names in [MIGRATING](U5_stability/migrating.md) and `[internal]` of `tiers.toml` | 0.9.16 |
+| The section D renames of the API review: long frame names, frame-id constants, `rR_from_zL_scalars`, `integration.QuadTreeSpec`, `mesh.probe`, `blade.KINDS`, `blade.FOOT_KINDS`, `blade.windio_layer_extents`, the `SECTION_GEOMETRY_*` environment variables | the new names in [MIGRATING](U5_stability/migrating.md) and `[internal]` of `tiers.toml` | 0.9.16 |
 
 A row stays until the release in "Goes in" removes it. Every deprecated path
 warns with a `DeprecationWarning` that names that release.

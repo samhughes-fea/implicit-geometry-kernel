@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from .palette import REGION_FALLBACK, region_color
+from .palette import REGION_FALLBACK, region_colour
 
 _DEFAULT_COLOR = REGION_FALLBACK
 _DEFAULT_CORE_ALPHA = 0.22
@@ -218,6 +218,6 @@ def _naca_xy_to_plot_hv(
 
 def _component_color(label):
     """Resolve a component label to the shared deck palette."""
-    return region_color(str(getattr(label, "value", label)))
+    return region_colour(str(getattr(label, "value", label)))
 
 

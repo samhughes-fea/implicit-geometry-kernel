@@ -5,7 +5,7 @@
 
 One structural cross-section built from an aerofoil, a layout and wall gauges.
 
-79 modules, 14,196 lines, 368 public names. ↑ [Module map](../D11_module_map.md)
+79 modules, 14,198 lines, 368 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.section`
 
@@ -555,11 +555,11 @@ Thin adapter: section SDF components → shared 2-D quadtree area mesh. Module, 
 
 ## `implicit_geometry_kernel.section.properties.backend`
 
-Property backend configuration for section_geometry. Module, 110 lines, [source](../../../src/implicit_geometry_kernel/section/properties/backend.py).
+Property backend configuration for section_geometry. Module, 111 lines, [source](../../../src/implicit_geometry_kernel/section/properties/backend.py).
 
 | Name | Kind | Summary |
 |---|---|---|
-| `props_backend_from_env` | function | The property backend named by `SECTION_GEOMETRY_PROPS_BACKEND` (aliases accepted), else `default`. |
+| `props_backend_from_env` | function | The property backend named by `IGK_PROPS_BACKEND` (aliases accepted), else `default`. |
 | `quadtree_spec_for_airfoil` | function | Default `QuadtreeSpec` sized to an airfoil bounding box. |
 | `quadtree_spec_to_dict` | function | A `QuadtreeSpec` as a plain dict, for reports and JSON. |
 
@@ -573,7 +573,7 @@ Section property backend wiring for SectionPropertiesReport. Module, 236 lines, 
 
 ## `implicit_geometry_kernel.section.properties.eval_cache`
 
-Station-local cache for grid-evaluated component SDF fields. Module, 115 lines, [source](../../../src/implicit_geometry_kernel/section/properties/eval_cache.py).
+Station-local cache for grid-evaluated component SDF fields. Module, 114 lines, [source](../../../src/implicit_geometry_kernel/section/properties/eval_cache.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -712,7 +712,7 @@ Station layout resolution: drop webs that do not fit, then step the layout down.
 
 ## `implicit_geometry_kernel.section.spec.options`
 
-Computational choices for building a section. Module, 96 lines, [source](../../../src/implicit_geometry_kernel/section/spec/options.py).
+Computational choices for building a section. Module, 98 lines, [source](../../../src/implicit_geometry_kernel/section/spec/options.py).
 
 | Name | Kind | Summary |
 |---|---|---|

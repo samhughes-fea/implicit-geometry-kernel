@@ -202,6 +202,7 @@ The renames of the public API review (plan AF3). Each old name still works in
 | `mesh.probe` | `mesh.probe_mesh` (`blade.probe` is the blade field's probe) |
 | `blade.KINDS` | `blade.CURVATURE_KINDS` |
 | `blade.FOOT_KINDS` | `blade.FOOT_BAND_KINDS` |
+| environment variables `SECTION_GEOMETRY_PROFILE`, `_PROPS_BACKEND`, `_QT_DEPTH`, `_QT_MAX_CELLS`, `_QT_BAND_SCALE`, `_REDISTANCE` | `IGK_PROFILE`, `IGK_PROPS_BACKEND`, `IGK_QT_DEPTH`, `IGK_QT_MAX_CELLS`, `IGK_QT_BAND_SCALE`, `IGK_REDISTANCE` |
 | `blade.windio_layer_extents(structure, geo, z_of_s, ...)` | `blade.layer_extents_from_windio(document, geo, arc_convention=..., outer_first=...)` |
 
 ## 0.9.12 to 0.9.13: builder section paths, gone in 0.9.14

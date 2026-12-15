@@ -28,7 +28,7 @@ grows.
 ## Profiling
 
 `implicit_geometry_kernel.profiling` times the section and blade pipelines without
-changing them. `SECTION_GEOMETRY_PROFILE=1` turns on the SDF counters
+changing them. `IGK_PROFILE=1` turns on the SDF counters
 (`timed_block`, read with `get_stats` as `SdfProfilingStats`, cleared with `reset_stats`). Wall-clock stages report on the
 `blade.stage` logger; attach a `StageCollector` to fold them into one record of
 seconds, CPU seconds and a few measures per stage. [U6](../U6_limitations_performance.md)

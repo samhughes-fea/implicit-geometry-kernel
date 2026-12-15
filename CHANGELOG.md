@@ -2,7 +2,7 @@
 
 ## [Unreleased]
 
-- Each release records the exact dependency set its CI tested and the GEOS version it loaded, in `requirements/releases/0.9.N.txt` (written by `scripts/release_env.py` in the release PR, checked by `tests/test_release_env.py`); install with `pip install -c` to reproduce a release (U1). New `geos.lib.geos_version()` and `geos.lib.library_path()`. The 0.9.14 record is added now. Plan row RR1. Golden numbers unchanged.
+- Each release records the exact dependency set its CI tested and the GEOS version it loaded, in `requirements/releases/0.9.N.txt` (written by `scripts/release_env.py` in the release PR, checked by `tests/test_release_env.py`); install with `pip install -c` to reproduce a release (U1). New `geos.lib.geos_version()` and `geos.lib.library_path()`. The 0.9.14 record is added now. Plan row RR1. Golden numbers unchanged (#333).
 
 ## [0.9.14] - 2026-12-15
 

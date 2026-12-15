@@ -24,6 +24,7 @@
 | [release.yml](../../.github/workflows/release.yml) | push to `main` | tags and publishes the release when a `chore(release): prepare 0.9.N` commit lands ([decision 0013](../decisions/0013-release-workflow-tags.md)) | |
 | [label-sync.yml](../../.github/workflows/label-sync.yml) | label files change | syncs the repository labels from `.github/labels*.yml` | |
 | [tool-drift.yml](../../.github/workflows/tool-drift.yml) | weekly | lint and typecheck with the newest ruff and mypy; not blocking | |
+| [figures.yml](../../.github/workflows/figures.yml) | weekly, by hand | `scripts/figures.py`: regenerates every committed figure and reports the ones that moved (artifact with the moved PNGs); not blocking | |
 
 On a pull request the full test suite runs on Python 3.13, with coverage (floor
 78 %); 3.11 and 3.12 skip the tests marked `slow` (listed in `tests/conftest.py`).

@@ -119,6 +119,7 @@ entries are from a retired repo-root log.
 | [BG-100](#bg-100) | On a bent axis the frame's twist and `k3` are the authored twist, not the twist the normal cut measures | **Fixed** |
 | [BG-101](#bg-101) | The cut layer report raised on an `Inset` extent whose span window misses the section | **Fixed** |
 | [BG-102](#bg-102) | Aerofoil surfaces and the Delaunay and Voronoi fills changed when SciPy was not installed | **Fixed** |
+| [BG-104](#bg-104) | Solid regions carry zero-width spikes and repeated vertices that OpenCascade misreads | **Open** |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
 cylinder cluster, pressure-skin holes, ParaView RGB, IEA 15 wrap, IEA 3.4
@@ -2417,3 +2418,25 @@ Qhull first, keeping the dual construction only for seed sets Qhull refuses. The
 `[splines]` extra name stays so older install lines work. Golden numbers unchanged
 (they were made with SciPy). Tests: `tests/blade/test_scipy_required.py`.
 **Fixed.**
+
+## BG-104
+
+**Symptom.** `SectionCut.solid_regions()` returns rings that run out to a vertex and
+straight back (`p, q, p`, a zero-width spike) and repeated vertices. GEOS calls them
+valid and their area is right, but OpenCascade, given the same rings, integrates the
+`skin_suction_surface:trailing_edge` region of a pinched 2D-F-LC-0R blade 8 % too
+small (0.0020355 against 0.0022172 m², #344). Any CAD kernel or mesher reading the
+regions (the Gmsh solid benchmark of decision 0032) can misread them the same way.
+
+**Evidence.** Found by the OpenCascade cross-check of the section regions (#332, plan
+RR7). On untwisted pinched blades (NACA 0024 root, 2412 tip; 2D-F-LC-0R, 3D-F-LE-10R,
+5D-F-LE-0R, 2D-CN-LC-0R) there are 11 to 17 such vertices at z = 0.5, 1, 2 and 3 m,
+the first at index 1 of `skin_suction_surface:trailing_edge`. Dropping the spike
+vertex makes OpenCascade agree to 1e-15.
+
+**Suspected cause.** The skin and cap pieces are GEOS overlays (a band about each loop
+partition intersected with the shell material, minus what earlier bands took). Where a
+band's flat end meets the pinched trailing edge, the overlay returns the boundary going
+out to the edge's vertex and back; GEOS keeps it, as it adds no area.
+
+**Open.** Fix in review after #333 (issue #344).

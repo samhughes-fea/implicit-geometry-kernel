@@ -43,6 +43,7 @@ SLOW = {
     "tests/test_trailing_edge_mesh.py::test_medial_blades_pass_the_gate",
     "tests/test_trailing_edge_mesh.py::test_fuzz_medial_regimes_pass_the_gate",
     "tests/test_trailing_edge_mesh.py::test_shell_mesh_takes_medial_blades_to_the_partition_mesher",
+    "tests/reproducibility/test_numba_cache.py::test_cached_and_fresh_compiles_give_identical_numbers",
 }
 
 

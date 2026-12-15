@@ -229,7 +229,7 @@ Numba cache performance work are separate rows of that review.
 | Id | What | State |
 |----|------|-------|
 | RR1 | Constraints file per release (`requirements/releases/0.9.N.txt`, written by `scripts/release_env.py` in the release PR) with the GEOS version CI loaded; `geos.lib.geos_version()` | In review (#333) |
-| RR2 | Seeds: no unseeded random generator in `src/` (test); Numba: cached and fresh compiles give identical numbers (test) | To do |
+| RR2 | Seeds: no unseeded random generator in `src/` (test); Numba: cached and fresh compiles give identical numbers (test) | In review (#333): `tests/reproducibility/ (seed scan; two processes on one `NUMBA_CACHE_DIR`, SDF, Delaunay and shell-mesh digests equal, cache hits checked), U4 section |
 | RR3 | One command that regenerates every committed figure and checks it against the committed copy | To do |
 | RR4 | Coverage gate raised in steps (to 85 %, then 90 % on `blade`, `section`, `mesh`), branch coverage reported | To do |
 | RR5 | Property-based invariants for any valid blade (closure, tiling, orientation, frame orthonormality, digest stability); the long fuzzer in CI on a fixed seed budget | To do |

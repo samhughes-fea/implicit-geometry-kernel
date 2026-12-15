@@ -220,6 +220,23 @@ and `"grid"` (uniform). `"hybrid"` uses the shoelace sum for emitted labels and 
 quadtree only for residual labels. Both methods read one region set; 0042 adds the check
 that they agree label by label. See R7 section 1.
 
+#### Public API freeze (AF, API review 2026-12-15)
+
+From the public API review of 15 Dec (section F, steps 1, 2, 3 and 5, with the renames of
+section D); the maintainer asked on 15 Dec to execute it. The deletions of the docs
+coverage findings, the contract and theory writing (step 4, R11 to R13, U8, the
+Parameters/Returns linter) and performance are separate rows elsewhere. Versions stay
+0.9.x: "frozen" means the stable tier stops moving, not a 1.0. Deprecations ship in the
+release after the PR merges (0.9.15 at the time of writing) and go in the next one.
+
+| Id | What | State |
+|----|------|-------|
+| AF1 | Tier every public name (stable, provisional, internal) in `docs/u/U5_stability/tiers.toml`; the API snapshot records the tier; tests: one tier per name, stable names have a docstring, demoting a stable name is a break. No behaviour change | In review |
+| AF2 | Public doors for the deep imports downstream packages use (mesh frames and curvature, windIO arc readers and document reader, cap placement rule, `chord_fraction_from_pitch`, `read_vtu_arrays`, mesh orientation); then the consumers switch | To do |
+| AF3 | Section D renames, old names warn for one release | To do |
+| AF4 | Shrink: the internal tier leaves `__all__`, served with a `DeprecationWarning` for one release | To do |
+| AF5 | Freeze checks: a change to a stable name in the snapshot needs the `breaking` label | To do |
+
 #### Consumer adapter gaps (to do)
 
 Maintainer rule (12 Nov): a consumer hands all of its geometry to the kernel. Anything
@@ -426,7 +443,7 @@ it is; `mesh/gmsh/` is the optional Gmsh benchmark wrapper (decision 0019).
 | Module size | `mesh/shell/shell_mesh.py` (2625 lines) and `mesh/tables/tables.py` (1238) split by job in 0.9.4, no behaviour change; old module names still resolve every helper | mypy `check_untyped_defs` on `mesh/` |
 | Figures | PNGs rewritten only past 0.5 % changed pixels; mesh exports untracked; cross-machine font differences still exceed that, so regenerated PNGs are committed only when the example's subject changed | `figure_io.write_png` |
 | Numbers | Results reproducible between releases unless the changelog says otherwise | Golden-number test |
-| Dependencies | Runtime: numpy, numba. Offset/overlay: ctypes ``libgeos_c`` (system/conda GEOS). Extras: scipy, matplotlib, cadquery, gmsh, pyyaml, contourpy | Core-install CI job |
+| Dependencies | Runtime: numpy, numba, scipy (BG-102: the aerofoil spline and the Delaunay and Voronoi fills take one path). Offset/overlay: ctypes ``libgeos_c`` (system/conda GEOS). Extras: matplotlib, cadquery, gmsh, pyyaml, contourpy | Core-install CI job |
 | Typing | Ships `py.typed`; public API annotated; strict (`disallow_untyped_defs`) on structure, contract, frames, catalogue and extract, roadmap in `docs/d/D2_contributing/typing.md` | mypy on `src/` in CI |
 | Docstrings | Public functions and classes documented; floor 69 % with plotting excluded, raised as coverage grows | `interrogate` in the lint job |
 | Tests | Tests of 4 s or more are marked `slow` in `tests/conftest.py`; PRs run the full suite on Python 3.13 and fast tests elsewhere | `tests.yml` |

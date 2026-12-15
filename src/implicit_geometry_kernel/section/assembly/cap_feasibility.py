@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import math
-from typing import Literal
+from typing import Any, Literal
 
 import numpy as np
 
@@ -148,7 +148,30 @@ def _symmetric_extent_about_center(
     return float(center_x) - half, float(center_x) + half
 
 
-def cap_feasibility_clamp(
+def cap_feasibility_clamp(*args: Any, **kwargs: Any) -> tuple[float, float, float, float, dict]:
+    """Fit the spar caps inside the cavity; see :func:`_clamp` for the arguments.
+
+    Where the caps had to change (heights scaled, extent clamped, pad run out) a
+    ``clamp`` event goes into the result's provenance (decision 0047).
+    """
+    out = _clamp(*args, **kwargs)
+    info = out[4]
+    if info.get("scaled_heights") or info.get("clamped_extent"):
+        from implicit_geometry_kernel.provenance import emit_event
+
+        x_lo, x_hi = (kwargs.get("x_lo"), kwargs.get("x_hi")) if "x_lo" in kwargs else args[2:4]
+        h_u, h_l = (kwargs.get("cap_h_upper"), kwargs.get("cap_h_lower")) if "cap_h_upper" in kwargs else args[4:6]
+        what = ("the pad ran out (no room at the band centre)" if info.get("pad_run_out")
+                else "cap heights scaled to fit the cavity" if info.get("scaled_heights")
+                else "cap extent trimmed to the feasible band")
+        emit_event("clamp", "section.assembly.cap_feasibility", what,
+                   x_requested=[float(x_lo), float(x_hi)], x_used=[out[0], out[1]],
+                   h_requested=[float(h_u), float(h_l)], h_used=[out[2], out[3]],
+                   scale=float(info.get("scale", 1.0)))
+    return out
+
+
+def _clamp(
     airfoil_sdf,
     skin_thickness,
     x_lo: float,
@@ -344,6 +367,8 @@ def cap_feasibility_clamp(
         info["clamped_extent"] = True
     return x_lo_eff, x_hi_eff, float(cap_h_upper), float(cap_h_lower), info
 
+
+cap_feasibility_clamp.__wrapped__ = _clamp  # type: ignore[attr-defined]  # signature shows _clamp's arguments
 
 # Historic private alias used by factory / tests / examples.
 _cap_feasibility_clamp = cap_feasibility_clamp

@@ -154,11 +154,25 @@ def _z_table(z_of_s: np.ndarray, block: Mapping[str, Any]) -> Table:
     return _unique_z(np.interp(s, z_of_s[:, 0], z_of_s[:, 1]), values)
 
 
+def _note_pitch_clip(frac: np.ndarray, s: np.ndarray) -> None:
+    """Emit a ``clamp`` event where the file's pitch axis leaves ``[PITCH_AXIS_CLIP, 1 - PITCH_AXIS_CLIP]``."""
+    frac, s = np.atleast_1d(np.asarray(frac, float)), np.atleast_1d(np.asarray(s, float))
+    out = (frac < PITCH_AXIS_CLIP) | (frac > 1.0 - PITCH_AXIS_CLIP)
+    if np.any(out):
+        from implicit_geometry_kernel.provenance import emit_event
+
+        emit_event("clamp", "blade.windio_blade.pitch_axis",
+                   f"pitch axis outside [{PITCH_AXIS_CLIP}, {1.0 - PITCH_AXIS_CLIP}] of chord clipped",
+                   s=s[out].tolist(), requested=frac[out].tolist(),
+                   used=np.clip(frac[out], PITCH_AXIS_CLIP, 1.0 - PITCH_AXIS_CLIP).tolist())
+
+
 def _pitch_table(z_of_s: np.ndarray, outer: Mapping[str, Any]) -> Table:
     s_c, chord = _curve(outer["chord"])
     s_p, pitch_m = _curve(outer["section_offset_y"])
     s = np.unique(np.concatenate([s_c, s_p]))
     frac = np.interp(s, s_p, pitch_m) / np.maximum(np.interp(s, s_c, chord), 1e-12)
+    _note_pitch_clip(frac, s)
     frac = np.clip(frac, PITCH_AXIS_CLIP, 1.0 - PITCH_AXIS_CLIP)
     return _unique_z(np.interp(s, z_of_s[:, 0], z_of_s[:, 1]), frac)
 
@@ -229,6 +243,7 @@ def read_windio_outer_shape(source: str | Path | Mapping[str, Any]) -> WindIOOut
             continue
         seen.add(key)
         chord = _interp(outer["chord"], s)
+        _note_pitch_clip(np.array([_interp(outer["section_offset_y"], s) / chord]), np.array([s]))
         pitch = float(np.clip(_interp(outer["section_offset_y"], s) / chord,
                               PITCH_AXIS_CLIP, 1.0 - PITCH_AXIS_CLIP))
         stations.append(Station(
@@ -588,9 +603,13 @@ def blade_from_windio(source: str | Path | Mapping[str, Any], *, concept=None,
     ``windio_gauges``): ``None`` is the name rule, ``"whole_loop"`` every layer
     that covers the whole loop.
     """
+    from implicit_geometry_kernel.provenance import capture_events
+
     doc = read_windio_document(source)
-    geo = _blade_from_windio(doc, concept=concept, arc_convention=arc_convention, cap_id=cap_id,
-                             skin_id=skin_id, **kwargs)
+    with capture_events() as events:
+        geo = _blade_from_windio(doc, concept=concept, arc_convention=arc_convention, cap_id=cap_id,
+                                 skin_id=skin_id, **kwargs)
+    geo._events = tuple(events)
     geo._door = {"method": "from_windio", "source": doc,
                  "kwargs": {"concept": concept, "arc_convention": arc_convention, "cap_id": cap_id,
                             "skin_id": skin_id, **kwargs}}

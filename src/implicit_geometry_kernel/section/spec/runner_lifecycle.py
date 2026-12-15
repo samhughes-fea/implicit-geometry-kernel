@@ -96,8 +96,10 @@ class RunnerLifecycleMixin:
                                "infeasible webs dropped after re-anchoring failed", reason=str(exc))
                     self._result = self._assemble_dropping_webs(resolution, exc)
         record = getattr(self._result, "provenance", None)
-        if record is not None and len(events) != len(record.events):
-            self._result = replace(self._result, provenance=replace(record, events=tuple(events)))
+        if record is not None:
+            every = tuple(events) + tuple(events.summary())
+            if every != tuple(record.events):
+                self._result = replace(self._result, provenance=replace(record, events=every))
         self._executed = True
         return self
 

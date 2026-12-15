@@ -800,7 +800,7 @@ def probe(field_: BladeField | Any, s: float, plane: str = "z") -> SectionJet:
     """
     if plane not in ("z", "normal"):
         raise ValueError("plane must be 'z' or 'normal'")
-    from implicit_geometry_kernel.provenance import capture_events, collect_provenance
+    from implicit_geometry_kernel.provenance import blade_events, capture_events, collect_provenance
 
     fld = field_ if isinstance(field_, BladeField) else BladeField(field_)
     with capture_events() as events:
@@ -811,7 +811,7 @@ def probe(field_: BladeField | Any, s: float, plane: str = "z") -> SectionJet:
         details={"s": jet.s, "z": jet.z, "plane": plane, "jet_version": list(jet.version),
                  "field_stations": len(fld.stations), "gap_bound_m": jet.provenance.gap_bound_m,
                  "unmatched": jet.provenance.unmatched},
-        events=events,
+        events=blade_events(fld.geo) + tuple(events) + tuple(events.summary()),
         tolerances=fld.tolerances,
     )
     return replace(jet, provenance=replace(jet.provenance, record=record))

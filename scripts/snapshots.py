@@ -11,6 +11,9 @@ The API snapshot lists every public name (the ``__all__`` of the top-level packa
 and of each public subpackage, see ``API_PACKAGES``) with its call signature.
 Adding a name, or an optional parameter after the existing ones, is fine;
 removing or changing one needs a deprecation first (see CHANGELOG.md).
+Each entry also records the name's tier (stable, provisional or internal) from
+``docs/u/U5_stability/tiers.toml``; moving a stable name to a lower tier counts
+as a change.
 """
 
 from __future__ import annotations
@@ -30,6 +33,8 @@ GOLDEN = ROOT / "tests" / "golden"
 SECTIONS_FILE = GOLDEN / "sections.json"
 BLADE_FILE = GOLDEN / "blade.json"
 API_FILE = GOLDEN / "api.json"
+TIERS_FILE = ROOT / "docs" / "u" / "U5_stability" / "tiers.toml"
+TIERS = ("stable", "provisional", "internal")
 
 TWISTS_DEG = (0.0, 15.0, 35.0)
 GAUGES = {"skin_thickness": 0.004, "spar_cap_thickness": 0.012, "shear_web_thickness": 0.005}
@@ -143,9 +148,34 @@ API_PACKAGES = (
 """Subpackages whose ``__all__`` is public (docs/u/U5_stability.md); ``""`` is the root."""
 
 
+def _package_module(package: str) -> str:
+    """``"root"`` (or ``""``) is the top-level package; anything else is a subpackage."""
+    return "implicit_geometry_kernel" + ("" if package in ("", "root") else f".{package}")
+
+
+def load_tiers(path: Path = TIERS_FILE) -> dict[str, str]:
+    """The tier of each public name, keyed ``module.name`` like the API snapshot.
+
+    A name listed twice for one package is a ``ValueError``.
+    """
+    import tomllib
+
+    data = tomllib.loads(path.read_text())
+    out: dict[str, str] = {}
+    for tier in TIERS:
+        for package, names in data.get(tier, {}).items():
+            for name in names:  # a list (stable, provisional) or a table name -> replacement (internal)
+                key = f"{_package_module(package)}.{name}"
+                if key in out:
+                    raise ValueError(f"{path.name}: {key} is listed as {out[key]} and as {tier}")
+                out[key] = tier
+    return out
+
+
 def compute_api() -> dict:
     import importlib
 
+    tiers = load_tiers()
     out = {}
     for sub in API_PACKAGES:
         module = importlib.import_module("implicit_geometry_kernel" + (f".{sub}" if sub else ""))
@@ -161,6 +191,7 @@ def compute_api() -> dict:
                     m: _signature(v) for m, v in sorted(vars(obj).items())
                     if not m.startswith("_") and (callable(v) or isinstance(v, (property, classmethod, staticmethod)))
                 }
+            entry["tier"] = tiers.get(f"{module.__name__}.{name}", "")
             out[f"{module.__name__}.{name}"] = entry
     return out
 
@@ -238,6 +269,8 @@ def api_breaks(expected: dict, actual: dict) -> list[str]:
             continue
         if old.get("kind") != new.get("kind"):
             out.append(f"{name}: kind {old.get('kind')} -> {new.get('kind')}")
+        if old.get("tier") == "stable" and new.get("tier") != "stable":
+            out.append(f"{name}: tier stable -> {new.get('tier') or 'none'}")
         pairs = [("", old.get("signature", ""), new.get("signature", ""))]
         new_members = new.get("members", {})
         for m, sig in old.get("members", {}).items():

@@ -1,0 +1,231 @@
+# Tier of every name in a public `__all__` (docs/u/U5_stability.md, "Tiers").
+#
+# stable       frozen: a removal or an incompatible signature change needs a
+#              `breaking` pull request and one released 0.9.x of DeprecationWarning.
+# provisional  public but still moving (the blade field and section jet until
+#              their contract is written, newer features, plotting): may change
+#              after one released 0.9.x of DeprecationWarning.
+# internal     leaving the public API: kept working with a DeprecationWarning for
+#              one release, then dropped from `__all__`. The value says what to
+#              use instead.
+#
+# Keys are the package (`root` is `implicit_geometry_kernel`). Every name in a
+# public `__all__` appears exactly once per package; tests/test_api_tiers.py
+# checks that, and scripts/snapshots.py copies the tier into tests/golden/api.json.
+
+[stable]
+root = [
+    "Airfoil", "Anchor", "BladeConcept", "BladeGeometry", "SYSTEM_TYPE_KEYS",
+    "SYSTEM_TYPE_LAYOUT_KEYS", "SectionCut", "ShearWeb", "ShellGraph", "SkinRegion",
+    "SpanwiseScheme", "Station", "Stringer", "TipClosure", "TransverseMember",
+    "WebMember", "read_planform_csv", "read_windio_outer_shape", "resolve_system_type",
+    "section_at", "shell_graph", "transverse_members_from_windio", "write_windio",
+]
+blade = [
+    "ARC_CONVENTIONS", "Airfoil", "AirfoilImportNote", "Anchor",
+    "ArcConventionEvidence", "BladeConcept", "BladeGeometry", "CellPolygon",
+    "MidSegment", "MidSurface", "OmlArea", "PartitionEdge", "PartitionPatch",
+    "ReferenceAxis", "Region", "SectionCut", "SectionWall", "ShearWeb", "ShellGraph",
+    "ShellRun", "SkinRegion", "SpanwiseScheme", "Station", "Stringer", "TipClosure",
+    "TransverseMember", "WallRegionGraph", "WebMember", "WindIOImportReport",
+    "WindIOOuterShape", "blade_from_windio", "chord_point", "detect_arc_convention",
+    "geometry_digest", "host_width", "layer_extents_from_windio", "oml_area",
+    "read_planform_csv", "read_windio_outer_shape", "reference_axis", "section_at",
+    "shell_graph", "transverse_members_from_windio", "windio_import_report",
+    "write_windio",
+]
+catalogue = [
+    "SYSTEM_TYPE_KEYS", "SYSTEM_TYPE_LAYOUT_KEYS", "StructuralFamily",
+    "SystemLayoutSpec", "WebAnchoring", "WebOrientation", "WebPositioning",
+    "effective_layout_for_web_count", "family_min_webs", "parse_structural_family",
+    "resolve_system_type",
+]
+contract = [
+    "InfeasibleSectionGeometry",
+]
+frames = [
+    "CoordinateFrameTransforms", "FRAME_B", "FRAME_C", "FRAME_D", "FRAME_E", "FRAME_M",
+    "FRAME_R", "FRAME_S", "FRAME_SPRIME", "FRAME_TAGS", "FRAME_XYZ", "FrameAtlas",
+    "FrameTag", "PITCH_AXIS_DEFAULT", "S_to_naca", "TypedTensors", "TypedVectors",
+    "VOIGT_2D", "VOIGT_3D", "VoigtVectors", "blade_to_chord", "chord_to_blade",
+    "interpolate_frames", "naca_to_S", "require_frame_tag", "rotate_B_to_S",
+    "rotate_S_to_B", "rotate_points_2d", "structural_product_moment",
+    "transform_points_B_to_S", "transform_points_S_to_B",
+    "transform_points_S_to_Sprime", "transform_points_Sprime_to_S",
+    "transform_points_aerofoil_to_S", "typed_field",
+]
+integration = [
+    "QuadtreeSpec", "SecondMomentTensor", "exact_second_moments",
+    "section_properties_S", "section_properties_Sprime", "validate_and_orient_polygon",
+]
+mesh = [
+    "FoldedElementsWarning", "LayerAssignment", "MeshCheck", "MeshRecipe",
+    "MeshRunQuality", "NodeRecords", "QuadraticShellMesh", "ShellMesh",
+    "SubPartitionAssignment", "apply_layer_extents", "assign_layer_extents",
+    "assign_sub_partitions", "layer_intervals", "mesh_check", "mesh_quality",
+    "mesh_stations", "node_parameters", "node_records", "quadratic_shell_mesh",
+    "shell_mesh", "write_vtk", "write_vtu",
+]
+sdf = [
+    "AirfoilSDF", "Box", "CallableField", "Capsule", "Circle", "CurveDistance",
+    "CurveSampling", "Expr", "FeatureKind", "FeatureSpec", "FeatureTable",
+    "FieldSample", "GeometrySolver", "HalfPlane", "Intersect", "LoftedPolygonSDF",
+    "NO_FEATURE", "Offset", "OrientedBox", "Polygon", "PriorityUnionNode", "Rotate",
+    "RoundedBox", "SDFCallable", "SDFFrame", "SDFGrid", "SDFNode", "Shell", "Slab",
+    "SmoothCurve", "SolveResult", "Subtract", "TagNode", "Union", "blend", "intersect",
+    "intersect_all", "mirror_field_x", "mirror_field_y", "offset", "rotate_field",
+    "rotate_points", "scale_field", "sdf_box", "sdf_capsule", "sdf_circle",
+    "sdf_ellipse", "sdf_half_plane", "sdf_oriented_box", "sdf_polygon",
+    "sdf_rounded_box", "sdf_segment", "shell", "smooth_intersect", "smooth_subtract",
+    "smooth_union", "subtract", "translate_field", "union", "union_all",
+]
+section = [
+    "Gauges", "SYSTEM_TYPE_KEYS", "SYSTEM_TYPE_LAYOUT_KEYS", "SectionGeometry",
+    "SectionGeometryResult", "SectionLayout", "SectionOptions",
+    "SectionPropertiesMeta", "SectionSpec", "SystemLayoutSpec", "resolve_system_type",
+]
+structure = [
+    "ConstantLaw", "CubicSplineLaw", "DropStation", "GridThickness", "Inset",
+    "LayerExtent", "MESH_LINES", "PchipLaw", "ProductLaw", "SUB_PARTITION_KINDS",
+    "SamplingReport", "ScaledLaw", "SpanLaw", "SubPartition", "SumLaw", "TableLaw",
+    "ThicknessField", "ThicknessLaw", "UnderSampledSpanLaw", "as_law",
+    "check_layer_extents", "check_pchip_sampling", "check_sub_partitions",
+    "drop_stations", "resolve_t_range",
+]
+tolerance = [
+    "DEFAULT_TOLERANCES", "Tolerances",
+]
+
+[provisional]
+root = [
+    "GeometricIntegrals", "PlyDrop", "SectionSample", "geometric_integrals",
+]
+blade = [
+    "AxisFrames", "BladeField", "CutLayerAssignment", "FOOT_KINDS",
+    "FeasibilityMargin", "FeasibilityMargins", "FibrePath", "FieldDerivative",
+    "FieldEvent", "FieldLocation", "FieldReport", "GeometricIntegrals", "JetCell",
+    "JetIntegrals", "JetPlacement", "JetProvenance", "JetRates", "JetRegion", "JetRun",
+    "JetTopology", "JointAngles", "KINDS", "NormalSectionCut", "PatchDistance",
+    "PlyDrop", "PointLayers", "PointRecord", "RunCurve", "RunRates",
+    "SECTION_JET_VERSION", "SectionJet", "SectionSample", "SectionSkeleton",
+    "ShellTopologyTemplate", "SkeletonCurve", "SkeletonNode", "SolidRegion",
+    "SpanTable", "SurfacePoint", "SurfaceTensors", "Thickness", "TopologyDiff",
+    "TopologyEvent", "TrailingEdgeMeasures", "WallBranch", "available_parameters",
+    "blade_family", "blade_skeleton", "check_feasible", "feasibility_along_span",
+    "feasibility_margins", "fixed_angle_path", "foot_sub_partitions", "geodesic_path",
+    "geometric_integrals", "inscribed_radius", "joint_angles", "joint_issues",
+    "parameter_value", "partition_edge_curve", "point_layers", "probe",
+    "reference_axis_frames", "resolve_insets", "run_t", "section_skeleton",
+    "signatures_compatible", "solid_regions", "topology_diff", "topology_events",
+    "topology_signature", "trailing_edge_crossings", "trailing_edge_measures",
+    "trailing_edge_measures_of_surfaces", "wall_meta_from_cut", "windio_layer_extents",
+    "with_parameter",
+]
+catalogue = [
+    "layout_without_spar_caps", "step_down_cascade",
+]
+contract = [
+    "CellWallLoop", "LaminateOffsetRegion", "ShellMidlineStrip", "StripBond",
+]
+extract = [
+    "classify_trailing_edge", "extract_zero_loops", "feature_curve",
+    "locate_shell_vertex",
+]
+frames = [
+    "FOREIGN_FRAMES", "FRAME_ID_BY_LETTER", "LETTER_BY_FRAME_ID", "MAPPED_FRAMES",
+    "SWAPPED_TO_B_PSEUDO", "SWAPPED_TO_B_VECTOR", "SWAPPED_TO_B_WRENCH", "Screw",
+    "TWISTED_PITCH_AXIS_BLADE_FRAME", "ZERO_TWIST_CENTROID_AXIS_STATION_FRAME",
+    "ZERO_TWIST_PITCH_AXIS_STATION_FRAME", "naca_to_twisted_pitch_axis_blade_frame",
+    "naca_to_zero_twist_pitch_axis_station_frame", "rR_from_zL_scalars",
+    "rotate_S_to_B_swapped_order",
+    "rotate_twisted_pitch_axis_blade_frame_to_zero_twist_pitch_axis_station_frame",
+    "rotate_zero_twist_pitch_axis_station_frame_to_twisted_pitch_axis_blade_frame",
+    "rotate_zero_twist_pitch_axis_station_frame_to_twisted_pitch_axis_blade_frame_swapped_order",
+    "screw_between", "so3_exp", "so3_log", "transform_vectors_B_to_swapped",
+    "transform_vectors_swapped_to_B", "twisted_pitch_axis_blade_frame_to_naca",
+    "zero_twist_pitch_axis_station_frame_to_naca",
+]
+integration = [
+    "AreaMesh2D", "BoundaryPath", "BoundaryTagger", "ClosedSpline", "FieldMesh2D",
+    "OffsetFamily", "PhiSampler", "QuadTreeSpec", "ThinWallTensors",
+    "build_area_mesh_2d", "build_area_meshes_2d", "ensure_closed", "ring_sums_S",
+    "section_properties_all_labels", "smooth_contour", "thin_wall_tensors",
+]
+mesh = [
+    "HEALTH_CLASSES", "HEALTH_CODES", "HealthClass", "HealthHit", "HealthThresholds",
+    "MeshSection", "MeshSegment", "diff_study_folders", "polygon_mesh_ring", "probe",
+    "run_mesh_health", "write_mesh_tables", "write_mid_surfaces",
+]
+plotting = [
+    "RETRO_PANELS", "apply_structural_section_axes", "draw_section_sdf_panel",
+    "fit_square_section_axes", "panel_colour", "plot_sdf_field", "plot_section",
+    "plot_section_from_mesh", "plot_section_hybrid",
+    "plot_section_with_cell_wall_loops", "plot_section_with_quadtree",
+    "plot_shell_midline_strip_topology", "taxonomy_plot_caption",
+]
+sdf = [
+    "ComplementNode", "LawOffsetNode", "MaxNode", "SpanIntervalNode",
+    "distance_hessian", "eval_expr", "eval_expr_batch", "intersect_fields",
+    "line_field", "subtract_expr", "union_expr",
+]
+section = [
+    "MultiCellSection", "StationLayoutResolution", "resolve_station_layout",
+]
+structure = [
+    "BranchContribution", "BranchField", "BuildContext", "BuilderRegistry",
+    "Contribution", "MemberBuilder", "RegionContribution", "Structure",
+    "StructureAssembler", "StructureError", "TransverseContribution",
+    "WallContribution", "WallThickness", "assemble",
+]
+
+[internal.root]
+FeatureTable = "implicit_geometry_kernel.sdf.FeatureTable"
+FieldSample = "implicit_geometry_kernel.sdf.FieldSample"
+GeometrySolver = "implicit_geometry_kernel.sdf.GeometrySolver"
+LoftedPolygonSDF = "implicit_geometry_kernel.sdf.LoftedPolygonSDF"
+NO_FEATURE = "implicit_geometry_kernel.sdf.NO_FEATURE"
+PriorityUnionNode = "implicit_geometry_kernel.sdf.PriorityUnionNode"
+TagNode = "implicit_geometry_kernel.sdf.TagNode"
+wall_meta_from_cut = "implicit_geometry_kernel.blade.wall_meta_from_cut"
+
+[internal.blade]
+cap_chord_windows_from_windio_structure = "BladeGeometry.from_windio"
+cap_window_table_from_windio_structure = "BladeGeometry.from_windio"
+nd_arc_to_chord_frac = "BladeGeometry.from_windio"
+place_station_keys = "nothing public (an internal helper)"
+refine_section_samples = "nothing public (an internal helper)"
+rib_cell_polygons_from_samples = "nothing public (an internal helper)"
+sample_region_polylines = "nothing public (an internal helper)"
+shared_loft_names = "nothing public (an internal helper)"
+shell_strips_from_graph = "nothing public (an internal helper)"
+web_position_table_from_windio_structure = "BladeGeometry.from_windio"
+web_positions_fn_from_windio_structure = "BladeGeometry.from_windio"
+web_positions_from_windio_structure = "BladeGeometry.from_windio"
+web_span_windows_from_windio_structure = "BladeGeometry.from_windio"
+
+[internal.integration]
+QuadCell = "QuadtreeSpec with section_properties_S"
+QuadTreeMesh = "QuadtreeSpec with section_properties_S"
+build_root_quadtree = "QuadtreeSpec with section_properties_S"
+build_shared_quadtree = "QuadtreeSpec with section_properties_S"
+build_square_root_forest = "QuadtreeSpec with section_properties_S"
+contour_from_quadtree_marching_squares = "QuadtreeSpec with section_properties_S"
+section_properties_from_quadtree = "section_properties_all_labels"
+summarize_quadtree = "QuadtreeSpec with section_properties_S"
+
+[internal.mesh]
+mesh_failures = "write_mesh_tables"
+off_root_open_edges = "write_mesh_tables"
+trailing_face_failures = "write_mesh_tables"
+transition_band_failures = "write_mesh_tables"
+
+[internal.plotting]
+LOOP_STYLES = "plot_section_with_cell_wall_loops"
+draw_cell_wall_loops_dashed = "plot_section_with_cell_wall_loops"
+draw_cell_wall_loops_filled = "plot_section_with_cell_wall_loops"
+draw_component_midlines = "plot_section_with_cell_wall_loops"
+
+[internal.sdf]
+compile_expr = "Expr with union_expr"
+flapwise_aligned_web_angle = "nothing public (an internal helper)"
+intersect_expr = "Expr with union_expr"

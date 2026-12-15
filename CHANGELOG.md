@@ -1,5 +1,9 @@
 # Changelog
 
+## [Unreleased]
+
+- API tiers (API review step 1, plan AF1): every public name is stable, provisional or internal, listed in `docs/u/U5_stability/tiers.toml` and recorded in the API snapshot; U5 says what each tier promises. Moving a stable name to a lower tier now fails the snapshot check. No behaviour change; golden numbers unchanged.
+
 ## [0.9.14] - 2026-12-15
 
 - Release of the CR17 removals (#324, which also fixes #288) and the CR9 section-jet sensitivities (#322); the plan's field rows TM to CR17 are all shipped. The `trailing_edge="medial"` default stays due in 0.9.15, tied to TE5 (#326).

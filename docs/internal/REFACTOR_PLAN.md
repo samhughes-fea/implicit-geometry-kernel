@@ -218,6 +218,23 @@ and `"grid"` (uniform). `"hybrid"` uses the shoelace sum for emitted labels and 
 quadtree only for residual labels. Both methods read one region set; 0042 adds the check
 that they agree label by label. See R7 section 1.
 
+#### Public API freeze (AF, API review 2026-12-15)
+
+From the public API review of 15 Dec (section F, steps 1, 2, 3 and 5, with the renames of
+section D); the maintainer asked on 15 Dec to execute it. The deletions of the docs
+coverage findings, the contract and theory writing (step 4, R11 to R13, U8, the
+Parameters/Returns linter) and performance are separate rows elsewhere. Versions stay
+0.9.x: "frozen" means the stable tier stops moving, not a 1.0. Deprecations ship in the
+release after the PR merges (0.9.15 at the time of writing) and go in the next one.
+
+| Id | What | State |
+|----|------|-------|
+| AF1 | Tier every public name (stable, provisional, internal) in `docs/u/U5_stability/tiers.toml`; the API snapshot records the tier; tests: one tier per name, stable names have a docstring, demoting a stable name is a break. No behaviour change | In review |
+| AF2 | Public doors for the deep imports downstream packages use (mesh frames and curvature, windIO arc readers and document reader, cap placement rule, `chord_fraction_from_pitch`, `read_vtu_arrays`, mesh orientation); then the consumers switch | To do |
+| AF3 | Section D renames, old names warn for one release | To do |
+| AF4 | Shrink: the internal tier leaves `__all__`, served with a `DeprecationWarning` for one release | To do |
+| AF5 | Freeze checks: a change to a stable name in the snapshot needs the `breaking` label | To do |
+
 #### Consumer adapter gaps (to do)
 
 Maintainer rule (12 Nov): a consumer hands all of its geometry to the kernel. Anything

@@ -42,8 +42,8 @@ mesh          conforming shell mesh (``shell_mesh``); optional Gmsh benchmark wr
 geos          ctypes bindings to GEOS for polygon offset and overlay
 plotting      Matplotlib figures (``[plots]`` extra)
 
-Dependencies: numpy and numba; system/conda GEOS (``libgeos_c``) for polygon
-offset and overlay; scipy (``[splines]``) for spline-resampled airfoils.
+Dependencies: numpy, numba and scipy (aerofoil splines, Delaunay and Voronoi
+fills); system/conda GEOS (``libgeos_c``) for polygon offset and overlay.
 Matplotlib (``[plots]``) is ``implicit_geometry_kernel.plotting``, not imported
 by geometry modules. Offset and overlay call GEOS through
 ``implicit_geometry_kernel.geos``. Public products are numpy.

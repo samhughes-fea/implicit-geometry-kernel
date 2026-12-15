@@ -1,8 +1,6 @@
-"""
-ShellMidlineStrip
-=================
-FE-agnostic DTO carrying one subcomponent's mid-surface locus and thickness
-for handoff from ``section_geometry`` to a shell mesh builder.
+"""One subcomponent's mid-surface polyline and thickness, handed from the section to a shell model.
+
+Solver-agnostic; the section builder fills it.
 
 **Boundary contract:**
 

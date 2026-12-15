@@ -495,6 +495,7 @@ def triangulate_ring(
 
 def triangulate_rings(rings, *, size: float | None = None, engine: str | None = None,
                       pattern: str = "hex") -> list[np.ndarray]:
+    """``triangulate_ring`` applied to each ring of ``rings``."""
     return [triangulate_ring(ring, size=size, engine=engine, pattern=pattern) for ring in rings]
 
 

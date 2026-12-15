@@ -421,7 +421,7 @@ $2.4\times10^{-7}$ m.
 ### 3.14 Frozen topology and node Jacobians
 
 Every skin, web and stringer node of a partition mesh lies on a station cut
-$z_j$ at a fraction $t$ of its partition's run (Section 3.3). `mesh.shell.morph_mesh`
+$z_j$ at a fraction $t$ of its partition's run (Section 3.3). `mesh.shell.morph.morph_mesh`
 keeps $(z_j, t)$ and the node id and evaluates the run of a changed blade there;
 interior rib and tip nodes follow their station's moved nodes by inverse-distance
 weights $w_i = 1/|\mathbf{x} - \mathbf{x}_i|^2$:

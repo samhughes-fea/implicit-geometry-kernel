@@ -45,6 +45,7 @@ def _hausdorff(a: np.ndarray, b: np.ndarray) -> float:
 
 
 class CoordinateSequence:
+    """An ``(n, 2)`` coordinate array with the sequence protocol of a GEOS coordinate sequence."""
     def __init__(self, xy):
         self._xy = _as_xy(xy)
 
@@ -74,6 +75,7 @@ class CoordinateSequence:
 
 
 class LinearRing:
+    """A closed ring of coordinates (a polygon's shell or hole)."""
     def __init__(self, coords):
         self.coords = CoordinateSequence(coords)
 
@@ -87,6 +89,7 @@ class LinearRing:
 
 
 class Point:
+    """A two-dimensional point."""
     geom_type = "Point"
 
     def __init__(self, x, y=None):
@@ -123,6 +126,7 @@ class Point:
 
 
 class LineString:
+    """An open polyline."""
     geom_type = "LineString"
 
     def __init__(self, coords=None):
@@ -158,6 +162,7 @@ class LineString:
 
 
 class Polygon:
+    """A polygon with one shell and any number of holes, in NumPy arrays."""
     geom_type = "Polygon"
 
     def __init__(self, shell=None, holes=None):
@@ -255,6 +260,7 @@ class Polygon:
 
 
 class MultiPolygon:
+    """A collection of polygons; nested multipolygons are flattened."""
     geom_type = "MultiPolygon"
 
     def __init__(self, geoms=None):
@@ -304,6 +310,7 @@ class MultiPolygon:
 
 
 class GeometryCollection:
+    """A collection of geometries of any kind, as GEOS returns from an overlay."""
     geom_type = "GeometryCollection"
 
     def __init__(self, geoms=None):

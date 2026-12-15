@@ -330,6 +330,7 @@ def fill_rib_cells(cells: list[tuple[str, np.ndarray]]) -> list[tuple[str, np.nd
 
 
 def mesh_rib_cells_many(template, samples: Mapping[str, np.ndarray], members) -> list[tuple[str, np.ndarray]]:
+    """Polygonal meshes of the rib cells of each member in ``members``, as ``(name, polygon)`` pairs."""
     from implicit_geometry_kernel.blade.topology.ribs import rib_cell_polygons_from_samples
 
     cells: list[tuple[str, np.ndarray]] = []
@@ -339,4 +340,5 @@ def mesh_rib_cells_many(template, samples: Mapping[str, np.ndarray], members) ->
 
 
 def mesh_rib_cells(template, samples: Mapping[str, np.ndarray], member) -> list[tuple[str, np.ndarray]]:
+    """Polygonal meshes of one member's rib cells, as ``(name, polygon)`` pairs."""
     return mesh_rib_cells_many(template, samples, (member,))

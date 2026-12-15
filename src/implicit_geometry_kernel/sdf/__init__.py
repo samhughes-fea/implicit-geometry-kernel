@@ -1,11 +1,8 @@
-"""
-implicit_geometry_kernel.sdf
-============================
-Generic 2-D signed distance field (SDF) and constructive solid geometry (CSG)
+"""Generic 2-D signed distance field (SDF) and constructive solid geometry (CSG)
 toolbox.  No blade domain knowledge — reusable for any implicit geometry task.
 
-Public API
-----------
+**Public API**
+
 Primitives:
     sdf_circle, sdf_box, sdf_half_plane, sdf_segment, sdf_capsule,
     sdf_rounded_box, sdf_ellipse, sdf_oriented_box, sdf_polygon

@@ -35,6 +35,7 @@ def _regions_per_side(graph: WallRegionGraph, fracs: Mapping[str, float], ordere
 
 @dataclass(frozen=True)
 class LoopBranch:
+    """One branch of the skin loop between two key vertices: its name, ends, element count and side."""
     name: str
     start: ShellVertexId
     end: ShellVertexId

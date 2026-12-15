@@ -21,9 +21,19 @@ cover. The ones a caller is most likely to meet:
 Defects that are logged and not yet fixed, with their effect on results. The
 [D manual](../d/index.md) holds every bug log.
 
-None are open. The three logged by the V manual
-([BG-063](../d/D7_bug_log/blade.md#bg-063), [BG-064](../d/D7_bug_log/blade.md#bg-064) and
-[BG-065](../d/D7_bug_log/blade.md#bg-065)) are fixed.
+Three are open; the [D7 index](../d/D7_bug_index.md#open-defects) keeps this list.
+
+| Defect | Effect | Issue |
+|---|---|---|
+| [BG-097](../d/D7_bug_log/blade.md#bg-097) | Partition-mesher lines born mid-span, or held near the ring start, change order, so some windIO blades meshed with their layers raise `PartitionMeshError` | #277 |
+| [BG-096](../d/D7_bug_log/blade.md#bg-096) | The windIO pressure-side cap band lands about 1 % of the cap width off its own partition | #268 |
+| [SG-043](../d/D7_bug_log/section.md#sg-043) | A spar cap's bond spills 0.52 mm onto the skin panel past the aft web foot | #242 |
+
+[BG-082](../d/D7_bug_log/blade.md#bg-082) to [BG-089](../d/D7_bug_log/blade.md#bg-089)
+are open modelling gaps rather than defects in what the kernel builds: trailing-edge
+figures near the root, cap thickness held per span only, triangles in transition
+bands, no bond flange at web feet, structure rotation and section-frame alignment,
+web twist without a core, and close-up mesh span bounds.
 
 ## 3. Performance
 

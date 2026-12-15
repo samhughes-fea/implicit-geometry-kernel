@@ -9,7 +9,7 @@ from implicit_geometry_kernel.blade import NormalSectionCut, reference_axis, sec
 FOIL = Airfoil.naca4("2418")
 
 # The public normal cut is deprecated for probe(field, s, plane="normal") (decision 0041);
-# its behaviour is checked here until it goes in 0.9.16.
+# its behaviour is checked here until it goes in 0.9.14.
 pytestmark = pytest.mark.filterwarnings("ignore:.*section_normal_at is deprecated:DeprecationWarning")
 
 
@@ -113,7 +113,7 @@ def test_a_plane_that_leaves_the_blade_is_refused():
 
 def test_the_public_normal_cut_warns_and_names_the_probe():
     geo = _straight()
-    with pytest.warns(DeprecationWarning, match=r"probe\(field, s, plane='normal'\).*0\.9\.16"):
+    with pytest.warns(DeprecationWarning, match=r"probe\(field, s, plane='normal'\).*0\.9\.14"):
         section_normal_at(geo, 2.0)
-    with pytest.warns(DeprecationWarning, match="0.9.16"):
+    with pytest.warns(DeprecationWarning, match="0.9.14"):
         geo.section_normal_at(2.0)

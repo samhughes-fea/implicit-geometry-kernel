@@ -170,7 +170,7 @@ def _outline_to_interpolated(uv: np.ndarray, x: np.ndarray, twist_sense: str):
     return chord, twist, pitch, (0.0, 0.0), (x, upper, lower)
 
 
-@deprecated(use="blade.probe(field, s, plane='normal'), which reads the blade field (decision 0041)", removed_in="0.9.16")
+@deprecated(use="blade.probe(field, s, plane='normal'), which reads the blade field (decision 0041)", removed_in="0.9.14")
 def section_normal_at(geo, z: float, *, axis: ReferenceAxis | None = None) -> NormalSectionCut:
     """The section of ``geo`` normal to its reference axis at ``z``, re-resolved from the builder (deprecated).
 

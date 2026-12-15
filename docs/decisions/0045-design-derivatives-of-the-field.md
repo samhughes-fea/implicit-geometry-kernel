@@ -1,7 +1,7 @@
 # 0045. Design derivatives are derivatives of the one blade field
 
-*Proposed 2026-12-12 (plan gap G13, row CR15). Implemented on the acceptance of the
-plan of 2026-12-12; the maintainer settles the decision.*
+*Accepted 2026-12-15 (plan gap G13, row CR15): proposed 2026-12-12 and accepted with the
+maintainer's plan of 2026-12-12, recorded in the 0.9.13 release.*
 
 **Decision.** The derivative of any geometric output with respect to a named blade
 parameter (`blade.available_parameters`) is taken from one object,

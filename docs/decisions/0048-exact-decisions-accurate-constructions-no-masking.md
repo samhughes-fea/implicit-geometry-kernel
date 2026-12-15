@@ -11,9 +11,12 @@ predicates), not exact arithmetic everywhere:
    orientation, segment crossing, side of a line, in-circle. A predicate's sign is
    right for every input of doubles, so the topology the kernel builds (cells,
    crossings, the Delaunay fill, element orientation) never depends on round-off.
-   Orientation uses GEOS's `GEOSOrientationIndex` (double-double arithmetic), the
-   same predicate GEOS uses for its own overlay and buffer; there is one
-   orientation predicate in the kernel. No decision compares a floating expression
+   Orientation is `geos.orientation`: the floating determinant is accepted when it
+   clears Shewchuk's error bound, and the rare call that does not is recomputed in
+   rational arithmetic, which is exact for every finite double. It is the one
+   orientation predicate in the kernel. GEOS's own `GEOSOrientationIndex`
+   (double-double) was considered and not bound: it is robust but not exact for
+   every input, and a ctypes call per test costs more than the filter. No decision compares a floating expression
    with `== 0.0`.
 2. **Accurate constructions with a stated error.** Computed points, curves and
    integrals are floating-point constructions. Each one's error order is stated in

@@ -5,7 +5,7 @@
 
 Blades and wings: airfoils, spanwise stations, lofting and cut sections.
 
-58 modules, 16,252 lines, 403 public names. ↑ [Module map](../D11_module_map.md)
+58 modules, 16,349 lines, 403 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.blade`
 
@@ -38,7 +38,7 @@ Airfoils: chord-normalised upper and lower surfaces. Module, 382 lines, [source]
 
 ## `implicit_geometry_kernel.blade.cad`
 
-Optional STEP export of mid-surface patches (extra `[cad]`, cadquery). Module, 49 lines, [source](../../../src/implicit_geometry_kernel/blade/cad.py).
+Optional STEP export of mid-surface patches (extra `[cad]`, cadquery). Module, 56 lines, [source](../../../src/implicit_geometry_kernel/blade/cad.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -64,7 +64,7 @@ Blade concepts: catalogue token plus spanwise scheme, and web anchoring. Package
 
 ## `implicit_geometry_kernel.blade.concepts.planform`
 
-Planform CSV in and a windIO document out so a geometry round-trips. Module, 150 lines, [source](../../../src/implicit_geometry_kernel/blade/concepts/planform.py).
+Planform CSV in and a windIO document out so a geometry round-trips. Module, 157 lines, [source](../../../src/implicit_geometry_kernel/blade/concepts/planform.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -370,7 +370,7 @@ Sections cut normal to the curved reference axis (decision 0024, R8.28). Module,
 
 ## `implicit_geometry_kernel.blade.oml`
 
-OML and mid-surface triangle/OBJ writers for `BladeGeometry`. Module, 76 lines, [source](../../../src/implicit_geometry_kernel/blade/oml.py).
+OML and mid-surface triangle/OBJ writers for `BladeGeometry`. Module, 85 lines, [source](../../../src/implicit_geometry_kernel/blade/oml.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -427,7 +427,7 @@ Smooth partition patches x(t, z) with analytic derivatives and curvature (decisi
 
 ## `implicit_geometry_kernel.blade.probe`
 
-A section is a probe of the blade field; it returns a section jet (decision 0041). Module, 725 lines, [source](../../../src/implicit_geometry_kernel/blade/probe.py).
+A section is a probe of the blade field; it returns a section jet (decision 0041). Module, 764 lines, [source](../../../src/implicit_geometry_kernel/blade/probe.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -554,7 +554,7 @@ The shell skeleton: tagged curves where partitions and members meet (decision 00
 
 ## `implicit_geometry_kernel.blade.solid_regions`
 
-The exact solid regions of a section cut, keyed by shell-graph partition (decision 0032, 0040). Module, 161 lines, [source](../../../src/implicit_geometry_kernel/blade/solid_regions.py).
+The exact solid regions of a section cut, keyed by shell-graph partition (decision 0032, 0040). Module, 196 lines, [source](../../../src/implicit_geometry_kernel/blade/solid_regions.py).
 
 | Name | Kind | Summary |
 |---|---|---|

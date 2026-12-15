@@ -5,7 +5,7 @@
 
 One structural cross-section built from an aerofoil, a layout and wall gauges.
 
-80 modules, 14,128 lines, 372 public names. ↑ [Module map](../D11_module_map.md)
+80 modules, 14,238 lines, 373 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.section`
 
@@ -514,7 +514,7 @@ Midline-facing offset-ring helpers (sibling `offset_math`). Module, 17 lines, [s
 
 ## `implicit_geometry_kernel.section.midlines.ring_geometry`
 
-Closed-ring and open-polyline geometry helpers for shell strip topology. Module, 380 lines, [source](../../../src/implicit_geometry_kernel/section/midlines/ring_geometry.py).
+Closed-ring and open-polyline geometry helpers for shell strip topology. Module, 407 lines, [source](../../../src/implicit_geometry_kernel/section/midlines/ring_geometry.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -531,11 +531,12 @@ Closed-ring and open-polyline geometry helpers for shell strip topology. Module,
 | `intersect_web_axis_open_polyline_2d` | function | Interior hits of the web axis (`web[0]→web[-1]`) against an open polyline. |
 | `open_polyline_min_segment_length` | function | Shortest segment of an open polyline; infinite with fewer than two points. |
 | `point_to_open_polyline_nearest` | function | Nearest distance and point from 2-D point `p` to open polyline `w`. |
+| `points_to_open_polyline_distances` | function | Nearest distance from each 2-D point to open polyline `w`, in one vectorised pass. |
 | `normal_2d_ccw` | function | Unit normal: 90° CCW rotation of a 2-D tangent (same convention as MITC4 assembly). |
 
 ## `implicit_geometry_kernel.section.midlines.skin_split`
 
-Split outer skin midlines into hierarchical suction/pressure × LE/bay/TE arcs. Module, 353 lines, [source](../../../src/implicit_geometry_kernel/section/midlines/skin_split.py).
+Split outer skin midlines into hierarchical suction/pressure × LE/bay/TE arcs. Module, 354 lines, [source](../../../src/implicit_geometry_kernel/section/midlines/skin_split.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -566,7 +567,7 @@ Thin adapter: section SDF components → shared 2-D quadtree area mesh. Module, 
 
 ## `implicit_geometry_kernel.section.properties.backend`
 
-Property backend configuration for section_geometry. Module, 93 lines, [source](../../../src/implicit_geometry_kernel/section/properties/backend.py).
+Property backend configuration for section_geometry. Module, 110 lines, [source](../../../src/implicit_geometry_kernel/section/properties/backend.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -584,7 +585,7 @@ Section property backend wiring for SectionPropertiesReport. Module, 236 lines, 
 
 ## `implicit_geometry_kernel.section.properties.eval_cache`
 
-Station-local cache for grid-evaluated component SDF fields. Module, 109 lines, [source](../../../src/implicit_geometry_kernel/section/properties/eval_cache.py).
+Station-local cache for grid-evaluated component SDF fields. Module, 115 lines, [source](../../../src/implicit_geometry_kernel/section/properties/eval_cache.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -601,7 +602,7 @@ interface.export ================ Data export utilities for section geometry. Mo
 
 ## `implicit_geometry_kernel.section.properties.export_section_json`
 
-Full section JSON export (properties, boundaries, optional medial axes). Module, 297 lines, [source](../../../src/implicit_geometry_kernel/section/properties/export_section_json.py).
+Full section JSON export (properties, boundaries, optional medial axes). Module, 301 lines, [source](../../../src/implicit_geometry_kernel/section/properties/export_section_json.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -703,7 +704,7 @@ Section input types and the geometry worker (validation, resolve, build). Packag
 
 ## `implicit_geometry_kernel.section.spec.build`
 
-Geometry worker entry: assemble a section and emit gated carriers. Module, 238 lines, [source](../../../src/implicit_geometry_kernel/section/spec/build.py).
+Geometry worker entry: assemble a section and emit gated carriers. Module, 261 lines, [source](../../../src/implicit_geometry_kernel/section/spec/build.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -723,7 +724,7 @@ Station layout resolution: drop webs that do not fit, then step the layout down.
 
 ## `implicit_geometry_kernel.section.spec.options`
 
-Computational choices for building a section. Module, 82 lines, [source](../../../src/implicit_geometry_kernel/section/spec/options.py).
+Computational choices for building a section. Module, 96 lines, [source](../../../src/implicit_geometry_kernel/section/spec/options.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -741,7 +742,7 @@ Prep helpers and sized-section assembly for the geometry worker. Module, 231 lin
 
 ## `implicit_geometry_kernel.section.spec.results`
 
-Section geometry worker result dataclasses. Module, 167 lines, [source](../../../src/implicit_geometry_kernel/section/spec/results.py).
+Section geometry worker result dataclasses. Module, 172 lines, [source](../../../src/implicit_geometry_kernel/section/spec/results.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -762,7 +763,7 @@ Geometry worker runner: layout resolution + section build. Module, 184 lines, [s
 
 ## `implicit_geometry_kernel.section.spec.runner_lifecycle`
 
-Execute / results lifecycle for SectionGeometry. Module, 136 lines, [source](../../../src/implicit_geometry_kernel/section/spec/runner_lifecycle.py).
+Execute / results lifecycle for SectionGeometry. Module, 149 lines, [source](../../../src/implicit_geometry_kernel/section/spec/runner_lifecycle.py).
 
 | Name | Kind | Summary |
 |---|---|---|

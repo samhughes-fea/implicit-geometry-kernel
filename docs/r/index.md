@@ -20,6 +20,7 @@ equations by number, for example (R1.4), rather than restating them.
 | R8 | [Spanwise members and the loft](R8_loft_members.md) | Written |
 | R9 | [Shell mesh generation](R9_shell_mesh.md) | Written |
 | R10 | [Feasibility, drops and failure modes](R10_feasibility.md) | Written |
+| R11 | [Blade field and section probe](R11_blade_field.md) | Written |
 
 Documents marked "current text" keep their present page until they are rewritten
 to the template below; zero-level extraction ([extract](../u/U7_packages/extract.md)) is
@@ -61,4 +62,5 @@ R7_section_properties/shoelace
 R8_loft_members
 R9_shell_mesh
 R10_feasibility
+R11_blade_field
 ```

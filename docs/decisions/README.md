@@ -52,3 +52,4 @@ new record that supersedes it; do not edit history.
 | [0044](0044-span-position-is-s.md) | past the door the span position is the axis arc length s; z is an input format | 2026-12-12 |
 | [0045](0045-design-derivatives-of-the-field.md) | design derivatives are derivatives of the one blade field | 2026-12-12 |
 | [0046](0046-ply-angle-reference-field.md) | ply angles are measured from one reference field, the projected axis tangent | 2026-12-12 |
+| [0047](0047-provenance-and-archive.md) | every result carries one provenance record (versions, git, dependencies, tolerances, environment, inputs digest, events), in every file format; results round-trip through one versioned archive | 2026-12-15 |

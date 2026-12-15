@@ -172,6 +172,7 @@ def fill_per_web_pads(
     _wrap_expr_cap,
     _label_str,
 ) -> tuple[Any | None, Any | None]:
+    """Build the spar-cap pads web by web (one pair per web anchor) and return the upper and lower cap expressions."""
     if N < 1:
         raise ValueError(f"per_web_pads cap placement requires at least one web (got N={N}).")
     _clamped_c = [

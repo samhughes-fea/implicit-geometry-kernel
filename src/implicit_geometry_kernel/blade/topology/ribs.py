@@ -262,6 +262,7 @@ def _station_side_fracs(graph: WallRegionGraph, cut, shell, z: float,
 
 
 def templates_along(geo, zs: Sequence[float], n_chord: int = 12) -> list[ShellTopologyTemplate]:
+    """The shell topology template of the cut nearest each ``z`` in ``zs`` (cuts that do not exist are skipped)."""
     graph = geo.region_graph
     cuts = [section_cut_near(geo, float(z)) for z in zs]
     flags = te_blunt_flags_for_cuts(cuts)

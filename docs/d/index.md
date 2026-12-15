@@ -18,6 +18,7 @@ and fix log, the feature development log and the tracker.
 | D8 | Internal reports | [Internal notes](../internal/README.md) |
 | D9 | Feature development log | [D9](D9_feature_log.md) |
 | D10 | Tracker | [D10](D10_tracker.md), written from GitHub Issues at each build |
+| D11 | Module map | [D11](D11_module_map.md): every module and public name, written from the source by `scripts/module_map.py` |
 
 ## Tracking
 
@@ -56,4 +57,5 @@ D7_bug_log/integration
 /internal/README
 D9_feature_log
 D10_tracker
+D11_module_map
 ```

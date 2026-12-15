@@ -44,6 +44,7 @@ def flapwise_strip_params(nx, ny, c_lo, c_hi) -> dict[str, Any]:
 
 @dataclass(frozen=True)
 class HalfPlaneClip:
+    """Clip to the half-plane ``nx x + ny y + d <= 0``."""
     nx: float
     ny: float
     d: float
@@ -51,12 +52,14 @@ class HalfPlaneClip:
 
 @dataclass(frozen=True)
 class ChordBand:
+    """Clip to the chordwise band ``x_start <= x <= x_end``."""
     x_start: float
     x_end: float
 
 
 @dataclass(frozen=True)
 class FlapwiseStrip:
+    """Clip to a strip between two lines of normal ``(nx, ny)``, or to one side of one line."""
     nx: float
     ny: float
     c_lo: float | None = None
@@ -66,6 +69,7 @@ class FlapwiseStrip:
 
 @dataclass(frozen=True)
 class CamberSide:
+    """Clip to the upper or lower side of the camber line."""
     surface: Literal["upper", "lower"]
 
 

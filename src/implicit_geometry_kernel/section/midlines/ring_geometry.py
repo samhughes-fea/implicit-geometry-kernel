@@ -23,6 +23,7 @@ def closed_ring_edge_data(
 
 
 def merge_sorted_s_values(values: list[float], tol_m: float) -> list[float]:
+    """Sorted arc positions with any closer than ``tol_m`` to the previous kept one dropped."""
     if not values:
         return []
     vals = sorted(float(v) for v in values)
@@ -90,6 +91,7 @@ def yz_at_s_on_closed_ring(
     edge_start: NDArray[np.float64],
     L: float,
 ) -> NDArray[np.float64]:
+    """The point at arc length ``s`` (taken modulo the perimeter ``L``) on a closed ring."""
     if L <= 1e-15:
         return verts[0].astype(float).copy()
     s_mod = float(s % L)
@@ -325,6 +327,7 @@ def intersect_web_axis_open_polyline_2d(
 
 
 def open_polyline_min_segment_length(pts: NDArray[np.float64]) -> float:
+    """Shortest segment of an open polyline; infinite with fewer than two points."""
     if pts.shape[0] < 2:
         return float("inf")
     return float(np.min(np.linalg.norm(np.diff(pts, axis=0), axis=1)))

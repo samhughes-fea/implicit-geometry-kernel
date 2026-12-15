@@ -1,7 +1,4 @@
-"""
-visualisation.plot
-==================
-Matplotlib-based visualisation helpers for section geometry.
+"""Matplotlib section plots in one import: SDF fields, filled sections, quadtree and hybrid panels.
 
 Thin re-export surface over :mod:`plot_sdf`, :mod:`plot_section`, and
 :mod:`figure_io`. Medial-axis / gradient plotters were removed from the

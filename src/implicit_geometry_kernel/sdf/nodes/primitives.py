@@ -32,7 +32,13 @@ class Expr(SDFNode):
     """Base class of the CSG shapes."""
 
     def bbox(self) -> Optional[BBox]:
-        """Conservative ``(x_min, x_max, y_min, y_max)`` of the region, or ``None``."""
+        """Conservative ``(x_min, x_max, y_min, y_max)`` of the region, or ``None``.
+
+        Returns
+        -------
+        tuple of float or None
+            The box, or ``None`` when the region is unbounded or unknown.
+        """
         from implicit_geometry_kernel.sdf.nodes.bbox import expr_bbox
 
         return expr_bbox(self)

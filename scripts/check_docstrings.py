@@ -110,7 +110,8 @@ def problems() -> list[str]:
                 found += _check(label, obj, obj.__doc__, True)
                 continue
             init = obj.__dict__.get("__init__")
-            if init is not None and "__dataclass_fields__" not in obj.__dict__:
+            protocol = getattr(obj, "_is_protocol", False)
+            if init is not None and "__dataclass_fields__" not in obj.__dict__ and not protocol:
                 found += _check(label, init, obj.__doc__, False)
             for method_name, method in vars(obj).items():
                 if not method_name.startswith("_") and inspect.isfunction(method):

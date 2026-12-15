@@ -204,7 +204,18 @@ class AirfoilSDF:
         return self._verts[self._le_idx:]
 
     def camber_line(self, n_points=100):
-        """Estimate the camber line as the midpoint between upper/lower surfaces."""
+        """Estimate the camber line as the midpoint between upper/lower surfaces.
+
+        Parameters
+        ----------
+        n_points : int, optional
+            Chordwise samples (default 100).
+
+        Returns
+        -------
+        tuple of numpy.ndarray
+            ``(x, value)`` over the chord range both surfaces cover.
+        """
         upper = self.upper_surface()
         lower = self.lower_surface()
         upper = upper[np.argsort(upper[:, 0])]
@@ -217,7 +228,18 @@ class AirfoilSDF:
         return xc, 0.5 * (yu + yl)
 
     def thickness_distribution(self, n_points=100):
-        """Chord-normal thickness as a function of chordwise position."""
+        """Chord-normal thickness as a function of chordwise position.
+
+        Parameters
+        ----------
+        n_points : int, optional
+            Chordwise samples (default 100).
+
+        Returns
+        -------
+        tuple of numpy.ndarray
+            ``(x, value)`` over the chord range both surfaces cover.
+        """
         upper = self.upper_surface()
         lower = self.lower_surface()
         upper = upper[np.argsort(upper[:, 0])]
@@ -236,15 +258,48 @@ class AirfoilSDF:
         return AirfoilSDF(verts, chord=1.0)
 
     def scale(self, new_chord):
-        """Return a new AirfoilSDF scaled to a different chord length."""
+        """Return a new AirfoilSDF scaled to a different chord length.
+
+        Parameters
+        ----------
+        new_chord : float
+            Chord length of the copy.
+
+        Returns
+        -------
+        AirfoilSDF
+            The scaled copy.
+        """
         return AirfoilSDF(self._verts * (new_chord / self.chord), chord=new_chord)
 
     def translate(self, dx, dy):
-        """Return a translated copy."""
+        """Return a translated copy.
+
+        Parameters
+        ----------
+        dx, dy : float
+            Translation.
+
+        Returns
+        -------
+        AirfoilSDF
+            The translated copy.
+        """
         return AirfoilSDF(self._verts + np.array([dx, dy]), chord=self.chord)
 
     def rotate(self, angle):
-        """Return a new AirfoilSDF with vertices rotated CCW by angle radians about the origin."""
+        """Return a new AirfoilSDF with vertices rotated CCW by angle radians about the origin.
+
+        Parameters
+        ----------
+        angle : float
+            Angle in radians, counter-clockwise.
+
+        Returns
+        -------
+        AirfoilSDF
+            The rotated copy.
+        """
         c = np.cos(float(angle))
         s = np.sin(float(angle))
         v = self._verts

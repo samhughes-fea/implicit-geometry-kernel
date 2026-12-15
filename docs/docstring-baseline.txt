@@ -156,61 +156,6 @@ implicit_geometry_kernel.mesh.quality.metrics.mesh_quality: Parameters missing n
 implicit_geometry_kernel.mesh.quality.metrics.mesh_quality: no Returns section
 implicit_geometry_kernel.mesh.shell.types.ShellMesh.station_nodes: Parameters missing index, tol
 implicit_geometry_kernel.mesh.shell.types.ShellMesh.station_nodes: no Returns section
-implicit_geometry_kernel.sdf.SDFCallable: Parameters missing args, kwargs
-implicit_geometry_kernel.sdf.nodes.base.FeatureTable.add: Parameters missing name, kind, priority
-implicit_geometry_kernel.sdf.nodes.base.FeatureTable.add: no Returns section
-implicit_geometry_kernel.sdf.nodes.base.FeatureTable.by_name: Parameters missing name
-implicit_geometry_kernel.sdf.nodes.base.FeatureTable.by_name: no Returns section
-implicit_geometry_kernel.sdf.nodes.base.SDFNode.as_xy: Parameters missing z
-implicit_geometry_kernel.sdf.nodes.base.SDFNode.children: no Returns section
-implicit_geometry_kernel.sdf.nodes.base.SDFNode.evaluate: Parameters missing points, cache
-implicit_geometry_kernel.sdf.nodes.base.SDFNode.evaluate: no Returns section
-implicit_geometry_kernel.sdf.nodes.base.SDFNode.evaluate_plane: Parameters missing xy, z
-implicit_geometry_kernel.sdf.nodes.base.SDFNode.evaluate_plane: no Returns section
-implicit_geometry_kernel.sdf.nodes.lofted.LoftedPolygonSDF.accel_at: Parameters missing z
-implicit_geometry_kernel.sdf.nodes.lofted.LoftedPolygonSDF.accel_at: no Returns section
-implicit_geometry_kernel.sdf.nodes.lofted.LoftedPolygonSDF.polygon_at: Parameters missing z
-implicit_geometry_kernel.sdf.nodes.lofted.LoftedPolygonSDF.polygon_at: no Returns section
-implicit_geometry_kernel.sdf.nodes.lofted.LoftedPolygonSDF: Parameters missing provider, meta, cache_size, accelerate
-implicit_geometry_kernel.sdf.nodes.primitives.Expr.bbox: no Returns section
-implicit_geometry_kernel.sdf.nodes.tagged.PriorityUnionNode.children: no Returns section
-implicit_geometry_kernel.sdf.nodes.tagged.PriorityUnionNode: Parameters missing nodes, priorities
-implicit_geometry_kernel.sdf.nodes.tagged.TagNode.children: no Returns section
-implicit_geometry_kernel.sdf.nodes.tagged.TagNode: Parameters missing node, meta
-implicit_geometry_kernel.sdf.shapes.airfoil.AirfoilSDF.camber_line: Parameters missing n_points
-implicit_geometry_kernel.sdf.shapes.airfoil.AirfoilSDF.rotate: Parameters missing angle
-implicit_geometry_kernel.sdf.shapes.airfoil.AirfoilSDF.scale: Parameters missing new_chord
-implicit_geometry_kernel.sdf.shapes.airfoil.AirfoilSDF.thickness_distribution: Parameters missing n_points
-implicit_geometry_kernel.sdf.shapes.airfoil.AirfoilSDF.translate: Parameters missing dx, dy
-implicit_geometry_kernel.sdf.shapes.smooth_curve.SmoothCurve.at_fraction: Parameters missing u
-implicit_geometry_kernel.sdf.shapes.smooth_curve.SmoothCurve.at_fraction: no Returns section
-implicit_geometry_kernel.sdf.shapes.smooth_curve.SmoothCurve.closest: Parameters missing point, s0, tol, max_iter
-implicit_geometry_kernel.sdf.shapes.smooth_curve.SmoothCurve.closest: no Returns section
-implicit_geometry_kernel.sdf.shapes.smooth_curve.SmoothCurve.curvature: Parameters missing s
-implicit_geometry_kernel.sdf.shapes.smooth_curve.SmoothCurve.derivative: Parameters missing s, order
-implicit_geometry_kernel.sdf.shapes.smooth_curve.SmoothCurve.derivative: no Returns section
-implicit_geometry_kernel.sdf.shapes.smooth_curve.SmoothCurve.distance: Parameters missing point, s0
-implicit_geometry_kernel.sdf.shapes.smooth_curve.SmoothCurve.distance: no Returns section
-implicit_geometry_kernel.sdf.shapes.smooth_curve.SmoothCurve.distances: Parameters missing points
-implicit_geometry_kernel.sdf.shapes.smooth_curve.SmoothCurve.distances: no Returns section
-implicit_geometry_kernel.sdf.shapes.smooth_curve.SmoothCurve.field: no Returns section
-implicit_geometry_kernel.sdf.shapes.smooth_curve.SmoothCurve.normal: Parameters missing s
-implicit_geometry_kernel.sdf.shapes.smooth_curve.SmoothCurve.normal: no Returns section
-implicit_geometry_kernel.sdf.shapes.smooth_curve.SmoothCurve.sample: Parameters missing n
-implicit_geometry_kernel.sdf.shapes.smooth_curve.SmoothCurve.sample: no Returns section
-implicit_geometry_kernel.sdf.shapes.smooth_curve.SmoothCurve.sampling: Parameters missing rtol, atol, window
-implicit_geometry_kernel.sdf.shapes.smooth_curve.SmoothCurve.sampling: no Returns section
-implicit_geometry_kernel.sdf.shapes.smooth_curve.SmoothCurve.segments: no Returns section
-implicit_geometry_kernel.sdf.shapes.smooth_curve.SmoothCurve.tangent: Parameters missing s
-implicit_geometry_kernel.sdf.shapes.smooth_curve.SmoothCurve.tangent: no Returns section
-implicit_geometry_kernel.sdf.solve.GeometrySolver.gradient: Parameters missing field, pts, plane
-implicit_geometry_kernel.sdf.solve.GeometrySolver.gradient: no Returns section
-implicit_geometry_kernel.sdf.solve.GeometrySolver.intersect: Parameters missing a, b, pts
-implicit_geometry_kernel.sdf.solve.GeometrySolver.intersect: no Returns section
-implicit_geometry_kernel.sdf.solve.GeometrySolver.project: Parameters missing field, pts, plane
-implicit_geometry_kernel.sdf.solve.GeometrySolver.project: no Returns section
-implicit_geometry_kernel.sdf.solve.GeometrySolver.zero_along: Parameters missing field, pts, dirs, slope
-implicit_geometry_kernel.sdf.solve.GeometrySolver.zero_along: no Returns section
 implicit_geometry_kernel.section.layout.section_layout.SectionLayout.to_system_layout_spec: no Returns section
 implicit_geometry_kernel.section.spec.runner.SectionGeometry.resolve: no Returns section
 implicit_geometry_kernel.section.spec.runner.SectionGeometry: Parameters missing resolution

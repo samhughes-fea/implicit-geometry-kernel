@@ -316,6 +316,11 @@ class SmoothCurve:
         On ``[s0, s1]`` with ``a = (s1 - s)/h``, ``b = 1 - a``, ``h = s1 - s0``
         the curve is ``a y0 + b y1 + ((a^3 - a) m0 + (b^3 - b) m1) h^2 / 6``,
         a cubic, so polynomial integrals along it are exact by Gauss rules.
+
+        Returns
+        -------
+        dict
+            Arrays keyed ``s0``, ``s1``, ``y0``, ``y1``, ``m0``, ``m1``.
         """
         out: dict[str, list[np.ndarray]] = {k: [] for k in ("s0", "s1", "y0", "y1", "m0", "m1")}
         for pc in self._pieces:
@@ -361,7 +366,18 @@ class SmoothCurve:
         return self._map(s, lambda v: self._d(v, 0))
 
     def at_fraction(self, u) -> np.ndarray:
-        """Point(s) at fraction ``u`` of the length (the polyline's normalised arc length)."""
+        """Point(s) at fraction ``u`` of the length (the polyline's normalised arc length).
+
+        Parameters
+        ----------
+        u : float or array_like
+            Fractions in ``[0, 1]``.
+
+        Returns
+        -------
+        numpy.ndarray
+            ``(2,)``, or ``(n, 2)`` for an array.
+        """
         return self(np.asarray(u, float) * self.length)
 
     def _d(self, s: float, order: int) -> np.ndarray:
@@ -369,7 +385,20 @@ class SmoothCurve:
         return pc.eval(sq, order, extend=self.extend)
 
     def derivative(self, s, order: int = 1) -> np.ndarray:
-        """``d^order x / ds^order`` at ``s`` (``order`` 0, 1 or 2): ``(2,)`` or ``(n, 2)``."""
+        """``d^order x / ds^order`` at ``s`` (``order`` 0, 1 or 2): ``(2,)`` or ``(n, 2)``.
+
+        Parameters
+        ----------
+        s : float or array_like
+            Chord-length parameter in metres.
+        order : int, optional
+            0, 1 or 2 (default 1).
+
+        Returns
+        -------
+        numpy.ndarray
+            ``(2,)``, or ``(n, 2)`` for an array of ``s``.
+        """
         return self._map(s, lambda v: self._d(v, order))
 
     def _tangent(self, s: float) -> np.ndarray:
@@ -377,7 +406,18 @@ class SmoothCurve:
         return d / np.linalg.norm(d)
 
     def tangent(self, s) -> np.ndarray:
-        """Unit tangent at ``s``: ``(2,)`` or ``(n, 2)``."""
+        """Unit tangent at ``s``: ``(2,)`` or ``(n, 2)``.
+
+        Parameters
+        ----------
+        s : float or array_like
+            Chord-length parameter in metres.
+
+        Returns
+        -------
+        numpy.ndarray
+            ``(2,)``, or ``(n, 2)`` for an array of ``s``.
+        """
         return self._map(s, self._tangent)
 
     def _normal(self, s: float) -> np.ndarray:
@@ -385,7 +425,18 @@ class SmoothCurve:
         return self.orientation * np.array([t[1], -t[0]])
 
     def normal(self, s) -> np.ndarray:
-        """Unit normal ``(t_y, -t_x)`` at ``s``, reversed on a clockwise closed curve (so it points out)."""
+        """Unit normal ``(t_y, -t_x)`` at ``s``, reversed on a clockwise closed curve (so it points out).
+
+        Parameters
+        ----------
+        s : float or array_like
+            Chord-length parameter in metres.
+
+        Returns
+        -------
+        numpy.ndarray
+            ``(2,)``, or ``(n, 2)`` for an array of ``s``.
+        """
         return self._map(s, self._normal)
 
     def _curvature(self, s: float) -> float:
@@ -397,7 +448,18 @@ class SmoothCurve:
         return float(d2 @ n) / speed**2
 
     def curvature(self, s):
-        """Signed curvature at ``s`` (1/m), positive when bending towards the normal; a float or ``(n,)``."""
+        """Signed curvature at ``s`` (1/m), positive when bending towards the normal; a float or ``(n,)``.
+
+        Parameters
+        ----------
+        s : float or array_like
+            Chord-length parameter in metres.
+
+        Returns
+        -------
+        float or numpy.ndarray
+            Curvature in 1/m.
+        """
         return self._map(s, self._curvature)
 
     # -- closest point and distance ----------------------------------------
@@ -434,6 +496,23 @@ class SmoothCurve:
         Where Newton stops at a corner, the piece on the corner's other side is
         tried too and the nearer foot kept. On a closed curve ``s`` is in
         ``[0, length)``.
+
+        Parameters
+        ----------
+        point : array_like
+            Point; its first two coordinates are used.
+        s0 : float, optional
+            Start parameter; default the nearest dense sample.
+        tol : float, optional
+            Newton step, as a fraction of the curve length, at which it stops (default
+            1e-13).
+        max_iter : int, optional
+            Iteration limit per piece (default 40).
+
+        Returns
+        -------
+        float
+            The parameter ``s`` of the foot.
         """
         p = np.asarray(point, float)[:2]
         if s0 is None:
@@ -466,6 +545,19 @@ class SmoothCurve:
         Positive on the normal's side (outside a closed curve). Where the foot
         is an end or a corner the point is not normal to, the distance is to
         that point, signed by the side the point is on.
+
+        Parameters
+        ----------
+        point : array_like
+            Point; its first two coordinates are used.
+        s0 : float, optional
+            Start parameter for :meth:`closest`.
+
+        Returns
+        -------
+        CurveDistance
+            Distance, gradient, Hessian, foot parameter and point, curvature at the
+            foot.
         """
         p = np.asarray(point, float)[:2]
         s = self.closest(p, s0=s0)
@@ -486,13 +578,30 @@ class SmoothCurve:
         return CurveDistance(phi, n, distance_hessian(n, [k], [tan], phi), float(s), foot, k)
 
     def distances(self, points) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-        """:meth:`distance` at each of ``(n, 2)`` points: ``phi (n,)``, ``gradient (n, 2)``, ``hessian (n, 2, 2)``."""
+        """:meth:`distance` at each of ``(n, 2)`` points: ``phi (n,)``, ``gradient (n, 2)``, ``hessian (n, 2, 2)``.
+
+        Parameters
+        ----------
+        points : array_like
+            Points, shape ``(n, 2)``.
+
+        Returns
+        -------
+        tuple of numpy.ndarray
+            ``(phi, gradient, hessian)``.
+        """
         ds = [self.distance(p) for p in np.asarray(points, float).reshape(-1, np.shape(points)[-1])]
         return (np.array([d.phi for d in ds]), np.array([d.gradient for d in ds]).reshape(-1, 2),
                 np.array([d.hessian for d in ds]).reshape(-1, 2, 2))
 
     def field(self) -> Callable[[np.ndarray], tuple[float, np.ndarray]]:
-        """``p -> (phi, gradient)``, for :func:`~implicit_geometry_kernel.sdf.solve.intersect_fields`."""
+        """``p -> (phi, gradient)``, for :func:`~implicit_geometry_kernel.sdf.solve.intersect_fields`.
+
+        Returns
+        -------
+        collections.abc.Callable
+            ``p -> (phi, gradient)``.
+        """
         def _f(p: np.ndarray) -> tuple[float, np.ndarray]:
             d = self.distance(p)
             return d.phi, d.gradient
@@ -509,6 +618,21 @@ class SmoothCurve:
         points. End knots of an open piece have nothing to predict them and
         score zero. The tolerance is ``atol + rtol * extent``, with ``extent``
         the larger of the curve's x and y ranges.
+
+        Parameters
+        ----------
+        rtol : float, optional
+            Tolerance as a fraction of the curve's extent (default 1e-3).
+        atol : float, optional
+            Absolute tolerance in metres (default 0).
+        window : int, optional
+            Neighbours on each side used to predict a dropped knot (default 8, at least
+            2).
+
+        Returns
+        -------
+        CurveSampling
+            Knot parameters, errors and the tolerance.
         """
         extent = float(max(np.ptp(self.vertices[:, 0]), np.ptp(self.vertices[:, 1]), 1e-12))
         tol = float(atol) + float(rtol) * extent
@@ -539,7 +663,18 @@ class SmoothCurve:
         return CurveSampling(np.asarray(ss), np.asarray(errs), tol)
 
     def sample(self, n: int = 200) -> np.ndarray:
-        """``(n, 2)`` points evenly spaced in ``s`` (closed curves do not repeat the first)."""
+        """``(n, 2)`` points evenly spaced in ``s`` (closed curves do not repeat the first).
+
+        Parameters
+        ----------
+        n : int, optional
+            Number of points (default 200).
+
+        Returns
+        -------
+        numpy.ndarray
+            Points, shape ``(n, 2)``.
+        """
         s = np.linspace(0.0, self.length, int(n), endpoint=not self.closed)
         return self(s)
 

@@ -5,7 +5,7 @@
 
 One structural cross-section built from an aerofoil, a layout and wall gauges.
 
-80 modules, 14,128 lines, 372 public names. ↑ [Module map](../D11_module_map.md)
+80 modules, 14,156 lines, 373 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.section`
 
@@ -514,7 +514,7 @@ Midline-facing offset-ring helpers (sibling `offset_math`). Module, 17 lines, [s
 
 ## `implicit_geometry_kernel.section.midlines.ring_geometry`
 
-Closed-ring and open-polyline geometry helpers for shell strip topology. Module, 380 lines, [source](../../../src/implicit_geometry_kernel/section/midlines/ring_geometry.py).
+Closed-ring and open-polyline geometry helpers for shell strip topology. Module, 407 lines, [source](../../../src/implicit_geometry_kernel/section/midlines/ring_geometry.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -531,11 +531,12 @@ Closed-ring and open-polyline geometry helpers for shell strip topology. Module,
 | `intersect_web_axis_open_polyline_2d` | function | Interior hits of the web axis (`web[0]→web[-1]`) against an open polyline. |
 | `open_polyline_min_segment_length` | function | Shortest segment of an open polyline; infinite with fewer than two points. |
 | `point_to_open_polyline_nearest` | function | Nearest distance and point from 2-D point `p` to open polyline `w`. |
+| `points_to_open_polyline_distances` | function | Nearest distance from each 2-D point to open polyline `w`, in one vectorised pass. |
 | `normal_2d_ccw` | function | Unit normal: 90° CCW rotation of a 2-D tangent (same convention as MITC4 assembly). |
 
 ## `implicit_geometry_kernel.section.midlines.skin_split`
 
-Split outer skin midlines into hierarchical suction/pressure × LE/bay/TE arcs. Module, 353 lines, [source](../../../src/implicit_geometry_kernel/section/midlines/skin_split.py).
+Split outer skin midlines into hierarchical suction/pressure × LE/bay/TE arcs. Module, 354 lines, [source](../../../src/implicit_geometry_kernel/section/midlines/skin_split.py).
 
 | Name | Kind | Summary |
 |---|---|---|

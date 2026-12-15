@@ -40,7 +40,11 @@ def write_tri_mesh(path, verts: np.ndarray, faces: list, solid_name: str = "oml"
 
 
 def write_oml(geo, path, n_span: int = 41, n_chord: int = 81) -> str:
-    """Watertight OML as STL or OBJ from a quad grid of span rings."""
+    """Watertight OML as STL or OBJ from a quad grid of span rings.
+
+    A :class:`~implicit_geometry_kernel.provenance.Provenance` goes to
+    ``<stem>.provenance.json`` beside the file (decision 0047).
+    """
     path = Path(path)
     zs = np.linspace(geo.stations[0].z, geo.stations[-1].z, int(n_span))
     rings = []
@@ -71,6 +75,11 @@ def write_oml(geo, path, n_span: int = 41, n_chord: int = 81) -> str:
             else:
                 faces.append((h, base + (j + 1) % nc, base + j))
     write_tri_mesh(path, verts, faces, solid_name="oml")
+    from implicit_geometry_kernel.provenance import collect_provenance, write_sidecar
+
+    write_sidecar(path, collect_provenance("oml", details={"format": path.suffix.lower().lstrip("."),
+                                                           "n_span": int(n_span), "n_chord": int(n_chord),
+                                                           "stations": [float(s.z) for s in geo.stations]}))
     return str(path)
 
 

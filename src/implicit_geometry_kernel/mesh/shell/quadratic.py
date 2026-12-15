@@ -201,16 +201,21 @@ class QuadraticShellMesh:
         h.update(np.asarray(self.mid_edge, dtype="<i8").tobytes())
         return h.hexdigest()
 
+    def provenance_record(self):
+        """The linear mesh's :meth:`~ShellMesh.provenance_record` with ``order = 2`` and this mesh's counts and digest in ``details``."""
+        record = self.linear.provenance_record()
+        return record.with_details(
+            order=2,
+            linear_digest=record.details["digest"],
+            digest=self.digest(),
+            n_nodes=int(len(self.nodes)),
+            mid_methods={m: int(sum(1 for v in self.mid_method if v == m)) for m in MID_METHODS},
+        )
+
     def provenance(self) -> dict:
         """The linear mesh's :meth:`~ShellMesh.provenance` with ``order = 2`` and this mesh's counts and digest."""
-        out = dict(self.linear.provenance())
-        out.update({
-            "order": 2,
-            "linear_digest": out["digest"],
-            "digest": self.digest(),
-            "n_nodes": int(len(self.nodes)),
-            "mid_methods": {m: int(sum(1 for v in self.mid_method if v == m)) for m in MID_METHODS},
-        })
+        out = self.provenance_record().to_dict()
+        out.update(out["details"])
         return out
 
 

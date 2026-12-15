@@ -352,6 +352,32 @@ def point_to_open_polyline_nearest(
     return float(d[j]), np.asarray(c[j], dtype=float).reshape(2)
 
 
+def points_to_open_polyline_distances(
+    points: NDArray[np.float64], w: NDArray[np.float64], *, chunk: int = 256
+) -> NDArray[np.float64]:
+    """Nearest distance from each 2-D point to open polyline ``w``, in one vectorised pass.
+
+    Same arithmetic as :func:`point_to_open_polyline_nearest` applied point by
+    point (bit-identical results), broadcast over ``chunk`` points at a time.
+    Returns an array of shape ``(n,)``; ``inf`` everywhere when ``w`` has fewer
+    than two points.
+    """
+    q = np.asarray(points, dtype=float).reshape(-1, 2)
+    pts = np.asarray(w, dtype=float)
+    if pts.shape[0] < 2:
+        return np.full(q.shape[0], np.inf)
+    a = pts[:-1]
+    ab = pts[1:] - a
+    l2 = np.sum(ab * ab, axis=1) + 1e-30
+    out = np.empty(q.shape[0], dtype=float)
+    for k in range(0, q.shape[0], chunk):
+        qk = q[k : k + chunk, None, :]
+        t = np.clip(np.sum((qk - a) * ab, axis=2) / l2, 0.0, 1.0)
+        c = a + t[:, :, None] * ab
+        out[k : k + chunk] = np.min(np.linalg.norm(qk - c, axis=2), axis=1)
+    return out
+
+
 def normal_2d_ccw(t: NDArray[np.float64]) -> NDArray[np.float64]:
     """Unit normal: 90° CCW rotation of a 2-D tangent (same convention as MITC4 assembly)."""
     tx, ty = float(t[0]), float(t[1])
@@ -376,5 +402,6 @@ __all__ = [
     "intersect_web_axis_open_polyline_2d",
     "open_polyline_min_segment_length",
     "point_to_open_polyline_nearest",
+    "points_to_open_polyline_distances",
     "normal_2d_ccw",
 ]

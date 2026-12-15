@@ -14,6 +14,11 @@ its source, examples and tests. The theory each one implements is in the
 | [frames](U7_packages/frames.md) | The section frames and every transform between them |
 | [extract](U7_packages/extract.md) | In-plane polylines extracted from a section |
 | [catalogue](U7_packages/catalogue.md) | Layout tokens, the frozen layout spec and the web-count cascade |
+| [mesh](U7_packages/mesh.md) | The blade's conforming shell mesh: build, curve, layer, probe, check and export it |
+| [contract](U7_packages/contract.md) | The records a section hands downstream, and the shared error type |
+| [plotting](U7_packages/plotting.md) | Matplotlib figures of sections, fields and blades (extra `[plots]`) |
+| [geos](U7_packages/geos.md) | The internal GEOS gateway behind polygon offset, overlay and validity |
+| [utilities](U7_packages/utilities.md) | Tolerances, profiling and the deprecation helpers |
 
 ```{toctree}
 :hidden:
@@ -26,4 +31,9 @@ U7_packages/integration
 U7_packages/frames
 U7_packages/extract
 U7_packages/catalogue
+U7_packages/mesh
+U7_packages/contract
+U7_packages/plotting
+U7_packages/geos
+U7_packages/utilities
 ```

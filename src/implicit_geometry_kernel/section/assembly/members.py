@@ -70,6 +70,7 @@ def wall_type_for_label(label: Any) -> type[WallTypeMixin] | None:
 
 
 def wall_cell_face(label: Any) -> str | None:
+    """The cell-face kind of the wall a label belongs to, or ``None`` when it is not a wall."""
     wt = wall_type_for_label(label)
     return None if wt is None else wt.cell_face_kind
 

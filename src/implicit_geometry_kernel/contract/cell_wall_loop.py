@@ -1,8 +1,6 @@
-"""
-CellWallLoop
-============
-FE-agnostic DTO for one void-cell **wall mid-surface** circuit (skin arc + web
-closures) produced by ``section_geometry``.
+"""One closed cell's wall mid-surface circuit (skin arcs and web closures), solver-agnostic.
+
+The section builder fills it.
 
 This is constructive geometry only — not an SDF medial axis of the cavity, not
 a sandwich-core bay clip, and not a thin-wall shear graph.

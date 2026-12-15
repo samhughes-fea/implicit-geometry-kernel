@@ -34,6 +34,7 @@ def _pack_xy(xy: np.ndarray) -> bytes:
 
 
 def dumps(geom) -> bytes:
+    """Little-endian ISO WKB of a kernel geometry (point, line string, polygon or multipolygon)."""
     kind = getattr(geom, "geom_type", None)
     if kind == "Point":
         return bytes([NDR]) + struct.pack("<Idd", WKB_POINT, float(geom.x), float(geom.y))
@@ -136,6 +137,7 @@ def _read_one(r: _Reader):
 
 
 def loads(data: bytes):
+    """The kernel geometry of a WKB byte string; empty bytes give an empty polygon."""
     if not data:
         from implicit_geometry_kernel.geos.geom import Polygon
 

@@ -210,6 +210,7 @@ def buffer(
     join_style: int = GEOSBUF_JOIN_ROUND,
     mitre_limit: float = 5.0,
 ) -> bytes:
+    """WKB of the geometry ``wkb`` offset by ``distance`` (negative shrinks), with GEOS cap and join styles."""
     h = _handle()
     geom = _from_wkb(h, wkb)
     params = _GEOS_C.GEOSBufferParams_create_r(h)
@@ -243,10 +244,12 @@ def _binary(op_name: str, a: bytes, b: bytes) -> bytes:
 
 
 def intersection(a: bytes, b: bytes) -> bytes:
+    """WKB of the intersection of two WKB geometries."""
     return _binary("GEOSIntersection_r", a, b)
 
 
 def distance(a: bytes, b: bytes) -> float:
+    """Minimum distance between two WKB geometries."""
     h = _handle()
     ga = _from_wkb(h, a)
     gb = _from_wkb(h, b)
@@ -262,10 +265,12 @@ def distance(a: bytes, b: bytes) -> float:
 
 
 def difference(a: bytes, b: bytes) -> bytes:
+    """WKB of ``a`` minus ``b``."""
     return _binary("GEOSDifference_r", a, b)
 
 
 def unary_union(wkbs: bytes | list[bytes]) -> bytes:
+    """WKB of the union of one WKB geometry or a list of them."""
     h = _handle()
     if isinstance(wkbs, (bytes, bytearray)):
         geom = _from_wkb(h, bytes(wkbs))
@@ -294,6 +299,7 @@ def unary_union(wkbs: bytes | list[bytes]) -> bytes:
 
 
 def make_valid(wkb: bytes) -> bytes:
+    """WKB of a valid geometry covering the same points as ``wkb`` (GEOS ``MakeValid``)."""
     h = _handle()
     geom = _from_wkb(h, wkb)
     out = None
@@ -306,6 +312,7 @@ def make_valid(wkb: bytes) -> bytes:
 
 
 def is_valid(wkb: bytes) -> bool:
+    """Whether the WKB geometry is valid by the OGC rules."""
     h = _handle()
     geom = _from_wkb(h, wkb)
     try:
@@ -318,6 +325,7 @@ def is_valid(wkb: bytes) -> bool:
 
 
 def is_valid_reason(wkb: bytes) -> str:
+    """GEOS's reason a WKB geometry is invalid, or ``"Valid Geometry"``."""
     h = _handle()
     geom = _from_wkb(h, wkb)
     try:

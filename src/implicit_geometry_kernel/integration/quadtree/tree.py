@@ -25,6 +25,7 @@ _NAN4 = np.full(4, np.nan)
 
 @dataclass
 class QuadCell:
+    """One cell of the adaptive quadtree: its box, level, corner field values and children."""
     x_min: float
     x_max: float
     y_min: float
@@ -60,6 +61,7 @@ class QuadCell:
 
 @dataclass
 class QuadTreeMesh:
+    """The adaptive quadtree over a section: its spec, root cells and refinement counters."""
     spec: QuadtreeSpec
     roots: list[QuadCell]
     refine_stats: dict[str, int] = field(

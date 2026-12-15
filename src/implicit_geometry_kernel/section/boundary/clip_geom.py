@@ -61,6 +61,7 @@ def half_plane_clip(geom, *, surface: str):
 
 
 def chordwise_box(geom, x_start: float, x_end: float) -> Polygon | MultiPolygon:
+    """A box covering ``geom`` in height and spanning ``x_start`` to ``x_end`` in chord."""
     minx, miny, maxx, maxy = geom.bounds
     pad = max(maxy - miny, 1.0) + 1.0
     return Polygon(

@@ -57,8 +57,6 @@ implicit_geometry_kernel.blade.topology.graph.WebMember.active: Parameters missi
 implicit_geometry_kernel.blade.topology.graph.WebMember.active: no Returns section
 implicit_geometry_kernel.blade.topology.graph.WebMember.at: Parameters missing z
 implicit_geometry_kernel.blade.topology.graph.WebMember.at: no Returns section
-implicit_geometry_kernel.blade.windio.transverse_members_from_windio: Parameters missing structure, z_of_s
-implicit_geometry_kernel.blade.windio.transverse_members_from_windio: no Returns section
 implicit_geometry_kernel.blade.windio_arc.detect_arc_convention: Parameters missing min_base_share, ratio
 implicit_geometry_kernel.blade.windio_arc.detect_arc_convention: no Returns section
 implicit_geometry_kernel.blade.windio_blade.WindIOImportReport.notes: no Returns section
@@ -112,47 +110,6 @@ implicit_geometry_kernel.mesh.shell.types.ShellMesh.station_nodes: no Returns se
 implicit_geometry_kernel.section.layout.section_layout.SectionLayout.to_system_layout_spec: no Returns section
 implicit_geometry_kernel.section.spec.runner.SectionGeometry.resolve: no Returns section
 implicit_geometry_kernel.section.spec.runner.SectionGeometry: Parameters missing resolution
-implicit_geometry_kernel.structure.laws.ConstantLaw: Parameters missing value
-implicit_geometry_kernel.structure.laws.CubicSplineLaw.derivative: Parameters missing z, order
-implicit_geometry_kernel.structure.laws.CubicSplineLaw.derivative: no Returns section
-implicit_geometry_kernel.structure.laws.CubicSplineLaw: Parameters missing z, values, name, rtol, atol, sampling
-implicit_geometry_kernel.structure.laws.GridThickness: Parameters missing sampling
-implicit_geometry_kernel.structure.laws.PchipLaw.derivative: Parameters missing z, order
-implicit_geometry_kernel.structure.laws.PchipLaw.derivative: no Returns section
-implicit_geometry_kernel.structure.laws.ProductLaw: Parameters missing a, b
-implicit_geometry_kernel.structure.laws.SamplingReport.message: no Returns section
-implicit_geometry_kernel.structure.laws.ScaledLaw: Parameters missing law, factor, shift
-implicit_geometry_kernel.structure.laws.SpanLaw.at: Parameters missing z
-implicit_geometry_kernel.structure.laws.SpanLaw.at: no Returns section
-implicit_geometry_kernel.structure.laws.SumLaw: Parameters missing a, b
-implicit_geometry_kernel.structure.laws.TableLaw: Parameters missing z, values
-implicit_geometry_kernel.structure.laws.UnderSampledSpanLaw: Parameters missing message, report
-implicit_geometry_kernel.structure.laws.as_law: Parameters missing value
-implicit_geometry_kernel.structure.laws.as_law: no Returns section
-implicit_geometry_kernel.structure.layer_extent.LayerExtent.contains: Parameters missing t, z
-implicit_geometry_kernel.structure.layer_extent.LayerExtent.contains: no Returns section
-implicit_geometry_kernel.structure.layer_extent.LayerExtent.t_window: Parameters missing z
-implicit_geometry_kernel.structure.layer_extent.LayerExtent.t_window: no Returns section
-implicit_geometry_kernel.structure.layer_extent.LayerExtent.thickness_at: Parameters missing t, z
-implicit_geometry_kernel.structure.layer_extent.LayerExtent.thickness_at: no Returns section
-implicit_geometry_kernel.structure.layer_extent.check_layer_extents: Parameters missing extents
-implicit_geometry_kernel.structure.layer_extent.check_layer_extents: no Returns section
-implicit_geometry_kernel.structure.layer_extent.drop_stations: Parameters missing extents, z_min, z_max, keys
-implicit_geometry_kernel.structure.layer_extent.drop_stations: no Returns section
-implicit_geometry_kernel.structure.subpartition.Inset.t_at: Parameters missing z, length
-implicit_geometry_kernel.structure.subpartition.Inset.t_at: no Returns section
-implicit_geometry_kernel.structure.subpartition.SubPartition.contains: Parameters missing t, z
-implicit_geometry_kernel.structure.subpartition.SubPartition.contains: no Returns section
-implicit_geometry_kernel.structure.subpartition.SubPartition.overlaps: Parameters missing other
-implicit_geometry_kernel.structure.subpartition.SubPartition.overlaps: no Returns section
-implicit_geometry_kernel.structure.subpartition.SubPartition.t_window: Parameters missing z
-implicit_geometry_kernel.structure.subpartition.SubPartition.t_window: no Returns section
-implicit_geometry_kernel.structure.subpartition.SubPartition.thickness_at: Parameters missing t, z
-implicit_geometry_kernel.structure.subpartition.SubPartition.thickness_at: no Returns section
-implicit_geometry_kernel.structure.subpartition.check_sub_partitions: Parameters missing subs
-implicit_geometry_kernel.structure.subpartition.check_sub_partitions: no Returns section
-implicit_geometry_kernel.structure.subpartition.resolve_t_range: Parameters missing t_range, zs, lengths
-implicit_geometry_kernel.structure.subpartition.resolve_t_range: no Returns section
 implicit_geometry_kernel.tolerance.Tolerances.coincident_at: Parameters missing scale
 implicit_geometry_kernel.tolerance.Tolerances.coincident_at: no Returns section
 implicit_geometry_kernel.tolerance.Tolerances.with_: Parameters missing changes

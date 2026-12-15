@@ -1,62 +1,12 @@
 # Stable-tier docstring problems that predate scripts/check_docstrings.py.
 # This list only shrinks: fix a docstring, then delete its line.
-implicit_geometry_kernel.blade.airfoil.Airfoil.contour_points: Parameters missing n, spacing
-implicit_geometry_kernel.blade.airfoil.Airfoil.contour_points: no Returns section
-implicit_geometry_kernel.blade.airfoil.Airfoil.surface: Parameters missing side, x_c
-implicit_geometry_kernel.blade.airfoil.Airfoil.surface: no Returns section
-implicit_geometry_kernel.blade.airfoil.Airfoil.thickness: Parameters missing x_c
-implicit_geometry_kernel.blade.airfoil.Airfoil.thickness: no Returns section
-implicit_geometry_kernel.blade.airfoil.Airfoil.to_sdf: Parameters missing chord, n, spacing
-implicit_geometry_kernel.blade.airfoil.Airfoil.with_te_thickness: Parameters missing te, n, spacing
-implicit_geometry_kernel.blade.airfoil.Airfoil.with_te_thickness: no Returns section
-implicit_geometry_kernel.blade.airfoil.Airfoil.with_thickness: Parameters missing t_c, n, spacing
-implicit_geometry_kernel.blade.airfoil.Airfoil.with_thickness: no Returns section
-implicit_geometry_kernel.blade.airfoil.Airfoil: Parameters missing points, name
 implicit_geometry_kernel.blade.concepts.concept.BladeConcept.region_graph: Parameters missing kwargs
 implicit_geometry_kernel.blade.concepts.concept.BladeConcept.to_geometry_kwargs: Parameters missing stations
 implicit_geometry_kernel.blade.concepts.concept.BladeConcept.to_geometry_kwargs: no Returns section
 implicit_geometry_kernel.blade.concepts.planform.read_planform_csv: Parameters missing path, airfoil, blade_kw
 implicit_geometry_kernel.blade.concepts.planform.read_planform_csv: no Returns section
-implicit_geometry_kernel.blade.cut.SectionCut.key_points: no Returns section
-implicit_geometry_kernel.blade.cut.SectionCut.mid_surface: no Returns section
-implicit_geometry_kernel.blade.cut.SectionCut.place_host_xy: Parameters missing pts_B
-implicit_geometry_kernel.blade.cut.SectionCut.place_host_xy: no Returns section
-implicit_geometry_kernel.blade.cut.SectionCut.shell_graph: Parameters missing include_solids
-implicit_geometry_kernel.blade.cut.SectionCut.shell_graph: no Returns section
-implicit_geometry_kernel.blade.cut.SectionCut.solid_regions: no Returns section
-implicit_geometry_kernel.blade.cut.SectionCut.to_blade: Parameters missing x, y
-implicit_geometry_kernel.blade.cut.SectionCut.to_blade: no Returns section
-implicit_geometry_kernel.blade.cut.SectionCut.wall: Parameters missing label
-implicit_geometry_kernel.blade.cut.SectionCut.wall: no Returns section
-implicit_geometry_kernel.blade.cut.SectionCut.walls_of: Parameters missing kind
-implicit_geometry_kernel.blade.cut.SectionCut.walls_of: no Returns section
 implicit_geometry_kernel.blade.hosts.host_width: Parameters missing geo, host, z
 implicit_geometry_kernel.blade.hosts.host_width: no Returns section
-implicit_geometry_kernel.blade.shell_graph.ShellGraph.arc_intervals: no Returns section
-implicit_geometry_kernel.blade.shell_graph.ShellGraph.closed_loop_chain: Parameters missing rel_tol
-implicit_geometry_kernel.blade.shell_graph.ShellGraph.edge: Parameters missing name_a, name_b
-implicit_geometry_kernel.blade.shell_graph.ShellGraph.edge: no Returns section
-implicit_geometry_kernel.blade.shell_graph.ShellGraph.loop_polygon: no Returns section
-implicit_geometry_kernel.blade.shell_graph.ShellGraph.offset_regions: no Returns section
-implicit_geometry_kernel.blade.shell_graph.ShellGraph.partition_edges: no Returns section
-implicit_geometry_kernel.blade.shell_graph.ShellGraph.runs: no Returns section
-implicit_geometry_kernel.blade.shell_graph.ShellGraph.with_web_feet_on_loop: no Returns section
-implicit_geometry_kernel.blade.shell_graph.shell_graph: Parameters missing cut, include_solids
-implicit_geometry_kernel.blade.shell_graph.shell_graph: no Returns section
-implicit_geometry_kernel.blade.topology.graph.Anchor.active: Parameters missing z
-implicit_geometry_kernel.blade.topology.graph.Anchor.active: no Returns section
-implicit_geometry_kernel.blade.topology.graph.Anchor.at: Parameters missing z
-implicit_geometry_kernel.blade.topology.graph.Anchor.at: no Returns section
-implicit_geometry_kernel.blade.topology.graph.WallRegionGraph.evaluate_anchors: Parameters missing z
-implicit_geometry_kernel.blade.topology.graph.WallRegionGraph.evaluate_anchors: no Returns section
-implicit_geometry_kernel.blade.topology.graph.WallRegionGraph.regions_at: Parameters missing z
-implicit_geometry_kernel.blade.topology.graph.WallRegionGraph.regions_at: no Returns section
-implicit_geometry_kernel.blade.topology.graph.WallRegionGraph.webs_at: Parameters missing z
-implicit_geometry_kernel.blade.topology.graph.WallRegionGraph.webs_at: no Returns section
-implicit_geometry_kernel.blade.topology.graph.WebMember.active: Parameters missing z
-implicit_geometry_kernel.blade.topology.graph.WebMember.active: no Returns section
-implicit_geometry_kernel.blade.topology.graph.WebMember.at: Parameters missing z
-implicit_geometry_kernel.blade.topology.graph.WebMember.at: no Returns section
 implicit_geometry_kernel.blade.windio_arc.detect_arc_convention: Parameters missing min_base_share, ratio
 implicit_geometry_kernel.blade.windio_arc.detect_arc_convention: no Returns section
 implicit_geometry_kernel.blade.windio_blade.WindIOImportReport.notes: no Returns section

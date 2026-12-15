@@ -3,7 +3,7 @@
 :func:`~implicit_geometry_kernel.mesh.assign_layer_extents` reports, for each shell
 element, the ordered layer keys and thicknesses of the extents that cover it.
 :meth:`SectionJet.layer_assignment <implicit_geometry_kernel.blade.SectionJet.layer_assignment>` reports the same for each segment of a section's
-mid-surface (the deprecated :func:`cut_layer_assignment` does so on a builder cut), so a section model can bind each
+mid-surface, so a section model can bind each
 wall segment to its laminate from the same extents the mesh used.
 
 A segment lies on one shell-graph run of its own section: a web segment on the
@@ -25,7 +25,6 @@ from typing import Any
 
 import numpy as np
 
-from implicit_geometry_kernel._deprecation import deprecated
 from implicit_geometry_kernel.blade.hosts import resolve_insets
 from implicit_geometry_kernel.blade.skeleton import run_t
 
@@ -108,14 +107,13 @@ def _project_t(points: np.ndarray, xy: np.ndarray) -> tuple[float, float]:
     return float(tt[k] + w[k] * (tt[k + 1] - tt[k])), float(d[k])
 
 
-@deprecated(use="SectionJet.layer_assignment(extents) on blade.probe(field, s)", removed_in="0.9.14")
-def cut_layer_assignment(cut: Any, geo: Any, extents: Sequence[Any]) -> CutLayerAssignment:
-    """Each mid-surface segment's layers on a builder cut (deprecated).
+def _at(extents: Sequence[Any], z: float) -> list[Any]:
+    """The extents whose span window holds ``z``, before any inset is resolved (#288).
 
-    Use :meth:`SectionJet.layer_assignment <implicit_geometry_kernel.blade.SectionJet.layer_assignment>`
-    on the probe of the blade field (decision 0041).
+    An extent whose window misses ``z`` is left out first: resolving its ``Inset``
+    ends at ``z`` would ask for a host length where the extent does not reach.
     """
-    return _cut_layer_assignment(cut, geo, extents)
+    return [e for e in extents if e.z_range is None or e.z_range[0] - 1e-12 <= z <= e.z_range[1] + 1e-12]
 
 
 def _cut_layer_assignment(cut: Any, geo: Any, extents: Sequence[Any]) -> CutLayerAssignment:
@@ -139,8 +137,7 @@ def _cut_layer_assignment(cut: Any, geo: Any, extents: Sequence[Any]) -> CutLaye
         A layer thickness is negative.
     """
     z = float(cut.z)
-    extents = [e for e in resolve_insets(extents, geo, (z,))
-               if e.z_range is None or e.z_range[0] - 1e-12 <= z <= e.z_range[1] + 1e-12]
+    extents = resolve_insets(_at(extents, z), geo, (z,))
     order = sorted(range(len(extents)), key=lambda k: (extents[k].position, k))
     by_host: dict[str, list[Any]] = {}
     for k in order:
@@ -247,8 +244,7 @@ def point_layers(cut: Any, geo: Any, extents: Sequence[Any], host: str, t: Any) 
     if host not in gauge:
         raise KeyError(f"{host!r} is not a loop or web run of the section at z = {z:g}")
     is_web = host in {r.name for r in graph.webs}
-    on_host = [e for e in resolve_insets(extents, geo, (z,))
-               if e.host == host and (e.z_range is None or e.z_range[0] - 1e-12 <= z <= e.z_range[1] + 1e-12)]
+    on_host = [e for e in resolve_insets(_at(extents, z), geo, (z,)) if e.host == host]
     on_host = [on_host[k] for k in sorted(range(len(on_host)), key=lambda k: (on_host[k].position, k))]
     windows = [tuple(float(v) for v in e.t_window(z)) for e in on_host]
     tt = np.atleast_1d(np.asarray(t, float))
@@ -275,4 +271,4 @@ def point_layers(cut: Any, geo: Any, extents: Sequence[Any], host: str, t: Any) 
     return PointLayers(z, host, tt, tuple(layers), tuple(thick), tuple(intervals))
 
 
-__all__ = ["CutLayerAssignment", "PointLayers", "cut_layer_assignment", "point_layers"]
+__all__ = ["CutLayerAssignment", "PointLayers", "point_layers"]

@@ -2,6 +2,11 @@
 
 *Accepted by the maintainer on 2026-12-12 (issue #282, BG-100, PR #283).*
 
+*Note, 2026-12-15 (0.9.14, plan CR17):* the public `section_normal_at` (function and
+`BladeGeometry` method) is removed; the normal section is
+`blade.probe(field, s, plane="normal")` ([decision 0041](0041-a-section-is-a-probe-of-one-blade-field.md)).
+The builder's normal cut stays private as the independent measure of the section twist.
+
 **Decision.** The blade is one map from the reference axis's arc length `s` and a wall
 coordinate to space,
 

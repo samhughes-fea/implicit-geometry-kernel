@@ -74,7 +74,7 @@ from implicit_geometry_kernel.blade.probe import (
     SectionJet,
     probe,
 )
-from implicit_geometry_kernel.blade.cut_layers import CutLayerAssignment, PointLayers, cut_layer_assignment, point_layers
+from implicit_geometry_kernel.blade.cut_layers import CutLayerAssignment, PointLayers, point_layers
 from implicit_geometry_kernel.blade.solid_regions import SolidRegion, solid_regions
 from implicit_geometry_kernel.blade.hosts import host_width, resolve_insets
 from implicit_geometry_kernel.blade.skeleton import (
@@ -130,7 +130,7 @@ from implicit_geometry_kernel.blade.parameters import (
     with_parameter,
 )
 from implicit_geometry_kernel.blade.fibre_paths import FibrePath, fixed_angle_path, geodesic_path
-from implicit_geometry_kernel.blade.normal_cut import NormalSectionCut, section_normal_at
+from implicit_geometry_kernel.blade.normal_cut import NormalSectionCut
 from implicit_geometry_kernel.blade.reference_axis import (
     AxisFrames,
     ReferenceAxis,
@@ -165,7 +165,6 @@ __all__ = [
     "ReferenceAxis",
     "reference_axis",
     "reference_axis_frames",
-    "section_normal_at",
     "FibrePath",
     "fixed_angle_path",
     "geodesic_path",
@@ -188,7 +187,6 @@ __all__ = [
     "foot_sub_partitions",
     "CutLayerAssignment",
     "PointLayers",
-    "cut_layer_assignment",
     "point_layers",
     "BladeField",
     "FieldEvent",

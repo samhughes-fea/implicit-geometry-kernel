@@ -74,3 +74,17 @@ def test_the_strip_loft_module_and_methods_are_gone():
     assert not hasattr(BladeGeometry, "write_mid_surfaces")
     assert not hasattr(WallRegionGraph, "signature_at")
     assert callable(mesh.write_mid_surfaces)
+
+
+# The builder's normal cut and the cut layer report, deprecated in 0.9.13 (#314), went
+# in 0.9.14 (plan CR17): blade.probe(field, s, plane="normal") and
+# SectionJet.layer_assignment replace them.
+def test_the_builder_section_paths_are_gone():
+    from implicit_geometry_kernel import BladeGeometry
+
+    blade = importlib.import_module("implicit_geometry_kernel.blade")
+    for name in ("section_normal_at", "cut_layer_assignment"):
+        assert not hasattr(blade, name)
+    assert not hasattr(importlib.import_module("implicit_geometry_kernel.blade.normal_cut"), "section_normal_at")
+    assert not hasattr(importlib.import_module("implicit_geometry_kernel.blade.cut_layers"), "cut_layer_assignment")
+    assert not hasattr(BladeGeometry, "section_normal_at")

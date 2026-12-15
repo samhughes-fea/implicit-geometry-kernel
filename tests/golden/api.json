@@ -59,7 +59,6 @@
    "query": "(self: 'LoftGeometry', points) -> 'dict[str, np.ndarray]'",
    "region_graph": "",
    "section_at": "(self: 'LoftGeometry', z: 'float') -> 'SectionCut'",
-   "section_normal_at": "(self: 'LoftGeometry', z: 'float') -> 'NormalSectionCut'",
    "shell_graph": "(self: 'LoftGeometry', z: 'float', include_solids: 'bool' = True)",
    "size_fields": "(self: 'LoftGeometry', points) -> 'dict[str, np.ndarray]'",
    "snap_oml": "(self: 'LoftGeometry', points, solver=None)",
@@ -325,7 +324,6 @@
    "query": "(self: 'LoftGeometry', points) -> 'dict[str, np.ndarray]'",
    "region_graph": "",
    "section_at": "(self: 'LoftGeometry', z: 'float') -> 'SectionCut'",
-   "section_normal_at": "(self: 'LoftGeometry', z: 'float') -> 'NormalSectionCut'",
    "shell_graph": "(self: 'LoftGeometry', z: 'float', include_solids: 'bool' = True)",
    "size_fields": "(self: 'LoftGeometry', points) -> 'dict[str, np.ndarray]'",
    "snap_oml": "(self: 'LoftGeometry', points, solver=None)",
@@ -831,10 +829,6 @@
   "kind": "function",
   "signature": "(geo, z: 'float | npt.ArrayLike', fraction: 'float' = 0.5) -> 'npt.NDArray[np.float64]'"
  },
- "implicit_geometry_kernel.blade.cut_layer_assignment": {
-  "kind": "function",
-  "signature": "(cut: 'Any', geo: 'Any', extents: 'Sequence[Any]') -> 'CutLayerAssignment'"
- },
  "implicit_geometry_kernel.blade.detect_arc_convention": {
   "kind": "function",
   "signature": "(structure: 'Mapping[str, Any]', geo, z_of_s: 'np.ndarray | Sequence | None' = None, *, min_base_share: 'float' = 0.01, ratio: 'float' = 3.0) -> 'ArcConventionEvidence'"
@@ -954,10 +948,6 @@
  "implicit_geometry_kernel.blade.section_at": {
   "kind": "function",
   "signature": "(stations: 'Sequence[Station]', z: 'float', layout, skin_thickness: 'Thickness', **options) -> 'SectionCut'"
- },
- "implicit_geometry_kernel.blade.section_normal_at": {
-  "kind": "function",
-  "signature": "(geo, z: 'float', *, axis: 'ReferenceAxis | None' = None) -> 'NormalSectionCut'"
  },
  "implicit_geometry_kernel.blade.section_skeleton": {
   "kind": "function",

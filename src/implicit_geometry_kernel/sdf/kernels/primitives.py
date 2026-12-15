@@ -46,13 +46,43 @@ def _length(vx, vy):
 # ---------------------------------------------------------------------------
 
 def sdf_circle(x, y, cx=0.0, cy=0.0, r=1.0):
-    """Exact SDF for a circle."""
+    """Exact SDF for a circle.
+
+    Parameters
+    ----------
+    x, y : array_like
+        Query coordinates; broadcast against each other.
+    cx, cy : float, optional
+        Centre (default the origin).
+    r : float, optional
+        Radius (default 1.0).
+
+    Returns
+    -------
+    ndarray
+        Signed distance, negative inside, broadcast shape of ``x`` and ``y``.
+    """
     x, y = _as_arrays(x, y)
     return _length(x - cx, y - cy) - r
 
 
 def sdf_box(x, y, cx=0.0, cy=0.0, half_w=1.0, half_h=0.5):
-    """Exact SDF for an axis-aligned rectangle."""
+    """Exact SDF for an axis-aligned rectangle.
+
+    Parameters
+    ----------
+    x, y : array_like
+        Query coordinates; broadcast against each other.
+    cx, cy : float, optional
+        Centre (default the origin).
+    half_w, half_h : float, optional
+        Half-width and half-height (defaults 1.0 and 0.5).
+
+    Returns
+    -------
+    ndarray
+        Signed distance, negative inside, broadcast shape of ``x`` and ``y``.
+    """
     x, y = _as_arrays(x, y)
     dx = np.abs(x - cx) - half_w
     dy = np.abs(y - cy) - half_h
@@ -65,6 +95,25 @@ def sdf_half_plane(x, y, nx=0.0, ny=1.0, d=0.0):
     """Signed distance to a half-plane  n·p + d ≤ 0.
 
     The normal (nx, ny) points *outward* (into the positive / exterior region).
+
+    Parameters
+    ----------
+    x, y : array_like
+        Query coordinates; broadcast against each other.
+    nx, ny : float, optional
+        Outward normal, need not be unit (default +y).
+    d : float, optional
+        Offset of the line: the boundary is n·p + d = 0, in units of |n| (default 0).
+
+    Returns
+    -------
+    ndarray
+        Signed distance, negative inside, broadcast shape of ``x`` and ``y``.
+
+    Raises
+    ------
+    ValueError
+        If the normal is zero.
     """
     x, y = _as_arrays(x, y)
     n_mag = np.sqrt(nx**2 + ny**2)
@@ -74,7 +123,20 @@ def sdf_half_plane(x, y, nx=0.0, ny=1.0, d=0.0):
 
 
 def sdf_segment(x, y, ax, ay, bx, by):
-    """Exact SDF to a line segment AB (unsigned distance)."""
+    """Exact SDF to a line segment AB (unsigned distance).
+
+    Parameters
+    ----------
+    x, y : array_like
+        Query coordinates; broadcast against each other.
+    ax, ay, bx, by : float
+        End points A and B of the segment.
+
+    Returns
+    -------
+    ndarray
+        Unsigned distance to the segment.
+    """
     x, y = _as_arrays(x, y)
     abx, aby = bx - ax, by - ay
     apx, apy = x - ax, y - ay
@@ -83,12 +145,44 @@ def sdf_segment(x, y, ax, ay, bx, by):
 
 
 def sdf_capsule(x, y, ax, ay, bx, by, r):
-    """Exact SDF for a capsule (Minkowski sum of segment and disk of radius r)."""
+    """Exact SDF for a capsule (Minkowski sum of segment and disk of radius r).
+
+    Parameters
+    ----------
+    x, y : array_like
+        Query coordinates; broadcast against each other.
+    ax, ay, bx, by : float
+        End points A and B of the segment.
+    r : float
+        Radius of the disk swept along the segment.
+
+    Returns
+    -------
+    ndarray
+        Signed distance, negative inside, broadcast shape of ``x`` and ``y``.
+    """
     return sdf_segment(x, y, ax, ay, bx, by) - r
 
 
 def sdf_rounded_box(x, y, cx=0.0, cy=0.0, half_w=1.0, half_h=0.5, r=0.1):
-    """Exact SDF for a rectangle with uniformly rounded corners."""
+    """Exact SDF for a rectangle with uniformly rounded corners.
+
+    Parameters
+    ----------
+    x, y : array_like
+        Query coordinates; broadcast against each other.
+    cx, cy : float, optional
+        Centre (default the origin).
+    half_w, half_h : float, optional
+        Half-width and half-height (defaults 1.0 and 0.5).
+    r : float, optional
+        Corner radius (default 0.1); the box keeps its outer half-sizes.
+
+    Returns
+    -------
+    ndarray
+        Signed distance, negative inside, broadcast shape of ``x`` and ``y``.
+    """
     r = min(r, min(half_w, half_h))
     x, y = _as_arrays(x, y)
     dx = np.abs(x - cx) - half_w + r
@@ -107,6 +201,20 @@ def sdf_ellipse(x, y, cx=0.0, cy=0.0, rx=1.0, ry=0.5):
     ``s > -e1^2`` and its root lies in ``[-e1^2 + e1 p1, -e1^2 + |(e0 p0, e1 p1)|]``,
     so bisection converges to it (Eberly, 2013). Points on an axis are solved in
     closed form.
+
+    Parameters
+    ----------
+    x, y : array_like
+        Query coordinates; broadcast against each other.
+    cx, cy : float, optional
+        Centre (default the origin).
+    rx, ry : float, optional
+        Semi-axes along x and y (defaults 1.0 and 0.5).
+
+    Returns
+    -------
+    ndarray
+        Signed distance, negative inside, broadcast shape of ``x`` and ``y``.
     """
     x, y = _as_arrays(x, y)
     a = np.abs(np.asarray(x, dtype=float) - cx)
@@ -160,7 +268,24 @@ def sdf_ellipse(x, y, cx=0.0, cy=0.0, rx=1.0, ry=0.5):
 
 
 def sdf_oriented_box(x, y, cx=0.0, cy=0.0, half_w=1.0, half_h=0.5, angle=0.0):
-    """Exact SDF for a rotated axis-aligned rectangle."""
+    """Exact SDF for a rotated axis-aligned rectangle.
+
+    Parameters
+    ----------
+    x, y : array_like
+        Query coordinates; broadcast against each other.
+    cx, cy : float, optional
+        Centre (default the origin).
+    half_w, half_h : float, optional
+        Half-width and half-height (defaults 1.0 and 0.5).
+    angle : float, optional
+        Rotation of the box about its centre, radians, counter-clockwise (default 0).
+
+    Returns
+    -------
+    ndarray
+        Signed distance, negative inside, broadcast shape of ``x`` and ``y``.
+    """
     x, y = _as_arrays(x, y)
     cos_a = np.cos(-angle)
     sin_a = np.sin(-angle)
@@ -185,6 +310,18 @@ def sdf_polygon(x, y, vertices):
     ----------
     vertices : array-like, shape (N, 2)
         Polygon vertices in order (need not be closed; last edge wraps).
+    x, y : array_like
+        Query coordinates; broadcast against each other.
+
+    Returns
+    -------
+    ndarray
+        Signed distance, negative inside, broadcast shape of ``x`` and ``y``.
+
+    Raises
+    ------
+    ValueError
+        If ``vertices`` has fewer than 3 points.
     """
     x_b, y_b = np.broadcast_arrays(_ensure_f64(x), _ensure_f64(y))
     verts = _ensure_f64(vertices)

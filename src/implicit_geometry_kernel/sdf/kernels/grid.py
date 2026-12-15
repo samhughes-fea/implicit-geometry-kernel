@@ -60,7 +60,18 @@ class SDFGrid:
         return cls.from_bbox(x_min, x_max, y_min, y_max, nx=nx, ny=ny)
 
     def eval(self, sdf_callable):
-        """Evaluate an SDF callable on the full grid."""
+        """Evaluate an SDF callable on the full grid.
+
+        Parameters
+        ----------
+        sdf_callable : callable
+            Field ``f(x, y) -> ndarray``.
+
+        Returns
+        -------
+        ndarray, shape (ny, nx)
+            The field on the grid.
+        """
         try:
             from implicit_geometry_kernel.profiling import profiling_enabled, record_grid_eval
 
@@ -71,7 +82,20 @@ class SDFGrid:
         return np.asarray(sdf_callable(self.X, self.Y), dtype=float)
 
     def rotated_coords(self, angle, cx=0.0, cy=0.0):
-        """Return query coordinates inverse-rotated by ``angle`` around ``(cx, cy)``."""
+        """Return query coordinates inverse-rotated by ``angle`` around ``(cx, cy)``.
+
+        Parameters
+        ----------
+        angle : float
+            Rotation angle, radians, counter-clockwise.
+        cx, cy : float, optional
+            Centre of rotation (default the origin).
+
+        Returns
+        -------
+        tuple of ndarray
+            The inverse-rotated ``(X, Y)``, shape (ny, nx) each.
+        """
         key = (float(angle), float(cx), float(cy))
         cached = self._rotated_coords_cache.get(key)
         if cached is not None:
@@ -86,31 +110,103 @@ class SDFGrid:
         return xp, yp
 
     def rotated_eval(self, sdf_callable, angle, cx=0.0, cy=0.0):
-        """Evaluate ``sdf_callable`` on inverse-rotated query coordinates."""
+        """Evaluate ``sdf_callable`` on inverse-rotated query coordinates.
+
+        Parameters
+        ----------
+        sdf_callable : callable
+            Field ``f(x, y) -> ndarray``.
+        angle : float
+            Rotation angle, radians, counter-clockwise.
+        cx, cy : float, optional
+            Centre of rotation (default the origin).
+
+        Returns
+        -------
+        ndarray, shape (ny, nx)
+            The field rotated by ``angle``, on the grid.
+        """
         xp, yp = self.rotated_coords(angle, cx=cx, cy=cy)
         return np.asarray(sdf_callable(xp, yp), dtype=float)
 
     def gradient(self, phi):
-        """Central-difference gradient → (gx, gy), shape (ny, nx) each."""
+        """Central-difference gradient → (gx, gy), shape (ny, nx) each.
+
+        Parameters
+        ----------
+        phi : ndarray, shape (ny, nx)
+            Field values on this grid, e.g. from :meth:`eval`.
+
+        Returns
+        -------
+        tuple of ndarray
+            ``(gx, gy)``, shape (ny, nx) each.
+        """
         gx = np.gradient(phi, self.dx, axis=1)
         gy = np.gradient(phi, self.dy, axis=0)
         return gx, gy
 
     def grad_magnitude(self, phi):
-        """Return ``|∇φ|`` on the grid."""
+        """Return ``|∇φ|`` on the grid.
+
+        Parameters
+        ----------
+        phi : ndarray, shape (ny, nx)
+            Field values on this grid, e.g. from :meth:`eval`.
+
+        Returns
+        -------
+        ndarray, shape (ny, nx)
+            ``|∇φ|``.
+        """
         gx, gy = self.gradient(phi)
         return np.sqrt(gx**2 + gy**2)
 
     def eikonal_error(self, phi):
-        """Pointwise Eikonal residual ``abs(|∇φ| − 1)``."""
+        """Pointwise Eikonal residual ``abs(|∇φ| − 1)``.
+
+        Parameters
+        ----------
+        phi : ndarray, shape (ny, nx)
+            Field values on this grid, e.g. from :meth:`eval`.
+
+        Returns
+        -------
+        ndarray, shape (ny, nx)
+            ``abs(|∇φ| − 1)``.
+        """
         return np.abs(self.grad_magnitude(phi) - 1.0)
 
     def zero_contour(self, phi):
-        """Extract the zero-level-set as a list of (N, 2) polyline arrays."""
+        """Extract the zero-level-set as a list of (N, 2) polyline arrays.
+
+        Parameters
+        ----------
+        phi : ndarray, shape (ny, nx)
+            Field values on this grid, e.g. from :meth:`eval`.
+
+        Returns
+        -------
+        list of ndarray
+            Polylines, shape (N, 2) each.
+        """
         return self.level_set(phi, level=0.0)
 
     def level_set(self, phi, level=0.0):
-        """Extract an arbitrary level-set contour."""
+        """Extract an arbitrary level-set contour.
+
+        Parameters
+        ----------
+        phi : ndarray, shape (ny, nx)
+            Field values on this grid, e.g. from :meth:`eval`.
+        level : float, optional
+            Contour value (default 0).
+
+        Returns
+        -------
+        list of ndarray
+            Polylines, shape (N, 2) each.
+        """
         if not _HAS_CONTOURPY:
             raise ImportError(
                 "SDFGrid.level_set needs contourpy (extra [contours]; not a core dependency). "
@@ -124,25 +220,82 @@ class SDFGrid:
         return [np.asarray(seg, dtype=float).copy() for seg in raw_segments if len(seg) >= 2]
 
     def interior_mask(self, phi):
-        """Boolean mask: True where phi < 0 (inside the shape)."""
+        """Boolean mask: True where phi < 0 (inside the shape).
+
+        Parameters
+        ----------
+        phi : ndarray, shape (ny, nx)
+            Field values on this grid, e.g. from :meth:`eval`.
+
+        Returns
+        -------
+        ndarray of bool
+            True where ``phi < 0``.
+        """
         return phi < 0.0
 
     def boundary_mask(self, phi, tol=None):
-        """Boolean mask near the zero-level-set."""
+        """Boolean mask near the zero-level-set.
+
+        Parameters
+        ----------
+        phi : ndarray, shape (ny, nx)
+            Field values on this grid, e.g. from :meth:`eval`.
+        tol : float, optional
+            Band half-width; default the larger grid spacing.
+
+        Returns
+        -------
+        ndarray of bool
+            True where ``|phi| < tol``.
+        """
         tol = tol or max(self.dx, self.dy)
         return np.abs(phi) < tol
 
     def area(self, phi):
-        """Enclosed area (phi < 0) by cell-counting quadrature (debug)."""
+        """Enclosed area (phi < 0) by cell-counting quadrature (debug).
+
+        Parameters
+        ----------
+        phi : ndarray, shape (ny, nx)
+            Field values on this grid, e.g. from :meth:`eval`.
+
+        Returns
+        -------
+        float
+            Area of ``phi < 0``.
+        """
         return float(self.section_properties_fused(phi)["area"])
 
     def centroid(self, phi):
-        """Centroid of the region phi < 0 → (cx, cy)."""
+        """Centroid of the region phi < 0 → (cx, cy).
+
+        Parameters
+        ----------
+        phi : ndarray, shape (ny, nx)
+            Field values on this grid, e.g. from :meth:`eval`.
+
+        Returns
+        -------
+        tuple of float
+            ``(cx, cy)``.
+        """
         props = self.section_properties_fused(phi)
         return float(props["cx"]), float(props["cy"])
 
     def second_moments(self, phi):
-        """Second moments of area (Ixx, Iyy, Ixy) about the centroid."""
+        """Second moments of area (Ixx, Iyy, Ixy) about the centroid.
+
+        Parameters
+        ----------
+        phi : ndarray, shape (ny, nx)
+            Field values on this grid, e.g. from :meth:`eval`.
+
+        Returns
+        -------
+        tuple of float
+            ``(Ixx, Iyy, Ixy)`` about the centroid.
+        """
         props = self.section_properties_fused(phi)
         return float(props["Ixx"]), float(props["Iyy"]), float(props["Ixy"])
 
@@ -153,6 +306,16 @@ class SDFGrid:
         solids belong to ``implicit_geometry_kernel.integration``.
 
         Keys: area, cx, cy, Ixx, Iyy, Ixy, r_gyr_x, r_gyr_y
+
+        Parameters
+        ----------
+        phi : ndarray, shape (ny, nx)
+            Field values on this grid, e.g. from :meth:`eval`.
+
+        Returns
+        -------
+        dict
+            Keys listed above.
         """
         mask = np.asarray(phi < 0.0, dtype=float)
         dA = self.dx * self.dy
@@ -181,7 +344,18 @@ class SDFGrid:
         }
 
     def section_properties(self, phi):
-        """Alias for section_properties_fused."""
+        """Alias for section_properties_fused.
+
+        Parameters
+        ----------
+        phi : ndarray, shape (ny, nx)
+            Field values on this grid, e.g. from :meth:`eval`.
+
+        Returns
+        -------
+        dict
+            As :meth:`section_properties_fused`.
+        """
         return self.section_properties_fused(phi)
 
     def __repr__(self):

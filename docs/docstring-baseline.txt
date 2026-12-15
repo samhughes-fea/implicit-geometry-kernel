@@ -268,52 +268,6 @@ implicit_geometry_kernel.mesh.shell.types.ShellMesh.provenance: no Returns secti
 implicit_geometry_kernel.mesh.shell.types.ShellMesh.station_nodes: Parameters missing index, tol
 implicit_geometry_kernel.mesh.shell.types.ShellMesh.station_nodes: no Returns section
 implicit_geometry_kernel.sdf.SDFCallable: Parameters missing args, kwargs
-implicit_geometry_kernel.sdf.kernels.csg.blend: Parameters missing f_a, f_b, t
-implicit_geometry_kernel.sdf.kernels.csg.intersect: Parameters missing f_a, f_b
-implicit_geometry_kernel.sdf.kernels.csg.intersect_all: Parameters missing fields
-implicit_geometry_kernel.sdf.kernels.csg.offset: Parameters missing f, amount
-implicit_geometry_kernel.sdf.kernels.csg.shell: Parameters missing f, thickness
-implicit_geometry_kernel.sdf.kernels.csg.smooth_intersect: Parameters missing f_a, f_b, k
-implicit_geometry_kernel.sdf.kernels.csg.smooth_subtract: Parameters missing f_base, f_cutter, k
-implicit_geometry_kernel.sdf.kernels.csg.smooth_union: Parameters missing f_a, f_b, k
-implicit_geometry_kernel.sdf.kernels.csg.subtract: Parameters missing f_base, f_cutter
-implicit_geometry_kernel.sdf.kernels.csg.union: Parameters missing f_a, f_b
-implicit_geometry_kernel.sdf.kernels.csg.union_all: Parameters missing fields
-implicit_geometry_kernel.sdf.kernels.grid.SDFGrid.area: Parameters missing phi
-implicit_geometry_kernel.sdf.kernels.grid.SDFGrid.boundary_mask: Parameters missing phi, tol
-implicit_geometry_kernel.sdf.kernels.grid.SDFGrid.centroid: Parameters missing phi
-implicit_geometry_kernel.sdf.kernels.grid.SDFGrid.eikonal_error: Parameters missing phi
-implicit_geometry_kernel.sdf.kernels.grid.SDFGrid.eval: Parameters missing sdf_callable
-implicit_geometry_kernel.sdf.kernels.grid.SDFGrid.grad_magnitude: Parameters missing phi
-implicit_geometry_kernel.sdf.kernels.grid.SDFGrid.gradient: Parameters missing phi
-implicit_geometry_kernel.sdf.kernels.grid.SDFGrid.interior_mask: Parameters missing phi
-implicit_geometry_kernel.sdf.kernels.grid.SDFGrid.level_set: Parameters missing phi, level
-implicit_geometry_kernel.sdf.kernels.grid.SDFGrid.rotated_coords: Parameters missing angle, cx, cy
-implicit_geometry_kernel.sdf.kernels.grid.SDFGrid.rotated_eval: Parameters missing sdf_callable, angle, cx, cy
-implicit_geometry_kernel.sdf.kernels.grid.SDFGrid.second_moments: Parameters missing phi
-implicit_geometry_kernel.sdf.kernels.grid.SDFGrid.section_properties: Parameters missing phi
-implicit_geometry_kernel.sdf.kernels.grid.SDFGrid.section_properties_fused: Parameters missing phi
-implicit_geometry_kernel.sdf.kernels.grid.SDFGrid.zero_contour: Parameters missing phi
-implicit_geometry_kernel.sdf.kernels.primitives.sdf_box: Parameters missing x, y, cx, cy, half_w, half_h
-implicit_geometry_kernel.sdf.kernels.primitives.sdf_capsule: Parameters missing x, y, ax, ay, bx, by, r
-implicit_geometry_kernel.sdf.kernels.primitives.sdf_circle: Parameters missing x, y, cx, cy, r
-implicit_geometry_kernel.sdf.kernels.primitives.sdf_ellipse: Parameters missing x, y, cx, cy, rx, ry
-implicit_geometry_kernel.sdf.kernels.primitives.sdf_half_plane: Parameters missing x, y, nx, ny, d
-implicit_geometry_kernel.sdf.kernels.primitives.sdf_oriented_box: Parameters missing x, y, cx, cy, half_w, half_h, angle
-implicit_geometry_kernel.sdf.kernels.primitives.sdf_polygon: Parameters missing x, y
-implicit_geometry_kernel.sdf.kernels.primitives.sdf_rounded_box: Parameters missing x, y, cx, cy, half_w, half_h, r
-implicit_geometry_kernel.sdf.kernels.primitives.sdf_segment: Parameters missing x, y, ax, ay, bx, by
-implicit_geometry_kernel.sdf.kernels.transforms.SDFFrame.apply: Parameters missing f
-implicit_geometry_kernel.sdf.kernels.transforms.SDFFrame.compose: Parameters missing other
-implicit_geometry_kernel.sdf.kernels.transforms.SDFFrame.rotate: Parameters missing angle, cx, cy
-implicit_geometry_kernel.sdf.kernels.transforms.SDFFrame.scale: Parameters missing sx, sy, cx, cy
-implicit_geometry_kernel.sdf.kernels.transforms.SDFFrame.translate: Parameters missing dx, dy
-implicit_geometry_kernel.sdf.kernels.transforms.mirror_field_x: Parameters missing f
-implicit_geometry_kernel.sdf.kernels.transforms.mirror_field_y: Parameters missing f
-implicit_geometry_kernel.sdf.kernels.transforms.rotate_field: Parameters missing f, angle, cx, cy
-implicit_geometry_kernel.sdf.kernels.transforms.rotate_points: Parameters missing x, y, angle, cx, cy
-implicit_geometry_kernel.sdf.kernels.transforms.scale_field: Parameters missing f, sx, sy, cx, cy
-implicit_geometry_kernel.sdf.kernels.transforms.translate_field: Parameters missing f, dx, dy
 implicit_geometry_kernel.sdf.nodes.base.FeatureTable.add: Parameters missing name, kind, priority
 implicit_geometry_kernel.sdf.nodes.base.FeatureTable.add: no Returns section
 implicit_geometry_kernel.sdf.nodes.base.FeatureTable.by_name: Parameters missing name

@@ -5,7 +5,7 @@
 
 Generic 2-D signed distance field (SDF) and constructive solid geometry (CSG) toolbox.
 
-22 modules, 3,466 lines, 184 public names. ↑ [Module map](../D11_module_map.md)
+22 modules, 4,072 lines, 184 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.sdf`
 
@@ -21,7 +21,7 @@ Array evaluators: closed-form distance primitives, the Numba polygon kernel, gri
 
 ## `implicit_geometry_kernel.sdf.kernels.csg`
 
-Constructive Solid Geometry (CSG) operations on SDF fields. Module, 128 lines, [source](../../../src/implicit_geometry_kernel/sdf/kernels/csg.py).
+Constructive Solid Geometry (CSG) operations on SDF fields. Module, 275 lines, [source](../../../src/implicit_geometry_kernel/sdf/kernels/csg.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -30,8 +30,8 @@ Constructive Solid Geometry (CSG) operations on SDF fields. Module, 128 lines, [
 | `subtract` | function | Boolean subtraction: remove f_cutter from f_base. |
 | `smooth_union` | function | Smooth union with blending radius k (Quilez polynomial smin). |
 | `smooth_intersect` | function | Smooth intersection (smooth-max). |
-| `smooth_subtract` | function | Smooth subtraction. |
-| `offset` | function | Offset (dilate if amount > 0, erode if amount < 0). |
+| `smooth_subtract` | function | Smooth subtraction: smooth intersection of `f_base` with `-f_cutter`. |
+| `offset` | function | Offset (dilate if amount > 0, erode if amount < 0): φ − amount. |
 | `shell` | function | Extract a shell of given thickness around a surface. |
 | `blend` | function | Linear blend: φ = (1-t)*φ_a + t*φ_b. |
 | `union_all` | function | Union of an arbitrary list of SDF callables. |
@@ -39,7 +39,7 @@ Constructive Solid Geometry (CSG) operations on SDF fields. Module, 128 lines, [
 
 ## `implicit_geometry_kernel.sdf.kernels.grid`
 
-Structured background grid for SDF evaluation and post-processing. Module, 193 lines, [source](../../../src/implicit_geometry_kernel/sdf/kernels/grid.py).
+Structured background grid for SDF evaluation and post-processing. Module, 367 lines, [source](../../../src/implicit_geometry_kernel/sdf/kernels/grid.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -82,7 +82,7 @@ Numba edge-loop SDF for closed polygons (required production path). Module, 140 
 
 ## `implicit_geometry_kernel.sdf.kernels.primitives`
 
-Exact signed distance functions for 2-D geometric primitives. Module, 199 lines, [source](../../../src/implicit_geometry_kernel/sdf/kernels/primitives.py).
+Exact signed distance functions for 2-D geometric primitives. Module, 336 lines, [source](../../../src/implicit_geometry_kernel/sdf/kernels/primitives.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -98,7 +98,7 @@ Exact signed distance functions for 2-D geometric primitives. Module, 199 lines,
 
 ## `implicit_geometry_kernel.sdf.kernels.transforms`
 
-Rigid-body and affine transforms for SDF callables. Module, 191 lines, [source](../../../src/implicit_geometry_kernel/sdf/kernels/transforms.py).
+Rigid-body and affine transforms for SDF callables. Module, 339 lines, [source](../../../src/implicit_geometry_kernel/sdf/kernels/transforms.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -109,8 +109,8 @@ Rigid-body and affine transforms for SDF callables. Module, 191 lines, [source](
 | `mirror_field_y` | function | Mirror the SDF field about the y-axis (x → -x). |
 | `SDFFrame` | class | Composable, ordered sequence of 2-D rigid-body transforms. |
 | `SDFFrame.rotate` | method | Add a CCW rotation of `angle` radians about (cx, cy). |
-| `SDFFrame.translate` | method |  |
-| `SDFFrame.scale` | method |  |
+| `SDFFrame.translate` | method | Add a translation by (dx, dy). |
+| `SDFFrame.scale` | method | Add a scaling by (sx, sy) about (cx, cy). |
 | `SDFFrame.mirror_x` | method |  |
 | `SDFFrame.mirror_y` | method |  |
 | `SDFFrame.apply` | method | Wrap callable f with this transform chain. |

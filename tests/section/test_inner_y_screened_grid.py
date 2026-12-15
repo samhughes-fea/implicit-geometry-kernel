@@ -9,7 +9,7 @@ from implicit_geometry_kernel import Airfoil
 from implicit_geometry_kernel.sdf.kernels.csg import offset
 from implicit_geometry_kernel.sdf.kernels.primitives import sdf_polygon
 from implicit_geometry_kernel.sdf.kernels.transforms import rotate_field
-from implicit_geometry_kernel.section.assembly.web_layout import _column_phi_grid, inner_y_at_xs
+import implicit_geometry_kernel.section.assembly.web_layout as wl
 
 
 def _full(phi, xs, ys):
@@ -25,7 +25,7 @@ def test_screened_grid_matches_full_grid_where_read(code, twist):
     xs = np.linspace(-0.1, 1.1, 97)
     ys = np.linspace(-0.6, 0.6, 240)
     full = _full(phi, xs, ys)
-    fast = _column_phi_grid(phi, xs, ys)
+    fast = wl._column_phi_grid(phi, xs, ys)
     np.testing.assert_array_equal(np.sign(fast), np.sign(full))
     change = np.diff(np.sign(full), axis=1) != 0
     read = np.zeros_like(change, shape=full.shape)
@@ -35,13 +35,11 @@ def test_screened_grid_matches_full_grid_where_read(code, twist):
 
 
 def test_inner_y_at_xs_unchanged_by_screening(monkeypatch):
-    import implicit_geometry_kernel.section.assembly.web_layout as wl
-
     verts = np.asarray(Airfoil.naca4("2418").contour_points(), float)
     sdf = lambda x, y: sdf_polygon(x, y, verts)  # noqa: E731
     xs = np.linspace(0.05, 0.95, 41)
-    fast = inner_y_at_xs(sdf, 0.003, xs, y_search=(-0.2, 0.2), bisection_iters=0)
+    fast = wl.inner_y_at_xs(sdf, 0.003, xs, y_search=(-0.2, 0.2), bisection_iters=0)
     monkeypatch.setattr(wl, "_SCREEN_STRIDE", 10**6)
     monkeypatch.setattr(wl._column_phi_grid, "__kwdefaults__", {"stride": 10**6})
-    full = inner_y_at_xs(sdf, 0.003, xs, y_search=(-0.2, 0.2), bisection_iters=0)
+    full = wl.inner_y_at_xs(sdf, 0.003, xs, y_search=(-0.2, 0.2), bisection_iters=0)
     assert fast == full

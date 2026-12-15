@@ -26,7 +26,6 @@ imports every non-plotting module because extras are lazy at the call site.
 | `[plots]` | matplotlib | `plotting/` | figures |
 | `[mesh]` | gmsh | `mesh/gmsh/` | unadvertised convenience; consumers own real Gmsh jobs |
 | `[cad]` | cadquery | `blade/cad.py` | STEP writer |
-| `[splines]` | scipy | `blade/airfoil.py` CubicSpline only | dense LE resample; falls back to the polyline |
 | `[reference]` | pyyaml | tests and example 08 | WindIO YAML; `blade/windio.py` takes mappings |
 | profiling | none | `profiling.py` | timers; not on root `__all__` |
 
@@ -50,7 +49,8 @@ Modules ≤ 400 lines; packages ≤ 12 modules. Split inside the owning folder.
 
 ## Dependencies
 
-Runtime core: numpy, numba (numba pulls llvmlite). Offset and overlay need
+Runtime core: numpy, numba (numba pulls llvmlite), scipy (aerofoil splines,
+Delaunay and Voronoi fills; BG-102). Offset and overlay need
 **GEOS** (`libgeos_c`): system/conda (`libgeos-dev`, conda-forge `geos`) or
 `GEOS_LIBRARY_PATH`. There is no Shapely dependency.
 

@@ -90,26 +90,23 @@ class Airfoil:
             corner = bool(turn_last > _CORNER_TURN and turn_last > _CORNER_JUMP * turn_before)
         body = side[:-1] if corner else side
         t = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(body, axis=0), axis=1))])
-        try:
-            from scipy.interpolate import CubicSpline
+        from scipy.interpolate import CubicSpline
 
-            u = t[-1] * (1.0 - np.cos(np.linspace(0.0, 0.5 * np.pi, 4001)))  # fine at the LE end
-            # the cosine samples are 0.04 % of chord apart at the TE end and would cut
-            # anything sharper than that (the flare into a blunt trailing edge)
-            u = np.union1d(u, t)
-            round_end = closed_te and not corner and abs(last[1]) > abs(last[0])
-            bc_x: Any = ("not-a-knot", (1, 0.0)) if round_end else "not-a-knot"
-            bc_y: Any = ("not-a-knot", (1, float(np.sign(last[1])))) if round_end else "not-a-knot"
-            dense = np.column_stack([CubicSpline(t, body[:, 0], bc_type=bc_x)(u),
-                                     CubicSpline(t, body[:, 1], bc_type=bc_y)(u)])
-            if round_end:
-                # y(x) cannot hold what little of the round end still lies aft of its
-                # end point (under 1e-6 of chord): the surface is cut at that x
-                inside = dense[:, 0] < side[-1, 0]
-                inside[-1] = True
-                dense = dense[inside]
-        except ImportError:  # pragma: no cover - SciPy is an optional dependency
-            dense = body
+        u = t[-1] * (1.0 - np.cos(np.linspace(0.0, 0.5 * np.pi, 4001)))  # fine at the LE end
+        # the cosine samples are 0.04 % of chord apart at the TE end and would cut
+        # anything sharper than that (the flare into a blunt trailing edge)
+        u = np.union1d(u, t)
+        round_end = closed_te and not corner and abs(last[1]) > abs(last[0])
+        bc_x: Any = ("not-a-knot", (1, 0.0)) if round_end else "not-a-knot"
+        bc_y: Any = ("not-a-knot", (1, float(np.sign(last[1])))) if round_end else "not-a-knot"
+        dense = np.column_stack([CubicSpline(t, body[:, 0], bc_type=bc_x)(u),
+                                 CubicSpline(t, body[:, 1], bc_type=bc_y)(u)])
+        if round_end:
+            # y(x) cannot hold what little of the round end still lies aft of its
+            # end point (under 1e-6 of chord): the surface is cut at that x
+            inside = dense[:, 0] < side[-1, 0]
+            inside[-1] = True
+            dense = dense[inside]
         if corner:
             dense = np.vstack([dense, side[-1]])
         order = np.argsort(dense[:, 0], kind="stable")

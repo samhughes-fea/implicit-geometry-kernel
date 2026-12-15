@@ -1,5 +1,9 @@
 # Changelog
 
+## [Unreleased]
+
+- **Fixed:** the geometry no longer depends on whether SciPy is installed. SciPy is now a runtime dependency: the aerofoil spline always runs (without SciPy the surface was the polyline through the input points), and the Delaunay and Voronoi fills always take their Qhull engines. The `[splines]` extra stays as an alias. Golden numbers unchanged (BG-102, #329).
+
 ## [0.9.14] - 2026-12-15
 
 - Release of the CR17 removals (#324, which also fixes #288) and the CR9 section-jet sensitivities (#322); the plan's field rows TM to CR17 are all shipped. The `trailing_edge="medial"` default stays due in 0.9.15, tied to TE5 (#326).

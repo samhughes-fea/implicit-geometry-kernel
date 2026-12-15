@@ -19,12 +19,6 @@ from implicit_geometry_kernel.mesh.fill.polygon import (
 )
 
 
-def _has_scipy() -> bool:
-    import importlib.util
-
-    return importlib.util.find_spec("scipy") is not None
-
-
 def _voronoi_cells_qhull(seeds: np.ndarray) -> list[np.ndarray]:
     from scipy.spatial import Voronoi
 
@@ -85,12 +79,10 @@ def _voronoi_cells_dual(seeds: np.ndarray) -> list[np.ndarray]:
 
 
 def _voronoi_cells(seeds: np.ndarray) -> list[np.ndarray]:
-    if _has_scipy():
-        try:
-            return _voronoi_cells_qhull(seeds)
-        except Exception:
-            pass
-    return _voronoi_cells_dual(seeds)
+    try:
+        return _voronoi_cells_qhull(seeds)
+    except Exception:  # Qhull refuses degenerate seed sets; the dual construction takes them
+        return _voronoi_cells_dual(seeds)
 
 
 def _cell_centroid(xy: np.ndarray) -> np.ndarray:

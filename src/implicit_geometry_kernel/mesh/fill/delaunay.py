@@ -51,12 +51,6 @@ def _fan(pts: np.ndarray) -> list[np.ndarray]:
     return [np.vstack([pts[0], pts[i], pts[i + 1]]) for i in range(1, len(pts) - 1)]
 
 
-def _has_scipy() -> bool:
-    import importlib.util
-
-    return importlib.util.find_spec("scipy") is not None
-
-
 @njit(cache=True)
 def _in_circum(ax, ay, bx, by, cx, cy, px, py) -> bool:
     orient = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax)
@@ -158,7 +152,7 @@ def _bowyer_watson_numba(points: np.ndarray) -> np.ndarray:
 
 def _simplices(cloud: np.ndarray, engine: str | None) -> np.ndarray:
     if engine is None:
-        engine = "scipy" if _has_scipy() else "numba"
+        engine = "scipy"
     if engine == "scipy":
         from scipy.spatial import Delaunay
 

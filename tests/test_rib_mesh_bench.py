@@ -19,7 +19,7 @@ from implicit_geometry_kernel.blade.topology import (
 )
 from implicit_geometry_kernel.blade.topology.ribs import _template_from_cut
 from implicit_geometry_kernel.mesh.fill.delaunay import mesh_rib_cells_many as native_many
-from implicit_geometry_kernel.mesh.fill.polygon import mesh_rib_cells_many as poly_many
+from implicit_geometry_kernel.mesh.fill.polygon_voronoi import mesh_rib_cells_many as poly_many
 from implicit_geometry_kernel.mesh.gmsh.plane import mesh_rib_cells as gmsh_one_rib
 from implicit_geometry_kernel.mesh.gmsh.plane import mesh_rib_cells_many as gmsh_many
 

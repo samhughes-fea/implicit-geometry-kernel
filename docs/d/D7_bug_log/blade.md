@@ -121,6 +121,7 @@ entries are from a retired repo-root log.
 | [BG-102](#bg-102) | Aerofoil surfaces and the Delaunay and Voronoi fills changed when SciPy was not installed | **Fixed** |
 | [BG-103](#bg-103) | Mesh provenance named the removed `ruled` mesher for any mesh it could not classify | **Fixed** |
 | [BG-104](#bg-104) | Solid regions carry zero-width spikes and repeated vertices that OpenCascade misreads | **Open** |
+| [BG-105](#bg-105) | Span rates exist only for run mid-surface points, not for every material point a section model meshes | **Open** |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
 cylinder cluster, pressure-skin holes, ParaView RGB, IEA 15 wrap, IEA 3.4
@@ -2459,3 +2460,45 @@ band's flat end meets the pinched trailing edge, the overlay returns the boundar
 out to the edge's vertex and back; GEOS keeps it, as it adds no area.
 
 **Open.** Fix in review after #333 (issue #344).
+
+## BG-105
+
+A modelling gap, not a defect in what the kernel builds (like BG-082 to BG-089).
+
+**Symptom.** A tapered section model needs the span rate, and for second order the
+span acceleration, of every node of its own 2D mesh in the section frame. The section
+jet gives them only for points on the runs' mid-surface (`SectionJet.rates()`:
+`RunRates.shape`, and `shape_second` once #350 lands) and one gauge rate per run
+(`thickness`, `thickness_second`). Nodes through a wall's thickness, ply interfaces,
+web feet, cap edges and the trailing-edge fill have no kernel rate, so the consumer
+makes them up: by hand, or by cutting twice and differencing, which is what G33
+(#244) was closed to end.
+
+**Evidence.** Found while building the second-order solved taper in the
+anisotropic-section-model (its issue 288, PR 289; this repository's #350 for the
+second rates). Its `SolidSection(node_rates=, node_accelerations=)` takes one rate per
+mesh node, and nothing maps `RunRates` onto those nodes; the tests there build the
+rates from closed-form shapes instead.
+
+**Root cause.** `RunRates` is sampled at the run points only. `PointRecord` gives each
+point's frame, curvature and layer intervals of `n`, and `BladeField.locate` maps a
+point back to `(run, t, n)`, but neither carries a span rate, and the layer intervals
+(`point_layers`, `layer_assignment`) and the solid regions (`regions()`) have none.
+
+**Fix.** Open (#355). Geometry only, first and second order, in the section frame with
+the rigid screw taken out:
+
+1. the rate of a point at `(run, t, n)`: the mid-surface rate plus the normal's own
+   rate times `n`, with a stated rule for how `n` moves (a fixed fraction of the
+   gauge, or a fixed ply interface);
+2. the span rates of each layer interval in `n`, so ply drops, tapering plies and core
+   give their interfaces their own rates;
+3. rates on solid region boundaries that are not offsets of one run (web-to-skin
+   junctions, cap edges, the trailing-edge fill);
+4. optionally, rates at arbitrary section points through `BladeField.locate`, so a
+   consumer hands in its mesh nodes.
+
+Workaround: the consumer interpolates the run rates through the wall and differences
+cuts for the rest.
+
+**Status.** Open. Logged 2026-12-15.

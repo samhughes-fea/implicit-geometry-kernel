@@ -91,9 +91,12 @@ blade of `tests/blade/test_field_derivative.py` at $z = 1.7$ m: the normal part 
 the derivative with respect to `chord[1]` agrees to $10^{-9}$ across steps from
 $10^{-5}$ to $10^{-3}$ of $p$, while the full vector at fixed $t$, at steps of 5 %
 to 20 % of $p$, differs from the small-step value by $2\times10^{-3}$ m per m, a
-thousand times the normal part's truncation error. Read $V_n$, the end velocities
-(`RunRates.ends` style), or integrals; treat $V_t$ at interior points as a
-parametrisation artefact.
+thousand times the normal part's truncation error. **The design derivative of a wall is therefore
+defined as $V_n$ at interior points together with the full velocities of the
+partition's ends** (web feet, cap and band edges, which are material points of the
+partition, as for the span rates of R11.16); `FieldDerivative.normal_velocity`
+returns $V_n$, with the run tangent $\mathbf{X}_t$ of (R11.18). $V_t$ at interior
+points is a parametrisation artefact and is not reported as a derivative.
 
 A closed form checks $V_n$. The skin mid-surface lies at depth $t_s/2$ inside the
 outer mould line (R6.1), so with respect to the skin thickness
@@ -182,7 +185,10 @@ neighbouring jets' values $Q(p \pm h)$:
 \tag{R13.8}
 \end{equation*}
 
-per section and per solid region, and (R13.6)–(R13.7) apply to each. *Measured:* at
+per section and per solid region, and (R13.6)–(R13.7) apply to each. Because of
+the noise below, a jet-integral derivative is to be read together with its error
+estimate: make the derivative with `richardson=True` and a step in the asymptotic
+range, and check the `"error"` entry. *Measured:* at
 $s = 1.3$ m the derivative of the jet area with respect to `twist[0]`, which is zero
 for a rigid rotation, comes out as $2.2\times10^{-7}$ m²/rad at the default step, the
 noise term of (R13.5). At $h = 0.05$ rad Richardson gives $-2.7\times10^{-8}$, ten
@@ -235,7 +241,7 @@ $\mathsf{J}$ from step 5 for each parameter and apply (R13.9).
 | Result | Function |
 |---|---|
 | (R13.1), (R13.2) | `BladeField.derivative`, `FieldDerivative`, `FieldDerivative.point`; neighbour blades `blade.parameters.with_parameter`, `parameter_value`, `available_parameters` |
-| (R13.3) | normal part as in `SectionJet.rates` (R11.16); the caller projects `point` on the run normal |
+| (R13.3) | `FieldDerivative.normal_velocity` ($V_n$ and, with Richardson, its error); end velocities from `point` at $t = 0, 1$ |
 | (R13.4) | `FieldDerivative.point`, `FieldDerivative.jet` |
 | (R13.6), (R13.7) | `FieldDerivative(..., richardson=True)`, `point`, `point_error`, the `"error"` entry of `jet` |
 | (R13.8) | `FieldDerivative.jet` (`area`, `centroid`, `ixx`, `iyy`, `ixy`, `regions`, `runs`, `points`) |
@@ -246,8 +252,10 @@ $\mathsf{J}$ from step 5 for each parameter and apply (R13.9).
 1. **Finite differences.** Every derivative is a difference of rebuilt blades: two
    (or four) builds of the field's stations per parameter. Complex-step and
    forward-mode differentiation need an analytic path through the builder, which
-   runs GEOS Booleans; a closed-form $\mathrm{d}\mathbf{X}/\mathrm{d}p$ per parameter
-   can replace the differences later without changing the interface (decision 0045).
+   runs GEOS Booleans; a closed-form or forward-mode $\mathrm{d}\mathbf{X}/\mathrm{d}p$
+   per parameter can replace the differences later without changing the interface
+   (decision 0045), and the differences of this document then stay as its
+   verification.
 2. **Tangential part at fixed $t$.** $V_t$ (R13.3) is not smooth in $p$ and carries
    the builder's vertex placement; error estimates on it are not meaningful.
 3. **Noise floor of the integrals.** (R13.8) inherits vertex noise (Section 3.6);
@@ -264,6 +272,7 @@ $\mathsf{J}$ from step 5 for each parameter and apply (R13.9).
 | (R13.1), (R13.8) | chained jet derivatives equal central differences of rebuilt, refined blades; region derivatives add up and equal rebuilt blades; the two planes agree on a straight axis | `tests/blade/test_field_derivative.py::test_chained_derivatives_equal_finite_differences_of_rebuilt_blades`, `test_region_derivatives_add_up_and_equal_rebuilt_blades`, `test_the_two_planes_agree_on_a_straight_axis` |
 | (R13.1) | a point derivative lies in the section plane | `test_a_point_derivative_is_in_the_section_plane` |
 | (R13.3) | the skin mid-surface moves by half the skin thickness change | `test_the_skin_mid_surface_moves_by_half_the_skin_thickness_change` |
+| (R13.3), (R13.7) | `normal_velocity` is the normal part of `point`, with its own error | `test_normal_velocity_is_the_normal_part_with_its_own_error` |
 | (R13.6), (R13.7) | the estimate equals the central difference's error to 20 %; the extrapolated value is ten times better | `test_richardson_estimates_the_error_of_the_central_difference` |
 | (R13.7) | a Richardson jet carries an error entry of its own shape | `test_a_richardson_jet_carries_an_error_of_the_same_shape` |
 | (R13.9) | covariance is the Jacobian sandwich | `test_jet_covariance_is_the_jacobian_sandwich`, `test_region_covariance_is_the_jacobian_sandwich` |

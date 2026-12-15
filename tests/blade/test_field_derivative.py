@@ -161,3 +161,15 @@ def test_a_richardson_jet_carries_an_error_of_the_same_shape(blade):
     assert err["area"] >= 0.0 and len(err["centroid"]) == 2 and set(err["regions"]) == set(j["regions"])
     with pytest.raises(ValueError, match="richardson=True"):
         field.derivative("chord[1]").point_error("spar_cap_suction_surface", [0.5], 1.7)
+
+
+def test_normal_velocity_is_the_normal_part_with_its_own_error(blade):
+    _, field = blade
+    name, z, t = "spar_cap_suction_surface", 1.7, np.linspace(0.1, 0.9, 5)
+    d = field.derivative("chord[1]", step=0.1 * max(abs(field.derivative("chord[1]").value), 1.0), richardson=True)
+    vn, err = d.normal_velocity(name, t, z)
+    np.testing.assert_allclose(vn, (d.point(name, t, z)[:, :2] * _left_normals(field, name, t, z)).sum(1), atol=1e-9)
+    assert err is not None and np.all(err >= 0.0) and err.max() < 1e-5
+    vn_plain, none = field.derivative("skin_thickness").normal_velocity(name, t, z)
+    assert none is None
+    np.testing.assert_allclose(np.abs(vn_plain), 0.5, atol=1e-3)

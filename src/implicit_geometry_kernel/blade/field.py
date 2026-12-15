@@ -710,6 +710,31 @@ class FieldDerivative:
             raise ValueError("no error estimate: make the derivative with richardson=True")
         return np.abs(d1 - d2) / 3.0
 
+    def normal_velocity(self, name: str, t: Any, z: float) -> tuple[np.ndarray, np.ndarray | None]:
+        """``V_n``, the in-plane normal velocity of run ``name`` at ``(t, z)``, and its error (R13.3).
+
+        The geometric part of :meth:`point`: its component along the run's left normal
+        ``(-T_y, T_x)`` in the plane of constant ``z``, which no sliding of ``t`` changes.
+        The tangential rest only says how ``t`` slides and is not smooth in ``p``.
+
+        Returns
+        -------
+        tuple
+            ``V_n`` ``(n,)`` in metres per unit of the parameter, and with
+            ``richardson=True`` its error estimate ``|V_n(h) - V_n(2h)| / 3``
+            ``(n,)`` (R13.7), else ``None``.
+        """
+        tq = np.atleast_1d(np.asarray(t, float))
+        xt = np.array([self.base._tangents(name, float(ti), float(z))[1][:2] for ti in tq])
+        tangent = xt / np.linalg.norm(xt, axis=1)[:, None]
+        left = np.column_stack([-tangent[:, 1], tangent[:, 0]])
+        c1, c2 = self._point_pair(name, tq, z)
+        v1 = np.einsum("ij,ij->i", c1[:, :2], left)
+        if c2 is None:
+            return v1, None
+        v2 = np.einsum("ij,ij->i", c2[:, :2], left)
+        return (4.0 * v1 - v2) / 3.0, np.abs(v1 - v2) / 3.0
+
     def jet(self, s: float, plane: str = "z") -> dict[str, Any]:
         """Derivatives of the section jet at ``s`` on ``plane`` (``"z"`` or ``"normal"``, plan CR9).
 

@@ -120,7 +120,7 @@ entries are from a retired repo-root log.
 | [BG-101](#bg-101) | The cut layer report raised on an `Inset` extent whose span window misses the section | **Fixed** |
 | [BG-102](#bg-102) | Aerofoil surfaces and the Delaunay and Voronoi fills changed when SciPy was not installed | **Fixed** |
 | [BG-103](#bg-103) | Mesh provenance named the removed `ruled` mesher for any mesh it could not classify | **Fixed** |
-| [BG-104](#bg-104) | Solid regions carry zero-width spikes and repeated vertices that OpenCascade misreads | **Open** |
+| [BG-104](#bg-104) | Solid regions carried zero-width spikes and repeated vertices that OpenCascade misreads | **Fixed** |
 | [BG-105](#bg-105) | Span rates exist only for run mid-surface points, not for every material point a section model meshes | **Open** |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
@@ -2454,12 +2454,16 @@ RR7). On untwisted pinched blades (NACA 0024 root, 2412 tip; 2D-F-LC-0R, 3D-F-LE
 the first at index 1 of `skin_suction_surface:trailing_edge`. Dropping the spike
 vertex makes OpenCascade agree to 1e-15.
 
-**Suspected cause.** The skin and cap pieces are GEOS overlays (a band about each loop
+**Root cause.** The skin and cap pieces are GEOS overlays (a band about each loop
 partition intersected with the shell material, minus what earlier bands took). Where a
 band's flat end meets the pinched trailing edge, the overlay returns the boundary going
 out to the edge's vertex and back; GEOS keeps it, as it adds no area.
 
-**Open.** Fix in review after #333 (issue #344).
+**Fix.** `solid_regions` passes every region through `_despike`: a vertex equal to the
+one before it, or whose two neighbours coincide (to `Tolerances.coincident`), is
+dropped until none is left. Areas and the tiling are unchanged. Test:
+`tests/canonical/test_trailing_edge_regions.py::test_regions_have_no_zero_width_spikes`.
+**Fixed.**
 
 ## BG-105
 

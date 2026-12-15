@@ -15,7 +15,8 @@ constant-``z`` plane (``"z"``) or the plane through the axis point normal to the
 4. cells and integrals: the closed cell wall loops on the field, and the thin-wall
    integrals of the jet's own walls (area, centroid, second moments);
 5. rates: :meth:`SectionJet.rates`, each run point's span rate split into its normal,
-   tangential and shape parts, and the placement's screw (plan CR10);
+   tangential and shape parts, and the placement's screw (plan CR10), and the second
+   span rates of the points and the wall gauges (plan CR10c);
 6. topology context: the runs at ``s``, the nearest events either side, and whether
    ``s`` lies inside an event's bracket (the jet then reads the nearer side);
 7. provenance: the source, the gap to the builder in its bay, the stations used.
@@ -62,7 +63,7 @@ __all__ = [
     "probe",
 ]
 
-SECTION_JET_VERSION = (0, 7)
+SECTION_JET_VERSION = (0, 8)
 """Version of the section-jet protocol: (major, minor). Minors add members.
 
 0.1: placement, ``mid_surface()``, ``wall()``, provenance (plan CR7s).
@@ -72,6 +73,9 @@ integrals, layer reports, topology context (plan CR9).
 0.4: ``point_record()``, points of a run with the through-thickness metric (plan CR8).
 0.5: ``rates()`` on the normal plane, in the moving basis (plan CR10b).
 0.6: ``RunRates.thickness``, the rate of each run's wall gauge (plan CR10, gap G33).
+0.7: ``regions()``, the section's solid regions by partition (plan CR9).
+0.8: ``RunRates.second``, ``shape_second`` and ``thickness_second``, the second span rates
+(plan CR10c).
 """
 
 
@@ -215,6 +219,13 @@ class RunRates:
     ``t = 1``, the velocities of the partition's ends (web feet, cap and band edges).
     ``thickness`` is the rate of the run's wall gauge per metre of axis arc (plan CR10,
     the rest of gap G33), NaN where the run is not on both sides of the jet.
+
+    The second span rates, per square metre of axis arc (plan CR10c): ``second`` ``(n, 2)``
+    is ``d2(x, y)/ds2`` of each point at fixed ``t``, ``shape_second`` the same in the
+    section's own frame (the frame's rigid motion taken out to second order, so it is
+    zero for a prismatic blade turning and bending rigidly), and ``thickness_second`` the
+    second rate of the run's wall gauge. A tapered section model reads ``shape`` and
+    ``shape_second`` as its nodes' rates and accelerations along the span.
     """
 
     total: np.ndarray
@@ -223,6 +234,9 @@ class RunRates:
     shape: np.ndarray
     ends: np.ndarray
     thickness: float = float("nan")
+    second: np.ndarray | None = None
+    shape_second: np.ndarray | None = None
+    thickness_second: float = float("nan")
 
 
 @dataclass(frozen=True)
@@ -364,19 +378,37 @@ class SectionJet:
         basis: bending of the axis carries no rate there, and the rigid part is the twist
         rate ``κ₃`` turning the section about the axis point. At a station the rates are
         one-sided (the field's bay towards the tip).
+
+        The second rates (plan CR10c): on the ``z`` plane ``second`` is analytic, the
+        field's second span derivative and the axis's ``d2z/ds2``; on the normal plane it is
+        a second difference of the plane solve (step ``_SECOND_STEP`` of the arc, solved to
+        round-off). ``shape_second`` takes out the second difference of the points carried
+        rigidly with the axis frames, and ``thickness_second`` is a second difference of
+        the builder's gauges. Inside a bay they are smooth; at a station they are one-sided
+        and first-order accurate in the step, and a PCHIP field's second rate jumps there.
         """
         from implicit_geometry_kernel.frames.rotations import Screw
 
         pl = self.placement
         omega = pl.frame.T @ pl.kappa  # Darboux vector in B
         screw = Screw(omega, pl.frame[2].copy())
-        gauge = self._gauge_rates()
+        gauge, gauge2 = self._gauge_rates(), self._gauge_second_rates()
+        rigid2 = self._rigid_second_rates()
         if self.plane == "normal":
             normal_rates = self._normal_rates()
-            return JetRates(screw, {k: replace(v, thickness=gauge.get(k, float("nan"))) for k, v in normal_rates.items()})
+            second = self._normal_second_rates()
+            return JetRates(screw, {k: replace(v, thickness=gauge.get(k, float("nan")), second=second[k],
+                                               shape_second=second[k] - rigid2[k],
+                                               thickness_second=gauge2.get(k, float("nan")))
+                                    for k, v in normal_rates.items()})
+        axis = reference_axis(self._field.geo)
+        d1, d2 = axis.derivative([self.z], 1)[0], axis.derivative([self.z], 2)[0]
+        z_ss = -float(d1 @ d2) / pl.ds_dz ** 4                # d2z/ds2 = -(d|r'|/dz) / |r'|^3
         out: dict[str, RunRates] = {}
         for name, run in self.runs.items():
-            total = self._field.point_rate(name, run.t, self.z) / pl.ds_dz
+            x_z = self._field.point_rate(name, run.t, self.z)
+            total = x_z / pl.ds_dz
+            second = self._field.point_rate2(name, run.t, self.z) / pl.ds_dz ** 2 + x_z * z_ss
             nrm = np.column_stack([-run.tangent[:, 1], run.tangent[:, 0]])
             vn = np.sum(total * nrm, axis=1)
             vt = np.sum(total * run.tangent, axis=1)
@@ -387,8 +419,89 @@ class SectionJet:
             d3 = pl.frame[2]
             rigid_xy = rigid[:, :2] - (rigid[:, 2:3] - d3[2]) * d3[None, :2] / max(d3[2], self._field.tolerances.solve)
             shape = total - rigid_xy
-            out[name] = RunRates(total, vn, vt, shape, total[[0, -1]], gauge.get(name, float("nan")))
+            out[name] = RunRates(total, vn, vt, shape, total[[0, -1]], gauge.get(name, float("nan")),
+                                 second, second - rigid2[name], gauge2.get(name, float("nan")))
         return JetRates(screw, out)
+
+    #: step of the second differences, as a fraction of ``max(1, s)`` metres of axis arc
+    _SECOND_STEP = 1e-3
+
+    def _second_stencil(self) -> tuple[np.ndarray, float, int]:
+        """Three arc lengths a step ``h`` apart for a second difference at ``s``: centred
+        inside a bay, one-sided at a station (towards the tip, or the root at the tip),
+        so the stencil never crosses a knot. Returns ``(s values, h, index of s)``."""
+        fld = self._field
+        axis = reference_axis(fld.geo)
+        z0, z1 = fld._bay(self.z)
+        s0, s1 = (float(v) for v in np.atleast_1d(axis.arc_length([z0, z1])))
+        h = min(self._SECOND_STEP * max(1.0, abs(self.s)), 0.25 * (s1 - s0))
+        if self.s - h >= s0 and self.s + h <= s1 and self.z not in (z0, z1):
+            return np.array([self.s - h, self.s, self.s + h]), h, 1
+        if self.s + 2 * h <= s1 + 1e-12:
+            return np.array([self.s, self.s + h, self.s + 2 * h]), h, 0
+        return np.array([self.s - 2 * h, self.s - h, self.s]), h, 2
+
+    def _second_difference(self, values: list[Any], h: float) -> Any:
+        return (values[0] - 2.0 * values[1] + values[2]) / (h * h)
+
+    def _rigid_second_rates(self) -> dict[str, np.ndarray]:
+        """``d2/ds2`` of each run point carried rigidly with the axis frames (point and frame
+        at each ``s``), read in the plane at that ``s`` as the jet reads its points: on the
+        ``z`` plane followed back along the axis tangent, on the normal plane in its
+        rotation-minimising basis."""
+        fld = self._field
+        axis = reference_axis(fld.geo)
+        ss, h, _ = self._second_stencil()
+        zs = np.asarray(axis.z_at(ss), float)
+        fr = axis.frames(zs)
+        F0, O0 = self.placement.frame, self.placement.point
+        out: dict[str, np.ndarray] = {}
+        for name, run in self.runs.items():
+            X = self.to_blade(run.points)
+            if self.plane == "z":
+                X[:, 2] = run.z
+            c = (X - O0[None, :]) @ F0.T                      # frame components at s
+            q = []
+            for k in range(3):
+                Xk = fr.point[k][None, :] + c @ fr.frame[k]
+                if self.plane == "z":
+                    d3 = fr.frame[k][2]
+                    Xk = Xk - ((Xk[:, 2] - zs[k]) / max(d3[2], fld.tolerances.solve))[:, None] * d3[None, :]
+                    q.append(Xk[:, :2])
+                else:
+                    u = axis.rmf(zs[k])[0]
+                    d = Xk - fr.point[k][None, :]
+                    q.append(np.column_stack([d @ u[0], d @ u[1]]))
+            out[name] = self._second_difference(q, h)
+        return out
+
+    def _normal_second_rates(self) -> dict[str, np.ndarray]:
+        """``d2/ds2`` of the normal plane's points: a second difference of the plane solve,
+        solved to round-off so the difference carries no solve tolerance."""
+        fld = self._field
+        axis = reference_axis(fld.geo)
+        ss, h, _ = self._second_stencil()
+        readers = []
+        for s in ss:
+            z = float(axis.z_at(float(s))[0])
+            reader = _Plane(fld, z, "normal", axis.frames(z).point[0], axis.rmf(z)[0])
+            reader.tol = 1e-4 * reader.tol
+            readers.append(reader)
+        return {name: self._second_difference([r.points(name, run.t)[0] for r in readers], h)
+                for name, run in self.runs.items()}
+
+    def _gauge_second_rates(self) -> dict[str, float]:
+        """Second rate of each run's wall gauge per square metre of axis arc."""
+        fld = self._field
+        axis = reference_axis(fld.geo)
+        ss, h, _ = self._second_stencil()
+
+        def gauges(s: float) -> dict[str, float]:
+            graph = fld.cut(float(axis.z_at(float(s))[0])).shell_graph()
+            return {r.name: float(r.thickness) for r in (*graph.loop, *graph.webs)}
+
+        g = [gauges(s) for s in ss]
+        return {k: self._second_difference([gi[k] for gi in g], h) for k in self.runs if all(k in gi for gi in g)}
 
     def _gauge_rates(self) -> dict[str, float]:
         """Rate of each run's wall gauge per metre of axis arc (one-sided at a station)."""

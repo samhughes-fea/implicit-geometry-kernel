@@ -75,22 +75,6 @@ implicit_geometry_kernel.catalogue.system_layout.family_min_webs: no Returns sec
 implicit_geometry_kernel.catalogue.system_layout.resolve_system_type: Parameters missing key
 implicit_geometry_kernel.catalogue.system_layout.resolve_system_type: no Returns section
 implicit_geometry_kernel.contract.errors.InfeasibleSectionGeometry: Parameters missing args, web_index, web_x, limit, margin_m, where, z
-implicit_geometry_kernel.frames.facade.CoordinateFrameTransforms.transform_forces_B_to_S: Parameters missing V_XB, V_YB, twist_deg
-implicit_geometry_kernel.frames.facade.CoordinateFrameTransforms.transform_forces_B_to_S: no Returns section
-implicit_geometry_kernel.frames.facade.CoordinateFrameTransforms.transform_forces_S_to_B: Parameters missing V_XS, V_YS, twist_deg
-implicit_geometry_kernel.frames.facade.CoordinateFrameTransforms.transform_forces_S_to_B: no Returns section
-implicit_geometry_kernel.frames.facade.CoordinateFrameTransforms.transform_moments_B_to_S: Parameters missing M_YB, M_XB, twist_deg
-implicit_geometry_kernel.frames.facade.CoordinateFrameTransforms.transform_moments_B_to_S: no Returns section
-implicit_geometry_kernel.frames.facade.CoordinateFrameTransforms.transform_moments_S_to_B: Parameters missing M_YS, M_XS, twist_deg
-implicit_geometry_kernel.frames.facade.CoordinateFrameTransforms.transform_moments_S_to_B: no Returns section
-implicit_geometry_kernel.frames.facade.CoordinateFrameTransforms.transform_second_moments_B_to_S: Parameters missing Ixx_B, Iyy_B, Ixy_B, twist_deg
-implicit_geometry_kernel.frames.facade.CoordinateFrameTransforms.transform_second_moments_B_to_S: no Returns section
-implicit_geometry_kernel.frames.facade.CoordinateFrameTransforms.transform_second_moments_S_to_B: Parameters missing Ixx_S, Iyy_S, Ixy_S, twist_deg
-implicit_geometry_kernel.frames.facade.CoordinateFrameTransforms.transform_second_moments_S_to_B: no Returns section
-implicit_geometry_kernel.frames.facade.CoordinateFrameTransforms.transform_thickness_B_to_Sprime: Parameters missing thickness_B, twist_deg
-implicit_geometry_kernel.frames.facade.CoordinateFrameTransforms.transform_thickness_B_to_Sprime: no Returns section
-implicit_geometry_kernel.frames.facade.CoordinateFrameTransforms.transform_thickness_Sprime_to_B: Parameters missing thickness_Sprime, twist_deg
-implicit_geometry_kernel.frames.facade.CoordinateFrameTransforms.transform_thickness_Sprime_to_B: no Returns section
 implicit_geometry_kernel.frames.geometry.naca_to_twisted_pitch_axis_blade_frame: Parameters missing verts_naca, twist_rad, chord_m, pitch_axis
 implicit_geometry_kernel.frames.geometry.naca_to_twisted_pitch_axis_blade_frame: no Returns section
 implicit_geometry_kernel.frames.geometry.naca_to_zero_twist_pitch_axis_station_frame: no Returns section
@@ -102,39 +86,8 @@ implicit_geometry_kernel.frames.geometry.twisted_pitch_axis_blade_frame_to_naca:
 implicit_geometry_kernel.frames.geometry.twisted_pitch_axis_blade_frame_to_naca: no Returns section
 implicit_geometry_kernel.frames.geometry.zero_twist_pitch_axis_station_frame_to_naca: Parameters missing pts_S, chord_m, pitch_axis
 implicit_geometry_kernel.frames.geometry.zero_twist_pitch_axis_station_frame_to_naca: no Returns section
-implicit_geometry_kernel.frames.point_transforms.rotate_points_2d: Parameters missing points, angle_deg
-implicit_geometry_kernel.frames.point_transforms.rotate_points_2d: no Returns section
-implicit_geometry_kernel.frames.point_transforms.transform_points_B_to_S: Parameters missing points, twist_deg
-implicit_geometry_kernel.frames.point_transforms.transform_points_B_to_S: no Returns section
-implicit_geometry_kernel.frames.point_transforms.transform_points_S_to_B: Parameters missing points, twist_deg
-implicit_geometry_kernel.frames.point_transforms.transform_points_S_to_B: no Returns section
-implicit_geometry_kernel.frames.point_transforms.transform_points_S_to_Sprime: Parameters missing points, centroid_S
-implicit_geometry_kernel.frames.point_transforms.transform_points_S_to_Sprime: no Returns section
-implicit_geometry_kernel.frames.point_transforms.transform_points_Sprime_to_S: Parameters missing points, centroid_S
-implicit_geometry_kernel.frames.point_transforms.transform_points_Sprime_to_S: no Returns section
-implicit_geometry_kernel.frames.point_transforms.transform_points_aerofoil_to_S: Parameters missing points, pivot_xy
-implicit_geometry_kernel.frames.point_transforms.transform_points_aerofoil_to_S: no Returns section
 implicit_geometry_kernel.frames.rotations.interpolate_frames: Parameters missing F0, F1, w
 implicit_geometry_kernel.frames.rotations.interpolate_frames: no Returns section
-implicit_geometry_kernel.frames.tensors.inertia.structural_product_moment: Parameters missing Ixy_B_geom, Ixx_B_geom, Iyy_B_geom, Ixx_B_structural, Iyy_B_structural
-implicit_geometry_kernel.frames.tensors.inertia.structural_product_moment: no Returns section
-implicit_geometry_kernel.frames.typed.FrameAtlas.basis: Parameters missing tag
-implicit_geometry_kernel.frames.typed.FrameAtlas.basis: no Returns section
-implicit_geometry_kernel.frames.typed.FrameAtlas.merged: Parameters missing other
-implicit_geometry_kernel.frames.typed.FrameAtlas.merged: no Returns section
-implicit_geometry_kernel.frames.typed.TypedTensors.to: Parameters missing frame, atlas
-implicit_geometry_kernel.frames.typed.TypedTensors.to: no Returns section
-implicit_geometry_kernel.frames.typed.TypedTensors.voigt: Parameters missing order, shear
-implicit_geometry_kernel.frames.typed.TypedTensors.voigt: no Returns section
-implicit_geometry_kernel.frames.typed.TypedVectors.cross: Parameters missing other
-implicit_geometry_kernel.frames.typed.TypedVectors.cross: no Returns section
-implicit_geometry_kernel.frames.typed.TypedVectors.to: Parameters missing frame, atlas
-implicit_geometry_kernel.frames.typed.TypedVectors.to: no Returns section
-implicit_geometry_kernel.frames.typed.VoigtVectors.tensor: no Returns section
-implicit_geometry_kernel.frames.typed.VoigtVectors.to: Parameters missing frame, atlas
-implicit_geometry_kernel.frames.typed.VoigtVectors.to: no Returns section
-implicit_geometry_kernel.frames.typed.typed_field: Parameters missing obj, name, declared
-implicit_geometry_kernel.frames.typed.typed_field: no Returns section
 implicit_geometry_kernel.integration.green.SecondMomentTensor.as_properties: no Returns section
 implicit_geometry_kernel.integration.green.SecondMomentTensor.rotated: Parameters missing theta
 implicit_geometry_kernel.integration.green.SecondMomentTensor.rotated: no Returns section

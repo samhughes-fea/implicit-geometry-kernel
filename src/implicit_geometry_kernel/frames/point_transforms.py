@@ -18,6 +18,23 @@ def rotate_points_2d(
 
     Accepts (N, 2) with a scalar angle, or (n_eval, n_pts, 2) with
     (n_eval,) angles.
+
+    Parameters
+    ----------
+    points : numpy.ndarray
+        Points, shape ``(N, 2)`` or ``(n_eval, n_pts, 2)``.
+    angle_deg : float or numpy.ndarray
+        Angle in degrees: a scalar, or one per batch for ``(n_eval, n_pts, 2)`` points.
+
+    Returns
+    -------
+    numpy.ndarray
+        The transformed points, same shape as ``points``.
+
+    Raises
+    ------
+    ValueError
+        If the shapes of ``points`` and ``angle_deg`` do not match.
     """
     points = np.asarray(points, dtype=np.float64)
     angle_deg_arr = np.asarray(angle_deg, dtype=np.float64)
@@ -61,7 +78,20 @@ def transform_points_S_to_B(
     points: np.ndarray,
     twist_deg: Union[float, np.ndarray],
 ) -> np.ndarray:
-    """Station (S) to Blade (B) via inverse twist rotation."""
+    """Station (S) to Blade (B) via inverse twist rotation.
+
+    Parameters
+    ----------
+    points : numpy.ndarray
+        Points, shape ``(N, 2)`` or ``(n_eval, n_pts, 2)``.
+    twist_deg : float or numpy.ndarray
+        Section twist in degrees.
+
+    Returns
+    -------
+    numpy.ndarray
+        The transformed points, same shape as ``points``.
+    """
     return rotate_points_2d(points, -np.asarray(twist_deg, dtype=np.float64))
 
 
@@ -69,7 +99,20 @@ def transform_points_B_to_S(
     points: np.ndarray,
     twist_deg: Union[float, np.ndarray],
 ) -> np.ndarray:
-    """Blade (B) to Station (S) via forward twist rotation."""
+    """Blade (B) to Station (S) via forward twist rotation.
+
+    Parameters
+    ----------
+    points : numpy.ndarray
+        Points, shape ``(N, 2)`` or ``(n_eval, n_pts, 2)``.
+    twist_deg : float or numpy.ndarray
+        Section twist in degrees.
+
+    Returns
+    -------
+    numpy.ndarray
+        The transformed points, same shape as ``points``.
+    """
     return rotate_points_2d(points, twist_deg)
 
 
@@ -77,7 +120,20 @@ def transform_points_S_to_Sprime(
     points: np.ndarray,
     centroid_S: np.ndarray,
 ) -> np.ndarray:
-    """S to S-prime by translating the origin onto the section centroid."""
+    """S to S-prime by translating the origin onto the section centroid.
+
+    Parameters
+    ----------
+    points : numpy.ndarray
+        Points in S, last axis of size 2.
+    centroid_S : numpy.ndarray
+        Section centroid in S, shape ``(2,)``.
+
+    Returns
+    -------
+    numpy.ndarray
+        The transformed points, same shape as ``points``.
+    """
     points = np.asarray(points, dtype=np.float64)
     centroid_S = np.asarray(centroid_S, dtype=np.float64)
     return points - centroid_S
@@ -87,7 +143,20 @@ def transform_points_Sprime_to_S(
     points: np.ndarray,
     centroid_S: np.ndarray,
 ) -> np.ndarray:
-    """S-prime to S (inverse of transform_points_S_to_Sprime)."""
+    """S-prime to S (inverse of transform_points_S_to_Sprime).
+
+    Parameters
+    ----------
+    points : numpy.ndarray
+        Points in S', last axis of size 2.
+    centroid_S : numpy.ndarray
+        Section centroid in S, shape ``(2,)``.
+
+    Returns
+    -------
+    numpy.ndarray
+        The transformed points, same shape as ``points``.
+    """
     points = np.asarray(points, dtype=np.float64)
     centroid_S = np.asarray(centroid_S, dtype=np.float64)
     return points + centroid_S
@@ -97,7 +166,20 @@ def transform_points_aerofoil_to_S(
     points: np.ndarray,
     pivot_xy: np.ndarray,
 ) -> np.ndarray:
-    """Chord-scaled aerofoil (x, y) to Station frame via axis swap + pivot."""
+    """Chord-scaled aerofoil (x, y) to Station frame via axis swap + pivot.
+
+    Parameters
+    ----------
+    points : numpy.ndarray
+        Chord-scaled aerofoil ``(x, y)``, last axis of size 2.
+    pivot_xy : numpy.ndarray
+        Pitch-axis point in aerofoil ``(x, y)``, shape ``(2,)``.
+
+    Returns
+    -------
+    numpy.ndarray
+        The transformed points, same shape as ``points``.
+    """
     points = np.asarray(points, dtype=np.float64)
     pivot_xy = np.asarray(pivot_xy, dtype=np.float64)
     swapped = np.empty_like(points)

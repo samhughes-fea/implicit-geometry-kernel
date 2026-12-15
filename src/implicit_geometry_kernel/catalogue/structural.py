@@ -8,6 +8,7 @@ StructuralFamily = Literal["A", "B", "C", "D"]
 
 
 def parse_structural_family(value: str | StructuralFamily) -> str:
+    """Normalise a structural family to one of ``"A"``, ``"B"``, ``"C"``, ``"D"``; anything else is a ``ValueError``."""
     s = str(value).strip().upper()
     if s not in ("A", "B", "C", "D"):
         raise ValueError(

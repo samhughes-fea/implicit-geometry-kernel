@@ -1,4 +1,4 @@
-"""Meshing backends. Geometry stays in the kernel.
+"""The blade's conforming shell mesh, with its checks, fills and writers. Geometry stays in the kernel.
 
 Layout:
 

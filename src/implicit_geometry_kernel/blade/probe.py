@@ -50,6 +50,7 @@ __all__ = [
     "SECTION_JET_VERSION",
     "JetCell",
     "JetIntegrals",
+    "JetRegion",
     "JetRates",
     "RunRates",
     "JetPlacement",
@@ -61,7 +62,7 @@ __all__ = [
     "probe",
 ]
 
-SECTION_JET_VERSION = (0, 6)
+SECTION_JET_VERSION = (0, 7)
 """Version of the section-jet protocol: (major, minor). Minors add members.
 
 0.1: placement, ``mid_surface()``, ``wall()``, provenance (plan CR7s).
@@ -170,6 +171,30 @@ class JetIntegrals:
     ixx: float
     iyy: float
     ixy: float
+
+
+@dataclass(frozen=True)
+class JetRegion:
+    """One solid region of the jet's section, with its own section properties (decisions 0040, 0042).
+
+    The regions are the cut's exact solid split by shell-graph partition
+    (:func:`~implicit_geometry_kernel.blade.solid_regions`), in plane coordinates.
+    ``area``, ``centroid`` and the second moments ``ixx``, ``iyy``, ``ixy`` (about the
+    region's own centroid: the integrals of ``y^2``, ``x^2`` and ``x y`` over its area)
+    are the boundary (Green) integrals of its rings, the shoelace values. ``layers``
+    are the partition's layer keys, never a laminate. ``rings`` are its outer rings
+    then holes, ``(n, 2)`` each, in plane coordinates.
+    """
+
+    name: str
+    kind: str
+    layers: tuple[str, ...]
+    area: float
+    centroid: tuple[float, float]
+    ixx: float
+    iyy: float
+    ixy: float
+    rings: Tuple[Any, ...]
 
 
 @dataclass(frozen=True)
@@ -465,6 +490,49 @@ class SectionJet:
         ring = np.vstack(parts)
         return np.vstack([ring, ring[:1]])
 
+    def regions(self) -> tuple[JetRegion, ...]:
+        """The section's solid regions by partition, with their properties (plan CR9, decision 0042).
+
+        On the ``z`` plane they are the regions of the cut at the jet's ``z``. On the
+        normal plane each region of that cut is projected along the axis tangent onto
+        the plane, as the jet places a point no run carries: exact for a blade swept
+        straight along its axis, and otherwise off by the span rates times a point's
+        distance from the plane (``JetProvenance.gap_bound_m`` bounds the cut's own
+        distance from the field between stations). The regions tile the material,
+        so their areas and first moments add up to the whole section's.
+        """
+        from implicit_geometry_kernel.blade.solid_regions import solid_regions
+        from implicit_geometry_kernel.integration.green import PolygonCurve, raw_moments
+
+        out = []
+        for r in solid_regions(self.cut):
+            rings = tuple(self._plane_xy(ring) for ring in r.rings())
+            raw = np.zeros(6)
+            outer = _outer_index(r.polygon)
+            for k, ring in enumerate(rings):
+                m = raw_moments(PolygonCurve((ring[:-1] if np.allclose(ring[0], ring[-1]) else ring).tolist()))
+                raw += m if (m[0] >= 0.0) == (k in outer) else -m
+            area = float(raw[0])
+            if area <= 0.0:
+                out.append(JetRegion(r.name, r.kind, tuple(r.layers), 0.0, (0.0, 0.0), 0.0, 0.0, 0.0, rings))
+                continue
+            cx, cy = raw[1] / area, raw[2] / area
+            iyy = float(raw[3] - area * cx * cx)
+            ixx = float(raw[4] - area * cy * cy)
+            ixy = float(raw[5] - area * cx * cy)
+            out.append(JetRegion(r.name, r.kind, tuple(r.layers), area, (float(cx), float(cy)), ixx, iyy, ixy,
+                                 rings))
+        return tuple(out)
+
+    def _plane_xy(self, xy: Any) -> np.ndarray:
+        """Blade ``(x, y)`` points of the cut at ``z`` in plane coordinates (projected along the normal)."""
+        xy = np.asarray(xy, float)[:, :2]
+        if self.plane == "z":
+            return xy
+        o, b = self.placement.origin, self.placement.basis
+        d = np.column_stack([xy, np.full(len(xy), self.z)]) - o
+        return np.column_stack([d @ b[0], d @ b[1]])
+
     def integrals(self) -> JetIntegrals:
         """Thin-wall area, centroid and second moments of the jet's mid-surface segments."""
         mid = self._mid
@@ -485,6 +553,17 @@ class SectionJet:
         ixy = float((w * (2 * a0[:, 0] * a0[:, 1] + a0[:, 0] * b0[:, 1] + b0[:, 0] * a0[:, 1]
                           + 2 * b0[:, 0] * b0[:, 1]) / 6.0).sum())
         return JetIntegrals(area, (float(c[0]), float(c[1])), ixx, iyy, ixy)
+
+
+def _outer_index(geom: Any) -> set[int]:
+    """Positions of the outer rings in :meth:`SolidRegion.rings` order (each part: outer, then holes)."""
+    idx, k = set(), 0
+    for part in (getattr(geom, "geoms", None) or (geom,)):
+        if part.is_empty:
+            continue
+        idx.add(k)
+        k += 1 + len(part.interiors)
+    return idx
 
 
 def _match_vertices(points: np.ndarray, graph: Any, tol: float) -> list[tuple[str, float] | None]:

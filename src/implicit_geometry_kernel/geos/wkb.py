@@ -80,13 +80,11 @@ class _Reader:
         return struct.unpack(fmt, self.take(8))[0]
 
     def xy(self, n: int, le: bool, dims: int) -> np.ndarray:
-        pts = np.empty((n, 2), float)
-        for k in range(n):
-            pts[k, 0] = self.f64(le)
-            pts[k, 1] = self.f64(le)
-            for _ in range(dims - 2):
-                self.f64(le)
-        return pts
+        """Read ``n`` points of ``dims`` doubles each in one buffer view; keep x and y."""
+        dtype = np.dtype("<f8" if le else ">f8")
+        flat = np.frombuffer(self.data, dtype=dtype, count=n * dims, offset=self.i)
+        self.i += 8 * n * dims
+        return flat.reshape(n, dims)[:, :2].astype(float)
 
 
 def _read_one(r: _Reader):

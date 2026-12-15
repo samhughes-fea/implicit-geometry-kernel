@@ -1,5 +1,9 @@
 # Changelog
 
+## [Unreleased]
+
+- Faster shell meshing, part 1 (plan P1a, #334): the GEOS WKB reader takes each ring with one `np.frombuffer` instead of two `struct.unpack` calls per point, and the skin-split footprint test measures point-to-polyline distances in one vectorised pass (new internal `points_to_open_polyline_distances`). About 20 % off a warm `shell_mesh` on the benchmark blade. Golden numbers and mesh digests unchanged (#PR).
+
 ## [0.9.14] - 2026-12-15
 
 - Release of the CR17 removals (#324, which also fixes #288) and the CR9 section-jet sensitivities (#322); the plan's field rows TM to CR17 are all shipped. The `trailing_edge="medial"` default stays due in 0.9.15, tied to TE5 (#326).

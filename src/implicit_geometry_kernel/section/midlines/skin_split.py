@@ -18,6 +18,7 @@ from implicit_geometry_kernel.section.midlines.ring_geometry import (
     merge_sorted_s_values,
     open_polyline_prefix_lengths,
     point_to_open_polyline_nearest,
+    points_to_open_polyline_distances,
 )
 from implicit_geometry_kernel.section.midlines.skin_split_footprints import split_skin_at_cap_footprints
 from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES
@@ -344,7 +345,7 @@ def _s_on_polyline(point: NDArray[np.float64], pts: NDArray[np.float64]) -> floa
 def _mean_dist_to_polyline(points: NDArray[np.float64], pts: NDArray[np.float64]) -> float:
     if points.size == 0 or pts.shape[0] < 2:
         return 1e300
-    return float(np.mean([point_to_open_polyline_nearest(p, pts)[0] for p in np.asarray(points, float)]))
+    return float(np.mean(points_to_open_polyline_distances(points, pts)))
 
 
 __all__ = [

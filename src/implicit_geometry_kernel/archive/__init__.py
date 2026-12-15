@@ -9,24 +9,24 @@ An archive (``.igk``) is a zip file holding
 
 What it can hold, each optional:
 
-=========  ======================================================================
-``blade``  the :class:`~implicit_geometry_kernel.blade.BladeGeometry` *recipe*: its
-           constructor inputs (for a windIO blade, the document and the reader's
-           arguments), so loading builds the same blade again; checked on load
-           against its geometry digest at the defining stations
-``field``  a :class:`~implicit_geometry_kernel.blade.field.BladeField`'s settings
-           (its stations, tolerances, samples), rebuilt on the loaded blade with
-           ``refine=False``, so it has the same stations
-``mesh``   a :class:`~implicit_geometry_kernel.mesh.ShellMesh` or
-           :class:`~implicit_geometry_kernel.mesh.QuadraticShellMesh` with every
-           field and its build provenance, checked on load against its digest
-``jets``   section jets as data: placement, runs, cells, topology, mid-surface and
-           provenance (with the probe key); the builder cut is not stored, so a
-           loaded jet answers from its arrays, and :meth:`Archive.reprobe` makes it
-           again from the loaded field
-``fields`` any named arrays (per node or element values computed downstream)
-``notes``  free text
-=========  ======================================================================
+==========  ======================================================================
+``blade``   the :class:`~implicit_geometry_kernel.blade.BladeGeometry` *recipe*: its
+            constructor inputs (for a windIO blade, the document and the reader's
+            arguments), so loading builds the same blade again; checked on load
+            against its geometry digest at the defining stations
+``field``   a :class:`~implicit_geometry_kernel.blade.field.BladeField`'s settings
+            (its stations, tolerances, samples), rebuilt on the loaded blade with
+            ``refine=False``, so it has the same stations
+``mesh``    a :class:`~implicit_geometry_kernel.mesh.ShellMesh` or
+            :class:`~implicit_geometry_kernel.mesh.QuadraticShellMesh` with every
+            field and its build provenance, checked on load against its digest
+``jets``    section jets as data: placement, runs, cells, topology, mid-surface and
+            provenance (with the probe key); the builder cut is not stored, so a
+            loaded jet answers from its arrays, and :meth:`Archive.reprobe` makes it
+            again from the loaded field
+``fields``  any named arrays (per node or element values computed downstream)
+``notes``   free text
+==========  ======================================================================
 
 Example::
 

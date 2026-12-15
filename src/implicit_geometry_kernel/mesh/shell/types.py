@@ -6,12 +6,15 @@ Kept apart from the meshers so that each mesher (``shell_mesh``,
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import ClassVar
+from typing import TYPE_CHECKING, ClassVar
 
 import numpy as np
 
 from implicit_geometry_kernel.mesh.quality import QUALITY_DTYPE, MeshRunQuality
 from implicit_geometry_kernel.mesh.tables import CORNER_DTYPE, EDGE_DTYPE
+
+if TYPE_CHECKING:
+    from implicit_geometry_kernel.provenance import Provenance
 
 
 @dataclass(frozen=True)
@@ -186,6 +189,9 @@ class ShellMesh:
     coordinate of ``ShellGraph.arc_intervals`` (decision 0037) or the distance along
     the web; NaN for an interior node. With the node's ``z`` this is the parameter
     point the node is the geometry at."""
+    build: "Provenance | None" = field(default=None, compare=False, repr=False)
+    """The :class:`~implicit_geometry_kernel.provenance.Provenance` made when the mesh was
+    built (see :meth:`provenance_record`); ``None`` until then for a hand-made mesh."""
 
     @property
     def quads(self) -> tuple[int, ...]:
@@ -250,23 +256,37 @@ class ShellMesh:
         floats(self.eccentricity)
         return h.hexdigest()
 
-    def provenance(self) -> dict:
-        """What built this mesh: kernel version, mesher, size controls, stations, :meth:`digest` and the geometry digest.
+    @property
+    def mesher(self) -> str:
+        """The mesher that built the skin and web elements.
 
-        ``geometry_digest`` identifies the blade input at the mesh stations
-        (``None`` when the mesh was built without it), and ``digest`` the mesh
-        itself, so a result can be traced to both. A plain dict of strings, numbers and lists, ready for JSON or a VTK
-        field. ``mesher`` is ``"partition"`` when the (t, z) partition mesher
-        built the skin and web quads, ``"gmsh"`` for the Gmsh benchmark mesh
-        (:func:`~implicit_geometry_kernel.mesh.gmsh.mesh_partitions`), else ``"ruled"``.
+        ``"partition"`` for the (t, z) partition mesher, ``"gmsh"`` for the Gmsh
+        benchmark mesh, ``"mixed"`` when both appear, and ``"unknown"`` when the mesh
+        has no skin or web elements or does not record how they were built.
         """
-        from implicit_geometry_kernel import __version__
-
         sheet = {c for c, s in zip(self.constructor, self.surface) if s in ("skin", "web")}
+        known = sheet & {"partition", "gmsh"}
+        if len(known) == 1 and sheet <= known:
+            return next(iter(known))
+        return "mixed" if len(known) > 1 else "unknown"
+
+    def provenance_record(self) -> "Provenance":
+        """The :class:`~implicit_geometry_kernel.provenance.Provenance` of this mesh.
+
+        :func:`~implicit_geometry_kernel.mesh.shell_mesh` makes it while it builds the
+        mesh (so its events and environment are the build's). A mesh made another way
+        gets one on first call, kept for later calls. ``details`` always reflects this
+        mesh's size controls, counts and digest; ``inputs_digest`` is the geometry digest.
+        """
+        from implicit_geometry_kernel.provenance import collect_provenance
+
+        record = self.build
+        if record is None:
+            record = collect_provenance("shell_mesh", inputs_digest=self.geometry_digest or None)
+            object.__setattr__(self, "build", record)
         recipe = self.recipe
-        return {
-            "kernel_version": __version__,
-            "mesher": {"partition": "partition", "gmsh": "gmsh"}.get("".join(sheet) if len(sheet) == 1 else "", "ruled"),
+        details = {
+            "mesher": self.mesher,
             "h": None if recipe is None else recipe.h,
             "h_over_c": None if recipe is None else recipe.h_over_c,
             "n_span": None if recipe is None else recipe.n_span,
@@ -278,6 +298,23 @@ class ShellMesh:
             "digest": self.digest(),
             "geometry_digest": self.geometry_digest or None,
         }
+        return record.with_details(**details)
+
+    def provenance(self) -> dict:
+        """What built this mesh, as one JSON-ready dict (decision 0047).
+
+        The :meth:`provenance_record` as a dict (kernel version and git commit,
+        dependency versions with GEOS, platform, tolerance set, ``SECTION_GEOMETRY_*``
+        settings, events, time), with the mesh facts of its ``details`` also at the
+        top level as before 0.9.15: ``mesher`` (see :attr:`mesher`), size controls,
+        ``stations``, counts, ``digest`` (:meth:`digest`) and ``geometry_digest``,
+        which identifies the blade input at the mesh stations (``None`` when the mesh
+        was built without it).
+        """
+        record = self.provenance_record()
+        out = record.to_dict()
+        out.update(out["details"])
+        return out
 
 
 __all__ = ["MeshRecipe", "SKELETON_LINE_KINDS", "ShellMesh", "SkeletonLine"]

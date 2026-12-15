@@ -5,7 +5,7 @@
 
 implicit_geometry_kernel — geometry of blade and wing cross-sections.
 
-4 modules, 718 lines, 27 public names. ↑ [Module map](../D11_module_map.md)
+5 modules, 1,084 lines, 44 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel`
 
@@ -48,6 +48,30 @@ Optional section_geometry profiling (`SECTION_GEOMETRY_PROFILE=1`). Module, 421 
 | `StageCollector.take` | method | Return the reports gathered so far and clear the list. |
 | `collecting` | function | Attach a collector to `blade.stage` for the duration of the block. |
 | `fold_reports` | function | One value per stage name. |
+
+## `implicit_geometry_kernel.provenance`
+
+One provenance record for every kernel product and file (decision 0047). Module, 366 lines, [source](../../../src/implicit_geometry_kernel/provenance.py).
+
+| Name | Kind | Summary |
+|---|---|---|
+| `ProvenanceEvent` | class | One place where the kernel departed from its input. |
+| `ProvenanceEvent.to_dict` | method |  |
+| `ProvenanceEvent.from_dict` | method |  |
+| `Provenance` | class | What made a kernel result (see the module docstring for each key). |
+| `Provenance.to_dict` | method | The record as plain JSON types, keys in the documented order. |
+| `Provenance.to_json` | method | `to_dict` as JSON text (`kwargs` go to `json.dumps`). |
+| `Provenance.from_dict` | method | Read a record written by `to_dict`. |
+| `Provenance.with_details` | method | A copy with `details` extended (later keys win). |
+| `kernel_source` | function | `(git_sha, dirty)` of the kernel code that is running. |
+| `dependency_versions` | function | Versions of Python, NumPy, SciPy, Shapely, Numba and GEOS (`None`: not installed). |
+| `environment_settings` | function | Every environment variable named in `ENVIRONMENT_PREFIXES` that is set now. |
+| `collect_provenance` | function | A `Provenance` for `product` made now, in this process. |
+| `write_sidecar` | function | Write `record` as `<path stem>.provenance.json` beside `path`; return the sidecar path. |
+| `windio_comment` | function | The windIO `comments` text that carries `record` (windIO allows no other extra key). |
+| `read_provenance` | function | The `Provenance` a kernel file or document carries, or `None` if it has none. |
+| `emit_event` | function | Record that the kernel departed from its input (no-op outside `capture_events`). |
+| `capture_events` | function | Collect the events emitted inside the block into the yielded list. |
 
 ## `implicit_geometry_kernel.tolerance`
 

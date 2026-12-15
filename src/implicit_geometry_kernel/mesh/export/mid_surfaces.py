@@ -126,6 +126,8 @@ def write_mid_surfaces(mesh: ShellMesh, path, members: Iterable[str] | None = No
     region, quads split into two triangles; ``.step`` / ``.stp`` one shell of
     planar faces per region (warped quads as two triangles) and needs the
     ``[cad]`` extra. ``members`` filters as in ``mesh.export.mid_surface_groups``.
+    The mesh's :meth:`~implicit_geometry_kernel.mesh.ShellMesh.provenance` goes to
+    ``<stem>.provenance.json`` beside the file (decision 0047).
 
     Example::
 
@@ -149,6 +151,9 @@ def write_mid_surfaces(mesh: ShellMesh, path, members: Iterable[str] | None = No
         _write_step(path, groups)
     else:
         raise ValueError(f"write_mid_surfaces: unknown suffix {path.suffix!r}; use .obj, .stl, .step or .stp")
+    from implicit_geometry_kernel.provenance import write_sidecar
+
+    write_sidecar(path, mesh.provenance())
     return str(path)
 
 

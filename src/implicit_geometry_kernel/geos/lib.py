@@ -166,6 +166,22 @@ def _handle():
     return h
 
 
+def geos_version() -> str | None:
+    """The loaded ``libgeos_c`` version string (``GEOSversion``), or ``None`` if GEOS cannot be loaded.
+
+    Recorded in every :class:`~implicit_geometry_kernel.provenance.Provenance`, since
+    offset and overlay results can differ in the last bits between GEOS builds.
+    """
+    try:
+        _handle()
+    except OSError:
+        return None
+    fn = _GEOS_C.GEOSversion
+    fn.restype = ctypes.c_char_p
+    raw = fn()
+    return raw.decode("ascii", "replace") if raw else None
+
+
 def _finish() -> None:
     global _HANDLE
     if _HANDLE is None or _GEOS_C is None:

@@ -32,7 +32,30 @@ def build_section_geometry(
 
     if not isinstance(spec, SectionSpec):
         raise TypeError("build_section_geometry expects a SectionSpec")
-    return _emit_section(spec, options or SectionOptions())
+    from dataclasses import replace
+
+    from implicit_geometry_kernel.provenance import capture_events, collect_provenance
+
+    with capture_events() as events:
+        opts = options or SectionOptions()
+        result = _emit_section(spec, opts)
+    meta = result.properties_meta
+    record = collect_provenance(
+        "section_geometry",
+        details={
+            "outputs": list(opts.outputs),
+            "props_backend": getattr(meta, "backend", None) if meta is not None else None,
+            "qt_depth": opts.qt_depth,
+            "qt_max_cells": opts.qt_max_cells,
+            "qt_band_scale": opts.qt_band_scale,
+            "n_web_samples": opts.n_web_samples,
+            "n_cap_samples": opts.n_cap_samples,
+            "merge_cap_and_skin": opts.merge_cap_and_skin,
+            "chord_m": result.chord_m,
+        },
+        events=events,
+    )
+    return replace(result, provenance=record)
 
 
 def _emit_section(spec: Any, options: Any) -> SectionGeometryResult:

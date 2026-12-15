@@ -18,6 +18,8 @@ def write_mid_surface_step(path, patches) -> str:
     """Write lofted mid-surface patches as a STEP file.
 
     ``patches`` is ``[(name, rings)]`` with ``rings`` shaped ``(n_span, n_chord, 3)``.
+    A :class:`~implicit_geometry_kernel.provenance.Provenance` goes to
+    ``<stem>.provenance.json`` beside the file (decision 0047).
     """
     try:
         import cadquery as cq
@@ -27,6 +29,7 @@ def write_mid_surface_step(path, patches) -> str:
         ) from exc
 
     path = Path(path)
+    patches = list(patches)
     solids = []
     for name, rings in patches:
         rings = list(rings)
@@ -43,6 +46,10 @@ def write_mid_surface_step(path, patches) -> str:
         raise ValueError("no mid-surface patches to export")
     compound = cq.Compound.makeCompound(solids) if len(solids) > 1 else solids[0]
     cq.exporters.export(compound, str(path))
+    from implicit_geometry_kernel.provenance import collect_provenance, write_sidecar
+
+    write_sidecar(path, collect_provenance("mid_surface_step", details={
+        "patches": [str(n) for n, _ in patches], "cadquery_version": getattr(cq, "__version__", None)}))
     return str(path)
 
 

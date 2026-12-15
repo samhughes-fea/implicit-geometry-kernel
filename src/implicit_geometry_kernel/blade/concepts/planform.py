@@ -77,7 +77,10 @@ def write_windio(geo: BladeGeometry, version: str | None = None) -> dict[str, An
         (chord, twist as the kernel's theta, ``section_offset_y`` and the aerofoil at
         each station), and the aerofoil coordinates in ``airfoils``.
         :func:`~implicit_geometry_kernel.blade.read_windio_outer_shape`
-        reads it back. ``"1"`` writes the old windIO 1.x-style ``outer_shape_bem``
+        reads it back. Its ``comments`` text carries the
+        :class:`~implicit_geometry_kernel.provenance.Provenance` (windIO allows no
+        other extra key; :func:`~implicit_geometry_kernel.provenance.read_provenance`
+        reads it, decision 0047). ``"1"`` writes the old windIO 1.x-style ``outer_shape_bem``
         block. Leaving ``version`` out writes ``"1"`` with a ``DeprecationWarning``:
         the default becomes ``"2.0"`` in 0.9.10 and ``"1"`` goes then (decision 0027).
 
@@ -135,7 +138,10 @@ def _windio_v2(geo: BladeGeometry) -> dict[str, Any]:
                           "configuration": ["default"], "weight": [1.0]})
     for entry in airfoils.values():
         entry.pop("_points")
+    from implicit_geometry_kernel.provenance import collect_provenance, windio_comment
+
     return {
+        "comments": windio_comment(collect_provenance("windio", details={"version": "2.0", "stations": zs.tolist()})),
         "windIO_version": "2.0",
         "airfoils": list(airfoils.values()),
         "components": {

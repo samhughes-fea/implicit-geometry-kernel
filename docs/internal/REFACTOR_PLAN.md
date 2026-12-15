@@ -218,6 +218,25 @@ and `"grid"` (uniform). `"hybrid"` uses the shoelace sum for emitted labels and 
 quadtree only for residual labels. Both methods read one region set; 0042 adds the check
 that they agree label by label. See R7 section 1.
 
+#### Reproducible and validated results (RR, API review G3, G6, G7, 2026-12-15)
+
+From the maintainer's public API review of 15 Dec (sections G3 reproducibility, G6
+validation and verification, G7 citation and archiving). Small pull requests, one row
+each. The SciPy-required fix (#329), provenance (G1), the archive format (G2) and the
+Numba cache performance work are separate rows of that review.
+
+| Id | What | State |
+|----|------|-------|
+| RR1 | Constraints file per release (`requirements/releases/0.9.N.txt`, written by `scripts/release_env.py` in the release PR) with the GEOS version CI loaded; `geos.lib.geos_version()` | In review (#PR) |
+| RR2 | Seeds: no unseeded random generator in `src/` (test); Numba: cached and fresh compiles give identical numbers (test) | To do |
+| RR3 | One command that regenerates every committed figure and checks it against the committed copy | To do |
+| RR4 | Coverage gate raised in steps (to 85 %, then 90 % on `blade`, `section`, `mesh`), branch coverage reported | To do |
+| RR5 | Property-based invariants for any valid blade (closure, tiling, orientation, frame orthonormality, digest stability); the long fuzzer in CI on a fixed seed budget | To do |
+| RR6 | Manufactured solutions for `probe` and `BladeField.locate`: a blade from a known analytic field, jet, rates and derivatives checked to round-off | To do |
+| RR7 | Independent references on public geometries: OpenCascade areas and volumes of the solid regions, published benchmark sections | To do |
+| RR8 | DOI per release (Zenodo, connected by the maintainer), `CITATION.cff` and README carry it | To do |
+| RR9 | Docs archived per release (built HTML attached to each GitHub release) | To do |
+
 #### Consumer adapter gaps (to do)
 
 Maintainer rule (12 Nov): a consumer hands all of its geometry to the kernel. Anything

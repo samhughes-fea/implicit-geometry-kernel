@@ -12,3 +12,10 @@ uv pip compile pyproject.toml --extra dev --extra docs --universal --python-vers
 ```
 
 Dependabot proposes monthly bumps to this file.
+
+## Release records
+
+`releases/0.9.N.txt` is the set a release was tested with, plus the GEOS version CI
+loaded. The release pull request writes it with `python scripts/release_env.py`; it is
+never edited afterwards. Use it as a constraints file to reproduce a release
+([U1](../docs/u/U1_installation.md)).

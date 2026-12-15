@@ -147,6 +147,8 @@ def _bind(lib) -> None:
     lib.GEOSisValid_r.restype = ctypes.c_char
     lib.GEOSDistance_r.argtypes = [p, p, p, ctypes.POINTER(ctypes.c_double)]
     lib.GEOSDistance_r.restype = ctypes.c_int
+    lib.GEOSversion.argtypes = []
+    lib.GEOSversion.restype = ctypes.c_char_p
 
 
 def _handle():
@@ -164,6 +166,27 @@ def _handle():
     _HANDLE = h
     atexit.register(_finish)
     return h
+
+
+def geos_version() -> str:
+    """Version of the ``libgeos_c`` the kernel loaded, as GEOS reports it.
+
+    Returns
+    -------
+    str
+        For example ``"3.13.1-CAPI-1.19.2"``: the GEOS release, then the C API
+        version. Overlay and offset results can differ between GEOS builds, so a
+        result that must be reproduced records this string with the kernel version.
+    """
+    _handle()
+    raw = _GEOS_C.GEOSversion()
+    return raw.decode("ascii", "replace") if raw else "unknown"
+
+
+def library_path() -> str:
+    """File path of the loaded ``libgeos_c`` (``""`` when the system loader chose it)."""
+    _handle()
+    return str(getattr(_GEOS_C, "_name", "") or "")
 
 
 def _finish() -> None:

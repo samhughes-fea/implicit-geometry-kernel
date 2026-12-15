@@ -16,6 +16,25 @@ with `_`, and attributes reached through a package `__getattr__` for tests. They
 can change in any release. A monkeypatch of an internal name must target the
 module that uses it, which can move.
 
+## Tiers
+
+Every public name has one tier, listed in
+[`tiers.toml`](U5_stability/tiers.toml) and recorded in the API snapshot
+(`tests/golden/api.json`, field `tier`).
+
+| Tier | Meaning | Changing it |
+|------|---------|-------------|
+| stable | The products and the records they return (blade, section, shell mesh, windIO in and out, frames, SDF nodes, span laws, layer extents), and every name a downstream package imports | Frozen. A removal, an incompatible signature change or a move to a lower tier is a break: deprecate first, label the pull request `breaking`, remove after one released `0.9.x` |
+| provisional | Public but still settling: the blade field and section jet until their contract is written, newer features (skeleton, joint angles, fibre paths, feasibility, design parameters), the legacy strip records, plotting | May change after one released `0.9.x` of `DeprecationWarning` |
+| internal | Leaving the public API. Still importable for one release with a `DeprecationWarning`; the table in `tiers.toml` says what to use instead | Goes from `__all__` in the release after the warning |
+
+New names start as provisional unless the pull request that adds them says why they
+are stable. Promoting a name (provisional to stable) is not a break.
+
+```{literalinclude} U5_stability/tiers.toml
+:language: toml
+```
+
 ## Changing a public name
 
 1. Add the new name or behaviour. Adding is allowed in any release.
@@ -34,7 +53,10 @@ bug-log entry.
   `__all__` of the top-level package and of each public subpackage listed above
   with `tests/golden/api.json`; a removed name, a changed parameter or a new
   required parameter fails it. A new name, or a new optional parameter after the
-  existing ones, does not.
+  existing ones, does not. Moving a stable name to a lower tier fails it too.
+- `tests/test_api_tiers.py` checks that every public name has exactly one tier,
+  that the snapshot records it, and that every stable class and function has a
+  docstring.
 - Golden numbers (`tests/golden/sections.json`, `blade.json`) catch geometry that
   moves without a changelog entry.
 - The docs build runs with `-W`, so a public name whose docstring does not render

@@ -52,3 +52,4 @@ new record that supersedes it; do not edit history.
 | [0044](0044-span-position-is-s.md) | past the door the span position is the axis arc length s; z is an input format | 2026-12-12 |
 | [0045](0045-design-derivatives-of-the-field.md) | design derivatives are derivatives of the one blade field | 2026-12-12 |
 | [0046](0046-ply-angle-reference-field.md) | ply angles are measured from one reference field, the projected axis tangent | 2026-12-12 |
+| [0048](0048-exact-decisions-accurate-constructions-no-masking.md) | Exact decisions, accurate constructions, no masking: robust predicates for every combinatorial decision, a stated error order for every construction, SDF nodes say exact distance or Lipschitz bound, no epsilon guards or silent repairs | 2026-12-15 |

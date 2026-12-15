@@ -1,0 +1,418 @@
+# Stable-tier docstring problems that predate scripts/check_docstrings.py.
+# This list only shrinks: fix a docstring, then delete its line.
+implicit_geometry_kernel.blade.airfoil.Airfoil.contour_points: Parameters missing n, spacing
+implicit_geometry_kernel.blade.airfoil.Airfoil.contour_points: no Returns section
+implicit_geometry_kernel.blade.airfoil.Airfoil.surface: Parameters missing side, x_c
+implicit_geometry_kernel.blade.airfoil.Airfoil.surface: no Returns section
+implicit_geometry_kernel.blade.airfoil.Airfoil.thickness: Parameters missing x_c
+implicit_geometry_kernel.blade.airfoil.Airfoil.thickness: no Returns section
+implicit_geometry_kernel.blade.airfoil.Airfoil.to_sdf: Parameters missing chord, n, spacing
+implicit_geometry_kernel.blade.airfoil.Airfoil.with_te_thickness: Parameters missing te, n, spacing
+implicit_geometry_kernel.blade.airfoil.Airfoil.with_te_thickness: no Returns section
+implicit_geometry_kernel.blade.airfoil.Airfoil.with_thickness: Parameters missing t_c, n, spacing
+implicit_geometry_kernel.blade.airfoil.Airfoil.with_thickness: no Returns section
+implicit_geometry_kernel.blade.airfoil.Airfoil: Parameters missing points, name
+implicit_geometry_kernel.blade.concepts.concept.BladeConcept.region_graph: Parameters missing kwargs
+implicit_geometry_kernel.blade.concepts.concept.BladeConcept.to_geometry_kwargs: Parameters missing stations
+implicit_geometry_kernel.blade.concepts.concept.BladeConcept.to_geometry_kwargs: no Returns section
+implicit_geometry_kernel.blade.concepts.planform.read_planform_csv: Parameters missing path, airfoil, blade_kw
+implicit_geometry_kernel.blade.concepts.planform.read_planform_csv: no Returns section
+implicit_geometry_kernel.blade.cut.SectionCut.key_points: no Returns section
+implicit_geometry_kernel.blade.cut.SectionCut.mid_surface: no Returns section
+implicit_geometry_kernel.blade.cut.SectionCut.place_host_xy: Parameters missing pts_B
+implicit_geometry_kernel.blade.cut.SectionCut.place_host_xy: no Returns section
+implicit_geometry_kernel.blade.cut.SectionCut.shell_graph: Parameters missing include_solids
+implicit_geometry_kernel.blade.cut.SectionCut.shell_graph: no Returns section
+implicit_geometry_kernel.blade.cut.SectionCut.solid_regions: no Returns section
+implicit_geometry_kernel.blade.cut.SectionCut.to_blade: Parameters missing x, y
+implicit_geometry_kernel.blade.cut.SectionCut.to_blade: no Returns section
+implicit_geometry_kernel.blade.cut.SectionCut.wall: Parameters missing label
+implicit_geometry_kernel.blade.cut.SectionCut.wall: no Returns section
+implicit_geometry_kernel.blade.cut.SectionCut.walls_of: Parameters missing kind
+implicit_geometry_kernel.blade.cut.SectionCut.walls_of: no Returns section
+implicit_geometry_kernel.blade.hosts.host_width: Parameters missing geo, host, z
+implicit_geometry_kernel.blade.hosts.host_width: no Returns section
+implicit_geometry_kernel.blade.loft.loft.BladeGeometry.cavity_sdf: Parameters missing meta
+implicit_geometry_kernel.blade.loft.loft.BladeGeometry.forced_stations: no Returns section
+implicit_geometry_kernel.blade.loft.loft.BladeGeometry.interpolate: Parameters missing z
+implicit_geometry_kernel.blade.loft.loft.BladeGeometry.interpolate_many: Parameters missing zs
+implicit_geometry_kernel.blade.loft.loft.BladeGeometry.interpolate_many: no Returns section
+implicit_geometry_kernel.blade.loft.loft.BladeGeometry.key_points: Parameters missing z
+implicit_geometry_kernel.blade.loft.loft.BladeGeometry.key_points: no Returns section
+implicit_geometry_kernel.blade.loft.loft.BladeGeometry.named_edges: Parameters missing z
+implicit_geometry_kernel.blade.loft.loft.BladeGeometry.oml_polyline: Parameters missing z
+implicit_geometry_kernel.blade.loft.loft.BladeGeometry.oml_polyline: no Returns section
+implicit_geometry_kernel.blade.loft.loft.BladeGeometry.oml_polylines: Parameters missing zs
+implicit_geometry_kernel.blade.loft.loft.BladeGeometry.oml_polylines: no Returns section
+implicit_geometry_kernel.blade.loft.loft.BladeGeometry.oml_sdf: Parameters missing meta
+implicit_geometry_kernel.blade.loft.loft.BladeGeometry.query: Parameters missing points
+implicit_geometry_kernel.blade.loft.loft.BladeGeometry.query: no Returns section
+implicit_geometry_kernel.blade.loft.loft.BladeGeometry.section_at: Parameters missing z
+implicit_geometry_kernel.blade.loft.loft.BladeGeometry.section_at: no Returns section
+implicit_geometry_kernel.blade.loft.loft.BladeGeometry.shell_graph: Parameters missing z, include_solids
+implicit_geometry_kernel.blade.loft.loft.BladeGeometry.size_fields: Parameters missing points
+implicit_geometry_kernel.blade.loft.loft.BladeGeometry.size_fields: no Returns section
+implicit_geometry_kernel.blade.loft.loft.BladeGeometry.snap_oml: Parameters missing points, solver
+implicit_geometry_kernel.blade.loft.loft.BladeGeometry.snap_wall_mid: Parameters missing points, solver
+implicit_geometry_kernel.blade.loft.loft.BladeGeometry.thickness_at: Parameters missing z, s
+implicit_geometry_kernel.blade.loft.loft.BladeGeometry.thickness_at: no Returns section
+implicit_geometry_kernel.blade.loft.loft.BladeGeometry.tip_closure_thickness: no Returns section
+implicit_geometry_kernel.blade.loft.loft.BladeGeometry.validate: no Returns section
+implicit_geometry_kernel.blade.loft.loft.BladeGeometry.wall_meta: Parameters missing table
+implicit_geometry_kernel.blade.loft.loft.BladeGeometry.wall_mid_sdf: Parameters missing meta
+implicit_geometry_kernel.blade.loft.loft.BladeGeometry.with_inputs: Parameters missing changes
+implicit_geometry_kernel.blade.loft.loft.BladeGeometry.with_inputs: no Returns section
+implicit_geometry_kernel.blade.loft.loft.BladeGeometry.write_oml: Parameters missing path, n_span, n_chord
+implicit_geometry_kernel.blade.loft.loft.BladeGeometry.write_oml: no Returns section
+implicit_geometry_kernel.blade.loft.loft.BladeGeometry: Parameters missing chord, twist, offset, ply_drops, region_graph
+implicit_geometry_kernel.blade.loft.loft.section_at: Parameters missing stations, z, layout, skin_thickness, options
+implicit_geometry_kernel.blade.loft.loft.section_at: no Returns section
+implicit_geometry_kernel.blade.patch.PartitionPatch.area: Parameters missing z0, z1, order
+implicit_geometry_kernel.blade.patch.PartitionPatch.area: no Returns section
+implicit_geometry_kernel.blade.patch.PartitionPatch.at: Parameters missing t, z
+implicit_geometry_kernel.blade.patch.PartitionPatch.at: no Returns section
+implicit_geometry_kernel.blade.patch.PartitionPatch.closest: Parameters missing point, t0, z0, tol, max_iter
+implicit_geometry_kernel.blade.patch.PartitionPatch.closest: no Returns section
+implicit_geometry_kernel.blade.patch.PartitionPatch.derivatives: Parameters missing t, z
+implicit_geometry_kernel.blade.patch.PartitionPatch.derivatives: no Returns section
+implicit_geometry_kernel.blade.patch.PartitionPatch.derivatives_many: Parameters missing t, z
+implicit_geometry_kernel.blade.patch.PartitionPatch.derivatives_many: no Returns section
+implicit_geometry_kernel.blade.patch.PartitionPatch.distance: Parameters missing point, t0, z0
+implicit_geometry_kernel.blade.patch.PartitionPatch.distance: no Returns section
+implicit_geometry_kernel.blade.patch.PartitionPatch.gauss_bonnet: Parameters missing z0, z1, order
+implicit_geometry_kernel.blade.patch.PartitionPatch.gauss_bonnet: no Returns section
+implicit_geometry_kernel.blade.patch.PartitionPatch.points: Parameters missing ts, z
+implicit_geometry_kernel.blade.patch.PartitionPatch.points: no Returns section
+implicit_geometry_kernel.blade.patch.PartitionPatch.surface_many: Parameters missing t, z
+implicit_geometry_kernel.blade.patch.PartitionPatch.surface_many: no Returns section
+implicit_geometry_kernel.blade.patch.PartitionPatch.tensors: Parameters missing t, z
+implicit_geometry_kernel.blade.patch.PartitionPatch.tensors: no Returns section
+implicit_geometry_kernel.blade.patch.PartitionPatch: Parameters missing sampling
+implicit_geometry_kernel.blade.reference_axis.ReferenceAxis.arc_length: Parameters missing z
+implicit_geometry_kernel.blade.reference_axis.ReferenceAxis.arc_length: no Returns section
+implicit_geometry_kernel.blade.reference_axis.ReferenceAxis.curvature: Parameters missing z
+implicit_geometry_kernel.blade.reference_axis.ReferenceAxis.curvature: no Returns section
+implicit_geometry_kernel.blade.reference_axis.ReferenceAxis.derivative: Parameters missing z, order
+implicit_geometry_kernel.blade.reference_axis.ReferenceAxis.derivative: no Returns section
+implicit_geometry_kernel.blade.reference_axis.ReferenceAxis.ds_dz: Parameters missing z
+implicit_geometry_kernel.blade.reference_axis.ReferenceAxis.ds_dz: no Returns section
+implicit_geometry_kernel.blade.reference_axis.ReferenceAxis.frames: Parameters missing z
+implicit_geometry_kernel.blade.reference_axis.ReferenceAxis.frames: no Returns section
+implicit_geometry_kernel.blade.reference_axis.ReferenceAxis.kinks: no Returns section
+implicit_geometry_kernel.blade.reference_axis.ReferenceAxis.placed_twist: Parameters missing z
+implicit_geometry_kernel.blade.reference_axis.ReferenceAxis.placed_twist: no Returns section
+implicit_geometry_kernel.blade.reference_axis.ReferenceAxis.point: Parameters missing z
+implicit_geometry_kernel.blade.reference_axis.ReferenceAxis.point: no Returns section
+implicit_geometry_kernel.blade.reference_axis.ReferenceAxis.rmf: Parameters missing z
+implicit_geometry_kernel.blade.reference_axis.ReferenceAxis.rmf: no Returns section
+implicit_geometry_kernel.blade.reference_axis.ReferenceAxis.section_twist: Parameters missing z
+implicit_geometry_kernel.blade.reference_axis.ReferenceAxis.section_twist: no Returns section
+implicit_geometry_kernel.blade.reference_axis.ReferenceAxis.section_twist_rate: Parameters missing z
+implicit_geometry_kernel.blade.reference_axis.ReferenceAxis.section_twist_rate: no Returns section
+implicit_geometry_kernel.blade.reference_axis.ReferenceAxis.slope_deg: Parameters missing z
+implicit_geometry_kernel.blade.reference_axis.ReferenceAxis.slope_deg: no Returns section
+implicit_geometry_kernel.blade.reference_axis.ReferenceAxis.tangent: Parameters missing z
+implicit_geometry_kernel.blade.reference_axis.ReferenceAxis.tangent: no Returns section
+implicit_geometry_kernel.blade.reference_axis.ReferenceAxis.z_at: Parameters missing s
+implicit_geometry_kernel.blade.reference_axis.ReferenceAxis.z_at: no Returns section
+implicit_geometry_kernel.blade.reference_axis.reference_axis: Parameters missing geo, h, n_steps
+implicit_geometry_kernel.blade.reference_axis.reference_axis: no Returns section
+implicit_geometry_kernel.blade.shell_graph.ShellGraph.arc_intervals: no Returns section
+implicit_geometry_kernel.blade.shell_graph.ShellGraph.closed_loop_chain: Parameters missing rel_tol
+implicit_geometry_kernel.blade.shell_graph.ShellGraph.edge: Parameters missing name_a, name_b
+implicit_geometry_kernel.blade.shell_graph.ShellGraph.edge: no Returns section
+implicit_geometry_kernel.blade.shell_graph.ShellGraph.loop_polygon: no Returns section
+implicit_geometry_kernel.blade.shell_graph.ShellGraph.offset_regions: no Returns section
+implicit_geometry_kernel.blade.shell_graph.ShellGraph.partition_edges: no Returns section
+implicit_geometry_kernel.blade.shell_graph.ShellGraph.runs: no Returns section
+implicit_geometry_kernel.blade.shell_graph.ShellGraph.with_web_feet_on_loop: no Returns section
+implicit_geometry_kernel.blade.shell_graph.shell_graph: Parameters missing cut, include_solids
+implicit_geometry_kernel.blade.shell_graph.shell_graph: no Returns section
+implicit_geometry_kernel.blade.topology.graph.Anchor.active: Parameters missing z
+implicit_geometry_kernel.blade.topology.graph.Anchor.active: no Returns section
+implicit_geometry_kernel.blade.topology.graph.Anchor.at: Parameters missing z
+implicit_geometry_kernel.blade.topology.graph.Anchor.at: no Returns section
+implicit_geometry_kernel.blade.topology.graph.WallRegionGraph.evaluate_anchors: Parameters missing z
+implicit_geometry_kernel.blade.topology.graph.WallRegionGraph.evaluate_anchors: no Returns section
+implicit_geometry_kernel.blade.topology.graph.WallRegionGraph.regions_at: Parameters missing z
+implicit_geometry_kernel.blade.topology.graph.WallRegionGraph.regions_at: no Returns section
+implicit_geometry_kernel.blade.topology.graph.WallRegionGraph.webs_at: Parameters missing z
+implicit_geometry_kernel.blade.topology.graph.WallRegionGraph.webs_at: no Returns section
+implicit_geometry_kernel.blade.topology.graph.WebMember.active: Parameters missing z
+implicit_geometry_kernel.blade.topology.graph.WebMember.active: no Returns section
+implicit_geometry_kernel.blade.topology.graph.WebMember.at: Parameters missing z
+implicit_geometry_kernel.blade.topology.graph.WebMember.at: no Returns section
+implicit_geometry_kernel.blade.windio.transverse_members_from_windio: Parameters missing structure, z_of_s
+implicit_geometry_kernel.blade.windio.transverse_members_from_windio: no Returns section
+implicit_geometry_kernel.blade.windio_arc.detect_arc_convention: Parameters missing min_base_share, ratio
+implicit_geometry_kernel.blade.windio_arc.detect_arc_convention: no Returns section
+implicit_geometry_kernel.blade.windio_blade.WindIOImportReport.notes: no Returns section
+implicit_geometry_kernel.blade.windio_blade.WindIOOuterShape.span_tables: no Returns section
+implicit_geometry_kernel.blade.windio_blade.blade_from_windio: Parameters missing source, concept, arc_convention, cap_id, skin_id, kwargs
+implicit_geometry_kernel.blade.windio_blade.layer_extents_from_windio: Parameters missing source, geo, zs, arc_convention
+implicit_geometry_kernel.blade.windio_blade.windio_import_report: no Returns section
+implicit_geometry_kernel.catalogue.structural.parse_structural_family: Parameters missing value
+implicit_geometry_kernel.catalogue.structural.parse_structural_family: no Returns section
+implicit_geometry_kernel.catalogue.system_layout.effective_layout_for_web_count: Parameters missing layout, n_webs
+implicit_geometry_kernel.catalogue.system_layout.effective_layout_for_web_count: no Returns section
+implicit_geometry_kernel.catalogue.system_layout.family_min_webs: Parameters missing family
+implicit_geometry_kernel.catalogue.system_layout.family_min_webs: no Returns section
+implicit_geometry_kernel.catalogue.system_layout.resolve_system_type: Parameters missing key
+implicit_geometry_kernel.catalogue.system_layout.resolve_system_type: no Returns section
+implicit_geometry_kernel.contract.errors.InfeasibleSectionGeometry: Parameters missing args, web_index, web_x, limit, margin_m, where, z
+implicit_geometry_kernel.frames.facade.CoordinateFrameTransforms.transform_forces_B_to_S: Parameters missing V_XB, V_YB, twist_deg
+implicit_geometry_kernel.frames.facade.CoordinateFrameTransforms.transform_forces_B_to_S: no Returns section
+implicit_geometry_kernel.frames.facade.CoordinateFrameTransforms.transform_forces_S_to_B: Parameters missing V_XS, V_YS, twist_deg
+implicit_geometry_kernel.frames.facade.CoordinateFrameTransforms.transform_forces_S_to_B: no Returns section
+implicit_geometry_kernel.frames.facade.CoordinateFrameTransforms.transform_moments_B_to_S: Parameters missing M_YB, M_XB, twist_deg
+implicit_geometry_kernel.frames.facade.CoordinateFrameTransforms.transform_moments_B_to_S: no Returns section
+implicit_geometry_kernel.frames.facade.CoordinateFrameTransforms.transform_moments_S_to_B: Parameters missing M_YS, M_XS, twist_deg
+implicit_geometry_kernel.frames.facade.CoordinateFrameTransforms.transform_moments_S_to_B: no Returns section
+implicit_geometry_kernel.frames.facade.CoordinateFrameTransforms.transform_second_moments_B_to_S: Parameters missing Ixx_B, Iyy_B, Ixy_B, twist_deg
+implicit_geometry_kernel.frames.facade.CoordinateFrameTransforms.transform_second_moments_B_to_S: no Returns section
+implicit_geometry_kernel.frames.facade.CoordinateFrameTransforms.transform_second_moments_S_to_B: Parameters missing Ixx_S, Iyy_S, Ixy_S, twist_deg
+implicit_geometry_kernel.frames.facade.CoordinateFrameTransforms.transform_second_moments_S_to_B: no Returns section
+implicit_geometry_kernel.frames.facade.CoordinateFrameTransforms.transform_thickness_B_to_Sprime: Parameters missing thickness_B, twist_deg
+implicit_geometry_kernel.frames.facade.CoordinateFrameTransforms.transform_thickness_B_to_Sprime: no Returns section
+implicit_geometry_kernel.frames.facade.CoordinateFrameTransforms.transform_thickness_Sprime_to_B: Parameters missing thickness_Sprime, twist_deg
+implicit_geometry_kernel.frames.facade.CoordinateFrameTransforms.transform_thickness_Sprime_to_B: no Returns section
+implicit_geometry_kernel.frames.geometry.naca_to_twisted_pitch_axis_blade_frame: Parameters missing verts_naca, twist_rad, chord_m, pitch_axis
+implicit_geometry_kernel.frames.geometry.naca_to_twisted_pitch_axis_blade_frame: no Returns section
+implicit_geometry_kernel.frames.geometry.naca_to_zero_twist_pitch_axis_station_frame: no Returns section
+implicit_geometry_kernel.frames.geometry.rotate_twisted_pitch_axis_blade_frame_to_zero_twist_pitch_axis_station_frame: Parameters missing pts_B, twist_rad
+implicit_geometry_kernel.frames.geometry.rotate_twisted_pitch_axis_blade_frame_to_zero_twist_pitch_axis_station_frame: no Returns section
+implicit_geometry_kernel.frames.geometry.rotate_zero_twist_pitch_axis_station_frame_to_twisted_pitch_axis_blade_frame: Parameters missing pts_S, twist_rad
+implicit_geometry_kernel.frames.geometry.rotate_zero_twist_pitch_axis_station_frame_to_twisted_pitch_axis_blade_frame: no Returns section
+implicit_geometry_kernel.frames.geometry.twisted_pitch_axis_blade_frame_to_naca: Parameters missing pts_B, twist_rad, chord_m, pitch_axis
+implicit_geometry_kernel.frames.geometry.twisted_pitch_axis_blade_frame_to_naca: no Returns section
+implicit_geometry_kernel.frames.geometry.zero_twist_pitch_axis_station_frame_to_naca: Parameters missing pts_S, chord_m, pitch_axis
+implicit_geometry_kernel.frames.geometry.zero_twist_pitch_axis_station_frame_to_naca: no Returns section
+implicit_geometry_kernel.frames.point_transforms.rotate_points_2d: Parameters missing points, angle_deg
+implicit_geometry_kernel.frames.point_transforms.rotate_points_2d: no Returns section
+implicit_geometry_kernel.frames.point_transforms.transform_points_B_to_S: Parameters missing points, twist_deg
+implicit_geometry_kernel.frames.point_transforms.transform_points_B_to_S: no Returns section
+implicit_geometry_kernel.frames.point_transforms.transform_points_S_to_B: Parameters missing points, twist_deg
+implicit_geometry_kernel.frames.point_transforms.transform_points_S_to_B: no Returns section
+implicit_geometry_kernel.frames.point_transforms.transform_points_S_to_Sprime: Parameters missing points, centroid_S
+implicit_geometry_kernel.frames.point_transforms.transform_points_S_to_Sprime: no Returns section
+implicit_geometry_kernel.frames.point_transforms.transform_points_Sprime_to_S: Parameters missing points, centroid_S
+implicit_geometry_kernel.frames.point_transforms.transform_points_Sprime_to_S: no Returns section
+implicit_geometry_kernel.frames.point_transforms.transform_points_aerofoil_to_S: Parameters missing points, pivot_xy
+implicit_geometry_kernel.frames.point_transforms.transform_points_aerofoil_to_S: no Returns section
+implicit_geometry_kernel.frames.rotations.interpolate_frames: Parameters missing F0, F1, w
+implicit_geometry_kernel.frames.rotations.interpolate_frames: no Returns section
+implicit_geometry_kernel.frames.tensors.inertia.structural_product_moment: Parameters missing Ixy_B_geom, Ixx_B_geom, Iyy_B_geom, Ixx_B_structural, Iyy_B_structural
+implicit_geometry_kernel.frames.tensors.inertia.structural_product_moment: no Returns section
+implicit_geometry_kernel.frames.typed.FrameAtlas.basis: Parameters missing tag
+implicit_geometry_kernel.frames.typed.FrameAtlas.basis: no Returns section
+implicit_geometry_kernel.frames.typed.FrameAtlas.merged: Parameters missing other
+implicit_geometry_kernel.frames.typed.FrameAtlas.merged: no Returns section
+implicit_geometry_kernel.frames.typed.TypedTensors.to: Parameters missing frame, atlas
+implicit_geometry_kernel.frames.typed.TypedTensors.to: no Returns section
+implicit_geometry_kernel.frames.typed.TypedTensors.voigt: Parameters missing order, shear
+implicit_geometry_kernel.frames.typed.TypedTensors.voigt: no Returns section
+implicit_geometry_kernel.frames.typed.TypedVectors.cross: Parameters missing other
+implicit_geometry_kernel.frames.typed.TypedVectors.cross: no Returns section
+implicit_geometry_kernel.frames.typed.TypedVectors.to: Parameters missing frame, atlas
+implicit_geometry_kernel.frames.typed.TypedVectors.to: no Returns section
+implicit_geometry_kernel.frames.typed.VoigtVectors.tensor: no Returns section
+implicit_geometry_kernel.frames.typed.VoigtVectors.to: Parameters missing frame, atlas
+implicit_geometry_kernel.frames.typed.VoigtVectors.to: no Returns section
+implicit_geometry_kernel.frames.typed.typed_field: Parameters missing obj, name, declared
+implicit_geometry_kernel.frames.typed.typed_field: no Returns section
+implicit_geometry_kernel.integration.green.SecondMomentTensor.as_properties: no Returns section
+implicit_geometry_kernel.integration.green.SecondMomentTensor.rotated: Parameters missing theta
+implicit_geometry_kernel.integration.green.SecondMomentTensor.rotated: no Returns section
+implicit_geometry_kernel.integration.green.exact_second_moments: Parameters missing loops, smooth, corner_deg
+implicit_geometry_kernel.integration.green.exact_second_moments: no Returns section
+implicit_geometry_kernel.integration.shoelace.section_properties_S: Parameters missing poly_S
+implicit_geometry_kernel.integration.shoelace.section_properties_S: no Returns section
+implicit_geometry_kernel.integration.shoelace.section_properties_Sprime: Parameters missing poly_S
+implicit_geometry_kernel.integration.shoelace.section_properties_Sprime: no Returns section
+implicit_geometry_kernel.integration.shoelace.validate_and_orient_polygon: Parameters missing poly, allow_empty
+implicit_geometry_kernel.integration.shoelace.validate_and_orient_polygon: no Returns section
+implicit_geometry_kernel.mesh.export.vtk.write_vtk: Parameters missing mesh, path, title
+implicit_geometry_kernel.mesh.export.vtk.write_vtk: no Returns section
+implicit_geometry_kernel.mesh.export.vtu.write_vtu: Parameters missing mesh, path, cell_data
+implicit_geometry_kernel.mesh.export.vtu.write_vtu: no Returns section
+implicit_geometry_kernel.mesh.quality.metrics.mesh_check: Parameters missing mesh
+implicit_geometry_kernel.mesh.quality.metrics.mesh_check: no Returns section
+implicit_geometry_kernel.mesh.quality.metrics.mesh_quality: Parameters missing nodes, elements, partition, thickness
+implicit_geometry_kernel.mesh.quality.metrics.mesh_quality: no Returns section
+implicit_geometry_kernel.mesh.shell.fields.apply_layer_extents: Parameters missing mesh, geo, extents
+implicit_geometry_kernel.mesh.shell.fields.assign_layer_extents: Parameters missing mesh, geo, extents
+implicit_geometry_kernel.mesh.shell.fields.assign_layer_extents: no Returns section
+implicit_geometry_kernel.mesh.shell.fields.assign_sub_partitions: Parameters missing mesh, geo, subs, thickness
+implicit_geometry_kernel.mesh.shell.fields.assign_sub_partitions: no Returns section
+implicit_geometry_kernel.mesh.shell.fields.layer_intervals: Parameters missing mesh
+implicit_geometry_kernel.mesh.shell.fields.layer_intervals: no Returns section
+implicit_geometry_kernel.mesh.shell.fields.node_parameters: Parameters missing mesh, geo
+implicit_geometry_kernel.mesh.shell.fields.node_parameters: no Returns section
+implicit_geometry_kernel.mesh.shell.node_records.NodeRecords.area_ratio: Parameters missing n
+implicit_geometry_kernel.mesh.shell.node_records.NodeRecords.area_ratio: no Returns section
+implicit_geometry_kernel.mesh.shell.node_records.NodeRecords.band_area: Parameters missing n0, n1
+implicit_geometry_kernel.mesh.shell.node_records.NodeRecords.band_area: no Returns section
+implicit_geometry_kernel.mesh.shell.node_records.node_records: Parameters missing mesh, geo
+implicit_geometry_kernel.mesh.shell.node_records.node_records: no Returns section
+implicit_geometry_kernel.mesh.shell.quadratic.FoldedElementsWarning: Parameters missing message, elements, bays, min_scaled_jacobian
+implicit_geometry_kernel.mesh.shell.quadratic.QuadraticShellMesh.digest: no Returns section
+implicit_geometry_kernel.mesh.shell.quadratic.QuadraticShellMesh.edge_use: no Returns section
+implicit_geometry_kernel.mesh.shell.quadratic.QuadraticShellMesh.provenance: no Returns section
+implicit_geometry_kernel.mesh.shell.shell_mesh.shell_mesh: Parameters missing geo, h, zs, polygon_size, sub_partitions, strict, junction_refine, section_curve, section_rtol, section_sampling, method
+implicit_geometry_kernel.mesh.shell.shell_mesh.shell_mesh: no Returns section
+implicit_geometry_kernel.mesh.shell.stations.mesh_stations: Parameters missing geo, n_span, h, h_over_c, refine
+implicit_geometry_kernel.mesh.shell.stations.mesh_stations: no Returns section
+implicit_geometry_kernel.mesh.shell.types.ShellMesh.digest: no Returns section
+implicit_geometry_kernel.mesh.shell.types.ShellMesh.edge_use: no Returns section
+implicit_geometry_kernel.mesh.shell.types.ShellMesh.provenance: no Returns section
+implicit_geometry_kernel.mesh.shell.types.ShellMesh.station_nodes: Parameters missing index, tol
+implicit_geometry_kernel.mesh.shell.types.ShellMesh.station_nodes: no Returns section
+implicit_geometry_kernel.sdf.SDFCallable: Parameters missing args, kwargs
+implicit_geometry_kernel.sdf.kernels.csg.blend: Parameters missing f_a, f_b, t
+implicit_geometry_kernel.sdf.kernels.csg.intersect: Parameters missing f_a, f_b
+implicit_geometry_kernel.sdf.kernels.csg.intersect_all: Parameters missing fields
+implicit_geometry_kernel.sdf.kernels.csg.offset: Parameters missing f, amount
+implicit_geometry_kernel.sdf.kernels.csg.shell: Parameters missing f, thickness
+implicit_geometry_kernel.sdf.kernels.csg.smooth_intersect: Parameters missing f_a, f_b, k
+implicit_geometry_kernel.sdf.kernels.csg.smooth_subtract: Parameters missing f_base, f_cutter, k
+implicit_geometry_kernel.sdf.kernels.csg.smooth_union: Parameters missing f_a, f_b, k
+implicit_geometry_kernel.sdf.kernels.csg.subtract: Parameters missing f_base, f_cutter
+implicit_geometry_kernel.sdf.kernels.csg.union: Parameters missing f_a, f_b
+implicit_geometry_kernel.sdf.kernels.csg.union_all: Parameters missing fields
+implicit_geometry_kernel.sdf.kernels.grid.SDFGrid.area: Parameters missing phi
+implicit_geometry_kernel.sdf.kernels.grid.SDFGrid.boundary_mask: Parameters missing phi, tol
+implicit_geometry_kernel.sdf.kernels.grid.SDFGrid.centroid: Parameters missing phi
+implicit_geometry_kernel.sdf.kernels.grid.SDFGrid.eikonal_error: Parameters missing phi
+implicit_geometry_kernel.sdf.kernels.grid.SDFGrid.eval: Parameters missing sdf_callable
+implicit_geometry_kernel.sdf.kernels.grid.SDFGrid.grad_magnitude: Parameters missing phi
+implicit_geometry_kernel.sdf.kernels.grid.SDFGrid.gradient: Parameters missing phi
+implicit_geometry_kernel.sdf.kernels.grid.SDFGrid.interior_mask: Parameters missing phi
+implicit_geometry_kernel.sdf.kernels.grid.SDFGrid.level_set: Parameters missing phi, level
+implicit_geometry_kernel.sdf.kernels.grid.SDFGrid.rotated_coords: Parameters missing angle, cx, cy
+implicit_geometry_kernel.sdf.kernels.grid.SDFGrid.rotated_eval: Parameters missing sdf_callable, angle, cx, cy
+implicit_geometry_kernel.sdf.kernels.grid.SDFGrid.second_moments: Parameters missing phi
+implicit_geometry_kernel.sdf.kernels.grid.SDFGrid.section_properties: Parameters missing phi
+implicit_geometry_kernel.sdf.kernels.grid.SDFGrid.section_properties_fused: Parameters missing phi
+implicit_geometry_kernel.sdf.kernels.grid.SDFGrid.zero_contour: Parameters missing phi
+implicit_geometry_kernel.sdf.kernels.primitives.sdf_box: Parameters missing x, y, cx, cy, half_w, half_h
+implicit_geometry_kernel.sdf.kernels.primitives.sdf_capsule: Parameters missing x, y, ax, ay, bx, by, r
+implicit_geometry_kernel.sdf.kernels.primitives.sdf_circle: Parameters missing x, y, cx, cy, r
+implicit_geometry_kernel.sdf.kernels.primitives.sdf_ellipse: Parameters missing x, y, cx, cy, rx, ry
+implicit_geometry_kernel.sdf.kernels.primitives.sdf_half_plane: Parameters missing x, y, nx, ny, d
+implicit_geometry_kernel.sdf.kernels.primitives.sdf_oriented_box: Parameters missing x, y, cx, cy, half_w, half_h, angle
+implicit_geometry_kernel.sdf.kernels.primitives.sdf_polygon: Parameters missing x, y
+implicit_geometry_kernel.sdf.kernels.primitives.sdf_rounded_box: Parameters missing x, y, cx, cy, half_w, half_h, r
+implicit_geometry_kernel.sdf.kernels.primitives.sdf_segment: Parameters missing x, y, ax, ay, bx, by
+implicit_geometry_kernel.sdf.kernels.transforms.SDFFrame.apply: Parameters missing f
+implicit_geometry_kernel.sdf.kernels.transforms.SDFFrame.compose: Parameters missing other
+implicit_geometry_kernel.sdf.kernels.transforms.SDFFrame.rotate: Parameters missing angle, cx, cy
+implicit_geometry_kernel.sdf.kernels.transforms.SDFFrame.scale: Parameters missing sx, sy, cx, cy
+implicit_geometry_kernel.sdf.kernels.transforms.SDFFrame.translate: Parameters missing dx, dy
+implicit_geometry_kernel.sdf.kernels.transforms.mirror_field_x: Parameters missing f
+implicit_geometry_kernel.sdf.kernels.transforms.mirror_field_y: Parameters missing f
+implicit_geometry_kernel.sdf.kernels.transforms.rotate_field: Parameters missing f, angle, cx, cy
+implicit_geometry_kernel.sdf.kernels.transforms.rotate_points: Parameters missing x, y, angle, cx, cy
+implicit_geometry_kernel.sdf.kernels.transforms.scale_field: Parameters missing f, sx, sy, cx, cy
+implicit_geometry_kernel.sdf.kernels.transforms.translate_field: Parameters missing f, dx, dy
+implicit_geometry_kernel.sdf.nodes.base.FeatureTable.add: Parameters missing name, kind, priority
+implicit_geometry_kernel.sdf.nodes.base.FeatureTable.add: no Returns section
+implicit_geometry_kernel.sdf.nodes.base.FeatureTable.by_name: Parameters missing name
+implicit_geometry_kernel.sdf.nodes.base.FeatureTable.by_name: no Returns section
+implicit_geometry_kernel.sdf.nodes.base.SDFNode.as_xy: Parameters missing z
+implicit_geometry_kernel.sdf.nodes.base.SDFNode.children: no Returns section
+implicit_geometry_kernel.sdf.nodes.base.SDFNode.evaluate: Parameters missing points, cache
+implicit_geometry_kernel.sdf.nodes.base.SDFNode.evaluate: no Returns section
+implicit_geometry_kernel.sdf.nodes.base.SDFNode.evaluate_plane: Parameters missing xy, z
+implicit_geometry_kernel.sdf.nodes.base.SDFNode.evaluate_plane: no Returns section
+implicit_geometry_kernel.sdf.nodes.lofted.LoftedPolygonSDF.accel_at: Parameters missing z
+implicit_geometry_kernel.sdf.nodes.lofted.LoftedPolygonSDF.accel_at: no Returns section
+implicit_geometry_kernel.sdf.nodes.lofted.LoftedPolygonSDF.polygon_at: Parameters missing z
+implicit_geometry_kernel.sdf.nodes.lofted.LoftedPolygonSDF.polygon_at: no Returns section
+implicit_geometry_kernel.sdf.nodes.lofted.LoftedPolygonSDF: Parameters missing provider, meta, cache_size, accelerate
+implicit_geometry_kernel.sdf.nodes.primitives.Expr.bbox: no Returns section
+implicit_geometry_kernel.sdf.nodes.tagged.PriorityUnionNode.children: no Returns section
+implicit_geometry_kernel.sdf.nodes.tagged.PriorityUnionNode: Parameters missing nodes, priorities
+implicit_geometry_kernel.sdf.nodes.tagged.TagNode.children: no Returns section
+implicit_geometry_kernel.sdf.nodes.tagged.TagNode: Parameters missing node, meta
+implicit_geometry_kernel.sdf.shapes.airfoil.AirfoilSDF.camber_line: Parameters missing n_points
+implicit_geometry_kernel.sdf.shapes.airfoil.AirfoilSDF.rotate: Parameters missing angle
+implicit_geometry_kernel.sdf.shapes.airfoil.AirfoilSDF.scale: Parameters missing new_chord
+implicit_geometry_kernel.sdf.shapes.airfoil.AirfoilSDF.thickness_distribution: Parameters missing n_points
+implicit_geometry_kernel.sdf.shapes.airfoil.AirfoilSDF.translate: Parameters missing dx, dy
+implicit_geometry_kernel.sdf.shapes.smooth_curve.SmoothCurve.at_fraction: Parameters missing u
+implicit_geometry_kernel.sdf.shapes.smooth_curve.SmoothCurve.at_fraction: no Returns section
+implicit_geometry_kernel.sdf.shapes.smooth_curve.SmoothCurve.closest: Parameters missing point, s0, tol, max_iter
+implicit_geometry_kernel.sdf.shapes.smooth_curve.SmoothCurve.closest: no Returns section
+implicit_geometry_kernel.sdf.shapes.smooth_curve.SmoothCurve.curvature: Parameters missing s
+implicit_geometry_kernel.sdf.shapes.smooth_curve.SmoothCurve.derivative: Parameters missing s, order
+implicit_geometry_kernel.sdf.shapes.smooth_curve.SmoothCurve.derivative: no Returns section
+implicit_geometry_kernel.sdf.shapes.smooth_curve.SmoothCurve.distance: Parameters missing point, s0
+implicit_geometry_kernel.sdf.shapes.smooth_curve.SmoothCurve.distance: no Returns section
+implicit_geometry_kernel.sdf.shapes.smooth_curve.SmoothCurve.distances: Parameters missing points
+implicit_geometry_kernel.sdf.shapes.smooth_curve.SmoothCurve.distances: no Returns section
+implicit_geometry_kernel.sdf.shapes.smooth_curve.SmoothCurve.field: no Returns section
+implicit_geometry_kernel.sdf.shapes.smooth_curve.SmoothCurve.normal: Parameters missing s
+implicit_geometry_kernel.sdf.shapes.smooth_curve.SmoothCurve.normal: no Returns section
+implicit_geometry_kernel.sdf.shapes.smooth_curve.SmoothCurve.sample: Parameters missing n
+implicit_geometry_kernel.sdf.shapes.smooth_curve.SmoothCurve.sample: no Returns section
+implicit_geometry_kernel.sdf.shapes.smooth_curve.SmoothCurve.sampling: Parameters missing rtol, atol, window
+implicit_geometry_kernel.sdf.shapes.smooth_curve.SmoothCurve.sampling: no Returns section
+implicit_geometry_kernel.sdf.shapes.smooth_curve.SmoothCurve.segments: no Returns section
+implicit_geometry_kernel.sdf.shapes.smooth_curve.SmoothCurve.tangent: Parameters missing s
+implicit_geometry_kernel.sdf.shapes.smooth_curve.SmoothCurve.tangent: no Returns section
+implicit_geometry_kernel.sdf.solve.GeometrySolver.gradient: Parameters missing field, pts, plane
+implicit_geometry_kernel.sdf.solve.GeometrySolver.gradient: no Returns section
+implicit_geometry_kernel.sdf.solve.GeometrySolver.intersect: Parameters missing a, b, pts
+implicit_geometry_kernel.sdf.solve.GeometrySolver.intersect: no Returns section
+implicit_geometry_kernel.sdf.solve.GeometrySolver.project: Parameters missing field, pts, plane
+implicit_geometry_kernel.sdf.solve.GeometrySolver.project: no Returns section
+implicit_geometry_kernel.sdf.solve.GeometrySolver.zero_along: Parameters missing field, pts, dirs, slope
+implicit_geometry_kernel.sdf.solve.GeometrySolver.zero_along: no Returns section
+implicit_geometry_kernel.section.layout.section_layout.SectionLayout.to_system_layout_spec: no Returns section
+implicit_geometry_kernel.section.spec.runner.SectionGeometry.resolve: no Returns section
+implicit_geometry_kernel.section.spec.runner.SectionGeometry: Parameters missing resolution
+implicit_geometry_kernel.structure.laws.ConstantLaw: Parameters missing value
+implicit_geometry_kernel.structure.laws.CubicSplineLaw.derivative: Parameters missing z, order
+implicit_geometry_kernel.structure.laws.CubicSplineLaw.derivative: no Returns section
+implicit_geometry_kernel.structure.laws.CubicSplineLaw: Parameters missing z, values, name, rtol, atol, sampling
+implicit_geometry_kernel.structure.laws.GridThickness: Parameters missing sampling
+implicit_geometry_kernel.structure.laws.PchipLaw.derivative: Parameters missing z, order
+implicit_geometry_kernel.structure.laws.PchipLaw.derivative: no Returns section
+implicit_geometry_kernel.structure.laws.ProductLaw: Parameters missing a, b
+implicit_geometry_kernel.structure.laws.SamplingReport.message: no Returns section
+implicit_geometry_kernel.structure.laws.ScaledLaw: Parameters missing law, factor, shift
+implicit_geometry_kernel.structure.laws.SpanLaw.at: Parameters missing z
+implicit_geometry_kernel.structure.laws.SpanLaw.at: no Returns section
+implicit_geometry_kernel.structure.laws.SumLaw: Parameters missing a, b
+implicit_geometry_kernel.structure.laws.TableLaw: Parameters missing z, values
+implicit_geometry_kernel.structure.laws.UnderSampledSpanLaw: Parameters missing message, report
+implicit_geometry_kernel.structure.laws.as_law: Parameters missing value
+implicit_geometry_kernel.structure.laws.as_law: no Returns section
+implicit_geometry_kernel.structure.layer_extent.LayerExtent.contains: Parameters missing t, z
+implicit_geometry_kernel.structure.layer_extent.LayerExtent.contains: no Returns section
+implicit_geometry_kernel.structure.layer_extent.LayerExtent.t_window: Parameters missing z
+implicit_geometry_kernel.structure.layer_extent.LayerExtent.t_window: no Returns section
+implicit_geometry_kernel.structure.layer_extent.LayerExtent.thickness_at: Parameters missing t, z
+implicit_geometry_kernel.structure.layer_extent.LayerExtent.thickness_at: no Returns section
+implicit_geometry_kernel.structure.layer_extent.check_layer_extents: Parameters missing extents
+implicit_geometry_kernel.structure.layer_extent.check_layer_extents: no Returns section
+implicit_geometry_kernel.structure.layer_extent.drop_stations: Parameters missing extents, z_min, z_max, keys
+implicit_geometry_kernel.structure.layer_extent.drop_stations: no Returns section
+implicit_geometry_kernel.structure.subpartition.Inset.t_at: Parameters missing z, length
+implicit_geometry_kernel.structure.subpartition.Inset.t_at: no Returns section
+implicit_geometry_kernel.structure.subpartition.SubPartition.contains: Parameters missing t, z
+implicit_geometry_kernel.structure.subpartition.SubPartition.contains: no Returns section
+implicit_geometry_kernel.structure.subpartition.SubPartition.overlaps: Parameters missing other
+implicit_geometry_kernel.structure.subpartition.SubPartition.overlaps: no Returns section
+implicit_geometry_kernel.structure.subpartition.SubPartition.t_window: Parameters missing z
+implicit_geometry_kernel.structure.subpartition.SubPartition.t_window: no Returns section
+implicit_geometry_kernel.structure.subpartition.SubPartition.thickness_at: Parameters missing t, z
+implicit_geometry_kernel.structure.subpartition.SubPartition.thickness_at: no Returns section
+implicit_geometry_kernel.structure.subpartition.check_sub_partitions: Parameters missing subs
+implicit_geometry_kernel.structure.subpartition.check_sub_partitions: no Returns section
+implicit_geometry_kernel.structure.subpartition.resolve_t_range: Parameters missing t_range, zs, lengths
+implicit_geometry_kernel.structure.subpartition.resolve_t_range: no Returns section
+implicit_geometry_kernel.tolerance.Tolerances.coincident_at: Parameters missing scale
+implicit_geometry_kernel.tolerance.Tolerances.coincident_at: no Returns section
+implicit_geometry_kernel.tolerance.Tolerances.with_: Parameters missing changes
+implicit_geometry_kernel.tolerance.Tolerances.with_: no Returns section

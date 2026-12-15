@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Docstring check for the stable tier (API review G5, #330): `scripts/check_docstrings.py` and `tests/test_docstring_sections.py` require a NumPy `Parameters` entry for every parameter and a `Returns` section for every stable function and method that returns a value, with the scope read from `docs/u/U5_stability/tiers.toml`; the 416 problems found on 15 Dec are in `docs/docstring-baseline.txt`, which only shrinks (#LINTPR).
 - U8 rewritten as the data contracts consumers read: the section-jet protocol (every member's shape, units, frame and sign, and the version history) and the `ShellMesh` arrays and mesh records (`NodeRecords`, `LayerAssignment`, `MeshSection`), with the 0.2 strip records as a short legacy section. New U7 guide to the blade field and probe. Docs only (#365).
 - New V8, Limitations: scope, approximations with their size, fixed thresholds, open gaps and what to report with a result. Docs only (#365)
 - New `mesh.shell.fields.geometric_error(mesh, geo)` (API review G4): each element's distance from the mid-surface it replaces, estimated from the curvature tensor and the element's edges (R9.23, a sizing guide), or measured exactly against the blade field with `field=` by locating each element centroid (R9.24). Golden numbers unchanged (#365).

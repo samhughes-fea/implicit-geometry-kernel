@@ -235,7 +235,10 @@ def dependency_versions() -> dict[str, str | None]:
             out[name] = None
     from implicit_geometry_kernel.geos.lib import geos_version
 
-    out["geos"] = geos_version()
+    try:
+        out["geos"] = geos_version()
+    except OSError:  # GEOS not loadable: record that, not an error
+        out["geos"] = None
     return out
 
 

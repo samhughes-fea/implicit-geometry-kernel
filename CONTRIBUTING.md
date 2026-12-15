@@ -58,7 +58,9 @@ sphinx-build -W -b html docs docs/_build/html   # with the [docs] extra
   separate checkout set by `PRIVATE_DATA_DIR`, never copied in.
 - **Figures.** Example PNGs are committed and shown in the example READMEs. Font
   rendering differs between machines, so commit a regenerated PNG only when the
-  example's subject changed. Mesh exports (STL, OBJ, VTK) are not committed.
+  example's subject changed. `python scripts/figures.py --check` regenerates every
+  figure and lists the ones that moved, with how much; it puts the tree back.
+  Mesh exports (STL, OBJ, VTK) are not committed.
 - **Types.** Follow the [typing roadmap](docs/d/D2_contributing/typing.md); a package
   never moves down a level.
 - **Docs.** The manual is the Markdown under `docs/`; the API reference is built

@@ -5,7 +5,7 @@
 
 Kernel GEOS gateway: ctypes `libgeos_c`, WKB, numpy-backed 2-D types.
 
-4 modules, 904 lines, 52 public names. ↑ [Module map](../D11_module_map.md)
+4 modules, 911 lines, 53 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.geos`
 
@@ -61,11 +61,12 @@ Numpy-backed 2-D geometries. Module, 358 lines, [source](../../../src/implicit_g
 
 ## `implicit_geometry_kernel.geos.lib`
 
-ctypes binding to `libgeos_c`. Module, 372 lines, [source](../../../src/implicit_geometry_kernel/geos/lib.py).
+ctypes binding to `libgeos_c`. Module, 379 lines, [source](../../../src/implicit_geometry_kernel/geos/lib.py).
 
 | Name | Kind | Summary |
 |---|---|---|
-| `geos_version` | function | The loaded `libgeos_c` version string (`GEOSversion`), or `None` if GEOS cannot be loaded. |
+| `geos_version` | function | Version of the `libgeos_c` the kernel loaded, as GEOS reports it. |
+| `library_path` | function | File path of the loaded `libgeos_c` (`""` when the system loader chose it). |
 | `buffer` | function | WKB of the geometry `wkb` offset by `distance` (negative shrinks), with GEOS cap and join styles. |
 | `intersection` | function | WKB of the intersection of two WKB geometries. |
 | `distance` | function | Minimum distance between two WKB geometries. |

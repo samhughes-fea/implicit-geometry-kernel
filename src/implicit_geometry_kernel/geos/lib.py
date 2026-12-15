@@ -147,6 +147,8 @@ def _bind(lib) -> None:
     lib.GEOSisValid_r.restype = ctypes.c_char
     lib.GEOSDistance_r.argtypes = [p, p, p, ctypes.POINTER(ctypes.c_double)]
     lib.GEOSDistance_r.restype = ctypes.c_int
+    lib.GEOSversion.argtypes = []
+    lib.GEOSversion.restype = ctypes.c_char_p
 
 
 def _handle():
@@ -166,20 +168,25 @@ def _handle():
     return h
 
 
-def geos_version() -> str | None:
-    """The loaded ``libgeos_c`` version string (``GEOSversion``), or ``None`` if GEOS cannot be loaded.
+def geos_version() -> str:
+    """Version of the ``libgeos_c`` the kernel loaded, as GEOS reports it.
 
-    Recorded in every :class:`~implicit_geometry_kernel.provenance.Provenance`, since
-    offset and overlay results can differ in the last bits between GEOS builds.
+    Returns
+    -------
+    str
+        For example ``"3.13.1-CAPI-1.19.2"``: the GEOS release, then the C API
+        version. Overlay and offset results can differ between GEOS builds, so a
+        result that must be reproduced records this string with the kernel version.
     """
-    try:
-        _handle()
-    except OSError:
-        return None
-    fn = _GEOS_C.GEOSversion
-    fn.restype = ctypes.c_char_p
-    raw = fn()
-    return raw.decode("ascii", "replace") if raw else None
+    _handle()
+    raw = _GEOS_C.GEOSversion()
+    return raw.decode("ascii", "replace") if raw else "unknown"
+
+
+def library_path() -> str:
+    """File path of the loaded ``libgeos_c`` (``""`` when the system loader chose it)."""
+    _handle()
+    return str(getattr(_GEOS_C, "_name", "") or "")
 
 
 def _finish() -> None:

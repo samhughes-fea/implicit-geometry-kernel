@@ -236,6 +236,24 @@ release after the PR merges (0.9.15 at the time of writing) and go in the next o
 | AF3 | Section D renames, old names warn for one release | To do |
 | AF4 | Shrink: the internal tier leaves `__all__`, served with a `DeprecationWarning` for one release | To do |
 | AF5 | Freeze checks: a change to a stable name in the snapshot needs the `breaking` label | To do |
+#### Reproducible and validated results (RR, API review G3, G6, G7, 2026-12-15)
+
+From the maintainer's public API review of 15 Dec (sections G3 reproducibility, G6
+validation and verification, G7 citation and archiving). Small pull requests, one row
+each. The SciPy-required fix (#329), provenance (G1), the archive format (G2) and the
+Numba cache performance work are separate rows of that review.
+
+| Id | What | State |
+|----|------|-------|
+| RR1 | Constraints file per release (`requirements/releases/0.9.N.txt`, written by `scripts/release_env.py` in the release PR) with the GEOS version CI loaded; `geos.lib.geos_version()` | In review (#333) |
+| RR2 | Seeds: no unseeded random generator in `src/` (test); Numba: cached and fresh compiles give identical numbers (test) | In review (#333): `tests/reproducibility/ (seed scan; two processes on one `NUMBA_CACHE_DIR`, SDF, Delaunay and shell-mesh digests equal, cache hits checked), U4 section |
+| RR3 | One command that regenerates every committed figure and checks it against the committed copy | In review (#333): `scripts/figures.py` (`--check` restores the tree), weekly report-only `figures` workflow. Baseline on Linux CI's fonts: 181 of 1,676 committed figures move past 0.5 % (fonts, timing plots), so it cannot gate yet; making CI the reference machine (regenerate all once) is the maintainer's call |
+| RR4 | Coverage gate raised in steps (to 85 %, then 90 % on `blade`, `section`, `mesh`), branch coverage reported | To do |
+| RR5 | Property-based invariants for any valid blade (closure, tiling, orientation, frame orthonormality, digest stability); the long fuzzer in CI on a fixed seed budget | To do |
+| RR6 | Manufactured solutions for `probe` and `BladeField.locate`: a blade from a known analytic field, jet, rates and derivatives checked to round-off | To do |
+| RR7 | Independent references on public geometries: OpenCascade areas and volumes of the solid regions, published benchmark sections | To do |
+| RR8 | DOI per release (Zenodo, connected by the maintainer), `CITATION.cff` and README carry it | To do |
+| RR9 | Docs archived per release (built HTML attached to each GitHub release) | To do |
 
 #### Consumer adapter gaps (to do)
 

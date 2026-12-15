@@ -121,6 +121,7 @@ entries are from a retired repo-root log.
 | [BG-102](#bg-102) | Aerofoil surfaces and the Delaunay and Voronoi fills changed when SciPy was not installed | **Fixed** |
 | [BG-103](#bg-103) | Mesh provenance named the removed `ruled` mesher for any mesh it could not classify | **Fixed** |
 | [BG-104](#bg-104) | Solid regions carry zero-width spikes and repeated vertices that OpenCascade misreads | **Open** |
+| [BG-106](#bg-106) | No native solid mesh of a section: consumers mesh the solid regions and layers themselves | **Open** |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
 cylinder cluster, pressure-skin holes, ParaView RGB, IEA 15 wrap, IEA 3.4
@@ -2459,3 +2460,81 @@ band's flat end meets the pinched trailing edge, the overlay returns the boundar
 out to the edge's vertex and back; GEOS keeps it, as it adds no area.
 
 **Open.** Fix in review after #333 (issue #344).
+
+## BG-106
+
+A modelling gap, not a defect in what the kernel builds (like BG-082 to BG-089).
+
+**Symptom.** The kernel meshes the blade's mid-surfaces for every consumer (decisions
+[0005](../../decisions/0005-kernel-shell-mesh.md), [0015](../../decisions/0015-partition-mesher.md)
+and [0021](../../decisions/0021-curved-second-order-shell-mesh.md)), but it has no
+production mesh of the section's solid material. A section model that solves on a 2D
+mesh of the section (layered quadratic quads, one or more rows per layer, conforming at
+web feet, cap edges and the trailing-edge fill) builds that mesh itself on top of the
+kernel's cut. To do so it:
+
+- offsets each skin to the outer mould line and stacks the layers inward from it;
+- stacks each cap inside its skin over the arc the cap covers, and ends it with a free
+  face normal to the skin;
+- lands each web's layer interfaces on nodes of the face it meets, moving a cap edge
+  that ends under or near a web to the web's far face;
+- shortens the skin columns where the section is thinner than two skins, so the
+  trailing-edge wedge is filled;
+- gives each element its wall direction and the axes its fibre angles are measured
+  from, and on a twisted or curved axis the tilt of the fibre out of the section plane;
+- differentiates every node position by each layer's thickness, and needs span rates
+  at every node for taper (BG-105).
+
+All of this is shape, position and topology, in metres and radians, and the regions
+and layer intervals it starts from are already the kernel's (decisions
+[0036](../../decisions/0036-position-through-the-wall.md),
+[0040](../../decisions/0040-trailing-edge-regions-tile.md),
+[0042](../../decisions/0042-section-regions-tile-the-section.md)). A second consumer
+that meshes the same section solid would compute it again, a different way.
+
+**Evidence.** The maintainer's request of 2026-12-15: the kernel should take over solid
+conformal meshing as it took over the shell model's meshing (shell-fem decision 0002,
+which removed that tool's own blade mesher in its 0.3.0), so the kernel holds a
+partition mid-surface conformal shell mesher and a partition-conformal solid mesher.
+The consumer code it would replace is anisotropic-section-model's
+`solid/from_geometry.py` (`section_mesh_from_cut`, about 860 lines: layered `Q8` on a
+kernel cut, ply tags and layer-thickness node velocities) and the junction handling of
+its `SectionMesh.from_thin_walled` (mitred corners, or tied wall ends where a corner
+cannot be mitred). The suite's boundary list already records the ply placement in
+`section_mesh_from_cut` as an overlap with the kernel (gap G30); the meshing that
+remains after it is this gap.
+
+**Root cause.** A scope choice, not code. [Decision 0032](../../decisions/0032-solid-geometry-for-benchmarks.md)
+keeps solid meshes in the Gmsh benchmark wrapper only ("no native solid mesher"), and
+its 2026-12-12 amendment hands the section regions to section models as regions,
+"the kernel does not mesh them for a section solver". `SCOPE.md` lists solid-element
+meshes under "What it never owns".
+
+**Fix.** Open (#357). Needs a decision record first (proposed 0049, amending 0032 and
+`SCOPE.md`), then, geometry only:
+
+1. a native section-plane solid mesh of a section jet or cut, on either plane, built on
+   the regions that tile the section and the layer intervals in `n`: each partition's
+   region a structured `(a, n)` patch from a shared skeleton, as in 0015, every layer
+   interface and region boundary a mesh line, so the mesh conforms with no ties; quads
+   (linear, and quadratic with mid-side nodes on the true curves as in 0021),
+   triangles only where a region degenerates (the trailing-edge wedge, a pinched edge);
+   controls for element size along the wall, element rows per layer and order;
+2. keys, not stacks, on every element: region, partition, sub-partition, layer key and
+   stack position, plus the wall frame and the fibre reference frame of decision 0046
+   at the element, tilt included; no material, ply angle or stiffness;
+3. node parameters through the wall (decision 0038 extended): run, arc position `a`
+   and `n`, or region parameters off a run;
+4. the mesh's design derivatives: node velocities per layer thickness (decision 0045)
+   and span rates of first and second order (closes BG-105 for these nodes);
+5. closure checks: element areas add to each region's area, each layer interval is a
+   union of element rows, Jacobians positive, stored parameters recover the positions,
+   and geometric section properties converge to the Green's theorem values (V3). These
+   need the regions to tile first (SG-044, SG-045, BG-104);
+6. later, only if a 3D check needs it: the section meshes swept between stations into
+   layered solid elements that conform with the shell mesh's partitions.
+
+Gmsh stays the benchmark mesher for both. Workaround until then: the consumer keeps
+its own mesher, listed as an overlap.
+
+**Status.** Open. Logged 2026-12-15.

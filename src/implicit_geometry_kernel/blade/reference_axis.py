@@ -13,7 +13,7 @@ have kinks at their knots, which :meth:`ReferenceAxis.kinks` lists), tangent, cu
 * ``"rmf"``: the rotation-minimising frame (double reflection, Wang et al. 2008)
   seeded at the root with ``+x``, turned about the tangent by the section twist,
   so ``e1 = cos(tau) u1 - sin(tau) u2`` (R8.26). ``tau`` is the chord line's angle
-  in the plane normal to the axis, the twist ``section_normal_at`` measures
+  in the plane normal to the axis, the twist the normal cut measures
   (decision 0035, R8.29); on a straight axis it is the placed twist. The frame
   turns only as much as the axis bends plus that twist: its Darboux vector is
   analytic (R8.27).
@@ -421,7 +421,7 @@ class ReferenceAxis:
 
         The twist is the angle of the chord line in the plane normal to the axis,
         from the rotation-minimising ``u1``: where the leading- and trailing-edge
-        rulings meet that plane, as :func:`section_normal_at` measures it. Its rate
+        rulings meet that plane, as the normal cut measures it. Its rate
         follows by differentiating the two meeting points with the plane.
         """
         r0, d1, d2 = self.point(zq), self.derivative(zq, 1), self.derivative(zq, 2)
@@ -465,7 +465,7 @@ class ReferenceAxis:
         """The section twist in radians: the chord line's angle in the plane normal to the axis (decision 0035).
 
         Measured from the rotation-minimising ``u1``, with the same sign as
-        :meth:`placed_twist`; it is the twist :func:`section_normal_at` recovers.
+        :meth:`placed_twist`; it is the twist the normal cut recovers.
         On a straight axis it equals :meth:`placed_twist`; on a bent one it differs
         from it, and it is the twist :meth:`frames` turns the frame by.
         """

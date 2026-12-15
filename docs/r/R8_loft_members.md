@@ -575,14 +575,15 @@ and $\mathbf{u}_1'$, $\mathbf{u}_2' = \mathbf{t}'\times\mathbf{u}_1 + \mathbf{t}
 with $\mathbf{p}_e'$ from the chord, pitch-axis, twist and offset laws' own
 derivatives. On a straight axis $z_e = z_0$ and $\tau$ is the placed twist; on a
 bent one they differ (by 0.5° to 1.1° at 17° slope on a 4 m test blade, BG-100),
-and $\tau$ is the angle `section_normal_at` recovers. `ReferenceAxis.section_twist`
+and $\tau$ is the angle the normal cut recovers. `ReferenceAxis.section_twist`
 and `section_twist_rate` give it; `placed_twist` stays the authored input.
 
 ### 3.14 Sections cut normal to the reference axis
 
 `section_at(z)` cuts in the plane of constant $z$. Decision 0024 adds, opt in, the
 cut in the plane $\Pi$ through the axis point $\mathbf{r}(z_0)$ normal to the
-tangent $\mathbf{t}(z_0)$, `BladeGeometry.section_normal_at(z0)`. The loft is
+tangent $\mathbf{t}(z_0)$ (the builder's normal cut, private since 0.9.14; the public
+normal section is `blade.probe(field, s, plane="normal")`, decision 0041). The loft is
 ruled along the span: each chordwise sample $x_j$ of the upper and lower surface,
 and the two ends of the chord line, trace a ruling $\mathbf{p}_j(z)$ placed by
 (R8.1). The cut re-slices these rulings, inverts the placement in the plane, and
@@ -661,7 +662,7 @@ leaves the blade, or when a ruling crosses $\Pi$ more than once in it.
 | (R8.23) | `blade.reference_axis.reference_axis_frames` |
 | (R8.24), (R8.25) | `blade.fibre_paths.geodesic_path`, `fixed_angle_path`, `FibrePath` |
 | (R8.26), (R8.27) | `blade.reference_axis(geo)`: `ReferenceAxis.rmf`, `frames`, `arc_length`, `z_at`, `kinks`; `reference_axis_frames(..., frame="rmf")` |
-| (R8.28) | `blade.normal_cut.section_normal_at`, `NormalSectionCut`; `BladeGeometry.section_normal_at`; the 2-D builder `LoftCutMixin._build_cut` |
+| (R8.28) | `blade.normal_cut._section_normal_at` (private since 0.9.14), `NormalSectionCut`; `blade.probe(field, s, plane="normal")`; the 2-D builder `LoftCutMixin._build_cut` |
 | (R8.21) | `PartitionPatch.gauss_bonnet`, `PartitionPatch.area`; on a mesh `mesh.shell.fields.area_report` |
 
 ## 6. Limits

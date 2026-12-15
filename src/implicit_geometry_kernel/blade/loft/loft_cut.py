@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import re
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
 import numpy as np
 
@@ -21,10 +21,6 @@ from implicit_geometry_kernel.section.layout.thickness_limits import (
     MIN_REALISTIC_SPAR_WALL_THICKNESS_M as _MIN_CAP,
     MIN_REALISTIC_WEB_WALL_THICKNESS_M as _MIN_WEB,
 )
-
-if TYPE_CHECKING:
-    from implicit_geometry_kernel.blade.normal_cut import NormalSectionCut
-
 
 def _gauge_values(value) -> tuple[float, ...]:
     if isinstance(value, (int, float)) and not isinstance(value, bool):
@@ -343,17 +339,6 @@ class LoftCutMixin:
         return np.vstack([pts, pts[0]])
 
     # ------------------------------------------------------------ cutting
-    def section_normal_at(self: LoftGeometry, z: float) -> NormalSectionCut:
-        """The section in the plane normal to the reference axis at ``z`` (decision 0024).
-
-        Opt in beside :meth:`section_at`, which cuts at constant ``z``. Returns a
-        ``NormalSectionCut`` whose ``cut`` is in plane coordinates; see
-        :func:`implicit_geometry_kernel.blade.normal_cut.section_normal_at`.
-        """
-        from implicit_geometry_kernel.blade.normal_cut import section_normal_at
-
-        return section_normal_at(self, z)  # warns: deprecated, goes in 0.9.14
-
     def section_at(self: LoftGeometry, z: float) -> SectionCut:
         """The wall midlines, thicknesses, labels and cell loops of the section at z.
 

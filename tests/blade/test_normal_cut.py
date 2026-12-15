@@ -1,16 +1,18 @@
-"""Sections cut normal to the curved reference axis (decision 0024, R8.28)."""
+"""The builder's cut normal to the curved reference axis (decision 0024, R8.28).
+
+The public ``section_normal_at`` went in 0.9.14 for ``blade.probe(field, s, plane="normal")``
+(decision 0041); the private cut stays as the independent measure of the section twist
+(decision 0035), so its behaviour is checked here.
+"""
 
 import numpy as np
 import pytest
 
 from implicit_geometry_kernel import Airfoil, BladeGeometry, Station
-from implicit_geometry_kernel.blade import NormalSectionCut, reference_axis, section_normal_at
+from implicit_geometry_kernel.blade import NormalSectionCut, reference_axis
+from implicit_geometry_kernel.blade.normal_cut import _section_normal_at as section_normal_at
 
 FOIL = Airfoil.naca4("2418")
-
-# The public normal cut is deprecated for probe(field, s, plane="normal") (decision 0041);
-# its behaviour is checked here until it goes in 0.9.14.
-pytestmark = pytest.mark.filterwarnings("ignore:.*section_normal_at is deprecated:DeprecationWarning")
 
 
 def _blade(stations, **kw):
@@ -45,7 +47,7 @@ def _capture(geo, monkeypatch):
 def test_straight_axis_reproduces_the_z_cut(offset):
     geo = _straight(offset)
     for z in (0.5, 2.0, 3.3):
-        normal = geo.section_normal_at(z)
+        normal = section_normal_at(geo, z)
         cut = geo.section_at(z)
         assert isinstance(normal, NormalSectionCut)
         assert normal.slope_deg == 0.0 and normal.z_range == (z, z)
@@ -102,18 +104,11 @@ def test_a_kinked_axis_is_refused():
     geo = _blade([Station(z, 1.0, FOIL, pitch_axis=0.3, offset=(0.0, o)) for z, o in ((0.0, 0.0), (2.0, 0.0), (4.0, 0.4))],
                  span_interp="linear")
     with pytest.raises(ValueError, match="C1 axis"):
-        geo.section_normal_at(3.0)
+        section_normal_at(geo, 3.0)
 
 
 def test_a_plane_that_leaves_the_blade_is_refused():
     geo = _inclined(np.radians(8.0))
     with pytest.raises(ValueError, match="leaves the blade"):
-        geo.section_normal_at(0.0)
+        section_normal_at(geo, 0.0)
 
-
-def test_the_public_normal_cut_warns_and_names_the_probe():
-    geo = _straight()
-    with pytest.warns(DeprecationWarning, match=r"probe\(field, s, plane='normal'\).*0\.9\.14"):
-        section_normal_at(geo, 2.0)
-    with pytest.warns(DeprecationWarning, match="0.9.14"):
-        geo.section_normal_at(2.0)

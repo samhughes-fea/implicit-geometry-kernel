@@ -3,6 +3,11 @@
 *Accepted 2026-12-12 (plan rows CR7 to CR11). The truth between stations, option B
 below, was chosen by the maintainer on 2026-12-12.*
 
+*Note, 2026-12-15 (0.9.14, plan CR17):* the public `section_normal_at` (function and
+`BladeGeometry` method) and `cut_layer_assignment` are removed (deprecated in 0.9.13, #314); the normal section is
+`blade.probe(field, s, plane="normal")`.
+`SectionJet.layer_assignment` reports a section's layers. `section_at` stays the builder cut the field is built through, not a wrapper (the maintainer's choice, #314). The builder's normal cut stays private as the independent measure of the section twist.
+
 **Decision.** The blade has one 3D description, the **blade field**
 X(s, a, n) of decisions [0035](0035-one-twist-and-one-exchange-frame.md) to
 [0037](0037-position-around-the-wall.md). Every section, every mesh and every region

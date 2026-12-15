@@ -187,14 +187,14 @@ example 08's `load_windio` with its twist mirrored (BG-071); build it with
 
 ## 0.9.12 to 0.9.13: builder section paths, gone in 0.9.14
 
-Nothing breaks in 0.9.13. Two section paths that re-resolve the builder instead of
-reading the blade field ([decision
-0041](../../decisions/0041-a-section-is-a-probe-of-one-blade-field.md)) warn with a
-`DeprecationWarning` and go in 0.9.14 (plan CR17). Between stations the normal cut
-re-resolves the walls from constant-`z` chord fractions, so it drifts from the field
-and the shell mesh; the probe reads the field.
+In 0.9.14 the two names below are gone (an `ImportError` or `AttributeError`, plan
+CR17). In 0.9.13 they warned with a `DeprecationWarning`. Both re-resolve the builder
+instead of reading the blade field ([decision
+0041](../../decisions/0041-a-section-is-a-probe-of-one-blade-field.md)): between
+stations the normal cut re-resolves the walls from constant-`z` chord fractions, so it
+drifts from the field and the shell mesh; the probe reads the field.
 
-| Deprecated | Use instead |
+| Removed in 0.9.14 | Use instead |
 |---|---|
 | `blade.section_normal_at(geo, z)`, `BladeGeometry.section_normal_at(z)` | `blade.probe(field, s, plane="normal")` with `field = blade.BladeField(geo)` and `s` the axis arc length (`reference_axis(geo).arc_length(z)`): a `SectionJet` (runs, cells, placement, rates) |
 | `blade.cut_layer_assignment(geo.section_at(z), geo, extents)` | `blade.probe(field, s).layer_assignment(extents)`: the same report, segments in the jet's order |

@@ -23,7 +23,7 @@ constant-``z`` plane (``"z"``) or the plane through the axis point normal to the
 Coordinates. On the ``"z"`` plane a jet's points are blade-frame ``x, y``, as a
 ``section_at`` cut's are. On the ``"normal"`` plane they are coordinates along the
 plane's rotation-minimising basis ``u1, u2`` measured from the axis point, as a
-:func:`~implicit_geometry_kernel.blade.normal_cut.section_normal_at` cut's are;
+:class:`~implicit_geometry_kernel.blade.NormalSectionCut`'s are;
 :meth:`SectionJet.to_blade` places either in the blade frame. On a straight axis the two
 planes give the same section, measured from different origins.
 

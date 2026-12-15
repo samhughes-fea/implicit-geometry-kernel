@@ -513,8 +513,8 @@ the argument is `*_deg`.
 2. **Two twist signs.** `frames` and `BladeGeometry` use opposite signs, (R1.11).
    Pass $\theta = -\tau$ when moving a cut's properties with the `frames` functions.
 3. **Planar only.** Assumption A1 excludes precone, prebend and sweep. On a curved
-   axis, `BladeGeometry.section_normal_at` cuts in the plane normal to the axis and
-   returns the section in that plane's coordinates (R8, (R8.28), decision 0024).
+   axis, `blade.probe(field, s, plane="normal")` cuts the blade field in the plane normal
+   to the axis and returns the section in that plane's coordinates (R8, (R8.28), decision 0024).
 4. **Depth projection.** (R1.25) holds only for a segment along $\mathbf{e}_{X_S}$.
 5. **Swapped order is a reflection.** Cuts, meshes and the reference-axis frames are
    in $(x, y, z)$; read their moments, rotations and twist rates in B with

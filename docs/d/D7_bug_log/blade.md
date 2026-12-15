@@ -117,6 +117,7 @@ entries are from a retired repo-root log.
 | [BG-099](#bg-099) | Two layer edges that meet partway along the span stop the mesh | **Fixed** |
 | [BG-098](#bg-098) | Downloaded wheel files committed at the repository root | **Fixed** |
 | [BG-100](#bg-100) | On a bent axis the frame's twist and `k3` are the authored twist, not the twist the normal cut measures | **Fixed** |
+| [BG-101](#bg-101) | The cut layer report raised on an `Inset` extent whose span window misses the section | **Fixed** |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
 cylinder cluster, pressure-skin holes, ParaView RGB, IEA 15 wrap, IEA 3.4
@@ -2375,4 +2376,22 @@ the normal cut's chord line to 1e-9 and `k3` matches a central difference of the
 measured twist to 1e-5. Tests:
 `tests/canonical/test_twist_and_frames.py::test_the_frame_twist_is_the_measured_twist`
 and `::test_k3_is_minus_the_rate_of_the_measured_twist` (CR1).
+**Fixed.**
+
+## BG-101
+
+**Symptom.** `blade.cut_layer_assignment(cut, geo, extents)` (and `point_layers`)
+raised `ValueError: 'a': host '...' is absent where its inset is resolved` when an
+extent with an `Inset` end had a span window that missed the cut (#288). Staggered
+ply drops hit it at every cut outboard of an inner ply's drop.
+
+**Root cause.** The insets were resolved at the cut's `z` before the extents whose
+`z_range` misses the cut were dropped, so an extent about to be left out asked for
+its host's length where it does not reach.
+
+**Fix.** The span filter runs first (`cut_layers._at`), then only the remaining
+extents' insets are resolved, in the layer report the jet reads
+(`SectionJet.layer_assignment`) and in `point_layers` (plan CR17, with the removal of
+the public `cut_layer_assignment`). Test:
+`tests/blade/test_cut_layers.py::test_an_inset_extent_whose_span_window_misses_the_section_is_left_out`.
 **Fixed.**

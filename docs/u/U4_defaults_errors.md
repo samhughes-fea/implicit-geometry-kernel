@@ -51,6 +51,20 @@ column. Lengths in metres, $c$ the local chord.
 | Least nodes in a rib or tip cell | 5 | — | (R9.12) |
 | Health thresholds | fold 45°, edge over target 1.5, sheet gap $10^{-6}$ | `HealthThresholds` | [V3](../v/V3_mesh_convergence.md) |
 
+### Randomness and compiled kernels
+
+Every run with the same inputs and the same dependency set gives the same numbers.
+
+- **Seeds.** The kernel draws random numbers in one place: the jitter of the
+  unstructured Delaunay fill's seed points (`mesh/fill/delaunay.py`), from
+  `np.random.default_rng(20261117)`, a fixed seed. Nothing reads NumPy's global random
+  state or the `random` module; `tests/reproducibility/test_seeds.py` refuses a
+  generator without a fixed integer seed.
+- **Numba cache.** The compiled signed-distance and Delaunay kernels use
+  `cache=True`, so the compile (several seconds) happens once per machine. A run that
+  loads the cache gives the same numbers, bit for bit, as the run that compiled it
+  (`tests/reproducibility/test_numba_cache.py`). Set `NUMBA_CACHE_DIR` to move the cache.
+
 ## 2. Errors
 
 All of the kernel's own exceptions derive from `ValueError`, so `except ValueError`

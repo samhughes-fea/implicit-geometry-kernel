@@ -1106,7 +1106,7 @@
  "implicit_geometry_kernel.blade.shell_strips_from_graph": {
   "kind": "function",
   "signature": "(cut: 'SectionCut')",
-  "tier": "internal"
+  "tier": "provisional"
  },
  "implicit_geometry_kernel.blade.signatures_compatible": {
   "kind": "function",
@@ -1787,7 +1787,7 @@
  "implicit_geometry_kernel.integration.build_shared_quadtree": {
   "kind": "function",
   "signature": "(spec: 'QuadtreeSpec', samplers: 'dict[str, Any]', supports: 'dict[str, SupportBox] | None' = None, *, multi_sampler: 'Callable[[np.ndarray], dict[str, np.ndarray]] | None' = None) -> 'QuadTreeMesh'",
-  "tier": "internal"
+  "tier": "provisional"
  },
  "implicit_geometry_kernel.integration.build_square_root_forest": {
   "kind": "function",
@@ -1832,7 +1832,7 @@
  "implicit_geometry_kernel.integration.section_properties_from_quadtree": {
   "kind": "function",
   "signature": "(mesh: 'QuadTreeMesh', phi_by_label: 'dict[str, np.ndarray]', label: 'str', *, sampler: 'Callable[[np.ndarray], np.ndarray] | None' = None) -> 'dict[str, float]'",
-  "tier": "internal"
+  "tier": "provisional"
  },
  "implicit_geometry_kernel.integration.smooth_contour": {
   "kind": "function",

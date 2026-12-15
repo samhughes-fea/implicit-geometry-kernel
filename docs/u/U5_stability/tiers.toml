@@ -116,8 +116,9 @@ blade = [
     "geometric_integrals", "inscribed_radius", "joint_angles", "joint_issues",
     "parameter_value", "partition_edge_curve", "point_layers", "probe",
     "reference_axis_frames", "resolve_insets", "run_t", "section_skeleton",
-    "signatures_compatible", "solid_regions", "topology_diff", "topology_events",
-    "topology_signature", "trailing_edge_crossings", "trailing_edge_measures",
+    "shell_strips_from_graph", "signatures_compatible", "solid_regions",
+    "topology_diff", "topology_events", "topology_signature",
+    "trailing_edge_crossings", "trailing_edge_measures",
     "trailing_edge_measures_of_surfaces", "wall_meta_from_cut", "windio_layer_extents",
     "with_parameter",
 ]
@@ -148,8 +149,9 @@ frames = [
 integration = [
     "AreaMesh2D", "BoundaryPath", "BoundaryTagger", "ClosedSpline", "FieldMesh2D",
     "OffsetFamily", "PhiSampler", "QuadTreeSpec", "ThinWallTensors",
-    "build_area_mesh_2d", "build_area_meshes_2d", "ensure_closed", "ring_sums_S",
-    "section_properties_all_labels", "smooth_contour", "thin_wall_tensors",
+    "build_area_mesh_2d", "build_area_meshes_2d", "build_shared_quadtree",
+    "ensure_closed", "ring_sums_S", "section_properties_all_labels",
+    "section_properties_from_quadtree", "smooth_contour", "thin_wall_tensors",
 ]
 mesh = [
     "HEALTH_CLASSES", "HEALTH_CODES", "HealthClass", "HealthHit", "HealthThresholds",
@@ -197,7 +199,6 @@ refine_section_samples = "nothing public (an internal helper)"
 rib_cell_polygons_from_samples = "nothing public (an internal helper)"
 sample_region_polylines = "nothing public (an internal helper)"
 shared_loft_names = "nothing public (an internal helper)"
-shell_strips_from_graph = "nothing public (an internal helper)"
 web_position_table_from_windio_structure = "BladeGeometry.from_windio"
 web_positions_fn_from_windio_structure = "BladeGeometry.from_windio"
 web_positions_from_windio_structure = "BladeGeometry.from_windio"
@@ -207,10 +208,8 @@ web_span_windows_from_windio_structure = "BladeGeometry.from_windio"
 QuadCell = "QuadtreeSpec with section_properties_S"
 QuadTreeMesh = "QuadtreeSpec with section_properties_S"
 build_root_quadtree = "QuadtreeSpec with section_properties_S"
-build_shared_quadtree = "QuadtreeSpec with section_properties_S"
 build_square_root_forest = "QuadtreeSpec with section_properties_S"
 contour_from_quadtree_marching_squares = "QuadtreeSpec with section_properties_S"
-section_properties_from_quadtree = "section_properties_all_labels"
 summarize_quadtree = "QuadtreeSpec with section_properties_S"
 
 [internal.mesh]

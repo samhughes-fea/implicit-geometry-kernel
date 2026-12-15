@@ -10,14 +10,26 @@ from typing import Any
 from implicit_geometry_kernel.section.spec.results import normalize_output_gates
 
 
+def _env_setting(name: str, raw: str, value: Any) -> None:
+    from implicit_geometry_kernel.provenance import emit_event
+
+    emit_event("setting", "section.spec.options", f"{name}={raw} set a section option", variable=name, value=value)
+
+
 def _env_int(name: str, default: int) -> int:
     raw = os.getenv(name)
-    return default if raw is None else int(raw)
+    if raw is None:
+        return default
+    _env_setting(name, raw, int(raw))
+    return int(raw)
 
 
 def _env_float(name: str, default: float) -> float:
     raw = os.getenv(name)
-    return default if raw is None else float(raw)
+    if raw is None:
+        return default
+    _env_setting(name, raw, float(raw))
+    return float(raw)
 
 
 @dataclass(frozen=True)
@@ -28,7 +40,9 @@ class SectionOptions:
     ``SECTION_GEOMETRY_QT_MAX_CELLS`` and ``SECTION_GEOMETRY_QT_BAND_SCALE``
     are the defaults when the corresponding field is left unset. Profiling
     still reads ``SECTION_GEOMETRY_PROFILE``; that variable does not change
-    results.
+    results. Every variable that is set is recorded in the result's provenance
+    (``environment``), and one that sets an option here also emits a ``setting``
+    event (decision 0047).
     """
 
     outputs: tuple[str, ...] = ("properties", "midlines", "cell_wall_loops")

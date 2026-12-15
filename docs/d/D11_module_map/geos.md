@@ -5,7 +5,7 @@
 
 Kernel GEOS gateway: ctypes `libgeos_c`, WKB, numpy-backed 2-D types.
 
-4 modules, 909 lines, 53 public names. ↑ [Module map](../D11_module_map.md)
+4 modules, 917 lines, 53 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.geos`
 
@@ -13,7 +13,7 @@ Kernel GEOS gateway: ctypes `libgeos_c`, WKB, numpy-backed 2-D types. Package, 2
 
 ## `implicit_geometry_kernel.geos.geom`
 
-Numpy-backed 2-D geometries. Module, 358 lines, [source](../../../src/implicit_geometry_kernel/geos/geom.py).
+Numpy-backed 2-D geometries. Module, 366 lines, [source](../../../src/implicit_geometry_kernel/geos/geom.py).
 
 | Name | Kind | Summary |
 |---|---|---|

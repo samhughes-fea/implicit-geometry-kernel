@@ -101,26 +101,24 @@ root = [
     "GeometricIntegrals", "PlyDrop", "SectionSample", "geometric_integrals",
 ]
 blade = [
-    "AxisFrames", "BladeField", "CutLayerAssignment", "FOOT_KINDS",
-    "FeasibilityMargin", "FeasibilityMargins", "FibrePath", "FieldDerivative",
-    "FieldEvent", "FieldLocation", "FieldReport", "GeometricIntegrals", "JetCell",
-    "JetIntegrals", "JetPlacement", "JetProvenance", "JetRates", "JetRegion", "JetRun",
-    "JetTopology", "JointAngles", "KINDS", "NormalSectionCut", "PatchDistance",
-    "PlyDrop", "PointLayers", "PointRecord", "RunCurve", "RunRates",
-    "SECTION_JET_VERSION", "SectionJet", "SectionSample", "SectionSkeleton",
-    "ShellTopologyTemplate", "SkeletonCurve", "SkeletonNode", "SolidRegion",
-    "SpanTable", "SurfacePoint", "SurfaceTensors", "Thickness", "TopologyDiff",
-    "TopologyEvent", "TrailingEdgeMeasures", "WallBranch", "available_parameters",
-    "blade_family", "blade_skeleton", "check_feasible", "feasibility_along_span",
-    "feasibility_margins", "fixed_angle_path", "foot_sub_partitions", "geodesic_path",
-    "geometric_integrals", "inscribed_radius", "joint_angles", "joint_issues",
-    "parameter_value", "partition_edge_curve", "point_layers", "probe",
-    "reference_axis_frames", "resolve_insets", "run_t", "section_skeleton",
-    "shell_strips_from_graph", "signatures_compatible", "solid_regions",
-    "topology_diff", "topology_events", "topology_signature",
+    "AxisFrames", "BladeField", "CutLayerAssignment", "FeasibilityMargin",
+    "FeasibilityMargins", "FibrePath", "FieldDerivative", "FieldEvent",
+    "FieldLocation", "FieldReport", "GeometricIntegrals", "JetCell", "JetIntegrals",
+    "JetPlacement", "JetProvenance", "JetRates", "JetRegion", "JetRun", "JetTopology",
+    "JointAngles", "NormalSectionCut", "PatchDistance", "PlyDrop", "PointLayers",
+    "PointRecord", "RunCurve", "RunRates", "SECTION_JET_VERSION", "SectionJet",
+    "SectionSample", "SectionSkeleton", "ShellTopologyTemplate", "SkeletonCurve",
+    "SkeletonNode", "SolidRegion", "SpanTable", "SurfacePoint", "SurfaceTensors",
+    "Thickness", "TopologyDiff", "TopologyEvent", "TrailingEdgeMeasures", "WallBranch",
+    "available_parameters", "blade_family", "blade_skeleton", "check_feasible",
+    "feasibility_along_span", "feasibility_margins", "fixed_angle_path",
+    "foot_sub_partitions", "geodesic_path", "geometric_integrals", "inscribed_radius",
+    "joint_angles", "joint_issues", "parameter_value", "partition_edge_curve",
+    "point_layers", "probe", "reference_axis_frames", "resolve_insets", "run_t",
+    "section_skeleton", "shell_strips_from_graph", "signatures_compatible",
+    "solid_regions", "topology_diff", "topology_events", "topology_signature",
     "trailing_edge_crossings", "trailing_edge_measures",
-    "trailing_edge_measures_of_surfaces", "wall_meta_from_cut", "windio_layer_extents",
-    "with_parameter",
+    "trailing_edge_measures_of_surfaces", "wall_meta_from_cut", "with_parameter",
 ]
 catalogue = [
     "layout_without_spar_caps", "step_down_cascade",
@@ -135,27 +133,19 @@ extract = [
 frames = [
     "FOREIGN_FRAMES", "FRAME_ID_BY_LETTER", "LETTER_BY_FRAME_ID", "MAPPED_FRAMES",
     "SWAPPED_TO_B_PSEUDO", "SWAPPED_TO_B_VECTOR", "SWAPPED_TO_B_WRENCH", "Screw",
-    "TWISTED_PITCH_AXIS_BLADE_FRAME", "ZERO_TWIST_CENTROID_AXIS_STATION_FRAME",
-    "ZERO_TWIST_PITCH_AXIS_STATION_FRAME", "naca_to_twisted_pitch_axis_blade_frame",
-    "naca_to_zero_twist_pitch_axis_station_frame", "rR_from_zL_scalars",
-    "rotate_S_to_B_swapped_order",
-    "rotate_twisted_pitch_axis_blade_frame_to_zero_twist_pitch_axis_station_frame",
-    "rotate_zero_twist_pitch_axis_station_frame_to_twisted_pitch_axis_blade_frame",
-    "rotate_zero_twist_pitch_axis_station_frame_to_twisted_pitch_axis_blade_frame_swapped_order",
-    "screw_between", "so3_exp", "so3_log", "transform_vectors_B_to_swapped",
-    "transform_vectors_swapped_to_B", "twisted_pitch_axis_blade_frame_to_naca",
-    "zero_twist_pitch_axis_station_frame_to_naca",
+    "rotate_S_to_B_swapped_order", "screw_between", "so3_exp", "so3_log",
+    "transform_vectors_B_to_swapped", "transform_vectors_swapped_to_B",
 ]
 integration = [
     "AreaMesh2D", "BoundaryPath", "BoundaryTagger", "ClosedSpline", "FieldMesh2D",
-    "OffsetFamily", "PhiSampler", "QuadTreeSpec", "ThinWallTensors",
+    "OffsetFamily", "PhiSampler", "QuadCell", "QuadTreeMesh", "ThinWallTensors",
     "build_area_mesh_2d", "build_area_meshes_2d", "build_shared_quadtree",
     "ensure_closed", "ring_sums_S", "section_properties_all_labels",
     "section_properties_from_quadtree", "smooth_contour", "thin_wall_tensors",
 ]
 mesh = [
     "HEALTH_CLASSES", "HEALTH_CODES", "HealthClass", "HealthHit", "HealthThresholds",
-    "MeshSection", "MeshSegment", "diff_study_folders", "polygon_mesh_ring", "probe",
+    "MeshSection", "MeshSegment", "diff_study_folders", "polygon_mesh_ring",
     "run_mesh_health", "write_mesh_tables", "write_mid_surfaces",
 ]
 plotting = [
@@ -191,6 +181,8 @@ TagNode = "implicit_geometry_kernel.sdf.TagNode"
 wall_meta_from_cut = "implicit_geometry_kernel.blade.wall_meta_from_cut"
 
 [internal.blade]
+FOOT_KINDS = "blade.FOOT_BAND_KINDS"
+KINDS = "blade.CURVATURE_KINDS"
 cap_chord_windows_from_windio_structure = "BladeGeometry.from_windio"
 cap_window_table_from_windio_structure = "BladeGeometry.from_windio"
 nd_arc_to_chord_frac = "BladeGeometry.from_windio"
@@ -203,10 +195,23 @@ web_position_table_from_windio_structure = "BladeGeometry.from_windio"
 web_positions_fn_from_windio_structure = "BladeGeometry.from_windio"
 web_positions_from_windio_structure = "BladeGeometry.from_windio"
 web_span_windows_from_windio_structure = "BladeGeometry.from_windio"
+windio_layer_extents = "blade.layer_extents_from_windio(document, geo, arc_convention=...)"
+
+[internal.frames]
+TWISTED_PITCH_AXIS_BLADE_FRAME = "frames.FRAME_ID_BY_LETTER[frames.FRAME_B]"
+ZERO_TWIST_CENTROID_AXIS_STATION_FRAME = "frames.FRAME_ID_BY_LETTER[frames.FRAME_SPRIME]"
+ZERO_TWIST_PITCH_AXIS_STATION_FRAME = "frames.FRAME_ID_BY_LETTER[frames.FRAME_S]"
+naca_to_twisted_pitch_axis_blade_frame = "frames.chord_to_blade"
+naca_to_zero_twist_pitch_axis_station_frame = "frames.naca_to_S"
+rR_from_zL_scalars = "frames.r_over_R_from_z_over_L"
+rotate_twisted_pitch_axis_blade_frame_to_zero_twist_pitch_axis_station_frame = "frames.rotate_B_to_S"
+rotate_zero_twist_pitch_axis_station_frame_to_twisted_pitch_axis_blade_frame = "frames.rotate_S_to_B"
+rotate_zero_twist_pitch_axis_station_frame_to_twisted_pitch_axis_blade_frame_swapped_order = "frames.rotate_S_to_B_swapped_order"
+twisted_pitch_axis_blade_frame_to_naca = "frames.blade_to_chord"
+zero_twist_pitch_axis_station_frame_to_naca = "frames.S_to_naca"
 
 [internal.integration]
-QuadCell = "QuadtreeSpec with section_properties_S"
-QuadTreeMesh = "QuadtreeSpec with section_properties_S"
+QuadTreeSpec = "integration.QuadtreeSpec"
 build_root_quadtree = "QuadtreeSpec with section_properties_S"
 build_square_root_forest = "QuadtreeSpec with section_properties_S"
 contour_from_quadtree_marching_squares = "QuadtreeSpec with section_properties_S"
@@ -215,6 +220,7 @@ summarize_quadtree = "QuadtreeSpec with section_properties_S"
 [internal.mesh]
 mesh_failures = "write_mesh_tables"
 off_root_open_edges = "write_mesh_tables"
+probe = "mesh.probe_mesh (blade.probe is the blade field's probe)"
 trailing_face_failures = "write_mesh_tables"
 transition_band_failures = "write_mesh_tables"
 

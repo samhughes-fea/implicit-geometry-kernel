@@ -29,7 +29,7 @@ constitutive plies, stiffness, loads or solvers ([scope](SCOPE.md)).
 # a release (recommended: pin the tag)
 pip install "implicit-geometry-kernel @ git+https://github.com/samhughes-fea/implicit-geometry-kernel@v0.9.14"
 # with plotting and spline extras
-pip install "implicit-geometry-kernel[plots,splines] @ git+https://github.com/samhughes-fea/implicit-geometry-kernel@v0.9.14"
+pip install "implicit-geometry-kernel[plots] @ git+https://github.com/samhughes-fea/implicit-geometry-kernel@v0.9.14"
 # development, from a clone
 pip install -e ".[dev]"
 # the docs site locally (manual plus API reference)
@@ -40,11 +40,11 @@ sphinx-build -W -b html docs docs/_build/html
 The kernel is not on PyPI yet. As a git submodule, pin a release tag, not a
 branch.
 
-Python 3.11 or newer. NumPy and Numba are required: the signed-distance kernels
-are compiled with Numba. Polygon offset and overlay need GEOS (`libgeos_c`;
+Python 3.11 or newer. NumPy, Numba and SciPy are required: the signed-distance
+kernels are compiled with Numba, and SciPy fits the aerofoil splines and the
+Delaunay and Voronoi fills. Polygon offset and overlay need GEOS (`libgeos_c`;
 install `libgeos-dev` or conda-forge `geos`, or set `GEOS_LIBRARY_PATH`).
-SciPy (`[splines]`) is used for spline-resampled airfoils, and Matplotlib
-(`[plots]`) for `implicit_geometry_kernel.plotting`.
+Matplotlib (`[plots]`) is used for `implicit_geometry_kernel.plotting`.
 
 ### GEOS
 

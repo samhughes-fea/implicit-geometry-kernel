@@ -425,7 +425,7 @@ it is; `mesh/gmsh/` is the optional Gmsh benchmark wrapper (decision 0019).
 | Module size | `mesh/shell/shell_mesh.py` (2625 lines) and `mesh/tables/tables.py` (1238) split by job in 0.9.4, no behaviour change; old module names still resolve every helper | mypy `check_untyped_defs` on `mesh/` |
 | Figures | PNGs rewritten only past 0.5 % changed pixels; mesh exports untracked; cross-machine font differences still exceed that, so regenerated PNGs are committed only when the example's subject changed | `figure_io.write_png` |
 | Numbers | Results reproducible between releases unless the changelog says otherwise | Golden-number test |
-| Dependencies | Runtime: numpy, numba. Offset/overlay: ctypes ``libgeos_c`` (system/conda GEOS). Extras: scipy, matplotlib, cadquery, gmsh, pyyaml, contourpy | Core-install CI job |
+| Dependencies | Runtime: numpy, numba, scipy (BG-102: the aerofoil spline and the Delaunay and Voronoi fills take one path). Offset/overlay: ctypes ``libgeos_c`` (system/conda GEOS). Extras: matplotlib, cadquery, gmsh, pyyaml, contourpy | Core-install CI job |
 | Typing | Ships `py.typed`; public API annotated; strict (`disallow_untyped_defs`) on structure, contract, frames, catalogue and extract, roadmap in `docs/d/D2_contributing/typing.md` | mypy on `src/` in CI |
 | Docstrings | Public functions and classes documented; floor 69 % with plotting excluded, raised as coverage grows | `interrogate` in the lint job |
 | Tests | Tests of 4 s or more are marked `slow` in `tests/conftest.py`; PRs run the full suite on Python 3.13 and fast tests elsewhere | `tests.yml` |

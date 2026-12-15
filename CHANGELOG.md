@@ -1,5 +1,9 @@
 # Changelog
 
+## [Unreleased]
+
+- Section-jet sensitivities (plan CR9, decision 0045): `FieldDerivative.jet(s, plane=)` works on the normal plane too and gives each run's point derivatives at fixed `t` (`runs`), mid-surface vertex derivatives that are never `None`, and each solid region's area, centroid and second-moment derivatives (`regions`); a step that changes the region names is refused. New `BladeField.region_covariance(s, parameters, cov, plane=)`, and `jet_covariance` takes `plane=`. Golden numbers unchanged (#CR9SPR).
+
 ## [0.9.13] - 2026-12-15
 
 - Decisions 0045 (design derivatives of the field) and 0046 (ply-angle reference field) are Accepted; they were Proposed with #305 and accepted with the plan of 12 Dec. Docs only (#320).

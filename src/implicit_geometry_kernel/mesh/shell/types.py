@@ -6,15 +6,12 @@ Kept apart from the meshers so that each mesher (``shell_mesh``,
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, ClassVar
+from typing import Any, ClassVar
 
 import numpy as np
 
 from implicit_geometry_kernel.mesh.quality import QUALITY_DTYPE, MeshRunQuality
 from implicit_geometry_kernel.mesh.tables import CORNER_DTYPE, EDGE_DTYPE
-
-if TYPE_CHECKING:
-    from implicit_geometry_kernel.provenance import Provenance
 
 
 @dataclass(frozen=True)
@@ -189,7 +186,7 @@ class ShellMesh:
     coordinate of ``ShellGraph.arc_intervals`` (decision 0037) or the distance along
     the web; NaN for an interior node. With the node's ``z`` this is the parameter
     point the node is the geometry at."""
-    build: "Provenance | None" = field(default=None, compare=False, repr=False)
+    build: Any = field(default=None, compare=False, repr=False)
     """The :class:`~implicit_geometry_kernel.provenance.Provenance` made when the mesh was
     built (see :meth:`provenance_record`); ``None`` until then for a hand-made mesh."""
 
@@ -270,7 +267,7 @@ class ShellMesh:
             return next(iter(known))
         return "mixed" if len(known) > 1 else "unknown"
 
-    def provenance_record(self) -> "Provenance":
+    def provenance_record(self) -> Any:
         """The :class:`~implicit_geometry_kernel.provenance.Provenance` of this mesh.
 
         :func:`~implicit_geometry_kernel.mesh.shell_mesh` makes it while it builds the

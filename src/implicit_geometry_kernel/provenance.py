@@ -5,25 +5,25 @@ writes to disk (VTU, VTK, mesh tables, windIO, OBJ/STL, STEP) carries one
 :class:`Provenance`. It says what made the result, so a reader holding only the
 result can tell which code, dependencies, settings and inputs produced it:
 
-=================  ==============================================================
-Key                Meaning
-=================  ==============================================================
-``schema``         ``"igk.provenance/1"``: the layout of this record
-``product``        what the record describes (``"shell_mesh"``, ``"section_jet"``, ...)
-``kernel_version`` ``implicit_geometry_kernel.__version__``
-``git_sha``        the kernel commit, from a git checkout or pip's ``direct_url.json``;
-                   ``None`` for a plain wheel install (the version then names it)
-``git_dirty``      ``True`` when the checkout had uncommitted changes; ``None`` if unknown
-``dependencies``   Python, NumPy, SciPy, Shapely, Numba and the loaded GEOS C library
-``platform``       operating system and machine
-``tolerances``     the :class:`~implicit_geometry_kernel.tolerance.Tolerances` in force
-``environment``    every ``SECTION_GEOMETRY_*`` and ``IGK_*`` variable that was set
-``inputs_digest``  SHA-256 of the inputs the product was built from, when known
-``details``        product-specific facts (mesher, element size, probe key, ...)
-``events``         :class:`ProvenanceEvent` records: where the kernel clamped,
-                   snapped or chose a fallback instead of following its input
-``created``        UTC time the record was made (ISO 8601)
-=================  ==============================================================
+====================  ==============================================================
+Key                   Meaning
+====================  ==============================================================
+``schema``            ``"igk.provenance/1"``: the layout of this record
+``product``           what the record describes (``"shell_mesh"``, ``"section_jet"``, ...)
+``kernel_version``    ``implicit_geometry_kernel.__version__``
+``git_sha``           the kernel commit, from a git checkout or pip's ``direct_url.json``;
+                      ``None`` for a plain wheel install (the version then names it)
+``git_dirty``         ``True`` when the checkout had uncommitted changes; ``None`` if unknown
+``dependencies``      Python, NumPy, SciPy, Shapely, Numba and the loaded GEOS C library
+``platform``          operating system and machine
+``tolerances``        the :class:`~implicit_geometry_kernel.tolerance.Tolerances` in force
+``environment``       every ``SECTION_GEOMETRY_*`` and ``IGK_*`` variable that was set
+``inputs_digest``     SHA-256 of the inputs the product was built from, when known
+``details``           product-specific facts (mesher, element size, probe key, ...)
+``events``            :class:`ProvenanceEvent` records: where the kernel clamped,
+                      snapped or chose a fallback instead of following its input
+``created``           UTC time the record was made (ISO 8601)
+====================  ==============================================================
 
 Everything is plain JSON (strings, numbers, booleans, lists, objects), so a record
 goes into a VTK field, a windIO ``metadata`` block or a sidecar file unchanged, and
@@ -137,7 +137,7 @@ class Provenance:
         }
 
     def to_json(self, **kwargs: Any) -> str:
-        """:meth:`to_dict` as JSON text (``kwargs`` go to :func:`json.dumps`)."""
+        """:meth:`to_dict` as JSON text (``kwargs`` go to ``json.dumps``)."""
         return json.dumps(self.to_dict(), **kwargs)
 
     @classmethod

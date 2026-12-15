@@ -1,7 +1,8 @@
 # Changelog
 
-## [Unreleased]
+## [0.9.14] - 2026-12-15
 
+- Release of the CR17 removals (#324, which also fixes #288) and the CR9 section-jet sensitivities (#322); the plan's field rows TM to CR17 are all shipped. The `trailing_edge="medial"` default stays due in 0.9.15, tied to TE5 (#326).
 - **Removed:** `blade.section_normal_at`, `BladeGeometry.section_normal_at` and `blade.cut_layer_assignment`, deprecated in 0.9.13 (#314); use `blade.probe(field, s, plane="normal")` and `SectionJet.layer_assignment(extents)` (plan CR17, decision 0041, MIGRATING). The builder's normal cut stays private as the independent measure of the section twist (decision 0035). (#324)
 - **Fixed:** the layer report raised on an `Inset` extent whose span window misses the section; extents outside the window are now left out before insets are resolved (BG-101, #288). Golden numbers unchanged (#324).
 - Section-jet sensitivities (plan CR9, decision 0045): `FieldDerivative.jet(s, plane=)` works on the normal plane too and gives each run's point derivatives at fixed `t` (`runs`), mid-surface vertex derivatives that are never `None`, and each solid region's area, centroid and second-moment derivatives (`regions`); a step that changes the region names is refused. New `BladeField.region_covariance(s, parameters, cov, plane=)`, and `jet_covariance` takes `plane=`. Golden numbers unchanged (#322).

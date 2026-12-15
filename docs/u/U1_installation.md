@@ -7,6 +7,7 @@
 | Python | 3.11, 3.12 or 3.13 (all three in CI) | |
 | NumPy | 1.22 or newer | Arrays |
 | Numba | 0.59 or newer | The signed-distance kernels are compiled |
+| SciPy | 1.8 or newer | Aerofoil splines, Delaunay and Voronoi fills (required since 0.9.15, BG-102) |
 | GEOS (`libgeos_c`) | a system library, not a Python package | Polygon offset and overlay ([R6](../r/R6_midsurfaces_cells.md)) |
 
 ## Install a release
@@ -26,7 +27,7 @@ public API or deprecates for one release first ([U5](U5_stability.md)).
 
 | Extra | Adds | Needed for |
 |---|---|---|
-| `splines` | SciPy | Spline-resampled aerofoils |
+| `splines` | nothing since 0.9.15 | SciPy is now a runtime dependency (BG-102); the name stays so older install lines work |
 | `plots` | Matplotlib | `implicit_geometry_kernel.plotting` and the examples' figures |
 | `contours` | contourpy | Contour extraction helpers |
 | `reference` | PyYAML | Reading windIO files (examples 08, 15, 22) |
@@ -36,7 +37,7 @@ public API or deprecates for one release first ([U5](U5_stability.md)).
 | `dev` | SciPy, Matplotlib, pytest, Hypothesis, ruff, mypy, … | Contributing |
 
 ```bash
-pip install "implicit-geometry-kernel[plots,splines] @ git+https://github.com/samhughes-fea/implicit-geometry-kernel@v0.9.14"
+pip install "implicit-geometry-kernel[plots] @ git+https://github.com/samhughes-fea/implicit-geometry-kernel@v0.9.14"
 ```
 
 ## GEOS

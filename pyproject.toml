@@ -11,7 +11,7 @@ license = "MIT"
 license-files = ["LICENSE"]
 authors = [{ name = "Sam Hughes" }]
 requires-python = ">=3.11"
-dependencies = ["numpy>=1.22", "numba>=0.59"]
+dependencies = ["numpy>=1.22", "numba>=0.59", "scipy>=1.8"]
 keywords = ["wind turbine blade", "wing", "cross-section", "signed distance function", "CSG", "geometry"]
 classifiers = [
     "Development Status :: 3 - Alpha",
@@ -26,6 +26,7 @@ classifiers = [
 ]
 
 [project.optional-dependencies]
+# SciPy is a runtime dependency since 0.9.15 (BG-102); the extra stays so old install lines work
 splines = ["scipy>=1.8"]
 plots = ["matplotlib>=3.5"]
 cad = ["cadquery>=2.4"]

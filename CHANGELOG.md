@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Plan: the next releases (0.9.13, then CR17 removals in 0.9.14), the CR9 sensitivity scope, and CR12 marked done in the consumers. Docs only (#PLANPR).
 - New `SectionJet.regions()` and `JetRegion` (plan CR9, decisions 0040 and 0042; section-jet protocol 0.7): the section's exact solid regions by shell-graph partition, with their layer keys, area, centroid and second moments about their own centroid (boundary integrals of their rings), in plane coordinates on the `z` or normal plane. The regions tile the material, so their totals are the whole section's. Golden numbers unchanged (#316).
 - **Deprecated:** `blade.section_normal_at` and `BladeGeometry.section_normal_at` (use `blade.probe(field, s, plane="normal")`, which reads the blade field) and `blade.cut_layer_assignment` (use `SectionJet.layer_assignment(extents)`) warn with a `DeprecationWarning` and go in 0.9.16 (plan CR9 and CR17, decision 0041). `section_at` stays as the builder cut the field is built through. Golden numbers unchanged (#314).
 - **Fixed:** the kernel's GEOS validity check always said a polygon was valid (`GEOSisValid_r` returns one byte, and `bool` of any byte string is True), so `ensure_polygon` never repaired a ring. Twisted spar caps and cores were passed on self-intersecting, and Booleans on them were unreliable (SG-045, #286). Golden numbers unchanged (#309).

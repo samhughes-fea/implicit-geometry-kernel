@@ -5,7 +5,7 @@
 
 Blades and wings: airfoils, spanwise stations, lofting and cut sections.
 
-58 modules, 16,384 lines, 403 public names. ↑ [Module map](../D11_module_map.md)
+58 modules, 16,520 lines, 404 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.blade`
 
@@ -161,7 +161,7 @@ Fibre paths on a partition patch: geodesics and fixed-angle curves (plan W7). Mo
 
 ## `implicit_geometry_kernel.blade.field`
 
-The blade field: one 3D description between stations (decision 0041, plan CR7s and CR7). Module, 703 lines, [source](../../../src/implicit_geometry_kernel/blade/field.py).
+The blade field: one 3D description between stations (decision 0041, plan CR7s and CR7). Module, 726 lines, [source](../../../src/implicit_geometry_kernel/blade/field.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -181,6 +181,7 @@ The blade field: one 3D description between stations (decision 0041, plan CR7s a
 | `BladeField.events` | method | The topology events the field found (decision 0039), root to tip. |
 | `BladeField.point` | method | `(n, 3)` points of run `name` at parameters `t` and span position `z`. |
 | `BladeField.point_rate` | method | `(n, 2)` rate `d(x, y)/dz` of run `name` at fixed parameters `t` (decision 0041). |
+| `BladeField.point_rate2` | method | `(n, 2)` second rate `d2(x, y)/dz2` of run `name` at fixed parameters `t`. |
 | `BladeField.locate` | method | The inverse map of the field (plan CR13): each point's run, `t`, `z`, `s` and `n`. |
 | `BladeField.jet_covariance` | method | First-order covariance of the section jet's thin-wall integrals at `s` (decision 0045). |
 | `BladeField.region_covariance` | method | First-order covariance of every solid region's properties at `s` (plan CR9, decision 0045). |
@@ -427,7 +428,7 @@ Smooth partition patches x(t, z) with analytic derivatives and curvature (decisi
 
 ## `implicit_geometry_kernel.blade.probe`
 
-A section is a probe of the blade field; it returns a section jet (decision 0041). Module, 764 lines, [source](../../../src/implicit_geometry_kernel/blade/probe.py).
+A section is a probe of the blade field; it returns a section jet (decision 0041). Module, 877 lines, [source](../../../src/implicit_geometry_kernel/blade/probe.py).
 
 | Name | Kind | Summary |
 |---|---|---|

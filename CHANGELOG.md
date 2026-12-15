@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Internal code with no caller removed (docs-coverage findings A, #327): `mesh/shell/section_blend.py` (the ruled-strip mesher's section blending, imported by nothing since 0.9.9), `blade/topology/region_counts.py` (the strip loft's node counts), `section/layout/handoff.py`, `span_place.web_lines` and `split_at_arc`, `map_walk.te_wrap_for_mesh`, the lazy forwards in `mesh/fill/polygon.py` (`mesh.fill` now imports the Voronoi fills directly, so `mesh.polygon_mesh_ring` shows its real signature) and the duplicate `plotting.plot_section_axes.fit_square_section_axes`. No public name changes; the tests of the removed helpers go with them. About 1,500 lines. Golden numbers unchanged.
 - Module map on the docs site (D11, #327): every module and public class, function and method, with the first sentence of its docstring, one page per package, and the package dependency table. `scripts/module_map.py` writes it from the source and `tests/test_module_map.py` fails when it falls behind; the shared documentation audit's coverage goes from 36 % to 100 % of public names. Docs only.
 - Package guides for `mesh`, `contract`, `plotting`, `geos` and the top-level utilities (tolerances, profiling, deprecation helpers) in U7; one-line docstrings for the 85 public functions and classes that had none, and package docstrings that read as a summary; U6 lists the open defects (BG-096, BG-097, SG-043) instead of saying none are open; R9 names `mesh.shell.morph.morph_mesh` where it moved (#327). Docs only.
 

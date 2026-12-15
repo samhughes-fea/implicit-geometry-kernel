@@ -69,7 +69,7 @@ def fit_square_section_axes(
     the axes *box* in the figure is also square so rotated sections are not
     squeezed into a wide chord-length panel.
 
-    Call after data are plotted and after :func:`setup_section_axes`.
+    Call after data are plotted and after ``plotting.frames.setup_section_axes``.
     """
     xmin, xmax = ax.get_xlim()
     ymin, ymax = ax.get_ylim()

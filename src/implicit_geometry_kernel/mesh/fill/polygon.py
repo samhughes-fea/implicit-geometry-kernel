@@ -137,25 +137,3 @@ def _geos_clip(cell: np.ndarray, domain: Polygon) -> list[np.ndarray]:
         return []
     got = loads(geos_lib.intersection(dumps(Polygon(_closed_xy(cell))), dumps(domain)))
     return _geom_rings(got)
-
-
-
-def polygon_mesh_ring(*args, **kwargs):
-    """Lazy forward to ``mesh.fill.polygon_voronoi.polygon_mesh_ring``."""
-    from implicit_geometry_kernel.mesh.fill.polygon_voronoi import polygon_mesh_ring as _fn
-    return _fn(*args, **kwargs)
-
-def fill_rib_cells(*args, **kwargs):
-    """Lazy forward to ``mesh.fill.polygon_voronoi.fill_rib_cells``."""
-    from implicit_geometry_kernel.mesh.fill.polygon_voronoi import fill_rib_cells as _fn
-    return _fn(*args, **kwargs)
-
-def mesh_rib_cells(*args, **kwargs):
-    """Lazy forward to ``mesh.fill.polygon_voronoi.mesh_rib_cells``."""
-    from implicit_geometry_kernel.mesh.fill.polygon_voronoi import mesh_rib_cells as _fn
-    return _fn(*args, **kwargs)
-
-def mesh_rib_cells_many(*args, **kwargs):
-    """Lazy forward to ``mesh.fill.polygon_voronoi.mesh_rib_cells_many``."""
-    from implicit_geometry_kernel.mesh.fill.polygon_voronoi import mesh_rib_cells_many as _fn
-    return _fn(*args, **kwargs)

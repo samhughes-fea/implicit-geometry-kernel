@@ -2047,7 +2047,7 @@
  },
  "implicit_geometry_kernel.mesh.polygon_mesh_ring": {
   "kind": "function",
-  "signature": "(*args, **kwargs)",
+  "signature": "(ring: 'np.ndarray', *, size: 'float | None' = None, lloyd: 'int' = 0) -> 'list[np.ndarray]'",
   "tier": "provisional"
  },
  "implicit_geometry_kernel.mesh.probe": {

@@ -97,10 +97,16 @@ class SectionEvalCache:
 
         reflag = os.getenv("SECTION_GEOMETRY_REDISTANCE", "0").lower() in {"1", "true", "yes"}
         if reflag and phi.ndim == 2 and hasattr(grid, "dx") and hasattr(grid, "dy"):
+            from implicit_geometry_kernel.provenance import emit_event
+
             try:
                 phi = _eikonal_redistance_2d(phi, float(grid.dx), float(grid.dy))
-            except Exception:
-                pass
+                emit_event("setting", "section.properties.eval_cache",
+                           "SECTION_GEOMETRY_REDISTANCE re-distanced the grid SDF", variable="SECTION_GEOMETRY_REDISTANCE")
+            except Exception as exc:  # noqa: BLE001 - keep the raw field, but say so
+                emit_event("fallback", "section.properties.eval_cache",
+                           f"re-distancing failed ({type(exc).__name__}); kept the raw grid SDF",
+                           variable="SECTION_GEOMETRY_REDISTANCE")
         self._phi_by_key[key] = phi
         return phi
 

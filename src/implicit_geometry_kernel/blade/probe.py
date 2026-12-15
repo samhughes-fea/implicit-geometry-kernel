@@ -123,6 +123,11 @@ class JetProvenance:
     stations: tuple[float, float]
     fidelity: float
     unmatched: int = 0
+    record: Any = field(default=None, compare=False, repr=False)
+    """The kernel-wide :class:`~implicit_geometry_kernel.provenance.Provenance` (decision
+    0047): versions, tolerance set, events, ``inputs_digest`` (the blade's geometry
+    digest at its defining stations) and the probe key ``{s, z, plane}`` in ``details``,
+    so the jet can be made again with ``probe(field, s, plane=plane)``."""
 
 
 @dataclass(frozen=True)
@@ -788,10 +793,44 @@ def probe(field_: BladeField | Any, s: float, plane: str = "z") -> SectionJet:
     ``field_`` is a :class:`~implicit_geometry_kernel.blade.field.BladeField` or a blade,
     for which a field is built with the default tolerances. ``plane`` is ``"z"`` (the
     authored plane) or ``"normal"`` (normal to the reference axis at ``s``).
+
+    ``jet.provenance.record`` is the jet's
+    :class:`~implicit_geometry_kernel.provenance.Provenance` (decision 0047).
     """
     if plane not in ("z", "normal"):
         raise ValueError("plane must be 'z' or 'normal'")
+    from implicit_geometry_kernel.provenance import capture_events, collect_provenance
+
     fld = field_ if isinstance(field_, BladeField) else BladeField(field_)
+    with capture_events() as events:
+        jet = _probe(fld, s, plane)
+    record = collect_provenance(
+        "section_jet",
+        inputs_digest=_blade_digest(fld),
+        details={"s": jet.s, "z": jet.z, "plane": plane, "jet_version": list(jet.version),
+                 "field_stations": len(fld.stations), "gap_bound_m": jet.provenance.gap_bound_m,
+                 "unmatched": jet.provenance.unmatched},
+        events=events,
+        tolerances=fld.tolerances,
+    )
+    return replace(jet, provenance=replace(jet.provenance, record=record))
+
+
+def _blade_digest(fld: BladeField) -> str | None:
+    """The blade's geometry digest at its defining stations, once per field."""
+    cached = getattr(fld, "_igk_inputs_digest", None)
+    if cached is None:
+        from implicit_geometry_kernel.blade.digest import geometry_digest
+
+        try:
+            cached = geometry_digest(fld.geo, tuple(float(st.z) for st in fld.geo.stations))
+        except (AttributeError, TypeError):
+            cached = ""
+        fld._igk_inputs_digest = cached  # type: ignore[attr-defined]
+    return cached or None
+
+
+def _probe(fld: BladeField, s: float, plane: str) -> SectionJet:
     axis = reference_axis(fld.geo)
     z = float(axis.z_at(float(s))[0])
     frames = axis.frames(z)

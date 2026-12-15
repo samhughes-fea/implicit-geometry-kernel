@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Collection, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any, Literal
 
 from implicit_geometry_kernel.contract.cell_wall_loop import CellWallLoop
@@ -154,6 +154,11 @@ class SectionGeometryResult:
     leading_edge_twisted_pitch_axis_blade_frame: tuple[float, float] | None = None
     trailing_edge_twisted_pitch_axis_blade_frame: tuple[float, float] | None = None
     stage_timings: dict[str, float] | None = None
+    provenance: Any = field(default=None, compare=False, repr=False)
+    """The :class:`~implicit_geometry_kernel.provenance.Provenance` of this result
+    (decision 0047): versions, tolerance set, ``SECTION_GEOMETRY_*`` settings, the
+    options that change numbers (outputs, properties backend, quadtree settings) and
+    the events met while building."""
 
 
 __all__ = [

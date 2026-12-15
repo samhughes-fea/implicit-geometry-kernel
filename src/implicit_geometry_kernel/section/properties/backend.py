@@ -24,17 +24,34 @@ def _rotation_invariant_min_extent(verts: np.ndarray) -> float:
 
 
 def props_backend_from_env(default: PropsBackend = "hybrid") -> PropsBackend:
-    """The property backend named by ``SECTION_GEOMETRY_PROPS_BACKEND`` (aliases accepted), else ``default``."""
-    raw = os.getenv("SECTION_GEOMETRY_PROPS_BACKEND", default).strip().lower()
+    """The property backend named by ``SECTION_GEOMETRY_PROPS_BACKEND`` (aliases accepted), else ``default``.
+
+    A set variable emits a ``setting`` event, and a value that names no backend a
+    ``fallback`` event, into the result's provenance (decision 0047).
+    """
+    from implicit_geometry_kernel.provenance import emit_event
+
+    env = os.getenv("SECTION_GEOMETRY_PROPS_BACKEND")
+    raw = (default if env is None else env).strip().lower()
+    out: PropsBackend | None = None
     if raw in {"grid", "uniform", "uniform_grid"}:
-        return "grid"
-    if raw in {"quadtree", "qt", "adaptive"}:
-        return "quadtree"
-    if raw in {"hybrid", "constructive", "dual"}:
-        return "hybrid"
-    if raw in {"green", "boundary", "green_theorem"}:
-        return "green"
-    return default
+        out = "grid"
+    elif raw in {"quadtree", "qt", "adaptive"}:
+        out = "quadtree"
+    elif raw in {"hybrid", "constructive", "dual"}:
+        out = "hybrid"
+    elif raw in {"green", "boundary", "green_theorem"}:
+        out = "green"
+    if env is not None:
+        if out is None:
+            emit_event("fallback", "section.properties.backend",
+                       f"SECTION_GEOMETRY_PROPS_BACKEND={env!r} names no backend; using {default!r}",
+                       variable="SECTION_GEOMETRY_PROPS_BACKEND", value=env, used=default)
+        else:
+            emit_event("setting", "section.properties.backend",
+                       f"SECTION_GEOMETRY_PROPS_BACKEND={env!r} chose the {out!r} backend",
+                       variable="SECTION_GEOMETRY_PROPS_BACKEND", value=env, used=out)
+    return default if out is None else out
 
 
 def quadtree_spec_for_airfoil(

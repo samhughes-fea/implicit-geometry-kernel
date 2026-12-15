@@ -76,15 +76,28 @@ class RunnerLifecycleMixin:
         # Build against the *effective* layout: the nominal one may name webs
         # this station cannot anchor, and sizing must not allocate design
         # variables for components the section does not have.
-        try:
-            self._result = self._assemble(resolution)
-        except InfeasibleSectionGeometry as exc:
-            if self._layout_frozen or "re-anchor" not in str(exc).lower():
-                raise
+        from dataclasses import replace
+
+        from implicit_geometry_kernel.provenance import capture_events, emit_event
+
+        with capture_events() as events:
             try:
-                self._result = self._assemble(resolution, live_y=True)
-            except InfeasibleSectionGeometry:
-                self._result = self._assemble_dropping_webs(resolution, exc)
+                self._result = self._assemble(resolution)
+            except InfeasibleSectionGeometry as exc:
+                if self._layout_frozen or "re-anchor" not in str(exc).lower():
+                    raise
+                try:
+                    emit_event("fallback", "section.spec.execute",
+                               "webs re-anchored on the live section after the nominal anchors failed",
+                               reason=str(exc))
+                    self._result = self._assemble(resolution, live_y=True)
+                except InfeasibleSectionGeometry:
+                    emit_event("fallback", "section.spec.execute",
+                               "infeasible webs dropped after re-anchoring failed", reason=str(exc))
+                    self._result = self._assemble_dropping_webs(resolution, exc)
+        record = getattr(self._result, "provenance", None)
+        if record is not None and len(events) != len(record.events):
+            self._result = replace(self._result, provenance=replace(record, events=tuple(events)))
         self._executed = True
         return self
 

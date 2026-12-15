@@ -17,6 +17,15 @@ The release PR also moves the install pins in `README.md`, `docs/index.md` and
 `docs/u/U1_installation.md` to `v0.9.N`; `tests/test_install_pins.py` fails while any
 of them differs from `__version__`.
 
+## Dependency record
+
+The release PR also runs `python scripts/release_env.py` in CI's environment (the
+Shapely wheel pinned in `tests.yml`) and commits `requirements/releases/0.9.N.txt`:
+the pinned CI set and the GEOS version the release was tested with. The file is never
+edited after the release. `tests/test_release_env.py` fails while the file for
+`__version__` is missing, and the lint step runs `release_env.py --check --runtime`,
+which compares the recorded GEOS with the one CI loads.
+
 ## Changelog headings
 
 From 0.9.6 the changelog uses the shared form: the top section is

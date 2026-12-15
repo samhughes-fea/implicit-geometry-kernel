@@ -1930,6 +1930,33 @@
   "signature": "(element: 'int', partition: 'str', surface: 'str', name: 'str', points: 'np.ndarray', edges: 'np.ndarray', weights: 'np.ndarray', thickness: 'float', eccentricity: 'float', layers: 'tuple[str, ...]', layer_thicknesses: 'tuple[float, ...]') -> None",
   "tier": "provisional"
  },
+ "implicit_geometry_kernel.mesh.NodePositionCovariance": {
+  "kind": "class",
+  "members": {
+   "correlation": "(self, k: 'int', l: 'int', direction_k: 'Any', direction_l: 'Any | None' = None) -> 'float'",
+   "cov": "(self, k: 'int', l: 'int | None' = None) -> 'np.ndarray'",
+   "covariances": "(self) -> 'np.ndarray'",
+   "full": "(self, nodes: 'Sequence[int] | None' = None) -> 'np.ndarray'",
+   "parameters": "",
+   "radial_std": "(self) -> 'np.ndarray'",
+   "std": "(self) -> 'np.ndarray'",
+   "std_along": "(self, directions: 'Any') -> 'np.ndarray'",
+   "variance_shares": "(self, k: 'int', direction: 'Any') -> 'dict[str, float]'"
+  },
+  "signature": "(jacobian: 'NodePositionJacobian', parameter_covariance: 'np.ndarray') -> None",
+  "tier": "provisional"
+ },
+ "implicit_geometry_kernel.mesh.NodePositionJacobian": {
+  "kind": "class",
+  "members": {
+   "column": "(self, name: 'str') -> 'np.ndarray'",
+   "flat": "(self) -> 'np.ndarray'",
+   "linearised": "(self, point: 'Any') -> 'np.ndarray'",
+   "n_nodes": ""
+  },
+  "signature": "(parameters: 'tuple[str, ...]', point: 'np.ndarray', nodes: 'np.ndarray', matrix: 'np.ndarray') -> None",
+  "tier": "provisional"
+ },
  "implicit_geometry_kernel.mesh.NodeRecords": {
   "kind": "class",
   "members": {
@@ -2030,10 +2057,30 @@
   "signature": "(geo, n_span: 'int | None' = None, *, h: 'float | None' = None, h_over_c: 'float | None' = None, refine: 'Sequence[tuple[float, float, float]]' = ()) -> 'tuple[float, ...]'",
   "tier": "stable"
  },
+ "implicit_geometry_kernel.mesh.morph_mesh": {
+  "kind": "function",
+  "signature": "(mesh, geo, new_geo, *, tol: 'float' = 1e-06) -> 'np.ndarray'",
+  "tier": "provisional"
+ },
+ "implicit_geometry_kernel.mesh.node_jacobian": {
+  "kind": "function",
+  "signature": "(mesh, geo_at: 'Callable[[float], Any]', p: 'float', *, dp: 'float' = 1e-06) -> 'np.ndarray'",
+  "tier": "provisional"
+ },
  "implicit_geometry_kernel.mesh.node_parameters": {
   "kind": "function",
   "signature": "(mesh, geo) -> 'tuple[tuple[str, ...], np.ndarray]'",
   "tier": "stable"
+ },
+ "implicit_geometry_kernel.mesh.node_position_covariance": {
+  "kind": "function",
+  "signature": "(mesh: 'Any', geo: 'Any', names: 'Sequence[str]', cov: 'Any', *, dp: 'Sequence[float] | float | None' = None) -> 'NodePositionCovariance'",
+  "tier": "provisional"
+ },
+ "implicit_geometry_kernel.mesh.node_position_jacobian": {
+  "kind": "function",
+  "signature": "(mesh: 'Any', geo: 'Any', names: 'Sequence[str]', *, dp: 'Sequence[float] | float | None' = None) -> 'NodePositionJacobian'",
+  "tier": "provisional"
  },
  "implicit_geometry_kernel.mesh.node_records": {
   "kind": "function",

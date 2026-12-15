@@ -5,7 +5,7 @@
 
 One structural cross-section built from an aerofoil, a layout and wall gauges.
 
-80 modules, 14,128 lines, 372 public names. ↑ [Module map](../D11_module_map.md)
+79 modules, 14,005 lines, 367 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.section`
 
@@ -382,18 +382,6 @@ Declarative spar-cap placement rules for parametric SectionLayout. Module, 107 l
 | `CapPlacementRule.from_chord_windows` | method | Family-B band from published chord windows `((lo, hi), ...)`. |
 | `CapPlacementRule.from_side_windows` | method | Family-B caps with their own chord window on each side (fractions from the LE). |
 | `CapPlacementRule.from_structural_family` | method |  |
-
-## `implicit_geometry_kernel.section.layout.collision`
-
-Placement collision checks — raise, do not repair (WP3 D3.3). Module, 123 lines, [source](../../../src/implicit_geometry_kernel/section/layout/collision.py).
-
-| Name | Kind | Summary |
-|---|---|---|
-| `PlacementGeometryError` | class | A placement realisation is geometrically invalid. |
-| `PlacementCollision` | class | One detected collision / inversion under a placement change. |
-| `assert_anchored_wall_feasible` | function | Refuse non-positive thickness or inverted free-face offsets. |
-| `find_placement_collisions` | function | Detect cap/skin intrusion, negative cavity, and wall inversions. |
-| `raise_on_placement_collisions` | function | Raise `PlacementGeometryError` when any collision is found. |
 
 ## `implicit_geometry_kernel.section.layout.section_axes`
 

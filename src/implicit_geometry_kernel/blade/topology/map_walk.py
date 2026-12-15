@@ -226,19 +226,6 @@ def _te_corner_indices(pts: np.ndarray, cut) -> tuple[int, int, int]:
     return i_le, i1, i0
 
 
-def te_wrap_for_mesh(cut, pts: np.ndarray, h: float) -> bool:
-    """Keep the wrap while one bay of length ``h`` can close it above 20°.
-
-    The apex of a face of width ``w`` gathered over a bay ``h`` is about
-    ``2 * atan((w / 2) / h)``. That stays at 20° when ``w = 2 * h * tan(10°)``.
-    A shorter face is a sharp ridge: both skin keys are the shared midpoint.
-    :func:`te_face_open` remains the test that the corners have not yet met.
-    """
-    if not te_face_open(cut, pts) or float(h) <= 0.0:
-        return False
-    return te_opening(cut, pts) >= 2.0 * float(h) * float(np.tan(np.radians(10.0)))
-
-
 def te_face_open(cut, pts: np.ndarray) -> bool:
     """True while the two aft corners are distinct, so the trailing face is still a strip.
 

@@ -5,7 +5,7 @@
 
 Blades and wings: airfoils, spanwise stations, lofting and cut sections.
 
-59 modules, 16,674 lines, 408 public names. ↑ [Module map](../D11_module_map.md)
+58 modules, 16,255 lines, 403 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.blade`
 
@@ -349,14 +349,12 @@ Loft an outer shape given as `section(z)` until a linear loft meets a tolerance.
 
 ## `implicit_geometry_kernel.blade.loft.span_place`
 
-Placed outer-mould rings, a vertex-normal skin offset, and chord splits. Module, 299 lines, [source](../../../src/implicit_geometry_kernel/blade/loft/span_place.py).
+Placed outer-mould rings, a vertex-normal skin offset, and chord splits. Module, 200 lines, [source](../../../src/implicit_geometry_kernel/blade/loft/span_place.py).
 
 | Name | Kind | Summary |
 |---|---|---|
 | `place_oml` | function | Closed outer mould, one row per station. |
 | `offset_rings` | function | Move each closed ring along its vertex normals by `distance`. |
-| `web_lines` | function | Web chords from suction to pressure at each station. |
-| `split_at_arc` | function | Points at arc-length fractions of each closed ring. |
 | `to_chord_normal` | function | Undo the outer placement: un-offset, un-twist, divide by chord. |
 | `place_chord_normal` | function | Place chord-normal coordinates the way `section_at` places a midline. |
 | `resample_open_many` | function | Arc-length resample of open polylines that share a vertex count. |
@@ -651,7 +649,7 @@ Sample authored regions at a station and map loft strips between stations. Modul
 
 ## `implicit_geometry_kernel.blade.topology.map_walk`
 
-Station walks and TE wrap for mapped loft. Module, 387 lines, [source](../../../src/implicit_geometry_kernel/blade/topology/map_walk.py).
+Station walks and TE wrap for mapped loft. Module, 374 lines, [source](../../../src/implicit_geometry_kernel/blade/topology/map_walk.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -661,7 +659,6 @@ Station walks and TE wrap for mapped loft. Module, 387 lines, [source](../../../
 | `te_blunt_of_cut` | function | `te_is_blunt` on the cut's skin-mid loop. |
 | `hold_te_blunt` | function | Hysteresis along a span sample: leave blunt when opening ≤ ε; enter when > ε. |
 | `te_blunt_flags_for_cuts` | function | Held blunt flags for a station sequence; `None` cuts stay `None`. |
-| `te_wrap_for_mesh` | function | Keep the wrap while one bay of length `h` can close it above 20°. |
 | `te_face_open` | function | True while the two aft corners are distinct, so the trailing face is still a strip. |
 | `te_ridge_point` | function | The one point a sharp trailing edge shares. |
 
@@ -675,15 +672,6 @@ Station wall network: labelled midlines with integer feature ids. Module, 56 lin
 | `WallBranch.label` | property |  |
 | `WallBranch.feature_id` | property |  |
 | `wall_meta_from_cut` | function | Tagged bands of the shell graph: one wall loop plus webs, no nested cap strip. |
-
-## `implicit_geometry_kernel.blade.topology.region_counts`
-
-Node counts per region from its length, at a target element size `h`. Module, 307 lines, [source](../../../src/implicit_geometry_kernel/blade/topology/region_counts.py).
-
-| Name | Kind | Summary |
-|---|---|---|
-| `CountDecision` | class | One region's edge count at one station, and why that count was taken. |
-| `region_counts` | function | `templates` (in span order) with each region's node count set from its length. |
 
 ## `implicit_geometry_kernel.blade.topology.ribs`
 

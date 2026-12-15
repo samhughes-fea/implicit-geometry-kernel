@@ -5,7 +5,7 @@
 
 The blade's conforming shell mesh, with its checks, fills and writers.
 
-43 modules, 12,037 lines, 192 public names. ↑ [Module map](../D11_module_map.md)
+42 modules, 11,055 lines, 188 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.mesh`
 
@@ -59,16 +59,12 @@ Delaunay fill of a planar n-gon: hex Steiner lattice, or an unstructured interio
 
 ## `implicit_geometry_kernel.mesh.fill.polygon`
 
-Unstructured polygonal fill of a planar n-gon (conforming Voronoi, >4 nodes). Module, 161 lines, [source](../../../src/implicit_geometry_kernel/mesh/fill/polygon.py).
+Unstructured polygonal fill of a planar n-gon (conforming Voronoi, >4 nodes). Module, 139 lines, [source](../../../src/implicit_geometry_kernel/mesh/fill/polygon.py).
 
 | Name | Kind | Summary |
 |---|---|---|
 | `points_in_ring` | function | Winding test for many points against a planar ring (on-edge counts as in). |
 | `point_in_ring` | function | Whether point `p` lies inside or on the closed ring `xy`. |
-| `polygon_mesh_ring` | function | Lazy forward to `mesh.fill.polygon_voronoi.polygon_mesh_ring`. |
-| `fill_rib_cells` | function | Lazy forward to `mesh.fill.polygon_voronoi.fill_rib_cells`. |
-| `mesh_rib_cells` | function | Lazy forward to `mesh.fill.polygon_voronoi.mesh_rib_cells`. |
-| `mesh_rib_cells_many` | function | Lazy forward to `mesh.fill.polygon_voronoi.mesh_rib_cells_many`. |
 
 ## `implicit_geometry_kernel.mesh.fill.polygon_voronoi`
 
@@ -323,10 +319,6 @@ Optional curved, second-order shell mesh: 8-node quads and 6-node triangles (pla
 | `QuadraticShellMesh.provenance` | method | The linear mesh's `ShellMesh.provenance` with `order = 2` and this mesh's counts and digest. |
 | `scaled_jacobians` | function | Smallest scaled Jacobian of each curved element. |
 | `quadratic_shell_mesh` | function | The curved 8-node / 6-node version of `mesh` (plan G20). |
-
-## `implicit_geometry_kernel.mesh.shell.section_blend`
-
-Section cuts between sites: placing, blending and sampling the cut at any span station. Module, 960 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/section_blend.py).
 
 ## `implicit_geometry_kernel.mesh.shell.shell_mesh`
 

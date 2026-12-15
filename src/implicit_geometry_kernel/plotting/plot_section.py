@@ -7,6 +7,7 @@ import matplotlib.pyplot as plt
 from implicit_geometry_kernel.section.properties.eval_cache import SectionEvalCache
 from implicit_geometry_kernel.section.boundary.labels import is_core_label
 from implicit_geometry_kernel.integration.quadtree.quadrature import label_boundary_segments
+from .frames import fit_square_section_axes
 from .plot_section_axes import (
     _DEFAULT_CORE_ALPHA,
     _component_color,
@@ -14,7 +15,6 @@ from .plot_section_axes import (
     _resolve_section_twist_chord,
     apply_structural_section_axes,
     blade_plot_sampling_grid,
-    fit_square_section_axes,
     rotated_naca_grid_to_section_plot_axes,
     section_query_from_blade,
 )

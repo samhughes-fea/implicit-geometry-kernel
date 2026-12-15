@@ -2,7 +2,7 @@
 
 ## [Unreleased]
 
-- Faster shell meshing, part 1 (plan P1a, #334): the GEOS WKB reader takes each ring with one `np.frombuffer` instead of two `struct.unpack` calls per point, and the skin-split footprint test measures point-to-polyline distances in one vectorised pass (new internal `points_to_open_polyline_distances`). About 20 % off a warm `shell_mesh` on the benchmark blade. Golden numbers and mesh digests unchanged (#PR).
+- Faster shell meshing, part 1 (plan P1a, #334): the GEOS WKB reader takes each ring with one `np.frombuffer` instead of two `struct.unpack` calls per point, and the skin-split footprint test measures point-to-polyline distances in one vectorised pass (new internal `points_to_open_polyline_distances`). About 20 % off a warm `shell_mesh` on the benchmark blade. Golden numbers and mesh digests unchanged (#339).
 
 ## [0.9.14] - 2026-12-15
 

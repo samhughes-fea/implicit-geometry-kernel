@@ -401,6 +401,29 @@ class BladeField:
                + (-6 * u * u + 6 * u) * flat[k + 1] / h + (3 * u * u - 2 * u) * slopes[k + 1])
         return row.reshape(tq.size, 2)
 
+    def point_rate2(self, name: str, t: Any, z: float) -> np.ndarray:
+        """``(n, 2)`` second rate ``d2(x, y)/dz2`` of run ``name`` at fixed parameters ``t``.
+
+        Analytic, as :meth:`point_rate`: the second derivative of the span interpolation.
+        A linear field is straight inside each bay, so its second rate there is zero. A
+        PCHIP field is C1 only, so its second rate jumps at its knots; at a station it is
+        the one of the bay :meth:`point` reads there.
+        """
+        tq = np.atleast_1d(np.asarray(t, float))
+        z0, z1 = self._bay(float(z))
+        if self.z_interp == "linear":
+            return np.zeros((tq.size, 2))
+        z = min(max(float(z), z0), z1)
+        zs = self._interval(z0, z1)
+        flat = np.stack([self._curves[float(zj)][name].at(tq) for zj in zs]).reshape(zs.size, -1)
+        slopes = np.column_stack([pchip_slopes(zs, flat[:, r]) for r in range(flat.shape[1])])
+        k = int(np.clip(np.searchsorted(zs, z, side="right") - 1, 0, zs.size - 2))
+        h = zs[k + 1] - zs[k]
+        u = (z - zs[k]) / h
+        row = ((12 * u - 6) * flat[k] / h + (6 * u - 4) * slopes[k]
+               + (-12 * u + 6) * flat[k + 1] / h + (6 * u - 2) * slopes[k + 1]) / h
+        return row.reshape(tq.size, 2)
+
     def _tangents(self, name: str, t: float, z: float) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
         """Point, ``x_t`` and ``x_z`` of run ``name`` at ``(t, z)``, all ``(3,)``."""
         P = self.point(name, t, z)[0]

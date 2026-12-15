@@ -5,7 +5,7 @@
 
 The geometry hand-off types that downstream mesh and section models consume.
 
-5 modules, 303 lines, 8 public names. ↑ [Module map](../D11_module_map.md)
+5 modules, 299 lines, 8 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.contract`
 
@@ -13,7 +13,7 @@ The geometry hand-off types that downstream mesh and section models consume. Pac
 
 ## `implicit_geometry_kernel.contract.cell_wall_loop`
 
-CellWallLoop ============ FE-agnostic DTO for one void-cell **wall mid-surface** circuit (skin arc + web closures) produced by `section_geometry`. Module, 60 lines, [source](../../../src/implicit_geometry_kernel/contract/cell_wall_loop.py).
+One closed cell's wall mid-surface circuit (skin arcs and web closures), solver-agnostic. Module, 58 lines, [source](../../../src/implicit_geometry_kernel/contract/cell_wall_loop.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -39,7 +39,7 @@ Named skin-loop partitions that need a constitutive laminate OFFSET. Module, 34 
 
 ## `implicit_geometry_kernel.contract.shell_midline_strip`
 
-ShellMidlineStrip ================= FE-agnostic DTO carrying one subcomponent's mid-surface locus and thickness for handoff from `section_geometry` to a shell mesh builder. Module, 145 lines, [source](../../../src/implicit_geometry_kernel/contract/shell_midline_strip.py).
+One subcomponent's mid-surface polyline and thickness, handed from the section to a shell model. Module, 143 lines, [source](../../../src/implicit_geometry_kernel/contract/shell_midline_strip.py).
 
 | Name | Kind | Summary |
 |---|---|---|

@@ -3,13 +3,13 @@
 
 # D11 · `implicit_geometry_kernel.sdf`
 
-implicit_geometry_kernel.sdf ============================ Generic 2-D signed distance field (SDF) and constructive solid geometry (CSG) toolbox.
+Generic 2-D signed distance field (SDF) and constructive solid geometry (CSG) toolbox.
 
-22 modules, 3,461 lines, 184 public names. ↑ [Module map](../D11_module_map.md)
+22 modules, 3,466 lines, 184 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.sdf`
 
-implicit_geometry_kernel.sdf ============================ Generic 2-D signed distance field (SDF) and constructive solid geometry (CSG) toolbox. Package, 95 lines, [source](../../../src/implicit_geometry_kernel/sdf/__init__.py).
+Generic 2-D signed distance field (SDF) and constructive solid geometry (CSG) toolbox. Package, 92 lines, [source](../../../src/implicit_geometry_kernel/sdf/__init__.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -193,19 +193,19 @@ Exact polygon SDF at each point's own `z` (no distance interpolation). Module, 9
 
 ## `implicit_geometry_kernel.sdf.nodes.primitives`
 
-CSG shapes, part 1: the base class and the 2-D primitive leaves. Module, 169 lines, [source](../../../src/implicit_geometry_kernel/sdf/nodes/primitives.py).
+CSG shapes, part 1: the base class and the 2-D primitive leaves. Module, 176 lines, [source](../../../src/implicit_geometry_kernel/sdf/nodes/primitives.py).
 
 | Name | Kind | Summary |
 |---|---|---|
 | `Expr` | class | Base class of the CSG shapes. |
 | `Expr.bbox` | method | Conservative `(x_min, x_max, y_min, y_max)` of the region, or `None`. |
-| `Circle` | class |  |
-| `Box` | class |  |
-| `RoundedBox` | class |  |
-| `OrientedBox` | class |  |
-| `Capsule` | class |  |
-| `HalfPlane` | class |  |
-| `Polygon` | class |  |
+| `Circle` | class | Circle of radius `r` centred at `(cx, cy)`. |
+| `Box` | class | Axis-aligned box centred at `(cx, cy)` with half-width `half_w` and half-height `half_h`. |
+| `RoundedBox` | class | Axis-aligned box with corners rounded to radius `r`. |
+| `OrientedBox` | class | Box rotated by `angle` radians about its centre. |
+| `Capsule` | class | Segment from `(ax, ay)` to `(bx, by)` thickened to radius `r`. |
+| `HalfPlane` | class | Half-plane `nx x + ny y + d <= 0`; the normal points outward. |
+| `Polygon` | class | Closed polygon through `vertices`, with the exact polygon signed distance. |
 | `CallableField` | class | Opaque callable leaf: a token plus the callable itself. |
 
 ## `implicit_geometry_kernel.sdf.nodes.span`
@@ -324,11 +324,11 @@ Smooth plane curves through given points, with an analytic distance field (decis
 
 ## `implicit_geometry_kernel.sdf.solve`
 
-In-plane Newton solves on `SDFNode` fields (the kernel as a geometry oracle). Module, 143 lines, [source](../../../src/implicit_geometry_kernel/sdf/solve.py).
+In-plane Newton solves on `SDFNode` fields (the kernel as a geometry oracle). Module, 144 lines, [source](../../../src/implicit_geometry_kernel/sdf/solve.py).
 
 | Name | Kind | Summary |
 |---|---|---|
-| `SolveResult` | class |  |
+| `SolveResult` | class | Projected points, their residual field values and a per-point convergence flag. |
 | `GeometrySolver` | class | Newton projection with a finite-difference gradient (`eps` in metres). |
 | `GeometrySolver.gradient` | method |  |
 | `GeometrySolver.project` | method |  |

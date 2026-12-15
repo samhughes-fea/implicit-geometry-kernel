@@ -11,6 +11,7 @@ from implicit_geometry_kernel.blade.shell_graph import PartitionEdge
 
 
 class LoftFieldsMixin:
+    """The three-dimensional fields of :class:`LoftGeometry`: outer mould line, cavity and wall mid-surface SDFs."""
     def oml_sdf(self: LoftGeometry, meta: int = 0):
         """Exact 2-D polygon SDF of ``oml_polyline(z)`` at each point's own ``z``."""
         from implicit_geometry_kernel.sdf.nodes.lofted import LoftedPolygonSDF

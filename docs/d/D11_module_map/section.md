@@ -3,13 +3,13 @@
 
 # D11 · `implicit_geometry_kernel.section`
 
-Section geometry worker package public barrel.
+One structural cross-section built from an aerofoil, a layout and wall gauges.
 
-81 modules, 14,226 lines, 377 public names. ↑ [Module map](../D11_module_map.md)
+81 modules, 14,258 lines, 377 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.section`
 
-Section geometry worker package public barrel. Package, 52 lines, [source](../../../src/implicit_geometry_kernel/section/__init__.py).
+One structural cross-section built from an aerofoil, a layout and wall gauges. Package, 54 lines, [source](../../../src/implicit_geometry_kernel/section/__init__.py).
 
 ## `implicit_geometry_kernel.section.assembly`
 
@@ -30,13 +30,13 @@ Build spar-cap wall recipes and SDF projections from CapPlacementRule. Module, 3
 
 ## `implicit_geometry_kernel.section.assembly.build_spar_caps_pads`
 
-per_web_pads spar-cap branch (peeled from build_spar_caps). Module, 308 lines, [source](../../../src/implicit_geometry_kernel/section/assembly/build_spar_caps_pads.py).
+per_web_pads spar-cap branch (peeled from build_spar_caps). Module, 309 lines, [source](../../../src/implicit_geometry_kernel/section/assembly/build_spar_caps_pads.py).
 
 | Name | Kind | Summary |
 |---|---|---|
 | `snap_cap_height_at_most` | function | Greatest on-grid height that does not exceed `height_m`. |
 | `snap_cap_heights` | function | Snap a suction/pressure pair after feasibility clamp. |
-| `fill_per_web_pads` | function |  |
+| `fill_per_web_pads` | function | Build the spar-cap pads web by web (one pair per web anchor) and return the upper and lower cap expressions. |
 
 ## `implicit_geometry_kernel.section.assembly.cap_feasibility`
 
@@ -49,29 +49,29 @@ Clamp spar-cap heights / chordwise extent so upper and lower caps never meet. Mo
 
 ## `implicit_geometry_kernel.section.assembly.clip_algebra`
 
-Typed clip algebra for section subcomponents (IR + constructive polygons). Module, 197 lines, [source](../../../src/implicit_geometry_kernel/section/assembly/clip_algebra.py).
+Typed clip algebra for section subcomponents (IR + constructive polygons). Module, 201 lines, [source](../../../src/implicit_geometry_kernel/section/assembly/clip_algebra.py).
 
 | Name | Kind | Summary |
 |---|---|---|
 | `flapwise_strip_params` | function | Kwargs mirroring a `_parallel_web_strip_clip` for the Shapely emitter. |
-| `HalfPlaneClip` | class |  |
-| `ChordBand` | class |  |
-| `FlapwiseStrip` | class |  |
-| `CamberSide` | class |  |
+| `HalfPlaneClip` | class | Clip to the half-plane `nx x + ny y + d <= 0`. |
+| `ChordBand` | class | Clip to the chordwise band `x_start <= x <= x_end`. |
+| `FlapwiseStrip` | class | Clip to a strip between two lines of normal `(nx, ny)`, or to one side of one line. |
+| `CamberSide` | class | Clip to the upper or lower side of the camber line. |
 | `camber_side_field` | function | Signed split at the cavity midline: negative on the cap's / skin's own side. |
 | `to_ir` | function | Map a typed clip to SDF IR using existing `clips` helpers where possible. |
 | `apply_clip` | function | Apply `clip` to a constructive polygon. |
 
 ## `implicit_geometry_kernel.section.assembly.clips`
 
-Private clip IR helpers — import via `clip_algebra` in production code. Module, 245 lines, [source](../../../src/implicit_geometry_kernel/section/assembly/clips.py).
+Private clip IR helpers — import via `clip_algebra` in production code. Module, 248 lines, [source](../../../src/implicit_geometry_kernel/section/assembly/clips.py).
 
 | Name | Kind | Summary |
 |---|---|---|
 | `airfoil_expr` | function | Return polygon IR for AirfoilSDF-like inputs, else None. |
-| `chordwise_clip_expr` | function |  |
-| `upper_half_plane_expr` | function |  |
-| `lower_half_plane_expr` | function |  |
+| `chordwise_clip_expr` | function | SDF expression of the chordwise band `x_start <= x <= x_end`. |
+| `upper_half_plane_expr` | function | SDF expression of the half-plane `y >= 0`. |
+| `lower_half_plane_expr` | function | SDF expression of the half-plane `y <= 0`. |
 | `strip_clip_expr` | function | Wrap a callable strip clip as IR (non-shared geometry only). |
 | `flapwise_web_normal` | function | Unit normal **n** (in chord frame) for lines parallel to flapwise web run. |
 | `web_station_projection` | function | Scalar n·p at a web chord station (mid-thickness point on the web axis). |
@@ -98,13 +98,13 @@ Canonical component label enum. Module, 18 lines, [source](../../../src/implicit
 
 ## `implicit_geometry_kernel.section.assembly.members`
 
-Section member builders: skin, shear webs, spar caps, sandwich cores, edge inserts. Module, 403 lines, [source](../../../src/implicit_geometry_kernel/section/assembly/members.py).
+Section member builders: skin, shear webs, spar caps, sandwich cores, edge inserts. Module, 404 lines, [source](../../../src/implicit_geometry_kernel/section/assembly/members.py).
 
 | Name | Kind | Summary |
 |---|---|---|
 | `members_of` | function | The section members of the contributions whose feature kind is `kind`. |
 | `wall_type_for_label` | function | The registered builder whose labels match `label`, or `None`. |
-| `wall_cell_face` | function |  |
+| `wall_cell_face` | function | The cell-face kind of the wall a label belongs to, or `None` when it is not a wall. |
 | `zone_kind_for_id` | function | Wall kind for a zone-gauge id such as `skin:suction` or `web:0`. |
 | `SkinBuilder` | class | Suction and pressure skins (camber-upper and camber-lower half annuli). |
 | `SkinBuilder.build` | method |  |
@@ -190,13 +190,13 @@ The section's one gateway to kernel polygons and GEOS (see `.polygons`). Package
 
 ## `implicit_geometry_kernel.section.boundary.clip_geom`
 
-Clip polygons and capsules used by constructive emitters. Module, 156 lines, [source](../../../src/implicit_geometry_kernel/section/boundary/clip_geom.py).
+Clip polygons and capsules used by constructive emitters. Module, 157 lines, [source](../../../src/implicit_geometry_kernel/section/boundary/clip_geom.py).
 
 | Name | Kind | Summary |
 |---|---|---|
 | `stadium_polygon` | function | Capsule / stadium as a buffered line segment. |
 | `half_plane_clip` | function | Clip to y>=0 (upper) or y<=0 (lower) in the chord frame. |
-| `chordwise_box` | function |  |
+| `chordwise_box` | function | A box covering `geom` in height and spanning `x_start` to `x_end` in chord. |
 | `flapwise_bay_clip` | function | Bay clip for flapwise webs: half_lt / half_gt / strip on n·p. |
 | `cavity_polygon` | function | Inner-skin cavity: Offset(airfoil, -skin_thickness). |
 
@@ -238,11 +238,11 @@ Wall-solid / core / residual label classification for hybrid properties. Module,
 
 ## `implicit_geometry_kernel.section.boundary.polygon_ops`
 
-PolygonOps protocol: constructive Booleans and offsets behind one seam. Module, 67 lines, [source](../../../src/implicit_geometry_kernel/section/boundary/polygon_ops.py).
+PolygonOps protocol: constructive Booleans and offsets behind one seam. Module, 68 lines, [source](../../../src/implicit_geometry_kernel/section/boundary/polygon_ops.py).
 
 | Name | Kind | Summary |
 |---|---|---|
-| `PolygonOps` | class |  |
+| `PolygonOps` | class | The polygon operations the section builder needs (offset, buffer, overlay), so the backend can be swapped. |
 | `PolygonOps.offset_inward` | method |  |
 | `PolygonOps.buffer` | method |  |
 | `PolygonOps.intersection` | method |  |
@@ -258,7 +258,7 @@ PolygonOps protocol: constructive Booleans and offsets behind one seam. Module, 
 
 ## `implicit_geometry_kernel.section.boundary.polygons`
 
-Constructive polygon helpers; GEOS algorithms go through `implicit_geometry_kernel.geos`. Module, 386 lines, [source](../../../src/implicit_geometry_kernel/section/boundary/polygons.py).
+Constructive polygon helpers; GEOS algorithms go through `implicit_geometry_kernel.geos`. Module, 391 lines, [source](../../../src/implicit_geometry_kernel/section/boundary/polygons.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -276,15 +276,15 @@ Constructive polygon helpers; GEOS algorithms go through `implicit_geometry_kern
 | `GeosPolygonOps.translate` | method |  |
 | `GeosPolygonOps.explain_validity` | method |  |
 | `KernelPolygonOps` | class | Numpy affine maps; offset and overlay stay GEOS. |
-| `envelope` | function |  |
+| `envelope` | function | The rectangle `(minx, miny, maxx, maxy)` as a polygon. |
 | `record_offsets` | function | Record every `offset_polygon_inward` call made inside the block. |
 | `offset_polygon_inward` | function | Inward normal offset of `poly` by `depth`, the one offset operator. |
-| `airfoil_polygon` | function |  |
+| `airfoil_polygon` | function | The aerofoil's vertices as a valid polygon. |
 | `airfoil_offset_ring` | function | Vertices of the inward **normal**-offset locus `phi_airfoil = -depth`. |
-| `locus_at_depth` | function |  |
+| `locus_at_depth` | function | The ring at inward depth `depth` from the aerofoil surface. |
 | `validate_and_orient_polygon` | function | Validate and CCW-orient a polygon. |
-| `unary_union` | function |  |
-| `ensure_polygon` | function |  |
+| `unary_union` | function | Union of `geoms` with the active polygon backend. |
+| `ensure_polygon` | function | `geom` as a valid polygon or multipolygon, repaired when needed; empty raises unless `allow_empty`. |
 | `rotate_geom` | function | Rotate geometry about (cx, cy) by `angle_rad` (radians, CCW). |
 
 ## `implicit_geometry_kernel.section.boundary.walls`
@@ -309,12 +309,12 @@ Build void-cell wall loops as the faces of the labelled wall graph. Module, 353 
 
 ## `implicit_geometry_kernel.section.cells.geom`
 
-Skin-ring helpers for the void-cell wall loops: ordering, closure, area. Module, 194 lines, [source](../../../src/implicit_geometry_kernel/section/cells/geom.py).
+Skin-ring helpers for the void-cell wall loops: ordering, closure, area. Module, 196 lines, [source](../../../src/implicit_geometry_kernel/section/cells/geom.py).
 
 | Name | Kind | Summary |
 |---|---|---|
-| `shoelace_area` | function |  |
-| `drop_closing_vertex` | function |  |
+| `shoelace_area` | function | Signed shoelace area of the open ring `pts` (positive when anticlockwise). |
+| `drop_closing_vertex` | function | `pts` without its last vertex when that repeats the first within `tol`. |
 | `stitch_skin_ring` | function | Chain one or more skin strips into a single closed (open-vertex) ring. |
 
 ## `implicit_geometry_kernel.section.cells.loops`
@@ -343,11 +343,11 @@ Insert cap midline vertices at web T-junctions. Module, 300 lines, [source](../.
 
 ## `implicit_geometry_kernel.section.junctions.prepare`
 
-Shell midline junction preparation for strips (B-frame). Module, 98 lines, [source](../../../src/implicit_geometry_kernel/section/junctions/prepare.py).
+Shell midline junction preparation for strips (B-frame). Module, 99 lines, [source](../../../src/implicit_geometry_kernel/section/junctions/prepare.py).
 
 | Name | Kind | Summary |
 |---|---|---|
-| `ShellMidlineJunctionPreparationOptions` | class |  |
+| `ShellMidlineJunctionPreparationOptions` | class | Options for `prepare_shell_midline_junctions`. |
 | `prepare_shell_midline_junctions` | function | Prepare strip junctions for shell meshing. |
 
 ## `implicit_geometry_kernel.section.layout`
@@ -442,21 +442,21 @@ Spar-cap run-out: terminate caps when they cannot be built at gauge. Module, 264
 
 ## `implicit_geometry_kernel.section.layout.structural`
 
-Structural family labels and fixed-cap anchors for station assembly. Module, 31 lines, [source](../../../src/implicit_geometry_kernel/section/layout/structural.py).
+Structural family labels and fixed-cap anchors for station assembly. Module, 32 lines, [source](../../../src/implicit_geometry_kernel/section/layout/structural.py).
 
 | Name | Kind | Summary |
 |---|---|---|
-| `parse_fixed_cap_anchor` | function |  |
+| `parse_fixed_cap_anchor` | function | Normalise a fixed cap anchor to `"pitching"` or `"max_thickness"`; anything else is a `ValueError`. |
 
 ## `implicit_geometry_kernel.section.layout.thickness_limits`
 
-Realistic lower bounds (m) on explicit SDF wall-solid thickness. Module, 27 lines, [source](../../../src/implicit_geometry_kernel/section/layout/thickness_limits.py).
+Realistic lower bounds (m) on explicit SDF wall-solid thickness. Module, 30 lines, [source](../../../src/implicit_geometry_kernel/section/layout/thickness_limits.py).
 
 | Name | Kind | Summary |
 |---|---|---|
-| `clamp_skin_thickness_m` | function |  |
-| `clamp_web_thickness_m` | function |  |
-| `clamp_spar_thickness_m` | function |  |
+| `clamp_skin_thickness_m` | function | Skin thickness raised to the smallest realistic skin wall. |
+| `clamp_web_thickness_m` | function | Web thickness raised to the smallest realistic web wall. |
+| `clamp_spar_thickness_m` | function | Spar-cap thickness raised to the smallest realistic cap wall. |
 
 ## `implicit_geometry_kernel.section.layout.types`
 
@@ -526,22 +526,22 @@ Midline-facing offset-ring helpers (sibling `offset_math`). Module, 17 lines, [s
 
 ## `implicit_geometry_kernel.section.midlines.ring_geometry`
 
-Closed-ring and open-polyline geometry helpers for shell strip topology. Module, 377 lines, [source](../../../src/implicit_geometry_kernel/section/midlines/ring_geometry.py).
+Closed-ring and open-polyline geometry helpers for shell strip topology. Module, 380 lines, [source](../../../src/implicit_geometry_kernel/section/midlines/ring_geometry.py).
 
 | Name | Kind | Summary |
 |---|---|---|
 | `closed_ring_edge_data` | function | Per-edge length, arc offset at each vertex start, and perimeter `L`. |
-| `merge_sorted_s_values` | function |  |
+| `merge_sorted_s_values` | function | Sorted arc positions with any closer than `tol_m` to the previous kept one dropped. |
 | `nearest_on_closed_polyline` | function | Closest point on a closed polygonal ring; returns `(s, yz)` with `s` in `[0, L)`. |
 | `nearest_on_closed_polyline_many` | function | Batch closest points on a closed ring; returns `(s[M], yz[M,2])`. |
-| `yz_at_s_on_closed_ring` | function |  |
+| `yz_at_s_on_closed_ring` | function | The point at arc length `s` (taken modulo the perimeter `L`) on a closed ring. |
 | `arc_polyline_no_wrap` | function | Polyline samples from `s_lo` to `s_hi` along the ring (`s_lo < s_hi`). |
 | `arc_polyline_wrap` | function | Arc from `s_lo` forward through `L` and `0` to `s_hi` (`s_lo > s_hi` on the circle). |
 | `open_polyline_prefix_lengths` | function | Cumulative distance along open polyline `pts`; `prefix[i]` = arc to vertex `i`. |
 | `intersect_open_segments_2d` | function | Strict-interior intersection of segment `a0a1` with `b0b1`; `ta,tb` in `(0,1)`. |
 | `intersect_open_polylines_2d` | function | All strict-interior edge×edge intersections of two open polylines. |
 | `intersect_web_axis_open_polyline_2d` | function | Interior hits of the web axis (`web[0]→web[-1]`) against an open polyline. |
-| `open_polyline_min_segment_length` | function |  |
+| `open_polyline_min_segment_length` | function | Shortest segment of an open polyline; infinite with fewer than two points. |
 | `point_to_open_polyline_nearest` | function | Nearest distance and point from 2-D point `p` to open polyline `w`. |
 | `normal_2d_ccw` | function | Unit normal: 90° CCW rotation of a 2-D tangent (same convention as MITC4 assembly). |
 
@@ -578,13 +578,13 @@ Thin adapter: section SDF components → shared 2-D quadtree area mesh. Module, 
 
 ## `implicit_geometry_kernel.section.properties.backend`
 
-Property backend configuration for section_geometry. Module, 91 lines, [source](../../../src/implicit_geometry_kernel/section/properties/backend.py).
+Property backend configuration for section_geometry. Module, 93 lines, [source](../../../src/implicit_geometry_kernel/section/properties/backend.py).
 
 | Name | Kind | Summary |
 |---|---|---|
-| `props_backend_from_env` | function |  |
+| `props_backend_from_env` | function | The property backend named by `SECTION_GEOMETRY_PROPS_BACKEND` (aliases accepted), else `default`. |
 | `quadtree_spec_for_airfoil` | function | Default `QuadtreeSpec` sized to an airfoil bounding box. |
-| `quadtree_spec_to_dict` | function |  |
+| `quadtree_spec_to_dict` | function | A `QuadtreeSpec` as a plain dict, for reports and JSON. |
 
 ## `implicit_geometry_kernel.section.properties.compute`
 
@@ -774,11 +774,11 @@ Geometry worker runner: layout resolution + section build. Module, 184 lines, [s
 
 ## `implicit_geometry_kernel.section.spec.runner_lifecycle`
 
-Execute / results lifecycle for SectionGeometry. Module, 135 lines, [source](../../../src/implicit_geometry_kernel/section/spec/runner_lifecycle.py).
+Execute / results lifecycle for SectionGeometry. Module, 136 lines, [source](../../../src/implicit_geometry_kernel/section/spec/runner_lifecycle.py).
 
 | Name | Kind | Summary |
 |---|---|---|
-| `RunnerLifecycleMixin` | class |  |
+| `RunnerLifecycleMixin` | class | The run half of `SectionGeometry`: resolve the layout, assemble, step down webs when infeasible, and cache the result. |
 | `RunnerLifecycleMixin.execute` | method | Resolve layout then build geometry. |
 | `RunnerLifecycleMixin.get_results` | method | Return the built `SectionGeometryResult`. |
 | `RunnerLifecycleMixin.get_layout_resolution` | method | Return the effective layout (anchored webs, drops). |
@@ -869,11 +869,11 @@ Spar cap subcomponent. Module, 165 lines, [source](../../../src/implicit_geometr
 
 ## `implicit_geometry_kernel.section.walls.tagged`
 
-Stamp `FeatureTable` ids onto section wall solids (recipes and IR). Module, 25 lines, [source](../../../src/implicit_geometry_kernel/section/walls/tagged.py).
+Stamp `FeatureTable` ids onto section wall solids (recipes and IR). Module, 26 lines, [source](../../../src/implicit_geometry_kernel/section/walls/tagged.py).
 
 | Name | Kind | Summary |
 |---|---|---|
-| `kind_from_label` | function |  |
+| `kind_from_label` | function | The wall kind (skin, cap, web, …) of a section label. |
 | `tagged_component` | function | Wrap a recipe component as a tagged `SDFNode` (`phi` from its IR `expr`). |
 
 ## `implicit_geometry_kernel.section.walls.walls`

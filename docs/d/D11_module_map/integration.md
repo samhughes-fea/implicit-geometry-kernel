@@ -5,7 +5,7 @@
 
 Area and moment integrals of 2-D regions.
 
-15 modules, 2,585 lines, 66 public names. ↑ [Module map](../D11_module_map.md)
+15 modules, 2,587 lines, 66 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.integration`
 
@@ -121,16 +121,16 @@ SoA refinement loop and shared multi-field quadtree. Module, 250 lines, [source]
 
 ## `implicit_geometry_kernel.integration.quadtree.tree`
 
-Quadtree cells and meshes: data types, leaf caches and root construction. Module, 224 lines, [source](../../../src/implicit_geometry_kernel/integration/quadtree/tree.py).
+Quadtree cells and meshes: data types, leaf caches and root construction. Module, 226 lines, [source](../../../src/implicit_geometry_kernel/integration/quadtree/tree.py).
 
 | Name | Kind | Summary |
 |---|---|---|
-| `QuadCell` | class |  |
+| `QuadCell` | class | One cell of the adaptive quadtree: its box, level, corner field values and children. |
 | `QuadCell.is_leaf` | property |  |
 | `QuadCell.width` | property |  |
 | `QuadCell.height` | property |  |
 | `QuadCell.corners` | method |  |
-| `QuadTreeMesh` | class |  |
+| `QuadTreeMesh` | class | The adaptive quadtree over a section: its spec, root cells and refinement counters. |
 | `QuadTreeMesh.leaf_cells` | method |  |
 | `leaf_bounds` | function | Cached leaf bounds `(n_leaves, 4)` as x_min, x_max, y_min, y_max. |
 | `build_root_quadtree` | function | Create a single-cell root mesh and sample corner phi values. |

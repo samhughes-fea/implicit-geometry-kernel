@@ -5,7 +5,7 @@
 
 implicit_geometry_kernel — geometry of blade and wing cross-sections.
 
-4 modules, 712 lines, 27 public names. ↑ [Module map](../D11_module_map.md)
+4 modules, 718 lines, 27 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel`
 
@@ -24,19 +24,19 @@ Deprecation shims (renamed arguments, fields and module names, deprecated callab
 
 ## `implicit_geometry_kernel.profiling`
 
-Optional section_geometry profiling (`SECTION_GEOMETRY_PROFILE=1`). Module, 415 lines, [source](../../../src/implicit_geometry_kernel/profiling.py).
+Optional section_geometry profiling (`SECTION_GEOMETRY_PROFILE=1`). Module, 421 lines, [source](../../../src/implicit_geometry_kernel/profiling.py).
 
 | Name | Kind | Summary |
 |---|---|---|
-| `profiling_enabled` | function |  |
+| `profiling_enabled` | function | Whether `SECTION_GEOMETRY_PROFILE` turns profiling on (`1`, `true` or `yes`). |
 | `SdfProfilingStats` | class | Thread-local-friendly counters for section_geometry hot paths. |
 | `SdfProfilingStats.to_dict` | method |  |
-| `get_stats` | function |  |
-| `reset_stats` | function |  |
-| `timed_block` | function |  |
+| `get_stats` | function | This thread's profiling counters, or `None` when profiling is off. |
+| `reset_stats` | function | Start fresh counters for this thread and return them, or `None` when profiling is off. |
+| `timed_block` | function | Context manager that adds the wall time of its block to the counter `name`. |
 | `timed_stage` | function | Time a named stage into `sink` and, when enabled, into profiling extras. |
-| `record_grid_eval` | function |  |
-| `record_sdf_polygon` | function |  |
+| `record_grid_eval` | function | Count one SDF grid evaluation of `n_points` points. |
+| `record_sdf_polygon` | function | Count one polygon SDF evaluation of `n_points` points taking `elapsed_s` seconds. |
 | `StageSlot` | class | Measures recorded before a stage ends. |
 | `StageSlot.set` | method |  |
 | `StageSlot.snapshot` | method |  |

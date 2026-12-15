@@ -28,6 +28,7 @@ from typing import Any
 
 
 def profiling_enabled() -> bool:
+    """Whether ``SECTION_GEOMETRY_PROFILE`` turns profiling on (``1``, ``true`` or ``yes``)."""
     return os.getenv("SECTION_GEOMETRY_PROFILE", "0").lower() in {"1", "true", "yes"}
 
 
@@ -71,6 +72,7 @@ _local = threading.local()
 
 
 def get_stats() -> SdfProfilingStats | None:
+    """This thread's profiling counters, or ``None`` when profiling is off."""
     if not profiling_enabled():
         return None
     stats = getattr(_local, "stats", None)
@@ -81,6 +83,7 @@ def get_stats() -> SdfProfilingStats | None:
 
 
 def reset_stats() -> SdfProfilingStats | None:
+    """Start fresh counters for this thread and return them, or ``None`` when profiling is off."""
     if not profiling_enabled():
         return None
     stats = SdfProfilingStats()
@@ -90,6 +93,7 @@ def reset_stats() -> SdfProfilingStats | None:
 
 @contextmanager
 def timed_block(name: str):
+    """Context manager that adds the wall time of its block to the counter ``name``."""
     stats = get_stats()
     if stats is None:
         yield
@@ -142,6 +146,7 @@ def timed_stage(name: str, sink: dict[str, float] | None = None):
 
 
 def record_grid_eval(n_points: int = 0) -> None:
+    """Count one SDF grid evaluation of ``n_points`` points."""
     stats = get_stats()
     if stats is not None:
         stats.grid_eval_count += 1
@@ -150,6 +155,7 @@ def record_grid_eval(n_points: int = 0) -> None:
 
 
 def record_sdf_polygon(n_points: int, elapsed_s: float = 0.0) -> None:
+    """Count one polygon SDF evaluation of ``n_points`` points taking ``elapsed_s`` seconds."""
     stats = get_stats()
     if stats is not None:
         stats.sdf_polygon_count += 1

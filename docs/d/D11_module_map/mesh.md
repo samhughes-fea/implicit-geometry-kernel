@@ -3,13 +3,13 @@
 
 # D11 · `implicit_geometry_kernel.mesh`
 
-Meshing backends.
+The blade's conforming shell mesh, with its checks, fills and writers.
 
-43 modules, 12,027 lines, 192 public names. ↑ [Module map](../D11_module_map.md)
+43 modules, 12,037 lines, 192 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.mesh`
 
-Meshing backends. Package, 53 lines, [source](../../../src/implicit_geometry_kernel/mesh/__init__.py).
+The blade's conforming shell mesh, with its checks, fills and writers. Package, 53 lines, [source](../../../src/implicit_geometry_kernel/mesh/__init__.py).
 
 ## `implicit_geometry_kernel.mesh.export`
 
@@ -47,39 +47,39 @@ Planar fills: polygon Voronoi and Steiner Delaunay. Package, 12 lines, [source](
 
 ## `implicit_geometry_kernel.mesh.fill.delaunay`
 
-Delaunay fill of a planar n-gon: hex Steiner lattice, or an unstructured interior. Module, 534 lines, [source](../../../src/implicit_geometry_kernel/mesh/fill/delaunay.py).
+Delaunay fill of a planar n-gon: hex Steiner lattice, or an unstructured interior. Module, 535 lines, [source](../../../src/implicit_geometry_kernel/mesh/fill/delaunay.py).
 
 | Name | Kind | Summary |
 |---|---|---|
 | `triangulate_ring` | function | Delaunay triangles of a planar ring, one `(n, 3, 3)` array. |
-| `triangulate_rings` | function |  |
+| `triangulate_rings` | function | `triangulate_ring` applied to each ring of `rings`. |
 | `fill_rib_cells` | function | Triangle fill of already-extracted cell rings. |
 | `mesh_rib_cells_many` | function | Native triangle fill of every authored rib cell on `members`. |
 | `mesh_rib_cells` | function | Native triangle fill of each authored rib cell. |
 
 ## `implicit_geometry_kernel.mesh.fill.polygon`
 
-Unstructured polygonal fill of a planar n-gon (conforming Voronoi, >4 nodes). Module, 156 lines, [source](../../../src/implicit_geometry_kernel/mesh/fill/polygon.py).
+Unstructured polygonal fill of a planar n-gon (conforming Voronoi, >4 nodes). Module, 161 lines, [source](../../../src/implicit_geometry_kernel/mesh/fill/polygon.py).
 
 | Name | Kind | Summary |
 |---|---|---|
 | `points_in_ring` | function | Winding test for many points against a planar ring (on-edge counts as in). |
-| `point_in_ring` | function |  |
-| `polygon_mesh_ring` | function |  |
-| `fill_rib_cells` | function |  |
-| `mesh_rib_cells` | function |  |
-| `mesh_rib_cells_many` | function |  |
+| `point_in_ring` | function | Whether point `p` lies inside or on the closed ring `xy`. |
+| `polygon_mesh_ring` | function | Lazy forward to `mesh.fill.polygon_voronoi.polygon_mesh_ring`. |
+| `fill_rib_cells` | function | Lazy forward to `mesh.fill.polygon_voronoi.fill_rib_cells`. |
+| `mesh_rib_cells` | function | Lazy forward to `mesh.fill.polygon_voronoi.mesh_rib_cells`. |
+| `mesh_rib_cells_many` | function | Lazy forward to `mesh.fill.polygon_voronoi.mesh_rib_cells_many`. |
 
 ## `implicit_geometry_kernel.mesh.fill.polygon_voronoi`
 
-Voronoi cells and n-gon fill (Qhull or Bowyer–Watson dual). Module, 350 lines, [source](../../../src/implicit_geometry_kernel/mesh/fill/polygon_voronoi.py).
+Voronoi cells and n-gon fill (Qhull or Bowyer–Watson dual). Module, 352 lines, [source](../../../src/implicit_geometry_kernel/mesh/fill/polygon_voronoi.py).
 
 | Name | Kind | Summary |
 |---|---|---|
 | `polygon_mesh_ring` | function | Fill a planar 3-D n-gon with unstructured n-gons (more than 4 nodes). |
 | `fill_rib_cells` | function | N-gon fill of already-extracted cell rings. |
-| `mesh_rib_cells_many` | function |  |
-| `mesh_rib_cells` | function |  |
+| `mesh_rib_cells_many` | function | Polygonal meshes of the rib cells of each member in `members`, as `(name, polygon)` pairs. |
+| `mesh_rib_cells` | function | Polygonal meshes of one member's rib cells, as `(name, polygon)` pairs. |
 
 ## `implicit_geometry_kernel.mesh.gmsh`
 
@@ -120,7 +120,7 @@ Mesh health registry: classify and flag for engineer judgement. Package, 23 line
 
 ## `implicit_geometry_kernel.mesh.health.registry`
 
-Mesh health registry: classify and flag issues for engineer judgement. Module, 794 lines, [source](../../../src/implicit_geometry_kernel/mesh/health/registry.py).
+Mesh health registry: classify and flag issues for engineer judgement. Module, 796 lines, [source](../../../src/implicit_geometry_kernel/mesh/health/registry.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -141,8 +141,8 @@ Mesh health registry: classify and flag issues for engineer judgement. Module, 7
 | `top_hits` | function | Worst-first sample: fail, then warn, then by \|measure\| when present. |
 | `diff_health_counts` | function | Per-code count deltas between two studies (before → after). |
 | `diff_failure_elements` | function | Element ids that appeared or disappeared between two `failures.csv` dumps. |
-| `read_health_counts_csv` | function |  |
-| `read_failures_csv` | function |  |
+| `read_health_counts_csv` | function | Health-code counts from a `health_counts.csv` dump; empty when the file is missing or empty. |
+| `read_failures_csv` | function | Rows of a `failures.csv` dump; empty when the file is missing or empty. |
 | `diff_study_folders` | function | Compare two example-15 style dump folders (health_counts + failures). |
 | `format_health_summary` | function | Extra summary lines: counts by code and top-N location pointers. |
 

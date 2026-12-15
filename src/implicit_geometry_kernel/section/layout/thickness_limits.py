@@ -16,12 +16,15 @@ MIN_REALISTIC_SPAR_WALL_THICKNESS_M = 0.0050
 
 
 def clamp_skin_thickness_m(t: float) -> float:
+    """Skin thickness raised to the smallest realistic skin wall."""
     return max(float(t), MIN_REALISTIC_SKIN_WALL_THICKNESS_M)
 
 
 def clamp_web_thickness_m(t: float) -> float:
+    """Web thickness raised to the smallest realistic web wall."""
     return max(float(t), MIN_REALISTIC_WEB_WALL_THICKNESS_M)
 
 
 def clamp_spar_thickness_m(t: float) -> float:
+    """Spar-cap thickness raised to the smallest realistic cap wall."""
     return max(float(t), MIN_REALISTIC_SPAR_WALL_THICKNESS_M)

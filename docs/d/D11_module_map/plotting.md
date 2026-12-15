@@ -5,7 +5,7 @@
 
 Matplotlib helpers behind extra `[plots]`.
 
-13 modules, 3,319 lines, 51 public names. ↑ [Module map](../D11_module_map.md)
+13 modules, 3,316 lines, 51 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.plotting`
 
@@ -75,7 +75,7 @@ Shared colour tokens and field-drawing helpers for section_geometry figures. Mod
 
 ## `implicit_geometry_kernel.plotting.plot`
 
-visualisation.plot ================== Matplotlib-based visualisation helpers for section geometry. Module, 37 lines, [source](../../../src/implicit_geometry_kernel/plotting/plot.py).
+Matplotlib section plots in one import: SDF fields, filled sections, quadtree and hybrid panels. Module, 34 lines, [source](../../../src/implicit_geometry_kernel/plotting/plot.py).
 
 ## `implicit_geometry_kernel.plotting.plot_cell_wall_loops`
 

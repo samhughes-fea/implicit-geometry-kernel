@@ -184,6 +184,7 @@ def _bind_spec(core_spec: SystemLayoutSpec, *, anchoring: str, n_ribs: int = 0) 
 
 
 def resolve_system_type(key: str) -> SystemLayoutSpec:
+    """The frozen :class:`~implicit_geometry_kernel.catalogue.SystemLayoutSpec` of a full catalogue key such as ``"2D-F-LC-10R"``."""
     k = (key or "").strip()
     if not k:
         raise ValueError("system_type key must be a non-empty string.")

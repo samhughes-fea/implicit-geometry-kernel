@@ -24,6 +24,7 @@ def _rotation_invariant_min_extent(verts: np.ndarray) -> float:
 
 
 def props_backend_from_env(default: PropsBackend = "hybrid") -> PropsBackend:
+    """The property backend named by ``SECTION_GEOMETRY_PROPS_BACKEND`` (aliases accepted), else ``default``."""
     raw = os.getenv("SECTION_GEOMETRY_PROPS_BACKEND", default).strip().lower()
     if raw in {"grid", "uniform", "uniform_grid"}:
         return "grid"
@@ -74,6 +75,7 @@ def quadtree_spec_for_airfoil(
 
 
 def quadtree_spec_to_dict(spec: QuadtreeSpec) -> dict[str, float | int | bool | None]:
+    """A :class:`QuadtreeSpec` as a plain dict, for reports and JSON."""
     return {
         "x_min": float(spec.x_min),
         "x_max": float(spec.x_max),

@@ -5,7 +5,7 @@
 
 Blades and wings: airfoils, spanwise stations, lofting and cut sections.
 
-59 modules, 16,700 lines, 408 public names. ↑ [Module map](../D11_module_map.md)
+59 modules, 16,710 lines, 408 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.blade`
 
@@ -38,11 +38,11 @@ Airfoils: chord-normalised upper and lower surfaces. Module, 385 lines, [source]
 
 ## `implicit_geometry_kernel.blade.cad`
 
-Optional STEP export of mid-surface patches (extra `[cad]`, cadquery). Module, 48 lines, [source](../../../src/implicit_geometry_kernel/blade/cad.py).
+Optional STEP export of mid-surface patches (extra `[cad]`, cadquery). Module, 49 lines, [source](../../../src/implicit_geometry_kernel/blade/cad.py).
 
 | Name | Kind | Summary |
 |---|---|---|
-| `cadquery_available` | function |  |
+| `cadquery_available` | function | Whether `cadquery` can be imported (needed for STEP export). |
 | `write_mid_surface_step` | function | Write lofted mid-surface patches as a STEP file. |
 
 ## `implicit_geometry_kernel.blade.concepts`
@@ -264,11 +264,11 @@ Spanwise blade geometry: the implicit section geometry lofted between stations. 
 
 ## `implicit_geometry_kernel.blade.loft.loft_cut`
 
-Interpolate, OML polyline and section_at for BladeGeometry. Module, 583 lines, [source](../../../src/implicit_geometry_kernel/blade/loft/loft_cut.py).
+Interpolate, OML polyline and section_at for BladeGeometry. Module, 584 lines, [source](../../../src/implicit_geometry_kernel/blade/loft/loft_cut.py).
 
 | Name | Kind | Summary |
 |---|---|---|
-| `LoftCutMixin` | class |  |
+| `LoftCutMixin` | class | The section-cut half of `LoftGeometry`: cuts, morphs and span scalars at any `z`. |
 | `LoftCutMixin.interpolate` | method | (chord, twist, pitch_axis, offset, (x, upper, lower)) interpolated at z. |
 | `LoftCutMixin.interpolate_many` | method | `interpolate` for many `z`. |
 | `LoftCutMixin.oml_polylines` | method | Closed outer mould lines at each `z`, shape `(n, p, 3)`. |
@@ -277,11 +277,11 @@ Interpolate, OML polyline and section_at for BladeGeometry. Module, 583 lines, [
 
 ## `implicit_geometry_kernel.blade.loft.loft_fields`
 
-SDF oracles, query and size fields for BladeGeometry. Module, 256 lines, [source](../../../src/implicit_geometry_kernel/blade/loft/loft_fields.py).
+SDF oracles, query and size fields for BladeGeometry. Module, 257 lines, [source](../../../src/implicit_geometry_kernel/blade/loft/loft_fields.py).
 
 | Name | Kind | Summary |
 |---|---|---|
-| `LoftFieldsMixin` | class |  |
+| `LoftFieldsMixin` | class | The three-dimensional fields of `LoftGeometry`: outer mould line, cavity and wall mid-surface SDFs. |
 | `LoftFieldsMixin.oml_sdf` | method | Exact 2-D polygon SDF of `oml_polyline(z)` at each point's own `z`. |
 | `LoftFieldsMixin.cavity_sdf` | method | Inner mould line: `oml + T`. |
 | `LoftFieldsMixin.wall_mid_sdf` | method | Signed polygon SDF of the `shell_graph` skin loop at each point's `z`. |
@@ -300,11 +300,11 @@ SDF oracles, query and size fields for BladeGeometry. Module, 256 lines, [source
 
 ## `implicit_geometry_kernel.blade.loft.loft_layout`
 
-Web-anchor and station-layout helpers for BladeGeometry. Module, 291 lines, [source](../../../src/implicit_geometry_kernel/blade/loft/loft_layout.py).
+Web-anchor and station-layout helpers for BladeGeometry. Module, 292 lines, [source](../../../src/implicit_geometry_kernel/blade/loft/loft_layout.py).
 
 | Name | Kind | Summary |
 |---|---|---|
-| `LoftLayoutMixin` | class |  |
+| `LoftLayoutMixin` | class | The layout half of `LoftGeometry`: web and cap positions as laws along the span. |
 
 ## `implicit_geometry_kernel.blade.loft.loft_protocol`
 
@@ -372,12 +372,12 @@ Sections cut normal to the curved reference axis (decision 0024, R8.28). Module,
 
 ## `implicit_geometry_kernel.blade.oml`
 
-OML and mid-surface triangle/OBJ writers for `BladeGeometry`. Module, 74 lines, [source](../../../src/implicit_geometry_kernel/blade/oml.py).
+OML and mid-surface triangle/OBJ writers for `BladeGeometry`. Module, 76 lines, [source](../../../src/implicit_geometry_kernel/blade/oml.py).
 
 | Name | Kind | Summary |
 |---|---|---|
-| `write_stl_solid` | function |  |
-| `write_tri_mesh` | function |  |
+| `write_stl_solid` | function | Write one ASCII STL `solid` block of triangles `faces` on `verts` to the open file `fh`. |
+| `write_tri_mesh` | function | Write a triangle mesh as OBJ (by suffix) or as one ASCII STL solid named `solid_name`. |
 | `write_oml` | function | Watertight OML as STL or OBJ from a quad grid of span rings. |
 
 ## `implicit_geometry_kernel.blade.outline`
@@ -630,14 +630,14 @@ Authored wall-region graph (anchors, named loop regions, webs). Module, 363 line
 
 ## `implicit_geometry_kernel.blade.topology.layout_compile`
 
-Compile a `SectionLayout` into authored loft anchors and regions. Module, 329 lines, [source](../../../src/implicit_geometry_kernel/blade/topology/layout_compile.py).
+Compile a `SectionLayout` into authored loft anchors and regions. Module, 331 lines, [source](../../../src/implicit_geometry_kernel/blade/topology/layout_compile.py).
 
 | Name | Kind | Summary |
 |---|---|---|
 | `coerce_section_layout` | function | Normalise catalogue keys and specs to `SectionLayout`. |
 | `layout_parts` | function | Anchors, regions, webs, windows, resolved cap rule, and pad. |
-| `graph_from_section_layout` | function |  |
-| `graph_from_windio_structure` | function |  |
+| `graph_from_section_layout` | function | The `WallRegionGraph` of a section layout (token, spec or `SectionLayout`): its webs, cap windows and placement rule. |
+| `graph_from_windio_structure` | function | The `WallRegionGraph` of a windIO `structure` block; with `geo`, its arcs are placed on the blade's own sections. |
 
 ## `implicit_geometry_kernel.blade.topology.map`
 
@@ -687,13 +687,13 @@ Node counts per region from its length, at a target element size `h`. Module, 30
 
 ## `implicit_geometry_kernel.blade.topology.ribs`
 
-Rib faces from mapped loft samples. Module, 273 lines, [source](../../../src/implicit_geometry_kernel/blade/topology/ribs.py).
+Rib faces from mapped loft samples. Module, 274 lines, [source](../../../src/implicit_geometry_kernel/blade/topology/ribs.py).
 
 | Name | Kind | Summary |
 |---|---|---|
 | `rib_cell_polygons_from_samples` | function | One n-gon per web-bounded cell from loft skin/web nodes (no Steiner vertices). |
 | `section_cut_near` | function | `section_at(z)`, or a neighbour if that station is infeasible. |
-| `templates_along` | function |  |
+| `templates_along` | function | The shell topology template of the cut nearest each `z` in `zs` (cuts that do not exist are skipped). |
 
 ## `implicit_geometry_kernel.blade.topology.signatures`
 
@@ -720,11 +720,11 @@ In-plane size field `h` on skin-mid / web polylines (CSG viz first). Module, 160
 
 ## `implicit_geometry_kernel.blade.topology.template`
 
-Station shell-topology templates and compatible span zones. Module, 219 lines, [source](../../../src/implicit_geometry_kernel/blade/topology/template.py).
+Station shell-topology templates and compatible span zones. Module, 220 lines, [source](../../../src/implicit_geometry_kernel/blade/topology/template.py).
 
 | Name | Kind | Summary |
 |---|---|---|
-| `LoopBranch` | class |  |
+| `LoopBranch` | class | One branch of the skin loop between two key vertices: its name, ends, element count and side. |
 | `WebBranch` | class | Web midline chord. |
 | `ShellTopologyTemplate` | class | Station template: loop branches = regions; webs = members active at z. |
 | `ShellTopologyTemplate.from_region_graph` | method | Station template from the region graph at `z`. |

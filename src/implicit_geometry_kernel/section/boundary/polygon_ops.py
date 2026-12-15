@@ -20,6 +20,7 @@ OFFSET_MITRE_LIMIT = 5.0
 
 @runtime_checkable
 class PolygonOps(Protocol):
+    """The polygon operations the section builder needs (offset, buffer, overlay), so the backend can be swapped."""
     def offset_inward(self, poly: Any, depth: float, *, quad_segs: int | None = None) -> Any: ...
     def buffer(
         self,

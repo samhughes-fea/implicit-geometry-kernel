@@ -17,7 +17,7 @@ results from the station cuts
 [0046](../decisions/0046-ply-angle-reference-field.md)). The rigid part of the span
 rates, the frames and their interpolation on $SO(3)$ are derived in
 [R12](R12_frames_rates.md); the field's design derivatives and their errors in
-R13 (in preparation, issue #330).
+[R13](R13_sensitivities.md).
 
 ## 2. Definitions and assumptions
 
@@ -541,5 +541,5 @@ surface geometry {cite:t}`docarmo2016`'s. The reference axis, its rotation-minim
 frame and the section twist are derived in [R8](R8_loft_members.md), Sections 3.13
 and 3.14; rates in the moving frame, screws and frame interpolation in
 [R12](R12_frames_rates.md); design derivatives and covariance in
-R13. Gauss–Newton and secant iterations are as in
+[R13](R13_sensitivities.md). Gauss–Newton and secant iterations are as in
 {cite:t}`nocedal2006`.

@@ -127,9 +127,9 @@ def test_planform_csv_roundtrip_windio(tmp_path: Path):
     assert doc["windIO_version"] == "2.0"
     assert outer["chord"]["values"][0] == pytest.approx(2.0)
     assert outer["airfoils"][0]["name"].startswith("NACA")
-    with pytest.deprecated_call():
-        legacy = write_windio(geo)
-    assert legacy["outer_shape_bem"]["chord"]["values"][0] == pytest.approx(2.0)
+    assert write_windio(geo) == doc  # "2.0" is the default
+    with pytest.raises(ValueError, match="removed in 0.9.15"):
+        write_windio(geo, version="1")
 
 
 def test_naca_nose_thickness_matches_analytic():

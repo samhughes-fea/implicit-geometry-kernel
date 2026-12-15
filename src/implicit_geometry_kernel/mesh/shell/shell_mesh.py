@@ -81,15 +81,19 @@ def shell_mesh(geo, *, h: float, zs: Sequence[float] | None = None,
         )
     if h is None:
         raise TypeError("shell_mesh() needs h, the edge length in metres")
-    built = partition_mesh(geo, h=float(h), zs=zs, sub_partitions=sub_partitions, polygon_size=polygon_size,
-                           junction_refine=junction_refine, section_curve=section_curve,
-                           section_rtol=section_rtol, section_sampling=section_sampling)
     from dataclasses import replace
 
     from implicit_geometry_kernel.mesh.shell.fields import node_parameters
+    from implicit_geometry_kernel.provenance import capture_events, collect_provenance
 
-    host, arc = node_parameters(built, geo)
-    built = replace(built, node_host=host, node_arc=arc)
+    with capture_events() as events:
+        built = partition_mesh(geo, h=float(h), zs=zs, sub_partitions=sub_partitions, polygon_size=polygon_size,
+                               junction_refine=junction_refine, section_curve=section_curve,
+                               section_rtol=section_rtol, section_sampling=section_sampling)
+        host, arc = node_parameters(built, geo)
+    record = collect_provenance("shell_mesh", inputs_digest=built.geometry_digest or None, events=events,
+                                details={"sub_partitions": bool(sub_partitions), "strict": bool(strict)})
+    built = replace(built, node_host=host, node_arc=arc, build=record)
     if strict:
         from implicit_geometry_kernel.mesh.shell.invariants import assert_shell_mesh
 

@@ -397,7 +397,12 @@ def mesh_partitions(geo, *, h: float, zs: Sequence[float] | None = None, native=
         geometry_digest=native.geometry_digest,
     )
     table, jmax = _measure(pts, mesh.elements, thickness, with_ratio=False)
-    return replace(mesh, element_quality=table, quality=quality_rollup(mesh.partition, table, jmax))
+    from implicit_geometry_kernel.provenance import collect_provenance
+
+    record = collect_provenance("shell_mesh", inputs_digest=native.geometry_digest or None,
+                                details={"benchmark": "gmsh", "gmsh_version": getattr(gmsh, "__version__", None),
+                                         "native_digest": native.digest()})
+    return replace(mesh, element_quality=table, quality=quality_rollup(mesh.partition, table, jmax), build=record)
 
 
 __all__ = ["mesh_partitions", "station_rows"]

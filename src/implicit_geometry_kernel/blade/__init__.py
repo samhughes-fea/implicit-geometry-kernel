@@ -101,7 +101,13 @@ from implicit_geometry_kernel.blade.topology import (
 from implicit_geometry_kernel.blade.windio_arc import (
     ARC_CONVENTIONS,
     ArcConventionEvidence,
+    cap_layer_sides_from_windio_structure,
+    cap_side_series_from_windio_structure,
+    cap_side_windows_fn_from_windio_structure,
     detect_arc_convention,
+    section_arc_map,
+    web_feet_fn_from_windio_structure,
+    web_feet_series_from_windio_structure,
 )
 from implicit_geometry_kernel.blade.windio_blade import (
     AirfoilImportNote,
@@ -109,6 +115,7 @@ from implicit_geometry_kernel.blade.windio_blade import (
     WindIOOuterShape,
     blade_from_windio,
     layer_extents_from_windio,
+    read_windio_document,
     read_windio_outer_shape,
     windio_import_report,
 )
@@ -131,6 +138,7 @@ from implicit_geometry_kernel.blade.parameters import (
 )
 from implicit_geometry_kernel.blade.fibre_paths import FibrePath, fixed_angle_path, geodesic_path
 from implicit_geometry_kernel.blade.normal_cut import NormalSectionCut
+from implicit_geometry_kernel.blade.concepts.web_anchoring import chord_fraction_from_pitch
 from implicit_geometry_kernel.blade.reference_axis import (
     AxisFrames,
     ReferenceAxis,
@@ -149,6 +157,10 @@ from implicit_geometry_kernel.blade.stations import (
 )
 
 __all__ = [
+    # public doors for deep imports downstream packages used (plan AF2)
+    "cap_layer_sides_from_windio_structure", "cap_side_series_from_windio_structure",
+    "cap_side_windows_fn_from_windio_structure", "chord_fraction_from_pitch", "read_windio_document",
+    "section_arc_map", "web_feet_fn_from_windio_structure", "web_feet_series_from_windio_structure",
     "Airfoil",
     "Anchor",
     "BladeConcept",

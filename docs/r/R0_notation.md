@@ -91,6 +91,13 @@ table in the same change.
 | $d(x)$, $y_t, y_b$ | Cavity depth at chord station $x$; its upper and lower inner-skin crossings | m | (R10.3) |
 | $\Delta y$ | Spacing of the intercept probe | m | (R10.2) |
 | $a(x)$ | Room for the two spar caps together at $x$ | m | (R10.7) |
+| $s$ (in R11 to R13) | Arc length along the reference axis; $z(s)$ its inverse | m | (R8.27), [R11](R11_blade_field.md) |
+| $t$, $a$, $n$ (in R11 to R13) | Run parameter (normalised chord length), arc length around the wall, distance along the wall normal | –, m, m | R11 |
+| $\mathbf{X}_r(t, z)$ | The blade field: point of run $r$ at $(t, z)$ in B | m | (R11.2), (R11.3) |
+| $\varepsilon$, $g$, $G(z)$ | Field fidelity tolerance, gap tolerance, measured gap to the builder | m | (R11.4) |
+| $\boldsymbol\xi$, $\Pi_z$, $\Pi_n$ | Plane coordinates of a section jet; the constant-$z$ and normal planes | m, – | (R11.8) |
+| $v_n$, $v_t$ | Normal and tangential span rates of a wall point | – | (R11.16) |
+| $\kappa_\nu$ | Wall curvature signed by the laminate normal; metric $1 - n\kappa_\nu$ | 1/m | (R11.14) |
 
 ## Bibliography
 

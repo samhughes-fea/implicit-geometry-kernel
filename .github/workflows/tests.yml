@@ -50,7 +50,7 @@ jobs:
         run: python -m build
 
   core-install:
-    # every module except plotting must import without Matplotlib or SciPy
+    # every module except plotting must import without Matplotlib (SciPy is a runtime dependency)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7

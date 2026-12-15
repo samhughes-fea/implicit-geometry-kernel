@@ -14,19 +14,6 @@ implicit_geometry_kernel.frames.geometry.zero_twist_pitch_axis_station_frame_to_
 implicit_geometry_kernel.frames.geometry.zero_twist_pitch_axis_station_frame_to_naca: no Returns section
 implicit_geometry_kernel.frames.rotations.interpolate_frames: Parameters missing F0, F1, w
 implicit_geometry_kernel.frames.rotations.interpolate_frames: no Returns section
-implicit_geometry_kernel.mesh.export.vtk.write_vtk: Parameters missing mesh, path, title
-implicit_geometry_kernel.mesh.export.vtk.write_vtk: no Returns section
-implicit_geometry_kernel.mesh.export.vtu.write_vtu: Parameters missing mesh, path, cell_data
-implicit_geometry_kernel.mesh.export.vtu.write_vtu: no Returns section
-implicit_geometry_kernel.mesh.quality.metrics.mesh_check: Parameters missing mesh
-implicit_geometry_kernel.mesh.quality.metrics.mesh_check: no Returns section
-implicit_geometry_kernel.mesh.quality.metrics.mesh_quality: Parameters missing nodes, elements, partition, thickness
-implicit_geometry_kernel.mesh.quality.metrics.mesh_quality: no Returns section
-implicit_geometry_kernel.mesh.shell.types.ShellMesh.station_nodes: Parameters missing index, tol
-implicit_geometry_kernel.mesh.shell.types.ShellMesh.station_nodes: no Returns section
-implicit_geometry_kernel.section.layout.section_layout.SectionLayout.to_system_layout_spec: no Returns section
-implicit_geometry_kernel.section.spec.runner.SectionGeometry.resolve: no Returns section
-implicit_geometry_kernel.section.spec.runner.SectionGeometry: Parameters missing resolution
 implicit_geometry_kernel.tolerance.Tolerances.coincident_at: Parameters missing scale
 implicit_geometry_kernel.tolerance.Tolerances.coincident_at: no Returns section
 implicit_geometry_kernel.tolerance.Tolerances.with_: Parameters missing changes

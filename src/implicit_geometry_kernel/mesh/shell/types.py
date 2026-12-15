@@ -207,6 +207,18 @@ class ShellMesh:
 
         Every node within ``tol`` (m) of the station's ``z``: the skin and web
         rings and the interior nodes of a rib or tip closure there.
+
+        Parameters
+        ----------
+        index : int
+            Station index into ``stations``.
+        tol : float, optional
+            Distance in metres from the station's ``z`` (default 1e-9).
+
+        Returns
+        -------
+        numpy.ndarray
+            Node ids, sorted.
         """
         if not self.stations:
             raise ValueError("the mesh has no stations")

@@ -56,6 +56,10 @@ bug-log entry.
   with `tests/golden/api.json`; a removed name, a changed parameter or a new
   required parameter fails it. A new name, or a new optional parameter after the
   existing ones, does not. Moving a stable name to a lower tier fails it too.
+- The `api-freeze` workflow (`scripts/api_freeze.py`) compares a pull request's API
+  snapshot with its base branch: removing, changing incompatibly or demoting a name
+  that is stable on the base fails it unless the pull request carries the
+  `breaking` label. Additions and changes to provisional or internal names pass.
 - `tests/test_api_tiers.py` checks that every public name has exactly one tier,
   that the snapshot records it, and that every stable class and function has a
   docstring.

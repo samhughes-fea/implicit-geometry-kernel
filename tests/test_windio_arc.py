@@ -7,7 +7,7 @@ import pytest
 
 from implicit_geometry_kernel import Airfoil, BladeGeometry, Station
 from implicit_geometry_kernel.blade.cut import _twist_offset
-from implicit_geometry_kernel.blade.topology.region_counts import MIN_CELL_NODES
+MIN_CELL_NODES = 5  # a polygonal rib or tip-closure patch has at least five nodes (K7)
 from implicit_geometry_kernel.blade.windio import nd_arc_to_chord_frac
 from implicit_geometry_kernel.blade.windio_arc import (
     arc_point,

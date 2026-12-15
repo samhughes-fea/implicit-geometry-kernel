@@ -655,7 +655,7 @@ leaves the blade, or when a ruling crosses $\Pi$ more than once in it.
 | (R8.11) | none since 0.9.12 (the strip loft, #236) |
 | (R8.12), (R8.13) | `blade.patch._spline_second`, `_spline_eval` |
 | (R8.14)–(R8.16) | `blade.patch.PartitionPatch.derivatives`, `at`, `closest` |
-| (R8.17) | `blade.loft.span_place.offset_rings` (used by `mesh.shell._stacked_shell`) |
+| (R8.17) | `blade.loft.span_place.offset_rings` (checked in example `blade/19_loft_checks`) |
 | (R8.19) | `blade.patch.PartitionPatch.tensors`, `SurfaceTensors`; on a mesh `mesh.shell.fields.surface_tensors` |
 | (R8.20) | `SurfaceTensors.offset`, `SurfaceTensors.area_ratio` |
 | (R8.22) | `mesh.shell.frames.reference_frames`, `nodal_directors`, `check_seams`; `mesh.shell.fields.node_frame(orient="mesh")` |

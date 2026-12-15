@@ -3,7 +3,7 @@
 ## [Unreleased]
 
 - New `implicit_geometry_kernel.provenance` (decision 0047, API review G1): one `Provenance` record (schema `igk.provenance/1`: kernel version, git commit and dirty flag, Python, NumPy, SciPy, Shapely, Numba and GEOS C versions, platform, tolerance set, every `SECTION_GEOMETRY_*` / `IGK_*` variable set, inputs digest, details, events, UTC time) on `ShellMesh.provenance_record()`, `SectionJet.provenance.record` (with the probe key `s`, `z`, `plane`) and `SectionGeometryResult.provenance`, and in every file: VTU header, VTK/OBJ/STL/STEP sidecar `<stem>.provenance.json`, mesh tables, section JSON and the windIO 2.0 `comments` text; `read_provenance` reads any of them back. `ShellMesh.provenance()` keeps its flat keys. Environment settings and silent fallbacks (an unknown `SECTION_GEOMETRY_PROPS_BACKEND`, failed re-distancing, re-anchored or dropped webs) emit structured events (`emit_event`, `capture_events`). New `geos.lib.geos_version()`. Golden numbers unchanged (#343).
-- **Fixed:** the mesh provenance named the removed `ruled` mesher for a mesh it could not classify; `ShellMesh.mesher` now says `partition`, `gmsh`, `mixed` or `unknown` (BG-102, #340) (#343).
+- **Fixed:** the mesh provenance named the removed `ruled` mesher for a mesh it could not classify; `ShellMesh.mesher` now says `partition`, `gmsh`, `mixed` or `unknown` (BG-103, #340) (#343).
 
 ## [Unreleased]
 

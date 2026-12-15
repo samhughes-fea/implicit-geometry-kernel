@@ -118,7 +118,7 @@ entries are from a retired repo-root log.
 | [BG-098](#bg-098) | Downloaded wheel files committed at the repository root | **Fixed** |
 | [BG-100](#bg-100) | On a bent axis the frame's twist and `k3` are the authored twist, not the twist the normal cut measures | **Fixed** |
 | [BG-101](#bg-101) | The cut layer report raised on an `Inset` extent whose span window misses the section | **Fixed** |
-| [BG-102](#bg-102) | Mesh provenance named the removed `ruled` mesher for any mesh it could not classify | **Fixed** |
+| [BG-103](#bg-103) | Mesh provenance named the removed `ruled` mesher for any mesh it could not classify | **Fixed** |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
 cylinder cluster, pressure-skin holes, ParaView RGB, IEA 15 wrap, IEA 3.4
@@ -2397,7 +2397,7 @@ the public `cut_layer_assignment`). Test:
 `tests/blade/test_cut_layers.py::test_an_inset_extent_whose_span_window_misses_the_section_is_left_out`.
 **Fixed.**
 
-## BG-102
+## BG-103
 
 **Symptom.** `ShellMesh.provenance()["mesher"]` was `"ruled"` for any mesh whose skin
 and web elements were not all built by one of `partition` or `gmsh`: a hand-made mesh

@@ -727,6 +727,7 @@ def diff_failure_elements(before_rows: Iterable[dict], after_rows: Iterable[dict
 
 
 def read_health_counts_csv(path: Path | str) -> dict[str, int]:
+    """Health-code counts from a ``health_counts.csv`` dump; empty when the file is missing or empty."""
     path = Path(path)
     if not path.is_file() or path.stat().st_size == 0:
         return {}
@@ -735,6 +736,7 @@ def read_health_counts_csv(path: Path | str) -> dict[str, int]:
 
 
 def read_failures_csv(path: Path | str) -> list[dict]:
+    """Rows of a ``failures.csv`` dump; empty when the file is missing or empty."""
     path = Path(path)
     if not path.is_file() or path.stat().st_size == 0:
         return []

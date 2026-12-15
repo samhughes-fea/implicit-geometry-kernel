@@ -11,12 +11,14 @@ from implicit_geometry_kernel.contract.shell_midline_strip import ShellMidlineSt
 
 
 def shoelace_area(pts: NDArray[np.float64]) -> float:
+    """Signed shoelace area of the open ring ``pts`` (positive when anticlockwise)."""
     x = pts[:, 0]
     y = pts[:, 1]
     return 0.5 * float(np.dot(x, np.roll(y, -1)) - np.dot(y, np.roll(x, -1)))
 
 
 def drop_closing_vertex(pts: NDArray[np.float64], *, tol: float = 1e-12) -> NDArray[np.float64]:
+    """``pts`` without its last vertex when that repeats the first within ``tol``."""
     pts = np.asarray(pts, dtype=float)
     if pts.shape[0] > 2 and np.hypot(*(pts[0] - pts[-1])) < tol:
         return pts[:-1].copy()

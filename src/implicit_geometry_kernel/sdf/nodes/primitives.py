@@ -52,6 +52,7 @@ class _Leaf(Expr):
 
 @dataclass(frozen=True)
 class Circle(_Leaf):
+    """Circle of radius ``r`` centred at ``(cx, cy)``."""
     cx: float = 0.0
     cy: float = 0.0
     r: float = 1.0
@@ -62,6 +63,7 @@ class Circle(_Leaf):
 
 @dataclass(frozen=True)
 class Box(_Leaf):
+    """Axis-aligned box centred at ``(cx, cy)`` with half-width ``half_w`` and half-height ``half_h``."""
     cx: float = 0.0
     cy: float = 0.0
     half_w: float = 1.0
@@ -73,6 +75,7 @@ class Box(_Leaf):
 
 @dataclass(frozen=True)
 class RoundedBox(_Leaf):
+    """Axis-aligned box with corners rounded to radius ``r``."""
     cx: float = 0.0
     cy: float = 0.0
     half_w: float = 1.0
@@ -85,6 +88,7 @@ class RoundedBox(_Leaf):
 
 @dataclass(frozen=True)
 class OrientedBox(_Leaf):
+    """Box rotated by ``angle`` radians about its centre."""
     cx: float = 0.0
     cy: float = 0.0
     half_w: float = 1.0
@@ -98,6 +102,7 @@ class OrientedBox(_Leaf):
 
 @dataclass(frozen=True)
 class Capsule(_Leaf):
+    """Segment from ``(ax, ay)`` to ``(bx, by)`` thickened to radius ``r``."""
     ax: float
     ay: float
     bx: float
@@ -110,6 +115,7 @@ class Capsule(_Leaf):
 
 @dataclass(frozen=True)
 class HalfPlane(_Leaf):
+    """Half-plane ``nx x + ny y + d <= 0``; the normal points outward."""
     nx: float = 0.0
     ny: float = 1.0
     d: float = 0.0
@@ -120,6 +126,7 @@ class HalfPlane(_Leaf):
 
 @dataclass(frozen=True)
 class Polygon(_Leaf):
+    """Closed polygon through ``vertices``, with the exact polygon signed distance."""
     vertices: Tuple[Tuple[float, float], ...]
     _hash: int = field(init=False, compare=False, repr=False)
     _array: np.ndarray = field(init=False, compare=False, repr=False)

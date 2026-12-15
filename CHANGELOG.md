@@ -3,6 +3,8 @@
 ## [Unreleased]
 
 - Each release records the exact dependency set its CI tested and the GEOS version it loaded, in `requirements/releases/0.9.N.txt` (written by `scripts/release_env.py` in the release PR, checked by `tests/test_release_env.py`); install with `pip install -c` to reproduce a release (U1). New `geos.lib.geos_version()` and `geos.lib.library_path()`. The 0.9.14 record is added now. Plan row RR1. Golden numbers unchanged (#333).
+- Module map on the docs site (D11, #327): every module and public class, function and method, with the first sentence of its docstring, one page per package, and the package dependency table. `scripts/module_map.py` writes it from the source and `tests/test_module_map.py` fails when it falls behind; the shared documentation audit's coverage goes from 36 % to 100 % of public names. Docs only.
+- Package guides for `mesh`, `contract`, `plotting`, `geos` and the top-level utilities (tolerances, profiling, deprecation helpers) in U7; one-line docstrings for the 85 public functions and classes that had none, and package docstrings that read as a summary; U6 lists the open defects (BG-096, BG-097, SG-043) instead of saying none are open; R9 names `mesh.shell.morph.morph_mesh` where it moved (#327). Docs only.
 
 ## [0.9.14] - 2026-12-15
 

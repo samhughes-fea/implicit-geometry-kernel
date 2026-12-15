@@ -12,6 +12,7 @@ if TYPE_CHECKING:
 
 
 class RunnerLifecycleMixin:
+    """The run half of :class:`SectionGeometry`: resolve the layout, assemble, step down webs when infeasible, and cache the result."""
     _resolution: StationLayoutResolution | None
     _executed: bool
     _result: SectionGeometryResult | None

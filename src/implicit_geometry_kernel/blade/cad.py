@@ -6,6 +6,7 @@ from pathlib import Path
 
 
 def cadquery_available() -> bool:
+    """Whether ``cadquery`` can be imported (needed for STEP export)."""
     try:
         import cadquery  # noqa: F401
     except ImportError:

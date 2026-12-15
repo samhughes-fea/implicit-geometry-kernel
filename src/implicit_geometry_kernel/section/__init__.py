@@ -1,4 +1,6 @@
-"""Section geometry worker package public barrel.
+"""One structural cross-section built from an aerofoil, a layout and wall gauges.
+
+This is the package's public barrel.
 
 Public products (see ``docs/internal/section/G_ROW_OWNERSHIP_MATRIX.md``):
 ``SectionGeometry``, ``SectionGeometryResult``, ``MultiCellSection``,

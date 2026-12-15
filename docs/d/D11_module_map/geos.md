@@ -1,0 +1,86 @@
+<!-- Written by scripts/module_map.py from the source tree. Do not edit by hand:
+     change the docstrings, then run `python scripts/module_map.py`. -->
+
+# D11 · `implicit_geometry_kernel.geos`
+
+Kernel GEOS gateway: ctypes `libgeos_c`, WKB, numpy-backed 2-D types.
+
+4 modules, 911 lines, 53 public names. ↑ [Module map](../D11_module_map.md)
+
+## `implicit_geometry_kernel.geos`
+
+Kernel GEOS gateway: ctypes `libgeos_c`, WKB, numpy-backed 2-D types. Package, 26 lines, [source](../../../src/implicit_geometry_kernel/geos/__init__.py).
+
+## `implicit_geometry_kernel.geos.geom`
+
+Numpy-backed 2-D geometries. Module, 358 lines, [source](../../../src/implicit_geometry_kernel/geos/geom.py).
+
+| Name | Kind | Summary |
+|---|---|---|
+| `signed_area` | function | Shoelace area of a ring. |
+| `CoordinateSequence` | class | An `(n, 2)` coordinate array with the sequence protocol of a GEOS coordinate sequence. |
+| `CoordinateSequence.xy` | property |  |
+| `CoordinateSequence.hausdorff_distance` | method |  |
+| `LinearRing` | class | A closed ring of coordinates (a polygon's shell or hole). |
+| `LinearRing.xy` | property |  |
+| `LinearRing.hausdorff_distance` | method |  |
+| `Point` | class | A two-dimensional point. |
+| `Point.xy` | property |  |
+| `Point.is_empty` | property |  |
+| `Point.coords` | property |  |
+| `Point.bounds` | property |  |
+| `Point.wkb` | property |  |
+| `LineString` | class | An open polyline. |
+| `LineString.is_empty` | property |  |
+| `LineString.bounds` | property |  |
+| `LineString.wkb` | property |  |
+| `LineString.distance` | method |  |
+| `Polygon` | class | A polygon with one shell and any number of holes, in NumPy arrays. |
+| `Polygon.exterior` | property |  |
+| `Polygon.interiors` | property |  |
+| `Polygon.is_empty` | property |  |
+| `Polygon.area` | property |  |
+| `Polygon.bounds` | property |  |
+| `Polygon.is_valid` | property |  |
+| `Polygon.centroid` | property |  |
+| `Polygon.representative_point` | method | A point on the surface (inward of the first exterior edge). |
+| `Polygon.wkb` | property |  |
+| `Polygon.contains` | method |  |
+| `MultiPolygon` | class | A collection of polygons; nested multipolygons are flattened. |
+| `MultiPolygon.geoms` | property |  |
+| `MultiPolygon.is_empty` | property |  |
+| `MultiPolygon.area` | property |  |
+| `MultiPolygon.bounds` | property |  |
+| `MultiPolygon.is_valid` | property |  |
+| `MultiPolygon.wkb` | property |  |
+| `GeometryCollection` | class | A collection of geometries of any kind, as GEOS returns from an overlay. |
+| `GeometryCollection.geoms` | property |  |
+| `GeometryCollection.is_empty` | property |  |
+| `GeometryCollection.area` | property |  |
+| `GeometryCollection.wkb` | property |  |
+
+## `implicit_geometry_kernel.geos.lib`
+
+ctypes binding to `libgeos_c`. Module, 379 lines, [source](../../../src/implicit_geometry_kernel/geos/lib.py).
+
+| Name | Kind | Summary |
+|---|---|---|
+| `geos_version` | function | Version of the `libgeos_c` the kernel loaded, as GEOS reports it. |
+| `library_path` | function | File path of the loaded `libgeos_c` (`""` when the system loader chose it). |
+| `buffer` | function | WKB of the geometry `wkb` offset by `distance` (negative shrinks), with GEOS cap and join styles. |
+| `intersection` | function | WKB of the intersection of two WKB geometries. |
+| `distance` | function | Minimum distance between two WKB geometries. |
+| `difference` | function | WKB of `a` minus `b`. |
+| `unary_union` | function | WKB of the union of one WKB geometry or a list of them. |
+| `make_valid` | function | WKB of a valid geometry covering the same points as `wkb` (GEOS `MakeValid`). |
+| `is_valid` | function | Whether the WKB geometry is valid by the OGC rules. |
+| `is_valid_reason` | function | GEOS's reason a WKB geometry is invalid, or `"Valid Geometry"`. |
+
+## `implicit_geometry_kernel.geos.wkb`
+
+Little-endian ISO WKB for 2-D kernel geometries. Module, 148 lines, [source](../../../src/implicit_geometry_kernel/geos/wkb.py).
+
+| Name | Kind | Summary |
+|---|---|---|
+| `dumps` | function | Little-endian ISO WKB of a kernel geometry (point, line string, polygon or multipolygon). |
+| `loads` | function | The kernel geometry of a WKB byte string; empty bytes give an empty polygon. |

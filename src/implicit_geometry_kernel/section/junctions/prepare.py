@@ -25,6 +25,7 @@ from implicit_geometry_kernel.section.midlines.skin_split import split_skin_at_j
 
 @dataclass(frozen=True)
 class ShellMidlineJunctionPreparationOptions:
+    """Options for :func:`prepare_shell_midline_junctions`."""
     cap_resample_from_skin_rays: bool = True
     #: ``None`` derives the tolerance from the arc being split, which scales
     #: with the section; a number pins it absolutely.

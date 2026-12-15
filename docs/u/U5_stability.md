@@ -78,6 +78,8 @@ bug-log entry.
 
 | The section D renames of the API review: long frame names, frame-id constants, `rR_from_zL_scalars`, `integration.QuadTreeSpec`, `mesh.probe`, `blade.KINDS`, `blade.FOOT_KINDS`, `blade.windio_layer_extents`, the `SECTION_GEOMETRY_*` environment variables | the new names in [MIGRATING](U5_stability/migrating.md) and `[internal]` of `tiers.toml` | 0.9.16 |
 
+| The internal tier of `tiers.toml` (helpers that left `__all__` in 0.9.15) | what `tiers.toml` and [MIGRATING](U5_stability/migrating.md) name for each | 0.9.16 |
+
 A row stays until the release in "Goes in" removes it. Every deprecated path
 warns with a `DeprecationWarning` that names that release.
 

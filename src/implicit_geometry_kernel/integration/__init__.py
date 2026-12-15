@@ -19,22 +19,13 @@ from implicit_geometry_kernel.integration.offset_boundary import (
     BoundaryTagger,
     OffsetFamily,
 )
-from implicit_geometry_kernel.integration.quadtree.tree import (
-    QuadCell,
-    QuadTreeMesh,
-    build_root_quadtree,
-    build_square_root_forest,
-)
 from implicit_geometry_kernel.integration.quadtree.soa_build import build_shared_quadtree
-from implicit_geometry_kernel.integration.quadtree.marching import (
-    contour_from_quadtree_marching_squares,
-    summarize_quadtree,
-)
 from implicit_geometry_kernel.integration.quadtree.quadrature import (
     section_properties_all_labels,
     section_properties_from_quadtree,
 )
 from implicit_geometry_kernel.integration.shoelace import ring_sums_S, section_properties_S, section_properties_Sprime, validate_and_orient_polygon
+from implicit_geometry_kernel.integration.quadtree.tree import QuadCell, QuadTreeMesh
 from implicit_geometry_kernel.integration.spec import QuadtreeSpec
 from implicit_geometry_kernel.integration.types import AreaMesh2D, FieldMesh2D, PhiSampler
 
@@ -55,10 +46,7 @@ __all__ = [
     "QuadtreeSpec",
     "build_area_mesh_2d",
     "build_area_meshes_2d",
-    "build_root_quadtree",
     "build_shared_quadtree",
-    "build_square_root_forest",
-    "contour_from_quadtree_marching_squares",
     "ensure_closed",
     "ring_sums_S",
     "section_properties_S",
@@ -67,11 +55,14 @@ __all__ = [
     "section_properties_all_labels",
     "section_properties_from_quadtree",
     "smooth_contour",
-    "summarize_quadtree",
 ]
 
 __deprecated__ = {
     # old public name: (where it lives now, what to use instead); warns until 0.9.16
+    "build_root_quadtree": ("implicit_geometry_kernel.integration.quadtree.tree:build_root_quadtree", "QuadtreeSpec with section_properties_S"),
+    "build_square_root_forest": ("implicit_geometry_kernel.integration.quadtree.tree:build_square_root_forest", "QuadtreeSpec with section_properties_S"),
+    "contour_from_quadtree_marching_squares": ("implicit_geometry_kernel.integration.quadtree.marching:contour_from_quadtree_marching_squares", "QuadtreeSpec with section_properties_S"),
+    "summarize_quadtree": ("implicit_geometry_kernel.integration.quadtree.marching:summarize_quadtree", "QuadtreeSpec with section_properties_S"),
     "QuadTreeSpec": ("implicit_geometry_kernel.integration.spec:QuadtreeSpec", "integration.QuadtreeSpec"),
 }
 __getattr__ = deprecated_exports(__name__, __deprecated__, removed_in="0.9.16")

@@ -330,6 +330,7 @@
    "locate": "(self, points: 'Any', *, runs: 'Sequence[str] | None' = None, iterations: 'int' = 30) -> 'FieldLocation'",
    "point": "(self, name: 'str', t: 'Any', z: 'float') -> 'np.ndarray'",
    "point_rate": "(self, name: 'str', t: 'Any', z: 'float') -> 'np.ndarray'",
+   "point_rate2": "(self, name: 'str', t: 'Any', z: 'float') -> 'np.ndarray'",
    "reference_frame": "(self, name: 'str', t: 'Any', z: 'float') -> 'np.ndarray'",
    "region_covariance": "(self, s: 'float', parameters: 'Sequence[str]', cov: 'Any', plane: 'str' = 'z') -> 'tuple[tuple[tuple[str, str], ...], np.ndarray]'",
    "run_names": "(self, z: 'float') -> 'tuple[str, ...]'",
@@ -644,7 +645,7 @@
  "implicit_geometry_kernel.blade.RunRates": {
   "kind": "class",
   "members": {},
-  "signature": "(total: 'np.ndarray', normal: 'np.ndarray', tangential: 'np.ndarray', shape: 'np.ndarray', ends: 'np.ndarray', thickness: 'float' = nan) -> None",
+  "signature": "(total: 'np.ndarray', normal: 'np.ndarray', tangential: 'np.ndarray', shape: 'np.ndarray', ends: 'np.ndarray', thickness: 'float' = nan, second: 'np.ndarray | None' = None, shape_second: 'np.ndarray | None' = None, thickness_second: 'float' = nan) -> None",
   "tier": "provisional"
  },
  "implicit_geometry_kernel.blade.SECTION_JET_VERSION": {
@@ -681,7 +682,7 @@
    "wall": "(self, label: 'str') -> 'Any'",
    "walls": ""
   },
-  "signature": "(s: 'float', z: 'float', plane: 'str', placement: 'JetPlacement', provenance: 'JetProvenance', cut: 'Any', _mid: 'Any', _field: 'Any' = None, runs: 'dict[str, JetRun]' = <factory>, cells: 'Tuple[JetCell, ...]' = (), topology: 'JetTopology | None' = None, geo: 'Any' = None, version: 'Tuple[int, int]' = (0, 7)) -> None",
+  "signature": "(s: 'float', z: 'float', plane: 'str', placement: 'JetPlacement', provenance: 'JetProvenance', cut: 'Any', _mid: 'Any', _field: 'Any' = None, runs: 'dict[str, JetRun]' = <factory>, cells: 'Tuple[JetCell, ...]' = (), topology: 'JetTopology | None' = None, geo: 'Any' = None, version: 'Tuple[int, int]' = (0, 8)) -> None",
   "tier": "provisional"
  },
  "implicit_geometry_kernel.blade.SectionSample": {

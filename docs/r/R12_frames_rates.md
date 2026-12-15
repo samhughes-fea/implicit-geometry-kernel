@@ -18,9 +18,11 @@ derived in [R1](R1_frames.md) and [R8](R8_loft_members.md), Sections 3.13 and 3.
 ## 2. Definitions and assumptions
 
 1. **Frame as a rotation.** A frame is a $3\times3$ matrix $\mathsf{F}$ whose rows are
-   its unit axes in B (`AxisFrames.frame`, `JetPlacement.frame`). A vector with B
+   its unit axes in a global right-handed basis G: `xyz` for the axis frames and
+   section jets (`AxisFrames.frame`, `JetPlacement.frame`, R1.11). A vector with G
    components $\mathbf{v}$ has frame components $\mathsf{F}\mathbf{v}$, and frame
-   components $\mathbf{c}$ have B components $\mathsf{F}^{\mathsf T}\mathbf{c}$.
+   components $\mathbf{c}$ have G components $\mathsf{F}^{\mathsf T}\mathbf{c}$. The
+   functions of `frames.rotations` work in any such G.
    $\mathsf{F}\mathsf{F}^{\mathsf T} = \mathsf{I}$ and $\det\mathsf{F} = +1$
    ([decision 0025](../decisions/0025-B-is-right-handed.md)).
 2. **Hat and vee.** For $\mathbf{w} \in \mathbb{R}^3$,
@@ -94,7 +96,7 @@ give the same rotation.
 ### 3.3 Geodesic interpolation of frames
 
 With rows as axes, the rotation that carries frame $\mathsf{F}_0$'s axes onto
-$\mathsf{F}_1$'s, in B, is $\mathsf{Q} = \mathsf{F}_1^{\mathsf T}\mathsf{F}_0$: indeed
+$\mathsf{F}_1$'s, in G, is $\mathsf{Q} = \mathsf{F}_1^{\mathsf T}\mathsf{F}_0$: indeed
 $\mathsf{Q}\mathbf{e}^0_i = \mathsf{F}_1^{\mathsf T}\mathsf{F}_0\mathbf{e}^0_i = \mathsf{F}_1^{\mathsf T}\boldsymbol\delta_i = \mathbf{e}^1_i$.
 Turning by the fraction $w$ of $\log\mathsf{Q}$ turns every axis by
 $\exp(w\,\widehat{\log\mathsf{Q}})$, and with rows as axes
@@ -120,7 +122,7 @@ $\mathsf{F}$ instead leaves $SO(3)$ by $O(\theta^2)$.
 Differentiating $\mathsf{F}\mathsf{F}^{\mathsf T} = \mathsf{I}$ shows that
 $\mathsf{F}^{\mathsf T}\,\mathrm{d}\mathsf{F}/\mathrm{d}s$ is skew. Each axis then
 turns as $\mathrm{d}\mathbf{e}_i/\mathrm{d}s = \boldsymbol\omega\times\mathbf{e}_i$
-with one angular velocity $\boldsymbol\omega$ in B, whose frame components are the
+with one angular velocity $\boldsymbol\omega$ in G, whose frame components are the
 Darboux vector:
 
 \begin{equation*}

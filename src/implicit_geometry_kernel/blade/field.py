@@ -473,7 +473,7 @@ class BladeField:
     #: Quantities of :meth:`jet_covariance`, in order.
     JET_QUANTITIES = ("area", "centroid_x", "centroid_y", "ixx", "iyy", "ixy")
 
-    def jet_covariance(self, s: float, parameters: Sequence[str], cov: Any) -> np.ndarray:
+    def jet_covariance(self, s: float, parameters: Sequence[str], cov: Any, plane: str = "z") -> np.ndarray:
         """First-order covariance of the section jet's thin-wall integrals at ``s`` (decision 0045).
 
         ``parameters`` are named blade parameters and ``cov`` their covariance (``(n, n)``,
@@ -486,9 +486,32 @@ class BladeField:
 
         cols = []
         for p in parameters:
-            d = self.derivative(p).jet(s)
+            d = self.derivative(p).jet(s, plane)
             cols.append([d["area"], d["centroid"][0], d["centroid"][1], d["ixx"], d["iyy"], d["ixy"]])
         return propagate_covariance(np.array(cols, float).T, cov)
+
+    def region_covariance(self, s: float, parameters: Sequence[str], cov: Any,
+                          plane: str = "z") -> tuple[tuple[tuple[str, str], ...], np.ndarray]:
+        """First-order covariance of every solid region's properties at ``s`` (plan CR9, decision 0045).
+
+        The Jacobian is the same design derivative :meth:`jet_covariance` reads
+        (:meth:`FieldDerivative.jet`), per region. Returns the row keys
+        ``(region, quantity)`` over :attr:`JET_QUANTITIES` and their covariance, so the
+        regions' cross-covariances (two regions of one cap moving together) are kept.
+        """
+        from implicit_geometry_kernel.section.properties.tolerance import propagate_covariance
+
+        cols, keys = [], None
+        for p in parameters:
+            regions = self.derivative(p).jet(s, plane)["regions"]
+            if keys is None:
+                keys = tuple((name, q) for name in regions for q in self.JET_QUANTITIES)
+            col = []
+            for name in regions:
+                d = regions[name]
+                col += [d["area"], d["centroid"][0], d["centroid"][1], d["ixx"], d["iyy"], d["ixy"]]
+            cols.append(col)
+        return keys or (), propagate_covariance(np.array(cols, float).T, cov)
 
     def gauge(self, name: str, z: float) -> float:
         """The wall gauge of run ``name`` at ``z``: linear between the bay's station cuts."""
@@ -622,25 +645,59 @@ class FieldDerivative:
         """``(n, 3)`` ``dX/dp`` of run ``name`` at ``(t, z)`` (the ``z`` part is zero)."""
         return (self.plus.point(name, t, z) - self.minus.point(name, t, z)) / (2.0 * self.step)
 
-    def jet(self, s: float) -> dict[str, Any]:
-        """Derivatives of the section jet at ``s``: its mid-surface points and thin-wall integrals.
+    def jet(self, s: float, plane: str = "z") -> dict[str, Any]:
+        """Derivatives of the section jet at ``s`` on ``plane`` (``"z"`` or ``"normal"``, plan CR9).
 
-        ``points`` is ``None`` when the two neighbouring jets have different vertex counts
-        (a wall gauge moves where the builder inserts vertices); the integrals are always given.
+        Returns ``runs`` (each run's ``(n, 2)`` point derivative at the base jet's fixed
+        ``t``, in plane coordinates), ``points`` (the mid-surface vertices' derivatives,
+        read on their runs at fixed ``t``; a vertex on no run is differenced directly,
+        NaN where the builder places a different number of vertices either side), the
+        thin-wall integrals' derivatives (``area``, ``centroid``, ``ixx``, ``iyy``,
+        ``ixy``) and ``regions``, each solid region's (:meth:`SectionJet.regions`) by
+        name. A step that changes the region names is refused.
         """
-        from implicit_geometry_kernel.blade.probe import probe
+        from implicit_geometry_kernel.blade.probe import _match_vertices, _Plane, probe
 
-        a, b = probe(self.plus, s), probe(self.minus, s)
-        ia, ib = a.integrals(), b.integrals()
+        base, a, b = probe(self.base, s, plane), probe(self.plus, s, plane), probe(self.minus, s, plane)
         h2 = 2.0 * self.step
+        readers = [_Plane(f, j.z, plane, j.placement.origin, j.placement.basis) for f, j in ((self.plus, a), (self.minus, b))]
+
+        def rate(name: str, t: Any) -> np.ndarray:
+            return (readers[0].points(name, t)[0] - readers[1].points(name, t)[0]) / h2
+
+        runs = {name: rate(name, run.t) for name, run in base.runs.items()}
+        mid = base.cut.mid_surface()
+        P = np.asarray(mid.points, float)
+        tol = self.base.tolerances.coincident_at(max(1.0, float(np.abs(P).max())))
         pa, pb = np.asarray(a.mid_surface().points), np.asarray(b.mid_surface().points)
+        points = np.full(P.shape, np.nan)
+        for k, m in enumerate(_match_vertices(P, base.cut.shell_graph(), tol)):
+            if m is not None and m[0] in base.runs:
+                points[k] = rate(m[0], np.array([m[1]]))[0]
+            elif pa.shape == pb.shape == P.shape:
+                points[k] = (pa[k] - pb[k]) / h2
+        ra, rb = a.regions(), b.regions()
+        if [r.name for r in ra] != [r.name for r in rb]:
+            raise ValueError(f"changing {self.parameter!r} by {self.step:g} changes the section's regions at "
+                             f"s = {s:g}; a design derivative needs one set of regions")
+        ia, ib = a.integrals(), b.integrals()
         return {
-            # None where the builder places a different number of vertices either side
-            "points": (pa - pb) / h2 if pa.shape == pb.shape else None,
+            "runs": runs,
+            "points": points,
             "area": (ia.area - ib.area) / h2,
             "centroid": tuple((x - y) / h2 for x, y in zip(ia.centroid, ib.centroid)),
             "ixx": (ia.ixx - ib.ixx) / h2,
             "iyy": (ia.iyy - ib.iyy) / h2,
             "ixy": (ia.ixy - ib.ixy) / h2,
+            "regions": {
+                x.name: {
+                    "area": (x.area - y.area) / h2,
+                    "centroid": tuple((u - v) / h2 for u, v in zip(x.centroid, y.centroid)),
+                    "ixx": (x.ixx - y.ixx) / h2,
+                    "iyy": (x.iyy - y.iyy) / h2,
+                    "ixy": (x.ixy - y.ixy) / h2,
+                }
+                for x, y in zip(ra, rb)
+            },
         }
 

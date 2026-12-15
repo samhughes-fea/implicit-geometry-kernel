@@ -13,6 +13,7 @@ from implicit_geometry_kernel.blade.stations import Stringer, TransverseMember
 
 
 class LoftLayoutMixin:
+    """The layout half of :class:`LoftGeometry`: web and cap positions as laws along the span."""
     def _web_chord_frac_law(self, index: int):
         """Chord-fraction law for loft identity: LC catalogue, or PA/LE metres."""
         if self._web_x_from_pitch is not None:

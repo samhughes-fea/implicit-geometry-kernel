@@ -167,6 +167,7 @@ OPS = GeosPolygonOps()
 
 
 def envelope(minx, miny, maxx, maxy):
+    """The rectangle ``(minx, miny, maxx, maxy)`` as a polygon."""
     return OPS.envelope(minx, miny, maxx, maxy)
 
 
@@ -202,6 +203,7 @@ def offset_polygon_inward(poly, depth: float, *, quad_segs: int | None = None):
 
 
 def airfoil_polygon(airfoil_sdf) -> Polygon:
+    """The aerofoil's vertices as a valid polygon."""
     verts = getattr(airfoil_sdf, "vertices", None)
     if verts is None:
         raise ValueError("AirfoilSDF-compatible object with vertices is required.")
@@ -245,6 +247,7 @@ def airfoil_offset_ring(
 def locus_at_depth(
     airfoil_sdf, depth: float, *, quad_segs: int = OFFSET_QUAD_SEGS
 ) -> np.ndarray:
+    """The ring at inward depth ``depth`` from the aerofoil surface."""
     return airfoil_offset_ring(airfoil_sdf, float(depth), quad_segs=quad_segs)
 
 
@@ -274,6 +277,7 @@ def validate_and_orient_polygon(poly, allow_empty: bool = False):
 
 
 def unary_union(geoms):
+    """Union of ``geoms`` with the active polygon backend."""
     return OPS.union(geoms)
 
 
@@ -285,6 +289,7 @@ def _positive_area(geom) -> bool:
 
 
 def ensure_polygon(geom, *, allow_empty: bool = False) -> Polygon | MultiPolygon:
+    """``geom`` as a valid polygon or multipolygon, repaired when needed; empty raises unless ``allow_empty``."""
     if geom is None or geom.is_empty:
         if allow_empty:
             return Polygon()

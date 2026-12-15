@@ -11,6 +11,7 @@
 | Rules as tests | Import layers, no downstream names in `src/` and `tests/` | `tests/test_import_boundary.py`, `tests/test_consumer_names.py` | `pytest` job |
 | Consumer suites | A change that breaks a package built on the kernel ([V6](../v/V6_consumer_compatibility.md)) | `scripts/check_consumer.py` | `consumers` job, when configured |
 | Docs build | Broken cross-references, equations, toctrees, docstrings | `docs/`, `scripts/check_links.py` | `docs` workflow |
+| Module map | A module or public name added, renamed or removed without the map ([D11](D11_module_map.md)) following | `scripts/module_map.py`, `tests/test_module_map.py` | `pytest` job |
 
 ## 2. CI workflows
 
@@ -44,6 +45,7 @@ From [CONTRIBUTING](D2_contributing.md), in the order CI runs them:
 ruff check src tests examples scripts
 mypy src/implicit_geometry_kernel
 python scripts/check_links.py                 # relative links; new files must be git-added
+python scripts/module_map.py --check          # module map matches the source
 interrogate src/implicit_geometry_kernel      # public docstring coverage
 pytest -q -m "not slow"                       # about 4 minutes; drop -m for all (about 8)
 python scripts/snapshots.py                   # golden numbers and API
@@ -61,6 +63,7 @@ or one example script); run the whole suite again once it passes.
 | `scripts/run_examples.py` | Runs every example headless, in parallel, with a timeout; lists failures. `SKIP` names the scripts excluded and why; `--full` runs the slow galleries in full |
 | `scripts/snapshots.py` | Checks or (`--update`) rewrites the golden numbers and the API snapshot |
 | `scripts/check_links.py` | Checks every relative Markdown link in the repository |
+| `scripts/module_map.py` | Writes the module map ([D11](D11_module_map.md)) from the source; `--check` fails when it is stale, `--coverage` lists public names that only the map names |
 | `scripts/check_consumer.py PATH` | Installs a downstream checkout against this kernel and runs its tests |
 | `scripts/bench_shell_mesh.py` | Times the shell mesh step by step |
 | `scripts/tracker.py` | Writes the tracker page ([D10](D10_tracker.md)) from GitHub Issues; the docs build runs it first |

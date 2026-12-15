@@ -163,6 +163,7 @@ def _tilted_feet(fracs, tilt_deg, x, upper, lower, anchor: str = "chord"):
 
 
 class LoftCutMixin:
+    """The section-cut half of :class:`LoftGeometry`: cuts, morphs and span scalars at any ``z``."""
     def _pchip_morph(self: LoftGeometry):
         """The :class:`~implicit_geometry_kernel.blade.loft.loft_tables.PchipMorph` of the stations (built once)."""
         from implicit_geometry_kernel.blade.loft.loft_tables import PchipMorph

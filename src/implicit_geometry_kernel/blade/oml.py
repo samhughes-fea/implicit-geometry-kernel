@@ -13,6 +13,7 @@ if TYPE_CHECKING:
 
 
 def write_stl_solid(fh, name: str, verts: np.ndarray, faces: list) -> None:
+    """Write one ASCII STL ``solid`` block of triangles ``faces`` on ``verts`` to the open file ``fh``."""
     fh.write(f"solid {name}\n")
     for i, j, k in faces:
         n = np.cross(verts[j] - verts[i], verts[k] - verts[i])
@@ -27,6 +28,7 @@ def write_stl_solid(fh, name: str, verts: np.ndarray, faces: list) -> None:
 
 
 def write_tri_mesh(path, verts: np.ndarray, faces: list, solid_name: str = "oml") -> None:
+    """Write a triangle mesh as OBJ (by suffix) or as one ASCII STL solid named ``solid_name``."""
     path = Path(path)
     if path.suffix.lower() == ".obj":
         lines = [f"v {x:g} {y:g} {z:g}" for x, y, z in verts]

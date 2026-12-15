@@ -7,6 +7,7 @@ from implicit_geometry_kernel.sdf.nodes.tagged import CallableSDF, TagNode
 from implicit_geometry_kernel.section.walls.base import SectionComponent
 
 def kind_from_label(label: str) -> str:
+    """The wall kind (skin, cap, web, …) of a section label."""
     from implicit_geometry_kernel.section.assembly.members import wall_type_for_label
 
     wt = wall_type_for_label(label)

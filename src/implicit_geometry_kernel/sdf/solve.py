@@ -12,6 +12,7 @@ from implicit_geometry_kernel.sdf.nodes.base import SDFNode
 
 @dataclass(frozen=True)
 class SolveResult:
+    """Projected points, their residual field values and a per-point convergence flag."""
     points: np.ndarray
     residual: np.ndarray
     converged: np.ndarray

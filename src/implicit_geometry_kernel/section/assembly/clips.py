@@ -29,6 +29,7 @@ def airfoil_expr(airfoil_sdf):
 
 
 def chordwise_clip_expr(x_start: float, x_end: float):
+    """SDF expression of the chordwise band ``x_start <= x <= x_end``."""
     return Intersect(
         HalfPlane(nx=-1.0, ny=0.0, d=float(x_start)),
         HalfPlane(nx=1.0, ny=0.0, d=-float(x_end)),
@@ -36,10 +37,12 @@ def chordwise_clip_expr(x_start: float, x_end: float):
 
 
 def upper_half_plane_expr():
+    """SDF expression of the half-plane ``y >= 0``."""
     return HalfPlane(nx=0.0, ny=-1.0, d=0.0)
 
 
 def lower_half_plane_expr():
+    """SDF expression of the half-plane ``y <= 0``."""
     return HalfPlane(nx=0.0, ny=1.0, d=0.0)
 
 

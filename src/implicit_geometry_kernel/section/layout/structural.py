@@ -13,6 +13,7 @@ FixedCapAnchor = Literal["pitching", "max_thickness"]
 
 
 def parse_fixed_cap_anchor(value: str | FixedCapAnchor) -> str:
+    """Normalise a fixed cap anchor to ``"pitching"`` or ``"max_thickness"``; anything else is a ``ValueError``."""
     v = str(value).strip().lower().replace("-", "_")
     if v == "max thickness":
         v = "max_thickness"

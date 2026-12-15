@@ -190,6 +190,7 @@ def graph_from_section_layout(
     te_arc: float = TE_ARC,
     min_gap: float = MIN_GAP,
 ) -> WallRegionGraph:
+    """The ``WallRegionGraph`` of a section layout (token, spec or ``SectionLayout``): its webs, cap windows and placement rule."""
     sl = coerce_section_layout(layout)
     webs_frac = tuple(float(f) for f in sl.web_chord_fracs)
     anchors, regions, webs, windows, rule, pad = layout_parts(webs_frac, sl.cap_placement)
@@ -210,6 +211,7 @@ def graph_from_windio_structure(
     arc_convention: str = "surface",
     cap_id=None,
 ) -> WallRegionGraph:
+    """The ``WallRegionGraph`` of a windIO ``structure`` block; with ``geo``, its arcs are placed on the blade's own sections."""
     if geo is not None:
         return _graph_from_windio_on_sections(cls, structure, z_of_s, geo, te_arc=te_arc,
                                               arc_convention=arc_convention,

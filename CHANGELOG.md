@@ -1,5 +1,9 @@
 # Changelog
 
+## [Unreleased]
+
+- Module map on the docs site (D11, #327): every module and public class, function and method, with the first sentence of its docstring, one page per package, and the package dependency table. `scripts/module_map.py` writes it from the source and `tests/test_module_map.py` fails when it falls behind; the shared documentation audit's coverage goes from 36 % to 100 % of public names. Docs only.
+
 ## [0.9.14] - 2026-12-15
 
 - Release of the CR17 removals (#324, which also fixes #288) and the CR9 section-jet sensitivities (#322); the plan's field rows TM to CR17 are all shipped. The `trailing_edge="medial"` default stays due in 0.9.15, tied to TE5 (#326).

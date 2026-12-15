@@ -1,0 +1,60 @@
+<!-- Written by scripts/module_map.py from the source tree. Do not edit by hand:
+     change the docstrings, then run `python scripts/module_map.py`. -->
+
+# D11 · Module map
+
+Every module in `src/implicit_geometry_kernel`, one page per package, with its public classes, functions and methods and the first sentence of each docstring. The pages are written from the source by `scripts/module_map.py`, and a test fails when they fall behind it, so the map is always the code on `main`. The [API reference](../api/index.md) documents the supported names (each package's `__all__`) in full; [API stability](../u/U5_stability.md) says which names are public. A name listed here but not in an `__all__` is internal: it may change without a deprecation.
+
+| Package | Modules | Lines | Public names | Does |
+|---|---|---|---|---|
+| [`blade`](D11_module_map/blade.md) | 59 | 16,700 | 408 | Blades and wings: airfoils, spanwise stations, lofting and cut sections. |
+| [`catalogue`](D11_module_map/catalogue.md) | 3 | 450 | 7 | WX-Y-Z-NR catalogue: tokens, `SystemLayoutSpec`, and the web-count cascade. |
+| [`contract`](D11_module_map/contract.md) | 5 | 303 | 8 | The geometry hand-off types that downstream mesh and section models consume. |
+| [`extract`](D11_module_map/extract.md) | 3 | 245 | 4 | In-plane geometry extractors: polylines and feature curves, not meshes. |
+| [`frames`](D11_module_map/frames.md) | 15 | 2,245 | 74 | Geometric coordinate frames R / B / S / S′ and the shell basis C, with point and tensor transforms. |
+| [`geos`](D11_module_map/geos.md) | 4 | 871 | 51 | Kernel GEOS gateway: ctypes `libgeos_c`, WKB, numpy-backed 2-D types. |
+| [`integration`](D11_module_map/integration.md) | 15 | 2,585 | 66 | Area and moment integrals of 2-D regions. |
+| [`mesh`](D11_module_map/mesh.md) | 43 | 12,027 | 192 | Meshing backends. |
+| [`plotting`](D11_module_map/plotting.md) | 13 | 3,319 | 51 | Matplotlib helpers behind extra `[plots]`. |
+| [`sdf`](D11_module_map/sdf.md) | 22 | 3,461 | 184 | implicit_geometry_kernel.sdf ============================ Generic 2-D signed distance field (SDF) and constructive solid geometry (CSG) toolbox. |
+| [`section`](D11_module_map/section.md) | 81 | 14,226 | 377 | Section geometry worker package public barrel. |
+| [`structure`](D11_module_map/structure.md) | 7 | 1,562 | 76 | Members of a thin-walled structure and how they combine (geometry only). |
+| [top level](D11_module_map/top_level.md) | 4 | 712 | 27 | The package root, deprecation helpers, profiling and tolerances. |
+| **Total** | **274** | **58,706** | **1525** | |
+
+## Package dependencies
+
+Which kernel packages each package imports (any import, including ones made inside a function to break a cycle). Rows import columns. The layer rules that limit these edges are in [module architecture](D2_contributing/module_architecture.md) and are checked by `tests/test_import_boundary.py`.
+
+| Imports → | `blade` | `catalogue` | `contract` | `extract` | `frames` | `geos` | `integration` | `mesh` | `plotting` | `sdf` | `section` | `structure` |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| `blade` |  | ● | ● |  | ● | ● | ● |  |  | ● | ● | ● |
+| `catalogue` |  |  | ● |  |  |  |  |  |  |  |  |  |
+| `contract` |  |  |  |  |  |  |  |  |  |  |  |  |
+| `extract` | ● |  |  |  |  |  |  |  |  | ● |  |  |
+| `frames` |  |  |  |  |  |  |  |  |  |  |  |  |
+| `geos` |  |  |  |  |  |  |  |  |  |  |  |  |
+| `integration` |  |  |  |  |  | ● |  |  |  | ● |  |  |
+| `mesh` | ● |  |  | ● |  | ● |  |  |  |  |  |  |
+| `plotting` | ● |  | ● |  | ● |  | ● |  |  |  | ● |  |
+| `sdf` |  |  |  |  |  |  |  |  |  |  |  |  |
+| `section` |  | ● | ● |  | ● | ● | ● |  |  | ● |  | ● |
+| `structure` |  |  |  |  |  |  |  |  |  | ● |  |  |
+
+```{toctree}
+:hidden:
+
+D11_module_map/blade
+D11_module_map/catalogue
+D11_module_map/contract
+D11_module_map/extract
+D11_module_map/frames
+D11_module_map/geos
+D11_module_map/integration
+D11_module_map/mesh
+D11_module_map/plotting
+D11_module_map/sdf
+D11_module_map/section
+D11_module_map/structure
+D11_module_map/top_level
+```

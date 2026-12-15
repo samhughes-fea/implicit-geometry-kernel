@@ -25,6 +25,7 @@ Run these before opening a pull request. CI runs the same ones.
 ruff check src tests examples scripts
 mypy src/implicit_geometry_kernel
 python scripts/check_links.py
+python scripts/module_map.py --check     # the module map (D11) matches the source
 interrogate src/implicit_geometry_kernel   # public docstring coverage
 pytest -q -m "not slow"                 # about 4 minutes; drop -m for everything (about 8)
 python scripts/snapshots.py             # golden numbers and public-API snapshot

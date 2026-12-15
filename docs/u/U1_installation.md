@@ -23,6 +23,22 @@ As a git submodule, pin a tag, not a branch. Releases stay on 0.9.x
 ([decision 0008](../decisions/0008-versioning.md)); every 0.9.x release keeps the
 public API or deprecates for one release first ([U5](U5_stability.md)).
 
+## Reproduce a release exactly
+
+The version ranges above are wide so the kernel installs beside other packages.
+To reproduce a result, install with the constraints file of its release: the exact
+set its CI tested, and the Shapely wheel CI took GEOS from. The file's header records
+that GEOS version ([D4](../d/D4_releases.md)).
+
+```bash
+pip install -c https://raw.githubusercontent.com/samhughes-fea/implicit-geometry-kernel/v0.9.14/requirements/releases/0.9.14.txt \
+    "implicit-geometry-kernel @ git+https://github.com/samhughes-fea/implicit-geometry-kernel@v0.9.14"
+python -c "from implicit_geometry_kernel.geos.lib import geos_version; print(geos_version())"
+```
+
+Overlay and offset results can differ in the last digits between GEOS builds
+([V4](../v/V4_golden_numbers.md)), so record the GEOS version with any result you publish.
+
 ## Optional extras
 
 | Extra | Adds | Needed for |

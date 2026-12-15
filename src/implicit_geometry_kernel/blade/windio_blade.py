@@ -81,7 +81,13 @@ class WindIOOuterShape:
     z_of_s: np.ndarray
 
     def span_tables(self) -> dict[str, Any]:
-        """The span tables as ``BladeGeometry`` keyword arguments."""
+        """The span tables as ``BladeGeometry`` keyword arguments.
+
+        Returns
+        -------
+        dict
+            Keyword name to ``(z, values)`` table.
+        """
         return {"chord": self.chord, "twist": self.twist, "pitch_axis": self.pitch_axis,
                 "offset": self.offset}
 
@@ -287,7 +293,13 @@ class WindIOImportReport:
     airfoils: tuple[AirfoilImportNote, ...]
 
     def notes(self) -> tuple[str, ...]:
-        """One line for each convention converted or worth knowing; empty when none."""
+        """One line for each convention converted or worth knowing; empty when none.
+
+        Returns
+        -------
+        tuple of str
+            The lines.
+        """
         out = []
         how = "detected from the anchor widths" if self.arc.detected else "the default"
         out.append(f"nd_arc measured {'with the trailing-edge base' if self.arc.convention == 'with_base' else 'along the surfaces only'} ({how}; {self.arc.reason})")
@@ -341,6 +353,11 @@ def windio_import_report(source: str | Path | Mapping[str, Any], *,
         ``"auto"`` (default) detects it from the file
         (:func:`~implicit_geometry_kernel.blade.detect_arc_convention`);
         ``"surface"`` or ``"with_base"`` force it, and the report says so.
+
+    Returns
+    -------
+    WindIOImportReport
+        The conventions found and converted.
     """
     from implicit_geometry_kernel.blade.windio_arc import ArcConventionEvidence
 
@@ -587,6 +604,27 @@ def blade_from_windio(source: str | Path | Mapping[str, Any], *, concept=None,
     ``skin_id`` chooses the skin layers that set the skin gauge (see
     ``windio_gauges``): ``None`` is the name rule, ``"whole_loop"`` every layer
     that covers the whole loop.
+
+    Parameters
+    ----------
+    source : str or pathlib.Path or collections.abc.Mapping
+        A windIO YAML file, or the loaded document.
+    concept : BladeConcept, optional
+        Structure to use instead of the file's.
+    arc_convention : str, optional
+        ``"auto"`` (default), ``"surface"`` or ``"with_base"``.
+    cap_id : str or collections.abc.Sequence of str, optional
+        Spar-cap layer rule, as above.
+    skin_id : str, optional
+        Skin layer rule, as above.
+    **kwargs
+        Other :class:`~implicit_geometry_kernel.blade.BladeGeometry` arguments, which
+        override the file's.
+
+    Returns
+    -------
+    BladeGeometry
+        The blade.
     """
     doc = read_windio_document(source)
     geo = _blade_from_windio(doc, concept=concept, arc_convention=arc_convention, cap_id=cap_id,

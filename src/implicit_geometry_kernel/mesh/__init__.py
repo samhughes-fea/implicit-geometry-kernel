@@ -19,13 +19,14 @@ above (``mesh.shell``, ``mesh.export``, ``mesh.fill``). The flat module paths
 ``mesh.polygon_voronoi``, ``mesh.delaunay``), deprecated in 0.9.5, were removed in 0.9.6.
 """
 
+from implicit_geometry_kernel._deprecation import deprecated_exports
 from implicit_geometry_kernel.mesh.export import read_vtu_arrays, write_mid_surfaces, write_vtk, write_vtu
 from implicit_geometry_kernel.mesh.fill import polygon_mesh_ring
 from implicit_geometry_kernel.mesh.health import (
     HEALTH_CLASSES, HEALTH_CODES, HealthClass, HealthHit, HealthThresholds,
     diff_study_folders, run_mesh_health,
 )
-from implicit_geometry_kernel.mesh.section_probe import MeshSection, MeshSegment, probe
+from implicit_geometry_kernel.mesh.section_probe import MeshSection, MeshSegment, probe_mesh
 from implicit_geometry_kernel.mesh.quality import MeshCheck, MeshRunQuality, mesh_check, mesh_quality
 from implicit_geometry_kernel.mesh.shell import (
     FoldedElementsWarning, MeshRecipe, QuadraticShellMesh, ShellMesh, mesh_stations, quadratic_shell_mesh, shell_mesh,
@@ -56,7 +57,7 @@ __all__ = [
     "reference_frames", "CurvatureMetric", "curvature_metric",
     "HEALTH_CLASSES", "HEALTH_CODES", "HealthClass", "HealthHit", "HealthThresholds",
     "FoldedElementsWarning",
-    "MeshCheck", "MeshRecipe", "MeshRunQuality", "MeshSection", "MeshSegment", "probe", "QuadraticShellMesh", "ShellMesh",
+    "MeshCheck", "MeshRecipe", "MeshRunQuality", "MeshSection", "MeshSegment", "probe_mesh", "QuadraticShellMesh", "ShellMesh",
     "LayerAssignment", "SubPartitionAssignment", "apply_layer_extents", "assign_layer_extents",
     "assign_sub_partitions",
     "diff_study_folders", "layer_intervals", "mesh_check", "node_parameters", "NodeRecords", "node_records", "mesh_failures", "mesh_quality", "mesh_stations",
@@ -65,3 +66,9 @@ __all__ = [
     "morph_mesh", "node_jacobian", "NodePositionCovariance", "NodePositionJacobian", "node_position_covariance",
     "node_position_jacobian",
 ]
+
+__deprecated__ = {
+    # old public name: (where it lives now, what to use instead); warns until 0.9.16
+    "probe": ("implicit_geometry_kernel.mesh.section_probe:probe_mesh", "mesh.probe_mesh (blade.probe is the blade field's probe)"),
+}
+__getattr__ = deprecated_exports(__name__, __deprecated__, removed_in="0.9.16")

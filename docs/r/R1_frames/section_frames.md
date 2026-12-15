@@ -89,8 +89,8 @@ $$
 with \(f_{\mathrm{pivot}} \approx 1/3\). Both the component swap and the pivot shift are required: the swap places chord-normal first (\(X\)); the shift places the origin on the pitch axis so that \(Y_{\mathrm{LE}} < 0 < Y_{\mathrm{TE}}\).
 
 Do **not** plot raw NACA with the B/S recipe without
-`naca_to_zero_twist_pitch_axis_station_frame` (or
-`naca_to_twisted_pitch_axis_blade_frame` for B). Short aliases
+`naca_to_S` (or
+`chord_to_blade` for B). Short aliases
 `naca_to_S` / `chord_to_blade` remain for compatibility.
 
 ---
@@ -121,15 +121,19 @@ $$
 
 ## Key equations → functions
 
+The public names are the short ones in `implicit_geometry_kernel.frames`; the long
+names (`naca_to_zero_twist_pitch_axis_station_frame`, …) are the definitions in
+`frames/geometry.py` and leave the public API in 0.9.16 (U5).
+
 | Symbol / step | Function | Module |
 |---------------|----------|--------|
-| NACA → S | `naca_to_zero_twist_pitch_axis_station_frame` (`naca_to_S`) | `geometry.py` |
-| S → NACA | `zero_twist_pitch_axis_station_frame_to_naca` (`S_to_naca`) | `geometry.py` |
-| S → B (canonical) | `rotate_zero_twist_pitch_axis_station_frame_to_twisted_pitch_axis_blade_frame` (`rotate_S_to_B`) | `geometry.py` |
-| B → S | `rotate_twisted_pitch_axis_blade_frame_to_zero_twist_pitch_axis_station_frame` (`rotate_B_to_S`) | `geometry.py` |
-| Legacy swapped S → B | `…_swapped_order` (`rotate_S_to_B_swapped_order`) | `geometry.py` |
-| NACA → B | `naca_to_twisted_pitch_axis_blade_frame` (`chord_to_blade`) | `geometry.py` |
-| B → NACA | `twisted_pitch_axis_blade_frame_to_naca` (`blade_to_chord`) | `geometry.py` |
+| NACA → S | `naca_to_S` | `geometry.py` |
+| S → NACA | `S_to_naca` | `geometry.py` |
+| S → B (canonical) | `rotate_S_to_B` | `geometry.py` |
+| B → S | `rotate_B_to_S` | `geometry.py` |
+| Legacy swapped S → B | `rotate_S_to_B_swapped_order` | `geometry.py` |
+| NACA → B | `chord_to_blade` | `geometry.py` |
+| B → NACA | `blade_to_chord` | `geometry.py` |
 | Plot arrays \((h,v)=(Y,X)\) | `section_plot_axes` | `plot.py` |
 | Labels + invert | `setup_section_axes` | `plot.py` |
 | Square window + box | `fit_square_section_axes` | `plot.py` |
@@ -141,7 +145,7 @@ $$
 
 ## Exact I/O
 
-### `naca_to_zero_twist_pitch_axis_station_frame(…)` (`naca_to_S`)
+### `naca_to_S(…)`
 
 | | |
 |---|---|
@@ -149,17 +153,17 @@ $$
 | **Out** | Canonical S \((X_S, Y_S)\) |
 | **Raises** | `ValueError` if not `(N, 2)` |
 
-### `naca_to_twisted_pitch_axis_blade_frame(…)` (`chord_to_blade`)
+### `chord_to_blade(…)`
 
 | | |
 |---|---|
 | **In** | NACA verts; geometric twist [rad]; chord; pivot |
 | **Out** | Canonical B \((X_B, Y_B)\) |
-| **Side** | `naca_to_zero_twist_pitch_axis_station_frame` then S→B rotate |
+| **Side** | `naca_to_S` then S→B rotate |
 
-### `twisted_pitch_axis_blade_frame_to_naca(…)` (`blade_to_chord`)
+### `blade_to_chord(…)`
 
-Inverse of `naca_to_twisted_pitch_axis_blade_frame`.
+Inverse of `chord_to_blade`.
 
 ### `rotate_S_to_B(pts_S, twist_rad) → (N,2)`
 

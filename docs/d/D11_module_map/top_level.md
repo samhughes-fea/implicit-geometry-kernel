@@ -5,7 +5,7 @@
 
 implicit_geometry_kernel — geometry of blade and wing cross-sections.
 
-5 modules, 1,087 lines, 44 public names. ↑ [Module map](../D11_module_map.md)
+5 modules, 1,112 lines, 45 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel`
 
@@ -13,7 +13,7 @@ implicit_geometry_kernel — geometry of blade and wing cross-sections. Package,
 
 ## `implicit_geometry_kernel._deprecation`
 
-Deprecation shims (renamed arguments, fields and module names, deprecated callables) for one release (standard library only, so any layer may import it). Module, 123 lines, [source](../../../src/implicit_geometry_kernel/_deprecation.py).
+Deprecation shims (renamed arguments, fields and module names, deprecated callables) for one release (standard library only, so any layer may import it). Module, 148 lines, [source](../../../src/implicit_geometry_kernel/_deprecation.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -21,6 +21,7 @@ Deprecation shims (renamed arguments, fields and module names, deprecated callab
 | `renamed_dataclass_field` | function | Accept `old=` in `cls(...)` and read `obj.old`, both warning, for a field renamed to `new`. |
 | `renamed_module_attribute` | function | A module `__getattr__` that serves each old name in `renames` with a warning. |
 | `deprecated` | function | Mark a function or class as deprecated: calling it (or building the class) warns. |
+| `deprecated_exports` | function | A package `__getattr__` serving names that left its `__all__`, each with a warning. |
 
 ## `implicit_geometry_kernel.profiling`
 

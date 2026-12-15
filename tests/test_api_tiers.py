@@ -5,7 +5,10 @@ import importlib.util
 import inspect
 import json
 import tomllib
+import warnings
 from pathlib import Path
+
+import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 _spec = importlib.util.spec_from_file_location("snapshots", ROOT / "scripts" / "snapshots.py")
@@ -19,6 +22,18 @@ def _public() -> dict[str, object]:
         module = importlib.import_module(snapshots._package_module(sub))
         for name in module.__all__:
             out[f"{module.__name__}.{name}"] = getattr(module, name)
+        for name in getattr(module, "__deprecated__", {}):
+            with warnings.catch_warnings():
+                warnings.simplefilter("ignore", DeprecationWarning)
+                out[f"{module.__name__}.{name}"] = getattr(module, name)
+    return out
+
+
+def _deprecated() -> list[tuple[str, str]]:
+    out = []
+    for sub in snapshots.API_PACKAGES:
+        module = importlib.import_module(snapshots._package_module(sub))
+        out += [(module.__name__, name) for name in getattr(module, "__deprecated__", {})]
     return out
 
 
@@ -70,3 +85,12 @@ def test_demoting_a_stable_name_is_a_break():
     new = {"m.f": {"kind": "function", "signature": "(x)", "tier": "provisional"}}
     assert snapshots.api_breaks(old, new) == ["m.f: tier stable -> provisional"]
     assert snapshots.api_breaks(new, old) == []
+
+
+@pytest.mark.parametrize(("module_name", "name"), _deprecated())
+def test_deprecated_export_is_internal_and_warns(module_name, name):
+    module = importlib.import_module(module_name)
+    assert name not in module.__all__
+    assert snapshots.load_tiers()[f"{module_name}.{name}"] == "internal"
+    with pytest.deprecated_call(match=f"{name} is deprecated"):
+        getattr(module, name)

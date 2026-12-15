@@ -23,12 +23,12 @@ def union(f_a, f_b):
 
     Parameters
     ----------
-    f_a, f_b : callable or ndarray
+    f_a, f_b : collections.abc.Callable or ndarray
         Signed distance field, ``f(x, y) -> ndarray``, or its values on the query points.
 
     Returns
     -------
-    callable
+    collections.abc.Callable
         ``f(x, y) -> ndarray``, evaluated lazily.
     """
     def _op(x, y):
@@ -41,12 +41,12 @@ def intersect(f_a, f_b):
 
     Parameters
     ----------
-    f_a, f_b : callable or ndarray
+    f_a, f_b : collections.abc.Callable or ndarray
         Signed distance field, ``f(x, y) -> ndarray``, or its values on the query points.
 
     Returns
     -------
-    callable
+    collections.abc.Callable
         ``f(x, y) -> ndarray``, evaluated lazily.
     """
     def _op(x, y):
@@ -59,14 +59,14 @@ def subtract(f_base, f_cutter):
 
     Parameters
     ----------
-    f_base : callable or ndarray
+    f_base : collections.abc.Callable or ndarray
         Field to cut from. Signed distance field, ``f(x, y) -> ndarray``, or its values on the query points.
-    f_cutter : callable or ndarray
+    f_cutter : collections.abc.Callable or ndarray
         Field removed from ``f_base``.
 
     Returns
     -------
-    callable
+    collections.abc.Callable
         ``f(x, y) -> ndarray``, evaluated lazily.
     """
     def _op(x, y):
@@ -79,14 +79,14 @@ def smooth_union(f_a, f_b, k=0.1):
 
     Parameters
     ----------
-    f_a, f_b : callable or ndarray
+    f_a, f_b : collections.abc.Callable or ndarray
         Signed distance field, ``f(x, y) -> ndarray``, or its values on the query points.
     k : float, optional
         Blend radius in length units (default 0.1); the result departs from the sharp operation only where the two fields are within ``k`` of each other.
 
     Returns
     -------
-    callable
+    collections.abc.Callable
         ``f(x, y) -> ndarray``, evaluated lazily.
     """
     def _op(x, y):
@@ -102,14 +102,14 @@ def smooth_intersect(f_a, f_b, k=0.1):
 
     Parameters
     ----------
-    f_a, f_b : callable or ndarray
+    f_a, f_b : collections.abc.Callable or ndarray
         Signed distance field, ``f(x, y) -> ndarray``, or its values on the query points.
     k : float, optional
         Blend radius in length units (default 0.1); the result departs from the sharp operation only where the two fields are within ``k`` of each other.
 
     Returns
     -------
-    callable
+    collections.abc.Callable
         ``f(x, y) -> ndarray``, evaluated lazily.
     """
     def _op(x, y):
@@ -125,16 +125,16 @@ def smooth_subtract(f_base, f_cutter, k=0.1):
 
     Parameters
     ----------
-    f_base : callable or ndarray
+    f_base : collections.abc.Callable or ndarray
         Field to cut from. Signed distance field, ``f(x, y) -> ndarray``, or its values on the query points.
-    f_cutter : callable or ndarray
+    f_cutter : collections.abc.Callable or ndarray
         Field removed from ``f_base``.
     k : float, optional
         Blend radius in length units (default 0.1); the result departs from the sharp operation only where the two fields are within ``k`` of each other.
 
     Returns
     -------
-    callable
+    collections.abc.Callable
         ``f(x, y) -> ndarray``, evaluated lazily.
     """
     def _neg_cutter(x, y):
@@ -147,14 +147,14 @@ def offset(f, amount):
 
     Parameters
     ----------
-    f : callable or ndarray
+    f : collections.abc.Callable or ndarray
         Signed distance field, ``f(x, y) -> ndarray``, or its values on the query points.
     amount : float
         Offset distance in length units.
 
     Returns
     -------
-    callable
+    collections.abc.Callable
         ``f(x, y) -> ndarray``, evaluated lazily.
     """
     def _op(x, y):
@@ -167,14 +167,14 @@ def shell(f, thickness):
 
     Parameters
     ----------
-    f : callable or ndarray
+    f : collections.abc.Callable or ndarray
         Field whose zero set is the shell's mid-surface. Signed distance field, ``f(x, y) -> ndarray``, or its values on the query points.
     thickness : float
         Shell thickness in length units.
 
     Returns
     -------
-    callable
+    collections.abc.Callable
         ``f(x, y) -> ndarray``, evaluated lazily.
     """
     half = thickness / 2.0
@@ -188,14 +188,14 @@ def blend(f_a, f_b, t):
 
     Parameters
     ----------
-    f_a, f_b : callable or ndarray
+    f_a, f_b : collections.abc.Callable or ndarray
         Signed distance field, ``f(x, y) -> ndarray``, or its values on the query points.
     t : float
         Blend weight: 0 gives ``f_a``, 1 gives ``f_b``.
 
     Returns
     -------
-    callable
+    collections.abc.Callable
         ``f(x, y) -> ndarray``, evaluated lazily.
     """
     def _op(x, y):
@@ -208,12 +208,12 @@ def union_all(fields):
 
     Parameters
     ----------
-    fields : sequence of callable or ndarray
+    fields : collections.abc.Sequence of collections.abc.Callable or ndarray
         Fields to unite; a single field is returned unchanged.
 
     Returns
     -------
-    callable
+    collections.abc.Callable
         ``f(x, y) -> ndarray``, evaluated lazily.
 
     Raises
@@ -244,12 +244,12 @@ def intersect_all(fields):
 
     Parameters
     ----------
-    fields : sequence of callable or ndarray
+    fields : collections.abc.Sequence of collections.abc.Callable or ndarray
         Fields to intersect; a single field is returned unchanged.
 
     Returns
     -------
-    callable
+    collections.abc.Callable
         ``f(x, y) -> ndarray``, evaluated lazily.
 
     Raises

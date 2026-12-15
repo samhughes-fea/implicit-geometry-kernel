@@ -64,12 +64,12 @@ class SDFGrid:
 
         Parameters
         ----------
-        sdf_callable : callable
+        sdf_callable : collections.abc.Callable
             Field ``f(x, y) -> ndarray``.
 
         Returns
         -------
-        ndarray, shape (ny, nx)
+        ndarray
             The field on the grid.
         """
         try:
@@ -114,7 +114,7 @@ class SDFGrid:
 
         Parameters
         ----------
-        sdf_callable : callable
+        sdf_callable : collections.abc.Callable
             Field ``f(x, y) -> ndarray``.
         angle : float
             Rotation angle, radians, counter-clockwise.
@@ -123,7 +123,7 @@ class SDFGrid:
 
         Returns
         -------
-        ndarray, shape (ny, nx)
+        ndarray
             The field rotated by ``angle``, on the grid.
         """
         xp, yp = self.rotated_coords(angle, cx=cx, cy=cy)
@@ -134,7 +134,7 @@ class SDFGrid:
 
         Parameters
         ----------
-        phi : ndarray, shape (ny, nx)
+        phi : ndarray
             Field values on this grid, e.g. from :meth:`eval`.
 
         Returns
@@ -151,12 +151,12 @@ class SDFGrid:
 
         Parameters
         ----------
-        phi : ndarray, shape (ny, nx)
+        phi : ndarray
             Field values on this grid, e.g. from :meth:`eval`.
 
         Returns
         -------
-        ndarray, shape (ny, nx)
+        ndarray
             ``|∇φ|``.
         """
         gx, gy = self.gradient(phi)
@@ -167,12 +167,12 @@ class SDFGrid:
 
         Parameters
         ----------
-        phi : ndarray, shape (ny, nx)
+        phi : ndarray
             Field values on this grid, e.g. from :meth:`eval`.
 
         Returns
         -------
-        ndarray, shape (ny, nx)
+        ndarray
             ``abs(|∇φ| − 1)``.
         """
         return np.abs(self.grad_magnitude(phi) - 1.0)
@@ -182,7 +182,7 @@ class SDFGrid:
 
         Parameters
         ----------
-        phi : ndarray, shape (ny, nx)
+        phi : ndarray
             Field values on this grid, e.g. from :meth:`eval`.
 
         Returns
@@ -197,7 +197,7 @@ class SDFGrid:
 
         Parameters
         ----------
-        phi : ndarray, shape (ny, nx)
+        phi : ndarray
             Field values on this grid, e.g. from :meth:`eval`.
         level : float, optional
             Contour value (default 0).
@@ -224,7 +224,7 @@ class SDFGrid:
 
         Parameters
         ----------
-        phi : ndarray, shape (ny, nx)
+        phi : ndarray
             Field values on this grid, e.g. from :meth:`eval`.
 
         Returns
@@ -239,7 +239,7 @@ class SDFGrid:
 
         Parameters
         ----------
-        phi : ndarray, shape (ny, nx)
+        phi : ndarray
             Field values on this grid, e.g. from :meth:`eval`.
         tol : float, optional
             Band half-width; default the larger grid spacing.
@@ -257,7 +257,7 @@ class SDFGrid:
 
         Parameters
         ----------
-        phi : ndarray, shape (ny, nx)
+        phi : ndarray
             Field values on this grid, e.g. from :meth:`eval`.
 
         Returns
@@ -272,7 +272,7 @@ class SDFGrid:
 
         Parameters
         ----------
-        phi : ndarray, shape (ny, nx)
+        phi : ndarray
             Field values on this grid, e.g. from :meth:`eval`.
 
         Returns
@@ -288,7 +288,7 @@ class SDFGrid:
 
         Parameters
         ----------
-        phi : ndarray, shape (ny, nx)
+        phi : ndarray
             Field values on this grid, e.g. from :meth:`eval`.
 
         Returns
@@ -309,7 +309,7 @@ class SDFGrid:
 
         Parameters
         ----------
-        phi : ndarray, shape (ny, nx)
+        phi : ndarray
             Field values on this grid, e.g. from :meth:`eval`.
 
         Returns
@@ -348,7 +348,7 @@ class SDFGrid:
 
         Parameters
         ----------
-        phi : ndarray, shape (ny, nx)
+        phi : ndarray
             Field values on this grid, e.g. from :meth:`eval`.
 
         Returns

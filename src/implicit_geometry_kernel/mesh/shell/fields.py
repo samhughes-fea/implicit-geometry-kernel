@@ -781,6 +781,22 @@ def assign_sub_partitions(mesh, geo, subs: Sequence[Any], thickness: np.ndarray 
     :attr:`ShellMesh.thickness` (for example the output of
     :func:`sample_thickness`). Node positions never change.
 
+    Parameters
+    ----------
+    mesh : ShellMesh
+        The blade's shell mesh.
+    geo : BladeGeometry
+        The blade the mesh was built from.
+    subs : collections.abc.Sequence of SubPartition
+        Bands to apply.
+    thickness : ndarray, optional
+        Per-element thickness before the bands (default ``mesh.thickness``).
+
+    Returns
+    -------
+    SubPartitionAssignment
+        Per-element properties with the bands applied.
+
     Raises
     ------
     ValueError
@@ -881,6 +897,20 @@ def assign_layer_extents(mesh, geo, extents: Sequence[Any]) -> LayerAssignment:
     :class:`~implicit_geometry_kernel.structure.Inset` ends are resolved at the
     mesh's stations. Node positions never change.
 
+    Parameters
+    ----------
+    mesh : ShellMesh
+        The blade's shell mesh.
+    geo : BladeGeometry
+        The blade the mesh was built from.
+    extents : collections.abc.Sequence of LayerExtent
+        Layer extents to place (decision 0028).
+
+    Returns
+    -------
+    LayerAssignment
+        Per-element layer keys, thicknesses and straddle flags.
+
     Raises
     ------
     ValueError
@@ -970,6 +1000,20 @@ def apply_layer_extents(mesh, geo, extents: Sequence[Any]):
     without them may have elements that straddle an edge
     (:attr:`LayerAssignment.straddles`). An extent with ``mesh_lines="span"``
     adds each layer it crosses at its covered share (decision 0031).
+
+    Parameters
+    ----------
+    mesh : ShellMesh
+        The blade's shell mesh.
+    geo : BladeGeometry
+        The blade the mesh was built from.
+    extents : collections.abc.Sequence of LayerExtent
+        Layer extents to place (decision 0028).
+
+    Returns
+    -------
+    ShellMesh
+        A new mesh; ``mesh`` is unchanged.
     """
     from dataclasses import replace
 
@@ -1012,6 +1056,19 @@ def node_parameters(mesh, geo) -> tuple[tuple[str, ...], np.ndarray]:
     coordinate ``a`` (``ShellGraph.arc_intervals``), a node on a web only takes the
     web's name and its distance along the web, and an interior rib or tip node
     ``""`` and NaN. Every skin and web node lies on a station of the mesh.
+
+    Parameters
+    ----------
+    mesh : ShellMesh
+        The blade's shell mesh.
+    geo : BladeGeometry
+        The blade the mesh was built from.
+
+    Returns
+    -------
+    tuple
+        ``(host, arc)``: a tuple of host names and an ``(n_nodes,)`` array of arc
+        positions in metres.
     """
     nodes = np.asarray(mesh.nodes, float)
     n = len(nodes)
@@ -1059,6 +1116,17 @@ def layer_intervals(mesh) -> tuple[np.ndarray, ...]:
     element's stack ends on the outer mould line, ``n = +thickness / 2``, and a web
     stack is centred. The stored ``eccentricity`` is this stack's offset, not an
     independent number.
+
+    Parameters
+    ----------
+    mesh : ShellMesh
+        Mesh with ``layer_thicknesses`` and ``eccentricity`` set (for example by
+        :func:`apply_layer_extents`).
+
+    Returns
+    -------
+    tuple of ndarray
+        One ``(k, 2)`` array per element.
     """
     out = []
     for i in range(len(mesh.elements)):

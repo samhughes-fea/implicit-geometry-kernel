@@ -20,7 +20,7 @@ def rotate_field(f, angle, cx=0.0, cy=0.0):
 
     Parameters
     ----------
-    f : callable
+    f : collections.abc.Callable
         Signed distance field ``f(x, y) -> ndarray``.
     angle : float
         Rotation angle, radians, counter-clockwise.
@@ -29,7 +29,7 @@ def rotate_field(f, angle, cx=0.0, cy=0.0):
 
     Returns
     -------
-    callable
+    collections.abc.Callable
         The transformed field ``g(x, y) -> ndarray``.
     """
     cos_a = np.cos(-angle)
@@ -52,14 +52,14 @@ def translate_field(f, dx, dy):
 
     Parameters
     ----------
-    f : callable
+    f : collections.abc.Callable
         Signed distance field ``f(x, y) -> ndarray``.
     dx, dy : float
         Translation.
 
     Returns
     -------
-    callable
+    collections.abc.Callable
         The transformed field ``g(x, y) -> ndarray``.
     """
     def _translated(x, y):
@@ -77,7 +77,7 @@ def scale_field(f, sx, sy=None, cx=0.0, cy=0.0):
 
     Parameters
     ----------
-    f : callable
+    f : collections.abc.Callable
         Signed distance field ``f(x, y) -> ndarray``.
     sx, sy : float
         Positive scale factors along x and y; ``sy`` defaults to ``sx``. The
@@ -88,7 +88,7 @@ def scale_field(f, sx, sy=None, cx=0.0, cy=0.0):
 
     Returns
     -------
-    callable
+    collections.abc.Callable
         The transformed field ``g(x, y) -> ndarray``.
 
     Raises
@@ -122,12 +122,12 @@ def mirror_field_x(f):
 
     Parameters
     ----------
-    f : callable
+    f : collections.abc.Callable
         Signed distance field ``f(x, y) -> ndarray``.
 
     Returns
     -------
-    callable
+    collections.abc.Callable
         The transformed field ``g(x, y) -> ndarray``.
     """
     def _mirrored(x, y):
@@ -140,12 +140,12 @@ def mirror_field_y(f):
 
     Parameters
     ----------
-    f : callable
+    f : collections.abc.Callable
         Signed distance field ``f(x, y) -> ndarray``.
 
     Returns
     -------
-    callable
+    collections.abc.Callable
         The transformed field ``g(x, y) -> ndarray``.
     """
     def _mirrored(x, y):
@@ -234,12 +234,12 @@ class SDFFrame:
 
         Parameters
         ----------
-        f : callable
+        f : collections.abc.Callable
             Signed distance field ``f(x, y) -> ndarray``.
 
         Returns
         -------
-        callable
+        collections.abc.Callable
             The transformed field ``g(x, y) -> ndarray``.
         """
         result = f

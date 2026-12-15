@@ -103,7 +103,7 @@ def sdf_half_plane(x, y, nx=0.0, ny=1.0, d=0.0):
     nx, ny : float, optional
         Outward normal, need not be unit (default +y).
     d : float, optional
-        Offset of the line: the boundary is n·p + d = 0, in units of |n| (default 0).
+        Offset of the line: the boundary is n·p + d = 0, in units of ``|n|`` (default 0).
 
     Returns
     -------

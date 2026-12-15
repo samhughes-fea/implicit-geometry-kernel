@@ -32,91 +32,6 @@ implicit_geometry_kernel.blade.cut.SectionCut.walls_of: Parameters missing kind
 implicit_geometry_kernel.blade.cut.SectionCut.walls_of: no Returns section
 implicit_geometry_kernel.blade.hosts.host_width: Parameters missing geo, host, z
 implicit_geometry_kernel.blade.hosts.host_width: no Returns section
-implicit_geometry_kernel.blade.loft.loft.BladeGeometry.cavity_sdf: Parameters missing meta
-implicit_geometry_kernel.blade.loft.loft.BladeGeometry.forced_stations: no Returns section
-implicit_geometry_kernel.blade.loft.loft.BladeGeometry.interpolate: Parameters missing z
-implicit_geometry_kernel.blade.loft.loft.BladeGeometry.interpolate_many: Parameters missing zs
-implicit_geometry_kernel.blade.loft.loft.BladeGeometry.interpolate_many: no Returns section
-implicit_geometry_kernel.blade.loft.loft.BladeGeometry.key_points: Parameters missing z
-implicit_geometry_kernel.blade.loft.loft.BladeGeometry.key_points: no Returns section
-implicit_geometry_kernel.blade.loft.loft.BladeGeometry.named_edges: Parameters missing z
-implicit_geometry_kernel.blade.loft.loft.BladeGeometry.oml_polyline: Parameters missing z
-implicit_geometry_kernel.blade.loft.loft.BladeGeometry.oml_polyline: no Returns section
-implicit_geometry_kernel.blade.loft.loft.BladeGeometry.oml_polylines: Parameters missing zs
-implicit_geometry_kernel.blade.loft.loft.BladeGeometry.oml_polylines: no Returns section
-implicit_geometry_kernel.blade.loft.loft.BladeGeometry.oml_sdf: Parameters missing meta
-implicit_geometry_kernel.blade.loft.loft.BladeGeometry.query: Parameters missing points
-implicit_geometry_kernel.blade.loft.loft.BladeGeometry.query: no Returns section
-implicit_geometry_kernel.blade.loft.loft.BladeGeometry.section_at: Parameters missing z
-implicit_geometry_kernel.blade.loft.loft.BladeGeometry.section_at: no Returns section
-implicit_geometry_kernel.blade.loft.loft.BladeGeometry.shell_graph: Parameters missing z, include_solids
-implicit_geometry_kernel.blade.loft.loft.BladeGeometry.size_fields: Parameters missing points
-implicit_geometry_kernel.blade.loft.loft.BladeGeometry.size_fields: no Returns section
-implicit_geometry_kernel.blade.loft.loft.BladeGeometry.snap_oml: Parameters missing points, solver
-implicit_geometry_kernel.blade.loft.loft.BladeGeometry.snap_wall_mid: Parameters missing points, solver
-implicit_geometry_kernel.blade.loft.loft.BladeGeometry.thickness_at: Parameters missing z, s
-implicit_geometry_kernel.blade.loft.loft.BladeGeometry.thickness_at: no Returns section
-implicit_geometry_kernel.blade.loft.loft.BladeGeometry.tip_closure_thickness: no Returns section
-implicit_geometry_kernel.blade.loft.loft.BladeGeometry.validate: no Returns section
-implicit_geometry_kernel.blade.loft.loft.BladeGeometry.wall_meta: Parameters missing table
-implicit_geometry_kernel.blade.loft.loft.BladeGeometry.wall_mid_sdf: Parameters missing meta
-implicit_geometry_kernel.blade.loft.loft.BladeGeometry.with_inputs: Parameters missing changes
-implicit_geometry_kernel.blade.loft.loft.BladeGeometry.with_inputs: no Returns section
-implicit_geometry_kernel.blade.loft.loft.BladeGeometry.write_oml: Parameters missing path, n_span, n_chord
-implicit_geometry_kernel.blade.loft.loft.BladeGeometry.write_oml: no Returns section
-implicit_geometry_kernel.blade.loft.loft.BladeGeometry: Parameters missing chord, twist, offset, ply_drops, region_graph
-implicit_geometry_kernel.blade.loft.loft.section_at: Parameters missing stations, z, layout, skin_thickness, options
-implicit_geometry_kernel.blade.loft.loft.section_at: no Returns section
-implicit_geometry_kernel.blade.patch.PartitionPatch.area: Parameters missing z0, z1, order
-implicit_geometry_kernel.blade.patch.PartitionPatch.area: no Returns section
-implicit_geometry_kernel.blade.patch.PartitionPatch.at: Parameters missing t, z
-implicit_geometry_kernel.blade.patch.PartitionPatch.at: no Returns section
-implicit_geometry_kernel.blade.patch.PartitionPatch.closest: Parameters missing point, t0, z0, tol, max_iter
-implicit_geometry_kernel.blade.patch.PartitionPatch.closest: no Returns section
-implicit_geometry_kernel.blade.patch.PartitionPatch.derivatives: Parameters missing t, z
-implicit_geometry_kernel.blade.patch.PartitionPatch.derivatives: no Returns section
-implicit_geometry_kernel.blade.patch.PartitionPatch.derivatives_many: Parameters missing t, z
-implicit_geometry_kernel.blade.patch.PartitionPatch.derivatives_many: no Returns section
-implicit_geometry_kernel.blade.patch.PartitionPatch.distance: Parameters missing point, t0, z0
-implicit_geometry_kernel.blade.patch.PartitionPatch.distance: no Returns section
-implicit_geometry_kernel.blade.patch.PartitionPatch.gauss_bonnet: Parameters missing z0, z1, order
-implicit_geometry_kernel.blade.patch.PartitionPatch.gauss_bonnet: no Returns section
-implicit_geometry_kernel.blade.patch.PartitionPatch.points: Parameters missing ts, z
-implicit_geometry_kernel.blade.patch.PartitionPatch.points: no Returns section
-implicit_geometry_kernel.blade.patch.PartitionPatch.surface_many: Parameters missing t, z
-implicit_geometry_kernel.blade.patch.PartitionPatch.surface_many: no Returns section
-implicit_geometry_kernel.blade.patch.PartitionPatch.tensors: Parameters missing t, z
-implicit_geometry_kernel.blade.patch.PartitionPatch.tensors: no Returns section
-implicit_geometry_kernel.blade.patch.PartitionPatch: Parameters missing sampling
-implicit_geometry_kernel.blade.reference_axis.ReferenceAxis.arc_length: Parameters missing z
-implicit_geometry_kernel.blade.reference_axis.ReferenceAxis.arc_length: no Returns section
-implicit_geometry_kernel.blade.reference_axis.ReferenceAxis.curvature: Parameters missing z
-implicit_geometry_kernel.blade.reference_axis.ReferenceAxis.curvature: no Returns section
-implicit_geometry_kernel.blade.reference_axis.ReferenceAxis.derivative: Parameters missing z, order
-implicit_geometry_kernel.blade.reference_axis.ReferenceAxis.derivative: no Returns section
-implicit_geometry_kernel.blade.reference_axis.ReferenceAxis.ds_dz: Parameters missing z
-implicit_geometry_kernel.blade.reference_axis.ReferenceAxis.ds_dz: no Returns section
-implicit_geometry_kernel.blade.reference_axis.ReferenceAxis.frames: Parameters missing z
-implicit_geometry_kernel.blade.reference_axis.ReferenceAxis.frames: no Returns section
-implicit_geometry_kernel.blade.reference_axis.ReferenceAxis.kinks: no Returns section
-implicit_geometry_kernel.blade.reference_axis.ReferenceAxis.placed_twist: Parameters missing z
-implicit_geometry_kernel.blade.reference_axis.ReferenceAxis.placed_twist: no Returns section
-implicit_geometry_kernel.blade.reference_axis.ReferenceAxis.point: Parameters missing z
-implicit_geometry_kernel.blade.reference_axis.ReferenceAxis.point: no Returns section
-implicit_geometry_kernel.blade.reference_axis.ReferenceAxis.rmf: Parameters missing z
-implicit_geometry_kernel.blade.reference_axis.ReferenceAxis.rmf: no Returns section
-implicit_geometry_kernel.blade.reference_axis.ReferenceAxis.section_twist: Parameters missing z
-implicit_geometry_kernel.blade.reference_axis.ReferenceAxis.section_twist: no Returns section
-implicit_geometry_kernel.blade.reference_axis.ReferenceAxis.section_twist_rate: Parameters missing z
-implicit_geometry_kernel.blade.reference_axis.ReferenceAxis.section_twist_rate: no Returns section
-implicit_geometry_kernel.blade.reference_axis.ReferenceAxis.slope_deg: Parameters missing z
-implicit_geometry_kernel.blade.reference_axis.ReferenceAxis.slope_deg: no Returns section
-implicit_geometry_kernel.blade.reference_axis.ReferenceAxis.tangent: Parameters missing z
-implicit_geometry_kernel.blade.reference_axis.ReferenceAxis.tangent: no Returns section
-implicit_geometry_kernel.blade.reference_axis.ReferenceAxis.z_at: Parameters missing s
-implicit_geometry_kernel.blade.reference_axis.ReferenceAxis.z_at: no Returns section
-implicit_geometry_kernel.blade.reference_axis.reference_axis: Parameters missing geo, h, n_steps
-implicit_geometry_kernel.blade.reference_axis.reference_axis: no Returns section
 implicit_geometry_kernel.blade.shell_graph.ShellGraph.arc_intervals: no Returns section
 implicit_geometry_kernel.blade.shell_graph.ShellGraph.closed_loop_chain: Parameters missing rel_tol
 implicit_geometry_kernel.blade.shell_graph.ShellGraph.edge: Parameters missing name_a, name_b
@@ -239,32 +154,6 @@ implicit_geometry_kernel.mesh.quality.metrics.mesh_check: Parameters missing mes
 implicit_geometry_kernel.mesh.quality.metrics.mesh_check: no Returns section
 implicit_geometry_kernel.mesh.quality.metrics.mesh_quality: Parameters missing nodes, elements, partition, thickness
 implicit_geometry_kernel.mesh.quality.metrics.mesh_quality: no Returns section
-implicit_geometry_kernel.mesh.shell.fields.apply_layer_extents: Parameters missing mesh, geo, extents
-implicit_geometry_kernel.mesh.shell.fields.assign_layer_extents: Parameters missing mesh, geo, extents
-implicit_geometry_kernel.mesh.shell.fields.assign_layer_extents: no Returns section
-implicit_geometry_kernel.mesh.shell.fields.assign_sub_partitions: Parameters missing mesh, geo, subs, thickness
-implicit_geometry_kernel.mesh.shell.fields.assign_sub_partitions: no Returns section
-implicit_geometry_kernel.mesh.shell.fields.layer_intervals: Parameters missing mesh
-implicit_geometry_kernel.mesh.shell.fields.layer_intervals: no Returns section
-implicit_geometry_kernel.mesh.shell.fields.node_parameters: Parameters missing mesh, geo
-implicit_geometry_kernel.mesh.shell.fields.node_parameters: no Returns section
-implicit_geometry_kernel.mesh.shell.node_records.NodeRecords.area_ratio: Parameters missing n
-implicit_geometry_kernel.mesh.shell.node_records.NodeRecords.area_ratio: no Returns section
-implicit_geometry_kernel.mesh.shell.node_records.NodeRecords.band_area: Parameters missing n0, n1
-implicit_geometry_kernel.mesh.shell.node_records.NodeRecords.band_area: no Returns section
-implicit_geometry_kernel.mesh.shell.node_records.node_records: Parameters missing mesh, geo
-implicit_geometry_kernel.mesh.shell.node_records.node_records: no Returns section
-implicit_geometry_kernel.mesh.shell.quadratic.FoldedElementsWarning: Parameters missing message, elements, bays, min_scaled_jacobian
-implicit_geometry_kernel.mesh.shell.quadratic.QuadraticShellMesh.digest: no Returns section
-implicit_geometry_kernel.mesh.shell.quadratic.QuadraticShellMesh.edge_use: no Returns section
-implicit_geometry_kernel.mesh.shell.quadratic.QuadraticShellMesh.provenance: no Returns section
-implicit_geometry_kernel.mesh.shell.shell_mesh.shell_mesh: Parameters missing geo, h, zs, polygon_size, sub_partitions, strict, junction_refine, section_curve, section_rtol, section_sampling, method
-implicit_geometry_kernel.mesh.shell.shell_mesh.shell_mesh: no Returns section
-implicit_geometry_kernel.mesh.shell.stations.mesh_stations: Parameters missing geo, n_span, h, h_over_c, refine
-implicit_geometry_kernel.mesh.shell.stations.mesh_stations: no Returns section
-implicit_geometry_kernel.mesh.shell.types.ShellMesh.digest: no Returns section
-implicit_geometry_kernel.mesh.shell.types.ShellMesh.edge_use: no Returns section
-implicit_geometry_kernel.mesh.shell.types.ShellMesh.provenance: no Returns section
 implicit_geometry_kernel.mesh.shell.types.ShellMesh.station_nodes: Parameters missing index, tol
 implicit_geometry_kernel.mesh.shell.types.ShellMesh.station_nodes: no Returns section
 implicit_geometry_kernel.sdf.SDFCallable: Parameters missing args, kwargs

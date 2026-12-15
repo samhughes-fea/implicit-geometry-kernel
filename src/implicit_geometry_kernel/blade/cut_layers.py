@@ -108,7 +108,7 @@ def _project_t(points: np.ndarray, xy: np.ndarray) -> tuple[float, float]:
     return float(tt[k] + w[k] * (tt[k + 1] - tt[k])), float(d[k])
 
 
-@deprecated(use="SectionJet.layer_assignment(extents) on blade.probe(field, s)", removed_in="0.9.16")
+@deprecated(use="SectionJet.layer_assignment(extents) on blade.probe(field, s)", removed_in="0.9.14")
 def cut_layer_assignment(cut: Any, geo: Any, extents: Sequence[Any]) -> CutLayerAssignment:
     """Each mid-surface segment's layers on a builder cut (deprecated).
 

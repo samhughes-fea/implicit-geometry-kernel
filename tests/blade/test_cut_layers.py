@@ -91,5 +91,5 @@ def test_the_public_cut_assignment_warns_and_names_the_jet(geo, extents):
     from implicit_geometry_kernel.blade import cut_layer_assignment as public
 
     ext, _ = extents
-    with pytest.warns(DeprecationWarning, match=r"SectionJet\.layer_assignment.*0\.9\.16"):
+    with pytest.warns(DeprecationWarning, match=r"SectionJet\.layer_assignment.*0\.9\.14"):
         public(geo.section_at(2.0), geo, ext)

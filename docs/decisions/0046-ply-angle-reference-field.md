@@ -1,7 +1,7 @@
 # 0046. Ply angles are measured from one reference field: the projected axis tangent
 
-*Proposed 2026-12-12 (plan gap G14, row CR16). Implemented on the acceptance of the
-plan of 2026-12-12; the maintainer settles the decision.*
+*Accepted 2026-12-15 (plan gap G14, row CR16): proposed 2026-12-12 and accepted with the
+maintainer's plan of 2026-12-12, recorded in the 0.9.13 release.*
 
 **Decision.** The direction a ply angle of zero points along is one field on the blade
 surface, read from the blade field ([0041](0041-a-section-is-a-probe-of-one-blade-field.md)):

@@ -149,7 +149,7 @@ of `section_normal_at`, and the twist rate includes the turning a bent or swept 
 gives the chord. The authored twist is still `ReferenceAxis.placed_twist`; the new
 `section_twist` and `section_twist_rate` give the section's.
 
-### Trailing edge: the default changes in 0.9.13
+### Trailing edge: the default changes in 0.9.15
 
 `BladeGeometry(..., trailing_edge="medial")` opts in to [decision
 0030](../../decisions/0030-trailing-edge-treatment.md): each cut carries its trailing-edge
@@ -164,12 +164,12 @@ row of triangles where it ends, the bond as elements of the new surface
 `trailing_edge_bond`, each with its own thickness.
 
 `BladeGeometry(...)` without `trailing_edge=` warns with a `DeprecationWarning` and
-uses `"pinch"`, today's shell graph. In 0.9.13 the default becomes `"medial"`, and
+uses `"pinch"`, today's shell graph. In 0.9.15 the default becomes `"medial"`, and
 golden numbers move with that flip. The pinch folds curved (8-node) trailing-edge
 skin elements on blunt and flatback sections, which `quadratic_shell_mesh` reports
 with a `FoldedElementsWarning`; the medial trailing edge does not.
 
-| Call | To keep today's mesh | The 0.9.13 default now |
+| Call | To keep today's mesh | The 0.9.15 default now |
 |---|---|---|
 | `BladeGeometry(...)`, `BladeGeometry.from_windio(...)`, `BladeGeometry.from_concept(...)` | add `trailing_edge="pinch"` | add `trailing_edge="medial"` |
 
@@ -185,12 +185,12 @@ goes. Pass `version="2.0"` to move now. A blade read from windIO used to be buil
 example 08's `load_windio` with its twist mirrored (BG-071); build it with
 `BladeGeometry.from_windio` instead.
 
-## 0.9.12 to 0.9.13: builder section paths, gone in 0.9.16
+## 0.9.12 to 0.9.13: builder section paths, gone in 0.9.14
 
 Nothing breaks in 0.9.13. Two section paths that re-resolve the builder instead of
 reading the blade field ([decision
 0041](../../decisions/0041-a-section-is-a-probe-of-one-blade-field.md)) warn with a
-`DeprecationWarning` and go in 0.9.16 (plan CR17). Between stations the normal cut
+`DeprecationWarning` and go in 0.9.14 (plan CR17). Between stations the normal cut
 re-resolves the walls from constant-`z` chord fractions, so it drifts from the field
 and the shell mesh; the probe reads the field.
 

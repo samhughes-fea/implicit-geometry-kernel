@@ -384,7 +384,7 @@ class SectionSolidMesh:
         Exact for the node records: on the loop the outer mould line stays and the nodes
         below the layer move in along the outward normal (by their fraction inside it); on
         a web the web's faces move apart about its mid-line. Fill nodes take the harmonic
-        extension. Needs the frames' 2D normals, so it is read from :attr:`normal` at each
+        extension. Needs the frames' 2D normals, so it is read from the ``normal`` field at each
         node's element.
         """
         if len(self.node_run) != self.n_nodes:

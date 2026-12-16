@@ -98,6 +98,10 @@ table in the same change.
 | $\boldsymbol\xi$, $\Pi_z$, $\Pi_n$ | Plane coordinates of a section jet; the constant-$z$ and normal planes | m, – | (R11.8) |
 | $v_n$, $v_t$ | Normal and tangential span rates of a wall point | – | (R11.16) |
 | $\kappa_\nu$ | Wall curvature signed by the laminate normal; metric $1 - n\kappa_\nu$ | 1/m | (R11.14) |
+| $\mathsf{F}$, $\hat{\mathbf{w}}$ | A frame as a rotation (rows are its axes in a global basis, `xyz` for axis frames); the skew matrix of $\mathbf{w}$ | – | [R12](R12_frames_rates.md) |
+| $\boldsymbol\omega$, $\mathbf{v}$ | Screw of a placement: angular velocity and velocity in the global basis, per metre of arc | 1/m, – | (R12.5) |
+| $p$, $h$, $D_h$, $R_h$, $\hat e_h$ | Design parameter; difference step; central difference; Richardson value; error estimate | –, –, –, –, – | [R13](R13_sensitivities.md) |
+| $V_n$, $V_t$ | Normal and tangential parts of a design derivative | m per unit $p$ | (R13.3) |
 
 ## Bibliography
 

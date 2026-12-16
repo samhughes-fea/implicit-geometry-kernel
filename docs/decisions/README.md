@@ -53,4 +53,5 @@ new record that supersedes it; do not edit history.
 | [0045](0045-design-derivatives-of-the-field.md) | design derivatives are derivatives of the one blade field | 2026-12-12 |
 | [0046](0046-ply-angle-reference-field.md) | ply angles are measured from one reference field, the projected axis tangent | 2026-12-12 |
 | [0047](0047-provenance-and-archive.md) | every result carries one provenance record (versions, git, dependencies, tolerances, environment, inputs digest, events), in every file format; results round-trip through one versioned archive | 2026-12-15 |
+| [0048](0048-exact-decisions-accurate-constructions-no-masking.md) | Exact decisions, accurate constructions, no masking: robust predicates for every combinatorial decision, a stated error order for every construction, SDF nodes say exact distance or Lipschitz bound, no epsilon guards or silent repairs | 2026-12-15 |
 | [0049](0049-kernel-ships-the-solid-mesh.md) | the kernel ships a partition-conformal solid mesh beside the shell mesh: the section-plane mesh of a section and the layered blade solid, with keys, frames, node parameters and derivatives; amends 0032 | 2026-12-15 |

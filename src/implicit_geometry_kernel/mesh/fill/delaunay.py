@@ -11,6 +11,7 @@ from typing import Mapping
 import numpy as np
 from numba import njit
 
+from implicit_geometry_kernel.geos.predicates import orientation, segments_cross
 from implicit_geometry_kernel.mesh.fill.polygon import _hex_seeds, _ring_basis, points_in_ring
 
 
@@ -340,20 +341,14 @@ def _boundary_layer_seeds(xy: np.ndarray, h: float, seeds: np.ndarray) -> np.nda
     return np.asarray(kept, float).reshape(-1, 2)
 
 
-def _orient2(pts: np.ndarray, a: int, b: int, c: int) -> float:
-    return float(
-        (pts[b, 0] - pts[a, 0]) * (pts[c, 1] - pts[a, 1])
-        - (pts[b, 1] - pts[a, 1]) * (pts[c, 0] - pts[a, 0])
-    )
+def _orient2(pts: np.ndarray, a: int, b: int, c: int) -> int:
+    """Exact sign of the turn ``a -> b -> c`` (decision 0048)."""
+    return orientation(pts[a], pts[b], pts[c])
 
 
 def _segments_cross(pts: np.ndarray, a: int, b: int, c: int, d: int) -> bool:
-    """Proper intersection of open segments ab and cd."""
-    o1 = _orient2(pts, a, b, c)
-    o2 = _orient2(pts, a, b, d)
-    o3 = _orient2(pts, c, d, a)
-    o4 = _orient2(pts, c, d, b)
-    return o1 * o2 < 0.0 and o3 * o4 < 0.0
+    """Proper intersection of open segments ab and cd (exact)."""
+    return segments_cross(pts[a], pts[b], pts[c], pts[d])
 
 
 def _quad_convex(pts: np.ndarray, a: int, b: int, c: int, d: int) -> bool:
@@ -361,7 +356,7 @@ def _quad_convex(pts: np.ndarray, a: int, b: int, c: int, d: int) -> bool:
     signs = []
     for i in range(4):
         signs.append(_orient2(pts, cycle[i], cycle[(i + 1) % 4], cycle[(i + 2) % 4]))
-    return all(s > 0.0 for s in signs) or all(s < 0.0 for s in signs)
+    return all(s > 0 for s in signs) or all(s < 0 for s in signs)
 
 
 def _recover_boundary(pts: np.ndarray, tris: np.ndarray, n_boundary: int) -> np.ndarray:
@@ -382,7 +377,7 @@ def _recover_boundary(pts: np.ndarray, tris: np.ndarray, n_boundary: int) -> np.
         return edge_tri
 
     def positive(a: int, b: int, c: int) -> tuple[int, int, int]:
-        if _orient2(pts, a, b, c) < 0.0:
+        if _orient2(pts, a, b, c) < 0:
             b, c = c, b
         return a, b, c
 

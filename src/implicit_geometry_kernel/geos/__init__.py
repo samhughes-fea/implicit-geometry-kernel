@@ -1,6 +1,7 @@
 """Kernel GEOS gateway: ctypes ``libgeos_c``, WKB, numpy-backed 2-D types.
 
-Offset and overlay stay GEOS (JTS C++). This package is the swap surface for a
+Offset and overlay stay GEOS (JTS C++). Robust predicates (decision 0048) are in
+:mod:`~implicit_geometry_kernel.geos.predicates`. This package is the swap surface for a
 C++ translation. Set ``GEOS_LIBRARY_PATH`` or install system/conda GEOS.
 """
 
@@ -12,6 +13,7 @@ from implicit_geometry_kernel.geos.geom import (
     Point,
     Polygon,
 )
+from implicit_geometry_kernel.geos.predicates import orientation, segments_cross
 from implicit_geometry_kernel.geos.wkb import dumps, loads
 
 __all__ = [
@@ -23,4 +25,6 @@ __all__ = [
     "dumps",
     "lib",
     "loads",
+    "orientation",
+    "segments_cross",
 ]

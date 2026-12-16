@@ -5,7 +5,7 @@
 
 Kernel GEOS gateway: ctypes `libgeos_c`, WKB, numpy-backed 2-D types.
 
-5 modules, 1,235 lines, 57 public names. ↑ [Module map](../D11_module_map.md)
+5 modules, 1,309 lines, 59 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.geos`
 
@@ -61,16 +61,18 @@ Numpy-backed 2-D geometries. Module, 377 lines, [source](../../../src/implicit_g
 
 ## `implicit_geometry_kernel.geos.lib`
 
-ctypes binding to `libgeos_c`. Module, 379 lines, [source](../../../src/implicit_geometry_kernel/geos/lib.py).
+ctypes binding to `libgeos_c`. Module, 453 lines, [source](../../../src/implicit_geometry_kernel/geos/lib.py).
 
 | Name | Kind | Summary |
 |---|---|---|
 | `geos_version` | function | Version of the `libgeos_c` the kernel loaded, as GEOS reports it. |
 | `library_path` | function | File path of the loaded `libgeos_c` (`""` when the system loader chose it). |
+| `precision_grid` | function | The GEOS precision grid in force, in metres; `0.0` is floating precision. |
+| `set_precision_grid` | function | Set the GEOS precision grid for this process; return the previous one. |
 | `buffer` | function | WKB of the geometry `wkb` offset by `distance` (negative shrinks), with GEOS cap and join styles. |
-| `intersection` | function | WKB of the intersection of two WKB geometries. |
+| `intersection` | function | WKB of the intersection of two WKB geometries (on the precision grid in force). |
 | `distance` | function | Minimum distance between two WKB geometries. |
-| `difference` | function | WKB of `a` minus `b`. |
+| `difference` | function | WKB of `a` minus `b` (on the precision grid in force). |
 | `unary_union` | function | WKB of the union of one WKB geometry or a list of them. |
 | `make_valid` | function | WKB of a valid geometry covering the same points as `wkb` (GEOS `MakeValid`). |
 | `is_valid` | function | Whether the WKB geometry is valid by the OGC rules. |

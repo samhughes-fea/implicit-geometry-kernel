@@ -128,6 +128,26 @@ def _area(geom: Any) -> float:
     return float(getattr(geom, "area", 0.0) or 0.0) if geom is not None else 0.0
 
 
+def constructive_polygons(cut: Any) -> dict[str, Any]:
+    """The cut's constructive polygons (skins, caps, webs, cores) in blade ``(x, y)``, by label.
+
+    The polygons :func:`solid_regions` splits among the partitions; the solid mesher
+    (decision 0049) reads where a cap ends from them. Residual inserts are left out.
+
+    Raises
+    ------
+    ValueError
+        The cut has no section host to build the constructive polygons from.
+    """
+    from implicit_geometry_kernel.section.boundary.cores import emit_constructive_polygons
+
+    host = getattr(cut, "host", None)
+    if host is None:
+        raise ValueError("solid_regions needs a cut with its section host (BladeGeometry.section_at)")
+    return {str(k): _to_blade(cut, v) for k, v in emit_constructive_polygons(host, chord_frame=True).items()
+            if not is_residual_label(str(k))}
+
+
 def solid_regions(cut: Any) -> tuple[SolidRegion, ...]:
     """The cut's exact solid as regions keyed by shell-graph partition.
 
@@ -142,14 +162,8 @@ def solid_regions(cut: Any) -> tuple[SolidRegion, ...]:
     ValueError
         The cut has no section host to build the constructive polygons from.
     """
-    from implicit_geometry_kernel.section.boundary.cores import emit_constructive_polygons
-
-    host = getattr(cut, "host", None)
-    if host is None:
-        raise ValueError("solid_regions needs a cut with its section host (BladeGeometry.section_at)")
+    polys = constructive_polygons(cut)
     graph = cut.shell_graph()
-    polys = {str(k): _to_blade(cut, v) for k, v in emit_constructive_polygons(host, chord_frame=True).items()
-             if not is_residual_label(str(k))}
     runs = {r.name: r for r in (*graph.loop, *graph.webs, *graph.solids, *graph.branches)}
 
     wall = [v for k, v in polys.items() if k.startswith(("skin_", "spar_cap_"))]
@@ -193,4 +207,4 @@ def solid_regions(cut: Any) -> tuple[SolidRegion, ...]:
     return tuple(out)
 
 
-__all__ = ["SolidRegion", "solid_regions"]
+__all__ = ["SolidRegion", "constructive_polygons", "solid_regions"]

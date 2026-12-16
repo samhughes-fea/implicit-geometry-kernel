@@ -649,7 +649,10 @@ keyed by the (hashable) subtree, so a memo can be shared across trees.
 1. **Bounds, not distances.** By (R4.11)–(R4.13) a CSG field is a distance only on
    one side of each operation. Anything that reads $|\phi|$ as a distance (a wall
    thickness, a clearance, a step size) is exact only there; culling by (R4.14) is
-   safe everywhere.
+   safe everywhere. `sdf.distance_record(node)` reports, for any tree, the sides on
+   which it is exact and its Lipschitz constant by these rules (decision 0048); an
+   opaque callable leaf is unknown until its builder declares it with
+   `sdf.declare_distance`.
 2. **Offsets of non-convex shapes.** (R4.15) and (R4.16) are exact on one side only.
    Inside a dilation of a concave shape, or outside an erosion, $\phi - \delta$ is a
    bound.

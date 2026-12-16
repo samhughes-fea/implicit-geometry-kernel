@@ -48,7 +48,7 @@ from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
 from functools import lru_cache
 from pathlib import Path
-from typing import Any, Iterator, Mapping
+from typing import Any, Iterator, Mapping, Sequence
 
 from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES, Tolerances
 
@@ -283,7 +283,7 @@ def collect_provenance(
         created=datetime.now(timezone.utc).replace(microsecond=0).isoformat(),
         inputs_digest=inputs_digest,
         details=_jsonable(dict(details or {})),
-        events=tuple(events) + tuple(events.summary() if isinstance(events, _Sink) else ()),
+        events=_with_summary(events),
     )
 
 
@@ -345,6 +345,11 @@ def read_provenance(source: Any) -> Provenance | None:
 
 EVENTS_PER_RULE = 50
 """A capture keeps at most this many events of one ``(kind, where)``; the rest are counted."""
+
+
+def _with_summary(events: Sequence[ProvenanceEvent]) -> tuple[ProvenanceEvent, ...]:
+    """The captured events followed by the summary of those left out (see :data:`EVENTS_PER_RULE`)."""
+    return tuple(events) + tuple(events.summary() if isinstance(events, _Sink) else ())
 
 
 class _Sink(list):

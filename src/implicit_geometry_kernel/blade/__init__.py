@@ -25,14 +25,7 @@ from implicit_geometry_kernel.blade.trailing_edge import (
     trailing_edge_measures,
     trailing_edge_measures_of_surfaces,
 )
-from implicit_geometry_kernel.blade.loft import (
-    BladeGeometry,
-    SectionSample,
-    SpanTable,
-    Thickness,
-    refine_section_samples,
-    section_at,
-)
+from implicit_geometry_kernel.blade.loft import BladeGeometry, SectionSample, SpanTable, Thickness, section_at
 from implicit_geometry_kernel.blade.shell_graph import (
     MidSegment,
     MidSurface,
@@ -42,7 +35,6 @@ from implicit_geometry_kernel.blade.shell_graph import (
     TopologyDiff,
     TopologyEvent,
     partition_edge_curve,
-    shared_loft_names,
     shell_graph,
     shell_strips_from_graph,
     topology_diff,
@@ -93,9 +85,6 @@ from implicit_geometry_kernel.blade.topology import (
     WallBranch,
     WallRegionGraph,
     WebMember,
-    rib_cell_polygons_from_samples,
-    place_station_keys,
-    sample_region_polylines,
     signatures_compatible,
     wall_meta_from_cut,
 )
@@ -120,16 +109,7 @@ from implicit_geometry_kernel.blade.windio_blade import (
     read_windio_outer_shape,
     windio_import_report,
 )
-from implicit_geometry_kernel.blade.windio import (
-    cap_chord_windows_from_windio_structure,
-    cap_window_table_from_windio_structure,
-    nd_arc_to_chord_frac,
-    transverse_members_from_windio,
-    web_position_table_from_windio_structure,
-    web_positions_fn_from_windio_structure,
-    web_positions_from_windio_structure,
-    web_span_windows_from_windio_structure,
-)
+from implicit_geometry_kernel.blade.windio import transverse_members_from_windio
 from implicit_geometry_kernel.blade.parameters import (
     available_parameters,
     blade_family,
@@ -259,11 +239,7 @@ __all__ = [
     "TopologyDiff",
     "TopologyEvent",
     "partition_edge_curve",
-    "place_station_keys",
-    "refine_section_samples",
     "SectionSample",
-    "rib_cell_polygons_from_samples",
-    "sample_region_polylines",
     "geometric_integrals",
     "OmlArea",
     "chord_point",
@@ -279,26 +255,30 @@ __all__ = [
     "trailing_edge_measures_of_surfaces",
     "oml_area",
     "section_at",
-    "shared_loft_names",
     "signatures_compatible",
     "shell_graph",
     "shell_strips_from_graph",
     "topology_diff",
     "topology_events",
     "topology_signature",
-    "cap_chord_windows_from_windio_structure",
-    "cap_window_table_from_windio_structure",
-    "nd_arc_to_chord_frac",
     "transverse_members_from_windio",
     "wall_meta_from_cut",
-    "web_position_table_from_windio_structure",
-    "web_positions_fn_from_windio_structure",
-    "web_positions_from_windio_structure",
-    "web_span_windows_from_windio_structure",
 ]
 
 __deprecated__ = {
     # old public name: (where it lives now, what to use instead); warns until 0.9.16
+    "cap_chord_windows_from_windio_structure": ("implicit_geometry_kernel.blade.windio:cap_chord_windows_from_windio_structure", "BladeGeometry.from_windio"),
+    "cap_window_table_from_windio_structure": ("implicit_geometry_kernel.blade.windio:cap_window_table_from_windio_structure", "BladeGeometry.from_windio"),
+    "nd_arc_to_chord_frac": ("implicit_geometry_kernel.blade.windio_nd:nd_arc_to_chord_frac", "BladeGeometry.from_windio"),
+    "place_station_keys": ("implicit_geometry_kernel.blade.topology.map:place_station_keys", "nothing public (an internal helper)"),
+    "refine_section_samples": ("implicit_geometry_kernel.blade.loft.section_callable:refine_section_samples", "nothing public (an internal helper)"),
+    "rib_cell_polygons_from_samples": ("implicit_geometry_kernel.blade.topology.ribs:rib_cell_polygons_from_samples", "nothing public (an internal helper)"),
+    "sample_region_polylines": ("implicit_geometry_kernel.blade.topology.map:sample_region_polylines", "nothing public (an internal helper)"),
+    "shared_loft_names": ("implicit_geometry_kernel.blade.shell_graph:shared_loft_names", "nothing public (an internal helper)"),
+    "web_position_table_from_windio_structure": ("implicit_geometry_kernel.blade.windio_nd:web_position_table_from_windio_structure", "BladeGeometry.from_windio"),
+    "web_positions_fn_from_windio_structure": ("implicit_geometry_kernel.blade.windio_nd:web_positions_fn_from_windio_structure", "BladeGeometry.from_windio"),
+    "web_positions_from_windio_structure": ("implicit_geometry_kernel.blade.windio_nd:web_positions_from_windio_structure", "BladeGeometry.from_windio"),
+    "web_span_windows_from_windio_structure": ("implicit_geometry_kernel.blade.windio:web_span_windows_from_windio_structure", "BladeGeometry.from_windio"),
     "KINDS": ("implicit_geometry_kernel.blade.patch:CURVATURE_KINDS", "blade.CURVATURE_KINDS"),
     "FOOT_KINDS": ("implicit_geometry_kernel.blade.foot_bands:FOOT_BAND_KINDS", "blade.FOOT_BAND_KINDS"),
     "windio_layer_extents": (

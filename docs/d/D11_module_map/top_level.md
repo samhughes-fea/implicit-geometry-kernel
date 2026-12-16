@@ -5,11 +5,11 @@
 
 implicit_geometry_kernel — geometry of blade and wing cross-sections.
 
-6 modules, 1,177 lines, 48 public names. ↑ [Module map](../D11_module_map.md)
+6 modules, 1,180 lines, 48 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel`
 
-implicit_geometry_kernel — geometry of blade and wing cross-sections. Package, 112 lines, [source](../../../src/implicit_geometry_kernel/__init__.py).
+implicit_geometry_kernel — geometry of blade and wing cross-sections. Package, 115 lines, [source](../../../src/implicit_geometry_kernel/__init__.py).
 
 ## `implicit_geometry_kernel._deprecation`
 

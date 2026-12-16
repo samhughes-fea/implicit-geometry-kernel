@@ -3,16 +3,10 @@
 import numpy as np
 import pytest
 
-from implicit_geometry_kernel import (
-    Airfoil,
-    BladeGeometry,
-    Station,
-    Stringer,
-    SYSTEM_TYPE_LAYOUT_KEYS,
-    TransverseMember,
-    wall_meta_from_cut,
-)
-from implicit_geometry_kernel.blade import partition_edge_curve, shared_loft_names, topology_diff
+from implicit_geometry_kernel import Airfoil, BladeGeometry, Station, Stringer, SYSTEM_TYPE_LAYOUT_KEYS, TransverseMember
+from implicit_geometry_kernel.blade import wall_meta_from_cut
+from implicit_geometry_kernel.blade import partition_edge_curve, topology_diff
+from implicit_geometry_kernel.blade.shell_graph import shared_loft_names
 from implicit_geometry_kernel.blade.shell_graph import ShellGraph, ShellRun
 from implicit_geometry_kernel.contract import InfeasibleSectionGeometry
 

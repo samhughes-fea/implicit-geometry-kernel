@@ -46,10 +46,7 @@ from implicit_geometry_kernel.mesh.shell.tolerance import (
     NodePositionCovariance, NodePositionJacobian, node_position_covariance, node_position_jacobian,
 )
 from implicit_geometry_kernel.mesh.solid import SectionSolidMesh, section_solid_mesh
-from implicit_geometry_kernel.mesh.tables import (
-    mesh_failures, off_root_open_edges, trailing_face_failures, transition_band_failures,
-    write_mesh_tables,
-)
+from implicit_geometry_kernel.mesh.tables import write_mesh_tables
 
 __all__ = [
     # public doors for deep imports downstream packages used (plan AF2)
@@ -60,15 +57,17 @@ __all__ = [
     "MeshCheck", "MeshRecipe", "MeshRunQuality", "MeshSection", "MeshSegment", "probe_mesh", "QuadraticShellMesh", "ShellMesh",
     "LayerAssignment", "SubPartitionAssignment", "apply_layer_extents", "assign_layer_extents",
     "assign_sub_partitions",
-    "diff_study_folders", "layer_intervals", "mesh_check", "node_parameters", "NodeRecords", "node_records", "mesh_failures", "mesh_quality", "mesh_stations",
-    "off_root_open_edges", "polygon_mesh_ring", "SectionSolidMesh", "section_solid_mesh", "quadratic_shell_mesh", "run_mesh_health", "shell_mesh",
-    "trailing_face_failures", "transition_band_failures", "write_mesh_tables", "write_mid_surfaces", "write_vtk", "write_vtu",
+    "diff_study_folders", "layer_intervals", "mesh_check", "node_parameters", "NodeRecords", "node_records", "mesh_quality", "mesh_stations", "polygon_mesh_ring", "SectionSolidMesh", "section_solid_mesh", "quadratic_shell_mesh", "run_mesh_health", "shell_mesh", "write_mesh_tables", "write_mid_surfaces", "write_vtk", "write_vtu",
     "morph_mesh", "node_jacobian", "NodePositionCovariance", "NodePositionJacobian", "node_position_covariance",
     "node_position_jacobian",
 ]
 
 __deprecated__ = {
     # old public name: (where it lives now, what to use instead); warns until 0.9.16
+    "mesh_failures": ("implicit_geometry_kernel.mesh.tables.checks:mesh_failures", "write_mesh_tables"),
+    "off_root_open_edges": ("implicit_geometry_kernel.mesh.tables.dump:off_root_open_edges", "write_mesh_tables"),
+    "trailing_face_failures": ("implicit_geometry_kernel.mesh.tables.checks:trailing_face_failures", "write_mesh_tables"),
+    "transition_band_failures": ("implicit_geometry_kernel.mesh.tables.checks:transition_band_failures", "write_mesh_tables"),
     "probe": ("implicit_geometry_kernel.mesh.section_probe:probe_mesh", "mesh.probe_mesh (blade.probe is the blade field's probe)"),
 }
 __getattr__ = deprecated_exports(__name__, __deprecated__, removed_in="0.9.16")

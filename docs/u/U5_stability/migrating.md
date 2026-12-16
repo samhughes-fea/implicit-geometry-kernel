@@ -186,6 +186,51 @@ raises a `ValueError`. Code that read `doc["outer_shape_bem"]` reads
 example 08's `load_windio` with its twist mirrored (BG-071); build it with
 `BladeGeometry.from_windio` instead.
 
+## 0.9.14 to 0.9.15: helpers leaving the public API, gone in 0.9.16
+
+The shrink of the public API review (plan AF4): names in the internal tier of
+`tiers.toml` left `__all__`. Each still imports in 0.9.15 with a
+`DeprecationWarning` and leaves the public API in 0.9.16; the module it lives
+in is internal and can change in any release.
+
+| Left the public API | Use instead |
+|---|---|
+| `implicit_geometry_kernel.FeatureTable` | `sdf.FeatureTable` |
+| `implicit_geometry_kernel.FieldSample` | `sdf.FieldSample` |
+| `implicit_geometry_kernel.GeometrySolver` | `sdf.GeometrySolver` |
+| `implicit_geometry_kernel.LoftedPolygonSDF` | `sdf.LoftedPolygonSDF` |
+| `implicit_geometry_kernel.NO_FEATURE` | `sdf.NO_FEATURE` |
+| `implicit_geometry_kernel.PriorityUnionNode` | `sdf.PriorityUnionNode` |
+| `implicit_geometry_kernel.TagNode` | `sdf.TagNode` |
+| `implicit_geometry_kernel.wall_meta_from_cut` | `blade.wall_meta_from_cut` |
+| `blade.cap_chord_windows_from_windio_structure` | `BladeGeometry.from_windio` |
+| `blade.cap_window_table_from_windio_structure` | `BladeGeometry.from_windio` |
+| `blade.nd_arc_to_chord_frac` | `BladeGeometry.from_windio` |
+| `blade.place_station_keys` | nothing public (an internal helper) |
+| `blade.refine_section_samples` | nothing public (an internal helper) |
+| `blade.rib_cell_polygons_from_samples` | nothing public (an internal helper) |
+| `blade.sample_region_polylines` | nothing public (an internal helper) |
+| `blade.shared_loft_names` | nothing public (an internal helper) |
+| `blade.web_position_table_from_windio_structure` | `BladeGeometry.from_windio` |
+| `blade.web_positions_fn_from_windio_structure` | `BladeGeometry.from_windio` |
+| `blade.web_positions_from_windio_structure` | `BladeGeometry.from_windio` |
+| `blade.web_span_windows_from_windio_structure` | `BladeGeometry.from_windio` |
+| `integration.build_root_quadtree` | `QuadtreeSpec with section_properties_S` |
+| `integration.build_square_root_forest` | `QuadtreeSpec with section_properties_S` |
+| `integration.contour_from_quadtree_marching_squares` | `QuadtreeSpec with section_properties_S` |
+| `integration.summarize_quadtree` | `QuadtreeSpec with section_properties_S` |
+| `mesh.mesh_failures` | `write_mesh_tables` |
+| `mesh.off_root_open_edges` | `write_mesh_tables` |
+| `mesh.trailing_face_failures` | `write_mesh_tables` |
+| `mesh.transition_band_failures` | `write_mesh_tables` |
+| `plotting.LOOP_STYLES` | `plot_section_with_cell_wall_loops` |
+| `plotting.draw_cell_wall_loops_dashed` | `plot_section_with_cell_wall_loops` |
+| `plotting.draw_cell_wall_loops_filled` | `plot_section_with_cell_wall_loops` |
+| `plotting.draw_component_midlines` | `plot_section_with_cell_wall_loops` |
+| `sdf.compile_expr` | `Expr with union_expr` |
+| `sdf.flapwise_aligned_web_angle` | nothing public (an internal helper) |
+| `sdf.intersect_expr` | `Expr with union_expr` |
+
 ## 0.9.14 to 0.9.15: renamed public names, old names gone in 0.9.16
 
 The renames of the public API review (plan AF3). Each old name still works in

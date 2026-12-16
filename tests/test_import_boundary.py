@@ -73,7 +73,7 @@ def test_sdf_stands_alone():
         for module in _imports(path):
             if module.startswith("implicit_geometry_kernel."):
                 top = module.split(".")[1]
-                assert top in {"sdf", "profiling", "tolerance", "_env"}, (rel, module)
+                assert top in {"sdf", "profiling", "tolerance", "_env", "_deprecation"}, (rel, module)
 
 
 @pytest.mark.parametrize("rel", [

@@ -244,9 +244,6 @@ towards the normal, decision 0029; `orient="mesh"` takes each element's own norm
 | `MeshSegment.thickness`, `eccentricity`, `layers`, `layer_thicknesses` | m | The element's shell data |
 | `MeshSegment.interpolate(nodal)` | | A nodal field at the two ends |
 
-`mesh.probe` may be renamed by the API freeze (review section D); the record types
-stay.
-
 ---
 
 ## Provenance record

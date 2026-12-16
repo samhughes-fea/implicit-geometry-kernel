@@ -5,7 +5,7 @@
 
 The blade's conforming shell mesh, with its checks, fills and writers.
 
-42 modules, 11,107 lines, 191 public names. ↑ [Module map](../D11_module_map.md)
+42 modules, 11,181 lines, 192 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.mesh`
 
@@ -198,7 +198,7 @@ Conforming blade shell mesh (quads on skin/webs, triangles on ribs/tip). Package
 
 ## `implicit_geometry_kernel.mesh.shell.fields`
 
-Per-element (t, z) coordinates, thickness fields and per-node thickness on a shell mesh. Module, 1,019 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/fields.py).
+Per-element (t, z) coordinates, thickness fields and per-node thickness on a shell mesh. Module, 1,093 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/fields.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -211,6 +211,7 @@ Per-element (t, z) coordinates, thickness fields and per-node thickness on a she
 | `element_curvature` | function | Principal curvatures, directions and kind at each element centroid (decisions 0017, 0029). |
 | `TensorSamples` | class | `SurfaceTensors` sampled on a shell mesh. |
 | `surface_tensors` | function | Fundamental forms, shape operator, H, K and area element on one partition (decision 0017). |
+| `geometric_error` | function | Each element's distance from the mid-surface it replaces: estimated (R9.23) or measured (R9.24). |
 | `area_report` | function | True surface area of each skin, web and stringer partition against its mesh area. |
 | `SubPartitionAssignment` | class | Per-element properties after applying sub-partitions (decision 0016). |
 | `assign_sub_partitions` | function | Apply `SubPartition` bands to a shell mesh. |

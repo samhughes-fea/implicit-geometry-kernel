@@ -359,6 +359,13 @@ class _Sink(list):
         super().__init__()
         self.per_rule: dict[tuple[str, str], int] = {}
 
+    def __eq__(self, other: object) -> bool:
+        if isinstance(other, _Sink) and self.per_rule != other.per_rule:
+            return False
+        return list.__eq__(self, other)
+
+    __hash__ = None  # type: ignore[assignment]
+
     def add(self, event: ProvenanceEvent) -> None:
         key = (event.kind, event.where)
         n = self.per_rule.get(key, 0) + 1

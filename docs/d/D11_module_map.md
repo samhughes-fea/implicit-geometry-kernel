@@ -20,8 +20,8 @@ Every module in `src/implicit_geometry_kernel`, one page per package, with its p
 | [`sdf`](D11_module_map/sdf.md) | 22 | 3,466 | 184 | Generic 2-D signed distance field (SDF) and constructive solid geometry (CSG) toolbox. |
 | [`section`](D11_module_map/section.md) | 79 | 14,223 | 368 | One structural cross-section built from an aerofoil, a layout and wall gauges. |
 | [`structure`](D11_module_map/structure.md) | 7 | 1,562 | 76 | Members of a thin-walled structure and how they combine (geometry only). |
-| [top level](D11_module_map/top_level.md) | 5 | 1,124 | 45 | The package root, deprecation helpers, profiling and tolerances. |
-| **Total** | **274** | **58,670** | **1544** | |
+| [top level](D11_module_map/top_level.md) | 5 | 1,131 | 45 | The package root, deprecation helpers, profiling and tolerances. |
+| **Total** | **274** | **58,677** | **1544** | |
 
 ## Package dependencies
 

@@ -138,6 +138,31 @@ def test_rows_per_layer_and_walls_only():
     assert sum(two.region_areas().values()) == pytest.approx(area, rel=1e-6)
     assert "core" not in set(walls.region_kind)
     assert all(np.all(m.min_jacobians() > 0.0) for m in (two, walls))
+    # each element records its row within its layer (decision 0050 rule 3)
+    # (a web's rows are split further where a loop station's line crosses it)
+    core = np.asarray([k == "core" for k in two.region_kind])
+    loop = np.asarray([k not in ("core", "web") for k in two.region_kind])
+    assert set(two.row[loop]) == {0, 1}
+    assert set(two.row[core]) == {-1}
+    assert np.all(two.row[~core] >= 0)
+    for name in {r for r, k in zip(two.region, two.region_kind) if k not in ("core", "web")}:
+        rows = two.row[np.asarray(two.region) == name]
+        assert np.sum(rows == 0) == np.sum(rows == 1), name
+
+
+def test_the_mesh_carries_its_provenance():
+    """Decision 0050 rules 8 and 11: the geometry digest of the section's shell graph,
+    the options, and a clamp event (with its margin) for each cap face moved onto a run end."""
+    cut = _cut("1C-F-PA-0R", "medial")
+    mesh = section_solid_mesh(cut, element_size=H, order=2)
+    record = mesh.provenance()
+    assert record["product"] == "section_solid_mesh"
+    assert len(record["inputs_digest"]) == 64
+    assert record["inputs_digest"] == section_solid_mesh(cut, element_size=2 * H).provenance()["inputs_digest"]
+    assert record["element_size"] == H and record["n_elements"] == mesh.n_elements
+    clamps = [e for e in record["events"] if e["kind"] == "clamp"]
+    assert clamps
+    assert all(0.0 < e["data"]["moved_m"] and e["data"]["margin_m"] >= 0.0 for e in clamps)
 
 
 def test_bad_options_are_refused():

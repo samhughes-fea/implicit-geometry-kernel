@@ -39,7 +39,7 @@ provisional (U5) until the first consumers have switched.
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 import numpy as np
@@ -48,6 +48,7 @@ from implicit_geometry_kernel.blade.patch import _spline_second
 from implicit_geometry_kernel.blade.skeleton import run_t
 
 from implicit_geometry_kernel.geos.predicates import orientation
+from implicit_geometry_kernel.provenance import emit_event
 from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES as _TOL
 
 # Tolerances (the kernel's tolerance model, ``tolerance.py``). Lengths along and through
@@ -59,6 +60,11 @@ _COINCIDENT = _TOL.coincident
 _SOLVE = _TOL.solve
 # Round-off guards: sums of a few metre-scale numbers, sums of layer thicknesses, and
 # the floor under a divisor.
+#: A cap's end face within this fraction of the wall gauge of a run end is that run
+#: end's column: the constructive polygons are chord polylines, so a cap that ends on
+#: a partition boundary lands a few percent of the gauge from it. Each move is a
+#: provenance event with its margin (decision 0050 rule 8).
+_FACE_SNAP = 0.05
 _SUM_ROUNDOFF = 4096.0 * float(np.finfo(float).eps)
 _ROUNDOFF = 8.0 * float(np.finfo(float).eps)
 _TINY = float(np.finfo(float).tiny)
@@ -110,6 +116,11 @@ class SectionSolidMesh:
         loop; the web's left normal on a web). NaN in a fill region.
     node_host:
         Per node, ``"loop"``, a web's name, or the fill region's name.
+    row:
+        Per element, its row within its layer (or sub-layer), from the outer mould line
+        inward on the loop and from the web's left face on a web; -1 in a fill region.
+    build:
+        The build's provenance record (see :meth:`provenance_record`).
     node_a, node_n:
         ``(N,)`` each node's arc coordinate and offset through the wall: on the loop the
         shared mid-line coordinate ``a`` (``ShellGraph.arc_intervals``) and ``n`` from
@@ -133,6 +144,28 @@ class SectionSolidMesh:
     node_host: tuple[str, ...]
     node_a: np.ndarray
     node_n: np.ndarray
+    row: np.ndarray = field(default_factory=lambda: np.zeros(0, int))
+    build: Any = None
+
+    def provenance_record(self) -> Any:
+        """The :class:`~implicit_geometry_kernel.provenance.Provenance` of this mesh (decision 0047).
+
+        :func:`section_solid_mesh` makes it while it builds the mesh, with the events of
+        the build (a clamp the mesher applied) and the digest of the section's shell
+        graph as its inputs digest. A mesh made another way gets one on first call.
+        """
+        if self.build is None:
+            from implicit_geometry_kernel.provenance import collect_provenance
+
+            object.__setattr__(self, "build", collect_provenance("section_solid_mesh"))
+        return self.build.with_details(order=self.order, plane=self.plane, n_nodes=self.n_nodes,
+                                       n_elements=self.n_elements)
+
+    def provenance(self) -> dict:
+        """:meth:`provenance_record` as a plain dict, its details merged in."""
+        out = self.provenance_record().to_dict()
+        out.update(out["details"])
+        return out
 
     @property
     def n_nodes(self) -> int:
@@ -598,10 +631,31 @@ def section_solid_mesh(
         raise ValueError(f"regions must be 'all' or 'walls', got {regions!r}")
     cut = getattr(source, "cut", source)
     jet = source if cut is not source else None
-    mesh = _Mesher(cut, element_size, int(rows_per_layer), int(order), split, regions).build()
+    from dataclasses import replace
+
+    from implicit_geometry_kernel.blade.digest import geometry_digest
+    from implicit_geometry_kernel.provenance import capture_events, collect_provenance
+
+    with capture_events() as events:
+        mesh = _Mesher(cut, element_size, int(rows_per_layer), int(order), split, regions).build()
+    record = collect_provenance(
+        "section_solid_mesh", inputs_digest=geometry_digest(_OneCut(cut), [float(cut.z)]), events=events,
+        details={"element_size": element_size, "rows_per_layer": int(rows_per_layer), "split": dict(split or {}),
+                 "regions": regions})
+    mesh = replace(mesh, build=record)
     if jet is not None and getattr(jet, "plane", "z") != "z":
         mesh = _to_plane(mesh, jet)
     return mesh
+
+
+class _OneCut:
+    """A cut as a one-station blade for ``blade.digest.geometry_digest``."""
+
+    def __init__(self, cut: Any) -> None:
+        self._cut = cut
+
+    def section_at(self, z: float) -> Any:
+        return self._cut
 
 
 def _to_plane(mesh: SectionSolidMesh, jet: Any) -> SectionSolidMesh:
@@ -615,7 +669,7 @@ def _to_plane(mesh: SectionSolidMesh, jet: Any) -> SectionSolidMesh:
 
     return SectionSolidMesh(mesh.z, "normal", mesh.order, nodes, mesh.elements, mesh.kinds, mesh.region,
                             mesh.region_kind, mesh.layer, mesh.stack_position, mesh.sublayer, vec(mesh.tangent),
-                            vec(mesh.normal), mesh.node_host, mesh.node_a, mesh.node_n)
+                            vec(mesh.normal), mesh.node_host, mesh.node_a, mesh.node_n, mesh.row, mesh.build)
 
 
 class _Mesher:
@@ -677,6 +731,7 @@ class _Mesher:
         self.el_layer: list[str] = []
         self.el_pos: list[int] = []
         self.el_sub: list[int] = []
+        self.el_row: list[int] = []
         self.el_t: list[np.ndarray] = []
         self.el_n: list[np.ndarray] = []
 
@@ -754,9 +809,13 @@ class _Mesher:
                         # a face on a run end is that run end's column: the polygons are chord
                         # polylines, so a cap ending on a partition boundary lands a fraction of
                         # the wall thickness from it
-                        snap = max(_MERGE * self.h, 0.05 * float(loop.gauge_at(a_o)))
+                        snap = max(_MERGE * self.h, _FACE_SNAP * float(loop.gauge_at(a_o)))
                         for b in loop.a0:
-                            if abs((b - a_o + 0.5 * L) % L - 0.5 * L) <= snap:
+                            moved = abs((b - a_o + 0.5 * L) % L - 0.5 * L)
+                            if 0.0 < moved <= snap:
+                                emit_event("clamp", "mesh.solid.section", "cap end face moved onto the run end",
+                                           layer=label, a_face=float(a_o), a_run_end=float(b), moved_m=float(moved),
+                                           margin_m=float(snap - moved))
                                 a_o = float(b)
                         face = _Face(a_o, 0.5 * loop.gauge_at(a_o) - n_o, outer, inner, float(loop.locate(inner)[0]))
                         self._faces.append(face)
@@ -817,7 +876,7 @@ class _Mesher:
         return self.node_key[key]
 
     def add(self, corners: list[int], mids: list[Any], region: str, rkind: str, layer: _Layer | None,
-            t: np.ndarray, n: np.ndarray) -> None:
+            t: np.ndarray, n: np.ndarray, row: int = -1) -> None:
         """Add one element; ``mids[i]`` makes the mid-side node of edge ``i`` (``callable() -> (p, host, a, n)``).
 
         Repeated corners collapse a quadrilateral to a triangle.
@@ -854,6 +913,7 @@ class _Mesher:
         self.el_layer.append(layer.key if layer is not None else region)
         self.el_pos.append(layer.position if layer is not None else -1)
         self.el_sub.append(layer.sublayer if layer is not None else 0)
+        self.el_row.append(int(row))
         self.el_t.append(np.asarray(t, float))
         self.el_n.append(np.asarray(n, float))
 
@@ -962,7 +1022,7 @@ class _Mesher:
                     layer = _Layer(layer.key, layer.thickness,
                                    list(bond.layers).index(layer.key) if layer.key in bond.layers else -1,
                                    layer.sublayer)
-                self.add(c, mids, region, rkind, layer, T[0], nrm)
+                self.add(c, mids, region, rkind, layer, T[0], nrm, row % self.rows)
         self._mesh_webs(webs, loop_node, col_depths)
         if self.fill:
             self._fill_cells()
@@ -1332,7 +1392,9 @@ class _Mesher:
             for j in range(len(us) - 1):
                 for kk in range(len(lines) - 1):
                     c = [web_node(kk, j), web_node(kk + 1, j), web_node(kk + 1, j + 1), web_node(kk, j + 1)]
-                    self.add(c, [None] * 4, run.name, run.kind, w["layers"][kk], e, m)
+                    lay_k = w["layers"][kk]
+                    self.add(c, [None] * 4, run.name, run.kind, lay_k, e, m,
+                             sum(1 for q in range(kk) if w["layers"][q] is lay_k))
 
     # --------------------------------------------------------------- cells
     def _fill_cells(self) -> None:
@@ -1414,4 +1476,4 @@ class _Mesher:
             tuple(np.asarray(e, int) for e in self.el), tuple(self.el_kind), tuple(self.el_region),
             tuple(self.el_rkind), tuple(self.el_layer), np.asarray(self.el_pos, int), np.asarray(self.el_sub, int),
             np.asarray(self.el_t, float).reshape(-1, 2), np.asarray(self.el_n, float).reshape(-1, 2),
-            tuple(self.host), np.asarray(self.na, float), np.asarray(self.nn, float))
+            tuple(self.host), np.asarray(self.na, float), np.asarray(self.nn, float), np.asarray(self.el_row, int))

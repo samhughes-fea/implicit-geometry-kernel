@@ -16,6 +16,7 @@ from __future__ import annotations
 import hashlib
 from typing import Iterable
 
+from implicit_geometry_kernel.blade.loft.parallel_cuts import shell_graph_at
 import numpy as np
 
 
@@ -50,7 +51,7 @@ def geometry_digest(geo, zs: Iterable[float]) -> str:
     tip = getattr(geo, "tip_closure", None)
     for z in (float(v) for v in zs):
         floats([z])
-        graph = geo.section_at(z).shell_graph()
+        graph = shell_graph_at(geo, z)
         for group, runs in (("loop", graph.loop), ("web", graph.webs), ("branch", getattr(graph, "branches", ()))):
             for run in runs:
                 text(group, run.name, tuple(getattr(run, "layers", ())))

@@ -11,6 +11,63 @@ SpanTable = Union[Callable, Sequence]
 _FORK_TWIST_SIGN = -1.0
 
 
+class _Constant:
+    """``f(z) = value`` for every ``z``; a module-level class so a blade pickles."""
+
+    __slots__ = ("value",)
+
+    def __init__(self, value) -> None:
+        self.value = value
+
+    def __call__(self, z):
+        return self.value
+
+
+class _LawLookup:
+    """``f(z)`` through one span law (``float(law.at(z))``), picklable."""
+
+    def __init__(self, law) -> None:
+        self.span_laws = (law,)
+
+    def __call__(self, zz):
+        return float(self.span_laws[0].at(float(zz)))
+
+
+class _LawsLookup:
+    """``f(z)`` as a tuple, one span law per column, picklable."""
+
+    def __init__(self, laws) -> None:
+        self.span_laws = tuple(laws)
+
+    def __call__(self, zz):
+        return tuple(float(law.at(float(zz))) for law in self.span_laws)
+
+
+class _TableLookup:
+    """Linear ``np.interp`` through a ``(z, values)`` table, picklable."""
+
+    def __init__(self, z, v, span_laws) -> None:
+        self.z = z
+        self.v = v
+        self.span_laws = span_laws
+
+    def __call__(self, zz: float) -> float:
+        return float(np.interp(zz, self.z, self.v))
+
+
+class _TableLookupVec:
+    """Linear ``np.interp`` of each column of a ``(z, values)`` table, as a tuple, picklable."""
+
+    def __init__(self, z, v, cols: int, span_laws) -> None:
+        self.z = z
+        self.v = v
+        self.cols = cols
+        self.span_laws = span_laws
+
+    def __call__(self, zz: float):
+        return tuple(float(np.interp(zz, self.z, self.v[:, i])) for i in range(self.cols))
+
+
 def _gauge_law(value, name: str) -> Callable:
     """A thickness, a ``(suction, pressure)`` or per-web sequence, or a callable of z."""
     if callable(value):
@@ -19,13 +76,13 @@ def _gauge_law(value, name: str) -> Callable:
         v = float(value)
         if v < 0.0:
             raise ValueError(f"{name} must be >= 0")
-        return lambda z, _v=v: _v
+        return _Constant(v)
     vals = tuple(float(v) for v in value)
     if any(v < 0.0 for v in vals):
         raise ValueError(f"{name} must be >= 0")
     if not vals:
         raise ValueError(f"{name} is empty")
-    return lambda z, _w=vals: _w
+    return _Constant(vals)
 
 
 def _as_function(value: Thickness, name: str) -> Callable[[float], float]:
@@ -34,7 +91,7 @@ def _as_function(value: Thickness, name: str) -> Callable[[float], float]:
     v = float(value)
     if v < 0.0:
         raise ValueError(f"{name} must be >= 0")
-    return lambda z: v
+    return _Constant(v)
 
 
 def _as_pitch_axis(value: Union[float, SpanTable], interp=None):
@@ -45,7 +102,7 @@ def _as_pitch_axis(value: Union[float, SpanTable], interp=None):
         f = float(value)
         if not 0.0 < f < 1.0:
             raise ValueError("pitch_axis must be a chord fraction in (0, 1)")
-        return lambda z, _f=f: _f
+        return _Constant(f)
     table = _as_span_table(value, "pitch_axis", interp=interp)
     if table is None:
         raise TypeError("pitch_axis is required (a chord fraction or span table)")
@@ -77,31 +134,17 @@ def _as_span_table(value: Optional[SpanTable], name: str, *, cols: int = 1, inte
     if interp is not None:
         if cols == 1:
             law = interp(z, np.asarray(v, float).reshape(z.size), name)
-            fn = lambda zz, _law=law: float(_law.at(float(zz)))  # noqa: E731
-            fn.span_laws = (law,)  # type: ignore[attr-defined]
-            return fn
+            return _LawLookup(law)
         if v.ndim != 2 or v.shape[1] != cols:
             raise ValueError(f"{name} values must have shape (n, {cols})")
         laws = tuple(interp(z, v[:, i], f"{name}[{i}]") for i in range(cols))
-        fn_vec = lambda zz, _laws=laws: tuple(float(law.at(float(zz))) for law in _laws)  # noqa: E731
-        fn_vec.span_laws = laws  # type: ignore[attr-defined]
-        return fn_vec
+        return _LawsLookup(laws)
     if cols == 1:
         v = np.asarray(v, float).reshape(z.size)
-
-        def lookup(zz: float) -> float:
-            return float(np.interp(zz, z, v))
-
-        lookup.span_laws = (TableLaw(z.tolist(), v.tolist()),)  # type: ignore[attr-defined]
-        return lookup
+        return _TableLookup(z, v, (TableLaw(z.tolist(), v.tolist()),))
     if v.ndim != 2 or v.shape[1] != cols:
         raise ValueError(f"{name} values must have shape (n, {cols})")
-
-    def lookup_vec(zz: float):
-        return tuple(float(np.interp(zz, z, v[:, i])) for i in range(cols))
-
-    lookup_vec.span_laws = tuple(TableLaw(z.tolist(), v[:, i].tolist()) for i in range(cols))  # type: ignore[attr-defined]
-    return lookup_vec
+    return _TableLookupVec(z, v, cols, tuple(TableLaw(z.tolist(), v[:, i].tolist()) for i in range(cols)))
 
 
 def _smoothstep(w: float) -> float:
@@ -377,7 +420,7 @@ def _metres_law(value, name: str, *, pairs: bool = False):
     ):
         value = (value,)
     frozen = _metre_rows(value, name)
-    return lambda z, _w=frozen: _w
+    return _Constant(frozen)
 
 
 def _is_frac_sequence(value) -> bool:

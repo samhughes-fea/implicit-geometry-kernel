@@ -46,8 +46,21 @@ Times on one core of the CI runner class of machine, from the V studies:
 | Shell mesh, partition mesher | 6 m blade, $h$ = 0.08 / 0.03 m (4 000 / 25 000 elements) | 12 s / 30 s | [V3](../v/V3_mesh_convergence.md) |
 | Load a windIO published blade | 60 m to 138 m, 8 to 16 aerofoil stations | 25 to 45 s, with 100 cuts | [V5](../v/V5_published_blades.md) |
 
-- The first call in a process compiles the signed-distance kernels with Numba; it
-  adds a few seconds once.
+- The first call compiles the Numba kernels (the polygon signed distance, under
+  a second; the Delaunay fill, about 5 s, used only when SciPy is not installed)
+  and caches them on disk (`cache=True` on every kernel). Later processes load
+  them in well under a second. The cache sits in `__pycache__` beside the
+  installed module, or in a user cache directory when that is read-only; set
+  `NUMBA_CACHE_DIR` to a writable path, and cache that path between CI runs, so
+  a fresh CI job or container does not compile again.
+- `shell_mesh(geo, h=..., workers=-1)` builds the station cuts in a process pool
+  (every core; or give a count). The cuts are independent, so the mesh is the
+  same for any count; on the 4 m test blade at $h$ = 0.04 m four workers build
+  its 103 cuts in about half the time. Workers start with `spawn`, so a script
+  needs an `if __name__ == "__main__":` guard, and a blade built from a callable
+  that does not pickle (a lambda) is cut serially with a warning. Worth it for
+  long blades with many stations; for a small blade starting the pool costs more
+  than it saves.
 - `section_at(z)` builds a full section each time. Code that needs only the
   planform at many $z$ should cut once per station it needs.
 - `scripts/bench_shell_mesh.py` times the shell mesh step by step, and

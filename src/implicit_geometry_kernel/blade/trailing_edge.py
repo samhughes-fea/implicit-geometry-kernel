@@ -281,6 +281,12 @@ def trailing_edge_measures_of_surfaces(
         required = float(need[-1]) if len(need) else float(t_suction + t_pressure)
         margin = -0.5 * required
     closure = bool(has_arc and margin > 0.0 and face_height >= t_min)
+    if has_arc and margin > 0.0 and face_height < t_min:
+        from implicit_geometry_kernel.provenance import emit_event
+
+        emit_event("threshold", "blade.trailing_edge.measures",
+                   "trailing-edge face lower than the thinnest structure: no closure",
+                   face_height_m=face_height, min_thickness_m=t_min, chord_m=c)
 
     meet_point = None
     truncation_point: tuple[float, float] | None = None

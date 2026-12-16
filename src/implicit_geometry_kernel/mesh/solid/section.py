@@ -40,7 +40,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, ClassVar
 
 import numpy as np
 
@@ -121,6 +121,17 @@ class SectionSolidMesh:
         inward on the loop and from the web's left face on a web; -1 in a fill region.
     build:
         The build's provenance record (see :meth:`provenance_record`).
+    element_run, element_t:
+        Per element, the shell-graph run its wall belongs to (a loop partition, a web or
+        the trailing-edge bond) and the run's parameter ``t`` at the element's centroid:
+        the ``(name, t)`` of ``BladeField.reference_frame``. ``""`` and NaN in a fill region.
+    e1, e3:
+        ``(E, 3)`` each wall element's frame E in ``xyz`` (decisions 0044, 0046, 0050
+        rule 6): ``e3`` the field's wall normal and ``e1`` the reference-axis tangent
+        projected onto the wall, so on a twisted, tapered or bent blade ``e1`` leaves the
+        section plane (the fibre tilt). Read from the blade field when the mesh is built
+        from a jet or given ``field``; NaN otherwise and in a fill region. :attr:`basis`
+        is the full frame; the 2D ``tangent`` and ``normal`` are its in-plane traces.
     node_a, node_n:
         ``(N,)`` each node's arc coordinate and offset through the wall: on the loop the
         shared mid-line coordinate ``a`` (``ShellGraph.arc_intervals``) and ``n`` from
@@ -146,6 +157,40 @@ class SectionSolidMesh:
     node_n: np.ndarray
     row: np.ndarray = field(default_factory=lambda: np.zeros(0, int))
     build: Any = None
+    element_run: tuple[str, ...] = ()
+    element_t: np.ndarray = field(default_factory=lambda: np.zeros(0))
+    e1: np.ndarray = field(default_factory=lambda: np.zeros((0, 3)))
+    e3: np.ndarray = field(default_factory=lambda: np.zeros((0, 3)))
+
+    #: Frames of the array fields (plan CR14, decision 0050 rule 6). Node coordinates and
+    #: the 2D ``tangent`` and ``normal`` are in the mesh's own plane (blade ``x, y`` on a
+    #: ``"z"`` mesh, the jet's plane axes on a ``"normal"`` one); ``e1`` and ``e3`` are 3D,
+    #: in ``xyz`` on every plane.
+    FIELD_FRAMES: ClassVar[dict] = {
+        "nodes": (None, "parametric"), "elements": (None, "scalar"), "tangent": (None, "parametric"),
+        "normal": (None, "parametric"),
+        "stack_position": (None, "scalar"), "sublayer": (None, "scalar"), "row": (None, "scalar"),
+        "node_a": (None, "scalar"), "node_n": (None, "scalar"), "element_t": (None, "scalar"),
+        "e1": ("xyz", "vector"), "e3": ("xyz", "vector"),
+    }
+    FIELD_ATLAS: ClassVar[dict] = {"E": "basis"}
+
+    @property
+    def basis(self) -> np.ndarray:
+        """Each element's wall frame E, ``(E, 3, 3)``, rows ``e1``, ``e3 × e1``, ``e3`` in ``xyz``; NaN where unset."""
+        e1, e3 = np.asarray(self.e1, float), np.asarray(self.e3, float)
+        if len(e1) != self.n_elements:
+            return np.full((self.n_elements, 3, 3), np.nan)
+        return np.stack([e1, np.cross(e3, e1), e3], axis=1)
+
+    def fibre_directions(self, angle: Any) -> np.ndarray:
+        """``(E, 3)`` unit fibre directions in ``xyz`` at ply ``angle`` radians from ``e1`` about ``e3``.
+
+        The angle is the ply book's (decision 0046): one value or one per element.
+        """
+        b = self.basis
+        a = np.broadcast_to(np.asarray(angle, float), (self.n_elements,))
+        return np.cos(a)[:, None] * b[:, 0] + np.sin(a)[:, None] * b[:, 1]
 
     def provenance_record(self) -> Any:
         """The :class:`~implicit_geometry_kernel.provenance.Provenance` of this mesh (decision 0047).
@@ -587,6 +632,7 @@ def section_solid_mesh(
     order: int = 2,
     split: Mapping[str, Sequence[float]] | None = None,
     regions: str = "all",
+    field: Any = None,
 ) -> SectionSolidMesh:
     """The conforming solid mesh of a section's material (decision 0049; provisional, U5).
 
@@ -610,6 +656,10 @@ def section_solid_mesh(
     regions:
         ``"all"`` meshes every region; ``"walls"`` leaves the fill regions (cores) out,
         so cells stay hollow.
+    field:
+        The :class:`~implicit_geometry_kernel.blade.BladeField` (or the blade) the cut
+        belongs to, for the elements' 3D frames ``e1``, ``e3``. A jet brings its own
+        field; without one the frames are NaN.
 
     Returns
     -------
@@ -643,9 +693,33 @@ def section_solid_mesh(
         details={"element_size": element_size, "rows_per_layer": int(rows_per_layer), "split": dict(split or {}),
                  "regions": regions})
     mesh = replace(mesh, build=record)
+    fld = getattr(jet, "_field", None) if jet is not None else None
+    if fld is None and field is not None:
+        from implicit_geometry_kernel.blade.field import BladeField
+
+        fld = field if isinstance(field, BladeField) else BladeField(field)
+    if fld is not None:
+        mesh = _with_frames(mesh, fld)
     if jet is not None and getattr(jet, "plane", "z") != "z":
         mesh = _to_plane(mesh, jet)
     return mesh
+
+
+def _with_frames(mesh: SectionSolidMesh, fld: Any) -> SectionSolidMesh:
+    """``mesh`` with each wall element's frame E read from the field at its run and ``t``."""
+    from dataclasses import replace
+
+    e1 = np.full((mesh.n_elements, 3), np.nan)
+    e3 = np.full((mesh.n_elements, 3), np.nan)
+    names = np.asarray(mesh.element_run, dtype=object)
+    known = set(fld.run_names(mesh.z))
+    for name in sorted(set(mesh.element_run) - {""}):
+        if name not in known:
+            continue
+        sel = np.flatnonzero(names == name)
+        frame = fld.reference_frame(name, mesh.element_t[sel], mesh.z)
+        e1[sel], e3[sel] = frame[:, 0], frame[:, 2]
+    return replace(mesh, e1=e1, e3=e3)
 
 
 class _OneCut:
@@ -669,7 +743,8 @@ def _to_plane(mesh: SectionSolidMesh, jet: Any) -> SectionSolidMesh:
 
     return SectionSolidMesh(mesh.z, "normal", mesh.order, nodes, mesh.elements, mesh.kinds, mesh.region,
                             mesh.region_kind, mesh.layer, mesh.stack_position, mesh.sublayer, vec(mesh.tangent),
-                            vec(mesh.normal), mesh.node_host, mesh.node_a, mesh.node_n, mesh.row, mesh.build)
+                            vec(mesh.normal), mesh.node_host, mesh.node_a, mesh.node_n, mesh.row, mesh.build,
+                            mesh.element_run, mesh.element_t, mesh.e1, mesh.e3)
 
 
 class _Mesher:
@@ -1470,10 +1545,35 @@ class _Mesher:
                 self.add(ids, [None] * 3, region.name, region.kind, None, np.full(2, np.nan), np.full(2, np.nan))
 
     # --------------------------------------------------------------- result
+    def _element_runs(self) -> tuple[tuple[str, ...], np.ndarray]:
+        """Each wall element's run and that run's ``t`` at the element's centroid (``run_t``)."""
+        runs = {r.name: np.asarray(r.points, float)[:, :2]
+                for r in (*self.graph.loop, *self.graph.webs, *self.graph.branches) if len(r.points) >= 2}
+        nodes = np.asarray(self.nodes, float)
+        names = [reg if reg in runs else "" for reg in self.el_region]
+        t = np.full(len(names), np.nan)
+        for name, P in runs.items():
+            sel = [i for i, nm in enumerate(names) if nm == name]
+            if not sel:
+                continue
+            cen = np.array([nodes[np.asarray(self.el[i][:4 if self.el_kind[i][0] == "Q" else 3])].mean(axis=0)
+                            for i in sel])
+            tt = run_t(P)
+            A, AB = P[:-1], np.diff(P, axis=0)
+            ln2 = np.maximum(np.einsum("ij,ij->i", AB, AB), _TINY)
+            u = np.clip(np.einsum("kij,ij->ki", cen[:, None, :] - A[None], AB) / ln2, 0.0, 1.0)
+            foot = A[None] + u[..., None] * AB[None]
+            seg = np.argmin(np.linalg.norm(foot - cen[:, None, :], axis=2), axis=1)
+            k = np.arange(len(sel))
+            t[sel] = tt[seg] + u[k, seg] * (tt[seg + 1] - tt[seg])
+        return tuple(names), t
+
     def _result(self) -> SectionSolidMesh:
+        element_run, element_t = self._element_runs()
         return SectionSolidMesh(
             float(self.cut.z), "z", self.order, np.asarray(self.nodes, float),
             tuple(np.asarray(e, int) for e in self.el), tuple(self.el_kind), tuple(self.el_region),
             tuple(self.el_rkind), tuple(self.el_layer), np.asarray(self.el_pos, int), np.asarray(self.el_sub, int),
             np.asarray(self.el_t, float).reshape(-1, 2), np.asarray(self.el_n, float).reshape(-1, 2),
-            tuple(self.host), np.asarray(self.na, float), np.asarray(self.nn, float), np.asarray(self.el_row, int))
+            tuple(self.host), np.asarray(self.na, float), np.asarray(self.nn, float), np.asarray(self.el_row, int),
+            None, element_run, element_t)

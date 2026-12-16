@@ -171,3 +171,38 @@ def test_bad_options_are_refused():
         section_solid_mesh(cut, order=3)
     with pytest.raises(ValueError):
         section_solid_mesh(cut, element_size=-1.0)
+
+
+def test_wall_frames_are_3d_and_carry_the_tilt():
+    """Decision 0050 rule 6 (0044, 0046): each wall element stores its frame E in xyz,
+    e3 the field's wall normal and e1 the projected axis tangent. On a twisted, tapered
+    blade e1 leaves the section plane (the fibre tilt); on a prismatic one it is the axis.
+    A jet brings its own field."""
+    from implicit_geometry_kernel.blade import BladeField, probe
+
+    af = Airfoil.naca4("2418")
+    twisted = [Station(0.0, 1.2, af, twist=8.0, pitch_axis=0.3), Station(6.0, 0.8, af, twist=0.0, pitch_axis=0.3)]
+    prismatic = [Station(0.0, 1.0, af, pitch_axis=0.3), Station(6.0, 1.0, af, pitch_axis=0.3)]
+    tilts = []
+    for stations in (twisted, prismatic):
+        geo = BladeGeometry(stations, "2D-F-LC-0R", 0.003, 0.008, 0.002, pitch_axis=0.3, trailing_edge="medial")
+        mesh = section_solid_mesh(geo.section_at(2.5), element_size=H, field=BladeField(geo))
+        frames = mesh.basis
+        core = np.array([k == "core" for k in mesh.region_kind])
+        loop_or_web = np.array([k in ("skin", "cap", "web") for k in mesh.region_kind])
+        assert np.isnan(frames[core]).all() and not np.isnan(frames[loop_or_web]).any()
+        f = frames[loop_or_web]
+        np.testing.assert_allclose(np.einsum("eij,ekj->eik", f, f), np.broadcast_to(np.eye(3), f.shape), atol=1e-12)
+        # the 2D normal is the in-plane trace of e3
+        e3 = f[:, 2, :2] / np.linalg.norm(f[:, 2, :2], axis=1)[:, None]
+        assert np.min(np.abs(np.einsum("ij,ij->i", e3, mesh.normal[loop_or_web]))) > 0.999
+        tilts.append(float(np.abs(f[:, 0, :2]).max()))
+        fibres = mesh.fibre_directions(np.radians(45.0))[loop_or_web]
+        np.testing.assert_allclose(np.linalg.norm(fibres, axis=1), 1.0, atol=1e-12)
+    assert tilts[0] > 1e-3
+    assert tilts[1] < 1e-9
+    # without a field the frames are unset; a jet brings its own
+    assert np.isnan(section_solid_mesh(_cut("2D-F-LC-0R", "medial"), element_size=H).basis).all()
+    geo = BladeGeometry(twisted, "2D-F-LC-0R", 0.003, 0.008, 0.002, pitch_axis=0.3, trailing_edge="medial")
+    jet_mesh = section_solid_mesh(probe(BladeField(geo), 2.5), element_size=H)
+    assert not np.isnan(jet_mesh.e1[np.array([k == "skin" for k in jet_mesh.region_kind])]).any()

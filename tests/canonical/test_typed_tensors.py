@@ -39,6 +39,7 @@ from implicit_geometry_kernel.integration.green import SecondMomentTensor
 from implicit_geometry_kernel.mesh.shell.fields import CURVATURE_FIELD_FRAMES, NODE_FRAME_FIELD_FRAMES
 from implicit_geometry_kernel.mesh.shell.frames import ElementAxes, ReferenceFrames
 from implicit_geometry_kernel.mesh.shell.sizing import CurvatureMetric
+from implicit_geometry_kernel.mesh.solid import SectionSolidMesh
 from implicit_geometry_kernel.mesh.shell.types import ShellMesh
 
 N = 7
@@ -199,7 +200,7 @@ def test_a_frame_without_its_basis_says_what_it_needs():
 # ----------------------------------------------------------------------------- kernel outputs
 
 DECLARED = (AxisFrames, SurfaceTensors, PatchDistance, ReferenceFrames, ElementAxes, CurvatureMetric,
-            SecondMomentTensor, SectionWall, CellPolygon, ShellMesh, JetPlacement, RunCurve)
+            SecondMomentTensor, SectionWall, CellPolygon, ShellMesh, JetPlacement, RunCurve, SectionSolidMesh)
 
 
 @pytest.mark.parametrize("cls", DECLARED, ids=lambda c: c.__name__)

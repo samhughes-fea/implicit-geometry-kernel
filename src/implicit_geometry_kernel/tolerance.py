@@ -22,7 +22,7 @@ Class              Default    Meaning
 =================  =========  ==============================================================
 
 ``geos_grid`` is the one class that may be zero. The value in force is set
-process-wide with :func:`implicit_geometry_kernel.geos.lib.set_precision_grid` (GEOS
+process-wide with ``geos.lib.set_precision_grid`` (GEOS
 calls have no other way to receive it) and every provenance record carries it.
 
 A *matching window* is not a tolerance: it decides which of two candidates is meant

@@ -20,6 +20,7 @@ from typing import Any, Callable
 
 import numpy as np
 
+from implicit_geometry_kernel.blade.loft.parallel_cuts import shell_graph_at
 from implicit_geometry_kernel.blade.skeleton import run_t
 
 _SHEETS = ("skin", "web", "stringer", "trailing_edge_bond")
@@ -102,7 +103,7 @@ class _MorphPlan:
         # per station: [(node, partition, t)] for sheet nodes, and the other nodes
         self.stations: list[tuple[float, list[tuple[int, str, float]], list[int]]] = []
         for zk, ids in by_z.items():
-            old = _runs(geo.section_at(zk).shell_graph())
+            old = _runs(shell_graph_at(geo, zk))
             on: list[tuple[int, str, float]] = []
             off: list[int] = []
             for k in ids:
@@ -123,7 +124,7 @@ class _MorphPlan:
         nodes = self.nodes
         out = nodes.copy()
         for zk, on, off in self.stations:
-            new = _runs(new_geo.section_at(zk).shell_graph()) if on else {}
+            new = _runs(shell_graph_at(new_geo, zk)) if on else {}
             for k, part, t in on:
                 if part not in new:
                     raise ValueError(f"partition {part!r} is missing at z = {zk:g} on one of the blades")

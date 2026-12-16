@@ -632,6 +632,23 @@ class BladeGeometry(LoftCutMixin, LoftFieldsMixin, LoftLayoutMixin):
                     "_mesh_site_cuts", "_mesh_site_list", "_mesh_z_cuts"):
             self.__dict__.pop(key, None)
 
+    #: Per-process caches that hold section cuts (closures over SDF fields): not
+    #: pickled, rebuilt on demand in the process that unpickles the blade.
+    _UNPICKLED_CACHES = ("_section_cache", "_shell_graph_prefetch", "_parallel_cuts", "_mesh_anchor_z", "_mesh_site_pack",
+                         "_mesh_bands", "_mesh_shape_sites", "_mesh_site_cuts", "_mesh_site_list",
+                         "_mesh_z_cuts")
+
+    def __getstate__(self) -> dict[str, Any]:
+        """The blade's inputs and derived tables, without its cut caches (worker processes)."""
+        state = dict(self.__dict__)
+        for key in self._UNPICKLED_CACHES:
+            state.pop(key, None)
+        state["_section_cache"] = OrderedDict()
+        return state
+
+    def __setstate__(self, state: dict[str, Any]) -> None:
+        self.__dict__.update(state)
+
     @property
     def inputs(self) -> dict[str, Any]:
         """The arguments this blade was built from, by name (a copy)."""

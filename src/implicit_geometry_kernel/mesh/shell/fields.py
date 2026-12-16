@@ -15,6 +15,7 @@ from typing import Any, Mapping, Sequence
 
 import numpy as np
 
+from implicit_geometry_kernel.blade.loft.parallel_cuts import shell_graph_at
 from implicit_geometry_kernel.blade.hosts import resolve_insets
 from implicit_geometry_kernel.blade.skeleton import run_t
 
@@ -53,7 +54,7 @@ def element_tz(mesh, geo) -> tuple[np.ndarray, np.ndarray]:
         key = round(float(c[2]), 9)
         graph = cache.get(key)
         if graph is None:
-            graph = geo.section_at(float(c[2])).shell_graph()
+            graph = shell_graph_at(geo, float(c[2]))
             cache[key] = graph
         runs = {r.name: r for r in graph.loop + graph.webs}
         run = runs.get(mesh.partition[i])
@@ -117,7 +118,7 @@ def _patch_for(mesh, geo, patches: dict, part: str, n_t: int, curvature_tol: flo
         return patch
     present = []
     for zs in sorted(float(v) for v in mesh.stations):
-        graph = geo.section_at(zs).shell_graph()
+        graph = shell_graph_at(geo, zs)
         if any(r.name == part for r in graph.loop + graph.webs):
             present.append(zs)
     try:
@@ -646,7 +647,7 @@ def _node_t_on(geo, cache: dict, part: str, xyz: np.ndarray) -> float:
     key = round(float(xyz[2]), 9)
     graph = cache.get(key)
     if graph is None:
-        graph = geo.section_at(float(xyz[2])).shell_graph()
+        graph = shell_graph_at(geo, float(xyz[2]))
         cache[key] = graph
     for r in graph.loop + graph.webs:
         if r.name == part:
@@ -955,7 +956,7 @@ def node_parameters(mesh, geo) -> tuple[tuple[str, ...], np.ndarray]:
         z = float(stations[int(np.argmin(np.abs(stations - nodes[k, 2])))]) if stations.size else float(nodes[k, 2])
         graph = graphs.get(z)
         if graph is None:
-            graph = graphs[z] = geo.section_at(z).shell_graph()
+            graph = graphs[z] = shell_graph_at(geo, z)
         intervals = graph.arc_intervals()
         loop = {r.name: r for r in graph.loop}
         webs = {r.name: r for r in (*graph.webs, *graph.branches)}

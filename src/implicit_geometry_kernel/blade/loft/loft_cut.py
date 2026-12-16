@@ -340,6 +340,17 @@ class LoftCutMixin:
         return np.vstack([pts, pts[0]])
 
     # ------------------------------------------------------------ cutting
+    def _cut_key(self: LoftGeometry, z: float) -> float:
+        """The cache key of the cut at ``z``: ``round(z, 9)``, kept on the root and tip stations."""
+        z_in = float(z)
+        key = round(z_in, 9)
+        # Rounding can push a z on the root or tip just outside the blade
+        # (a tip at 2.2370309585 rounds to ...959): keep it on the station.
+        z_root, z_tip = float(self.stations[0].z), float(self.stations[-1].z)
+        if z_root <= z_in <= z_tip:
+            key = min(max(key, z_root), z_tip)
+        return key
+
     def section_at(self: LoftGeometry, z: float) -> SectionCut:
         """The wall midlines, thicknesses, labels and cell loops of the section at z.
 
@@ -347,13 +358,7 @@ class LoftCutMixin:
         ``StackThickness`` use the same key; this is the G7 cost fix, not a BVH.
         """
 
-        z_in = float(z)
-        z = round(z_in, 9)
-        # Rounding can push a z on the root or tip just outside the blade
-        # (a tip at 2.2370309585 rounds to ...959): keep it on the station.
-        z_root, z_tip = float(self.stations[0].z), float(self.stations[-1].z)
-        if z_root <= z_in <= z_tip:
-            z = min(max(z, z_root), z_tip)
+        z = self._cut_key(z)
         hit = self._section_cache.get(z)
         if hit is not None:
             self._section_cache.move_to_end(z)

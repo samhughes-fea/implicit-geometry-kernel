@@ -47,6 +47,7 @@ from typing import Any
 
 import numpy as np
 
+from implicit_geometry_kernel.blade.loft.parallel_cuts import shell_graph_at
 from implicit_geometry_kernel.mesh.quality.jacobian import curved_jacobian_quality, linear_jacobian_quality
 from implicit_geometry_kernel.mesh.shell.types import ShellMesh
 
@@ -388,7 +389,7 @@ def junction_offsets(mesh: ShellMesh, geo) -> list[tuple[int, str, float, float,
         x, y, z = nodes[n]
         key = round(float(z), 12)
         if key not in graphs:
-            graphs[key] = geo.section_at(float(z)).shell_graph()
+            graphs[key] = shell_graph_at(geo, float(z))
         g = graphs[key]
         xy = np.array([x, y])
         runs = {r.name: r for r in (*g.webs, *g.branches)}

@@ -5,7 +5,7 @@
 
 Blades and wings: airfoils, spanwise stations, lofting and cut sections.
 
-58 modules, 16,578 lines, 406 public names. ↑ [Module map](../D11_module_map.md)
+59 modules, 16,799 lines, 411 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.blade`
 
@@ -125,7 +125,7 @@ Layer extents on a section cut: the layer keys and thicknesses of each wall segm
 
 ## `implicit_geometry_kernel.blade.digest`
 
-A content digest of the blade geometry a mesh was built from. Module, 70 lines, [source](../../../src/implicit_geometry_kernel/blade/digest.py).
+A content digest of the blade geometry a mesh was built from. Module, 71 lines, [source](../../../src/implicit_geometry_kernel/blade/digest.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -248,7 +248,7 @@ Zone-locked loft of `ShellGraph` runs: held counts and shared partition vertices
 
 ## `implicit_geometry_kernel.blade.loft.loft`
 
-Spanwise blade geometry: the implicit section geometry lofted between stations. Module, 718 lines, [source](../../../src/implicit_geometry_kernel/blade/loft/loft.py).
+Spanwise blade geometry: the implicit section geometry lofted between stations. Module, 735 lines, [source](../../../src/implicit_geometry_kernel/blade/loft/loft.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -267,7 +267,7 @@ Spanwise blade geometry: the implicit section geometry lofted between stations. 
 
 ## `implicit_geometry_kernel.blade.loft.loft_cut`
 
-Interpolate, OML polyline and section_at for BladeGeometry. Module, 584 lines, [source](../../../src/implicit_geometry_kernel/blade/loft/loft_cut.py).
+Interpolate, OML polyline and section_at for BladeGeometry. Module, 589 lines, [source](../../../src/implicit_geometry_kernel/blade/loft/loft_cut.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -328,13 +328,25 @@ Structural host for the loft mixins. Module, 55 lines, [source](../../../src/imp
 
 ## `implicit_geometry_kernel.blade.loft.loft_tables`
 
-Span tables and airfoil morph helpers for BladeGeometry. Module, 394 lines, [source](../../../src/implicit_geometry_kernel/blade/loft/loft_tables.py).
+Span tables and airfoil morph helpers for BladeGeometry. Module, 437 lines, [source](../../../src/implicit_geometry_kernel/blade/loft/loft_tables.py).
 
 | Name | Kind | Summary |
 |---|---|---|
 | `PchipMorph` | class | The aerofoil surfaces as a C1 function of span: PCHIP through the stations at each `x`. |
 | `PchipMorph.ok` | property | True when every sampling report passes. |
 | `PchipMorph.surfaces` | method | `(upper, lower)`, each `(len(zs), len(x))`; `order=1` gives their z-derivatives. |
+
+## `implicit_geometry_kernel.blade.loft.parallel_cuts`
+
+Station cuts built in worker processes for the shell mesher (plan P1e, issue #334). Module, 155 lines, [source](../../../src/implicit_geometry_kernel/blade/loft/parallel_cuts.py).
+
+| Name | Kind | Summary |
+|---|---|---|
+| `resolve_workers` | function | Worker count: `None` or `1` serial, `-1` every core, otherwise the number given. |
+| `shell_graph_at` | function | The shell graph of the cut at `z`: prefetched if a pool built it, else `section_at`. |
+| `ParallelCuts` | class | A process pool that prefetches shell graphs onto `geo` for one meshing call. |
+| `ParallelCuts.prefetch` | method | Build the graphs at `zs` that are not cached yet, spread over the pool. |
+| `prefetch_shell_graphs` | function | Prefetch the graphs at `zs` if a `ParallelCuts` pool is active on `geo`. |
 
 ## `implicit_geometry_kernel.blade.loft.section_callable`
 

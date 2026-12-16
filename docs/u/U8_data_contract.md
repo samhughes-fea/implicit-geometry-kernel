@@ -25,7 +25,8 @@ DTOs; none of them owns the types. Geometry oracles on `BladeGeometry`
 2. [Polyline-first](#polyline-first)
 3. [Types](#types)
 4. [Quick start](#quick-start)
-5. [See also](#see-also)
+5. [Provenance record](#provenance-record)
+6. [See also](#see-also)
 
 ---
 
@@ -145,6 +146,44 @@ skin = ShellMidlineStrip(
 Production strips come from `SectionGeometry.execute()` with `"midlines"` or from
 `shell_strips_from_graph` on a loft `shell_graph`. Twin:
 `examples/section/teaching/05_midline_handoff.py`.
+
+---
+
+## Provenance record
+
+Every product and every file the kernel writes carries one
+`implicit_geometry_kernel.provenance.Provenance` record
+([decision 0047](../decisions/0047-provenance-and-archive.md)), schema
+`igk.provenance/1`, all plain JSON:
+
+| Key | Type | Meaning |
+|-----|------|---------|
+| `schema` | str | `"igk.provenance/1"` |
+| `product` | str | `shell_mesh`, `section_jet`, `section_geometry`, `windio`, `oml`, `mid_surface_step`, `section_json` |
+| `kernel_version` | str | `__version__` |
+| `git_sha`, `git_dirty` | str or null, bool or null | the kernel commit (git checkout, or pip's `direct_url.json` for a git install); null for a wheel |
+| `dependencies` | object | `python`, `numpy`, `scipy`, `shapely`, `numba`, `geos` (the loaded `libgeos_c`); null when not installed |
+| `platform` | object | `system`, `release`, `machine`, `implementation` |
+| `tolerances` | object | the `Tolerances` classes in force (`coincident`, `collinear`, `parameter`, `solve`, `gap`, `fidelity`) |
+| `environment` | object | every `SECTION_GEOMETRY_*` / `IGK_*` variable that was set |
+| `inputs_digest` | str or null | SHA-256 of the inputs: the geometry digest for a mesh, the blade's digest at its defining stations for a jet |
+| `details` | object | product facts: mesher, size controls, counts and `digest` for a mesh; `s`, `z`, `plane` for a jet (enough to probe it again); options for a section result |
+| `events` | list | `{kind, where, message, data}`: where the kernel clamped, snapped, fell back or applied an environment setting instead of following its input |
+| `created` | str | UTC time, ISO 8601 |
+
+| Where | How it is stored |
+|-------|------------------|
+| `ShellMesh.provenance_record()`, `.provenance()` | the record; `.provenance()` also keeps the mesh facts at the top level (`mesher`, `h`, `digest`, ...) |
+| `SectionJet.provenance.record` | the record |
+| `SectionGeometryResult.provenance` | the record |
+| `.vtu` | JSON in the header comment, key `provenance` |
+| `.vtk`, `.obj`, `.stl`, `.step` | sidecar `<stem>.provenance.json` |
+| mesh tables | `provenance.json` in the directory |
+| windIO 2.0 document | the `comments` text (windIO allows no other extra key) |
+| section JSON | key `provenance` |
+
+`read_provenance(path_or_document)` reads the record back from any of these.
+The mesher label is `partition`, `gmsh`, `mixed` or `unknown`.
 
 ---
 

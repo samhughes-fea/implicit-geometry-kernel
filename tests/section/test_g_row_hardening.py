@@ -103,6 +103,11 @@ _G_ROW_PUBLIC_ALL = frozenset(
         "SYSTEM_TYPE_KEYS",
         "SYSTEM_TYPE_LAYOUT_KEYS",
         "SystemLayoutSpec",
+        # public doors (API freeze plan AF2)
+        "CapPlacementRule",
+        "SectionPropertyCovariance",
+        "SectionPropertyJacobian",
+        "section_property_jacobian",
     }
 )
 

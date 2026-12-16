@@ -290,6 +290,10 @@ def export_section_json(
         }
 
     with open(filepath, "w") as fh:
+        from implicit_geometry_kernel.provenance import collect_provenance
+
+        payload["provenance"] = collect_provenance("section_json", details={
+            "backend": getattr(report, "_backend", None)}).to_dict()
         json.dump(payload, fh, indent=2)
     return filepath
 

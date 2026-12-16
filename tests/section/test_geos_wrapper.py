@@ -58,3 +58,26 @@ def test_is_valid_reports_an_invalid_ring():
     assert not bow_tie.is_valid
     assert geos_lib.is_valid(dumps(_box()))
     assert _box().is_valid
+
+
+def test_wkb_reader_round_trips_rings_bit_for_bit():
+    import numpy as np
+
+    rng = np.random.default_rng(3)
+    outer = np.c_[np.cos(np.linspace(0, 2 * np.pi, 41)[:-1]), np.sin(np.linspace(0, 2 * np.pi, 41)[:-1])]
+    outer = outer + 1e-3 * rng.standard_normal(outer.shape)
+    hole = 0.3 * outer[::-1]
+    poly = loads(dumps(Polygon(outer, [hole])))
+    np.testing.assert_array_equal(np.asarray(poly.exterior.coords)[:-1], outer)
+    np.testing.assert_array_equal(np.asarray(poly.interiors[0].coords)[:-1], hole)
+
+
+def test_wkb_reader_big_endian_and_z():
+    import struct
+
+    import numpy as np
+
+    pts = [(0.0, 0.0, 9.0), (1.5, 0.0, 9.0), (1.5, 2.0, 9.0)]
+    body = b"".join(struct.pack(">ddd", *p) for p in pts)
+    line = loads(bytes([0]) + struct.pack(">II", 2 | 0x80000000, 3) + body)
+    np.testing.assert_array_equal(np.asarray(line.coords), [p[:2] for p in pts])

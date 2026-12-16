@@ -96,6 +96,16 @@ def read_windio_document(source: str | Path | Mapping[str, Any]) -> dict[str, An
     """The windIO document at ``source`` (a path), or ``source`` itself (a mapping).
 
     Reading a file needs PyYAML (``pip install "implicit-geometry-kernel[reference]"``).
+
+    Parameters
+    ----------
+    source : str or pathlib.Path or collections.abc.Mapping
+        A path to a windIO YAML file, or an already-read document.
+
+    Returns
+    -------
+    dict
+        The windIO document.
     """
     if isinstance(source, Mapping):
         return dict(source)
@@ -704,6 +714,26 @@ def layer_extents_from_windio(source: str | Path | Mapping[str, Any], geo, *, zs
     ``outer_first`` lists each stack from the outer mould line inward. The
     extents are those of ``implicit_geometry_kernel.blade.windio_layers.windio_layer_extents``
     with the document's own ``z_of_s``.
+
+    Parameters
+    ----------
+    source : str or pathlib.Path or collections.abc.Mapping
+        A path to a windIO file or an already-read document.
+    geo : object
+        The blade the layers are placed on, usually ``blade_from_windio(source)``.
+    zs : numpy.ndarray, optional
+        Span stations at which the extents are sampled; ``None`` uses the document's own
+        stations.
+    arc_convention : str, optional
+        How the file measures arc length, as in :func:`blade_from_windio`; ``"auto"``
+        detects it.
+    outer_first : bool, optional
+        List each stack from the outer mould line inward.
+
+    Returns
+    -------
+    tuple
+        ``(extents, skipped)``: the layer extents and the names of the layers skipped.
     """
     from implicit_geometry_kernel.blade.windio_layers import windio_layer_extents
 

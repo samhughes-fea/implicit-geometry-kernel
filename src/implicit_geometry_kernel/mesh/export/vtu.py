@@ -163,6 +163,17 @@ def read_vtu_arrays(path: str | Path) -> dict:
     """Read back a file from :func:`write_vtu`: ``{name: array}`` plus ``"_meta"`` (the JSON comment).
 
     A small reader for tests and round trips; it handles only this writer's layout.
+
+    Parameters
+    ----------
+    path : str or pathlib.Path
+        A file written by :func:`write_vtu`.
+
+    Returns
+    -------
+    dict
+        ``{name: array}`` for each data array, plus ``"_meta"``, the parsed JSON
+        comment.
     """
     text = Path(path).read_text(encoding="ascii")
     out: dict = {}

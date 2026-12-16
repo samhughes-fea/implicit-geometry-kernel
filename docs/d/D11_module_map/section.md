@@ -5,7 +5,7 @@
 
 One structural cross-section built from an aerofoil, a layout and wall gauges.
 
-79 modules, 14,196 lines, 368 public names. ↑ [Module map](../D11_module_map.md)
+79 modules, 14,215 lines, 368 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.section`
 
@@ -394,7 +394,7 @@ Chord-frame reference stations for structural family B (single-band caps). Modul
 
 ## `implicit_geometry_kernel.section.layout.section_layout`
 
-Parametric SectionLayout facade over the SystemType catalogue. Module, 109 lines, [source](../../../src/implicit_geometry_kernel/section/layout/section_layout.py).
+Parametric SectionLayout facade over the SystemType catalogue. Module, 120 lines, [source](../../../src/implicit_geometry_kernel/section/layout/section_layout.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -742,7 +742,7 @@ Section geometry worker result dataclasses. Module, 172 lines, [source](../../..
 
 ## `implicit_geometry_kernel.section.spec.runner`
 
-Geometry worker runner: layout resolution + section build. Module, 184 lines, [source](../../../src/implicit_geometry_kernel/section/spec/runner.py).
+Geometry worker runner: layout resolution + section build. Module, 192 lines, [source](../../../src/implicit_geometry_kernel/section/spec/runner.py).
 
 | Name | Kind | Summary |
 |---|---|---|

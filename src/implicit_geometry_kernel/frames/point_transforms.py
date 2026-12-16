@@ -197,6 +197,20 @@ def r_over_R_from_z_over_L(
     """Convert B-frame z/L to R-frame r/R from scalars alone.
 
     Assumes the root sits at r = R - L.
+
+    Parameters
+    ----------
+    zL : float or numpy.ndarray
+        Span position z/L in the B frame.
+    R : float
+        Rotor radius, in metres.
+    L : float
+        Blade length, in metres.
+
+    Returns
+    -------
+    float or numpy.ndarray
+        Radial position r/R, the same shape as ``zL``.
     """
     zL_arr = np.asarray(zL, dtype=np.float64)
     return (zL_arr * float(L) + float(R) - float(L)) / float(R)

@@ -396,6 +396,9 @@ class PartitionPatch:
         ``"pchip"`` or ``"linear"`` along the span; default: the blade's own
         ``span_interp``. A linear patch is ruled between stations (zero
         spanwise curvature inside a bay) and is not density-checked.
+    sampling : str, optional
+        ``"raise"`` (default) raises ``UnderSampledSpanLaw`` on stations too sparse for
+        PCHIP; ``"flag"`` records the reports on :attr:`sampling` instead.
     """
 
     def __init__(
@@ -478,6 +481,16 @@ class PartitionPatch:
 
         ``t`` and ``z`` broadcast to one shape and are flattened; they are
         clipped to the patch as in :meth:`derivatives`.
+
+        Parameters
+        ----------
+        t, z : array_like
+            Parameters as in :meth:`derivatives`, broadcast together and flattened.
+
+        Returns
+        -------
+        dict
+            The keys of :meth:`derivatives`, each ``(n, 3)``.
         """
         tt, zz = np.broadcast_arrays(np.asarray(t, float), np.asarray(z, float))
         tq = np.clip(tt.ravel(), 0.0, 1.0)
@@ -495,11 +508,36 @@ class PartitionPatch:
         }
 
     def derivatives(self, t: float, z: float) -> dict[str, np.ndarray]:
-        """``x``, ``x_t``, ``x_z``, ``x_tt``, ``x_tz``, ``x_zz`` at (t, z), analytic."""
+        """``x``, ``x_t``, ``x_z``, ``x_tt``, ``x_tz``, ``x_zz`` at (t, z), analytic.
+
+        Parameters
+        ----------
+        t, z : float
+            Chord-length parameter in ``[0, 1]`` across the partition and span position
+            in metres; clipped to the patch.
+
+        Returns
+        -------
+        dict
+            Each value ``(3,)`` in xyz.
+        """
         return {k: v[0] for k, v in self.derivatives_many(float(t), float(z)).items()}
 
     def points(self, ts: Sequence[float], z: float) -> np.ndarray:
-        """``(len(ts), 3)`` points ``x(t, z)`` at one span position."""
+        """``(len(ts), 3)`` points ``x(t, z)`` at one span position.
+
+        Parameters
+        ----------
+        ts : collections.abc.Sequence of float
+            Parameters across the partition, in ``[0, 1]``.
+        z : float
+            Span position in metres.
+
+        Returns
+        -------
+        ndarray, 3)
+            Points in xyz.
+        """
         tq = np.asarray(ts, float).ravel()
         if tq.size == 0:
             return np.zeros((0, 3))
@@ -515,6 +553,16 @@ class PartitionPatch:
         ``t`` and ``z`` broadcast and are flattened, and are clipped to the
         patch as in :meth:`derivatives`. Curvatures are not rounded to zero:
         :meth:`surface_many` applies ``curvature_tol`` and the kind tags.
+
+        Parameters
+        ----------
+        t, z : array_like
+            Parameters as in :meth:`derivatives`, broadcast together and flattened.
+
+        Returns
+        -------
+        SurfaceTensors
+            One entry per flattened point.
         """
         return surface_tensors(self.derivatives_many(t, z), t, z)
 
@@ -537,6 +585,18 @@ class PartitionPatch:
 
         Gauss-Legendre with ``order`` points on every spline interval in t and
         every station bay in z, where the patch is a smooth polynomial piece.
+
+        Parameters
+        ----------
+        z0, z1 : float, optional
+            Span range in metres (default the whole patch).
+        order : int, optional
+            Gauss–Legendre points per interval (default 4).
+
+        Returns
+        -------
+        float
+            Area in m^2.
         """
         tq, tw = self._rule(self.t, order)
         zq, zw = self._rule(self._span(z0, z1), order)
@@ -556,6 +616,19 @@ class PartitionPatch:
         agree with each other (Gauss's theorema egregium in integral form). A
         smooth patch gives a residual at the level of the quadrature error;
         a fold, a flipped normal or an inconsistent derivative does not.
+
+        Parameters
+        ----------
+        z0, z1 : float, optional
+            Span range in metres (default the whole patch).
+        order : int, optional
+            Gauss–Legendre points per interval (default 6).
+
+        Returns
+        -------
+        float
+            Residual in radians; zero up to quadrature error for a consistent smooth
+            patch.
         """
         tq, tw = self._rule(self.t, order)
         zk = self._span(z0, z1)
@@ -595,6 +668,16 @@ class PartitionPatch:
         Returns ``x``, ``x_t``, ``x_z``, ``normal``, ``d1``, ``d2`` (each
         ``(n, 3)``), ``k1``, ``k2``, ``theta`` (``(n,)``) and ``kind``
         (``(n,)`` object array of ``blade.CURVATURE_KINDS``).
+
+        Parameters
+        ----------
+        t, z : array_like
+            Parameters as in :meth:`derivatives`, broadcast together and flattened.
+
+        Returns
+        -------
+        dict
+            The keys listed above.
         """
         st = self.tensors(t, z)
         tol = self.curvature_tol
@@ -612,7 +695,19 @@ class PartitionPatch:
                 "d1": st.d1, "d2": st.d2, "theta": theta, "kind": kind}
 
     def at(self, t: float, z: float) -> SurfacePoint:
-        """Normal, principal curvatures and directions, and kind at (t, z)."""
+        """Normal, principal curvatures and directions, and kind at (t, z).
+
+        Parameters
+        ----------
+        t, z : float
+            Chord-length parameter in ``[0, 1]`` across the partition and span position
+            in metres; clipped to the patch.
+
+        Returns
+        -------
+        SurfacePoint
+            Surface data at ``(t, z)``.
+        """
         s = self.surface_many(float(t), float(z))
         return SurfacePoint(float(t), float(z), s["x"][0], s["x_t"][0], s["x_z"][0], s["normal"][0],
                             float(s["k1"][0]), float(s["k2"][0]), s["d1"][0], s["d2"][0],
@@ -624,6 +719,24 @@ class PartitionPatch:
 
         The distance is positive on the normal's side. The gradient of the
         distance at ``point`` is the unit normal at the foot.
+
+        Parameters
+        ----------
+        point : collections.abc.Sequence of float
+            Point in xyz.
+        t0 : float, optional
+            Starting ``t`` (default 0.5).
+        z0 : float, optional
+            Starting ``z`` (default the point's own z, clipped to the patch).
+        tol : float, optional
+            Step size at which Newton stops (default 1e-12).
+        max_iter : int, optional
+            Iteration limit (default 50).
+
+        Returns
+        -------
+        tuple of float
+            ``(t, z, signed distance)``.
         """
         p = np.asarray(point, float)
         t = float(t0)
@@ -653,6 +766,18 @@ class PartitionPatch:
         principal curvatures and directions there. Valid where the foot is
         inside the patch (not clamped to an edge) and the point is nearer
         than the centres of curvature.
+
+        Parameters
+        ----------
+        point : collections.abc.Sequence of float
+            Point in xyz.
+        t0, z0 : float, optional
+            Starting foot for :meth:`closest`.
+
+        Returns
+        -------
+        PatchDistance
+            Distance, gradient and Hessian at ``point``.
         """
         t, z, phi = self.closest(point, t0=t0, z0=z0)
         sp = self.at(t, z)

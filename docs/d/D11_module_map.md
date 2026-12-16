@@ -8,20 +8,20 @@ Every module in `src/implicit_geometry_kernel`, one page per package, with its p
 | Package | Modules | Lines | Public names | Does |
 |---|---|---|---|---|
 | [`archive`](D11_module_map/archive.md) | 2 | 410 | 10 | Save kernel results to one versioned archive and load them back (decision 0047, U8). |
-| [`blade`](D11_module_map/blade.md) | 58 | 16,836 | 407 | Blades and wings: airfoils, spanwise stations, lofting and cut sections. |
-| [`catalogue`](D11_module_map/catalogue.md) | 3 | 452 | 7 | WX-Y-Z-NR catalogue: tokens, `SystemLayoutSpec`, and the web-count cascade. |
-| [`contract`](D11_module_map/contract.md) | 5 | 299 | 8 | The geometry hand-off types that downstream mesh and section models consume. |
+| [`blade`](D11_module_map/blade.md) | 58 | 17,885 | 407 | Blades and wings: airfoils, spanwise stations, lofting and cut sections. |
+| [`catalogue`](D11_module_map/catalogue.md) | 3 | 501 | 7 | WX-Y-Z-NR catalogue: tokens, `SystemLayoutSpec`, and the web-count cascade. |
+| [`contract`](D11_module_map/contract.md) | 5 | 312 | 8 | The geometry hand-off types that downstream mesh and section models consume. |
 | [`extract`](D11_module_map/extract.md) | 3 | 245 | 4 | In-plane geometry extractors: polylines and feature curves, not meshes. |
-| [`frames`](D11_module_map/frames.md) | 15 | 2,256 | 74 | Geometric coordinate frames R / B / S / S′ and the shell basis C, with point and tensor transforms. |
+| [`frames`](D11_module_map/frames.md) | 15 | 2,598 | 74 | Geometric coordinate frames R / B / S / S′ and the shell basis C, with point and tensor transforms. |
 | [`geos`](D11_module_map/geos.md) | 5 | 1,038 | 55 | Kernel GEOS gateway: ctypes `libgeos_c`, WKB, numpy-backed 2-D types. |
-| [`integration`](D11_module_map/integration.md) | 15 | 2,593 | 66 | Area and moment integrals of 2-D regions. |
-| [`mesh`](D11_module_map/mesh.md) | 44 | 12,673 | 202 | The blade's conforming shell mesh, with its checks, fills and writers. |
+| [`integration`](D11_module_map/integration.md) | 15 | 2,669 | 66 | Area and moment integrals of 2-D regions. |
+| [`mesh`](D11_module_map/mesh.md) | 44 | 13,019 | 202 | The blade's conforming shell mesh, with its checks, fills and writers. |
 | [`plotting`](D11_module_map/plotting.md) | 13 | 3,301 | 50 | Matplotlib helpers behind extra `[plots]`. |
-| [`sdf`](D11_module_map/sdf.md) | 22 | 3,466 | 184 | Generic 2-D signed distance field (SDF) and constructive solid geometry (CSG) toolbox. |
-| [`section`](D11_module_map/section.md) | 79 | 14,196 | 368 | One structural cross-section built from an aerofoil, a layout and wall gauges. |
-| [`structure`](D11_module_map/structure.md) | 7 | 1,562 | 76 | Members of a thin-walled structure and how they combine (geometry only). |
+| [`sdf`](D11_module_map/sdf.md) | 22 | 4,489 | 184 | Generic 2-D signed distance field (SDF) and constructive solid geometry (CSG) toolbox. |
+| [`section`](D11_module_map/section.md) | 79 | 14,215 | 368 | One structural cross-section built from an aerofoil, a layout and wall gauges. |
+| [`structure`](D11_module_map/structure.md) | 7 | 1,808 | 76 | Members of a thin-walled structure and how they combine (geometry only). |
 | [top level](D11_module_map/top_level.md) | 5 | 1,112 | 45 | The package root, deprecation helpers, profiling and tolerances. |
-| **Total** | **276** | **60,439** | **1556** | |
+| **Total** | **276** | **63,602** | **1556** | |
 
 ## Package dependencies
 

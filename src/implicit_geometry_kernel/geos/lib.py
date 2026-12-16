@@ -15,6 +15,8 @@ import sys
 from pathlib import Path
 from typing import Any
 
+from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES
+
 _EMPTY_POLYGON_WKB = bytes([1, 3, 0, 0, 0, 0, 0, 0, 0])
 
 GEOS_GEOMETRYCOLLECTION = 7
@@ -24,6 +26,8 @@ GEOSBUF_JOIN_MITRE = 2
 
 _GEOS_C: Any = None
 _HANDLE: Any = None
+#: GEOS precision grid in force (metres); 0 is floating precision (decision 0048).
+_GRID: float = DEFAULT_TOLERANCES.geos_grid
 _ERR: list[str] = []
 
 _Notice = ctypes.CFUNCTYPE(None, ctypes.c_char_p)
@@ -137,6 +141,14 @@ def _bind(lib) -> None:
     lib.GEOSDifference_r.restype = p
     lib.GEOSUnaryUnion_r.argtypes = [p, p]
     lib.GEOSUnaryUnion_r.restype = p
+    lib.GEOSIntersectionPrec_r.argtypes = [p, p, p, ctypes.c_double]
+    lib.GEOSIntersectionPrec_r.restype = p
+    lib.GEOSDifferencePrec_r.argtypes = [p, p, p, ctypes.c_double]
+    lib.GEOSDifferencePrec_r.restype = p
+    lib.GEOSUnaryUnionPrec_r.argtypes = [p, p, ctypes.c_double]
+    lib.GEOSUnaryUnionPrec_r.restype = p
+    lib.GEOSGeom_setPrecision_r.argtypes = [p, p, ctypes.c_double, ctypes.c_int]
+    lib.GEOSGeom_setPrecision_r.restype = p
     lib.GEOSMakeValid_r.argtypes = [p, p]
     lib.GEOSMakeValid_r.restype = p
     lib.GEOSGeom_createCollection_r.argtypes = [p, ctypes.c_int, ctypes.POINTER(p), ctypes.c_uint]
@@ -187,6 +199,57 @@ def library_path() -> str:
     """File path of the loaded ``libgeos_c`` (``""`` when the system loader chose it)."""
     _handle()
     return str(getattr(_GEOS_C, "_name", "") or "")
+
+
+def precision_grid() -> float:
+    """The GEOS precision grid in force, in metres; ``0.0`` is floating precision.
+
+    Returns
+    -------
+    float
+        The grid every offset and overlay result is snapped to (decision 0048).
+    """
+    return _GRID
+
+
+def set_precision_grid(grid: float) -> float:
+    """Set the GEOS precision grid for this process; return the previous one.
+
+    Parameters
+    ----------
+    grid : float
+        Grid size in metres. ``0`` is GEOS's floating precision model (the default,
+        :attr:`Tolerances.geos_grid <implicit_geometry_kernel.tolerance.Tolerances>`);
+        a positive value makes every overlay run with snap rounding on that grid and
+        snaps every offset result to it. Every provenance record carries the value.
+
+    Returns
+    -------
+    float
+        The grid that was in force.
+
+    Raises
+    ------
+    ValueError
+        If ``grid`` is negative or not finite.
+    """
+    global _GRID
+    value = float(grid)
+    if not (value >= 0.0 and value < float("inf")):
+        raise ValueError(f"the GEOS precision grid must be zero or a positive length, got {grid!r}")
+    previous, _GRID = _GRID, value
+    return previous
+
+
+def _snap(h, geom):
+    """``geom`` snapped to the grid in force (a new geometry), or ``geom`` when floating."""
+    if _GRID <= 0.0 or not geom:
+        return geom
+    out = _GEOS_C.GEOSGeom_setPrecision_r(h, geom, _GRID, 0)
+    _destroy(h, geom)
+    if not out:
+        raise RuntimeError(_ERR[-1] if _ERR else "GEOSGeom_setPrecision_r failed")
+    return out
 
 
 def _finish() -> None:
@@ -243,7 +306,7 @@ def buffer(
         _GEOS_C.GEOSBufferParams_setJoinStyle_r(h, params, int(join_style))
         _GEOS_C.GEOSBufferParams_setMitreLimit_r(h, params, float(mitre_limit))
         _GEOS_C.GEOSBufferParams_setQuadrantSegments_r(h, params, int(quad_segs))
-        out = _GEOS_C.GEOSBufferWithParams_r(h, geom, params, float(distance))
+        out = _snap(h, _GEOS_C.GEOSBufferWithParams_r(h, geom, params, float(distance)))
         return _to_wkb(h, out)
     finally:
         if params:
@@ -258,7 +321,10 @@ def _binary(op_name: str, a: bytes, b: bytes) -> bytes:
     gb = _from_wkb(h, b)
     out = None
     try:
-        out = getattr(_GEOS_C, op_name)(h, ga, gb)
+        if _GRID > 0.0:
+            out = getattr(_GEOS_C, op_name.replace("_r", "Prec_r"))(h, ga, gb, _GRID)
+        else:
+            out = getattr(_GEOS_C, op_name)(h, ga, gb)
         return _to_wkb(h, out)
     finally:
         _destroy(h, ga)
@@ -267,7 +333,7 @@ def _binary(op_name: str, a: bytes, b: bytes) -> bytes:
 
 
 def intersection(a: bytes, b: bytes) -> bytes:
-    """WKB of the intersection of two WKB geometries."""
+    """WKB of the intersection of two WKB geometries (on the precision grid in force)."""
     return _binary("GEOSIntersection_r", a, b)
 
 
@@ -288,8 +354,14 @@ def distance(a: bytes, b: bytes) -> float:
 
 
 def difference(a: bytes, b: bytes) -> bytes:
-    """WKB of ``a`` minus ``b``."""
+    """WKB of ``a`` minus ``b`` (on the precision grid in force)."""
     return _binary("GEOSDifference_r", a, b)
+
+
+def _union(h, geom):
+    if _GRID > 0.0:
+        return _GEOS_C.GEOSUnaryUnionPrec_r(h, geom, _GRID)
+    return _GEOS_C.GEOSUnaryUnion_r(h, geom)
 
 
 def unary_union(wkbs: bytes | list[bytes]) -> bytes:
@@ -299,7 +371,7 @@ def unary_union(wkbs: bytes | list[bytes]) -> bytes:
         geom = _from_wkb(h, bytes(wkbs))
         out = None
         try:
-            out = _GEOS_C.GEOSUnaryUnion_r(h, geom)
+            out = _union(h, geom)
             return _to_wkb(h, out)
         finally:
             _destroy(h, geom)
@@ -314,7 +386,7 @@ def unary_union(wkbs: bytes | list[bytes]) -> bytes:
     try:
         if not coll:
             raise RuntimeError(_ERR[-1] if _ERR else "GEOSGeom_createCollection_r failed")
-        out = _GEOS_C.GEOSUnaryUnion_r(h, coll)
+        out = _union(h, coll)
         return _to_wkb(h, out)
     finally:
         _destroy(h, coll)
@@ -375,5 +447,7 @@ __all__ = [
     "is_valid",
     "is_valid_reason",
     "make_valid",
+    "precision_grid",
+    "set_precision_grid",
     "unary_union",
 ]

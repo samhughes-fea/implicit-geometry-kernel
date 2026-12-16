@@ -42,10 +42,12 @@ jobs:
         if: matrix.python-version != '3.13'
         run: pytest -q ${{ github.event_name == 'pull_request' && '-m "not slow"' || '' }}
       - name: Run tests with coverage
-        # 81 % at 0.9.4; the floor stops a large untested addition slipping in.
+        # Lines and branches together; floors in total and per package are in
+        # scripts/coverage_gate.py and only rise (plan row RR4).
         if: matrix.python-version == '3.13'
         run: |
-          pytest -q --cov=implicit_geometry_kernel --cov-report=term --cov-report=markdown-append:"$GITHUB_STEP_SUMMARY" --cov-fail-under=78
+          pytest -q --cov=implicit_geometry_kernel --cov-branch --cov-report=term --cov-report=json:coverage.json
+          python scripts/coverage_gate.py coverage.json --summary >> "$GITHUB_STEP_SUMMARY"
       - name: Build sdist and wheel
         run: python -m build
 

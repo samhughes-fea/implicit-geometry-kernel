@@ -56,7 +56,7 @@ from implicit_geometry_kernel.plotting.palette import (
     INK,
     NAVY,
     RED,
-    region_color,
+    region_colour,
     strip_axes_chrome,
 )
 
@@ -226,7 +226,7 @@ def main(argv: list[str] | None = None) -> int:
         thickness_mm,
         [row["skin_area_m2"] * 1e4 for row in sweep_rows],
         marker="o",
-        color=region_color("skin_suction_surface"),
+        color=region_colour("skin_suction_surface"),
         lw=2.4,
         label="skin wall",
     )
@@ -234,7 +234,7 @@ def main(argv: list[str] | None = None) -> int:
         thickness_mm,
         [row["core_area_m2"] * 1e4 for row in sweep_rows],
         marker="s",
-        color=region_color("sandwich_core"),
+        color=region_colour("sandwich_core"),
         lw=2.4,
         label="enclosed cores (cavity)",
     )

@@ -4,11 +4,13 @@ from __future__ import annotations
 
 import pytest
 
-from implicit_geometry_kernel.frames import (
+from implicit_geometry_kernel.frames import naca_to_S
+from implicit_geometry_kernel.frames.frame_ids import (
     TWISTED_PITCH_AXIS_BLADE_FRAME,
     ZERO_TWIST_CENTROID_AXIS_STATION_FRAME,
     ZERO_TWIST_PITCH_AXIS_STATION_FRAME,
-    naca_to_S,
+)
+from implicit_geometry_kernel.frames.geometry import (
     naca_to_twisted_pitch_axis_blade_frame,
     naca_to_zero_twist_pitch_axis_station_frame,
 )

@@ -51,6 +51,8 @@ by geometry modules. Offset and overlay call GEOS through
 
 from __future__ import annotations
 
+from implicit_geometry_kernel._deprecation import deprecated_exports
+
 from implicit_geometry_kernel.blade import (
     Airfoil,
     Anchor,
@@ -76,16 +78,6 @@ from implicit_geometry_kernel.blade import (
     section_at,
     shell_graph,
     transverse_members_from_windio,
-    wall_meta_from_cut,
-)
-from implicit_geometry_kernel.sdf import (
-    FeatureTable,
-    FieldSample,
-    GeometrySolver,
-    LoftedPolygonSDF,
-    NO_FEATURE,
-    PriorityUnionNode,
-    TagNode,
 )
 from implicit_geometry_kernel.catalogue import (
     SYSTEM_TYPE_KEYS,
@@ -96,17 +88,28 @@ from implicit_geometry_kernel.catalogue import (
 __version__ = "0.9.14"
 
 __all__ = [
-    "Airfoil", "Anchor", "BladeConcept", "BladeGeometry", "FeatureTable", "FieldSample",
-    "GeometrySolver", "LoftedPolygonSDF", "NO_FEATURE", "PriorityUnionNode",
+    "Airfoil", "Anchor", "BladeConcept", "BladeGeometry",
     "SYSTEM_TYPE_KEYS", "SYSTEM_TYPE_LAYOUT_KEYS",
     "GeometricIntegrals", "geometric_integrals",
     "SectionCut", "ShearWeb", "ShellGraph", "SkinRegion",
-    "Station", "Stringer", "TagNode",
+    "Station", "Stringer",
     "SpanwiseScheme", "TipClosure", "TransverseMember", "WebMember", "PlyDrop",
     "read_planform_csv", "read_windio_outer_shape", "write_windio", "resolve_system_type",
     "SectionSample",
     "section_at",
     "shell_graph",
-    "transverse_members_from_windio", "wall_meta_from_cut",
+    "transverse_members_from_windio",
 ]
 
+__deprecated__ = {
+    # old public name: (where it lives now, what to use instead); warns until 0.9.16
+    "FeatureTable": ("implicit_geometry_kernel.sdf:FeatureTable", "sdf.FeatureTable"),
+    "FieldSample": ("implicit_geometry_kernel.sdf:FieldSample", "sdf.FieldSample"),
+    "GeometrySolver": ("implicit_geometry_kernel.sdf:GeometrySolver", "sdf.GeometrySolver"),
+    "LoftedPolygonSDF": ("implicit_geometry_kernel.sdf:LoftedPolygonSDF", "sdf.LoftedPolygonSDF"),
+    "NO_FEATURE": ("implicit_geometry_kernel.sdf:NO_FEATURE", "sdf.NO_FEATURE"),
+    "PriorityUnionNode": ("implicit_geometry_kernel.sdf:PriorityUnionNode", "sdf.PriorityUnionNode"),
+    "TagNode": ("implicit_geometry_kernel.sdf:TagNode", "sdf.TagNode"),
+    "wall_meta_from_cut": ("implicit_geometry_kernel.blade:wall_meta_from_cut", "blade.wall_meta_from_cut"),
+}
+__getattr__ = deprecated_exports(__name__, __deprecated__, removed_in="0.9.16")

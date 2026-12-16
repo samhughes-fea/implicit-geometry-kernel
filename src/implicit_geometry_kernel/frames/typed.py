@@ -137,14 +137,36 @@ class FrameAtlas:
             object.__setattr__(self, tag, q)
 
     def merged(self, other: Optional["FrameAtlas"]) -> "FrameAtlas":
-        """This atlas with every entry ``other`` sets taken from ``other``."""
+        """This atlas with every entry ``other`` sets taken from ``other``.
+
+        Parameters
+        ----------
+        other : FrameAtlas or None
+            Atlas whose set entries win.
+
+        Returns
+        -------
+        FrameAtlas
+            The merged atlas; ``self`` when ``other`` is None.
+        """
         if other is None:
             return self
         return FrameAtlas(**{k: (getattr(other, k) if getattr(other, k) is not None else getattr(self, k))
                              for k in ("twist", "D", "C", "E")})
 
     def basis(self, tag: str) -> npt.NDArray[np.float64]:
-        """``Q_F``, ``(3, 3)`` or ``(n, 3, 3)``: components in ``tag`` are ``Q_F v_xyz``."""
+        """``Q_F``, ``(3, 3)`` or ``(n, 3, 3)``: components in ``tag`` are ``Q_F v_xyz``.
+
+        Parameters
+        ----------
+        tag : str
+            Frame tag.
+
+        Returns
+        -------
+        numpy.ndarray
+            ``Q_F``, ``(3, 3)`` or ``(n, 3, 3)``.
+        """
         t = _check_mapped(tag)
         if t == "xyz":
             return np.eye(3)
@@ -225,7 +247,20 @@ class TypedVectors:
         object.__setattr__(self, "frame", require_frame_tag(self.frame))
 
     def to(self, frame: str, atlas: Optional[FrameAtlas] = None) -> "TypedVectors":
-        """The same vectors in ``frame``; ``atlas`` adds or overrides what the frames need."""
+        """The same vectors in ``frame``; ``atlas`` adds or overrides what the frames need.
+
+        Parameters
+        ----------
+        frame : str
+            Target frame tag.
+        atlas : FrameAtlas, optional
+            Bases that add to or override the carried atlas.
+
+        Returns
+        -------
+        TypedVectors
+            The vectors in ``frame``.
+        """
         target = _check_mapped(frame)
         _check_mapped(self.frame)
         at = self.atlas.merged(atlas)
@@ -248,7 +283,18 @@ class TypedVectors:
         return TypedVectors(out[..., :2] if planar else out, target, self.kind, at)
 
     def cross(self, other: "TypedVectors") -> "TypedVectors":
-        """``self x other`` in this frame's own components; a pseudo-vector if both are vectors."""
+        """``self x other`` in this frame's own components; a pseudo-vector if both are vectors.
+
+        Parameters
+        ----------
+        other : TypedVectors
+            Vectors in the same frame.
+
+        Returns
+        -------
+        TypedVectors
+            The cross product.
+        """
         o = other.to(self.frame, self.atlas)
         if self.values.shape[-1] != 3 or o.values.shape[-1] != 3:
             raise ValueError("cross needs three components")
@@ -307,7 +353,20 @@ class TypedTensors:
         return int(self.values.shape[-1])
 
     def to(self, frame: str, atlas: Optional[FrameAtlas] = None) -> "TypedTensors":
-        """The same tensors in ``frame``: ``M T M^T`` with ``M`` the map between the frames."""
+        """The same tensors in ``frame``: ``M T M^T`` with ``M`` the map between the frames.
+
+        Parameters
+        ----------
+        frame : str
+            Target frame tag.
+        atlas : FrameAtlas, optional
+            Bases that add to or override the carried atlas.
+
+        Returns
+        -------
+        TypedTensors
+            The tensors in ``frame``.
+        """
         target = _check_mapped(frame)
         _check_mapped(self.frame)
         at = self.atlas.merged(atlas)
@@ -328,7 +387,25 @@ class TypedTensors:
         return TypedTensors(out[..., :2, :2] if planar else out, target, at)
 
     def voigt(self, order: Optional[tuple[str, ...]] = None, shear: float = 1.0) -> "VoigtVectors":
-        """The tensors as columns in ``order`` with ``shear`` times each off-diagonal entry."""
+        """The tensors as columns in ``order`` with ``shear`` times each off-diagonal entry.
+
+        Parameters
+        ----------
+        order : tuple of str, optional
+            Component order as index pairs; default the 2-D or 3-D Voigt order.
+        shear : float, optional
+            Factor on each off-diagonal entry: 1, 2 or sqrt(2) (default 1).
+
+        Returns
+        -------
+        VoigtVectors
+            The columns.
+
+        Raises
+        ------
+        ValueError
+            If ``shear`` is not a positive number or ``order`` is not a valid order.
+        """
         order = tuple(order) if order is not None else (VOIGT_2D if self.dim == 2 else VOIGT_3D)
         pairs = _check_order(order, self.dim)
         if not (shear > 0.0 and math.isfinite(shear)):
@@ -373,7 +450,13 @@ class VoigtVectors:
         object.__setattr__(self, "frame", require_frame_tag(self.frame))
 
     def tensor(self) -> TypedTensors:
-        """The full symmetric tensor."""
+        """The full symmetric tensor.
+
+        Returns
+        -------
+        TypedTensors
+            The tensor.
+        """
         dim = 2 if self.values.shape[-1] == 3 else 3
         t = np.zeros(self.values.shape[:-1] + (dim, dim))
         for k, (i, j) in enumerate(_pairs(self.order)):
@@ -383,7 +466,20 @@ class VoigtVectors:
         return TypedTensors(t, self.frame, self.atlas)
 
     def to(self, frame: str, atlas: Optional[FrameAtlas] = None) -> "VoigtVectors":
-        """The column in ``frame``, same order and shear factor."""
+        """The column in ``frame``, same order and shear factor.
+
+        Parameters
+        ----------
+        frame : str
+            Target frame tag.
+        atlas : FrameAtlas, optional
+            Bases that add to or override the carried atlas.
+
+        Returns
+        -------
+        VoigtVectors
+            The column in ``frame``.
+        """
         return self.tensor().to(frame, atlas).voigt(self.order, self.shear)
 
 
@@ -406,6 +502,20 @@ def typed_field(obj: Any, name: str, *, declared: Optional[Mapping[str, Any]] = 
     bases), so the result carries everything its ``to`` needs. An output returned
     as a dict is read with its module's declaration passed as ``declared``
     (``mesh.shell.fields.CURVATURE_FIELD_FRAMES``, ``NODE_FRAME_FIELD_FRAMES``).
+
+    Parameters
+    ----------
+    obj : object
+        A kernel output, or a dict of arrays.
+    name : str
+        Field name.
+    declared : collections.abc.Mapping, optional
+        Declaration to use for a dict output.
+
+    Returns
+    -------
+    TypedVectors or TypedTensors
+        The field, typed.
 
     Raises
     ------

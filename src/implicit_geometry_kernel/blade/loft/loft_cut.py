@@ -187,6 +187,18 @@ class LoftCutMixin:
         A blade built with :meth:`BladeGeometry.from_section` already carries the
         consumer's blend in its samples. Between those stations the surfaces and the
         scalars are linear, and ``_morph_surfaces`` is not called.
+
+        Parameters
+        ----------
+        z : float
+            Span position in metres.
+
+        Returns
+        -------
+        tuple
+            ``(chord, twist, pitch_axis, offset, (x, upper, lower))``: chord in metres,
+            twist in degrees, pitch-axis chord fraction, offset ``(2,)`` in metres, and
+            the surfaces on the common ``x/c`` grid.
         """
         zs = np.array([s.z for s in self.stations])
         if z < zs[0] - 1e-12 * max(1.0, abs(zs[0])) or z > zs[-1] + 1e-12 * max(1.0, abs(zs[-1])):
@@ -240,6 +252,16 @@ class LoftCutMixin:
         Each defining-station bay is blended once. Chord, twist, pitch and offset
         come back as ``(n,)`` arrays (offset is ``(n, 2)``), and the surfaces as
         ``(n, m)``.
+
+        Parameters
+        ----------
+        zs : array_like
+            Span positions in metres, within the stations.
+
+        Returns
+        -------
+        tuple
+            ``(chord, twist, pitch_axis, offset, x, upper, lower)`` as described above.
         """
         zs = np.asarray(zs, float).reshape(-1)
         station_z = np.asarray([s.z for s in self.stations], float)
@@ -301,6 +323,16 @@ class LoftCutMixin:
         """Closed outer mould lines at each ``z``, shape ``(n, p, 3)``.
 
         The same placement as :meth:`oml_polyline`.
+
+        Parameters
+        ----------
+        zs : array_like
+            Span positions in metres, within the stations.
+
+        Returns
+        -------
+        ndarray
+            One closed polyline per ``z``.
         """
         zs = np.asarray(zs, float).reshape(-1)
         chord, twist, pitch, offset, x, upper, lower = self.interpolate_many(zs)
@@ -328,6 +360,16 @@ class LoftCutMixin:
         """Closed outer mould line in the blade frame at ``z``, shape ``(N, 3)``.
 
         Same interpolator and placement as ``section_at`` (pitch axis, twist, offset).
+
+        Parameters
+        ----------
+        z : float
+            Span position in metres.
+
+        Returns
+        -------
+        ndarray
+            Closed polyline (first point repeated).
         """
         z = float(z)
         chord, twist, pitch, offset, (x, upper, lower) = self.interpolate(z)
@@ -345,6 +387,16 @@ class LoftCutMixin:
 
         Cuts are cached per ``round(z, 9)`` (LRU 256). ``CutWallMetaSDF`` and
         ``StackThickness`` use the same key; this is the G7 cost fix, not a BVH.
+
+        Parameters
+        ----------
+        z : float
+            Span position in metres.
+
+        Returns
+        -------
+        SectionCut
+            The cut at ``z``.
         """
 
         z_in = float(z)
@@ -383,7 +435,7 @@ class LoftCutMixin:
         ``section_at`` passes ``self.interpolate(z)``; the normal cut passes the
         outline it re-sliced in the plane normal to the axis (decision 0024).
         """
-        from implicit_geometry_kernel.frames import twisted_pitch_axis_blade_frame_to_naca
+        from implicit_geometry_kernel.frames import blade_to_chord
         from implicit_geometry_kernel.sdf.shapes.airfoil import AirfoilSDF
         from implicit_geometry_kernel.section.spec import SectionGeometry, SectionOptions, SectionSpec
 
@@ -454,7 +506,7 @@ class LoftCutMixin:
 
         def place(pts_B):
             pts = np.asarray(pts_B, float) / k
-            naca = twisted_pitch_axis_blade_frame_to_naca(
+            naca = blade_to_chord(
                 pts, _FORK_TWIST_SIGN * np.radians(signed_twist), chord, pitch,
             )
             local = np.column_stack([naca[:, 0] - pitch * chord, naca[:, 1]])

@@ -63,6 +63,20 @@ def write_vtk(mesh: ShellMesh, path: str | Path, title: str = "shell mesh") -> t
     and written in full to ``<stem>.legend.txt``; the mesh
     :meth:`~implicit_geometry_kernel.mesh.shell.ShellMesh.provenance` goes to
     ``<stem>.provenance.json``.
+
+    Parameters
+    ----------
+    mesh : ShellMesh
+        The mesh.
+    path : str or pathlib.Path
+        Output ``.vtk`` file.
+    title : str, optional
+        Title line text (default ``"shell mesh"``).
+
+    Returns
+    -------
+    tuple of str
+        Partition names in id order.
     """
     path = Path(path)
     partitions = tuple(dict.fromkeys(mesh.partition))

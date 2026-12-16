@@ -1,0 +1,317 @@
+"""The partition-conformal solid mesh of a section (decision 0049, BG-106).
+
+Closure checks against the section's own regions (``blade.solid_regions``): the mesh
+covers the same material, element by element inside one region, and conforms (every
+interior edge is shared by two elements with the same mid-side node).
+"""
+
+from collections import Counter
+
+import numpy as np
+import pytest
+
+from implicit_geometry_kernel import Airfoil, BladeGeometry, Station
+from implicit_geometry_kernel.blade import solid_regions
+from implicit_geometry_kernel.mesh import SectionSolidMesh, section_solid_mesh
+
+H = 0.01
+
+
+def _cut(layout: str, trailing_edge: str, foil: str = "2418"):
+    af = Airfoil.naca4(foil)
+    stations = [Station(0.0, 1.2, af, twist=8.0, pitch_axis=0.3), Station(6.0, 0.8, af, twist=0.0, pitch_axis=0.3)]
+    geo = BladeGeometry(stations, layout, 0.003, 0.008, 0.002, pitch_axis=0.3, trailing_edge=trailing_edge)
+    return geo.section_at(2.5)
+
+
+# one layout per mesher feature: a two-run loop with no webs (0A), plain box spar, a
+# pinched trailing edge, a cap face on a run end (1C), four webs and their extra row
+# lines (4A), angled webs that cut a cap down to the skin (4C), and a slanted web
+# landing on a cap face (5D)
+CASES = [
+    ("0A-LC-0R", "medial"),
+    ("2D-F-LC-0R", "medial"),
+    ("2D-F-LC-0R", "pinch"),
+    ("1C-F-PA-0R", "medial"),
+    ("4A-CN-LC-0R", "medial"),
+    ("4C-CN-LC-0R", "medial"),
+    ("5D-CN-LC-0R", "medial"),
+]
+
+
+@pytest.fixture(scope="module", params=CASES, ids=["-".join(c) for c in CASES])
+def meshed(request):
+    cut = _cut(*request.param)
+    return cut, section_solid_mesh(cut, element_size=H, order=2), {r.name: r for r in solid_regions(cut)}
+
+
+def _corner_edges(mesh: SectionSolidMesh):
+    for e, el in enumerate(mesh.elements):
+        n = 4 if mesh.kinds[e].startswith("Q") else 3
+        for i in range(n):
+            a, b = int(el[i]), int(el[(i + 1) % n])
+            mid = int(el[n + i]) if mesh.order == 2 else -1
+            yield e, (min(a, b), max(a, b)), mid
+
+
+def test_every_element_is_valid(meshed):
+    _, mesh, _ = meshed
+    assert np.all(mesh.min_jacobians() > 0.0)
+    assert set(mesh.kinds) <= {"Q8", "T6"}
+
+
+def test_the_mesh_covers_the_section_material(meshed):
+    """Total area: the regions are chord polylines, the mesh follows the true curves."""
+    _, mesh, regions = meshed
+    total = sum(r.area for r in regions.values())
+    assert sum(mesh.region_areas().values()) == pytest.approx(total, rel=2e-4)
+    assert float(mesh.element_areas().sum()) == pytest.approx(sum(mesh.region_areas().values()), rel=1e-12)
+
+
+def test_every_region_matches_the_mesh(meshed):
+    """One region set (decision 0050 rule 2): the regions end on the mesh's columns, split
+    the trailing-edge wedge on its medial axis and give a cap whole to its partition, so
+    each region's mesh area matches its polygon to the polylines' fidelity."""
+    _, mesh, regions = meshed
+    areas = mesh.region_areas()
+    assert set(areas) == set(regions)
+    for name, r in regions.items():
+        assert areas[name] == pytest.approx(r.area, rel=3e-3), name
+
+
+def test_the_mesh_conforms(meshed):
+    """Each corner edge is in one element (the outer mould line) or two, with one mid node."""
+    _, mesh, _ = meshed
+    count = Counter()
+    mids: dict[tuple[int, int], set[int]] = {}
+    for _, edge, mid in _corner_edges(mesh):
+        count[edge] += 1
+        mids.setdefault(edge, set()).add(mid)
+    assert max(count.values()) == 2
+    assert all(len(m) == 1 for m in mids.values())
+    # the free edges close into one ring: the outer mould line (cores are filled)
+    free = [e for e, c in count.items() if c == 1]
+    degree = Counter(k for e in free for k in e)
+    assert set(degree.values()) == {2}
+    # no hanging nodes: a mid-side node is never a corner
+    corners = {k for _, edge, _ in _corner_edges(mesh) for k in edge}
+    assert not corners & {m for m in mids_of(mesh)}
+
+
+def mids_of(mesh: SectionSolidMesh) -> set[int]:
+    return {mid for _, _, mid in _corner_edges(mesh) if mid >= 0}
+
+
+def test_layers_are_recorded(meshed):
+    cut, mesh, regions = meshed
+    for e in range(mesh.n_elements):
+        assert mesh.region[e] in regions
+        assert mesh.region_kind[e] == regions[mesh.region[e]].kind
+        if mesh.region_kind[e] in ("skin", "cap", "web"):
+            assert mesh.layer[e], e
+
+
+def test_first_order_has_the_same_corners():
+    cut = _cut("2D-F-LC-0R", "medial")
+    q2 = section_solid_mesh(cut, element_size=H, order=2)
+    q1 = section_solid_mesh(cut, element_size=H, order=1)
+    assert set(q1.kinds) <= {"Q4", "T3"}
+    assert q1.n_elements == q2.n_elements
+    corners = {int(k) for e, el in enumerate(q2.elements) for k in el[: (4 if q2.kinds[e] == "Q8" else 3)]}
+    np.testing.assert_allclose(q1.nodes, q2.nodes[sorted(corners)], atol=1e-12)
+    assert np.all(q1.min_jacobians() > 0.0)
+
+
+def test_area_converges_with_element_size():
+    """The quadratic mesh's area is independent of h to well below the polyline gap."""
+    cut = _cut("2D-F-LC-0R", "medial")
+    a = [sum(section_solid_mesh(cut, element_size=h, order=2).region_areas().values()) for h in (0.02, 0.01)]
+    assert a[0] == pytest.approx(a[1], rel=1e-5)
+
+
+def test_rows_per_layer_and_walls_only():
+    cut = _cut("2D-F-LC-0R", "medial")
+    one = section_solid_mesh(cut, element_size=H, order=2)
+    two = section_solid_mesh(cut, element_size=H, order=2, rows_per_layer=2)
+    walls = section_solid_mesh(cut, element_size=H, order=2, regions="walls")
+    area = sum(one.region_areas().values())
+    assert sum(two.region_areas().values()) == pytest.approx(area, rel=1e-6)
+    assert "core" not in set(walls.region_kind)
+    assert all(np.all(m.min_jacobians() > 0.0) for m in (two, walls))
+    # each element records its row within its layer (decision 0050 rule 3)
+    # (a web's rows are split further where a loop station's line crosses it)
+    core = np.asarray([k == "core" for k in two.region_kind])
+    loop = np.asarray([k not in ("core", "web") for k in two.region_kind])
+    assert set(two.row[loop]) == {0, 1}
+    assert set(two.row[core]) == {-1}
+    assert np.all(two.row[~core] >= 0)
+    for name in {r for r, k in zip(two.region, two.region_kind) if k not in ("core", "web")}:
+        rows = two.row[np.asarray(two.region) == name]
+        assert np.sum(rows == 0) == np.sum(rows == 1), name
+
+
+def test_the_mesh_carries_its_provenance():
+    """Decision 0050 rules 8 and 11: the geometry digest of the section's shell graph,
+    the options, and a clamp event (with its margin) for each cap face moved onto a run end."""
+    cut = _cut("1C-F-PA-0R", "medial")
+    mesh = section_solid_mesh(cut, element_size=H, order=2)
+    record = mesh.provenance()
+    assert record["product"] == "section_solid_mesh"
+    assert len(record["inputs_digest"]) == 64
+    assert record["inputs_digest"] == section_solid_mesh(cut, element_size=2 * H).provenance()["inputs_digest"]
+    assert record["element_size"] == H and record["n_elements"] == mesh.n_elements
+    clamps = [e for e in record["events"] if e["kind"] == "clamp"]
+    assert clamps
+    assert all(0.0 < e["data"]["moved_m"] and e["data"]["margin_m"] >= 0.0 for e in clamps)
+
+
+def test_bad_options_are_refused():
+    cut = _cut("2D-F-LC-0R", "medial")
+    with pytest.raises(ValueError):
+        section_solid_mesh(cut, order=3)
+    with pytest.raises(ValueError):
+        section_solid_mesh(cut, element_size=-1.0)
+
+
+def test_wall_frames_are_3d_and_carry_the_tilt():
+    """Decision 0050 rule 6 (0044, 0046): each wall element stores its frame E in xyz,
+    e3 the field's wall normal and e1 the projected axis tangent. On a twisted, tapered
+    blade e1 leaves the section plane (the fibre tilt); on a prismatic one it is the axis.
+    A jet brings its own field."""
+    from implicit_geometry_kernel.blade import BladeField, probe
+
+    af = Airfoil.naca4("2418")
+    twisted = [Station(0.0, 1.2, af, twist=8.0, pitch_axis=0.3), Station(6.0, 0.8, af, twist=0.0, pitch_axis=0.3)]
+    prismatic = [Station(0.0, 1.0, af, pitch_axis=0.3), Station(6.0, 1.0, af, pitch_axis=0.3)]
+    tilts = []
+    for stations in (twisted, prismatic):
+        geo = BladeGeometry(stations, "2D-F-LC-0R", 0.003, 0.008, 0.002, pitch_axis=0.3, trailing_edge="medial")
+        mesh = section_solid_mesh(geo.section_at(2.5), element_size=H, field=BladeField(geo))
+        frames = mesh.basis
+        core = np.array([k == "core" for k in mesh.region_kind])
+        loop_or_web = np.array([k in ("skin", "cap", "web") for k in mesh.region_kind])
+        assert np.isnan(frames[core]).all() and not np.isnan(frames[loop_or_web]).any()
+        f = frames[loop_or_web]
+        np.testing.assert_allclose(np.einsum("eij,ekj->eik", f, f), np.broadcast_to(np.eye(3), f.shape), atol=1e-12)
+        # the 2D normal is the in-plane trace of e3
+        e3 = f[:, 2, :2] / np.linalg.norm(f[:, 2, :2], axis=1)[:, None]
+        assert np.min(np.abs(np.einsum("ij,ij->i", e3, mesh.normal[loop_or_web]))) > 0.999
+        tilts.append(float(np.abs(f[:, 0, :2]).max()))
+        fibres = mesh.fibre_directions(np.radians(45.0))[loop_or_web]
+        np.testing.assert_allclose(np.linalg.norm(fibres, axis=1), 1.0, atol=1e-12)
+    assert tilts[0] > 1e-3
+    assert tilts[1] < 1e-9
+    # without a field the frames are unset; a jet brings its own
+    assert np.isnan(section_solid_mesh(_cut("2D-F-LC-0R", "medial"), element_size=H).basis).all()
+    geo = BladeGeometry(twisted, "2D-F-LC-0R", 0.003, 0.008, 0.002, pitch_axis=0.3, trailing_edge="medial")
+    jet_mesh = section_solid_mesh(probe(BladeField(geo), 2.5), element_size=H)
+    assert not np.isnan(jet_mesh.e1[np.array([k == "skin" for k in jet_mesh.region_kind])]).any()
+
+
+# ----------------------------------------------------------------------------- derivatives (decision 0050 rule 10)
+Z_STATION = 3.0     # a station of the blade field (its refinement midpoint), where field and builder agree
+
+
+def _geo(layout: str):
+    af = Airfoil.naca4("2418")
+    stations = [Station(0.0, 1.2, af, twist=8.0, pitch_axis=0.3), Station(6.0, 0.8, af, twist=0.0, pitch_axis=0.3)]
+    return BladeGeometry(stations, layout, 0.003, 0.008, 0.002, pitch_axis=0.3, trailing_edge="medial")
+
+
+def _area_rates(mesh, velocity, eps=1e-6):
+    import dataclasses
+
+    plus = dataclasses.replace(mesh, nodes=mesh.nodes + eps * velocity).region_areas()
+    minus = dataclasses.replace(mesh, nodes=mesh.nodes - eps * velocity).region_areas()
+    return {k: (plus[k] - minus[k]) / (2 * eps) for k in plus}
+
+
+def _region_rates(geo, parameter, z, h):
+    from implicit_geometry_kernel.blade.parameters import parameter_value, with_parameter
+
+    p0 = parameter_value(geo, parameter)
+    plus = {r.name: r.area for r in solid_regions(with_parameter(geo, parameter, p0 + h).section_at(z))}
+    minus = {r.name: r.area for r in solid_regions(with_parameter(geo, parameter, p0 - h).section_at(z))}
+    return {k: (plus[k] - minus[k]) / (2 * h) for k in plus}
+
+
+def test_node_records_place_the_wall_nodes_on_the_field():
+    """Each wall node is a function of the field through its record (run, t, stack entry,
+    fraction): at a field station it reproduces the node to the field's fidelity."""
+    from implicit_geometry_kernel.blade import BladeField
+
+    geo = _geo("2D-F-LC-0R")
+    field = BladeField(geo)
+    assert Z_STATION in field.stations
+    mesh = section_solid_mesh(geo.section_at(Z_STATION), element_size=H)
+    placed = mesh.node_positions(field)
+    wall = ~np.isnan(placed).any(axis=1)
+    assert wall.sum() > 0.3 * mesh.n_nodes
+    assert set(np.asarray(mesh.region_kind)[[i for i, el in enumerate(mesh.elements)]]) >= {"skin", "web", "core"}
+    miss = np.linalg.norm(placed[wall] - mesh.nodes[wall], axis=1)
+    assert np.percentile(miss, 99) < 1e-5
+    # the worst is a column on a cap's slanted end face, read on its foot's normal
+    assert miss.max() < 0.5 * 0.003
+
+
+@pytest.mark.parametrize("layout", ["2D-F-LC-0R", "4C-CN-LC-0R"])
+def test_thickness_velocities_give_the_regions_area_rates(layout):
+    """Closure (decision 0045): the web layers' thickness velocities move the web faces
+    apart, and the area rates they give are the central differences of the regions'."""
+    geo = _geo(layout)
+    cut = geo.section_at(Z_STATION)
+    mesh = section_solid_mesh(cut, element_size=H)
+    velocity = sum(mesh.thickness_velocities(w.layers[0]) for w in cut.shell_graph().webs)
+    assert np.all(np.isfinite(velocity))
+    got = _area_rates(mesh, velocity)
+    want = _region_rates(geo, "shear_web_thickness", Z_STATION, 1e-5)
+    for name, rate in want.items():
+        if name.startswith(("shear_web", "sandwich_core")):
+            assert got[name] == pytest.approx(rate, rel=2e-3), name
+        elif name.startswith("spar_cap"):
+            # a web cuts its caps; the cap's notch faces slide with the web's faces
+            assert got[name] == pytest.approx(rate, rel=2e-2), name
+        else:
+            assert abs(got[name]) < 1e-3 * want["shear_web_0"], name
+
+
+def test_field_velocities_follow_the_field_and_are_a_fixed_topology():
+    """Decision 0050 rule 10: velocities for a planform parameter come from the field's
+    derivative at fixed records, so no mesh is rebuilt. At a field station they match
+    the node motion of the same mesh rebuilt either side (same topology)."""
+    from implicit_geometry_kernel.blade import BladeField
+    from implicit_geometry_kernel.blade.parameters import parameter_value, with_parameter
+
+    geo = _geo("2D-F-LC-0R")
+    field = BladeField(geo)
+    mesh = section_solid_mesh(geo.section_at(Z_STATION), element_size=H, field=field)
+    velocity = mesh.node_velocities(field.derivative("chord[1]"))
+    assert velocity.shape == mesh.nodes.shape and np.all(np.isfinite(velocity))
+    p0 = parameter_value(geo, "chord[1]")
+    h = 1e-5
+    plus = section_solid_mesh(with_parameter(geo, "chord[1]", p0 + h).section_at(Z_STATION), element_size=H)
+    minus = section_solid_mesh(with_parameter(geo, "chord[1]", p0 - h).section_at(Z_STATION), element_size=H)
+    assert plus.n_nodes == minus.n_nodes == mesh.n_nodes
+    loop = np.array([host == "loop" and bool(run) for host, run in zip(mesh.node_host, mesh.node_run)])
+    moved = (plus.nodes - minus.nodes)[loop] / (2 * h)
+    miss = np.linalg.norm(velocity[loop] - moved, axis=1)
+    assert np.percentile(miss, 90) < 2e-3 * np.abs(moved).max()
+    total = sum(_area_rates(mesh, velocity).values())
+    assert total == pytest.approx(sum(_region_rates(geo, "chord[1]", Z_STATION, 1e-4).values()), rel=1e-3)
+
+
+def test_span_rates_from_the_field():
+    """First and second span rates read the field at fixed records (BG-105); the first
+    gives the section's area rate."""
+    from implicit_geometry_kernel.blade import BladeField
+
+    geo = _geo("2D-F-LC-0R")
+    field = BladeField(geo)
+    z = 2.5
+    mesh = section_solid_mesh(geo.section_at(z), element_size=H)
+    first, second = mesh.span_rates(field)
+    assert np.all(np.isfinite(first)) and np.all(np.isfinite(second))
+    h = 1e-3
+    want = (sum(r.area for r in solid_regions(geo.section_at(z + h)))
+            - sum(r.area for r in solid_regions(geo.section_at(z - h)))) / (2 * h)
+    assert sum(_area_rates(mesh, first).values()) == pytest.approx(want, rel=5e-3)

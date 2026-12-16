@@ -5,11 +5,11 @@
 
 Matplotlib helpers behind extra `[plots]`.
 
-13 modules, 3,301 lines, 50 public names. ↑ [Module map](../D11_module_map.md)
+13 modules, 3,307 lines, 50 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.plotting`
 
-Matplotlib helpers behind extra `[plots]`. Package, 36 lines, [source](../../../src/implicit_geometry_kernel/plotting/__init__.py).
+Matplotlib helpers behind extra `[plots]`. Package, 42 lines, [source](../../../src/implicit_geometry_kernel/plotting/__init__.py).
 
 ## `implicit_geometry_kernel.plotting.blade`
 
@@ -66,7 +66,7 @@ Shared colour tokens and field-drawing helpers for section_geometry figures. Mod
 | Name | Kind | Summary |
 |---|---|---|
 | `panel_colour` | function | Stable retro colour for a region, web, or rib-cell name. |
-| `region_color` | function | Resolve a region label to its palette colour. |
+| `region_colour` | function | Resolve a region label to its palette colour. |
 | `distance_field_scales` | function | Return `(inner_scale, outer_scale)` for a signed-distance colour ramp. |
 | `distance_field_norm` | function | Colour norm centred on the zero level set and clipped to the feature scale. |
 | `draw_distance_field` | function | Paint `phi` as a distance field with iso-distance banding. |

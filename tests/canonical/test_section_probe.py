@@ -62,7 +62,7 @@ def test_without_refinement_the_defining_stations_are_far_from_the_builder(geo):
 
 def test_a_probe_of_the_mesh_is_the_section_at_a_mesh_station(geo, field):
     """At a mesh station the mesh's section is made of station nodes on the field's runs."""
-    from implicit_geometry_kernel.mesh import probe as mesh_probe
+    from implicit_geometry_kernel.mesh import probe_mesh as mesh_probe
     from implicit_geometry_kernel.mesh import shell_mesh
 
     mesh = shell_mesh(geo, h=0.25)

@@ -12,7 +12,7 @@ import pytest
 
 from implicit_geometry_kernel.frames import (
     PITCH_AXIS_DEFAULT,
-    naca_to_twisted_pitch_axis_blade_frame,
+    chord_to_blade,
 )
 from implicit_geometry_kernel.section.assembly.multicell import (
     MultiCellSection,
@@ -51,7 +51,7 @@ def test_rotated_naca_grid_matches_naca_to_blade(af):
     y0, x0 = rotated_naca_grid_to_section_plot_axes(
         verts[:, 0], verts[:, 1], twist_rad=0.0, chord_m=c
     )
-    pts0 = naca_to_twisted_pitch_axis_blade_frame(verts, 0.0, c)
+    pts0 = chord_to_blade(verts, 0.0, c)
     assert y0 == pytest.approx(pts0[:, 1])
     assert x0 == pytest.approx(pts0[:, 0])
 
@@ -60,7 +60,7 @@ def test_rotated_naca_grid_matches_naca_to_blade(af):
     qx = ct * verts[:, 0] - st * verts[:, 1]
     qy = st * verts[:, 0] + ct * verts[:, 1]
     y_r, x_r = rotated_naca_grid_to_section_plot_axes(qx, qy, twist_rad=twist, chord_m=c)
-    pts_b = naca_to_twisted_pitch_axis_blade_frame(verts, twist, c)
+    pts_b = chord_to_blade(verts, twist, c)
     assert y_r == pytest.approx(pts_b[:, 1], abs=1e-12)
     assert x_r == pytest.approx(pts_b[:, 0], abs=1e-12)
 
@@ -138,7 +138,7 @@ def test_plot_section_twisted_skin_bbox_matches_blade_verts(af):
     twin = MultiCellSection.twin_web(af, twist_angle=twist)
     grid = SDFGrid.from_airfoil(af, padding=0.05, nx=100, ny=50)
     c = float(af.chord)
-    verts_b = naca_to_twisted_pitch_axis_blade_frame(
+    verts_b = chord_to_blade(
         np.asarray(af.vertices, dtype=float), twist, c
     )
     y_lo, y_hi = float(verts_b[:, 1].min()), float(verts_b[:, 1].max())

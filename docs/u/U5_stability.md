@@ -59,6 +59,12 @@ bug-log entry.
 - `tests/test_api_tiers.py` checks that every public name has exactly one tier,
   that the snapshot records it, and that every stable class and function has a
   docstring.
+- `tests/test_docstring_sections.py` runs `scripts/check_docstrings.py`: every
+  stable function, method and hand-written constructor lists each parameter
+  under a NumPy-style `Parameters` section, and one that returns a value has
+  `Returns` (or `Yields`). The scope is read from `tiers.toml` at run time, so a
+  name promoted to stable is checked from then on. Problems that predate the
+  check are listed in `docs/docstring-baseline.txt`, which only shrinks.
 - Golden numbers (`tests/golden/sections.json`, `blade.json`) catch geometry that
   moves without a changelog entry.
 - The docs build runs with `-W`, so a public name whose docstring does not render
@@ -69,6 +75,10 @@ bug-log entry.
 | Name | Use instead | Goes in |
 |------|-------------|---------|
 | `BladeGeometry(...)` without `trailing_edge` (the pinch, [decision 0030](../decisions/0030-trailing-edge-treatment.md)) | pass `trailing_edge="medial"` (the new default), or `trailing_edge="pinch"` to keep today's mesh | default changes in 0.9.15 |
+
+| The section D renames of the API review: long frame names, frame-id constants, `rR_from_zL_scalars`, `integration.QuadTreeSpec`, `mesh.probe`, `blade.KINDS`, `blade.FOOT_KINDS`, `blade.windio_layer_extents`, the `SECTION_GEOMETRY_*` environment variables | the new names in [MIGRATING](U5_stability/migrating.md) and `[internal]` of `tiers.toml` | 0.9.16 |
+
+| The internal tier of `tiers.toml` (helpers that left `__all__` in 0.9.15) | what `tiers.toml` and [MIGRATING](U5_stability/migrating.md) name for each | 0.9.16 |
 
 A row stays until the release in "Goes in" removes it. Every deprecated path
 warns with a `DeprecationWarning` that names that release.

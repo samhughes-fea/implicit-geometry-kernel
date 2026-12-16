@@ -41,6 +41,20 @@ def host_width(geo, host: str, z: ArrayLike) -> np.ndarray:
     no run of that name (a web outside its span window, a cap that has ended).
     The width is measured along the run's mid-line polyline, the same line the
     normalised arc length ``t`` of a band is taken on.
+
+    Parameters
+    ----------
+    geo : BladeGeometry
+        The blade.
+    host : str
+        Run name.
+    z : array_like
+        Span positions in metres.
+
+    Returns
+    -------
+    numpy.ndarray
+        Width per ``z``, NaN where the run is absent.
     """
     zz = np.atleast_1d(np.asarray(z, float))
     out = np.full(zz.shape, np.nan)

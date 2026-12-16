@@ -63,6 +63,20 @@ def interpolate_frames(F0: ArrayLike, F1: ArrayLike, w: float) -> np.ndarray:
 
     Frames are row matrices (rows are axes in G). ``w = 0`` gives ``F0``, ``w = 1`` gives
     ``F1``; in between the frame turns at a constant rate about one fixed axis.
+
+    Parameters
+    ----------
+    F0 : numpy.ndarray
+        Start frame, a 3 x 3 row matrix.
+    F1 : numpy.ndarray
+        End frame, a 3 x 3 row matrix.
+    w : float
+        Fraction of the way from ``F0`` to ``F1``.
+
+    Returns
+    -------
+    numpy.ndarray
+        The interpolated frame, a 3 x 3 row matrix.
     """
     F0 = np.asarray(F0, float)
     F1 = np.asarray(F1, float)

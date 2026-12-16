@@ -34,7 +34,7 @@ import numpy as np
 from matplotlib.collections import LineCollection
 from matplotlib.patches import Polygon
 
-os.environ.setdefault("SECTION_GEOMETRY_PROFILE", "1")
+os.environ.setdefault("IGK_PROFILE", "1")
 
 _erp = Path(__file__).resolve().parent / "_ensure_repo_path.py"
 _spec = importlib.util.spec_from_file_location("_ensure_repo_path", _erp)

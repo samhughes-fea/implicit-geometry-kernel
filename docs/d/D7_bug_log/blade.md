@@ -123,6 +123,8 @@ entries are from a retired repo-root log.
 | [BG-104](#bg-104) | Solid regions carried zero-width spikes and repeated vertices that OpenCascade misreads | **Fixed** |
 | [BG-105](#bg-105) | Span rates exist only for run mid-surface points, not for every material point a section model meshes | **Open** |
 | [BG-106](#bg-106) | No native solid mesh of a section: consumers mesh the solid regions and layers themselves | **Open** |
+| [BG-107](#bg-107) | `ShellGraph.arc_intervals` is not in chain order on the pressure-aligned B layouts | **Fixed** |
+| [BG-108](#bg-108) | A solid region came out invalid on CPUs without AVX-512: a sliver hole outlived the spike cleaning | **Fixed** |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
 cylinder cluster, pressure-skin holes, ParaView RGB, IEA 15 wrap, IEA 3.4
@@ -2582,4 +2584,60 @@ meshes under "What it never owns".
 Gmsh stays the benchmark mesher for both. Workaround until then: the consumer keeps
 its own mesher, listed as an overlap.
 
-**Status.** Open. Logged 2026-12-15.
+**Status.** Open. Logged 2026-12-15. Item 1 (the section-plane mesh,
+`mesh.section_solid_mesh`, provisional) and the keys and node parameters of items 2
+and 3, without the fibre frame, landed in the pull request that answers #357 (FD-009).
+The fibre frame, the derivatives of item 4 and the layered solid of item 6 are still to do.
+
+## BG-107
+
+**Symptom.** `ShellGraph.arc_intervals()` gives the loop runs one arc coordinate `a`
+(decision [0037](../../decisions/0037-position-around-the-wall.md)). The intervals are meant to tile
+`[0, loop length]` in chain order, so each run starts where the one before it ends. On
+the pressure-aligned B layouts (`3B-F-PA-0R`, `4B-F-PA-0R`, `5B-CN-PA-0R` and their
+siblings), two runs next to each other in `a`, `skin_suction_surface:bay_2` and
+`skin_suction_surface:bay_1`, are about 0.10 m apart on the section. `a`, and the `t`
+derived from it, jumps there, and a consumer that walks the loop by `a` lands in the
+wrong partition.
+
+**Evidence.** Found while building the section-plane solid mesh (BG-106): its loop
+columns came out 0.11 m off on these layouts. The script in #362 prints the gap.
+
+**Root cause.** `arc_intervals` orders the runs as `[loop[0], *reversed(loop[1:])]`,
+which assumes `ShellGraph.loop` lists the runs in reverse chain order. The graph
+builder lists these layouts' runs in another order. `ShellGraph.closed_loop_chain()`
+walks the shared endpoints and gives the right order.
+
+**Fix.** `arc_intervals` takes the run order from `closed_loop_chain()`, starting at the
+first loop run and following each run's point order; where the runs do not close into one
+consistently oriented ring it keeps the list order (#362). Every loop run now starts in `a`
+exactly where the one before it ends, on every catalogue layout. Golden numbers
+unchanged. Test: `tests/blade/test_bg107_arc_intervals_chain.py` (fails on three layouts
+before the fix).
+
+**Status.** Fixed 2026-12-16.
+
+## BG-108
+
+**Symptom.** `tests/canonical/test_trailing_edge_regions.py::test_the_solid_regions_tile_the_section_and_hold_the_treatment[6.0]`
+failed on some CI runners and passed on others, on every Python version (#373): the
+region `skin_pressure_surface:leading_edge` at z = 6 m was an invalid polygon
+(self-intersection at the leading-edge partition's end).
+
+**Evidence.** At that station the GEOS overlay returns the region with a repeated
+outer vertex (two points 3e-17 m apart) and a zero-area hole `q, p, q'` that reaches
+it. Both are valid to GEOS. Whether the overlay returns them depends on last-bit
+differences upstream in NumPy's SIMD kernels: the failure reproduces with
+`NPY_DISABLE_CPU_FEATURES="AVX512_ICL AVX512_SPR X86_V4"` (a CPU without AVX-512, as
+on some GitHub runners) and not with AVX-512.
+
+**Root cause.** `_despike` (BG-104) cleans every ring but never touched a ring of three
+vertices, so it dropped the repeated outer vertex and kept the sliver hole. Without
+that vertex the outer ring passes through the hole's apex, and the hole touches it.
+
+**Fix.** `_despike_ring` now cleans rings down to three vertices too, and a ring that
+collapses below three (no area) is dropped. Areas and golden numbers unchanged. Test:
+`tests/canonical/test_trailing_edge_regions.py::test_a_sliver_hole_is_dropped_with_the_spikes`
+(the station's own coordinates; fails before the fix on any CPU).
+
+**Status.** Fixed 2026-12-16.

@@ -81,7 +81,7 @@ def test_g1_solids_keep_caps_shell_adapter_does_not_duplicate():
 # --- G3 ----------------------------------------------------------------------
 
 def test_g3_loft_omits_missing_run_names():
-    from implicit_geometry_kernel.blade import shared_loft_names
+    from implicit_geometry_kernel.blade.shell_graph import shared_loft_names
 
     a = ("skin_bay", "shear_web_0", "cap_runout")
     b = ("skin_bay", "shear_web_0")

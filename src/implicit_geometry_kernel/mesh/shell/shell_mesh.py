@@ -104,6 +104,9 @@ def shell_mesh(geo, *, h: float, zs: Sequence[float] | None = None,
         ``"raise"`` (default) or ``"flag"`` when that check fails.
     method : str, optional
         ``"partition"`` (default) or ``"auto"``, the same mesher.
+    workers : int, optional
+        Processes that build the station cuts: ``None`` or ``1`` (default) one at a
+        time, ``-1`` every core. The mesh is identical for any count.
 
     Returns
     -------

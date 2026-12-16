@@ -48,6 +48,7 @@ import numpy as np
 from implicit_geometry_kernel.blade.patch import _spline_second
 from implicit_geometry_kernel.blade.skeleton import run_t
 
+from implicit_geometry_kernel.geos.predicates import orientation
 from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES as _TOL
 
 # Tolerances (the kernel's tolerance model, ``tolerance.py``). Lengths along and through
@@ -403,16 +404,34 @@ def _segments(rings: Sequence[np.ndarray]) -> tuple[np.ndarray, np.ndarray]:
     return A, B
 
 
+def _side(o: np.ndarray, q: np.ndarray, P: np.ndarray) -> np.ndarray:
+    """Exact signs of the turn ``o -> q -> P[i]`` (decision 0048).
+
+    The floating cross product decides where it is far from zero; the rest go to the
+    kernel's exact ``orientation`` predicate.
+    """
+    v = (q[0] - o[0]) * (P[:, 1] - o[1]) - (q[1] - o[1]) * (P[:, 0] - o[0])
+    scale = (np.abs(q - o).sum() + np.abs(P - o).sum(axis=1)) ** 2
+    sign = np.sign(v)
+    for i in np.flatnonzero(np.abs(v) <= _SUM_ROUNDOFF * scale):
+        sign[i] = orientation(tuple(o), tuple(q), tuple(P[i]))
+    return sign
+
+
 def _ray_hits(o: np.ndarray, d: np.ndarray, A: np.ndarray, B: np.ndarray) -> np.ndarray:
-    """Sorted distances along ``o + s d`` (``s > 0``) where the ray crosses segments ``A-B``."""
+    """Sorted distances along ``o + s d`` (``s > 0``) where the ray crosses segments ``A-B``.
+
+    Whether the ray's line separates a segment's ends is decided exactly; the distance
+    is a construction (first order in the round-off of the segment's end points).
+    """
+    q = o + d
+    sa, sb = _side(o, q, A), _side(o, q, B)
     E = B - A
     den = d[0] * (-E[:, 1]) - d[1] * (-E[:, 0])
-    ok = np.abs(den) > _TINY
+    ok = (sa * sb <= 0) & (den != 0.0)
     r = A - o
     s = np.where(ok, (r[:, 0] * (-E[:, 1]) - r[:, 1] * (-E[:, 0])) / np.where(ok, den, 1.0), -1.0)
-    u = np.where(ok, (d[0] * r[:, 1] - d[1] * r[:, 0]) / np.where(ok, den, 1.0), -1.0)
-    hit = ok & (s > 0.0) & (u >= -_SUM_ROUNDOFF) & (u <= 1 + _SUM_ROUNDOFF)
-    return np.sort(s[hit])
+    return np.sort(s[ok & (s > 0.0)])
 
 
 def _medial_depth(o: np.ndarray, d: np.ndarray, A: np.ndarray, B: np.ndarray, gap: float) -> float:
@@ -444,10 +463,19 @@ def _medial_depth(o: np.ndarray, d: np.ndarray, A: np.ndarray, B: np.ndarray, ga
 
 
 def _point_in_ring(ring: np.ndarray, p: np.ndarray) -> bool:
-    x, y = ring[:, 0], ring[:, 1]
-    x0, y0, x1, y1 = x[:-1], y[:-1], x[1:], y[1:]
-    cross = ((y0 > p[1]) != (y1 > p[1])) & (p[0] < (x1 - x0) * (p[1] - y0) / np.where(y1 != y0, y1 - y0, _TINY) + x0)
-    return bool(np.count_nonzero(cross) % 2)
+    """Even-odd test with each crossing decided by the exact orientation sign (decision 0048)."""
+    y0 = ring[:-1, 1]
+    y1 = ring[1:, 1]
+    straddle = np.flatnonzero((y1 > p[1]) != (y0 > p[1]))
+    if straddle.size == 0:
+        return False
+    lo = np.where((y0 < y1)[straddle, None], ring[:-1][straddle], ring[1:][straddle])
+    hi = np.where((y0 < y1)[straddle, None], ring[1:][straddle], ring[:-1][straddle])
+    inside = False
+    for a, b in zip(lo, hi):
+        if _side(a, b, p[None, :2])[0] > 0:
+            inside = not inside
+    return inside
 
 
 def _in_geom(geom: Any, p: np.ndarray) -> bool:

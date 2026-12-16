@@ -42,10 +42,6 @@ def _area2(xy: np.ndarray) -> float:
     return float(np.dot(x, np.roll(y, -1)) - np.dot(y, np.roll(x, -1)))
 
 
-def _cross2(a, b, c) -> float:
-    return float((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]))
-
-
 def points_in_ring(xy: np.ndarray, pts: np.ndarray) -> np.ndarray:
     """Winding test for many points against a planar ring (on-edge counts as in)."""
     xy = np.asarray(xy, float)

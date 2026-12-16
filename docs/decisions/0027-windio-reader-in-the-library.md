@@ -29,6 +29,7 @@ mirrors windIO's twist (BG-071).
 - Examples 08 and 22 call the library. `load_windio` in example 08 is a thin wrapper.
 - `write_windio(geo)` without `version` still writes the old `outer_shape_bem` block,
   with a `DeprecationWarning`; the default becomes `"2.0"` in 0.9.10 and `"1"` goes then.
+  (2026-12-15: done in 0.9.15, five releases late; `version="1"` now raises.)
 - Wall thickness read from the file's layers is geometry (it places the mid-lines);
   materials and fibre angles stay downstream (decision 0001).
 - A blade the catalogue gives without aerofoil coordinates is completed in the

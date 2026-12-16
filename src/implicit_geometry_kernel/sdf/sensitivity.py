@@ -34,16 +34,33 @@ def shape_velocity(field_at: Callable[[float], Any], p: float, points, *, dp: fl
     """Outward normal velocity of the boundary of ``field_at(p)`` at ``points`` (``(n, 2)``).
 
     ``field_at`` maps the parameter to a field (negative inside). ``dp`` is the
-    central-difference step in the parameter and ``eps`` (metres) the step
-    for the field gradient. Units: metres per unit of ``p``.
+    central-difference step in the parameter (the field family is known only
+    through ``field_at``). The field gradient is analytic for an
+    :class:`~implicit_geometry_kernel.sdf.SDFNode` (decision 0048); a plain callable
+    ``f(x, y)`` carries no gradient, so for one it is a central difference of step
+    ``eps`` (metres). Units: metres per unit of ``p``.
+
+    Raises
+    ------
+    ValueError
+        If the field gradient vanishes or is undefined at a point (no normal there).
     """
     xy = np.asarray(points, float)[:, :2]
     plus, minus, here = field_at(p + dp), field_at(p - dp), field_at(p)
     dphi = (_phi(plus, xy, z) - _phi(minus, xy, z)) / (2.0 * dp)
-    ex, ey = np.array([eps, 0.0]), np.array([0.0, eps])
-    gx = (_phi(here, xy + ex, z) - _phi(here, xy - ex, z)) / (2.0 * eps)
-    gy = (_phi(here, xy + ey, z) - _phi(here, xy - ey, z)) / (2.0 * eps)
-    return -dphi / np.maximum(np.hypot(gx, gy), 1e-300)
+    if hasattr(here, "evaluate"):
+        from implicit_geometry_kernel.sdf.gradient import field_gradient
+
+        g = field_gradient(here, np.column_stack([xy, np.full(len(xy), z)]))[1]
+        norm = np.hypot(g[:, 0], g[:, 1])
+    else:
+        ex, ey = np.array([eps, 0.0]), np.array([0.0, eps])
+        gx = (_phi(here, xy + ex, z) - _phi(here, xy - ex, z)) / (2.0 * eps)
+        gy = (_phi(here, xy + ey, z) - _phi(here, xy - ey, z)) / (2.0 * eps)
+        norm = np.hypot(gx, gy)
+    if not np.all(np.isfinite(norm) & (norm > 0.0)):
+        raise ValueError("the field gradient vanishes or is undefined at a boundary point: no normal velocity there")
+    return -dphi / norm
 
 
 __all__ = ["shape_velocity"]

@@ -7,15 +7,17 @@ from typing import Callable
 
 import numpy as np
 
+from implicit_geometry_kernel.sdf.gradient import field_gradient
 from implicit_geometry_kernel.sdf.nodes.base import SDFNode
 
 
 @dataclass(frozen=True)
 class SolveResult:
-    """Projected points, their residual field values and a per-point convergence flag."""
+    """Projected points, their residual field values, a per-point convergence flag and the gradient method."""
     points: np.ndarray
     residual: np.ndarray
     converged: np.ndarray
+    gradient_method: str = "analytic"
 
 
 def _cap(step: np.ndarray, max_step: float) -> np.ndarray:
@@ -26,18 +28,31 @@ def _cap(step: np.ndarray, max_step: float) -> np.ndarray:
 
 @dataclass(frozen=True)
 class GeometrySolver:
-    """Newton projection with a finite-difference gradient (``eps`` in metres)."""
+    """Newton projection on a field's zero set.
+
+    In-plane gradients are analytic (:func:`~implicit_geometry_kernel.sdf.field_gradient`,
+    decision 0048). ``gradient="difference"`` selects central differences of step
+    ``eps`` (metres) instead, for a tree that holds an opaque callable with no
+    declared gradient; the method used is reported on every :class:`SolveResult`.
+    The out-of-plane derivative (``plane=False``) is always a difference: the field
+    is a distance in each plane only (R4 Limit 8).
+    """
 
     tolerance: float = 1e-6
     max_step: float = 0.02
     iterations: int = 12
     eps: float = 1e-6
+    gradient_method: str = "analytic"
+
+    def __post_init__(self) -> None:
+        if self.gradient_method not in ("analytic", "difference"):
+            raise ValueError(f"gradient_method must be 'analytic' or 'difference', got {self.gradient_method!r}")
 
     def _phi(self, field: SDFNode, pts: np.ndarray) -> np.ndarray:
         return field.evaluate(pts).phi
 
     def gradient(self, field: SDFNode, pts: np.ndarray, plane: bool = True) -> np.ndarray:
-        """Central-difference gradient of ``field`` at ``pts``.
+        """``grad phi`` at points; the ``z`` part is zero when ``plane``.
 
         Parameters
         ----------
@@ -46,23 +61,32 @@ class GeometrySolver:
         pts : numpy.ndarray
             Points in xyz, shape ``(n, 3)``.
         plane : bool, optional
-            Differentiate in x and y only, so points stay in their ``z`` plane (default
-            True).
+            In-plane gradient only (default True); otherwise ``d phi / d z`` is added
+            as a central difference (the field is a distance in each plane only).
 
         Returns
         -------
         numpy.ndarray
-            Central-difference gradient with step ``eps``, shape ``(n, 3)``; the z
-            column is zero when ``plane``.
+            Gradient per point, shape ``(n, 3)``.
+
+        Raises
+        ------
+        GradientUnavailable
+            With ``gradient_method="analytic"``, if the tree holds an opaque node with
+            no declared gradient.
         """
+        pts = np.asarray(pts, dtype=np.float64)
         n = pts.shape[0]
-        dims = 2 if plane else 3
-        offsets = np.eye(3)[:dims] * self.eps
-        batch = np.vstack([pts + o for o in offsets] + [pts - o for o in offsets])
-        v = self._phi(field, batch)
         g = np.zeros((n, 3))
-        for d in range(dims):
-            g[:, d] = (v[d * n:(d + 1) * n] - v[(dims + d) * n:(dims + d + 1) * n]) / (2 * self.eps)
+        if self.gradient_method == "analytic":
+            g[:, :2] = field_gradient(field, pts)[1]
+            dims_fd: tuple[int, ...] = () if plane else (2,)
+        else:
+            dims_fd = (0, 1) if plane else (0, 1, 2)
+        for d in dims_fd:
+            o = np.zeros(3)
+            o[d] = self.eps
+            g[:, d] = (self._phi(field, pts + o) - self._phi(field, pts - o)) / (2 * self.eps)
         return g
 
     def project(self, field: SDFNode, pts: np.ndarray, plane: bool = True) -> SolveResult:
@@ -91,8 +115,13 @@ class GeometrySolver:
                 break
             q = p[todo]
             g = self.gradient(field, q, plane)
-            g2 = np.maximum(np.einsum("ij,ij->i", g, g), 1e-24)
-            step = _cap(-(f[todo] / g2)[:, None] * g, self.max_step)
+            g2 = np.einsum("ij,ij->i", g, g)
+            # A zero or undefined gradient has no Newton step: the point stays and is
+            # reported as not converged (decision 0048, no guard).
+            usable = np.isfinite(g2) & (g2 > 0.0)
+            step = np.zeros_like(q)
+            step[usable] = -(f[todo][usable] / g2[usable])[:, None] * g[usable]
+            step = _cap(step, self.max_step)
             trial = q + step
             ft = self._phi(field, trial)
             better = np.abs(ft) < np.abs(f[todo])
@@ -101,7 +130,7 @@ class GeometrySolver:
             f[idx] = ft[better]
             if not better.any():
                 break
-        return SolveResult(p, np.abs(f), np.abs(f) <= self.tolerance)
+        return SolveResult(p, np.abs(f), np.abs(f) <= self.tolerance, self.gradient_method)
 
     def intersect(self, a: SDFNode, b: SDFNode, pts: np.ndarray) -> SolveResult:
         """In-plane solve of ``phi_a = phi_b = 0``.
@@ -143,7 +172,7 @@ class GeometrySolver:
             fa[idx], fb[idx], res[idx] = ta[better], tb[better], tres[better]
             if not better.any():
                 break
-        return SolveResult(p, res, res <= self.tolerance)
+        return SolveResult(p, res, res <= self.tolerance, self.gradient_method)
 
     def zero_along(self, field: SDFNode, pts: np.ndarray, dirs: np.ndarray,
                    slope: np.ndarray) -> SolveResult:
@@ -178,7 +207,7 @@ class GeometrySolver:
             t -= phi / s
         out = p + t[:, None] * d
         res = np.abs(self._phi(field, out))
-        return SolveResult(out, res, (res <= self.tolerance) & (t >= 0.0))
+        return SolveResult(out, res, (res <= self.tolerance) & (t >= 0.0), "none")
 
 
 #: A distance field with its analytic gradient: ``p -> (phi, gradient)``.

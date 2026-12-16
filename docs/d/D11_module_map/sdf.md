@@ -5,11 +5,11 @@
 
 Generic 2-D signed distance field (SDF) and constructive solid geometry (CSG) toolbox.
 
-23 modules, 4,742 lines, 190 public names. ↑ [Module map](../D11_module_map.md)
+24 modules, 5,055 lines, 193 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.sdf`
 
-Generic 2-D signed distance field (SDF) and constructive solid geometry (CSG) toolbox. Package, 133 lines, [source](../../../src/implicit_geometry_kernel/sdf/__init__.py).
+Generic 2-D signed distance field (SDF) and constructive solid geometry (CSG) toolbox. Package, 135 lines, [source](../../../src/implicit_geometry_kernel/sdf/__init__.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -27,6 +27,16 @@ What a field's value means: an exact signed distance, or a bound (decision 0048,
 | `DistanceRecord.is_bound` | property | Whether `\|phi\|` never exceeds the distance (known Lipschitz constant at most 1). |
 | `declare_distance` | function | Declare what an opaque leaf's field is; return the node. |
 | `distance_record` | function | Where `node`'s field is an exact signed distance, and its Lipschitz constant. |
+
+## `implicit_geometry_kernel.sdf.gradient`
+
+Analytic in-plane gradients of SDF trees (decision 0048, plan row RB5). Module, 265 lines, [source](../../../src/implicit_geometry_kernel/sdf/gradient.py).
+
+| Name | Kind | Summary |
+|---|---|---|
+| `GradientUnavailable` | class | The tree holds a node whose gradient the kernel cannot form in closed form. |
+| `declare_gradient` | function | Give an opaque leaf its analytic gradient; return the node. |
+| `field_gradient` | function | `phi` and its analytic in-plane gradient at points. |
 
 ## `implicit_geometry_kernel.sdf.kernels`
 
@@ -259,7 +269,7 @@ Tagged SDF combinators: stamp and propagate integer feature ids. Module, 174 lin
 
 ## `implicit_geometry_kernel.sdf.sensitivity`
 
-Normal velocity of a moving implicit boundary (shape sensitivity from the field alone). Module, 49 lines, [source](../../../src/implicit_geometry_kernel/sdf/sensitivity.py).
+Normal velocity of a moving implicit boundary (shape sensitivity from the field alone). Module, 66 lines, [source](../../../src/implicit_geometry_kernel/sdf/sensitivity.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -337,13 +347,13 @@ Smooth plane curves through given points, with an analytic distance field (decis
 
 ## `implicit_geometry_kernel.sdf.solve`
 
-In-plane Newton solves on `SDFNode` fields (the kernel as a geometry oracle). Module, 212 lines, [source](../../../src/implicit_geometry_kernel/sdf/solve.py).
+In-plane Newton solves on `SDFNode` fields (the kernel as a geometry oracle). Module, 241 lines, [source](../../../src/implicit_geometry_kernel/sdf/solve.py).
 
 | Name | Kind | Summary |
 |---|---|---|
-| `SolveResult` | class | Projected points, their residual field values and a per-point convergence flag. |
-| `GeometrySolver` | class | Newton projection with a finite-difference gradient (`eps` in metres). |
-| `GeometrySolver.gradient` | method | Central-difference gradient of `field` at `pts`. |
+| `SolveResult` | class | Projected points, their residual field values, a per-point convergence flag and the gradient method. |
+| `GeometrySolver` | class | Newton projection on a field's zero set. |
+| `GeometrySolver.gradient` | method | `grad phi` at points; the `z` part is zero when `plane`. |
 | `GeometrySolver.project` | method | Move points onto the zero set of `field` by damped Newton steps along the gradient. |
 | `GeometrySolver.intersect` | method | In-plane solve of `phi_a = phi_b = 0`. |
 | `GeometrySolver.zero_along` | method | Find the zero of `field` along a ray from each point. |

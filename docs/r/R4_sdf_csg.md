@@ -466,10 +466,17 @@ scalar equation along the gradient is
 \end{equation*}
 
 For an exact field off the medial axis, $\nabla\phi$ is the unit vector from the
-nearest boundary point by (R4.2), so one step lands on that point. The kernel
-estimates the gradient by central differences of step $\varepsilon$ (error
-$O(\varepsilon^2)$), limits the step to `max_step`, and accepts a step only if
-$|\phi|$ falls.
+nearest boundary point by (R4.2), so one step lands on that point. The gradient is
+analytic (`sdf.field_gradient`, decision 0048): a primitive's is the unit vector from
+its closest boundary point (its normal on the boundary, `NaN` at a singular point such
+as a circle's centre); `min` and `max` take the active child's (the left one on a
+tie), an offset keeps it, a shell multiplies it by $\operatorname{sign}\phi$ and a
+rotation turns it back. A tree with an opaque callable raises `GradientUnavailable`
+until its gradient is declared (`sdf.declare_gradient`); only
+`GeometrySolver(gradient_method="difference")` falls back to central differences of
+step $\varepsilon$ (error $O(\varepsilon^2)$), and the result says which method ran.
+A zero or undefined gradient gives no step: the point stays and is reported as not
+converged. The step is limited to `max_step` and accepted only if $|\phi|$ falls.
 
 **Crossing** of two zero sets (`GeometrySolver.intersect`, `feature_curve`). Newton's
 method on $(\phi_a, \phi_b) = \mathbf{0}$ in the plane solves, at each step,

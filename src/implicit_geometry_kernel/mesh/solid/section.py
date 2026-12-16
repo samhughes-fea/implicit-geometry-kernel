@@ -38,7 +38,6 @@ provisional (U5) until the first consumers have switched.
 
 from __future__ import annotations
 
-import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
@@ -462,6 +461,31 @@ def _medial_depth(o: np.ndarray, d: np.ndarray, A: np.ndarray, B: np.ndarray, ga
     return 0.5 * (lo + hi)
 
 
+def _straight(ring: np.ndarray) -> np.ndarray:
+    """A closed ring without the vertices that lie on the straight line through their
+    neighbours (an overlay can leave one on a cap's end face, splitting the face in two).
+
+    A vertex goes when its offset from the chord of its neighbours is within the
+    coincidence tolerance of that chord's length, and it lies between them.
+    """
+    pts = list(np.asarray(ring, float)[:-1] if np.allclose(ring[0], ring[-1]) else np.asarray(ring, float))
+    changed = True
+    while changed and len(pts) > 3:
+        changed = False
+        for k in range(len(pts)):
+            p, q, r = pts[k - 1], pts[k], pts[(k + 1) % len(pts)]
+            c = r - p
+            L = float(np.linalg.norm(c))
+            off = abs(float(c[0] * (q - p)[1] - c[1] * (q - p)[0])) / max(L, _TINY)
+            t = float((q - p) @ c) / max(L * L, _TINY)
+            if off <= _COINCIDENT * max(L, 1.0) and 0.0 < t < 1.0:
+                del pts[k]
+                changed = True
+                break
+    out = np.asarray(pts)
+    return np.vstack([out, out[:1]])
+
+
 def _point_in_ring(ring: np.ndarray, p: np.ndarray) -> bool:
     """Even-odd test with each crossing decided by the exact orientation sign (decision 0048)."""
     y0 = ring[:-1, 1]
@@ -597,7 +621,7 @@ def _to_plane(mesh: SectionSolidMesh, jet: Any) -> SectionSolidMesh:
 class _Mesher:
     def __init__(self, cut: Any, element_size: float | None, rows: int, order: int,
                  split: Mapping[str, Sequence[float]] | None, regions: str) -> None:
-        from implicit_geometry_kernel.blade.solid_regions import constructive_polygons, solid_regions
+        from implicit_geometry_kernel.blade.solid_regions import solid_regions
 
         self.cut = cut
         self.rows = rows
@@ -612,7 +636,6 @@ class _Mesher:
         if unsupported:
             raise NotImplementedError(f"section_solid_mesh does not mesh branches yet: {unsupported}")
         self.loop = _Loop(self.graph)
-        self.polys = constructive_polygons(cut)
         self.regions = solid_regions(cut)
         kinds = {r.kind for r in self.regions}
         loop_names = {r.name for r in self.graph.loop}
@@ -623,10 +646,17 @@ class _Mesher:
             raise NotImplementedError(f"section_solid_mesh does not mesh these regions yet: {other} ({kinds})")
         from implicit_geometry_kernel.geos import dumps, lib, loads
 
-        wall = [v for k, v in self.polys.items() if k.startswith(("skin_", "spar_cap_"))]
+        wall = [r.polygon for r in self.regions if r.name in loop_names | bonds]
         if not wall:
             raise ValueError("the section has no skin material")
-        self.shell = loads(lib.unary_union([dumps(g) for g in wall]))
+        # the wall is the union of the loop and bond regions. They tile the material, but
+        # the overlays that split it node shared edges apart by round-off, which can leave
+        # a crack of no width; closing by the coincidence tolerance seals it (a change of
+        # area of order the tolerance times the perimeter)
+        seal = _COINCIDENT * max(1.0, float(cut.chord))
+        union = lib.unary_union([dumps(g) for g in wall])
+        self.shell = loads(lib.buffer(lib.buffer(union, seal, join_style=lib.GEOSBUF_JOIN_MITRE),
+                                      -seal, join_style=lib.GEOSBUF_JOIN_MITRE))
         outer = [np.asarray(p.exterior.coords, float)[:, :2] for p in _parts(self.shell)]
         self.outer_ring = max(outer, key=len)
         self.oA, self.oB = _segments([self.outer_ring])
@@ -671,11 +701,9 @@ class _Mesher:
         self.partial: dict[str, list[tuple[float, float]]] = {}
         loop = self.loop
         L = loop.length
-        for label, poly in self.polys.items():
-            if not label.startswith("spar_cap_"):
-                continue
+        for label, poly in ((key, share) for region in self.regions for key, share in region.partials):
             for part in _parts(poly):
-                ring = np.asarray(part.exterior.coords, float)[:, :2]
+                ring = _straight(np.asarray(part.exterior.coords, float)[:, :2])
                 an = np.column_stack(loop.locate_many(ring[:-1]))
                 a_ref = an[0, 0]
                 rel = (an[:, 0] - a_ref + 0.5 * L) % L - 0.5 * L
@@ -741,9 +769,6 @@ class _Mesher:
         L = self.loop.length
         for lay in self.stack(k):
             rngs = self.partial.get(lay.key)
-            if rngs is None:
-                # numbered caps (``spar_cap_suction_surface_0``) are parts of one polygon
-                rngs = self.partial.get(re.sub(r"_\d+$", "", lay.key))
             if rngs is not None and not any((a - lo) % L <= (hi - lo) % L + _SUM_ROUNDOFF for lo, hi in rngs):
                 continue
             out.append(lay)

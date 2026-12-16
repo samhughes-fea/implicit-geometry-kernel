@@ -42,12 +42,17 @@ class SolidRegion:
         The partition's layer keys, as on the shell graph.
     polygon:
         The region, a polygon or multipolygon in blade ``(x, y)``.
+    partials:
+        The layers present over part of the region only (a spar cap between its end
+        faces), as ``(layer key, polygon)``: the layer's material inside the region.
+        Its end faces are where the solid mesh ends the layer (decision 0050 rule 2).
     """
 
     name: str
     kind: str
     layers: tuple[str, ...]
     polygon: Any
+    partials: tuple[tuple[str, Any], ...] = ()
 
     @property
     def area(self) -> float:
@@ -329,22 +334,32 @@ def solid_regions(cut: Any) -> tuple[SolidRegion, ...]:
                 pieces[a.name] = ensure_polygon(OPS.difference(pieces[a.name], to_b), allow_empty=True)
             if _area(to_a):
                 pieces[b.name] = ensure_polygon(OPS.difference(pieces[b.name], to_a), allow_empty=True)
-    # a cap part belongs whole to the loop partition whose stack holds it: its end face
-    # is the partition's boundary inside the cap (decision 0050 rule 2), even where the
-    # face leans past the column through the run end
+    # a cap belongs to the loop partitions whose stacks hold it: cap material a band gave
+    # to a partition without the cap goes to the holder with most of that part, so the
+    # cap's end face is the partition boundary inside the cap (decision 0050 rule 2),
+    # even where the face leans past the column through the run end. Each holder
+    # records its share of the cap as a partial layer under its own layer key.
+    partials: dict[str, list[tuple[str, Any]]] = {r.name: [] for r in loop_runs}
     for label, poly in polys.items():
         if not label.startswith("spar_cap_"):
             continue
-        holders = [r for r in loop_runs if any(re.sub(r"_\d+$", "", key) == label or key == label
-                                               for key in r.layers)]
+        keys = {r.name: next((key for key in r.layers if key == label or re.sub(r"_\d+$", "", key) == label), None)
+                for r in loop_runs}
+        holders = [r for r in loop_runs if keys[r.name] is not None]
         for part in _parts(poly):
             if not holders or _area(part) <= 0.0:
                 continue
             owner = max(holders, key=lambda r: _area(OPS.intersection(pieces[r.name], part)))
             for r in loop_runs:
-                if r is not owner and _area(OPS.intersection(pieces[r.name], part)) > 0.0:
+                if keys[r.name] is None and _area(OPS.intersection(pieces[r.name], part)) > 0.0:
                     pieces[r.name] = ensure_polygon(OPS.difference(pieces[r.name], part), allow_empty=True)
-            pieces[owner.name] = ensure_polygon(unary_union([pieces[owner.name], part]), allow_empty=True)
+            others = [OPS.intersection(pieces[r.name], part) for r in holders if r is not owner]
+            mine = OPS.difference(part, unary_union(others)) if any(_area(o) for o in others) else part
+            pieces[owner.name] = ensure_polygon(unary_union([pieces[owner.name], mine]), allow_empty=True)
+            for r in holders:
+                share = ensure_polygon(OPS.intersection(pieces[r.name], part), allow_empty=True)
+                if _area(share) > floor:
+                    partials[r.name].append((str(keys[r.name]), share))
     taken = unary_union([p for p in pieces.values() if _area(p)]) if any(_area(p) for p in pieces.values()) \
         else Polygon()
     for r in carriers:
@@ -372,7 +387,8 @@ def solid_regions(cut: Any) -> tuple[SolidRegion, ...]:
         parts = [q for q in _parts(pieces[r.name]) if _area(q) > floor]
         if parts:
             out.append(SolidRegion(r.name, r.kind, tuple(r.layers),
-                                   _despike(parts[0] if len(parts) == 1 else MultiPolygon(parts))))
+                                   _despike(parts[0] if len(parts) == 1 else MultiPolygon(parts)),
+                                   tuple((key, _despike(share)) for key, share in partials.get(r.name, ()))))
 
     for label, poly in polys.items():
         if label.startswith(("skin_", "spar_cap_")) or _area(poly) <= 0.0:

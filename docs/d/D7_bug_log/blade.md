@@ -123,7 +123,7 @@ entries are from a retired repo-root log.
 | [BG-104](#bg-104) | Solid regions carried zero-width spikes and repeated vertices that OpenCascade misreads | **Fixed** |
 | [BG-105](#bg-105) | Span rates exist only for run mid-surface points, not for every material point a section model meshes | **Open** |
 | [BG-106](#bg-106) | No native solid mesh of a section: consumers mesh the solid regions and layers themselves | **Open** |
-| [BG-107](#bg-107) | `ShellGraph.arc_intervals` is not in chain order on the pressure-aligned B layouts | **Open** |
+| [BG-107](#bg-107) | `ShellGraph.arc_intervals` is not in chain order on the pressure-aligned B layouts | **Fixed** |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
 cylinder cluster, pressure-skin holes, ParaView RGB, IEA 15 wrap, IEA 3.4
@@ -2607,9 +2607,11 @@ which assumes `ShellGraph.loop` lists the runs in reverse chain order. The graph
 builder lists these layouts' runs in another order. `ShellGraph.closed_loop_chain()`
 walks the shared endpoints and gives the right order.
 
-**Fix.** Open (#362). Build the order from `closed_loop_chain()`, starting at the first
-loop run and following its point order. `section_solid_mesh` already builds its own
-chain that way. Check what uses `a` on these layouts (layer intervals, metric insets)
-for golden-number changes.
+**Fix.** `arc_intervals` takes the run order from `closed_loop_chain()`, starting at the
+first loop run and following each run's point order; where the runs do not close into one
+consistently oriented ring it keeps the list order (#362). Every loop run now starts in `a`
+exactly where the one before it ends, on every catalogue layout. Golden numbers
+unchanged. Test: `tests/blade/test_bg107_arc_intervals_chain.py` (fails on three layouts
+before the fix).
 
-**Status.** Open. Logged 2026-12-16.
+**Status.** Fixed 2026-12-16.

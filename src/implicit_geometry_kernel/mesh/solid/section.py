@@ -255,27 +255,20 @@ class _Loop:
     """The skin loop's mid-line as one curve in ``a`` (decision 0037), with gauges and stacks."""
 
     def __init__(self, graph: Any) -> None:
-        # The loop runs in chain order: ``a`` starts at the first loop run's first point and
-        # follows its point order, as ``ShellGraph.arc_intervals`` (decision 0037) defines it.
-        # The chain is built from the runs' end points, not from the loop list's order, which
-        # is not always a chain (BG-107).
+        # ``a`` is the shell graph's own arc coordinate (decision 0037, rule 4 of 0050): the
+        # loop runs in the order of ``ShellGraph.arc_intervals``, each in its point order.
         by_name = {r.name: r for r in graph.loop if len(r.points) >= 2}
         if not by_name:
             raise ValueError("the section has no skin loop")
-        chain = graph.closed_loop_chain()
-        if chain is None:
-            raise ValueError("the section's skin runs do not close a loop")
-        if chain[0][2]:
-            chain = [(n, xy, not rev) for n, xy, rev in reversed(chain)]
-        first = next(r.name for r in graph.loop if r.name in by_name)
-        k0 = [n for n, _, _ in chain].index(first)
-        if chain[k0][2]:
-            chain = [(n, xy, not rev) for n, xy, rev in reversed(chain)]
-            k0 = [n for n, _, _ in chain].index(first)
-        chain = chain[k0:] + chain[:k0]
-        runs = [by_name[n] for n, _, _ in chain]
+        intervals = graph.arc_intervals()
+        names = sorted(by_name, key=lambda n: intervals[n][0])
+        runs = [by_name[n] for n in names]
         self.runs = runs
-        self.pts = [np.asarray(by_name[n].points, float)[::-1 if rev else 1, :2] for n, _, rev in chain]
+        self.pts = [np.asarray(r.points, float)[:, :2] for r in runs]
+        for (p, q), n in zip(zip(self.pts, self.pts[1:] + self.pts[:1]), names):
+            gap = float(np.linalg.norm(p[-1] - q[0]))
+            if gap > _TOL.gap:
+                raise ValueError(f"the loop's arc coordinate has a gap of {gap:.3g} m after run {n!r} (decision 0037)")
         lengths = np.array([float(np.linalg.norm(np.diff(p, axis=0), axis=1).sum()) for p in self.pts])
         self.a0 = np.concatenate([[0.0], np.cumsum(lengths)[:-1]])
         self.a1 = np.cumsum(lengths)

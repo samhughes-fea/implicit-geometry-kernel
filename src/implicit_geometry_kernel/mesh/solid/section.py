@@ -665,8 +665,12 @@ class _Mesher:
                         continue
                     a_o, outer, inner, n_o, _ = max(near, key=lambda f: f[4])
                     a_o = float(a_o) % L
-                    for b in loop.a0:      # a face on a run end is that run end's column
-                        if abs((b - a_o + 0.5 * L) % L - 0.5 * L) <= 1e-3 * self.h:
+                    # a face on a run end is that run end's column: the polygons are chord
+                    # polylines, so a cap ending on a partition boundary lands a fraction of the
+                    # wall thickness from it
+                    snap = max(1e-3 * self.h, 0.05 * float(loop.gauge_at(a_o)))
+                    for b in loop.a0:
+                        if abs((b - a_o + 0.5 * L) % L - 0.5 * L) <= snap:
                             a_o = float(b)
                     face = _Face(a_o, 0.5 * loop.gauge_at(a_o) - n_o, outer, inner, float(loop.locate(inner)[0]))
                     self._faces.append(face)
@@ -923,7 +927,7 @@ class _Mesher:
     # --------------------------------------------------------------- stations
     def _stations(self, fixed: list[float], no_fill: list[tuple[float, float]]) -> list[float]:
         L = self.loop.length
-        tol = 1e-5 * self.h
+        tol = 1e-3 * self.h
         fx = sorted(float(a) % L for a in fixed)
         merged: list[float] = []
         for a in fx:
@@ -1104,11 +1108,14 @@ class _Mesher:
             for f, end in zip(feet, (w0, w1)):
                 lo, hi = min(f, key=lambda x: (x - f[0] + 0.5 * L) % L), max(f, key=lambda x: (x - f[0] + 0.5 * L) % L)
                 for a in [*loop.a0, *[fc.a for fc in self._faces]]:
-                    if (a - lo) % L < (hi - lo) % L - 1e-7 * self.h and (a - lo) % L > 1e-7 * self.h:
+                    if (a - lo) % L < (hi - lo) % L - 1e-3 * self.h and (a - lo) % L > 1e-3 * self.h:
                         q = self._inner_face(a, -1)
-                        extra.append(float((q - w0) @ m))
+                        x = float((q - w0) @ m)
+                        # a station within the merge tolerance of a row line is that line
+                        if np.min(np.abs(lines - x)) > 1e-3 * self.h and all(abs(x - y) > 1e-3 * self.h for y in extra):
+                            extra.append(x)
             if extra:
-                lines = np.unique(np.round(np.concatenate([lines, extra]), 13))
+                lines = np.sort(np.concatenate([lines, extra]))
                 feet = [self._feet(w0, e, m, lines, w0), self._feet(w0, e, m, lines, w1)]
             pos = []
             for nq in 0.5 * (lines[:-1] + lines[1:]):
@@ -1148,7 +1155,7 @@ class _Mesher:
                     x0 = xm
             a = (0.5 * (x0 + x1)) % L
             for b in [*(f.a for f in self._faces), *loop.a0]:
-                if abs((b - a + 0.5 * L) % L - 0.5 * L) <= 1e-5 * self.h:
+                if abs((b - a + 0.5 * L) % L - 0.5 * L) <= 1e-3 * self.h:
                     a = float(b)
             for f in self._faces:
                 # a slanted face: a line that lands on it lands on its outer corner's column
@@ -1171,7 +1178,7 @@ class _Mesher:
         def station(a: float) -> int:
             d = np.abs((st - a + 0.5 * L) % L - 0.5 * L)
             i = int(np.argmin(d))
-            if d[i] > 1e-6 * self.h:
+            if d[i] > 1e-3 * self.h:
                 raise ValueError("internal: a web foot is not a loop station")
             return i
 

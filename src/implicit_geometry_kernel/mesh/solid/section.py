@@ -1038,7 +1038,8 @@ class _Mesher:
     def __init__(self, cut: Any, element_size: float | None, rows: int, order: int,
                  split: Mapping[str, Sequence[float]] | None, regions: str,
                  columns: Sequence[float] | None = None,
-                 web_columns: Mapping[str, Sequence[float]] | None = None) -> None:
+                 web_columns: Mapping[str, Sequence[float]] | None = None,
+                 column_names: Sequence[Any] | None = None, split_webs: Sequence[str] = ()) -> None:
         from implicit_geometry_kernel.blade.solid_regions import solid_regions
 
         self.cut = cut
@@ -1047,6 +1048,9 @@ class _Mesher:
         self.split = split
         self.fill = regions == "all"
         self.columns = None if columns is None else [float(a) for a in columns]
+        self._web_names: dict[int, tuple[str, list[Any]]] = {}
+        self.given_names = None if column_names is None else list(column_names)
+        self.split_webs = set(split_webs)
         self.web_columns = None if web_columns is None else {k: [float(x) for x in v] for k, v in web_columns.items()}
         self.h = float(element_size) if element_size else 0.01 * float(cut.chord)
         if self.h <= 0.0:
@@ -1412,7 +1416,7 @@ class _Mesher:
         """Each loop column's name by what put it there, so one column at two stations has one name.
 
         A prescribed column is ``("col", k)`` (its index in ``columns``), a run end
-        ``("end", k)``, a cap end face ``("face", k)``, a web row line's foot ``("foot",
+        ``("end", k)``, a cap end face ``("face", k)`` (``k`` its rank round the loop), a web row line's foot ``("foot",
         web, end, line)``, the trailing-edge tip ``("tip",)`` and the two sides of a split
         corner ``("split", side)``; a paired column on the medial axis ``("pair", name)``
         of its partner's name, and a column of the mesher's own spacing ``("own", k)``.
@@ -1422,9 +1426,11 @@ class _Mesher:
         tol = _MERGE * self.h
         sources: list[tuple[float, Any]] = []
         for k, a in enumerate(self.columns or ()):
-            sources.append((float(a) % L, ("col", k)))
+            given = self.given_names[k] if self.given_names is not None and k < len(self.given_names) else None
+            sources.append((float(a) % L, given if given is not None else ("col", k)))
         sources += [(float(a) % L, ("end", k)) for k, a in enumerate(self.loop.a0)]
-        sources += [(float(f.a) % L, ("face", k)) for k, f in enumerate(self._faces)]
+        order = sorted(range(len(self._faces)), key=lambda k: (float(self._faces[k].a) % L, self._faces[k].depth))
+        sources += [(float(self._faces[k].a) % L, ("face", r)) for r, k in enumerate(order)]
         for w in webs:
             for e, end in enumerate(w["feet"]):
                 sources += [(float(a) % L, ("foot", w["run"].name, e, q)) for q, a in enumerate(end)]
@@ -1771,7 +1777,10 @@ class _Mesher:
             nt = [self.nodes[i] for i in top]
             # fractions along the web: loop nodes on its outer lines (a cap's end face) and a fill
             length = float(np.linalg.norm(nt[0] - nb[0]))
-            tol_u = _MERGE * self.h / max(length, _TINY)
+            # a cap's end face against the web is the web's face, to the polygons' chord
+            # error: a fraction of the web's thickness, whatever the element size
+            tol_line = max(_MERGE * self.h, _FACE_SNAP * float(sum(x.thickness for x in w["stack"])))
+            tol_u = tol_line / max(length, _TINY)
             hits: list[tuple[float, int, int]] = []
             mids = set(self.mid.values())
             for side in (0, len(lines) - 1):
@@ -1782,7 +1791,7 @@ class _Mesher:
                     if idx in bot or idx in top or idx in mids or self.host[idx] != "loop":
                         continue
                     u = float((p - b) @ d) / ln2
-                    if tol_u < u < 1 - tol_u and np.linalg.norm(b + u * d - p) <= _MERGE * self.h:
+                    if tol_u < u < 1 - tol_u and np.linalg.norm(b + u * d - p) <= tol_line:
                         hits.append((u, side, idx))
             # loop nodes on the two outer lines at (nearly) one fraction share one row:
             # the polygons' chord faces put a cap's two end faces a micrometre apart
@@ -1813,6 +1822,26 @@ class _Mesher:
                 for u0, u1 in zip(fixed[:-1], fixed[1:]):
                     n = max(1, int(np.ceil((u1 - u0) * length / self.h - _COINCIDENT)))
                     u_list += list(u0 + (u1 - u0) * np.arange(1, n + 1) / n)
+            # each web column's name by what put it there (see _column_names)
+            hit_rank = {u: r for r, u in enumerate(x for x in fixed if 0.0 < x < 1.0)}
+            given_u = {} if given is None else {round(u, 12): q for q, u in enumerate(
+                (float(x) - s_bot) / (s_top - s_bot) for x in given)}
+            wnames: list[Any] = []
+            own_k = 0
+            for u in u_list:
+                ru = round(float(u), 12)
+                if ru <= 0.0:
+                    wnames.append(("end", 0))
+                elif ru >= 1.0:
+                    wnames.append(("end", 1))
+                elif ru in hit_rank:
+                    wnames.append(("hit", hit_rank[ru]))
+                elif ru in given_u:
+                    wnames.append(("col", given_u[ru]))
+                else:
+                    wnames.append(("own", own_k))
+                    own_k += 1
+            self._web_names[wn] = (run.name, wnames)
             us = np.asarray(u_list)
             us[-1] = 1.0
 
@@ -1831,8 +1860,14 @@ class _Mesher:
                 for kk in range(len(lines) - 1):
                     c = [web_node(kk, j), web_node(kk + 1, j), web_node(kk + 1, j + 1), web_node(kk, j + 1)]
                     lay_k = w["layers"][kk]
-                    self.add(c, [None] * 4, run.name, run.kind, lay_k, e, m,
-                             sum(1 for q in range(kk) if w["layers"][q] is lay_k))
+                    row_k = sum(1 for q in range(kk) if w["layers"][q] is lay_k)
+                    if run.name in self.split_webs:
+                        # two triangles on one diagonal: the web's end face at a station
+                        # where it starts or stops matches the core's triangles there
+                        self.add([c[0], c[1], c[2], c[2]], [None] * 4, run.name, run.kind, lay_k, e, m, row_k)
+                        self.add([c[0], c[2], c[3], c[3]], [None] * 4, run.name, run.kind, lay_k, e, m, row_k)
+                    else:
+                        self.add(c, [None] * 4, run.name, run.kind, lay_k, e, m, row_k)
 
     # --------------------------------------------------------------- cells
     def _fill_cells(self) -> None:
@@ -2091,8 +2126,8 @@ class _Mesher:
     def _idents(self) -> tuple[Any, ...]:
         """Each node's name by position in the mesh's topology, not by coordinates (the layered solid).
 
-        A loop node is ``("loop", column name, depth index)`` (see ``_column_names``), a web node ``("web", web, line,
-        column)``, a mid-side node of a wall element ``("mid", end, end)`` of its two
+        A loop node is ``("loop", column name, depth index)`` (see ``_column_names``), a web node ``("web", web name, line,
+        column name)``, a mid-side node of a wall element ``("mid", end, end)`` of its two
         corners' names; a node of a fill region (a core) that is not a wall node is ``None``. Two meshes of one topology at two stations give
         the same node the same name.
         """
@@ -2119,7 +2154,9 @@ class _Mesher:
                 cname = self.column_names[col] if col < len(getattr(self, "column_names", ())) else col
                 out = ("loop", cname, int(np.argmin(np.abs(np.asarray(ds) - float(k[2])))))
             elif k[0] == "web":
-                out = k
+                wname, cols = self._web_names.get(int(k[1]), (str(k[1]), []))
+                j = int(k[3])
+                out = ("web", wname, int(k[2]), cols[j] if j < len(cols) else j)
             elif k[0] == "mid" and i in wall_mid:
                 ends = (name(int(k[1])), name(int(k[2])))
                 out = None if None in ends else ("mid",) + tuple(sorted(ends, key=repr))

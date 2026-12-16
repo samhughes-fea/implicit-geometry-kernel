@@ -66,8 +66,8 @@ class LayeredSolidMesh:
     bay:
         Per element, its bay ``k``.
     section_element:
-        Per element, the element of :attr:`section` it sweeps: region, kind, layer, stack
-        position, sub-layer and row are that element's.
+        Per element, the element of :attr:`section` it sweeps: stack position, sub-layer
+        and row are that element's.
     section:
         The section mesh at ``z[0]``, the topology every station shares.
     node_station:
@@ -78,6 +78,9 @@ class LayeredSolidMesh:
         Per node, the shell mesh node whose column it lies on, or ``-1`` (a column of the
         solid's own: a web face, a cap end face, a paired trailing-edge column; a fill
         node).
+    region, region_kind, layer:
+        Per element, its region (the shell-graph partition or core), the region's kind
+        and the layer key. In a bay where a web is absent its elements are the core's.
     e1, e3:
         ``(E, 3)`` the frame E of each wall element at its bay's middle, from the blade
         field (decision 0050 rule 6); NaN in a fill region or without a field.
@@ -93,6 +96,9 @@ class LayeredSolidMesh:
     node_station: np.ndarray
     node_section: np.ndarray
     node_shell: np.ndarray
+    region: tuple[str, ...] = ()
+    region_kind: tuple[str, ...] = ()
+    layer: tuple[str, ...] = ()
     e1: np.ndarray = field(default_factory=lambda: np.zeros((0, 3)))
     e3: np.ndarray = field(default_factory=lambda: np.zeros((0, 3)))
 
@@ -111,18 +117,6 @@ class LayeredSolidMesh:
     @property
     def n_elements(self) -> int:
         return int(len(self.elements))
-
-    @property
-    def region(self) -> tuple[str, ...]:
-        """Per element, its section element's region (the shell-graph partition or core)."""
-        reg = self.section.region
-        return tuple(reg[int(i)] for i in self.section_element)
-
-    @property
-    def layer(self) -> tuple[str, ...]:
-        """Per element, its section element's layer key."""
-        lay = self.section.layer
-        return tuple(lay[int(i)] for i in self.section_element)
 
     def volumes(self) -> np.ndarray:
         """``(E,)`` each element's volume through its own shape functions (all its nodes), m^3."""
@@ -277,6 +271,14 @@ def layered_solid_mesh(
 ) -> LayeredSolidMesh:
     """The blade's layered solid mesh on the stations and columns of its shell mesh (decision 0049; provisional, U5).
 
+    Every station is meshed in one topology, the one of a station where every web is
+    present: a web that starts or stops inside the span keeps its foot columns on the
+    loop where it is absent (moved with the shell's foot line, as the shell keeps its
+    persistent lines, decision 0018), its band is two triangles per quad so its end
+    face matches the core's triangles, and in a bay where it is absent its elements
+    are the core's. A core keeps one triangulation along the span, its interior nodes
+    placed at each station by the harmonic extension of the wall.
+
     Parameters
     ----------
     geo:
@@ -286,7 +288,7 @@ def layered_solid_mesh(
         when not given.
     h:
         The shell's edge length (metres) when ``shell`` is built here; also the element
-        size of the fill regions' triangles. Default: the shell's recipe ``h``.
+        size of the cores' triangles.
     order:
         1 for ``Hex8``/``Wedge6``, 2 for ``Hex20``/``Wedge15``.
     rows_per_layer:
@@ -300,9 +302,12 @@ def layered_solid_mesh(
     Raises
     ------
     TopologyChangeError
-        Where the section topology changes between two stations (not joined yet).
+        Where the stations cannot share one topology: no station has every web, or a
+        layer or cap starts or stops, or the trailing-edge closure changes its count
+        (not joined yet).
     """
     from implicit_geometry_kernel.blade.field import BladeField
+    from implicit_geometry_kernel.mesh.solid.section import _Mesher
 
     if shell is None:
         if h is None:
@@ -315,43 +320,72 @@ def layered_solid_mesh(
     fld = field if isinstance(field, BladeField) else BladeField(field if field is not None else geo)
     cols = _shell_columns(shell, geo)
     Z = np.asarray(sorted(cols), float)
-    if len(Z) < 2:
+    K = len(Z)
+    if K < 2:
         raise ValueError("the shell mesh has fewer than two stations")
 
-    meshes: list[SectionSolidMesh] = []
-    for z in Z:
-        loop, webs = cols[float(z)]
-        meshes.append(section_solid_mesh(
-            geo.section_at(float(z)), element_size=h, rows_per_layer=rows_per_layer, order=order,
-            columns=[a for _, a in loop], web_columns={k: [d for _, d in v] for k, v in webs.items()}))
-    base = meshes[0]
+    def mesher(k: int, extra: Sequence[tuple[float, Any]] = (), split: Sequence[str] = ()) -> Any:
+        loop, webs = cols[float(Z[k])]
+        a = [x for _, x in loop] + [x for x, _ in extra]
+        names = [("col", i) for i in range(len(loop))] + [n for _, n in extra]
+        m = _Mesher(geo.section_at(float(Z[k])), h, int(rows_per_layer), int(order), None, "all",
+                    columns=a, web_columns={w: [d for _, d in v] for w, v in webs.items()},
+                    column_names=names, split_webs=split)
+        return m, m.build()
+
+    # first pass: the webs at each station, and each web's foot columns where it is
+    first = [mesher(k) for k in range(K)]
+    present = [{r.name for r in me.graph.webs if len(r.points) >= 2} for me, _ in first]
+    every = set().union(*present)
+    windowed = sorted(w for w in every if any(w not in p for p in present))
+    full = [k for k in range(K) if present[k] == every]
+    if not full:
+        raise TopologyChangeError(f"no station has every web {sorted(every)}; the layered solid needs one")
+    feet = {w: _foot_offsets(first, cols, Z, w) for w in windowed}
+
+    # second pass: every station in the one topology
+    meshes = []
+    for k in range(K):
+        extra = [(cols[float(Z[k])][0][j][1] + d, name)
+                 for w in windowed if w not in present[k] for j, d, name in feet[w].get(k, ())]
+        meshes.append(mesher(k, extra, windowed)[1])
+    b = full[0]
+    base = meshes[b]
     NB = base.n_nodes
     ident = base.node_ident
     named = np.array([x is not None for x in ident])
-    corner_names = [_corner_names(base, e) for e in range(base.n_elements)]
 
-    # positions of the base topology at every station
-    pos = np.empty((len(Z), NB, 2))
-    pos[0] = base.nodes
-    for k in range(1, len(Z)):
+    def absent_web(x: Any, k: int) -> bool:
+        """``x`` names a node of a web that is not at station ``k``."""
+        if x is None:
+            return False
+        if x[0] == "web":
+            return x[1] not in present[k]
+        if x[0] == "mid":
+            return any(absent_web(y, k) for y in x[1:])
+        return False
+
+    pos = np.empty((K, NB, 2))
+    for k in range(K):
         m = meshes[k]
         where = {x: i for i, x in enumerate(m.node_ident) if x is not None}
-        missing = [x for x in ident if x is not None and x not in where]
-        extra = len(where) - int(named.sum())
-        if missing or extra:
+        known = np.array([x is not None and not absent_web(x, k) for x in ident])
+        missing = [x for x, kn in zip(ident, known) if kn and x not in where]
+        extra_n = len(set(where) - set(x for x in ident if x is not None))
+        if missing or extra_n:
             raise TopologyChangeError(
-                f"the section topology changes between z = {Z[k - 1]:.6g} and z = {Z[k]:.6g} "
-                f"({len(missing)} wall nodes of the first station missing, {max(extra, 0)} new); "
-                "the layered solid does not join topology changes yet")
+                f"the section at z = {Z[k]:.6g} does not have the topology of z = {Z[b]:.6g} "
+                f"({len(missing)} wall nodes missing, {extra_n} new): a layer, cap or trailing-edge "
+                "closure that starts or stops is not joined yet")
         wall = np.full((NB, 2), np.nan)
-        idx = np.array([where[x] for x in ident if x is not None], int)
-        wall[named] = m.nodes[idx] - base.nodes[named]
+        idx = np.array([where[x] for x, kn in zip(ident, known) if kn], int)
+        wall[known] = m.nodes[idx] - base.nodes[known]
         pos[k] = base.nodes + _extend(base, wall)
 
     # element t per station (a wall element's run parameter moves along the span)
-    t_at = np.empty((len(Z), base.n_elements))
-    t_at[0] = base.element_t
-    for k in range(1, len(Z)):
+    corner_names = [_corner_names(base, e) for e in range(base.n_elements)]
+    t_at = np.empty((K, base.n_elements))
+    for k in range(K):
         m = meshes[k]
         by_corners = {_corner_names(m, e): e for e in range(m.n_elements)}
         for e in range(base.n_elements):
@@ -359,7 +393,6 @@ def layered_solid_mesh(
             t_at[k, e] = m.element_t[j] if j is not None else base.element_t[e]
 
     # nodes: every section node at every station, then the spanwise mid-side nodes
-    K = len(Z)
     xyz = [np.column_stack([pos[k], np.full(NB, Z[k])]) for k in range(K)]
     nodes = list(xyz)
     station = [np.full(NB, k) for k in range(K)]
@@ -382,7 +415,13 @@ def layered_solid_mesh(
     kinds: list[str] = []
     bays: list[int] = []
     sec_el: list[int] = []
+    region: list[str] = []
+    rkind: list[str] = []
+    layer: list[str] = []
+    cores = [_CoreLookup(m) for m in meshes]
     for k in range(K - 1):
+        here = present[k] & present[k + 1]
+        s_k = k if len(present[k]) <= len(present[k + 1]) else k + 1
         for e, (el, kind) in enumerate(zip(base.elements, base.kinds)):
             nc = 4 if kind[0] == "Q" else 3
             c = [int(x) for x in el[:nc]]
@@ -394,6 +433,15 @@ def layered_solid_mesh(
             kinds.append(_SWEPT[kind])
             bays.append(k)
             sec_el.append(e)
+            name, rk, lay = base.region[e], base.region_kind[e], base.layer[e]
+            web_gone = rk != "core" and name in windowed and name not in here
+            if rk == "core" or web_gone:
+                hit = cores[s_k].find(pos[s_k][c].mean(axis=0))
+                if hit is not None:
+                    name, rk, lay = hit
+            region.append(name)
+            rkind.append(rk)
+            layer.append(lay)
 
     # keep only the nodes the elements use
     used = np.zeros(len(X), bool)
@@ -405,23 +453,82 @@ def layered_solid_mesh(
     st = np.concatenate(station)[used]
     sn = np.concatenate(section_node)[used]
 
-    # each node's shell node: the shell node of its column, at its station
     shell_of = _shell_links(base, meshes, cols, Z, float(h or 0.0))
     node_shell = np.array([shell_of[s][i] if s >= 0 else -1 for s, i in zip(st, sn)], int)
 
-    # frames at each bay's middle
+    # frames at each bay's middle; none on a core
     e1 = np.full((len(elements), 3), np.nan)
     e3 = np.full((len(elements), 3), np.nan)
     sec_el_arr = np.asarray(sec_el, int)
     bay_arr = np.asarray(bays, int)
+    wall_el = np.array([k != "core" for k in rkind])
     for k in range(K - 1):
         zm = 0.5 * (Z[k] + Z[k + 1])
         framed = _with_frames(replace(base, z=float(zm), element_t=0.5 * (t_at[k] + t_at[k + 1])), fld)
-        sel = np.flatnonzero(bay_arr == k)
+        sel = np.flatnonzero((bay_arr == k) & wall_el)
         e1[sel], e3[sel] = framed.e1[sec_el_arr[sel]], framed.e3[sec_el_arr[sel]]
 
     return LayeredSolidMesh(Z, X[used], tuple(elements), tuple(kinds), bay_arr, sec_el_arr, base,
-                            st, sn, node_shell, e1, e3)
+                            st, sn, node_shell, tuple(region), tuple(rkind), tuple(layer), e1, e3)
+
+
+def _foot_offsets(first: list, cols: dict, Z: np.ndarray, web: str) -> dict[int, list[tuple[int, float, Any]]]:
+    """Per station without ``web``: its foot columns as ``(shell loop column, offset, name)``.
+
+    The offsets are taken at the nearest station that has the web, from the shell's
+    loop column nearest the web's foot (the shell's persistent foot line).
+    """
+    have = [k for k, (me, _) in enumerate(first) if any(r.name == web for r in me.graph.webs)]
+    out: dict[int, list[tuple[int, float, Any]]] = {}
+    ref: dict[int, list[tuple[int, float, Any]]] = {}
+    for p in have:
+        me, _ = first[p]
+        L = me.loop.length
+        loop = cols[float(Z[p])][0]
+        la = np.array([x for _, x in loop])
+        entries = []
+        for a, name in zip(me.stations, me.column_names):
+            if isinstance(name, tuple) and name[:2] == ("foot", web):
+                d = (la - a + 0.5 * L) % L - 0.5 * L
+                j = int(np.argmin(np.abs(d)))
+                entries.append((j, -float(d[j]), name))
+        ref[p] = entries
+    for k in range(len(Z)):
+        if k in ref or not have:
+            continue
+        p = min(have, key=lambda q: abs(float(Z[q] - Z[k])))
+        out[k] = ref[p]
+    return out
+
+
+class _CoreLookup:
+    """Which core element of a station's own mesh holds a point (a core's name where cells merge)."""
+
+    def __init__(self, mesh: SectionSolidMesh) -> None:
+        self.tris = []
+        for el, kind, name, rk, lay in zip(mesh.elements, mesh.kinds, mesh.region, mesh.region_kind, mesh.layer):
+            if rk == "core":
+                nc = 4 if kind[0] == "Q" else 3
+                self.tris.append((mesh.nodes[np.asarray(el[:nc], int)], (name, rk, lay)))
+
+    def find(self, p: np.ndarray) -> tuple[str, str, str] | None:
+        best, best_d = None, np.inf
+        for P, tag in self.tris:
+            c = P.mean(axis=0)
+            d = float(np.linalg.norm(c - p))
+            inside = all(_cross2(P[i], P[(i + 1) % len(P)], p) >= -_SNAP for i in range(len(P)))
+            if inside:
+                return tag
+            if d < best_d:
+                best, best_d = tag, d
+        return best
+
+
+_SNAP = DEFAULT_TOLERANCES.coincident
+
+
+def _cross2(a: np.ndarray, b: np.ndarray, p: np.ndarray) -> float:
+    return float((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]))
 
 
 def _corner_names(mesh: SectionSolidMesh, e: int) -> Any:

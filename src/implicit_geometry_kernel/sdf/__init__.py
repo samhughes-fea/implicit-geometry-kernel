@@ -87,6 +87,7 @@ from implicit_geometry_kernel.sdf.nodes.base import FeatureKind, FeatureSpec, Fe
 from implicit_geometry_kernel.sdf.nodes.tagged import PriorityUnionNode, TagNode
 from implicit_geometry_kernel.sdf.nodes.lofted import LoftedPolygonSDF
 from implicit_geometry_kernel.sdf.nodes.span import ComplementNode, LawOffsetNode, MaxNode, SpanIntervalNode
+from implicit_geometry_kernel.sdf.distance import DistanceRecord, declare_distance, distance_record
 from implicit_geometry_kernel.sdf.solve import GeometrySolver, SolveResult, intersect_fields
 from implicit_geometry_kernel.sdf.shapes.smooth_curve import CurveDistance, CurveSampling, SmoothCurve, distance_hessian, line_field
 
@@ -118,6 +119,7 @@ __all__ = [
     "TagNode", "PriorityUnionNode",
     "ComplementNode", "MaxNode", "LawOffsetNode", "SpanIntervalNode",
     "LoftedPolygonSDF", "GeometrySolver", "SolveResult",
+    "DistanceRecord", "declare_distance", "distance_record",
     # smooth curves and analytic distance (decision 0017)
     "SmoothCurve", "CurveDistance", "CurveSampling", "distance_hessian", "line_field", "intersect_fields",
 ]

@@ -2456,6 +2456,16 @@
   "signature": "(s: 'np.ndarray', loo_error: 'np.ndarray', tolerance: 'float') -> None",
   "tier": "stable"
  },
+ "implicit_geometry_kernel.sdf.DistanceRecord": {
+  "kind": "class",
+  "members": {
+   "exact_inside": "",
+   "exact_outside": "",
+   "is_bound": ""
+  },
+  "signature": "(sides: 'str', lipschitz: 'float | None' = 1.0) -> None",
+  "tier": "provisional"
+ },
  "implicit_geometry_kernel.sdf.Expr": {
   "kind": "class",
   "members": {
@@ -2728,9 +2738,19 @@
   "signature": "(expr: 'Expr', grid, cache: 'Dict[Expr, np.ndarray] | None' = None) -> 'np.ndarray'",
   "tier": "internal"
  },
+ "implicit_geometry_kernel.sdf.declare_distance": {
+  "kind": "function",
+  "signature": "(node: 'Any', sides: 'str', lipschitz: 'float | None' = 1.0) -> 'Any'",
+  "tier": "provisional"
+ },
  "implicit_geometry_kernel.sdf.distance_hessian": {
   "kind": "function",
   "signature": "(normal, curvatures, directions, distance: 'float') -> 'np.ndarray'",
+  "tier": "provisional"
+ },
+ "implicit_geometry_kernel.sdf.distance_record": {
+  "kind": "function",
+  "signature": "(node: 'SDFNode') -> 'DistanceRecord'",
   "tier": "provisional"
  },
  "implicit_geometry_kernel.sdf.eval_expr": {

@@ -5,15 +5,28 @@
 
 Generic 2-D signed distance field (SDF) and constructive solid geometry (CSG) toolbox.
 
-22 modules, 4,528 lines, 184 public names. ↑ [Module map](../D11_module_map.md)
+23 modules, 4,742 lines, 190 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.sdf`
 
-Generic 2-D signed distance field (SDF) and constructive solid geometry (CSG) toolbox. Package, 131 lines, [source](../../../src/implicit_geometry_kernel/sdf/__init__.py).
+Generic 2-D signed distance field (SDF) and constructive solid geometry (CSG) toolbox. Package, 133 lines, [source](../../../src/implicit_geometry_kernel/sdf/__init__.py).
 
 | Name | Kind | Summary |
 |---|---|---|
 | `SDFCallable` | class | Callable signed-distance field interface: (x, y) -> ndarray. |
+
+## `implicit_geometry_kernel.sdf.distance`
+
+What a field's value means: an exact signed distance, or a bound (decision 0048, plan RB4). Module, 212 lines, [source](../../../src/implicit_geometry_kernel/sdf/distance.py).
+
+| Name | Kind | Summary |
+|---|---|---|
+| `DistanceRecord` | class | Where a field is an exact signed distance, and its Lipschitz constant. |
+| `DistanceRecord.exact_outside` | property | Whether `phi` is the distance wherever `phi > 0`. |
+| `DistanceRecord.exact_inside` | property | Whether `-phi` is the distance wherever `phi < 0`. |
+| `DistanceRecord.is_bound` | property | Whether `\|phi\|` never exceeds the distance (known Lipschitz constant at most 1). |
+| `declare_distance` | function | Declare what an opaque leaf's field is; return the node. |
+| `distance_record` | function | Where `node`'s field is an exact signed distance, and its Lipschitz constant. |
 
 ## `implicit_geometry_kernel.sdf.kernels`
 

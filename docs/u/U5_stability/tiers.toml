@@ -167,6 +167,7 @@ plotting = [
     "plot_shell_midline_strip_topology", "taxonomy_plot_caption",
 ]
 sdf = [
+    "DistanceRecord", "declare_distance", "distance_record",
     "ComplementNode", "LawOffsetNode", "MaxNode", "SpanIntervalNode",
     "distance_hessian", "eval_expr", "eval_expr_batch", "intersect_fields",
     "line_field", "subtract_expr", "union_expr",

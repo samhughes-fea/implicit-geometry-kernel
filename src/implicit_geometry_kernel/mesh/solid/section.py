@@ -1060,6 +1060,10 @@ class _Mesher:
         if unsupported:
             raise NotImplementedError(f"section_solid_mesh does not mesh branches yet: {unsupported}")
         self.loop = _Loop(self.graph)
+        # columns closer than this are one column. With prescribed columns (the layered
+        # solid) only coincident ones merge: a merge that comes and goes between two
+        # stations would change the section's topology along the span
+        self.merge = _MERGE * self.h if self.columns is None else _COINCIDENT * max(1.0, self.loop.length)
         self.regions = solid_regions(cut)
         kinds = {r.kind for r in self.regions}
         loop_names = {r.name for r in self.graph.loop}
@@ -1309,9 +1313,15 @@ class _Mesher:
                 s = _circular_sorted(end, L)
                 no_fill += [(s[i], s[i + 1]) for i in range(len(s) - 1)]
         if self.columns is not None:
+            spans = []
+            for w in webs:
+                for end in w["feet"]:
+                    c = _circular_sorted(end, L)
+                    spans.append((c[0], c[-1]))
+
             def in_foot(a: float) -> bool:
-                return any(0.0 < (a - x) % L < (y - x) % L and min((a - x) % L, (y - a) % L) > _MERGE * self.h
-                           for x, y in no_fill)
+                # anywhere inside a web's foot, near an inner row line too: the web's band ends there
+                return any(_MERGE * self.h < (a - x) % L < (y - x) % L - _MERGE * self.h for x, y in spans)
             fixed += [a % L for a in self.columns if not in_foot(a % L)]
         stations = self._stations(fixed, no_fill)
         stations, side, scale, tip, pair = self._wedge(stations)
@@ -1494,7 +1504,7 @@ class _Mesher:
     # --------------------------------------------------------------- stations
     def _stations(self, fixed: list[float], no_fill: list[tuple[float, float]]) -> list[float]:
         L = self.loop.length
-        tol = _MERGE * self.h
+        tol = self.merge
         fx = sorted(float(a) % L for a in fixed)
         merged: list[float] = []
         for a in fx:
@@ -1683,11 +1693,11 @@ class _Mesher:
             for f, end in zip(feet, (w0, w1)):
                 lo, hi = min(f, key=lambda x: (x - f[0] + 0.5 * L) % L), max(f, key=lambda x: (x - f[0] + 0.5 * L) % L)
                 for a in [*loop.a0, *[fc.a for fc in self._faces]]:
-                    if (a - lo) % L < (hi - lo) % L - _MERGE * self.h and (a - lo) % L > _MERGE * self.h:
+                    if (a - lo) % L < (hi - lo) % L - self.merge and (a - lo) % L > self.merge:
                         q = self._inner_face(a, -1)
                         x = float((q - w0) @ m)
                         # a station within the merge tolerance of a row line is that line
-                        if np.min(np.abs(lines - x)) > _MERGE * self.h and all(abs(x - y) > _MERGE * self.h for y in extra):
+                        if np.min(np.abs(lines - x)) > self.merge and all(abs(x - y) > self.merge for y in extra):
                             extra.append(x)
             if extra:
                 lines = np.sort(np.concatenate([lines, extra]))
@@ -1730,7 +1740,7 @@ class _Mesher:
                     x0 = xm
             a = (0.5 * (x0 + x1)) % L
             for b in [*(f.a for f in self._faces), *loop.a0]:
-                if abs((b - a + 0.5 * L) % L - 0.5 * L) <= _MERGE * self.h:
+                if abs((b - a + 0.5 * L) % L - 0.5 * L) <= self.merge:
                     a = float(b)
             for f in self._faces:
                 # a slanted face: a line that lands on it lands on its outer corner's column

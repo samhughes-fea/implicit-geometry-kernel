@@ -1,0 +1,98 @@
+"""No masking (decision 0048, plan rows RB6 and RB7).
+
+A degenerate case must raise with its reason or be reported, never be turned into a
+plausible number. This ratchet counts four patterns that mask; each count may only
+fall. Run ``python tests/test_no_masking.py`` to list every hit.
+
+* **guards**: a tiny constant that keeps a division or a root finite,
+  ``np.maximum(x, 1e-24)`` or ``y + 1e-30``;
+* **broad excepts**: ``except Exception`` / ``BaseException`` / ``RuntimeError`` /
+  ``ValueError`` or a bare ``except:`` in the library (a narrow ``except`` that
+  re-raises with context is fine, but it is counted until it is narrowed);
+* **silent repairs**: ``buffer(0)`` and ``make_valid`` outside the GEOS binding;
+* **loose test tolerances**: an ``rtol``/``atol``/``abs``/``rel`` of ``1e-4`` or
+  looser in a test line that cites no R equation (``R4.13``, ``R9.22`` ...).
+"""
+
+from __future__ import annotations
+
+import re
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+SRC = ROOT / "src" / "implicit_geometry_kernel"
+TESTS = ROOT / "tests"
+
+GUARD = re.compile(
+    r"np\.(?:maximum|fmax|clip)\([^\n]*?(?<![\w.])\d*\.?\d+e-(?:[89]|\d{2,})\b"
+    r"|[+]\s*\d*\.?\d+e-(?:1[2-9]|[2-9]\d|\d{3})\b"
+)
+BROAD = re.compile(r"^\s*except\s*(?::|\(?\s*(?:Exception|BaseException|RuntimeError|ValueError)\b)")
+REPAIR = re.compile(r"\.buffer\(\s*0(?:\.0)?\s*\)|\bmake_valid\(")
+LOOSE = re.compile(r"\b(?:rtol|atol|abs|rel)\s*=\s*(\d*\.?\d+(?:e-?\d+)?)")
+CITES_R = re.compile(r"\bR\d+\.\d+")
+
+# Counts on 16 Dec 2026 (main with RB3 to RB5 merged). Lower them as the burn-down
+# (plan RB7) removes hits; never raise them.
+CEILING = {"guards": 91, "broad excepts": 67, "silent repairs": 4, "loose test tolerances": 168}
+
+
+def _code(line: str) -> str:
+    return line.split("#", 1)[0]
+
+
+def hits() -> dict[str, list[str]]:
+    out: dict[str, list[str]] = {k: [] for k in CEILING}
+    for path in sorted(SRC.rglob("*.py")):
+        rel = path.relative_to(ROOT)
+        for n, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+            code = _code(line)
+            if GUARD.search(code):
+                out["guards"].append(f"{rel}:{n}")
+            if BROAD.search(code):
+                out["broad excepts"].append(f"{rel}:{n}")
+            if REPAIR.search(code) and path.name != "lib.py":
+                out["silent repairs"].append(f"{rel}:{n}")
+    for path in sorted(TESTS.rglob("*.py")):
+        if path.name == Path(__file__).name:
+            continue
+        rel = path.relative_to(ROOT)
+        for n, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+            if CITES_R.search(line):
+                continue
+            for m in LOOSE.finditer(_code(line)):
+                try:
+                    value = float(m.group(1))
+                except ValueError:
+                    continue
+                if value >= 1e-4:
+                    out["loose test tolerances"].append(f"{rel}:{n}")
+                    break
+    return out
+
+
+def test_masking_does_not_grow():
+    found = hits()
+    grown = {k: (len(v), CEILING[k]) for k, v in found.items() if len(v) > CEILING[k]}
+    assert not grown, (
+        "masking grew (count, ceiling): "
+        + ", ".join(f"{k} {n} > {c}" for k, (n, c) in grown.items())
+        + ". Raise with the reason or report an event instead (decision 0048); "
+        "run `python tests/test_no_masking.py` for the list."
+    )
+
+
+def test_the_patterns_catch_what_they_name():
+    assert GUARD.search("g2 = np.maximum(g, 1e-24)") and GUARD.search("x / (y + 1e-30)")
+    assert not GUARD.search("tol = 1e-9")
+    assert BROAD.search("    except Exception:") and BROAD.search("    except (ValueError, KeyError):")
+    assert BROAD.search("    except:") and not BROAD.search("    except KeyError:")
+    assert REPAIR.search("poly.buffer(0)") and REPAIR.search("OPS.make_valid(geom)")
+    assert LOOSE.search("pytest.approx(x, rel=1e-3)")
+
+
+if __name__ == "__main__":
+    for kind, where in hits().items():
+        print(f"{kind}: {len(where)}")
+        for w in where:
+            print(f"  {w}")

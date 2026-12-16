@@ -66,7 +66,7 @@ def build_shell_midline_strips(
     Iterates ``components_unrotated`` (skin + webs), calls ``midline_polyline()``
     on each subcomponent in its chord frame, and maps each polyline into the
     canonical **B frame** via
-    :func:`coordinate_frames.naca_to_twisted_pitch_axis_blade_frame`
+    :func:`coordinate_frames.chord_to_blade`
     (short alias ``chord_to_blade``).
 
     The map is a component **swap** plus a **pivot shift** plus the twist
@@ -107,7 +107,7 @@ def build_shell_midline_strips(
     """
     from implicit_geometry_kernel.frames import (
         PITCH_AXIS_DEFAULT,
-        naca_to_twisted_pitch_axis_blade_frame,
+        chord_to_blade,
     )
 
     try:
@@ -127,7 +127,7 @@ def build_shell_midline_strips(
     f_pivot = PITCH_AXIS_DEFAULT if pitch_axis is None else float(pitch_axis)
 
     def _to_twisted_pitch_axis_blade_frame(mid_zero_twist_pitch_axis_station_frame):
-        return naca_to_twisted_pitch_axis_blade_frame(
+        return chord_to_blade(
             mid_zero_twist_pitch_axis_station_frame, twist_rad, chord_m, f_pivot
         )
 
@@ -213,7 +213,7 @@ def build_solid_cap_strips(
     """
     from implicit_geometry_kernel.frames import (
         PITCH_AXIS_DEFAULT,
-        naca_to_twisted_pitch_axis_blade_frame,
+        chord_to_blade,
     )
 
     if chord_m is None:
@@ -249,7 +249,7 @@ def build_solid_cap_strips(
             ShellMidlineStrip(
                 label=key,
                 kind="cap",
-                midline_twisted_pitch_axis_blade_frame=naca_to_twisted_pitch_axis_blade_frame(
+                midline_twisted_pitch_axis_blade_frame=chord_to_blade(
                     mid_S, twist_rad, chord_m, f_pivot
                 ),
                 thickness_m=float(wall.cap_height),

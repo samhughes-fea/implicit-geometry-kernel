@@ -147,10 +147,13 @@ class ShellGraph:
         or branch has its own, ``(0, length)``. A run's normalised ``t`` is
         ``(a - a0) / (a1 - a0)``, and a metric inset is a distance in ``a``.
         """
+        cached = self.__dict__.get("_arc_intervals")
+        if cached is not None:
+            return dict(cached)
         out: dict[str, Tuple[float, float]] = {}
         loop = list(self.loop)
         if loop:
-            order = [loop[0], *reversed(loop[1:])]  # each run ends where the one before it in the loop starts
+            order = self._loop_order(loop)
             a = 0.0
             for run in order:
                 length = _polyline_length(run.points)
@@ -158,7 +161,30 @@ class ShellGraph:
                 a += length
         for run in (*self.webs, *self.branches):
             out[run.name] = (0.0, _polyline_length(run.points))
+        # The graph is frozen, so its intervals are computed once (hot in the mesher).
+        self.__dict__["_arc_intervals"] = dict(out)
         return out
+
+    def _loop_order(self, loop: list) -> list:
+        """The loop runs in chain order from ``loop[0]``, each followed in its own point order.
+
+        Taken from :meth:`closed_loop_chain`, which joins the runs at their shared ends;
+        the list order of ``self.loop`` is not a chain on every layout (BG-107). Where the
+        runs do not close into one consistently oriented ring, the list order is kept.
+        """
+        fallback = [loop[0], *reversed(loop[1:])]
+        chain = self.closed_loop_chain(rel_tol=DEFAULT_TOLERANCES.coincident)
+        if chain is None or len(chain) != len(loop) or len({rev for _, _, rev in chain}) != 1:
+            return fallback
+        names = [name for name, _, _ in chain]
+        by_name = {run.name: run for run in loop}
+        if loop[0].name not in names or len(by_name) != len(loop):
+            return fallback
+        i = names.index(loop[0].name)
+        seq = names[i:] + names[:i]
+        if chain[0][2]:
+            seq = [seq[0], *reversed(seq[1:])]
+        return [by_name[n] for n in seq]
 
     def partition_edges(self) -> Tuple[PartitionEdge, ...]:
         """``(z, name_a, name_b) → xy`` where two loop runs share an endpoint."""

@@ -570,6 +570,10 @@ def blade_from_windio(source: str | Path | Mapping[str, Any], *, concept=None,
                       arc_convention: str = "auto", cap_id=None, skin_id=None, **kwargs):
     """A ``BladeGeometry`` from a windIO 2.x file (see :meth:`BladeGeometry.from_windio`).
 
+    The blade keeps its recipe (the loaded document and these arguments) as
+    ``_door``, so :func:`implicit_geometry_kernel.archive.save` can store it: the
+    web and cap tables this reader builds are functions, which an archive cannot hold.
+
     ``arc_convention`` is how the file's ``nd_arc`` is measured on a blunt trailing
     edge: ``"auto"`` (default) detects it from the file's anchor widths, as
     :func:`windio_import_report` reports; ``"surface"`` or ``"with_base"`` force it.
@@ -584,6 +588,17 @@ def blade_from_windio(source: str | Path | Mapping[str, Any], *, concept=None,
     ``windio_gauges``): ``None`` is the name rule, ``"whole_loop"`` every layer
     that covers the whole loop.
     """
+    doc = read_windio_document(source)
+    geo = _blade_from_windio(doc, concept=concept, arc_convention=arc_convention, cap_id=cap_id,
+                             skin_id=skin_id, **kwargs)
+    geo._door = {"method": "from_windio", "source": doc,
+                 "kwargs": {"concept": concept, "arc_convention": arc_convention, "cap_id": cap_id,
+                            "skin_id": skin_id, **kwargs}}
+    return geo
+
+
+def _blade_from_windio(source: Mapping[str, Any], *, concept=None,
+                       arc_convention: str = "auto", cap_id=None, skin_id=None, **kwargs):
     from implicit_geometry_kernel.blade.loft import BladeGeometry
     from implicit_geometry_kernel.blade.topology import WallRegionGraph
     from implicit_geometry_kernel.blade.windio import transverse_members_from_windio
@@ -643,12 +658,14 @@ def blade_from_windio(source: str | Path | Mapping[str, Any], *, concept=None,
 
 
 def layer_extents_from_windio(source: str | Path | Mapping[str, Any], geo, *, zs=None,
-                              arc_convention: str = "auto"):
-    """The file's skin and cap layers placed on ``geo`` as layer extents, and the layers skipped.
+                              arc_convention: str = "auto", outer_first: bool = True):
+    """The file's skin, cap and web layers placed on ``geo`` as layer extents, and the layers skipped.
 
-    See ``implicit_geometry_kernel.blade.windio_layers.windio_layer_extents``;
-    ``geo`` is usually ``blade_from_windio(source)``. ``arc_convention`` as
-    :func:`blade_from_windio`.
+    ``source`` is a path or an already-read windIO document; ``geo`` is usually
+    ``blade_from_windio(source)``. ``arc_convention`` as :func:`blade_from_windio`.
+    ``outer_first`` lists each stack from the outer mould line inward. The
+    extents are those of ``implicit_geometry_kernel.blade.windio_layers.windio_layer_extents``
+    with the document's own ``z_of_s``.
     """
     from implicit_geometry_kernel.blade.windio_layers import windio_layer_extents
 
@@ -656,7 +673,7 @@ def layer_extents_from_windio(source: str | Path | Mapping[str, Any], geo, *, zs
     shape = read_windio_outer_shape(doc)
     structure = _blade(doc).get("structure") or {}
     conv = _resolve_convention(arc_convention, structure, shape, None)
-    return windio_layer_extents(structure, geo, shape.z_of_s, zs=zs, arc_convention=conv)
+    return windio_layer_extents(structure, geo, shape.z_of_s, zs=zs, outer_first=outer_first, arc_convention=conv)
 
 
 __all__ = [

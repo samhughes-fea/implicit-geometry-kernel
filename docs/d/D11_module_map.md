@@ -7,43 +7,46 @@ Every module in `src/implicit_geometry_kernel`, one page per package, with its p
 
 | Package | Modules | Lines | Public names | Does |
 |---|---|---|---|---|
-| [`blade`](D11_module_map/blade.md) | 58 | 16,603 | 406 | Blades and wings: airfoils, spanwise stations, lofting and cut sections. |
+| [`archive`](D11_module_map/archive.md) | 2 | 410 | 10 | Save kernel results to one versioned archive and load them back (decision 0047, U8). |
+| [`blade`](D11_module_map/blade.md) | 58 | 16,836 | 407 | Blades and wings: airfoils, spanwise stations, lofting and cut sections. |
 | [`catalogue`](D11_module_map/catalogue.md) | 3 | 452 | 7 | WX-Y-Z-NR catalogue: tokens, `SystemLayoutSpec`, and the web-count cascade. |
 | [`contract`](D11_module_map/contract.md) | 5 | 299 | 8 | The geometry hand-off types that downstream mesh and section models consume. |
 | [`extract`](D11_module_map/extract.md) | 3 | 245 | 4 | In-plane geometry extractors: polylines and feature curves, not meshes. |
-| [`frames`](D11_module_map/frames.md) | 15 | 2,246 | 74 | Geometric coordinate frames R / B / S / S′ and the shell basis C, with point and tensor transforms. |
-| [`geos`](D11_module_map/geos.md) | 4 | 909 | 53 | Kernel GEOS gateway: ctypes `libgeos_c`, WKB, numpy-backed 2-D types. |
-| [`integration`](D11_module_map/integration.md) | 15 | 2,587 | 66 | Area and moment integrals of 2-D regions. |
-| [`mesh`](D11_module_map/mesh.md) | 42 | 11,181 | 192 | The blade's conforming shell mesh, with its checks, fills and writers. |
+| [`frames`](D11_module_map/frames.md) | 15 | 2,256 | 74 | Geometric coordinate frames R / B / S / S′ and the shell basis C, with point and tensor transforms. |
+| [`geos`](D11_module_map/geos.md) | 5 | 1,038 | 55 | Kernel GEOS gateway: ctypes `libgeos_c`, WKB, numpy-backed 2-D types. |
+| [`integration`](D11_module_map/integration.md) | 15 | 2,593 | 66 | Area and moment integrals of 2-D regions. |
+| [`mesh`](D11_module_map/mesh.md) | 44 | 12,673 | 202 | The blade's conforming shell mesh, with its checks, fills and writers. |
 | [`plotting`](D11_module_map/plotting.md) | 13 | 3,301 | 50 | Matplotlib helpers behind extra `[plots]`. |
 | [`sdf`](D11_module_map/sdf.md) | 22 | 3,466 | 184 | Generic 2-D signed distance field (SDF) and constructive solid geometry (CSG) toolbox. |
-| [`section`](D11_module_map/section.md) | 79 | 14,125 | 368 | One structural cross-section built from an aerofoil, a layout and wall gauges. |
+| [`section`](D11_module_map/section.md) | 79 | 14,196 | 368 | One structural cross-section built from an aerofoil, a layout and wall gauges. |
 | [`structure`](D11_module_map/structure.md) | 7 | 1,562 | 76 | Members of a thin-walled structure and how they combine (geometry only). |
-| [top level](D11_module_map/top_level.md) | 5 | 1,087 | 44 | The package root, deprecation helpers, profiling and tolerances. |
-| **Total** | **271** | **58,063** | **1532** | |
+| [top level](D11_module_map/top_level.md) | 5 | 1,112 | 45 | The package root, deprecation helpers, profiling and tolerances. |
+| **Total** | **276** | **60,439** | **1556** | |
 
 ## Package dependencies
 
 Which kernel packages each package imports (any import, including ones made inside a function to break a cycle). Rows import columns. The layer rules that limit these edges are in [module architecture](D2_contributing/module_architecture.md) and are checked by `tests/test_import_boundary.py`.
 
-| Imports → | `blade` | `catalogue` | `contract` | `extract` | `frames` | `geos` | `integration` | `mesh` | `plotting` | `sdf` | `section` | `structure` |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| `blade` |  | ● | ● |  | ● | ● | ● |  |  | ● | ● | ● |
-| `catalogue` |  |  | ● |  |  |  |  |  |  |  |  |  |
-| `contract` |  |  |  |  |  |  |  |  |  |  |  |  |
-| `extract` | ● |  |  |  |  |  |  |  |  | ● |  |  |
-| `frames` |  |  |  |  |  |  |  |  |  |  |  |  |
-| `geos` |  |  |  |  |  |  |  |  |  |  |  |  |
-| `integration` |  |  |  |  |  | ● |  |  |  | ● |  |  |
-| `mesh` | ● |  |  | ● |  | ● |  |  |  |  |  |  |
-| `plotting` | ● |  | ● |  | ● |  | ● |  |  |  | ● |  |
-| `sdf` |  |  |  |  |  |  |  |  |  |  |  |  |
-| `section` |  | ● | ● |  | ● | ● | ● |  |  | ● |  | ● |
-| `structure` |  |  |  |  |  |  |  |  |  | ● |  |  |
+| Imports → | `archive` | `blade` | `catalogue` | `contract` | `extract` | `frames` | `geos` | `integration` | `mesh` | `plotting` | `sdf` | `section` | `structure` |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| `archive` |  | ● |  |  |  |  |  |  |  |  |  |  |  |
+| `blade` |  |  | ● | ● |  | ● | ● | ● |  |  | ● | ● | ● |
+| `catalogue` |  |  |  | ● |  |  |  |  |  |  |  |  |  |
+| `contract` |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| `extract` |  | ● |  |  |  |  |  |  |  |  | ● |  |  |
+| `frames` |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| `geos` |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| `integration` |  |  |  |  |  |  | ● |  |  |  | ● |  |  |
+| `mesh` |  | ● |  |  | ● |  | ● |  |  |  |  |  |  |
+| `plotting` |  | ● |  | ● |  | ● |  | ● |  |  |  | ● |  |
+| `sdf` |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| `section` |  |  | ● | ● |  | ● | ● | ● |  |  | ● |  | ● |
+| `structure` |  |  |  |  |  |  |  |  |  |  | ● |  |  |
 
 ```{toctree}
 :hidden:
 
+D11_module_map/archive
 D11_module_map/blade
 D11_module_map/catalogue
 D11_module_map/contract

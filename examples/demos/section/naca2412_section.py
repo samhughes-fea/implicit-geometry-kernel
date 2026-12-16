@@ -54,7 +54,7 @@ from implicit_geometry_kernel.section import resolve_system_type
 from implicit_geometry_kernel.section.spec import SectionOptions, SectionSpec, build_section_geometry
 from _assemble import assemble_host
 from implicit_geometry_kernel.plotting import plot_section
-from implicit_geometry_kernel.frames import naca_to_twisted_pitch_axis_blade_frame
+from implicit_geometry_kernel.frames import chord_to_blade
 from implicit_geometry_kernel.plotting.frames import section_plot_axes
 from implicit_geometry_kernel.plotting.palette import (
     distance_field_norm,
@@ -104,7 +104,7 @@ def _save_torsion_section_plot(
     out_name: str,
 ) -> None:
     fig, ax = plot_section(section, grid, title=title)
-    camber_b = naca_to_twisted_pitch_axis_blade_frame(
+    camber_b = chord_to_blade(
         np.column_stack([xc, yc]), float(twist_rad), float(af.chord)
     )
     h_c, v_c = section_plot_axes(camber_b)
@@ -159,7 +159,7 @@ grid_twin = SDFGrid.from_airfoil(af, padding=0.08, nx=600, ny=240)
 
 fig, ax = plot_section(twin, grid_twin,
                        title="NACA 2412 — twin-web box spar (corrected curved caps)")
-camber_b = naca_to_twisted_pitch_axis_blade_frame(
+camber_b = chord_to_blade(
     np.column_stack([xc, yc]), 0.0, float(af.chord)
 )
 h_c, v_c = section_plot_axes(camber_b)

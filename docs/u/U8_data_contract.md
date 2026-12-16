@@ -18,7 +18,8 @@ frames [U7 frames](U7_packages/frames.md)
 4. [The shell mesh](#the-shell-mesh)
 5. [Records on the mesh](#records-on-the-mesh)
 6. [Provenance record](#provenance-record)
-7. [Legacy strip records](#legacy-strip-records)
+7. [Archive (.igk)](#archive-igk)
+8. [Legacy strip records](#legacy-strip-records)
 
 ---
 
@@ -45,7 +46,7 @@ frames [U7 frames](U7_packages/frames.md)
 | A section of the blade | `blade.probe(field, s, plane="z" \| "normal")` | `SectionJet` | `SECTION_JET_VERSION` = (0, 7) |
 | Design derivatives | `BladeField.derivative(p)` | `FieldDerivative` | R13 |
 | The shell mesh | `mesh.shell_mesh(geo, h=)`, `quadratic_shell_mesh` | `ShellMesh`, `QuadraticShellMesh` | `ShellMesh.FRAME` = `"xyz"` |
-| A section of the mesh | `mesh.probe(mesh, z)` | `MeshSection` | – |
+| A section of the mesh | `mesh.probe_mesh(mesh, z)` | `MeshSection` | – |
 | Per-node geometry | `mesh.node_records(mesh, geo)` | `NodeRecords` | – |
 | Per-element layers | `mesh.assign_layer_extents(mesh, geo, extents)` | `LayerAssignment` | – |
 
@@ -231,7 +232,7 @@ towards the normal, decision 0029; `orient="mesh"` takes each element's own norm
 | `straddles` | True where an extent edge with `mesh_lines="all"` falls inside the element |
 | `layer_shares` | Per element and layer, the share of the element's width covered |
 
-### `MeshSection` and `MeshSegment` (`mesh.probe`)
+### `MeshSection` and `MeshSegment` (`mesh.probe_mesh`)
 
 | Field | Shape, units | Meaning |
 |---|---|---|
@@ -281,6 +282,46 @@ Every product and every file the kernel writes carries one
 
 `read_provenance(path_or_document)` reads the record back from any of these.
 The mesher label is `partition`, `gmsh`, `mixed` or `unknown`.
+
+---
+
+## Archive (.igk)
+
+`implicit_geometry_kernel.archive.save(path, blade=, field=, mesh=, jets=, fields=, notes=)`
+writes results to one file and `load(path)` reads them back
+([decision 0047](../decisions/0047-provenance-and-archive.md)). An archive is a zip:
+
+| Member | Holds |
+|--------|-------|
+| `manifest.json` | `format` (`"igk.archive"`), `schema` (an integer, now `1`), `provenance` (the archive's own record, product `archive`, `inputs_digest` the blade recipe digest), `digests`, `contents` |
+| `arrays/<key>.npy` | every NumPy array, saved without pickle, named by the key the manifest uses |
+
+`digests`: `blade_recipe` (`recipe_digest(blade)`, SHA-256 of the encoded inputs),
+`blade_geometry` (the geometry digest at the defining stations) and `mesh`
+(`ShellMesh.digest()`). `load` checks the last two after rebuilding and refuses a
+mismatch unless `verify=False`; it refuses a `schema` newer than it knows.
+
+`contents`, each entry optional:
+
+| Key | Encoded value | Loaded as |
+|-----|---------------|-----------|
+| `blade` | `{"class": "module:Name", "inputs": ...}`: the constructor inputs, or for a windIO blade `{"__door__": {"method": "from_windio", "source": <document>, "kwargs": ...}}` | the blade, built again from that recipe |
+| `field` | `stations`, `tolerances`, `samples`, `report` | `BladeField(blade, zs=stations, refine=False)`: the same stations |
+| `mesh` | the `ShellMesh` (or `QuadraticShellMesh`) state, every field, its build record | the same mesh, never re-meshed |
+| `jets` | each `SectionJet` without its builder cut, field and blade: placement, runs, cells, topology, mid-surface, provenance | jets that answer from their arrays; `Archive.reprobe(i)` probes the loaded field at the saved `s` and `plane` |
+| `fields` | named arrays | `dict` of arrays |
+| `notes` | text | text |
+
+Values are encoded as JSON types (codec in `archive/codec.py`): a tuple is
+`{"__tuple__": [...]}` (a long numeric one `{"__tuple_array__": key}`), a dict
+`{"__map__": [[k, v], ...]}`, an array `{"__array__": key}`, a non-finite float
+`{"__float__": "nan"}`, and a kernel object `{"__class__": "module:Name", "state": {...}}`.
+Objects are restored without running their constructors, so a loaded aerofoil holds
+the samples it was saved with. Only kernel classes load: an archive cannot name other
+code to run. A callable input (a function in place of a span table) cannot be saved.
+
+An archive of a published blade holds that blade's inputs: keep such archives with
+the private data, not in a public repository.
 
 ---
 

@@ -39,7 +39,9 @@ from implicit_geometry_kernel.blade.skeleton import run_t
 from implicit_geometry_kernel.sdf.shapes.smooth_curve import distance_hessian
 from implicit_geometry_kernel.structure.laws import PchipLaw, SamplingReport, pchip_slopes
 
-KINDS = ("FLAT", "SINGLY", "DOUBLY", "UMBILIC")
+CURVATURE_KINDS = ("FLAT", "SINGLY", "DOUBLY", "UMBILIC")
+"""Surface kinds by principal curvature, the values of ``SurfaceTensors.kind``."""
+KINDS = CURVATURE_KINDS  # old name; ``blade.KINDS`` warns until 0.9.16
 
 
 def _spline_second(t: np.ndarray, y: np.ndarray) -> np.ndarray:
@@ -592,7 +594,7 @@ class PartitionPatch:
         Vectorised :meth:`at`: ``t`` and ``z`` broadcast and are flattened.
         Returns ``x``, ``x_t``, ``x_z``, ``normal``, ``d1``, ``d2`` (each
         ``(n, 3)``), ``k1``, ``k2``, ``theta`` (``(n,)``) and ``kind``
-        (``(n,)`` object array of :data:`KINDS`).
+        (``(n,)`` object array of ``blade.CURVATURE_KINDS``).
         """
         st = self.tensors(t, z)
         tol = self.curvature_tol
@@ -669,4 +671,4 @@ class PartitionPatch:
         return PatchDistance(phi, sp.normal.copy(), hess, t, z)
 
 
-__all__ = ["KINDS", "PartitionPatch", "PatchDistance", "SurfacePoint", "SurfaceTensors", "surface_tensors"]
+__all__ = ["CURVATURE_KINDS", "KINDS", "PartitionPatch", "PatchDistance", "SurfacePoint", "SurfaceTensors", "surface_tensors"]

@@ -1,4 +1,4 @@
-# V7 · Limitations
+# V8 · Limitations
 
 What the kernel's geometry leaves out, what each approximation costs, and how a
 result shows whether it is affected. V1 to V6 say how well the kernel computes what

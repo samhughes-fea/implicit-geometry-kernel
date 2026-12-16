@@ -175,36 +175,6 @@ def _project_xy(pts: np.ndarray, origin: np.ndarray, u: np.ndarray, v: np.ndarra
     return np.column_stack([rel @ u, rel @ v])
 
 
-def _area2(xy: np.ndarray) -> float:
-    x, y = xy[:, 0], xy[:, 1]
-    return float(np.dot(x, np.roll(y, -1)) - np.dot(y, np.roll(x, -1)))
-
-
-def _cross2(a, b, c) -> float:
-    return float((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]))
-
-
-def _point_in_ring(p, xy: np.ndarray) -> bool:
-    """Even-odd test in the ring plane (includes boundary)."""
-    x, y = float(p[0]), float(p[1])
-    inside = False
-    n = len(xy)
-    for i in range(n):
-        x1, y1 = xy[i]
-        x2, y2 = xy[(i + 1) % n]
-        if abs(_cross2(xy[i], xy[(i + 1) % n], p)) <= 1e-12:
-            if min(x1, x2) - 1e-12 <= x <= max(x1, x2) + 1e-12 and (
-                min(y1, y2) - 1e-12 <= y <= max(y1, y2) + 1e-12
-            ):
-                return True
-        cond = ((y1 > y) != (y2 > y)) and (
-            x < (x2 - x1) * (y - y1) / (y2 - y1 + 1e-30) + x1
-        )
-        if cond:
-            inside = not inside
-    return inside
-
-
 def section_cut_near(geo, z: float):
     """``section_at(z)``, or a neighbour if that station is infeasible."""
     from implicit_geometry_kernel.contract import InfeasibleSectionGeometry

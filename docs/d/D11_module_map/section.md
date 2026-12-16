@@ -5,7 +5,7 @@
 
 One structural cross-section built from an aerofoil, a layout and wall gauges.
 
-79 modules, 14,125 lines, 368 public names. ↑ [Module map](../D11_module_map.md)
+79 modules, 14,196 lines, 368 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.section`
 
@@ -175,7 +175,7 @@ Everything decided before a section's members are built. Module, 387 lines, [sou
 
 ## `implicit_geometry_kernel.section.assembly.web_layout`
 
-Web anchor geometry helpers for MultiCellSection. Module, 332 lines, [source](../../../src/implicit_geometry_kernel/section/assembly/web_layout.py).
+Web anchor geometry helpers for MultiCellSection. Module, 398 lines, [source](../../../src/implicit_geometry_kernel/section/assembly/web_layout.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -258,7 +258,7 @@ PolygonOps protocol: constructive Booleans and offsets behind one seam. Module, 
 
 ## `implicit_geometry_kernel.section.boundary.polygons`
 
-Constructive polygon helpers; GEOS algorithms go through `implicit_geometry_kernel.geos`. Module, 391 lines, [source](../../../src/implicit_geometry_kernel/section/boundary/polygons.py).
+Constructive polygon helpers; GEOS algorithms go through `implicit_geometry_kernel.geos`. Module, 397 lines, [source](../../../src/implicit_geometry_kernel/section/boundary/polygons.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -301,7 +301,7 @@ cell_wall_loops — closed mid-surface circuits around empty multicell bays. Pac
 
 ## `implicit_geometry_kernel.section.cells.builders`
 
-Build void-cell wall loops as the faces of the labelled wall graph. Module, 353 lines, [source](../../../src/implicit_geometry_kernel/section/cells/builders.py).
+Build void-cell wall loops as the faces of the labelled wall graph. Module, 352 lines, [source](../../../src/implicit_geometry_kernel/section/cells/builders.py).
 
 | Name | Kind | Summary |
 |---|---|---|

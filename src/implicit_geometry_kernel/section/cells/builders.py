@@ -28,6 +28,7 @@ from numpy.typing import NDArray
 
 from implicit_geometry_kernel.contract.cell_wall_loop import CellWallLoop
 from implicit_geometry_kernel.contract.shell_midline_strip import ShellMidlineStrip
+from implicit_geometry_kernel.geos.predicates import orientation
 
 from implicit_geometry_kernel.section.midlines.skin_split import split_skin_at_junctions
 from implicit_geometry_kernel.section.cells.geom import _normalise_skin_arc, _normalise_skin_side, _skin_ring_order_key, drop_closing_vertex, shoelace_area
@@ -167,21 +168,19 @@ def _segments_meet(a0, a1, b0, b1) -> bool:
     contact between them, even at a vertex, is a crossing.
     """
 
-    def orient(p, q, r) -> float:
-        return float((q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]))
-
     def within(p, q, r) -> bool:
         return min(p[0], q[0]) <= r[0] <= max(p[0], q[0]) and min(p[1], q[1]) <= r[1] <= max(p[1], q[1])
 
-    d1, d2 = orient(b0, b1, a0), orient(b0, b1, a1)
-    d3, d4 = orient(a0, a1, b0), orient(a0, a1, b1)
-    if ((d1 > 0.0 and d2 < 0.0) or (d1 < 0.0 and d2 > 0.0)) and ((d3 > 0.0 and d4 < 0.0) or (d3 < 0.0 and d4 > 0.0)):
+    # Exact signs (decision 0048): a touch or a crossing is never decided by round-off.
+    d1, d2 = orientation(b0, b1, a0), orientation(b0, b1, a1)
+    d3, d4 = orientation(a0, a1, b0), orientation(a0, a1, b1)
+    if d1 * d2 < 0 and d3 * d4 < 0:
         return True
     return (
-        (d1 == 0.0 and within(b0, b1, a0))
-        or (d2 == 0.0 and within(b0, b1, a1))
-        or (d3 == 0.0 and within(a0, a1, b0))
-        or (d4 == 0.0 and within(a0, a1, b1))
+        (d1 == 0 and within(b0, b1, a0))
+        or (d2 == 0 and within(b0, b1, a1))
+        or (d3 == 0 and within(a0, a1, b0))
+        or (d4 == 0 and within(a0, a1, b1))
     )
 
 

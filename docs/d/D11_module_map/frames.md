@@ -5,11 +5,11 @@
 
 Geometric coordinate frames R / B / S / S′ and the shell basis C, with point and tensor transforms.
 
-15 modules, 2,246 lines, 74 public names. ↑ [Module map](../D11_module_map.md)
+15 modules, 2,256 lines, 74 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.frames`
 
-Geometric coordinate frames R / B / S / S′ and the shell basis C, with point and tensor transforms. Package, 88 lines, [source](../../../src/implicit_geometry_kernel/frames/__init__.py).
+Geometric coordinate frames R / B / S / S′ and the shell basis C, with point and tensor transforms. Package, 94 lines, [source](../../../src/implicit_geometry_kernel/frames/__init__.py).
 
 ## `implicit_geometry_kernel.frames.facade`
 
@@ -46,16 +46,16 @@ NACA ↔ zero-twist pitch-axis station ↔ twisted pitch-axis blade transforms. 
 | Name | Kind | Summary |
 |---|---|---|
 | `naca_to_zero_twist_pitch_axis_station_frame` | function | Raw NACA `(x_chord, y_thickness)` → canonical S `(X_S, Y_S)`. |
-| `zero_twist_pitch_axis_station_frame_to_naca` | function | Inverse of `naca_to_zero_twist_pitch_axis_station_frame`. |
+| `zero_twist_pitch_axis_station_frame_to_naca` | function | Inverse of `naca_to_S`. |
 | `rotate_zero_twist_pitch_axis_station_frame_to_twisted_pitch_axis_blade_frame` | function | Rotate canonical S points by twist → B (twisted pitch-axis blade frame). |
 | `rotate_zero_twist_pitch_axis_station_frame_to_twisted_pitch_axis_blade_frame_swapped_order` | function | S → B for a legacy **swapped** `(Y, X)` section-plane array. |
 | `rotate_twisted_pitch_axis_blade_frame_to_zero_twist_pitch_axis_station_frame` | function | Inverse of S→B rotation (rotation by `-twist_rad`). |
 | `naca_to_twisted_pitch_axis_blade_frame` | function | Raw NACA `(x_chord, y_thickness)` → canonical B `(X_B, Y_B)`. |
-| `twisted_pitch_axis_blade_frame_to_naca` | function | Inverse of `naca_to_twisted_pitch_axis_blade_frame`. |
+| `twisted_pitch_axis_blade_frame_to_naca` | function | Inverse of `chord_to_blade`. |
 
 ## `implicit_geometry_kernel.frames.point_transforms`
 
-2-D point transforms for S/B outlines and S-prime centroid shifts. Module, 120 lines, [source](../../../src/implicit_geometry_kernel/frames/point_transforms.py).
+2-D point transforms for S/B outlines and S-prime centroid shifts. Module, 124 lines, [source](../../../src/implicit_geometry_kernel/frames/point_transforms.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -65,7 +65,7 @@ NACA ↔ zero-twist pitch-axis station ↔ twisted pitch-axis blade transforms. 
 | `transform_points_S_to_Sprime` | function | S to S-prime by translating the origin onto the section centroid. |
 | `transform_points_Sprime_to_S` | function | S-prime to S (inverse of transform_points_S_to_Sprime). |
 | `transform_points_aerofoil_to_S` | function | Chord-scaled aerofoil (x, y) to Station frame via axis swap + pivot. |
-| `rR_from_zL_scalars` | function | Convert B-frame z/L to R-frame r/R from scalars alone. |
+| `r_over_R_from_z_over_L` | function | Convert B-frame z/L to R-frame r/R from scalars alone. |
 
 ## `implicit_geometry_kernel.frames.rotations`
 

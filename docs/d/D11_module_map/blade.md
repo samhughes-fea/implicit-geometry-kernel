@@ -5,11 +5,11 @@
 
 Blades and wings: airfoils, spanwise stations, lofting and cut sections.
 
-58 modules, 16,603 lines, 406 public names. ↑ [Module map](../D11_module_map.md)
+58 modules, 16,836 lines, 407 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.blade`
 
-Blades and wings: airfoils, spanwise stations, lofting and cut sections. Package, 299 lines, [source](../../../src/implicit_geometry_kernel/blade/__init__.py).
+Blades and wings: airfoils, spanwise stations, lofting and cut sections. Package, 309 lines, [source](../../../src/implicit_geometry_kernel/blade/__init__.py).
 
 ## `implicit_geometry_kernel.blade.airfoil`
 
@@ -200,7 +200,7 @@ The blade field: one 3D description between stations (decision 0041, plan CR7s a
 
 ## `implicit_geometry_kernel.blade.foot_bands`
 
-Sub-partitions at web feet: bond flanges, web feet and wedges (decision 0016). Module, 198 lines, [source](../../../src/implicit_geometry_kernel/blade/foot_bands.py).
+Sub-partitions at web feet: bond flanges, web feet and wedges (decision 0016). Module, 199 lines, [source](../../../src/implicit_geometry_kernel/blade/foot_bands.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -404,7 +404,7 @@ Named scalar design parameters of a blade, for shape sensitivities. Module, 128 
 
 ## `implicit_geometry_kernel.blade.patch`
 
-Smooth partition patches x(t, z) with analytic derivatives and curvature (decision 0017). Module, 672 lines, [source](../../../src/implicit_geometry_kernel/blade/patch.py).
+Smooth partition patches x(t, z) with analytic derivatives and curvature (decision 0017). Module, 674 lines, [source](../../../src/implicit_geometry_kernel/blade/patch.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -500,7 +500,7 @@ Smooth curves through a section's mid-lines (decision 0017, R9.18). Module, 31 l
 
 ## `implicit_geometry_kernel.blade.shell_graph`
 
-Loftable shell graph, mid-surface partitions and topology events. Module, 564 lines, [source](../../../src/implicit_geometry_kernel/blade/shell_graph.py).
+Loftable shell graph, mid-surface partitions and topology events. Module, 590 lines, [source](../../../src/implicit_geometry_kernel/blade/shell_graph.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -557,13 +557,14 @@ The shell skeleton: tagged curves where partitions and members meet (decision 00
 
 ## `implicit_geometry_kernel.blade.solid_regions`
 
-The exact solid regions of a section cut, keyed by shell-graph partition (decision 0032, 0040). Module, 196 lines, [source](../../../src/implicit_geometry_kernel/blade/solid_regions.py).
+The exact solid regions of a section cut, keyed by shell-graph partition (decision 0032, 0040). Module, 403 lines, [source](../../../src/implicit_geometry_kernel/blade/solid_regions.py).
 
 | Name | Kind | Summary |
 |---|---|---|
 | `SolidRegion` | class | One region of a cut's exact solid, in the blade frame, metres. |
 | `SolidRegion.area` | property | Area in m². |
 | `SolidRegion.rings` | method | Each part's outer ring then its holes, `(n, 2)` in blade metres. |
+| `constructive_polygons` | function | The cut's constructive polygons (skins, caps, webs, cores) in blade `(x, y)`, by label. |
 | `solid_regions` | function | The cut's exact solid as regions keyed by shell-graph partition. |
 
 ## `implicit_geometry_kernel.blade.stations`
@@ -678,7 +679,7 @@ Station wall network: labelled midlines with integer feature ids. Module, 56 lin
 
 ## `implicit_geometry_kernel.blade.topology.ribs`
 
-Rib faces from mapped loft samples. Module, 274 lines, [source](../../../src/implicit_geometry_kernel/blade/topology/ribs.py).
+Rib faces from mapped loft samples. Module, 244 lines, [source](../../../src/implicit_geometry_kernel/blade/topology/ribs.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -769,7 +770,7 @@ windIO arc positions placed on the blade's own sections. Module, 617 lines, [sou
 
 ## `implicit_geometry_kernel.blade.windio_blade`
 
-A whole blade from a windIO 2.x file: its outer shape, then its structure. Module, 674 lines, [source](../../../src/implicit_geometry_kernel/blade/windio_blade.py).
+A whole blade from a windIO 2.x file: its outer shape, then its structure. Module, 691 lines, [source](../../../src/implicit_geometry_kernel/blade/windio_blade.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -784,7 +785,7 @@ A whole blade from a windIO 2.x file: its outer shape, then its structure. Modul
 | `windio_import_report` | function | What `blade_from_windio` converts in this file, and why (decision 0033). |
 | `windio_gauges` | function | Skin, spar-cap and shear-web thickness laws of `z` from a windIO `structure`. |
 | `blade_from_windio` | function | A `BladeGeometry` from a windIO 2.x file (see `BladeGeometry.from_windio`). |
-| `layer_extents_from_windio` | function | The file's skin and cap layers placed on `geo` as layer extents, and the layers skipped. |
+| `layer_extents_from_windio` | function | The file's skin, cap and web layers placed on `geo` as layer extents, and the layers skipped. |
 
 ## `implicit_geometry_kernel.blade.windio_layers`
 

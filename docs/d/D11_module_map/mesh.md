@@ -5,11 +5,11 @@
 
 The blade's conforming shell mesh, with its checks, fills and writers.
 
-42 modules, 11,181 lines, 192 public names. ↑ [Module map](../D11_module_map.md)
+44 modules, 12,673 lines, 202 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.mesh`
 
-The blade's conforming shell mesh, with its checks, fills and writers. Package, 65 lines, [source](../../../src/implicit_geometry_kernel/mesh/__init__.py).
+The blade's conforming shell mesh, with its checks, fills and writers. Package, 74 lines, [source](../../../src/implicit_geometry_kernel/mesh/__init__.py).
 
 ## `implicit_geometry_kernel.mesh.export`
 
@@ -47,7 +47,7 @@ Planar fills: polygon Voronoi and Steiner Delaunay. Package, 12 lines, [source](
 
 ## `implicit_geometry_kernel.mesh.fill.delaunay`
 
-Delaunay fill of a planar n-gon: hex Steiner lattice, or an unstructured interior. Module, 529 lines, [source](../../../src/implicit_geometry_kernel/mesh/fill/delaunay.py).
+Delaunay fill of a planar n-gon: hex Steiner lattice, or an unstructured interior. Module, 524 lines, [source](../../../src/implicit_geometry_kernel/mesh/fill/delaunay.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -59,7 +59,7 @@ Delaunay fill of a planar n-gon: hex Steiner lattice, or an unstructured interio
 
 ## `implicit_geometry_kernel.mesh.fill.polygon`
 
-Unstructured polygonal fill of a planar n-gon (conforming Voronoi, >4 nodes). Module, 139 lines, [source](../../../src/implicit_geometry_kernel/mesh/fill/polygon.py).
+Unstructured polygonal fill of a planar n-gon (conforming Voronoi, >4 nodes). Module, 135 lines, [source](../../../src/implicit_geometry_kernel/mesh/fill/polygon.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -180,7 +180,7 @@ Shape-function derivatives of the curved 8-node quad and 6-node triangle. Module
 
 ## `implicit_geometry_kernel.mesh.section_probe`
 
-A probe of the shell mesh: the mesh's own section in a plane (decision 0041, plan CR11). Module, 172 lines, [source](../../../src/implicit_geometry_kernel/mesh/section_probe.py).
+A probe of the shell mesh: the mesh's own section in a plane (decision 0041, plan CR11). Module, 175 lines, [source](../../../src/implicit_geometry_kernel/mesh/section_probe.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -190,7 +190,7 @@ A probe of the shell mesh: the mesh's own section in a plane (decision 0041, pla
 | `MeshSection.z` | property |  |
 | `MeshSection.points` | method | All segment ends, `(2 n, 3)`. |
 | `MeshSection.by_partition` | method |  |
-| `probe` | function | The section of `mesh` in the plane `z` = const, or through `origin` normal to `normal`. |
+| `probe_mesh` | function | The section of `mesh` in the plane `z` = const, or through `origin` normal to `normal`. |
 
 ## `implicit_geometry_kernel.mesh.shell`
 
@@ -408,6 +408,27 @@ The shell mesh record types: `ShellMesh` and `MeshRecipe`. Module, 317 lines, [s
 | `ShellMesh.mesher` | property | The mesher that built the skin and web elements. |
 | `ShellMesh.provenance_record` | method | The `Provenance` of this mesh. |
 | `ShellMesh.provenance` | method | What built this mesh, as one JSON-ready dict (decision 0047). |
+
+## `implicit_geometry_kernel.mesh.solid`
+
+The kernel's partition-conformal solid mesh (decision 0049, BG-106). Package, 10 lines, [source](../../../src/implicit_geometry_kernel/mesh/solid/__init__.py).
+
+## `implicit_geometry_kernel.mesh.solid.section`
+
+The section-plane solid mesh of a cut or jet (decision 0049, BG-106). Module, 1,479 lines, [source](../../../src/implicit_geometry_kernel/mesh/solid/section.py).
+
+| Name | Kind | Summary |
+|---|---|---|
+| `SectionSolidMesh` | class | A conforming 2D mesh of one section's solid material (decision 0049). |
+| `SectionSolidMesh.provenance_record` | method | The `Provenance` of this mesh (decision 0047). |
+| `SectionSolidMesh.provenance` | method | `provenance_record` as a plain dict, its details merged in. |
+| `SectionSolidMesh.n_nodes` | property | Number of nodes. |
+| `SectionSolidMesh.n_elements` | property | Number of elements. |
+| `SectionSolidMesh.element_areas` | method | `(E,)` each element's area in m², by Gauss quadrature on its isoparametric map. |
+| `SectionSolidMesh.min_jacobians` | method | `(E,)` each element's smallest Jacobian determinant over its corners and Gauss points. |
+| `SectionSolidMesh.region_areas` | method | Area of each region's elements, m². |
+| `SectionSolidMesh.properties` | method | Area, centroid `(cx, cy)` and centroidal `Ixx, Iyy, Ixy` of the mesh, by quadrature. |
+| `section_solid_mesh` | function | The conforming solid mesh of a section's material (decision 0049; provisional, U5). |
 
 ## `implicit_geometry_kernel.mesh.tables`
 

@@ -35,7 +35,8 @@ from implicit_geometry_kernel.structure.laws import SpanLaw, TableLaw, Thickness
 from implicit_geometry_kernel.structure.subpartition import SubPartition
 
 #: Kinds :func:`foot_sub_partitions` builds, and the surface each lies on.
-FOOT_KINDS = {"bond_flange": "skin", "wedge": "skin", "web_foot": "web"}
+FOOT_BAND_KINDS = {"bond_flange": "skin", "wedge": "skin", "web_foot": "web"}
+FOOT_KINDS = FOOT_BAND_KINDS  # old name; ``blade.FOOT_KINDS`` warns until 0.9.16
 
 #: Default number of span samples for the ``t`` laws (plus the blade stations).
 _N_SAMPLES = 17
@@ -121,8 +122,8 @@ def foot_sub_partitions(
     """
     from implicit_geometry_kernel.blade.skeleton import section_skeleton
 
-    if kind not in FOOT_KINDS:
-        raise ValueError(f"kind must be one of {', '.join(FOOT_KINDS)}; got {kind!r}")
+    if kind not in FOOT_BAND_KINDS:
+        raise ValueError(f"kind must be one of {', '.join(FOOT_BAND_KINDS)}; got {kind!r}")
     if not float(width) > 0.0:
         raise ValueError("width must be positive")
     if side not in ("both", "ahead", "behind"):
@@ -195,4 +196,4 @@ def foot_sub_partitions(
     return tuple(out)
 
 
-__all__ = ["FOOT_KINDS", "foot_sub_partitions"]
+__all__ = ["FOOT_BAND_KINDS", "FOOT_KINDS", "foot_sub_partitions"]

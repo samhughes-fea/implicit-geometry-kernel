@@ -1,6 +1,7 @@
 """Rotations and rigid placements on SO(3) and SE(3) (plan CR10, decision 0035).
 
-A frame is a rotation ``R`` whose rows are its axes in B (as ``AxisFrames.frame``). Two
+A frame is a rotation ``R`` whose rows are its axes in one global basis G (``xyz`` for
+``AxisFrames.frame`` and ``JetPlacement.frame``, R1.11; any right-handed basis works). Two
 frames are joined by the rotation between them, not by their components: the
 interpolated frame is ``R0 · exp(w · log(R0ᵀ R1))``-style on the group, so it stays
 orthonormal, turns at a constant rate about one axis, and composes without an Euler
@@ -8,7 +9,7 @@ order. A rigid placement is a rotation and a point; its rate along the axis is o
 screw: an angular velocity and a velocity, the form a geometrically exact beam takes.
 
 Rows convention: ``R`` rows are the frame's axes, so a vector's frame components are
-``R @ v`` and its B components ``R.T @ c``.
+``R @ v`` and its G components ``R.T @ c`` (R12).
 """
 
 from __future__ import annotations
@@ -60,19 +61,19 @@ def so3_log(R: ArrayLike) -> np.ndarray:
 def interpolate_frames(F0: ArrayLike, F1: ArrayLike, w: float) -> np.ndarray:
     """The frame a fraction ``w`` of the way from frame ``F0`` to ``F1`` on SO(3).
 
-    Frames are row matrices (rows are axes in B). ``w = 0`` gives ``F0``, ``w = 1`` gives
+    Frames are row matrices (rows are axes in G). ``w = 0`` gives ``F0``, ``w = 1`` gives
     ``F1``; in between the frame turns at a constant rate about one fixed axis.
     """
     F0 = np.asarray(F0, float)
     F1 = np.asarray(F1, float)
-    # rows are axes, so F1 = F0 Q^T for the B rotation Q = F1^T F0 that turns F0's axes into F1's
+    # rows are axes, so F1 = F0 Q^T for the G rotation Q = F1^T F0 that turns F0's axes into F1's
     Q = F1.T @ F0
     return F0 @ so3_exp(float(w) * so3_log(Q)).T
 
 
 @dataclass(frozen=True)
 class Screw:
-    """The rate of a rigid placement along the axis: angular velocity and velocity, in B.
+    """The rate of a rigid placement along the axis: angular velocity and velocity, in G (R12.5).
 
     For a frame ``F(s)`` and point ``r(s)``, ``omega`` is the angular velocity with
     each axis turning as ``d e/ds = omega × e`` and ``velocity`` is ``dr/ds``. ``in_frame`` gives the
@@ -94,10 +95,10 @@ class Screw:
 def screw_between(F0: ArrayLike, r0: ArrayLike, F1: ArrayLike, r1: ArrayLike, ds: float) -> Screw:
     """The constant screw that carries placement ``(F0, r0)`` to ``(F1, r1)`` over ``ds``.
 
-    The angular velocity is ``log`` of the relative rotation over ``ds``, in B; the
+    The angular velocity is ``log`` of the relative rotation over ``ds``, in G (R12.7); the
     velocity is the chord ``(r1 - r0) / ds``.
     """
     F0 = np.asarray(F0, float)
     F1 = np.asarray(F1, float)
-    omega = so3_log(F1.T @ F0) / float(ds)  # B rotation turning F0's axes into F1's
+    omega = so3_log(F1.T @ F0) / float(ds)  # G rotation turning F0's axes into F1's
     return Screw(omega, (np.asarray(r1, float) - np.asarray(r0, float)) / float(ds))

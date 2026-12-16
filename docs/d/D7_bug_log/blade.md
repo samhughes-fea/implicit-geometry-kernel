@@ -120,7 +120,9 @@ entries are from a retired repo-root log.
 | [BG-101](#bg-101) | The cut layer report raised on an `Inset` extent whose span window misses the section | **Fixed** |
 | [BG-102](#bg-102) | Aerofoil surfaces and the Delaunay and Voronoi fills changed when SciPy was not installed | **Fixed** |
 | [BG-103](#bg-103) | Mesh provenance named the removed `ruled` mesher for any mesh it could not classify | **Fixed** |
-| [BG-104](#bg-104) | Solid regions carry zero-width spikes and repeated vertices that OpenCascade misreads | **Open** |
+| [BG-104](#bg-104) | Solid regions carried zero-width spikes and repeated vertices that OpenCascade misreads | **Fixed** |
+| [BG-105](#bg-105) | Span rates exist only for run mid-surface points, not for every material point a section model meshes | **Open** |
+| [BG-106](#bg-106) | No native solid mesh of a section: consumers mesh the solid regions and layers themselves | **Open** |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
 cylinder cluster, pressure-skin holes, ParaView RGB, IEA 15 wrap, IEA 3.4
@@ -2453,9 +2455,131 @@ RR7). On untwisted pinched blades (NACA 0024 root, 2412 tip; 2D-F-LC-0R, 3D-F-LE
 the first at index 1 of `skin_suction_surface:trailing_edge`. Dropping the spike
 vertex makes OpenCascade agree to 1e-15.
 
-**Suspected cause.** The skin and cap pieces are GEOS overlays (a band about each loop
+**Root cause.** The skin and cap pieces are GEOS overlays (a band about each loop
 partition intersected with the shell material, minus what earlier bands took). Where a
 band's flat end meets the pinched trailing edge, the overlay returns the boundary going
 out to the edge's vertex and back; GEOS keeps it, as it adds no area.
 
-**Open.** Fix in review after #333 (issue #344).
+**Fix.** `solid_regions` passes every region through `_despike`: a vertex equal to the
+one before it, or whose two neighbours coincide (to `Tolerances.coincident`), is
+dropped until none is left. Areas and the tiling are unchanged. Test:
+`tests/canonical/test_trailing_edge_regions.py::test_regions_have_no_zero_width_spikes`.
+**Fixed.**
+
+## BG-105
+
+A modelling gap, not a defect in what the kernel builds (like BG-082 to BG-089).
+
+**Symptom.** A tapered section model needs the span rate, and for second order the
+span acceleration, of every node of its own 2D mesh in the section frame. The section
+jet gives them only for points on the runs' mid-surface (`SectionJet.rates()`:
+`RunRates.shape`, and `shape_second` once #350 lands) and one gauge rate per run
+(`thickness`, `thickness_second`). Nodes through a wall's thickness, ply interfaces,
+web feet, cap edges and the trailing-edge fill have no kernel rate, so the consumer
+makes them up: by hand, or by cutting twice and differencing, which is what G33
+(#244) was closed to end.
+
+**Evidence.** Found while building the second-order solved taper in the
+anisotropic-section-model (its issue 288, PR 289; this repository's #350 for the
+second rates). Its `SolidSection(node_rates=, node_accelerations=)` takes one rate per
+mesh node, and nothing maps `RunRates` onto those nodes; the tests there build the
+rates from closed-form shapes instead.
+
+**Root cause.** `RunRates` is sampled at the run points only. `PointRecord` gives each
+point's frame, curvature and layer intervals of `n`, and `BladeField.locate` maps a
+point back to `(run, t, n)`, but neither carries a span rate, and the layer intervals
+(`point_layers`, `layer_assignment`) and the solid regions (`regions()`) have none.
+
+**Fix.** Open (#355). Geometry only, first and second order, in the section frame with
+the rigid screw taken out:
+
+1. the rate of a point at `(run, t, n)`: the mid-surface rate plus the normal's own
+   rate times `n`, with a stated rule for how `n` moves (a fixed fraction of the
+   gauge, or a fixed ply interface);
+2. the span rates of each layer interval in `n`, so ply drops, tapering plies and core
+   give their interfaces their own rates;
+3. rates on solid region boundaries that are not offsets of one run (web-to-skin
+   junctions, cap edges, the trailing-edge fill);
+4. optionally, rates at arbitrary section points through `BladeField.locate`, so a
+   consumer hands in its mesh nodes.
+
+Workaround: the consumer interpolates the run rates through the wall and differences
+cuts for the rest.
+
+## BG-106
+
+A modelling gap, not a defect in what the kernel builds (like BG-082 to BG-089).
+
+**Symptom.** The kernel meshes the blade's mid-surfaces for every consumer (decisions
+[0005](../../decisions/0005-kernel-shell-mesh.md), [0015](../../decisions/0015-partition-mesher.md)
+and [0021](../../decisions/0021-curved-second-order-shell-mesh.md)), but it has no
+production mesh of the section's solid material. A section model that solves on a 2D
+mesh of the section (layered quadratic quads, one or more rows per layer, conforming at
+web feet, cap edges and the trailing-edge fill) builds that mesh itself on top of the
+kernel's cut. To do so it:
+
+- offsets each skin to the outer mould line and stacks the layers inward from it;
+- stacks each cap inside its skin over the arc the cap covers, and ends it with a free
+  face normal to the skin;
+- lands each web's layer interfaces on nodes of the face it meets, moving a cap edge
+  that ends under or near a web to the web's far face;
+- shortens the skin columns where the section is thinner than two skins, so the
+  trailing-edge wedge is filled;
+- gives each element its wall direction and the axes its fibre angles are measured
+  from, and on a twisted or curved axis the tilt of the fibre out of the section plane;
+- differentiates every node position by each layer's thickness, and needs span rates
+  at every node for taper (BG-105).
+
+All of this is shape, position and topology, in metres and radians, and the regions
+and layer intervals it starts from are already the kernel's (decisions
+[0036](../../decisions/0036-position-through-the-wall.md),
+[0040](../../decisions/0040-trailing-edge-regions-tile.md),
+[0042](../../decisions/0042-section-regions-tile-the-section.md)). A second consumer
+that meshes the same section solid would compute it again, a different way.
+
+**Evidence.** The maintainer's request of 2026-12-15: the kernel should take over solid
+conformal meshing as it took over the shell model's meshing (shell-fem decision 0002,
+which removed that tool's own blade mesher in its 0.3.0), so the kernel holds a
+partition mid-surface conformal shell mesher and a partition-conformal solid mesher.
+The consumer code it would replace is anisotropic-section-model's
+`solid/from_geometry.py` (`section_mesh_from_cut`, about 860 lines: layered `Q8` on a
+kernel cut, ply tags and layer-thickness node velocities) and the junction handling of
+its `SectionMesh.from_thin_walled` (mitred corners, or tied wall ends where a corner
+cannot be mitred). The suite's boundary list already records the ply placement in
+`section_mesh_from_cut` as an overlap with the kernel (gap G30); the meshing that
+remains after it is this gap.
+
+**Root cause.** A scope choice, not code. [Decision 0032](../../decisions/0032-solid-geometry-for-benchmarks.md)
+keeps solid meshes in the Gmsh benchmark wrapper only ("no native solid mesher"), and
+its 2026-12-12 amendment hands the section regions to section models as regions,
+"the kernel does not mesh them for a section solver". `SCOPE.md` lists solid-element
+meshes under "What it never owns".
+
+**Fix.** Open (#357). Needs a decision record first (proposed 0049, amending 0032 and
+`SCOPE.md`), then, geometry only:
+
+1. a native section-plane solid mesh of a section jet or cut, on either plane, built on
+   the regions that tile the section and the layer intervals in `n`: each partition's
+   region a structured `(a, n)` patch from a shared skeleton, as in 0015, every layer
+   interface and region boundary a mesh line, so the mesh conforms with no ties; quads
+   (linear, and quadratic with mid-side nodes on the true curves as in 0021),
+   triangles only where a region degenerates (the trailing-edge wedge, a pinched edge);
+   controls for element size along the wall, element rows per layer and order;
+2. keys, not stacks, on every element: region, partition, sub-partition, layer key and
+   stack position, plus the wall frame and the fibre reference frame of decision 0046
+   at the element, tilt included; no material, ply angle or stiffness;
+3. node parameters through the wall (decision 0038 extended): run, arc position `a`
+   and `n`, or region parameters off a run;
+4. the mesh's design derivatives: node velocities per layer thickness (decision 0045)
+   and span rates of first and second order (closes BG-105 for these nodes);
+5. closure checks: element areas add to each region's area, each layer interval is a
+   union of element rows, Jacobians positive, stored parameters recover the positions,
+   and geometric section properties converge to the Green's theorem values (V3). These
+   need the regions to tile first (SG-044, SG-045, BG-104);
+6. later, only if a 3D check needs it: the section meshes swept between stations into
+   layered solid elements that conform with the shell mesh's partitions.
+
+Gmsh stays the benchmark mesher for both. Workaround until then: the consumer keeps
+its own mesher, listed as an overlap.
+
+**Status.** Open. Logged 2026-12-15.

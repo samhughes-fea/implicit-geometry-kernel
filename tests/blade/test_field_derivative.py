@@ -111,3 +111,65 @@ def test_region_covariance_is_the_jacobian_sandwich(blade):
     k = keys.index((name, "area"))
     d = [field.derivative(p).jet(1.3)["regions"][name]["area"] for p in params]
     assert cov[k, k] == pytest.approx(sum((di * si) ** 2 for di, si in zip(d, std)), rel=1e-9)
+
+
+# Derivative error control (R13.6, R13.7; issue #330).
+
+
+def _left_normals(field, name, t, z):
+    h = 1e-6
+    T = field.point(name, np.asarray(t) + h, z)[:, :2] - field.point(name, np.asarray(t) - h, z)[:, :2]
+    T /= np.linalg.norm(T, axis=1)[:, None]
+    return np.column_stack([-T[:, 1], T[:, 0]])
+
+
+def test_richardson_estimates_the_error_of_the_central_difference(blade):
+    _, field = blade
+    name, z, t = "spar_cap_suction_surface", 1.7, np.linspace(0.05, 0.95, 7)
+    N = _left_normals(field, name, t, z)
+    scale = max(abs(field.derivative("chord[1]").value), 1.0)
+    d = field.derivative("chord[1]", step=0.1 * scale, richardson=True)
+    ref = (field.derivative("chord[1]", step=0.025 * scale, richardson=True).point(name, t, z)[:, :2] * N).sum(1)
+    d1, d2 = d._point_pair(name, t, z)
+    central = (d1[:, :2] * N).sum(1)
+    extrapolated = (d.point(name, t, z)[:, :2] * N).sum(1)
+    estimate = np.abs(((d1 - d2)[:, :2] * N).sum(1)) / 3.0
+    err_central = np.abs(central - ref)
+    # the estimate is the central difference's truncation error, h^2 c, to leading order (R13.7)
+    np.testing.assert_allclose(err_central, estimate, rtol=0.2, atol=1e-9)
+    # point_error is that estimate per component
+    assert np.all(np.linalg.norm(d.point_error(name, t, z), axis=1) >= estimate - 1e-15)
+    err_central = err_central.max()
+    # the extrapolated value is an order of h^2 better
+    assert np.abs(extrapolated - ref).max() < 0.1 * err_central
+
+
+def test_the_skin_mid_surface_moves_by_half_the_skin_thickness_change(blade):
+    _, field = blade
+    name, z, t = "spar_cap_suction_surface", 1.7, np.linspace(0.1, 0.9, 5)
+    d = field.derivative("skin_thickness", richardson=True)
+    dn = (d.point(name, t, z)[:, :2] * _left_normals(field, name, t, z)).sum(1)
+    np.testing.assert_allclose(np.abs(dn), 0.5, atol=1e-3)
+
+
+def test_a_richardson_jet_carries_an_error_of_the_same_shape(blade):
+    _, field = blade
+    d = field.derivative("chord[1]", step=0.05, richardson=True)
+    j = d.jet(1.3)
+    err = j["error"]
+    assert set(err) == set(j) - {"error"}
+    assert err["area"] >= 0.0 and len(err["centroid"]) == 2 and set(err["regions"]) == set(j["regions"])
+    with pytest.raises(ValueError, match="richardson=True"):
+        field.derivative("chord[1]").point_error("spar_cap_suction_surface", [0.5], 1.7)
+
+
+def test_normal_velocity_is_the_normal_part_with_its_own_error(blade):
+    _, field = blade
+    name, z, t = "spar_cap_suction_surface", 1.7, np.linspace(0.1, 0.9, 5)
+    d = field.derivative("chord[1]", step=0.1 * max(abs(field.derivative("chord[1]").value), 1.0), richardson=True)
+    vn, err = d.normal_velocity(name, t, z)
+    np.testing.assert_allclose(vn, (d.point(name, t, z)[:, :2] * _left_normals(field, name, t, z)).sum(1), atol=1e-9)
+    assert err is not None and np.all(err >= 0.0) and err.max() < 1e-5
+    vn_plain, none = field.derivative("skin_thickness").normal_velocity(name, t, z)
+    assert none is None
+    np.testing.assert_allclose(np.abs(vn_plain), 0.5, atol=1e-3)

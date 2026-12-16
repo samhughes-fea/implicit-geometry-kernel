@@ -421,7 +421,7 @@ $2.4\times10^{-7}$ m.
 ### 3.14 Frozen topology and node Jacobians
 
 Every skin, web and stringer node of a partition mesh lies on a station cut
-$z_j$ at a fraction $t$ of its partition's run (Section 3.3). `mesh.shell.morph.morph_mesh`
+$z_j$ at a fraction $t$ of its partition's run (Section 3.3). `mesh.morph_mesh`
 keeps $(z_j, t)$ and the node id and evaluates the run of a changed blade there;
 interior rib and tip nodes follow their station's moved nodes by inverse-distance
 weights $w_i = 1/|\mathbf{x} - \mathbf{x}_i|^2$:
@@ -540,7 +540,7 @@ of a partition mesh made at the nominal $\bar{\mathbf p}$. With the topology fro
 \end{equation*}
 
 with column $j$ of $\mathbf J_k$ from (R9.19) in input $p_j$
-(`mesh.shell.tolerance.node_position_jacobian`). The nominal blade is cut once
+(`mesh.node_position_jacobian`). The nominal blade is cut once
 and the mesh morphed onto two blades per input. The $(3N)^2$ covariance of all
 $N$ nodes is never formed: `NodePositionCovariance` gives a node's $3\times3$
 block $\boldsymbol\Sigma_{kk}$, a cross block $\boldsymbol\Sigma_{kl}$, every node's
@@ -646,8 +646,8 @@ and the trailing edge's sagitta across a bay can be wider.
 | (R9.13) | `mesh.shell.orient._oriented` |
 | (R9.14) | `mesh.shell.invariants.check_shell_mesh`, `assert_shell_mesh`, `check_junctions`, `junction_offsets`, `check_skeleton` |
 | (R9.16) | `mesh.shell.partition_mesh.junction_edge`, `_foot_phi`, `_cone_cap`, `_end_cap`, `_StationLoop.refine_at` |
-| (R9.19) | `mesh.shell.morph.morph_mesh`, `node_jacobian`; `blade.parameters.available_parameters`, `parameter_value`, `with_parameter`, `blade_family`; `BladeGeometry.inputs`, `with_inputs` |
-| (R9.22) | `mesh.shell.tolerance.node_position_jacobian`, `NodePositionJacobian`, `node_position_covariance`, `NodePositionCovariance` |
+| (R9.19) | `mesh.morph_mesh`, `mesh.node_jacobian`; `blade.parameters.available_parameters`, `parameter_value`, `with_parameter`, `blade_family`; `BladeGeometry.inputs`, `with_inputs` |
+| (R9.22) | `mesh.node_position_jacobian`, `NodePositionJacobian`, `node_position_covariance`, `NodePositionCovariance` |
 | (R9.20) | `mesh.shell.sizing.curvature_metric`, `CurvatureMetric`, `metric_quality` |
 | (R9.21) | `mesh.quality.linear_jacobian_quality`, `curved_jacobian_quality`; `element_quality` columns `scaled_jacobian`, `condition`; `mesh.shell.check_shell_mesh`, `check_quadratic_shell_mesh`, `quadratic_shell_mesh(strict=True)` |
 | (R9.17) | `mesh.shell.partition_mesh._band_t`, `_breakpoints`; `structure.SubPartition.t_window`; `blade.foot_bands.foot_sub_partitions` |

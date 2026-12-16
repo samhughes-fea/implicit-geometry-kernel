@@ -128,6 +128,119 @@ def _area(geom: Any) -> float:
     return float(getattr(geom, "area", 0.0) or 0.0) if geom is not None else 0.0
 
 
+def _end_columns(graph: Any, reach: float) -> dict[str, list[Any]]:
+    """Per loop run, the half-planes on its side of the column through each of its ends.
+
+    The loop runs follow ``ShellGraph.arc_intervals`` (decision 0037), so each run starts
+    where the one before it ends. The column there is the mitre of the two runs' outward
+    normals; where the two normals are opposite (a pinched trailing edge) it is the
+    bisector of the two tangents; where a trailing-edge bond starts at the joint, each run
+    ends on its own normal and the bond takes the material between.
+    """
+    runs = [r for r in graph.loop if len(r.points) >= 2]
+    if len(runs) < 2:
+        return {}
+    iv = graph.arc_intervals()
+    runs.sort(key=lambda r: iv[r.name][0])
+    pts = [np.asarray(r.points, float)[:, :2] for r in runs]
+    ring = np.vstack([p[:-1] for p in pts])
+    ccw = float(np.sum(ring[:, 0] * np.roll(ring[:, 1], -1) - np.roll(ring[:, 0], -1) * ring[:, 1])) > 0.0
+    bond_ends = [np.asarray(b.points, float)[[0, -1], :2] for b in graph.branches
+                 if b.kind == "trailing_edge_bond" and len(b.points) >= 2]
+    size = 4.0 * (float(np.ptp(ring, axis=0).max()) + reach)
+
+    def unit(v: np.ndarray) -> np.ndarray:
+        return v / float(np.linalg.norm(v))
+
+    def outward(t: np.ndarray) -> np.ndarray:
+        right = np.array([t[1], -t[0]])
+        return right if ccw else -right
+
+    def halfplane(P: np.ndarray, b: np.ndarray, into: np.ndarray) -> Any:
+        # the side of the line through P along b that holds P + into
+        u = unit(b)
+        w = np.array([-u[1], u[0]])
+        if float(w @ into) < 0.0:
+            w = -w
+        q = [P - size * u, P + size * u, P + size * u + size * w, P - size * u + size * w]
+        return Polygon([(float(x), float(y)) for x, y in q])
+
+    out: dict[str, list[Any]] = {r.name: [] for r in runs}
+    n = len(runs)
+    for k in range(n):
+        prev, cur = pts[k - 1], pts[k]
+        P = cur[0]
+        t_prev, t_cur = unit(prev[-1] - prev[-2]), unit(cur[1] - cur[0])
+        n_prev, n_cur = outward(t_prev), outward(t_cur)
+        at_bond = any(min(float(np.linalg.norm(e - P)) for e in ends) <= DEFAULT_TOLERANCES.coincident_at(size)
+                      for ends in bond_ends)
+        if at_bond:
+            out[runs[k - 1].name].append(halfplane(P, n_prev, -t_prev))
+            out[runs[k].name].append(halfplane(P, n_cur, t_cur))
+            continue
+        b = n_prev + n_cur
+        if float(np.linalg.norm(b)) <= DEFAULT_TOLERANCES.solve:
+            b = t_prev - t_cur
+        out[runs[k - 1].name].append(halfplane(P, b, -t_prev))
+        out[runs[k].name].append(halfplane(P, b, t_cur))
+    return out
+
+
+def _oml(run: Any, ccw: bool) -> tuple[np.ndarray, np.ndarray]:
+    """The run's outer mould line (its mid-line moved out by half its gauge) and inward unit normals."""
+    P = np.asarray(run.points, float)[:, :2]
+    T = np.gradient(P, axis=0)
+    T /= np.maximum(np.linalg.norm(T, axis=1, keepdims=True), float(np.finfo(float).tiny))
+    out = np.column_stack([T[:, 1], -T[:, 0]]) * (1.0 if ccw else -1.0)
+    return P + 0.5 * float(run.thickness) * out, -out
+
+
+def _medial_side(a: Any, b: Any, ccw: bool, reach: float, near: Any) -> Any:
+    """The polygon between run ``a``'s outer mould line and its medial axis with run ``b``'s.
+
+    Each sample of ``a``'s outer mould line near ``near`` goes in along its normal to the
+    point as far from ``b``'s outer mould line as from the sample (bisection, the solid
+    mesher's trailing-edge pairing); the polygon is those samples and their medial points.
+    Material in it is nearer ``a``'s surface than ``b``'s (decision 0050 rule 2).
+    """
+    oa, na = _oml(a, ccw)
+    ob, _ = _oml(b, ccw)
+    V = np.vstack([np.asarray(r, float)[:, :2] for part in _parts(near)
+                   for r in (part.exterior.coords, *(h.coords for h in part.interiors))])
+    keep = np.linalg.norm(oa[:, None, :] - V[None], axis=2).min(axis=1) <= 2.0 * reach
+    if keep.sum() < 2:
+        return Polygon()
+    idx = np.flatnonzero(keep)
+    lo, hi = max(int(idx[0]) - 1, 0), min(int(idx[-1]) + 2, len(oa))
+    seg = oa[lo:hi]
+    # densify to a spacing of a tenth of the reach, so the medial curve is resolved
+    fine: list[np.ndarray] = [seg[:1]]
+    normals: list[np.ndarray] = [na[lo:lo + 1]]
+    for k in range(1, len(seg)):
+        m = max(1, int(np.ceil(float(np.linalg.norm(seg[k] - seg[k - 1])) / (0.1 * reach))))
+        w = (np.arange(1, m + 1) / m)[:, None]
+        fine.append(seg[k - 1] + w * (seg[k] - seg[k - 1]))
+        nn = na[lo + k - 1] + w * (na[lo + k] - na[lo + k - 1])
+        normals.append(nn / np.linalg.norm(nn, axis=1, keepdims=True))
+    X0, N = np.vstack(fine), np.vstack(normals)
+    A, E = ob[:-1], np.diff(ob, axis=0)
+    L2 = np.maximum(np.einsum("ij,ij->i", E, E), float(np.finfo(float).tiny))
+
+    def far(t: np.ndarray) -> np.ndarray:
+        X = X0 + t[:, None] * N
+        u = np.clip(np.einsum("pij,ij->pi", X[:, None, :] - A[None], E) / L2, 0.0, 1.0)
+        return np.linalg.norm(A[None] + u[..., None] * E[None] - X[:, None, :], axis=2).min(axis=1) - t
+
+    lo_t, hi_t = np.zeros(len(X0)), np.full(len(X0), 2.0 * reach)
+    for _ in range(60):
+        m = 0.5 * (lo_t + hi_t)
+        f = far(m) > 0.0
+        lo_t, hi_t = np.where(f, m, lo_t), np.where(f, hi_t, m)
+    t = 0.5 * (lo_t + hi_t)
+    ring = np.vstack([X0, (X0 + t[:, None] * N)[::-1]])
+    return ensure_polygon(OPS.buffer(Polygon([(float(x), float(y)) for x, y in ring]), 0.0), allow_empty=True)
+
+
 def constructive_polygons(cut: Any) -> dict[str, Any]:
     """The cut's constructive polygons (skins, caps, webs, cores) in blade ``(x, y)``, by label.
 
@@ -178,7 +291,41 @@ def solid_regions(cut: Any) -> tuple[SolidRegion, ...]:
     pieces: dict[str, Any] = {}
     lines = {r.name: LineString([(float(x), float(y)) for x, y in np.asarray(r.points, float)[:, :2]])
              for r in carriers}
+    ends = _end_columns(graph, reach)
+    loop_runs = [r for r in carriers if r.name in ends]
+    ring = np.vstack([np.asarray(r.points, float)[:-1, :2] for r in sorted(
+        loop_runs, key=lambda r: graph.arc_intervals()[r.name][0])]) if loop_runs else np.zeros((0, 2))
+    ccw = bool(len(ring)) and float(np.sum(ring[:, 0] * np.roll(ring[:, 1], -1)
+                                           - np.roll(ring[:, 0], -1) * ring[:, 1])) > 0.0
+    # a loop partition ends on the column through each of its run ends: the mitre of
+    # the two runs' normals, or the run's own normal where a trailing-edge bond starts
+    # (decision 0050 rule 2; the solid mesh's columns)
+    for r in loop_runs:
+        band = OPS.buffer(lines[r.name], reach)
+        for halfplane in ends[r.name]:
+            band = OPS.intersection(band, halfplane)
+        pieces[r.name] = ensure_polygon(OPS.intersection(shell_material, band), allow_empty=True)
+    # where two loop partitions' bands share material (the trailing-edge wedge, where
+    # the two skins close on each other) the medial axis of their outer mould lines
+    # splits it, as the solid mesh pairs its columns there
+    floor = DEFAULT_TOLERANCES.coincident * _area(shell_material)
+    for i, a in enumerate(loop_runs):
+        for b in loop_runs[i + 1:]:
+            both = ensure_polygon(OPS.intersection(pieces[a.name], pieces[b.name]), allow_empty=True)
+            if _area(both) <= floor:
+                continue
+            a_side = _medial_side(a, b, ccw, reach, both)
+            to_a = ensure_polygon(OPS.intersection(both, a_side), allow_empty=True) if _area(a_side) else Polygon()
+            to_b = ensure_polygon(OPS.difference(both, to_a), allow_empty=True) if _area(to_a) else both
+            if _area(to_b):
+                pieces[a.name] = ensure_polygon(OPS.difference(pieces[a.name], to_b), allow_empty=True)
+            if _area(to_a):
+                pieces[b.name] = ensure_polygon(OPS.difference(pieces[b.name], to_a), allow_empty=True)
+    taken = unary_union([p for p in pieces.values() if _area(p)]) if any(_area(p) for p in pieces.values()) \
+        else Polygon()
     for r in carriers:
+        if r.name in pieces:
+            continue
         band = OPS.buffer(lines[r.name], reach, cap_style=_FLAT)
         piece = OPS.difference(OPS.intersection(shell_material, band), taken) if _area(taken) else \
             OPS.intersection(shell_material, band)

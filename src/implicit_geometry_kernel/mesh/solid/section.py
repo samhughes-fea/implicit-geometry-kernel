@@ -48,6 +48,21 @@ import numpy as np
 from implicit_geometry_kernel.blade.patch import _spline_second
 from implicit_geometry_kernel.blade.skeleton import run_t
 
+from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES as _TOL
+
+# Tolerances (the kernel's tolerance model, ``tolerance.py``). Lengths along and through
+# the walls compare to the element size ``h``: stations, feet and faces closer than
+# ``_MERGE * h`` are one; a point within ``_ON_FACE * h`` of a face is on it.
+_MERGE = _TOL.fidelity
+_ON_FACE = 0.01 * _TOL.fidelity
+_COINCIDENT = _TOL.coincident
+_SOLVE = _TOL.solve
+# Round-off guards: sums of a few metre-scale numbers, sums of layer thicknesses, and
+# the floor under a divisor.
+_SUM_ROUNDOFF = 4096.0 * float(np.finfo(float).eps)
+_ROUNDOFF = 8.0 * float(np.finfo(float).eps)
+_TINY = float(np.finfo(float).tiny)
+
 __all__ = ["SectionSolidMesh", "section_solid_mesh"]
 
 #: Element kinds by order: (quadrilateral, triangle).
@@ -268,13 +283,13 @@ class _Loop:
         self.tt = [run_t(p) for p in self.pts]
         self.gauge = np.array([float(r.thickness) for r in runs])
         self._m = [_spline_second(t, p) for t, p in zip(self.tt, self.pts)]
-        self.tol = 1e-12 * max(1.0, self.length)
+        self.tol = _SUM_ROUNDOFF * max(1.0, self.length)
         samples = np.vstack([self.at(np.linspace(a, b, 64, endpoint=False))[0] for a, b in zip(self.a0, self.a1)])
         x, y = samples[:, 0], samples[:, 1]
         self.ccw = 0.5 * float(np.sum(x * np.roll(y, -1) - np.roll(x, -1) * y)) > 0.0
         self._dense_a = np.linspace(0.0, self.length, 4096, endpoint=False)
         self._dense = self.at(self._dense_a)[0]
-        self.tol = 1e-9 * max(1.0, float(np.abs(samples).max()))
+        self.tol = _COINCIDENT * max(1.0, float(np.abs(samples).max()))
 
     def run_index(self, a: float, side: int = 0) -> int:
         """The run holding ``a``; at a run end, ``side`` -1 takes the run before it, +1 the one after."""
@@ -302,7 +317,7 @@ class _Loop:
             t = np.clip((ai - self.a0[k]) / (self.a1[k] - self.a0[k]), 0.0, 1.0)
             v, d1 = _spline(self.tt[k], self.pts[k], self._m[k], t)
             P[sel] = v
-            T[sel] = d1 / np.maximum(np.linalg.norm(d1, axis=1), 1e-300)[:, None]
+            T[sel] = d1 / np.maximum(np.linalg.norm(d1, axis=1), _TINY)[:, None]
         return P, T
 
     def outward(self, T: np.ndarray) -> np.ndarray:
@@ -332,10 +347,10 @@ class _Loop:
             _, T1 = self.at(a, +1)
             n0, n1 = self.outward(T0)[0], self.outward(T1)[0]
             b = n0 + n1
-            if np.linalg.norm(b) <= 1e-12:
+            if np.linalg.norm(b) <= _SUM_ROUNDOFF:
                 b = T0[0] - T1[0]
             b = b / np.linalg.norm(b)
-            return P[0], b, max(float(b @ n0), 1e-6)
+            return P[0], b, max(float(b @ n0), _SOLVE)
         P, T = self.at(a)
         return P[0], self.outward(T)[0], 1.0
 
@@ -359,7 +374,7 @@ class _Loop:
         if window is not None:
             lo, hi = window
             span = (self._dense_a - lo) % self.length
-            d = np.where((span <= (hi - lo) % self.length + 1e-12)[None, :], d, np.inf)
+            d = np.where((span <= (hi - lo) % self.length + _SUM_ROUNDOFF)[None, :], d, np.inf)
         a = self._dense_a[np.argmin(d, axis=1)]
         step = self.length / len(self._dense_a)
         lo_a, hi_a = a - step, a + step
@@ -399,11 +414,11 @@ def _ray_hits(o: np.ndarray, d: np.ndarray, A: np.ndarray, B: np.ndarray) -> np.
     """Sorted distances along ``o + s d`` (``s > 0``) where the ray crosses segments ``A-B``."""
     E = B - A
     den = d[0] * (-E[:, 1]) - d[1] * (-E[:, 0])
-    ok = np.abs(den) > 1e-300
+    ok = np.abs(den) > _TINY
     r = A - o
     s = np.where(ok, (r[:, 0] * (-E[:, 1]) - r[:, 1] * (-E[:, 0])) / np.where(ok, den, 1.0), -1.0)
     u = np.where(ok, (d[0] * r[:, 1] - d[1] * r[:, 0]) / np.where(ok, den, 1.0), -1.0)
-    hit = ok & (s > 0.0) & (u >= -1e-12) & (u <= 1 + 1e-12)
+    hit = ok & (s > 0.0) & (u >= -_SUM_ROUNDOFF) & (u <= 1 + _SUM_ROUNDOFF)
     return np.sort(s[hit])
 
 
@@ -414,7 +429,7 @@ def _medial_depth(o: np.ndarray, d: np.ndarray, A: np.ndarray, B: np.ndarray, ga
     distance travelled; found by bisection on ``[0, gap]``.
     """
     E = B - A
-    L2 = np.maximum(np.einsum("ij,ij->i", E, E), 1e-300)
+    L2 = np.maximum(np.einsum("ij,ij->i", E, E), _TINY)
 
     def f(t: float) -> float:
         X = o + t * d
@@ -438,7 +453,7 @@ def _medial_depth(o: np.ndarray, d: np.ndarray, A: np.ndarray, B: np.ndarray, ga
 def _point_in_ring(ring: np.ndarray, p: np.ndarray) -> bool:
     x, y = ring[:, 0], ring[:, 1]
     x0, y0, x1, y1 = x[:-1], y[:-1], x[1:], y[1:]
-    cross = ((y0 > p[1]) != (y1 > p[1])) & (p[0] < (x1 - x0) * (p[1] - y0) / np.where(y1 != y0, y1 - y0, 1e-300) + x0)
+    cross = ((y0 > p[1]) != (y1 > p[1])) & (p[0] < (x1 - x0) * (p[1] - y0) / np.where(y1 != y0, y1 - y0, _TINY) + x0)
     return bool(np.count_nonzero(cross) % 2)
 
 
@@ -648,7 +663,7 @@ class _Mesher:
                 ln = np.linalg.norm(E, axis=1)
                 a_mid, _ = loop.locate_many(0.5 * (ring[:-1] + ring[1:]))
                 _, T = loop.at(a_mid)
-                steep = (ln > 1e-12) & (np.abs(np.einsum("ij,ij->i", E, T)) < 0.5 * ln)
+                steep = (ln > _SUM_ROUNDOFF) & (np.abs(np.einsum("ij,ij->i", E, T)) < 0.5 * ln)
                 faces = []
                 for i in (int(x) for x in np.flatnonzero(steep)):
                     j = (i + 1) % len(an)
@@ -664,33 +679,33 @@ class _Mesher:
                 cap_t = float(an[:, 1].max() - an[:, 1].min())
                 cuts = sorted({float(a_ref + (f[0] - a_ref + 0.5 * L) % L - 0.5 * L) for f in faces
                                if f[4] >= 0.5 * cap_t})
-                bounds = [lo] + [c for c in cuts if lo + 1e-3 * self.h < c < hi - 1e-3 * self.h] + [hi]
+                bounds = [lo] + [c for c in cuts if lo + _MERGE * self.h < c < hi - _MERGE * self.h] + [hi]
                 ranges: list[list[float]] = []
                 for b0, b1 in zip(bounds[:-1], bounds[1:]):
                     P_, T_ = loop.at(0.5 * (b0 + b1))
                     q = P_[0] + n_mid * loop.outward(T_)[0]
                     if not _point_in_ring(ring, q):
                         continue
-                    if ranges and abs(ranges[-1][1] - b0) <= 1e-12:
+                    if ranges and abs(ranges[-1][1] - b0) <= _SUM_ROUNDOFF:
                         ranges[-1][1] = b1
                     else:
                         ranges.append([b0, b1])
                 if not ranges:
                     ranges = [[lo, hi]]
                 for r_lo, r_hi in ranges:
-                    tol_e = max(0.25 * (r_hi - r_lo), 1e-9)
+                    tol_e = max(0.25 * (r_hi - r_lo), _COINCIDENT)
                     ends = []
                     for end in (r_lo, r_hi):
                         near = [f for f in faces if abs((f[0] - end + 0.5 * L) % L - 0.5 * L) <= tol_e]
                         if not near:
                             ends.append(float(end) % L)
                             continue
-                        a_o, outer, inner, n_o, _ = max(near, key=lambda f: (-abs((f[0] - end + 0.5 * L) % L - 0.5 * L) // (1e-3 * self.h), f[4]))
+                        a_o, outer, inner, n_o, _ = max(near, key=lambda f: (-abs((f[0] - end + 0.5 * L) % L - 0.5 * L) // (_MERGE * self.h), f[4]))
                         a_o = float(a_o) % L
                         # a face on a run end is that run end's column: the polygons are chord
                         # polylines, so a cap ending on a partition boundary lands a fraction of
                         # the wall thickness from it
-                        snap = max(1e-3 * self.h, 0.05 * float(loop.gauge_at(a_o)))
+                        snap = max(_MERGE * self.h, 0.05 * float(loop.gauge_at(a_o)))
                         for b in loop.a0:
                             if abs((b - a_o + 0.5 * L) % L - 0.5 * L) <= snap:
                                 a_o = float(b)
@@ -708,7 +723,7 @@ class _Mesher:
             if rngs is None:
                 # numbered caps (``spar_cap_suction_surface_0``) are parts of one polygon
                 rngs = self.partial.get(re.sub(r"_\d+$", "", lay.key))
-            if rngs is not None and not any((a - lo) % L <= (hi - lo) % L + 1e-12 for lo, hi in rngs):
+            if rngs is not None and not any((a - lo) % L <= (hi - lo) % L + _SUM_ROUNDOFF for lo, hi in rngs):
                 continue
             out.append(lay)
         return out
@@ -717,7 +732,7 @@ class _Mesher:
         """The partial layer's end face whose column stands at ``a``, if any."""
         L = self.loop.length
         for f in self._faces:
-            if abs((f.a - a + 0.5 * L) % L - 0.5 * L) <= 1e-5 * self.h:
+            if abs((f.a - a + 0.5 * L) % L - 0.5 * L) <= _ON_FACE * self.h:
                 return f
         return None
 
@@ -732,12 +747,12 @@ class _Mesher:
 
     def column_point(self, a: float, depth: float, face: _Face | None = None, side: int = 0) -> np.ndarray:
         """The point at ``depth`` from the OML on the column at ``a``."""
-        if face is not None and depth > face.depth * (1 + 1e-3):
-            span = max(float(np.linalg.norm(face.inner - face.outer)), 1e-300)
+        if face is not None and depth > face.depth * (1 + _MERGE):
+            span = max(float(np.linalg.norm(face.inner - face.outer)), _TINY)
             # the face's own depth range: from its outer corner to its inner corner
             P, ray, c = self.loop.column(a)
             inner_depth = 0.5 * self.loop.gauge_at(a) - float((face.inner - P) @ ray) * c
-            f = (depth - face.depth) / max(inner_depth - face.depth, 1e-300)
+            f = (depth - face.depth) / max(inner_depth - face.depth, _TINY)
             del span
             return face.outer + f * (face.inner - face.outer)
         P, ray, c = self.loop.column(a, side)
@@ -824,14 +839,14 @@ class _Mesher:
             j = (i + 1) % M
             a, b = stations[i], stations[j]
             span = (b - a) % L
-            if span <= 1e-12 * L:
+            if span <= _SUM_ROUNDOFF * L:
                 sd = side[i] if not tip[i] else side[j]
                 am = a
                 k = loop.run_index(a, sd if sd else (-1 if tip[j] else 1))
             else:
                 am = (a + span / 2.0) % L
                 k = loop.run_index(am)
-            seg_layers.append((k, am, self.present(k, am), span <= 1e-12 * L))
+            seg_layers.append((k, am, self.present(k, am), span <= _SUM_ROUNDOFF * L))
         col_depths: list[np.ndarray] = []
         for i in range(M):
             ds = []
@@ -842,7 +857,7 @@ class _Mesher:
 
         def loop_node(i: int, d: float) -> int:
             i %= M
-            if i in pair and pair[i][1] and abs(d - col_depths[i].max()) <= 1e-15:
+            if i in pair and pair[i][1] and abs(d - col_depths[i].max()) <= _ROUNDOFF:
                 # the paired side's medial node is the owner's
                 return loop_node(pair[i][0], col_depths[pair[i][0]].max())
             a = stations[i]
@@ -852,7 +867,7 @@ class _Mesher:
             face = self.face_at(a) if not side[i] else None
             p = self.column_point(a, d, face, side[i])
             key = ("loop", i, round(float(d), 15))
-            if face is not None and d > face.depth * (1 + 1e-3):
+            if face is not None and d > face.depth * (1 + _MERGE):
                 a_n = loop.locate(p, window=(a - self.h, a + self.h))
                 return self.node(key, p, "loop", a_n[0], a_n[1])
             return self.node(key, p, "loop", a, 0.5 * loop.gauge_at(a, side[i]) - d)
@@ -873,8 +888,8 @@ class _Mesher:
             dl = self.depths(k, stations[i], lay, scale[i])
             dr = self.depths(k, stations[j], lay, scale[j])
             dm = self.depths(k, am, lay, self._scale_at(am, i))
-            Lc = [d for d in col_depths[i] if d <= dl[-1] + 1e-15]
-            Rc = [d for d in col_depths[j] if d <= dr[-1] + 1e-15]
+            Lc = [d for d in col_depths[i] if d <= dl[-1] + _ROUNDOFF]
+            Rc = [d for d in col_depths[j] if d <= dr[-1] + _ROUNDOFF]
             P, T = loop.at(am, side[i] or side[j]) if flat else loop.at(am)
             nrm = loop.outward(T)[0]
             rows = self._zip(Lc, Rc, dl, dr)
@@ -934,7 +949,7 @@ class _Mesher:
         out = []
         i = j = 0
         while i < len(Lc) - 1 or j < len(Rc) - 1:
-            if i < len(Lc) - 1 and j < len(Rc) - 1 and abs(fl[i + 1] - fr[j + 1]) <= 1e-9:
+            if i < len(Lc) - 1 and j < len(Rc) - 1 and abs(fl[i + 1] - fr[j + 1]) <= _COINCIDENT:
                 out.append((Lc[i], Lc[i + 1], Rc[j], Rc[j + 1]))
                 i += 1
                 j += 1
@@ -949,7 +964,7 @@ class _Mesher:
     # --------------------------------------------------------------- stations
     def _stations(self, fixed: list[float], no_fill: list[tuple[float, float]]) -> list[float]:
         L = self.loop.length
-        tol = 1e-3 * self.h
+        tol = _MERGE * self.h
         fx = sorted(float(a) % L for a in fixed)
         merged: list[float] = []
         for a in fx:
@@ -965,7 +980,7 @@ class _Mesher:
             if any(abs((x - a + 0.5 * L) % L - 0.5 * L) <= tol and abs((y - b + 0.5 * L) % L - 0.5 * L) <= tol
                    for x, y in no_fill):
                 continue
-            n = max(1, int(np.ceil(span / self.h - 1e-9)))
+            n = max(1, int(np.ceil(span / self.h - _COINCIDENT)))
             out += [(a + span * q / n) % L for q in range(1, n)]
         return out
 
@@ -1006,7 +1021,7 @@ class _Mesher:
             return _medial_depth(o, -ray, self.oA, self.oB, gp), o, ray
 
         def scale_of(a: float, sd: int = 0) -> float:
-            return min(1.0, medial(a, sd)[0] / max(stack_depth(a, sd), 1e-300))
+            return min(1.0, medial(a, sd)[0] / max(stack_depth(a, sd), _TINY))
 
         self._medial_scale = scale_of
         self.wedge_pairs = False
@@ -1017,7 +1032,7 @@ class _Mesher:
         for q, a_q in enumerate(samples):
             sd = stack_depth(a_q)
             if gap(a_q)[0] < 4.0 * sd:
-                thin[q] = medial(a_q)[0] < sd * (1 - 1e-6)
+                thin[q] = medial(a_q)[0] < sd * (1 - _SOLVE)
         if not thin.any():
             return stations, flat, [1.0] * len(stations), [False] * len(stations), {}
         # the zone: the contiguous run of thin samples (wrapping); its tip a corner of the loop
@@ -1047,7 +1062,7 @@ class _Mesher:
             """The station where the medial depth meets the stack depth, between a thin and a thick point."""
             for _ in range(60):
                 m = (a_in + ((a_out - a_in + 0.5 * L) % L - 0.5 * L) / 2.0) % L
-                if medial(m)[0] < stack_depth(m) * (1 - 1e-9):
+                if medial(m)[0] < stack_depth(m) * (1 - _COINCIDENT):
                     a_in = m
                 else:
                     a_out = m
@@ -1056,11 +1071,11 @@ class _Mesher:
         a_s = edge(lo_s, lo_s - step)
         a_p = edge(hi_s, hi_s + step)
         s_span = (tip - a_s) % L
-        n = max(1, int(np.ceil(s_span / self.h - 1e-9)))
+        n = max(1, int(np.ceil(s_span / self.h - _COINCIDENT)))
         s_st = [(a_s + s_span * q / n) % L for q in range(n)]
         entries: list[list[Any]] = []     # [a, side, scale, tip, partner entry or None, follower]
         for a_old in stations:
-            if not ((a_old - a_s) % L <= (a_p - a_s) % L + 1e-12):
+            if not ((a_old - a_s) % L <= (a_p - a_s) % L + _SUM_ROUNDOFF):
                 entries.append([float(a_old), 0, 1.0, False, None, False])
         p_window = (tip, (a_p + step) % L)
         for a in s_st:
@@ -1111,7 +1126,7 @@ class _Mesher:
             w0, w1 = P[0], P[-1]
             e = (w1 - w0) / np.linalg.norm(w1 - w0)
             m = np.array([-e[1], e[0]])
-            if np.max(np.abs((P - w0) @ m)) > 1e-6 * max(1.0, float(np.linalg.norm(w1 - w0))):
+            if np.max(np.abs((P - w0) @ m)) > _SOLVE * max(1.0, float(np.linalg.norm(w1 - w0))):
                 raise NotImplementedError(f"web {run.name!r} is not straight")
             keys = tuple(run.layers)
             th = tuple(getattr(run, "layer_thicknesses_m", ()) or ()) or (float(run.thickness),)
@@ -1130,11 +1145,11 @@ class _Mesher:
             for f, end in zip(feet, (w0, w1)):
                 lo, hi = min(f, key=lambda x: (x - f[0] + 0.5 * L) % L), max(f, key=lambda x: (x - f[0] + 0.5 * L) % L)
                 for a in [*loop.a0, *[fc.a for fc in self._faces]]:
-                    if (a - lo) % L < (hi - lo) % L - 1e-3 * self.h and (a - lo) % L > 1e-3 * self.h:
+                    if (a - lo) % L < (hi - lo) % L - _MERGE * self.h and (a - lo) % L > _MERGE * self.h:
                         q = self._inner_face(a, -1)
                         x = float((q - w0) @ m)
                         # a station within the merge tolerance of a row line is that line
-                        if np.min(np.abs(lines - x)) > 1e-3 * self.h and all(abs(x - y) > 1e-3 * self.h for y in extra):
+                        if np.min(np.abs(lines - x)) > _MERGE * self.h and all(abs(x - y) > _MERGE * self.h for y in extra):
                             extra.append(x)
             if extra:
                 lines = np.sort(np.concatenate([lines, extra]))
@@ -1143,7 +1158,7 @@ class _Mesher:
             for nq in 0.5 * (lines[:-1] + lines[1:]):
                 b = -0.5 * total
                 for lay in layers:
-                    if nq <= b + lay.thickness + 1e-15:
+                    if nq <= b + lay.thickness + _ROUNDOFF:
                         pos.append(lay)
                         break
                     b += lay.thickness
@@ -1177,19 +1192,19 @@ class _Mesher:
                     x0 = xm
             a = (0.5 * (x0 + x1)) % L
             for b in [*(f.a for f in self._faces), *loop.a0]:
-                if abs((b - a + 0.5 * L) % L - 0.5 * L) <= 1e-3 * self.h:
+                if abs((b - a + 0.5 * L) % L - 0.5 * L) <= _MERGE * self.h:
                     a = float(b)
             for f in self._faces:
                 # a slanted face: a line that lands on it lands on its outer corner's column
                 lo, hi = sorted(((f.a - a + 0.5 * L) % L - 0.5 * L, (f.a_inner - a + 0.5 * L) % L - 0.5 * L))
-                if lo - 1e-5 * self.h <= 0.0 <= hi + 1e-5 * self.h and self._on_face(f, nk, w0, m):
+                if lo - _ON_FACE * self.h <= 0.0 <= hi + _ON_FACE * self.h and self._on_face(f, nk, w0, m):
                     a = f.a
             out.append(a)
         return out
 
     def _on_face(self, f: _Face, nk: float, w0: np.ndarray, m: np.ndarray) -> bool:
         """True where the web line at offset ``nk`` runs along face ``f``."""
-        tol = 1e-3 * max(float(np.linalg.norm(f.inner - f.outer)), 1e-12) + 1e-9
+        tol = _MERGE * max(float(np.linalg.norm(f.inner - f.outer)), _SUM_ROUNDOFF) + _COINCIDENT
         return abs(float((f.outer - w0) @ m) - nk) <= tol and abs(float((f.inner - w0) @ m) - nk) <= tol
 
     def _mesh_webs(self, webs: list[dict], loop_node: Any, col_depths: list[np.ndarray]) -> None:
@@ -1200,7 +1215,7 @@ class _Mesher:
         def station(a: float) -> int:
             d = np.abs((st - a + 0.5 * L) % L - 0.5 * L)
             i = int(np.argmin(d))
-            if d[i] > 1e-3 * self.h:
+            if d[i] > _MERGE * self.h:
                 raise ValueError("internal: a web foot is not a loop station")
             return i
 
@@ -1224,7 +1239,7 @@ class _Mesher:
             nt = [self.nodes[i] for i in top]
             # fractions along the web: loop nodes on its outer lines (a cap's end face) and a fill
             length = float(np.linalg.norm(nt[0] - nb[0]))
-            tol_u = 1e-3 * self.h / max(length, 1e-300)
+            tol_u = _MERGE * self.h / max(length, _TINY)
             hits: list[tuple[float, int, int]] = []
             mids = set(self.mid.values())
             for side in (0, len(lines) - 1):
@@ -1235,7 +1250,7 @@ class _Mesher:
                     if idx in bot or idx in top or idx in mids or self.host[idx] != "loop":
                         continue
                     u = float((p - b) @ d) / ln2
-                    if tol_u < u < 1 - tol_u and np.linalg.norm(b + u * d - p) <= 1e-3 * self.h:
+                    if tol_u < u < 1 - tol_u and np.linalg.norm(b + u * d - p) <= _MERGE * self.h:
                         hits.append((u, side, idx))
             # loop nodes on the two outer lines at (nearly) one fraction share one row:
             # the polygons' chord faces put a cap's two end faces a micrometre apart
@@ -1253,7 +1268,7 @@ class _Mesher:
             fixed = sorted(set(round(u, 12) for u in fixed))
             u_list = [0.0]
             for u0, u1 in zip(fixed[:-1], fixed[1:]):
-                n = max(1, int(np.ceil((u1 - u0) * length / self.h - 1e-9)))
+                n = max(1, int(np.ceil((u1 - u0) * length / self.h - _COINCIDENT)))
                 u_list += list(u0 + (u1 - u0) * np.arange(1, n + 1) / n)
             us = np.asarray(u_list)
             us[-1] = 1.0
@@ -1332,7 +1347,7 @@ class _Mesher:
                                     pattern="unstructured", split_boundary=False)
             ids_ring = ring[::-1]
             lookup = {(round(float(p[0]), 12), round(float(p[1]), 12)): i for i, p in zip(ids_ring, P[::-1])}
-            tol = 1e-9 * max(1.0, float(np.abs(P).max()))
+            tol = _COINCIDENT * max(1.0, float(np.abs(P).max()))
             for tri in tris:
                 ids = []
                 for q in tri[:, :2]:

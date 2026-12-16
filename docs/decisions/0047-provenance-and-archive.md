@@ -30,13 +30,9 @@ review's plan.*
 6. **Environment variables are recorded, not removed.** The `SECTION_GEOMETRY_*`
    variables stay (their rename is an API question), but each one set is in every
    record, and one that sets an option emits a `setting` event.
-7. **One archive** (G2): `implicit_geometry_kernel.archive`, a versioned `.igk` zip
-   with a JSON manifest and NumPy `.npy` members (no pickle). It holds the blade's
-   recipe (its constructor inputs, or a windIO blade's document and reader
-   arguments), a field's stations, the mesh as built, section jets as data, named
-   arrays and notes, with their digests and records. Objects are restored from their
-   saved state, not rebuilt, except the blade (rebuilt from its recipe and checked
-   against its geometry digest). Only kernel classes load. Schema in U8.
+7. **One archive** (G2, follow-up pull request): a versioned `.igk` zip with a JSON
+   manifest and NumPy `.npy` members holds the recipe (inputs), products and their
+   records, with `save` / `load` and round-trip tests; its schema page is in U8.
 
 **Why.** A result must say what made it: a reader holding one file should name the
 code, dependencies, settings and inputs, and see where the kernel departed from its
@@ -45,6 +41,6 @@ had none, and the mesher label fell back to a mesher that no longer exists. A zi
 JSON and `.npy` needs no new dependency (HDF5 or NetCDF would) and every language can
 read it.
 
-**Follows.** `tests/test_provenance.py`, `tests/test_archive.py`; the U8 sections
-"Provenance record" and "Archive (.igk)". Clamp and threshold sites gain
-`emit_event` calls one by one.
+**Follows.** `tests/test_provenance.py`. The archive, its round-trip tests and the U8
+page follow in their own pull request; clamp and threshold sites gain `emit_event`
+calls one by one.

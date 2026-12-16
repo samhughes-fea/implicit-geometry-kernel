@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import warnings
 from pathlib import Path
 from typing import Any
 
@@ -63,7 +64,7 @@ def read_planform_csv(path, airfoil: Airfoil | None = None, **blade_kw) -> Blade
     return BladeGeometry(stations, layout, skin, **blade_kw)
 
 
-def write_windio(geo: BladeGeometry, version: str = "2.0") -> dict[str, Any]:
+def write_windio(geo: BladeGeometry, version: str | None = None) -> dict[str, Any]:
     """The blade's outer shape as a windIO document (a ``dict``, ready for ``yaml.safe_dump``).
 
     Parameters
@@ -79,24 +80,29 @@ def write_windio(geo: BladeGeometry, version: str = "2.0") -> dict[str, Any]:
         reads it back. Its ``comments`` text carries the
         :class:`~implicit_geometry_kernel.provenance.Provenance` (windIO allows no
         other extra key; :func:`~implicit_geometry_kernel.provenance.read_provenance`
-        reads it, decision 0047). It is the default. The windIO 1.x-style
-        ``outer_shape_bem`` block (``"1"``) was removed in 0.9.15 and is refused
-        (decision 0027).
+        reads it, decision 0047). ``"1"`` writes the old windIO 1.x-style ``outer_shape_bem``
+        block. Leaving ``version`` out writes ``"1"`` with a ``DeprecationWarning``:
+        the default becomes ``"2.0"`` in 0.9.10 and ``"1"`` goes then (decision 0027).
 
     Returns
     -------
     dict
         The windIO document.
     """
-    major = str(version).split(".")[0]
-    if major == "2":
-        return _windio_v2(geo)
-    if major == "1":
-        raise ValueError(
-            'write_windio no longer writes the windIO 1.x outer_shape_bem block (removed in '
-            '0.9.15, decision 0027); write version="2.0"'
+    if version is None:
+        warnings.warn(
+            "write_windio(geo) without version writes the windIO 1.x outer_shape_bem block; "
+            'pass version="2.0" for a windIO 2.0 document (the default from 0.9.10) or '
+            'version="1" to keep it until then',
+            DeprecationWarning,
+            stacklevel=2,
         )
-    raise ValueError(f'write_windio writes version "2.0", not {version!r}')
+        version = "1"
+    if str(version).split(".")[0] == "2":
+        return _windio_v2(geo)
+    if str(version).split(".")[0] != "1":
+        raise ValueError(f'write_windio writes version "2.0" or "1", not {version!r}')
+    return _outer_shape_bem(geo)
 
 
 def _windio_v2(geo: BladeGeometry) -> dict[str, Any]:
@@ -155,3 +161,32 @@ def _windio_v2(geo: BladeGeometry) -> dict[str, Any]:
         },
     }
 
+
+def _outer_shape_bem(geo: BladeGeometry) -> dict[str, Any]:
+    zs = np.array([s.z for s in geo.stations], float)
+    span = float(zs[-1] - zs[0]) or 1.0
+    grid = ((zs - zs[0]) / span).tolist()
+    chords, twists, pitches, ox, oy = [], [], [], [], []
+    for z in zs:
+        c, t, p, off, _ = geo.interpolate(float(z))
+        chords.append(c)
+        twists.append(t)
+        pitches.append(p)
+        ox.append(off[0])
+        oy.append(off[1])
+    return {
+        "outer_shape_bem": {
+            "reference_axis": {
+                "x": {"grid": grid, "values": ox},
+                "y": {"grid": grid, "values": oy},
+                "z": {"grid": grid, "values": zs.tolist()},
+            },
+            "chord": {"grid": grid, "values": chords},
+            "twist": {"grid": grid, "values": twists},
+            "pitch_axis": {"grid": grid, "values": pitches},
+            "airfoil_position": {
+                "grid": grid,
+                "labels": [s.airfoil.name for s in geo.stations],
+            },
+        }
+    }

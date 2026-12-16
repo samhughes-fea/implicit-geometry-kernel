@@ -139,20 +139,14 @@ class GeosPolygonOps:
             return poly
         want_ccw = float(sign) >= 0.0
         ext = np.asarray(poly.exterior.coords, float)
-        flipped = False
         if (_signed_area(ext) >= 0.0) != want_ccw:
             ext = ext[::-1]
-            flipped = True
         holes = []
         for ring in poly.interiors:
             xy = np.asarray(ring.coords, float)
             if (_signed_area(xy) >= 0.0) == want_ccw:
                 xy = xy[::-1]
-                flipped = True
             holes.append(xy)
-        if not flipped:
-            # Already oriented: keep the object (and its cached validity).
-            return poly
         return Polygon(ext, holes)
 
     def translate(self, geom, xoff: float, yoff: float):

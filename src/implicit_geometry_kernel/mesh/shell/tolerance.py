@@ -9,7 +9,7 @@ measurement tolerances), the first-order covariance of the positions of nodes
 .. math:: \\boldsymbol\\Sigma_{kl} = \\mathbf J_k\\,\\boldsymbol\\Sigma_p\\,\\mathbf J_l^\\mathsf T,
    \\qquad \\mathbf J_k = \\partial\\mathbf X_k/\\partial\\mathbf p \\in \\mathbb R^{3\\times n},
 
-with the columns of :math:`\\mathbf J_k` from :func:`~implicit_geometry_kernel.mesh.node_jacobian`
+with the columns of :math:`\\mathbf J_k` from :func:`~implicit_geometry_kernel.mesh.shell.morph.node_jacobian`
 (frozen topology, R9.19), one per parameter (R9.22). Nothing is sampled: the
 mesh is morphed onto two blades per parameter.
 
@@ -97,7 +97,7 @@ def node_position_jacobian(
     """Jacobian of every node position of ``mesh`` in named inputs of ``geo``.
 
     ``mesh`` is a partition mesh made on ``geo``. Each column is
-    :func:`~implicit_geometry_kernel.mesh.node_jacobian` in one
+    :func:`~implicit_geometry_kernel.mesh.shell.morph.node_jacobian` in one
     input of ``blade.parameters``: the mesh is morphed onto
     ``with_parameter(geo, name, p ± dp)`` with its topology frozen. ``dp`` is a
     step per parameter or one for all (default ``1e-6 * max(1, |p|)``).
@@ -254,8 +254,8 @@ def node_position_covariance(
 
     ``cov`` is the ``(n, n)`` covariance of the named inputs, or a length-``n``
     vector of variances for independent ones (see
-    ``section.properties.tolerance.parameter_covariance``
-    and ``section.properties.tolerance.tolerance_std``).
+    :func:`~implicit_geometry_kernel.section.properties.tolerance.parameter_covariance`
+    and :func:`~implicit_geometry_kernel.section.properties.tolerance.tolerance_std`).
     The Jacobian comes from :func:`node_position_jacobian`. Valid while the
     node positions are close to linear over the tolerance band and the band
     does not change the mesh's topology (R9.19).

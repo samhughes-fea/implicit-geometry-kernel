@@ -51,7 +51,7 @@ class ReferenceFrames:
     partition:
         The partition sampled.
     node, element, xi, eta, weight:
-        Where each frame is, as on ``mesh.shell.fields.TensorSamples``.
+        Where each frame is, as on :class:`~implicit_geometry_kernel.mesh.shell.fields.TensorSamples`.
     frame:
         ``(n, 3, 3)``; rows ``e1``, ``e2``, ``e3``. ``e3`` is the surface normal
         in the mesh's sense, ``e1`` the reference axis projected onto the
@@ -100,9 +100,8 @@ def chord_directions(geo, z: Sequence[float] | np.ndarray) -> np.ndarray:
     """The section's chord direction at each ``z``, leading edge to trailing edge, as placed.
 
     ``(cos tau, -sin tau, 0)`` with ``tau`` the placement twist: the twisted chord in a
-    plane of constant ``z``, the same ``e1`` as
-    :func:`~implicit_geometry_kernel.blade.reference_axis_frames` before its projection
-    normal to a bent axis.
+    plane of constant ``z``, the same ``e1`` as :func:`~implicit_geometry_kernel.blade.
+    reference_axis.reference_axis_frames` before its projection normal to a bent axis.
     """
     tau = np.radians([geo._placement_twist(float(geo.interpolate(float(zi))[1])) for zi in np.ravel(z)])
     return np.stack([np.cos(tau), -np.sin(tau), np.zeros_like(tau)], axis=1)
@@ -210,7 +209,7 @@ def reference_frames(mesh, geo, *, partition: str, axis: Sequence[float] = (0.0,
 
     ``at`` is ``"nodes"``, ``"centroids"`` or ``"gauss"`` on skin, web and
     stringer partitions, as in
-    ``mesh.shell.fields.surface_tensors``. Rib and
+    :func:`~implicit_geometry_kernel.mesh.shell.fields.surface_tensors`. Rib and
     tip-closure partitions are flat in a plane of constant z: their frames are
     exact, at nodes or centroids only.
 

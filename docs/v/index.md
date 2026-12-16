@@ -17,7 +17,6 @@ checks it, and each V document links back.
 | V4 | [Golden numbers](V4_golden_numbers.md) | What the snapshots pin, how closely, and every time they moved | `pytest` job |
 | V5 | [Published blades](V5_published_blades.md) | Lofts of five public windIO blades against the planform of their files | Maintainer's machine (private catalogue) |
 | V6 | [Consumer compatibility](V6_consumer_compatibility.md) | Downstream test suites against the kernel's `main` | `consumers` job (off); by hand |
-| V7 | [Manufactured solutions and independent tools](V7_manufactured_and_independent.md) | A self-similar blade's field, jet, rates, derivatives and inverse map to round-off; invariants of any valid blade; section regions against OpenCascade | `pytest` job; `fuzz` workflow |
 
 ## Findings
 
@@ -44,5 +43,4 @@ V3_mesh_convergence
 V4_golden_numbers
 V5_published_blades
 V6_consumer_compatibility
-V7_manufactured_and_independent
 ```

@@ -26,7 +26,6 @@ from implicit_geometry_kernel.section.spec import (
     resolve_station_layout,
     resolve_system_type,
 )
-from implicit_geometry_kernel.section.layout.cap_placement import CapPlacementRule
 from implicit_geometry_kernel.section.layout.section_layout import SectionLayout
 from implicit_geometry_kernel.catalogue import (
     SYSTEM_TYPE_KEYS,
@@ -34,11 +33,6 @@ from implicit_geometry_kernel.catalogue import (
     SystemLayoutSpec,
 )
 from implicit_geometry_kernel.section.assembly import MultiCellSection
-from implicit_geometry_kernel.section.properties.tolerance import (
-    SectionPropertyCovariance,
-    SectionPropertyJacobian,
-    section_property_jacobian,
-)
 
 __author__ = "Sam Hughes"
 
@@ -51,10 +45,6 @@ __all__ = [
     "SectionPropertiesMeta",
     "StationLayoutResolution",
     "SectionLayout",
-    "CapPlacementRule",
-    "SectionPropertyCovariance",
-    "SectionPropertyJacobian",
-    "section_property_jacobian",
     "MultiCellSection",
     "resolve_station_layout",
     "resolve_system_type",

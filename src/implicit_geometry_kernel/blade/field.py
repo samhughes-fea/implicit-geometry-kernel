@@ -30,7 +30,7 @@ from __future__ import annotations
 
 import time
 from dataclasses import dataclass
-from typing import Any, Callable, ClassVar, Sequence
+from typing import Any, ClassVar, Sequence
 
 import numpy as np
 
@@ -627,32 +627,15 @@ class BladeField:
 
     # -- design derivatives (decision 0045) ----------------------------------
 
-    def derivative(self, parameter: str, *, step: float | None = None,
-                   richardson: bool = False) -> "FieldDerivative":
+    def derivative(self, parameter: str, *, step: float | None = None) -> "FieldDerivative":
         """The field's derivative with respect to a named blade parameter (decision 0045, plan CR15).
 
         ``parameter`` is a name from ``blade.available_parameters``. The two neighbouring
         blades ``p ± step`` are cut at this field's own stations (no refinement), so the
         derivative is the field's own, with its topology frozen; a parameter that changes
         the topology is refused. ``step`` defaults to ``Tolerances.gap · max(|p|, 1)``.
-
-        With ``richardson=True`` the blades at ``p ± 2 step`` are cut too, every
-        derivative is the Richardson extrapolation of the two central differences and
-        each carries an error estimate (R13.6, R13.7): ``FieldDerivative.point_error``
-        and the ``"error"`` entry of :meth:`FieldDerivative.jet`. It costs twice the cuts.
         """
-        return FieldDerivative(self, parameter, step, richardson=richardson)
-
-
-def _combine(a: Any, b: Any, f: Callable[[Any, Any], Any]) -> Any:
-    """Apply ``f`` leaf by leaf to two results of the same shape (dicts, tuples, arrays, floats)."""
-    if isinstance(a, dict):
-        return {k: _combine(a[k], b[k], f) for k in a}
-    if isinstance(a, tuple):
-        return tuple(_combine(x, y, f) for x, y in zip(a, b))
-    if isinstance(a, np.ndarray):
-        return f(a, b)
-    return float(f(a, b))
+        return FieldDerivative(self, parameter, step)
 
 
 class FieldDerivative:
@@ -661,102 +644,29 @@ class FieldDerivative:
     Every image of the field takes its derivative from this one object: points of runs
     (:meth:`point`), mesh nodes through their run parameters, and a section jet
     (:meth:`jet`, the derivative of its points and thin-wall integrals).
-
-    Parameters
-    ----------
-    base : BladeField
-        The field to differentiate.
-    parameter : str
-        A name from ``blade.available_parameters``.
-    step : float, optional
-        The difference step ``h`` in the parameter's own units; default
-        ``Tolerances.gap · max(|p|, 1)``.
-    richardson : bool, optional
-        Default False. Also cut the blades at ``p ± 2h`` and return the Richardson extrapolation of the
-        two central differences, with an error estimate (R13.6, R13.7).
-
-    Raises
-    ------
-    ValueError
-        When a step changes the runs at a station (a topology change).
     """
 
-    def __init__(self, base: BladeField, parameter: str, step: float | None = None, *,
-                 richardson: bool = False) -> None:
+    def __init__(self, base: BladeField, parameter: str, step: float | None = None) -> None:
         from implicit_geometry_kernel.blade.parameters import parameter_value, with_parameter
 
         self.base, self.parameter = base, str(parameter)
         p0 = float(parameter_value(base.geo, parameter))
         self.step = float(step) if step is not None else DEFAULT_TOLERANCES.gap * max(abs(p0), 1.0)
         self.value = p0
-        self.richardson = bool(richardson)
-
-        def neighbour(offset: float) -> BladeField:
-            geo = with_parameter(base.geo, parameter, p0 + offset)
+        fields = []
+        for sign in (1.0, -1.0):
+            geo = with_parameter(base.geo, parameter, p0 + sign * self.step)
             f = BladeField(geo, base.stations, tolerances=base.tolerances, refine=False)
             for z in base.stations:
                 if set(f._curves[z]) != set(base._curves[z]):
-                    raise ValueError(f"changing {parameter!r} by {offset:g} changes the runs at z = {z:g}; "
+                    raise ValueError(f"changing {parameter!r} by {self.step:g} changes the runs at z = {z:g}; "
                                      "a design derivative needs one topology")
-            return f
-
-        self.plus, self.minus = neighbour(self.step), neighbour(-self.step)
-        self.plus2: BladeField | None = None
-        self.minus2: BladeField | None = None
-        if self.richardson:
-            self.plus2, self.minus2 = neighbour(2.0 * self.step), neighbour(-2.0 * self.step)
-
-    def _point_pair(self, name: str, t: Any, z: float) -> tuple[np.ndarray, np.ndarray | None]:
-        d1 = (self.plus.point(name, t, z) - self.minus.point(name, t, z)) / (2.0 * self.step)
-        if self.plus2 is None or self.minus2 is None:
-            return d1, None
-        d2 = (self.plus2.point(name, t, z) - self.minus2.point(name, t, z)) / (4.0 * self.step)
-        return d1, d2
+            fields.append(f)
+        self.plus, self.minus = fields
 
     def point(self, name: str, t: Any, z: float) -> np.ndarray:
-        """``(n, 3)`` ``dX/dp`` of run ``name`` at ``(t, z)`` (the ``z`` part is zero).
-
-        The central difference (R13.4), or its Richardson extrapolation (R13.6) when
-        the derivative was made with ``richardson=True``.
-        """
-        d1, d2 = self._point_pair(name, t, z)
-        return d1 if d2 is None else (4.0 * d1 - d2) / 3.0
-
-    def point_error(self, name: str, t: Any, z: float) -> np.ndarray:
-        """``(n, 3)`` estimated error of :meth:`point`: ``|D_h - D_2h| / 3`` per component (R13.7).
-
-        Needs ``richardson=True``; it estimates the truncation error of the central
-        difference, a conservative bound for the extrapolated value.
-        """
-        d1, d2 = self._point_pair(name, t, z)
-        if d2 is None:
-            raise ValueError("no error estimate: make the derivative with richardson=True")
-        return np.abs(d1 - d2) / 3.0
-
-    def normal_velocity(self, name: str, t: Any, z: float) -> tuple[np.ndarray, np.ndarray | None]:
-        """``V_n``, the in-plane normal velocity of run ``name`` at ``(t, z)``, and its error (R13.3).
-
-        The geometric part of :meth:`point`: its component along the run's left normal
-        ``(-T_y, T_x)`` in the plane of constant ``z``, which no sliding of ``t`` changes.
-        The tangential rest only says how ``t`` slides and is not smooth in ``p``.
-
-        Returns
-        -------
-        tuple
-            ``V_n`` ``(n,)`` in metres per unit of the parameter, and with
-            ``richardson=True`` its error estimate ``|V_n(h) - V_n(2h)| / 3``
-            ``(n,)`` (R13.7), else ``None``.
-        """
-        tq = np.atleast_1d(np.asarray(t, float))
-        xt = np.array([self.base._tangents(name, float(ti), float(z))[1][:2] for ti in tq])
-        tangent = xt / np.linalg.norm(xt, axis=1)[:, None]
-        left = np.column_stack([-tangent[:, 1], tangent[:, 0]])
-        c1, c2 = self._point_pair(name, tq, z)
-        v1 = np.einsum("ij,ij->i", c1[:, :2], left)
-        if c2 is None:
-            return v1, None
-        v2 = np.einsum("ij,ij->i", c2[:, :2], left)
-        return (4.0 * v1 - v2) / 3.0, np.abs(v1 - v2) / 3.0
+        """``(n, 3)`` ``dX/dp`` of run ``name`` at ``(t, z)`` (the ``z`` part is zero)."""
+        return (self.plus.point(name, t, z) - self.minus.point(name, t, z)) / (2.0 * self.step)
 
     def jet(self, s: float, plane: str = "z") -> dict[str, Any]:
         """Derivatives of the section jet at ``s`` on ``plane`` (``"z"`` or ``"normal"``, plan CR9).
@@ -768,27 +678,12 @@ class FieldDerivative:
         thin-wall integrals' derivatives (``area``, ``centroid``, ``ixx``, ``iyy``,
         ``ixy``) and ``regions``, each solid region's (:meth:`SectionJet.regions`) by
         name. A step that changes the region names is refused.
-
-        With ``richardson=True`` every value is extrapolated (R13.6) and the result has
-        an ``"error"`` entry of the same shape holding each value's error estimate
-        (R13.7).
         """
-        d1 = self._jet(self.plus, self.minus, 2.0 * self.step, s, plane)
-        if self.plus2 is None or self.minus2 is None:
-            return d1
-        d2 = self._jet(self.plus2, self.minus2, 4.0 * self.step, s, plane)
-        if list(d1["regions"]) != list(d2["regions"]):
-            raise ValueError(f"changing {self.parameter!r} by {2.0 * self.step:g} changes the section's regions at "
-                             f"s = {s:g}; a Richardson estimate needs one set of regions")
-        out = _combine(d1, d2, lambda a, b: (4.0 * a - b) / 3.0)
-        out["error"] = _combine(d1, d2, lambda a, b: np.abs(a - b) / 3.0)
-        return out
-
-    def _jet(self, plus: BladeField, minus: BladeField, h2: float, s: float, plane: str) -> dict[str, Any]:
         from implicit_geometry_kernel.blade.probe import _match_vertices, _Plane, probe
 
-        base, a, b = probe(self.base, s, plane), probe(plus, s, plane), probe(minus, s, plane)
-        readers = [_Plane(f, j.z, plane, j.placement.origin, j.placement.basis) for f, j in ((plus, a), (minus, b))]
+        base, a, b = probe(self.base, s, plane), probe(self.plus, s, plane), probe(self.minus, s, plane)
+        h2 = 2.0 * self.step
+        readers = [_Plane(f, j.z, plane, j.placement.origin, j.placement.basis) for f, j in ((self.plus, a), (self.minus, b))]
 
         def rate(name: str, t: Any) -> np.ndarray:
             return (readers[0].points(name, t)[0] - readers[1].points(name, t)[0]) / h2

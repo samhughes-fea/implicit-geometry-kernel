@@ -5,7 +5,7 @@
 
 Geometric coordinate frames R / B / S / S′ and the shell basis C, with point and tensor transforms.
 
-15 modules, 2,246 lines, 74 public names. ↑ [Module map](../D11_module_map.md)
+15 modules, 2,245 lines, 74 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.frames`
 
@@ -69,14 +69,14 @@ NACA ↔ zero-twist pitch-axis station ↔ twisted pitch-axis blade transforms. 
 
 ## `implicit_geometry_kernel.frames.rotations`
 
-Rotations and rigid placements on SO(3) and SE(3) (plan CR10, decision 0035). Module, 104 lines, [source](../../../src/implicit_geometry_kernel/frames/rotations.py).
+Rotations and rigid placements on SO(3) and SE(3) (plan CR10, decision 0035). Module, 103 lines, [source](../../../src/implicit_geometry_kernel/frames/rotations.py).
 
 | Name | Kind | Summary |
 |---|---|---|
 | `so3_exp` | function | The rotation matrix of rotation vector `w` (axis times angle, radians), Rodrigues. |
 | `so3_log` | function | The rotation vector of rotation matrix `R` (angle in [0, pi]). |
 | `interpolate_frames` | function | The frame a fraction `w` of the way from frame `F0` to `F1` on SO(3). |
-| `Screw` | class | The rate of a rigid placement along the axis: angular velocity and velocity, in G (R12.5). |
+| `Screw` | class | The rate of a rigid placement along the axis: angular velocity and velocity, in B. |
 | `Screw.in_frame` | method |  |
 | `Screw.point_velocity` | method | Velocity of points carried rigidly with the placement: `v + omega × (p - origin)`. |
 | `screw_between` | function | The constant screw that carries placement `(F0, r0)` to `(F1, r1)` over `ds`. |

@@ -6,9 +6,9 @@ layer 1 of the suite: it imports no other tool.
 ## What the kernel is
 
 The geometry and discretisation source of truth for blades and wings: from
-parameters to verified shell and solid meshes, with their errors and derivatives
-stated. It owns the **geometry** of blade and wing sections and their span lofts, and
-the analysis shell and solid meshes built on them. Downstream tools read this geometry and must
+parameters to a verified shell mesh, with its errors and derivatives stated.
+It owns the **geometry** of blade and wing sections and their span lofts, and the
+analysis shell mesh built on them. Downstream tools read this geometry and must
 not keep a parallel aerofoil, planform or layout model.
 
 It is not a general CAD kernel, not a general signed-distance library (`sdf/`
@@ -26,11 +26,6 @@ and not a design tool that chooses shapes.
   geometric properties.
 - The conforming analysis shell mesh: quads on skin and webs, triangles on ribs
   and the tip closure, with partition and thickness data on each element.
-- The conforming solid mesh ([decision 0049](docs/decisions/0049-kernel-ships-the-solid-mesh.md)):
-  the section-plane mesh of a section, on the regions that tile it with every layer
-  interface a mesh line, and the layered blade solid swept between the shell mesh's
-  stations; keys, wall and fibre reference frames per element, node parameters, and
-  the nodes' layer-thickness velocities and span rates.
 - Where each ply lies, in metres: the named layer extents a ply book hands in
   (span window, arc window, thickness, stack position) placed on sections and the
   mesh, reported as the ordered layer keys and thicknesses of every element and
@@ -44,12 +39,13 @@ and not a design tool that chooses shapes.
 - Materials, ply definitions and angles, drop design rules, laminate stiffness
   (ABD), section stiffness: a layer is a key and a thickness here.
 - Loads, solvers, element formulations, PCOMP cards or solver input decks.
-- A production mesh from any mesher but its own shell and solid meshers. Gmsh
-  appears only as the optional `[mesh]` benchmark wrapper `mesh.gmsh`, which meshes
-  the same blade so the native meshers can be measured against it
-  ([decision 0019](docs/decisions/0019-gmsh-benchmark-wrapper.md),
-  [decision 0032](docs/decisions/0032-solid-geometry-for-benchmarks.md), amended by
-  [0049](docs/decisions/0049-kernel-ships-the-solid-mesh.md)).
+- A production mesh from any mesher but its own shell mesh. Gmsh appears only as
+  the optional `[mesh]` benchmark wrapper `mesh.gmsh`, which meshes the same blade
+  so the native mesher can be measured against it
+  ([decision 0019](docs/decisions/0019-gmsh-benchmark-wrapper.md)). Solid-element
+  meshes, too, come only from that wrapper, meshing the kernel's exact solid
+  geometry to benchmark the shell mesh
+  ([decision 0032](docs/decisions/0032-solid-geometry-for-benchmarks.md)).
 - Data for specific confidential blades.
 
 ## Where it sits

@@ -116,7 +116,7 @@ class SectionPropertyJacobian:
     labels:
         Constructive labels, in row order.
     quantities:
-        ``QUANTITIES``; each label has one row per quantity.
+        :data:`QUANTITIES`; each label has one row per quantity.
     parameters:
         Parameter names, in column order.
     point:
@@ -178,7 +178,7 @@ def section_property_jacobian(
     for example
     ``lambda v: SectionGeometry(spec(*v), options).execute().get_results().section``.
     Each column is
-    ``section.properties.green.section_property_sensitivity``
+    :func:`~implicit_geometry_kernel.section.properties.green.section_property_sensitivity`
     in one parameter, with the boundary tagged once at ``p`` and shared by every
     column; the section is built at ``p`` and at ``p ± dp_i e_i``. ``dp`` is a
     step per parameter or one for all (default ``1e-6 * max(1, |p_i|)``).
@@ -280,7 +280,7 @@ class SectionPropertyCovariance:
         return self.cov(label_a, quantity_a, label_b, quantity_b) / (sa * sb)
 
     def block(self, label: Any) -> np.ndarray:
-        """``(6, 6)`` covariance of one label's quantities, in ``QUANTITIES`` order."""
+        """``(6, 6)`` covariance of one label's quantities, in :data:`QUANTITIES` order."""
         i = self.jacobian.index(label, QUANTITIES[0])
         nq = len(self.jacobian.quantities)
         return self.covariance[i:i + nq, i:i + nq].copy()

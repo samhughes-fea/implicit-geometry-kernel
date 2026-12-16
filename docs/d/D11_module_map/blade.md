@@ -5,11 +5,11 @@
 
 Blades and wings: airfoils, spanwise stations, lofting and cut sections.
 
-58 modules, 16,593 lines, 406 public names. ↑ [Module map](../D11_module_map.md)
+58 modules, 16,520 lines, 404 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.blade`
 
-Blades and wings: airfoils, spanwise stations, lofting and cut sections. Package, 299 lines, [source](../../../src/implicit_geometry_kernel/blade/__init__.py).
+Blades and wings: airfoils, spanwise stations, lofting and cut sections. Package, 287 lines, [source](../../../src/implicit_geometry_kernel/blade/__init__.py).
 
 ## `implicit_geometry_kernel.blade.airfoil`
 
@@ -64,7 +64,7 @@ Blade concepts: catalogue token plus spanwise scheme, and web anchoring. Package
 
 ## `implicit_geometry_kernel.blade.concepts.planform`
 
-Planform CSV in and a windIO document out so a geometry round-trips. Module, 157 lines, [source](../../../src/implicit_geometry_kernel/blade/concepts/planform.py).
+Planform CSV in and a windIO document out so a geometry round-trips. Module, 192 lines, [source](../../../src/implicit_geometry_kernel/blade/concepts/planform.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -161,7 +161,7 @@ Fibre paths on a partition patch: geodesics and fixed-angle curves (plan W7). Mo
 
 ## `implicit_geometry_kernel.blade.field`
 
-The blade field: one 3D description between stations (decision 0041, plan CR7s and CR7). Module, 831 lines, [source](../../../src/implicit_geometry_kernel/blade/field.py).
+The blade field: one 3D description between stations (decision 0041, plan CR7s and CR7). Module, 726 lines, [source](../../../src/implicit_geometry_kernel/blade/field.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -194,8 +194,6 @@ The blade field: one 3D description between stations (decision 0041, plan CR7s a
 | `BladeField.derivative` | method | The field's derivative with respect to a named blade parameter (decision 0045, plan CR15). |
 | `FieldDerivative` | class | `dX/dp` of a blade field for one named parameter (decision 0045). |
 | `FieldDerivative.point` | method | `(n, 3)` `dX/dp` of run `name` at `(t, z)` (the `z` part is zero). |
-| `FieldDerivative.point_error` | method | `(n, 3)` estimated error of `point`: `\|D_h - D_2h\| / 3` per component (R13.7). |
-| `FieldDerivative.normal_velocity` | method | `V_n`, the in-plane normal velocity of run `name` at `(t, z)`, and its error (R13.3). |
 | `FieldDerivative.jet` | method | Derivatives of the section jet at `s` on `plane` (`"z"` or `"normal"`, plan CR9). |
 
 ## `implicit_geometry_kernel.blade.foot_bands`
@@ -430,7 +428,7 @@ Smooth partition patches x(t, z) with analytic derivatives and curvature (decisi
 
 ## `implicit_geometry_kernel.blade.probe`
 
-A section is a probe of the blade field; it returns a section jet (decision 0041). Module, 878 lines, [source](../../../src/implicit_geometry_kernel/blade/probe.py).
+A section is a probe of the blade field; it returns a section jet (decision 0041). Module, 877 lines, [source](../../../src/implicit_geometry_kernel/blade/probe.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -500,7 +498,7 @@ Smooth curves through a section's mid-lines (decision 0017, R9.18). Module, 31 l
 
 ## `implicit_geometry_kernel.blade.shell_graph`
 
-Loftable shell graph, mid-surface partitions and topology events. Module, 569 lines, [source](../../../src/implicit_geometry_kernel/blade/shell_graph.py).
+Loftable shell graph, mid-surface partitions and topology events. Module, 564 lines, [source](../../../src/implicit_geometry_kernel/blade/shell_graph.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -678,7 +676,7 @@ Station wall network: labelled midlines with integer feature ids. Module, 56 lin
 
 ## `implicit_geometry_kernel.blade.topology.ribs`
 
-Rib faces from mapped loft samples. Module, 244 lines, [source](../../../src/implicit_geometry_kernel/blade/topology/ribs.py).
+Rib faces from mapped loft samples. Module, 274 lines, [source](../../../src/implicit_geometry_kernel/blade/topology/ribs.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -769,7 +767,7 @@ windIO arc positions placed on the blade's own sections. Module, 617 lines, [sou
 
 ## `implicit_geometry_kernel.blade.windio_blade`
 
-A whole blade from a windIO 2.x file: its outer shape, then its structure. Module, 689 lines, [source](../../../src/implicit_geometry_kernel/blade/windio_blade.py).
+A whole blade from a windIO 2.x file: its outer shape, then its structure. Module, 674 lines, [source](../../../src/implicit_geometry_kernel/blade/windio_blade.py).
 
 | Name | Kind | Summary |
 |---|---|---|

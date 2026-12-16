@@ -288,7 +288,7 @@ def node_frame(mesh, geo, *, partition: str, n_t: int = 33, orient: str = "mesh"
 
     The patch normal follows the partition's own ``t`` direction, which need
     not match the element normals of the mesh (those follow the orientation
-    rule of :class:`~implicit_geometry_kernel.mesh.ShellMesh`); flip
+    rule of :class:`~implicit_geometry_kernel.mesh.shell.ShellMesh`); flip
     ``normal`` and ``e2`` together where a consumer needs the element sense,
     or pass ``orient="mesh"``, which does that at every node whose patch
     normal points against the mean normal of the partition's elements there.
@@ -361,7 +361,7 @@ def element_curvature(mesh, geo, *, n_t: int = 33, curvature_tol: float = 1e-6,
     surface bends towards ``normal``. With ``orient="patch"`` (the default)
     ``normal`` is the patch normal ``x_t x x_z`` (``+z`` on ribs and the tip
     closure); with ``orient="mesh"`` it is turned to agree with each element's
-    own normal (``element_normals``, the node order of the mesh), the sense
+    own normal (:func:`element_normals`, the node order of the mesh), the sense
     a shell element's local frame uses. A shallow-shell element reads its
     curvature tensor from ``b`` (or from ``k1``, ``k2`` and ``d1``) with
     ``orient="mesh"``.
@@ -369,7 +369,7 @@ def element_curvature(mesh, geo, *, n_t: int = 33, curvature_tol: float = 1e-6,
     Parameters
     ----------
     mesh:
-        A :class:`~implicit_geometry_kernel.mesh.ShellMesh`, linear or curved.
+        A :class:`~implicit_geometry_kernel.mesh.shell.ShellMesh`, linear or curved.
     geo:
         The blade the mesh was made from.
     n_t:

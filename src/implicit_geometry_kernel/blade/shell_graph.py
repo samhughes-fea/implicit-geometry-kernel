@@ -147,9 +147,6 @@ class ShellGraph:
         or branch has its own, ``(0, length)``. A run's normalised ``t`` is
         ``(a - a0) / (a1 - a0)``, and a metric inset is a distance in ``a``.
         """
-        cached = self.__dict__.get("_arc_intervals")
-        if cached is not None:
-            return dict(cached)
         out: dict[str, Tuple[float, float]] = {}
         loop = list(self.loop)
         if loop:
@@ -161,8 +158,6 @@ class ShellGraph:
                 a += length
         for run in (*self.webs, *self.branches):
             out[run.name] = (0.0, _polyline_length(run.points))
-        # The graph is frozen, so its intervals are computed once (hot in the mesher).
-        self.__dict__["_arc_intervals"] = dict(out)
         return out
 
     def partition_edges(self) -> Tuple[PartitionEdge, ...]:

@@ -244,9 +244,8 @@ class JetRates:
     """Span rates of a section jet, per metre of axis arc (decisions 0035, 0041).
 
     ``screw`` is the rigid rate of the section's placement: the frame's angular
-    velocity (in ``xyz``, the basis ``placement.frame``'s rows are given in; its frame
-    components are ``placement.kappa``) and the axis point's velocity, the unit
-    tangent (R12.5). ``runs`` are each run's point rates.
+    velocity (in B; its frame components are ``placement.kappa``) and the axis
+    point's velocity, the unit tangent. ``runs`` are each run's point rates.
     """
 
     screw: Any
@@ -391,7 +390,7 @@ class SectionJet:
         from implicit_geometry_kernel.frames.rotations import Screw
 
         pl = self.placement
-        omega = pl.frame.T @ pl.kappa  # Darboux vector in xyz (the frame's rows are in xyz)
+        omega = pl.frame.T @ pl.kappa  # Darboux vector in B
         screw = Screw(omega, pl.frame[2].copy())
         gauge, gauge2 = self._gauge_rates(), self._gauge_second_rates()
         rigid2 = self._rigid_second_rates()

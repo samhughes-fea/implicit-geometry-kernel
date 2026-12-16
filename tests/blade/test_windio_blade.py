@@ -86,7 +86,8 @@ def test_kwargs_override_what_the_file_gives():
 
 
 def test_windio_1_is_refused():
-    legacy = {"outer_shape_bem": {"chord": {"grid": [0.0, 1.0], "values": [2.0, 1.0]}}}
+    with pytest.deprecated_call():
+        legacy = write_windio(_blade())
     doc = {"windIO_version": "1.0", "components": {"blade": legacy}}
     with pytest.raises(ValueError, match="windIO 1.x"):
         read_windio_outer_shape(doc)

@@ -73,6 +73,7 @@ catches every refusal; the specific class says why.
 | Exception | Raised when | What to do | Module |
 |---|---|---|---|
 | `InfeasibleSectionGeometry` | The section cannot be built at these thicknesses: a cap deeper than its cavity, a skin that closes the section, a web with no inner skin to land on | Thinner walls, another layout, or let the step-down cascade drop webs ([R10](../r/R10_feasibility.md)) | `contract.errors` |
+| `PlacementGeometryError` | A placement realisation is geometrically invalid (walls collide) | Move webs or caps apart | `section.layout.collision` |
 | `UnderSampledSpanLaw` | A PCHIP span law's stations are too sparse to trust (R3.13); the message names the quantity and the station | Add stations near that span, pass `span_interp="linear"`, or `span_sampling="flag"` | `structure.laws` |
 | `StructureError` | Wall contributions do not describe a valid structure (overlapping partitions, bad priorities) | Fix the contributions it names | `structure.assembler` |
 | `PartitionMeshError` | The partition mesher cannot mesh this blade: an open skin loop, or mesh lines that change order along the span (R9, Limit 1) | no fallback since 0.9.9 (the ruled mesher is gone); report the blade | `mesh.shell.partition_mesh` |

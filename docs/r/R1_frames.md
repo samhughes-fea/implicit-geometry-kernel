@@ -550,7 +550,3 @@ Cited above: {cite:t}`abbott1959` for aerofoil coordinates, {cite:t}`megson2017`
 the naming of second moments and the parallel-axis theorem, and
 {cite:t}`pilkey2002` for the transformation and invariants of the second-moment
 tensor. Full entries are in the [bibliography](R0_notation.md#bibliography).
-
-Frames as rotations on $SO(3)$ (the exponential and logarithm, geodesic
-interpolation between frames) and the screw rate of a placement along the axis are
-derived in [R12](R12_frames_rates.md).

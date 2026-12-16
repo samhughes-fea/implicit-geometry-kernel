@@ -34,8 +34,6 @@ write_vtu(curved, "blade.vtu")
 | Stepped properties | `assign_sub_partitions(mesh, geo, subs)` → `SubPartitionAssignment` (thickness and eccentricity per band, nodes unmoved; [decision 0016](../../decisions/0016-property-only-sub-partitions.md)) | |
 | Point records | `node_records(mesh, geo)` → `NodeRecords`: host, arc position, span, frame and curvatures per node; `node_parameters(mesh, geo)` for host and arc only ([decision 0038](../../decisions/0038-mesh-nodes-carry-their-parameters.md)) | |
 | Section of the mesh | `probe(mesh, z)` or `probe(mesh, origin=..., normal=...)` → `MeshSection` of `MeshSegment`s ([decision 0041](../../decisions/0041-a-section-is-a-probe-of-one-blade-field.md)) | |
-| Design changes | `morph_mesh(mesh, geo, new_geo)` moves the nodes onto a changed blade with the same connectivity (frozen topology, R9.19); `node_jacobian(mesh, geo_at, p)` gives `d(nodes)/dp` for one parameter | node array `(n, 3)` |
-| Tolerances | `node_position_jacobian(mesh, geo, parameters)` → `NodePositionJacobian`; `node_position_covariance(...)` → `NodePositionCovariance`: node covariance from an input covariance (R9.22). `BladeField.jet_covariance` is the section-level sibling | |
 
 The one mesher is the (t, z) partition mesher of
 [decision 0015](../../decisions/0015-partition-mesher.md); [choose a mesher](../U3_how_to/choose_a_mesher.md)

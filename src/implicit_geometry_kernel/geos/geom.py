@@ -4,8 +4,6 @@ from __future__ import annotations
 
 import numpy as np
 
-from implicit_geometry_kernel.geos.predicates import orientation
-
 
 def _as_xy(coords) -> np.ndarray:
     if coords is None:
@@ -25,10 +23,7 @@ def _as_xy(coords) -> np.ndarray:
 def signed_area(xy: np.ndarray) -> float:
     """Shoelace area of a ring. Fewer than three vertices is the caller's concern."""
     x, y = xy[:, 0], xy[:, 1]
-    # Same terms and order as np.roll(·, -1), without its overhead (hot path).
-    y1 = np.concatenate((y[1:], y[:1]))
-    x1 = np.concatenate((x[1:], x[:1]))
-    return 0.5 * float(np.sum(x * y1 - x1 * y))
+    return 0.5 * float(np.sum(x * np.roll(y, -1) - np.roll(x, -1) * y))
 
 
 def _signed_area(xy: np.ndarray) -> float:
@@ -215,12 +210,7 @@ class Polygon:
 
         if self.is_empty:
             return True
-        # Rings are never mutated after construction, so the answer is cached.
-        valid = self.__dict__.get("_is_valid")
-        if valid is None:
-            valid = lib.is_valid(dumps(self))
-            self.__dict__["_is_valid"] = valid
-        return valid
+        return lib.is_valid(dumps(self))
 
     @property
     def centroid(self) -> Point:
@@ -346,23 +336,14 @@ class GeometryCollection:
 
 
 def _point_in_ring(x: float, y: float, ring: np.ndarray) -> bool:
-    """Even-odd test, decided by exact orientation signs (decision 0048).
-
-    A point exactly on an edge is decided as the crossing rule falls; callers that
-    need the boundary use a distance.
-    """
     if ring.shape[0] < 3:
         return False
-    p = (x, y)
     inside = False
-    q0 = ring[-1]
-    for q1 in ring:
-        y0, y1 = q0[1], q1[1]
-        if (y1 > y) != (y0 > y):
-            lo, hi = (q0, q1) if y0 < y1 else (q1, q0)
-            if orientation(lo, hi, p) > 0:
-                inside = not inside
-        q0 = q1
+    x0, y0 = ring[-1]
+    for x1, y1 in ring:
+        if (y1 > y) != (y0 > y) and x < (x0 - x1) * (y - y1) / ((y0 - y1) + 1e-30) + x1:
+            inside = not inside
+        x0, y0 = x1, y1
     return inside
 
 

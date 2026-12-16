@@ -482,7 +482,7 @@
  "implicit_geometry_kernel.blade.JetProvenance": {
   "kind": "class",
   "members": {},
-  "signature": "(source: 'str', gap_bound_m: 'float', stations: 'tuple[float, float]', fidelity: 'float', unmatched: 'int' = 0) -> None",
+  "signature": "(source: 'str', gap_bound_m: 'float', stations: 'tuple[float, float]', fidelity: 'float', unmatched: 'int' = 0, record: 'Any' = None) -> None",
   "tier": "provisional"
  },
  "implicit_geometry_kernel.blade.JetRates": {
@@ -1983,6 +1983,7 @@
    "name": "",
    "partition": "",
    "provenance": "(self) -> 'dict'",
+   "provenance_record": "(self)",
    "quads": "",
    "skeleton": "",
    "stations": "",
@@ -1993,18 +1994,33 @@
   "signature": "(linear: 'ShellMesh', nodes: 'np.ndarray', elements: 'tuple[tuple[int, ...], ...]', mid_edge: 'np.ndarray', mid_method: 'tuple[str, ...]', mid_offset: 'np.ndarray' = <factory>) -> None",
   "tier": "stable"
  },
+ "implicit_geometry_kernel.mesh.SectionSolidMesh": {
+  "kind": "class",
+  "members": {
+   "element_areas": "(self) -> 'np.ndarray'",
+   "min_jacobians": "(self) -> 'np.ndarray'",
+   "n_elements": "",
+   "n_nodes": "",
+   "properties": "(self) -> 'tuple[float, tuple[float, float], float, float, float]'",
+   "region_areas": "(self) -> 'dict[str, float]'"
+  },
+  "signature": "(z: 'float', plane: 'str', order: 'int', nodes: 'np.ndarray', elements: 'tuple[np.ndarray, ...]', kinds: 'tuple[str, ...]', region: 'tuple[str, ...]', region_kind: 'tuple[str, ...]', layer: 'tuple[str, ...]', stack_position: 'np.ndarray', sublayer: 'np.ndarray', tangent: 'np.ndarray', normal: 'np.ndarray', node_host: 'tuple[str, ...]', node_a: 'np.ndarray', node_n: 'np.ndarray') -> None",
+  "tier": "provisional"
+ },
  "implicit_geometry_kernel.mesh.ShellMesh": {
   "kind": "class",
   "members": {
    "digest": "(self) -> 'str'",
    "edge_use": "(self) -> 'dict[tuple[int, int], int]'",
+   "mesher": "",
    "polygons": "",
    "provenance": "(self) -> 'dict'",
+   "provenance_record": "(self) -> 'Any'",
    "quads": "",
    "station_nodes": "(self, index: 'int', *, tol: 'float' = 1e-09) -> 'np.ndarray'",
    "triangles": ""
   },
-  "signature": "(nodes: 'np.ndarray', elements: 'tuple[tuple[int, ...], ...]', name: 'tuple[str, ...]', surface: 'tuple[str, ...]', partition: 'tuple[str, ...]', thickness: 'np.ndarray', eccentricity: 'np.ndarray', layers: 'tuple[tuple[str, ...], ...]', layer_thicknesses: 'tuple[tuple[float, ...], ...]', stations: 'tuple[float, ...]' = (), quality: 'tuple[MeshRunQuality, ...]' = (), recipe: 'MeshRecipe | None' = None, element_quality: 'np.ndarray' = <factory>, n_source: 'int' = 0, bay: 'tuple[int, ...]' = (), z0: 'tuple[float, ...]' = (), z1: 'tuple[float, ...]' = (), owner_z: 'tuple[float, ...]' = (), constructor: 'tuple[str, ...]' = (), n0: 'tuple[int, ...]' = (), n1: 'tuple[int, ...]' = (), flipped: 'tuple[int, ...]' = (), node_origin: 'tuple[str, ...]' = (), section_distance: 'np.ndarray' = <factory>, valence: 'tuple[int, ...]' = (), edges: 'np.ndarray' = <factory>, loops: 'tuple' = (), counts: 'tuple' = (), station_log: 'tuple' = (), strips: 'tuple' = (), near_miss: 'tuple' = (), junctions: 'tuple' = (), valence_defects: 'tuple[int, ...]' = (), edge_sagitta: 'dict' = <factory>, corners: 'np.ndarray' = <factory>, diagonal_min: 'tuple[float, ...]' = (), skeleton: 'tuple[SkeletonLine, ...]' = (), geometry_digest: 'str' = '', side: 'tuple[str, ...]' = (), node_host: 'tuple[str, ...]' = (), node_arc: 'np.ndarray' = <factory>) -> None",
+  "signature": "(nodes: 'np.ndarray', elements: 'tuple[tuple[int, ...], ...]', name: 'tuple[str, ...]', surface: 'tuple[str, ...]', partition: 'tuple[str, ...]', thickness: 'np.ndarray', eccentricity: 'np.ndarray', layers: 'tuple[tuple[str, ...], ...]', layer_thicknesses: 'tuple[tuple[float, ...], ...]', stations: 'tuple[float, ...]' = (), quality: 'tuple[MeshRunQuality, ...]' = (), recipe: 'MeshRecipe | None' = None, element_quality: 'np.ndarray' = <factory>, n_source: 'int' = 0, bay: 'tuple[int, ...]' = (), z0: 'tuple[float, ...]' = (), z1: 'tuple[float, ...]' = (), owner_z: 'tuple[float, ...]' = (), constructor: 'tuple[str, ...]' = (), n0: 'tuple[int, ...]' = (), n1: 'tuple[int, ...]' = (), flipped: 'tuple[int, ...]' = (), node_origin: 'tuple[str, ...]' = (), section_distance: 'np.ndarray' = <factory>, valence: 'tuple[int, ...]' = (), edges: 'np.ndarray' = <factory>, loops: 'tuple' = (), counts: 'tuple' = (), station_log: 'tuple' = (), strips: 'tuple' = (), near_miss: 'tuple' = (), junctions: 'tuple' = (), valence_defects: 'tuple[int, ...]' = (), edge_sagitta: 'dict' = <factory>, corners: 'np.ndarray' = <factory>, diagonal_min: 'tuple[float, ...]' = (), skeleton: 'tuple[SkeletonLine, ...]' = (), geometry_digest: 'str' = '', side: 'tuple[str, ...]' = (), node_host: 'tuple[str, ...]' = (), node_arc: 'np.ndarray' = <factory>, build: 'Any' = None) -> None",
   "tier": "stable"
  },
  "implicit_geometry_kernel.mesh.SubPartitionAssignment": {
@@ -2111,6 +2127,11 @@
  "implicit_geometry_kernel.mesh.run_mesh_health": {
   "kind": "function",
   "signature": "(mesh, thresholds: 'HealthThresholds | None' = None, *, include_geometry: 'bool' = True, **overrides) -> 'tuple[HealthHit, ...]'",
+  "tier": "provisional"
+ },
+ "implicit_geometry_kernel.mesh.section_solid_mesh": {
+  "kind": "function",
+  "signature": "(source: 'Any', *, element_size: 'float | None' = None, rows_per_layer: 'int' = 1, order: 'int' = 2, split: 'Mapping[str, Sequence[float]] | None' = None, regions: 'str' = 'all') -> 'SectionSolidMesh'",
   "tier": "provisional"
  },
  "implicit_geometry_kernel.mesh.shell_mesh": {
@@ -2818,7 +2839,7 @@
  "implicit_geometry_kernel.section.SectionGeometryResult": {
   "kind": "class",
   "members": {},
-  "signature": "(section: 'SectionMidlineHost', prep_key: 'tuple[Any, ...]', properties_map: 'dict[str, dict[str, float]] | None' = None, properties_meta: 'SectionPropertiesMeta | None' = None, midline_strips: 'tuple[ShellMidlineStrip, ...] | None' = None, cell_wall_loops: 'tuple[CellWallLoop, ...] | None' = None, quadtree_mesh: 'QuadTreeMesh | None' = None, chord_m: 'float | None' = None, twist_rad: 'float | None' = None, leading_edge_twisted_pitch_axis_blade_frame: 'tuple[float, float] | None' = None, trailing_edge_twisted_pitch_axis_blade_frame: 'tuple[float, float] | None' = None, stage_timings: 'dict[str, float] | None' = None) -> None",
+  "signature": "(section: 'SectionMidlineHost', prep_key: 'tuple[Any, ...]', properties_map: 'dict[str, dict[str, float]] | None' = None, properties_meta: 'SectionPropertiesMeta | None' = None, midline_strips: 'tuple[ShellMidlineStrip, ...] | None' = None, cell_wall_loops: 'tuple[CellWallLoop, ...] | None' = None, quadtree_mesh: 'QuadTreeMesh | None' = None, chord_m: 'float | None' = None, twist_rad: 'float | None' = None, leading_edge_twisted_pitch_axis_blade_frame: 'tuple[float, float] | None' = None, trailing_edge_twisted_pitch_axis_blade_frame: 'tuple[float, float] | None' = None, stage_timings: 'dict[str, float] | None' = None, provenance: 'Any' = None) -> None",
   "tier": "stable"
  },
  "implicit_geometry_kernel.section.SectionLayout": {

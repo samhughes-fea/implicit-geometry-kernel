@@ -10,16 +10,17 @@ technical record that outlives an issue thread. Changelog lines cite the ids.
 | Prefix | Covers | Log | Entries | Open |
 |---|---|---|---|---|
 | SG | One station: layouts, walls, mid-lines, cells, feasibility (`section/`, `catalogue/`) | [section](D7_bug_log/section.md) | SG-001 to SG-045 | 1 |
-| BG | The loft, spanwise members, the shell graph and the shell mesh (`blade/`, `mesh/`) | [blade](D7_bug_log/blade.md) | BG-001 to BG-072, BG-080 to BG-106 | 12 |
+| BG | The loft, spanwise members, the shell graph and the shell mesh (`blade/`, `mesh/`) | [blade](D7_bug_log/blade.md) | BG-001 to BG-072, BG-080 to BG-107 | 13 |
 | CF | Coordinate frames and transforms (`frames/`) | [frames](D7_bug_log/frames.md) | CF-001 to CF-005 | 0 |
 | SD | Signed distance fields and CSG (`sdf/`) | [sdf](D7_bug_log/sdf.md) | SD-001 to SD-004 | 0 |
 | IN | Integration: shoelace and quadtree (`integration/`) | [integration](D7_bug_log/integration.md) | IN-001 | 0 |
 
-Counts as of 2026-12-15. Some older BG entries carry `BL-nnn` ids from a retired
+Counts as of 2026-12-16. Some older BG entries carry `BL-nnn` ids from a retired
 log at the repository root; the blade log says which.
 
 ## Open defects
 
+- [BG-107](D7_bug_log/blade.md#bg-107): `ShellGraph.arc_intervals` is not in chain order on the pressure-aligned B layouts, so `a` jumps 0.10 m between two suction bays (#362).
 - [BG-097](D7_bug_log/blade.md#bg-097): partition-mesher lines born mid-span or held near the ring start change order, so four wind reference designs meshed with their windIO layers still fail (#277).
 - [BG-096](D7_bug_log/blade.md#bg-096): the windIO pressure-side cap band lands about 1 % of the cap width off its partition (#268).
 - [SG-043](D7_bug_log/section.md#sg-043): a spar cap's bond spills 0.52 mm onto the skin panel past the aft web foot (#242).

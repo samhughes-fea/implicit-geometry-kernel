@@ -585,12 +585,12 @@ class _Mesher:
         other = [r.name for r in self.regions if r.name not in loop_names | web_names | bonds and r.kind != "core"]
         if other:
             raise NotImplementedError(f"section_solid_mesh does not mesh these regions yet: {other} ({kinds})")
-        from implicit_geometry_kernel.section.boundary import unary_union
+        from implicit_geometry_kernel.geos import dumps, lib, loads
 
         wall = [v for k, v in self.polys.items() if k.startswith(("skin_", "spar_cap_"))]
         if not wall:
             raise ValueError("the section has no skin material")
-        self.shell = unary_union(wall)
+        self.shell = loads(lib.unary_union([dumps(g) for g in wall]))
         outer = [np.asarray(p.exterior.coords, float)[:, :2] for p in _parts(self.shell)]
         self.outer_ring = max(outer, key=lambda r: len(r))
         self.oA, self.oB = _segments([self.outer_ring])
@@ -650,32 +650,54 @@ class _Mesher:
                 _, T = loop.at(a_mid)
                 steep = (ln > 1e-12) & (np.abs(np.einsum("ij,ij->i", E, T)) < 0.5 * ln)
                 faces = []
-                for i in np.flatnonzero(steep):
+                for i in (int(x) for x in np.flatnonzero(steep)):
                     j = (i + 1) % len(an)
                     p, q = ring[i], ring[i + 1]
                     (ap, np_), (aq, nq) = an[i], an[j]
                     outer, inner, a_o, n_o = (p, q, ap, np_) if np_ > nq else (q, p, aq, nq)
                     faces.append((a_o, outer, inner, n_o, float(ln[i])))
-                ends = []
-                for end in (lo, hi):
-                    near = [f for f in faces
-                            if abs((f[0] - end + 0.5 * L) % L - 0.5 * L) <= max(0.25 * (hi - lo), 1e-9)]
-                    if not near:
-                        ends.append(float(end) % L)
+                # a part can hold more than one range: where a web cuts a cap down to the skin
+                # and leaves the two sides touching at a point, the ring is one part with a
+                # notch. Interior faces bound the sub-ranges; a sub-range is present where the
+                # cap's mid-depth point lies inside the ring.
+                n_mid = 0.5 * (float(an[:, 1].min()) + float(an[:, 1].max()))
+                cap_t = float(an[:, 1].max() - an[:, 1].min())
+                cuts = sorted({float(a_ref + (f[0] - a_ref + 0.5 * L) % L - 0.5 * L) for f in faces
+                               if f[4] >= 0.5 * cap_t})
+                bounds = [lo] + [c for c in cuts if lo + 1e-3 * self.h < c < hi - 1e-3 * self.h] + [hi]
+                ranges: list[list[float]] = []
+                for b0, b1 in zip(bounds[:-1], bounds[1:]):
+                    P_, T_ = loop.at(0.5 * (b0 + b1))
+                    q = P_[0] + n_mid * loop.outward(T_)[0]
+                    if not _point_in_ring(ring, q):
                         continue
-                    a_o, outer, inner, n_o, _ = max(near, key=lambda f: f[4])
-                    a_o = float(a_o) % L
-                    # a face on a run end is that run end's column: the polygons are chord
-                    # polylines, so a cap ending on a partition boundary lands a fraction of the
-                    # wall thickness from it
-                    snap = max(1e-3 * self.h, 0.05 * float(loop.gauge_at(a_o)))
-                    for b in loop.a0:
-                        if abs((b - a_o + 0.5 * L) % L - 0.5 * L) <= snap:
-                            a_o = float(b)
-                    face = _Face(a_o, 0.5 * loop.gauge_at(a_o) - n_o, outer, inner, float(loop.locate(inner)[0]))
-                    self._faces.append(face)
-                    ends.append(face.a)
-                self.partial.setdefault(label, []).append((ends[0], ends[1]))
+                    if ranges and abs(ranges[-1][1] - b0) <= 1e-12:
+                        ranges[-1][1] = b1
+                    else:
+                        ranges.append([b0, b1])
+                if not ranges:
+                    ranges = [[lo, hi]]
+                for r_lo, r_hi in ranges:
+                    tol_e = max(0.25 * (r_hi - r_lo), 1e-9)
+                    ends = []
+                    for end in (r_lo, r_hi):
+                        near = [f for f in faces if abs((f[0] - end + 0.5 * L) % L - 0.5 * L) <= tol_e]
+                        if not near:
+                            ends.append(float(end) % L)
+                            continue
+                        a_o, outer, inner, n_o, _ = max(near, key=lambda f: (-abs((f[0] - end + 0.5 * L) % L - 0.5 * L) // (1e-3 * self.h), f[4]))
+                        a_o = float(a_o) % L
+                        # a face on a run end is that run end's column: the polygons are chord
+                        # polylines, so a cap ending on a partition boundary lands a fraction of
+                        # the wall thickness from it
+                        snap = max(1e-3 * self.h, 0.05 * float(loop.gauge_at(a_o)))
+                        for b in loop.a0:
+                            if abs((b - a_o + 0.5 * L) % L - 0.5 * L) <= snap:
+                                a_o = float(b)
+                        face = _Face(a_o, 0.5 * loop.gauge_at(a_o) - n_o, outer, inner, float(loop.locate(inner)[0]))
+                        self._faces.append(face)
+                        ends.append(face.a)
+                    self.partial.setdefault(label, []).append((ends[0], ends[1]))
 
     def present(self, k: int, a: float) -> list[_Layer]:
         """The layers of run ``k`` present at ``a`` (a partial layer only between its faces)."""
@@ -992,10 +1014,10 @@ class _Mesher:
         samples = np.linspace(0.0, L, 1024, endpoint=False)
         # the medial depth is never more than the gap: screen on the gap first
         thin = np.zeros(len(samples), bool)
-        for q, a in enumerate(samples):
-            sd = stack_depth(a)
-            if gap(a)[0] < 4.0 * sd:
-                thin[q] = medial(a)[0] < sd * (1 - 1e-6)
+        for q, a_q in enumerate(samples):
+            sd = stack_depth(a_q)
+            if gap(a_q)[0] < 4.0 * sd:
+                thin[q] = medial(a_q)[0] < sd * (1 - 1e-6)
         if not thin.any():
             return stations, flat, [1.0] * len(stations), [False] * len(stations), {}
         # the zone: the contiguous run of thin samples (wrapping); its tip a corner of the loop
@@ -1005,7 +1027,7 @@ class _Mesher:
             while thin[k]:
                 k -= 1
             start = k + 1
-        zone = []
+        zone: list[int] = []
         k = start
         while thin[k % len(thin)] and len(zone) < len(thin):
             zone.append(k % len(thin))
@@ -1036,16 +1058,16 @@ class _Mesher:
         s_span = (tip - a_s) % L
         n = max(1, int(np.ceil(s_span / self.h - 1e-9)))
         s_st = [(a_s + s_span * q / n) % L for q in range(n)]
-        entries: list[list] = []          # [a, side, scale, tip, partner entry or None, follower]
-        for a in stations:
-            if not ((a - a_s) % L <= (a_p - a_s) % L + 1e-12):
-                entries.append([a, 0, 1.0, False, None, False])
+        entries: list[list[Any]] = []     # [a, side, scale, tip, partner entry or None, follower]
+        for a_old in stations:
+            if not ((a_old - a_s) % L <= (a_p - a_s) % L + 1e-12):
+                entries.append([float(a_old), 0, 1.0, False, None, False])
         p_window = (tip, (a_p + step) % L)
         for a in s_st:
             m, o, ray = medial(a)
             ap, _ = loop.locate(o - m * ray, window=p_window)
-            es = [a, 0, scale_of(a), False, None, False]
-            ep = [ap, 0, scale_of(ap), False, es, True]
+            es: list[Any] = [a, 0, scale_of(a), False, None, False]
+            ep: list[Any] = [ap, 0, scale_of(ap), False, es, True]
             es[4] = ep
             entries += [es, ep]
         if split:
@@ -1097,14 +1119,14 @@ class _Mesher:
                 th = tuple([float(run.thickness) / len(keys)] * len(keys))
             layers = _split_layers(keys, th, self.split)
             total = float(sum(x.thickness for x in layers))
-            lines = [-0.5 * total]
+            line_list = [-0.5 * total]
             for lay in layers:
-                lines += list(lines[-1] + lay.thickness * np.arange(1, self.rows + 1) / self.rows)
-            lines = np.asarray(lines)
+                line_list += list(line_list[-1] + lay.thickness * np.arange(1, self.rows + 1) / self.rows)
+            lines = np.asarray(line_list)
             feet = [self._feet(w0, e, m, lines, w0), self._feet(w0, e, m, lines, w1)]
             # loop stations of the run ends or faces that fall between a web's feet become
             # row lines of the web, so the web's end edge has the loop's nodes
-            extra = []
+            extra: list[float] = []
             for f, end in zip(feet, (w0, w1)):
                 lo, hi = min(f, key=lambda x: (x - f[0] + 0.5 * L) % L), max(f, key=lambda x: (x - f[0] + 0.5 * L) % L)
                 for a in [*loop.a0, *[fc.a for fc in self._faces]]:
@@ -1201,26 +1223,39 @@ class _Mesher:
             nb = [self.nodes[i] for i in bot]
             nt = [self.nodes[i] for i in top]
             # fractions along the web: loop nodes on its outer lines (a cap's end face) and a fill
-            fixed = [0.0, 1.0]
-            on_line: dict[tuple[int, float], int] = {}
+            length = float(np.linalg.norm(nt[0] - nb[0]))
+            tol_u = 1e-3 * self.h / max(length, 1e-300)
+            hits: list[tuple[float, int, int]] = []
+            mids = set(self.mid.values())
             for side in (0, len(lines) - 1):
                 b, t = nb[side], nt[side]
                 d = t - b
                 ln2 = float(d @ d)
                 for idx, p in enumerate(self.nodes):
-                    if idx in bot or idx in top or self.host[idx] != "loop":
+                    if idx in bot or idx in top or idx in mids or self.host[idx] != "loop":
                         continue
                     u = float((p - b) @ d) / ln2
-                    if 1e-9 < u < 1 - 1e-9 and np.linalg.norm(b + u * d - p) <= 1e-7 * max(self.h, 1e-3):
-                        fixed.append(u)
-                        on_line[(side, round(u, 12))] = idx
+                    if tol_u < u < 1 - tol_u and np.linalg.norm(b + u * d - p) <= 1e-3 * self.h:
+                        hits.append((u, side, idx))
+            # loop nodes on the two outer lines at (nearly) one fraction share one row:
+            # the polygons' chord faces put a cap's two end faces a micrometre apart
+            fixed = [0.0, 1.0]
+            on_line: dict[tuple[int, float], int] = {}
+            group: list[tuple[float, int, int]] = []
+            for hit in sorted(hits) + [(np.inf, -1, -1)]:
+                if group and hit[0] - group[0][0] > tol_u:
+                    u = round(float(np.mean([g[0] for g in group])), 12)
+                    fixed.append(u)
+                    for _, side, idx in group:
+                        on_line[(side, u)] = idx
+                    group = []
+                group.append(hit)
             fixed = sorted(set(round(u, 12) for u in fixed))
-            us = [0.0]
-            length = float(np.linalg.norm(nt[0] - nb[0]))
+            u_list = [0.0]
             for u0, u1 in zip(fixed[:-1], fixed[1:]):
                 n = max(1, int(np.ceil((u1 - u0) * length / self.h - 1e-9)))
-                us += list(u0 + (u1 - u0) * np.arange(1, n + 1) / n)
-            us = np.asarray(us)
+                u_list += list(u0 + (u1 - u0) * np.arange(1, n + 1) / n)
+            us = np.asarray(u_list)
             us[-1] = 1.0
 
             def web_node(kk: int, j: int) -> int:
@@ -1285,12 +1320,10 @@ class _Mesher:
             # in the walls) runs clockwise
             if area >= 0.0:
                 continue
-            c = P.mean(axis=0)
-            probe = P[np.argmin(np.linalg.norm(P - c, axis=1))]
-            del probe
+            cen = P.mean(axis=0)
             region = None
             for r in cores:
-                if _in_geom(r.polygon, c) or any(_in_geom(r.polygon, 0.5 * (P[i] + c)) for i in range(0, len(P), 7)):
+                if _in_geom(r.polygon, cen) or any(_in_geom(r.polygon, 0.5 * (P[i] + cen)) for i in range(0, len(P), 7)):
                     region = r
                     break
             if region is None:

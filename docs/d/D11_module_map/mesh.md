@@ -5,7 +5,7 @@
 
 The blade's conforming shell mesh, with its checks, fills and writers.
 
-42 modules, 11,107 lines, 191 public names. ↑ [Module map](../D11_module_map.md)
+42 modules, 11,098 lines, 191 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.mesh`
 
@@ -47,7 +47,7 @@ Planar fills: polygon Voronoi and Steiner Delaunay. Package, 12 lines, [source](
 
 ## `implicit_geometry_kernel.mesh.fill.delaunay`
 
-Delaunay fill of a planar n-gon: hex Steiner lattice, or an unstructured interior. Module, 529 lines, [source](../../../src/implicit_geometry_kernel/mesh/fill/delaunay.py).
+Delaunay fill of a planar n-gon: hex Steiner lattice, or an unstructured interior. Module, 524 lines, [source](../../../src/implicit_geometry_kernel/mesh/fill/delaunay.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -59,7 +59,7 @@ Delaunay fill of a planar n-gon: hex Steiner lattice, or an unstructured interio
 
 ## `implicit_geometry_kernel.mesh.fill.polygon`
 
-Unstructured polygonal fill of a planar n-gon (conforming Voronoi, >4 nodes). Module, 139 lines, [source](../../../src/implicit_geometry_kernel/mesh/fill/polygon.py).
+Unstructured polygonal fill of a planar n-gon (conforming Voronoi, >4 nodes). Module, 135 lines, [source](../../../src/implicit_geometry_kernel/mesh/fill/polygon.py).
 
 | Name | Kind | Summary |
 |---|---|---|

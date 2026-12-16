@@ -5,7 +5,7 @@
 
 Blades and wings: airfoils, spanwise stations, lofting and cut sections.
 
-58 modules, 16,603 lines, 406 public names. ↑ [Module map](../D11_module_map.md)
+58 modules, 16,573 lines, 406 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.blade`
 
@@ -678,7 +678,7 @@ Station wall network: labelled midlines with integer feature ids. Module, 56 lin
 
 ## `implicit_geometry_kernel.blade.topology.ribs`
 
-Rib faces from mapped loft samples. Module, 274 lines, [source](../../../src/implicit_geometry_kernel/blade/topology/ribs.py).
+Rib faces from mapped loft samples. Module, 244 lines, [source](../../../src/implicit_geometry_kernel/blade/topology/ribs.py).
 
 | Name | Kind | Summary |
 |---|---|---|

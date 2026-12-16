@@ -257,6 +257,27 @@ Numba cache performance work are separate rows of that review.
 | RR8 | DOI per release (Zenodo, connected by the maintainer), `CITATION.cff` and README carry it | To do |
 | RR9 | Docs archived per release (built HTML attached to each GitHub release) | To do |
 
+#### Robustness model (RB, decision 0048, 2026-12-15)
+
+The maintainer chose computational-geometry best practice on 15 Dec (tensor-gaps
+review, issue #347): exact decisions, accurate constructions with a stated error, no
+masking. One small pull request per row. Golden numbers should not move; one that does
+is a degenerate case for the bug log. Derivative error control (Richardson on
+`FieldDerivative`) and clamp events in provenance are rows of the API review (field
+theory and provenance work), not repeated here.
+
+| Id | What | State |
+|----|------|-------|
+| RB0 | Decision 0048 and these rows | In review (#348) |
+| RB1 | One exact orientation predicate, `geos.orientation` (Shewchuk's floating filter, rational fallback) and `geos.segments_cross`; the web-crossing test in `section/cells/builders.py`, the Delaunay fill's boundary recovery and `geos.geom` point-in-ring use it; no `== 0.0` on a float expression in those decisions; dead copies in `mesh/fill/polygon.py` and `blade/topology/ribs.py` removed | In review (#348): `tests/section/test_robust_predicates.py` (rational reference; naive floating signs are wrong on a near-collinear grid) |
+| RB2 | Robust (adaptive) in-circle for the Delaunay fill's own tests | To do |
+| RB3 | GEOS precision model as an explicit tolerance-set entry (floating by default), recorded in provenance | To do |
+| RB4 | SDF exactness record: each node says exact signed distance or bound with its Lipschitz constant; CSG propagates it; readers of `abs(phi)` as a length checked | To do |
+| RB5 | Analytic SDF gradients returned with `phi`; no finite-difference gradients in `sdf/solve.py` or `sdf/sensitivity.py` | To do |
+| RB6 | No-masking ratchet test: counts of epsilon guards, broad `except`, silent repairs (`buffer(0)`, `make_valid`) and test tolerances looser than `1e-4` without an R citation, which may only fall | To do |
+| RB7 | Burn-down of RB6 (start: 23 guards, 59 broad excepts, 3 silent repairs, 177 loose test tolerances, counted on 4764f8a) | To do |
+| RB8 | Objectivity tests (rigid motion, reparametrisation in `t`, frame change of typed tensors) and pointwise Gauss and Codazzi–Mainardi residuals of `SurfaceTensors` | To do |
+
 #### Consumer adapter gaps (to do)
 
 Maintainer rule (12 Nov): a consumer hands all of its geometry to the kernel. Anything
@@ -463,6 +484,7 @@ it is; `mesh/gmsh/` is the optional Gmsh benchmark wrapper (decision 0019).
 | Contributor files | CITATION.cff, CONTRIBUTING, SECURITY, issue and PR templates, Dependabot, pre-commit, API stability policy; rules in AGENTS.md, scope in SCOPE.md, decisions in docs/decisions/, CODEOWNERS | CI coverage report with a floor |
 | Module size | `mesh/shell/shell_mesh.py` (2625 lines) and `mesh/tables/tables.py` (1238) split by job in 0.9.4, no behaviour change; old module names still resolve every helper | mypy `check_untyped_defs` on `mesh/` |
 | Figures | PNGs rewritten only past 0.5 % changed pixels; mesh exports untracked; cross-machine font differences still exceed that, so regenerated PNGs are committed only when the example's subject changed | `figure_io.write_png` |
+| Geometric robustness | Exact decisions (robust predicates), constructions with a stated error order, SDF nodes declare exact distance or Lipschitz bound, no epsilon guards or silent repairs (decision 0048) | Plan rows RB1 to RB8 |
 | Numbers | Results reproducible between releases unless the changelog says otherwise | Golden-number test |
 | Dependencies | Runtime: numpy, numba, scipy (BG-102: the aerofoil spline and the Delaunay and Voronoi fills take one path). Offset/overlay: ctypes ``libgeos_c`` (system/conda GEOS). Extras: matplotlib, cadquery, gmsh, pyyaml, contourpy | Core-install CI job |
 | Typing | Ships `py.typed`; public API annotated; strict (`disallow_untyped_defs`) on structure, contract, frames, catalogue and extract, roadmap in `docs/d/D2_contributing/typing.md` | mypy on `src/` in CI |

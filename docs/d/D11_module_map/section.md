@@ -5,7 +5,7 @@
 
 One structural cross-section built from an aerofoil, a layout and wall gauges.
 
-79 modules, 14,125 lines, 368 public names. ↑ [Module map](../D11_module_map.md)
+79 modules, 14,124 lines, 368 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.section`
 
@@ -301,7 +301,7 @@ cell_wall_loops — closed mid-surface circuits around empty multicell bays. Pac
 
 ## `implicit_geometry_kernel.section.cells.builders`
 
-Build void-cell wall loops as the faces of the labelled wall graph. Module, 353 lines, [source](../../../src/implicit_geometry_kernel/section/cells/builders.py).
+Build void-cell wall loops as the faces of the labelled wall graph. Module, 352 lines, [source](../../../src/implicit_geometry_kernel/section/cells/builders.py).
 
 | Name | Kind | Summary |
 |---|---|---|

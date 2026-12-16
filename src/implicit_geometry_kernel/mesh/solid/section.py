@@ -607,7 +607,7 @@ class _Mesher:
             raise ValueError("the section has no skin material")
         self.shell = loads(lib.unary_union([dumps(g) for g in wall]))
         outer = [np.asarray(p.exterior.coords, float)[:, :2] for p in _parts(self.shell)]
-        self.outer_ring = max(outer, key=lambda r: len(r))
+        self.outer_ring = max(outer, key=len)
         self.oA, self.oB = _segments([self.outer_ring])
         self._stacks: dict[int, list[_Layer]] = {}
         self._faces: list[_Face] = []
@@ -940,7 +940,6 @@ class _Mesher:
         fl = np.interp(Lc, dl, np.linspace(0.0, 1.0, len(dl))) if dl[-1] > 0 else np.zeros(len(Lc))
         fr = np.interp(Rc, dr, np.linspace(0.0, 1.0, len(dr))) if dr[-1] > 0 else np.zeros(len(Rc))
         if dl[-1] <= 0.0:
-            fl = np.zeros(len(Lc))
             Lc = [Lc[0]]
             fl = np.array([0.0])
         if dr[-1] <= 0.0:
@@ -1355,7 +1354,7 @@ class _Mesher:
                     if hit is None:
                         d = np.linalg.norm(P - q, axis=1)
                         j = int(np.argmin(d))
-                        hit = ids_ring[::-1][j] if False else (ring[j] if d[j] <= tol else None)
+                        hit = ring[j] if d[j] <= tol else None
                     if hit is None:
                         hit = self.node(("fill", region.name, round(float(q[0]), 12), round(float(q[1]), 12)), q,
                                         region.name, np.nan, np.nan)

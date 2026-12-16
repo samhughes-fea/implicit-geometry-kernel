@@ -5,7 +5,7 @@
 
 One structural cross-section built from an aerofoil, a layout and wall gauges.
 
-79 modules, 14,217 lines, 368 public names. ↑ [Module map](../D11_module_map.md)
+79 modules, 14,244 lines, 368 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.section`
 
@@ -40,12 +40,12 @@ per_web_pads spar-cap branch (peeled from build_spar_caps). Module, 309 lines, [
 
 ## `implicit_geometry_kernel.section.assembly.cap_feasibility`
 
-Clamp spar-cap heights / chordwise extent so upper and lower caps never meet. Module, 358 lines, [source](../../../src/implicit_geometry_kernel/section/assembly/cap_feasibility.py).
+Clamp spar-cap heights / chordwise extent so upper and lower caps never meet. Module, 383 lines, [source](../../../src/implicit_geometry_kernel/section/assembly/cap_feasibility.py).
 
 | Name | Kind | Summary |
 |---|---|---|
 | `default_camber_clip_n_samples` | function | Sample count so cavity-midline chord error stays within the solid-clip budget. |
-| `cap_feasibility_clamp` | function | Clamp cap heights / chordwise extent so the caps never meet. |
+| `cap_feasibility_clamp` | function | Fit the spar caps inside the cavity; see `_clamp` for the arguments. |
 
 ## `implicit_geometry_kernel.section.assembly.clip_algebra`
 
@@ -751,7 +751,7 @@ Geometry worker runner: layout resolution + section build. Module, 192 lines, [s
 
 ## `implicit_geometry_kernel.section.spec.runner_lifecycle`
 
-Execute / results lifecycle for SectionGeometry. Module, 149 lines, [source](../../../src/implicit_geometry_kernel/section/spec/runner_lifecycle.py).
+Execute / results lifecycle for SectionGeometry. Module, 151 lines, [source](../../../src/implicit_geometry_kernel/section/spec/runner_lifecycle.py).
 
 | Name | Kind | Summary |
 |---|---|---|

@@ -40,7 +40,8 @@ def shell_mesh(geo, *, h: float, zs: Sequence[float] | None = None,
                polygon_size: float | None = None, sub_partitions: Sequence[Any] = (),
                strict: bool = False, junction_refine: float | None = None,
                section_curve: str = "polyline", section_rtol: float = 1e-3,
-               section_sampling: str = "raise", method: str = "partition") -> ShellMesh:
+               section_sampling: str = "raise", method: str = "partition",
+               workers: int | None = None) -> ShellMesh:
     """The blade's conforming shell mesh, sized by the edge length ``h`` (metres).
 
     This is the partition mesher
@@ -63,6 +64,11 @@ def shell_mesh(geo, *, h: float, zs: Sequence[float] | None = None,
     on any violation.
 
     ``method`` is ``"partition"``; ``"auto"`` is accepted as the same mesher.
+
+    ``workers`` builds the station cuts in that many processes (``-1``: every
+    core; default: here, one at a time). The mesh is identical for any count.
+    Workers start with ``spawn``, so a script that sets it needs an
+    ``if __name__ == "__main__":`` guard.
 
     .. versionchanged:: 0.9.9
         ``h`` is required, ``method="ruled"`` is refused, and ``n_span``,
@@ -98,6 +104,9 @@ def shell_mesh(geo, *, h: float, zs: Sequence[float] | None = None,
         ``"raise"`` (default) or ``"flag"`` when that check fails.
     method : str, optional
         ``"partition"`` (default) or ``"auto"``, the same mesher.
+    workers : int, optional
+        Processes that build the station cuts: ``None`` or ``1`` (default) one at a
+        time, ``-1`` every core. The mesh is identical for any count.
 
     Returns
     -------
@@ -120,19 +129,24 @@ def shell_mesh(geo, *, h: float, zs: Sequence[float] | None = None,
         raise TypeError("shell_mesh() needs h, the edge length in metres")
     from dataclasses import replace
 
+    from implicit_geometry_kernel.blade.loft.parallel_cuts import ParallelCuts
     from implicit_geometry_kernel.mesh.shell.fields import node_parameters
-    from implicit_geometry_kernel.provenance import capture_events, collect_provenance
+    from implicit_geometry_kernel.provenance import _with_summary, blade_events, capture_events, collect_provenance
 
-    with capture_events() as events:
-        built = partition_mesh(geo, h=float(h), zs=zs, sub_partitions=sub_partitions, polygon_size=polygon_size,
-                               junction_refine=junction_refine, section_curve=section_curve,
-                               section_rtol=section_rtol, section_sampling=section_sampling)
-        host, arc = node_parameters(built, geo)
-    record = collect_provenance("shell_mesh", inputs_digest=built.geometry_digest or None, events=events,
-                                details={"sub_partitions": bool(sub_partitions), "strict": bool(strict)})
-    built = replace(built, node_host=host, node_arc=arc, build=record)
-    if strict:
-        from implicit_geometry_kernel.mesh.shell.invariants import assert_shell_mesh
+    # One pool for the whole call: the node parameters and the strict gate read
+    # the same station graphs the mesher prefetched.
+    with ParallelCuts(geo, workers):
+        with capture_events() as events:
+            built = partition_mesh(geo, h=float(h), zs=zs, sub_partitions=sub_partitions, polygon_size=polygon_size,
+                                   junction_refine=junction_refine, section_curve=section_curve,
+                                   section_rtol=section_rtol, section_sampling=section_sampling)
+            host, arc = node_parameters(built, geo)
+        record = collect_provenance("shell_mesh", inputs_digest=built.geometry_digest or None,
+                                    events=blade_events(geo) + _with_summary(events),
+                                    details={"sub_partitions": bool(sub_partitions), "strict": bool(strict)})
+        built = replace(built, node_host=host, node_arc=arc, build=record)
+        if strict:
+            from implicit_geometry_kernel.mesh.shell.invariants import assert_shell_mesh
 
-        return assert_shell_mesh(built, geo=geo)
-    return built
+            return assert_shell_mesh(built, geo=geo)
+        return built

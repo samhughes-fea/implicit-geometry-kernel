@@ -41,6 +41,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
+from implicit_geometry_kernel.blade.loft.parallel_cuts import shell_graph_at
 from implicit_geometry_kernel.mesh.quality.shape import (
     _QUAD8_D,
     _TRI6_D,
@@ -304,7 +305,7 @@ class _Cuts:
         key = round(float(z), 12)
         g = self._graphs.get(key)
         if g is None:
-            g = self.geo.section_at(float(z)).shell_graph()
+            g = shell_graph_at(self.geo, float(z))
             self._graphs[key] = g
         return g
 

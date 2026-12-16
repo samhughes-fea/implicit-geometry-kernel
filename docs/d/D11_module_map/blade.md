@@ -5,7 +5,7 @@
 
 Blades and wings: airfoils, spanwise stations, lofting and cut sections.
 
-58 modules, 17,877 lines, 407 public names. ↑ [Module map](../D11_module_map.md)
+59 modules, 18,123 lines, 412 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.blade`
 
@@ -125,7 +125,7 @@ Layer extents on a section cut: the layer keys and thicknesses of each wall segm
 
 ## `implicit_geometry_kernel.blade.digest`
 
-A content digest of the blade geometry a mesh was built from. Module, 70 lines, [source](../../../src/implicit_geometry_kernel/blade/digest.py).
+A content digest of the blade geometry a mesh was built from. Module, 71 lines, [source](../../../src/implicit_geometry_kernel/blade/digest.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -248,7 +248,7 @@ Zone-locked loft of `ShellGraph` runs: held counts and shared partition vertices
 
 ## `implicit_geometry_kernel.blade.loft.loft`
 
-Spanwise blade geometry: the implicit section geometry lofted between stations. Module, 767 lines, [source](../../../src/implicit_geometry_kernel/blade/loft/loft.py).
+Spanwise blade geometry: the implicit section geometry lofted between stations. Module, 784 lines, [source](../../../src/implicit_geometry_kernel/blade/loft/loft.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -267,7 +267,7 @@ Spanwise blade geometry: the implicit section geometry lofted between stations. 
 
 ## `implicit_geometry_kernel.blade.loft.loft_cut`
 
-Interpolate, OML polyline and section_at for BladeGeometry. Module, 636 lines, [source](../../../src/implicit_geometry_kernel/blade/loft/loft_cut.py).
+Interpolate, OML polyline and section_at for BladeGeometry. Module, 641 lines, [source](../../../src/implicit_geometry_kernel/blade/loft/loft_cut.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -328,13 +328,25 @@ Structural host for the loft mixins. Module, 55 lines, [source](../../../src/imp
 
 ## `implicit_geometry_kernel.blade.loft.loft_tables`
 
-Span tables and airfoil morph helpers for BladeGeometry. Module, 394 lines, [source](../../../src/implicit_geometry_kernel/blade/loft/loft_tables.py).
+Span tables and airfoil morph helpers for BladeGeometry. Module, 437 lines, [source](../../../src/implicit_geometry_kernel/blade/loft/loft_tables.py).
 
 | Name | Kind | Summary |
 |---|---|---|
 | `PchipMorph` | class | The aerofoil surfaces as a C1 function of span: PCHIP through the stations at each `x`. |
 | `PchipMorph.ok` | property | True when every sampling report passes. |
 | `PchipMorph.surfaces` | method | `(upper, lower)`, each `(len(zs), len(x))`; `order=1` gives their z-derivatives. |
+
+## `implicit_geometry_kernel.blade.loft.parallel_cuts`
+
+Station cuts built in worker processes for the shell mesher (plan P1e, issue #334). Module, 155 lines, [source](../../../src/implicit_geometry_kernel/blade/loft/parallel_cuts.py).
+
+| Name | Kind | Summary |
+|---|---|---|
+| `resolve_workers` | function | Worker count: `None` or `1` serial, `-1` every core, otherwise the number given. |
+| `shell_graph_at` | function | The shell graph of the cut at `z`: prefetched if a pool built it, else `section_at`. |
+| `ParallelCuts` | class | A process pool that prefetches shell graphs onto `geo` for one meshing call. |
+| `ParallelCuts.prefetch` | method | Build the graphs at `zs` that are not cached yet, spread over the pool. |
+| `prefetch_shell_graphs` | function | Prefetch the graphs at `zs` if a `ParallelCuts` pool is active on `geo`. |
 
 ## `implicit_geometry_kernel.blade.loft.section_callable`
 
@@ -724,7 +736,7 @@ Station shell-topology templates and compatible span zones. Module, 220 lines, [
 
 ## `implicit_geometry_kernel.blade.trailing_edge`
 
-Trailing-edge measures of a section (decision 0030, plan TE1, R6 Section 3.9). Module, 635 lines, [source](../../../src/implicit_geometry_kernel/blade/trailing_edge.py).
+Trailing-edge measures of a section (decision 0030, plan TE1, R6 Section 3.9). Module, 641 lines, [source](../../../src/implicit_geometry_kernel/blade/trailing_edge.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -770,7 +782,7 @@ windIO arc positions placed on the blade's own sections. Module, 628 lines, [sou
 
 ## `implicit_geometry_kernel.blade.windio_blade`
 
-A whole blade from a windIO 2.x file: its outer shape, then its structure. Module, 759 lines, [source](../../../src/implicit_geometry_kernel/blade/windio_blade.py).
+A whole blade from a windIO 2.x file: its outer shape, then its structure. Module, 778 lines, [source](../../../src/implicit_geometry_kernel/blade/windio_blade.py).
 
 | Name | Kind | Summary |
 |---|---|---|

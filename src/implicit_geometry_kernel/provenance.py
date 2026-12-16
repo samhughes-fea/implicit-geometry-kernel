@@ -48,7 +48,7 @@ from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
 from functools import lru_cache
 from pathlib import Path
-from typing import Any, Iterator, Mapping
+from typing import Any, Iterator, Mapping, Sequence
 
 from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES, Tolerances
 
@@ -61,6 +61,8 @@ __all__ = [
     "collect_provenance",
     "dependency_versions",
     "emit_event",
+    "EVENTS_PER_RULE",
+    "blade_events",
     "environment_settings",
     "kernel_source",
     "read_provenance",
@@ -289,7 +291,7 @@ def collect_provenance(
         created=datetime.now(timezone.utc).replace(microsecond=0).isoformat(),
         inputs_digest=inputs_digest,
         details=_jsonable(dict(details or {})),
-        events=tuple(events),
+        events=_with_summary(events),
     )
 
 
@@ -349,7 +351,44 @@ def read_provenance(source: Any) -> Provenance | None:
 
 # --- events ----------------------------------------------------------------------
 
-_SINKS: ContextVar[tuple[list[ProvenanceEvent], ...]] = ContextVar("igk_provenance_sinks", default=())
+EVENTS_PER_RULE = 50
+"""A capture keeps at most this many events of one ``(kind, where)``; the rest are counted."""
+
+
+def _with_summary(events: Sequence[ProvenanceEvent]) -> tuple[ProvenanceEvent, ...]:
+    """The captured events followed by the summary of those left out (see :data:`EVENTS_PER_RULE`)."""
+    return tuple(events) + tuple(events.summary() if isinstance(events, _Sink) else ())
+
+
+class _Sink(list):
+    """The events of one capture, with a count of those left out past :data:`EVENTS_PER_RULE`."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.per_rule: dict[tuple[str, str], int] = {}
+
+    def __eq__(self, other: object) -> bool:
+        if isinstance(other, _Sink) and self.per_rule != other.per_rule:
+            return False
+        return list.__eq__(self, other)
+
+    __hash__ = None  # type: ignore[assignment]
+
+    def add(self, event: ProvenanceEvent) -> None:
+        key = (event.kind, event.where)
+        n = self.per_rule.get(key, 0) + 1
+        self.per_rule[key] = n
+        if n <= EVENTS_PER_RULE:
+            self.append(event)
+
+    def summary(self) -> list[ProvenanceEvent]:
+        """One ``summary`` event per rule that fired more than :data:`EVENTS_PER_RULE` times."""
+        return [ProvenanceEvent("summary", where, f"{n - EVENTS_PER_RULE} more {kind} events not listed",
+                                {"kind": kind, "total": n})
+                for (kind, where), n in self.per_rule.items() if n > EVENTS_PER_RULE]
+
+
+_SINKS: ContextVar[tuple[_Sink, ...]] = ContextVar("igk_provenance_sinks", default=())
 
 
 def emit_event(kind: str, where: str, message: str, **data: Any) -> None:
@@ -359,7 +398,12 @@ def emit_event(kind: str, where: str, message: str, **data: Any) -> None:
         return
     event = ProvenanceEvent(str(kind), str(where), str(message), _jsonable(data))
     for sink in sinks:
-        sink.append(event)
+        sink.add(event)
+
+
+def blade_events(blade: Any) -> tuple[ProvenanceEvent, ...]:
+    """The events met while a blade was read (for example a windIO pitch axis clipped)."""
+    return tuple(getattr(blade, "_events", ()) or ())
 
 
 @contextlib.contextmanager
@@ -369,7 +413,7 @@ def capture_events() -> Iterator[list[ProvenanceEvent]]:
     Captures nest: an event reaches every enclosing capture, so a mesh built inside
     a larger job lands in both records.
     """
-    sink: list[ProvenanceEvent] = []
+    sink = _Sink()
     token = _SINKS.set(_SINKS.get() + (sink,))
     try:
         yield sink

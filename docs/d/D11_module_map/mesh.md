@@ -5,11 +5,11 @@
 
 The blade's conforming shell mesh, with its checks, fills and writers.
 
-42 modules, 11,098 lines, 191 public names. ↑ [Module map](../D11_module_map.md)
+44 modules, 12,589 lines, 201 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.mesh`
 
-The blade's conforming shell mesh, with its checks, fills and writers. Package, 65 lines, [source](../../../src/implicit_geometry_kernel/mesh/__init__.py).
+The blade's conforming shell mesh, with its checks, fills and writers. Package, 67 lines, [source](../../../src/implicit_geometry_kernel/mesh/__init__.py).
 
 ## `implicit_geometry_kernel.mesh.export`
 
@@ -407,6 +407,27 @@ The shell mesh record types: `ShellMesh` and `MeshRecipe`. Module, 317 lines, [s
 | `ShellMesh.mesher` | property | The mesher that built the skin and web elements. |
 | `ShellMesh.provenance_record` | method | The `Provenance` of this mesh. |
 | `ShellMesh.provenance` | method | What built this mesh, as one JSON-ready dict (decision 0047). |
+
+## `implicit_geometry_kernel.mesh.solid`
+
+The kernel's partition-conformal solid mesh (decision 0049, BG-106). Package, 10 lines, [source](../../../src/implicit_geometry_kernel/mesh/solid/__init__.py).
+
+## `implicit_geometry_kernel.mesh.solid.section`
+
+The section-plane solid mesh of a cut or jet (decision 0049, BG-106). Module, 1,479 lines, [source](../../../src/implicit_geometry_kernel/mesh/solid/section.py).
+
+| Name | Kind | Summary |
+|---|---|---|
+| `SectionSolidMesh` | class | A conforming 2D mesh of one section's solid material (decision 0049). |
+| `SectionSolidMesh.provenance_record` | method | The `Provenance` of this mesh (decision 0047). |
+| `SectionSolidMesh.provenance` | method | `provenance_record` as a plain dict, its details merged in. |
+| `SectionSolidMesh.n_nodes` | property | Number of nodes. |
+| `SectionSolidMesh.n_elements` | property | Number of elements. |
+| `SectionSolidMesh.element_areas` | method | `(E,)` each element's area in m², by Gauss quadrature on its isoparametric map. |
+| `SectionSolidMesh.min_jacobians` | method | `(E,)` each element's smallest Jacobian determinant over its corners and Gauss points. |
+| `SectionSolidMesh.region_areas` | method | Area of each region's elements, m². |
+| `SectionSolidMesh.properties` | method | Area, centroid `(cx, cy)` and centroidal `Ixx, Iyy, Ixy` of the mesh, by quadrature. |
+| `section_solid_mesh` | function | The conforming solid mesh of a section's material (decision 0049; provisional, U5). |
 
 ## `implicit_geometry_kernel.mesh.tables`
 

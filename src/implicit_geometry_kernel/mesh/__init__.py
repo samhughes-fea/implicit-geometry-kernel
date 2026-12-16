@@ -9,6 +9,7 @@ Layout:
 * ``mesh.export`` — VTK writers
 * ``mesh.fill`` — polygon Voronoi and Steiner Delaunay
 * ``mesh.gmsh`` — optional Gmsh benchmark wrapper (decision 0019)
+* ``mesh.solid`` — partition-conformal solid mesh of a section (decision 0049)
 
 ``shell_mesh`` is the blade's conforming shell mesh (quads on the skin and webs,
 triangles on ribs and the tip). ``quadratic_shell_mesh(mesh, geo)`` makes it
@@ -43,6 +44,7 @@ from implicit_geometry_kernel.mesh.shell.node_records import (
 from implicit_geometry_kernel.mesh.shell.tolerance import (
     NodePositionCovariance, NodePositionJacobian, node_position_covariance, node_position_jacobian,
 )
+from implicit_geometry_kernel.mesh.solid import SectionSolidMesh, section_solid_mesh
 from implicit_geometry_kernel.mesh.tables import (
     mesh_failures, off_root_open_edges, trailing_face_failures, transition_band_failures,
     write_mesh_tables,
@@ -58,7 +60,7 @@ __all__ = [
     "LayerAssignment", "SubPartitionAssignment", "apply_layer_extents", "assign_layer_extents",
     "assign_sub_partitions",
     "diff_study_folders", "layer_intervals", "mesh_check", "node_parameters", "NodeRecords", "node_records", "mesh_failures", "mesh_quality", "mesh_stations",
-    "off_root_open_edges", "polygon_mesh_ring", "quadratic_shell_mesh", "run_mesh_health", "shell_mesh",
+    "off_root_open_edges", "polygon_mesh_ring", "SectionSolidMesh", "section_solid_mesh", "quadratic_shell_mesh", "run_mesh_health", "shell_mesh",
     "trailing_face_failures", "transition_band_failures", "write_mesh_tables", "write_mid_surfaces", "write_vtk", "write_vtu",
     "morph_mesh", "node_jacobian", "NodePositionCovariance", "NodePositionJacobian", "node_position_covariance",
     "node_position_jacobian",

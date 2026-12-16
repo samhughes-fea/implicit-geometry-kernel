@@ -123,6 +123,7 @@ entries are from a retired repo-root log.
 | [BG-104](#bg-104) | Solid regions carried zero-width spikes and repeated vertices that OpenCascade misreads | **Fixed** |
 | [BG-105](#bg-105) | Span rates exist only for run mid-surface points, not for every material point a section model meshes | **Open** |
 | [BG-106](#bg-106) | No native solid mesh of a section: consumers mesh the solid regions and layers themselves | **Open** |
+| [BG-107](#bg-107) | `ShellGraph.arc_intervals` is not in chain order on the pressure-aligned B layouts | **Fixed** |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
 cylinder cluster, pressure-skin holes, ParaView RGB, IEA 15 wrap, IEA 3.4
@@ -2582,4 +2583,35 @@ meshes under "What it never owns".
 Gmsh stays the benchmark mesher for both. Workaround until then: the consumer keeps
 its own mesher, listed as an overlap.
 
-**Status.** Open. Logged 2026-12-15.
+**Status.** Open. Logged 2026-12-15. Item 1 (the section-plane mesh,
+`mesh.section_solid_mesh`, provisional) and the keys and node parameters of items 2
+and 3, without the fibre frame, landed in the pull request that answers #357 (FD-009).
+The fibre frame, the derivatives of item 4 and the layered solid of item 6 are still to do.
+
+## BG-107
+
+**Symptom.** `ShellGraph.arc_intervals()` gives the loop runs one arc coordinate `a`
+(decision [0037](../../decisions/0037-position-around-the-wall.md)). The intervals are meant to tile
+`[0, loop length]` in chain order, so each run starts where the one before it ends. On
+the pressure-aligned B layouts (`3B-F-PA-0R`, `4B-F-PA-0R`, `5B-CN-PA-0R` and their
+siblings), two runs next to each other in `a`, `skin_suction_surface:bay_2` and
+`skin_suction_surface:bay_1`, are about 0.10 m apart on the section. `a`, and the `t`
+derived from it, jumps there, and a consumer that walks the loop by `a` lands in the
+wrong partition.
+
+**Evidence.** Found while building the section-plane solid mesh (BG-106): its loop
+columns came out 0.11 m off on these layouts. The script in #362 prints the gap.
+
+**Root cause.** `arc_intervals` orders the runs as `[loop[0], *reversed(loop[1:])]`,
+which assumes `ShellGraph.loop` lists the runs in reverse chain order. The graph
+builder lists these layouts' runs in another order. `ShellGraph.closed_loop_chain()`
+walks the shared endpoints and gives the right order.
+
+**Fix.** `arc_intervals` takes the run order from `closed_loop_chain()`, starting at the
+first loop run and following each run's point order; where the runs do not close into one
+consistently oriented ring it keeps the list order (#362). Every loop run now starts in `a`
+exactly where the one before it ends, on every catalogue layout. Golden numbers
+unchanged. Test: `tests/blade/test_bg107_arc_intervals_chain.py` (fails on three layouts
+before the fix).
+
+**Status.** Fixed 2026-12-16.

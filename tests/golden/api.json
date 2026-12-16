@@ -2052,6 +2052,19 @@
   "signature": "(partition: 'str', node: 'np.ndarray', element: 'np.ndarray', xi: 'np.ndarray', eta: 'np.ndarray', weight: 'np.ndarray', frame: 'np.ndarray', angle: 'np.ndarray', fallback: 'np.ndarray') -> None",
   "tier": "stable"
  },
+ "implicit_geometry_kernel.mesh.SectionSolidMesh": {
+  "kind": "class",
+  "members": {
+   "element_areas": "(self) -> 'np.ndarray'",
+   "min_jacobians": "(self) -> 'np.ndarray'",
+   "n_elements": "",
+   "n_nodes": "",
+   "properties": "(self) -> 'tuple[float, tuple[float, float], float, float, float]'",
+   "region_areas": "(self) -> 'dict[str, float]'"
+  },
+  "signature": "(z: 'float', plane: 'str', order: 'int', nodes: 'np.ndarray', elements: 'tuple[np.ndarray, ...]', kinds: 'tuple[str, ...]', region: 'tuple[str, ...]', region_kind: 'tuple[str, ...]', layer: 'tuple[str, ...]', stack_position: 'np.ndarray', sublayer: 'np.ndarray', tangent: 'np.ndarray', normal: 'np.ndarray', node_host: 'tuple[str, ...]', node_a: 'np.ndarray', node_n: 'np.ndarray') -> None",
+  "tier": "provisional"
+ },
  "implicit_geometry_kernel.mesh.ShellMesh": {
   "kind": "class",
   "members": {
@@ -2202,6 +2215,11 @@
  "implicit_geometry_kernel.mesh.run_mesh_health": {
   "kind": "function",
   "signature": "(mesh, thresholds: 'HealthThresholds | None' = None, *, include_geometry: 'bool' = True, **overrides) -> 'tuple[HealthHit, ...]'",
+  "tier": "provisional"
+ },
+ "implicit_geometry_kernel.mesh.section_solid_mesh": {
+  "kind": "function",
+  "signature": "(source: 'Any', *, element_size: 'float | None' = None, rows_per_layer: 'int' = 1, order: 'int' = 2, split: 'Mapping[str, Sequence[float]] | None' = None, regions: 'str' = 'all') -> 'SectionSolidMesh'",
   "tier": "provisional"
  },
  "implicit_geometry_kernel.mesh.shell_mesh": {

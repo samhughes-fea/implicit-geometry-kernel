@@ -21,6 +21,7 @@ start at the 0.9.6 cycle; earlier work is in the
 | [FD-006](#fd-006) | Strict invariant gate, fuzzer and provenance | 0015 | — | 0.9.6 | Done |
 | [FD-007](#fd-007) | Junction mode B: a web given by one foot and a tilt | — | — | 0.9.6 | Done |
 | [FD-008](#fd-008) | The U, R, V, D manual | — | #90 | 0.9.6 | Done |
+| [FD-009](#fd-009) | Partition-conformal solid mesh of a section | 0049 | #357 | — | In progress |
 
 ## FD-001
 
@@ -106,3 +107,28 @@ D development (issue #90). *Pull requests.* #91, #115, #121, #123 (R), #131 (V),
 #136 (D). Writing R and V found and fixed 17 defects (CF-004, BG-055 to
 BG-061, SD-001 to SD-004, IN-001, SG-038 to SG-041) and logged three more (BG-063 to
 BG-065).
+
+## FD-009
+
+**Partition-conformal solid mesh of a section.** *Motivation.* A section model solves
+on a 2D mesh of the section's material. Each consumer built that mesh itself on the
+kernel's cut, with ties where its walls met (BG-106). The kernel already meshes the
+mid-surfaces for the shell model, so it should mesh the solid too (decision
+[0049](../decisions/0049-kernel-ships-the-solid-mesh.md)). *Design.*
+`mesh.section_solid_mesh(cut_or_jet)` meshes the shell graph's loop as columns through
+each layer stack, along the normal at each station (mitred at run ends). A cap is
+present between its polygon's end faces, and a slanted face is a column of its own.
+A web is a straight band whose row lines end on loop stations, so it conforms without
+ties. The trailing-edge wedge pairs its two skins on the medial axis, and at a medial
+trailing edge its corner splits into the bond. Cores are filled with triangles. The
+elements are `Q8` with `T6` where an element degenerates, or `Q4`/`T3`. Each carries
+its region, layer key, stack position and sub-layer, and each node its host run, `a`
+and `n` (decision 0038). *Validation.* `tests/mesh/test_section_solid_mesh.py`: positive
+Jacobians, total area within 2e-4 of the regions' (the regions are chord polylines,
+the mesh follows the curves), web and core areas within 0.5 %, conformity with no
+hanging nodes, and convergence. A sweep of every catalogue layout that builds, in both
+trailing-edge modes, gives the same. Skin and cap regions split their shared corners
+and the trailing-edge wedge differently from the region bands, so their areas match
+only in total. *Still to do.* The fibre frame with tilt (0046), layer-thickness
+velocities and span rates (0045, BG-105), the layered 3D solid, and the consumers'
+move to it.

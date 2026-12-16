@@ -570,6 +570,10 @@ def blade_from_windio(source: str | Path | Mapping[str, Any], *, concept=None,
                       arc_convention: str = "auto", cap_id=None, skin_id=None, **kwargs):
     """A ``BladeGeometry`` from a windIO 2.x file (see :meth:`BladeGeometry.from_windio`).
 
+    The blade keeps its recipe (the loaded document and these arguments) as
+    ``_door``, so :func:`implicit_geometry_kernel.archive.save` can store it: the
+    web and cap tables this reader builds are functions, which an archive cannot hold.
+
     ``arc_convention`` is how the file's ``nd_arc`` is measured on a blunt trailing
     edge: ``"auto"`` (default) detects it from the file's anchor widths, as
     :func:`windio_import_report` reports; ``"surface"`` or ``"with_base"`` force it.
@@ -584,6 +588,17 @@ def blade_from_windio(source: str | Path | Mapping[str, Any], *, concept=None,
     ``windio_gauges``): ``None`` is the name rule, ``"whole_loop"`` every layer
     that covers the whole loop.
     """
+    doc = read_windio_document(source)
+    geo = _blade_from_windio(doc, concept=concept, arc_convention=arc_convention, cap_id=cap_id,
+                             skin_id=skin_id, **kwargs)
+    geo._door = {"method": "from_windio", "source": doc,
+                 "kwargs": {"concept": concept, "arc_convention": arc_convention, "cap_id": cap_id,
+                            "skin_id": skin_id, **kwargs}}
+    return geo
+
+
+def _blade_from_windio(source: Mapping[str, Any], *, concept=None,
+                       arc_convention: str = "auto", cap_id=None, skin_id=None, **kwargs):
     from implicit_geometry_kernel.blade.loft import BladeGeometry
     from implicit_geometry_kernel.blade.topology import WallRegionGraph
     from implicit_geometry_kernel.blade.windio import transverse_members_from_windio

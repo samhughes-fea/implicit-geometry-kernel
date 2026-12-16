@@ -6,6 +6,9 @@
 |---|---|---|---|
 | Unit and regression tests | A function's behaviour, every fixed defect | `tests/`, mirroring `src/implicit_geometry_kernel/` | `pytest` job |
 | Invariant gate and fuzzer | Any shell mesh that breaks a hard invariant (R9.14), on random generic blades | `tests/test_mesh_invariants.py` (Hypothesis; `IGK_FUZZ=1` for the long run) | `pytest` job (short run) |
+| Blade properties | Invariants of any valid blade: region tiling, probe closure, run orientation, reference-frame orthonormality, inverse map, digest stability ([V7](../v/V7_manufactured_and_independent.md)) | `tests/test_blade_properties.py` (Hypothesis; `IGK_FUZZ=1` for the long run) | `pytest` job (short run), `fuzz` workflow (long run) |
+| Manufactured solutions | A blade whose field is known in closed form: field, jet, rates, derivatives and inverse map to round-off ([V7](../v/V7_manufactured_and_independent.md)) | `tests/blade/test_manufactured_solutions.py` | `pytest` job |
+| Independent tools | Section regions integrated by OpenCascade ([V7](../v/V7_manufactured_and_independent.md)) | `tests/validation/` (needs the `cad` extra) | `fuzz` workflow |
 | Golden numbers and API snapshot | Geometry or public API that moves without anyone meaning it to ([V4](../v/V4_golden_numbers.md)) | `tests/golden/`, `scripts/snapshots.py`, `tests/test_snapshots.py` | `pytest` job |
 | Checks examples | Every derived result against a closed form, with a bound ([V1](../v/V1_analytic_checks.md) to [V3](../v/V3_mesh_convergence.md)) | `examples/**`, each check an `assert` | `examples` job |
 | Rules as tests | Import layers, no downstream names in `src/` and `tests/` | `tests/test_import_boundary.py`, `tests/test_consumer_names.py` | `pytest` job |
@@ -24,10 +27,12 @@
 | [release.yml](../../.github/workflows/release.yml) | push to `main` | tags and publishes the release when a `chore(release): prepare 0.9.N` commit lands ([decision 0013](../decisions/0013-release-workflow-tags.md)) | |
 | [label-sync.yml](../../.github/workflows/label-sync.yml) | label files change | syncs the repository labels from `.github/labels*.yml` | |
 | [tool-drift.yml](../../.github/workflows/tool-drift.yml) | weekly | lint and typecheck with the newest ruff and mypy; not blocking | |
+| [fuzz.yml](../../.github/workflows/fuzz.yml) | push to `main`, weekly, by hand | `fuzz`: the long Hypothesis runs (mesh gate, trailing-edge regimes, blade properties) on seed 20261215; `validation`: `tests/validation/` with the `cad` extra | |
 | [figures.yml](../../.github/workflows/figures.yml) | weekly, by hand | `scripts/figures.py`: regenerates every committed figure and reports the ones that moved (artifact with the moved PNGs); not blocking | |
 
-On a pull request the full test suite runs on Python 3.13, with coverage (floor
-78 %); 3.11 and 3.12 skip the tests marked `slow` (listed in `tests/conftest.py`).
+On a pull request the full test suite runs on Python 3.13, with line and branch
+coverage and floors in total and per package (`scripts/coverage_gate.py`: total 78 %,
+`blade` 85 %, `mesh` 79 %, `section` 72 %, raised as tests land toward 85 % and 90 %); 3.11 and 3.12 skip the tests marked `slow` (listed in `tests/conftest.py`).
 A push to `main` runs everything on every version. CI installs the pinned set in
 `requirements/ci.txt`; Dependabot proposes the bumps. GEOS comes from the Shapely
 wheel, so no job needs an apt mirror.

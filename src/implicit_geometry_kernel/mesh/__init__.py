@@ -18,7 +18,7 @@ above (``mesh.shell``, ``mesh.export``, ``mesh.fill``). The flat module paths
 ``mesh.polygon_voronoi``, ``mesh.delaunay``), deprecated in 0.9.5, were removed in 0.9.6.
 """
 
-from implicit_geometry_kernel.mesh.export import write_mid_surfaces, write_vtk, write_vtu
+from implicit_geometry_kernel.mesh.export import read_vtu_arrays, write_mid_surfaces, write_vtk, write_vtu
 from implicit_geometry_kernel.mesh.fill import polygon_mesh_ring
 from implicit_geometry_kernel.mesh.health import (
     HEALTH_CLASSES, HEALTH_CODES, HealthClass, HealthHit, HealthThresholds,
@@ -31,9 +31,12 @@ from implicit_geometry_kernel.mesh.shell import (
 )
 from implicit_geometry_kernel.mesh.shell.fields import (
     LayerAssignment, SubPartitionAssignment, apply_layer_extents, assign_layer_extents, assign_sub_partitions,
-    layer_intervals, node_parameters,
+    element_curvature, layer_intervals, node_parameters,
 )
 from implicit_geometry_kernel.mesh.shell.morph import morph_mesh, node_jacobian
+from implicit_geometry_kernel.mesh.shell.frames import ReferenceFrames, chord_directions, reference_frames
+from implicit_geometry_kernel.mesh.shell.orient import orient_shell_elements
+from implicit_geometry_kernel.mesh.shell.sizing import CurvatureMetric, curvature_metric
 from implicit_geometry_kernel.mesh.shell.node_records import (
     NodeRecords, node_records,
 )
@@ -46,6 +49,9 @@ from implicit_geometry_kernel.mesh.tables import (
 )
 
 __all__ = [
+    # public doors for deep imports downstream packages used (plan AF2)
+    "ReferenceFrames", "chord_directions", "element_curvature", "orient_shell_elements", "read_vtu_arrays",
+    "reference_frames", "CurvatureMetric", "curvature_metric",
     "HEALTH_CLASSES", "HEALTH_CODES", "HealthClass", "HealthHit", "HealthThresholds",
     "FoldedElementsWarning",
     "MeshCheck", "MeshRecipe", "MeshRunQuality", "MeshSection", "MeshSegment", "probe", "QuadraticShellMesh", "ShellMesh",

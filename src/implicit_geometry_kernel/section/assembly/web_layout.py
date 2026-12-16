@@ -87,6 +87,75 @@ def inner_y_at_x(
     return y_top, y_bot
 
 
+# Rows of the y grid evaluated exactly on the first pass; the rest are screened.
+_SCREEN_STRIDE = 8
+
+
+def _column_phi_grid(phi_inner, x_arr, y_vals, *, stride: int = _SCREEN_STRIDE):
+    """φ on the ``(len(x_arr), len(y_vals))`` grid, exact wherever the caller reads a value.
+
+    ``phi_inner`` is the inner-skin offset of a signed distance field, so it is
+    1-Lipschitz: a sample ``|φ(y_c)|`` larger than ``|y - y_c|`` fixes the sign
+    of ``φ(y)``. The grid is evaluated on every ``stride``-th row first; rows
+    whose sign follows from a neighbouring coarse row get a bound with that sign
+    (never zero), and only the rest are evaluated. Then every pair of rows that
+    brackets a sign change is evaluated exactly, so the crossings and their
+    linear interpolation are bit-identical to evaluating the whole grid, at a
+    fraction of the cost (each point is evaluated independently).
+    """
+    n_x = int(x_arr.size)
+    n_y = int(y_vals.size)
+
+    def _eval(ix, iy):
+        return np.asarray(phi_inner(x_arr[ix], y_vals[iy]), dtype=float)
+
+    if n_x == 0 or n_y <= 2 * stride:
+        X = np.repeat(x_arr[:, None], n_y, axis=1)
+        Y = np.broadcast_to(y_vals[None, :], X.shape)
+        return np.asarray(phi_inner(X.ravel(), Y.ravel()), dtype=float).reshape(X.shape)
+
+    coarse = np.unique(np.r_[np.arange(0, n_y, stride), n_y - 1])
+    phi = np.full((n_x, n_y), np.nan)
+    exact = np.zeros((n_x, n_y), dtype=bool)
+    ix, iy = np.meshgrid(np.arange(n_x), coarse, indexing="ij")
+    phi[ix, iy] = _eval(ix.ravel(), iy.ravel()).reshape(ix.shape)
+    exact[:, coarse] = True
+
+    # Nearest coarse row below and above every row.
+    pos = np.searchsorted(coarse, np.arange(n_y), side="right") - 1
+    lo = coarse[np.clip(pos, 0, coarse.size - 1)]
+    hi = coarse[np.clip(pos + 1, 0, coarse.size - 1)]
+    p_lo = phi[:, lo]
+    p_hi = phi[:, hi]
+    d_lo = np.abs(y_vals - y_vals[lo])[None, :]
+    d_hi = np.abs(y_vals[hi] - y_vals)[None, :]
+    # Margin for rounding in φ and in the y grid (both far below any geometry scale).
+    tol_lo = 1e-12 + 1e-9 * (np.abs(p_lo) + d_lo)
+    tol_hi = 1e-12 + 1e-9 * (np.abs(p_hi) + d_hi)
+    ok_lo = np.abs(p_lo) > d_lo + tol_lo
+    ok_hi = np.abs(p_hi) > d_hi + tol_hi
+    screened = ~exact & (ok_lo | ok_hi)
+    bound = np.where(ok_lo, np.sign(p_lo) * (np.abs(p_lo) - d_lo), np.sign(p_hi) * (np.abs(p_hi) - d_hi))
+    phi[screened] = bound[screened]
+
+    todo = ~exact & ~screened
+    if np.any(todo):
+        ti, tj = np.nonzero(todo)
+        phi[ti, tj] = _eval(ti, tj)
+        exact[ti, tj] = True
+
+    # Rows on either side of a sign change are read by the interpolation.
+    change = np.diff(np.sign(phi), axis=1) != 0
+    need = np.zeros_like(exact)
+    need[:, :-1] |= change
+    need[:, 1:] |= change
+    need &= ~exact
+    if np.any(need):
+        ni, nj = np.nonzero(need)
+        phi[ni, nj] = _eval(ni, nj)
+    return phi
+
+
 def inner_y_at_xs(
     airfoil_sdf,
     skin_thickness,
@@ -112,11 +181,8 @@ def inner_y_at_xs(
     if phi_inner is None:
         phi_inner = offset(airfoil_sdf, -skin_thickness)
 
-    # One (n_x, n_y) φ evaluation instead of n_x independent columns.
-    x_arr = np.asarray(xs, dtype=float)
-    X = np.repeat(x_arr[:, None], y_vals.size, axis=1)
-    Y = np.broadcast_to(y_vals[None, :], X.shape)
-    phi = np.asarray(phi_inner(X.ravel(), Y.ravel()), dtype=float).reshape(X.shape)
+    # One (n_x, n_y) φ grid, evaluated exactly only near the zero level (R10).
+    phi = _column_phi_grid(phi_inner, np.asarray(xs, dtype=float), y_vals)
 
     out: list[tuple[float, float] | None] = []
     for j, x_query in enumerate(xs):

@@ -28,6 +28,8 @@ Every public name has one tier, listed in
 | provisional | Public but still settling: the blade field and section jet until their contract is written, newer features (skeleton, joint angles, fibre paths, feasibility, design parameters), the legacy strip records, plotting | May change after one released `0.9.x` of `DeprecationWarning` |
 | internal | Leaving the public API. Still importable for one release with a `DeprecationWarning`; the table in `tiers.toml` says what to use instead | Goes from `__all__` in the release after the warning |
 
+`plotting.blade` is the examples' figure toolkit: it is not in `plotting.__all__` and has no tier, so it can change in any release (coverage finding D5).
+
 New names start as provisional unless the pull request that adds them says why they
 are stable. Promoting a name (provisional to stable) is not a break.
 

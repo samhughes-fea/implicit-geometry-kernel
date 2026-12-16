@@ -26,6 +26,20 @@ edited after the release. `tests/test_release_env.py` fails while the file for
 `__version__` is missing, and the lint step runs `release_env.py --check --runtime`,
 which compares the recorded GEOS with the one CI loads.
 
+## Archives
+
+Two archives follow every release without a step in the release PR:
+
+- **Zenodo** (once the maintainer has switched the repository on at zenodo.org):
+  each published GitHub release is deposited and gets a version DOI under the
+  project's concept DOI. Zenodo reads `CITATION.cff` for the title, authors and
+  licence, so the release PR keeps its `version` and `date-released` current. The
+  concept DOI goes in `CITATION.cff` (`doi:`) and a README badge once Zenodo has
+  minted it.
+- **The manual**: `docs-archive.yml` runs after `release`, builds the tag's docs site
+  and attaches `implicit-geometry-kernel-docs-v0.9.N.zip` to the GitHub release. To
+  archive an older release, run it by hand with the tag.
+
 ## Changelog headings
 
 From 0.9.6 the changelog uses the shared form: the top section is

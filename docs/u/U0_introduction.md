@@ -49,11 +49,23 @@ The repository carries a [CITATION.cff](../../CITATION.cff); GitHub's "Cite this
 repository" button formats it. Cite the release you used, for example:
 
 > Hughes, S. *implicit-geometry-kernel: signed-distance geometry for blade and
-> wing sections*, version 0.9.5, 2026.
+> wing sections*, version 0.9.14, 2026.
 > <https://github.com/samhughes-fea/implicit-geometry-kernel>
 
 Cite R and V documents by key and equations by number, for example "[R9],
 (R9.4)", with the version.
+
+For a thesis or paper, three things make the citation reproducible:
+
+- **The release's DOI.** Each release is archived on Zenodo, which gives it a DOI
+  of its own, and one concept DOI covers every version. Cite the version DOI of
+  the release you ran; the project's Zenodo page lists them all.
+- **The manual of that release.** The site on GitHub Pages follows `main`. Every
+  release carries its own built manual, `implicit-geometry-kernel-docs-v0.9.N.zip`,
+  on its [GitHub release](https://github.com/samhughes-fea/implicit-geometry-kernel/releases);
+  cite that copy, which never changes.
+- **The dependency set.** Install with the release's constraints file and record
+  the GEOS version ([U1](U1_installation.md)).
 
 ## Licence
 

@@ -5,11 +5,11 @@
 
 The blade's conforming shell mesh, with its checks, fills and writers.
 
-44 modules, 13,103 lines, 207 public names. ↑ [Module map](../D11_module_map.md)
+44 modules, 13,187 lines, 208 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.mesh`
 
-The blade's conforming shell mesh, with its checks, fills and writers. Package, 67 lines, [source](../../../src/implicit_geometry_kernel/mesh/__init__.py).
+The blade's conforming shell mesh, with its checks, fills and writers. Package, 74 lines, [source](../../../src/implicit_geometry_kernel/mesh/__init__.py).
 
 ## `implicit_geometry_kernel.mesh.export`
 
@@ -180,7 +180,7 @@ Shape-function derivatives of the curved 8-node quad and 6-node triangle. Module
 
 ## `implicit_geometry_kernel.mesh.section_probe`
 
-A probe of the shell mesh: the mesh's own section in a plane (decision 0041, plan CR11). Module, 172 lines, [source](../../../src/implicit_geometry_kernel/mesh/section_probe.py).
+A probe of the shell mesh: the mesh's own section in a plane (decision 0041, plan CR11). Module, 175 lines, [source](../../../src/implicit_geometry_kernel/mesh/section_probe.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -190,7 +190,7 @@ A probe of the shell mesh: the mesh's own section in a plane (decision 0041, pla
 | `MeshSection.z` | property |  |
 | `MeshSection.points` | method | All segment ends, `(2 n, 3)`. |
 | `MeshSection.by_partition` | method |  |
-| `probe` | function | The section of `mesh` in the plane `z` = const, or through `origin` normal to `normal`. |
+| `probe_mesh` | function | The section of `mesh` in the plane `z` = const, or through `origin` normal to `normal`. |
 
 ## `implicit_geometry_kernel.mesh.shell`
 
@@ -198,7 +198,7 @@ Conforming blade shell mesh (quads on skin/webs, triangles on ribs/tip). Package
 
 ## `implicit_geometry_kernel.mesh.shell.fields`
 
-Per-element (t, z) coordinates, thickness fields and per-node thickness on a shell mesh. Module, 1,019 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/fields.py).
+Per-element (t, z) coordinates, thickness fields and per-node thickness on a shell mesh. Module, 1,093 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/fields.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -211,6 +211,7 @@ Per-element (t, z) coordinates, thickness fields and per-node thickness on a she
 | `element_curvature` | function | Principal curvatures, directions and kind at each element centroid (decisions 0017, 0029). |
 | `TensorSamples` | class | `SurfaceTensors` sampled on a shell mesh. |
 | `surface_tensors` | function | Fundamental forms, shape operator, H, K and area element on one partition (decision 0017). |
+| `geometric_error` | function | Each element's distance from the mid-surface it replaces: estimated (R9.23) or measured (R9.24). |
 | `area_report` | function | True surface area of each skin, web and stringer partition against its mesh area. |
 | `SubPartitionAssignment` | class | Per-element properties after applying sub-partitions (decision 0016). |
 | `assign_sub_partitions` | function | Apply `SubPartition` bands to a shell mesh. |

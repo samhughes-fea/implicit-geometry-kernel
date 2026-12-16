@@ -489,12 +489,12 @@ the argument is `*_deg`.
 
 | Result | Function (`implicit_geometry_kernel.frames` unless stated) |
 |---|---|
-| (R1.1), (R1.2) | `naca_to_S`, `S_to_naca` (long names `naca_to_zero_twist_pitch_axis_station_frame`, …); `transform_points_aerofoil_to_S` |
+| (R1.1), (R1.2) | `naca_to_S`, `S_to_naca`; `transform_points_aerofoil_to_S` |
 | (R1.4), (R1.6) | `rotate_S_to_B`, `rotate_B_to_S`; `transform_points_S_to_B`, `transform_points_B_to_S`, `rotate_points_2d` |
-| (R1.7) | `naca_to_twisted_pitch_axis_blade_frame` (`chord_to_blade`) and its inverse `blade_to_chord` |
+| (R1.7) | `chord_to_blade` and its inverse `blade_to_chord` |
 | (R1.10) | `rotate_S_to_B_swapped_order` |
 | (R1.12) | `BladeGeometry.section_at` (the loft applies it; no separate function) |
-| (R1.13) | `rR_from_zL_scalars`; `CoordinateFrameTransforms(R=…, rR_grids=…)` for grids and named loci |
+| (R1.13) | `r_over_R_from_z_over_L`; `CoordinateFrameTransforms(R=…, rR_grids=…)` for grids and named loci |
 | (R1.14) | `CoordinateFrameTransforms.transform_forces_S_to_B`, `transform_forces_B_to_S` |
 | (R1.16) | `CoordinateFrameTransforms.transform_moments_S_to_B`, `transform_moments_B_to_S` (argument order $(M_Y, M_X)$) |
 | (R1.19)–(R1.21) | `CoordinateFrameTransforms.transform_second_moments_S_to_B`, `transform_second_moments_B_to_S` |

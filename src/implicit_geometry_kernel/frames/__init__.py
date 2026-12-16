@@ -13,15 +13,16 @@ maintainers; do not reimplement twist / NACA pivot / flap↔My/Mz outside these
 homes.
 """
 
+from implicit_geometry_kernel._deprecation import deprecated_exports
 from implicit_geometry_kernel.frames.frame_tags import FRAME_B, FRAME_C, FRAME_D, FRAME_XYZ, FRAME_E, FRAME_M, FRAME_R, FRAME_S, FRAME_SPRIME, FRAME_TAGS, FrameTag, require_frame_tag
 from implicit_geometry_kernel.frames.facade import CoordinateFrameTransforms
 from implicit_geometry_kernel.frames.rotations import Screw, interpolate_frames, screw_between, so3_exp, so3_log
-from implicit_geometry_kernel.frames.frame_ids import FRAME_ID_BY_LETTER, LETTER_BY_FRAME_ID, TWISTED_PITCH_AXIS_BLADE_FRAME, ZERO_TWIST_CENTROID_AXIS_STATION_FRAME, ZERO_TWIST_PITCH_AXIS_STATION_FRAME
-from implicit_geometry_kernel.frames.geometry import PITCH_AXIS_DEFAULT, S_to_naca, blade_to_chord, chord_to_blade, naca_to_S, naca_to_twisted_pitch_axis_blade_frame, naca_to_zero_twist_pitch_axis_station_frame, rotate_B_to_S, rotate_S_to_B, rotate_S_to_B_swapped_order, rotate_twisted_pitch_axis_blade_frame_to_zero_twist_pitch_axis_station_frame, rotate_zero_twist_pitch_axis_station_frame_to_twisted_pitch_axis_blade_frame, rotate_zero_twist_pitch_axis_station_frame_to_twisted_pitch_axis_blade_frame_swapped_order, twisted_pitch_axis_blade_frame_to_naca, zero_twist_pitch_axis_station_frame_to_naca
+from implicit_geometry_kernel.frames.frame_ids import FRAME_ID_BY_LETTER, LETTER_BY_FRAME_ID
+from implicit_geometry_kernel.frames.geometry import PITCH_AXIS_DEFAULT, S_to_naca, blade_to_chord, chord_to_blade, naca_to_S, rotate_B_to_S, rotate_S_to_B, rotate_S_to_B_swapped_order
 from implicit_geometry_kernel.frames.tensors.inertia import structural_product_moment
 from implicit_geometry_kernel.frames.swapped import SWAPPED_TO_B_PSEUDO, SWAPPED_TO_B_VECTOR, SWAPPED_TO_B_WRENCH, transform_vectors_B_to_swapped, transform_vectors_swapped_to_B
 from implicit_geometry_kernel.frames.typed import FOREIGN_FRAMES, MAPPED_FRAMES, VOIGT_2D, VOIGT_3D, FrameAtlas, TypedTensors, TypedVectors, VoigtVectors, typed_field
-from implicit_geometry_kernel.frames.point_transforms import rotate_points_2d, transform_points_S_to_B, transform_points_B_to_S, transform_points_S_to_Sprime, transform_points_Sprime_to_S, transform_points_aerofoil_to_S, rR_from_zL_scalars
+from implicit_geometry_kernel.frames.point_transforms import r_over_R_from_z_over_L, rotate_points_2d, transform_points_S_to_B, transform_points_B_to_S, transform_points_S_to_Sprime, transform_points_Sprime_to_S, transform_points_aerofoil_to_S
 
 __all__ = [
     "FRAME_B",
@@ -50,25 +51,15 @@ __all__ = [
     "SWAPPED_TO_B_PSEUDO",
     "SWAPPED_TO_B_VECTOR",
     "SWAPPED_TO_B_WRENCH",
-    "TWISTED_PITCH_AXIS_BLADE_FRAME",
-    "ZERO_TWIST_CENTROID_AXIS_STATION_FRAME",
-    "ZERO_TWIST_PITCH_AXIS_STATION_FRAME",
     "CoordinateFrameTransforms",
     "S_to_naca",
     "blade_to_chord",
     "chord_to_blade",
     "naca_to_S",
-    "naca_to_twisted_pitch_axis_blade_frame",
-    "naca_to_zero_twist_pitch_axis_station_frame",
     "require_frame_tag",
     "rotate_B_to_S",
     "rotate_S_to_B",
     "rotate_S_to_B_swapped_order",
-    "rotate_twisted_pitch_axis_blade_frame_to_zero_twist_pitch_axis_station_frame",
-    "rotate_zero_twist_pitch_axis_station_frame_to_twisted_pitch_axis_blade_frame",
-    "rotate_zero_twist_pitch_axis_station_frame_to_twisted_pitch_axis_blade_frame_swapped_order",
-    "twisted_pitch_axis_blade_frame_to_naca",
-    "zero_twist_pitch_axis_station_frame_to_naca",
     "structural_product_moment",
     "rotate_points_2d",
     "transform_points_S_to_B",
@@ -76,7 +67,7 @@ __all__ = [
     "transform_points_S_to_Sprime",
     "transform_points_Sprime_to_S",
     "transform_points_aerofoil_to_S",
-    "rR_from_zL_scalars",
+    "r_over_R_from_z_over_L",
     "transform_vectors_B_to_swapped",
     "transform_vectors_swapped_to_B",
     "Screw",
@@ -86,3 +77,18 @@ __all__ = [
     "so3_log",
 ]
 
+__deprecated__ = {
+    # old public name: (where it lives now, what to use instead); warns until 0.9.16
+    "naca_to_twisted_pitch_axis_blade_frame": ("implicit_geometry_kernel.frames.geometry:naca_to_twisted_pitch_axis_blade_frame", "frames.chord_to_blade"),
+    "naca_to_zero_twist_pitch_axis_station_frame": ("implicit_geometry_kernel.frames.geometry:naca_to_zero_twist_pitch_axis_station_frame", "frames.naca_to_S"),
+    "rotate_twisted_pitch_axis_blade_frame_to_zero_twist_pitch_axis_station_frame": ("implicit_geometry_kernel.frames.geometry:rotate_twisted_pitch_axis_blade_frame_to_zero_twist_pitch_axis_station_frame", "frames.rotate_B_to_S"),
+    "rotate_zero_twist_pitch_axis_station_frame_to_twisted_pitch_axis_blade_frame": ("implicit_geometry_kernel.frames.geometry:rotate_zero_twist_pitch_axis_station_frame_to_twisted_pitch_axis_blade_frame", "frames.rotate_S_to_B"),
+    "rotate_zero_twist_pitch_axis_station_frame_to_twisted_pitch_axis_blade_frame_swapped_order": ("implicit_geometry_kernel.frames.geometry:rotate_zero_twist_pitch_axis_station_frame_to_twisted_pitch_axis_blade_frame_swapped_order", "frames.rotate_S_to_B_swapped_order"),
+    "twisted_pitch_axis_blade_frame_to_naca": ("implicit_geometry_kernel.frames.geometry:twisted_pitch_axis_blade_frame_to_naca", "frames.blade_to_chord"),
+    "zero_twist_pitch_axis_station_frame_to_naca": ("implicit_geometry_kernel.frames.geometry:zero_twist_pitch_axis_station_frame_to_naca", "frames.S_to_naca"),
+    "ZERO_TWIST_PITCH_AXIS_STATION_FRAME": ("implicit_geometry_kernel.frames.frame_ids:ZERO_TWIST_PITCH_AXIS_STATION_FRAME", "frames.FRAME_ID_BY_LETTER[frames.FRAME_S]"),
+    "ZERO_TWIST_CENTROID_AXIS_STATION_FRAME": ("implicit_geometry_kernel.frames.frame_ids:ZERO_TWIST_CENTROID_AXIS_STATION_FRAME", "frames.FRAME_ID_BY_LETTER[frames.FRAME_SPRIME]"),
+    "TWISTED_PITCH_AXIS_BLADE_FRAME": ("implicit_geometry_kernel.frames.frame_ids:TWISTED_PITCH_AXIS_BLADE_FRAME", "frames.FRAME_ID_BY_LETTER[frames.FRAME_B]"),
+    "rR_from_zL_scalars": ("implicit_geometry_kernel.frames.point_transforms:rR_from_zL_scalars", "frames.r_over_R_from_z_over_L"),
+}
+__getattr__ = deprecated_exports(__name__, __deprecated__, removed_in="0.9.16")

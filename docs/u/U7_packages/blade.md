@@ -172,6 +172,9 @@ PA or LE is in force. Standing loft rules: [bug_log.md](../../d/D7_bug_log/blade
 
 ## Products
 
+The blade as one field between stations, and the sections consumers read from it,
+are in [blade field and probe](blade_field.md).
+
 `section_at` yields `SectionCut` (solids on `walls`, interiors on `cells`,
 loftable graph on `shell_graph()`). Caps remain solids; conformal strips are
 skin-mid plus web branches. Write helpers: `write_oml`; `mesh.write_mid_surfaces` writes the shell mesh.

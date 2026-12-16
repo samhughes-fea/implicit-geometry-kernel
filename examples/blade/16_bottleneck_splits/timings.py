@@ -78,7 +78,7 @@ def _print_shell(label: str, wall: float, figure_s: float) -> None:
 
 
 def _quadtree() -> None:
-    os.environ["SECTION_GEOMETRY_PROFILE"] = "1"
+    os.environ["IGK_PROFILE"] = "1"
     from implicit_geometry_kernel.catalogue import resolve_system_type
     from implicit_geometry_kernel.profiling import reset_stats
     from implicit_geometry_kernel.sdf.shapes.airfoil import AirfoilSDF

@@ -658,12 +658,14 @@ def _blade_from_windio(source: Mapping[str, Any], *, concept=None,
 
 
 def layer_extents_from_windio(source: str | Path | Mapping[str, Any], geo, *, zs=None,
-                              arc_convention: str = "auto"):
-    """The file's skin and cap layers placed on ``geo`` as layer extents, and the layers skipped.
+                              arc_convention: str = "auto", outer_first: bool = True):
+    """The file's skin, cap and web layers placed on ``geo`` as layer extents, and the layers skipped.
 
-    See ``implicit_geometry_kernel.blade.windio_layers.windio_layer_extents``;
-    ``geo`` is usually ``blade_from_windio(source)``. ``arc_convention`` as
-    :func:`blade_from_windio`.
+    ``source`` is a path or an already-read windIO document; ``geo`` is usually
+    ``blade_from_windio(source)``. ``arc_convention`` as :func:`blade_from_windio`.
+    ``outer_first`` lists each stack from the outer mould line inward. The
+    extents are those of ``implicit_geometry_kernel.blade.windio_layers.windio_layer_extents``
+    with the document's own ``z_of_s``.
     """
     from implicit_geometry_kernel.blade.windio_layers import windio_layer_extents
 
@@ -671,7 +673,7 @@ def layer_extents_from_windio(source: str | Path | Mapping[str, Any], geo, *, zs
     shape = read_windio_outer_shape(doc)
     structure = _blade(doc).get("structure") or {}
     conv = _resolve_convention(arc_convention, structure, shape, None)
-    return windio_layer_extents(structure, geo, shape.z_of_s, zs=zs, arc_convention=conv)
+    return windio_layer_extents(structure, geo, shape.z_of_s, zs=zs, outer_first=outer_first, arc_convention=conv)
 
 
 __all__ = [

@@ -48,7 +48,7 @@ predicates), not exact arithmetic everywhere:
    cites the equation. Objectivity is tested: scalar invariants do not change under
    a rigid motion or a reparametrisation, and typed tensors transform by their
    frame rules. The surface tensors meet the Gauss and Codazzi–Mainardi equations
-   to the patch's stated order.
+   to the patch's stated order (see the RB8 note below).
 
 **Why.** The kernel is meant to be research grade: a result must either be right
 or say how wrong it can be. Floating-point predicates can return the wrong sign
@@ -75,3 +75,12 @@ not meaningful.
 - Golden numbers should not move: robust predicates change only decisions that were
   degenerate, and gradients change only solver steps. A golden number that moves is
   a degenerate case and goes in the bug log.
+
+**Note, 16 Dec 2026 (RB8).** Built from one set of analytic derivatives of
+`x(t, z)`, as `PartitionPatch` and `surface_tensors` are, the pointwise Gauss and
+Codazzi–Mainardi equations hold identically: the mixed third derivatives cancel
+(Brioschi's numerator reduces to `x_tt.x_zz - x_tz.x_tz`), so a pointwise residual
+cannot fail and is not added. The integral check `PartitionPatch.gauss_bonnet`,
+which has boundary terms, stays the consistency test of the patch derivatives. A
+pointwise residual becomes meaningful only for forms held as separate data (for
+example interpolated node fields), and is added if such a consumer appears.

@@ -5,7 +5,7 @@
 
 The blade's conforming shell mesh, with its checks, fills and writers.
 
-44 modules, 12,502 lines, 199 public names. ↑ [Module map](../D11_module_map.md)
+44 modules, 12,589 lines, 201 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.mesh`
 
@@ -414,11 +414,13 @@ The kernel's partition-conformal solid mesh (decision 0049, BG-106). Package, 10
 
 ## `implicit_geometry_kernel.mesh.solid.section`
 
-The section-plane solid mesh of a cut or jet (decision 0049, BG-106). Module, 1,392 lines, [source](../../../src/implicit_geometry_kernel/mesh/solid/section.py).
+The section-plane solid mesh of a cut or jet (decision 0049, BG-106). Module, 1,479 lines, [source](../../../src/implicit_geometry_kernel/mesh/solid/section.py).
 
 | Name | Kind | Summary |
 |---|---|---|
 | `SectionSolidMesh` | class | A conforming 2D mesh of one section's solid material (decision 0049). |
+| `SectionSolidMesh.provenance_record` | method | The `Provenance` of this mesh (decision 0047). |
+| `SectionSolidMesh.provenance` | method | `provenance_record` as a plain dict, its details merged in. |
 | `SectionSolidMesh.n_nodes` | property | Number of nodes. |
 | `SectionSolidMesh.n_elements` | property | Number of elements. |
 | `SectionSolidMesh.element_areas` | method | `(E,)` each element's area in m², by Gauss quadrature on its isoparametric map. |

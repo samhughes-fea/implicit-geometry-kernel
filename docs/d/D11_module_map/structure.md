@@ -5,7 +5,7 @@
 
 Members of a thin-walled structure and how they combine (geometry only).
 
-7 modules, 1,562 lines, 76 public names. ↑ [Module map](../D11_module_map.md)
+7 modules, 1,808 lines, 76 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.structure`
 
@@ -62,7 +62,7 @@ What a structure is made of: four kinds of contribution. Module, 131 lines, [sou
 
 ## `implicit_geometry_kernel.structure.laws`
 
-Span laws: a scalar as a vectorised function of the spanwise coordinate `z`. Module, 575 lines, [source](../../../src/implicit_geometry_kernel/structure/laws.py).
+Span laws: a scalar as a vectorised function of the spanwise coordinate `z`. Module, 680 lines, [source](../../../src/implicit_geometry_kernel/structure/laws.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -94,7 +94,7 @@ Span laws: a scalar as a vectorised function of the spanwise coordinate `z`. Mod
 
 ## `implicit_geometry_kernel.structure.layer_extent`
 
-Layer extents: named layers that stack on a band of one partition (decision 0028 amending 0016). Module, 188 lines, [source](../../../src/implicit_geometry_kernel/structure/layer_extent.py).
+Layer extents: named layers that stack on a band of one partition (decision 0028 amending 0016). Module, 247 lines, [source](../../../src/implicit_geometry_kernel/structure/layer_extent.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -113,7 +113,7 @@ Layer extents: named layers that stack on a band of one partition (decision 0028
 
 ## `implicit_geometry_kernel.structure.subpartition`
 
-Authored sub-partitions: bands of a partition that step properties (decision 0016). Module, 288 lines, [source](../../../src/implicit_geometry_kernel/structure/subpartition.py).
+Authored sub-partitions: bands of a partition that step properties (decision 0016). Module, 370 lines, [source](../../../src/implicit_geometry_kernel/structure/subpartition.py).
 
 | Name | Kind | Summary |
 |---|---|---|

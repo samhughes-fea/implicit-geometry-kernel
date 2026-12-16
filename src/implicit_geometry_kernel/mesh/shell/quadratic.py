@@ -41,6 +41,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
+from implicit_geometry_kernel.blade.loft.parallel_cuts import shell_graph_at
 from implicit_geometry_kernel.mesh.quality.shape import (
     _QUAD8_D,
     _TRI6_D,
@@ -59,6 +60,17 @@ class FoldedElementsWarning(UserWarning):
     Carries ``elements`` (their indices), ``bays`` and ``min_scaled_jacobian``, the
     signed margin: the smallest scaled Jacobian of any curved element (at or below
     0 where one folds). ``strict=True`` refuses such a mesh instead.
+
+    Parameters
+    ----------
+    message : str
+        Warning text.
+    elements : tuple of int
+        Indices of the folded curved elements.
+    bays : tuple of int
+        Station bays that hold them.
+    min_scaled_jacobian : float
+        Smallest scaled Jacobian of any curved element.
     """
 
     def __init__(self, message: str, *, elements: tuple[int, ...], bays: tuple[int, ...],
@@ -188,11 +200,23 @@ class QuadraticShellMesh:
         return self.linear.geometry_digest
 
     def edge_use(self) -> dict[tuple[int, int], int]:
-        """How many elements use each corner edge (as :meth:`ShellMesh.edge_use`)."""
+        """How many elements use each corner edge (as :meth:`ShellMesh.edge_use`).
+
+        Returns
+        -------
+        dict
+            Corner edge ``(i, j)``, ``i < j``, to its element count.
+        """
         return self.linear.edge_use()
 
     def digest(self) -> str:
-        """SHA-256 of the linear mesh's :meth:`~ShellMesh.digest` and the mid-side nodes."""
+        """SHA-256 of the linear mesh's :meth:`~ShellMesh.digest` and the mid-side nodes.
+
+        Returns
+        -------
+        str
+            Hex digest.
+        """
         import hashlib
 
         h = hashlib.sha256(self.linear.digest().encode("ascii"))
@@ -213,7 +237,13 @@ class QuadraticShellMesh:
         )
 
     def provenance(self) -> dict:
-        """The linear mesh's :meth:`~ShellMesh.provenance` with ``order = 2`` and this mesh's counts and digest."""
+        """The linear mesh's :meth:`~ShellMesh.provenance` with ``order = 2`` and this mesh's counts and digest.
+
+        Returns
+        -------
+        dict
+            JSON-ready record.
+        """
         out = self.provenance_record().to_dict()
         out.update(out["details"])
         return out
@@ -275,7 +305,7 @@ class _Cuts:
         key = round(float(z), 12)
         g = self._graphs.get(key)
         if g is None:
-            g = self.geo.section_at(float(z)).shell_graph()
+            g = shell_graph_at(self.geo, float(z))
             self._graphs[key] = g
         return g
 

@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from .palette import REGION_FALLBACK, region_color
+from .palette import REGION_FALLBACK, region_colour
 
 _DEFAULT_COLOR = REGION_FALLBACK
 _DEFAULT_CORE_ALPHA = 0.22
@@ -39,7 +39,7 @@ def apply_structural_section_axes(
          before labeling axes as ``Y_B`` / ``X_B``.
 
        Do **not** overlay raw NACA polylines on a B-labeled plot without
-       ``coordinate_frames.naca_to_twisted_pitch_axis_blade_frame``.
+       ``coordinate_frames.chord_to_blade``.
 
     See ``geometry_utilities/coordinate_frames/README.md`` (source of truth).
 
@@ -75,7 +75,7 @@ def rotated_naca_grid_to_section_plot_axes(
     """
     from implicit_geometry_kernel.frames import (
         PITCH_AXIS_DEFAULT,
-        naca_to_twisted_pitch_axis_blade_frame,
+        chord_to_blade,
     )
 
     X = np.asarray(X_naca, dtype=float)
@@ -95,7 +95,7 @@ def rotated_naca_grid_to_section_plot_axes(
         # Inverse of MultiCellSection's rotate_field about the LE: R(-twist).
         ct, st = float(np.cos(t)), float(np.sin(t))
         naca = np.column_stack([ct * qx + st * qy, -st * qx + ct * qy])
-    pts_b = naca_to_twisted_pitch_axis_blade_frame(naca, t, c_m, f_pivot)
+    pts_b = chord_to_blade(naca, t, c_m, f_pivot)
     y_b = pts_b[:, 1].reshape(X.shape)
     x_b = pts_b[:, 0].reshape(X.shape)
     return y_b, x_b
@@ -110,15 +110,15 @@ def section_query_from_blade(
     """Map canonical B ``(X_B, Y_B)`` → MultiCellSection SDF query coords.
 
     Twisted solids live in rotated-NACA (LE-pivot) space, not full
-    ``naca_to_twisted_pitch_axis_blade_frame`` B. Convert B → NACA via
-    ``twisted_pitch_axis_blade_frame_to_naca``, then apply ``R(+twist)`` about
+    ``chord_to_blade`` B. Convert B → NACA via
+    ``blade_to_chord``, then apply ``R(+twist)`` about
     the LE when twisted.
     """
     from implicit_geometry_kernel.frames import (
-        twisted_pitch_axis_blade_frame_to_naca,
+        blade_to_chord,
     )
 
-    naca = twisted_pitch_axis_blade_frame_to_naca(
+    naca = blade_to_chord(
         pts_b, float(twist_rad), float(chord_m)
     )
     t = float(twist_rad)
@@ -149,7 +149,7 @@ def blade_plot_sampling_grid(
         rotated-NACA query coordinates for ``section[label](QX, QY)``.
     """
     from implicit_geometry_kernel.frames import (
-        naca_to_twisted_pitch_axis_blade_frame,
+        chord_to_blade,
     )
 
     c_m = float(chord_m) if chord_m is not None else float(
@@ -158,7 +158,7 @@ def blade_plot_sampling_grid(
     if not np.isfinite(c_m) or c_m <= 0.0:
         raise ValueError("blade_plot_sampling_grid requires a positive chord")
     verts = np.asarray(airfoil.vertices, dtype=float)
-    verts_b = naca_to_twisted_pitch_axis_blade_frame(verts, float(twist_rad), c_m)
+    verts_b = chord_to_blade(verts, float(twist_rad), c_m)
     span = float(max(np.ptp(verts_b[:, 0]), np.ptp(verts_b[:, 1]), 1e-9))
     pad = float(pad_frac) * span
     xb = np.linspace(float(verts_b[:, 0].min()) - pad, float(verts_b[:, 0].max()) + pad, int(ny))
@@ -218,6 +218,6 @@ def _naca_xy_to_plot_hv(
 
 def _component_color(label):
     """Resolve a component label to the shared deck palette."""
-    return region_color(str(getattr(label, "value", label)))
+    return region_colour(str(getattr(label, "value", label)))
 
 

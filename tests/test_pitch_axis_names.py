@@ -9,8 +9,8 @@ import pytest
 
 from implicit_geometry_kernel import frames
 from implicit_geometry_kernel.blade.loft.section_callable import SectionSample
-from implicit_geometry_kernel.frames import (
-    PITCH_AXIS_DEFAULT,
+from implicit_geometry_kernel.frames import PITCH_AXIS_DEFAULT
+from implicit_geometry_kernel.frames.geometry import (
     naca_to_twisted_pitch_axis_blade_frame,
     naca_to_zero_twist_pitch_axis_station_frame,
     twisted_pitch_axis_blade_frame_to_naca,

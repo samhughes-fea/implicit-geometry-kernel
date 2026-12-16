@@ -186,6 +186,70 @@ raises a `ValueError`. Code that read `doc["outer_shape_bem"]` reads
 example 08's `load_windio` with its twist mirrored (BG-071); build it with
 `BladeGeometry.from_windio` instead.
 
+## 0.9.14 to 0.9.15: helpers leaving the public API, gone in 0.9.16
+
+The shrink of the public API review (plan AF4): names in the internal tier of
+`tiers.toml` left `__all__`. Each still imports in 0.9.15 with a
+`DeprecationWarning` and leaves the public API in 0.9.16; the module it lives
+in is internal and can change in any release.
+
+| Left the public API | Use instead |
+|---|---|
+| `implicit_geometry_kernel.FeatureTable` | `sdf.FeatureTable` |
+| `implicit_geometry_kernel.FieldSample` | `sdf.FieldSample` |
+| `implicit_geometry_kernel.GeometrySolver` | `sdf.GeometrySolver` |
+| `implicit_geometry_kernel.LoftedPolygonSDF` | `sdf.LoftedPolygonSDF` |
+| `implicit_geometry_kernel.NO_FEATURE` | `sdf.NO_FEATURE` |
+| `implicit_geometry_kernel.PriorityUnionNode` | `sdf.PriorityUnionNode` |
+| `implicit_geometry_kernel.TagNode` | `sdf.TagNode` |
+| `implicit_geometry_kernel.wall_meta_from_cut` | `blade.wall_meta_from_cut` |
+| `blade.cap_chord_windows_from_windio_structure` | `BladeGeometry.from_windio` |
+| `blade.cap_window_table_from_windio_structure` | `BladeGeometry.from_windio` |
+| `blade.nd_arc_to_chord_frac` | `BladeGeometry.from_windio` |
+| `blade.place_station_keys` | nothing public (an internal helper) |
+| `blade.refine_section_samples` | nothing public (an internal helper) |
+| `blade.rib_cell_polygons_from_samples` | nothing public (an internal helper) |
+| `blade.sample_region_polylines` | nothing public (an internal helper) |
+| `blade.shared_loft_names` | nothing public (an internal helper) |
+| `blade.web_position_table_from_windio_structure` | `BladeGeometry.from_windio` |
+| `blade.web_positions_fn_from_windio_structure` | `BladeGeometry.from_windio` |
+| `blade.web_positions_from_windio_structure` | `BladeGeometry.from_windio` |
+| `blade.web_span_windows_from_windio_structure` | `BladeGeometry.from_windio` |
+| `integration.build_root_quadtree` | `QuadtreeSpec with section_properties_S` |
+| `integration.build_square_root_forest` | `QuadtreeSpec with section_properties_S` |
+| `integration.contour_from_quadtree_marching_squares` | `QuadtreeSpec with section_properties_S` |
+| `integration.summarize_quadtree` | `QuadtreeSpec with section_properties_S` |
+| `mesh.mesh_failures` | `write_mesh_tables` |
+| `mesh.off_root_open_edges` | `write_mesh_tables` |
+| `mesh.trailing_face_failures` | `write_mesh_tables` |
+| `mesh.transition_band_failures` | `write_mesh_tables` |
+| `plotting.LOOP_STYLES` | `plot_section_with_cell_wall_loops` |
+| `plotting.draw_cell_wall_loops_dashed` | `plot_section_with_cell_wall_loops` |
+| `plotting.draw_cell_wall_loops_filled` | `plot_section_with_cell_wall_loops` |
+| `plotting.draw_component_midlines` | `plot_section_with_cell_wall_loops` |
+| `sdf.compile_expr` | `Expr with union_expr` |
+| `sdf.flapwise_aligned_web_angle` | nothing public (an internal helper) |
+| `sdf.intersect_expr` | `Expr with union_expr` |
+
+## 0.9.14 to 0.9.15: renamed public names, old names gone in 0.9.16
+
+The renames of the public API review (plan AF3). Each old name still works in
+0.9.15 with a `DeprecationWarning` and leaves the public API in 0.9.16.
+
+| Old | Use instead |
+|---|---|
+| `frames.naca_to_zero_twist_pitch_axis_station_frame`, `frames.zero_twist_pitch_axis_station_frame_to_naca` | `frames.naca_to_S`, `frames.S_to_naca` |
+| `frames.rotate_zero_twist_pitch_axis_station_frame_to_twisted_pitch_axis_blade_frame` (and `..._swapped_order`), `frames.rotate_twisted_pitch_axis_blade_frame_to_zero_twist_pitch_axis_station_frame` | `frames.rotate_S_to_B` (`rotate_S_to_B_swapped_order`), `frames.rotate_B_to_S` |
+| `frames.naca_to_twisted_pitch_axis_blade_frame`, `frames.twisted_pitch_axis_blade_frame_to_naca` | `frames.chord_to_blade`, `frames.blade_to_chord` |
+| `frames.ZERO_TWIST_PITCH_AXIS_STATION_FRAME`, `ZERO_TWIST_CENTROID_AXIS_STATION_FRAME`, `TWISTED_PITCH_AXIS_BLADE_FRAME` | `frames.FRAME_ID_BY_LETTER[frames.FRAME_S]`, `[frames.FRAME_SPRIME]`, `[frames.FRAME_B]` |
+| `frames.rR_from_zL_scalars` | `frames.r_over_R_from_z_over_L` |
+| `integration.QuadTreeSpec` | `integration.QuadtreeSpec` |
+| `mesh.probe` | `mesh.probe_mesh` (`blade.probe` is the blade field's probe) |
+| `blade.KINDS` | `blade.CURVATURE_KINDS` |
+| `blade.FOOT_KINDS` | `blade.FOOT_BAND_KINDS` |
+| environment variables `SECTION_GEOMETRY_PROFILE`, `_PROPS_BACKEND`, `_QT_DEPTH`, `_QT_MAX_CELLS`, `_QT_BAND_SCALE`, `_REDISTANCE` | `IGK_PROFILE`, `IGK_PROPS_BACKEND`, `IGK_QT_DEPTH`, `IGK_QT_MAX_CELLS`, `IGK_QT_BAND_SCALE`, `IGK_REDISTANCE` |
+| `blade.windio_layer_extents(structure, geo, z_of_s, ...)` | `blade.layer_extents_from_windio(document, geo, arc_convention=..., outer_first=...)` |
+
 ## 0.9.12 to 0.9.13: builder section paths, gone in 0.9.14
 
 In 0.9.14 the two names below are gone (an `ImportError` or `AttributeError`, plan

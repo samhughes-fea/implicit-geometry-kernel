@@ -77,5 +77,5 @@ def test_green_is_as_close_as_hybrid_to_a_dense_reference(layout, twist):
 
 def test_green_backend_selected_by_environment(monkeypatch):
     for alias in ("green", "boundary", "green_theorem"):
-        monkeypatch.setenv("SECTION_GEOMETRY_PROPS_BACKEND", alias)
+        monkeypatch.setenv("IGK_PROPS_BACKEND", alias)
         assert props_backend_from_env() == "green"

@@ -100,3 +100,72 @@ def test_point_in_ring_uses_exact_signs():
     for x in (np.nextafter(x_on, 0.0), np.nextafter(x_on, 2.0)):
         inside = _reference((0.0, 0.0), (3.0, 1.0), (x, y)) > 0
         assert _point_in_ring(x, y, tri) == inside
+
+
+# --- compiled predicates (plan RB2) ---------------------------------------------------
+
+from implicit_geometry_kernel.geos.predicates import incircle, orient2d  # noqa: E402
+from implicit_geometry_kernel.mesh.fill.delaunay import _bowyer_watson_numba  # noqa: E402
+
+
+def _incircle_reference(a, b, c, p) -> int:
+    ax, ay = Fraction(a[0]) - Fraction(p[0]), Fraction(a[1]) - Fraction(p[1])
+    bx, by = Fraction(b[0]) - Fraction(p[0]), Fraction(b[1]) - Fraction(p[1])
+    cx, cy = Fraction(c[0]) - Fraction(p[0]), Fraction(c[1]) - Fraction(p[1])
+    det = (
+        (ax * ax + ay * ay) * (bx * cy - cx * by)
+        + (bx * bx + by * by) * (cx * ay - ax * cy)
+        + (cx * cx + cy * cy) * (ax * by - bx * ay)
+    )
+    return (det > 0) - (det < 0)
+
+
+def test_compiled_orientation_matches_the_python_one():
+    a, b = (12.0, 12.0), (24.0, 24.0)
+    for i in range(32):
+        for j in range(32):
+            c = (0.5 + i * 2.0**-53, 0.5 + j * 2.0**-53)
+            assert orient2d(*a, *b, *c) == _reference(a, b, c)
+    rng = random.Random(7)
+    for _ in range(5000):
+        pts = [(rng.uniform(-1, 1), rng.choice([rng.uniform(-1, 1), 0.0, 0.5])) for _ in range(3)]
+        assert orient2d(*pts[0], *pts[1], *pts[2]) == _reference(*pts)
+
+
+def test_incircle_is_exact_near_cocircular():
+    rng = random.Random(8)
+    wrong_naive = 0
+    for _ in range(5000):
+        t = [rng.uniform(0.0, 2.0 * math.pi) for _ in range(4)]
+        pts = [(math.cos(x), math.sin(x)) for x in t]
+        p = (pts[3][0] + rng.choice([-1, 0, 1]) * 2.0**-52, pts[3][1])
+        ref = _incircle_reference(pts[0], pts[1], pts[2], p)
+        assert incircle(*pts[0], *pts[1], *pts[2], *p) == ref
+    for _ in range(2000):  # squares: exactly cocircular
+        s, x0, y0 = rng.uniform(0.1, 3.0), rng.uniform(-5, 5), rng.uniform(-5, 5)
+        sq = [(x0, y0), (x0 + s, y0), (x0 + s, y0 + s), (x0, y0 + s)]
+        ref = _incircle_reference(*sq)
+        assert incircle(*sq[0], *sq[1], *sq[2], *sq[3]) == ref
+        adx, ady = sq[0][0] - sq[3][0], sq[0][1] - sq[3][1]
+        bdx, bdy = sq[1][0] - sq[3][0], sq[1][1] - sq[3][1]
+        cdx, cdy = sq[2][0] - sq[3][0], sq[2][1] - sq[3][1]
+        naive = ((adx * adx + ady * ady) * (bdx * cdy - cdx * bdy) + (bdx * bdx + bdy * bdy)
+                 * (cdx * ady - adx * cdy) + (cdx * cdx + cdy * cdy) * (adx * bdy - bdx * ady))
+        wrong_naive += ((naive > 0) - (naive < 0)) != ref
+    assert wrong_naive > 0
+
+
+def test_bowyer_watson_on_a_cocircular_lattice_is_delaunay_and_tiles():
+    xs, ys = np.meshgrid(np.linspace(0.1, 0.9, 9), np.linspace(0.3, 1.1, 9))
+    pts = np.column_stack([xs.ravel(), ys.ravel()])
+    tris = _bowyer_watson_numba(pts)
+    area = 0.0
+    for a, b, c in tris:
+        assert orient2d(*pts[a], *pts[b], *pts[c]) > 0
+        area += 0.5 * float((pts[b, 0] - pts[a, 0]) * (pts[c, 1] - pts[a, 1])
+                            - (pts[b, 1] - pts[a, 1]) * (pts[c, 0] - pts[a, 0]))
+    assert area == pytest.approx(0.8 * 0.8, rel=1e-12)  # the convex hull, no gap or overlap
+    for a, b, c in tris:  # empty circumcircles: no point strictly inside any triangle's circle
+        for q in range(len(pts)):
+            if q not in (a, b, c):
+                assert incircle(*pts[a], *pts[b], *pts[c], *pts[q]) <= 0

@@ -15,6 +15,7 @@ laminate to them is the ply book's (the maintainer's boundary supplement).
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from typing import Any
 
@@ -24,10 +25,6 @@ from implicit_geometry_kernel.geos.geom import LineString, MultiPolygon, Polygon
 from implicit_geometry_kernel.section.boundary import OPS, ensure_polygon, unary_union
 from implicit_geometry_kernel.section.boundary.labels import is_residual_label
 from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES
-
-#: GEOS end-cap style of a band: flat, square to the run at each end.
-_FLAT = 2
-
 
 @dataclass(frozen=True)
 class SolidRegion:
@@ -45,12 +42,17 @@ class SolidRegion:
         The partition's layer keys, as on the shell graph.
     polygon:
         The region, a polygon or multipolygon in blade ``(x, y)``.
+    partials:
+        The layers present over part of the region only (a spar cap between its end
+        faces), as ``(layer key, polygon)``: the layer's material inside the region.
+        Its end faces are where the solid mesh ends the layer (decision 0050 rule 2).
     """
 
     name: str
     kind: str
     layers: tuple[str, ...]
     polygon: Any
+    partials: tuple[tuple[str, Any], ...] = ()
 
     @property
     def area(self) -> float:
@@ -90,42 +92,198 @@ def _to_blade(cut: Any, geom: Any) -> Any:
     return ensure_polygon(polys[0] if len(polys) == 1 else MultiPolygon(polys), allow_empty=True)
 
 
-def _despike_ring(coords: Any, tol: float) -> list[tuple[float, float]]:
+def _despike_ring(coords: Any, tol: float) -> list[tuple[float, float]] | None:
     """A closed ring without repeated vertices or zero-width spikes (BG-104).
 
     GEOS overlays can return a ring that runs out to a vertex and straight back
     (``p, q, p``): no area, valid to GEOS, but another kernel (OpenCascade) reads
     the antenna as an edge and integrates the face wrongly. Drop a vertex equal to
-    the one before it, and a vertex whose two neighbours coincide, until none is left.
+    the one before it, and a vertex where the ring turns straight back (its two
+    neighbours coincide, or both lie on one line through it, on the same side), until
+    none is left. A ring that this collapses below three vertices has no area (a
+    sliver hole ``p, q, p'`` from the overlay) and comes back as ``None`` for the
+    caller to drop: kept next to a cleaned outer ring, it can touch that ring and make
+    the polygon invalid (BG-108).
     """
     pts = [np.asarray(c, float)[:2] for c in coords]
     if len(pts) > 1 and np.linalg.norm(pts[0] - pts[-1]) <= tol:
         pts = pts[:-1]
     changed = True
-    while changed and len(pts) > 3:
+    while changed and len(pts) >= 3:
         changed = False
         n = len(pts)
         for k in range(n):
-            if np.linalg.norm(pts[k] - pts[k - 1]) <= tol or np.linalg.norm(pts[k - 1] - pts[(k + 1) % n]) <= tol:
+            u, v = pts[k] - pts[k - 1], pts[(k + 1) % n] - pts[k]
+            # a spike: the ring runs out to the vertex and back along the same line, with
+            # legs of any length (the far leg overlaps the near one, so the ring crosses itself)
+            back = float(u @ v) < 0.0 and abs(float(u[0] * v[1] - u[1] * v[0])) <= tol * float(
+                max(np.linalg.norm(u), np.linalg.norm(v)))
+            if np.linalg.norm(u) <= tol or np.linalg.norm(pts[k - 1] - pts[(k + 1) % n]) <= tol or back:
                 del pts[k]
                 changed = True
                 break
+    if len(pts) < 3:
+        return None
     out = [(float(x), float(y)) for x, y in pts]
     return out + out[:1]
 
 
 def _despike(geom: Any, tol: float = DEFAULT_TOLERANCES.coincident) -> Any:
-    """``geom`` with every ring through :func:`_despike_ring`; area unchanged."""
+    """``geom`` with every ring through :func:`_despike_ring`, collapsed rings dropped; area unchanged."""
     parts = _parts(geom)
     if not parts:
         return geom
-    polys = [Polygon(_despike_ring(p.exterior.coords, tol), [_despike_ring(h.coords, tol) for h in p.interiors])
-             for p in parts]
+    polys = []
+    for p in parts:
+        shell = _despike_ring(p.exterior.coords, tol)
+        if shell is None:
+            continue
+        holes = [h for h in (_despike_ring(r.coords, tol) for r in p.interiors) if h is not None]
+        polys.append(Polygon(shell, holes))
+    if not polys:
+        return geom
     return polys[0] if len(polys) == 1 else MultiPolygon(polys)
 
 
 def _area(geom: Any) -> float:
     return float(getattr(geom, "area", 0.0) or 0.0) if geom is not None else 0.0
+
+
+def _end_columns(graph: Any, reach: float) -> dict[str, list[Any]]:
+    """Per loop run, the boxes beyond the column through each of its ends.
+
+    Each box lies on the far side of the column, within twice ``reach`` of the run end,
+    so it cuts only the band's material at that corner (a whole half-plane would also
+    cut a far part of a curved run that comes back across the column's line).
+
+    The loop runs follow ``ShellGraph.arc_intervals`` (decision 0037), so each run starts
+    where the one before it ends. The column there is the mitre of the two runs' outward
+    normals; where the two normals are opposite (a pinched trailing edge) it is the
+    bisector of the two tangents; where a trailing-edge bond starts at the joint, each run
+    ends on its own normal and the bond takes the material between.
+    """
+    runs = [r for r in graph.loop if len(r.points) >= 2]
+    if len(runs) < 2:
+        return {}
+    iv = graph.arc_intervals()
+    runs.sort(key=lambda r: iv[r.name][0])
+    pts = [np.asarray(r.points, float)[:, :2] for r in runs]
+    ring = np.vstack([p[:-1] for p in pts])
+    ccw = float(np.sum(ring[:, 0] * np.roll(ring[:, 1], -1) - np.roll(ring[:, 0], -1) * ring[:, 1])) > 0.0
+    bond_ends = [np.asarray(b.points, float)[[0, -1], :2] for b in graph.branches
+                 if b.kind == "trailing_edge_bond" and len(b.points) >= 2]
+    size = 2.0 * reach
+
+    def unit(v: np.ndarray) -> np.ndarray:
+        return v / float(np.linalg.norm(v))
+
+    def outward(t: np.ndarray) -> np.ndarray:
+        right = np.array([t[1], -t[0]])
+        return right if ccw else -right
+
+    def beyond(P: np.ndarray, b: np.ndarray, into: np.ndarray) -> Any:
+        # the box on the side of the line through P along b away from P + into
+        u = unit(b)
+        w = np.array([-u[1], u[0]])
+        if float(w @ into) > 0.0:
+            w = -w
+        q = [P - size * u, P + size * u, P + size * u + size * w, P - size * u + size * w]
+        return Polygon([(float(x), float(y)) for x, y in q])
+
+    out: dict[str, list[Any]] = {r.name: [] for r in runs}
+    n = len(runs)
+    for k in range(n):
+        prev, cur = pts[k - 1], pts[k]
+        P = cur[0]
+        t_prev, t_cur = unit(prev[-1] - prev[-2]), unit(cur[1] - cur[0])
+        n_prev, n_cur = outward(t_prev), outward(t_cur)
+        at_bond = any(min(float(np.linalg.norm(e - P)) for e in ends) <= DEFAULT_TOLERANCES.coincident_at(float(np.ptp(ring, axis=0).max()))
+                      for ends in bond_ends)
+        if at_bond:
+            out[runs[k - 1].name].append(beyond(P, n_prev, -t_prev))
+            out[runs[k].name].append(beyond(P, n_cur, t_cur))
+            continue
+        b = n_prev + n_cur
+        if float(np.linalg.norm(b)) <= DEFAULT_TOLERANCES.solve:
+            b = t_prev - t_cur
+        out[runs[k - 1].name].append(beyond(P, b, -t_prev))
+        out[runs[k].name].append(beyond(P, b, t_cur))
+    return out
+
+
+def _oml(run: Any, ccw: bool) -> tuple[np.ndarray, np.ndarray]:
+    """The run's outer mould line (its mid-line moved out by half its gauge) and inward unit normals."""
+    P = np.asarray(run.points, float)[:, :2]
+    T = np.gradient(P, axis=0)
+    T /= np.maximum(np.linalg.norm(T, axis=1, keepdims=True), float(np.finfo(float).tiny))
+    out = np.column_stack([T[:, 1], -T[:, 0]]) * (1.0 if ccw else -1.0)
+    return P + 0.5 * float(run.thickness) * out, -out
+
+
+def _medial_side(a: Any, b: Any, ccw: bool, reach: float, near: Any) -> Any:
+    """The polygon between run ``a``'s outer mould line and its medial axis with run ``b``'s.
+
+    Each sample of ``a``'s outer mould line near ``near`` goes in along its normal to the
+    point as far from ``b``'s outer mould line as from the sample (bisection, the solid
+    mesher's trailing-edge pairing); the polygon is those samples and their medial points.
+    Material in it is nearer ``a``'s surface than ``b``'s (decision 0050 rule 2).
+    """
+    oa, na = _oml(a, ccw)
+    ob, _ = _oml(b, ccw)
+    V = np.vstack([np.asarray(r, float)[:, :2] for part in _parts(near)
+                   for r in (part.exterior.coords, *(h.coords for h in part.interiors))])
+    keep = np.linalg.norm(oa[:, None, :] - V[None], axis=2).min(axis=1) <= 2.0 * reach
+    if keep.sum() < 2:
+        return Polygon()
+    idx = np.flatnonzero(keep)
+    lo, hi = max(int(idx[0]) - 1, 0), min(int(idx[-1]) + 2, len(oa))
+    seg = oa[lo:hi]
+    # densify to a spacing of a tenth of the reach, so the medial curve is resolved
+    fine: list[np.ndarray] = [seg[:1]]
+    normals: list[np.ndarray] = [na[lo:lo + 1]]
+    for k in range(1, len(seg)):
+        m = max(1, int(np.ceil(float(np.linalg.norm(seg[k] - seg[k - 1])) / (0.1 * reach))))
+        w = (np.arange(1, m + 1) / m)[:, None]
+        fine.append(seg[k - 1] + w * (seg[k] - seg[k - 1]))
+        nn = na[lo + k - 1] + w * (na[lo + k] - na[lo + k - 1])
+        normals.append(nn / np.linalg.norm(nn, axis=1, keepdims=True))
+    X0, N = np.vstack(fine), np.vstack(normals)
+    A, E = ob[:-1], np.diff(ob, axis=0)
+    L2 = np.maximum(np.einsum("ij,ij->i", E, E), float(np.finfo(float).tiny))
+
+    def far(t: np.ndarray) -> np.ndarray:
+        X = X0 + t[:, None] * N
+        u = np.clip(np.einsum("pij,ij->pi", X[:, None, :] - A[None], E) / L2, 0.0, 1.0)
+        return np.linalg.norm(A[None] + u[..., None] * E[None] - X[:, None, :], axis=2).min(axis=1) - t
+
+    lo_t, hi_t = np.zeros(len(X0)), np.full(len(X0), 2.0 * reach)
+    for _ in range(60):
+        m = 0.5 * (lo_t + hi_t)
+        f = far(m) > 0.0
+        lo_t, hi_t = np.where(f, m, lo_t), np.where(f, hi_t, m)
+    t = 0.5 * (lo_t + hi_t)
+    ring = np.vstack([X0, (X0 + t[:, None] * N)[::-1]])
+    return ensure_polygon(OPS.buffer(Polygon([(float(x), float(y)) for x, y in ring]), 0.0), allow_empty=True)
+
+
+def constructive_polygons(cut: Any) -> dict[str, Any]:
+    """The cut's constructive polygons (skins, caps, webs, cores) in blade ``(x, y)``, by label.
+
+    The polygons :func:`solid_regions` splits among the partitions; the solid mesher
+    (decision 0049) reads where a cap ends from them. Residual inserts are left out.
+
+    Raises
+    ------
+    ValueError
+        The cut has no section host to build the constructive polygons from.
+    """
+    from implicit_geometry_kernel.section.boundary.cores import emit_constructive_polygons
+
+    host = getattr(cut, "host", None)
+    if host is None:
+        raise ValueError("solid_regions needs a cut with its section host (BladeGeometry.section_at)")
+    return {str(k): _to_blade(cut, v) for k, v in emit_constructive_polygons(host, chord_frame=True).items()
+            if not is_residual_label(str(k))}
 
 
 def solid_regions(cut: Any) -> tuple[SolidRegion, ...]:
@@ -142,14 +300,8 @@ def solid_regions(cut: Any) -> tuple[SolidRegion, ...]:
     ValueError
         The cut has no section host to build the constructive polygons from.
     """
-    from implicit_geometry_kernel.section.boundary.cores import emit_constructive_polygons
-
-    host = getattr(cut, "host", None)
-    if host is None:
-        raise ValueError("solid_regions needs a cut with its section host (BladeGeometry.section_at)")
+    polys = constructive_polygons(cut)
     graph = cut.shell_graph()
-    polys = {str(k): _to_blade(cut, v) for k, v in emit_constructive_polygons(host, chord_frame=True).items()
-             if not is_residual_label(str(k))}
     runs = {r.name: r for r in (*graph.loop, *graph.webs, *graph.solids, *graph.branches)}
 
     wall = [v for k, v in polys.items() if k.startswith(("skin_", "spar_cap_"))]
@@ -164,8 +316,70 @@ def solid_regions(cut: Any) -> tuple[SolidRegion, ...]:
     pieces: dict[str, Any] = {}
     lines = {r.name: LineString([(float(x), float(y)) for x, y in np.asarray(r.points, float)[:, :2]])
              for r in carriers}
+    ends = _end_columns(graph, reach)
+    loop_runs = [r for r in carriers if r.name in ends]
+    ring = np.vstack([np.asarray(r.points, float)[:-1, :2] for r in sorted(
+        loop_runs, key=lambda r: graph.arc_intervals()[r.name][0])]) if loop_runs else np.zeros((0, 2))
+    ccw = bool(len(ring)) and float(np.sum(ring[:, 0] * np.roll(ring[:, 1], -1)
+                                           - np.roll(ring[:, 0], -1) * ring[:, 1])) > 0.0
+    # a loop partition ends on the column through each of its run ends: the mitre of
+    # the two runs' normals, or the run's own normal where a trailing-edge bond starts
+    # (decision 0050 rule 2; the solid mesh's columns)
+    for r in loop_runs:
+        band = OPS.buffer(lines[r.name], reach)
+        for box in ends[r.name]:
+            band = OPS.difference(band, box)
+        pieces[r.name] = ensure_polygon(OPS.intersection(shell_material, band), allow_empty=True)
+    # where two loop partitions' bands share material (the trailing-edge wedge, where
+    # the two skins close on each other) the medial axis of their outer mould lines
+    # splits it, as the solid mesh pairs its columns there
+    floor = DEFAULT_TOLERANCES.coincident * _area(shell_material)
+    for i, a in enumerate(loop_runs):
+        for b in loop_runs[i + 1:]:
+            both = ensure_polygon(OPS.intersection(pieces[a.name], pieces[b.name]), allow_empty=True)
+            if _area(both) <= floor:
+                continue
+            a_side = _medial_side(a, b, ccw, reach, both)
+            to_a = ensure_polygon(OPS.intersection(both, a_side), allow_empty=True) if _area(a_side) else Polygon()
+            to_b = ensure_polygon(OPS.difference(both, to_a), allow_empty=True) if _area(to_a) else both
+            if _area(to_b):
+                pieces[a.name] = ensure_polygon(OPS.difference(pieces[a.name], to_b), allow_empty=True)
+            if _area(to_a):
+                pieces[b.name] = ensure_polygon(OPS.difference(pieces[b.name], to_a), allow_empty=True)
+    # a cap belongs to the loop partitions whose stacks hold it: cap material a band gave
+    # to a partition without the cap goes to the holder with most of that part, so the
+    # cap's end face is the partition boundary inside the cap (decision 0050 rule 2),
+    # even where the face leans past the column through the run end. Each holder
+    # records its share of the cap as a partial layer under its own layer key.
+    partials: dict[str, list[tuple[str, Any]]] = {r.name: [] for r in loop_runs}
+    for label, poly in polys.items():
+        if not label.startswith("spar_cap_"):
+            continue
+        keys = {r.name: next((key for key in r.layers if key == label or re.sub(r"_\d+$", "", key) == label), None)
+                for r in loop_runs}
+        holders = [r for r in loop_runs if keys[r.name] is not None]
+        for part in _parts(poly):
+            if not holders or _area(part) <= 0.0:
+                continue
+            owner = max(holders, key=lambda r: _area(OPS.intersection(pieces[r.name], part)))
+            for r in loop_runs:
+                if keys[r.name] is None and _area(OPS.intersection(pieces[r.name], part)) > 0.0:
+                    pieces[r.name] = ensure_polygon(OPS.difference(pieces[r.name], part), allow_empty=True)
+            others = [OPS.intersection(pieces[r.name], part) for r in holders if r is not owner]
+            mine = OPS.difference(part, unary_union(others)) if any(_area(o) for o in others) else part
+            pieces[owner.name] = ensure_polygon(unary_union([pieces[owner.name], mine]), allow_empty=True)
+            for r in holders:
+                share = ensure_polygon(OPS.intersection(pieces[r.name], part), allow_empty=True)
+                if _area(share) > floor:
+                    partials[r.name].append((str(keys[r.name]), share))
+    taken = unary_union([p for p in pieces.values() if _area(p)]) if any(_area(p) for p in pieces.values()) \
+        else Polygon()
     for r in carriers:
-        band = OPS.buffer(lines[r.name], reach, cap_style=_FLAT)
+        if r.name in pieces:
+            continue
+        # the trailing-edge bond takes the wedge between the two runs' end columns out to
+        # the tip of the outer mould line, past its own end (the solid mesh's tip column)
+        band = OPS.buffer(lines[r.name], reach)
         piece = OPS.difference(OPS.intersection(shell_material, band), taken) if _area(taken) else \
             OPS.intersection(shell_material, band)
         piece = ensure_polygon(piece, allow_empty=True)
@@ -180,8 +394,13 @@ def solid_regions(cut: Any) -> tuple[SolidRegion, ...]:
         near = min(carriers, key=lambda r: OPS.distance(lines[r.name], c))
         pieces[near.name] = ensure_polygon(unary_union([pieces[near.name], part]), allow_empty=True)
     for r in carriers:
-        if _area(pieces[r.name]) > 0.0:
-            out.append(SolidRegion(r.name, r.kind, tuple(r.layers), _despike(pieces[r.name])))
+        # a part below the floor is an overlay's round-off sliver: drop it (the tiling
+        # holds to the floor: the coincidence tolerance times the wall's area)
+        parts = [q for q in _parts(pieces[r.name]) if _area(q) > floor]
+        if parts:
+            out.append(SolidRegion(r.name, r.kind, tuple(r.layers),
+                                   _despike(parts[0] if len(parts) == 1 else MultiPolygon(parts)),
+                                   tuple((key, _despike(share)) for key, share in partials.get(r.name, ()))))
 
     for label, poly in polys.items():
         if label.startswith(("skin_", "spar_cap_")) or _area(poly) <= 0.0:
@@ -193,4 +412,4 @@ def solid_regions(cut: Any) -> tuple[SolidRegion, ...]:
     return tuple(out)
 
 
-__all__ = ["SolidRegion", "solid_regions"]
+__all__ = ["SolidRegion", "constructive_polygons", "solid_regions"]

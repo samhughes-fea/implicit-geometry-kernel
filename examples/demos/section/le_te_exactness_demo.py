@@ -56,7 +56,7 @@ from implicit_geometry_kernel.plotting.plot import (
     plot_section_hybrid,
     plot_sdf_field,
 )
-from implicit_geometry_kernel.frames import naca_to_twisted_pitch_axis_blade_frame
+from implicit_geometry_kernel.frames import chord_to_blade
 from implicit_geometry_kernel.plotting.frames import section_plot_axes
 
 _DPI = DEFAULT_DPI
@@ -130,7 +130,7 @@ def _storage_to_plot(pts: np.ndarray, chord: float) -> np.ndarray:
     near the section.
     """
     pts = np.asarray(pts, dtype=float).reshape(-1, 2)
-    b = naca_to_twisted_pitch_axis_blade_frame(pts, 0.0, float(chord))
+    b = chord_to_blade(pts, 0.0, float(chord))
     h, v = section_plot_axes(b)
     return np.column_stack([np.asarray(h, dtype=float), np.asarray(v, dtype=float)])
 
@@ -433,10 +433,10 @@ def main(argv: list[str] | None = None) -> Path:
         omit_cores=True,
     )
     # Overlay LE/TE in canonical B so markers match plot_section (Y_B horizontal).
-    le_b = naca_to_twisted_pitch_axis_blade_frame(
+    le_b = chord_to_blade(
         le.reshape(1, 2), twist, float(af.chord)
     )[0]
-    te_b = naca_to_twisted_pitch_axis_blade_frame(
+    te_b = chord_to_blade(
         te.reshape(1, 2), twist, float(af.chord)
     )[0]
     h_le, v_le = section_plot_axes(le_b.reshape(1, 2))

@@ -226,11 +226,11 @@ def plot_section(section_geometry, grid, ax=None, alpha=0.45,
         if x0 is None and getattr(section_geometry, "airfoil", None) is not None:
             verts = np.asarray(section_geometry.airfoil.vertices, dtype=float)
             if verts.ndim == 2 and verts.shape[0] >= 3:
-                from implicit_geometry_kernel.frames import naca_to_twisted_pitch_axis_blade_frame
+                from implicit_geometry_kernel.frames import chord_to_blade
                 from .frames import section_plot_axes
 
                 h, v = section_plot_axes(
-                    naca_to_twisted_pitch_axis_blade_frame(verts, twist, c)
+                    chord_to_blade(verts, twist, c)
                 )
                 if use_yb_xb:
                     h = h / c

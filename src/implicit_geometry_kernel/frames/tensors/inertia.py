@@ -77,6 +77,18 @@ def structural_product_moment(
     ``section_selection`` knows and this stage does not. This closure is the
     minimal statement consistent with two independent channels, and is meant to be
     replaced by a stated ``Ixy`` once one exists.
+
+    Parameters
+    ----------
+    Ixx_B_geom, Iyy_B_geom, Ixy_B_geom : float or numpy.ndarray
+        Second moments and product moment of the outer geometric section in B.
+    Ixx_B_structural, Iyy_B_structural : float or numpy.ndarray
+        The two independently stated structural second moments in B.
+
+    Returns
+    -------
+    numpy.ndarray
+        Structural ``Ixy_B`` with the geometric correlation coefficient.
     """
     Ixy_geom = np.asarray(Ixy_B_geom, dtype=np.float64)
     Ixx_geom = np.asarray(Ixx_B_geom, dtype=np.float64)

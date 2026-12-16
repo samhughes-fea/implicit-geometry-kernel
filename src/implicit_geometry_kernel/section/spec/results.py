@@ -137,7 +137,7 @@ class SectionGeometryResult:
     is true). It is not a shell-mesh product; density and Q4 stay downstream.
 
     ``stage_timings`` is a small ``{stage: seconds}`` dict populated when
-    ``SECTION_GEOMETRY_PROFILE=1`` (assemble / assemble_* / properties /
+    ``IGK_PROFILE=1`` (assemble / assemble_* / properties /
     properties_* / emit_* / midlines / junction_preparation /
     junction_preparation_* / cell_wall_loops).
     """
@@ -156,7 +156,7 @@ class SectionGeometryResult:
     stage_timings: dict[str, float] | None = None
     provenance: Any = field(default=None, compare=False, repr=False)
     """The :class:`~implicit_geometry_kernel.provenance.Provenance` of this result
-    (decision 0047): versions, tolerance set, ``SECTION_GEOMETRY_*`` settings, the
+    (decision 0047): versions, tolerance set, ``IGK_*`` settings, the
     options that change numbers (outputs, properties backend, quadtree settings) and
     the events met while building."""
 

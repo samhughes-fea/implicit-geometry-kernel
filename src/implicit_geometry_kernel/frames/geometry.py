@@ -58,7 +58,7 @@ def zero_twist_pitch_axis_station_frame_to_naca(
     chord_m: float,
     pitch_axis: float | None = None,
 ) -> np.ndarray:
-    """Inverse of :func:`naca_to_zero_twist_pitch_axis_station_frame`."""
+    """Inverse of :func:`~implicit_geometry_kernel.frames.naca_to_S`."""
     f = _pitch_axis(pitch_axis)
     p = np.asarray(pts_S, dtype=np.float64)
     if p.ndim != 2 or p.shape[1] != 2:
@@ -145,7 +145,7 @@ def twisted_pitch_axis_blade_frame_to_naca(
     chord_m: float,
     pitch_axis: float | None = None,
 ) -> np.ndarray:
-    """Inverse of :func:`naca_to_twisted_pitch_axis_blade_frame`."""
+    """Inverse of :func:`~implicit_geometry_kernel.frames.chord_to_blade`."""
     f = _pitch_axis(pitch_axis)
     return zero_twist_pitch_axis_station_frame_to_naca(
         rotate_twisted_pitch_axis_blade_frame_to_zero_twist_pitch_axis_station_frame(

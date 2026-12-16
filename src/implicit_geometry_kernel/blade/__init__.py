@@ -1,5 +1,6 @@
 """Blades and wings: airfoils, spanwise stations, lofting and cut sections."""
 
+from implicit_geometry_kernel._deprecation import deprecated_exports
 from implicit_geometry_kernel.blade.airfoil import Airfoil
 from implicit_geometry_kernel.blade.concepts import (
     BladeConcept,
@@ -50,7 +51,7 @@ from implicit_geometry_kernel.blade.shell_graph import (
 )
 from implicit_geometry_kernel.blade.digest import geometry_digest
 from implicit_geometry_kernel.blade.joints import JointAngles, joint_angles, joint_issues
-from implicit_geometry_kernel.blade.foot_bands import FOOT_KINDS, foot_sub_partitions
+from implicit_geometry_kernel.blade.foot_bands import FOOT_BAND_KINDS, foot_sub_partitions
 from implicit_geometry_kernel.blade.field import (
     BladeField,
     FieldDerivative,
@@ -119,7 +120,6 @@ from implicit_geometry_kernel.blade.windio_blade import (
     read_windio_outer_shape,
     windio_import_report,
 )
-from implicit_geometry_kernel.blade.windio_layers import windio_layer_extents
 from implicit_geometry_kernel.blade.windio import (
     cap_chord_windows_from_windio_structure,
     cap_window_table_from_windio_structure,
@@ -145,7 +145,7 @@ from implicit_geometry_kernel.blade.reference_axis import (
     reference_axis,
     reference_axis_frames,
 )
-from implicit_geometry_kernel.blade.patch import KINDS, PartitionPatch, PatchDistance, SurfacePoint, SurfaceTensors
+from implicit_geometry_kernel.blade.patch import CURVATURE_KINDS, PartitionPatch, PatchDistance, SurfacePoint, SurfaceTensors
 from implicit_geometry_kernel.blade.stations import (
     PlyDrop,
     ShearWeb,
@@ -186,7 +186,7 @@ __all__ = [
     "with_parameter",
     "SurfaceTensors",
     "SurfacePoint",
-    "KINDS",
+    "CURVATURE_KINDS",
     "Region",
     "SectionCut",
     "SectionSkeleton",
@@ -223,7 +223,7 @@ __all__ = [
     "solid_regions",
     "host_width",
     "resolve_insets",
-    "FOOT_KINDS",
+    "FOOT_BAND_KINDS",
     "joint_issues",
     "run_t",
     "section_skeleton",
@@ -255,7 +255,6 @@ __all__ = [
     "ARC_CONVENTIONS",
     "blade_from_windio",
     "layer_extents_from_windio",
-    "windio_layer_extents",
     "read_windio_outer_shape",
     "TopologyDiff",
     "TopologyEvent",
@@ -297,3 +296,14 @@ __all__ = [
     "web_positions_from_windio_structure",
     "web_span_windows_from_windio_structure",
 ]
+
+__deprecated__ = {
+    # old public name: (where it lives now, what to use instead); warns until 0.9.16
+    "KINDS": ("implicit_geometry_kernel.blade.patch:CURVATURE_KINDS", "blade.CURVATURE_KINDS"),
+    "FOOT_KINDS": ("implicit_geometry_kernel.blade.foot_bands:FOOT_BAND_KINDS", "blade.FOOT_BAND_KINDS"),
+    "windio_layer_extents": (
+        "implicit_geometry_kernel.blade.windio_layers:windio_layer_extents",
+        "blade.layer_extents_from_windio(document, geo, arc_convention=...)",
+    ),
+}
+__getattr__ = deprecated_exports(__name__, __deprecated__, removed_in="0.9.16")

@@ -59,7 +59,7 @@ from implicit_geometry_kernel.section.boundary.walls import emit_wall_solid_poly
 from implicit_geometry_kernel.plotting.plot_section import (
     apply_structural_section_axes,
 )
-from implicit_geometry_kernel.frames import naca_to_twisted_pitch_axis_blade_frame
+from implicit_geometry_kernel.frames import chord_to_blade
 from implicit_geometry_kernel.plotting.frames import section_plot_axes
 
 _FIGSIZE = (12.0, 5.0)
@@ -93,7 +93,7 @@ def _to_plot(points, chord: float, twist_rad: float = 0.0) -> np.ndarray:
     transpose data, so everything drawn here is converted first.
     """
     pts = np.asarray(points, dtype=float).reshape(-1, 2)
-    blade = naca_to_twisted_pitch_axis_blade_frame(pts, float(twist_rad), float(chord))
+    blade = chord_to_blade(pts, float(twist_rad), float(chord))
     h, v = section_plot_axes(blade)
     return np.column_stack([np.asarray(h, dtype=float), np.asarray(v, dtype=float)])
 

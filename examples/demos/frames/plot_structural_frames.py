@@ -17,7 +17,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 from numpy.typing import NDArray
 
-from implicit_geometry_kernel.frames import PITCH_AXIS_DEFAULT, naca_to_zero_twist_pitch_axis_station_frame, rotate_S_to_B
+from implicit_geometry_kernel.frames import PITCH_AXIS_DEFAULT, naca_to_S, rotate_S_to_B
 from implicit_geometry_kernel.plotting.figure_io import apply_doc_style, save_figure
 from implicit_geometry_kernel.plotting.frames import fit_square_section_axes, setup_section_axes
 from implicit_geometry_kernel.plotting.palette import RED, TEAL
@@ -26,7 +26,7 @@ from implicit_geometry_kernel.sdf.shapes.airfoil import AirfoilSDF
 # This demo deliberately imports the *production* transforms rather than
 # defining its own. A demo that reimplements the maths can agree with the docs
 # while the product disagrees with both -- which is exactly what happened here:
-# naca_to_zero_twist_pitch_axis_station_frame (then aliased as naca_to_S) lived
+# naca_to_S (then aliased as naca_to_S) lived
 # only in this file, and production applied a bare rotation.
 _OUT = Path(__file__).resolve().parent.parent / "figures"
 _PIVOT_FRAC = PITCH_AXIS_DEFAULT
@@ -95,7 +95,7 @@ def main() -> int:
     apply_doc_style()
     _OUT.mkdir(parents=True, exist_ok=True)
     af = AirfoilSDF.from_naca("2412", n_points=240, chord=_CHORD_M)
-    poly_S = naca_to_zero_twist_pitch_axis_station_frame(af.vertices, _CHORD_M)
+    poly_S = naca_to_S(af.vertices, _CHORD_M)
     poly_B = S_to_B(poly_S, _TWIST_DEG)
     cx_s, cy_s = _centroid_xy(poly_S)
     poly_Sp = np.column_stack([poly_S[:, 0] - cx_s, poly_S[:, 1] - cy_s])

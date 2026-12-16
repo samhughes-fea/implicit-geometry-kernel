@@ -1,6 +1,6 @@
 """A probe of the shell mesh: the mesh's own section in a plane (decision 0041, plan CR11).
 
-``probe(mesh, z)`` cuts the skin and web elements of a :class:`ShellMesh` with the plane
+``probe_mesh(mesh, z)`` cuts the skin and web elements of a :class:`ShellMesh` with the plane
 of constant ``z`` (or any plane, given by a point and a normal) and returns a
 :class:`MeshSection`: one segment per element the plane crosses, each with the element
 id, its partition, surface and laminate data, and, for each of its two ends, the mesh
@@ -25,7 +25,7 @@ from numpy.typing import ArrayLike
 
 from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES
 
-__all__ = ["MeshSection", "MeshSegment", "probe"]
+__all__ = ["MeshSection", "MeshSegment", "probe", "probe_mesh"]
 
 _SHEET = ("skin", "web")
 
@@ -61,7 +61,7 @@ class MeshSegment:
 
 @dataclass(frozen=True)
 class MeshSection:
-    """The section of a shell mesh in a plane. See :func:`probe`."""
+    """The section of a shell mesh in a plane. See :func:`probe_mesh`."""
 
     origin: np.ndarray
     normal: np.ndarray
@@ -108,7 +108,7 @@ def _element_cut(ids: tuple[int, ...], h: np.ndarray, tol: float) -> list[tuple[
     return pts
 
 
-def probe(mesh: Any, z: float | None = None, *, origin: ArrayLike | None = None,
+def probe_mesh(mesh: Any, z: float | None = None, *, origin: ArrayLike | None = None,
           normal: ArrayLike | None = None) -> MeshSection:
     """The section of ``mesh`` in the plane ``z`` = const, or through ``origin`` normal to ``normal``.
 
@@ -170,3 +170,6 @@ def _all_above(h: np.ndarray, mesh: Any, sheet: list[int]) -> bool:
     """True when no sheet node lies below the plane: the plane is the mesh's root."""
     nodes = np.unique(np.concatenate([np.asarray(mesh.elements[i]) for i in sheet])) if sheet else np.zeros(0, int)
     return bool(nodes.size) and float(h[nodes].min()) >= 0.0
+
+
+probe = probe_mesh  # old name; ``mesh.probe`` warns until 0.9.16

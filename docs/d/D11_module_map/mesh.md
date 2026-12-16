@@ -5,11 +5,11 @@
 
 The blade's conforming shell mesh, with its checks, fills and writers.
 
-44 modules, 12,589 lines, 201 public names. ↑ [Module map](../D11_module_map.md)
+44 modules, 12,599 lines, 201 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.mesh`
 
-The blade's conforming shell mesh, with its checks, fills and writers. Package, 67 lines, [source](../../../src/implicit_geometry_kernel/mesh/__init__.py).
+The blade's conforming shell mesh, with its checks, fills and writers. Package, 74 lines, [source](../../../src/implicit_geometry_kernel/mesh/__init__.py).
 
 ## `implicit_geometry_kernel.mesh.export`
 
@@ -180,7 +180,7 @@ Shape-function derivatives of the curved 8-node quad and 6-node triangle. Module
 
 ## `implicit_geometry_kernel.mesh.section_probe`
 
-A probe of the shell mesh: the mesh's own section in a plane (decision 0041, plan CR11). Module, 172 lines, [source](../../../src/implicit_geometry_kernel/mesh/section_probe.py).
+A probe of the shell mesh: the mesh's own section in a plane (decision 0041, plan CR11). Module, 175 lines, [source](../../../src/implicit_geometry_kernel/mesh/section_probe.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -190,7 +190,7 @@ A probe of the shell mesh: the mesh's own section in a plane (decision 0041, pla
 | `MeshSection.z` | property |  |
 | `MeshSection.points` | method | All segment ends, `(2 n, 3)`. |
 | `MeshSection.by_partition` | method |  |
-| `probe` | function | The section of `mesh` in the plane `z` = const, or through `origin` normal to `normal`. |
+| `probe_mesh` | function | The section of `mesh` in the plane `z` = const, or through `origin` normal to `normal`. |
 
 ## `implicit_geometry_kernel.mesh.shell`
 

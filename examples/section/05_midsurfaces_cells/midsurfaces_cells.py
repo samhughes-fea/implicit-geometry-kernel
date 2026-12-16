@@ -22,7 +22,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 import numpy as np  # noqa: E402
 from _shared.plotting import NAVY, RED, REFERENCE, SERIES, TEAL, note, plt, save  # noqa: E402
 from implicit_geometry_kernel import Airfoil, BladeGeometry, Station, resolve_system_type  # noqa: E402
-from implicit_geometry_kernel.frames import naca_to_twisted_pitch_axis_blade_frame  # noqa: E402
+from implicit_geometry_kernel.frames import chord_to_blade  # noqa: E402
 from implicit_geometry_kernel.section.boundary import airfoil_offset_ring  # noqa: E402
 from implicit_geometry_kernel.section.cells.geom import shoelace_area  # noqa: E402
 from implicit_geometry_kernel.section.layout.anchoring import airfoil_inward_depth_for_midsurface  # noqa: E402
@@ -85,7 +85,7 @@ def run(key, twist=TWIST):
 
 
 def to_b(xy, twist=TWIST):
-    return naca_to_twisted_pitch_axis_blade_frame(np.asarray(xy, float), float(twist), CHORD, PIVOT)
+    return chord_to_blade(np.asarray(xy, float), float(twist), CHORD, PIVOT)
 
 
 # --- 1-2. mid-surface depth and the offset locus ------------------------------------------

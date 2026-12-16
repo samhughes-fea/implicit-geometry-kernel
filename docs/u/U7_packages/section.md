@@ -303,7 +303,7 @@ junctions; see
 |-------|--------------|---------|
 | **Storage** | Storage | Kernel arrays, typically NACA-like `(x_chord, y_thickness)` |
 | **Authoring / solids** | near **S** (`zero_twist_pitch_axis_station_frame`) | Untwisted IR; with host twist, SDF / `properties_map` use LE-origin rotation (rotated-NACA), not full **B** |
-| **Emit midlines** | **B** (`twisted_pitch_axis_blade_frame`) | `midline_twisted_pitch_axis_blade_frame`, LE/TE via `naca_to_twisted_pitch_axis_blade_frame` |
+| **Emit midlines** | **B** (`twisted_pitch_axis_blade_frame`) | `midline_twisted_pitch_axis_blade_frame`, LE/TE via `frames.chord_to_blade` |
 | **Plot** | Plot | Display remap only (often Y horizontal, LE on the right) |
 
 When twist ≠ 0, `properties_map` centroids are not in the same frame as emit

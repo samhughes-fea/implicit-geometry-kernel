@@ -153,13 +153,13 @@ class SectionCut:
 
     def place_host_xy(self, pts_B) -> np.ndarray:
         """Blade-frame polyline of section-frame points on this cut (G9 solids)."""
-        from implicit_geometry_kernel.frames import twisted_pitch_axis_blade_frame_to_naca
+        from implicit_geometry_kernel.frames import blade_to_chord
 
         k = float(self.scale) if float(self.scale) else 1.0
         pts = np.asarray(pts_B, float) / k
         if pts.ndim != 2 or pts.shape[1] < 2:
             return np.zeros((0, 3))
-        naca = twisted_pitch_axis_blade_frame_to_naca(
+        naca = blade_to_chord(
             pts[:, :2], -np.radians(self.twist), self.chord, self.pitch_axis
         )
         local = np.column_stack([naca[:, 0] - self.pitch_axis * self.chord, naca[:, 1]])

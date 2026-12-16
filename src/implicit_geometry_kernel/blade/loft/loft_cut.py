@@ -383,7 +383,7 @@ class LoftCutMixin:
         ``section_at`` passes ``self.interpolate(z)``; the normal cut passes the
         outline it re-sliced in the plane normal to the axis (decision 0024).
         """
-        from implicit_geometry_kernel.frames import twisted_pitch_axis_blade_frame_to_naca
+        from implicit_geometry_kernel.frames import blade_to_chord
         from implicit_geometry_kernel.sdf.shapes.airfoil import AirfoilSDF
         from implicit_geometry_kernel.section.spec import SectionGeometry, SectionOptions, SectionSpec
 
@@ -454,7 +454,7 @@ class LoftCutMixin:
 
         def place(pts_B):
             pts = np.asarray(pts_B, float) / k
-            naca = twisted_pitch_axis_blade_frame_to_naca(
+            naca = blade_to_chord(
                 pts, _FORK_TWIST_SIGN * np.radians(signed_twist), chord, pitch,
             )
             local = np.column_stack([naca[:, 0] - pitch * chord, naca[:, 1]])

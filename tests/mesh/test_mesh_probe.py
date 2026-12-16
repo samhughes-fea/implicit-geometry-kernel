@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 
 from implicit_geometry_kernel import Airfoil, BladeGeometry, Station
-from implicit_geometry_kernel.mesh import probe, shell_mesh
+from implicit_geometry_kernel.mesh import probe_mesh, shell_mesh
 
 
 @pytest.fixture(scope="module")
@@ -29,7 +29,7 @@ def _ring(mesh, k):
 @pytest.mark.parametrize("k", [0, 3, -1])
 def test_at_a_station_the_section_is_the_station_nodes(mesh, k):
     z = float(mesh.stations[k])
-    section = probe(mesh, z)
+    section = probe_mesh(mesh, z)
     assert section.at_station
     ends = {int(e[0]) for s in section.segments for e, w in zip(s.edges, s.weights) if w == 0.0}
     assert ends == set(_ring(mesh, k))
@@ -39,7 +39,7 @@ def test_at_a_station_the_section_is_the_station_nodes(mesh, k):
 def test_between_stations_each_crossed_element_gives_one_segment(mesh):
     z0, z1 = mesh.stations[3], mesh.stations[4]
     z = 0.37 * z0 + 0.63 * z1
-    section = probe(mesh, z)
+    section = probe_mesh(mesh, z)
     assert not section.at_station
     elements = [s.element for s in section.segments]
     assert len(elements) == len(set(elements))
@@ -48,21 +48,21 @@ def test_between_stations_each_crossed_element_gives_one_segment(mesh):
 
 
 def test_segments_interpolate_nodal_fields(mesh):
-    section = probe(mesh, 1.111)
+    section = probe_mesh(mesh, 1.111)
     for s in section.segments[:10]:
         np.testing.assert_allclose(s.interpolate(mesh.nodes), s.points, atol=1e-12)
 
 
 def test_a_tilted_plane(mesh):
     n = np.array([0.0, 0.2, 1.0])
-    section = probe(mesh, origin=[0.0, 0.0, 2.0], normal=n)
+    section = probe_mesh(mesh, origin=[0.0, 0.0, 2.0], normal=n)
     P = section.points()
     assert len(P) and np.abs((P - [0.0, 0.0, 2.0]) @ (n / np.linalg.norm(n))).max() < 1e-12
 
 
 def test_the_plane_is_given_once(mesh):
     with pytest.raises(ValueError, match="z, or origin"):
-        probe(mesh)
+        probe_mesh(mesh)
 
 
 def test_a_quadratic_mesh_is_cut_through_its_corners(geo, mesh):
@@ -70,6 +70,6 @@ def test_a_quadratic_mesh_is_cut_through_its_corners(geo, mesh):
 
     quad = quadratic_shell_mesh(mesh, geo)
     z = 0.41 * mesh.stations[2] + 0.59 * mesh.stations[3]
-    a, b = probe(mesh, z), probe(quad, z)
+    a, b = probe_mesh(mesh, z), probe_mesh(quad, z)
     assert len(a.segments) == len(b.segments)
     np.testing.assert_allclose(b.points(), a.points(), atol=1e-12)

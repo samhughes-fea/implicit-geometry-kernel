@@ -51,11 +51,33 @@ class Tolerances:
                 raise ValueError(f"tolerance {name!r} must be positive, got {value!r}")
 
     def coincident_at(self, scale: float = 1.0) -> float:
-        """The coincidence tolerance for lengths of order ``scale`` (metres)."""
+        """The coincidence tolerance for lengths of order ``scale`` (metres).
+
+        Parameters
+        ----------
+        scale : float, optional
+            Length scale in metres; zero is read as 1.
+
+        Returns
+        -------
+        float
+            ``coincident`` times ``|scale|``, in metres.
+        """
         return self.coincident * (abs(float(scale)) or 1.0)
 
     def with_(self, **changes: float) -> "Tolerances":
-        """A copy with some classes changed, e.g. ``DEFAULT_TOLERANCES.with_(fidelity=1e-4)``."""
+        """A copy with some classes changed, e.g. ``DEFAULT_TOLERANCES.with_(fidelity=1e-4)``.
+
+        Parameters
+        ----------
+        **changes : float
+            New values of tolerance classes, by name.
+
+        Returns
+        -------
+        Tolerances
+            A copy with those classes changed.
+        """
         return replace(self, **changes)
 
 

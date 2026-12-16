@@ -11,9 +11,3 @@ implicit_geometry_kernel.frames.geometry.twisted_pitch_axis_blade_frame_to_naca:
 implicit_geometry_kernel.frames.geometry.twisted_pitch_axis_blade_frame_to_naca: no Returns section
 implicit_geometry_kernel.frames.geometry.zero_twist_pitch_axis_station_frame_to_naca: Parameters missing pts_S, chord_m, pitch_axis
 implicit_geometry_kernel.frames.geometry.zero_twist_pitch_axis_station_frame_to_naca: no Returns section
-implicit_geometry_kernel.frames.rotations.interpolate_frames: Parameters missing F0, F1, w
-implicit_geometry_kernel.frames.rotations.interpolate_frames: no Returns section
-implicit_geometry_kernel.tolerance.Tolerances.coincident_at: Parameters missing scale
-implicit_geometry_kernel.tolerance.Tolerances.coincident_at: no Returns section
-implicit_geometry_kernel.tolerance.Tolerances.with_: Parameters missing changes
-implicit_geometry_kernel.tolerance.Tolerances.with_: no Returns section

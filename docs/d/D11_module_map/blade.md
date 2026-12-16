@@ -5,11 +5,11 @@
 
 Blades and wings: airfoils, spanwise stations, lofting and cut sections.
 
-58 modules, 16,258 lines, 403 public names. ↑ [Module map](../D11_module_map.md)
+58 modules, 16,573 lines, 406 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.blade`
 
-Blades and wings: airfoils, spanwise stations, lofting and cut sections. Package, 287 lines, [source](../../../src/implicit_geometry_kernel/blade/__init__.py).
+Blades and wings: airfoils, spanwise stations, lofting and cut sections. Package, 299 lines, [source](../../../src/implicit_geometry_kernel/blade/__init__.py).
 
 ## `implicit_geometry_kernel.blade.airfoil`
 
@@ -38,7 +38,7 @@ Airfoils: chord-normalised upper and lower surfaces. Module, 382 lines, [source]
 
 ## `implicit_geometry_kernel.blade.cad`
 
-Optional STEP export of mid-surface patches (extra `[cad]`, cadquery). Module, 49 lines, [source](../../../src/implicit_geometry_kernel/blade/cad.py).
+Optional STEP export of mid-surface patches (extra `[cad]`, cadquery). Module, 56 lines, [source](../../../src/implicit_geometry_kernel/blade/cad.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -64,7 +64,7 @@ Blade concepts: catalogue token plus spanwise scheme, and web anchoring. Package
 
 ## `implicit_geometry_kernel.blade.concepts.planform`
 
-Planform CSV in and a windIO document out so a geometry round-trips. Module, 186 lines, [source](../../../src/implicit_geometry_kernel/blade/concepts/planform.py).
+Planform CSV in and a windIO document out so a geometry round-trips. Module, 157 lines, [source](../../../src/implicit_geometry_kernel/blade/concepts/planform.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -161,7 +161,7 @@ Fibre paths on a partition patch: geodesics and fixed-angle curves (plan W7). Mo
 
 ## `implicit_geometry_kernel.blade.field`
 
-The blade field: one 3D description between stations (decision 0041, plan CR7s and CR7). Module, 703 lines, [source](../../../src/implicit_geometry_kernel/blade/field.py).
+The blade field: one 3D description between stations (decision 0041, plan CR7s and CR7). Module, 831 lines, [source](../../../src/implicit_geometry_kernel/blade/field.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -181,6 +181,7 @@ The blade field: one 3D description between stations (decision 0041, plan CR7s a
 | `BladeField.events` | method | The topology events the field found (decision 0039), root to tip. |
 | `BladeField.point` | method | `(n, 3)` points of run `name` at parameters `t` and span position `z`. |
 | `BladeField.point_rate` | method | `(n, 2)` rate `d(x, y)/dz` of run `name` at fixed parameters `t` (decision 0041). |
+| `BladeField.point_rate2` | method | `(n, 2)` second rate `d2(x, y)/dz2` of run `name` at fixed parameters `t`. |
 | `BladeField.locate` | method | The inverse map of the field (plan CR13): each point's run, `t`, `z`, `s` and `n`. |
 | `BladeField.jet_covariance` | method | First-order covariance of the section jet's thin-wall integrals at `s` (decision 0045). |
 | `BladeField.region_covariance` | method | First-order covariance of every solid region's properties at `s` (plan CR9, decision 0045). |
@@ -193,6 +194,8 @@ The blade field: one 3D description between stations (decision 0041, plan CR7s a
 | `BladeField.derivative` | method | The field's derivative with respect to a named blade parameter (decision 0045, plan CR15). |
 | `FieldDerivative` | class | `dX/dp` of a blade field for one named parameter (decision 0045). |
 | `FieldDerivative.point` | method | `(n, 3)` `dX/dp` of run `name` at `(t, z)` (the `z` part is zero). |
+| `FieldDerivative.point_error` | method | `(n, 3)` estimated error of `point`: `\|D_h - D_2h\| / 3` per component (R13.7). |
+| `FieldDerivative.normal_velocity` | method | `V_n`, the in-plane normal velocity of run `name` at `(t, z)`, and its error (R13.3). |
 | `FieldDerivative.jet` | method | Derivatives of the section jet at `s` on `plane` (`"z"` or `"normal"`, plan CR9). |
 
 ## `implicit_geometry_kernel.blade.foot_bands`
@@ -370,7 +373,7 @@ Sections cut normal to the curved reference axis (decision 0024, R8.28). Module,
 
 ## `implicit_geometry_kernel.blade.oml`
 
-OML and mid-surface triangle/OBJ writers for `BladeGeometry`. Module, 76 lines, [source](../../../src/implicit_geometry_kernel/blade/oml.py).
+OML and mid-surface triangle/OBJ writers for `BladeGeometry`. Module, 85 lines, [source](../../../src/implicit_geometry_kernel/blade/oml.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -427,7 +430,7 @@ Smooth partition patches x(t, z) with analytic derivatives and curvature (decisi
 
 ## `implicit_geometry_kernel.blade.probe`
 
-A section is a probe of the blade field; it returns a section jet (decision 0041). Module, 725 lines, [source](../../../src/implicit_geometry_kernel/blade/probe.py).
+A section is a probe of the blade field; it returns a section jet (decision 0041). Module, 878 lines, [source](../../../src/implicit_geometry_kernel/blade/probe.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -554,7 +557,7 @@ The shell skeleton: tagged curves where partitions and members meet (decision 00
 
 ## `implicit_geometry_kernel.blade.solid_regions`
 
-The exact solid regions of a section cut, keyed by shell-graph partition (decision 0032, 0040). Module, 161 lines, [source](../../../src/implicit_geometry_kernel/blade/solid_regions.py).
+The exact solid regions of a section cut, keyed by shell-graph partition (decision 0032, 0040). Module, 196 lines, [source](../../../src/implicit_geometry_kernel/blade/solid_regions.py).
 
 | Name | Kind | Summary |
 |---|---|---|

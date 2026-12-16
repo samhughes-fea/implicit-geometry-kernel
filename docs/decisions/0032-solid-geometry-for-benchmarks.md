@@ -32,3 +32,5 @@ reference [0030](0030-trailing-edge-treatment.md) already uses at the trailing e
   (`SectionCut.solid_regions()`, decision 0040) are also a hand-off to section models,
   not only a benchmark. They carry the partitions' layer keys, never a laminate or a
   material, and the kernel does not mesh them for a section solver.
+
+*Amended by [0049](0049-kernel-ships-the-solid-mesh.md) (2026-12-15): the kernel now ships a native partition-conformal solid mesh, the section-plane mesh and the layered blade solid; Gmsh stays the benchmark mesher.*

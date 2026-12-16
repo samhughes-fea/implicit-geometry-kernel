@@ -5,7 +5,7 @@
 
 Kernel GEOS gateway: ctypes `libgeos_c`, WKB, numpy-backed 2-D types.
 
-5 modules, 1,032 lines, 55 public names. ↑ [Module map](../D11_module_map.md)
+5 modules, 1,030 lines, 55 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.geos`
 
@@ -87,7 +87,7 @@ Robust geometric predicates: the sign of every combinatorial decision is exact. 
 
 ## `implicit_geometry_kernel.geos.wkb`
 
-Little-endian ISO WKB for 2-D kernel geometries. Module, 148 lines, [source](../../../src/implicit_geometry_kernel/geos/wkb.py).
+Little-endian ISO WKB for 2-D kernel geometries. Module, 146 lines, [source](../../../src/implicit_geometry_kernel/geos/wkb.py).
 
 | Name | Kind | Summary |
 |---|---|---|

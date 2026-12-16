@@ -112,17 +112,17 @@ _LAYER_ALLOWED = {
     "catalogue": {"contract", "catalogue", "profiling", "tolerance", "_deprecation"},
     "section": {
         "contract", "sdf", "integration", "frames", "structure", "catalogue", "section",
-        "geos", "profiling", "tolerance", "_deprecation",
+        "geos", "profiling", "provenance", "tolerance", "_deprecation",
     },
     "blade": {
         "contract", "sdf", "integration", "frames", "structure", "catalogue", "section", "blade",
-        "extract", "geos", "profiling", "tolerance", "_deprecation",
+        "extract", "geos", "profiling", "provenance", "tolerance", "_deprecation",
     },
     "extract": {
         "contract", "sdf", "integration", "frames", "structure", "catalogue", "section", "blade",
-        "extract", "geos", "profiling", "tolerance", "_deprecation",
+        "extract", "geos", "profiling", "provenance", "tolerance", "_deprecation",
     },
-    "mesh": {"contract", "blade", "extract", "mesh", "geos", "profiling", "tolerance", "_deprecation"},
+    "mesh": {"contract", "blade", "extract", "mesh", "geos", "profiling", "provenance", "tolerance", "_deprecation"},
 }
 
 

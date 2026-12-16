@@ -89,3 +89,31 @@ def test_the_solid_regions_tile_the_section_and_hold_the_treatment(geo, z):
                 assert OPS.distance(region.polygon, by_name[skin].polygon) <= 1e-12 * cut.chord
     for r in regions:
         assert r.polygon.is_valid and r.layers  # layer keys, never a laminate
+
+
+def _spikes(region):
+    """Repeated vertices and zero-width spikes (``p, q, p``) in a region's rings."""
+    found = 0
+    for part in getattr(region.polygon, "geoms", None) or (region.polygon,):
+        for ring in (part.exterior, *part.interiors):
+            c = np.asarray(ring.coords, float)[:-1, :2]
+            n = len(c)
+            found += sum(np.linalg.norm(c[k] - c[k - 1]) <= 1e-9 or np.linalg.norm(c[k - 1] - c[(k + 1) % n]) <= 1e-9
+                         for k in range(n))
+    return found
+
+
+@pytest.mark.parametrize("layout", ["2D-F-LC-0R", "5D-F-LE-0R"])
+def test_regions_have_no_zero_width_spikes(layout):
+    """BG-104: a pinched trailing-edge skin region ran out to a vertex and straight back."""
+    stations = [Station(0.0, 1.2, Airfoil.naca4("0024"), pitch_axis=0.3),
+                Station(4.0, 0.7, Airfoil.naca4("2412"), pitch_axis=0.3)]
+    pinch = BladeGeometry(stations, layout, 0.004, spar_cap_thickness=0.012, shear_web_thickness=0.006,
+                          pitch_axis=0.3, trailing_edge="pinch")
+    for z in (0.5, 2.0):
+        cut = pinch.section_at(z)
+        regions = cut.solid_regions()
+        assert [r.name for r in regions if _spikes(r)] == []
+        material = unary_union([v for k, v in emit_constructive_polygons(cut.host, chord_frame=True).items()
+                                if not is_residual_label(str(k))])
+        assert sum(r.area for r in regions) == pytest.approx(material.area * 1.0, rel=1e-9)

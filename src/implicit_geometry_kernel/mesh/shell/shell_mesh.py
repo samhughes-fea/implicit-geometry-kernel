@@ -131,7 +131,7 @@ def shell_mesh(geo, *, h: float, zs: Sequence[float] | None = None,
 
     from implicit_geometry_kernel.blade.loft.parallel_cuts import ParallelCuts
     from implicit_geometry_kernel.mesh.shell.fields import node_parameters
-    from implicit_geometry_kernel.provenance import capture_events, collect_provenance
+    from implicit_geometry_kernel.provenance import _with_summary, blade_events, capture_events, collect_provenance
 
     # One pool for the whole call: the node parameters and the strict gate read
     # the same station graphs the mesher prefetched.
@@ -141,7 +141,8 @@ def shell_mesh(geo, *, h: float, zs: Sequence[float] | None = None,
                                    junction_refine=junction_refine, section_curve=section_curve,
                                    section_rtol=section_rtol, section_sampling=section_sampling)
             host, arc = node_parameters(built, geo)
-        record = collect_provenance("shell_mesh", inputs_digest=built.geometry_digest or None, events=events,
+        record = collect_provenance("shell_mesh", inputs_digest=built.geometry_digest or None,
+                                    events=blade_events(geo) + _with_summary(events),
                                     details={"sub_partitions": bool(sub_partitions), "strict": bool(strict)})
         built = replace(built, node_host=host, node_arc=arc, build=record)
         if strict:

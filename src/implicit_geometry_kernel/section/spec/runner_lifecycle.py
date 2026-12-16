@@ -78,7 +78,7 @@ class RunnerLifecycleMixin:
         # variables for components the section does not have.
         from dataclasses import replace
 
-        from implicit_geometry_kernel.provenance import capture_events, emit_event
+        from implicit_geometry_kernel.provenance import _with_summary, capture_events, emit_event
 
         with capture_events() as events:
             try:
@@ -96,8 +96,10 @@ class RunnerLifecycleMixin:
                                "infeasible webs dropped after re-anchoring failed", reason=str(exc))
                     self._result = self._assemble_dropping_webs(resolution, exc)
         record = getattr(self._result, "provenance", None)
-        if record is not None and len(events) != len(record.events):
-            self._result = replace(self._result, provenance=replace(record, events=tuple(events)))
+        if record is not None:
+            every = _with_summary(events)
+            if every != tuple(record.events):
+                self._result = replace(self._result, provenance=replace(record, events=every))
         self._executed = True
         return self
 

@@ -136,3 +136,58 @@ def test_section_result_records_options_and_env_events(monkeypatch):
     assert rec.product == "section_geometry" and "properties" in rec.details["outputs"]
     assert rec.environment["IGK_PROPS_BACKEND"] == "not-a-backend"
     assert any(e.kind == "fallback" and e.data["variable"] == "IGK_PROPS_BACKEND" for e in rec.events)
+
+
+def test_a_rule_that_fires_often_is_listed_then_counted():
+    from implicit_geometry_kernel.provenance import EVENTS_PER_RULE
+
+    with capture_events() as sink:
+        for i in range(EVENTS_PER_RULE + 7):
+            emit_event("clamp", "busy.rule", "again", i=i)
+    rec = collect_provenance("thing", events=sink)
+    assert sum(e.where == "busy.rule" and e.kind == "clamp" for e in rec.events) == EVENTS_PER_RULE
+    (summary,) = [e for e in rec.events if e.kind == "summary"]
+    assert summary.data == {"kind": "clamp", "total": EVENTS_PER_RULE + 7}
+
+
+def test_clipped_windio_pitch_axis_is_an_event_on_the_blade_and_its_mesh():
+    from implicit_geometry_kernel import write_windio
+    from implicit_geometry_kernel.blade import probe
+
+    doc = write_windio(_geo(), version="2.0")
+    offs = doc["components"]["blade"]["outer_shape"]["section_offset_y"]
+    offs["values"] = [0.0 for _ in offs["values"]]  # pitch axis on the leading edge
+    geo = BladeGeometry.from_windio(doc)
+    events = [e for e in geo._events if e.where == "blade.windio_blade.pitch_axis"]
+    assert events and events[0].kind == "clamp" and events[0].data["requested"][0] == 0.0
+    jet = probe(geo, 1.0)
+    assert any(e.where == "blade.windio_blade.pitch_axis" for e in jet.provenance.record.events)
+
+
+def test_cap_clamp_emits_an_event():
+    from implicit_geometry_kernel.section.assembly import cap_feasibility as cf
+
+    def fake(*args, **kwargs):
+        return 0.3, 0.4, 0.01, 0.01, {"scaled_heights": True, "clamped_extent": False, "scale": 0.5}
+
+    real = cf._clamp
+    cf._clamp = fake
+    try:
+        with capture_events() as sink:
+            cf.cap_feasibility_clamp(None, 0.004, 0.2, 0.5, 0.02, 0.02, y_search=None, phi_inner_ref=None)
+    finally:
+        cf._clamp = real
+    (event,) = sink
+    assert event.kind == "clamp" and event.data["h_requested"] == [0.02, 0.02] and event.data["scale"] == 0.5
+
+
+def test_a_face_too_low_for_a_closure_is_a_threshold_event():
+    from implicit_geometry_kernel.blade.trailing_edge import trailing_edge_measures_of_surfaces
+
+    foil = Airfoil.ellipse(0.4)  # a round end: a face of 0.15 chord
+    up, lo = foil._upper, foil._lower
+    with capture_events() as sink:
+        m = trailing_edge_measures_of_surfaces(up[:, 0], up[:, 1], lo[:, 0], lo[:, 1], chord=1.0, t_suction=1e-4,
+                                   t_pressure=1e-4, min_thickness=0.5)
+    assert not m.closure
+    assert any(e.kind == "threshold" and e.where == "blade.trailing_edge.measures" for e in sink)

@@ -74,6 +74,7 @@ Deviations are stated per entry.
 | [SG-043](#sg-043) | A spar cap's bond spills 0.52 mm onto the skin panel past the aft web foot | **Open** (#242) |
 | [SG-044](#sg-044) | Flapwise end-bay cores took the wrong side of their web and double-counted the middle bays | **Fixed** (#285) |
 | [SG-045](#sg-045) | Twisted spar-cap and core polygons self-intersect: the GEOS validity check always said valid | **Fixed** (#286) |
+| [SG-046](#sg-046) | `ensure_polygon` swallowed every error around `make_valid`, including an `AttributeError` on collections | **Fixed** (#391) |
 
 ## Standing invariant (established 2026-08-30)
 
@@ -2301,3 +2302,41 @@ is invalid, a box valid) and `tests/section/test_constructive_region_validity.py
 (every region of four layouts at 0°, 15° and 35° is valid and the regions are
 pairwise disjoint). Across the catalogue: 0 invalid, 0 overlapping pairs. Both fail
 before the fix.
+
+## SG-046
+
+**`ensure_polygon` swallowed every error around `make_valid`, including an `AttributeError` on collections**
+
+**Status:** Fixed (#391)
+**Area:** `section/boundary/polygons.py` `ensure_polygon`
+
+### Symptom
+Found by the no-masking ratchet (decision 0048, plan RB7), not by a wrong number. The
+validity check and repair were wrapped in `try: ... except Exception: pass`, so a
+repair was silent and any error inside it vanished.
+
+### Evidence
+Removing the `except` made 195 tests fail with
+`AttributeError: 'GeometryCollection' object has no attribute 'is_valid'`: an
+overlay that returns a collection reached the validity check, raised, and the error
+was swallowed.
+
+### Root cause
+The check ran on every geometry, but only polygons and multipolygons carry
+`is_valid`. A collection is split into its polygonal parts further down, and each part
+comes back through `ensure_polygon`, so the swallowed error happened to be harmless.
+The same `except` would also have hidden a GEOS failure inside `make_valid`.
+
+### Impact
+None on results (golden numbers unchanged). Repairs of invalid polygons were not
+recorded anywhere, so a result could not say it had been repaired.
+
+### Fix
+Only polygons and multipolygons are checked. An invalid one is repaired with
+`make_valid` and a provenance event (`kind="repair"`, with the area before and after).
+No `except`.
+
+### Verification
+`tests/section/test_repair_events.py`: a bow-tie is repaired with exactly one repair
+event that gives its area, and a valid square leaves none. The 195 tests above pass.
+

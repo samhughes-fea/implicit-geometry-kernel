@@ -5,7 +5,7 @@
 
 The geometry hand-off types that downstream mesh and section models consume.
 
-5 modules, 299 lines, 8 public names. ↑ [Module map](../D11_module_map.md)
+5 modules, 312 lines, 8 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.contract`
 
@@ -22,7 +22,7 @@ One closed cell's wall mid-surface circuit (skin arcs and web closures), solver-
 
 ## `implicit_geometry_kernel.contract.errors`
 
-Shared error types for the section geometry/mesh contract. Module, 50 lines, [source](../../../src/implicit_geometry_kernel/contract/errors.py).
+Shared error types for the section geometry/mesh contract. Module, 63 lines, [source](../../../src/implicit_geometry_kernel/contract/errors.py).
 
 | Name | Kind | Summary |
 |---|---|---|

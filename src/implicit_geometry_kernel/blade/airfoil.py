@@ -32,6 +32,19 @@ class Airfoil:
     reverse order; the surfaces are split at the leading edge, the point farthest
     from the mid-point of the two trailing-edge points (R2, Section 4). The
     trailing edge can be sharp or blunt (a flatback).
+
+    Parameters
+    ----------
+    points : array_like
+        At least 5 ``(x, y)`` points round the section, either direction, closed or open
+        at the TE.
+    name : str, optional
+        Section name (default ``"airfoil"``).
+
+    Raises
+    ------
+    ValueError
+        If ``points`` is not at least 5 ``(x, y)`` rows.
     """
 
     def __init__(self, points: Sequence[Sequence[float]] | np.ndarray, name: str = "airfoil"):
@@ -186,12 +199,38 @@ class Airfoil:
         return cls(np.column_stack([x, y]), f"ellipse t/c={thickness_ratio:g}")
 
     def surface(self, side: str, x_c: Union[float, np.ndarray]) -> np.ndarray:
-        """y/c of the ``"upper"`` or ``"lower"`` surface at chord fractions ``x_c``."""
+        """y/c of the ``"upper"`` or ``"lower"`` surface at chord fractions ``x_c``.
+
+        Parameters
+        ----------
+        side : str
+            ``"upper"`` or ``"lower"``.
+        x_c : float or numpy.ndarray
+            Chord fractions in ``[0, 1]``.
+
+        Returns
+        -------
+        numpy.ndarray
+            ``y/c`` at ``x_c``.
+        """
         pts = self._upper if side == "upper" else self._lower
         x = self._x0 + np.asarray(x_c, dtype=float) * self._span
         return np.interp(x, pts[:, 0], pts[:, 1])
 
     def thickness(self, x_c) -> np.ndarray:
+        """Thickness distribution at chord fractions ``x_c``.
+
+        Parameters
+        ----------
+        x_c : float or numpy.ndarray
+            Chord fractions in ``[0, 1]``.
+
+        Returns
+        -------
+        numpy.ndarray
+            Thickness ``t/c`` (upper minus lower) at ``x_c``; analytic for a NACA
+            section.
+        """
         t_frac = getattr(self, "_analytic_t", None)
         if t_frac is not None:
             from implicit_geometry_kernel.sdf.shapes.naca import naca_four_digit_thickness
@@ -204,6 +243,20 @@ class Airfoil:
 
         The new section is tabulated at ``n`` chord stations spaced by ``spacing``
         (see :meth:`contour_points`).
+
+        Parameters
+        ----------
+        t_c : float
+            Target maximum thickness-to-chord ratio.
+        n : int, optional
+            Chord stations per surface (default 161).
+        spacing : str, optional
+            ``"cosine"`` (the default since 0.9.9) or ``"uniform"`` chord stations.
+
+        Returns
+        -------
+        Airfoil
+            The new section.
         """
         if t_c <= 0.0:
             raise ValueError("t/c must be positive")
@@ -223,6 +276,20 @@ class Airfoil:
 
         The new section is tabulated at ``n`` chord stations spaced by ``spacing``
         (see :meth:`contour_points`).
+
+        Parameters
+        ----------
+        te : float
+            Trailing-edge thickness in chord units.
+        n : int, optional
+            Chord stations per surface (default 161).
+        spacing : str, optional
+            ``"cosine"`` (the default since 0.9.9) or ``"uniform"`` chord stations.
+
+        Returns
+        -------
+        Airfoil
+            The new section.
         """
         if te < 0.0:
             raise ValueError("trailing-edge thickness must be >= 0")
@@ -300,6 +367,18 @@ class Airfoil:
         them closer together at the leading and trailing edges, where the surface
         turns fastest (R2, Section 3.7). Leaving ``spacing`` out gives ``"cosine"``
         (the default since 0.9.9; it was ``"uniform"`` before).
+
+        Parameters
+        ----------
+        n : int, optional
+            Chord stations per surface (default 161).
+        spacing : str, optional
+            ``"cosine"`` (the default since 0.9.9) or ``"uniform"`` chord stations.
+
+        Returns
+        -------
+        numpy.ndarray
+            Contour, shape ``(2n - 1, 2)``.
         """
         x = chord_stations(n, resolve_spacing(spacing, "Airfoil.contour_points"))
         upper = np.column_stack([x[::-1], self.surface("upper", x[::-1])])
@@ -311,6 +390,20 @@ class Airfoil:
 
         ``spacing`` is ``"uniform"`` or ``"cosine"`` (see :meth:`contour_points`).
         Leaving it out gives ``"cosine"`` (the default since 0.9.9).
+
+        Parameters
+        ----------
+        chord : float, optional
+            Chord in metres (default 1).
+        n : int, optional
+            Chord stations per surface (default 161).
+        spacing : str, optional
+            ``"cosine"`` (the default since 0.9.9) or ``"uniform"`` chord stations.
+
+        Returns
+        -------
+        AirfoilSDF
+            The polygon SDF.
         """
         from implicit_geometry_kernel.sdf.shapes.airfoil import AirfoilSDF
 

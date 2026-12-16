@@ -59,6 +59,12 @@ bug-log entry.
 - `tests/test_api_tiers.py` checks that every public name has exactly one tier,
   that the snapshot records it, and that every stable class and function has a
   docstring.
+- `tests/test_docstring_sections.py` runs `scripts/check_docstrings.py`: every
+  stable function, method and hand-written constructor lists each parameter
+  under a NumPy-style `Parameters` section, and one that returns a value has
+  `Returns` (or `Yields`). The scope is read from `tiers.toml` at run time, so a
+  name promoted to stable is checked from then on. Problems that predate the
+  check are listed in `docs/docstring-baseline.txt`, which only shrinks.
 - Golden numbers (`tests/golden/sections.json`, `blade.json`) catch geometry that
   moves without a changelog entry.
 - The docs build runs with `-W`, so a public name whose docstring does not render

@@ -40,7 +40,15 @@ class CallableSDF(LeafNode):
 
 
 class TagNode(SDFNode):
-    """Stamp a constant feature id; ``phi`` unchanged."""
+    """Stamp a constant feature id; ``phi`` unchanged.
+
+    Parameters
+    ----------
+    node : implicit_geometry_kernel.sdf.SDFNode
+        Field to tag.
+    meta : int
+        Feature id stamped on every sample.
+    """
 
     def __init__(self, node: SDFNode, meta: int) -> None:
         self.node = node
@@ -48,6 +56,13 @@ class TagNode(SDFNode):
         self.meta_id = int(meta)
 
     def children(self) -> tuple[SDFNode, ...]:
+        """The tagged node.
+
+        Returns
+        -------
+        tuple
+            ``(node,)``.
+        """
         return (self.node,)
 
     def _evaluate(self, points: np.ndarray, cache: EvalCache) -> FieldSample:
@@ -59,6 +74,13 @@ class PriorityUnionNode(SDFNode):
     """Union whose metadata is the highest-priority child containing the point.
 
     ``phi`` is ``min``. Outside every child, meta is that of the nearest child.
+
+    Parameters
+    ----------
+    nodes : tuple
+        Child fields, at least one.
+    priorities : tuple
+        One priority per child; higher wins.
     """
 
     def __init__(self, nodes: Sequence[SDFNode], priorities: Sequence[int]) -> None:
@@ -68,6 +90,13 @@ class PriorityUnionNode(SDFNode):
         self.priorities = np.asarray(priorities, dtype=np.int64)
 
     def children(self) -> tuple[SDFNode, ...]:
+        """The child fields.
+
+        Returns
+        -------
+        tuple
+            The child fields.
+        """
         return self.nodes
 
     def _evaluate(self, points: np.ndarray, cache: EvalCache) -> FieldSample:

@@ -48,18 +48,53 @@ class NodeRecords:
     gaussian: np.ndarray
 
     def area_ratio(self, n: Any) -> np.ndarray:
-        """``det(1 - n S) = 1 - 2 H n + K n²``: parallel-surface area at ``n`` per unit area."""
+        """``det(1 - n S) = 1 - 2 H n + K n²``: parallel-surface area at ``n`` per unit area.
+
+        Parameters
+        ----------
+        n : float or array_like
+            Offset along the node normal in metres; broadcast against the nodes.
+
+        Returns
+        -------
+        ndarray
+            Area ratio per node.
+        """
         z = np.asarray(n, float)
         return 1.0 - 2.0 * self.mean * z + self.gaussian * z * z
 
     def band_area(self, n0: Any, n1: Any) -> np.ndarray:
-        """``∫ det(1 - n S) dn`` from ``n0`` to ``n1``: a layer's volume per unit mid-surface area."""
+        """``∫ det(1 - n S) dn`` from ``n0`` to ``n1``: a layer's volume per unit mid-surface area.
+
+        Parameters
+        ----------
+        n0, n1 : float or array_like
+            Band ends along the node normal in metres.
+
+        Returns
+        -------
+        ndarray
+            Volume per unit mid-surface area per node, in metres.
+        """
         a, b = np.asarray(n0, float), np.asarray(n1, float)
         return (b - a) - self.mean * (b * b - a * a) + self.gaussian * (b**3 - a**3) / 3.0
 
 
 def node_records(mesh: Any, geo: Any) -> NodeRecords:
-    """The point record of every node of ``mesh`` built from ``geo`` (plan CR8)."""
+    """The point record of every node of ``mesh`` built from ``geo`` (plan CR8).
+
+    Parameters
+    ----------
+    mesh : ShellMesh
+        The blade's shell mesh.
+    geo : BladeGeometry
+        The blade the mesh was built from.
+
+    Returns
+    -------
+    NodeRecords
+        One record per node.
+    """
     from implicit_geometry_kernel.blade.reference_axis import reference_axis
     from implicit_geometry_kernel.mesh.shell.fields import node_parameters, surface_tensors
     from implicit_geometry_kernel.mesh.shell.frames import reference_frames

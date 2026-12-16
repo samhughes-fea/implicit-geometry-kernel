@@ -44,7 +44,18 @@ class SpanLaw(ABC):
         """Evaluate at arbitrary ``z`` (same shape out as in)."""
 
     def at(self, z: float) -> float:
-        """Value at one station."""
+        """Value at one station.
+
+        Parameters
+        ----------
+        z : float
+            Span position in metres.
+
+        Returns
+        -------
+        float
+            The value.
+        """
         return float(self(np.asarray([z], dtype=np.float64))[0])
 
     def __mul__(self, factor: float) -> SpanLaw:
@@ -79,7 +90,13 @@ class _SpanThickness(ThicknessLaw):
 
 
 class ConstantLaw(SpanLaw):
-    """The same value everywhere."""
+    """The same value everywhere.
+
+    Parameters
+    ----------
+    value : float
+        The value.
+    """
 
     def __init__(self, value: float) -> None:
         self.value = float(value)
@@ -96,6 +113,11 @@ class TableLaw(SpanLaw):
 
     Neighbouring equal values are plateaus. That is the ply-drop shape: constant,
     then a linear ramp, then constant.
+
+    Parameters
+    ----------
+    z, values : collections.abc.Sequence of float
+        Knot positions (increasing) and values.
     """
 
     def __init__(self, z: Sequence[float], values: Sequence[float]) -> None:
@@ -126,6 +148,13 @@ class UnderSampledSpanLaw(ValueError):
 
     ``report`` is the :class:`SamplingReport` that failed. The fix is more knots
     (stations), not a looser tolerance.
+
+    Parameters
+    ----------
+    message : str
+        Error text.
+    report : SamplingReport
+        The failed check.
     """
 
     def __init__(self, message: str, report: "SamplingReport") -> None:
@@ -171,7 +200,13 @@ class SamplingReport:
         return int(np.argmax(self.loo_error)) if self.loo_error.size else 0
 
     def message(self) -> str:
-        """One line naming the worst knot, its error and the tolerance."""
+        """One line naming the worst knot, its error and the tolerance.
+
+        Returns
+        -------
+        str
+            The line.
+        """
         i = self.worst
         return (
             f"{self.name}: PCHIP knots are too sparse at z = {self.z[i]:g} "
@@ -412,6 +447,18 @@ class PchipLaw(SpanLaw):
         """First (``order=1``) or second (``order=2``) derivative in z; zero outside the knots.
 
         The second derivative is piecewise linear and may jump at knots (C1, not C2).
+
+        Parameters
+        ----------
+        z : float or array_like
+            Span positions in metres.
+        order : int, optional
+            1 or 2 (default 1).
+
+        Returns
+        -------
+        numpy.ndarray
+            The derivative, broadcast shape of ``z``.
         """
         if order not in (1, 2):
             raise ValueError("order must be 1 or 2")
@@ -431,6 +478,17 @@ class CubicSplineLaw(PchipLaw):
     shape preserving (it may pass a neighbouring knot's value), so it is not used
     for chord, thickness or twist. The knots pass the same leave-one-out density
     check as :class:`PchipLaw`.
+
+    Parameters
+    ----------
+    z, values : collections.abc.Sequence of float
+        Knot positions (increasing) and values.
+    name : str, optional
+        Quantity name for messages.
+    rtol, atol : float, optional
+        Sampling tolerance (see :func:`check_pchip_sampling`).
+    sampling : str, optional
+        ``"raise"`` (default) or ``"flag"``.
     """
 
     def __init__(self, z: Sequence[float], values: Sequence[float], *, name: str = "CubicSplineLaw",
@@ -442,6 +500,18 @@ class CubicSplineLaw(PchipLaw):
         """First (``order=1``) or second (``order=2``) derivative in z; zero outside the knots.
 
         Both are continuous inside the knots (C2).
+
+        Parameters
+        ----------
+        z : float or array_like
+            Span positions in metres.
+        order : int, optional
+            1 or 2 (default 1).
+
+        Returns
+        -------
+        numpy.ndarray
+            The derivative, broadcast shape of ``z``.
         """
         return super().derivative(z, order)
 
@@ -488,6 +558,8 @@ class GridThickness(ThicknessField):
     z_interp:
         ``"linear"`` (default) or ``"pchip"``. PCHIP rows are checked with
         :func:`check_pchip_sampling` like any PCHIP law.
+    sampling : str, optional
+        ``"raise"`` (default) or ``"flag"`` for PCHIP rows that fail the sampling check.
     """
 
     def __init__(
@@ -534,7 +606,17 @@ class GridThickness(ThicknessField):
 
 
 class ScaledLaw(SpanLaw):
-    """``factor * law(z) + shift``."""
+    """``factor * law(z) + shift``.
+
+    Parameters
+    ----------
+    law : SpanLaw
+        The law.
+    factor : float, optional
+        Multiplier (default 1).
+    shift : float, optional
+        Added constant (default 0).
+    """
 
     def __init__(self, law: SpanLaw, factor: float = 1.0, shift: float = 0.0) -> None:
         self.law, self.factor, self.shift = law, float(factor), float(shift)
@@ -544,7 +626,13 @@ class ScaledLaw(SpanLaw):
 
 
 class SumLaw(SpanLaw):
-    """``a(z) + b(z)``, for example skin plus cap for a partition's full thickness."""
+    """``a(z) + b(z)``, for example skin plus cap for a partition's full thickness.
+
+    Parameters
+    ----------
+    a, b : SpanLaw
+        The two laws.
+    """
 
     def __init__(self, a: SpanLaw, b: SpanLaw) -> None:
         self.a, self.b = a, b
@@ -554,7 +642,13 @@ class SumLaw(SpanLaw):
 
 
 class ProductLaw(SpanLaw):
-    """``a(z) * b(z)``, for example a chord fraction times the chord."""
+    """``a(z) * b(z)``, for example a chord fraction times the chord.
+
+    Parameters
+    ----------
+    a, b : SpanLaw
+        The two laws.
+    """
 
     def __init__(self, a: SpanLaw, b: SpanLaw) -> None:
         self.a, self.b = a, b
@@ -564,7 +658,18 @@ class ProductLaw(SpanLaw):
 
 
 def as_law(value: float | SpanLaw) -> SpanLaw:
-    """A law unchanged, or a number as a :class:`ConstantLaw`."""
+    """A law unchanged, or a number as a :class:`ConstantLaw`.
+
+    Parameters
+    ----------
+    value : float or SpanLaw
+        A number or a law.
+
+    Returns
+    -------
+    SpanLaw
+        The law.
+    """
     return value if isinstance(value, SpanLaw) else ConstantLaw(float(value))
 
 

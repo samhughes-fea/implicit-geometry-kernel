@@ -103,6 +103,18 @@ def chord_directions(geo, z: Sequence[float] | np.ndarray) -> np.ndarray:
     plane of constant ``z``, the same ``e1`` as
     :func:`~implicit_geometry_kernel.blade.reference_axis_frames` before its projection
     normal to a bent axis.
+
+    Parameters
+    ----------
+    geo : object
+        The blade geometry.
+    z : collections.abc.Sequence or numpy.ndarray
+        Span positions, in metres.
+
+    Returns
+    -------
+    numpy.ndarray
+        Unit chord directions in xyz, shape ``(len(z), 3)``.
     """
     tau = np.radians([geo._placement_twist(float(geo.interpolate(float(zi))[1])) for zi in np.ravel(z)])
     return np.stack([np.cos(tau), -np.sin(tau), np.zeros_like(tau)], axis=1)
@@ -213,6 +225,27 @@ def reference_frames(mesh, geo, *, partition: str, axis: Sequence[float] = (0.0,
     ``mesh.shell.fields.surface_tensors``. Rib and
     tip-closure partitions are flat in a plane of constant z: their frames are
     exact, at nodes or centroids only.
+
+    Parameters
+    ----------
+    mesh : ShellMesh
+        The shell mesh.
+    geo : object
+        The blade geometry, for the chord fallback; ``None`` falls back to ``+x``.
+    partition : str
+        Name of the partition to frame.
+    axis : collections.abc.Sequence, optional
+        Global reference axis projected onto the surface.
+    fallback : collections.abc.Sequence, optional
+        Axis used where ``axis`` is nearly normal; ``None`` uses the section chord.
+    at : str, optional
+        ``"nodes"``, ``"centroids"`` or ``"gauss"``.
+    order : int, optional
+        Gauss order when ``at="gauss"``.
+    tol : float, optional
+        Fraction of ``|axis|`` below which the fallback is used.
+    n_t : int, optional
+        Samples across the partition used to place Gauss points.
 
     Returns
     -------

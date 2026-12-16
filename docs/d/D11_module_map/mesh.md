@@ -5,7 +5,7 @@
 
 The blade's conforming shell mesh, with its checks, fills and writers.
 
-44 modules, 12,673 lines, 202 public names. ↑ [Module map](../D11_module_map.md)
+44 modules, 13,019 lines, 202 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.mesh`
 
@@ -26,7 +26,7 @@ Mid-surface export of a shell mesh: OBJ groups, STL solids or STEP shells, one p
 
 ## `implicit_geometry_kernel.mesh.export.vtk`
 
-Write a `ShellMesh` as legacy ASCII VTK. Module, 211 lines, [source](../../../src/implicit_geometry_kernel/mesh/export/vtk.py).
+Write a `ShellMesh` as legacy ASCII VTK. Module, 225 lines, [source](../../../src/implicit_geometry_kernel/mesh/export/vtk.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -34,7 +34,7 @@ Write a `ShellMesh` as legacy ASCII VTK. Module, 211 lines, [source](../../../sr
 
 ## `implicit_geometry_kernel.mesh.export.vtu`
 
-Write a `ShellMesh` as binary XML VTK (`.vtu`). Module, 162 lines, [source](../../../src/implicit_geometry_kernel/mesh/export/vtu.py).
+Write a `ShellMesh` as binary XML VTK (`.vtu`). Module, 195 lines, [source](../../../src/implicit_geometry_kernel/mesh/export/vtu.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -157,7 +157,7 @@ Element Jacobian quality: scaled Jacobian and condition number (R9.21). Module, 
 
 ## `implicit_geometry_kernel.mesh.quality.metrics`
 
-Aspect ratio and Jacobian of a shell mesh, one row per partition run. Module, 448 lines, [source](../../../src/implicit_geometry_kernel/mesh/quality/metrics.py).
+Aspect ratio and Jacobian of a shell mesh, one row per partition run. Module, 476 lines, [source](../../../src/implicit_geometry_kernel/mesh/quality/metrics.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -198,7 +198,7 @@ Conforming blade shell mesh (quads on skin/webs, triangles on ribs/tip). Package
 
 ## `implicit_geometry_kernel.mesh.shell.fields`
 
-Per-element (t, z) coordinates, thickness fields and per-node thickness on a shell mesh. Module, 1,093 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/fields.py).
+Per-element (t, z) coordinates, thickness fields and per-node thickness on a shell mesh. Module, 1,161 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/fields.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -223,7 +223,7 @@ Per-element (t, z) coordinates, thickness fields and per-node thickness on a she
 
 ## `implicit_geometry_kernel.mesh.shell.frames`
 
-Geometric frames on a shell mesh: oriented normals, reference frames, directors, seam checks. Module, 344 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/frames.py).
+Geometric frames on a shell mesh: oriented normals, reference frames, directors, seam checks. Module, 377 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/frames.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -263,7 +263,7 @@ Move a partition mesh onto a changed blade with the same connectivity (frozen to
 
 ## `implicit_geometry_kernel.mesh.shell.node_records`
 
-Point records of shell mesh nodes (decision 0036, 0038; plan CR8). Module, 95 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/node_records.py).
+Point records of shell mesh nodes (decision 0036, 0038; plan CR8). Module, 130 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/node_records.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -274,7 +274,7 @@ Point records of shell mesh nodes (decision 0036, 0038; plan CR8). Module, 95 li
 
 ## `implicit_geometry_kernel.mesh.shell.orient`
 
-Element orientation, crossed-triangle repair and welding for the shell mesh. Module, 307 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/orient.py).
+Element orientation, crossed-triangle repair and welding for the shell mesh. Module, 325 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/orient.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -293,7 +293,7 @@ The (t, z) partition mesher: a structured quad grid on every partition (decision
 
 ## `implicit_geometry_kernel.mesh.shell.quadratic`
 
-Optional curved, second-order shell mesh: 8-node quads and 6-node triangles (plan G20). Module, 585 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/quadratic.py).
+Optional curved, second-order shell mesh: 8-node quads and 6-node triangles (plan G20). Module, 614 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/quadratic.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -324,7 +324,7 @@ Optional curved, second-order shell mesh: 8-node quads and 6-node triangles (pla
 
 ## `implicit_geometry_kernel.mesh.shell.shell_mesh`
 
-The blade's conforming shell mesh: quads on the skin and webs, polygons on ribs and the tip. Module, 101 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/shell_mesh.py).
+The blade's conforming shell mesh: quads on the skin and webs, polygons on ribs and the tip. Module, 138 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/shell_mesh.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -359,7 +359,7 @@ Leading- and trailing-edge span lines and the sagitta checks that refine station
 
 ## `implicit_geometry_kernel.mesh.shell.stations`
 
-Span stations of the shell mesh: target edge length, anchor and drop stations, grading. Module, 212 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/stations.py).
+Span stations of the shell mesh: target edge length, anchor and drop stations, grading. Module, 230 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/stations.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -391,7 +391,7 @@ Tolerance propagation: covariance of shell-mesh node positions from covariance o
 
 ## `implicit_geometry_kernel.mesh.shell.types`
 
-The shell mesh record types: `ShellMesh` and `MeshRecipe`. Module, 317 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/types.py).
+The shell mesh record types: `ShellMesh` and `MeshRecipe`. Module, 350 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/types.py).
 
 | Name | Kind | Summary |
 |---|---|---|

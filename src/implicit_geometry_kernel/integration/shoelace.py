@@ -79,7 +79,26 @@ def _orient_ccw(poly: Any) -> Any:
 
 
 def validate_and_orient_polygon(poly: Any, allow_empty: bool = False) -> Any:
-    """Validate and CCW-orient. Repair via GEOS buffer(0) when needed."""
+    """Validate and CCW-orient. Repair via GEOS buffer(0) when needed.
+
+    Parameters
+    ----------
+    poly : object
+        The region, a Shapely ``Polygon`` or ``MultiPolygon``.
+    allow_empty : bool, optional
+        Return an empty or zero-area polygon as it is instead of raising (default
+        False).
+
+    Returns
+    -------
+    object
+        The valid, anticlockwise Shapely region.
+
+    Raises
+    ------
+    ValueError
+        If the polygon is empty or has zero area and ``allow_empty`` is False.
+    """
     from implicit_geometry_kernel.geos import lib as geos_lib
     from implicit_geometry_kernel.geos.wkb import dumps, loads
 
@@ -107,7 +126,22 @@ def section_properties_S(
     Compute section properties in S frame (pivot-referenced).
 
     Area, centroid, and second moments of area for a polygon or MultiPolygon
-    in the Station (S) frame (origin at pivot, 0.333 chord). Uses shoelace formula.
+    in the Station (S) frame (origin at the pitch axis). Uses the shoelace formula.
+
+    Parameters
+    ----------
+    poly_S : object
+        The region in S, a Shapely ``Polygon`` or ``MultiPolygon``.
+
+    Returns
+    -------
+    tuple
+        ``(area, (cx, cy), Ixx, Iyy, Ixy)`` about the S origin.
+
+    Raises
+    ------
+    ValueError
+        If the region is empty.
     """
     if getattr(poly_S, "geom_type", "") == "MultiPolygon":
         if poly_S.is_empty:
@@ -211,7 +245,18 @@ def section_properties_S(
 def section_properties_Sprime(
     poly_S: Any,
 ) -> Tuple[float, Tuple[float, float], float, float, float]:
-    """Section properties in S' (centroid frame) via the parallel-axis theorem."""
+    """Section properties in S' (centroid frame) via the parallel-axis theorem.
+
+    Parameters
+    ----------
+    poly_S : object
+        The region in S, a Shapely ``Polygon`` or ``MultiPolygon``.
+
+    Returns
+    -------
+    tuple
+        ``(area, (0, 0), Ixx, Iyy, Ixy)`` about the centroid.
+    """
     A_S, (Cx_S, Cy_S), Ixx_S, Iyy_S, Ixy_S = section_properties_S(poly_S)
     Ixx_p = Ixx_S - A_S * Cy_S * Cy_S
     Iyy_p = Iyy_S - A_S * Cx_S * Cx_S

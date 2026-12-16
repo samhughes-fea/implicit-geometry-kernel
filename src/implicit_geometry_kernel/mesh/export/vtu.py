@@ -85,6 +85,28 @@ def write_vtu(
     ``mesh`` is a linear :class:`ShellMesh` or a curved :class:`QuadraticShellMesh`.
     ``cell_data`` maps extra field names to one value (or one row) per element; the
     names must be words and must not be the mesh's own fields.
+
+    Parameters
+    ----------
+    mesh : ShellMesh or QuadraticShellMesh
+        The mesh.
+    path : str or pathlib.Path
+        Output ``.vtu`` file.
+    cell_data : collections.abc.Mapping, optional
+        Extra per-element fields.
+
+    Returns
+    -------
+    tuple of str
+        Partition names in id order.
+
+    Raises
+    ------
+    ValueError
+        If a ``cell_data`` name is not a word, clashes with a mesh field, or has the
+        wrong length.
+    TypeError
+        If a ``cell_data`` field is not numeric or boolean.
     """
     path = Path(path)
     partitions = tuple(dict.fromkeys(mesh.partition))
@@ -141,6 +163,17 @@ def read_vtu_arrays(path: str | Path) -> dict:
     """Read back a file from :func:`write_vtu`: ``{name: array}`` plus ``"_meta"`` (the JSON comment).
 
     A small reader for tests and round trips; it handles only this writer's layout.
+
+    Parameters
+    ----------
+    path : str or pathlib.Path
+        A file written by :func:`write_vtu`.
+
+    Returns
+    -------
+    dict
+        ``{name: array}`` for each data array, plus ``"_meta"``, the parsed JSON
+        comment.
     """
     text = Path(path).read_text(encoding="ascii")
     out: dict = {}

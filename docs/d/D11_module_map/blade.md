@@ -5,7 +5,7 @@
 
 Blades and wings: airfoils, spanwise stations, lofting and cut sections.
 
-58 modules, 16,497 lines, 404 public names. ↑ [Module map](../D11_module_map.md)
+58 modules, 16,603 lines, 406 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.blade`
 
@@ -161,7 +161,7 @@ Fibre paths on a partition patch: geodesics and fixed-angle curves (plan W7). Mo
 
 ## `implicit_geometry_kernel.blade.field`
 
-The blade field: one 3D description between stations (decision 0041, plan CR7s and CR7). Module, 726 lines, [source](../../../src/implicit_geometry_kernel/blade/field.py).
+The blade field: one 3D description between stations (decision 0041, plan CR7s and CR7). Module, 831 lines, [source](../../../src/implicit_geometry_kernel/blade/field.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -194,6 +194,8 @@ The blade field: one 3D description between stations (decision 0041, plan CR7s a
 | `BladeField.derivative` | method | The field's derivative with respect to a named blade parameter (decision 0045, plan CR15). |
 | `FieldDerivative` | class | `dX/dp` of a blade field for one named parameter (decision 0045). |
 | `FieldDerivative.point` | method | `(n, 3)` `dX/dp` of run `name` at `(t, z)` (the `z` part is zero). |
+| `FieldDerivative.point_error` | method | `(n, 3)` estimated error of `point`: `\|D_h - D_2h\| / 3` per component (R13.7). |
+| `FieldDerivative.normal_velocity` | method | `V_n`, the in-plane normal velocity of run `name` at `(t, z)`, and its error (R13.3). |
 | `FieldDerivative.jet` | method | Derivatives of the section jet at `s` on `plane` (`"z"` or `"normal"`, plan CR9). |
 
 ## `implicit_geometry_kernel.blade.foot_bands`
@@ -428,7 +430,7 @@ Smooth partition patches x(t, z) with analytic derivatives and curvature (decisi
 
 ## `implicit_geometry_kernel.blade.probe`
 
-A section is a probe of the blade field; it returns a section jet (decision 0041). Module, 877 lines, [source](../../../src/implicit_geometry_kernel/blade/probe.py).
+A section is a probe of the blade field; it returns a section jet (decision 0041). Module, 878 lines, [source](../../../src/implicit_geometry_kernel/blade/probe.py).
 
 | Name | Kind | Summary |
 |---|---|---|

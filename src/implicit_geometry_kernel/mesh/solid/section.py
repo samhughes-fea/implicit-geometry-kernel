@@ -1312,6 +1312,7 @@ class _Mesher:
         stations = self._stations(fixed, no_fill)
         stations, side, scale, tip, pair = self._wedge(stations)
         self.stations, self.side, self.scale = stations, side, scale
+        self.column_names = self._column_names(webs, stations, side, tip, pair)
         M = len(stations)
         bond = next((r for r in self.graph.branches if r.kind == "trailing_edge_bond"), None)
 
@@ -1405,6 +1406,46 @@ class _Mesher:
         if self.fill:
             self._fill_cells()
         return self._result()
+
+    def _column_names(self, webs: list[dict], stations: list[float], side: list[int], tip: list[bool],
+                      pair: dict[int, tuple[int, bool]]) -> list[Any]:
+        """Each loop column's name by what put it there, so one column at two stations has one name.
+
+        A prescribed column is ``("col", k)`` (its index in ``columns``), a run end
+        ``("end", k)``, a cap end face ``("face", k)``, a web row line's foot ``("foot",
+        web, end, line)``, the trailing-edge tip ``("tip",)`` and the two sides of a split
+        corner ``("split", side)``; a paired column on the medial axis ``("pair", name)``
+        of its partner's name, and a column of the mesher's own spacing ``("own", k)``.
+        Where several sources share a column, the first in this order names it.
+        """
+        L = self.loop.length
+        tol = _MERGE * self.h
+        sources: list[tuple[float, Any]] = []
+        for k, a in enumerate(self.columns or ()):
+            sources.append((float(a) % L, ("col", k)))
+        sources += [(float(a) % L, ("end", k)) for k, a in enumerate(self.loop.a0)]
+        sources += [(float(f.a) % L, ("face", k)) for k, f in enumerate(self._faces)]
+        for w in webs:
+            for e, end in enumerate(w["feet"]):
+                sources += [(float(a) % L, ("foot", w["run"].name, e, q)) for q, a in enumerate(end)]
+        names: list[Any] = [None] * len(stations)
+        own = 0
+        for i, a in enumerate(stations):
+            if tip[i]:
+                names[i] = ("tip",)
+            elif side[i]:
+                names[i] = ("split", int(side[i]))
+            elif i in pair and pair[i][1]:
+                continue
+            else:
+                hit = next((nm for x, nm in sources if abs((x - a + 0.5 * L) % L - 0.5 * L) <= tol), None)
+                if hit is None:
+                    hit, own = ("own", own), own + 1
+                names[i] = hit
+        for i, (j, follower) in pair.items():
+            if follower:
+                names[i] = ("pair", names[j])
+        return names
 
     def _scale_at(self, a: float, i: int) -> float:
         """The depth scale of the half column at ``a`` in segment ``i``: the medial depth over the stack in the wedge."""
@@ -2050,7 +2091,7 @@ class _Mesher:
     def _idents(self) -> tuple[Any, ...]:
         """Each node's name by position in the mesh's topology, not by coordinates (the layered solid).
 
-        A loop node is ``("loop", column, depth index)``, a web node ``("web", web, line,
+        A loop node is ``("loop", column name, depth index)`` (see ``_column_names``), a web node ``("web", web, line,
         column)``, a mid-side node of a wall element ``("mid", end, end)`` of its two
         corners' names; a node of a fill region (a core) that is not a wall node is ``None``. Two meshes of one topology at two stations give
         the same node the same name.
@@ -2075,7 +2116,8 @@ class _Mesher:
             elif k[0] == "loop":
                 col = int(k[1])
                 ds = depths[col] if col < len(depths) else np.zeros(1)
-                out = ("loop", col, int(np.argmin(np.abs(np.asarray(ds) - float(k[2])))))
+                cname = self.column_names[col] if col < len(getattr(self, "column_names", ())) else col
+                out = ("loop", cname, int(np.argmin(np.abs(np.asarray(ds) - float(k[2])))))
             elif k[0] == "web":
                 out = k
             elif k[0] == "mid" and i in wall_mid:

@@ -125,12 +125,12 @@ class LayeredSolidMesh:
         return tuple(lay[int(i)] for i in self.section_element)
 
     def volumes(self) -> np.ndarray:
-        """``(E,)`` each element's volume from its corner nodes (trilinear hexahedra, linear wedges), m^3."""
+        """``(E,)`` each element's volume through its own shape functions (all its nodes), m^3."""
         out = np.zeros(self.n_elements)
         for k, (el, kind) in enumerate(zip(self.elements, self.kinds)):
-            nc = 8 if kind.startswith("Hex") else 6
-            X = self.nodes[np.asarray(el[:nc], int)]
-            out[k] = float(np.sum(_detj(X) * _weights(nc)))
+            X = self.nodes[np.asarray(el, int)]
+            pts, w = _RULES[kind]
+            out[k] = float(sum(wi * np.linalg.det(X.T @ _dshape(kind, p)) for p, wi in zip(pts, w)))
         return out
 
     def min_jacobian(self) -> np.ndarray:
@@ -157,6 +157,60 @@ _HEX_C = np.array([(-1, -1, -1), (1, -1, -1), (1, 1, -1), (-1, 1, -1),
                    (-1, -1, 1), (1, -1, 1), (1, 1, 1), (-1, 1, 1)], float)
 _TRI_GAUSS = np.array([(1 / 6, 1 / 6), (2 / 3, 1 / 6), (1 / 6, 2 / 3)])
 _WEDGE_GAUSS = np.array([(r, s, z) for z in (-_G, _G) for r, s in _TRI_GAUSS])
+
+
+def _shape(kind: str, p: np.ndarray) -> np.ndarray:
+    """Shape functions of a ``Hex8``, ``Hex20``, ``Wedge6`` or ``Wedge15`` at ``p`` (node order of :class:`LayeredSolidMesh`)."""
+    x, y, z = p
+    if kind == "Hex8":
+        return 0.125 * (1 + _HEX_C[:, 0] * x) * (1 + _HEX_C[:, 1] * y) * (1 + _HEX_C[:, 2] * z)
+    if kind == "Hex20":
+        N = np.empty(20)
+        for i, (a, b, c) in enumerate(_HEX20):
+            if i < 8:
+                N[i] = 0.125 * (1 + a * x) * (1 + b * y) * (1 + c * z) * (a * x + b * y + c * z - 2)
+            elif a == 0:
+                N[i] = 0.25 * (1 - x * x) * (1 + b * y) * (1 + c * z)
+            elif b == 0:
+                N[i] = 0.25 * (1 + a * x) * (1 - y * y) * (1 + c * z)
+            else:
+                N[i] = 0.25 * (1 + a * x) * (1 + b * y) * (1 - z * z)
+        return N
+    lam = np.array([1 - x - y, x, y])
+    if kind == "Wedge6":
+        return np.concatenate([lam * 0.5 * (1 - z), lam * 0.5 * (1 + z)])
+    N = np.empty(15)
+    for h, c in ((0, -1.0), (1, 1.0)):
+        for i in range(3):
+            N[3 * h + i] = 0.5 * lam[i] * ((2 * lam[i] - 1) * (1 + c * z) - (1 - z * z))
+            j = (i + 1) % 3
+            N[6 + 3 * h + i] = 2.0 * lam[i] * lam[j] * (1 + c * z)
+    N[12:15] = lam * (1 - z * z)
+    return N
+
+
+def _dshape(kind: str, p: np.ndarray, eps: float = 1e-6) -> np.ndarray:
+    """``(n, 3)`` derivatives of the shape functions at ``p`` (central differences, exact to round-off for these polynomials)."""
+    out = np.empty((len(_shape(kind, p)), 3))
+    for d in range(3):
+        e = np.zeros(3)
+        e[d] = eps
+        out[:, d] = (_shape(kind, p + e) - _shape(kind, p - e)) / (2 * eps)
+    return out
+
+
+_HEX20 = np.vstack([_HEX_C, [(0, -1, -1), (1, 0, -1), (0, 1, -1), (-1, 0, -1), (0, -1, 1), (1, 0, 1), (0, 1, 1),
+                             (-1, 0, 1), (-1, -1, 0), (1, -1, 0), (1, 1, 0), (-1, 1, 0)]]).astype(float)
+_G3 = (np.array([-np.sqrt(0.6), 0.0, np.sqrt(0.6)]), np.array([5.0, 8.0, 5.0]) / 9.0)
+_TRI6 = (np.array([(0.445948490915965, 0.445948490915965), (0.108103018168070, 0.445948490915965),
+                   (0.445948490915965, 0.108103018168070), (0.091576213509771, 0.091576213509771),
+                   (0.816847572980459, 0.091576213509771), (0.091576213509771, 0.816847572980459)]),
+         0.5 * np.array([0.223381589678011] * 3 + [0.109951743655322] * 3))
+_HEX_RULE = ([np.array([a, b, c]) for c in _G3[0] for b in _G3[0] for a in _G3[0]],
+             [wa * wb * wc for wc in _G3[1] for wb in _G3[1] for wa in _G3[1]])
+_WEDGE_RULE = ([np.array([r, s, c]) for c in _G3[0] for r, s in _TRI6[0]],
+               [wt * wc for wc in _G3[1] for wt in _TRI6[1]])
+_RULES = {"Hex8": _HEX_RULE, "Hex20": _HEX_RULE, "Wedge6": _WEDGE_RULE, "Wedge15": _WEDGE_RULE}
 
 
 def _weights(nc: int) -> np.ndarray:

@@ -167,6 +167,17 @@ def detect_arc_convention(structure: Mapping[str, Any], geo,
         A blade carrying the file's outer shape (``z`` in metres).
     z_of_s:
         The file's span grid to ``z`` table (``WindIOOuterShape.z_of_s``).
+    min_base_share : float, optional
+        Smallest TE base, as a share of the arc length, for a section to count (default
+        0.01).
+    ratio : float, optional
+        Factor by which one convention's median misfit must beat the other's (default
+        3).
+
+    Returns
+    -------
+    ArcConventionEvidence
+        The convention, whether it was detected, and the misfits.
     """
     anchors = _anchors_by_name(structure)
     z_table = None if z_of_s is None else np.asarray(z_of_s, float)

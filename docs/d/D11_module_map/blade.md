@@ -5,15 +5,15 @@
 
 Blades and wings: airfoils, spanwise stations, lofting and cut sections.
 
-58 modules, 16,593 lines, 406 public names. ↑ [Module map](../D11_module_map.md)
+59 modules, 18,123 lines, 412 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.blade`
 
-Blades and wings: airfoils, spanwise stations, lofting and cut sections. Package, 299 lines, [source](../../../src/implicit_geometry_kernel/blade/__init__.py).
+Blades and wings: airfoils, spanwise stations, lofting and cut sections. Package, 289 lines, [source](../../../src/implicit_geometry_kernel/blade/__init__.py).
 
 ## `implicit_geometry_kernel.blade.airfoil`
 
-Airfoils: chord-normalised upper and lower surfaces. Module, 382 lines, [source](../../../src/implicit_geometry_kernel/blade/airfoil.py).
+Airfoils: chord-normalised upper and lower surfaces. Module, 475 lines, [source](../../../src/implicit_geometry_kernel/blade/airfoil.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -24,7 +24,7 @@ Airfoils: chord-normalised upper and lower surfaces. Module, 382 lines, [source]
 | `Airfoil.cst` | method | Kulfan CST section from upper and lower Bernstein weights (round LE, class `√x(1-x)`). |
 | `Airfoil.ellipse` | method | Elliptical section (a circle for `thickness_ratio = 1`), as used at blade roots. |
 | `Airfoil.surface` | method | y/c of the `"upper"` or `"lower"` surface at chord fractions `x_c`. |
-| `Airfoil.thickness` | method |  |
+| `Airfoil.thickness` | method | Thickness distribution at chord fractions `x_c`. |
 | `Airfoil.with_thickness` | method | Same camber line, thickness scaled about it so max t/c is `t_c`. |
 | `Airfoil.with_te_thickness` | method | Flatback: ramp trailing-edge thickness to `te` (chord units) from the LE. |
 | `Airfoil.blend` | method | Linear surface blend; `s = 0` is `a` and `s = 1` is `b`. |
@@ -51,7 +51,7 @@ Blade concepts: catalogue token plus spanwise scheme, and web anchoring. Package
 
 ## `implicit_geometry_kernel.blade.concepts.concept`
 
-`BladeConcept` / `SpanwiseScheme`: full-blade authoring compiled to loft kwargs. Module, 93 lines, [source](../../../src/implicit_geometry_kernel/blade/concepts/concept.py).
+`BladeConcept` / `SpanwiseScheme`: full-blade authoring compiled to loft kwargs. Module, 118 lines, [source](../../../src/implicit_geometry_kernel/blade/concepts/concept.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -59,12 +59,12 @@ Blade concepts: catalogue token plus spanwise scheme, and web anchoring. Package
 | `SpanwiseScheme` | class | Typed list of spanwise extras already modeled on `BladeGeometry`. |
 | `BladeConcept` | class | A catalogue token or parametric layout plus a spanwise scheme. |
 | `BladeConcept.from_key` | method |  |
-| `BladeConcept.to_geometry_kwargs` | method |  |
+| `BladeConcept.to_geometry_kwargs` | method | The concept as `BladeGeometry` keyword arguments. |
 | `BladeConcept.region_graph` | method | Compile this concept's layout to a keyed `WallRegionGraph`. |
 
 ## `implicit_geometry_kernel.blade.concepts.planform`
 
-Planform CSV in and a windIO document out so a geometry round-trips. Module, 157 lines, [source](../../../src/implicit_geometry_kernel/blade/concepts/planform.py).
+Planform CSV in and a windIO document out so a geometry round-trips. Module, 177 lines, [source](../../../src/implicit_geometry_kernel/blade/concepts/planform.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -73,7 +73,7 @@ Planform CSV in and a windIO document out so a geometry round-trips. Module, 157
 
 ## `implicit_geometry_kernel.blade.concepts.web_anchoring`
 
-Hard-coded web positions for catalogue LC / LE / PA anchoring. Module, 127 lines, [source](../../../src/implicit_geometry_kernel/blade/concepts/web_anchoring.py).
+Hard-coded web positions for catalogue LC / LE / PA anchoring. Module, 141 lines, [source](../../../src/implicit_geometry_kernel/blade/concepts/web_anchoring.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -91,7 +91,7 @@ Hard-coded web positions for catalogue LC / LE / PA anchoring. Module, 127 lines
 
 ## `implicit_geometry_kernel.blade.cut`
 
-A cut section in the blade frame: wall midlines, cells and the merged mid-surface. Module, 215 lines, [source](../../../src/implicit_geometry_kernel/blade/cut.py).
+A cut section in the blade frame: wall midlines, cells and the merged mid-surface. Module, 292 lines, [source](../../../src/implicit_geometry_kernel/blade/cut.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -102,8 +102,8 @@ A cut section in the blade frame: wall midlines, cells and the merged mid-surfac
 | `SectionWall.lookup_keys` | property | Names a property (a laminate, an element count) is looked up by, most specific first. |
 | `CellPolygon` | class | A closed cell of the section: its wall-midline polygon and the walls around it. |
 | `SectionCut` | class | The section of a `BladeGeometry` at span position `z`. |
-| `SectionCut.wall` | method |  |
-| `SectionCut.walls_of` | method |  |
+| `SectionCut.wall` | method | The wall with a given label. |
+| `SectionCut.walls_of` | method | The walls of one kind. |
 | `SectionCut.to_blade` | method | Blade-frame (x, y) of untwisted section coordinates measured from the pitch axis. |
 | `SectionCut.mid_surface` | method | The section's walls as one graph of straight segments on their mid-surfaces. |
 | `SectionCut.place_host_xy` | method | Blade-frame polyline of section-frame points on this cut (G9 solids). |
@@ -125,7 +125,7 @@ Layer extents on a section cut: the layer keys and thicknesses of each wall segm
 
 ## `implicit_geometry_kernel.blade.digest`
 
-A content digest of the blade geometry a mesh was built from. Module, 70 lines, [source](../../../src/implicit_geometry_kernel/blade/digest.py).
+A content digest of the blade geometry a mesh was built from. Module, 71 lines, [source](../../../src/implicit_geometry_kernel/blade/digest.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -200,7 +200,7 @@ The blade field: one 3D description between stations (decision 0041, plan CR7s a
 
 ## `implicit_geometry_kernel.blade.foot_bands`
 
-Sub-partitions at web feet: bond flanges, web feet and wedges (decision 0016). Module, 198 lines, [source](../../../src/implicit_geometry_kernel/blade/foot_bands.py).
+Sub-partitions at web feet: bond flanges, web feet and wedges (decision 0016). Module, 199 lines, [source](../../../src/implicit_geometry_kernel/blade/foot_bands.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -217,7 +217,7 @@ Geometric section integrals at one station. Module, 79 lines, [source](../../../
 
 ## `implicit_geometry_kernel.blade.hosts`
 
-Host widths and metric band edges (decision 0031). Module, 101 lines, [source](../../../src/implicit_geometry_kernel/blade/hosts.py).
+Host widths and metric band edges (decision 0031). Module, 115 lines, [source](../../../src/implicit_geometry_kernel/blade/hosts.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -248,7 +248,7 @@ Zone-locked loft of `ShellGraph` runs: held counts and shared partition vertices
 
 ## `implicit_geometry_kernel.blade.loft.loft`
 
-Spanwise blade geometry: the implicit section geometry lofted between stations. Module, 718 lines, [source](../../../src/implicit_geometry_kernel/blade/loft/loft.py).
+Spanwise blade geometry: the implicit section geometry lofted between stations. Module, 784 lines, [source](../../../src/implicit_geometry_kernel/blade/loft/loft.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -267,7 +267,7 @@ Spanwise blade geometry: the implicit section geometry lofted between stations. 
 
 ## `implicit_geometry_kernel.blade.loft.loft_cut`
 
-Interpolate, OML polyline and section_at for BladeGeometry. Module, 584 lines, [source](../../../src/implicit_geometry_kernel/blade/loft/loft_cut.py).
+Interpolate, OML polyline and section_at for BladeGeometry. Module, 641 lines, [source](../../../src/implicit_geometry_kernel/blade/loft/loft_cut.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -280,7 +280,7 @@ Interpolate, OML polyline and section_at for BladeGeometry. Module, 584 lines, [
 
 ## `implicit_geometry_kernel.blade.loft.loft_fields`
 
-SDF oracles, query and size fields for BladeGeometry. Module, 257 lines, [source](../../../src/implicit_geometry_kernel/blade/loft/loft_fields.py).
+SDF oracles, query and size fields for BladeGeometry. Module, 417 lines, [source](../../../src/implicit_geometry_kernel/blade/loft/loft_fields.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -328,13 +328,25 @@ Structural host for the loft mixins. Module, 55 lines, [source](../../../src/imp
 
 ## `implicit_geometry_kernel.blade.loft.loft_tables`
 
-Span tables and airfoil morph helpers for BladeGeometry. Module, 394 lines, [source](../../../src/implicit_geometry_kernel/blade/loft/loft_tables.py).
+Span tables and airfoil morph helpers for BladeGeometry. Module, 437 lines, [source](../../../src/implicit_geometry_kernel/blade/loft/loft_tables.py).
 
 | Name | Kind | Summary |
 |---|---|---|
 | `PchipMorph` | class | The aerofoil surfaces as a C1 function of span: PCHIP through the stations at each `x`. |
 | `PchipMorph.ok` | property | True when every sampling report passes. |
 | `PchipMorph.surfaces` | method | `(upper, lower)`, each `(len(zs), len(x))`; `order=1` gives their z-derivatives. |
+
+## `implicit_geometry_kernel.blade.loft.parallel_cuts`
+
+Station cuts built in worker processes for the shell mesher (plan P1e, issue #334). Module, 155 lines, [source](../../../src/implicit_geometry_kernel/blade/loft/parallel_cuts.py).
+
+| Name | Kind | Summary |
+|---|---|---|
+| `resolve_workers` | function | Worker count: `None` or `1` serial, `-1` every core, otherwise the number given. |
+| `shell_graph_at` | function | The shell graph of the cut at `z`: prefetched if a pool built it, else `section_at`. |
+| `ParallelCuts` | class | A process pool that prefetches shell graphs onto `geo` for one meshing call. |
+| `ParallelCuts.prefetch` | method | Build the graphs at `zs` that are not cached yet, spread over the pool. |
+| `prefetch_shell_graphs` | function | Prefetch the graphs at `zs` if a `ParallelCuts` pool is active on `geo`. |
 
 ## `implicit_geometry_kernel.blade.loft.section_callable`
 
@@ -404,7 +416,7 @@ Named scalar design parameters of a blade, for shape sensitivities. Module, 128 
 
 ## `implicit_geometry_kernel.blade.patch`
 
-Smooth partition patches x(t, z) with analytic derivatives and curvature (decision 0017). Module, 672 lines, [source](../../../src/implicit_geometry_kernel/blade/patch.py).
+Smooth partition patches x(t, z) with analytic derivatives and curvature (decision 0017). Module, 799 lines, [source](../../../src/implicit_geometry_kernel/blade/patch.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -463,7 +475,7 @@ A section is a probe of the blade field; it returns a section jet (decision 0041
 
 ## `implicit_geometry_kernel.blade.reference_axis`
 
-The blade reference axis: its curve, arc length and frames (decision 0024). Module, 596 lines, [source](../../../src/implicit_geometry_kernel/blade/reference_axis.py).
+The blade reference axis: its curve, arc length and frames (decision 0024). Module, 766 lines, [source](../../../src/implicit_geometry_kernel/blade/reference_axis.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -500,7 +512,7 @@ Smooth curves through a section's mid-lines (decision 0017, R9.18). Module, 31 l
 
 ## `implicit_geometry_kernel.blade.shell_graph`
 
-Loftable shell graph, mid-surface partitions and topology events. Module, 569 lines, [source](../../../src/implicit_geometry_kernel/blade/shell_graph.py).
+Loftable shell graph, mid-surface partitions and topology events. Module, 666 lines, [source](../../../src/implicit_geometry_kernel/blade/shell_graph.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -510,12 +522,12 @@ Loftable shell graph, mid-surface partitions and topology events. Module, 569 li
 | `ShellRun` | class | One loftable run of the shell graph (a partition on the wall, or a web). |
 | `PartitionEdge` | class | Feature line between two adjacent loop partitions at one station. |
 | `ShellGraph` | class | Loftable shell: one skin loop of partitions, web branches, and rib faces. |
-| `ShellGraph.runs` | method |  |
+| `ShellGraph.runs` | method | Every run of the graph: loop, webs and solids. |
 | `ShellGraph.skeleton` | method | Tagged skeleton nodes of this station (junctions, partition boundaries, free edges). |
 | `ShellGraph.cap_sub_partitions` | method | The stacked cap runs of this station as `SubPartition` bands. |
 | `ShellGraph.arc_intervals` | method | Each run's interval `(a0, a1)` of arc length in metres (decision 0037). |
 | `ShellGraph.partition_edges` | method | `(z, name_a, name_b) → xy` where two loop runs share an endpoint. |
-| `ShellGraph.edge` | method |  |
+| `ShellGraph.edge` | method | The partition edge between two loop runs. |
 | `ShellGraph.closed_loop_chain` | method | Ordered `(name, xy, reversed)` ring, or `None` if partitions do not meet. |
 | `ShellGraph.loop_polygon` | method | Closed `(N, 2)` mid-loop from ordered partitions (the snap/query contour). |
 | `ShellGraph.with_web_feet_on_loop` | method | Check the shared-node contract: every web end is a vertex of the loop. |
@@ -557,13 +569,14 @@ The shell skeleton: tagged curves where partitions and members meet (decision 00
 
 ## `implicit_geometry_kernel.blade.solid_regions`
 
-The exact solid regions of a section cut, keyed by shell-graph partition (decision 0032, 0040). Module, 196 lines, [source](../../../src/implicit_geometry_kernel/blade/solid_regions.py).
+The exact solid regions of a section cut, keyed by shell-graph partition (decision 0032, 0040). Module, 415 lines, [source](../../../src/implicit_geometry_kernel/blade/solid_regions.py).
 
 | Name | Kind | Summary |
 |---|---|---|
 | `SolidRegion` | class | One region of a cut's exact solid, in the blade frame, metres. |
 | `SolidRegion.area` | property | Area in m². |
 | `SolidRegion.rings` | method | Each part's outer ring then its holes, `(n, 2)` in blade metres. |
+| `constructive_polygons` | function | The cut's constructive polygons (skins, caps, webs, cores) in blade `(x, y)`, by label. |
 | `solid_regions` | function | The cut's exact solid as regions keyed by shell-graph partition. |
 
 ## `implicit_geometry_kernel.blade.stations`
@@ -609,21 +622,21 @@ Spanwise SDF DAG on a blade: OML offset, wall mid-surface, tagged wall_meta. Mod
 
 ## `implicit_geometry_kernel.blade.topology.graph`
 
-Authored wall-region graph (anchors, named loop regions, webs). Module, 363 lines, [source](../../../src/implicit_geometry_kernel/blade/topology/graph.py).
+Authored wall-region graph (anchors, named loop regions, webs). Module, 445 lines, [source](../../../src/implicit_geometry_kernel/blade/topology/graph.py).
 
 | Name | Kind | Summary |
 |---|---|---|
 | `Anchor` | class | A feature line on the skin-mid loop, as chord fraction from the LE. |
-| `Anchor.at` | method |  |
-| `Anchor.active` | method |  |
+| `Anchor.at` | method | The chord fraction at `z`. |
+| `Anchor.active` | method | Whether the line exists at `z`. |
 | `Region` | class | Coverage between two anchors on one skin side (or the TE wrap). |
 | `WebMember` | class | A shear web: published index, chord-fraction law, optional span window. |
-| `WebMember.at` | method |  |
-| `WebMember.active` | method |  |
+| `WebMember.at` | method | The chord fraction at `z`. |
+| `WebMember.active` | method | Whether the line exists at `z`. |
 | `WallRegionGraph` | class | Authored feature lines for one blade / concept instance. |
 | `WallRegionGraph.evaluate_anchors` | method | Active anchors at `z`, TE-merged and `min_gap` regularised. |
 | `WallRegionGraph.regions_at` | method | Authored regions (constant names). |
-| `WallRegionGraph.webs_at` | method |  |
+| `WallRegionGraph.webs_at` | method | The webs present at `z`. |
 | `WallRegionGraph.from_section_layout` | method |  |
 | `WallRegionGraph.from_windio_structure` | method | The file's webs and cap edges as anchors. |
 | `live_cap_windows` | function | Cap chord windows at `z`: per-web pads, live box, or authored band. |
@@ -723,7 +736,7 @@ Station shell-topology templates and compatible span zones. Module, 220 lines, [
 
 ## `implicit_geometry_kernel.blade.trailing_edge`
 
-Trailing-edge measures of a section (decision 0030, plan TE1, R6 Section 3.9). Module, 635 lines, [source](../../../src/implicit_geometry_kernel/blade/trailing_edge.py).
+Trailing-edge measures of a section (decision 0030, plan TE1, R6 Section 3.9). Module, 641 lines, [source](../../../src/implicit_geometry_kernel/blade/trailing_edge.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -739,7 +752,7 @@ Trailing-edge measures of a section (decision 0030, plan TE1, R6 Section 3.9). M
 
 ## `implicit_geometry_kernel.blade.windio`
 
-Cap windows and transverse members from windIO structure. Module, 257 lines, [source](../../../src/implicit_geometry_kernel/blade/windio.py).
+Cap windows and transverse members from windIO structure. Module, 270 lines, [source](../../../src/implicit_geometry_kernel/blade/windio.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -750,7 +763,7 @@ Cap windows and transverse members from windIO structure. Module, 257 lines, [so
 
 ## `implicit_geometry_kernel.blade.windio_arc`
 
-windIO arc positions placed on the blade's own sections. Module, 617 lines, [source](../../../src/implicit_geometry_kernel/blade/windio_arc.py).
+windIO arc positions placed on the blade's own sections. Module, 628 lines, [source](../../../src/implicit_geometry_kernel/blade/windio_arc.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -769,7 +782,7 @@ windIO arc positions placed on the blade's own sections. Module, 617 lines, [sou
 
 ## `implicit_geometry_kernel.blade.windio_blade`
 
-A whole blade from a windIO 2.x file: its outer shape, then its structure. Module, 689 lines, [source](../../../src/implicit_geometry_kernel/blade/windio_blade.py).
+A whole blade from a windIO 2.x file: its outer shape, then its structure. Module, 778 lines, [source](../../../src/implicit_geometry_kernel/blade/windio_blade.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -784,7 +797,7 @@ A whole blade from a windIO 2.x file: its outer shape, then its structure. Modul
 | `windio_import_report` | function | What `blade_from_windio` converts in this file, and why (decision 0033). |
 | `windio_gauges` | function | Skin, spar-cap and shear-web thickness laws of `z` from a windIO `structure`. |
 | `blade_from_windio` | function | A `BladeGeometry` from a windIO 2.x file (see `BladeGeometry.from_windio`). |
-| `layer_extents_from_windio` | function | The file's skin and cap layers placed on `geo` as layer extents, and the layers skipped. |
+| `layer_extents_from_windio` | function | The file's skin, cap and web layers placed on `geo` as layer extents, and the layers skipped. |
 
 ## `implicit_geometry_kernel.blade.windio_layers`
 

@@ -58,7 +58,7 @@ def draw_section_sdf_panel(ax_geom: Any, section: Any, airfoil: Any, twist_rad: 
     from matplotlib.patches import Patch
 
     from implicit_geometry_kernel.frames import (
-        naca_to_twisted_pitch_axis_blade_frame,
+        chord_to_blade,
     )
 
     kind_colour = {"skin": "#7eb8da", "web": "#e74c3c", "cap": "#f1c40f"}
@@ -69,7 +69,7 @@ def draw_section_sdf_panel(ax_geom: Any, section: Any, airfoil: Any, twist_rad: 
         raise ValueError("draw_section_sdf_panel requires airfoil.chord > 0")
 
     verts_naca = np.asarray(airfoil.vertices, dtype=float)
-    verts_b = naca_to_twisted_pitch_axis_blade_frame(
+    verts_b = chord_to_blade(
         verts_naca, float(twist_rad), chord_m
     )
     pad = 0.05 * float(max(np.ptp(verts_b[:, 0]), np.ptp(verts_b[:, 1]), 1e-9))

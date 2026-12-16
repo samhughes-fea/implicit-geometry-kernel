@@ -48,6 +48,20 @@ def chord_fraction_from_pitch(x_m: float, chord: float, pivot: float) -> float:
     ``pivot`` is the pitch-axis fraction of this station's own chord. The same
     conversion places webs, cap edges and stringers that were measured from the
     pitch axis on the chord law.
+
+    Parameters
+    ----------
+    x_m : float
+        Distance from the pitch axis toward the trailing edge, in metres.
+    chord : float
+        Chord of the station, in metres.
+    pivot : float
+        Pitch-axis position as a fraction of this chord.
+
+    Returns
+    -------
+    float
+        Chord fraction of the point, 0 at the leading edge and 1 at the trailing edge.
     """
     c = float(chord)
     if c <= 0.0:

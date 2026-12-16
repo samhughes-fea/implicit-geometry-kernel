@@ -1,0 +1,33 @@
+name: api-freeze
+
+# A pull request that removes, changes or demotes a stable public name (tier
+# "stable" in tests/golden/api.json on the base branch) needs the `breaking`
+# label (docs/u/U5_stability.md, plan AF5). Runs again when labels change.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+
+permissions:
+  contents: read
+
+jobs:
+  stable-names:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: Install NumPy
+        # scripts/snapshots.py imports it; the check itself reads only the two snapshots
+        run: pip install -c requirements/ci.txt numpy
+      - name: Compare stable names with the base branch
+        env:
+          BASE_REF: ${{ github.base_ref }}
+          BREAKING: ${{ contains(github.event.pull_request.labels.*.name, 'breaking') }}
+        run: |
+          flag=""
+          if [ "$BREAKING" = "true" ]; then flag="--breaking"; fi
+          python scripts/api_freeze.py --base "origin/$BASE_REF" $flag

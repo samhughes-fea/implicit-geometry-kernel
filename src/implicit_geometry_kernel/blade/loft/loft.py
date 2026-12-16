@@ -199,7 +199,7 @@ class BladeGeometry(LoftCutMixin, LoftFieldsMixin, LoftLayoutMixin):
     n_airfoil_points:
         Points per surface used to hand the interpolated airfoil to the section
         geometry.
-        chord, twist, offset:
+    chord, twist, offset:
         Optional span tables that override the station scalars at ``z`` (callable or
         ``(z, values)``; ``offset`` values are shape ``(n, 2)``). Airfoil graphs morph
         between the bounding ``Station`` foils (circle roots use a smoothstep blend).
@@ -214,7 +214,7 @@ class BladeGeometry(LoftCutMixin, LoftFieldsMixin, LoftLayoutMixin):
     stringers:
         Partial-span or free-end branches. Present on ``shell_graph().branches``
         inside ``extent``; ends are topology events.
-        ply_drops:
+    ply_drops:
         Geometry-only extra thickness windows in ``(z, s)`` with linear tapers.
     merge_cap_and_skin:
         If True, ``section_at`` walls follow ``shell_graph`` runs (caps as
@@ -224,6 +224,9 @@ class BladeGeometry(LoftCutMixin, LoftFieldsMixin, LoftLayoutMixin):
         The face that closes the skin at the tip station. Every blade has one
         (default ``TipClosure()``: skin partition, skin thickness at the tip). It
         is not a rib and not in ``transverse``.
+    region_graph:
+        Authored wall regions and web span windows (``WallRegionGraph``). Default
+        ``None`` builds it from the layout, with the web laws anchored.
     """
 
     def __init__(
@@ -632,13 +635,46 @@ class BladeGeometry(LoftCutMixin, LoftFieldsMixin, LoftLayoutMixin):
                     "_mesh_site_cuts", "_mesh_site_list", "_mesh_z_cuts"):
             self.__dict__.pop(key, None)
 
+    #: Per-process caches that hold section cuts (closures over SDF fields): not
+    #: pickled, rebuilt on demand in the process that unpickles the blade.
+    _UNPICKLED_CACHES = ("_section_cache", "_shell_graph_prefetch", "_parallel_cuts", "_mesh_anchor_z", "_mesh_site_pack",
+                         "_mesh_bands", "_mesh_shape_sites", "_mesh_site_cuts", "_mesh_site_list",
+                         "_mesh_z_cuts")
+
+    def __getstate__(self) -> dict[str, Any]:
+        """The blade's inputs and derived tables, without its cut caches (worker processes)."""
+        state = dict(self.__dict__)
+        for key in self._UNPICKLED_CACHES:
+            state.pop(key, None)
+        state["_section_cache"] = OrderedDict()
+        return state
+
+    def __setstate__(self, state: dict[str, Any]) -> None:
+        self.__dict__.update(state)
+
     @property
     def inputs(self) -> dict[str, Any]:
         """The arguments this blade was built from, by name (a copy)."""
         return dict(self._inputs)
 
     def with_inputs(self, **changes: Any) -> "BladeGeometry":
-        """A new blade built from this one's arguments with ``changes`` applied."""
+        """A new blade built from this one's arguments with ``changes`` applied.
+
+        Parameters
+        ----------
+        **changes
+            Constructor arguments to replace, by name.
+
+        Returns
+        -------
+        BladeGeometry
+            A new blade; this one is unchanged.
+
+        Raises
+        ------
+        TypeError
+            If a name is not a constructor argument.
+        """
         unknown = set(changes) - set(self._inputs)
         if unknown:
             raise TypeError(f"unknown BladeGeometry arguments: {sorted(unknown)}")
@@ -650,14 +686,26 @@ class BladeGeometry(LoftCutMixin, LoftFieldsMixin, LoftLayoutMixin):
         return float(self.stations[-1].z)
 
     def tip_closure_thickness(self) -> float:
-        """The tip closure's thickness: its own, or the skin thickness law at the tip."""
+        """The tip closure's thickness: its own, or the skin thickness law at the tip.
+
+        Returns
+        -------
+        float
+            Thickness in metres.
+        """
         if self.tip_closure.thickness is not None:
             return float(self.tip_closure.thickness)
         return float(self._skin(self.tip_closure_z))
 
     def forced_stations(self) -> tuple[float, ...]:
         """Sorted unique member stations (ribs, stringer ends, ply drops and the ends of
-        partial-span webs; mesh hint)."""
+        partial-span webs; mesh hint).
+
+        Returns
+        -------
+        tuple of float
+            Span positions in metres, increasing.
+        """
         by_key: dict[float, float] = {}
         z_lo, z_hi = float(self.stations[0].z), float(self.stations[-1].z)
         for web in getattr(self.region_graph, "webs", ()) or ():
@@ -709,6 +757,24 @@ def section_at(stations: Sequence[Station], z: float, layout, skin_thickness: Th
     """One-off cut: ``BladeGeometry(stations, layout, skin_thickness, **options).section_at(z)``.
 
     ``pitch_axis`` is required on ``options``.
+
+    Parameters
+    ----------
+    stations : collections.abc.Sequence of Station
+        Defining stations, root to tip.
+    z : float
+        Span position in metres.
+    layout : str or SystemLayoutSpec or SectionLayout
+        Section layout, as for :class:`~implicit_geometry_kernel.blade.BladeGeometry`.
+    skin_thickness : Thickness
+        Skin thickness law.
+    **options
+        Other :class:`~implicit_geometry_kernel.blade.BladeGeometry` arguments; ``pitch_axis`` is required.
+
+    Returns
+    -------
+    SectionCut
+        The cut at ``z``.
     """
     return BladeGeometry(stations, layout, skin_thickness, **options).section_at(z)
 

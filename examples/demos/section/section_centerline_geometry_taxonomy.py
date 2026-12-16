@@ -75,7 +75,7 @@ def _save_subcomponent_figure(
 
     import numpy as np
 
-    from implicit_geometry_kernel.frames import naca_to_twisted_pitch_axis_blade_frame
+    from implicit_geometry_kernel.frames import chord_to_blade
     from implicit_geometry_kernel.plotting.frames import section_plot_axes
     from implicit_geometry_kernel.plotting.plot_section import (
         apply_structural_section_axes,
@@ -99,7 +99,7 @@ def _save_subcomponent_figure(
     # LE/TE in canonical B (same handoff as midlines), not bare airfoil.rotate.
     chord_m = float(airfoil.chord)
     le_te_naca = np.asarray([airfoil.leading_edge, airfoil.trailing_edge], dtype=float)
-    le_te_b = naca_to_twisted_pitch_axis_blade_frame(
+    le_te_b = chord_to_blade(
         le_te_naca, float(twist_rad), chord_m
     )
     h, v = section_plot_axes(le_te_b)

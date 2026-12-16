@@ -184,7 +184,18 @@ def _bind_spec(core_spec: SystemLayoutSpec, *, anchoring: str, n_ribs: int = 0) 
 
 
 def resolve_system_type(key: str) -> SystemLayoutSpec:
-    """The frozen :class:`~implicit_geometry_kernel.catalogue.SystemLayoutSpec` of a full catalogue key such as ``"2D-F-LC-10R"``."""
+    """The frozen :class:`~implicit_geometry_kernel.catalogue.SystemLayoutSpec` of a full catalogue key such as ``"2D-F-LC-10R"``.
+
+    Parameters
+    ----------
+    key : str
+        Full catalogue key.
+
+    Returns
+    -------
+    SystemLayoutSpec
+        The spec.
+    """
     k = (key or "").strip()
     if not k:
         raise ValueError("system_type key must be a non-empty string.")
@@ -227,6 +238,16 @@ def family_min_webs(family: str) -> int:
     ``D`` floors at 2: it is a continuous box between the first and last web, so
     with one web the caps degenerate to zero span. ``C`` and ``B`` floor at 1,
     ``A`` at 0.
+
+    Parameters
+    ----------
+    family : str
+        Structural family.
+
+    Returns
+    -------
+    int
+        The web count.
     """
     fam = str(family).upper()
     counts = [
@@ -285,6 +306,18 @@ def effective_layout_for_web_count(
     degradation in between. Multi-web families absorb the same geometry by
     stepping (``5D-CN`` -> ... -> ``1C-CN``). If outboard stations must survive,
     that is an argument for starting above the floor, not for lowering it.
+
+    Parameters
+    ----------
+    layout : SystemLayoutSpec
+        The authored layout.
+    n_webs : int
+        Webs the station can carry.
+
+    Returns
+    -------
+    SystemLayoutSpec
+        The layout to assemble.
     """
     n = int(n_webs)
     if n < 0:

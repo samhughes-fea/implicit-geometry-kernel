@@ -68,9 +68,33 @@ class Anchor:
     z1: float | None = None
 
     def at(self, z: float) -> float:
+        """The chord fraction at ``z``.
+
+        Parameters
+        ----------
+        z : float
+            Span position in metres.
+
+        Returns
+        -------
+        float
+            Chord fraction from the LE, clipped to ``[0, 1]``.
+        """
         return float(np.clip(_as_law(self.frac)(z), 0.0, 1.0))
 
     def active(self, z: float) -> bool:
+        """Whether the line exists at ``z``.
+
+        Parameters
+        ----------
+        z : float
+            Span position in metres.
+
+        Returns
+        -------
+        bool
+            True inside the span window (ends included to the station key tolerance).
+        """
         if self.z0 is not None and float(z) < float(self.z0) - _Z_KEY_TOL:
             return False
         if self.z1 is not None and float(z) > float(self.z1) + _Z_KEY_TOL:
@@ -104,9 +128,33 @@ class WebMember:
     name: str = ""
 
     def at(self, z: float) -> float:
+        """The chord fraction at ``z``.
+
+        Parameters
+        ----------
+        z : float
+            Span position in metres.
+
+        Returns
+        -------
+        float
+            Chord fraction from the LE, clipped to ``[0, 1]``.
+        """
         return float(np.clip(_as_law(self.frac)(z), 0.0, 1.0))
 
     def active(self, z: float) -> bool:
+        """Whether the line exists at ``z``.
+
+        Parameters
+        ----------
+        z : float
+            Span position in metres.
+
+        Returns
+        -------
+        bool
+            True inside the span window (ends included to the station key tolerance).
+        """
         if self.z0 is not None and float(z) < float(self.z0) - _Z_KEY_TOL:
             return False
         if self.z1 is not None and float(z) > float(self.z1) + _Z_KEY_TOL:
@@ -128,16 +176,50 @@ class WallRegionGraph:
     cap_pad: float | None = None
 
     def evaluate_anchors(self, z: float) -> tuple[tuple[str, float], ...]:
-        """Active anchors at ``z``, TE-merged and ``min_gap`` regularised."""
+        """Active anchors at ``z``, TE-merged and ``min_gap`` regularised.
+
+        Parameters
+        ----------
+        z : float
+            Span position in metres.
+
+        Returns
+        -------
+        tuple
+            ``(name, chord fraction)`` pairs.
+        """
         raw = [(a.name, a.at(z)) for a in self.anchors if a.active(z)]
         return _regularise_anchors(raw, te_arc=self.te_arc, min_gap=self.min_gap)
 
     def regions_at(self, z: float) -> tuple[Region, ...]:
-        """Authored regions (constant names). Span filters apply only to webs."""
+        """Authored regions (constant names). Span filters apply only to webs.
+
+        Parameters
+        ----------
+        z : float
+            Span position in metres (unused: regions do not change along the span).
+
+        Returns
+        -------
+        tuple of Region
+            The regions.
+        """
         del z
         return self.regions
 
     def webs_at(self, z: float) -> tuple[WebMember, ...]:
+        """The webs present at ``z``.
+
+        Parameters
+        ----------
+        z : float
+            Span position in metres.
+
+        Returns
+        -------
+        tuple of WebMember
+            The webs active at ``z`` and strictly inside the chord.
+        """
         return tuple(w for w in self.webs if w.active(z) and 0.0 < w.at(z) < 1.0)
 
     @classmethod

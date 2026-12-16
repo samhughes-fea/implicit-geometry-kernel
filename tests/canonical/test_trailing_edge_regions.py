@@ -117,3 +117,28 @@ def test_regions_have_no_zero_width_spikes(layout):
         material = unary_union([v for k, v in emit_constructive_polygons(cut.host, chord_frame=True).items()
                                 if not is_residual_label(str(k))])
         assert sum(r.area for r in regions) == pytest.approx(material.area * 1.0, rel=1e-9)
+
+
+def test_a_sliver_hole_is_dropped_with_the_spikes():
+    """BG-108: a zero-area hole ``q, p, q'`` left by the overlay next to a repeated vertex.
+
+    Cleaning the outer ring (dropping the repeated vertex) used to keep the sliver hole,
+    which then touched the outer ring: an invalid polygon. Which side of the rounding
+    the overlay lands on depends on the CPU's NumPy kernels, so the section test at
+    z = 6 failed only on some CI runners; these are its coordinates.
+    """
+    import importlib
+
+    from implicit_geometry_kernel.geos.geom import Polygon
+
+    despike = importlib.import_module("implicit_geometry_kernel.blade.solid_regions")._despike
+    v0 = (-0.2673298561844047, -0.13982123267825886)
+    v1, v1b = (-0.2665015411386335, -0.13387868320981106), (-0.2665015411386335, -0.13387868320981103)
+    v3 = (-0.270117720330015, -0.13337463429135787)
+    q, qb = (-0.26691569866151904, -0.13382095497223442), (-0.26691569866151904, -0.13382095497223445)
+    poly = Polygon([v0, v1, v1b, v3, (-0.30, -0.12), (-0.30, -0.145), v0], [[q, v1, qb, q]])
+    assert poly.is_valid
+    out = despike(poly)
+    assert out.is_valid
+    assert len(out.interiors) == 0
+    assert out.area == pytest.approx(poly.area, rel=1e-12)

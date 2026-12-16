@@ -72,7 +72,20 @@ class Inset:
             object.__setattr__(self, "metres", float(self.metres))
 
     def t_at(self, z: ArrayLike, length: ArrayLike) -> np.ndarray:
-        """``t`` at span ``z`` on a host of arc length ``length`` (metres; broadcast with ``z``)."""
+        """``t`` at span ``z`` on a host of arc length ``length`` (metres; broadcast with ``z``).
+
+        Parameters
+        ----------
+        z : float or array_like
+            Span positions in metres.
+        length : float or array_like
+            Host arc length in metres.
+
+        Returns
+        -------
+        numpy.ndarray
+            ``t``, broadcast shape.
+        """
         zz = np.asarray(z, float)
         ll = np.asarray(length, float)
         d = self.metres(zz) if isinstance(self.metres, SpanLaw) else np.full(zz.shape, float(self.metres))
@@ -91,6 +104,20 @@ def resolve_t_range(t_range: Sequence, zs: ArrayLike, lengths: ArrayLike) -> tup
     ``lengths`` is the host's arc length at each of ``zs`` (metres); stations
     where it is not finite (the host is absent) are left out. The law is linear
     between the stations, as the mesh is. Other ends are returned unchanged.
+
+    Parameters
+    ----------
+    t_range : collections.abc.Sequence
+        ``(t0, t1)``: numbers, span laws or :class:`Inset` ends.
+    zs : array_like
+        Mesh stations in metres.
+    lengths : array_like
+        Host arc length at each station in metres.
+
+    Returns
+    -------
+    tuple
+        ``(t0, t1)`` with :class:`Inset` ends resolved.
 
     Raises
     ------
@@ -197,6 +224,16 @@ class SubPartition:
 
         A constant window returns its two numbers. Raises ``ValueError`` where
         a law gives ``t0 >= t1``.
+
+        Parameters
+        ----------
+        z : float or array_like
+            Span positions in metres.
+
+        Returns
+        -------
+        tuple of numpy.ndarray
+            ``(t0, t1)``.
         """
         if self.has_insets:
             raise ValueError(f"sub-partition {self.name!r}: its t_range has metric insets; "
@@ -214,7 +251,19 @@ class SubPartition:
         return t0, t1
 
     def contains(self, t: ArrayLike, z: ArrayLike) -> np.ndarray:
-        """True where ``(t, z)`` lies in the band (edges included)."""
+        """True where ``(t, z)`` lies in the band (edges included).
+
+        Parameters
+        ----------
+        t, z : array_like
+            Position across the host in ``[0, 1]`` and span in metres, broadcast
+            together.
+
+        Returns
+        -------
+        numpy.ndarray
+            Boolean, broadcast shape.
+        """
         tt, zz = np.broadcast_arrays(np.asarray(t, float), np.asarray(z, float))
         if self.z_range is not None and self.varies_in_t:
             t0, t1 = self.t_window(np.clip(zz, *self.z_range))
@@ -226,7 +275,18 @@ class SubPartition:
         return inside
 
     def overlaps(self, other: "SubPartition") -> bool:
-        """True when both bands lie on one host and share more than an edge in t and in z."""
+        """True when both bands lie on one host and share more than an edge in t and in z.
+
+        Parameters
+        ----------
+        other : SubPartition
+            The other band.
+
+        Returns
+        -------
+        bool
+            Whether the bands overlap.
+        """
         if self.host != other.host:
             return False
         za = self.z_range or (-np.inf, np.inf)
@@ -253,7 +313,19 @@ class SubPartition:
         return bool(np.any(np.minimum(w1, v1) - np.maximum(w0, v0) > 0.0))
 
     def thickness_at(self, t: ArrayLike, z: ArrayLike) -> np.ndarray:
-        """Band thickness in metres at ``(t, z)`` (broadcast)."""
+        """Band thickness in metres at ``(t, z)`` (broadcast).
+
+        Parameters
+        ----------
+        t, z : array_like
+            Position across the host in ``[0, 1]`` and span in metres, broadcast
+            together.
+
+        Returns
+        -------
+        numpy.ndarray
+            Thickness in metres, broadcast shape.
+        """
         tt, zz = np.broadcast_arrays(np.asarray(t, float), np.asarray(z, float))
         th = self.thickness
         if isinstance(th, ThicknessField):
@@ -271,6 +343,16 @@ def check_sub_partitions(subs: Sequence[SubPartition]) -> list[str]:
     Two bands on the same host overlap when their ``t`` windows overlap by more
     than a shared edge and their span windows overlap. Returns messages; empty
     when the set is consistent.
+
+    Parameters
+    ----------
+    subs : collections.abc.Sequence of SubPartition
+        The bands.
+
+    Returns
+    -------
+    list of str
+        One message per problem; empty when consistent.
     """
     out: list[str] = []
     seen: set = set()

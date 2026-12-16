@@ -84,8 +84,10 @@ python -c "import implicit_geometry_kernel as k; print(k.__version__)"
 python examples/blade/01_loft_and_cut/loft_and_cut.py   # from a clone
 ```
 
-The first call that uses a signed-distance kernel compiles it with Numba, which
-takes some seconds once per process.
+The first call that uses a signed-distance kernel compiles it with Numba and
+caches it on disk, so only the first process pays the few seconds; set
+`NUMBA_CACHE_DIR` where the install is read-only or in CI
+([U6](U6_limitations_performance.md)).
 
 ## Published blades
 

@@ -204,13 +204,30 @@ class SecondMomentTensor:
         return ang - np.pi if ang > np.pi / 2 else ang
 
     def rotated(self, theta: float) -> "SecondMomentTensor":
-        """The same tensor in axes turned by ``theta`` radians anticlockwise: ``Q^T J Q``."""
+        """The same tensor in axes turned by ``theta`` radians anticlockwise: ``Q^T J Q``.
+
+        Parameters
+        ----------
+        theta : float
+            Angle in radians, anticlockwise.
+
+        Returns
+        -------
+        SecondMomentTensor
+            The tensor in the turned axes.
+        """
         c, s = np.cos(theta), np.sin(theta)
         q = np.array([[c, -s], [s, c]])
         return SecondMomentTensor(self.area, q.T @ self.centroid, q.T @ self.matrix @ q)
 
     def as_properties(self) -> dict[str, float]:
-        """The kernel's property names: ``area``, ``cx``, ``cy``, ``Ixx``, ``Iyy``, ``Ixy``."""
+        """The kernel's property names: ``area``, ``cx``, ``cy``, ``Ixx``, ``Iyy``, ``Ixy``.
+
+        Returns
+        -------
+        dict
+            The six values.
+        """
         return {"area": self.area, "cx": float(self.centroid[0]), "cy": float(self.centroid[1]),
                 "Ixx": self.Ixx, "Iyy": self.Iyy, "Ixy": self.Ixy}
 
@@ -223,6 +240,20 @@ def exact_second_moments(loops: Sequence[Sequence[Sequence[float]]], *, smooth: 
     points sampled from a smooth boundary), split where the loop turns by more
     than ``corner_deg``; ``False`` integrates the polygon itself (the shoelace
     values).
+
+    Parameters
+    ----------
+    loops : collections.abc.Sequence
+        Closed boundary loops of ``(x, y)`` points.
+    smooth : bool, optional
+        Integrate a C2 spline through each loop (default True).
+    corner_deg : float, optional
+        Turn angle in degrees that splits the spline (default 30).
+
+    Returns
+    -------
+    SecondMomentTensor
+        Area, first and second moments.
     """
     curves = [ClosedSpline(p, corner_deg=corner_deg) if smooth else PolygonCurve(p) for p in loops]
     return SecondMomentTensor.from_raw(raw_moments(curves))

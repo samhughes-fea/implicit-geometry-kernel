@@ -5,15 +5,15 @@
 
 implicit_geometry_kernel — geometry of blade and wing cross-sections.
 
-5 modules, 1,087 lines, 44 public names. ↑ [Module map](../D11_module_map.md)
+6 modules, 1,224 lines, 49 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel`
 
-implicit_geometry_kernel — geometry of blade and wing cross-sections. Package, 112 lines, [source](../../../src/implicit_geometry_kernel/__init__.py).
+implicit_geometry_kernel — geometry of blade and wing cross-sections. Package, 115 lines, [source](../../../src/implicit_geometry_kernel/__init__.py).
 
 ## `implicit_geometry_kernel._deprecation`
 
-Deprecation shims (renamed arguments, fields and module names, deprecated callables) for one release (standard library only, so any layer may import it). Module, 123 lines, [source](../../../src/implicit_geometry_kernel/_deprecation.py).
+Deprecation shims (renamed arguments, fields and module names, deprecated callables) for one release (standard library only, so any layer may import it). Module, 148 lines, [source](../../../src/implicit_geometry_kernel/_deprecation.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -21,14 +21,25 @@ Deprecation shims (renamed arguments, fields and module names, deprecated callab
 | `renamed_dataclass_field` | function | Accept `old=` in `cls(...)` and read `obj.old`, both warning, for a field renamed to `new`. |
 | `renamed_module_attribute` | function | A module `__getattr__` that serves each old name in `renames` with a warning. |
 | `deprecated` | function | Mark a function or class as deprecated: calling it (or building the class) warns. |
+| `deprecated_exports` | function | A package `__getattr__` serving names that left its `__all__`, each with a warning. |
 
-## `implicit_geometry_kernel.profiling`
+## `implicit_geometry_kernel._env`
 
-Optional section_geometry profiling (`SECTION_GEOMETRY_PROFILE=1`). Module, 421 lines, [source](../../../src/implicit_geometry_kernel/profiling.py).
+Environment settings of the kernel: `IGK_<NAME>`, with the old `SECTION_GEOMETRY_<NAME>` for one release. Module, 42 lines, [source](../../../src/implicit_geometry_kernel/_env.py).
 
 | Name | Kind | Summary |
 |---|---|---|
-| `profiling_enabled` | function | Whether `SECTION_GEOMETRY_PROFILE` turns profiling on (`1`, `true` or `yes`). |
+| `env_source` | function | The variable that sets `name` and its value: `IGK_<name>`, else the old name (with a warning), else `None`. |
+| `env_setting` | function | The value of `IGK_<name>`, else of the old `SECTION_GEOMETRY_<name>` (with a warning), else `default`. |
+| `env_flag` | function | Whether `IGK_<name>` (or the old name) is `1`, `true` or `yes`. |
+
+## `implicit_geometry_kernel.profiling`
+
+Optional section_geometry profiling (`IGK_PROFILE=1`). Module, 422 lines, [source](../../../src/implicit_geometry_kernel/profiling.py).
+
+| Name | Kind | Summary |
+|---|---|---|
+| `profiling_enabled` | function | Whether `IGK_PROFILE` turns profiling on (`1`, `true` or `yes`). |
 | `SdfProfilingStats` | class | Thread-local-friendly counters for section_geometry hot paths. |
 | `SdfProfilingStats.to_dict` | method |  |
 | `get_stats` | function | This thread's profiling counters, or `None` when profiling is off. |
@@ -51,7 +62,7 @@ Optional section_geometry profiling (`SECTION_GEOMETRY_PROFILE=1`). Module, 421 
 
 ## `implicit_geometry_kernel.provenance`
 
-One provenance record for every kernel product and file (decision 0047). Module, 369 lines, [source](../../../src/implicit_geometry_kernel/provenance.py).
+One provenance record for every kernel product and file (decision 0047). Module, 413 lines, [source](../../../src/implicit_geometry_kernel/provenance.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -71,11 +82,12 @@ One provenance record for every kernel product and file (decision 0047). Module,
 | `windio_comment` | function | The windIO `comments` text that carries `record` (windIO allows no other extra key). |
 | `read_provenance` | function | The `Provenance` a kernel file or document carries, or `None` if it has none. |
 | `emit_event` | function | Record that the kernel departed from its input (no-op outside `capture_events`). |
+| `blade_events` | function | The events met while a blade was read (for example a windIO pitch axis clipped). |
 | `capture_events` | function | Collect the events emitted inside the block into the yielded list. |
 
 ## `implicit_geometry_kernel.tolerance`
 
-One tolerance model for the kernel (plan row TM, decision 0041). Module, 62 lines, [source](../../../src/implicit_geometry_kernel/tolerance.py).
+One tolerance model for the kernel (plan row TM, decision 0041). Module, 84 lines, [source](../../../src/implicit_geometry_kernel/tolerance.py).
 
 | Name | Kind | Summary |
 |---|---|---|

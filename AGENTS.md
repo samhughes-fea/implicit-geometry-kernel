@@ -92,4 +92,6 @@ These are this repository's own rules, numbered on from the shared ones above.
 - Never commit mesh exports (STL, OBJ, VTK).
 - Log a geometry defect in `docs/d/D7_bug_log/section.md`, `docs/d/D7_bug_log/blade.md` or
   `docs/d/D7_bug_log/frames.md` (symptom, root cause, fix, test) in the PR that fixes it.
-- Docstrings are NumPy style and must build with `sphinx-build -W`.
+- Docstrings are NumPy style and must build with `sphinx-build -W`. A stable-tier
+  name lists every parameter under `Parameters` and has `Returns` when it returns
+  a value (`scripts/check_docstrings.py`; its baseline only shrinks).

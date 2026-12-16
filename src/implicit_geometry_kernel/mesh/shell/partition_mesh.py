@@ -48,6 +48,7 @@ from typing import Any, Sequence
 
 import numpy as np
 
+from implicit_geometry_kernel.blade.loft.parallel_cuts import ParallelCuts, prefetch_shell_graphs, shell_graph_at
 from implicit_geometry_kernel.blade.digest import geometry_digest
 from implicit_geometry_kernel.blade.hosts import resolve_insets
 from implicit_geometry_kernel.blade.skeleton import run_point_at, run_t
@@ -704,7 +705,7 @@ def _grade_span(geo, z_list: list[float], graphs: list, h: float) -> tuple[list[
     and never into steps under ``h / 2``.
     """
     mean = [_mean_loop_edge(g, h, float(geo.interpolate(z)[0])) for z, g in zip(z_list, graphs)]
-    out_z, out_g = [z_list[0]], [graphs[0]]
+    splits: list[list[float]] = []
     for i in range(len(z_list) - 1):
         za, zb = z_list[i], z_list[i + 1]
         limit = _SPAN_OVER_EDGE * min(mean[i], mean[i + 1])
@@ -714,11 +715,15 @@ def _grade_span(geo, z_list: list[float], graphs: list, h: float) -> tuple[list[
         # does not chase it.
         while n > 1 and (zb - za) / n < 0.5 * h * (1.0 - 1e-9):
             n -= 1
-        for k in range(1, max(n, 1)):
-            z = za + (zb - za) * k / n
+        splits.append([za + (zb - za) * k / n for k in range(1, max(n, 1))])
+    # The new stations are known before any is cut, so a pool can build them together.
+    prefetch_shell_graphs(geo, [z for zs_in in splits for z in zs_in])
+    out_z, out_g = [z_list[0]], [graphs[0]]
+    for i, zs_in in enumerate(splits):
+        for z in zs_in:
             out_z.append(z)
-            out_g.append(geo.section_at(z).shell_graph())
-        out_z.append(zb)
+            out_g.append(shell_graph_at(geo, z))
+        out_z.append(z_list[i + 1])
         out_g.append(graphs[i + 1])
     return out_z, out_g
 
@@ -764,7 +769,8 @@ _MIN_LOOP_EDGES = 8
 def partition_mesh(geo, *, h: float, zs: Sequence[float] | None = None,
                    sub_partitions: Sequence[Any] = (), polygon_size: float | None = None,
                    junction_refine: float | None = None, section_curve: str = "polyline",
-                   section_rtol: float = 1e-3, section_sampling: str = "raise") -> ShellMesh:
+                   section_rtol: float = 1e-3, section_sampling: str = "raise",
+                   workers: int | None = None) -> ShellMesh:
     """A structured (t, z) quad mesh of the blade's skin and webs, with rib and tip triangles.
 
     Parameters
@@ -822,6 +828,12 @@ def partition_mesh(geo, *, h: float, zs: Sequence[float] | None = None,
         misses by more than ``section_rtol`` of the section's extent raises
         :class:`~implicit_geometry_kernel.mesh.shell.smooth_section.UnderSampledSection`,
         or warns with ``section_sampling="flag"``.
+    workers:
+        Processes that build the station cuts (plan P1e): ``None`` or ``1``
+        (the default) builds them here, ``-1`` uses every core. The cuts are
+        independent, so the mesh is identical for any count; workers start
+        with ``spawn``, so a script needs an ``if __name__ == "__main__":``
+        guard. A blade that does not pickle is cut here, with a warning.
 
     Rib stations are added to ``zs``. Each rib face and the tip closure is
     split into cells by the webs; each cell is a triangle fill whose boundary
@@ -834,6 +846,16 @@ def partition_mesh(geo, *, h: float, zs: Sequence[float] | None = None,
         If the loop is open or branched, a web stops and starts again, or mesh
         lines round the loop would cross or meet at some stations only.
     """
+    with ParallelCuts(geo, workers):
+        return _partition_mesh(geo, h=h, zs=zs, sub_partitions=sub_partitions, polygon_size=polygon_size,
+                               junction_refine=junction_refine, section_curve=section_curve,
+                               section_rtol=section_rtol, section_sampling=section_sampling)
+
+
+def _partition_mesh(geo, *, h: float, zs: Sequence[float] | None, sub_partitions: Sequence[Any],
+                    polygon_size: float | None, junction_refine: float | None, section_curve: str,
+                    section_rtol: float, section_sampling: str) -> ShellMesh:
+    """:func:`partition_mesh` itself, with any worker pool already running."""
     if not float(h) > 0.0:
         raise ValueError("element size h must be positive")
     if junction_refine is not None and not 0.0 < float(junction_refine) <= 1.0:
@@ -860,7 +882,8 @@ def partition_mesh(geo, *, h: float, zs: Sequence[float] | None = None,
     z_list = sorted({round(z, 9): z for z in z_list}.values())
     if len(z_list) < 2:
         raise ValueError("the partition mesher needs at least two stations")
-    graphs = [geo.section_at(z).shell_graph() for z in z_list]
+    prefetch_shell_graphs(geo, z_list)
+    graphs = [shell_graph_at(geo, z) for z in z_list]
     if zs is None:
         z_list, graphs = _grade_span(geo, z_list, graphs, float(h))
     # Metric band edges (decision 0031) become t laws through these stations.
@@ -913,7 +936,7 @@ def partition_mesh(geo, *, h: float, zs: Sequence[float] | None = None,
             bay = abs(z_list[j + int(side)] - z_list[j])
             for k in range(7, 2, -1):
                 try:
-                    gd = geo.section_at(z_list[j] + side * bay * 10.0 ** -k).shell_graph()
+                    gd = shell_graph_at(geo, z_list[j] + side * bay * 10.0 ** -k)
                 except Exception:  # noqa: BLE001 - a cut that fails there (BG-062): try nearer, else stop
                     continue
                 run = next((w for w in (*gd.webs, *gd.branches) if w.name == name), None)

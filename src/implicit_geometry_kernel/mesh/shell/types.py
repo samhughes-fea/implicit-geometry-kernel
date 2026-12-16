@@ -329,7 +329,7 @@ class ShellMesh:
         """What built this mesh, as one JSON-ready dict (decision 0047).
 
         The :meth:`provenance_record` as a dict (kernel version and git commit,
-        dependency versions with GEOS, platform, tolerance set, ``SECTION_GEOMETRY_*``
+        dependency versions with GEOS, platform, tolerance set, ``IGK_*``
         settings, events, time), with the mesh facts of its ``details`` also at the
         top level as before 0.9.15: ``mesher`` (see :attr:`mesher`), size controls,
         ``stations``, counts, ``digest`` (:meth:`digest`) and ``geometry_digest``,

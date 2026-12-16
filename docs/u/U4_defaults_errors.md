@@ -15,7 +15,7 @@ column. Lengths in metres, $c$ the local chord.
 | Camber clip sampling budget | 1 µm, at least 33 samples | `CAMBER_CLIP_DEV_BUDGET_M` | (R10.8) |
 | Flapwise web: least angle to the chord | 1° | raises below it (SG-033) | R10, Section 3.11 |
 | Polygon offset | mitre joins, mitre limit 5, 16 segments per quarter circle | — | (R6.2) |
-| Properties backend | `"hybrid"`: shoelace on wall polygons, quadtree for inserts; `"green"` integrates the same walls on their true curves | `SectionOptions(props_backend=...)`, `SECTION_GEOMETRY_PROPS_BACKEND` | (R7.14), (R7.20) |
+| Properties backend | `"hybrid"`: shoelace on wall polygons, quadtree for inserts; `"green"` integrates the same walls on their true curves | `SectionOptions(props_backend=...)`, `IGK_PROPS_BACKEND` | (R7.14), (R7.20) |
 | Green backend corner angle | 75° | `green_section_properties(corner_deg=...)` | R7, Section 3.12 |
 | Quadtree smallest leaf | $0.0015\,c$ | `quadtree_spec_for_airfoil(min_cell_size=...)` | (R7.12) |
 | Quadtree refine band | $0.012\,c$, scale 1.5 | `refine_band`, `refine_band_scale` | (R7.12), [V2](../v/V2_integration_convergence.md) |
@@ -51,6 +51,20 @@ column. Lengths in metres, $c$ the local chord.
 | Least nodes in a rib or tip cell | 5 | — | (R9.12) |
 | Health thresholds | fold 45°, edge over target 1.5, sheet gap $10^{-6}$ | `HealthThresholds` | [V3](../v/V3_mesh_convergence.md) |
 
+### Environment variables
+
+Every environment variable the kernel reads starts with `IGK_`. The old
+`SECTION_GEOMETRY_` names (the package's earlier name) are still read in 0.9.15
+with a `DeprecationWarning` and ignored from 0.9.16.
+
+| Variable | Default | Effect |
+|---|---|---|
+| `IGK_PROFILE` | `0` | `1` turns on the section timing counters (`profiling`) |
+| `IGK_PROPS_BACKEND` | `hybrid` | default property backend when `SectionOptions` gives none |
+| `IGK_QT_DEPTH` | `7` | quadtree depth when the backend sizes its own tree |
+| `IGK_QT_MAX_CELLS` | `150000` | quadtree cell cap |
+| `IGK_QT_BAND_SCALE` | `1.5` | quadtree refinement band, as a multiple of the default |
+| `IGK_REDISTANCE` | `0` | `1` re-distances the sampled SDF grid before integration |
 ### Randomness and compiled kernels
 
 Every run with the same inputs and the same dependency set gives the same numbers.

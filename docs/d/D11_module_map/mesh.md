@@ -5,7 +5,7 @@
 
 The blade's conforming shell mesh, with its checks, fills and writers.
 
-44 modules, 13,019 lines, 202 public names. ↑ [Module map](../D11_module_map.md)
+44 modules, 13,533 lines, 208 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.mesh`
 
@@ -415,15 +415,21 @@ The kernel's partition-conformal solid mesh (decision 0049, BG-106). Package, 10
 
 ## `implicit_geometry_kernel.mesh.solid.section`
 
-The section-plane solid mesh of a cut or jet (decision 0049, BG-106). Module, 1,479 lines, [source](../../../src/implicit_geometry_kernel/mesh/solid/section.py).
+The section-plane solid mesh of a cut or jet (decision 0049, BG-106). Module, 1,993 lines, [source](../../../src/implicit_geometry_kernel/mesh/solid/section.py).
 
 | Name | Kind | Summary |
 |---|---|---|
 | `SectionSolidMesh` | class | A conforming 2D mesh of one section's solid material (decision 0049). |
+| `SectionSolidMesh.basis` | property | Each element's wall frame E, `(E, 3, 3)`, rows `e1`, `e3 × e1`, `e3` in `xyz`; NaN where unset. |
+| `SectionSolidMesh.fibre_directions` | method | `(E, 3)` unit fibre directions in `xyz` at ply `angle` radians from `e1` about `e3`. |
 | `SectionSolidMesh.provenance_record` | method | The `Provenance` of this mesh (decision 0047). |
 | `SectionSolidMesh.provenance` | method | `provenance_record` as a plain dict, its details merged in. |
 | `SectionSolidMesh.n_nodes` | property | Number of nodes. |
 | `SectionSolidMesh.n_elements` | property | Number of elements. |
+| `SectionSolidMesh.node_positions` | method | `(N, 2)` each wall node placed on `blade_field` at `z` by its record; NaN at a fill node. |
+| `SectionSolidMesh.node_velocities` | method | `(N, 2)` `dX/dp` of every node for a blade parameter (decision 0045, 0050 rule 10). |
+| `SectionSolidMesh.span_rates` | method | `(dX/dz, d2X/dz2)`, each `(N, 2)`: the nodes' first and second span rates (BG-105). |
+| `SectionSolidMesh.thickness_velocities` | method | `(N, 2)` `dX/dt` of every node for the thickness `t` of layer `key` (decision 0036). |
 | `SectionSolidMesh.element_areas` | method | `(E,)` each element's area in m², by Gauss quadrature on its isoparametric map. |
 | `SectionSolidMesh.min_jacobians` | method | `(E,)` each element's smallest Jacobian determinant over its corners and Gauss points. |
 | `SectionSolidMesh.region_areas` | method | Area of each region's elements, m². |

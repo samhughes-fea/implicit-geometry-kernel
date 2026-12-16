@@ -171,3 +171,147 @@ def test_bad_options_are_refused():
         section_solid_mesh(cut, order=3)
     with pytest.raises(ValueError):
         section_solid_mesh(cut, element_size=-1.0)
+
+
+def test_wall_frames_are_3d_and_carry_the_tilt():
+    """Decision 0050 rule 6 (0044, 0046): each wall element stores its frame E in xyz,
+    e3 the field's wall normal and e1 the projected axis tangent. On a twisted, tapered
+    blade e1 leaves the section plane (the fibre tilt); on a prismatic one it is the axis.
+    A jet brings its own field."""
+    from implicit_geometry_kernel.blade import BladeField, probe
+
+    af = Airfoil.naca4("2418")
+    twisted = [Station(0.0, 1.2, af, twist=8.0, pitch_axis=0.3), Station(6.0, 0.8, af, twist=0.0, pitch_axis=0.3)]
+    prismatic = [Station(0.0, 1.0, af, pitch_axis=0.3), Station(6.0, 1.0, af, pitch_axis=0.3)]
+    tilts = []
+    for stations in (twisted, prismatic):
+        geo = BladeGeometry(stations, "2D-F-LC-0R", 0.003, 0.008, 0.002, pitch_axis=0.3, trailing_edge="medial")
+        mesh = section_solid_mesh(geo.section_at(2.5), element_size=H, field=BladeField(geo))
+        frames = mesh.basis
+        core = np.array([k == "core" for k in mesh.region_kind])
+        loop_or_web = np.array([k in ("skin", "cap", "web") for k in mesh.region_kind])
+        assert np.isnan(frames[core]).all() and not np.isnan(frames[loop_or_web]).any()
+        f = frames[loop_or_web]
+        np.testing.assert_allclose(np.einsum("eij,ekj->eik", f, f), np.broadcast_to(np.eye(3), f.shape), atol=1e-12)
+        # the 2D normal is the in-plane trace of e3
+        e3 = f[:, 2, :2] / np.linalg.norm(f[:, 2, :2], axis=1)[:, None]
+        assert np.min(np.abs(np.einsum("ij,ij->i", e3, mesh.normal[loop_or_web]))) > 0.999
+        tilts.append(float(np.abs(f[:, 0, :2]).max()))
+        fibres = mesh.fibre_directions(np.radians(45.0))[loop_or_web]
+        np.testing.assert_allclose(np.linalg.norm(fibres, axis=1), 1.0, atol=1e-12)
+    assert tilts[0] > 1e-3
+    assert tilts[1] < 1e-9
+    # without a field the frames are unset; a jet brings its own
+    assert np.isnan(section_solid_mesh(_cut("2D-F-LC-0R", "medial"), element_size=H).basis).all()
+    geo = BladeGeometry(twisted, "2D-F-LC-0R", 0.003, 0.008, 0.002, pitch_axis=0.3, trailing_edge="medial")
+    jet_mesh = section_solid_mesh(probe(BladeField(geo), 2.5), element_size=H)
+    assert not np.isnan(jet_mesh.e1[np.array([k == "skin" for k in jet_mesh.region_kind])]).any()
+
+
+# ----------------------------------------------------------------------------- derivatives (decision 0050 rule 10)
+Z_STATION = 3.0     # a station of the blade field (its refinement midpoint), where field and builder agree
+
+
+def _geo(layout: str):
+    af = Airfoil.naca4("2418")
+    stations = [Station(0.0, 1.2, af, twist=8.0, pitch_axis=0.3), Station(6.0, 0.8, af, twist=0.0, pitch_axis=0.3)]
+    return BladeGeometry(stations, layout, 0.003, 0.008, 0.002, pitch_axis=0.3, trailing_edge="medial")
+
+
+def _area_rates(mesh, velocity, eps=1e-6):
+    import dataclasses
+
+    plus = dataclasses.replace(mesh, nodes=mesh.nodes + eps * velocity).region_areas()
+    minus = dataclasses.replace(mesh, nodes=mesh.nodes - eps * velocity).region_areas()
+    return {k: (plus[k] - minus[k]) / (2 * eps) for k in plus}
+
+
+def _region_rates(geo, parameter, z, h):
+    from implicit_geometry_kernel.blade.parameters import parameter_value, with_parameter
+
+    p0 = parameter_value(geo, parameter)
+    plus = {r.name: r.area for r in solid_regions(with_parameter(geo, parameter, p0 + h).section_at(z))}
+    minus = {r.name: r.area for r in solid_regions(with_parameter(geo, parameter, p0 - h).section_at(z))}
+    return {k: (plus[k] - minus[k]) / (2 * h) for k in plus}
+
+
+def test_node_records_place_the_wall_nodes_on_the_field():
+    """Each wall node is a function of the field through its record (run, t, stack entry,
+    fraction): at a field station it reproduces the node to the field's fidelity."""
+    from implicit_geometry_kernel.blade import BladeField
+
+    geo = _geo("2D-F-LC-0R")
+    field = BladeField(geo)
+    assert Z_STATION in field.stations
+    mesh = section_solid_mesh(geo.section_at(Z_STATION), element_size=H)
+    placed = mesh.node_positions(field)
+    wall = ~np.isnan(placed).any(axis=1)
+    assert wall.sum() > 0.3 * mesh.n_nodes
+    assert set(np.asarray(mesh.region_kind)[[i for i, el in enumerate(mesh.elements)]]) >= {"skin", "web", "core"}
+    miss = np.linalg.norm(placed[wall] - mesh.nodes[wall], axis=1)
+    assert np.percentile(miss, 99) < 1e-5
+    # the worst is a column on a cap's slanted end face, read on its foot's normal
+    assert miss.max() < 0.5 * 0.003
+
+
+@pytest.mark.parametrize("layout", ["2D-F-LC-0R", "4C-CN-LC-0R"])
+def test_thickness_velocities_give_the_regions_area_rates(layout):
+    """Closure (decision 0045): the web layers' thickness velocities move the web faces
+    apart, and the area rates they give are the central differences of the regions'."""
+    geo = _geo(layout)
+    cut = geo.section_at(Z_STATION)
+    mesh = section_solid_mesh(cut, element_size=H)
+    velocity = sum(mesh.thickness_velocities(w.layers[0]) for w in cut.shell_graph().webs)
+    assert np.all(np.isfinite(velocity))
+    got = _area_rates(mesh, velocity)
+    want = _region_rates(geo, "shear_web_thickness", Z_STATION, 1e-5)
+    for name, rate in want.items():
+        if name.startswith(("shear_web", "sandwich_core")):
+            assert got[name] == pytest.approx(rate, rel=2e-3), name
+        elif name.startswith("spar_cap"):
+            # a web cuts its caps; the cap's notch faces slide with the web's faces
+            assert got[name] == pytest.approx(rate, rel=2e-2), name
+        else:
+            assert abs(got[name]) < 1e-3 * want["shear_web_0"], name
+
+
+def test_field_velocities_follow_the_field_and_are_a_fixed_topology():
+    """Decision 0050 rule 10: velocities for a planform parameter come from the field's
+    derivative at fixed records, so no mesh is rebuilt. At a field station they match
+    the node motion of the same mesh rebuilt either side (same topology)."""
+    from implicit_geometry_kernel.blade import BladeField
+    from implicit_geometry_kernel.blade.parameters import parameter_value, with_parameter
+
+    geo = _geo("2D-F-LC-0R")
+    field = BladeField(geo)
+    mesh = section_solid_mesh(geo.section_at(Z_STATION), element_size=H, field=field)
+    velocity = mesh.node_velocities(field.derivative("chord[1]"))
+    assert velocity.shape == mesh.nodes.shape and np.all(np.isfinite(velocity))
+    p0 = parameter_value(geo, "chord[1]")
+    h = 1e-5
+    plus = section_solid_mesh(with_parameter(geo, "chord[1]", p0 + h).section_at(Z_STATION), element_size=H)
+    minus = section_solid_mesh(with_parameter(geo, "chord[1]", p0 - h).section_at(Z_STATION), element_size=H)
+    assert plus.n_nodes == minus.n_nodes == mesh.n_nodes
+    loop = np.array([host == "loop" and bool(run) for host, run in zip(mesh.node_host, mesh.node_run)])
+    moved = (plus.nodes - minus.nodes)[loop] / (2 * h)
+    miss = np.linalg.norm(velocity[loop] - moved, axis=1)
+    assert np.percentile(miss, 90) < 2e-3 * np.abs(moved).max()
+    total = sum(_area_rates(mesh, velocity).values())
+    assert total == pytest.approx(sum(_region_rates(geo, "chord[1]", Z_STATION, 1e-4).values()), rel=1e-3)
+
+
+def test_span_rates_from_the_field():
+    """First and second span rates read the field at fixed records (BG-105); the first
+    gives the section's area rate."""
+    from implicit_geometry_kernel.blade import BladeField
+
+    geo = _geo("2D-F-LC-0R")
+    field = BladeField(geo)
+    z = 2.5
+    mesh = section_solid_mesh(geo.section_at(z), element_size=H)
+    first, second = mesh.span_rates(field)
+    assert np.all(np.isfinite(first)) and np.all(np.isfinite(second))
+    h = 1e-3
+    want = (sum(r.area for r in solid_regions(geo.section_at(z + h)))
+            - sum(r.area for r in solid_regions(geo.section_at(z - h)))) / (2 * h)
+    assert sum(_area_rates(mesh, first).values()) == pytest.approx(want, rel=5e-3)

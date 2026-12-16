@@ -16,8 +16,8 @@ results from the station cuts
 ([decision 0041](../decisions/0041-a-section-is-a-probe-of-one-blade-field.md) to
 [0046](../decisions/0046-ply-angle-reference-field.md)). The rigid part of the span
 rates, the frames and their interpolation on $SO(3)$ are derived in
-R12; the field's design derivatives and their errors in
-R13 (both in preparation, issue #330).
+[R12](R12_frames_rates.md); the field's design derivatives and their errors in
+[R13](R13_sensitivities.md).
 
 ## 2. Definitions and assumptions
 
@@ -343,7 +343,7 @@ metric is $1 + n/\rho$, the ratio of radii.
 ### 3.13 Normal and tangential rates
 
 Let $\mathbf{v} = \partial_s\boldsymbol\xi$ at fixed $t$ (Section 3.5 on $\Pi_z$,
-R12 on $\Pi_n$). A reparametrisation $t \mapsto t + \delta t(s)$ adds
+(R12.9) on $\Pi_n$). A reparametrisation $t \mapsto t + \delta t(s)$ adds
 $\boldsymbol\xi_t\,\mathrm{d}\delta t/\mathrm{d}s$, which is along $\mathbf{T}$, so
 only the normal part is geometric:
 
@@ -540,6 +540,6 @@ The span laws are those of [R3](R3_span_laws.md), the PCHIP slopes
 surface geometry {cite:t}`docarmo2016`'s. The reference axis, its rotation-minimising
 frame and the section twist are derived in [R8](R8_loft_members.md), Sections 3.13
 and 3.14; rates in the moving frame, screws and frame interpolation in
-R12; design derivatives and covariance in
-R13. Gauss–Newton and secant iterations are as in
+[R12](R12_frames_rates.md); design derivatives and covariance in
+[R13](R13_sensitivities.md). Gauss–Newton and secant iterations are as in
 {cite:t}`nocedal2006`.

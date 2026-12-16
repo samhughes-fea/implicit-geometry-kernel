@@ -5,11 +5,11 @@
 
 The blade's conforming shell mesh, with its checks, fills and writers.
 
-42 modules, 11,041 lines, 188 public names. ↑ [Module map](../D11_module_map.md)
+42 modules, 11,098 lines, 191 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.mesh`
 
-The blade's conforming shell mesh, with its checks, fills and writers. Package, 53 lines, [source](../../../src/implicit_geometry_kernel/mesh/__init__.py).
+The blade's conforming shell mesh, with its checks, fills and writers. Package, 65 lines, [source](../../../src/implicit_geometry_kernel/mesh/__init__.py).
 
 ## `implicit_geometry_kernel.mesh.export`
 
@@ -17,7 +17,7 @@ Mesh export (VTK, VTU and mid-surface OBJ / STL / STEP writers). Package, 7 line
 
 ## `implicit_geometry_kernel.mesh.export.mid_surfaces`
 
-Mid-surface export of a shell mesh: OBJ groups, STL solids or STEP shells, one per mesh region. Module, 155 lines, [source](../../../src/implicit_geometry_kernel/mesh/export/mid_surfaces.py).
+Mid-surface export of a shell mesh: OBJ groups, STL solids or STEP shells, one per mesh region. Module, 160 lines, [source](../../../src/implicit_geometry_kernel/mesh/export/mid_surfaces.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -47,7 +47,7 @@ Planar fills: polygon Voronoi and Steiner Delaunay. Package, 12 lines, [source](
 
 ## `implicit_geometry_kernel.mesh.fill.delaunay`
 
-Delaunay fill of a planar n-gon: hex Steiner lattice, or an unstructured interior. Module, 529 lines, [source](../../../src/implicit_geometry_kernel/mesh/fill/delaunay.py).
+Delaunay fill of a planar n-gon: hex Steiner lattice, or an unstructured interior. Module, 524 lines, [source](../../../src/implicit_geometry_kernel/mesh/fill/delaunay.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -59,7 +59,7 @@ Delaunay fill of a planar n-gon: hex Steiner lattice, or an unstructured interio
 
 ## `implicit_geometry_kernel.mesh.fill.polygon`
 
-Unstructured polygonal fill of a planar n-gon (conforming Voronoi, >4 nodes). Module, 139 lines, [source](../../../src/implicit_geometry_kernel/mesh/fill/polygon.py).
+Unstructured polygonal fill of a planar n-gon (conforming Voronoi, >4 nodes). Module, 135 lines, [source](../../../src/implicit_geometry_kernel/mesh/fill/polygon.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -83,7 +83,7 @@ Gmsh benchmark wrapper (optional extra `[mesh]`), decision 0019. Package, 30 lin
 
 ## `implicit_geometry_kernel.mesh.gmsh.partitions`
 
-Gmsh mesh of the partition mesher's own partitions, for a like-for-like benchmark (plan L9). Module, 403 lines, [source](../../../src/implicit_geometry_kernel/mesh/gmsh/partitions.py).
+Gmsh mesh of the partition mesher's own partitions, for a like-for-like benchmark (plan L9). Module, 408 lines, [source](../../../src/implicit_geometry_kernel/mesh/gmsh/partitions.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -222,7 +222,7 @@ Per-element (t, z) coordinates, thickness fields and per-node thickness on a she
 
 ## `implicit_geometry_kernel.mesh.shell.frames`
 
-Geometric frames on a shell mesh: oriented normals, reference frames, directors, seam checks. Module, 343 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/frames.py).
+Geometric frames on a shell mesh: oriented normals, reference frames, directors, seam checks. Module, 344 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/frames.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -292,7 +292,7 @@ The (t, z) partition mesher: a structured quad grid on every partition (decision
 
 ## `implicit_geometry_kernel.mesh.shell.quadratic`
 
-Optional curved, second-order shell mesh: 8-node quads and 6-node triangles (plan G20). Module, 580 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/quadratic.py).
+Optional curved, second-order shell mesh: 8-node quads and 6-node triangles (plan G20). Module, 585 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/quadratic.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -316,13 +316,14 @@ Optional curved, second-order shell mesh: 8-node quads and 6-node triangles (pla
 | `QuadraticShellMesh.geometry_digest` | property | Geometry digest of the linear mesh. |
 | `QuadraticShellMesh.edge_use` | method | How many elements use each corner edge (as `ShellMesh.edge_use`). |
 | `QuadraticShellMesh.digest` | method | SHA-256 of the linear mesh's `ShellMesh.digest` and the mid-side nodes. |
+| `QuadraticShellMesh.provenance_record` | method | The linear mesh's `ShellMesh.provenance_record` with `order = 2` and this mesh's counts and digest in `details`. |
 | `QuadraticShellMesh.provenance` | method | The linear mesh's `ShellMesh.provenance` with `order = 2` and this mesh's counts and digest. |
 | `scaled_jacobians` | function | Smallest scaled Jacobian of each curved element. |
 | `quadratic_shell_mesh` | function | The curved 8-node / 6-node version of `mesh` (plan G20). |
 
 ## `implicit_geometry_kernel.mesh.shell.shell_mesh`
 
-The blade's conforming shell mesh: quads on the skin and webs, polygons on ribs and the tip. Module, 97 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/shell_mesh.py).
+The blade's conforming shell mesh: quads on the skin and webs, polygons on ribs and the tip. Module, 101 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/shell_mesh.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -389,7 +390,7 @@ Tolerance propagation: covariance of shell-mesh node positions from covariance o
 
 ## `implicit_geometry_kernel.mesh.shell.types`
 
-The shell mesh record types: `ShellMesh` and `MeshRecipe`. Module, 283 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/types.py).
+The shell mesh record types: `ShellMesh` and `MeshRecipe`. Module, 317 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/types.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -403,7 +404,9 @@ The shell mesh record types: `ShellMesh` and `MeshRecipe`. Module, 283 lines, [s
 | `ShellMesh.station_nodes` | method | Sorted ids of the nodes on station `stations[index]` (`0` is the root, `-1` the tip). |
 | `ShellMesh.edge_use` | method | How many elements use each edge (2 on a smooth sheet, more at a junction). |
 | `ShellMesh.digest` | method | SHA-256 of the mesh content: nodes, connectivity, surfaces, partitions, thickness, eccentricity. |
-| `ShellMesh.provenance` | method | What built this mesh: kernel version, mesher, size controls, stations, `digest` and the geometry digest. |
+| `ShellMesh.mesher` | property | The mesher that built the skin and web elements. |
+| `ShellMesh.provenance_record` | method | The `Provenance` of this mesh. |
+| `ShellMesh.provenance` | method | What built this mesh, as one JSON-ready dict (decision 0047). |
 
 ## `implicit_geometry_kernel.mesh.tables`
 

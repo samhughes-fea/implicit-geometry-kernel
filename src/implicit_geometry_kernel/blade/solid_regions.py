@@ -23,6 +23,7 @@ import numpy as np
 from implicit_geometry_kernel.geos.geom import LineString, MultiPolygon, Polygon
 from implicit_geometry_kernel.section.boundary import OPS, ensure_polygon, unary_union
 from implicit_geometry_kernel.section.boundary.labels import is_residual_label
+from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES
 
 #: GEOS end-cap style of a band: flat, square to the run at each end.
 _FLAT = 2
@@ -89,6 +90,40 @@ def _to_blade(cut: Any, geom: Any) -> Any:
     return ensure_polygon(polys[0] if len(polys) == 1 else MultiPolygon(polys), allow_empty=True)
 
 
+def _despike_ring(coords: Any, tol: float) -> list[tuple[float, float]]:
+    """A closed ring without repeated vertices or zero-width spikes (BG-104).
+
+    GEOS overlays can return a ring that runs out to a vertex and straight back
+    (``p, q, p``): no area, valid to GEOS, but another kernel (OpenCascade) reads
+    the antenna as an edge and integrates the face wrongly. Drop a vertex equal to
+    the one before it, and a vertex whose two neighbours coincide, until none is left.
+    """
+    pts = [np.asarray(c, float)[:2] for c in coords]
+    if len(pts) > 1 and np.linalg.norm(pts[0] - pts[-1]) <= tol:
+        pts = pts[:-1]
+    changed = True
+    while changed and len(pts) > 3:
+        changed = False
+        n = len(pts)
+        for k in range(n):
+            if np.linalg.norm(pts[k] - pts[k - 1]) <= tol or np.linalg.norm(pts[k - 1] - pts[(k + 1) % n]) <= tol:
+                del pts[k]
+                changed = True
+                break
+    out = [(float(x), float(y)) for x, y in pts]
+    return out + out[:1]
+
+
+def _despike(geom: Any, tol: float = DEFAULT_TOLERANCES.coincident) -> Any:
+    """``geom`` with every ring through :func:`_despike_ring`; area unchanged."""
+    parts = _parts(geom)
+    if not parts:
+        return geom
+    polys = [Polygon(_despike_ring(p.exterior.coords, tol), [_despike_ring(h.coords, tol) for h in p.interiors])
+             for p in parts]
+    return polys[0] if len(polys) == 1 else MultiPolygon(polys)
+
+
 def _area(geom: Any) -> float:
     return float(getattr(geom, "area", 0.0) or 0.0) if geom is not None else 0.0
 
@@ -146,7 +181,7 @@ def solid_regions(cut: Any) -> tuple[SolidRegion, ...]:
         pieces[near.name] = ensure_polygon(unary_union([pieces[near.name], part]), allow_empty=True)
     for r in carriers:
         if _area(pieces[r.name]) > 0.0:
-            out.append(SolidRegion(r.name, r.kind, tuple(r.layers), pieces[r.name]))
+            out.append(SolidRegion(r.name, r.kind, tuple(r.layers), _despike(pieces[r.name])))
 
     for label, poly in polys.items():
         if label.startswith(("skin_", "spar_cap_")) or _area(poly) <= 0.0:
@@ -154,7 +189,7 @@ def solid_regions(cut: Any) -> tuple[SolidRegion, ...]:
         run = runs.get(label)
         kind = run.kind if run is not None else label.rstrip("0123456789").rstrip("_")
         layers = tuple(run.layers) if run is not None else (label,)
-        out.append(SolidRegion(label, kind, layers, poly))
+        out.append(SolidRegion(label, kind, layers, _despike(poly)))
     return tuple(out)
 
 

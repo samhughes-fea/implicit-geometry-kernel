@@ -263,7 +263,7 @@ def web_feet_series_from_windio_structure(structure: Mapping[str, Any], geo,
     ``feet`` has shape ``(n, 2)``: the ``(suction, pressure)`` chord fractions of the
     web's ``start_nd_arc`` and ``end_nd_arc`` placed on ``geo``'s section at each grid
     point inside the web's span window ``window`` (z, or ``None`` for the whole blade;
-    :func:`windio_nd.web_span_extent`). ``None`` when a web has no arc tables.
+    ``windio_nd.web_span_extent``). ``None`` when a web has no arc tables.
     """
     webs = [w for w in (structure.get("webs") or ()) if isinstance(w, Mapping)]
     if not webs:
@@ -428,7 +428,7 @@ def cap_side_series_from_windio_structure(structure: Mapping[str, Any], geo,
                                           cap_id=None,
                                           arc_convention: str = "surface",
                                           ) -> list[CapSeries]:
-    """Per spar-cap layer (by name, as :func:`windio.cap_window_table_from_windio_structure`):
+    """Per spar-cap layer (by name, as ``windio.cap_window_table_from_windio_structure``):
     ``(side, z, rows)`` with ``rows`` the ``(lo, hi)`` chord fractions of the layer's arcs
     placed on ``geo``'s section at each grid point. A band that wraps the leading edge
     is not a spar cap and is left out."""

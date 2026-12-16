@@ -5,11 +5,11 @@
 
 One structural cross-section built from an aerofoil, a layout and wall gauges.
 
-79 modules, 14,115 lines, 368 public names. ↑ [Module map](../D11_module_map.md)
+79 modules, 14,125 lines, 368 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.section`
 
-One structural cross-section built from an aerofoil, a layout and wall gauges. Package, 54 lines, [source](../../../src/implicit_geometry_kernel/section/__init__.py).
+One structural cross-section built from an aerofoil, a layout and wall gauges. Package, 64 lines, [source](../../../src/implicit_geometry_kernel/section/__init__.py).
 
 ## `implicit_geometry_kernel.section.assembly`
 

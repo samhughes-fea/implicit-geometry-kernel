@@ -5,11 +5,11 @@
 
 The blade's conforming shell mesh, with its checks, fills and writers.
 
-42 modules, 11,100 lines, 191 public names. ↑ [Module map](../D11_module_map.md)
+42 modules, 11,107 lines, 191 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.mesh`
 
-The blade's conforming shell mesh, with its checks, fills and writers. Package, 59 lines, [source](../../../src/implicit_geometry_kernel/mesh/__init__.py).
+The blade's conforming shell mesh, with its checks, fills and writers. Package, 65 lines, [source](../../../src/implicit_geometry_kernel/mesh/__init__.py).
 
 ## `implicit_geometry_kernel.mesh.export`
 
@@ -222,7 +222,7 @@ Per-element (t, z) coordinates, thickness fields and per-node thickness on a she
 
 ## `implicit_geometry_kernel.mesh.shell.frames`
 
-Geometric frames on a shell mesh: oriented normals, reference frames, directors, seam checks. Module, 343 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/frames.py).
+Geometric frames on a shell mesh: oriented normals, reference frames, directors, seam checks. Module, 344 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/frames.py).
 
 | Name | Kind | Summary |
 |---|---|---|

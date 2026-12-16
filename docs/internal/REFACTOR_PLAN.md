@@ -234,8 +234,8 @@ release after the PR merges (0.9.15 at the time of writing) and go in the next o
 
 | Id | What | State |
 |----|------|-------|
-| AF1 | Tier every public name (stable, provisional, internal) in `docs/u/U5_stability/tiers.toml`; the API snapshot records the tier; tests: one tier per name, stable names have a docstring, demoting a stable name is a break. No behaviour change | In review |
-| AF2 | Public doors for the deep imports downstream packages use (mesh frames and curvature, windIO arc readers and document reader, cap placement rule, `chord_fraction_from_pitch`, `read_vtu_arrays`, mesh orientation); then the consumers switch | To do |
+| AF1 | Tier every public name (stable, provisional, internal) in `docs/u/U5_stability/tiers.toml`; the API snapshot records the tier; tests: one tier per name, stable names have a docstring, demoting a stable name is a break. No behaviour change | Done (#337) |
+| AF2 | Public doors for the deep imports downstream packages use (mesh frames and curvature, windIO arc readers and document reader, cap placement rule, `chord_fraction_from_pitch`, `read_vtu_arrays`, mesh orientation); then the consumers switch | Kernel doors in review (`tests/test_public_doors.py`); the windIO arc readers are provisional, as a reader object may replace them. Consumers switch after the next release pin |
 | AF3 | Section D renames, old names warn for one release | To do |
 | AF4 | Shrink: the internal tier leaves `__all__`, served with a `DeprecationWarning` for one release | To do |
 | AF5 | Freeze checks: a change to a stable name in the snapshot needs the `breaking` label | To do |

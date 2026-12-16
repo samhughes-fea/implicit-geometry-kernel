@@ -108,7 +108,7 @@
    "project": "(self, field: 'SDFNode', pts: 'np.ndarray', plane: 'bool' = True) -> 'SolveResult'",
    "zero_along": "(self, field: 'SDFNode', pts: 'np.ndarray', dirs: 'np.ndarray', slope: 'np.ndarray') -> 'SolveResult'"
   },
-  "signature": "(tolerance: 'float' = 1e-06, max_step: 'float' = 0.02, iterations: 'int' = 12, eps: 'float' = 1e-06) -> None",
+  "signature": "(tolerance: 'float' = 1e-06, max_step: 'float' = 0.02, iterations: 'int' = 12, eps: 'float' = 1e-06, gradient_method: 'str' = 'analytic') -> None",
   "tier": "internal"
  },
  "implicit_geometry_kernel.LoftedPolygonSDF": {
@@ -2509,8 +2509,14 @@
    "project": "(self, field: 'SDFNode', pts: 'np.ndarray', plane: 'bool' = True) -> 'SolveResult'",
    "zero_along": "(self, field: 'SDFNode', pts: 'np.ndarray', dirs: 'np.ndarray', slope: 'np.ndarray') -> 'SolveResult'"
   },
-  "signature": "(tolerance: 'float' = 1e-06, max_step: 'float' = 0.02, iterations: 'int' = 12, eps: 'float' = 1e-06) -> None",
+  "signature": "(tolerance: 'float' = 1e-06, max_step: 'float' = 0.02, iterations: 'int' = 12, eps: 'float' = 1e-06, gradient_method: 'str' = 'analytic') -> None",
   "tier": "stable"
+ },
+ "implicit_geometry_kernel.sdf.GradientUnavailable": {
+  "kind": "class",
+  "members": {},
+  "signature": "",
+  "tier": "provisional"
  },
  "implicit_geometry_kernel.sdf.HalfPlane": {
   "kind": "class",
@@ -2693,7 +2699,7 @@
  "implicit_geometry_kernel.sdf.SolveResult": {
   "kind": "class",
   "members": {},
-  "signature": "(points: 'np.ndarray', residual: 'np.ndarray', converged: 'np.ndarray') -> None",
+  "signature": "(points: 'np.ndarray', residual: 'np.ndarray', converged: 'np.ndarray', gradient_method: 'str' = 'analytic') -> None",
   "tier": "stable"
  },
  "implicit_geometry_kernel.sdf.SpanIntervalNode": {
@@ -2743,6 +2749,11 @@
   "signature": "(node: 'Any', sides: 'str', lipschitz: 'float | None' = 1.0) -> 'Any'",
   "tier": "provisional"
  },
+ "implicit_geometry_kernel.sdf.declare_gradient": {
+  "kind": "function",
+  "signature": "(node: 'Any', fn: 'GradientFn') -> 'Any'",
+  "tier": "provisional"
+ },
  "implicit_geometry_kernel.sdf.distance_hessian": {
   "kind": "function",
   "signature": "(normal, curvatures, directions, distance: 'float') -> 'np.ndarray'",
@@ -2761,6 +2772,11 @@
  "implicit_geometry_kernel.sdf.eval_expr_batch": {
   "kind": "function",
   "signature": "(expr: 'Expr', x, y, memo: 'Dict[Expr, np.ndarray] | None' = None) -> 'np.ndarray'",
+  "tier": "provisional"
+ },
+ "implicit_geometry_kernel.sdf.field_gradient": {
+  "kind": "function",
+  "signature": "(node: 'SDFNode', points: 'Any') -> 'tuple[np.ndarray, np.ndarray]'",
   "tier": "provisional"
  },
  "implicit_geometry_kernel.sdf.flapwise_aligned_web_angle": {

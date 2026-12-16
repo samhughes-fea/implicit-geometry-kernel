@@ -92,7 +92,7 @@ def _to_blade(cut: Any, geom: Any) -> Any:
     return ensure_polygon(polys[0] if len(polys) == 1 else MultiPolygon(polys), allow_empty=True)
 
 
-def _despike_ring(coords: Any, tol: float) -> list[tuple[float, float]]:
+def _despike_ring(coords: Any, tol: float) -> list[tuple[float, float]] | None:
     """A closed ring without repeated vertices or zero-width spikes (BG-104).
 
     GEOS overlays can return a ring that runs out to a vertex and straight back
@@ -100,13 +100,16 @@ def _despike_ring(coords: Any, tol: float) -> list[tuple[float, float]]:
     the antenna as an edge and integrates the face wrongly. Drop a vertex equal to
     the one before it, and a vertex where the ring turns straight back (its two
     neighbours coincide, or both lie on one line through it, on the same side), until
-    none is left.
+    none is left. A ring that this collapses below three vertices has no area (a
+    sliver hole ``p, q, p'`` from the overlay) and comes back as ``None`` for the
+    caller to drop: kept next to a cleaned outer ring, it can touch that ring and make
+    the polygon invalid (BG-108).
     """
     pts = [np.asarray(c, float)[:2] for c in coords]
     if len(pts) > 1 and np.linalg.norm(pts[0] - pts[-1]) <= tol:
         pts = pts[:-1]
     changed = True
-    while changed and len(pts) > 3:
+    while changed and len(pts) >= 3:
         changed = False
         n = len(pts)
         for k in range(n):
@@ -119,17 +122,26 @@ def _despike_ring(coords: Any, tol: float) -> list[tuple[float, float]]:
                 del pts[k]
                 changed = True
                 break
+    if len(pts) < 3:
+        return None
     out = [(float(x), float(y)) for x, y in pts]
     return out + out[:1]
 
 
 def _despike(geom: Any, tol: float = DEFAULT_TOLERANCES.coincident) -> Any:
-    """``geom`` with every ring through :func:`_despike_ring`; area unchanged."""
+    """``geom`` with every ring through :func:`_despike_ring`, collapsed rings dropped; area unchanged."""
     parts = _parts(geom)
     if not parts:
         return geom
-    polys = [Polygon(_despike_ring(p.exterior.coords, tol), [_despike_ring(h.coords, tol) for h in p.interiors])
-             for p in parts]
+    polys = []
+    for p in parts:
+        shell = _despike_ring(p.exterior.coords, tol)
+        if shell is None:
+            continue
+        holes = [h for h in (_despike_ring(r.coords, tol) for r in p.interiors) if h is not None]
+        polys.append(Polygon(shell, holes))
+    if not polys:
+        return geom
     return polys[0] if len(polys) == 1 else MultiPolygon(polys)
 
 

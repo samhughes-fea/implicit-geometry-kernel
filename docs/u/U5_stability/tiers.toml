@@ -28,9 +28,10 @@ blade = [
     "ReferenceAxis", "Region", "SectionCut", "SectionWall", "ShearWeb", "ShellGraph",
     "ShellRun", "SkinRegion", "SpanwiseScheme", "Station", "Stringer", "TipClosure",
     "TransverseMember", "WallRegionGraph", "WebMember", "WindIOImportReport",
-    "WindIOOuterShape", "blade_from_windio", "chord_point", "detect_arc_convention",
-    "geometry_digest", "host_width", "layer_extents_from_windio", "oml_area",
-    "read_planform_csv", "read_windio_outer_shape", "reference_axis", "section_at",
+    "WindIOOuterShape", "blade_from_windio", "chord_fraction_from_pitch",
+    "chord_point", "detect_arc_convention", "geometry_digest", "host_width",
+    "layer_extents_from_windio", "oml_area", "read_planform_csv",
+    "read_windio_document", "read_windio_outer_shape", "reference_axis", "section_at",
     "shell_graph", "transverse_members_from_windio", "windio_import_report",
     "write_windio",
 ]
@@ -60,11 +61,13 @@ integration = [
 ]
 mesh = [
     "FoldedElementsWarning", "LayerAssignment", "MeshCheck", "MeshRecipe",
-    "MeshRunQuality", "NodeRecords", "QuadraticShellMesh", "ShellMesh",
-    "SubPartitionAssignment", "apply_layer_extents", "assign_layer_extents",
-    "assign_sub_partitions", "layer_intervals", "mesh_check", "mesh_quality",
-    "mesh_stations", "node_parameters", "node_records", "quadratic_shell_mesh",
-    "shell_mesh", "write_vtk", "write_vtu",
+    "MeshRunQuality", "NodeRecords", "QuadraticShellMesh", "ReferenceFrames",
+    "ShellMesh", "SubPartitionAssignment", "apply_layer_extents",
+    "assign_layer_extents", "assign_sub_partitions", "chord_directions",
+    "element_curvature", "layer_intervals", "mesh_check", "mesh_quality",
+    "mesh_stations", "node_parameters", "node_records", "orient_shell_elements",
+    "quadratic_shell_mesh", "read_vtu_arrays", "reference_frames", "shell_mesh",
+    "write_vtk", "write_vtu",
 ]
 sdf = [
     "AirfoilSDF", "Box", "CallableField", "Capsule", "Circle", "CurveDistance",
@@ -80,8 +83,8 @@ sdf = [
     "smooth_union", "subtract", "translate_field", "union", "union_all",
 ]
 section = [
-    "Gauges", "SYSTEM_TYPE_KEYS", "SYSTEM_TYPE_LAYOUT_KEYS", "SectionGeometry",
-    "SectionGeometryResult", "SectionLayout", "SectionOptions",
+    "CapPlacementRule", "Gauges", "SYSTEM_TYPE_KEYS", "SYSTEM_TYPE_LAYOUT_KEYS",
+    "SectionGeometry", "SectionGeometryResult", "SectionLayout", "SectionOptions",
     "SectionPropertiesMeta", "SectionSpec", "SystemLayoutSpec", "resolve_system_type",
 ]
 structure = [
@@ -110,15 +113,19 @@ blade = [
     "SectionSample", "SectionSkeleton", "ShellTopologyTemplate", "SkeletonCurve",
     "SkeletonNode", "SolidRegion", "SpanTable", "SurfacePoint", "SurfaceTensors",
     "Thickness", "TopologyDiff", "TopologyEvent", "TrailingEdgeMeasures", "WallBranch",
-    "available_parameters", "blade_family", "blade_skeleton", "check_feasible",
+    "available_parameters", "blade_family", "blade_skeleton",
+    "cap_layer_sides_from_windio_structure", "cap_side_series_from_windio_structure",
+    "cap_side_windows_fn_from_windio_structure", "check_feasible",
     "feasibility_along_span", "feasibility_margins", "fixed_angle_path",
     "foot_sub_partitions", "geodesic_path", "geometric_integrals", "inscribed_radius",
     "joint_angles", "joint_issues", "parameter_value", "partition_edge_curve",
     "point_layers", "probe", "reference_axis_frames", "resolve_insets", "run_t",
-    "section_skeleton", "shell_strips_from_graph", "signatures_compatible",
-    "solid_regions", "topology_diff", "topology_events", "topology_signature",
-    "trailing_edge_crossings", "trailing_edge_measures",
-    "trailing_edge_measures_of_surfaces", "wall_meta_from_cut", "with_parameter",
+    "section_arc_map", "section_skeleton", "shell_strips_from_graph",
+    "signatures_compatible", "solid_regions", "topology_diff", "topology_events",
+    "topology_signature", "trailing_edge_crossings", "trailing_edge_measures",
+    "trailing_edge_measures_of_surfaces", "wall_meta_from_cut",
+    "web_feet_fn_from_windio_structure", "web_feet_series_from_windio_structure",
+    "with_parameter",
 ]
 catalogue = [
     "layout_without_spar_caps", "step_down_cascade",
@@ -144,9 +151,11 @@ integration = [
     "section_properties_from_quadtree", "smooth_contour", "thin_wall_tensors",
 ]
 mesh = [
-    "HEALTH_CLASSES", "HEALTH_CODES", "HealthClass", "HealthHit", "HealthThresholds",
-    "MeshSection", "MeshSegment", "diff_study_folders", "polygon_mesh_ring",
-    "run_mesh_health", "write_mesh_tables", "write_mid_surfaces",
+    "CurvatureMetric", "HEALTH_CLASSES", "HEALTH_CODES", "HealthClass", "HealthHit",
+    "HealthThresholds", "MeshSection", "MeshSegment", "NodePositionCovariance",
+    "NodePositionJacobian", "curvature_metric", "diff_study_folders", "morph_mesh",
+    "node_jacobian", "node_position_covariance", "node_position_jacobian",
+    "polygon_mesh_ring", "run_mesh_health", "write_mesh_tables", "write_mid_surfaces",
 ]
 plotting = [
     "RETRO_PANELS", "apply_structural_section_axes", "draw_section_sdf_panel",
@@ -161,7 +170,8 @@ sdf = [
     "line_field", "subtract_expr", "union_expr",
 ]
 section = [
-    "MultiCellSection", "StationLayoutResolution", "resolve_station_layout",
+    "MultiCellSection", "SectionPropertyCovariance", "SectionPropertyJacobian",
+    "StationLayoutResolution", "resolve_station_layout", "section_property_jacobian",
 ]
 structure = [
     "BranchContribution", "BranchField", "BuildContext", "BuilderRegistry",

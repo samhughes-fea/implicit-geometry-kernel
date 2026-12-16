@@ -103,3 +103,90 @@ def test_wall_gauge_rates_follow_a_tapering_skin():
     webs = [r.thickness for n, r in rates.runs.items() if n.startswith("shear_web")]
     assert skins and np.allclose(skins, -0.001, rtol=1e-3)
     assert webs and np.allclose(webs, 0.0, atol=1e-9)
+
+
+# ---------------------------------------------------------------- second span rates (plan CR10c)
+
+
+@pytest.fixture(scope="module")
+def bent_tapered():
+    """A PCHIP blade whose chord shrinks, skin thins and twist turns quadratically, on a prebent axis."""
+    st = [Station(float(z), 1.2 - 0.02 * z * z, Airfoil.naca4("0018"), twist=8.0 - 3.0 * z, pitch_axis=0.3,
+                  offset=(0.0, 0.03 * z * z)) for z in np.linspace(0.0, 6.0, 25)]
+    geo = BladeGeometry(st, "2D-F-LC-0R", lambda z: 0.006 - 0.0005 * z + 0.0001 * z * z, spar_cap_thickness=0.01,
+                        shear_web_thickness=0.005, pitch_axis=0.3, trailing_edge="pinch", span_interp="pchip")
+    return geo, BladeField(geo)
+
+
+def test_second_rates_close_on_second_differences_of_the_field(bent_tapered):
+    """``second`` is d2/ds2 at fixed t: the field's analytic second span derivative and the
+    axis's d2z/ds2 (the arc runs faster than z on a bent axis)."""
+    geo, field = bent_tapered
+    axis = reference_axis(geo)
+    jet = probe(field, 3.3)
+    rates = jet.rates()
+    h = 1e-3
+    zs = axis.z_at([jet.s - h, jet.s, jet.s + h])
+    for name, run in jet.runs.items():
+        P = [field.point(name, run.t, z)[:, :2] for z in zs]
+        fd = (P[0] - 2.0 * P[1] + P[2]) / h ** 2
+        np.testing.assert_allclose(rates.runs[name].second, fd, atol=1e-7)
+
+
+def test_gauge_second_rate_of_a_quadratically_thinning_skin(bent_tapered):
+    """``t = 0.006 - 0.0005 z + 0.0001 z^2`` read along the bent axis: t_ss = t_zz z_s^2 + t_z z_ss."""
+    geo, field = bent_tapered
+    axis = reference_axis(geo)
+    jet = probe(field, 3.3)
+    z = jet.z
+    d1, d2 = axis.derivative([z], 1)[0], axis.derivative([z], 2)[0]
+    speed = float(np.linalg.norm(d1))
+    expected = 2e-4 / speed ** 2 + (-0.0005 + 2e-4 * z) * (-float(d1 @ d2) / speed ** 4)
+    skins = [r.thickness_second for n, r in jet.rates().runs.items() if n.startswith("skin")]
+    assert skins and np.allclose(skins, expected, rtol=1e-4)
+
+
+def test_on_a_straight_axis_normal_plane_second_rates_are_the_z_plane_ones():
+    st = [Station(float(z), 1.0 - 0.03 * z * z, Airfoil.naca4("0018"), twist=10.0 - 5.0 * z, pitch_axis=0.3)
+          for z in np.linspace(0.0, 4.0, 17)]
+    geo = BladeGeometry(st, "2D-F-LC-0R", 0.004, spar_cap_thickness=0.01, shear_web_thickness=0.005,
+                        pitch_axis=0.3, trailing_edge="pinch", span_interp="pchip")
+    field = BladeField(geo)
+    rz, rn = probe(field, 1.3).rates(), probe(field, 1.3, plane="normal").rates()
+    for name in rz.runs:
+        np.testing.assert_allclose(rn.runs[name].second, rz.runs[name].second, atol=1e-7)
+        np.testing.assert_allclose(rn.runs[name].shape_second, rz.runs[name].shape_second, atol=1e-7)
+
+
+@pytest.mark.parametrize("plane", ["z", "normal"])
+def test_the_rigid_part_of_a_constant_twist_rate_is_centripetal(twisted, plane):
+    """On a straight axis twisting at a constant rate the frame's rigid motion accelerates
+    each point by ``-k^2 (p - axis)``: ``second - shape_second`` is that."""
+    _, field = twisted
+    jet = probe(field, 1.3, plane=plane)
+    rates = jet.rates()
+    k = float(jet.placement.kappa[2])
+    origin = jet.placement.point[:2] if plane == "z" else np.zeros(2)
+    for name, run in jet.runs.items():
+        rigid = rates.runs[name].second - rates.runs[name].shape_second
+        np.testing.assert_allclose(rigid, -k * k * (run.points - origin), atol=1e-8)
+
+
+def test_point_rate2_is_the_rate_of_point_rate(bent_tapered):
+    _, field = bent_tapered
+    name = next(iter(field.run_names(3.3)))
+    t = np.linspace(0.0, 1.0, 7)
+    h = 1e-4
+    fd = (field.point_rate(name, t, 3.3 + h) - field.point_rate(name, t, 3.3 - h)) / (2 * h)
+    np.testing.assert_allclose(field.point_rate2(name, t, 3.3), fd, atol=1e-6)
+
+
+def test_second_rates_at_a_station_are_one_sided(bent_tapered):
+    """At a station the stencil stays in the tip-side bay: finite and close to just inside it."""
+    _, field = bent_tapered
+    axis = reference_axis(field.geo)
+    s = float(axis.arc_length([3.0])[0])
+    at, inside = probe(field, s).rates(), probe(field, s + 0.01).rates()
+    for name, r in at.runs.items():
+        assert np.all(np.isfinite(r.shape_second))
+        assert np.abs(r.second - inside.runs[name].second).max() < 0.05 * np.abs(r.second).max() + 1e-6

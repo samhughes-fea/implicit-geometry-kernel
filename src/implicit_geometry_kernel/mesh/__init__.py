@@ -33,8 +33,12 @@ from implicit_geometry_kernel.mesh.shell.fields import (
     LayerAssignment, SubPartitionAssignment, apply_layer_extents, assign_layer_extents, assign_sub_partitions,
     layer_intervals, node_parameters,
 )
+from implicit_geometry_kernel.mesh.shell.morph import morph_mesh, node_jacobian
 from implicit_geometry_kernel.mesh.shell.node_records import (
     NodeRecords, node_records,
+)
+from implicit_geometry_kernel.mesh.shell.tolerance import (
+    NodePositionCovariance, NodePositionJacobian, node_position_covariance, node_position_jacobian,
 )
 from implicit_geometry_kernel.mesh.tables import (
     mesh_failures, off_root_open_edges, trailing_face_failures, transition_band_failures,
@@ -50,4 +54,6 @@ __all__ = [
     "diff_study_folders", "layer_intervals", "mesh_check", "node_parameters", "NodeRecords", "node_records", "mesh_failures", "mesh_quality", "mesh_stations",
     "off_root_open_edges", "polygon_mesh_ring", "quadratic_shell_mesh", "run_mesh_health", "shell_mesh",
     "trailing_face_failures", "transition_band_failures", "write_mesh_tables", "write_mid_surfaces", "write_vtk", "write_vtu",
+    "morph_mesh", "node_jacobian", "NodePositionCovariance", "NodePositionJacobian", "node_position_covariance",
+    "node_position_jacobian",
 ]

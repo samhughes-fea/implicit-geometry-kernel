@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- `mesh` exports the frozen-topology morph and node tolerances that R9 derives (docs-coverage findings D1 and D2, #327): `morph_mesh`, `node_jacobian` (R9.19), `node_position_jacobian`, `NodePositionJacobian`, `node_position_covariance`, `NodePositionCovariance` (R9.22). They were only reachable by importing `mesh.shell.morph` and `mesh.shell.tolerance`, which still works. The internal, never-called placement collision checks (`section/layout/collision.py`, findings D6) are removed. Golden numbers unchanged.
 - **Removed:** `write_windio(geo, version="1")` and the windIO 1.x-style `outer_shape_bem` output, deprecated since 0.9.9 and due in 0.9.10 (decision 0027). `version="2.0"` is now the default, so `write_windio(geo)` returns a windIO 2.0 document; `version="1"` raises a `ValueError` (MIGRATING). Golden numbers unchanged.
 - Decision 0049: the kernel ships a partition-conformal solid mesh beside the shell mesh, the section-plane mesh of a section and the layered blade solid, with keys, frames, node parameters and derivatives; amends 0032 and `SCOPE.md`. Docs only (#357) (#358).
 - Logged BG-106, a modelling gap: the kernel has no native solid mesh of a section, so a section model meshes the solid regions and layers itself; the fix (a partition-conformal solid mesher beside the shell mesher) needs a decision amending 0032 first. Plan gap G35 (#357). Docs only (#358).

@@ -145,8 +145,10 @@ integration = [
 ]
 mesh = [
     "HEALTH_CLASSES", "HEALTH_CODES", "HealthClass", "HealthHit", "HealthThresholds",
-    "MeshSection", "MeshSegment", "diff_study_folders", "polygon_mesh_ring",
-    "run_mesh_health", "write_mesh_tables", "write_mid_surfaces",
+    "MeshSection", "MeshSegment", "NodePositionCovariance", "NodePositionJacobian",
+    "diff_study_folders", "morph_mesh", "node_jacobian", "node_position_covariance",
+    "node_position_jacobian", "polygon_mesh_ring", "run_mesh_health",
+    "write_mesh_tables", "write_mid_surfaces",
 ]
 plotting = [
     "RETRO_PANELS", "apply_structural_section_axes", "draw_section_sdf_panel",

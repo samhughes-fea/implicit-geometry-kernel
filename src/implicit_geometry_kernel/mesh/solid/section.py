@@ -132,6 +132,25 @@ class SectionSolidMesh:
         section plane (the fibre tilt). Read from the blade field when the mesh is built
         from a jet or given ``field``; NaN otherwise and in a fill region. :attr:`basis`
         is the full frame; the 2D ``tangent`` and ``normal`` are its in-plane traces.
+    node_run, node_t, node_stack, node_entry, node_fraction, node_scale:
+        Each wall node's place on the field (decision 0050 rules 3 and 10): its run and
+        the run's parameter ``t``, its stack (an index into :attr:`stacks`), the entry of
+        that stack it lies in and its fraction through it, and the depth scale of its
+        column (1, or less in the trailing-edge wedge). With them a node is a function
+        of the field: on the loop the outer mould line point less the depth of the
+        layers above it, on a web the web's mid-line plus its offset. ``""``, NaN and -1
+        in a fill region.
+    stacks:
+        The stacks the nodes refer to, each a tuple of ``(layer key, share)`` entries in
+        node order (outermost first on the loop, left face first on a web); ``share`` is
+        the entry's part of its layer key's thickness (1, or a ``split`` proportion).
+    outward:
+        +1 where the loop's outward normal is the left normal of its runs, -1 where it
+        is the right.
+    feet:
+        The loop nodes whose column is a web's foot, each ``(node, web, t, stack, entry,
+        fraction)``: the web row line the column stands on, recorded as a web node is.
+        Such a column slides along the loop with the web's face.
     node_a, node_n:
         ``(N,)`` each node's arc coordinate and offset through the wall: on the loop the
         shared mid-line coordinate ``a`` (``ShellGraph.arc_intervals``) and ``n`` from
@@ -161,6 +180,15 @@ class SectionSolidMesh:
     element_t: np.ndarray = field(default_factory=lambda: np.zeros(0))
     e1: np.ndarray = field(default_factory=lambda: np.zeros((0, 3)))
     e3: np.ndarray = field(default_factory=lambda: np.zeros((0, 3)))
+    node_run: tuple[str, ...] = ()
+    node_t: np.ndarray = field(default_factory=lambda: np.zeros(0))
+    node_stack: np.ndarray = field(default_factory=lambda: np.zeros(0, int))
+    node_entry: np.ndarray = field(default_factory=lambda: np.zeros(0, int))
+    node_fraction: np.ndarray = field(default_factory=lambda: np.zeros(0))
+    node_scale: np.ndarray = field(default_factory=lambda: np.zeros(0))
+    stacks: tuple[tuple[tuple[str, float], ...], ...] = ()
+    outward: float = 1.0
+    feet: tuple[tuple[int, str, float, int, int, float], ...] = ()
 
     #: Frames of the array fields (plan CR14, decision 0050 rule 6). Node coordinates and
     #: the 2D ``tangent`` and ``normal`` are in the mesh's own plane (blade ``x, y`` on a
@@ -172,6 +200,8 @@ class SectionSolidMesh:
         "stack_position": (None, "scalar"), "sublayer": (None, "scalar"), "row": (None, "scalar"),
         "node_a": (None, "scalar"), "node_n": (None, "scalar"), "element_t": (None, "scalar"),
         "e1": ("xyz", "vector"), "e3": ("xyz", "vector"),
+        "node_t": (None, "scalar"), "node_stack": (None, "scalar"), "node_entry": (None, "scalar"),
+        "node_fraction": (None, "scalar"), "node_scale": (None, "scalar"),
     }
     FIELD_ATLAS: ClassVar[dict] = {"E": "basis"}
 
@@ -221,6 +251,171 @@ class SectionSolidMesh:
     def n_elements(self) -> int:
         """Number of elements."""
         return len(self.elements)
+
+    # ----------------------------------------------------------------- rates
+    def node_positions(self, blade_field: Any, z: float | None = None) -> np.ndarray:
+        """``(N, 2)`` each wall node placed on ``blade_field`` at ``z`` by its record; NaN at a fill node.
+
+        A loop node is ``O(t) - depth · N``: ``O`` the outer mould line point (the run's
+        mid-line plus half its gauge along the outward normal ``N``), and ``depth`` the
+        column scale times the thicknesses of the stack entries above the node plus its
+        fraction of its own entry. A web node is the web's mid-line point plus its offset
+        along the left normal, measured from the left face the same way. On this mesh's
+        own field and ``z`` it differs from :attr:`nodes` only by the field's fidelity to
+        the cut. Defined for a ``"z"`` mesh.
+        """
+        if self.plane != "z":
+            raise NotImplementedError("node records are read on the z plane (decision 0050 rule 1 is open)")
+        if len(self.node_run) != self.n_nodes:
+            raise ValueError("this mesh carries no node records")
+        zz = float(self.z if z is None else z)
+        thick = _key_thicknesses(blade_field, zz)
+        return self._place(blade_field, zz, thick, self.node_run, self.node_t, self.node_stack, self.node_entry,
+                           self.node_fraction, self.node_scale)
+
+    def _feet_positions(self, blade_field: Any, z: float) -> np.ndarray:
+        """``(len(feet), 2)`` the point of each foot's web row line, at its web ``t``."""
+        if not self.feet:
+            return np.zeros((0, 2))
+        thick = _key_thicknesses(blade_field, float(z))
+        f = list(zip(*self.feet))
+        return self._place(blade_field, float(z), thick, tuple(f[1]), np.asarray(f[2], float), np.asarray(f[3], int),
+                           np.asarray(f[4], int), np.asarray(f[5], float), np.ones(len(self.feet)))
+
+    def _foot_directions(self, blade_field: Any = None) -> tuple[np.ndarray, np.ndarray]:
+        """Each foot's loop tangent and web left normal, unit: from the field, or from the elements."""
+        n = len(self.feet)
+        Tl, M = np.zeros((n, 2)), np.zeros((n, 2))
+        if blade_field is not None:
+            for q, (node, web, t, *_rest) in enumerate(self.feet):
+                Tw = np.asarray(blade_field._tangents(web, float(t), self.z)[1], float)[:2]
+                M[q] = np.array([-Tw[1], Tw[0]]) / float(np.linalg.norm(Tw))
+                T = np.asarray(blade_field._tangents(self.node_run[node], float(self.node_t[node]), self.z)[1],
+                               float)[:2]
+                Tl[q] = T / float(np.linalg.norm(T))
+            return Tl, M
+        webs = {f[1] for f in self.feet}
+        loop_t: dict[int, np.ndarray] = {}
+        web_m: dict[tuple[int, str], np.ndarray] = {}
+        for el, reg, kind, tan, nrm in zip(self.elements, self.region, self.region_kind, self.tangent, self.normal):
+            for k in el:
+                if reg in webs:
+                    web_m.setdefault((int(k), reg), nrm)
+                elif kind != "core":
+                    loop_t.setdefault(int(k), tan)
+        for q, (node, web, *_rest) in enumerate(self.feet):
+            Tl[q] = loop_t.get(int(node), np.full(2, np.nan))
+            M[q] = web_m.get((int(node), web), np.full(2, np.nan))
+        return Tl, M
+
+    def _slide(self, directions: tuple[np.ndarray, np.ndarray], wall: np.ndarray, feet: np.ndarray) -> np.ndarray:
+        """``wall`` rates with each foot column slid along the loop to keep it on its web line."""
+        out = np.array(wall, float)
+        Tl, M = directions
+        for q, (node, *_rest) in enumerate(self.feet):
+            c = float(Tl[q] @ M[q])
+            if np.isfinite(c) and abs(c) > _SOLVE:
+                out[node] = wall[node] + float((feet[q] - wall[node]) @ M[q]) / c * Tl[q]
+        return out
+
+    def _place(self, blade_field: Any, zz: float, thick: dict, node_run: Sequence[str], node_t: np.ndarray,
+               node_stack: np.ndarray, node_entry: np.ndarray, node_fraction: np.ndarray,
+               node_scale: np.ndarray) -> np.ndarray:
+        out = np.full((len(node_run), 2), np.nan)
+        runs = np.asarray(node_run, dtype=object)
+        loop_names = set(thick.get("__loop__", ()))
+        for name in sorted(set(node_run) - {""}):
+            sel = np.flatnonzero(runs == name)
+            t = node_t[sel]
+            P = np.asarray(blade_field.point(name, t, zz), float)[:, :2]
+            T = np.array([np.asarray(blade_field._tangents(name, float(ti), zz)[1], float)[:2] for ti in t])
+            T /= np.linalg.norm(T, axis=1)[:, None]
+            left = np.column_stack([-T[:, 1], T[:, 0]])
+            keys = thick[name]
+            depth = np.empty(len(sel))
+            total = np.empty(len(sel))
+            for i, k in enumerate(sel):
+                stack = self.stacks[int(node_stack[k])]
+                th = [share * keys.get(key, 0.0) for key, share in stack]
+                j = int(node_entry[k])
+                depth[i] = float(sum(th[:j])) + float(node_fraction[k]) * th[j]
+                total[i] = float(sum(th))
+            if name in loop_names:
+                N = self.outward * left
+                g = float(blade_field.gauge(name, zz))
+                out[sel] = P + (0.5 * g - node_scale[sel] * depth)[:, None] * N
+            else:
+                out[sel] = P + (depth - 0.5 * total)[:, None] * left
+        return out
+
+    def node_velocities(self, derivative: Any) -> np.ndarray:
+        """``(N, 2)`` ``dX/dp`` of every node for a blade parameter (decision 0045, 0050 rule 10).
+
+        ``derivative`` is the :class:`~implicit_geometry_kernel.blade.field.FieldDerivative`
+        of the blade field (``BladeField.derivative(name)``). Each wall node is read from
+        the field at its fixed record (run, ``t``, stack entry and fraction) on the
+        derivative's two neighbouring fields, so the mesh topology is fixed and no mesh is
+        rebuilt; a fill node takes the discrete harmonic extension of the wall's velocities.
+        """
+        h2 = 2.0 * float(derivative.step)
+        wall = (self.node_positions(derivative.plus) - self.node_positions(derivative.minus)) / h2
+        feet = (self._feet_positions(derivative.plus, self.z) - self._feet_positions(derivative.minus, self.z)) / h2
+        return _extend(self, self._slide(self._foot_directions(derivative.base), wall, feet))
+
+    def span_rates(self, blade_field: Any, step: float | None = None) -> tuple[np.ndarray, np.ndarray]:
+        """``(dX/dz, d2X/dz2)``, each ``(N, 2)``: the nodes' first and second span rates (BG-105).
+
+        Each wall node is read from the field at its fixed record at ``z - h``, ``z`` and
+        ``z + h`` (``h`` defaults to ``Tolerances.gap``, the field's step for its own
+        rates); fill nodes take the harmonic extension. The field is linear in its
+        gauges between station cuts, so the second rate is that of its run curves.
+        """
+        h = float(step) if step is not None else float(blade_field.tolerances.gap) * max(1.0, abs(self.z))
+        lo, mid, hi = (self.node_positions(blade_field, self.z + d) for d in (-h, 0.0, h))
+        flo, fmid, fhi = (self._feet_positions(blade_field, self.z + d) for d in (-h, 0.0, h))
+        dirs = self._foot_directions(blade_field)
+        first = self._slide(dirs, (hi - lo) / (2.0 * h), (fhi - flo) / (2.0 * h))
+        second = self._slide(dirs, (hi - 2.0 * mid + lo) / (h * h), (fhi - 2.0 * fmid + flo) / (h * h))
+        return _extend(self, first), _extend(self, second)
+
+    def thickness_velocities(self, key: str) -> np.ndarray:
+        """``(N, 2)`` ``dX/dt`` of every node for the thickness ``t`` of layer ``key`` (decision 0036).
+
+        Exact for the node records: on the loop the outer mould line stays and the nodes
+        below the layer move in along the outward normal (by their fraction inside it); on
+        a web the web's faces move apart about its mid-line. Fill nodes take the harmonic
+        extension. Needs the frames' 2D normals, so it is read from :attr:`normal` at each
+        node's element.
+        """
+        if len(self.node_run) != self.n_nodes:
+            raise ValueError("this mesh carries no node records")
+        normal = np.full((self.n_nodes, 2), np.nan)
+        for el, n in zip(self.elements, self.normal):
+            for k in el:
+                if np.isnan(normal[int(k)]).any():
+                    normal[int(k)] = n
+        def rate(stack_i: int, j: int, f: float) -> float:
+            stack = self.stacks[stack_i]
+            above = sum(share for i, (kk, share) in enumerate(stack) if kk == key and i < j)
+            own = stack[j][1] * f if stack[j][0] == key else 0.0
+            return float(above + own)
+
+        def total(stack_i: int) -> float:
+            return float(sum(share for kk, share in self.stacks[stack_i] if kk == key))
+
+        out = np.full((self.n_nodes, 2), np.nan)
+        for k in range(self.n_nodes):
+            if not self.node_run[k]:
+                continue
+            r = rate(int(self.node_stack[k]), int(self.node_entry[k]), float(self.node_fraction[k]))
+            if self.node_host[k] == "loop":
+                out[k] = -self.node_scale[k] * r * normal[k]
+            else:
+                out[k] = (r - 0.5 * total(int(self.node_stack[k]))) * normal[k]
+        dirs = self._foot_directions()
+        feet = np.array([(rate(sid, j, f) - 0.5 * total(sid)) * dirs[1][q]
+                         for q, (_n, _w, _t, sid, j, f) in enumerate(self.feet)]).reshape(-1, 2)
+        return _extend(self, self._slide(dirs, out, feet))
 
     def element_areas(self) -> np.ndarray:
         """``(E,)`` each element's area in m², by Gauss quadrature on its isoparametric map."""
@@ -705,6 +900,71 @@ def section_solid_mesh(
     return mesh
 
 
+def _key_thicknesses(fld: Any, z: float) -> dict[str, Any]:
+    """``{run: {layer key: thickness}}`` of the field's cut at ``z``, and ``"__loop__"``: the loop's run names."""
+    graph = fld.cut(float(z)).shell_graph()
+    out: dict[str, Any] = {}
+    for r in (*graph.loop, *graph.webs, *graph.branches):
+        keys = tuple(r.layers)
+        th = tuple(getattr(r, "layer_thicknesses_m", ()) or ())
+        if len(th) != len(keys):
+            th = tuple([float(r.thickness) / max(len(keys), 1)] * len(keys))
+        out[r.name] = dict(zip(keys, (float(x) for x in th)))
+    out["__loop__"] = tuple(r.name for r in graph.loop)
+    return out
+
+
+def _extend(mesh: SectionSolidMesh, wall: np.ndarray) -> np.ndarray:
+    """Values on every node from values on the wall nodes (the rows that are not NaN).
+
+    Fill corners: the discrete harmonic extension over the corner edges; fill mid-side
+    nodes: the mean of their edge's corners.
+    """
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.linalg import spsolve
+
+    out = np.array(wall, float)
+    known = ~np.isnan(out).any(axis=1)
+    if known.all():
+        return out
+    edges: set[tuple[int, int]] = set()
+    mids: dict[int, tuple[int, int]] = {}
+    for el, kind in zip(mesh.elements, mesh.kinds):
+        nc = 4 if kind[0] == "Q" else 3
+        for i in range(nc):
+            a, b = int(el[i]), int(el[(i + 1) % nc])
+            edges.add((min(a, b), max(a, b)))
+            if len(el) > nc:
+                mids[int(el[nc + i])] = (a, b)
+    free = [k for k in np.flatnonzero(~known) if int(k) not in mids]
+    if free:
+        idx = {int(k): i for i, k in enumerate(free)}
+        rows: list[int] = []
+        cols: list[int] = []
+        vals: list[float] = []
+        rhs = np.zeros((len(free), out.shape[1]))
+        deg = np.zeros(len(free))
+        for a, b in edges:
+            for p, q in ((a, b), (b, a)):
+                if p in idx:
+                    deg[idx[p]] += 1.0
+                    if q in idx:
+                        rows.append(idx[p])
+                        cols.append(idx[q])
+                        vals.append(-1.0)
+                    elif known[q]:
+                        rhs[idx[p]] += out[q]
+        rows += list(range(len(free)))
+        cols += list(range(len(free)))
+        vals += list(deg)
+        A = coo_matrix((vals, (rows, cols)), shape=(len(free), len(free))).tocsr()
+        out[free] = np.asarray(spsolve(A, rhs)).reshape(len(free), -1)
+    for k, (a, b) in mids.items():
+        if not known[k]:
+            out[k] = 0.5 * (out[a] + out[b])
+    return out
+
+
 def _with_frames(mesh: SectionSolidMesh, fld: Any) -> SectionSolidMesh:
     """``mesh`` with each wall element's frame E read from the field at its run and ``t``."""
     from dataclasses import replace
@@ -744,7 +1004,9 @@ def _to_plane(mesh: SectionSolidMesh, jet: Any) -> SectionSolidMesh:
     return SectionSolidMesh(mesh.z, "normal", mesh.order, nodes, mesh.elements, mesh.kinds, mesh.region,
                             mesh.region_kind, mesh.layer, mesh.stack_position, mesh.sublayer, vec(mesh.tangent),
                             vec(mesh.normal), mesh.node_host, mesh.node_a, mesh.node_n, mesh.row, mesh.build,
-                            mesh.element_run, mesh.element_t, mesh.e1, mesh.e3)
+                            mesh.element_run, mesh.element_t, mesh.e1, mesh.e3, mesh.node_run, mesh.node_t,
+                            mesh.node_stack, mesh.node_entry, mesh.node_fraction, mesh.node_scale, mesh.stacks,
+                            mesh.outward, mesh.feet)
 
 
 class _Mesher:
@@ -807,6 +1069,7 @@ class _Mesher:
         self.el_pos: list[int] = []
         self.el_sub: list[int] = []
         self.el_row: list[int] = []
+        self.straight_mid: set[int] = set()
         self.el_t: list[np.ndarray] = []
         self.el_n: list[np.ndarray] = []
 
@@ -974,12 +1237,16 @@ class _Mesher:
                 key = (min(a, b), max(a, b))
                 if key not in self.mid:
                     made = mm[i]() if mm[i] is not None else None
+                    straight = made is None
                     if made is None:
                         p = 0.5 * (self.nodes[a] + self.nodes[b])
                         h = self.host[a] if self.host[a] == self.host[b] else ""
                         made = (p, h, 0.5 * (self.na[a] + self.na[b]), 0.5 * (self.nn[a] + self.nn[b]))
                     p, h, pa, pn = made
                     self.mid[key] = self.node(("mid",) + key, p, h, pa, pn)
+                    if straight:
+                        # the midpoint of a straight edge: it moves with its two corners
+                        self.straight_mid.add(self.mid[key])
                 nodes.append(self.mid[key])
         self.el.append(nodes)
         self.el_kind.append(kind)
@@ -997,6 +1264,7 @@ class _Mesher:
         loop = self.loop
         L = loop.length
         webs = self._webs()
+        self._web_info = webs
         fixed = [float(a) for a in loop.a0]
         fixed += [f.a for f in self._faces]
         for w in webs:
@@ -1344,7 +1612,7 @@ class _Mesher:
                     b += lay.thickness
                 else:
                     pos.append(layers[-1])
-            out.append(dict(run=run, w0=w0, e=e, m=m, lines=lines, feet=feet, layers=pos))
+            out.append(dict(run=run, w0=w0, e=e, m=m, lines=lines, feet=feet, layers=pos, stack=layers))
         return out
 
     def _feet(self, w0: np.ndarray, e: np.ndarray, m: np.ndarray, lines: np.ndarray, end: np.ndarray) -> list[float]:
@@ -1568,12 +1836,158 @@ class _Mesher:
             t[sel] = tt[seg] + u[k, seg] * (tt[seg + 1] - tt[seg])
         return tuple(names), t
 
+    def _node_records(self) -> tuple:
+        """Each wall node's run, ``t``, stack, entry, fraction and column scale (see ``SectionSolidMesh``)."""
+        loop = self.loop
+        N = len(self.nodes)
+        run = [""] * N
+        t = np.full(N, np.nan)
+        stack_id = np.full(N, -1, int)
+        entry = np.full(N, -1, int)
+        frac = np.full(N, np.nan)
+        scale = np.full(N, np.nan)
+        stacks: list[tuple[tuple[str, float], ...]] = []
+        index: dict[tuple[tuple[str, float], ...], int] = {}
+
+        def stack_of(layers: Sequence[_Layer], run_obj: Any) -> tuple[list[float], int]:
+            keys = tuple(run_obj.layers)
+            th = tuple(getattr(run_obj, "layer_thicknesses_m", ()) or ())
+            if len(th) != len(keys):
+                th = tuple([float(run_obj.thickness) / max(len(keys), 1)] * len(keys))
+            whole = dict(zip(keys, th))
+            st = tuple((lay.key, float(lay.thickness) / max(float(whole.get(lay.key, lay.thickness)), _TINY))
+                       for lay in layers)
+            if st not in index:
+                index[st] = len(stacks)
+                stacks.append(st)
+            return [float(lay.thickness) for lay in layers], index[st]
+
+        def place(k: int, d: float, th: list[float]) -> tuple[int, float]:
+            c = np.concatenate([[0.0], np.cumsum(th)])
+            j = int(np.clip(np.searchsorted(c, d, side="right") - 1, 0, len(th) - 1))
+            return j, float(np.clip((d - c[j]) / max(th[j], _TINY), 0.0, 1.0))
+
+        cum = [np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]) for P in loop.pts]
+        webs = {w["run"].name: w for w in getattr(self, "_web_info", [])}
+        wedge = bool(getattr(self, "wedge_pairs", False))
+        nodes = np.asarray(self.nodes, float)
+        loop_nodes = [i for i in range(N) if self.host[i] == "loop" and i not in self.straight_mid]
+        located = loop.locate_many(nodes[loop_nodes]) if loop_nodes else (np.zeros(0), np.zeros(0))
+        where = {i: (float(located[0][q]), float(located[1][q])) for q, i in enumerate(loop_nodes)}
+        bond = next((r for r in self.graph.branches if r.kind == "trailing_edge_bond" and len(r.points) >= 2), None)
+        if bond is not None:
+            bP = np.asarray(bond.points, float)[:, :2]
+            be = (bP[-1] - bP[0])
+            blen = float(np.linalg.norm(be))
+            be = be / max(blen, _TINY)
+        for i in range(N):
+            host = self.host[i]
+            if i in self.straight_mid:
+                continue
+            if host == "loop" and bond is not None:
+                # a node of the trailing-edge bond past the corner of a medial trailing edge:
+                # the field carries no bond run, so it moves with its neighbours (the
+                # harmonic extension, as a fill node)
+                q = nodes[i] - bP[0]
+                u = float(q @ be / max(blen, _TINY))
+                if u > _MERGE * self.h / max(blen, _TINY) and \
+                        abs(where[i][1]) > 0.5 * float(loop.gauge[loop.run_index(where[i][0])]) * (1.0 - _MERGE):
+                    continue
+            if host == "loop":
+                # the node's own foot on the mid-line (a node on a slanted cap face or a
+                # mitre carries the station of its column, not its foot)
+                a, n_off = where[i]
+                k = loop.run_index(a)
+                near = _MERGE * self.h
+                d0 = abs((a - loop.a0[k] + 0.5 * loop.length) % loop.length - 0.5 * loop.length)
+                d1 = abs((a - loop.a1[k] + 0.5 * loop.length) % loop.length - 0.5 * loop.length)
+                if min(d0, d1) <= near:
+                    # on a corner: the run whose own normal at the corner reaches the node
+                    other = (k - 1) % len(loop.runs) if d0 <= d1 else (k + 1) % len(loop.runs)
+
+                    def foot(kk: int) -> tuple[float, float, float]:
+                        a_k = loop.a0[kk] + loop.tol if (kk == k and d0 <= d1) or (kk != k and d0 > d1) \
+                            else loop.a1[kk] - loop.tol
+                        P_, T_ = loop.at(a_k % loop.length)
+                        Nn = loop.outward(T_)[0]
+                        q = nodes[i] - P_[0]
+                        return abs(float(q @ np.array([-Nn[1], Nn[0]]))), float(q @ Nn), float(a_k)
+
+                    m_k, m_o = foot(k), foot(other)
+                    if m_o[0] < m_k[0]:
+                        k, n_off, a = other, m_o[1], m_o[2] % loop.length
+                r = loop.runs[k]
+                run[i] = r.name
+                t[i] = float(np.interp(a - loop.a0[k], cum[k], loop.tt[k]))
+                sc = float(self._medial_scale(a)) if wedge else 1.0
+                d = (0.5 * float(loop.gauge[k]) - n_off) / max(sc, _TINY)
+                layers = self.present(k, a)[::-1]
+                if float(sum(lay.thickness for lay in layers)) < d * (1.0 - _MERGE):
+                    # a node on a cap's end face: the stack just inside the face
+                    # (or of the next partition, where the face leans past the run end)
+                    for da in (_MERGE * self.h, -_MERGE * self.h, self.h, -self.h):
+                        k2 = loop.run_index((a + da) % loop.length)
+                        alt = self.present(k2, (a + da) % loop.length)[::-1]
+                        if float(sum(lay.thickness for lay in alt)) >= d * (1.0 - _MERGE):
+                            layers = alt
+                            if k2 != k:
+                                k, r = k2, loop.runs[k2]
+                                run[i] = r.name
+                                t[i] = 0.0 if da > 0.0 else 1.0
+                            break
+                th, sid = stack_of(layers, r)
+                entry[i], frac[i] = place(k, d, th)
+                stack_id[i], scale[i] = sid, sc
+            elif host in webs:
+                w = webs[host]
+                r = w["run"]
+                P = np.asarray(r.points, float)[:, :2]
+                length = float(np.linalg.norm(P[-1] - P[0]))
+                run[i] = r.name
+                t[i] = float(np.clip(self.na[i] / max(length, _TINY), 0.0, 1.0))
+                th, sid = stack_of(w["stack"], r)
+                entry[i], frac[i] = place(0, float(self.nn[i]) + 0.5 * float(sum(th)), th)
+                stack_id[i], scale[i] = sid, 1.0
+        # loop columns at a web's foot: the row line they stand on
+        feet: list[tuple[int, str, float, int, int, float]] = []
+        if webs:
+            on = _MERGE * self.h
+            for i in range(N):
+                if self.host[i] != "loop" or not run[i]:
+                    continue
+                hit = None
+                for w in webs.values():
+                    P = np.asarray(w["run"].points, float)[:, :2]
+                    length = float(np.linalg.norm(P[-1] - P[0]))
+                    u = float((nodes[i] - w["w0"]) @ w["e"])
+                    off = float((nodes[i] - w["w0"]) @ w["m"])
+                    reach = 2.0 * float(loop.gauge.max()) + float(max(lay.thickness for lay in w["stack"])) * len(w["stack"])
+                    if not -reach <= u <= length + reach:
+                        continue
+                    q = int(np.argmin(np.abs(w["lines"] - off)))
+                    if abs(float(w["lines"][q]) - off) <= on:
+                        hit = (w, float(w["lines"][q]))
+                        break
+                if hit is None:
+                    continue
+                w, line = hit
+                r = w["run"]
+                P = np.asarray(r.points, float)[:, :2]
+                length = float(np.linalg.norm(P[-1] - P[0]))
+                tw = float(np.clip((nodes[i] - w["w0"]) @ w["e"] / max(length, _TINY), 0.0, 1.0))
+                th, sid = stack_of(w["stack"], r)
+                j, f = place(0, line + 0.5 * float(sum(th)), th)
+                feet.append((i, r.name, tw, sid, j, f))
+        return (tuple(run), t, stack_id, entry, frac, scale, tuple(stacks), (-1.0 if loop.ccw else 1.0),
+                tuple(feet))
+
     def _result(self) -> SectionSolidMesh:
         element_run, element_t = self._element_runs()
+        records = self._node_records()
         return SectionSolidMesh(
             float(self.cut.z), "z", self.order, np.asarray(self.nodes, float),
             tuple(np.asarray(e, int) for e in self.el), tuple(self.el_kind), tuple(self.el_region),
             tuple(self.el_rkind), tuple(self.el_layer), np.asarray(self.el_pos, int), np.asarray(self.el_sub, int),
             np.asarray(self.el_t, float).reshape(-1, 2), np.asarray(self.el_n, float).reshape(-1, 2),
             tuple(self.host), np.asarray(self.na, float), np.asarray(self.nn, float), np.asarray(self.el_row, int),
-            None, element_run, element_t)
+            None, element_run, element_t, np.zeros((0, 3)), np.zeros((0, 3)), *records)

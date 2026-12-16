@@ -16,7 +16,14 @@ Class              Default    Meaning
                               (metres, or a fraction of the arc where named so)
 ``fidelity``       1e-3 m     The blade field is within this of the 2D builder on every
                               structural line between stations (decision 0041, ``eps``)
+``geos_grid``      0 m        GEOS precision model for offsets and overlays: ``0`` is
+                              floating precision; a positive value snaps every overlay
+                              and offset result to a grid of that size (decision 0048)
 =================  =========  ==============================================================
+
+``geos_grid`` is the one class that may be zero. The value in force is set
+process-wide with ``geos.lib.set_precision_grid`` (GEOS
+calls have no other way to receive it) and every provenance record carries it.
 
 A *matching window* is not a tolerance: it decides which of two candidates is meant
 (for example ``_WEB_ARC_TOL`` in the windIO layer reader, 0.02 of the arc). Windows
@@ -43,12 +50,15 @@ class Tolerances:
     solve: float = 1e-6
     gap: float = 1e-4
     fidelity: float = 1e-3
+    geos_grid: float = 0.0
 
     def __post_init__(self) -> None:
         for name in ("coincident", "collinear", "parameter", "solve", "gap", "fidelity"):
             value = getattr(self, name)
             if not value > 0.0:
                 raise ValueError(f"tolerance {name!r} must be positive, got {value!r}")
+        if not self.geos_grid >= 0.0:
+            raise ValueError(f"tolerance 'geos_grid' must be zero (floating) or positive, got {self.geos_grid!r}")
 
     def coincident_at(self, scale: float = 1.0) -> float:
         """The coincidence tolerance for lengths of order ``scale`` (metres).

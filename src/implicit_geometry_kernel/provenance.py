@@ -255,6 +255,14 @@ def environment_settings() -> dict[str, str]:
     return {k: v for k, v in sorted(os.environ.items()) if k.startswith(ENVIRONMENT_PREFIXES)}
 
 
+def _tolerances_in_force(tolerances: Tolerances) -> dict[str, float]:
+    out = {k: float(v) for k, v in asdict(tolerances).items()}
+    from implicit_geometry_kernel.geos import lib as geos_lib
+
+    out["geos_grid"] = geos_lib.precision_grid()  # the grid GEOS actually runs on
+    return out
+
+
 def collect_provenance(
     product: str,
     *,
@@ -278,7 +286,7 @@ def collect_provenance(
         git_dirty=dirty,
         dependencies=dict(dependency_versions()),
         platform=dict(_platform_info()),
-        tolerances={k: float(v) for k, v in asdict(tolerances).items()},
+        tolerances=_tolerances_in_force(tolerances),
         environment=environment_settings(),
         created=datetime.now(timezone.utc).replace(microsecond=0).isoformat(),
         inputs_digest=inputs_digest,

@@ -11,7 +11,7 @@ from typing import Mapping
 import numpy as np
 from numba import njit
 
-from implicit_geometry_kernel.geos.predicates import orientation, segments_cross
+from implicit_geometry_kernel.geos.predicates import incircle, orient2d, orientation, segments_cross
 from implicit_geometry_kernel.mesh.fill.polygon import _hex_seeds, _ring_basis, points_in_ring
 
 
@@ -54,18 +54,10 @@ def _fan(pts: np.ndarray) -> list[np.ndarray]:
 
 @njit(cache=True)
 def _in_circum(ax, ay, bx, by, cx, cy, px, py) -> bool:
-    orient = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax)
-    if orient < 0.0:
+    """``p`` strictly inside the circumcircle of ``abc``: exact signs (decision 0048)."""
+    if orient2d(ax, ay, bx, by, cx, cy) < 0:
         bx, by, cx, cy = cx, cy, bx, by
-    adx, ady = ax - px, ay - py
-    bdx, bdy = bx - px, by - py
-    cdx, cdy = cx - px, cy - py
-    det = (
-        (adx * adx + ady * ady) * (bdx * cdy - cdx * bdy)
-        - (bdx * bdx + bdy * bdy) * (adx * cdy - cdx * ady)
-        + (cdx * cdx + cdy * cdy) * (adx * bdy - bdx * ady)
-    )
-    return det > 1e-18
+    return incircle(ax, ay, bx, by, cx, cy, px, py) > 0
 
 
 @njit(cache=True)
@@ -135,7 +127,7 @@ def _bowyer_watson_numba(points: np.ndarray) -> np.ndarray:
                 continue
             ax, ay = verts[u, 0], verts[u, 1]
             bx, by = verts[v, 0], verts[v, 1]
-            if (bx - ax) * (py - ay) - (by - ay) * (px - ax) > 0.0:
+            if orient2d(ax, ay, bx, by, px, py) > 0:
                 tris[n_tris, 0], tris[n_tris, 1], tris[n_tris, 2] = u, v, i
             else:
                 tris[n_tris, 0], tris[n_tris, 1], tris[n_tris, 2] = v, u, i

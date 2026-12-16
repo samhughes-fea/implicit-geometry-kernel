@@ -585,6 +585,79 @@ def surface_tensors(mesh, geo, *, partition: str, at: str = "nodes", order: int 
                          np.asarray(eta, float), np.asarray(wt, float), tensors, area)
 
 
+def geometric_error(mesh, geo=None, *, curvature: dict | None = None, field: Any = None, n_t: int = 33) -> np.ndarray:
+    """Each element's distance from the mid-surface it replaces: estimated (R9.23) or measured (R9.24).
+
+    With ``field`` (a :class:`~implicit_geometry_kernel.blade.BladeField` of the same
+    blade) the distance is *measured*: each element's centroid is located on the field
+    (``BladeField.locate``, R11.18) and its ``|n|`` returned, exact to the solve
+    tolerance against the field (about 0.04 s per element). Without it, the
+    distance is *estimated* from the curvature:
+
+    A flat element whose edges span ``l1`` and ``l2`` across a surface of curvature
+    tensor ``b`` departs from it by about the sum of its two sagittas,
+    ``(|d1^T b d1| + |d2^T b d2|) / 8`` with ``d1``, ``d2`` the element's mean edge
+    vectors (the two pairs of opposite edges of a quadrilateral; for a triangle, the
+    largest edge sagitta). The estimate is exact to leading order in ``l |k|`` on a
+    cylinder and a sphere, and zero on ribs and the tip closure, which are planar.
+
+    Parameters
+    ----------
+    mesh : ShellMesh
+        A linear or curved shell mesh, nodes in ``xyz`` (m). A curved element is
+        measured through its corner nodes, so its value bounds its corner facets,
+        not its curved geometry.
+    geo : BladeGeometry, optional
+        The blade the mesh was made from; needed unless ``curvature`` is given.
+    curvature : dict, optional
+        The output of :func:`element_curvature` (its ``b``, ``(n_elements, 3, 3)``
+        in ``xyz``, 1/m), to reuse one already computed.
+    field : BladeField, optional
+        Measure instead of estimate. Rib and tip-closure elements, which lie in
+        their own plane, are zero.
+    n_t : int, optional
+        Samples across each partition for :func:`element_curvature`. Default 33.
+
+    Returns
+    -------
+    numpy.ndarray
+        ``(n_elements,)`` distances in metres; an estimate is NaN where the
+        curvature is ``UNSET``.
+
+    Raises
+    ------
+    ValueError
+        When neither ``geo`` nor ``curvature`` is given.
+    """
+    if field is not None:
+        nodes = np.asarray(mesh.nodes, float)
+        out = np.zeros(len(mesh.elements))
+        shell = [i for i, sf in enumerate(mesh.surface) if sf in ("skin", "web")]
+        if shell:
+            centres = np.array([nodes[list(mesh.elements[i][:4] if len(mesh.elements[i]) in (4, 8, 9)
+                                          else mesh.elements[i][:3])].mean(0) for i in shell])
+            out[shell] = np.abs(field.locate(centres).n)
+        return out
+    if curvature is None:
+        if geo is None:
+            raise ValueError("geometric_error needs the blade (geo) or a curvature dict from element_curvature")
+        curvature = element_curvature(mesh, geo, n_t=n_t)
+    b = np.asarray(curvature["b"], float)
+    nodes = np.asarray(mesh.nodes, float)
+    out = np.zeros(len(mesh.elements))
+    for i, el in enumerate(mesh.elements):
+        corners = nodes[list(el[:4] if len(el) in (4, 8, 9) else el[:3])]
+        bi = b[i]
+        if len(corners) == 4:
+            d1 = 0.5 * ((corners[1] - corners[0]) + (corners[2] - corners[3]))
+            d2 = 0.5 * ((corners[3] - corners[0]) + (corners[2] - corners[1]))
+            out[i] = (abs(float(d1 @ bi @ d1)) + abs(float(d2 @ bi @ d2))) / 8.0
+        else:
+            edges = corners[[1, 2, 0]] - corners
+            out[i] = float(np.max(np.abs(np.einsum("ki,ij,kj->k", edges, bi, edges)))) / 8.0
+    return out
+
+
 def area_report(mesh, geo, *, n_t: int = 33) -> dict[str, dict[str, float]]:
     """True surface area of each skin, web and stringer partition against its mesh area.
 
@@ -709,6 +782,22 @@ def assign_sub_partitions(mesh, geo, subs: Sequence[Any], thickness: np.ndarray 
     :attr:`ShellMesh.thickness` (for example the output of
     :func:`sample_thickness`). Node positions never change.
 
+    Parameters
+    ----------
+    mesh : ShellMesh
+        The blade's shell mesh.
+    geo : BladeGeometry
+        The blade the mesh was built from.
+    subs : collections.abc.Sequence of SubPartition
+        Bands to apply.
+    thickness : ndarray, optional
+        Per-element thickness before the bands (default ``mesh.thickness``).
+
+    Returns
+    -------
+    SubPartitionAssignment
+        Per-element properties with the bands applied.
+
     Raises
     ------
     ValueError
@@ -809,6 +898,20 @@ def assign_layer_extents(mesh, geo, extents: Sequence[Any]) -> LayerAssignment:
     :class:`~implicit_geometry_kernel.structure.Inset` ends are resolved at the
     mesh's stations. Node positions never change.
 
+    Parameters
+    ----------
+    mesh : ShellMesh
+        The blade's shell mesh.
+    geo : BladeGeometry
+        The blade the mesh was built from.
+    extents : collections.abc.Sequence of LayerExtent
+        Layer extents to place (decision 0028).
+
+    Returns
+    -------
+    LayerAssignment
+        Per-element layer keys, thicknesses and straddle flags.
+
     Raises
     ------
     ValueError
@@ -898,6 +1001,20 @@ def apply_layer_extents(mesh, geo, extents: Sequence[Any]):
     without them may have elements that straddle an edge
     (:attr:`LayerAssignment.straddles`). An extent with ``mesh_lines="span"``
     adds each layer it crosses at its covered share (decision 0031).
+
+    Parameters
+    ----------
+    mesh : ShellMesh
+        The blade's shell mesh.
+    geo : BladeGeometry
+        The blade the mesh was built from.
+    extents : collections.abc.Sequence of LayerExtent
+        Layer extents to place (decision 0028).
+
+    Returns
+    -------
+    ShellMesh
+        A new mesh; ``mesh`` is unchanged.
     """
     from dataclasses import replace
 
@@ -940,6 +1057,19 @@ def node_parameters(mesh, geo) -> tuple[tuple[str, ...], np.ndarray]:
     coordinate ``a`` (``ShellGraph.arc_intervals``), a node on a web only takes the
     web's name and its distance along the web, and an interior rib or tip node
     ``""`` and NaN. Every skin and web node lies on a station of the mesh.
+
+    Parameters
+    ----------
+    mesh : ShellMesh
+        The blade's shell mesh.
+    geo : BladeGeometry
+        The blade the mesh was built from.
+
+    Returns
+    -------
+    tuple
+        ``(host, arc)``: a tuple of host names and an ``(n_nodes,)`` array of arc
+        positions in metres.
     """
     nodes = np.asarray(mesh.nodes, float)
     n = len(nodes)
@@ -987,6 +1117,17 @@ def layer_intervals(mesh) -> tuple[np.ndarray, ...]:
     element's stack ends on the outer mould line, ``n = +thickness / 2``, and a web
     stack is centred. The stored ``eccentricity`` is this stack's offset, not an
     independent number.
+
+    Parameters
+    ----------
+    mesh : ShellMesh
+        Mesh with ``layer_thicknesses`` and ``eccentricity`` set (for example by
+        :func:`apply_layer_extents`).
+
+    Returns
+    -------
+    tuple of ndarray
+        One ``(k, 2)`` array per element.
     """
     out = []
     for i in range(len(mesh.elements)):
@@ -1009,6 +1150,7 @@ __all__ = [
     "element_curvature",
     "element_normals",
     "element_tz",
+    "geometric_error",
     "layer_intervals",
     "node_parameters",
     "node_curvature",

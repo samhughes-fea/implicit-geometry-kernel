@@ -171,7 +171,7 @@ src/implicit_geometry_kernel/
 ├── extract/        in-plane zero loops and feature curves (not a mesh)
 ├── mesh/           optional `[mesh]` polygonal fill / Gmsh convenience (not advertised)
 ├── plotting/       Matplotlib figures (needs the [plots] extra)
-└── profiling.py    optional timers (SECTION_GEOMETRY_PROFILE=1)
+└── profiling.py    optional timers (IGK_PROFILE=1)
 tests/              one folder per subpackage, plus loft and import-rule tests
 examples/           blade/ section/ structure/ sdf/ frames/; demos/ is the gallery
 docs/               hub README, then one folder per subpackage

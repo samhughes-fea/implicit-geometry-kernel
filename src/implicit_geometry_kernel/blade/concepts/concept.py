@@ -68,6 +68,20 @@ class BladeConcept:
         return cls(resolve_system_type(key), scheme or SpanwiseScheme())
 
     def to_geometry_kwargs(self, stations: Sequence[Station] | None = None) -> dict:
+        """The concept as :class:`~implicit_geometry_kernel.blade.BladeGeometry` keyword arguments.
+
+        Parameters
+        ----------
+        stations : collections.abc.Sequence of Station, optional
+            Defining stations; with them a layout's ``nR`` ribs are placed when the
+            scheme names no transverse members.
+
+        Returns
+        -------
+        dict
+            ``layout``, ``transverse``, ``stringers``, ``ply_drops`` and, when set,
+            ``tip_closure``.
+        """
         transverse = self.scheme.transverse
         if stations is not None and not transverse:
             n = _n_ribs(self.layout)
@@ -84,7 +98,18 @@ class BladeConcept:
         return out
 
     def region_graph(self, **kwargs):
-        """Compile this concept's layout to a keyed :class:`WallRegionGraph`."""
+        """Compile this concept's layout to a keyed :class:`WallRegionGraph`.
+
+        Parameters
+        ----------
+        **kwargs
+            Passed to ``WallRegionGraph.from_section_layout``.
+
+        Returns
+        -------
+        WallRegionGraph
+            The graph.
+        """
         from implicit_geometry_kernel.blade.topology import WallRegionGraph
 
         return WallRegionGraph.from_section_layout(self.layout, **kwargs)

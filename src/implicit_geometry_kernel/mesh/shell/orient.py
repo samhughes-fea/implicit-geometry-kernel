@@ -232,6 +232,24 @@ def orient_shell_elements(
     their station, the trailing-edge bond to the left of its run to the
     trailing edge, ribs and tip closures along +z. Used by comparison remeshers
     that build their own connectivity.
+
+    Parameters
+    ----------
+    nodes : numpy.ndarray
+        Node coordinates in xyz, shape ``(n, 3)``.
+    elements : list
+        Element corner node indices.
+    surface : collections.abc.Sequence
+        Surface of each element (``"skin"``, ``"web"``, ``"rib"`` ...).
+    zs : collections.abc.Sequence
+        Span stations of the mesh.
+    te_at : collections.abc.Mapping
+        Trailing-edge point at each station, keyed by ``z``.
+
+    Returns
+    -------
+    list
+        The elements with their corners reordered.
     """
     out, _flipped = _oriented(nodes, elements, surface, zs, te_at)
     return out

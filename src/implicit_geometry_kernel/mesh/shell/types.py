@@ -207,6 +207,18 @@ class ShellMesh:
 
         Every node within ``tol`` (m) of the station's ``z``: the skin and web
         rings and the interior nodes of a rib or tip closure there.
+
+        Parameters
+        ----------
+        index : int
+            Station index into ``stations``.
+        tol : float, optional
+            Distance in metres from the station's ``z`` (default 1e-9).
+
+        Returns
+        -------
+        numpy.ndarray
+            Node ids, sorted.
         """
         if not self.stations:
             raise ValueError("the mesh has no stations")
@@ -214,7 +226,13 @@ class ShellMesh:
         return np.flatnonzero(np.abs(np.asarray(self.nodes, float)[:, 2] - z) <= tol)
 
     def edge_use(self) -> dict[tuple[int, int], int]:
-        """How many elements use each edge (2 on a smooth sheet, more at a junction)."""
+        """How many elements use each edge (2 on a smooth sheet, more at a junction).
+
+        Returns
+        -------
+        dict
+            Edge ``(i, j)``, ``i < j``, to its element count.
+        """
         out: dict[tuple[int, int], int] = {}
         for e in self.elements:
             for a, b in zip(e, e[1:] + e[:1]):
@@ -231,6 +249,11 @@ class ShellMesh:
         hashing, so noise in the last bits changes the digest only when a value
         sits on a rounding boundary. Two meshes with the same digest are the
         same mesh for a solver.
+
+        Returns
+        -------
+        str
+            Hex digest.
         """
         import hashlib
 
@@ -274,6 +297,11 @@ class ShellMesh:
         mesh (so its events and environment are the build's). A mesh made another way
         gets one on first call, kept for later calls. ``details`` always reflects this
         mesh's size controls, counts and digest; ``inputs_digest`` is the geometry digest.
+
+        Returns
+        -------
+        implicit_geometry_kernel.provenance.Provenance
+            The mesh's build record.
         """
         from implicit_geometry_kernel.provenance import collect_provenance
 
@@ -301,12 +329,17 @@ class ShellMesh:
         """What built this mesh, as one JSON-ready dict (decision 0047).
 
         The :meth:`provenance_record` as a dict (kernel version and git commit,
-        dependency versions with GEOS, platform, tolerance set, ``SECTION_GEOMETRY_*``
+        dependency versions with GEOS, platform, tolerance set, ``IGK_*``
         settings, events, time), with the mesh facts of its ``details`` also at the
         top level as before 0.9.15: ``mesher`` (see :attr:`mesher`), size controls,
         ``stations``, counts, ``digest`` (:meth:`digest`) and ``geometry_digest``,
         which identifies the blade input at the mesh stations (``None`` when the mesh
         was built without it).
+
+        Returns
+        -------
+        dict
+            JSON-ready record.
         """
         record = self.provenance_record()
         out = record.to_dict()

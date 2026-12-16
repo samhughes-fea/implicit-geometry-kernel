@@ -39,6 +39,9 @@ class SectionGeometry(RunnerLifecycleMixin):
         Indices of the layout's webs that are not at this station (outside
         their span window). They are dropped with the reason
         ``"outside_span_window"`` and the other webs keep their indices.
+    resolution : StationLayoutResolution, optional
+        A layout resolution made earlier; given, the layout is frozen to it and not
+        resolved again.
 
     Raises
     ------
@@ -115,6 +118,11 @@ class SectionGeometry(RunnerLifecycleMixin):
         Until this existed the module docstring's promise that a dropped web is
         known "without paying for a build" was not true of any code path:
         ``execute()`` did both and ``get_layout_resolution()`` required it.
+
+        Returns
+        -------
+        SectionGeometry
+            ``self``.
         """
         if self._resolution is None:
             self._resolution = resolve_station_layout(

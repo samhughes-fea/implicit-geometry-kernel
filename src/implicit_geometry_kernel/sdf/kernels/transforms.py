@@ -16,7 +16,22 @@ def _ensure_f64(a):
 
 
 def rotate_field(f, angle, cx=0.0, cy=0.0):
-    """Wrap an SDF callable with a CCW rotation of `angle` radians about (cx, cy)."""
+    """Wrap an SDF callable with a CCW rotation of `angle` radians about (cx, cy).
+
+    Parameters
+    ----------
+    f : collections.abc.Callable
+        Signed distance field ``f(x, y) -> ndarray``.
+    angle : float
+        Rotation angle, radians, counter-clockwise.
+    cx, cy : float, optional
+        Centre of the rotation or scaling (default the origin).
+
+    Returns
+    -------
+    collections.abc.Callable
+        The transformed field ``g(x, y) -> ndarray``.
+    """
     cos_a = np.cos(-angle)
     sin_a = np.sin(-angle)
 
@@ -33,7 +48,20 @@ def rotate_field(f, angle, cx=0.0, cy=0.0):
 
 
 def translate_field(f, dx, dy):
-    """Wrap an SDF callable with a translation by (dx, dy)."""
+    """Wrap an SDF callable with a translation by (dx, dy).
+
+    Parameters
+    ----------
+    f : collections.abc.Callable
+        Signed distance field ``f(x, y) -> ndarray``.
+    dx, dy : float
+        Translation.
+
+    Returns
+    -------
+    collections.abc.Callable
+        The transformed field ``g(x, y) -> ndarray``.
+    """
     def _translated(x, y):
         x = _ensure_f64(x)
         y = _ensure_f64(y)
@@ -46,6 +74,27 @@ def scale_field(f, sx, sy=None, cx=0.0, cy=0.0):
 
     Anisotropic scaling (sx ≠ sy) distorts the SDF — use uniform scaling
     (sx == sy) if exact distances are required.
+
+    Parameters
+    ----------
+    f : collections.abc.Callable
+        Signed distance field ``f(x, y) -> ndarray``.
+    sx, sy : float
+        Positive scale factors along x and y; ``sy`` defaults to ``sx``. The
+        field is multiplied by ``min(sx, sy)``, so uniform scaling keeps exact
+        distances.
+    cx, cy : float, optional
+        Centre of the rotation or scaling (default the origin).
+
+    Returns
+    -------
+    collections.abc.Callable
+        The transformed field ``g(x, y) -> ndarray``.
+
+    Raises
+    ------
+    ValueError
+        If a scale factor is not finite and positive.
     """
     if sy is None:
         sy = sx
@@ -69,14 +118,36 @@ def scale_field(f, sx, sy=None, cx=0.0, cy=0.0):
 
 
 def mirror_field_x(f):
-    """Mirror the SDF field about the x-axis (y → -y)."""
+    """Mirror the SDF field about the x-axis (y → -y).
+
+    Parameters
+    ----------
+    f : collections.abc.Callable
+        Signed distance field ``f(x, y) -> ndarray``.
+
+    Returns
+    -------
+    collections.abc.Callable
+        The transformed field ``g(x, y) -> ndarray``.
+    """
     def _mirrored(x, y):
         return f(_ensure_f64(x), -_ensure_f64(y))
     return _mirrored
 
 
 def mirror_field_y(f):
-    """Mirror the SDF field about the y-axis (x → -x)."""
+    """Mirror the SDF field about the y-axis (x → -x).
+
+    Parameters
+    ----------
+    f : collections.abc.Callable
+        Signed distance field ``f(x, y) -> ndarray``.
+
+    Returns
+    -------
+    collections.abc.Callable
+        The transformed field ``g(x, y) -> ndarray``.
+    """
     def _mirrored(x, y):
         return f(-_ensure_f64(x), _ensure_f64(y))
     return _mirrored
@@ -98,15 +169,55 @@ class SDFFrame:
         self._ops = []
 
     def rotate(self, angle, cx=0.0, cy=0.0):
-        """Add a CCW rotation of `angle` radians about (cx, cy)."""
+        """Add a CCW rotation of `angle` radians about (cx, cy).
+
+        Parameters
+        ----------
+        angle : float
+            Rotation angle, radians, counter-clockwise.
+        cx, cy : float, optional
+            Centre of the rotation or scaling (default the origin).
+
+        Returns
+        -------
+        SDFFrame
+            This frame, for chaining.
+        """
         self._ops.append(("rotate", {"angle": angle, "cx": cx, "cy": cy}))
         return self
 
     def translate(self, dx, dy):
+        """Add a translation by (dx, dy).
+
+        Parameters
+        ----------
+        dx, dy : float
+            Translation.
+
+        Returns
+        -------
+        SDFFrame
+            This frame, for chaining.
+        """
         self._ops.append(("translate", {"dx": dx, "dy": dy}))
         return self
 
     def scale(self, sx, sy=None, cx=0.0, cy=0.0):
+        """Add a scaling by (sx, sy) about (cx, cy).
+
+        Parameters
+        ----------
+        sx, sy : float
+            Positive scale factors along x and y; ``sy`` defaults to ``sx``. Applied
+            as :func:`scale_field`, so uniform scaling keeps exact distances.
+        cx, cy : float, optional
+            Centre of the rotation or scaling (default the origin).
+
+        Returns
+        -------
+        SDFFrame
+            This frame, for chaining.
+        """
         self._ops.append(("scale", {"sx": sx, "sy": sy, "cx": cx, "cy": cy}))
         return self
 
@@ -119,7 +230,18 @@ class SDFFrame:
         return self
 
     def apply(self, f):
-        """Wrap callable f with this transform chain."""
+        """Wrap callable f with this transform chain.
+
+        Parameters
+        ----------
+        f : collections.abc.Callable
+            Signed distance field ``f(x, y) -> ndarray``.
+
+        Returns
+        -------
+        collections.abc.Callable
+            The transformed field ``g(x, y) -> ndarray``.
+        """
         result = f
         for op_type, kwargs in self._ops:
             if op_type == "rotate":
@@ -158,7 +280,18 @@ class SDFFrame:
         return inv
 
     def compose(self, other):
-        """Return a new SDFFrame that applies self then other."""
+        """Return a new SDFFrame that applies self then other.
+
+        Parameters
+        ----------
+        other : SDFFrame
+            Frame applied after this one.
+
+        Returns
+        -------
+        SDFFrame
+            A new frame; neither input changes.
+        """
         new_frame = SDFFrame()
         new_frame._ops = self._ops + other._ops
         return new_frame
@@ -172,7 +305,22 @@ class SDFFrame:
 
 
 def rotate_points(x, y, angle, cx=0.0, cy=0.0):
-    """Rotate (x, y) point arrays CCW by `angle` radians about (cx, cy)."""
+    """Rotate (x, y) point arrays CCW by `angle` radians about (cx, cy).
+
+    Parameters
+    ----------
+    x, y : array_like
+        Point coordinates.
+    angle : float
+        Rotation angle, radians, counter-clockwise.
+    cx, cy : float, optional
+        Centre of the rotation or scaling (default the origin).
+
+    Returns
+    -------
+    tuple of ndarray
+        The rotated ``(x, y)``.
+    """
     x = _ensure_f64(x)
     y = _ensure_f64(y)
     cos_a = np.cos(angle)

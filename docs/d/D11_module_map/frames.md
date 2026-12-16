@@ -5,27 +5,27 @@
 
 Geometric coordinate frames R / B / S / S′ and the shell basis C, with point and tensor transforms.
 
-15 modules, 2,246 lines, 74 public names. ↑ [Module map](../D11_module_map.md)
+15 modules, 2,612 lines, 74 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.frames`
 
-Geometric coordinate frames R / B / S / S′ and the shell basis C, with point and tensor transforms. Package, 88 lines, [source](../../../src/implicit_geometry_kernel/frames/__init__.py).
+Geometric coordinate frames R / B / S / S′ and the shell basis C, with point and tensor transforms. Package, 94 lines, [source](../../../src/implicit_geometry_kernel/frames/__init__.py).
 
 ## `implicit_geometry_kernel.frames.facade`
 
-Thin `CoordinateFrameTransforms` facade over the span and tensor kernels. Module, 102 lines, [source](../../../src/implicit_geometry_kernel/frames/facade.py).
+Thin `CoordinateFrameTransforms` facade over the span and tensor kernels. Module, 226 lines, [source](../../../src/implicit_geometry_kernel/frames/facade.py).
 
 | Name | Kind | Summary |
 |---|---|---|
 | `CoordinateFrameTransforms` | class | Stable API facade: R↔B span maps plus S↔B tensor transforms. |
-| `CoordinateFrameTransforms.transform_second_moments_S_to_B` | method |  |
-| `CoordinateFrameTransforms.transform_second_moments_B_to_S` | method |  |
-| `CoordinateFrameTransforms.transform_moments_B_to_S` | method |  |
-| `CoordinateFrameTransforms.transform_moments_S_to_B` | method |  |
-| `CoordinateFrameTransforms.transform_thickness_B_to_Sprime` | method |  |
-| `CoordinateFrameTransforms.transform_thickness_Sprime_to_B` | method |  |
-| `CoordinateFrameTransforms.transform_forces_B_to_S` | method |  |
-| `CoordinateFrameTransforms.transform_forces_S_to_B` | method |  |
+| `CoordinateFrameTransforms.transform_second_moments_S_to_B` | method | Second moments of area from S to B (forwards to `frames.tensors.transform_second_moments_S_to_B`). |
+| `CoordinateFrameTransforms.transform_second_moments_B_to_S` | method | Second moments of area from B to S (forwards to `frames.tensors.transform_second_moments_B_to_S`). |
+| `CoordinateFrameTransforms.transform_moments_B_to_S` | method | Bending moments from B to S (forwards to `frames.tensors.transform_moments_B_to_S`). |
+| `CoordinateFrameTransforms.transform_moments_S_to_B` | method | Bending moments from S to B (forwards to `frames.tensors.transform_moments_S_to_B`). |
+| `CoordinateFrameTransforms.transform_thickness_B_to_Sprime` | method | A thickness from B to S' (forwards to `frames.tensors.transform_thickness_B_to_Sprime`). |
+| `CoordinateFrameTransforms.transform_thickness_Sprime_to_B` | method | A thickness from S' to B (forwards to `frames.tensors.transform_thickness_Sprime_to_B`). |
+| `CoordinateFrameTransforms.transform_forces_B_to_S` | method | Shear forces from B to S (forwards to `frames.tensors.transform_forces_B_to_S`). |
+| `CoordinateFrameTransforms.transform_forces_S_to_B` | method | Shear forces from S to B (forwards to `frames.tensors.transform_forces_S_to_B`). |
 
 ## `implicit_geometry_kernel.frames.frame_ids`
 
@@ -46,16 +46,16 @@ NACA ↔ zero-twist pitch-axis station ↔ twisted pitch-axis blade transforms. 
 | Name | Kind | Summary |
 |---|---|---|
 | `naca_to_zero_twist_pitch_axis_station_frame` | function | Raw NACA `(x_chord, y_thickness)` → canonical S `(X_S, Y_S)`. |
-| `zero_twist_pitch_axis_station_frame_to_naca` | function | Inverse of `naca_to_zero_twist_pitch_axis_station_frame`. |
+| `zero_twist_pitch_axis_station_frame_to_naca` | function | Inverse of `naca_to_S`. |
 | `rotate_zero_twist_pitch_axis_station_frame_to_twisted_pitch_axis_blade_frame` | function | Rotate canonical S points by twist → B (twisted pitch-axis blade frame). |
 | `rotate_zero_twist_pitch_axis_station_frame_to_twisted_pitch_axis_blade_frame_swapped_order` | function | S → B for a legacy **swapped** `(Y, X)` section-plane array. |
 | `rotate_twisted_pitch_axis_blade_frame_to_zero_twist_pitch_axis_station_frame` | function | Inverse of S→B rotation (rotation by `-twist_rad`). |
 | `naca_to_twisted_pitch_axis_blade_frame` | function | Raw NACA `(x_chord, y_thickness)` → canonical B `(X_B, Y_B)`. |
-| `twisted_pitch_axis_blade_frame_to_naca` | function | Inverse of `naca_to_twisted_pitch_axis_blade_frame`. |
+| `twisted_pitch_axis_blade_frame_to_naca` | function | Inverse of `chord_to_blade`. |
 
 ## `implicit_geometry_kernel.frames.point_transforms`
 
-2-D point transforms for S/B outlines and S-prime centroid shifts. Module, 120 lines, [source](../../../src/implicit_geometry_kernel/frames/point_transforms.py).
+2-D point transforms for S/B outlines and S-prime centroid shifts. Module, 220 lines, [source](../../../src/implicit_geometry_kernel/frames/point_transforms.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -65,11 +65,11 @@ NACA ↔ zero-twist pitch-axis station ↔ twisted pitch-axis blade transforms. 
 | `transform_points_S_to_Sprime` | function | S to S-prime by translating the origin onto the section centroid. |
 | `transform_points_Sprime_to_S` | function | S-prime to S (inverse of transform_points_S_to_Sprime). |
 | `transform_points_aerofoil_to_S` | function | Chord-scaled aerofoil (x, y) to Station frame via axis swap + pivot. |
-| `rR_from_zL_scalars` | function | Convert B-frame z/L to R-frame r/R from scalars alone. |
+| `r_over_R_from_z_over_L` | function | Convert B-frame z/L to R-frame r/R from scalars alone. |
 
 ## `implicit_geometry_kernel.frames.rotations`
 
-Rotations and rigid placements on SO(3) and SE(3) (plan CR10, decision 0035). Module, 104 lines, [source](../../../src/implicit_geometry_kernel/frames/rotations.py).
+Rotations and rigid placements on SO(3) and SE(3) (plan CR10, decision 0035). Module, 118 lines, [source](../../../src/implicit_geometry_kernel/frames/rotations.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -128,7 +128,7 @@ Force vectors between the S and B frames. Module, 92 lines, [source](../../../sr
 
 ## `implicit_geometry_kernel.frames.tensors.inertia`
 
-Second moments of area between the S and B frames, and the structural product moment. Module, 344 lines, [source](../../../src/implicit_geometry_kernel/frames/tensors/inertia.py).
+Second moments of area between the S and B frames, and the structural product moment. Module, 356 lines, [source](../../../src/implicit_geometry_kernel/frames/tensors/inertia.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -156,7 +156,7 @@ Wall thickness between the S' and B frames. Module, 48 lines, [source](../../../
 
 ## `implicit_geometry_kernel.frames.typed`
 
-Typed vectors and symmetric tensors: components that carry their frame (plan CR14). Module, 465 lines, [source](../../../src/implicit_geometry_kernel/frames/typed.py).
+Typed vectors and symmetric tensors: components that carry their frame (plan CR14). Module, 575 lines, [source](../../../src/implicit_geometry_kernel/frames/typed.py).
 
 | Name | Kind | Summary |
 |---|---|---|

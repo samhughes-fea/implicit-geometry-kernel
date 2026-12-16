@@ -89,7 +89,7 @@ def _summarize_args(args: tuple[Any, ...], kwargs: dict[str, Any]) -> dict[str, 
 
 
 def _resolve_log_path(repo_root: Path) -> Path:
-    custom_dir = os.environ.get("SECTION_GEOMETRY_PLOT_DEBUG_DIR", "").strip()
+    custom_dir = os.environ.get("IGK_PLOT_DEBUG_DIR", "").strip()
     if custom_dir:
         log_dir = Path(custom_dir)
     else:
@@ -97,15 +97,15 @@ def _resolve_log_path(repo_root: Path) -> Path:
     script = Path(sys.argv[0]).stem if sys.argv and sys.argv[0] else "interactive"
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     pid = os.getpid()
-    run_tag = os.environ.get("SECTION_GEOMETRY_PLOT_DEBUG_TAG", "").strip()
+    run_tag = os.environ.get("IGK_PLOT_DEBUG_TAG", "").strip()
     suffix = f"_{run_tag}" if run_tag else ""
     log_dir.mkdir(parents=True, exist_ok=True)
     return log_dir / f"{script}_{stamp}_pid{pid}{suffix}.jsonl"
 
 
 def activate_plot_debug_if_enabled(repo_root: Path) -> Path | None:
-    """Enable matplotlib plot-call tracing when `SECTION_GEOMETRY_PLOT_DEBUG=1`."""
-    if not _env_true("SECTION_GEOMETRY_PLOT_DEBUG"):
+    """Enable matplotlib plot-call tracing when `IGK_PLOT_DEBUG=1`."""
+    if not _env_true("IGK_PLOT_DEBUG"):
         return None
 
     import matplotlib

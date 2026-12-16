@@ -24,6 +24,7 @@ import json
 import math
 import re
 import sys
+import warnings
 from pathlib import Path
 
 import numpy as np
@@ -182,8 +183,12 @@ def compute_api() -> dict:
         names = getattr(module, "__all__", None) or [
             n for n in dir(module) if not n.startswith("_") and inspect.isclass(getattr(module, n))
         ]
+        # names that left __all__ but still warn for one release (tier internal)
+        names = [*names, *getattr(module, "__deprecated__", {})]
         for name in sorted(names):
-            obj = getattr(module, name)
+            with warnings.catch_warnings():
+                warnings.simplefilter("ignore", DeprecationWarning)
+                obj = getattr(module, name)
             entry = {"kind": type(obj).__name__, "signature": _signature(obj) if callable(obj) else ""}
             if inspect.isclass(obj):
                 entry["kind"] = "class"

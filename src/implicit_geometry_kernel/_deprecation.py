@@ -121,3 +121,28 @@ def deprecated(*, use: str, removed_in: str, name: str | None = None):
         return out
 
     return wrap
+
+
+def deprecated_exports(module_name: str, table: dict[str, tuple[str, str]], *, removed_in: str):
+    """A package ``__getattr__`` serving names that left its ``__all__``, each with a warning.
+
+    ``table`` maps each old public name to ``("module:attribute", use)``: where the
+    object lives now and what callers should use instead (docs/u/U5_stability.md,
+    tier "internal"). The name keeps working until ``removed_in``.
+    """
+    import importlib
+
+    def __getattr__(name: str):
+        entry = table.get(name)
+        if entry is None:
+            raise AttributeError(f"module {module_name!r} has no attribute {name!r}")
+        target, use = entry
+        warnings.warn(
+            f"{module_name}.{name} is deprecated; use {use}. It leaves the public API in {removed_in}",
+            DeprecationWarning,
+            stacklevel=2,
+        )
+        home, _, attribute = target.partition(":")
+        return getattr(importlib.import_module(home), attribute)
+
+    return __getattr__

@@ -7,6 +7,7 @@ from typing import Any
 
 import numpy as np
 
+from implicit_geometry_kernel._env import env_flag
 from implicit_geometry_kernel.sdf.nodes import compile_expr
 
 
@@ -93,20 +94,18 @@ class SectionEvalCache:
         if phi is None:
             phi = np.asarray(grid.eval(sdf_callable), dtype=float)
 
-        import os
-
-        reflag = os.getenv("SECTION_GEOMETRY_REDISTANCE", "0").lower() in {"1", "true", "yes"}
+        reflag = env_flag("REDISTANCE")
         if reflag and phi.ndim == 2 and hasattr(grid, "dx") and hasattr(grid, "dy"):
             from implicit_geometry_kernel.provenance import emit_event
 
             try:
                 phi = _eikonal_redistance_2d(phi, float(grid.dx), float(grid.dy))
                 emit_event("setting", "section.properties.eval_cache",
-                           "SECTION_GEOMETRY_REDISTANCE re-distanced the grid SDF", variable="SECTION_GEOMETRY_REDISTANCE")
+                           "IGK_REDISTANCE re-distanced the grid SDF", variable="IGK_REDISTANCE")
             except Exception as exc:  # noqa: BLE001 - keep the raw field, but say so
                 emit_event("fallback", "section.properties.eval_cache",
                            f"re-distancing failed ({type(exc).__name__}); kept the raw grid SDF",
-                           variable="SECTION_GEOMETRY_REDISTANCE")
+                           variable="IGK_REDISTANCE")
         self._phi_by_key[key] = phi
         return phi
 

@@ -81,7 +81,13 @@ class WindIOOuterShape:
     z_of_s: np.ndarray
 
     def span_tables(self) -> dict[str, Any]:
-        """The span tables as ``BladeGeometry`` keyword arguments."""
+        """The span tables as ``BladeGeometry`` keyword arguments.
+
+        Returns
+        -------
+        dict
+            Keyword name to ``(z, values)`` table.
+        """
         return {"chord": self.chord, "twist": self.twist, "pitch_axis": self.pitch_axis,
                 "offset": self.offset}
 
@@ -90,6 +96,16 @@ def read_windio_document(source: str | Path | Mapping[str, Any]) -> dict[str, An
     """The windIO document at ``source`` (a path), or ``source`` itself (a mapping).
 
     Reading a file needs PyYAML (``pip install "implicit-geometry-kernel[reference]"``).
+
+    Parameters
+    ----------
+    source : str or pathlib.Path or collections.abc.Mapping
+        A path to a windIO YAML file, or an already-read document.
+
+    Returns
+    -------
+    dict
+        The windIO document.
     """
     if isinstance(source, Mapping):
         return dict(source)
@@ -287,7 +303,13 @@ class WindIOImportReport:
     airfoils: tuple[AirfoilImportNote, ...]
 
     def notes(self) -> tuple[str, ...]:
-        """One line for each convention converted or worth knowing; empty when none."""
+        """One line for each convention converted or worth knowing; empty when none.
+
+        Returns
+        -------
+        tuple of str
+            The lines.
+        """
         out = []
         how = "detected from the anchor widths" if self.arc.detected else "the default"
         out.append(f"nd_arc measured {'with the trailing-edge base' if self.arc.convention == 'with_base' else 'along the surfaces only'} ({how}; {self.arc.reason})")
@@ -341,6 +363,11 @@ def windio_import_report(source: str | Path | Mapping[str, Any], *,
         ``"auto"`` (default) detects it from the file
         (:func:`~implicit_geometry_kernel.blade.detect_arc_convention`);
         ``"surface"`` or ``"with_base"`` force it, and the report says so.
+
+    Returns
+    -------
+    WindIOImportReport
+        The conventions found and converted.
     """
     from implicit_geometry_kernel.blade.windio_arc import ArcConventionEvidence
 
@@ -570,6 +597,10 @@ def blade_from_windio(source: str | Path | Mapping[str, Any], *, concept=None,
                       arc_convention: str = "auto", cap_id=None, skin_id=None, **kwargs):
     """A ``BladeGeometry`` from a windIO 2.x file (see :meth:`BladeGeometry.from_windio`).
 
+    The blade keeps its recipe (the loaded document and these arguments) as
+    ``_door``, so :func:`implicit_geometry_kernel.archive.save` can store it: the
+    web and cap tables this reader builds are functions, which an archive cannot hold.
+
     ``arc_convention`` is how the file's ``nd_arc`` is measured on a blunt trailing
     edge: ``"auto"`` (default) detects it from the file's anchor widths, as
     :func:`windio_import_report` reports; ``"surface"`` or ``"with_base"`` force it.
@@ -583,7 +614,39 @@ def blade_from_windio(source: str | Path | Mapping[str, Any], *, concept=None,
     ``skin_id`` chooses the skin layers that set the skin gauge (see
     ``windio_gauges``): ``None`` is the name rule, ``"whole_loop"`` every layer
     that covers the whole loop.
+
+    Parameters
+    ----------
+    source : str or pathlib.Path or collections.abc.Mapping
+        A windIO YAML file, or the loaded document.
+    concept : BladeConcept, optional
+        Structure to use instead of the file's.
+    arc_convention : str, optional
+        ``"auto"`` (default), ``"surface"`` or ``"with_base"``.
+    cap_id : str or collections.abc.Sequence of str, optional
+        Spar-cap layer rule, as above.
+    skin_id : str, optional
+        Skin layer rule, as above.
+    **kwargs
+        Other :class:`~implicit_geometry_kernel.blade.BladeGeometry` arguments, which
+        override the file's.
+
+    Returns
+    -------
+    BladeGeometry
+        The blade.
     """
+    doc = read_windio_document(source)
+    geo = _blade_from_windio(doc, concept=concept, arc_convention=arc_convention, cap_id=cap_id,
+                             skin_id=skin_id, **kwargs)
+    geo._door = {"method": "from_windio", "source": doc,
+                 "kwargs": {"concept": concept, "arc_convention": arc_convention, "cap_id": cap_id,
+                            "skin_id": skin_id, **kwargs}}
+    return geo
+
+
+def _blade_from_windio(source: Mapping[str, Any], *, concept=None,
+                       arc_convention: str = "auto", cap_id=None, skin_id=None, **kwargs):
     from implicit_geometry_kernel.blade.loft import BladeGeometry
     from implicit_geometry_kernel.blade.topology import WallRegionGraph
     from implicit_geometry_kernel.blade.windio import transverse_members_from_windio
@@ -643,12 +706,34 @@ def blade_from_windio(source: str | Path | Mapping[str, Any], *, concept=None,
 
 
 def layer_extents_from_windio(source: str | Path | Mapping[str, Any], geo, *, zs=None,
-                              arc_convention: str = "auto"):
-    """The file's skin and cap layers placed on ``geo`` as layer extents, and the layers skipped.
+                              arc_convention: str = "auto", outer_first: bool = True):
+    """The file's skin, cap and web layers placed on ``geo`` as layer extents, and the layers skipped.
 
-    See ``implicit_geometry_kernel.blade.windio_layers.windio_layer_extents``;
-    ``geo`` is usually ``blade_from_windio(source)``. ``arc_convention`` as
-    :func:`blade_from_windio`.
+    ``source`` is a path or an already-read windIO document; ``geo`` is usually
+    ``blade_from_windio(source)``. ``arc_convention`` as :func:`blade_from_windio`.
+    ``outer_first`` lists each stack from the outer mould line inward. The
+    extents are those of ``implicit_geometry_kernel.blade.windio_layers.windio_layer_extents``
+    with the document's own ``z_of_s``.
+
+    Parameters
+    ----------
+    source : str or pathlib.Path or collections.abc.Mapping
+        A path to a windIO file or an already-read document.
+    geo : object
+        The blade the layers are placed on, usually ``blade_from_windio(source)``.
+    zs : numpy.ndarray, optional
+        Span stations at which the extents are sampled; ``None`` uses the document's own
+        stations.
+    arc_convention : str, optional
+        How the file measures arc length, as in :func:`blade_from_windio`; ``"auto"``
+        detects it.
+    outer_first : bool, optional
+        List each stack from the outer mould line inward.
+
+    Returns
+    -------
+    tuple
+        ``(extents, skipped)``: the layer extents and the names of the layers skipped.
     """
     from implicit_geometry_kernel.blade.windio_layers import windio_layer_extents
 
@@ -656,7 +741,7 @@ def layer_extents_from_windio(source: str | Path | Mapping[str, Any], geo, *, zs
     shape = read_windio_outer_shape(doc)
     structure = _blade(doc).get("structure") or {}
     conv = _resolve_convention(arc_convention, structure, shape, None)
-    return windio_layer_extents(structure, geo, shape.z_of_s, zs=zs, arc_convention=conv)
+    return windio_layer_extents(structure, geo, shape.z_of_s, zs=zs, outer_first=outer_first, arc_convention=conv)
 
 
 __all__ = [

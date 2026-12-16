@@ -5,7 +5,7 @@
 
 WX-Y-Z-NR catalogue: tokens, `SystemLayoutSpec`, and the web-count cascade.
 
-3 modules, 452 lines, 7 public names. ↑ [Module map](../D11_module_map.md)
+3 modules, 501 lines, 7 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.catalogue`
 
@@ -13,7 +13,7 @@ WX-Y-Z-NR catalogue: tokens, `SystemLayoutSpec`, and the web-count cascade. Pack
 
 ## `implicit_geometry_kernel.catalogue.structural`
 
-Structural family labels on a catalogue token (letter X). Module, 20 lines, [source](../../../src/implicit_geometry_kernel/catalogue/structural.py).
+Structural family labels on a catalogue token (letter X). Module, 36 lines, [source](../../../src/implicit_geometry_kernel/catalogue/structural.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -21,7 +21,7 @@ Structural family labels on a catalogue token (letter X). Module, 20 lines, [sou
 
 ## `implicit_geometry_kernel.catalogue.system_layout`
 
-SystemType-style layout keys → frozen layout specs (SDF-first; no Shapely). Module, 392 lines, [source](../../../src/implicit_geometry_kernel/catalogue/system_layout.py).
+SystemType-style layout keys → frozen layout specs (SDF-first; no Shapely). Module, 425 lines, [source](../../../src/implicit_geometry_kernel/catalogue/system_layout.py).
 
 | Name | Kind | Summary |
 |---|---|---|

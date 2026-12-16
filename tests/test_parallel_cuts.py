@@ -71,7 +71,7 @@ def test_resolve_workers():
 
 def test_workers_keep_the_provenance_events_of_each_cut(monkeypatch):
     # An environment setting is recorded once per section built, in the worker here.
-    monkeypatch.setenv("SECTION_GEOMETRY_QT_DEPTH", "7")
+    monkeypatch.setenv("IGK_QT_DEPTH", "7")
     serial = shell_mesh(_blade(), h=0.3)
     parallel = shell_mesh(_blade(), h=0.3, workers=2)
     events = [e.to_dict() for e in serial.build.events]

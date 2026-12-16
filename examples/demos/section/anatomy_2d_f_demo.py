@@ -49,7 +49,7 @@ from implicit_geometry_kernel.plotting.figure_io import (
     save_figure,
 )
 from implicit_geometry_kernel.plotting.palette import (
-    region_color,
+    region_colour,
     strip_axes_chrome,
 )
 from implicit_geometry_kernel.plotting.plot import (
@@ -59,7 +59,7 @@ from implicit_geometry_kernel.section.boundary.walls import emit_wall_solid_poly
 from implicit_geometry_kernel.plotting.plot_section import (
     apply_structural_section_axes,
 )
-from implicit_geometry_kernel.frames import naca_to_twisted_pitch_axis_blade_frame
+from implicit_geometry_kernel.frames import chord_to_blade
 from implicit_geometry_kernel.plotting.frames import section_plot_axes
 
 _FIGSIZE = (12.0, 5.0)
@@ -93,7 +93,7 @@ def _to_plot(points, chord: float, twist_rad: float = 0.0) -> np.ndarray:
     transpose data, so everything drawn here is converted first.
     """
     pts = np.asarray(points, dtype=float).reshape(-1, 2)
-    blade = naca_to_twisted_pitch_axis_blade_frame(pts, float(twist_rad), float(chord))
+    blade = chord_to_blade(pts, float(twist_rad), float(chord))
     h, v = section_plot_axes(blade)
     return np.column_stack([np.asarray(h, dtype=float), np.asarray(v, dtype=float)])
 
@@ -150,7 +150,7 @@ def _draw_annotated(section, airfoil, web_x_m, *, twist_rad: float, out_dir: Pat
         if label not in _WALL_SIDE:
             continue
         name, side = _WALL_SIDE[label]
-        colour = region_color(label)
+        colour = region_colour(label)
         parts = _polygon_parts(geom)
         for part in parts:
             ring = _to_plot(np.asarray(part.exterior.coords, dtype=float), chord, twist_rad)

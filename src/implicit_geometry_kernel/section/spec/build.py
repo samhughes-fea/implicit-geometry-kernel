@@ -221,7 +221,7 @@ def _emit_section(spec: Any, options: Any) -> SectionGeometryResult:
         # while the strips were canonical B.
         from implicit_geometry_kernel.frames import (
             PITCH_AXIS_DEFAULT,
-            naca_to_twisted_pitch_axis_blade_frame,
+            chord_to_blade,
         )
 
         f_pivot = PITCH_AXIS_DEFAULT if spec.pitch_axis is None else float(spec.pitch_axis)
@@ -229,13 +229,13 @@ def _emit_section(spec: Any, options: Any) -> SectionGeometryResult:
         te_S = np.asarray(airfoil.trailing_edge, dtype=float).reshape(1, 2)
         leading_edge_twisted_pitch_axis_blade_frame = tuple(  # type: ignore
             float(v)
-            for v in naca_to_twisted_pitch_axis_blade_frame(
+            for v in chord_to_blade(
                 le_S, float(twist_rad), chord_m, f_pivot
             )[0]
         )
         trailing_edge_twisted_pitch_axis_blade_frame = tuple(  # type: ignore
             float(v)
-            for v in naca_to_twisted_pitch_axis_blade_frame(
+            for v in chord_to_blade(
                 te_S, float(twist_rad), chord_m, f_pivot
             )[0]
         )

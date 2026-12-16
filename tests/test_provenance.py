@@ -50,10 +50,10 @@ def test_record_holds_every_key_and_round_trips_through_json():
 
 
 def test_environment_settings_are_recorded(monkeypatch):
-    monkeypatch.setenv("SECTION_GEOMETRY_QT_DEPTH", "6")
+    monkeypatch.setenv("IGK_QT_DEPTH", "6")
     monkeypatch.setenv("UNRELATED_VARIABLE", "x")
     env = collect_provenance("thing").environment
-    assert env["SECTION_GEOMETRY_QT_DEPTH"] == "6" and "UNRELATED_VARIABLE" not in env
+    assert env["IGK_QT_DEPTH"] == "6" and "UNRELATED_VARIABLE" not in env
 
 
 def test_events_reach_every_enclosing_capture_and_nothing_outside():
@@ -127,12 +127,12 @@ def test_section_jet_carries_a_reproducible_key():
 def test_section_result_records_options_and_env_events(monkeypatch):
     from implicit_geometry_kernel.section import Gauges, SectionGeometry, SectionSpec, resolve_system_type
 
-    monkeypatch.setenv("SECTION_GEOMETRY_PROPS_BACKEND", "not-a-backend")
+    monkeypatch.setenv("IGK_PROPS_BACKEND", "not-a-backend")
     spec = SectionSpec(layout=resolve_system_type("2D-F-LC-0R"),
                        airfoil=Airfoil.naca4("2412").to_sdf(chord=1.0, spacing="uniform"), twist_rad=0.0,
                        gauges=Gauges(skin_ss=0.004, skin_ps=0.004, cap=0.012, web=0.005), webs=(0.15, 0.45))
     result = SectionGeometry(spec).execute().get_results()
     rec = result.provenance
     assert rec.product == "section_geometry" and "properties" in rec.details["outputs"]
-    assert rec.environment["SECTION_GEOMETRY_PROPS_BACKEND"] == "not-a-backend"
-    assert any(e.kind == "fallback" and e.data["variable"] == "SECTION_GEOMETRY_PROPS_BACKEND" for e in rec.events)
+    assert rec.environment["IGK_PROPS_BACKEND"] == "not-a-backend"
+    assert any(e.kind == "fallback" and e.data["variable"] == "IGK_PROPS_BACKEND" for e in rec.events)

@@ -24,10 +24,12 @@ def _cut(layout: str, trailing_edge: str, foil: str = "2418"):
     return geo.section_at(2.5)
 
 
-# one layout per mesher feature: plain box spar, a pinched trailing edge, a cap face on a
-# run end (1C), four webs and their extra row lines (4A), angled webs that cut a cap
-# down to the skin (4C), and a slanted web landing on a cap face (5D)
+# one layout per mesher feature: a two-run loop with no webs (0A), plain box spar, a
+# pinched trailing edge, a cap face on a run end (1C), four webs and their extra row
+# lines (4A), angled webs that cut a cap down to the skin (4C), and a slanted web
+# landing on a cap face (5D)
 CASES = [
+    ("0A-LC-0R", "medial"),
     ("2D-F-LC-0R", "medial"),
     ("2D-F-LC-0R", "pinch"),
     ("1C-F-PA-0R", "medial"),
@@ -66,18 +68,15 @@ def test_the_mesh_covers_the_section_material(meshed):
     assert float(mesh.element_areas().sum()) == pytest.approx(sum(mesh.region_areas().values()), rel=1e-12)
 
 
-def test_every_region_is_meshed_and_webs_and_cores_match(meshed):
-    """Webs and cores have the same boundaries in both; skins and caps split their
-    shared corners and the trailing-edge wedge differently (bands square to the run
-    against columns along the normal, the wedge to one band against the medial axis)."""
+def test_every_region_matches_the_mesh(meshed):
+    """One region set (decision 0050 rule 2): the regions end on the mesh's columns, split
+    the trailing-edge wedge on its medial axis and give a cap whole to its partition, so
+    each region's mesh area matches its polygon to the polylines' fidelity."""
     _, mesh, regions = meshed
     areas = mesh.region_areas()
     assert set(areas) == set(regions)
     for name, r in regions.items():
-        if r.kind == "web":
-            assert areas[name] == pytest.approx(r.area, rel=5e-3), name
-        if r.kind == "core":
-            assert areas[name] == pytest.approx(r.area, rel=5e-3), name
+        assert areas[name] == pytest.approx(r.area, rel=3e-3), name
 
 
 def test_the_mesh_conforms(meshed):

@@ -15,6 +15,7 @@ laminate to them is the ply book's (the maintainer's boundary supplement).
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from typing import Any
 
@@ -24,10 +25,6 @@ from implicit_geometry_kernel.geos.geom import LineString, MultiPolygon, Polygon
 from implicit_geometry_kernel.section.boundary import OPS, ensure_polygon, unary_union
 from implicit_geometry_kernel.section.boundary.labels import is_residual_label
 from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES
-
-#: GEOS end-cap style of a band: flat, square to the run at each end.
-_FLAT = 2
-
 
 @dataclass(frozen=True)
 class SolidRegion:
@@ -96,7 +93,9 @@ def _despike_ring(coords: Any, tol: float) -> list[tuple[float, float]]:
     GEOS overlays can return a ring that runs out to a vertex and straight back
     (``p, q, p``): no area, valid to GEOS, but another kernel (OpenCascade) reads
     the antenna as an edge and integrates the face wrongly. Drop a vertex equal to
-    the one before it, and a vertex whose two neighbours coincide, until none is left.
+    the one before it, and a vertex where the ring turns straight back (its two
+    neighbours coincide, or both lie on one line through it, on the same side), until
+    none is left.
     """
     pts = [np.asarray(c, float)[:2] for c in coords]
     if len(pts) > 1 and np.linalg.norm(pts[0] - pts[-1]) <= tol:
@@ -106,7 +105,12 @@ def _despike_ring(coords: Any, tol: float) -> list[tuple[float, float]]:
         changed = False
         n = len(pts)
         for k in range(n):
-            if np.linalg.norm(pts[k] - pts[k - 1]) <= tol or np.linalg.norm(pts[k - 1] - pts[(k + 1) % n]) <= tol:
+            u, v = pts[k] - pts[k - 1], pts[(k + 1) % n] - pts[k]
+            # a spike: the ring runs out to the vertex and back along the same line, with
+            # legs of any length (the far leg overlaps the near one, so the ring crosses itself)
+            back = float(u @ v) < 0.0 and abs(float(u[0] * v[1] - u[1] * v[0])) <= tol * float(
+                max(np.linalg.norm(u), np.linalg.norm(v)))
+            if np.linalg.norm(u) <= tol or np.linalg.norm(pts[k - 1] - pts[(k + 1) % n]) <= tol or back:
                 del pts[k]
                 changed = True
                 break
@@ -129,7 +133,11 @@ def _area(geom: Any) -> float:
 
 
 def _end_columns(graph: Any, reach: float) -> dict[str, list[Any]]:
-    """Per loop run, the half-planes on its side of the column through each of its ends.
+    """Per loop run, the boxes beyond the column through each of its ends.
+
+    Each box lies on the far side of the column, within twice ``reach`` of the run end,
+    so it cuts only the band's material at that corner (a whole half-plane would also
+    cut a far part of a curved run that comes back across the column's line).
 
     The loop runs follow ``ShellGraph.arc_intervals`` (decision 0037), so each run starts
     where the one before it ends. The column there is the mitre of the two runs' outward
@@ -147,7 +155,7 @@ def _end_columns(graph: Any, reach: float) -> dict[str, list[Any]]:
     ccw = float(np.sum(ring[:, 0] * np.roll(ring[:, 1], -1) - np.roll(ring[:, 0], -1) * ring[:, 1])) > 0.0
     bond_ends = [np.asarray(b.points, float)[[0, -1], :2] for b in graph.branches
                  if b.kind == "trailing_edge_bond" and len(b.points) >= 2]
-    size = 4.0 * (float(np.ptp(ring, axis=0).max()) + reach)
+    size = 2.0 * reach
 
     def unit(v: np.ndarray) -> np.ndarray:
         return v / float(np.linalg.norm(v))
@@ -156,11 +164,11 @@ def _end_columns(graph: Any, reach: float) -> dict[str, list[Any]]:
         right = np.array([t[1], -t[0]])
         return right if ccw else -right
 
-    def halfplane(P: np.ndarray, b: np.ndarray, into: np.ndarray) -> Any:
-        # the side of the line through P along b that holds P + into
+    def beyond(P: np.ndarray, b: np.ndarray, into: np.ndarray) -> Any:
+        # the box on the side of the line through P along b away from P + into
         u = unit(b)
         w = np.array([-u[1], u[0]])
-        if float(w @ into) < 0.0:
+        if float(w @ into) > 0.0:
             w = -w
         q = [P - size * u, P + size * u, P + size * u + size * w, P - size * u + size * w]
         return Polygon([(float(x), float(y)) for x, y in q])
@@ -172,17 +180,17 @@ def _end_columns(graph: Any, reach: float) -> dict[str, list[Any]]:
         P = cur[0]
         t_prev, t_cur = unit(prev[-1] - prev[-2]), unit(cur[1] - cur[0])
         n_prev, n_cur = outward(t_prev), outward(t_cur)
-        at_bond = any(min(float(np.linalg.norm(e - P)) for e in ends) <= DEFAULT_TOLERANCES.coincident_at(size)
+        at_bond = any(min(float(np.linalg.norm(e - P)) for e in ends) <= DEFAULT_TOLERANCES.coincident_at(float(np.ptp(ring, axis=0).max()))
                       for ends in bond_ends)
         if at_bond:
-            out[runs[k - 1].name].append(halfplane(P, n_prev, -t_prev))
-            out[runs[k].name].append(halfplane(P, n_cur, t_cur))
+            out[runs[k - 1].name].append(beyond(P, n_prev, -t_prev))
+            out[runs[k].name].append(beyond(P, n_cur, t_cur))
             continue
         b = n_prev + n_cur
         if float(np.linalg.norm(b)) <= DEFAULT_TOLERANCES.solve:
             b = t_prev - t_cur
-        out[runs[k - 1].name].append(halfplane(P, b, -t_prev))
-        out[runs[k].name].append(halfplane(P, b, t_cur))
+        out[runs[k - 1].name].append(beyond(P, b, -t_prev))
+        out[runs[k].name].append(beyond(P, b, t_cur))
     return out
 
 
@@ -302,8 +310,8 @@ def solid_regions(cut: Any) -> tuple[SolidRegion, ...]:
     # (decision 0050 rule 2; the solid mesh's columns)
     for r in loop_runs:
         band = OPS.buffer(lines[r.name], reach)
-        for halfplane in ends[r.name]:
-            band = OPS.intersection(band, halfplane)
+        for box in ends[r.name]:
+            band = OPS.difference(band, box)
         pieces[r.name] = ensure_polygon(OPS.intersection(shell_material, band), allow_empty=True)
     # where two loop partitions' bands share material (the trailing-edge wedge, where
     # the two skins close on each other) the medial axis of their outer mould lines
@@ -321,12 +329,30 @@ def solid_regions(cut: Any) -> tuple[SolidRegion, ...]:
                 pieces[a.name] = ensure_polygon(OPS.difference(pieces[a.name], to_b), allow_empty=True)
             if _area(to_a):
                 pieces[b.name] = ensure_polygon(OPS.difference(pieces[b.name], to_a), allow_empty=True)
+    # a cap part belongs whole to the loop partition whose stack holds it: its end face
+    # is the partition's boundary inside the cap (decision 0050 rule 2), even where the
+    # face leans past the column through the run end
+    for label, poly in polys.items():
+        if not label.startswith("spar_cap_"):
+            continue
+        holders = [r for r in loop_runs if any(re.sub(r"_\d+$", "", key) == label or key == label
+                                               for key in r.layers)]
+        for part in _parts(poly):
+            if not holders or _area(part) <= 0.0:
+                continue
+            owner = max(holders, key=lambda r: _area(OPS.intersection(pieces[r.name], part)))
+            for r in loop_runs:
+                if r is not owner and _area(OPS.intersection(pieces[r.name], part)) > 0.0:
+                    pieces[r.name] = ensure_polygon(OPS.difference(pieces[r.name], part), allow_empty=True)
+            pieces[owner.name] = ensure_polygon(unary_union([pieces[owner.name], part]), allow_empty=True)
     taken = unary_union([p for p in pieces.values() if _area(p)]) if any(_area(p) for p in pieces.values()) \
         else Polygon()
     for r in carriers:
         if r.name in pieces:
             continue
-        band = OPS.buffer(lines[r.name], reach, cap_style=_FLAT)
+        # the trailing-edge bond takes the wedge between the two runs' end columns out to
+        # the tip of the outer mould line, past its own end (the solid mesh's tip column)
+        band = OPS.buffer(lines[r.name], reach)
         piece = OPS.difference(OPS.intersection(shell_material, band), taken) if _area(taken) else \
             OPS.intersection(shell_material, band)
         piece = ensure_polygon(piece, allow_empty=True)
@@ -341,8 +367,12 @@ def solid_regions(cut: Any) -> tuple[SolidRegion, ...]:
         near = min(carriers, key=lambda r: OPS.distance(lines[r.name], c))
         pieces[near.name] = ensure_polygon(unary_union([pieces[near.name], part]), allow_empty=True)
     for r in carriers:
-        if _area(pieces[r.name]) > 0.0:
-            out.append(SolidRegion(r.name, r.kind, tuple(r.layers), _despike(pieces[r.name])))
+        # a part below the floor is an overlay's round-off sliver: drop it (the tiling
+        # holds to the floor: the coincidence tolerance times the wall's area)
+        parts = [q for q in _parts(pieces[r.name]) if _area(q) > floor]
+        if parts:
+            out.append(SolidRegion(r.name, r.kind, tuple(r.layers),
+                                   _despike(parts[0] if len(parts) == 1 else MultiPolygon(parts))))
 
     for label, poly in polys.items():
         if label.startswith(("skin_", "spar_cap_")) or _area(poly) <= 0.0:

@@ -25,7 +25,10 @@ def _as_xy(coords) -> np.ndarray:
 def signed_area(xy: np.ndarray) -> float:
     """Shoelace area of a ring. Fewer than three vertices is the caller's concern."""
     x, y = xy[:, 0], xy[:, 1]
-    return 0.5 * float(np.sum(x * np.roll(y, -1) - np.roll(x, -1) * y))
+    # Same terms and order as np.roll(·, -1), without its overhead (hot path).
+    y1 = np.concatenate((y[1:], y[:1]))
+    x1 = np.concatenate((x[1:], x[:1]))
+    return 0.5 * float(np.sum(x * y1 - x1 * y))
 
 
 def _signed_area(xy: np.ndarray) -> float:
@@ -212,7 +215,12 @@ class Polygon:
 
         if self.is_empty:
             return True
-        return lib.is_valid(dumps(self))
+        # Rings are never mutated after construction, so the answer is cached.
+        valid = self.__dict__.get("_is_valid")
+        if valid is None:
+            valid = lib.is_valid(dumps(self))
+            self.__dict__["_is_valid"] = valid
+        return valid
 
     @property
     def centroid(self) -> Point:

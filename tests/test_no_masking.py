@@ -9,7 +9,8 @@ fall. Run ``python tests/test_no_masking.py`` to list every hit.
 * **broad excepts**: ``except Exception`` / ``BaseException`` / ``RuntimeError`` /
   ``ValueError`` or a bare ``except:`` in the library (a narrow ``except`` that
   re-raises with context is fine, but it is counted until it is narrowed);
-* **silent repairs**: ``buffer(0)`` and ``make_valid`` outside the GEOS binding;
+* **silent repairs**: ``buffer(0)`` and ``make_valid`` outside the GEOS binding and
+  its thin adaptors, unless an ``emit_event`` in the next three lines reports it;
 * **loose test tolerances**: an ``rtol``/``atol``/``abs``/``rel`` of ``1e-4`` or
   looser in a test line that cites no R equation (``R4.13``, ``R9.22`` ...).
 """
@@ -29,12 +30,13 @@ GUARD = re.compile(
 )
 BROAD = re.compile(r"^\s*except\s*(?::|\(?\s*(?:Exception|BaseException|RuntimeError|ValueError)\b)")
 REPAIR = re.compile(r"\.buffer\(\s*0(?:\.0)?\s*\)|\bmake_valid\(")
+BINDING = re.compile(r"\bdef make_valid\(|geos_lib\.make_valid\(")
 LOOSE = re.compile(r"\b(?:rtol|atol|abs|rel)\s*=\s*(\d*\.?\d+(?:e-?\d+)?)")
 CITES_R = re.compile(r"\bR\d+\.\d+")
 
 # Counts on 16 Dec 2026 (main with RB3 to RB5 merged). Lower them as the burn-down
 # (plan RB7) removes hits; never raise them.
-CEILING = {"guards": 91, "broad excepts": 67, "silent repairs": 4, "loose test tolerances": 168}
+CEILING = {"guards": 91, "broad excepts": 66, "silent repairs": 0, "loose test tolerances": 168}
 
 
 def _code(line: str) -> str:
@@ -45,13 +47,15 @@ def hits() -> dict[str, list[str]]:
     out: dict[str, list[str]] = {k: [] for k in CEILING}
     for path in sorted(SRC.rglob("*.py")):
         rel = path.relative_to(ROOT)
-        for n, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+        lines = path.read_text(encoding="utf-8").splitlines()
+        for n, line in enumerate(lines, 1):
             code = _code(line)
             if GUARD.search(code):
                 out["guards"].append(f"{rel}:{n}")
             if BROAD.search(code):
                 out["broad excepts"].append(f"{rel}:{n}")
-            if REPAIR.search(code) and path.name != "lib.py":
+            if (REPAIR.search(code) and path.name != "lib.py" and not BINDING.search(code)
+                    and not any("emit_event(" in nxt for nxt in lines[n:n + 3])):
                 out["silent repairs"].append(f"{rel}:{n}")
     for path in sorted(TESTS.rglob("*.py")):
         if path.name == Path(__file__).name:
@@ -88,6 +92,7 @@ def test_the_patterns_catch_what_they_name():
     assert BROAD.search("    except Exception:") and BROAD.search("    except (ValueError, KeyError):")
     assert BROAD.search("    except:") and not BROAD.search("    except KeyError:")
     assert REPAIR.search("poly.buffer(0)") and REPAIR.search("OPS.make_valid(geom)")
+    assert BINDING.search("    def make_valid(self, geom):") and not BINDING.search("OPS.make_valid(geom)")
     assert LOOSE.search("pytest.approx(x, rel=1e-3)")
 
 

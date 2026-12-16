@@ -5,7 +5,7 @@
 
 One structural cross-section built from an aerofoil, a layout and wall gauges.
 
-79 modules, 14,244 lines, 368 public names. ↑ [Module map](../D11_module_map.md)
+79 modules, 14,247 lines, 368 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.section`
 
@@ -258,7 +258,7 @@ PolygonOps protocol: constructive Booleans and offsets behind one seam. Module, 
 
 ## `implicit_geometry_kernel.section.boundary.polygons`
 
-Constructive polygon helpers; GEOS algorithms go through `implicit_geometry_kernel.geos`. Module, 397 lines, [source](../../../src/implicit_geometry_kernel/section/boundary/polygons.py).
+Constructive polygon helpers; GEOS algorithms go through `implicit_geometry_kernel.geos`. Module, 400 lines, [source](../../../src/implicit_geometry_kernel/section/boundary/polygons.py).
 
 | Name | Kind | Summary |
 |---|---|---|

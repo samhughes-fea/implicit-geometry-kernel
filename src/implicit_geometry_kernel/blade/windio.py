@@ -213,6 +213,19 @@ def transverse_members_from_windio(
     The tip is closed by the blade's :class:`TipClosure`, so no tip rib is added
     (windIO files typically omit a tip block). A row without a thickness takes the
     skin / TE gauge at the tip (geometry thickness only).
+
+    Parameters
+    ----------
+    structure : collections.abc.Mapping
+        The windIO ``internal_structure_2d_fem`` block.
+    z_of_s : numpy.ndarray, optional
+        Table of ``(nd_span, z)`` rows that maps windIO grid positions to span in
+        metres; default ``z`` equals the grid position.
+
+    Returns
+    -------
+    tuple of TransverseMember
+        Ribs sorted by span, one per ``(name, z)``.
     """
     z_table = None if z_of_s is None else np.asarray(z_of_s, float)
     if z_table is not None and z_table.size:

@@ -94,7 +94,18 @@ class SectionLayout:
         )
 
     def to_system_layout_spec(self) -> SystemLayoutSpec:
-        """Best-effort catalogue round-trip when ``catalogue_key`` is set."""
+        """Best-effort catalogue round-trip when ``catalogue_key`` is set.
+
+        Returns
+        -------
+        SystemLayoutSpec
+            The catalogue entry.
+
+        Raises
+        ------
+        ValueError
+            If ``catalogue_key`` is not set.
+        """
         if not self.catalogue_key:
             raise ValueError(
                 "to_system_layout_spec requires catalogue_key; "

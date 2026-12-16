@@ -107,6 +107,13 @@ class ShellGraph:
     solids: Tuple[ShellRun, ...] = ()
 
     def runs(self) -> Tuple[ShellRun, ...]:
+        """Every run of the graph: loop, webs and solids.
+
+        Returns
+        -------
+        tuple of ShellRun
+            Loop runs, then webs, then solids.
+        """
         return self.loop + self.webs + self.solids
 
     def skeleton(self):
@@ -146,6 +153,11 @@ class ShellGraph:
         order; the intervals tile ``[0, loop length]`` with no gap or overlap. A web
         or branch has its own, ``(0, length)``. A run's normalised ``t`` is
         ``(a - a0) / (a1 - a0)``, and a metric inset is a distance in ``a``.
+
+        Returns
+        -------
+        dict
+            Run name to ``(a0, a1)`` in metres.
         """
         cached = self.__dict__.get("_arc_intervals")
         if cached is not None:
@@ -187,7 +199,13 @@ class ShellGraph:
         return [by_name[n] for n in seq]
 
     def partition_edges(self) -> Tuple[PartitionEdge, ...]:
-        """``(z, name_a, name_b) → xy`` where two loop runs share an endpoint."""
+        """``(z, name_a, name_b) → xy`` where two loop runs share an endpoint.
+
+        Returns
+        -------
+        tuple of PartitionEdge
+            One edge per shared endpoint.
+        """
         loop = self.loop
         if len(loop) < 2:
             return ()
@@ -213,6 +231,18 @@ class ShellGraph:
         return tuple(out)
 
     def edge(self, name_a: str, name_b: str) -> PartitionEdge | None:
+        """The partition edge between two loop runs.
+
+        Parameters
+        ----------
+        name_a, name_b : str
+            The two run names, in either order.
+
+        Returns
+        -------
+        PartitionEdge or None
+            The edge, or None if the runs do not meet.
+        """
         want = {name_a, name_b}
         for e in self.partition_edges():
             if {e.name_a, e.name_b} == want:
@@ -220,7 +250,14 @@ class ShellGraph:
         return None
 
     def closed_loop_chain(self, *, rel_tol: float = 1e-6):
-        """Ordered ``(name, xy, reversed)`` ring, or ``None`` if partitions do not meet."""
+        """Ordered ``(name, xy, reversed)`` ring, or ``None`` if partitions do not meet.
+
+        Parameters
+        ----------
+        rel_tol : float, optional
+            Gap at which run ends meet, as a fraction of the section scale (default
+            1e-6).
+        """
         strips = [(r.name, np.asarray(r.points[:, :2], float)) for r in self.loop if len(r.points) >= 2]
         if not strips:
             return None
@@ -228,7 +265,18 @@ class ShellGraph:
         return _chain(strips, rel_tol * scale)
 
     def loop_polygon(self) -> np.ndarray:
-        """Closed ``(N, 2)`` mid-loop from ordered partitions (the snap/query contour)."""
+        """Closed ``(N, 2)`` mid-loop from ordered partitions (the snap/query contour).
+
+        Returns
+        -------
+        numpy.ndarray
+            The loop, shape ``(N, 2)``.
+
+        Raises
+        ------
+        ValueError
+            If the graph has no loop runs.
+        """
         strips = [(r.name, np.asarray(r.points[:, :2], float)) for r in self.loop if len(r.points) >= 2]
         if not strips:
             raise ValueError("shell graph has no loop runs")
@@ -249,6 +297,16 @@ class ShellGraph:
         end farther than ``1e-9`` x the section scale from every loop vertex
         raises ``ValueError``: topology indexes, it never relocates (SG-035).
         The coincident web ends take the loop vertex's exact coordinates.
+
+        Returns
+        -------
+        ShellGraph
+            A graph whose web ends are exactly loop vertices.
+
+        Raises
+        ------
+        ValueError
+            If a web end is not on the loop.
         """
 
         if not self.loop or not self.webs:
@@ -273,7 +331,13 @@ class ShellGraph:
         return replace(self, webs=tuple(webs))
 
     def offset_regions(self) -> Tuple:
-        """Loop partitions that need constitutive eccentricity (cap footprints)."""
+        """Loop partitions that need constitutive eccentricity (cap footprints).
+
+        Returns
+        -------
+        tuple
+            The loop runs with a non-zero offset.
+        """
         from implicit_geometry_kernel.contract.laminate_offset_region import LaminateOffsetRegion
 
         return tuple(
@@ -522,6 +586,18 @@ def shell_graph(cut: SectionCut, include_solids: bool = True) -> ShellGraph:
     Sandwich cores and inserts sit on ``solids`` by default (polygon
     boundaries). Pass ``include_solids=False`` to omit them. They are never
     on the loftable loop.
+
+    Parameters
+    ----------
+    cut : SectionCut
+        The section.
+    include_solids : bool, optional
+        Keep sandwich cores and inserts on ``solids`` (default True).
+
+    Returns
+    -------
+    ShellGraph
+        The graph.
     """
 
     cached = getattr(cut, "_partition_graph", None)

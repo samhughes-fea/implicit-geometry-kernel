@@ -5,7 +5,7 @@
 
 implicit_geometry_kernel — geometry of blade and wing cross-sections.
 
-6 modules, 1,155 lines, 48 public names. ↑ [Module map](../D11_module_map.md)
+6 modules, 1,177 lines, 48 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel`
 
@@ -86,7 +86,7 @@ One provenance record for every kernel product and file (decision 0047). Module,
 
 ## `implicit_geometry_kernel.tolerance`
 
-One tolerance model for the kernel (plan row TM, decision 0041). Module, 62 lines, [source](../../../src/implicit_geometry_kernel/tolerance.py).
+One tolerance model for the kernel (plan row TM, decision 0041). Module, 84 lines, [source](../../../src/implicit_geometry_kernel/tolerance.py).
 
 | Name | Kind | Summary |
 |---|---|---|

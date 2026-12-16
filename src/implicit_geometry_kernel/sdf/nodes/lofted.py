@@ -26,6 +26,17 @@ class LoftedPolygonSDF(LeafNode):
     that of the unaccelerated path; there is no spatial search, and each query still
     visits every edge (SD-004).
     Read the cache with :meth:`accel_at` or the :attr:`bvh` mapping.
+
+    Parameters
+    ----------
+    provider : collections.abc.Callable
+        ``provider(z)`` returns the closed station polygon, shape ``(N, 2)``.
+    meta : int, optional
+        Feature id of every sample (default none).
+    cache_size : int, optional
+        Station polygons kept, least recently used dropped (default 4096).
+    accelerate : bool, optional
+        Cache edge arrays and box per station (default True).
     """
 
     def __init__(
@@ -43,6 +54,23 @@ class LoftedPolygonSDF(LeafNode):
         self._cache_size = int(cache_size)
 
     def polygon_at(self, z: float) -> np.ndarray:
+        """The station polygon at ``z`` (cached).
+
+        Parameters
+        ----------
+        z : float
+            Station position; keyed by ``round(z, 9)``.
+
+        Returns
+        -------
+        numpy.ndarray
+            The station polygon, shape ``(N, 2)``.
+
+        Raises
+        ------
+        ValueError
+            If the provider returns a polygon that is not ``(N, 2)``.
+        """
         key = round(float(z), 9)
         hit = self._cache.get(key)
         if hit is not None:
@@ -61,7 +89,18 @@ class LoftedPolygonSDF(LeafNode):
         return poly
 
     def accel_at(self, z: float) -> dict | None:
-        """Cached edge arrays and box of the station polygon, or ``None`` if not accelerated."""
+        """Cached edge arrays and box of the station polygon, or ``None`` if not accelerated.
+
+        Parameters
+        ----------
+        z : float
+            Station position.
+
+        Returns
+        -------
+        dict or None
+            Edge arrays and box.
+        """
         key = round(float(z), 9)
         self.polygon_at(key)
         return self._accel.get(key)

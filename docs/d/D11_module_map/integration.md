@@ -5,7 +5,7 @@
 
 Area and moment integrals of 2-D regions.
 
-15 modules, 2,593 lines, 66 public names. ↑ [Module map](../D11_module_map.md)
+15 modules, 2,669 lines, 66 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.integration`
 
@@ -31,7 +31,7 @@ Contour helpers for 2-D area mesh zero-level extraction. Module, 30 lines, [sour
 
 ## `implicit_geometry_kernel.integration.green`
 
-Exact area moments of regions bounded by smooth closed curves (Green's theorem). Module, 337 lines, [source](../../../src/implicit_geometry_kernel/integration/green.py).
+Exact area moments of regions bounded by smooth closed curves (Green's theorem). Module, 368 lines, [source](../../../src/implicit_geometry_kernel/integration/green.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -138,7 +138,7 @@ Quadtree cells and meshes: data types, leaf caches and root construction. Module
 
 ## `implicit_geometry_kernel.integration.shoelace`
 
-Shoelace (polygon) formulae for section properties. Module, 219 lines, [source](../../../src/implicit_geometry_kernel/integration/shoelace.py).
+Shoelace (polygon) formulae for section properties. Module, 264 lines, [source](../../../src/implicit_geometry_kernel/integration/shoelace.py).
 
 | Name | Kind | Summary |
 |---|---|---|

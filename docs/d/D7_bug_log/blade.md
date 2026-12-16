@@ -124,6 +124,7 @@ entries are from a retired repo-root log.
 | [BG-105](#bg-105) | Span rates exist only for run mid-surface points, not for every material point a section model meshes | **Open** |
 | [BG-106](#bg-106) | No native solid mesh of a section: consumers mesh the solid regions and layers themselves | **Open** |
 | [BG-107](#bg-107) | `ShellGraph.arc_intervals` is not in chain order on the pressure-aligned B layouts | **Fixed** |
+| [BG-108](#bg-108) | A solid region came out invalid on CPUs without AVX-512: a sliver hole outlived the spike cleaning | **Fixed** |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
 cylinder cluster, pressure-skin holes, ParaView RGB, IEA 15 wrap, IEA 3.4
@@ -2613,5 +2614,30 @@ consistently oriented ring it keeps the list order (#362). Every loop run now st
 exactly where the one before it ends, on every catalogue layout. Golden numbers
 unchanged. Test: `tests/blade/test_bg107_arc_intervals_chain.py` (fails on three layouts
 before the fix).
+
+**Status.** Fixed 2026-12-16.
+
+## BG-108
+
+**Symptom.** `tests/canonical/test_trailing_edge_regions.py::test_the_solid_regions_tile_the_section_and_hold_the_treatment[6.0]`
+failed on some CI runners and passed on others, on every Python version (#373): the
+region `skin_pressure_surface:leading_edge` at z = 6 m was an invalid polygon
+(self-intersection at the leading-edge partition's end).
+
+**Evidence.** At that station the GEOS overlay returns the region with a repeated
+outer vertex (two points 3e-17 m apart) and a zero-area hole `q, p, q'` that reaches
+it. Both are valid to GEOS. Whether the overlay returns them depends on last-bit
+differences upstream in NumPy's SIMD kernels: the failure reproduces with
+`NPY_DISABLE_CPU_FEATURES="AVX512_ICL AVX512_SPR X86_V4"` (a CPU without AVX-512, as
+on some GitHub runners) and not with AVX-512.
+
+**Root cause.** `_despike` (BG-104) cleans every ring but never touched a ring of three
+vertices, so it dropped the repeated outer vertex and kept the sliver hole. Without
+that vertex the outer ring passes through the hole's apex, and the hole touches it.
+
+**Fix.** `_despike_ring` now cleans rings down to three vertices too, and a ring that
+collapses below three (no area) is dropped. Areas and golden numbers unchanged. Test:
+`tests/canonical/test_trailing_edge_regions.py::test_a_sliver_hole_is_dropped_with_the_spikes`
+(the station's own coordinates; fails before the fix on any CPU).
 
 **Status.** Fixed 2026-12-16.

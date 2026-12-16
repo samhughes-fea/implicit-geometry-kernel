@@ -295,9 +295,9 @@ theory and provenance work), not repeated here.
 
 | Id | What | State |
 |----|------|-------|
-| RB0 | Decision 0048 and these rows | In review (#348) |
-| RB1 | One exact orientation predicate, `geos.orientation` (Shewchuk's floating filter, rational fallback) and `geos.segments_cross`; the web-crossing test in `section/cells/builders.py`, the Delaunay fill's boundary recovery and `geos.geom` point-in-ring use it; no `== 0.0` on a float expression in those decisions; dead copies in `mesh/fill/polygon.py` and `blade/topology/ribs.py` removed | In review (#348): `tests/section/test_robust_predicates.py` (rational reference; naive floating signs are wrong on a near-collinear grid) |
-| RB2 | Robust (adaptive) in-circle for the Delaunay fill's own tests | To do |
+| RB0 | Decision 0048 and these rows | Done (#348) |
+| RB1 | One exact orientation predicate, `geos.orientation` (Shewchuk's floating filter, rational fallback) and `geos.segments_cross`; the web-crossing test in `section/cells/builders.py`, the Delaunay fill's boundary recovery and `geos.geom` point-in-ring use it; no `== 0.0` on a float expression in those decisions; dead copies in `mesh/fill/polygon.py` and `blade/topology/ribs.py` removed | Done (#348): `tests/section/test_robust_predicates.py` (rational reference; naive floating signs are wrong on a near-collinear grid) |
+| RB2 | Compiled exact `geos.predicates.orient2d` and `incircle` (Shewchuk filters, exact floating-point expansion fallback) in the numba Bowyer–Watson fill, the fill Qhull falls back to on degenerate seeds; the absolute `det > 1e-18` threshold is gone | In review (#367, issue #366): tests against rational arithmetic, a cocircular lattice that is Delaunay and tiles its hull |
 | RB3 | GEOS precision model as an explicit tolerance-set entry (floating by default), recorded in provenance | To do |
 | RB4 | SDF exactness record: each node says exact signed distance or bound with its Lipschitz constant; CSG propagates it; readers of `abs(phi)` as a length checked | To do |
 | RB5 | Analytic SDF gradients returned with `phi`; no finite-difference gradients in `sdf/solve.py` or `sdf/sensitivity.py` | To do |

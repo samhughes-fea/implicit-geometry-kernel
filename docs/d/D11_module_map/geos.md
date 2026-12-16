@@ -5,7 +5,7 @@
 
 Kernel GEOS gateway: ctypes `libgeos_c`, WKB, numpy-backed 2-D types.
 
-5 modules, 1,038 lines, 55 public names. ↑ [Module map](../D11_module_map.md)
+5 modules, 1,235 lines, 57 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.geos`
 
@@ -78,12 +78,14 @@ ctypes binding to `libgeos_c`. Module, 379 lines, [source](../../../src/implicit
 
 ## `implicit_geometry_kernel.geos.predicates`
 
-Robust geometric predicates: the sign of every combinatorial decision is exact. Module, 106 lines, [source](../../../src/implicit_geometry_kernel/geos/predicates.py).
+Robust geometric predicates: the sign of every combinatorial decision is exact. Module, 303 lines, [source](../../../src/implicit_geometry_kernel/geos/predicates.py).
 
 | Name | Kind | Summary |
 |---|---|---|
 | `orientation` | function | Exact sign of the turn `a -> b -> c` in the plane. |
 | `segments_cross` | function | Whether the open segments `a0a1` and `b0b1` cross at one interior point. |
+| `orient2d` | function | Compiled `orientation`: exact sign of the turn `a -> b -> c`. |
+| `incircle` | function | Exact sign of the in-circle determinant of `a, b, c` and `p`. |
 
 ## `implicit_geometry_kernel.geos.wkb`
 

@@ -157,11 +157,11 @@ honest; do not look for these `.py` files in this folder.
 
 ### Plot debug tracing
 
-Set `SECTION_GEOMETRY_PLOT_DEBUG=1` to capture structured summaries of data
+Set `IGK_PLOT_DEBUG=1` to capture structured summaries of data
 passed to Matplotlib calls for any demo script.
 
 - Default log dir: `../figures/_plot_debug/`
-- Optional overrides: `SECTION_GEOMETRY_PLOT_DEBUG_DIR`, `SECTION_GEOMETRY_PLOT_DEBUG_TAG`
+- Optional overrides: `IGK_PLOT_DEBUG_DIR`, `IGK_PLOT_DEBUG_TAG`
 
 ---
 

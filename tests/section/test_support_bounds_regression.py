@@ -95,7 +95,7 @@ def test_supports_do_zero_sdf_eval_and_bound_region(canonical):
 
 def test_counts_and_properties_match_baseline(canonical, baseline, monkeypatch):
     _airfoil, section, spec = canonical
-    monkeypatch.setenv("SECTION_GEOMETRY_PROFILE", "1")
+    monkeypatch.setenv("IGK_PROFILE", "1")
     reset_stats()
     props, meta = compute_section_properties(
         section, backend="quadtree", quadtree_spec=spec, airfoil_for_spec=_airfoil

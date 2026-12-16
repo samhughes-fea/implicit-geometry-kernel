@@ -389,7 +389,7 @@ Names: [glossary](../U9_glossary.md).
 | `leading_edge_twisted_pitch_axis_blade_frame`, `trailing_edge_twisted_pitch_axis_blade_frame` | `(float, float)` \| `None` | with midlines | Twisted markers [m] |
 | `chord_m`, `twist_rad` | `float` \| `None` | with midlines | Shell-handoff scalars |
 | `quadtree_mesh` | optional | rare | Retained QT mesh when requested |
-| `stage_timings` | `dict` \| `None` | profiling | When `SECTION_GEOMETRY_PROFILE=1` |
+| `stage_timings` | `dict` \| `None` | profiling | When `IGK_PROFILE=1` |
 
 <a id="result-properties-map"></a>
 ### `properties_map` entry
@@ -451,8 +451,8 @@ This is per-region 2-D geometry, not beam `EA` / `EI` / `GJ`
 - Unfittable webs appear on `StationLayoutResolution.dropped`. If no required
   web can be anchored → `InfeasibleSectionGeometry` (distinct from “too thick”).
 - Sizing: resolve layout once, pass `resolution=` on later builds.
-- Env: `SECTION_GEOMETRY_PROPS_BACKEND=hybrid|quadtree|grid`;
-  `SECTION_GEOMETRY_PROFILE=1` → `result.stage_timings`.
+- Env: `IGK_PROPS_BACKEND=hybrid|quadtree|grid`;
+  `IGK_PROFILE=1` → `result.stage_timings`.
 - **Exactness contract (SG-008).** The aerofoil input is a discrete polygon
   (`AirfoilSDF.vertices`). Everything downstream — offsets, midlines, junctions,
   solids — is exact with respect to that polyline. Default NACA

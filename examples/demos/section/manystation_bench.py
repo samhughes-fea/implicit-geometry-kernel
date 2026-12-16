@@ -38,7 +38,7 @@ from implicit_geometry_kernel.plotting.figure_io import (
 )
 
 # Enable phi-eval profiling before engine imports.
-os.environ.setdefault("SECTION_GEOMETRY_PROFILE", "1")
+os.environ.setdefault("IGK_PROFILE", "1")
 
 _erp = Path(__file__).resolve().parent / "_ensure_repo_path.py"
 if _erp.exists():

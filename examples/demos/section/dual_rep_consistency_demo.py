@@ -162,7 +162,7 @@ def _draw_gap_map(section, polys, grid, out_path: Path, *, presentation: bool) -
         INK,
         MUTED,
         RED,
-        region_color,
+        region_colour,
         strip_axes_chrome,
     )
     from implicit_geometry_kernel.plotting.plot_section import (
@@ -262,7 +262,7 @@ def _draw_gap_map(section, polys, grid, out_path: Path, *, presentation: bool) -
         if len(labels) > 1:
             name = f"{name.rsplit(' ', 1)[0]}s ×{len(labels)}"
         ax_area.loglog(
-            width_mm, error, "o", ms=12, color=region_color(labels[0]), zorder=3, label=name
+            width_mm, error, "o", ms=12, color=region_colour(labels[0]), zorder=3, label=name
         )
     ax_area.legend(loc="lower left", bbox_to_anchor=(0.0, 0.02), fontsize=11, frameon=False, handletextpad=0.3)
     # Scaling guide, not a fit: a boundary error of order one cell over a

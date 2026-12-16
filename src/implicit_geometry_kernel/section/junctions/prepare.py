@@ -42,7 +42,7 @@ def prepare_shell_midline_junctions(
 ) -> tuple[ShellMidlineStrip, ...]:
     """Prepare strip junctions for shell meshing.
 
-    When ``stage_sink`` is provided (or ``SECTION_GEOMETRY_PROFILE=1``), records
+    When ``stage_sink`` is provided (or ``IGK_PROFILE=1``), records
     ``junction_preparation_split`` / ``junction_preparation_cap_ray`` /
     ``junction_preparation_cap_web`` / ``junction_preparation_cap_bond`` substages.
 

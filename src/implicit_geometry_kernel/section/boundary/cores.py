@@ -63,7 +63,7 @@ def emit_constructive_polygons(
     Empty / near-zero Boolean leftovers are omitted so shoelace never sees
     degenerate rings (Shapely area can be tiny while shoelace A â†’ 0).
 
-    When ``stage_sink`` is provided (or ``SECTION_GEOMETRY_PROFILE=1``), records
+    When ``stage_sink`` is provided (or ``IGK_PROFILE=1``), records
     ``emit_wall_solids`` / ``emit_unions`` / ``emit_cavity`` / ``emit_cores``.
     """
     host = _resolve_host(section)

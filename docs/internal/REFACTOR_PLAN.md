@@ -256,8 +256,8 @@ Numba cache performance work are separate rows of that review.
 | RR5 | Property-based invariants for any valid blade (closure, tiling, orientation, frame orthonormality, digest stability); the long fuzzer in CI on a fixed seed budget | Done (#359): `tests/test_blade_properties.py` (tiling, probe closure, run orientation, frame orthonormality, inverse map, digest stability; 4 derandomized blades per PR, 40 in the long run, all pass), `fuzz` workflow runs the three long fuzzers on seed 20261215 on `main` and weekly |
 | RR6 | Manufactured solutions for `probe` and `BladeField.locate`: a blade from a known analytic field, jet, rates and derivatives checked to round-off | Done (#359): `tests/blade/test_manufactured_solutions.py`, a self-similar blade reproduces field, rates, integrals, design derivatives and the inverse map to round-off (V7) |
 | RR7 | Independent references on public geometries: OpenCascade areas and volumes of the solid regions, published benchmark sections | Done for OpenCascade (#359): `tests/validation/test_occ_section_regions.py`, region area, centroid and second moments to round-off; found BG-104 (#346). Section tools (PreComp/BECAS/VABS geometric parts) on public blades need the published files: with V5 on the maintainer's machine, to do |
-| RR8 | DOI per release (Zenodo, connected by the maintainer), `CITATION.cff` and README carry it | To do |
-| RR9 | Docs archived per release (built HTML attached to each GitHub release) | To do |
+| RR8 | DOI per release (Zenodo, connected by the maintainer), `CITATION.cff` and README carry it | Prepared (#371): README *Cite* section, U0 *How to cite*, D4 *Archives*. Waits on the maintainer switching the repository on in Zenodo; the concept DOI then goes in `CITATION.cff` (`doi:`) and a README badge |
+| RR9 | Docs archived per release (built HTML attached to each GitHub release) | Done (#371): `docs-archive` workflow runs after `release` and attaches `implicit-geometry-kernel-docs-v0.9.N.zip`; run it by hand with a tag for older releases |
 
 #### Solids follow the generalisation rules (decision 0050)
 

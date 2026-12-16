@@ -26,6 +26,19 @@ class InfeasibleSectionGeometry(ValueError):
     re-anchor), when the caller knows it. ``limit``, ``margin_m``, ``where`` and
     ``z`` carry the signed margin of the limit that failed, in metres (decision
     0033, rule 7; ``blade.feasibility_margins``), when the raiser measured it.
+
+    Parameters
+    ----------
+    *args
+        Message, as for ``ValueError``.
+    web_index, web_x : int or float, optional
+        The authored web that failed.
+    limit, where : str, optional
+        Name and place of the limit that failed.
+    margin_m : float, optional
+        Its signed margin in metres.
+    z : float, optional
+        Span position of the cut.
     """
 
     def __init__(

@@ -19,6 +19,26 @@ def read_planform_csv(path, airfoil: Airfoil | None = None, **blade_kw) -> Blade
     or ellipse). Layout and thicknesses come from ``blade_kw``.
     ``pitch_axis`` is required on ``blade_kw`` unless a pitch-axis column
     is present (then that column is passed through as ``pitch_axis``).
+
+    Parameters
+    ----------
+    path : str or pathlib.Path
+        CSV file; ``#`` comments and a header row are skipped, ``;`` also separates.
+    airfoil : Airfoil, optional
+        Section used when the file has no aerofoil column.
+    **blade_kw
+        Other :class:`~implicit_geometry_kernel.blade.BladeGeometry` arguments (layout,
+        thicknesses, ``pitch_axis``).
+
+    Returns
+    -------
+    BladeGeometry
+        The blade.
+
+    Raises
+    ------
+    ValueError
+        If the file has fewer than two stations.
     """
     text = Path(path).read_text(encoding="utf-8")
     rows = []

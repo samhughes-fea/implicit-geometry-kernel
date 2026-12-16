@@ -199,7 +199,18 @@ class ReferenceAxis:
         return np.asarray(self.geo.interpolate_many(z)[3], float).reshape(-1, 2)
 
     def point(self, z) -> np.ndarray:
-        """Axis points ``r(z)``, ``(n, 3)``."""
+        """Axis points ``r(z)``, ``(n, 3)``.
+
+        Parameters
+        ----------
+        z : float or array_like
+            Span positions in metres, within the blade.
+
+        Returns
+        -------
+        ndarray
+            Axis points in xyz, shape (n, 3).
+        """
         zq = self._check(z)
         return np.column_stack([self._offsets(zq), zq])
 
@@ -210,6 +221,23 @@ class ReferenceAxis:
         C1 and its second derivative may jump at its knots; a
         linear one is zero inside each bay and its slope jumps at the knots
         (:meth:`kinks`). At a knot the bay to the right is used.
+
+        Parameters
+        ----------
+        z : float or array_like
+            Span positions in metres, within the blade.
+        order : int, optional
+            1 or 2 (default 1).
+
+        Returns
+        -------
+        ndarray
+            The derivative with respect to z, shape (n, 3).
+
+        Raises
+        ------
+        ValueError
+            If ``order`` is not 1 or 2.
         """
         if order not in (1, 2):
             raise ValueError("order must be 1 or 2")
@@ -230,21 +258,65 @@ class ReferenceAxis:
         return np.column_stack([o, last])
 
     def tangent(self, z) -> np.ndarray:
-        """Unit tangent ``e3``, ``(n, 3)``."""
+        """Unit tangent ``e3``, ``(n, 3)``.
+
+        Parameters
+        ----------
+        z : float or array_like
+            Span positions in metres, within the blade.
+
+        Returns
+        -------
+        ndarray
+            Unit tangents, shape (n, 3).
+        """
         d1 = self.derivative(z, 1)
         return d1 / np.linalg.norm(d1, axis=1)[:, None]
 
     def ds_dz(self, z) -> np.ndarray:
-        """Arc length per unit z, ``|r'(z)|``."""
+        """Arc length per unit z, ``|r'(z)|``.
+
+        Parameters
+        ----------
+        z : float or array_like
+            Span positions in metres, within the blade.
+
+        Returns
+        -------
+        ndarray
+            Arc length per unit z, shape (n,).
+        """
         return np.linalg.norm(self.derivative(z, 1), axis=1)
 
     def curvature(self, z) -> np.ndarray:
-        """Curvature ``|r' x r''| / |r'|^3`` (1/m)."""
+        """Curvature ``|r' x r''| / |r'|^3`` (1/m).
+
+        Parameters
+        ----------
+        z : float or array_like
+            Span positions in metres, within the blade.
+
+        Returns
+        -------
+        ndarray
+            Curvature in 1/m, shape (n,).
+        """
         d1, d2 = self.derivative(z, 1), self.derivative(z, 2)
         return np.linalg.norm(np.cross(d1, d2), axis=1) / np.linalg.norm(d1, axis=1) ** 3
 
     def slope_deg(self, z) -> np.ndarray:
-        """Angle between the tangent and ``+z``, degrees."""
+        """Angle between the tangent and ``+z``, degrees.
+
+        Parameters
+        ----------
+        z : float or array_like
+            Span positions in metres, within the blade.
+
+        Returns
+        -------
+        ndarray
+            Tangent angle from +z in degrees, shape (n,).
+        """
         return np.degrees(np.arccos(np.clip(self.tangent(z)[:, 2], -1.0, 1.0)))
 
     def kinks(self) -> list[tuple[float, float]]:
@@ -254,6 +326,11 @@ class ReferenceAxis:
         (``span_interp="linear"``, or ``"auto"`` where its knots fail the
         density check) kinks at each knot whose two bays differ in slope. For a
         callable offset the kernel cannot tell and returns an empty list.
+
+        Returns
+        -------
+        list of tuple of float
+            ``(z, angle_deg)`` per kinked knot, root to tip.
         """
         from implicit_geometry_kernel.structure.laws import TableLaw
 
@@ -294,7 +371,18 @@ class ReferenceAxis:
         return self._grid_s
 
     def arc_length(self, z) -> np.ndarray:
-        """Axis arc length from the root, ``s(z)``."""
+        """Axis arc length from the root, ``s(z)``.
+
+        Parameters
+        ----------
+        z : float or array_like
+            Span positions in metres, within the blade.
+
+        Returns
+        -------
+        ndarray
+            Arc length from the root in metres, shape (n,).
+        """
         zq = self._check(z)
         g, sg = self._grid, self._arc_grid()
         k = np.clip(np.searchsorted(g, zq, side="right") - 1, 0, g.size - 2)
@@ -306,7 +394,18 @@ class ReferenceAxis:
         return sg[k] + half * (f @ wg)
 
     def z_at(self, s) -> np.ndarray:
-        """The span position at arc length ``s`` from the root (inverse of :meth:`arc_length`)."""
+        """The span position at arc length ``s`` from the root (inverse of :meth:`arc_length`).
+
+        Parameters
+        ----------
+        s : float or array_like
+            Arc lengths from the root in metres, within ``[0, arc_length(z_tip)]``.
+
+        Returns
+        -------
+        ndarray
+            Span positions z, shape (n,).
+        """
         sq = np.atleast_1d(np.asarray(s, float)).ravel()
         sg = self._arc_grid()
         if sq.size and (sq.min() < -1e-12 or sq.max() > sg[-1] * (1 + 1e-12) + 1e-12):
@@ -345,7 +444,18 @@ class ReferenceAxis:
         return self._grid_rmf
 
     def rmf(self, z) -> np.ndarray:
-        """Untwisted rotation-minimising frames, rows ``u1``, ``u2``, ``e3``, ``(n, 3, 3)`` (R8.26)."""
+        """Untwisted rotation-minimising frames, rows ``u1``, ``u2``, ``e3``, ``(n, 3, 3)`` (R8.26).
+
+        Parameters
+        ----------
+        z : float or array_like
+            Span positions in metres, within the blade.
+
+        Returns
+        -------
+        ndarray
+            Frames, one row per axis vector, rows in xyz, shape (n, 3, 3).
+        """
         zq = self._check(z)
         g, u = self._grid, self._rmf_grid()
         k = np.clip(np.searchsorted(g, zq, side="right") - 1, 0, g.size - 1)
@@ -355,7 +465,18 @@ class ReferenceAxis:
         return np.stack([u1, np.cross(t1, u1), t1], axis=1)
 
     def placed_twist(self, z) -> np.ndarray:
-        """The placed twist ``tau`` in radians (nose up positive; ``twist_sense`` applied)."""
+        """The placed twist ``tau`` in radians (nose up positive; ``twist_sense`` applied).
+
+        Parameters
+        ----------
+        z : float or array_like
+            Span positions in metres, within the blade.
+
+        Returns
+        -------
+        ndarray
+            Placed twist in radians, shape (n,).
+        """
         zq = self._check(z)
         if self._twist_law is not None and getattr(self.geo, "_section_samples", None) is None:
             tw = np.asarray(self._twist_law(zq), float).reshape(-1)
@@ -468,11 +589,32 @@ class ReferenceAxis:
         :meth:`placed_twist`; it is the twist the normal cut recovers.
         On a straight axis it equals :meth:`placed_twist`; on a bent one it differs
         from it, and it is the twist :meth:`frames` turns the frame by.
+
+        Parameters
+        ----------
+        z : float or array_like
+            Span positions in metres, within the blade.
+
+        Returns
+        -------
+        ndarray
+            Section twist in radians, shape (n,).
         """
         return self._section_twist(self._check(z))[0]
 
     def section_twist_rate(self, z) -> np.ndarray:
-        """d(:meth:`section_twist`)/ds in rad per metre of axis arc (decision 0035)."""
+        """d(:meth:`section_twist`)/ds in rad per metre of axis arc (decision 0035).
+
+        Parameters
+        ----------
+        z : float or array_like
+            Span positions in metres, within the blade.
+
+        Returns
+        -------
+        ndarray
+            Twist rate in rad/m of arc, shape (n,).
+        """
         zq = self._check(z)
         return self._section_twist(zq)[1] / self.ds_dz(zq)
 
@@ -481,6 +623,17 @@ class ReferenceAxis:
 
         The twist is :meth:`section_twist`, the chord angle in the plane normal to
         the axis (decision 0035), so ``kappa[:, 2]`` is minus its rate along the arc.
+
+        Parameters
+        ----------
+        z : float or array_like
+            Span positions in metres, within the blade.
+
+        Returns
+        -------
+        AxisFrames
+            Points, frames (rows in xyz), Darboux vectors ``kappa`` (in the section
+            frame D), ``ds_dz`` and arc length at ``z``.
         """
         zq = self._check(z)
         base = self.rmf(zq)
@@ -500,7 +653,24 @@ class ReferenceAxis:
 
 
 def reference_axis(geo, *, h: Optional[float] = None, n_steps: int = 2000) -> ReferenceAxis:
-    """The blade's reference axis (decision 0024). See :class:`ReferenceAxis`."""
+    """The blade's reference axis (decision 0024). See :class:`ReferenceAxis`.
+
+    Parameters
+    ----------
+    geo : BladeGeometry
+        The blade.
+    h : float, optional
+        Difference step in metres for offset laws without analytic derivatives (default
+        1e-4 of the blade length).
+    n_steps : int, optional
+        Double-reflection steps from root to tip for the rotation-minimising frame
+        (default 2000; law knots are always steps too).
+
+    Returns
+    -------
+    ReferenceAxis
+        The axis of ``geo``.
+    """
     return ReferenceAxis(geo, h=h, n_steps=n_steps)
 
 

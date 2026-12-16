@@ -79,6 +79,22 @@ class FeatureTable:
     _by_name: dict[str, FeatureSpec] = field(default_factory=dict)
 
     def add(self, name: str, kind: str = "skin", priority: int | None = None) -> FeatureSpec:
+        """Add a label, or return the entry it already has.
+
+        Parameters
+        ----------
+        name : str
+            Wall label.
+        kind : str, optional
+            Region kind (default ``"skin"``), which sets the default priority.
+        priority : int, optional
+            Priority in a :class:`~implicit_geometry_kernel.sdf.nodes.tagged.PriorityUnionNode`; default from the kind.
+
+        Returns
+        -------
+        FeatureSpec
+            The entry (an existing one when ``name`` is already in the table).
+        """
         hit = self._by_name.get(name)
         if hit is not None:
             return hit
@@ -92,6 +108,23 @@ class FeatureTable:
         return self._specs[fid]
 
     def by_name(self, name: str) -> FeatureSpec:
+        """The entry of a label.
+
+        Parameters
+        ----------
+        name : str
+            Wall label.
+
+        Returns
+        -------
+        FeatureSpec
+            Its entry.
+
+        Raises
+        ------
+        KeyError
+            If the label is not in the table.
+        """
         return self._by_name[name]
 
     def __len__(self) -> int:
@@ -121,6 +154,26 @@ class SDFNode(ABC):
     """Implicit leaf or combinator: ``(N, 3) -> FieldSample``."""
 
     def evaluate(self, points: np.ndarray, cache: EvalCache | None = None) -> FieldSample:
+        """Evaluate the field at 3-D points.
+
+        Parameters
+        ----------
+        points : numpy.ndarray
+            Query points in xyz, shape ``(N, 3)``.
+        cache : implicit_geometry_kernel.sdf.nodes.base.EvalCache, optional
+            Shared results of one batch of points, so a node used twice is evaluated
+            once.
+
+        Returns
+        -------
+        FieldSample
+            ``phi`` and ``meta`` per point.
+
+        Raises
+        ------
+        ValueError
+            If ``points`` is not ``(N, 3)``.
+        """
         pts = np.asarray(points, dtype=np.float64)
         if pts.ndim != 2 or pts.shape[1] != 3:
             raise ValueError(f"points must have shape (N, 3), got {pts.shape}")
@@ -134,6 +187,20 @@ class SDFNode(ABC):
         return sample
 
     def evaluate_plane(self, xy: np.ndarray, z: float) -> FieldSample:
+        """Evaluate the field at in-plane points of one ``z`` plane.
+
+        Parameters
+        ----------
+        xy : numpy.ndarray
+            In-plane points, shape ``(N, 2)``.
+        z : float
+            Plane position.
+
+        Returns
+        -------
+        FieldSample
+            ``phi`` and ``meta`` per point.
+        """
         xy = np.asarray(xy, dtype=np.float64)
         pts = np.column_stack([xy[:, 0], xy[:, 1], np.full(xy.shape[0], float(z))])
         return self.evaluate(pts)
@@ -143,10 +210,28 @@ class SDFNode(ABC):
         ...
 
     def children(self) -> Sequence[SDFNode]:
+        """The node's direct children.
+
+        Returns
+        -------
+        tuple
+            Child nodes; empty for a leaf.
+        """
         return ()
 
     def as_xy(self, z: float = 0.0):
-        """``f(x, y) -> phi`` adapter at fixed ``z`` (unifies ``SDFCallable`` and ``SDFNode``)."""
+        """``f(x, y) -> phi`` adapter at fixed ``z`` (unifies ``SDFCallable`` and ``SDFNode``).
+
+        Parameters
+        ----------
+        z : float, optional
+            Plane position (default 0).
+
+        Returns
+        -------
+        collections.abc.Callable
+            ``f(x, y) -> phi``.
+        """
         node, zc = self, float(z)
 
         def _fn(x, y):

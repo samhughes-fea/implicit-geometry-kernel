@@ -37,6 +37,24 @@ class GeometrySolver:
         return field.evaluate(pts).phi
 
     def gradient(self, field: SDFNode, pts: np.ndarray, plane: bool = True) -> np.ndarray:
+        """Central-difference gradient of ``field`` at ``pts``.
+
+        Parameters
+        ----------
+        field : implicit_geometry_kernel.sdf.SDFNode
+            The field.
+        pts : numpy.ndarray
+            Points in xyz, shape ``(n, 3)``.
+        plane : bool, optional
+            Differentiate in x and y only, so points stay in their ``z`` plane (default
+            True).
+
+        Returns
+        -------
+        numpy.ndarray
+            Central-difference gradient with step ``eps``, shape ``(n, 3)``; the z
+            column is zero when ``plane``.
+        """
         n = pts.shape[0]
         dims = 2 if plane else 3
         offsets = np.eye(3)[:dims] * self.eps
@@ -48,6 +66,23 @@ class GeometrySolver:
         return g
 
     def project(self, field: SDFNode, pts: np.ndarray, plane: bool = True) -> SolveResult:
+        """Move points onto the zero set of ``field`` by damped Newton steps along the gradient.
+
+        Parameters
+        ----------
+        field : implicit_geometry_kernel.sdf.SDFNode
+            The field.
+        pts : numpy.ndarray
+            Points in xyz, shape ``(n, 3)``.
+        plane : bool, optional
+            Differentiate in x and y only, so points stay in their ``z`` plane (default
+            True).
+
+        Returns
+        -------
+        SolveResult
+            Points, residual ``|phi|`` and a converged flag per point.
+        """
         p = np.array(pts, dtype=np.float64, copy=True)
         f = self._phi(field, p)
         for _ in range(self.iterations):
@@ -69,7 +104,20 @@ class GeometrySolver:
         return SolveResult(p, np.abs(f), np.abs(f) <= self.tolerance)
 
     def intersect(self, a: SDFNode, b: SDFNode, pts: np.ndarray) -> SolveResult:
-        """In-plane solve of ``phi_a = phi_b = 0``."""
+        """In-plane solve of ``phi_a = phi_b = 0``.
+
+        Parameters
+        ----------
+        a, b : implicit_geometry_kernel.sdf.SDFNode
+            The two fields.
+        pts : numpy.ndarray
+            Points in xyz, shape ``(n, 3)``.
+
+        Returns
+        -------
+        SolveResult
+            Points, residual ``|phi|`` and a converged flag per point.
+        """
         p = np.array(pts, dtype=np.float64, copy=True)
         fa, fb = self._phi(a, p), self._phi(b, p)
         res = np.maximum(np.abs(fa), np.abs(fb))
@@ -99,6 +147,26 @@ class GeometrySolver:
 
     def zero_along(self, field: SDFNode, pts: np.ndarray, dirs: np.ndarray,
                    slope: np.ndarray) -> SolveResult:
+        """Find the zero of ``field`` along a ray from each point.
+
+        Parameters
+        ----------
+        field : implicit_geometry_kernel.sdf.SDFNode
+            The field.
+        pts : numpy.ndarray
+            Points in xyz, shape ``(n, 3)``.
+        dirs : numpy.ndarray
+            Search direction per point, shape ``(n, 3)``.
+        slope : numpy.ndarray
+            Derivative of ``phi`` along each direction, held fixed (a chord step), shape
+            ``(n,)``.
+
+        Returns
+        -------
+        SolveResult
+            Points, residual and a flag that is set when converged at a non-negative
+            step.
+        """
         p = np.asarray(pts, dtype=np.float64)
         d = np.asarray(dirs, dtype=np.float64)
         t = np.zeros(p.shape[0])

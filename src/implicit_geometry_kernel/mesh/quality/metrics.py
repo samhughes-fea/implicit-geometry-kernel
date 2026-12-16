@@ -366,7 +366,24 @@ def mesh_quality(
     partition: Sequence[str],
     thickness: Sequence[float] | None = None,
 ) -> tuple[MeshRunQuality, ...]:
-    """One :class:`MeshRunQuality` per partition that has elements."""
+    """One :class:`MeshRunQuality` per partition that has elements.
+
+    Parameters
+    ----------
+    nodes : numpy.ndarray
+        Node coordinates, shape ``(n, 3)``.
+    elements : collections.abc.Sequence
+        Node ids per element.
+    partition : collections.abc.Sequence
+        Partition name per element.
+    thickness : collections.abc.Sequence, optional
+        Thickness per element in metres (default 1).
+
+    Returns
+    -------
+    tuple of MeshRunQuality
+        One entry per partition.
+    """
     thick = np.ones(len(elements), float) if thickness is None else np.asarray(thickness, float)
     table, jmax = _measure(nodes, elements, thick)
     return quality_rollup(partition, table, jmax)
@@ -394,7 +411,18 @@ class MeshCheck:
 
 
 def mesh_check(mesh) -> MeshCheck:
-    """Read :class:`MeshCheck` from a shell mesh, quality table, and health hits."""
+    """Read :class:`MeshCheck` from a shell mesh, quality table, and health hits.
+
+    Parameters
+    ----------
+    mesh : ShellMesh
+        The mesh.
+
+    Returns
+    -------
+    MeshCheck
+        Quality and health summary.
+    """
     from implicit_geometry_kernel.mesh.health import health_counts, run_mesh_health
 
     table = np.asarray(mesh.element_quality)

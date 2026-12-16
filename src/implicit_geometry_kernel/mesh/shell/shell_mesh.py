@@ -47,8 +47,8 @@ def shell_mesh(geo, *, h: float, zs: Sequence[float] | None = None,
     (:func:`~implicit_geometry_kernel.mesh.shell.partition_mesh.partition_mesh`,
     decision 0015). Stations are ``zs`` or :func:`mesh_stations`. Webs and caps
     that start or end along the span sit on persistent mesh lines (decision
-    0018). ``polygon_size`` is the rib and tip polygon spacing (default: the
-    median edge of the station ring). ``sub_partitions`` add band lines for
+    0018). ``polygon_size`` is the rib and tip polygon spacing (default
+    ``h``). ``sub_partitions`` add band lines for
     stepped properties (decision 0016).
 
     ``junction_refine`` refines the skin and web at every web foot, sized by
@@ -71,6 +71,43 @@ def shell_mesh(geo, *, h: float, zs: Sequence[float] | None = None,
 
     Where the partition mesher cannot mesh the blade it raises
     ``implicit_geometry_kernel.mesh.shell.partition_mesh.PartitionMeshError``.
+
+    Parameters
+    ----------
+    geo : BladeGeometry
+        The blade.
+    h : float
+        Target edge length in metres (required).
+    zs : collections.abc.Sequence of float, optional
+        Mesh stations; default :func:`mesh_stations` with ``h``.
+    polygon_size : float, optional
+        Triangle spacing on ribs and the tip closure (default ``h``).
+    sub_partitions : collections.abc.Sequence, optional
+        ``SubPartition`` bands or ``LayerExtent`` windows whose edges get mesh lines.
+    strict : bool, optional
+        Check the hard invariants and raise on a violation (default False).
+    junction_refine : float, optional
+        Edge at each web foot as a fraction of ``h`` at a right-angle joint, in ``(0,
+        1]``; default no refinement.
+    section_curve : str, optional
+        ``"polyline"`` (default) or ``"spline"``.
+    section_rtol : float, optional
+        Leave-one-out tolerance of the spline sections, a fraction of the section's
+        extent (default 1e-3).
+    section_sampling : str, optional
+        ``"raise"`` (default) or ``"flag"`` when that check fails.
+    method : str, optional
+        ``"partition"`` (default) or ``"auto"``, the same mesher.
+
+    Returns
+    -------
+    ShellMesh
+        The mesh, with node hosts and arc positions set.
+
+    Raises
+    ------
+    ValueError
+        If ``method`` is not ``"partition"`` or ``"auto"``.
     """
     from implicit_geometry_kernel.mesh.shell.partition_mesh import partition_mesh
 

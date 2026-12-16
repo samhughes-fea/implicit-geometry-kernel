@@ -121,16 +121,56 @@ class SectionCut:
     tip_closure: Optional[TipClosure] = None
 
     def wall(self, label: str) -> SectionWall:
+        """The wall with a given label.
+
+        Parameters
+        ----------
+        label : str
+            Wall label.
+
+        Returns
+        -------
+        SectionWall
+            The wall.
+
+        Raises
+        ------
+        KeyError
+            If no wall has that label.
+        """
         for w in self.walls:
             if w.label == label:
                 return w
         raise KeyError(f"no wall '{label}'. Walls: {', '.join(w.label for w in self.walls)}")
 
     def walls_of(self, kind: str) -> Tuple[SectionWall, ...]:
+        """The walls of one kind.
+
+        Parameters
+        ----------
+        kind : str
+            Wall kind, such as ``"skin"``, ``"cap"`` or ``"web"``.
+
+        Returns
+        -------
+        tuple of SectionWall
+            The walls of that kind, in cut order.
+        """
         return tuple(w for w in self.walls if w.kind == kind)
 
     def to_blade(self, x, y) -> np.ndarray:
-        """Blade-frame (x, y) of untwisted section coordinates measured from the pitch axis."""
+        """Blade-frame (x, y) of untwisted section coordinates measured from the pitch axis.
+
+        Parameters
+        ----------
+        x, y : array_like
+            Untwisted section coordinates in metres from the pitch axis.
+
+        Returns
+        -------
+        numpy.ndarray
+            Blade-frame points, shape ``(n, 2)``.
+        """
         return _twist_offset(np.column_stack([np.ravel(x), np.ravel(y)]), self.twist, self.offset)
 
     def mid_surface(self) -> "MidSurface":
@@ -146,13 +186,29 @@ class SectionCut:
         points out of the section on the skins and towards the trailing edge on the
         webs. Shell meshers and an external thin-wall consumer build on it;
         ``implicit_geometry_kernel`` has no ``thin_wall`` module.
+
+        Returns
+        -------
+        MidSurface
+            The graph of segments.
         """
         from implicit_geometry_kernel.blade.shell_graph import _mid_surface
 
         return _mid_surface(self)
 
     def place_host_xy(self, pts_B) -> np.ndarray:
-        """Blade-frame polyline of section-frame points on this cut (G9 solids)."""
+        """Blade-frame polyline of section-frame points on this cut (G9 solids).
+
+        Parameters
+        ----------
+        pts_B : array_like
+            Points in the section's B coordinates, shape ``(n, 2)``.
+
+        Returns
+        -------
+        numpy.ndarray
+            Blade-frame points, shape ``(n, 2)``.
+        """
         from implicit_geometry_kernel.frames import blade_to_chord
 
         k = float(self.scale) if float(self.scale) else 1.0
@@ -174,6 +230,16 @@ class SectionCut:
 
         The graph is built once per cut and option, then reused: the graph and
         its runs are frozen, so callers share one instance.
+
+        Parameters
+        ----------
+        include_solids : bool, optional
+            Keep sandwich cores and inserts on ``solids`` (default True).
+
+        Returns
+        -------
+        ShellGraph
+            The shared, frozen graph.
         """
         from implicit_geometry_kernel.blade.shell_graph import shell_graph as _shell_graph
 
@@ -189,13 +255,24 @@ class SectionCut:
         """The exact solid of this cut as regions keyed by shell-graph partition (decisions 0032, 0040).
 
         See :func:`~implicit_geometry_kernel.blade.solid_regions`.
+
+        Returns
+        -------
+        tuple of SolidRegion
+            One region per partition.
         """
         from implicit_geometry_kernel.blade.solid_regions import solid_regions as _solid_regions
 
         return _solid_regions(self)
 
     def key_points(self) -> dict[str, np.ndarray]:
-        """LE, TE, cap-edge vertices and web feet at this station."""
+        """LE, TE, cap-edge vertices and web feet at this station.
+
+        Returns
+        -------
+        dict
+            Point name to ``(x, y)`` in the blade frame.
+        """
         from implicit_geometry_kernel.blade.topology.map import station_key_points
 
         return station_key_points(self)

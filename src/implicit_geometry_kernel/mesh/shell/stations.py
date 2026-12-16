@@ -187,6 +187,24 @@ def mesh_stations(geo, n_span: int | None = None, *, h: float | None = None,
     With ``n_span`` and no size, the stations are that count, plus the same
     anchors. ``refine`` holds ``(z0, z1, dz)`` windows. A key crossing found
     between stations is kept, and that bay is filled again.
+
+    Parameters
+    ----------
+    geo : BladeGeometry
+        The blade.
+    n_span : int, optional
+        Station count when no size is given.
+    h : float, optional
+        Target edge length in metres.
+    h_over_c : float, optional
+        Target edge length as a fraction of the local chord.
+    refine : collections.abc.Sequence of tuple of float, optional
+        ``(z0, z1, dz)`` windows with a finer spacing.
+
+    Returns
+    -------
+    tuple of float
+        Stations in metres, root to tip.
     """
     z0, z1 = float(geo.stations[0].z), float(geo.stations[-1].z)
     if h is not None and float(h) <= 0.0:

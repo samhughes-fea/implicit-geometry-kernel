@@ -13,13 +13,35 @@ from implicit_geometry_kernel.blade.shell_graph import PartitionEdge
 class LoftFieldsMixin:
     """The three-dimensional fields of :class:`LoftGeometry`: outer mould line, cavity and wall mid-surface SDFs."""
     def oml_sdf(self: LoftGeometry, meta: int = 0):
-        """Exact 2-D polygon SDF of ``oml_polyline(z)`` at each point's own ``z``."""
+        """Exact 2-D polygon SDF of ``oml_polyline(z)`` at each point's own ``z``.
+
+        Parameters
+        ----------
+        meta : int, optional
+            Feature id carried by the field's samples (default 0).
+
+        Returns
+        -------
+        LoftedPolygonSDF
+            SDF node over 3-D points.
+        """
         from implicit_geometry_kernel.sdf.nodes.lofted import LoftedPolygonSDF
 
         return LoftedPolygonSDF(lambda z: self.oml_polyline(float(z))[:, :2], meta=meta)
 
     def cavity_sdf(self: LoftGeometry, meta: int = 0):
-        """Inner mould line: ``oml + T``. ``T`` ramps across cap edges (skin, plus cap inside footprints)."""
+        """Inner mould line: ``oml + T``. ``T`` ramps across cap edges (skin, plus cap inside footprints).
+
+        Parameters
+        ----------
+        meta : int, optional
+            Feature id carried by the field's samples (default 0).
+
+        Returns
+        -------
+        implicit_geometry_kernel.sdf.SDFNode
+            SDF node over 3-D points.
+        """
         from implicit_geometry_kernel.blade.topology.fields import StackThickness
         from implicit_geometry_kernel.sdf.nodes.tagged import FieldOffsetNode
 
@@ -30,6 +52,16 @@ class LoftFieldsMixin:
 
         The graph loop is the spec (run interiors and partition vertices on
         ``phi = 0``). Webs are branches, not this contour. Colour is ``wall_meta``.
+
+        Parameters
+        ----------
+        meta : int, optional
+            Feature id carried by the field's samples (default 0).
+
+        Returns
+        -------
+        LoftedPolygonSDF
+            SDF node over 3-D points.
         """
         from implicit_geometry_kernel.contract import InfeasibleSectionGeometry
         from implicit_geometry_kernel.sdf.nodes.lofted import LoftedPolygonSDF
@@ -43,7 +75,18 @@ class LoftFieldsMixin:
         return LoftedPolygonSDF(provider, meta=meta)
 
     def wall_meta(self: LoftGeometry, table=None):
-        """Tagged wall-strip DAG: ``evaluate((x,y,z)).meta`` is the region at that ``z``."""
+        """Tagged wall-strip DAG: ``evaluate((x,y,z)).meta`` is the region at that ``z``.
+
+        Parameters
+        ----------
+        table : FeatureTable, optional
+            Table that receives the region ids; a new one by default.
+
+        Returns
+        -------
+        implicit_geometry_kernel.sdf.SDFNode
+            Tagged field whose samples carry the region id in ``meta``.
+        """
         from implicit_geometry_kernel.blade.topology.fields import CutWallMetaSDF
         from implicit_geometry_kernel.sdf.nodes.base import FeatureTable
 
@@ -62,7 +105,19 @@ class LoftFieldsMixin:
         return _BladeThickness()
 
     def named_edges(self: LoftGeometry, z: float):
-        """Partition edges and ply-drop ``s`` bounds at ``z`` (mesher feature curves)."""
+        """Partition edges and ply-drop ``s`` bounds at ``z`` (mesher feature curves).
+
+        Parameters
+        ----------
+        z : float
+            Span position in metres.
+
+        Returns
+        -------
+        tuple of PartitionEdge
+            Partition edges of the shell graph, then the ``s0``/``s1`` edges of each ply
+            drop active at ``z``.
+        """
 
         z = float(z)
         edges = list(self.section_at(z).shell_graph().partition_edges())
@@ -81,7 +136,19 @@ class LoftFieldsMixin:
         return tuple(edges)
 
     def size_fields(self: LoftGeometry, points) -> dict[str, np.ndarray]:
-        """Distance, thickness and a polyline curvature estimate at 3-D points."""
+        """Distance, thickness and a polyline curvature estimate at 3-D points.
+
+        Parameters
+        ----------
+        points : array_like
+            Points in the blade frame, each in its own ``z`` plane.
+
+        Returns
+        -------
+        dict
+            The :meth:`~implicit_geometry_kernel.blade.BladeGeometry.query` keys plus ``curvature`` (1/m, three-point estimate on the
+            OML polyline).
+        """
         pts = np.asarray(points, float).reshape(-1, 3)
         out = self.query(pts)
         curv = np.zeros(len(pts))
@@ -106,6 +173,16 @@ class LoftFieldsMixin:
 
         Skin gauge is evaluated once per unique ``round(z, 9)`` (same key as the
         section cache). Ply-drop windows are applied with vectorised ramps.
+
+        Parameters
+        ----------
+        z, s : array_like
+            Span positions in metres and chord fractions, broadcast together.
+
+        Returns
+        -------
+        ndarray
+            Thickness in metres, broadcast shape of ``z`` and ``s``.
         """
         z = np.asarray(z, float)
         s = np.asarray(s, float)
@@ -121,11 +198,35 @@ class LoftFieldsMixin:
         return out.reshape(z.shape)
 
     def shell_graph(self: LoftGeometry, z: float, include_solids: bool = True):
-        """Loftable shell graph at ``z``. Sandwich cores sit on ``solids`` by default."""
+        """Loftable shell graph at ``z``. Sandwich cores sit on ``solids`` by default.
+
+        Parameters
+        ----------
+        z : float
+            Span position in metres.
+        include_solids : bool, optional
+            Keep sandwich cores on ``solids`` (default True).
+
+        Returns
+        -------
+        ShellGraph
+            As ``section_at(z).shell_graph()``.
+        """
         return self.section_at(z).shell_graph(include_solids=include_solids)
 
     def key_points(self: LoftGeometry, z: float) -> dict[str, np.ndarray]:
-        """Named points at ``z``: LE, TE, cap edges, web feet."""
+        """Named points at ``z``: LE, TE, cap edges, web feet.
+
+        Parameters
+        ----------
+        z : float
+            Span position in metres.
+
+        Returns
+        -------
+        dict
+            Point name to ``(x, y)`` in the section plane.
+        """
         return self.section_at(z).key_points()
 
     def query(self: LoftGeometry, points) -> dict[str, np.ndarray]:
@@ -133,6 +234,18 @@ class LoftFieldsMixin:
 
         ``interpolate`` runs once per unique ``round(z, 9)``. Thickness is the
         skin+ply field (:meth:`thickness_at`), not :class:`~implicit_geometry_kernel.blade.topology.fields.StackThickness`.
+
+        Parameters
+        ----------
+        points : array_like
+            Points in the blade frame, each in its own ``z`` plane.
+
+        Returns
+        -------
+        dict
+            ``thickness`` (n,), ``member`` and ``kind`` (n,) names of the owning region
+            (empty outside any), ``distance`` (n,) signed OML distance, ``frame`` (n, 3,
+            3) twist rotation.
         """
         from implicit_geometry_kernel.sdf.nodes.base import NO_FEATURE
 
@@ -192,13 +305,34 @@ class LoftFieldsMixin:
         }
 
     def write_oml(self: LoftGeometry, path, n_span: int = 41, n_chord: int = 81) -> str:
-        """Watertight OML as STL or OBJ from a quad grid of span rings."""
+        """Watertight OML as STL or OBJ from a quad grid of span rings.
+
+        Parameters
+        ----------
+        path : str or pathlib.Path
+            Output file; ``.stl`` or ``.obj``.
+        n_span : int, optional
+            Span rings (default 41).
+        n_chord : int, optional
+            Points per ring (default 81).
+
+        Returns
+        -------
+        str
+            The path written.
+        """
         from implicit_geometry_kernel.blade.oml import write_oml as _write_oml
 
         return _write_oml(self, path, n_span=n_span, n_chord=n_chord)
 
     def validate(self: LoftGeometry) -> list[str]:
-        """Named station/member checks: span order, thin walls, members outside the OML."""
+        """Named station/member checks: span order, thin walls, members outside the OML.
+
+        Returns
+        -------
+        list of str
+            One message per failed check; empty when the blade passes.
+        """
         issues = []
         zs = [s.z for s in self.stations]
         if any(b <= a for a, b in zip(zs, zs[1:])):
@@ -243,14 +377,40 @@ class LoftFieldsMixin:
         return issues
 
     def snap_oml(self: LoftGeometry, points, solver=None):
-        """Project points onto the OML in each point's own ``z``-plane."""
+        """Project points onto the OML in each point's own ``z``-plane.
+
+        Parameters
+        ----------
+        points : array_like
+            Points in the blade frame, each in its own ``z`` plane.
+        solver : GeometrySolver, optional
+            Projection solver; default tolerance 1e-8 m, maximum step 0.05 m.
+
+        Returns
+        -------
+        SolveResult
+            Projected points, residual ``|phi|`` and a converged flag per point.
+        """
         from implicit_geometry_kernel.sdf.solve import GeometrySolver
 
         solver = solver or GeometrySolver(tolerance=1e-8, max_step=0.05)
         return solver.project(self.oml_sdf(), np.asarray(points, float), plane=True)
 
     def snap_wall_mid(self: LoftGeometry, points, solver=None):
-        """Project onto the ``shell_graph`` loop field in each point's ``z``-plane."""
+        """Project onto the ``shell_graph`` loop field in each point's ``z``-plane.
+
+        Parameters
+        ----------
+        points : array_like
+            Points in the blade frame, each in its own ``z`` plane.
+        solver : GeometrySolver, optional
+            Projection solver; default tolerance 1e-8 m, maximum step 0.05 m.
+
+        Returns
+        -------
+        SolveResult
+            Projected points, residual ``|phi|`` and a converged flag per point.
+        """
         from implicit_geometry_kernel.sdf.solve import GeometrySolver
 
         solver = solver or GeometrySolver(tolerance=1e-8, max_step=0.05)

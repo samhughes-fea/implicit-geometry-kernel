@@ -106,15 +106,50 @@ class LayerExtent:
         return self.band.has_insets
 
     def t_window(self, z: ArrayLike) -> tuple[np.ndarray, np.ndarray]:
-        """``(t0, t1)`` at span ``z``; see :meth:`SubPartition.t_window`."""
+        """``(t0, t1)`` at span ``z``; see :meth:`SubPartition.t_window`.
+
+        Parameters
+        ----------
+        z : float or array_like
+            Span positions in metres.
+
+        Returns
+        -------
+        tuple of numpy.ndarray
+            ``(t0, t1)``.
+        """
         return self.band.t_window(z)
 
     def contains(self, t: ArrayLike, z: ArrayLike) -> np.ndarray:
-        """True where ``(t, z)`` lies in the extent (edges included)."""
+        """True where ``(t, z)`` lies in the extent (edges included).
+
+        Parameters
+        ----------
+        t, z : array_like
+            Position across the host in ``[0, 1]`` and span in metres, broadcast
+            together.
+
+        Returns
+        -------
+        numpy.ndarray
+            Boolean, broadcast shape.
+        """
         return self.band.contains(t, z)
 
     def thickness_at(self, t: ArrayLike, z: ArrayLike) -> np.ndarray:
-        """Layer thickness in metres at ``(t, z)``."""
+        """Layer thickness in metres at ``(t, z)``.
+
+        Parameters
+        ----------
+        t, z : array_like
+            Position across the host in ``[0, 1]`` and span in metres, broadcast
+            together.
+
+        Returns
+        -------
+        numpy.ndarray
+            Thickness in metres, broadcast shape.
+        """
         return self.band.thickness_at(t, z)
 
 
@@ -124,6 +159,16 @@ def check_layer_extents(extents: Sequence[LayerExtent]) -> list[str]:
     Overlap is allowed (layers stack); the same ``layer`` key overlapping itself
     on one host is not, since a point would carry that layer twice. Extents
     with :class:`Inset` ends are checked once resolved (``blade.resolve_insets``).
+
+    Parameters
+    ----------
+    extents : collections.abc.Sequence of LayerExtent
+        The extents.
+
+    Returns
+    -------
+    list of str
+        One message per problem; empty when consistent.
     """
     out: list[str] = []
     seen: set = set()
@@ -172,6 +217,20 @@ def drop_stations(extents: Sequence[LayerExtent], z_min: float = -np.inf, z_max:
     the stations a beam model needs nodes at so its stiffness steps there. With
     ``keys=True`` each station is a :class:`DropStation` carrying the layer keys
     that start and stop there (the ply book's drop keys).
+
+    Parameters
+    ----------
+    extents : collections.abc.Sequence of LayerExtent
+        The extents.
+    z_min, z_max : float, optional
+        Open span range (default unbounded).
+    keys : bool, optional
+        Return :class:`DropStation` records instead of positions (default False).
+
+    Returns
+    -------
+    tuple
+        Span positions in metres, or :class:`DropStation` records.
     """
     zs = {round(float(z), 9): float(z) for e in extents for z in (e.z_range or ())
           if z_min + 1e-9 < float(z) < z_max - 1e-9}

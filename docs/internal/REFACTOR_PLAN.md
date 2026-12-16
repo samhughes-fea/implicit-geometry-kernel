@@ -258,6 +258,31 @@ Numba cache performance work are separate rows of that review.
 | RR8 | DOI per release (Zenodo, connected by the maintainer), `CITATION.cff` and README carry it | To do |
 | RR9 | Docs archived per release (built HTML attached to each GitHub release) | To do |
 
+#### Solids follow the generalisation rules (decision 0050)
+
+Decision 0050 holds the solid regions, the section-plane solid mesh and the layered
+blade solid (0049) to the rules the shell mesh and the section jet follow. "WIP" is the
+section-plane mesher's work-in-progress branch (`mesh/solid/section.py`) as read on
+16 Dec; it is reviewed against these rows before it merges.
+
+| Id | What | WIP on 16 Dec | State |
+|----|------|---------------|-------|
+| SR1 | Read the field: `section_solid_mesh(jet)` meshes `probe(field, s, plane)`; the normal plane reads the field's runs; span coordinate `s` (0041, 0044) | Takes a cut or a jet; meshes the `z` cut and projects it to the normal plane (`_to_plane`); stores `z` | To do |
+| SR2 | One region set: the mesher reads only `SectionJet.regions()`; the trailing-edge medial split and cap end faces go into `solid_regions()`; per-region mesh areas converge to the region areas (0042, 0040, 0030) | Reads `constructive_polygons(cut)` and shell-graph runs beside the regions; trailing-edge skin regions differ by up to 8 % and some webs by a few percent | To do |
+| SR3 | Through the wall: layer interfaces are mesh lines and surfaces; node records (partition, `s`, station, `a`, `n`); element keys (region, partition, sub-partition, layer, stack position, row) (0036, 0038) | Layer interfaces are mesh lines; nodes carry host, `a`, `n`; elements carry region, kind, layer, stack position, sub-layer. Missing: `s`/station, sub-partition key | In part |
+| SR4 | One arc length: fix BG-107 (0.11 m gap in `arc_intervals` on 3B, 4B, 5B layouts with angled webs) at its source (0037) | Worked around in the mesher; BG-107 to be logged Open | To do |
+| SR5 | Members are records: no branching on label prefixes or family letters (0043) | Branches on `skin_` / `spar_cap_` labels through the constructive polygons | To do |
+| SR6 | Typed 3D frames: E frame with tilt (`e1` projected axis tangent, `e3` wall normal) and the fibre reference from `BladeField.reference_frame`, with frame tags (0035, 0046, CR14) | Stores untagged 2D `tangent` and `normal` | To do |
+| SR7 | Swept solid by topology bays on the shell stations; persistent lines as surfaces; drop stations and sub-partition windows as stations; shared node ids with the shell mesh; layer rows end at a sub-partition step (0039, 0018, 0016, 0028, 0031) | Not started (0049 form 2) | To do |
+| SR8 | No thresholds: snap and merge distances from `Tolerances`; refusals with signed margins; clamp events in provenance (0033 rules 5 and 7, 0047) | Bare literals (1e-12, 1e-9, 1e-3 h, 0.05 gauge snap, `round(d, 15)` keys) | To do |
+| SR9 | Exact decisions: point in region, ray crossings and orientation by the kernel's exact predicates; error order of each construction in R, checked in V (0048) | Own floating point-in-ring and ray tests | To do (after 0048 merges, #348) |
+| SR10 | Derivatives from the field: node velocities per layer thickness and design parameter, span rates of first and second order, checked against central differences (0045, BG-105) | Not started (the maintainer's next step 2) | To do |
+| SR11 | Provenance record and geometry digest on every solid mesh and export; partition names and ply-book layer keys unchanged (0047, 0020) | Names are the partition names; no provenance yet | In part |
+| SR12 | Invariants of 0049 plus closure with the shell mesh at `(s, a)`, on reference blades and new designs; Gmsh solid benchmark (L10) and OpenCascade region volumes (RR7) as independent references (0033 rule 8) | Area within about 1e-4 and nodes within micrometres of the polygons on a NACA 2418 across the catalogue; 5C-*-LE cuts do not build | In part |
+
+Plies stay outside: rows per layer are a mesh parameter, and whole-ply extents come
+from plybook (`whole_ply_extents`, plybook P11).
+
 #### Consumer adapter gaps (to do)
 
 Maintainer rule (12 Nov): a consumer hands all of its geometry to the kernel. Anything

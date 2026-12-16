@@ -17,6 +17,7 @@ from implicit_geometry_kernel.geos import lib as geos_lib
 from implicit_geometry_kernel.geos.geom import LineString, MultiPolygon, Point, Polygon
 from implicit_geometry_kernel.geos.wkb import dumps as _dumps
 from implicit_geometry_kernel.geos.wkb import loads as _loads
+from implicit_geometry_kernel.provenance import emit_event
 from implicit_geometry_kernel.section.boundary.polygon_ops import (
     OFFSET_JOIN_STYLE,
     OFFSET_MITRE_LIMIT,
@@ -300,11 +301,13 @@ def ensure_polygon(geom, *, allow_empty: bool = False) -> Polygon | MultiPolygon
         if allow_empty:
             return Polygon()
         raise ValueError("Empty geometry after constructive Boolean.")
-    try:
-        if not geom.is_valid:
-            geom = OPS.make_valid(geom)
-    except Exception:
-        pass
+    # Only polygonal results carry a validity; a collection is split into its polygonal
+    # parts below, each of which comes back through here.
+    if isinstance(geom, (Polygon, MultiPolygon)) and not geom.is_valid:
+        area_before = float(geom.area)
+        geom = OPS.make_valid(geom)
+        emit_event("repair", "section.boundary.ensure_polygon", "invalid polygon repaired with GEOS make_valid",
+                   area_before=area_before, area_after=float(geom.area))
     if geom is None or geom.is_empty or not _positive_area(geom):
         if allow_empty:
             return Polygon()

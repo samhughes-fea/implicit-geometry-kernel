@@ -34,7 +34,7 @@ from implicit_geometry_kernel.integration.quadtree.quadrature import (
     label_boundary_segments,
     label_fill_polygons,
 )
-from implicit_geometry_kernel.plotting.palette import region_color
+from implicit_geometry_kernel.plotting.palette import region_colour
 from implicit_geometry_kernel.plotting.plot_cell_wall_loops import LOOP_STYLES
 from implicit_geometry_kernel.section.boundary.cores import emit_constructive_polygons
 from implicit_geometry_kernel.section.boundary.labels import (
@@ -588,7 +588,7 @@ def _paint_kind_solid(ax, geo, cut, z, xlim, ylim) -> None:
             lab = str(label)
             if is_residual_label(lab):
                 continue
-            color = region_color(lab)
+            color = region_colour(lab)
             fill_a = _CORE_ALPHA if is_core_label(lab) else _WALL_ALPHA
             zord = 1 if is_core_label(lab) else 2
             parts = getattr(geom, "geoms", None) or (geom,)
@@ -767,7 +767,7 @@ def _paint_property_by_label(ax, cut, z, xlim, ylim, mesh) -> None:
         fills = label_fill_polygons(mesh, lab)
         if not fills:
             continue
-        color = region_color(lab)
+        color = region_colour(lab)
         alpha = _CORE_ALPHA if is_core_label(lab) else 0.75
         zord = 2 if is_core_label(lab) else 3
         ax.add_collection(

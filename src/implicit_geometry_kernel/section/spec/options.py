@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
-import os
 from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import Any
 
+from implicit_geometry_kernel._env import env_source
 from implicit_geometry_kernel.section.spec.results import normalize_output_gates
 
 
@@ -17,18 +17,20 @@ def _env_setting(name: str, raw: str, value: Any) -> None:
 
 
 def _env_int(name: str, default: int) -> int:
-    raw = os.getenv(name)
-    if raw is None:
+    source = env_source(name)
+    if source is None:
         return default
-    _env_setting(name, raw, int(raw))
+    variable, raw = source
+    _env_setting(variable, raw, int(raw))
     return int(raw)
 
 
 def _env_float(name: str, default: float) -> float:
-    raw = os.getenv(name)
-    if raw is None:
+    source = env_source(name)
+    if source is None:
         return default
-    _env_setting(name, raw, float(raw))
+    variable, raw = source
+    _env_setting(variable, raw, float(raw))
     return float(raw)
 
 
@@ -36,10 +38,10 @@ def _env_float(name: str, default: float) -> float:
 class SectionOptions:
     """Outputs, props backend, quadtree settings and sample counts.
 
-    ``SECTION_GEOMETRY_PROPS_BACKEND``, ``SECTION_GEOMETRY_QT_DEPTH``,
-    ``SECTION_GEOMETRY_QT_MAX_CELLS`` and ``SECTION_GEOMETRY_QT_BAND_SCALE``
+    ``IGK_PROPS_BACKEND``, ``IGK_QT_DEPTH``,
+    ``IGK_QT_MAX_CELLS`` and ``IGK_QT_BAND_SCALE``
     are the defaults when the corresponding field is left unset. Profiling
-    still reads ``SECTION_GEOMETRY_PROFILE``; that variable does not change
+    still reads ``IGK_PROFILE``; that variable does not change
     results. Every variable that is set is recorded in the result's provenance
     (``environment``), and one that sets an option here also emits a ``setting``
     event (decision 0047).
@@ -64,11 +66,11 @@ class SectionOptions:
         object.__setattr__(self, "retain_mesh", bool(self.retain_mesh))
         object.__setattr__(self, "merge_cap_and_skin", bool(self.merge_cap_and_skin))
         if self.qt_depth is None:
-            object.__setattr__(self, "qt_depth", _env_int("SECTION_GEOMETRY_QT_DEPTH", 7))
+            object.__setattr__(self, "qt_depth", _env_int("QT_DEPTH", 7))
         if self.qt_max_cells is None:
-            object.__setattr__(self, "qt_max_cells", _env_int("SECTION_GEOMETRY_QT_MAX_CELLS", 150000))
+            object.__setattr__(self, "qt_max_cells", _env_int("QT_MAX_CELLS", 150000))
         if self.qt_band_scale is None:
-            object.__setattr__(self, "qt_band_scale", _env_float("SECTION_GEOMETRY_QT_BAND_SCALE", 1.5))
+            object.__setattr__(self, "qt_band_scale", _env_float("QT_BAND_SCALE", 1.5))
 
     @classmethod
     def from_kwargs(

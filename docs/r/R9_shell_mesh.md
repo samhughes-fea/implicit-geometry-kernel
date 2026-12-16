@@ -602,6 +602,46 @@ mid-line there, and moves every other bond edge across a bay as far as the
 junction's mid-side node in that bay: the bond is a few skin thicknesses wide,
 and the trailing edge's sagitta across a bay can be wider.
 
+### 3.19 Geometric error of the mesh, a posteriori
+
+A flat element stands in for a piece of curved mid-surface. With the element's mean
+edge vectors $\mathbf{d}_1 = \tfrac{1}{2}\big((\mathbf{x}_1 - \mathbf{x}_0) + (\mathbf{x}_2 - \mathbf{x}_3)\big)$
+and $\mathbf{d}_2 = \tfrac{1}{2}\big((\mathbf{x}_3 - \mathbf{x}_0) + (\mathbf{x}_2 - \mathbf{x}_1)\big)$
+and the surface's curvature tensor $\mathbf{b}$ at its centroid (`element_curvature`,
+decision 0029), the normal curvature along $\mathbf{d}_k$ is
+$\mathbf{d}_k^{\mathsf T}\mathbf{b}\,\mathbf{d}_k / |\mathbf{d}_k|^2$. A chord of length
+$\ell$ across an arc of curvature $\kappa$ stands off it by the sagitta
+$\rho(1 - \cos\tfrac{\theta}{2}) = \ell^2|\kappa|/8 + O(\ell^4\kappa^3)$, and the
+centroid of a quadrilateral on a surface of second fundamental form
+$\mathbf{b}$ stands off by the sum of the two directions' sagittas:
+
+\begin{equation*}
+\delta_e \approx \frac{|\mathbf{d}_1^{\mathsf T}\mathbf{b}\,\mathbf{d}_1| + |\mathbf{d}_2^{\mathsf T}\mathbf{b}\,\mathbf{d}_2|}{8},
+\qquad
+\delta_e^{\triangle} \approx \max_k \frac{|\mathbf{e}_k^{\mathsf T}\mathbf{b}\,\mathbf{e}_k|}{8},
+\tag{R9.23}
+\end{equation*}
+
+the second for a triangle with edges $\mathbf{e}_k$. Ribs and the tip closure are
+planar ($\mathbf{b} = 0$). *Approximation:* (R9.23) is leading order in $\ell|\kappa|$
+and takes $\mathbf{b}$ at one point; on a cylinder of radius 0.495 m it is within
+2 % (median) and 9 % (worst) of the exact standoff. On a tapered, twisted NACA
+blade the measured distance of (R9.24) is 0.39 to 6.7 times the estimate (median
+1.05) where the curvature changes across an element, so the estimate is a sizing
+guide, not a bound. The measured distance is exact against the blade field: each
+element centroid $\mathbf{c}_e$ is located on the field by (R11.18)–(R11.19),
+
+\begin{equation*}
+\delta_e = |n(\mathbf{c}_e)|,
+\qquad
+\mathbf{c}_e = \mathbf{X}_r(t, z) + n\,\mathbf{N},
+\tag{R9.24}
+\end{equation*}
+
+to the inverse map's tolerance, and the field is within its own
+`report.max_gap` of the builder the nodes lie on, so the field is built with a
+fidelity below the distances measured.
+
 ## 4. Algorithm
 
 `shell_mesh(geo, h=h)` with the partition mesher:
@@ -648,6 +688,7 @@ and the trailing edge's sagitta across a bay can be wider.
 | (R9.16) | `mesh.shell.partition_mesh.junction_edge`, `_foot_phi`, `_cone_cap`, `_end_cap`, `_StationLoop.refine_at` |
 | (R9.19) | `mesh.morph_mesh`, `mesh.node_jacobian`; `blade.parameters.available_parameters`, `parameter_value`, `with_parameter`, `blade_family`; `BladeGeometry.inputs`, `with_inputs` |
 | (R9.22) | `mesh.node_position_jacobian`, `NodePositionJacobian`, `node_position_covariance`, `NodePositionCovariance` |
+| (R9.23), (R9.24) | `mesh.shell.fields.geometric_error` (estimate from `element_curvature`; measured with `field=`, `BladeField.locate`) |
 | (R9.20) | `mesh.shell.sizing.curvature_metric`, `CurvatureMetric`, `metric_quality` |
 | (R9.21) | `mesh.quality.linear_jacobian_quality`, `curved_jacobian_quality`; `element_quality` columns `scaled_jacobian`, `condition`; `mesh.shell.check_shell_mesh`, `check_quadratic_shell_mesh`, `quadratic_shell_mesh(strict=True)` |
 | (R9.17) | `mesh.shell.partition_mesh._band_t`, `_breakpoints`; `structure.SubPartition.t_window`; `blade.foot_bands.foot_sub_partitions` |
@@ -687,6 +728,9 @@ and the trailing edge's sagitta across a bay can be wider.
    station curves to the polyline's sagitta, not to round-off. Rib and tip cells
    are filled on the moved nodes, so their unstructured fill may differ from the
    polyline mesh's.
+9. **Geometric error.** (R9.23) is a leading-order estimate, not a bound (Section
+   3.19); (R9.24) measures at the element centroid only, and a curved element is
+   measured through its corner facets.
 
 ## 7. Verification
 

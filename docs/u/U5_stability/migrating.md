@@ -186,6 +186,25 @@ raises a `ValueError`. Code that read `doc["outer_shape_bem"]` reads
 example 08's `load_windio` with its twist mirrored (BG-071); build it with
 `BladeGeometry.from_windio` instead.
 
+## 0.9.14 to 0.9.15: renamed public names, old names gone in 0.9.16
+
+The renames of the public API review (plan AF3). Each old name still works in
+0.9.15 with a `DeprecationWarning` and leaves the public API in 0.9.16.
+
+| Old | Use instead |
+|---|---|
+| `frames.naca_to_zero_twist_pitch_axis_station_frame`, `frames.zero_twist_pitch_axis_station_frame_to_naca` | `frames.naca_to_S`, `frames.S_to_naca` |
+| `frames.rotate_zero_twist_pitch_axis_station_frame_to_twisted_pitch_axis_blade_frame` (and `..._swapped_order`), `frames.rotate_twisted_pitch_axis_blade_frame_to_zero_twist_pitch_axis_station_frame` | `frames.rotate_S_to_B` (`rotate_S_to_B_swapped_order`), `frames.rotate_B_to_S` |
+| `frames.naca_to_twisted_pitch_axis_blade_frame`, `frames.twisted_pitch_axis_blade_frame_to_naca` | `frames.chord_to_blade`, `frames.blade_to_chord` |
+| `frames.ZERO_TWIST_PITCH_AXIS_STATION_FRAME`, `ZERO_TWIST_CENTROID_AXIS_STATION_FRAME`, `TWISTED_PITCH_AXIS_BLADE_FRAME` | `frames.FRAME_ID_BY_LETTER[frames.FRAME_S]`, `[frames.FRAME_SPRIME]`, `[frames.FRAME_B]` |
+| `frames.rR_from_zL_scalars` | `frames.r_over_R_from_z_over_L` |
+| `integration.QuadTreeSpec` | `integration.QuadtreeSpec` |
+| `mesh.probe` | `mesh.probe_mesh` (`blade.probe` is the blade field's probe) |
+| `blade.KINDS` | `blade.CURVATURE_KINDS` |
+| `blade.FOOT_KINDS` | `blade.FOOT_BAND_KINDS` |
+| environment variables `SECTION_GEOMETRY_PROFILE`, `_PROPS_BACKEND`, `_QT_DEPTH`, `_QT_MAX_CELLS`, `_QT_BAND_SCALE`, `_REDISTANCE` | `IGK_PROFILE`, `IGK_PROPS_BACKEND`, `IGK_QT_DEPTH`, `IGK_QT_MAX_CELLS`, `IGK_QT_BAND_SCALE`, `IGK_REDISTANCE` |
+| `blade.windio_layer_extents(structure, geo, z_of_s, ...)` | `blade.layer_extents_from_windio(document, geo, arc_convention=..., outer_first=...)` |
+
 ## 0.9.12 to 0.9.13: builder section paths, gone in 0.9.14
 
 In 0.9.14 the two names below are gone (an `ImportError` or `AttributeError`, plan

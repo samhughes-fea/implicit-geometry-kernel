@@ -2,7 +2,7 @@
 
 Two jobs:
 
-1. **One palette.** :func:`region_color` keys structural region labels
+1. **One palette.** :func:`region_colour` keys structural region labels
    (``shear_web_0`` is the same teal everywhere). :data:`RETRO_PANELS` and
    :func:`panel_colour` are the role colours for loft and shell figures: a
    strip or rib-cell name hashes to one entry, so every geometry plot can
@@ -117,7 +117,7 @@ def panel_colour(role: str) -> str:
     return RETRO_PANELS[hashed % len(RETRO_PANELS)]
 
 
-def region_color(label: str) -> str:
+def region_colour(label: str) -> str:
     """Resolve a region label to its palette colour.
 
     Exact match first, then the indexed-family stem, so ``shear_web_3`` lands on
@@ -323,7 +323,7 @@ __all__ = [
     "distance_field_scales",
     "draw_distance_field",
     "panel_colour",
-    "region_color",
+    "region_colour",
     "strip_axes_chrome",
     "tighten_to_section",
 ]

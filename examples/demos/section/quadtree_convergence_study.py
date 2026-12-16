@@ -32,7 +32,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 # Enable phi-eval profiling before engine imports.
-os.environ.setdefault("SECTION_GEOMETRY_PROFILE", "1")
+os.environ.setdefault("IGK_PROFILE", "1")
 
 _erp = Path(__file__).resolve().parent / "_ensure_repo_path.py"
 _spec = importlib.util.spec_from_file_location("_ensure_repo_path", _erp)

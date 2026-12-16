@@ -25,4 +25,4 @@ Optional extras (not geometry layers; geometry must not import them):
 | [plotting](plotting/README.md) (`[plots]`) | [visualisation](../../docs/u/U7_packages/section.md) | matplotlib |
 | [mesh/](mesh/README.md) | shell, health, quality, tables, export, fill; `[mesh]` = Gmsh only | station/CSG mesh stays `integration` quadtree |
 | [blade/cad.py](blade/cad.py) (`[cad]`) | STEP writer | lazy cadquery |
-| `profiling.py` | timers | `SECTION_GEOMETRY_PROFILE=1`; not on root `__all__` |
+| `profiling.py` | timers | `IGK_PROFILE=1`; not on root `__all__` |

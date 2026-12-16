@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
-import os
 from typing import Literal
 
 import numpy as np
 
+from implicit_geometry_kernel._env import env_setting, env_source
 from implicit_geometry_kernel.integration.spec import QuadtreeSpec
 
 PropsBackend = Literal["grid", "quadtree", "hybrid", "green"]
@@ -24,14 +24,15 @@ def _rotation_invariant_min_extent(verts: np.ndarray) -> float:
 
 
 def props_backend_from_env(default: PropsBackend = "hybrid") -> PropsBackend:
-    """The property backend named by ``SECTION_GEOMETRY_PROPS_BACKEND`` (aliases accepted), else ``default``.
+    """The property backend named by ``IGK_PROPS_BACKEND`` (aliases accepted), else ``default``.
 
     A set variable emits a ``setting`` event, and a value that names no backend a
     ``fallback`` event, into the result's provenance (decision 0047).
     """
     from implicit_geometry_kernel.provenance import emit_event
 
-    env = os.getenv("SECTION_GEOMETRY_PROPS_BACKEND")
+    source = env_source("PROPS_BACKEND")
+    variable, env = source if source is not None else ("IGK_PROPS_BACKEND", None)
     raw = (default if env is None else env).strip().lower()
     out: PropsBackend | None = None
     if raw in {"grid", "uniform", "uniform_grid"}:
@@ -45,12 +46,12 @@ def props_backend_from_env(default: PropsBackend = "hybrid") -> PropsBackend:
     if env is not None:
         if out is None:
             emit_event("fallback", "section.properties.backend",
-                       f"SECTION_GEOMETRY_PROPS_BACKEND={env!r} names no backend; using {default!r}",
-                       variable="SECTION_GEOMETRY_PROPS_BACKEND", value=env, used=default)
+                       f"{variable}={env!r} names no backend; using {default!r}",
+                       variable=variable, value=env, used=default)
         else:
             emit_event("setting", "section.properties.backend",
-                       f"SECTION_GEOMETRY_PROPS_BACKEND={env!r} chose the {out!r} backend",
-                       variable="SECTION_GEOMETRY_PROPS_BACKEND", value=env, used=out)
+                       f"{variable}={env!r} chose the {out!r} backend",
+                       variable=variable, value=env, used=out)
     return default if out is None else out
 
 
@@ -68,11 +69,11 @@ def quadtree_spec_for_airfoil(
 ) -> QuadtreeSpec:
     """Default ``QuadtreeSpec`` sized to an airfoil bounding box."""
     verts = np.asarray(getattr(airfoil_sdf, "vertices", airfoil_sdf), dtype=float)
-    depth = int(max_depth if max_depth is not None else os.getenv("SECTION_GEOMETRY_QT_DEPTH", "7"))
+    depth = int(max_depth if max_depth is not None else env_setting("QT_DEPTH", "7"))
     mcs = float(min_cell_size if min_cell_size is not None else 0.0015 * float(chord))
     band = float(refine_band if refine_band is not None else 0.012 * float(chord))
-    mc = int(max_cells if max_cells is not None else os.getenv("SECTION_GEOMETRY_QT_MAX_CELLS", "150000"))
-    band_scale = float(os.getenv("SECTION_GEOMETRY_QT_BAND_SCALE", "1.5"))
+    mc = int(max_cells if max_cells is not None else env_setting("QT_MAX_CELLS", "150000"))
+    band_scale = float(env_setting("QT_BAND_SCALE", "1.5"))
     if root_cell_size is None:
         minor = _rotation_invariant_min_extent(verts)
         root_cell_size = max(minor * (1.0 + 2.0 * padding), 4.0 * mcs)

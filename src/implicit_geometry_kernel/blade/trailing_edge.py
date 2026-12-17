@@ -83,10 +83,6 @@ ROUND_ARC_RATIO = 1.05
 #: diameter high, a flatback's face a few tenths of its thickness
 CYLINDER_FACE_SHARE = 0.5
 
-#: the trailing-edge shapes of decision 0030, amendment 1, and ``"point"``, which only
-#: measures taken at ``t_ply = 0`` report
-SHAPES = ("cylindrical", "blunt", "truncated", "point")
-
 
 @dataclass(frozen=True)
 class TrailingEdgeMeasures:

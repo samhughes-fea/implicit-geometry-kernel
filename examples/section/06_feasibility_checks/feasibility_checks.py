@@ -237,7 +237,7 @@ def check_pads():
         lo, hi, hu, hl, info = pad(x_c, h)
         xs, d = band_depth(x_c - 0.04, x_c + 0.04)
         a = allowed(d)
-        inside = (xs >= lo - 1e-15) & (xs <= hi + 1e-15)
+        inside = (xs >= lo) & (xs <= hi)
         assert abs((lo + hi) / 2 - x_c) < 1e-12
         assert np.all(hu + hl <= a[inside] + 1e-12)
         out[x_c] = (lo, hi, hu, hl, info, xs, a)

@@ -107,20 +107,18 @@ def _symmetric_extent_about_center(
     if max_half <= 0.0:
         return float(center_x), float(center_x)
 
-    # The largest symmetric interval whose samples are all feasible reaches up to the
-    # nearest infeasible sample: its half-width is that sample's distance from the
-    # centre (closed form; it was found by bisection before RB7).
-    blocked = np.abs(xs_q[~feasible] - float(center_x))
-    best_half = float(min(max_half, blocked.min())) if blocked.size else float(max_half)
-
-    x_lo_eff = float(center_x) - best_half
-    x_hi_eff = float(center_x) + best_half
-    # Clamp numerically into authored band.
-    x_lo_eff = max(x_lo_eff, float(x_lo))
-    x_hi_eff = min(x_hi_eff, float(x_hi))
-    # Re-assert symmetry if floating clip broke it (prefer equal half about center).
-    half = min(float(center_x) - x_lo_eff, x_hi_eff - float(center_x))
-    return float(center_x) - half, float(center_x) + half
+    # The symmetric intervals whose samples are all feasible reach up to, but not onto,
+    # the nearest infeasible sample: the pad is the largest one in floating point, the
+    # largest half-width whose closed interval leaves every infeasible sample outside
+    # (closed form; it was found by bisection before RB7).
+    c = float(center_x)
+    bad = xs_q[~feasible]
+    half = float(min(max_half, np.abs(bad - c).min())) if bad.size else float(max_half)
+    # Clamp into the authored band, keeping the pad symmetric about the centre.
+    half = min(half, c - max(c - half, float(x_lo)), min(c + half, float(x_hi)) - c)
+    while half > 0.0 and np.any((bad >= c - half) & (bad <= c + half)):
+        half = float(np.nextafter(half, 0.0))
+    return c - half, c + half
 
 
 def cap_feasibility_clamp(*args: Any, **kwargs: Any) -> tuple[float, float, float, float, dict]:

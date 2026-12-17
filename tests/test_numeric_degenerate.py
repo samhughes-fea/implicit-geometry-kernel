@@ -42,7 +42,7 @@ def test_zero_blend_radius_is_the_sharp_operation():
     assert smooth_intersect(a, b, k=0.0)(None, None).tolist() == np.maximum(a, b).tolist()
 
 
-def test_symmetric_cap_pad_reaches_exactly_to_the_nearest_infeasible_sample():
+def test_symmetric_cap_pad_stops_just_short_of_the_nearest_infeasible_sample():
     from implicit_geometry_kernel.section.assembly.cap_feasibility import _symmetric_extent_about_center
 
     xs = np.linspace(0.0, 1.0, 11)
@@ -50,4 +50,6 @@ def test_symmetric_cap_pad_reaches_exactly_to_the_nearest_infeasible_sample():
     allowed[7] = 0.0  # infeasible at x = 0.7, distance 0.2 from the centre 0.5
     lo, hi = _symmetric_extent_about_center(xs_q=xs, allowed=allowed, caps_sum_q=0.5,
                                             x_lo=0.0, x_hi=1.0, center_x=0.5)
-    assert (lo, hi) == (0.5 - (xs[7] - 0.5), 0.5 + (xs[7] - 0.5))
+    # up to, never onto, the infeasible sample: the largest such half-width in floats
+    assert hi < xs[7] and xs[7] - hi < 4 * np.spacing(xs[7])
+    assert abs((lo + hi) / 2 - 0.5) <= np.spacing(0.5)

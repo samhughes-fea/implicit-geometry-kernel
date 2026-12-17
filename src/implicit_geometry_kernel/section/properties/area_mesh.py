@@ -105,6 +105,50 @@ def _component_supports(
             )
     return supports
 
+def check_refine_band(exprs: dict[str, Any], spec: QuadtreeSpec) -> float | None:
+    """Check that the quadtree's refine test is sound for these fields (decision 0048, RB4).
+
+    A cell is left unrefined when no probe changes sign and every probe has
+    ``|phi| >= refine_band_scale * diag``. Every point of the cell is within one
+    diagonal of a probe, so that is safe while each field's Lipschitz constant is at
+    most ``refine_band_scale``. Returns the largest constant; raises if one is too
+    large; an unknown constant (an undeclared callable leaf) is reported as an event.
+
+    Parameters
+    ----------
+    exprs : dict
+        Label to SDF expression.
+    spec : QuadtreeSpec
+        The quadtree settings.
+
+    Returns
+    -------
+    float or None
+        The largest Lipschitz constant, or None if any is unknown.
+    """
+    from implicit_geometry_kernel.provenance import emit_event
+    from implicit_geometry_kernel.sdf.distance import distance_record
+
+    worst = 0.0
+    unknown = []
+    for label, expr in exprs.items():
+        lip = distance_record(expr).lipschitz
+        if lip is None:
+            unknown.append(label)
+            continue
+        worst = max(worst, float(lip))
+        if lip > float(spec.refine_band_scale):
+            raise ValueError(
+                f"{label}: Lipschitz constant {lip:.4g} exceeds refine_band_scale "
+                f"{spec.refine_band_scale:.4g}, so the quadtree could skip a boundary"
+            )
+    if unknown:
+        emit_event("unverified", "section.properties.quadtree",
+                   "refine test not checked: field with no declared Lipschitz constant", labels=unknown)
+        return None
+    return worst
+
+
 def build_shared_section_quadtree(
     section: Any,
     spec: QuadtreeSpec,
@@ -114,6 +158,7 @@ def build_shared_section_quadtree(
 
     evaluator = _section_evaluator(section, twist_rad)
     labels = _section_label_keys(section)
+    check_refine_band(evaluator.exprs_for(labels), spec)
     samplers = evaluator.make_samplers(labels)
     supports = _component_supports(samplers, spec, exprs=evaluator.exprs_for(labels))
     multi_sampler = evaluator.make_multi_sampler(labels)

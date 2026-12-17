@@ -6,6 +6,7 @@ from typing import Any
 
 import numpy as np
 
+from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES as _TOL
 from implicit_geometry_kernel._numeric import segment_param
 
 from implicit_geometry_kernel.blade.loft.loft_protocol import LoftGeometry
@@ -203,7 +204,7 @@ class LoftCutMixin:
             the surfaces on the common ``x/c`` grid.
         """
         zs = np.array([s.z for s in self.stations])
-        if z < zs[0] - 1e-12 * max(1.0, abs(zs[0])) or z > zs[-1] + 1e-12 * max(1.0, abs(zs[-1])):
+        if z < zs[0] - _TOL.coincident * max(1.0, abs(zs[0])) or z > zs[-1] + _TOL.coincident * max(1.0, abs(zs[-1])):
             raise ValueError(f"z = {z} lies outside the stations ({zs[0]} to {zs[-1]})")
         k = int(np.clip(np.searchsorted(zs, z, side="right") - 1, 0, len(zs) - 2))
         a, b = self.stations[k], self.stations[k + 1]
@@ -270,8 +271,8 @@ class LoftCutMixin:
         if len(zs) == 0:
             empty = np.zeros(0, float)
             return empty, empty, empty, np.zeros((0, 2)), np.zeros(0), np.zeros((0, 0)), np.zeros((0, 0))
-        lo = station_z[0] - 1e-12 * max(1.0, abs(station_z[0]))
-        hi = station_z[-1] + 1e-12 * max(1.0, abs(station_z[-1]))
+        lo = station_z[0] - _TOL.coincident * max(1.0, abs(station_z[0]))
+        hi = station_z[-1] + _TOL.coincident * max(1.0, abs(station_z[-1]))
         if np.any(zs < lo) or np.any(zs > hi):
             raise ValueError(f"z lies outside the stations ({station_z[0]} to {station_z[-1]})")
         bay = np.clip(np.searchsorted(station_z, zs, side="right") - 1, 0, len(station_z) - 2)

@@ -5,7 +5,7 @@
 
 Blades and wings: airfoils, spanwise stations, lofting and cut sections.
 
-59 modules, 18,133 lines, 412 public names. ↑ [Module map](../D11_module_map.md)
+59 modules, 18,147 lines, 412 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.blade`
 
@@ -113,7 +113,7 @@ A cut section in the blade frame: wall midlines, cells and the merged mid-surfac
 
 ## `implicit_geometry_kernel.blade.cut_layers`
 
-Layer extents on a section cut: the layer keys and thicknesses of each wall segment (decision 0028). Module, 275 lines, [source](../../../src/implicit_geometry_kernel/blade/cut_layers.py).
+Layer extents on a section cut: the layer keys and thicknesses of each wall segment (decision 0028). Module, 276 lines, [source](../../../src/implicit_geometry_kernel/blade/cut_layers.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -151,7 +151,7 @@ Feasibility margins of a blade section, signed and in metres (decision 0033, rul
 
 ## `implicit_geometry_kernel.blade.fibre_paths`
 
-Fibre paths on a partition patch: geodesics and fixed-angle curves (plan W7). Module, 208 lines, [source](../../../src/implicit_geometry_kernel/blade/fibre_paths.py).
+Fibre paths on a partition patch: geodesics and fixed-angle curves (plan W7). Module, 210 lines, [source](../../../src/implicit_geometry_kernel/blade/fibre_paths.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -267,7 +267,7 @@ Spanwise blade geometry: the implicit section geometry lofted between stations. 
 
 ## `implicit_geometry_kernel.blade.loft.loft_cut`
 
-Interpolate, OML polyline and section_at for BladeGeometry. Module, 642 lines, [source](../../../src/implicit_geometry_kernel/blade/loft/loft_cut.py).
+Interpolate, OML polyline and section_at for BladeGeometry. Module, 643 lines, [source](../../../src/implicit_geometry_kernel/blade/loft/loft_cut.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -280,7 +280,7 @@ Interpolate, OML polyline and section_at for BladeGeometry. Module, 642 lines, [
 
 ## `implicit_geometry_kernel.blade.loft.loft_fields`
 
-SDF oracles, query and size fields for BladeGeometry. Module, 419 lines, [source](../../../src/implicit_geometry_kernel/blade/loft/loft_fields.py).
+SDF oracles, query and size fields for BladeGeometry. Module, 420 lines, [source](../../../src/implicit_geometry_kernel/blade/loft/loft_fields.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -376,7 +376,7 @@ Placed outer-mould rings, a vertex-normal skin offset, and chord splits. Module,
 
 ## `implicit_geometry_kernel.blade.normal_cut`
 
-Sections cut normal to the curved reference axis (decision 0024, R8.28). Module, 226 lines, [source](../../../src/implicit_geometry_kernel/blade/normal_cut.py).
+Sections cut normal to the curved reference axis (decision 0024, R8.28). Module, 227 lines, [source](../../../src/implicit_geometry_kernel/blade/normal_cut.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -442,7 +442,7 @@ Smooth partition patches x(t, z) with analytic derivatives and curvature (decisi
 
 ## `implicit_geometry_kernel.blade.probe`
 
-A section is a probe of the blade field; it returns a section jet (decision 0041). Module, 878 lines, [source](../../../src/implicit_geometry_kernel/blade/probe.py).
+A section is a probe of the blade field; it returns a section jet (decision 0041). Module, 879 lines, [source](../../../src/implicit_geometry_kernel/blade/probe.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -475,7 +475,7 @@ A section is a probe of the blade field; it returns a section jet (decision 0041
 
 ## `implicit_geometry_kernel.blade.reference_axis`
 
-The blade reference axis: its curve, arc length and frames (decision 0024). Module, 766 lines, [source](../../../src/implicit_geometry_kernel/blade/reference_axis.py).
+The blade reference axis: its curve, arc length and frames (decision 0024). Module, 768 lines, [source](../../../src/implicit_geometry_kernel/blade/reference_axis.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -544,7 +544,7 @@ Loftable shell graph, mid-surface partitions and topology events. Module, 666 li
 
 ## `implicit_geometry_kernel.blade.shell_graph_build`
 
-Build mid-surface runs, rib faces and solid runs for ShellGraph. Module, 522 lines, [source](../../../src/implicit_geometry_kernel/blade/shell_graph_build.py).
+Build mid-surface runs, rib faces and solid runs for ShellGraph. Module, 523 lines, [source](../../../src/implicit_geometry_kernel/blade/shell_graph_build.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -736,7 +736,7 @@ Station shell-topology templates and compatible span zones. Module, 220 lines, [
 
 ## `implicit_geometry_kernel.blade.trailing_edge`
 
-Trailing-edge measures of a section (decision 0030, plan TE1, R6 Section 3.9). Module, 643 lines, [source](../../../src/implicit_geometry_kernel/blade/trailing_edge.py).
+Trailing-edge measures of a section (decision 0030, plan TE1, R6 Section 3.9). Module, 644 lines, [source](../../../src/implicit_geometry_kernel/blade/trailing_edge.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -763,7 +763,7 @@ Cap windows and transverse members from windIO structure. Module, 270 lines, [so
 
 ## `implicit_geometry_kernel.blade.windio_arc`
 
-windIO arc positions placed on the blade's own sections. Module, 628 lines, [source](../../../src/implicit_geometry_kernel/blade/windio_arc.py).
+windIO arc positions placed on the blade's own sections. Module, 629 lines, [source](../../../src/implicit_geometry_kernel/blade/windio_arc.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -809,7 +809,7 @@ windIO layers placed on the blade as layer extents (decision 0028). Module, 246 
 
 ## `implicit_geometry_kernel.blade.windio_nd`
 
-Read windIO `structure` anchors into kernel chord fractions. Module, 290 lines, [source](../../../src/implicit_geometry_kernel/blade/windio_nd.py).
+Read windIO `structure` anchors into kernel chord fractions. Module, 292 lines, [source](../../../src/implicit_geometry_kernel/blade/windio_nd.py).
 
 | Name | Kind | Summary |
 |---|---|---|

@@ -19,6 +19,8 @@ from typing import Any, Callable
 
 import numpy as np
 
+from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES as _TOL
+
 
 def nd_arc_to_chord_frac(s: float) -> float:
     """Map windIO ``nd_arc`` to chord fraction from the leading edge."""
@@ -168,7 +170,7 @@ def _crop_to(grid: np.ndarray, fr: np.ndarray, extent: tuple[float, float] | Non
     """Table points inside the web's span window (placeholders outside it dropped)."""
     if extent is None:
         return grid, fr
-    keep = (grid >= extent[0] - 1e-12) & (grid <= extent[1] + 1e-12)
+    keep = (grid >= extent[0] - _TOL.parameter) & (grid <= extent[1] + _TOL.parameter)
     if int(keep.sum()) < 1:
         return grid, fr
     return grid[keep], fr[keep]
@@ -279,7 +281,7 @@ def web_positions_fn_from_windio_structure(
         kept = []
         for j, frac in enumerate(row):
             window = extents[j]
-            if window is not None and not (window[0] - 1e-12 <= float(z) <= window[1] + 1e-12):
+            if window is not None and not (window[0] - _TOL.coincident <= float(z) <= window[1] + _TOL.coincident):
                 continue
             if not 0.0 < frac < 1.0:
                 continue

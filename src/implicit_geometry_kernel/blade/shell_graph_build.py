@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING, Dict, Tuple
 
 import numpy as np
 
+from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES as _TOL
 from implicit_geometry_kernel.blade.cut import SectionWall
 
 if TYPE_CHECKING:
@@ -150,7 +151,7 @@ def _line_hits_polyline(origin: np.ndarray, direction: np.ndarray, poly: np.ndar
             continue
         rel = a - origin
         t = _cross2(rel, direction) / denom
-        if -1e-12 <= t <= 1.0 + 1e-12:
+        if -_TOL.parameter <= t <= 1.0 + _TOL.parameter:
             hits.append((a + t * seg, seg_index))
     return hits
 

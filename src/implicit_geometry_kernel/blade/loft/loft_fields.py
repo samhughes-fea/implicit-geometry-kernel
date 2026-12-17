@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import numpy as np
 
+from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES as _TOL
 from implicit_geometry_kernel._numeric import segment_param
 
 from implicit_geometry_kernel.blade.loft.loft_protocol import LoftGeometry
@@ -125,7 +126,7 @@ class LoftFieldsMixin:
         edges = list(self.section_at(z).shell_graph().partition_edges())
         chord, _, pitch, offset, (x, upper, lower) = self.interpolate(z)
         for drop in self.ply_drops:
-            if not (float(drop.z0) - 1e-12 <= z <= float(drop.z1) + 1e-12):
+            if not (float(drop.z0) - _TOL.coincident <= z <= float(drop.z1) + _TOL.coincident):
                 continue
             for s_frac, tag in ((drop.s0, "s0"), (drop.s1, "s1")):
                 s_frac = float(np.clip(s_frac, 0.0, 1.0))

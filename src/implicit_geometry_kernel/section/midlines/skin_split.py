@@ -6,6 +6,7 @@ from dataclasses import replace
 
 import numpy as np
 
+from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES as _TOL
 from implicit_geometry_kernel._numeric import segment_param
 from numpy.typing import NDArray
 
@@ -71,13 +72,13 @@ def _open_arc_between(
     s_hi: float,
 ) -> NDArray[np.float64]:
     """Extract open polyline samples for ``s_lo <= s <= s_hi`` along ``pts``."""
-    if s_hi <= s_lo + 1e-15:
+    if s_hi <= s_lo + _TOL.coincident:
         return np.zeros((0, 2), dtype=float)
     n = int(pts.shape[0])
     out: list[NDArray[np.float64]] = []
 
     def _at(s: float) -> NDArray[np.float64]:
-        if s <= float(prefix[0]) + 1e-15:
+        if s <= float(prefix[0]) + _TOL.coincident:
             return pts[0].copy()
         if s >= float(prefix[-1]) - 1e-15:
             return pts[-1].copy()

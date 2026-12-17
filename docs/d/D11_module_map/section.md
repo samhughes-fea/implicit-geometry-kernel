@@ -5,7 +5,7 @@
 
 One structural cross-section built from an aerofoil, a layout and wall gauges.
 
-79 modules, 14,320 lines, 371 public names. ↑ [Module map](../D11_module_map.md)
+79 modules, 14,299 lines, 371 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.section`
 
@@ -40,7 +40,7 @@ per_web_pads spar-cap branch (peeled from build_spar_caps). Module, 309 lines, [
 
 ## `implicit_geometry_kernel.section.assembly.cap_feasibility`
 
-Clamp spar-cap heights / chordwise extent so upper and lower caps never meet. Module, 383 lines, [source](../../../src/implicit_geometry_kernel/section/assembly/cap_feasibility.py).
+Clamp spar-cap heights / chordwise extent so upper and lower caps never meet. Module, 358 lines, [source](../../../src/implicit_geometry_kernel/section/assembly/cap_feasibility.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -177,7 +177,7 @@ Everything decided before a section's members are built. Module, 387 lines, [sou
 
 ## `implicit_geometry_kernel.section.assembly.web_layout`
 
-Web anchor geometry helpers for MultiCellSection. Module, 398 lines, [source](../../../src/implicit_geometry_kernel/section/assembly/web_layout.py).
+Web anchor geometry helpers for MultiCellSection. Module, 399 lines, [source](../../../src/implicit_geometry_kernel/section/assembly/web_layout.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -329,7 +329,7 @@ junction_preparation home for section_geometry. Package, 10 lines, [source](../.
 
 ## `implicit_geometry_kernel.section.junctions.cap_skin_bonds`
 
-Bond every spar cap to the skin arcs it lies on (thin_wall_section TW-001). Module, 319 lines, [source](../../../src/implicit_geometry_kernel/section/junctions/cap_skin_bonds.py).
+Bond every spar cap to the skin arcs it lies on (thin_wall_section TW-001). Module, 320 lines, [source](../../../src/implicit_geometry_kernel/section/junctions/cap_skin_bonds.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -504,7 +504,7 @@ Midline-facing offset-ring helpers (sibling `offset_math`). Module, 17 lines, [s
 
 ## `implicit_geometry_kernel.section.midlines.ring_geometry`
 
-Closed-ring and open-polyline geometry helpers for shell strip topology. Module, 407 lines, [source](../../../src/implicit_geometry_kernel/section/midlines/ring_geometry.py).
+Closed-ring and open-polyline geometry helpers for shell strip topology. Module, 408 lines, [source](../../../src/implicit_geometry_kernel/section/midlines/ring_geometry.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -526,7 +526,7 @@ Closed-ring and open-polyline geometry helpers for shell strip topology. Module,
 
 ## `implicit_geometry_kernel.section.midlines.skin_split`
 
-Split outer skin midlines into hierarchical suction/pressure × LE/bay/TE arcs. Module, 354 lines, [source](../../../src/implicit_geometry_kernel/section/midlines/skin_split.py).
+Split outer skin midlines into hierarchical suction/pressure × LE/bay/TE arcs. Module, 355 lines, [source](../../../src/implicit_geometry_kernel/section/midlines/skin_split.py).
 
 | Name | Kind | Summary |
 |---|---|---|

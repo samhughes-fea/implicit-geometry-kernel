@@ -5,7 +5,7 @@
 
 Area and moment integrals of 2-D regions.
 
-15 modules, 2,665 lines, 66 public names. ↑ [Module map](../D11_module_map.md)
+15 modules, 2,668 lines, 66 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.integration`
 
@@ -64,7 +64,7 @@ Exact area moments of regions bounded by smooth closed curves (Green's theorem).
 
 ## `implicit_geometry_kernel.integration.offset_boundary`
 
-Boundaries of clipped regions as true curves and cut lines, for Green's-theorem moments. Module, 381 lines, [source](../../../src/implicit_geometry_kernel/integration/offset_boundary.py).
+Boundaries of clipped regions as true curves and cut lines, for Green's-theorem moments. Module, 382 lines, [source](../../../src/implicit_geometry_kernel/integration/offset_boundary.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -149,7 +149,7 @@ Shoelace (polygon) formulae for section properties. Module, 269 lines, [source](
 
 ## `implicit_geometry_kernel.integration.spec`
 
-Quadtree area-mesh specification. Module, 59 lines, [source](../../../src/implicit_geometry_kernel/integration/spec.py).
+Quadtree area-mesh specification. Module, 61 lines, [source](../../../src/implicit_geometry_kernel/integration/spec.py).
 
 | Name | Kind | Summary |
 |---|---|---|

@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import numpy as np
 
+from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES as _TOL
 from implicit_geometry_kernel.geos import lib as geos_lib
 from implicit_geometry_kernel.geos.geom import MultiPolygon, Polygon
 from implicit_geometry_kernel.geos.wkb import dumps, loads
@@ -55,10 +56,10 @@ def points_in_ring(xy: np.ndarray, pts: np.ndarray) -> np.ndarray:
     cross = (x2 - x1) * (py - y1) - (y2 - y1) * (px - x1)
     on = (
         (np.abs(cross) <= 1e-12)
-        & (np.minimum(x1, x2) - 1e-12 <= px)
-        & (px <= np.maximum(x1, x2) + 1e-12)
-        & (np.minimum(y1, y2) - 1e-12 <= py)
-        & (py <= np.maximum(y1, y2) + 1e-12)
+        & (np.minimum(x1, x2) - _TOL.coincident <= px)
+        & (px <= np.maximum(x1, x2) + _TOL.coincident)
+        & (np.minimum(y1, y2) - _TOL.coincident <= py)
+        & (py <= np.maximum(y1, y2) + _TOL.coincident)
     )
     hits = ((y1 > py) != (y2 > py)) & (px < np.divide((x2 - x1) * (py - y1), y2 - y1, out=np.zeros(np.broadcast_shapes(px.shape, y1.shape)), where=y2 != y1) + x1)
     return on.any(axis=1) | (hits.sum(axis=1) % 2 == 1)
@@ -106,7 +107,7 @@ def _hex_seeds(xy: np.ndarray, h: float) -> np.ndarray:
     xx, yy = np.meshgrid(xs, ys)
     xx[1::2] += 0.5 * hx
     pts = np.column_stack([xx.ravel(), yy.ravel()])
-    pts = pts[(pts[:, 0] <= x1 + 1e-12) & (pts[:, 1] <= y1 + 1e-12)]
+    pts = pts[(pts[:, 0] <= x1 + _TOL.coincident) & (pts[:, 1] <= y1 + _TOL.coincident)]
     if len(pts) == 0:
         return np.zeros((0, 2), float)
     return pts[points_in_ring(xy, pts)]

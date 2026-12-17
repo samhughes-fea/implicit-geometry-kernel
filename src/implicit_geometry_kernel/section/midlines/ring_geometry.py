@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import numpy as np
 
+from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES as _TOL
 from implicit_geometry_kernel._numeric import segment_param
 from numpy.typing import NDArray
 
@@ -100,7 +101,7 @@ def yz_at_s_on_closed_ring(
     for i in range(n):
         lo = float(edge_start[i])
         hi = lo + float(edge_len[i])
-        if lo <= s_mod <= hi + 1e-12 or (i == n - 1 and s_mod >= lo - 1e-12):
+        if lo <= s_mod <= hi + _TOL.coincident or (i == n - 1 and s_mod >= lo - _TOL.coincident):
             el = float(edge_len[i])
             t = 0.0 if el < 1e-30 else float(np.clip((s_mod - lo) / el, 0.0, 1.0))
             j = (i + 1) % n

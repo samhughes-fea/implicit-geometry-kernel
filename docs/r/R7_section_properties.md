@@ -509,6 +509,44 @@ the shares sum to one.
 The result is a covariance of geometric quantities only: carrying it into stiffness
 or mass is the consumer's chain rule, with its own material spread on top.
 
+### 3.15 High-order cut leaves
+
+The cut-leaf polygon (R7.10) limits the area method to $O(h^2)$ (R7.13) while
+the boundary method is fourth order or exact. With `cut_rule="saye"`
+(`section_properties_from_quadtree`) a cut leaf is integrated to high order by
+Saye's dimension reduction {cite:p}`saye2015`. In a leaf $[u_0, u_1]\times[v_0, v_1]$,
+written with the *height* $v$ the axis along which $\phi$ changes more across the
+leaf and the *base* $u$ the other,
+
+\begin{equation*}
+\int_{\text{leaf}\,\cap\,\{\phi<0\}} f
+= \sum_{j}\int_{u_j}^{u_{j+1}} \sum_{\text{pieces } (a,b)} \int_a^b f(u, v)\,\mathrm{d}v\,\mathrm{d}u,
+\tag{R7.23}
+\end{equation*}
+
+where the $u_j$ are $u_0$, $u_1$ and the roots of $\phi$ on the faces $v = v_0$ and
+$v = v_1$, and the pieces are the intervals between consecutive roots of
+$\phi(u, \cdot)$ on $[v_0, v_1]$ whose midpoint has $\phi < 0$. Each inner integral
+takes $q$ Gauss–Legendre points on its piece, exact for the moment integrands
+$1, x, y, x^2, y^2, xy$ when $q \ge 2$; each outer integral takes $q$ points on
+$[u_j, u_{j+1}]$. Between consecutive $u_j$ the piece ends are smooth functions of
+$u$ wherever the boundary is a graph over the base, and splitting at the face roots
+removes the kinks where the boundary leaves through a face, so the error per leaf
+is $O(h^{2q+1})$ and the total $O(h^{2q})$, against $O(h^2)$ for (R7.10). On a
+circle of radius 0.25 the area error at $h = 0.01$ is $7\times10^{-9}$ for $q = 2$,
+$2\times10^{-12}$ for $q = 3$ and round-off for $q = 4$.
+
+Roots come from values of $\phi$ alone. Each line is sampled at $2q + 2$ points. An
+interval whose end values change sign is closed by bisection to the floating-point
+grid. An interval without a change of sign holds no root when
+$|\phi(a)| + |\phi(b)| > L\,(b - a)$, with $L$ the field's Lipschitz constant
+(`sdf.distance_record`, 1 for a signed distance); otherwise it is halved and tested
+again down to the coincident tolerance, below which a touching zero is a double
+root and splits nothing. A leaf is classed by its centre too: inside when
+$\phi_c < -L\,d/2$ and outside when $\phi_c > L\,d/2$ for diagonal $d$, and cut
+otherwise, so a boundary that passes between two corners of one sign, which (R7.11)
+misses, is integrated. The decisions are therefore exact for the stated $L$.
+
 ## 4. Algorithm
 
 Properties of one section (`compute_section_properties`, backend `"hybrid"`):
@@ -577,6 +615,13 @@ Backend `"green"` replaces steps 2 and 3:
    carries the $O(h^2)$ cut-end shift of Limit 7: on the 2D-F section at 161 points
    it is 3 % off central differences in the web's own area.
 
+9. **High-order cut leaves** (R7.23) need the boundary to be a graph over the
+   base in each cut leaf; a leaf that holds a point where the boundary is parallel
+   to the height axis in both directions (a corner of a polygonal field, a cusp)
+   keeps the rule's exact decisions but loses order there. Three roots inside one
+   sample interval of a line ($h/(2q+1)$) are read as one; with an exact $L$ two
+   are never missed. A wrong (too small) $L$ can miss a pair.
+
 ## 7. Verification
 
 Every result of this document is checked in [V1, Section
@@ -599,7 +644,7 @@ Right: the shoelace on an inscribed $N$-gon, against (R7.8). Drawn by
 ## 8. References
 
 Moments and the parallel-axis relations are as in {cite:t}`megson2017` and
-{cite:t}`pilkey2002`. Cut cells follow marching squares {cite:p}`lorensen1987`.
+{cite:t}`pilkey2002`. Cut cells follow marching squares {cite:p}`lorensen1987`; high-order cut leaves follow {cite:t}`saye2015`.
 The fields are those of [R4](R4_sdf_csg.md) and the polygons those of
 [R6](R6_midsurfaces_cells.md). Full bibliography entries are in
 [R0](R0_notation.md#bibliography).

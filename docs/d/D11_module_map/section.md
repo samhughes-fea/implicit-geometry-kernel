@@ -5,7 +5,7 @@
 
 One structural cross-section built from an aerofoil, a layout and wall gauges.
 
-79 modules, 14,316 lines, 371 public names. ↑ [Module map](../D11_module_map.md)
+79 modules, 14,331 lines, 371 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.section`
 
@@ -546,7 +546,7 @@ Home for gated `properties_map`. Package, 1 lines, [source](../../../src/implici
 
 ## `implicit_geometry_kernel.section.properties.area_mesh`
 
-Thin adapter: section SDF components → shared 2-D quadtree area mesh. Module, 221 lines, [source](../../../src/implicit_geometry_kernel/section/properties/area_mesh.py).
+Thin adapter: section SDF components → shared 2-D quadtree area mesh. Module, 234 lines, [source](../../../src/implicit_geometry_kernel/section/properties/area_mesh.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -558,7 +558,7 @@ Thin adapter: section SDF components → shared 2-D quadtree area mesh. Module, 
 
 ## `implicit_geometry_kernel.section.properties.backend`
 
-Property backend configuration for section_geometry. Module, 111 lines, [source](../../../src/implicit_geometry_kernel/section/properties/backend.py).
+Property backend configuration for section_geometry. Module, 113 lines, [source](../../../src/implicit_geometry_kernel/section/properties/backend.py).
 
 | Name | Kind | Summary |
 |---|---|---|

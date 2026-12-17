@@ -1818,7 +1818,7 @@
   "members": {
    "from_points": ""
   },
-  "signature": "(x_min: 'float', x_max: 'float', y_min: 'float', y_max: 'float', max_depth: 'int' = 6, min_cell_size: 'float' = 0.005, refine_band: 'float' = 0.03, refine_band_scale: 'float' = 1.5, refine_probes: 'str' = 'minimal', max_cells: 'int' = 20000, square_cells: 'bool' = True, root_cell_size: 'float | None' = None, thin_band: 'bool' = False) -> None",
+  "signature": "(x_min: 'float', x_max: 'float', y_min: 'float', y_max: 'float', max_depth: 'int' = 6, min_cell_size: 'float' = 0.005, refine_band: 'float' = 0.03, refine_band_scale: 'float' = 1.5, refine_probes: 'str' = 'minimal', max_cells: 'int' = 20000, square_cells: 'bool' = True, root_cell_size: 'float | None' = None, thin_band: 'bool' = False, cut_rule: 'str' = 'linear', cut_order: 'int' = 3) -> None",
   "tier": "internal"
  },
  "implicit_geometry_kernel.integration.QuadtreeSpec": {
@@ -1826,7 +1826,7 @@
   "members": {
    "from_points": ""
   },
-  "signature": "(x_min: 'float', x_max: 'float', y_min: 'float', y_max: 'float', max_depth: 'int' = 6, min_cell_size: 'float' = 0.005, refine_band: 'float' = 0.03, refine_band_scale: 'float' = 1.5, refine_probes: 'str' = 'minimal', max_cells: 'int' = 20000, square_cells: 'bool' = True, root_cell_size: 'float | None' = None, thin_band: 'bool' = False) -> None",
+  "signature": "(x_min: 'float', x_max: 'float', y_min: 'float', y_max: 'float', max_depth: 'int' = 6, min_cell_size: 'float' = 0.005, refine_band: 'float' = 0.03, refine_band_scale: 'float' = 1.5, refine_probes: 'str' = 'minimal', max_cells: 'int' = 20000, square_cells: 'bool' = True, root_cell_size: 'float | None' = None, thin_band: 'bool' = False, cut_rule: 'str' = 'linear', cut_order: 'int' = 3) -> None",
   "tier": "stable"
  },
  "implicit_geometry_kernel.integration.SecondMomentTensor": {
@@ -1909,12 +1909,12 @@
  },
  "implicit_geometry_kernel.integration.section_properties_all_labels": {
   "kind": "function",
-  "signature": "(mesh: 'QuadTreeMesh', phi_by_label: 'dict[str, np.ndarray]', labels: 'list[str]', *, samplers: 'dict[str, Callable[[np.ndarray], np.ndarray]] | None' = None) -> 'dict[str, dict[str, float]]'",
+  "signature": "(mesh: 'QuadTreeMesh', phi_by_label: 'dict[str, np.ndarray]', labels: 'list[str]', *, samplers: 'dict[str, Callable[[np.ndarray], np.ndarray]] | None' = None, cut_rule: 'str' = 'linear', order: 'int' = 3, lipschitz: 'dict[str, float] | None' = None) -> 'dict[str, dict[str, float]]'",
   "tier": "provisional"
  },
  "implicit_geometry_kernel.integration.section_properties_from_quadtree": {
   "kind": "function",
-  "signature": "(mesh: 'QuadTreeMesh', phi_by_label: 'dict[str, np.ndarray]', label: 'str', *, sampler: 'Callable[[np.ndarray], np.ndarray] | None' = None) -> 'dict[str, float]'",
+  "signature": "(mesh: 'QuadTreeMesh', phi_by_label: 'dict[str, np.ndarray]', label: 'str', *, sampler: 'Callable[[np.ndarray], np.ndarray] | None' = None, cut_rule: 'str' = 'linear', order: 'int' = 3, lipschitz: 'float' = 1.0) -> 'dict[str, float]'",
   "tier": "provisional"
  },
  "implicit_geometry_kernel.integration.smooth_contour": {

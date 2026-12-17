@@ -207,7 +207,20 @@ def section_properties_via_quadtree(
         supports=supports,
         multi_sampler=multi_sampler,
     )
-    props = section_properties_all_labels(mesh, phi_by_label, labels, samplers=samplers)
+    lipschitz = None
+    if spec.cut_rule == "saye":
+        from implicit_geometry_kernel.sdf.distance import distance_record
+
+        exprs = evaluator.exprs_for(labels)
+        lipschitz = {}
+        for label, expr in exprs.items():
+            lip = distance_record(expr).lipschitz
+            if lip is None:
+                raise ValueError(f"{label}: cut_rule='saye' needs a declared Lipschitz constant "
+                                 "(sdf.declare_distance) to find every root")
+            lipschitz[str(label)] = float(lip)
+    props = section_properties_all_labels(mesh, phi_by_label, labels, samplers=samplers,
+                                          cut_rule=spec.cut_rule, order=spec.cut_order, lipschitz=lipschitz)
     qt_stats = summarize_quadtree(mesh)
     return props, mesh, qt_stats
 

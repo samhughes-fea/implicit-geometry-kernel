@@ -92,6 +92,9 @@ def _accumulate_moments_vectorized(
     *,
     sampler: Callable[[np.ndarray], np.ndarray] | None = None,
     max_subdiv: int = 2,
+    cut_rule: str = "linear",
+    order: int = 3,
+    lipschitz: float = 1.0,
 ) -> None:
     """Classify leaves in batch and accumulate interior/boundary/hollow contributions.
 
@@ -113,6 +116,33 @@ def _accumulate_moments_vectorized(
     interior = np.all(corners <= 0.0, axis=1) & (center <= 0.0)
     hollow = np.all(corners > 0.0, axis=1) & (center <= 0.0)
     boundary = ~(exterior | interior | hollow)
+
+    if cut_rule == "saye":
+        from implicit_geometry_kernel.integration.quadtree.saye import cut_leaf_moments
+
+        if sampler is None:
+            raise ValueError("cut_rule='saye' needs the label's sampler (phi at points)")
+        # classify by the Lipschitz bound at the centre, not by corner signs: a boundary
+        # can pass between two corners of one sign (R7.15)
+        cx = 0.5 * (bounds[:, 0] + bounds[:, 1])
+        cy = 0.5 * (bounds[:, 2] + bounds[:, 3])
+        half = 0.5 * np.hypot(bounds[:, 1] - bounds[:, 0], bounds[:, 3] - bounds[:, 2])
+        phi_c = np.asarray(sampler(np.c_[cx, cy]), dtype=float)
+        surely_in = phi_c < -lipschitz * half
+        surely_out = phi_c > lipschitz * half
+        if np.any(surely_in):
+            b = bounds[np.flatnonzero(surely_in)]
+            acc_arr = np.sum(_rectangle_moments_batch(b[:, 0], b[:, 1], b[:, 2], b[:, 3]), axis=0)
+            for i in range(6):
+                acc[i] += float(acc_arr[i])
+        cut = np.flatnonzero(~(surely_in | surely_out))
+        if cut.size:
+            acc_c = cut_leaf_moments(bounds[cut], sampler, order=order, lipschitz=lipschitz)
+            for j in range(6):
+                acc[j] += float(acc_c[j])
+        return
+    if cut_rule != "linear":
+        raise ValueError(f"cut_rule must be 'linear' or 'saye'; got {cut_rule!r}")
 
     if np.any(interior):
         idx = np.flatnonzero(interior)
@@ -294,13 +324,44 @@ def section_properties_from_quadtree(
     label: str,
     *,
     sampler: Callable[[np.ndarray], np.ndarray] | None = None,
+    cut_rule: str = "linear",
+    order: int = 3,
+    lipschitz: float = 1.0,
 ) -> dict[str, float]:
-    """Integrate section properties for one component over shared quadtree leaves."""
+    """Integrate section properties for one component over shared quadtree leaves.
+
+    Parameters
+    ----------
+    mesh : QuadTreeMesh
+        The shared quadtree.
+    phi_by_label : dict
+        Leaf samples of ``phi`` per label.
+    label : str
+        The component.
+    sampler : collections.abc.Callable, optional
+        ``phi`` at ``(m, 2)`` points; needed by ``cut_rule="saye"`` and for hollow leaves.
+    cut_rule : str
+        ``"linear"`` (default): a cut leaf's inside is the polygon through its edge
+        crossings, ``O(h^2)`` (R7.10, R7.13). ``"saye"``: Gauss quadrature on the
+        pieces of ``order`` lines between the roots of ``phi``, ``O(h^{2 order})``
+        where the boundary is smooth (R7.15).
+    order : int
+        Gauss points per direction for ``"saye"``.
+    lipschitz : float
+        Lipschitz constant of ``phi`` for ``"saye"``'s root search (1 for a signed
+        distance; ``sdf.distance_record(node).lipschitz`` for a field tree).
+
+    Returns
+    -------
+    dict
+        ``area``, ``cx``, ``cy``, ``Ixx``, ``Iyy``, ``Ixy``, ``r_gyr_x``, ``r_gyr_y``.
+    """
     key = str(getattr(label, "value", label))
     phi_leaf = np.asarray(phi_by_label[key], dtype=float)
     bounds = leaf_bounds(mesh)
     acc = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
-    _accumulate_moments_vectorized(acc, bounds, phi_leaf, sampler=sampler)
+    _accumulate_moments_vectorized(acc, bounds, phi_leaf, sampler=sampler, cut_rule=cut_rule, order=order,
+                                   lipschitz=lipschitz)
     return _raw_to_section_properties(acc)
 
 
@@ -310,15 +371,21 @@ def section_properties_all_labels(
     labels: list[str],
     *,
     samplers: dict[str, Callable[[np.ndarray], np.ndarray]] | None = None,
+    cut_rule: str = "linear",
+    order: int = 3,
+    lipschitz: dict[str, float] | None = None,
 ) -> dict[str, dict[str, float]]:
-    """Compute properties for every label on the shared mesh."""
+    """Compute properties for every label on the shared mesh.
+
+    ``cut_rule``, ``order`` and the per-label ``lipschitz`` constants (default 1) are
+    those of :func:`section_properties_from_quadtree`.
+    """
     samplers = samplers or {}
-    return {
-        label: section_properties_from_quadtree(
-            mesh,
-            phi_by_label,
-            label,
-            sampler=samplers.get(str(getattr(label, "value", label))),
-        )
-        for label in labels
-    }
+    lips = lipschitz or {}
+    out = {}
+    for label in labels:
+        key = str(getattr(label, "value", label))
+        out[label] = section_properties_from_quadtree(
+            mesh, phi_by_label, label, sampler=samplers.get(key), cut_rule=cut_rule, order=order,
+            lipschitz=float(lips.get(key, 1.0)))
+    return out

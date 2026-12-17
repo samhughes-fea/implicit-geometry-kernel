@@ -15,6 +15,11 @@ class QuadtreeSpec:
 
     ``thin_band``: if True, ``refine_band`` is a tube radius added to
     ``scale * diag`` rather than a cavity cap that stops coarse refine.
+
+    ``cut_rule``: ``"linear"`` (default) integrates a cut leaf as the polygon through
+    its edge crossings, ``O(h^2)`` (R7.10); ``"saye"`` integrates it with ``cut_order``
+    Gauss points per direction between the roots of each field, ``O(h^{2 cut_order})``
+    (R7.23).
     """
 
     x_min: float
@@ -30,6 +35,8 @@ class QuadtreeSpec:
     square_cells: bool = True
     root_cell_size: float | None = None
     thin_band: bool = False
+    cut_rule: str = "linear"
+    cut_order: int = 3
 
     @classmethod
     def from_points(

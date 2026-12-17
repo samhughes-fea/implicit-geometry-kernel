@@ -5,7 +5,7 @@
 
 Area and moment integrals of 2-D regions.
 
-15 modules, 2,670 lines, 66 public names. ↑ [Module map](../D11_module_map.md)
+16 modules, 2,946 lines, 67 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.integration`
 
@@ -98,7 +98,7 @@ Exact area moments of rectangles, polygons and cut leaf cells. Module, 253 lines
 
 ## `implicit_geometry_kernel.integration.quadtree.quadrature`
 
-Section property quadrature on adaptive quadtree leaf cells. Module, 324 lines, [source](../../../src/implicit_geometry_kernel/integration/quadtree/quadrature.py).
+Section property quadrature on adaptive quadtree leaf cells. Module, 391 lines, [source](../../../src/implicit_geometry_kernel/integration/quadtree/quadrature.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -106,6 +106,14 @@ Section property quadrature on adaptive quadtree leaf cells. Module, 324 lines, 
 | `label_boundary_segments` | function | φ=0 marching-squares segments `(m, 2, 2)` for `label` (unstitched). |
 | `section_properties_from_quadtree` | function | Integrate section properties for one component over shared quadtree leaves. |
 | `section_properties_all_labels` | function | Compute properties for every label on the shared mesh. |
+
+## `implicit_geometry_kernel.integration.quadtree.saye`
+
+High-order quadrature on cut quadtree leaves (decision 0048, plan RB12; R7.15). Module, 202 lines, [source](../../../src/implicit_geometry_kernel/integration/quadtree/saye.py).
+
+| Name | Kind | Summary |
+|---|---|---|
+| `cut_leaf_moments` | function | `[A, Sx, Sy, Sxx, Syy, Sxy]` of `phi <= 0` inside each leaf, summed (R7.15). |
 
 ## `implicit_geometry_kernel.integration.quadtree.soa`
 
@@ -149,7 +157,7 @@ Shoelace (polygon) formulae for section properties. Module, 269 lines, [source](
 
 ## `implicit_geometry_kernel.integration.spec`
 
-Quadtree area-mesh specification. Module, 61 lines, [source](../../../src/implicit_geometry_kernel/integration/spec.py).
+Quadtree area-mesh specification. Module, 68 lines, [source](../../../src/implicit_geometry_kernel/integration/spec.py).
 
 | Name | Kind | Summary |
 |---|---|---|

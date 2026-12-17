@@ -3,7 +3,8 @@
 import numpy as np
 
 from implicit_geometry_kernel import Airfoil, BladeGeometry, Station
-from implicit_geometry_kernel.extract import classify_trailing_edge, extract_zero_loops, feature_curve
+from implicit_geometry_kernel.extract import extract_zero_loops, feature_curve
+from implicit_geometry_kernel.extract.curves import classify_trailing_edge
 from implicit_geometry_kernel.sdf import GeometrySolver
 from implicit_geometry_kernel.sdf.nodes import Circle
 

@@ -1,10 +1,10 @@
-# 24 · The layered solid of a span chunk
+# 25 · The layered solid of a span chunk
 
 `mesh.layered_solid_mesh(geo, shell)` builds the blade's wall as solid elements on
 the shell mesh of the same blade (decisions
 [0049](../../../docs/decisions/0049-kernel-ships-the-solid-mesh.md) and
 [0050](../../../docs/decisions/0050-solids-follow-the-generalisation-rules.md)). It
-meshes the section at every station of the shell mesh ([example 23](../23_section_solid_mesh/)),
+meshes the section at every station of the shell mesh ([example 24](../24_section_solid_mesh/)),
 with the section's columns on the shell's nodes, and joins neighbouring stations node
 for node: a `Q8` sweeps into a `Hex20`, a `T6` into a `Wedge15`. Stations are joined by
 node names (column and depth index), never by coordinates.
@@ -24,7 +24,7 @@ solid.shell_closure(shell)                    # distance from each shell node to
 ```
 
 ```bash
-python examples/blade/24_layered_solid_mesh/layered_solid_mesh.py
+python examples/blade/25_layered_solid_mesh/layered_solid_mesh.py
 ```
 
 About 70 seconds.

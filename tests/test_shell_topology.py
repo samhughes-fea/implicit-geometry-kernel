@@ -21,13 +21,15 @@ from implicit_geometry_kernel.blade.topology import (
     place_station_keys,
     rib_cell_polygons_from_samples,
     sample_region_polylines,
+    te_opening,
+    te_ridge_point,
+)
+from implicit_geometry_kernel.blade.topology.map_walk import (
     hold_te_blunt,
     te_blunt_flags_for_cuts,
     te_blunt_eps,
     te_blunt_of_cut,
     te_is_blunt,
-    te_opening,
-    te_ridge_point,
 )
 from implicit_geometry_kernel.blade.topology.graph import _cluster_web_members, _regularise_anchors
 from implicit_geometry_kernel.blade.topology.map_walk import (

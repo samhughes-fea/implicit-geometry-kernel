@@ -14,7 +14,7 @@ import pytest
 from implicit_geometry_kernel import Airfoil, BladeGeometry, Station
 from implicit_geometry_kernel.blade.topology.fields import StackThickness
 from implicit_geometry_kernel.contract import ShellMidlineStrip
-from implicit_geometry_kernel.extract import classify_trailing_edge
+from implicit_geometry_kernel.extract.curves import classify_trailing_edge
 from implicit_geometry_kernel.sdf import LoftedPolygonSDF
 
 ROOT = Path(__file__).resolve().parents[1]

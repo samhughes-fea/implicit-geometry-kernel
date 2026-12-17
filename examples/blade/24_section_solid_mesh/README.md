@@ -1,4 +1,4 @@
-# 23 · The solid mesh of a section
+# 24 · The solid mesh of a section
 
 `mesh.section_solid_mesh(cut_or_jet)` meshes the material of one section (decision
 [0049](../../../docs/decisions/0049-kernel-ships-the-solid-mesh.md)). The loop is
@@ -21,7 +21,7 @@ mesh.node_a, mesh.node_n                       # each node's place round and thr
 ```
 
 ```bash
-python examples/blade/23_section_solid_mesh/section_solid_mesh.py
+python examples/blade/24_section_solid_mesh/section_solid_mesh.py
 ```
 
 About 20 seconds. The section is a 2D-F-LC layout on a twisted, tapered NACA 2418

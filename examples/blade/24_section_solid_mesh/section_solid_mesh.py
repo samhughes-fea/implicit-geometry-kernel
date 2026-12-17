@@ -16,7 +16,7 @@ checks the mesh against the section's own regions (``blade.solid_regions``):
 4. halving the element size converges the section properties;
 5. each wall element's frame E is orthonormal, and its layer key is the region's.
 
-    python examples/blade/23_section_solid_mesh/section_solid_mesh.py
+    python examples/blade/24_section_solid_mesh/section_solid_mesh.py
 """
 
 import sys

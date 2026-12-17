@@ -21,7 +21,7 @@ Checks, on both:
 A third call shows the refusal: a chunk where a spar cap changes with the web is not
 joined yet, and the mesher says so, naming the two stations.
 
-    python examples/blade/24_layered_solid_mesh/layered_solid_mesh.py
+    python examples/blade/25_layered_solid_mesh/layered_solid_mesh.py
 """
 
 import sys

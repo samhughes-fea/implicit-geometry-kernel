@@ -14,6 +14,8 @@ import time
 
 import numpy as np
 
+from implicit_geometry_kernel._numeric import segment_param
+
 from implicit_geometry_kernel.profiling import profiling_enabled, record_sdf_polygon
 from implicit_geometry_kernel.sdf.kernels.polygon_numba import sdf_polygon_numba
 
@@ -140,7 +142,7 @@ def sdf_segment(x, y, ax, ay, bx, by):
     x, y = _as_arrays(x, y)
     abx, aby = bx - ax, by - ay
     apx, apy = x - ax, y - ay
-    t = _clamp((apx * abx + apy * aby) / (abx**2 + aby**2 + 1e-30), 0.0, 1.0)
+    t = segment_param(apx * abx + apy * aby, abx**2 + aby**2)
     return _length(apx - t * abx, apy - t * aby)
 
 

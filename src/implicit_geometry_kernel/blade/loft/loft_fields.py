@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import numpy as np
 
+from implicit_geometry_kernel._numeric import segment_param
+
 from implicit_geometry_kernel.blade.loft.loft_protocol import LoftGeometry
 
 from implicit_geometry_kernel.blade.cut import _twist_offset
@@ -286,7 +288,7 @@ class LoftFieldsMixin:
         chord_p = chord[inv]
         twist_p = twist[inv]
         pitch_p = pitch[inv]
-        s = np.clip((pts[:, 0] + pitch_p * chord_p) / np.maximum(chord_p, 1e-15), 0.0, 1.0)
+        s = segment_param(pts[:, 0] + pitch_p * chord_p, chord_p)
         T = self.thickness_at(pts[:, 2], s)
         rad = np.radians(twist_p)
         c, si = np.cos(rad), np.sin(rad)

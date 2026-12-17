@@ -5,6 +5,8 @@ from __future__ import annotations
 from typing import Any
 
 import numpy as np
+
+from implicit_geometry_kernel._numeric import unit_rows
 from numpy.typing import ArrayLike
 
 from implicit_geometry_kernel.sdf.solve import GeometrySolver
@@ -126,7 +128,7 @@ def classify_trailing_edge(ring_xy: Any, blunt_tol: float = 1e-4) -> str:
         return "sharp"
     into = hull - np.roll(hull, 1, axis=0)
     out = np.roll(hull, -1, axis=0) - hull
-    cos = -(into * out).sum(1) / np.maximum(np.linalg.norm(into, axis=1) * np.linalg.norm(out, axis=1), 1e-300)
+    cos = -(unit_rows(into, what="hull edge") * unit_rows(out, what="hull edge")).sum(1)
     angle = np.degrees(np.arccos(np.clip(cos, -1.0, 1.0)))
     i = int(np.argmin(angle))
     for j in ((i - 1) % n, (i + 1) % n):

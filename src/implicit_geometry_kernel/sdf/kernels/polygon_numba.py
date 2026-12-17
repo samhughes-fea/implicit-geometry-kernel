@@ -36,8 +36,8 @@ def _sdf_polygon_numba_core(
             aby = eby - eay
             apx = px - eax
             apy = py - eay
-            denom = abx * abx + aby * aby + 1e-30
-            t = (apx * abx + apy * aby) / denom
+            denom = abx * abx + aby * aby
+            t = (apx * abx + apy * aby) / denom if denom > 0.0 else 0.0
             if t < 0.0:
                 t = 0.0
             elif t > 1.0:
@@ -85,8 +85,8 @@ def _sdf_polyline_unsigned_numba_core(
             aby = eby - eay
             apx = px - eax
             apy = py - eay
-            denom = abx * abx + aby * aby + 1e-30
-            t = (apx * abx + apy * aby) / denom
+            denom = abx * abx + aby * aby
+            t = (apx * abx + apy * aby) / denom if denom > 0.0 else 0.0
             if t < 0.0:
                 t = 0.0
             elif t > 1.0:

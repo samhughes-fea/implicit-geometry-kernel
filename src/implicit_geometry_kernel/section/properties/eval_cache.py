@@ -14,12 +14,12 @@ from implicit_geometry_kernel.sdf.nodes import compile_expr
 def _eikonal_redistance_2d(phi, dx, dy, *, n_iter=12, dt=0.15):
     """Few iterations of first-order reinitialization to bring |∇φ| → 1."""
     f = np.asarray(phi, dtype=np.float64, copy=True)
-    s0 = np.sign(np.clip(f, a_min=-1e-15, a_max=1e-15))
+    s0 = np.sign(f)
     s0 = np.where(s0 == 0.0, 1.0, s0)
     for _ in range(int(n_iter)):
         gy = np.gradient(f, float(dy), axis=0)
         gx = np.gradient(f, float(dx), axis=1)
-        gmag = np.sqrt(gx * gx + gy * gy) + 1e-20
+        gmag = np.sqrt(gx * gx + gy * gy)
         f = f - float(dt) * s0 * (gmag - 1.0)
     return f
 

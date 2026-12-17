@@ -5,6 +5,8 @@ from __future__ import annotations
 from dataclasses import replace
 
 import numpy as np
+
+from implicit_geometry_kernel._numeric import segment_param
 from numpy.typing import NDArray
 
 from implicit_geometry_kernel.contract.shell_midline_strip import ShellMidlineStrip
@@ -175,10 +177,10 @@ def insert_cap_web_interior_junctions(
             a0 = pts[:-1]
             a1 = pts[1:]
             ab = a1 - a0
-            l2 = np.sum(ab * ab, axis=1) + 1e-30
+            l2 = np.sum(ab * ab, axis=1)
             feet = np.asarray(web_feet, dtype=float).reshape(-1, 2)
             for q in feet:
-                t_raw = np.sum((q[None, :] - a0) * ab, axis=1) / l2
+                t_raw = segment_param(np.sum((q[None, :] - a0) * ab, axis=1), l2, clamp=False)
                 for i in range(n - 1):
                     seg_len = float(seg_lens[i])
                     if seg_len < min_seg:

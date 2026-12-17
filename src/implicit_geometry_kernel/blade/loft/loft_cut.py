@@ -6,6 +6,8 @@ from typing import Any
 
 import numpy as np
 
+from implicit_geometry_kernel._numeric import segment_param
+
 from implicit_geometry_kernel.blade.loft.loft_protocol import LoftGeometry
 
 from implicit_geometry_kernel.blade.cut import CellPolygon, SectionCut, SectionWall, _twist_offset
@@ -273,8 +275,7 @@ class LoftCutMixin:
         if np.any(zs < lo) or np.any(zs > hi):
             raise ValueError(f"z lies outside the stations ({station_z[0]} to {station_z[-1]})")
         bay = np.clip(np.searchsorted(station_z, zs, side="right") - 1, 0, len(station_z) - 2)
-        span = np.maximum(station_z[bay + 1] - station_z[bay], 1e-30)
-        weight = np.clip((zs - station_z[bay]) / span, 0.0, 1.0)
+        weight = segment_param(zs - station_z[bay], station_z[bay + 1] - station_z[bay])
         samples = getattr(self, "_section_samples", None)
         if samples is not None:
             x = np.asarray(samples[0].x, float)

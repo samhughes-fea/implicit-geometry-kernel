@@ -60,7 +60,7 @@ def points_in_ring(xy: np.ndarray, pts: np.ndarray) -> np.ndarray:
         & (np.minimum(y1, y2) - 1e-12 <= py)
         & (py <= np.maximum(y1, y2) + 1e-12)
     )
-    hits = ((y1 > py) != (y2 > py)) & (px < (x2 - x1) * (py - y1) / (y2 - y1 + 1e-30) + x1)
+    hits = ((y1 > py) != (y2 > py)) & (px < np.divide((x2 - x1) * (py - y1), y2 - y1, out=np.zeros(np.broadcast_shapes(px.shape, y1.shape)), where=y2 != y1) + x1)
     return on.any(axis=1) | (hits.sum(axis=1) % 2 == 1)
 
 

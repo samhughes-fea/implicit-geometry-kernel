@@ -22,7 +22,7 @@ class SolveResult:
 
 def _cap(step: np.ndarray, max_step: float) -> np.ndarray:
     n = np.linalg.norm(step, axis=1, keepdims=True)
-    scale = np.minimum(1.0, max_step / np.maximum(n, 1e-30))
+    scale = np.minimum(1.0, np.divide(max_step, n, out=np.full_like(n, np.inf), where=n > 0.0))
     return step * scale
 
 

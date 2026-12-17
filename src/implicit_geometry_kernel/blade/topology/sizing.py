@@ -6,6 +6,8 @@ from __future__ import annotations
 
 import numpy as np
 
+from implicit_geometry_kernel._numeric import unit_rows
+
 H_MAX_OVER_C = 0.04
 EPS_OVER_C = 0.0015
 H_MIN_OVER_T = 0.125
@@ -46,7 +48,7 @@ def polyline_kappa(pts: np.ndarray) -> np.ndarray:
         return kap
     dxy = np.diff(xy, axis=0)
     seg = np.linalg.norm(dxy, axis=1)
-    tang = dxy / np.maximum(seg[:, None], 1e-15)
+    tang = unit_rows(dxy, what="polyline segment")
     cross = tang[:-1, 0] * tang[1:, 1] - tang[:-1, 1] * tang[1:, 0]
     dot = np.clip(np.sum(tang[:-1] * tang[1:], axis=1), -1.0, 1.0)
     dtheta = np.arctan2(cross, dot)
@@ -81,9 +83,8 @@ def window_kappa(pts: np.ndarray, window: float) -> np.ndarray:
     half = 0.5 * float(window)
     lo = np.clip(s - half, mid[0], mid[-1])
     hi = np.clip(s + half, mid[0], mid[-1])
-    span = np.maximum(hi - lo, 1e-15)
     turn = np.abs(np.interp(hi, mid, theta) - np.interp(lo, mid, theta))
-    return np.where(hi - lo > 1e-12, turn / span, 0.0)
+    return np.divide(turn, hi - lo, out=np.zeros_like(turn), where=hi - lo > 1e-12)
 
 
 #: How fast the local edge may grow along a run, per metre of arc (graded sizing).
@@ -148,7 +149,9 @@ def resample_open_h(pts: np.ndarray, chord: float, t: float) -> np.ndarray:
         out[-1] = pts[-1]
         return out
     h = size_field_h(polyline_kappa(pts), chord, t)
-    inv = 1.0 / np.maximum(h, 1e-15)
+    if np.any(h <= 0.0):
+        raise ValueError("the size field has a non-positive target length")
+    inv = 1.0 / h
     weight = np.concatenate([[0.0], np.cumsum(0.5 * (inv[:-1] + inv[1:]) * seg)])
     n = max(2, int(np.ceil(float(weight[-1]) - 1e-12)) + 1)
     u = np.linspace(0.0, float(weight[-1]), n)

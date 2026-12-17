@@ -187,7 +187,10 @@ def _pitch_table(z_of_s: np.ndarray, outer: Mapping[str, Any]) -> Table:
     s_c, chord = _curve(outer["chord"])
     s_p, pitch_m = _curve(outer["section_offset_y"])
     s = np.unique(np.concatenate([s_c, s_p]))
-    frac = np.interp(s, s_p, pitch_m) / np.maximum(np.interp(s, s_c, chord), 1e-12)
+    c = np.interp(s, s_c, chord)
+    if np.any(c <= 0.0):
+        raise ValueError("windIO chord must be positive where the pitch axis is placed")
+    frac = np.interp(s, s_p, pitch_m) / c
     _note_pitch_clip(frac, s)
     frac = np.clip(frac, PITCH_AXIS_CLIP, 1.0 - PITCH_AXIS_CLIP)
     return _unique_z(np.interp(s, z_of_s[:, 0], z_of_s[:, 1]), frac)

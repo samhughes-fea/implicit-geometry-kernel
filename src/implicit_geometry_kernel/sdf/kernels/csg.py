@@ -92,7 +92,9 @@ def smooth_union(f_a, f_b, k=0.1):
     def _op(x, y):
         a = _eval(f_a, x, y)
         b = _eval(f_b, x, y)
-        h = np.clip(0.5 + 0.5 * (b - a) / (k + 1e-30), 0.0, 1.0)
+        if k <= 0.0:
+            return np.minimum(a, b)
+        h = np.clip(0.5 + 0.5 * (b - a) / k, 0.0, 1.0)
         return a * h + b * (1.0 - h) - k * h * (1.0 - h)
     return _op
 
@@ -115,7 +117,9 @@ def smooth_intersect(f_a, f_b, k=0.1):
     def _op(x, y):
         a = _eval(f_a, x, y)
         b = _eval(f_b, x, y)
-        h = np.clip(0.5 - 0.5 * (b - a) / (k + 1e-30), 0.0, 1.0)
+        if k <= 0.0:
+            return np.maximum(a, b)
+        h = np.clip(0.5 - 0.5 * (b - a) / k, 0.0, 1.0)
         return a * h + b * (1.0 - h) + k * h * (1.0 - h)
     return _op
 

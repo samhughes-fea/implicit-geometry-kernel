@@ -512,7 +512,7 @@ def _segments_pierce(p: np.ndarray, q: np.ndarray, a: np.ndarray, b: np.ndarray,
     h = np.cross(d, e2)
     det = np.einsum("ij,ij->i", e1, h)
     scale = np.linalg.norm(e1, axis=1) * np.linalg.norm(e2, axis=1) * np.linalg.norm(d, axis=1)
-    ok = np.abs(det) > 1e-12 * np.maximum(scale, 1e-300)
+    ok = np.abs(det) > 1e-12 * scale
     inv = np.where(ok, 1.0 / np.where(ok, det, 1.0), 0.0)
     s = p - a
     u = np.einsum("ij,ij->i", s, h) * inv

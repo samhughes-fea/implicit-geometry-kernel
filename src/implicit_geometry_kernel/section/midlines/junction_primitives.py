@@ -11,6 +11,8 @@ axis × ``locus_at_depth`` hits that land on the final cap polyline.
 from __future__ import annotations
 
 import numpy as np
+
+from implicit_geometry_kernel._numeric import segment_param
 from numpy.typing import NDArray
 
 from implicit_geometry_kernel.section.midlines.offset_ring import (
@@ -104,11 +106,11 @@ def solve_interior_cap_web_hits(
     a0 = pts[:-1]
     a1 = pts[1:]
     ab = a1 - a0
-    l2 = np.sum(ab * ab, axis=1) + 1e-30
+    l2 = np.sum(ab * ab, axis=1)
     out: list[tuple[int, int, float, float, NDArray[np.float64]]] = []
     for p_ring in ring_hits:
         q = np.asarray(p_ring, dtype=float).reshape(2)
-        t_raw = np.sum((q[None, :] - a0) * ab, axis=1) / l2
+        t_raw = segment_param(np.sum((q[None, :] - a0) * ab, axis=1), l2, clamp=False)
         best = None
         best_gap = float("inf")
         for i in range(int(pts.shape[0]) - 1):
@@ -137,8 +139,7 @@ def solve_interior_cap_web_hits(
         if w_hit is None:
             w0, w1 = axis[0], axis[-1]
             w_ab = w1 - w0
-            w_l2 = float(np.dot(w_ab, w_ab)) + 1e-30
-            t_w = float(np.clip(np.dot(p_on - w0, w_ab) / w_l2, 0.0, 1.0))
+            t_w = float(segment_param(np.dot(p_on - w0, w_ab), np.dot(w_ab, w_ab)))
             w_hit = (i_cap, 0, float(t_cap), t_w, np.asarray(p_on, dtype=float))
         out.append(w_hit)
 

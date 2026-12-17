@@ -15,6 +15,8 @@ from typing import Any, Mapping, Sequence
 
 import numpy as np
 
+from implicit_geometry_kernel._numeric import segment_param
+
 from implicit_geometry_kernel.blade.loft.parallel_cuts import shell_graph_at
 from implicit_geometry_kernel.blade.hosts import resolve_insets
 from implicit_geometry_kernel.blade.skeleton import run_t
@@ -28,8 +30,7 @@ def _project_t(points: np.ndarray, xy: np.ndarray) -> float:
     tt = run_t(pts)
     a, b = pts[:-1], pts[1:]
     ab = b - a
-    denom = np.maximum(np.einsum("ij,ij->i", ab, ab), 1e-300)
-    w = np.clip(np.einsum("ij,ij->i", xy[None, :] - a, ab) / denom, 0.0, 1.0)
+    w = segment_param(np.einsum("ij,ij->i", xy[None, :] - a, ab), np.einsum("ij,ij->i", ab, ab))
     foot = a + w[:, None] * ab
     k = int(np.argmin(np.linalg.norm(foot - xy[None, :], axis=1)))
     return float(tt[k] + w[k] * (tt[k + 1] - tt[k]))

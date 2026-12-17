@@ -29,6 +29,8 @@ from typing import Any
 
 import numpy as np
 
+from implicit_geometry_kernel._numeric import segment_param
+
 from implicit_geometry_kernel.blade.windio_nd import (
     _anchors_by_name,
     _grid_to_z,
@@ -74,8 +76,7 @@ def _nearest_arc(p: np.ndarray, arc: np.ndarray, q: np.ndarray) -> np.ndarray:
     """Arc fraction of the nearest OML point to each of ``q``."""
     a, b = p[:-1], p[1:]
     d = b - a
-    dd = np.maximum(np.einsum("ij,ij->i", d, d), 1e-300)
-    w = np.clip(np.einsum("kij,ij->ki", q[:, None, :] - a[None], d) / dd, 0.0, 1.0)
+    w = segment_param(np.einsum("kij,ij->ki", q[:, None, :] - a[None], d), np.einsum("ij,ij->i", d, d))
     foot = a[None] + w[..., None] * d[None]
     k = np.argmin(np.einsum("kij,kij->ki", foot - q[:, None, :], foot - q[:, None, :]), axis=1)
     rows = np.arange(len(q))

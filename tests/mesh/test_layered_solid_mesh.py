@@ -46,6 +46,28 @@ CASES = [("2D-F-LC-0R", "medial", 2), ("4A-CN-LC-0R", "medial", 1), ("2D-F-LC-0R
 ZS = [2.0, 2.25, 2.5]
 
 
+def test_a_webs_extra_row_lines_pair_across_its_ends_by_order():
+    """Two ends' boundaries in one interval make one line, however far apart; no distance decides."""
+    from implicit_geometry_kernel.mesh.solid.section import _Mesher
+
+    lines = np.array([-1.0e-3, 1.0e-3])
+    paired = _Mesher._pair_extra_lines(lines, [[(1.0e-5, 0.4)], [(9.0e-5, 1.4)]])
+    assert paired == [(5.0e-5, 0.4, 1.4)]
+    far = _Mesher._pair_extra_lines(lines, [[(-8.0e-4, 0.4)], [(8.0e-4, 1.4)]])
+    assert far == [(0.0, 0.4, 1.4)]
+    # an own row line between them keeps them apart, and an extra with no partner keeps its line
+    split = _Mesher._pair_extra_lines(np.array([-1.0e-3, 0.0, 1.0e-3]), [[(-5.0e-4, 0.4), (2.0e-4, 0.5)], [(5.0e-4, 1.4)]])
+    assert split == [(-5.0e-4, 0.4, None), (3.5e-4, 0.5, 1.4)]
+
+
+def test_one_topology_holds_where_a_run_end_nears_a_web_row_line():
+    """A box-spar chunk whose web boundary offsets cross the merge distance between z = 2.5 and 2.75 m."""
+    geo = _blade("2D-F-LC-0R", "medial")
+    zs = [2.5, 2.75]
+    mesh = layered_solid_mesh(geo, shell_mesh(geo, h=H, zs=zs), h=H, order=1)
+    assert np.all(mesh.volumes() > 0.0)
+
+
 @pytest.fixture(scope="module", params=CASES, ids=["-".join(map(str, c)) for c in CASES])
 def built(request):
     layout, te, order = request.param
@@ -100,9 +122,8 @@ def test_a_column_of_solid_nodes_lies_under_the_shell_nodes(built):
     geo, shell, mesh, order = built
     closure = mesh.shell_closure(shell)
     has = np.isfinite(closure)
-    # every shell node but a web's foot junction (inside the web's band, where the
-    # solid has the web's faces instead) and the bond's own node has a column
-    assert has.sum() >= 0.9 * len(shell.nodes)
+    # every shell node has a column, but the trailing-edge bond's own node (one a station)
+    assert len(shell.nodes) - has.sum() <= len(mesh.z)
     plain = closure[has]
     assert np.median(plain) < 1e-6  # on the column to the shell's own arc-coordinate round trip
     # the worst: a pinched trailing edge, where the shell's corner node is on the mid-line

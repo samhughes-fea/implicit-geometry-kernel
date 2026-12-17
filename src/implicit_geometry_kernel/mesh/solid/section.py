@@ -1706,19 +1706,33 @@ class _Mesher:
             feet = [self._feet(w0, e, m, lines, w0), self._feet(w0, e, m, lines, w1)]
             # loop stations of the run ends or faces that fall between a web's feet become
             # row lines of the web, so the web's end edge has the loop's nodes
-            extra: list[float] = []
-            for f, end in zip(feet, (w0, w1)):
+            # each extra line is ``(x, loop station at end 0 or None, at end 1 or None)``
+            per_end: list[list[tuple[float, float]]] = [[], []]
+            for k, f in enumerate(feet):
                 lo, hi = min(f, key=lambda x: (x - f[0] + 0.5 * L) % L), max(f, key=lambda x: (x - f[0] + 0.5 * L) % L)
                 for a in [*loop.a0, *[fc.a for fc in self._faces]]:
                     if (a - lo) % L < (hi - lo) % L - self.merge and (a - lo) % L > self.merge:
                         q = self._inner_face(a, -1)
                         x = float((q - w0) @ m)
                         # a station within the merge tolerance of a row line is that line
-                        if np.min(np.abs(lines - x)) > self.merge and all(abs(x - y) > self.merge for y in extra):
-                            extra.append(x)
+                        if np.min(np.abs(lines - x)) > self.merge and all(abs(x - y) > self.merge
+                                                                         for y, _ in per_end[k]):
+                            per_end[k].append((x, float(a)))
+            extra = self._pair_extra_lines(lines, per_end)
             if extra:
-                lines = np.sort(np.concatenate([lines, extra]))
+                xs = np.array([x for x, _, _ in extra])
+                rank = np.argsort(np.concatenate([lines, xs]))
+                n_own = len(lines)
+                lines = np.concatenate([lines, xs])[rank]
                 feet = [self._feet(w0, e, m, lines, w0), self._feet(w0, e, m, lines, w1)]
+                # an extra line was drawn from a loop station: it ends on that station's
+                # column itself, not on a second column solved for beside it
+                for row, src in enumerate(rank):
+                    if src >= n_own:
+                        for k in (0, 1):
+                            a_src = extra[src - n_own][1 + k]
+                            if a_src is not None:
+                                feet[k][row] = a_src
             pos = []
             for nq in 0.5 * (lines[:-1] + lines[1:]):
                 b = -0.5 * total
@@ -1730,6 +1744,43 @@ class _Mesher:
                 else:
                     pos.append(layers[-1])
             out.append(dict(run=run, w0=w0, e=e, m=m, lines=lines, feet=feet, layers=pos, stack=layers))
+        return out
+
+    @staticmethod
+    def _pair_extra_lines(lines: np.ndarray, per_end: list[list[tuple[float, float]]]
+                          ) -> list[tuple[float, float | None, float | None]]:
+        """Join the extra row lines of a web's two ends into lines through both ends.
+
+        A loop station inside a web's foot (a run end, a cap's end face) becomes a row
+        line of the web, at its offset ``x`` across the web. The same boundary at the
+        web's two ends (the two skins' partition boundaries at the web) gives two
+        offsets that differ by the skins' slopes through half their gauge: kept as two
+        lines they bound a row a fraction of a millimetre wide, which opens and closes
+        along the span. So within each interval between the web's own row lines, the
+        two ends' extras are paired in order of ``x`` into one line from one station
+        to the other, at the mean offset; an extra with no partner keeps its own line.
+        No distance decides this, so the web's row count does not change along the span.
+
+        Returns ``(x, station at end 0 or None, station at end 1 or None)`` per line.
+        """
+        out: list[tuple[float, float | None, float | None]] = []
+        bounds = np.asarray(lines, float)
+
+        def interval(x: float) -> int:
+            return int(np.searchsorted(bounds, x))
+
+        groups: dict[int, tuple[list[tuple[float, float]], list[tuple[float, float]]]] = {}
+        for k in (0, 1):
+            for x, a in per_end[k]:
+                groups.setdefault(interval(x), ([], []))[k].append((x, a))
+        for _, (first, second) in sorted(groups.items()):
+            first.sort()
+            second.sort()
+            n = min(len(first), len(second))
+            for (x0, a0), (x1, a1) in zip(first[:n], second[:n]):
+                out.append((0.5 * (x0 + x1), a0, a1))
+            out += [(x, a, None) for x, a in first[n:]]
+            out += [(x, None, a) for x, a in second[n:]]
         return out
 
     def _feet(self, w0: np.ndarray, e: np.ndarray, m: np.ndarray, lines: np.ndarray, end: np.ndarray) -> list[float]:

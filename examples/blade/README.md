@@ -26,3 +26,5 @@ Span loft, airfoils, queries, catalogue concepts, and published blades.
 | 20 | [20_shell_mesh_checks](20_shell_mesh_checks/) | `shell_mesh`, `partition_mesh`, `check_shell_mesh`: Figure R9.1 and checks of R9 |
 | 21 | [21_mesh_refinement](21_mesh_refinement/) | `shell_mesh(h=...)`, `element_quality`, `run_mesh_health`: Figure V3.1, the shell mesh under refinement |
 | 22 | [22_published_planforms](22_published_planforms/) | windIO lofts against their files (needs the catalogue): Figure V5.1 |
+| 23 | [23_section_solid_mesh](23_section_solid_mesh/) | `mesh.section_solid_mesh`: the partition-conformal solid mesh of a section, with its checks |
+| 24 | [24_layered_solid_mesh](24_layered_solid_mesh/) | `mesh.layered_solid_mesh`: the layered solid of a span chunk on the shell mesh, across a web end, and a refusal |

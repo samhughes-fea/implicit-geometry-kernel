@@ -42,7 +42,8 @@ origin, ``x`` along the chord to the trailing edge, ``y`` towards the suction si
 Public API
 ----------
 TrailingEdgeMeasures, trailing_edge_measures, trailing_edge_measures_of_surfaces,
-trailing_edge_crossings, structural_min_thickness.
+trailing_edge_crossings, structural_min_thickness. ``TrailingEdgeMeasures.shape``
+names the shape and ``.regime`` the regime (plan TE5).
 """
 
 from __future__ import annotations
@@ -71,6 +72,20 @@ DEFAULT_PLY_THICKNESS = 1.0e-3
 #: default half-angle [deg] of the cone about the chord direction that an aft-facing
 #: OML normal falls in (decision 0030, point 3)
 FACE_ANGLE_DEG = 45.0
+
+#: ratio of the aft-facing arc's length to the distance between its ends above which
+#: the arc is round, not a flat face (R6.23): a flat face gives 1, the 90 degree aft
+#: arc of a circle ``(pi / 2) / (2 sin 45 deg) = 1.111``; the bound sits between them
+ROUND_ARC_RATIO = 1.05
+
+#: share of the section's greatest thickness above which an aft-facing closure is the
+#: aft arc of a cylinder (R6.23): a circle's aft arc is ``sin 45 deg = 0.707`` of its
+#: diameter high, a flatback's face a few tenths of its thickness
+CYLINDER_FACE_SHARE = 0.5
+
+#: the trailing-edge shapes of decision 0030, amendment 1, and ``"point"``, which only
+#: measures taken at ``t_ply = 0`` report
+SHAPES = ("cylindrical", "blunt", "truncated", "point")
 
 
 @dataclass(frozen=True)
@@ -163,6 +178,32 @@ class TrailingEdgeMeasures:
     def regime(self) -> str:
         """``"closure"`` or ``"bond"``, for reports; the measures are what count."""
         return "closure" if self.closure else "bond"
+
+    @property
+    def shape(self) -> str:
+        """Shape of the trailing-edge structure (decision 0030, amendment 1; R6.23).
+
+        Returns
+        -------
+        str
+            ``"cylindrical"``: a closure on an aft-facing arc at least
+            ``CYLINDER_FACE_SHARE`` of the section's greatest thickness high (a
+            root circle). ``"blunt"``: the structure ends on a round arc, longer
+            than ``ROUND_ARC_RATIO`` times the distance between its ends.
+            ``"truncated"``: it ends on a flat face, of the OML or of the
+            truncation cut at ``2 t_ply``. ``"point"``: it ends on a vertex, which
+            only happens at ``min_thickness = 0``.
+        """
+        if self.truncated:
+            return "truncated"
+        if self.face_ends is None:
+            return "point"
+        thickest = float(np.max(self.mid_thickness)) if len(self.mid_thickness) else 0.0
+        if self.closure and self.face_height >= CYLINDER_FACE_SHARE * thickest:
+            return "cylindrical"
+        (xa, ya), (xb, yb) = self.face_ends
+        span = float(np.hypot(xa - xb, ya - yb))
+        return "blunt" if self.face_length > ROUND_ARC_RATIO * span else "truncated"
 
 
 def _resample(x, y, xs):

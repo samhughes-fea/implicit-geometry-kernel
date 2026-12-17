@@ -392,6 +392,46 @@ symmetric wedge $y_m' = 0$ and $x_T = c - t_{\min}/(2\tan\alpha)$.
 `BladeGeometry(trailing_edge_ply_thickness=)` sets $t_{\text{ply}}$ (default
 1 mm); $t_{\text{ply}} = 0$ gives the bond to the point.
 
+The structure behind the truncation point is lost against the exact solid. On a
+wedge of half-angle $\alpha$ it is the triangle of base $t_{\min}$ and height
+$t_{\min}/(2\tan\alpha)$:
+
+\begin{equation*}
+A_{\text{sliver}} = \frac{t_{\min}^2}{4\tan\alpha},
+\tag{R6.24}
+\end{equation*}
+
+4.65 mm² for a NACA 2418 at 2 m chord and $t_{\min} = 2$ mm (measured 4.61 mm²,
+the surfaces' curvature over the last millimetres), 0.03 % of a 4 mm skin's area.
+Section properties lose it to first order, and nothing else: the shell agrees with
+the solid without the sliver to $10^{-4}$.
+
+**Shapes.** The measures name the shape of the structure's trailing edge (decision
+0030, amendment 1), for reports; the measures, not the name, decide the topology.
+With $L_F$ the length of $\mathcal F$ and $\ell_F$ the distance between its ends,
+and $h_{\max}$ the section's greatest thickness,
+
+\begin{equation*}
+\text{shape} =
+\begin{cases}
+\text{truncated} & \text{the bond stops at a truncation point (R6.22)},\\
+\text{point} & \text{no arc, } t_{\min} = 0,\\
+\text{cylindrical} & \text{closure and } H_F \ge \tfrac12 h_{\max},\\
+\text{blunt} & L_F > 1.05\,\ell_F,\\
+\text{truncated} & \text{otherwise (a flat face)}.
+\end{cases}
+\tag{R6.23}
+\end{equation*}
+
+The bounds sit between the cases they separate: a flat face has $L_F = \ell_F$
+and the 90° aft arc of a circle $L_F/\ell_F = (\pi/2)/(2\sin 45°) = 1.111$; a
+circle's arc is $\sin 45° = 0.71$ of its diameter high, a flatback's face a few
+tenths of its thickness. A point is only reported for measures taken at
+$t_{\text{ply}} = 0$: a blade's structure is never built to one. The old
+`classify_trailing_edge` (sharp or blunt from the hull of the ring, with the gap
+threshold `te_blunt_eps`) is deprecated for `TrailingEdgeMeasures.shape`; its
+"blunt" is "truncated" here.
+
 With `trailing_edge="medial"` the shell graph carries the measures. A closure is
 split out of the two trailing-edge skin runs as the partition
 `trailing_edge_closure`, from the ring point nearest each end of $\mathcal{F}$, on
@@ -434,7 +474,7 @@ The cells of one station (`build_cell_wall_loops`):
 | (R6.12) | `blade.shell_graph_build` (`ShellRun.eccentricity_m`, `requires_eccentricity`); `structure.subpartition` for sub-partitions |
 | (R6.13) | `section.midlines.junction_primitives.solve_web_foot_on_skin_mid`, `intersect_axis_offset_ring`; `section.walls.shear_web.ShearWebComponent._extend_to_skin_mid_surface` |
 | Algorithm step 1 | `section.midlines.skin_split.split_skin_at_junctions` |
-| (R6.18)–(R6.22) | `blade.trailing_edge_measures`, `trailing_edge_measures_of_surfaces`, `trailing_edge_crossings` (`TrailingEdgeMeasures`); on the shell graph `blade.trailing_edge.apply_trailing_edge` (`BladeGeometry(trailing_edge="medial")`) |
+| (R6.18)–(R6.24) | `blade.trailing_edge_measures`, `trailing_edge_measures_of_surfaces`, `trailing_edge_crossings` (`TrailingEdgeMeasures`, `.shape` for (R6.23)); on the shell graph `blade.trailing_edge.apply_trailing_edge` (`BladeGeometry(trailing_edge="medial")`) |
 | (R6.15)–(R6.17), algorithm | `section.cells.builders.build_cell_wall_loops`, `_chain_ring`, `_attach_webs`, `_check_webs_do_not_cross`, `_faces`, `_order_le_to_te`; `section.cells.geom.shoelace_area` |
 
 ## 6. Limits
@@ -479,6 +519,19 @@ $d/\sin(\beta/2)$ (R6.7). Bottom centre: the thin-wall second moment error grows
 $t^2$ (R6.10). Bottom right: a web foot on the skin mid ring (R6.13); the web
 mid-surface runs past the inner mould line by $t_s/(2\cos\gamma)$ (R6.14). Drawn by
 `examples/section/05_midsurfaces_cells/midsurfaces_cells.py`.
+```
+
+```{figure} ../../examples/blade/23_trailing_edge_shapes/figures/trailing_edge_shapes.png
+:alt: Six trailing edges from a root cylinder to a sharp aerofoil, each with its skin mid ring, closure partition or bond branch, and the truncation cut and sliver of the sharp one
+:width: 100%
+
+**Figure R6.2.** The trailing edges a blade sweeps through, with `trailing_edge="medial"`,
+10 mm skins and $t_{\text{ply}} = 1$ mm on a 2 m chord: a root cylinder and a round
+trailing edge with their aft arcs as closures, a flatback and a 2 % face as truncated
+closures, a 0.4 % face the mid ring pinches off and a sharp aerofoil as bonds, the
+sharp one truncated at $t_{\min}$ with the sliver of (R6.24) shaded. Shapes by
+(R6.23). Drawn by `examples/blade/23_trailing_edge_shapes/trailing_edge_shapes.py`,
+which also checks every regime against the exact solid.
 ```
 
 ## 8. References

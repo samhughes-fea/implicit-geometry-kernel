@@ -115,3 +115,83 @@ def test_a_face_the_mid_ring_pinches_off_is_a_bond_within_one_percent():
         geo = _blunt_blade(0.05)
         assert trailing_edge_measures(geo, 0.5).bond
         assert np.all(np.abs(_errors(geo, 0.05)) < 1e-2)
+
+
+# Plan TE5: every regime a blade sweeps through, from the root cylinder to a sharp
+# OML whose structure is truncated at two plies, against the exact solid.
+def _foils():
+    naca = Airfoil.naca4
+    return {
+        "cylinder": (Airfoil.ellipse(1.0), "cylindrical"),
+        "round": (Airfoil.cylinder_to_airfoil(naca("2430"), 0.6), "blunt"),
+        "flatback": (naca("2430").with_te_thickness(0.07, spacing="cosine"), "truncated"),
+        "face": (naca("2424").with_te_thickness(0.02, spacing="cosine"), "truncated"),
+        "thin_face": (naca("2418").with_te_thickness(0.004, spacing="cosine"), "truncated"),
+        "sharp": (naca("2418"), "truncated"),
+    }
+
+
+def _blade(af, t, **kw):
+    stations = [Station(0.0, 2.0, af, pitch_axis=0.35), Station(1.0, 2.0, af, pitch_axis=0.35)]
+    kw.setdefault("trailing_edge", "medial")
+    return BladeGeometry(stations, "0A-LC-0R", t, pitch_axis=0.35, **kw)
+
+
+def _oml(geo, z=0.5):
+    c, _, _, _, (x, yu, yl) = geo.interpolate(z)
+    return Polygon(np.vstack([np.column_stack([x, yu])[::-1], np.column_stack([x, yl])[1:]]) * c)
+
+
+def _behind(oml, ends):
+    # the part of the OML behind the truncation cut (R6.22)
+    (xa, ya), (xb, yb) = ends
+    d = np.array([xb - xa, yb - ya])
+    n = np.array([d[1], -d[0]]) / np.hypot(*d)
+    n = n if n[0] > 0 else -n
+    a, b, big = np.array([xa, ya]), np.array([xb, yb]), 100.0
+    box = Polygon(np.array([a - d * big, b + d * big, b + d * big + n * big, a - d * big + n * big]))
+    return loads(lib.intersection(dumps(oml), dumps(box))), loads(lib.difference(dumps(oml), dumps(box)))
+
+
+@pytest.mark.parametrize("name", list(_foils()))
+def test_each_regime_reports_its_shape_r6_23(name):
+    af, shape = _foils()[name]
+    m = trailing_edge_measures(_blade(af, 0.01), 0.5)
+    assert m.shape == shape
+    assert m.regime == ("bond" if name in ("thin_face", "sharp") else "closure")
+
+
+def test_a_sharp_oml_measured_at_zero_ply_thickness_ends_on_a_point():
+    m = trailing_edge_measures(_blade(Airfoil.naca4("2418"), 0.01, trailing_edge_ply_thickness=0.0), 0.5)
+    assert m.shape == "point" and not m.truncated
+
+
+@pytest.mark.parametrize("t", [0.004, 0.01, 0.02])
+@pytest.mark.parametrize("name", list(_foils()))
+def test_every_regime_matches_the_exact_solid(name, t):
+    # EA, EI edge, EI flap of the medial shell graph against the OML minus its inward
+    # offset: measured at most 9e-4 (the sharp OML at 4 mm, which is the sliver of R6.24)
+    geo = _blade(_foils()[name][0], t)
+    assert np.all(np.abs(_errors(geo, t)) < 1e-3)  # R6.9: the sliver behind the truncation point
+
+
+@pytest.mark.parametrize("t_ply", [0.5e-3, 1e-3, 2e-3])
+def test_the_sliver_behind_the_truncation_point_is_all_the_shell_loses_r6_24(t_ply):
+    t = 0.004
+    af = Airfoil.naca4("2418")
+    geo = _blade(af, t, trailing_edge_ply_thickness=t_ply)
+    m = trailing_edge_measures(geo, 0.5)
+    assert m.shape == "truncated"
+    oml = _oml(geo)
+    sliver, kept = _behind(oml, m.truncation_ends)
+    # wedge half-angle of the last 2 % of chord
+    xs = np.array([0.98, 1.0])
+    su, sl = np.diff(af.surface("upper", xs)) / 0.02, np.diff(af.surface("lower", xs)) / 0.02
+    alpha = 0.5 * abs(float(np.arctan(su[0]) - np.arctan(sl[0])))
+    t_min = 2.0 * t_ply
+    assert sliver.area == pytest.approx(t_min ** 2 / (4.0 * np.tan(alpha)), rel=2e-2)  # R6.9: curved surfaces near the edge
+    shell = _shell_moments(geo, 0.5, t)
+    full = _central(_solid_moments(oml, t))
+    resolved = _central(_solid_moments(kept, t))
+    assert shell[0] / full[0] - 1.0 == pytest.approx(-sliver.area / full[0], abs=2e-5)  # R6.9: first order in the sliver
+    assert np.all(np.abs(shell / resolved - 1.0) < 1e-4)  # R6.9: the resolved solid

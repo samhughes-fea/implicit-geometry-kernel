@@ -864,6 +864,7 @@
   "kind": "class",
   "members": {
    "regime": "",
+   "shape": "",
    "truncated": ""
   },
   "signature": "(chord: 'float', te_point: 'tuple[float, float]', face_height: 'float', face_ends: 'tuple[tuple[float, float], tuple[float, float]] | None', face_length: 'float', required_depth: 'float', margin: 'float', closure: 'bool', bond: 'bool', meet_point: 'tuple[float, float] | None', bond_length: 'float', bond_points: 'npt.NDArray[np.float64]', bond_thickness: 'npt.NDArray[np.float64]', mid_points: 'npt.NDArray[np.float64]' = <factory>, mid_thickness: 'npt.NDArray[np.float64]' = <factory>, min_thickness: 'float' = 0.0, truncation_point: 'tuple[float, float] | None' = None, truncation_ends: 'tuple[tuple[float, float], tuple[float, float]] | None' = None) -> None",
@@ -1371,7 +1372,7 @@
  "implicit_geometry_kernel.extract.classify_trailing_edge": {
   "kind": "function",
   "signature": "(ring_xy: 'Any', blunt_tol: 'float' = 0.0001) -> 'str'",
-  "tier": "provisional"
+  "tier": "internal"
  },
  "implicit_geometry_kernel.extract.extract_zero_loops": {
   "kind": "function",

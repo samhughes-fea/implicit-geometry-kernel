@@ -5,7 +5,7 @@
 
 Blades and wings: airfoils, spanwise stations, lofting and cut sections.
 
-60 modules, 18,441 lines, 417 public names. ↑ [Module map](../D11_module_map.md)
+60 modules, 18,482 lines, 418 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.blade`
 
@@ -748,13 +748,14 @@ Station shell-topology templates and compatible span zones. Module, 216 lines, [
 
 ## `implicit_geometry_kernel.blade.trailing_edge`
 
-Trailing-edge measures of a section (decision 0030, plan TE1, R6 Section 3.9). Module, 644 lines, [source](../../../src/implicit_geometry_kernel/blade/trailing_edge.py).
+Trailing-edge measures of a section (decision 0030, plan TE1, R6 Section 3.9). Module, 685 lines, [source](../../../src/implicit_geometry_kernel/blade/trailing_edge.py).
 
 | Name | Kind | Summary |
 |---|---|---|
 | `TrailingEdgeMeasures` | class | Trailing-edge measures of one section (R6.18 to R6.21). |
 | `TrailingEdgeMeasures.truncated` | property | The structure ends ahead of the OML on a flat edge of height `min_thickness`. |
 | `TrailingEdgeMeasures.regime` | property | `"closure"` or `"bond"`, for reports; the measures are what count. |
+| `TrailingEdgeMeasures.shape` | property | Shape of the trailing-edge structure (decision 0030, amendment 1; R6.23). |
 | `trailing_edge_measures_of_surfaces` | function | Trailing-edge measures from two chord-normalised surfaces. |
 | `trailing_edge_measures` | function | Trailing-edge measures of the blade's section at span `z` (R6.18 to R6.21). |
 | `structural_min_thickness` | function | `2 t_ply` of a blade: the thinnest structure resolved at its trailing edge. |

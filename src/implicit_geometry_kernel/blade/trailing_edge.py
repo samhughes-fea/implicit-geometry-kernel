@@ -42,7 +42,7 @@ origin, ``x`` along the chord to the trailing edge, ``y`` towards the suction si
 Public API
 ----------
 TrailingEdgeMeasures, trailing_edge_measures, trailing_edge_measures_of_surfaces,
-trailing_edge_crossings, structural_min_thickness. ``TrailingEdgeMeasures.shape``
+trailing_edge_crossings, structural_min_thickness. ``TrailingEdgeMeasures.structure_shape``
 names the shape and ``.regime`` the regime (plan TE5).
 """
 
@@ -180,7 +180,7 @@ class TrailingEdgeMeasures:
         return "closure" if self.closure else "bond"
 
     @property
-    def shape(self) -> str:
+    def structure_shape(self) -> str:
         """Shape of the trailing-edge structure (decision 0030, amendment 1; R6.23).
 
         Returns

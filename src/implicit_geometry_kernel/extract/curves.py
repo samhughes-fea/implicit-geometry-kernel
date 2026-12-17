@@ -116,7 +116,7 @@ def classify_trailing_edge(ring_xy: Any, blunt_tol: float = 1e-4) -> str:
     classifies the same as an untwisted one.
 
     .. deprecated:: 0.9.15
-        Use ``blade.trailing_edge_measures(geo, z).shape`` (decision 0030,
+        Use ``blade.trailing_edge_measures(geo, z).structure_shape`` (decision 0030,
         amendment 1: cylindrical, blunt (round) or truncated; the ``"blunt"`` here
         is ``"truncated"`` there). Leaves ``extract`` in 0.9.16.
     """

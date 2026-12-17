@@ -429,7 +429,7 @@ circle's arc is $\sin 45° = 0.71$ of its diameter high, a flatback's face a few
 tenths of its thickness. A point is only reported for measures taken at
 $t_{\text{ply}} = 0$: a blade's structure is never built to one. The old
 `classify_trailing_edge` (sharp or blunt from the hull of the ring, with the gap
-threshold `te_blunt_eps`) is deprecated for `TrailingEdgeMeasures.shape`; its
+threshold `te_blunt_eps`) is deprecated for `TrailingEdgeMeasures.structure_shape`; its
 "blunt" is "truncated" here.
 
 With `trailing_edge="medial"` the shell graph carries the measures. A closure is
@@ -474,7 +474,7 @@ The cells of one station (`build_cell_wall_loops`):
 | (R6.12) | `blade.shell_graph_build` (`ShellRun.eccentricity_m`, `requires_eccentricity`); `structure.subpartition` for sub-partitions |
 | (R6.13) | `section.midlines.junction_primitives.solve_web_foot_on_skin_mid`, `intersect_axis_offset_ring`; `section.walls.shear_web.ShearWebComponent._extend_to_skin_mid_surface` |
 | Algorithm step 1 | `section.midlines.skin_split.split_skin_at_junctions` |
-| (R6.18)–(R6.24) | `blade.trailing_edge_measures`, `trailing_edge_measures_of_surfaces`, `trailing_edge_crossings` (`TrailingEdgeMeasures`, `.shape` for (R6.23)); on the shell graph `blade.trailing_edge.apply_trailing_edge` (`BladeGeometry(trailing_edge="medial")`) |
+| (R6.18)–(R6.24) | `blade.trailing_edge_measures`, `trailing_edge_measures_of_surfaces`, `trailing_edge_crossings` (`TrailingEdgeMeasures`, `.structure_shape` for (R6.23)); on the shell graph `blade.trailing_edge.apply_trailing_edge` (`BladeGeometry(trailing_edge="medial")`) |
 | (R6.15)–(R6.17), algorithm | `section.cells.builders.build_cell_wall_loops`, `_chain_ring`, `_attach_webs`, `_check_webs_do_not_cross`, `_faces`, `_order_le_to_te`; `section.cells.geom.shoelace_area` |
 
 ## 6. Limits

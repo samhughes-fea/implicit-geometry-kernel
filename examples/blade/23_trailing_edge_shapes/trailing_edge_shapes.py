@@ -128,8 +128,8 @@ def check_shapes():
     print("1. shape and regime (R6.23)")
     for name, (af, shape, regime) in foils().items():
         m = trailing_edge_measures(blade(af, T_FIGURE), Z)
-        print(f"   {name:14s} {m.shape:11s} {m.regime:7s} face {1e3 * m.face_height:7.1f} mm  margin {1e3 * m.margin:+7.1f} mm")
-        assert (m.shape, m.regime) == (shape, regime)
+        print(f"   {name:14s} {m.structure_shape:11s} {m.regime:7s} face {1e3 * m.face_height:7.1f} mm  margin {1e3 * m.margin:+7.1f} mm")
+        assert (m.structure_shape, m.regime) == (shape, regime)
 
 
 def check_solid():
@@ -203,7 +203,7 @@ def figure():
         ax.set_xlim(x_te - 2.0 * span, x_te + 0.2 * span)
         ax.set_ylim(m.te_point[1] - span, m.te_point[1] + span)
         ax.set_aspect("equal")
-        ax.set_title(f"{name}: {m.shape}, {m.regime}", fontsize=9)
+        ax.set_title(f"{name}: {m.structure_shape}, {m.regime}", fontsize=9)
         ax.tick_params(labelsize=7)
     axes[0, 0].plot([], [], color=NAVY, lw=1.2, label="skin mid ring")
     axes[0, 0].plot([], [], color=CLOSURE, lw=2.0, label="trailing_edge_closure")

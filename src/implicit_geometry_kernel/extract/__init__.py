@@ -18,7 +18,7 @@ __deprecated__ = {
     # one's "blunt" is the "truncated" shape there
     "classify_trailing_edge": (
         "implicit_geometry_kernel.extract.curves:classify_trailing_edge",
-        "blade.trailing_edge_measures(geo, z).shape",
+        "blade.trailing_edge_measures(geo, z).structure_shape",
     ),
 }
 __getattr__ = deprecated_exports(__name__, __deprecated__, removed_in="0.9.16")

@@ -157,13 +157,13 @@ def _behind(oml, ends):
 def test_each_regime_reports_its_shape_r6_23(name):
     af, shape = _foils()[name]
     m = trailing_edge_measures(_blade(af, 0.01), 0.5)
-    assert m.shape == shape
+    assert m.structure_shape == shape
     assert m.regime == ("bond" if name in ("thin_face", "sharp") else "closure")
 
 
 def test_a_sharp_oml_measured_at_zero_ply_thickness_ends_on_a_point():
     m = trailing_edge_measures(_blade(Airfoil.naca4("2418"), 0.01, trailing_edge_ply_thickness=0.0), 0.5)
-    assert m.shape == "point" and not m.truncated
+    assert m.structure_shape == "point" and not m.truncated
 
 
 @pytest.mark.parametrize("t", [0.004, 0.01, 0.02])
@@ -181,7 +181,7 @@ def test_the_sliver_behind_the_truncation_point_is_all_the_shell_loses_r6_24(t_p
     af = Airfoil.naca4("2418")
     geo = _blade(af, t, trailing_edge_ply_thickness=t_ply)
     m = trailing_edge_measures(geo, 0.5)
-    assert m.shape == "truncated"
+    assert m.structure_shape == "truncated"
     oml = _oml(geo)
     sliver, kept = _behind(oml, m.truncation_ends)
     # wedge half-angle of the last 2 % of chord

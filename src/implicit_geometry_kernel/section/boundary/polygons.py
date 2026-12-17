@@ -321,7 +321,8 @@ def ensure_polygon(geom, *, allow_empty: bool = False) -> Polygon | MultiPolygon
                 continue
             try:
                 parts.append(validate_and_orient_polygon(g, allow_empty=False))
-            except ValueError:
+            except ValueError as exc:
+                emit_event("fallback", "section.boundary.polygons", "a part failed validation and is dropped", error=str(exc))
                 continue
         if not parts:
             if allow_empty:

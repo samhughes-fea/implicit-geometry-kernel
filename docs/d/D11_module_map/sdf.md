@@ -5,7 +5,7 @@
 
 Generic 2-D signed distance field (SDF) and constructive solid geometry (CSG) toolbox.
 
-24 modules, 5,077 lines, 193 public names. ↑ [Module map](../D11_module_map.md)
+24 modules, 5,078 lines, 193 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.sdf`
 
@@ -308,7 +308,7 @@ Convert a discrete airfoil polyline into a robust SDF callable. Module, 316 line
 
 ## `implicit_geometry_kernel.sdf.shapes.naca`
 
-Parametric NACA section generators (4-, 5-, and 6-series). Module, 358 lines, [source](../../../src/implicit_geometry_kernel/sdf/shapes/naca.py).
+Parametric NACA section generators (4-, 5-, and 6-series). Module, 359 lines, [source](../../../src/implicit_geometry_kernel/sdf/shapes/naca.py).
 
 | Name | Kind | Summary |
 |---|---|---|

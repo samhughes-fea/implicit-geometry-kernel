@@ -5,7 +5,7 @@
 
 Area and moment integrals of 2-D regions.
 
-15 modules, 2,668 lines, 66 public names. ↑ [Module map](../D11_module_map.md)
+15 modules, 2,670 lines, 66 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.integration`
 
@@ -13,7 +13,7 @@ Area and moment integrals of 2-D regions. Package, 68 lines, [source](../../../s
 
 ## `implicit_geometry_kernel.integration.build`
 
-Build 2-D area meshes from scalar field samplers. Module, 34 lines, [source](../../../src/implicit_geometry_kernel/integration/build.py).
+Build 2-D area meshes from scalar field samplers. Module, 36 lines, [source](../../../src/implicit_geometry_kernel/integration/build.py).
 
 | Name | Kind | Summary |
 |---|---|---|

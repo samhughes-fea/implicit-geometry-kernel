@@ -135,7 +135,9 @@ def _loop_ring(graph) -> np.ndarray | None:
         return None
     try:
         ring = graph.loop_polygon()
-    except ValueError:
+    except ValueError as exc:
+        from implicit_geometry_kernel.provenance import emit_event
+        emit_event("fallback", "blade.skeleton", "the loop polygon could not be built, so the skeleton has no ring", error=str(exc))
         return None
     return np.asarray(ring, float)
 

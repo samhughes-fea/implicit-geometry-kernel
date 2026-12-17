@@ -38,7 +38,7 @@ CITES_R = re.compile(r"\bR\d+\.\d+")
 
 # Counts on 16 Dec 2026 (main with RB3 to RB5 merged). Lower them as the burn-down
 # (plan RB7) removes hits; never raise them.
-CEILING = {"guards": 0, "broad excepts": 50, "silent repairs": 0, "loose test tolerances": 0}
+CEILING = {"guards": 0, "broad excepts": 10, "silent repairs": 0, "loose test tolerances": 0}
 
 
 def _code(line: str) -> str:
@@ -66,6 +66,15 @@ def _code_lines(text: str) -> list[str]:
     return ["".join(row) for row in out]
 
 
+def _handled(lines: list[str], n: int) -> bool:
+    """An ``except`` whose block re-raises, or reports (an event, a warning, a validation
+    issue) within its first three statements, masks nothing."""
+    body = [line.strip() for line in lines[n:n + 12] if line.strip()][:3]
+    if body and body[0].startswith("raise") or "raise" in body:
+        return True
+    return any(("emit_event(" in line or "warnings.warn(" in line or "issues.append(" in line) for line in body)
+
+
 def hits() -> dict[str, list[str]]:
     out: dict[str, list[str]] = {k: [] for k in CEILING}
     for path in sorted(SRC.rglob("*.py")):
@@ -74,7 +83,7 @@ def hits() -> dict[str, list[str]]:
         for n, code in enumerate(lines, 1):
             if GUARD.search(code):
                 out["guards"].append(f"{rel}:{n}")
-            if BROAD.search(code):
+            if BROAD.search(code) and not _handled(lines, n):
                 out["broad excepts"].append(f"{rel}:{n}")
             if (REPAIR.search(code) and path.name != "lib.py" and not BINDING.search(code)
                     and not any("emit_event(" in nxt for nxt in lines[n - 1:n + 3])):
@@ -138,6 +147,9 @@ def test_the_patterns_catch_what_they_name():
     assert not GUARD.search("tol = 1e-9")
     assert BROAD.search("    except Exception:") and BROAD.search("    except (ValueError, KeyError):")
     assert BROAD.search("    except:") and not BROAD.search("    except KeyError:")
+    assert _handled(["    except ValueError as exc:", "        raise KeyError(1) from exc"], 1)
+    assert _handled(["    except ValueError:", '        emit_event("fallback", "w", "m")'], 1)
+    assert not _handled(["    except ValueError:", "        continue"], 1)
     assert REPAIR.search("poly.buffer(0)") and REPAIR.search("OPS.make_valid(geom)")
     assert REPAIR.search("OPS.buffer(poly, 0.0)") and not REPAIR.search("OPS.buffer(poly, 0.01)")
     assert BINDING.search("    def make_valid(self, geom):") and not BINDING.search("OPS.make_valid(geom)")

@@ -105,7 +105,9 @@ def emit_constructive_polygons(
                 cavity = emit_inner_cavity_polygon(
                     af_ref, float(skin_t_ref), airfoil_poly=af_poly
                 )
-            except ValueError:
+            except ValueError as exc:
+                from implicit_geometry_kernel.provenance import emit_event
+                emit_event("fallback", "section.boundary.cores", "no inner cavity polygon, so the cavity is empty", error=str(exc))
                 cavity = Polygon()
 
     raw_caps: dict[str, Polygon | MultiPolygon] = {}

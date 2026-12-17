@@ -20,7 +20,9 @@ def build_area_mesh_2d(phi_sampler: PhiSampler, spec: QuadtreeSpec) -> FieldMesh
     contour = None
     try:
         contour = contour_from_quadtree_marching_squares(mesh.leaf_cells())
-    except ValueError:
+    except ValueError as exc:
+        from implicit_geometry_kernel.provenance import emit_event
+        emit_event("fallback", "integration.build", "no contour from the quadtree leaves", error=str(exc))
         pass
     return FieldMesh2D(mesh=mesh, contour=contour, stats=stats)
 

@@ -71,7 +71,9 @@ def _taggers(records: list[tuple[Any, float, Any]], corner_deg: float) -> list[B
     for ring, offsets in groups.values():
         try:
             taggers.append(BoundaryTagger(ring, offsets, corner_deg=corner_deg))
-        except ValueError:
+        except ValueError as exc:
+            from implicit_geometry_kernel.provenance import emit_event
+            emit_event("fallback", "section.properties.green", "a boundary ring could not be tagged and is skipped", error=str(exc))
             continue
     return taggers
 

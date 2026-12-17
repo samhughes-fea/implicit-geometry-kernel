@@ -5,7 +5,7 @@
 
 One structural cross-section built from an aerofoil, a layout and wall gauges.
 
-79 modules, 14,297 lines, 371 public names. ↑ [Module map](../D11_module_map.md)
+79 modules, 14,316 lines, 371 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.section`
 
@@ -177,7 +177,7 @@ Everything decided before a section's members are built. Module, 387 lines, [sou
 
 ## `implicit_geometry_kernel.section.assembly.web_layout`
 
-Web anchor geometry helpers for MultiCellSection. Module, 399 lines, [source](../../../src/implicit_geometry_kernel/section/assembly/web_layout.py).
+Web anchor geometry helpers for MultiCellSection. Module, 401 lines, [source](../../../src/implicit_geometry_kernel/section/assembly/web_layout.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -204,7 +204,7 @@ Clip polygons and capsules used by constructive emitters. Module, 157 lines, [so
 
 ## `implicit_geometry_kernel.section.boundary.cores`
 
-Exact core and insert polygons, and the combined constructive polygon set. Module, 201 lines, [source](../../../src/implicit_geometry_kernel/section/boundary/cores.py).
+Exact core and insert polygons, and the combined constructive polygon set. Module, 203 lines, [source](../../../src/implicit_geometry_kernel/section/boundary/cores.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -260,7 +260,7 @@ PolygonOps protocol: constructive Booleans and offsets behind one seam. Module, 
 
 ## `implicit_geometry_kernel.section.boundary.polygons`
 
-Constructive polygon helpers; GEOS algorithms go through `implicit_geometry_kernel.geos`. Module, 400 lines, [source](../../../src/implicit_geometry_kernel/section/boundary/polygons.py).
+Constructive polygon helpers; GEOS algorithms go through `implicit_geometry_kernel.geos`. Module, 401 lines, [source](../../../src/implicit_geometry_kernel/section/boundary/polygons.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -291,7 +291,7 @@ Constructive polygon helpers; GEOS algorithms go through `implicit_geometry_kern
 
 ## `implicit_geometry_kernel.section.boundary.walls`
 
-Exact wall-solid polygons (skin, webs, caps) for a section. Module, 370 lines, [source](../../../src/implicit_geometry_kernel/section/boundary/walls.py).
+Exact wall-solid polygons (skin, webs, caps) for a section. Module, 372 lines, [source](../../../src/implicit_geometry_kernel/section/boundary/walls.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -311,7 +311,7 @@ Build void-cell wall loops as the faces of the labelled wall graph. Module, 352 
 
 ## `implicit_geometry_kernel.section.cells.geom`
 
-Skin-ring helpers for the void-cell wall loops: ordering, closure, area. Module, 196 lines, [source](../../../src/implicit_geometry_kernel/section/cells/geom.py).
+Skin-ring helpers for the void-cell wall loops: ordering, closure, area. Module, 198 lines, [source](../../../src/implicit_geometry_kernel/section/cells/geom.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -329,7 +329,7 @@ junction_preparation home for section_geometry. Package, 10 lines, [source](../.
 
 ## `implicit_geometry_kernel.section.junctions.cap_skin_bonds`
 
-Bond every spar cap to the skin arcs it lies on (thin_wall_section TW-001). Module, 320 lines, [source](../../../src/implicit_geometry_kernel/section/junctions/cap_skin_bonds.py).
+Bond every spar cap to the skin arcs it lies on (thin_wall_section TW-001). Module, 322 lines, [source](../../../src/implicit_geometry_kernel/section/junctions/cap_skin_bonds.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -534,7 +534,7 @@ Split outer skin midlines into hierarchical suction/pressure × LE/bay/TE arcs. 
 
 ## `implicit_geometry_kernel.section.midlines.skin_split_footprints`
 
-Split host skins at cap-footprint ends (loop-run uniqueness). Module, 144 lines, [source](../../../src/implicit_geometry_kernel/section/midlines/skin_split_footprints.py).
+Split host skins at cap-footprint ends (loop-run uniqueness). Module, 146 lines, [source](../../../src/implicit_geometry_kernel/section/midlines/skin_split_footprints.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -601,7 +601,7 @@ Full section JSON export (properties, boundaries, optional medial axes). Module,
 
 ## `implicit_geometry_kernel.section.properties.green`
 
-Green's-theorem section properties per label (backend `"green"`) and their shape sensitivities. Module, 227 lines, [source](../../../src/implicit_geometry_kernel/section/properties/green.py).
+Green's-theorem section properties per label (backend `"green"`) and their shape sensitivities. Module, 229 lines, [source](../../../src/implicit_geometry_kernel/section/properties/green.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -622,7 +622,7 @@ Peer handoffs from geometry → `section_properties`. Module, 145 lines, [source
 
 ## `implicit_geometry_kernel.section.properties.polygons`
 
-Shoelace section properties from constructive wall-solid polygons. Module, 92 lines, [source](../../../src/implicit_geometry_kernel/section/properties/polygons.py).
+Shoelace section properties from constructive wall-solid polygons. Module, 96 lines, [source](../../../src/implicit_geometry_kernel/section/properties/polygons.py).
 
 | Name | Kind | Summary |
 |---|---|---|

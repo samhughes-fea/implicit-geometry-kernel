@@ -8,6 +8,8 @@ is exact for it, or raise where no answer exists.
 
 from __future__ import annotations
 
+import re
+
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
 
@@ -67,4 +69,26 @@ def unit_rows(v: ArrayLike, *, what: str = "vector") -> NDArray[np.float64]:
     return v / length
 
 
-__all__ = ["segment_param", "unit_rows"]
+_NUMBER = re.compile(r"[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?")
+
+
+def parse_number(text: str) -> float | None:
+    """The finite decimal number ``text`` spells, or ``None`` if it spells none.
+
+    Parameters
+    ----------
+    text : str
+        One token of a data file (a coordinate, a count).
+
+    Returns
+    -------
+    float or None
+        The number; ``None`` for a header word, a label or ``nan``/``inf``, which no
+        coordinate file means as a coordinate. The test is explicit, so a parser skips
+        exactly the tokens that are not numbers and nothing else.
+    """
+    token = text.strip()
+    return float(token) if _NUMBER.fullmatch(token) else None
+
+
+__all__ = ["parse_number", "segment_param", "unit_rows"]

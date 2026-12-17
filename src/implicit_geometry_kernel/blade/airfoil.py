@@ -13,6 +13,7 @@ from typing import Any, Sequence, Union
 
 import numpy as np
 
+from implicit_geometry_kernel._numeric import parse_number
 from implicit_geometry_kernel.sdf.shapes.airfoil import chord_stations, resolve_spacing
 
 
@@ -432,9 +433,8 @@ def _parse_xy_pairs(text: str) -> np.ndarray:
         parts = line.replace(",", " ").split()
         if len(parts) < 2:
             continue
-        try:
-            x, y = float(parts[0]), float(parts[1])
-        except ValueError:
+        x, y = parse_number(parts[0]), parse_number(parts[1])
+        if x is None or y is None:  # a header or label line
             continue
         rows.append((x, y))
     if len(rows) < 5:
@@ -449,10 +449,10 @@ def _parse_lednicer(text: str) -> np.ndarray:
     for i, ln in enumerate(lines):
         parts = ln.replace(",", " ").split()
         if len(parts) == 2:
-            try:
-                nu, nl = int(float(parts[0])), int(float(parts[1]))
-            except ValueError:
+            a, b = parse_number(parts[0]), parse_number(parts[1])
+            if a is None or b is None:
                 continue
+            nu, nl = int(a), int(b)
             if nu >= 3 and nl >= 3:
                 counts = (nu, nl)
                 start = i + 1

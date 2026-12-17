@@ -96,7 +96,9 @@ def _patch(cache: dict, geo, name: str, present: Sequence[float]):
     if key not in cache:
         try:
             cache[key] = PartitionPatch(geo, name, present, sampling="flag") if len(present) >= 2 else None
-        except ValueError:
+        except ValueError as exc:
+            from implicit_geometry_kernel.provenance import emit_event
+            emit_event("fallback", "blade.joints", "no partition patch for this part, so its joint angles are left out", error=str(exc))
             cache[key] = None
     return cache[key]
 

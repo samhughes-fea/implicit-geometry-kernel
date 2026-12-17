@@ -79,11 +79,11 @@ class LoftLayoutMixin:
         anchors = []
         for a in graph.anchors:
             if a.name.startswith("web_"):
-                try:
-                    i = int(a.name.split("_", 1)[1])
-                except ValueError:
+                suffix = a.name.split("_", 1)[1]
+                if not suffix.isdigit():
                     anchors.append(a)
                     continue
+                i = int(suffix)
                 anchors.append(replace(a, frac=self._web_chord_frac_law(i)))
             elif pad > 0.0:
                 parts = str(a.name).split("_")

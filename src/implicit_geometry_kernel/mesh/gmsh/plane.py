@@ -125,7 +125,9 @@ def triangulate_ring(ring: np.ndarray, *, size: float | None = None) -> list[np.
     try:
         gmsh.model.add("rib_cell")
         xy_tris = _fill_model(xy, h)
-    except Exception:
+    except Exception as exc:
+        from implicit_geometry_kernel.provenance import emit_event
+        emit_event("fallback", "mesh.gmsh.plane", "Gmsh failed on a rib cell; it is fan-triangulated instead", error=str(exc))
         return _fan(pts)
     finally:
         if own:
@@ -164,7 +166,9 @@ def triangulate_rings(rings, *, size: float | None = None) -> list[list[np.ndarr
                 continue
             try:
                 xy_tris = _fill_model(xy, h)
-            except Exception:
+            except Exception as exc:
+                from implicit_geometry_kernel.provenance import emit_event
+                emit_event("fallback", "mesh.gmsh.plane", "Gmsh failed on a cell; it is fan-triangulated instead", error=str(exc))
                 xy_tris = None
             try:
                 gmsh.model.remove()

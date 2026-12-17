@@ -335,8 +335,10 @@ def resolve_web_anchors(
                 )
                 anchors = (x_try, float(y_top), float(y_bot))
                 break
-            except ValueError:
+            except ValueError as exc:
                 # Pull LE-ward; last step forces near leading-edge floor.
+                from implicit_geometry_kernel.provenance import emit_event
+                emit_event("fallback", "section.assembly.web_layout", "the web foot did not resolve here; it is pulled toward the leading edge", error=str(exc))
                 frac = (step + 1) / float(n_steps)
                 x_try = float(x0) - frac * (float(x0) - x_floor)
                 if x_try <= x_floor + _TOL.coincident:

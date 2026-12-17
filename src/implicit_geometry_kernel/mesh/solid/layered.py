@@ -1,0 +1,688 @@
+"""The layered solid of a blade: the shell mesh's layout pushed through the wall's layers (decision 0049).
+
+The shell mesh lies on the mid-surface of the skin and webs. The solid shares its
+parameters, not its nodes: at each shell station the section solid mesh
+(:func:`~implicit_geometry_kernel.mesh.solid.section.section_solid_mesh`) puts its loop
+columns on the shell's ring nodes (the same loop coordinate ``a``) and its web columns
+on the shell's web nodes, and its nodes on each column at the layer interfaces, the
+outer mould line half the gauge out from the mid-surface (decision 0036). Neighbouring
+stations are joined node for node into layered elements: a section ``Q4``/``Q8``
+sweeps into a ``Hex8``/``Hex20``, a ``T3``/``T6`` into a ``Wedge6``/``Wedge15``.
+
+Nodes are named by their place in the section's topology (column and depth index on
+the loop, line and column on a web), so the same wall node at two stations is joined
+whatever its coordinates. A fill region (a sandwich core) keeps the first station's
+triangles; at the other stations its interior nodes follow the wall by the discrete
+harmonic extension. Every station is meshed in one topology. A web that starts or
+stops inside the span keeps its foot columns where it is absent, and in a bay without
+it its elements are the core's. Any other topology change along the span (a cap or
+layer that starts or ends, a trailing-edge closure that changes its count) is not
+joined yet: the builder refuses with :class:`TopologyChangeError`, naming the two
+stations. Decision 0050 rules 3, 7, 11 and 12;
+provisional (U5).
+"""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+from dataclasses import dataclass, field, replace
+from typing import Any, ClassVar
+
+import numpy as np
+
+from implicit_geometry_kernel.mesh.solid.section import (
+    SectionSolidMesh,
+    _extend,
+    _with_frames,
+)
+from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES
+
+__all__ = ["LayeredSolidMesh", "TopologyChangeError", "layered_solid_mesh"]
+
+_SWEPT = {"Q4": "Hex8", "Q8": "Hex20", "T3": "Wedge6", "T6": "Wedge15"}
+_TINY = float(np.finfo(float).tiny)
+_LINK = DEFAULT_TOLERANCES.fidelity  # a column on a shell node: within this fraction of h
+
+
+class TopologyChangeError(NotImplementedError):
+    """Two neighbouring stations of the layered solid have different section topologies."""
+
+
+@dataclass(frozen=True)
+class LayeredSolidMesh:
+    """A blade's layered solid mesh (decision 0049; provisional, U5).
+
+    Attributes
+    ----------
+    z:
+        The stations, increasing; bay ``k`` lies between ``z[k]`` and ``z[k + 1]``.
+    nodes:
+        ``(N, 3)`` blade coordinates, metres.
+    elements:
+        Per element its node indices: the face at ``z[k]`` counter-clockwise seen from
+        the tip (``+z``), then the face at ``z[k + 1]`` in the same order; a quadratic
+        element then has the mid-side nodes of the face at ``z[k]``, of the face at
+        ``z[k + 1]``, and of its spanwise edges (the VTK order of ``Hex20`` and, with this
+        face orientation, ``Wedge15``).
+    kinds:
+        ``"Hex8"``, ``"Hex20"``, ``"Wedge6"`` or ``"Wedge15"``.
+    bay:
+        Per element, its bay ``k``.
+    section_element:
+        Per element, the element of :attr:`section` it sweeps: stack position, sub-layer
+        and row are that element's.
+    section:
+        The section mesh at ``z[0]``, the topology every station shares.
+    node_station:
+        Per node, the station index it lies on, or ``-1`` for a spanwise mid-side node.
+    node_section:
+        Per node, the node of :attr:`section` it is (at its station).
+    node_shell:
+        Per node, the shell mesh node whose column it lies on, or ``-1`` (a column of the
+        solid's own: a web face, a cap end face, a paired trailing-edge column; a fill
+        node).
+    region, region_kind, layer:
+        Per element, its region (the shell-graph partition or core), the region's kind
+        and the layer key. In a bay where a web is absent its elements are the core's.
+    e1, e3:
+        ``(E, 3)`` the frame E of each wall element at its bay's middle, from the blade
+        field (decision 0050 rule 6); NaN in a fill region and on the trailing-edge
+        bond, which is on no run of the field.
+    build:
+        The build's provenance record (see :meth:`provenance_record`).
+    """
+
+    z: np.ndarray
+    nodes: np.ndarray
+    elements: tuple[np.ndarray, ...]
+    kinds: tuple[str, ...]
+    bay: np.ndarray
+    section_element: np.ndarray
+    section: SectionSolidMesh
+    node_station: np.ndarray
+    node_section: np.ndarray
+    node_shell: np.ndarray
+    region: tuple[str, ...] = ()
+    region_kind: tuple[str, ...] = ()
+    layer: tuple[str, ...] = ()
+    e1: np.ndarray = field(default_factory=lambda: np.zeros((0, 3)))
+    e3: np.ndarray = field(default_factory=lambda: np.zeros((0, 3)))
+    build: Any = None
+
+    FIELD_FRAMES: ClassVar[dict] = {
+        "z": ("blade", "scalar"), "nodes": ("blade", "point"), "elements": (None, "scalar"),
+        "bay": (None, "scalar"), "section_element": (None, "scalar"), "node_station": (None, "scalar"),
+        "node_section": (None, "scalar"), "node_shell": (None, "scalar"),
+        "e1": ("xyz", "vector"), "e3": ("xyz", "vector"),
+    }
+    FIELD_ATLAS: ClassVar[dict] = {"E": "basis"}
+
+    def provenance_record(self) -> Any:
+        """The :class:`~implicit_geometry_kernel.provenance.Provenance` of this mesh (decision 0047).
+
+        :func:`layered_solid_mesh` makes it while it builds the mesh, with the events of
+        the build (the section meshes' clamps) and the blade's geometry digest at the
+        stations as its inputs digest. A mesh made another way gets one on first call.
+        """
+        if self.build is None:
+            from implicit_geometry_kernel.provenance import collect_provenance
+
+            object.__setattr__(self, "build", collect_provenance("layered_solid_mesh"))
+        return self.build.with_details(n_nodes=self.n_nodes, n_elements=self.n_elements,
+                                       n_stations=int(len(self.z)))
+
+    def provenance(self) -> dict:
+        """:meth:`provenance_record` as a plain dict, its details merged in."""
+        out = self.provenance_record().to_dict()
+        out.update(out["details"])
+        return out
+
+    @property
+    def n_nodes(self) -> int:
+        """Number of nodes."""
+        return int(len(self.nodes))
+
+    @property
+    def n_elements(self) -> int:
+        """Number of elements."""
+        return int(len(self.elements))
+
+    @property
+    def basis(self) -> np.ndarray:
+        """Each element's wall frame E, ``(E, 3, 3)``, rows ``e1``, ``e3 x e1``, ``e3`` in ``xyz``; NaN where unset."""
+        return np.stack([self.e1, np.cross(self.e3, self.e1), self.e3], axis=1)
+
+    def volumes(self) -> np.ndarray:
+        """``(E,)`` each element's volume through its own shape functions (all its nodes), m^3."""
+        out = np.zeros(self.n_elements)
+        for k, (el, kind) in enumerate(zip(self.elements, self.kinds)):
+            X = self.nodes[np.asarray(el, int)]
+            pts, w = _RULES[kind]
+            out[k] = float(sum(wi * np.linalg.det(X.T @ _dshape(kind, p)) for p, wi in zip(pts, w)))
+        return out
+
+    def min_jacobian(self) -> np.ndarray:
+        """``(E,)`` the least Jacobian determinant of each element's corner map at its Gauss points."""
+        out = np.zeros(self.n_elements)
+        for k, (el, kind) in enumerate(zip(self.elements, self.kinds)):
+            nc = 8 if kind.startswith("Hex") else 6
+            out[k] = float(np.min(_detj(self.nodes[np.asarray(el[:nc], int)])))
+        return out
+
+    def shell_closure(self, shell: Any) -> np.ndarray:
+        """Distance from each shell node to the solid column under it, metres (decision 0050 rule 12).
+
+        A column is the solid's nodes that name one shell node in :attr:`node_shell`,
+        through the wall; the distance is from the shell node to the polyline through
+        them. NaN for a shell node with no column (:attr:`node_shell` says which have).
+
+        Parameters
+        ----------
+        shell:
+            The :class:`~implicit_geometry_kernel.mesh.ShellMesh` the solid was built on.
+
+        Returns
+        -------
+        numpy.ndarray
+            ``(shell nodes,)`` distances.
+        """
+        P = np.asarray(shell.nodes, float)
+        out = np.full(len(P), np.nan)
+        order = np.argsort(self.node_shell, kind="stable")
+        ids = self.node_shell[order]
+        starts = np.flatnonzero(np.r_[True, ids[1:] != ids[:-1]])
+        for lo, hi in zip(starts, np.r_[starts[1:], len(ids)]):
+            q = int(ids[lo])
+            if q < 0:
+                continue
+            X = self.nodes[order[lo:hi]]
+            if len(X) == 1:
+                out[q] = float(np.linalg.norm(X[0] - P[q]))
+                continue
+            # order the column along its own longest direction, then the nearest segment
+            axis = X[int(np.argmax(np.linalg.norm(X - X[0], axis=1)))] - X[0]
+            X = X[np.argsort((X - X[0]) @ axis)]
+            a, b = X[:-1], X[1:]
+            ab = b - a
+            t = np.clip(np.einsum("ij,ij->i", P[q] - a, ab) / np.maximum(np.einsum("ij,ij->i", ab, ab), _TINY), 0.0, 1.0)
+            out[q] = float(np.min(np.linalg.norm(a + t[:, None] * ab - P[q], axis=1)))
+        return out
+
+    def region_volumes(self) -> dict[str, float]:
+        """Volume of each region, m^3."""
+        vol = self.volumes()
+        out: dict[str, float] = {}
+        for name, v in zip(self.region, vol):
+            out[name] = out.get(name, 0.0) + float(v)
+        return out
+
+
+# ------------------------------------------------------------------ corner maps
+_G = 1.0 / np.sqrt(3.0)
+_HEX_GAUSS = np.array([(x, y, z) for z in (-_G, _G) for y in (-_G, _G) for x in (-_G, _G)])
+_HEX_C = np.array([(-1, -1, -1), (1, -1, -1), (1, 1, -1), (-1, 1, -1),
+                   (-1, -1, 1), (1, -1, 1), (1, 1, 1), (-1, 1, 1)], float)
+_TRI_GAUSS = np.array([(1 / 6, 1 / 6), (2 / 3, 1 / 6), (1 / 6, 2 / 3)])
+_WEDGE_GAUSS = np.array([(r, s, z) for z in (-_G, _G) for r, s in _TRI_GAUSS])
+
+
+def _shape(kind: str, p: np.ndarray) -> np.ndarray:
+    """Shape functions of a ``Hex8``, ``Hex20``, ``Wedge6`` or ``Wedge15`` at ``p`` (node order of :class:`LayeredSolidMesh`)."""
+    x, y, z = p
+    if kind == "Hex8":
+        return 0.125 * (1 + _HEX_C[:, 0] * x) * (1 + _HEX_C[:, 1] * y) * (1 + _HEX_C[:, 2] * z)
+    if kind == "Hex20":
+        N = np.empty(20, dtype=np.result_type(x, float))
+        for i, (a, b, c) in enumerate(_HEX20):
+            if i < 8:
+                N[i] = 0.125 * (1 + a * x) * (1 + b * y) * (1 + c * z) * (a * x + b * y + c * z - 2)
+            elif a == 0:
+                N[i] = 0.25 * (1 - x * x) * (1 + b * y) * (1 + c * z)
+            elif b == 0:
+                N[i] = 0.25 * (1 + a * x) * (1 - y * y) * (1 + c * z)
+            else:
+                N[i] = 0.25 * (1 + a * x) * (1 + b * y) * (1 - z * z)
+        return N
+    lam = np.array([1 - x - y, x, y])
+    if kind == "Wedge6":
+        return np.concatenate([lam * 0.5 * (1 - z), lam * 0.5 * (1 + z)])
+    N = np.empty(15, dtype=np.result_type(x, float))
+    for h, c in ((0, -1.0), (1, 1.0)):
+        for i in range(3):
+            N[3 * h + i] = 0.5 * lam[i] * ((2 * lam[i] - 1) * (1 + c * z) - (1 - z * z))
+            j = (i + 1) % 3
+            N[6 + 3 * h + i] = 2.0 * lam[i] * lam[j] * (1 + c * z)
+    N[12:15] = lam * (1 - z * z)
+    return N
+
+
+_STEP = float(np.sqrt(np.finfo(float).tiny))  # complex step: no subtraction, so as small as the format holds
+
+
+def _dshape(kind: str, p: np.ndarray) -> np.ndarray:
+    """``(n, 3)`` derivatives of the shape functions at ``p``, by the complex step (exact to round-off for polynomials)."""
+    out = np.empty((len(_shape(kind, p)), 3))
+    for d in range(3):
+        q = np.asarray(p, complex).copy()
+        q[d] += 1j * _STEP
+        out[:, d] = _shape(kind, q).imag / _STEP
+    return out
+
+
+_HEX20 = np.vstack([_HEX_C, [(0, -1, -1), (1, 0, -1), (0, 1, -1), (-1, 0, -1), (0, -1, 1), (1, 0, 1), (0, 1, 1),
+                             (-1, 0, 1), (-1, -1, 0), (1, -1, 0), (1, 1, 0), (-1, 1, 0)]]).astype(float)
+_G3 = (np.array([-np.sqrt(0.6), 0.0, np.sqrt(0.6)]), np.array([5.0, 8.0, 5.0]) / 9.0)
+_TRI6 = (np.array([(0.445948490915965, 0.445948490915965), (0.108103018168070, 0.445948490915965),
+                   (0.445948490915965, 0.108103018168070), (0.091576213509771, 0.091576213509771),
+                   (0.816847572980459, 0.091576213509771), (0.091576213509771, 0.816847572980459)]),
+         0.5 * np.array([0.223381589678011] * 3 + [0.109951743655322] * 3))
+_HEX_RULE = ([np.array([a, b, c]) for c in _G3[0] for b in _G3[0] for a in _G3[0]],
+             [wa * wb * wc for wc in _G3[1] for wb in _G3[1] for wa in _G3[1]])
+_WEDGE_RULE = ([np.array([r, s, c]) for c in _G3[0] for r, s in _TRI6[0]],
+               [wt * wc for wc in _G3[1] for wt in _TRI6[1]])
+_RULES = {"Hex8": _HEX_RULE, "Hex20": _HEX_RULE, "Wedge6": _WEDGE_RULE, "Wedge15": _WEDGE_RULE}
+
+
+def _weights(nc: int) -> np.ndarray:
+    return np.ones(8) if nc == 8 else np.full(6, 1.0 / 6.0)
+
+
+def _detj(X: np.ndarray) -> np.ndarray:
+    """Jacobian determinants of the corner map of a hexahedron (8) or wedge (6) at its Gauss points."""
+    out = []
+    if len(X) == 8:
+        for x, y, z in _HEX_GAUSS:
+            d = np.empty((8, 3))
+            for i, (a, b, c) in enumerate(_HEX_C):
+                d[i] = 0.125 * np.array([a * (1 + b * y) * (1 + c * z), b * (1 + a * x) * (1 + c * z),
+                                         c * (1 + a * x) * (1 + b * y)])
+            out.append(np.linalg.det(X.T @ d))
+        return np.asarray(out)
+    for r, s, z in _WEDGE_GAUSS:
+        tri = np.array([1 - r - s, r, s])
+        dtri = np.array([[-1.0, -1.0], [1.0, 0.0], [0.0, 1.0]])
+        d = np.empty((6, 3))
+        for i in range(3):
+            for lo, c in ((0, -1.0), (3, 1.0)):
+                zz = 0.5 * (1 + c * z)
+                d[lo + i] = [dtri[i, 0] * zz, dtri[i, 1] * zz, tri[i] * 0.5 * c]
+        out.append(np.linalg.det(X.T @ d))
+    return np.asarray(out)
+
+
+# ------------------------------------------------------------------ builder
+def _shell_columns(shell: Any, geo: Any) -> dict[float, tuple[list[tuple[int, float]], dict[str, list[tuple[int, float]]]]]:
+    """Per shell station: its loop nodes ``(node, a)`` and per web ``(node, distance along the web)``."""
+    from implicit_geometry_kernel.mesh.shell.fields import node_parameters
+
+    host, arc = node_parameters(shell, geo)
+    nodes = np.asarray(shell.nodes, float)
+    stations = np.asarray(sorted(set(float(z) for z in shell.stations)), float)
+    out: dict[float, tuple[list[tuple[int, float]], dict[str, list[tuple[int, float]]]]] = {
+        float(z): ([], {}) for z in stations}
+    offsets: dict[float, dict[str, float]] = {}
+    for i, (h, a) in enumerate(zip(host, arc)):
+        if not h or not np.isfinite(a):
+            continue
+        z = float(stations[int(np.argmin(np.abs(stations - nodes[i, 2])))])
+        if h == "loop":
+            out[z][0].append((i, float(a)))
+        else:
+            off = offsets.get(z)
+            if off is None:
+                off = offsets[z] = {k: float(v[0]) for k, v in geo.section_at(z).shell_graph().arc_intervals().items()}
+            out[z][1].setdefault(h, []).append((i, float(a) - off.get(h, 0.0)))
+    # the shell numbers every station's ring alike, so a column's place in this order is
+    # its name along the span
+    for loop, webs in out.values():
+        loop.sort()
+        for v in webs.values():
+            v.sort()
+    return out
+
+
+def layered_solid_mesh(
+    geo: Any,
+    shell: Any = None,
+    *,
+    h: float | None = None,
+    order: int = 2,
+    rows_per_layer: int = 1,
+    field: Any = None,
+    zs: Sequence[float] | None = None,
+) -> LayeredSolidMesh:
+    """The blade's layered solid mesh on the stations and columns of its shell mesh (decision 0049; provisional, U5).
+
+    Every station is meshed in one topology, the one of a station where every web is
+    present: a web that starts or stops inside the span keeps its foot columns on the
+    loop where it is absent (moved with the shell's foot line, as the shell keeps its
+    persistent lines, decision 0018), its band is two triangles per quad so its end
+    face matches the core's triangles, and in a bay where it is absent its elements
+    are the core's. A core keeps one triangulation along the span, its interior nodes
+    placed at each station by the harmonic extension of the wall.
+
+    Parameters
+    ----------
+    geo:
+        The :class:`~implicit_geometry_kernel.blade.BladeGeometry`.
+    shell:
+        Its :class:`~implicit_geometry_kernel.mesh.ShellMesh`; built with ``h`` (and ``zs``)
+        when not given.
+    h:
+        The shell's edge length (metres) when ``shell`` is built here; also the element
+        size of the cores' triangles.
+    order:
+        1 for ``Hex8``/``Wedge6``, 2 for ``Hex20``/``Wedge15``.
+    rows_per_layer:
+        Element rows through each layer.
+    field:
+        The :class:`~implicit_geometry_kernel.blade.BladeField` (or the blade) for the
+        elements' frames ``e1``, ``e3``; default the blade's own field.
+    zs:
+        Stations for a shell built here.
+
+    Raises
+    ------
+    TopologyChangeError
+        Where the stations cannot share one topology: no station has every web, or a
+        layer or cap starts or stops, or the trailing-edge closure changes its count
+        (not joined yet).
+    """
+    from implicit_geometry_kernel.blade.field import BladeField
+
+    if shell is None:
+        if h is None:
+            raise ValueError("give the shell mesh or its edge length h")
+        from implicit_geometry_kernel.mesh.shell.shell_mesh import shell_mesh
+
+        shell = shell_mesh(geo, h=float(h), zs=zs)
+    if h is None:
+        h = float(getattr(getattr(shell, "recipe", None), "h", 0.0) or 0.0) or None
+    from implicit_geometry_kernel.blade.digest import geometry_digest
+    from implicit_geometry_kernel.provenance import capture_events, collect_provenance
+
+    fld = field if isinstance(field, BladeField) else BladeField(field if field is not None else geo)
+    with capture_events() as events:
+        mesh = _build(geo, shell, h, int(order), int(rows_per_layer), fld)
+    record = collect_provenance(
+        "layered_solid_mesh", inputs_digest=geometry_digest(geo, [float(z) for z in mesh.z]), events=events,
+        details={"h": h, "order": int(order), "rows_per_layer": int(rows_per_layer)})
+    return replace(mesh, build=record)
+
+
+def _build(geo: Any, shell: Any, h: float | None, order: int, rows_per_layer: int, fld: Any) -> LayeredSolidMesh:
+    from implicit_geometry_kernel.mesh.solid.section import _Mesher
+
+    cols = _shell_columns(shell, geo)
+    Z = np.asarray(sorted(cols), float)
+    K = len(Z)
+    if K < 2:
+        raise ValueError("the shell mesh has fewer than two stations")
+
+    def mesher(k: int, extra: Sequence[tuple[float, Any]] = (), split: Sequence[str] = ()) -> Any:
+        loop, webs = cols[float(Z[k])]
+        a = [x for _, x in loop] + [x for x, _ in extra]
+        names = [("col", i) for i in range(len(loop))] + [n for _, n in extra]
+        m = _Mesher(geo.section_at(float(Z[k])), h, int(rows_per_layer), int(order), None, "all",
+                    columns=a, web_columns={w: [d for _, d in v] for w, v in webs.items()},
+                    column_names=names, split_webs=split)
+        return m, m.build()
+
+    # first pass: the webs at each station, and each web's foot columns where it is
+    first = [mesher(k) for k in range(K)]
+    present = [{r.name for r in me.graph.webs if len(r.points) >= 2} for me, _ in first]
+    every = set().union(*present)
+    windowed = sorted(w for w in every if any(w not in p for p in present))
+    full = [k for k in range(K) if present[k] == every]
+    if not full:
+        raise TopologyChangeError(f"no station has every web {sorted(every)}; the layered solid needs one")
+    feet = {w: _foot_offsets(first, cols, Z, w) for w in windowed}
+
+    # second pass: every station in the one topology
+    meshes = []
+    for k in range(K):
+        extra = [(cols[float(Z[k])][0][j][1] + d, name)
+                 for w in windowed if w not in present[k] for j, d, name in feet[w].get(k, ())]
+        meshes.append(mesher(k, extra, windowed)[1])
+    b = full[0]
+    base = meshes[b]
+    NB = base.n_nodes
+    ident = base.node_ident
+
+    def absent_web(x: Any, k: int) -> bool:
+        """``x`` names a node of a web that is not at station ``k``."""
+        if x is None:
+            return False
+        if x[0] == "web":
+            return x[1] not in present[k]
+        if x[0] == "mid":
+            return any(absent_web(y, k) for y in x[1:])
+        return False
+
+    # the nodes of each windowed web's elements: where the web is absent, those the
+    # station does not have (mid-side nodes of the band's edges between loop nodes) are
+    # placed with the core's, as the web's own nodes are
+    of_web: dict[str, set[int]] = {w: set() for w in windowed}
+    for el, name in zip(base.elements, base.region):
+        if name in of_web:
+            of_web[name].update(int(i) for i in el)
+
+    pos = np.empty((K, NB, 2))
+    for k in range(K):
+        m = meshes[k]
+        where = {x: i for i, x in enumerate(m.node_ident) if x is not None}
+        gone = set().union(*[of_web[w] for w in windowed if w not in present[k]]) if windowed else set()
+        known = np.array([x is not None and not absent_web(x, k) and not (i in gone and x not in where)
+                          for i, x in enumerate(ident)])
+        missing = [x for x, kn in zip(ident, known) if kn and x not in where]
+        extra_n = len(set(where) - set(x for x in ident if x is not None))
+        if missing or extra_n:
+            raise TopologyChangeError(
+                f"the section at z = {Z[k]:.6g} does not have the topology of z = {Z[b]:.6g} "
+                f"({len(missing)} wall nodes missing, {extra_n} new; first {missing[:6]}): a layer, cap or trailing-edge "
+                "closure that starts or stops is not joined yet")
+        wall = np.full((NB, 2), np.nan)
+        idx = np.array([where[x] for x, kn in zip(ident, known) if kn], int)
+        wall[known] = m.nodes[idx] - base.nodes[known]
+        pos[k] = base.nodes + _extend(base, wall)
+
+    # element t per station (a wall element's run parameter moves along the span)
+    corner_names = [_corner_names(base, e) for e in range(base.n_elements)]
+    t_at = np.empty((K, base.n_elements))
+    for k in range(K):
+        m = meshes[k]
+        by_corners = {_corner_names(m, e): e for e in range(m.n_elements)}
+        for e in range(base.n_elements):
+            j = by_corners.get(corner_names[e]) if corner_names[e] is not None else None
+            t_at[k, e] = m.element_t[j] if j is not None else base.element_t[e]
+
+    # nodes: every section node at every station, then the spanwise mid-side nodes
+    xyz = [np.column_stack([pos[k], np.full(NB, Z[k])]) for k in range(K)]
+    nodes = list(xyz)
+    station = [np.full(NB, k) for k in range(K)]
+    section_node = [np.arange(NB) for _ in range(K)]
+    quad = order == 2
+    if quad:
+        for k in range(K - 1):
+            nodes.append(0.5 * (xyz[k] + xyz[k + 1]))
+            station.append(np.full(NB, -1))
+            section_node.append(np.arange(NB))
+    X = np.vstack(nodes)
+
+    def at(k: int, i: int) -> int:
+        return k * NB + int(i)
+
+    def mid(k: int, i: int) -> int:
+        return K * NB + k * NB + int(i)
+
+    elements: list[np.ndarray] = []
+    kinds: list[str] = []
+    bays: list[int] = []
+    sec_el: list[int] = []
+    region: list[str] = []
+    rkind: list[str] = []
+    layer: list[str] = []
+    cores = [_CoreLookup(m) for m in meshes]
+    for k in range(K - 1):
+        here = present[k] & present[k + 1]
+        s_k = k if len(present[k]) <= len(present[k + 1]) else k + 1
+        for e, (el, kind) in enumerate(zip(base.elements, base.kinds)):
+            nc = 4 if kind[0] == "Q" else 3
+            c = [int(x) for x in el[:nc]]
+            conn = [at(k, i) for i in c] + [at(k + 1, i) for i in c]
+            if quad:
+                ms = [int(x) for x in el[nc:]]
+                conn += [at(k, i) for i in ms] + [at(k + 1, i) for i in ms] + [mid(k, i) for i in c]
+            elements.append(np.asarray(conn, int))
+            kinds.append(_SWEPT[kind])
+            bays.append(k)
+            sec_el.append(e)
+            name, rk, lay = base.region[e], base.region_kind[e], base.layer[e]
+            web_gone = rk != "core" and name in windowed and name not in here
+            if rk == "core" or web_gone:
+                hit = cores[s_k].find(pos[s_k][c].mean(axis=0))
+                if hit is not None:
+                    name, rk, lay = hit
+            region.append(name)
+            rkind.append(rk)
+            layer.append(lay)
+
+    # keep only the nodes the elements use
+    used = np.zeros(len(X), bool)
+    for el in elements:
+        used[el] = True
+    new = -np.ones(len(X), int)
+    new[used] = np.arange(int(used.sum()))
+    elements = [new[el] for el in elements]
+    st = np.concatenate(station)[used]
+    sn = np.concatenate(section_node)[used]
+
+    shell_of = _shell_links(base, meshes, cols, Z, float(h or 0.0), [float(me.loop.length) for me, _ in first])
+    node_shell = np.array([shell_of[s][i] if s >= 0 else -1 for s, i in zip(st, sn)], int)
+
+    # frames at each bay's middle; none on a core
+    e1 = np.full((len(elements), 3), np.nan)
+    e3 = np.full((len(elements), 3), np.nan)
+    sec_el_arr = np.asarray(sec_el, int)
+    bay_arr = np.asarray(bays, int)
+    wall_el = np.array([k != "core" for k in rkind])
+    for k in range(K - 1):
+        zm = 0.5 * (Z[k] + Z[k + 1])
+        framed = _with_frames(replace(base, z=float(zm), element_t=0.5 * (t_at[k] + t_at[k + 1])), fld)
+        sel = np.flatnonzero((bay_arr == k) & wall_el)
+        e1[sel], e3[sel] = framed.e1[sec_el_arr[sel]], framed.e3[sec_el_arr[sel]]
+
+    return LayeredSolidMesh(Z, X[used], tuple(elements), tuple(kinds), bay_arr, sec_el_arr, base,
+                            st, sn, node_shell, tuple(region), tuple(rkind), tuple(layer), e1, e3)
+
+
+def _foot_offsets(first: list, cols: dict, Z: np.ndarray, web: str) -> dict[int, list[tuple[int, float, Any]]]:
+    """Per station without ``web``: its foot columns as ``(shell loop column, offset, name)``.
+
+    The offsets are taken at the nearest station that has the web, from the shell's
+    loop column nearest the web's foot (the shell's persistent foot line).
+    """
+    have = [k for k, (me, _) in enumerate(first) if any(r.name == web for r in me.graph.webs)]
+    out: dict[int, list[tuple[int, float, Any]]] = {}
+    ref: dict[int, list[tuple[int, float, Any]]] = {}
+    for p in have:
+        me, _ = first[p]
+        L = me.loop.length
+        loop = cols[float(Z[p])][0]
+        la = np.array([x for _, x in loop])
+        entries = []
+        for a, name in zip(me.stations, me.column_names):
+            if isinstance(name, tuple) and name[:2] == ("foot", web):
+                d = (la - a + 0.5 * L) % L - 0.5 * L
+                j = int(np.argmin(np.abs(d)))
+                entries.append((j, -float(d[j]), name))
+        ref[p] = entries
+    for k in range(len(Z)):
+        if k in ref or not have:
+            continue
+        p = min(have, key=lambda q: abs(float(Z[q] - Z[k])))
+        out[k] = ref[p]
+    return out
+
+
+class _CoreLookup:
+    """Which core element of a station's own mesh holds a point (a core's name where cells merge)."""
+
+    def __init__(self, mesh: SectionSolidMesh) -> None:
+        self.tris = []
+        for el, kind, name, rk, lay in zip(mesh.elements, mesh.kinds, mesh.region, mesh.region_kind, mesh.layer):
+            if rk == "core":
+                nc = 4 if kind[0] == "Q" else 3
+                self.tris.append((mesh.nodes[np.asarray(el[:nc], int)], (name, rk, lay)))
+
+    def find(self, p: np.ndarray) -> tuple[str, str, str] | None:
+        best, best_d = None, np.inf
+        for P, tag in self.tris:
+            c = P.mean(axis=0)
+            d = float(np.linalg.norm(c - p))
+            inside = all(_cross2(P[i], P[(i + 1) % len(P)], p) >= -_SNAP for i in range(len(P)))
+            if inside:
+                return tag
+            if d < best_d:
+                best, best_d = tag, d
+        return best
+
+
+_SNAP = DEFAULT_TOLERANCES.coincident
+
+
+def _cross2(a: np.ndarray, b: np.ndarray, p: np.ndarray) -> float:
+    return float((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]))
+
+
+def _corner_names(mesh: SectionSolidMesh, e: int) -> Any:
+    el, kind = mesh.elements[e], mesh.kinds[e]
+    nc = 4 if kind[0] == "Q" else 3
+    names = [mesh.node_ident[int(i)] for i in el[:nc]]
+    return None if any(x is None for x in names) else frozenset(names)
+
+
+def _shell_links(base: SectionSolidMesh, meshes: list[SectionSolidMesh], cols: dict, Z: np.ndarray,
+                 h: float, lengths: Sequence[float]) -> list[np.ndarray]:
+    """Per station, per base node: the shell node of its column, or -1.
+
+    ``lengths`` is each station's loop length: the loop's arc coordinate is periodic, so a
+    shell node at ``a = L`` lies on the column at ``a = 0``.
+    """
+    out = []
+    tol = _LINK * (h or 1.0)
+    for k, z in enumerate(Z):
+        m = meshes[k]
+        where = {x: i for i, x in enumerate(m.node_ident) if x is not None}
+        loop, webs = cols[float(z)]
+        la = np.array([a for _, a in loop]) if loop else np.zeros(0)
+        ln = np.array([i for i, _ in loop], int) if loop else np.zeros(0, int)
+        link = -np.ones(base.n_nodes, int)
+        for i, name in enumerate(base.node_ident):
+            j = where.get(name) if name is not None else None
+            if j is None or not np.isfinite(m.node_a[j]):
+                continue
+            host = m.node_host[j]
+            if host == "loop" and la.size:
+                d = np.abs(la - m.node_a[j])
+                d = np.minimum(d, np.abs(float(lengths[k]) - d))
+                q = int(np.argmin(d))
+                if d[q] <= tol:
+                    link[i] = ln[q]
+            elif host in webs:
+                pts = webs[host]
+                d = np.abs(np.array([x for _, x in pts]) - m.node_a[j])
+                q = int(np.argmin(d))
+                if d[q] <= tol:
+                    link[i] = pts[q][0]
+        # a loop column is one column whatever its slant (a cap's end face): every node
+        # of it names the shell node any of its nodes lies under
+        by_column: dict[Any, int] = {}
+        for i, name in enumerate(base.node_ident):
+            if name is not None and name[0] == "loop" and link[i] >= 0:
+                by_column.setdefault(name[1], int(link[i]))
+        for i, name in enumerate(base.node_ident):
+            if name is not None and name[0] == "loop" and name[1] in by_column:
+                link[i] = by_column[name[1]]
+        out.append(link)
+    return out

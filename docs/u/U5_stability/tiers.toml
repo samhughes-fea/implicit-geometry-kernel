@@ -153,9 +153,9 @@ integration = [
 mesh = [
     "CurvatureMetric", "HEALTH_CLASSES", "HEALTH_CODES", "HealthClass", "HealthHit",
     "HealthThresholds", "MeshSection", "MeshSegment", "NodePositionCovariance",
-    "NodePositionJacobian", "SectionSolidMesh", "curvature_metric",
+    "LayeredSolidMesh", "NodePositionJacobian", "SectionSolidMesh", "TopologyChangeError", "curvature_metric",
     "diff_study_folders", "morph_mesh", "node_jacobian", "node_position_covariance",
-    "node_position_jacobian", "polygon_mesh_ring", "probe_mesh", "run_mesh_health",
+    "layered_solid_mesh", "node_position_jacobian", "polygon_mesh_ring", "probe_mesh", "run_mesh_health",
     "section_solid_mesh", "shell_karhunen_loeve", "shell_medial_radii", "write_mesh_tables",
     "write_mid_surfaces", "KarhunenLoeve", "karhunen_loeve",
 ]

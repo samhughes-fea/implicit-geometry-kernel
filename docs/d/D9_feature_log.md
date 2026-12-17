@@ -22,6 +22,7 @@ start at the 0.9.6 cycle; earlier work is in the
 | [FD-007](#fd-007) | Junction mode B: a web given by one foot and a tilt | — | — | 0.9.6 | Done |
 | [FD-008](#fd-008) | The U, R, V, D manual | — | #90 | 0.9.6 | Done |
 | [FD-009](#fd-009) | Partition-conformal solid mesh of a section | 0049 | #357 | — | In progress |
+| [FD-010](#fd-010) | Layered solid of a blade on its shell mesh | 0049, 0050 | #357 | — | In progress |
 
 ## FD-001
 
@@ -132,3 +133,30 @@ and the trailing-edge wedge differently from the region bands, so their areas ma
 only in total. *Still to do.* The fibre frame with tilt (0046), layer-thickness
 velocities and span rates (0045, BG-105), the layered 3D solid, and the consumers'
 move to it.
+
+## FD-010
+
+**Layered solid of a blade on its shell mesh.** *Motivation.* A 3D check of a span
+chunk needs the wall's layers as solid elements that line up with the shell mesh of
+the same blade (decision [0049](../decisions/0049-kernel-ships-the-solid-mesh.md),
+form 2; decision [0050](../decisions/0050-solids-follow-the-generalisation-rules.md)
+rule 7). *Design.* `mesh.layered_solid_mesh(geo, shell)` meshes the section at every
+station of the shell mesh with the section solid mesher (FD-009), its loop columns
+put on the shell's ring nodes (the same arc coordinate `a`) and its web columns on
+the shell's web nodes. Every node is named by its place in the section's topology
+(column and depth index, web line and column), and neighbouring stations are joined
+name for name: a `Q4`/`Q8` sweeps into a `Hex8`/`Hex20`, a `T3`/`T6` into a
+`Wedge6`/`Wedge15`. A core keeps one triangulation along the span, its interior nodes
+placed at each station by the harmonic extension of the wall. A web that starts or
+ends keeps its foot columns where it is absent, moved with the shell's held foot
+line (decision 0018), and in a bay without it its elements are the core's. Each
+element carries its bay, its section element (so its layer, stack position and row),
+region and the frame E at the bay's middle; each node its station, and the shell node
+whose column it lies on. *Validation.* `tests/mesh/test_layered_solid_mesh.py`:
+positive Jacobians and volumes, each bay's volume within 2e-4 of Simpson's rule on the
+region areas, every face shared by at most two elements, one topology per station,
+and each shell node on its solid column (under 1e-6 m on plain columns). *Still to
+do.* Joining the other topology events (a cap or layer that starts or ends is refused
+with `TopologyChangeError`), drop stations and sub-partition windows, node positions
+and rates from the field at `(s, a, n)`, exports, the R section and the Gmsh and
+OpenCascade volume references.

@@ -2000,6 +2000,22 @@
   "signature": "(layers: 'tuple[tuple[str, ...], ...]', layer_thicknesses: 'tuple[tuple[float, ...], ...]', covered: 'np.ndarray', straddles: 'np.ndarray', layer_shares: 'tuple[tuple[float, ...], ...]' = ()) -> None",
   "tier": "stable"
  },
+ "implicit_geometry_kernel.mesh.LayeredSolidMesh": {
+  "kind": "class",
+  "members": {
+   "basis": "",
+   "min_jacobian": "(self) -> 'np.ndarray'",
+   "n_elements": "",
+   "n_nodes": "",
+   "provenance": "(self) -> 'dict'",
+   "provenance_record": "(self) -> 'Any'",
+   "region_volumes": "(self) -> 'dict[str, float]'",
+   "shell_closure": "(self, shell: 'Any') -> 'np.ndarray'",
+   "volumes": "(self) -> 'np.ndarray'"
+  },
+  "signature": "(z: 'np.ndarray', nodes: 'np.ndarray', elements: 'tuple[np.ndarray, ...]', kinds: 'tuple[str, ...]', bay: 'np.ndarray', section_element: 'np.ndarray', section: 'SectionSolidMesh', node_station: 'np.ndarray', node_section: 'np.ndarray', node_shell: 'np.ndarray', region: 'tuple[str, ...]' = (), region_kind: 'tuple[str, ...]' = (), layer: 'tuple[str, ...]' = (), e1: 'np.ndarray' = <factory>, e3: 'np.ndarray' = <factory>, build: 'Any' = None) -> None",
+  "tier": "provisional"
+ },
  "implicit_geometry_kernel.mesh.MeshCheck": {
   "kind": "class",
   "members": {},
@@ -2123,7 +2139,7 @@
    "span_rates": "(self, blade_field: 'Any', step: 'float | None' = None) -> 'tuple[np.ndarray, np.ndarray]'",
    "thickness_velocities": "(self, key: 'str') -> 'np.ndarray'"
   },
-  "signature": "(z: 'float', plane: 'str', order: 'int', nodes: 'np.ndarray', elements: 'tuple[np.ndarray, ...]', kinds: 'tuple[str, ...]', region: 'tuple[str, ...]', region_kind: 'tuple[str, ...]', layer: 'tuple[str, ...]', stack_position: 'np.ndarray', sublayer: 'np.ndarray', tangent: 'np.ndarray', normal: 'np.ndarray', node_host: 'tuple[str, ...]', node_a: 'np.ndarray', node_n: 'np.ndarray', row: 'np.ndarray' = <factory>, build: 'Any' = None, element_run: 'tuple[str, ...]' = (), element_t: 'np.ndarray' = <factory>, e1: 'np.ndarray' = <factory>, e3: 'np.ndarray' = <factory>, node_run: 'tuple[str, ...]' = (), node_t: 'np.ndarray' = <factory>, node_stack: 'np.ndarray' = <factory>, node_entry: 'np.ndarray' = <factory>, node_fraction: 'np.ndarray' = <factory>, node_scale: 'np.ndarray' = <factory>, stacks: 'tuple[tuple[tuple[str, float], ...], ...]' = (), outward: 'float' = 1.0, feet: 'tuple[tuple[int, str, float, int, int, float], ...]' = ()) -> None",
+  "signature": "(z: 'float', plane: 'str', order: 'int', nodes: 'np.ndarray', elements: 'tuple[np.ndarray, ...]', kinds: 'tuple[str, ...]', region: 'tuple[str, ...]', region_kind: 'tuple[str, ...]', layer: 'tuple[str, ...]', stack_position: 'np.ndarray', sublayer: 'np.ndarray', tangent: 'np.ndarray', normal: 'np.ndarray', node_host: 'tuple[str, ...]', node_a: 'np.ndarray', node_n: 'np.ndarray', row: 'np.ndarray' = <factory>, build: 'Any' = None, element_run: 'tuple[str, ...]' = (), element_t: 'np.ndarray' = <factory>, e1: 'np.ndarray' = <factory>, e3: 'np.ndarray' = <factory>, node_run: 'tuple[str, ...]' = (), node_t: 'np.ndarray' = <factory>, node_stack: 'np.ndarray' = <factory>, node_entry: 'np.ndarray' = <factory>, node_fraction: 'np.ndarray' = <factory>, node_scale: 'np.ndarray' = <factory>, stacks: 'tuple[tuple[tuple[str, float], ...], ...]' = (), outward: 'float' = 1.0, feet: 'tuple[tuple[int, str, float, int, int, float], ...]' = (), node_ident: 'tuple[Any, ...]' = ()) -> None",
   "tier": "provisional"
  },
  "implicit_geometry_kernel.mesh.ShellMesh": {
@@ -2147,6 +2163,12 @@
   "members": {},
   "signature": "(band: 'np.ndarray', thickness: 'np.ndarray', eccentricity: 'np.ndarray', straddles: 'np.ndarray') -> None",
   "tier": "stable"
+ },
+ "implicit_geometry_kernel.mesh.TopologyChangeError": {
+  "kind": "class",
+  "members": {},
+  "signature": "",
+  "tier": "provisional"
  },
  "implicit_geometry_kernel.mesh.apply_layer_extents": {
   "kind": "function",
@@ -2192,6 +2214,11 @@
   "kind": "function",
   "signature": "(mesh) -> 'tuple[np.ndarray, ...]'",
   "tier": "stable"
+ },
+ "implicit_geometry_kernel.mesh.layered_solid_mesh": {
+  "kind": "function",
+  "signature": "(geo: 'Any', shell: 'Any' = None, *, h: 'float | None' = None, order: 'int' = 2, rows_per_layer: 'int' = 1, field: 'Any' = None, zs: 'Sequence[float] | None' = None) -> 'LayeredSolidMesh'",
+  "tier": "provisional"
  },
  "implicit_geometry_kernel.mesh.mesh_check": {
   "kind": "function",
@@ -2290,7 +2317,7 @@
  },
  "implicit_geometry_kernel.mesh.section_solid_mesh": {
   "kind": "function",
-  "signature": "(source: 'Any', *, element_size: 'float | None' = None, rows_per_layer: 'int' = 1, order: 'int' = 2, split: 'Mapping[str, Sequence[float]] | None' = None, regions: 'str' = 'all', field: 'Any' = None) -> 'SectionSolidMesh'",
+  "signature": "(source: 'Any', *, element_size: 'float | None' = None, rows_per_layer: 'int' = 1, order: 'int' = 2, split: 'Mapping[str, Sequence[float]] | None' = None, regions: 'str' = 'all', field: 'Any' = None, columns: 'Sequence[float] | None' = None, web_columns: 'Mapping[str, Sequence[float]] | None' = None) -> 'SectionSolidMesh'",
   "tier": "provisional"
  },
  "implicit_geometry_kernel.mesh.shell_karhunen_loeve": {

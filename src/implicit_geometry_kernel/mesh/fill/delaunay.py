@@ -445,10 +445,7 @@ def triangulate_ring(
     if h < 1e-12:
         return _triangle_array(_fan(pts))
     cloud = boundary if len(seeds) == 0 else np.vstack([boundary, seeds])
-    try:
-        tris = _simplices(cloud, engine)
-    except Exception:
-        return _triangle_array(_fan(pts))
+    tris = _simplices(cloud, engine)
     if len(tris) == 0:
         return _triangle_array(_fan(pts))
     if pattern == "unstructured":
@@ -459,10 +456,7 @@ def triangulate_ring(
                 break
             seeds = moved
             cloud = np.vstack([boundary, seeds])
-            try:
-                tris = _simplices(cloud, engine)
-            except Exception:
-                break
+            tris = _simplices(cloud, engine)
             if len(tris) == 0:
                 break
             tris = _recover_boundary(cloud, tris, len(boundary))

@@ -79,9 +79,11 @@ def _voronoi_cells_dual(seeds: np.ndarray) -> list[np.ndarray]:
 
 
 def _voronoi_cells(seeds: np.ndarray) -> list[np.ndarray]:
+    from scipy.spatial import QhullError
+
     try:
         return _voronoi_cells_qhull(seeds)
-    except Exception:  # Qhull refuses degenerate seed sets; the dual construction takes them
+    except QhullError:  # Qhull refuses degenerate seed sets; the exact dual construction takes them
         return _voronoi_cells_dual(seeds)
 
 

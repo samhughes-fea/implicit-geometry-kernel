@@ -16,7 +16,7 @@ import numpy as np
 try:
     import contourpy
     _HAS_CONTOURPY = True
-except Exception:
+except ImportError:
     contourpy = None  # type: ignore
     _HAS_CONTOURPY = False
 
@@ -72,13 +72,10 @@ class SDFGrid:
         ndarray
             The field on the grid.
         """
-        try:
-            from implicit_geometry_kernel.profiling import profiling_enabled, record_grid_eval
+        from implicit_geometry_kernel.profiling import profiling_enabled, record_grid_eval
 
-            if profiling_enabled():
-                record_grid_eval(n_points=int(self.X.size))
-        except Exception:
-            pass
+        if profiling_enabled():
+            record_grid_eval(n_points=int(self.X.size))
         return np.asarray(sdf_callable(self.X, self.Y), dtype=float)
 
     def rotated_coords(self, angle, cx=0.0, cy=0.0):

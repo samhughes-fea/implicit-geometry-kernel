@@ -5,7 +5,7 @@
 
 One structural cross-section built from an aerofoil, a layout and wall gauges.
 
-79 modules, 14,328 lines, 371 public names. ↑ [Module map](../D11_module_map.md)
+79 modules, 14,316 lines, 371 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.section`
 
@@ -204,7 +204,7 @@ Clip polygons and capsules used by constructive emitters. Module, 157 lines, [so
 
 ## `implicit_geometry_kernel.section.boundary.cores`
 
-Exact core and insert polygons, and the combined constructive polygon set. Module, 204 lines, [source](../../../src/implicit_geometry_kernel/section/boundary/cores.py).
+Exact core and insert polygons, and the combined constructive polygon set. Module, 201 lines, [source](../../../src/implicit_geometry_kernel/section/boundary/cores.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -387,7 +387,7 @@ Declarative spar-cap placement rules for parametric SectionLayout. Module, 107 l
 
 ## `implicit_geometry_kernel.section.layout.section_axes`
 
-Chord-frame reference stations for structural family B (single-band caps). Module, 31 lines, [source](../../../src/implicit_geometry_kernel/section/layout/section_axes.py).
+Chord-frame reference stations for structural family B (single-band caps). Module, 29 lines, [source](../../../src/implicit_geometry_kernel/section/layout/section_axes.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -593,7 +593,7 @@ interface.export ================ Data export utilities for section geometry. Mo
 
 ## `implicit_geometry_kernel.section.properties.export_section_json`
 
-Full section JSON export (properties, boundaries, optional medial axes). Module, 301 lines, [source](../../../src/implicit_geometry_kernel/section/properties/export_section_json.py).
+Full section JSON export (properties, boundaries, optional medial axes). Module, 298 lines, [source](../../../src/implicit_geometry_kernel/section/properties/export_section_json.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -611,7 +611,7 @@ Green's-theorem section properties per label (backend `"green"`) and their shape
 
 ## `implicit_geometry_kernel.section.properties.handoff`
 
-Peer handoffs from geometry → `section_properties`. Module, 143 lines, [source](../../../src/implicit_geometry_kernel/section/properties/handoff.py).
+Peer handoffs from geometry → `section_properties`. Module, 145 lines, [source](../../../src/implicit_geometry_kernel/section/properties/handoff.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -813,7 +813,7 @@ Leading- and trailing-edge insert subcomponents. Module, 105 lines, [source](../
 
 ## `implicit_geometry_kernel.section.walls.outer_skin`
 
-Outer skin subcomponent (full annulus or SS/PS half-annulus). Module, 260 lines, [source](../../../src/implicit_geometry_kernel/section/walls/outer_skin.py).
+Outer skin subcomponent (full annulus or SS/PS half-annulus). Module, 257 lines, [source](../../../src/implicit_geometry_kernel/section/walls/outer_skin.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -831,7 +831,7 @@ Sandwich core subcomponent. Module, 92 lines, [source](../../../src/implicit_geo
 
 ## `implicit_geometry_kernel.section.walls.shear_web`
 
-Shear web subcomponent. Module, 217 lines, [source](../../../src/implicit_geometry_kernel/section/walls/shear_web.py).
+Shear web subcomponent. Module, 214 lines, [source](../../../src/implicit_geometry_kernel/section/walls/shear_web.py).
 
 | Name | Kind | Summary |
 |---|---|---|

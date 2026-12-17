@@ -99,10 +99,7 @@ def draw_section_sdf_panel(ax_geom: Any, section: Any, airfoil: Any, twist_rad: 
             label_to_kind[label] = "cap"
     n_sub = len(list(getattr(section, "labels", []) or []))
     for label, kind in label_to_kind.items():
-        try:
-            phi = np.asarray(section[label](QX, QY), dtype=float)
-        except Exception:
-            continue
+        phi = np.asarray(section[label](QX, QY), dtype=float)
         col = kind_colour[kind]
         # Display: horizontal = Y_B, vertical = X_B.
         ax_geom.contourf(

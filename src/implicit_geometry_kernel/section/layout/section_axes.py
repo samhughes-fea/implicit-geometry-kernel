@@ -17,10 +17,8 @@ def pitch_axis_x_from_le(airfoil: AirfoilSDF, fraction: float) -> float:
     Uses ``airfoil.leading_edge[0]`` as LE x when available; otherwise falls back
     to ``min(vertices[:,0])``.
     """
-    try:
-        le_x = float(airfoil.leading_edge[0])
-    except Exception:
-        le_x = float(np.min(airfoil.vertices[:, 0]))
+    le = getattr(airfoil, "leading_edge", None)
+    le_x = float(le[0]) if le is not None else float(np.min(airfoil.vertices[:, 0]))
     return le_x + float(fraction) * float(airfoil.chord)
 
 

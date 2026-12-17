@@ -31,6 +31,7 @@ from typing import TYPE_CHECKING
 
 import numpy as np
 
+from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES as _TOL
 from implicit_geometry_kernel.blade.reference_axis import ReferenceAxis, reference_axis
 
 if TYPE_CHECKING:
@@ -115,7 +116,7 @@ def _reslice(geo, axis: ReferenceAxis, z0: float, origin, normal, reach: float):
     slope = float(np.arccos(np.clip(normal[2], -1.0, 1.0)))
     half = reach * np.tan(slope) * 1.5 + 1e-6 * max(1.0, axis.length)
     lo, hi = z0 - half, z0 + half
-    if lo < axis.z_root - 1e-12 or hi > axis.z_tip + 1e-12:
+    if lo < axis.z_root - _TOL.coincident or hi > axis.z_tip + _TOL.coincident:
         raise ValueError(
             f"the plane normal to the axis at z = {z0:g} leaves the blade "
             f"(it spans z = {lo:g} to {hi:g}; the blade runs {axis.z_root:g} to {axis.z_tip:g})"

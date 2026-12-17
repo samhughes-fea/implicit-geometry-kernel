@@ -36,6 +36,7 @@ from typing import Any
 
 import numpy as np
 
+from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES as _TOL
 from implicit_geometry_kernel.blade.windio_nd import (
     _anchors_by_name,
     _grid_to_z,
@@ -290,7 +291,7 @@ def web_feet_series_from_windio_structure(structure: Mapping[str, Any], geo,
         extent = web_span_extent(web, anchors)
         grid = np.unique(np.concatenate([start[0], end[0]]))
         if extent is not None:  # table points outside the span window are placeholders
-            inside = grid[(grid >= extent[0] - 1e-12) & (grid <= extent[1] + 1e-12)]
+            inside = grid[(grid >= extent[0] - _TOL.parameter) & (grid <= extent[1] + _TOL.parameter)]
             grid = inside if inside.size else grid
         zs = _grid_to_z(grid, z_table)
         feet = []
@@ -501,7 +502,7 @@ def _named_cap_series(structure: Mapping[str, Any], geo, z_of_s, *, cap_id,
 def _side_windows_at(series: Sequence[CapSeries], z: float) -> dict[str, tuple[float, float]]:
     out: dict[str, tuple[float, float]] = {}
     for side, zs, rows in series:
-        if not zs[0] - 1e-12 <= z <= zs[-1] + 1e-12:
+        if not zs[0] - _TOL.coincident <= z <= zs[-1] + _TOL.coincident:
             continue
         lo = float(np.interp(z, zs, rows[:, 0]))
         hi = float(np.interp(z, zs, rows[:, 1]))
@@ -566,7 +567,7 @@ def cap_side_windows_fn_from_windio_structure(
         zc = _clip_z(float(z), geo)
         out: dict[str, tuple[float, float]] = {}
         for start, end, g0, g1 in rows:
-            if not g0 - 1e-12 <= g <= g1 + 1e-12:
+            if not g0 - _TOL.parameter <= g <= g1 + _TOL.parameter:
                 continue
             p = arc(zc, float(np.interp(g, *start)))
             q = arc(zc, float(np.interp(g, *end)))

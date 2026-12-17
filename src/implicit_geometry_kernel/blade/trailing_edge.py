@@ -52,6 +52,7 @@ from typing import Sequence
 
 import numpy as np
 
+from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES as _TOL
 from implicit_geometry_kernel._numeric import segment_param
 import numpy.typing as npt
 
@@ -343,7 +344,7 @@ def trailing_edge_measures_of_surfaces(
             if cut_ends is not None:
                 truncation_ends = ((float(cut_ends[0][0]), float(cut_ends[0][1])),
                                    (float(cut_ends[1][0]), float(cut_ends[1][1])))
-            if xt > pts[-1, 0] + 1e-12 * c:
+            if xt > pts[-1, 0] + _TOL.coincident * c:
                 pts = np.vstack([pts, truncation_point])
                 hh = np.concatenate([hh, [max(t_min, float(np.interp(xt, xs, h)))]])
         elif np.linalg.norm(pts[-1] - te) > 1e-12 * c:
@@ -610,7 +611,7 @@ def apply_trailing_edge(graph, cut):
     else:
         te_vertex = pf[-1]
         start = _to_section(cut, te_vertex[None, :])[0]
-        aft = m.bond_points[:, 0] > start[0] + 1e-12 * float(cut.chord)
+        aft = m.bond_points[:, 0] > start[0] + _TOL.coincident * float(cut.chord)
         sec = np.vstack([start, m.bond_points[aft]])
         h = np.concatenate([[float(np.interp(start[0], m.mid_points[:, 0], m.mid_thickness))
                              if len(m.mid_points) else 0.0], m.bond_thickness[aft]])

@@ -6,6 +6,8 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES as _TOL
+
 
 @dataclass
 class QuadtreeSpec:
@@ -41,8 +43,8 @@ class QuadtreeSpec:
         arr = np.asarray(pts, dtype=float).reshape(-1, 2)
         xmin, ymin = arr.min(axis=0)
         xmax, ymax = arr.max(axis=0)
-        span_x = float(xmax - xmin) + 1e-12
-        span_y = float(ymax - ymin) + 1e-12
+        span_x = max(float(xmax - xmin), _TOL.coincident)
+        span_y = max(float(ymax - ymin), _TOL.coincident)
         pad_x = padding * span_x
         pad_y = padding * span_y
         kw = {k: v for k, v in kwargs.items() if k in cls.__dataclass_fields__}

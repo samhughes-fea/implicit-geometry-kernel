@@ -8,6 +8,7 @@ import math
 
 import numpy as np
 
+from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES as _TOL
 from implicit_geometry_kernel.mesh.quality.metrics import _corner_angles
 from implicit_geometry_kernel.mesh.tables.records import (
     CORNER_DTYPE,
@@ -234,7 +235,7 @@ def _chain_turns(edges: np.ndarray, nodes: np.ndarray, names, normals) -> None:
         b = edges["b"][group]
         za = nodes[a, 2]
         zb = nodes[b, 2]
-        flip = zb + 1e-12 < za
+        flip = zb + _TOL.coincident < za
         start = np.where(flip, b, a)
         end = np.where(flip, a, b)
         vectors = np.column_stack([edges["dx"][group], edges["dy"][group], edges["dz"][group]])

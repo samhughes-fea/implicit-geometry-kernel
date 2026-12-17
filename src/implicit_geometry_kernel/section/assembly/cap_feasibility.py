@@ -7,6 +7,7 @@ from typing import Any, Literal
 
 import numpy as np
 
+from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES as _TOL
 from implicit_geometry_kernel.section.assembly.web_layout import inner_y_at_xs
 
 # Minimum void kept between upper and lower spar caps so the shear core
@@ -69,7 +70,7 @@ def _contiguous_extent_deepest(
     x_hi: float,
 ) -> tuple[float, float]:
     """Legacy extent: grow the feasible island from the deepest cavity sample."""
-    feasible = caps_sum_q <= allowed + 1e-12
+    feasible = caps_sum_q <= allowed + _TOL.coincident
     if not np.any(feasible):
         return float(x_lo), float(x_hi)
     i_deep = int(np.nanargmax(np.where(np.isfinite(depth), depth, -np.inf)))
@@ -98,54 +99,26 @@ def _symmetric_extent_about_center(
     Equal trim on both sides keeps family-C pads centred on the web.
     Never grows past ``[x_lo, x_hi]``.
     """
-    feasible = caps_sum_q <= allowed + 1e-12
+    feasible = caps_sum_q <= allowed + _TOL.coincident
     if not np.any(feasible):
         return float(x_lo), float(x_hi)
 
-    # Seed at the sample nearest the intended center that is still feasible.
-    i_center = int(np.argmin(np.abs(xs_q - float(center_x))))
-    if not feasible[i_center]:
-        feasible_idx = np.where(feasible)[0]
-        i_center = int(feasible_idx[np.argmin(np.abs(xs_q[feasible_idx] - float(center_x)))])
-
-    half_authored = 0.5 * (float(x_hi) - float(x_lo))
-    # Walk outward one sample at a time while both sides remain feasible and
-    # the interval stays symmetric about center_x (clip to authored band).
-    max_half = min(float(center_x) - float(x_lo), float(x_hi) - float(center_x), half_authored)
+    max_half = min(float(center_x) - float(x_lo), float(x_hi) - float(center_x), 0.5 * (float(x_hi) - float(x_lo)))
     if max_half <= 0.0:
         return float(center_x), float(center_x)
 
-    # Discrete search: largest k such that every sample in [c-h, c+h] is feasible.
-    # Binary search on half-width in sample index space via xs_q values.
-    lo_h, hi_h = 0.0, float(max_half)
-    best_half = 0.0
-    for _ in range(48):
-        mid_h = 0.5 * (lo_h + hi_h)
-        x_a = float(center_x) - mid_h
-        x_b = float(center_x) + mid_h
-        # All samples strictly inside / on the candidate interval must be feasible.
-        in_band = (xs_q >= x_a - 1e-15) & (xs_q <= x_b + 1e-15)
-        if not np.any(in_band):
-            # Interval thinner than sample spacing — accept if center seed is feasible.
-            ok = bool(feasible[i_center])
-        else:
-            ok = bool(np.all(feasible[in_band]))
-        if ok:
-            best_half = mid_h
-            lo_h = mid_h
-        else:
-            hi_h = mid_h
-        if hi_h - lo_h < 1e-15 * max(half_authored, 1e-9):
-            break
-
-    x_lo_eff = float(center_x) - best_half
-    x_hi_eff = float(center_x) + best_half
-    # Clamp numerically into authored band.
-    x_lo_eff = max(x_lo_eff, float(x_lo))
-    x_hi_eff = min(x_hi_eff, float(x_hi))
-    # Re-assert symmetry if floating clip broke it (prefer equal half about center).
-    half = min(float(center_x) - x_lo_eff, x_hi_eff - float(center_x))
-    return float(center_x) - half, float(center_x) + half
+    # The symmetric intervals whose samples are all feasible reach up to, but not onto,
+    # the nearest infeasible sample: the pad is the largest one in floating point, the
+    # largest half-width whose closed interval leaves every infeasible sample outside
+    # (closed form; it was found by bisection before RB7).
+    c = float(center_x)
+    bad = xs_q[~feasible]
+    half = float(min(max_half, np.abs(bad - c).min())) if bad.size else float(max_half)
+    # Clamp into the authored band, keeping the pad symmetric about the centre.
+    half = min(half, c - max(c - half, float(x_lo)), min(c + half, float(x_hi)) - c)
+    while half > 0.0 and np.any((bad >= c - half) & (bad <= c + half)):
+        half = float(np.nextafter(half, 0.0))
+    return c - half, c + half
 
 
 def cap_feasibility_clamp(*args: Any, **kwargs: Any) -> tuple[float, float, float, float, dict]:
@@ -318,7 +291,7 @@ def _clamp(
         if finite.size == 0 or caps_sum <= 0.0:
             return
         target = float(np.min(finite))
-        if target <= 0.0 or caps_sum <= target + 1e-15:
+        if target <= 0.0 or caps_sum <= target + _TOL.coincident:
             return
         scale = target / caps_sum
         cap_h_upper = float(cap_h_upper) * scale
@@ -328,7 +301,7 @@ def _clamp(
         info["scale"] = float(info["scale"]) * scale
 
     def _center_feasible(caps_sum_q: float) -> bool:
-        feasible = caps_sum_q <= allowed + 1e-12
+        feasible = caps_sum_q <= allowed + _TOL.coincident
         if not np.any(feasible):
             return False
         i_c = int(np.argmin(np.abs(xs_q - cx)))
@@ -363,7 +336,7 @@ def _clamp(
         info["pad_run_out"] = True
         return float(cx), float(cx), 0.0, 0.0, info
 
-    if x_lo_eff > float(x_lo) + 1e-12 or x_hi_eff < float(x_hi) - 1e-12:
+    if x_lo_eff > float(x_lo) + _TOL.coincident or x_hi_eff < float(x_hi) - _TOL.coincident:
         info["clamped_extent"] = True
     return x_lo_eff, x_hi_eff, float(cap_h_upper), float(cap_h_lower), info
 

@@ -25,6 +25,7 @@ from typing import Any
 
 import numpy as np
 
+from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES as _TOL
 from implicit_geometry_kernel._numeric import segment_param
 
 from implicit_geometry_kernel.blade.hosts import resolve_insets
@@ -114,7 +115,7 @@ def _at(extents: Sequence[Any], z: float) -> list[Any]:
     An extent whose window misses ``z`` is left out first: resolving its ``Inset``
     ends at ``z`` would ask for a host length where the extent does not reach.
     """
-    return [e for e in extents if e.z_range is None or e.z_range[0] - 1e-12 <= z <= e.z_range[1] + 1e-12]
+    return [e for e in extents if e.z_range is None or e.z_range[0] - _TOL.coincident <= z <= e.z_range[1] + _TOL.coincident]
 
 
 def _cut_layer_assignment(cut: Any, geo: Any, extents: Sequence[Any]) -> CutLayerAssignment:
@@ -255,7 +256,7 @@ def point_layers(cut: Any, geo: Any, extents: Sequence[Any], host: str, t: Any) 
     for tq in tt:
         keys, ts = [], []
         for e, (w0, w1) in zip(on_host, windows):
-            if not (w0 - 1e-12 <= tq <= w1 + 1e-12):
+            if not (w0 - _TOL.parameter <= tq <= w1 + _TOL.parameter):
                 continue
             th = float(e.thickness_at(min(max(float(tq), w0), w1), z))
             if th < 0.0:

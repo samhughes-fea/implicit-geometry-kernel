@@ -53,7 +53,7 @@ def polyline_kappa(pts: np.ndarray) -> np.ndarray:
     dot = np.clip(np.sum(tang[:-1] * tang[1:], axis=1), -1.0, 1.0)
     dtheta = np.arctan2(cross, dot)
     ds = 0.5 * (seg[:-1] + seg[1:])
-    kap[1:-1] = np.abs(dtheta) / np.maximum(ds, 1e-15)
+    kap[1:-1] = np.abs(dtheta) / ds
     kap[0] = kap[1]
     kap[-1] = kap[-2]
     return kap

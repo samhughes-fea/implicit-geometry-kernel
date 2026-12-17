@@ -41,6 +41,7 @@ from typing import Any, Callable, ClassVar, Sequence, Tuple
 
 import numpy as np
 
+from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES as _TOL
 from implicit_geometry_kernel.blade.field import BladeField, FieldEvent, spline_derivatives
 from implicit_geometry_kernel.blade.patch import _dedupe
 from implicit_geometry_kernel.blade.reference_axis import reference_axis
@@ -438,7 +439,7 @@ class SectionJet:
         h = min(self._SECOND_STEP * max(1.0, abs(self.s)), 0.25 * (s1 - s0))
         if self.s - h >= s0 and self.s + h <= s1 and self.z not in (z0, z1):
             return np.array([self.s - h, self.s, self.s + h]), h, 1
-        if self.s + 2 * h <= s1 + 1e-12:
+        if self.s + 2 * h <= s1 + _TOL.coincident:
             return np.array([self.s, self.s + h, self.s + 2 * h]), h, 0
         return np.array([self.s - 2 * h, self.s - h, self.s]), h, 2
 

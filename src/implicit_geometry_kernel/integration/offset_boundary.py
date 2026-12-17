@@ -25,6 +25,7 @@ from typing import Any, Mapping, Sequence
 import numpy as np
 from numpy.typing import ArrayLike
 
+from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES as _TOL
 from implicit_geometry_kernel.integration.green import ClosedSpline
 
 
@@ -145,7 +146,7 @@ class OffsetFamily:
         rn = np.linalg.norm(r, axis=1)
         along = np.abs(np.sum(r * t, axis=1))
         depth = -np.sum(r * n, axis=1)
-        bad = along > 1e-9 * np.maximum(rn, 1e-12) + 1e-12
+        bad = along > _TOL.coincident * rn
         if self.corners.size:
             near = np.min(np.abs((s[:, None] - self.corners[None, :] + 0.5 * self.length) % self.length
                                  - 0.5 * self.length), axis=1)
@@ -357,7 +358,7 @@ class BoundaryTagger:
             sb = sa + step
             lo, hi = min(sa, sb), max(sa, sb)
             inner = np.concatenate([fam.knots - fam.length, fam.knots, fam.knots + fam.length])
-            inner = inner[(inner > lo + 1e-12) & (inner < hi - 1e-12)]
+            inner = inner[(inner > lo + _TOL.coincident) & (inner < hi - _TOL.coincident)]
             cuts = np.concatenate([[sa], inner if step > 0 else inner[::-1], [sb]])
             for a, b in zip(cuts[:-1], cuts[1:]):
                 arc.append(True)

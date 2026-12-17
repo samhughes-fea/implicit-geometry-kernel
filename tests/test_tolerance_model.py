@@ -13,7 +13,7 @@ LITERAL = re.compile(r"(?<![\w.])\d*\.?\d+e-\d+\b")
 # Bare tolerance-like literals (``1e-9``, ``2.5e-4`` ...) left in the library when the
 # model was introduced. New code reads ``tolerance.py``; lower this number as old
 # literals move there, never raise it.
-LITERAL_CEILING = 722
+LITERAL_CEILING = 555
 
 
 def _count_literals() -> int:

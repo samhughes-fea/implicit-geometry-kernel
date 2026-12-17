@@ -33,6 +33,7 @@ from dataclasses import dataclass, replace
 import numpy as np
 from numpy.typing import NDArray
 
+from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES as _TOL
 from implicit_geometry_kernel.contract.shell_midline_strip import (
     ShellMidlineStrip,
     StripBond,
@@ -204,7 +205,7 @@ def _bond_one_cap(cap: ShellMidlineStrip, chain: list[_Arc]):
     paired_chain_vertex: dict[int, int] = {}
 
     low, high = float(sigma.min()), float(sigma.max())
-    inside = [j for j in range(len(chain_points)) if low - 1e-12 <= chain_prefix[j] <= high + 1e-12]
+    inside = [j for j in range(len(chain_points)) if low - _TOL.coincident <= chain_prefix[j] <= high + _TOL.coincident]
     # A skin vertex beside a cap vertex's foot is paired with that cap vertex.
     for j in inside:
         i = int(np.argmin(np.abs(sigma - chain_prefix[j])))
@@ -269,7 +270,7 @@ def _bond_one_cap(cap: ShellMidlineStrip, chain: list[_Arc]):
     bonds: list[StripBond] = []
     for arc_index, arc in enumerate(chain):  # type: ignore
         lo, hi = chain_prefix[arc_bounds[arc_index]], chain_prefix[arc_bounds[arc_index + 1]]
-        members = [p for p in pairs if lo - 1e-12 <= p["sigma"] <= hi + 1e-12]
+        members = [p for p in pairs if lo - _TOL.coincident <= p["sigma"] <= hi + _TOL.coincident]
         if len(members) >= 2:
             bonds.append(
                 StripBond(

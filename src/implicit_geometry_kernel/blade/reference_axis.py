@@ -36,6 +36,8 @@ from typing import ClassVar, Optional, Sequence
 
 import numpy as np
 
+from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES as _TOL
+
 #: Release in which ``reference_axis_frames`` started to default to ``frame="rmf"``.
 FRAME_FLIP_RELEASE = "0.9.9"
 FRAMES = ("projected", "rmf")
@@ -408,7 +410,7 @@ class ReferenceAxis:
         """
         sq = np.atleast_1d(np.asarray(s, float)).ravel()
         sg = self._arc_grid()
-        if sq.size and (sq.min() < -1e-12 or sq.max() > sg[-1] * (1 + 1e-12) + 1e-12):
+        if sq.size and (sq.min() < -_TOL.coincident or sq.max() > sg[-1] + _TOL.coincident * max(1.0, abs(sg[-1]))):
             raise ValueError(f"s must lie in [0, {sg[-1]}]")
         z = np.interp(sq, sg, self._grid)
         for _ in range(3):
@@ -754,7 +756,7 @@ def reference_axis_frames(geo, zs: Sequence[float], *, h: float | None = None,
         raise ValueError(f"frame must be one of {FRAMES}; got {frame!r}")
     zst = np.asarray([s.z for s in geo.stations], float)
     zq = np.asarray(zs, float).ravel()
-    if zq.size and (zq.min() < zst[0] - 1e-12 or zq.max() > zst[-1] + 1e-12):
+    if zq.size and (zq.min() < zst[0] - _TOL.coincident or zq.max() > zst[-1] + _TOL.coincident):
         raise ValueError("zs must lie inside the blade's stations")
     if frame == "rmf":
         return reference_axis(geo, h=h).frames(zq)

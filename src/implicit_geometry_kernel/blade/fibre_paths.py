@@ -27,6 +27,8 @@ from typing import Any, Callable, Sequence
 
 import numpy as np
 
+from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES as _TOL
+
 
 @dataclass(frozen=True)
 class FibrePath:
@@ -156,7 +158,7 @@ def geodesic_path(patch: Any, t0: float, z0: float, angle_deg: float, *,
     uv = [state[:2].copy()]
     limit = float("inf") if max_length is None else float(max_length)
     s = 0.0
-    while s + h <= limit + 1e-12:
+    while s + h <= limit + _TOL.coincident:
         k1 = rhs(state)
         k2 = rhs(state + 0.5 * h * k1)
         k3 = rhs(state + 0.5 * h * k2)
@@ -189,7 +191,7 @@ def fixed_angle_path(patch: Any, t0: float, z0: float, angle_deg: float, *,
     uv = [u.copy()]
     limit = float("inf") if max_length is None else float(max_length)
     s = 0.0
-    while s + h <= limit + 1e-12:
+    while s + h <= limit + _TOL.coincident:
         try:
             k1 = rate(u)
             k2 = rate(u + 0.5 * h * k1)

@@ -5,7 +5,7 @@
 
 The blade's conforming shell mesh, with its checks, fills and writers.
 
-44 modules, 13,574 lines, 208 public names. ↑ [Module map](../D11_module_map.md)
+44 modules, 13,576 lines, 208 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.mesh`
 
@@ -59,7 +59,7 @@ Delaunay fill of a planar n-gon: hex Steiner lattice, or an unstructured interio
 
 ## `implicit_geometry_kernel.mesh.fill.polygon`
 
-Unstructured polygonal fill of a planar n-gon (conforming Voronoi, >4 nodes). Module, 135 lines, [source](../../../src/implicit_geometry_kernel/mesh/fill/polygon.py).
+Unstructured polygonal fill of a planar n-gon (conforming Voronoi, >4 nodes). Module, 136 lines, [source](../../../src/implicit_geometry_kernel/mesh/fill/polygon.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -464,7 +464,7 @@ CSV dump of the mesh tables and the summary written with it. Module, 281 lines, 
 
 ## `implicit_geometry_kernel.mesh.tables.geometry`
 
-Edge and corner tables: dihedrals, chain turns, element normals and corner angles. Module, 441 lines, [source](../../../src/implicit_geometry_kernel/mesh/tables/geometry.py).
+Edge and corner tables: dihedrals, chain turns, element normals and corner angles. Module, 442 lines, [source](../../../src/implicit_geometry_kernel/mesh/tables/geometry.py).
 
 | Name | Kind | Summary |
 |---|---|---|

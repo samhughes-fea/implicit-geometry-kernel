@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES as _TOL
 from implicit_geometry_kernel.contract.errors import (
     InfeasibleSectionGeometry,
 )
@@ -338,7 +339,7 @@ def resolve_web_anchors(
                 # Pull LE-ward; last step forces near leading-edge floor.
                 frac = (step + 1) / float(n_steps)
                 x_try = float(x0) - frac * (float(x0) - x_floor)
-                if x_try <= x_floor + 1e-12:
+                if x_try <= x_floor + _TOL.coincident:
                     x_try = x_floor
         if anchors is None:
             dropped.append(DroppedWeb(x_m=float(x0), reason="no_inner_skin_intercept", index=i))

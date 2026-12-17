@@ -480,7 +480,7 @@ Global reach of an offset: medial radii of an oriented point sample (decision 00
 | Name | Kind | Summary |
 |---|---|---|
 | `MedialRadii` | class | Medial-ball radii on both sides of an oriented point sample. |
-| `MedialRadii.reach` | property | The smallest radius on either side: the largest offset safe everywhere, metres. |
+| `MedialRadii.reach` | property | The smallest radius on either side, the largest offset safe everywhere, in metres. |
 | `MedialRadii.offset_ok` | method | Whether the offset `x + zeta n` stays inside the medial ball at each sample. |
 | `MedialRadii.check_offset` | method | Raise if the offset `x + zeta n` is not one-to-one. |
 | `medial_radii` | function | Medial-ball radii on both sides of every sample of an oriented surface (R11.22). |

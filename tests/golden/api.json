@@ -534,6 +534,16 @@
   "signature": "",
   "tier": "internal"
  },
+ "implicit_geometry_kernel.blade.MedialRadii": {
+  "kind": "class",
+  "members": {
+   "check_offset": "(self, zeta: 'Any') -> 'None'",
+   "offset_ok": "(self, zeta: 'Any') -> 'np.ndarray'",
+   "reach": ""
+  },
+  "signature": "(plus: 'np.ndarray', minus: 'np.ndarray', partner_plus: 'np.ndarray', partner_minus: 'np.ndarray', focal_plus: 'np.ndarray', focal_minus: 'np.ndarray', index: 'np.ndarray') -> None",
+  "tier": "provisional"
+ },
  "implicit_geometry_kernel.blade.MidSegment": {
   "kind": "class",
   "members": {},
@@ -1035,6 +1045,11 @@
   "kind": "function",
   "signature": "(source: 'str | Path | Mapping[str, Any]', geo, *, zs=None, arc_convention: 'str' = 'auto', outer_first: 'bool' = True)",
   "tier": "stable"
+ },
+ "implicit_geometry_kernel.blade.medial_radii": {
+  "kind": "function",
+  "signature": "(points, normals, *, k1=None, k2=None, r_max: 'float | None' = None, index=None, neighbours: 'int' = 4) -> 'MedialRadii'",
+  "tier": "provisional"
  },
  "implicit_geometry_kernel.blade.nd_arc_to_chord_frac": {
   "kind": "function",
@@ -2250,9 +2265,14 @@
   "signature": "(source: 'Any', *, element_size: 'float | None' = None, rows_per_layer: 'int' = 1, order: 'int' = 2, split: 'Mapping[str, Sequence[float]] | None' = None, regions: 'str' = 'all', field: 'Any' = None) -> 'SectionSolidMesh'",
   "tier": "provisional"
  },
+ "implicit_geometry_kernel.mesh.shell_medial_radii": {
+  "kind": "function",
+  "signature": "(mesh: 'Any', geo: 'Any', *, surfaces: 'Sequence[str]' = ('skin',), r_max: 'float | None' = None) -> 'MedialRadii'",
+  "tier": "provisional"
+ },
  "implicit_geometry_kernel.mesh.shell_mesh": {
   "kind": "function",
-  "signature": "(geo, *, h: 'float', zs: 'Sequence[float] | None' = None, polygon_size: 'float | None' = None, sub_partitions: 'Sequence[Any]' = (), strict: 'bool' = False, junction_refine: 'float | None' = None, section_curve: 'str' = 'polyline', section_rtol: 'float' = 0.001, section_sampling: 'str' = 'raise', method: 'str' = 'partition') -> 'ShellMesh'",
+  "signature": "(geo, *, h: 'float', zs: 'Sequence[float] | None' = None, polygon_size: 'float | None' = None, sub_partitions: 'Sequence[Any]' = (), strict: 'bool' = False, junction_refine: 'float | None' = None, section_curve: 'str' = 'polyline', section_rtol: 'float' = 0.001, section_sampling: 'str' = 'raise', method: 'str' = 'partition', workers: 'int | None' = None) -> 'ShellMesh'",
   "tier": "stable"
  },
  "implicit_geometry_kernel.mesh.trailing_face_failures": {

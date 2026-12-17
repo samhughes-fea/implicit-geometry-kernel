@@ -108,7 +108,7 @@ blade = [
     "FOOT_BAND_KINDS", "FeasibilityMargin", "FeasibilityMargins", "FibrePath",
     "FieldDerivative", "FieldEvent", "FieldLocation", "FieldReport",
     "GeometricIntegrals", "JetCell", "JetIntegrals", "JetPlacement", "JetProvenance",
-    "JetRates", "JetRegion", "JetRun", "JetTopology", "JointAngles",
+    "JetRates", "JetRegion", "JetRun", "JetTopology", "JointAngles", "MedialRadii",
     "NormalSectionCut", "PatchDistance", "PlyDrop", "PointLayers", "PointRecord",
     "RunCurve", "RunRates", "SECTION_JET_VERSION", "SectionJet", "SectionSample",
     "SectionSkeleton", "ShellTopologyTemplate", "SkeletonCurve", "SkeletonNode",
@@ -119,7 +119,7 @@ blade = [
     "cap_side_windows_fn_from_windio_structure", "check_feasible",
     "feasibility_along_span", "feasibility_margins", "fixed_angle_path",
     "foot_sub_partitions", "geodesic_path", "geometric_integrals", "inscribed_radius",
-    "joint_angles", "joint_issues", "parameter_value", "partition_edge_curve",
+    "joint_angles", "joint_issues", "medial_radii", "parameter_value", "partition_edge_curve",
     "point_layers", "probe", "reference_axis_frames", "resolve_insets", "run_t",
     "section_arc_map", "section_skeleton", "shell_strips_from_graph",
     "signatures_compatible", "solid_regions", "topology_diff", "topology_events",
@@ -157,7 +157,7 @@ mesh = [
     "NodePositionJacobian", "SectionSolidMesh", "curvature_metric",
     "diff_study_folders", "morph_mesh", "node_jacobian", "node_position_covariance",
     "node_position_jacobian", "polygon_mesh_ring", "probe_mesh", "run_mesh_health",
-    "section_solid_mesh", "write_mesh_tables", "write_mid_surfaces",
+    "section_solid_mesh", "shell_medial_radii", "write_mesh_tables", "write_mid_surfaces",
 ]
 plotting = [
     "RETRO_PANELS", "apply_structural_section_axes", "draw_section_sdf_panel",

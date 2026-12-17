@@ -304,6 +304,7 @@ theory and provenance work), not repeated here.
 | RB6 | No-masking ratchet test: counts of epsilon guards, broad `except`, silent repairs (`buffer(0)`, `make_valid`) and test tolerances looser than `1e-4` without an R citation, which may only fall (`tests/test_no_masking.py`) | Done (#387, issue #386) |
 | RB7 | Burn-down of RB6 (start: 91 guards, 67 broad excepts, 4 silent repairs, 168 loose test tolerances, counted by the RB6 test on 16 Dec 2026 with RB3 to RB5 merged) | Done: silent repairs 4 to 0, guards 91 to 0, loose test tolerances 168 to 0 (measured and tightened, or citing their R section), broad excepts 67 to 10, the 10 left deliberate and listed (#391, #396 to #400, #401) |
 | RB8 | Objectivity tests (rigid motion, reparametrisation and reversal of `t`, pitch-axis shift) in `tests/test_surface_objectivity.py`; frame changes of typed tensors were already tested (`tests/canonical/test_typed_tensors.py`). Pointwise Gauss and Codazzi–Mainardi residuals dropped: from one set of derivatives they hold identically (decision 0048, note of 16 Dec) | Done (#389, issue #388) |
+| RB9 | Global reach of offsets (gap 3 of the review): `blade.medial_radii` gives each sample of an oriented surface the radius of the largest empty ball tangent on each side (shrinking ball on a k-d tree, exact for the sample) capped by the patch's focal distance, and the sample bounding it; `MedialRadii.check_offset`; `mesh.shell_medial_radii` on a shell mesh's sheets with the laminate normal; R11.22 | In review (issue #402) |
 
 #### Consumer adapter gaps (to do)
 

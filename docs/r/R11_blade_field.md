@@ -446,6 +446,49 @@ $\mathbf{e}_1$ is $\mathbf{e}_z$ projected, the laminate frame E's $\mathbf{e}_1
 (R8.22); on a bent one it is $\mathbf{d}_3$ projected, as decision 0044 makes E's.
 $\theta$ is always the caller's.
 
+### 3.17 Global reach of an offset
+
+The shifter check $\det(\mathsf{I} - \zeta\mathsf{S}) > 0$ of (R8.20), applied in
+`SurfaceTensors.offset`, is local: it keeps $\zeta$ inside every radius of curvature
+at the point, but two parts of the blade that are far apart along the surface and
+close in space (the two skins near a thin trailing edge, a skin facing a web) can
+have parallel surfaces that cross while each part is flat. The offset
+$\mathbf{x} + \zeta\mathbf{n}$ is one-to-one while $|\zeta|$ is below the distance
+from $\mathbf{x}$ to the medial axis on that side, the radius of the largest ball
+tangent at $\mathbf{x}$ that holds no other point of the surface.
+
+For a sample $\{\mathbf{p}_i\}$ with unit normals $\mathbf{n}_i$, a ball of radius
+$r$ tangent at $\mathbf{p}$ on the side of $\mathbf{n}$ has centre
+$\mathbf{c} = \mathbf{p} + r\mathbf{n}$, and with $\mathbf{d} = \mathbf{q} - \mathbf{p}$,
+$|\mathbf{c} - \mathbf{q}|^2 - r^2 = |\mathbf{d}|^2 - 2r\,\mathbf{d}\cdot\mathbf{n}$.
+So $\mathbf{q}$ lies strictly inside exactly when $\mathbf{d}\cdot\mathbf{n} > 0$ and
+$r(\mathbf{q}) < r$, where
+
+\begin{equation*}
+r(\mathbf{q}) = \frac{|\mathbf{q} - \mathbf{p}|^2}{2\,(\mathbf{q} - \mathbf{p})\cdot\mathbf{n}},
+\qquad
+r_{\pm}(\mathbf{p}) = \min\Big(\min_{\mathbf{q}:\,\pm\mathbf{d}\cdot\mathbf{n} > 0} r_{\pm}(\mathbf{q}),\ \frac{1}{\max(\pm\kappa_1, \pm\kappa_2, 0)}\Big),
+\tag{R11.22}
+\end{equation*}
+
+with $r_-$ taken with $-\mathbf{n}$ and the second term the focal distance on that
+side from the principal curvatures (positive towards $\mathbf{n}$). The sample term
+is the bottleneck, the focal term the local limit, computed analytically from the
+patch. `blade.medial_radii` finds the sample term by the shrinking-ball iteration
+on a k-d tree: start from $r = r_{\max}$, find the samples nearest the centre, and
+replace $r$ by the smallest $r(\mathbf{q})$ among them while that is below $r$. By
+the equivalence above the iteration stops only when no sample is inside, so it
+returns the minimum over the sample, not an estimate, whatever the number of
+neighbours looked at; it also returns the sample that bounds each ball.
+`mesh.shell_medial_radii` applies it to a shell mesh's nodes with the laminate
+normal $\mathbf{e}_3$ of (R11.21) and the patch curvatures signed to it. An offset
+is one-to-one where $0 \le \zeta < r_+$ or $0 \le -\zeta < r_-$ at every node
+(`MedialRadii.check_offset`, which names the node and the sample that bounds it).
+
+At a sharp trailing edge the two skins meet, so the inside reach there is zero;
+the sample's reach is set by the nodes nearest the edge and falls in proportion to
+the mesh size.
+
 ## 4. Algorithm
 
 `BladeField(geo, zs=None, *, tolerances, refine=True, max_stations=257, samples=65)`:
@@ -514,6 +557,13 @@ $\theta$ is always the caller's.
    walls or near a centre of curvature. Ends are clamped.
 7. **Topology frozen inside an event bracket.** A $z$ within $g$ of an event reads
    the nearer side; the jet reports `one_sided`.
+8. **Reach of a sample.** (R11.22) is exact for the sample. Between samples the
+   surface can enter a ball by at most the sagitta $h^2\kappa/8$ of the spacing $h$,
+   so the reach of the continuous surface is the sample's to $O(h^2)$; where nodes
+   scatter about a smooth surface, the sample term between near neighbours is
+   sensitive to the scatter, which is why the focal term comes from the patch.
+   Radii above $r_{\max}$ (by default the sample's bounding-box diagonal) are
+   reported unbounded.
 
 ## 7. Verification
 
@@ -531,6 +581,7 @@ $\theta$ is always the caller's.
 | (R11.16), (R11.17) | gauge rates follow a tapering skin | `test_wall_gauge_rates_follow_a_tapering_skin` |
 | (R11.18), (R11.19) | random $(r, t, z, n)$ round trip to $10^{-7}$ in parameters and $10^{-9}$ m in $n$ | `tests/blade/test_field_locate.py` |
 | (R11.20) | the faces of a wall are its zero level | `tests/blade/test_wall_distance.py` |
+| (R11.22) | the shrinking ball equals the minimum over every pair; a circle and two plates exactly; curvature caps each side; on a pinched trailing edge the other skin bounds the inside and the reach halves with $h$; a cylinder's inside radius is its radius | `tests/blade/test_reach.py`, `tests/mesh/test_shell_reach.py` |
 | (R11.21) | orthonormal, $\mathbf{e}_1$ along the projected axis; equals the mesh's laminate frame | `tests/blade/test_field_reference_frame.py` |
 
 ## 8. References

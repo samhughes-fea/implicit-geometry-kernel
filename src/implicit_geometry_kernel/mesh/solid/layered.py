@@ -88,6 +88,13 @@ class LayeredSolidMesh:
         ``(E, 3)`` the frame E of each wall element at its bay's middle, from the blade
         field (decision 0050 rule 6); NaN in a fill region and on the trailing-edge
         bond, which is on no run of the field.
+    stations:
+        The section mesh of each station, with its own node records (run, ``t``, stack
+        entry and fraction), in its own numbering.
+    station_node:
+        ``(len(z), section nodes)`` per station, the node of that station's mesh in
+        :attr:`stations` that each node of :attr:`section` is, or ``-1`` (a fill node, or
+        a node of a web that is absent at the station).
     build:
         The build's provenance record (see :meth:`provenance_record`).
     """
@@ -107,12 +114,14 @@ class LayeredSolidMesh:
     layer: tuple[str, ...] = ()
     e1: np.ndarray = field(default_factory=lambda: np.zeros((0, 3)))
     e3: np.ndarray = field(default_factory=lambda: np.zeros((0, 3)))
+    stations: tuple[SectionSolidMesh, ...] = ()
+    station_node: np.ndarray = field(default_factory=lambda: np.zeros((0, 0), int))
     build: Any = None
 
     FIELD_FRAMES: ClassVar[dict] = {
         "z": ("blade", "scalar"), "nodes": ("blade", "point"), "elements": (None, "scalar"),
         "bay": (None, "scalar"), "section_element": (None, "scalar"), "node_station": (None, "scalar"),
-        "node_section": (None, "scalar"), "node_shell": (None, "scalar"),
+        "node_section": (None, "scalar"), "node_shell": (None, "scalar"), "station_node": (None, "scalar"),
         "e1": ("xyz", "vector"), "e3": ("xyz", "vector"),
     }
     FIELD_ATLAS: ClassVar[dict] = {"E": "basis"}
@@ -207,6 +216,165 @@ class LayeredSolidMesh:
             t = np.clip(np.einsum("ij,ij->i", P[q] - a, ab) / np.maximum(np.einsum("ij,ij->i", ab, ab), _TINY), 0.0, 1.0)
             out[q] = float(np.min(np.linalg.norm(a + t[:, None] * ab - P[q], axis=1)))
         return out
+
+    def _levels(self) -> tuple[np.ndarray, np.ndarray]:
+        """Per node: its bay's lower station, and whether it is a spanwise mid-side node."""
+        mid = self.node_station < 0
+        lower = np.where(mid, np.searchsorted(self.z, self.nodes[:, 2]) - 1, self.node_station)
+        return lower.astype(int), mid
+
+    def _on_section(self, k: int, values: np.ndarray) -> np.ndarray:
+        """``values`` on station ``k``'s own nodes, in :attr:`section`'s numbering; NaN where it has none."""
+        idx = self.station_node[k]
+        out = np.full((self.section.n_nodes, values.shape[1]), np.nan)
+        out[idx >= 0] = values[idx[idx >= 0]]
+        return out
+
+    def _per_level(self, at_station: Any, at_middle: Any) -> np.ndarray:
+        """``(N, 2)`` a section quantity on every node: stations by ``at_station(k)``, mid-side nodes by ``at_middle(k)``."""
+        if len(self.stations) != len(self.z):
+            raise ValueError("this mesh carries no station records")
+        lower, mid = self._levels()
+        out = np.full((self.n_nodes, 2), np.nan)
+        for k in range(len(self.z)):
+            sel = np.flatnonzero((lower == k) & ~mid)
+            if sel.size:
+                out[sel] = at_station(k)[self.node_section[sel]]
+            sel = np.flatnonzero((lower == k) & mid)
+            if sel.size:
+                out[sel] = at_middle(k)[self.node_section[sel]]
+        return out
+
+    def node_positions(self, blade_field: Any, reference: Any = None) -> np.ndarray:
+        """``(N, 3)`` the nodes carried onto ``blade_field`` by their records (decision 0050 rules 1 and 10).
+
+        Each wall node has its station's record (run, ``t``, stack entry and fraction: see
+        :meth:`SectionSolidMesh.node_positions
+        <implicit_geometry_kernel.mesh.solid.section.SectionSolidMesh.node_positions>`),
+        and moves by the difference of two readings of that record, so what a record
+        cannot place exactly (a node on a cap's slanted end face, a trailing-edge tip)
+        cancels:
+
+        - a station node moves by its record read on ``blade_field`` less the same
+          record read on ``reference``, both at its station. With no ``reference`` it
+          keeps its place: the section meshes are the stations' own;
+        - a spanwise mid-side node moves by its two stations' records read on
+          ``blade_field`` at the bay's middle ``z``, less the middle of each record's
+          chord between the two stations on ``reference`` (their mean). With no
+          ``reference`` this is the field's own bulge between two stations (the twist
+          and the taper inside a bay), where :attr:`nodes` has the chord; the mean of
+          the two records is second order in the bay length.
+
+        A node with no record (a fill node, the trailing-edge bond, a web's node where
+        the web is absent) takes the discrete harmonic extension of the wall's move.
+        ``z`` is kept.
+
+        Parameters
+        ----------
+        blade_field:
+            The blade's :class:`~implicit_geometry_kernel.blade.field.BladeField`.
+        reference:
+            The field the mesh was built on, when ``blade_field`` is another (a changed
+            design of the same topology); default ``blade_field`` itself.
+
+        Returns
+        -------
+        numpy.ndarray
+            ``(N, 3)`` blade coordinates, metres.
+        """
+        base, Z = self.section, self.z
+        ref = blade_field if reference is None else reference
+        placed: dict[tuple[int, int, float], np.ndarray] = {}
+
+        def place(which: int, k: int, zz: float) -> np.ndarray:
+            key = (which, k, float(zz))
+            if key not in placed:
+                fld = blade_field if which == 0 else ref
+                placed[key] = self._on_section(k, self.stations[k].node_positions(fld, float(zz)))
+            return placed[key]
+
+        def at_station(k: int) -> np.ndarray:
+            if reference is None:
+                return np.zeros((base.n_nodes, 2))
+            return _extend(base, place(0, k, Z[k]) - place(1, k, Z[k]))
+
+        def at_middle(k: int) -> np.ndarray:
+            zm = 0.5 * (Z[k] + Z[k + 1])
+            move = [place(0, j, zm) - 0.5 * (place(1, j, Z[k]) + place(1, j, Z[k + 1])) for j in (k, k + 1)]
+            return _extend(base, 0.5 * (move[0] + move[1]))
+
+        out = np.array(self.nodes, float)
+        out[:, :2] += self._per_level(at_station, at_middle)
+        return out
+
+    def node_velocities(self, derivative: Any) -> np.ndarray:
+        """``(N, 3)`` ``dX/dp`` of every node for a blade parameter (decisions 0045 and 0050 rule 10).
+
+        The central difference of :meth:`node_positions` on the derivative's two
+        neighbouring fields, at fixed records: the topology is fixed and no mesh is
+        rebuilt. The ``z`` component is zero (the stations stay).
+
+        Parameters
+        ----------
+        derivative:
+            The :class:`~implicit_geometry_kernel.blade.field.FieldDerivative` of the
+            blade field (``BladeField.derivative(name)``).
+
+        Returns
+        -------
+        numpy.ndarray
+            ``(N, 3)`` metres per unit of the parameter.
+        """
+        plus = self.node_positions(derivative.plus, reference=derivative.base)
+        minus = self.node_positions(derivative.minus, reference=derivative.base)
+        return (plus - minus) / (2.0 * float(derivative.step))
+
+    def span_rates(self, blade_field: Any, step: float | None = None) -> tuple[np.ndarray, np.ndarray]:
+        """``(dX/dz, d2X/dz2)``, each ``(N, 3)``: every node's first and second span rates at its record.
+
+        The section mesh's rates (:meth:`SectionSolidMesh.span_rates
+        <implicit_geometry_kernel.mesh.solid.section.SectionSolidMesh.span_rates>`) at
+        each station, at fixed record; a spanwise mid-side node takes the mean of the
+        rates at the bay's middle ``z`` at its two stations' records. Nodes with no
+        record take the harmonic extension. The ``z`` components are 1 and 0.
+
+        Parameters
+        ----------
+        blade_field:
+            The blade's :class:`~implicit_geometry_kernel.blade.field.BladeField`.
+        step:
+            The difference step in ``z``, metres; the section mesh's default if omitted.
+
+        Returns
+        -------
+        tuple of numpy.ndarray
+            The first and second rates, ``(N, 3)`` each.
+        """
+        base, Z = self.section, self.z
+        memo: dict[tuple[int, float], tuple[np.ndarray, np.ndarray]] = {}
+
+        def rates(k: int, zz: float) -> tuple[np.ndarray, np.ndarray]:
+            key = (k, float(zz))
+            if key not in memo:
+                first, second = replace(self.stations[k], z=float(zz)).span_rates(blade_field, step)
+                has = self._on_section(k, self.stations[k].node_positions(blade_field, float(zz)))
+                known = np.isfinite(has).all(axis=1)[:, None]
+                memo[key] = (np.where(known, self._on_section(k, first), np.nan),
+                             np.where(known, self._on_section(k, second), np.nan))
+            return memo[key]
+
+        out = []
+        for order in (0, 1):
+            def at_station(k: int, order: int = order) -> np.ndarray:
+                return _extend(base, rates(k, Z[k])[order])
+
+            def at_middle(k: int, order: int = order) -> np.ndarray:
+                zm = 0.5 * (Z[k] + Z[k + 1])
+                return _extend(base, 0.5 * (rates(k, zm)[order] + rates(k + 1, zm)[order]))
+
+            xy = self._per_level(at_station, at_middle)
+            out.append(np.column_stack([xy, np.full(self.n_nodes, 1.0 - order)]))
+        return out[0], out[1]
 
     def region_volumes(self) -> dict[str, float]:
         """Volume of each region, m^3."""
@@ -468,6 +636,7 @@ def _build(geo: Any, shell: Any, h: float | None, order: int, rows_per_layer: in
             of_web[name].update(int(i) for i in el)
 
     pos = np.empty((K, NB, 2))
+    station_node = -np.ones((K, NB), int)
     for k in range(K):
         m = meshes[k]
         where = {x: i for i, x in enumerate(m.node_ident) if x is not None}
@@ -484,6 +653,7 @@ def _build(geo: Any, shell: Any, h: float | None, order: int, rows_per_layer: in
         wall = np.full((NB, 2), np.nan)
         idx = np.array([where[x] for x, kn in zip(ident, known) if kn], int)
         wall[known] = m.nodes[idx] - base.nodes[known]
+        station_node[k, known] = idx
         pos[k] = base.nodes + _extend(base, wall)
 
     # element t per station (a wall element's run parameter moves along the span)
@@ -573,7 +743,8 @@ def _build(geo: Any, shell: Any, h: float | None, order: int, rows_per_layer: in
         e1[sel], e3[sel] = framed.e1[sec_el_arr[sel]], framed.e3[sec_el_arr[sel]]
 
     return LayeredSolidMesh(Z, X[used], tuple(elements), tuple(kinds), bay_arr, sec_el_arr, base,
-                            st, sn, node_shell, tuple(region), tuple(rkind), tuple(layer), e1, e3)
+                            st, sn, node_shell, tuple(region), tuple(rkind), tuple(layer), e1, e3,
+                            tuple(meshes), station_node)
 
 
 def _foot_offsets(first: list, cols: dict, Z: np.ndarray, web: str) -> dict[int, list[tuple[int, float, Any]]]:

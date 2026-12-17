@@ -20,7 +20,13 @@ above (``mesh.shell``, ``mesh.export``, ``mesh.fill``). The flat module paths
 """
 
 from implicit_geometry_kernel._deprecation import deprecated_exports
-from implicit_geometry_kernel.mesh.export import read_vtu_arrays, write_mid_surfaces, write_vtk, write_vtu
+from implicit_geometry_kernel.mesh.export import (
+    read_vtu_arrays,
+    write_mid_surfaces,
+    write_solid_vtu,
+    write_vtk,
+    write_vtu,
+)
 from implicit_geometry_kernel.mesh.fill import polygon_mesh_ring
 from implicit_geometry_kernel.mesh.health import (
     HEALTH_CLASSES, HEALTH_CODES, HealthClass, HealthHit, HealthThresholds,
@@ -65,7 +71,7 @@ __all__ = [
     "MeshCheck", "MeshRecipe", "MeshRunQuality", "MeshSection", "MeshSegment", "probe_mesh", "QuadraticShellMesh", "ShellMesh",
     "LayerAssignment", "SubPartitionAssignment", "apply_layer_extents", "assign_layer_extents",
     "assign_sub_partitions",
-    "diff_study_folders", "layer_intervals", "mesh_check", "node_parameters", "NodeRecords", "node_records", "shell_medial_radii", "KarhunenLoeve", "karhunen_loeve", "shell_karhunen_loeve", "mesh_quality", "mesh_stations", "polygon_mesh_ring", "SectionSolidMesh", "section_solid_mesh", "LayeredSolidMesh", "TopologyChangeError", "layered_solid_mesh", "quadratic_shell_mesh", "run_mesh_health", "shell_mesh", "write_mesh_tables", "write_mid_surfaces", "write_vtk", "write_vtu",
+    "diff_study_folders", "layer_intervals", "mesh_check", "node_parameters", "NodeRecords", "node_records", "shell_medial_radii", "KarhunenLoeve", "karhunen_loeve", "shell_karhunen_loeve", "mesh_quality", "mesh_stations", "polygon_mesh_ring", "SectionSolidMesh", "section_solid_mesh", "LayeredSolidMesh", "TopologyChangeError", "layered_solid_mesh", "quadratic_shell_mesh", "run_mesh_health", "shell_mesh", "write_mesh_tables", "write_mid_surfaces", "write_solid_vtu", "write_vtk", "write_vtu",
     "morph_mesh", "node_jacobian", "NodePositionCovariance", "NodePositionJacobian", "node_position_covariance",
     "node_position_jacobian",
 ]

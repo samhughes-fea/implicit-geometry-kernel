@@ -142,7 +142,7 @@ def test_fixed_band_gate_tests_the_band_the_build_clamps() -> None:
     with pytest.raises(ValueError, match="needs pitch_axis"):
         _fixed_bands(pitching, af, 1.0, None)
     bands, _ = _fixed_bands(pitching, af, 1.0, 0.35)
-    assert 0.5 * (bands[0][0] + bands[0][1]) == pytest.approx(0.35, abs=1e-3)
+    assert 0.5 * (bands[0][0] + bands[0][1]) == pytest.approx(0.35, abs=1e-3)  # R10.7: sampled pad extent
 
 
 def test_pad_gate_uses_the_given_half_width() -> None:

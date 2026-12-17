@@ -27,7 +27,7 @@ def tube():
 def test_on_a_cylinder_the_estimate_is_the_sagitta(tube):
     geo, mesh, skin, exact = tube
     est = geometric_error(mesh, geo)
-    np.testing.assert_allclose(est[skin], exact, rtol=0.12)
+    np.testing.assert_allclose(est[skin], exact, rtol=0.12)  # R9.19: a posteriori estimate
     flat = [i for i, sf in enumerate(mesh.surface) if sf not in ("skin", "web")]
     assert np.all(est[flat] == 0.0)
 

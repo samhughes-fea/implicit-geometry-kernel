@@ -138,7 +138,7 @@ def test_flatback_station_gets_a_closure_partition_on_the_mid_ring():
     assert np.linalg.norm(closure.points[-1, :2] - g.loop[-1].points[0, :2]) < 1e-12
     # face height 0.04 c less the skin: the closure spans the inset face
     span = np.linalg.norm(closure.points[-1, :2] - closure.points[0, :2])
-    assert span == pytest.approx(0.04 * 3.0 - 0.004, rel=2e-2)
+    assert span == pytest.approx(0.04 * 3.0 - 0.004, rel=2e-2)  # R6.9: inset face
     edges = {(e.name_a, e.name_b) for e in g.partition_edges()}
     assert ("trailing_edge_closure", "skin_suction_surface:trailing_edge") in edges
 
@@ -243,7 +243,7 @@ def test_structure_ends_two_plies_ahead_of_a_sharp_oml():
     # the bond branch ends on the truncation line, a flat edge 2 t_ply high
     b = [r for r in geo.section_at(5.0).shell_graph().branches if r.name == "trailing_edge_bond"][0]
     # chord-normal thickness at the cut: 2 t_ply / cos(camber slope), a few degrees here
-    assert b.node_thickness_m[-1] == pytest.approx(2e-3, rel=1e-2)
+    assert b.node_thickness_m[-1] == pytest.approx(2e-3, rel=1e-2)  # R6.9: camber slope at the cut
     assert min(b.node_thickness_m) >= 2e-3 - 1e-12
     b0 = [r for r in to_point.section_at(5.0).shell_graph().branches if r.name == "trailing_edge_bond"][0]
     assert b0.node_thickness_m[-1] == pytest.approx(0.0, abs=1e-9)

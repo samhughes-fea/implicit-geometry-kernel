@@ -30,7 +30,7 @@ def test_quadtree_circle_area_matches_grid():
     phi = grid.eval(lambda x, y: np.hypot(x, y) - 0.25)
     grid_props = grid.section_properties(phi)
 
-    np.testing.assert_allclose(qt_props["area"], grid_props["area"], rtol=0.02, atol=1e-3)
+    np.testing.assert_allclose(qt_props["area"], grid_props["area"], rtol=0.02, atol=1e-3)  # R7.8: quadtree vs 400x400 grid
     np.testing.assert_allclose(qt_props["cx"], grid_props["cx"], atol=1e-6)
     np.testing.assert_allclose(qt_props["cy"], grid_props["cy"], atol=1e-6)
 

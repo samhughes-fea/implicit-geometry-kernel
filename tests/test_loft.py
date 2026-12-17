@@ -103,8 +103,8 @@ def test_naca_to_naca_hits_station_thickness():
     geo = BladeGeometry(stations, "2D-F-LC-0R", 0.004, spar_cap_thickness=0.008, shear_web_thickness=0.004, pitch_axis=0.3)
     *_, (_x, u0, l0) = geo.interpolate(0.0)
     *_, (_x, u1, l1) = geo.interpolate(10.0)
-    assert float(np.max(u0 - l0)) == pytest.approx(a.max_thickness, rel=1e-4)
-    assert float(np.max(u1 - l1)) == pytest.approx(b.max_thickness, rel=1e-4)
+    assert float(np.max(u0 - l0)) == pytest.approx(a.max_thickness, rel=1e-4)  # R2.7: sampled outline
+    assert float(np.max(u1 - l1)) == pytest.approx(b.max_thickness, rel=1e-4)  # R2.7: sampled outline
 
 
 def test_interpolate_keeps_sharp_te_a_point():
@@ -137,7 +137,7 @@ def test_taper_interpolates_chord_twist_and_offset():
     root, tip = geo.section_at(0.0), geo.section_at(10.0)
     total = [sum(c.area for c in s.cells) for s in (root, mid, tip)]
     assert total[0] > total[1] > total[2]
-    assert total[0] / total[2] == pytest.approx(4.0, rel=0.05)  # area scales with chord^2
+    assert total[0] / total[2] == pytest.approx(4.0, rel=0.05)  # area scales with chord^2; R8.2: walls do not scale
     with pytest.raises(ValueError):
         geo.section_at(11.0)
 
@@ -248,7 +248,7 @@ def test_pitch_axis_is_s_frame_origin():
     oml = geo.oml_polyline(1.0)
     assert float(oml[:, 0].min()) == pytest.approx(-0.40, abs=1e-7)
     skin_x = np.concatenate([w.xy[:, 0] for w in geo.section_at(1.0).walls_of("skin")])
-    assert float(skin_x.min()) == pytest.approx(float(oml[:, 0].min()), abs=2e-3)
+    assert float(skin_x.min()) == pytest.approx(float(oml[:, 0].min()), abs=2e-3)  # R6.1: sampled mid-surface
 
 
 def test_pitch_axis_moves_the_twist_axis():

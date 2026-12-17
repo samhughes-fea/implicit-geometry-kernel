@@ -113,7 +113,7 @@ def test_insert_constructive_vs_sdf_area_parity(layout_key):
     assert inserts, "expected LE/TE insert components"
 
     # Laminate hybrid area band (see DUAL_REP_ACCEPTANCE / hybrid gates).
-    rtol, atol = 1e-3, 5e-4
+    rtol, atol = 1e-3, 5e-4  # R7.8: quadtree reference
     for key, comp in inserts.items():
         name = type(comp).__name__
         if name == "TEInsert":

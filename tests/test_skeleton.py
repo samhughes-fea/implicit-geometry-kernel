@@ -55,7 +55,7 @@ def test_phi_is_near_normal_and_follows_web_tilt():
     assert all(60.0 < v < 120.0 for v in base.values())
     tilted = phis(20.0)
     for key, value in base.items():
-        assert tilted[key] == pytest.approx(value - 20.0, abs=6.0)
+        assert tilted[key] == pytest.approx(value - 20.0, abs=6.0)  # R8.3: skin slope at each foot
 
 
 def test_phi_outside_the_range_is_reported():

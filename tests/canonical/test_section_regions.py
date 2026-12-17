@@ -56,4 +56,4 @@ def test_both_integration_methods_agree_label_by_label():
     labels = [k for k in boundary if is_constructive_label(k) and k in area and area[k]["area"] > 1e-5]
     assert labels
     for k in labels:
-        assert boundary[k]["area"] == pytest.approx(area[k]["area"], rel=5e-3), k
+        assert boundary[k]["area"] == pytest.approx(area[k]["area"], rel=5e-3), k  # R7.8: quadtree at depth 7

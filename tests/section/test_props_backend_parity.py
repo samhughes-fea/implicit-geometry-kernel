@@ -40,10 +40,10 @@ def test_quadtree_backend_parity_with_grid(layout_key: str):
         q = qt_report[label]
         if g["area"] < 1e-5:
             continue
-        rtol = 0.12 if g["area"] < 0.002 else 0.08
-        np.testing.assert_allclose(q["area"], g["area"], rtol=rtol, atol=5e-4)
-        np.testing.assert_allclose(q["cx"], g["cx"], atol=0.05)
-        np.testing.assert_allclose(q["cy"], g["cy"], atol=0.05)
+        rtol = 0.12 if g["area"] < 0.002 else 0.08  # R7.8: quadtree vs grid
+        np.testing.assert_allclose(q["area"], g["area"], rtol=rtol, atol=5e-4)  # R7.8: quadtree vs grid
+        np.testing.assert_allclose(q["cx"], g["cx"], atol=0.05)  # R7.8: quadtree vs grid
+        np.testing.assert_allclose(q["cy"], g["cy"], atol=0.05)  # R7.8: quadtree vs grid
 
 
 def test_default_backend_is_hybrid():
@@ -113,7 +113,7 @@ def test_quadtree_backend_parity_with_grid_twisted(layout_key: str):
         q = qt_report[label]
         if g["area"] < 1e-5:
             continue
-        rtol = 0.12 if g["area"] < 0.002 else 0.08
-        np.testing.assert_allclose(q["area"], g["area"], rtol=rtol, atol=5e-4)
-        np.testing.assert_allclose(q["cx"], g["cx"], atol=0.05)
-        np.testing.assert_allclose(q["cy"], g["cy"], atol=0.05)
+        rtol = 0.12 if g["area"] < 0.002 else 0.08  # R7.8: quadtree vs grid
+        np.testing.assert_allclose(q["area"], g["area"], rtol=rtol, atol=5e-4)  # R7.8: quadtree vs grid
+        np.testing.assert_allclose(q["cx"], g["cx"], atol=0.05)  # R7.8: quadtree vs grid
+        np.testing.assert_allclose(q["cy"], g["cy"], atol=0.05)  # R7.8: quadtree vs grid

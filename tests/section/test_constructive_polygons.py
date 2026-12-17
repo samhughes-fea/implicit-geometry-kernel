@@ -127,7 +127,7 @@ def test_hybrid_constructive_area_vs_quadtree(layout_key: str):
         if qt[key]["area"] < 1e-5:
             continue
         np.testing.assert_allclose(
-            hy[key]["area"], qt[key]["area"], rtol=1e-4, atol=1e-4
+            hy[key]["area"], qt[key]["area"], rtol=1e-4, atol=1e-4  # R7.8: quadtree reference
         )
 
 

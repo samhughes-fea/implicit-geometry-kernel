@@ -17,9 +17,9 @@ def _circle(n=60, clockwise=False):
 @pytest.mark.parametrize("clockwise", [False, True])
 def test_a_circle_has_the_radius_curvature_and_an_outward_normal(clockwise):
     c = SmoothCurve(_circle(clockwise=clockwise), closed=True)
-    assert c.length == pytest.approx(2.0 * np.pi * R, rel=1e-3)
+    assert c.length == pytest.approx(2.0 * np.pi * R, rel=1e-3)  # R4.12: spline through samples
     for s in np.linspace(0.0, c.length, 7, endpoint=False):
-        assert c.curvature(s) == pytest.approx(-1.0 / R, rel=2e-3)
+        assert c.curvature(s) == pytest.approx(-1.0 / R, rel=2e-3)  # R4.12: spline through samples
         x = c(s)
         assert c.normal(s) @ (x / np.linalg.norm(x)) == pytest.approx(1.0, abs=1e-6)
     assert c.distance((0.1, 0.0)).phi < 0.0 < c.distance((0.9, 0.0)).phi
@@ -33,7 +33,7 @@ def test_distance_gradient_and_hessian_match_the_exact_circle(p):
     g = np.asarray(p) / r
     assert d.phi == pytest.approx(r - R, abs=1e-5)
     assert np.allclose(d.gradient, g, atol=2e-5)
-    assert np.allclose(d.hessian, (np.eye(2) - np.outer(g, g)) / r, rtol=0, atol=5e-3 / r)
+    assert np.allclose(d.hessian, (np.eye(2) - np.outer(g, g)) / r, rtol=0, atol=5e-3 / r)  # R4.12: spline through samples
 
 
 def test_hessian_is_the_derivative_of_the_analytic_gradient():
@@ -123,4 +123,4 @@ def test_closest_point_across_the_seam_of_a_closed_curve():
     ring = np.vstack([0.5 * (pts[-1] + pts[0]), pts])
     c = SmoothCurve(ring, closed=True)
     p = 1.001 * c(0.0)
-    assert abs(c.distance(p).phi) == pytest.approx(0.001 * R, rel=1e-4)
+    assert abs(c.distance(p).phi) == pytest.approx(0.001 * R, rel=1e-4)  # R4.12: spline through 40 samples

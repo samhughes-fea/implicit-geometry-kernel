@@ -43,7 +43,7 @@ def test_a_cylinder_has_zero_gaussian_and_half_inverse_radius_mean_curvature(cyl
     st = patch.tensors(np.linspace(0.1, 0.8, 8), np.full(8, 2.0))
     assert isinstance(st, SurfaceTensors) and len(st) == 8
     assert np.all(np.abs(st.gaussian) < 1e-3)
-    assert np.abs(st.mean) == pytest.approx(np.full(8, 0.5 / RADIUS), rel=5e-3)
+    assert np.abs(st.mean) == pytest.approx(np.full(8, 0.5 / RADIUS), rel=5e-3)  # R8.10: curvature of the patch
     expected = np.linalg.norm(st.x_t, axis=1) * np.linalg.norm(st.x_z, axis=1)
     assert st.area_element == pytest.approx(expected, rel=1e-9)
 
@@ -70,7 +70,7 @@ def test_gauss_points_integrate_the_true_partition_area(cylinder, cylinder_mesh)
     run = next(r for r in graph.loop if r.name == SKIN_LE)
     pts = np.asarray(run.points, float)[:, :2]
     exact = float(np.linalg.norm(np.diff(pts, axis=0), axis=1).sum()) * 4.0
-    assert samples.area.sum() == pytest.approx(exact, rel=1e-4)
+    assert samples.area.sum() == pytest.approx(exact, rel=1e-4)  # R8.10: area of the patch
     assert np.all(samples.element >= 0) and np.all(samples.node == -1)
     assert np.all(samples.weight > 0.0)
 
@@ -104,7 +104,7 @@ def test_offset_tensors_follow_the_shifter(cylinder):
     zeta = 0.002  # along the patch normal, which points to the axis here
     off = st.offset(zeta)
     assert off.k2 == pytest.approx(st.k2 / (1.0 - zeta * st.k2), rel=1e-9)
-    assert off.k2 == pytest.approx(np.full(3, 1.0 / (RADIUS - zeta)), rel=1e-3)
+    assert off.k2 == pytest.approx(np.full(3, 1.0 / (RADIUS - zeta)), rel=1e-3)  # R8.10: parallel surface
     assert off.area_element / st.area_element == pytest.approx(st.area_ratio(zeta), rel=1e-12)
     assert off.x == pytest.approx(st.x + zeta * st.normal)
     with pytest.raises(ValueError):

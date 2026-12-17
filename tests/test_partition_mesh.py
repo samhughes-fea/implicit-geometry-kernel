@@ -96,7 +96,7 @@ def test_area_is_converged_at_h(meshes):
     """Halving h moves no surface's area by more than 1 % (it was checked against the ruled mesher before 0.9.9)."""
     _geo, mesh, fine, _band = meshes
     for surface in ("skin", "web", "tip_closure"):
-        assert _area(mesh, surface) == pytest.approx(_area(fine, surface), rel=1e-2)
+        assert _area(mesh, surface) == pytest.approx(_area(fine, surface), rel=1e-2)  # R9.19: mesh at h vs h/2
 
 
 def test_ribs_are_cells_on_the_station_nodes():
@@ -108,7 +108,7 @@ def test_ribs_are_cells_on_the_station_nodes():
     for m in geo.transverse:
         assert any(abs(z - m.z) < 1e-9 for z in mesh.stations)
     # Coarse h inscribes the rib outline in chords; halving h changes its area little.
-    assert _area(mesh, "rib") == pytest.approx(_area(fine, "rib"), rel=2e-2)
+    assert _area(mesh, "rib") == pytest.approx(_area(fine, "rib"), rel=2e-2)  # R9.19: mesh at h vs h/2
     # Each rib's boundary nodes are skin or web nodes of that station.
     for i in ribs:
         for k in mesh.elements[i]:
@@ -227,7 +227,7 @@ def test_skin_edges_follow_curvature_at_the_nose():
     assert float(np.max(_window_kappa(kink, 0.02))) < 1.0 / 0.02
     a = np.linspace(0.0, np.pi, 400)
     circle = 0.05 * np.column_stack([np.cos(a), np.sin(a)])
-    assert float(np.median(_window_kappa(circle, 0.02))) == pytest.approx(20.0, rel=1e-2)
+    assert float(np.median(_window_kappa(circle, 0.02))) == pytest.approx(20.0, rel=1e-2)  # R9.15: windowed curvature
     tt, w = _edge_measure(np.column_stack([np.linspace(0, 1, 11), np.zeros(11)]), 0.25, chord=1.0)
     assert w[-1] == pytest.approx(4.0)  # flat: uniform at h
 
@@ -367,4 +367,4 @@ def test_a_band_edge_that_runs_onto_another_zips_with_triangles():
     mesh = partition_mesh(geo, h=H, sub_partitions=[a, b])
     sizes = {len(e) for e, s in zip(mesh.elements, mesh.surface) if s == "skin"}
     assert sizes == {3, 4}
-    assert _area(mesh, "skin") == pytest.approx(_area(partition_mesh(geo, h=H), "skin"), rel=1e-4)
+    assert _area(mesh, "skin") == pytest.approx(_area(partition_mesh(geo, h=H), "skin"), rel=1e-4)  # R9.12: sub-partition lines

@@ -66,7 +66,7 @@ def test_a_cylinder_asks_for_the_sagitta_length_round_and_h_max_along(cylinder):
     met = curvature_metric(st, eps=1e-4, h_max=0.5)
     round_ = np.sqrt(8e-4 * RADIUS)
     lengths = np.sort(met.lengths, axis=1)
-    assert lengths[:, 0] == pytest.approx(np.full(5, round_), rel=1e-2)
+    assert lengths[:, 0] == pytest.approx(np.full(5, round_), rel=1e-2)  # R9.15: curvature metric
     assert lengths[:, 1] == pytest.approx(np.full(5, 0.5))
     # the long direction is the span
     long_dir = np.where((met.lengths[:, 0] > met.lengths[:, 1])[:, None], met.d1, met.d2)

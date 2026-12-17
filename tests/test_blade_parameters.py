@@ -65,4 +65,4 @@ def test_skin_mid_surface_moves_half_the_thickness_change():
     skin = [i for i, s in enumerate(mesh.surface) if s == "skin"]
     on = sorted({k for i in skin for k in mesh.elements[i]})
     # the mid-surface is t/2 inside the outer mould line; it moves further near the trailing edge
-    assert np.median(np.linalg.norm(jac[on], axis=1)) == pytest.approx(0.5, rel=0.05)
+    assert np.median(np.linalg.norm(jac[on], axis=1)) == pytest.approx(0.5, rel=0.05)  # R13.3: geometric part, median

@@ -107,8 +107,8 @@ def test_each_side_keeps_its_own_cap_window():
         for side, (lo, hi) in caps(z).items():
             # cap runs lie on the skin mid-surface and their edges are cut on the cap
             # mid-plane, so the chord fractions sit within a wall thickness (0.1 % of chord here)
-            assert got[side][0] == pytest.approx(lo, abs=2e-3), (z, side)
-            assert got[side][1] == pytest.approx(hi, abs=2e-3), (z, side)
+            assert got[side][0] == pytest.approx(lo, abs=2e-3), (z, side)  # R8.5: within a wall thickness
+            assert got[side][1] == pytest.approx(hi, abs=2e-3), (z, side)  # R8.5: within a wall thickness
     parts = Counter(shell_mesh(geo, h=0.1).partition)
     assert any("cap" in p for p in parts)
 

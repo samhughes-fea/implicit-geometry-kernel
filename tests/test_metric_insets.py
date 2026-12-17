@@ -138,13 +138,13 @@ def test_span_only_lines_carry_partial_plies_at_their_share(geo):
     # puts each partial ply's material on the elements its edge crosses.
     v_span = _ply_volume(m_span, geo, a)
     v_full = _ply_volume(m_full, geo, assign_layer_extents(m_full, geo, full))
-    assert v_span == pytest.approx(v_full, rel=1e-3)
+    assert v_span == pytest.approx(v_full, rel=1e-3)  # R9.12: ply share on crossed elements
     # And it matches the plies' own area: sum over k of (W - 2 k step), times t, along the span.
     zs = np.linspace(0.0, 5.0, 101)
     w = host_width(geo, HOST, zs)
     per_z = sum(np.clip(w - 2 * k * step, 0.0, None) for k in range(n)) * 0.001
     exact = float(np.sum(0.5 * (per_z[1:] + per_z[:-1]) * np.diff(zs)))
-    assert v_span == pytest.approx(exact, rel=1e-3)
+    assert v_span == pytest.approx(exact, rel=1e-3)  # R9.12: ply share on crossed elements
 
 
 def test_sub_partitions_take_metric_edges_too(geo):

@@ -37,7 +37,7 @@ def test_a_cylinder_skin_is_singly_curved_with_the_mid_surface_radius(cylinder_s
         sp = cylinder_skin.at(t, 2.0)
         assert sp.kind == "SINGLY"
         assert sp.k1 == 0.0
-        assert abs(sp.k2) == pytest.approx(1.0 / radius, rel=5e-3)
+        assert abs(sp.k2) == pytest.approx(1.0 / radius, rel=5e-3)  # R8.10: curvature of the patch
         assert abs(sp.d2 @ np.array([0.0, 0.0, 1.0])) < 1e-6
 
 

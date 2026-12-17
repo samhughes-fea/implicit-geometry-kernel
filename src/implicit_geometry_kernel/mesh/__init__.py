@@ -9,7 +9,7 @@ Layout:
 * ``mesh.export`` — VTK writers
 * ``mesh.fill`` — polygon Voronoi and Steiner Delaunay
 * ``mesh.gmsh`` — optional Gmsh benchmark wrapper (decision 0019)
-* ``mesh.solid`` — partition-conformal solid mesh of a section (decision 0049)
+* ``mesh.solid`` — partition-conformal solid mesh of a section and the layered blade solid (decision 0049)
 
 ``shell_mesh`` is the blade's conforming shell mesh (quads on the skin and webs,
 triangles on ribs and the tip). ``quadratic_shell_mesh(mesh, geo)`` makes it
@@ -47,7 +47,13 @@ from implicit_geometry_kernel.mesh.shell.node_records import (
 from implicit_geometry_kernel.mesh.shell.tolerance import (
     NodePositionCovariance, NodePositionJacobian, node_position_covariance, node_position_jacobian,
 )
-from implicit_geometry_kernel.mesh.solid import SectionSolidMesh, section_solid_mesh
+from implicit_geometry_kernel.mesh.solid import (
+    LayeredSolidMesh,
+    SectionSolidMesh,
+    TopologyChangeError,
+    layered_solid_mesh,
+    section_solid_mesh,
+)
 from implicit_geometry_kernel.mesh.tables import write_mesh_tables
 
 __all__ = [
@@ -59,7 +65,7 @@ __all__ = [
     "MeshCheck", "MeshRecipe", "MeshRunQuality", "MeshSection", "MeshSegment", "probe_mesh", "QuadraticShellMesh", "ShellMesh",
     "LayerAssignment", "SubPartitionAssignment", "apply_layer_extents", "assign_layer_extents",
     "assign_sub_partitions",
-    "diff_study_folders", "layer_intervals", "mesh_check", "node_parameters", "NodeRecords", "node_records", "shell_medial_radii", "KarhunenLoeve", "karhunen_loeve", "shell_karhunen_loeve", "mesh_quality", "mesh_stations", "polygon_mesh_ring", "SectionSolidMesh", "section_solid_mesh", "quadratic_shell_mesh", "run_mesh_health", "shell_mesh", "write_mesh_tables", "write_mid_surfaces", "write_vtk", "write_vtu",
+    "diff_study_folders", "layer_intervals", "mesh_check", "node_parameters", "NodeRecords", "node_records", "shell_medial_radii", "KarhunenLoeve", "karhunen_loeve", "shell_karhunen_loeve", "mesh_quality", "mesh_stations", "polygon_mesh_ring", "SectionSolidMesh", "section_solid_mesh", "LayeredSolidMesh", "TopologyChangeError", "layered_solid_mesh", "quadratic_shell_mesh", "run_mesh_health", "shell_mesh", "write_mesh_tables", "write_mid_surfaces", "write_vtk", "write_vtu",
     "morph_mesh", "node_jacobian", "NodePositionCovariance", "NodePositionJacobian", "node_position_covariance",
     "node_position_jacobian",
 ]

@@ -125,6 +125,8 @@ entries are from a retired repo-root log.
 | [BG-106](#bg-106) | No native solid mesh of a section: consumers mesh the solid regions and layers themselves | **Open** |
 | [BG-107](#bg-107) | `ShellGraph.arc_intervals` is not in chain order on the pressure-aligned B layouts | **Fixed** |
 | [BG-108](#bg-108) | A solid region came out invalid on CPUs without AVX-512: a sliver hole outlived the spike cleaning | **Fixed** |
+| [BG-110](#bg-110) | Skin nodes at a shell mesh's last station lose their host and arc position after a topology event | **Fixed** |
+| [BG-111](#bg-111) | Medial trailing edge: the shell graph fails just before a web ends (`5D-F-LE-0R`) | **Open** |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
 cylinder cluster, pressure-skin holes, ParaView RGB, IEA 15 wrap, IEA 3.4
@@ -2641,3 +2643,49 @@ collapses below three (no area) is dropped. Areas and golden numbers unchanged. 
 (the station's own coordinates; fails before the fix on any CPU).
 
 **Status.** Fixed 2026-12-16.
+
+## BG-110
+
+**Symptom.** `mesh.node_parameters` (decision
+[0038](../../decisions/0038-mesh-nodes-carry-their-parameters.md)) gave skin nodes at a
+shell mesh's last station no host (`""`, NaN) or a wrong arc position when a topology
+event lay in the last bay (#414).
+
+**Evidence.** A tapered `3A-CN-LE-0R` blade meshed on `zs = [2.8, 3.0, 3.2]`, where
+`shear_web_2` ends between 3.0 and 3.2: at 3.2 the four nodes on the ended web's held
+foot lines had no host, and three nodes by the trailing edge had `a = 1.553` (the end
+of another run) instead of 0, 0.08 and 0.16. With a fourth station at 3.4 every node
+at 3.2 was right. Found while building the layered solid on the shell's columns
+(BG-106), which reads those positions.
+
+**Root cause.** A node is looked up on the runs its elements' partitions name. The
+skin elements of a bay are named from the bay's lower station (decision 0018). At the
+last station no bay above gives the nodes that station's own names, so they were
+looked up only under names that are gone from its shell graph, or that name another
+run there (the bay names shift when a web ends), and the projection clamped onto that
+run's end.
+
+**Fix.** A skin node that lies on none of its named runs (farther than
+`Tolerances.gap`) takes the loop run it does lie on. Golden numbers unchanged. Test:
+`tests/mesh/test_node_host_after_topology_event.py` (fails before the fix).
+
+**Status.** Fixed 2026-12-17.
+
+## BG-111
+
+**Symptom.** With the medial trailing edge (decision
+[0030](../../decisions/0030-trailing-edge-treatment.md)) the shell graph of a tapered
+`5D-F-LE-0R` blade cannot be built just before its aft web ends: `apply_trailing_edge`
+raises `ValueError: z = 1.9375: the loop does not start and end at the trailing edge`
+(#415).
+
+**Evidence.** NACA 0018, chord 1.0 to 0.7 m over 4 m, twist 5 to 0 degrees, skin 4 mm,
+cap 8 mm, web 4 mm, `trailing_edge="medial"`: `geo.section_at(1.9375).shell_graph()`
+raises. `shear_web_4` ends at z = 1.9457 m. `BladeField(geo)` meets the station while
+it locates the topology events, so the field fails for the whole blade. The pinched
+trailing edge builds the same blade. Found while building the layered solid across a
+web end (BG-106).
+
+**Root cause.** Not yet found.
+
+**Status.** Open.

@@ -5,11 +5,11 @@
 
 The blade's conforming shell mesh, with its checks, fills and writers.
 
-46 modules, 13,951 lines, 218 public names. ↑ [Module map](../D11_module_map.md)
+47 modules, 14,856 lines, 230 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.mesh`
 
-The blade's conforming shell mesh, with its checks, fills and writers. Package, 75 lines, [source](../../../src/implicit_geometry_kernel/mesh/__init__.py).
+The blade's conforming shell mesh, with its checks, fills and writers. Package, 81 lines, [source](../../../src/implicit_geometry_kernel/mesh/__init__.py).
 
 ## `implicit_geometry_kernel.mesh.export`
 
@@ -198,7 +198,7 @@ Conforming blade shell mesh (quads on skin/webs, triangles on ribs/tip). Package
 
 ## `implicit_geometry_kernel.mesh.shell.fields`
 
-Per-element (t, z) coordinates, thickness fields and per-node thickness on a shell mesh. Module, 1,165 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/fields.py).
+Per-element (t, z) coordinates, thickness fields and per-node thickness on a shell mesh. Module, 1,180 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/fields.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -435,11 +435,30 @@ The shell mesh record types: `ShellMesh` and `MeshRecipe`. Module, 350 lines, [s
 
 ## `implicit_geometry_kernel.mesh.solid`
 
-The kernel's partition-conformal solid mesh (decision 0049, BG-106). Package, 10 lines, [source](../../../src/implicit_geometry_kernel/mesh/solid/__init__.py).
+The kernel's partition-conformal solid meshes (decision 0049, BG-106). Package, 14 lines, [source](../../../src/implicit_geometry_kernel/mesh/solid/__init__.py).
+
+## `implicit_geometry_kernel.mesh.solid.layered`
+
+The layered solid of a blade: the shell mesh's layout pushed through the wall's layers (decision 0049). Module, 680 lines, [source](../../../src/implicit_geometry_kernel/mesh/solid/layered.py).
+
+| Name | Kind | Summary |
+|---|---|---|
+| `TopologyChangeError` | class | Two neighbouring stations of the layered solid have different section topologies. |
+| `LayeredSolidMesh` | class | A blade's layered solid mesh (decision 0049; provisional, U5). |
+| `LayeredSolidMesh.provenance_record` | method | The `Provenance` of this mesh (decision 0047). |
+| `LayeredSolidMesh.provenance` | method | `provenance_record` as a plain dict, its details merged in. |
+| `LayeredSolidMesh.n_nodes` | property | Number of nodes. |
+| `LayeredSolidMesh.n_elements` | property | Number of elements. |
+| `LayeredSolidMesh.basis` | property | Each element's wall frame E, `(E, 3, 3)`, rows `e1`, `e3 x e1`, `e3` in `xyz`; NaN where unset. |
+| `LayeredSolidMesh.volumes` | method | `(E,)` each element's volume through its own shape functions (all its nodes), m^3. |
+| `LayeredSolidMesh.min_jacobian` | method | `(E,)` the least Jacobian determinant of each element's corner map at its Gauss points. |
+| `LayeredSolidMesh.shell_closure` | method | Distance from each shell node to the solid column under it, metres (decision 0050 rule 12). |
+| `LayeredSolidMesh.region_volumes` | method | Volume of each region, m^3. |
+| `layered_solid_mesh` | function | The blade's layered solid mesh on the stations and columns of its shell mesh (decision 0049; provisional, U5). |
 
 ## `implicit_geometry_kernel.mesh.solid.section`
 
-The section-plane solid mesh of a cut or jet (decision 0049, BG-106). Module, 1,993 lines, [source](../../../src/implicit_geometry_kernel/mesh/solid/section.py).
+The section-plane solid mesh of a cut or jet (decision 0049, BG-106). Module, 2,193 lines, [source](../../../src/implicit_geometry_kernel/mesh/solid/section.py).
 
 | Name | Kind | Summary |
 |---|---|---|

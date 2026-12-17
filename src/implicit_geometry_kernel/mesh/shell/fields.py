@@ -16,6 +16,7 @@ from typing import Any, Mapping, Sequence
 import numpy as np
 
 from implicit_geometry_kernel._numeric import segment_param
+from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES
 
 from implicit_geometry_kernel.blade.loft.parallel_cuts import shell_graph_at
 from implicit_geometry_kernel.blade.hosts import resolve_insets
@@ -1079,12 +1080,15 @@ def node_parameters(mesh, geo) -> tuple[tuple[str, ...], np.ndarray]:
     host = [""] * n
     arc = np.full(n, np.nan)
     on: dict[int, set] = {}
+    skin_node = np.zeros(n, bool)
     for i, el in enumerate(mesh.elements):
         if mesh.surface[i] in ("skin", "web"):
             for k in el:
                 on.setdefault(int(k), set()).add(mesh.partition[i])
+                skin_node[int(k)] |= mesh.surface[i] == "skin"
     stations = np.asarray(sorted(set(float(z) for z in mesh.stations)), float)
     graphs: dict[float, Any] = {}
+    off_run = DEFAULT_TOLERANCES.gap  # metres: a node this far from a run is not on it
     for k, parts in on.items():
         z = float(stations[int(np.argmin(np.abs(stations - nodes[k, 2])))]) if stations.size else float(nodes[k, 2])
         graph = graphs.get(z)
@@ -1103,6 +1107,17 @@ def node_parameters(mesh, geo) -> tuple[tuple[str, ...], np.ndarray]:
             key = (not on_loop, dist)  # a loop host wins: it is the shared coordinate
             if best is None or key < best[0]:
                 best = (key, "loop" if on_loop else name, intervals[name][0] + along)
+        if skin_node[k] and (best is None or best[0][0] or best[0][1] > off_run):
+            # the node is on none of its partitions' runs in this station's graph: the
+            # mesh's last station after a topology event, where its elements are named
+            # from the bay's lower station (decision 0018) and a name is gone or now
+            # names another run. The loop is still its host (BG-110): the run it lies on
+            for name, run in loop.items():
+                if len(run.points) < 2:
+                    continue
+                dist, along = _foot_arc(run.points, nodes[k, :2])
+                if best is None or best[0][0] or dist < best[0][1]:
+                    best = ((False, dist), "loop", intervals[name][0] + along)
         if best is not None:
             host[k], arc[k] = best[1], best[2]
     return tuple(host), arc

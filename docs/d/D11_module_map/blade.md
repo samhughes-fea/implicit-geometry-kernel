@@ -5,7 +5,7 @@
 
 Blades and wings: airfoils, spanwise stations, lofting and cut sections.
 
-59 modules, 18,114 lines, 412 public names. ↑ [Module map](../D11_module_map.md)
+59 modules, 18,133 lines, 412 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.blade`
 
@@ -113,7 +113,7 @@ A cut section in the blade frame: wall midlines, cells and the merged mid-surfac
 
 ## `implicit_geometry_kernel.blade.cut_layers`
 
-Layer extents on a section cut: the layer keys and thicknesses of each wall segment (decision 0028). Module, 274 lines, [source](../../../src/implicit_geometry_kernel/blade/cut_layers.py).
+Layer extents on a section cut: the layer keys and thicknesses of each wall segment (decision 0028). Module, 275 lines, [source](../../../src/implicit_geometry_kernel/blade/cut_layers.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -133,7 +133,7 @@ A content digest of the blade geometry a mesh was built from. Module, 71 lines, 
 
 ## `implicit_geometry_kernel.blade.feasibility`
 
-Feasibility margins of a blade section, signed and in metres (decision 0033, rule 7). Module, 304 lines, [source](../../../src/implicit_geometry_kernel/blade/feasibility.py).
+Feasibility margins of a blade section, signed and in metres (decision 0033, rule 7). Module, 306 lines, [source](../../../src/implicit_geometry_kernel/blade/feasibility.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -267,7 +267,7 @@ Spanwise blade geometry: the implicit section geometry lofted between stations. 
 
 ## `implicit_geometry_kernel.blade.loft.loft_cut`
 
-Interpolate, OML polyline and section_at for BladeGeometry. Module, 641 lines, [source](../../../src/implicit_geometry_kernel/blade/loft/loft_cut.py).
+Interpolate, OML polyline and section_at for BladeGeometry. Module, 642 lines, [source](../../../src/implicit_geometry_kernel/blade/loft/loft_cut.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -280,7 +280,7 @@ Interpolate, OML polyline and section_at for BladeGeometry. Module, 641 lines, [
 
 ## `implicit_geometry_kernel.blade.loft.loft_fields`
 
-SDF oracles, query and size fields for BladeGeometry. Module, 417 lines, [source](../../../src/implicit_geometry_kernel/blade/loft/loft_fields.py).
+SDF oracles, query and size fields for BladeGeometry. Module, 419 lines, [source](../../../src/implicit_geometry_kernel/blade/loft/loft_fields.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -350,7 +350,7 @@ Station cuts built in worker processes for the shell mesher (plan P1e, issue #33
 
 ## `implicit_geometry_kernel.blade.loft.section_callable`
 
-Loft an outer shape given as `section(z)` until a linear loft meets a tolerance. Module, 308 lines, [source](../../../src/implicit_geometry_kernel/blade/loft/section_callable.py).
+Loft an outer shape given as `section(z)` until a linear loft meets a tolerance. Module, 310 lines, [source](../../../src/implicit_geometry_kernel/blade/loft/section_callable.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -655,7 +655,7 @@ Compile a `SectionLayout` into authored loft anchors and regions. Module, 331 li
 
 ## `implicit_geometry_kernel.blade.topology.map`
 
-Sample authored regions at a station and map loft strips between stations. Module, 449 lines, [source](../../../src/implicit_geometry_kernel/blade/topology/map.py).
+Sample authored regions at a station and map loft strips between stations. Module, 451 lines, [source](../../../src/implicit_geometry_kernel/blade/topology/map.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -710,7 +710,7 @@ Paint-stable loop roles for spanwise template compatibility. Module, 56 lines, [
 
 ## `implicit_geometry_kernel.blade.topology.sizing`
 
-In-plane size field `h` on skin-mid / web polylines (CSG viz first). Module, 160 lines, [source](../../../src/implicit_geometry_kernel/blade/topology/sizing.py).
+In-plane size field `h` on skin-mid / web polylines (CSG viz first). Module, 163 lines, [source](../../../src/implicit_geometry_kernel/blade/topology/sizing.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -736,7 +736,7 @@ Station shell-topology templates and compatible span zones. Module, 220 lines, [
 
 ## `implicit_geometry_kernel.blade.trailing_edge`
 
-Trailing-edge measures of a section (decision 0030, plan TE1, R6 Section 3.9). Module, 641 lines, [source](../../../src/implicit_geometry_kernel/blade/trailing_edge.py).
+Trailing-edge measures of a section (decision 0030, plan TE1, R6 Section 3.9). Module, 643 lines, [source](../../../src/implicit_geometry_kernel/blade/trailing_edge.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -782,7 +782,7 @@ windIO arc positions placed on the blade's own sections. Module, 628 lines, [sou
 
 ## `implicit_geometry_kernel.blade.windio_blade`
 
-A whole blade from a windIO 2.x file: its outer shape, then its structure. Module, 778 lines, [source](../../../src/implicit_geometry_kernel/blade/windio_blade.py).
+A whole blade from a windIO 2.x file: its outer shape, then its structure. Module, 781 lines, [source](../../../src/implicit_geometry_kernel/blade/windio_blade.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -801,7 +801,7 @@ A whole blade from a windIO 2.x file: its outer shape, then its structure. Modul
 
 ## `implicit_geometry_kernel.blade.windio_layers`
 
-windIO layers placed on the blade as layer extents (decision 0028). Module, 245 lines, [source](../../../src/implicit_geometry_kernel/blade/windio_layers.py).
+windIO layers placed on the blade as layer extents (decision 0028). Module, 246 lines, [source](../../../src/implicit_geometry_kernel/blade/windio_layers.py).
 
 | Name | Kind | Summary |
 |---|---|---|

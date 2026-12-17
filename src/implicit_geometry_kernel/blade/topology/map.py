@@ -5,6 +5,8 @@ from typing import Sequence
 
 import numpy as np
 
+from implicit_geometry_kernel._numeric import segment_param
+
 from implicit_geometry_kernel.blade.loft.locked_loft import arc_resample_open
 from implicit_geometry_kernel.blade.topology.sizing import resample_open_h, station_live_thickness
 from implicit_geometry_kernel.blade.shell_graph import ShellGraph, ShellRun, shell_graph
@@ -187,13 +189,13 @@ def _cap_keys_on_side(cut, graph: ShellGraph, anchors: dict[str, float], arc: np
     chord = max(float(np.linalg.norm(arc[0] - arc[-1])), 1e-9)
     seg_a, seg_b = arc[:-1, :2], arc[1:, :2]
     ab = seg_b - seg_a
-    den = np.maximum((ab * ab).sum(axis=1), 1e-30)
+    den = (ab * ab).sum(axis=1)
     pts = []
     for edge in graph.partition_edges():
         if _is_cap(edge.name_a) == _is_cap(edge.name_b):
             continue
         q = np.asarray(edge.point, float)[:2]
-        t = np.clip(((q - seg_a) * ab).sum(axis=1) / den, 0.0, 1.0)
+        t = segment_param(((q - seg_a) * ab).sum(axis=1), den)
         d = np.linalg.norm(seg_a + t[:, None] * ab - q, axis=1)
         if float(np.min(d)) > 1e-6 * chord:
             continue

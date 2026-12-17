@@ -45,7 +45,7 @@ def _interp_crossing_1d(y_vals, phi_vals, idx, x_query, phi_inner, bisection_ite
                 y1, p1 = ym, pm
             else:
                 y0, p0 = ym, pm
-    return y0 - p0 * (y1 - y0) / (p1 - p0 + 1e-30)
+    return y0 - p0 * (y1 - y0) / (p1 - p0) if p1 != p0 else y0
 
 
 def inner_y_at_x(

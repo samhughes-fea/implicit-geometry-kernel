@@ -5,6 +5,8 @@ from __future__ import annotations
 from dataclasses import replace
 
 import numpy as np
+
+from implicit_geometry_kernel._numeric import segment_param
 from numpy.typing import NDArray
 
 from implicit_geometry_kernel.contract.shell_midline_strip import ShellMidlineStrip
@@ -243,8 +245,7 @@ def _reinsert_junction_seeds(
         a = out[:-1]
         b = out[1:]
         ab = b - a
-        l2 = np.sum(ab * ab, axis=1) + 1e-30
-        t = np.sum((p[None, :] - a) * ab, axis=1) / l2
+        t = segment_param(np.sum((p[None, :] - a) * ab, axis=1), np.sum(ab * ab, axis=1), clamp=False)
         best_i = -1
         best_d = float("inf")
         best_t = 0.0

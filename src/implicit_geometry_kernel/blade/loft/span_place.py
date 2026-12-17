@@ -7,6 +7,8 @@ from __future__ import annotations
 
 import numpy as np
 
+from implicit_geometry_kernel._numeric import segment_param, unit_rows
+
 
 def place_oml(chord: np.ndarray, twist_deg: np.ndarray, pitch: np.ndarray, offset: np.ndarray,
               x: np.ndarray, upper: np.ndarray, lower: np.ndarray, zs: np.ndarray) -> np.ndarray:
@@ -79,12 +81,10 @@ def offset_rings(rings: np.ndarray, distance) -> np.ndarray:
 
     def _left(edge: np.ndarray) -> np.ndarray:
         normal = np.stack([-edge[..., 1], edge[..., 0]], axis=-1)
-        length = np.linalg.norm(normal, axis=-1, keepdims=True)
-        return normal / np.maximum(length, 1e-30)
+        return unit_rows(normal, what="section edge")
 
     normal = _left(xy - prev) + _left(nxt - xy)
-    length = np.linalg.norm(normal, axis=-1, keepdims=True)
-    normal = normal / np.maximum(length, 1e-30)
+    normal = unit_rows(normal, what="vertex normal")
     # The left normal points into a counter-clockwise ring, so one sign per ring from its
     # signed area orients every vertex. A test against the vertex mean fails where the
     # mean lies outside the section's local thickness, as on thin cambered aerofoils (BG-060).
@@ -185,8 +185,8 @@ def resample_open_many(polylines: np.ndarray, count: int, bunch: bool = False) -
     if bunch:
         denom = np.where(span_seg > 1e-15, span_seg, 1.0)
     else:
-        denom = np.maximum(span_seg, 1e-15)
-    u = (target - t0) / denom
+        denom = span_seg
+    u = segment_param(target - t0, denom, clamp=False)
     for axis in range(d):
         column = polylines[:, :, axis]
         p0 = np.take_along_axis(column, idx, axis=1)

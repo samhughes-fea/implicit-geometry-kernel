@@ -5,7 +5,7 @@
 
 The blade's conforming shell mesh, with its checks, fills and writers.
 
-44 modules, 13,561 lines, 208 public names. ↑ [Module map](../D11_module_map.md)
+44 modules, 13,574 lines, 208 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.mesh`
 
@@ -47,7 +47,7 @@ Planar fills: polygon Voronoi and Steiner Delaunay. Package, 12 lines, [source](
 
 ## `implicit_geometry_kernel.mesh.fill.delaunay`
 
-Delaunay fill of a planar n-gon: hex Steiner lattice, or an unstructured interior. Module, 510 lines, [source](../../../src/implicit_geometry_kernel/mesh/fill/delaunay.py).
+Delaunay fill of a planar n-gon: hex Steiner lattice, or an unstructured interior. Module, 512 lines, [source](../../../src/implicit_geometry_kernel/mesh/fill/delaunay.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -68,7 +68,7 @@ Unstructured polygonal fill of a planar n-gon (conforming Voronoi, >4 nodes). Mo
 
 ## `implicit_geometry_kernel.mesh.fill.polygon_voronoi`
 
-Voronoi cells and n-gon fill (Qhull or Bowyer–Watson dual). Module, 346 lines, [source](../../../src/implicit_geometry_kernel/mesh/fill/polygon_voronoi.py).
+Voronoi cells and n-gon fill (Qhull or Bowyer–Watson dual). Module, 348 lines, [source](../../../src/implicit_geometry_kernel/mesh/fill/polygon_voronoi.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -198,7 +198,7 @@ Conforming blade shell mesh (quads on skin/webs, triangles on ribs/tip). Package
 
 ## `implicit_geometry_kernel.mesh.shell.fields`
 
-Per-element (t, z) coordinates, thickness fields and per-node thickness on a shell mesh. Module, 1,162 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/fields.py).
+Per-element (t, z) coordinates, thickness fields and per-node thickness on a shell mesh. Module, 1,163 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/fields.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -223,7 +223,7 @@ Per-element (t, z) coordinates, thickness fields and per-node thickness on a she
 
 ## `implicit_geometry_kernel.mesh.shell.frames`
 
-Geometric frames on a shell mesh: oriented normals, reference frames, directors, seam checks. Module, 377 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/frames.py).
+Geometric frames on a shell mesh: oriented normals, reference frames, directors, seam checks. Module, 379 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/frames.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -254,7 +254,7 @@ Hard invariants of a shell mesh: the pass/fail gate under the quality report. Mo
 
 ## `implicit_geometry_kernel.mesh.shell.morph`
 
-Move a partition mesh onto a changed blade with the same connectivity (frozen topology). Module, 159 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/morph.py).
+Move a partition mesh onto a changed blade with the same connectivity (frozen topology). Module, 161 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/morph.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -274,7 +274,7 @@ Point records of shell mesh nodes (decision 0036, 0038; plan CR8). Module, 130 l
 
 ## `implicit_geometry_kernel.mesh.shell.orient`
 
-Element orientation, crossed-triangle repair and welding for the shell mesh. Module, 325 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/orient.py).
+Element orientation, crossed-triangle repair and welding for the shell mesh. Module, 326 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/orient.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -355,7 +355,7 @@ Smooth section curves for the partition mesher (decision 0017, plan item L4b). M
 
 ## `implicit_geometry_kernel.mesh.shell.spanwise`
 
-Leading- and trailing-edge span lines and the sagitta checks that refine stations. Module, 189 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/spanwise.py).
+Leading- and trailing-edge span lines and the sagitta checks that refine stations. Module, 190 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/spanwise.py).
 
 ## `implicit_geometry_kernel.mesh.shell.stations`
 
@@ -442,7 +442,7 @@ Mesh tables: edges, corners, seams, failure adapters, CSV dump. Package, 17 line
 
 ## `implicit_geometry_kernel.mesh.tables.checks`
 
-Mesh failure queries: open loops, valence, near misses, T-junctions and the face checks. Module, 356 lines, [source](../../../src/implicit_geometry_kernel/mesh/tables/checks.py).
+Mesh failure queries: open loops, valence, near misses, T-junctions and the face checks. Module, 358 lines, [source](../../../src/implicit_geometry_kernel/mesh/tables/checks.py).
 
 | Name | Kind | Summary |
 |---|---|---|

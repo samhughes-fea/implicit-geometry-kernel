@@ -5,7 +5,7 @@
 
 In-plane geometry extractors: polylines and feature curves, not meshes.
 
-3 modules, 245 lines, 4 public names. ↑ [Module map](../D11_module_map.md)
+3 modules, 247 lines, 4 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.extract`
 
@@ -13,7 +13,7 @@ In-plane geometry extractors: polylines and feature curves, not meshes. Package,
 
 ## `implicit_geometry_kernel.extract.curves`
 
-Spanwise feature-curve locators and trailing-edge classification. Module, 135 lines, [source](../../../src/implicit_geometry_kernel/extract/curves.py).
+Spanwise feature-curve locators and trailing-edge classification. Module, 137 lines, [source](../../../src/implicit_geometry_kernel/extract/curves.py).
 
 | Name | Kind | Summary |
 |---|---|---|

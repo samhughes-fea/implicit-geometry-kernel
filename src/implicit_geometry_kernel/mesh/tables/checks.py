@@ -8,6 +8,8 @@ from typing import Sequence
 
 import numpy as np
 
+from implicit_geometry_kernel._numeric import segment_param
+
 from implicit_geometry_kernel.mesh.tables.records import (
     OpenLoop,
     Seam,
@@ -158,7 +160,7 @@ def _segment_hits(pts: np.ndarray, edge_ids: np.ndarray, node_ids: np.ndarray,
         ee = ee[ok]
         nn = nn[ok]
         point = point[ok]
-        t = np.sum((point - pa[ee]) * ab[ee], axis=1) / span2[ee]
+        t = segment_param(np.sum((point - pa[ee]) * ab[ee], axis=1), span2[ee], clamp=False)
         interior = (t > 1e-4) & (t < 1.0 - 1e-4)
         if not np.any(interior):
             continue
@@ -188,7 +190,7 @@ def t_junctions(nodes: np.ndarray, edges: np.ndarray, tol: float = 1e-5) -> tupl
     pa = pts[a]
     pb = pts[b]
     ab = pb - pa
-    span2 = np.maximum(length[live] ** 2, 1e-30)
+    span2 = length[live] ** 2
     lo = np.minimum(pa, pb) - tol
     hi = np.maximum(pa, pb) + tol
     groups = _cell_groups(np.floor(pts / cell).astype(np.int64))

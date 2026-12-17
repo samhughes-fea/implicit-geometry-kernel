@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import numpy as np
+
+from implicit_geometry_kernel._numeric import segment_param
 from numpy.typing import NDArray
 
 _MIN_SEGMENT_LENGTH_M: float = 1e-12
@@ -69,8 +71,7 @@ def nearest_on_closed_polyline_many(
     a = v[None, :, :]
     b = np.roll(v, -1, axis=0)[None, :, :]
     e = b - a
-    elen2 = np.sum(e * e, axis=2) + 1e-30
-    t = np.clip(np.sum((p[:, None, :] - a) * e, axis=2) / elen2, 0.0, 1.0)
+    t = segment_param(np.sum((p[:, None, :] - a) * e, axis=2), np.sum(e * e, axis=2))
     q = a + t[:, :, None] * e
     d2 = np.sum((p[:, None, :] - q) ** 2, axis=2)
     i_best = np.argmin(d2, axis=1)
@@ -344,8 +345,7 @@ def point_to_open_polyline_nearest(
     a = pts[:-1]
     b = pts[1:]
     ab = b - a
-    l2 = np.sum(ab * ab, axis=1) + 1e-30
-    t = np.clip(np.sum((q - a) * ab, axis=1) / l2, 0.0, 1.0)
+    t = segment_param(np.sum((q - a) * ab, axis=1), np.sum(ab * ab, axis=1))
     c = a + t[:, None] * ab
     d = np.linalg.norm(q - c, axis=1)
     j = int(np.argmin(d))
@@ -368,11 +368,11 @@ def points_to_open_polyline_distances(
         return np.full(q.shape[0], np.inf)
     a = pts[:-1]
     ab = pts[1:] - a
-    l2 = np.sum(ab * ab, axis=1) + 1e-30
+    l2 = np.sum(ab * ab, axis=1)
     out = np.empty(q.shape[0], dtype=float)
     for k in range(0, q.shape[0], chunk):
         qk = q[k : k + chunk, None, :]
-        t = np.clip(np.sum((qk - a) * ab, axis=2) / l2, 0.0, 1.0)
+        t = segment_param(np.sum((qk - a) * ab, axis=2), l2)
         c = a + t[:, :, None] * ab
         out[k : k + chunk] = np.min(np.linalg.norm(qk - c, axis=2), axis=1)
     return out

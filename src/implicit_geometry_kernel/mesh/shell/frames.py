@@ -18,6 +18,8 @@ from typing import ClassVar, Sequence
 
 import numpy as np
 
+from implicit_geometry_kernel._numeric import unit_rows
+
 from implicit_geometry_kernel.mesh.shell.fields import element_normals, surface_tensors
 
 _FLAT = ("rib", "tip_closure")
@@ -193,7 +195,7 @@ def element_axes(mesh, geo=None, *, axis: Sequence[float] = (0.0, 0.0, 1.0), tol
     e1 = pa / norm[:, None]
     first = np.array([nodes[e[1]] - nodes[e[0]] for e in mesh.elements])
     first -= np.einsum("ij,ij->i", first, e3)[:, None] * e3
-    first /= np.maximum(np.linalg.norm(first, axis=1), 1e-300)[:, None]
+    first = unit_rows(first, what="in-plane first element edge")
     angle = np.arctan2(np.einsum("ij,ij->i", np.cross(first, e1), e3), np.einsum("ij,ij->i", first, e1))
     return ElementAxes(e1, e3, angle, fallback)
 

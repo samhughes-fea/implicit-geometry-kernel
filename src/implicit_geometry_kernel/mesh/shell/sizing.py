@@ -134,7 +134,7 @@ def metric_quality(mesh, geo, *, eps: float, h_max: float, aspect_max: float | N
             longest.append(float(lengths.max()))
             shortest.append(float(lengths.min()))
     lo, sh = np.asarray(longest), np.asarray(shortest)
-    return MetricQuality(np.asarray(ids, int), lo, sh, lo / np.maximum(sh, 1e-300))
+    return MetricQuality(np.asarray(ids, int), lo, sh, np.divide(lo, sh, out=np.full_like(lo, np.inf), where=sh > 0.0))
 
 
 __all__ = ["CurvatureMetric", "MetricQuality", "curvature_metric", "metric_quality"]

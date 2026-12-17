@@ -146,7 +146,7 @@ def _corner_angles_block(points: np.ndarray) -> np.ndarray:
     nxt = np.roll(points, -1, axis=1) - points
     la = np.linalg.norm(prev, axis=2)
     lb = np.linalg.norm(nxt, axis=2)
-    cos = np.sum(prev * nxt, axis=2) / np.maximum(la * lb, 1e-30)
+    cos = np.divide(np.sum(prev * nxt, axis=2), la * lb, out=np.zeros_like(la), where=la * lb > 0.0)
     angles = np.degrees(np.arccos(np.clip(cos, -1.0, 1.0)))
     return np.where((la <= 1e-15) | (lb <= 1e-15), 0.0, angles)
 

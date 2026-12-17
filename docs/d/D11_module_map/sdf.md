@@ -5,7 +5,7 @@
 
 Generic 2-D signed distance field (SDF) and constructive solid geometry (CSG) toolbox.
 
-24 modules, 5,071 lines, 193 public names. ↑ [Module map](../D11_module_map.md)
+24 modules, 5,077 lines, 193 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.sdf`
 
@@ -44,7 +44,7 @@ Array evaluators: closed-form distance primitives, the Numba polygon kernel, gri
 
 ## `implicit_geometry_kernel.sdf.kernels.csg`
 
-Constructive Solid Geometry (CSG) operations on SDF fields. Module, 275 lines, [source](../../../src/implicit_geometry_kernel/sdf/kernels/csg.py).
+Constructive Solid Geometry (CSG) operations on SDF fields. Module, 279 lines, [source](../../../src/implicit_geometry_kernel/sdf/kernels/csg.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -105,7 +105,7 @@ Numba edge-loop SDF for closed polygons (required production path). Module, 140 
 
 ## `implicit_geometry_kernel.sdf.kernels.primitives`
 
-Exact signed distance functions for 2-D geometric primitives. Module, 336 lines, [source](../../../src/implicit_geometry_kernel/sdf/kernels/primitives.py).
+Exact signed distance functions for 2-D geometric primitives. Module, 338 lines, [source](../../../src/implicit_geometry_kernel/sdf/kernels/primitives.py).
 
 | Name | Kind | Summary |
 |---|---|---|

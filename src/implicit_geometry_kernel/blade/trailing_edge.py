@@ -51,6 +51,8 @@ from dataclasses import dataclass, field
 from typing import Sequence
 
 import numpy as np
+
+from implicit_geometry_kernel._numeric import segment_param
 import numpy.typing as npt
 
 __all__ = [
@@ -545,13 +547,13 @@ def _available_depth(cut, run_points, m: TrailingEdgeMeasures, thickness: float)
         return tuple(float("inf") for _ in q)
     a, b = mid[:-1], mid[1:]
     d = b - a
-    L2 = np.maximum(np.einsum("ij,ij->i", d, d), 1e-300)
+    L2 = np.einsum("ij,ij->i", d, d)
     out = []
     for p in q:
         if p[0] < mid[0, 0]:
             out.append(float("inf"))
             continue
-        t = np.clip(np.einsum("ij,ij->i", p - a, d) / L2, 0.0, 1.0)
+        t = segment_param(np.einsum("ij,ij->i", p - a, d), L2)
         dist = np.min(np.linalg.norm(a + t[:, None] * d - p, axis=1))
         out.append(float(0.5 * thickness + dist))
     return tuple(out)

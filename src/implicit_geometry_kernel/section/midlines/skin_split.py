@@ -5,6 +5,8 @@ from __future__ import annotations
 from dataclasses import replace
 
 import numpy as np
+
+from implicit_geometry_kernel._numeric import segment_param
 from numpy.typing import NDArray
 
 from implicit_geometry_kernel.contract.shell_midline_strip import (
@@ -285,8 +287,7 @@ def split_skin_at_junctions(
                     a = pts[:-1]
                     b = pts[1:]
                     ab = b - a
-                    l2 = np.sum(ab * ab, axis=1) + 1e-30
-                    t = np.clip(np.sum((q.reshape(1, 2) - a) * ab, axis=1) / l2, 0.0, 1.0)
+                    t = segment_param(np.sum((q.reshape(1, 2) - a) * ab, axis=1), np.sum(ab * ab, axis=1))
                     proj = a + t[:, None] * ab
                     j = int(np.argmin(np.sum((q.reshape(1, 2) - proj) ** 2, axis=1)))
                     best_d = float(d)
@@ -335,8 +336,7 @@ def _s_on_polyline(point: NDArray[np.float64], pts: NDArray[np.float64]) -> floa
     _d, q = point_to_open_polyline_nearest(point, pts)
     a, b = pts[:-1], pts[1:]
     ab = b - a
-    l2 = np.sum(ab * ab, axis=1) + 1e-30
-    t = np.clip(np.sum((q.reshape(1, 2) - a) * ab, axis=1) / l2, 0.0, 1.0)
+    t = segment_param(np.sum((q.reshape(1, 2) - a) * ab, axis=1), np.sum(ab * ab, axis=1))
     proj = a + t[:, None] * ab
     j = int(np.argmin(np.sum((q.reshape(1, 2) - proj) ** 2, axis=1)))
     return float(pref[j] + float(t[j]) * float(np.linalg.norm(ab[j])))

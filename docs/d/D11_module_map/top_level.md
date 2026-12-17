@@ -5,7 +5,7 @@
 
 implicit_geometry_kernel — geometry of blade and wing cross-sections.
 
-6 modules, 1,242 lines, 49 public names. ↑ [Module map](../D11_module_map.md)
+7 modules, 1,312 lines, 51 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel`
 
@@ -32,6 +32,15 @@ Environment settings of the kernel: `IGK_<NAME>`, with the old `SECTION_GEOMETRY
 | `env_source` | function | The variable that sets `name` and its value: `IGK_<name>`, else the old name (with a warning), else `None`. |
 | `env_setting` | function | The value of `IGK_<name>`, else of the old `SECTION_GEOMETRY_<name>` (with a warning), else `default`. |
 | `env_flag` | function | Whether `IGK_<name>` (or the old name) is `1`, `true` or `yes`. |
+
+## `implicit_geometry_kernel._numeric`
+
+Exact handling of the degenerate cases of small geometric divisions (decision 0048, plan RB7). Module, 70 lines, [source](../../../src/implicit_geometry_kernel/_numeric.py).
+
+| Name | Kind | Summary |
+|---|---|---|
+| `segment_param` | function | Foot parameter `num / den` of a point on segments, `0` on a zero-length segment. |
+| `unit_rows` | function | Each row of `v` (last axis) divided by its length; a zero-length row raises. |
 
 ## `implicit_geometry_kernel.profiling`
 

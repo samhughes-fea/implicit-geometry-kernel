@@ -5,7 +5,7 @@
 
 One structural cross-section built from an aerofoil, a layout and wall gauges.
 
-79 modules, 14,316 lines, 371 public names. ↑ [Module map](../D11_module_map.md)
+79 modules, 14,320 lines, 371 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.section`
 
@@ -337,7 +337,7 @@ Bond every spar cap to the skin arcs it lies on (thin_wall_section TW-001). Modu
 
 ## `implicit_geometry_kernel.section.junctions.cap_web_junctions`
 
-Insert cap midline vertices at web T-junctions. Module, 300 lines, [source](../../../src/implicit_geometry_kernel/section/junctions/cap_web_junctions.py).
+Insert cap midline vertices at web T-junctions. Module, 302 lines, [source](../../../src/implicit_geometry_kernel/section/junctions/cap_web_junctions.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -446,7 +446,7 @@ midlines home for section_geometry. Package, 1 lines, [source](../../../src/impl
 
 ## `implicit_geometry_kernel.section.midlines.cap_skin_ray_resample`
 
-Resample cap interiors via inward rays from the skin master ring. Module, 368 lines, [source](../../../src/implicit_geometry_kernel/section/midlines/cap_skin_ray_resample.py).
+Resample cap interiors via inward rays from the skin master ring. Module, 369 lines, [source](../../../src/implicit_geometry_kernel/section/midlines/cap_skin_ray_resample.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -489,7 +489,7 @@ Public section host Protocol for midline / mesh export (C++-portable seam). Modu
 
 ## `implicit_geometry_kernel.section.midlines.junction_primitives`
 
-Analytic junction primitives (axis × offset locus / final cap polyline). Module, 153 lines, [source](../../../src/implicit_geometry_kernel/section/midlines/junction_primitives.py).
+Analytic junction primitives (axis × offset locus / final cap polyline). Module, 154 lines, [source](../../../src/implicit_geometry_kernel/section/midlines/junction_primitives.py).
 
 | Name | Kind | Summary |
 |---|---|---|

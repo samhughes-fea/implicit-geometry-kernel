@@ -5,11 +5,11 @@
 
 The blade's conforming shell mesh, with its checks, fills and writers.
 
-44 modules, 13,588 lines, 208 public names. ↑ [Module map](../D11_module_map.md)
+45 modules, 13,676 lines, 209 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.mesh`
 
-The blade's conforming shell mesh, with its checks, fills and writers. Package, 73 lines, [source](../../../src/implicit_geometry_kernel/mesh/__init__.py).
+The blade's conforming shell mesh, with its checks, fills and writers. Package, 74 lines, [source](../../../src/implicit_geometry_kernel/mesh/__init__.py).
 
 ## `implicit_geometry_kernel.mesh.export`
 
@@ -321,6 +321,14 @@ Optional curved, second-order shell mesh: 8-node quads and 6-node triangles (pla
 | `QuadraticShellMesh.provenance` | method | The linear mesh's `ShellMesh.provenance` with `order = 2` and this mesh's counts and digest. |
 | `scaled_jacobians` | function | Smallest scaled Jacobian of each curved element. |
 | `quadratic_shell_mesh` | function | The curved 8-node / 6-node version of `mesh` (plan G20). |
+
+## `implicit_geometry_kernel.mesh.shell.reach`
+
+Global reach of a shell mesh's offsets (decision 0048, plan RB9). Module, 87 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/reach.py).
+
+| Name | Kind | Summary |
+|---|---|---|
+| `shell_medial_radii` | function | Medial radii on both sides of every node of the chosen sheets of `mesh` (R11.22). |
 
 ## `implicit_geometry_kernel.mesh.shell.shell_mesh`
 

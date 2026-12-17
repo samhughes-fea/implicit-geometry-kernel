@@ -316,6 +316,10 @@ class SurfaceTensors:
         (``zeta = +-t/2``) or a cap stack's mid-plane (its eccentricity). Nodes
         never move (decision 0004): this only reports geometry.
 
+        The check is local. Whether the offset meets another part of the blade
+        (the other skin near a thin trailing edge) is global: see
+        :func:`~implicit_geometry_kernel.blade.medial_radii` (R11.22).
+
         Raises
         ------
         ValueError

@@ -125,6 +125,7 @@ from implicit_geometry_kernel.blade.reference_axis import (
     reference_axis,
     reference_axis_frames,
 )
+from implicit_geometry_kernel.blade.reach import MedialRadii, medial_radii
 from implicit_geometry_kernel.blade.patch import CURVATURE_KINDS, PartitionPatch, PatchDistance, SurfacePoint, SurfaceTensors
 from implicit_geometry_kernel.blade.stations import (
     PlyDrop,
@@ -165,6 +166,8 @@ __all__ = [
     "parameter_value",
     "with_parameter",
     "SurfaceTensors",
+    "MedialRadii",
+    "medial_radii",
     "SurfacePoint",
     "CURVATURE_KINDS",
     "Region",

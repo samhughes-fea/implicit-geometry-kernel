@@ -39,6 +39,7 @@ from implicit_geometry_kernel.mesh.shell.morph import morph_mesh, node_jacobian
 from implicit_geometry_kernel.mesh.shell.frames import ReferenceFrames, chord_directions, reference_frames
 from implicit_geometry_kernel.mesh.shell.orient import orient_shell_elements
 from implicit_geometry_kernel.mesh.shell.sizing import CurvatureMetric, curvature_metric
+from implicit_geometry_kernel.mesh.shell.reach import shell_medial_radii
 from implicit_geometry_kernel.mesh.shell.node_records import (
     NodeRecords, node_records,
 )
@@ -57,7 +58,7 @@ __all__ = [
     "MeshCheck", "MeshRecipe", "MeshRunQuality", "MeshSection", "MeshSegment", "probe_mesh", "QuadraticShellMesh", "ShellMesh",
     "LayerAssignment", "SubPartitionAssignment", "apply_layer_extents", "assign_layer_extents",
     "assign_sub_partitions",
-    "diff_study_folders", "layer_intervals", "mesh_check", "node_parameters", "NodeRecords", "node_records", "mesh_quality", "mesh_stations", "polygon_mesh_ring", "SectionSolidMesh", "section_solid_mesh", "quadratic_shell_mesh", "run_mesh_health", "shell_mesh", "write_mesh_tables", "write_mid_surfaces", "write_vtk", "write_vtu",
+    "diff_study_folders", "layer_intervals", "mesh_check", "node_parameters", "NodeRecords", "node_records", "shell_medial_radii", "mesh_quality", "mesh_stations", "polygon_mesh_ring", "SectionSolidMesh", "section_solid_mesh", "quadratic_shell_mesh", "run_mesh_health", "shell_mesh", "write_mesh_tables", "write_mid_surfaces", "write_vtk", "write_vtu",
     "morph_mesh", "node_jacobian", "NodePositionCovariance", "NodePositionJacobian", "node_position_covariance",
     "node_position_jacobian",
 ]

@@ -5,11 +5,11 @@
 
 Blades and wings: airfoils, spanwise stations, lofting and cut sections.
 
-59 modules, 18,153 lines, 412 public names. ↑ [Module map](../D11_module_map.md)
+60 modules, 18,391 lines, 417 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.blade`
 
-Blades and wings: airfoils, spanwise stations, lofting and cut sections. Package, 289 lines, [source](../../../src/implicit_geometry_kernel/blade/__init__.py).
+Blades and wings: airfoils, spanwise stations, lofting and cut sections. Package, 292 lines, [source](../../../src/implicit_geometry_kernel/blade/__init__.py).
 
 ## `implicit_geometry_kernel.blade.airfoil`
 
@@ -416,7 +416,7 @@ Named scalar design parameters of a blade, for shape sensitivities. Module, 128 
 
 ## `implicit_geometry_kernel.blade.patch`
 
-Smooth partition patches x(t, z) with analytic derivatives and curvature (decision 0017). Module, 799 lines, [source](../../../src/implicit_geometry_kernel/blade/patch.py).
+Smooth partition patches x(t, z) with analytic derivatives and curvature (decision 0017). Module, 803 lines, [source](../../../src/implicit_geometry_kernel/blade/patch.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -472,6 +472,18 @@ A section is a probe of the blade field; it returns a section jet (decision 0041
 | `SectionJet.regions` | method | The section's solid regions by partition, with their properties (plan CR9, decision 0042). |
 | `SectionJet.integrals` | method | Thin-wall area, centroid and second moments of the jet's mid-surface segments. |
 | `probe` | function | The section of the blade field at arc length `s` from the root (decision 0041). |
+
+## `implicit_geometry_kernel.blade.reach`
+
+Global reach of an offset: medial radii of an oriented point sample (decision 0048, plan RB9). Module, 231 lines, [source](../../../src/implicit_geometry_kernel/blade/reach.py).
+
+| Name | Kind | Summary |
+|---|---|---|
+| `MedialRadii` | class | Medial-ball radii on both sides of an oriented point sample. |
+| `MedialRadii.reach` | property | The smallest radius on either side, the largest offset safe everywhere, in metres. |
+| `MedialRadii.offset_ok` | method | Whether the offset `x + zeta n` stays inside the medial ball at each sample. |
+| `MedialRadii.check_offset` | method | Raise if the offset `x + zeta n` is not one-to-one. |
+| `medial_radii` | function | Medial-ball radii on both sides of every sample of an oriented surface (R11.22). |
 
 ## `implicit_geometry_kernel.blade.reference_axis`
 

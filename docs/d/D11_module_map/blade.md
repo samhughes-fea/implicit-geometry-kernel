@@ -5,7 +5,7 @@
 
 Blades and wings: airfoils, spanwise stations, lofting and cut sections.
 
-59 modules, 18,123 lines, 412 public names. ↑ [Module map](../D11_module_map.md)
+59 modules, 18,114 lines, 412 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.blade`
 
@@ -544,7 +544,7 @@ Loftable shell graph, mid-surface partitions and topology events. Module, 666 li
 
 ## `implicit_geometry_kernel.blade.shell_graph_build`
 
-Build mid-surface runs, rib faces and solid runs for ShellGraph. Module, 531 lines, [source](../../../src/implicit_geometry_kernel/blade/shell_graph_build.py).
+Build mid-surface runs, rib faces and solid runs for ShellGraph. Module, 522 lines, [source](../../../src/implicit_geometry_kernel/blade/shell_graph_build.py).
 
 | Name | Kind | Summary |
 |---|---|---|

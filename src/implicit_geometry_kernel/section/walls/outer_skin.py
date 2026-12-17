@@ -208,12 +208,9 @@ class OuterSkin(SectionComponent):
         else:
             surface = _SKIN_SIDE_TO_SURFACE[side]
             cam = None if camber_xy is None else np.asarray(camber_xy, dtype=float)
-            if cam is None:
-                try:
-                    xc, yc = airfoil_sdf.camber_line(n_points=120)
-                    cam = np.column_stack([np.asarray(xc, dtype=float), np.asarray(yc, dtype=float)])
-                except Exception:
-                    cam = None
+            if cam is None and hasattr(airfoil_sdf, "camber_line"):
+                xc, yc = airfoil_sdf.camber_line(n_points=120)
+                cam = np.column_stack([np.asarray(xc, dtype=float), np.asarray(yc, dtype=float)])
             self._camber_xy = cam
             if cam is not None and cam.shape[0] >= 2:
                 side_expr = camber_side_expr(cam, surface, f"skin_side_{side}_{id(self)}")

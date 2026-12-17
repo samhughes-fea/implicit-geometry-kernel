@@ -43,10 +43,7 @@ from implicit_geometry_kernel.section.boundary.walls import (
 def _keep_poly(poly: Polygon | MultiPolygon | None) -> bool:
     if poly is None or poly.is_empty:
         return False
-    try:
-        return float(poly.area) > 1e-16
-    except Exception:
-        return False
+    return float(poly.area) > 1e-16
 
 
 def emit_constructive_polygons(

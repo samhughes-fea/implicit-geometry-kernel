@@ -498,10 +498,7 @@ def _solid_runs(cut: SectionCut) -> Tuple[ShellRun, ...]:
 
     place = getattr(cut, "place_host_xy", None)
     out: list[ShellRun] = []
-    try:
-        polys = emit_constructive_polygons(host)
-    except Exception:
-        polys = {}
+    polys = emit_constructive_polygons(host)
     for key, geom in polys.items():
         if not is_core_label(key):
             continue
@@ -510,18 +507,12 @@ def _solid_runs(cut: SectionCut) -> Tuple[ShellRun, ...]:
             continue
         pts = place(xy) if callable(place) else np.column_stack([xy, np.full(len(xy), cut.z)])
         out.append(ShellRun(str(key), "core", "core", (str(key),), pts, 0.0))
-    try:
-        comps = _component_map(host)
-    except Exception:
-        comps = {}
+    comps = _component_map(host)
     for label, comp in comps.items():
         key = _label_key(label)
         if not is_insert_label(key):
             continue
-        try:
-            geom = _insert_poly_via_recipe(host, key, comp)
-        except Exception:
-            continue
+        geom = _insert_poly_via_recipe(host, key, comp)
         xy = _exterior_xy(geom)
         if len(xy) < 3:
             continue

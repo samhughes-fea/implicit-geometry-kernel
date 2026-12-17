@@ -107,7 +107,12 @@ def validate_and_orient_polygon(poly: Any, allow_empty: bool = False) -> Any:
     if not allow_empty and (poly.is_empty or poly.area <= 0.0):
         raise ValueError("Invalid polygon: empty or zero area")
     if not poly.is_valid:
+        from implicit_geometry_kernel.provenance import emit_event
+
+        area_before = float(poly.area)
         poly = loads(geos_lib.buffer(dumps(poly), 0.0))
+        emit_event("repair", "integration.validate_and_orient_polygon", "invalid polygon repaired with buffer(0)",
+                   area_before=area_before, area_after=float(poly.area))
         if getattr(poly, "geom_type", "") == "MultiPolygon":
             raise ValueError(
                 f"Polygon repair via buffer(0) produced MultiPolygon with {len(poly.geoms)} disconnected pieces."

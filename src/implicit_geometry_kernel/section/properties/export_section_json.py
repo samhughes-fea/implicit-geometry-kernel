@@ -213,10 +213,7 @@ def export_section_json(
 
         if not is_constructive_label(lab):
             return None
-        try:
-            polys = emit_constructive_polygons(section_geometry)
-        except Exception:
-            return None
+        polys = emit_constructive_polygons(section_geometry)
         geom = polys.get(lab)
         if geom is None or geom.is_empty:
             return None

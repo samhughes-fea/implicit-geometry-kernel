@@ -53,13 +53,15 @@ def outer_polygon_from_airfoil(airfoil: Any):
     verts = np.asarray(getattr(airfoil, "vertices", None), dtype=float)
     if verts is None or verts.ndim != 2 or verts.shape[0] < 3:
         return None
-    try:
-        poly = Polygon(verts)
-        if not poly.is_valid or poly.area <= 0.0:
-            poly = OPS.buffer(poly, 0.0)
-        return poly if poly.area > 0.0 else None
-    except Exception:  # noqa: BLE001
-        return None
+    poly = Polygon(verts)
+    if not poly.is_valid or poly.area <= 0.0:
+        from implicit_geometry_kernel.provenance import emit_event
+
+        area_before = float(poly.area)
+        poly = OPS.buffer(poly, 0.0)
+        emit_event("repair", "section.properties.handoff", "invalid aerofoil outline repaired with buffer(0)",
+                   area_before=area_before, area_after=float(poly.area))
+    return poly if poly.area > 0.0 else None
 
 
 def _cell_loop_as_bredt_mapping(

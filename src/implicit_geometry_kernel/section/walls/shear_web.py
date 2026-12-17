@@ -141,21 +141,18 @@ class ShearWebComponent(SectionComponent):
             scored.sort(key=lambda t: (t[0], t[1]))
             return scored[0][2]
 
-        try:
-            from implicit_geometry_kernel.section.midlines.junction_primitives import (
-                solve_web_foot_on_skin_mid,
-            )
+        from implicit_geometry_kernel.section.midlines.junction_primitives import (
+            solve_web_foot_on_skin_mid,
+        )
 
-            axis_p0 = origin + search * step
-            axis_p1 = origin - search * step
-            hits = solve_web_foot_on_skin_mid(
-                axis_p0, axis_p1, self._af, float(self.skin_thickness)
-            )
-            picked = _pick_outward_hit(hits) if hits else None
-            if picked is not None:
-                return picked
-        except Exception:
-            pass
+        axis_p0 = origin + search * step
+        axis_p1 = origin - search * step
+        hits = solve_web_foot_on_skin_mid(
+            axis_p0, axis_p1, self._af, float(self.skin_thickness)
+        )
+        picked = _pick_outward_hit(hits) if hits else None
+        if picked is not None:
+            return picked
 
         def phi_at(t):
             p = origin + float(t) * step

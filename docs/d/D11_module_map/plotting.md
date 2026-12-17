@@ -5,7 +5,7 @@
 
 Matplotlib helpers behind extra `[plots]`.
 
-13 modules, 3,307 lines, 50 public names. ↑ [Module map](../D11_module_map.md)
+13 modules, 3,304 lines, 50 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.plotting`
 
@@ -127,7 +127,7 @@ Mesh, hybrid polygon, and quadtree-panel section plotters. Module, 278 lines, [s
 
 ## `implicit_geometry_kernel.plotting.plot_subcomponents`
 
-SDF subcomponent panel + taxonomy caption helpers (geometry-owned). Module, 138 lines, [source](../../../src/implicit_geometry_kernel/plotting/plot_subcomponents.py).
+SDF subcomponent panel + taxonomy caption helpers (geometry-owned). Module, 135 lines, [source](../../../src/implicit_geometry_kernel/plotting/plot_subcomponents.py).
 
 | Name | Kind | Summary |
 |---|---|---|

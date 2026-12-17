@@ -5,7 +5,7 @@
 
 Area and moment integrals of 2-D regions.
 
-15 modules, 2,660 lines, 66 public names. ↑ [Module map](../D11_module_map.md)
+15 modules, 2,665 lines, 66 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.integration`
 
@@ -138,7 +138,7 @@ Quadtree cells and meshes: data types, leaf caches and root construction. Module
 
 ## `implicit_geometry_kernel.integration.shoelace`
 
-Shoelace (polygon) formulae for section properties. Module, 264 lines, [source](../../../src/implicit_geometry_kernel/integration/shoelace.py).
+Shoelace (polygon) formulae for section properties. Module, 269 lines, [source](../../../src/implicit_geometry_kernel/integration/shoelace.py).
 
 | Name | Kind | Summary |
 |---|---|---|

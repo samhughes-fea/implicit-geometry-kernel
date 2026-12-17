@@ -135,8 +135,7 @@ contract = [
     "CellWallLoop", "LaminateOffsetRegion", "ShellMidlineStrip", "StripBond",
 ]
 extract = [
-    "classify_trailing_edge", "extract_zero_loops", "feature_curve",
-    "locate_shell_vertex",
+    "extract_zero_loops", "feature_curve", "locate_shell_vertex",
 ]
 frames = [
     "FOREIGN_FRAMES", "FRAME_ID_BY_LETTER", "LETTER_BY_FRAME_ID", "MAPPED_FRAMES",
@@ -211,6 +210,9 @@ web_positions_fn_from_windio_structure = "BladeGeometry.from_windio"
 web_positions_from_windio_structure = "BladeGeometry.from_windio"
 web_span_windows_from_windio_structure = "BladeGeometry.from_windio"
 windio_layer_extents = "blade.layer_extents_from_windio(document, geo, arc_convention=...)"
+
+[internal.extract]
+classify_trailing_edge = "blade.trailing_edge_measures(geo, z).structure_shape"
 
 [internal.frames]
 TWISTED_PITCH_AXIS_BLADE_FRAME = "frames.FRAME_ID_BY_LETTER[frames.FRAME_B]"

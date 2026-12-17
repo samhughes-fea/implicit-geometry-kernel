@@ -114,6 +114,11 @@ def classify_trailing_edge(ring_xy: Any, blunt_tol: float = 1e-4) -> str:
     next hull corner is also sharper than ``_TE_CORNER_DEG`` and lies more than
     ``blunt_tol`` from it (the two ends of a flatback). A twisted section
     classifies the same as an untwisted one.
+
+    .. deprecated:: 0.9.15
+        Use ``blade.trailing_edge_measures(geo, z).structure_shape`` (decision 0030,
+        amendment 1: cylindrical, blunt (round) or truncated; the ``"blunt"`` here
+        is ``"truncated"`` there). Leaves ``extract`` in 0.9.16.
     """
     if hasattr(ring_xy, "loop_polygon"):
         pts = np.asarray(ring_xy.loop_polygon(), float)

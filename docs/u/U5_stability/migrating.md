@@ -230,6 +230,8 @@ in is internal and can change in any release.
 | `sdf.compile_expr` | `Expr with union_expr` |
 | `sdf.flapwise_aligned_web_angle` | nothing public (an internal helper) |
 | `sdf.intersect_expr` | `Expr with union_expr` |
+| `extract.classify_trailing_edge` | `blade.trailing_edge_measures(geo, z).structure_shape` (cylindrical, blunt or truncated; its old "blunt" is "truncated") |
+| `blade.topology.te_blunt_eps`, `te_is_blunt`, `te_blunt_of_cut`, `te_blunt_flags_for_cuts`, `hold_te_blunt` | `blade.trailing_edge_measures(geo, z).structure_shape` and `.regime` (the pinch still uses the flag inside) |
 
 ## 0.9.14 to 0.9.15: renamed public names, old names gone in 0.9.16
 

@@ -21,7 +21,7 @@ from implicit_geometry_kernel.frames.frame_ids import FRAME_ID_BY_LETTER, LETTER
 from implicit_geometry_kernel.frames.geometry import PITCH_AXIS_DEFAULT, S_to_naca, blade_to_chord, chord_to_blade, naca_to_S, rotate_B_to_S, rotate_S_to_B, rotate_S_to_B_swapped_order
 from implicit_geometry_kernel.frames.tensors.inertia import structural_product_moment
 from implicit_geometry_kernel.frames.swapped import SWAPPED_TO_B_PSEUDO, SWAPPED_TO_B_VECTOR, SWAPPED_TO_B_WRENCH, transform_vectors_B_to_swapped, transform_vectors_swapped_to_B
-from implicit_geometry_kernel.frames.typed import FOREIGN_FRAMES, MAPPED_FRAMES, VOIGT_2D, VOIGT_3D, FrameAtlas, TypedTensors, TypedVectors, VoigtVectors, typed_field
+from implicit_geometry_kernel.frames.typed import FOREIGN_FRAMES, MAPPED_FRAMES, VOIGT_2D, VOIGT_3D, FrameAtlas, TypedTensors, TypedVectors, VoigtVectors, field_unit, parse_unit, typed_field
 from implicit_geometry_kernel.frames.point_transforms import r_over_R_from_z_over_L, rotate_points_2d, transform_points_S_to_B, transform_points_B_to_S, transform_points_S_to_Sprime, transform_points_Sprime_to_S, transform_points_aerofoil_to_S
 
 __all__ = [
@@ -37,7 +37,7 @@ __all__ = [
     "VOIGT_2D",
     "VOIGT_3D",
     "VoigtVectors",
-    "typed_field",
+    "field_unit", "parse_unit", "typed_field",
     "FRAME_E",
     "FRAME_ID_BY_LETTER",
     "FRAME_M",

@@ -52,6 +52,15 @@ Dict outputs declare their keys in a module constant: `mesh.shell.fields.CURVATU
 (`element_curvature`, `node_curvature`) and `NODE_FRAME_FIELD_FRAMES` (`node_frame`),
 passed as `typed_field(out, "b", declared=CURVATURE_FIELD_FRAMES)`.
 
+Each declaration also states the field's unit, `(frame, kind, unit)`, scalars
+included: powers of the metre and the radian (`"m"`, `"m^4"`, `"1/m"`, `"rad"`,
+`"1"`), `"index"` for ids, counts and flags, and `"mixed"` for patch-parameter
+components whose entries differ in dimension. Typed values carry it
+(`typed_field(t, "matrix").unit == "m^4"`), a frame change keeps it, `cross`
+multiplies it, and `field_unit(output, name)` reads it for any field. The kernel's
+geometry has no other dimensions: masses, forces and stiffnesses belong to the
+packages that make them.
+
 B, S and S′ are right-handed. The Cartesian order $(x, y, z)$ of cuts and meshes
 (x towards the trailing edge, y towards the suction side, z towards the tip) is
 right-handed too, so moving between them is a reflection: vectors swap their first

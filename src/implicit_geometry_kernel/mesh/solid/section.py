@@ -195,13 +195,13 @@ class SectionSolidMesh:
     #: ``"z"`` mesh, the jet's plane axes on a ``"normal"`` one); ``e1`` and ``e3`` are 3D,
     #: in ``xyz`` on every plane.
     FIELD_FRAMES: ClassVar[dict] = {
-        "nodes": (None, "parametric"), "elements": (None, "scalar"), "tangent": (None, "parametric"),
-        "normal": (None, "parametric"),
-        "stack_position": (None, "scalar"), "sublayer": (None, "scalar"), "row": (None, "scalar"),
-        "node_a": (None, "scalar"), "node_n": (None, "scalar"), "element_t": (None, "scalar"),
-        "e1": ("xyz", "vector"), "e3": ("xyz", "vector"),
-        "node_t": (None, "scalar"), "node_stack": (None, "scalar"), "node_entry": (None, "scalar"),
-        "node_fraction": (None, "scalar"), "node_scale": (None, "scalar"),
+        "nodes": (None, "parametric", "m"), "elements": (None, "scalar", "index"), "tangent": (None, "parametric", "1"),
+        "normal": (None, "parametric", "1"),
+        "stack_position": (None, "scalar", "index"), "sublayer": (None, "scalar", "index"), "row": (None, "scalar", "index"),
+        "node_a": (None, "scalar", "m"), "node_n": (None, "scalar", "m"), "element_t": (None, "scalar", "1"),
+        "e1": ("xyz", "vector", "1"), "e3": ("xyz", "vector", "1"),
+        "node_t": (None, "scalar", "1"), "node_stack": (None, "scalar", "index"), "node_entry": (None, "scalar", "index"),
+        "node_fraction": (None, "scalar", "1"), "node_scale": (None, "scalar", "1"),
     }
     FIELD_ATLAS: ClassVar[dict] = {"E": "basis"}
 

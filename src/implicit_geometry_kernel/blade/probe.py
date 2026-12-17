@@ -94,8 +94,8 @@ class JetPlacement:
     """
 
     FIELD_FRAMES: ClassVar[dict] = {
-        "point": ("xyz", "point"), "frame": ("xyz", "vector"), "kappa": ("D", "pseudo"),
-        "origin": ("xyz", "point"), "basis": ("xyz", "vector"),
+        "point": ("xyz", "point", "m"), "frame": ("xyz", "vector", "1"), "kappa": ("D", "pseudo", "1/m"),
+        "origin": ("xyz", "point", "m"), "basis": ("xyz", "vector", "1"),
     }
     FIELD_ATLAS: ClassVar[dict] = {"D": "frame"}
 

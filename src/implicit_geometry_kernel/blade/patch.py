@@ -209,7 +209,7 @@ class PatchDistance:
     Hessian are in the kernel's Cartesian order (``FIELD_FRAMES``, plan CR14).
     """
 
-    FIELD_FRAMES: ClassVar[dict] = {"gradient": ("xyz", "vector"), "hessian": ("xyz", "tensor")}
+    FIELD_FRAMES: ClassVar[dict] = {"gradient": ("xyz", "vector", "1"), "hessian": ("xyz", "tensor", "1/m")}
 
     phi: float
     gradient: np.ndarray
@@ -257,11 +257,11 @@ class SurfaceTensors:
     """
 
     FIELD_FRAMES: ClassVar[dict] = {
-        "t": (None, "scalar"), "z": (None, "scalar"), "x": ("xyz", "point"),
-        "x_t": ("xyz", "vector"), "x_z": ("xyz", "vector"), "normal": ("xyz", "vector"),
-        "first": (None, "parametric"), "second": (None, "parametric"), "shape": (None, "parametric"),
-        "k1": (None, "scalar"), "k2": (None, "scalar"), "d1": ("xyz", "vector"), "d2": ("xyz", "vector"),
-        "mean": (None, "scalar"), "gaussian": (None, "scalar"), "area_element": (None, "scalar"),
+        "t": (None, "scalar", "1"), "z": (None, "scalar", "m"), "x": ("xyz", "point", "m"),
+        "x_t": ("xyz", "vector", "m"), "x_z": ("xyz", "vector", "1"), "normal": ("xyz", "vector", "1"),
+        "first": (None, "parametric", "mixed"), "second": (None, "parametric", "mixed"), "shape": (None, "parametric", "mixed"),
+        "k1": (None, "scalar", "1/m"), "k2": (None, "scalar", "1/m"), "d1": ("xyz", "vector", "1"), "d2": ("xyz", "vector", "1"),
+        "mean": (None, "scalar", "1/m"), "gaussian": (None, "scalar", "1/m^2"), "area_element": (None, "scalar", "m"),
     }
 
     t: np.ndarray

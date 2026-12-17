@@ -52,10 +52,22 @@ the off-diagonal entries (1: tensor components; 2: engineering shear;
 This is notation for the kernel's own geometric tensors; a laminate's or a
 material's Voigt convention stays with the constitutive package.
 
+Units
+-----
+Every typed value can carry its ``unit`` (decision 0048, plan RB11), in the kernel's
+geometric dimensions only: powers of the metre and the radian, written ``"m"``,
+``"m^4"``, ``"1/m"``, ``"1/m^2"``, ``"rad"``, ``"rad/m"``, ``"1"`` for a pure number,
+and two labels that are not dimensions: ``"index"`` (ids, counts, flags, names) and
+``"mixed"`` (components in patch parameters whose entries differ in dimension, as
+the first form of a patch ``x(t, z)`` with ``t`` a fraction and ``z`` in metres).
+A frame change keeps the unit; :meth:`TypedVectors.cross` multiplies them. Every
+field a kernel output declares in ``FIELD_FRAMES`` states its unit, scalars
+included, and :func:`field_unit` reads it.
+
 Public API
 ----------
-TypedVectors, TypedTensors, VoigtVectors, FrameAtlas, typed_field, MAPPED_FRAMES,
-FOREIGN_FRAMES, VOIGT_2D, VOIGT_3D.
+TypedVectors, TypedTensors, VoigtVectors, FrameAtlas, typed_field, field_unit,
+parse_unit, MAPPED_FRAMES, FOREIGN_FRAMES, VOIGT_2D, VOIGT_3D.
 """
 
 from __future__ import annotations
@@ -92,6 +104,85 @@ VOIGT_3D: tuple[str, ...] = ("11", "22", "33", "23", "13", "12")
 _P3 = np.array([[0.0, 1.0, 0.0], [1.0, 0.0, 0.0], [0.0, 0.0, 1.0]])
 #: A basis is orthonormal, and two frames share their third axis, to round-off.
 _ORTHO_TOL = DEFAULT_TOLERANCES.coincident
+
+
+#: Unit labels that are not dimensions: ids, counts, flags and names; and parameter components.
+UNIT_LABELS: tuple[str, ...] = ("index", "mixed")
+_BASE_UNITS: tuple[str, ...] = ("m", "rad")
+
+
+def _factors(side: str, unit: str) -> dict[str, int]:
+    out: dict[str, int] = {}
+    if side == "1":
+        return out
+    for f in side.split("."):
+        base, _, power = f.partition("^")
+        if base not in _BASE_UNITS or (power and not power.isdigit()) or power == "0":
+            raise ValueError(f"unit {unit!r}: {f!r} is not m, rad or a positive power of one "
+                             "(write m^2, 1/m, rad/m, 1, index or mixed)")
+        out[base] = out.get(base, 0) + (int(power) if power else 1)
+    return out
+
+
+def parse_unit(unit: str) -> Optional[dict[str, int]]:
+    """The exponents of the metre and the radian in ``unit``; ``None`` for a label.
+
+    Parameters
+    ----------
+    unit : str
+        ``"1"``, ``"m"``, ``"m^2"``, ``"1/m"``, ``"rad/m"``, ``"m.rad"`` and so on, or one
+        of the labels ``"index"`` and ``"mixed"``.
+
+    Returns
+    -------
+    dict or None
+        ``{"m": k, "rad": j}`` without zero entries (``{}`` for ``"1"``); ``None`` for
+        ``"index"`` and ``"mixed"``.
+
+    Raises
+    ------
+    ValueError
+        If ``unit`` is not written in this grammar.
+    """
+    if not isinstance(unit, str) or not unit:
+        raise ValueError(f"a unit is a non-empty string; got {unit!r}")
+    if unit in UNIT_LABELS:
+        return None
+    num, slash, den = unit.partition("/")
+    if slash and (not den or "/" in den):
+        raise ValueError(f"unit {unit!r}: one '/' with a denominator")
+    exp = _factors(num, unit)
+    for base, k in _factors(den, unit).items() if slash else ():
+        exp[base] = exp.get(base, 0) - k
+    return {b: k for b, k in exp.items() if k}
+
+
+def _format_unit(exp: Mapping[str, int]) -> str:
+    def side(items: list[tuple[str, int]]) -> str:
+        return ".".join(b if k == 1 else f"{b}^{k}" for b, k in items)
+    num = [(b, k) for b in _BASE_UNITS for k in [exp.get(b, 0)] if k > 0]
+    den = [(b, -k) for b in _BASE_UNITS for k in [exp.get(b, 0)] if k < 0]
+    head = side(num) if num else "1"
+    return f"{head}/{side(den)}" if den else head
+
+
+def _unit_product(a: Optional[str], b: Optional[str]) -> Optional[str]:
+    """The unit of a product of quantities in ``a`` and ``b`` (``None`` if either is unstated)."""
+    if a is None or b is None:
+        return None
+    ea, eb = parse_unit(a), parse_unit(b)
+    if ea is None or eb is None:
+        raise ValueError(f"a product of {a!r} and {b!r} has no unit")
+    return _format_unit({k: ea.get(k, 0) + eb.get(k, 0) for k in _BASE_UNITS})
+
+
+def _check_unit(unit: Optional[str]) -> Optional[str]:
+    if unit is None:
+        return None
+    exp = parse_unit(unit)
+    if exp is None:
+        raise ValueError(f"unit {unit!r} labels scalars or parameters, not components in a frame")
+    return _format_unit(exp)
 
 
 def _check_mapped(tag: str) -> FrameTag:
@@ -230,12 +321,15 @@ class TypedVectors:
         ``"point"``, ``"vector"`` or ``"pseudo"``.
     atlas:
         Twist and bases the frame needs, carried with the values.
+    unit:
+        Unit of the components (``"m"``, ``"1"``, ``"1/m"``...), ``None`` if unstated.
     """
 
     values: npt.NDArray[np.float64]
     frame: FrameTag
     kind: VectorKind
     atlas: FrameAtlas = field(default_factory=FrameAtlas)
+    unit: Optional[str] = None
 
     def __post_init__(self) -> None:
         v = np.asarray(self.values, dtype=np.float64)
@@ -243,6 +337,7 @@ class TypedVectors:
             raise ValueError(f"values must have shape (..., 3) or (..., 2); got {v.shape}")
         if self.kind not in VECTOR_KINDS:
             raise ValueError(f"kind must be one of {VECTOR_KINDS}; got {self.kind!r}")
+        object.__setattr__(self, "unit", _check_unit(self.unit))
         object.__setattr__(self, "values", v)
         object.__setattr__(self, "frame", require_frame_tag(self.frame))
 
@@ -280,10 +375,12 @@ class TypedVectors:
         out = np.einsum("...ij,...j->...i", m, v3)
         if self.kind == "pseudo":
             out = out * np.linalg.det(m)[..., None]
-        return TypedVectors(out[..., :2] if planar else out, target, self.kind, at)
+        return TypedVectors(out[..., :2] if planar else out, target, self.kind, at, self.unit)
 
     def cross(self, other: "TypedVectors") -> "TypedVectors":
         """``self x other`` in this frame's own components; a pseudo-vector if both are vectors.
+
+        The unit is the product of the two (``None`` if either is unstated).
 
         Parameters
         ----------
@@ -302,7 +399,8 @@ class TypedVectors:
         if "point" in kinds:
             raise ValueError("cross of a point is not frame-independent; take differences first")
         kind: VectorKind = "pseudo" if self.kind == o.kind else "vector"
-        return TypedVectors(np.cross(self.values, o.values), self.frame, kind, self.atlas)
+        return TypedVectors(np.cross(self.values, o.values), self.frame, kind, self.atlas,
+                            _unit_product(self.unit, o.unit))
 
 
 def _pairs(order: tuple[str, ...]) -> list[tuple[int, int]]:
@@ -335,16 +433,20 @@ class TypedTensors:
         A ``FrameTag``.
     atlas:
         Twist and bases the frame needs.
+    unit:
+        Unit of the components (``"m^4"``, ``"1/m"``...), ``None`` if unstated.
     """
 
     values: npt.NDArray[np.float64]
     frame: FrameTag
     atlas: FrameAtlas = field(default_factory=FrameAtlas)
+    unit: Optional[str] = None
 
     def __post_init__(self) -> None:
         t = np.asarray(self.values, dtype=np.float64)
         if t.shape[-2:] not in ((3, 3), (2, 2)):
             raise ValueError(f"values must have shape (..., 3, 3) or (..., 2, 2); got {t.shape}")
+        object.__setattr__(self, "unit", _check_unit(self.unit))
         object.__setattr__(self, "values", t)
         object.__setattr__(self, "frame", require_frame_tag(self.frame))
 
@@ -384,7 +486,7 @@ class TypedTensors:
         if planar:
             _plane_check(m, f"{self.frame} to {target}")
         out = m @ t3 @ np.swapaxes(m, -1, -2)
-        return TypedTensors(out[..., :2, :2] if planar else out, target, at)
+        return TypedTensors(out[..., :2, :2] if planar else out, target, at, self.unit)
 
     def voigt(self, order: Optional[tuple[str, ...]] = None, shear: float = 1.0) -> "VoigtVectors":
         """The tensors as columns in ``order`` with ``shear`` times each off-diagonal entry.
@@ -412,7 +514,7 @@ class TypedTensors:
             raise ValueError(f"shear must be a positive number; got {shear!r}")
         t = self.values
         cols = [t[..., i, j] * (1.0 if i == j else shear) for i, j in pairs]
-        return VoigtVectors(np.stack(cols, axis=-1), self.frame, order, float(shear), self.atlas)
+        return VoigtVectors(np.stack(cols, axis=-1), self.frame, order, float(shear), self.atlas, self.unit)
 
 
 @dataclass(frozen=True)
@@ -431,6 +533,8 @@ class VoigtVectors:
         The factor on each off-diagonal entry (1 tensor, 2 engineering, ``sqrt(2)`` Mandel).
     atlas:
         Twist and bases the frame needs.
+    unit:
+        Unit of the tensor's components, ``None`` if unstated (a shear factor is a number).
     """
 
     values: npt.NDArray[np.float64]
@@ -438,6 +542,7 @@ class VoigtVectors:
     order: tuple[str, ...]
     shear: float
     atlas: FrameAtlas = field(default_factory=FrameAtlas)
+    unit: Optional[str] = None
 
     def __post_init__(self) -> None:
         v = np.asarray(self.values, dtype=np.float64)
@@ -445,6 +550,7 @@ class VoigtVectors:
         if dim is None:
             raise ValueError(f"values must have shape (..., 3) or (..., 6); got {v.shape}")
         _check_order(tuple(self.order), dim)
+        object.__setattr__(self, "unit", _check_unit(self.unit))
         object.__setattr__(self, "values", v)
         object.__setattr__(self, "order", tuple(self.order))
         object.__setattr__(self, "frame", require_frame_tag(self.frame))
@@ -463,7 +569,7 @@ class VoigtVectors:
             val = self.values[..., k] / (1.0 if i == j else self.shear)
             t[..., i, j] = val
             t[..., j, i] = val
-        return TypedTensors(t, self.frame, self.atlas)
+        return TypedTensors(t, self.frame, self.atlas, self.unit)
 
     def to(self, frame: str, atlas: Optional[FrameAtlas] = None) -> "VoigtVectors":
         """The column in ``frame``, same order and shear factor.
@@ -497,7 +603,7 @@ def _atlas_of(obj: Any) -> FrameAtlas:
 def typed_field(obj: Any, name: str, *, declared: Optional[Mapping[str, Any]] = None) -> Typed:
     """A declared array field of a kernel output, typed.
 
-    The output's class declares ``FIELD_FRAMES`` (field name to ``(frame, kind)``)
+    The output's class declares ``FIELD_FRAMES`` (field name to ``(frame, kind, unit)``)
     and, for per-point frames, ``FIELD_ATLAS`` (frame tag to the field holding its
     bases), so the result carries everything its ``to`` needs. An output returned
     as a dict is read with its module's declaration passed as ``declared``
@@ -527,36 +633,89 @@ def typed_field(obj: Any, name: str, *, declared: Optional[Mapping[str, Any]] = 
     decl = declared if declared is not None else getattr(type(obj), "FIELD_FRAMES", None)
     if decl is None or name not in decl:
         raise KeyError(f"{type(obj).__name__} declares no frame for {name!r}")
-    frame, kind = decl[name]
+    frame, kind, unit = _spec(decl[name])
     if kind in ("scalar", "parametric"):
         raise ValueError(f"{type(obj).__name__}.{name} is {kind}, not in a frame")
     raw = obj[name] if isinstance(obj, Mapping) else getattr(obj, name)
     values = np.asarray(raw, dtype=np.float64)
     atlas = FrameAtlas() if isinstance(obj, Mapping) else _atlas_of(obj)
     if kind == "tensor":
-        return TypedTensors(values, frame, atlas)
-    return TypedVectors(values, frame, kind, atlas)  # type: ignore[arg-type]
+        return TypedTensors(values, frame, atlas, unit)
+    return TypedVectors(values, frame, kind, atlas, unit)  # type: ignore[arg-type]
+
+
+def _spec(spec: tuple) -> tuple[Any, str, Optional[str]]:
+    """``(frame, kind, unit)`` of a declaration; ``unit`` is ``None`` in an old two-entry one."""
+    if len(spec) == 3:
+        return spec[0], spec[1], spec[2]
+    return spec[0], spec[1], None
+
+
+def field_unit(obj: Any, name: str, *, declared: Optional[Mapping[str, Any]] = None) -> str:
+    """The unit a kernel output declares for its field ``name``, scalars included.
+
+    Parameters
+    ----------
+    obj : object or type
+        A kernel output, its class, or a dict output (with ``declared``).
+    name : str
+        Field name.
+    declared : collections.abc.Mapping, optional
+        Declaration to use for a dict output.
+
+    Returns
+    -------
+    str
+        The unit, in the grammar of :func:`parse_unit`.
+
+    Raises
+    ------
+    KeyError
+        If ``name`` is not declared, or declared without a unit.
+    """
+    holder = obj if isinstance(obj, type) else type(obj)
+    decl = declared if declared is not None else getattr(holder, "FIELD_FRAMES", None)
+    if decl is None or name not in decl:
+        raise KeyError(f"{holder.__name__} declares no field {name!r}")
+    unit = _spec(decl[name])[2]
+    if unit is None:
+        raise KeyError(f"{holder.__name__}.{name} declares no unit")
+    return unit
 
 
 def check_field_frames(cls: type) -> list[str]:
     """Problems with ``cls``'s ``FIELD_FRAMES`` and ``FIELD_ATLAS`` declarations (empty when sound)."""
-    problems = []
+    issues = []
     decl = getattr(cls, "FIELD_FRAMES", None)
     if decl is None:
         return [f"{cls.__name__} has no FIELD_FRAMES"]
     for name, spec in decl.items():
-        frame, kind = spec
+        if len(spec) != 3:
+            issues.append(f"{cls.__name__}.{name}: declare (frame, kind, unit), not {spec!r}")
+            continue
+        frame, kind, unit = spec
+        try:
+            exp = parse_unit(unit)
+        except ValueError as exc:
+            issues.append(f"{cls.__name__}.{name}: {exc}")
+        else:
+            if unit == "mixed" and kind != "parametric":
+                issues.append(f"{cls.__name__}.{name}: only parameter components are 'mixed'")
+            if unit == "index" and kind != "scalar":
+                issues.append(f"{cls.__name__}.{name}: only scalars are 'index'")
+            if exp is not None and kind == "point" and exp != {"m": 1}:
+                issues.append(f"{cls.__name__}.{name}: a point is in m, not {unit!r}")
         if kind not in FIELD_KINDS:
-            problems.append(f"{cls.__name__}.{name}: kind {kind!r} not in {FIELD_KINDS}")
+            issues.append(f"{cls.__name__}.{name}: kind {kind!r} not in {FIELD_KINDS}")
         if kind in ("scalar", "parametric"):
             if frame is not None:
-                problems.append(f"{cls.__name__}.{name}: a {kind} field has no frame")
+                issues.append(f"{cls.__name__}.{name}: a {kind} field has no frame")
         elif frame not in FRAME_TAGS:
-            problems.append(f"{cls.__name__}.{name}: frame {frame!r} is not a FrameTag")
+            issues.append(f"{cls.__name__}.{name}: frame {frame!r} is not a FrameTag")
     for tag, name in getattr(cls, "FIELD_ATLAS", {}).items():
         if tag not in _BASIS_FRAMES:
-            problems.append(f"{cls.__name__}: FIELD_ATLAS key {tag!r} is not one of {_BASIS_FRAMES}")
-    return problems
+            issues.append(f"{cls.__name__}: FIELD_ATLAS key {tag!r} is not one of {_BASIS_FRAMES}")
+    return issues
 
 
 __all__ = [
@@ -570,6 +729,9 @@ __all__ = [
     "VOIGT_2D",
     "VOIGT_3D",
     "VoigtVectors",
+    "UNIT_LABELS",
     "check_field_frames",
+    "field_unit",
+    "parse_unit",
     "typed_field",
 ]

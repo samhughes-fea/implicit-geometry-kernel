@@ -71,8 +71,8 @@ class AxisFrames:
     """
 
     FIELD_FRAMES: ClassVar[dict] = {
-        "z": (None, "scalar"), "point": ("xyz", "point"), "frame": ("xyz", "vector"),
-        "kappa": ("D", "pseudo"), "ds_dz": (None, "scalar"), "s": (None, "scalar"),
+        "z": (None, "scalar", "m"), "point": ("xyz", "point", "m"), "frame": ("xyz", "vector", "1"),
+        "kappa": ("D", "pseudo", "1/m"), "ds_dz": (None, "scalar", "1"), "s": (None, "scalar", "m"),
     }
     FIELD_ATLAS: ClassVar[dict] = {"D": "frame"}
 

@@ -77,7 +77,7 @@ class RunCurve:
     ``points`` are in-plane components in ``xyz`` (``FIELD_FRAMES``, plan CR14).
     """
 
-    FIELD_FRAMES: ClassVar[dict] = {"points": ("xyz", "point"), "t": (None, "parametric")}
+    FIELD_FRAMES: ClassVar[dict] = {"points": ("xyz", "point", "m"), "t": (None, "parametric", "1")}
 
     name: str
     z: float

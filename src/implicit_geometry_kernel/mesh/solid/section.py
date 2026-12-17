@@ -847,8 +847,11 @@ def section_solid_mesh(
     source:
         A :class:`~implicit_geometry_kernel.blade.SectionCut` (``BladeGeometry.section_at``)
         or a :class:`~implicit_geometry_kernel.blade.SectionJet` (``blade.probe``); a
-        normal-plane jet's mesh is the cut's projected along the axis tangent onto the
-        plane, as ``SectionJet.regions()`` projects the regions.
+        normal-plane jet is meshed on its own runs, the points where the plane meets the
+        field's runs, with the layers stacked along the in-plane normals (decision 0050
+        rule 1). The cores and the trailing-edge bond, which the field carries no run
+        for, are placed as ``SectionJet.regions()`` places them: along the axis tangent
+        onto the plane.
     element_size:
         Element length along the walls, metres (default 1 % of the chord).
     rows_per_layer:
@@ -903,9 +906,14 @@ def section_solid_mesh(
     from implicit_geometry_kernel.blade.digest import geometry_digest
     from implicit_geometry_kernel.provenance import capture_events, collect_provenance
 
+    on_plane = jet is not None and getattr(jet, "plane", "z") != "z"
     with capture_events() as events:
-        mesh = _Mesher(cut, element_size, int(rows_per_layer), int(order), split, regions,
-                       columns=columns, web_columns=web_columns).build()
+        # on the normal plane the mesher reads the jet: the field's runs where the plane
+        # meets them, not the z cut projected onto it (decision 0050 rule 1)
+        mesh = _Mesher(_JetCut(jet) if on_plane else cut, element_size, int(rows_per_layer), int(order), split,
+                       regions, columns=columns, web_columns=web_columns).build()
+    if on_plane:
+        mesh = replace(mesh, plane=str(getattr(jet, "plane", "normal")))
     record = collect_provenance(
         "section_solid_mesh", inputs_digest=geometry_digest(_OneCut(cut), [float(cut.z)]), events=events,
         details={"element_size": element_size, "rows_per_layer": int(rows_per_layer), "split": dict(split or {}),
@@ -918,8 +926,6 @@ def section_solid_mesh(
         fld = field if isinstance(field, BladeField) else BladeField(field)
     if fld is not None:
         mesh = _with_frames(mesh, fld)
-    if jet is not None and getattr(jet, "plane", "z") != "z":
-        mesh = _to_plane(mesh, jet)
     return mesh
 
 
@@ -1015,21 +1021,52 @@ class _OneCut:
         return self._cut
 
 
-def _to_plane(mesh: SectionSolidMesh, jet: Any) -> SectionSolidMesh:
-    """The mesh projected along the axis tangent onto the jet's normal plane."""
-    nodes = jet._plane_xy(mesh.nodes)
-    b = jet.placement.basis
+class _JetCut:
+    """A section jet on its own plane, as the mesher reads a cut (decision 0050 rule 1).
 
-    def vec(v: np.ndarray) -> np.ndarray:
-        v3 = np.column_stack([v, np.zeros(len(v))])
-        return np.column_stack([v3 @ b[0], v3 @ b[1]])
+    The shell graph is the cut's with every loop and web run moved to the jet's run of
+    that name: the points where the plane meets the field's run, in plane coordinates.
+    A run the field does not carry (the trailing-edge bond, a core's outline) and the
+    solid regions are placed as the jet places them (``SectionJet.regions``): along
+    the axis tangent onto the plane. Gauges and layer keys are the cut's.
+    """
 
-    return SectionSolidMesh(mesh.z, "normal", mesh.order, nodes, mesh.elements, mesh.kinds, mesh.region,
-                            mesh.region_kind, mesh.layer, mesh.stack_position, mesh.sublayer, vec(mesh.tangent),
-                            vec(mesh.normal), mesh.node_host, mesh.node_a, mesh.node_n, mesh.row, mesh.build,
-                            mesh.element_run, mesh.element_t, mesh.e1, mesh.e3, mesh.node_run, mesh.node_t,
-                            mesh.node_stack, mesh.node_entry, mesh.node_fraction, mesh.node_scale, mesh.stacks,
-                            mesh.outward, mesh.feet, mesh.node_ident)
+    def __init__(self, jet: Any) -> None:
+        self.jet = jet
+        self.z = float(jet.z)
+        self.chord = float(jet.cut.chord)
+        self._graph: Any = None
+
+    def _moved(self, run: Any) -> Any:
+        pts = np.asarray(run.points, float)
+        if len(pts) < 2:
+            return run
+        on_jet = self.jet.runs.get(run.name)
+        if on_jet is None:
+            return dataclasses.replace(run, points=self.jet._plane_xy(pts))
+        from implicit_geometry_kernel.blade.skeleton import run_t
+
+        # the jet drops repeated points; each of the run's own points is the jet's at its t
+        t = run_t(pts)
+        xy = np.column_stack([np.interp(t, on_jet.t, on_jet.points[:, k]) for k in (0, 1)])
+        return dataclasses.replace(run, points=xy)
+
+    def shell_graph(self) -> Any:
+        if self._graph is None:
+            g = self.jet.cut.shell_graph()
+            self._graph = dataclasses.replace(
+                g, loop=tuple(self._moved(r) for r in g.loop), webs=tuple(self._moved(r) for r in g.webs),
+                branches=tuple(self._moved(r) for r in g.branches), solids=tuple(self._moved(r) for r in g.solids))
+        return self._graph
+
+    def jet_regions(self) -> tuple[Any, ...]:
+        from implicit_geometry_kernel.blade.solid_regions import SolidRegion, solid_regions
+        from implicit_geometry_kernel.section.boundary.polygons import _map_xy
+
+        to_plane = self.jet._plane_xy
+        return tuple(SolidRegion(r.name, r.kind, tuple(r.layers), _map_xy(r.polygon, to_plane),
+                                 tuple((key, _map_xy(part, to_plane)) for key, part in r.partials))
+                     for r in solid_regions(self.jet.cut))
 
 
 def _circular_sorted(values: Sequence[float], L: float) -> list[float]:
@@ -1073,7 +1110,8 @@ class _Mesher:
         # and goes between two stations changes the section's topology along the span,
         # which the layered solid refuses by name
         self.merge = _MERGE * self.h
-        self.regions = solid_regions(cut)
+        own_regions = getattr(cut, "jet_regions", None)
+        self.regions = own_regions() if own_regions is not None else solid_regions(cut)
         kinds = {r.kind for r in self.regions}
         loop_names = {r.name for r in self.graph.loop}
         web_names = {r.name for r in self.graph.webs}

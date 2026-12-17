@@ -69,7 +69,7 @@ class TestSparCapCurvature:
             # Evaluate inner_skin there — should be near 0
             outer_face_phi.append(float(inner_skin(x_q, y_q)))
 
-        np.testing.assert_allclose(outer_face_phi, 0.0, atol=0.005)
+        np.testing.assert_allclose(outer_face_phi, 0.0, atol=0.005)  # R4.11: grid scan resolution
 
     def test_cap_thickness_uniform(self, af):
         """Cap thickness (distance from outer to inner face) should equal cap_height."""
@@ -105,7 +105,7 @@ class TestSparCapCurvature:
 
         # Thickness should be approximately cap_h (within grid resolution)
         thicknesses = np.array(thicknesses)
-        np.testing.assert_allclose(thicknesses, cap_h, atol=0.003)
+        np.testing.assert_allclose(thicknesses, cap_h, atol=0.003)  # R4.11: grid scan resolution
 
     def test_cap_inside_airfoil(self, af, grid):
         """Cap wall solid lies in the cavity (airfoil interior past the inner mold).

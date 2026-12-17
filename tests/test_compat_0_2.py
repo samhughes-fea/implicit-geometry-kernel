@@ -62,7 +62,7 @@ def test_migrated_call_reproduces_0_2_geometry():
     for label, length in _V020_WALL_LENGTHS.items():
         assert _length(walls[label].points) == pytest.approx(length, rel=1e-6)
     areas = sorted(_area(c.points) for c in cut.cells)
-    assert areas == pytest.approx(sorted(_V020_CELL_AREAS), rel=1e-4)
+    assert areas == pytest.approx(sorted(_V020_CELL_AREAS), rel=1e-4)  # R6.8: 0.2 cell areas, recorded values
 
 
 def test_short_layout_code_names_the_full_token():

@@ -10,10 +10,10 @@ from implicit_geometry_kernel import Airfoil
 
 def test_naca5_and_naca6():
     five = Airfoil.naca5("23012")
-    assert five.max_thickness == pytest.approx(0.12, rel=1e-2)
+    assert five.max_thickness == pytest.approx(0.12, rel=1e-2)  # R2.3: 5-digit thickness with camber
     assert float(np.max(five.surface("upper", np.linspace(0.0, 1.0, 80)))) > 0.02
     six = Airfoil.naca6(63, 15)
-    assert six.max_thickness == pytest.approx(0.15, rel=1e-4)
+    assert six.max_thickness == pytest.approx(0.15, rel=1e-4)  # R2.4: 6-series tabulated thickness
 
 
 def test_cst_symmetric_closed():
@@ -49,7 +49,7 @@ def test_selig_and_lednicer_readers(tmp_path: Path):
     selig_path.write_text("NACA 2412\n" + "\n".join(f"{x:.8f} {y:.8f}" for x, y in selig), encoding="utf-8")
     back = Airfoil.from_selig(selig_path)
     x = np.linspace(0.05, 0.9, 20)
-    np.testing.assert_allclose(back.surface("upper", x), foil.surface("upper", x), atol=1e-3)
+    np.testing.assert_allclose(back.surface("upper", x), foil.surface("upper", x), atol=1e-3)  # R2.7: 41-point Selig file
 
     x_le = np.linspace(0.0, 1.0, 21)
     yu, yl = foil.surface("upper", x_le), foil.surface("lower", x_le)
@@ -59,7 +59,7 @@ def test_selig_and_lednicer_readers(tmp_path: Path):
     lines += [f"{x:.8f} {y:.8f}" for x, y in zip(x_le, yl)]
     led_path.write_text("\n".join(lines), encoding="utf-8")
     led = Airfoil.from_lednicer(led_path)
-    np.testing.assert_allclose(led.surface("upper", x), foil.surface("upper", x), atol=5e-3)
+    np.testing.assert_allclose(led.surface("upper", x), foil.surface("upper", x), atol=5e-3)  # R2.7: 21-point Lednicer file
 
 
 def test_cylinder_to_airfoil_named_law():

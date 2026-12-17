@@ -27,8 +27,8 @@ def test_spline_moments_converge_at_fourth_order_and_beat_the_polygon(n):
     exact_ixx = np.pi * A * B**3 / 4.0
     smooth = exact_second_moments([_ellipse(n, 0.3, -0.1)])
     poly = exact_second_moments([_ellipse(n, 0.3, -0.1)], smooth=False)
-    assert smooth.area == pytest.approx(np.pi * A * B, rel=6e-4 * (40 / n) ** 4)
-    assert smooth.Ixx == pytest.approx(exact_ixx, rel=6e-4 * (40 / n) ** 4)
+    assert smooth.area == pytest.approx(np.pi * A * B, rel=6e-4 * (40 / n) ** 4)  # R7.10: fourth-order in n
+    assert smooth.Ixx == pytest.approx(exact_ixx, rel=6e-4 * (40 / n) ** 4)  # R7.10: fourth-order in n
     assert abs(smooth.Ixx / exact_ixx - 1) < abs(poly.Ixx / exact_ixx - 1) / 100.0
     assert smooth.centroid == pytest.approx([0.3, -0.1], abs=1e-12)
 

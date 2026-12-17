@@ -50,4 +50,4 @@ def test_the_node_metric_is_the_section_metric_on_a_prismatic_blade(prismatic):
         if not 0.1 < t < 0.9:
             continue
         point = jet.point_record(host, [t])
-        assert rec.area_ratio(n)[k] == pytest.approx(point.metric(n)[0], abs=1e-2 * n * abs(point.curvature[0]) + 1e-6)
+        assert rec.area_ratio(n)[k] == pytest.approx(point.metric(n)[0], abs=1e-2 * n * abs(point.curvature[0]) + 1e-6)  # R11.12: metric 1 + n kappa, mesh vs jet

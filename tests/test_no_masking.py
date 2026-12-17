@@ -38,7 +38,7 @@ CITES_R = re.compile(r"\bR\d+\.\d+")
 
 # Counts on 16 Dec 2026 (main with RB3 to RB5 merged). Lower them as the burn-down
 # (plan RB7) removes hits; never raise them.
-CEILING = {"guards": 0, "broad excepts": 50, "silent repairs": 0, "loose test tolerances": 101}
+CEILING = {"guards": 0, "broad excepts": 50, "silent repairs": 0, "loose test tolerances": 0}
 
 
 def _code(line: str) -> str:
@@ -108,6 +108,31 @@ def test_masking_does_not_grow():
     )
 
 
+def _r_sections() -> set[str]:
+    """Every ``R<chapter>.<n>`` that names a ``### 3.<n>`` heading of the R manual."""
+    out = set()
+    for path in (ROOT / "docs" / "r").glob("R*_*.md"):
+        chapter = path.name.split("_", 1)[0]
+        for m in re.finditer(r"^### 3\.(\d+) ", path.read_text(encoding="utf-8"), re.M):
+            out.add(f"{chapter}.{m.group(1)}")
+    return out
+
+
+def test_a_loose_tolerance_cites_a_section_that_exists():
+    """A citation that excuses a loose tolerance must name a real derivation (RB7)."""
+    known = _r_sections()
+    missing = []
+    for path in sorted(TESTS.rglob("*.py")):
+        if path.name == Path(__file__).name:
+            continue
+        for n, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+            loose = any(float(m.group(1)) >= 1e-4 for m in LOOSE.finditer(_code(line))
+                        if re.fullmatch(r"\d*\.?\d+(?:e-?\d+)?", m.group(1)))
+            if loose:
+                missing += [f"{path.relative_to(ROOT)}:{n} {r}" for r in CITES_R.findall(line) if r not in known]
+    assert not missing, missing
+
+
 def test_the_patterns_catch_what_they_name():
     assert GUARD.search("g2 = np.maximum(g, 1e-24)") and GUARD.search("x / (y + 1e-30)")
     assert not GUARD.search("tol = 1e-9")
@@ -117,6 +142,7 @@ def test_the_patterns_catch_what_they_name():
     assert REPAIR.search("OPS.buffer(poly, 0.0)") and not REPAIR.search("OPS.buffer(poly, 0.01)")
     assert BINDING.search("    def make_valid(self, geom):") and not BINDING.search("OPS.make_valid(geom)")
     assert LOOSE.search("pytest.approx(x, rel=1e-3)")
+    assert "R7.8" in _r_sections() and "R7.99" not in _r_sections()
 
 
 if __name__ == "__main__":

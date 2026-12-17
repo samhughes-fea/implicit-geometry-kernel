@@ -78,7 +78,7 @@ class TestGeometryQueries:
 
     def test_trailing_edge_approx(self, naca0012):
         te = naca0012.trailing_edge
-        np.testing.assert_allclose(te[0], 1.0, atol=0.01)
+        np.testing.assert_allclose(te[0], 1.0, atol=0.01)  # R2.7: sampled trailing edge
 
     def test_normalise(self, naca2412):
         af_norm = naca2412.normalise()

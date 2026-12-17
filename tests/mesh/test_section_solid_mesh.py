@@ -64,7 +64,7 @@ def test_the_mesh_covers_the_section_material(meshed):
     """Total area: the regions are chord polylines, the mesh follows the true curves."""
     _, mesh, regions = meshed
     total = sum(r.area for r in regions.values())
-    assert sum(mesh.region_areas().values()) == pytest.approx(total, rel=2e-4)
+    assert sum(mesh.region_areas().values()) == pytest.approx(total, rel=2e-4)  # R7.4: polylines vs true curves
     assert float(mesh.element_areas().sum()) == pytest.approx(sum(mesh.region_areas().values()), rel=1e-12)
 
 
@@ -76,7 +76,7 @@ def test_every_region_matches_the_mesh(meshed):
     areas = mesh.region_areas()
     assert set(areas) == set(regions)
     for name, r in regions.items():
-        assert areas[name] == pytest.approx(r.area, rel=3e-3), name
+        assert areas[name] == pytest.approx(r.area, rel=3e-3), name  # R7.4: polylines vs true curves
 
 
 def test_the_mesh_conforms(meshed):
@@ -267,10 +267,10 @@ def test_thickness_velocities_give_the_regions_area_rates(layout):
     want = _region_rates(geo, "shear_web_thickness", Z_STATION, 1e-5)
     for name, rate in want.items():
         if name.startswith(("shear_web", "sandwich_core")):
-            assert got[name] == pytest.approx(rate, rel=2e-3), name
+            assert got[name] == pytest.approx(rate, rel=2e-3), name  # R13.6: region rates by difference
         elif name.startswith("spar_cap"):
             # a web cuts its caps; the cap's notch faces slide with the web's faces
-            assert got[name] == pytest.approx(rate, rel=2e-2), name
+            assert got[name] == pytest.approx(rate, rel=2e-2), name  # R13.6: region rates by difference
         else:
             assert abs(got[name]) < 1e-3 * want["shear_web_0"], name
 
@@ -297,7 +297,7 @@ def test_field_velocities_follow_the_field_and_are_a_fixed_topology():
     miss = np.linalg.norm(velocity[loop] - moved, axis=1)
     assert np.percentile(miss, 90) < 2e-3 * np.abs(moved).max()
     total = sum(_area_rates(mesh, velocity).values())
-    assert total == pytest.approx(sum(_region_rates(geo, "chord[1]", Z_STATION, 1e-4).values()), rel=1e-3)
+    assert total == pytest.approx(sum(_region_rates(geo, "chord[1]", Z_STATION, 1e-4).values()), rel=1e-3)  # R13.6: region rates by difference
 
 
 def test_span_rates_from_the_field():
@@ -314,4 +314,4 @@ def test_span_rates_from_the_field():
     h = 1e-3
     want = (sum(r.area for r in solid_regions(geo.section_at(z + h)))
             - sum(r.area for r in solid_regions(geo.section_at(z - h)))) / (2 * h)
-    assert sum(_area_rates(mesh, first).values()) == pytest.approx(want, rel=5e-3)
+    assert sum(_area_rates(mesh, first).values()) == pytest.approx(want, rel=5e-3)  # R13.6: region rates by difference

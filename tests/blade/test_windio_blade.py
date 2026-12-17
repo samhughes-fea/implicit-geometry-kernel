@@ -46,7 +46,7 @@ def test_outer_shape_round_trips(sense):
         assert got.twist == pytest.approx(_theta(geo, want.twist))
         assert got.pitch_axis == pytest.approx(want.pitch_axis)
         assert got.offset == pytest.approx(want.offset)
-        assert got.airfoil.max_thickness == pytest.approx(want.airfoil.max_thickness, abs=1e-4)
+        assert got.airfoil.max_thickness == pytest.approx(want.airfoil.max_thickness, abs=1e-4)  # R2.7: windIO resamples the outline
 
 
 def test_round_trip_places_the_same_outer_mould_line():
@@ -55,7 +55,7 @@ def test_round_trip_places_the_same_outer_mould_line():
     for z in (0.0, 10.0, 20.0):
         a, b = geo.oml_polyline(z)[:, :2], back.oml_polyline(z)[:, :2]
         le_a, le_b = a[np.argmin(a[:, 0])], b[np.argmin(b[:, 0])]
-        assert le_b == pytest.approx(le_a, abs=2e-3)
+        assert le_b == pytest.approx(le_a, abs=2e-3)  # R2.7: windIO resamples the outline
 
 
 def test_windio_twist_turns_the_leading_edge_to_the_pressure_side():

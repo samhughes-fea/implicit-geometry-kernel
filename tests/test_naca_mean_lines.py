@@ -35,7 +35,7 @@ def test_naca_23012_camber_and_position():
     mid = 0.5 * (up + lo)
     k = int(np.argmax(mid[:, 1]))
     assert mid[k, 1] == pytest.approx(0.01839, abs=2e-5)
-    assert mid[k, 0] == pytest.approx(0.15, abs=5e-3)
+    assert mid[k, 0] == pytest.approx(0.15, abs=5e-3)  # R2.3: 801 samples
 
 
 def test_q_digit_selects_the_reflexed_mean_line():
@@ -59,8 +59,8 @@ def test_six_series_keeps_camber_and_scales_thickness(family):
     ref_camber, _ = six_series_camber_thickness(family, x)
     for t in (12, 18, 24):
         foil = Airfoil.naca6(family, t, n=201)
-        np.testing.assert_allclose(0.5 * (foil.surface("upper", x) + foil.surface("lower", x)), ref_camber, atol=2e-4)
-        assert foil.max_thickness == pytest.approx(t / 100.0, rel=1e-3)
+        np.testing.assert_allclose(0.5 * (foil.surface("upper", x) + foil.surface("lower", x)), ref_camber, atol=2e-4)  # R2.4: 6-series tables
+        assert foil.max_thickness == pytest.approx(t / 100.0, rel=1e-3)  # R2.4: 6-series tables
     assert Airfoil.naca6(64, 18).name == "NACA 64-218"
 
 

@@ -30,7 +30,7 @@ def test_the_inscribed_radius_of_a_circle_is_its_radius():
     theta = np.linspace(0.0, np.pi, 801)
     x = 0.5 * (1.0 - np.cos(theta))
     y = np.sqrt(np.maximum(x * (1.0 - x), 0.0))
-    assert inscribed_radius(x, y, -y, 2.0) == pytest.approx(1.0, rel=1e-4)
+    assert inscribed_radius(x, y, -y, 2.0) == pytest.approx(1.0, rel=1e-4)  # R2.7: 801-point outline
 
 
 def test_the_inscribed_radius_of_a_thin_slab_is_half_its_thickness():
@@ -58,7 +58,7 @@ def test_the_web_margin_is_its_clear_length_between_the_skins():
     m = feasibility_margins(geo, 1.0).of("web_intercept")
     for margin, wall in zip(m, _webs(geo)):
         assert margin.margin_m + 0.004 <= wall.length + 1e-4
-        assert margin.margin_m + 0.004 == pytest.approx(wall.length, abs=1e-3)
+        assert margin.margin_m + 0.004 == pytest.approx(wall.length, abs=1e-3)  # R10.2: intercept on the shorter face
 
 
 def test_the_web_margin_changes_sign_where_the_section_drops_the_web():

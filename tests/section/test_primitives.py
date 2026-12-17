@@ -79,7 +79,7 @@ class TestCircle:
         # Exclude centre region (finite-diff artefact at the origin singularity)
         # and restrict to mid-interior annulus [-0.8, -0.1]
         annulus = (phi < -0.1) & (phi > -0.8)
-        np.testing.assert_allclose(gm[annulus], 1.0, atol=0.02)
+        np.testing.assert_allclose(gm[annulus], 1.0, atol=0.02)  # R13.4: grid central differences
 
 
 # ---------------------------------------------------------------------------

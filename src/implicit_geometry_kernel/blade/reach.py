@@ -73,7 +73,7 @@ class MedialRadii:
 
     @property
     def reach(self) -> float:
-        """The smallest radius on either side: the largest offset safe everywhere, metres."""
+        """The smallest radius on either side, the largest offset safe everywhere, in metres."""
         if self.plus.size == 0:
             return float("inf")
         return float(min(self.plus.min(), self.minus.min()))

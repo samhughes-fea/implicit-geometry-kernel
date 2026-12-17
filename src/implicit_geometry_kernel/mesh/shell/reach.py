@@ -31,7 +31,7 @@ def shell_medial_radii(mesh: Any, geo: Any, *, surfaces: Sequence[str] = ("skin"
         The blade's shell mesh.
     geo : BladeGeometry
         The blade the mesh was built from.
-    surfaces : sequence of str
+    surfaces : tuple of str
         Sheet kinds sampled together, from ``"skin"``, ``"web"`` and ``"stringer"``.
         The default, the skin alone, gives the reach of the outer mould line and of
         the skin laminate's inner face; adding ``"web"`` makes a web a wall the skin's

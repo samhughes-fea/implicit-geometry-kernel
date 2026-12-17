@@ -5,11 +5,11 @@
 
 The blade's conforming shell mesh, with its checks, fills and writers.
 
-45 modules, 13,676 lines, 209 public names. ↑ [Module map](../D11_module_map.md)
+46 modules, 13,951 lines, 218 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.mesh`
 
-The blade's conforming shell mesh, with its checks, fills and writers. Package, 74 lines, [source](../../../src/implicit_geometry_kernel/mesh/__init__.py).
+The blade's conforming shell mesh, with its checks, fills and writers. Package, 75 lines, [source](../../../src/implicit_geometry_kernel/mesh/__init__.py).
 
 ## `implicit_geometry_kernel.mesh.export`
 
@@ -321,6 +321,22 @@ Optional curved, second-order shell mesh: 8-node quads and 6-node triangles (pla
 | `QuadraticShellMesh.provenance` | method | The linear mesh's `ShellMesh.provenance` with `order = 2` and this mesh's counts and digest. |
 | `scaled_jacobians` | function | Smallest scaled Jacobian of each curved element. |
 | `quadratic_shell_mesh` | function | The curved 8-node / 6-node version of `mesh` (plan G20). |
+
+## `implicit_geometry_kernel.mesh.shell.random_field`
+
+Spatially correlated random fields on a shell mesh: Karhunen-Loeve expansion (plan RB13, R9.25). Module, 274 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/random_field.py).
+
+| Name | Kind | Summary |
+|---|---|---|
+| `KarhunenLoeve` | class | A truncated Karhunen-Loeve expansion of a correlated field on points (R9.25). |
+| `KarhunenLoeve.variance_fraction` | property | Share of the total variance the kept modes carry, `sum(lambda) / (sigma^2 A)`. |
+| `KarhunenLoeve.sample` | method | The field for standard normal coefficients `xi`. |
+| `KarhunenLoeve.covariance` | method | `(n, n)` covariance of the truncated field at the points, `Phi Lambda Phi^T`. |
+| `KarhunenLoeve.variance` | method | `(n,)` pointwise variance of the truncated field (at most `sigma^2`). |
+| `KarhunenLoeve.offset_covariance` | method | `(n, 3, 3)` covariance of each point's position when the field offsets it along `normals`. |
+| `karhunen_loeve` | function | Karhunen-Loeve expansion of `sigma^2 rho(\|x - y\| / length)` on weighted points (R9.25). |
+| `node_areas` | function | Node numbers on the chosen sheets and the area each stands for (a fan per element, shared equally). |
+| `shell_karhunen_loeve` | function | Karhunen-Loeve expansion of a correlated field over a shell mesh's sheets (R9.25). |
 
 ## `implicit_geometry_kernel.mesh.shell.reach`
 

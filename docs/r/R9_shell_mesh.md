@@ -642,6 +642,45 @@ to the inverse map's tolerance, and the field is within its own
 `report.max_gap` of the builder the nodes lie on, so the field is built with a
 fidelity below the distances measured.
 
+### 3.20 Correlated random fields
+
+The tolerances of Section 3.17 move every node with a few named inputs. A
+manufacturing deviation that varies over the surface, a skin thickness or a waviness
+that is correlated over some length $\ell$ and independent far apart, is a random
+field $f(\mathbf x)$ of mean zero and covariance
+$C(\mathbf x, \mathbf y) = \sigma^2\rho(|\mathbf x - \mathbf y|/\ell)$, with $\rho$
+exponential $e^{-r}$, squared exponential $e^{-r^2/2}$ or Matérn 5/2
+$(1 + \sqrt5 r + \tfrac53 r^2)e^{-\sqrt5 r}$ (`mesh.shell.random_field.KERNELS`). Its
+Karhunen–Loève expansion {cite:p}`ghanem1991` is the eigen-expansion of the covariance
+operator on the mid-surface $\Omega$:
+
+\begin{equation*}
+f(\mathbf x) = \sum_k \sqrt{\lambda_k}\,\xi_k\,\phi_k(\mathbf x),
+\qquad
+\int_\Omega C(\mathbf x, \mathbf y)\,\phi_k(\mathbf y)\,\mathrm dA(\mathbf y) = \lambda_k\phi_k(\mathbf x),
+\qquad
+\mathbf W^{1/2}\mathbf C\,\mathbf W^{1/2}\mathbf v_k = \lambda_k\mathbf v_k,\quad
+\boldsymbol\phi_k = \mathbf W^{-1/2}\mathbf v_k,
+\tag{R9.25}
+\end{equation*}
+
+with $\xi_k$ independent of mean zero and unit variance (standard normal for a
+Gaussian field). The third form is the Nyström discretisation on the nodes: $\mathbf C$
+is the kernel between nodes and $\mathbf W$ the diagonal of lumped node areas (each
+element's area shared equally among its nodes, `node_areas`). The symmetric form keeps
+the modes orthonormal in area, $\boldsymbol\Phi^{\mathsf T}\mathbf W\boldsymbol\Phi = \mathbf I$,
+and the trace of the operator is the total variance $\sigma^2 A$. The expansion is cut
+at the fewest modes whose eigenvalues reach a share `energy` of $\sigma^2 A$ (or at a
+given number), and `KarhunenLoeve.variance_fraction` reports the share kept; the
+truncated field's variance at a node is at most $\sigma^2$. A field of normal offsets
+moves node $k$ by $f_k\mathbf n_k$, so its position covariance is
+$\operatorname{Var}(f_k)\,\mathbf n_k\mathbf n_k^{\mathsf T}$ and nodes $k$, $l$
+covary by $C_{kl}\,\mathbf n_k\mathbf n_l^{\mathsf T}$ (`offset_covariance`), the
+field counterpart of (R9.22). *Approximation:* the Nyström eigenvalues converge at the
+quadrature's order, $O(h^2)$ for lumped areas and an exponential kernel, whose kink at
+$r = 0$ limits any rule; all modes together rebuild $\mathbf C$ at the nodes to
+round-off. Geometry only: what the field perturbs, and the response, are the caller's.
+
 ## 4. Algorithm
 
 `shell_mesh(geo, h=h)` with the partition mesher:
@@ -689,6 +728,7 @@ fidelity below the distances measured.
 | (R9.19) | `mesh.morph_mesh`, `mesh.node_jacobian`; `blade.parameters.available_parameters`, `parameter_value`, `with_parameter`, `blade_family`; `BladeGeometry.inputs`, `with_inputs` |
 | (R9.22) | `mesh.node_position_jacobian`, `NodePositionJacobian`, `node_position_covariance`, `NodePositionCovariance` |
 | (R9.23), (R9.24) | `mesh.shell.fields.geometric_error` (estimate from `element_curvature`; measured with `field=`, `BladeField.locate`) |
+| (R9.25) | `mesh.karhunen_loeve`, `mesh.shell_karhunen_loeve`, `KarhunenLoeve` (`sample`, `covariance`, `variance`, `offset_covariance`); `mesh.shell.random_field.node_areas`, `KERNELS` |
 | (R9.20) | `mesh.shell.sizing.curvature_metric`, `CurvatureMetric`, `metric_quality` |
 | (R9.21) | `mesh.quality.linear_jacobian_quality`, `curved_jacobian_quality`; `element_quality` columns `scaled_jacobian`, `condition`; `mesh.shell.check_shell_mesh`, `check_quadratic_shell_mesh`, `quadratic_shell_mesh(strict=True)` |
 | (R9.17) | `mesh.shell.partition_mesh._band_t`, `_breakpoints`; `structure.SubPartition.t_window`; `blade.foot_bands.foot_sub_partitions` |
@@ -731,6 +771,12 @@ fidelity below the distances measured.
 9. **Geometric error.** (R9.23) is a leading-order estimate, not a bound (Section
    3.19); (R9.24) measures at the element centroid only, and a curved element is
    measured through its corner facets.
+10. **Straight-line distances.** (R9.25) measures $|\mathbf x - \mathbf y|$ in space,
+   not along the surface, so the two skins either side of a thin trailing edge, or of
+   a thin root wall, are correlated as if adjacent. Where $\ell$ exceeds the local
+   thickness the field is smoother across the wall than a geodesic kernel would make
+   it; a geodesic distance would also need the kernel checked for positive
+   definiteness, which is not guaranteed on a curved surface.
 
 ## 7. Verification
 
@@ -759,5 +805,6 @@ $r = 0.06$ with its seeds. Drawn by
 The mid-surfaces are those of [R6](R6_midsurfaces_cells.md) and the members those of
 [R8](R8_loft_members.md). Delaunay triangulation is by the Bowyer–Watson algorithm
 {cite:p}`bowyer1981,watson1981` (or Qhull when SciPy is present); the seed spacing
-follows Poisson-disk sampling {cite:p}`bridson2007`. Full bibliography entries are
+follows Poisson-disk sampling {cite:p}`bridson2007`. The Karhunen–Loève expansion
+of (R9.25) is that of {cite:t}`ghanem1991`. Full bibliography entries are
 in [R0](R0_notation.md#bibliography).

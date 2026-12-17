@@ -482,7 +482,9 @@ def quadratic_shell_mesh(mesh: ShellMesh, geo, *, n_t: int = 33, tol: float = 1e
         if (a, b) not in built:
             try:
                 built[(a, b)] = PartitionPatch(cached, part, present[a:b + 1], n_t=n_t, sampling="flag")
-            except ValueError:
+            except ValueError as exc:
+                from implicit_geometry_kernel.provenance import emit_event
+                emit_event("fallback", "mesh.shell.quadratic", "no partition patch for these bays, so their elements stay straight", error=str(exc))
                 built[(a, b)] = None
         return built[(a, b)]
 

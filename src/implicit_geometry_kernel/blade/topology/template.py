@@ -183,19 +183,15 @@ class ShellTopologyTemplate:
             name = vid[1]
             side = vid[2] if len(vid) > 2 else ""
             if str(name).startswith("web_"):
-                try:
-                    idx = int(str(name).split("_")[-1])
-                except ValueError:
-                    idx = 0
+                suffix = str(name).split("_")[-1]
+                idx = int(suffix) if suffix.isdigit() else 0
                 others = [v for v in other.vertices
                           if len(v) > 2 and v[0] == "anchor" and str(v[1]).startswith("web_")
                           and v[2] == side]
                 if others:
                     def _idx(v):
-                        try:
-                            return int(str(v[1]).split("_")[-1])
-                        except ValueError:
-                            return 0
+                        suffix = str(v[1]).split("_")[-1]
+                        return int(suffix) if suffix.isdigit() else 0
                     rest = [_idx(v) for v in others]
                     if idx < min(rest) and ("anchor", "le") in other.vertices:
                         return ("anchor", "le")

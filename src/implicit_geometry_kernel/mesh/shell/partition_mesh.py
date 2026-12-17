@@ -937,7 +937,9 @@ def _partition_mesh(geo, *, h: float, zs: Sequence[float] | None, sub_partitions
             for k in range(7, 2, -1):
                 try:
                     gd = shell_graph_at(geo, z_list[j] + side * bay * 10.0 ** -k)
-                except Exception:  # noqa: BLE001 - a cut that fails there (BG-062): try nearer, else stop
+                except Exception as exc:  # noqa: BLE001 - a cut that fails there (BG-062): try nearer, else stop
+                    from implicit_geometry_kernel.provenance import emit_event
+                    emit_event("fallback", "mesh.shell.partition_mesh", "a cut near the junction failed; trying nearer", error=str(exc))
                     continue
                 run = next((w for w in (*gd.webs, *gd.branches) if w.name == name), None)
                 if run is not None:

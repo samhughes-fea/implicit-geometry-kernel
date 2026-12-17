@@ -39,8 +39,10 @@ def _graphs_in_worker(zs: Sequence[float]) -> list[tuple[float, Any, tuple]]:
             with capture_events() as events:
                 graph = _WORKER_GEO.section_at(float(z)).shell_graph()
             out.append((float(z), graph, tuple(events)))
-        except Exception:
+        except Exception as exc:
             # The caller builds this station itself, so it raises the same error there.
+            from implicit_geometry_kernel.provenance import emit_event
+            emit_event("fallback", "blade.loft.parallel_cuts", "a worker's cut failed; the main process rebuilds it and raises there", error=str(exc))
             out.append((float(z), None, ()))
     return out
 

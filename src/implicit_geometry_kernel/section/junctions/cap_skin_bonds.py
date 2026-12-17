@@ -306,9 +306,11 @@ def bond_caps_to_skin(strips: tuple[ShellMidlineStrip, ...]) -> tuple[ShellMidli
         chain = _chain(hosts)
         try:
             new_cap, arc_inserts, bonds = _bond_one_cap(out[cap_index], chain)
-        except ValueError:
+        except ValueError as exc:
             # Recipe midline is not monotone on the skin (twist / discrete
             # windows). Keep the solid cap wall; skip that footprint's bonds.
+            from implicit_geometry_kernel.provenance import emit_event
+            emit_event("fallback", "section.junctions.cap_skin_bonds", "the cap midline is not monotone on the skin, so its bonds are skipped", error=str(exc))
             continue
         for arc_index, inserts in arc_inserts.items():
             arc = chain[arc_index]

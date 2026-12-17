@@ -12,6 +12,7 @@ Approach
 
 import numpy as np
 
+from implicit_geometry_kernel._numeric import parse_number
 from implicit_geometry_kernel.sdf.kernels.primitives import sdf_polygon
 
 #: chordwise sampling of an aerofoil outline: ``"uniform"`` in x, or ``"cosine"``,
@@ -97,10 +98,9 @@ class AirfoilSDF:
                     continue
                 parts = line.split()
                 if len(parts) == 2:
-                    try:
-                        pts.append([float(parts[0]), float(parts[1])])
-                    except ValueError:
-                        continue
+                    x, y = parse_number(parts[0]), parse_number(parts[1])
+                    if x is not None and y is not None:
+                        pts.append([x, y])
         if not pts:
             raise ValueError(f"No valid airfoil coordinate rows found in DAT file: {filepath}")
         return cls(np.array(pts), chord=chord)

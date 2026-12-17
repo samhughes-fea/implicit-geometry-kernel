@@ -124,7 +124,9 @@ def _patch_for(mesh, geo, patches: dict, part: str, n_t: int, curvature_tol: flo
             present.append(zs)
     try:
         patch = PartitionPatch(geo, part, present, n_t=n_t, sampling="flag", curvature_tol=curvature_tol)
-    except ValueError:
+    except ValueError as exc:
+        from implicit_geometry_kernel.provenance import emit_event
+        emit_event("fallback", "mesh.shell.fields", "no partition patch for this part, so it has no surface tensors", error=str(exc))
         patch = None
     patches[part] = patch
     return patch

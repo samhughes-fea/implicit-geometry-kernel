@@ -197,7 +197,9 @@ def fixed_angle_path(patch: Any, t0: float, z0: float, angle_deg: float, *,
             k2 = rate(u + 0.5 * h * k1)
             k3 = rate(u + 0.5 * h * k2)
             k4 = rate(u + h * k3)
-        except ValueError:
+        except ValueError as exc:
+            from implicit_geometry_kernel.provenance import emit_event
+            emit_event("stop", "blade.fibre_paths", "the path left its patch and ends here", error=str(exc))
             break
         nxt = u + h / 6.0 * (k1 + 2 * k2 + 2 * k3 + k4)
         if not _inside(patch, float(nxt[0]), float(nxt[1])):

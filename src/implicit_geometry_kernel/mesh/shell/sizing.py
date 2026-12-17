@@ -122,7 +122,9 @@ def metric_quality(mesh, geo, *, eps: float, h_max: float, aspect_max: float | N
     for part in sorted({p for p, s in zip(mesh.partition, mesh.surface) if s in ("skin", "web", "stringer", "trailing_edge_bond")}):
         try:
             smp = surface_tensors(mesh, geo, partition=part, at="centroids", n_t=n_t)
-        except ValueError:
+        except ValueError as exc:
+            from implicit_geometry_kernel.provenance import emit_event
+            emit_event("fallback", "mesh.shell.sizing", "no surface tensors for this partition, so it is left out of the metric quality", error=str(exc))
             continue
         met = curvature_metric(smp.tensors, eps=eps, h_max=h_max, aspect_max=aspect_max)
         for row, i in enumerate(smp.element):

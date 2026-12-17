@@ -307,7 +307,9 @@ def emit_wall_solid_polygons(section: Any) -> dict[str, Polygon | MultiPolygon]:
             cavity = emit_inner_cavity_polygon(
                 af_ref, float(skin_t_ref), airfoil_poly=af_poly
             )
-        except ValueError:
+        except ValueError as exc:
+            from implicit_geometry_kernel.provenance import emit_event
+            emit_event("fallback", "section.boundary.walls", "no inner cavity polygon, so the cavity is empty", error=str(exc))
             cavity = Polygon()
 
     for label, comp in comps.items():

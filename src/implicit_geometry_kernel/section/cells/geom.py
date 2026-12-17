@@ -148,7 +148,9 @@ def stitch_skin_ring(skin_strips: Sequence[ShellMidlineStrip], *, tol: float = 1
             for _i, _s, pts in ordered[1:]:
                 poly = _append_oriented(poly, pts.copy(), tol=tol)
             return drop_closing_vertex(poly, tol=max(tol, 1e-6))
-        except ValueError:
+        except ValueError as exc:
+            from implicit_geometry_kernel.provenance import emit_event
+            emit_event("fallback", "section.cells.geom", "ordered chaining failed; greedy tip chaining is used", error=str(exc))
             pass  # fall through to greedy tip chaining
 
     remaining = {i: p for i, _s, p in usable}

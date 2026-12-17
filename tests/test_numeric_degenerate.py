@@ -53,3 +53,10 @@ def test_symmetric_cap_pad_stops_just_short_of_the_nearest_infeasible_sample():
     # up to, never onto, the infeasible sample: the largest such half-width in floats
     assert hi < xs[7] and xs[7] - hi < 4 * np.spacing(xs[7])
     assert abs((lo + hi) / 2 - 0.5) <= np.spacing(0.5)
+
+
+def test_parse_number_reads_numbers_and_only_numbers():
+    from implicit_geometry_kernel._numeric import parse_number
+
+    assert [parse_number(t) for t in ("1.5", "-2e-3", ".5", "3.", "+7")] == [1.5, -0.002, 0.5, 3.0, 7.0]
+    assert [parse_number(t) for t in ("NACA", "nan", "inf", "1,", "", "0x10")] == [None] * 6

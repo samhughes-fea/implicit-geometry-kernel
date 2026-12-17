@@ -5,7 +5,7 @@
 
 The blade's conforming shell mesh, with its checks, fills and writers.
 
-44 modules, 13,576 lines, 208 public names. ↑ [Module map](../D11_module_map.md)
+44 modules, 13,588 lines, 208 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.mesh`
 
@@ -92,7 +92,7 @@ Gmsh mesh of the partition mesher's own partitions, for a like-for-like benchmar
 
 ## `implicit_geometry_kernel.mesh.gmsh.plane`
 
-Gmsh Frontal-Delaunay fill of a planar n-gon. Module, 212 lines, [source](../../../src/implicit_geometry_kernel/mesh/gmsh/plane.py).
+Gmsh Frontal-Delaunay fill of a planar n-gon. Module, 216 lines, [source](../../../src/implicit_geometry_kernel/mesh/gmsh/plane.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -198,7 +198,7 @@ Conforming blade shell mesh (quads on skin/webs, triangles on ribs/tip). Package
 
 ## `implicit_geometry_kernel.mesh.shell.fields`
 
-Per-element (t, z) coordinates, thickness fields and per-node thickness on a shell mesh. Module, 1,163 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/fields.py).
+Per-element (t, z) coordinates, thickness fields and per-node thickness on a shell mesh. Module, 1,165 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/fields.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -282,7 +282,7 @@ Element orientation, crossed-triangle repair and welding for the shell mesh. Mod
 
 ## `implicit_geometry_kernel.mesh.shell.partition_mesh`
 
-The (t, z) partition mesher: a structured quad grid on every partition (decision 0015). Module, 1,363 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/partition_mesh.py).
+The (t, z) partition mesher: a structured quad grid on every partition (decision 0015). Module, 1,365 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/partition_mesh.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -293,7 +293,7 @@ The (t, z) partition mesher: a structured quad grid on every partition (decision
 
 ## `implicit_geometry_kernel.mesh.shell.quadratic`
 
-Optional curved, second-order shell mesh: 8-node quads and 6-node triangles (plan G20). Module, 615 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/quadratic.py).
+Optional curved, second-order shell mesh: 8-node quads and 6-node triangles (plan G20). Module, 617 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/quadratic.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -332,7 +332,7 @@ The blade's conforming shell mesh: quads on the skin and webs, polygons on ribs 
 
 ## `implicit_geometry_kernel.mesh.shell.sizing`
 
-Curvature metric tensor for shell-mesh sizing, and element quality measured in it. Module, 140 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/sizing.py).
+Curvature metric tensor for shell-mesh sizing, and element quality measured in it. Module, 142 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/sizing.py).
 
 | Name | Kind | Summary |
 |---|---|---|

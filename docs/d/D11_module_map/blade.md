@@ -5,7 +5,7 @@
 
 Blades and wings: airfoils, spanwise stations, lofting and cut sections.
 
-59 modules, 18,147 lines, 412 public names. ↑ [Module map](../D11_module_map.md)
+59 modules, 18,153 lines, 412 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.blade`
 
@@ -151,7 +151,7 @@ Feasibility margins of a blade section, signed and in metres (decision 0033, rul
 
 ## `implicit_geometry_kernel.blade.fibre_paths`
 
-Fibre paths on a partition patch: geodesics and fixed-angle curves (plan W7). Module, 210 lines, [source](../../../src/implicit_geometry_kernel/blade/fibre_paths.py).
+Fibre paths on a partition patch: geodesics and fixed-angle curves (plan W7). Module, 212 lines, [source](../../../src/implicit_geometry_kernel/blade/fibre_paths.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -226,7 +226,7 @@ Host widths and metric band edges (decision 0031). Module, 115 lines, [source](.
 
 ## `implicit_geometry_kernel.blade.joints`
 
-Joint angles along each web-to-skin junction (decision 0017). Module, 204 lines, [source](../../../src/implicit_geometry_kernel/blade/joints.py).
+Joint angles along each web-to-skin junction (decision 0017). Module, 206 lines, [source](../../../src/implicit_geometry_kernel/blade/joints.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -338,7 +338,7 @@ Span tables and airfoil morph helpers for BladeGeometry. Module, 437 lines, [sou
 
 ## `implicit_geometry_kernel.blade.loft.parallel_cuts`
 
-Station cuts built in worker processes for the shell mesher (plan P1e, issue #334). Module, 155 lines, [source](../../../src/implicit_geometry_kernel/blade/loft/parallel_cuts.py).
+Station cuts built in worker processes for the shell mesher (plan P1e, issue #334). Module, 157 lines, [source](../../../src/implicit_geometry_kernel/blade/loft/parallel_cuts.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -552,7 +552,7 @@ Build mid-surface runs, rib faces and solid runs for ShellGraph. Module, 523 lin
 
 ## `implicit_geometry_kernel.blade.skeleton`
 
-The shell skeleton: tagged curves where partitions and members meet (decision 0015). Module, 319 lines, [source](../../../src/implicit_geometry_kernel/blade/skeleton.py).
+The shell skeleton: tagged curves where partitions and members meet (decision 0015). Module, 321 lines, [source](../../../src/implicit_geometry_kernel/blade/skeleton.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -665,7 +665,7 @@ Sample authored regions at a station and map loft strips between stations. Modul
 
 ## `implicit_geometry_kernel.blade.topology.map_walk`
 
-Station walks and TE wrap for mapped loft. Module, 374 lines, [source](../../../src/implicit_geometry_kernel/blade/topology/map_walk.py).
+Station walks and TE wrap for mapped loft. Module, 376 lines, [source](../../../src/implicit_geometry_kernel/blade/topology/map_walk.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -724,7 +724,7 @@ In-plane size field `h` on skin-mid / web polylines (CSG viz first). Module, 163
 
 ## `implicit_geometry_kernel.blade.topology.template`
 
-Station shell-topology templates and compatible span zones. Module, 220 lines, [source](../../../src/implicit_geometry_kernel/blade/topology/template.py).
+Station shell-topology templates and compatible span zones. Module, 216 lines, [source](../../../src/implicit_geometry_kernel/blade/topology/template.py).
 
 | Name | Kind | Summary |
 |---|---|---|

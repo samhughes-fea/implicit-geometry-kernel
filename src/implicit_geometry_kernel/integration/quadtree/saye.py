@@ -148,7 +148,8 @@ def cut_leaf_moments(bounds: np.ndarray, sampler: Callable[[np.ndarray], np.ndar
     n = len(b)
 
     def xy(uu: np.ndarray, vv: np.ndarray, hyy: np.ndarray) -> np.ndarray:
-        return np.where(hyy[:, None], np.c_[uu, vv], np.c_[vv, uu])
+        out: np.ndarray = np.asarray(np.where(hyy[:, None], np.c_[uu, vv], np.c_[vv, uu]))
+        return out
 
     # Saye's base step: the inside's height changes smoothly with u except where the
     # boundary meets the leaf's two faces v = v0 and v = v1, so the base interval is

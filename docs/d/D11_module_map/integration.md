@@ -5,7 +5,7 @@
 
 Area and moment integrals of 2-D regions.
 
-16 modules, 2,946 lines, 67 public names. ↑ [Module map](../D11_module_map.md)
+16 modules, 2,947 lines, 67 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.integration`
 
@@ -109,7 +109,7 @@ Section property quadrature on adaptive quadtree leaf cells. Module, 391 lines, 
 
 ## `implicit_geometry_kernel.integration.quadtree.saye`
 
-High-order quadrature on cut quadtree leaves (decision 0048, plan RB12; R7.15). Module, 202 lines, [source](../../../src/implicit_geometry_kernel/integration/quadtree/saye.py).
+High-order quadrature on cut quadtree leaves (decision 0048, plan RB12; R7.15). Module, 203 lines, [source](../../../src/implicit_geometry_kernel/integration/quadtree/saye.py).
 
 | Name | Kind | Summary |
 |---|---|---|

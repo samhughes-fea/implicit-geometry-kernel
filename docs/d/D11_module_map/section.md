@@ -5,7 +5,7 @@
 
 One structural cross-section built from an aerofoil, a layout and wall gauges.
 
-79 modules, 14,247 lines, 368 public names. ↑ [Module map](../D11_module_map.md)
+79 modules, 14,328 lines, 371 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.section`
 
@@ -49,7 +49,7 @@ Clamp spar-cap heights / chordwise extent so upper and lower caps never meet. Mo
 
 ## `implicit_geometry_kernel.section.assembly.clip_algebra`
 
-Typed clip algebra for section subcomponents (IR + constructive polygons). Module, 201 lines, [source](../../../src/implicit_geometry_kernel/section/assembly/clip_algebra.py).
+Typed clip algebra for section subcomponents (IR + constructive polygons). Module, 223 lines, [source](../../../src/implicit_geometry_kernel/section/assembly/clip_algebra.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -59,12 +59,14 @@ Typed clip algebra for section subcomponents (IR + constructive polygons). Modul
 | `FlapwiseStrip` | class | Clip to a strip between two lines of normal `(nx, ny)`, or to one side of one line. |
 | `CamberSide` | class | Clip to the upper or lower side of the camber line. |
 | `camber_side_field` | function | Signed split at the cavity midline: negative on the cap's / skin's own side. |
+| `camber_side_lipschitz` | function | Lipschitz constant of `camber_side_field`: `sqrt(1 + s^2)`, `s` the steepest camber segment. |
+| `camber_side_expr` | function | `camber_side_field` as an IR leaf that declares its distance record. |
 | `to_ir` | function | Map a typed clip to SDF IR using existing `clips` helpers where possible. |
 | `apply_clip` | function | Apply `clip` to a constructive polygon. |
 
 ## `implicit_geometry_kernel.section.assembly.clips`
 
-Private clip IR helpers — import via `clip_algebra` in production code. Module, 248 lines, [source](../../../src/implicit_geometry_kernel/section/assembly/clips.py).
+Private clip IR helpers — import via `clip_algebra` in production code. Module, 267 lines, [source](../../../src/implicit_geometry_kernel/section/assembly/clips.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -544,11 +546,12 @@ Home for gated `properties_map`. Package, 1 lines, [source](../../../src/implici
 
 ## `implicit_geometry_kernel.section.properties.area_mesh`
 
-Thin adapter: section SDF components → shared 2-D quadtree area mesh. Module, 176 lines, [source](../../../src/implicit_geometry_kernel/section/properties/area_mesh.py).
+Thin adapter: section SDF components → shared 2-D quadtree area mesh. Module, 221 lines, [source](../../../src/implicit_geometry_kernel/section/properties/area_mesh.py).
 
 | Name | Kind | Summary |
 |---|---|---|
 | `section_phi_samplers` | function | Build φ samplers for each labelled SDF component on `section`. |
+| `check_refine_band` | function | Check that the quadtree's refine test is sound for these fields (decision 0048, RB4). |
 | `build_shared_section_quadtree` | function | One quadtree refined to the union of all subcomponent boundaries. |
 | `section_properties_via_quadtree` | function | Compute component section properties on a shared adaptive quadtree. |
 | `build_section_area_meshes` | function | Per-component quadtree meshes (legacy helper; prefer shared mesh for properties). |
@@ -810,7 +813,7 @@ Leading- and trailing-edge insert subcomponents. Module, 105 lines, [source](../
 
 ## `implicit_geometry_kernel.section.walls.outer_skin`
 
-Outer skin subcomponent (full annulus or SS/PS half-annulus). Module, 264 lines, [source](../../../src/implicit_geometry_kernel/section/walls/outer_skin.py).
+Outer skin subcomponent (full annulus or SS/PS half-annulus). Module, 260 lines, [source](../../../src/implicit_geometry_kernel/section/walls/outer_skin.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -837,7 +840,7 @@ Shear web subcomponent. Module, 217 lines, [source](../../../src/implicit_geomet
 
 ## `implicit_geometry_kernel.section.walls.spar_cap`
 
-Spar cap subcomponent. Module, 165 lines, [source](../../../src/implicit_geometry_kernel/section/walls/spar_cap.py).
+Spar cap subcomponent. Module, 164 lines, [source](../../../src/implicit_geometry_kernel/section/walls/spar_cap.py).
 
 | Name | Kind | Summary |
 |---|---|---|

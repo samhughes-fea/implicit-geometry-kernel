@@ -5,7 +5,6 @@ from __future__ import annotations
 import numpy as np
 
 from implicit_geometry_kernel.sdf.nodes import (
-    CallableField,
     Intersect,
     Offset,
     Slab,
@@ -13,7 +12,7 @@ from implicit_geometry_kernel.sdf.nodes import (
 
 from implicit_geometry_kernel.section.assembly.clip_algebra import (
     airfoil_expr,
-    camber_side_field,
+    camber_side_expr,
     lower_half_plane_expr,
     upper_half_plane_expr,
 )
@@ -217,10 +216,7 @@ class OuterSkin(SectionComponent):
                     cam = None
             self._camber_xy = cam
             if cam is not None and cam.shape[0] >= 2:
-                side_expr = CallableField(
-                    key=f"skin_side_{side}_{id(self)}",
-                    fn=camber_side_field(cam, surface),
-                )
+                side_expr = camber_side_expr(cam, surface, f"skin_side_{side}_{id(self)}")
             else:
                 side_expr = (
                     upper_half_plane_expr() if surface == "upper" else lower_half_plane_expr()

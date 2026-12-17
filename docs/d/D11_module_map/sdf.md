@@ -5,7 +5,7 @@
 
 Generic 2-D signed distance field (SDF) and constructive solid geometry (CSG) toolbox.
 
-24 modules, 5,055 lines, 193 public names. ↑ [Module map](../D11_module_map.md)
+24 modules, 5,074 lines, 193 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.sdf`
 
@@ -248,7 +248,7 @@ Combinators that structure assembly needs on top of the basic CSG nodes. Module,
 
 ## `implicit_geometry_kernel.sdf.nodes.tagged`
 
-Tagged SDF combinators: stamp and propagate integer feature ids. Module, 174 lines, [source](../../../src/implicit_geometry_kernel/sdf/nodes/tagged.py).
+Tagged SDF combinators: stamp and propagate integer feature ids. Module, 193 lines, [source](../../../src/implicit_geometry_kernel/sdf/nodes/tagged.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -265,7 +265,7 @@ Tagged SDF combinators: stamp and propagate integer feature ids. Module, 174 lin
 | `FieldOffsetNode.children` | method |  |
 | `MidSurfaceNode` | class | Medial field `(outer + cavity) / 2`; zero set is the wall mid-surface. |
 | `MidSurfaceNode.children` | method |  |
-| `MidSurfaceNode.thickness` | method |  |
+| `MidSurfaceNode.thickness` | method | `cavity - outer` at `points`: the wall thickness at its mid-surface. |
 
 ## `implicit_geometry_kernel.sdf.sensitivity`
 

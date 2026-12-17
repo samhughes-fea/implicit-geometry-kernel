@@ -163,6 +163,25 @@ class MidSurfaceNode(SDFNode):
         return FieldSample(0.5 * (o.phi + c.phi), o.meta)
 
     def thickness(self, points: np.ndarray) -> np.ndarray:
+        """``cavity - outer`` at ``points``: the wall thickness at its mid-surface.
+
+        It is the thickness only where ``outer`` is an exact distance inside and
+        ``cavity`` an exact distance outside
+        (``distance_record(outer).exact_inside`` and
+        ``distance_record(cavity).exact_outside``, decision 0048); otherwise it is the
+        difference of two fields, bounded by their Lipschitz constants, and not a
+        length.
+
+        Parameters
+        ----------
+        points : numpy.ndarray
+            ``(N, 3)`` points.
+
+        Returns
+        -------
+        numpy.ndarray
+            ``(N,)`` values in metres.
+        """
         cache = EvalCache(np.asarray(points, dtype=np.float64))
         return self.cavity.evaluate(cache.points, cache).phi - self.outer.evaluate(cache.points, cache).phi
 

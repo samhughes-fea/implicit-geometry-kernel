@@ -157,7 +157,8 @@ mesh = [
     "NodePositionJacobian", "SectionSolidMesh", "curvature_metric",
     "diff_study_folders", "morph_mesh", "node_jacobian", "node_position_covariance",
     "node_position_jacobian", "polygon_mesh_ring", "probe_mesh", "run_mesh_health",
-    "section_solid_mesh", "shell_medial_radii", "write_mesh_tables", "write_mid_surfaces",
+    "section_solid_mesh", "shell_karhunen_loeve", "shell_medial_radii", "write_mesh_tables",
+    "write_mid_surfaces", "KarhunenLoeve", "karhunen_loeve",
 ]
 plotting = [
     "RETRO_PANELS", "apply_structural_section_axes", "draw_section_sdf_panel",

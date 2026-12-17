@@ -60,9 +60,9 @@ def test_migrated_call_reproduces_0_2_geometry():
     cut = _migrated_cut()
     walls = {w.label: w for w in cut.walls}
     for label, length in _V020_WALL_LENGTHS.items():
-        assert _length(walls[label].points) == pytest.approx(length, rel=5e-4)
+        assert _length(walls[label].points) == pytest.approx(length, rel=1e-6)
     areas = sorted(_area(c.points) for c in cut.cells)
-    assert areas == pytest.approx(sorted(_V020_CELL_AREAS), rel=5e-4)
+    assert areas == pytest.approx(sorted(_V020_CELL_AREAS), rel=1e-4)
 
 
 def test_short_layout_code_names_the_full_token():

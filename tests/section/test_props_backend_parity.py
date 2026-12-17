@@ -64,7 +64,7 @@ def test_quadtree_root_cell_size_twist_invariant():
     np.testing.assert_allclose(
         spec15.root_cell_size,
         spec0.root_cell_size,
-        rtol=0.02,
+        rtol=1e-6,
         atol=1e-6,
     )
 
@@ -82,7 +82,7 @@ def test_quadtree_twist_resolution_matches():
     mesh15 = build_shared_section_quadtree(section15, spec15, twist_rad=twist_rad)
     w0 = float(summarize_quadtree(mesh0)["min_cell_width"])
     w15 = float(summarize_quadtree(mesh15)["min_cell_width"])
-    np.testing.assert_allclose(w15, w0, rtol=0.15, atol=1e-4)
+    np.testing.assert_allclose(w15, w0, rtol=1e-5, atol=1e-9)
 
 
 @pytest.mark.parametrize("layout_key", ["2D-CN-LC-0R"])

@@ -86,7 +86,7 @@ def test_span_axis_projects_along_the_span_and_rib_frames_fall_back(blade_and_me
 def test_angle_from_t_direction_is_a_quarter_turn_for_the_span_axis(blade_and_mesh):
     geo, mesh = blade_and_mesh
     rf = reference_frames(mesh, geo, partition="spar_cap_suction_surface", at="centroids")
-    assert np.abs(np.abs(rf.angle) - np.pi / 2) == pytest.approx(np.zeros(len(rf.angle)), abs=0.1)
+    assert np.abs(np.abs(rf.angle) - np.pi / 2) == pytest.approx(np.zeros(len(rf.angle)), abs=1e-6)
 
 
 def test_directors_are_shared_inside_a_partition(blade_and_mesh):

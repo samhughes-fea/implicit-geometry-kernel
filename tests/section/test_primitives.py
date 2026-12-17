@@ -184,7 +184,7 @@ class TestEllipse:
         y = np.array([0.0, 0.7])
         phi_e = sdf_ellipse(x, y, rx=1.0, ry=1.0)
         phi_c = sdf_circle(x, y, r=1.0)
-        np.testing.assert_allclose(phi_e, phi_c, atol=1e-3)
+        np.testing.assert_allclose(phi_e, phi_c, atol=1e-8)
 
 
 # ---------------------------------------------------------------------------

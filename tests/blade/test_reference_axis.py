@@ -46,7 +46,7 @@ def test_analytic_derivatives_match_central_differences_of_the_loft():
         d1 = (r(z + h) - r(z - h)) / (2 * h)
         d2 = (r(z + h) - 2 * r(z) + r(z - h)) / h**2
         assert axis.derivative([z], 1)[0] == pytest.approx(d1, rel=1e-7, abs=1e-10)
-        assert axis.derivative([z], 2)[0] == pytest.approx(d2, rel=1e-4, abs=1e-6)
+        assert axis.derivative([z], 2)[0] == pytest.approx(d2, rel=1e-9, abs=1e-6)
 
 
 def test_straight_axis_frames_agree_and_twist_rate_is_the_law():
@@ -115,7 +115,7 @@ def test_helix_rmf_turns_against_the_frenet_frame_at_the_torsion():
     assert kappa[:, 2] == pytest.approx(-axis.section_twist_rate(z), abs=1e-12)
     h = 1e-3
     rate = (axis.section_twist(z + h) - axis.section_twist(z - h)) / (axis.arc_length(z + h) - axis.arc_length(z - h))
-    assert axis.section_twist_rate(z) == pytest.approx(rate, rel=1e-4, abs=1e-8)
+    assert axis.section_twist_rate(z) == pytest.approx(rate, rel=1e-9, abs=1e-8)
     assert np.hypot(kappa[:, 0], kappa[:, 1]) == pytest.approx(np.full(8, a / (a * a + c * c)), rel=1e-6)
 
 

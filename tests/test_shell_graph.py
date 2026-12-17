@@ -188,7 +188,7 @@ def test_wall_mid_near_stacked_cap_and_bare_skin():
     oml = geo.oml_sdf().evaluate(p_cap.reshape(1, 3)).phi[0]
     assert oml < 0.0
     # Mesh sits on the skin mid; cavity uses stack T, so cavity + oml is t_cap.
-    assert cavity + oml == pytest.approx(2.0 * cap.eccentricity_m, abs=1e-3)
+    assert cavity + oml == pytest.approx(2.0 * cap.eccentricity_m, abs=1e-8)
     hit = geo.snap_wall_mid((p_cap + np.array([0.0, 0.001, 0.0])).reshape(1, 3))
     assert hit.converged[0]
     np.testing.assert_allclose(hit.points[0, 2], cut.z, atol=1e-12)
@@ -330,7 +330,7 @@ def test_partial_span_stringer_branch_and_topology():
     run = inside.branches[0]
     assert run.surface == "stringer" and run.name == "str_le"
     assert run.points.shape == (2, 3)
-    assert float(np.linalg.norm(run.points[1, :2] - run.points[0, :2])) == pytest.approx(0.04, rel=0.2)
+    assert float(np.linalg.norm(run.points[1, :2] - run.points[0, :2])) == pytest.approx(0.04, rel=1e-5)
     assert geo.section_at(0.5).shell_graph().branches == ()
     assert geo.section_at(8.0).shell_graph().branches == ()
     assert all(r.surface != "stringer" for r in inside.runs())

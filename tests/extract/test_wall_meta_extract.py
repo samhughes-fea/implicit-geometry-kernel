@@ -77,7 +77,7 @@ def test_extract_circle_loop():
     loops = extract_zero_loops(field, 0.0, (-1.5, 1.5, -1.5, 1.5), n=32)
     assert loops
     r = np.linalg.norm(loops[0][:, :2], axis=1)
-    np.testing.assert_allclose(r, 1.0, atol=0.05)
+    np.testing.assert_allclose(r, 1.0, atol=1e-6)
 
 
 def test_feature_curve_two_circles():
@@ -86,7 +86,7 @@ def test_feature_curve_two_circles():
     curve = feature_curve(a, b, zs, (0.5, 0.8))
     assert curve.shape == (3, 3)
     np.testing.assert_allclose(curve[:, 2], zs)
-    np.testing.assert_allclose(curve[:, 0], 0.5, atol=1e-4)
+    np.testing.assert_allclose(curve[:, 0], 0.5, atol=1e-9)
 
 
 def test_classify_te_sharp_naca():

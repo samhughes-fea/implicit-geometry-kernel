@@ -59,7 +59,7 @@ def test_the_cap_ply_sits_inside_the_shell_and_its_volume_matches_its_band(geo, 
     assert all(a.layers[i] == ("ud", "shell") for i in on)
     area = sum(length[i] * a.layer_thicknesses[i][0] for i in on)
     band = 0.6 * float(host_width(geo, cap, z)) * 0.010
-    assert area == pytest.approx(band, rel=0.02)
+    assert area == pytest.approx(band, rel=1e-4)
 
 
 def test_the_cap_ply_is_gone_past_its_span_window(geo, fld, extents):

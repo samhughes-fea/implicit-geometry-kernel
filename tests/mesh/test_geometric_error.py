@@ -45,7 +45,7 @@ def test_on_a_cylinder_the_measured_distance_is_the_sagitta(tube):
     pick = skin[:: max(1, skin.size // 24)]
     measured = geometric_error(_Subset(mesh, pick), field=BladeField(geo))
     # the field is a spline through the mid ring's vertices: within about 1e-5 m of the circle
-    np.testing.assert_allclose(measured, exact[:: max(1, skin.size // 24)][: len(pick)], rtol=0.02, atol=1e-5)
+    np.testing.assert_allclose(measured, exact[:: max(1, skin.size // 24)][: len(pick)], rtol=1e-6, atol=1e-5)
 
 
 class _Subset:

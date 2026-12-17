@@ -130,7 +130,7 @@ def test_overlap_policy_independent_label_moments():
     # Sum of wall-solid areas need not equal solid union; both backends agree per label.
     for lab in ("skin_suction_surface", "skin_pressure_surface", "spar_cap_suction_surface", "spar_cap_pressure_surface"):
         if lab in hy and lab in qt and qt[lab]["area"] > 1e-5:
-            np.testing.assert_allclose(hy[lab]["area"], qt[lab]["area"], rtol=1e-3, atol=5e-4)
+            np.testing.assert_allclose(hy[lab]["area"], qt[lab]["area"], rtol=1e-4, atol=1e-4)
 
 
 def test_inserts_are_constructive_classifier():

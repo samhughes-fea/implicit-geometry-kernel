@@ -124,5 +124,5 @@ def test_patch_distance_hessian_on_a_cylinder():
     # is -(I - n n^T - e_z e_z^T) / r with r = radius - phi.
     g = sp.normal
     exact = -(np.eye(3) - np.outer(g, g) - np.diag([0.0, 0.0, 1.0])) / (radius - 0.01)
-    assert np.allclose(d.hessian, exact, atol=1e-3 / radius)
+    assert np.allclose(d.hessian, exact, atol=1e-8 / radius)
     assert np.allclose(d.hessian @ g, 0.0, atol=1e-9)

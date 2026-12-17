@@ -119,9 +119,9 @@ def test_structural_C_cap_recipes_centered_on_webs(af, web_xs):
         assert key in recipes, sorted(recipes)
         wall = recipes[key]
         mid = 0.5 * (float(wall.x_start) + float(wall.x_end))
-        assert mid == pytest.approx(float(web_x), abs=2e-3)
+        assert mid == pytest.approx(float(web_x), abs=1e-7)
         assert (web_x - wall.x_start) == pytest.approx(
-            wall.x_end - web_x, abs=2e-3
+            wall.x_end - web_x, abs=1e-7
         )
 
 

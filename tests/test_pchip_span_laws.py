@@ -172,7 +172,7 @@ def test_flagged_pchip_blade_lists_the_failure_in_validate():
 def test_pchip_span_table_and_options_are_checked():
     zt = np.linspace(0.0, 9.0, 31)
     geo = _blade(2, span_interp="pchip", chord=(zt, _chord(zt)))
-    assert geo.interpolate(4.5)[0] == pytest.approx(float(_chord(4.5)), abs=1e-4)
+    assert geo.interpolate(4.5)[0] == pytest.approx(float(_chord(4.5)), abs=1e-9)
     with pytest.raises(ValueError, match="span_interp"):
         _blade(2, span_interp="cubic")
     with pytest.raises(ValueError, match="span_sampling"):

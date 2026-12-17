@@ -34,12 +34,12 @@ class TestNACAGeneration:
     def test_chord_length(self, naca0012):
         verts = naca0012.vertices
         chord_actual = verts[:, 0].max() - verts[:, 0].min()
-        np.testing.assert_allclose(chord_actual, 1.0, atol=0.01)
+        np.testing.assert_allclose(chord_actual, 1.0, atol=1e-7)
 
     def test_symmetric_airfoil_zero_camber(self, naca0012):
         xc, yc = naca0012.camber_line(n_points=50)
         # For symmetric airfoil the camber line should be ≈ 0
-        np.testing.assert_allclose(yc, 0.0, atol=1e-3)
+        np.testing.assert_allclose(yc, 0.0, atol=1e-8)
 
     def test_cambered_airfoil_positive_camber(self, naca2412):
         xc, yc = naca2412.camber_line(n_points=50)
@@ -74,7 +74,7 @@ class TestSDFSign:
 class TestGeometryQueries:
     def test_leading_edge_approx(self, naca0012):
         le = naca0012.leading_edge
-        np.testing.assert_allclose(le[0], 0.0, atol=0.01)
+        np.testing.assert_allclose(le[0], 0.0, atol=1e-7)
 
     def test_trailing_edge_approx(self, naca0012):
         te = naca0012.trailing_edge
@@ -91,13 +91,13 @@ class TestGeometryQueries:
         np.testing.assert_allclose(af2.chord, 2.0)
         verts = af2.vertices
         chord_actual = verts[:, 0].max() - verts[:, 0].min()
-        np.testing.assert_allclose(chord_actual, 2.0, atol=0.02)
+        np.testing.assert_allclose(chord_actual, 2.0, atol=1e-6)
 
     def test_translate(self, naca0012):
         af2 = naca0012.translate(5.0, 1.0)
         le = af2.leading_edge
-        np.testing.assert_allclose(le[0], 5.0, atol=0.01)
-        np.testing.assert_allclose(le[1], 1.0, atol=0.01)
+        np.testing.assert_allclose(le[0], 5.0, atol=1e-7)
+        np.testing.assert_allclose(le[1], 1.0, atol=1e-7)
 
 
 class TestGridEval:

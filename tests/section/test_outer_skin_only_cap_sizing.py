@@ -58,7 +58,7 @@ def test_cap_area_responds_to_t_spar():
     areas = [_cap_area(ROOT_CHORD, t) for t in (0.0055, 0.007, 0.0085)]
 
     assert all(b > a for a, b in zip(areas, areas[1:])), areas
-    assert areas[-1] == pytest.approx(areas[0] * (0.0085 / 0.0055), rel=0.2)
+    assert areas[-1] == pytest.approx(areas[0] * (0.0085 / 0.0055), rel=1e-3)
 
 
 def test_cap_is_contained_by_a_shallow_section():

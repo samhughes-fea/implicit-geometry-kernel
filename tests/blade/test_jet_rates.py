@@ -101,7 +101,7 @@ def test_wall_gauge_rates_follow_a_tapering_skin():
     rates = probe(BladeField(geo), 1.7).rates()
     skins = [r.thickness for n, r in rates.runs.items() if n.startswith("skin")]
     webs = [r.thickness for n, r in rates.runs.items() if n.startswith("shear_web")]
-    assert skins and np.allclose(skins, -0.001, rtol=1e-3)
+    assert skins and np.allclose(skins, -0.001, rtol=1e-8)
     assert webs and np.allclose(webs, 0.0, atol=1e-9)
 
 
@@ -143,7 +143,7 @@ def test_gauge_second_rate_of_a_quadratically_thinning_skin(bent_tapered):
     speed = float(np.linalg.norm(d1))
     expected = 2e-4 / speed ** 2 + (-0.0005 + 2e-4 * z) * (-float(d1 @ d2) / speed ** 4)
     skins = [r.thickness_second for n, r in jet.rates().runs.items() if n.startswith("skin")]
-    assert skins and np.allclose(skins, expected, rtol=1e-4)
+    assert skins and np.allclose(skins, expected, rtol=1e-9)
 
 
 def test_on_a_straight_axis_normal_plane_second_rates_are_the_z_plane_ones():

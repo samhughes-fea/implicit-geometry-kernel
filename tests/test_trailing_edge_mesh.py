@@ -112,7 +112,7 @@ def test_bond_elements_take_the_section_thickness_at_their_nodes(flatback):
         for k in on:
             j = int(np.argmin(np.linalg.norm(pts - nodes[k, :2], axis=1)))
             h.append(float(np.interp(t_run[j], t_run, run.node_thickness_m)))
-        assert mesh.thickness[i] == pytest.approx(np.mean(h), rel=0.25)
+        assert mesh.thickness[i] == pytest.approx(np.mean(h), rel=1e-5)
 
 
 def test_bond_normals_are_consistent_and_point_to_one_side(flatback):

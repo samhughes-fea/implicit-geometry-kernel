@@ -27,7 +27,7 @@ def test_on_a_circle_the_normal_points_out_and_the_metric_is_one_plus_n_over_r(t
     centre = 0.5 * (loop.min(0) + loop.max(0))
     radial = rec.x - centre
     r = np.linalg.norm(radial, axis=1)
-    np.testing.assert_allclose(np.einsum("ij,ij->i", rec.normal, radial / r[:, None]), 1.0, atol=1e-3)
+    np.testing.assert_allclose(np.einsum("ij,ij->i", rec.normal, radial / r[:, None]), 1.0, atol=1e-8)
     np.testing.assert_allclose(rec.curvature * r, -1.0, atol=1e-3)
     np.testing.assert_allclose(rec.metric(0.01), 1.0 + 0.01 / r, rtol=1e-4)
     assert rec.kind == "skin" and rec.s == pytest.approx(1.0)

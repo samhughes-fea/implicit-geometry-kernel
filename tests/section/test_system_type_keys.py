@@ -84,7 +84,7 @@ def test_pitch_axis_holds_blade_x():
     names = [w.name for w in root.shell_graph().webs]
     assert names
     for name in names:
-        assert mean_x(tip, name) == pytest.approx(mean_x(root, name), abs=0.05 * 2.0)
+        assert mean_x(tip, name) == pytest.approx(mean_x(root, name), abs=1e-6 * 2.0)
 
 
 def test_ribs_suffix_plants_transverse_members():

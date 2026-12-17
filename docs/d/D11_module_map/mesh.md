@@ -5,7 +5,7 @@
 
 The blade's conforming shell mesh, with its checks, fills and writers.
 
-45 modules, 13,674 lines, 209 public names. ↑ [Module map](../D11_module_map.md)
+45 modules, 13,676 lines, 209 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.mesh`
 
@@ -324,7 +324,7 @@ Optional curved, second-order shell mesh: 8-node quads and 6-node triangles (pla
 
 ## `implicit_geometry_kernel.mesh.shell.reach`
 
-Global reach of a shell mesh's offsets (decision 0048, plan RB9). Module, 85 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/reach.py).
+Global reach of a shell mesh's offsets (decision 0048, plan RB9). Module, 87 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/reach.py).
 
 | Name | Kind | Summary |
 |---|---|---|

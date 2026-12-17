@@ -59,7 +59,9 @@ def shell_medial_radii(mesh: Any, geo: Any, *, surfaces: Sequence[str] = ("skin"
         raise ValueError(f"unknown surface kinds {unknown}: use 'skin', 'web' or 'stringer'")
     nodes = np.asarray(mesh.nodes, float)
     seen: dict[int, int] = {}
-    normal, k1, k2 = [], [], []
+    normal: list[np.ndarray] = []
+    k1: list[float] = []
+    k2: list[float] = []
     for name in sorted({p for p, srf in zip(mesh.partition, mesh.surface) if srf in kinds}):
         rf = reference_frames(mesh, geo, partition=name, at="nodes")
         st = surface_tensors(mesh, geo, partition=name, at="nodes")

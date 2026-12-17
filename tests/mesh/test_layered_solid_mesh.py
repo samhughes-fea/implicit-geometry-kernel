@@ -192,3 +192,17 @@ def test_a_cap_that_changes_along_the_span_is_refused_with_its_stations():
 def test_the_shell_or_its_edge_length_is_needed():
     with pytest.raises(ValueError, match="edge length"):
         layered_solid_mesh(_blade("0A-LC-0R", "pinch"))
+
+
+def test_a_shell_node_at_the_loop_seam_names_the_column_at_zero():
+    """The loop's arc coordinate is periodic: a shell node read at ``a = L`` is the column at ``a = 0``."""
+    from types import SimpleNamespace
+
+    from implicit_geometry_kernel.mesh.solid.layered import _shell_links
+
+    length = 2.0
+    section = SimpleNamespace(n_nodes=2, node_ident=(("loop", ("col", 0), 0), ("loop", ("col", 1), 0)),
+                              node_a=np.array([0.0, 1.0]), node_host=("loop", "loop"))
+    cols = {0.0: ([(7, length), (8, 1.0)], {})}
+    links = _shell_links(section, [section], cols, np.array([0.0]), H, [length])
+    assert links[0].tolist() == [7, 8]

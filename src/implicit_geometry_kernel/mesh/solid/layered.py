@@ -557,7 +557,7 @@ def _build(geo: Any, shell: Any, h: float | None, order: int, rows_per_layer: in
     st = np.concatenate(station)[used]
     sn = np.concatenate(section_node)[used]
 
-    shell_of = _shell_links(base, meshes, cols, Z, float(h or 0.0))
+    shell_of = _shell_links(base, meshes, cols, Z, float(h or 0.0), [float(me.loop.length) for me, _ in first])
     node_shell = np.array([shell_of[s][i] if s >= 0 else -1 for s, i in zip(st, sn)], int)
 
     # frames at each bay's middle; none on a core
@@ -643,8 +643,12 @@ def _corner_names(mesh: SectionSolidMesh, e: int) -> Any:
 
 
 def _shell_links(base: SectionSolidMesh, meshes: list[SectionSolidMesh], cols: dict, Z: np.ndarray,
-                 h: float) -> list[np.ndarray]:
-    """Per station, per base node: the shell node of its column, or -1."""
+                 h: float, lengths: Sequence[float]) -> list[np.ndarray]:
+    """Per station, per base node: the shell node of its column, or -1.
+
+    ``lengths`` is each station's loop length: the loop's arc coordinate is periodic, so a
+    shell node at ``a = L`` lies on the column at ``a = 0``.
+    """
     out = []
     tol = _LINK * (h or 1.0)
     for k, z in enumerate(Z):
@@ -661,6 +665,7 @@ def _shell_links(base: SectionSolidMesh, meshes: list[SectionSolidMesh], cols: d
             host = m.node_host[j]
             if host == "loop" and la.size:
                 d = np.abs(la - m.node_a[j])
+                d = np.minimum(d, np.abs(float(lengths[k]) - d))
                 q = int(np.argmin(d))
                 if d[q] <= tol:
                     link[i] = ln[q]

@@ -111,7 +111,7 @@ def test_flange_width_is_metres_along_the_host(geo):
             length = float(np.sum(np.linalg.norm(np.diff(pts, axis=0), axis=1)))
             t0, t1 = b.t_window(z)
             # Linear in z between samples: within a fraction of a millimetre.
-            assert float(t1 - t0) * length == pytest.approx(0.03, abs=5e-4)
+            assert float(t1 - t0) * length == pytest.approx(0.03, abs=1e-8)
 
 
 def test_web_foot_lies_on_the_web_from_each_foot(geo):

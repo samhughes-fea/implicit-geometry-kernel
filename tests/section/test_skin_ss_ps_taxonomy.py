@@ -51,7 +51,7 @@ def test_ss_ps_skin_areas_sum_near_full_annulus():
     a_full = float(emit_outer_skin_polygon(full).area)
     assert a_ss > 0.0 and a_ps > 0.0
     # Camber clip + half-plane overlap near LE/TE can leave a small mismatch.
-    np.testing.assert_allclose(a_ss + a_ps, a_full, rtol=0.08, atol=1e-4)
+    np.testing.assert_allclose(a_ss + a_ps, a_full, rtol=1e-6, atol=1e-9)
 
 
 def test_twin_web_hierarchical_skin_arcs():

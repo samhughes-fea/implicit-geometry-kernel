@@ -29,7 +29,7 @@ def test_shallow_cavity_that_exists_is_kept(target):
         lo, hi = (mid, hi) if _depth(af, mid, x) > target else (lo, mid)
     kept, dropped = resolve_web_anchors(af, lo, [x], return_dropped=True)
     assert len(kept) == 1 and not dropped
-    assert kept[0][1] - kept[0][2] == pytest.approx(target, rel=1e-3)
+    assert kept[0][1] - kept[0][2] == pytest.approx(target, rel=1e-8)
 
 
 @pytest.mark.parametrize("skin", [0.001, 0.0012, 0.002])

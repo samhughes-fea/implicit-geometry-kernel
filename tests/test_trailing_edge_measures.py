@@ -60,8 +60,8 @@ def test_thin_blunt_face_is_a_bond_ending_on_the_face():
 def test_cylinder_aft_arc_is_a_quarter_of_the_circle():
     m = _of(Airfoil.ellipse(1.0, n=401), 5.0, 0.1, 0.1)
     assert m.closure and not m.bond
-    assert m.face_height == pytest.approx(5.0 * np.sin(np.radians(45.0)), rel=2e-3)
-    assert m.face_length == pytest.approx(np.pi * 5.0 / 4.0, rel=2e-3)
+    assert m.face_height == pytest.approx(5.0 * np.sin(np.radians(45.0)), rel=1e-7)
+    assert m.face_length == pytest.approx(np.pi * 5.0 / 4.0, rel=1e-5)
 
 
 def test_margin_is_continuous_and_changes_sign_once_as_a_flatback_closes():
@@ -206,7 +206,7 @@ def test_face_lower_than_two_plies_is_no_closure_and_is_truncated():
     assert m.bond and not m.closure and m.truncated
     # the stacks reach the face, so the structure ends on the face itself, as a flat
     # edge with no closure partition: the face is too low for one
-    assert m.truncation_point[0] == pytest.approx(m.te_point[0], abs=1e-3)
+    assert m.truncation_point[0] == pytest.approx(m.te_point[0], abs=1e-8)
     assert m.bond_length < 1e-3
 
 

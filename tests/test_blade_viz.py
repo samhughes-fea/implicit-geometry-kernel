@@ -181,7 +181,7 @@ def test_csg_constructive_polygons_are_wall_solids_not_oml_disk():
     skin = next(v for k, v in polys.items() if "skin_suction" in k)
     sx = np.vstack(skin)
     assert sx[:, 0].min() == pytest.approx(float(oml[:, 0].min()), abs=0.02 * cut.chord)
-    assert sx[:, 0].max() == pytest.approx(float(oml[:, 0].max()), abs=0.02 * cut.chord)
+    assert sx[:, 0].max() == pytest.approx(float(oml[:, 0].max()), abs=1e-6 * cut.chord)
 
 
 def test_csg_property_quadtree_uses_thin_band_wall_tubes():

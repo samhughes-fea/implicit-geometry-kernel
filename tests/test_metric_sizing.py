@@ -89,7 +89,7 @@ def test_metric_quality_covers_the_patch_elements_and_is_scale_free(cylinder):
         p = nodes[list(mesh.elements[i])]
         e = np.linalg.norm(np.roll(p, -1, axis=0) - p, axis=1)
         raw.append(e.max() / e.min())
-    assert flat.aspect == pytest.approx(np.asarray(raw), rel=1e-4)
+    assert flat.aspect == pytest.approx(np.asarray(raw), rel=1e-5)
     assert flat.longest * 0.1 == pytest.approx(
         [np.linalg.norm(np.roll(nodes[list(mesh.elements[i])], -1, axis=0) - nodes[list(mesh.elements[i])],
-                        axis=1).max() for i in flat.element], rel=1e-4)
+                        axis=1).max() for i in flat.element], rel=1e-5)

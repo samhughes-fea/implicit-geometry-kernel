@@ -103,7 +103,7 @@ def test_twist_preserves_wall_solid_area():
     p0 = emit_wall_solid_polygons(s0)
     p15 = emit_wall_solid_polygons(s15)
     for key in p0:
-        np.testing.assert_allclose(p15[key].area, p0[key].area, rtol=1e-3, atol=1e-5)
+        np.testing.assert_allclose(p15[key].area, p0[key].area, rtol=1e-8, atol=1e-5)
 
 
 @pytest.mark.parametrize("layout_key", ["2D-CN-LC-0R", "2D-F-LC-0R"])
@@ -127,7 +127,7 @@ def test_hybrid_constructive_area_vs_quadtree(layout_key: str):
         if qt[key]["area"] < 1e-5:
             continue
         np.testing.assert_allclose(
-            hy[key]["area"], qt[key]["area"], rtol=1e-3, atol=5e-4
+            hy[key]["area"], qt[key]["area"], rtol=1e-4, atol=1e-4
         )
 
 

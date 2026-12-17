@@ -57,7 +57,7 @@ def test_the_full_loop_layer_covers_every_loop_partition_whole(geo, placed):
     assert hosts <= {e.host for e in shell}
     for e in shell:
         t0, t1 = e.t_window(2.5)
-        assert float(t0) == pytest.approx(0.0, abs=1e-3) and float(t1) == pytest.approx(1.0, abs=1e-3)
+        assert float(t0) == pytest.approx(0.0, abs=1e-8) and float(t1) == pytest.approx(1.0, abs=1e-8)
 
 
 def test_outer_first_gives_the_outer_layer_the_higher_position(placed):

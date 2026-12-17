@@ -38,7 +38,7 @@ CITES_R = re.compile(r"\bR\d+\.\d+")
 
 # Counts on 16 Dec 2026 (main with RB3 to RB5 merged). Lower them as the burn-down
 # (plan RB7) removes hits; never raise them.
-CEILING = {"guards": 0, "broad excepts": 50, "silent repairs": 0, "loose test tolerances": 168}
+CEILING = {"guards": 0, "broad excepts": 50, "silent repairs": 0, "loose test tolerances": 101}
 
 
 def _code(line: str) -> str:

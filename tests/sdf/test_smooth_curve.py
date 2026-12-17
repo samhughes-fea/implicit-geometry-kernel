@@ -123,4 +123,4 @@ def test_closest_point_across_the_seam_of_a_closed_curve():
     ring = np.vstack([0.5 * (pts[-1] + pts[0]), pts])
     c = SmoothCurve(ring, closed=True)
     p = 1.001 * c(0.0)
-    assert abs(c.distance(p).phi) == pytest.approx(0.001 * R, rel=1e-3)
+    assert abs(c.distance(p).phi) == pytest.approx(0.001 * R, rel=1e-4)

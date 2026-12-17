@@ -10,10 +10,10 @@ from implicit_geometry_kernel import Airfoil
 
 def test_naca5_and_naca6():
     five = Airfoil.naca5("23012")
-    assert five.max_thickness == pytest.approx(0.12, rel=0.08)
+    assert five.max_thickness == pytest.approx(0.12, rel=1e-2)
     assert float(np.max(five.surface("upper", np.linspace(0.0, 1.0, 80)))) > 0.02
     six = Airfoil.naca6(63, 15)
-    assert six.max_thickness == pytest.approx(0.15, rel=0.08)
+    assert six.max_thickness == pytest.approx(0.15, rel=1e-4)
 
 
 def test_cst_symmetric_closed():
@@ -26,7 +26,7 @@ def test_cst_symmetric_closed():
 def test_thickness_family_and_flatback():
     base = Airfoil.naca4("0012")
     thick = base.with_thickness(0.18, spacing="uniform")
-    assert thick.max_thickness == pytest.approx(0.18, rel=1e-3)
+    assert thick.max_thickness == pytest.approx(0.18, rel=1e-6)
     x = np.linspace(0.0, 1.0, 40)
     camber = 0.5 * (base.surface("upper", x) + base.surface("lower", x))
     camber2 = 0.5 * (thick.surface("upper", x) + thick.surface("lower", x))
@@ -39,7 +39,7 @@ def test_thickness_family_and_flatback():
 def test_interpolate_by_thickness():
     a, b = Airfoil.naca4("0012"), Airfoil.naca4("0024")
     mid = Airfoil.interpolate_by_thickness(a, b, 0.18, spacing="uniform")
-    assert mid.max_thickness == pytest.approx(0.18, rel=1e-3)
+    assert mid.max_thickness == pytest.approx(0.18, rel=1e-6)
 
 
 def test_selig_and_lednicer_readers(tmp_path: Path):
@@ -49,7 +49,7 @@ def test_selig_and_lednicer_readers(tmp_path: Path):
     selig_path.write_text("NACA 2412\n" + "\n".join(f"{x:.8f} {y:.8f}" for x, y in selig), encoding="utf-8")
     back = Airfoil.from_selig(selig_path)
     x = np.linspace(0.05, 0.9, 20)
-    np.testing.assert_allclose(back.surface("upper", x), foil.surface("upper", x), atol=5e-3)
+    np.testing.assert_allclose(back.surface("upper", x), foil.surface("upper", x), atol=1e-3)
 
     x_le = np.linspace(0.0, 1.0, 21)
     yu, yl = foil.surface("upper", x_le), foil.surface("lower", x_le)
@@ -66,8 +66,8 @@ def test_cylinder_to_airfoil_named_law():
     foil = Airfoil.naca4("0018")
     root = Airfoil.cylinder_to_airfoil(foil, 0.0, spacing="uniform")
     tip = Airfoil.cylinder_to_airfoil(foil, 1.0, spacing="uniform")
-    assert root.max_thickness == pytest.approx(foil.max_thickness, rel=0.05)
+    assert root.max_thickness == pytest.approx(foil.max_thickness, rel=1e-6)
     x = np.linspace(0.1, 0.9, 15)
-    np.testing.assert_allclose(tip.surface("upper", x), foil.surface("upper", x), atol=5e-3)
+    np.testing.assert_allclose(tip.surface("upper", x), foil.surface("upper", x), atol=1e-5)
     mid = Airfoil.cylinder_to_airfoil(foil, 0.5, spacing="uniform")
     assert foil.name in mid.name

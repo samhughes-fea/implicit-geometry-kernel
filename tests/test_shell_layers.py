@@ -152,11 +152,11 @@ def test_three_rotations_separate_a_flat_corner_from_a_fold():
     )
     edges = {(int(e["a"]), int(e["b"])): e for e in build_edges(pair)}
     hinge = edges[(1, 2)]
-    assert float(hinge["dihedral_deg"]) == pytest.approx(30.0, abs=0.05)
+    assert float(hinge["dihedral_deg"]) == pytest.approx(30.0, abs=1e-6)
     assert all(float(e["dihedral_deg"]) == pytest.approx(0.0, abs=1e-6) for key, e in edges.items() if key != (1, 2))
     leaving = next(c for c in build_corners(pair) if int(c["element_id"]) == 0 and int(c["node_id"]) == 1)
-    assert float(leaving["yaw_deg"]) == pytest.approx(90.0, abs=0.05)
-    assert float(leaving["roll_deg"]) == pytest.approx(30.0, abs=0.05)
+    assert float(leaving["yaw_deg"]) == pytest.approx(90.0, abs=1e-6)
+    assert float(leaving["roll_deg"]) == pytest.approx(30.0, abs=1e-6)
     assert abs(float(leaving["pitch_deg"])) < 1.0
 
     warped = np.array([[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [1.0, 1.0, 0.0], [0.0, 1.0, 1.0]])
@@ -165,9 +165,9 @@ def test_three_rotations_separate_a_flat_corner_from_a_fold():
         constructor=("ruled",), bay=(0,), node_origin=(),
     )
     lifted = next(c for c in build_corners(twist) if int(c["node_id"]) == 1)
-    assert float(lifted["yaw_deg"]) == pytest.approx(90.0, abs=0.05)
-    assert float(lifted["pitch_deg"]) == pytest.approx(np.degrees(np.arctan(0.5)), abs=0.05)
-    assert float(lifted["roll_deg"]) == pytest.approx(np.degrees(np.arctan(0.5)), abs=0.05)
+    assert float(lifted["yaw_deg"]) == pytest.approx(90.0, abs=1e-6)
+    assert float(lifted["pitch_deg"]) == pytest.approx(np.degrees(np.arctan(0.5)), abs=1e-6)
+    assert float(lifted["roll_deg"]) == pytest.approx(np.degrees(np.arctan(0.5)), abs=1e-6)
 
     joined = np.array([
         [0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [1.0, 1.0, 0.0], [0.0, 1.0, 0.0],
@@ -189,7 +189,7 @@ def test_three_rotations_separate_a_flat_corner_from_a_fold():
     skin_roll = next(c for c in build_corners(triple) if int(c["element_id"]) == 0 and int(c["node_id"]) == 1)
     web_roll = next(c for c in build_corners(triple) if int(c["element_id"]) == 2 and int(c["node_id"]) == 1)
     assert float(skin_roll["roll_deg"]) == pytest.approx(0.0, abs=1e-6)
-    assert float(web_roll["roll_deg"]) == pytest.approx(-90.0, abs=0.05)
+    assert float(web_roll["roll_deg"]) == pytest.approx(-90.0, abs=1e-6)
 
 
 def test_a_forced_shallow_corner_points_at_its_node():

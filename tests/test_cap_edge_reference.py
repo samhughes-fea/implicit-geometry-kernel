@@ -32,8 +32,8 @@ def test_midplane_is_the_default_and_keeps_the_window():
     geo = _blade()
     assert geo.cap_edge_reference == "midplane"
     lo, hi = _suction_fracs(geo.section_at(1.0))
-    assert lo == pytest.approx(0.35, abs=2e-3)
-    assert hi == pytest.approx(0.65, abs=2e-3)
+    assert lo == pytest.approx(0.35, abs=1e-7)
+    assert hi == pytest.approx(0.65, abs=1e-7)
 
 
 def test_outer_reference_moves_the_midplane_edge_onto_the_normal():
@@ -42,7 +42,7 @@ def test_outer_reference_moves_the_midplane_edge_onto_the_normal():
     landed = geo._outer_fraction_to_midplane(1.0, 0.35, "suction")
     lo, hi = _suction_fracs(geo.section_at(1.0))
     assert abs(landed - 0.35) > 1e-3
-    assert lo == pytest.approx(landed, abs=2e-3)
+    assert lo == pytest.approx(landed, abs=1e-7)
     assert abs(lo - mid[0]) > 1e-3
 
 

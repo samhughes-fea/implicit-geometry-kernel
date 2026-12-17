@@ -57,7 +57,7 @@ def assemble(mesh, z_root: float) -> dict:
     valence = valence_per_node(mesh, edges)
     return {
         "edges": edges,
-        "loops": _chain_open(edges, nodes, float(z_root)),
+        "loops": _chain_open(edges, nodes, float(z_root), getattr(mesh, "surface", None)),
         "corners": build_corners(mesh, edges),
         "valence": valence,
         "near_miss": near_misses(nodes),

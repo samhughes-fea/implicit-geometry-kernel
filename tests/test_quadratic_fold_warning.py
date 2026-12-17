@@ -22,7 +22,7 @@ def _flatback_to_sharp(**kw):
 
 
 def test_a_pinched_flatback_warns_with_the_margin_and_strict_refuses():
-    geo = _flatback_to_sharp()  # the pinch default folds the curved trailing-edge skin
+    geo = _flatback_to_sharp(trailing_edge="pinch")  # the pinch folds the curved trailing-edge skin
     mesh = partition_mesh(geo, h=0.4)
     with pytest.warns(FoldedElementsWarning) as record:
         curved = quadratic_shell_mesh(mesh, geo)

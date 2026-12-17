@@ -5,7 +5,7 @@
 
 Blades and wings: airfoils, spanwise stations, lofting and cut sections.
 
-60 modules, 18,478 lines, 418 public names. ↑ [Module map](../D11_module_map.md)
+60 modules, 18,500 lines, 418 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.blade`
 
@@ -200,7 +200,7 @@ The blade field: one 3D description between stations (decision 0041, plan CR7s a
 
 ## `implicit_geometry_kernel.blade.foot_bands`
 
-Sub-partitions at web feet: bond flanges, web feet and wedges (decision 0016). Module, 199 lines, [source](../../../src/implicit_geometry_kernel/blade/foot_bands.py).
+Sub-partitions at web feet: bond flanges, web feet and wedges (decision 0016). Module, 202 lines, [source](../../../src/implicit_geometry_kernel/blade/foot_bands.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -226,7 +226,7 @@ Host widths and metric band edges (decision 0031). Module, 115 lines, [source](.
 
 ## `implicit_geometry_kernel.blade.joints`
 
-Joint angles along each web-to-skin junction (decision 0017). Module, 206 lines, [source](../../../src/implicit_geometry_kernel/blade/joints.py).
+Joint angles along each web-to-skin junction (decision 0017). Module, 210 lines, [source](../../../src/implicit_geometry_kernel/blade/joints.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -248,7 +248,7 @@ Zone-locked loft of `ShellGraph` runs: held counts and shared partition vertices
 
 ## `implicit_geometry_kernel.blade.loft.loft`
 
-Spanwise blade geometry: the implicit section geometry lofted between stations. Module, 784 lines, [source](../../../src/implicit_geometry_kernel/blade/loft/loft.py).
+Spanwise blade geometry: the implicit section geometry lofted between stations. Module, 772 lines, [source](../../../src/implicit_geometry_kernel/blade/loft/loft.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -748,7 +748,7 @@ Station shell-topology templates and compatible span zones. Module, 216 lines, [
 
 ## `implicit_geometry_kernel.blade.trailing_edge`
 
-Trailing-edge measures of a section (decision 0030, plan TE1, R6 Section 3.9). Module, 681 lines, [source](../../../src/implicit_geometry_kernel/blade/trailing_edge.py).
+Trailing-edge measures of a section (decision 0030, plan TE1, R6 Section 3.9). Module, 708 lines, [source](../../../src/implicit_geometry_kernel/blade/trailing_edge.py).
 
 | Name | Kind | Summary |
 |---|---|---|

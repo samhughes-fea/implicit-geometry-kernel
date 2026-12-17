@@ -89,7 +89,8 @@ def test_clean_meshes_have_no_sheet_crossing_or_te_fold_bg063_bg064(mesh):
 
 
 def test_sheet_intersection_runs_on_partition_names_and_finds_a_real_crossing_bg063(mesh):
-    te = [(i, str(p)) for i, p in enumerate(mesh.partition) if "trailing_edge" in str(p)]
+    te = [(i, str(p)) for i, p in enumerate(mesh.partition)
+          if "trailing_edge" in str(p) and str(p) != "trailing_edge_bond"]
     assert {p.split(":")[0] for _i, p in te} == {"skin_suction_surface", "skin_pressure_surface"}
     suction = {k for i, p in te if "suction" in p for k in mesh.elements[i]}
     pressure = [k for i, p in te if "pressure" in p for k in mesh.elements[i]

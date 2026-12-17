@@ -75,7 +75,7 @@ def test_spline_nodes_are_nearer_the_true_circle():
             ids = [k for k in skin if abs(mesh.nodes[k, 2] - z) < 1e-12]
             xy = mesh.nodes[ids, :2]
             radius = 0.5 * float(geo.interpolate(z)[0]) - 0.5 * SKIN
-            centre = 0.5 * (xy.max(axis=0) + xy.min(axis=0))
+            centre = np.zeros(2)  # pitch axis at half chord: the circle's centre (no node need sit on its aft point)
             worst = max(worst, float(np.max(np.abs(np.linalg.norm(xy - centre, axis=1) - radius))))
         return worst
 

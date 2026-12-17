@@ -428,7 +428,7 @@
  "implicit_geometry_kernel.blade.FibrePath": {
   "kind": "class",
   "members": {},
-  "signature": "(t: 'np.ndarray', z: 'np.ndarray', points: 'np.ndarray', tangent: 'np.ndarray', s: 'np.ndarray', angle: 'np.ndarray', geodesic_curvature: 'np.ndarray', kind: 'str') -> None",
+  "signature": "(t: 'np.ndarray', z: 'np.ndarray', points: 'np.ndarray', tangent: 'np.ndarray', s: 'np.ndarray', angle: 'np.ndarray', geodesic_curvature: 'np.ndarray', kind: 'str', normal_curvature: 'np.ndarray', geodesic_torsion: 'np.ndarray') -> None",
   "tier": "provisional"
  },
  "implicit_geometry_kernel.blade.FieldDerivative": {

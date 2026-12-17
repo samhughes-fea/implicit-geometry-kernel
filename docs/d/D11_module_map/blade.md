@@ -5,7 +5,7 @@
 
 Blades and wings: airfoils, spanwise stations, lofting and cut sections.
 
-60 modules, 18,391 lines, 417 public names. ↑ [Module map](../D11_module_map.md)
+60 modules, 18,441 lines, 417 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.blade`
 
@@ -151,7 +151,7 @@ Feasibility margins of a blade section, signed and in metres (decision 0033, rul
 
 ## `implicit_geometry_kernel.blade.fibre_paths`
 
-Fibre paths on a partition patch: geodesics and fixed-angle curves (plan W7). Module, 212 lines, [source](../../../src/implicit_geometry_kernel/blade/fibre_paths.py).
+Fibre paths on a partition patch: geodesics and fixed-angle curves (plan W7). Module, 262 lines, [source](../../../src/implicit_geometry_kernel/blade/fibre_paths.py).
 
 | Name | Kind | Summary |
 |---|---|---|

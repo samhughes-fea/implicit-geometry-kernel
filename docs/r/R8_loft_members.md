@@ -498,6 +498,47 @@ angle drifts (Clairaut). `blade.geodesic_path`, `blade.fixed_angle_path`
 (`FibrePath`). Whether a fabric can follow a path, and the shear it takes to drape
 onto it, are material questions left downstream.
 
+**The Darboux frame.** Along a path with unit tangent $\mathbf{T}$, the frame
+$(\mathbf{T}, \mathbf{B} = \mathbf{n}\times\mathbf{T}, \mathbf{n})$ turns as
+
+\begin{equation*}
+\mathbf{T}' = \kappa_g\,\mathbf{B} + \kappa_n\,\mathbf{n},
+\qquad
+\mathbf{n}' = -\kappa_n\,\mathbf{T} - \tau_g\,\mathbf{B},
+\qquad
+\kappa_n = \mathrm{II}(\boldsymbol\alpha, \boldsymbol\alpha),
+\quad
+\tau_g = \mathrm{II}(\boldsymbol\alpha, \boldsymbol\beta),
+\tag{R8.30}
+\end{equation*}
+
+where $\mathbf{x}_{,k}\alpha^k = \mathbf{T}$, $\mathbf{x}_{,k}\beta^k = \mathbf{B}$ and
+$\mathrm{II}$ is the second form of (R8.19), by Weingarten's
+$\mathbf{n}' = -\mathsf{S}\mathbf{T}$. The normal curvature $\kappa_n$ is the tow's
+bending out of the tangent plane (Euler's $\kappa_1\cos^2\phi + \kappa_2\sin^2\phi$ at
+angle $\phi$ from the first principal direction), the geodesic torsion $\tau_g$ the
+twist of the surface normal about the tow ($(\kappa_2 - \kappa_1)\sin\phi\cos\phi$),
+which a flat tape must take by twisting. All three come from the patch's
+derivatives at each sample: on a geodesic from the integrator's $\dot{\mathbf{u}}$ and
+$\ddot{\mathbf{u}}$, $\kappa_g = (\mathbf{x}'\times\mathbf{x}'')\cdot\mathbf{n}/|\mathbf{x}'|^3$
+with $\mathbf{x}' = \mathbf{x}_{,k}\dot u^k$ and
+$\mathbf{x}'' = \mathbf{x}_{,ij}\dot u^i\dot u^j + \mathbf{x}_{,k}\ddot u^k$, which (R8.24)
+makes zero to round-off; on a fixed-angle path $\mathbf{T} = \cos\alpha\,\mathbf{e}_1 +
+\sin\alpha\,\mathbf{e}_2$ and, as $\mathbf{a}$ is constant and only $\mathbf{n}$ moves in
+$\mathbf{e}_1$,
+
+\begin{equation*}
+\kappa_g = (\nabla_{\mathbf{T}}\mathbf{e}_1)\cdot\mathbf{e}_2
+= \frac{\mathbf{a}\cdot\mathbf{n}}{|\mathbf{a} - (\mathbf{a}\cdot\mathbf{n})\mathbf{n}|}\,\mathrm{II}(\boldsymbol\alpha, \boldsymbol\gamma),
+\qquad \mathbf{x}_{,k}\gamma^k = \mathbf{e}_2,
+\tag{R8.31}
+\end{equation*}
+
+zero where the axis lies in the tangent plane (a cylinder about it) and the steering
+of the ply angle on a taper. On a cylinder of radius $R$ a helix at angle $a$ from the
+axis has $\kappa_g = 0$, $\kappa_n = \sin^2 a / R$ and $\tau_g = \sin a\cos a / R$.
+`FibrePath.normal_curvature`, `FibrePath.geodesic_torsion`.
+
 ### 3.13 Rotation-minimising frames along the reference axis
 
 The frame of (R8.23), `frame="projected"`, projects the *twisted* chord onto the normal
@@ -661,6 +702,7 @@ leaves the blade, or when a ruling crosses $\Pi$ more than once in it.
 | (R8.22) | `mesh.shell.frames.reference_frames`, `nodal_directors`, `check_seams`; `mesh.shell.fields.node_frame(orient="mesh")` |
 | (R8.23) | `blade.reference_axis.reference_axis_frames` |
 | (R8.24), (R8.25) | `blade.fibre_paths.geodesic_path`, `fixed_angle_path`, `FibrePath` |
+| (R8.30), (R8.31) | `FibrePath.tangent`, `geodesic_curvature`, `normal_curvature`, `geodesic_torsion` |
 | (R8.26), (R8.27) | `blade.reference_axis(geo)`: `ReferenceAxis.rmf`, `frames`, `arc_length`, `z_at`, `kinks`; `reference_axis_frames(..., frame="rmf")` |
 | (R8.28) | `blade.normal_cut._section_normal_at` (private since 0.9.14), `NormalSectionCut`; `blade.probe(field, s, plane="normal")`; the 2-D builder `LoftCutMixin._build_cut` |
 | (R8.21) | `PartitionPatch.gauss_bonnet`, `PartitionPatch.area`; on a mesh `mesh.shell.fields.area_report` |

@@ -92,7 +92,7 @@ def quadtree_spec_for_airfoil(
     )
 
 
-def quadtree_spec_to_dict(spec: QuadtreeSpec) -> dict[str, float | int | bool | None]:
+def quadtree_spec_to_dict(spec: QuadtreeSpec) -> dict[str, float | int | bool | str | None]:
     """A :class:`QuadtreeSpec` as a plain dict, for reports and JSON."""
     return {
         "x_min": float(spec.x_min),
@@ -103,9 +103,11 @@ def quadtree_spec_to_dict(spec: QuadtreeSpec) -> dict[str, float | int | bool | 
         "min_cell_size": float(spec.min_cell_size),
         "refine_band": float(spec.refine_band),
         "refine_band_scale": float(spec.refine_band_scale),
-        "refine_probes": str(spec.refine_probes),  # type: ignore
+        "refine_probes": str(spec.refine_probes),
         "max_cells": int(spec.max_cells) if spec.max_cells is not None else None,
         "square_cells": bool(spec.square_cells),
         "root_cell_size": float(spec.root_cell_size) if spec.root_cell_size is not None else None,
         "thin_band": bool(spec.thin_band),
+        "cut_rule": str(spec.cut_rule),
+        "cut_order": int(spec.cut_order),
     }

@@ -67,9 +67,9 @@ class ReferenceFrames:
     """
 
     FIELD_FRAMES: ClassVar[dict] = {
-        "node": (None, "scalar"), "element": (None, "scalar"), "xi": (None, "parametric"),
-        "eta": (None, "parametric"), "weight": (None, "scalar"), "frame": ("xyz", "vector"),
-        "angle": (None, "scalar"), "fallback": (None, "scalar"),
+        "node": (None, "scalar", "index"), "element": (None, "scalar", "index"), "xi": (None, "parametric", "1"),
+        "eta": (None, "parametric", "1"), "weight": (None, "scalar", "1"), "frame": ("xyz", "vector", "1"),
+        "angle": (None, "scalar", "rad"), "fallback": (None, "scalar", "index"),
     }
     FIELD_ATLAS: ClassVar[dict] = {"E": "frame"}
 
@@ -146,8 +146,8 @@ class ElementAxes:
     """
 
     FIELD_FRAMES: ClassVar[dict] = {
-        "e1": ("xyz", "vector"), "e3": ("xyz", "vector"),
-        "edge_angle": (None, "scalar"), "fallback": (None, "scalar"),
+        "e1": ("xyz", "vector", "1"), "e3": ("xyz", "vector", "1"),
+        "edge_angle": (None, "scalar", "rad"), "fallback": (None, "scalar", "index"),
     }
     FIELD_ATLAS: ClassVar[dict] = {"E": "basis"}
 

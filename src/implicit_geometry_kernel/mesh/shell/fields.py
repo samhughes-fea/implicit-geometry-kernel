@@ -170,11 +170,11 @@ def _curvature_frame(sp: Mapping[str, np.ndarray], flip: np.ndarray) -> dict[str
 #: Frame and kind of each key of :func:`element_curvature` and :func:`node_curvature`
 #: (plan CR14): pass it to ``frames.typed_field(out, key, declared=CURVATURE_FIELD_FRAMES)``.
 CURVATURE_FIELD_FRAMES: dict = {
-    "k1": (None, "scalar"), "k2": (None, "scalar"), "theta": (None, "scalar"), "kind": (None, "scalar"),
-    "d1": ("xyz", "vector"), "d2": ("xyz", "vector"), "normal": ("xyz", "vector"), "b": ("xyz", "tensor"),
+    "k1": (None, "scalar", "1/m"), "k2": (None, "scalar", "1/m"), "theta": (None, "scalar", "rad"), "kind": (None, "scalar", "index"),
+    "d1": ("xyz", "vector", "1"), "d2": ("xyz", "vector", "1"), "normal": ("xyz", "vector", "1"), "b": ("xyz", "tensor", "1/m"),
 }
 #: Frame and kind of each key of :func:`node_frame` (plan CR14).
-NODE_FRAME_FIELD_FRAMES: dict = {"e1": ("xyz", "vector"), "e2": ("xyz", "vector"), "normal": ("xyz", "vector")}
+NODE_FRAME_FIELD_FRAMES: dict = {"e1": ("xyz", "vector", "1"), "e2": ("xyz", "vector", "1"), "normal": ("xyz", "vector", "1")}
 
 
 def _empty_curvature(n: int, fill: float = np.nan) -> dict[str, np.ndarray]:

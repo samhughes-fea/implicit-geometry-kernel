@@ -151,7 +151,7 @@ class SecondMomentTensor:
         The 2x2 tensor above, m^4.
     """
 
-    FIELD_FRAMES: ClassVar[dict] = {"centroid": ("xyz", "point"), "matrix": ("xyz", "tensor")}
+    FIELD_FRAMES: ClassVar[dict] = {"centroid": ("xyz", "point", "m"), "matrix": ("xyz", "tensor", "m^4")}
 
     area: float
     centroid: np.ndarray

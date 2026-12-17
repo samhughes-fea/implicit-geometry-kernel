@@ -102,9 +102,9 @@ class ShellMesh:
 
     FRAME: ClassVar[str] = "xyz"
     FIELD_FRAMES: ClassVar[dict] = {
-        "nodes": ("xyz", "point"), "thickness": (None, "scalar"), "eccentricity": (None, "scalar"),
-        "element_quality": (None, "scalar"), "section_distance": (None, "scalar"),
-        "edges": (None, "scalar"), "corners": (None, "scalar"), "node_arc": (None, "scalar"),
+        "nodes": ("xyz", "point", "m"), "thickness": (None, "scalar", "m"), "eccentricity": (None, "scalar", "m"),
+        "element_quality": (None, "scalar", "1"), "section_distance": (None, "scalar", "m"),
+        "edges": (None, "scalar", "index"), "corners": (None, "scalar", "index"), "node_arc": (None, "scalar", "m"),
     }
 
     nodes: np.ndarray

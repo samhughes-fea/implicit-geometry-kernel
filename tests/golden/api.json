@@ -1534,7 +1534,7 @@
    "to": "(self, frame: 'str', atlas: 'Optional[FrameAtlas]' = None) -> \"'TypedTensors'\"",
    "voigt": "(self, order: 'Optional[tuple[str, ...]]' = None, shear: 'float' = 1.0) -> \"'VoigtVectors'\""
   },
-  "signature": "(values: 'npt.NDArray[np.float64]', frame: 'FrameTag', atlas: 'FrameAtlas' = <factory>) -> None",
+  "signature": "(values: 'npt.NDArray[np.float64]', frame: 'FrameTag', atlas: 'FrameAtlas' = <factory>, unit: 'Optional[str]' = None) -> None",
   "tier": "stable"
  },
  "implicit_geometry_kernel.frames.TypedVectors": {
@@ -1543,7 +1543,7 @@
    "cross": "(self, other: \"'TypedVectors'\") -> \"'TypedVectors'\"",
    "to": "(self, frame: 'str', atlas: 'Optional[FrameAtlas]' = None) -> \"'TypedVectors'\""
   },
-  "signature": "(values: 'npt.NDArray[np.float64]', frame: 'FrameTag', kind: 'VectorKind', atlas: 'FrameAtlas' = <factory>) -> None",
+  "signature": "(values: 'npt.NDArray[np.float64]', frame: 'FrameTag', kind: 'VectorKind', atlas: 'FrameAtlas' = <factory>, unit: 'Optional[str]' = None) -> None",
   "tier": "stable"
  },
  "implicit_geometry_kernel.frames.VOIGT_2D": {
@@ -1562,7 +1562,7 @@
    "tensor": "(self) -> 'TypedTensors'",
    "to": "(self, frame: 'str', atlas: 'Optional[FrameAtlas]' = None) -> \"'VoigtVectors'\""
   },
-  "signature": "(values: 'npt.NDArray[np.float64]', frame: 'FrameTag', order: 'tuple[str, ...]', shear: 'float', atlas: 'FrameAtlas' = <factory>) -> None",
+  "signature": "(values: 'npt.NDArray[np.float64]', frame: 'FrameTag', order: 'tuple[str, ...]', shear: 'float', atlas: 'FrameAtlas' = <factory>, unit: 'Optional[str]' = None) -> None",
   "tier": "stable"
  },
  "implicit_geometry_kernel.frames.ZERO_TWIST_CENTROID_AXIS_STATION_FRAME": {
@@ -1585,6 +1585,11 @@
   "signature": "(verts_naca: 'np.ndarray', twist_rad: 'float', chord_m: 'float', pitch_axis: 'float | None' = None) -> 'np.ndarray'",
   "tier": "stable"
  },
+ "implicit_geometry_kernel.frames.field_unit": {
+  "kind": "function",
+  "signature": "(obj: 'Any', name: 'str', *, declared: 'Optional[Mapping[str, Any]]' = None) -> 'str'",
+  "tier": "provisional"
+ },
  "implicit_geometry_kernel.frames.interpolate_frames": {
   "kind": "function",
   "signature": "(F0: 'ArrayLike', F1: 'ArrayLike', w: 'float') -> 'np.ndarray'",
@@ -1604,6 +1609,11 @@
   "kind": "function",
   "signature": "(verts_naca: 'np.ndarray', chord_m: 'float', pitch_axis: 'float | None' = None) -> 'np.ndarray'",
   "tier": "internal"
+ },
+ "implicit_geometry_kernel.frames.parse_unit": {
+  "kind": "function",
+  "signature": "(unit: 'str') -> 'Optional[dict[str, int]]'",
+  "tier": "provisional"
  },
  "implicit_geometry_kernel.frames.rR_from_zL_scalars": {
   "kind": "function",

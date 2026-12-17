@@ -45,7 +45,7 @@ class SectionWall:
     face each other across the bond, as index arrays into the two midlines.
     """
 
-    FIELD_FRAMES: ClassVar[dict] = {"points": ("xyz", "point"), "bonds": (None, "scalar")}
+    FIELD_FRAMES: ClassVar[dict] = {"points": ("xyz", "point", "m"), "bonds": (None, "scalar", "index")}
 
     label: str
     kind: str
@@ -77,7 +77,7 @@ class SectionWall:
 class CellPolygon:
     """A closed cell of the section: its wall-midline polygon and the walls around it."""
 
-    FIELD_FRAMES: ClassVar[dict] = {"points": ("xyz", "point")}
+    FIELD_FRAMES: ClassVar[dict] = {"points": ("xyz", "point", "m")}
 
     id: int
     points: np.ndarray  # (n, 3), first point repeated at the end

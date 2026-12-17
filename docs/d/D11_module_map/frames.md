@@ -5,7 +5,7 @@
 
 Geometric coordinate frames R / B / S / S′ and the shell basis C, with point and tensor transforms.
 
-15 modules, 2,612 lines, 74 public names. ↑ [Module map](../D11_module_map.md)
+15 modules, 2,774 lines, 76 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.frames`
 
@@ -156,10 +156,11 @@ Wall thickness between the S' and B frames. Module, 48 lines, [source](../../../
 
 ## `implicit_geometry_kernel.frames.typed`
 
-Typed vectors and symmetric tensors: components that carry their frame (plan CR14). Module, 575 lines, [source](../../../src/implicit_geometry_kernel/frames/typed.py).
+Typed vectors and symmetric tensors: components that carry their frame (plan CR14). Module, 737 lines, [source](../../../src/implicit_geometry_kernel/frames/typed.py).
 
 | Name | Kind | Summary |
 |---|---|---|
+| `parse_unit` | function | The exponents of the metre and the radian in `unit`; `None` for a label. |
 | `FrameAtlas` | class | What the station and per-point frames need: the twist and the bases. |
 | `FrameAtlas.merged` | method | This atlas with every entry `other` sets taken from `other`. |
 | `FrameAtlas.basis` | method | `Q_F`, `(3, 3)` or `(n, 3, 3)`: components in `tag` are `Q_F v_xyz`. |
@@ -175,4 +176,5 @@ Typed vectors and symmetric tensors: components that carry their frame (plan CR1
 | `VoigtVectors.tensor` | method | The full symmetric tensor. |
 | `VoigtVectors.to` | method | The column in `frame`, same order and shear factor. |
 | `typed_field` | function | A declared array field of a kernel output, typed. |
+| `field_unit` | function | The unit a kernel output declares for its field `name`, scalars included. |
 | `check_field_frames` | function | Problems with `cls`'s `FIELD_FRAMES` and `FIELD_ATLAS` declarations (empty when sound). |

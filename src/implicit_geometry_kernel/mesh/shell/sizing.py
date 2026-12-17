@@ -36,7 +36,7 @@ class CurvatureMetric:
     """
 
     FIELD_FRAMES: ClassVar[dict] = {
-        "lam": (None, "scalar"), "d1": ("xyz", "vector"), "d2": ("xyz", "vector"), "matrix": ("xyz", "tensor"),
+        "lam": (None, "scalar", "1/m^2"), "d1": ("xyz", "vector", "1"), "d2": ("xyz", "vector", "1"), "matrix": ("xyz", "tensor", "1/m^2"),
     }
 
     lam: np.ndarray

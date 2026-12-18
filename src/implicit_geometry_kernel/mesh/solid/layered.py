@@ -11,8 +11,9 @@ sweeps into a ``Hex8``/``Hex20``, a ``T3``/``T6`` into a ``Wedge6``/``Wedge15``.
 
 Nodes are named by their place in the section's topology (column and depth index on
 the loop, line and column on a web), so the same wall node at two stations is joined
-whatever its coordinates. A fill region (a sandwich core) keeps the first station's
-triangles; at the other stations its interior nodes follow the wall by the discrete
+whatever its coordinates. A fill region (a sandwich core) keeps the triangles of
+the middle station (of those with every web: the other stations are then least far from
+it); at the other stations its interior nodes follow the wall by the discrete
 harmonic extension. Every station is meshed in one topology. A web that starts or
 stops inside the span keeps its foot columns where it is absent, and in a bay without
 it its elements are the core's. Any other topology change along the span (a cap or
@@ -72,7 +73,8 @@ class LayeredSolidMesh:
         Per element, the element of :attr:`section` it sweeps: stack position, sub-layer
         and row are that element's.
     section:
-        The section mesh at ``z[0]``, the topology every station shares.
+        The section mesh whose topology every station shares: the middle one of the
+        stations that have every web (``section.z`` says which).
     node_station:
         Per node, the station index it lies on, or ``-1`` for a spanwise mid-side node.
     node_section:
@@ -587,13 +589,15 @@ def _build(geo: Any, shell: Any, h: float | None, order: int, rows_per_layer: in
     if K < 2:
         raise ValueError("the shell mesh has fewer than two stations")
 
-    def mesher(k: int, extra: Sequence[tuple[float, Any]] = (), split: Sequence[str] = ()) -> Any:
+    def mesher(k: int, extra: Sequence[tuple[float, Any]] = (), split: Sequence[str] = (),
+               plan: Sequence[Sequence[Any]] | None = None, hits: Any = None) -> Any:
         loop, webs = cols[float(Z[k])]
         a = [x for _, x in loop] + [x for x, _ in extra]
         names = [("col", i) for i in range(len(loop))] + [n for _, n in extra]
         m = _Mesher(geo.section_at(float(Z[k])), h, int(rows_per_layer), int(order), None, "all",
                     columns=a, web_columns={w: [d for _, d in v] for w, v in webs.items()},
-                    column_names=names, split_webs=split)
+                    column_names=names, split_webs=split, merge_plan=plan,
+                    hit_plan=hits)
         return m, m.build()
 
     # first pass: the webs at each station, and each web's foot columns where it is
@@ -606,13 +610,27 @@ def _build(geo: Any, shell: Any, h: float | None, order: int, rows_per_layer: in
         raise TopologyChangeError(f"no station has every web {sorted(every)}; the layered solid needs one")
     feet = {w: _foot_offsets(first, cols, Z, w) for w in windowed}
 
+    # columns that are one column at any station are one column at every station: a cap
+    # end face, a web row line's foot and a shell column that lie within the merge
+    # distance of each other at one station and not at the next would change the
+    # section's topology along the span (decision 0018: a line of the mesh persists)
+    plan = _merge_plan([(me.sources_found, me.loop.length, me.merge, me.h, float(Z[k]))
+                        for k, (me, _) in enumerate(first)])
+
+    # likewise a loop node on a web's outer line (a cap's end face against the web's
+    # face) at any station is the web's node at every station
+    hit_plan: dict[str, set] = {}
+    for me, _ in first:
+        for web, found in me.web_hits_found.items():
+            hit_plan.setdefault(web, set()).update(x for x in found if x[1] is not None)
+
     # second pass: every station in the one topology
     meshes = []
     for k in range(K):
         extra = [(cols[float(Z[k])][0][j][1] + d, name)
                  for w in windowed if w not in present[k] for j, d, name in feet[w].get(k, ())]
-        meshes.append(mesher(k, extra, windowed)[1])
-    b = full[0]
+        meshes.append(mesher(k, extra, windowed, plan, hit_plan)[1])
+    b = full[len(full) // 2]
     base = meshes[b]
     NB = base.n_nodes
     ident = base.node_ident
@@ -742,9 +760,74 @@ def _build(geo: Any, shell: Any, h: float | None, order: int, rows_per_layer: in
         sel = np.flatnonzero((bay_arr == k) & wall_el)
         e1[sel], e3[sel] = framed.e1[sec_el_arr[sel]], framed.e3[sec_el_arr[sel]]
 
-    return LayeredSolidMesh(Z, X[used], tuple(elements), tuple(kinds), bay_arr, sec_el_arr, base,
+    mesh = LayeredSolidMesh(Z, X[used], tuple(elements), tuple(kinds), bay_arr, sec_el_arr, base,
                             st, sn, node_shell, tuple(region), tuple(rkind), tuple(layer), e1, e3,
                             tuple(meshes), station_node)
+    # an element turned inside out is refused, never handed on: a core's triangles are
+    # those of one station, carried to the others with the wall, and can fold where the
+    # core's shape changes much along the chunk
+    jac = mesh.min_jacobian()
+    worst = int(np.argmin(jac))
+    if not jac[worst] > 0.0:
+        k = int(bay_arr[worst])
+        raise ValueError(
+            f"{int(np.sum(~(jac > 0.0)))} elements of the layered solid are inside out; the worst is a "
+            f"{kinds[worst]} of {region[worst]!r} between z = {Z[k]:.6g} and {Z[k + 1]:.6g} with Jacobian "
+            f"{jac[worst]:.3g} (it must be positive). Shorter chunks keep a core's triangles valid.")
+    return mesh
+
+
+def _merge_plan(stations: Sequence[tuple[Sequence[tuple[float, Any]], float, float, float, float]]
+                ) -> list[tuple[Any, ...]]:
+    """The groups of column sources that share a column at any station.
+
+    ``stations`` gives per station its sources ``(a, name)``, its loop length, its merge
+    distance, its element size and its ``z``. Two sources within the merge distance at
+    one station are joined; the groups are the classes of that relation over all the
+    stations (so it is transitive), each in the order its names were first seen.
+
+    A group whose members stand more than an element apart at some station is not one
+    line of the mesh: the names do not mean the same thing at the two stations (a cap or
+    a closure that starts or stops renumbers them), and the builder refuses with the
+    distance and its margin over the element size.
+    """
+    parent: dict[Any, Any] = {}
+
+    def find(x: Any) -> Any:
+        while parent.setdefault(x, x) != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+
+    seen: list[Any] = []
+    for sources, length, tol, _, _ in stations:
+        ordered = sorted(sources, key=lambda s: s[0])
+        for a, name in ordered:
+            if name not in parent:
+                seen.append(name)
+            find(name)
+        for i, (a, name) in enumerate(ordered):
+            b, other = ordered[(i + 1) % len(ordered)]
+            if (b - a) % length <= tol:
+                parent[find(other)] = find(name)
+    groups: dict[Any, list[Any]] = {}
+    for name in seen:
+        groups.setdefault(find(name), []).append(name)
+    plan = [tuple(g) for g in groups.values() if len(g) > 1]
+    for sources, length, _, h, z in stations:
+        where = dict((name, a) for a, name in sources)
+        for group in plan:
+            here = [where[n] for n in group if n in where]
+            if len(here) < 2:
+                continue
+            apart = float(max(abs((x - here[0] + 0.5 * length) % length - 0.5 * length) for x in here))
+            if apart > h:
+                raise TopologyChangeError(
+                    f"the section at z = {z:.6g} does not have the topology of the other stations: the columns "
+                    f"{list(group)[:4]} are one column by the stations' merges and stand {apart:.3g} m apart here, "
+                    f"{apart - h:.3g} m more than the element size {h:.3g} m; a layer, cap or trailing-edge closure "
+                    "that starts or stops is not joined yet")
+    return plan
 
 
 def _foot_offsets(first: list, cols: dict, Z: np.ndarray, web: str) -> dict[int, list[tuple[int, float, Any]]]:

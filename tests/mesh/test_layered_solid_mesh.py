@@ -185,7 +185,7 @@ def test_a_cap_that_changes_along_the_span_is_refused_with_its_stations():
     geo = BladeGeometry(stations, "5D-F-LE-0R", 0.004, spar_cap_thickness=0.008, shear_web_thickness=0.004,
                         pitch_axis=0.3, trailing_edge="pinch")
     shell = shell_mesh(geo, h=0.1, zs=[1.85, 2.05])
-    with pytest.raises(TopologyChangeError, match=r"z = 2\.05 does not have the topology of z = 1\.85"):
+    with pytest.raises(TopologyChangeError, match=r"z = 1\.85 does not have the topology of the other stations"):
         layered_solid_mesh(geo, shell, h=0.1, order=1)
 
 
@@ -348,3 +348,39 @@ def test_vtk_reads_the_layered_solid_the_right_way_round(built, tmp_path):
         volume = size.GetOutput().GetCellData().GetArray("Volume")
         total = sum(volume.GetTuple1(i) for i in range(mesh.n_elements))
         assert total == pytest.approx(float(mesh.volumes().sum()), rel=1e-12)
+
+
+def test_columns_merged_at_any_station_are_one_column_at_every_station():
+    """The merge plan is the classes of "within the merge distance at some station", over all stations."""
+    from implicit_geometry_kernel.mesh.solid.layered import _merge_plan
+
+    one = ([(0.10, "a"), (0.10005, "b"), (0.30, "c"), (0.50, "d")], 1.0, 1e-4, 0.05, 0.0)
+    two = ([(0.10, "a"), (0.1004, "b"), (0.30, "c"), (0.30002, "d")], 1.0, 1e-4, 0.05, 1.0)
+    assert _merge_plan([one]) == [("a", "b")]
+    with pytest.raises(TopologyChangeError, match=r"z = 0 does not have the topology of the other stations"):
+        _merge_plan([one, two])  # c and d are one column at z = 1 and 0.2 m apart at z = 0
+    near = ([(0.10, "a"), (0.1004, "b"), (0.30, "c"), (0.3004, "d")], 1.0, 1e-4, 0.05, 0.0)
+    third = ([(0.10, "a"), (0.10005, "b"), (0.30, "c"), (0.3003, "d")], 1.0, 1e-4, 0.05, 2.0)
+    assert sorted(_merge_plan([near, two, third])) == [("a", "b"), ("c", "d")]
+    # across the loop's seam, and through a chain
+    seam = ([(0.00002, "a"), (0.99996, "b"), (0.9999, "c")], 1.0, 1e-4, 0.05, 0.0)
+    assert [sorted(g) for g in _merge_plan([seam])] == [["a", "b", "c"]]
+
+
+@pytest.mark.parametrize("layout, zs", [("1B-F-LC-0R", [0.5, 1.5]), ("3B-F-LC-0R", [0.5, 5.5]),
+                                        ("4C-CN-LC-0R", [0.5, 4.5])])
+def test_a_tapered_blade_keeps_one_topology_where_columns_come_near(layout, zs):
+    """Layouts that were refused as a topology change with no event between the stations.
+
+    A cap's end face within the merge distance of a shell column at one station only
+    (1B-F), a web against a cap edge whose face line meets the run end at one station
+    only (3B-F), and a web through the caps whose two cap corners are at one fraction of
+    the web at one station only (4C-CN).
+    """
+    af = Airfoil.naca4("2418")
+    stations = [Station(0.0, 1.2, af, twist=8.0, pitch_axis=0.3), Station(6.0, 0.6, af, twist=0.0, pitch_axis=0.3)]
+    geo = BladeGeometry(stations, layout, 0.003, 0.008, 0.002, pitch_axis=0.3, trailing_edge="pinch")
+    mesh = layered_solid_mesh(geo, shell_mesh(geo, h=0.1, zs=zs), h=0.1, order=1)
+    assert np.all(mesh.min_jacobian() > 0.0)
+    assert set(_faces(mesh).values()) <= {1, 2}
+    assert float(mesh.volumes().sum()) == pytest.approx(_region_volume(geo, *zs), rel=5e-3)  # R7.4

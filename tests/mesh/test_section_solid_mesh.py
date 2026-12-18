@@ -315,3 +315,72 @@ def test_span_rates_from_the_field():
     want = (sum(r.area for r in solid_regions(geo.section_at(z + h)))
             - sum(r.area for r in solid_regions(geo.section_at(z - h)))) / (2 * h)
     assert sum(_area_rates(mesh, first).values()) == pytest.approx(want, rel=5e-3)  # R13.6: region rates by difference
+
+
+# ---------------------------------------------------------------- the jet's own plane (decision 0050 rule 1)
+def _field(bend: float):
+    from implicit_geometry_kernel.blade import BladeField
+
+    af = Airfoil.naca4("2418")
+    stations = [Station(float(z), 1.0 - 0.05 * z, af, twist=5.0 - z, pitch_axis=0.3, offset=(0.0, bend * z * z))
+                for z in range(0, 9)]
+    return BladeField(BladeGeometry(stations, "2D-F-LC-0R", 0.004, spar_cap_thickness=0.008,
+                                    shear_web_thickness=0.004, pitch_axis=0.3, trailing_edge="pinch"))
+
+
+def _distance_to_polyline(p: np.ndarray, line: np.ndarray) -> float:
+    a, b = line[:-1], line[1:]
+    ab = b - a
+    t = np.clip(np.einsum("ij,ij->i", p - a, ab) / np.einsum("ij,ij->i", ab, ab), 0.0, 1.0)
+    return float(np.min(np.linalg.norm(a + t[:, None] * ab - p, axis=1)))
+
+
+def test_on_a_straight_axis_the_normal_plane_mesh_is_the_z_mesh():
+    from implicit_geometry_kernel.blade import probe
+
+    fld = _field(0.0)
+    # at a station, where the field is the builder's cut (between stations the two
+    # differ by the field's gap bound, about 5e-5 m here)
+    normal = probe(fld, 4.0, plane="normal")
+    on_z = section_solid_mesh(probe(fld, normal.s, plane="z"), element_size=0.03)
+    on_normal = section_solid_mesh(normal, element_size=0.03)
+    assert on_normal.plane == "normal" and on_z.plane == "z"
+    assert on_normal.kinds == on_z.kinds and on_normal.region == on_z.region
+    assert np.allclose(on_normal.nodes, normal._plane_xy(on_z.nodes), atol=1e-12)
+
+
+def test_on_a_bent_axis_the_normal_plane_mesh_reads_the_jets_runs():
+    """Its mid-line nodes lie on the jet's runs, and its walls keep their gauge in the plane.
+
+    The z cut projected onto the plane would thin the walls that face the bend by the
+    cosine of the axis slope (about 1.5 % here) and put the mid-line off the jet's runs.
+    """
+    from implicit_geometry_kernel.blade import probe
+
+    fld = _field(0.02)
+    jet = probe(fld, 4.3, plane="normal")
+    mesh = section_solid_mesh(jet, element_size=0.03)
+    assert mesh.plane == "normal"
+    assert np.all(mesh.min_jacobians() > 0.0)
+    skin_runs = [r.points for r in jet.runs.values() if r.surface == "skin"]
+    mid = [i for i, h in enumerate(mesh.node_host) if h == "loop" and mesh.node_n[i] == 0.0]
+    assert len(mid) > 20
+    worst = max(min(_distance_to_polyline(mesh.nodes[i], line) for line in skin_runs) for i in mid)
+    assert worst < 5e-5  # the sagitta of the run's curve over its polyline (1.2e-5 m here)
+    # the z cut's mesh projected onto the plane is not on the jet's runs
+    on_z = section_solid_mesh(probe(fld, jet.s, plane="z"), element_size=0.03)
+    mid_z = [i for i, h in enumerate(on_z.node_host) if h == "loop" and on_z.node_n[i] == 0.0]
+    moved = jet._plane_xy(on_z.nodes[mid_z])
+    assert max(min(_distance_to_polyline(q, line) for line in skin_runs) for q in moved) > 4 * worst
+    # a skin column's two ends are the gauge apart in the plane
+    by_a: dict[float, list[int]] = {}
+    for i, h in enumerate(mesh.node_host):
+        if h == "loop" and mesh.node_run[i].startswith("skin_") and "leading_edge" in mesh.node_run[i]:
+            by_a.setdefault(round(float(mesh.node_a[i]), 9), []).append(i)
+    spans = [float(np.ptp(mesh.node_n[c])) for c in by_a.values() if len(c) >= 2]
+    lengths = [float(np.linalg.norm(mesh.nodes[c[int(np.argmax(mesh.node_n[c]))]] - mesh.nodes[c[int(np.argmin(mesh.node_n[c]))]]))
+               for c in by_a.values() if len(c) >= 2]
+    # (a column at a run end is mitred, so longer than the gauge; none is shorter)
+    assert spans and np.median(lengths) == pytest.approx(0.004, rel=1e-9)
+    assert min(lengths) >= 0.004 * (1.0 - 1e-9)
+    assert np.allclose(spans, 0.004, rtol=1e-9)

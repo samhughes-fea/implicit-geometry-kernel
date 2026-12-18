@@ -11,8 +11,9 @@ sweeps into a ``Hex8``/``Hex20``, a ``T3``/``T6`` into a ``Wedge6``/``Wedge15``.
 
 Nodes are named by their place in the section's topology (column and depth index on
 the loop, line and column on a web), so the same wall node at two stations is joined
-whatever its coordinates. A fill region (a sandwich core) keeps the first station's
-triangles; at the other stations its interior nodes follow the wall by the discrete
+whatever its coordinates. A fill region (a sandwich core) keeps the triangles of
+the middle station (of those with every web: the other stations are then least far from
+it); at the other stations its interior nodes follow the wall by the discrete
 harmonic extension. Every station is meshed in one topology. A web that starts or
 stops inside the span keeps its foot columns where it is absent, and in a bay without
 it its elements are the core's. Any other topology change along the span (a cap or
@@ -72,7 +73,8 @@ class LayeredSolidMesh:
         Per element, the element of :attr:`section` it sweeps: stack position, sub-layer
         and row are that element's.
     section:
-        The section mesh at ``z[0]``, the topology every station shares.
+        The section mesh whose topology every station shares: the middle one of the
+        stations that have every web (``section.z`` says which).
     node_station:
         Per node, the station index it lies on, or ``-1`` for a spanwise mid-side node.
     node_section:
@@ -88,6 +90,13 @@ class LayeredSolidMesh:
         ``(E, 3)`` the frame E of each wall element at its bay's middle, from the blade
         field (decision 0050 rule 6); NaN in a fill region and on the trailing-edge
         bond, which is on no run of the field.
+    stations:
+        The section mesh of each station, with its own node records (run, ``t``, stack
+        entry and fraction), in its own numbering.
+    station_node:
+        ``(len(z), section nodes)`` per station, the node of that station's mesh in
+        :attr:`stations` that each node of :attr:`section` is, or ``-1`` (a fill node, or
+        a node of a web that is absent at the station).
     build:
         The build's provenance record (see :meth:`provenance_record`).
     """
@@ -107,12 +116,14 @@ class LayeredSolidMesh:
     layer: tuple[str, ...] = ()
     e1: np.ndarray = field(default_factory=lambda: np.zeros((0, 3)))
     e3: np.ndarray = field(default_factory=lambda: np.zeros((0, 3)))
+    stations: tuple[SectionSolidMesh, ...] = ()
+    station_node: np.ndarray = field(default_factory=lambda: np.zeros((0, 0), int))
     build: Any = None
 
     FIELD_FRAMES: ClassVar[dict] = {
         "z": ("blade", "scalar"), "nodes": ("blade", "point"), "elements": (None, "scalar"),
         "bay": (None, "scalar"), "section_element": (None, "scalar"), "node_station": (None, "scalar"),
-        "node_section": (None, "scalar"), "node_shell": (None, "scalar"),
+        "node_section": (None, "scalar"), "node_shell": (None, "scalar"), "station_node": (None, "scalar"),
         "e1": ("xyz", "vector"), "e3": ("xyz", "vector"),
     }
     FIELD_ATLAS: ClassVar[dict] = {"E": "basis"}
@@ -207,6 +218,165 @@ class LayeredSolidMesh:
             t = np.clip(np.einsum("ij,ij->i", P[q] - a, ab) / np.maximum(np.einsum("ij,ij->i", ab, ab), _TINY), 0.0, 1.0)
             out[q] = float(np.min(np.linalg.norm(a + t[:, None] * ab - P[q], axis=1)))
         return out
+
+    def _levels(self) -> tuple[np.ndarray, np.ndarray]:
+        """Per node: its bay's lower station, and whether it is a spanwise mid-side node."""
+        mid = self.node_station < 0
+        lower = np.where(mid, np.searchsorted(self.z, self.nodes[:, 2]) - 1, self.node_station)
+        return lower.astype(int), mid
+
+    def _on_section(self, k: int, values: np.ndarray) -> np.ndarray:
+        """``values`` on station ``k``'s own nodes, in :attr:`section`'s numbering; NaN where it has none."""
+        idx = self.station_node[k]
+        out = np.full((self.section.n_nodes, values.shape[1]), np.nan)
+        out[idx >= 0] = values[idx[idx >= 0]]
+        return out
+
+    def _per_level(self, at_station: Any, at_middle: Any) -> np.ndarray:
+        """``(N, 2)`` a section quantity on every node: stations by ``at_station(k)``, mid-side nodes by ``at_middle(k)``."""
+        if len(self.stations) != len(self.z):
+            raise ValueError("this mesh carries no station records")
+        lower, mid = self._levels()
+        out = np.full((self.n_nodes, 2), np.nan)
+        for k in range(len(self.z)):
+            sel = np.flatnonzero((lower == k) & ~mid)
+            if sel.size:
+                out[sel] = at_station(k)[self.node_section[sel]]
+            sel = np.flatnonzero((lower == k) & mid)
+            if sel.size:
+                out[sel] = at_middle(k)[self.node_section[sel]]
+        return out
+
+    def node_positions(self, blade_field: Any, reference: Any = None) -> np.ndarray:
+        """``(N, 3)`` the nodes carried onto ``blade_field`` by their records (decision 0050 rules 1 and 10).
+
+        Each wall node has its station's record (run, ``t``, stack entry and fraction: see
+        ``SectionSolidMesh.node_positions`` in
+        ``implicit_geometry_kernel.mesh.solid.section``),
+        and moves by the difference of two readings of that record, so what a record
+        cannot place exactly (a node on a cap's slanted end face, a trailing-edge tip)
+        cancels:
+
+        - a station node moves by its record read on ``blade_field`` less the same
+          record read on ``reference``, both at its station. With no ``reference`` it
+          keeps its place: the section meshes are the stations' own;
+        - a spanwise mid-side node moves by its two stations' records read on
+          ``blade_field`` at the bay's middle ``z``, less the middle of each record's
+          chord between the two stations on ``reference`` (their mean). With no
+          ``reference`` this is the field's own bulge between two stations (the twist
+          and the taper inside a bay), where :attr:`nodes` has the chord; the mean of
+          the two records is second order in the bay length.
+
+        A node with no record (a fill node, the trailing-edge bond, a web's node where
+        the web is absent) takes the discrete harmonic extension of the wall's move.
+        ``z`` is kept.
+
+        Parameters
+        ----------
+        blade_field:
+            The blade's :class:`~implicit_geometry_kernel.blade.field.BladeField`.
+        reference:
+            The field the mesh was built on, when ``blade_field`` is another (a changed
+            design of the same topology); default ``blade_field`` itself.
+
+        Returns
+        -------
+        numpy.ndarray
+            ``(N, 3)`` blade coordinates, metres.
+        """
+        base, Z = self.section, self.z
+        ref = blade_field if reference is None else reference
+        placed: dict[tuple[int, int, float], np.ndarray] = {}
+
+        def place(which: int, k: int, zz: float) -> np.ndarray:
+            key = (which, k, float(zz))
+            if key not in placed:
+                fld = blade_field if which == 0 else ref
+                placed[key] = self._on_section(k, self.stations[k].node_positions(fld, float(zz)))
+            return placed[key]
+
+        def at_station(k: int) -> np.ndarray:
+            if reference is None:
+                return np.zeros((base.n_nodes, 2))
+            return _extend(base, place(0, k, Z[k]) - place(1, k, Z[k]))
+
+        def at_middle(k: int) -> np.ndarray:
+            zm = 0.5 * (Z[k] + Z[k + 1])
+            move = [place(0, j, zm) - 0.5 * (place(1, j, Z[k]) + place(1, j, Z[k + 1])) for j in (k, k + 1)]
+            return _extend(base, 0.5 * (move[0] + move[1]))
+
+        out = np.array(self.nodes, float)
+        out[:, :2] += self._per_level(at_station, at_middle)
+        return out
+
+    def node_velocities(self, derivative: Any) -> np.ndarray:
+        """``(N, 3)`` ``dX/dp`` of every node for a blade parameter (decisions 0045 and 0050 rule 10).
+
+        The central difference of :meth:`node_positions` on the derivative's two
+        neighbouring fields, at fixed records: the topology is fixed and no mesh is
+        rebuilt. The ``z`` component is zero (the stations stay).
+
+        Parameters
+        ----------
+        derivative:
+            The :class:`~implicit_geometry_kernel.blade.field.FieldDerivative` of the
+            blade field (``BladeField.derivative(name)``).
+
+        Returns
+        -------
+        numpy.ndarray
+            ``(N, 3)`` metres per unit of the parameter.
+        """
+        plus = self.node_positions(derivative.plus, reference=derivative.base)
+        minus = self.node_positions(derivative.minus, reference=derivative.base)
+        return (plus - minus) / (2.0 * float(derivative.step))
+
+    def span_rates(self, blade_field: Any, step: float | None = None) -> tuple[np.ndarray, np.ndarray]:
+        """``(dX/dz, d2X/dz2)``, each ``(N, 3)``: every node's first and second span rates at its record.
+
+        The section mesh's rates (``SectionSolidMesh.span_rates`` in
+        ``implicit_geometry_kernel.mesh.solid.section``) at
+        each station, at fixed record; a spanwise mid-side node takes the mean of the
+        rates at the bay's middle ``z`` at its two stations' records. Nodes with no
+        record take the harmonic extension. The ``z`` components are 1 and 0.
+
+        Parameters
+        ----------
+        blade_field:
+            The blade's :class:`~implicit_geometry_kernel.blade.field.BladeField`.
+        step:
+            The difference step in ``z``, metres; the section mesh's default if omitted.
+
+        Returns
+        -------
+        tuple of numpy.ndarray
+            The first and second rates, ``(N, 3)`` each.
+        """
+        base, Z = self.section, self.z
+        memo: dict[tuple[int, float], tuple[np.ndarray, np.ndarray]] = {}
+
+        def rates(k: int, zz: float) -> tuple[np.ndarray, np.ndarray]:
+            key = (k, float(zz))
+            if key not in memo:
+                first, second = replace(self.stations[k], z=float(zz)).span_rates(blade_field, step)
+                has = self._on_section(k, self.stations[k].node_positions(blade_field, float(zz)))
+                known = np.isfinite(has).all(axis=1)[:, None]
+                memo[key] = (np.where(known, self._on_section(k, first), np.nan),
+                             np.where(known, self._on_section(k, second), np.nan))
+            return memo[key]
+
+        out = []
+        for order in (0, 1):
+            def at_station(k: int, order: int = order) -> np.ndarray:
+                return _extend(base, rates(k, Z[k])[order])
+
+            def at_middle(k: int, order: int = order) -> np.ndarray:
+                zm = 0.5 * (Z[k] + Z[k + 1])
+                return _extend(base, 0.5 * (rates(k, zm)[order] + rates(k + 1, zm)[order]))
+
+            xy = self._per_level(at_station, at_middle)
+            out.append(np.column_stack([xy, np.full(self.n_nodes, 1.0 - order)]))
+        return out[0], out[1]
 
     def region_volumes(self) -> dict[str, float]:
         """Volume of each region, m^3."""
@@ -419,13 +589,15 @@ def _build(geo: Any, shell: Any, h: float | None, order: int, rows_per_layer: in
     if K < 2:
         raise ValueError("the shell mesh has fewer than two stations")
 
-    def mesher(k: int, extra: Sequence[tuple[float, Any]] = (), split: Sequence[str] = ()) -> Any:
+    def mesher(k: int, extra: Sequence[tuple[float, Any]] = (), split: Sequence[str] = (),
+               plan: Sequence[Sequence[Any]] | None = None, hits: Any = None) -> Any:
         loop, webs = cols[float(Z[k])]
         a = [x for _, x in loop] + [x for x, _ in extra]
         names = [("col", i) for i in range(len(loop))] + [n for _, n in extra]
         m = _Mesher(geo.section_at(float(Z[k])), h, int(rows_per_layer), int(order), None, "all",
                     columns=a, web_columns={w: [d for _, d in v] for w, v in webs.items()},
-                    column_names=names, split_webs=split)
+                    column_names=names, split_webs=split, merge_plan=plan,
+                    hit_plan=hits)
         return m, m.build()
 
     # first pass: the webs at each station, and each web's foot columns where it is
@@ -438,13 +610,27 @@ def _build(geo: Any, shell: Any, h: float | None, order: int, rows_per_layer: in
         raise TopologyChangeError(f"no station has every web {sorted(every)}; the layered solid needs one")
     feet = {w: _foot_offsets(first, cols, Z, w) for w in windowed}
 
+    # columns that are one column at any station are one column at every station: a cap
+    # end face, a web row line's foot and a shell column that lie within the merge
+    # distance of each other at one station and not at the next would change the
+    # section's topology along the span (decision 0018: a line of the mesh persists)
+    plan = _merge_plan([(me.sources_found, me.loop.length, me.merge, me.h, float(Z[k]))
+                        for k, (me, _) in enumerate(first)])
+
+    # likewise a loop node on a web's outer line (a cap's end face against the web's
+    # face) at any station is the web's node at every station
+    hit_plan: dict[str, set] = {}
+    for me, _ in first:
+        for web, found in me.web_hits_found.items():
+            hit_plan.setdefault(web, set()).update(x for x in found if x[1] is not None)
+
     # second pass: every station in the one topology
     meshes = []
     for k in range(K):
         extra = [(cols[float(Z[k])][0][j][1] + d, name)
                  for w in windowed if w not in present[k] for j, d, name in feet[w].get(k, ())]
-        meshes.append(mesher(k, extra, windowed)[1])
-    b = full[0]
+        meshes.append(mesher(k, extra, windowed, plan, hit_plan)[1])
+    b = full[len(full) // 2]
     base = meshes[b]
     NB = base.n_nodes
     ident = base.node_ident
@@ -468,6 +654,7 @@ def _build(geo: Any, shell: Any, h: float | None, order: int, rows_per_layer: in
             of_web[name].update(int(i) for i in el)
 
     pos = np.empty((K, NB, 2))
+    station_node = -np.ones((K, NB), int)
     for k in range(K):
         m = meshes[k]
         where = {x: i for i, x in enumerate(m.node_ident) if x is not None}
@@ -484,6 +671,7 @@ def _build(geo: Any, shell: Any, h: float | None, order: int, rows_per_layer: in
         wall = np.full((NB, 2), np.nan)
         idx = np.array([where[x] for x, kn in zip(ident, known) if kn], int)
         wall[known] = m.nodes[idx] - base.nodes[known]
+        station_node[k, known] = idx
         pos[k] = base.nodes + _extend(base, wall)
 
     # element t per station (a wall element's run parameter moves along the span)
@@ -572,8 +760,74 @@ def _build(geo: Any, shell: Any, h: float | None, order: int, rows_per_layer: in
         sel = np.flatnonzero((bay_arr == k) & wall_el)
         e1[sel], e3[sel] = framed.e1[sec_el_arr[sel]], framed.e3[sec_el_arr[sel]]
 
-    return LayeredSolidMesh(Z, X[used], tuple(elements), tuple(kinds), bay_arr, sec_el_arr, base,
-                            st, sn, node_shell, tuple(region), tuple(rkind), tuple(layer), e1, e3)
+    mesh = LayeredSolidMesh(Z, X[used], tuple(elements), tuple(kinds), bay_arr, sec_el_arr, base,
+                            st, sn, node_shell, tuple(region), tuple(rkind), tuple(layer), e1, e3,
+                            tuple(meshes), station_node)
+    # an element turned inside out is refused, never handed on: a core's triangles are
+    # those of one station, carried to the others with the wall, and can fold where the
+    # core's shape changes much along the chunk
+    jac = mesh.min_jacobian()
+    worst = int(np.argmin(jac))
+    if not jac[worst] > 0.0:
+        k = int(bay_arr[worst])
+        raise ValueError(
+            f"{int(np.sum(~(jac > 0.0)))} elements of the layered solid are inside out; the worst is a "
+            f"{kinds[worst]} of {region[worst]!r} between z = {Z[k]:.6g} and {Z[k + 1]:.6g} with Jacobian "
+            f"{jac[worst]:.3g} (it must be positive). Shorter chunks keep a core's triangles valid.")
+    return mesh
+
+
+def _merge_plan(stations: Sequence[tuple[Sequence[tuple[float, Any]], float, float, float, float]]
+                ) -> list[tuple[Any, ...]]:
+    """The groups of column sources that share a column at any station.
+
+    ``stations`` gives per station its sources ``(a, name)``, its loop length, its merge
+    distance, its element size and its ``z``. Two sources within the merge distance at
+    one station are joined; the groups are the classes of that relation over all the
+    stations (so it is transitive), each in the order its names were first seen.
+
+    A group whose members stand more than an element apart at some station is not one
+    line of the mesh: the names do not mean the same thing at the two stations (a cap or
+    a closure that starts or stops renumbers them), and the builder refuses with the
+    distance and its margin over the element size.
+    """
+    parent: dict[Any, Any] = {}
+
+    def find(x: Any) -> Any:
+        while parent.setdefault(x, x) != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+
+    seen: list[Any] = []
+    for sources, length, tol, _, _ in stations:
+        ordered = sorted(sources, key=lambda s: s[0])
+        for a, name in ordered:
+            if name not in parent:
+                seen.append(name)
+            find(name)
+        for i, (a, name) in enumerate(ordered):
+            b, other = ordered[(i + 1) % len(ordered)]
+            if (b - a) % length <= tol:
+                parent[find(other)] = find(name)
+    groups: dict[Any, list[Any]] = {}
+    for name in seen:
+        groups.setdefault(find(name), []).append(name)
+    plan = [tuple(g) for g in groups.values() if len(g) > 1]
+    for sources, length, _, h, z in stations:
+        where = dict((name, a) for a, name in sources)
+        for group in plan:
+            here = [where[n] for n in group if n in where]
+            if len(here) < 2:
+                continue
+            apart = float(max(abs((x - here[0] + 0.5 * length) % length - 0.5 * length) for x in here))
+            if apart > h:
+                raise TopologyChangeError(
+                    f"the section at z = {z:.6g} does not have the topology of the other stations: the columns "
+                    f"{list(group)[:4]} are one column by the stations' merges and stand {apart:.3g} m apart here, "
+                    f"{apart - h:.3g} m more than the element size {h:.3g} m; a layer, cap or trailing-edge closure "
+                    "that starts or stops is not joined yet")
+    return plan
 
 
 def _foot_offsets(first: list, cols: dict, Z: np.ndarray, web: str) -> dict[int, list[tuple[int, float, Any]]]:

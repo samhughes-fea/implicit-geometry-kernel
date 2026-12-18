@@ -749,6 +749,20 @@ Bottom right: the vertex-normal offset (R8.17) of a NACA 4406; every vertex move
 inward although the vertex mean lies outside the section. Drawn by `examples/blade/19_loft_checks/loft_checks.py`.
 ```
 
+```{figure} ../../examples/blade/32_fibre_paths/figures/fibre_paths.png
+:alt: Geodesic and fixed-angle paths on a cylinder and a cone; the geodesic's angle drift and Clairaut constant on the cone; the steering curvature of the fixed-angle path; its normal curvature and geodesic torsion against Euler's formulas
+:width: 100%
+
+**Figure R8.2.** Fibre paths (R8.24, R8.25) at $-30^\circ$ on the leading-edge skin
+patch of a cylinder and a cone. (a) The geodesic and the fixed-angle path coincide on
+the cylinder and part on the cone. (b) On the cone the geodesic's angle drifts and
+$r\sin\alpha$ stays constant (Clairaut); the fixed-angle path holds its angle. (c) The
+steering $\kappa_g$ that holding the angle takes. (d) $\kappa_n$ and $\tau_g$ of
+(R8.30) against Euler's formulas from the principal curvatures; the rise past
+$s = 0.55$ m is the patch end of Limit 6. Drawn by
+`examples/blade/32_fibre_paths/fibre_paths.py`.
+```
+
 ## 8. References
 
 The placement uses the frames of [R1](R1_frames.md), the span laws of

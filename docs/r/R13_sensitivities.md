@@ -264,6 +264,11 @@ $\mathsf{J}$ from step 5 for each parameter and apply (R13.9).
    region names at $s$, is refused; derivatives across a topology change are not
    defined.
 5. **First order.** (R13.9) ignores curvature in $p$.
+6. **Span laws are re-chosen.** With `span_interp="auto"` the rebuilt blade at
+   $p \pm h$ can take a different span law (PCHIP or linear) from the nominal one,
+   so the derivative depends on the step (bug log BG-117). Use one law for the
+   whole blade (`span_interp="linear"` or `"pchip"`) for derivatives until the
+   choice is carried over.
 
 ## 7. Verification
 
@@ -276,6 +281,19 @@ $\mathsf{J}$ from step 5 for each parameter and apply (R13.9).
 | (R13.6), (R13.7) | the estimate equals the central difference's error to 20 %; the extrapolated value is ten times better | `test_richardson_estimates_the_error_of_the_central_difference` |
 | (R13.7) | a Richardson jet carries an error entry of its own shape | `test_a_richardson_jet_carries_an_error_of_the_same_shape` |
 | (R13.9) | covariance is the Jacobian sandwich | `test_jet_covariance_is_the_jacobian_sandwich`, `test_region_covariance_is_the_jacobian_sandwich` |
+
+```{figure} ../../examples/blade/30_design_derivatives/figures/design_derivatives.png
+:alt: Richardson error estimates against the step for a wall's normal velocity, Ixx and the area of the jet; the node velocity of the shell mesh in the middle twist; the Karhunen-Loeve spectrum and the first mode on the skin
+:width: 100%
+
+**Figure R13.1.** (a) The Richardson estimate (R13.7) against the step: the normal
+velocity of the suction cap in `twist[1]` and the jet's $I_{xx}$ in `chord[1]` fall by
+four per halving (slope 2); the jet area's estimate does not, its derivative being in
+the noise range of Section 3.6. (b) $|\mathrm{d}\mathbf{X}/\mathrm{d}p|$ of every shell
+mesh node in `twist[1]` (R9.22). (c), (d) the Karhunen-Loeve spectrum of a 1 mm field
+with a 0.5 m correlation length on the skin and its first mode (R9.25). Drawn by
+`examples/blade/30_design_derivatives/design_derivatives.py`.
+```
 
 ## 8. References
 

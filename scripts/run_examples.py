@@ -19,11 +19,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 EXAMPLES = ROOT / "examples"
 
-SKIP = {
-    # the hybrid props report no longer exposes a residual quadtree mesh
-    "demos/section/le_te_insert_residual_demo.py",
-    # renders every layout at full resolution; takes several minutes
-    "demos/section/quadtree_union_mesh.py",
+SKIP: dict[str, str] = {
+    # "path relative to examples/": "why it cannot run", for a script that is
+    # broken or too slow. Empty: every example and demo runs.
 }
 # Extra argv for the CI/default run. --full drops these so maintainers can
 # regenerate the complete blade/09 gallery.

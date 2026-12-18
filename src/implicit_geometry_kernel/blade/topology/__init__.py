@@ -77,4 +77,4 @@ __deprecated__ = {
            "blade.trailing_edge_measures(geo, z).structure_shape and .regime")
     for name in ("hold_te_blunt", "te_blunt_eps", "te_blunt_flags_for_cuts", "te_blunt_of_cut", "te_is_blunt")
 }
-__getattr__ = deprecated_exports(__name__, __deprecated__, removed_in="0.9.16")
+__getattr__ = deprecated_exports(__name__, __deprecated__, removed_in="0.9.17")

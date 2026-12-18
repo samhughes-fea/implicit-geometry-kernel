@@ -127,9 +127,9 @@ __all__ = [
 ]
 
 __deprecated__ = {
-    # old public name: (where it lives now, what to use instead); warns until 0.9.16
+    # old public name: (where it lives now, what to use instead); warns until 0.9.17
     "compile_expr": ("implicit_geometry_kernel.sdf.nodes.csg:compile_expr", "Expr with union_expr"),
     "flapwise_aligned_web_angle": ("implicit_geometry_kernel.sdf.kernels.transforms:flapwise_aligned_web_angle", "nothing public (an internal helper)"),
     "intersect_expr": ("implicit_geometry_kernel.sdf.nodes.csg:intersect_expr", "Expr with union_expr"),
 }
-__getattr__ = deprecated_exports(__name__, __deprecated__, removed_in="0.9.16")
+__getattr__ = deprecated_exports(__name__, __deprecated__, removed_in="0.9.17")

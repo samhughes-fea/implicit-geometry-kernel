@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+## [0.9.16] - 2026-12-18
+
+- **Changed:** the removals announced for 0.9.16 move to 0.9.17 (maintainer decision of 18 Dec, #428): the AF3 old names, the AF4 internal-tier helpers, the `SECTION_GEOMETRY_*` environment variables and `extract.classify_trailing_edge` still warn in 0.9.16, and their messages and U5 now say 0.9.17. No name is removed in this release.
 - Fibre rules on layer extents (decision 0051, issue #289, plan W7): `LayerExtent` takes an optional `fibre=`, one of the new `structure.AlongDirection(direction, offset)` (the fibre at a fixed angle from a global direction projected on the surface) and `structure.GeodesicFrom(angle, z0=, n_tows=)` (tows from a start station that follow geodesics of the host's patch, both ways along the span). `apply_layer_extents` evaluates them and the mesh gets `ShellMesh.layer_angles`: per element, one angle per layer in radians about the element normal from E's `e1`, in `(-pi/2, pi/2]`, NaN for a layer with no rule (`QuadraticShellMesh.layer_angles` and `MeshSegment.layer_angles` pass it on; `LayerAssignment.layer_angles` too). A geodesic ply on a cone reports Clairaut's angle to 1e-3 degrees; an element a tow does not reach raises. With no rule nothing changes: `layer_angles` is empty. Provisional (U5); golden numbers unchanged (#421).
 - Examples catalogue (#422): `examples/README.md` now lists blade 15, 16 and 21 to 27 and integration 03, and new `tests/test_examples_catalogue.py` fails when a numbered example is missing from it or from its package README, or commits a figure its README does not show. `blade/06_blade_queries` draws the ply-drop thickness field and `blade/07_mid_surfaces` the shell mesh's mid-surfaces; `blade/04`, `structure/01` and `structure/02` embed the figures they already committed; the blade README names public functions only. Export provenance sidecars (`*.provenance.json`) under `examples/**/figures/` are git-ignored like the exports (#427).
 

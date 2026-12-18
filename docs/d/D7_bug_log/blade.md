@@ -131,7 +131,7 @@ entries are from a retired repo-root log.
 | [BG-117](#bg-117) | `with_parameter` re-chooses each span law, so a derivative step can flip twist from PCHIP to linear | **Open** |
 | [BG-118](#bg-118) | The blade field and its jets leave out stringers that topology events report | **Open** |
 | [BG-119](#bg-119) | Shell-graph core runs are in the host frame, not the section's | **Open** |
-| [BG-120](#bg-120) | A jet loaded from an archive fails with `AttributeError` in `integrals()` and `rates()` | **Open** |
+| [BG-120](#bg-120) | A jet loaded from an archive fails with `AttributeError` in `integrals()` and `rates()` | **Fixed** |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
 cylinder cluster, pressure-skin holes, ParaView RGB, IEA 15 wrap, IEA 3.4
@@ -2894,11 +2894,17 @@ clear `ValueError`. U8 says a loaded jet "answers from its arrays".
 **Root cause.** `integrals()` reads wall gauges from `self.cut.walls` and `rates()`
 reads the field, both left out of the archive (`_JET_SKIP`), and neither checks.
 
-**Fix.** None yet. Save the wall gauges with the jet so `integrals()` answers from the
-archive, and make `rates()` raise an `ArchiveError` that names `Archive.reprobe`; or
-state in U8 which methods a saved jet keeps.
+**Fix.** A jet keeps its wall gauges by label (`SectionJet._gauges`, filled by
+`probe`), and the archive saves them with it, so `integrals()` answers from the
+archive and equals the original's. `rates()` and `regions()` read the field and the
+builder cut; on a jet without them they raise `ValueError` naming
+`Archive.reprobe(i)`. U8's table says which methods a saved jet keeps.
 
-**Status.** Open.
+**Verification.** `tests/test_archive.py::test_a_loaded_jet_answers_integrals_and_refuses_rates_by_name`
+on a `z` and a normal-plane jet; example blade/33 (check 5) asserts the integrals and
+the refusal.
+
+**Status.** Fixed (2026-12-18).
 
 ## BG-122
 

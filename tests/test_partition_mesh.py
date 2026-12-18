@@ -49,9 +49,10 @@ def _area(mesh, surface):
 
 def test_quads_on_skin_and_webs_triangles_on_the_tip(meshes):
     _geo, mesh, _fine, _band = meshes
-    assert set(mesh.surface) == {"skin", "web", "tip_closure"}
+    # the medial trailing edge's bond is a quad strip (decision 0030, R9.18)
+    assert set(mesh.surface) == {"skin", "web", "tip_closure", "trailing_edge_bond"}
     for e, s, c in zip(mesh.elements, mesh.surface, mesh.constructor):
-        if s in ("skin", "web"):
+        if s in ("skin", "web", "trailing_edge_bond"):
             assert len(e) == 4 and c == "partition"
         else:
             assert len(e) == 3 and c in ("inherited", "interior")
@@ -73,12 +74,14 @@ def test_edges_are_conforming_with_junctions_at_web_feet(meshes):
     use = mesh.edge_use()
     assert set(use.values()) <= {1, 2, 3}
     z0 = min(mesh.stations)
+    bond = {k for e, s in zip(mesh.elements, mesh.surface) if s == "trailing_edge_bond" for k in e}
     for (a, b), n in use.items():
         za, zb = mesh.nodes[a, 2], mesh.nodes[b, 2]
-        if n == 1:  # the tip is closed: open edges only at the root
+        if n == 1 and not {a, b} <= bond:  # the tip is closed: open edges only at the root and on the bond
             assert za == zb == z0
     spanwise_three = [(a, b) for (a, b), n in use.items() if n == 3 and mesh.nodes[a, 2] != mesh.nodes[b, 2]]
-    assert len(spanwise_three) == 4 * (len(mesh.stations) - 1)  # one line per web foot, every bay
+    # one line per web foot and one at the trailing-edge bond's root, every bay
+    assert len(spanwise_three) == 5 * (len(mesh.stations) - 1)
 
 
 def test_skin_sheet_is_consistently_oriented(meshes):

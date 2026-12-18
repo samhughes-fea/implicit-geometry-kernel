@@ -114,9 +114,9 @@ def _medial_blade(twist=10.0, **kw):
                          shear_web_thickness=0.005, web_positions=(0.2, 0.5), pitch_axis=0.3, **kw)
 
 
-def test_pinch_is_the_default_and_leaves_the_graph_alone():
-    pinch, medial = _medial_blade(), _medial_blade(trailing_edge="medial")
-    assert pinch.trailing_edge == "pinch"
+def test_medial_is_the_default_and_pinch_leaves_the_graph_alone():
+    pinch, medial = _medial_blade(trailing_edge="pinch"), _medial_blade()
+    assert medial.trailing_edge == "medial"
     g = pinch.section_at(9.5).shell_graph()
     assert not hasattr(pinch.section_at(9.5), "_te_measures")
     assert all(not r.available_depth_m for r in g.loop) and not g.branches
@@ -272,3 +272,38 @@ def test_cut_is_normal_to_the_camber_line_and_two_plies_long():
     assert np.allclose(m.bond_points[-1], p)
     d = p - np.array([xl, yl])
     assert cut[0] * d[1] - cut[1] * d[0] == pytest.approx(0.0, abs=1e-9)
+
+
+def test_a_medial_section_at_a_high_twist_finds_its_trailing_edge_runs_bg111():
+    # At 60 degrees of twist the loop builder lists a sliver cap run first, so the
+    # trailing-edge runs are not the loop's first and last (it raised a ValueError).
+    af = Airfoil.naca4("2418")
+    geo = BladeGeometry([Station(0.0, 2.0, af, pitch_axis=0.3, twist=60.0), Station(10.0, 1.0, af, pitch_axis=0.3, twist=60.0)],
+                        "2D-F-LC-0R", 0.004, spar_cap_thickness=0.008, shear_web_thickness=0.004,
+                        web_positions=(0.18, 0.48), pitch_axis=0.3)
+    g = geo.section_at(4.0).shell_graph()
+    assert [b.name for b in g.branches] == ["trailing_edge_bond"]
+    assert g.loop[0].name.startswith("skin_suction_surface:trailing_edge")
+    assert g.loop[-1].name.startswith("skin_pressure_surface:trailing_edge")
+
+
+def test_the_bond_carries_both_stacks_with_their_thicknesses_bg112():
+    geo = _medial_blade()
+    g = geo.section_at(9.5).shell_graph()
+    bond = next(b for b in g.branches if b.kind == "trailing_edge_bond")
+    assert len(bond.layers) == len(bond.layer_thicknesses_m) == 2
+    assert sum(bond.layer_thicknesses_m) == pytest.approx(bond.thickness, rel=1e-12)
+    # both skins 4 mm: an even split
+    assert bond.layer_thicknesses_m[0] == pytest.approx(bond.layer_thicknesses_m[1], rel=1e-12)
+
+
+def test_a_medial_blade_builds_its_field_just_before_an_aft_web_ends_bg111():
+    # 5D-F-LE-0R: shear_web_4 ends at z = 1.9457 m; 8 mm before it the trailing-edge
+    # runs were not the loop's ends, so the shell graph and the blade field failed (#415)
+    from implicit_geometry_kernel.blade import BladeField
+
+    af = Airfoil.naca4("0018")
+    geo = BladeGeometry([Station(0.0, 1.0, af, twist=5.0, pitch_axis=0.3), Station(4.0, 0.7, af, twist=0.0, pitch_axis=0.3)],
+                        "5D-F-LE-0R", 0.004, spar_cap_thickness=0.008, shear_web_thickness=0.004, pitch_axis=0.3)
+    assert [b.name for b in geo.section_at(1.9375).shell_graph().branches] == ["trailing_edge_bond"]
+    BladeField(geo)

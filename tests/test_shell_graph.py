@@ -326,13 +326,14 @@ def test_partial_span_stringer_branch_and_topology():
                         stringers=(stringer,), pitch_axis=0.3)
     assert geo.forced_stations() == (2.0, 6.0)
     inside = geo.section_at(4.0).shell_graph()
-    assert len(inside.branches) == 1
-    run = inside.branches[0]
+    # the stringer, beside the medial trailing edge's bond (decision 0030)
+    assert [b.name for b in inside.branches if b.kind != "trailing_edge_bond"] == ["str_le"]
+    run = next(b for b in inside.branches if b.name == "str_le")
     assert run.surface == "stringer" and run.name == "str_le"
     assert run.points.shape == (2, 3)
     assert float(np.linalg.norm(run.points[1, :2] - run.points[0, :2])) == pytest.approx(0.04, rel=1e-5)
-    assert geo.section_at(0.5).shell_graph().branches == ()
-    assert geo.section_at(8.0).shell_graph().branches == ()
+    for z in (0.5, 8.0):
+        assert all(b.kind == "trailing_edge_bond" for b in geo.section_at(z).shell_graph().branches)
     assert all(r.surface != "stringer" for r in inside.runs())
     diff = topology_diff(inside, geo.section_at(8.0).shell_graph())
     assert any(e.kind == "lost_stringer" and e.name == "str_le" for e in diff.events)

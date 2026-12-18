@@ -5,7 +5,7 @@
 
 The blade's conforming shell mesh, with its checks, fills and writers.
 
-47 modules, 14,915 lines, 230 public names. ↑ [Module map](../D11_module_map.md)
+47 modules, 14,966 lines, 230 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.mesh`
 
@@ -116,7 +116,7 @@ Mesh health registry: classify and flag for engineer judgement. Package, 23 line
 
 ## `implicit_geometry_kernel.mesh.health.registry`
 
-Mesh health registry: classify and flag issues for engineer judgement. Module, 796 lines, [source](../../../src/implicit_geometry_kernel/mesh/health/registry.py).
+Mesh health registry: classify and flag issues for engineer judgement. Module, 806 lines, [source](../../../src/implicit_geometry_kernel/mesh/health/registry.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -180,7 +180,7 @@ Shape-function derivatives of the curved 8-node quad and 6-node triangle. Module
 
 ## `implicit_geometry_kernel.mesh.section_probe`
 
-A probe of the shell mesh: the mesh's own section in a plane (decision 0041, plan CR11). Module, 175 lines, [source](../../../src/implicit_geometry_kernel/mesh/section_probe.py).
+A probe of the shell mesh: the mesh's own section in a plane (decision 0041, plan CR11). Module, 208 lines, [source](../../../src/implicit_geometry_kernel/mesh/section_probe.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -485,7 +485,7 @@ Mesh tables: edges, corners, seams, failure adapters, CSV dump. Package, 17 line
 
 ## `implicit_geometry_kernel.mesh.tables.checks`
 
-Mesh failure queries: open loops, valence, near misses, T-junctions and the face checks. Module, 358 lines, [source](../../../src/implicit_geometry_kernel/mesh/tables/checks.py).
+Mesh failure queries: open loops, valence, near misses, T-junctions and the face checks. Module, 366 lines, [source](../../../src/implicit_geometry_kernel/mesh/tables/checks.py).
 
 | Name | Kind | Summary |
 |---|---|---|

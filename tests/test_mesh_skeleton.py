@@ -107,7 +107,7 @@ def test_a_stringer_has_a_junction_and_a_free_edge():
 
 def test_the_gate_catches_a_broken_skeleton_line(banded):
     _geo, mesh = banded
-    line = next(line for line in mesh.skeleton if line.kind == "junction")
+    line = next(line for line in mesh.skeleton if line.kind == "junction" and line.member != "trailing_edge_bond")
     i = mesh.skeleton.index(line)
     # Point the junction at another skin node at the same station: still on the
     # skin, but not on its web and not joined to its neighbours along the span.

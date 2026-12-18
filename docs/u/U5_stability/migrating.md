@@ -163,15 +163,28 @@ TE3, [R9](../../r/R9_shell_mesh.md) Section 3.18): the closure as skin elements 
 row of triangles where it ends, the bond as elements of the new surface
 `trailing_edge_bond`, each with its own thickness.
 
-`BladeGeometry(...)` without `trailing_edge=` warns with a `DeprecationWarning` and
-uses `"pinch"`, today's shell graph. In 0.9.15 the default becomes `"medial"`, and
-golden numbers move with that flip. The pinch folds curved (8-node) trailing-edge
-skin elements on blunt and flatback sections, which `quadratic_shell_mesh` reports
-with a `FoldedElementsWarning`; the medial trailing edge does not.
+From 0.9.15 `"medial"` is the default: `BladeGeometry(...)` without
+`trailing_edge=` (or with `None`) is medial and no longer warns. In 0.9.14 it warned
+with a `DeprecationWarning` and used `"pinch"`. The pinch folds curved (8-node)
+trailing-edge skin elements on blunt and flatback sections, which
+`quadratic_shell_mesh` reports with a `FoldedElementsWarning`; the medial trailing
+edge does not. The golden numbers did not move: they are section properties and
+lofted surfaces, which the trailing edge's shell topology does not change.
 
-| Call | To keep today's mesh | The 0.9.15 default now |
+What a caller sees change with the default:
+
+- a shell mesh has the surface `trailing_edge_bond` where a section's mid ring
+  pinches (quads, each with its own thickness and the two skins' layers), and the
+  partition `trailing_edge_closure` on an aft-facing face;
+- the bond's aft edge is a free edge of the mesh, like a stringer's;
+- the skeleton has a `junction` line at the bond's root (member
+  `trailing_edge_bond`), with no foot angle: `blade.joint_angles` and the foot
+  bands leave it out;
+- `shell_graph().branches` holds the bond beside any stringers.
+
+| Call | To keep the 0.9.14 mesh | The default |
 |---|---|---|
-| `BladeGeometry(...)`, `BladeGeometry.from_windio(...)`, `BladeGeometry.from_concept(...)` | add `trailing_edge="pinch"` | add `trailing_edge="medial"` |
+| `BladeGeometry(...)`, `BladeGeometry.from_windio(...)`, `BladeGeometry.from_concept(...)` | add `trailing_edge="pinch"` | nothing to add |
 
 ### windIO output: 2.0 is the default from 0.9.15
 

@@ -16,8 +16,16 @@ from implicit_geometry_kernel.mesh.tables.records import (
 )
 
 
-def _chain_open(edges: np.ndarray, nodes: np.ndarray, z_root: float) -> tuple[OpenLoop, ...]:
+def _chain_open(edges: np.ndarray, nodes: np.ndarray, z_root: float, surfaces=None) -> tuple[OpenLoop, ...]:
+    """Chain the open edges into loops; a branch strip's free edges (``surfaces``) are left out."""
     open_edges = edges[edges["use"] == 1] if len(edges) else edges
+    if surfaces is not None and len(open_edges):
+        from implicit_geometry_kernel.mesh.health.registry import _FREE_EDGE_SURFACES
+
+        kinds = np.asarray(list(surfaces), dtype=object)
+        e0 = np.asarray(open_edges["e0"], np.int64)
+        free = np.array([0 <= e < len(kinds) and kinds[e] in _FREE_EDGE_SURFACES for e in e0], bool)
+        open_edges = open_edges[~free]
     unused = {(int(edge["a"]), int(edge["b"])) for edge in open_edges}
     by_node: dict[int, list[tuple[int, int]]] = {}
     for a, b in unused:

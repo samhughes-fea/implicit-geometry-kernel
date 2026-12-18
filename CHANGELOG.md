@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Examples: every example and demo now runs in CI (the `SKIP` list of `scripts/run_examples.py` is empty). `demos/section/le_te_insert_residual_demo.py` is removed: leading- and trailing-edge inserts are constructive by default, so the residual quadtree it drew no longer exists. `demos/section/quadtree_union_mesh.py` renders two layouts by default (`--all` for all 120 keys) and its two figures are committed.
+
 ## [0.9.15] - 2026-12-18
 
 - **Changed:** `trailing_edge="medial"` is the default (decision 0030, point 7; plan TE5): `BladeGeometry(...)` without `trailing_edge=` builds the medial trailing edge and no longer warns; `trailing_edge="pinch"` keeps the 0.9.14 mesh. Shell meshes gain the surface `trailing_edge_bond` where the mid ring pinches and the partition `trailing_edge_closure` on aft-facing faces, and the skeleton a `junction` line at the bond's root. Golden numbers unchanged (section properties and lofted surfaces do not depend on the shell topology). MIGRATING says what a caller sees change.

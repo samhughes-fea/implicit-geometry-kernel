@@ -33,7 +33,7 @@ is the numeric parity check (polygon ≠ exact SDF zero set).
 | Claim | Figure | Demo |
 |-------|--------|------|
 | Polygon boundary vs SDF contour gap is measurable | `../../../examples/demos/figures/dual_rep_consistency/dual_rep_boundary_overlay.png` | `dual_rep_consistency_demo.py` |
-| LE/TE inserts on constructive path (opt residual for debug) | `../../../examples/demos/figures/le_trailing_edge_insert_residual/inserts_le_te_zooms.png` | `le_te_insert_residual_demo.py` |
+| LE/TE inserts on constructive path (opt residual for debug) | none: inserts are constructive by default, so the residual-path demo was retired in 0.9.16 | (removed) |
 
 Metrics JSON (regenerate with the demo):
 `../../../examples/demos/figures/dual_rep_consistency/dual_rep_consistency.json`.

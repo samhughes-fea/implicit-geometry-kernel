@@ -21,21 +21,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 import numpy as np  # noqa: E402
 from _shared.plotting import NAVY, RED, REFERENCE, SERIES, TEAL, note, plt, save  # noqa: E402
 from implicit_geometry_kernel import Airfoil, resolve_system_type  # noqa: E402
-from implicit_geometry_kernel.blade.concepts.web_anchoring import (  # noqa: E402
-    blade_x_le_te,
-    chord_fraction_from_pitch,
-    le_web_offsets_m,
-    pa_web_x_from_pitch,
-)
-from implicit_geometry_kernel.catalogue.system_layout import (  # noqa: E402
-    SYSTEM_TYPE_KEYS,
-    SYSTEM_TYPE_LAYOUT_KEYS,
-    layout_without_spar_caps,
-    step_down_cascade,
-)
+from implicit_geometry_kernel.blade import chord_fraction_from_pitch
+from implicit_geometry_kernel.blade.concepts.web_anchoring import blade_x_le_te, le_web_offsets_m, pa_web_x_from_pitch  # internal: R5 check of web anchoring and layout assembly
+from implicit_geometry_kernel.catalogue import SYSTEM_TYPE_KEYS, SYSTEM_TYPE_LAYOUT_KEYS, layout_without_spar_caps, step_down_cascade
 from implicit_geometry_kernel.sdf import eval_expr  # noqa: E402
-from implicit_geometry_kernel.section.assembly.from_layout import multicell_from_layout  # noqa: E402
-from implicit_geometry_kernel.section.layout.section_axes import max_thickness_chord_x  # noqa: E402
+from implicit_geometry_kernel.section.assembly.from_layout import multicell_from_layout  # internal: R5 check of web anchoring and layout assembly
+from implicit_geometry_kernel.section.layout.section_axes import max_thickness_chord_x  # internal: R5 check of web anchoring and layout assembly
 
 CHORD, SKIN, CAP, WEB = 2.0, 0.008, 0.03, 0.015
 TWIST = np.radians(15.0)

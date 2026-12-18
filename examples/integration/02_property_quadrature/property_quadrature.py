@@ -21,22 +21,20 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 import numpy as np  # noqa: E402
 from _shared.plotting import REFERENCE, SERIES, note, plt, save  # noqa: E402
-from implicit_geometry_kernel.geos.geom import MultiPolygon, Polygon  # noqa: E402
+from implicit_geometry_kernel.geos.geom import MultiPolygon, Polygon  # internal: R7 check of the leaf moments
 from implicit_geometry_kernel.integration import (  # noqa: E402
     QuadtreeSpec,
     build_shared_quadtree,
     section_properties_from_quadtree,
 )
-from implicit_geometry_kernel.integration.quadtree.moments import (  # noqa: E402
+from implicit_geometry_kernel.integration.quadtree.moments import (  # internal: R7 check of the leaf moments
     _inside_polygon_from_cell,
     _polygon_moments,
     _rectangle_moments,
 )
-from implicit_geometry_kernel.integration.quadtree.tree import QuadCell, leaf_bounds  # noqa: E402
-from implicit_geometry_kernel.integration.shoelace import (  # noqa: E402
-    section_properties_S,
-    section_properties_Sprime,
-)
+from implicit_geometry_kernel.integration import QuadCell  # noqa: E402
+from implicit_geometry_kernel.integration.quadtree.tree import leaf_bounds  # internal: R7 check of the leaf moments
+from implicit_geometry_kernel.integration import section_properties_S, section_properties_Sprime
 
 R = 0.3
 
@@ -220,7 +218,7 @@ def check_quadtree():
 
 def check_hybrid():
     from implicit_geometry_kernel import Airfoil, resolve_system_type
-    from implicit_geometry_kernel.section.spec import SectionGeometry, SectionOptions, SectionSpec
+    from implicit_geometry_kernel.section import SectionGeometry, SectionOptions, SectionSpec
 
     af = Airfoil.naca4("2418").to_sdf(chord=2.0, spacing="uniform")
     spec = SectionSpec.from_kwargs(

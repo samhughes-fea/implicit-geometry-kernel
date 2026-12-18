@@ -26,8 +26,8 @@ _ensure_mod.ensure_repo_path()
 import numpy as np
 
 from implicit_geometry_kernel import Airfoil, BladeGeometry, Station
-from implicit_geometry_kernel.blade.stations import PlyDrop
-from implicit_geometry_kernel.structure.laws import ThicknessLaw
+from implicit_geometry_kernel.blade import PlyDrop
+from implicit_geometry_kernel.structure import ThicknessLaw
 
 
 def main() -> None:

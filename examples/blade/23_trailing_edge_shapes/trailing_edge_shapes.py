@@ -21,7 +21,7 @@ import numpy as np  # noqa: E402
 from _shared.plotting import NAVY, RED, REFERENCE, TEAL, note, plt, save  # noqa: E402
 from implicit_geometry_kernel import Airfoil, BladeGeometry, Station  # noqa: E402
 from implicit_geometry_kernel.blade import trailing_edge_measures  # noqa: E402
-from implicit_geometry_kernel.geos import Polygon, dumps, lib, loads  # noqa: E402
+from implicit_geometry_kernel.geos import Polygon, dumps, lib, loads  # internal: R6.24 check: the exact solid by GEOS overlay
 
 CHORD, PITCH, Z = 2.0, 0.35, 0.5
 GAUGES = (0.004, 0.01, 0.02)

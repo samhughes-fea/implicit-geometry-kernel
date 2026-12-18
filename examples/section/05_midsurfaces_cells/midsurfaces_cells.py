@@ -23,10 +23,10 @@ import numpy as np  # noqa: E402
 from _shared.plotting import NAVY, RED, REFERENCE, SERIES, TEAL, note, plt, save  # noqa: E402
 from implicit_geometry_kernel import Airfoil, BladeGeometry, Station, resolve_system_type  # noqa: E402
 from implicit_geometry_kernel.frames import chord_to_blade  # noqa: E402
-from implicit_geometry_kernel.section.boundary import airfoil_offset_ring  # noqa: E402
-from implicit_geometry_kernel.section.cells.geom import shoelace_area  # noqa: E402
-from implicit_geometry_kernel.section.layout.anchoring import airfoil_inward_depth_for_midsurface  # noqa: E402
-from implicit_geometry_kernel.section.spec import SectionGeometry, SectionOptions, SectionSpec  # noqa: E402
+from implicit_geometry_kernel.section.boundary import airfoil_offset_ring  # internal: R6 check of the mid ring, its depth and cell areas
+from implicit_geometry_kernel.section.cells.geom import shoelace_area  # internal: R6 check of the mid ring, its depth and cell areas
+from implicit_geometry_kernel.section.layout.anchoring import airfoil_inward_depth_for_midsurface  # internal: R6 check of the mid ring, its depth and cell areas
+from implicit_geometry_kernel.section import SectionGeometry, SectionOptions, SectionSpec  # noqa: E402
 
 CHORD, SKIN, CAP, WEB = 2.0, 0.008, 0.03, 0.015
 PIVOT = 0.35

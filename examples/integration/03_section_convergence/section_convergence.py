@@ -21,12 +21,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 import numpy as np  # noqa: E402
 from _shared.plotting import REFERENCE, SERIES, note, plt, save  # noqa: E402
 from implicit_geometry_kernel import Airfoil, resolve_system_type  # noqa: E402
-from implicit_geometry_kernel.section.spec import (  # noqa: E402
-    SectionGeometry,
-    SectionOptions,
-    SectionSpec,
-    quadtree_spec_for_airfoil,
-)
+from implicit_geometry_kernel.section import SectionGeometry, SectionOptions, SectionSpec
+from implicit_geometry_kernel.section.spec import quadtree_spec_for_airfoil  # internal: V2: the quadtree spec a section uses by default
 
 CHORD = 2.0
 SKIN, CAP, WEB = 0.008, 0.03, 0.015

@@ -290,7 +290,10 @@ def _dump_faces(walls: list, faces: list[np.ndarray], kinds: list[str], geo=None
         else:
             loft_f.append(face)
             loft_k.append(kind)
-    if geo is not None:
+    # Authored rib n-gons need the walls' region templates; walls that carry only a
+    # span position (faces from the shell mesh, which has its own rib cells) pass
+    # the mesh's rib and tip cells through.
+    if geo is not None and any(w[1] is not None for w in walls):
         rib_f, rib_k = _rib_ngons(walls, geo)
         return loft_f + rib_f, loft_k + rib_k
     return loft_f + rib_pass_f, loft_k + rib_pass_k

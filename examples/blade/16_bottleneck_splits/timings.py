@@ -81,10 +81,10 @@ def _quadtree() -> None:
     os.environ["IGK_PROFILE"] = "1"
     from implicit_geometry_kernel.catalogue import resolve_system_type
     from implicit_geometry_kernel.profiling import reset_stats
-    from implicit_geometry_kernel.sdf.shapes.airfoil import AirfoilSDF
-    from implicit_geometry_kernel.section.assembly import build_section_view
-    from implicit_geometry_kernel.section.properties.backend import quadtree_spec_for_airfoil
-    from implicit_geometry_kernel.section.properties.compute import compute_section_properties
+    from implicit_geometry_kernel.sdf import AirfoilSDF
+    from implicit_geometry_kernel.section.assembly import build_section_view  # internal: timings of the internal section stages
+    from implicit_geometry_kernel.section.properties.backend import quadtree_spec_for_airfoil  # internal: timings of the internal section stages
+    from implicit_geometry_kernel.section.properties.compute import compute_section_properties  # internal: timings of the internal section stages
 
     airfoil = AirfoilSDF.from_naca("2412", n_points=120, chord=1.0)
     section = build_section_view(airfoil, resolve_system_type("2D-CN-LC-0R"), twist_angle_rad=0.0)

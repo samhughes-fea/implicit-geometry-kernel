@@ -27,10 +27,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 import numpy as np  # noqa: E402
 from _shared.plotting import REFERENCE, SERIES, note, plt, save  # noqa: E402
 from implicit_geometry_kernel import Airfoil, BladeGeometry, Station, TransverseMember  # noqa: E402
-from implicit_geometry_kernel.blade.topology.sizing import EPS_OVER_C  # noqa: E402
-from implicit_geometry_kernel.mesh.health import run_mesh_health  # noqa: E402
-from implicit_geometry_kernel.mesh.shell import shell_mesh  # noqa: E402
-from implicit_geometry_kernel.mesh.shell.invariants import check_shell_mesh  # noqa: E402
+from implicit_geometry_kernel.blade.topology.sizing import EPS_OVER_C  # internal: V3 check: the strict-gate invariants and the sizing constant
+from implicit_geometry_kernel.mesh import run_mesh_health  # noqa: E402
+from implicit_geometry_kernel.mesh import shell_mesh  # noqa: E402
+from implicit_geometry_kernel.mesh.shell.invariants import check_shell_mesh  # internal: V3 check: the strict-gate invariants and the sizing constant
 
 HS = np.array([0.12, 0.08, 0.05, 0.03])
 CHECK_Z = (0.0, 3.0, 6.0)  # root, rib and tip: stations of every mesh

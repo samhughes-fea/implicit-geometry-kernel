@@ -2,7 +2,7 @@
 
 ## [Unreleased]
 
-- Examples: every example and demo now runs in CI (the `SKIP` list of `scripts/run_examples.py` is empty). `demos/section/le_te_insert_residual_demo.py` is removed: leading- and trailing-edge inserts are constructive by default, so the residual quadtree it drew no longer exists. `demos/section/quadtree_union_mesh.py` renders two layouts by default (`--all` for all 120 keys) and its two figures are committed.
+- Examples: every example and demo now runs in CI (the `SKIP` list of `scripts/run_examples.py` is empty). `demos/section/le_te_insert_residual_demo.py` is removed: leading- and trailing-edge inserts are constructive by default, so the residual quadtree it drew no longer exists. `demos/section/quadtree_union_mesh.py` renders two layouts by default (`--all` for all 120 keys) and its two figures are committed (#423).
 
 ## [0.9.15] - 2026-12-18
 

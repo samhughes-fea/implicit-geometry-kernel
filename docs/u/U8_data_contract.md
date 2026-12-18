@@ -289,7 +289,8 @@ The mesher label is `partition`, `gmsh`, `mixed` or `unknown`.
 
 `implicit_geometry_kernel.archive.save(path, blade=, field=, mesh=, jets=, fields=, notes=)`
 writes results to one file and `load(path)` reads them back
-([decision 0047](../decisions/0047-provenance-and-archive.md)). An archive is a zip:
+([decision 0047](../decisions/0047-provenance-and-archive.md)); worked example
+[blade/33](../../examples/blade/33_provenance_and_archive/). An archive is a zip:
 
 | Member | Holds |
 |--------|-------|

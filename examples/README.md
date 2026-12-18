@@ -40,6 +40,7 @@ flowchart TB
 |------|--------|--------|
 | Gated station / properties / midlines | `SectionGeometry` | `section/teaching/01` |
 | Span loft, cuts, webs, concepts | `BladeGeometry` / `section_at` | `blade/01` |
+| A section anywhere on the blade | `BladeField`, `probe` | `blade/28` |
 | Loft SDF oracles / feature ids | `wall_mid_sdf`, `wall_meta` | `blade/10` |
 | Member SDF assembly | `structure.assemble` | `structure/03` |
 | Consumer seams | `ThicknessLaw` | `section/teaching/06` |
@@ -92,6 +93,14 @@ flowchart TB
 | 25 | [Layered solid mesh](blade/25_layered_solid_mesh/) | `mesh.layered_solid_mesh` on the shell mesh, across a web end |
 | 26 | [Trailing-edge mesh sections](blade/26_trailing_edge_mesh_sections/) | `mesh.probe_mesh` on a `trailing_edge="medial"` mesh |
 | 27 | [Solid mesh on the field](blade/27_solid_mesh_on_the_field/) | `LayeredSolidMesh.node_velocities`, `span_rates`, `mesh.write_solid_vtu` |
+| 28 | [Blade field and probe](blade/28_blade_field_probe/) | `BladeField`, `probe`, `SectionJet` (Figure R11.1) |
+| 29 | [Curved-axis sections](blade/29_curved_axis_sections/) | `probe(field, s, plane="normal")`, `reference_axis` (Figure R11.2) |
+| 30 | [Design derivatives](blade/30_design_derivatives/) | `field.derivative`, `jet_covariance`, `node_position_jacobian`, `morph_mesh`, `shell_karhunen_loeve` (Figure R13.1) |
+| 31 | [Topology along the span](blade/31_topology_along_the_span/) | `topology_events`, `topology_signature`, `blade_skeleton`, `joint_angles` (Figure R11.3) |
+| 32 | [Fibre paths](blade/32_fibre_paths/) | `geodesic_path`, `fixed_angle_path`, `PartitionPatch.tensors`, `BladeField.fibre_direction` (Figure R8.2) |
+| 33 | [Provenance and archive](blade/33_provenance_and_archive/) | `Provenance`, `read_provenance`, `emit_event`, `Tolerances`, `archive.save`, `archive.load` |
+| 34 | [Shell mesh outputs](blade/34_shell_mesh_outputs/) | `quadratic_shell_mesh`, `node_records`, `reference_frames`, `write_vtu`, `read_vtu_arrays`, `node_position_covariance` |
+| 35 | [Manufactured and independent](blade/35_manufactured_and_independent/) | `BladeField.point`, `SectionJet.rates`, `SectionJet.integrals`, `field.derivative`, `SectionJet.regions` (V7) |
 
 ### section
 
@@ -114,6 +123,7 @@ Teaching: [section/teaching/](section/teaching/) (`01_first_station` … `06_con
 | 02 | [Partial-span stringer](structure/02_partial_span_stringer/) | `Stringer`, `ShellGraph.branches` |
 | 03 | [Assemble box beam](structure/03_assemble_box_beam/) | `assemble`, `WallContribution` |
 | 04 | [Partition rib faces](structure/04_partition_rib_faces/) | rib cells of `mesh.shell_mesh`, `partition_edge_curve` |
+| 05 | [Layer extents](structure/05_layer_extents/) | `LayerExtent`, `SubPartition`, `assign_layer_extents`, `apply_layer_extents`, `point_layers` |
 
 ### sdf
 
@@ -129,6 +139,7 @@ Teaching: [section/teaching/](section/teaching/) (`01_first_station` … `06_con
 |---|---|---|
 | 01 | [Frames and twist](frames/01_frames_and_twist/) | `frames` |
 | 02 | [Frame triad](frames/02_frame_triad/) | `frames`, Figure R1.1 |
+| 03 | [Rotations and typed tensors](frames/03_rotations_and_typed_tensors/) | `so3_exp`, `so3_log`, `interpolate_frames`, `screw_between`, `SectionJet.rates`, `TypedTensors`, `typed_field` (Figure R12.1) |
 
 ### catalogue
 

@@ -1129,6 +1129,13 @@ class _Mesher:
         self.web_hit_names: dict[str, dict[int, set]] = {}
         #: per web, the names of the loop nodes its lines end on, at its first and its last end
         self.web_foot_names: dict[str, tuple[list, list]] = {}
+        #: per web and row line a loop node put there, that node's name on the web's first face (0) and its last (1)
+        self.web_hit_sides: dict[str, dict[int, dict[int, Any]]] = {}
+        #: per web, its row lines across the thickness in order, counting the ones that are
+        #: one line here (a sub-layer of no thickness): each line's name by what put it
+        #: there, the sub-layer line the junction is on (or ``None``), and per line the
+        #: place in the count of the line it is meshed as
+        self.web_lines: dict[str, tuple[tuple, int | None, np.ndarray]] = {}
 
         self.cut = cut
         self.rows = rows
@@ -1136,7 +1143,7 @@ class _Mesher:
         self.split = split
         self.fill = regions == "all"
         self.columns = None if columns is None else [float(a) for a in columns]
-        self._web_names: dict[int, tuple[str, list[Any]]] = {}
+        self._web_names: dict[int, tuple[str, list[Any], list[int]]] = {}
         self.given_names = None if column_names is None else list(column_names)
         self.split_webs = set(split_webs)
         self.web_columns = None if web_columns is None else {k: [float(x) for x in v] for k, v in web_columns.items()}
@@ -1396,7 +1403,13 @@ class _Mesher:
         self._web_info = webs
         #: the column sources as found, before any plan moves them (the layered solid
         #: reads which of them merge at this station)
-        self.sources_found = [(a, name) for a, name, _ in self._sources(webs)]
+        # (not the foot of web row lines that are one line here: where a sub-layer has no
+        # thickness the line that stays stands where the one that closed onto it stood,
+        # which says nothing of the stations where the two are apart)
+        closed = {("foot", w["run"].name, e, int(q)) for w in webs for e in (0, 1)
+                  for q in set(self.web_lines[w["run"].name][2].tolist())
+                  if int(np.sum(self.web_lines[w["run"].name][2] == q)) > 1}
+        self.sources_found = [(a, name) for a, name, _ in self._sources(webs) if name not in closed]
         if self.merge_plan:
             self._follow_plan(webs)
         fixed = [float(a) for a in loop.a0]
@@ -1621,7 +1634,8 @@ class _Mesher:
         out += [(float(self._faces[k].a) % L, ("face", r), face(k)) for r, k in enumerate(order)]
         for w in webs:
             for e, end in enumerate(w["feet"]):
-                out += [(float(a) % L, ("foot", w["run"].name, e, q), foot(end, q)) for q, a in enumerate(end)]
+                out += [(float(a) % L, ("foot", w["run"].name, e, w["ids"][q]), foot(end, q))
+                        for q, a in enumerate(end)]
         return out
 
     def _junctions(self) -> dict[int, tuple[str, int]]:
@@ -1920,9 +1934,17 @@ class _Mesher:
                     a_run = float(loop.a0[ends_of[run.name, k]])
                     junction[k] = a_run
                     if centre.size:
-                        feet[k][int(centre[0])] = a_run
+                        for c in centre:
+                            feet[k][int(c)] = a_run
                     else:
                         per_end[k].append((float((self._inner_face(a_run, -1) - w0) @ m), a_run))
+            # a sub-layer of no thickness on the mid-line (its two row lines are one line
+            # there): the junction's line is inside it, a line of its own between the two,
+            # as it is where the sub-layer has a thickness, so the web's lines keep their
+            # count and their order along a blade where that sub-layer stops
+            inside_closed = centre.size > 0 and centre.size % 2 == 0 and any(j is not None for j in junction)
+            j_on = int(centre[centre.size // 2]) if centre.size % 2 == 1 and any(j is not None for j in junction) \
+                else None
             for k, f in enumerate(feet):
                 lo, hi = min(f, key=lambda x: (x - f[0] + 0.5 * L) % L), max(f, key=lambda x: (x - f[0] + 0.5 * L) % L)
                 for a in [*loop.a0, *[fc.a for fc in self._faces]]:
@@ -1938,17 +1960,35 @@ class _Mesher:
                                                                          for y, _ in per_end[k]):
                             per_end[k].append((x, float(a)))
             extra = self._pair_extra_lines(lines, per_end)
+            # each line's name by what put it there: a sub-layer's own, the junction's, a loop station's
+            names: list[Any] = [("own", i) for i in range(len(lines))]
+            order = [float(i) for i in range(len(lines))]
+            x_rank = 0
+            for _, a0, a1 in extra:
+                if (a0 is not None and a0 == junction[0]) or (a1 is not None and a1 == junction[1]):
+                    names.append(("junction",))
+                else:
+                    names.append(("station", x_rank))
+                    x_rank += 1
+                order.append(float(len(order)))
+            if inside_closed:
+                mid_c = int(centre[centre.size // 2])
+                extra.append((float(lines[mid_c]), junction[0], junction[1]))
+                names.append(("junction",))
+                order.append(mid_c - 0.5)
             if extra:
                 xs = np.array([x for x, _, _ in extra])
-                rank = np.argsort(np.concatenate([lines, xs]))
+                rank = np.lexsort((np.asarray(order), np.concatenate([lines, xs])))
                 n_own = len(lines)
                 lines = np.concatenate([lines, xs])[rank]
+                names = [names[int(i)] for i in rank]
                 feet = [self._feet(w0, e, m, lines, w0), self._feet(w0, e, m, lines, w1)]
                 if centre.size:
                     for k in (0, 1):
                         at_junction = junction[k]
                         if at_junction is not None:
-                            feet[k][int(np.flatnonzero(rank == int(centre[0]))[0])] = at_junction
+                            for c in centre:
+                                feet[k][int(np.flatnonzero(rank == int(c))[0])] = at_junction
                 # an extra line was drawn from a loop station: it ends on that station's
                 # column itself, not on a second column solved for beside it
                 for row, src in enumerate(rank):
@@ -1957,6 +1997,14 @@ class _Mesher:
                             a_src = extra[src - n_own][1 + k]
                             if a_src is not None:
                                 feet[k][row] = a_src
+            # row lines that are one line here (a sub-layer of no thickness between them)
+            # are meshed once, under the first's place in the count; the others keep theirs
+            first = [i for i in range(len(lines)) if i == 0 or lines[i] != lines[i - 1]]
+            first_of = np.searchsorted(np.asarray(first), np.arange(len(lines)), side="right") - 1
+            line_ids = [int(i) for i in first]
+            self.web_lines[run.name] = (tuple(names), j_on, np.asarray(first)[first_of])
+            lines = lines[first]
+            feet = [[f[i] for i in first] for f in feet]
             pos = []
             for nq in 0.5 * (lines[:-1] + lines[1:]):
                 b = -0.5 * total
@@ -1967,7 +2015,8 @@ class _Mesher:
                     b += lay.thickness
                 else:
                     pos.append(layers[-1])
-            out.append(dict(run=run, w0=w0, e=e, m=m, lines=lines, feet=feet, layers=pos, stack=layers))
+            out.append(dict(run=run, w0=w0, e=e, m=m, lines=lines, feet=feet, layers=pos, stack=layers,
+                            ids=line_ids))
         return out
 
     @staticmethod
@@ -2087,7 +2136,9 @@ class _Mesher:
             top = [foot_node(a) for a in w["feet"][1]]
             nb = [self.nodes[i] for i in bot]
             nt = [self.nodes[i] for i in top]
-            self.web_foot_names[run.name] = ([loop_name(i) for i in bot], [loop_name(i) for i in top])
+            as_meshed = np.searchsorted(np.asarray(w["ids"]), self.web_lines[run.name][2])
+            self.web_foot_names[run.name] = ([loop_name(bot[i]) for i in as_meshed],
+                                             [loop_name(top[i]) for i in as_meshed])
             # fractions along the web: loop nodes on its outer lines (a cap's end face) and a fill
             length = float(np.linalg.norm(nt[0] - nb[0]))
             # a cap's end face against the web is the web's face, to the polygons' chord
@@ -2162,9 +2213,11 @@ class _Mesher:
             # follows a row line by them where another has closed and the ranks have moved
             self.web_hit_names.setdefault(run.name, {}).update(
                 {hit_rank[u]: set() for u in hit_rank})
-            for (_, u), idx in on_line.items():
+            for (side, u), idx in on_line.items():
                 if u in hit_rank and loop_name(idx) is not None:
                     self.web_hit_names[run.name][hit_rank[u]].add(loop_name(idx))
+                    self.web_hit_sides.setdefault(run.name, {}).setdefault(hit_rank[u], {})[
+                        0 if side == 0 else 1] = loop_name(idx)
             given_u = {} if given is None else {round(u, 12): q for q, u in enumerate(
                 (float(x) - s_bot) / (s_top - s_bot) for x in given)}
             wnames: list[Any] = []
@@ -2182,7 +2235,7 @@ class _Mesher:
                 else:
                     wnames.append(("own", own_k))
                     own_k += 1
-            self._web_names[wn] = (run.name, wnames)
+            self._web_names[wn] = (run.name, wnames, list(w["ids"]))
             us = np.asarray(u_list)
             us[-1] = 1.0
 
@@ -2495,9 +2548,10 @@ class _Mesher:
                 cname = self.column_names[col] if col < len(getattr(self, "column_names", ())) else col
                 out = ("loop", cname, int(np.argmin(np.abs(np.asarray(ds) - float(k[2])))))
             elif k[0] == "web":
-                wname, cols = self._web_names.get(int(k[1]), (str(k[1]), []))
+                wname, cols, ids = self._web_names.get(int(k[1]), (str(k[1]), [], []))
                 j = int(k[3])
-                out = ("web", wname, int(k[2]), cols[j] if j < len(cols) else j)
+                out = ("web", wname, ids[int(k[2])] if int(k[2]) < len(ids) else int(k[2]),
+                       cols[j] if j < len(cols) else j)
             elif k[0] == "mid" and i in wall_mid:
                 ends = (name(int(k[1])), name(int(k[2])))
                 out = None if None in ends else ("mid",) + tuple(sorted(ends, key=repr))

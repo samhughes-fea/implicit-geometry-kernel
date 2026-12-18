@@ -92,6 +92,7 @@ flowchart TB
 | 25 | [Layered solid mesh](blade/25_layered_solid_mesh/) | `mesh.layered_solid_mesh` on the shell mesh, across a web end |
 | 26 | [Trailing-edge mesh sections](blade/26_trailing_edge_mesh_sections/) | `mesh.probe_mesh` on a `trailing_edge="medial"` mesh |
 | 27 | [Solid mesh on the field](blade/27_solid_mesh_on_the_field/) | `LayeredSolidMesh.node_velocities`, `span_rates`, `mesh.write_solid_vtu` |
+| 36 | [Ply drops in the solid](blade/36_ply_drops_in_the_solid/) | `mesh.layered_solid_mesh(..., layers=)`, `mesh.SpanLayer` |
 
 ### section
 

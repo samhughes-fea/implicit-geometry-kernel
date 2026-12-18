@@ -669,7 +669,8 @@ def layered_solid_mesh(
     zs:
         Stations for a shell built here.
     layers:
-        ``{layer key: sub-layers}``, innermost first on a skin or a cap: the sub-layers
+        ``{layer key: sub-layers}``, innermost first on a skin or a cap and from its
+        first face to its last on a web: the sub-layers
         a layer of the geometry is made of along the span (:class:`SpanLayer`), each a
         row of elements. Where a sub-layer stops (a ply drop), its elements end on a
         face at that station, and the sub-layers inside it follow the geometry's own
@@ -680,7 +681,9 @@ def layered_solid_mesh(
         thickness in the geometry, or to less inside a ramp. For the skin's layers (give the
         same sub-layers on every skin run) and a cap's; where a cap's sub-layer stops, the
         row of the web or the core beside it closes with it (wedges; core wedges with one
-        edge shut are flagged in ``collapsed``). Webs' layers are not joined yet (R14 Limit 6).
+        edge shut are flagged in ``collapsed``). A web stays on its mid-line and both its
+        faces move: sub-layers of a web that stop at one station share the ramp, and they must
+        leave the mid-line in the sub-layer it is in (R14 Section 3.6).
 
     Raises
     ------
@@ -740,10 +743,22 @@ def _span_split(geo: Any, Z: np.ndarray, layers: Mapping[str, Sequence[SpanLayer
             graph = geo.section_at(float(z)).shell_graph()
             gauges = [float(t) for r in graph.loop for name, t in zip(r.layers, getattr(r, "layer_thicknesses_m", ()))
                       if name == key]
+            on_web = not gauges
+            if on_web:
+                # a web's layer: the web stands on its mid-line, so its sub-layers are
+                # placed about it and both its faces move where one stops
+                for r in graph.webs:
+                    if len(r.points) < 2:
+                        continue
+                    th = tuple(getattr(r, "layer_thicknesses_m", ()) or ()) or (float(r.thickness),)
+                    if len(th) != len(r.layers):
+                        th = tuple([float(r.thickness) / len(r.layers)] * len(r.layers))
+                    gauges += [float(t) for name, t in zip(r.layers, th) if name == key]
             if not gauges:
-                if any(name == key for r in graph.webs for name in r.layers):
-                    raise NotImplementedError(f"layers: {key!r} is a web's layer; span layers are joined on the loop only")
-                raise KeyError(f"layers: no loop run of the section at z = {float(z):.6g} has the layer {key!r}")
+                if any(name == key for q in Z for run in geo.section_at(float(q)).shell_graph().webs
+                       for name in run.layers):
+                    continue   # a web that is not at this station
+                raise KeyError(f"layers: no run of the section at z = {float(z):.6g} has the layer {key!r}")
             if max(gauges) - min(gauges) > tol:
                 raise ValueError(f"layer {key!r} has thicknesses from {min(gauges):.6g} to {max(gauges):.6g} m on its "
                                  f"runs at z = {float(z):.6g}; span layers need one")
@@ -759,12 +774,16 @@ def _span_split(geo: Any, Z: np.ndarray, layers: Mapping[str, Sequence[SpanLayer
                                      f"its sub-layers there add up to {sum(parts):.6g} m (margin {gap:.3g} m)")
                 dist = [min(abs(float(z) - float(e)) for e in subs[j].z_range or (np.inf,)) for j in away]
                 near = [j for j, d in zip(away, dist) if d <= min(dist) + tol]
-                if len(near) > 1 or gap > float(subs[near[0]].thickness) + tol:
+                room = float(sum(subs[j].thickness for j in near))
+                if (len(near) > 1 and not on_web) or gap > room + tol:
                     raise TopologyChangeError(
                         f"layer {key!r}: at z = {float(z):.6g} the geometry is {gap:.3g} m thicker than the sub-layers "
                         "there, and that is not the ramp of one sub-layer (two ramps overlap, or the geometry's "
                         "ramp is longer than its drop)")
-                parts[near[0]] = gap
+                # on a web, sub-layers that stop at one station (one on each face) share the
+                # ramp in proportion to their thicknesses
+                for j in near:
+                    parts[j] = gap * float(subs[j].thickness) / room
             splits[k][key] = parts
     return splits, there
 
@@ -853,7 +872,24 @@ def _build(geo: Any, shell: Any, h: float | None, order: int, rows_per_layer: in
         if name in of_web:
             of_web[name].update(int(i) for i in el)
 
+    # a web's row lines are the same lines in the same order at every station: the line
+    # through its junction with the loop is on its mid-line, and a web whose sub-layers
+    # stop so that the mid-line moves into another sub-layer has another set of lines
+    for k in range(K):
+        for w, (names, j_on, _) in meshers[k].web_lines.items():
+            ref = meshers[b].web_lines.get(w)
+            if ref is not None and (tuple(names), j_on) != (tuple(ref[0]), ref[1]):
+                raise TopologyChangeError(
+                    f"web {w!r} has the row lines {list(names)} (junction on {j_on}) at z = {Z[k]:.6g} and "
+                    f"{list(ref[0])} (junction on {ref[1]}) at z = {Z[b]:.6g}: its mid-line is in another sub-layer "
+                    "there, or a loop station has moved across a row line. Sub-layers of a web that stop must leave "
+                    "the mid-line in the sub-layer (or on the line) it is in")
     base_hits = meshers[b].web_hit_names
+    base_feet = meshers[b].web_foot_names
+    base_rows = {name: len(d) for name, d in zip(meshers[b].column_names, meshers[b]._col_named)}
+    col_alias: dict[Any, Any] = {}
+    web_first: dict[str, np.ndarray] = {}
+    sides_k: dict[str, dict[int, dict[int, Any]]] = {}
     hits_k: dict[str, dict[int, set]] = {}
     feet_k: dict[str, tuple[list, list]] = {}
 
@@ -863,11 +899,23 @@ def _build(geo: Any, shell: Any, h: float | None, order: int, rows_per_layer: in
         ``rows`` are the station's row-line depths by column name."""
         if x is None:
             return x
+        if x[0] == "web" and x[1] in web_first and int(x[2]) < len(web_first[x[1]]):
+            # a web's row line that has closed onto the one before it is that line here
+            x = ("web", x[1], int(web_first[x[1]][int(x[2])]), x[3])
         if x[0] == "mid":
             pass   # by its ends, below: an end's row line may have another rank here
+        elif x[0] == "loop" and x[1] in col_alias:
+            pass   # its column is another's here, below
         elif x in where and not (x[0] == "web" and isinstance(x[3], tuple) and x[3][0] == "hit"):
             return x
         if x[0] == "loop":
+            if x[1] in col_alias:
+                # the foot column of a web's row line that has closed is the column of the
+                # line it closed onto: the strip of wall between the two has shut
+                other = col_alias[x[1]]
+                if other not in rows or len(rows[other]) < base_rows.get(x[1], np.inf):
+                    return x   # row lines are counted from the outer mould line: the other column has them all
+                x = ("loop", other, x[2])
             lines = rows.get(x[1])
             if lines is None or int(x[2]) >= len(lines):
                 return x
@@ -882,7 +930,12 @@ def _build(geo: Any, shell: Any, h: float | None, order: int, rows_per_layer: in
                 y = alias(("loop",) + tuple(name), where, rows)
                 for r, names in hits_k.get(x[1], {}).items():
                     if tuple(y[1:]) in names:
-                        return ("web", x[1], x[2], ("hit", r))
+                        # on a line that is the web's face here, the loop node itself
+                        ids = web_first.get(x[1])
+                        flag = None if ids is None else 0 if int(x[2]) == int(ids[0]) else \
+                            1 if int(x[2]) == int(ids[-1]) else None
+                        on = None if flag is None else sides_k.get(x[1], {}).get(r, {}).get(flag)
+                        return ("loop",) + tuple(on) if on is not None else ("web", x[1], x[2], ("hit", r))
                 # it has closed onto the web's end: the loop node this line of the web ends on
                 for feet in feet_k.get(x[1], ()):
                     if tuple(y[1:]) in feet and int(x[2]) < len(feet) and feet[int(x[2])] is not None:
@@ -910,6 +963,14 @@ def _build(geo: Any, shell: Any, h: float | None, order: int, rows_per_layer: in
             rows = {name: np.asarray(d, float) for name, d in zip(meshers[k].column_names, meshers[k]._col_named)}
             hits_k = meshers[k].web_hit_names
             feet_k = meshers[k].web_foot_names
+            web_first = {w: v[2] for w, v in meshers[k].web_lines.items()}
+            sides_k = meshers[k].web_hit_sides
+            col_alias = {}
+            for w, ends in feet_k.items():
+                for end_b, end_k in zip(base_feet.get(w, ()), ends):
+                    for nb_, nk_ in zip(end_b, end_k):
+                        if nb_ is not None and nk_ is not None and nb_[0] != nk_[0]:
+                            col_alias[nb_[0]] = nk_[0]
             for i, x in enumerate(ident):
                 y = alias(x, there_k, rows)
                 if y is not None and y in there_k:

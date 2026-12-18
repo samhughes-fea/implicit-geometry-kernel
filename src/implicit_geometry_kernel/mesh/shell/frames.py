@@ -151,7 +151,7 @@ class ElementAxes:
         ``(n_elements, 3)``: the reference axis projected onto the element plane,
         unit.
     e3:
-        ``(n_elements, 3)``: the element normal (:func:`element_normals`).
+        ``(n_elements, 3)``: the element normal (``mesh.shell.fields.element_normals``).
     edge_angle:
         ``(n_elements,)``, radians: angle from the element's first edge (node 0 to
         node 1, projected onto its plane) to ``e1``, positive about ``e3``.

@@ -199,11 +199,11 @@ raises a `ValueError`. Code that read `doc["outer_shape_bem"]` reads
 example 08's `load_windio` with its twist mirrored (BG-071); build it with
 `BladeGeometry.from_windio` instead.
 
-## 0.9.14 to 0.9.15: helpers leaving the public API, gone in 0.9.16
+## 0.9.14 to 0.9.15: helpers leaving the public API, gone in 0.9.17
 
 The shrink of the public API review (plan AF4): names in the internal tier of
 `tiers.toml` left `__all__`. Each still imports in 0.9.15 with a
-`DeprecationWarning` and leaves the public API in 0.9.16; the module it lives
+`DeprecationWarning` and leaves the public API in 0.9.17; the module it lives
 in is internal and can change in any release.
 
 | Left the public API | Use instead |
@@ -246,10 +246,10 @@ in is internal and can change in any release.
 | `extract.classify_trailing_edge` | `blade.trailing_edge_measures(geo, z).structure_shape` (cylindrical, blunt or truncated; its old "blunt" is "truncated") |
 | `blade.topology.te_blunt_eps`, `te_is_blunt`, `te_blunt_of_cut`, `te_blunt_flags_for_cuts`, `hold_te_blunt` | `blade.trailing_edge_measures(geo, z).structure_shape` and `.regime` (the pinch still uses the flag inside) |
 
-## 0.9.14 to 0.9.15: renamed public names, old names gone in 0.9.16
+## 0.9.14 to 0.9.15: renamed public names, old names gone in 0.9.17
 
 The renames of the public API review (plan AF3). Each old name still works in
-0.9.15 with a `DeprecationWarning` and leaves the public API in 0.9.16.
+0.9.15 with a `DeprecationWarning` and leaves the public API in 0.9.17.
 
 | Old | Use instead |
 |---|---|

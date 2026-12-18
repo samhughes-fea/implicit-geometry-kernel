@@ -240,7 +240,7 @@ def reference_frames(mesh, geo, *, partition: str, axis: Sequence[float] | None 
     below ``tol |axis|`` (the axis is nearly normal, as ``+z`` is on a rib),
     ``fallback`` is projected instead and the point is flagged. The default
     axis is the blade's reference axis tangent ``d3`` at the point's ``z``
-    (:func:`axis_directions`, decision 0044), which runs along the span on skin
+    (``mesh.shell.frames.axis_directions``, decision 0044), which runs along the span on skin
     and webs and is ``+z`` on a straight axis; under it every point of a rib or the
     tip closure takes the fallback. The default fallback is
     the section's twisted chord at the point's ``z`` (:func:`chord_directions`,

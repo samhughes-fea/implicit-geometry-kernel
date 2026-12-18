@@ -81,7 +81,8 @@ def test_angles_line_up_with_the_mesh_skeleton():
     geo = _blade()
     mesh = partition_mesh(geo, h=0.25)
     angles = {a.key: a for a in joint_angles(geo, mesh.stations)}
-    feet = [line for line in mesh.skeleton if line.kind == "junction"]
+    # web feet; the trailing-edge bond's root has no foot angle
+    feet = [line for line in mesh.skeleton if line.kind == "junction" and line.member != "trailing_edge_bond"]
     assert {line.key for line in feet} == set(angles)
     for line in feet:
         a = angles[line.key]

@@ -1,6 +1,6 @@
 """A probe of the shell mesh: the mesh's own section in a plane (decision 0041, plan CR11).
 
-``probe_mesh(mesh, z)`` cuts the skin and web elements of a :class:`ShellMesh` with the plane
+``probe_mesh(mesh, z)`` cuts the skin, web and trailing-edge bond elements of a :class:`ShellMesh` with the plane
 of constant ``z`` (or any plane, given by a point and a normal) and returns a
 :class:`MeshSection`: one segment per element the plane crosses, each with the element
 id, its partition, surface and laminate data, and, for each of its two ends, the mesh
@@ -12,7 +12,10 @@ stations it is the plane through the mesh's straight-edged elements, so it is wi
 mesh's own error of the blade field there. A shell model reads its results on a section
 this way instead of finding nodes by their distance from a station.
 
-Ribs and the tip closure lie in planes of their own and are left out.
+Skin, web and trailing-edge bond elements are cut. A member that starts at a station
+(a web, or the bond where the closure has just pinched) is in that station's section:
+its first edge is taken from the bay above. Ribs and the tip closure lie in planes of
+their own and are left out.
 """
 
 from __future__ import annotations
@@ -27,7 +30,7 @@ from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES
 
 __all__ = ["MeshSection", "MeshSegment", "probe", "probe_mesh"]
 
-_SHEET = ("skin", "web")
+_SHEET = ("skin", "web", "trailing_edge_bond")
 
 
 @dataclass(frozen=True)
@@ -158,15 +161,45 @@ def probe_mesh(mesh: Any, z: float | None = None, *, origin: ArrayLike | None = 
         cut = cut[:2]
         edges = np.array([[a, b] for a, b, _ in cut], int)
         w = np.array([c[2] for c in cut], float)
-        P = (1.0 - w)[:, None] * X[edges[:, 0]] + w[:, None] * X[edges[:, 1]]
-        segs.append(MeshSegment(
-            element=i, partition=mesh.partition[i], surface=mesh.surface[i], name=mesh.name[i], points=P,
-            edges=edges, weights=w, thickness=float(mesh.thickness[i]), eccentricity=float(mesh.eccentricity[i]),
-            layers=tuple(mesh.layers[i]) if mesh.layers else (),
-            layer_thicknesses=tuple(mesh.layer_thicknesses[i]) if mesh.layer_thicknesses else (),
-            layer_angles=tuple(getattr(mesh, "layer_angles", ())[i]) if getattr(mesh, "layer_angles", ()) else (),
-        ))
+        segs.append(_segment(mesh, X, i, edges, w))
+    if at_station and not root:
+        segs.extend(_starting_here(mesh, X, h, sheet, segs))
     return MeshSection(o, nv, tuple(segs), at_station)
+
+
+def _segment(mesh: Any, X: np.ndarray, i: int, edges: np.ndarray, w: np.ndarray) -> MeshSegment:
+    P = (1.0 - w)[:, None] * X[edges[:, 0]] + w[:, None] * X[edges[:, 1]]
+    return MeshSegment(
+        element=i, partition=mesh.partition[i], surface=mesh.surface[i], name=mesh.name[i], points=P,
+        edges=edges, weights=w, thickness=float(mesh.thickness[i]), eccentricity=float(mesh.eccentricity[i]),
+        layers=tuple(mesh.layers[i]) if mesh.layers else (),
+        layer_thicknesses=tuple(mesh.layer_thicknesses[i]) if mesh.layer_thicknesses else (),
+        layer_angles=tuple(getattr(mesh, "layer_angles", ())[i]) if getattr(mesh, "layer_angles", ()) else (),
+    )
+
+
+def _starting_here(mesh: Any, X: np.ndarray, h: np.ndarray, sheet: list[int],
+                   segs: list[MeshSegment]) -> list[MeshSegment]:
+    """Segments on station edges that only the bay above owns.
+
+    A member that starts at this station (a web, or the trailing-edge bond where the
+    closure has just pinched) has no element below the plane, so the cut of the bay
+    below misses its first edge; it is taken from the element above.
+    """
+    have = {frozenset((int(s.edges[0, 0]), int(s.edges[1, 0]))) for s in segs if not s.weights.any()}
+    out: list[MeshSegment] = []
+    for i in sheet:
+        ids = list(dict.fromkeys(mesh.elements[i]))
+        hi = h[ids]
+        if not (float(hi.min()) == 0.0 < float(hi.max())):
+            continue
+        for k, a in enumerate(ids):
+            b = ids[(k + 1) % len(ids)]
+            key = frozenset((a, b))
+            if h[a] == 0.0 and h[b] == 0.0 and key not in have:
+                have.add(key)
+                out.append(_segment(mesh, X, i, np.array([[a, a], [b, b]], int), np.zeros(2)))
+    return out
 
 
 def _all_above(h: np.ndarray, mesh: Any, sheet: list[int]) -> bool:

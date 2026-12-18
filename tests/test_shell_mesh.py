@@ -28,17 +28,18 @@ def test_elements_are_quads_and_triangles(mesh):
     _geo_, m = mesh
     for e, surface in zip(m.elements, m.surface):
         assert len(set(e)) == len(e)
-        if surface in ("skin", "web"):
+        if surface in ("skin", "web", "trailing_edge_bond"):
             assert len(e) == 4
         else:
             assert len(e) == 3
-    assert {"skin", "web", "rib", "tip_closure"} == set(m.surface)
+    assert {"skin", "web", "rib", "tip_closure", "trailing_edge_bond"} == set(m.surface)
 
 
 def test_one_conforming_sheet_open_only_at_the_root(mesh):
     _geo_, m = mesh
     use = m.edge_use()
-    free = [e for e, n in use.items() if n == 1]
+    bond = {k for e, s in zip(m.elements, m.surface) if s == "trailing_edge_bond" for k in e}
+    free = [e for e, n in use.items() if n == 1 and not set(e) <= bond]  # the bond's aft edge is free
     assert free
     for a, b in free:
         assert m.nodes[a, 2] == 0.0 and m.nodes[b, 2] == 0.0

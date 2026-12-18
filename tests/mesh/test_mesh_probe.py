@@ -73,3 +73,45 @@ def test_a_quadratic_mesh_is_cut_through_its_corners(geo, mesh):
     a, b = probe_mesh(mesh, z), probe_mesh(quad, z)
     assert len(a.segments) == len(b.segments)
     np.testing.assert_allclose(b.points(), a.points(), atol=1e-12)
+
+
+def _closing_face():
+    """A 2 % face closing to a sharp trailing edge: closure, then bond."""
+    a = Airfoil.naca4("2424").with_te_thickness(0.02, spacing="cosine")
+    st = [Station(0.0, 2.0, a, pitch_axis=0.35), Station(1.0, 2.0, Airfoil.naca4("2418"), pitch_axis=0.35)]
+    geo = BladeGeometry(st, "0A-LC-0R", 0.01, pitch_axis=0.35, trailing_edge="medial")
+    return geo, shell_mesh(geo, h=0.05, zs=np.linspace(0.0, 1.0, 11))
+
+
+def _parts(section):
+    return {p: len(v) for p, v in section.by_partition().items() if "skin" not in p}
+
+
+def _degrees(section):
+    from collections import Counter
+
+    return Counter(Counter(int(e[0]) for s in section.segments for e in s.edges).values())
+
+
+def test_the_bond_is_in_the_section_bg114():
+    _, mesh = _closing_face()
+    for z in (0.85, 0.9, 1.0):  # between stations, at a station, at the tip
+        section = probe_mesh(mesh, z)
+        assert set(_parts(section)) == {"trailing_edge_bond"}
+        bond = [s for s in section.segments if s.surface == "trailing_edge_bond"]
+        assert all(s.thickness > 0.0 and len(s.layer_thicknesses) == len(s.layers) > 0 for s in bond)
+    degrees = _degrees(probe_mesh(mesh, 0.9))  # a ring with one branch
+    assert (degrees[3], degrees[1], set(degrees)) == (1, 1, {1, 2, 3})
+
+
+def test_a_member_that_starts_at_a_station_is_in_its_section_bg114():
+    from implicit_geometry_kernel.blade import trailing_edge_measures
+
+    geo, mesh = _closing_face()
+    regimes = [trailing_edge_measures(geo, float(z)).regime for z in mesh.stations]
+    k = regimes.index("bond")  # the first bond station: the closure below it has pinched
+    assert 0 < k and regimes[k - 1] == "closure"
+    assert set(_parts(probe_mesh(mesh, float(mesh.stations[k - 1])))) == {"trailing_edge_closure"}
+    section = probe_mesh(mesh, float(mesh.stations[k]))
+    assert section.at_station and set(_parts(section)) == {"trailing_edge_bond"}
+    assert not any(s.weights.any() for s in section.segments)

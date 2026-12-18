@@ -2686,6 +2686,87 @@ it locates the topology events, so the field fails for the whole blade. The pinc
 trailing edge builds the same blade. Found while building the layered solid across a
 web end (BG-106).
 
-**Root cause.** Not yet found.
+The same error came at 60 degrees of twist (2D-F-LC-0R, NACA 2418, z = 4.0) and on a
+4D-F-PA root cylinder at z = 0.3 m, found when the default flipped to medial (plan TE5).
+
+**Root cause.** `apply_trailing_edge` took the suction and pressure trailing-edge runs
+as the loop's first and last. The loop builder can list another run first (at that
+twist `spar_cap_suction_surface:trailing_edge`, a 10 mm sliver), so the two runs were
+not at the loop's ends.
+
+**Fix.** `apply_trailing_edge` takes the run whose end is the junction furthest aft
+in the section frame and the run that starts there, and moves them to the loop's ends.
+Tests: `tests/test_trailing_edge_measures.py::test_a_medial_section_at_a_high_twist_finds_its_trailing_edge_runs_bg111`,
+`::test_a_medial_blade_builds_its_field_just_before_an_aft_web_ends_bg111`.
+
+**Status.** Fixed 2026-12-17 (#415).
+
+## BG-112
+
+**Symptom.** Shell-mesh elements on `trailing_edge_bond` had two layer names and no
+layer thicknesses (`len(layers) != len(layer_thicknesses)`), so a consumer reading
+the stack per element found none.
+
+**Root cause.** `_bond_run` copied the two skins' layer names and set
+`layer_thicknesses_m=()`.
+
+**Fix.** The bond carries both sides' `(layer, thickness)` pairs, suction then
+pressure, scaled so that they sum to the bond's thickness. Test:
+`tests/test_trailing_edge_measures.py::test_the_bond_carries_both_stacks_with_their_thicknesses_bg112`.
+
+**Status.** Fixed 2026-12-17.
+
+## BG-113
+
+**Symptom.** With the medial trailing edge, `write_mesh_tables` reported open edges
+off the root on `trailing_edge_bond`, and `blade.joint_angles` gave NaN dihedrals and
+90 degree rolls for a `junction` with member `trailing_edge_bond`; `foot_bands` made a
+`web_foot` band on it.
+
+**Root cause.** The bond's aft edge is free by design (the strip ends at the
+trailing-edge point or the truncation cut), like a stringer's far edge, and its root
+is the ring's vertex between two skin runs, not a foot on one host. The health check
+and the foot tools assumed every branch strip was closed and every junction a web foot.
+
+**Fix.** `run_mesh_health` leaves out open edges of `stringer` and
+`trailing_edge_bond` elements, and the open-loop check in `write_mesh_tables` drops
+them before it chains open edges (they had joined the root ring into a loop off the
+root, which failed example blade/21); `joint_angles` and `foot_bands` leave out the bond's
+root. Tests: `tests/test_shell_layers.py::test_mesh_tables_and_vtk_carry_the_record`,
+`tests/test_joint_angles.py::test_one_record_per_web_foot` (both on the medial default).
+
+**Status.** Fixed 2026-12-17.
+
+## BG-114
+
+**Symptom.** `probe_mesh` of a medial mesh returned no `trailing_edge_bond` segments,
+so the mesh's own section was a ring without its bond. At the first station past the
+closure-to-bond changeover the section also had neither closure nor bond.
+
+**Root cause.** The probe cut only `skin` and `web` elements. And at a station it cuts
+the bay below, so a member that starts at that station (the bond where the closure has
+just pinched, or a web at its first station) has no element there to cut.
+
+**Fix.** The probe cuts `trailing_edge_bond` elements too, and at a station it adds the
+station edges that only the bay above owns. Tests:
+`tests/mesh/test_mesh_probe.py::test_the_bond_is_in_the_section_bg114`,
+`::test_a_member_that_starts_at_a_station_is_in_its_section_bg114`. Example blade/26
+checks it on every trailing edge.
+
+**Status.** Fixed 2026-12-17.
+
+## BG-115
+
+**Symptom.** At the first stations past the closure-to-bond changeover the bond leaves
+the mid ring up to 0.9 mm off the mid-line (2 m chord, 10 mm skins, a 9.6 mm face), so
+the bond has a kink at its root. Elsewhere the root is within 0.1 mm of the mid-line.
+
+**Root cause.** The bond's root is the ring's trailing-edge vertex, the junction of the
+suction and pressure runs. Just past the changeover the mid ring still has a short aft
+face, and that junction is one corner of it, not its middle.
+
+**Fix.** None yet. The offset is bounded by half the ring's remaining face. Putting the
+junction on the mid-line needs the ring's two trailing-edge runs to be re-split there.
+Example blade/26 reports the offset and draws it (bottom row, middle panel).
 
 **Status.** Open.

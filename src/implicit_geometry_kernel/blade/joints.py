@@ -117,9 +117,11 @@ def joint_angles(geo, zs: Iterable[float] | None = None) -> Tuple[JointAngles, .
     Returns
     -------
     tuple of JointAngles
-        One per web or stringer foot on the skin, in the order first met.
+        One per web or stringer foot on the skin, in the order first met. The
+        trailing-edge bond's root (a Y junction at the ring's vertex) has none.
     """
     from implicit_geometry_kernel.blade.skeleton import section_skeleton
+    from implicit_geometry_kernel.blade.trailing_edge import BOND_NAME
 
     z_list = [float(z) for z in (zs if zs is not None else [s.z for s in geo.stations])]
     graphs = [geo.section_at(z).shell_graph() for z in z_list]
@@ -129,7 +131,9 @@ def joint_angles(geo, zs: Iterable[float] | None = None) -> Tuple[JointAngles, .
     keys: list = []
     for sk in skeletons:
         for jn in sk.of_class("junction"):
-            if jn.key[0] == "junction" and jn.key not in keys:
+            # the trailing-edge bond meets the ring at its vertex, between two skin
+            # runs: a Y junction with no one host to measure a foot angle from
+            if jn.key[0] == "junction" and jn.key[1] != BOND_NAME and jn.key not in keys:
                 keys.append(jn.key)
     cache: dict = {}
     out = []

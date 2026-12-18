@@ -584,6 +584,41 @@ the mesh size.
 | (R11.22) | the shrinking ball equals the minimum over every pair; a circle and two plates exactly; curvature caps each side; on a pinched trailing edge the other skin bounds the inside and the reach halves with $h$; a cylinder's inside radius is its radius | `tests/blade/test_reach.py`, `tests/mesh/test_shell_reach.py` |
 | (R11.21) | orthonormal, $\mathbf{e}_1$ along the projected axis; equals the mesh's laminate frame | `tests/blade/test_field_reference_frame.py` |
 
+```{figure} ../../examples/blade/28_blade_field_probe/figures/blade_field_probe.png
+:alt: A probed section with its exact regions and mid-surface runs, the midpoint gap of every bay of the refined field, and the thin-wall integrals' error against the exact regions for three skin gauges
+:width: 100%
+
+**Figure R11.1.** A field refined to 1 mm on a three-station blade: (a) the jet at
+$s = 1.37$ m, its exact regions (R11.13) and mid-surface runs; (b) the measured midpoint
+gap of each bay (R11.4) with the defining and added stations; (c) the thin-wall
+integrals (R11.12) against the exact regions at 2, 4 and 8 mm skins. A skin-only
+section follows the $O((t/c)^2)$ of Limit 5; with spar caps and webs the error is linear
+in $t$ (bug log BG-116). Drawn by `examples/blade/28_blade_field_probe/blade_field_probe.py`.
+```
+
+```{figure} ../../examples/blade/29_curved_axis_sections/figures/curved_axis_sections.png
+:alt: A prebent reference axis with the plane of constant z and the plane normal to the axis at two span positions, the walls cut on each plane, and the ratio of the normal to the z wall area against the cosine of the axis slope
+:width: 100%
+
+**Figure R11.2.** A blade prebent by $0.02 z^2$: (a) the plane of constant $z$ and the
+plane normal to the axis (R11.8) at $s$ = 2 and 6 m; (b) the walls on each plane at
+$s$ = 6 m, where the $z$ plane reads the prebend as section motion; (c) the normal wall
+area over the $z$ wall area against $\cos$ of the axis slope (R11.13). Drawn by
+`examples/blade/29_curved_axis_sections/curved_axis_sections.py`.
+```
+
+```{figure} ../../examples/blade/31_topology_along_the_span/figures/topology_along_the_span.png
+:alt: The topology signature along the span with its events, the skeleton curves in plan view, the dihedral of each web foot, and a section with its skeleton nodes
+:width: 100%
+
+**Figure R11.3.** Topology along the span (decision 0039, Section 3.4): (a) the
+signature as a step function of z, with the events `topology_events` locates; (b) the
+skeleton curves of `blade_skeleton`; (c) the dihedral of every web foot from
+`joint_angles`; (d) the section at z = 4 m with its skeleton nodes. The field brackets
+the web's end within 0.08 mm; it does not see the stringer (bug log BG-118). Drawn by
+`examples/blade/31_topology_along_the_span/topology_along_the_span.py`.
+```
+
 ## 8. References
 
 The span laws are those of [R3](R3_span_laws.md), the PCHIP slopes

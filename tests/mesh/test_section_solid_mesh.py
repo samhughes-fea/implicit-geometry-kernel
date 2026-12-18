@@ -429,3 +429,23 @@ def test_on_a_bent_axis_the_normal_plane_mesh_reads_the_jets_runs():
     assert spans and np.median(lengths) == pytest.approx(0.004, rel=1e-9)
     assert min(lengths) >= 0.004 * (1.0 - 1e-9)
     assert np.allclose(spans, 0.004, rtol=1e-9)
+
+
+@pytest.mark.parametrize("ulps", [0, 1, -1, 2, -2])
+def test_a_sub_layer_of_no_thickness_gives_one_mesh_whatever_the_round_off(ulps):
+    """BG-122: two row lines at one depth had two fractions of the stack, and round-off chose.
+
+    The strip beside the trailing edge then took two triangles for a quadrilateral at
+    some stations of a blade, which the layered solid refuses as a change of topology.
+    """
+    skin = 0.003
+    for _ in range(abs(ulps)):
+        skin = float(np.nextafter(skin, np.inf if ulps > 0 else -np.inf))
+    foil = Airfoil.naca4("2418")
+    geo = BladeGeometry([Station(0.0, 1.0, foil, pitch_axis=0.3), Station(4.0, 1.0, foil, pitch_axis=0.3)],
+                        "2D-F-LC-0R", skin, 0.008, 0.002, pitch_axis=0.3, trailing_edge="pinch")
+    cut = geo.section_at(2.0)
+    keys = sorted({key for run in cut.shell_graph().loop for key in run.layers if key.startswith("skin_")})
+    mesh = section_solid_mesh(cut, element_size=0.08, order=2, regions="walls",
+                              split={key: [0.0015, 0.0, 0.0015] for key in keys})
+    assert Counter(mesh.kinds) == {"Q8": 102, "T6": 4} and mesh.n_nodes == 394

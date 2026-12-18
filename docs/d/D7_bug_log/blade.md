@@ -131,6 +131,12 @@ entries are from a retired repo-root log.
 | [BG-113](#bg-113) | Medial trailing edge: mesh tables, joint angles and foot bands read the bond's free edge and root as faults | **Fixed** |
 | [BG-114](#bg-114) | `probe_mesh` left out the bond and members starting at a station | **Fixed** |
 | [BG-115](#bg-115) | The bond root sits up to 0.9 mm off the mid-line just past the closure-to-bond changeover | **Open** |
+| [BG-116](#bg-116) | A jet's thin-wall integrals miss the exact regions by O(t), not O((t/c)^2), when the section has spar caps and webs | **Open** |
+| [BG-117](#bg-117) | `with_parameter` re-chooses each span law, so a derivative step can flip twist from PCHIP to linear | **Open** |
+| [BG-118](#bg-118) | The blade field and its jets leave out stringers that topology events report | **Open** |
+| [BG-119](#bg-119) | Shell-graph core runs are in the host frame, not the section's | **Open** |
+| [BG-120](#bg-120) | A jet loaded from an archive fails with `AttributeError` in `integrals()` and `rates()` | **Open** |
+| [BG-122](#bg-122) | A skin sub-layer that stops in the layered solid was refused by round-off in the depth matching | **Fixed** |
 | [BG-123](#bg-123) | windIO layer extents stop at the last positive thickness sample, leaving tip webs without a layup | **Open** (#281) |
 | [BG-124](#bg-124) | A windIO round-trip test failed when its two `write_windio` calls straddled a second | **Fixed** |
 
@@ -2777,6 +2783,155 @@ junction on the mid-line needs the ring's two trailing-edge runs to be re-split 
 Example blade/26 reports the offset and draws it (bottom row, middle panel).
 
 **Status.** Open.
+
+## BG-116
+
+**A jet's thin-wall integrals miss the exact regions by O(t), not O((t/c)^2), when the
+section has spar caps and webs**
+
+**Symptom.** R11 Section 3.10 says `SectionJet.integrals` (R11.12) differs from the exact
+solid integrals of `SectionJet.regions` (R11.13) by a relative $O((t/c)^2)$. On a
+three-station blade (1.2 to 0.7 m chord), probed at $s = 1.37$ m, that holds for a
+skin-only section (`0A-LC-0R`: area $1.2\times10^{-5}$, $I_{xx}$ $1.9\times10^{-4}$ at
+4 mm, growing about fourfold per doubling). With spar caps of $3t$ and webs of $1.5t$
+(`2D-F-LC-0R`) the error is linear in $t$: area $+0.49$, $+0.98$, $+2.0$ % and $I_{xx}$
+$+5.2$, $+11$, $+23$ % at $t$ = 2, 4 and 8 mm.
+
+**Evidence.** `examples/blade/28_blade_field_probe` (check 3, panel c); the exact side
+sums the wall regions (cores left out) with the parallel-axis theorem.
+
+**Root cause.** Not yet traced. The sign and the growth with the cap gauge are those of
+the caps integrated on the skin's mid-surface rather than at their own centroid, an
+offset of half the cap gauge (the cap eccentricity that decision 0004 leaves to the
+consumer); the area part is consistent with web feet and cap edges counted where they
+overlap the skin. Either R11 states this limit, or the thin-wall integrals carry the
+eccentricity.
+
+**Fix.** None yet. Example blade/28 reports the error instead of asserting the R11.12
+order for capped sections.
+
+**Status.** Open.
+
+## BG-117
+
+**`with_parameter` re-chooses each span law, so a derivative step can flip twist from
+PCHIP to linear**
+
+**Symptom.** A blade built with the default `span_interp="auto"` keeps a law PCHIP only
+where `check_pchip_sampling` passes. `with_parameter(geo, name, value)` rebuilds the
+blade from its inputs, so the check runs again on the changed knots and can pick the
+other law. On the three-station blade of example blade/30 (twist 8, 4, 0 deg at
+z = 0, 2, 4 m) twist is PCHIP at `twist[1]` = 4 and 4.01 deg and linear (`TableLaw`)
+from 4.05 deg. The span-law rate of twist at z = 0.96 m in `twist[1]` is 0.7296 for
+steps up to 0.01 deg and 0.48 from 0.1 deg. `node_position_jacobian` (step 4e-6 deg)
+then disagrees with `morph_mesh` at 1 to 4 deg by a residual linear in the step
+(13 mm at 4 deg), and `field.derivative("twist[1]")` depends on the step. Where the
+knots are not collinear the two laws differ in value too, so the blade jumps in the
+parameter.
+
+**Evidence.** Example blade/30 (check 4) before it switched to `span_interp="linear"`;
+`with_parameter(geo, "twist[1]", v)._twist.span_laws` for v = 4, 4.01, 4.05.
+
+**Root cause.** The law choice is a function of the knot values, not an input recorded
+on the blade, and `with_parameter` does not carry the nominal blade's
+`span_law_interp`. Decision 0045 freezes the topology over a derivative step but not
+the span laws.
+
+**Fix.** None yet. Either `with_parameter` passes the nominal blade's per-law choice
+(with a sampling report on the moved blade), or derivatives refuse a step that changes
+`span_law_interp`, as they refuse one that changes the regions. Example blade/30 uses
+linear span laws until then.
+
+**Status.** Open.
+
+## BG-118
+
+**The blade field and its jets leave out stringers that topology events report**
+
+**Symptom.** A stringer on the pressure skin from z = 2.5 to 6 m (example blade/31) is a
+branch of every cut's shell graph inside that extent, `topology_events` reports its
+two ends (decision 0039) and `forced_stations` lists them (R8.8). `BladeField` refines
+to stations 0, 5 and 10 m without them, `field.events()` has no event for it, and the
+jet at s = 5 m (a defining station, inside the extent) has no `stringer_te` run or
+region. The cut's own `solid_regions` leave it out too.
+
+**Evidence.** `examples/blade/31_topology_along_the_span` (check 3).
+
+**Root cause.** The field's signature is the loftable runs of R8 Definition 6, which
+excludes ribs and stringers, while decision 0039's signature includes them. The two
+definitions disagree, and a jet's integrals omit a member the shell mesh carries.
+
+**Fix.** None yet. Either the field adds forced stations and carries branches as
+runs, or R11 and U7 state that jets describe the closed section without stringers.
+
+**Status.** Open.
+
+## BG-119
+
+**Shell-graph core runs are in the host frame, not the section's**
+
+**Symptom.** On a `2D-F-LC-0R` blade (2.0 to 1.0 m chord, z = 4 m) the runs of kind
+`core` of `section_at(z).shell_graph()` lie at x in [-0.17, 0.17] m and y from 0 to
+1.58 m: the chord runs along y and the thickness along x, outside the skin. The cut's
+`solid_regions` of the same names are in the section frame (x from -0.48 to 1.10 m).
+
+**Evidence.** `examples/blade/31_topology_along_the_span` (check 4 prints both boxes).
+
+**Root cause.** `_solid_runs` in `blade/shell_graph_build.py` passes the constructive
+polygons of `emit_constructive_polygons` to `cut.place_host_xy`, which expects the
+section's B coordinates; the polygons come in the other axis order.
+
+**Fix.** None yet. Convert the polygons to B before `place_host_xy` (as
+`solid_regions` does) and test that every core run lies inside the skin.
+
+**Status.** Open.
+
+## BG-120
+
+**A jet loaded from an archive fails with `AttributeError` in `integrals()` and `rates()`**
+
+**Symptom.** `archive.save(..., jets=[jet])` stores a `SectionJet` without its builder
+cut, field and blade (U8, "Archive"). After `archive.load`, the jet's runs and
+`mid_surface()` equal the original's, but `integrals()` raises
+`AttributeError: 'NoneType' object has no attribute 'walls'` and `rates()` raises
+`AttributeError: 'NoneType' object has no attribute 'tolerances'`. `regions()` raises a
+clear `ValueError`. U8 says a loaded jet "answers from its arrays".
+
+**Evidence.** `examples/blade/33_provenance_and_archive` (check 5).
+
+**Root cause.** `integrals()` reads wall gauges from `self.cut.walls` and `rates()`
+reads the field, both left out of the archive (`_JET_SKIP`), and neither checks.
+
+**Fix.** None yet. Save the wall gauges with the jet so `integrals()` answers from the
+archive, and make `rates()` raise an `ArchiveError` that names `Archive.reprobe`; or
+state in U8 which methods a saved jet keeps.
+
+**Status.** Open.
+
+## BG-122
+
+**Symptom.** `layered_solid_mesh(..., layers=)` with a sub-layer of the skin that stops
+raised `TopologyChangeError: the section at z = 2 does not have the topology of z = 1
+(0 wall nodes missing, 1 new)` on some machines and in some test orders, and built the
+mesh on others. `tests/mesh/test_layered_solid_drops.py` failed that way in the full
+run on main (issue #432). Changing the skin's thickness by one unit in the last place
+gives the failure anywhere.
+
+**Root cause.** Where a sub-layer has no thickness its two row lines are one depth.
+`mesh.solid.section._Mesher._zip` matched the depths of two neighbouring columns by
+their fraction of the stack, read by interpolation over the row lines with the
+repeated depth left in. A depth on the repeat then has two fractions, and round-off
+chose. At the paired column beside the trailing edge the two columns chose
+differently, so the strip between them got two triangles for one quadrilateral, and
+that station's mesh had an edge the others did not.
+
+**Fix.** The fractions are counted over the stack's distinct row lines, so a depth has
+one fraction. Regression test
+`tests/mesh/test_section_solid_mesh.py::test_a_sub_layer_of_no_thickness_gives_one_mesh_whatever_the_round_off`
+moves the skin's thickness by up to two units in the last place either way. The
+refusal now also names the new nodes when none is missing.
+
+**Status.** Fixed.
 
 ## BG-123
 

@@ -441,9 +441,9 @@ with $\mathbf{N}$ of (R11.19) and $\mathsf{P} = \mathsf{I} - \mathbf{N}\mathbf{N
 
 The frame is right-handed and orthonormal by construction, local and path
 independent. It is undefined where $|\mathsf{P}\mathbf{d}_3| \le$ the solve tolerance
-(the axis is normal to the wall), and the call raises there. On a straight axis
-$\mathbf{e}_1$ is $\mathbf{e}_z$ projected, the laminate frame E's $\mathbf{e}_1$ of
-(R8.22); on a bent one it is $\mathbf{d}_3$ projected, as decision 0044 makes E's.
+(the axis is normal to the wall), and the call raises there. It is the laminate frame
+E's $\mathbf{e}_1$ of (R8.22): $\mathbf{d}_3$ projected (decision 0044), which on a
+straight axis is $\mathbf{e}_z$ projected.
 $\theta$ is always the caller's.
 
 ### 3.17 Global reach of an offset

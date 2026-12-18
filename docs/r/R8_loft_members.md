@@ -423,8 +423,10 @@ residual is below $10^{-12}$.
 
 A frame at a point of a partition is a rotation $Q = [\,\mathbf{e}_1\;\mathbf{e}_2\;\mathbf{e}_3\,]$.
 `mesh.shell.frames.reference_frames` takes $\mathbf{e}_3$ as the patch normal turned to
-agree with the mesh's element normals, and projects a global reference axis
-$\mathbf{a}$ (default $+z$) onto the tangent plane:
+agree with the mesh's element normals, and projects a reference axis $\mathbf{a}$ onto
+the tangent plane. By default $\mathbf{a}$ is the blade's reference axis tangent
+$\mathbf{d}_3$ at the point's $z$ (decision 0044), which is $+z$ on a straight axis; a
+given `axis=` is one fixed global direction:
 
 \begin{equation*}
 P = \mathbf{1} - \mathbf{e}_3\mathbf{e}_3^{\mathsf T},
@@ -436,7 +438,8 @@ P = \mathbf{1} - \mathbf{e}_3\mathbf{e}_3^{\mathsf T},
 \end{equation*}
 
 Where $|P\mathbf{a}| < 10^{-3}|\mathbf{a}|$ (the axis is nearly normal, as $+z$ is on
-a rib) a fallback axis is projected and the point flagged. The default fallback is the
+a rib), and under the default axis at every point of a rib or the tip closure, a
+fallback axis is projected and the point flagged. The default fallback is the
 chord of the section at the point's $z$, as placed, $(\cos\tau, -\sin\tau, 0)$ with
 $\tau$ the placement twist (`chord_directions`, decision 0026), so a rib or the tip
 closure takes the twisted chord of the section it lies in. The

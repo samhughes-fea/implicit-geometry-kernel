@@ -42,7 +42,9 @@ from implicit_geometry_kernel.mesh.shell.fields import (
     element_curvature, layer_intervals, node_parameters,
 )
 from implicit_geometry_kernel.mesh.shell.morph import morph_mesh, node_jacobian
-from implicit_geometry_kernel.mesh.shell.frames import ReferenceFrames, chord_directions, reference_frames
+from implicit_geometry_kernel.mesh.shell.frames import (
+    ElementAxes, ReferenceFrames, axis_directions, chord_directions, element_axes, reference_frames,
+)
 from implicit_geometry_kernel.mesh.shell.orient import orient_shell_elements
 from implicit_geometry_kernel.mesh.shell.sizing import CurvatureMetric, curvature_metric
 from implicit_geometry_kernel.mesh.shell.reach import shell_medial_radii
@@ -67,6 +69,7 @@ __all__ = [
     # public doors for deep imports downstream packages used (plan AF2)
     "ReferenceFrames", "chord_directions", "element_curvature", "orient_shell_elements", "read_vtu_arrays",
     "reference_frames", "CurvatureMetric", "curvature_metric",
+    "ElementAxes", "axis_directions", "element_axes",
     "HEALTH_CLASSES", "HEALTH_CODES", "HealthClass", "HealthHit", "HealthThresholds",
     "FoldedElementsWarning",
     "MeshCheck", "MeshRecipe", "MeshRunQuality", "MeshSection", "MeshSegment", "probe_mesh", "QuadraticShellMesh", "ShellMesh",

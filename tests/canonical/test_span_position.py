@@ -45,6 +45,5 @@ def test_on_a_straight_axis_e1_is_the_projected_tangent():
     assert _misalignment(OFFSETS["straight"]) == pytest.approx(0.0, abs=1e-6)
 
 
-@pytest.mark.xfail(strict=True, reason="decision 0044: E's e1 is +z projected, not the axis tangent d3 (plan G3)")
 def test_on_a_bent_axis_e1_is_the_projected_tangent():
     assert _misalignment(OFFSETS["flapwise"]) == pytest.approx(0.0, abs=1e-6)

@@ -151,6 +151,7 @@ integration = [
     "section_properties_from_quadtree", "smooth_contour", "thin_wall_tensors",
 ]
 mesh = [
+    "ElementAxes", "axis_directions", "element_axes",
     "CurvatureMetric", "HEALTH_CLASSES", "HEALTH_CODES", "HealthClass", "HealthHit",
     "HealthThresholds", "MeshSection", "MeshSegment", "NodePositionCovariance",
     "LayeredSolidMesh", "NodePositionJacobian", "SectionSolidMesh", "SpanLayer", "TopologyChangeError", "curvature_metric",

@@ -136,6 +136,7 @@ Teaching: [section/teaching/](section/teaching/) (`01_first_station` … `06_con
 |---|---|---|
 | 01 | [Frames and twist](frames/01_frames_and_twist/) | `frames` |
 | 02 | [Frame triad](frames/02_frame_triad/) | `frames`, Figure R1.1 |
+| 03 | [Rotations and typed tensors](frames/03_rotations_and_typed_tensors/) | `so3_exp`, `so3_log`, `interpolate_frames`, `screw_between`, `SectionJet.rates`, `TypedTensors`, `typed_field` (Figure R12.1) |
 
 ### catalogue
 

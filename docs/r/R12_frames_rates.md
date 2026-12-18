@@ -251,6 +251,8 @@ $z$-plane rate of (R12.8).
 
 1. **Half turns.** (R12.4) follows the shorter way round; two frames a half turn
    apart have two geodesics and (R12.3) picks one by the sign of a vanishing vector.
+   Between $\pi - 10^{-3}$ and the half-turn branch (R12.2) loses accuracy as
+   $\epsilon/(\pi - \theta)^2$ (bug log CF-006).
    Frames along a blade are never that far apart within one bay.
 2. **Chord translation.** (R12.7) takes the chord, not the coupled $SE(3)$ screw.
 3. **Generator along $\mathbf{d}_3$.** (R12.8) follows a rigidly carried point back
@@ -272,6 +274,19 @@ $z$-plane rate of (R12.8).
 | (R12.6), (R12.8) | on a twisting prismatic blade the skins move rigidly (zero shape rate) | `test_on_a_twisting_prismatic_blade_the_skins_move_rigidly` |
 | (R12.8) | analytic rates equal centred differences of the field | `test_rates_close_on_centred_differences_of_the_field` |
 | (R12.9) | on a straight axis normal-plane rates equal $z$-plane rates; on a bent prism bending carries no rate | `test_on_a_straight_axis_normal_plane_rates_are_the_z_plane_rates`, `test_in_the_normal_plane_bending_carries_no_rate` |
+
+```{figure} ../../examples/frames/03_rotations_and_typed_tensors/figures/rotations_and_typed_tensors.png
+:alt: Frames along a bent twisting axis; the error of geodesic interpolation and of the screw against the axis frames falling as the square of the interval, with the logarithm's round-trip error near a half turn inset; the rigid and shape rates of a twisting prism's section; second moments in two frames
+:width: 100%
+
+**Figure R12.1.** (a) The frames D along an axis bent by $(0.03z^2, 0.04z^2)$ and
+twisting by $-3^\circ$/m. (b) The geodesic midpoint (R12.4) and the screw (R12.7)
+against the axis frame and its Darboux vector at $z = 2$ m, both $O(\mathrm{d}z^2)$;
+inset, the round trip of (R12.2)–(R12.3) near a half turn (bug log CF-006). (c) On
+a twisting prism the skins' rate is the rigid twist and only the webs roll
+(R12.8). (d) A jet's second moments as a typed tensor in B and in S. Drawn by
+`examples/frames/03_rotations_and_typed_tensors/rotations_and_typed_tensors.py`.
+```
 
 ## 8. References
 

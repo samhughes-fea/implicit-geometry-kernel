@@ -25,7 +25,7 @@ provisional (U5).
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from typing import Any, ClassVar
 
@@ -43,6 +43,34 @@ __all__ = ["LayeredSolidMesh", "TopologyChangeError", "layered_solid_mesh"]
 _SWEPT = {"Q4": "Hex8", "Q8": "Hex20", "T3": "Wedge6", "T6": "Wedge15"}
 _TINY = float(np.finfo(float).tiny)
 _LINK = DEFAULT_TOLERANCES.fidelity  # a column on a shell node: within this fraction of h
+
+
+@dataclass(frozen=True)
+class SpanLayer:
+    """One sub-layer of a layer of the geometry, over a span window (decision 0050 rule 7).
+
+    Attributes
+    ----------
+    thickness:
+        Metres.
+    z_range:
+        ``(z0, z1)`` where the sub-layer is, or ``None`` for the whole span. Each end
+        inside the mesh must be one of its stations (a drop station): the sub-layer's
+        elements end on a face there.
+    """
+
+    thickness: float
+    z_range: tuple[float, float] | None = None
+
+    def __post_init__(self) -> None:
+        if not float(self.thickness) > 0.0:
+            raise ValueError(f"a span layer's thickness must be positive, got {self.thickness!r}")
+        if self.z_range is not None and not float(self.z_range[0]) < float(self.z_range[1]):
+            raise ValueError(f"a span layer's z_range must be (z0, z1) with z0 < z1, got {self.z_range!r}")
+
+    def at(self, z: float, tol: float) -> bool:
+        """The sub-layer is at ``z`` (its window's ends included)."""
+        return self.z_range is None or float(self.z_range[0]) - tol <= z <= float(self.z_range[1]) + tol
 
 
 class TopologyChangeError(NotImplementedError):
@@ -97,6 +125,10 @@ class LayeredSolidMesh:
         ``(len(z), section nodes)`` per station, the node of that station's mesh in
         :attr:`stations` that each node of :attr:`section` is, or ``-1`` (a fill node, or
         a node of a web that is absent at the station).
+    collapsed:
+        Per element, true for a wedge with one edge shut to a node (a repeated node): a
+        core element beside a row line that closes where a sub-layer stops (``layers=``).
+        Its Jacobian is positive inside and zero on the shut edge.
     build:
         The build's provenance record (see :meth:`provenance_record`).
     """
@@ -118,12 +150,14 @@ class LayeredSolidMesh:
     e3: np.ndarray = field(default_factory=lambda: np.zeros((0, 3)))
     stations: tuple[SectionSolidMesh, ...] = ()
     station_node: np.ndarray = field(default_factory=lambda: np.zeros((0, 0), int))
+    collapsed: np.ndarray = field(default_factory=lambda: np.zeros(0, bool))
     build: Any = None
 
     FIELD_FRAMES: ClassVar[dict] = {
         "z": ("blade", "scalar"), "nodes": ("blade", "point"), "elements": (None, "scalar"),
         "bay": (None, "scalar"), "section_element": (None, "scalar"), "node_station": (None, "scalar"),
         "node_section": (None, "scalar"), "node_shell": (None, "scalar"), "station_node": (None, "scalar"),
+        "collapsed": (None, "scalar"),
         "e1": ("xyz", "vector"), "e3": ("xyz", "vector"),
     }
     FIELD_ATLAS: ClassVar[dict] = {"E": "basis"}
@@ -480,6 +514,89 @@ def _detj(X: np.ndarray) -> np.ndarray:
     return np.asarray(out)
 
 
+def _core_folds(base: SectionSolidMesh, X: np.ndarray, canon: np.ndarray) -> bool:
+    """A core triangle of ``base`` is inside out at the positions ``X`` (one whose nodes have closed is not counted)."""
+    for el, rk in zip(base.elements, base.region_kind):
+        if rk != "core":
+            continue
+        c = [int(i) for i in el[:3]]
+        if len({int(canon[i]) for i in c}) < 3:
+            continue
+        P = X[c]
+        if (P[1, 0] - P[0, 0]) * (P[2, 1] - P[0, 1]) - (P[2, 0] - P[0, 0]) * (P[1, 1] - P[0, 1]) <= 0.0:
+            return True
+    return False
+
+
+def _relax_cores(base: SectionSolidMesh, X: np.ndarray, sweeps: int = 200) -> np.ndarray:
+    """``X`` with the cores' own nodes at the mean of their neighbours (Laplace's equation on the triangles' graph).
+
+    Where a row line has closed, wall nodes slide along a core's edge by a sub-layer's
+    thickness, which is the size of the core's triangles there; carrying the triangles
+    with the wall's displacement can then fold one. The equilibrium positions depend on
+    the wall alone. Mid-side nodes of the triangles go to their edges' middles.
+    """
+    X = np.array(X, float)
+    ident = base.node_ident
+    corners: dict[int, set[int]] = {}
+    mids: dict[int, tuple[int, int]] = {}
+    for el, kind, rk in zip(base.elements, base.kinds, base.region_kind):
+        if rk != "core":
+            continue
+        c = [int(i) for i in el[:3]]
+        for i in range(3):
+            a, b = c[i], c[(i + 1) % 3]
+            corners.setdefault(a, set()).add(b)
+            corners.setdefault(b, set()).add(a)
+            if len(el) > 3:
+                mids[int(el[3 + i])] = (a, b)
+    own = [i for i in corners if ident[i] is None]
+    near = [np.asarray(sorted(corners[i]), int) for i in own]
+    for _ in range(sweeps):
+        for i, nb in zip(own, near):
+            X[i] = X[nb].mean(axis=0)
+    for m, (a, b) in mids.items():
+        if ident[m] is None:
+            X[m] = 0.5 * (X[a] + X[b])
+    return X
+
+
+def _closed_hex(c: Sequence[int], ms: Sequence[int] | None, lo: Sequence[int], hi: Sequence[int], k: int,
+                at: Any, mid: Any, el: Any, X: np.ndarray) -> tuple[list[int], str] | None:
+    """The wedge a swept quadrilateral is where one of its two row lines' ends has closed at one station.
+
+    ``lo`` and ``hi`` are its corners' nodes at stations ``k`` and ``k + 1``; at one of
+    them two opposite edges have each shut to a node. The wedge's triangles stand on
+    those two edges at the open station, each with its node at the other. ``None`` when
+    the corners have closed any other way.
+    """
+    open_, shut, ko, ks = (lo, hi, k, k + 1) if len(set(hi)) < 4 else (hi, lo, k + 1, k)
+    if len(set(open_)) < 4 or len(set(shut)) != 2:
+        return None
+    if shut[0] == shut[3] and shut[1] == shut[2]:
+        tris = [(0, 3), (1, 2)]
+    elif shut[0] == shut[1] and shut[3] == shut[2]:
+        tris = [(0, 1), (3, 2)]
+    else:
+        return None
+    (a0, a1), (b0, b1) = tris
+    corners = [open_[a0], open_[a1], shut[a0], open_[b0], open_[b1], shut[b0]]
+    conn = list(corners)
+    if ms is not None:
+        edge = {frozenset((c[i], c[(i + 1) % 4])): ms[i] for i in range(4)}
+
+        def section(i: int, j: int, station: int) -> int:
+            return int(at(station, edge[frozenset((c[i], c[j]))]))
+
+        tri_mids = [[section(p, q, ko), mid(k, c[q]), mid(k, c[p])] for p, q in tris]
+        conn += tri_mids[0] + tri_mids[1] + [section(a0, b0, ko), section(a1, b1, ko), section(a0, b0, ks)]
+    if float(np.min(_detj(X[np.asarray(conn[:6], int)]))) < 0.0:
+        # the other way round: swap the second and third corners of both triangles
+        order = [0, 2, 1, 3, 5, 4] + ([8, 7, 6, 11, 10, 9, 12, 14, 13] if ms is not None else [])
+        conn = [conn[i] for i in order]
+    return conn, ("Wedge15" if ms is not None else "Wedge6")
+
+
 # ------------------------------------------------------------------ builder
 def _shell_columns(shell: Any, geo: Any) -> dict[float, tuple[list[tuple[int, float]], dict[str, list[tuple[int, float]]]]]:
     """Per shell station: its loop nodes ``(node, a)`` and per web ``(node, distance along the web)``."""
@@ -520,6 +637,7 @@ def layered_solid_mesh(
     rows_per_layer: int = 1,
     field: Any = None,
     zs: Sequence[float] | None = None,
+    layers: Mapping[str, Sequence[SpanLayer]] | None = None,
 ) -> LayeredSolidMesh:
     """The blade's layered solid mesh on the stations and columns of its shell mesh (decision 0049; provisional, U5).
 
@@ -550,6 +668,19 @@ def layered_solid_mesh(
         elements' frames ``e1``, ``e3``; default the blade's own field.
     zs:
         Stations for a shell built here.
+    layers:
+        ``{layer key: sub-layers}``, innermost first on a skin or a cap: the sub-layers
+        a layer of the geometry is made of along the span (:class:`SpanLayer`), each a
+        row of elements. Where a sub-layer stops (a ply drop), its elements end on a
+        face at that station, and the sub-layers inside it follow the geometry's own
+        thickness back onto the ones outside it: the geometry's thickness law gives the
+        ramp and its length, and the wedge it leaves between them (the resin pocket) is
+        not meshed. Past the ramp the two share their nodes. A start is the mirror
+        image. At every station the sub-layers there must add up to the layer's
+        thickness in the geometry, or to less inside a ramp. For the skin's layers (give the
+        same sub-layers on every skin run) and a cap's; where a cap's sub-layer stops, the
+        row of the web or the core beside it closes with it (wedges; core wedges with one
+        edge shut are flagged in ``collapsed``). Webs' layers are not joined yet (R14 Limit 6).
 
     Raises
     ------
@@ -573,14 +704,73 @@ def layered_solid_mesh(
 
     fld = field if isinstance(field, BladeField) else BladeField(field if field is not None else geo)
     with capture_events() as events:
-        mesh = _build(geo, shell, h, int(order), int(rows_per_layer), fld)
+        mesh = _build(geo, shell, h, int(order), int(rows_per_layer), fld, layers)
     record = collect_provenance(
         "layered_solid_mesh", inputs_digest=geometry_digest(geo, [float(z) for z in mesh.z]), events=events,
-        details={"h": h, "order": int(order), "rows_per_layer": int(rows_per_layer)})
+        details={"h": h, "order": int(order), "rows_per_layer": int(rows_per_layer),
+                 "layers": {k: [(float(x.thickness), x.z_range) for x in v] for k, v in (layers or {}).items()}})
     return replace(mesh, build=record)
 
 
-def _build(geo: Any, shell: Any, h: float | None, order: int, rows_per_layer: int, fld: Any) -> LayeredSolidMesh:
+def _span_split(geo: Any, Z: np.ndarray, layers: Mapping[str, Sequence[SpanLayer]]
+                ) -> tuple[list[dict[str, list[float]]], dict[str, np.ndarray]]:
+    """Each station's ``split`` for the section mesher and, per layer key, where each sub-layer is.
+
+    ``split[k][key]`` are the sub-layers' thicknesses at station ``k``: its own where it
+    is, nothing where it is not, and inside a ramp the gap the geometry leaves (the
+    pocket) on the sub-layer that stops or starts there. ``there[key][k, j]`` is true
+    where sub-layer ``j`` is at station ``k``.
+    """
+    tol = DEFAULT_TOLERANCES.coincident
+    splits: list[dict[str, list[float]]] = [{} for _ in Z]
+    there: dict[str, np.ndarray] = {}
+    for key, subs in layers.items():
+        subs = list(subs)
+        for x in subs:
+            for end in (x.z_range or ()):
+                if Z[0] + tol < float(end) < Z[-1] - tol:
+                    off = float(np.min(np.abs(Z - float(end))))
+                    if off > tol:
+                        raise TopologyChangeError(
+                            f"layer {key!r}: a sub-layer ends at z = {float(end):.6g}, which is {off:.3g} m from the "
+                            "nearest station of the mesh; a drop station must be a station (give it in zs)")
+        on = np.array([[x.at(float(z), tol) for x in subs] for z in Z])
+        there[key] = on
+        for k, z in enumerate(Z):
+            graph = geo.section_at(float(z)).shell_graph()
+            gauges = [float(t) for r in graph.loop for name, t in zip(r.layers, getattr(r, "layer_thicknesses_m", ()))
+                      if name == key]
+            if not gauges:
+                if any(name == key for r in graph.webs for name in r.layers):
+                    raise NotImplementedError(f"layers: {key!r} is a web's layer; span layers are joined on the loop only")
+                raise KeyError(f"layers: no loop run of the section at z = {float(z):.6g} has the layer {key!r}")
+            if max(gauges) - min(gauges) > tol:
+                raise ValueError(f"layer {key!r} has thicknesses from {min(gauges):.6g} to {max(gauges):.6g} m on its "
+                                 f"runs at z = {float(z):.6g}; span layers need one")
+            parts = [float(x.thickness) if on[k, j] else 0.0 for j, x in enumerate(subs)]
+            gap = gauges[0] - sum(parts)
+            if gap < -tol:
+                raise ValueError(f"layer {key!r} is {gauges[0]:.6g} m thick in the geometry at z = {float(z):.6g} and its "
+                                 f"sub-layers there add up to {sum(parts):.6g} m (margin {gap:.3g} m)")
+            if gap > tol:
+                away = [j for j in range(len(subs)) if not on[k, j]]
+                if not away:
+                    raise ValueError(f"layer {key!r} is {gauges[0]:.6g} m thick in the geometry at z = {float(z):.6g} and "
+                                     f"its sub-layers there add up to {sum(parts):.6g} m (margin {gap:.3g} m)")
+                dist = [min(abs(float(z) - float(e)) for e in subs[j].z_range or (np.inf,)) for j in away]
+                near = [j for j, d in zip(away, dist) if d <= min(dist) + tol]
+                if len(near) > 1 or gap > float(subs[near[0]].thickness) + tol:
+                    raise TopologyChangeError(
+                        f"layer {key!r}: at z = {float(z):.6g} the geometry is {gap:.3g} m thicker than the sub-layers "
+                        "there, and that is not the ramp of one sub-layer (two ramps overlap, or the geometry's "
+                        "ramp is longer than its drop)")
+                parts[near[0]] = gap
+            splits[k][key] = parts
+    return splits, there
+
+
+def _build(geo: Any, shell: Any, h: float | None, order: int, rows_per_layer: int, fld: Any,
+           layers: Mapping[str, Sequence[SpanLayer]] | None = None) -> LayeredSolidMesh:
     from implicit_geometry_kernel.mesh.solid.section import _Mesher
 
     cols = _shell_columns(shell, geo)
@@ -594,11 +784,13 @@ def _build(geo: Any, shell: Any, h: float | None, order: int, rows_per_layer: in
         loop, webs = cols[float(Z[k])]
         a = [x for _, x in loop] + [x for x, _ in extra]
         names = [("col", i) for i in range(len(loop))] + [n for _, n in extra]
-        m = _Mesher(geo.section_at(float(Z[k])), h, int(rows_per_layer), int(order), None, "all",
+        m = _Mesher(geo.section_at(float(Z[k])), h, int(rows_per_layer), int(order), splits[k] or None, "all",
                     columns=a, web_columns={w: [d for _, d in v] for w, v in webs.items()},
                     column_names=names, split_webs=split, merge_plan=plan,
                     hit_plan=hits)
         return m, m.build()
+
+    splits, there = _span_split(geo, Z, layers or {})
 
     # first pass: the webs at each station, and each web's foot columns where it is
     first = [mesher(k) for k in range(K)]
@@ -626,11 +818,19 @@ def _build(geo: Any, shell: Any, h: float | None, order: int, rows_per_layer: in
 
     # second pass: every station in the one topology
     meshes = []
+    meshers = []
     for k in range(K):
         extra = [(cols[float(Z[k])][0][j][1] + d, name)
                  for w in windowed if w not in present[k] for j, d, name in feet[w].get(k, ())]
-        meshes.append(mesher(k, extra, windowed, plan, hit_plan)[1])
-    b = full[len(full) // 2]
+        made = mesher(k, extra, windowed, plan, hit_plan)
+        meshers.append(made[0])
+        meshes.append(made[1])
+    # the base station has every sub-layer with a thickness (its own, or a ramp's pocket)
+    whole = [k for k in full if all(p > 0.0 for parts in splits[k].values() for p in parts)]
+    if not whole:
+        raise TopologyChangeError("no station has every web and every sub-layer of layers=; the layered solid "
+                                  "needs one (a sub-layer that starts where another has stopped is not joined yet)")
+    b = whole[len(whole) // 2]
     base = meshes[b]
     NB = base.n_nodes
     ident = base.node_ident
@@ -653,16 +853,88 @@ def _build(geo: Any, shell: Any, h: float | None, order: int, rows_per_layer: in
         if name in of_web:
             of_web[name].update(int(i) for i in el)
 
+    base_hits = meshers[b].web_hit_names
+    hits_k: dict[str, dict[int, set]] = {}
+    feet_k: dict[str, tuple[list, list]] = {}
+
+    def alias(x: Any, where: Mapping[Any, int], rows: Mapping[Any, np.ndarray]) -> Any:
+        """The name at a station of base node ``x``: its own, or where a sub-layer has no
+        thickness there the node its row line has closed onto (the next row line out).
+        ``rows`` are the station's row-line depths by column name."""
+        if x is None:
+            return x
+        if x[0] == "mid":
+            pass   # by its ends, below: an end's row line may have another rank here
+        elif x in where and not (x[0] == "web" and isinstance(x[3], tuple) and x[3][0] == "hit"):
+            return x
+        if x[0] == "loop":
+            lines = rows.get(x[1])
+            if lines is None or int(x[2]) >= len(lines):
+                return x
+            d = lines[int(x[2])]
+            if x[1][0] == "pair" and d >= lines[-1] and x[1][1] in rows:
+                # a paired column's innermost node is its partner's (the medial node)
+                return ("loop", x[1][1], int(np.argmax(rows[x[1][1]] >= rows[x[1][1]][-1])))
+            return ("loop", x[1], int(np.argmax(lines >= d)))
+        elif x[0] == "web" and isinstance(x[3], tuple) and x[3][0] == "hit":
+            # a web's row line stands on loop nodes: it is the row line of those nodes here
+            for name in base_hits.get(x[1], {}).get(int(x[3][1]), ()):
+                y = alias(("loop",) + tuple(name), where, rows)
+                for r, names in hits_k.get(x[1], {}).items():
+                    if tuple(y[1:]) in names:
+                        return ("web", x[1], x[2], ("hit", r))
+                # it has closed onto the web's end: the loop node this line of the web ends on
+                for feet in feet_k.get(x[1], ()):
+                    if tuple(y[1:]) in feet and int(x[2]) < len(feet) and feet[int(x[2])] is not None:
+                        return ("loop",) + tuple(feet[int(x[2])])
+            return x
+        elif x[0] == "mid":
+            ends = [alias(y, where, rows) for y in x[1:]]
+            if ends[0] == ends[1]:
+                return ends[0]
+            y = ("mid",) + tuple(sorted(ends, key=repr))
+            if y in where:
+                return y
+        return x
+
     pos = np.empty((K, NB, 2))
     station_node = -np.ones((K, NB), int)
+    canon = np.tile(np.arange(NB), (K, 1))
+    closed_at: list[bool] = []
     for k in range(K):
         m = meshes[k]
-        where = {x: i for i, x in enumerate(m.node_ident) if x is not None}
+        there_k = {x: i for i, x in enumerate(m.node_ident) if x is not None}
+        closed_at.append(bool(splits[k]) and any(p <= 0.0 for parts in splits[k].values() for p in parts))
+        if closed_at[k]:
+            where = {}
+            rows = {name: np.asarray(d, float) for name, d in zip(meshers[k].column_names, meshers[k]._col_named)}
+            hits_k = meshers[k].web_hit_names
+            feet_k = meshers[k].web_foot_names
+            for i, x in enumerate(ident):
+                y = alias(x, there_k, rows)
+                if y is not None and y in there_k:
+                    where[x] = there_k[y]
+            # base nodes that are one node here take one number: the one that keeps its
+            # own name, else the first
+            first_of: dict[int, int] = {}
+            for i, x in enumerate(ident):
+                j = where.get(x) if x is not None else None
+                if j is not None and (j not in first_of or there_k.get(x) == j):
+                    first_of.setdefault(j, i)
+                    if there_k.get(x) == j:
+                        first_of[j] = i
+            for i, x in enumerate(ident):
+                j = where.get(x) if x is not None else None
+                if j is not None:
+                    canon[k, i] = first_of[j]
+        else:
+            where = there_k
         gone = set().union(*[of_web[w] for w in windowed if w not in present[k]]) if windowed else set()
         known = np.array([x is not None and not absent_web(x, k) and not (i in gone and x not in where)
                           for i, x in enumerate(ident)])
         missing = [x for x, kn in zip(ident, known) if kn and x not in where]
-        extra_n = len(set(where) - set(x for x in ident if x is not None))
+        reached = {where[x] for x in ident if x is not None and x in where}
+        extra_n = len(set(there_k.values()) - reached)
         if missing or extra_n:
             raise TopologyChangeError(
                 f"the section at z = {Z[k]:.6g} does not have the topology of z = {Z[b]:.6g} "
@@ -673,6 +945,22 @@ def _build(geo: Any, shell: Any, h: float | None, order: int, rows_per_layer: in
         wall[known] = m.nodes[idx] - base.nodes[known]
         station_node[k, known] = idx
         pos[k] = base.nodes + _extend(base, wall)
+        if closed_at[k] and _core_folds(base, pos[k], canon[k]):
+            # carried with the wall, a core triangle has folded: place the cores' own nodes
+            # from the wall alone instead
+            pos[k] = _relax_cores(base, pos[k])
+        if closed_at[k]:
+            # a core's mid-side nodes have no names: two of its edges that are one edge
+            # here (their ends have closed) share one, and an edge that has shut is its end
+            first_mid: dict[frozenset, int] = {}
+            for el, rk in zip(base.elements, base.region_kind):
+                if rk != "core" or len(el) <= 3:
+                    continue
+                for i in range(3):
+                    m_, a_, b_ = int(el[3 + i]), int(canon[k, int(el[i])]), int(canon[k, int(el[(i + 1) % 3])])
+                    if ident[m_] is not None:
+                        continue
+                    canon[k, m_] = a_ if a_ == b_ else first_mid.setdefault(frozenset((a_, b_)), m_)
 
     # element t per station (a wall element's run parameter moves along the span)
     corner_names = [_corner_names(base, e) for e in range(base.n_elements)]
@@ -698,13 +986,21 @@ def _build(geo: Any, shell: Any, h: float | None, order: int, rows_per_layer: in
     X = np.vstack(nodes)
 
     def at(k: int, i: int) -> int:
-        return k * NB + int(i)
+        return k * NB + int(canon[k, int(i)])
 
     def mid(k: int, i: int) -> int:
-        return K * NB + k * NB + int(i)
+        # a node that has closed onto another at both stations has closed onto it between them
+        j = int(canon[k, int(i)]) if canon[k, int(i)] == canon[k + 1, int(i)] else int(i)
+        return K * NB + k * NB + j
+
+    def away(e: int, k: int) -> bool:
+        """Base element ``e`` is of a sub-layer that is not in the bay from station ``k``."""
+        on = there.get(base.layer[e])
+        return on is not None and not (on[k, int(base.sublayer[e])] and on[k + 1, int(base.sublayer[e])])
 
     elements: list[np.ndarray] = []
     kinds: list[str] = []
+    collapsed: list[bool] = []
     bays: list[int] = []
     sec_el: list[int] = []
     region: list[str] = []
@@ -715,14 +1011,37 @@ def _build(geo: Any, shell: Any, h: float | None, order: int, rows_per_layer: in
         here = present[k] & present[k + 1]
         s_k = k if len(present[k]) <= len(present[k + 1]) else k + 1
         for e, (el, kind) in enumerate(zip(base.elements, base.kinds)):
+            if there and away(e, k):
+                continue   # past its end face: the pocket of the ramp, then nothing
             nc = 4 if kind[0] == "Q" else 3
             c = [int(x) for x in el[:nc]]
             conn = [at(k, i) for i in c] + [at(k + 1, i) for i in c]
+            ms: list[int] = []
             if quad:
                 ms = [int(x) for x in el[nc:]]
                 conn += [at(k, i) for i in ms] + [at(k + 1, i) for i in ms] + [mid(k, i) for i in c]
+            kind3 = _SWEPT[kind]
+            shut = False
+            if there and len(set(conn[:2 * nc])) < 2 * nc:
+                # a row line of this element has closed onto its neighbour at a station
+                # (a sub-layer beside it stops): a row that is closed at both is not there,
+                # a quadrilateral closed at one is a wedge, and a triangle closed at one
+                # keeps its kind with one edge shut (flagged)
+                lo, hi = [at(k, i) for i in c], [at(k + 1, i) for i in c]
+                if len(set(lo)) < nc and len(set(hi)) < nc:
+                    continue
+                if nc == 4:
+                    made = _closed_hex(c, ms if quad else None, lo, hi, k, at, mid, el, X)
+                    if made is None:
+                        raise TopologyChangeError(
+                            f"an element of {base.region[e]!r} between z = {Z[k]:.6g} and {Z[k + 1]:.6g} closes at one "
+                            "corner only where a sub-layer stops; that is not joined yet")
+                    conn, kind3 = made
+                else:
+                    shut = True
             elements.append(np.asarray(conn, int))
-            kinds.append(_SWEPT[kind])
+            kinds.append(kind3)
+            collapsed.append(shut)
             bays.append(k)
             sec_el.append(e)
             name, rk, lay = base.region[e], base.region_kind[e], base.layer[e]
@@ -762,7 +1081,7 @@ def _build(geo: Any, shell: Any, h: float | None, order: int, rows_per_layer: in
 
     mesh = LayeredSolidMesh(Z, X[used], tuple(elements), tuple(kinds), bay_arr, sec_el_arr, base,
                             st, sn, node_shell, tuple(region), tuple(rkind), tuple(layer), e1, e3,
-                            tuple(meshes), station_node)
+                            tuple(meshes), station_node, collapsed=np.asarray(collapsed, bool))
     # an element turned inside out is refused, never handed on: a core's triangles are
     # those of one station, carried to the others with the wall, and can fold where the
     # core's shape changes much along the chunk

@@ -284,3 +284,61 @@ def test_a_web_whose_mid_line_moves_into_another_sub_layer_is_refused():
     geo = _web_blade(0.0005)
     with pytest.raises(TopologyChangeError, match="mid-line"):
         layered_solid_mesh(geo, h=H, zs=ZS, order=1, layers=_web_layers(geo, thick, stops))
+
+
+# ---------------------------------------------------------------------- a step of the geometry
+Z_STEP = 1.5
+
+
+def _stepped_cap_blade():
+    """Caps 4 mm thick up to the station at 1.5 m and 8 mm from it on: a step, no ramp."""
+    af = Airfoil.naca4("2418")
+    stations = [Station(0.0, 1.0, af, pitch_axis=0.3), Station(4.0, 1.0, af, pitch_axis=0.3)]
+    return BladeGeometry(stations, "2D-F-LC-0R", 0.004, lambda z: 0.004 if z < Z_STEP else 0.008, 0.006,
+                         pitch_axis=0.3, trailing_edge="pinch")
+
+
+def _cap_keys(geo):
+    return sorted({run.layers[0] for run in geo.section_at(1.0).shell_graph().loop if run.kind == "cap"})
+
+
+@pytest.fixture(scope="module")
+def stepped():
+    geo = _stepped_cap_blade()
+    keys = _cap_keys(geo)
+    # innermost first: the half next to the cavity starts at the step
+    layers = {key: [SpanLayer(0.004, (Z_STEP, 10.0)), SpanLayer(0.004)] for key in keys}
+    return geo, keys, layered_solid_mesh(geo, h=H, zs=ZS, order=1, layers=layers)
+
+
+def test_a_sub_layer_that_starts_at_a_step_has_the_cavity_beside_its_end_face(stepped):
+    """No ramp, so no pocket: the bay before the step is filled, its row there is the core's."""
+    geo, keys, mesh = stepped
+    assert np.all(mesh.min_jacobian() > 0.0) and np.all(mesh.volumes() > 0.0)
+    assert set(_face_count(mesh).values()) <= {1, 2}
+    assert len(np.unique(np.round(mesh.nodes, 9), axis=0)) == mesh.n_nodes
+    volume = mesh.volumes()
+    bay = np.asarray(mesh.bay)
+    sub = np.asarray(mesh.section.sublayer)[mesh.section_element]
+    started = np.array([lay in keys and s == 0 for lay, s in zip(mesh.layer, sub)])
+    k_step = ZS.index(Z_STEP)
+    assert set(bay[started]) == set(range(k_step, len(ZS) - 1))     # the cap's from the step on
+    core = np.array([kind == "core" for kind in mesh.region_kind])
+    full = float(volume[bay == 0].sum())
+    for k in range(1, len(ZS) - 1):
+        assert float(volume[bay == k].sum()) == pytest.approx(full, rel=1e-6)     # every bay is filled
+    # the cavity is the same up to the step: the wedges beside the end face are the core's
+    assert float(volume[core & (bay == k_step - 1)].sum()) == pytest.approx(float(volume[core & (bay == 0)].sum()), rel=1e-6)
+    cap = np.array([lay in keys for lay in mesh.layer])
+    thin, thick = float(volume[cap & (bay == 0)].sum()), float(volume[cap & (bay == k_step)].sum())
+    assert float(volume[cap & (bay == k_step - 1)].sum()) == pytest.approx(thin, rel=1e-6)
+    assert float(volume[cap & (bay == k_step + 1)].sum()) == pytest.approx(thick, rel=1e-6)
+    assert thick / thin == pytest.approx(2.0, rel=1e-3)  # R14.6: twice as thick, to the end faces' slant
+
+
+def test_a_step_with_a_layer_inside_it_is_refused():
+    geo = _stepped_cap_blade()
+    # the half against the skin starts at the step: the half inside it would have to jump
+    layers = {key: [SpanLayer(0.004), SpanLayer(0.004, (Z_STEP, 10.0))] for key in _cap_keys(geo)}
+    with pytest.raises(TopologyChangeError, match="step of the"):
+        layered_solid_mesh(geo, h=H, zs=ZS, order=1, layers=layers)

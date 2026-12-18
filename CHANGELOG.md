@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- A sub-layer that starts or stops at a step of the geometry in the layered solid (decision 0050 rule 7, plan SR7, #357): where a layer is thicker from one station on with no ramp before it, `mesh.layered_solid_mesh(..., layers=)` now fills the space beside the sub-layer's end face with the core's elements instead of leaving a ramp's pocket, so the bay is filled and the cavity keeps its shape up to the step. The mesher tells a step from a ramp by the layer's thickness in the middle of the bay. Only a sub-layer next to the cavity can step; another is refused with `TopologyChangeError`. First stage of joining a cap that changes where a web ends (#437).
+
 ## [0.9.16] - 2026-12-18
 
 - **Changed:** the removals announced for 0.9.16 move to 0.9.17 (maintainer decision of 18 Dec, #428): the AF3 old names, the AF4 internal-tier helpers, the `SECTION_GEOMETRY_*` environment variables and `extract.classify_trailing_edge` still warn in 0.9.16, and their messages and U5 now say 0.9.17. No name is removed in this release.

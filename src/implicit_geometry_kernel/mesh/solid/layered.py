@@ -588,7 +588,8 @@ def layered_solid_mesh(
         ramp and its length, and the wedge it leaves between them (the resin pocket) is
         not meshed. Past the ramp the two share their nodes. A start is the mirror
         image. At every station the sub-layers there must add up to the layer's
-        thickness in the geometry, or to less inside a ramp. Loop layers only.
+        thickness in the geometry, or to less inside a ramp. Skin layers only so far (R14 Limit 6):
+        give the same sub-layers on every skin run.
 
     Raises
     ------
@@ -652,6 +653,10 @@ def _span_split(geo: Any, Z: np.ndarray, layers: Mapping[str, Sequence[SpanLayer
                 if any(name == key for r in graph.webs for name in r.layers):
                     raise NotImplementedError(f"layers: {key!r} is a web's layer; span layers are joined on the loop only")
                 raise KeyError(f"layers: no loop run of the section at z = {float(z):.6g} has the layer {key!r}")
+            if not on.all() and any(r.kind == "cap" and r.layers and r.layers[0] == key for r in graph.loop):
+                raise NotImplementedError(
+                    f"layers: {key!r} is a cap's layer; a cap's sub-layer that stops would close a row of the web "
+                    "or the core its end stands on, which is not joined yet (skin layers are)")
             if max(gauges) - min(gauges) > tol:
                 raise ValueError(f"layer {key!r} has thicknesses from {min(gauges):.6g} to {max(gauges):.6g} m on its "
                                  f"runs at z = {float(z):.6g}; span layers need one")

@@ -162,6 +162,39 @@ three points of the field and the volume error of a bay of length $\Delta z$ is
 $O(\Delta z^4)$ by the argument of (R14.7); with straight spanwise edges it is
 $O(\Delta z^2)$ times the span curvature of the surface (taper and twist rates).
 
+### 3.6 A layer that stops along the span
+
+`layered_solid_mesh(..., layers=)` splits a layer of thickness $g(z)$ (the
+geometry's own law) into sub-layers $t_j$, each over a span window. Let sub-layer
+$d$ stop at the station $z_d$, and let the geometry thin from $g(z_d)$ to
+$g(z_d) - t_d$ over the ramp $z_d \le z \le z_d + L$. At a station the row lines
+stand at the depths
+
+$$
+n_i(z) = \sum_{j\ \text{outside}\ i} t_j \; + \; p(z)\,[\,d\ \text{outside}\ i\,],
+\qquad p(z) = g(z) - \sum_{j \ne d} t_j ,
+\tag{R14.8}
+$$
+
+measured from the outer mould line, with $p = t_d$ up to $z_d$, $0 \le p \le t_d$ on
+the ramp and $p = 0$ past it. The outer mould line and the sub-layers outside $d$ do
+not move; the sub-layers inside $d$ move out by $t_d - p(z)$. The elements of $d$
+exist in the bays that lie inside its window, so they end on the plane $z = z_d$
+(the end face). On the ramp the space between the row lines of $d$ is the wedge
+$0 \le n - n_d \le p(z)$, of volume
+
+$$
+V_\text{pocket} = \int_{z_d}^{z_d + L} p(z)\, \ell(z)\, dz
+\;=\; \tfrac12\, t_d\, L\, \ell \quad \text{for a linear ramp on a prismatic blade,}
+\tag{R14.9}
+$$
+
+with $\ell$ the layer's length round the section; it is left open (the resin
+pocket). Past the ramp the two row lines of $d$ are one line and their nodes one
+node, so the sub-layers either side are joined face to face. A sub-layer that starts
+is the mirror image. Nothing here depends on $h$: the ramp's length and shape are
+the geometry's.
+
 ## 4. Algorithm
 
 1. Build the loop spline and its stations (run ends, web feet, cap faces, then
@@ -181,6 +214,7 @@ $O(\Delta z^2)$ times the span curvature of the surface (taper and twist rates).
 | (R14.2) | `mesh.solid.section._Loop.column` (returns $\mathbf{P}$, $\mathbf{b}$, $c$) |
 | (R14.4) | `mesh.solid.section._medial_depth`; pairing and row scale in `_Mesher._wedge` (`SectionSolidMesh.node_scale`) |
 | (R14.6), (R14.7) | `SectionSolidMesh.region_areas`, `element_areas`; `LayeredSolidMesh.region_volumes` |
+| (R14.8), (R14.9) | `mesh.solid.layered._span_split` (each station's sub-layer thicknesses and the pocket), `SpanLayer`; the names of closed row lines in `mesh.solid.section._row_lines` |
 
 ## 6. Limits
 
@@ -201,6 +235,13 @@ $O(\Delta z^2)$ times the span curvature of the surface (taper and twist rates).
 5. **Records.** A node on a cap's slanted end face or at a pinched tip has a record
    that places it only approximately on another field (plan SR10); this does not
    affect the mesh itself.
+6. **Layers that stop.** (R14.8) is joined for layers of the loop whose row lines
+   meet no other wall: the skin's layers, given on every skin run alike. A cap's
+   sub-layer that stops where the cap ends on a web or on a free end face would
+   close a row of the web or of the core beside it, which needs wedge and pyramid
+   elements there; it is refused. Webs' layers are refused. Two ramps that overlap,
+   and a sub-layer that starts where another has stopped with no station holding
+   both, are refused.
 
 ## 7. Verification
 
@@ -211,6 +252,7 @@ $O(\Delta z^2)$ times the span curvature of the surface (taper and twist rates).
 | (R14.4) | the medial depth of a straight wedge is $r\tan\beta$ to $10^{-15}$ m | `test_the_medial_depth_of_a_straight_wedge_is_exact` |
 | (R14.5) | moving the far side by $\delta$ moves the depth by $\delta/(1 + \cos\varphi)$ | `test_the_medial_depth_moves_by_no_more_than_the_far_side_does` |
 | (R14.6), (R14.7) | on a NACA 2418 box-spar section the observed orders are 1.8 (linear, 40 to 20 mm) and 3.3 then 4.2 (quadratic, 80 to 40 to 20 mm); at 20 mm the quadratic mesh's area is within $10^{-6}$ of the 10 mm mesh | `test_area_error_orders_of_linear_and_quadratic_elements` |
+| (R14.8), (R14.9) | a 1 mm sub-layer of a 4 mm skin stopped at a station, innermost, middle and outermost, linear and quadratic: its elements end on free faces at the station, the ramp bay is short of the full section by half the sub-layer's volume within 2 %, the bays either side are full within $10^{-4}$, and no two nodes share a place | `tests/mesh/test_layered_solid_drops.py` |
 | (R14.1), Section 3.5 | region areas against the section's regions; bay volumes against Simpson's rule on the region areas; region volumes against OpenCascade's ruled solids | `tests/mesh/test_section_solid_mesh.py`, `tests/mesh/test_layered_solid_mesh.py`, `tests/validation/test_occ_layered_solid.py` ([V7](../v/V7_manufactured_and_independent.md), Section 3) |
 
 ## 8. References

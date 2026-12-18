@@ -26,7 +26,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 import numpy as np  # noqa: E402
 from _shared.plotting import draw_cut, note, plt, save  # noqa: E402
 from implicit_geometry_kernel import SYSTEM_TYPE_LAYOUT_KEYS, Airfoil, BladeGeometry, Station, resolve_system_type  # noqa: E402
-from implicit_geometry_kernel.section.boundary import OPS, Polygon  # noqa: E402
+from implicit_geometry_kernel.section.boundary import OPS, Polygon  # internal: GEOS polygons to draw the layouts
 
 CHORD, TWIST, PITCH = 2.0, 15.0, 0.3
 SKIN, CAP, WEB = 0.008, 0.03, 0.015

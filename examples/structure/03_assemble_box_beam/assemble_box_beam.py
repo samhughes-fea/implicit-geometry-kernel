@@ -12,9 +12,9 @@ import numpy as np  # noqa: E402
 from matplotlib.patches import Patch  # noqa: E402
 
 from _shared.plotting import WALL_COLOURS, legend_outside, meta_cmap, note, plt, save  # noqa: E402
-from implicit_geometry_kernel.sdf.nodes import Polygon  # noqa: E402
-from implicit_geometry_kernel.sdf.nodes.base import NO_FEATURE  # noqa: E402
-from implicit_geometry_kernel.sdf.nodes.tagged import TagNode  # noqa: E402
+from implicit_geometry_kernel.sdf import Polygon  # noqa: E402
+from implicit_geometry_kernel.sdf import NO_FEATURE  # noqa: E402
+from implicit_geometry_kernel.sdf import TagNode  # noqa: E402
 from implicit_geometry_kernel.structure import (  # noqa: E402
     BranchContribution,
     BuildContext,

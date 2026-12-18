@@ -14,7 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from _shared.plotting import SERIES, draw_cut, legend_outside, note, plt, save  # noqa: E402
 from implicit_geometry_kernel import Airfoil, BladeGeometry, Station, Stringer  # noqa: E402
-from implicit_geometry_kernel.blade.shell_graph import topology_diff  # noqa: E402
+from implicit_geometry_kernel.blade import topology_diff  # noqa: E402
 
 
 def main():

@@ -3,6 +3,10 @@
 ## [Unreleased]
 
 - A sub-layer that starts or stops at a step of the geometry in the layered solid (decision 0050 rule 7, plan SR7, #357): where a layer is thicker from one station on with no ramp before it, `mesh.layered_solid_mesh(..., layers=)` now fills the space beside the sub-layer's end face with the core's elements instead of leaving a ramp's pocket, so the bay is filled and the cavity keeps its shape up to the step. The mesher tells a step from a ramp by the layer's thickness in the middle of the bay. Only a sub-layer next to the cavity can step; another is refused with `TopologyChangeError`. First stage of joining a cap that changes where a web ends (#PRNUM).
+
+## [0.9.16] - 2026-12-18
+
+- **Changed:** the removals announced for 0.9.16 move to 0.9.17 (maintainer decision of 18 Dec, #428): the AF3 old names, the AF4 internal-tier helpers, the `SECTION_GEOMETRY_*` environment variables and `extract.classify_trailing_edge` still warn in 0.9.16, and their messages and U5 now say 0.9.17. No name is removed in this release.
 - D7 bug log brought up to date with the issues: BG-111 marked Fixed in the blade index (#418), index rows added for BG-112 to BG-115, BG-121 and BG-122, the BG and CF counts take in BG-116 to BG-120 and CF-006, new entry BG-123 (Open: windIO layer extents stop at the last positive thickness sample, #281), and BG-080 and BG-091 now name their issues (#232, #254). The open-defects list names BG-115 and BG-123 in place of BG-111. **Fixed BG-124:** `test_planform_csv_roundtrip_windio` compared two `write_windio` documents whose provenance `created` stamps could differ by a second; it now blanks `created` before comparing (#431).
 
 

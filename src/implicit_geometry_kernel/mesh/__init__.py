@@ -78,11 +78,11 @@ __all__ = [
 ]
 
 __deprecated__ = {
-    # old public name: (where it lives now, what to use instead); warns until 0.9.16
+    # old public name: (where it lives now, what to use instead); warns until 0.9.17
     "mesh_failures": ("implicit_geometry_kernel.mesh.tables.checks:mesh_failures", "write_mesh_tables"),
     "off_root_open_edges": ("implicit_geometry_kernel.mesh.tables.dump:off_root_open_edges", "write_mesh_tables"),
     "trailing_face_failures": ("implicit_geometry_kernel.mesh.tables.checks:trailing_face_failures", "write_mesh_tables"),
     "transition_band_failures": ("implicit_geometry_kernel.mesh.tables.checks:transition_band_failures", "write_mesh_tables"),
     "probe": ("implicit_geometry_kernel.mesh.section_probe:probe_mesh", "mesh.probe_mesh (blade.probe is the blade field's probe)"),
 }
-__getattr__ = deprecated_exports(__name__, __deprecated__, removed_in="0.9.16")
+__getattr__ = deprecated_exports(__name__, __deprecated__, removed_in="0.9.17")

@@ -41,7 +41,7 @@ from implicit_geometry_kernel.structure.laws import PchipLaw, SamplingReport, pc
 
 CURVATURE_KINDS = ("FLAT", "SINGLY", "DOUBLY", "UMBILIC")
 """Surface kinds by principal curvature, the values of ``SurfaceTensors.kind``."""
-KINDS = CURVATURE_KINDS  # old name; ``blade.KINDS`` warns until 0.9.16
+KINDS = CURVATURE_KINDS  # old name; ``blade.KINDS`` warns until 0.9.17
 
 
 def _spline_second(t: np.ndarray, y: np.ndarray) -> np.ndarray:

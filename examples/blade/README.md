@@ -37,3 +37,4 @@ Span loft, airfoils, queries, catalogue concepts, published blades, shell and so
 | 31 | [31_topology_along_the_span](31_topology_along_the_span/) | `topology_events`, `blade_skeleton`, `joint_angles`: Figure R11.3, events, skeleton curves and web-foot dihedrals along the span |
 | 32 | [32_fibre_paths](32_fibre_paths/) | `geodesic_path`, `fixed_angle_path`, `PartitionPatch.tensors`, `fibre_direction`: Figure R8.2, geodesics, steering and the Darboux frame |
 | 33 | [33_provenance_and_archive](33_provenance_and_archive/) | `read_provenance`, `Tolerances`, `archive.save`, `archive.load`: records, events and the `.igk` round trip |
+| 34 | [34_shell_mesh_outputs](34_shell_mesh_outputs/) | `quadratic_shell_mesh`, `node_records`, `reference_frames`, `write_vtu`, `node_position_covariance`: curved elements, node frames, VTU and node scatter |

@@ -99,6 +99,7 @@ flowchart TB
 | 31 | [Topology along the span](blade/31_topology_along_the_span/) | `topology_events`, `topology_signature`, `blade_skeleton`, `joint_angles` (Figure R11.3) |
 | 32 | [Fibre paths](blade/32_fibre_paths/) | `geodesic_path`, `fixed_angle_path`, `PartitionPatch.tensors`, `BladeField.fibre_direction` (Figure R8.2) |
 | 33 | [Provenance and archive](blade/33_provenance_and_archive/) | `Provenance`, `read_provenance`, `emit_event`, `Tolerances`, `archive.save`, `archive.load` |
+| 34 | [Shell mesh outputs](blade/34_shell_mesh_outputs/) | `quadratic_shell_mesh`, `node_records`, `reference_frames`, `write_vtu`, `read_vtu_arrays`, `node_position_covariance` |
 
 ### section
 

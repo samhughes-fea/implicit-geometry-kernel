@@ -10,17 +10,20 @@ technical record that outlives an issue thread. Changelog lines cite the ids.
 | Prefix | Covers | Log | Entries | Open |
 |---|---|---|---|---|
 | SG | One station: layouts, walls, mid-lines, cells, feasibility (`section/`, `catalogue/`) | [section](D7_bug_log/section.md) | SG-001 to SG-046 | 1 |
-| BG | The loft, spanwise members, the shell graph and the shell mesh (`blade/`, `mesh/`) | [blade](D7_bug_log/blade.md) | BG-001 to BG-072, BG-080 to BG-108, BG-110 to BG-115 | 13 |
-| CF | Coordinate frames and transforms (`frames/`) | [frames](D7_bug_log/frames.md) | CF-001 to CF-005 | 0 |
+| BG | The loft, spanwise members, the shell graph and the shell mesh (`blade/`, `mesh/`) | [blade](D7_bug_log/blade.md) | BG-001 to BG-072, BG-080 to BG-108, BG-110 to BG-124 | 17 |
+| CF | Coordinate frames and transforms (`frames/`) | [frames](D7_bug_log/frames.md) | CF-001 to CF-006 | 0 |
 | SD | Signed distance fields and CSG (`sdf/`) | [sdf](D7_bug_log/sdf.md) | SD-001 to SD-004 | 0 |
 | IN | Integration: shoelace and quadtree (`integration/`) | [integration](D7_bug_log/integration.md) | IN-001 | 0 |
 
-Counts as of 2026-12-17. Some older BG entries carry `BL-nnn` ids from a retired
+Counts as of 2026-12-18. Some older BG entries carry `BL-nnn` ids from a retired
 log at the repository root; the blade log says which.
 
 ## Open defects
 
-- [BG-111](D7_bug_log/blade.md#bg-111): with the medial trailing edge the shell graph of a `5D-F-LE-0R` blade fails just before its aft web ends, and the blade field with it (#415).
+- [BG-116](D7_bug_log/blade.md#bg-116) and [BG-118](D7_bug_log/blade.md#bg-118), found by the worked examples (#430): a jet's thin-wall integrals off by O(t) with caps and webs, and the field leaving out stringers.
+- [BG-121](D7_bug_log/blade.md#bg-121): in the solid mesh a web's mid-line row line is up to 0.3 mm off the web's mid-line (NACA 2418 box spar, 4 mm skins).
+- [BG-123](D7_bug_log/blade.md#bg-123): windIO layer extents stop at the last span sample with a positive thickness, so walls near the tip (the IEA 15 MW webs past 109.8 m) get no layup (#281).
+- [BG-115](D7_bug_log/blade.md#bg-115): just past the closure-to-bond changeover the medial trailing edge's bond root sits up to 0.9 mm off the mid-line.
 - [BG-097](D7_bug_log/blade.md#bg-097): partition-mesher lines born mid-span or held near the ring start change order, so four wind reference designs meshed with their windIO layers still fail (#277).
 - [BG-096](D7_bug_log/blade.md#bg-096): the windIO pressure-side cap band lands about 1 % of the cap width off its partition (#268).
 - [SG-043](D7_bug_log/section.md#sg-043): a spar cap's bond spills 0.52 mm onto the skin panel past the aft web foot (#242).

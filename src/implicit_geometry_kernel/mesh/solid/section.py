@@ -1684,10 +1684,18 @@ class _Mesher:
 
         Where both columns carry the same row lines it gives quadrilaterals; an extra
         depth on one column makes a triangle (``r0 == r1`` or ``l0 == l1``). Depths are
-        matched by their fraction of the segment's own stack.
+        matched by their fraction of the segment's own stack, counted over its distinct
+        row lines.
         """
-        fl = np.interp(Lc, dl, np.linspace(0.0, 1.0, len(dl))) if dl[-1] > 0 else np.zeros(len(Lc))
-        fr = np.interp(Rc, dr, np.linspace(0.0, 1.0, len(dr))) if dr[-1] > 0 else np.zeros(len(Rc))
+        def fractions(c: list[float], d: np.ndarray) -> np.ndarray:
+            # by the stack's distinct row lines: two that are one line (a sub-layer of no
+            # thickness) have one fraction, whichever side of it round-off puts a depth
+            # (BG-122: with the repeat left in, the two columns could take different ones)
+            keep = np.concatenate([[True], np.diff(d) > _SUM_ROUNDOFF * float(d[-1])])
+            return np.interp(c, d[keep], np.linspace(0.0, 1.0, int(keep.sum())))
+
+        fl = fractions(Lc, dl) if dl[-1] > 0 else np.zeros(len(Lc))
+        fr = fractions(Rc, dr) if dr[-1] > 0 else np.zeros(len(Rc))
         if dl[-1] <= 0.0:
             Lc = [Lc[0]]
             fl = np.array([0.0])

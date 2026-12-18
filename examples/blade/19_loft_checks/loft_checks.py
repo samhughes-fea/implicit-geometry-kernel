@@ -31,20 +31,17 @@ from implicit_geometry_kernel import (  # noqa: E402
     Stringer,
     TransverseMember,
 )
-from implicit_geometry_kernel.blade.loft.loft_cut import _tilted_feet  # noqa: E402
-from implicit_geometry_kernel.blade.loft.span_place import (  # noqa: E402
+from implicit_geometry_kernel.blade.loft.loft_cut import _tilted_feet  # internal: R8 check of the placement maps and spline derivatives
+from implicit_geometry_kernel.blade.loft.span_place import (  # internal: R8 check of the placement maps and spline derivatives
     offset_rings,
     place_chord_normal,
     place_oml,
     to_chord_normal,
 )
-from implicit_geometry_kernel.blade.patch import (  # noqa: E402
-    PartitionPatch,
-    _spline_eval,
-    _spline_second,
-)
-from implicit_geometry_kernel.section.layout.cap_placement import CapPlacementRule  # noqa: E402
-from implicit_geometry_kernel.section.layout.section_layout import SectionLayout  # noqa: E402
+from implicit_geometry_kernel.blade import PartitionPatch
+from implicit_geometry_kernel.blade.patch import _spline_eval, _spline_second  # internal: R8 check of the placement maps and spline derivatives
+from implicit_geometry_kernel.section import CapPlacementRule  # noqa: E402
+from implicit_geometry_kernel.section import SectionLayout  # noqa: E402
 
 X = 0.5 * (1.0 - np.cos(np.linspace(0.0, np.pi, 150)))
 

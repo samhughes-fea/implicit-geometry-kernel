@@ -27,9 +27,9 @@ from _shared.plotting import NAVY, REFERENCE, SERIES, note, plt, save  # noqa: E
 from scipy.interpolate import CubicSpline, PchipInterpolator  # noqa: E402
 
 from implicit_geometry_kernel import Airfoil  # noqa: E402
-from implicit_geometry_kernel.blade.loft.loft_tables import _morph_surfaces, _smoothstep  # noqa: E402
+from implicit_geometry_kernel.blade.loft.loft_tables import _morph_surfaces, _smoothstep  # internal: R3 check of the PCHIP slopes and the aerofoil morph
 from implicit_geometry_kernel.structure import PchipLaw, TableLaw, UnderSampledSpanLaw, check_pchip_sampling  # noqa: E402
-from implicit_geometry_kernel.structure.laws import pchip_slopes  # noqa: E402
+from implicit_geometry_kernel.structure.laws import pchip_slopes  # internal: R3 check of the PCHIP slopes and the aerofoil morph
 
 RNG = np.random.default_rng(20261124)
 # A chord law: a root cylinder, a ramp to the maximum chord, a plateau, then taper.

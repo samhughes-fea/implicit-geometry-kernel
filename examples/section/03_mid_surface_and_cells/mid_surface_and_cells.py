@@ -33,7 +33,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 import numpy as np  # noqa: E402
 from _shared.plotting import SERIES, WALL_COLOURS, draw_cut, note, plt, save  # noqa: E402
 from implicit_geometry_kernel import Airfoil, BladeGeometry, Station  # noqa: E402
-from implicit_geometry_kernel.section.boundary import LineString, OPS, Point, Polygon  # noqa: E402
+from implicit_geometry_kernel.section.boundary import LineString, OPS, Point, Polygon  # internal: GEOS polygons to draw the walls and cells
 
 CHORD, TWIST, PITCH = 2.0, 10.0, 0.3
 SKIN, CAP, WEB = 0.008, 0.03, 0.015

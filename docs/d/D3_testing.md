@@ -67,6 +67,7 @@ or one example script); run the whole suite again once it passes.
 | Script | Does |
 |---|---|
 | `scripts/run_examples.py` | Runs every example headless, in parallel, with a timeout; lists failures. `SKIP` names the scripts excluded and why; `--full` runs the slow galleries in full |
+| `tests/test_example_imports.py` | Numbered examples and teaching scripts import public names only (a tiered package's `__all__`, or the `plotting` and `profiling` toolkits); a check of an implementation is marked `# internal: <what it checks>` on its import line, and the number of such names only falls |
 | `scripts/snapshots.py` | Checks or (`--update`) rewrites the golden numbers and the API snapshot |
 | `scripts/check_links.py` | Checks every relative Markdown link in the repository |
 | `scripts/module_map.py` | Writes the module map ([D11](D11_module_map.md)) from the source; `--check` fails when it is stale, `--coverage` lists public names that only the map names |

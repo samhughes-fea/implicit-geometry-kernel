@@ -48,12 +48,6 @@ from _shared.plotting import (  # noqa: E402
 )
 from implicit_geometry_kernel import Airfoil, BladeConcept, BladeGeometry, Station
 from implicit_geometry_kernel.mesh import shell_mesh
-from implicit_geometry_kernel.blade.topology import (  # noqa: E402
-    sample_region_polylines,
-    section_cut_near,
-    te_blunt_flags_for_cuts,
-)
-from implicit_geometry_kernel.blade.topology.ribs import _template_from_cut  # noqa: E402
 _KEEP_ROOT = frozenset({
     "mids.obj", "mids.vtk", "cutaway.obj", "cutaway.vtk",
     "samples.npz", "oml.msh", "mesh_closeup.png",
@@ -133,23 +127,13 @@ def _station_zs(geo: BladeGeometry) -> list[float]:
     return sorted({round(float(z), 9) for z in zs})
 
 
-def _wall_stations(geo: BladeGeometry) -> list[tuple[float, object, dict]]:
-    raw = []
-    for z in _station_zs(geo):
-        cut = section_cut_near(geo, float(z))
-        if cut is not None:
-            raw.append(cut)
-    flags = te_blunt_flags_for_cuts(raw)
-    out = []
-    for cut, blunt in zip(raw, flags):
-        sg = cut.shell_graph()
-        tmpl = _template_from_cut(
-            geo.region_graph, cut, float(cut.z), N_CHORD, te_blunt=blunt,
-        )
-        samples = sample_region_polylines(cut, sg, tmpl, geo.region_graph)
-        if samples:
-            out.append((float(cut.z), tmpl, samples))
-    return out
+def _wall_stations(geo: BladeGeometry) -> list[tuple[float, None, dict]]:
+    """The span stations the close-up and cutaway windows are cut between.
+
+    Only each entry's ``z`` is read: the faces themselves come from the shell mesh
+    (``_wall_faces``).
+    """
+    return [(float(z), None, {}) for z in _station_zs(geo)]
 
 
 MESH_H = 0.08  # shell-mesh element size in metres for the 3-D figures
@@ -582,7 +566,8 @@ def main(argv: list[str] | None = None) -> int:
         figure_closeups(key, geo, walls, marks)
         figure_cutaways(key, geo, walls, marks)
         faces, kinds = _wall_faces(walls, geo=geo)
-        dump_debug_mesh(FIGURES / key, walls, faces, kinds, label=key, repo=SCRIPT.parents[2], geo=geo)
+        dump_debug_mesh(FIGURES / key, walls, faces, kinds, label=key, repo=SCRIPT.parents[2], geo=geo,
+                        write_samples=False)
         figure_elevation(key, key, faces, kinds)
         cut_faces, cut_kinds = _wall_faces(walls, geo=geo, skip_suction=True)
         dump_debug_mesh(

@@ -25,7 +25,7 @@ provisional (U5).
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from typing import Any, ClassVar
 
@@ -43,6 +43,34 @@ __all__ = ["LayeredSolidMesh", "TopologyChangeError", "layered_solid_mesh"]
 _SWEPT = {"Q4": "Hex8", "Q8": "Hex20", "T3": "Wedge6", "T6": "Wedge15"}
 _TINY = float(np.finfo(float).tiny)
 _LINK = DEFAULT_TOLERANCES.fidelity  # a column on a shell node: within this fraction of h
+
+
+@dataclass(frozen=True)
+class SpanLayer:
+    """One sub-layer of a layer of the geometry, over a span window (decision 0050 rule 7).
+
+    Attributes
+    ----------
+    thickness:
+        Metres.
+    z_range:
+        ``(z0, z1)`` where the sub-layer is, or ``None`` for the whole span. Each end
+        inside the mesh must be one of its stations (a drop station): the sub-layer's
+        elements end on a face there.
+    """
+
+    thickness: float
+    z_range: tuple[float, float] | None = None
+
+    def __post_init__(self) -> None:
+        if not float(self.thickness) > 0.0:
+            raise ValueError(f"a span layer's thickness must be positive, got {self.thickness!r}")
+        if self.z_range is not None and not float(self.z_range[0]) < float(self.z_range[1]):
+            raise ValueError(f"a span layer's z_range must be (z0, z1) with z0 < z1, got {self.z_range!r}")
+
+    def at(self, z: float, tol: float) -> bool:
+        """The sub-layer is at ``z`` (its window's ends included)."""
+        return self.z_range is None or float(self.z_range[0]) - tol <= z <= float(self.z_range[1]) + tol
 
 
 class TopologyChangeError(NotImplementedError):
@@ -520,6 +548,7 @@ def layered_solid_mesh(
     rows_per_layer: int = 1,
     field: Any = None,
     zs: Sequence[float] | None = None,
+    layers: Mapping[str, Sequence[SpanLayer]] | None = None,
 ) -> LayeredSolidMesh:
     """The blade's layered solid mesh on the stations and columns of its shell mesh (decision 0049; provisional, U5).
 
@@ -550,6 +579,16 @@ def layered_solid_mesh(
         elements' frames ``e1``, ``e3``; default the blade's own field.
     zs:
         Stations for a shell built here.
+    layers:
+        ``{layer key: sub-layers}``, innermost first on a skin or a cap: the sub-layers
+        a layer of the geometry is made of along the span (:class:`SpanLayer`), each a
+        row of elements. Where a sub-layer stops (a ply drop), its elements end on a
+        face at that station, and the sub-layers inside it follow the geometry's own
+        thickness back onto the ones outside it: the geometry's thickness law gives the
+        ramp and its length, and the wedge it leaves between them (the resin pocket) is
+        not meshed. Past the ramp the two share their nodes. A start is the mirror
+        image. At every station the sub-layers there must add up to the layer's
+        thickness in the geometry, or to less inside a ramp. Loop layers only.
 
     Raises
     ------
@@ -573,14 +612,73 @@ def layered_solid_mesh(
 
     fld = field if isinstance(field, BladeField) else BladeField(field if field is not None else geo)
     with capture_events() as events:
-        mesh = _build(geo, shell, h, int(order), int(rows_per_layer), fld)
+        mesh = _build(geo, shell, h, int(order), int(rows_per_layer), fld, layers)
     record = collect_provenance(
         "layered_solid_mesh", inputs_digest=geometry_digest(geo, [float(z) for z in mesh.z]), events=events,
-        details={"h": h, "order": int(order), "rows_per_layer": int(rows_per_layer)})
+        details={"h": h, "order": int(order), "rows_per_layer": int(rows_per_layer),
+                 "layers": {k: [(float(x.thickness), x.z_range) for x in v] for k, v in (layers or {}).items()}})
     return replace(mesh, build=record)
 
 
-def _build(geo: Any, shell: Any, h: float | None, order: int, rows_per_layer: int, fld: Any) -> LayeredSolidMesh:
+def _span_split(geo: Any, Z: np.ndarray, layers: Mapping[str, Sequence[SpanLayer]]
+                ) -> tuple[list[dict[str, list[float]]], dict[str, np.ndarray]]:
+    """Each station's ``split`` for the section mesher and, per layer key, where each sub-layer is.
+
+    ``split[k][key]`` are the sub-layers' thicknesses at station ``k``: its own where it
+    is, nothing where it is not, and inside a ramp the gap the geometry leaves (the
+    pocket) on the sub-layer that stops or starts there. ``there[key][k, j]`` is true
+    where sub-layer ``j`` is at station ``k``.
+    """
+    tol = DEFAULT_TOLERANCES.coincident
+    splits: list[dict[str, list[float]]] = [{} for _ in Z]
+    there: dict[str, np.ndarray] = {}
+    for key, subs in layers.items():
+        subs = list(subs)
+        for x in subs:
+            for end in (x.z_range or ()):
+                if Z[0] + tol < float(end) < Z[-1] - tol:
+                    off = float(np.min(np.abs(Z - float(end))))
+                    if off > tol:
+                        raise TopologyChangeError(
+                            f"layer {key!r}: a sub-layer ends at z = {float(end):.6g}, which is {off:.3g} m from the "
+                            "nearest station of the mesh; a drop station must be a station (give it in zs)")
+        on = np.array([[x.at(float(z), tol) for x in subs] for z in Z])
+        there[key] = on
+        for k, z in enumerate(Z):
+            graph = geo.section_at(float(z)).shell_graph()
+            gauges = [float(t) for r in graph.loop for name, t in zip(r.layers, getattr(r, "layer_thicknesses_m", ()))
+                      if name == key]
+            if not gauges:
+                if any(name == key for r in graph.webs for name in r.layers):
+                    raise NotImplementedError(f"layers: {key!r} is a web's layer; span layers are joined on the loop only")
+                raise KeyError(f"layers: no loop run of the section at z = {float(z):.6g} has the layer {key!r}")
+            if max(gauges) - min(gauges) > tol:
+                raise ValueError(f"layer {key!r} has thicknesses from {min(gauges):.6g} to {max(gauges):.6g} m on its "
+                                 f"runs at z = {float(z):.6g}; span layers need one")
+            parts = [float(x.thickness) if on[k, j] else 0.0 for j, x in enumerate(subs)]
+            gap = gauges[0] - sum(parts)
+            if gap < -tol:
+                raise ValueError(f"layer {key!r} is {gauges[0]:.6g} m thick in the geometry at z = {float(z):.6g} and its "
+                                 f"sub-layers there add up to {sum(parts):.6g} m (margin {gap:.3g} m)")
+            if gap > tol:
+                away = [j for j in range(len(subs)) if not on[k, j]]
+                if not away:
+                    raise ValueError(f"layer {key!r} is {gauges[0]:.6g} m thick in the geometry at z = {float(z):.6g} and "
+                                     f"its sub-layers there add up to {sum(parts):.6g} m (margin {gap:.3g} m)")
+                dist = [min(abs(float(z) - float(e)) for e in subs[j].z_range or (np.inf,)) for j in away]
+                near = [j for j, d in zip(away, dist) if d <= min(dist) + tol]
+                if len(near) > 1 or gap > float(subs[near[0]].thickness) + tol:
+                    raise TopologyChangeError(
+                        f"layer {key!r}: at z = {float(z):.6g} the geometry is {gap:.3g} m thicker than the sub-layers "
+                        "there, and that is not the ramp of one sub-layer (two ramps overlap, or the geometry's "
+                        "ramp is longer than its drop)")
+                parts[near[0]] = gap
+            splits[k][key] = parts
+    return splits, there
+
+
+def _build(geo: Any, shell: Any, h: float | None, order: int, rows_per_layer: int, fld: Any,
+           layers: Mapping[str, Sequence[SpanLayer]] | None = None) -> LayeredSolidMesh:
     from implicit_geometry_kernel.mesh.solid.section import _Mesher
 
     cols = _shell_columns(shell, geo)
@@ -594,11 +692,13 @@ def _build(geo: Any, shell: Any, h: float | None, order: int, rows_per_layer: in
         loop, webs = cols[float(Z[k])]
         a = [x for _, x in loop] + [x for x, _ in extra]
         names = [("col", i) for i in range(len(loop))] + [n for _, n in extra]
-        m = _Mesher(geo.section_at(float(Z[k])), h, int(rows_per_layer), int(order), None, "all",
+        m = _Mesher(geo.section_at(float(Z[k])), h, int(rows_per_layer), int(order), splits[k] or None, "all",
                     columns=a, web_columns={w: [d for _, d in v] for w, v in webs.items()},
                     column_names=names, split_webs=split, merge_plan=plan,
                     hit_plan=hits)
         return m, m.build()
+
+    splits, there = _span_split(geo, Z, layers or {})
 
     # first pass: the webs at each station, and each web's foot columns where it is
     first = [mesher(k) for k in range(K)]
@@ -626,11 +726,19 @@ def _build(geo: Any, shell: Any, h: float | None, order: int, rows_per_layer: in
 
     # second pass: every station in the one topology
     meshes = []
+    meshers = []
     for k in range(K):
         extra = [(cols[float(Z[k])][0][j][1] + d, name)
                  for w in windowed if w not in present[k] for j, d, name in feet[w].get(k, ())]
-        meshes.append(mesher(k, extra, windowed, plan, hit_plan)[1])
-    b = full[len(full) // 2]
+        made = mesher(k, extra, windowed, plan, hit_plan)
+        meshers.append(made[0])
+        meshes.append(made[1])
+    # the base station has every sub-layer with a thickness (its own, or a ramp's pocket)
+    whole = [k for k in full if all(p > 0.0 for parts in splits[k].values() for p in parts)]
+    if not whole:
+        raise TopologyChangeError("no station has every web and every sub-layer of layers=; the layered solid "
+                                  "needs one (a sub-layer that starts where another has stopped is not joined yet)")
+    b = whole[len(whole) // 2]
     base = meshes[b]
     NB = base.n_nodes
     ident = base.node_ident
@@ -653,16 +761,64 @@ def _build(geo: Any, shell: Any, h: float | None, order: int, rows_per_layer: in
         if name in of_web:
             of_web[name].update(int(i) for i in el)
 
+    def alias(x: Any, where: Mapping[Any, int], rows: Mapping[Any, np.ndarray]) -> Any:
+        """The name at a station of base node ``x``: its own, or where a sub-layer has no
+        thickness there the node its row line has closed onto (the next row line out).
+        ``rows`` are the station's row-line depths by column name."""
+        if x is None or x in where:
+            return x
+        if x[0] == "loop":
+            lines = rows.get(x[1])
+            if lines is None or int(x[2]) >= len(lines):
+                return x
+            d = lines[int(x[2])]
+            if x[1][0] == "pair" and d >= lines[-1] and x[1][1] in rows:
+                # a paired column's innermost node is its partner's (the medial node)
+                return ("loop", x[1][1], int(np.argmax(rows[x[1][1]] >= rows[x[1][1]][-1])))
+            return ("loop", x[1], int(np.argmax(lines >= d)))
+        elif x[0] == "mid":
+            ends = [alias(y, where, rows) for y in x[1:]]
+            if ends[0] == ends[1]:
+                return ends[0]
+            y = ("mid",) + tuple(sorted(ends, key=repr))
+            if y in where:
+                return y
+        return x
+
     pos = np.empty((K, NB, 2))
     station_node = -np.ones((K, NB), int)
+    canon = np.tile(np.arange(NB), (K, 1))
     for k in range(K):
         m = meshes[k]
-        where = {x: i for i, x in enumerate(m.node_ident) if x is not None}
+        there_k = {x: i for i, x in enumerate(m.node_ident) if x is not None}
+        if splits[k] and any(p <= 0.0 for parts in splits[k].values() for p in parts):
+            where = dict(there_k)
+            rows = {name: np.asarray(d, float) for name, d in zip(meshers[k].column_names, meshers[k]._col_named)}
+            for i, x in enumerate(ident):
+                y = alias(x, there_k, rows)
+                if y != x and y in there_k:
+                    where[x] = there_k[y]
+            # base nodes that are one node here take one number: the one that keeps its
+            # own name, else the first
+            first_of: dict[int, int] = {}
+            for i, x in enumerate(ident):
+                j = where.get(x) if x is not None else None
+                if j is not None and (j not in first_of or there_k.get(x) == j):
+                    first_of.setdefault(j, i)
+                    if there_k.get(x) == j:
+                        first_of[j] = i
+            for i, x in enumerate(ident):
+                j = where.get(x) if x is not None else None
+                if j is not None:
+                    canon[k, i] = first_of[j]
+        else:
+            where = there_k
         gone = set().union(*[of_web[w] for w in windowed if w not in present[k]]) if windowed else set()
         known = np.array([x is not None and not absent_web(x, k) and not (i in gone and x not in where)
                           for i, x in enumerate(ident)])
         missing = [x for x, kn in zip(ident, known) if kn and x not in where]
-        extra_n = len(set(where) - set(x for x in ident if x is not None))
+        reached = {where[x] for x in ident if x is not None and x in where}
+        extra_n = len(set(there_k.values()) - reached)
         if missing or extra_n:
             raise TopologyChangeError(
                 f"the section at z = {Z[k]:.6g} does not have the topology of z = {Z[b]:.6g} "
@@ -698,10 +854,17 @@ def _build(geo: Any, shell: Any, h: float | None, order: int, rows_per_layer: in
     X = np.vstack(nodes)
 
     def at(k: int, i: int) -> int:
-        return k * NB + int(i)
+        return k * NB + int(canon[k, int(i)])
 
     def mid(k: int, i: int) -> int:
-        return K * NB + k * NB + int(i)
+        # a node that has closed onto another at both stations has closed onto it between them
+        j = int(canon[k, int(i)]) if canon[k, int(i)] == canon[k + 1, int(i)] else int(i)
+        return K * NB + k * NB + j
+
+    def away(e: int, k: int) -> bool:
+        """Base element ``e`` is of a sub-layer that is not in the bay from station ``k``."""
+        on = there.get(base.layer[e])
+        return on is not None and not (on[k, int(base.sublayer[e])] and on[k + 1, int(base.sublayer[e])])
 
     elements: list[np.ndarray] = []
     kinds: list[str] = []
@@ -715,6 +878,8 @@ def _build(geo: Any, shell: Any, h: float | None, order: int, rows_per_layer: in
         here = present[k] & present[k + 1]
         s_k = k if len(present[k]) <= len(present[k + 1]) else k + 1
         for e, (el, kind) in enumerate(zip(base.elements, base.kinds)):
+            if there and away(e, k):
+                continue   # past its end face: the pocket of the ramp, then nothing
             nc = 4 if kind[0] == "Q" else 3
             c = [int(x) for x in el[:nc]]
             conn = [at(k, i) for i in c] + [at(k + 1, i) for i in c]

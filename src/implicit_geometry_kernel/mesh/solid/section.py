@@ -848,6 +848,17 @@ def _split_layers(keys: Sequence[str], thicknesses: Sequence[float], split: Mapp
     return out
 
 
+def _row_lines(lists: Sequence[np.ndarray]) -> np.ndarray:
+    """The row lines of a column that two stacks share: each depth as often as the stack
+    that repeats it most (a repeat is a sub-layer of no thickness), in order."""
+    count: dict[float, int] = {}
+    for d in lists:
+        values, n = np.unique(d, return_counts=True)
+        for v, c in zip(values, n):
+            count[float(v)] = max(count.get(float(v), 0), int(c))
+    return np.asarray([v for v in sorted(count) for _ in range(count[v])], float)
+
+
 # ----------------------------------------------------------------------------- the mesher
 def section_solid_mesh(
     source: Any,
@@ -1436,13 +1447,19 @@ class _Mesher:
                 k = loop.run_index(am)
             seg_layers.append((k, am, self.present(k, am), span <= _SUM_ROUNDOFF * L))
         col_depths: list[np.ndarray] = []
+        named: list[np.ndarray] = []
         for i in range(M):
             ds = []
             for q in (i - 1, i):
                 k, _, lay, _ = seg_layers[q % M]
                 ds.append(self.depths(k, stations[i], lay, scale[i]))
             col_depths.append(np.unique(np.round(np.concatenate(ds), 15)))
+            named.append(_row_lines([np.round(d, 15) for d in ds]))
         self._col_depths = col_depths
+        #: each column's row lines for the nodes' names: a row line that has closed onto
+        #: the one outside it (a sub-layer of no thickness here) keeps its place in the
+        #: count, so the lines inside it keep their names along the span
+        self._col_named = named
 
         def loop_node(i: int, d: float) -> int:
             i %= M
@@ -1500,6 +1517,12 @@ class _Mesher:
                 if self.face_at(stations[j]) is None and scale[j] > 0 and not tip[j]:
                     mids[1] = loop_mid(stations[j], 0.5 * (r0 + r1), side[j])
                 row = int(np.clip(np.floor(0.5 * (rl0 + rl1)), 0, len(dl) - 2))
+                if any(x.thickness <= 0.0 for x in lay):
+                    # a sub-layer of no thickness (a layer that is not at this station, kept
+                    # for the layered solid's one topology) has coincident row lines: the
+                    # element is the one of the row its middle depth lies in
+                    dd, lo, hi = (dl, l0, l1) if dl[-1] > 0.0 else (dr, r0, r1)
+                    row = int(np.clip(np.searchsorted(dd, 0.5 * (lo + hi), side="right") - 1, 0, len(dd) - 2))
                 layer = lay[::-1][row // self.rows]
                 if flat and bond is not None:
                     layer = _Layer(layer.key, layer.thickness,
@@ -2043,7 +2066,7 @@ class _Mesher:
             if k is None or k[0] != "loop":
                 return None
             col = int(k[1])
-            return (self.column_names[col], int(np.argmin(np.abs(np.asarray(col_depths[col]) - float(k[2])))))
+            return (self.column_names[col], int(np.argmin(np.abs(self._col_named[col] - float(k[2])))))
 
         for wn, w in enumerate(webs):
             run = w["run"]
@@ -2430,7 +2453,7 @@ class _Mesher:
         the same node the same name.
         """
         key_of = {i: k for k, i in self.node_key.items()}
-        depths = getattr(self, "_col_depths", [])
+        depths = getattr(self, "_col_named", [])
         # a mid-side node is named only on a wall element's edge: a fill's triangles differ by station
         wall_mid: set[int] = set()
         for el, kind, rkind in zip(self.el, self.el_kind, self.el_rkind):

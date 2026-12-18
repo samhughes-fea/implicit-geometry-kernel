@@ -202,6 +202,27 @@ the closing row sweeps over the ramp to a wedge with that edge shut at the far
 station (five distinct nodes), and is not there past it. Nothing here depends on $h$: the ramp's length and shape are
 the geometry's.
 
+A web has no outer mould line: it stands on its mid-line, and its row lines are at
+
+$$
+m_i(z) = -\tfrac12\, g(z) + \sum_{j < i} t_j(z), \qquad
+t_j(z) = \begin{cases} t_j & j\ \text{there} \\ p_j(z) & j\ \text{stopped} \end{cases},
+\qquad \sum_j p_j(z) = g(z) - \sum_{j\ \text{there}} t_j ,
+\tag{R14.10}
+$$
+
+across it from its first face. Sub-layers that stop at one station (one on each
+face, say) share the ramp in proportion to their thicknesses, so a web that loses a
+ply on each face keeps its other plies where they are and both faces step in by
+one ply. A sub-layer inside the web that stops leaves a pocket of volume (R14.9)
+between the two parts, which ramp onto each other about the mid-line. The foot of a
+row line on the skin is a column of the skin; where two row lines close, the strip
+of skin between their feet shuts with them: over the ramp its quadrilaterals sweep
+to wedges, and past it the strip is not there and the two columns are one. The
+web's junction with the loop is on its mid-line and is a line of the mesh at every
+station, so the sub-layers that stop must leave the mid-line in the sub-layer (or on
+the row line) it is in.
+
 ## 4. Algorithm
 
 1. Build the loop spline and its stations (run ends, web feet, cap faces, then
@@ -222,6 +243,7 @@ the geometry's.
 | (R14.4) | `mesh.solid.section._medial_depth`; pairing and row scale in `_Mesher._wedge` (`SectionSolidMesh.node_scale`) |
 | (R14.6), (R14.7) | `SectionSolidMesh.region_areas`, `element_areas`; `LayeredSolidMesh.region_volumes` |
 | (R14.8), (R14.9) | `mesh.solid.layered._span_split` (each station's sub-layer thicknesses and the pocket), `SpanLayer`; the names of closed row lines in `mesh.solid.section._row_lines` |
+| (R14.10) | `mesh.solid.layered._span_split` (a web's layer); a web's row lines by name in `mesh.solid.section._Mesher._webs` (`web_lines`), followed along the span in `mesh.solid.layered._build` |
 
 ## 6. Limits
 
@@ -243,8 +265,9 @@ the geometry's.
    that places it only approximately on another field (plan SR10); this does not
    affect the mesh itself.
 6. **Layers that stop.** (R14.8) is joined for the skin's layers (given on every
-   skin run alike) and for a cap's. Webs' layers are refused (a web keeps its
-   mid-line, so both its faces step). Two ramps that overlap, and a sub-layer that
+   skin run alike) and for a cap's, (R14.10) for a web's. A web whose mid-line would
+   pass into another sub-layer where one stops is refused (its junction's row line
+   would have to cross a layer). Two ramps that overlap on the loop, and a sub-layer that
    starts where another has stopped with no station holding both, are refused. A
    core beside a closing row keeps its triangles: the two that stand on the row
    become wedges with one edge shut to a node (`LayeredSolidMesh.collapsed`), whose
@@ -252,6 +275,12 @@ the geometry's.
    them at interior points. Where carrying a core's triangles with the wall folds
    one at such a station, the core's own nodes are placed there by Laplace's
    equation on the triangles' graph; a triangle that is still folded is refused.
+7. **A web's junction line.** A web's row line through its junction with the loop
+   ends on the junction's column of the skin, whose inner node is off the web's
+   mid-line by about half the skin's gauge times the slope of the skin there
+   (0.3 mm on the NACA 2418 box spar). The web's faces and thickness are right;
+   the two rows either side of that line are not equal (bug BG-121). This does not
+   improve with $h$.
 
 ## 7. Verification
 
@@ -263,6 +292,7 @@ the geometry's.
 | (R14.5) | moving the far side by $\delta$ moves the depth by $\delta/(1 + \cos\varphi)$ | `test_the_medial_depth_moves_by_no_more_than_the_far_side_does` |
 | (R14.6), (R14.7) | on a NACA 2418 box-spar section the observed orders are 1.8 (linear, 40 to 20 mm) and 3.3 then 4.2 (quadratic, 80 to 40 to 20 mm); at 20 mm the quadratic mesh's area is within $10^{-6}$ of the 10 mm mesh | `test_area_error_orders_of_linear_and_quadratic_elements` |
 | (R14.8), (R14.9) | a 1 mm sub-layer of a 4 mm skin stopped at a station, innermost, middle and outermost, linear and quadratic: its elements end on free faces at the station, the ramp bay is short of the full section by half the sub-layer's volume within 2 %, the bays either side are full within $10^{-4}$, and no two nodes share a place. A 2 mm sub-layer of an 8 mm cap, on caps that end on webs and on caps with free end faces: the same, every element valid, every face shared by at most two elements, and the cap's volume the section's within 0.5 % | `tests/mesh/test_layered_solid_drops.py` |
+| (R14.10) | a 6 mm web on a box-spar blade that loses a 1 mm sub-layer on each face, a 2 mm one in its middle (quadratic), and 1 mm on one face: the web is as thick as the geometry before and after, about one mid-line to $10^{-9}$ m; the sub-layers that stay keep their volume within $10^{-3}$; the ramp bay is short by half the stopped sub-layers' volume within 2 %; the skin's strip between closing feet is wedges in the ramp bay only. A web whose mid-line would pass into another sub-layer is refused | `tests/mesh/test_layered_solid_drops.py` |
 | (R14.1), Section 3.5 | region areas against the section's regions; bay volumes against Simpson's rule on the region areas; region volumes against OpenCascade's ruled solids | `tests/mesh/test_section_solid_mesh.py`, `tests/mesh/test_layered_solid_mesh.py`, `tests/validation/test_occ_layered_solid.py` ([V7](../v/V7_manufactured_and_independent.md), Section 3) |
 
 ## 8. References

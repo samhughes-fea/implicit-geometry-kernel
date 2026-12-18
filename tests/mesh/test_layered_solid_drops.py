@@ -3,7 +3,8 @@
 The geometry's thickness law gives the ramp; ``layers=`` says which sub-layer stops and
 where. Its elements end on a face at the drop station, the sub-layers inside it follow
 the ramp back onto the ones outside it, the wedge between them is left open, and past
-the ramp the two share their nodes.
+the ramp the two share their nodes. A skin or a cap keeps its outer mould line; a web
+stays on its mid-line and both its faces move.
 """
 
 from collections import Counter
@@ -117,9 +118,6 @@ def test_a_drop_off_the_stations_or_off_the_geometry_is_refused():
         layered_solid_mesh(geo, h=H, zs=ZS, order=1, layers=thick)
     with pytest.raises(ValueError, match="positive"):
         SpanLayer(0.0)
-    web = {"shear_web_0": [SpanLayer(0.001), SpanLayer(0.001, (0.0, Z_DROP))]}
-    with pytest.raises(NotImplementedError, match="web's layer"):
-        layered_solid_mesh(geo, h=H, zs=ZS, order=1, layers=web)
 
 
 # ---------------------------------------------------------------------- a cap's sub-layer
@@ -192,3 +190,97 @@ def test_a_caps_drop_keeps_the_regions_volumes(cap_dropped):
     for k, z in ((0, 0.75), (3, 2.25)):
         want = 0.5 * sum(r.area for r in solid_regions(geo.section_at(z)) if r.kind == "cap")
         assert float(volume[cap & (bay == k)].sum()) == pytest.approx(want, rel=5e-3)  # R14.4: the mesh's chord error
+
+
+# ---------------------------------------------------------------------- a web's sub-layer
+WEB = 0.006
+WEB_CASES = {
+    # sub-layers across the web (first face to last), which stop, and the order
+    "both-faces": ([0.001, 0.004, 0.001], (0, 2), 1),
+    "middle-quadratic": ([0.002, 0.002, 0.002], (1,), 2),
+    "one-face": ([0.001, 0.004, 0.001], (0,), 1),
+}
+
+
+def _web_blade(drop: float, layout: str = "2D-F-LC-0R"):
+    af = Airfoil.naca4("2418")
+    stations = [Station(0.0, 1.0, af, pitch_axis=0.3), Station(4.0, 1.0, af, pitch_axis=0.3)]
+
+    def web(z: float) -> float:
+        return WEB - drop * min(max((z - Z_DROP) / RAMP, 0.0), 1.0)
+    return BladeGeometry(stations, layout, 0.004, 0.008, web, pitch_axis=0.3, trailing_edge="pinch")
+
+
+def _web_layers(geo, thick, stops):
+    keys = [run.name for run in geo.section_at(1.0).shell_graph().webs]
+    return {key: [SpanLayer(t, (0.0, Z_DROP) if j in stops else None) for j, t in enumerate(thick)] for key in keys}
+
+
+@pytest.fixture(scope="module", params=list(WEB_CASES), ids=list(WEB_CASES))
+def web_dropped(request):
+    thick, stops, order = WEB_CASES[request.param]
+    geo = _web_blade(sum(thick[j] for j in stops))
+    layers = _web_layers(geo, thick, stops)
+    return geo, set(layers), thick, stops, layered_solid_mesh(geo, h=H, zs=ZS, order=order, layers=layers)
+
+
+def test_a_webs_sub_layer_that_stops_ends_on_a_face_and_the_mesh_conforms(web_dropped):
+    geo, keys, thick, stops, mesh = web_dropped
+    assert np.all(mesh.min_jacobian() > 0.0) and np.all(mesh.volumes() > 0.0)
+    sub = np.asarray(mesh.section.sublayer)[mesh.section_element]
+    own = np.array([lay in keys and s in stops for lay, s in zip(mesh.layer, sub)])
+    assert set(np.asarray(mesh.bay)[own]) == {0, 1}            # only up to the drop station
+    assert set(_face_count(mesh).values()) <= {1, 2}
+    assert len(np.unique(np.round(mesh.nodes, 9), axis=0)) == mesh.n_nodes
+    # the strip of wall between the feet of two row lines that close shuts with them: wedges
+    k_drop = ZS.index(Z_DROP)
+    wall = np.array([kind != "core" for kind in mesh.region_kind])
+    wedges = np.array([kind.startswith("Wedge") for kind in mesh.kinds])
+    bay = np.asarray(mesh.bay)
+    n_wedges = [int(np.sum(wall & wedges & (bay == k))) for k in range(len(ZS) - 1)]   # the trailing edge has some
+    assert n_wedges[k_drop] > n_wedges[0] == n_wedges[k_drop - 1] == n_wedges[k_drop + 1]
+
+
+def test_a_web_that_thins_stays_on_its_mid_line(web_dropped):
+    """Both faces of the web move (decision 0036 keeps a skin's outer mould line; a web has none)."""
+    geo, keys, thick, stops, mesh = web_dropped
+    bay = np.asarray(mesh.bay)
+    left = WEB - sum(thick[j] for j in stops)
+    for key in sorted(keys):
+        of_web = np.array([name == key for name in mesh.region])
+        normal = mesh.e3[np.flatnonzero(of_web)[0]]
+        spans = []
+        for b, station in ((0, 0), (3, 4)):
+            ids = np.unique(np.concatenate([mesh.elements[e] for e in np.flatnonzero(of_web & (bay == b))]))
+            ids = ids[np.asarray(mesh.node_station)[ids] == station]
+            off = mesh.nodes[ids] @ normal
+            spans.append((float(off.min()), float(off.max())))
+        (a0, b0), (a1, b1) = spans
+        assert b0 - a0 == pytest.approx(WEB, abs=1e-9) and b1 - a1 == pytest.approx(left, abs=1e-9)
+        assert 0.5 * (a1 + b1) == pytest.approx(0.5 * (a0 + b0), abs=1e-9)
+
+
+def test_a_webs_drop_keeps_the_volumes(web_dropped):
+    geo, keys, thick, stops, mesh = web_dropped
+    volume = mesh.volumes()
+    bay = np.asarray(mesh.bay)
+    sub = np.asarray(mesh.section.sublayer)[mesh.section_element]
+    of_web = np.array([lay in keys for lay in mesh.layer])
+    own = of_web & np.isin(sub, stops)
+    ply = float(volume[own & (bay == 1)].sum())
+    kept = float(volume[of_web & ~own & (bay == 0)].sum())
+    # its share of the web, to the slope of the skins the web's rows end on
+    assert ply / (ply + kept) == pytest.approx(sum(thick[j] for j in stops) / WEB, rel=5e-3)  # R14.6: a row's height
+    for k in (2, 3):
+        # the sub-layers that stay keep their thickness through the ramp and past it
+        assert float(volume[of_web & (bay == k)].sum()) == pytest.approx(kept, rel=1e-3)  # R14.6: the web's height moved
+    full = float(volume[bay == 0].sum())
+    assert float(volume[bay == 3].sum()) == pytest.approx(full, rel=1e-3)  # R14.4: the mesh's chord error
+    assert full - float(volume[bay == 2].sum()) == pytest.approx(0.5 * ply, rel=0.02)  # R14.6: the pocket
+
+
+def test_a_web_whose_mid_line_moves_into_another_sub_layer_is_refused():
+    thick, stops = [0.0025, 0.0005, 0.003], (1,)
+    geo = _web_blade(0.0005)
+    with pytest.raises(TopologyChangeError, match="mid-line"):
+        layered_solid_mesh(geo, h=H, zs=ZS, order=1, layers=_web_layers(geo, thick, stops))

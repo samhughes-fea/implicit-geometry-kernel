@@ -27,7 +27,7 @@ moving the tip station by $d$ along $x$ moves every point by $d\,z/L$.
 
 Any interpolation that is not exact for a linear family fails these, which the
 fidelity tolerance (1 mm) of the field would hide.
-Test: `tests/blade/test_manufactured_solutions.py`.
+Test: `tests/blade/test_manufactured_solutions.py`. Worked example: [blade/35](../../examples/blade/35_manufactured_and_independent/), which adds the regions against a NumPy integrator.
 
 ## 2. Properties of any valid blade
 

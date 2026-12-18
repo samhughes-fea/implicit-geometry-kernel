@@ -19,6 +19,7 @@ Package debug log. Identifiers are `CF-nnn`. Cross-link
 | [CF-003](#cf-003) | `transform_second_moments_S_to_B` wrong Ixy sign on `Ixx_B` | **Fixed** (2026-11-05) |
 | [CF-004](#cf-004) | `transform_moments_S_to_B` / `B_to_S` rotate by the opposite twist to points and forces | **Fixed** (2026-11-22) |
 | [CF-005](#cf-005) | Handedness of B left open (R1.15 $\pm$); no map for pseudo-vectors from the swapped Cartesian order | **Fixed** (2026-12-03) |
+| [CF-006](#cf-006) | `so3_log` loses accuracy as 1/(pi - theta)^2 just outside its half-turn branch | **Open** |
 
 ---
 
@@ -196,3 +197,34 @@ function changes its results. Decision 0025.
 in both orders differ by $-\mathbf{P}_3$ to 1e-12; the in-plane moments follow
 (R1.15); the twist of `rotate_S_to_B` is $-\theta$ about $Z_B$ and $+\theta$ about
 $z$ at five twists; the maps are their own inverse.
+
+## CF-006 — `so3_log` loses accuracy as 1/(pi - theta)^2 just outside its half-turn branch
+
+**Status:** Open (found by example frames/03, 2026-12-18)
+**Area:** `docs/r/R12_frames_rates.md` (R12.2, R12.3), `frames.so3_log`
+
+### Symptom
+`so3_exp(so3_log(R))` differs from `R` by about $2\times10^{-15}/(\pi - \theta)^2$ for
+angles between $\pi - 10^{-3}$ and the half-turn branch at $\pi - 10^{-6}$: $2\times10^{-9}$
+at $\pi - 10^{-3}$, $2\times10^{-7}$ at $\pi - 10^{-4}$, $2\times10^{-5}$ at
+$\pi - 10^{-5}$ and $2\times10^{-3}$ at $\pi - 10^{-6}$, the branch's edge (200 random
+axes each). Inside the branch it is about $10^{-7}$. Away
+from $\pi$ the round trip is exact to $10^{-16}$.
+
+### Evidence
+`examples/frames/03_rotations_and_typed_tensors` (check 1). For one rotation at
+$\pi - 10^{-5}$: $\theta$ from `arccos` is off by $2.3\times10^{-11}$ and
+$\mathbf{v} = (\mathsf{R} - \mathsf{R}^{\mathsf T})^\vee$ is exact, yet the result is
+off by $2\times10^{-5}$.
+
+### Root cause (diagnosis)
+(R12.2) divides $\mathbf{v}$ by $2\sin\theta$ with $\sin\theta$ evaluated from the
+`arccos` angle. Near $\pi$ an error $\delta\theta \approx \epsilon/\sin\theta$ in that
+angle makes $\sin\theta$ wrong by the relative amount $\epsilon/\sin^2\theta$. The
+skew part already holds $2\sin\theta\,\mathbf{k}$ accurately.
+
+### Fix
+None yet. Take $\sin\theta = |\mathbf{v}|/2$ and $\theta = \operatorname{atan2}(|\mathbf{v}|/2, c)$
+in (R12.2), and test the round trip at $\pi - 10^{-3}, \dots, \pi - 10^{-7}$. The
+example asserts $10^{-12}$ away from the half turn and reports the rest.
+

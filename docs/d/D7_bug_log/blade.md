@@ -2898,6 +2898,26 @@ reads the field, both left out of the archive (`_JET_SKIP`), and neither checks.
 archive, and make `rates()` raise an `ArchiveError` that names `Archive.reprobe`; or
 state in U8 which methods a saved jet keeps.
 
+## BG-121
+
+**Symptom.** A web's row line on its mid-line (the line through its junction with the
+skin) is up to 0.3 mm off the mid-line on a NACA 2418 box-spar section with 4 mm skins.
+With a 6 mm web split into two 3 mm sub-layers, `section_solid_mesh` gives them areas
+of 502 and 412 mm2 (457 each expected); the web's total area and its faces are right.
+The offset does not shrink with the element size.
+
+**Root cause.** The line ends on the column of the skin at the junction (a run end of
+the loop), so that the junction is one line of the mesh at every station. That column
+runs along the skin's normal, and the web's mid-line meets the skin's inner face along
+the web's own direction: the two differ by half the skin's gauge times the tangent of
+the angle between them.
+
+**Fix.** None yet. The junction's column would have to run along the web's direction
+through the skin (as a run end's column runs along the mitre), or the web's row line
+end on a foot of its own beside the junction. Found while joining web sub-layers that
+stop along the span; example blade/36 shows the line and R14 lists it under Limits.
+
+
 **Status.** Open.
 
 ## BG-122

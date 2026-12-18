@@ -155,7 +155,7 @@ mesh = [
     "HealthThresholds", "MeshSection", "MeshSegment", "NodePositionCovariance",
     "LayeredSolidMesh", "NodePositionJacobian", "SectionSolidMesh", "TopologyChangeError", "curvature_metric",
     "diff_study_folders", "morph_mesh", "node_jacobian", "node_position_covariance",
-    "layered_solid_mesh", "node_position_jacobian", "polygon_mesh_ring", "probe_mesh", "run_mesh_health",
+    "layered_solid_mesh", "node_position_jacobian", "polygon_mesh_ring", "probe_mesh", "run_mesh_health", "write_solid_vtu",
     "section_solid_mesh", "shell_karhunen_loeve", "shell_medial_radii", "write_mesh_tables",
     "write_mid_surfaces", "KarhunenLoeve", "karhunen_loeve",
 ]

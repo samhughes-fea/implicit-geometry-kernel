@@ -1,0 +1,220 @@
+# R14 · Solid section mesh: columns, mitres and the medial axis
+
+## 1. Problem
+
+`mesh.section_solid_mesh` meshes the material of one section on the regions that
+tile it ([decision 0049](../decisions/0049-kernel-ships-the-solid-mesh.md)),
+and `mesh.layered_solid_mesh` sweeps that mesh along the span. Every node is placed
+by one of three constructions: a column through the wall at a station of the skin
+loop, the mitre of two columns where two runs meet at an angle, and the medial axis
+of the outer mould line where the section is thinner than two walls. This document
+derives each construction and states its error and the order of that error
+([decision 0048](../decisions/0048-exact-decisions-accurate-constructions-no-masking.md): accurate
+constructions with a stated error), then the order of the mesh's area error.
+
+## 2. Definitions and assumptions
+
+1. **Loop.** The skin loop's mid-line is one curve $\mathbf{X}_m(a)$ in the arc
+   coordinate $a$ of the shell graph
+   ([decision 0037](../decisions/0037-position-around-the-wall.md)): a
+   not-a-knot cubic spline through each run's points, with unit tangent
+   $\mathbf{T}(a)$, unit outward normal $\mathbf{n}(a)$ and curvature $\kappa(a)$.
+   The spline is taken as the true curve; its distance from the aerofoil is the
+   builder's ([R7](R7_section_properties.md), (R7.4)).
+2. **Gauge and stack.** A run has gauge $g$; its layers are stacked inward from the
+   outer mould line at $n = +g/2$, outermost first, with depths
+   $0 = d_0 < d_1 < \dots < d_m = D$.
+3. **Run end.** Two runs meet at a point $\mathbf{P}$ with normals $\mathbf{n}_0$,
+   $\mathbf{n}_1$ and turning angle $\theta$,
+   $\cos\theta = \mathbf{n}_0\cdot\mathbf{n}_1$. On a smooth skin $\theta = 0$;
+   $\theta \ne 0$ at a truncated or flat-back corner and at the trailing-edge
+   corner.
+4. **Outer ring.** The outer mould line as the cut gives it: a closed polyline with
+   segments of length at most $\ell$, each within $\delta = |\kappa|\ell^2/8$ of
+   the curve it samples (the sagitta of a chord).
+5. **Element size.** $h$ is the target edge length along the wall. Assumed
+   throughout: $h|\kappa| < 1$ and $D|\kappa| < 1$ (the wall is thinner than its
+   radius of curvature).
+
+## 3. Derivation
+
+### 3.1 Columns
+
+The node at station $a$ and depth $d$ is on the normal through the mid-line point:
+
+\begin{equation*}
+\mathbf{X}(a, n) = \mathbf{X}_m(a) + n\,\mathbf{n}(a),
+\qquad n = \tfrac{g}{2} - d .
+\tag{R14.1}
+\end{equation*}
+
+This is the map of the wall coordinates $(a, n)$ of
+[R11](R11_blade_field.md); a layer interface $d = d_j$ is the offset curve
+$n = g/2 - d_j$ of the mid-line. Corner nodes and, on quadratic elements, the
+mid-side nodes are evaluated from (R14.1), so every node of a wall is on its
+offset curve to round-off: (R14.1) has no discretisation error.
+
+### 3.2 Mitre of two runs
+
+At a run end the two runs' offset lines at distance $n$ are
+$\{\mathbf{x} : (\mathbf{x} - \mathbf{P})\cdot\mathbf{n}_i = n\}$, $i = 0, 1$. Their
+intersection is on the bisector $\mathbf{b} = (\mathbf{n}_0 + \mathbf{n}_1)/
+|\mathbf{n}_0 + \mathbf{n}_1|$, and substituting $\mathbf{x} = \mathbf{P} +
+\lambda\mathbf{b}$ gives $\lambda\,\mathbf{b}\cdot\mathbf{n}_i = n$:
+
+\begin{equation*}
+\mathbf{X}_\text{mitre}(n) = \mathbf{P} + \frac{n}{c}\,\mathbf{b},
+\qquad c = \mathbf{b}\cdot\mathbf{n}_0 = \cos\tfrac{\theta}{2}.
+\tag{R14.2}
+\end{equation*}
+
+(R14.2) is exact for straight runs. For curved runs the offset curve of run $i$
+leaves its tangent line at $\mathbf{P} + n\mathbf{n}_i$ with curvature
+$\kappa_i/(1 + \kappa_i n)$, and the mitre point is at distance
+$n\tan(\theta/2)$ along that tangent line. Expanding the curve to second order, the
+mitre point is off the offset curve of run $i$ (continued past the run end) by
+
+\begin{equation*}
+e_\text{mitre} = \tfrac{1}{2}\,\kappa_i\,n^2\tan^2\tfrac{\theta}{2}
+\;\big(1 + O(\kappa_i n)\big).
+\tag{R14.3}
+\end{equation*}
+
+The error is second order in the depth and does not depend on $h$: it is a
+property of the construction, not of the mesh. It vanishes on a smooth skin
+($\theta = 0$), where the mitre is the common normal. For a wall 10 mm deep on a
+radius of 1 m turning through 90° it is 50 µm.
+
+### 3.3 Medial depth of the trailing-edge wedge
+
+Where the gap between the two sides of the outer mould line is less than the two
+stacks, a column cannot run its full depth. It ends where it is as far from the
+other side as from its own foot. With $\mathbf{o}$ the column's point on the outer
+mould line, $\mathbf{d}$ its inward unit direction and
+$\rho(\mathbf{x})$ the distance from $\mathbf{x}$ to the far side of the outer
+ring, the medial depth $m$ is the root of
+
+\begin{equation*}
+f(t) = \rho(\mathbf{o} + t\,\mathbf{d}) - t, \qquad f(m) = 0 .
+\tag{R14.4}
+\end{equation*}
+
+$f(0) > 0$ and $f < 0$ at the gap, so the root is bracketed; it is found by
+bisection, 60 halvings of the gap, which is the last bit of a double. The rows of
+the column are scaled by $m/D$ so every layer interface ends on the medial axis,
+and the station of the other side whose column passes through
+$\mathbf{o} + m\mathbf{d}$ shares that node. For two straight sides at half angle
+$\beta$ the root is $m = r\tan\beta$ at distance $r$ from the apex, which the
+bisection returns to round-off.
+
+The far side is the polyline of Definition 4, not the curve. If it moves by
+$\delta$ along its normal, $\rho$ changes by $\delta$, and since
+$\mathrm{d}\rho/\mathrm{d}t = -\cos\varphi$ with $\varphi$ the angle between the
+column and the direction to its nearest point on the far side,
+$f'(t) = -(1 + \cos\varphi)$ and
+
+\begin{equation*}
+|\Delta m| = \frac{\delta}{1 + \cos\varphi} \le \delta = \frac{|\kappa|\,\ell^2}{8},
+\qquad 0 \le \varphi \le \tfrac{\pi}{2}.
+\tag{R14.5}
+\end{equation*}
+
+The medial node is therefore within the outer ring's own chord error of the medial
+axis of the true curve: second order in the ring's spacing $\ell$, and independent
+of the element size $h$.
+
+### 3.4 Area error of the mesh
+
+A wall element's edges along the wall join nodes of one offset curve (R14.1). With
+straight edges (`order=1`) an edge of length $h$ cuts off the segment between a
+chord and its arc, of area $\kappa h^3/12$ to leading order. Summing over the
+$L/h$ edges of an interface of length $L$,
+
+\begin{equation*}
+\Delta A_1 = \frac{h^2}{12}\int_0^L \kappa\,\mathrm{d}a + O(h^4),
+\tag{R14.6}
+\end{equation*}
+
+second order in $h$, and largest in the regions at the leading edge, where
+$\int\kappa\,\mathrm{d}a$ is. With a mid-side node on the offset curve at the
+middle of the edge's arc (`order=2`) the edge is the parabola through three points
+of the curve. Its distance from the curve is
+$\tfrac{1}{6}\mathbf{X}'''\,\xi(\xi^2 - h^2/4) + O(h^4)$ in the arc length $\xi$
+from the middle, an odd function whose integral over the edge vanishes, so the
+area between them is $O(h^5)$ per edge and
+
+\begin{equation*}
+\Delta A_2 = O(h^4).
+\tag{R14.7}
+\end{equation*}
+
+Layer interfaces inside a region do not enter: the region's area is a sum over its
+elements, and an interior edge's error cancels between the two elements that share
+it. Only edges on a region's boundary count.
+
+### 3.5 The layered solid
+
+`layered_solid_mesh` places the section mesh at stations $z_k$ and joins equal
+node names. A corner node is the section mesh's node at its station, so
+(R14.1)–(R14.5) hold for it unchanged. A spanwise mid-side node (`order=2`) is the
+same record read at the bay's middle $z$, so a spanwise edge is a parabola through
+three points of the field and the volume error of a bay of length $\Delta z$ is
+$O(\Delta z^4)$ by the argument of (R14.7); with straight spanwise edges it is
+$O(\Delta z^2)$ times the span curvature of the surface (taper and twist rates).
+
+## 4. Algorithm
+
+1. Build the loop spline and its stations (run ends, web feet, cap faces, then
+   stations at most $h$ apart).
+2. For each station, the column: (R14.1), or (R14.2) at a run end with
+   $\theta \ne 0$.
+3. Where the gap is under the two stacks: bracket the wedge, solve (R14.4) at each
+   station of one side, pair the other side's stations through the medial nodes,
+   scale the rows by $m/D$.
+4. Webs between the loop's inner faces, then cells; elements from the node grid.
+
+## 5. Implementation
+
+| Result | Function |
+|---|---|
+| (R14.1) | `mesh.solid.section._Loop.at`, `_Loop.column`, `_Mesher.column_point`; read back by `SectionSolidMesh.node_a`, `node_n` |
+| (R14.2) | `mesh.solid.section._Loop.column` (returns $\mathbf{P}$, $\mathbf{b}$, $c$) |
+| (R14.4) | `mesh.solid.section._medial_depth`; pairing and row scale in `_Mesher._wedge` (`SectionSolidMesh.node_scale`) |
+| (R14.6), (R14.7) | `SectionSolidMesh.region_areas`, `element_areas`; `LayeredSolidMesh.region_volumes` |
+
+## 6. Limits
+
+1. **Mitre on curved runs.** (R14.3) is not corrected: at a run end with
+   $\theta \ne 0$ on curved runs the deep nodes of the column are off the two
+   offset curves by $e_\text{mitre}$. On the catalogue's layouts every run end on
+   the smooth skin has $\theta = 0$.
+2. **Medial axis of a polyline.** (R14.5): the medial nodes follow the cut's outer
+   ring, so they do not improve with $h$.
+3. **Tolerances that scale with $h$.** Stations, feet and faces closer than
+   `Tolerances.fidelity` times $h$ are merged, so a web foot or a cap face can sit
+   up to $10^{-3}h$ from its place. This is first order in $h$ with a small
+   constant: measured, web and cap areas move by up to $8\times10^{-5}$ of
+   themselves between $h = 80$ mm and $h = 10$ mm, with either element order. The
+   merge distance is the likely cause; it has not been isolated.
+4. **Cells.** Core triangles are straight-sided inside a cell and take their curved
+   edges from the walls around them; (R14.6) and (R14.7) apply to those edges.
+5. **Records.** A node on a cap's slanted end face or at a pinched tip has a record
+   that places it only approximately on another field (plan SR10); this does not
+   affect the mesh itself.
+
+## 7. Verification
+
+| Result | Check | Test |
+|---|---|---|
+| (R14.2) | on a four-sided loop the mitre point at $n/c$ is at distance $n$ from both sides' lines, and $c = \cos(\theta/2)$, to round-off | `tests/mesh/test_solid_constructions.py::test_the_mitre_of_two_straight_runs_is_on_both_offset_lines` |
+| (R14.3) | on two arcs of radius $R$ the mitre point is $\kappa n^2\tan^2(\theta/2)/2$ off the offset arc, to the next order in $n/R$ | `test_the_mitre_of_two_curved_runs_is_off_their_offsets_by_the_curvature_term` |
+| (R14.4) | the medial depth of a straight wedge is $r\tan\beta$ to $10^{-15}$ m | `test_the_medial_depth_of_a_straight_wedge_is_exact` |
+| (R14.5) | moving the far side by $\delta$ moves the depth by $\delta/(1 + \cos\varphi)$ | `test_the_medial_depth_moves_by_no_more_than_the_far_side_does` |
+| (R14.6), (R14.7) | on a NACA 2418 box-spar section the observed orders are 1.8 (linear, 40 to 20 mm) and 3.3 then 4.2 (quadratic, 80 to 40 to 20 mm); at 20 mm the quadratic mesh's area is within $10^{-6}$ of the 10 mm mesh | `test_area_error_orders_of_linear_and_quadratic_elements` |
+| (R14.1), Section 3.5 | region areas against the section's regions; bay volumes against Simpson's rule on the region areas; region volumes against OpenCascade's ruled solids | `tests/mesh/test_section_solid_mesh.py`, `tests/mesh/test_layered_solid_mesh.py`, `tests/validation/test_occ_layered_solid.py` ([V7](../v/V7_manufactured_and_independent.md), Section 3) |
+
+## 8. References
+
+The offset of a plane curve and its curvature are in {cite:t}`docarmo2016`. The
+errors of the chord and of the parabola through three points are the interpolation
+errors of {cite:t}`deboor2001`. The medial axis is used as defined in Section 3.3.

@@ -5,11 +5,11 @@
 
 The blade's conforming shell mesh, with its checks, fills and writers.
 
-48 modules, 15,215 lines, 232 public names. ↑ [Module map](../D11_module_map.md)
+48 modules, 15,795 lines, 236 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.mesh`
 
-The blade's conforming shell mesh, with its checks, fills and writers. Package, 81 lines, [source](../../../src/implicit_geometry_kernel/mesh/__init__.py).
+The blade's conforming shell mesh, with its checks, fills and writers. Package, 87 lines, [source](../../../src/implicit_geometry_kernel/mesh/__init__.py).
 
 ## `implicit_geometry_kernel.mesh.export`
 
@@ -34,10 +34,11 @@ Write a `ShellMesh` as legacy ASCII VTK. Module, 225 lines, [source](../../../sr
 
 ## `implicit_geometry_kernel.mesh.export.vtu`
 
-Write a `ShellMesh` as binary XML VTK (`.vtu`). Module, 195 lines, [source](../../../src/implicit_geometry_kernel/mesh/export/vtu.py).
+Write a `ShellMesh` as binary XML VTK (`.vtu`). Module, 316 lines, [source](../../../src/implicit_geometry_kernel/mesh/export/vtu.py).
 
 | Name | Kind | Summary |
 |---|---|---|
+| `write_solid_vtu` | function | Write a solid mesh to `path` as binary `.vtu`; returns the region names in id order. |
 | `write_vtu` | function | Write `mesh` to `path` as binary `.vtu`; returns the partition names in id order. |
 | `read_vtu_arrays` | function | Read back a file from `write_vtu`: `{name: array}` plus `"_meta"` (the JSON comment). |
 
@@ -448,7 +449,7 @@ The kernel's partition-conformal solid meshes (decision 0049, BG-106). Package, 
 
 ## `implicit_geometry_kernel.mesh.solid.layered`
 
-The layered solid of a blade: the shell mesh's layout pushed through the wall's layers (decision 0049). Module, 688 lines, [source](../../../src/implicit_geometry_kernel/mesh/solid/layered.py).
+The layered solid of a blade: the shell mesh's layout pushed through the wall's layers (decision 0049). Module, 942 lines, [source](../../../src/implicit_geometry_kernel/mesh/solid/layered.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -462,12 +463,15 @@ The layered solid of a blade: the shell mesh's layout pushed through the wall's 
 | `LayeredSolidMesh.volumes` | method | `(E,)` each element's volume through its own shape functions (all its nodes), m^3. |
 | `LayeredSolidMesh.min_jacobian` | method | `(E,)` the least Jacobian determinant of each element's corner map at its Gauss points. |
 | `LayeredSolidMesh.shell_closure` | method | Distance from each shell node to the solid column under it, metres (decision 0050 rule 12). |
+| `LayeredSolidMesh.node_positions` | method | `(N, 3)` the nodes carried onto `blade_field` by their records (decision 0050 rules 1 and 10). |
+| `LayeredSolidMesh.node_velocities` | method | `(N, 3)` `dX/dp` of every node for a blade parameter (decisions 0045 and 0050 rule 10). |
+| `LayeredSolidMesh.span_rates` | method | `(dX/dz, d2X/dz2)`, each `(N, 3)`: every node's first and second span rates at its record. |
 | `LayeredSolidMesh.region_volumes` | method | Volume of each region, m^3. |
 | `layered_solid_mesh` | function | The blade's layered solid mesh on the stations and columns of its shell mesh (decision 0049; provisional, U5). |
 
 ## `implicit_geometry_kernel.mesh.solid.section`
 
-The section-plane solid mesh of a cut or jet (decision 0049, BG-106). Module, 2,244 lines, [source](../../../src/implicit_geometry_kernel/mesh/solid/section.py).
+The section-plane solid mesh of a cut or jet (decision 0049, BG-106). Module, 2,443 lines, [source](../../../src/implicit_geometry_kernel/mesh/solid/section.py).
 
 | Name | Kind | Summary |
 |---|---|---|

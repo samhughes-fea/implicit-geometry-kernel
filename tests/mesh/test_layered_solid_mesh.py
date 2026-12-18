@@ -185,7 +185,7 @@ def test_a_cap_that_changes_along_the_span_is_refused_with_its_stations():
     geo = BladeGeometry(stations, "5D-F-LE-0R", 0.004, spar_cap_thickness=0.008, shear_web_thickness=0.004,
                         pitch_axis=0.3, trailing_edge="pinch")
     shell = shell_mesh(geo, h=0.1, zs=[1.85, 2.05])
-    with pytest.raises(TopologyChangeError, match=r"z = 2\.05 does not have the topology of z = 1\.85"):
+    with pytest.raises(TopologyChangeError, match=r"z = 1\.85 does not have the topology of the other stations"):
         layered_solid_mesh(geo, shell, h=0.1, order=1)
 
 
@@ -206,3 +206,195 @@ def test_a_shell_node_at_the_loop_seam_names_the_column_at_zero():
     cols = {0.0: ([(7, length), (8, 1.0)], {})}
     links = _shell_links(section, [section], cols, np.array([0.0]), H, [length])
     assert links[0].tolist() == [7, 8]
+
+
+def test_span_mid_side_nodes_follow_the_field_between_stations():
+    """Decision 0050 rules 1 and 10: carried onto the field, a bay's span edges bulge with the twist.
+
+    The stations keep their nodes; the outer mould line's mid-side nodes land several
+    times nearer the true outline at the bay's middle than the chords' middles do.
+    """
+    shapely = pytest.importorskip("shapely")
+    from implicit_geometry_kernel.blade import BladeField
+
+    zs = [2.0, 2.5, 3.0]
+    middles = [2.25, 2.75]
+    geo = _blade("2D-F-LC-0R", "medial")
+    mesh = layered_solid_mesh(geo, shell_mesh(geo, h=H, zs=zs), h=H, order=2)
+    assert len(mesh.stations) == len(zs) and mesh.station_node.shape == (len(zs), mesh.section.n_nodes)
+    placed = mesh.node_positions(BladeField(geo, zs=sorted([0.0, 6.0, *zs, *middles])))
+    on_station = mesh.node_station >= 0
+    assert np.array_equal(placed[on_station], mesh.nodes[on_station])
+    assert np.array_equal(placed[:, 2], mesh.nodes[:, 2])
+    names = mesh.section.node_ident
+    for k, zm in enumerate(middles):
+        outline = shapely.unary_union([shapely.Polygon(np.asarray(r.polygon.exterior.coords))
+                                       for r in solid_regions(geo.section_at(zm))]).exterior
+        outer = [i for i in np.flatnonzero(~on_station & (mesh.nodes[:, 2] == zm))
+                 if names[mesh.node_section[i]] is not None and names[mesh.node_section[i]][0] == "loop"
+                 and names[mesh.node_section[i]][1][0] == "col" and names[mesh.node_section[i]][2] == 0]
+        assert len(outer) > 20
+        on_field = np.mean([outline.distance(shapely.Point(*placed[i, :2])) for i in outer])
+        on_chord = np.mean([outline.distance(shapely.Point(*mesh.nodes[i, :2])) for i in outer])
+        assert on_field < 0.25 * on_chord, (k, on_field, on_chord)
+        assert on_field < 1e-5
+
+
+def test_span_rates_carry_the_nodes_from_station_to_station(built):
+    """Simpson's rule on ``dX/dz`` along a node line gives the step between its two stations."""
+    from implicit_geometry_kernel.blade import BladeField
+
+    geo, _, mesh, order = built
+    first, second = mesh.span_rates(BladeField(geo, zs=[0.0, *ZS, 6.0]))
+    assert first.shape == second.shape == mesh.nodes.shape
+    assert np.all(np.isfinite(first)) and np.all(np.isfinite(second))
+    assert np.all(first[:, 2] == 1.0) and np.all(second[:, 2] == 0.0)
+    if order != 2:
+        return
+    where = {(float(z), int(i)): n for n, (z, i) in enumerate(zip(mesh.nodes[:, 2], mesh.node_section))}
+    for k in range(len(ZS) - 1):
+        z0, z1 = ZS[k], ZS[k + 1]
+        lines = [(where[z0, i], where[0.5 * (z0 + z1), i], where[z1, i]) for i in range(mesh.section.n_nodes)
+                 if (z0, i) in where and (0.5 * (z0 + z1), i) in where and (z1, i) in where]
+        a, m, b = (np.array(x) for x in zip(*lines))
+        step = mesh.nodes[b] - mesh.nodes[a]
+        simpson = (z1 - z0) / 6.0 * (first[a] + 4.0 * first[m] + first[b])
+        miss = np.linalg.norm(simpson - step, axis=1)
+        # a node whose run parameter moves between the two stations is not at one record
+        assert np.median(miss) < 1e-4 * (z1 - z0)
+
+
+def test_node_velocities_are_the_rebuilt_meshes_differences():
+    """Decision 0050 rule 10: design velocities at fixed records match the mesh rebuilt either side."""
+    from implicit_geometry_kernel.blade import BladeField
+    from implicit_geometry_kernel.blade.parameters import parameter_value, with_parameter
+
+    zs = [2.0, 2.5]
+    geo = _blade("2D-F-LC-0R", "pinch")
+    shell = shell_mesh(geo, h=0.1, zs=zs)
+    mesh = layered_solid_mesh(geo, shell, h=0.1, order=1)
+    velocity = mesh.node_velocities(BladeField(geo, zs=[0.0, *zs, 6.0]).derivative("chord[1]"))
+    assert velocity.shape == mesh.nodes.shape and np.all(np.isfinite(velocity))
+    assert np.all(velocity[:, 2] == 0.0)
+    p0, h = parameter_value(geo, "chord[1]"), 1e-5
+    side = []
+    for p in (p0 + h, p0 - h):
+        g = with_parameter(geo, "chord[1]", p)
+        side.append(layered_solid_mesh(g, shell_mesh(g, h=0.1, zs=zs), h=0.1, order=1))
+    assert side[0].n_nodes == side[1].n_nodes == mesh.n_nodes
+    moved = (side[0].nodes - side[1].nodes) / (2.0 * h)
+    # a rebuilt mesh's columns slide along the wall with its own shell's spacing, so the
+    # two are compared across the wall, along each wall node's frame normal
+    normal = np.full((mesh.n_nodes, 3), np.nan)
+    for el, e3 in zip(mesh.elements, mesh.e3):
+        if np.all(np.isfinite(e3)):
+            fresh = el[np.isnan(normal[el, 0])]
+            normal[fresh] = e3
+    wall = np.isfinite(normal[:, 0])
+    assert wall.sum() > 0.9 * mesh.n_nodes
+    miss = np.abs(np.einsum("ij,ij->i", (velocity - moved)[wall], normal[wall]))
+    assert np.percentile(miss, 90) < 2e-3 * np.abs(moved).max()  # R13.6: rates by difference
+    assert miss.max() < 1e-2 * np.abs(moved).max()  # R13.6: rates by difference
+
+
+def test_the_solid_meshes_write_to_vtu_with_their_regions_and_provenance(built, tmp_path):
+    from implicit_geometry_kernel.mesh import read_vtu_arrays, write_solid_vtu
+
+    _, _, mesh, _ = built
+    names = write_solid_vtu(mesh, tmp_path / "solid.vtu", cell_data={"volume": mesh.volumes()})
+    back = read_vtu_arrays(tmp_path / "solid.vtu")
+    assert names == tuple(dict.fromkeys(mesh.region)) and back["_meta"]["region"] == list(names)
+    assert back["_meta"]["provenance"]["inputs_digest"] == mesh.provenance()["inputs_digest"]
+    assert np.array_equal(back["Points"], mesh.nodes)
+    assert np.array_equal(back["connectivity"], np.concatenate(mesh.elements))
+    assert set(back["types"].tolist()) <= {12, 13, 25, 26}
+    assert [names[i] for i in back["region"]] == list(mesh.region)
+    assert [back["_meta"]["layer"][i] for i in back["layer"]] == list(mesh.layer)
+    assert np.array_equal(back["bay"], mesh.bay) and np.array_equal(back["shell_node"], mesh.node_shell)
+    assert np.array_equal(back["station"], mesh.node_station)
+    assert np.array_equal(back["e1"], mesh.e1, equal_nan=True) and np.allclose(back["volume"], mesh.volumes(), rtol=0, atol=0)
+    with pytest.raises(ValueError, match="reserved"):
+        write_solid_vtu(mesh, tmp_path / "bad.vtu", cell_data={"region": mesh.volumes()})
+    section = mesh.stations[0]
+    write_solid_vtu(section, tmp_path / "section.vtu")
+    back = read_vtu_arrays(tmp_path / "section.vtu")
+    assert np.array_equal(back["Points"][:, :2], section.nodes) and np.all(back["Points"][:, 2] == section.z)
+    assert set(back["types"].tolist()) <= {5, 9, 22, 23} and back["_meta"]["plane"] == "z"
+    assert np.array_equal(back["a"], section.node_a, equal_nan=True)
+
+
+def test_vtk_reads_the_layered_solid_the_right_way_round(built, tmp_path):
+    """An independent reader: VTK finds no cell inside out, and a linear mesh's volume is the mesh's.
+
+    VTK 9.7 changed its wedge to the usual finite element winding (the normal of nodes
+    0, 1, 2 points to nodes 3, 4, 5), which is the mesh's; VTK 9.6 and older read the
+    same wedges as inside out, with the volume's sign changed.
+    """
+    vtk = pytest.importorskip("vtk")
+    from implicit_geometry_kernel.mesh import write_solid_vtu
+
+    _, _, mesh, order = built
+    write_solid_vtu(mesh, tmp_path / "solid.vtu")
+    reader = vtk.vtkXMLUnstructuredGridReader()
+    reader.SetFileName(str(tmp_path / "solid.vtu"))
+    reader.Update()
+    grid = reader.GetOutput()
+    assert grid.GetNumberOfPoints() == mesh.n_nodes and grid.GetNumberOfCells() == mesh.n_elements
+    version = vtk.vtkVersion()
+    new_wedge = (version.GetVTKMajorVersion(), version.GetVTKMinorVersion()) >= (9, 7)
+    wedge = np.array([kind.startswith("Wedge") for kind in mesh.kinds])
+    check = vtk.vtkCellValidator()
+    check.SetInputData(grid)
+    check.Update()
+    state = check.GetOutput().GetCellData().GetArray("ValidityState")
+    wrong_count, inside_out = 1, 32
+    flagged = np.array([bool(int(state.GetTuple1(i)) & (wrong_count | inside_out)) for i in range(mesh.n_elements)])
+    assert not flagged[~wedge].any()
+    if new_wedge:
+        assert not flagged[wedge].any()
+    elif order == 1:
+        assert flagged[wedge].all()
+    if order == 1:
+        size = vtk.vtkCellSizeFilter()
+        size.SetInputData(grid)
+        size.Update()
+        volume = size.GetOutput().GetCellData().GetArray("Volume")
+        read = np.array([volume.GetTuple1(i) for i in range(mesh.n_elements)])
+        sign = np.where(wedge & (not new_wedge), -1.0, 1.0)
+        assert float((sign * read).sum()) == pytest.approx(float(mesh.volumes().sum()), rel=1e-12)
+
+
+def test_columns_merged_at_any_station_are_one_column_at_every_station():
+    """The merge plan is the classes of "within the merge distance at some station", over all stations."""
+    from implicit_geometry_kernel.mesh.solid.layered import _merge_plan
+
+    one = ([(0.10, "a"), (0.10005, "b"), (0.30, "c"), (0.50, "d")], 1.0, 1e-4, 0.05, 0.0)
+    two = ([(0.10, "a"), (0.1004, "b"), (0.30, "c"), (0.30002, "d")], 1.0, 1e-4, 0.05, 1.0)
+    assert _merge_plan([one]) == [("a", "b")]
+    with pytest.raises(TopologyChangeError, match=r"z = 0 does not have the topology of the other stations"):
+        _merge_plan([one, two])  # c and d are one column at z = 1 and 0.2 m apart at z = 0
+    near = ([(0.10, "a"), (0.1004, "b"), (0.30, "c"), (0.3004, "d")], 1.0, 1e-4, 0.05, 0.0)
+    third = ([(0.10, "a"), (0.10005, "b"), (0.30, "c"), (0.3003, "d")], 1.0, 1e-4, 0.05, 2.0)
+    assert sorted(_merge_plan([near, two, third])) == [("a", "b"), ("c", "d")]
+    # across the loop's seam, and through a chain
+    seam = ([(0.00002, "a"), (0.99996, "b"), (0.9999, "c")], 1.0, 1e-4, 0.05, 0.0)
+    assert [sorted(g) for g in _merge_plan([seam])] == [["a", "b", "c"]]
+
+
+@pytest.mark.parametrize("layout, zs", [("1B-F-LC-0R", [0.5, 1.5]), ("3B-F-LC-0R", [0.5, 5.5]),
+                                        ("4C-CN-LC-0R", [0.5, 4.5])])
+def test_a_tapered_blade_keeps_one_topology_where_columns_come_near(layout, zs):
+    """Layouts that were refused as a topology change with no event between the stations.
+
+    A cap's end face within the merge distance of a shell column at one station only
+    (1B-F), a web against a cap edge whose face line meets the run end at one station
+    only (3B-F), and a web through the caps whose two cap corners are at one fraction of
+    the web at one station only (4C-CN).
+    """
+    af = Airfoil.naca4("2418")
+    stations = [Station(0.0, 1.2, af, twist=8.0, pitch_axis=0.3), Station(6.0, 0.6, af, twist=0.0, pitch_axis=0.3)]
+    geo = BladeGeometry(stations, layout, 0.003, 0.008, 0.002, pitch_axis=0.3, trailing_edge="pinch")
+    mesh = layered_solid_mesh(geo, shell_mesh(geo, h=0.1, zs=zs), h=0.1, order=1)
+    assert np.all(mesh.min_jacobian() > 0.0)
+    assert set(_faces(mesh).values()) <= {1, 2}
+    assert float(mesh.volumes().sum()) == pytest.approx(_region_volume(geo, *zs), rel=5e-3)  # R7.4

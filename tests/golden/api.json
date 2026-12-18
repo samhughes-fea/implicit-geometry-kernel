@@ -2007,13 +2007,16 @@
    "min_jacobian": "(self) -> 'np.ndarray'",
    "n_elements": "",
    "n_nodes": "",
+   "node_positions": "(self, blade_field: 'Any', reference: 'Any' = None) -> 'np.ndarray'",
+   "node_velocities": "(self, derivative: 'Any') -> 'np.ndarray'",
    "provenance": "(self) -> 'dict'",
    "provenance_record": "(self) -> 'Any'",
    "region_volumes": "(self) -> 'dict[str, float]'",
    "shell_closure": "(self, shell: 'Any') -> 'np.ndarray'",
+   "span_rates": "(self, blade_field: 'Any', step: 'float | None' = None) -> 'tuple[np.ndarray, np.ndarray]'",
    "volumes": "(self) -> 'np.ndarray'"
   },
-  "signature": "(z: 'np.ndarray', nodes: 'np.ndarray', elements: 'tuple[np.ndarray, ...]', kinds: 'tuple[str, ...]', bay: 'np.ndarray', section_element: 'np.ndarray', section: 'SectionSolidMesh', node_station: 'np.ndarray', node_section: 'np.ndarray', node_shell: 'np.ndarray', region: 'tuple[str, ...]' = (), region_kind: 'tuple[str, ...]' = (), layer: 'tuple[str, ...]' = (), e1: 'np.ndarray' = <factory>, e3: 'np.ndarray' = <factory>, build: 'Any' = None) -> None",
+  "signature": "(z: 'np.ndarray', nodes: 'np.ndarray', elements: 'tuple[np.ndarray, ...]', kinds: 'tuple[str, ...]', bay: 'np.ndarray', section_element: 'np.ndarray', section: 'SectionSolidMesh', node_station: 'np.ndarray', node_section: 'np.ndarray', node_shell: 'np.ndarray', region: 'tuple[str, ...]' = (), region_kind: 'tuple[str, ...]' = (), layer: 'tuple[str, ...]' = (), e1: 'np.ndarray' = <factory>, e3: 'np.ndarray' = <factory>, stations: 'tuple[SectionSolidMesh, ...]' = (), station_node: 'np.ndarray' = <factory>, build: 'Any' = None) -> None",
   "tier": "provisional"
  },
  "implicit_geometry_kernel.mesh.MeshCheck": {
@@ -2354,6 +2357,11 @@
  "implicit_geometry_kernel.mesh.write_mid_surfaces": {
   "kind": "function",
   "signature": "(mesh: 'ShellMesh', path, members: 'Iterable[str] | None' = None) -> 'str'",
+  "tier": "provisional"
+ },
+ "implicit_geometry_kernel.mesh.write_solid_vtu": {
+  "kind": "function",
+  "signature": "(mesh: 'SectionSolidMesh | LayeredSolidMesh', path: 'str | Path', cell_data: 'Mapping[str, np.ndarray] | None' = None) -> 'tuple[str, ...]'",
   "tier": "provisional"
  },
  "implicit_geometry_kernel.mesh.write_vtk": {

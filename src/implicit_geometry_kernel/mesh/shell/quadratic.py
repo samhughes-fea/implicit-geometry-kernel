@@ -175,6 +175,11 @@ class QuadraticShellMesh:
         return self.linear.layer_thicknesses
 
     @property
+    def layer_angles(self) -> tuple[tuple[float, ...], ...]:
+        """Fibre angle of each element's layers, radians about E's ``e1`` (see :attr:`ShellMesh.layer_angles`)."""
+        return self.linear.layer_angles
+
+    @property
     def stations(self) -> tuple[float, ...]:
         """Span stations of the linear mesh."""
         return self.linear.stations

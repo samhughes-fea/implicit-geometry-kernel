@@ -53,6 +53,8 @@ class MeshSegment:
     eccentricity: float
     layers: tuple[str, ...]
     layer_thicknesses: tuple[float, ...]
+    layer_angles: tuple[float, ...] = ()
+    """The element's layer fibre angles (rad about its E's ``e1``; :attr:`ShellMesh.layer_angles`), or empty."""
 
     def interpolate(self, nodal: ArrayLike) -> np.ndarray:
         """A nodal field ``(n_nodes, ...)`` at the segment's two ends."""
@@ -172,6 +174,7 @@ def _segment(mesh: Any, X: np.ndarray, i: int, edges: np.ndarray, w: np.ndarray)
         edges=edges, weights=w, thickness=float(mesh.thickness[i]), eccentricity=float(mesh.eccentricity[i]),
         layers=tuple(mesh.layers[i]) if mesh.layers else (),
         layer_thicknesses=tuple(mesh.layer_thicknesses[i]) if mesh.layer_thicknesses else (),
+        layer_angles=tuple(getattr(mesh, "layer_angles", ())[i]) if getattr(mesh, "layer_angles", ()) else (),
     )
 
 

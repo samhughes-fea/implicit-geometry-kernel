@@ -5,7 +5,7 @@
 
 The blade's conforming shell mesh, with its checks, fills and writers.
 
-47 modules, 15,922 lines, 236 public names. ↑ [Module map](../D11_module_map.md)
+48 modules, 16,171 lines, 238 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.mesh`
 
@@ -181,7 +181,7 @@ Shape-function derivatives of the curved 8-node quad and 6-node triangle. Module
 
 ## `implicit_geometry_kernel.mesh.section_probe`
 
-A probe of the shell mesh: the mesh's own section in a plane (decision 0041, plan CR11). Module, 208 lines, [source](../../../src/implicit_geometry_kernel/mesh/section_probe.py).
+A probe of the shell mesh: the mesh's own section in a plane (decision 0041, plan CR11). Module, 211 lines, [source](../../../src/implicit_geometry_kernel/mesh/section_probe.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -197,9 +197,17 @@ A probe of the shell mesh: the mesh's own section in a plane (decision 0041, pla
 
 Conforming blade shell mesh (quads on skin/webs, triangles on ribs/tip). Package, 61 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/__init__.py).
 
+## `implicit_geometry_kernel.mesh.shell.fibre`
+
+Fibre angles of layers on a shell mesh: the fibre rules of decision 0051, evaluated. Module, 206 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/fibre.py).
+
+| Name | Kind | Summary |
+|---|---|---|
+| `layer_angles` | function | Each element's layer angles from the fibre rules of the extents that cover it. |
+
 ## `implicit_geometry_kernel.mesh.shell.fields`
 
-Per-element (t, z) coordinates, thickness fields and per-node thickness on a shell mesh. Module, 1,180 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/fields.py).
+Per-element (t, z) coordinates, thickness fields and per-node thickness on a shell mesh. Module, 1,208 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/fields.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -294,7 +302,7 @@ The (t, z) partition mesher: a structured quad grid on every partition (decision
 
 ## `implicit_geometry_kernel.mesh.shell.quadratic`
 
-Optional curved, second-order shell mesh: 8-node quads and 6-node triangles (plan G20). Module, 617 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/quadratic.py).
+Optional curved, second-order shell mesh: 8-node quads and 6-node triangles (plan G20). Module, 622 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/quadratic.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -311,6 +319,7 @@ Optional curved, second-order shell mesh: 8-node quads and 6-node triangles (pla
 | `QuadraticShellMesh.eccentricity` | property | Cap eccentricity of each element, metres (see `ShellMesh.eccentricity`). |
 | `QuadraticShellMesh.layers` | property | Layer labels of each element. |
 | `QuadraticShellMesh.layer_thicknesses` | property | Layer thicknesses of each element, metres. |
+| `QuadraticShellMesh.layer_angles` | property | Fibre angle of each element's layers, radians about E's `e1` (see `ShellMesh.layer_angles`). |
 | `QuadraticShellMesh.stations` | property | Span stations of the linear mesh. |
 | `QuadraticShellMesh.constructor` | property | How each linear element was built. |
 | `QuadraticShellMesh.bay` | property | Span bay (or rib station) of each element. |
@@ -416,7 +425,7 @@ Tolerance propagation: covariance of shell-mesh node positions from covariance o
 
 ## `implicit_geometry_kernel.mesh.shell.types`
 
-The shell mesh record types: `ShellMesh` and `MeshRecipe`. Module, 350 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/types.py).
+The shell mesh record types: `ShellMesh` and `MeshRecipe`. Module, 357 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/types.py).
 
 | Name | Kind | Summary |
 |---|---|---|

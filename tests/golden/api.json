@@ -1997,7 +1997,7 @@
  "implicit_geometry_kernel.mesh.LayerAssignment": {
   "kind": "class",
   "members": {},
-  "signature": "(layers: 'tuple[tuple[str, ...], ...]', layer_thicknesses: 'tuple[tuple[float, ...], ...]', covered: 'np.ndarray', straddles: 'np.ndarray', layer_shares: 'tuple[tuple[float, ...], ...]' = ()) -> None",
+  "signature": "(layers: 'tuple[tuple[str, ...], ...]', layer_thicknesses: 'tuple[tuple[float, ...], ...]', covered: 'np.ndarray', straddles: 'np.ndarray', layer_shares: 'tuple[tuple[float, ...], ...]' = (), layer_angles: 'tuple[tuple[float, ...], ...]' = ()) -> None",
   "tier": "stable"
  },
  "implicit_geometry_kernel.mesh.LayeredSolidMesh": {
@@ -2052,7 +2052,7 @@
   "members": {
    "interpolate": "(self, nodal: 'ArrayLike') -> 'np.ndarray'"
   },
-  "signature": "(element: 'int', partition: 'str', surface: 'str', name: 'str', points: 'np.ndarray', edges: 'np.ndarray', weights: 'np.ndarray', thickness: 'float', eccentricity: 'float', layers: 'tuple[str, ...]', layer_thicknesses: 'tuple[float, ...]') -> None",
+  "signature": "(element: 'int', partition: 'str', surface: 'str', name: 'str', points: 'np.ndarray', edges: 'np.ndarray', weights: 'np.ndarray', thickness: 'float', eccentricity: 'float', layers: 'tuple[str, ...]', layer_thicknesses: 'tuple[float, ...]', layer_angles: 'tuple[float, ...]' = ()) -> None",
   "tier": "provisional"
  },
  "implicit_geometry_kernel.mesh.NodePositionCovariance": {
@@ -2101,6 +2101,7 @@
    "edge_use": "(self) -> 'dict[tuple[int, int], int]'",
    "element_type": "",
    "geometry_digest": "",
+   "layer_angles": "",
    "layer_thicknesses": "",
    "layers": "",
    "n_linear": "",
@@ -2158,7 +2159,7 @@
    "station_nodes": "(self, index: 'int', *, tol: 'float' = 1e-09) -> 'np.ndarray'",
    "triangles": ""
   },
-  "signature": "(nodes: 'np.ndarray', elements: 'tuple[tuple[int, ...], ...]', name: 'tuple[str, ...]', surface: 'tuple[str, ...]', partition: 'tuple[str, ...]', thickness: 'np.ndarray', eccentricity: 'np.ndarray', layers: 'tuple[tuple[str, ...], ...]', layer_thicknesses: 'tuple[tuple[float, ...], ...]', stations: 'tuple[float, ...]' = (), quality: 'tuple[MeshRunQuality, ...]' = (), recipe: 'MeshRecipe | None' = None, element_quality: 'np.ndarray' = <factory>, n_source: 'int' = 0, bay: 'tuple[int, ...]' = (), z0: 'tuple[float, ...]' = (), z1: 'tuple[float, ...]' = (), owner_z: 'tuple[float, ...]' = (), constructor: 'tuple[str, ...]' = (), n0: 'tuple[int, ...]' = (), n1: 'tuple[int, ...]' = (), flipped: 'tuple[int, ...]' = (), node_origin: 'tuple[str, ...]' = (), section_distance: 'np.ndarray' = <factory>, valence: 'tuple[int, ...]' = (), edges: 'np.ndarray' = <factory>, loops: 'tuple' = (), counts: 'tuple' = (), station_log: 'tuple' = (), strips: 'tuple' = (), near_miss: 'tuple' = (), junctions: 'tuple' = (), valence_defects: 'tuple[int, ...]' = (), edge_sagitta: 'dict' = <factory>, corners: 'np.ndarray' = <factory>, diagonal_min: 'tuple[float, ...]' = (), skeleton: 'tuple[SkeletonLine, ...]' = (), geometry_digest: 'str' = '', side: 'tuple[str, ...]' = (), node_host: 'tuple[str, ...]' = (), node_arc: 'np.ndarray' = <factory>, build: 'Any' = None) -> None",
+  "signature": "(nodes: 'np.ndarray', elements: 'tuple[tuple[int, ...], ...]', name: 'tuple[str, ...]', surface: 'tuple[str, ...]', partition: 'tuple[str, ...]', thickness: 'np.ndarray', eccentricity: 'np.ndarray', layers: 'tuple[tuple[str, ...], ...]', layer_thicknesses: 'tuple[tuple[float, ...], ...]', stations: 'tuple[float, ...]' = (), quality: 'tuple[MeshRunQuality, ...]' = (), recipe: 'MeshRecipe | None' = None, element_quality: 'np.ndarray' = <factory>, n_source: 'int' = 0, bay: 'tuple[int, ...]' = (), z0: 'tuple[float, ...]' = (), z1: 'tuple[float, ...]' = (), owner_z: 'tuple[float, ...]' = (), constructor: 'tuple[str, ...]' = (), n0: 'tuple[int, ...]' = (), n1: 'tuple[int, ...]' = (), flipped: 'tuple[int, ...]' = (), node_origin: 'tuple[str, ...]' = (), section_distance: 'np.ndarray' = <factory>, valence: 'tuple[int, ...]' = (), edges: 'np.ndarray' = <factory>, loops: 'tuple' = (), counts: 'tuple' = (), station_log: 'tuple' = (), strips: 'tuple' = (), near_miss: 'tuple' = (), junctions: 'tuple' = (), valence_defects: 'tuple[int, ...]' = (), edge_sagitta: 'dict' = <factory>, corners: 'np.ndarray' = <factory>, diagonal_min: 'tuple[float, ...]' = (), skeleton: 'tuple[SkeletonLine, ...]' = (), geometry_digest: 'str' = '', side: 'tuple[str, ...]' = (), node_host: 'tuple[str, ...]' = (), node_arc: 'np.ndarray' = <factory>, layer_angles: 'tuple[tuple[float, ...], ...]' = (), build: 'Any' = None) -> None",
   "tier": "stable"
  },
  "implicit_geometry_kernel.mesh.SubPartitionAssignment": {
@@ -3201,6 +3202,12 @@
   "signature": "(cut: 'SectionCut', include_solids: 'bool' = True) -> 'ShellGraph'",
   "tier": "stable"
  },
+ "implicit_geometry_kernel.structure.AlongDirection": {
+  "kind": "class",
+  "members": {},
+  "signature": "(direction: 'Tuple[float, float, float]', offset: 'float' = 0.0) -> None",
+  "tier": "provisional"
+ },
  "implicit_geometry_kernel.structure.BranchContribution": {
   "kind": "class",
   "members": {
@@ -3257,6 +3264,22 @@
   "signature": "(z: 'float', started: 'Tuple[str, ...]', stopped: 'Tuple[str, ...]') -> None",
   "tier": "stable"
  },
+ "implicit_geometry_kernel.structure.FIBRE_RULE_KINDS": {
+  "kind": "tuple",
+  "signature": "",
+  "tier": "provisional"
+ },
+ "implicit_geometry_kernel.structure.FibreRule": {
+  "kind": "UnionType",
+  "signature": "",
+  "tier": "provisional"
+ },
+ "implicit_geometry_kernel.structure.GeodesicFrom": {
+  "kind": "class",
+  "members": {},
+  "signature": "(angle: 'float', z0: 'float | None' = None, n_tows: 'int' = 33) -> None",
+  "tier": "provisional"
+ },
  "implicit_geometry_kernel.structure.GridThickness": {
   "kind": "class",
   "members": {},
@@ -3281,7 +3304,7 @@
    "thickness_at": "(self, t: 'ArrayLike', z: 'ArrayLike') -> 'np.ndarray'",
    "varies_in_t": ""
   },
-  "signature": "(name: 'str', host: 'str', t_range: 'Tuple[float | SpanLaw, float | SpanLaw]', thickness: 'float | SpanLaw | ThicknessField', z_range: 'Tuple[float, float] | None' = None, position: 'float' = 0.0, layer: 'str' = '', mesh_lines: 'str' = 'all') -> None",
+  "signature": "(name: 'str', host: 'str', t_range: 'Tuple[float | SpanLaw, float | SpanLaw]', thickness: 'float | SpanLaw | ThicknessField', z_range: 'Tuple[float, float] | None' = None, position: 'float' = 0.0, layer: 'str' = '', mesh_lines: 'str' = 'all', fibre: 'FibreRule | None' = None) -> None",
   "tier": "stable"
  },
  "implicit_geometry_kernel.structure.MESH_LINES": {
@@ -3454,6 +3477,11 @@
   "signature": "(ctx: 'BuildContext', contributions: 'list[Contribution]') -> 'Structure'",
   "tier": "provisional"
  },
+ "implicit_geometry_kernel.structure.check_fibre_rule": {
+  "kind": "function",
+  "signature": "(rule: 'Any', where: 'str' = '') -> 'None'",
+  "tier": "provisional"
+ },
  "implicit_geometry_kernel.structure.check_layer_extents": {
   "kind": "function",
   "signature": "(extents: 'Sequence[LayerExtent]') -> 'list[str]'",
@@ -3478,6 +3506,11 @@
   "kind": "function",
   "signature": "(t_range: 'Sequence', zs: 'ArrayLike', lengths: 'ArrayLike') -> 'tuple'",
   "tier": "stable"
+ },
+ "implicit_geometry_kernel.structure.wrap_fibre_angle": {
+  "kind": "function",
+  "signature": "(angle: 'Any') -> 'Any'",
+  "tier": "provisional"
  },
  "implicit_geometry_kernel.tolerance.DEFAULT_TOLERANCES": {
   "kind": "Tolerances",

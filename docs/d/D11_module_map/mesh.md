@@ -5,7 +5,7 @@
 
 The blade's conforming shell mesh, with its checks, fills and writers.
 
-47 modules, 15,761 lines, 236 public names. ↑ [Module map](../D11_module_map.md)
+47 modules, 15,922 lines, 236 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.mesh`
 
@@ -440,7 +440,7 @@ The kernel's partition-conformal solid meshes (decision 0049, BG-106). Package, 
 
 ## `implicit_geometry_kernel.mesh.solid.layered`
 
-The layered solid of a blade: the shell mesh's layout pushed through the wall's layers (decision 0049). Module, 1,112 lines, [source](../../../src/implicit_geometry_kernel/mesh/solid/layered.py).
+The layered solid of a blade: the shell mesh's layout pushed through the wall's layers (decision 0049). Module, 1,261 lines, [source](../../../src/implicit_geometry_kernel/mesh/solid/layered.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -464,7 +464,7 @@ The layered solid of a blade: the shell mesh's layout pushed through the wall's 
 
 ## `implicit_geometry_kernel.mesh.solid.section`
 
-The section-plane solid mesh of a cut or jet (decision 0049, BG-106). Module, 2,487 lines, [source](../../../src/implicit_geometry_kernel/mesh/solid/section.py).
+The section-plane solid mesh of a cut or jet (decision 0049, BG-106). Module, 2,499 lines, [source](../../../src/implicit_geometry_kernel/mesh/solid/section.py).
 
 | Name | Kind | Summary |
 |---|---|---|

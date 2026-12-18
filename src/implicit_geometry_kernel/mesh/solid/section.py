@@ -1125,6 +1125,10 @@ class _Mesher:
         self.hit_plan = {k: set(v) for k, v in (hit_plan or {}).items()}
         #: the loop nodes found on each web's outer lines at this section
         self.web_hits_found: dict[str, list[tuple[int, Any]]] = {}
+        #: per web, each row line that a loop node put there (its rank along the web) and those nodes' names
+        self.web_hit_names: dict[str, dict[int, set]] = {}
+        #: per web, the names of the loop nodes its lines end on, at its first and its last end
+        self.web_foot_names: dict[str, tuple[list, list]] = {}
 
         self.cut = cut
         self.rows = rows
@@ -2075,6 +2079,7 @@ class _Mesher:
             top = [foot_node(a) for a in w["feet"][1]]
             nb = [self.nodes[i] for i in bot]
             nt = [self.nodes[i] for i in top]
+            self.web_foot_names[run.name] = ([loop_name(i) for i in bot], [loop_name(i) for i in top])
             # fractions along the web: loop nodes on its outer lines (a cap's end face) and a fill
             length = float(np.linalg.norm(nt[0] - nb[0]))
             # a cap's end face against the web is the web's face, to the polygons' chord
@@ -2145,6 +2150,13 @@ class _Mesher:
                     u_list += list(u0 + (u1 - u0) * np.arange(1, n + 1) / n)
             # each web column's name by what put it there (see _column_names)
             hit_rank = {u: r for r, u in enumerate(x for x in fixed if 0.0 < x < 1.0)}
+            # the loop nodes each of those row lines stands on, by name: the layered solid
+            # follows a row line by them where another has closed and the ranks have moved
+            self.web_hit_names.setdefault(run.name, {}).update(
+                {hit_rank[u]: set() for u in hit_rank})
+            for (_, u), idx in on_line.items():
+                if u in hit_rank and loop_name(idx) is not None:
+                    self.web_hit_names[run.name][hit_rank[u]].add(loop_name(idx))
             given_u = {} if given is None else {round(u, 12): q for q, u in enumerate(
                 (float(x) - s_bot) / (s_top - s_bot) for x in given)}
             wnames: list[Any] = []

@@ -95,7 +95,7 @@ def test_the_ramp_leaves_the_pocket_open_and_the_rest_is_filled(dropped):
         assert float(volume[bay == k].sum()) == pytest.approx(full, rel=1e-4)  # R14.6: the row lines moved
     # over the ramp the wedge between the end face and the sub-layers that close on it
     # is open: half the sub-layer's volume
-    assert full - float(volume[bay == 2].sum()) == pytest.approx(0.5 * ply, rel=0.02)  # R14.6: the pocket (R14.9)
+    assert full - float(volume[bay == 2].sum()) == pytest.approx(0.5 * ply, rel=0.02)  # R14.6: the pocket
 
 
 def test_past_the_ramp_the_sub_layers_share_their_nodes(dropped):
@@ -187,7 +187,7 @@ def test_a_caps_drop_keeps_the_regions_volumes(cap_dropped):
     own = np.array([lay in keys and s == which for lay, s in zip(mesh.layer, sub)])
     ply = float(volume[own & (bay == 1)].sum())
     full = float(volume[bay == 0].sum())
-    assert full - float(volume[bay == 2].sum()) == pytest.approx(0.5 * ply, rel=0.02)  # R14.6: the pocket (R14.9)
+    assert full - float(volume[bay == 2].sum()) == pytest.approx(0.5 * ply, rel=0.02)  # R14.6: the pocket
     assert float(volume[bay == 3].sum()) == pytest.approx(full, rel=1e-4)  # R14.6: the row lines moved
     for k, z in ((0, 0.75), (3, 2.25)):
         want = 0.5 * sum(r.area for r in solid_regions(geo.section_at(z)) if r.kind == "cap")

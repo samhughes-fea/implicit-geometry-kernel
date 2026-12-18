@@ -38,3 +38,4 @@ Span loft, airfoils, queries, catalogue concepts, published blades, shell and so
 | 32 | [32_fibre_paths](32_fibre_paths/) | `geodesic_path`, `fixed_angle_path`, `PartitionPatch.tensors`, `fibre_direction`: Figure R8.2, geodesics, steering and the Darboux frame |
 | 33 | [33_provenance_and_archive](33_provenance_and_archive/) | `read_provenance`, `Tolerances`, `archive.save`, `archive.load`: records, events and the `.igk` round trip |
 | 34 | [34_shell_mesh_outputs](34_shell_mesh_outputs/) | `quadratic_shell_mesh`, `node_records`, `reference_frames`, `write_vtu`, `node_position_covariance`: curved elements, node frames, VTU and node scatter |
+| 35 | [35_manufactured_and_independent](35_manufactured_and_independent/) | `BladeField`, `SectionJet.regions`: V7, a self-similar blade known in closed form and regions against a NumPy integrator |

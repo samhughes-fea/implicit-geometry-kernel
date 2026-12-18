@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Examples catalogue (#422): `examples/README.md` now lists blade 15, 16 and 21 to 26 and integration 03, and new `tests/test_examples_catalogue.py` fails when a numbered example is missing from it or from its package README, or commits a figure its README does not show. `blade/06_blade_queries` draws the ply-drop thickness field and `blade/07_mid_surfaces` the shell mesh's mid-surfaces; `blade/04`, `structure/01` and `structure/02` embed the figures they already committed; the blade README names public functions only. Export provenance sidecars (`*.provenance.json`) under `examples/**/figures/` are git-ignored like the exports.
+
 - Examples import the public API (#422): new `tests/test_example_imports.py` checks that numbered examples and teaching scripts import only names in a tiered package's `__all__` (or the `plotting` and `profiling` toolkits). 24 scripts now import from the package instead of a module inside it; the R and V check examples that verify an implementation mark those imports `# internal: <what it checks>` (86 names, a ceiling that only falls). `blade/09_blade_concepts` no longer calls the deprecated `te_blunt_flags_for_cuts` or private rib helpers: its windows read span positions and its debug dump takes the shell mesh's own rib cells (#425).
 
 - Examples: every example and demo now runs in CI (the `SKIP` list of `scripts/run_examples.py` is empty). `demos/section/le_te_insert_residual_demo.py` is removed: leading- and trailing-edge inserts are constructive by default, so the residual quadtree it drew no longer exists. `demos/section/quadtree_union_mesh.py` renders two layouts by default (`--all` for all 120 keys) and its two figures are committed (#423).

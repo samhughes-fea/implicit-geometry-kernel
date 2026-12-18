@@ -104,7 +104,7 @@ def check_tolerances(geo):
     rows = []
     for label, tol in (("default 1 mm", DEFAULT_TOLERANCES), ("0.25 mm", TIGHT)):
         f = BladeField(geo, tolerances=tol)
-        gap = float(f.report.max_gap) if hasattr(f.report, "max_gap") else float(max(f.bay_gap()))
+        gap = float(f.report.max_gap)
         rec = probe(f, S).provenance.record
         rows.append((label, len(f.stations), gap, rec.tolerances["fidelity"], np.asarray(f.stations)))
         print(f"   {label}: {len(f.stations)} stations, largest bay gap {1e3 * gap:.3f} mm, "

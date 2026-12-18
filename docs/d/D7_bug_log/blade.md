@@ -2838,8 +2838,8 @@ on the blade, and `with_parameter` does not carry the nominal blade's
 `span_law_interp`. Decision 0045 freezes the topology over a derivative step but not
 the span laws.
 
-**Fix.** `span_interp` also takes a mapping of law name to `"linear"`, `"pchip"` or
-`"cubic"`, the form `span_law_interp` records, which fixes each named law's kind
+**Fix.** `BladeGeometry` takes a new optional `span_law_kinds`, a mapping of law name to
+`"linear"`, `"pchip"` or `"cubic"`, the form `span_law_interp` records, which fixes each named law's kind
 without running the sampling check as a choice. `with_parameter` passes the nominal
 blade's `span_law_interp` this way, so every blade it makes (a derivative step of
 the field, `blade_family`, `node_position_jacobian`) has the nominal laws. A

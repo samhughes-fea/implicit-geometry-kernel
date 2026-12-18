@@ -94,8 +94,8 @@ def test_with_parameter_keeps_each_span_law_kind():
     assert type(far)(**far.inputs).span_law_interp == geo.span_law_interp
 
 
-def test_span_interp_mapping_is_checked():
+def test_span_law_kinds_are_checked():
     foil = Airfoil.naca4("2418")
     stations = [Station(0.0, 1.2, foil, pitch_axis=0.3), Station(4.0, 0.7, foil, pitch_axis=0.3)]
     with pytest.raises(ValueError, match="'twist' as 'quadratic'"):
-        BladeGeometry(stations, "0A-LC-0R", 0.004, pitch_axis=0.3, span_interp={"twist": "quadratic"})
+        BladeGeometry(stations, "0A-LC-0R", 0.004, pitch_axis=0.3, span_law_kinds={"twist": "quadratic"})

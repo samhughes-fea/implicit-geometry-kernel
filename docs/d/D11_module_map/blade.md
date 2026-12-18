@@ -5,7 +5,7 @@
 
 Blades and wings: airfoils, spanwise stations, lofting and cut sections.
 
-60 modules, 18,569 lines, 418 public names. ↑ [Module map](../D11_module_map.md)
+60 modules, 18,568 lines, 418 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.blade`
 
@@ -248,7 +248,7 @@ Zone-locked loft of `ShellGraph` runs: held counts and shared partition vertices
 
 ## `implicit_geometry_kernel.blade.loft.loft`
 
-Spanwise blade geometry: the implicit section geometry lofted between stations. Module, 795 lines, [source](../../../src/implicit_geometry_kernel/blade/loft/loft.py).
+Spanwise blade geometry: the implicit section geometry lofted between stations. Module, 797 lines, [source](../../../src/implicit_geometry_kernel/blade/loft/loft.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -405,7 +405,7 @@ Points on the chord and the area inside the outer mould line, in the blade frame
 
 ## `implicit_geometry_kernel.blade.parameters`
 
-Named scalar design parameters of a blade, for shape sensitivities. Module, 142 lines, [source](../../../src/implicit_geometry_kernel/blade/parameters.py).
+Named scalar design parameters of a blade, for shape sensitivities. Module, 139 lines, [source](../../../src/implicit_geometry_kernel/blade/parameters.py).
 
 | Name | Kind | Summary |
 |---|---|---|

@@ -23,7 +23,7 @@ from __future__ import annotations
 import dataclasses
 import re
 from numbers import Real
-from typing import Any, Callable, Mapping
+from typing import Any, Callable
 
 _THICKNESS = ("skin_thickness", "spar_cap_thickness", "shear_web_thickness")
 _STATION = {
@@ -124,12 +124,9 @@ def with_parameter(geo: Any, name: str, value: float) -> Any:
     still built; its report is in the new blade's ``span_sampling_reports``.
     """
     inputs = _set(geo.inputs, name, value)
-    requested = inputs.get("span_interp", "auto")
-    if requested == "auto" or isinstance(requested, Mapping):
+    if inputs.get("span_interp", "auto") == "auto":
         laws = {k: v for k, v in getattr(geo, "span_law_interp", {}).items() if k != "airfoil"}
-        if isinstance(requested, Mapping):
-            laws = {**requested, **laws}
-        inputs["span_interp"] = laws
+        inputs["span_law_kinds"] = {**(inputs.get("span_law_kinds") or {}), **laws}
     return type(geo)(**inputs)
 
 

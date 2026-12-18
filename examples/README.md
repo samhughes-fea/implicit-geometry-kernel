@@ -43,13 +43,14 @@ flowchart TB
 | Loft SDF oracles / feature ids | `wall_mid_sdf`, `wall_meta` | `blade/10` |
 | Member SDF assembly | `structure.assemble` | `structure/03` |
 | Consumer seams | `ThicknessLaw` | `section/teaching/06` |
+| Shell or solid mesh | `mesh.shell_mesh`, `mesh.section_solid_mesh` | `blade/15`, `blade/24` |
 | Figure gallery | demos | last |
 
 ## By package
 
 | Package | Folder | What it shows |
 |---|---|---|
-| blade | [blade/](blade/README.md) | Loft, airfoils, queries, oracles, published blades |
+| blade | [blade/](blade/README.md) | Loft, airfoils, queries, oracles, shell and solid meshes, trailing edges |
 | section | [section/](section/README.md) | Catalogue, properties, mid-surface; teaching `01`–`06` |
 | structure | [structure/](structure/README.md) | Rib face, stringer, `assemble`, rib n-gons |
 | sdf | [sdf/](sdf/README.md) | Primitives, CSG, Steiner, tagged loft field |
@@ -78,10 +79,19 @@ flowchart TB
 | 10 | [Loft oracles](blade/10_loft_oracles/) | `oml_sdf`, `wall_mid_sdf`, `wall_meta` |
 | 13 | [Planform CSV](blade/13_planform_csv_roundtrip/) | `read_planform_csv`, `write_windio` |
 | 14 | [Geometric centroid](blade/14_geometric_centroid/) | shoelace / thin-wall strip / quadtree |
+| 15 | [The shell mesh](blade/15_shell_mesh/) | `mesh.shell_mesh`, `write_mesh_tables`: all-quad skin and webs, polygon ribs and tip |
+| 16 | [Bottleneck splits](blade/16_bottleneck_splits/) | `profiling`: shell mesh, figure and quadtree timings (print only) |
 | 17 | [Aerofoil construction](blade/17_aerofoil_construction/) | NACA, CST and ellipse families (Figure R2.1) |
 | 18 | [PCHIP span laws](blade/18_pchip_span_laws/) | `PchipLaw`, leave-one-out check, airfoil morph (Figure R3.1) |
 | 19 | [Loft checks](blade/19_loft_checks/) | placement, tilted webs, locked loft, `PartitionPatch` (Figure R8.1) |
 | 20 | [Shell mesh checks](blade/20_shell_mesh_checks/) | `shell_mesh` sizing, mesh lines, orientation, rib fill (Figure R9.1) |
+| 21 | [Mesh refinement](blade/21_mesh_refinement/) | `shell_mesh(h=...)`, `ShellMesh.element_quality`, `run_mesh_health` (Figure V3.1) |
+| 22 | [Published planforms](blade/22_published_planforms/) | windIO lofts against their files; needs the private catalogue (Figure V5.1) |
+| 23 | [Trailing-edge shapes](blade/23_trailing_edge_shapes/) | `trailing_edge="medial"`, `TrailingEdgeMeasures.structure_shape` (Figure R6.2) |
+| 24 | [Section solid mesh](blade/24_section_solid_mesh/) | `mesh.section_solid_mesh` and its checks |
+| 25 | [Layered solid mesh](blade/25_layered_solid_mesh/) | `mesh.layered_solid_mesh` on the shell mesh, across a web end |
+| 26 | [Trailing-edge mesh sections](blade/26_trailing_edge_mesh_sections/) | `mesh.probe_mesh` on a `trailing_edge="medial"` mesh |
+| 27 | [Solid mesh on the field](blade/27_solid_mesh_on_the_field/) | `LayeredSolidMesh.node_velocities`, `span_rates`, `mesh.write_solid_vtu` |
 
 ### section
 
@@ -144,6 +154,7 @@ Teaching: [section/teaching/](section/teaching/) (`01_first_station` … `06_con
 |---|---|---|
 | 01 | [Quadtree vs shoelace](integration/01_quadtree_vs_shoelace/) | `ring_sums_S`, `section_properties_from_quadtree` |
 | 02 | [Property quadrature](integration/02_property_quadrature/) | `section_properties_S`, `section_properties_from_quadtree` (Figure R7.1) |
+| 03 | [Section convergence](integration/03_section_convergence/) | area and boundary methods under refinement (V2) |
 
 ## Running
 

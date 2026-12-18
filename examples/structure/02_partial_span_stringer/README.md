@@ -8,3 +8,5 @@ It is not lofted with the skin loop.
 ```bash
 python examples/structure/02_partial_span_stringer/partial_span_stringer.py
 ```
+
+![Partial-span stringer](figures/stringer.png)

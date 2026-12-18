@@ -96,6 +96,7 @@ flowchart TB
 | 28 | [Blade field and probe](blade/28_blade_field_probe/) | `BladeField`, `probe`, `SectionJet` (Figure R11.1) |
 | 29 | [Curved-axis sections](blade/29_curved_axis_sections/) | `probe(field, s, plane="normal")`, `reference_axis` (Figure R11.2) |
 | 30 | [Design derivatives](blade/30_design_derivatives/) | `field.derivative`, `jet_covariance`, `node_position_jacobian`, `morph_mesh`, `shell_karhunen_loeve` (Figure R13.1) |
+| 31 | [Topology along the span](blade/31_topology_along_the_span/) | `topology_events`, `topology_signature`, `blade_skeleton`, `joint_angles` (Figure R11.3) |
 
 ### section
 

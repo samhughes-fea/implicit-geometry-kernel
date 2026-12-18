@@ -34,3 +34,4 @@ Span loft, airfoils, queries, catalogue concepts, published blades, shell and so
 | 28 | [28_blade_field_probe](28_blade_field_probe/) | `BladeField`, `probe`, `SectionJet`: Figure R11.1, the field's refinement and the jet's integrals |
 | 29 | [29_curved_axis_sections](29_curved_axis_sections/) | `probe(..., plane="normal")`, `reference_axis`: Figure R11.2, sections normal to a prebent axis |
 | 30 | [30_design_derivatives](30_design_derivatives/) | `field.derivative`, `jet_covariance`, `node_position_jacobian`, `shell_karhunen_loeve`: Figure R13.1, derivatives with Richardson errors, covariance and random fields |
+| 31 | [31_topology_along_the_span](31_topology_along_the_span/) | `topology_events`, `blade_skeleton`, `joint_angles`: Figure R11.3, events, skeleton curves and web-foot dihedrals along the span |

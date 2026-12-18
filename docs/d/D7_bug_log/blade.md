@@ -129,6 +129,8 @@ entries are from a retired repo-root log.
 | [BG-111](#bg-111) | Medial trailing edge: the shell graph fails just before a web ends (`5D-F-LE-0R`) | **Open** |
 | [BG-116](#bg-116) | A jet's thin-wall integrals miss the exact regions by O(t), not O((t/c)^2), when the section has spar caps and webs | **Open** |
 | [BG-117](#bg-117) | `with_parameter` re-chooses each span law, so a derivative step can flip twist from PCHIP to linear | **Open** |
+| [BG-118](#bg-118) | The blade field and its jets leave out stringers that topology events report | **Open** |
+| [BG-119](#bg-119) | Shell-graph core runs are in the host frame, not the section's | **Open** |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
 cylinder cluster, pressure-skin holes, ParaView RGB, IEA 15 wrap, IEA 3.4
@@ -2830,5 +2832,47 @@ the span laws.
 (with a sampling report on the moved blade), or derivatives refuse a step that changes
 `span_law_interp`, as they refuse one that changes the regions. Example blade/30 uses
 linear span laws until then.
+
+**Status.** Open.
+
+## BG-118
+
+**The blade field and its jets leave out stringers that topology events report**
+
+**Symptom.** A stringer on the pressure skin from z = 2.5 to 6 m (example blade/31) is a
+branch of every cut's shell graph inside that extent, `topology_events` reports its
+two ends (decision 0039) and `forced_stations` lists them (R8.8). `BladeField` refines
+to stations 0, 5 and 10 m without them, `field.events()` has no event for it, and the
+jet at s = 5 m (a defining station, inside the extent) has no `stringer_te` run or
+region. The cut's own `solid_regions` leave it out too.
+
+**Evidence.** `examples/blade/31_topology_along_the_span` (check 3).
+
+**Root cause.** The field's signature is the loftable runs of R8 Definition 6, which
+excludes ribs and stringers, while decision 0039's signature includes them. The two
+definitions disagree, and a jet's integrals omit a member the shell mesh carries.
+
+**Fix.** None yet. Either the field adds forced stations and carries branches as
+runs, or R11 and U7 state that jets describe the closed section without stringers.
+
+**Status.** Open.
+
+## BG-119
+
+**Shell-graph core runs are in the host frame, not the section's**
+
+**Symptom.** On a `2D-F-LC-0R` blade (2.0 to 1.0 m chord, z = 4 m) the runs of kind
+`core` of `section_at(z).shell_graph()` lie at x in [-0.17, 0.17] m and y from 0 to
+1.58 m: the chord runs along y and the thickness along x, outside the skin. The cut's
+`solid_regions` of the same names are in the section frame (x from -0.48 to 1.10 m).
+
+**Evidence.** `examples/blade/31_topology_along_the_span` (check 4 prints both boxes).
+
+**Root cause.** `_solid_runs` in `blade/shell_graph_build.py` passes the constructive
+polygons of `emit_constructive_polygons` to `cut.place_host_xy`, which expects the
+section's B coordinates; the polygons come in the other axis order.
+
+**Fix.** None yet. Convert the polygons to B before `place_host_xy` (as
+`solid_regions` does) and test that every core run lies inside the skin.
 
 **Status.** Open.

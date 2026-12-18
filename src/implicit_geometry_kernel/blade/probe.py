@@ -346,6 +346,15 @@ class SectionJet:
     topology: JetTopology | None = None
     geo: Any = field(default=None, repr=False)
     version: Tuple[int, int] = SECTION_JET_VERSION
+    #: wall gauges by label at the jet's ``z``; kept so a jet loaded from an archive
+    #: (without its cut) still answers :meth:`integrals` (BG-120)
+    _gauges: dict[str, float] = field(default_factory=dict, repr=False)
+
+    def _source(self, what: str) -> None:
+        """Refuse a method that reads the builder cut or the field when the jet has neither."""
+        if self.cut is None or self._field is None:
+            raise ValueError(f"{what} reads the blade field, which a jet loaded from an archive does not carry; "
+                             "probe it again with Archive.reprobe(i)")
 
     def mid_surface(self) -> Any:
         """The walls as one graph of mid-surface segments, every vertex on the field."""
@@ -391,6 +400,7 @@ class SectionJet:
         """
         from implicit_geometry_kernel.frames.rotations import Screw
 
+        self._source("SectionJet.rates()")
         pl = self.placement
         omega = pl.frame.T @ pl.kappa  # Darboux vector in xyz (the frame's rows are in xyz)
         screw = Screw(omega, pl.frame[2].copy())
@@ -624,6 +634,7 @@ class SectionJet:
         from implicit_geometry_kernel.blade.solid_regions import solid_regions
         from implicit_geometry_kernel.integration.green import PolygonCurve, raw_moments
 
+        self._source("SectionJet.regions()")
         out = []
         for r in solid_regions(self.cut):
             rings = tuple(self._plane_xy(ring) for ring in r.rings())
@@ -657,7 +668,9 @@ class SectionJet:
         """Thin-wall area, centroid and second moments of the jet's mid-surface segments."""
         mid = self._mid
         P = np.asarray(mid.points, float)
-        thick = {w.label: float(w.thickness) for w in self.cut.walls}
+        if not self._gauges:
+            self._source("SectionJet.integrals()")  # an archive written before the gauges were saved
+        thick = self._gauges or {w.label: float(w.thickness) for w in self.cut.walls}
         t = np.array([sum(thick.get(lab, 0.0) for lab in seg.layers) for seg in mid.segments])
         a = P[[seg.start for seg in mid.segments]]
         b = P[[seg.end for seg in mid.segments]]
@@ -876,4 +889,5 @@ def _probe(fld: BladeField, s: float, plane: str) -> SectionJet:
         unmatched=unmatched,
     )
     return SectionJet(float(s), z, plane, placement, provenance, cut, replace(mid, points=moved), fld,
-                      runs=_jet_runs(cut, reader, names), cells=tuple(cells), topology=topology, geo=fld.geo)
+                      runs=_jet_runs(cut, reader, names), cells=tuple(cells), topology=topology, geo=fld.geo,
+                      _gauges={w.label: float(w.thickness) for w in cut.walls})

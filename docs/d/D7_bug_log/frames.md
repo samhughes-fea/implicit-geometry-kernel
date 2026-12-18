@@ -19,7 +19,7 @@ Package debug log. Identifiers are `CF-nnn`. Cross-link
 | [CF-003](#cf-003) | `transform_second_moments_S_to_B` wrong Ixy sign on `Ixx_B` | **Fixed** (2026-11-05) |
 | [CF-004](#cf-004) | `transform_moments_S_to_B` / `B_to_S` rotate by the opposite twist to points and forces | **Fixed** (2026-11-22) |
 | [CF-005](#cf-005) | Handedness of B left open (R1.15 $\pm$); no map for pseudo-vectors from the swapped Cartesian order | **Fixed** (2026-12-03) |
-| [CF-006](#cf-006) | `so3_log` loses accuracy as 1/(pi - theta)^2 just outside its half-turn branch | **Open** |
+| [CF-006](#cf-006) | `so3_log` loses accuracy as 1/(pi - theta)^2 just outside its half-turn branch | **Fixed** (2026-12-18) |
 
 ---
 
@@ -200,7 +200,7 @@ $z$ at five twists; the maps are their own inverse.
 
 ## CF-006 — `so3_log` loses accuracy as 1/(pi - theta)^2 just outside its half-turn branch
 
-**Status:** Open (found by example frames/03, 2026-12-18)
+**Status:** Fixed — 2026-12-18 (found by example frames/03 the same day)
 **Area:** `docs/r/R12_frames_rates.md` (R12.2, R12.3), `frames.so3_log`
 
 ### Symptom
@@ -224,7 +224,16 @@ angle makes $\sin\theta$ wrong by the relative amount $\epsilon/\sin^2\theta$. T
 skew part already holds $2\sin\theta\,\mathbf{k}$ accurately.
 
 ### Fix
-None yet. Take $\sin\theta = |\mathbf{v}|/2$ and $\theta = \operatorname{atan2}(|\mathbf{v}|/2, c)$
-in (R12.2), and test the round trip at $\pi - 10^{-3}, \dots, \pi - 10^{-7}$. The
-example asserts $10^{-12}$ away from the half turn and reports the rest.
+(R12.2) now takes $\sin\theta = |\mathbf{v}|/2$ and
+$\theta = \operatorname{atan2}(|\mathbf{v}|/2, c)$, so the angle is exact to round-off
+at every angle. Past a quarter turn ($c < 0$) the axis comes from the symmetric part,
+$\tfrac12(\mathsf{R} + \mathsf{R}^{\mathsf T}) - c\mathsf{I} = (1 - c)\mathbf{k}\mathbf{k}^{\mathsf T}$
+(R12.3), with $\mathbf{v}$ giving only its sign: $\mathbf{v}/|\mathbf{v}|$ is off by
+$\epsilon/\sin\theta$ there. The old half-turn branch used $\tfrac12(\mathsf{R} + \mathsf{I})$,
+whose skew part is $O(\sin\theta)$, and was the $10^{-7}$ inside the branch.
 
+### Verification
+`tests/blade/test_jet_rates.py::test_so3_log_is_exact_up_to_a_half_turn`: from
+$\pi/2$ to $\pi - 10^{-12}$ the rotation vector and the round trip are exact to
+$10^{-14}$ (50 random axes per angle). Example frames/03 asserts the round trip to
+$10^{-12}$ at every angle; it is about $10^{-15}$.

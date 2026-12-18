@@ -41,21 +41,26 @@ def so3_exp(w: ArrayLike) -> np.ndarray:
 def so3_log(R: ArrayLike) -> np.ndarray:
     """The rotation vector of rotation matrix ``R`` (angle in [0, pi])."""
     R = np.asarray(R, float).reshape(3, 3)
-    c = float(np.clip(0.5 * (np.trace(R) - 1.0), -1.0, 1.0))
-    theta = float(np.arccos(c))
+    c = 0.5 * (float(np.trace(R)) - 1.0)
     v = np.array([R[2, 1] - R[1, 2], R[0, 2] - R[2, 0], R[1, 0] - R[0, 1]])
+    # sin(theta) = |v|/2 directly from the skew part, and theta = atan2(sin, cos): an angle
+    # from arccos alone is off by eps/sin(theta) near pi, and dividing v by the sine of
+    # that angle turned it into a 1/(pi - theta)^2 error (CF-006, R12.2).
+    s = 0.5 * float(np.linalg.norm(v))
+    theta = float(np.arctan2(s, c))
     if theta < DEFAULT_TOLERANCES.solve:
         return 0.5 * v
-    if np.pi - theta < DEFAULT_TOLERANCES.solve:
-        # near a half turn: the axis from the symmetric part
-        B = 0.5 * (R + np.eye(3))
-        k = int(np.argmax(np.diag(B)))
-        axis = B[:, k] / np.sqrt(max(B[k, k], 0.0))
-        axis = axis / np.linalg.norm(axis)
+    if c < 0.0:
+        # past a quarter turn the axis comes from the symmetric part, sym(R) - c I = (1 - c) k k^T,
+        # which is exact to eps; v only gives its sign. Dividing v by |v| = 2 sin(theta) loses
+        # eps/(pi - theta) there, and the old branch used R + I, whose skew part is O(sin(theta)).
+        S = 0.5 * (R + R.T) - c * np.eye(3)
+        k = int(np.argmax(np.diag(S)))
+        axis = S[:, k] / np.linalg.norm(S[:, k])
         if axis @ v < 0.0:
             axis = -axis
         return theta * axis
-    return theta / (2.0 * np.sin(theta)) * v
+    return theta / (2.0 * s) * v
 
 
 def interpolate_frames(F0: ArrayLike, F1: ArrayLike, w: float) -> np.ndarray:

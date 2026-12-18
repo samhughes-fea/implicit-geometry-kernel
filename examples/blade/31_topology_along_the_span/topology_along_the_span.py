@@ -12,7 +12,7 @@ carries a stringer from z = 2.5 to 6 m. Checks:
    so the field and its jets do not see it (BG-118, reported, not asserted);
 4. `blade_skeleton` follows every junction and free edge through the stations: the
    stringer's two curves start and end at its terminations;
-   The shell graph's core runs are not in the section's frame (BG-119, reported);
+   the shell graph's core runs lie inside the skin, on their solid regions (BG-119);
 5. `joint_angles` gives the dihedral of every web foot, inside 30-150 degrees, so
    `joint_issues` is empty.
 
@@ -115,10 +115,11 @@ def check_skeleton(geo):
             P = np.asarray(run.points)[:, :2]
             region = next(r for r in cut.solid_regions() if r.name == run.name)
             Q = np.asarray(region.polygon.exterior.coords)
-            inside = (P[:, 0].min() >= skin[:, 0].min() - 1e-9) and (P[:, 1].max() <= skin[:, 1].max() + 1e-9)
+            inside = bool(np.all(P.min(0) >= skin.min(0) - 1e-9) and np.all(P.max(0) <= skin.max(0) + 1e-9))
             print(f"   core run {run.name}: x [{P[:, 0].min():.3f}, {P[:, 0].max():.3f}], "
                   f"y [{P[:, 1].min():.3f}, {P[:, 1].max():.3f}]; its region x [{Q[:, 0].min():.3f}, "
                   f"{Q[:, 0].max():.3f}]; inside the skin's box: {inside} (BG-119)")
+            assert inside
     print("5. web-foot dihedrals (joint_angles, joint_issues)")
     angles = [a for a in joint_angles(geo, ZS) if a.member.startswith("shear_web")]
     for a in angles:
@@ -168,7 +169,7 @@ def figure(geo, events, sigs, curves, angles) -> None:
 
     graph = geo.section_at(4.0).shell_graph()
     for run in graph.runs():
-        if run.kind == "core":  # core loops are drawn from the solid regions (BG-119)
+        if run.kind == "core":  # the cores are filled from the solid regions below
             continue
         P = np.asarray(run.points)
         ax3.plot(P[:, 0], P[:, 1], color=REFERENCE, lw=0.8)

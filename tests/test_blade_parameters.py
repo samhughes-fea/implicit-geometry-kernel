@@ -66,3 +66,36 @@ def test_skin_mid_surface_moves_half_the_thickness_change():
     on = sorted({k for i in skin for k in mesh.elements[i]})
     # the mid-surface is t/2 inside the outer mould line; it moves further near the trailing edge
     assert np.median(np.linalg.norm(jac[on], axis=1)) == pytest.approx(0.5, rel=0.05)  # R13.3: geometric part, median
+
+
+def test_with_parameter_keeps_each_span_law_kind():
+    """BG-117: a step in a station value never flips a law between PCHIP and linear."""
+    foil = Airfoil.naca4("2418")
+    stations = [Station(0.0, 1.2, foil, twist=8.0, pitch_axis=0.3), Station(2.0, 1.0, foil, twist=4.0, pitch_axis=0.3),
+                Station(4.0, 0.7, foil, twist=0.0, pitch_axis=0.3)]
+    geo = BladeGeometry(stations, "0A-LC-0R", 0.004, pitch_axis=0.3)
+    assert geo.span_law_interp == {"chord": "linear", "twist": "pchip"}
+    # built afresh, the moved knots fail the sampling check and auto picks linear
+    moved = [Station(s.z, s.chord, foil, twist=5.0 if i == 1 else s.twist, pitch_axis=0.3) for i, s in enumerate(stations)]
+    assert BladeGeometry(moved, "0A-LC-0R", 0.004, pitch_axis=0.3).span_law_interp["twist"] == "linear"
+    rates = []
+    for step in (1e-3, 1e-2, 1e-1, 1.0):
+        up, down = with_parameter(geo, "twist[1]", 4.0 + step), with_parameter(geo, "twist[1]", 4.0 - step)
+        assert up.span_law_interp == down.span_law_interp == geo.span_law_interp
+        assert up.span_interp == geo.span_interp
+        rates.append((up.section_at(0.96).twist - down.section_at(0.96).twist) / (2 * step))
+    # twist at z = 0.96 m is smooth in the parameter: one rate at every step size
+    np.testing.assert_allclose(rates, rates[0], rtol=1e-9)
+    far = with_parameter(geo, "twist[1]", 5.0)
+    assert [r.ok for r in far.span_sampling_reports] == [False]  # built, and reported
+    # the choice carries through a second step and through the recorded inputs
+    again = with_parameter(far, "chord[1]", 1.01)
+    assert again.span_law_interp == geo.span_law_interp
+    assert type(far)(**far.inputs).span_law_interp == geo.span_law_interp
+
+
+def test_span_law_kinds_are_checked():
+    foil = Airfoil.naca4("2418")
+    stations = [Station(0.0, 1.2, foil, pitch_axis=0.3), Station(4.0, 0.7, foil, pitch_axis=0.3)]
+    with pytest.raises(ValueError, match="'twist' as 'quadratic'"):
+        BladeGeometry(stations, "0A-LC-0R", 0.004, pitch_axis=0.3, span_law_kinds={"twist": "quadratic"})

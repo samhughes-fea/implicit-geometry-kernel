@@ -847,8 +847,11 @@ def section_solid_mesh(
     source:
         A :class:`~implicit_geometry_kernel.blade.SectionCut` (``BladeGeometry.section_at``)
         or a :class:`~implicit_geometry_kernel.blade.SectionJet` (``blade.probe``); a
-        normal-plane jet's mesh is the cut's projected along the axis tangent onto the
-        plane, as ``SectionJet.regions()`` projects the regions.
+        normal-plane jet is meshed on its own runs, the points where the plane meets the
+        field's runs, with the layers stacked along the in-plane normals (decision 0050
+        rule 1). The cores and the trailing-edge bond, which the field carries no run
+        for, are placed as ``SectionJet.regions()`` places them: along the axis tangent
+        onto the plane.
     element_size:
         Element length along the walls, metres (default 1 % of the chord).
     rows_per_layer:
@@ -903,9 +906,14 @@ def section_solid_mesh(
     from implicit_geometry_kernel.blade.digest import geometry_digest
     from implicit_geometry_kernel.provenance import capture_events, collect_provenance
 
+    on_plane = jet is not None and getattr(jet, "plane", "z") != "z"
     with capture_events() as events:
-        mesh = _Mesher(cut, element_size, int(rows_per_layer), int(order), split, regions,
-                       columns=columns, web_columns=web_columns).build()
+        # on the normal plane the mesher reads the jet: the field's runs where the plane
+        # meets them, not the z cut projected onto it (decision 0050 rule 1)
+        mesh = _Mesher(_JetCut(jet) if on_plane else cut, element_size, int(rows_per_layer), int(order), split,
+                       regions, columns=columns, web_columns=web_columns).build()
+    if on_plane:
+        mesh = replace(mesh, plane=str(getattr(jet, "plane", "normal")))
     record = collect_provenance(
         "section_solid_mesh", inputs_digest=geometry_digest(_OneCut(cut), [float(cut.z)]), events=events,
         details={"element_size": element_size, "rows_per_layer": int(rows_per_layer), "split": dict(split or {}),
@@ -918,8 +926,6 @@ def section_solid_mesh(
         fld = field if isinstance(field, BladeField) else BladeField(field)
     if fld is not None:
         mesh = _with_frames(mesh, fld)
-    if jet is not None and getattr(jet, "plane", "z") != "z":
-        mesh = _to_plane(mesh, jet)
     return mesh
 
 
@@ -1015,21 +1021,48 @@ class _OneCut:
         return self._cut
 
 
-def _to_plane(mesh: SectionSolidMesh, jet: Any) -> SectionSolidMesh:
-    """The mesh projected along the axis tangent onto the jet's normal plane."""
-    nodes = jet._plane_xy(mesh.nodes)
-    b = jet.placement.basis
+class _JetCut:
+    """A section jet on its own plane, as the mesher reads a cut (decision 0050 rule 1).
 
-    def vec(v: np.ndarray) -> np.ndarray:
-        v3 = np.column_stack([v, np.zeros(len(v))])
-        return np.column_stack([v3 @ b[0], v3 @ b[1]])
+    The shell graph is the cut's with every loop and web run moved to the jet's run of
+    that name: the points where the plane meets the field's run, in plane coordinates.
+    A run the field does not carry (the trailing-edge bond, a core's outline) and the
+    solid regions are placed as the jet places them (``SectionJet.regions``): along
+    the axis tangent onto the plane. Gauges and layer keys are the cut's.
+    """
 
-    return SectionSolidMesh(mesh.z, "normal", mesh.order, nodes, mesh.elements, mesh.kinds, mesh.region,
-                            mesh.region_kind, mesh.layer, mesh.stack_position, mesh.sublayer, vec(mesh.tangent),
-                            vec(mesh.normal), mesh.node_host, mesh.node_a, mesh.node_n, mesh.row, mesh.build,
-                            mesh.element_run, mesh.element_t, mesh.e1, mesh.e3, mesh.node_run, mesh.node_t,
-                            mesh.node_stack, mesh.node_entry, mesh.node_fraction, mesh.node_scale, mesh.stacks,
-                            mesh.outward, mesh.feet, mesh.node_ident)
+    def __init__(self, jet: Any) -> None:
+        self.jet = jet
+        self.z = float(jet.z)
+        self.chord = float(jet.cut.chord)
+        self._graph: Any = None
+
+    def _moved(self, run: Any) -> Any:
+        pts = np.asarray(run.points, float)
+        if len(pts) < 2:
+            return run
+        on_jet = self.jet.runs.get(run.name)
+        if on_jet is None:
+            return dataclasses.replace(run, points=self.jet._plane_xy(pts))
+        from implicit_geometry_kernel.blade.skeleton import run_t
+
+        # the jet drops repeated points; each of the run's own points is the jet's at its t
+        t = run_t(pts)
+        xy = np.column_stack([np.interp(t, on_jet.t, on_jet.points[:, k]) for k in (0, 1)])
+        return dataclasses.replace(run, points=xy)
+
+    def shell_graph(self) -> Any:
+        if self._graph is None:
+            g = self.jet.cut.shell_graph()
+            self._graph = dataclasses.replace(
+                g, loop=tuple(self._moved(r) for r in g.loop), webs=tuple(self._moved(r) for r in g.webs),
+                branches=tuple(self._moved(r) for r in g.branches), solids=tuple(self._moved(r) for r in g.solids))
+        return self._graph
+
+    def jet_regions(self) -> tuple[Any, ...]:
+        from implicit_geometry_kernel.blade.solid_regions import _mapped_regions, solid_regions
+
+        return _mapped_regions(solid_regions(self.jet.cut), self.jet._plane_xy)
 
 
 def _circular_sorted(values: Sequence[float], L: float) -> list[float]:
@@ -1047,8 +1080,19 @@ class _Mesher:
                  split: Mapping[str, Sequence[float]] | None, regions: str,
                  columns: Sequence[float] | None = None,
                  web_columns: Mapping[str, Sequence[float]] | None = None,
-                 column_names: Sequence[Any] | None = None, split_webs: Sequence[str] = ()) -> None:
+                 column_names: Sequence[Any] | None = None, split_webs: Sequence[str] = (),
+                 merge_plan: Sequence[Sequence[Any]] | None = None,
+                 hit_plan: Mapping[str, Sequence[tuple[int, Any]]] | None = None) -> None:
         from implicit_geometry_kernel.blade.solid_regions import solid_regions
+
+        #: groups of column sources (by name, see ``_sources``) that are one column: the
+        #: layered solid's plan, so every station of a blade merges the same columns
+        self.merge_plan = None if merge_plan is None else [tuple(g) for g in merge_plan]
+        #: per web, the loop nodes (outer line 0 or 1, node name) that lie on its outer
+        #: lines at some station of a blade: they are the web's nodes at every station
+        self.hit_plan = {k: set(v) for k, v in (hit_plan or {}).items()}
+        #: the loop nodes found on each web's outer lines at this section
+        self.web_hits_found: dict[str, list[tuple[int, Any]]] = {}
 
         self.cut = cut
         self.rows = rows
@@ -1073,7 +1117,8 @@ class _Mesher:
         # and goes between two stations changes the section's topology along the span,
         # which the layered solid refuses by name
         self.merge = _MERGE * self.h
-        self.regions = solid_regions(cut)
+        own_regions = getattr(cut, "jet_regions", None)
+        self.regions = own_regions() if own_regions is not None else solid_regions(cut)
         kinds = {r.kind for r in self.regions}
         loop_names = {r.name for r in self.graph.loop}
         web_names = {r.name for r in self.graph.webs}
@@ -1099,6 +1144,7 @@ class _Mesher:
         self.oA, self.oB = _segments([self.outer_ring])
         self._stacks: dict[int, list[_Layer]] = {}
         self._faces: list[_Face] = []
+        self._face_ranges: list[tuple[str, int, int]] = []
         self._partials()
         # mesh state
         self.nodes: list[np.ndarray] = []
@@ -1204,6 +1250,7 @@ class _Mesher:
                         face = _Face(a_o, 0.5 * loop.gauge_at(a_o) - n_o, outer, inner, float(loop.locate(inner)[0]))
                         self._faces.append(face)
                         ends.append(face.a)
+                        self._face_ranges.append((label, len(self.partial.get(label, ())), len(ends) - 1))
                     self.partial.setdefault(label, []).append((ends[0], ends[1]))
 
     def present(self, k: int, a: float) -> list[_Layer]:
@@ -1311,6 +1358,11 @@ class _Mesher:
         L = loop.length
         webs = self._webs()
         self._web_info = webs
+        #: the column sources as found, before any plan moves them (the layered solid
+        #: reads which of them merge at this station)
+        self.sources_found = [(a, name) for a, name, _ in self._sources(webs)]
+        if self.merge_plan:
+            self._follow_plan(webs)
         fixed = [float(a) for a in loop.a0]
         fixed += [f.a for f in self._faces]
         for w in webs:
@@ -1443,7 +1495,8 @@ class _Mesher:
         """Each loop column's name by what put it there, so one column at two stations has one name.
 
         A prescribed column is ``("col", k)`` (its index in ``columns``), a run end
-        ``("end", k)``, a cap end face ``("face", k)`` (``k`` its rank round the loop), a web row line's foot ``("foot",
+        ``("end", web, end of the web)`` at a web's junction and ``("end", run before, run after)``
+        elsewhere, a cap end face ``("face", k)`` (``k`` its rank round the loop), a web row line's foot ``("foot",
         web, end, line)``, the trailing-edge tip ``("tip",)`` and the two sides of a split
         corner ``("split", side)``; a paired column on the medial axis ``("pair", name)``
         of its partner's name, and a column of the mesher's own spacing ``("own", k)``.
@@ -1451,16 +1504,7 @@ class _Mesher:
         """
         L = self.loop.length
         tol = _MERGE * self.h
-        sources: list[tuple[float, Any]] = []
-        for k, a in enumerate(self.columns or ()):
-            given = self.given_names[k] if self.given_names is not None and k < len(self.given_names) else None
-            sources.append((float(a) % L, given if given is not None else ("col", k)))
-        sources += [(float(a) % L, ("end", k)) for k, a in enumerate(self.loop.a0)]
-        order = sorted(range(len(self._faces)), key=lambda k: (float(self._faces[k].a) % L, self._faces[k].depth))
-        sources += [(float(self._faces[k].a) % L, ("face", r)) for r, k in enumerate(order)]
-        for w in webs:
-            for e, end in enumerate(w["feet"]):
-                sources += [(float(a) % L, ("foot", w["run"].name, e, q)) for q, a in enumerate(end)]
+        sources = [(a, name) for a, name, _ in self._sources(webs)]
         names: list[Any] = [None] * len(stations)
         own = 0
         for i, a in enumerate(stations):
@@ -1479,6 +1523,105 @@ class _Mesher:
             if follower:
                 names[i] = ("pair", names[j])
         return names
+
+    def _sources(self, webs: list[dict]) -> list[tuple[float, Any, Any]]:
+        """What puts a column on the loop, as ``(a, name, setter)``, in the order that names a shared column.
+
+        The prescribed columns, the run ends, the cap end faces and the web row lines'
+        feet; ``setter(a)`` moves the source (``None`` for a run end, which is the loop's
+        own).
+        """
+        L = self.loop.length
+        out: list[tuple[float, Any, Any]] = []
+
+        def column(k: int) -> Any:
+            def put(a: float) -> None:
+                assert self.columns is not None
+                self.columns[k] = float(a)
+            return put
+
+        def face(k: int) -> Any:
+            def put(a: float) -> None:
+                self._faces[k].a = float(a)
+                label, part, end = self._face_ranges[k]
+                rng = list(self.partial[label][part])
+                rng[end] = float(a)
+                self.partial[label][part] = (rng[0], rng[1])
+            return put
+
+        def foot(end: list, q: int) -> Any:
+            def put(a: float) -> None:
+                end[q] = float(a)
+            return put
+
+        for k, a in enumerate(self.columns or ()):
+            given = self.given_names[k] if self.given_names is not None and k < len(self.given_names) else None
+            out.append((float(a) % L, given if given is not None else ("col", k), column(k)))
+        # a run end keeps its name along a blade where a web's start or end changes the
+        # count of runs: a web's junction is named by the web, any other end by the two
+        # runs it parts (a bay between webs without its number, which counts the webs)
+        runs = self.loop.runs
+        at_web = self._junctions()
+
+        def part(name: str) -> str:
+            head, sep, tail = name.rpartition(":bay_")
+            return head + ":bay" if sep and tail.isdigit() else name
+
+        out += [(float(a) % L, ("end", *at_web[k]) if k in at_web else
+                 ("end", part(runs[k - 1].name), part(runs[k].name)), None) for k, a in enumerate(self.loop.a0)]
+        order = sorted(range(len(self._faces)), key=lambda k: (float(self._faces[k].a) % L, self._faces[k].depth))
+        out += [(float(self._faces[k].a) % L, ("face", r), face(k)) for r, k in enumerate(order)]
+        for w in webs:
+            for e, end in enumerate(w["feet"]):
+                out += [(float(a) % L, ("foot", w["run"].name, e, q), foot(end, q)) for q, a in enumerate(end)]
+        return out
+
+    def _junctions(self) -> dict[int, tuple[str, int]]:
+        """The run ends that are a web's junction with the loop: ``{run end: (web, end of the web)}``.
+
+        A web's mid-line ends on a point of the shell graph that is also a run end of
+        the loop; the two are one point, equal to the coincidence tolerance.
+        """
+        loop = self.loop
+        L = loop.length
+        out: dict[int, tuple[str, int]] = {}
+        for run in self.graph.webs:
+            P = np.asarray(run.points, float)[:, :2]
+            if len(P) < 2:
+                continue
+            for e, end_point in enumerate((P[0], P[-1])):
+                a_j = float(loop.locate(end_point)[0])
+                d = np.abs((np.asarray(loop.a0, float) - a_j + 0.5 * L) % L - 0.5 * L)
+                if float(d.min()) <= _COINCIDENT * max(1.0, L):
+                    out.setdefault(int(np.argmin(d)), (run.name, e))
+        return out
+
+    def _follow_plan(self, webs: list[dict]) -> None:
+        """Put the sources of each group of ``merge_plan`` on one column.
+
+        The group's column stands where its first member of the mesher's own geometry
+        is (a run end, else a cap end face, else a web row line's foot, else a prescribed
+        column); the others move onto it. A face or a foot that moves is a ``clamp``
+        event with the distance moved.
+        """
+        L = self.loop.length
+        rank = {"end": 0, "face": 1, "foot": 2}
+        found = {name: (a, put) for a, name, put in self._sources(webs)}
+        for group in self.merge_plan or ():
+            here = [n for n in group if n in found]
+            if len(here) < 2:
+                continue
+            lead = min(here, key=lambda n: rank.get(n[0], 3))
+            a_lead = found[lead][0]
+            for n in here:
+                a, put = found[n]
+                moved = abs((a - a_lead + 0.5 * L) % L - 0.5 * L)
+                if n == lead or put is None or moved <= 0.0:
+                    continue
+                if n[0] in ("face", "foot"):
+                    emit_event("clamp", "mesh.solid.section", "column moved onto its group's column (merge plan)",
+                               source=repr(n), onto=repr(lead), moved_m=float(moved))
+                put(a_lead)
 
     def _scale_at(self, a: float, i: int) -> float:
         """The depth scale of the half column at ``a`` in segment ``i``: the medial depth over the stack in the wedge."""
@@ -1708,9 +1851,29 @@ class _Mesher:
             # row lines of the web, so the web's end edge has the loop's nodes
             # each extra line is ``(x, loop station at end 0 or None, at end 1 or None)``
             per_end: list[list[tuple[float, float]]] = [[], []]
+            # the run end a web's mid-line ends on (its junction with the loop, one point
+            # of the shell graph) is always a row line of the web: the web's own mid-line
+            # where it has one (an even number of rows), else a line of its own through
+            # the junction's column. Read from the graph, not from a distance, so a web
+            # has one count of row lines at every station of a blade
+            centre = np.flatnonzero(np.abs(lines) <= _ROUNDOFF * max(total, _TINY))
+            junction: list[float | None] = [None, None]
+            ends_of = {at: k_end for k_end, at in self._junctions().items()}
+            for k in (0, 1):
+                if (run.name, k) in ends_of:
+                    a_run = float(loop.a0[ends_of[run.name, k]])
+                    junction[k] = a_run
+                    if centre.size:
+                        feet[k][int(centre[0])] = a_run
+                    else:
+                        per_end[k].append((float((self._inner_face(a_run, -1) - w0) @ m), a_run))
             for k, f in enumerate(feet):
                 lo, hi = min(f, key=lambda x: (x - f[0] + 0.5 * L) % L), max(f, key=lambda x: (x - f[0] + 0.5 * L) % L)
                 for a in [*loop.a0, *[fc.a for fc in self._faces]]:
+                    at_junction = junction[k]
+                    if at_junction is not None and \
+                            abs((a - at_junction + 0.5 * L) % L - 0.5 * L) <= _COINCIDENT * max(1.0, L):
+                        continue
                     if (a - lo) % L < (hi - lo) % L - self.merge and (a - lo) % L > self.merge:
                         q = self._inner_face(a, -1)
                         x = float((q - w0) @ m)
@@ -1725,6 +1888,11 @@ class _Mesher:
                 n_own = len(lines)
                 lines = np.concatenate([lines, xs])[rank]
                 feet = [self._feet(w0, e, m, lines, w0), self._feet(w0, e, m, lines, w1)]
+                if centre.size:
+                    for k in (0, 1):
+                        at_junction = junction[k]
+                        if at_junction is not None:
+                            feet[k][int(np.flatnonzero(rank == int(centre[0]))[0])] = at_junction
                 # an extra line was drawn from a loop station: it ends on that station's
                 # column itself, not on a second column solved for beside it
                 for row, src in enumerate(rank):
@@ -1846,6 +2014,16 @@ class _Mesher:
             d = float(sum(x.thickness for x in lay)) * self.scale[i]
             return loop_node(i, float(cands[np.argmin(np.abs(cands - d))]))
 
+        key_of = {i: k for k, i in self.node_key.items()}
+
+        def loop_name(idx: int) -> Any:
+            """A loop node's name along the span: its column's name and its depth index (see ``_idents``)."""
+            k = key_of.get(idx)
+            if k is None or k[0] != "loop":
+                return None
+            col = int(k[1])
+            return (self.column_names[col], int(np.argmin(np.abs(np.asarray(col_depths[col]) - float(k[2])))))
+
         for wn, w in enumerate(webs):
             run = w["run"]
             lines, e, m, w0 = w["lines"], w["e"], w["m"], w["w0"]
@@ -1861,7 +2039,9 @@ class _Mesher:
             tol_u = tol_line / max(length, _TINY)
             hits: list[tuple[float, int, int]] = []
             mids = set(self.mid.values())
-            for side in (0, len(lines) - 1):
+            planned = self.hit_plan.get(run.name, set())
+            found = self.web_hits_found.setdefault(run.name, [])
+            for flag, side in enumerate((0, len(lines) - 1)):
                 b, t = nb[side], nt[side]
                 d = t - b
                 ln2 = float(d @ d)
@@ -1869,13 +2049,32 @@ class _Mesher:
                     if idx in bot or idx in top or idx in mids or self.host[idx] != "loop":
                         continue
                     u = float((p - b) @ d) / ln2
-                    if tol_u < u < 1 - tol_u and np.linalg.norm(b + u * d - p) <= tol_line:
+                    if not tol_u < u < 1 - tol_u:
+                        continue
+                    name = loop_name(idx)
+                    near = bool(np.linalg.norm(b + u * d - p) <= tol_line)
+                    if near:
+                        found.append((flag, name))
+                    # a loop node on the line at another station of the blade is on it here
+                    # (the layered solid's plan): the web's face ends on the cap's end face
+                    if near or (name is not None and (flag, name) in planned):
                         hits.append((u, side, idx))
             # loop nodes on the two outer lines at (nearly) one fraction share one row:
             # the polygons' chord faces put a cap's two end faces a micrometre apart
             fixed = [0.0, 1.0]
             on_line: dict[tuple[int, float], int] = {}
             group: list[tuple[float, int, int]] = []
+            sides = [sorted(h for h in hits if h[1] == side) for side in (0, len(lines) - 1)]
+            if sides[0] and len(sides[0]) == len(sides[1]):
+                # as many on each outer line (a cap the web cuts ends on both its faces):
+                # paired by their order along the web, not by how near their fractions are,
+                # so the web has one count of rows at every station of a blade
+                for h0, h1 in zip(*sides):
+                    u = round(0.5 * (h0[0] + h1[0]), 12)
+                    fixed.append(u)
+                    on_line[(h0[1], u)] = h0[2]
+                    on_line[(h1[1], u)] = h1[2]
+                hits = []
             for hit in sorted(hits) + [(np.inf, -1, -1)]:
                 if group and hit[0] - group[0][0] > tol_u:
                     u = round(float(np.mean([g[0] for g in group])), 12)

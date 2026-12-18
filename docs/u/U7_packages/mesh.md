@@ -63,6 +63,7 @@ two dumps. [Example 20](../../../examples/blade/20_shell_mesh_checks/) runs all 
 | Call | Format |
 |---|---|
 | `write_vtu(mesh, path, cell_data=None)` | binary XML VTK, linear or quadratic |
+| `write_solid_vtu(mesh, path, cell_data=None)` | the same file for a `SectionSolidMesh` or a `LayeredSolidMesh`, with region, layer and frame per cell (provisional) |
 | `write_vtk(mesh, path)` | legacy ASCII VTK |
 | `write_mid_surfaces(mesh, path)` | OBJ groups, STL solids or STEP shells, one per region (STEP needs `cadquery`) |
 

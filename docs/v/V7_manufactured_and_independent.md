@@ -57,6 +57,19 @@ region rings, which GEOS reads right and OpenCascade did not. Test:
 `tests/validation/test_occ_section_regions.py` (needs the `cad` extra; runs in the
 `fuzz` workflow).
 
+The layered solid (`mesh.layered_solid_mesh`) is checked the same way in three
+dimensions. Between two stations the solid of a region is, to its elements'
+fidelity, the ruled solid through the region's two polygons. OpenCascade lofts that
+solid from the kernel's region rings (`BRepOffsetAPI_ThruSections`, ruled) and
+integrates its volume with `BRepGProp`; `LayeredSolidMesh.region_volumes` sums the
+elements' own quadrature. On a tapered, twisted NACA 2418 blade with a box spar
+(quadratic elements, 50 mm) every skin, cap, web and core region agrees to between
+2e-6 and 2e-4 of its volume, with a pinched and with a medial trailing edge; the
+trailing-edge bond, under a thousandth of the section, agrees to 0.3 %. The
+difference is the regions' chord polylines against the mesh's curved edges
+([R7](../r/R7_section_properties.md), equation R7.4), not the integrators. Test:
+`tests/validation/test_occ_layered_solid.py` (same extra and workflow).
+
 **Section tools on public blades.** PreComp, BECAS and VABS give stiffness, which
 needs materials the kernel does not have. Their geometric parts (area and inertia
 with unit modulus) on the public reference blades are the next comparison; it needs

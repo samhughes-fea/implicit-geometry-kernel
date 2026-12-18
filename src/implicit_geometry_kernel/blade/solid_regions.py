@@ -412,4 +412,13 @@ def solid_regions(cut: Any) -> tuple[SolidRegion, ...]:
     return tuple(out)
 
 
+def _mapped_regions(regions: Any, fn: Any) -> tuple[SolidRegion, ...]:
+    """``regions`` with every polygon's coordinates passed through ``fn`` (``(n, 2)`` to ``(n, 2)``)."""
+    from implicit_geometry_kernel.section.boundary.polygons import _map_xy
+
+    return tuple(SolidRegion(r.name, r.kind, tuple(r.layers), _map_xy(r.polygon, fn),
+                             tuple((key, _map_xy(part, fn)) for key, part in r.partials))
+                 for r in regions)
+
+
 __all__ = ["SolidRegion", "constructive_polygons", "solid_regions"]

@@ -127,6 +127,7 @@ entries are from a retired repo-root log.
 | [BG-108](#bg-108) | A solid region came out invalid on CPUs without AVX-512: a sliver hole outlived the spike cleaning | **Fixed** |
 | [BG-110](#bg-110) | Skin nodes at a shell mesh's last station lose their host and arc position after a topology event | **Fixed** |
 | [BG-111](#bg-111) | Medial trailing edge: the shell graph fails just before a web ends (`5D-F-LE-0R`) | **Open** |
+| [BG-116](#bg-116) | A jet's thin-wall integrals miss the exact regions by O(t), not O((t/c)^2), when the section has spar caps and webs | **Open** |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
 cylinder cluster, pressure-skin holes, ParaView RGB, IEA 15 wrap, IEA 3.4
@@ -2768,5 +2769,33 @@ face, and that junction is one corner of it, not its middle.
 **Fix.** None yet. The offset is bounded by half the ring's remaining face. Putting the
 junction on the mid-line needs the ring's two trailing-edge runs to be re-split there.
 Example blade/26 reports the offset and draws it (bottom row, middle panel).
+
+**Status.** Open.
+
+## BG-116
+
+**A jet's thin-wall integrals miss the exact regions by O(t), not O((t/c)^2), when the
+section has spar caps and webs**
+
+**Symptom.** R11 Section 3.10 says `SectionJet.integrals` (R11.12) differs from the exact
+solid integrals of `SectionJet.regions` (R11.13) by a relative $O((t/c)^2)$. On a
+three-station blade (1.2 to 0.7 m chord), probed at $s = 1.37$ m, that holds for a
+skin-only section (`0A-LC-0R`: area $1.2\times10^{-5}$, $I_{xx}$ $1.9\times10^{-4}$ at
+4 mm, growing about fourfold per doubling). With spar caps of $3t$ and webs of $1.5t$
+(`2D-F-LC-0R`) the error is linear in $t$: area $+0.49$, $+0.98$, $+2.0$ % and $I_{xx}$
+$+5.2$, $+11$, $+23$ % at $t$ = 2, 4 and 8 mm.
+
+**Evidence.** `examples/blade/28_blade_field_probe` (check 3, panel c); the exact side
+sums the wall regions (cores left out) with the parallel-axis theorem.
+
+**Root cause.** Not yet traced. The sign and the growth with the cap gauge are those of
+the caps integrated on the skin's mid-surface rather than at their own centroid, an
+offset of half the cap gauge (the cap eccentricity that decision 0004 leaves to the
+consumer); the area part is consistent with web feet and cap edges counted where they
+overlap the skin. Either R11 states this limit, or the thin-wall integrals carry the
+eccentricity.
+
+**Fix.** None yet. Example blade/28 reports the error instead of asserting the R11.12
+order for capped sections.
 
 **Status.** Open.

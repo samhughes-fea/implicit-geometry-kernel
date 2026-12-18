@@ -40,6 +40,7 @@ flowchart TB
 |------|--------|--------|
 | Gated station / properties / midlines | `SectionGeometry` | `section/teaching/01` |
 | Span loft, cuts, webs, concepts | `BladeGeometry` / `section_at` | `blade/01` |
+| A section anywhere on the blade | `BladeField`, `probe` | `blade/28` |
 | Loft SDF oracles / feature ids | `wall_mid_sdf`, `wall_meta` | `blade/10` |
 | Member SDF assembly | `structure.assemble` | `structure/03` |
 | Consumer seams | `ThicknessLaw` | `section/teaching/06` |
@@ -92,6 +93,8 @@ flowchart TB
 | 25 | [Layered solid mesh](blade/25_layered_solid_mesh/) | `mesh.layered_solid_mesh` on the shell mesh, across a web end |
 | 26 | [Trailing-edge mesh sections](blade/26_trailing_edge_mesh_sections/) | `mesh.probe_mesh` on a `trailing_edge="medial"` mesh |
 | 27 | [Solid mesh on the field](blade/27_solid_mesh_on_the_field/) | `LayeredSolidMesh.node_velocities`, `span_rates`, `mesh.write_solid_vtu` |
+| 28 | [Blade field and probe](blade/28_blade_field_probe/) | `BladeField`, `probe`, `SectionJet` (Figure R11.1) |
+| 29 | [Curved-axis sections](blade/29_curved_axis_sections/) | `probe(field, s, plane="normal")`, `reference_axis` (Figure R11.2) |
 
 ### section
 

@@ -15,7 +15,7 @@
 The kernel is not on PyPI. Install a release tag from GitHub and pin it:
 
 ```bash
-pip install "implicit-geometry-kernel @ git+https://github.com/samhughes-fea/implicit-geometry-kernel@v0.9.14"
+pip install "implicit-geometry-kernel @ git+https://github.com/samhughes-fea/implicit-geometry-kernel@v0.9.15"
 ```
 
 A package that depends on the kernel pins the same way in its `pyproject.toml`.
@@ -31,8 +31,8 @@ set its CI tested, and the Shapely wheel CI took GEOS from. The file's header re
 that GEOS version ([D4](../d/D4_releases.md)).
 
 ```bash
-pip install -c https://raw.githubusercontent.com/samhughes-fea/implicit-geometry-kernel/v0.9.14/requirements/releases/0.9.14.txt \
-    "implicit-geometry-kernel @ git+https://github.com/samhughes-fea/implicit-geometry-kernel@v0.9.14"
+pip install -c https://raw.githubusercontent.com/samhughes-fea/implicit-geometry-kernel/v0.9.15/requirements/releases/0.9.15.txt \
+    "implicit-geometry-kernel @ git+https://github.com/samhughes-fea/implicit-geometry-kernel@v0.9.15"
 python -c "from implicit_geometry_kernel.geos.lib import geos_version; print(geos_version())"
 ```
 
@@ -53,7 +53,7 @@ Overlay and offset results can differ in the last digits between GEOS builds
 | `dev` | SciPy, Matplotlib, pytest, Hypothesis, ruff, mypy, … | Contributing |
 
 ```bash
-pip install "implicit-geometry-kernel[plots] @ git+https://github.com/samhughes-fea/implicit-geometry-kernel@v0.9.14"
+pip install "implicit-geometry-kernel[plots] @ git+https://github.com/samhughes-fea/implicit-geometry-kernel@v0.9.15"
 ```
 
 ## GEOS

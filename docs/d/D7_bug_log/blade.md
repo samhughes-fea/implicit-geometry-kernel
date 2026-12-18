@@ -131,7 +131,7 @@ entries are from a retired repo-root log.
 | [BG-113](#bg-113) | Medial trailing edge: mesh tables, joint angles and foot bands read the bond's free edge and root as faults | **Fixed** |
 | [BG-114](#bg-114) | `probe_mesh` left out the bond and members starting at a station | **Fixed** |
 | [BG-115](#bg-115) | The bond root sits up to 0.9 mm off the mid-line just past the closure-to-bond changeover | **Open** |
-| [BG-122](#bg-122) | windIO layer extents stop at the last positive thickness sample, leaving tip webs without a layup | **Open** (#281) |
+| [BG-123](#bg-123) | windIO layer extents stop at the last positive thickness sample, leaving tip webs without a layup | **Open** (#281) |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
 cylinder cluster, pressure-skin holes, ParaView RGB, IEA 15 wrap, IEA 3.4
@@ -2777,7 +2777,7 @@ Example blade/26 reports the offset and draws it (bottom row, middle panel).
 
 **Status.** Open.
 
-## BG-122
+## BG-123
 
 **Symptom.** `windio_layer_extents` ends a layer's extent at the last span sample where its
 thickness is positive, not where the file's linearly interpolated thickness reaches zero. A

@@ -10,7 +10,7 @@ technical record that outlives an issue thread. Changelog lines cite the ids.
 | Prefix | Covers | Log | Entries | Open |
 |---|---|---|---|---|
 | SG | One station: layouts, walls, mid-lines, cells, feasibility (`section/`, `catalogue/`) | [section](D7_bug_log/section.md) | SG-001 to SG-046 | 1 |
-| BG | The loft, spanwise members, the shell graph and the shell mesh (`blade/`, `mesh/`) | [blade](D7_bug_log/blade.md) | BG-001 to BG-072, BG-080 to BG-108, BG-110 to BG-115, BG-122 | 14 |
+| BG | The loft, spanwise members, the shell graph and the shell mesh (`blade/`, `mesh/`) | [blade](D7_bug_log/blade.md) | BG-001 to BG-072, BG-080 to BG-108, BG-110 to BG-115, BG-123 | 14 |
 | CF | Coordinate frames and transforms (`frames/`) | [frames](D7_bug_log/frames.md) | CF-001 to CF-005 | 0 |
 | SD | Signed distance fields and CSG (`sdf/`) | [sdf](D7_bug_log/sdf.md) | SD-001 to SD-004 | 0 |
 | IN | Integration: shoelace and quadtree (`integration/`) | [integration](D7_bug_log/integration.md) | IN-001 | 0 |
@@ -20,7 +20,7 @@ log at the repository root; the blade log says which.
 
 ## Open defects
 
-- [BG-122](D7_bug_log/blade.md#bg-122): windIO layer extents stop at the last span sample with a positive thickness, so walls near the tip (the IEA 15 MW webs past 109.8 m) get no layup (#281).
+- [BG-123](D7_bug_log/blade.md#bg-123): windIO layer extents stop at the last span sample with a positive thickness, so walls near the tip (the IEA 15 MW webs past 109.8 m) get no layup (#281).
 - [BG-115](D7_bug_log/blade.md#bg-115): just past the closure-to-bond changeover the medial trailing edge's bond root sits up to 0.9 mm off the mid-line.
 - [BG-097](D7_bug_log/blade.md#bg-097): partition-mesher lines born mid-span or held near the ring start change order, so four wind reference designs meshed with their windIO layers still fail (#277).
 - [BG-096](D7_bug_log/blade.md#bg-096): the windIO pressure-side cap band lands about 1 % of the cap width off its partition (#268).

@@ -625,6 +625,15 @@ def apply_trailing_edge(graph, cut):
     loop = list(graph.loop)
     if m is None or len(loop) < 2:
         return graph, ()
+    # The ring's trailing-edge vertex is where the suction run ends and the pressure
+    # run starts, the junction furthest aft in the section frame. The loop builder
+    # does not always list those two runs first and last (at a high twist a sliver
+    # cap run can come first), so they are found and moved there (BG-111).
+    tails = _to_section(cut, np.array([np.asarray(r.points, float)[-1, :2] for r in loop]))[:, 0]
+    heads = _to_section(cut, np.array([np.asarray(r.points, float)[0, :2] for r in loop]))[:, 0]
+    i, j = int(np.argmax(tails)), int(np.argmax(heads))
+    if i != j:
+        loop = [loop[i], *(r for k, r in enumerate(loop) if k not in (i, j)), loop[j]]
     first, last = loop[0], loop[-1]
     pf, pl = np.asarray(first.points, float), np.asarray(last.points, float)
     z = float(cut.z)
@@ -656,7 +665,7 @@ def apply_trailing_edge(graph, cut):
             xy = _to_blade(cut, sec)
             xy[0] = te_vertex[:2]
             pts = np.column_stack([xy, np.full(len(xy), z)])
-            bond = (_bond_run(first, pts, h, first.layers + last.layers),)
+            bond = (_bond_run(first, pts, h, _stack_of(first) + _stack_of(last)),)
 
     ts, tp = float(first.thickness), float(last.thickness)
     loop[loop.index(first)] = replace(first, available_depth_m=_available_depth(cut, first.points, m, ts))
@@ -664,18 +673,36 @@ def apply_trailing_edge(graph, cut):
     return replace(graph, loop=tuple(loop)), bond
 
 
-def _bond_run(template, points, node_thickness, layers):
+def _stack_of(run) -> list[tuple[str, float]]:
+    """A run's ``(layer, thickness)`` pairs; a run without layer thicknesses is one layer of its gauge."""
+    names, ts = tuple(run.layers), tuple(run.layer_thicknesses_m)
+    if len(ts) == len(names) and names:
+        return list(zip(names, (float(t) for t in ts)))
+    return [(name, float(run.thickness) / max(len(names), 1)) for name in names]
+
+
+def _bond_run(template, points, node_thickness, stack):
     """The ``trailing_edge_bond`` branch run, made from a skin run of the same graph.
 
     Built with ``dataclasses.replace`` on ``template`` so that this module does not
     import the shell graph (which imports it). Its thickness is the mean of its nodes'.
+    Its layers are the two sides' stacks, suction then pressure, each layer's
+    thickness scaled so that they sum to that mean: the bond is both stacks pressed
+    into the section's thickness ``h``.
     """
     from dataclasses import replace
 
     h = np.asarray(node_thickness, float)
+    mean = float(np.mean(h)) if len(h) else 0.0
+    merged: dict[str, float] = {}
+    for name, t in stack:
+        merged[name] = merged.get(name, 0.0) + t
+    total = sum(merged.values())
+    scale = mean / total if total > 0.0 else 0.0
     return replace(template, name=BOND_NAME, surface="skin", kind=BOND_NAME,
-                   layers=tuple(dict.fromkeys(layers)), points=points,
-                   thickness=float(np.mean(h)) if len(h) else 0.0, requires_eccentricity=False,
-                   eccentricity_m=0.0, layer_thicknesses_m=(), skin_side=None,
+                   layers=tuple(merged), points=points,
+                   thickness=mean, requires_eccentricity=False,
+                   eccentricity_m=0.0, layer_thicknesses_m=tuple(t * scale for t in merged.values()),
+                   skin_side=None,
                    reference_surface="skin_mid", node_thickness_m=tuple(h.tolist()),
                    available_depth_m=())

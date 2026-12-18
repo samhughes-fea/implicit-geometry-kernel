@@ -20,7 +20,7 @@ Checks:
 3. Simpson's rule on ``dX/dz`` along a node line gives the step between two stations;
 4. the file reads back node for node, with the regions and the provenance.
 
-    python examples/blade/26_solid_mesh_on_the_field/solid_mesh_on_the_field.py
+    python examples/blade/27_solid_mesh_on_the_field/solid_mesh_on_the_field.py
 """
 
 import sys

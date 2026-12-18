@@ -47,7 +47,6 @@ from __future__ import annotations
 
 from collections import OrderedDict
 from typing import TYPE_CHECKING, Any, Optional, Sequence, Union
-import warnings
 
 import numpy as np
 
@@ -172,15 +171,14 @@ class BladeGeometry(LoftCutMixin, LoftFieldsMixin, LoftLayoutMixin):
         Leave-one-out tolerance as a fraction of each quantity's range over
         the span (default 0.5 %).
     trailing_edge:
-        ``"pinch"`` keeps the skin mid ring ending where it pinches; it is used
-        when the argument is omitted, with a ``DeprecationWarning``: the default
-        becomes ``"medial"`` in 0.9.15.
-        ``"medial"`` (decision 0030, opt in) adds the trailing-edge measures to
+        ``"medial"`` (decision 0030; the default from 0.9.15, also when
+        ``None`` is passed) adds the trailing-edge measures to
         each cut and, on ``shell_graph()``, a ``trailing_edge_closure`` partition
         on an aft-facing face or a ``trailing_edge_bond`` branch along the
         mid-line to the trailing edge, and the available depth of the skin
         nodes behind the thickest point; the partition mesher meshes it (plan
-        TE3). See MIGRATING.
+        TE3). ``"pinch"`` (opt in) keeps the skin mid ring ending where it
+        pinches, the default before 0.9.15. See MIGRATING.
     trailing_edge_depth:
         Depth of each side's stack at the trailing edge for the measures, in
         metres: ``None`` (the skin gauges), a float for both sides, a pair
@@ -411,17 +409,7 @@ class BladeGeometry(LoftCutMixin, LoftFieldsMixin, LoftLayoutMixin):
             raise ValueError("wall_reference must be 'mid' or 'oml'")
         self.wall_reference = str(wall_reference)
         if trailing_edge is None:
-            # Decision 0030, point 7: the pinch stays the default for one release, with
-            # a notice that names the release in which "medial" becomes the default.
-            warnings.warn(
-                "BladeGeometry() without trailing_edge uses the pinch, which folds curved "
-                "trailing-edge elements on blunt and flatback sections; the default becomes "
-                "trailing_edge='medial' in 0.9.15 (decision 0030). Pass trailing_edge='pinch' "
-                "to keep today's mesh, or 'medial' to take the new one now (see MIGRATING).",
-                DeprecationWarning,
-                stacklevel=2,
-            )
-            trailing_edge = "pinch"
+            trailing_edge = "medial"
         if trailing_edge not in ("pinch", "medial"):
             raise ValueError("trailing_edge must be 'pinch' or 'medial'")
         self.trailing_edge = str(trailing_edge)

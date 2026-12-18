@@ -23,7 +23,8 @@ def _blade(reference="mid"):
 
 
 def _span(graph):
-    pts = np.vstack([run.points[:, :2] for run in graph.loop if run.kind == "skin"])
+    # skin runs and the aft-facing closure the medial trailing edge splits out of them
+    pts = np.vstack([run.points[:, :2] for run in graph.loop if run.kind in ("skin", "trailing_edge_closure")])
     return float(pts[:, 0].max() - pts[:, 0].min()), float(pts[:, 1].max() - pts[:, 1].min())
 
 

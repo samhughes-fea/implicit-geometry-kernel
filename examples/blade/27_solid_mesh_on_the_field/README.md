@@ -1,4 +1,4 @@
-# 26 · The layered solid on the blade field: velocities, span rates and a VTU file
+# 27 · The layered solid on the blade field: velocities, span rates and a VTU file
 
 A layered solid ([example 25](../25_layered_solid_mesh/)) keeps, for every wall
 node, the record that places it on the blade field: its run, its position along the
@@ -25,7 +25,7 @@ write_solid_vtu(solid, "solid.vtu", cell_data={"volume": solid.volumes()})
 ```
 
 ```bash
-python examples/blade/26_solid_mesh_on_the_field/solid_mesh_on_the_field.py
+python examples/blade/27_solid_mesh_on_the_field/solid_mesh_on_the_field.py
 ```
 
 About 60 seconds.

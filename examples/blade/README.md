@@ -29,4 +29,5 @@ Span loft, airfoils, queries, catalogue concepts, and published blades.
 | 23 | [23_trailing_edge_shapes](23_trailing_edge_shapes/) | `trailing_edge="medial"`, `TrailingEdgeMeasures.structure_shape`: Figure R6.2, every regime against the exact solid |
 | 24 | [24_section_solid_mesh](24_section_solid_mesh/) | `mesh.section_solid_mesh`: the partition-conformal solid mesh of a section, with its checks |
 | 25 | [25_layered_solid_mesh](25_layered_solid_mesh/) | `mesh.layered_solid_mesh`: the layered solid of a span chunk on the shell mesh, across a web end, and a refusal |
-| 26 | [26_solid_mesh_on_the_field](26_solid_mesh_on_the_field/) | `LayeredSolidMesh.node_velocities`, `span_rates` and `mesh.write_solid_vtu`: design velocities, span rates and a VTU file of a layered solid |
+| 26 | [26_trailing_edge_mesh_sections](26_trailing_edge_mesh_sections/) | `probe_mesh` on a `trailing_edge="medial"` mesh: the mesh section over the outer mould line at every trailing edge, and through the closure-to-bond changeover |
+| 27 | [27_solid_mesh_on_the_field](27_solid_mesh_on_the_field/) | `LayeredSolidMesh.node_velocities`, `span_rates` and `mesh.write_solid_vtu`: design velocities, span rates and a VTU file of a layered solid |

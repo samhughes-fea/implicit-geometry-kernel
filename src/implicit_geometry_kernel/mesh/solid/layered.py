@@ -934,12 +934,13 @@ def _build(geo: Any, shell: Any, h: float | None, order: int, rows_per_layer: in
                           for i, x in enumerate(ident)])
         missing = [x for x, kn in zip(ident, known) if kn and x not in where]
         reached = {where[x] for x in ident if x is not None and x in where}
-        extra_n = len(set(there_k.values()) - reached)
+        new_here = [x for x, i in there_k.items() if i not in reached]
+        extra_n = len(new_here)
         if missing or extra_n:
             raise TopologyChangeError(
                 f"the section at z = {Z[k]:.6g} does not have the topology of z = {Z[b]:.6g} "
-                f"({len(missing)} wall nodes missing, {extra_n} new; first {missing[:6]}): a layer, cap or trailing-edge "
-                "closure that starts or stops is not joined yet")
+                f"({len(missing)} wall nodes missing, {extra_n} new; first {(missing or new_here)[:6]}): a layer, cap "
+                "or trailing-edge closure that starts or stops is not joined yet")
         wall = np.full((NB, 2), np.nan)
         idx = np.array([where[x] for x, kn in zip(ident, known) if kn], int)
         wall[known] = m.nodes[idx] - base.nodes[known]

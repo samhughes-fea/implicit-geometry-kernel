@@ -2770,3 +2770,28 @@ junction on the mid-line needs the ring's two trailing-edge runs to be re-split 
 Example blade/26 reports the offset and draws it (bottom row, middle panel).
 
 **Status.** Open.
+
+## BG-122
+
+**Symptom.** `layered_solid_mesh(..., layers=)` with a sub-layer of the skin that stops
+raised `TopologyChangeError: the section at z = 2 does not have the topology of z = 1
+(0 wall nodes missing, 1 new)` on some machines and in some test orders, and built the
+mesh on others. `tests/mesh/test_layered_solid_drops.py` failed that way in the full
+run on main (issue #432). Changing the skin's thickness by one unit in the last place
+gives the failure anywhere.
+
+**Root cause.** Where a sub-layer has no thickness its two row lines are one depth.
+`mesh.solid.section._Mesher._zip` matched the depths of two neighbouring columns by
+their fraction of the stack, read by interpolation over the row lines with the
+repeated depth left in. A depth on the repeat then has two fractions, and round-off
+chose. At the paired column beside the trailing edge the two columns chose
+differently, so the strip between them got two triangles for one quadrilateral, and
+that station's mesh had an edge the others did not.
+
+**Fix.** The fractions are counted over the stack's distinct row lines, so a depth has
+one fraction. Regression test
+`tests/mesh/test_section_solid_mesh.py::test_a_sub_layer_of_no_thickness_gives_one_mesh_whatever_the_round_off`
+moves the skin's thickness by up to two units in the last place either way. The
+refusal now also names the new nodes when none is missing.
+
+**Status.** Fixed.

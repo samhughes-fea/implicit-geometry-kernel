@@ -9,19 +9,21 @@ subcomponent boundaries (skin, webs, caps, cores) and render:
   (right) the adaptive quadtree mesh + every subcomponent phi=0 contour
           (the union of all internal interfaces)
 
-By default renders **all 40** registered layout keys (``0A``, ``0B``, and every
-multicell ``{X}{Y}-{Z}`` token) at **15 deg** section twist (``--twist-deg``),
-including skin-only layouts, chord-normal webs, and flapwise webs.
+By default renders two layouts, a twin-web box (``2D-F-LC-0R``) and a five-web
+section (``5C-F-LC-0R``), at **15 deg** section twist (``--twist-deg``); these are
+the committed figures. ``--all`` renders every registered layout key (120, about
+20 s each), including skin-only layouts, chord-normal webs, and flapwise webs.
 
 Outputs under ``examples/demos/figures/quadtree_union/``:
 
-  * ``quadtree_union_{key}.png`` per layout (e.g. ``quadtree_union_2D-CN.png``)
+  * ``quadtree_union_{key}.png`` per layout (e.g. ``quadtree_union_2D-F-LC-0R.png``)
   * ``quadtree_union_summary.json`` — coverage metadata and leaf counts
 
 Run from the repository root::
 
     python examples/demos/section/quadtree_union_mesh.py
-    python examples/demos/section/quadtree_union_mesh.py 2D-CN 2C-F
+    python examples/demos/section/quadtree_union_mesh.py 2D-CN-LC-0R 2C-F-PA-0R
+    python examples/demos/section/quadtree_union_mesh.py --all
     python examples/demos/section/quadtree_union_mesh.py --list-keys
 """
 
@@ -193,14 +195,19 @@ def render_case(
     }
 
 
+# The committed figures: a twin-web box and a five-web section.
+DEFAULT_KEYS = ("2D-F-LC-0R", "5C-F-LC-0R")
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument(
         "keys",
         nargs="*",
         metavar="KEY",
-        help="Layout keys to render (default: all SYSTEM_TYPE_KEYS).",
+        help="Layout keys to render (default: DEFAULT_KEYS).",
     )
+    p.add_argument("--all", action="store_true", help="Render every key in SYSTEM_TYPE_KEYS (slow).")
     p.add_argument("--list-keys", action="store_true", help="Print registered keys and exit.")
     p.add_argument("--naca", default="2412")
     p.add_argument("--chord", type=float, default=1.0)
@@ -221,7 +228,7 @@ def main(argv: list[str] | None = None) -> int:
             print(key)
         return 0
 
-    keys = tuple(args.keys) if args.keys else SYSTEM_TYPE_KEYS
+    keys = tuple(args.keys) if args.keys else (SYSTEM_TYPE_KEYS if args.all else DEFAULT_KEYS)
     for key in keys:
         resolve_system_type(key)
 

@@ -35,7 +35,7 @@ from typing import Any, Callable, ClassVar, Sequence
 import numpy as np
 
 from implicit_geometry_kernel.blade.patch import _dedupe, _spline_second
-from implicit_geometry_kernel.blade.skeleton import run_t
+from implicit_geometry_kernel.blade.skeleton import field_runs, run_t
 from implicit_geometry_kernel.structure.laws import pchip_slopes
 from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES, Tolerances
 
@@ -173,17 +173,6 @@ def _distance_to_polyline(q: np.ndarray, pts: np.ndarray) -> np.ndarray:
     length2 = np.where(length2 > 0.0, length2, 1.0)
     u = np.clip(((q[:, None, :] - a[None]) * ab[None]).sum(2) / length2[None], 0.0, 1.0)
     return np.linalg.norm(a[None] + u[..., None] * ab[None] - q[:, None, :], axis=2).min(1)
-
-
-def field_runs(graph: Any) -> tuple[Any, ...]:
-    """The runs of a shell graph the blade field carries: the loop, the webs and the stringers.
-
-    A stringer is a branch of the graph (one run from its foot on the skin to its free
-    edge or far foot); the field carries it like a web, so its two ends are events of the
-    field and a jet inside its extent has its run (decision 0039, BG-118). The
-    trailing-edge bond is placed from the two skins it joins and is not a run of the field.
-    """
-    return (*graph.loop, *graph.webs, *(r for r in graph.branches if r.surface == "stringer"))
 
 
 class BladeField:

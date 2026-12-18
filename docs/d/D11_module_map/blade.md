@@ -161,7 +161,7 @@ Fibre paths on a partition patch: geodesics and fixed-angle curves (plan W7). Mo
 
 ## `implicit_geometry_kernel.blade.field`
 
-The blade field: one 3D description between stations (decision 0041, plan CR7s and CR7). Module, 842 lines, [source](../../../src/implicit_geometry_kernel/blade/field.py).
+The blade field: one 3D description between stations (decision 0041, plan CR7s and CR7). Module, 831 lines, [source](../../../src/implicit_geometry_kernel/blade/field.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -175,7 +175,6 @@ The blade field: one 3D description between stations (decision 0041, plan CR7s a
 | `FieldReport` | class | How the field was built: its stations, the gap to the builder and the cost. |
 | `FieldReport.max_gap` | property |  |
 | `FieldReport.added` | property | Stations the refinement added to the defining ones. |
-| `field_runs` | function | The runs of a shell graph the blade field carries: the loop, the webs and the stringers. |
 | `BladeField` | class | The blade as one field between stations (decision 0041). |
 | `BladeField.cut` | method | The builder's cut at `z` (cached). |
 | `BladeField.run_names` | method | The runs of the field at `z` (those of the bay holding it). |
@@ -565,10 +564,11 @@ Build mid-surface runs, rib faces and solid runs for ShellGraph. Module, 532 lin
 
 ## `implicit_geometry_kernel.blade.skeleton`
 
-The shell skeleton: tagged curves where partitions and members meet (decision 0015). Module, 321 lines, [source](../../../src/implicit_geometry_kernel/blade/skeleton.py).
+The shell skeleton: tagged curves where partitions and members meet (decision 0015). Module, 332 lines, [source](../../../src/implicit_geometry_kernel/blade/skeleton.py).
 
 | Name | Kind | Summary |
 |---|---|---|
+| `field_runs` | function | The runs of a shell graph the blade field carries: the loop, the webs and the stringers. |
 | `run_t` | function | Normalised arc length in [0, 1] at each point of a run (0 at the first point). |
 | `run_point_at` | function | Point at normalised arc length `t` along a run (linear between its points). |
 | `SkeletonNode` | class | One point of the skeleton at one station. |

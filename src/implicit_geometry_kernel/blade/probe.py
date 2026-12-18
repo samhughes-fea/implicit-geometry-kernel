@@ -42,10 +42,10 @@ from typing import Any, Callable, ClassVar, Mapping, Sequence, Tuple
 import numpy as np
 
 from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES as _TOL
-from implicit_geometry_kernel.blade.field import BladeField, FieldEvent, field_runs, spline_derivatives
+from implicit_geometry_kernel.blade.field import BladeField, FieldEvent, spline_derivatives
 from implicit_geometry_kernel.blade.patch import _dedupe
 from implicit_geometry_kernel.blade.reference_axis import reference_axis
-from implicit_geometry_kernel.blade.skeleton import run_t
+from implicit_geometry_kernel.blade.skeleton import field_runs, run_t
 from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES
 
 __all__ = [

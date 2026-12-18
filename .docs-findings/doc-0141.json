@@ -1,0 +1,32 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0141",
+  "module": "src/implicit_geometry_kernel/sdf/nodes/primitives.py",
+  "domain": "documentation",
+  "subclass": "opaque_name",
+  "detected_by": "detector:naming@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "summary_source(nodes)",
+      "result": {
+        "nodes": [
+          {
+            "id": "implicit_geometry_kernel.sdf.nodes.primitives.Box",
+            "summary_source": "docstring"
+          }
+        ]
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/sdf/nodes/primitives.py, max_tokens=8000)",
+    "bundle_hash": "sha256:bbd65f5bd62a598038d6f7e6ce581a8449f8a63ee669b1dd57acbfa7ff7a4404",
+    "tokens": 7250,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "code_fix",
+  "status": "open",
+  "severity": "low"
+}

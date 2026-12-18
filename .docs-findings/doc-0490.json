@@ -1,0 +1,28 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0490",
+  "module": "src/implicit_geometry_kernel/mesh/solid",
+  "domain": "documentation",
+  "subclass": "imbalanced_fanout",
+  "detected_by": "detector:layout@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "contains(directory)",
+      "result": {
+        "children": 2,
+        "min": 3,
+        "max": 15
+      },
+      "extractor": "python-deps@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/mesh/solid, max_tokens=8000)",
+    "bundle_hash": "sha256:700cac398fd5eac3464101f3356e17ef4a18de6479c807b0ead2257893adebea",
+    "tokens": 5909
+  },
+  "proposed_resolution": "code_fix",
+  "status": "open",
+  "severity": "low"
+}

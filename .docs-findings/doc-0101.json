@@ -1,0 +1,29 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0101",
+  "module": "src/implicit_geometry_kernel/section/boundary/polygons.py",
+  "domain": "documentation",
+  "subclass": "generic_bucket",
+  "detected_by": "detector:naming@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "symbol_count(public top-level symbols, call components)",
+      "result": {
+        "symbols": 12,
+        "limit": 10,
+        "components": 7
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/section/boundary/polygons.py, max_tokens=8000)",
+    "bundle_hash": "sha256:da29f64d63dd36d85b159a1b9e7bc38615ddd021710e2d7379c537230e69b2d1",
+    "tokens": 6909,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "code_fix",
+  "status": "open",
+  "severity": "low"
+}

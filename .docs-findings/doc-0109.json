@@ -1,0 +1,32 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0109",
+  "module": "src/implicit_geometry_kernel/blade/feasibility.py",
+  "domain": "documentation",
+  "subclass": "opaque_name",
+  "detected_by": "detector:naming@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "summary_source(nodes)",
+      "result": {
+        "nodes": [
+          {
+            "id": "implicit_geometry_kernel.blade.feasibility.FeasibilityMargins.of",
+            "summary_source": "docstring"
+          }
+        ]
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/blade/feasibility.py, max_tokens=8000)",
+    "bundle_hash": "sha256:ec18080a90e6df09cc96d1aaa619069f0d096abadca08693b3626c977d8f53e3",
+    "tokens": 2643,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "code_fix",
+  "status": "open",
+  "severity": "low"
+}

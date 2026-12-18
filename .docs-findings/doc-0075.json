@@ -1,0 +1,46 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0075",
+  "module": "src/implicit_geometry_kernel/contract/shell_midline_strip.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:xref@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "xref(docs/u/U7_packages/plotting.md)",
+      "result": {
+        "doc": "docs/u/U7_packages/plotting.md",
+        "broken": [
+          {
+            "ref": "plotting.frames.setup_section_axes",
+            "line": 26
+          },
+          {
+            "ref": "plotting.palette",
+            "line": 29
+          },
+          {
+            "ref": "plotting.blade",
+            "line": 33
+          },
+          {
+            "ref": "plotting.figure_io",
+            "line": 41
+          }
+        ]
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    },
+    "artifact_ref": "docs/u/U7_packages/plotting.md#L26"
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/contract/shell_midline_strip.py, max_tokens=8000)",
+    "bundle_hash": "sha256:06c23ea0f3f25e56803095e06db7ee64c21ea7a7bb7815c81abda7611794389a",
+    "tokens": 4646,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

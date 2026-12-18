@@ -1,0 +1,42 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0004",
+  "module": "src/implicit_geometry_kernel/blade/patch.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:xref@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "xref(docs/d/D11_module_map/mesh.md)",
+      "result": {
+        "doc": "docs/d/D11_module_map/mesh.md",
+        "broken": [
+          {
+            "ref": "ShellMesh.name",
+            "line": 315
+          },
+          {
+            "ref": "ShellMesh.eccentricity",
+            "line": 319
+          },
+          {
+            "ref": "ShellMesh.layer_angles",
+            "line": 322
+          }
+        ]
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    },
+    "artifact_ref": "docs/d/D11_module_map/mesh.md#L315"
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/blade/patch.py, max_tokens=8000)",
+    "bundle_hash": "sha256:6b6c8aade2dadc0e39d7f7c19e577f6a0dfe830bcaebf5470f35696a10b272ff",
+    "tokens": 5601,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

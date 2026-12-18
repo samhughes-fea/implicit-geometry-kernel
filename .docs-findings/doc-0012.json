@@ -1,0 +1,206 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0012",
+  "module": "src/implicit_geometry_kernel/blade/__init__.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:xref@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "xref(docs/d/D7_bug_log/blade.md)",
+      "result": {
+        "doc": "docs/d/D7_bug_log/blade.md",
+        "broken": [
+          {
+            "ref": "SectionCut.layout",
+            "line": 48
+          },
+          {
+            "ref": "ShellMesh.stations",
+            "line": 74
+          },
+          {
+            "ref": "DroppedWeb.index",
+            "line": 155
+          },
+          {
+            "ref": "polygon.fill_rib_cells",
+            "line": 395
+          },
+          {
+            "ref": "structure.png",
+            "line": 459
+          },
+          {
+            "ref": "sdf.kernels.polygon_bvh",
+            "line": 490
+          },
+          {
+            "ref": "BladeGeometry.span_kind",
+            "line": 525
+          },
+          {
+            "ref": "loft_cut._span_scalar",
+            "line": 552
+          },
+          {
+            "ref": "SectionCut.layout",
+            "line": 653
+          },
+          {
+            "ref": "SectionCut.layout",
+            "line": 666
+          },
+          {
+            "ref": "cut.to_blade",
+            "line": 706
+          },
+          {
+            "ref": "windio_nd.web_span_extent",
+            "line": 970
+          },
+          {
+            "ref": "loft_layout._layout_at",
+            "line": 973
+          },
+          {
+            "ref": "ShellMesh.stations",
+            "line": 1300
+          },
+          {
+            "ref": "BladeGeometry.section_at",
+            "line": 1429
+          },
+          {
+            "ref": "CapPlacementRule.half_width",
+            "line": 1433
+          },
+          {
+            "ref": "mesh.shell._stacked_shell",
+            "line": 1473
+          },
+          {
+            "ref": "sizing.window_kappa",
+            "line": 1601
+          },
+          {
+            "ref": "ShellMesh.owner_z",
+            "line": 1688
+          },
+          {
+            "ref": "blade.topology.sizing",
+            "line": 1713
+          },
+          {
+            "ref": "windio_arc.section_arc_loop",
+            "line": 1853
+          },
+          {
+            "ref": "blade.topology.map_walk.te_blunt_flags_for_cuts()",
+            "line": 1895
+          },
+          {
+            "ref": "LayerExtent.thickness",
+            "line": 1937
+          },
+          {
+            "ref": "blade.foot_bands.foot_sub_partitions()",
+            "line": 2023
+          },
+          {
+            "ref": "SectionGeometry.execute()",
+            "line": 2024
+          },
+          {
+            "ref": "structure.layers",
+            "line": 2037
+          },
+          {
+            "ref": "blade.shell_graph._clockwise_loop",
+            "line": 2276
+          },
+          {
+            "ref": "cut_layers._at",
+            "line": 2416
+          },
+          {
+            "ref": "Tolerances.coincident",
+            "line": 2483
+          },
+          {
+            "ref": "RunRates.shape",
+            "line": 2495
+          },
+          {
+            "ref": "mesh.section_solid_mesh",
+            "line": 2605
+          },
+          {
+            "ref": "ShellGraph.loop",
+            "line": 2624
+          },
+          {
+            "ref": "mesh.node_parameters",
+            "line": 2664
+          },
+          {
+            "ref": "Tolerances.gap",
+            "line": 2684
+          },
+          {
+            "ref": "blade.joint_angles",
+            "line": 2737
+          },
+          {
+            "ref": "field.events()",
+            "line": 2883
+          },
+          {
+            "ref": "blade.field.field_runs",
+            "line": 2894
+          },
+          {
+            "ref": "field.events()",
+            "line": 2895
+          },
+          {
+            "ref": "topology.after",
+            "line": 2896
+          },
+          {
+            "ref": "cut.place_host_xy",
+            "line": 2920
+          },
+          {
+            "ref": "archive.load",
+            "line": 2939
+          },
+          {
+            "ref": "SectionJet._gauges",
+            "line": 2950
+          },
+          {
+            "ref": "mesh.solid.section._Mesher._zip",
+            "line": 2994
+          },
+          {
+            "ref": "blade.section_at",
+            "line": 3063
+          }
+        ]
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    },
+    "artifact_ref": "docs/d/D7_bug_log/blade.md#L48"
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/blade/__init__.py, max_tokens=8000)",
+    "bundle_hash": "sha256:a061edafc1794f615a1633aeb70ac99e78dc707a092312c9b97404e1835b5616",
+    "tokens": 7681,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

@@ -1,0 +1,44 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0498",
+  "module": "src/implicit_geometry_kernel/sdf/shapes",
+  "domain": "documentation",
+  "subclass": "directory_cohesion",
+  "detected_by": "detector:layout@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "cohesion(src/implicit_geometry_kernel/sdf/shapes)",
+      "result": {
+        "cohesion": 0,
+        "threshold": 0.2,
+        "pairs": [
+          {
+            "a": "src/implicit_geometry_kernel/sdf/shapes/airfoil.py",
+            "b": "src/implicit_geometry_kernel/sdf/shapes/naca.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/sdf/shapes/airfoil.py",
+            "b": "src/implicit_geometry_kernel/sdf/shapes/smooth_curve.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/sdf/shapes/naca.py",
+            "b": "src/implicit_geometry_kernel/sdf/shapes/smooth_curve.py",
+            "jaccard": 0
+          }
+        ]
+      },
+      "extractor": "python-deps@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/sdf/shapes, max_tokens=8000)",
+    "bundle_hash": "sha256:793b6c78d3fb4f2823a05259f63a7db50f43ee90cc7829d3a2d42170c6795d5c",
+    "tokens": 5983
+  },
+  "proposed_resolution": "design_note",
+  "status": "open",
+  "severity": "low"
+}

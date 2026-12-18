@@ -1,0 +1,53 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0439",
+  "module": "src/implicit_geometry_kernel/section/assembly/members.py",
+  "domain": "documentation",
+  "subclass": "boundary_leak",
+  "detected_by": "detector:layout@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "hierarchy_conformance() where leak",
+      "result": [
+        {
+          "from": "implicit_geometry_kernel.section.assembly.members",
+          "to": "implicit_geometry_kernel.section.assembly.clips",
+          "distance": 0,
+          "up": 0,
+          "down": 0,
+          "leak": true,
+          "symbol": "implicit_geometry_kernel.section.assembly.clips._parallel_web_half_gt"
+        },
+        {
+          "from": "implicit_geometry_kernel.section.assembly.members",
+          "to": "implicit_geometry_kernel.section.assembly.clips",
+          "distance": 0,
+          "up": 0,
+          "down": 0,
+          "leak": true,
+          "symbol": "implicit_geometry_kernel.section.assembly.clips._parallel_web_half_lt"
+        },
+        {
+          "from": "implicit_geometry_kernel.section.assembly.members",
+          "to": "implicit_geometry_kernel.section.assembly.clips",
+          "distance": 0,
+          "up": 0,
+          "down": 0,
+          "leak": true,
+          "symbol": "implicit_geometry_kernel.section.assembly.clips._parallel_web_strip_clip"
+        }
+      ],
+      "extractor": "python-deps@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/section/assembly/members.py, max_tokens=8000)",
+    "bundle_hash": "sha256:ae4d02b99e0d0a547ea21057352ef52035753abdd16133907149b163f21fcef3",
+    "tokens": 5742,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "code_fix",
+  "status": "open",
+  "severity": "medium"
+}

@@ -1,0 +1,134 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0051",
+  "module": "src/implicit_geometry_kernel/blade/patch.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:xref@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "xref(docs/r/R4_sdf_csg.md)",
+      "result": {
+        "doc": "docs/r/R4_sdf_csg.md",
+        "broken": [
+          {
+            "ref": "sdf.field_gradient",
+            "line": 470
+          },
+          {
+            "ref": "sdf.declare_gradient",
+            "line": 475
+          },
+          {
+            "ref": "kernels.primitives.sdf_circle",
+            "line": 639
+          },
+          {
+            "ref": "kernels.polygon_numba._sdf_polygon_numba_core",
+            "line": 640
+          },
+          {
+            "ref": "kernels.primitives.sdf_ellipse",
+            "line": 641
+          },
+          {
+            "ref": "kernels.csg.union",
+            "line": 642
+          },
+          {
+            "ref": "nodes.span.MaxNode",
+            "line": 642
+          },
+          {
+            "ref": "nodes.tagged.TrimNode",
+            "line": 642
+          },
+          {
+            "ref": "kernels.csg.offset",
+            "line": 643
+          },
+          {
+            "ref": "nodes.tagged.FieldOffsetNode",
+            "line": 643
+          },
+          {
+            "ref": "kernels.csg.smooth_union",
+            "line": 644
+          },
+          {
+            "ref": "kernels.transforms.rotate_field",
+            "line": 645
+          },
+          {
+            "ref": "nodes.base.FieldSample",
+            "line": 646
+          },
+          {
+            "ref": "nodes.tagged.TagNode",
+            "line": 646
+          },
+          {
+            "ref": "nodes.lofted.LoftedPolygonSDF",
+            "line": 647
+          },
+          {
+            "ref": "nodes.span.LawOffsetNode",
+            "line": 647
+          },
+          {
+            "ref": "solve.GeometrySolver.project",
+            "line": 648
+          },
+          {
+            "ref": "extract.feature_curve",
+            "line": 648
+          },
+          {
+            "ref": "nodes.bbox.expr_bbox",
+            "line": 649
+          },
+          {
+            "ref": "extract.marching.extract_zero_loops",
+            "line": 650
+          },
+          {
+            "ref": "shapes.smooth_curve.SmoothCurve",
+            "line": 651
+          },
+          {
+            "ref": "solve.intersect_fields",
+            "line": 651
+          },
+          {
+            "ref": "blade.patch.PartitionPatch.distance",
+            "line": 651
+          },
+          {
+            "ref": "nodes.base.SDFNode.evaluate",
+            "line": 652
+          },
+          {
+            "ref": "nodes.csg.eval_expr_batch",
+            "line": 652
+          },
+          {
+            "ref": "sdf.declare_distance",
+            "line": 662
+          }
+        ]
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    },
+    "artifact_ref": "docs/r/R4_sdf_csg.md#L470"
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/blade/patch.py, max_tokens=8000)",
+    "bundle_hash": "sha256:6b6c8aade2dadc0e39d7f7c19e577f6a0dfe830bcaebf5470f35696a10b272ff",
+    "tokens": 5601,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

@@ -1,0 +1,209 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0479",
+  "module": "src/implicit_geometry_kernel/mesh",
+  "domain": "documentation",
+  "subclass": "directory_cohesion",
+  "detected_by": "detector:layout@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "cohesion(src/implicit_geometry_kernel/mesh)",
+      "result": {
+        "cohesion": 0.049,
+        "threshold": 0.2,
+        "pairs": [
+          {
+            "a": "src/implicit_geometry_kernel/mesh/export",
+            "b": "src/implicit_geometry_kernel/mesh/fill",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/export",
+            "b": "src/implicit_geometry_kernel/mesh/gmsh",
+            "jaccard": 0.3333333333333333
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/export",
+            "b": "src/implicit_geometry_kernel/mesh/health",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/export",
+            "b": "src/implicit_geometry_kernel/mesh/quality",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/export",
+            "b": "src/implicit_geometry_kernel/mesh/section_probe.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/export",
+            "b": "src/implicit_geometry_kernel/mesh/shell",
+            "jaccard": 0.1
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/export",
+            "b": "src/implicit_geometry_kernel/mesh/solid",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/export",
+            "b": "src/implicit_geometry_kernel/mesh/tables",
+            "jaccard": 0.6666666666666666
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/fill",
+            "b": "src/implicit_geometry_kernel/mesh/gmsh",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/fill",
+            "b": "src/implicit_geometry_kernel/mesh/health",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/fill",
+            "b": "src/implicit_geometry_kernel/mesh/quality",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/fill",
+            "b": "src/implicit_geometry_kernel/mesh/section_probe.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/fill",
+            "b": "src/implicit_geometry_kernel/mesh/shell",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/fill",
+            "b": "src/implicit_geometry_kernel/mesh/solid",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/fill",
+            "b": "src/implicit_geometry_kernel/mesh/tables",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/gmsh",
+            "b": "src/implicit_geometry_kernel/mesh/health",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/gmsh",
+            "b": "src/implicit_geometry_kernel/mesh/quality",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/gmsh",
+            "b": "src/implicit_geometry_kernel/mesh/section_probe.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/gmsh",
+            "b": "src/implicit_geometry_kernel/mesh/shell",
+            "jaccard": 0.05263157894736842
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/gmsh",
+            "b": "src/implicit_geometry_kernel/mesh/solid",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/gmsh",
+            "b": "src/implicit_geometry_kernel/mesh/tables",
+            "jaccard": 0.5
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/health",
+            "b": "src/implicit_geometry_kernel/mesh/quality",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/health",
+            "b": "src/implicit_geometry_kernel/mesh/section_probe.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/health",
+            "b": "src/implicit_geometry_kernel/mesh/shell",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/health",
+            "b": "src/implicit_geometry_kernel/mesh/solid",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/health",
+            "b": "src/implicit_geometry_kernel/mesh/tables",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/quality",
+            "b": "src/implicit_geometry_kernel/mesh/section_probe.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/quality",
+            "b": "src/implicit_geometry_kernel/mesh/shell",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/quality",
+            "b": "src/implicit_geometry_kernel/mesh/solid",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/quality",
+            "b": "src/implicit_geometry_kernel/mesh/tables",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/section_probe.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/section_probe.py",
+            "b": "src/implicit_geometry_kernel/mesh/solid",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/section_probe.py",
+            "b": "src/implicit_geometry_kernel/mesh/tables",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell",
+            "b": "src/implicit_geometry_kernel/mesh/solid",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell",
+            "b": "src/implicit_geometry_kernel/mesh/tables",
+            "jaccard": 0.10526315789473684
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/solid",
+            "b": "src/implicit_geometry_kernel/mesh/tables",
+            "jaccard": 0
+          }
+        ]
+      },
+      "extractor": "python-deps@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/mesh, max_tokens=8000)",
+    "bundle_hash": "sha256:64f38dc1ee4978804357e0621b8c423f4ce74476ae2faf3066b51acb3e94adb4",
+    "tokens": 13781
+  },
+  "proposed_resolution": "design_note",
+  "status": "open",
+  "severity": "low"
+}

@@ -1,0 +1,222 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0056",
+  "module": "src/implicit_geometry_kernel/blade/field.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:xref@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "xref(docs/r/R9_shell_mesh.md)",
+      "result": {
+        "doc": "docs/r/R9_shell_mesh.md",
+        "broken": [
+          {
+            "ref": "mesh.shell.shell_mesh",
+            "line": 5
+          },
+          {
+            "ref": "ShellMesh.skeleton",
+            "line": 310
+          },
+          {
+            "ref": "skeleton.csv",
+            "line": 310
+          },
+          {
+            "ref": "blade.foot_sub_partitions",
+            "line": 389
+          },
+          {
+            "ref": "mesh.morph_mesh",
+            "line": 424
+          },
+          {
+            "ref": "blade.parameters",
+            "line": 444
+          },
+          {
+            "ref": "mesh.shell.sizing.curvature_metric",
+            "line": 470
+          },
+          {
+            "ref": "blade.parameters",
+            "line": 527
+          },
+          {
+            "ref": "mesh.node_position_jacobian",
+            "line": 543
+          },
+          {
+            "ref": "mesh.shell.random_field.KERNELS",
+            "line": 653
+          },
+          {
+            "ref": "mesh.shell.stations._target_edge",
+            "line": 715
+          },
+          {
+            "ref": "mesh.shell.stations._n_bays",
+            "line": 716
+          },
+          {
+            "ref": "mesh.shell.stations._drop_stations",
+            "line": 717
+          },
+          {
+            "ref": "blade.topology.sizing.window_kappa",
+            "line": 718
+          },
+          {
+            "ref": "mesh.shell.partition_mesh._edge_measure",
+            "line": 718
+          },
+          {
+            "ref": "blade.topology.sizing.EPS_OVER_C",
+            "line": 718
+          },
+          {
+            "ref": "mesh.shell.partition_mesh._ts_between",
+            "line": 719
+          },
+          {
+            "ref": "mesh.shell.partition_mesh._held_u",
+            "line": 720
+          },
+          {
+            "ref": "mesh.shell.partition_mesh._start_at_te",
+            "line": 721
+          },
+          {
+            "ref": "mesh.shell.orient._oriented",
+            "line": 721
+          },
+          {
+            "ref": "mesh.shell.invariants._check_trailing_edge",
+            "line": 721
+          },
+          {
+            "ref": "mesh.shell.quadratic.quadratic_shell_mesh",
+            "line": 721
+          },
+          {
+            "ref": "mesh.shell.partition_mesh._grade_span",
+            "line": 722
+          },
+          {
+            "ref": "mesh.shell.partition_mesh.partition_mesh",
+            "line": 723
+          },
+          {
+            "ref": "mesh.fill.delaunay.triangulate_ring",
+            "line": 724
+          },
+          {
+            "ref": "partition_mesh._cells",
+            "line": 724
+          },
+          {
+            "ref": "mesh.shell.orient._oriented",
+            "line": 725
+          },
+          {
+            "ref": "mesh.shell.invariants.check_shell_mesh",
+            "line": 726
+          },
+          {
+            "ref": "mesh.shell.partition_mesh.junction_edge",
+            "line": 727
+          },
+          {
+            "ref": "mesh.morph_mesh",
+            "line": 728
+          },
+          {
+            "ref": "mesh.node_jacobian",
+            "line": 728
+          },
+          {
+            "ref": "blade.parameters.available_parameters",
+            "line": 728
+          },
+          {
+            "ref": "mesh.node_position_jacobian",
+            "line": 729
+          },
+          {
+            "ref": "mesh.shell.fields.geometric_error",
+            "line": 730
+          },
+          {
+            "ref": "mesh.karhunen_loeve",
+            "line": 731
+          },
+          {
+            "ref": "mesh.shell_karhunen_loeve",
+            "line": 731
+          },
+          {
+            "ref": "mesh.shell.random_field.node_areas",
+            "line": 731
+          },
+          {
+            "ref": "mesh.shell.sizing.curvature_metric",
+            "line": 732
+          },
+          {
+            "ref": "mesh.quality.linear_jacobian_quality",
+            "line": 733
+          },
+          {
+            "ref": "mesh.shell.check_shell_mesh",
+            "line": 733
+          },
+          {
+            "ref": "mesh.shell.partition_mesh._band_t",
+            "line": 734
+          },
+          {
+            "ref": "structure.SubPartition.t_window",
+            "line": 734
+          },
+          {
+            "ref": "blade.foot_bands.foot_sub_partitions",
+            "line": 734
+          },
+          {
+            "ref": "mesh.shell.spanwise._freeze_sagitta",
+            "line": 735
+          },
+          {
+            "ref": "mesh.shell.partition_mesh.partition_mesh",
+            "line": 735
+          },
+          {
+            "ref": "blade.section_curves.ring_curve",
+            "line": 736
+          },
+          {
+            "ref": "mesh.shell.smooth_section.check_curve",
+            "line": 736
+          },
+          {
+            "ref": "invariants.junction_offsets",
+            "line": 736
+          }
+        ]
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    },
+    "artifact_ref": "docs/r/R9_shell_mesh.md#L5"
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/blade/field.py, max_tokens=8000)",
+    "bundle_hash": "sha256:25e28275071359ce95654f0153c82b13f07c50fff210455826e5d3677496da92",
+    "tokens": 6801,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

@@ -1,0 +1,122 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0045",
+  "module": "src/implicit_geometry_kernel/blade/field.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:xref@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "xref(docs/r/R11_blade_field.md)",
+      "result": {
+        "doc": "docs/r/R11_blade_field.md",
+        "broken": [
+          {
+            "ref": "blade.BladeField",
+            "line": 5
+          },
+          {
+            "ref": "blade.probe",
+            "line": 6
+          },
+          {
+            "ref": "blade.field.field_runs",
+            "line": 27
+          },
+          {
+            "ref": "blade.skeleton.run_t",
+            "line": 32
+          },
+          {
+            "ref": "tolerance.Tolerances",
+            "line": 42
+          },
+          {
+            "ref": "structure.laws.pchip_slopes",
+            "line": 89
+          },
+          {
+            "ref": "FieldReport.bay_gaps",
+            "line": 140
+          },
+          {
+            "ref": "JetRun.z",
+            "line": 226
+          },
+          {
+            "ref": "JetProvenance.unmatched",
+            "line": 259
+          },
+          {
+            "ref": "RunRates.ends",
+            "line": 380
+          },
+          {
+            "ref": "blade.medial_radii",
+            "line": 496
+          },
+          {
+            "ref": "mesh.shell_medial_radii",
+            "line": 502
+          },
+          {
+            "ref": "FieldReport.cap_hit",
+            "line": 521
+          },
+          {
+            "ref": "blade.field.RunCurve.at",
+            "line": 541
+          },
+          {
+            "ref": "blade.patch._spline_second",
+            "line": 541
+          },
+          {
+            "ref": "blade.probe",
+            "line": 546
+          },
+          {
+            "ref": "blade.probe._Plane.points",
+            "line": 547
+          },
+          {
+            "ref": "blade.probe._jet_runs",
+            "line": 548
+          },
+          {
+            "ref": "blade.probe._match_vertices",
+            "line": 549
+          },
+          {
+            "ref": "JetProvenance.unmatched",
+            "line": 549
+          },
+          {
+            "ref": "integration.green.raw_moments",
+            "line": 551
+          },
+          {
+            "ref": "RunRates.normal",
+            "line": 553
+          },
+          {
+            "ref": "RunRates.thickness",
+            "line": 554
+          }
+        ]
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    },
+    "artifact_ref": "docs/r/R11_blade_field.md#L5"
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/blade/field.py, max_tokens=8000)",
+    "bundle_hash": "sha256:25e28275071359ce95654f0153c82b13f07c50fff210455826e5d3677496da92",
+    "tokens": 6801,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

@@ -1,0 +1,32 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0161",
+  "module": "src/implicit_geometry_kernel/mesh/shell/node_records.py",
+  "domain": "documentation",
+  "subclass": "name_content_mismatch",
+  "detected_by": "detector:naming@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "import_vs_path(module)",
+      "result": {
+        "directory": "src/implicit_geometry_kernel/mesh/shell",
+        "siblings_shared": 0,
+        "depends_with": "src/implicit_geometry_kernel/mesh",
+        "modules": [
+          "implicit_geometry_kernel.mesh"
+        ]
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/mesh/shell/node_records.py, max_tokens=8000)",
+    "bundle_hash": "sha256:1a68206423e1d29fa11ffe42c7318ab0a4928c160f4b76e83297884b002b93b0",
+    "tokens": 867,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "code_fix",
+  "status": "open",
+  "severity": "medium"
+}

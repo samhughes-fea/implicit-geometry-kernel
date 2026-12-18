@@ -1,0 +1,27 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0326",
+  "module": "src/implicit_geometry_kernel/sdf/nodes/tagged.py",
+  "domain": "documentation",
+  "subclass": "test_mirror_missing",
+  "detected_by": "detector:naming@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "test_mirror(module)",
+      "result": {
+        "expected": "tests/implicit_geometry_kernel/sdf/nodes/test_tagged.py"
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/sdf/nodes/tagged.py, max_tokens=8000)",
+    "bundle_hash": "sha256:a585f891dc8f678b6e55d1412d80393fcf7795417ca871f7e2e9c20e9b9c3b22",
+    "tokens": 7552,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "test_fix",
+  "status": "open",
+  "severity": "low"
+}

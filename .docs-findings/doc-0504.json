@@ -1,0 +1,51 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0504",
+  "module": "src/implicit_geometry_kernel/section/layout",
+  "domain": "documentation",
+  "subclass": "decorative_hierarchy",
+  "detected_by": "detector:layout@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "dependency components of a descriptively named directory",
+      "result": {
+        "name": "layout",
+        "dependency_components": [
+          [
+            "src/implicit_geometry_kernel/section/layout/anchoring.py"
+          ],
+          [
+            "src/implicit_geometry_kernel/section/layout/cap_placement.py",
+            "src/implicit_geometry_kernel/section/layout/section_layout.py"
+          ],
+          [
+            "src/implicit_geometry_kernel/section/layout/section_axes.py"
+          ],
+          [
+            "src/implicit_geometry_kernel/section/layout/spar_cap_runout.py"
+          ],
+          [
+            "src/implicit_geometry_kernel/section/layout/structural.py"
+          ],
+          [
+            "src/implicit_geometry_kernel/section/layout/thickness_limits.py"
+          ],
+          [
+            "src/implicit_geometry_kernel/section/layout/types.py"
+          ]
+        ],
+        "cohesion": 0
+      },
+      "extractor": "python-deps@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/section/layout, max_tokens=8000)",
+    "bundle_hash": "sha256:ef943cdaae733f28d6a85b478373134938f35de4f5f7ffa5e8018b1c22afbf8d",
+    "tokens": 6858
+  },
+  "proposed_resolution": "code_fix",
+  "status": "open",
+  "severity": "high"
+}

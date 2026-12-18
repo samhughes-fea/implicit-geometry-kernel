@@ -1,0 +1,134 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0493",
+  "module": "src/implicit_geometry_kernel/sdf",
+  "domain": "documentation",
+  "subclass": "directory_cohesion",
+  "detected_by": "detector:layout@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "cohesion(src/implicit_geometry_kernel/sdf)",
+      "result": {
+        "cohesion": 0,
+        "threshold": 0.2,
+        "pairs": [
+          {
+            "a": "src/implicit_geometry_kernel/sdf/distance.py",
+            "b": "src/implicit_geometry_kernel/sdf/gradient.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/sdf/distance.py",
+            "b": "src/implicit_geometry_kernel/sdf/kernels",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/sdf/distance.py",
+            "b": "src/implicit_geometry_kernel/sdf/nodes",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/sdf/distance.py",
+            "b": "src/implicit_geometry_kernel/sdf/sensitivity.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/sdf/distance.py",
+            "b": "src/implicit_geometry_kernel/sdf/shapes",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/sdf/distance.py",
+            "b": "src/implicit_geometry_kernel/sdf/solve.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/sdf/gradient.py",
+            "b": "src/implicit_geometry_kernel/sdf/kernels",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/sdf/gradient.py",
+            "b": "src/implicit_geometry_kernel/sdf/nodes",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/sdf/gradient.py",
+            "b": "src/implicit_geometry_kernel/sdf/sensitivity.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/sdf/gradient.py",
+            "b": "src/implicit_geometry_kernel/sdf/shapes",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/sdf/gradient.py",
+            "b": "src/implicit_geometry_kernel/sdf/solve.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/sdf/kernels",
+            "b": "src/implicit_geometry_kernel/sdf/nodes",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/sdf/kernels",
+            "b": "src/implicit_geometry_kernel/sdf/sensitivity.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/sdf/kernels",
+            "b": "src/implicit_geometry_kernel/sdf/shapes",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/sdf/kernels",
+            "b": "src/implicit_geometry_kernel/sdf/solve.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/sdf/nodes",
+            "b": "src/implicit_geometry_kernel/sdf/sensitivity.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/sdf/nodes",
+            "b": "src/implicit_geometry_kernel/sdf/shapes",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/sdf/nodes",
+            "b": "src/implicit_geometry_kernel/sdf/solve.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/sdf/sensitivity.py",
+            "b": "src/implicit_geometry_kernel/sdf/shapes",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/sdf/sensitivity.py",
+            "b": "src/implicit_geometry_kernel/sdf/solve.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/sdf/shapes",
+            "b": "src/implicit_geometry_kernel/sdf/solve.py",
+            "jaccard": 0
+          }
+        ]
+      },
+      "extractor": "python-deps@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/sdf, max_tokens=8000)",
+    "bundle_hash": "sha256:d58dd85aa92d5047176300555f930c34800e0e3b893c32487b7ba40c3022c48e",
+    "tokens": 10604
+  },
+  "proposed_resolution": "design_note",
+  "status": "open",
+  "severity": "low"
+}

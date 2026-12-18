@@ -1,0 +1,209 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0499",
+  "module": "src/implicit_geometry_kernel/section",
+  "domain": "documentation",
+  "subclass": "directory_cohesion",
+  "detected_by": "detector:layout@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "cohesion(src/implicit_geometry_kernel/section)",
+      "result": {
+        "cohesion": 0,
+        "threshold": 0.2,
+        "pairs": [
+          {
+            "a": "src/implicit_geometry_kernel/section/assembly",
+            "b": "src/implicit_geometry_kernel/section/boundary",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/assembly",
+            "b": "src/implicit_geometry_kernel/section/cells",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/assembly",
+            "b": "src/implicit_geometry_kernel/section/junctions",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/assembly",
+            "b": "src/implicit_geometry_kernel/section/layout",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/assembly",
+            "b": "src/implicit_geometry_kernel/section/midlines",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/assembly",
+            "b": "src/implicit_geometry_kernel/section/properties",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/assembly",
+            "b": "src/implicit_geometry_kernel/section/spec",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/assembly",
+            "b": "src/implicit_geometry_kernel/section/walls",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/boundary",
+            "b": "src/implicit_geometry_kernel/section/cells",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/boundary",
+            "b": "src/implicit_geometry_kernel/section/junctions",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/boundary",
+            "b": "src/implicit_geometry_kernel/section/layout",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/boundary",
+            "b": "src/implicit_geometry_kernel/section/midlines",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/boundary",
+            "b": "src/implicit_geometry_kernel/section/properties",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/boundary",
+            "b": "src/implicit_geometry_kernel/section/spec",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/boundary",
+            "b": "src/implicit_geometry_kernel/section/walls",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/cells",
+            "b": "src/implicit_geometry_kernel/section/junctions",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/cells",
+            "b": "src/implicit_geometry_kernel/section/layout",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/cells",
+            "b": "src/implicit_geometry_kernel/section/midlines",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/cells",
+            "b": "src/implicit_geometry_kernel/section/properties",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/cells",
+            "b": "src/implicit_geometry_kernel/section/spec",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/cells",
+            "b": "src/implicit_geometry_kernel/section/walls",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/junctions",
+            "b": "src/implicit_geometry_kernel/section/layout",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/junctions",
+            "b": "src/implicit_geometry_kernel/section/midlines",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/junctions",
+            "b": "src/implicit_geometry_kernel/section/properties",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/junctions",
+            "b": "src/implicit_geometry_kernel/section/spec",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/junctions",
+            "b": "src/implicit_geometry_kernel/section/walls",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/layout",
+            "b": "src/implicit_geometry_kernel/section/midlines",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/layout",
+            "b": "src/implicit_geometry_kernel/section/properties",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/layout",
+            "b": "src/implicit_geometry_kernel/section/spec",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/layout",
+            "b": "src/implicit_geometry_kernel/section/walls",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/midlines",
+            "b": "src/implicit_geometry_kernel/section/properties",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/midlines",
+            "b": "src/implicit_geometry_kernel/section/spec",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/midlines",
+            "b": "src/implicit_geometry_kernel/section/walls",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/properties",
+            "b": "src/implicit_geometry_kernel/section/spec",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/properties",
+            "b": "src/implicit_geometry_kernel/section/walls",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/spec",
+            "b": "src/implicit_geometry_kernel/section/walls",
+            "jaccard": 0
+          }
+        ]
+      },
+      "extractor": "python-deps@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/section, max_tokens=8000)",
+    "bundle_hash": "sha256:24bcaffbcded87fcaeb0eb87fcb73c025f7078f54c277e96c507854d01b1004b",
+    "tokens": 22749
+  },
+  "proposed_resolution": "design_note",
+  "status": "open",
+  "severity": "low"
+}

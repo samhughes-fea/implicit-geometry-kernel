@@ -1,0 +1,42 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0036",
+  "module": "src/implicit_geometry_kernel/catalogue/__init__.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:xref@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "xref(docs/internal/section/modules/layout.md)",
+      "result": {
+        "doc": "docs/internal/section/modules/layout.md",
+        "broken": [
+          {
+            "ref": "CapPlacementRule.half_width",
+            "line": 58
+          },
+          {
+            "ref": "blade.concepts.web_anchoring",
+            "line": 76
+          },
+          {
+            "ref": "StationLayoutResolution.web_x_positions_m",
+            "line": 98
+          }
+        ]
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    },
+    "artifact_ref": "docs/internal/section/modules/layout.md#L58"
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/catalogue/__init__.py, max_tokens=8000)",
+    "bundle_hash": "sha256:18200301dcef6bce7251654952aed93ea7ae101ab77eeb81ca37cad6cdab8fb8",
+    "tokens": 1331,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

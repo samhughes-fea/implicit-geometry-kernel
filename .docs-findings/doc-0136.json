@@ -1,0 +1,32 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0136",
+  "module": "src/implicit_geometry_kernel/sdf/kernels/transforms.py",
+  "domain": "documentation",
+  "subclass": "summary_unavailable",
+  "detected_by": "detector:naming@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "summary_source(nodes)",
+      "result": {
+        "nodes": [
+          "implicit_geometry_kernel.sdf.kernels.transforms.SDFFrame.mirror_x",
+          "implicit_geometry_kernel.sdf.kernels.transforms.SDFFrame.mirror_y"
+        ],
+        "summary_source": "inferred",
+        "minimum": "derived"
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/sdf/kernels/transforms.py, max_tokens=8000)",
+    "bundle_hash": "sha256:0b15b07558419d9b13bf869f2e22a3de3172d5003202d4df620e3d251297e18e",
+    "tokens": 2759,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "code_fix",
+  "status": "open",
+  "severity": "low"
+}

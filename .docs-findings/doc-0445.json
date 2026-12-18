@@ -1,0 +1,44 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0445",
+  "module": "src/implicit_geometry_kernel/section/spec/prep.py",
+  "domain": "documentation",
+  "subclass": "boundary_leak",
+  "detected_by": "detector:layout@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "hierarchy_conformance() where leak",
+      "result": [
+        {
+          "from": "implicit_geometry_kernel.section.spec.prep",
+          "to": "implicit_geometry_kernel.section.spec.layout_resolution",
+          "distance": 0,
+          "up": 0,
+          "down": 0,
+          "leak": true,
+          "symbol": "implicit_geometry_kernel.section.spec.layout_resolution._as_section_layout"
+        },
+        {
+          "from": "implicit_geometry_kernel.section.spec.prep",
+          "to": "implicit_geometry_kernel.section.spec.layout_resolution",
+          "distance": 0,
+          "up": 0,
+          "down": 0,
+          "leak": true,
+          "symbol": "implicit_geometry_kernel.section.spec.layout_resolution._layout_web_fracs"
+        }
+      ],
+      "extractor": "python-deps@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/section/spec/prep.py, max_tokens=8000)",
+    "bundle_hash": "sha256:3d24ba9756c1c4532e24102337ccc4ecea507d571b871bf48b6c5a73721e7301",
+    "tokens": 2317,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "code_fix",
+  "status": "open",
+  "severity": "medium"
+}

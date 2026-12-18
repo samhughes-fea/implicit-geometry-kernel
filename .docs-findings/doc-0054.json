@@ -1,0 +1,150 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0054",
+  "module": "src/implicit_geometry_kernel/__init__.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:xref@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "xref(docs/r/R7_section_properties.md)",
+      "result": {
+        "doc": "docs/r/R7_section_properties.md",
+        "broken": [
+          {
+            "ref": "sdf.SmoothCurve",
+            "line": 313
+          },
+          {
+            "ref": "sdf.sensitivity.shape_velocity",
+            "line": 383
+          },
+          {
+            "ref": "integration.green.moment_sensitivity",
+            "line": 385
+          },
+          {
+            "ref": "sdf.distance_record",
+            "line": 543
+          },
+          {
+            "ref": "section.boundary.record_offsets",
+            "line": 567
+          },
+          {
+            "ref": "integration.shoelace.ring_sums_S",
+            "line": 576
+          },
+          {
+            "ref": "integration.quadtree.moments._polygon_moments",
+            "line": 576
+          },
+          {
+            "ref": "integration.shoelace.section_properties_S",
+            "line": 577
+          },
+          {
+            "ref": "integration.shoelace.section_properties_Sprime",
+            "line": 578
+          },
+          {
+            "ref": "integration.quadtree.quadrature._raw_to_section_properties",
+            "line": 578
+          },
+          {
+            "ref": "integration.quadtree.moments._rectangle_moments",
+            "line": 579
+          },
+          {
+            "ref": "integration.quadtree.moments._inside_polygon_from_cell",
+            "line": 580
+          },
+          {
+            "ref": "integration.quadtree.quadrature._accumulate_moments_vectorized",
+            "line": 581
+          },
+          {
+            "ref": "integration.quadtree.moments._accumulate_cell",
+            "line": 581
+          },
+          {
+            "ref": "integration.quadtree.soa._effective_refine_bands",
+            "line": 582
+          },
+          {
+            "ref": "integration.quadtree.soa_build.build_shared_quadtree",
+            "line": 582
+          },
+          {
+            "ref": "section.properties.backend.quadtree_spec_for_airfoil",
+            "line": 582
+          },
+          {
+            "ref": "integration.green.ClosedSpline",
+            "line": 583
+          },
+          {
+            "ref": "integration.green.thin_wall_tensors",
+            "line": 584
+          },
+          {
+            "ref": "sdf.sensitivity.shape_velocity",
+            "line": 585
+          },
+          {
+            "ref": "integration.green.moment_sensitivity",
+            "line": 585
+          },
+          {
+            "ref": "integration.offset_boundary.OffsetFamily",
+            "line": 586
+          },
+          {
+            "ref": "section.properties.green.green_section_properties",
+            "line": 586
+          },
+          {
+            "ref": "section.boundary.record_offsets",
+            "line": 586
+          },
+          {
+            "ref": "section.properties.green.section_property_sensitivity",
+            "line": 587
+          },
+          {
+            "ref": "integration.offset_boundary",
+            "line": 587
+          },
+          {
+            "ref": "section.properties.tolerance.section_property_jacobian",
+            "line": 588
+          },
+          {
+            "ref": "section.properties.compute.compute_section_properties",
+            "line": 589
+          },
+          {
+            "ref": "section.boundary.labels.classify_property_labels",
+            "line": 589
+          },
+          {
+            "ref": "section.properties.area_mesh.section_properties_via_quadtree",
+            "line": 589
+          }
+        ]
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    },
+    "artifact_ref": "docs/r/R7_section_properties.md#L313"
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/__init__.py, max_tokens=8000)",
+    "bundle_hash": "sha256:9de3b5ee604d562c98fc27ee8a3fa32cc682ed89e45d1a6772b8c49b76876827",
+    "tokens": 2784,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

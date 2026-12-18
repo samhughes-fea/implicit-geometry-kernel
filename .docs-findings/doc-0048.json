@@ -1,0 +1,86 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0048",
+  "module": "src/implicit_geometry_kernel/mesh/solid/layered.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:xref@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "xref(docs/r/R14_solid_mesh.md)",
+      "result": {
+        "doc": "docs/r/R14_solid_mesh.md",
+        "broken": [
+          {
+            "ref": "mesh.section_solid_mesh",
+            "line": 5
+          },
+          {
+            "ref": "mesh.layered_solid_mesh",
+            "line": 7
+          },
+          {
+            "ref": "mesh.solid.section._Loop.at",
+            "line": 241
+          },
+          {
+            "ref": "SectionSolidMesh.node_a",
+            "line": 241
+          },
+          {
+            "ref": "mesh.solid.section._Loop.column",
+            "line": 242
+          },
+          {
+            "ref": "mesh.solid.section._medial_depth",
+            "line": 243
+          },
+          {
+            "ref": "SectionSolidMesh.node_scale",
+            "line": 243
+          },
+          {
+            "ref": "mesh.solid.layered._span_split",
+            "line": 245
+          },
+          {
+            "ref": "mesh.solid.section._row_lines",
+            "line": 245
+          },
+          {
+            "ref": "mesh.solid.layered._span_split",
+            "line": 246
+          },
+          {
+            "ref": "mesh.solid.section._Mesher._webs",
+            "line": 246
+          },
+          {
+            "ref": "mesh.solid.layered._build",
+            "line": 246
+          },
+          {
+            "ref": "Tolerances.fidelity",
+            "line": 257
+          },
+          {
+            "ref": "LayeredSolidMesh.collapsed",
+            "line": 273
+          }
+        ]
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    },
+    "artifact_ref": "docs/r/R14_solid_mesh.md#L5"
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/mesh/solid/layered.py, max_tokens=8000)",
+    "bundle_hash": "sha256:7e3487c799ea866bcf2707d572a13bc61114378ad5c2c604d78a9976c891458b",
+    "tokens": 5071,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

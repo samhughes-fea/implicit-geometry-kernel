@@ -1,0 +1,502 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0067",
+  "module": "src/implicit_geometry_kernel/blade/__init__.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:xref@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "xref(docs/u/U5_stability/migrating.md)",
+      "result": {
+        "doc": "docs/u/U5_stability/migrating.md",
+        "broken": [
+          {
+            "ref": "implicit_geometry_kernel.section_geometry.layout.system_layout.SYSTEM_TYPE_KEYS",
+            "line": 41
+          },
+          {
+            "ref": "implicit_geometry_kernel.SYSTEM_TYPE_KEYS",
+            "line": 41
+          },
+          {
+            "ref": "implicit_geometry_kernel.blade_geometry",
+            "line": 42
+          },
+          {
+            "ref": "cut.mid_surface()",
+            "line": 50
+          },
+          {
+            "ref": "WallRegionGraph.cap_mode",
+            "line": 53
+          },
+          {
+            "ref": "mesh.gmsh.mesh_shell",
+            "line": 73
+          },
+          {
+            "ref": "mesh.write_vtk",
+            "line": 73
+          },
+          {
+            "ref": "mesh.gmsh.triangulate_ring",
+            "line": 74
+          },
+          {
+            "ref": "mesh.polygon_mesh_ring",
+            "line": 74
+          },
+          {
+            "ref": "mesh.gmsh.mesh_shell",
+            "line": 94
+          },
+          {
+            "ref": "mesh.gmsh.write_shell_msh",
+            "line": 94
+          },
+          {
+            "ref": "mesh.gmsh.mesh_partitions",
+            "line": 94
+          },
+          {
+            "ref": "spec.pivot_fraction",
+            "line": 122
+          },
+          {
+            "ref": "spec.pitch_axis",
+            "line": 122
+          },
+          {
+            "ref": "frames.PIVOT_FRACTION_DEFAULT",
+            "line": 125
+          },
+          {
+            "ref": "frames.PITCH_AXIS_DEFAULT",
+            "line": 125
+          },
+          {
+            "ref": "ShellRun.node_thickness_m",
+            "line": 158
+          },
+          {
+            "ref": "blade.joint_angles",
+            "line": 181
+          },
+          {
+            "ref": "implicit_geometry_kernel.FeatureTable",
+            "line": 211
+          },
+          {
+            "ref": "sdf.FeatureTable",
+            "line": 211
+          },
+          {
+            "ref": "implicit_geometry_kernel.FieldSample",
+            "line": 212
+          },
+          {
+            "ref": "sdf.FieldSample",
+            "line": 212
+          },
+          {
+            "ref": "implicit_geometry_kernel.GeometrySolver",
+            "line": 213
+          },
+          {
+            "ref": "sdf.GeometrySolver",
+            "line": 213
+          },
+          {
+            "ref": "implicit_geometry_kernel.LoftedPolygonSDF",
+            "line": 214
+          },
+          {
+            "ref": "sdf.LoftedPolygonSDF",
+            "line": 214
+          },
+          {
+            "ref": "implicit_geometry_kernel.NO_FEATURE",
+            "line": 215
+          },
+          {
+            "ref": "sdf.NO_FEATURE",
+            "line": 215
+          },
+          {
+            "ref": "implicit_geometry_kernel.PriorityUnionNode",
+            "line": 216
+          },
+          {
+            "ref": "sdf.PriorityUnionNode",
+            "line": 216
+          },
+          {
+            "ref": "implicit_geometry_kernel.TagNode",
+            "line": 217
+          },
+          {
+            "ref": "sdf.TagNode",
+            "line": 217
+          },
+          {
+            "ref": "implicit_geometry_kernel.wall_meta_from_cut",
+            "line": 218
+          },
+          {
+            "ref": "blade.wall_meta_from_cut",
+            "line": 218
+          },
+          {
+            "ref": "blade.cap_chord_windows_from_windio_structure",
+            "line": 219
+          },
+          {
+            "ref": "blade.cap_window_table_from_windio_structure",
+            "line": 220
+          },
+          {
+            "ref": "blade.nd_arc_to_chord_frac",
+            "line": 221
+          },
+          {
+            "ref": "blade.place_station_keys",
+            "line": 222
+          },
+          {
+            "ref": "blade.refine_section_samples",
+            "line": 223
+          },
+          {
+            "ref": "blade.rib_cell_polygons_from_samples",
+            "line": 224
+          },
+          {
+            "ref": "blade.sample_region_polylines",
+            "line": 225
+          },
+          {
+            "ref": "blade.shared_loft_names",
+            "line": 226
+          },
+          {
+            "ref": "blade.web_position_table_from_windio_structure",
+            "line": 227
+          },
+          {
+            "ref": "blade.web_positions_fn_from_windio_structure",
+            "line": 228
+          },
+          {
+            "ref": "blade.web_positions_from_windio_structure",
+            "line": 229
+          },
+          {
+            "ref": "blade.web_span_windows_from_windio_structure",
+            "line": 230
+          },
+          {
+            "ref": "integration.build_root_quadtree",
+            "line": 231
+          },
+          {
+            "ref": "integration.build_square_root_forest",
+            "line": 232
+          },
+          {
+            "ref": "integration.contour_from_quadtree_marching_squares",
+            "line": 233
+          },
+          {
+            "ref": "integration.summarize_quadtree",
+            "line": 234
+          },
+          {
+            "ref": "mesh.mesh_failures",
+            "line": 235
+          },
+          {
+            "ref": "mesh.off_root_open_edges",
+            "line": 236
+          },
+          {
+            "ref": "mesh.trailing_face_failures",
+            "line": 237
+          },
+          {
+            "ref": "mesh.transition_band_failures",
+            "line": 238
+          },
+          {
+            "ref": "plotting.LOOP_STYLES",
+            "line": 239
+          },
+          {
+            "ref": "plotting.draw_cell_wall_loops_dashed",
+            "line": 240
+          },
+          {
+            "ref": "plotting.draw_cell_wall_loops_filled",
+            "line": 241
+          },
+          {
+            "ref": "plotting.draw_component_midlines",
+            "line": 242
+          },
+          {
+            "ref": "sdf.compile_expr",
+            "line": 243
+          },
+          {
+            "ref": "sdf.flapwise_aligned_web_angle",
+            "line": 244
+          },
+          {
+            "ref": "sdf.intersect_expr",
+            "line": 245
+          },
+          {
+            "ref": "extract.classify_trailing_edge",
+            "line": 246
+          },
+          {
+            "ref": "blade.topology.te_blunt_eps",
+            "line": 247
+          },
+          {
+            "ref": "frames.naca_to_zero_twist_pitch_axis_station_frame",
+            "line": 256
+          },
+          {
+            "ref": "frames.zero_twist_pitch_axis_station_frame_to_naca",
+            "line": 256
+          },
+          {
+            "ref": "frames.naca_to_S",
+            "line": 256
+          },
+          {
+            "ref": "frames.S_to_naca",
+            "line": 256
+          },
+          {
+            "ref": "frames.rotate_zero_twist_pitch_axis_station_frame_to_twisted_pitch_axis_blade_frame",
+            "line": 257
+          },
+          {
+            "ref": "frames.rotate_twisted_pitch_axis_blade_frame_to_zero_twist_pitch_axis_station_frame",
+            "line": 257
+          },
+          {
+            "ref": "frames.rotate_S_to_B",
+            "line": 257
+          },
+          {
+            "ref": "frames.rotate_B_to_S",
+            "line": 257
+          },
+          {
+            "ref": "frames.naca_to_twisted_pitch_axis_blade_frame",
+            "line": 258
+          },
+          {
+            "ref": "frames.twisted_pitch_axis_blade_frame_to_naca",
+            "line": 258
+          },
+          {
+            "ref": "frames.chord_to_blade",
+            "line": 258
+          },
+          {
+            "ref": "frames.blade_to_chord",
+            "line": 258
+          },
+          {
+            "ref": "frames.ZERO_TWIST_PITCH_AXIS_STATION_FRAME",
+            "line": 259
+          },
+          {
+            "ref": "frames.rR_from_zL_scalars",
+            "line": 260
+          },
+          {
+            "ref": "frames.r_over_R_from_z_over_L",
+            "line": 260
+          },
+          {
+            "ref": "integration.QuadTreeSpec",
+            "line": 261
+          },
+          {
+            "ref": "integration.QuadtreeSpec",
+            "line": 261
+          },
+          {
+            "ref": "mesh.probe",
+            "line": 262
+          },
+          {
+            "ref": "mesh.probe_mesh",
+            "line": 262
+          },
+          {
+            "ref": "blade.probe",
+            "line": 262
+          },
+          {
+            "ref": "blade.KINDS",
+            "line": 263
+          },
+          {
+            "ref": "blade.CURVATURE_KINDS",
+            "line": 263
+          },
+          {
+            "ref": "blade.FOOT_KINDS",
+            "line": 264
+          },
+          {
+            "ref": "blade.FOOT_BAND_KINDS",
+            "line": 264
+          },
+          {
+            "ref": "ShellMesh.surface",
+            "line": 295
+          },
+          {
+            "ref": "ShellMesh.name",
+            "line": 295
+          },
+          {
+            "ref": "mesh.fill.triangulate_ring",
+            "line": 295
+          },
+          {
+            "ref": "ShellMesh.skeleton",
+            "line": 297
+          },
+          {
+            "ref": "cut.shell_graph()",
+            "line": 297
+          },
+          {
+            "ref": "WallRegionGraph.signature_at",
+            "line": 299
+          },
+          {
+            "ref": "plotting.frames.plot_section_polyline",
+            "line": 300
+          },
+          {
+            "ref": "section.midlines.ring_geometry.normal_2d_ccw",
+            "line": 300
+          },
+          {
+            "ref": "mesh.gmsh.mesh_shell",
+            "line": 313
+          },
+          {
+            "ref": "mesh.gmsh.mesh_partitions",
+            "line": 313
+          },
+          {
+            "ref": "mesh.shell_mesh",
+            "line": 324
+          },
+          {
+            "ref": "mesh.vtk",
+            "line": 324
+          },
+          {
+            "ref": "mesh.polygon",
+            "line": 324
+          },
+          {
+            "ref": "mesh.polygon_voronoi",
+            "line": 324
+          },
+          {
+            "ref": "mesh.delaunay",
+            "line": 324
+          },
+          {
+            "ref": "mesh.shell",
+            "line": 324
+          },
+          {
+            "ref": "mesh.export",
+            "line": 324
+          },
+          {
+            "ref": "mesh.fill",
+            "line": 324
+          },
+          {
+            "ref": "mesh.shell_mesh",
+            "line": 336
+          },
+          {
+            "ref": "implicit_geometry_kernel.mesh.shell_mesh",
+            "line": 341
+          },
+          {
+            "ref": "mesh.shell",
+            "line": 341
+          },
+          {
+            "ref": "implicit_geometry_kernel.mesh.vtk",
+            "line": 342
+          },
+          {
+            "ref": "mesh.export",
+            "line": 342
+          },
+          {
+            "ref": "implicit_geometry_kernel.mesh.polygon",
+            "line": 343
+          },
+          {
+            "ref": "mesh.fill",
+            "line": 343
+          },
+          {
+            "ref": "mesh.mesh_rib_cells",
+            "line": 344
+          },
+          {
+            "ref": "mesh.mesh_shell",
+            "line": 344
+          },
+          {
+            "ref": "mesh.write_shell_msh",
+            "line": 344
+          },
+          {
+            "ref": "mesh.gmsh",
+            "line": 344
+          },
+          {
+            "ref": "blade.topology",
+            "line": 353
+          },
+          {
+            "ref": "blade.topology",
+            "line": 359
+          }
+        ]
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    },
+    "artifact_ref": "docs/u/U5_stability/migrating.md#L41"
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/blade/__init__.py, max_tokens=8000)",
+    "bundle_hash": "sha256:a061edafc1794f615a1633aeb70ac99e78dc707a092312c9b97404e1835b5616",
+    "tokens": 7681,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

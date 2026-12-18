@@ -1,0 +1,38 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0007",
+  "module": "src/implicit_geometry_kernel/__init__.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:xref@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "xref(docs/d/D11_module_map/top_level.md)",
+      "result": {
+        "doc": "docs/d/D11_module_map/top_level.md",
+        "broken": [
+          {
+            "ref": "blade.stage",
+            "line": 67
+          },
+          {
+            "ref": "blade.stage",
+            "line": 70
+          }
+        ]
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    },
+    "artifact_ref": "docs/d/D11_module_map/top_level.md#L67"
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/__init__.py, max_tokens=8000)",
+    "bundle_hash": "sha256:9de3b5ee604d562c98fc27ee8a3fa32cc682ed89e45d1a6772b8c49b76876827",
+    "tokens": 2784,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

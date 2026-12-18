@@ -1,0 +1,50 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0065",
+  "module": "src/implicit_geometry_kernel/blade/airfoil.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:xref@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "xref(docs/u/U4_defaults_errors.md)",
+      "result": {
+        "doc": "docs/u/U4_defaults_errors.md",
+        "broken": [
+          {
+            "ref": "contract.errors",
+            "line": 89
+          },
+          {
+            "ref": "structure.laws",
+            "line": 90
+          },
+          {
+            "ref": "structure.assembler",
+            "line": 91
+          },
+          {
+            "ref": "mesh.shell.partition_mesh",
+            "line": 92
+          },
+          {
+            "ref": "mesh.shell.invariants",
+            "line": 93
+          }
+        ]
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    },
+    "artifact_ref": "docs/u/U4_defaults_errors.md#L89"
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/blade/airfoil.py, max_tokens=8000)",
+    "bundle_hash": "sha256:d08d529d2205e548b3262878c6d39e040e45e00089536ea254e6b851652b4643",
+    "tokens": 5302,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

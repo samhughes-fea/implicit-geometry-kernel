@@ -1,0 +1,442 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0034",
+  "module": "src/implicit_geometry_kernel/archive/__init__.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:xref@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "xref(docs/internal/REFACTOR_PLAN.md)",
+      "result": {
+        "doc": "docs/internal/REFACTOR_PLAN.md",
+        "broken": [
+          {
+            "ref": "mesh.gmsh.mesh_shell",
+            "line": 45
+          },
+          {
+            "ref": "mesh.write_mid_surfaces",
+            "line": 46
+          },
+          {
+            "ref": "BladeGeometry.write_mid_surfaces",
+            "line": 46
+          },
+          {
+            "ref": "ShellMesh.skeleton",
+            "line": 59
+          },
+          {
+            "ref": "skeleton.csv",
+            "line": 59
+          },
+          {
+            "ref": "blade.joint_angles",
+            "line": 59
+          },
+          {
+            "ref": "mesh.shell.fields.node_frame",
+            "line": 59
+          },
+          {
+            "ref": "blade.foot_sub_partitions",
+            "line": 60
+          },
+          {
+            "ref": "sdf.SmoothCurve",
+            "line": 61
+          },
+          {
+            "ref": "mesh.gmsh",
+            "line": 66
+          },
+          {
+            "ref": "mesh.gmsh.mesh_partitions",
+            "line": 66
+          },
+          {
+            "ref": "mesh.gmsh.section_solid_mesh",
+            "line": 67
+          },
+          {
+            "ref": "ShellMesh.owner_z",
+            "line": 79
+          },
+          {
+            "ref": "section.properties.tolerance",
+            "line": 84
+          },
+          {
+            "ref": "mesh.shell.tolerance.node_position_covariance",
+            "line": 84
+          },
+          {
+            "ref": "blade.parameters",
+            "line": 84
+          },
+          {
+            "ref": "ShellMesh.layer_angles",
+            "line": 85
+          },
+          {
+            "ref": "mesh.shell.frames",
+            "line": 99
+          },
+          {
+            "ref": "blade.reference_axis_frames",
+            "line": 99
+          },
+          {
+            "ref": "integration.green",
+            "line": 100
+          },
+          {
+            "ref": "sdf.sensitivity.shape_velocity",
+            "line": 101
+          },
+          {
+            "ref": "integration.green.moment_sensitivity",
+            "line": 101
+          },
+          {
+            "ref": "mesh.shell.morph.morph_mesh",
+            "line": 101
+          },
+          {
+            "ref": "blade.parameters",
+            "line": 101
+          },
+          {
+            "ref": "section.properties.green.section_property_sensitivity",
+            "line": 101
+          },
+          {
+            "ref": "mesh.shell.sizing.curvature_metric",
+            "line": 102
+          },
+          {
+            "ref": "blade.reference_axis",
+            "line": 121
+          },
+          {
+            "ref": "BladeGeometry.section_normal_at",
+            "line": 122
+          },
+          {
+            "ref": "blade.section_normal_at",
+            "line": 122
+          },
+          {
+            "ref": "blade.trailing_edge_measures",
+            "line": 135
+          },
+          {
+            "ref": "ShellRun.node_thickness_m",
+            "line": 136
+          },
+          {
+            "ref": "ShellRun.available_depth_m",
+            "line": 136
+          },
+          {
+            "ref": "extract.classify_trailing_edge",
+            "line": 140
+          },
+          {
+            "ref": "blade.topology",
+            "line": 140
+          },
+          {
+            "ref": "blade.feasibility_margins",
+            "line": 153
+          },
+          {
+            "ref": "mesh.layer_intervals",
+            "line": 167
+          },
+          {
+            "ref": "blade.point_layers",
+            "line": 167
+          },
+          {
+            "ref": "ShellMesh.node_host",
+            "line": 169
+          },
+          {
+            "ref": "mesh.node_parameters",
+            "line": 169
+          },
+          {
+            "ref": "blade.topology_signature",
+            "line": 170
+          },
+          {
+            "ref": "blade.topology_events",
+            "line": 170
+          },
+          {
+            "ref": "blade.solid_regions",
+            "line": 171
+          },
+          {
+            "ref": "blade.BladeField",
+            "line": 206
+          },
+          {
+            "ref": "Tolerances.gap",
+            "line": 207
+          },
+          {
+            "ref": "FieldReport.events",
+            "line": 207
+          },
+          {
+            "ref": "mesh.node_records",
+            "line": 208
+          },
+          {
+            "ref": "SectionJet.runs",
+            "line": 209
+          },
+          {
+            "ref": "frames.so3_exp",
+            "line": 210
+          },
+          {
+            "ref": "RunRates.thickness",
+            "line": 210
+          },
+          {
+            "ref": "RunRates.second",
+            "line": 211
+          },
+          {
+            "ref": "mesh.probe",
+            "line": 213
+          },
+          {
+            "ref": "jet.rates()",
+            "line": 213
+          },
+          {
+            "ref": "frames.TypedVectors",
+            "line": 215
+          },
+          {
+            "ref": "blade.parameters",
+            "line": 217
+          },
+          {
+            "ref": "mesh.probe",
+            "line": 242
+          },
+          {
+            "ref": "_env.env_setting",
+            "line": 243
+          },
+          {
+            "ref": "geos.lib.geos_version()",
+            "line": 255
+          },
+          {
+            "ref": "SolidRegion.partials",
+            "line": 275
+          },
+          {
+            "ref": "Tolerances.gap",
+            "line": 277
+          },
+          {
+            "ref": "SectionSolidMesh.e1",
+            "line": 279
+          },
+          {
+            "ref": "geos.predicates.orientation",
+            "line": 282
+          },
+          {
+            "ref": "mesh.gmsh.section_solid_mesh",
+            "line": 285
+          },
+          {
+            "ref": "geos.orientation",
+            "line": 302
+          },
+          {
+            "ref": "geos.segments_cross",
+            "line": 302
+          },
+          {
+            "ref": "geos.geom",
+            "line": 302
+          },
+          {
+            "ref": "geos.predicates.orient2d",
+            "line": 303
+          },
+          {
+            "ref": "geos.lib.set_precision_grid",
+            "line": 304
+          },
+          {
+            "ref": "sdf.declare_distance",
+            "line": 305
+          },
+          {
+            "ref": "sdf.declare_gradient",
+            "line": 306
+          },
+          {
+            "ref": "SolveResult.gradient_method",
+            "line": 306
+          },
+          {
+            "ref": "blade.medial_radii",
+            "line": 310
+          },
+          {
+            "ref": "mesh.shell_medial_radii",
+            "line": 310
+          },
+          {
+            "ref": "FibrePath.normal_curvature",
+            "line": 311
+          },
+          {
+            "ref": "frames.parse_unit",
+            "line": 312
+          },
+          {
+            "ref": "frames.field_unit",
+            "line": 312
+          },
+          {
+            "ref": "mesh.karhunen_loeve",
+            "line": 314
+          },
+          {
+            "ref": "mesh.shell_karhunen_loeve",
+            "line": 314
+          },
+          {
+            "ref": "Stringer.position_m",
+            "line": 335
+          },
+          {
+            "ref": "Stringer.position_law",
+            "line": 342
+          },
+          {
+            "ref": "Stringer.depth_law",
+            "line": 342
+          },
+          {
+            "ref": "ShellMesh.side",
+            "line": 354
+          },
+          {
+            "ref": "mesh.shell.frames.element_axes",
+            "line": 356
+          },
+          {
+            "ref": "structure.LayerExtent",
+            "line": 357
+          },
+          {
+            "ref": "mesh.apply_layer_extents",
+            "line": 357
+          },
+          {
+            "ref": "blade.windio_layer_extents",
+            "line": 357
+          },
+          {
+            "ref": "blade.cut_layer_assignment",
+            "line": 357
+          },
+          {
+            "ref": "structure.Inset",
+            "line": 359
+          },
+          {
+            "ref": "blade.host_width",
+            "line": 359
+          },
+          {
+            "ref": "blade.resolve_insets",
+            "line": 359
+          },
+          {
+            "ref": "LayerAssignment.layer_shares",
+            "line": 359
+          },
+          {
+            "ref": "windio_arc.cap_layer_sides_from_windio_structure",
+            "line": 361
+          },
+          {
+            "ref": "mesh.section_solid_mesh",
+            "line": 362
+          },
+          {
+            "ref": "mesh.layered_solid_mesh",
+            "line": 362
+          },
+          {
+            "ref": "mesh.gmsh",
+            "line": 447
+          },
+          {
+            "ref": "blade.cad",
+            "line": 496
+          },
+          {
+            "ref": "figure_io.write_png",
+            "line": 521
+          },
+          {
+            "ref": "BladeGeometry.section_at",
+            "line": 612
+          },
+          {
+            "ref": "sdf.shapes.naca",
+            "line": 664
+          },
+          {
+            "ref": "BladeGeometry.transverse",
+            "line": 694
+          },
+          {
+            "ref": "ShellGraph.faces",
+            "line": 694
+          },
+          {
+            "ref": "mesh.gmsh",
+            "line": 732
+          },
+          {
+            "ref": "shell_graph.solids",
+            "line": 737
+          },
+          {
+            "ref": "DroppedWeb.index",
+            "line": 740
+          }
+        ]
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    },
+    "artifact_ref": "docs/internal/REFACTOR_PLAN.md#L45"
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/archive/__init__.py, max_tokens=8000)",
+    "bundle_hash": "sha256:bfa2078e6029ab313b0bf0db68d7d0dc13a912807bff44f4435106fbb0a24708",
+    "tokens": 1738,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

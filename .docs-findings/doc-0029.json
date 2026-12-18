@@ -1,0 +1,38 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0029",
+  "module": "src/implicit_geometry_kernel/blade/cut_layers.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:xref@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "xref(docs/decisions/0051-fibre-rules-are-geometry.md)",
+      "result": {
+        "doc": "docs/decisions/0051-fibre-rules-are-geometry.md",
+        "broken": [
+          {
+            "ref": "ShellMesh.layer_angles",
+            "line": 12
+          },
+          {
+            "ref": "blade.geodesic_path",
+            "line": 18
+          }
+        ]
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    },
+    "artifact_ref": "docs/decisions/0051-fibre-rules-are-geometry.md#L12"
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/blade/cut_layers.py, max_tokens=8000)",
+    "bundle_hash": "sha256:523e3efee50b0384204fdfcf5f897d78909b798b40e31917a8554e6d99a9dc14",
+    "tokens": 2089,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

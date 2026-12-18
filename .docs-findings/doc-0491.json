@@ -1,0 +1,79 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0491",
+  "module": "src/implicit_geometry_kernel/mesh/tables",
+  "domain": "documentation",
+  "subclass": "directory_cohesion",
+  "detected_by": "detector:layout@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "cohesion(src/implicit_geometry_kernel/mesh/tables)",
+      "result": {
+        "cohesion": 0,
+        "threshold": 0.2,
+        "pairs": [
+          {
+            "a": "src/implicit_geometry_kernel/mesh/tables/checks.py",
+            "b": "src/implicit_geometry_kernel/mesh/tables/dump.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/tables/checks.py",
+            "b": "src/implicit_geometry_kernel/mesh/tables/geometry.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/tables/checks.py",
+            "b": "src/implicit_geometry_kernel/mesh/tables/records.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/tables/checks.py",
+            "b": "src/implicit_geometry_kernel/mesh/tables/tables.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/tables/dump.py",
+            "b": "src/implicit_geometry_kernel/mesh/tables/geometry.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/tables/dump.py",
+            "b": "src/implicit_geometry_kernel/mesh/tables/records.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/tables/dump.py",
+            "b": "src/implicit_geometry_kernel/mesh/tables/tables.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/tables/geometry.py",
+            "b": "src/implicit_geometry_kernel/mesh/tables/records.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/tables/geometry.py",
+            "b": "src/implicit_geometry_kernel/mesh/tables/tables.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/tables/records.py",
+            "b": "src/implicit_geometry_kernel/mesh/tables/tables.py",
+            "jaccard": 0
+          }
+        ]
+      },
+      "extractor": "python-deps@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/mesh/tables, max_tokens=8000)",
+    "bundle_hash": "sha256:986390748b4fa95c1586ef0e5df70bab9c44e134961577cf95b6bb24de1f285b",
+    "tokens": 5998
+  },
+  "proposed_resolution": "design_note",
+  "status": "open",
+  "severity": "low"
+}

@@ -1,0 +1,42 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0023",
+  "module": "src/implicit_geometry_kernel/blade/cut.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:xref@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "xref(docs/decisions/0032-solid-geometry-for-benchmarks.md)",
+      "result": {
+        "doc": "docs/decisions/0032-solid-geometry-for-benchmarks.md",
+        "broken": [
+          {
+            "ref": "mesh.gmsh",
+            "line": 22
+          },
+          {
+            "ref": "mesh.gmsh",
+            "line": 23
+          },
+          {
+            "ref": "mesh.gmsh.section_solid_mesh",
+            "line": 28
+          }
+        ]
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    },
+    "artifact_ref": "docs/decisions/0032-solid-geometry-for-benchmarks.md#L22"
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/blade/cut.py, max_tokens=8000)",
+    "bundle_hash": "sha256:9036e0ea7f264003540d162a3f9fee5da4f0d49884ff2d0a21f52a73a86e6167",
+    "tokens": 4890,
+    "summary_source": "docstring"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

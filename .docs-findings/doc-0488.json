@@ -1,0 +1,794 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0488",
+  "module": "src/implicit_geometry_kernel/mesh/shell",
+  "domain": "documentation",
+  "subclass": "directory_cohesion",
+  "detected_by": "detector:layout@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "cohesion(src/implicit_geometry_kernel/mesh/shell)",
+      "result": {
+        "cohesion": 0.024,
+        "threshold": 0.2,
+        "pairs": [
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/fibre.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/fields.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/fibre.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/frames.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/fibre.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/invariants.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/fibre.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/morph.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/fibre.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/node_records.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/fibre.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/orient.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/fibre.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/partition_mesh.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/fibre.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/quadratic.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/fibre.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/random_field.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/fibre.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/reach.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/fibre.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/shell_mesh.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/fibre.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/sizing.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/fibre.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/smooth_section.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/fibre.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/spanwise.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/fibre.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/stations.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/fibre.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/tolerance.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/fibre.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/types.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/fields.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/frames.py",
+            "jaccard": 0.1111111111111111
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/fields.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/invariants.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/fields.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/morph.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/fields.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/node_records.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/fields.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/orient.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/fields.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/partition_mesh.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/fields.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/quadratic.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/fields.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/random_field.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/fields.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/reach.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/fields.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/shell_mesh.py",
+            "jaccard": 0.09090909090909091
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/fields.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/sizing.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/fields.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/smooth_section.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/fields.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/spanwise.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/fields.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/stations.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/fields.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/tolerance.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/fields.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/types.py",
+            "jaccard": 0.23076923076923078
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/frames.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/invariants.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/frames.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/morph.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/frames.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/node_records.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/frames.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/orient.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/frames.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/partition_mesh.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/frames.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/quadratic.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/frames.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/random_field.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/frames.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/reach.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/frames.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/shell_mesh.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/frames.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/sizing.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/frames.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/smooth_section.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/frames.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/spanwise.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/frames.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/stations.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/frames.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/tolerance.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/frames.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/types.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/invariants.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/morph.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/invariants.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/node_records.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/invariants.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/orient.py",
+            "jaccard": 1
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/invariants.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/partition_mesh.py",
+            "jaccard": 0.2
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/invariants.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/quadratic.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/invariants.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/random_field.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/invariants.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/reach.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/invariants.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/shell_mesh.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/invariants.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/sizing.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/invariants.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/smooth_section.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/invariants.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/spanwise.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/invariants.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/stations.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/invariants.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/tolerance.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/invariants.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/types.py",
+            "jaccard": 0.14285714285714285
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/morph.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/node_records.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/morph.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/orient.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/morph.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/partition_mesh.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/morph.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/quadratic.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/morph.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/random_field.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/morph.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/reach.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/morph.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/shell_mesh.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/morph.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/sizing.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/morph.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/smooth_section.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/morph.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/spanwise.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/morph.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/stations.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/morph.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/tolerance.py",
+            "jaccard": 0.5
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/morph.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/types.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/node_records.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/orient.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/node_records.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/partition_mesh.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/node_records.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/quadratic.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/node_records.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/random_field.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/node_records.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/reach.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/node_records.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/shell_mesh.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/node_records.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/sizing.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/node_records.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/smooth_section.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/node_records.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/spanwise.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/node_records.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/stations.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/node_records.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/tolerance.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/node_records.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/types.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/orient.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/partition_mesh.py",
+            "jaccard": 0.2
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/orient.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/quadratic.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/orient.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/random_field.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/orient.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/reach.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/orient.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/shell_mesh.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/orient.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/sizing.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/orient.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/smooth_section.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/orient.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/spanwise.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/orient.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/stations.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/orient.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/tolerance.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/orient.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/types.py",
+            "jaccard": 0.14285714285714285
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/partition_mesh.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/quadratic.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/partition_mesh.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/random_field.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/partition_mesh.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/reach.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/partition_mesh.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/shell_mesh.py",
+            "jaccard": 0.3333333333333333
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/partition_mesh.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/sizing.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/partition_mesh.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/smooth_section.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/partition_mesh.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/spanwise.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/partition_mesh.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/stations.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/partition_mesh.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/tolerance.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/partition_mesh.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/types.py",
+            "jaccard": 0.3333333333333333
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/quadratic.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/random_field.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/quadratic.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/reach.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/quadratic.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/shell_mesh.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/quadratic.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/sizing.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/quadratic.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/smooth_section.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/quadratic.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/spanwise.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/quadratic.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/stations.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/quadratic.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/tolerance.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/quadratic.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/types.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/random_field.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/reach.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/random_field.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/shell_mesh.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/random_field.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/sizing.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/random_field.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/smooth_section.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/random_field.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/spanwise.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/random_field.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/stations.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/random_field.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/tolerance.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/random_field.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/types.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/reach.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/shell_mesh.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/reach.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/sizing.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/reach.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/smooth_section.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/reach.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/spanwise.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/reach.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/stations.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/reach.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/tolerance.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/reach.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/types.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/shell_mesh.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/sizing.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/shell_mesh.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/smooth_section.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/shell_mesh.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/spanwise.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/shell_mesh.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/stations.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/shell_mesh.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/tolerance.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/shell_mesh.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/types.py",
+            "jaccard": 0.42857142857142855
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/sizing.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/smooth_section.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/sizing.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/spanwise.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/sizing.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/stations.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/sizing.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/tolerance.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/sizing.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/types.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/smooth_section.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/spanwise.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/smooth_section.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/stations.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/smooth_section.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/tolerance.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/smooth_section.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/types.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/spanwise.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/stations.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/spanwise.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/tolerance.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/spanwise.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/types.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/stations.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/tolerance.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/stations.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/types.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/mesh/shell/tolerance.py",
+            "b": "src/implicit_geometry_kernel/mesh/shell/types.py",
+            "jaccard": 0
+          }
+        ]
+      },
+      "extractor": "python-deps@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/mesh/shell, max_tokens=8000)",
+    "bundle_hash": "sha256:5020a158023476b01d231b79abda5e7538d11cd5441ac053c765173294386ada",
+    "tokens": 9816
+  },
+  "proposed_resolution": "design_note",
+  "status": "open",
+  "severity": "low"
+}

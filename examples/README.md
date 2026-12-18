@@ -120,6 +120,7 @@ Teaching: [section/teaching/](section/teaching/) (`01_first_station` … `06_con
 | 02 | [Partial-span stringer](structure/02_partial_span_stringer/) | `Stringer`, `ShellGraph.branches` |
 | 03 | [Assemble box beam](structure/03_assemble_box_beam/) | `assemble`, `WallContribution` |
 | 04 | [Partition rib faces](structure/04_partition_rib_faces/) | rib cells of `mesh.shell_mesh`, `partition_edge_curve` |
+| 05 | [Layer extents](structure/05_layer_extents/) | `LayerExtent`, `SubPartition`, `assign_layer_extents`, `apply_layer_extents`, `point_layers` |
 
 ### sdf
 

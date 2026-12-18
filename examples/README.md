@@ -91,6 +91,7 @@ flowchart TB
 | 24 | [Section solid mesh](blade/24_section_solid_mesh/) | `mesh.section_solid_mesh` and its checks |
 | 25 | [Layered solid mesh](blade/25_layered_solid_mesh/) | `mesh.layered_solid_mesh` on the shell mesh, across a web end |
 | 26 | [Trailing-edge mesh sections](blade/26_trailing_edge_mesh_sections/) | `mesh.probe_mesh` on a `trailing_edge="medial"` mesh |
+| 27 | [Solid mesh on the field](blade/27_solid_mesh_on_the_field/) | `LayeredSolidMesh.node_velocities`, `span_rates`, `mesh.write_solid_vtu` |
 
 ### section
 

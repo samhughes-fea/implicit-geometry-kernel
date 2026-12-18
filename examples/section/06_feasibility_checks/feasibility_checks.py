@@ -26,22 +26,22 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 import numpy as np  # noqa: E402
 from _shared.plotting import NAVY, RED, REFERENCE, SERIES, TEAL, note, plt, save  # noqa: E402
 from implicit_geometry_kernel import Airfoil, resolve_system_type  # noqa: E402
-from implicit_geometry_kernel.contract.errors import InfeasibleSectionGeometry  # noqa: E402
-from implicit_geometry_kernel.section.assembly.cap_feasibility import (  # noqa: E402
+from implicit_geometry_kernel.contract import InfeasibleSectionGeometry  # noqa: E402
+from implicit_geometry_kernel.section.assembly.cap_feasibility import (  # internal: R10 check of the floors, clamps and run-out
     MIN_CAP_VOID_ABS_M,
     MIN_CAP_VOID_FRAC,
     cap_feasibility_clamp,
     default_camber_clip_n_samples,
 )
-from implicit_geometry_kernel.section.assembly.web_layout import (  # noqa: E402
+from implicit_geometry_kernel.section.assembly.web_layout import (  # internal: R10 check of the floors, clamps and run-out
     inner_y_at_x,
     inner_y_at_xs,
     resolve_web_anchors,
 )
-from implicit_geometry_kernel.section.layout.section_axes import max_thickness_chord_x  # noqa: E402
-from implicit_geometry_kernel.section.layout.cap_placement import CapPlacementRule  # noqa: E402
-from implicit_geometry_kernel.section.layout.spar_cap_runout import _fixed_bands, max_spar_from_cavity  # noqa: E402
-from implicit_geometry_kernel.section.layout.thickness_limits import (  # noqa: E402
+from implicit_geometry_kernel.section.layout.section_axes import max_thickness_chord_x  # internal: R10 check of the floors, clamps and run-out
+from implicit_geometry_kernel.section import CapPlacementRule  # noqa: E402
+from implicit_geometry_kernel.section.layout.spar_cap_runout import _fixed_bands, max_spar_from_cavity  # internal: R10 check of the floors, clamps and run-out
+from implicit_geometry_kernel.section.layout.thickness_limits import (  # internal: R10 check of the floors, clamps and run-out
     MIN_REALISTIC_SKIN_WALL_THICKNESS_M as T_SKIN_MIN,
     MIN_REALISTIC_SPAR_WALL_THICKNESS_M as T_CAP_MIN,
     MIN_REALISTIC_WEB_WALL_THICKNESS_M as T_WEB_MIN,
@@ -49,8 +49,8 @@ from implicit_geometry_kernel.section.layout.thickness_limits import (  # noqa: 
     clamp_spar_thickness_m,
     clamp_web_thickness_m,
 )
-from implicit_geometry_kernel.section.spec import SectionGeometry, SectionSpec  # noqa: E402
-from implicit_geometry_kernel.section.spec.layout_resolution import resolve_station_layout  # noqa: E402
+from implicit_geometry_kernel.section import SectionGeometry, SectionSpec  # noqa: E402
+from implicit_geometry_kernel.section import resolve_station_layout  # noqa: E402
 
 CHORD, SKIN = 1.0, 0.006
 AF = Airfoil.naca4("2412").to_sdf(chord=CHORD, spacing="uniform")
@@ -341,7 +341,7 @@ def check_raises():
         rows.append("flapwise web at 90 deg twist (SG-033)")
     try:
         resolve_web_anchors(AF, SKIN, [0.2, 0.985], return_dropped=True)
-        from implicit_geometry_kernel.section.assembly.plan import _anchor_webs
+        from implicit_geometry_kernel.section.assembly.plan import _anchor_webs  # internal: R10 check of the floors, clamps and run-out
 
         _anchor_webs(
             AF, SKIN, [0.2, 0.985], explicit_endpoints=None, web_y_coords=None, y_search=None, phi_inner_ref=None

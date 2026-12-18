@@ -23,11 +23,11 @@ from implicit_geometry_kernel.plotting.blade import _map_host_xy  # noqa: E402
 from _shared.plotting import NAVY, RED, SERIES, TEAL, draw_cut, note, plt, save  # noqa: E402
 from implicit_geometry_kernel import Airfoil, BladeGeometry, Station  # noqa: E402
 from implicit_geometry_kernel.contract import InfeasibleSectionGeometry  # noqa: E402
-from implicit_geometry_kernel.section.boundary.cores import emit_constructive_polygons  # noqa: E402
-from implicit_geometry_kernel.section.boundary.labels import is_wall_solid_label  # noqa: E402
-from implicit_geometry_kernel.section.properties.backend import quadtree_spec_for_airfoil  # noqa: E402
-from implicit_geometry_kernel.section.properties.compute import compute_section_properties  # noqa: E402
-from implicit_geometry_kernel.section.properties.polygons import (  # noqa: E402
+from implicit_geometry_kernel.section.boundary.cores import emit_constructive_polygons  # internal: R7 check: the three centroid backends on one section's polygons
+from implicit_geometry_kernel.section.boundary.labels import is_wall_solid_label  # internal: R7 check: the three centroid backends on one section's polygons
+from implicit_geometry_kernel.section.properties.backend import quadtree_spec_for_airfoil  # internal: R7 check: the three centroid backends on one section's polygons
+from implicit_geometry_kernel.section.properties.compute import compute_section_properties  # internal: R7 check: the three centroid backends on one section's polygons
+from implicit_geometry_kernel.section.properties.polygons import (  # internal: R7 check: the three centroid backends on one section's polygons
     section_properties_from_polygons,
 )
 

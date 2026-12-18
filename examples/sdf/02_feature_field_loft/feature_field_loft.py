@@ -16,7 +16,7 @@ from _shared.plotting import SERIES, legend_outside, meta_cmap, note, plt, save 
 from implicit_geometry_kernel import Airfoil, BladeGeometry, Station  # noqa: E402
 from implicit_geometry_kernel.sdf import FeatureTable  # noqa: E402
 from implicit_geometry_kernel.sdf import GeometrySolver, LoftedPolygonSDF, PriorityUnionNode, TagNode  # noqa: E402
-from implicit_geometry_kernel.sdf.nodes import Circle  # noqa: E402
+from implicit_geometry_kernel.sdf import Circle  # noqa: E402
 
 
 def blade() -> BladeGeometry:

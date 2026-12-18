@@ -39,7 +39,7 @@ from _shared.plotting import (  # noqa: E402
 )
 from implicit_geometry_kernel.mesh import ShellMesh, shell_mesh, write_mesh_tables, write_vtk  # noqa: E402
 from implicit_geometry_kernel.profiling import LOGGER_NAME, STAGE, collecting  # noqa: E402
-from implicit_geometry_kernel.mesh.fill import triangulate_ring  # noqa: E402
+from implicit_geometry_kernel.mesh.fill import triangulate_ring  # internal: rib fill of the native mesher against the Gmsh benchmark (decision 0019)
 from implicit_geometry_kernel.plotting.figure_io import write_png  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
@@ -561,7 +561,7 @@ def rib_compare(m: ShellMesh, stem: str, title: str, window: tuple[float, float]
     if importlib.util.find_spec("gmsh") is None:
         print("gmsh not installed; skip rib comparison")
         return
-    from implicit_geometry_kernel.mesh.gmsh.plane import triangulate_rings
+    from implicit_geometry_kernel.mesh.gmsh.plane import triangulate_rings  # internal: rib fill of the native mesher against the Gmsh benchmark (decision 0019)
 
     rings: list[np.ndarray] = []
     owner: list[int] = []

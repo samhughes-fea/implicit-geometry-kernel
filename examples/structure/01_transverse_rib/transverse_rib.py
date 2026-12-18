@@ -19,7 +19,7 @@ from implicit_geometry_kernel import (  # noqa: E402
     Station,
     TransverseMember,
 )
-from implicit_geometry_kernel.blade.shell_graph import topology_diff  # noqa: E402
+from implicit_geometry_kernel.blade import topology_diff  # noqa: E402
 
 CELL_LABELS = ("LE cell", "box", "TE cell")
 

@@ -7,7 +7,11 @@ laminate frame E (:func:`~implicit_geometry_kernel.mesh.shell.frames.element_axe
 decision 0046), in ``(-pi/2, pi/2]``. Geometry only: the rule says how a fibre runs
 on the surface, never which ply it is.
 
-``mesh`` does not import ``structure``: rules are read by their ``kind``.
+``mesh`` does not import ``structure``: rules are read by their ``kind``. This module
+imports neither ``fields`` nor ``frames`` (``fields`` calls it): the caller hands in the
+element normals, and ``e1`` is :func:`~implicit_geometry_kernel.mesh.shell.frames.element_axes`'
+axis, ``+z``, projected onto each element, which is E's ``e1`` on the skin and webs that
+layer extents cover (``tests/test_fibre_rules.py`` checks the two agree).
 """
 
 from __future__ import annotations
@@ -16,7 +20,6 @@ from typing import Any, Sequence
 
 import numpy as np
 
-from implicit_geometry_kernel.mesh.shell.frames import element_axes
 from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES as _TOL
 
 #: Fraction of a projected vector's length below which it is normal to an element (the
@@ -31,11 +34,28 @@ def _wrap(a: Any) -> Any:
     return -((-np.asarray(a, float) + 0.5 * np.pi) % np.pi - 0.5 * np.pi)
 
 
+#: The reference axis of E (``element_axes``' default): ``e1`` is it projected onto the element.
+_AXIS = np.array([0.0, 0.0, 1.0])
+
+
+class _Axes:
+    """``e1`` and ``e3`` of E on the elements extents cover (skin and webs)."""
+
+    def __init__(self, normals: np.ndarray) -> None:
+        e3 = np.asarray(normals, float)
+        p = _AXIS[None, :] - (e3 @ _AXIS)[:, None] * e3
+        size = np.linalg.norm(p, axis=1)
+        self.e3 = e3
+        self.e1 = np.divide(p, size[:, None], out=np.full_like(p, np.nan), where=size[:, None] > _NORMAL_TOL)
+
+
 def _along_direction(rule: Any, axes: Any, elements: Sequence[int], name: str) -> dict[int, float]:
     d = np.asarray(rule.direction, float)
     out: dict[int, float] = {}
     for i in elements:
         e1, e3 = axes.e1[i], axes.e3[i]
+        if not np.all(np.isfinite(e1)):
+            raise ValueError(f"layer extent {name!r}: element {i} is normal to the reference axis, so E has no e1")
         p = d - float(d @ e3) * e3
         if float(np.linalg.norm(p)) <= _NORMAL_TOL * float(np.linalg.norm(d)):
             raise ValueError(f"layer extent {name!r}: the fibre direction {tuple(d)} is normal to element {i}")
@@ -139,7 +159,8 @@ def _geodesic_from(mesh, geo, extent: Any, elements: Sequence[int], t: np.ndarra
     return out
 
 
-def layer_angles(mesh, geo, sources: Sequence[Sequence[Any]], t: np.ndarray, z: np.ndarray) -> tuple[tuple[float, ...], ...]:
+def layer_angles(mesh, geo, sources: Sequence[Sequence[Any]], t: np.ndarray, z: np.ndarray,
+                 normals: np.ndarray) -> tuple[tuple[float, ...], ...]:
     """Each element's layer angles from the fibre rules of the extents that cover it.
 
     Parameters
@@ -153,6 +174,8 @@ def layer_angles(mesh, geo, sources: Sequence[Sequence[Any]], t: np.ndarray, z: 
         its layer keys).
     t, z : numpy.ndarray
         Each element centroid's ``(t, z)`` on its partition (``element_tz``).
+    normals : numpy.ndarray
+        ``(n_elements, 3)`` unit element normals (``element_normals``).
 
     Returns
     -------
@@ -167,7 +190,7 @@ def layer_angles(mesh, geo, sources: Sequence[Sequence[Any]], t: np.ndarray, z: 
                 jobs.setdefault(e.name, (e, []))[1].append(i)
     values: dict[tuple[int, str], float] = {}
     if jobs:
-        axes = element_axes(mesh, geo)
+        axes = _Axes(normals)
         for name, (e, els) in jobs.items():
             kind = getattr(e.fibre, "kind", None)
             if kind == "along_direction":

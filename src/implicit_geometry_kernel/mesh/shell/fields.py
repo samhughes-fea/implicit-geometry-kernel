@@ -992,7 +992,7 @@ def assign_layer_extents(mesh, geo, extents: Sequence[Any]) -> LayerAssignment:
     if any(getattr(e, "fibre", None) is not None for e in extents):
         from implicit_geometry_kernel.mesh.shell.fibre import layer_angles
 
-        angles = layer_angles(mesh, geo, sources, t, z)
+        angles = layer_angles(mesh, geo, sources, t, z, element_normals(mesh))
     return LayerAssignment(tuple(layers), tuple(thick), covered, straddles, tuple(shares), angles)
 
 

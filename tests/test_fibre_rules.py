@@ -129,3 +129,15 @@ def test_an_element_outside_the_tows_band_raises(cylinder):
     wide = [LayerExtent("tow", LE, (0.0, 1.0), 0.001, SPAN, fibre=GeodesicFrom(ALPHA, z0=0.0, n_tows=5))]
     with pytest.raises(ValueError, match="outside the band"):
         assign_layer_extents(mesh, geo, wide)
+
+
+def test_the_angle_frame_is_element_axes_on_covered_elements(cylinder):
+    """``mesh.shell.fibre`` projects +z itself (it may not import ``frames``); it must stay E's e1."""
+    from implicit_geometry_kernel.mesh.shell.fibre import _Axes
+    from implicit_geometry_kernel.mesh.shell.fields import element_normals
+
+    geo, _, ruled = cylinder
+    idx = [i for i, keys in enumerate(ruled.layers) if "tow" in keys]
+    ours, theirs = _Axes(element_normals(ruled)), element_axes(ruled, geo)
+    assert ours.e1[idx] == pytest.approx(theirs.e1[idx], abs=1e-12)
+    assert ours.e3[idx] == pytest.approx(theirs.e3[idx], abs=1e-12)

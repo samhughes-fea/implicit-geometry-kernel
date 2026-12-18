@@ -39,3 +39,4 @@ Span loft, airfoils, queries, catalogue concepts, published blades, shell and so
 | 33 | [33_provenance_and_archive](33_provenance_and_archive/) | `read_provenance`, `Tolerances`, `archive.save`, `archive.load`: records, events and the `.igk` round trip |
 | 34 | [34_shell_mesh_outputs](34_shell_mesh_outputs/) | `quadratic_shell_mesh`, `node_records`, `reference_frames`, `write_vtu`, `node_position_covariance`: curved elements, node frames, VTU and node scatter |
 | 35 | [35_manufactured_and_independent](35_manufactured_and_independent/) | `BladeField`, `SectionJet.regions`: V7, a self-similar blade known in closed form and regions against a NumPy integrator |
+| 36 | [36_ply_drops_in_the_solid](36_ply_drops_in_the_solid/) | `mesh.layered_solid_mesh(..., layers=)` with `SpanLayer`: plies of the skin, the caps and the webs that stop along the span |

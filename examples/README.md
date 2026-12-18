@@ -101,6 +101,7 @@ flowchart TB
 | 33 | [Provenance and archive](blade/33_provenance_and_archive/) | `Provenance`, `read_provenance`, `emit_event`, `Tolerances`, `archive.save`, `archive.load` |
 | 34 | [Shell mesh outputs](blade/34_shell_mesh_outputs/) | `quadratic_shell_mesh`, `node_records`, `reference_frames`, `write_vtu`, `read_vtu_arrays`, `node_position_covariance` |
 | 35 | [Manufactured and independent](blade/35_manufactured_and_independent/) | `BladeField.point`, `SectionJet.rates`, `SectionJet.integrals`, `field.derivative`, `SectionJet.regions` (V7) |
+| 36 | [Ply drops in the solid](blade/36_ply_drops_in_the_solid/) | `mesh.layered_solid_mesh(..., layers=)`, `mesh.SpanLayer` |
 
 ### section
 

@@ -136,6 +136,7 @@ entries are from a retired repo-root log.
 | [BG-118](#bg-118) | The blade field and its jets leave out stringers that topology events report | **Open** |
 | [BG-119](#bg-119) | Shell-graph core runs are in the host frame, not the section's | **Open** |
 | [BG-120](#bg-120) | A jet loaded from an archive fails with `AttributeError` in `integrals()` and `rates()` | **Open** |
+| [BG-121](#bg-121) | A web's row line on its mid-line is up to 0.3 mm off the mid-line in the solid mesh | **Open** |
 | [BG-122](#bg-122) | A skin sub-layer that stops in the layered solid was refused by round-off in the depth matching | **Fixed** |
 | [BG-123](#bg-123) | windIO layer extents stop at the last positive thickness sample, leaving tip webs without a layup | **Open** (#281) |
 | [BG-124](#bg-124) | A windIO round-trip test failed when its two `write_windio` calls straddled a second | **Fixed** |
@@ -2905,6 +2906,26 @@ reads the field, both left out of the archive (`_JET_SKIP`), and neither checks.
 **Fix.** None yet. Save the wall gauges with the jet so `integrals()` answers from the
 archive, and make `rates()` raise an `ArchiveError` that names `Archive.reprobe`; or
 state in U8 which methods a saved jet keeps.
+
+## BG-121
+
+**Symptom.** A web's row line on its mid-line (the line through its junction with the
+skin) is up to 0.3 mm off the mid-line on a NACA 2418 box-spar section with 4 mm skins.
+With a 6 mm web split into two 3 mm sub-layers, `section_solid_mesh` gives them areas
+of 502 and 412 mm2 (457 each expected); the web's total area and its faces are right.
+The offset does not shrink with the element size.
+
+**Root cause.** The line ends on the column of the skin at the junction (a run end of
+the loop), so that the junction is one line of the mesh at every station. That column
+runs along the skin's normal, and the web's mid-line meets the skin's inner face along
+the web's own direction: the two differ by half the skin's gauge times the tangent of
+the angle between them.
+
+**Fix.** None yet. The junction's column would have to run along the web's direction
+through the skin (as a run end's column runs along the mitre), or the web's row line
+end on a foot of its own beside the junction. Found while joining web sub-layers that
+stop along the span; example blade/36 shows the line and R14 lists it under Limits.
+
 
 **Status.** Open.
 

@@ -14,8 +14,9 @@ R9.22 (node Jacobian) and R9.25 (Karhunen-Loeve fields).
 python examples/blade/30_design_derivatives/design_derivatives.py
 ```
 
-The blade uses linear span laws: with the default `span_interp="auto"` a changed
-parameter can flip a law between PCHIP and linear inside the step (bug log BG-117).
+The blade uses linear span laws, so the field is linear in the station values and the
+Richardson estimates are in their asymptotic range. With the default
+`span_interp="auto"`, `with_parameter` keeps each law's kind over a step (bug log BG-117, fixed).
 
 ## Checks
 

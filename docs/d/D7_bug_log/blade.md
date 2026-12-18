@@ -132,10 +132,10 @@ entries are from a retired repo-root log.
 | [BG-114](#bg-114) | `probe_mesh` left out the bond and members starting at a station | **Fixed** |
 | [BG-115](#bg-115) | The bond root sits up to 0.9 mm off the mid-line just past the closure-to-bond changeover | **Open** |
 | [BG-116](#bg-116) | A jet's thin-wall integrals miss the exact regions by O(t), not O((t/c)^2), when the section has spar caps and webs | **Open** |
-| [BG-117](#bg-117) | `with_parameter` re-chooses each span law, so a derivative step can flip twist from PCHIP to linear | **Open** |
+| [BG-117](#bg-117) | `with_parameter` re-chooses each span law, so a derivative step can flip twist from PCHIP to linear | **Fixed** |
 | [BG-118](#bg-118) | The blade field and its jets leave out stringers that topology events report | **Open** |
-| [BG-119](#bg-119) | Shell-graph core runs are in the host frame, not the section's | **Open** |
-| [BG-120](#bg-120) | A jet loaded from an archive fails with `AttributeError` in `integrals()` and `rates()` | **Open** |
+| [BG-119](#bg-119) | Shell-graph core runs are in the host frame, not the section's | **Fixed** |
+| [BG-120](#bg-120) | A jet loaded from an archive fails with `AttributeError` in `integrals()` and `rates()` | **Fixed** |
 | [BG-121](#bg-121) | A web's row line on its mid-line is up to 0.3 mm off the mid-line in the solid mesh | **Open** |
 | [BG-122](#bg-122) | A skin sub-layer that stops in the layered solid was refused by round-off in the depth matching | **Fixed** |
 | [BG-123](#bg-123) | windIO layer extents stop at the last positive thickness sample, leaving tip webs without a layup | **Open** (#281) |
@@ -2838,12 +2838,22 @@ on the blade, and `with_parameter` does not carry the nominal blade's
 `span_law_interp`. Decision 0045 freezes the topology over a derivative step but not
 the span laws.
 
-**Fix.** None yet. Either `with_parameter` passes the nominal blade's per-law choice
-(with a sampling report on the moved blade), or derivatives refuse a step that changes
-`span_law_interp`, as they refuse one that changes the regions. Example blade/30 uses
-linear span laws until then.
+**Fix.** `BladeGeometry` takes a new optional `span_law_kinds`, a mapping of law name to
+`"linear"`, `"pchip"` or `"cubic"`, the form `span_law_interp` records, which fixes each named law's kind
+without running the sampling check as a choice. `with_parameter` passes the nominal
+blade's `span_law_interp` this way, so every blade it makes (a derivative step of
+the field, `blade_family`, `node_position_jacobian`) has the nominal laws. A
+smooth law whose moved knots fail the check is built and its report is kept in
+`span_sampling_reports` (`validate` lists it). The choice is in the new blade's
+recorded inputs, so it carries through a second step, an archive and a rebuild.
+R13 Limit 6 now states this.
 
-**Status.** Open.
+**Verification.** `tests/test_blade_parameters.py::test_with_parameter_keeps_each_span_law_kind`:
+on the three-station blade the laws stay `{"chord": "linear", "twist": "pchip"}` for
+steps of 0.001 to 1 deg in `twist[1]` (a blade built afresh at 5 deg takes linear),
+and the rate of twist at z = 0.96 m is one number at every step size.
+
+**Status.** Fixed (2026-12-18).
 
 ## BG-118
 
@@ -2882,10 +2892,16 @@ runs, or R11 and U7 state that jets describe the closed section without stringer
 polygons of `emit_constructive_polygons` to `cut.place_host_xy`, which expects the
 section's B coordinates; the polygons come in the other axis order.
 
-**Fix.** None yet. Convert the polygons to B before `place_host_xy` (as
-`solid_regions` does) and test that every core run lies inside the skin.
+**Fix.** `_solid_runs` takes the cores from `constructive_polygons(cut)`, the
+chord-frame polygons placed in blade `(x, y)` by the cut, which is what
+`solid_regions` splits. An insert with a constructive polygon goes the same way.
 
-**Status.** Open.
+**Verification.** `tests/blade/test_shell_graph_core_runs.py`: at 0 and 12 degrees of
+twist every vertex of the three core runs is inside the skin's mid-line loop and each
+run encloses its constructive polygon's area. Example blade/31 (check 4) asserts the
+runs are inside the skin's box.
+
+**Status.** Fixed (2026-12-18).
 
 ## BG-120
 
@@ -2903,9 +2919,17 @@ clear `ValueError`. U8 says a loaded jet "answers from its arrays".
 **Root cause.** `integrals()` reads wall gauges from `self.cut.walls` and `rates()`
 reads the field, both left out of the archive (`_JET_SKIP`), and neither checks.
 
-**Fix.** None yet. Save the wall gauges with the jet so `integrals()` answers from the
-archive, and make `rates()` raise an `ArchiveError` that names `Archive.reprobe`; or
-state in U8 which methods a saved jet keeps.
+**Fix.** A jet keeps its wall gauges by label (`SectionJet._gauges`, filled by
+`probe`), and the archive saves them with it, so `integrals()` answers from the
+archive and equals the original's. `rates()` and `regions()` read the field and the
+builder cut; on a jet without them they raise `ValueError` naming
+`Archive.reprobe(i)`. U8's table says which methods a saved jet keeps.
+
+**Verification.** `tests/test_archive.py::test_a_loaded_jet_answers_integrals_and_refuses_rates_by_name`
+on a `z` and a normal-plane jet; example blade/33 (check 5) asserts the integrals and
+the refusal.
+
+**Status.** Fixed (2026-12-18).
 
 ## BG-121
 

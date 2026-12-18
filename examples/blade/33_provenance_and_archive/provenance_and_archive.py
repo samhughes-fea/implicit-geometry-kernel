@@ -15,8 +15,8 @@ Checks:
    made them;
 5. the archive: blade, field, mesh, jets and named arrays saved to one `.igk` file
    load back equal, the blade rebuilt from its recipe and checked against its
-   geometry digest; a changed digest is refused. A saved jet keeps its runs and
-   mid-surface; its integrals come from `Archive.reprobe` (BG-120, reported).
+   geometry digest; a changed digest is refused. A saved jet keeps its runs,
+   mid-surface and integrals; its rates need the field, from `Archive.reprobe` (BG-120).
 
     python examples/blade/33_provenance_and_archive/provenance_and_archive.py
 """
@@ -126,12 +126,14 @@ def check_archive(geo, field, mesh, jet, out: Path):
     same_jet = all(np.array_equal(np.asarray(saved.runs[k].points), np.asarray(jet.runs[k].points)) for k in jet.runs)
     same_jet &= np.array_equal(np.asarray(saved.mid_surface().points), np.asarray(jet.mid_surface().points))
     same_jet &= back.reprobe(0).integrals().ixx == jet.integrals().ixx
+    same_jet &= saved.integrals() == jet.integrals()
     try:
-        saved.integrals()
-        answers = "answers"
-    except AttributeError as exc:
-        answers = f"raises AttributeError ({exc}); reprobe(0) is the way (BG-120)"
-    print(f"   a saved jet's runs and mid-surface equal the original's; its integrals() {answers}")
+        saved.rates()
+        rates = "answer"
+    except ValueError as exc:
+        rates = f"refuse: {exc}"
+    print(f"   a saved jet's runs, mid-surface and integrals() equal the original's; its rates() {rates}")
+    assert rates.startswith("refuse")
     same_array = np.array_equal(back.fields["element_thickness"], thickness)
     with zipfile.ZipFile(path) as zf:
         sizes = {}

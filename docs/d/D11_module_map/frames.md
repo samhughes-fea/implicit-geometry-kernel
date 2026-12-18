@@ -5,7 +5,7 @@
 
 Geometric coordinate frames R / B / S / S′ and the shell basis C, with point and tensor transforms.
 
-15 modules, 2,774 lines, 76 public names. ↑ [Module map](../D11_module_map.md)
+15 modules, 2,779 lines, 76 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.frames`
 
@@ -69,7 +69,7 @@ NACA ↔ zero-twist pitch-axis station ↔ twisted pitch-axis blade transforms. 
 
 ## `implicit_geometry_kernel.frames.rotations`
 
-Rotations and rigid placements on SO(3) and SE(3) (plan CR10, decision 0035). Module, 118 lines, [source](../../../src/implicit_geometry_kernel/frames/rotations.py).
+Rotations and rigid placements on SO(3) and SE(3) (plan CR10, decision 0035). Module, 123 lines, [source](../../../src/implicit_geometry_kernel/frames/rotations.py).
 
 | Name | Kind | Summary |
 |---|---|---|

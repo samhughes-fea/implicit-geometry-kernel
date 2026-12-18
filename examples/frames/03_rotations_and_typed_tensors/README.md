@@ -21,7 +21,7 @@ python examples/frames/03_rotations_and_typed_tensors/rotations_and_typed_tensor
 
 | # | Result | Equation | Value |
 |---|---|---|---|
-| 1 | `so3_log` inverts `so3_exp` away from a half turn | (R12.1)-(R12.3) | 1.3e-13; near $\pi$ the error grows as $10^{-15}/(\pi-\theta)^2$, $2\times10^{-3}$ at $\pi - 10^{-6}$ (CF-006, reported) |
+| 1 | `so3_log` inverts `so3_exp` at every angle, near a half turn too | (R12.1)-(R12.3) | 1e-15 (CF-006 fixed) |
 | 2 | Geodesic midpoint and screw equal the axis frame and Darboux vector to $O(\mathrm{d}z^2)$ | (R12.4), (R12.7) | orders 2.00, 2.00 |
 | 3 | The typed Darboux vector is a pseudo-vector in D; on a straight axis it is the twist rate | decisions 0025, 0035 | 2.8e-17; 0.052360 rad/m |
 | 4 | The screw in the section frame is the jet's kappa; a twisting prism's skins move rigidly, its webs roll; a taper adds shape rate | (R12.6), (R12.8) | skins 7.6e-4 of the fastest speed, webs 0.12; taper skins 0.72 |

@@ -46,7 +46,7 @@ from __future__ import annotations
 
 
 from collections import OrderedDict
-from typing import TYPE_CHECKING, Any, Optional, Sequence, Union
+from typing import TYPE_CHECKING, Any, Mapping, Optional, Sequence, Union
 
 import numpy as np
 
@@ -151,6 +151,15 @@ class BladeGeometry(LoftCutMixin, LoftFieldsMixin, LoftLayoutMixin):
         (windIO, CSV, station lists read from a file), which stay linear.
         :meth:`from_section` defaults to it. Callables and the airfoil blend are
         unchanged.
+    span_law_kinds:
+        A mapping of law name to ``"linear"``, ``"pchip"`` or ``"cubic"``, as
+        :attr:`span_law_interp` records it. It fixes each named law's kind
+        without running the leave-one-out test again (a law it does not name
+        follows ``span_interp``); a smooth law whose knots fail is built and
+        its report kept in ``span_sampling_reports``.
+        :func:`~implicit_geometry_kernel.blade.with_parameter` passes the
+        nominal blade's choices this way, so a design step never changes a
+        law's kind (BG-117).
     airfoil_morph:
         How the aerofoil changes between stations (R3, Section 3.9).
         ``"auto"`` (default) picks per bay: smoothstep between a near-circle and
@@ -262,6 +271,7 @@ class BladeGeometry(LoftCutMixin, LoftFieldsMixin, LoftLayoutMixin):
         trailing_edge: str | None = None,
         trailing_edge_depth: Any = None,
         trailing_edge_ply_thickness: float = 1.0e-3,
+        span_law_kinds: Mapping[str, str] | None = None,
     ):
         from implicit_geometry_kernel.catalogue import resolve_system_type
 
@@ -302,6 +312,13 @@ class BladeGeometry(LoftCutMixin, LoftFieldsMixin, LoftLayoutMixin):
         src = pitch_axis
         if src is None:
             raise TypeError("pitch_axis is required (a chord fraction or span table)")
+        self._span_law_choice: dict[str, str] = {}
+        if span_law_kinds:
+            self._span_law_choice = {str(k): str(v) for k, v in span_law_kinds.items()}
+            bad = sorted(k for k, v in self._span_law_choice.items() if v not in ("linear", "pchip", "cubic"))
+            if bad:
+                raise ValueError(f"span_law_kinds names {bad[0]!r} as {self._span_law_choice[bad[0]]!r}; "
+                                 "a law is 'linear', 'pchip' or 'cubic'")
         if span_interp not in ("auto", "linear", "pchip"):
             raise ValueError("span_interp must be 'auto', 'linear' or 'pchip'")
         if span_sampling not in ("raise", "flag"):
@@ -459,7 +476,15 @@ class BladeGeometry(LoftCutMixin, LoftFieldsMixin, LoftLayoutMixin):
             # The offsets are the reference axis, whose curvature is their second
             # derivative: a C2 spline there, PCHIP for the rest (decision 0034).
             cls, kind = (CubicSplineLaw, "cubic") if name.startswith("offset[") else (PchipLaw, "pchip")
+            fixed = self._span_law_choice.get(name)
+            if fixed == "linear":
+                self.span_law_interp[name] = "linear"
+                return TableLaw(z, values)
             law = cls(z, values, name=name, rtol=rtol, sampling="flag" if auto else self.span_sampling)
+            if fixed is not None:  # a smooth law kept as the nominal blade built it (BG-117)
+                self.span_law_interp[name] = kind
+                self.span_sampling_reports.append(law.sampling)
+                return law
             if auto and not law.sampling.ok:
                 self.span_law_interp[name] = "linear"
                 return TableLaw(z, values)

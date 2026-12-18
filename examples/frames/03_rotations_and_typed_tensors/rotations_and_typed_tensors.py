@@ -3,8 +3,8 @@
 A one-metre NACA 0018 blade twisting by -3 deg/m, built three ways: on an axis bent by
 (0.03 z^2, 0.04 z^2), on a straight axis, and straight with a 10 %/m taper. Checks:
 
-1. `so3_log` inverts `so3_exp` for random rotations away from a half turn (R12.1-R12.3);
-   near pi it loses accuracy as 1/(pi - theta)^2 (CF-006, reported, not asserted);
+1. `so3_log` inverts `so3_exp` for random rotations at every angle, up to and near a
+   half turn, to round-off (R12.1-R12.3, CF-006);
 2. on the bent axis, `interpolate_frames` between frames dz either side of z = 2 m
    gives the frame at 2 m, and `screw_between` gives its Darboux vector, both with an
    error falling as dz^2 (R12.4, R12.7);
@@ -74,7 +74,8 @@ def check_so3() -> list[tuple[float, float]]:
     print(f"   angles 1e-9 to pi - 0.1: largest |exp(log R) - R| {away:.1e}")
     assert away < 1e-12
     rows = [(d, round_trip(math.pi - d)) for d in (1e-1, 1e-2, 1e-3, 1e-4, 1e-5, 1e-6, 1e-7)]
-    print("   near a half turn (CF-006, reported): " + ", ".join(f"pi - {d:.0e}: {e:.0e}" for d, e in rows))
+    print("   near a half turn (CF-006): " + ", ".join(f"pi - {d:.0e}: {e:.0e}" for d, e in rows))
+    assert max(e for _, e in rows) < 1e-12
     return rows
 
 
@@ -190,8 +191,8 @@ def figure(axis, rows, rates_out, tensors, so3_rows) -> None:
     ax1.legend(fontsize=8, loc="lower right")
     inset = ax1.inset_axes([0.08, 0.58, 0.32, 0.32])
     d, e = (np.array(c) for c in zip(*so3_rows))
-    inset.loglog(d, e, "o-", color=SERIES[4], ms=3)
-    inset.axvline(1e-6, color=REFERENCE, ls=":", lw=0.7)
+    inset.loglog(d, np.maximum(e, 1e-17), "o-", color=SERIES[4], ms=3)
+    inset.set_ylim(1e-17, 1e-12)
     inset.set_title("|exp(log R) - R| at $\\pi$ - d (CF-006)", fontsize=7)
     inset.tick_params(labelsize=6)
 

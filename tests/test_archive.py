@@ -73,6 +73,18 @@ def test_jets_round_trip_as_data_and_reprobe_to_the_same_numbers(saved):
             np.testing.assert_allclose(again.runs[name].points, run.points, atol=1e-12)
 
 
+def test_a_loaded_jet_answers_integrals_and_refuses_rates_by_name(saved):
+    """BG-120: the wall gauges travel with the jet; rates() needs the field and says so."""
+    path, _, _, _, jets = saved
+    arc = load(path)
+    for old, new in zip(jets, arc.jets):
+        assert new.integrals() == old.integrals()
+        with pytest.raises(ValueError, match="reprobe"):
+            new.rates()
+        with pytest.raises(ValueError, match="reprobe"):
+            new.regions()
+
+
 def test_recipe_digest_follows_the_inputs():
     assert recipe_digest(_geo()) == recipe_digest(_geo())
     assert recipe_digest(_geo(skin=0.005)) != recipe_digest(_geo())

@@ -309,7 +309,7 @@ mismatch unless `verify=False`; it refuses a `schema` newer than it knows.
 | `blade` | `{"class": "module:Name", "inputs": ...}`: the constructor inputs, or for a windIO blade `{"__door__": {"method": "from_windio", "source": <document>, "kwargs": ...}}` | the blade, built again from that recipe |
 | `field` | `stations`, `tolerances`, `samples`, `report` | `BladeField(blade, zs=stations, refine=False)`: the same stations |
 | `mesh` | the `ShellMesh` (or `QuadraticShellMesh`) state, every field, its build record | the same mesh, never re-meshed |
-| `jets` | each `SectionJet` without its builder cut, field and blade: placement, runs, cells, topology, mid-surface, provenance | jets that answer from their arrays; `Archive.reprobe(i)` probes the loaded field at the saved `s` and `plane` |
+| `jets` | each `SectionJet` without its builder cut, field and blade: placement, runs, cells, topology, mid-surface, wall gauges, provenance | jets that answer from their arrays (`runs`, `cells`, `mid_surface()`, `integrals()`); `rates()` and `regions()` read the field and raise `ValueError` naming `Archive.reprobe(i)`, which probes the loaded field at the saved `s` and `plane` |
 | `fields` | named arrays | `dict` of arrays |
 | `notes` | text | text |
 

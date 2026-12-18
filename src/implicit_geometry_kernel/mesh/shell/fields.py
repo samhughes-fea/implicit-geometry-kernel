@@ -877,6 +877,11 @@ class LayerAssignment:
         Per element, aligned with ``layers``: the share of the element's width
         each layer covers, 1 for a whole layer and below 1 where the edge of a
         ``mesh_lines="span"`` extent crosses the element.
+    layer_angles:
+        Per element, aligned with ``layers``: the fibre angle (rad) each layer's
+        rule gives, about the element normal from ``e1`` of its laminate frame E,
+        NaN for a layer whose extent has no rule (decision 0051). Empty when no
+        extent has a rule.
     """
 
     layers: tuple[tuple[str, ...], ...]
@@ -884,6 +889,7 @@ class LayerAssignment:
     covered: np.ndarray
     straddles: np.ndarray
     layer_shares: tuple[tuple[float, ...], ...] = ()
+    layer_angles: tuple[tuple[float, ...], ...] = ()
 
 
 def assign_layer_extents(mesh, geo, extents: Sequence[Any]) -> LayerAssignment:
@@ -898,7 +904,9 @@ def assign_layer_extents(mesh, geo, extents: Sequence[Any]) -> LayerAssignment:
     areal mass and membrane stiffness then match a mesh with a line at the
     edge, without the line (decision 0031). The covering extents are ordered
     by ``position`` (innermost first, ties in the order given). Rib and
-    tip-closure elements, which have no ``(t, z)``, are never covered. Metric
+    tip-closure elements, which have no ``(t, z)``, are never covered. Where an
+    extent carries a fibre rule, each covered element's angle for that layer is
+    evaluated (``layer_angles``, decision 0051). Metric
     :class:`~implicit_geometry_kernel.structure.Inset` ends are resolved at the
     mesh's stations. Node positions never change.
 
@@ -920,7 +928,8 @@ def assign_layer_extents(mesh, geo, extents: Sequence[Any]) -> LayerAssignment:
     ------
     ValueError
         If :func:`~implicit_geometry_kernel.structure.check_layer_extents`
-        finds a problem, or a layer thickness is negative.
+        finds a problem, a layer thickness is negative, or a fibre rule has no
+        answer on an element its extent covers.
     """
     extents = list(resolve_insets(extents, geo, _mesh_stations(mesh)))
     # The checks of ``structure.check_layer_extents``, inline: ``mesh`` does not import ``structure``.
@@ -938,6 +947,7 @@ def assign_layer_extents(mesh, geo, extents: Sequence[Any]) -> LayerAssignment:
     layers: list[tuple[str, ...]] = [()] * n
     thick: list[tuple[float, ...]] = [()] * n
     shares: list[tuple[float, ...]] = [()] * n
+    sources: list[tuple[Any, ...]] = [()] * n
     covered = np.zeros(n, bool)
     straddles = np.zeros(n, bool)
     if not extents:
@@ -957,7 +967,7 @@ def assign_layer_extents(mesh, geo, extents: Sequence[Any]) -> LayerAssignment:
         nt = np.array([_node_t_on(geo, cache, part, nodes[j]) for j in conn])
         nz = nodes[conn, 2]
         ok = np.isfinite(nt)
-        keys, ts, ss = [], [], []
+        keys, ts, ss, src = [], [], [], []
         for e in on_host:
             if getattr(e, "mesh_lines", "all") == "span":
                 share = _covered_share(e, nt[ok], nz[ok], float(z[i])) if ok.sum() >= 2 else float(e.contains(t[i], z[i]))
@@ -971,13 +981,19 @@ def assign_layer_extents(mesh, geo, extents: Sequence[Any]) -> LayerAssignment:
             keys.append(e.layer)
             ts.append(th * share)
             ss.append(share)
+            src.append(e)
         if keys:
-            layers[i], thick[i], shares[i] = tuple(keys), tuple(ts), tuple(ss)
+            layers[i], thick[i], shares[i], sources[i] = tuple(keys), tuple(ts), tuple(ss), tuple(src)
             covered[i] = True
         if ok.sum() >= 2:
             straddles[i] = any(_strictly_both_sides(e, nt[ok], nz[ok]) for e in on_host
                                if getattr(e, "mesh_lines", "all") == "all")
-    return LayerAssignment(tuple(layers), tuple(thick), covered, straddles, tuple(shares))
+    angles: tuple[tuple[float, ...], ...] = ()
+    if any(getattr(e, "fibre", None) is not None for e in extents):
+        from implicit_geometry_kernel.mesh.shell.fibre import layer_angles
+
+        angles = layer_angles(mesh, geo, sources, t, z)
+    return LayerAssignment(tuple(layers), tuple(thick), covered, straddles, tuple(shares), angles)
 
 
 def _thickness_inside(extent, t: float, z: float) -> float:
@@ -999,7 +1015,10 @@ def apply_layer_extents(mesh, geo, extents: Sequence[Any]):
     stack's outer face stays on the mould line, so its new eccentricity is
     ``(t - thickness) / 2``, ``t`` the extents' total (``sum(layer_thicknesses)``),
     and a stack thicker than the gauge lies inward of the nodes as a cap does.
-    Applying the same extents again changes nothing. A covered web element
+    Applying the same extents again changes nothing. Where an extent carries a
+    fibre rule the mesh gets ``layer_angles`` (decision 0051): one angle per layer
+    of every element, NaN where a layer has no rule and on every layer of an
+    element no extent covers. A covered web element
     stays centred on its nodes and takes ``t`` as its thickness. Mesh lines at the extents' edges come from passing the
     same extents as ``sub_partitions`` to the partition mesher; a mesh built
     without them may have elements that straddle an edge
@@ -1038,7 +1057,16 @@ def apply_layer_extents(mesh, geo, extents: Sequence[Any]):
             ecc[i] = 0.5 * (total - float(mesh.thickness[i]))
         else:
             th[i] = total
-    return replace(mesh, layers=layers, layer_thicknesses=lt, thickness=th, eccentricity=ecc)
+    angles = tuple(getattr(mesh, "layer_angles", ()) or ())
+    if a.layer_angles:
+        nan = float("nan")
+        angles = tuple(a.layer_angles[i] if a.covered[i]
+                       else (tuple(angles[i]) if angles else (nan,) * len(layers[i]))
+                       for i in range(len(mesh.elements)))
+    elif angles:  # the mesh has angles but these extents bring none: the covered elements' layers have no rule
+        angles = tuple((float("nan"),) * len(layers[i]) if a.covered[i] else tuple(angles[i])
+                       for i in range(len(mesh.elements)))
+    return replace(mesh, layers=layers, layer_thicknesses=lt, thickness=th, eccentricity=ecc, layer_angles=angles)
 
 
 def _foot_arc(points: np.ndarray, xy: np.ndarray) -> tuple[float, float]:

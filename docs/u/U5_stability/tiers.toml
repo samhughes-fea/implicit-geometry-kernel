@@ -178,6 +178,7 @@ section = [
     "StationLayoutResolution", "resolve_station_layout", "section_property_jacobian",
 ]
 structure = [
+    "AlongDirection", "FIBRE_RULE_KINDS", "FibreRule", "GeodesicFrom", "check_fibre_rule", "wrap_fibre_angle",
     "BranchContribution", "BranchField", "BuildContext", "BuilderRegistry",
     "Contribution", "MemberBuilder", "RegionContribution", "Structure",
     "StructureAssembler", "StructureError", "TransverseContribution",

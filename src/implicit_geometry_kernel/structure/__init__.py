@@ -49,6 +49,14 @@ from implicit_geometry_kernel.structure.subpartition import (
     check_sub_partitions,
     resolve_t_range,
 )
+from implicit_geometry_kernel.structure.fibre_rule import (
+    FIBRE_RULE_KINDS,
+    AlongDirection,
+    FibreRule,
+    GeodesicFrom,
+    check_fibre_rule,
+    wrap_fibre_angle,
+)
 from implicit_geometry_kernel.structure.layer_extent import MESH_LINES, DropStation, LayerExtent, check_layer_extents, drop_stations
 
 __all__ = [
@@ -58,4 +66,5 @@ __all__ = [
     "ThicknessLaw", "TransverseContribution", "UnderSampledSpanLaw", "WallContribution", "WallThickness", "as_law",
     "assemble", "check_pchip_sampling", "SUB_PARTITION_KINDS", "Inset", "SubPartition", "check_sub_partitions", "resolve_t_range",
     "DropStation", "LayerExtent", "MESH_LINES", "check_layer_extents", "drop_stations",
+    "FIBRE_RULE_KINDS", "AlongDirection", "FibreRule", "GeodesicFrom", "check_fibre_rule", "wrap_fibre_angle",
 ]

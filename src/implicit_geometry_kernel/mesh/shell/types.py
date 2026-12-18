@@ -186,6 +186,13 @@ class ShellMesh:
     coordinate of ``ShellGraph.arc_intervals`` (decision 0037) or the distance along
     the web; NaN for an interior node. With the node's ``z`` this is the parameter
     point the node is the geometry at."""
+    layer_angles: tuple[tuple[float, ...], ...] = ()
+    """Per element, aligned with ``layers``: each layer's fibre angle in radians,
+    counter-clockwise about the element normal from ``e1`` of its laminate frame E
+    (``mesh.shell.frames.element_axes``), in
+    ``(-pi/2, pi/2]``. Set by :func:`~implicit_geometry_kernel.mesh.apply_layer_extents`
+    from the extents' fibre rules (decision 0051); NaN for a layer with no rule. Empty
+    when no rule was given: the kernel then reports no angles."""
     build: Any = field(default=None, compare=False, repr=False)
     """The :class:`~implicit_geometry_kernel.provenance.Provenance` made when the mesh was
     built (see :meth:`provenance_record`); ``None`` until then for a hand-made mesh."""

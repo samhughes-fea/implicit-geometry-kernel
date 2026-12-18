@@ -131,6 +131,7 @@ entries are from a retired repo-root log.
 | [BG-117](#bg-117) | `with_parameter` re-chooses each span law, so a derivative step can flip twist from PCHIP to linear | **Open** |
 | [BG-118](#bg-118) | The blade field and its jets leave out stringers that topology events report | **Open** |
 | [BG-119](#bg-119) | Shell-graph core runs are in the host frame, not the section's | **Open** |
+| [BG-120](#bg-120) | A jet loaded from an archive fails with `AttributeError` in `integrals()` and `rates()` | **Open** |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
 cylinder cluster, pressure-skin holes, ParaView RGB, IEA 15 wrap, IEA 3.4
@@ -2876,3 +2877,26 @@ section's B coordinates; the polygons come in the other axis order.
 `solid_regions` does) and test that every core run lies inside the skin.
 
 **Status.** Open.
+
+## BG-120
+
+**A jet loaded from an archive fails with `AttributeError` in `integrals()` and `rates()`**
+
+**Symptom.** `archive.save(..., jets=[jet])` stores a `SectionJet` without its builder
+cut, field and blade (U8, "Archive"). After `archive.load`, the jet's runs and
+`mid_surface()` equal the original's, but `integrals()` raises
+`AttributeError: 'NoneType' object has no attribute 'walls'` and `rates()` raises
+`AttributeError: 'NoneType' object has no attribute 'tolerances'`. `regions()` raises a
+clear `ValueError`. U8 says a loaded jet "answers from its arrays".
+
+**Evidence.** `examples/blade/33_provenance_and_archive` (check 5).
+
+**Root cause.** `integrals()` reads wall gauges from `self.cut.walls` and `rates()`
+reads the field, both left out of the archive (`_JET_SKIP`), and neither checks.
+
+**Fix.** None yet. Save the wall gauges with the jet so `integrals()` answers from the
+archive, and make `rates()` raise an `ArchiveError` that names `Archive.reprobe`; or
+state in U8 which methods a saved jet keeps.
+
+**Status.** Open.
+

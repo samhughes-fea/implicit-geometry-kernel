@@ -98,6 +98,7 @@ flowchart TB
 | 30 | [Design derivatives](blade/30_design_derivatives/) | `field.derivative`, `jet_covariance`, `node_position_jacobian`, `morph_mesh`, `shell_karhunen_loeve` (Figure R13.1) |
 | 31 | [Topology along the span](blade/31_topology_along_the_span/) | `topology_events`, `topology_signature`, `blade_skeleton`, `joint_angles` (Figure R11.3) |
 | 32 | [Fibre paths](blade/32_fibre_paths/) | `geodesic_path`, `fixed_angle_path`, `PartitionPatch.tensors`, `BladeField.fibre_direction` (Figure R8.2) |
+| 33 | [Provenance and archive](blade/33_provenance_and_archive/) | `Provenance`, `read_provenance`, `emit_event`, `Tolerances`, `archive.save`, `archive.load` |
 
 ### section
 

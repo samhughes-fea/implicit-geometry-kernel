@@ -45,13 +45,12 @@ Run demos from the repository root. Prefix below is
 | `shell_junction_topology/topology_junction_zooms.png` | `.../shell_junction_topology_demo.py` |
 | `cell_wall_loops/cell_wall_loops_on_section_n_webs_2.png` | `.../cell_wall_loops_demo.py --presentation` |
 | `api_quickstart/api_quickstart_section.png` | `.../api_quickstart_demo.py --presentation` |
+| `quadtree_union/quadtree_union_2D-F-LC-0R.png`, `quadtree_union_5C-F-LC-0R.png` | `.../quadtree_union_mesh.py` (`--all`: every layout key) |
 
-### In-tree but CI SKIP
+### Optional figures
 
-| Artefact | Demo command | Why skipped |
+| Artefact | Demo command | Why optional |
 |----------|----------------|-------------|
-| `le_trailing_edge_insert_residual/inserts_le_te_zooms.png` | `.../le_te_insert_residual_demo.py --presentation` | hybrid residual quadtree no longer exposed |
-| `quadtree_union/quadtree_union_5C-F.png` | `.../quadtree_union_mesh.py` | full-resolution, several minutes |
 | `manystation_bench/manystation_throughput.png` | `.../manystation_bench.py --stations 12 --figure --presentation` | optional bench figure (script runs in CI without `--figure`) |
 
 ### Not ported yet

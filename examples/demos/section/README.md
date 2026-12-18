@@ -14,11 +14,8 @@ See also [`../README.md`](../README.md).
 python examples/demos/section/<script>.py
 ```
 
-Scripts listed in [`scripts/run_examples.py`](../../../scripts/run_examples.py)
-`SKIP` stay in-tree but are not run in CI:
-[`le_te_insert_residual_demo.py`](le_te_insert_residual_demo.py) (hybrid residual
-quadtree no longer exposed) and [`quadtree_union_mesh.py`](quadtree_union_mesh.py)
-(full-resolution, several minutes).
+CI runs every script here with
+[`scripts/run_examples.py`](../../../scripts/run_examples.py); its `SKIP` list is empty.
 
 ## Table of contents
 
@@ -83,7 +80,6 @@ Section / gallery / junctions / cell walls / anatomy.
 | [`bug_log_sg009_demo.py`](bug_log_sg009_demo.py) | SG-009 tangency schematic (crossing then shared node) |
 | [`dual_rep_consistency_demo.py`](dual_rep_consistency_demo.py) | Polygon boundary vs SDF contour |
 | [`le_te_exactness_demo.py`](le_te_exactness_demo.py) | Skin midline vs aerofoil tip |
-| [`le_te_insert_residual_demo.py`](le_te_insert_residual_demo.py) | LE/TE inserts on the SDF path (in-tree; **CI SKIP**) |
 | [`sdf_metric_quality_demo.py`](sdf_metric_quality_demo.py) | SDF gradient quality fields |
 | [`thin_feature_robustness_demo.py`](thin_feature_robustness_demo.py) | Thin webs under twist |
 | [`topology_twist_stability_demo.py`](topology_twist_stability_demo.py) | Junction gaps vs twist |
@@ -117,7 +113,7 @@ consumes the prepared form only.
 | Script | What it draws |
 |--------|----------------|
 | [`props_cost_demo.py`](props_cost_demo.py) | Hybrid vs quadtree vs grid cost |
-| [`quadtree_union_mesh.py`](quadtree_union_mesh.py) | Shared union quadtree meshes (in-tree; **CI SKIP**, slow) |
+| [`quadtree_union_mesh.py`](quadtree_union_mesh.py) | Shared union quadtree meshes of two layouts (`--all`: every layout key, slow) |
 | [`quadtree_convergence_study.py`](quadtree_convergence_study.py) | Quadtree depth vs dense-grid reference |
 | [`manystation_bench.py`](manystation_bench.py) | Throughput across many stations |
 
@@ -180,6 +176,12 @@ Every figure the demos write, committed under [`../figures/`](../figures/) so it
 ![torsion_box_section_flapwise](../figures/naca2412_section/torsion_box_section_flapwise.png)
 
 ![twin_web_section](../figures/naca2412_section/twin_web_section.png)
+
+### `quadtree_union` · [`quadtree_union_mesh.py`](quadtree_union_mesh.py)
+
+![quadtree_union_2D-F-LC-0R](../figures/quadtree_union/quadtree_union_2D-F-LC-0R.png)
+
+![quadtree_union_5C-F-LC-0R](../figures/quadtree_union/quadtree_union_5C-F-LC-0R.png)
 
 ### `structural_family_grids` · [`structural_family_grids_demo.py`](structural_family_grids_demo.py)
 

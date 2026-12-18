@@ -126,7 +126,12 @@ entries are from a retired repo-root log.
 | [BG-107](#bg-107) | `ShellGraph.arc_intervals` is not in chain order on the pressure-aligned B layouts | **Fixed** |
 | [BG-108](#bg-108) | A solid region came out invalid on CPUs without AVX-512: a sliver hole outlived the spike cleaning | **Fixed** |
 | [BG-110](#bg-110) | Skin nodes at a shell mesh's last station lose their host and arc position after a topology event | **Fixed** |
-| [BG-111](#bg-111) | Medial trailing edge: the shell graph fails just before a web ends (`5D-F-LE-0R`) | **Open** |
+| [BG-111](#bg-111) | Medial trailing edge: the shell graph fails just before a web ends (`5D-F-LE-0R`) | **Fixed** |
+| [BG-112](#bg-112) | `trailing_edge_bond` elements had two layer names and no layer thicknesses | **Fixed** |
+| [BG-113](#bg-113) | Medial trailing edge: mesh tables, joint angles and foot bands read the bond's free edge and root as faults | **Fixed** |
+| [BG-114](#bg-114) | `probe_mesh` left out the bond and members starting at a station | **Fixed** |
+| [BG-115](#bg-115) | The bond root sits up to 0.9 mm off the mid-line just past the closure-to-bond changeover | **Open** |
+| [BG-122](#bg-122) | windIO layer extents stop at the last positive thickness sample, leaving tip webs without a layup | **Open** (#281) |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
 cylinder cluster, pressure-skin holes, ParaView RGB, IEA 15 wrap, IEA 3.4
@@ -1849,7 +1854,7 @@ saying so, where the file gives no evidence (no widths, or no open trailing edge
 aerofoil's point order, x range and trailing edge (decision 0033, rule 2). Files that
 measure the surface only build as before. Test:
 `tests/blade/test_windio_arc_convention.py::test_web_feet_land_where_a_with_base_file_means_them_bg080`.
-**Fixed.**
+**Fixed** (issue #232, #235).
 ## BG-081
 
 **Symptom.** On a `trailing_edge="medial"` section whose blunt face is taller than
@@ -2212,7 +2217,8 @@ its layers placed with `windio_layer_extents` and applied to a partition mesh wi
 the same extents as sub-partitions: cap-band elements 0.012, the rest of the cap
 partition 0.006.
 
-**Root cause.** #255 took the outer face as `thickness/2 - eccentricity` outside the
+**Root cause.** #255 (the fix of issue #254, which kept a stale eccentricity on covered
+skin elements) took the outer face as `thickness/2 - eccentricity` outside the
 nodes. A mesh's skin `thickness` is the skin's own gauge with the cap left out
 (`blade/cut.py`), so the nodes are `thickness/2` inside the mould line whatever the
 eccentricity. It also overwrote that gauge with the stack total, so a second apply
@@ -2699,7 +2705,7 @@ in the section frame and the run that starts there, and moves them to the loop's
 Tests: `tests/test_trailing_edge_measures.py::test_a_medial_section_at_a_high_twist_finds_its_trailing_edge_runs_bg111`,
 `::test_a_medial_blade_builds_its_field_just_before_an_aft_web_ends_bg111`.
 
-**Status.** Fixed 2026-12-17 (#415).
+**Status.** Fixed 2026-12-17 (#415, #418).
 
 ## BG-112
 
@@ -2770,3 +2776,28 @@ junction on the mid-line needs the ring's two trailing-edge runs to be re-split 
 Example blade/26 reports the offset and draws it (bottom row, middle panel).
 
 **Status.** Open.
+
+## BG-122
+
+**Symptom.** `windio_layer_extents` ends a layer's extent at the last span sample where its
+thickness is positive, not where the file's linearly interpolated thickness reaches zero. A
+layer whose thickness tapers to zero between two grid points stops up to one grid interval
+early, and walls the section still has are left with no layup. On the public IEA 15 MW
+windIO 2.0 file the web layers reach zero at s = 0.9592, but the last positive sample is
+s = 0.9388 (z = 109.8 m), so every web extent ends there. At z = 111.15 m (r/L = 0.95) the
+cut still has both webs, and 38 web segments come out with no layer keys or thickness.
+
+**Evidence.** Found by a section benchmark, which had to bind those segments by hand to the
+file's own web layers at that z (issue #281, seen first on 0.9.11, still on main at
+0.9.15). The script in the issue reproduces it.
+
+**Root cause.** `blade/windio_layers.py`: the per-sample loop skips `th <= 0.0`, and the
+extent's span is `(z[0], z[-1])` of the positive rows. The docstring states this as
+intended ("to the nearest sample where its thickness is positive"), but the result is a
+wall with a web and no laminate, and the gap grows with the file's grid spacing.
+
+**Fix.** None yet. Intended: end the extent at the zero crossing of the linear thickness,
+so the layer tapers to zero there as the file describes; or, as a minimum, report a wall
+the section keeps but no layer covers instead of leaving it empty.
+
+**Status.** Open (#281).

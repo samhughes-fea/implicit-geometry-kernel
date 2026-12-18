@@ -324,7 +324,12 @@ def test_the_solid_meshes_write_to_vtu_with_their_regions_and_provenance(built, 
 
 
 def test_vtk_reads_the_layered_solid_the_right_way_round(built, tmp_path):
-    """An independent reader: VTK finds no cell inside out, and a linear mesh's volume is the mesh's."""
+    """An independent reader: VTK finds no cell inside out, and a linear mesh's volume is the mesh's.
+
+    VTK 9.7 changed its wedge to the usual finite element winding (the normal of nodes
+    0, 1, 2 points to nodes 3, 4, 5), which is the mesh's; VTK 9.6 and older read the
+    same wedges as inside out, with the volume's sign changed.
+    """
     vtk = pytest.importorskip("vtk")
     from implicit_geometry_kernel.mesh import write_solid_vtu
 
@@ -335,19 +340,28 @@ def test_vtk_reads_the_layered_solid_the_right_way_round(built, tmp_path):
     reader.Update()
     grid = reader.GetOutput()
     assert grid.GetNumberOfPoints() == mesh.n_nodes and grid.GetNumberOfCells() == mesh.n_elements
+    version = vtk.vtkVersion()
+    new_wedge = (version.GetVTKMajorVersion(), version.GetVTKMinorVersion()) >= (9, 7)
+    wedge = np.array([kind.startswith("Wedge") for kind in mesh.kinds])
     check = vtk.vtkCellValidator()
     check.SetInputData(grid)
     check.Update()
     state = check.GetOutput().GetCellData().GetArray("ValidityState")
     wrong_count, inside_out = 1, 32
-    assert not any(int(state.GetTuple1(i)) & (wrong_count | inside_out) for i in range(mesh.n_elements))
+    flagged = np.array([bool(int(state.GetTuple1(i)) & (wrong_count | inside_out)) for i in range(mesh.n_elements)])
+    assert not flagged[~wedge].any()
+    if new_wedge:
+        assert not flagged[wedge].any()
+    elif order == 1:
+        assert flagged[wedge].all()
     if order == 1:
         size = vtk.vtkCellSizeFilter()
         size.SetInputData(grid)
         size.Update()
         volume = size.GetOutput().GetCellData().GetArray("Volume")
-        total = sum(volume.GetTuple1(i) for i in range(mesh.n_elements))
-        assert total == pytest.approx(float(mesh.volumes().sum()), rel=1e-12)
+        read = np.array([volume.GetTuple1(i) for i in range(mesh.n_elements)])
+        sign = np.where(wedge & (not new_wedge), -1.0, 1.0)
+        assert float((sign * read).sum()) == pytest.approx(float(mesh.volumes().sum()), rel=1e-12)
 
 
 def test_columns_merged_at_any_station_are_one_column_at_every_station():

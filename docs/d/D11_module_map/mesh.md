@@ -5,7 +5,7 @@
 
 The blade's conforming shell mesh, with its checks, fills and writers.
 
-47 modules, 15,547 lines, 234 public names. ↑ [Module map](../D11_module_map.md)
+47 modules, 15,546 lines, 234 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.mesh`
 
@@ -34,7 +34,7 @@ Write a `ShellMesh` as legacy ASCII VTK. Module, 225 lines, [source](../../../sr
 
 ## `implicit_geometry_kernel.mesh.export.vtu`
 
-Write a `ShellMesh` as binary XML VTK (`.vtu`). Module, 313 lines, [source](../../../src/implicit_geometry_kernel/mesh/export/vtu.py).
+Write a `ShellMesh` as binary XML VTK (`.vtu`). Module, 316 lines, [source](../../../src/implicit_geometry_kernel/mesh/export/vtu.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -462,7 +462,7 @@ The layered solid of a blade: the shell mesh's layout pushed through the wall's 
 
 ## `implicit_geometry_kernel.mesh.solid.section`
 
-The section-plane solid mesh of a cut or jet (decision 0049, BG-106). Module, 2,447 lines, [source](../../../src/implicit_geometry_kernel/mesh/solid/section.py).
+The section-plane solid mesh of a cut or jet (decision 0049, BG-106). Module, 2,443 lines, [source](../../../src/implicit_geometry_kernel/mesh/solid/section.py).
 
 | Name | Kind | Summary |
 |---|---|---|

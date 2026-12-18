@@ -53,7 +53,8 @@ the mesh is not rebuilt.
 (integer codes, with the names in the file's JSON comment), the wall frame `e1`,
 `e3`, `bay` and `section_element`, point data `station` and `shell_node`, and the
 mesh's provenance record. Extra cell arrays go in `cell_data`. ParaView opens the
-file directly.
+file directly. The wedges have the usual finite element winding, which is VTK's from
+VTK 9.7 on; a reader built on VTK 9.6 or older reports them inside out.
 
 ## Checks
 

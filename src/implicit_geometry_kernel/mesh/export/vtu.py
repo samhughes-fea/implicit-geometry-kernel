@@ -30,6 +30,9 @@ normal-plane mesh in its plane's own axes, at 0), a
 and ``Wedge6``/``Wedge15`` cells (VTK 12/25 and 13/26); the mesh's node order is VTK's
 (the face at the lower station counter-clockwise seen from the tip, then the upper
 face, then the mid-side nodes of the lower face, the upper face and the span edges).
+For wedges this is VTK's winding from VTK 9.7 on, the usual finite element one; VTK 9.6
+and ParaView builds on it read the same wedges as inside out (a negative volume), and
+hexahedra the right way round.
 Cell data: integer codes for ``region``,
 ``region_kind`` and ``layer`` (legends in the JSON comment, with the provenance), the
 frame vectors ``e1`` and ``e3`` (NaN in a fill region), and on the layered solid ``bay``

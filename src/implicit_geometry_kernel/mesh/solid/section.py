@@ -1060,13 +1060,9 @@ class _JetCut:
         return self._graph
 
     def jet_regions(self) -> tuple[Any, ...]:
-        from implicit_geometry_kernel.blade.solid_regions import SolidRegion, solid_regions
-        from implicit_geometry_kernel.section.boundary.polygons import _map_xy
+        from implicit_geometry_kernel.blade.solid_regions import _mapped_regions, solid_regions
 
-        to_plane = self.jet._plane_xy
-        return tuple(SolidRegion(r.name, r.kind, tuple(r.layers), _map_xy(r.polygon, to_plane),
-                                 tuple((key, _map_xy(part, to_plane)) for key, part in r.partials))
-                     for r in solid_regions(self.jet.cut))
+        return _mapped_regions(solid_regions(self.jet.cut), self.jet._plane_xy)
 
 
 def _circular_sorted(values: Sequence[float], L: float) -> list[float]:

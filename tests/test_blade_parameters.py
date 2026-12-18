@@ -85,7 +85,7 @@ def test_with_parameter_keeps_each_span_law_kind():
         assert up.span_interp == geo.span_interp
         rates.append((up.section_at(0.96).twist - down.section_at(0.96).twist) / (2 * step))
     # twist at z = 0.96 m is smooth in the parameter: one rate at every step size
-    np.testing.assert_allclose(rates, rates[0], rtol=2e-2)
+    np.testing.assert_allclose(rates, rates[0], rtol=1e-9)
     far = with_parameter(geo, "twist[1]", 5.0)
     assert [r.ok for r in far.span_sampling_reports] == [False]  # built, and reported
     # the choice carries through a second step and through the recorded inputs

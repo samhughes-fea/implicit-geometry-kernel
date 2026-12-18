@@ -251,8 +251,8 @@ class LayeredSolidMesh:
         """``(N, 3)`` the nodes carried onto ``blade_field`` by their records (decision 0050 rules 1 and 10).
 
         Each wall node has its station's record (run, ``t``, stack entry and fraction: see
-        :meth:`SectionSolidMesh.node_positions
-        <implicit_geometry_kernel.mesh.solid.section.SectionSolidMesh.node_positions>`),
+        ``SectionSolidMesh.node_positions`` in
+        ``implicit_geometry_kernel.mesh.solid.section``),
         and moves by the difference of two readings of that record, so what a record
         cannot place exactly (a node on a cap's slanted end face, a trailing-edge tip)
         cancels:
@@ -334,8 +334,8 @@ class LayeredSolidMesh:
     def span_rates(self, blade_field: Any, step: float | None = None) -> tuple[np.ndarray, np.ndarray]:
         """``(dX/dz, d2X/dz2)``, each ``(N, 3)``: every node's first and second span rates at its record.
 
-        The section mesh's rates (:meth:`SectionSolidMesh.span_rates
-        <implicit_geometry_kernel.mesh.solid.section.SectionSolidMesh.span_rates>`) at
+        The section mesh's rates (``SectionSolidMesh.span_rates`` in
+        ``implicit_geometry_kernel.mesh.solid.section``) at
         each station, at fixed record; a spanwise mid-side node takes the mean of the
         rates at the bay's middle ``z`` at its two stations' records. Nodes with no
         record take the harmonic extension. The ``z`` components are 1 and 0.

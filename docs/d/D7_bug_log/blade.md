@@ -130,7 +130,7 @@ entries are from a retired repo-root log.
 | [BG-116](#bg-116) | A jet's thin-wall integrals miss the exact regions by O(t), not O((t/c)^2), when the section has spar caps and webs | **Open** |
 | [BG-117](#bg-117) | `with_parameter` re-chooses each span law, so a derivative step can flip twist from PCHIP to linear | **Open** |
 | [BG-118](#bg-118) | The blade field and its jets leave out stringers that topology events report | **Open** |
-| [BG-119](#bg-119) | Shell-graph core runs are in the host frame, not the section's | **Open** |
+| [BG-119](#bg-119) | Shell-graph core runs are in the host frame, not the section's | **Fixed** |
 | [BG-120](#bg-120) | A jet loaded from an archive fails with `AttributeError` in `integrals()` and `rates()` | **Fixed** |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
@@ -2873,10 +2873,16 @@ runs, or R11 and U7 state that jets describe the closed section without stringer
 polygons of `emit_constructive_polygons` to `cut.place_host_xy`, which expects the
 section's B coordinates; the polygons come in the other axis order.
 
-**Fix.** None yet. Convert the polygons to B before `place_host_xy` (as
-`solid_regions` does) and test that every core run lies inside the skin.
+**Fix.** `_solid_runs` takes the cores from `constructive_polygons(cut)`, the
+chord-frame polygons placed in blade `(x, y)` by the cut, which is what
+`solid_regions` splits. An insert with a constructive polygon goes the same way.
 
-**Status.** Open.
+**Verification.** `tests/blade/test_shell_graph_core_runs.py`: at 0 and 12 degrees of
+twist every vertex of the three core runs is inside the skin's mid-line loop and each
+run encloses its constructive polygon's area. Example blade/31 (check 4) asserts the
+runs are inside the skin's box.
+
+**Status.** Fixed (2026-12-18).
 
 ## BG-120
 

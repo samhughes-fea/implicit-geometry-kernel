@@ -848,6 +848,17 @@ def _split_layers(keys: Sequence[str], thicknesses: Sequence[float], split: Mapp
     return out
 
 
+def _row_lines(lists: Sequence[np.ndarray]) -> np.ndarray:
+    """The row lines of a column that two stacks share: each depth as often as the stack
+    that repeats it most (a repeat is a sub-layer of no thickness), in order."""
+    count: dict[float, int] = {}
+    for d in lists:
+        values, n = np.unique(d, return_counts=True)
+        for v, c in zip(values, n):
+            count[float(v)] = max(count.get(float(v), 0), int(c))
+    return np.asarray([v for v in sorted(count) for _ in range(count[v])], float)
+
+
 # ----------------------------------------------------------------------------- the mesher
 def section_solid_mesh(
     source: Any,
@@ -1114,6 +1125,10 @@ class _Mesher:
         self.hit_plan = {k: set(v) for k, v in (hit_plan or {}).items()}
         #: the loop nodes found on each web's outer lines at this section
         self.web_hits_found: dict[str, list[tuple[int, Any]]] = {}
+        #: per web, each row line that a loop node put there (its rank along the web) and those nodes' names
+        self.web_hit_names: dict[str, dict[int, set]] = {}
+        #: per web, the names of the loop nodes its lines end on, at its first and its last end
+        self.web_foot_names: dict[str, tuple[list, list]] = {}
 
         self.cut = cut
         self.rows = rows
@@ -1436,13 +1451,19 @@ class _Mesher:
                 k = loop.run_index(am)
             seg_layers.append((k, am, self.present(k, am), span <= _SUM_ROUNDOFF * L))
         col_depths: list[np.ndarray] = []
+        named: list[np.ndarray] = []
         for i in range(M):
             ds = []
             for q in (i - 1, i):
                 k, _, lay, _ = seg_layers[q % M]
                 ds.append(self.depths(k, stations[i], lay, scale[i]))
             col_depths.append(np.unique(np.round(np.concatenate(ds), 15)))
+            named.append(_row_lines([np.round(d, 15) for d in ds]))
         self._col_depths = col_depths
+        #: each column's row lines for the nodes' names: a row line that has closed onto
+        #: the one outside it (a sub-layer of no thickness here) keeps its place in the
+        #: count, so the lines inside it keep their names along the span
+        self._col_named = named
 
         def loop_node(i: int, d: float) -> int:
             i %= M
@@ -1500,6 +1521,12 @@ class _Mesher:
                 if self.face_at(stations[j]) is None and scale[j] > 0 and not tip[j]:
                     mids[1] = loop_mid(stations[j], 0.5 * (r0 + r1), side[j])
                 row = int(np.clip(np.floor(0.5 * (rl0 + rl1)), 0, len(dl) - 2))
+                if any(x.thickness <= 0.0 for x in lay):
+                    # a sub-layer of no thickness (a layer that is not at this station, kept
+                    # for the layered solid's one topology) has coincident row lines: the
+                    # element is the one of the row its middle depth lies in
+                    dd, lo, hi = (dl, l0, l1) if dl[-1] > 0.0 else (dr, r0, r1)
+                    row = int(np.clip(np.searchsorted(dd, 0.5 * (lo + hi), side="right") - 1, 0, len(dd) - 2))
                 layer = lay[::-1][row // self.rows]
                 if flat and bond is not None:
                     layer = _Layer(layer.key, layer.thickness,
@@ -2043,7 +2070,7 @@ class _Mesher:
             if k is None or k[0] != "loop":
                 return None
             col = int(k[1])
-            return (self.column_names[col], int(np.argmin(np.abs(np.asarray(col_depths[col]) - float(k[2])))))
+            return (self.column_names[col], int(np.argmin(np.abs(self._col_named[col] - float(k[2])))))
 
         for wn, w in enumerate(webs):
             run = w["run"]
@@ -2052,6 +2079,7 @@ class _Mesher:
             top = [foot_node(a) for a in w["feet"][1]]
             nb = [self.nodes[i] for i in bot]
             nt = [self.nodes[i] for i in top]
+            self.web_foot_names[run.name] = ([loop_name(i) for i in bot], [loop_name(i) for i in top])
             # fractions along the web: loop nodes on its outer lines (a cap's end face) and a fill
             length = float(np.linalg.norm(nt[0] - nb[0]))
             # a cap's end face against the web is the web's face, to the polygons' chord
@@ -2122,6 +2150,13 @@ class _Mesher:
                     u_list += list(u0 + (u1 - u0) * np.arange(1, n + 1) / n)
             # each web column's name by what put it there (see _column_names)
             hit_rank = {u: r for r, u in enumerate(x for x in fixed if 0.0 < x < 1.0)}
+            # the loop nodes each of those row lines stands on, by name: the layered solid
+            # follows a row line by them where another has closed and the ranks have moved
+            self.web_hit_names.setdefault(run.name, {}).update(
+                {hit_rank[u]: set() for u in hit_rank})
+            for (_, u), idx in on_line.items():
+                if u in hit_rank and loop_name(idx) is not None:
+                    self.web_hit_names[run.name][hit_rank[u]].add(loop_name(idx))
             given_u = {} if given is None else {round(u, 12): q for q, u in enumerate(
                 (float(x) - s_bot) / (s_top - s_bot) for x in given)}
             wnames: list[Any] = []
@@ -2430,7 +2465,7 @@ class _Mesher:
         the same node the same name.
         """
         key_of = {i: k for k, i in self.node_key.items()}
-        depths = getattr(self, "_col_depths", [])
+        depths = getattr(self, "_col_named", [])
         # a mid-side node is named only on a wall element's edge: a fill's triangles differ by station
         wall_mid: set[int] = set()
         for el, kind, rkind in zip(self.el, self.el_kind, self.el_rkind):

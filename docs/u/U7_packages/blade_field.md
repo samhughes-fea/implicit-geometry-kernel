@@ -7,7 +7,7 @@
 
 `BladeField` is the blade as one three-dimensional description between stations
 ([decision 0041](../../decisions/0041-a-section-is-a-probe-of-one-blade-field.md)):
-every run of the shell graph (a skin partition or a web) is a surface through the
+every run of the shell graph (a skin partition, a web or a stringer) is a surface through the
 builder's own run at each station, and stations are added until the field is within
 `Tolerances.fidelity` of the builder everywhere between them. `probe` reads a
 section of it, a `SectionJet`, at arc length $s$ along the reference axis. Section
@@ -76,7 +76,7 @@ straight axis the two planes give the same section.
 | `jet.mid_surface()` | The walls as one graph of mid-surface segments, every vertex on the field |
 | `jet.runs[name]` | One run: points, `t`, arc length `a`, unit tangent, signed curvature |
 | `jet.cells` | Closed cell loops and their areas |
-| `jet.integrals()` | Thin-wall area, centroid and second moments (R11.12) |
+| `jet.integrals()` | Thin-wall area, centroid and second moments, each layer at its own depth (R11.12); `eccentric=False` for the sums on the mid-surface |
 | `jet.regions()` | Exact solid regions by partition with their area, centroid and second moments (R11.13) |
 | `jet.point_record(host, t, extents)` | Points of a run with the laminate normal, the through-thickness metric $1 - n\kappa$ and, with extents, each point's layer intervals (R11.14) |
 | `jet.layer_assignment(extents)` | Each mid-surface segment's layers and thicknesses (decision 0036) |

@@ -5,7 +5,7 @@
 
 Blades and wings: airfoils, spanwise stations, lofting and cut sections.
 
-60 modules, 18,568 lines, 418 public names. ↑ [Module map](../D11_module_map.md)
+60 modules, 18,781 lines, 419 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.blade`
 
@@ -91,7 +91,7 @@ Hard-coded web positions for catalogue LC / LE / PA anchoring. Module, 141 lines
 
 ## `implicit_geometry_kernel.blade.cut`
 
-A cut section in the blade frame: wall midlines, cells and the merged mid-surface. Module, 292 lines, [source](../../../src/implicit_geometry_kernel/blade/cut.py).
+A cut section in the blade frame: wall midlines, cells and the merged mid-surface. Module, 298 lines, [source](../../../src/implicit_geometry_kernel/blade/cut.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -161,7 +161,7 @@ Fibre paths on a partition patch: geodesics and fixed-angle curves (plan W7). Mo
 
 ## `implicit_geometry_kernel.blade.field`
 
-The blade field: one 3D description between stations (decision 0041, plan CR7s and CR7). Module, 831 lines, [source](../../../src/implicit_geometry_kernel/blade/field.py).
+The blade field: one 3D description between stations (decision 0041, plan CR7s and CR7). Module, 842 lines, [source](../../../src/implicit_geometry_kernel/blade/field.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -175,6 +175,7 @@ The blade field: one 3D description between stations (decision 0041, plan CR7s a
 | `FieldReport` | class | How the field was built: its stations, the gap to the builder and the cost. |
 | `FieldReport.max_gap` | property |  |
 | `FieldReport.added` | property | Stations the refinement added to the defining ones. |
+| `field_runs` | function | The runs of a shell graph the blade field carries: the loop, the webs and the stringers. |
 | `BladeField` | class | The blade as one field between stations (decision 0041). |
 | `BladeField.cut` | method | The builder's cut at `z` (cached). |
 | `BladeField.run_names` | method | The runs of the field at `z` (those of the bay holding it). |
@@ -442,7 +443,7 @@ Smooth partition patches x(t, z) with analytic derivatives and curvature (decisi
 
 ## `implicit_geometry_kernel.blade.probe`
 
-A section is a probe of the blade field; it returns a section jet (decision 0041). Module, 893 lines, [source](../../../src/implicit_geometry_kernel/blade/probe.py).
+A section is a probe of the blade field; it returns a section jet (decision 0041). Module, 1,023 lines, [source](../../../src/implicit_geometry_kernel/blade/probe.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -451,7 +452,7 @@ A section is a probe of the blade field; it returns a section jet (decision 0041
 | `JetRun` | class | One run of the shell graph in the jet's plane (decision 0037 for `a`). |
 | `JetRun.length` | property |  |
 | `JetCell` | class | A closed cell of the section: its wall-loop polygon on the field and its walls. |
-| `JetIntegrals` | class | Thin-wall integrals of the jet's mid-surface segments, in plane coordinates. |
+| `JetIntegrals` | class | Thin-wall integrals of the jet's walls, in plane coordinates (`SectionJet.integrals`). |
 | `JetRegion` | class | One solid region of the jet's section, with its own section properties (decisions 0040, 0042). |
 | `RunRates` | class | Span rates of one run at its points, per metre of axis arc (decision 0041, plan CR10). |
 | `JetRates` | class | Span rates of a section jet, per metre of axis arc (decisions 0035, 0041). |
@@ -470,7 +471,7 @@ A section is a probe of the blade field; it returns a section jet (decision 0041
 | `SectionJet.point_layers` | method | The layers at points `t` along run `host` (`blade.point_layers`). |
 | `SectionJet.point_record` | method | Points `t` of run `host` with arc length, frame, curvature and layers (plan CR8). |
 | `SectionJet.regions` | method | The section's solid regions by partition, with their properties (plan CR9, decision 0042). |
-| `SectionJet.integrals` | method | Thin-wall area, centroid and second moments of the jet's mid-surface segments. |
+| `SectionJet.integrals` | method | Thin-wall area, centroid and second moments of the jet's walls (R11.12). |
 | `probe` | function | The section of the blade field at arc length `s` from the root (decision 0041). |
 
 ## `implicit_geometry_kernel.blade.reach`
@@ -748,7 +749,7 @@ Station shell-topology templates and compatible span zones. Module, 216 lines, [
 
 ## `implicit_geometry_kernel.blade.trailing_edge`
 
-Trailing-edge measures of a section (decision 0030, plan TE1, R6 Section 3.9). Module, 708 lines, [source](../../../src/implicit_geometry_kernel/blade/trailing_edge.py).
+Trailing-edge measures of a section (decision 0030, plan TE1, R6 Section 3.9). Module, 774 lines, [source](../../../src/implicit_geometry_kernel/blade/trailing_edge.py).
 
 | Name | Kind | Summary |
 |---|---|---|

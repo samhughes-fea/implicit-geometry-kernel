@@ -175,6 +175,17 @@ def _distance_to_polyline(q: np.ndarray, pts: np.ndarray) -> np.ndarray:
     return np.linalg.norm(a[None] + u[..., None] * ab[None] - q[:, None, :], axis=2).min(1)
 
 
+def field_runs(graph: Any) -> tuple[Any, ...]:
+    """The runs of a shell graph the blade field carries: the loop, the webs and the stringers.
+
+    A stringer is a branch of the graph (one run from its foot on the skin to its free
+    edge or far foot); the field carries it like a web, so its two ends are events of the
+    field and a jet inside its extent has its run (decision 0039, BG-118). The
+    trailing-edge bond is placed from the two skins it joins and is not a run of the field.
+    """
+    return (*graph.loop, *graph.webs, *(r for r in graph.branches if r.surface == "stringer"))
+
+
 class BladeField:
     """The blade as one field between stations (decision 0041).
 
@@ -298,7 +309,7 @@ class BladeField:
     def _runs_of(self, z: float) -> dict[str, RunCurve]:
         graph = self.cut(z).shell_graph()
         out: dict[str, RunCurve] = {}
-        for run in (*graph.loop, *graph.webs):
+        for run in field_runs(graph):
             pts = _dedupe(np.asarray(run.points, float)[:, :2])
             out[run.name] = RunCurve(run.name, float(z), pts, run_t(pts))
         return out
@@ -542,7 +553,7 @@ class BladeField:
         g = []
         for zz in (z0, z1):
             graph = self.cut(zz).shell_graph()
-            g.append(next(float(r.thickness) for r in (*graph.loop, *graph.webs) if r.name == name))
+            g.append(next(float(r.thickness) for r in field_runs(graph) if r.name == name))
         w = 0.0 if z1 == z0 else (float(z) - z0) / (z1 - z0)
         return (1.0 - w) * g[0] + w * g[1]
 

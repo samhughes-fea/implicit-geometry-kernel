@@ -20,6 +20,6 @@ python examples/blade/28_blade_field_probe/blade_field_probe.py
 |---|---|---|---|
 | 1 | Refinement reaches the fidelity without hitting the station cap | (R11.4) | 3 defining stations, 7 added, largest midpoint gap 0.67 mm against 1 mm |
 | 2 | A probe at a defining station is the builder; between stations it carries the bay's gap | (R11.1) | `gap_bound_m` 0 at $s$ = 2 m; 0.041 mm at $s$ = 1.37 m |
-| 3 | Thin-wall integrals against the exact regions, skins 2, 4 and 8 mm | (R11.12), (R11.13) | skin only: under $10^{-3}$, at least quadratic in $t$; with spar caps and webs: linear in $t$, $I_{xx}$ +11 % at 4 mm (BG-116, reported, not asserted) |
+| 3 | Thin-wall integrals against the exact regions, skins 2, 4 and 8 mm | (R11.12), (R11.13) | skin only and with spar caps and webs: under $2\times10^{-4}$ (BG-116 fixed); on the mid-surface (`eccentric=False`) the capped section is linear in $t$, $I_{xx}$ +11 % at 4 mm |
 
 ↑ [blade examples](../README.md)

@@ -15,8 +15,8 @@ where the closure becomes a bond. The checks:
    under a bond: one node where three walls meet and one free end;
 3. the bond leaves the ring at the ring's trailing-edge vertex, behind the point where
    the two stacks meet, and stops at the truncation point or the trailing-edge
-   point, (R6.21) and (R6.22); the vertex is within 0.1 mm of the mid-line, except
-   at the first stations past the changeover (0.9 mm, BG-115);
+   point, (R6.21) and (R6.22); the vertex is within 0.1 mm of the mid-line, and on
+   it where the ring still has a short aft face (BG-115);
 4. along the span the mesh changes from closure to bond at the station next to the
    crossing of the margin, (R6.20).
 
@@ -115,8 +115,8 @@ def check_section(name, segs, m, regime):
         k = int(np.argmin(np.linalg.norm(e - stop, axis=1)))
         gap = (float(np.linalg.norm(e[k] - stop)), off_line(e[1 - k], m.bond_points))
         # The root is the mid ring's own trailing-edge vertex. Just past the changeover the ring
-        # still has a short aft face and the vertex is one of its corners (BG-115, open).
-        assert gap[0] < 1e-9 and gap[1] < 1e-3, (name, gap)
+        # still has a short aft face, and the vertex is where that face crosses the mid-line (BG-115).
+        assert gap[0] < 1e-9 and gap[1] < 1e-4, (name, gap)
     return parts, deg, gap
 
 

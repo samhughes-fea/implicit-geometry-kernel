@@ -130,16 +130,17 @@ entries are from a retired repo-root log.
 | [BG-112](#bg-112) | `trailing_edge_bond` elements had two layer names and no layer thicknesses | **Fixed** |
 | [BG-113](#bg-113) | Medial trailing edge: mesh tables, joint angles and foot bands read the bond's free edge and root as faults | **Fixed** |
 | [BG-114](#bg-114) | `probe_mesh` left out the bond and members starting at a station | **Fixed** |
-| [BG-115](#bg-115) | The bond root sits up to 0.9 mm off the mid-line just past the closure-to-bond changeover | **Open** |
-| [BG-116](#bg-116) | A jet's thin-wall integrals miss the exact regions by O(t), not O((t/c)^2), when the section has spar caps and webs | **Open** |
+| [BG-115](#bg-115) | The bond root sits up to 0.9 mm off the mid-line just past the closure-to-bond changeover | **Fixed** |
+| [BG-116](#bg-116) | A jet's thin-wall integrals miss the exact regions by O(t), not O((t/c)^2), when the section has spar caps and webs | **Fixed** |
 | [BG-117](#bg-117) | `with_parameter` re-chooses each span law, so a derivative step can flip twist from PCHIP to linear | **Fixed** |
-| [BG-118](#bg-118) | The blade field and its jets leave out stringers that topology events report | **Open** |
+| [BG-118](#bg-118) | The blade field and its jets leave out stringers that topology events report | **Fixed** |
 | [BG-119](#bg-119) | Shell-graph core runs are in the host frame, not the section's | **Fixed** |
 | [BG-120](#bg-120) | A jet loaded from an archive fails with `AttributeError` in `integrals()` and `rates()` | **Fixed** |
 | [BG-121](#bg-121) | A web's row line on its mid-line is up to 0.3 mm off the mid-line in the solid mesh | **Open** |
 | [BG-122](#bg-122) | A skin sub-layer that stops in the layered solid was refused by round-off in the depth matching | **Fixed** |
 | [BG-123](#bg-123) | windIO layer extents stop at the last positive thickness sample, leaving tip webs without a layup | **Open** (#281) |
 | [BG-124](#bg-124) | A windIO round-trip test failed when its two `write_windio` calls straddled a second | **Fixed** |
+| [BG-125](#bg-125) | A cut copied with `dataclasses.replace` lost its trailing-edge treatment and wall reference | **Fixed** |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
 cylinder cluster, pressure-skin holes, ParaView RGB, IEA 15 wrap, IEA 3.4
@@ -2779,11 +2780,16 @@ the bond has a kink at its root. Elsewhere the root is within 0.1 mm of the mid-
 suction and pressure runs. Just past the changeover the mid ring still has a short aft
 face, and that junction is one corner of it, not its middle.
 
-**Fix.** None yet. The offset is bounded by half the ring's remaining face. Putting the
-junction on the mid-line needs the ring's two trailing-edge runs to be re-split there.
-Example blade/26 reports the offset and draws it (bottom row, middle panel).
+**Fix.** `apply_trailing_edge` re-splits the ring's two trailing-edge runs where the ring
+crosses the mid-line (`_split_on_mid_line`): on a ring segment lying across the mid-line
+(more than 45 degrees off it) the crossing becomes the last point of the suction run, the
+first of the pressure run and the bond's root. A ring that ends on an apex is left as it
+is. On the closing blade of example blade/26 the root was 0.90 mm and 0.50 mm off the
+mid-line at the first two stations past the changeover and is now on it; the largest
+offset left on that blade is 0.09 mm, the distance from the ring's apex to the sampled
+mid-line. Test `test_the_bond_leaves_a_ring_with_a_face_on_the_mid_line`.
 
-**Status.** Open.
+**Status.** Fixed 2026-12-18.
 
 ## BG-116
 
@@ -2801,17 +2807,29 @@ $+5.2$, $+11$, $+23$ % at $t$ = 2, 4 and 8 mm.
 **Evidence.** `examples/blade/28_blade_field_probe` (check 3, panel c); the exact side
 sums the wall regions (cores left out) with the parallel-axis theorem.
 
-**Root cause.** Not yet traced. The sign and the growth with the cap gauge are those of
-the caps integrated on the skin's mid-surface rather than at their own centroid, an
-offset of half the cap gauge (the cap eccentricity that decision 0004 leaves to the
-consumer); the area part is consistent with web feet and cap edges counted where they
-overlap the skin. Either R11 states this limit, or the thin-wall integrals carry the
-eccentricity.
+**Root cause.** `integrals()` summed every layer of a segment on the mid-surface, which
+is the skin's mid-line: a cap of gauge $t_c$ inside a skin of gauge $t_s$ was integrated
+$\tfrac12(t_s + t_c)$ too far out (the $I_{xx}$ error), and the webs ran foot to foot
+through the skin and the cap (the area error). Decision 0004 leaves the cap's
+eccentricity to a consumer's laminate, but an integral the kernel reports has to carry
+it. The constructive solids say which wall wins a corner: a web runs to the skin's
+inner face and a cap that ends at a web's foot stops at the web's face; a cap that runs
+through under a foot stops the web.
 
-**Fix.** None yet. Example blade/28 reports the error instead of asserting the R11.12
-order for capped sections.
+**Fix.** `integrals()` integrates each layer as a strip at its own depth (R11.12): the
+cap's strip is the mid-line's offset, a web is trimmed to the inner face of the wall it
+stands on, a layer that ends on a web is trimmed to the web's face, and each strip
+carries its own second moment through the thickness. `integrals(eccentric=False)`
+gives the old sums. The loaded-from-archive jet needs nothing new (the gauges of
+BG-120).
 
-**Status.** Open.
+**Verification.** `tests/blade/test_jet_integrals_order.py`: on `0A`, `1A-F`, `1B-F`,
+`2D-F`, `3D-F` and `5D-F` (caps $3t$, webs $1.5t$) area and both second moments are
+within $2\times10^{-4}$ of the exact regions at $t$ = 4 mm and the second moments'
+error falls 3 to 6 times per halving of the gauge; `2D-F` $I_{xx}$ was 13 % off and is
+$2.5\times10^{-5}$. Example blade/28 asserts it (check 3, panel c).
+
+**Status.** Fixed (2026-12-18).
 
 ## BG-117
 
@@ -2872,10 +2890,20 @@ region. The cut's own `solid_regions` leave it out too.
 excludes ribs and stringers, while decision 0039's signature includes them. The two
 definitions disagree, and a jet's integrals omit a member the shell mesh carries.
 
-**Fix.** None yet. Either the field adds forced stations and carries branches as
-runs, or R11 and U7 state that jets describe the closed section without stringers.
+**Fix.** The field's runs are the loop, the webs and the stringer branches
+(`blade.field.field_runs`, R11 Definition 1). A stringer's two ends are bisected like
+a web's end and reported by `field.events()`; a jet inside the extent has the
+stringer's run, with its points, arc length and rates, and `topology.after` names its
+end. The mid-surface graph and the solid regions stay the closed section's walls, so
+`integrals()` and `regions()` leave the stringer out; R11 Limit 9 says so and gives
+its area as gauge times run length. The trailing-edge bond is still not a run of the
+field.
 
-**Status.** Open.
+**Verification.** `tests/blade/test_field_probe.py::test_the_field_carries_a_stringer_as_a_run_with_events_at_its_ends`;
+example blade/31 (check 3) asserts the two events and the run.
+
+**Status.** Fixed (2026-12-18). Stringers in the mid-surface graph and the solid
+regions are a modelling gap, not this defect.
 
 ## BG-119
 
@@ -3021,5 +3049,34 @@ test was not.
 **Fix.** The test compares the two documents with `created` blanked in `comments`, so the
 rest of the provenance record (version, dependencies, tolerances, details) is still
 compared (#431).
+
+**Status.** Fixed 2026-12-18.
+
+## BG-125
+
+**Symptom.** A consumer's test failed on a windIO blade built with
+`trailing_edge="medial"`: `shell_mesh(..., sub_partitions=extents)` raised
+`ValueError: sub-partition hosts not in the shell graph: ['trailing_edge_closure']`.
+With `trailing_edge="pinch"` it passed.
+
+**Evidence.** The consumer places the file's layers with `layer_extents_from_windio`, then
+wraps `blade.section_at` so that each cut reports its walls' real stacks:
+`dataclasses.replace(cut, walls=...)`. Before the wrap the shell graph has a
+`trailing_edge_closure`, and three layer extents are hosted on it; after it no station
+has one, so the partition mesher does not know the host.
+
+**Root cause.** `SectionCut` is a frozen dataclass, but the loft hung three things on
+each cut as plain attributes after building it: `_trailing_edge`, `_te_measures` and
+`_wall_reference`. `dataclasses.replace` builds a new object from the fields alone, so a
+copy had none of them and its shell graph was that of a pinched blade on the wall
+mid-line, with no error.
+
+**Fix.** The three are fields of `SectionCut` (private names, left out of `repr` and
+of equality, defaults as before), so a copy carries them and its shell graph has the
+same closure or bond. Archives are unchanged: they already stored the three under
+these names. Test `test_a_copied_cut_keeps_its_trailing_edge_treatment`. Not covered:
+with `merge_cap_and_skin=True` a cut also keeps the graph of its stacked walls
+(`_partition_graph`, BG-040), which a copy with new walls still drops, because that
+graph belongs to the old walls.
 
 **Status.** Fixed 2026-12-18.

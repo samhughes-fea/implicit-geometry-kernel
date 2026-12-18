@@ -1,5 +1,6 @@
 """Ply-drop T(z,s), key points, OML export, queries, CSV/windIO, validate, nose, inserts."""
 
+import re
 from pathlib import Path
 
 import numpy as np
@@ -127,7 +128,12 @@ def test_planform_csv_roundtrip_windio(tmp_path: Path):
     assert doc["windIO_version"] == "2.0"
     assert outer["chord"]["values"][0] == pytest.approx(2.0)
     assert outer["airfoils"][0]["name"].startswith("NACA")
-    assert write_windio(geo) == doc  # "2.0" is the default
+    # "2.0" is the default. The provenance in `comments` stamps the second each call
+    # runs, so two calls can differ there alone (BG-124): compare without it.
+    def _unstamped(d):
+        return {**d, "comments": re.sub(r'"created":"[^"]*"', '"created":""', d["comments"])}
+
+    assert _unstamped(write_windio(geo)) == _unstamped(doc)
     with pytest.raises(ValueError, match="removed in 0.9.15"):
         write_windio(geo, version="1")
 

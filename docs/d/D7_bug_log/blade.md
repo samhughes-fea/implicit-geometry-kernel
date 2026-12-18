@@ -132,6 +132,7 @@ entries are from a retired repo-root log.
 | [BG-114](#bg-114) | `probe_mesh` left out the bond and members starting at a station | **Fixed** |
 | [BG-115](#bg-115) | The bond root sits up to 0.9 mm off the mid-line just past the closure-to-bond changeover | **Open** |
 | [BG-123](#bg-123) | windIO layer extents stop at the last positive thickness sample, leaving tip webs without a layup | **Open** (#281) |
+| [BG-124](#bg-124) | A windIO round-trip test failed when its two `write_windio` calls straddled a second | **Fixed** |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
 cylinder cluster, pressure-skin holes, ParaView RGB, IEA 15 wrap, IEA 3.4
@@ -2801,3 +2802,24 @@ so the layer tapers to zero there as the file describes; or, as a minimum, repor
 the section keeps but no layer covers instead of leaving it empty.
 
 **Status.** Open (#281).
+
+## BG-124
+
+**Symptom.** `tests/test_blade_completeness.py::test_planform_csv_roundtrip_windio` failed
+now and then on CI: two `write_windio(geo)` documents of the same blade differed only in
+the provenance record in `comments`, whose `created` read 14:40:24 in one and 14:40:25 in
+the other.
+
+**Evidence.** CI on #431 (pytest 3.11, 2026-12-18), a pull request that changes no code.
+Any run where the two calls fall either side of a second boundary fails the same way.
+
+**Root cause.** The test compared whole documents with `==`. Since the provenance record
+(decision 0047) the document carries `created`, stamped to the second when it is written,
+so two calls are equal only when they run in the same second. The writer is right; the
+test was not.
+
+**Fix.** The test compares the two documents with `created` blanked in `comments`, so the
+rest of the provenance record (version, dependencies, tolerances, details) is still
+compared (#431).
+
+**Status.** Fixed 2026-12-18.

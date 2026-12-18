@@ -118,7 +118,7 @@ def test_medial_is_the_default_and_pinch_leaves_the_graph_alone():
     pinch, medial = _medial_blade(trailing_edge="pinch"), _medial_blade()
     assert medial.trailing_edge == "medial"
     g = pinch.section_at(9.5).shell_graph()
-    assert not hasattr(pinch.section_at(9.5), "_te_measures")
+    assert pinch.section_at(9.5)._te_measures is None
     assert all(not r.available_depth_m for r in g.loop) and not g.branches
     # the ring itself is the same under both
     gm = medial.section_at(9.5).shell_graph()
@@ -307,3 +307,48 @@ def test_a_medial_blade_builds_its_field_just_before_an_aft_web_ends_bg111():
                         "5D-F-LE-0R", 0.004, spar_cap_thickness=0.008, shear_web_thickness=0.004, pitch_axis=0.3)
     assert [b.name for b in geo.section_at(1.9375).shell_graph().branches] == ["trailing_edge_bond"]
     BladeField(geo)
+
+
+def test_a_copied_cut_keeps_its_trailing_edge_treatment():
+    """BG-125: ``dataclasses.replace`` on a cut used to drop the medial treatment and the wall reference."""
+    from dataclasses import replace
+
+    geo = _medial_blade(wall_reference="oml")
+    cut = geo.section_at(9.5)
+    copy = replace(cut, walls=tuple(replace(w, thickness=float(w.thickness)) for w in cut.walls))
+    assert copy._trailing_edge == "medial" and copy._wall_reference == "oml"
+    assert copy._te_measures is cut._te_measures
+    a, b = cut.shell_graph(), copy.shell_graph()
+    assert [r.name for r in b.loop] == [r.name for r in a.loop]
+    assert [r.name for r in b.branches] == [r.name for r in a.branches]
+    assert any(r.name in ("trailing_edge_closure", "trailing_edge_bond") for r in (*b.loop, *b.branches))
+    for ra, rb in zip(a.loop, b.loop):
+        np.testing.assert_array_equal(rb.points, ra.points)
+
+
+def _closing_blade():
+    """A 2 % face at the root closing to a sharp trailing edge at the tip (example blade/26)."""
+    a = Airfoil.naca4("2424").with_te_thickness(0.02, spacing="cosine")
+    stations = [Station(0.0, 2.0, a, pitch_axis=0.3), Station(1.0, 2.0, Airfoil.naca4("2418"), pitch_axis=0.3)]
+    return BladeGeometry(stations, "0A-LC-0R", 0.01, pitch_axis=0.3, trailing_edge="medial")
+
+
+@pytest.mark.parametrize("z", [0.76, 0.78])
+def test_the_bond_leaves_a_ring_with_a_face_on_the_mid_line(z):
+    """BG-115: past the changeover the ring keeps a short aft face; the bond's root was one of its corners."""
+    from implicit_geometry_kernel.blade.trailing_edge import _to_section
+
+    cut = _closing_blade().section_at(z)
+    graph, m = cut.shell_graph(), cut._te_measures
+    assert m.regime == "bond" and len(graph.branches) == 1
+    suction, pressure, bond = graph.loop[0], graph.loop[-1], graph.branches[0]
+    np.testing.assert_array_equal(suction.points[-1], pressure.points[0])
+    np.testing.assert_array_equal(bond.points[0], suction.points[-1])
+    line = np.vstack([m.mid_points, m.bond_points])
+    line = line[np.unique(line[:, 0], return_index=True)[1]]
+    root = _to_section(cut, suction.points[-1:, :2])[0]
+    # measured 0.90 mm and 0.50 mm at these two stations before the fix
+    assert abs(root[1] - np.interp(root[0], line[:, 0], line[:, 1])) < 1e-12
+    # the root is a point of the face: both neighbours are the face's corners, across the mid-line
+    before, after = (_to_section(cut, p[None, :2])[0] for p in (suction.points[-2], pressure.points[1]))
+    assert before[1] > root[1] > after[1] and abs(before[0] - after[0]) < 1e-3 * abs(before[1] - after[1])

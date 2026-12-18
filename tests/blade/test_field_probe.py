@@ -168,3 +168,33 @@ def test_the_event_costs_a_bounded_number_of_builder_cuts(web_ending):
     r = field.report
     bisections = int(np.ceil(np.log2(10.0 / field.tolerances.gap))) + 1
     assert r.builder_cuts <= len(r.stations) + bisections + 2 * len(r.stations)
+
+
+def test_the_field_carries_a_stringer_as_a_run_with_events_at_its_ends():
+    """BG-118: the field's signature has the stringer decision 0039's topology events report."""
+    from implicit_geometry_kernel import Stringer
+
+    stringer = Stringer("stringer_te", 0.75, 0.004, 0.03, extent=(2.5, 6.0), side="pressure")
+    stations = [Station(0.0, 2.0, Airfoil.naca4("0024"), pitch_axis=0.3),
+                Station(10.0, 1.0, Airfoil.naca4("0018"), pitch_axis=0.3)]
+    geo = BladeGeometry(stations, "2D-F-LC-0R", 0.004, spar_cap_thickness=0.008, shear_web_thickness=0.004,
+                        pitch_axis=0.3, trailing_edge="pinch", stringers=(stringer,))
+    field = BladeField(geo)
+    gained, lost = [[e for e in field.events() if stringer.name in names(e)]
+                    for names in (lambda e: e.gained, lambda e: e.lost)]
+    assert len(gained) == len(lost) == 1
+    gap = field.tolerances.gap
+    assert gained[0].z0 - gap <= 2.5 <= gained[0].z1 + gap and gained[0].z1 - gained[0].z0 <= gap
+    assert lost[0].z0 - gap <= 6.0 <= lost[0].z1 + gap and lost[0].z1 - lost[0].z0 <= gap
+    assert stringer.name not in probe(field, 2.0).runs and stringer.name not in probe(field, 7.0).runs
+    jet = probe(field, 4.0)
+    run = jet.runs[stringer.name]
+    assert run.surface == "stringer" and jet.topology.after is lost[0]
+    assert run.length == pytest.approx(0.03, rel=1e-5)  # its depth, foot to free edge
+    graph = geo.section_at(4.0).shell_graph()
+    branch = next(b for b in graph.branches if b.name == stringer.name)
+    np.testing.assert_allclose(run.points, np.asarray(branch.points)[:, :2], atol=1e-3)  # the fidelity of (R11.4)
+    rates = jet.rates().runs[stringer.name]
+    assert np.all(np.isfinite(rates.total)) and rates.thickness == pytest.approx(0.0, abs=1e-9)
+    # the walls' integrals and regions do not count it (R11 Limit 9)
+    assert stringer.name not in {r.name for r in jet.regions()}

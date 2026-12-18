@@ -655,6 +655,9 @@ def apply_trailing_edge(graph, cut):
             last = replace(last, points=path[jp:])
             loop = [closure, first, *loop[1:-1], last]
     else:
+        pf, pl = _split_on_mid_line(cut, pf, pl, m)
+        first, last = replace(first, points=pf), replace(last, points=pl)
+        loop[0], loop[-1] = first, last
         te_vertex = pf[-1]
         start = _to_section(cut, te_vertex[None, :])[0]
         aft = m.bond_points[:, 0] > start[0] + _TOL.coincident * float(cut.chord)
@@ -671,6 +674,69 @@ def apply_trailing_edge(graph, cut):
     loop[loop.index(first)] = replace(first, available_depth_m=_available_depth(cut, first.points, m, ts))
     loop[-1] = replace(loop[-1], available_depth_m=_available_depth(cut, loop[-1].points, m, tp))
     return replace(graph, loop=tuple(loop)), bond
+
+
+#: ring segments either side of the trailing-edge junction searched for the mid-line
+_SPLIT_REACH = 8
+#: a ring segment is part of an aft face when it lies more than 45 degrees off the mid-line
+_FACE_COSINE = float(np.cos(np.pi / 4.0))
+
+
+def _split_on_mid_line(cut, pf: np.ndarray, pl: np.ndarray, m: TrailingEdgeMeasures):
+    """The suction and pressure runs split where the mid ring crosses the section's mid-line.
+
+    The two runs meet at a vertex of the ring. Past a closure the ring still has a short
+    aft face, and that vertex is one of its corners, up to half the face off the
+    mid-line the bond follows (BG-115). The ring is cut where it crosses the mid-line
+    instead: the crossing nearest the old junction becomes the last point of the suction
+    run and the first of the pressure run, and the ring's points between the two change
+    run. Without a crossing within ``_SPLIT_REACH`` segments the runs are returned as given.
+    """
+    line = np.vstack([m.mid_points, m.bond_points]) if len(m.mid_points) else np.asarray(m.bond_points, float)
+    if len(line) < 2:
+        return pf, pl
+    line = line[np.unique(line[:, 0], return_index=True)[1]]  # sorted on x, the join listed once
+    if len(line) < 2:
+        return pf, pl
+    z = float(pf[-1, 2]) if pf.shape[1] > 2 else float(cut.z)
+    path = np.vstack([pf[:, :2], pl[1:, :2]])
+    k0 = len(pf) - 1
+    lo, hi = max(k0 - _SPLIT_REACH, 0), min(k0 + _SPLIT_REACH, len(path) - 1)
+    sec = _to_section(cut, path[lo:hi + 1])
+    if sec[:, 0].min() < line[0, 0] or sec[:, 0].max() > line[-1, 0]:
+        return pf, pl  # the mid-line does not reach this part of the ring
+    off = sec[:, 1] - np.interp(sec[:, 0], line[:, 0], line[:, 1])
+    # Only a segment across the mid-line is a face. On a ring that ends on an apex the
+    # walls run along the mid-line and cross it, by the round-off of its samples, a
+    # fraction of a millimetre before the apex: that apex is already the junction.
+    slope = np.gradient(line[:, 1], line[:, 0])
+    seg = np.diff(sec, axis=0)
+    along = np.column_stack([np.ones(len(seg)), np.interp(0.5 * (sec[:-1, 0] + sec[1:, 0]), line[:, 0], slope)])
+    cosine = np.abs(np.einsum("ij,ij->i", seg, along)) / np.maximum(
+        np.linalg.norm(seg, axis=1) * np.linalg.norm(along, axis=1), np.finfo(float).tiny)
+    cross = [i for i in range(len(off) - 1)
+             if (off[i] == 0.0 or off[i] * off[i + 1] < 0.0) and cosine[i] < _FACE_COSINE]
+    if not cross:
+        return pf, pl
+    i = min(cross, key=lambda c: abs(lo + c + 0.5 - k0))
+    w = 0.0 if off[i] == 0.0 else float(off[i] / (off[i] - off[i + 1]))
+    a, b = path[lo + i], path[lo + i + 1]
+    point = a + w * (b - a)
+    # a crossing within the solve tolerance of a ring vertex is that vertex: no sliver segment
+    tol = _TOL.solve * max(float(cut.chord), 1.0)
+    before = path[: lo + i + 1]
+    after = path[lo + i + 1:]
+    if np.linalg.norm(point - before[-1]) <= tol:
+        point, before = before[-1], before[:-1]
+    elif np.linalg.norm(point - after[0]) <= tol:
+        point, after = after[0], after[1:]
+    if len(before) < 1 or len(after) < 1:
+        return pf, pl
+
+    def with_z(xy: np.ndarray) -> np.ndarray:
+        return np.column_stack([xy, np.full(len(xy), z)]) if pf.shape[1] > 2 else xy
+
+    return with_z(np.vstack([before, point])), with_z(np.vstack([point, after]))
 
 
 def _stack_of(run) -> list[tuple[str, float]]:

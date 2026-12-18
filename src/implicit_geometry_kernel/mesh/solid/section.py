@@ -387,7 +387,7 @@ class SectionSolidMesh:
         second = self._slide(dirs, (hi - 2.0 * mid + lo) / (h * h), (fhi - 2.0 * fmid + flo) / (h * h))
         return _extend(self, first), _extend(self, second)
 
-    def thickness_velocities(self, key: str) -> np.ndarray:
+    def thickness_velocities(self, key: str, sublayer: int | None = None) -> np.ndarray:
         """``(N, 2)`` ``dX/dt`` of every node for the thickness ``t`` of layer ``key`` (decision 0036).
 
         Exact for the node records: on the loop the outer mould line stays and the nodes
@@ -395,34 +395,55 @@ class SectionSolidMesh:
         a web the web's faces move apart about its mid-line. Fill nodes take the harmonic
         extension. Needs the frames' 2D normals, so it is read from the ``normal`` field at each
         node's element.
+
+        With ``sublayer`` (an index of ``split``'s sub-layers of ``key``, as the elements'
+        :attr:`sublayer`), ``t`` is that sub-layer's own thickness, the others' staying: a
+        consumer's ply through one wall key. Over a layer's sub-layers, the velocities
+        weighted by their shares add up to the layer's.
         """
         if len(self.node_run) != self.n_nodes:
             raise ValueError("this mesh carries no node records")
+        if sublayer is not None and int(sublayer) < 0:
+            raise ValueError(f"sublayer must be a sub-layer index of {key!r}, got {sublayer!r}")
         normal = np.full((self.n_nodes, 2), np.nan)
         for el, n in zip(self.elements, self.normal):
             for k in el:
                 if np.isnan(normal[int(k)]).any():
                     normal[int(k)] = n
-        def rate(stack_i: int, j: int, f: float) -> float:
-            stack = self.stacks[stack_i]
-            above = sum(share for i, (kk, share) in enumerate(stack) if kk == key and i < j)
-            own = stack[j][1] * f if stack[j][0] == key else 0.0
-            return float(above + own)
 
-        def total(stack_i: int) -> float:
-            return float(sum(share for kk, share in self.stacks[stack_i] if kk == key))
+        def weights(stack_i: int, on_loop: bool) -> list[float]:
+            """Each entry's ``d thickness / dt``: its share of the layer, or 1 for the one sub-layer."""
+            stack = self.stacks[stack_i]
+            if sublayer is None:
+                return [share if kk == key else 0.0 for kk, share in stack]
+            of_key = [i for i, (kk, _) in enumerate(stack) if kk == key]
+            if of_key and int(sublayer) >= len(of_key):
+                raise ValueError(f"layer {key!r} has {len(of_key)} sub-layer(s) here, not {int(sublayer) + 1}")
+            # entries run outermost first on the loop and along the normal on a web;
+            # sub-layers count innermost first on the loop and along the normal on a web
+            target = (of_key[len(of_key) - 1 - int(sublayer)] if on_loop else of_key[int(sublayer)]) if of_key else -1
+            return [1.0 if i == target else 0.0 for i in range(len(stack))]
+
+        def rate(stack_i: int, j: int, f: float, on_loop: bool) -> float:
+            w = weights(stack_i, on_loop)
+            return float(sum(w[:j]) + w[j] * f)
+
+        def total(stack_i: int, on_loop: bool) -> float:
+            return float(sum(weights(stack_i, on_loop)))
 
         out = np.full((self.n_nodes, 2), np.nan)
         for k in range(self.n_nodes):
             if not self.node_run[k]:
                 continue
-            r = rate(int(self.node_stack[k]), int(self.node_entry[k]), float(self.node_fraction[k]))
-            if self.node_host[k] == "loop":
+            on_loop = self.node_host[k] == "loop"
+            sid = int(self.node_stack[k])
+            r = rate(sid, int(self.node_entry[k]), float(self.node_fraction[k]), on_loop)
+            if on_loop:
                 out[k] = -self.node_scale[k] * r * normal[k]
             else:
-                out[k] = (r - 0.5 * total(int(self.node_stack[k]))) * normal[k]
+                out[k] = (r - 0.5 * total(sid, False)) * normal[k]
         dirs = self._foot_directions()
-        feet = np.array([(rate(sid, j, f) - 0.5 * total(sid)) * dirs[1][q]
+        feet = np.array([(rate(sid, j, f, False) - 0.5 * total(sid, False)) * dirs[1][q]
                          for q, (_n, _w, _t, sid, j, f) in enumerate(self.feet)]).reshape(-1, 2)
         return _extend(self, self._slide(dirs, out, feet))
 

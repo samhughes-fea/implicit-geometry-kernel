@@ -275,6 +275,51 @@ def test_thickness_velocities_give_the_regions_area_rates(layout):
             assert abs(got[name]) < 1e-3 * want["shear_web_0"], name
 
 
+def test_sub_layer_thickness_velocities_add_up_to_the_layers():
+    """One sub-layer's own thickness (a consumer's ply): weighted by the shares the
+    sub-layers' velocities are the layer's, on a skin and on a web."""
+    cut = _geo("2D-F-LC-0R").section_at(Z_STATION)
+    graph = cut.shell_graph()
+    skin = next(r.layers[0] for r in graph.loop if r.kind == "skin")
+    web = graph.webs[0].layers[0]
+    parts = {skin: [1.0, 2.0, 1.0], web: [3.0, 1.0]}
+    mesh = section_solid_mesh(cut, element_size=H, split=parts)
+    for key, split in parts.items():
+        each = [mesh.thickness_velocities(key, sublayer=j) for j in range(len(split))]
+        whole = sum(p / sum(split) * v for p, v in zip(split, each))
+        assert np.allclose(whole, mesh.thickness_velocities(key), atol=1e-12)
+        with pytest.raises(ValueError, match="sub-layer"):
+            mesh.thickness_velocities(key, sublayer=len(split))
+    # each sub-layer gains area at the rate of its own length and takes it from what lies
+    # inside (the skin keeps its outer mould line) or beside (the web keeps its mid-line);
+    # the other sub-layers only shift, so their areas change by the wall's curvature alone
+    import dataclasses
+
+    def rates(velocity, key, eps=1e-6):
+        moved = [dataclasses.replace(mesh, nodes=mesh.nodes + sign * eps * velocity).element_areas() for sign in (1, -1)]
+        rate = (moved[0] - moved[1]) / (2 * eps)
+        own = [float(rate[(np.asarray(mesh.layer) == key) & (np.asarray(mesh.sublayer) == j)].sum())
+               for j in range(len(parts[key]))]
+        return own, float(rate.sum())
+
+    for key, split in parts.items():
+        lengths = []
+        for j in range(len(split)):
+            own, total = rates(mesh.thickness_velocities(key, sublayer=j), key)
+            lengths.append(own[j])
+            others = [abs(r) for i, r in enumerate(own) if i != j]
+            assert own[j] > 0.1 and max(others) < 0.02 * own[j]  # the wall's curvature times its thickness
+            assert abs(total) < 1e-3 * own[j]  # the section's outline does not move
+        assert max(lengths) - min(lengths) < 0.02 * max(lengths)
+    # on a web the faces move apart about the mid-line, whichever sub-layer grows
+    faces = [i for i in range(mesh.n_nodes) if mesh.node_host[i] == graph.webs[0].name]
+    for j in range(2):
+        v = mesh.thickness_velocities(web, sublayer=j)[faces]
+        along = v @ np.asarray(mesh.normal[next(e for e in range(mesh.n_elements) if mesh.layer[e] == web)])
+        assert along.min() == pytest.approx(-0.5, abs=1e-9)
+        assert 0.499 < along.max() <= 0.5 + 1e-9  # a foot's corner slides along the skin's inner face
+
+
 def test_field_velocities_follow_the_field_and_are_a_fixed_topology():
     """Decision 0050 rule 10: velocities for a planform parameter come from the field's
     derivative at fixed records, so no mesh is rebuilt. At a field station they match

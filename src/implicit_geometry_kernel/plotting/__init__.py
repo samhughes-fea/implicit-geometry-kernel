@@ -33,10 +33,10 @@ __all__ = [
 ]
 
 __deprecated__ = {
-    # old public name: (where it lives now, what to use instead); warns until 0.9.16
+    # old public name: (where it lives now, what to use instead); warns until 0.9.17
     "LOOP_STYLES": ("implicit_geometry_kernel.plotting.plot_cell_wall_loops:LOOP_STYLES", "plot_section_with_cell_wall_loops"),
     "draw_cell_wall_loops_dashed": ("implicit_geometry_kernel.plotting.plot_cell_wall_loops:draw_cell_wall_loops_dashed", "plot_section_with_cell_wall_loops"),
     "draw_cell_wall_loops_filled": ("implicit_geometry_kernel.plotting.plot_cell_wall_loops:draw_cell_wall_loops_filled", "plot_section_with_cell_wall_loops"),
     "draw_component_midlines": ("implicit_geometry_kernel.plotting.plot_cell_wall_loops:draw_component_midlines", "plot_section_with_cell_wall_loops"),
 }
-__getattr__ = deprecated_exports(__name__, __deprecated__, removed_in="0.9.16")
+__getattr__ = deprecated_exports(__name__, __deprecated__, removed_in="0.9.17")

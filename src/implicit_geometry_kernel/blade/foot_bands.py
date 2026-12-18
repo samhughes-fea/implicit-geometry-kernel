@@ -36,7 +36,7 @@ from implicit_geometry_kernel.structure.subpartition import SubPartition
 
 #: Kinds :func:`foot_sub_partitions` builds, and the surface each lies on.
 FOOT_BAND_KINDS = {"bond_flange": "skin", "wedge": "skin", "web_foot": "web"}
-FOOT_KINDS = FOOT_BAND_KINDS  # old name; ``blade.FOOT_KINDS`` warns until 0.9.16
+FOOT_KINDS = FOOT_BAND_KINDS  # old name; ``blade.FOOT_KINDS`` warns until 0.9.17
 
 #: Default number of span samples for the ``t`` laws (plus the blade stations).
 _N_SAMPLES = 17

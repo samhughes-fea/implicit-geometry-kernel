@@ -49,7 +49,7 @@ The repository carries a [CITATION.cff](../../CITATION.cff); GitHub's "Cite this
 repository" button formats it. Cite the release you used, for example:
 
 > Hughes, S. *implicit-geometry-kernel: signed-distance geometry for blade and
-> wing sections*, version 0.9.15, 2026.
+> wing sections*, version 0.9.16, 2026.
 > <https://github.com/samhughes-fea/implicit-geometry-kernel>
 
 Cite R and V documents by key and equations by number, for example "[R9],

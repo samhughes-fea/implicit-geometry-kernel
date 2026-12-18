@@ -128,6 +128,7 @@ entries are from a retired repo-root log.
 | [BG-110](#bg-110) | Skin nodes at a shell mesh's last station lose their host and arc position after a topology event | **Fixed** |
 | [BG-111](#bg-111) | Medial trailing edge: the shell graph fails just before a web ends (`5D-F-LE-0R`) | **Open** |
 | [BG-116](#bg-116) | A jet's thin-wall integrals miss the exact regions by O(t), not O((t/c)^2), when the section has spar caps and webs | **Open** |
+| [BG-117](#bg-117) | `with_parameter` re-chooses each span law, so a derivative step can flip twist from PCHIP to linear | **Open** |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
 cylinder cluster, pressure-skin holes, ParaView RGB, IEA 15 wrap, IEA 3.4
@@ -2797,5 +2798,37 @@ eccentricity.
 
 **Fix.** None yet. Example blade/28 reports the error instead of asserting the R11.12
 order for capped sections.
+
+**Status.** Open.
+
+## BG-117
+
+**`with_parameter` re-chooses each span law, so a derivative step can flip twist from
+PCHIP to linear**
+
+**Symptom.** A blade built with the default `span_interp="auto"` keeps a law PCHIP only
+where `check_pchip_sampling` passes. `with_parameter(geo, name, value)` rebuilds the
+blade from its inputs, so the check runs again on the changed knots and can pick the
+other law. On the three-station blade of example blade/30 (twist 8, 4, 0 deg at
+z = 0, 2, 4 m) twist is PCHIP at `twist[1]` = 4 and 4.01 deg and linear (`TableLaw`)
+from 4.05 deg. The span-law rate of twist at z = 0.96 m in `twist[1]` is 0.7296 for
+steps up to 0.01 deg and 0.48 from 0.1 deg. `node_position_jacobian` (step 4e-6 deg)
+then disagrees with `morph_mesh` at 1 to 4 deg by a residual linear in the step
+(13 mm at 4 deg), and `field.derivative("twist[1]")` depends on the step. Where the
+knots are not collinear the two laws differ in value too, so the blade jumps in the
+parameter.
+
+**Evidence.** Example blade/30 (check 4) before it switched to `span_interp="linear"`;
+`with_parameter(geo, "twist[1]", v)._twist.span_laws` for v = 4, 4.01, 4.05.
+
+**Root cause.** The law choice is a function of the knot values, not an input recorded
+on the blade, and `with_parameter` does not carry the nominal blade's
+`span_law_interp`. Decision 0045 freezes the topology over a derivative step but not
+the span laws.
+
+**Fix.** None yet. Either `with_parameter` passes the nominal blade's per-law choice
+(with a sampling report on the moved blade), or derivatives refuse a step that changes
+`span_law_interp`, as they refuse one that changes the regions. Example blade/30 uses
+linear span laws until then.
 
 **Status.** Open.

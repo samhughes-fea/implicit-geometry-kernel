@@ -95,6 +95,7 @@ flowchart TB
 | 27 | [Solid mesh on the field](blade/27_solid_mesh_on_the_field/) | `LayeredSolidMesh.node_velocities`, `span_rates`, `mesh.write_solid_vtu` |
 | 28 | [Blade field and probe](blade/28_blade_field_probe/) | `BladeField`, `probe`, `SectionJet` (Figure R11.1) |
 | 29 | [Curved-axis sections](blade/29_curved_axis_sections/) | `probe(field, s, plane="normal")`, `reference_axis` (Figure R11.2) |
+| 30 | [Design derivatives](blade/30_design_derivatives/) | `field.derivative`, `jet_covariance`, `node_position_jacobian`, `morph_mesh`, `shell_karhunen_loeve` (Figure R13.1) |
 
 ### section
 

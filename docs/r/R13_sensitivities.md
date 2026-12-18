@@ -264,11 +264,13 @@ $\mathsf{J}$ from step 5 for each parameter and apply (R13.9).
    region names at $s$, is refused; derivatives across a topology change are not
    defined.
 5. **First order.** (R13.9) ignores curvature in $p$.
-6. **Span laws are re-chosen.** With `span_interp="auto"` the rebuilt blade at
-   $p \pm h$ can take a different span law (PCHIP or linear) from the nominal one,
-   so the derivative depends on the step (bug log BG-117). Use one law for the
-   whole blade (`span_interp="linear"` or `"pchip"`) for derivatives until the
-   choice is carried over.
+6. **Span laws are kept, not re-chosen.** With `span_interp="auto"` the choice of
+   PCHIP or linear for a law depends on the knot values. `with_parameter` passes the
+   nominal blade's choice per law to the blade at $p \pm h$ (bug log BG-117), so
+   the derivative is of one law. A smooth law kept past the point where its moved
+   knots fail the sampling check (R3.13) is built and reported in
+   `span_sampling_reports`; a PCHIP law is not linear in its knots, so the
+   Richardson estimate (R13.7) needs a smaller step there than for a linear field.
 
 ## 7. Verification
 

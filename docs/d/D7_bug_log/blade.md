@@ -128,7 +128,7 @@ entries are from a retired repo-root log.
 | [BG-110](#bg-110) | Skin nodes at a shell mesh's last station lose their host and arc position after a topology event | **Fixed** |
 | [BG-111](#bg-111) | Medial trailing edge: the shell graph fails just before a web ends (`5D-F-LE-0R`) | **Open** |
 | [BG-116](#bg-116) | A jet's thin-wall integrals miss the exact regions by O(t), not O((t/c)^2), when the section has spar caps and webs | **Open** |
-| [BG-117](#bg-117) | `with_parameter` re-chooses each span law, so a derivative step can flip twist from PCHIP to linear | **Open** |
+| [BG-117](#bg-117) | `with_parameter` re-chooses each span law, so a derivative step can flip twist from PCHIP to linear | **Fixed** |
 | [BG-118](#bg-118) | The blade field and its jets leave out stringers that topology events report | **Open** |
 | [BG-119](#bg-119) | Shell-graph core runs are in the host frame, not the section's | **Fixed** |
 | [BG-120](#bg-120) | A jet loaded from an archive fails with `AttributeError` in `integrals()` and `rates()` | **Fixed** |
@@ -2829,12 +2829,22 @@ on the blade, and `with_parameter` does not carry the nominal blade's
 `span_law_interp`. Decision 0045 freezes the topology over a derivative step but not
 the span laws.
 
-**Fix.** None yet. Either `with_parameter` passes the nominal blade's per-law choice
-(with a sampling report on the moved blade), or derivatives refuse a step that changes
-`span_law_interp`, as they refuse one that changes the regions. Example blade/30 uses
-linear span laws until then.
+**Fix.** `span_interp` also takes a mapping of law name to `"linear"`, `"pchip"` or
+`"cubic"`, the form `span_law_interp` records, which fixes each named law's kind
+without running the sampling check as a choice. `with_parameter` passes the nominal
+blade's `span_law_interp` this way, so every blade it makes (a derivative step of
+the field, `blade_family`, `node_position_jacobian`) has the nominal laws. A
+smooth law whose moved knots fail the check is built and its report is kept in
+`span_sampling_reports` (`validate` lists it). The choice is in the new blade's
+recorded inputs, so it carries through a second step, an archive and a rebuild.
+R13 Limit 6 now states this.
 
-**Status.** Open.
+**Verification.** `tests/test_blade_parameters.py::test_with_parameter_keeps_each_span_law_kind`:
+on the three-station blade the laws stay `{"chord": "linear", "twist": "pchip"}` for
+steps of 0.001 to 1 deg in `twist[1]` (a blade built afresh at 5 deg takes linear),
+and the rate of twist at z = 0.96 m is one number at every step size.
+
+**Status.** Fixed (2026-12-18).
 
 ## BG-118
 

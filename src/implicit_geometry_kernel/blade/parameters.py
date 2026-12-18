@@ -23,7 +23,7 @@ from __future__ import annotations
 import dataclasses
 import re
 from numbers import Real
-from typing import Any, Callable
+from typing import Any, Callable, Mapping
 
 _THICKNESS = ("skin_thickness", "spar_cap_thickness", "shear_web_thickness")
 _STATION = {
@@ -115,8 +115,22 @@ def parameter_value(geo: Any, name: str) -> float:
 
 
 def with_parameter(geo: Any, name: str, value: float) -> Any:
-    """A new blade with parameter ``name`` set to ``value`` and every other input unchanged."""
-    return type(geo)(**_set(geo.inputs, name, value))
+    """A new blade with parameter ``name`` set to ``value`` and every other input unchanged.
+
+    The new blade keeps the kind of each of ``geo``'s span laws (``geo.span_law_interp``):
+    with ``span_interp="auto"`` the choice between PCHIP and linear depends on the knot
+    values, and a step that re-ran it could change a law's kind and make the blade jump
+    in the parameter (BG-117). A smooth law whose moved knots fail the sampling check is
+    still built; its report is in the new blade's ``span_sampling_reports``.
+    """
+    inputs = _set(geo.inputs, name, value)
+    requested = inputs.get("span_interp", "auto")
+    if requested == "auto" or isinstance(requested, Mapping):
+        laws = {k: v for k, v in getattr(geo, "span_law_interp", {}).items() if k != "airfoil"}
+        if isinstance(requested, Mapping):
+            laws = {**requested, **laws}
+        inputs["span_interp"] = laws
+    return type(geo)(**inputs)
 
 
 def blade_family(geo: Any, name: str) -> Callable[[float], Any]:

@@ -15,8 +15,9 @@ The blade of blade/28, with linear span laws. Checks:
 5. `shell_karhunen_loeve` keeps the modes that carry 95 % of a correlated field's
    variance on the skin (R9.25).
 
-The blade uses linear span laws (`span_interp="linear"`): with the default "auto" a
-changed parameter can flip a law between PCHIP and linear inside the step (BG-117).
+The blade uses linear span laws (`span_interp="linear"`), so the field is linear in the
+station values and the Richardson estimates are in their asymptotic range. With the
+default "auto" `with_parameter` keeps each law's kind over a step (BG-117, fixed).
 
     python examples/blade/30_design_derivatives/design_derivatives.py
 """

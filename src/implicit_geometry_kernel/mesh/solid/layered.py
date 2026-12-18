@@ -716,17 +716,21 @@ def layered_solid_mesh(
 
 
 def _span_split(geo: Any, Z: np.ndarray, layers: Mapping[str, Sequence[SpanLayer]]
-                ) -> tuple[list[dict[str, list[float]]], dict[str, np.ndarray]]:
+                ) -> tuple[list[dict[str, list[float]]], dict[str, np.ndarray], dict[str, np.ndarray]]:
     """Each station's ``split`` for the section mesher and, per layer key, where each sub-layer is.
 
     ``split[k][key]`` are the sub-layers' thicknesses at station ``k``: its own where it
     is, nothing where it is not, and inside a ramp the gap the geometry leaves (the
     pocket) on the sub-layer that stops or starts there. ``there[key][k, j]`` is true
-    where sub-layer ``j`` is at station ``k``.
+    where sub-layer ``j`` is at station ``k``. ``cavity[key][k, j]`` is true where the
+    bay from station ``k`` has sub-layer ``j`` at one end only and the geometry steps
+    there instead of ramping: the layer is as thick in the middle of the bay as at the
+    end without the sub-layer, so the space beside its end face is the cavity's.
     """
     tol = DEFAULT_TOLERANCES.coincident
     splits: list[dict[str, list[float]]] = [{} for _ in Z]
     there: dict[str, np.ndarray] = {}
+    gauge_at: dict[tuple[str, int], float] = {}
     for key, subs in layers.items():
         subs = list(subs)
         for x in subs:
@@ -785,7 +789,40 @@ def _span_split(geo: Any, Z: np.ndarray, layers: Mapping[str, Sequence[SpanLayer
                 for j in near:
                     parts[j] = gap * float(subs[j].thickness) / room
             splits[k][key] = parts
-    return splits, there
+            gauge_at[key, k] = float(gauges[0])
+    cavity: dict[str, np.ndarray] = {}
+    for key, subs in layers.items():
+        on = there[key]
+        cavity[key] = np.zeros((len(Z) - 1, on.shape[1]), bool)
+        for k in range(len(Z) - 1):
+            ends = [j for j in range(on.shape[1]) if on[k, j] != on[k + 1, j]]
+            if not ends or (key, k) not in gauge_at or (key, k + 1) not in gauge_at:
+                continue
+            middle = _layer_gauge(geo.section_at(float(0.5 * (Z[k] + Z[k + 1]))).shell_graph(), key)
+            if middle is None:
+                continue
+            for j in ends:
+                without = gauge_at[key, k + 1] if on[k, j] else gauge_at[key, k]
+                cavity[key][k, j] = abs(middle - without) <= tol
+    return splits, there, cavity
+
+
+def _layer_gauge(graph: Any, key: str) -> float | None:
+    """The thickness of layer ``key`` in a section's shell graph (a loop run's, else a web's)."""
+    for r in graph.loop:
+        for name, t in zip(r.layers, getattr(r, "layer_thicknesses_m", ())):
+            if name == key:
+                return float(t)
+    for r in graph.webs:
+        if len(r.points) < 2:
+            continue
+        th = tuple(getattr(r, "layer_thicknesses_m", ()) or ()) or (float(r.thickness),)
+        if len(th) != len(r.layers):
+            th = tuple([float(r.thickness) / len(r.layers)] * len(r.layers))
+        for name, t in zip(r.layers, th):
+            if name == key:
+                return float(t)
+    return None
 
 
 def _build(geo: Any, shell: Any, h: float | None, order: int, rows_per_layer: int, fld: Any,
@@ -809,7 +846,7 @@ def _build(geo: Any, shell: Any, h: float | None, order: int, rows_per_layer: in
                     hit_plan=hits)
         return m, m.build()
 
-    splits, there = _span_split(geo, Z, layers or {})
+    splits, there, cavity = _span_split(geo, Z, layers or {})
 
     # first pass: the webs at each station, and each web's foot columns where it is
     first = [mesher(k) for k in range(K)]
@@ -1073,8 +1110,15 @@ def _build(geo: Any, shell: Any, h: float | None, order: int, rows_per_layer: in
         here = present[k] & present[k + 1]
         s_k = k if len(present[k]) <= len(present[k + 1]) else k + 1
         for e, (el, kind) in enumerate(zip(base.elements, base.kinds)):
+            filled = False
             if there and away(e, k):
-                continue   # past its end face: the pocket of the ramp, then nothing
+                # past its end face: the pocket of the ramp, then nothing. Where the
+                # geometry steps instead (no ramp), the space beside the end face is the
+                # cavity's, and the row is the core's in that bay
+                steps = cavity.get(base.layer[e])
+                filled = steps is not None and bool(steps[k, int(base.sublayer[e])])
+                if not filled:
+                    continue
             nc = 4 if kind[0] == "Q" else 3
             c = [int(x) for x in el[:nc]]
             conn = [at(k, i) for i in c] + [at(k + 1, i) for i in c]
@@ -1108,7 +1152,22 @@ def _build(geo: Any, shell: Any, h: float | None, order: int, rows_per_layer: in
             sec_el.append(e)
             name, rk, lay = base.region[e], base.region_kind[e], base.layer[e]
             web_gone = rk != "core" and name in windowed and name not in here
-            if rk == "core" or web_gone:
+            if filled:
+                # the core beside it at the station without the sub-layer, found from where
+                # the row is at the other
+                on_k = there[lay][k, int(base.sublayer[e])]
+                k_with, k_without = (k, k + 1) if on_k else (k + 1, k)
+                hit = cores[k_without].find(pos[k_with][c].mean(axis=0))
+                j_sub, n_sub = int(base.sublayer[e]), there[lay].shape[1]
+                beside = j_sub in (0, n_sub - 1) if rk == "web" else (j_sub == 0 and int(base.stack_position[e]) == 0)
+                if hit is None or not beside:
+                    raise TopologyChangeError(
+                        f"layer {lay!r}: its sub-layer {int(base.sublayer[e])} starts or stops at a step of the "
+                        f"geometry between z = {Z[k]:.6g} and {Z[k + 1]:.6g}, and the space beside its end face is "
+                        "not the cavity's (only a sub-layer next to the cavity can step; one with layers inside it "
+                        "needs the geometry's ramp)")
+                name, rk, lay = hit
+            elif rk == "core" or web_gone:
                 hit = cores[s_k].find(pos[s_k][c].mean(axis=0))
                 if hit is not None:
                     name, rk, lay = hit

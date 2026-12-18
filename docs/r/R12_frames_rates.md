@@ -64,34 +64,45 @@ $O(\theta^3) < 10^{-18}$, below round-off, and it avoids $0/0$.
 Taking the trace and the skew part of (R12.1) gives
 $\operatorname{tr}\mathsf{R} = 1 + 2\cos\theta$ and
 $\mathsf{R} - \mathsf{R}^{\mathsf T} = 2\sin\theta\,\hat{\mathbf{k}}$, so with
-$\mathbf{v} = (\mathsf{R} - \mathsf{R}^{\mathsf T})^\vee$
+$\mathbf{v} = (\mathsf{R} - \mathsf{R}^{\mathsf T})^\vee$ and
+$c = (\operatorname{tr}\mathsf{R} - 1)/2$
 
 \begin{equation*}
-\theta = \arccos\frac{\operatorname{tr}\mathsf{R} - 1}{2} \in [0, \pi],
+\sin\theta = \tfrac{1}{2}|\mathbf{v}|,
 \qquad
-\log\mathsf{R} = \frac{\theta}{2\sin\theta}\,\mathbf{v}
-\quad (10^{-6} \le \theta \le \pi - 10^{-6}),
+\theta = \operatorname{atan2}\!\left(\tfrac{1}{2}|\mathbf{v}|,\ c\right) \in [0, \pi],
+\qquad
+\log\mathsf{R} = \frac{\theta}{|\mathbf{v}|}\,\mathbf{v}
+\quad (10^{-6} \le \theta,\ c \ge 0),
 \qquad
 \log\mathsf{R} \approx \tfrac{1}{2}\mathbf{v}
 \quad (\theta < 10^{-6}).
 \tag{R12.2}
 \end{equation*}
 
-Near a half turn $\sin\theta \to 0$ and $\mathbf{v}$ loses the axis. There
-$\mathsf{R} = 2\mathbf{k}\mathbf{k}^{\mathsf T} - \mathsf{I} + O(\pi - \theta)$, so
+Both the sine and the cosine are read from $\mathsf{R}$, so $\theta$ is accurate to
+round-off at every angle. An angle from $\arccos c$ alone is off by
+$\epsilon/\sin\theta$ near $\pi$, and dividing $\mathbf{v}$ by the sine of that angle
+made an error of $\epsilon/(\pi - \theta)^2$ (bug log CF-006).
+
+Past a quarter turn ($c < 0$) $|\mathbf{v}| = 2\sin\theta$ shrinks to zero at a half
+turn and $\mathbf{v}/|\mathbf{v}|$ is off by $\epsilon/\sin\theta$. The symmetric part
+holds the axis exactly at every angle:
 
 \begin{equation*}
-\mathsf{B} = \tfrac{1}{2}(\mathsf{R} + \mathsf{I}) \approx \mathbf{k}\mathbf{k}^{\mathsf T},
+\mathsf{S} = \tfrac{1}{2}(\mathsf{R} + \mathsf{R}^{\mathsf T}) - c\,\mathsf{I} = (1 - c)\,\mathbf{k}\mathbf{k}^{\mathsf T},
 \qquad
-\mathbf{k} = \frac{\mathsf{B}_{:,i}}{\sqrt{B_{ii}}},\ i = \arg\max_j B_{jj},
+\mathbf{k} = \frac{\mathsf{S}_{:,i}}{|\mathsf{S}_{:,i}|},\ i = \arg\max_j S_{jj},
 \qquad
-\log\mathsf{R} = \theta\,\operatorname{sign}(\mathbf{k}\cdot\mathbf{v})\,\mathbf{k},
+\log\mathsf{R} = \theta\,\operatorname{sign}(\mathbf{k}\cdot\mathbf{v})\,\mathbf{k}
+\quad (c < 0),
 \tag{R12.3}
 \end{equation*}
 
-taking the column with the largest diagonal so the division is by at least
-$1/\sqrt{3}$. At exactly $\theta = \pi$ the sign is arbitrary: both rotation vectors
-give the same rotation.
+taking the column with the largest diagonal, at least $(1 - c)/3 \ge 1/3$, so the
+division is well conditioned; $\mathbf{v}$ gives only the sign. At exactly
+$\theta = \pi$ the sign is arbitrary: both rotation vectors give the same rotation.
+The round trip $\exp(\log\mathsf{R})$ is exact to $10^{-15}$ at every angle.
 
 ### 3.3 Geodesic interpolation of frames
 
@@ -251,8 +262,6 @@ $z$-plane rate of (R12.8).
 
 1. **Half turns.** (R12.4) follows the shorter way round; two frames a half turn
    apart have two geodesics and (R12.3) picks one by the sign of a vanishing vector.
-   Between $\pi - 10^{-3}$ and the half-turn branch (R12.2) loses accuracy as
-   $\epsilon/(\pi - \theta)^2$ (bug log CF-006).
    Frames along a blade are never that far apart within one bay.
 2. **Chord translation.** (R12.7) takes the chord, not the coupled $SE(3)$ screw.
 3. **Generator along $\mathbf{d}_3$.** (R12.8) follows a rigidly carried point back
@@ -270,6 +279,7 @@ $z$-plane rate of (R12.8).
 | Result | Check | Test |
 |---|---|---|
 | (R12.1), (R12.2) | $\exp(\log\mathsf{R}) = \mathsf{R}$ for random rotations, including near $0$ and $\pi$ | `tests/blade/test_jet_rates.py::test_so3_log_inverts_exp` |
+| (R12.2), (R12.3) | $\log\exp(\theta\mathbf{k}) = \theta\mathbf{k}$ to $10^{-14}$ and the round trip to $10^{-14}$ from $\pi/2$ to $\pi - 10^{-12}$ (CF-006) | `tests/blade/test_jet_rates.py::test_so3_log_is_exact_up_to_a_half_turn` |
 | (R12.4) | interpolated frames equal the axis frames on a straight twisting axis | `test_interpolated_frames_match_the_axis_frames_on_a_straight_twisting_axis` |
 | (R12.6), (R12.8) | on a twisting prismatic blade the skins move rigidly (zero shape rate) | `test_on_a_twisting_prismatic_blade_the_skins_move_rigidly` |
 | (R12.8) | analytic rates equal centred differences of the field | `test_rates_close_on_centred_differences_of_the_field` |
@@ -282,7 +292,7 @@ $z$-plane rate of (R12.8).
 **Figure R12.1.** (a) The frames D along an axis bent by $(0.03z^2, 0.04z^2)$ and
 twisting by $-3^\circ$/m. (b) The geodesic midpoint (R12.4) and the screw (R12.7)
 against the axis frame and its Darboux vector at $z = 2$ m, both $O(\mathrm{d}z^2)$;
-inset, the round trip of (R12.2)–(R12.3) near a half turn (bug log CF-006). (c) On
+inset, the round trip of (R12.2)–(R12.3) near a half turn, exact to round-off (bug log CF-006). (c) On
 a twisting prism the skins' rate is the rigid twist and only the webs roll
 (R12.8). (d) A jet's second moments as a typed tensor in B and in S. Drawn by
 `examples/frames/03_rotations_and_typed_tensors/rotations_and_typed_tensors.py`.

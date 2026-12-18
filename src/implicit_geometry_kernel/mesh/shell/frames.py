@@ -84,18 +84,34 @@ class ReferenceFrames:
     fallback: np.ndarray
 
 
-def _project(axis, fallback, normal: np.ndarray, tol: float) -> tuple[np.ndarray, np.ndarray]:
+def _project(axis, fallback, normal: np.ndarray, tol: float, force: bool = False) -> tuple[np.ndarray, np.ndarray]:
     a = np.broadcast_to(np.asarray(axis, float), normal.shape)
     b = np.broadcast_to(np.asarray(fallback, float), normal.shape)
     pa = a - np.einsum("ij,ij->i", a, normal)[:, None] * normal
     na = np.linalg.norm(pa, axis=1)
-    use_b = na < tol * np.linalg.norm(a, axis=1)
+    use_b = (na < tol * np.linalg.norm(a, axis=1)) | force
     pb = b - np.einsum("ij,ij->i", b, normal)[:, None] * normal
     e1 = np.where(use_b[:, None], pb, pa)
     norm = np.linalg.norm(e1, axis=1, keepdims=True)
     if np.any(norm[:, 0] < 1e-12):
         raise ValueError("both the reference axis and the fallback axis are normal to the surface somewhere")
     return e1 / norm, use_b
+
+
+def axis_directions(geo, z: Sequence[float] | np.ndarray) -> np.ndarray:
+    """The reference axis tangent ``d3`` at each ``z``, ``(n, 3)`` unit: the default reference axis of E.
+
+    Decision 0044: the laminate frame E takes ``e1`` from the blade's reference axis
+    tangent projected onto the surface, so on a prebent or swept blade the ply
+    reference follows the axis. On a straight axis the tangent is ``+z`` exactly.
+    With no ``geo`` it is ``+z``.
+    """
+    zq = np.atleast_1d(np.asarray(z, float)).ravel()
+    if geo is None:
+        return np.tile([0.0, 0.0, 1.0], (zq.size, 1))
+    from implicit_geometry_kernel.blade.reference_axis import reference_axis
+
+    return np.asarray(reference_axis(geo).tangent(list(zq)), float).reshape(zq.size, 3)
 
 
 def chord_directions(geo, z: Sequence[float] | np.ndarray) -> np.ndarray:
@@ -163,16 +179,20 @@ class ElementAxes:
     fallback: np.ndarray
 
 
-def element_axes(mesh, geo=None, *, axis: Sequence[float] = (0.0, 0.0, 1.0), tol: float = 1e-3) -> ElementAxes:
+def element_axes(mesh, geo=None, *, axis: Sequence[float] | None = None, tol: float = 1e-3) -> ElementAxes:
     """The reference axis on every element, and its angle from the element's first edge.
 
     The whole-mesh, per-element companion of :func:`reference_frames`: ``e1`` is
-    ``axis`` projected onto the element plane; where that projection is below
-    ``tol |axis|`` (``+z`` on a rib or the tip closure), the twisted chord of the
-    section at the element's centroid ``z`` (:func:`chord_directions`, decision 0026)
-    is projected instead, or ``+x`` with no ``geo``. ``edge_angle`` is the angle
-    of ``e1`` from the element's first edge, which is how a solver orients a
-    shell element's material axes. Geometry only: a consumer adds its ply angle.
+    the reference axis projected onto the element plane. By default the reference
+    axis is the blade's axis tangent ``d3`` at the element's centroid ``z``
+    (:func:`axis_directions`, decision 0044; ``+z`` on a straight axis or with no
+    ``geo``); a given ``axis`` is one fixed global direction. On a rib or the tip
+    closure under the default axis, and wherever the projection is below
+    ``tol |axis|``, the twisted chord of the section at the element's centroid ``z``
+    (:func:`chord_directions`, decision 0026) is projected instead, or ``+x`` with no
+    ``geo``. ``edge_angle`` is the angle of ``e1`` from the element's first edge,
+    which is how a solver orients a shell element's material axes. Geometry only: a
+    consumer adds its ply angle.
     """
     nodes = np.asarray(mesh.nodes, float)
     e3 = element_normals(mesh)
@@ -181,9 +201,11 @@ def element_axes(mesh, geo=None, *, axis: Sequence[float] = (0.0, 0.0, 1.0), tol
         empty = np.zeros((0, 3))
         return ElementAxes(empty, empty, np.zeros(0), np.zeros(0, bool))
     centroid_z = np.array([nodes[list(e), 2].mean() for e in mesh.elements])
-    a = np.broadcast_to(np.asarray(axis, float), e3.shape)
+    a = axis_directions(geo, centroid_z) if axis is None else np.broadcast_to(np.asarray(axis, float), e3.shape)
     pa = a - np.einsum("ij,ij->i", a, e3)[:, None] * e3
     fallback = np.linalg.norm(pa, axis=1) < tol * np.linalg.norm(a, axis=1)
+    if axis is None:  # a rib or the tip closure takes the chord, also where a bent axis leans out of its normal
+        fallback |= np.array([kind in _FLAT for kind in mesh.surface], bool)
     if np.any(fallback):
         b = (chord_directions(geo, centroid_z[fallback]) if geo is not None
              else np.tile([1.0, 0.0, 0.0], (int(fallback.sum()), 1)))
@@ -208,7 +230,7 @@ def _sample_z(mesh, node: np.ndarray, element: np.ndarray) -> np.ndarray:
     return zs
 
 
-def reference_frames(mesh, geo, *, partition: str, axis: Sequence[float] = (0.0, 0.0, 1.0),
+def reference_frames(mesh, geo, *, partition: str, axis: Sequence[float] | None = None,
                      fallback: Sequence[float] | None = None, at: str = "nodes", order: int = 2,
                      tol: float = 1e-3, n_t: int = 33) -> ReferenceFrames:
     """Frames from a global reference axis projected onto the surface, on one partition.
@@ -217,7 +239,10 @@ def reference_frames(mesh, geo, *, partition: str, axis: Sequence[float] = (0.0,
     ``e1 = P axis / |P axis|`` with ``P = 1 - e3 e3^T``; where ``|P axis|`` is
     below ``tol |axis|`` (the axis is nearly normal, as ``+z`` is on a rib),
     ``fallback`` is projected instead and the point is flagged. The default
-    axis ``+z`` runs along the span on skin and webs. The default fallback is
+    axis is the blade's reference axis tangent ``d3`` at the point's ``z``
+    (:func:`axis_directions`, decision 0044), which runs along the span on skin
+    and webs and is ``+z`` on a straight axis; under it every point of a rib or the
+    tip closure takes the fallback. The default fallback is
     the section's twisted chord at the point's ``z`` (:func:`chord_directions`,
     decision 0026), so a rib or the tip closure takes the chord of the section it
     sits in; with no ``geo`` it is ``+x``. A given ``fallback`` is used as it is.
@@ -237,7 +262,8 @@ def reference_frames(mesh, geo, *, partition: str, axis: Sequence[float] = (0.0,
     partition : str
         Name of the partition to frame.
     axis : collections.abc.Sequence, optional
-        Global reference axis projected onto the surface.
+        One fixed global reference axis projected onto the surface; ``None`` (the
+        default) is the blade's axis tangent at each point's ``z``.
     fallback : collections.abc.Sequence, optional
         Axis used where ``axis`` is nearly normal; ``None`` uses the section chord.
     at : str, optional
@@ -282,13 +308,15 @@ def reference_frames(mesh, geo, *, partition: str, axis: Sequence[float] = (0.0,
         flip = np.where(np.einsum("ij,ij->i", st.normal, ref) < 0.0, -1.0, 1.0)
         e3 = st.normal * flip[:, None]
         tdir = st.x_t / np.linalg.norm(st.x_t, axis=1, keepdims=True)
+    zs = _sample_z(mesh, np.asarray(node, int), np.asarray(element, int))
     if fallback is not None:
         back = np.asarray(fallback, float)
     elif geo is not None:
-        back = chord_directions(geo, _sample_z(mesh, np.asarray(node, int), np.asarray(element, int)))
+        back = chord_directions(geo, zs)
     else:
         back = np.array([1.0, 0.0, 0.0])
-    e1, used = _project(axis, back, e3, tol)
+    flat = axis is None and all(mesh.surface[i] in _FLAT for i in members)
+    e1, used = _project(axis_directions(geo, zs) if axis is None else axis, back, e3, tol, force=flat)
     e2 = np.cross(e3, e1)
     frame = np.stack([e1, e2, e3], axis=1)
     angle = np.arctan2(np.einsum("ij,ij->i", np.cross(tdir, e1), e3), np.einsum("ij,ij->i", tdir, e1))

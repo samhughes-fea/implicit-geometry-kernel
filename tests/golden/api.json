@@ -2016,7 +2016,7 @@
    "span_rates": "(self, blade_field: 'Any', step: 'float | None' = None) -> 'tuple[np.ndarray, np.ndarray]'",
    "volumes": "(self) -> 'np.ndarray'"
   },
-  "signature": "(z: 'np.ndarray', nodes: 'np.ndarray', elements: 'tuple[np.ndarray, ...]', kinds: 'tuple[str, ...]', bay: 'np.ndarray', section_element: 'np.ndarray', section: 'SectionSolidMesh', node_station: 'np.ndarray', node_section: 'np.ndarray', node_shell: 'np.ndarray', region: 'tuple[str, ...]' = (), region_kind: 'tuple[str, ...]' = (), layer: 'tuple[str, ...]' = (), e1: 'np.ndarray' = <factory>, e3: 'np.ndarray' = <factory>, stations: 'tuple[SectionSolidMesh, ...]' = (), station_node: 'np.ndarray' = <factory>, build: 'Any' = None) -> None",
+  "signature": "(z: 'np.ndarray', nodes: 'np.ndarray', elements: 'tuple[np.ndarray, ...]', kinds: 'tuple[str, ...]', bay: 'np.ndarray', section_element: 'np.ndarray', section: 'SectionSolidMesh', node_station: 'np.ndarray', node_section: 'np.ndarray', node_shell: 'np.ndarray', region: 'tuple[str, ...]' = (), region_kind: 'tuple[str, ...]' = (), layer: 'tuple[str, ...]' = (), e1: 'np.ndarray' = <factory>, e3: 'np.ndarray' = <factory>, stations: 'tuple[SectionSolidMesh, ...]' = (), station_node: 'np.ndarray' = <factory>, collapsed: 'np.ndarray' = <factory>, build: 'Any' = None) -> None",
   "tier": "provisional"
  },
  "implicit_geometry_kernel.mesh.MeshCheck": {
@@ -2141,7 +2141,7 @@
    "provenance_record": "(self) -> 'Any'",
    "region_areas": "(self) -> 'dict[str, float]'",
    "span_rates": "(self, blade_field: 'Any', step: 'float | None' = None) -> 'tuple[np.ndarray, np.ndarray]'",
-   "thickness_velocities": "(self, key: 'str') -> 'np.ndarray'"
+   "thickness_velocities": "(self, key: 'str', sublayer: 'int | None' = None) -> 'np.ndarray'"
   },
   "signature": "(z: 'float', plane: 'str', order: 'int', nodes: 'np.ndarray', elements: 'tuple[np.ndarray, ...]', kinds: 'tuple[str, ...]', region: 'tuple[str, ...]', region_kind: 'tuple[str, ...]', layer: 'tuple[str, ...]', stack_position: 'np.ndarray', sublayer: 'np.ndarray', tangent: 'np.ndarray', normal: 'np.ndarray', node_host: 'tuple[str, ...]', node_a: 'np.ndarray', node_n: 'np.ndarray', row: 'np.ndarray' = <factory>, build: 'Any' = None, element_run: 'tuple[str, ...]' = (), element_t: 'np.ndarray' = <factory>, e1: 'np.ndarray' = <factory>, e3: 'np.ndarray' = <factory>, node_run: 'tuple[str, ...]' = (), node_t: 'np.ndarray' = <factory>, node_stack: 'np.ndarray' = <factory>, node_entry: 'np.ndarray' = <factory>, node_fraction: 'np.ndarray' = <factory>, node_scale: 'np.ndarray' = <factory>, stacks: 'tuple[tuple[tuple[str, float], ...], ...]' = (), outward: 'float' = 1.0, feet: 'tuple[tuple[int, str, float, int, int, float], ...]' = (), node_ident: 'tuple[Any, ...]' = ()) -> None",
   "tier": "provisional"
@@ -2161,6 +2161,14 @@
   },
   "signature": "(nodes: 'np.ndarray', elements: 'tuple[tuple[int, ...], ...]', name: 'tuple[str, ...]', surface: 'tuple[str, ...]', partition: 'tuple[str, ...]', thickness: 'np.ndarray', eccentricity: 'np.ndarray', layers: 'tuple[tuple[str, ...], ...]', layer_thicknesses: 'tuple[tuple[float, ...], ...]', stations: 'tuple[float, ...]' = (), quality: 'tuple[MeshRunQuality, ...]' = (), recipe: 'MeshRecipe | None' = None, element_quality: 'np.ndarray' = <factory>, n_source: 'int' = 0, bay: 'tuple[int, ...]' = (), z0: 'tuple[float, ...]' = (), z1: 'tuple[float, ...]' = (), owner_z: 'tuple[float, ...]' = (), constructor: 'tuple[str, ...]' = (), n0: 'tuple[int, ...]' = (), n1: 'tuple[int, ...]' = (), flipped: 'tuple[int, ...]' = (), node_origin: 'tuple[str, ...]' = (), section_distance: 'np.ndarray' = <factory>, valence: 'tuple[int, ...]' = (), edges: 'np.ndarray' = <factory>, loops: 'tuple' = (), counts: 'tuple' = (), station_log: 'tuple' = (), strips: 'tuple' = (), near_miss: 'tuple' = (), junctions: 'tuple' = (), valence_defects: 'tuple[int, ...]' = (), edge_sagitta: 'dict' = <factory>, corners: 'np.ndarray' = <factory>, diagonal_min: 'tuple[float, ...]' = (), skeleton: 'tuple[SkeletonLine, ...]' = (), geometry_digest: 'str' = '', side: 'tuple[str, ...]' = (), node_host: 'tuple[str, ...]' = (), node_arc: 'np.ndarray' = <factory>, layer_angles: 'tuple[tuple[float, ...], ...]' = (), build: 'Any' = None) -> None",
   "tier": "stable"
+ },
+ "implicit_geometry_kernel.mesh.SpanLayer": {
+  "kind": "class",
+  "members": {
+   "at": "(self, z: 'float', tol: 'float') -> 'bool'"
+  },
+  "signature": "(thickness: 'float', z_range: 'tuple[float, float] | None' = None) -> None",
+  "tier": "provisional"
  },
  "implicit_geometry_kernel.mesh.SubPartitionAssignment": {
   "kind": "class",
@@ -2221,7 +2229,7 @@
  },
  "implicit_geometry_kernel.mesh.layered_solid_mesh": {
   "kind": "function",
-  "signature": "(geo: 'Any', shell: 'Any' = None, *, h: 'float | None' = None, order: 'int' = 2, rows_per_layer: 'int' = 1, field: 'Any' = None, zs: 'Sequence[float] | None' = None) -> 'LayeredSolidMesh'",
+  "signature": "(geo: 'Any', shell: 'Any' = None, *, h: 'float | None' = None, order: 'int' = 2, rows_per_layer: 'int' = 1, field: 'Any' = None, zs: 'Sequence[float] | None' = None, layers: 'Mapping[str, Sequence[SpanLayer]] | None' = None) -> 'LayeredSolidMesh'",
   "tier": "provisional"
  },
  "implicit_geometry_kernel.mesh.mesh_check": {
@@ -2311,7 +2319,7 @@
  },
  "implicit_geometry_kernel.mesh.reference_frames": {
   "kind": "function",
-  "signature": "(mesh, geo, *, partition: 'str', axis: 'Sequence[float]' = (0.0, 0.0, 1.0), fallback: 'Sequence[float] | None' = None, at: 'str' = 'nodes', order: 'int' = 2, tol: 'float' = 0.001, n_t: 'int' = 33) -> 'ReferenceFrames'",
+  "signature": "(mesh, geo, *, partition: 'str', axis: 'Sequence[float] | None' = None, fallback: 'Sequence[float] | None' = None, at: 'str' = 'nodes', order: 'int' = 2, tol: 'float' = 0.001, n_t: 'int' = 33) -> 'ReferenceFrames'",
   "tier": "stable"
  },
  "implicit_geometry_kernel.mesh.run_mesh_health": {

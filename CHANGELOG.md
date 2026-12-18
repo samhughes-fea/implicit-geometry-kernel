@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- **Changed:** the laminate frame E of the shell mesh takes `e1` from the blade's reference axis tangent `d3`, projected onto the element (decision 0044, #438). `mesh.reference_frames` and `mesh.shell.frames.element_axes` now default to `axis=None`, which is the axis tangent at each point's `z`; they used to project global `+z`. A given `axis=` is still one fixed direction, and ribs and the tip closure keep the section chord. The fibre-rule angles (`ShellMesh.layer_angles`, decision 0051) are measured from the same `e1`, and a `GeodesicFrom` tow starts at its angle from `e1` at `z0`. On a straight axis the tangent is `+z` exactly and nothing changes: golden numbers unchanged. On a prebent or swept blade `e1`, `edge_angle` and the layer angles turn by the axis's lean, so the mesh's 0-degree direction is now `BladeField.reference_frame`'s (decision 0046). New `mesh.shell.frames.axis_directions(geo, z)` gives the tangents. The bent-axis closure check of `tests/canonical/test_span_position.py` passes without `xfail`. MIGRATING has the note for consumers (#PRNUM).
 ## [0.9.16] - 2026-12-18
 
 - **Changed:** the removals announced for 0.9.16 move to 0.9.17 (maintainer decision of 18 Dec, #428): the AF3 old names, the AF4 internal-tier helpers, the `SECTION_GEOMETRY_*` environment variables and `extract.classify_trailing_edge` still warn in 0.9.16, and their messages and U5 now say 0.9.17. No name is removed in this release.

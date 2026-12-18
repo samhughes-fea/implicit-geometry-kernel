@@ -199,6 +199,21 @@ raises a `ValueError`. Code that read `doc["outer_shape_bem"]` reads
 example 08's `load_windio` with its twist mirrored (BG-071); build it with
 `BladeGeometry.from_windio` instead.
 
+## 0.9.16 to 0.9.17: the mesh's laminate frame on a bent axis
+
+The laminate frame E of the shell mesh takes `e1` from the blade's reference axis
+tangent, projected onto the element (decision 0044). Up to 0.9.16 it projected global
+`+z`. On a straight axis the two are the same and nothing changes.
+
+On a prebent or swept blade, `element_axes(mesh, geo).e1`, its `edge_angle`,
+`reference_frames(...)` and the fibre-rule angles in `ShellMesh.layer_angles` turn by
+the lean of the axis: about `atan` of the axis slope on walls that face across the
+bend, and nothing on walls that face along it. A ply at 0 degrees now follows the
+axis. Code that wants the old direction passes `axis=(0, 0, 1)`. A consumer that
+projects its own `+z` for the material axis (shell-fem's kernel blade builder does)
+should read `element_axes(mesh, geo)` instead, so that its 0-degree direction is the
+one the kernel's layer angles are measured from.
+
 ## 0.9.14 to 0.9.15: helpers leaving the public API, gone in 0.9.17
 
 The shrink of the public API review (plan AF4): names in the internal tier of

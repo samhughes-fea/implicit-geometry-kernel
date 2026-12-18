@@ -6,6 +6,8 @@ The shell mesh's mid-surfaces as OBJ next to the OML STL.
 python examples/blade/07_mid_surfaces/mid_surfaces.py
 ```
 
+![Shell mesh mid-surfaces](figures/mid_surfaces.png)
+
 `BladeGeometry.write_oml` writes the outer mould line. `mesh.write_mid_surfaces`
 writes a shell mesh (`mesh.shell_mesh(blade, h=...)`) into `figures/` with one OBJ
 group per mesh region: skin partitions, spar caps and webs as quads, rib cells and

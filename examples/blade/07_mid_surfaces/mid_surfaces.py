@@ -9,6 +9,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from implicit_geometry_kernel import Airfoil, BladeGeometry, Station  # noqa: E402
+import numpy as np  # noqa: E402
+from _shared.plotting import add_faces_3d, note, panel_colour, plt, save  # noqa: E402
 from implicit_geometry_kernel.mesh import shell_mesh, write_mid_surfaces  # noqa: E402
 
 
@@ -30,6 +32,29 @@ def main():
     mesh = shell_mesh(blade, h=0.25)
     mids = write_mid_surfaces(mesh, out / "mid_surfaces.obj")
     print("wrote", Path(oml).name, "and", Path(mids).name)
+    figure(mesh)
+
+
+def figure(mesh) -> None:
+    """The mid-surfaces, one colour per region, with the suction skin left off."""
+    nodes = np.asarray(mesh.nodes, float)
+    faces, colours = [], []
+    for element, name in zip(mesh.elements, mesh.name):
+        region = str(name).split(":")[0]
+        if "suction" in region:
+            continue
+        faces.append(nodes[list(element)][:, [2, 0, 1]])  # span along the plot's x
+        colours.append(panel_colour(region))
+    fig = plt.figure(figsize=(10.0, 4.0))
+    ax = fig.add_axes((0.0, 0.05, 1.0, 0.95), projection="3d")
+    add_faces_3d(ax, faces, facecolors=colours, edgecolors="#1f2937", linewidths=0.2)
+    ax.set_box_aspect((3.0, 1.0, 0.45), zoom=1.5)
+    ax.view_init(elev=22, azim=-58)
+    ax.locator_params(axis="y", nbins=3)
+    ax.locator_params(axis="z", nbins=2)
+    ax.set(xlabel="z [m]", ylabel="x [m]", zlabel="y [m]")
+    note(fig, f"{len(mesh.elements)} elements; suction skin hidden to show the caps and webs.")
+    save(fig, __file__, "mid_surfaces")
 
 
 if __name__ == "__main__":

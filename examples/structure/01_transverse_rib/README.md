@@ -10,6 +10,8 @@ the members; `section_at` at that `z` attaches closed rib faces on
 python examples/structure/01_transverse_rib/transverse_rib.py
 ```
 
+![Rib face at z = 5 m](figures/rib_face.png)
+
 ```python
 from implicit_geometry_kernel import Airfoil, BladeGeometry, Station, TransverseMember
 # A rib is a TransverseMember on BladeGeometry, not a BladeConcept catalogue letter.

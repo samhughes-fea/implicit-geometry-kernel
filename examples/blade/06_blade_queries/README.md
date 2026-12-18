@@ -7,3 +7,9 @@ STL/OBJ. `validate()` names the station or member that failed.
 ```bash
 python examples/blade/06_blade_queries/blade_queries.py
 ```
+
+![Thickness field of a ply drop](figures/thickness_field.png)
+
+Left: `thickness_at(z, s)` over the span and chord, with the drop window dashed.
+Right: its cut at the query station, `z = 5 m`. The OML STL goes to `figures/` and is
+not committed.

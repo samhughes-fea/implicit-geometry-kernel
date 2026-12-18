@@ -7,3 +7,5 @@ blends two sections then rescales thickness.
 ```bash
 python examples/blade/04_airfoil_families/airfoil_families.py
 ```
+
+![Airfoil families](figures/families.png)

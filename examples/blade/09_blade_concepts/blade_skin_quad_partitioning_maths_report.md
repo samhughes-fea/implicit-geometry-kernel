@@ -343,7 +343,11 @@ The enhanced audit built strict automatic meshes for all 18 varying gallery conc
 
 ### Replaying the interruption as section rows
 
-On the original 5D geometry the audit bracketed loss of the named closure at **1.88727308–1.88727423 m** and recovery at **1.89381793–1.89381908 m**. The loss is just 0.126 mm beyond the web seed. The two closure elements on the automatic mesh had maximum aspect 2.09 and minimum scaled Jacobian 0.729 while spanning this interruption. To test whole-section refinement, build the 80 mm automatic mesh, pass its realised stations back to `shell_mesh` as prescribed rows, and repeat after inserting the outboard endpoint of each bracket. Both prescribed meshes passed strict checks. Comparing the two prescribed builds controls for the change in spacing mode.
+On the original 5D geometry the audit bracketed loss of the named closure at **1.88727308–1.88727423 m** and recovery at **1.89381793–1.89381908 m**. The loss is just 0.126 mm beyond the web seed. The two closure elements on the automatic mesh had maximum aspect 2.09 and minimum scaled Jacobian 0.729 while spanning this interruption. The same bay contains the 58.44° corner on the aft suction cap that misses the 60° gallery regression criterion. Include that cap in the next cavity.
+
+![The named closure disappears about 0.13 mm beyond the fifth-web seed and resumes 6.67 mm beyond it. Both original mesh rows have a closure.](../../../docs/d/D7_bug_log/BG-127_closure_exposure.png)
+
+The curve measures the named run at 101 equally spaced cuts and at both ends of the two event brackets. To test whole-section refinement, build the 80 mm automatic mesh, pass its realised stations back to `shell_mesh` as prescribed rows, and repeat after inserting the outboard endpoint of each bracket. Both prescribed meshes passed strict checks. Comparing the two prescribed builds controls for the change in spacing mode.
 
 | Same original bay, 1.887148–1.924779 m | Maximum aspect before → after | Maximum skew | Minimum scaled Jacobian | Maximum neighbour volume ratio | Summed shell volume change |
 |---|---:|---:|---:|---:|---:|

@@ -54,12 +54,15 @@ none, `4R` four faces, `10R` ten faces from just after the root through the tip.
 
 Each concept compiles `BladeConcept(key)` → `BladeGeometry.from_concept`. The 3-D figures draw the kernel's shell mesh (`mesh.shell_mesh(geo, h=0.08)`): skin, caps and webs as quads, ribs and the tip closure as polygon cells, coloured by region. Unnamed 3-D PNGs use the leading-edge camera; `*_te.png` is the trailing-edge twin.
 
+The shell-mesh plots label inter-web patches by side and bounding web numbers. For example, `PS cap 1-2` is the pressure-side cap between webs 1 and 2. The OBJ groups carry both web names.
+
 Figures per key under `figures/<key>/`:
 
 ```
 cross_sections/sections.png   (4×4 grid, shared root-anchored window)
 cross_sections/01.png … 16.png   (root window | station window)
 csg_mesh/01.png … 16.png         (constructive | occupancy | property QT; bays | nodes | property by label)
+csg_mesh/te_01.png … te_16.png   (section nodes at the trailing edge, with shape and regime)
 regions/{root,transition,max_chord,span70,tip}.png
 regions/{root,transition,max_chord,span70,tip}_te.png
 region_cutaways/{root,transition,max_chord,span70,tip}.png
@@ -69,6 +72,7 @@ full_blade/{elevation,closeups,closeups_te,cutaway,cutaway_te}.png
 ```
 
 `csg_mesh/` is a 2×3: constructive polygons (`emit_constructive_polygons`, including cores) | `wall_meta` occupancy | property quadtree (union of wall solids); cell bays | mid-surface nodes (`h`) | property occupancy by label on that same tree.
+The node panels sample the cut's shell graph, including its actual trailing-edge closure or bond.
 
 Regen also writes debug meshes at `figures/<key>/` (gitignored; same loft as the PNGs):
 
@@ -97,3 +101,7 @@ samples.npz             station polylines, loft quads, all polygons + roles
 ![4D-F-PA-10R planform structure](figures/4D-F-PA-10R/planform/structure.png)
 
 ![5D-F-PA-10R planform structure](figures/5D-F-PA-10R/planform/structure.png)
+
+![4D-F-PA-10R transition shell mesh from the trailing edge](figures/4D-F-PA-10R/regions/transition_te.png)
+
+![5D-F-PA-10R transition shell mesh from the trailing edge](figures/5D-F-PA-10R/regions/transition_te.png)

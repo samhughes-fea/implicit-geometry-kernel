@@ -5,7 +5,7 @@
 
 The blade's conforming shell mesh, with its checks, fills and writers.
 
-48 modules, 16,295 lines, 238 public names. ↑ [Module map](../D11_module_map.md)
+50 modules, 17,623 lines, 239 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.mesh`
 
@@ -34,7 +34,7 @@ Write a `ShellMesh` as legacy ASCII VTK. Module, 225 lines, [source](../../../sr
 
 ## `implicit_geometry_kernel.mesh.export.vtu`
 
-Write a `ShellMesh` as binary XML VTK (`.vtu`). Module, 316 lines, [source](../../../src/implicit_geometry_kernel/mesh/export/vtu.py).
+Write a `ShellMesh` as binary XML VTK (`.vtu`). Module, 321 lines, [source](../../../src/implicit_geometry_kernel/mesh/export/vtu.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -197,6 +197,10 @@ A probe of the shell mesh: the mesh's own section in a plane (decision 0041, pla
 
 Conforming blade shell mesh (quads on skin/webs, triangles on ribs/tip). Package, 61 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/__init__.py).
 
+## `implicit_geometry_kernel.mesh.shell.aft_patch`
+
+Skin patches bounded by the surviving web and the two sides of a closing aft face. Module, 543 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/aft_patch.py).
+
 ## `implicit_geometry_kernel.mesh.shell.fibre`
 
 Fibre angles of layers on a shell mesh: the fibre rules of decision 0051, evaluated. Module, 206 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/fibre.py).
@@ -248,7 +252,7 @@ Geometric frames on a shell mesh: oriented normals, reference frames, directors,
 
 ## `implicit_geometry_kernel.mesh.shell.invariants`
 
-Hard invariants of a shell mesh: the pass/fail gate under the quality report. Module, 519 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/invariants.py).
+Hard invariants of a shell mesh: the pass/fail gate under the quality report. Module, 516 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/invariants.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -260,6 +264,10 @@ Hard invariants of a shell mesh: the pass/fail gate under the quality report. Mo
 | `check_quadratic_shell_mesh` | function | Problems with a curved `QuadraticShellMesh`. |
 | `assert_quadratic_shell_mesh` | function | Return the curved `mesh` if `check_quadratic_shell_mesh` finds nothing, else raise. |
 | `assert_shell_mesh` | function | Return `mesh` if every invariant holds, else raise `ShellMeshInvariantError`. |
+
+## `implicit_geometry_kernel.mesh.shell.local_transition`
+
+Replace selected span bays while keeping their perimeter mesh intact. Module, 215 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/local_transition.py).
 
 ## `implicit_geometry_kernel.mesh.shell.morph`
 
@@ -291,7 +299,7 @@ Element orientation, crossed-triangle repair and welding for the shell mesh. Mod
 
 ## `implicit_geometry_kernel.mesh.shell.partition_mesh`
 
-The (t, z) partition mesher: a structured quad grid on every partition (decision 0015). Module, 1,365 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/partition_mesh.py).
+The (t, z) partition mesher: a structured quad grid on every partition (decision 0015). Module, 1,747 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/partition_mesh.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -358,7 +366,7 @@ Global reach of a shell mesh's offsets (decision 0048, plan RB9). Module, 87 lin
 
 ## `implicit_geometry_kernel.mesh.shell.shell_mesh`
 
-The blade's conforming shell mesh: quads on the skin and webs, polygons on ribs and the tip. Module, 152 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/shell_mesh.py).
+The blade's conforming shell mesh: quads on the skin and webs, polygons on ribs and the tip. Module, 155 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/shell_mesh.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -393,10 +401,11 @@ Leading- and trailing-edge span lines and the sagitta checks that refine station
 
 ## `implicit_geometry_kernel.mesh.shell.stations`
 
-Span stations of the shell mesh: target edge length, anchor and drop stations, grading. Module, 230 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/stations.py).
+Span stations of the shell mesh: target edge length, anchor and drop stations, grading. Module, 412 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/stations.py).
 
 | Name | Kind | Summary |
 |---|---|---|
+| `ShellEvent` | class | A span constraint with feature identity and, when sampled, its bracket. |
 | `mesh_stations` | function | Span stations of the mesh. |
 
 ## `implicit_geometry_kernel.mesh.shell.tolerance`
@@ -425,7 +434,7 @@ Tolerance propagation: covariance of shell-mesh node positions from covariance o
 
 ## `implicit_geometry_kernel.mesh.shell.types`
 
-The shell mesh record types: `ShellMesh` and `MeshRecipe`. Module, 357 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/types.py).
+The shell mesh record types: `ShellMesh` and `MeshRecipe`. Module, 358 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/types.py).
 
 | Name | Kind | Summary |
 |---|---|---|

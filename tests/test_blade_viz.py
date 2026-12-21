@@ -248,26 +248,32 @@ def test_csg_quadtree_max_cells_covers_five_web_root():
     assert bounds.shape[0] < int(mesh.spec.max_cells)
 
 
-def test_te_mesh_limits_contain_te_and_are_smaller_than_station():
+@pytest.mark.parametrize(("foil", "te_run"), [
+    (Airfoil.naca4("0024"), "trailing_edge_bond"),
+    (Airfoil.ellipse(1.0), "trailing_edge_closure"),
+])
+def test_te_mesh_limits_contain_te_and_are_smaller_than_station(foil, te_run):
     stations = [
-        Station(0.0, 2.0, Airfoil.naca4("0024"), pitch_axis=0.3),
-        Station(10.0, 1.0, Airfoil.naca4("0018"), pitch_axis=0.3),
+        Station(0.0, 2.0, foil, pitch_axis=0.3),
+        Station(10.0, 1.0, foil, pitch_axis=0.3),
     ]
     geo = BladeGeometry(
         stations, "2D-F-LC-0R", 0.004,
         pitch_axis=0.3, spar_cap_thickness=0.008, shear_web_thickness=0.004,
     )
     cut = geo.section_at(5.0)
-    samples = _conformal_samples(geo, cut, 5.0)
-    te_x = []
-    for name in ("te_su", "te_pr"):
-        if name in samples and len(samples[name]):
-            te_x.append(float(np.asarray(samples[name], float)[-1, 0]))
-    assert te_x
+    samples = _conformal_samples(cut)
+    graph = cut.shell_graph(include_solids=False)
+    run = next(run for run in (*graph.loop, *graph.branches) if run.name == te_run)
+    np.testing.assert_allclose(samples[te_run][[0, -1]], np.asarray(run.points)[[0, -1]])
+    for node in graph.skeleton().of_class("junction"):
+        for name in node.runs:
+            assert np.min(np.linalg.norm(samples[name] - node.point, axis=1)) < 1e-9
     xlim, ylim = _te_mesh_limits(cut, samples)
     full_x, full_y = _station_limits(cut)
-    for x in te_x:
-        assert xlim[0] < x < xlim[1]
+    x, y = samples[te_run][:, :2].T
+    assert xlim[0] < x.min() <= x.max() < xlim[1]
+    assert ylim[0] < y.min() <= y.max() < ylim[1]
     assert (xlim[1] - xlim[0]) < (full_x[1] - full_x[0])
     assert (ylim[1] - ylim[0]) == pytest.approx(xlim[1] - xlim[0])
 

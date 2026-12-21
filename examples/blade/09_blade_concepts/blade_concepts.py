@@ -37,6 +37,7 @@ from implicit_geometry_kernel.plotting.blade import (  # noqa: E402
     save_fig as save_viz,
 )
 from _shared.debug_mesh import dump_debug_mesh  # noqa: E402
+from _shared.shell_chart_figures import write_shell_charts  # noqa: E402
 from _shared.plotting import (  # noqa: E402
     add_faces_3d,
     MESH_LW_FLAT,
@@ -140,9 +141,14 @@ def _wall_stations(geo: BladeGeometry) -> list[tuple[float, None, dict]]:
 MESH_H = 0.08  # shell-mesh element size in metres for the 3-D figures
 
 @lru_cache(maxsize=1)
+def _gallery_mesh(geo: BladeGeometry):
+    return shell_mesh(geo, h=MESH_H)
+
+
+@lru_cache(maxsize=1)
 def _mesh_faces(geo: BladeGeometry) -> tuple[list[np.ndarray], list[str], list[float]]:
     """Every element of the blade's shell mesh: corner points, region name, mid span."""
-    mesh = shell_mesh(geo, h=MESH_H)
+    mesh = _gallery_mesh(geo)
     nodes = np.asarray(mesh.nodes, float)
     faces = [nodes[list(e)] for e in mesh.elements]
     roles = [n if ":between:" in n else n.split(":")[0] for n in mesh.name]
@@ -287,6 +293,14 @@ def _strip_window(stations: list, zc: float) -> list:
 
 def save_fig(fig, key: str, name: str, *, category: str) -> Path:
     return save_viz(fig, FIGURES, key, category, name, repo=SCRIPT.parents[2])
+
+
+def figure_conformal_maps(key: str, geo: BladeGeometry, walls: list, marks: list) -> None:
+    windows = []
+    for name, zc, _ in marks:
+        crop = _strip_window(walls, zc)
+        windows.append((name, crop[0][0], crop[-1][0]))
+    write_shell_charts(FIGURES, key, geo, _gallery_mesh(geo), windows)
 
 
 def figure_sections(key: str, geo: BladeGeometry) -> None:
@@ -536,6 +550,8 @@ def main(argv: list[str] | None = None) -> int:
                         help="write planform/axes.png and planform/structure.png only")
     parser.add_argument("--csg-mesh-only", action="store_true",
                         help="write the CSG station panels and trailing-edge close-ups only")
+    parser.add_argument("--conformal-maps-only", action="store_true",
+                        help="write the flat partition maps, physical quality and reflection diagnostics only")
     args = parser.parse_args(argv)
     keys = list(KEYS)
     if args.smoke:
@@ -550,6 +566,9 @@ def main(argv: list[str] | None = None) -> int:
         marks = _marks(geo)
         print(f"\n{key}  regions={len(geo.region_graph.regions)}  "
               f"webs={len(geo.region_graph.webs)}")
+        if args.conformal_maps_only:
+            figure_conformal_maps(key, geo, _wall_stations(geo), marks)
+            continue
         if args.planform_only:
             figure_planforms(key, key, geo, marks, figures=FIGURES, repo=SCRIPT.parents[2], n=41)
             continue
@@ -575,6 +594,7 @@ def main(argv: list[str] | None = None) -> int:
         if not walls:
             print(f"{key}: no feasible loft stations")
             continue
+        figure_conformal_maps(key, geo, walls, marks)
         figure_closeups(key, geo, walls, marks)
         figure_cutaways(key, geo, walls, marks)
         faces, kinds = _wall_faces(walls, geo=geo)

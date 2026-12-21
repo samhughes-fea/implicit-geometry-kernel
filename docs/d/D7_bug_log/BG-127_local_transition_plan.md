@@ -31,6 +31,10 @@ feature order, and a true SS–PS merge at a bond. Match each event by
 physical feature identity before measuring mesh quality in its local
 neighbourhood.
 
+## Patch graph, shared counts and modulus
+
+The root wedge crosses a change in the section graph at z = 0.062132 m on 4D and 5D. The pressure-side endpoint of the named closure moves 4.800 mm across the observed bracket. On 5D the mid-cut of the 5.74° closure triangle lies on the pressure cap to within 0.002 mm. Resolve that boundary before remeshing the wedge. A coupled count trial found one candidate transition face, and a separate 4D skin/closure trial used modulus to rank shared column allocations. The study records the fixed interfaces, admissible count changes, actual cell quality and remaining geometry checks. [Example 09 investigation](../../../examples/blade/09_blade_concepts/blade_skin_quad_partitioning_maths_report.md#6-bg-127-investigation-on-the-example-09-meshes)
+
 ## Station-based repair steps
 
 1. **Freeze the baseline.** Build 4D-F-PA-10R and 5D-F-PA-10R through

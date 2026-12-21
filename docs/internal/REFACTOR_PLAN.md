@@ -18,6 +18,10 @@ standard 0.2.1 it is linked from the guidelines repository, not copied); the
 kernel was its pilot. Changelog headings now use `## [Unreleased]` /
 `## [0.9.N] - YYYY-MM-DD`.
 
+The [patch graph investigation](../d/D7_bug_log/BG-127_local_transition_plan.md#patch-graph-shared-counts-and-modulus)
+locates the pressure cap/closure change inside the root bay and compares
+shared-edge feasibility and modulus-ranked column counts on measured patches.
+
 BG-127 remains open for qualification. The public mesher tracks the aft
 closure on each cut and carries each entering aft foot's seed x/c to the root.
 The [verification record](../d/D7_bug_log/BG-127_bay_partition_proposal.md)

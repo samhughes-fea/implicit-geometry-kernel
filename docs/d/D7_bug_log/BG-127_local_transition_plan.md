@@ -6,6 +6,37 @@ follow-up addresses the pressure-side openings and the departure from the
 physical trailing-edge closure while preserving the existing SS and PS
 web-bay boundaries.
 
+## Shared web-foot contact trial
+
+**Status: open.** The experiment locates a change of physical owner on either
+foot of the common live web bounding a TE event window. Its trigger is a
+change between the two one-sided section cuts inside an existing element edge.
+It records the bracket, the 3D point, the host edge and all three incident
+faces. The split uses one node ID on the aft skin, forward skin and web.
+Both pieces of the edge must have incidence three in the assembled mesh.
+
+In the 5D automatic 80 mm mesh, the pressure cap still covers 4.827 mm
+of arc between the foot and closure immediately before the contact at
+z = 1.977519 m. The closure owns that arc immediately after it. The two
+attached quads each gain a fifth boundary edge. With their opposite
+boundaries fixed, an all-quad fill on either face is impossible by parity.
+We tested a triangle and a quad on each face and a modulus-ranked layout
+in the adjoining aft skin. Both node placements introduced seven aft-skin
+intersections. All seven lie around the closure loss at z = 1.88715–1.88727 m.
+The shortest edge joins two free pressure-cap nodes and measures 2.65 nm after
+harmonic placement. Trial a different subdivision of that pressure-cap face.
+The separate automatic root wedge had no between-node contact in the
+tested cavities. [Before-and-after map](../../../examples/blade/09_blade_concepts/web_contact_trial/5D-F-PA-10R_0.08_auto_interruption_48.png) · [Physical measurements](../../../examples/blade/09_blade_concepts/blade_skin_quad_partitioning_maths_report.md#10-split-a-shared-web-foot-edge)
+
+The existing 5D secondary-web regression measured a minimum aft-skin
+corner of 58.438° on the production 80 mm mesh. It requires more than
+60°. The same test failed with the same angle before this trial. Keep
+this check alongside strict shell construction when testing a repair.
+
+The matrix repeated 192 strict baseline builds. Of 20 selected 4D/5D windows,
+19 assembled a shared split and all 19 were rejected. The automatic
+5D 80 mm root wedge produced no embedded candidate. [Matrix measurements](../../../examples/blade/09_blade_concepts/web_contact_trial/qualification.csv)
+
 ## Spatial topology for patch construction
 
 Define the patch graph on the 3D shell. Its edges follow the web-foot,

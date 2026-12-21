@@ -412,3 +412,48 @@ On the 5D 80 mm automatic mesh, the two-bay root cavity admitted a 40-quad fill 
 All 72 varying-loft meshes and 120 constant-section controls passed the baseline strict shell and junction checks. The gallery selector identified 20 event windows across 4D and 5D, counting each spacing and station configuration separately. Thirteen had no feasible tested cavity. Seven produced embedded candidates, and all seven failed the physical or quality checks. None of the 120 constant-section controls triggered this local construction. In the prescribed 5D root windows, two face maps folded during the harmonic solve. Their control positions are retained in the diagnostic comparison and the candidate is rejected.
 
 BG-127 remains open. In the 5D interruption bay both placements produced two intersecting pairs despite having zero folded cells in the section chart. The next trial should include the incident web face where a physical ownership boundary reaches a web foot between existing nodes. Give that edge one local split shared by the cap, skin and web, fix the next unaffected web boundary, and repeat the parity and physical quality checks. The experiment has only exercised cavities bounded by a common live web and a finite set of adjacent span bays.
+
+## 10. Split a shared web-foot edge
+
+Run the contact experiment from the kernel root.
+
+```powershell
+python examples/blade/09_blade_concepts/trial_event_maps.py examples/blade/09_blade_concepts/web_contact_trial --split-contact --workers 6
+```
+
+The gallery trial uses the 80 mm automatic topology grid as the reference for all four mesh configurations of a concept. Each configuration supplies its own edge IDs, station rows and closure angles. The constant-section controls use their own grids. For each selected interruption and acute closure window, compare the physical owner immediately aft of each foot of the bounding web on the two one-sided section cuts. Match a change to a strictly interior point on a mesh edge using its section coordinates. Look up the edge's three incident elements by node ID. Reuse the same new node on both skin sheets and the web. The smallest accepted neighbourhood for construction must contain the event window, the contact and both adjoining faces. Multiple simultaneous contacts, missing perimeter cuts, or incompatible incident faces are recorded as blocked attempts. These observations cover changes of owner at the aft bounding web inside the selected TE windows. Tangencies that preserve owner identity and contacts at other webs require separate selectors.
+
+Solve shared counts on the aft faces and rank the feasible regular blocks by modulus. The forward skin face and web face each have five boundary edges after the split. A quadrangulated disk with any number of interior vertices has an even boundary edge count, since four times the number of quads equals twice the number of interior edges plus the number of boundary edges. For diagnosis, fill each five-edge face with one triangle and one quad, choosing the diagonal with the better worst physical scaled Jacobian among the two orientation-preserving choices at the new node. Keep all remaining perimeter edges fixed. Verify the oriented boundary of each face and the triple incidence of both new shared edges.
+
+### 5D at the pressure web foot
+
+In the automatic 80 mm mesh, the cap loses 4.827 mm of arc at the web foot across a 1.15 µm observation bracket. This is a finite-width change of owner. The minimal tested cavity containing both the interruption and the contact spans 1.887148–2.000042 m. It contains 16 aft skin elements and two adjoining quads. The original aft perimeter has 16 edges, rising to 17 with the split. The candidate therefore also uses one residual closure triangle. The previous fixed-edge experiment used a smaller one-bay cavity. All baseline comparisons below use the original elements in the enlarged three-bay cavity. [Original mesh and both trial placements](web_contact_trial/5D-F-PA-10R_0.08_auto_interruption_48.png)
+
+| Three-bay cavity, including both attached faces | Original | Shared split, arc placement | Shared split, harmonic placement |
+|---|---:|---:|---:|
+| Intersecting 3D element pairs | 0 | 7 | 7 |
+| Folded cells in the aft chart, candidate | — | 0 | 1 |
+| Minimum quad scaled Jacobian | 0.8484 | −0.9997 | −0.9997 |
+| Maximum quad corner skew (°) | 31.56 | 89.99 | 90.00 |
+| Maximum quad aspect ratio | 17.58 | 8,411 | 24,175 |
+| Maximum edge-neighbour shell-volume ratio at a quad | 9.37 | 31,630,793 | 30,639,319 |
+| Total shell volume change (%) | — | −0.082 | −0.019 |
+
+All seven intersection pairs are between aft skin elements. The fore skin and web returned zero reversed facets and zero off-owner samples after splitting. Their remaining quads nevertheless lost quality. Minimum scaled Jacobian on the incident web quad fell from 0.977 to 0.879 and on the forward skin quad from 0.987 to 0.782. On the aft skin the harmonic candidate had six reversed facets. Its pressure-cap quad supplied the negative limiting Jacobian. Total volume sums together the triangles and quads on all three sheets. The per-patch table also separates neighbours and shows the local volume ratios. [Patch quality](web_contact_trial/patch_quality.csv) · [Element coordinates and event brackets](web_contact_trial/event_trials.json)
+
+The 3D facet checks locate all seven pressure-cap intersections between z = 1.8871479 and 1.8872737 m, about 90 mm inboard of the shared contact. The limiting quad has three free corners and one corner on the measured boundary. Its shortest harmonic edge is 2.65 nm and both endpoints are interior nodes inserted by the transition fill. Those nodes are already nearly coincident in the arc placement. A single contact split removes the junction obstruction but cannot regularise this fill. The next isolated comparison should keep the measured cap and closure boundaries and change the connectivity on this pressure-cap face. Test a subdivision across the short span interval before pairing triangles. Measure the minimum physical edge and corner Jacobian after constructing the cells and again after harmonic placement.
+
+### Qualification across blade concepts
+
+All 192 strict baseline builds passed. The 18 gallery concepts used 80 and 120 mm sizes with automatic and 41 prescribed stations. The 120 constant-section controls used 120 mm with automatic stations. The selector returned 20 configuration-specific windows on 4D and 5D. It found a between-node contact in 19 windows and assembled 19 trials across 8 meshes. All 19 produced a nonpositive minimum quad scaled Jacobian and were rejected. The automatic 5D 80 mm root wedge was the one window without an embedded single-split layout. Windows from different event labels and station settings can cover the same physical contact. The 120 constant-section controls triggered no trial. [Complete matrix](web_contact_trial/qualification.csv)
+
+| Concept | Side and bounding web | Contact z (m) | Embedded windows | Harmonic candidates with 3D intersections |
+|---|---|---:|---:|---:|
+| 4D-F-PA-10R | PS, shear_web_3 | 0.727152 | 7 | 7 |
+| 5D-F-PA-10R | PS, shear_web_3 | 0.727152 | 5 | 3 |
+| 5D-F-PA-10R | PS, shear_web_4 | 1.977519 | 6 | 6 |
+| 5D-F-PA-10R | SS, shear_web_4 | 2.040238 | 1 | 1 |
+
+In 11 embedded windows at least one harmonic face solve failed. The comparison retains the arc placement on each failed face and records the failure in the block data. 2 candidates had zero reported 3D crossings and still failed other checks. The 4D 80 mm automatic inboard control at z = 0.727152 m introduced one intersection and lowered minimum quad scaled Jacobian from 0.912 to −0.035. [4D control](web_contact_trial/4D-F-PA-10R_0.08_auto_acute_wedge_10.png)
+
+The result applies to one shared split with the next web and forward-skin boundaries fixed. Testing the pressure-cap subdivision identified above can proceed on the automatic 5D interruption while the existing gallery and catalogue builds provide controls.

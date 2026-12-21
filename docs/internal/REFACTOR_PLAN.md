@@ -28,6 +28,8 @@ found an interior loss and recovery of the named closure and rejected the
 three-to-one template on neighbouring quality and volume. Resolve one-sided
 ownership before embedding a count transition at those events.
 
+The [shared web-foot contact trial](../d/D7_bug_log/BG-127_local_transition_plan.md#shared-web-foot-contact-trial) joined the two skin faces and web at one physical node. The rebuilt aft skin still intersected in 3D.
+
 BG-127 remains open for qualification. The public mesher tracks the aft
 closure on each cut and carries each entering aft foot's seed x/c to the root.
 The [verification record](../d/D7_bug_log/BG-127_bay_partition_proposal.md)

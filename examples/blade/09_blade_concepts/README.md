@@ -29,6 +29,12 @@ Each chart uses span and signed distance along the section midsurface, both in m
 - **Patch measurements.** `patch_quality.csv` groups whole cells by region, edge, patch name and number of corners. It includes cells whose chart interior intersects the arc window, sums their shell volumes and identifies the worst aspect and Jacobian elements by zero-based mesh ID. The span limits are the nearest realised station rows to the gallery crop. Root and transition can cover the same rows. Windows overlap, so their volumes cannot be added to obtain a blade total.
 - **Symmetry measurements.** `row_symmetry.csv` records row position, displayed half-width, node counts, maximum reflected-node gap and the physical SS and PS closure widths. Each displayed node is compared with the nearest opposite-side arc position on the same row, including neighbours just beyond the crop. The maximum is taken in both directions. A seam node counts on both sides. An empty closure width means the named run is absent. Use the gap to locate rows for inspection and the quality fields to assess their elements.
 
+## Shared web-foot split experiment
+
+The upper panels show the aft skin in the signed-arc chart. The lower panels unfold the two adjacent faces about the marked web foot. The original 5D mesh and both trial placements use the same outer boundaries. The three-sheet split introduced seven intersecting element pairs in the aft skin. [Trial method and results](blade_skin_quad_partitioning_maths_report.md#10-split-a-shared-web-foot-edge)
+
+![5D trailing-edge interruption before and after the shared web-foot split](web_contact_trial/5D-F-PA-10R_0.08_auto_interruption_48.png)
+
 ## Web anchoring
 
 Catalogue tokens: [WX-Y-Z-NR taxonomy](../../../docs/u/U10_blade_concepts/taxonomy.md).

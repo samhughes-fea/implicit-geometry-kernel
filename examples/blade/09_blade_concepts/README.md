@@ -12,6 +12,23 @@ Eighteen tokens share one 12 m loft: the original 20 m knots scaled uniformly
 (span, chord, and wall gauges × 12/20). Circular root → NACA family, eleven
 design knots, chord 1.08 → 1.44 → 0.45 m, twist 12° → −2°.
 
+## Reading the shell maps
+
+`figures/<concept>/conformal_maps/` contains paired LE and TE views at the root, transition, maximum chord, 70% span and tip. Run the following from the kernel root to rebuild them. Add `--keys 5D-F-PA-10R` to select one concept.
+
+```bash
+python examples/blade/09_blade_concepts/blade_concepts.py --conformal-maps-only
+```
+
+Each chart uses span and signed distance along the section midsurface, both in metres. Positive arc points toward the suction side (SS), negative toward the pressure side (PS). Zero follows the physical TE junction, or the most forward section point for the LE view. This flattening preserves section arc length. Read physical angles and areas from the 3D mesh measurements.
+
+[5D transition TE map](figures/5D-F-PA-10R/conformal_maps/transition_te.png) · [Two-web control](figures/2D-F-LC-10R/conformal_maps/transition_te.png)
+
+- **Partition map.** Bold edges separate named patches, including adjacent web bays on the same material. The reflection panel folds the PS mesh onto the SS mesh. Dots and crosses on TE charts mark the respective limits of the named closure at each row where it exists.
+- **Quality maps.** Fixed scales show scaled Jacobian, maximum corner deviation from the ideal angle (90° for a quad, 60° for a triangle), aspect ratio and the largest ratio of shell volume across a shared edge. Shell volume is 3D element area times gauge. Volume jumps can also reflect changes in gauge and neighbours outside the displayed skin. Colour-bar extensions and panel extrema identify values beyond the plotted scale.
+- **Patch measurements.** `patch_quality.csv` groups whole cells by region, edge, patch name and number of corners. It includes cells whose chart interior intersects the arc window, sums their shell volumes and identifies the worst aspect and Jacobian elements by zero-based mesh ID. The span limits are the nearest realised station rows to the gallery crop. Root and transition can cover the same rows. Windows overlap, so their volumes cannot be added to obtain a blade total.
+- **Symmetry measurements.** `row_symmetry.csv` records row position, displayed half-width, node counts, maximum reflected-node gap and the physical SS and PS closure widths. Each displayed node is compared with the nearest opposite-side arc position on the same row, including neighbours just beyond the crop. The maximum is taken in both directions. A seam node counts on both sides. An empty closure width means the named run is absent. Use the gap to locate rows for inspection and the quality fields to assess their elements.
+
 ## Web anchoring
 
 Catalogue tokens: [WX-Y-Z-NR taxonomy](../../../docs/u/U10_blade_concepts/taxonomy.md).
@@ -65,6 +82,8 @@ csg_mesh/01.png … 16.png         (constructive | occupancy | property QT; bays
 csg_mesh/te_01.png … te_16.png   (section nodes at the trailing edge, with shape and regime)
 regions/{root,transition,max_chord,span70,tip}.png
 regions/{root,transition,max_chord,span70,tip}_te.png
+conformal_maps/{root,transition,max_chord,span70,tip}_{le,te}.png
+conformal_maps/{patch_quality,row_symmetry}.csv
 region_cutaways/{root,transition,max_chord,span70,tip}.png
 region_cutaways/{root,transition,max_chord,span70,tip}_te.png
 planform/{axes,structure}.png   (axes: LE/TE, pitch, thin-wall geometric centroid; structure: web loci + chordwise rib lines)

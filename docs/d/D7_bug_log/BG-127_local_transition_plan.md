@@ -37,6 +37,22 @@ The root wedge crosses a change in the section graph at z = 0.062132 m on 4D and
 
 ## Qualification across concepts
 
+### SS and PS reflection at the transition TE
+
+The Example 09 gallery records section-arc maps and physical element quality for both edges of all 18 concepts at the gallery pitch of 80 mm. Zero follows the physical seam through the named closure, including rows where a cap reaches the seam. Measure the two closure widths along the section graph first, then compare the mesh nodes on that same row. [Map definitions and regeneration command](../../../examples/blade/09_blade_concepts/README.md#reading-the-shell-maps)
+
+| Concept | Maximum SS/PS closure-width difference (mm) | Maximum reflected-node gap (mm) | Minimum quad scaled Jacobian | Maximum quad corner skew (°) | Maximum quad aspect | Maximum quad neighbour volume ratio |
+|---|---:|---:|---:|---:|---:|---:|
+| 2D-F-LC-10R | <0.001 | 75.3 | 0.811 | 35.4 | 2.94 | 3.56 |
+| 4D-F-PA-10R | 217.0 | 36.9 | 0.897 | 26.1 | 41.5 | 48.0 |
+| 5D-F-PA-10R | 219.1 | 36.5 | 0.848 | 31.6 | 20.6 | 52.5 |
+
+These extrema cover the transition TE chart and can occur on different rows or elements. On 5D at z = 0.065683 m, the named closure extends 225.4 mm toward SS and 6.3 mm toward PS. On every concept with three or fewer webs, its two widths agree within 0.001 mm throughout the sampled transition window. The two-web control still has a 75.3 mm node mismatch and much smaller quad aspect and volume jumps. Forcing the rows to mirror each other would move real cap/closure boundaries on 4D and 5D. [5D row measurements](../../../examples/blade/09_blade_concepts/figures/5D-F-PA-10R/conformal_maps/row_symmetry.csv)
+
+BG-127 remains open. On 5D the minimum scaled Jacobian over the displayed skin is 0.197 on closure triangle 98. The largest quad corner deviation is 31.6° on the trailing-edge suction cap. A repair trial should preserve the measured closure endpoints and compare candidate column counts and node placement on the incident patches. Check adjacent-cell volume ratios along with aspect and skew, and report closure triangles separately from quads. [5D per-patch quality](../../../examples/blade/09_blade_concepts/figures/5D-F-PA-10R/conformal_maps/patch_quality.csv)
+
+### Patch-graph qualification
+
 The patch-graph audit follows each concept's event brackets, checks both ends of the span and includes an event-free control where available. At 80 mm it covered 376 windows on the 18 gallery concepts. At 120 mm it covered 360 windows on all 120 registered constant-section cases. The physical cap footprint crosses the cap-thickness gap rule in both the 4D and 5D root brackets. Preserving that gap at SS/PS seams removed the 4.8 mm endpoint shift but produced a 12 ?m chord edge swept across a full span bay. Releasing optional partition guides still degraded neighbouring quads. BG-127 remains open for a transition patch that couples this geometry event to shared counts and local span pitch. [Matrix results and trial measurements](../../../examples/blade/09_blade_concepts/blade_skin_quad_partitioning_maths_report.md#7-concept-matrix-qualification)
 
 ## Local pitch trial and volume checks

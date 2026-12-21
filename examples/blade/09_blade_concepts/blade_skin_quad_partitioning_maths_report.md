@@ -367,3 +367,48 @@ python examples/blade/09_blade_concepts/trial_closure_pitch.py baseline.json --h
 git apply examples/blade/09_blade_concepts/preserve_seam_gap.patch
 python examples/blade/09_blade_concepts/trial_closure_pitch.py seam.json --h 0.08 --keys 3D-F-PA-10R 4D-F-PA-10R 5D-F-PA-10R
 ```
+
+## 9. Map the local closure handoff
+
+The local trial uses one section coordinate between the two feet of the aftmost web present throughout the selected window. Each end row keeps its original node sequence. At a closure loss or recovery the trial samples the section graph on both sides of the observed bracket. Where the closure disappears at finite width, its graph has an edge across the section at the event. Where a feature continues through the bracket, the trial joins mutually nearest endpoints within the travel estimated from their one-sided slopes. Each trace sample records the original run name and its arc limits. The signed-arc plots use the physical TE seam as zero.
+
+The gallery's 80 mm automatic mesh provides reference brackets for the other three spacing and row combinations. Each mesh also undergoes its own event audit. This allows a coarser mesh to be tested at an interruption witnessed on the finer mesh. The observations come from finite section probes and the plotted event location carries the bisection uncertainty.
+
+### Counts and placement
+
+1. Cut out the skin between the two web feet. Follow every original exterior edge by node ID. Test the event bay and adjoining span bays, keeping the web connections and any other attached member as constraints. Compare the physical interfaces with the exterior and report any missing boundary vertex.
+2. Build the faces from incident runs on both sides of each bracket. Retain bends where the sampled physical trace departs by more than the kernel's 1 mm fidelity tolerance from the line between its ends at the same span. Solve for one integer count per shared edge. Every quad-filled face needs even perimeter. Regular blocks also need equal counts on opposite sides. Release those opposite-side equations on a minimum number of transition faces when necessary. For an odd cavity, test one residual triangle on each candidate closure face after testing the all-quad exteriors.
+3. Estimate the intrinsic span/chord modulus on sampled four-sided faces with the existing reciprocal Dirichlet energies. At the minimum feasible total number of shared intervals, minimise the worst upper bound on count-ratio distortion across the retained regular faces. A pair of energy bounds applies to the sampled faceted surface. Prescribed boundary nodes can impose additional distortion.
+4. Place the shared-edge nodes by physical arc. Fill regular blocks with a mapped grid and other even faces by triangulating the boundary, pairing compatible triangles and constructing quads with interior nodes. For the second placement solve the boundary-constrained surface Laplace equations on refined facets and invert the two coordinates at the same logical nodes. Both placements use the same cells and exterior coordinates. A regular face can have zero interior degrees of freedom.
+
+### Reading the checks
+
+The trial assembles each candidate with the original exterior mesh. It checks oriented edge IDs, edge multiplicity, corner orientation in the section chart, facet orientation in 3D and intersections of candidate facets with the surrounding assembly. Physical ownership probes compare facet samples with the actual section runs. These are sampled ownership and piecewise planar intersection checks. The lifted element interiors can leave a curved interface between probes. Station rows, element ownership outside the cavity and the production shell generator retain their original definitions.
+
+The quality table groups the cavity by physical host and cell arity, and its edge neighbours by mesh patch and arity. It reports corner skew in degrees, dimensionless skew, aspect ratio, scaled Jacobian, maximum edge-neighbour shell-volume ratio and patch volume change. The ratio uses the complete assembly. Volume means element area times the host gauge. When ownership changes, the table can contain a patch on only one side of the comparison. The JSON records blocked cavities, count choices, both placements and rejection reasons. [Per-patch table](event_map_trial/patch_quality.csv) · [Event trials](event_map_trial/event_trials.json) · [Matrix coverage](event_map_trial/qualification.csv)
+
+Run from the kernel root. The gallery uses 80 and 120 mm, each with automatic and 41 prescribed stations. The constant-section catalogue uses 120 mm and automatic stations.
+
+```powershell
+python examples/blade/09_blade_concepts/trial_event_maps.py examples/blade/09_blade_concepts/event_map_trial --workers 4
+```
+
+### 5D interruption at 80 mm
+
+The first automatic bay covers z = 1.887148–1.924779 m. The named closure still spans 13.405 mm from the seam toward SS immediately before loss. It spans 13.332 mm on recovery. In between, the two cap runs meet at the seam. At the ends of the bay the actual pressure and suction web-foot nodes bound five skin elements. Counting their oriented exterior gives 11 edges. The one-bay trial therefore evaluated a layout with a single closure triangle. [Original mesh, local layout and harmonic placement](event_map_trial/5D-F-PA-10R_interruption_48.png)
+
+| 5D interruption cavity | Quads | Minimum quad scaled Jacobian | Maximum quad corner skew (°) | Maximum quad aspect | Maximum quad neighbour volume ratio |
+|---|---:|---:|---:|---:|---:|
+| Original | 4 | 0.8484 | 31.56 | 17.58 | 9.37 |
+| Shared-edge layout | 47 | −0.0074 | 90.00 | 342.09 | 561.98 |
+| Harmonic placement, identical counts | 47 | −0.0398 | 90.00 | 342.09 | 561.98 |
+
+The counted exterior stayed fixed. The regular closure block adjacent to the loss had no interior node available to move. Repositioning the free nodes on the other faces left the limiting aspect ratio unchanged and reduced the minimum scaled Jacobian. The harmonic candidate's total shell volume increased by 0.53%. Patch-by-patch volumes and the edge-neighbour ratios expose changes hidden in that total. The sampled facet and intersection checks reject the candidate.
+
+### Root wedge and matrix decision
+
+On the 5D 80 mm automatic mesh, the two-bay root cavity admitted a 40-quad fill after releasing opposite-side count equality on one transition face. Its harmonic placement lowered the minimum quad scaled Jacobian from 0.931 to −0.028 and increased maximum aspect from 20.58 to 67.05. The check found three reversed facets and two intersecting element pairs. The fixed-exterior count certificate establishes combinatorial feasibility only. [Root wedge comparison](event_map_trial/5D-F-PA-10R_acute_wedge_1.png)
+
+All 72 varying-loft meshes and 120 constant-section controls passed the baseline strict shell and junction checks. The gallery selector identified 20 event windows across 4D and 5D, counting each spacing and station configuration separately. Thirteen had no feasible tested cavity. Seven produced embedded candidates, and all seven failed the physical or quality checks. None of the 120 constant-section controls triggered this local construction. In the prescribed 5D root windows, two face maps folded during the harmonic solve. Their control positions are retained in the diagnostic comparison and the candidate is rejected.
+
+BG-127 remains open. In the 5D interruption bay both placements produced two intersecting pairs despite having zero folded cells in the section chart. The next trial should include the incident web face where a physical ownership boundary reaches a web foot between existing nodes. Give that edge one local split shared by the cap, skin and web, fix the next unaffected web boundary, and repeat the parity and physical quality checks. The experiment has only exercised cavities bounded by a common live web and a finite set of adjacent span bays.

@@ -250,8 +250,8 @@ def _splice_refined_bays(geo, base, candidate, base_rows, trial_rows, windows, *
     # Preserve the source block before the transverse interior nodes.
     origins = base.node_origin[:base.n_source] + ("station",) * len(new) + base.node_origin[base.n_source:]
     return replace(base, nodes=nodes, elements=tuple(cells[i] for i in order), n_source=n_source,
-                   thickness=np.r_[base.thickness[keep], candidate.thickness[selected]][order],
-                   eccentricity=np.r_[base.eccentricity[keep], candidate.eccentricity[selected]][order],
+                   thickness=np.concatenate((base.thickness[keep], candidate.thickness[selected])).take(order),
+                   eccentricity=np.concatenate((base.eccentricity[keep], candidate.eccentricity[selected])).take(order),
                    stations=stations, node_origin=origins, skeleton=tuple(skeleton),
                    section_distance=np.zeros(len(nodes)),
                    recipe=replace(base.recipe, edge=(base.recipe.h,) * len(stations)),

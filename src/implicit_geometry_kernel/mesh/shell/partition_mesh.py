@@ -318,7 +318,8 @@ def _space_held_lines(loops, breaks, held, hints, counts, zs):
     groups: dict[tuple[int, int], list[int]] = {}
     for j, row in enumerate(breaks):
         free = [key in held[j] and key not in hints[j] for key, _ in row]
-        for k in np.flatnonzero(counts[j] == 0):
+        for column in np.flatnonzero(counts[j] == 0):
+            k = int(column)
             free[k] = free[k + 1] = False
         for first, stop in _true_intervals(free):
             groups.setdefault((first, stop), []).append(j)

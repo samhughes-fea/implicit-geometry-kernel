@@ -494,7 +494,7 @@ def event_windows(stations, grid, bays):
     # Include an event-free control window if the topology admits one.
     quiet = sorted(set(range(n)) - touched)
     for interval in sorted(np.split(quiet, np.flatnonzero(np.diff(quiet) != 1) + 1),
-                           key=lambda indices: len(indices), reverse=True):
+                           key=len, reverse=True):
         if len(interval) >= width:
             starts.add(int(interval[(len(interval) - width) // 2]))
             break

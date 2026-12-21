@@ -84,12 +84,12 @@ def test_pitch_grading_is_reversible_at_a_terminating_opening(audit):
 
 
 def test_closure_probes_include_both_bays_incident_to_an_event(audit):
-    from qualify_shell_patches import CLOSURE_NAME, closure_event_probes
+    import qualify_shell_patches as qualify
 
     mesh = SimpleNamespace(stations=(3., 4., 6., 7., 8.), bay=(0, 1, 2, 3),
-                           partition=(CLOSURE_NAME, CLOSURE_NAME, "skin", CLOSURE_NAME))
+                           partition=(qualify.CLOSURE_NAME, qualify.CLOSURE_NAME, "skin", qualify.CLOSURE_NAME))
     event = SimpleNamespace(z=4., bracket=(3.999, 4.))
-    probes = closure_event_probes(mesh, [event])
+    probes = qualify.closure_event_probes(mesh, [event])
     assert 3.875 in probes and 4.25 in probes and min(probes) == 3 and max(probes) == 6
 
 

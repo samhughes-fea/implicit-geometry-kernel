@@ -276,18 +276,22 @@ def trace_skin_outliers(mesh, topology, patches):
     return reports
 
 
+def build_fixture(key, fixture):
+    """Construct the selected concept on the varying gallery loft or the catalogue control."""
+    if fixture == "constant":
+        foil = Airfoil.naca4("0024")
+        rows = [Station(z, 1.4, foil, pitch_axis=0.4) for z in (0.0, 1.5, 3.0)]
+        return BladeGeometry.from_concept(BladeConcept(key), rows, 0.0024,
+                                         spar_cap_thickness=0.0048, shear_web_thickness=0.0024,
+                                         pitch_axis=0.4)
+    return build(key)
+
+
 def qualify(case, *, trace=False):
     key, spacings, station_count, junction_refine, fixture = case
     start = time.perf_counter()
     try:
-        if fixture == "constant":
-            foil = Airfoil.naca4("0024")
-            rows = [Station(z, 1.4, foil, pitch_axis=0.4) for z in (0.0, 1.5, 3.0)]
-            geo = BladeGeometry.from_concept(BladeConcept(key), rows, 0.0024,
-                                             spar_cap_thickness=0.0048, shear_web_thickness=0.0024,
-                                             pitch_axis=0.4)
-        else:
-            geo = build(key)
+        geo = build_fixture(key, fixture)
         grid = topology_grid(geo)
     except InfeasibleSectionGeometry as exc:
         return {"concept": key, "fixture": fixture, "topology": {},

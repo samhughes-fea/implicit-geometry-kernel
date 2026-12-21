@@ -21,6 +21,9 @@ kernel was its pilot. Changelog headings now use `## [Unreleased]` /
 The [patch graph investigation](../d/D7_bug_log/BG-127_local_transition_plan.md#patch-graph-shared-counts-and-modulus)
 locates the pressure cap/closure change inside the root bay and compares
 shared-edge feasibility and modulus-ranked column counts on measured patches.
+The [matrix trial](../d/D7_bug_log/BG-127_local_transition_plan.md#qualification-across-concepts)
+rejected geometry-only seam correction on the varying loft. The next trial must
+resolve the small physical opening and its neighbouring patch counts together.
 
 BG-127 remains open for qualification. The public mesher tracks the aft
 closure on each cut and carries each entering aft foot's seed x/c to the root.

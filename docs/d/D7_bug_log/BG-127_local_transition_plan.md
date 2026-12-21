@@ -35,6 +35,10 @@ neighbourhood.
 
 The root wedge crosses a change in the section graph at z = 0.062132 m on 4D and 5D. The pressure-side endpoint of the named closure moves 4.800 mm across the observed bracket. On 5D the mid-cut of the 5.74° closure triangle lies on the pressure cap to within 0.002 mm. Resolve that boundary before remeshing the wedge. A coupled count trial found one candidate transition face, and a separate 4D skin/closure trial used modulus to rank shared column allocations. The study records the fixed interfaces, admissible count changes, actual cell quality and remaining geometry checks. [Example 09 investigation](../../../examples/blade/09_blade_concepts/blade_skin_quad_partitioning_maths_report.md#6-bg-127-investigation-on-the-example-09-meshes)
 
+## Qualification across concepts
+
+The patch-graph audit follows each concept's event brackets, checks both ends of the span and includes an event-free control where available. At 80 mm it covered 376 windows on the 18 gallery concepts. At 120 mm it covered 360 windows on all 120 registered constant-section cases. The physical cap footprint crosses the cap-thickness gap rule in both the 4D and 5D root brackets. Preserving that gap at SS/PS seams removed the 4.8 mm endpoint shift but produced a 12 ?m chord edge swept across a full span bay. Releasing optional partition guides still degraded neighbouring quads. BG-127 remains open for a transition patch that couples this geometry event to shared counts and local span pitch. [Matrix results and trial measurements](../../../examples/blade/09_blade_concepts/blade_skin_quad_partitioning_maths_report.md#7-concept-matrix-qualification)
+
 ## Station-based repair steps
 
 1. **Freeze the baseline.** Build 4D-F-PA-10R and 5D-F-PA-10R through

@@ -11,9 +11,9 @@ import numpy as np
 from scipy.sparse import coo_matrix
 from scipy.sparse.linalg import spsolve
 
-from blade_concepts import MESH_H, build
+from blade_concepts import KEYS, MESH_H
 from implicit_geometry_kernel.mesh import mesh_quality, shell_mesh
-from qualify_shell_patches import CLOSURE_NAME, topology_grid
+from qualify_shell_patches import CLOSURE_NAME, SYSTEM_TYPE_KEYS, build_fixture, quality_stats, topology_grid
 
 
 def edges(cycle):
@@ -364,6 +364,11 @@ def bind_events(mesh, grid, faces, sides, marks, vertices, start, stop):
             elif kind in ("blade_boundary", "forced_station", "transverse"):
                 matched = row
             status = "vertices" if matched else ("unresolved_on_row" if row else "between_rows")
+            if not row and source == "observations" and event["bracket"]:
+                lo, hi = event["bracket"]
+                tol = grid["observation_tolerance_m"]
+                if any(lo - tol <= station <= hi + tol for station in mesh.stations):
+                    status = "near_station"
             if matched and kind in ("blade_boundary", "forced_station", "transverse"):
                 status = "station_section"
             result.append(dict(source=source, **event, status=status, nodes=sorted(matched)))
@@ -472,24 +477,82 @@ def reference_moduli(refinement):
     return cases
 
 
+def event_windows(stations, grid, bays):
+    """Select windows touching both sides of each event bracket and one quiet span interval."""
+    rows = np.asarray(stations)
+    n = len(rows) - 1
+    width = min(bays, n)
+    touched = {0, n - 1}
+    brackets = list(grid["unresolved_brackets_m"])
+    for event in (*grid["constraints"], *grid["observations"]):
+        brackets.append(event["bracket"] or (event["z"], event["z"]))
+    for lo, hi in brackets:
+        first = max(0, int(np.searchsorted(rows, lo - 1e-9, side="left")) - 1)
+        last = min(n - 1, int(np.searchsorted(rows, hi + 1e-9, side="right")) - 1)
+        touched.update(range(first, last + 1))
+    starts = {min(j, n - width) for j in touched}
+    # Include an event-free control window if the topology admits one.
+    quiet = sorted(set(range(n)) - touched)
+    for interval in sorted(np.split(quiet, np.flatnonzero(np.diff(quiet) != 1) + 1),
+                           key=lambda indices: len(indices), reverse=True):
+        if len(interval) >= width:
+            starts.add(int(interval[(len(interval) - width) // 2]))
+            break
+    return [(float(rows[j]), width) for j in sorted(starts)]
+
+
+def window_summary(window, mesh):
+    """Retain measured skin quality and blockers for matrix comparisons."""
+    faces = window["faces"].values()
+    ids = [i for f in faces for i in f["cells"]]
+    quality = {}
+    for arity in (3, 4):
+        group = [i for i in ids if len(mesh.elements[i]) == arity]
+        if group:
+            stats = quality_stats(mesh, group, arity)
+            metrics = stats["metrics"]
+            quality[str(arity)] = dict(cells=stats["count"], min_scaled_jacobian=metrics["scaled_jacobian"]["worst"],
+                                       max_aspect=metrics["aspect"]["worst"], aspect_p95=metrics["aspect"]["tail"],
+                                       max_corner_skew_deg=stats["skew_angle_max_deg"])
+    return dict(rows_m=window["rows_m"], faces=len(window["faces"]), odd_faces=window["odd_faces"],
+                unsupported_faces=window["unsupported_faces"], skin_quality=quality,
+                fixed_counts_feasible=window["counts"].get("fixed", {}).get("feasible"),
+                events=[{k: v for k, v in e.items() if k != "nodes"} for e in window["events"]],
+                physical_closure=window["physical_closure"], regular_pairs_ranked=len(window["local_count_trials"]))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path)
-    parser.add_argument("--keys", nargs="+", default=["4D-F-PA-10R", "5D-F-PA-10R"])
+    parser.add_argument("--keys", nargs="+", help="catalogue tokens (default: all concepts in the fixture)")
+    parser.add_argument("--fixture", choices=("gallery", "constant"), default="gallery")
     parser.add_argument("--h", type=float, default=MESH_H)
-    parser.add_argument("--z", type=float, nargs="+", default=[0.026, 1.89], help="points inside the first bay, metres")
+    parser.add_argument("--z", type=float, nargs="+", help="explicit window starts in metres (default: topology events and a control)")
     parser.add_argument("--bays", type=int, default=2)
     parser.add_argument("--refinement", type=int, default=4, help="P1 subdivisions per original element edge")
+    parser.add_argument("--summary", action=argparse.BooleanOptionalAction,
+                        help="compact results (default for automatic windows; --no-summary keeps the full graphs)")
     args = parser.parse_args()
     if args.bays < 1 or args.refinement < 1 or args.h <= 0:
         parser.error("bays, refinement and target spacing must be positive")
     report = dict(refinement=args.refinement, benchmarks=reference_moduli(args.refinement), cases=[])
-    for concept in args.keys:
-        geo = build(concept)
+    compact = args.z is None if args.summary is None else args.summary
+    for concept in args.keys or (KEYS if args.fixture == "gallery" else SYSTEM_TYPE_KEYS):
+        geo = build_fixture(concept, args.fixture)
         grid = topology_grid(geo)
         mesh = shell_mesh(geo, h=args.h, strict=True)
-        windows = [investigate(geo, mesh, grid, z, args.bays, args.refinement) for z in args.z]
-        report["cases"].append(dict(concept=concept, h_m=args.h, cells=len(mesh.elements), windows=windows))
+        selected = (event_windows(mesh.stations, grid, args.bays) if args.z is None
+                    else [(z, args.bays) for z in args.z])
+        windows = []
+        for z, bays in selected:
+            window = investigate(geo, mesh, grid, z, bays, args.refinement)
+            windows.append(window_summary(window, mesh) if compact else window)
+        uncovered = [event for event in (*grid["constraints"], *grid["observations"])
+                     if not any(w["rows_m"][0] - 1e-9 <= event["z"] <= w["rows_m"][-1] + 1e-9 for w in windows)]
+        report["cases"].append(dict(concept=concept, fixture=args.fixture, h_m=args.h, cells=len(mesh.elements),
+                                    uncovered_events=uncovered,
+                                    unresolved_brackets_m=grid["unresolved_brackets_m"], windows=windows))
+        print(f"{concept}: {len(windows)} windows", flush=True)
     args.output.write_text(json.dumps(report, indent=2, allow_nan=False) + "\n", encoding="utf-8")
 
 

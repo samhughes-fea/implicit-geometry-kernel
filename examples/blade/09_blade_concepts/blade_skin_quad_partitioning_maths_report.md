@@ -265,8 +265,47 @@ The ranking persisted at eight and sixteen subdivisions and with the opposite in
 From the kernel root, run the following commands. The JSON contains the graph, event bindings, count certificates, per-pair rankings and the physical section probes. Element and face IDs refer to a particular build. Use the feature identity, side and span interval for comparisons across spacings.
 
 ```powershell
-python examples/blade/09_blade_concepts/investigate_patch_graph.py bg127-graph-80.json --keys 3D-F-PA-10R 4D-F-PA-10R 5D-F-PA-10R --h 0.08
-python examples/blade/09_blade_concepts/investigate_patch_graph.py bg127-graph-120.json --keys 5D-F-PA-10R --h 0.12
+python examples/blade/09_blade_concepts/investigate_patch_graph.py bg127-graph-80.json --keys 3D-F-PA-10R 4D-F-PA-10R 5D-F-PA-10R --h 0.08 --z 0.026 1.89
+python examples/blade/09_blade_concepts/investigate_patch_graph.py bg127-graph-120.json --keys 5D-F-PA-10R --h 0.12 --z 0.026 1.89
 ```
 
-The next production experiment is to resolve the pressure-side cap/closure switch on both sides of its bracket, trace the intended boundary through the bay, and rebuild the coupled patch graph against it. Then rerun the count solve and compare any transition template with the existing patch and its neighbours. Check ownership and intersections before accepting changes in scaled Jacobian, aspect ratio, skew angle, pitch or surface deviation. A successful local count ranking still needs propagation into adjoining bays and qualification over the concept matrix.
+Section 7 tests the pressure-side cap/closure switch against two catalogue fixtures and records the consequences for the coupled count solve.
+
+## 7. Concept-matrix qualification
+
+BG-127 applies to every concept and to parameterised layouts. Identify a change by its incident skin, cap, web, closure or bond traces and their one-sided geometry. A concept token, web index, gallery station coordinate or face ID can reproduce a defect. None supplies a partitioning rule.
+
+### Coverage
+
+The audit now selects the root, tip, bays touching each event bracket or unresolved interval, and a quiet control window when available. It uses each realised mesh's station rows. An observation within the probe tolerance of a row retains that uncertainty. A physical change strictly inside a bay can be probed on both sides. Several windows may cover the same mesh face. Compact reports include corner skew, scaled Jacobian and aspect ratio by element shape. Use `--no-summary` to inspect the full patch graph and count trials.
+
+| Fixture | Cases | Mesh spacing | Two-bay windows | Windows incompatible with the fixed counts |
+|---|---:|---:|---:|---:|
+| Varying Example 09 gallery, including ribbed layouts | 18 | 80 mm | 376 | 63 |
+| Registered system types on the constant NACA 0024 section | 120 | 120 mm | 360 | 0 |
+
+Each strict baseline mesh built. The constant-section quality audit also retained all mandatory rows and quadrilaterals on ordinary skin for all 120 tokens. The 63 gallery windows include intentional closure transitions. An odd face perimeter rules out an all-quad fill with its current subdivisions. Classify the physical event and inspect the actual shape metrics before treating it as a defect. The constant-section sweep varies family, web count, web orientation and anchoring. A web that drops out on that fixture must be exercised on a loft where it seeds or terminates. The gallery supplies such changes along the span.
+
+```powershell
+python examples/blade/09_blade_concepts/investigate_patch_graph.py gallery-events.json --fixture gallery --h 0.08
+python examples/blade/09_blade_concepts/investigate_patch_graph.py catalogue-events.json --fixture constant --h 0.12
+python examples/blade/09_blade_concepts/qualify_shell_patches.py catalogue-quality.json --fixture constant --h 0.12 --workers 4
+```
+
+### Geometry rule tested on the matrix
+
+The mid-surface builder extends a bonded cap to the end of its skin panel when the remaining unbonded arc is shorter than the cap thickness. The 4D and 5D root brackets cross that criterion at the same **4.8 mm** cap thickness. The measured unbonded pressure-side arc increases from **4.799663 to 4.800131 mm** across the bracket. The bonded vertices retain indices 0 to 2 on the four-vertex panel. This changes which run meets the closure even though the footprint itself moves less than a micrometre. [Cap footprint construction](../../../src/implicit_geometry_kernel/blade/shell_graph_build.py)
+
+Two isolated trials used feature incidence alone. The first kept the measured unbonded arc at shared SS/PS endpoints of the oriented section loop. It retained the existing cap treatment at same-side panel joins. At the common root bracket the pressure-side closure end then moved **0.00047 mm**. At the additional 5D transition bracket it moved **0.00089 mm**. The second trial also released held, unhinted partition-boundary lines inside the affected aft strips, keeping real boundaries and the explicit band and web-foot hints.
+
+| Root-to-maximum-chord aft quads, 80 mm | Baseline maximum aspect | Preserve unbonded seam gap | Also release held partition lines |
+|---|---:|---:|---:|
+| 3D PA control | 38.01 | 38.01 | — |
+| 4D PA | 59.98 | 6877.68 | 3437.96 |
+| 5D PA | 59.98 | 3321.91 | 1506.26 |
+
+The first trial generated a roughly 12 µm chord edge in both failing concepts. It was swept across approximately 80 mm in 4D and 40 mm in 5D. Releasing the held lines reduced that aspect ratio but also reduced minimum scaled Jacobian in the aft quad set from 0.897 to 0.132 in 4D and from 0.848 to 0.476 in 5D. The first trial's full constant-section qualification records matched baseline for all 120 tokens, excluding timing. The varying-loft measurements reject both changes for production.
+
+### Next coupled trial
+
+At each change in incidence, trace the distinct physical endpoints across the bracket and classify every nearby line as a real interface or an optional continuation. Compare the smallest physical cross-patch edge with the span edge required by the current strip. When retaining both creates a sliver, take the incident patch and its neighbours into the count solve, preserving physical traces, shared exterior nodes and element ownership. Test a transition template that can end a column or vary span pitch locally. Rank feasible four-sided blocks using modulus. A candidate must meet the existing geometric and quality checks across the touched and adjoining patches and preserve the measured quality of the stable concepts. Repeat at a second spacing and with prescribed rows before accepting a production change.

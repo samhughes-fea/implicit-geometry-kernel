@@ -8,10 +8,9 @@ import json
 from pathlib import Path
 
 import numpy as np
-from scipy.sparse import coo_matrix
-from scipy.sparse.linalg import spsolve
 
 from blade_concepts import KEYS, MESH_H
+from _shared.surface_harmonic import grid_modulus
 from implicit_geometry_kernel.mesh import mesh_quality, shell_mesh
 from qualify_shell_patches import SYSTEM_TYPE_KEYS, build_fixture
 from _shared.shell_patch_audit import CLOSURE_NAME, edges, key, quality_stats, topology_grid
@@ -167,33 +166,7 @@ def modulus_interval(rows, refinement=4):
     v = np.linspace(0, 1, refinement + 1)[:, None, None]
     xyz = ((1 - np.maximum(u, v)) * rows[0, k] + np.maximum(u - v, 0) * rows[0, k + 1]
            + np.minimum(u, v) * rows[1, k + 1] + np.maximum(v - u, 0) * rows[1, k])
-    ids = np.arange(xyz.shape[0] * xyz.shape[1]).reshape(xyz.shape[:2])
-    a, b, c, d = (q.ravel() for q in (ids[:-1, :-1], ids[:-1, 1:], ids[1:, 1:], ids[1:, :-1]))
-    tris = np.vstack([np.column_stack((a, b, c)), np.column_stack((a, c, d))])
-    pts = xyz.reshape(-1, 3)[tris]
-    tangents = pts[:, 1:] - pts[:, :1]
-    gram = tangents @ tangents.transpose(0, 2, 1)
-    area = np.linalg.norm(np.cross(tangents[:, 0], tangents[:, 1]), axis=1) / 2
-    if np.any(area <= 0):
-        raise ValueError("Zero-area triangle on the candidate block")
-    grad = np.array([[-1, -1], [1, 0], [0, 1]])
-    local = area[:, None, None] * (grad @ np.linalg.inv(gram) @ grad.T)
-    matrix = coo_matrix((local.ravel(), (np.repeat(tris, 3, axis=1).ravel(), np.tile(tris, 3).ravel())),
-                        shape=(ids.size, ids.size)).tocsr()
-
-    def energy(zero, one):
-        free = np.setdiff1d(ids, np.r_[zero, one])
-        potential = np.zeros(ids.size)
-        potential[one] = 1
-        if free.size:
-            potential[free] = spsolve(matrix[free][:, free], -(matrix @ potential)[free])
-        return float(potential @ (matrix @ potential))
-
-    lo = 1 / energy(ids[0], ids[-1])
-    hi = energy(ids[:, 0], ids[:, -1])
-    if not (0 < lo <= hi * (1 + 1e-9) and np.isfinite(hi)):
-        raise ValueError(f"Inconsistent reciprocal energy bounds {lo}, {hi}")
-    return min(lo, hi), max(lo, hi)
+    return grid_modulus(xyz)
 
 
 def logical_rows(mesh, face):

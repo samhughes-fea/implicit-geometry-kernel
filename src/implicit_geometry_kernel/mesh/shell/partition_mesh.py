@@ -64,7 +64,7 @@ from implicit_geometry_kernel.mesh.shell.aft_patch import (
 )
 from implicit_geometry_kernel.mesh.shell.orient import _oriented
 from implicit_geometry_kernel.mesh.shell.invariants import check_junctions, check_shell_mesh
-from implicit_geometry_kernel.mesh.shell.local_transition import _splice_refined_bays
+from implicit_geometry_kernel.mesh.shell.local_transition import _narrow_strip_skew_rows, _splice_refined_bays
 from implicit_geometry_kernel.mesh.shell.spanwise import _freeze_sagitta, _le_te_points
 from implicit_geometry_kernel.mesh.quality.jacobian import ACCEPTABLE, linear_jacobian_quality
 from implicit_geometry_kernel.mesh.quality.metrics import _measure, element_quality
@@ -1118,7 +1118,7 @@ def _closure_handoffs(geo, mesh, graphs):
 
 
 def _closure_grading_rows(mesh, physical_face, h):
-    """Bisect finite-face transition bays with a poor triangle or skin quad."""
+    """Group nearby finite-face bays for independent fixed-perimeter trials."""
     triangles = []
     for i, cell in enumerate(mesh.elements):
         j = mesh.bay[i]
@@ -1127,7 +1127,7 @@ def _closure_grading_rows(mesh, physical_face, h):
         if physical_face[j] and physical_face[j + 1] and mesh.z1[i] - mesh.z0[i] >= h / 4:
             triangles.append(i)
     if not triangles:
-        return {}
+        return ()
     transition_bays = {mesh.bay[i] for i in triangles}
     quads = [i for i, cell in enumerate(mesh.elements)
              if mesh.bay[i] in transition_bays and mesh.surface[i] == "skin" and len(cell) == 4]
@@ -1138,16 +1138,27 @@ def _closure_grading_rows(mesh, physical_face, h):
     squeezed = {mesh.bay[i] for i, q in zip(quads, quad_quality) if q["aspect"] > 25}
     # Give the neighboring closure transitions a grading cut along with the
     # squeezed skin strip so both can share the available column counts.
-    bays = squeezed | {
+    shared = squeezed | {
         j for j in acute
-        if not squeezed or any(mesh.stations[j] - mesh.stations[k + 1] <= h
-                                and mesh.stations[k] - mesh.stations[j + 1] <= h for k in squeezed)
+        if any(mesh.stations[j] - mesh.stations[k + 1] <= h
+               and mesh.stations[k] - mesh.stations[j + 1] <= h for k in squeezed)
     }
-    rows = {}
-    for j in sorted(bays):
-        a, b = mesh.stations[j:j + 2]
-        rows[a, b] = (a + b) / 2
-    return rows
+    plans = []
+    # A count conflict on an isolated closure strip should leave the
+    # neighbouring cap and web transitions eligible for repair.
+    for bays, max_gap in ((shared, h), (acute - shared, 0.)):
+        rows = {}
+        previous = None
+        for j in sorted(bays):
+            a, b = mesh.stations[j:j + 2]
+            if previous is not None and a - previous > max_gap:
+                plans.append(rows)
+                rows = {}
+            rows[a, b] = (a + b) / 2
+            previous = b
+        if rows:
+            plans.append(rows)
+    return tuple(plans)
 
 
 def _partition_mesh(geo, *, h: float, zs: Sequence[float] | None, sub_partitions: Sequence[Any],
@@ -1673,7 +1684,7 @@ def _partition_mesh(geo, *, h: float, zs: Sequence[float] | None, sub_partitions
     )
     handoffs = _closure_handoffs(geo, mesh, graphs) if interrupted and capture_rows is None else {}
     grading = (_closure_grading_rows(mesh, physical_face, float(h))
-               if interrupted and capture_rows is None and (zs is None or grade_closure) else {})
+               if interrupted and capture_rows is None and (zs is None or grade_closure) else ())
     if capture_rows is not None or extra or handoffs or grading:
         station_rows: dict[float, dict[str, list[int]]] = {z: {} for z in z_list}
         for (j, member), node_ids in ids.items():
@@ -1682,23 +1693,38 @@ def _partition_mesh(geo, *, h: float, zs: Sequence[float] | None, sub_partitions
             capture_rows.update(station_rows)
             return mesh
     if extra:
-        windows = [(a, b) for a, b in zip(z_list, z_list[1:]) if any(a < z < b for z in extra)]
-        trial_rows: dict[float, dict[str, list[int]]] = {}
-        try:
-            trial = _partition_mesh(geo, h=h, zs=sorted(z_list + extra), sub_partitions=input_bands,
-                                    polygon_size=polygon_size, junction_refine=junction_refine,
-                                    section_curve=section_curve, section_rtol=section_rtol,
-                                    section_sampling=section_sampling, refine_prescribed=False, capture_rows=trial_rows)
-        except ValueError as error:
-            emit_event("fallback", "mesh.shell.partition_mesh", "local aft trial could not mesh the added rows",
-                       windows=windows, error=str(error))
-        else:
+        baseline = mesh
+        narrow_windows = [(a, b) for a, b in zip(z_list, z_list[1:]) if any(a < z < b for z in extra)]
+        windows = narrow_windows
+        cuts = list(extra)
+        for retry in (False, True):
+            trial_rows: dict[float, dict[str, list[int]]] = {}
+            try:
+                trial = _partition_mesh(geo, h=h, zs=sorted(z_list + cuts), sub_partitions=input_bands,
+                                        polygon_size=polygon_size, junction_refine=junction_refine,
+                                        section_curve=section_curve, section_rtol=section_rtol,
+                                        section_sampling=section_sampling, refine_prescribed=False,
+                                        capture_rows=trial_rows)
+            except ValueError as error:
+                emit_event("fallback", "mesh.shell.partition_mesh",
+                           "local aft trial could not mesh the added rows", windows=windows, error=str(error))
+                break
             repaired = _splice_refined_bays(geo, mesh, trial, station_rows, trial_rows, windows)
             if repaired is not None and not check_shell_mesh(repaired) and not check_junctions(repaired, geo):
                 mesh = repaired
-            else:
-                emit_event("fallback", "mesh.shell.partition_mesh",
-                           "local aft trial failed the perimeter or shape checks", windows=windows)
+            if retry:
+                break
+            pending = [(a, b) for a, b in windows if not any(a < z < b for z in mesh.stations)]
+            shifted = _narrow_strip_skew_rows(baseline, trial, station_rows, trial_rows, pending)
+            if not shifted:
+                break
+            corrections = dict(shifted.values())
+            cuts = [corrections.get(z, z) for z in cuts]
+            windows = list(shifted)
+        unresolved = [(a, b) for a, b in narrow_windows if not any(a < z < b for z in mesh.stations)]
+        if unresolved:
+            emit_event("fallback", "mesh.shell.partition_mesh",
+                       "local aft trial failed the perimeter or shape checks", windows=unresolved)
     def repair_closure(windows, *, graded):
         limits = {z for window in windows for z in window}
         positions = {z: j for j, z in enumerate(z_list) if z in limits}
@@ -1734,8 +1760,8 @@ def _partition_mesh(geo, *, h: float, zs: Sequence[float] | None, sub_partitions
     handoffs = {(a, b): z for (a, b), z in handoffs.items() if not any(a < cut < b for cut in mesh.stations)}
     if handoffs:
         mesh = repair_closure(handoffs, graded=False)
-    if grading:
-        mesh = repair_closure(grading, graded=True)
+    for windows in grading:
+        mesh = repair_closure(windows, graded=True)
     # The same quality table, rollup and assembled tables as the ruled-strip mesh.
     thickness = np.asarray(mesh.thickness, float)
     table, jmax = _measure(mesh.nodes, mesh.elements, thickness, with_ratio=False)

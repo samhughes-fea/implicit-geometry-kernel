@@ -262,6 +262,11 @@ def test_finite_face_grading_and_closure_handoff_preserve_exterior():
                                      if a <= mesh.z0[i] < mesh.z1[i] <= b
                                      and mesh.partition[i] == part and len(e) == arity]]
 
+    inboard = next((a, b) for a, b in windows if 0.74425 < b < 0.74428)
+    inboard_closure = quality_in(inboard, CLOSURE_NAME, 3)
+    assert inboard_closure["angle_min"].min() > 7
+    assert inboard_closure["scaled_jacobian"].min() > 0.24
+
     closure = quality_in(transition, CLOSURE_NAME, 3)
     assert closure["angle_min"].min() > 7
     assert closure["scaled_jacobian"].min() > 0.24

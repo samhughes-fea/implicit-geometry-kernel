@@ -219,8 +219,8 @@ z = 1.811 and 2.100 m. Two 4D bays accepted a cut between z = 0.664 and
 | Full 5D transition view | Maximum skin quad aspect ratio | 33.77 | 22.64 |
 | Full 5D transition view | 95th-percentile skin quad aspect ratio | 2.67 | 2.94 |
 
-BG-127 remains open. The worst 5D closure triangle in the displayed window
-is now near z = 0.704–0.744 m at 4.32°. A sharper local bound on quad skew
+At that stage the worst 5D closure triangle in the displayed window
+was near z = 0.704–0.744 m at 4.32°. A sharper local bound on quad skew
 and explicit rows for the newly sampled run changes remain part of the
 event-grid work. Finite-face grading currently applies to automatic span
 stations. The regression checks the closure at z = 2.100 m, the pressure
@@ -228,8 +228,84 @@ cap at the fifth-web seed, the maximum-chord bond handoff and the exterior
 of every repaired bay. All 18 gallery concepts passed strict shell checks
 at 0.08 m. Element counts changed on 4D and 5D.
 
-The prescribed-row 5D topology fixture still falls below its 50° minimum
-skin quad angle. The existing narrow-strip repair inserts a row at
-z = 1.210233 m, where the first pressure-side quad outboard of the 1.200 m
-section has angles of 42.14° and 137.87°. The automatic finite-face
-grading described above is inactive for that fixture.
+Before the follow-up below, the prescribed-row 5D topology fixture fell
+below its 50° minimum skin quad angle. The earlier narrow-strip repair
+inserted a row at z = 1.210233 m, where the first pressure-side quad
+outboard of the 1.200 m section had angles of 42.14° and 137.87°.
+
+## Diagnose distortion against the patch boundaries
+
+1. Reproduce the prescribed-row pressure-side opening and the automatic
+   finite-closure outlier on 5D. Keep 4D as a control. Identify each outlier
+   by its host, side, bounding feature traces and topology-event interval.
+   Record the owner row and element edge coordinates for reproduction.
+2. Inspect the section graph on each side of the event. Compare the
+   physical width and the feature order with the mesher's span and
+   chordwise edges. Identify which end nodes follow web feet, cap edges,
+   closure endpoints or held guides, and which can slide on their section.
+3. Trace the same patch through column allocation, stitching, relaxation
+   and any local span repair. Separate a topology mismatch or a physical
+   bottleneck from a poor column count or node distribution. Trial a change
+   only in the stage that causes the distortion.
+4. Compare candidates over the full touched neighbourhood. Require
+   positive Jacobians and unchanged shared perimeter edges, and measure
+   scaled Jacobian, aspect and angular skew for quads and closure
+   triangles. Keep any genuinely new section owner tied to its own cut.
+5. Verify repaired patches through the existing prescribed and automatic
+   regressions. Rerun the gallery at 0.08 m and record limiting cases and
+   quality trade-offs here.
+
+### Execution record
+
+Run Example 09's quality audit with `--trace-skin-outliers` to include the
+event interval, section feature keys and held flags, ordered boundary
+nodes, corner arc coordinates and fractions, and physical element edges.
+The section fractions are measured along the meshed row between the
+bounding feature nodes.
+
+```text
+python examples/blade/09_blade_concepts/qualify_shell_patches.py bg127-audit.json --keys 4D-F-PA-10R 5D-F-PA-10R --h 0.08 0.12 --trace-skin-outliers
+```
+
+**Prescribed pressure-side opening.** The event grid puts the
+cap/closure separation at z = 1.197502 m. The failing quad is the first
+cell outboard of the prescribed z = 1.200 m row. Its inboard edge is
+0.254 mm wide after the perimeter is restored. The opposite edge on the
+first added row is 9.664 mm wide, and one span edge has about 11.3 mm of
+in-plane displacement over a 10.23 mm span step. The minimum corner was
+42.142° at stitching and 42.141° after relaxation and perimeter matching.
+The physical opening limits the chordwise size. The short span pitch
+made the mapped transition excessively oblique.
+
+The mesher now retries a rejected narrow-strip bay by lengthening the
+first or last step at its fixed perimeter. It estimates the required
+pitch from the measured shear and checks the rebuilt elements against the
+angular envelope and aspect and Jacobian limits. In the 5D fixture the
+first cut moves to z = 1.216160 m. Its minimum and maximum corners become
+52.40° and 127.62°, and its minimum scaled Jacobian rises from 0.671 to
+0.792. The prescribed rows and shared interfaces retain their geometry.
+
+**Automatic inboard closure.** The event grid puts the suction-side
+cap/closure separation at z = 0.744263 m. The acute triangles immediately
+inboard share an apex on the suction cap/skin boundary. The limiting
+triangle joins a short edge at the outboard row to a span edge of about
+40 mm. A separate fixed-perimeter trial at z = 0.724305 m places the
+change in column count in a shorter interval. The minimum triangle angle
+rises from 4.32° to 7.81° and the minimum scaled Jacobian rises from
+0.148 to 0.255. The adjacent outboard bay has a separate transition
+around the pressure-side foot and can share the same event row.
+
+Nearby bays can share a trial. Isolated closure intervals use their own
+fixed-perimeter trial so an incompatible count on one interval leaves the
+others eligible for repair. The 18 gallery meshes passed strict checks
+at 0.08 m. The 5D mesh grew from 24,979 to 25,310 elements, and the 4D
+mesh kept 21,696 elements. The 4D and 5D audit found every required
+event row and an all-quad ordinary skin at 0.08 m and 0.12 m.
+
+**Remaining root closure.** The worst 5D closure triangle in the view
+is now 5.74° at z = 0.025766–0.065683 m, immediately outboard of the
+fourth-web seed. Its 4.03 mm section edge joins the held fifth-web
+pressure-side guide to the real pressure skin/cap boundary. Its other
+edges are about 40 mm, and its apex lies on the same held guide on the
+seed row. This is a constrained closure transition for the patch layout
+work. Moving only free skin nodes leaves these three vertices fixed.

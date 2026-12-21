@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from dataclasses import replace
+import math
 
 import numpy as np
 
@@ -9,6 +10,8 @@ from implicit_geometry_kernel.blade.digest import geometry_digest
 from implicit_geometry_kernel.blade.trailing_edge import BOND_NAME, CLOSURE_NAME
 from implicit_geometry_kernel.mesh.quality.jacobian import ACCEPTABLE
 from implicit_geometry_kernel.mesh.quality.metrics import element_quality
+
+_NARROW_STRIP_SKEW = 40 / 90
 
 
 def _boundary_map(base_rows, trial_rows, limits):
@@ -83,7 +86,47 @@ def _quality_improves(base, candidate, old_ids, new_ids, new_nodes, new_cells, *
     return (new["aspect"].max() < old["aspect"].max()
             and new["scaled_jacobian"].min() >= min(ACCEPTABLE["quad"]["scaled_jacobian"],
                                                   old["scaled_jacobian"].min())
-            and new["skew"].max() <= max(2 / 3, old["skew"].max()))
+            and new["skew"].max() <= max(_NARROW_STRIP_SKEW, old["skew"].max()))
+
+
+def _narrow_strip_skew_rows(base, candidate, base_rows, trial_rows, windows):
+    """Increase the first or last pitch where a graded row shears a skin quad."""
+    rows = {}
+    for a, b in windows:
+        limits = (a, b)
+        if any(z not in trial_rows for z in limits):
+            continue
+        boundary = _boundary_map(base_rows, trial_rows, limits)
+        if boundary is None:
+            continue
+        ids = [i for i in np.flatnonzero(_within(candidate, (limits,)))
+               if candidate.surface[i] == "skin" and len(candidate.elements[i]) == 4]
+        if not ids:
+            continue
+        points = candidate.nodes.copy()
+        points[list(boundary)] = base.nodes[list(boundary.values())]
+        quality = element_quality(points, [candidate.elements[i] for i in ids], [1.] * len(ids))
+        worst = int(np.argmax(quality["skew"]))
+        skew = float(quality["skew"][worst])
+        if skew <= _NARROW_STRIP_SKEW:
+            continue
+        cell = ids[worst]
+        lo, hi = candidate.z0[cell], candidate.z1[cell]
+        inside = [z for z in candidate.stations if a < z < b]
+        if not inside:
+            continue
+        # A span edge with a fixed transverse offset needs a longer pitch
+        # to turn through a smaller angle. Leave space for the next row.
+        scale = math.tan(math.radians(min(80, 90 * skew))) / math.tan(math.radians(35))
+        if lo == a and hi == inside[0]:
+            next_row = inside[1] if len(inside) > 1 else b
+            trial = min(a + scale * (hi - a), (hi + next_row) / 2)
+            rows[limits] = (hi, trial)
+        elif hi == b and lo == inside[-1]:
+            previous_row = inside[-2] if len(inside) > 1 else a
+            trial = max(b - scale * (b - lo), (lo + previous_row) / 2)
+            rows[limits] = (lo, trial)
+    return rows
 
 
 def _preserves_owners(geo, base, candidate, old_ids, new_ids, window, *, changeover, graded):

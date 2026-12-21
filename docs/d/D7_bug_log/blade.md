@@ -3152,5 +3152,9 @@ scaled Jacobian improved from 0.033 to 0.351.
 spacing improved the limiting triangle near z = 2.100 m from 3.67° to
 7.36° and the fifth-web seed bay's maximum quad aspect ratio from 33.77
 to 17.58. The seed bay's maximum quad skew angle rose from 26.41° to
-31.56°. A 4.32° closure triangle remains farther inboard on 5D.
+31.56°. A later boundary trace identified the inboard suction-side
+closure transition and the skew introduced by the prescribed pressure-side
+grading. Separate closure trials and a revised span pitch improved the
+limiting angles. The remaining 5D root triangle reaches 5.74°.
 [Transition measurements](BG-127_local_transition_plan.md#root-to-transition-closure-and-fifth-web-seed)
+[Boundary diagnosis and verification](BG-127_local_transition_plan.md#diagnose-distortion-against-the-patch-boundaries)

@@ -309,3 +309,57 @@ The first trial generated a roughly 12 µm chord edge in both failing concepts. 
 ### Next coupled trial
 
 At each change in incidence, trace the distinct physical endpoints across the bracket and classify every nearby line as a real interface or an optional continuation. Compare the smallest physical cross-patch edge with the span edge required by the current strip. When retaining both creates a sliver, take the incident patch and its neighbours into the count solve, preserving physical traces, shared exterior nodes and element ownership. Test a transition template that can end a column or vary span pitch locally. Rank feasible four-sided blocks using modulus. A candidate must meet the existing geometric and quality checks across the touched and adjoining patches and preserve the measured quality of the stable concepts. Repeat at a second spacing and with prescribed rows before accepting a production change.
+
+## 8. Local span pitch at a cap and closure
+
+**Decision.** Reject the tested three-to-one transition. On 4D it shortened the span swept by the 12 µm edge, but inverted cells on the adjoining closure and cap. On 5D a section inside the fifth-web seed bay exposed a change in closure geometry that the two end cuts missed.
+
+### Cavity and measurements
+
+The trial selects a closure quad with aspect above 100 and a span edge shared with a cap in a bay touching a topology constraint or observation. This threshold screens for the thin-strip mechanism studied in §7. Each candidate is tested independently. The audit checks the two incident span-edge neighbours and requires three distinct skin quads. It splits the central strip into three and fills each side with four quads. The three parents and eleven children have the same oriented perimeter. The eight added nodes lie on named section runs. Each pair of incident run charts must agree at each new shared node.
+
+The two interior cuts divide the integral of inverse strip width into thirds, assuming width varies linearly between the ends. The template evaluates the actual section geometry at each proposed cut. Width and span can increase or decrease in either direction. The cavity inherits the original owners and shell thicknesses. The script reports any original corner that lies off the proposed run, any missing run, and any incompatible neighbour. [Local pitch trial](trial_closure_pitch.py)
+
+The table compares the seam-preserving mesh of §7 with the embedded trial over the **same three parents, span interval and exterior nodes**. Skew is equiangle skew (zero is ideal). Volume is the suite's faceted area times shell gauge. The neighbour ratio compares shell volumes of edge-adjacent elements, including those outside the cavity. The audit keeps a second ring when measuring the first ring so its outer edges participate. A volume change here measures a difference between discretisations of the same patch.
+
+| Concept, target and event | Maximum aspect before → after | Maximum skew | Minimum scaled Jacobian | Maximum neighbour volume ratio | Summed cavity volume change |
+|---|---:|---:|---:|---:|---:|
+| 4D PA, 80 mm, root web seed | 6877.68 → 1156.43 | 0.224 → 0.997 | 0.938 → −0.056 | 21.62 → 944.92 | +16.94% |
+| 4D PA, 120 mm, root web seed | 5114.30 → 872.83 | 0.230 → 0.999 | 0.935 → −0.097 | 18.49 → 794.53 | +21.70% |
+| 5D PA, 80 mm, next aft web seed | 1540.47 → 27074.24 | 0.296 → 0.992 | 0.883 → −0.549 | 38.15 → 747.46 | +0.27% |
+| 5D PA, 120 mm, next aft web seed | 769.72 → 4346.17 | 0.296 → 0.991 | 0.883 → −0.792 | 446.34 → 12866.84 | +1.20% |
+
+At 80 mm on 4D, the central quad alone improved from aspect 6877.68 to 81.52. The maximum neighbour volume ratio on the untouched first ring increased from 86.79 to 534.16. On 5D, the small net cavity volume change at 80 mm concealed a 39.25% increase on the pressure-cap parent and a 28.40% decrease on the neighbouring closure parent. Each parent and each external neighbour has its own entry in the JSON.
+
+### Where the chart breaks down
+
+On the 5D seam trial the named closure run was 22.039 mm long at the web seed, 0.203 mm long at the first added cut and 65.573 mm long at the outboard row. At the first cut the two mapped strip edges were **0.363 µm** apart. Linear interpolation of their end widths predicted **68.873 µm**. The original section rule gives a still stronger result. At that same interior cut the named closure is absent, even though both mesh rows contain it.
+
+The prescribed 5D production mesh shows a separate ownership handoff. A cell labelled as closure has both inboard corners on the closure at 2.100185 m. Its outboard corners at 2.181818 m lie on the pressure skin, 20.791 and 27.699 mm from the named closure. One also lies on the pressure cap. Holding all four corners and mapping the cell through a single closure run cannot represent that handoff.
+
+The graph audit now also samples eighths of realised closure bays incident to known constraints and brackets witnessed changes in feature identity. A finite probe stencil can still miss a shorter interruption. A production transition needs the one-sided closure endpoints, the incident SS/PS runs and the continuing cap or skin at each change. That graph determines where a strip ends, where it resumes and which neighbouring face can absorb a count change. Rank regular blocks by modulus after these incidences agree.
+
+The enhanced audit built strict automatic meshes for all 18 varying gallery concepts at 80 mm and all 120 constant-section catalogue cases at 120 mm. Against the earlier gallery inventory, the added probes found two additional named-closure exposure changes, both on 5D. The constant sections had no exposure changes. No automatic production case met the cap-adjacent closure aspect screen of 100. The geometry check still detected the interrupted ownership. The paired 3D, 4D and 5D study used both spacings, automatic and 41 prescribed rows, and both section rules (24 builds). The 3D control had no candidate in any configuration.
+
+### Replaying the interruption as section rows
+
+On the original 5D geometry the audit bracketed loss of the named closure at **1.88727308–1.88727423 m** and recovery at **1.89381793–1.89381908 m**. The loss is just 0.126 mm beyond the web seed. The two closure elements on the automatic mesh had maximum aspect 2.09 and minimum scaled Jacobian 0.729 while spanning this interruption. To test whole-section refinement, build the 80 mm automatic mesh, pass its realised stations back to `shell_mesh` as prescribed rows, and repeat after inserting the outboard endpoint of each bracket. Both prescribed meshes passed strict checks. Comparing the two prescribed builds controls for the change in spacing mode.
+
+| Same original bay, 1.887148–1.924779 m | Maximum aspect before → after | Maximum skew | Minimum scaled Jacobian | Maximum neighbour volume ratio | Summed shell volume change |
+|---|---:|---:|---:|---:|---:|
+| All skin, including caps and closure | 24.22 → 585.33 | 0.437 → 0.594 | 0.764 → 0.595 | 6.70 → 373.48 | +0.026% |
+| Named closure | 1.80 → 170.27 | 0.437 → 0.371 | 0.810 → 0.815 | 2.38 → 373.48 | −27.66% |
+| Webs | 3.17 → 522.94 | 0.312 → 0.444 | 0.882 → 0.766 | 4.14 → 306.24 | +0.061% |
+
+Placing rows at the observed changes propagated the 0.126 mm pitch to the webs. Retain the two events in the graph and trial an ownership handoff local to the incident shell faces. Its exterior should end on continuous skin or cap traces, and the web mesh should keep its existing edge sequence wherever the event does not touch it.
+
+### Reproduction
+
+Run the pitch trial from the kernel root. Repeat with `--h 0.12` and with `--stations 41` at each spacing. For the seam experiment, apply the supplied geometry delta in a separate checkout and run the identical commands there. The script builds a strict baseline mesh and evaluates candidate replacements in memory. The JSON includes any blocked chart and both volume measures. [Seam experiment input](preserve_seam_gap.patch)
+
+```powershell
+python examples/blade/09_blade_concepts/trial_closure_pitch.py baseline.json --h 0.08 --keys 3D-F-PA-10R 4D-F-PA-10R 5D-F-PA-10R
+# In the separate experimental checkout
+git apply examples/blade/09_blade_concepts/preserve_seam_gap.patch
+python examples/blade/09_blade_concepts/trial_closure_pitch.py seam.json --h 0.08 --keys 3D-F-PA-10R 4D-F-PA-10R 5D-F-PA-10R
+```

@@ -39,6 +39,12 @@ The root wedge crosses a change in the section graph at z = 0.062132 m on 4D and
 
 The patch-graph audit follows each concept's event brackets, checks both ends of the span and includes an event-free control where available. At 80 mm it covered 376 windows on the 18 gallery concepts. At 120 mm it covered 360 windows on all 120 registered constant-section cases. The physical cap footprint crosses the cap-thickness gap rule in both the 4D and 5D root brackets. Preserving that gap at SS/PS seams removed the 4.8 mm endpoint shift but produced a 12 ?m chord edge swept across a full span bay. Releasing optional partition guides still degraded neighbouring quads. BG-127 remains open for a transition patch that couples this geometry event to shared counts and local span pitch. [Matrix results and trial measurements](../../../examples/blade/09_blade_concepts/blade_skin_quad_partitioning_maths_report.md#7-concept-matrix-qualification)
 
+## Local pitch trial and volume checks
+
+BG-127 remains open. A three-parent cavity kept the same exterior nodes and sampled its new nodes on the physical section runs. On 4D at 80 mm it reduced maximum aspect from 6878 to 1156, inverted adjoining cells and raised the largest edge-neighbour volume ratio from 21.6 to 944.9. The summed shell volume in the cavity increased by 16.94%. The 120 mm case and both embedded 5D trials also failed. Keep per-parent volume changes alongside the cavity sum. Opposing changes on the cap and closure can cancel.
+
+The production 5D loft loses the named closure near 1.887274 m and recovers it near 1.893819 m inside the same bay. Inserting both rows across the whole section raised web aspect from 3.17 to 522.94. The prescribed mesh also carries a closure owner into a row where its corners lie on pressure skin. Follow both ends of each physical run through these changes before assigning the transition face and its shared counts. The graph audit now probes inside event-adjacent closure bays. [Paired measurements, chart evidence and reproduction](../../../examples/blade/09_blade_concepts/blade_skin_quad_partitioning_maths_report.md#8-local-span-pitch-at-a-cap-and-closure)
+
 ## Station-based repair steps
 
 1. **Freeze the baseline.** Build 4D-F-PA-10R and 5D-F-PA-10R through

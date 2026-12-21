@@ -30,11 +30,24 @@ from implicit_geometry_kernel.mesh.shell.stations import (
 )
 
 
-def topology_grid(geo):
+def closure_event_probes(mesh, events):
+    """Sample the interiors of realised closure bays touching constraint brackets."""
+    rows = np.asarray(mesh.stations)
+    closure_bays = {bay for bay, host in zip(mesh.bay, mesh.partition) if host == CLOSURE_NAME}
+    selected = set()
+    for event in events:
+        lo, hi = event.bracket or (event.z, event.z)
+        selected.update(closure_bays.intersection(np.flatnonzero((rows[:-1] <= hi) & (lo <= rows[1:]))))
+    return [float(z) for j in sorted(selected) for z in np.linspace(rows[j], rows[j + 1], 9)]
+
+
+def topology_grid(geo, *, mesh=None):
     """Report authored rows and bounded observations of section topology."""
     events = _shell_events(geo)
     anchors = _anchor_stations(geo, defining=False)
     probes = _event_probes(geo, anchors)
+    if mesh is not None:
+        probes = sorted(set(probes).union(closure_event_probes(mesh, events)))
     unresolved = set()
 
     @lru_cache(maxsize=None)
@@ -107,6 +120,7 @@ def quality_stats(mesh, indices, arity=4):
     for name, low_is_worse in (
         ("scaled_jacobian", True), ("aspect", False), ("skew", False),
         ("angle_min", True), ("angle_max", False), ("condition", False), ("warp", False),
+        ("volume_ratio", False),
     ):
         values = q[name]
         i = int(np.argmin(values) if low_is_worse else np.argmax(values))
@@ -124,6 +138,7 @@ def quality_stats(mesh, indices, arity=4):
     limit = ACCEPTABLE.get({3: "tri", 4: "quad"}.get(arity, ""), {}).get("scaled_jacobian")
     return {
         "count": len(idx),
+        "shell_volume_m3": float(q["shell_volume"].sum()),
         "skew_angle_max_deg": float(corner_skew.max()),
         "aspect_over_50": int(np.count_nonzero(q["aspect"] > 50)),
         "jacobian_at_or_below_limit": int(np.count_nonzero(q["scaled_jacobian"] <= limit)) if limit else None,

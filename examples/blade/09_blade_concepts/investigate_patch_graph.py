@@ -513,7 +513,10 @@ def window_summary(window, mesh):
             metrics = stats["metrics"]
             quality[str(arity)] = dict(cells=stats["count"], min_scaled_jacobian=metrics["scaled_jacobian"]["worst"],
                                        max_aspect=metrics["aspect"]["worst"], aspect_p95=metrics["aspect"]["tail"],
-                                       max_corner_skew_deg=stats["skew_angle_max_deg"])
+                                       max_corner_skew_deg=stats["skew_angle_max_deg"],
+                                       max_equiangle_skew=metrics["skew"]["worst"],
+                                       max_neighbour_volume_ratio=metrics["volume_ratio"]["worst"],
+                                       shell_volume_m3=stats["shell_volume_m3"])
     return dict(rows_m=window["rows_m"], faces=len(window["faces"]), odd_faces=window["odd_faces"],
                 unsupported_faces=window["unsupported_faces"], skin_quality=quality,
                 fixed_counts_feasible=window["counts"].get("fixed", {}).get("feasible"),
@@ -539,8 +542,8 @@ def main():
     compact = args.z is None if args.summary is None else args.summary
     for concept in args.keys or (KEYS if args.fixture == "gallery" else SYSTEM_TYPE_KEYS):
         geo = build_fixture(concept, args.fixture)
-        grid = topology_grid(geo)
         mesh = shell_mesh(geo, h=args.h, strict=True)
+        grid = topology_grid(geo, mesh=mesh)
         selected = (event_windows(mesh.stations, grid, args.bays) if args.z is None
                     else [(z, args.bays) for z in args.z])
         windows = []

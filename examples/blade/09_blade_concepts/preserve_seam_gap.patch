@@ -1,0 +1,29 @@
+diff --git a/src/implicit_geometry_kernel/blade/shell_graph_build.py b/src/implicit_geometry_kernel/blade/shell_graph_build.py
+index aec4de7d..96969a2e 100644
+--- a/src/implicit_geometry_kernel/blade/shell_graph_build.py
++++ b/src/implicit_geometry_kernel/blade/shell_graph_build.py
+@@ -41,7 +41,12 @@ def _mid_surface(cut: SectionCut) -> MidSurface:
+     # skins: orient every skin so that z x s points out of the section
+     flip = {w.label: False for w in skins}
+     loop = _chain([(w.label, w.xy) for w in skins], tol)
++    side_seams = set()
+     if loop is not None:
++        for (label, xy, rev), (other, other_xy, other_rev) in zip(loop, loop[1:] + loop[:1]):
++            if {_side_from_name(label), _side_from_name(other)} == {"pressure_surface", "suction_surface"}:
++                side_seams.add((label, 0 if rev else len(xy) - 1))
++                side_seams.add((other, len(other_xy) - 1 if other_rev else 0))
+         ring = np.vstack([xy[::-1] if rev else xy for _, xy, rev in loop])
+         area = 0.5 * np.sum(ring[:, 0] * np.roll(ring[:, 1], -1) - np.roll(ring[:, 0], -1) * ring[:, 1])
+         for label, _, rev in loop:
+@@ -67,8 +72,9 @@ def _mid_surface(cut: SectionCut) -> MidSurface:
+                 capped[(host_label, int(b))] = cap.label
+             arc = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(host.xy, axis=0), axis=1))])
+             lo, hi = int(np.min(ih)), int(np.max(ih))
+-            for edge, rest, gap in ((lo, range(0, lo), arc[lo]), (hi, range(hi + 1, len(host.xy)), arc[-1] - arc[hi])):
+-                if len(rest) and gap < cap.thickness:
++            for end, rest, gap in ((0, range(0, lo), arc[lo]),
++                                   (len(host.xy) - 1, range(hi + 1, len(host.xy)), arc[-1] - arc[hi])):
++                if len(rest) and gap < cap.thickness and (host_label, end) not in side_seams:
+                     for v in rest:
+                         capped[(host_label, v)] = cap.label
+     segments = []  # type: ignore

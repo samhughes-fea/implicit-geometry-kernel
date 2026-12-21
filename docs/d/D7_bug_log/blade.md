@@ -3111,6 +3111,12 @@ transition TE views of the four- and five-web PA examples, columns still
 bunch and change direction as the aft web enters. Corner angles alone missed
 the variation in chordwise edge spacing. See the [web-bay meshing record](BG-127_bay_partition_proposal.md).
 
+On the five-web loft the named closure disappears and returns inside one
+seed bay. Two closure elements span that interruption despite an aspect
+ratio below 2.1. The local span-pitch trial inverted neighbouring elements,
+and whole-section refinement transferred distortion to the webs.
+[Interior cut evidence and paired quality measurements](BG-127_local_transition_plan.md#local-pitch-trial-and-volume-checks)
+
 **Earlier guide defect.** A foot constrained only the first row before its web's seed.
 On the five-web blade both fifth-web lines then disappeared before the root.
 

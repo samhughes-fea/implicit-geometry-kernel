@@ -22,8 +22,11 @@ The [patch graph investigation](../d/D7_bug_log/BG-127_local_transition_plan.md#
 locates the pressure cap/closure change inside the root bay and compares
 shared-edge feasibility and modulus-ranked column counts on measured patches.
 The [matrix trial](../d/D7_bug_log/BG-127_local_transition_plan.md#qualification-across-concepts)
-rejected geometry-only seam correction on the varying loft. The next trial must
-resolve the small physical opening and its neighbouring patch counts together.
+rejected geometry-only seam correction on the varying loft. The
+[local pitch trial](../d/D7_bug_log/BG-127_local_transition_plan.md#local-pitch-trial-and-volume-checks)
+found an interior loss and recovery of the named closure and rejected the
+three-to-one template on neighbouring quality and volume. Resolve one-sided
+ownership before embedding a count transition at those events.
 
 BG-127 remains open for qualification. The public mesher tracks the aft
 closure on each cut and carries each entering aft foot's seed x/c to the root.

@@ -72,7 +72,7 @@ def test_stl_splits_quads_into_two_triangles(mesh, tmp_path: Path):
         (("rib_mid",), lambda name, part, surf: name.startswith("rib_mid:")),
         (("web",), lambda name, part, surf: surf == "web"),
         (("tip_closure",), lambda name, part, surf: surf == "tip_closure"),
-        (("spar_cap_suction_surface",), lambda name, part, surf: name == "spar_cap_suction_surface"),
+        (("spar_cap_suction_surface",), lambda name, part, surf: part == "spar_cap_suction_surface"),
     ],
 )
 def test_members_filter_by_region_prefix_partition_or_surface(mesh, members, keep):

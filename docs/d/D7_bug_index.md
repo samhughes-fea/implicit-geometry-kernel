@@ -9,13 +9,13 @@ technical record that outlives an issue thread. Changelog lines cite the ids.
 
 | Prefix | Covers | Log | Entries | Open |
 |---|---|---|---|---|
-| SG | One station: layouts, walls, mid-lines, cells, feasibility (`section/`, `catalogue/`) | [section](D7_bug_log/section.md) | SG-001 to SG-046 | 1 |
-| BG | The loft, spanwise members, the shell graph and the shell mesh (`blade/`, `mesh/`) | [blade](D7_bug_log/blade.md) | BG-001 to BG-072, BG-080 to BG-108, BG-110 to BG-125 | 14 |
+| SG | One station: layouts, walls, mid-lines, cells, feasibility (`section/`, `catalogue/`) | [section](D7_bug_log/section.md) | SG-001 to SG-047 | 1 |
+| BG | The loft, spanwise members, the shell graph and the shell mesh (`blade/`, `mesh/`) | [blade](D7_bug_log/blade.md) | BG-001 to BG-072, BG-080 to BG-108, BG-110 to BG-127 | 15 |
 | CF | Coordinate frames and transforms (`frames/`) | [frames](D7_bug_log/frames.md) | CF-001 to CF-006 | 0 |
 | SD | Signed distance fields and CSG (`sdf/`) | [sdf](D7_bug_log/sdf.md) | SD-001 to SD-004 | 0 |
 | IN | Integration: shoelace and quadtree (`integration/`) | [integration](D7_bug_log/integration.md) | IN-001 | 0 |
 
-Counts as of 2026-12-18. Some older BG entries carry `BL-nnn` ids from a retired
+Counts as of 2026-12-21. Some older BG entries carry `BL-nnn` ids from a retired
 log at the repository root; the blade log says which.
 
 ## Open defects
@@ -25,6 +25,7 @@ log at the repository root; the blade log says which.
 - [BG-097](D7_bug_log/blade.md#bg-097): partition-mesher lines born mid-span or held near the ring start change order, so four wind reference designs meshed with their windIO layers still fail (#277).
 - [BG-096](D7_bug_log/blade.md#bg-096): the windIO pressure-side cap band lands about 1 % of the cap width off its partition (#268).
 - [SG-043](D7_bug_log/section.md#sg-043): a spar cap's bond spills 0.52 mm onto the skin panel past the aft web foot (#242).
+- [BG-127](D7_bug_log/blade.md#bg-127) tracks the remaining root and transition TE mesh quality limits.
 
 [BG-082](D7_bug_log/blade.md#bg-082) to [BG-089](D7_bug_log/blade.md#bg-089) and
 [BG-105](D7_bug_log/blade.md#bg-105) (span rates only on run mid-surface points, #355) and

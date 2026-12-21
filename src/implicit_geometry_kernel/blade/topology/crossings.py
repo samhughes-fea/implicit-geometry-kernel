@@ -89,7 +89,7 @@ def _swapped_pairs(a: dict[str, dict[str, float]], b: dict[str, dict[str, float]
 
 
 def _crossing_z(geo, side: str, n1: str, n2: str, z0: float, z1: float, d0: float,
-                tol: float) -> float | None:
+                tol: float) -> tuple[float, float] | None:
     """Bisect for the ``z`` where keys ``n1`` and ``n2`` meet on ``side``."""
     lo, hi, d_lo = float(z0), float(z1), float(d0)
     while hi - lo > tol:
@@ -99,12 +99,32 @@ def _crossing_z(geo, side: str, n1: str, n2: str, z0: float, z1: float, d0: floa
             return None
         d = fr[side][n1] - fr[side][n2]
         if d == 0.0:
-            return mid
+            return mid, mid
         if (d < 0.0) == (d_lo < 0.0):
             lo, d_lo = mid, d
         else:
             hi = mid
-    return 0.5 * (lo + hi)
+    return lo, hi
+
+
+def _key_crossings(geo, zs: Sequence[float], *, rel_tol: float = 1e-9):
+    """Detect swaps and retain the pair of keys, side and root bracket."""
+    zs = sorted(float(z) for z in zs)
+    if len(zs) < 2:
+        return ()
+    tol = float(rel_tol) * max(abs(zs[-1] - zs[0]), 1.0)
+    fracs = [_side_fracs_at(geo, z) for z in zs]
+    found = []
+    for (za, fa), (zb, fb) in zip(zip(zs, fracs), zip(zs[1:], fracs[1:])):
+        if fa is None or fb is None:
+            continue
+        for side, n1, n2 in _swapped_pairs(fa, fb):
+            bracket = _crossing_z(geo, side, n1, n2, za, zb, fa[side][n1] - fa[side][n2], tol)
+            if bracket is not None:
+                z = sum(bracket) / 2
+                if za < z < zb:
+                    found.append((round(z, 12), side, n1, n2, bracket))
+    return tuple(sorted(found))
 
 
 def key_crossing_stations(geo, zs: Sequence[float], *, rel_tol: float = 1e-9) -> tuple[float, ...]:
@@ -114,20 +134,7 @@ def key_crossing_stations(geo, zs: Sequence[float], *, rel_tol: float = 1e-9) ->
     several swaps is bisected for each pair. The result is sorted and does not
     repeat the input stations.
     """
-    zs = sorted(float(z) for z in zs)
-    if len(zs) < 2:
-        return ()
-    tol = float(rel_tol) * max(abs(zs[-1] - zs[0]), 1.0)
-    fracs = [_side_fracs_at(geo, z) for z in zs]
-    found: set[float] = set()
-    for (za, fa), (zb, fb) in zip(zip(zs, fracs), zip(zs[1:], fracs[1:])):
-        if fa is None or fb is None:
-            continue
-        for side, n1, n2 in _swapped_pairs(fa, fb):
-            z = _crossing_z(geo, side, n1, n2, za, zb, fa[side][n1] - fa[side][n2], tol)
-            if z is not None and za < z < zb:
-                found.add(round(z, 12))
-    found_z = tuple(sorted(found))
+    found_z = tuple(sorted({event[0] for event in _key_crossings(geo, zs, rel_tol=rel_tol)}))
     previous = tuple(getattr(geo, "_mesh_crossings", ()) or ())
     geo._mesh_crossings = tuple(sorted(set(previous) | set(found_z)))
     return found_z

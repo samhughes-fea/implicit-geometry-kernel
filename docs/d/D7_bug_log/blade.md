@@ -141,6 +141,8 @@ entries are from a retired repo-root log.
 | [BG-123](#bg-123) | windIO layer extents stop at the last positive thickness sample, leaving tip webs without a layup | **Open** (#281) |
 | [BG-124](#bg-124) | A windIO round-trip test failed when its two `write_windio` calls straddled a second | **Fixed** |
 | [BG-125](#bg-125) | A cut copied with `dataclasses.replace` lost its trailing-edge treatment and wall reference | **Fixed** |
+| [BG-126](#bg-126) | Distorted root and transition skin quads on multi-web blades | **Fixed locally** |
+| [BG-127](#bg-127) | Root and transition TE patches bunch where aft skin bays open | **Open** |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
 cylinder cluster, pressure-skin holes, ParaView RGB, IEA 15 wrap, IEA 3.4
@@ -3080,3 +3082,75 @@ with `merge_cap_and_skin=True` a cut also keeps the graph of its stacked walls
 graph belongs to the old walls.
 
 **Status.** Fixed 2026-12-18.
+
+## BG-126
+
+**Symptom.** The root-to-maximum-chord skin quads twist across the trailing edge
+in the four- and five-web PA examples. Widening the ring tracking tolerance and
+accepting the first station's closure indices allowed generation to finish, but
+left the wrong skin nodes attached to webs.
+
+**Evidence.** At the gallery spacing of 0.08 m, both examples have a worst
+quad corner of 7.58 degrees (measured as the smaller of the angle and its
+supplement). In the first 3 m, 41 four-web and 64 five-web skin quads have
+a corner below 30 degrees by this measure.
+
+**Status.** Fixed locally by BG-127.
+
+## BG-127
+
+**Issue.** [#441](https://github.com/samhughes-fea/implicit-geometry-kernel/issues/441).
+
+**Symptom.** When a new aft web enters the rounded section, the closure
+partition can disappear while the underlying aft arc still spans several
+elements. The old ring mesher interprets this as a change to a sharp trailing
+edge and collapses a fixed range of ring indices, including web-foot lines.
+
+**Follow-up.** The web-bay split fixed inverted skin quads. In the root and
+transition TE views of the four- and five-web PA examples, columns still
+bunch and change direction as the aft web enters. Corner angles alone missed
+the variation in chordwise edge spacing. See the [web-bay meshing record](BG-127_bay_partition_proposal.md).
+
+**Earlier guide defect.** A foot constrained only the first row before its web's seed.
+On the five-web blade both fifth-web lines then disappeared before the root.
+
+**Open.** The earlier seed-guide implementation improved the five-web
+gallery's aft 95th-percentile aspect ratio from 11.66 to 7.53. A separate
+PS strip opens at cap/closure contact near z = 1.1975 m with four webs live
+on both concepts. At 1.2 m its width is 0.512 mm. The local public mesher
+now uses the per-cut closure boundaries, shares its aft column allocation
+across the corresponding patches and grades span rows near narrow strips.
+[Measurements and reproduction](BG-127_bay_partition_proposal.md#root-cause-review-2026-12-20)
+
+**Event and patch qualification.** The shell mesher retains the feature
+identity and one-sided bracket of each web intersection event. A web exit
+uses its own last verified live cut. Each aft web seed continues its SS and
+PS guide through the preceding inactive interval. The example 09 audit
+checks the live shell mesh patch by patch. At h = 0.08 m both PA concepts
+still have a 59.98:1 closure quad at z = 2.727–2.805 m. A local row-grading
+trial improved that region but raised the 5D worst outboard aspect ratio
+from 203.96 to 233.49. With 41 prescribed rows, 5D has a 15,302:1 closure
+quad at the 2.100185 m pressure-side separation. Its angles are 87–94°.
+The regularity issue remains open.
+[Example 09 qualification](../../../examples/blade/09_blade_concepts/qualify_shell_patches.py)
+
+**Plans.** The [event and web-bay plan](../../internal/blade/BG-127_quad_patch_plan.md)
+records the previous work. The [local transition plan](BG-127_local_transition_plan.md)
+covers repair of the limiting patches and comparison against their neighbouring bays.
+The prescribed 4D pressure opening now reaches 58.37:1 with two added
+cuts between its original perimeter rows. The 5D closure at the second
+pressure-side separation reaches 239.50:1 after the local node recovery.
+The short bay on the inboard side of that separation is still unqualified.
+
+**Maximum-chord TE.** The 5D closure-to-bond handoff now uses the verified
+geometry event row at z = 2.811810 m at gallery spacing. Both skins share
+the bond junction on that row. The terminal closure triangles' minimum
+scaled Jacobian improved from 0.033 to 0.351.
+[Handoff measurements and figure](BG-127_local_transition_plan.md#maximum-chord-closure-to-bond-junction)
+
+**Transition TE follow-up.** Fixed-perimeter span grading at gallery
+spacing improved the limiting triangle near z = 2.100 m from 3.67° to
+7.36° and the fifth-web seed bay's maximum quad aspect ratio from 33.77
+to 17.58. The seed bay's maximum quad skew angle rose from 26.41° to
+31.56°. A 4.32° closure triangle remains farther inboard on 5D.
+[Transition measurements](BG-127_local_transition_plan.md#root-to-transition-closure-and-fifth-web-seed)

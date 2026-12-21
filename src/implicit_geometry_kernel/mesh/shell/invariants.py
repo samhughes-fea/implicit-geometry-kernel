@@ -86,18 +86,15 @@ def _area(p: np.ndarray) -> float:
 
 
 def _close_pairs(nodes: np.ndarray, tol: float) -> list[tuple[int, int]]:
-    """Node pairs closer than ``tol``: a sweep along x, NumPy only."""
-    order = np.argsort(nodes[:, 0], kind="stable")
-    xs = nodes[order, 0]
-    hi = np.searchsorted(xs, xs + tol, side="right")
-    out = []
-    for a in (int(v) for v in np.flatnonzero(hi - np.arange(len(xs)) > 1)):
-        i = int(order[a])
-        for b in range(a + 1, int(hi[a])):
-            j = int(order[b])
-            if float(np.linalg.norm(nodes[i] - nodes[j])) < tol:
-                out.append((min(i, j), max(i, j)))
-    return sorted(out)
+    """Node pairs strictly closer than ``tol`` in three dimensions."""
+    from scipy.spatial import cKDTree
+
+    if not tol > 0.0:
+        return []
+    pairs = cKDTree(nodes).query_pairs(tol, output_type="ndarray")
+    a, b = pairs.T
+    close = np.linalg.norm(nodes[a] - nodes[b], axis=1) < tol
+    return sorted((int(i), int(j)) for i, j in pairs[close])
 
 
 def check_shell_mesh(mesh: ShellMesh, *, tol: float | None = None, limit: int = 5,

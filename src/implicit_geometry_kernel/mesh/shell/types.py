@@ -110,7 +110,8 @@ class ShellMesh:
     nodes: np.ndarray
     elements: tuple[tuple[int, ...], ...]
     name: tuple[str, ...]
-    """Mesh region: a skin region (``cap_su``, ``bay_pr_0``, …), a web, a rib cell or the tip closure."""
+    """Mesh region. Inter-web skin patches use ``<host>:between:<web-a>:<web-b>`` on each
+    side. The bounding web names are sorted; ``partition`` gives the section host."""
     surface: tuple[str, ...]
     """``skin``, ``web``, ``rib`` or ``tip_closure``."""
     partition: tuple[str, ...]

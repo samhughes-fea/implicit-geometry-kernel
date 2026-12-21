@@ -75,6 +75,7 @@ Deviations are stated per entry.
 | [SG-044](#sg-044) | Flapwise end-bay cores took the wrong side of their web and double-counted the middle bays | **Fixed** (#285) |
 | [SG-045](#sg-045) | Twisted spar-cap and core polygons self-intersect: the GEOS validity check always said valid | **Fixed** (#286) |
 | [SG-046](#sg-046) | `ensure_polygon` swallowed every error around `make_valid`, including an `AttributeError` on collections | **Fixed** (#391) |
+| [SG-047](#sg-047) | The symmetric cap trim can stall near an infeasible sample | **Fixed locally** |
 
 ## Standing invariant (established 2026-08-30)
 
@@ -2339,4 +2340,23 @@ No `except`.
 ### Verification
 `tests/section/test_repair_events.py`: a bow-tie is repaired with exactly one repair
 event that gives its area, and a valid square leaves none. The 195 tests above pass.
+
+## SG-047
+
+**Symptom.** A tapered five-web family C shell run can stall while building
+a section. The stack remains in `_symmetric_extent_about_center`.
+
+**Evidence.** A cap centred at x = 1 with its nearest infeasible sample at
+the next representable coordinate above 1 reproduces the stall.
+[BG-127 qualification](BG-127_bay_partition_proposal.md#qualification-scope)
+
+**Root cause.** One floating-point step on the half-width is much smaller
+than one step on either endpoint. The inward walk could take an
+impractically large number of steps before the rounded endpoint moved.
+
+**Fix.** Bisect the feasible half-width when the rounded interval still
+includes an infeasible sample. Stop when the bracket has no intermediate
+representable value. The trim keeps the largest feasible width within the
+authored limits.
+[Numerical regression](../../../tests/test_numeric_degenerate.py)
 

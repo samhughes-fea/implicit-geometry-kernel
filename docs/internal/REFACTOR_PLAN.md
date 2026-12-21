@@ -18,6 +18,20 @@ standard 0.2.1 it is linked from the guidelines repository, not copied); the
 kernel was its pilot. Changelog headings now use `## [Unreleased]` /
 `## [0.9.N] - YYYY-MM-DD`.
 
+BG-127 remains open for qualification. The public mesher tracks the aft
+closure on each cut and carries each entering aft foot's seed x/c to the root.
+The [verification record](../d/D7_bug_log/BG-127_bay_partition_proposal.md)
+identifies the cap/closure contact at which the PS strip opens. The
+[BG-127 follow-up plan](blade/BG-127_quad_patch_plan.md) covers event
+detection, narrow-strip transitions and catalogue-wide qualification.
+The example 09 audit now reports event brackets, required rows and
+per-patch shell quality. Web exits use the verified live cut for their own
+member, and inboard guides cover each inactive interval before a seed.
+The [local transition follow-up](../d/D7_bug_log/BG-127_local_transition_plan.md)
+records the perimeter-preserving span grading and closure node recovery.
+The remaining layout case is a local count transition for the short bay
+where a prescribed row nearly coincides with a closure separation.
+
 ### 0.9.x plan (after 0.9.0)
 
 The next programme: consumers pin the kernel and the kernel ships the analysis

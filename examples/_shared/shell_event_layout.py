@@ -370,10 +370,12 @@ def assemble_layout(graph, section, counts, regular, mesh):
     def xy(ids):
         return np.array([local[i] for i in ids]) * scale
 
+    first_new = max(len(mesh.nodes), max(local) + 1)
+
     def register(p):
         k = tuple(np.round(p, 13))
         if k not in ref_to_id:
-            i = len(mesh.nodes) + len(local) - len(graph.exterior)
+            i = first_new + len(local) - len(graph.exterior)
             ref_to_id[k] = i
             local[i] = np.asarray(p)
         return ref_to_id[k]

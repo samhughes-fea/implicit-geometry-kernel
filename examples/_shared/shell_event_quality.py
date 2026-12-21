@@ -90,7 +90,9 @@ def stats(table, n):
     )
 
 
-def evaluate(mesh, section, old, uv, graph, local, groups, *, original_layout):
+def evaluate(
+    mesh, section, old, uv, graph, local, groups, *, original_layout, contact=None, attachments=None, geo=None
+):
     """Assemble actual xyz cells with the fixed exterior, reporting quality and ownership failures."""
     source = [mesh.elements[i] for i in old]
     expected = outline(source)
@@ -100,6 +102,8 @@ def evaluate(mesh, section, old, uv, graph, local, groups, *, original_layout):
     for n, p in local.items():
         if n >= len(mesh.nodes):
             nodes[n] = section(float(p[0])).point(p[1])
+    if contact is not None:
+        nodes[contact.node] = contact.xyz
     new = []
     names = []
     gauges = []
@@ -172,12 +176,36 @@ def evaluate(mesh, section, old, uv, graph, local, groups, *, original_layout):
                 actual, _ = section(float(z)).run(q)
                 samples += 1
                 off_owner += material(actual) != target
-    if outline(new) != expected:
+    skin_expected = expected
+    if contact is not None:
+        skin_expected = outline([contact.split(c) for c in source])
+    if outline(new) != skin_expected:
         raise TrialBlocked("Oriented exterior node sequence changed")
     edge_uses = Counter(key(a, b) for c in new for a, b in edges(c))
-    if any(v != (1 if (a, b) in expected or (b, a) in expected else 2) for (a, b), v in edge_uses.items()):
+    if any(v != (1 if (a, b) in skin_expected or (b, a) in skin_expected else 2) for (a, b), v in edge_uses.items()):
         raise TrialBlocked("Nonmanifold edge in the assembled layout")
-    oldset = set(old)
+    skin_cells = new.copy()
+    skin_names = names.copy()
+    attached_checks = {}
+    roles = ["aft skin"] * len(new)
+    if contact is not None:
+        from _shared.shell_web_contact import attachment_probes
+
+        for i, replacement in attachments.items():
+            if outline(replacement) != outline([contact.split(mesh.elements[i])]):
+                raise TrialBlocked("Incident face changed its oriented exterior")
+            for c in replacement:
+                new.append(c)
+                gauges.append(mesh.thickness[i])
+                names.append(mesh.partition[i])
+                roles.append(mesh.surface[i])
+        # Each of the three original sheets must own both halves of the same edge.
+        incidence = Counter(key(a, b) for c in new for a, b in edges(c))
+        if incidence[contact.edge] or any(incidence[key(n, contact.node)] != 3 for n in contact.edge):
+            raise TrialBlocked("The three sheets disagree on split-edge incidence")
+        attached_checks = attachment_probes(geo, mesh, nodes, attachments)
+    all_old = list(old) + list(attachments or ())
+    oldset = set(all_old)
     keep = [i for i in range(len(mesh.elements)) if i not in oldset]
     retained = [mesh.elements[i] for i in keep]
     cells = retained + new
@@ -185,13 +213,17 @@ def evaluate(mesh, section, old, uv, graph, local, groups, *, original_layout):
     # Measure the complete assembly, including any attached webs and exterior cells.
     q = element_quality(nodes, cells, np.r_[mesh.thickness[keep], gauges])
     ext = {key(a, b) for a, b in expected}
+    if attachments:
+        ext.update(key(a, b) for i in attachments for a, b in edges(mesh.elements[i]))
+        ext.discard(contact.edge)
     halo = [i for i, c in enumerate(retained) if any(key(a, b) in ext for a, b in edges(c))]
     before = defaultdict(list)
     after = defaultdict(list)
-    for i in old:
-        before["cavity", mesh.partition[i], len(mesh.elements[i])].append(i)
+    for i in all_old:
+        region = mesh.surface[i] if attachments and i in attachments else "cavity"
+        before[region, mesh.partition[i], len(mesh.elements[i])].append(i)
     for k, c in enumerate(new):
-        after["cavity", names[k], len(c)].append(len(keep) + k)
+        after["cavity" if roles[k] == "aft skin" else roles[k], names[k], len(c)].append(len(keep) + k)
     for k in halo:
         i = keep[k]
         group = ("neighbour", mesh.name[i], len(mesh.elements[i]))
@@ -219,9 +251,57 @@ def evaluate(mesh, section, old, uv, graph, local, groups, *, original_layout):
     def by_shape(table, ids, cells):
         return {str(n): stats(table[g], n) for n in (3, 4) if (g := [i for i in ids if len(cells[i]) == n])}
 
-    probes = ownership(new, local, [name.split(":")[0] for name in names], nodes)
+    probes = ownership(skin_cells, local, [name.split(":")[0] for name in skin_names], nodes)
     original_probes = ownership(source, uv, [mesh.partition[i].split(":")[0] for i in old], mesh.nodes)
+    contact_results = {}
+    if contact is not None:
+        original_cells = [mesh.elements[i] for i in all_old]
+        original_hits = crossings(mesh.nodes, retained + original_cells, len(keep))
+        labels = [mesh.surface[i] for i in keep] + roles
+        original_labels = labels[: len(keep)] + ["aft skin"] * len(old) + [mesh.surface[i] for i in attachments]
+
+        def by_surface(pairs, tags):
+            return dict(Counter(" / ".join(sorted((tags[a], tags[b]))) for a, b in pairs))
+
+        def hit_intervals(pairs, conn):
+            return [
+                dict(
+                    elements=[a, b],
+                    z_m=[
+                        max(min(nodes[list(conn[i]), 2]) for i in (a, b)),
+                        min(max(nodes[list(conn[i]), 2]) for i in (a, b)),
+                    ],
+                )
+                for a, b in pairs
+            ]
+
+        def worst_cells(indices, table, conn, xyz):
+            output = {}
+            for group, ids in indices.items():
+                if not ids:
+                    continue
+                row = min(ids, key=lambda i: table["scaled_jacobian"][i])
+                output[" / ".join(map(str, group))] = dict(
+                    nodes=list(conn[row]),
+                    xyz_m=xyz[list(conn[row])].tolist(),
+                    scaled_jacobian=float(table["scaled_jacobian"][row]),
+                )
+            return output
+
+        contact_results = dict(
+            crossing_intervals_m=hit_intervals(hits, cells),
+            worst_patch_cells=dict(
+                before=worst_cells(before, mesh.element_quality, mesh.elements, mesh.nodes),
+                after=worst_cells(after, q, cells, nodes),
+            ),
+            split_edge_sheet_count=3,
+            incident_face_probes=attached_checks,
+            original_crossings_3d=len(original_hits),
+            original_crossings_by_surface=by_surface(original_hits, original_labels),
+            crossings_by_surface=by_surface(hits, labels),
+        )
     return dict(
+        **contact_results,
         boundary_edges=len(expected),
         halo_cells=len(halo),
         folded_chart_cells=flips,
@@ -230,7 +310,7 @@ def evaluate(mesh, section, old, uv, graph, local, groups, *, original_layout):
         crossings_3d=len(hits),
         wrong_owner_samples=int(off_owner),
         owner_samples=samples,
-        before=by_shape(mesh.element_quality, old, mesh.elements),
+        before=by_shape(mesh.element_quality, all_old, mesh.elements),
         after=by_shape(q, range(len(keep), len(cells)), cells),
         patches=records,
-    ), new
+    ), skin_cells

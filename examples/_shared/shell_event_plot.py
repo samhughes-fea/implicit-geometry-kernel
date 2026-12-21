@@ -1,5 +1,7 @@
 """Comparison of baseline and event-local shell layouts in the physical seam chart."""
 
+from collections import Counter
+
 import matplotlib.pyplot as plt
 from matplotlib.collections import PolyCollection
 from matplotlib.lines import Line2D
@@ -21,6 +23,10 @@ def plot_trial(path, mesh, section, old, uv, control, harmonic, new, graph, grou
     existing = [mesh.elements[i] for i in old]
     colours = [colour(mesh.partition[i]) for i in old]
     trial_colours = [colour(owner[0]) for owner, cells in zip(graph.owners, groups) for _ in cells]
+    uses = Counter(abs(i) for face in graph.faces for i in face)
+    transverse = [
+        convert(line) for i, line in enumerate(graph.lines, 1) if uses[i] == 2 and line[0][0] == line[-1][0]
+    ]
     z0 = slabs[0][0][0]
     z1 = slabs[-1][0][-1]
     ends = [zs[-1] for zs, secs in slabs[:-1] if len(secs[-1].bands) > 1]
@@ -39,6 +45,8 @@ def plot_trial(path, mesh, section, old, uv, control, harmonic, new, graph, grou
                 for k in range(len(secs[0].bands) - 1):
                     arcs = [s.lo + s.bands[k][1] * s.width for s in secs]
                     ax.plot(zs, arcs, color="#a12059", lw=1.3, ls="--")
+            for trace in transverse:
+                ax.plot(*zip(*trace), color="#a12059", lw=1.3, ls="--")
             ax.axhline(0, lw=0.6, color="#5b5b5b")
             ax.set_xlim((z0, z1) if i == 0 else (z0, min(z1, z0 + max(2 * (zoom - z0), 0.005 * (z1 - z0)))))
             ax.autoscale_view(scalex=False)

@@ -111,3 +111,16 @@ def test_interruption_is_bound_to_each_mesh_even_with_two_closed_end_rows(trial)
     for rows, expected in (([0.0, 0.5, 1.0], (0, 1)), ([0.0, 0.25, 0.5, 1.0], (0, 2))):
         (window,) = trial.distinct_windows(SimpleNamespace(stations=rows), grid)
         assert (window["first"], window["last"]) == expected
+
+
+def test_real_closure_has_finite_width_on_both_sides_of_interruption(trial):
+    from _shared.shell_event_chart import Section
+
+    geo = trial.build_fixture("5D-F-PA-10R", "gallery")
+    widths = []
+    for z in (1.887273081, 1.890000000, 1.893819076):
+        cut = Section(geo.section_at(z), "shear_web_4")
+        widths.append(sum((b - a) * cut.width for a, b, _, name in cut.bands if name == trial.CLOSURE_NAME))
+    assert widths[0] == pytest.approx(0.0134, abs=0.0001)
+    assert widths[1] == 0
+    assert widths[2] == pytest.approx(0.0133, abs=0.0001)

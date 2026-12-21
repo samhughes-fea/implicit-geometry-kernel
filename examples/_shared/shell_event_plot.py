@@ -85,7 +85,7 @@ def plot_trial(
             ax.autoscale_view()
             ax.ticklabel_format(axis="x", useOffset=False)
             ax.set_xlabel("Span z [m]")
-        axes[2, 0].set_ylabel("Distance from foot [m]\nweb (?), forward skin (+)")
+        axes[2, 0].set_ylabel("Distance from foot [m]\nweb (-), forward skin (+)")
     axes[0, 0].set_ylabel("Signed arc from TE [m]")
     axes[1, 0].set_ylabel("Inboard detail [m]")
     fig.legend(

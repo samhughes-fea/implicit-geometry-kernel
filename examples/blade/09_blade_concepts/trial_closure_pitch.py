@@ -9,13 +9,10 @@ from pathlib import Path
 
 import numpy as np
 
-from implicit_geometry_kernel.blade.skeleton import run_point_at
 from implicit_geometry_kernel.mesh import shell_mesh
-from implicit_geometry_kernel.mesh.quality import element_quality
-from implicit_geometry_kernel.mesh.shell.partition_mesh import _closest_t
 from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES
-from investigate_patch_graph import edges, key
-from qualify_shell_patches import CLOSURE_NAME, build_fixture, topology_grid
+from qualify_shell_patches import build_fixture
+from _shared.shell_patch_audit import CLOSURE_NAME, chart, edges, key, measure, summary as summary, topology_grid
 
 
 def rotate(cell, first):
@@ -30,29 +27,6 @@ def graded_fractions(width_a, width_b):
     if abs(log_ratio) < np.finfo(float).eps:
         return thirds
     return np.expm1(thirds * log_ratio) / np.expm1(log_ratio)
-
-
-def chart(mesh, runs, host, corners):
-    """Bilinear interpolation of section arc and span on the named physical run."""
-    points = mesh.nodes[list(corners)]
-    z0, z1 = points[:2, 2]
-    if z0 == z1 or tuple(points[2:, 2]) != (z1, z0):
-        raise ValueError("End nodes do not lie on two matching station rows")
-    arc = []
-    for node, p in zip(corners, points):
-        t, gap = _closest_t(runs(float(p[2]), host), p)
-        if gap > DEFAULT_TOLERANCES.coincident:
-            raise ValueError(f"Corner {node} at {p[2]:.9g} m lies off {host} by {gap:.6g} m")
-        arc.append(t)
-
-    def at(f, g):
-        z = (1 - f) * z0 + f * z1
-        t0 = (1 - g) * arc[0] + g * arc[3]
-        t1 = (1 - g) * arc[1] + g * arc[2]
-        xy = run_point_at(runs(float(z), host), (1 - f) * t0 + f * t1)[:2]
-        return np.r_[xy, z]
-
-    return at
 
 
 def perimeter(cells):
@@ -116,40 +90,6 @@ def subdivide(mesh, runs, uses, target):
                              linear_width_m=float((1 - f) * width_a + f * width_b),
                              run_arc_m=float(np.linalg.norm(np.diff(run[:, :2], axis=0), axis=1).sum())))
     return nodes, children, sections
-
-
-def summary(table):
-    return dict(cells=len(table), aspect_max=float(table["aspect"].max()),
-                skew_max=float(table["skew"].max()), scaled_jacobian_min=float(table["scaled_jacobian"].min()),
-                neighbour_volume_ratio_max=float(table["volume_ratio"].max()),
-                shell_volume_m3=float(table["shell_volume"].sum()))
-
-
-def measure(mesh, uses, nodes, children):
-    """Keep two edge rings so every first-ring neighbour has its full volume stencil."""
-    def neighbours(ids):
-        return {j for i in ids for a, b in edges(mesh.elements[i]) for j in uses[key(a, b)]} - set(ids)
-
-    halo = neighbours(children)
-    stencil = sorted(set(children) | halo | neighbours(halo))
-    parents, cells = [], []
-    for i in stencil:
-        replacements = children.get(i, [mesh.elements[i]])
-        parents.extend([i] * len(replacements))
-        cells.extend(replacements)
-    trial = element_quality(nodes, cells, mesh.thickness[parents])
-    parents = np.asarray(parents)
-
-    def compare(ids):
-        idx = sorted(ids)
-        old = summary(mesh.element_quality[idx])
-        new = summary(trial[np.isin(parents, idx)])
-        return dict(before=old, after=new, shell_volume_change_pct=100 * (
-            new["shell_volume_m3"] / old["shell_volume_m3"] - 1))
-
-    return dict(cavity=compare(children), neighbours=compare(halo),
-                parents=[dict(element=i, host=mesh.partition[i], **compare([i])) for i in children],
-                adjacent_cells=[dict(element=i, host=mesh.partition[i], **compare([i])) for i in sorted(halo)])
 
 
 def investigate_pitch(geo, mesh, grid):

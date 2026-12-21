@@ -13,15 +13,8 @@ from scipy.sparse.linalg import spsolve
 
 from blade_concepts import KEYS, MESH_H
 from implicit_geometry_kernel.mesh import mesh_quality, shell_mesh
-from qualify_shell_patches import CLOSURE_NAME, SYSTEM_TYPE_KEYS, build_fixture, quality_stats, topology_grid
-
-
-def edges(cycle):
-    return zip(cycle, cycle[1:] + cycle[:1])
-
-
-def key(a, b):
-    return (min(a, b), max(a, b))
+from qualify_shell_patches import SYSTEM_TYPE_KEYS, build_fixture
+from _shared.shell_patch_audit import CLOSURE_NAME, edges, key, quality_stats, topology_grid
 
 
 def components(items, adjacent):
@@ -203,7 +196,6 @@ def modulus_interval(rows, refinement=4):
     return min(lo, hi), max(lo, hi)
 
 
-
 def logical_rows(mesh, face):
     """Two section sides in matching orientation. A one-node side marks a collapsed end."""
     cycle = face["cycle"]
@@ -327,7 +319,6 @@ def pair_rankings(mesh, faces, sides, refinement):
                           current=trials[baseline[0] - 1], preferred=best,
                           separated=all(best["K_upper"] < t["K_lower"] for t in trials if t is not best)))
     return pairs
-
 
 
 def bind_events(mesh, grid, faces, sides, marks, vertices, start, stop):

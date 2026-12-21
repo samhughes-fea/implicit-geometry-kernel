@@ -84,7 +84,7 @@ def test_pitch_grading_is_reversible_at_a_terminating_opening(audit):
 
 
 def test_closure_probes_include_both_bays_incident_to_an_event(audit):
-    import qualify_shell_patches as qualify
+    from _shared import shell_patch_audit as qualify
 
     mesh = SimpleNamespace(stations=(3., 4., 6., 7., 8.), bay=(0, 1, 2, 3),
                            partition=(qualify.CLOSURE_NAME, qualify.CLOSURE_NAME, "skin", qualify.CLOSURE_NAME))
@@ -94,7 +94,7 @@ def test_closure_probes_include_both_bays_incident_to_an_event(audit):
 
 
 def test_interior_closure_loss_and_recovery_have_separate_brackets(audit, monkeypatch):
-    import qualify_shell_patches as qualify
+    from _shared import shell_patch_audit as qualify
 
     closure = SimpleNamespace(kind="skin", name=qualify.CLOSURE_NAME, skin_side="")
     mesh = SimpleNamespace(stations=(0., 1.), bay=(0,), partition=(closure.name,))

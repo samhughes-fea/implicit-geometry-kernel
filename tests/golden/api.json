@@ -76,7 +76,7 @@
    "with_inputs": "(self, **changes: 'Any') -> \"'BladeGeometry'\"",
    "write_oml": "(self: 'LoftGeometry', path, n_span: 'int' = 41, n_chord: 'int' = 81) -> 'str'"
   },
-  "signature": "(stations: 'Sequence[Station]', layout: 'str | SystemLayoutSpec | SectionLayout', skin_thickness: 'Thickness', spar_cap_thickness: 'Thickness | Sequence[float]' = 0.0, shear_web_thickness: 'Thickness | Sequence[float]' = 0.0, web_positions: 'Optional[SpanTable]' = None, web_offsets: 'Optional[Sequence[float]]' = None, n_airfoil_points: 'int' = 161, chord: 'Optional[SpanTable]' = None, twist: 'Optional[SpanTable]' = None, pitch_axis: 'Optional[Union[float, SpanTable]]' = None, offset: 'Optional[SpanTable]' = None, cap_windows: 'Optional[SpanTable]' = None, transverse: 'Sequence[TransverseMember]' = (), stringers: 'Sequence[Stringer]' = (), ply_drops: 'Sequence[PlyDrop]' = (), merge_cap_and_skin: 'bool' = False, region_graph=None, tip_closure: 'Optional[TipClosure]' = None, airfoil_morph: 'str' = 'auto', web_x_from_pitch: 'Optional[SpanTable]' = None, cap_x_from_pitch: 'Optional[SpanTable]' = None, twist_sense: 'str' = 'nose_up', cap_edge_reference: 'str' = 'midplane', web_tilt_deg: 'Optional[SpanTable]' = None, web_tilt_anchor: 'str' = 'chord', wall_reference: 'str' = 'mid', span_interp: 'str' = 'auto', span_sampling: 'str' = 'raise', span_rtol: 'float' = 0.005, trailing_edge: 'str | None' = None, trailing_edge_depth: 'Any' = None, trailing_edge_ply_thickness: 'float' = 0.001)",
+  "signature": "(stations: 'Sequence[Station]', layout: 'str | SystemLayoutSpec | SectionLayout', skin_thickness: 'Thickness', spar_cap_thickness: 'Thickness | Sequence[float]' = 0.0, shear_web_thickness: 'Thickness | Sequence[float]' = 0.0, web_positions: 'Optional[SpanTable]' = None, web_offsets: 'Optional[Sequence[float]]' = None, n_airfoil_points: 'int' = 161, chord: 'Optional[SpanTable]' = None, twist: 'Optional[SpanTable]' = None, pitch_axis: 'Optional[Union[float, SpanTable]]' = None, offset: 'Optional[SpanTable]' = None, cap_windows: 'Optional[SpanTable]' = None, transverse: 'Sequence[TransverseMember]' = (), stringers: 'Sequence[Stringer]' = (), ply_drops: 'Sequence[PlyDrop]' = (), merge_cap_and_skin: 'bool' = False, region_graph=None, tip_closure: 'Optional[TipClosure]' = None, airfoil_morph: 'str' = 'auto', web_x_from_pitch: 'Optional[SpanTable]' = None, cap_x_from_pitch: 'Optional[SpanTable]' = None, twist_sense: 'str' = 'nose_up', cap_edge_reference: 'str' = 'midplane', web_tilt_deg: 'Optional[SpanTable]' = None, web_tilt_anchor: 'str' = 'chord', wall_reference: 'str' = 'mid', span_interp: 'str' = 'auto', span_sampling: 'str' = 'raise', span_rtol: 'float' = 0.005, trailing_edge: 'str | None' = None, trailing_edge_depth: 'Any' = None, trailing_edge_ply_thickness: 'float' = 0.001, span_law_kinds: 'Mapping[str, str] | None' = None)",
   "tier": "stable"
  },
  "implicit_geometry_kernel.FeatureTable": {
@@ -165,7 +165,7 @@
    "wall": "(self, label: 'str') -> 'SectionWall'",
    "walls_of": "(self, kind: 'str') -> 'Tuple[SectionWall, ...]'"
   },
-  "signature": "(z: 'float', chord: 'float', twist: 'float', pitch_axis: 'float', offset: 'Tuple[float, float]', layout: 'str', walls: 'Tuple[SectionWall, ...]', cells: 'Tuple[CellPolygon, ...]', dropped_webs: 'Tuple[str, ...]' = (), transverse: 'Tuple[TransverseMember, ...]' = (), stringers: 'Tuple[Stringer, ...]' = (), host: 'SectionMidlineHost | None' = None, scale: 'float' = 1.0, dropped_web_indices: 'Tuple[int, ...]' = (), station_webs: 'int' = 0, station_family: 'str' = '', tip_closure: 'Optional[TipClosure]' = None) -> None",
+  "signature": "(z: 'float', chord: 'float', twist: 'float', pitch_axis: 'float', offset: 'Tuple[float, float]', layout: 'str', walls: 'Tuple[SectionWall, ...]', cells: 'Tuple[CellPolygon, ...]', dropped_webs: 'Tuple[str, ...]' = (), transverse: 'Tuple[TransverseMember, ...]' = (), stringers: 'Tuple[Stringer, ...]' = (), host: 'SectionMidlineHost | None' = None, scale: 'float' = 1.0, dropped_web_indices: 'Tuple[int, ...]' = (), station_webs: 'int' = 0, station_family: 'str' = '', tip_closure: 'Optional[TipClosure]' = None, _wall_reference: 'str' = 'mid', _trailing_edge: 'str' = 'pinch', _te_measures: 'Optional[TrailingEdgeMeasures]' = None) -> None",
   "tier": "stable"
  },
  "implicit_geometry_kernel.SectionSample": {
@@ -249,6 +249,45 @@
   },
   "signature": "(index: 'int', frac: 'object', z0: 'float | None' = None, z1: 'float | None' = None, name: 'str' = '') -> None",
   "tier": "stable"
+ },
+ "implicit_geometry_kernel.archive.ARCHIVE_FORMAT": {
+  "kind": "str",
+  "signature": "",
+  "tier": "provisional"
+ },
+ "implicit_geometry_kernel.archive.ARCHIVE_SCHEMA": {
+  "kind": "int",
+  "signature": "",
+  "tier": "provisional"
+ },
+ "implicit_geometry_kernel.archive.Archive": {
+  "kind": "class",
+  "members": {
+   "reprobe": "(self, index: 'int') -> 'Any'"
+  },
+  "signature": "(blade: 'Any' = None, field: 'Any' = None, mesh: 'Any' = None, jets: 'tuple' = (), fields: 'dict[str, np.ndarray]' = <factory>, notes: 'str' = '', provenance: 'Provenance | None' = None, manifest: 'dict' = <factory>) -> None",
+  "tier": "provisional"
+ },
+ "implicit_geometry_kernel.archive.ArchiveError": {
+  "kind": "class",
+  "members": {},
+  "signature": "",
+  "tier": "provisional"
+ },
+ "implicit_geometry_kernel.archive.load": {
+  "kind": "function",
+  "signature": "(path: 'str | Path', *, verify: 'bool' = True) -> 'Archive'",
+  "tier": "provisional"
+ },
+ "implicit_geometry_kernel.archive.recipe_digest": {
+  "kind": "function",
+  "signature": "(blade: 'Any') -> 'str'",
+  "tier": "provisional"
+ },
+ "implicit_geometry_kernel.archive.save": {
+  "kind": "function",
+  "signature": "(path: 'str | Path', *, blade: 'Any' = None, field: 'Any' = None, mesh: 'Any' = None, jets: 'Sequence[Any]' = (), fields: 'Mapping[str, Any] | None' = None, notes: 'str' = '') -> 'Path'",
+  "tier": "provisional"
  },
  "implicit_geometry_kernel.blade.ARC_CONVENTIONS": {
   "kind": "tuple",
@@ -373,7 +412,7 @@
    "with_inputs": "(self, **changes: 'Any') -> \"'BladeGeometry'\"",
    "write_oml": "(self: 'LoftGeometry', path, n_span: 'int' = 41, n_chord: 'int' = 81) -> 'str'"
   },
-  "signature": "(stations: 'Sequence[Station]', layout: 'str | SystemLayoutSpec | SectionLayout', skin_thickness: 'Thickness', spar_cap_thickness: 'Thickness | Sequence[float]' = 0.0, shear_web_thickness: 'Thickness | Sequence[float]' = 0.0, web_positions: 'Optional[SpanTable]' = None, web_offsets: 'Optional[Sequence[float]]' = None, n_airfoil_points: 'int' = 161, chord: 'Optional[SpanTable]' = None, twist: 'Optional[SpanTable]' = None, pitch_axis: 'Optional[Union[float, SpanTable]]' = None, offset: 'Optional[SpanTable]' = None, cap_windows: 'Optional[SpanTable]' = None, transverse: 'Sequence[TransverseMember]' = (), stringers: 'Sequence[Stringer]' = (), ply_drops: 'Sequence[PlyDrop]' = (), merge_cap_and_skin: 'bool' = False, region_graph=None, tip_closure: 'Optional[TipClosure]' = None, airfoil_morph: 'str' = 'auto', web_x_from_pitch: 'Optional[SpanTable]' = None, cap_x_from_pitch: 'Optional[SpanTable]' = None, twist_sense: 'str' = 'nose_up', cap_edge_reference: 'str' = 'midplane', web_tilt_deg: 'Optional[SpanTable]' = None, web_tilt_anchor: 'str' = 'chord', wall_reference: 'str' = 'mid', span_interp: 'str' = 'auto', span_sampling: 'str' = 'raise', span_rtol: 'float' = 0.005, trailing_edge: 'str | None' = None, trailing_edge_depth: 'Any' = None, trailing_edge_ply_thickness: 'float' = 0.001)",
+  "signature": "(stations: 'Sequence[Station]', layout: 'str | SystemLayoutSpec | SectionLayout', skin_thickness: 'Thickness', spar_cap_thickness: 'Thickness | Sequence[float]' = 0.0, shear_web_thickness: 'Thickness | Sequence[float]' = 0.0, web_positions: 'Optional[SpanTable]' = None, web_offsets: 'Optional[Sequence[float]]' = None, n_airfoil_points: 'int' = 161, chord: 'Optional[SpanTable]' = None, twist: 'Optional[SpanTable]' = None, pitch_axis: 'Optional[Union[float, SpanTable]]' = None, offset: 'Optional[SpanTable]' = None, cap_windows: 'Optional[SpanTable]' = None, transverse: 'Sequence[TransverseMember]' = (), stringers: 'Sequence[Stringer]' = (), ply_drops: 'Sequence[PlyDrop]' = (), merge_cap_and_skin: 'bool' = False, region_graph=None, tip_closure: 'Optional[TipClosure]' = None, airfoil_morph: 'str' = 'auto', web_x_from_pitch: 'Optional[SpanTable]' = None, cap_x_from_pitch: 'Optional[SpanTable]' = None, twist_sense: 'str' = 'nose_up', cap_edge_reference: 'str' = 'midplane', web_tilt_deg: 'Optional[SpanTable]' = None, web_tilt_anchor: 'str' = 'chord', wall_reference: 'str' = 'mid', span_interp: 'str' = 'auto', span_sampling: 'str' = 'raise', span_rtol: 'float' = 0.005, trailing_edge: 'str | None' = None, trailing_edge_depth: 'Any' = None, trailing_edge_ply_thickness: 'float' = 0.001, span_law_kinds: 'Mapping[str, str] | None' = None)",
   "tier": "stable"
  },
  "implicit_geometry_kernel.blade.CURVATURE_KINDS": {
@@ -687,13 +726,13 @@
    "wall": "(self, label: 'str') -> 'SectionWall'",
    "walls_of": "(self, kind: 'str') -> 'Tuple[SectionWall, ...]'"
   },
-  "signature": "(z: 'float', chord: 'float', twist: 'float', pitch_axis: 'float', offset: 'Tuple[float, float]', layout: 'str', walls: 'Tuple[SectionWall, ...]', cells: 'Tuple[CellPolygon, ...]', dropped_webs: 'Tuple[str, ...]' = (), transverse: 'Tuple[TransverseMember, ...]' = (), stringers: 'Tuple[Stringer, ...]' = (), host: 'SectionMidlineHost | None' = None, scale: 'float' = 1.0, dropped_web_indices: 'Tuple[int, ...]' = (), station_webs: 'int' = 0, station_family: 'str' = '', tip_closure: 'Optional[TipClosure]' = None) -> None",
+  "signature": "(z: 'float', chord: 'float', twist: 'float', pitch_axis: 'float', offset: 'Tuple[float, float]', layout: 'str', walls: 'Tuple[SectionWall, ...]', cells: 'Tuple[CellPolygon, ...]', dropped_webs: 'Tuple[str, ...]' = (), transverse: 'Tuple[TransverseMember, ...]' = (), stringers: 'Tuple[Stringer, ...]' = (), host: 'SectionMidlineHost | None' = None, scale: 'float' = 1.0, dropped_web_indices: 'Tuple[int, ...]' = (), station_webs: 'int' = 0, station_family: 'str' = '', tip_closure: 'Optional[TipClosure]' = None, _wall_reference: 'str' = 'mid', _trailing_edge: 'str' = 'pinch', _te_measures: 'Optional[TrailingEdgeMeasures]' = None) -> None",
   "tier": "stable"
  },
  "implicit_geometry_kernel.blade.SectionJet": {
   "kind": "class",
   "members": {
-   "integrals": "(self) -> 'JetIntegrals'",
+   "integrals": "(self, *, eccentric: 'bool' = True) -> 'JetIntegrals'",
    "layer_assignment": "(self, extents: 'Sequence[Any]') -> 'Any'",
    "mid_surface": "(self) -> 'Any'",
    "point_layers": "(self, extents: 'Sequence[Any]', host: 'str', t: 'Any') -> 'Any'",
@@ -704,7 +743,7 @@
    "wall": "(self, label: 'str') -> 'Any'",
    "walls": ""
   },
-  "signature": "(s: 'float', z: 'float', plane: 'str', placement: 'JetPlacement', provenance: 'JetProvenance', cut: 'Any', _mid: 'Any', _field: 'Any' = None, runs: 'dict[str, JetRun]' = <factory>, cells: 'Tuple[JetCell, ...]' = (), topology: 'JetTopology | None' = None, geo: 'Any' = None, version: 'Tuple[int, int]' = (0, 8)) -> None",
+  "signature": "(s: 'float', z: 'float', plane: 'str', placement: 'JetPlacement', provenance: 'JetProvenance', cut: 'Any', _mid: 'Any', _field: 'Any' = None, runs: 'dict[str, JetRun]' = <factory>, cells: 'Tuple[JetCell, ...]' = (), topology: 'JetTopology | None' = None, geo: 'Any' = None, version: 'Tuple[int, int]' = (0, 9), _gauges: 'dict[str, float]' = <factory>) -> None",
   "tier": "provisional"
  },
  "implicit_geometry_kernel.blade.SectionSample": {
@@ -2016,7 +2055,7 @@
    "span_rates": "(self, blade_field: 'Any', step: 'float | None' = None) -> 'tuple[np.ndarray, np.ndarray]'",
    "volumes": "(self) -> 'np.ndarray'"
   },
-  "signature": "(z: 'np.ndarray', nodes: 'np.ndarray', elements: 'tuple[np.ndarray, ...]', kinds: 'tuple[str, ...]', bay: 'np.ndarray', section_element: 'np.ndarray', section: 'SectionSolidMesh', node_station: 'np.ndarray', node_section: 'np.ndarray', node_shell: 'np.ndarray', region: 'tuple[str, ...]' = (), region_kind: 'tuple[str, ...]' = (), layer: 'tuple[str, ...]' = (), e1: 'np.ndarray' = <factory>, e3: 'np.ndarray' = <factory>, stations: 'tuple[SectionSolidMesh, ...]' = (), station_node: 'np.ndarray' = <factory>, build: 'Any' = None) -> None",
+  "signature": "(z: 'np.ndarray', nodes: 'np.ndarray', elements: 'tuple[np.ndarray, ...]', kinds: 'tuple[str, ...]', bay: 'np.ndarray', section_element: 'np.ndarray', section: 'SectionSolidMesh', node_station: 'np.ndarray', node_section: 'np.ndarray', node_shell: 'np.ndarray', region: 'tuple[str, ...]' = (), region_kind: 'tuple[str, ...]' = (), layer: 'tuple[str, ...]' = (), e1: 'np.ndarray' = <factory>, e3: 'np.ndarray' = <factory>, stations: 'tuple[SectionSolidMesh, ...]' = (), station_node: 'np.ndarray' = <factory>, collapsed: 'np.ndarray' = <factory>, build: 'Any' = None) -> None",
   "tier": "provisional"
  },
  "implicit_geometry_kernel.mesh.MeshCheck": {
@@ -2141,7 +2180,7 @@
    "provenance_record": "(self) -> 'Any'",
    "region_areas": "(self) -> 'dict[str, float]'",
    "span_rates": "(self, blade_field: 'Any', step: 'float | None' = None) -> 'tuple[np.ndarray, np.ndarray]'",
-   "thickness_velocities": "(self, key: 'str') -> 'np.ndarray'"
+   "thickness_velocities": "(self, key: 'str', sublayer: 'int | None' = None) -> 'np.ndarray'"
   },
   "signature": "(z: 'float', plane: 'str', order: 'int', nodes: 'np.ndarray', elements: 'tuple[np.ndarray, ...]', kinds: 'tuple[str, ...]', region: 'tuple[str, ...]', region_kind: 'tuple[str, ...]', layer: 'tuple[str, ...]', stack_position: 'np.ndarray', sublayer: 'np.ndarray', tangent: 'np.ndarray', normal: 'np.ndarray', node_host: 'tuple[str, ...]', node_a: 'np.ndarray', node_n: 'np.ndarray', row: 'np.ndarray' = <factory>, build: 'Any' = None, element_run: 'tuple[str, ...]' = (), element_t: 'np.ndarray' = <factory>, e1: 'np.ndarray' = <factory>, e3: 'np.ndarray' = <factory>, node_run: 'tuple[str, ...]' = (), node_t: 'np.ndarray' = <factory>, node_stack: 'np.ndarray' = <factory>, node_entry: 'np.ndarray' = <factory>, node_fraction: 'np.ndarray' = <factory>, node_scale: 'np.ndarray' = <factory>, stacks: 'tuple[tuple[tuple[str, float], ...], ...]' = (), outward: 'float' = 1.0, feet: 'tuple[tuple[int, str, float, int, int, float], ...]' = (), node_ident: 'tuple[Any, ...]' = ()) -> None",
   "tier": "provisional"
@@ -2161,6 +2200,14 @@
   },
   "signature": "(nodes: 'np.ndarray', elements: 'tuple[tuple[int, ...], ...]', name: 'tuple[str, ...]', surface: 'tuple[str, ...]', partition: 'tuple[str, ...]', thickness: 'np.ndarray', eccentricity: 'np.ndarray', layers: 'tuple[tuple[str, ...], ...]', layer_thicknesses: 'tuple[tuple[float, ...], ...]', stations: 'tuple[float, ...]' = (), quality: 'tuple[MeshRunQuality, ...]' = (), recipe: 'MeshRecipe | None' = None, element_quality: 'np.ndarray' = <factory>, n_source: 'int' = 0, bay: 'tuple[int, ...]' = (), z0: 'tuple[float, ...]' = (), z1: 'tuple[float, ...]' = (), owner_z: 'tuple[float, ...]' = (), constructor: 'tuple[str, ...]' = (), n0: 'tuple[int, ...]' = (), n1: 'tuple[int, ...]' = (), flipped: 'tuple[int, ...]' = (), node_origin: 'tuple[str, ...]' = (), section_distance: 'np.ndarray' = <factory>, valence: 'tuple[int, ...]' = (), edges: 'np.ndarray' = <factory>, loops: 'tuple' = (), counts: 'tuple' = (), station_log: 'tuple' = (), strips: 'tuple' = (), near_miss: 'tuple' = (), junctions: 'tuple' = (), valence_defects: 'tuple[int, ...]' = (), edge_sagitta: 'dict' = <factory>, corners: 'np.ndarray' = <factory>, diagonal_min: 'tuple[float, ...]' = (), skeleton: 'tuple[SkeletonLine, ...]' = (), geometry_digest: 'str' = '', side: 'tuple[str, ...]' = (), node_host: 'tuple[str, ...]' = (), node_arc: 'np.ndarray' = <factory>, layer_angles: 'tuple[tuple[float, ...], ...]' = (), build: 'Any' = None) -> None",
   "tier": "stable"
+ },
+ "implicit_geometry_kernel.mesh.SpanLayer": {
+  "kind": "class",
+  "members": {
+   "at": "(self, z: 'float', tol: 'float') -> 'bool'"
+  },
+  "signature": "(thickness: 'float', z_range: 'tuple[float, float] | None' = None) -> None",
+  "tier": "provisional"
  },
  "implicit_geometry_kernel.mesh.SubPartitionAssignment": {
   "kind": "class",
@@ -2221,7 +2268,7 @@
  },
  "implicit_geometry_kernel.mesh.layered_solid_mesh": {
   "kind": "function",
-  "signature": "(geo: 'Any', shell: 'Any' = None, *, h: 'float | None' = None, order: 'int' = 2, rows_per_layer: 'int' = 1, field: 'Any' = None, zs: 'Sequence[float] | None' = None) -> 'LayeredSolidMesh'",
+  "signature": "(geo: 'Any', shell: 'Any' = None, *, h: 'float | None' = None, order: 'int' = 2, rows_per_layer: 'int' = 1, field: 'Any' = None, zs: 'Sequence[float] | None' = None, layers: 'Mapping[str, Sequence[SpanLayer]] | None' = None) -> 'LayeredSolidMesh'",
   "tier": "provisional"
  },
  "implicit_geometry_kernel.mesh.mesh_check": {
@@ -2457,6 +2504,91 @@
  "implicit_geometry_kernel.plotting.taxonomy_plot_caption": {
   "kind": "function",
   "signature": "(layout_key: 'str', layout: 'Any') -> 'str'",
+  "tier": "provisional"
+ },
+ "implicit_geometry_kernel.provenance.ENVIRONMENT_PREFIXES": {
+  "kind": "tuple",
+  "signature": "",
+  "tier": "provisional"
+ },
+ "implicit_geometry_kernel.provenance.EVENTS_PER_RULE": {
+  "kind": "int",
+  "signature": "",
+  "tier": "provisional"
+ },
+ "implicit_geometry_kernel.provenance.PROVENANCE_SCHEMA": {
+  "kind": "str",
+  "signature": "",
+  "tier": "provisional"
+ },
+ "implicit_geometry_kernel.provenance.Provenance": {
+  "kind": "class",
+  "members": {
+   "from_dict": "",
+   "to_dict": "(self) -> 'dict[str, Any]'",
+   "to_json": "(self, **kwargs: 'Any') -> 'str'",
+   "with_details": "(self, **details: 'Any') -> \"'Provenance'\""
+  },
+  "signature": "(product: 'str', kernel_version: 'str', git_sha: 'str | None', git_dirty: 'bool | None', dependencies: 'Mapping[str, str | None]', platform: 'Mapping[str, str]', tolerances: 'Mapping[str, float]', environment: 'Mapping[str, str]', created: 'str', inputs_digest: 'str | None' = None, details: 'Mapping[str, Any]' = <factory>, events: 'tuple[ProvenanceEvent, ...]' = (), schema: 'str' = 'igk.provenance/1') -> None",
+  "tier": "provisional"
+ },
+ "implicit_geometry_kernel.provenance.ProvenanceEvent": {
+  "kind": "class",
+  "members": {
+   "from_dict": "",
+   "to_dict": "(self) -> 'dict[str, Any]'"
+  },
+  "signature": "(kind: 'str', where: 'str', message: 'str', data: 'Mapping[str, Any]' = <factory>) -> None",
+  "tier": "provisional"
+ },
+ "implicit_geometry_kernel.provenance.blade_events": {
+  "kind": "function",
+  "signature": "(blade: 'Any') -> 'tuple[ProvenanceEvent, ...]'",
+  "tier": "provisional"
+ },
+ "implicit_geometry_kernel.provenance.capture_events": {
+  "kind": "function",
+  "signature": "() -> 'Iterator[list[ProvenanceEvent]]'",
+  "tier": "provisional"
+ },
+ "implicit_geometry_kernel.provenance.collect_provenance": {
+  "kind": "function",
+  "signature": "(product: 'str', *, inputs_digest: 'str | None' = None, details: 'Mapping[str, Any] | None' = None, events: 'tuple[ProvenanceEvent, ...] | list[ProvenanceEvent]' = (), tolerances: 'Tolerances' = Tolerances(coincident=1e-09, collinear=1e-10, parameter=1e-09, solve=1e-06, gap=0.0001, fidelity=0.001, geos_grid=0.0)) -> 'Provenance'",
+  "tier": "provisional"
+ },
+ "implicit_geometry_kernel.provenance.dependency_versions": {
+  "kind": "_lru_cache_wrapper",
+  "signature": "() -> 'dict[str, str | None]'",
+  "tier": "provisional"
+ },
+ "implicit_geometry_kernel.provenance.emit_event": {
+  "kind": "function",
+  "signature": "(kind: 'str', where: 'str', message: 'str', **data: 'Any') -> 'None'",
+  "tier": "provisional"
+ },
+ "implicit_geometry_kernel.provenance.environment_settings": {
+  "kind": "function",
+  "signature": "() -> 'dict[str, str]'",
+  "tier": "provisional"
+ },
+ "implicit_geometry_kernel.provenance.kernel_source": {
+  "kind": "_lru_cache_wrapper",
+  "signature": "() -> 'tuple[str | None, bool | None]'",
+  "tier": "provisional"
+ },
+ "implicit_geometry_kernel.provenance.read_provenance": {
+  "kind": "function",
+  "signature": "(source: 'Any') -> 'Provenance | None'",
+  "tier": "provisional"
+ },
+ "implicit_geometry_kernel.provenance.windio_comment": {
+  "kind": "function",
+  "signature": "(record: 'Provenance') -> 'str'",
+  "tier": "provisional"
+ },
+ "implicit_geometry_kernel.provenance.write_sidecar": {
+  "kind": "function",
+  "signature": "(path: 'str | Path', record: 'Provenance | Mapping[str, Any]') -> 'Path'",
   "tier": "provisional"
  },
  "implicit_geometry_kernel.read_planform_csv": {

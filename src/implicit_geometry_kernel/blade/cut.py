@@ -31,6 +31,7 @@ from implicit_geometry_kernel.blade.stations import Stringer, TipClosure, Transv
 if TYPE_CHECKING:
     from implicit_geometry_kernel.blade.shell_graph import MidSurface, ShellGraph
     from implicit_geometry_kernel.blade.solid_regions import SolidRegion
+    from implicit_geometry_kernel.blade.trailing_edge import TrailingEdgeMeasures
     from implicit_geometry_kernel.section.midlines.host import SectionMidlineHost
 
 
@@ -119,6 +120,11 @@ class SectionCut:
     station_webs: int = 0
     station_family: str = ""
     tip_closure: Optional[TipClosure] = None
+    # How the loft that made the cut builds its shell graph. These are fields so
+    # that ``dataclasses.replace`` carries them to the copy (BG-125).
+    _wall_reference: str = field(default="mid", repr=False, compare=False)
+    _trailing_edge: str = field(default="pinch", repr=False, compare=False)
+    _te_measures: Optional[TrailingEdgeMeasures] = field(default=None, repr=False, compare=False)
 
     def wall(self, label: str) -> SectionWall:
         """The wall with a given label.

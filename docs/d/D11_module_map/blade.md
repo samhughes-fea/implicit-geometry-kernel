@@ -5,7 +5,7 @@
 
 Blades and wings: airfoils, spanwise stations, lofting and cut sections.
 
-60 modules, 18,509 lines, 418 public names. ↑ [Module map](../D11_module_map.md)
+60 modules, 18,781 lines, 419 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.blade`
 
@@ -91,7 +91,7 @@ Hard-coded web positions for catalogue LC / LE / PA anchoring. Module, 141 lines
 
 ## `implicit_geometry_kernel.blade.cut`
 
-A cut section in the blade frame: wall midlines, cells and the merged mid-surface. Module, 292 lines, [source](../../../src/implicit_geometry_kernel/blade/cut.py).
+A cut section in the blade frame: wall midlines, cells and the merged mid-surface. Module, 298 lines, [source](../../../src/implicit_geometry_kernel/blade/cut.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -248,7 +248,7 @@ Zone-locked loft of `ShellGraph` runs: held counts and shared partition vertices
 
 ## `implicit_geometry_kernel.blade.loft.loft`
 
-Spanwise blade geometry: the implicit section geometry lofted between stations. Module, 772 lines, [source](../../../src/implicit_geometry_kernel/blade/loft/loft.py).
+Spanwise blade geometry: the implicit section geometry lofted between stations. Module, 797 lines, [source](../../../src/implicit_geometry_kernel/blade/loft/loft.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -405,7 +405,7 @@ Points on the chord and the area inside the outer mould line, in the blade frame
 
 ## `implicit_geometry_kernel.blade.parameters`
 
-Named scalar design parameters of a blade, for shape sensitivities. Module, 128 lines, [source](../../../src/implicit_geometry_kernel/blade/parameters.py).
+Named scalar design parameters of a blade, for shape sensitivities. Module, 139 lines, [source](../../../src/implicit_geometry_kernel/blade/parameters.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -442,7 +442,7 @@ Smooth partition patches x(t, z) with analytic derivatives and curvature (decisi
 
 ## `implicit_geometry_kernel.blade.probe`
 
-A section is a probe of the blade field; it returns a section jet (decision 0041). Module, 879 lines, [source](../../../src/implicit_geometry_kernel/blade/probe.py).
+A section is a probe of the blade field; it returns a section jet (decision 0041). Module, 1,023 lines, [source](../../../src/implicit_geometry_kernel/blade/probe.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -451,7 +451,7 @@ A section is a probe of the blade field; it returns a section jet (decision 0041
 | `JetRun` | class | One run of the shell graph in the jet's plane (decision 0037 for `a`). |
 | `JetRun.length` | property |  |
 | `JetCell` | class | A closed cell of the section: its wall-loop polygon on the field and its walls. |
-| `JetIntegrals` | class | Thin-wall integrals of the jet's mid-surface segments, in plane coordinates. |
+| `JetIntegrals` | class | Thin-wall integrals of the jet's walls, in plane coordinates (`SectionJet.integrals`). |
 | `JetRegion` | class | One solid region of the jet's section, with its own section properties (decisions 0040, 0042). |
 | `RunRates` | class | Span rates of one run at its points, per metre of axis arc (decision 0041, plan CR10). |
 | `JetRates` | class | Span rates of a section jet, per metre of axis arc (decisions 0035, 0041). |
@@ -470,7 +470,7 @@ A section is a probe of the blade field; it returns a section jet (decision 0041
 | `SectionJet.point_layers` | method | The layers at points `t` along run `host` (`blade.point_layers`). |
 | `SectionJet.point_record` | method | Points `t` of run `host` with arc length, frame, curvature and layers (plan CR8). |
 | `SectionJet.regions` | method | The section's solid regions by partition, with their properties (plan CR9, decision 0042). |
-| `SectionJet.integrals` | method | Thin-wall area, centroid and second moments of the jet's mid-surface segments. |
+| `SectionJet.integrals` | method | Thin-wall area, centroid and second moments of the jet's walls (R11.12). |
 | `probe` | function | The section of the blade field at arc length `s` from the root (decision 0041). |
 
 ## `implicit_geometry_kernel.blade.reach`
@@ -556,7 +556,7 @@ Loftable shell graph, mid-surface partitions and topology events. Module, 666 li
 
 ## `implicit_geometry_kernel.blade.shell_graph_build`
 
-Build mid-surface runs, rib faces and solid runs for ShellGraph. Module, 523 lines, [source](../../../src/implicit_geometry_kernel/blade/shell_graph_build.py).
+Build mid-surface runs, rib faces and solid runs for ShellGraph. Module, 532 lines, [source](../../../src/implicit_geometry_kernel/blade/shell_graph_build.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -564,10 +564,11 @@ Build mid-surface runs, rib faces and solid runs for ShellGraph. Module, 523 lin
 
 ## `implicit_geometry_kernel.blade.skeleton`
 
-The shell skeleton: tagged curves where partitions and members meet (decision 0015). Module, 321 lines, [source](../../../src/implicit_geometry_kernel/blade/skeleton.py).
+The shell skeleton: tagged curves where partitions and members meet (decision 0015). Module, 332 lines, [source](../../../src/implicit_geometry_kernel/blade/skeleton.py).
 
 | Name | Kind | Summary |
 |---|---|---|
+| `field_runs` | function | The runs of a shell graph the blade field carries: the loop, the webs and the stringers. |
 | `run_t` | function | Normalised arc length in [0, 1] at each point of a run (0 at the first point). |
 | `run_point_at` | function | Point at normalised arc length `t` along a run (linear between its points). |
 | `SkeletonNode` | class | One point of the skeleton at one station. |
@@ -748,7 +749,7 @@ Station shell-topology templates and compatible span zones. Module, 216 lines, [
 
 ## `implicit_geometry_kernel.blade.trailing_edge`
 
-Trailing-edge measures of a section (decision 0030, plan TE1, R6 Section 3.9). Module, 708 lines, [source](../../../src/implicit_geometry_kernel/blade/trailing_edge.py).
+Trailing-edge measures of a section (decision 0030, plan TE1, R6 Section 3.9). Module, 774 lines, [source](../../../src/implicit_geometry_kernel/blade/trailing_edge.py).
 
 | Name | Kind | Summary |
 |---|---|---|

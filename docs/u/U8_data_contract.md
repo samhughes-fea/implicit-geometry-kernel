@@ -76,7 +76,7 @@ basis from the axis point (R11.8). `to_blade(xy)` places either in `xyz`.
 | `version` | `(int, int)` | Protocol version |
 | `mid_surface()` | `MidSurface` | The walls as a graph: `points` $(n, 2)$ m in plane coordinates; `segments`, each `start`, `end` (point indices), `name`, `kind` (`"skin"`, `"web"`), `layers` (wall labels, inside first) |
 | `wall(label)`, `walls` | `SectionWall` | Kind, thickness (m) and side of a wall, as the builder gives them at $z$ |
-| `integrals()` | `JetIntegrals` | Thin-wall area and second moments (R11.12) |
+| `integrals(eccentric=True)` | `JetIntegrals` | Thin-wall area and second moments, each layer at its own depth (R11.12); `eccentric=False` sums every layer on the mid-surface |
 | `regions()` | `tuple[JetRegion, ...]` | Exact solid regions with their properties (R11.13) |
 | `rates()` | `JetRates` | Span rates (R11.16, R12.8, R12.9) |
 | `point_record(host, t, extents=None)` | `PointRecord` | Points of one run with frame, curvature and layers (R11.14) |
@@ -172,6 +172,8 @@ solves in the moving basis (R12.9). At a station they are one-sided towards the 
 | 0.5 | `rates()` on `"normal"`, in the moving basis |
 | 0.6 | `RunRates.thickness` |
 | 0.7 | `regions()` and `JetRegion` |
+| 0.8 | `RunRates.second`, `shape_second` and `thickness_second` |
+| 0.9 | `integrals()` integrates each layer at its own depth, `integrals(eccentric=False)` for the sums on the mid-surface; a jet keeps its wall gauges |
 
 ---
 
@@ -309,7 +311,7 @@ mismatch unless `verify=False`; it refuses a `schema` newer than it knows.
 | `blade` | `{"class": "module:Name", "inputs": ...}`: the constructor inputs, or for a windIO blade `{"__door__": {"method": "from_windio", "source": <document>, "kwargs": ...}}` | the blade, built again from that recipe |
 | `field` | `stations`, `tolerances`, `samples`, `report` | `BladeField(blade, zs=stations, refine=False)`: the same stations |
 | `mesh` | the `ShellMesh` (or `QuadraticShellMesh`) state, every field, its build record | the same mesh, never re-meshed |
-| `jets` | each `SectionJet` without its builder cut, field and blade: placement, runs, cells, topology, mid-surface, provenance | jets that answer from their arrays; `Archive.reprobe(i)` probes the loaded field at the saved `s` and `plane` |
+| `jets` | each `SectionJet` without its builder cut, field and blade: placement, runs, cells, topology, mid-surface, wall gauges, provenance | jets that answer from their arrays (`runs`, `cells`, `mid_surface()`, `integrals()`); `rates()` and `regions()` read the field and raise `ValueError` naming `Archive.reprobe(i)`, which probes the loaded field at the saved `s` and `plane` |
 | `fields` | named arrays | `dict` of arrays |
 | `notes` | text | text |
 

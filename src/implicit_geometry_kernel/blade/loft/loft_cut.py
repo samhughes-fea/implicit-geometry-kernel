@@ -587,8 +587,8 @@ class LoftCutMixin:
             station_webs=n_live,
             station_family=fam,
             tip_closure=self._tip_closure_at(z),
+            _wall_reference=getattr(self, "wall_reference", "mid"),
         )
-        object.__setattr__(cut, "_wall_reference", getattr(self, "wall_reference", "mid"))
         if getattr(self, "trailing_edge", "pinch") == "medial":
             from implicit_geometry_kernel.blade.trailing_edge import measures_for_cut
 

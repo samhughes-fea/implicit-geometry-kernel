@@ -33,9 +33,8 @@ PKG = "implicit_geometry_kernel"
 TOOLKITS = ("plotting", "profiling")
 MARK = re.compile(r"#\s*internal:\s*\S")
 
-# Names imported under an ``# internal:`` mark, all scripts together. Only falls; the two
-# above 86 are the archive and provenance modules of decision 0047, not yet in tiers.toml.
-INTERNAL_CEILING = 88
+# Names imported under an ``# internal:`` mark, all scripts together. Only falls.
+INTERNAL_CEILING = 86
 
 
 def _scripts() -> list[Path]:

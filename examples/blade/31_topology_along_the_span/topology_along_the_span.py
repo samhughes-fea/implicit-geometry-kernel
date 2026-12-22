@@ -8,11 +8,11 @@ carries a stringer from z = 2.5 to 6 m. Checks:
    event sits at the change (decision 0039);
 2. the stringer's ends are the blade's `forced_stations` (R8.8);
 3. the field brackets the web's end within its gap tolerance and a probe reports the
-   nearest event (R11.6); the stringer is not a run of the field (R8 Definition 6),
-   so the field and its jets do not see it (BG-118, reported, not asserted);
+   next event (R11.6); the field carries the stringer too: its ends are field events
+   and a jet inside its extent has its run (BG-118);
 4. `blade_skeleton` follows every junction and free edge through the stations: the
    stringer's two curves start and end at its terminations;
-   The shell graph's core runs are not in the section's frame (BG-119, reported);
+   the shell graph's core runs lie inside the skin, on their solid regions (BG-119);
 5. `joint_angles` gives the dihedral of every web foot, inside 30-150 degrees, so
    `joint_issues` is empty.
 
@@ -91,11 +91,20 @@ def check_field(geo, events):
     print(f"   field event ({fe.z0:.5f}, {fe.z1:.5f}) m around topology_events' {web.z:.5f} m; "
           f"bracket {1e3 * (fe.z1 - fe.z0):.3f} mm against {1e3 * gap:.1f} mm")
     assert fe.z0 - TOL <= web.z <= fe.z1 + TOL and fe.z1 - fe.z0 <= gap
-    jet = probe(field, 5.0)
+    jet = probe(field, 7.0)
     assert jet.topology.after is fe
-    print(f"   probe at s = 5 m: next event loses {jet.topology.after.lost}")
-    seen = STRINGER.name in jet.topology.runs or STRINGER.name in [r.name for r in jet.regions()]
-    print(f"   stringer in the jet at s = 5 m, inside its extent: {seen} (BG-118)")
+    print(f"   probe at s = 7 m: next event loses {jet.topology.after.lost}")
+    # the stringer is a run of the field inside its extent, and its two ends are events (BG-118)
+    ends = [e for e in field.events() if STRINGER.name in (*e.gained, *e.lost)]
+    assert len(ends) == 2 and all(e.z1 - e.z0 <= gap for e in ends)
+    assert ends[0].z0 - TOL <= STRINGER.extent[0] <= ends[0].z1 + TOL
+    assert ends[1].z0 - TOL <= STRINGER.extent[1] <= ends[1].z1 + TOL
+    inside, outside = probe(field, 5.0), probe(field, 2.0)
+    assert STRINGER.name in inside.runs and STRINGER.name not in outside.runs
+    assert inside.topology.after is ends[1]
+    run = inside.runs[STRINGER.name]
+    print(f"   stringer events at z = {ends[0].z1:.4f} and {ends[1].z0:.4f} m; the jet at s = 5 m has its run, "
+          f"{1e3 * run.length:.1f} mm deep; the jet at s = 2 m does not (BG-118)")
     return field
 
 
@@ -115,10 +124,11 @@ def check_skeleton(geo):
             P = np.asarray(run.points)[:, :2]
             region = next(r for r in cut.solid_regions() if r.name == run.name)
             Q = np.asarray(region.polygon.exterior.coords)
-            inside = (P[:, 0].min() >= skin[:, 0].min() - 1e-9) and (P[:, 1].max() <= skin[:, 1].max() + 1e-9)
+            inside = bool(np.all(P.min(0) >= skin.min(0) - 1e-9) and np.all(P.max(0) <= skin.max(0) + 1e-9))
             print(f"   core run {run.name}: x [{P[:, 0].min():.3f}, {P[:, 0].max():.3f}], "
                   f"y [{P[:, 1].min():.3f}, {P[:, 1].max():.3f}]; its region x [{Q[:, 0].min():.3f}, "
                   f"{Q[:, 0].max():.3f}]; inside the skin's box: {inside} (BG-119)")
+            assert inside
     print("5. web-foot dihedrals (joint_angles, joint_issues)")
     angles = [a for a in joint_angles(geo, ZS) if a.member.startswith("shear_web")]
     for a in angles:
@@ -168,7 +178,7 @@ def figure(geo, events, sigs, curves, angles) -> None:
 
     graph = geo.section_at(4.0).shell_graph()
     for run in graph.runs():
-        if run.kind == "core":  # core loops are drawn from the solid regions (BG-119)
+        if run.kind == "core":  # the cores are filled from the solid regions below
             continue
         P = np.asarray(run.points)
         ax3.plot(P[:, 0], P[:, 1], color=REFERENCE, lw=0.8)

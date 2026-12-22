@@ -26,6 +26,6 @@ The files are written to a temporary folder and removed.
 | 2 | A VTU and a windIO 2.0 document carry the record | `read_provenance` | same digest |
 | 3 | A windIO pitch axis on the leading edge is clamped, and the event reaches the jet's and mesh's records | `emit_event` | 4 clamp events on each |
 | 4 | The tolerance set decides the field and is recorded | `Tolerances.fidelity` | 1 mm: 5 stations, gap 0.99 mm; 0.25 mm: 9 stations, gap 0.25 mm |
-| 5 | Blade, field, mesh, jets and arrays round-trip; a changed geometry digest is refused | `archive` | all equal; `ArchiveError`; a saved jet's `integrals()` needs `Archive.reprobe` (BG-120, reported) |
+| 5 | Blade, field, mesh, jets and arrays round-trip; a changed geometry digest is refused | `archive` | all equal, a saved jet's `integrals()` too; `ArchiveError`; its `rates()` names `Archive.reprobe` (BG-120 fixed) |
 
 ↑ [blade examples](../README.md)

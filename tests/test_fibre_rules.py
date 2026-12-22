@@ -131,13 +131,67 @@ def test_an_element_outside_the_tows_band_raises(cylinder):
         assign_layer_extents(mesh, geo, wide)
 
 
+def _centroid_z(mesh):
+    nodes = np.asarray(mesh.nodes, float)
+    return np.array([nodes[list(e), 2].mean() for e in mesh.elements])
+
+
 def test_the_angle_frame_is_element_axes_on_covered_elements(cylinder):
-    """``mesh.shell.fibre`` projects +z itself (it may not import ``frames``); it must stay E's e1."""
-    from implicit_geometry_kernel.mesh.shell.fibre import _Axes
+    """``mesh.shell.fibre`` projects the axis tangent itself (it may not import ``frames``); it must stay E's e1."""
+    from implicit_geometry_kernel.mesh.shell.fibre import _Axes, _tangents
     from implicit_geometry_kernel.mesh.shell.fields import element_normals
 
     geo, _, ruled = cylinder
     idx = [i for i, keys in enumerate(ruled.layers) if "tow" in keys]
-    ours, theirs = _Axes(element_normals(ruled)), element_axes(ruled, geo)
+    ours, theirs = _Axes(element_normals(ruled), _tangents(geo, _centroid_z(ruled))), element_axes(ruled, geo)
     assert ours.e1[idx] == pytest.approx(theirs.e1[idx], abs=1e-12)
     assert ours.e3[idx] == pytest.approx(theirs.e3[idx], abs=1e-12)
+
+
+@pytest.fixture(scope="module")
+def bent():
+    """The circle-foil tube on a flapwise-bent axis (offset y = 0.03 z^2): the axis tangent leans up to 13 degrees."""
+    foil = Airfoil.ellipse(1.0)
+    stations = [Station(float(z), 1.0, foil, pitch_axis=0.5, offset=(0.0, 0.03 * float(z) ** 2))
+                for z in np.linspace(0.0, 4.0, 9)]
+    geo = BladeGeometry(stations, "2D-F-LC-0R", 0.004, spar_cap_thickness=0.008, shear_web_thickness=0.004,
+                        pitch_axis=0.5, span_interp="pchip", trailing_edge="pinch")
+    ex = [
+        LayerExtent("tow", LE, WINDOW, 0.001, (0.2, 0.6), fibre=GeodesicFrom(ALPHA, z0=Z0, n_tows=9)),
+        LayerExtent("along", LE, WINDOW, 0.001, (0.2, 3.6), position=1, fibre=AlongDirection((0.0, 0.0, 1.0))),
+    ]
+    mesh = shell_mesh(geo, h=0.12, method="partition", sub_partitions=ex)
+    return geo, apply_layer_extents(mesh, geo, ex)
+
+
+def test_on_a_bent_axis_angles_are_from_the_projected_axis_tangent(bent):
+    """Decision 0044: E's e1 follows the axis, so a fibre along global +z is off e1 where the axis leans."""
+    from implicit_geometry_kernel.blade import reference_axis
+    from implicit_geometry_kernel.mesh.shell.fibre import _Axes, _tangents
+    from implicit_geometry_kernel.mesh.shell.fields import element_normals
+
+    geo, mesh = bent
+    idx, z, a = _angles(mesh, "along")
+    axes = element_axes(mesh, geo)
+    ours = _Axes(element_normals(mesh), _tangents(geo, _centroid_z(mesh)))
+    assert ours.e1[idx] == pytest.approx(np.asarray(axes.e1)[idx], abs=1e-12)
+    # the reported angle turns e1 onto the projected +z
+    e1, e3 = np.asarray(axes.e1)[idx], np.asarray(axes.e3)[idx]
+    fibre = np.cos(a)[:, None] * e1 + np.sin(a)[:, None] * np.cross(e3, e1)
+    pz = np.array([0.0, 0.0, 1.0]) - e3[:, 2:3] * e3
+    pz /= np.linalg.norm(pz, axis=1)[:, None]
+    assert np.abs(np.einsum("ij,ij->i", fibre, pz)) == pytest.approx(1.0, abs=1e-12)
+    # and it is not zero: the axis leans by atan(0.06 z), up to 12 degrees at z = 3.6
+    lean = np.degrees(np.arctan(0.06 * z))
+    assert np.degrees(np.abs(a)).max() > 0.5 * lean.max()
+    tangent = np.asarray(reference_axis(geo).tangent(list(z)), float)
+    assert np.degrees(np.arccos(tangent[:, 2])) == pytest.approx(lean, abs=0.2)  # R8.12: pchip offset law
+
+
+def test_on_a_bent_axis_a_geodesic_starts_at_its_angle_from_e1(bent):
+    _, mesh = bent
+    _, z, a = _angles(mesh, "tow")
+    near = np.abs(z - Z0) < 0.07
+    assert near.any()
+    # read within half an element of the start station, where the tow has turned little from its start angle
+    assert np.degrees(a[near]) == pytest.approx(np.degrees(ALPHA), abs=0.5)  # R8.12: integrated path

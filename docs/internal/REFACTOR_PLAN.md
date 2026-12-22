@@ -201,7 +201,7 @@ on SG-045, now fixed).
 
 | Id | What | Release | State |
 |----|------|---------|-------|
-| D41-44 | Decisions 0041 (section probe), 0042 (regions tile, two property methods), 0043 (member records), 0044 (span position `s`) | 0.9.13 | Accepted (#294) |
+| D41-44 | Decisions 0041 (section probe), 0042 (regions tile, two property methods), 0043 (member records), 0044 (span position `s`) | 0.9.13 | Accepted (#294). 0044's laminate frame landed (#438): E's `e1` is the projected axis tangent in `element_axes`, `reference_frames` and the fibre-rule angles; stations by index and transverse members at `s` still open |
 | TM | Tolerance model: one `eps` family (length, angle, relative) with one source, replacing the scattered constants and literals; `eps` of 0041 is one of them | 0.9.13 | Done: `implicit_geometry_kernel.tolerance` (`Tolerances`: coincident, collinear, parameter, solve, gap, fidelity), the twelve named constants read it, a ratchet test stops bare literals growing (722 left to move as code is touched) |
 | CR7s | Thin slice: field, `probe`, jet and an ASM adapter on one straight blade, one topology, two stations | 0.9.13 | Kernel part done: `blade.BladeField` (runs splined through the builder's points at stations, linear or PCHIP in span, bays bisected until within `fidelity`, station cap, `FieldReport` with gaps, cuts and build time), `blade.probe(field, s)` returning `SectionJet` (placement, field-moved `mid_surface()`, `wall()`, provenance; protocol `SECTION_JET_VERSION` 0.1). Test blade: 3 to 12 stations, 2.3 s. ASM `from_section_jet` next |
 | CR7 | Blade field: patches per constant-topology interval (CR5 events) through builder cuts, refined until the rebuilt cut is within `eps` on every line; station cap reported when hit (0041) | 0.9.14 | Done: `BladeField` brackets every topology event by bisection to `Tolerances.gap` of span (`FieldReport.events`, `FieldEvent`), interpolates each run only within its interval of constant topology (linear or PCHIP), reads a position inside a bracket on the nearer side, and checks only smooth bays against `fidelity`. Runtime budget: about log2(L / gap) builder cuts per event plus one per added station (web-ending test blade: 19 stations, 36 cuts, 4.2 s). Uses its own event search until CR5's positions land |
@@ -312,6 +312,23 @@ theory and provenance work), not repeated here.
 | RB11 | Units on typed values (gap 7 of the review): `unit` on `TypedVectors`, `TypedTensors` and `VoigtVectors`, kept by frame changes and multiplied by `cross`; `frames.parse_unit` (powers of m and rad; the labels `index` and `mixed`) and `frames.field_unit`; every `FIELD_FRAMES` declaration is `(frame, kind, unit)`, scalars included, checked by `check_field_frames` | Done (#407, issue #406): `tests/canonical/test_typed_tensors.py` |
 | RB12 | High-order cut leaves for the area method (gap 5 of the review): Saye's dimension reduction on each cut leaf, the base split at the roots on the leaf's faces and `q` Gauss points per piece, `O(h^{2q})` against `O(h^2)` for the polygon rule; roots from values of `phi` with Lipschitz exclusion, leaves classed by the centre's Lipschitz bound; opt-in `QuadtreeSpec(cut_rule="saye", cut_order=q)` (R7.23) | Done (#409, issue #408): `tests/integration/test_saye_cut_leaves.py` |
 | RB13 | Correlated random fields (gap 9 of the review): Karhunen-Loeve expansion of `sigma^2 rho(|x - y| / l)` on weighted points by the Nystrom method (`mesh.karhunen_loeve`), modes orthonormal in area, cut at a stated share of the variance; exponential, squared-exponential and Matern 5/2 kernels; on a shell mesh's sheets with lumped node areas (`mesh.shell_karhunen_loeve`); normal-offset position covariance, the field counterpart of R9.22 (R9.25) | Done (#411, issue #410): `tests/mesh/test_random_field.py` |
+
+#### Shell mesh sizing contract (SS, decision 0052, 2026-12-22)
+
+The maintainer asked on 22 Dec for a shell mesher that is stable on every blade
+concept by one general rule, not by fixes tuned on the four- and five-web layouts.
+Decision 0052 states the rule as a sizing contract in multiples of `h`; issue #448
+tracks it. A draft pull request (#442) holds an event list and trial studies that SS2
+draws on. One pull request per row, in order:
+
+| Id | What | State |
+|----|------|-------|
+| SS1 | The contract as decision 0052; `tests/mesh/test_shell_sizing_contract.py` measures it on the 18 gallery layouts and records what fails today (a list that may only shrink); BG-128 logged | Done (#449) |
+| SS2 | Rule 3, every event a row: one inventory of span events with bisection brackets (web starts and ends, cap and closure contacts, key crossings, band ends), placed before regular rows; events within `e h` share a row. The layered solid's web-end test keeps passing and region names do not change | To do |
+| SS3 | Rule 1, line identity: mesh lines closer than `e h` are one line with both names in the skeleton and a provenance event per merge; `e` joins `Tolerances` | To do |
+| SS4 | Rule 2, counts follow width: per-interval column counts with all-quad transitions; decision 0018 amended in the same pull request | To do |
+| SS5 | Rule 4, span pitch graded 2 to 1 across event rows | To do |
+| SS6 | Close out: `KNOWN` empty and removed; the contract checked over the catalogue's feasible layouts, at two sizes, with automatic and prescribed stations; a test that the shell mesher holds no length in metres; gallery figures regenerated once; BG-128 Fixed | To do |
 
 #### Consumer adapter gaps (to do)
 

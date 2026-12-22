@@ -20,7 +20,7 @@ python examples/blade/31_topology_along_the_span/topology_along_the_span.py
 |---|---|---|---|
 | 1 | Events applied from the root rebuild the signature at every station, and each sits at the change | decision 0039 | 6 events; all 41 stations |
 | 2 | The stringer's ends are forced stations | (R8.8) | `forced_stations` (2.5, 6.0) |
-| 3 | The field brackets the web's end and the probe reports the next event | (R11.6) | bracket 0.076 mm against 1 mm; the stringer is not in the field's jets (BG-118, reported) |
+| 3 | The field brackets the web's end and the probe reports the next event | (R11.6) | bracket 0.076 mm against 1 mm; the stringer's two ends are field events and the jet at s = 5 m has its run (BG-118 fixed) |
 | 4 | Skeleton curves start and end at the stringer's terminations | decision 0039 | z = 2.5 and 6.0 m; the shell graph's core runs lie inside the skin (BG-119 fixed) |
 | 5 | Web-foot dihedrals stay inside 30-150 deg | `joint_issues` | 77 to 103 deg |
 

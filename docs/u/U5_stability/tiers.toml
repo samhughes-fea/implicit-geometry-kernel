@@ -103,6 +103,10 @@ tolerance = [
 root = [
     "GeometricIntegrals", "PlyDrop", "SectionSample", "geometric_integrals",
 ]
+archive = [
+    "ARCHIVE_FORMAT", "ARCHIVE_SCHEMA", "Archive", "ArchiveError", "load",
+    "recipe_digest", "save",
+]
 blade = [
     "AxisFrames", "BladeField", "CURVATURE_KINDS", "CutLayerAssignment",
     "FOOT_BAND_KINDS", "FeasibilityMargin", "FeasibilityMargins", "FibrePath",
@@ -166,6 +170,12 @@ plotting = [
     "plot_section_from_mesh", "plot_section_hybrid",
     "plot_section_with_cell_wall_loops", "plot_section_with_quadtree",
     "plot_shell_midline_strip_topology", "taxonomy_plot_caption",
+]
+provenance = [
+    "ENVIRONMENT_PREFIXES", "EVENTS_PER_RULE", "PROVENANCE_SCHEMA", "Provenance",
+    "ProvenanceEvent", "blade_events", "capture_events", "collect_provenance",
+    "dependency_versions", "emit_event", "environment_settings", "kernel_source",
+    "read_provenance", "windio_comment", "write_sidecar",
 ]
 sdf = [
     "DistanceRecord", "declare_distance", "distance_record",

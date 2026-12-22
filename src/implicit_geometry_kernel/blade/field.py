@@ -35,7 +35,7 @@ from typing import Any, Callable, ClassVar, Sequence
 import numpy as np
 
 from implicit_geometry_kernel.blade.patch import _dedupe, _spline_second
-from implicit_geometry_kernel.blade.skeleton import run_t
+from implicit_geometry_kernel.blade.skeleton import field_runs, run_t
 from implicit_geometry_kernel.structure.laws import pchip_slopes
 from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES, Tolerances
 
@@ -298,7 +298,7 @@ class BladeField:
     def _runs_of(self, z: float) -> dict[str, RunCurve]:
         graph = self.cut(z).shell_graph()
         out: dict[str, RunCurve] = {}
-        for run in (*graph.loop, *graph.webs):
+        for run in field_runs(graph):
             pts = _dedupe(np.asarray(run.points, float)[:, :2])
             out[run.name] = RunCurve(run.name, float(z), pts, run_t(pts))
         return out
@@ -542,7 +542,7 @@ class BladeField:
         g = []
         for zz in (z0, z1):
             graph = self.cut(zz).shell_graph()
-            g.append(next(float(r.thickness) for r in (*graph.loop, *graph.webs) if r.name == name))
+            g.append(next(float(r.thickness) for r in field_runs(graph) if r.name == name))
         w = 0.0 if z1 == z0 else (float(z) - z0) / (z1 - z0)
         return (1.0 - w) * g[0] + w * g[1]
 

@@ -102,6 +102,7 @@ flowchart TB
 | 34 | [Shell mesh outputs](blade/34_shell_mesh_outputs/) | `quadratic_shell_mesh`, `node_records`, `reference_frames`, `write_vtu`, `read_vtu_arrays`, `node_position_covariance` |
 | 35 | [Manufactured and independent](blade/35_manufactured_and_independent/) | `BladeField.point`, `SectionJet.rates`, `SectionJet.integrals`, `field.derivative`, `SectionJet.regions` (V7) |
 | 36 | [Ply drops in the solid](blade/36_ply_drops_in_the_solid/) | `mesh.layered_solid_mesh(..., layers=)`, `mesh.SpanLayer` |
+| 37 | [The end of a web in the solid](blade/37_web_end_in_the_solid/) | `mesh.layered_solid_mesh` across the end of a web, the event on the provenance record |
 
 ### section
 

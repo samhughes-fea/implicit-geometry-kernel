@@ -33,10 +33,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 import numpy as np  # noqa: E402
 from _shared.plotting import NAVY, RED, REFERENCE, SERIES, note, plt, save  # noqa: E402
 from implicit_geometry_kernel import Airfoil, BladeGeometry, Station, write_windio  # noqa: E402
-from implicit_geometry_kernel import archive  # noqa: E402  # internal: decision 0047 module, not yet in tiers.toml
+from implicit_geometry_kernel.archive import ArchiveError  # noqa: E402
+from implicit_geometry_kernel.archive import load as load_archive  # noqa: E402
+from implicit_geometry_kernel.archive import save as save_archive  # noqa: E402
 from implicit_geometry_kernel.blade import BladeField, probe  # noqa: E402
 from implicit_geometry_kernel.mesh import shell_mesh, write_vtu  # noqa: E402
-from implicit_geometry_kernel.provenance import read_provenance  # noqa: E402  # internal: decision 0047 module, not yet in tiers.toml
+from implicit_geometry_kernel.provenance import read_provenance  # noqa: E402
 from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES, Tolerances  # noqa: E402
 
 S = 1.37
@@ -117,9 +119,9 @@ def check_tolerances(geo):
 def check_archive(geo, field, mesh, jet, out: Path):
     print("5. the .igk archive round trip")
     thickness = np.asarray(mesh.thickness, float)
-    path = archive.save(out / "blade.igk", blade=geo, field=field, mesh=mesh, jets=[jet, probe(field, 3.1)],
+    path = save_archive(out / "blade.igk", blade=geo, field=field, mesh=mesh, jets=[jet, probe(field, 3.1)],
                         fields={"element_thickness": thickness}, notes="worked example blade/33")
-    back = archive.load(path)
+    back = load_archive(path)
     same_nodes = np.array_equal(np.asarray(back.mesh.nodes), np.asarray(mesh.nodes))
     same_stations = list(back.field.stations) == list(field.stations)
     saved = back.jets[0]
@@ -152,12 +154,12 @@ def check_archive(geo, field, mesh, jet, out: Path):
             data = json.dumps(manifest).encode() if info.filename == "manifest.json" else zin.read(info.filename)
             zout.writestr(info, data)
     try:
-        archive.load(bad)
-    except archive.ArchiveError as exc:
+        load_archive(bad)
+    except ArchiveError as exc:
         print(f"   a changed geometry digest is refused: {str(exc)[:90]}...")
     else:
         raise AssertionError("a tampered archive loaded")
-    archive.load(bad, verify=False)
+    load_archive(bad, verify=False)
     return sizes, manifest["provenance"]
 
 

@@ -8,9 +8,9 @@ and checks:
 2. a probe at a defining station is the builder's cut (`gap_bound_m = 0`, R11.1),
    and between stations its bound is the bay's gap;
 3. the jet's thin-wall integrals (R11.12) against its exact solid regions (R11.13)
-   at three gauges. A skin-only section follows the R11.12 order, (t/c)^2; with
-   spar caps and webs the error is linear in t (bug log BG-116, open), so that part
-   is reported, not asserted.
+   at three gauges: second order in the gauge, (t/c)^2, for a skin-only section and
+   for one with spar caps and webs (bug log BG-116, fixed). The sums on the
+   mid-surface (`eccentric=False`) are first order with caps and are drawn dashed.
 
     python examples/blade/28_blade_field_probe/blade_field_probe.py
 """
@@ -70,20 +70,22 @@ def check_probe(field) -> None:
     assert 0.0 < mid.gap_bound_m <= field.report.fidelity
 
 
-def check_thin_wall() -> list[tuple[str, float, float, float, float]]:
+def check_thin_wall() -> list[tuple[str, float, float, float, float, float]]:
     print("3. thin-wall integrals (R11.12) against the exact regions (R11.13), relative error")
     rows = []
     for layout in ("0A-LC-0R", "2D-F-LC-0R"):
         for t in (0.002, 0.004, 0.008):
             jet = probe(BladeField(blade(t, layout)), S_SECTION)
-            thin = jet.integrals()
+            thin, on_mid = jet.integrals(), jet.integrals(eccentric=False)
             area, ixx, iyy = exact_moments(jet)
-            row = (layout, t, thin.area / area - 1.0, thin.ixx / ixx - 1.0, thin.iyy / iyy - 1.0)
+            row = (layout, t, thin.area / area - 1.0, thin.ixx / ixx - 1.0, thin.iyy / iyy - 1.0, on_mid.ixx / ixx - 1.0)
             rows.append(row)
-            print(f"   {layout:10s} t = {1e3 * t:3.0f} mm  area {row[2]:+.1e}  Ixx {row[3]:+.1e}  Iyy {row[4]:+.1e}")
-    skin = [row for row in rows if row[0] == "0A-LC-0R"]
-    assert all(abs(v) < 2e-3 for row in skin for v in row[2:])
-    assert abs(skin[-1][2]) > 3.0 * abs(skin[-2][2])  # area error at least quadratic in t from 4 to 8 mm
+            print(f"   {layout:10s} t = {1e3 * t:3.0f} mm  area {row[2]:+.1e}  Ixx {row[3]:+.1e}  Iyy {row[4]:+.1e}"
+                  f"  (Ixx on the mid-surface {row[5]:+.1e})")
+    assert all(abs(v) < 2e-3 for row in rows for v in row[2:5])
+    for layout in ("0A-LC-0R", "2D-F-LC-0R"):  # Ixx error at least quadratic in t from 4 to 8 mm (BG-116)
+        sel = [row for row in rows if row[0] == layout]
+        assert abs(sel[-1][3]) > 3.0 * abs(sel[-2][3])
     return rows
 
 
@@ -129,6 +131,9 @@ def figure(field, rows) -> None:
         ax2.plot(t, [abs(row[3]) for row in sel], color=colour, marker=marker, label=f"{layout}  $I_{{xx}}$")
         ax2.plot(t, [abs(row[2]) for row in sel], color=colour, marker=marker, ls=":", mfc="none",
                  label=f"{layout}  area")
+        if layout != "0A-LC-0R":
+            ax2.plot(t, [abs(row[5]) for row in sel], color=colour, marker=marker, ls="--", lw=0.8, mfc="none",
+                     label=f"{layout}  $I_{{xx}}$ on the mid-surface")
     t = np.array([2.0, 8.0])
     ax2.plot(t, 1e-3 * (t / 2.0) ** 2, color=REFERENCE, ls="--", lw=0.8, label="slope 2, the R11.12 order")
     ax2.set(xscale="log", yscale="log", xlabel="skin thickness [mm]", ylabel="|thin-wall / exact - 1|",
@@ -138,8 +143,8 @@ def figure(field, rows) -> None:
     ax2.legend(fontsize=7)
     fig.subplots_adjust(bottom=0.1)
     note(fig, "The field is refined until every bay's midpoint gap is within 1 mm; a probe reads the section anywhere on "
-              "it.\nPanel (c): a skin-only section follows the R11.12 order; with spar caps and webs the error is linear "
-              "in t and 11 % on Ixx at 4 mm (bug BG-116).")
+              "it.\nPanel (c): with or without spar caps and webs the integrals follow the R11.12 order; summed on "
+              "the mid-surface instead, the capped section is linear in t (bug BG-116).")
     save(fig, __file__, "blade_field_probe")
 
 

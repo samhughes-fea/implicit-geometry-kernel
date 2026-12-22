@@ -39,9 +39,10 @@ from z = 2.0 to 2.75 m: 594 elements on four stations.
 in one topology: the web's foot columns stay where it is gone, held with the shell's
 foot line (decision 0018), and its elements belong to the core there.
 
-**C. A refusal.** On a 5D-F-LE chunk the spar cap changes where the aft web ends. That
-event is not joined yet, so the mesher raises `TopologyChangeError` and names the two
-stations. It does not patch the gap.
+**C. A refusal.** A 5D-F-LE chunk from z = 1.85 to 3.0 m runs past the end of the aft
+web into the part of the span where the trailing-edge wedge reaches the web's place.
+The web's end itself is joined, but this change of the wedge is not yet, so the mesher
+raises `TopologyChangeError` and names the two stations. It does not patch the gap.
 
 ## Checks
 

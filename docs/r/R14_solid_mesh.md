@@ -202,6 +202,35 @@ the closing row sweeps over the ramp to a wedge with that edge shut at the far
 station (five distinct nodes), and is not there past it. Nothing here depends on $h$: the ramp's length and shape are
 the geometry's.
 
+Where the geometry steps instead of ramping (a layer that is thicker from one
+station on, with no ramp before it), a sub-layer that starts or stops there has the
+cavity beside its end face, not a pocket. The mesher finds this from the geometry
+in the middle of the bay: the layer there is as thick as at the end without the
+sub-layer. The row's elements in that bay are then the core's, so the bay is
+filled and the cavity keeps its shape up to the step: its triangles' prisms
+together with those wedges are the cavity exactly. Only a sub-layer next to the
+cavity can step (the innermost of the innermost layer, or one on a web's face): a
+layer inside it would have to jump with it.
+
+A cap can step along the arc too: its end face stands at one place up to a station
+and at another from it on (a cap that is wider on one side of the station). Joined
+as one line of the mesh, the face would cross the bay beside the station on a slant
+and the step would be a ramp one bay long. So both faces are columns at every
+station. The mesher finds the step as it finds a thickness step: in the middle of
+the bay the face stands where it does at one end, and at the other end it stands
+more than the merge distance away. On the wide side the narrow side's face is one
+more column through the cap, at the offset the two faces have at the step's
+station (as a share of the loop's length). On the narrow side the section is
+meshed with the cap's rows run on to where the wide side's face would stand, as
+lines of the mesh only: between the two faces the wall's elements take the narrow
+section's own regions, and the cap's rows there are the cavity's. The two sides of
+the station share every node, and each bay has its own side's cap exactly. The
+shell's columns between the cap's other end and the next run end past the step
+keep the places they have between those lines at the wide station nearest the
+step, since the shell ramps them over the step's bay; a shell column that stands
+on a face is the face's column. A step that the geometry has inside a bay is put
+on the nearer station, with a `clamp` event that gives the distance.
+
 A web has no outer mould line: it stands on its mid-line, and its row lines are at
 
 $$
@@ -222,6 +251,45 @@ to wedges, and past it the strip is not there and the two columns are one. The
 web's junction with the loop is on its mid-line and is a line of the mesh at every
 station, so the sub-layers that stop must leave the mid-line in the sub-layer (or on
 the row line) it is in.
+
+A web ends where the cavity at it closes. The section's feasibility clamp has thinned
+the caps up to there, from $t_c$ to a sliver $t^-$ at the event $z_e$; past it the
+part of the cap between the web and the one before it is gone and the rest is at
+$t_c$ again. The caps of the two sides share no thickness, so the mesh gives the cap
+two sub-layers at every station, the thick side's inside the thin side's:
+
+$$
+\big(t_C, t_B\big)(z_k) = \begin{cases} \big(0,\ t(z_k)\big) & z_k < z_s \\
+\big(t(z_k),\ 0\big) & z_k \ge z_s \end{cases},
+\tag{R14.11}
+$$
+
+with $z_s$ the first station past $z_e$. The thin cap's rows close onto the skin's
+inner face on $z_s$ (quadrilaterals sweep to wedges over the bay before it, as in a
+ramp) and the thick cap's rows open from that face over the same bay, where they are
+the cavity's: the bay before $z_s$ has the thin cap closing linearly and the cavity
+down to the skin beside the thick cap's end face, which is on the station. The mesh
+therefore differs from the geometry in that bay only: it has the cap's volume
+$\tfrac12 A(z_{s-1})\,(z_s - z_{s-1})$ there, $A$ the cap's area, where the geometry
+has the thin cap to $z_e$ and the thick one from it. A `clamp` event gives
+$z_s - z_e$ and $t^-$; a station just past $z_e$ makes both small. This is joined
+where $t^- \le 0.1\,t_c$; any other change of a part is refused.
+
+No station has both sub-layers with a thickness, so the one topology is that of a
+station before the event meshed with the cap in two halves, and every station's own
+section, that one's too, is placed on it by its nodes' names. A cap's parts are
+known along the span by where they are (the middle of a part over the chord), not
+by the section's count of them, and each end face is a column named by its part.
+The part that stops has past the event the lines of its two faces, at the places
+the shell's columns give them, and its rows closed between them; the wall under it
+takes the regions of the station's own section. The web that the part ended on has
+the cap on one face only past the event: the thick cap's row line still crosses the
+web from the other face, and its node on the bare face is the web's own. Beside
+that face one quadrilateral of the closed rows keeps an area, a triangle with one
+corner on that node, and sweeps to a wedge of the cavity. The web that ends is
+carried past its end as lines of the mesh in the cavity, as a web absent from a
+station is. A web whose junction with the loop is a run end at one station (the
+last web of a cap) has the junction's row line at every station.
 
 ## 4. Algorithm
 
@@ -244,6 +312,7 @@ the row line) it is in.
 | (R14.6), (R14.7) | `SectionSolidMesh.region_areas`, `element_areas`; `LayeredSolidMesh.region_volumes` |
 | (R14.8), (R14.9) | `mesh.solid.layered._span_split` (each station's sub-layer thicknesses and the pocket), `SpanLayer`; the names of closed row lines in `mesh.solid.section._row_lines` |
 | (R14.10) | `mesh.solid.layered._span_split` (a web's layer); a web's row lines by name in `mesh.solid.section._Mesher._webs` (`web_lines`), followed along the span in `mesh.solid.layered._build` |
+| (R14.11) | `mesh.solid.layered._part_events` (the event and the two sub-layers), `_part_tracks` (a cap's parts along the span); the part that stops as rows of no thickness in `mesh.solid.section._Mesher` (`ghost_parts`), a web's junction line by `web_junctions` |
 
 ## 6. Limits
 
@@ -267,7 +336,17 @@ the row line) it is in.
 6. **Layers that stop.** (R14.8) is joined for the skin's layers (given on every
    skin run alike) and for a cap's, (R14.10) for a web's. A web whose mid-line would
    pass into another sub-layer where one stops is refused (its junction's row line
-   would have to cross a layer). Two ramps that overlap on the loop, and a sub-layer that
+   would have to cross a layer). A sub-layer that starts or stops at a step of the
+   geometry must be next to the cavity. A cap's end face that steps along the arc is joined where
+   the cap is a wall's innermost layer and the face steps once along the span. A face that stands on
+   a web's row line at its own stations stands on that line's foot at the others, with the slant it
+   has against the web. A part of a cap that ends with a web is joined where the cap has thinned to a tenth of its
+   thickness past the event or less (R14.11), one such event a cap and none in a chunk with a face
+   that steps along the arc; the event is on the first station past it. A chunk that runs on past
+   the web's end to where the trailing-edge wedge takes in the ended web's place is refused: the
+   wedge pairs the columns of the two skins there, which a station with the cavity open between
+   them does not (the same holds, without a web's end, for a chunk along which the wedge's extent
+   changes). Two ramps that overlap on the loop, and a sub-layer that
    starts where another has stopped with no station holding both, are refused. A
    core beside a closing row keeps its triangles: the two that stand on the row
    become wedges with one edge shut to a node (`LayeredSolidMesh.collapsed`), whose
@@ -293,6 +372,7 @@ the row line) it is in.
 | (R14.6), (R14.7) | on a NACA 2418 box-spar section the observed orders are 1.8 (linear, 40 to 20 mm) and 3.3 then 4.2 (quadratic, 80 to 40 to 20 mm); at 20 mm the quadratic mesh's area is within $10^{-6}$ of the 10 mm mesh | `test_area_error_orders_of_linear_and_quadratic_elements` |
 | (R14.8), (R14.9) | a 1 mm sub-layer of a 4 mm skin stopped at a station, innermost, middle and outermost, linear and quadratic: its elements end on free faces at the station, the ramp bay is short of the full section by half the sub-layer's volume within 2 %, the bays either side are full within $10^{-4}$, and no two nodes share a place. A 2 mm sub-layer of an 8 mm cap, on caps that end on webs and on caps with free end faces: the same, every element valid, every face shared by at most two elements, and the cap's volume the section's within 0.5 % | `tests/mesh/test_layered_solid_drops.py` |
 | (R14.10) | a 6 mm web on a box-spar blade that loses a 1 mm sub-layer on each face, a 2 mm one in its middle (quadratic), and 1 mm on one face: the web is as thick as the geometry before and after, about one mid-line to $10^{-9}$ m; the sub-layers that stay keep their volume within $10^{-3}$; the ramp bay is short by half the stopped sub-layers' volume within 2 %; the skin's strip between closing feet is wedges in the ramp bay only. A web whose mid-line would pass into another sub-layer is refused | `tests/mesh/test_layered_solid_drops.py` |
+| (R14.11) | a five-web NACA 0018 blade tapered from 1.0 to 0.7 m chord whose aft web ends at $z = 1.946$ m, meshed from 1.8 to 2.1 m with a station at 1.96: five webs before the event's station and four from it on shared nodes, hexahedra and wedges, no face used more than twice; each cap's volume within $2\times10^{-3}$ of its sections' in the bays either side and within 1 % of $\tfrac12 A\,\Delta z$ in the event's bay; skins within 1 %, webs within $2\times10^{-3}$; quadratic elements valid | `tests/mesh/test_layered_solid_drops.py` |
 | (R14.1), Section 3.5 | region areas against the section's regions; bay volumes against Simpson's rule on the region areas; region volumes against OpenCascade's ruled solids | `tests/mesh/test_section_solid_mesh.py`, `tests/mesh/test_layered_solid_mesh.py`, `tests/validation/test_occ_layered_solid.py` ([V7](../v/V7_manufactured_and_independent.md), Section 3) |
 
 ## 8. References

@@ -814,6 +814,14 @@ def _in_geom(geom: Any, p: np.ndarray) -> bool:
 
 
 # ----------------------------------------------------------------------------- the stack
+def _overlap(a_lo: float, a_hi: float, lo: float, hi: float, L: float) -> float:
+    """Length of ``[a_lo, a_hi]`` (no wrap) inside the arc range ``lo`` to ``hi`` round a loop of length ``L``."""
+    span = (hi - lo) % L
+    start = (a_lo - lo) % L
+    width = a_hi - a_lo
+    return max(0.0, min(start + width, span) - start) if start <= span else max(0.0, start + width - L)
+
+
 @dataclass
 class _Layer:
     key: str
@@ -1114,8 +1122,34 @@ class _Mesher:
                  web_columns: Mapping[str, Sequence[float]] | None = None,
                  column_names: Sequence[Any] | None = None, split_webs: Sequence[str] = (),
                  merge_plan: Sequence[Sequence[Any]] | None = None,
-                 hit_plan: Mapping[str, Sequence[tuple[int, Any]]] | None = None) -> None:
+                 hit_plan: Mapping[str, Sequence[tuple[int, Any]]] | None = None,
+                 ghost_faces: Mapping[tuple[str, int, int], tuple[float, float]] | None = None,
+                 ghost_parts: Mapping[str, Sequence[tuple[Any, Any]]] | None = None,
+                 web_junctions: Sequence[tuple[str, int]] = ()) -> None:
         from implicit_geometry_kernel.blade.solid_regions import solid_regions
+
+        #: web ends (web, end) whose junction with the loop is a row line of the web here
+        #: though the loop has no run end there: another station of the layered solid has
+        #: one (the web is the last of a cap there), and a web has one count of row lines
+        self.web_junctions = {(str(w), int(e)) for w, e in web_junctions}
+
+        #: per layer key, parts of the layer that this section does not have and another
+        #: station of the layered solid does, each as the names of the two given columns
+        #: it lies between: the layer's rows are lines of the mesh there with no thickness
+        #: (they have closed onto the next line out), so every station has the same lines
+        self.ghost_parts = {k: [tuple(v) for v in vs] for k, vs in (ghost_parts or {}).items()}
+        #: per layer key, the parts (indices in ``partial``) that are such parts
+        self.ghost_zero: dict[str, list[int]] = {}
+        #: a given column's name -> the (layer key, part, end) of the ghost part it bounds
+        self._ghost_ends: dict[Any, tuple[str, int, int]] = {}
+
+        #: end faces of partial layers (layer key, part, end) stood at another arc
+        #: coordinate than the section's own, with a slant (inner corner's arc coordinate less the outer's): the layered solid's, where the layer is wider
+        #: on the other side of a station it steps at. The layer's rows run on to there as
+        #: lines of the mesh; whether they are the layer's material is the caller's to say
+        self.ghost_faces = {k: (float(v[0]), float(v[1])) for k, v in (ghost_faces or {}).items()}
+        #: per layer key with a face moved so, the arc range the layer's rows were added over
+        self.ghost_ranges: dict[str, list[tuple[float, float]]] = {}
 
         #: groups of column sources (by name, see ``_sources``) that are one column: the
         #: layered solid's plan, so every station of a blade merges the same columns
@@ -1189,6 +1223,7 @@ class _Mesher:
         self._faces: list[_Face] = []
         self._face_ranges: list[tuple[str, int, int]] = []
         self._partials()
+        self._ghosts()
         # mesh state
         self.nodes: list[np.ndarray] = []
         self.host: list[str] = []
@@ -1217,8 +1252,65 @@ class _Mesher:
             th = tuple(getattr(run, "layer_thicknesses_m", ()) or ())
             if len(th) != len(keys):
                 th = (float(run.thickness),) if len(keys) == 1 else tuple([float(run.thickness) / max(len(keys), 1)] * len(keys))
-            self._stacks[k] = _split_layers(keys, th, self.split)
+            stack = _split_layers(keys, th, self.split)
+            # a layer whose rows run on past its own end face into this run (a ghost
+            # face) is this run's innermost layer over that range
+            L = self.loop.length
+            a_lo = float(self.loop.a0[k])
+            a_hi = float(self.loop.a0[k + 1]) if k + 1 < len(self.loop.runs) else L
+            for key, ranges in self.ghost_ranges.items():
+                if key in keys or not any(_overlap(a_lo, a_hi, lo, hi, L) > _MERGE * self.h for lo, hi in ranges):
+                    continue
+                donor = next(j for j, r in enumerate(self.loop.runs) if key in tuple(r.layers))
+                more = [dataclasses.replace(lay, position=0) for lay in self.stack(donor) if lay.key == key]
+                stack = more + [dataclasses.replace(lay, position=lay.position + 1) for lay in stack]
+            for key, parts in self.ghost_zero.items():
+                if not any(_overlap(a_lo, a_hi, *self.partial[key][j], L) > _MERGE * self.h for j in parts):
+                    continue
+                if key in keys:
+                    raise NotImplementedError(
+                        f"layer {key!r}: a part of it that another station has lies on run {run.name!r}, which has "
+                        "the layer here; the layered solid joins a part that ends only on a run without the layer")
+                donor = next(j for j, r in enumerate(self.loop.runs) if key in tuple(r.layers))
+                more = [dataclasses.replace(lay, position=0, thickness=0.0) for lay in self.stack(donor) if lay.key == key]
+                stack = more + [dataclasses.replace(lay, position=lay.position + 1) for lay in stack]
+            self._stacks[k] = stack
         return self._stacks[k]
+
+    def _ghosts(self) -> None:
+        """Stand the faces of ``ghost_faces`` at their given arc coordinates.
+
+        The face keeps its depths and takes the given slant; the layer's present-range runs to it.
+        """
+        L = self.loop.length
+        for k, (label, part, end) in enumerate(self._face_ranges):
+            given = self.ghost_faces.get((label, part, end))
+            if given is None:
+                continue
+            a_new, slant = given
+            face = self._faces[k]
+            a_old = float(face.a)
+            P, ray, c = self.loop.column(a_old)
+            inner_depth = 0.5 * self.loop.gauge_at(a_old) - float((face.inner - P) @ ray) * c
+            face.a = float(a_new) % L
+            face.a_inner = (face.a + slant) % L
+            face.outer = self.column_point(face.a, face.depth)
+            face.inner = self.column_point(face.a_inner, inner_depth)
+            rng = list(self.partial[label][part])
+            rng[end] = face.a
+            self.partial[label][part] = (rng[0], rng[1])
+            lo, hi = (a_old, face.a) if end == 1 else (face.a, a_old)
+            self.ghost_ranges.setdefault(label, []).append((lo % L, hi % L))
+        for label, pairs in self.ghost_parts.items():
+            for pair in pairs:
+                ends = []
+                for end, name in enumerate(pair):
+                    k = (self.given_names or []).index(name)
+                    assert self.columns is not None
+                    ends.append(float(self.columns[k]) % L)
+                    self._ghost_ends[name] = (label, len(self.partial.get(label, ())), end)
+                self.ghost_zero.setdefault(label, []).append(len(self.partial.get(label, ())))
+                self.partial.setdefault(label, []).append((ends[0], ends[1]))
 
     def _partials(self) -> None:
         """Present-ranges and end faces of layers whose polygon covers part of the loop (caps).
@@ -1599,6 +1691,12 @@ class _Mesher:
             def put(a: float) -> None:
                 assert self.columns is not None
                 self.columns[k] = float(a)
+                bound = self._ghost_ends.get(self.given_names[k]) if self.given_names is not None else None
+                if bound is not None:
+                    label, part, end = bound
+                    rng = list(self.partial[label][part])
+                    rng[end] = float(a) % self.loop.length
+                    self.partial[label][part] = (rng[0], rng[1])
             return put
 
         def face(k: int) -> Any:
@@ -1618,18 +1716,7 @@ class _Mesher:
         for k, a in enumerate(self.columns or ()):
             given = self.given_names[k] if self.given_names is not None and k < len(self.given_names) else None
             out.append((float(a) % L, given if given is not None else ("col", k), column(k)))
-        # a run end keeps its name along a blade where a web's start or end changes the
-        # count of runs: a web's junction is named by the web, any other end by the two
-        # runs it parts (a bay between webs without its number, which counts the webs)
-        runs = self.loop.runs
-        at_web = self._junctions()
-
-        def part(name: str) -> str:
-            head, sep, tail = name.rpartition(":bay_")
-            return head + ":bay" if sep and tail.isdigit() else name
-
-        out += [(float(a) % L, ("end", *at_web[k]) if k in at_web else
-                 ("end", part(runs[k - 1].name), part(runs[k].name)), None) for k, a in enumerate(self.loop.a0)]
+        out += [(float(a) % L, name, None) for a, name in zip(self.loop.a0, self.run_end_names())]
         order = sorted(range(len(self._faces)), key=lambda k: (float(self._faces[k].a) % L, self._faces[k].depth))
         out += [(float(self._faces[k].a) % L, ("face", r), face(k)) for r, k in enumerate(order)]
         for w in webs:
@@ -1637,6 +1724,23 @@ class _Mesher:
                 out += [(float(a) % L, ("foot", w["run"].name, e, w["ids"][q]), foot(end, q))
                         for q, a in enumerate(end)]
         return out
+
+    def run_end_names(self) -> list[Any]:
+        """The loop's run ends' names, in the loop's order.
+
+        A run end keeps its name along a blade where a web's start or end changes the
+        count of runs: a web's junction is named by the web, any other end by the two
+        runs it parts (a bay between webs without its number, which counts the webs).
+        """
+        runs = self.loop.runs
+        at_web = self._junctions()
+
+        def part(name: str) -> str:
+            head, sep, tail = name.rpartition(":bay_")
+            return head + ":bay" if sep and tail.isdigit() else name
+
+        return [("end", *at_web[k]) if k in at_web else ("end", part(runs[k - 1].name), part(runs[k].name))
+                for k in range(len(self.loop.a0))]
 
     def _junctions(self) -> dict[int, tuple[str, int]]:
         """The run ends that are a web's junction with the loop: ``{run end: (web, end of the web)}``.
@@ -1930,8 +2034,9 @@ class _Mesher:
             junction: list[float | None] = [None, None]
             ends_of = {at: k_end for k_end, at in self._junctions().items()}
             for k in (0, 1):
-                if (run.name, k) in ends_of:
-                    a_run = float(loop.a0[ends_of[run.name, k]])
+                if (run.name, k) in ends_of or (run.name, k) in self.web_junctions:
+                    a_run = float(loop.a0[ends_of[run.name, k]]) if (run.name, k) in ends_of else \
+                        float(loop.locate(w0 if k == 0 else w1)[0]) % L
                     junction[k] = a_run
                     if centre.size:
                         for c in centre:

@@ -342,3 +342,201 @@ def test_a_step_with_a_layer_inside_it_is_refused():
     layers = {key: [SpanLayer(0.004), SpanLayer(0.004, (Z_STEP, 10.0))] for key in _cap_keys(geo)}
     with pytest.raises(TopologyChangeError, match="step of the"):
         layered_solid_mesh(geo, h=H, zs=ZS, order=1, layers=layers)
+
+
+# ------------------------------------------------------------------ a cap that steps in width
+def _width_step_blade(windows=((0.25, 0.45), (0.25, 0.40)), z_step=Z_STEP, tip_chord=1.0):
+    """Caps over the first chord window up to ``z_step`` and over the second from it on: a step, no ramp."""
+    af = Airfoil.naca4("2418")
+    stations = [Station(0.0, 1.0, af, pitch_axis=0.3), Station(4.0, tip_chord, af, pitch_axis=0.3)]
+    return BladeGeometry(stations, "2D-F-LC-0R", 0.004, 0.008, 0.006, pitch_axis=0.3, trailing_edge="pinch",
+                         cap_windows=lambda z: [windows[0]] * 2 if z < z_step else [windows[1]] * 2)
+
+
+def _layer_volumes(mesh, keys):
+    volume = mesh.volumes()
+    bay = np.asarray(mesh.bay)
+    cap = np.array([lay in keys for lay in mesh.layer])
+    core = np.array([kind == "core" for kind in mesh.region_kind])
+    n = int(bay.max()) + 1
+    return ([float(volume[bay == k].sum()) for k in range(n)], [float(volume[cap & (bay == k)].sum()) for k in range(n)],
+            [float(volume[core & (bay == k)].sum()) for k in range(n)])
+
+
+@pytest.fixture(scope="module")
+def width_step():
+    geo = _width_step_blade()
+    return geo, _cap_keys(geo), layered_solid_mesh(geo, h=H, zs=ZS, order=1)
+
+
+def test_a_cap_that_steps_in_width_is_joined_at_its_station(width_step):
+    """Both end faces are columns at every station: the cap is at its full width up to the
+    step's station and narrow from it, on nodes the two sides share."""
+    geo, keys, mesh = width_step
+    assert np.all(mesh.min_jacobian() > 0.0) and np.all(mesh.volumes() > 0.0)
+    assert set(_face_count(mesh).values()) <= {1, 2}
+    assert len(np.unique(np.round(mesh.nodes, 9), axis=0)) == mesh.n_nodes
+    total, cap, core = _layer_volumes(mesh, keys)
+    k_step = ZS.index(Z_STEP)
+    for k in range(1, len(ZS) - 1):
+        assert total[k] == pytest.approx(total[0], rel=1e-6)
+    # not a ramp over the bay before the step: that bay has the wide cap, the next the narrow
+    assert cap[k_step - 1] == pytest.approx(cap[0], rel=2e-3)  # R14.6: a face is put on its run end, a fraction of the wall away
+    assert cap[k_step + 1] == pytest.approx(cap[k_step], rel=1e-6)
+    assert cap[k_step] / cap[0] == pytest.approx(0.15 / 0.20, rel=5e-3)  # R14.6: the windows' widths, to the faces' places
+    # the space the cap leaves is the cavity's
+    assert core[k_step] - core[0] == pytest.approx(cap[0] - cap[k_step], rel=1e-2)  # R14.6: as the line above
+    wide_only = {r for r, kind, k in zip(mesh.region, mesh.region_kind, mesh.bay) if kind == "cap" and k < k_step}
+    assert wide_only == {r for r, kind, k in zip(mesh.region, mesh.region_kind, mesh.bay) if kind == "cap" and k >= k_step}
+
+
+def test_a_cap_that_widens_at_a_station_on_a_tapered_blade_in_quadratic_elements():
+    geo = _width_step_blade(windows=((0.25, 0.40), (0.25, 0.45)), tip_chord=0.8)
+    mesh = layered_solid_mesh(geo, h=H, zs=ZS, order=2)
+    assert np.all(mesh.min_jacobian() > 0.0)
+    assert len(np.unique(np.round(mesh.nodes, 9), axis=0)) == mesh.n_nodes
+    _, cap, _ = _layer_volumes(mesh, _cap_keys(geo))
+    k_step = ZS.index(Z_STEP)
+    chord = [1.0 - 0.2 * (0.5 * (ZS[k] + ZS[k + 1])) / 4.0 for k in range(len(ZS) - 1)]
+    # the cap's volume over its bay's chord: one value each side of the step, in the windows' ratio
+    share = [c / x for c, x in zip(cap, chord)]
+    assert share[k_step - 1] == pytest.approx(share[0], rel=5e-3)  # R14.6: the faces' places, and the taper's second order
+    assert share[k_step + 1] == pytest.approx(share[k_step], rel=5e-3)  # R14.6: as above
+    assert share[k_step] / share[0] == pytest.approx(0.20 / 0.15, rel=1e-2)  # R14.6: as above
+
+
+def test_a_cap_whose_end_face_leaves_a_webs_foot_at_a_station():
+    """The wide cap ends on a web's face: past the step the web stands where it stood, and
+    the cap's rows between its new face and the web are the cavity's."""
+    geo = _width_step_blade(windows=((0.2, 0.5), (0.2, 0.4)))
+    keys = _cap_keys(geo)
+    mesh = layered_solid_mesh(geo, h=H, zs=ZS, order=1)
+    assert np.all(mesh.min_jacobian() > 0.0)
+    assert len(np.unique(np.round(mesh.nodes, 9), axis=0)) == mesh.n_nodes
+    total, cap, core = _layer_volumes(mesh, keys)
+    k_step = ZS.index(Z_STEP)
+    for k in range(1, len(ZS) - 1):
+        assert total[k] == pytest.approx(total[0], rel=1e-5)   # the outline's chords: a face column stands 0.2 mm apart on the two sides
+    assert cap[k_step - 1] == pytest.approx(cap[0], rel=1e-5)
+    assert cap[k_step + 1] == pytest.approx(cap[k_step], rel=1e-5)
+    assert cap[k_step] / cap[0] == pytest.approx(0.2 / 0.3, rel=1e-2)  # R14.6: the windows' widths, less the web's half thickness
+    volume, bay = mesh.volumes(), np.asarray(mesh.bay)
+    web = np.array([kind == "web" for kind in mesh.region_kind])
+    webs = [float(volume[web & (bay == k)].sum()) for k in range(len(ZS) - 1)]
+    assert webs == pytest.approx([webs[0]] * len(webs), rel=5e-5)   # its face line's foot is the step's column, 0.2 mm apart on the two sides
+
+
+def test_a_width_step_inside_a_bay_is_on_the_nearer_station_and_says_so():
+    geo = _width_step_blade()
+    zs = [0.5, 1.0, 1.4, 2.0, 2.5]
+    mesh = layered_solid_mesh(geo, h=H, zs=zs, order=1)
+    _, cap, _ = _layer_volumes(mesh, _cap_keys(geo))
+    length = np.diff(zs)
+    assert cap[2] / length[2] == pytest.approx(0.75 * cap[1] / length[1], rel=5e-3)  # R14.6: narrow from the station at 1.4
+    moved = [e for e in mesh.provenance()["events"] if e["kind"] == "clamp" and "step" in e["message"]]
+    assert moved and all(abs(e["data"]["moved_m"] - 0.1) < 2e-3 for e in moved)  # R14.6: the bay's length over 2^10
+
+
+def test_an_end_face_that_steps_twice_is_refused():
+    af = Airfoil.naca4("2418")
+    stations = [Station(0.0, 1.0, af, pitch_axis=0.3), Station(4.0, 1.0, af, pitch_axis=0.3)]
+
+    def windows(z):
+        hi = 0.45 if z < 1.0 else 0.40 if z < 2.0 else 0.35
+        return [(0.25, hi)] * 2
+    geo = BladeGeometry(stations, "2D-F-LC-0R", 0.004, 0.008, 0.006, pitch_axis=0.3, trailing_edge="pinch",
+                        cap_windows=windows)
+    with pytest.raises(TopologyChangeError, match="steps at z = 1 and again"):
+        layered_solid_mesh(geo, h=H, zs=ZS, order=1)
+
+
+# ----------------------------------------------------------------- a cap where a web ends
+
+WEB_END_ZS = [1.8, 1.9, 1.96, 2.1]
+WEB_END_H = 0.06
+
+
+def _web_end_blade():
+    """Five webs on a tapered blade: the aft web ends near z = 1.946, where the cavity at
+    it closes. The caps thin to a sliver up to there (the section's feasibility clamp), then
+    the part between the last two webs stops and the rest is at its 8 mm again."""
+    foil = Airfoil.naca4("0018")
+    stations = [Station(0.0, 1.0, foil, twist=5.0, pitch_axis=0.3), Station(4.0, 0.7, foil, twist=0.0, pitch_axis=0.3)]
+    return BladeGeometry(stations, "5D-F-LE-0R", 0.004, spar_cap_thickness=0.008, shear_web_thickness=0.004,
+                         pitch_axis=0.3, trailing_edge="pinch")
+
+
+def _layer_areas(geo, z: float) -> Counter:
+    """Each layer's area in the section at ``z``, and ``"all"`` for the material and the cavities together."""
+    out: Counter = Counter()
+    for region in solid_regions(geo.section_at(z)):
+        out["all"] += region.polygon.area
+        shared = 0.0
+        for key, share in region.partials:
+            out[key] += share.area
+            shared += share.area
+        if region.kind != "core":
+            out[region.layers[-1] if region.partials else region.layers[0]] += region.polygon.area - shared
+    return out
+
+
+def _bay_volumes(mesh, select) -> list[float]:
+    volume = mesh.volumes()
+    bay = np.asarray(mesh.bay)
+    return [float(volume[select & (bay == k)].sum()) for k in range(int(bay.max()) + 1)]
+
+
+@pytest.fixture(scope="module")
+def web_end():
+    geo = _web_end_blade()
+    return geo, layered_solid_mesh(geo, h=WEB_END_H, zs=WEB_END_ZS, order=1)
+
+
+def test_a_cap_part_that_stops_where_a_web_ends_is_joined(web_end):
+    """The chunk across the web's end is one mesh on shared nodes: five webs before the
+    event's station and four from it, hexahedra and wedges only, and the event is said."""
+    geo, mesh = web_end
+    assert set(mesh.kinds) <= {"Hex8", "Wedge6"}
+    assert np.all(mesh.min_jacobian() > 0.0) and np.all(mesh.volumes() > 0.0)
+    assert set(_face_count(mesh).values()) <= {1, 2}
+    assert len(np.unique(np.round(mesh.nodes, 9), axis=0)) == mesh.n_nodes
+    webs = [{r for r, kind, k in zip(mesh.region, mesh.region_kind, mesh.bay) if kind == "web" and k == bay}
+            for bay in range(len(WEB_END_ZS) - 1)]
+    assert [len(w) for w in webs] == [5, 4, 4] and webs[1] == webs[2] < webs[0]
+    events = [e["data"] for e in mesh.provenance()["events"] if e["kind"] == "clamp" and "sliver_m" in e["data"]]
+    assert sorted(e["layer"] for e in events) == ["spar_cap_pressure_surface", "spar_cap_suction_surface"]
+    for e in events:
+        assert e["z_station"] == WEB_END_ZS[2] and 0.0 < e["moved_m"] < WEB_END_ZS[2] - WEB_END_ZS[1]
+        assert 0.0 < e["sliver_m"] < 0.1 * 0.008
+
+
+def test_the_caps_on_both_sides_of_a_webs_end_have_their_sections_volumes(web_end):
+    """Away from the event's bay each layer has the volume its sections give: the thin
+    caps with four parts before, the full caps with three after, and the wall under the
+    part that stopped is the skin's. In the event's bay the thin cap closes on the station."""
+    geo, mesh = web_end
+    exact = [_layer_areas(geo, z) for z in WEB_END_ZS]
+    dz = np.diff(WEB_END_ZS)
+    for key in ("spar_cap_suction_surface", "spar_cap_pressure_surface"):
+        cap = _bay_volumes(mesh, np.array([lay == key for lay in mesh.layer]))
+        for k in (0, 2):
+            assert cap[k] == pytest.approx(0.5 * (exact[k][key] + exact[k + 1][key]) * dz[k], rel=2e-3)  # R14.6: faces on run ends
+        assert exact[2][key] > 3.0 * exact[1][key]
+        assert cap[1] == pytest.approx(0.5 * exact[1][key] * dz[1], rel=1e-2)  # R14.6: the sliver left at the event closes
+    skin = _bay_volumes(mesh, np.array([lay.startswith("skin_") for lay in mesh.layer]))
+    web = _bay_volumes(mesh, np.array([kind == "web" for kind in mesh.region_kind]))
+    total = _bay_volumes(mesh, np.ones(mesh.n_elements, bool))
+    for k in (0, 2):
+        want = {name: 0.5 * (exact[k][name] + exact[k + 1][name]) * dz[k] for name in exact[k] | exact[k + 1]}
+        assert skin[k] == pytest.approx(sum(v for name, v in want.items() if name.startswith("skin_")), rel=1e-2)  # R14.4: the wedge's skins
+        assert web[k] == pytest.approx(sum(v for name, v in want.items() if name.startswith("shear_web")), rel=2e-3)  # R14.6: as the caps
+        assert total[k] == pytest.approx(want["all"], rel=5e-3)  # R14.4: the outline's chords at this element size
+
+
+def test_a_webs_end_in_quadratic_elements():
+    geo = _web_end_blade()
+    mesh = layered_solid_mesh(geo, h=WEB_END_H, zs=WEB_END_ZS[1:], order=2)
+    assert set(mesh.kinds) <= {"Hex20", "Wedge15"}
+    assert np.all(mesh.min_jacobian() > 0.0)
+    assert set(_face_count(mesh).values()) <= {1, 2}
+

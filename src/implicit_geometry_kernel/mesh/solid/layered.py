@@ -1270,7 +1270,8 @@ def _build(geo: Any, shell: Any, h: float | None, order: int, rows_per_layer: in
         names = [n for _, n in first_cols[k]] + [("col", i) for i in keep] + [n for _, n in extra]
         m = _Mesher(geo.section_at(float(Z[k])), h, int(rows_per_layer), int(order),
                     (splits[k] if own_split is None else own_split) or None, "all",
-                    columns=a, web_columns={w: [d for _, d in v] for w, v in webs.items()},
+                    columns=a, web_columns={w: [d for q, (_, d) in enumerate(v) if q not in web_out.get(w, ())]
+                                            for w, v in webs.items()},
                     column_names=names, split_webs=split, merge_plan=plan,
                     hit_plan=hits, ghost_faces=ghosts, ghost_parts=ghost_parts[k], web_junctions=junction_lines)
         return m, m.build()
@@ -1294,6 +1295,9 @@ def _build(geo: Any, shell: Any, h: float | None, order: int, rows_per_layer: in
     #: the shell columns the trailing-edge wedge takes in at some station and not at every
     #: one: none of them is a column of the solid, at any station
     wedge_out: set[int] = set()
+    #: per web, its shell columns that are one line with another of the web's at some station:
+    #: none of them is a column of the solid, at any station
+    web_out: dict[str, set[int]] = {}
     #: per station, the columns that stand for them between the wedge and the next column
     #: out on each side, named ``("wedge", side, q)``
     wedge_cols: list[list[tuple[float, Any]]] = [[] for _ in range(K)]
@@ -1301,7 +1305,18 @@ def _build(geo: Any, shell: Any, h: float | None, order: int, rows_per_layer: in
     # first pass: the webs at each station, and each web's foot columns where it is
     first = [mesher(k) for k in range(K)]
     wedge_out, wedge_cols = _wedge_columns([me for me, _ in first], loop_a)
-    if wedge_out:
+    # likewise a shell column of a web that is one line with another of the web's lines (a
+    # cap's row line across it, or its end) at some station: on a taper the web gets
+    # shorter and its columns near those lines
+    web_kept: dict[str, list[set[int]]] = {}
+    for me, _ in first:
+        for name, wnames, _ in me._web_names.values():
+            web_kept.setdefault(name, []).append({n[1] for n in wnames if n[0] == "col"})
+    for name, kept in web_kept.items():
+        varies = set().union(*kept) - kept[0].intersection(*kept[1:])
+        if varies:
+            web_out[name] = varies
+    if wedge_out or web_out:
         first = [mesher(k) for k in range(K)]
     # a part of a layer (a cap between two webs) that starts or stops along the chunk
     tracks = _part_tracks([me for me, _ in first])

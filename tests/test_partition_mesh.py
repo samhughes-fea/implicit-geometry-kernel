@@ -286,8 +286,17 @@ def test_a_web_that_ends_mid_span_keeps_the_loop_lines_and_reaches_its_end_stati
 
 
 def _assert_counts_change_in_quads(mesh):
-    """Every skin element is a quad and the loop's node count keeps one parity along the span (R9 section 3.5)."""
-    assert all(len(e) == 4 for e, s in zip(mesh.elements, mesh.surface) if s == "skin")
+    """Counts change in quads (R9 section 3.5).
+
+    A skin triangle is only where two mesh lines meet (the strict check
+    places it); without one the loop's node count keeps one parity along the
+    span, and each meeting changes it by the strip that ends there.
+    """
+    from implicit_geometry_kernel.mesh.shell import check_shell_mesh
+
+    meetings = [e for e, s in zip(mesh.elements, mesh.surface) if s == "skin" and len(e) != 4]
+    assert all(len(e) == 3 for e in meetings)
+    assert not [p for p in check_shell_mesh(mesh) if "triangle" in p]
     stations = {round(float(z), 9) for z in mesh.stations}
     per_station: dict = {}
     for e, s in zip(mesh.elements, mesh.surface):
@@ -297,7 +306,7 @@ def _assert_counts_change_in_quads(mesh):
                 assert (z in stations) == (mesh.node_origin[k] == "station")
                 if z in stations:
                     per_station.setdefault(z, set()).add(k)
-    assert len({len(v) % 2 for v in per_station.values()}) == 1
+    assert meetings or len({len(v) % 2 for v in per_station.values()}) == 1
 
 
 def _tapered(layout):

@@ -18,6 +18,34 @@ standard 0.2.1 it is linked from the guidelines repository, not copied); the
 kernel was its pilot. Changelog headings now use `## [Unreleased]` /
 `## [0.9.N] - YYYY-MM-DD`.
 
+The [patch graph investigation](../d/D7_bug_log/BG-127_local_transition_plan.md#patch-graph-shared-counts-and-modulus)
+locates the pressure cap/closure change inside the root bay and compares
+shared-edge feasibility and modulus-ranked column counts on measured patches.
+The [matrix trial](../d/D7_bug_log/BG-127_local_transition_plan.md#qualification-across-concepts)
+rejected geometry-only seam correction on the varying loft. The
+[local pitch trial](../d/D7_bug_log/BG-127_local_transition_plan.md#local-pitch-trial-and-volume-checks)
+found an interior loss and recovery of the named closure and rejected the
+three-to-one template on neighbouring quality and volume. Resolve one-sided
+ownership before embedding a count transition at those events.
+
+The [shared web-foot contact trial](../d/D7_bug_log/BG-127_local_transition_plan.md#shared-web-foot-contact-trial) joined the two skin faces and web at one physical node. The rebuilt aft skin still intersected in 3D.
+
+The [pressure-cap subdivision](../d/D7_bug_log/BG-127_local_transition_plan.md#pressure-cap-subdivision-at-closure-loss) removed all measured crossings in the four matching 5D meshes. Acute cap angles and volume jumps remain. Couple the suction cap and closure counts to the pressure cap and carry the shared contact split into both adjoining sheets.
+
+BG-127 remains open for qualification. The public mesher tracks the aft
+closure on each cut and carries each entering aft foot's seed x/c to the root.
+The [verification record](../d/D7_bug_log/BG-127_bay_partition_proposal.md)
+identifies the cap/closure contact at which the PS strip opens. The
+[BG-127 follow-up plan](blade/BG-127_quad_patch_plan.md) covers event
+detection, narrow-strip transitions and catalogue-wide qualification.
+The example 09 audit now reports event brackets, required rows and
+per-patch shell quality. Web exits use the verified live cut for their own
+member, and inboard guides cover each inactive interval before a seed.
+The [local transition follow-up](../d/D7_bug_log/BG-127_local_transition_plan.md)
+records the perimeter-preserving span grading and closure node recovery.
+The remaining layout case is a local count transition for the short bay
+where a prescribed row nearly coincides with a closure separation.
+
 ### 0.9.x plan (after 0.9.0)
 
 The next programme: consumers pin the kernel and the kernel ships the analysis

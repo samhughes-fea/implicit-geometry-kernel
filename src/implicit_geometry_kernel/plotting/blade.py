@@ -19,15 +19,14 @@ from matplotlib.collections import LineCollection, PolyCollection
 from matplotlib.patches import PathPatch
 from matplotlib.path import Path as MplPath
 
+from implicit_geometry_kernel.blade.skeleton import run_t
+from implicit_geometry_kernel.blade.topology.sizing import resample_open_h, station_live_thickness
+from implicit_geometry_kernel.blade.trailing_edge import BOND_NAME, CLOSURE_NAME
 from implicit_geometry_kernel.plotting.palette import NAVY, RED, TEAL, panel_colour
 from implicit_geometry_kernel.section.boundary import LineString, OPS
 from implicit_geometry_kernel.blade.topology.network import wall_meta_from_cut
-from implicit_geometry_kernel.blade.topology import (
-    role_atom,
-    sample_region_polylines,
-)
+from implicit_geometry_kernel.blade.topology import role_atom
 from implicit_geometry_kernel.blade.topology.map_walk import _chord_fracs
-from implicit_geometry_kernel.blade.topology.ribs import _template_from_cut
 from implicit_geometry_kernel.contract import InfeasibleSectionGeometry
 from implicit_geometry_kernel.integration.quadtree import build_shared_quadtree, leaf_bounds
 from implicit_geometry_kernel.integration.quadtree.quadrature import (
@@ -777,48 +776,62 @@ def _paint_property_by_label(ax, cut, z, xlim, ylim, mesh) -> None:
     _finish_csg_axes(ax, xlim, ylim)
 
 
-def _conformal_samples(geo, cut, z, te_blunt: bool | None = None) -> dict:
-    tmpl = _template_from_cut(geo.region_graph, cut, float(z), 2, te_blunt=te_blunt)
-    return sample_region_polylines(
-        cut, cut.shell_graph(), tmpl, geo.region_graph, size_field=True,
-    )
+def _conformal_samples(cut) -> dict[str, np.ndarray]:
+    """Space nodes on the section runs and retain their shared junctions."""
+    graph = cut.shell_graph(include_solids=False)
+    runs = (*graph.loop, *graph.webs, *graph.branches)
+    breaks: dict[str, set[float]] = {run.name: {0.0, 1.0} for run in runs}
+    for node in graph.skeleton().nodes:
+        for name, t in node.runs.items():
+            breaks[name].add(t)
+
+    gauge = station_live_thickness(cut)
+    samples = {}
+    for run in runs:
+        pts = np.asarray(run.points, float)
+        if len(pts) < 2:
+            continue
+        unique = np.r_[True, np.any(np.diff(pts[:, :2], axis=0) != 0.0, axis=1)]
+        pts = pts[unique]
+        ts = run_t(pts)
+        if len(ts) < 2:
+            continue
+        indices = np.searchsorted(ts, sorted(breaks[run.name]))
+        parts = [
+            resample_open_h(pts[a:b + 1], cut.chord, gauge)
+            for a, b in zip(indices, indices[1:]) if a < b
+        ]
+        samples[run.name] = np.vstack([parts[0], *(part[1:] for part in parts[1:])])
+    return samples
 
 
-def _te_xy_from_samples(samples: dict) -> np.ndarray:
-    pts = []
-    for name in ("te_su", "te_pr"):
-        xy = np.asarray(samples.get(name, []), float)
-        if len(xy):
-            pts.append(xy[-1, :2])
-    if pts:
-        return np.vstack(pts)
-    chunks = [np.asarray(p, float)[:, :2] for p in samples.values() if len(np.asarray(p))]
-    if not chunks:
-        return np.zeros((1, 2))
-    allxy = np.vstack(chunks)
-    return allxy[int(np.argmax(allxy[:, 0]))].reshape(1, 2)
+def _te_xy_from_samples(cut, samples: dict) -> np.ndarray:
+    for name in (CLOSURE_NAME, BOND_NAME):
+        if name in samples:
+            return samples[name][:, :2]
+    if samples:
+        xy = np.vstack(list(samples.values()))[:, :2]
+        return xy[[int(np.argmax(_chord_fracs(cut, xy)))]]
+    return np.zeros((1, 2))
 
 
 def _te_mesh_limits(cut, samples: dict) -> tuple[tuple[float, float], tuple[float, float]]:
-    """Square window around TE keys, pad ``0.08 c`` (y at least ``0.04 c``)."""
+    """Square window enclosing the TE run with ``0.08 c`` padding."""
     c = max(float(getattr(cut, "chord", 0.0) or 0.0), 1e-9)
-    xy = _te_xy_from_samples(samples)
+    xy = _te_xy_from_samples(cut, samples)
     x0, x1 = float(xy[:, 0].min()), float(xy[:, 0].max())
     y0, y1 = float(xy[:, 1].min()), float(xy[:, 1].max())
     pad = 0.08 * c
-    y_pad = max(pad, 0.04 * c)
     x0, x1 = x0 - pad, x1 + pad
-    y0, y1 = y0 - y_pad, y1 + y_pad
+    y0, y1 = y0 - pad, y1 + pad
     side = max(x1 - x0, y1 - y0, 1e-9)
     cx, cy = 0.5 * (x0 + x1), 0.5 * (y0 + y1)
     h = 0.5 * side
     return (cx - h, cx + h), (cy - h, cy + h)
 
 
-def _paint_mesh_nodes(ax, geo, cut, z, xlim, ylim, samples=None, *,
+def _paint_mesh_nodes(ax, cut, xlim, ylim, samples, *,
                       title: str | None = None, marker_scale: float = 1.0) -> None:
-    if samples is None:
-        samples = _conformal_samples(geo, cut, z)
     s_mid = 10.0 * float(marker_scale)
     s_end = 22.0 * float(marker_scale)
     for name, pts in samples.items():
@@ -829,7 +842,7 @@ def _paint_mesh_nodes(ax, geo, cut, z, xlim, ylim, samples=None, *,
         ax.plot(xy[:, 0], xy[:, 1], color=colour, lw=0.9, zorder=2)
         ax.scatter(xy[1:-1, 0], xy[1:-1, 1], s=s_mid, c="k", zorder=3, linewidths=0)
         ax.scatter(xy[[0, -1], 0], xy[[0, -1], 1], s=s_end, c="k", zorder=4, linewidths=0)
-    ax.set_title(title or f"z = {z:.1f} m\nmid-surface nodes (h)", fontsize=8, pad=6)
+    ax.set_title(title or f"z = {cut.z:.1f} m\nmid-surface nodes (h)", fontsize=8, pad=6)
     _finish_csg_axes(ax, xlim, ylim)
 
 
@@ -849,7 +862,7 @@ def figure_csg_mesh(stem: str, geo, zs, cuts, *, figures: Path,
     Writes ``csg_mesh/01.png`` onwards (a 2 by 3 panel per cut: constructive
     polygons, ``wall_meta`` occupancy, property quadtree as a union and by label,
     cell bays, mid-surface nodes) and ``csg_mesh/te_01.png`` onwards (the nodes near
-    the trailing edge).
+    the trailing edge and its shape and regime for medial cuts).
 
     Parameters
     ----------
@@ -872,7 +885,7 @@ def figure_csg_mesh(stem: str, geo, zs, cuts, *, figures: Path,
             size = (_CSG_FIG_W, 10.0)
         else:
             size = _csg_mesh_figsize(*_station_limits(cut))
-            samples = _conformal_samples(geo, cut, z)
+            samples = _conformal_samples(cut)
         fig, axes = plt.subplots(2, 3, figsize=size)
         ax_csg, ax_phi, ax_prop_u = axes[0]
         ax_bay, ax_mesh, ax_prop_l = axes[1]
@@ -896,16 +909,19 @@ def figure_csg_mesh(stem: str, geo, zs, cuts, *, figures: Path,
                 _paint_property_union(ax_prop_u, cut, z, xlim, ylim, prop_mesh)
                 _paint_property_by_label(ax_prop_l, cut, z, xlim, ylim, prop_mesh)
             _paint_bays(ax_bay, cut, z, xlim, ylim)
-            _paint_mesh_nodes(ax_mesh, geo, cut, z, xlim, ylim, samples)
+            _paint_mesh_nodes(ax_mesh, cut, xlim, ylim, samples)
         fig.subplots_adjust(left=0.05, right=0.99, top=0.94, bottom=0.06, wspace=0.22, hspace=0.32)
         save_fig(fig, figures, stem, CSG_MESH, f"{i:02d}", repo=repo)
         if cut is None or not samples:
             continue
         te_lim = _te_mesh_limits(cut, samples)
         fig_te, ax_te = plt.subplots(1, 1, figsize=(5.6, 5.6))
+        measures = cut._te_measures
+        title = f"z = {z:.1f} m\nmid-surface nodes (h) TE"
+        if measures is not None:
+            title = f"z = {z:.1f} m · {measures.structure_shape} TE\n{measures.regime} · mid-surface nodes (h)"
         _paint_mesh_nodes(
-            ax_te, geo, cut, z, *te_lim, samples,
-            title=f"z = {z:.1f} m\nmid-surface nodes (h) TE",
+            ax_te, cut, *te_lim, samples, title=title,
             marker_scale=1.6,
         )
         fig_te.subplots_adjust(left=0.14, right=0.97, top=0.90, bottom=0.12)

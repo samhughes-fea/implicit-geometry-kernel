@@ -45,3 +45,27 @@ the answer to that, not a different default.
 "Follows" with this rule. Skin partitions that appear, vanish or renumber along
 the span use the same held-line rule. Newton junction nodes (0017) move feet on their
 lines, not the line count.
+
+## Amendment 2026-12-19. Skin patches between web feet (BG-127)
+
+Each web foot bounds two skin patches. The patches use the same node as the
+web at their shared boundary. Each sizes its chordwise strips from its own
+graded arc length. Material boundaries are followed in the local coordinate
+of the bay that contains them. Real feet, band edges and material boundaries
+remain on their section geometry. A terminated feature can keep a column
+for connectivity, and the column can slide inside the surviving bay to
+recover graded spacing.
+
+An aft web entering outboard of surviving webs has a skin guide inboard of
+each seed foot. Intersect its local x/c with the same skin at each station
+back to the root. Keep the guide inside its bounding feet and size automatic
+span rows for narrow strips beside it. The guide shares the first web node
+and carries skin alone up to that node.
+
+When a web or cap interrupts the aft face of a round section, use the section's
+TE vertex as the common seam. Track the closure footprint on each station
+separately. Only a physical pinch can close terminal strips onto the seam.
+Ribs and the tip use the joined skin and web rows of their own station.
+
+The [BG-127 meshing record](../d/D7_bug_log/BG-127_bay_partition_proposal.md)
+gives the regression case and verification.

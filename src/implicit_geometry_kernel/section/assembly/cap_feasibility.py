@@ -116,8 +116,20 @@ def _symmetric_extent_about_center(
     half = float(min(max_half, np.abs(bad - c).min())) if bad.size else float(max_half)
     # Clamp into the authored band, keeping the pad symmetric about the centre.
     half = min(half, c - max(c - half, float(x_lo)), min(c + half, float(x_hi)) - c)
-    while half > 0.0 and np.any((bad >= c - half) & (bad <= c + half)):
-        half = float(np.nextafter(half, 0.0))
+    if half > 0.0 and np.any((bad >= c - half) & (bad <= c + half)):
+        # At a narrow pad, stepping by one ulp of the half-width can leave
+        # both rounded coordinates unchanged for an impractically long time.
+        # Membership is monotone in the half-width, including the rounding.
+        lower, upper = 0.0, half
+        while True:
+            mid = lower + 0.5 * (upper - lower)
+            if mid == lower or mid == upper:
+                break
+            if np.any((bad >= c - mid) & (bad <= c + mid)):
+                upper = mid
+            else:
+                lower = mid
+        half = lower
     return c - half, c + half
 
 

@@ -5,7 +5,7 @@
 
 Matplotlib helpers behind extra `[plots]`.
 
-13 modules, 3,304 lines, 50 public names. ↑ [Module map](../D11_module_map.md)
+13 modules, 3,320 lines, 50 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.plotting`
 
@@ -13,7 +13,7 @@ Matplotlib helpers behind extra `[plots]`. Package, 42 lines, [source](../../../
 
 ## `implicit_geometry_kernel.plotting.blade`
 
-Published-blade figures: span cut grids, CSG and mesh panels, planforms. Module, 1,192 lines, [source](../../../src/implicit_geometry_kernel/plotting/blade.py).
+Published-blade figures: span cut grids, CSG and mesh panels, planforms. Module, 1,208 lines, [source](../../../src/implicit_geometry_kernel/plotting/blade.py).
 
 | Name | Kind | Summary |
 |---|---|---|

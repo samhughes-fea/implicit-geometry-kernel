@@ -13,6 +13,7 @@ from __future__ import annotations
 import argparse
 import sys
 import time
+from functools import lru_cache
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
@@ -36,6 +37,7 @@ from implicit_geometry_kernel.plotting.blade import (  # noqa: E402
     save_fig as save_viz,
 )
 from _shared.debug_mesh import dump_debug_mesh  # noqa: E402
+from _shared.shell_chart_figures import write_shell_charts  # noqa: E402
 from _shared.plotting import (  # noqa: E402
     add_faces_3d,
     MESH_LW_FLAT,
@@ -138,19 +140,19 @@ def _wall_stations(geo: BladeGeometry) -> list[tuple[float, None, dict]]:
 
 MESH_H = 0.08  # shell-mesh element size in metres for the 3-D figures
 
-_MESH_CACHE: dict[int, tuple[list[np.ndarray], list[str], list[float]]] = {}
+@lru_cache(maxsize=1)
+def _gallery_mesh(geo: BladeGeometry):
+    return shell_mesh(geo, h=MESH_H)
 
 
+@lru_cache(maxsize=1)
 def _mesh_faces(geo: BladeGeometry) -> tuple[list[np.ndarray], list[str], list[float]]:
     """Every element of the blade's shell mesh: corner points, region name, mid span."""
-    hit = _MESH_CACHE.get(id(geo))
-    if hit is None:
-        mesh = shell_mesh(geo, h=MESH_H)
-        nodes = np.asarray(mesh.nodes, float)
-        faces = [nodes[list(e)] for e in mesh.elements]
-        hit = (faces, [str(n).split(":")[0] for n in mesh.name], [float(f[:, 2].mean()) for f in faces])
-        _MESH_CACHE[id(geo)] = hit
-    return hit
+    mesh = _gallery_mesh(geo)
+    nodes = np.asarray(mesh.nodes, float)
+    faces = [nodes[list(e)] for e in mesh.elements]
+    roles = [n if ":between:" in n else n.split(":")[0] for n in mesh.name]
+    return faces, roles, [float(f[:, 2].mean()) for f in faces]
 
 
 def _wall_faces(stations: list, geo: BladeGeometry | None = None, *,
@@ -195,8 +197,14 @@ def _finite_span_faces(
     return shown, keep
 
 
+def _panel_region(name: str) -> str:
+    """Colour a side and web pair consistently when the section host renumbers."""
+    host, sep, webs = name.partition(":between:")
+    return host.split(":")[0] + sep + webs
+
+
 def _face_rgba(kinds: list[str], alpha: float = 0.88) -> np.ndarray:
-    return np.array([to_rgba(panel_colour(k), alpha) for k in kinds])
+    return np.array([to_rgba(panel_colour(_panel_region(k)), alpha) for k in kinds])
 
 
 def _tight(fig, **kwargs) -> None:
@@ -208,15 +216,25 @@ def _tight(fig, **kwargs) -> None:
 
 def _legend_kinds(fig, kinds: list[str], *, ncol: int | None = None, fontsize: int = 7) -> None:
     seen = []
-    for k in kinds:
+    for k in map(_panel_region, kinds):
         if k not in seen:
             seen.append(k)
     if not seen:
         return
     if ncol is None:
         ncol = min(6, max(1, len(seen)))
+    labels = []
+    for name in seen:
+        host, _, webs = name.partition(":between:")
+        if host.startswith(("skin_", "spar_cap_")) and ("suction" in host or "pressure" in host):
+            side = "SS" if is_suction_role(host) else "PS"
+            role = "cap" if host.startswith("spar_cap") else "skin"
+            pair = webs.replace("shear_web_", "").replace(":", "-")
+            labels.append(f"{side} {role} {pair}".rstrip())
+        else:
+            labels.append(name)
     fig.legend([plt.Rectangle((0, 0), 1, 1, color=panel_colour(k)) for k in seen],
-               seen, loc="lower center", ncol=ncol, fontsize=fontsize)
+               labels, loc="lower center", bbox_to_anchor=(0.5, 0.035), ncol=ncol, fontsize=fontsize)
 
 
 def _finish_3d(ax, pts: np.ndarray, *, elev: float, azim: float, zoom: float = 1.0) -> None:
@@ -275,6 +293,14 @@ def _strip_window(stations: list, zc: float) -> list:
 
 def save_fig(fig, key: str, name: str, *, category: str) -> Path:
     return save_viz(fig, FIGURES, key, category, name, repo=SCRIPT.parents[2])
+
+
+def figure_conformal_maps(key: str, geo: BladeGeometry, walls: list, marks: list) -> None:
+    windows = []
+    for name, zc, _ in marks:
+        crop = _strip_window(walls, zc)
+        windows.append((name, crop[0][0], crop[-1][0]))
+    write_shell_charts(FIGURES, key, geo, _gallery_mesh(geo), windows)
 
 
 def figure_sections(key: str, geo: BladeGeometry) -> None:
@@ -523,7 +549,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--planform-only", action="store_true",
                         help="write planform/axes.png and planform/structure.png only")
     parser.add_argument("--csg-mesh-only", action="store_true",
-                        help="write csg_mesh/01.png–16.png only")
+                        help="write the CSG station panels and trailing-edge close-ups only")
+    parser.add_argument("--conformal-maps-only", action="store_true",
+                        help="write the flat partition maps, physical quality and reflection diagnostics only")
     args = parser.parse_args(argv)
     keys = list(KEYS)
     if args.smoke:
@@ -538,6 +566,9 @@ def main(argv: list[str] | None = None) -> int:
         marks = _marks(geo)
         print(f"\n{key}  regions={len(geo.region_graph.regions)}  "
               f"webs={len(geo.region_graph.webs)}")
+        if args.conformal_maps_only:
+            figure_conformal_maps(key, geo, _wall_stations(geo), marks)
+            continue
         if args.planform_only:
             figure_planforms(key, key, geo, marks, figures=FIGURES, repo=SCRIPT.parents[2], n=41)
             continue
@@ -563,6 +594,7 @@ def main(argv: list[str] | None = None) -> int:
         if not walls:
             print(f"{key}: no feasible loft stations")
             continue
+        figure_conformal_maps(key, geo, walls, marks)
         figure_closeups(key, geo, walls, marks)
         figure_cutaways(key, geo, walls, marks)
         faces, kinds = _wall_faces(walls, geo=geo)

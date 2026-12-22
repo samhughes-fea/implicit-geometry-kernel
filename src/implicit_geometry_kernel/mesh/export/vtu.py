@@ -245,13 +245,18 @@ def write_vtu(
         "partition": list(partitions),
         "constructor": list(CONSTRUCTORS),
     }
-    comment = json.dumps(meta, separators=(",", ":")).replace("--", "- -")
     arrays = [
         _array("thickness", np.asarray(mesh.thickness, "<f8")),
         _array("eccentricity", np.asarray(mesh.eccentricity, "<f8")),
         _array("surface", _codes(SURFACES, mesh.surface).astype("<i8")),
         _array("partition", _codes(partitions, mesh.partition).astype("<i8")),
     ]
+    # Existing callers can supply their own region codes as an extra field.
+    if "region" not in (cell_data or {}):
+        regions = tuple(dict.fromkeys(mesh.name))
+        meta["region"] = list(regions)
+        arrays.append(_array("region", _codes(regions, mesh.name).astype("<i8")))
+    comment = json.dumps(meta, separators=(",", ":")).replace("--", "- -")
     if len(mesh.constructor) == n_cells:
         arrays.append(_array("constructor", _codes(CONSTRUCTORS, mesh.constructor).astype("<i8")))
     arrays.extend(_cell_field(str(name), values, n_cells) for name, values in (cell_data or {}).items())

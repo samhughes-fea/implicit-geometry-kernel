@@ -31,6 +31,7 @@ def test_round_trip(mesh, tmp_path):
     meta = data["_meta"]
     assert meta["provenance"]["digest"] == mesh.digest()
     assert meta["partition"] == list(partitions)
+    assert [meta["region"][k] for k in data["region"]] == list(mesh.name)
 
 
 def test_smaller_than_ascii(mesh, tmp_path):

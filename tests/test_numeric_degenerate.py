@@ -55,6 +55,17 @@ def test_symmetric_cap_pad_stops_just_short_of_the_nearest_infeasible_sample():
     assert abs((lo + hi) / 2 - 0.5) <= np.spacing(0.5)
 
 
+def test_sg047_symmetric_cap_pad_can_stop_one_coordinate_step_from_its_centre():
+    from implicit_geometry_kernel.section.assembly.cap_feasibility import _symmetric_extent_about_center
+
+    centre = 1.0
+    bad = np.nextafter(centre, np.inf)
+    lo, hi = _symmetric_extent_about_center(xs_q=np.array([centre, bad]), allowed=np.array([1.0, 0.0]),
+                                            caps_sum_q=0.5, x_lo=0.5, x_hi=1.5, center_x=centre)
+    assert lo == np.nextafter(centre, 0.0)
+    assert hi == centre
+
+
 def test_parse_number_reads_numbers_and_only_numbers():
     from implicit_geometry_kernel._numeric import parse_number
 

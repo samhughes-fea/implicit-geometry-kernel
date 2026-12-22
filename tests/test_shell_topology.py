@@ -614,6 +614,111 @@ def _09_geo(key: str) -> BladeGeometry:
     )
 
 
+@pytest.mark.parametrize("key", ["4D-F-PA-10R", "5D-F-PA-10R"])
+def test_interrupted_aft_face_keeps_web_bays_conforming_through_max_chord(key):
+    """BG-127: a new web covers part of the round aft arc before it physically pinches."""
+    from implicit_geometry_kernel.mesh import shell_mesh
+
+    geo = _09_geo(key)
+    zs = [0.0, 0.078, 0.16, 0.4, 0.8, 1.15, 1.2, 1.5, 1.8, 2.0, 2.24, 2.45, 2.8, 2.84, 3.0, 6.6, 10.2, 10.28, 12.0]
+    # strict checks shared skin/web/rib nodes, actual foot offsets and signed Jacobians.
+    mesh = shell_mesh(geo, h=0.08, zs=zs, strict=True)
+    feet = {(line.member, line.key[2]): line for line in mesh.skeleton if line.kind == "junction"}
+    for (web, _end), line in feet.items():
+        if line.node[0] < 0 or not line.held[0]:
+            continue
+        first = next(j for j, nid in enumerate(line.node) if nid >= 0 and not line.held[j])
+        seed = mesh.stations[first]
+        assert web not in {w.name for w in geo.section_at(seed - 5e-6).shell_graph().webs}
+    # The cylinder and the airfoil have different active web sets. On both
+    # sides a patch uses the actual longitudinal edge of EACH bounding web.
+    for z in (0.0, 2.8):
+        j = mesh.stations.index(z)
+        webs = [w.name for w in geo.section_at(z).shell_graph().webs]
+        for side in ("suction_surface", "pressure_surface"):
+            patches = {}
+            for i, name in enumerate(mesh.name):
+                if mesh.bay[i] == j and mesh.side[i] == side and ":between:" in name:
+                    host, pair = name.split(":between:")
+                    assert host == mesh.partition[i]
+                    edges = patches.setdefault(pair, set())
+                    elem = mesh.elements[i]
+                    edges.update(tuple(sorted(edge)) for edge in zip(elem, elem[1:] + elem[:1]))
+            assert set(patches) == {":".join(sorted(pair)) for pair in zip(webs, webs[1:])}
+            for pair, edges in patches.items():
+                for web in pair.split(":"):
+                    assert any(tuple(sorted(feet[web, end].node[j:j + 2])) in edges for end in (0, 1))
+    skin = [i for i, (surface, e) in enumerate(zip(mesh.surface, mesh.elements))
+            if surface == "skin" and len(e) == 4 and mesh.z0[i] < 3.0]
+    quality = mesh.element_quality[skin]
+    assert quality["angle_min"].min() > 50.0
+    assert quality["angle_max"].max() < 130.0
+    # An ended aft web frees space in the surviving bay. Sampling an 80-mm
+    # strip outboard catches ghost columns squeezed together along the tip.
+    outboard = [i for i, surface in enumerate(mesh.surface) if surface == "skin" and mesh.z0[i] == 10.2]
+    assert np.percentile(mesh.element_quality["aspect"][outboard], 95) < 100.0
+
+
+@pytest.mark.parametrize(("key", "aspect95_limit"), [("4D-F-PA-10R", 15), ("5D-F-PA-10R", 9)])
+def test_secondary_web_ends_bound_the_actual_aft_skin_patches(key, aspect95_limit):
+    """A web absent at both ends of the blade needs two geometric mesh stations."""
+    from implicit_geometry_kernel.mesh import shell_mesh
+
+    geo = _09_geo(key)
+    mesh = shell_mesh(geo, h=0.08, strict=True)
+    zs = np.asarray(mesh.stations)
+    web_bays = {}
+    for j, surface, part in zip(mesh.bay, mesh.surface, mesh.partition):
+        if surface == "web":
+            web_bays.setdefault(part, set()).add(j)
+    primary = {w.name for w in geo.section_at(zs[0]).shell_graph().webs}
+    feet = {(line.member, line.key[2]): line for line in mesh.skeleton if line.kind == "junction"}
+    for web in web_bays.keys() - primary:
+        bays = web_bays[web]
+        start, stop = min(bays), max(bays) + 1
+        assert bays == set(range(start, stop))
+        # Each skin guide ends at its own real foot. Check every row on the
+        # way to the root, including the narrow aft arcs before either web enters.
+        for end in (0, 1):
+            line = feet[web, end]
+            assert all(n >= 0 for n in line.node[:start + 1])
+            assert all(line.held[:start]) and not line.held[start]
+            fractions = [_chord_fracs(geo.section_at(z), mesh.nodes[[nid]])[0]
+                         for z, nid in zip(zs[:start + 1], line.node)]
+            np.testing.assert_allclose(fractions, fractions[-1], rtol=0, atol=1e-8)
+        # Probe either side of the actual first/last web row. Picking a
+        # nearby regular mesh station would move the termination with h.
+        for j, direction in ((start, 1), (stop, -1)):
+            for sign in (-1, 1):
+                probe = zs[j] + sign * direction * 5e-6
+                live = {w.name for w in geo.section_at(probe).shell_graph().webs}
+                assert (web in live) == (sign == 1)
+        for side in ("suction_surface", "pressure_surface"):
+            named = {j for j, name, host in zip(mesh.bay, mesh.name, mesh.side)
+                     if host == side and ":between:" in name and web in name.split(":between:")[1].split(":")}
+            assert named == bays
+    assert web_bays.keys() - primary
+    # Gallery resolution, on the aft quarter of the chord from root to maximum
+    # chord. Inverted-element checks alone passed the original crowded mesh.
+    aft = []
+    is_quad = np.array([s == "skin" and len(e) == 4 for s, e in zip(mesh.surface, mesh.elements)])
+    bay = np.asarray(mesh.bay)
+    z_max_chord = max(geo.stations, key=lambda s: s.chord).z
+    for j in np.flatnonzero(zs < z_max_chord):
+        selected = np.flatnonzero(is_quad & (bay == j))
+        centers = mesh.nodes[np.array([mesh.elements[i] for i in selected])].mean(axis=1)
+        aft.extend(selected[_chord_fracs(geo.section_at(zs[j]), centers) > 0.75])
+    q = mesh.element_quality[aft]
+    assert min(q["angle_min"].min(), 180 - q["angle_max"].max()) > 60
+    assert np.percentile(q["aspect"], 95) < aspect95_limit
+    # On the seed the cap can reach the TE vertex on one side. The exposed
+    # opposite arc still has a closure and the entering web retains both feet.
+    first = min(min(bays) for web, bays in web_bays.items() if web not in primary)
+    cut = geo.section_at(zs[first])
+    assert cut._te_measures.closure
+    assert any(r.name == "trailing_edge_closure" for r in cut.shell_graph().loop)
+
+
 def test_cluster_keeps_pa_lattice_on_cylinder():
     webs = tuple(WebMember(i, 0.2 * (i + 1), name=f"web_{i}") for i in range(4))
     out = _cluster_web_members(webs, 0.0, min_sep=0.08, t_c=1.0)

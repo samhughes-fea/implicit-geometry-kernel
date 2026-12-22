@@ -13,6 +13,8 @@ import argparse
 import os
 import subprocess
 import sys
+from contextlib import nullcontext
+from tempfile import TemporaryDirectory
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -37,6 +39,11 @@ SLOW = {
 HELPERS = {"_ensure_repo_path.py", "_plot_debug.py", "_taxonomy_cases.py", "cell_wall_loops_case_payload.py",
            "feature_flythrough_specs.py", "compare_studies.py"}
 
+# These studies write JSON and share a small constant-section comparison case.
+PATCH_STUDIES = {"blade/09_blade_concepts/" + name for name in (
+    "investigate_patch_graph.py", "qualify_shell_patches.py", "trial_closure_pitch.py",
+)}
+
 
 def scripts() -> list[Path]:
     out = []
@@ -55,8 +62,13 @@ def run(path: Path, timeout: float, extra: list[str] | None = None, full: bool =
         timeout = max(float(timeout), float(SLOW.get(rel, 0.0)))
     extra = list(extra or ())
     try:
-        proc = subprocess.run([sys.executable, str(path), *extra], cwd=path.parent, env=env, capture_output=True,
-                              text=True, timeout=timeout)
+        report_dir = TemporaryDirectory() if rel in PATCH_STUDIES and not extra else nullcontext()
+        with report_dir as directory:
+            if directory is not None:
+                extra = [str(Path(directory) / "report.json"), "--fixture", "constant",
+                         "--keys", "0A-LC-0R", "--h", "0.12"]
+            proc = subprocess.run([sys.executable, str(path), *extra], cwd=path.parent, env=env, capture_output=True,
+                                  text=True, timeout=timeout)
         if proc.returncode:
             err = (proc.stderr or proc.stdout or "").strip()
             return path, proc.returncode, err[-4000:] if err else "no output"

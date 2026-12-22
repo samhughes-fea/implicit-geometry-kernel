@@ -640,20 +640,35 @@ def apply_trailing_edge(graph, cut):
     if np.linalg.norm(pf[-1, :2] - pl[0, :2]) > 1e-6 * max(float(cut.chord), 1.0):
         raise ValueError(f"z = {z}: the loop does not start and end at the trailing edge")
 
+    aft_face_vertex = None
     bond: tuple = ()
     if m.closure and m.face_ends is not None:
+        aft_face_vertex = (float(pf[-1, 0]), float(pf[-1, 1]))
         ends = _to_blade(cut, np.asarray(m.face_ends))
         path = np.vstack([pf, pl[1:]])  # suction run then pressure run, through the TE vertex
         n_f = len(pf)
-        ip = _nearest(pf, ends[0])
-        jp = n_f - 1 + _nearest(pl, ends[1])
-        if 0 < ip < jp < len(path) - 1:
-            closure = replace(first, name=CLOSURE_NAME, kind=CLOSURE_NAME, points=path[ip:jp + 1],
-                              layers=tuple(dict.fromkeys(first.layers + last.layers)), skin_side=None,
+        # A terminal cap can extend all the way to the seam as a new web
+        # enters. The opposite skin still supplies its own half of the face.
+        ip = n_f - 1 if first.kind == "cap" else _nearest(pf, ends[0])
+        jp = n_f - 1 if last.kind == "cap" else n_f - 1 + _nearest(pl, ends[1])
+        # A cap may reach inside the aft-facing arc on either side. Split
+        # the exposed skin up to that material boundary, retaining the cap
+        # and its foot. A consumed skin run has no residual segment.
+        clipped = ip == 0 or jp == len(path) - 1 or first.kind == "cap" or last.kind == "cap"
+        if ip < jp:
+            hosts = [r for r, present in ((first, ip < n_f - 1), (last, jp > n_f - 1)) if present]
+            closure = replace(hosts[0], name=CLOSURE_NAME, kind=CLOSURE_NAME, points=path[ip:jp + 1],
+                              layers=tuple(dict.fromkeys(layer for r in hosts for layer in r.layers)), skin_side=None,
                               available_depth_m=())
-            first = replace(first, points=path[: ip + 1])
-            last = replace(last, points=path[jp:])
-            loop = [closure, first, *loop[1:-1], last]
+            runs = list(loop[1:-1])
+            if ip:
+                pts = path[:ip + 1]
+                runs.insert(0, replace(first, points=pts, available_depth_m=_available_depth(cut, pts, m, first.thickness)))
+            if jp < len(path) - 1:
+                pts = path[jp:]
+                runs.append(replace(last, points=pts, available_depth_m=_available_depth(cut, pts, m, last.thickness)))
+            return replace(graph, loop=(closure, *runs), _aft_face_vertex=aft_face_vertex,
+                           _aft_face_clipped=clipped), bond
     else:
         pf, pl = _split_on_mid_line(cut, pf, pl, m)
         first, last = replace(first, points=pf), replace(last, points=pl)
@@ -673,7 +688,7 @@ def apply_trailing_edge(graph, cut):
     ts, tp = float(first.thickness), float(last.thickness)
     loop[loop.index(first)] = replace(first, available_depth_m=_available_depth(cut, first.points, m, ts))
     loop[-1] = replace(loop[-1], available_depth_m=_available_depth(cut, loop[-1].points, m, tp))
-    return replace(graph, loop=tuple(loop)), bond
+    return replace(graph, loop=tuple(loop), _aft_face_vertex=aft_face_vertex), bond
 
 
 #: ring segments either side of the trailing-edge junction searched for the mid-line

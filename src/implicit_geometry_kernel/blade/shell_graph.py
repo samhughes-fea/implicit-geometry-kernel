@@ -105,6 +105,11 @@ class ShellGraph:
     faces: Tuple[ShellRun, ...] = ()
     branches: Tuple[ShellRun, ...] = ()
     solids: Tuple[ShellRun, ...] = ()
+    # TE vertex on a physical aft face, including where a cap interrupts
+    # the named closure partition. Stored in the blade frame before splitting.
+    _aft_face_vertex: tuple[float, float] | None = None
+    # A neighbouring material run limits the extent of the exposed aft skin.
+    _aft_face_clipped: bool = False
 
     def runs(self) -> Tuple[ShellRun, ...]:
         """Every run of the graph: loop, webs and solids.

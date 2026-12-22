@@ -85,7 +85,10 @@ def shell_mesh(geo, *, h: float, zs: Sequence[float] | None = None,
     h : float
         Target edge length in metres (required).
     zs : collections.abc.Sequence of float, optional
-        Mesh stations; default :func:`mesh_stations` with ``h``.
+        Requested mesh stations; default :func:`mesh_stations` with ``h``.
+        Geometry events can add stations. Automatic rows use the width
+        of narrow aft strips to set their spacing. A local aft-bay repair
+        can add rows between requested stations with compatible boundaries.
     polygon_size : float, optional
         Triangle spacing on ribs and the tip closure (default ``h``).
     sub_partitions : collections.abc.Sequence, optional

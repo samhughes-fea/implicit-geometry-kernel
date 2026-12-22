@@ -45,3 +45,8 @@ the answer to that, not a different default.
 "Follows" with this rule. Skin partitions that appear, vanish or renumber along
 the span use the same held-line rule. Newton junction nodes (0017) move feet on their
 lines, not the line count.
+
+**Amended by [0052](0052-shell-mesh-sizing-contract.md) (2026-12-22).** Count-changing
+transitions become the default, set by bay width over `h`, and lines closer than a
+fraction of `h` are one line. The persistent lines of this record remain the lines
+between which counts are set. This record's text stands until plan row SS4 merges.

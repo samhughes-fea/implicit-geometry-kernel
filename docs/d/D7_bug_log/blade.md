@@ -141,6 +141,7 @@ entries are from a retired repo-root log.
 | [BG-123](#bg-123) | windIO layer extents stop at the last positive thickness sample, leaving tip webs without a layup | **Open** (#281) |
 | [BG-124](#bg-124) | A windIO round-trip test failed when its two `write_windio` calls straddled a second | **Fixed** |
 | [BG-125](#bg-125) | A cut copied with `dataclasses.replace` lost its trailing-edge treatment and wall reference | **Fixed** |
+| [BG-128](#bg-128) | The shell mesh has no bound on element size against `h`: thin columns on every gallery layout, two layouts do not build | **Open** |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
 cylinder cluster, pressure-skin holes, ParaView RGB, IEA 15 wrap, IEA 3.4
@@ -3080,3 +3081,63 @@ with `merge_cap_and_skin=True` a cut also keeps the graph of its stacked walls
 graph belongs to the old walls.
 
 **Status.** Fixed 2026-12-18.
+
+## BG-128
+
+**Symptom.** `shell_mesh(geo, h=h)` gives skin and web quads far thinner than `h` on
+every gallery layout of `examples/blade/09_blade_concepts`, and does not build the
+four- and five-web layouts. (BG-126 and BG-127 are used by a draft pull request, #442,
+for the four- and five-web trailing-edge cases of the same defect.)
+
+**Evidence.** The 12 m gallery blade at `h` = 120 mm with automatic stations, main at
+4e14365 (`python tests/mesh/test_shell_sizing_contract.py`). "Thin" is a quad with an
+edge under `0.1 h` = 12 mm.
+
+| Layout | Thin quads | Shortest edge (mm) | Worst aspect | Longest edge / h | Row pitch ratio |
+|---|---:|---:|---:|---:|---:|
+| 2D-F-LC-0R | 1482 of 11638 | 5.02 | 12 | 1.01 | 2.0 |
+| 2D-F-LC-4R | 1482 of 11638 | 5.02 | 12 | 1.01 | 2.0 |
+| 2D-F-LC-10R | 815 of 6715 | 5.02 | 22 | 1.53 | 2.0 |
+| 2D-F-LE-0R | 1298 of 6758 | 0.347 | 345 | 1.48 | 1.0 |
+| 2D-F-LE-4R | 1984 of 12016 | 0.347 | 323 | 1.01 | 2.0 |
+| 2D-F-LE-10R | 1488 of 7654 | 0.347 | 340 | 1.74 | 2.0 |
+| 2D-F-PA-10R | 1703 of 8812 | 0.00691 | 15789 | 1.57 | 2.0 |
+| 3D-F-LC-10R | 1371 of 8158 | 3.21 | 34 | 1.03 | 2.0 |
+| 3D-F-LE-10R | 2033 of 8856 | 0.0196 | 5578 | 1.42 | 2.0 |
+| 3D-F-PA-10R | 2430 of 9166 | 0.439 | 249 | 1.57 | 37.6 |
+| 4D-F-PA-10R | does not build | | | | |
+| 5D-F-PA-10R | does not build | | | | |
+| 0A-LC-0R | 848 of 7606 | 4.1 | 15 | 1.38 | 2.0 |
+| 0B-LC-0R | 683 of 9142 | 4.69 | 13 | 1.01 | 2.0 |
+| 1B-F-LC-10R | 921 of 6715 | 1.73 | 63 | 1.51 | 2.0 |
+| 2A-F-LC-10R | 815 of 6715 | 5.02 | 22 | 1.53 | 2.0 |
+| 2C-F-LC-10R | 816 of 7048 | 5.02 | 22 | 1.45 | 2.0 |
+| 2D-CN-LC-10R | 763 of 6826 | 5.02 | 22 | 1.51 | 2.0 |
+
+The two that do not build raise `PartitionMeshError: the trailing-edge closure covers
+other mesh lines at z=1.2 than at z=0`. At `h` = 80 mm the counts of quads with aspect
+ratio above 100 are 734 to 1,268 on the LE and PA layouts and none on the others.
+
+**Root cause.** The partition mesher keeps every mesh line at every station with at
+least one column between neighbours (decision 0018) and has no rule relating the
+distance between two lines to `h`. Three cases, found by tracing each thin quad to the
+skeleton lines that bound it:
+
+1. Lines that coincide stay separate. On 2D-F-PA-10R three partition boundaries at one
+   web foot (skin to skin, skin to cap, cap to cap) are 4 to 7 µm apart from root to
+   tip, and each gap is a column.
+2. A bay's column count is the same at every station. The blade tapers, a web gets
+   shorter and the bay between the aft web foot and the trailing edge narrows toward
+   the tip, so columns sized for the inboard width shrink to 5 mm on the LC layouts,
+   0.35 mm on the 2D-F-LE layouts and 20 µm on 3D-F-LE-10R. This is the largest group
+   and it is on every layout, the one without webs included.
+3. An event falls between two rows: a web that starts or ends, or a cap that meets the
+   trailing-edge closure. The closure then covers other lines at the two rows (the
+   two layouts that do not build), or the event's row lands 3 mm from a regular row
+   (3D-F-PA-10R, pitch ratio 38).
+
+**Fix.** Not yet. Decision 0052 sets the sizing contract; plan rows SS2 to SS6 bring
+the mesher to it, and `tests/mesh/test_shell_sizing_contract.py` records what each
+layout fails until then (#448).
+
+**Status.** Open.

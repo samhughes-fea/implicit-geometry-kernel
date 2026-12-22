@@ -235,7 +235,23 @@ n_j = \lceil W_j \rceil + \bigl((\lceil W_j \rceil - p) \bmod 2\bigr) ,
 \end{equation*}
 
 so the counts keep one parity along the span and an edge is between half the local
-edge and the local edge wherever the segment is at least one edge wide. A dip in
+edge and the local edge wherever the segment is at least one edge wide. The sagitta
+edge of (R9.4) is sized by the curvature at a point, so where the curvature changes
+along an edge the chord can stand further off the section than $\varepsilon$. On
+the skin $\lceil W_j \rceil$ is therefore raised, by up to four columns, until the
+middle of every chord of the segment is within $\varepsilon = $ `EPS_OVER_C` $c_j$
+of the ring's smooth curve at station $j$: the chordal tolerance holds station by
+station, not through a finer count carried over from another station. A width
+that wavers about a whole number of edges must not change the count (a twisted
+blade of one section has the same ring at every station, and its widths differ
+only by round-off), so a station may take up to
+$m_j = \lceil (1 + \sigma)\, W_j \rceil$ columns, with the slack
+$\sigma = 0.1$ (`_COUNT_SLACK`), an edge no shorter than $1/(1+\sigma)$ of
+the half-edge bound above. Walking the span, a run of stations keeps one count for as
+long as one count of the parity lies in $[n_j, m_j]$ at each of them, and takes the
+largest $n_j$ of the run. Of the two parities the mesher takes the one that least
+often gives a strip of one column a second one, then the one with fewer changes of
+count, then the one with fewer columns; (R9.28) is the count without the slack. A dip in
 $n_j$ shorter than three stations is filled, and two neighbouring rows differ by at
 most twice the smaller count. A bay between rows of $n$ and $n - 2t$ columns is
 quads only: $t$ of the narrow row's edges each face three of the wide row's, with
@@ -848,7 +864,7 @@ round-off. Geometry only: what the field perturbs, and the response, are the cal
 | (R9.25) | `mesh.karhunen_loeve`, `mesh.shell_karhunen_loeve`, `KarhunenLoeve` (`sample`, `covariance`, `variance`, `offset_covariance`); `mesh.shell.random_field.node_areas`, `KERNELS` |
 | (R9.26) | `mesh.shell.stations._share_rows` (`Tolerances.mesh_line`); `mesh.shell.partition_mesh._shared_event_run` |
 | (R9.27) | `mesh.shell.partition_mesh._snap_close_lines` (`Tolerances.mesh_line`) |
-| (R9.28) | `mesh.shell.partition_mesh._follow_width`, `_space_held_lines`; `element_quality` column `target_edge` |
+| (R9.28) | `mesh.shell.partition_mesh._follow_width`, `_COUNT_SLACK`, `_chord_height`, `_space_held_lines`; `element_quality` column `target_edge` |
 | (R9.29) | `mesh.shell.partition_mesh._quad_transition`, `_transition_edges`, `_web_bay`; node origin `transition` |
 | (R9.20) | `mesh.shell.sizing.curvature_metric`, `CurvatureMetric`, `metric_quality` |
 | (R9.21) | `mesh.quality.linear_jacobian_quality`, `curved_jacobian_quality`; `element_quality` columns `scaled_jacobian`, `condition`; `mesh.shell.check_shell_mesh`, `check_quadratic_shell_mesh`, `quadratic_shell_mesh(strict=True)` |

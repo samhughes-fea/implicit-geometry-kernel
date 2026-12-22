@@ -29,6 +29,46 @@ def test_a_short_dip_in_the_count_is_filled():
     assert mesher._follow_width([5, 5, 3, 3, 5, 5, 3, 3, 3, 5]) == [5, 5, 5, 5, 5, 5, 3, 3, 3, 5]
 
 
+def test_a_width_that_wavers_about_a_whole_number_of_edges_keeps_one_count():
+    # widths of 4.9 to 5.1 edges: the need steps from 5 to 6, and 6 serves every station
+    need, most = [5] * 6 + [6] * 6, [6] * 12
+    assert mesher._follow_width(need, most) == [6] * 12
+    # without the slack the narrowest station's parity made it a change of two
+    assert mesher._follow_width(need) == [5] * 6 + [7] * 6
+    # a real change of width is still followed, in the parity with fewer changes
+    assert mesher._follow_width([7, 7, 7, 5, 4, 3, 3], [8, 8, 8, 6, 5, 4, 4]) == [7, 7, 7, 5, 5, 3, 3]
+
+
+def test_a_narrow_strip_is_not_given_a_second_column_to_spare_a_change():
+    need, most = [1, 1, 1, 2, 2], [1, 1, 1, 3, 3]
+    assert mesher._follow_width(need, most) == [1, 1, 1, 3, 3]
+
+
+def test_a_twisted_blade_of_one_section_has_one_count_along_the_span():
+    """The ring is the same at every station, so no count changes (it did under the bare parity rule)."""
+    foil = Airfoil.naca4("0030")
+    stations = [Station(0.0, 1.0, foil, pitch_axis=0.3, twist=30.0), Station(1.0, 1.0, foil, pitch_axis=0.3, twist=0.0)]
+    geo = BladeGeometry(stations, "2D-F-LC-0R", 0.003, pitch_axis=0.3, spar_cap_thickness=0.003,
+                        shear_web_thickness=0.003, web_positions=(0.18, 0.48), trailing_edge="pinch")
+    mesh = shell_mesh(geo, h=H)
+    assert "transition" not in set(mesh.node_origin)
+    eps = mesher.EPS_OVER_C * 1.0
+    ring = {}
+    for element, surface in zip(mesh.elements, mesh.surface):
+        if surface == "skin":
+            for a, b in zip(element, element[1:] + element[:1]):
+                if abs(mesh.nodes[a][2] - mesh.nodes[b][2]) < 1e-12:
+                    ring[(min(a, b), max(a, b))] = float(mesh.nodes[a][2])
+    # every chord along a row is within the chordal tolerance of the section (R9.28)
+    for z in sorted(set(ring.values()))[::5]:
+        curve = mesher.ring_curve(mesher.station_ring_points(shell_graph_at(geo, z)))
+        dense = curve.at_fraction(np.linspace(0.0, 1.0, 4001))
+        for (a, b), za in ring.items():
+            if za == z:
+                mid = 0.5 * (np.asarray(mesh.nodes[a])[:2] + np.asarray(mesh.nodes[b])[:2])
+                assert np.linalg.norm(dense - mid, axis=1).min() <= 1.02 * eps
+
+
 def test_a_bay_changes_by_no_more_than_twice_its_smaller_count():
     counts = mesher._follow_width([9, 1, 1, 1])
     assert counts[0] - counts[1] <= 2 * counts[1]

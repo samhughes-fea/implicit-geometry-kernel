@@ -4,8 +4,8 @@ A two-station blade, NACA 0024 to 2412 over 4 m. Checks:
 
 1. `quadratic_shell_mesh`: each mid-side node of a skin edge lies on the skin's
    patch; the straight edge's midpoint is off it by the sagitta, which the mesher
-   holds under the 1 mm chordal tolerance whatever h, by refining where the skin
-   curves (R9.20; decision 0021, plan G20);
+   holds under the chordal tolerance, 0.0015 of the local chord, whatever h, by
+   refining where the skin curves (R9.20; decision 0021, plan G20);
 2. `node_records`: every node's frame (NaN inside ribs and the tip, which have none)
    is orthonormal and right-handed, and its third axis is the patch normal (plan CR8);
 3. `reference_frames`: on the suction cap e1 is the span axis projected onto the
@@ -31,6 +31,7 @@ from matplotlib.colors import LogNorm  # noqa: E402
 from _shared.plotting import NAVY, REFERENCE, SERIES, note, plt, save  # noqa: E402
 from implicit_geometry_kernel import Airfoil, BladeGeometry, Station  # noqa: E402
 from implicit_geometry_kernel.blade import PartitionPatch  # noqa: E402
+from implicit_geometry_kernel.blade.topology.sizing import EPS_OVER_C  # noqa: E402  # internal: R9.4 check of the chordal tolerance
 from implicit_geometry_kernel.mesh import (  # noqa: E402
     element_curvature,
     node_position_covariance,
@@ -82,10 +83,14 @@ def check_quadratic(geo):
         straight = 0.5 * (X[edges[:, 0]] + X[edges[:, 1]])
         d_mid = np.array([abs(patch.distance(p, z0=float(p[2])).phi) for p in mids])
         d_lin = np.array([abs(patch.distance(p, z0=float(p[2])).phi) for p in straight])
+        # The tolerance is a fraction of the chord at the edge's own station (R9.4): each
+        # station has its own column count, so each is held to its own tolerance.
+        eps = EPS_OVER_C * np.array([float(geo.section_at(float(z)).chord) for z in straight[:, 2]])
+        d_lin = d_lin / eps
         rows.append((h, d_lin, float(d_mid.max())))
         print(f"   h = {h:4.2f} m: {len(rows_k)} skin edges; straight midpoints off the patch by up to "
-              f"{1e3 * d_lin.max():.3f} mm, mid-side nodes by {d_mid.max():.1e} m")
-        assert d_mid.max() < 1e-6 and d_lin.max() <= 1.01e-3
+              f"{d_lin.max():.3f} of the chordal tolerance, mid-side nodes by {d_mid.max():.1e} m")
+        assert d_mid.max() < 1e-6 and d_lin.max() <= 1.0
         if keep is None:
             keep = (mesh, q, patch)
     return rows, keep
@@ -166,11 +171,11 @@ def figure(rows, mesh, q, rec, sd) -> None:
 
     bins = np.linspace(0.0, 1.05, 22)
     for colour, (h, d_lin, d_mid) in zip((NAVY, SERIES[1]), rows):
-        ax0.hist(1e3 * d_lin, bins=bins, histtype="step", lw=1.4, color=colour,
+        ax0.hist(d_lin, bins=bins, histtype="step", lw=1.4, color=colour,
                  label=f"straight edges, h = {h} m (mid-side nodes: {d_mid:.0e} m)")
     ax0.axvline(1.0, color=REFERENCE, ls="--", lw=0.8, label="chordal tolerance (R9.20)")
-    ax0.set(xlabel="edge midpoint's distance from the skin patch [mm]", ylabel="skin edges",
-            title="(a) straight edges stay within 1 mm; curved ones sit on the surface")
+    ax0.set(xlabel="edge midpoint's distance from the skin patch over the chordal tolerance", ylabel="skin edges",
+            title="(a) straight edges stay within the tolerance; curved ones sit on the surface")
     ax0.legend(fontsize=8)
 
     X = np.asarray(mesh.nodes, float)

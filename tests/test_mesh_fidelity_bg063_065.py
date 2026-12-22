@@ -78,11 +78,9 @@ def test_station_nodes_are_on_the_mid_ring_bg065(h):
                                 for a, b in zip(mid[:-1], mid[1:])])
         height = float(_to_polyline(dense, np.vstack([ring, ring[:1]])).max())
         chord = float(GEO.section_at(z).chord)
-        # The sagitta rule sizes an edge by the curvature at a point; over the edge the
-        # height it leaves is that to first order in the edge (R9 section 3.5). Each
-        # station has its own count (decision 0052), so no other station's finer
-        # count hides the difference.
-        assert height <= 1.1 * EPS_OVER_C * chord
+        # Each station's count is checked against the ring itself (R9.28), so the bound
+        # holds station by station.
+        assert height <= 1.02 * EPS_OVER_C * chord
 
 
 def test_clean_meshes_have_no_sheet_crossing_or_te_fold_bg063_bg064(mesh):

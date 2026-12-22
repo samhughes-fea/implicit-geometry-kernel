@@ -54,7 +54,7 @@ from implicit_geometry_kernel.blade.digest import geometry_digest
 from implicit_geometry_kernel.blade.hosts import resolve_insets
 from implicit_geometry_kernel.blade.skeleton import run_point_at, run_t
 from implicit_geometry_kernel.blade.trailing_edge import BOND_NAME, CLOSURE_NAME
-from implicit_geometry_kernel.blade.topology.sizing import GRADING, graded_edge
+from implicit_geometry_kernel.blade.topology.sizing import EPS_OVER_C, GRADING, graded_edge
 from implicit_geometry_kernel.mesh.fill import triangulate_ring
 from implicit_geometry_kernel.mesh.shell.orient import _oriented
 from implicit_geometry_kernel.mesh.shell.spanwise import _freeze_sagitta, _le_te_points
@@ -392,16 +392,46 @@ def _web_bay(a: Sequence[int], b: Sequence[int], ca: Sequence[int], cb: Sequence
         ia, ib = ia + na, ib + nb
 
 
-def _follow_width(need: Sequence[int]) -> list[int]:
+#: A segment may keep a count up to this fraction above the one its width needs,
+#: so a width that wavers about a whole number of edges does not change the count.
+_COUNT_SLACK = 0.1
+
+
+def _follow_width(need: Sequence[int], most: Sequence[int] | None = None) -> list[int]:
     """Column count of one segment at each station, from the count its width needs there.
 
-    The counts keep one parity along the span (that of the narrowest station),
-    so every change is by two and a bay between two counts is all quads
+    The counts keep one parity along the span (that of the narrowest station,
+    or with ``most`` the parity that changes the count least often), so every
+    change is by two and a bay between two counts is all quads
     (decision 0052, rule 2); a bay changes by no more than twice its smaller
-    count, one three-to-one pattern per narrow edge.
+    count, one three-to-one pattern per narrow edge. ``most``, if given, is
+    the largest count each station may take (:data:`_COUNT_SLACK` above its
+    need): the count then changes only where no one count serves a run of
+    stations, each run taking the largest need in it.
     """
-    odd = min(need) % 2
-    out = [n + (n - odd) % 2 for n in need]
+    def runs(odd: int) -> list[int]:
+        out = [n + (n - odd) % 2 for n in need]
+        if most is None:
+            return out
+        top = [max(lo, m - (m - odd) % 2) for lo, m in zip(out, most)]
+        j = 0
+        while j < len(out):
+            e, lo, hi = j, out[j], top[j]
+            while e + 1 < len(out) and max(lo, out[e + 1]) <= min(hi, top[e + 1]):
+                e += 1
+                lo, hi = max(lo, out[e]), min(hi, top[e])
+            out[j:e + 1] = [lo] * (e + 1 - j)
+            j = e + 1
+        return out
+
+    if most is None:
+        out = runs(min(need) % 2)
+    else:
+        # The parity that least often splits a strip of one column (it may be far
+        # narrower than an edge), then the one with fewer changes of count along the
+        # span, then fewer columns.
+        out = min((runs(0), runs(1)), key=lambda c: (sum(n > m for n, m, lo in zip(c, most, need) if lo <= 1),
+                                                     sum(a != b for a, b in zip(c, c[1:])), sum(c)))
     # A dip shorter than three stations is not worth two transitions.
     j = 1
     while j < len(out) - 1:
@@ -908,6 +938,17 @@ def _ts_between(tt: np.ndarray, w: np.ndarray, t0: float, t1: float, n: int) -> 
     return ts
 
 
+def _chord_height(curve, points: np.ndarray, ts: np.ndarray) -> float:
+    """Largest distance from the ring's smooth curve to the middles of the chords between the nodes at ``ts``."""
+    mids = np.atleast_2d(curve.at_fraction(0.5 * (ts[:-1] + ts[1:])))
+    ends = np.array([run_point_at(points, float(t))[:2] for t in ts])
+    return float(np.linalg.norm(mids - 0.5 * (ends[:-1] + ends[1:]), axis=1).max())
+
+
+#: How many columns more than its edge measure asks a segment may take to hold the chordal tolerance.
+_SAGITTA_EXTRA = 4
+
+
 #: A span bay may be this many times the station's mean skin edge (as the ruled mesher).
 _SPAN_OVER_EDGE = 1.25
 
@@ -1351,6 +1392,8 @@ def _partition_mesh(geo, *, h: float, zs: Sequence[float] | None, sub_partitions
     # the face near the changeover one. Where the count drops, the bay has a
     # triangle per edge dropped; where the closure is absent, none.
     seg_counts = [[0] * n_ring for _ in range(n_st)]
+    seg_most = [[0] * n_ring for _ in range(n_st)]  # the largest count a station may take (_COUNT_SLACK)
+    ring_curves: dict = {}  # station -> the ring as a smooth curve, for the chord height of a count
     for j, lp in enumerate(loops):
         b = ring_breaks[j]
         for k in range(n_ring):
@@ -1358,6 +1401,22 @@ def _partition_mesh(geo, *, h: float, zs: Sequence[float] | None, sub_partitions
                 continue
             span = float(np.interp(b[k + 1][1], lp.u, lp.w) - np.interp(b[k][1], lp.u, lp.w))
             n_seg = int(math.ceil(span - 1e-9))
+            n_most = int(math.ceil(span * (1.0 + _COUNT_SLACK) - 1e-9)) - n_seg
+            sized = span > 0.0 and (b[k + 1][1] - b[k][1]) * lp.length < span * float(h) * (1.0 - 1e-6)
+            if follow and sized and n_seg >= 1 and b[k + 1][1] - b[k][1] > _U_TOL:
+                # Only where the local edge is shorter than h, so the sagitta governs.
+                # The sagitta edge is sized by the curvature at a point (R9.4); where the
+                # curvature changes along an edge the chord can stand further off than
+                # the tolerance, so the count is checked against the ring itself. With
+                # one count along the span the finest station's count hid the difference.
+                budget = EPS_OVER_C * chords[j] * (1.0 + 1e-9)
+                if j not in ring_curves:
+                    ring_curves[j] = ring_curve(lp.points)
+                for _ in range(_SAGITTA_EXTRA):
+                    ts = _ts_between(lp.u, lp.w, b[k][1], b[k + 1][1], n_seg)
+                    if _chord_height(ring_curves[j], lp.points, ts) <= budget:
+                        break
+                    n_seg += 1
             if k in closure_ks:
                 seg_counts[j][k] = max(n_seg, 1)
             elif k in zip_ks:
@@ -1365,6 +1424,7 @@ def _partition_mesh(geo, *, h: float, zs: Sequence[float] | None, sub_partitions
             else:
                 ring_counts[k] = max(ring_counts[k], n_seg)
                 seg_counts[j][k] = max(n_seg, 1)
+                seg_most[j][k] = max(n_seg, 1) + n_most
     # A coarse h must still leave a closed loop that a rib or the tip closure
     # can fill (decision 0007): at least _MIN_LOOP_EDGES edges round the loop,
     # added one at a time to the longest-per-edge segment.
@@ -1379,7 +1439,7 @@ def _partition_mesh(geo, *, h: float, zs: Sequence[float] | None, sub_partitions
         if k in own_count or shut[k]:
             continue
         col = [seg_counts[j][k] for j in range(n_st)]
-        col = _follow_width(col) if follow else [max(col)] * n_st
+        col = _follow_width(col, [seg_most[j][k] for j in range(n_st)]) if follow else [max(col)] * n_st
         for j in range(n_st):
             seg_counts[j][k] = col[j] + grew[k]
 
@@ -1404,6 +1464,7 @@ def _partition_mesh(geo, *, h: float, zs: Sequence[float] | None, sub_partitions
             if [k for k, _ in per_station[j]] != wkeys:
                 raise PartitionMeshError(f"web {name!r}: its mesh lines change order or number at z={z_list[j]:g}")
         need = {j: [1] * (len(wkeys) - 1) for j in stations}
+        most = {j: [1] * (len(wkeys) - 1) for j in stations}
         for j in stations:
             b = per_station[j]
             wpts = np.asarray(web_src[(j, name)][0].points, float)
@@ -1418,11 +1479,13 @@ def _partition_mesh(geo, *, h: float, zs: Sequence[float] | None, sub_partitions
             for k in range(len(wkeys) - 1):
                 span = float(np.interp(b[k + 1][1], tt, w) - np.interp(b[k][1], tt, w))
                 need[j][k] = max(1, int(math.ceil(span - 1e-9)))
+                most[j][k] = max(1, int(math.ceil(span * (1.0 + _COUNT_SLACK) - 1e-9)))
         breaks[name] = per_station
         for k in range(len(wkeys) - 1):
             # Counts follow the web's height as they follow a skin segment's width.
             col = [need[j][k] for j in stations]
-            for j, n in zip(stations, _follow_width(col) if follow else [max(col)] * len(col)):
+            top = [most[j][k] for j in stations]
+            for j, n in zip(stations, _follow_width(col, top) if follow else [max(col)] * len(col)):
                 web_counts[(j, name)] = web_counts.get((j, name), []) + [n]
 
     nodes: list[np.ndarray] = []

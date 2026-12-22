@@ -178,14 +178,16 @@ def test_a_web_that_ends_inside_the_span_keeps_one_topology():
     assert set(_faces(mesh).values()) <= {1, 2}
 
 
-def test_a_cap_that_changes_along_the_span_is_refused_with_its_stations():
-    """A topology event that is not a web's start or end is not joined yet: refused, never patched over."""
+def test_a_chunk_that_runs_past_a_webs_end_into_the_trailing_edge_wedge_is_refused_with_its_stations():
+    """A topology event that is not joined yet is refused, never patched over: past the end of
+    the aft web the trailing-edge wedge takes in the web's place, and pairs the two skins' columns there
+    (the web's end itself is joined: ``tests/mesh/test_layered_solid_drops.py``)."""
     af = Airfoil.naca4("0018")
     stations = [Station(0.0, 1.0, af, twist=5.0, pitch_axis=0.3), Station(4.0, 0.7, af, twist=0.0, pitch_axis=0.3)]
     geo = BladeGeometry(stations, "5D-F-LE-0R", 0.004, spar_cap_thickness=0.008, shear_web_thickness=0.004,
                         pitch_axis=0.3, trailing_edge="pinch")
-    shell = shell_mesh(geo, h=0.1, zs=[1.85, 2.05])
-    with pytest.raises(TopologyChangeError, match=r"z = 1\.85 does not have the topology of the other stations"):
+    shell = shell_mesh(geo, h=0.1, zs=[1.85, 3.0])
+    with pytest.raises(TopologyChangeError, match=r"z = 3 does not have the topology of z = 1\.85"):
         layered_solid_mesh(geo, shell, h=0.1, order=1)
 
 

@@ -15,6 +15,7 @@
 | Consumer suites | A change that breaks a package built on the kernel ([V6](../v/V6_consumer_compatibility.md)) | `scripts/check_consumer.py` | `consumers` job, when configured |
 | Docs build | Broken cross-references, equations, toctrees, docstrings | `docs/`, `scripts/check_links.py` | `docs` workflow |
 | Module map | A module or public name added, renamed or removed without the map ([D11](D11_module_map.md)) following | `scripts/module_map.py`, `tests/test_module_map.py` | `pytest` job |
+| Doors | An import that reaches past a directory's door, an underscore name across a directory boundary, siblings that import each other ([decision 0053](../decisions/0053-a-door-at-every-directory-level.md)) | `scripts/check_doors.py`, `tests/test_doors.py`, `docs/door-baseline.txt` | `pytest` job |
 
 ## 2. CI workflows
 

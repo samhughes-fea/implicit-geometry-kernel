@@ -13,7 +13,19 @@ from implicit_geometry_kernel.mesh import shell_mesh
 from implicit_geometry_kernel.mesh.quality.jacobian import ACCEPTABLE
 from implicit_geometry_kernel.mesh.shell import stations
 from implicit_geometry_kernel.mesh.shell import aft_patch
+from implicit_geometry_kernel.provenance import capture_events
 from tests.test_shell_topology import _09_geo
+
+
+def test_event_bracket_preserves_narrow_strip_widths():
+    row = [("cap", 0.0), ("seam", 0.0001)]
+    args = ([0.0, 0.08], [SimpleNamespace(length=1.0)] * 2, [row, row],
+            np.ones((2, 1), int), [True], [set(), set()], [set(), set()],
+            [{}, {}], [True, True], 0.08)
+    event = SimpleNamespace(kind="cap_closure_contact", bracket=(0.01, 0.011))
+    rows = aft_patch._narrow_strip_rows(*args)
+    assert rows
+    assert aft_patch._narrow_strip_rows(*args, topology_events=[event]) == rows
 
 
 def test_web_events_inside_one_defining_interval():
@@ -30,6 +42,41 @@ def test_web_events_inside_one_defining_interval():
     assert (seed.feature, seed.change) == ("shear_web_0", "seed")
     assert (termination.feature, termination.change) == ("shear_web_0", "termination")
     assert termination.bracket[0] < 0.4 <= termination.bracket[1]
+
+
+def test_alignment_requires_a_unique_interior_event():
+    requested = (0.0, 0.25, 0.5, 0.75, 1.0)
+    anchors = (0.0001, 0.2501, 0.4999, 0.5002, 0.75, 0.9999)
+    with capture_events() as events:
+        aligned = stations._align_requested_stations(requested, anchors, 0.0005)
+    assert aligned == [0.0, 0.2501, 0.5, 0.75, 1.0]
+    event, = events
+    assert event.kind == "station_alignment"
+    assert event.data == {"requested_z": 0.25, "aligned_z": 0.2501, "tolerance": 0.0005}
+
+
+def test_prescribed_row_can_align_to_the_exact_cap_separation():
+    geo = _09_geo("5D-F-PA-10R")
+    requested = np.linspace(0, 12, 41)
+    baseline = shell_mesh(geo, h=0.12, zs=requested, strict=True)
+    mesh = shell_mesh(geo, h=0.12, zs=requested, strict=True, station_align_tol=0.0005)
+    row = requested[7]
+    event, = [z for z in baseline.stations if 2.10018 < z < 2.10019]
+    assert set(requested) <= set(baseline.stations)
+    assert set(requested) - {row} <= set(mesh.stations)
+    assert row not in mesh.stations and event in mesh.stations
+    assert mesh.build is not None
+    record, = [e for e in mesh.build.events if e.kind == "station_alignment"]
+    assert record.data == {"requested_z": row, "aligned_z": event, "tolerance": 0.0005}
+
+    def suction_aspect(candidate):
+        ids = [i for i, (z0, z1, side, s) in enumerate(zip(
+            candidate.z0, candidate.z1, candidate.side, candidate.surface,
+        )) if requested[6] <= z0 < z1 <= requested[8] and side == "suction_surface" and s == "skin"]
+        assert ids and all(len(candidate.elements[i]) == 4 for i in ids)
+        return candidate.element_quality["aspect"][ids].max()
+
+    assert suction_aspect(mesh) < suction_aspect(baseline)
 
 
 def test_aft_foot_guides_cover_each_inactive_interval_before_a_seed(monkeypatch):

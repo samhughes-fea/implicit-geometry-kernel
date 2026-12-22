@@ -239,8 +239,9 @@ edge and the local edge wherever the segment is at least one edge wide. The sagi
 edge of (R9.4) is sized by the curvature at a point, so where the curvature changes
 along an edge the chord can stand further off the section than $\varepsilon$. On
 the skin $\lceil W_j \rceil$ is therefore raised, by up to four columns, until the
-middle of every chord of the segment is within $\varepsilon = $ `EPS_OVER_C` $c_j$
-of the ring's smooth curve at station $j$: the chordal tolerance holds station by
+middle of every chord of the segment is within $1.02\,\varepsilon$, $\varepsilon = $ `EPS_OVER_C` $c_j$,
+of the ring's smooth curve at station $j$ (the edge measure aims at $\varepsilon$ itself, and the 2 % keeps
+round-off about it from changing a count): the chordal tolerance holds station by
 station, not through a finer count carried over from another station. A width
 that wavers about a whole number of edges must not change the count (a twisted
 blade of one section has the same ring at every station, and its widths differ

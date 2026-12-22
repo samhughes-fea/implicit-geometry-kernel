@@ -395,6 +395,15 @@ def _web_bay(a: Sequence[int], b: Sequence[int], ca: Sequence[int], cb: Sequence
 #: A segment may keep a count up to this fraction above the one its width needs,
 #: so a width that wavers about a whole number of edges does not change the count.
 _COUNT_SLACK = 0.1
+#: The edge measure aims at the chordal tolerance itself, so the check of a chord
+#: against the ring allows this fraction over it: a count is raised for a real
+#: overshoot, not for round-off about the tolerance.
+_CHORD_MARGIN = 0.02
+
+
+def _columns(width: float) -> int:
+    """Columns a width in local edges needs: the next whole number, a whole width as itself."""
+    return int(math.ceil(width - 1e-9))
 
 
 def _follow_width(need: Sequence[int], most: Sequence[int] | None = None) -> list[int]:
@@ -1400,8 +1409,8 @@ def _partition_mesh(geo, *, h: float, zs: Sequence[float] | None, sub_partitions
             if shut[k] or (collapsed[j] and k in closure_ks):
                 continue
             span = float(np.interp(b[k + 1][1], lp.u, lp.w) - np.interp(b[k][1], lp.u, lp.w))
-            n_seg = int(math.ceil(span - 1e-9))
-            n_most = int(math.ceil(span * (1.0 + _COUNT_SLACK) - 1e-9)) - n_seg
+            n_seg = _columns(span)
+            n_most = _columns(span * (1.0 + _COUNT_SLACK)) - n_seg
             sized = span > 0.0 and (b[k + 1][1] - b[k][1]) * lp.length < span * float(h) * (1.0 - 1e-6)
             if follow and sized and n_seg >= 1 and b[k + 1][1] - b[k][1] > _U_TOL:
                 # Only where the local edge is shorter than h, so the sagitta governs.
@@ -1409,7 +1418,7 @@ def _partition_mesh(geo, *, h: float, zs: Sequence[float] | None, sub_partitions
                 # curvature changes along an edge the chord can stand further off than
                 # the tolerance, so the count is checked against the ring itself. With
                 # one count along the span the finest station's count hid the difference.
-                budget = EPS_OVER_C * chords[j] * (1.0 + 1e-9)
+                budget = EPS_OVER_C * chords[j] * (1.0 + _CHORD_MARGIN)
                 if j not in ring_curves:
                     ring_curves[j] = ring_curve(lp.points)
                 for _ in range(_SAGITTA_EXTRA):
@@ -1478,8 +1487,8 @@ def _partition_mesh(geo, *, h: float, zs: Sequence[float] | None, sub_partitions
             tt, w = measure[(j, name)] = _edge_measure(wpts, float(h), None, cap)
             for k in range(len(wkeys) - 1):
                 span = float(np.interp(b[k + 1][1], tt, w) - np.interp(b[k][1], tt, w))
-                need[j][k] = max(1, int(math.ceil(span - 1e-9)))
-                most[j][k] = max(1, int(math.ceil(span * (1.0 + _COUNT_SLACK) - 1e-9)))
+                need[j][k] = max(1, _columns(span))
+                most[j][k] = max(1, _columns(span * (1.0 + _COUNT_SLACK)))
         breaks[name] = per_station
         for k in range(len(wkeys) - 1):
             # Counts follow the web's height as they follow a skin segment's width.

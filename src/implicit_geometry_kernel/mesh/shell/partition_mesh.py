@@ -72,7 +72,7 @@ from implicit_geometry_kernel.mesh.quality import quality_rollup, volume_ratio_f
 from implicit_geometry_kernel.mesh.tables import assemble
 from implicit_geometry_kernel.mesh.shell.types import MeshRecipe, ShellMesh, SkeletonLine
 from implicit_geometry_kernel.mesh.shell.stations import (
-    _anchor_stations, _band_events, _bracket_change, _event_cut, _web_events, mesh_stations,
+    _anchor_stations, _band_events, _bracket_change, _event_cut, _shell_events, _web_events, mesh_stations,
 )
 from implicit_geometry_kernel.mesh.shell.smooth_section import (
     SECTION_CURVES,
@@ -1177,7 +1177,10 @@ def _partition_mesh(geo, *, h: float, zs: Sequence[float] | None, sub_partitions
     if section_sampling not in ("raise", "flag"):
         raise ValueError(f'section_sampling must be "raise" or "flag", got {section_sampling!r}')
     smooth = section_curve == "spline"
-    z_list = [float(z) for z in (zs if zs is not None else mesh_stations(geo, h=float(h)))]
+    # Use station alignment tolerance to snap requested rows to topology events
+    # This prevents narrow slivers between requested stations and topology anchors
+    station_align_tol = 0.0005 if zs is None else 0.0  # 0.5mm tolerance for automatic stations
+    z_list = [float(z) for z in (zs if zs is not None else mesh_stations(geo, h=float(h), station_align_tol=station_align_tol))]
     if len(z_list) < 2:
         raise ValueError("the partition mesher needs at least two stations")
     if zs is None:
@@ -1371,14 +1374,17 @@ def _partition_mesh(geo, *, h: float, zs: Sequence[float] | None, sub_partitions
     n_ring = len(keys0) - 1
     affected = _aft_bay_strips(keys0, foot_real, graphs, face) if interrupted else np.zeros(n_ring, dtype=bool)
     physical_face = [g._aft_face_vertex is not None for g in graphs]
+    topology_events = _shell_events(geo) if zs is None else ()
     retired = _mesh_clipped_aft_bays(
         z_list, loops, ring_breaks, held, hints, face, seg_counts, affected, float(h),
+        topology_events=topology_events,
         frozen_rows=closure_trial.columns if closure_trial else None,
         changeover_rows=closure_trial.changeovers if closure_trial else (),
         graded=closure_trial.graded if closure_trial else False,
     )
     extra = (_narrow_strip_rows(z_list, loops, ring_breaks, seg_counts, affected, face, retired, guides,
-                                physical_face, float(h), grade_guides=zs is None)
+                                physical_face, float(h), topology_events=topology_events,
+                                grade_guides=zs is None)
              if interrupted and (zs is None or refine_prescribed) else [])
     if zs is None and extra:
         return _partition_mesh(geo, h=h, zs=sorted(z_list + extra), sub_partitions=input_bands,

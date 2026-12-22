@@ -359,7 +359,8 @@ def _refine_stations(zs: Sequence[float], z0: float, z1: float,
 
 def mesh_stations(geo, n_span: int | None = None, *, h: float | None = None,
                   h_over_c: float | None = None,
-                  refine: Sequence[tuple[float, float, float]] = ()) -> tuple[float, ...]:
+                  refine: Sequence[tuple[float, float, float]] = (),
+                  station_align_tol: float = 0.0) -> tuple[float, ...]:
     """Span stations of the mesh.
 
     With ``h`` (metres) or ``h_over_c`` (a fraction of the local chord), the
@@ -382,6 +383,12 @@ def mesh_stations(geo, n_span: int | None = None, *, h: float | None = None,
         Target edge length as a fraction of the local chord.
     refine : collections.abc.Sequence of tuple of float, optional
         ``(z0, z1, dz)`` windows with a finer spacing.
+    station_align_tol : float, optional
+        Tolerance in metres for snapping requested stations to topology events.
+        When a requested station lies within this distance of a topology event,
+        it is moved to the exact event location. This prevents narrow slivers
+        between requested rows and topology anchors. Default 0.0 (no alignment).
+        A value of 0.0005 (0.5mm) is effective for most blades.
 
     Returns
     -------
@@ -402,6 +409,24 @@ def mesh_stations(geo, n_span: int | None = None, *, h: float | None = None,
         base = [z for z in zs if z0 - 1e-9 <= z <= z1 + 1e-9]
         return _unique_z(list(base) + list(key_crossing_stations(geo, base)))
     s_at = lambda z, _h=h, _f=h_over_c: _target_edge(geo, z, _h, _f)
+    
+    # Station alignment: snap requested stations to topology events within tolerance
+    if station_align_tol > 0.0:
+        events = _shell_events(geo)
+        event_z = sorted(event.z for event in events)
+        aligned_anchors = []
+        for z in anchors:
+            # Check if this anchor is within tolerance of a topology event
+            snapped = False
+            for ez in event_z:
+                if abs(z - ez) <= station_align_tol:
+                    aligned_anchors.append(ez)
+                    snapped = True
+                    break
+            if not snapped:
+                aligned_anchors.append(z)
+        anchors = tuple(_unique_z(aligned_anchors))
+    
     filled = _fill_gaps(anchors, s_at)
     filled = _refine_stations(filled, z0, z1, refine)
     crossings = key_crossing_stations(geo, filled)

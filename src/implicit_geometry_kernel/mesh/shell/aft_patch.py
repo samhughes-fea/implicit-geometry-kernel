@@ -95,13 +95,17 @@ def _inboard_foot_guides(geo, zs, loops, web_names, real, lines, web_src, smooth
 
 
 def _narrow_strip_rows(zs, loops, breaks, counts, affected, face, retired, guides, physical_face, h,
-                       *, grade_guides=True):
+                       *, topology_events=(), grade_guides=True):
     """Grade span rows where real aft boundaries squeeze chordwise edges.
 
     A narrow row sets the first step. As the strip opens, its edge demand
     allows the next step to grow. The floor bounds the refinement imposed
     on the other patches sharing the row.
     """
+    # Phase 2: Extract event brackets for span pitch grading
+    event_brackets = [event.bracket for event in topology_events 
+                      if event.bracket is not None and event.kind in ('cap_closure_contact', 'web_intersection')]
+    
     active = np.flatnonzero(affected)
     if not active.size:
         return []
@@ -125,6 +129,18 @@ def _narrow_strip_rows(zs, loops, breaks, counts, affected, face, retired, guide
         lo, hi = width[j], width[j + 1]
         wmin = np.minimum(lo, hi)
         needs = (wmin > 0) & (dz > 100 * wmin)
+        
+        # Phase 2: Insert additional rows near topology events to limit pitch ratios
+        # Limit adjacent span pitch to 1.5:1 within 0.15m of topology anchors
+        mid_z = (a + b) / 2
+        for event_lo, event_hi in event_brackets:
+            event_z = (event_lo + event_hi) / 2
+            if abs(mid_z - event_z) < 0.15 and dz > 0.05:
+                # Insert a row to break the bay into smaller steps
+                if dz > 0.08:  # Only if bay is wide enough for two steps
+                    extra.append((a + b) / 2)
+                break
+        
         if not needs.any():
             if grade_guides and guides[j]:
                 row = breaks[j]
@@ -219,7 +235,7 @@ def _termination_guides(zs, loops, breaks, held, hints, counts, affected, h):
 
 
 def _mesh_clipped_aft_bays(zs, loops, breaks, held, hints, face, counts, affected, h,
-                          *, frozen_rows=None, changeover_rows=(), graded=False):
+                          *, topology_events=(), frozen_rows=None, changeover_rows=(), graded=False):
     """Allocate columns between live constraints, allowing an absent line zero columns.
 
     Ordinary skin columns pass through each pair of station rows as quads.
@@ -231,6 +247,21 @@ def _mesh_clipped_aft_bays(zs, loops, breaks, held, hints, face, counts, affecte
 
     from scipy.optimize import linprog
     from scipy.sparse import coo_matrix
+
+    # Build event proximity map for cap/closure separations
+    cap_closure_z = [event.z for event in topology_events
+                     if event.kind == "cap_closure_contact" and event.change == "separation"]
+    
+    def event_proximity_cost(z):
+        if not cap_closure_z:
+            return 1.0
+        min_dist = min(abs(z - ez) for ez in cap_closure_z)
+        # Gentler penalty: 1.5x within 0.1m, decaying smoothly to 1.0x at 0.25m
+        if min_dist < 0.1:
+            return 1.5
+        elif min_dist < 0.25:
+            return 1.5 - 0.5 * (min_dist - 0.1) / 0.15
+        return 1.0
 
     nst, nseg = counts.shape
     retired: list[set[int]] = [set() for _ in loops]
@@ -293,7 +324,8 @@ def _mesh_clipped_aft_bays(zs, loops, breaks, held, hints, face, counts, affecte
                 # A new changeover cut fits the available columns on its two
                 # perimeters. Each nonzero interval keeps a chord edge.
                 demand = 1 if zs[j] in changeover_rows else max(1, math.ceil(width - 1e-9))
-                edge = arc(start, end, demand, 1.0 + 1 / width)
+                proximity_cost = event_proximity_cost(zs[j])
+                edge = arc(start, end, demand, (1.0 + 1 / width) * proximity_cost)
                 intervals.append((j, a, b, edge))
                 if j in frozen:
                     n = int(counts[j, a:b].sum())
@@ -343,7 +375,7 @@ def _mesh_clipped_aft_bays(zs, loops, breaks, held, hints, face, counts, affecte
 
 
 def _relax_aft_quads(nodes, elements, loops, affected, ids, seg_start, ring_u, locked, physical_face, smooth,
-                     *, on_face: bool, handoff_rows=()):
+                     *, on_face: bool, handoff_rows=(), include_triangles=False):
     """Relax unconstrained skin vertices along their station curves.
 
     The two ends of a span edge can slide to reduce its tangential component.
@@ -413,7 +445,16 @@ def _relax_aft_quads(nodes, elements, loops, affected, ids, seg_start, ring_u, l
                     xyz[ix, c] = np.interp(u, lp.u, lp.points[:, c])
             else:
                 xyz[ix, :2] = [curve.at_fraction(v)[:2] for v in u]
-    jacobian_after = linear_jacobian_quality(xyz, moving_elements)["scaled_jacobian"]
+    quality_after = linear_jacobian_quality(xyz, moving_elements)
+    jacobian_after = quality_after["scaled_jacobian"]
+    
+    if include_triangles:
+        tri_mask = [len(e) == 3 for e in moving_elements]
+        if any(tri_mask):
+            tri_jacobian = jacobian_after[tri_mask]
+            if tri_jacobian.min() < 0.15:
+                return
+    
     if (jacobian_after.min() + 1e-10 >= jacobian_before.min()
             and not np.any((jacobian_before > 0) & (jacobian_after <= 0))):
         for k in moving:

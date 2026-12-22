@@ -91,7 +91,19 @@ def stats(table, n):
 
 
 def evaluate(
-    mesh, section, old, uv, graph, local, groups, *, original_layout, contact=None, attachments=None, geo=None
+    mesh,
+    section,
+    old,
+    uv,
+    graph,
+    local,
+    groups,
+    *,
+    original_layout,
+    contact=None,
+    attachments=None,
+    geo=None,
+    audit_face=None,
 ):
     """Assemble actual xyz cells with the fixed exterior, reporting quality and ownership failures."""
     source = [mesh.elements[i] for i in old]
@@ -299,6 +311,43 @@ def evaluate(
             original_crossings_3d=len(original_hits),
             original_crossings_by_surface=by_surface(original_hits, original_labels),
             crossings_by_surface=by_surface(hits, labels),
+        )
+    if audit_face is not None:
+        start = sum(len(g) for g in groups[:audit_face])
+        stop = start + len(groups[audit_face])
+        indices = list(range(len(keep) + start, len(keep) + stop))
+        original = [i for i in old if mesh.partition[i].split(":")[0] == graph.owners[audit_face][0]]
+
+        def face_quality(coords, conn, table, ids):
+            selected = [conn[i] for i in ids]
+            lengths = [np.linalg.norm(coords[a] - coords[b]) for c in selected for a, b in edges(c)]
+            return dict(
+                by_shape=by_shape(table, ids, conn),
+                min_edge_m=float(min(lengths)) if lengths else None,
+                angle_min_deg=float(table["angle_min"][ids].min()) if ids else None,
+                angle_max_deg=float(table["angle_max"][ids].max()) if ids else None,
+            )
+
+        original_contact = {}
+        if contact is not None:
+            original_ids = {len(keep) + j for j, i in enumerate(all_old) if i in original}
+            original_contact["original_crossings_3d"] = sum(
+                a in original_ids or b in original_ids for a, b in original_hits
+            )
+        patch_names = [mesh.partition[i] for i in keep] + names
+        for hit, (a, b) in zip(contact_results.get("crossing_intervals_m", []), hits):
+            hit["patches"] = [patch_names[a], patch_names[b]]
+        contact_results["face"] = dict(
+            **original_contact,
+            original_physical_probes=ownership(
+                [mesh.elements[i] for i in original], uv, [graph.owners[audit_face][0]] * len(original), mesh.nodes
+            ),
+            original=face_quality(mesh.nodes, mesh.elements, mesh.element_quality, original),
+            candidate=face_quality(nodes, cells, q, indices),
+            crossings_3d=sum(a in indices or b in indices for a, b in hits),
+            physical_probes=ownership(
+                skin_cells[start:stop], local, [graph.owners[audit_face][0]] * (stop - start), nodes
+            ),
         )
     return dict(
         **contact_results,

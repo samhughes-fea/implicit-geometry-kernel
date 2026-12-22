@@ -35,6 +35,12 @@ The upper panels show the aft skin in the signed-arc chart. The lower panels unf
 
 ![5D trailing-edge interruption before and after the shared web-foot split](web_contact_trial/5D-F-PA-10R_0.08_auto_interruption_48.png)
 
+## Pressure-cap subdivision at closure loss
+
+The red dot marks the last shared vertex of the pressure cap and the closing TE face. Red edges show the new cut through the cap. The lower row enlarges the 0.126 mm span interval immediately inboard of the event. At 80 mm with automatic rows, the split removes the seven intersecting pairs from the previous trial. The sharpest remaining cap corner measures 4.25° in 3D. [Comparison across station settings](blade_skin_quad_partitioning_maths_report.md#11-subdivide-the-continuing-pressure-cap-at-closure-loss) · [Patch measurements](cap_subdivision_trial/patch_quality.csv)
+
+![Pressure cap in the original 5D mesh, the previous layout, and the subdivision before and after smoothing](cap_subdivision_trial/5D-F-PA-10R_0.08_auto_48.png)
+
 ## Web anchoring
 
 Catalogue tokens: [WX-Y-Z-NR taxonomy](../../../docs/u/U10_blade_concepts/taxonomy.md).

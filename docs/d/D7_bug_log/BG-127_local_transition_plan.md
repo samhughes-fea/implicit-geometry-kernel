@@ -6,6 +6,14 @@ follow-up addresses the pressure-side openings and the departure from the
 physical trailing-edge closure while preserving the existing SS and PS
 web-bay boundaries.
 
+## Pressure-cap subdivision at closure loss
+
+**BG-127 remains open.** In each of the four recorded 5D interruption configurations, the two-block pressure cap removed all detected 3D intersections. On the 80 mm automatic mesh the cut starts at the closure endpoint at z = 1.887274 m, turns across the section there and ends on the existing inboard row. The cap keeps its 14 perimeter intervals. Both subpatches share every node on the cut. The seven intersections and six reversed facets in the previous harmonic layout fell to zero. The shortest cap edge increased from 2.65 nm to 64.1 µm, the length of the shortest fixed perimeter edge.
+
+The 80 mm automatic cap still has a 4.25° minimum angle, 54.9 maximum aspect ratio and 640 maximum neighbour shell-volume ratio. The adjacent closure reaches aspect 342. On the other three meshes the minimum cavity quad Jacobian remains negative on the suction cap. Both prescribed-row cases also invert closure quads. The forward skin and web each retain a triangle at the shared contact in all four trials. The selector matched no 4D interruption in the earlier matrix.
+
+The next experiment should keep the loss corner and its shared cut, then solve the edge counts and spacing jointly on the pressure cap, suction cap and closure across loss and recovery. Track the short fixed edge and test how far its spacing must propagate to recover regular corner angles and neighbour volumes. Include the forward skin and web in the parity solve before embedding an all-quad candidate. Repeat the four interruption cases first, then use the other matrix windows to check the event selector and unrelated patches. [Measured results and reproduction](../../../examples/blade/09_blade_concepts/blade_skin_quad_partitioning_maths_report.md#11-subdivide-the-continuing-pressure-cap-at-closure-loss)
+
 ## Shared web-foot contact trial
 
 **Status: open.** The experiment locates a change of physical owner on either

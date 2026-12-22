@@ -30,6 +30,8 @@ ownership before embedding a count transition at those events.
 
 The [shared web-foot contact trial](../d/D7_bug_log/BG-127_local_transition_plan.md#shared-web-foot-contact-trial) joined the two skin faces and web at one physical node. The rebuilt aft skin still intersected in 3D.
 
+The [pressure-cap subdivision](../d/D7_bug_log/BG-127_local_transition_plan.md#pressure-cap-subdivision-at-closure-loss) removed all measured crossings in the four matching 5D meshes. Acute cap angles and volume jumps remain. Couple the suction cap and closure counts to the pressure cap and carry the shared contact split into both adjoining sheets.
+
 BG-127 remains open for qualification. The public mesher tracks the aft
 closure on each cut and carries each entering aft foot's seed x/c to the root.
 The [verification record](../d/D7_bug_log/BG-127_bay_partition_proposal.md)

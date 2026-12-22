@@ -457,3 +457,45 @@ All 192 strict baseline builds passed. The 18 gallery concepts used 80 and 120 m
 In 11 embedded windows at least one harmonic face solve failed. The comparison retains the arc placement on each failed face and records the failure in the block data. 2 candidates had zero reported 3D crossings and still failed other checks. The 4D 80 mm automatic inboard control at z = 0.727152 m introduced one intersection and lowered minimum quad scaled Jacobian from 0.912 to −0.035. [4D control](web_contact_trial/4D-F-PA-10R_0.08_auto_acute_wedge_10.png)
 
 The result applies to one shared split with the next web and forward-skin boundaries fixed. Testing the pressure-cap subdivision identified above can proceed on the automatic 5D interruption while the existing gallery and catalogue builds provide controls.
+
+## 11. Subdivide the continuing pressure cap at closure loss
+
+Use the first bracket of a witnessed closure interruption. Follow the actual shared edge of the ending closure and the continuing pressure cap to its event vertex. Retain the cap perimeter, the one-sided ownership boundaries, the web-foot contact and its three incident sheets. This construction requires a single unambiguous incident corner. A closure that continues through the corner does not trigger it.
+
+A cut to an existing end-row or foot vertex introduces no hanging node. If one perimeter path between its endpoints contains `k` intervals and the cut has `d` intervals, that half has `k + d` boundary intervals. Both halves must be even. Compare a direct route with routes that first travel across the section at the loss span. Traverse the internal cut in opposite directions on the two halves and share its node IDs. Within each half, test boundary-only convex quads, fans and paired-triangle fills. Also test one additional boundary diagonal with convex quads or a fan on each side. Rank the tested layouts by their worst physical scaled Jacobian after excluding nonpositive chart corners and physical edges at or below the coincidence tolerance. This finite search gives no impossibility certificate when it finds no layout.
+
+Embed the best available layout into the same three-sheet assembly used in section 10. Recompute physical intersections against the retained mesh, facet orientation, sampled physical ownership, angles, aspect and neighbour volume ratios. Then repeat with the cut pinned during separate harmonic solves on the two halves. A harmonic fold blocks that placement. The figures show the pressure cap in signed section arc, with a second view enlarged around closure loss. The JSON identifies any inherited harmonic fallback on the other faces.
+
+Reproduce the four matching configurations from the kernel root with the kernel installed.
+
+```powershell
+$env:PYTHONPATH = (Resolve-Path examples).Path
+python examples/blade/09_blade_concepts/trial_cap_subdivision.py examples/blade/09_blade_concepts/cap_subdivision_trial --workers 4
+```
+
+### Measured effect of the subdivision
+
+The earlier 192-case matrix supplied four matching interruptions, all on 5D-F-PA-10R. Each strict mesh was rebuilt and the previous count allocation, contact edge, intersection count and limiting cavity Jacobian reproduced before changing its pressure cap. The automatic 80 mm cavity begins at z = 1.8871479 m. Closure loss is at z = 1.8872737 m, about 90 mm inboard of the pressure web-foot contact. The selected cut turns across the section at the event, then returns to an existing vertex on the inboard row. Its three intervals close two even subpatch perimeters. The nine resulting cap quads replace the previous 31. [Magnified event map](cap_subdivision_trial/5D-F-PA-10R_0.08_auto_48.png)
+
+| Automatic 80 mm | Original mesh | Previous harmonic layout | Subdivision before smoothing | Subdivision after smoothing |
+|---|---:|---:|---:|---:|
+| Crossing pairs involving the cavity | 0 | 7 | 0 | 0 |
+| Shortest physical cap edge (µm) | 2,409 | 0.00265 | 64.1 | 64.1 |
+| Minimum cap scaled Jacobian | 0.880 | −0.9997 | 0.06055 | 0.06055 |
+| Minimum cap corner angle (°) | 65.51 | 0.00467 | 4.25 | 4.25 |
+| Maximum cap corner skew (°) | 26.53 | 90.00 | 85.75 | 85.75 |
+| Maximum cap aspect | 17.58 | 24,175 | 54.91 | 54.91 |
+| Maximum cap neighbour shell-volume ratio | 9.37 | 30,639,319 | 639.77 | 639.77 |
+| Reversed cap facets | 0 | 6 | 0 | 0 |
+| Off-owner cap facet samples | 8 | 4 | 0 | 0 |
+
+After subdivision, the shortest cap edge equals the shortest fixed perimeter interval. Smoothing with that cut fixed leaves the cap extrema unchanged at the reported precision. The subdivision follows the pressure-cap owner through the interruption. Its volume is 41.37% below the original mesh's cap-labelled volume. The total cavity volume changes by −0.52% after smoothing. Those volumes cover different regions and the original cap has eight off-owner samples. The most elongated cavity quad is now on the closure, at aspect 342.09. [Face and cavity measurements](cap_subdivision_trial/patch_quality.csv)
+
+| Pitch and station setting | Cap quads | Cavity crossings, previous harmonic → subdivided | Min cap Jacobian | Max cap aspect | Min cavity quad Jacobian | Reversed aft-skin facets | Cavity volume change (%) |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 80 mm automatic | 9 | 7 → 0 | 0.06055 | 54.91 | 0.06055 | 0 | −0.52 |
+| 80 mm, 41 prescribed | 7 | 9 → 0 | 0.000110 | 182.62 | −0.5673 | 11 | +13.66 |
+| 120 mm automatic | 8 | 8 → 0 | 0.04442 | 92.49 | −0.1087 | 4 | +2.24 |
+| 120 mm, 41 prescribed | 7 | 9 → 0 | 0.000110 | 182.62 | −0.5673 | 11 | +13.99 |
+
+Every selected pressure cap passed the sampled owner, facet-orientation and crossing checks, both before and after smoothing. The last three configurations have inverted suction-cap quads. The prescribed-row cavities also have inverted closure quads and four off-owner samples each. On both, two neighbouring face solves folded and retained the previous arc placement. Each pressure-cap solve completed. All four layouts retain one triangle on each of the forward skin and the incident web. The acute angles, volume jumps and those odd incident perimeters keep BG-127 open. The next coupled test is recorded in the D manual. [Decision and per-patch data](cap_subdivision_trial/subdivision.json) · [D manual](../../../docs/d/D7_bug_log/BG-127_local_transition_plan.md#pressure-cap-subdivision-at-closure-loss)

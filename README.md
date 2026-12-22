@@ -40,12 +40,6 @@ sphinx-build -W -b html docs docs/_build/html
 The kernel is not on PyPI yet. As a git submodule, pin a release tag, not a
 branch.
 
-## Cite
-
-Cite the release you used: [CITATION.cff](CITATION.cff) (GitHub's "Cite this
-repository"), the release's Zenodo DOI, and the manual archived on that release
-([how to cite](docs/u/U0_introduction.md#how-to-cite)).
-
 Python 3.11 or newer. NumPy, Numba and SciPy are required: the signed-distance
 kernels are compiled with Numba, and SciPy fits the aerofoil splines and the
 Delaunay and Voronoi fills. Polygon offset and overlay need GEOS (`libgeos_c`;
@@ -60,6 +54,12 @@ Matplotlib (`[plots]`) is used for `implicit_geometry_kernel.plotting`.
 - Conda: `conda install -c conda-forge geos`, then `pip install`.
 - Any OS: set `GEOS_LIBRARY_PATH` to `geos_c.dll` (Windows) or `libgeos_c.so`
   (Linux). The kernel does not vendor a DLL.
+
+## Cite
+
+Cite the release you used: [CITATION.cff](CITATION.cff) (GitHub's "Cite this
+repository"), the release's Zenodo DOI, and the manual archived on that release
+([how to cite](docs/u/U0_introduction.md#how-to-cite)).
 
 ## Quick start
 

@@ -18,8 +18,8 @@ Checks, on both:
 3. the mesh conforms: every face is shared by at most two elements;
 4. each shell node lies on its solid column (``LayeredSolidMesh.shell_closure``).
 
-A third call shows the refusal: a chunk where a spar cap changes with the web is not
-joined yet, and the mesher says so, naming the two stations.
+A third call shows the refusal: a chunk that runs past a web's end into the
+trailing-edge wedge is not joined yet, and the mesher says so, naming the two stations.
 
     python examples/blade/25_layered_solid_mesh/layered_solid_mesh.py
 """
@@ -159,8 +159,8 @@ def main() -> None:
     # the refusal
     geo_c = three_webs("5D-F-LE-0R")
     try:
-        layered_solid_mesh(geo_c, shell_mesh(geo_c, h=0.1, zs=[1.85, 2.05]), order=1)
-        raise AssertionError("a cap that changes along the span should be refused")
+        layered_solid_mesh(geo_c, shell_mesh(geo_c, h=0.1, zs=[1.85, 3.0]), order=1)
+        raise AssertionError("a chunk that runs past a web's end into the trailing-edge wedge should be refused")
     except TopologyChangeError as refusal:
         print(f"C refused: {str(refusal).split(' (')[0]}")
 

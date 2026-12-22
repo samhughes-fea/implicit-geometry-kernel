@@ -69,6 +69,7 @@ from implicit_geometry_kernel.mesh.shell.smooth_section import (
     member_curve,
     ring_curve,
 )
+from implicit_geometry_kernel.provenance import emit_event
 from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES
 
 _T_TOL = DEFAULT_TOLERANCES.parameter
@@ -376,6 +377,64 @@ def _merge_close_lines(real: list[dict], tols: Sequence[float]) -> tuple[list[di
                 merged[root] = at[here[0]]
         out.append(merged)
     return out, alias
+
+
+_LINE_RANK = {"junction": 0, "partition_boundary": 1, "band": 2}
+"""Which of two close lines keeps its place: a web foot, then a partition boundary, then a band edge."""
+
+
+def _snap_close_lines(real: list[dict], tols: Sequence[float], lengths: Sequence[float],
+                      z_list: Sequence[float]) -> list[dict]:
+    """Lines closer than ``e h`` wherever they are stand on one point (decision 0052, rule 1).
+
+    ``tols[j]`` is ``e h`` in normalised ring ``u`` at station ``j``. A line takes
+    the place of another when, at every station where it is real, the other is
+    real too and within the tolerance. The lines are taken in rank order (web
+    feet, partition boundaries, band edges; then by key), and a line only
+    takes the place of one that keeps its own. Only a partition boundary
+    moves. A web foot does not (two feet that close are a web that is ending,
+    an event of rule 3); a boundary of the trailing-edge closure shuts onto
+    the ring start by its own rule (decision 0030); and a sub-partition band
+    edge is a layer's authored edge, which the layer assignment reads at its
+    exact place, so it joins another line only by :func:`_merge_close_lines`.
+    Lines on one point share a node at
+    every station, so no column lies between them. Each line keeps its key, so
+    the skeleton still names it. One ``clamp`` event per line that moves gives
+    its largest move in metres.
+
+    Lines that are close along part of the span only keep their own places:
+    joining them there changes the column count between rows, which is rule 2.
+    """
+    keys = sorted({k for at in real for k in at}, key=lambda k: (_LINE_RANK.get(k[0], 3), repr(k)))
+    target: dict = {}
+    for key in keys:
+        if key[0] != "partition_boundary" or CLOSURE_NAME in key[1][0]:
+            continue
+        at_stations = [j for j, at in enumerate(real) if key in at]
+        best = None
+        for other in keys:
+            if other == key or other in target:
+                continue
+            if _LINE_RANK.get(other[0], 3) > _LINE_RANK.get(key[0], 3) or (
+                    _LINE_RANK.get(other[0], 3) == _LINE_RANK.get(key[0], 3) and repr(other) > repr(key)):
+                continue
+            if not all(other in real[j] for j in at_stations):
+                continue
+            gaps = [abs(float(real[j][key]) - float(real[j][other])) for j in at_stations]
+            if all(g <= tols[j] for g, j in zip(gaps, at_stations)) and any(g > _U_TOL for g in gaps):
+                far = max(g * float(lengths[j]) for g, j in zip(gaps, at_stations))
+                if best is None or far < best[1]:
+                    best = (other, far)
+        if best is not None:
+            target[key] = best[0]
+            zs = [float(z_list[j]) for j in at_stations]
+            emit_event("clamp", "mesh.shell.partition_mesh",
+                       f"mesh line {key!r} stands on {best[0]!r} from z = {min(zs):.6g} to {max(zs):.6g} m",
+                       line=repr(key), onto=repr(best[0]), stations=len(zs), z_first=min(zs), z_last=max(zs),
+                       distance=best[1])
+    if not target:
+        return real
+    return [{key: (at[target[key]] if key in target else u) for key, u in at.items()} for at in real]
 
 
 class _StationLoop:
@@ -1050,6 +1109,10 @@ def _partition_mesh(geo, *, h: float, zs: Sequence[float] | None, sub_partitions
     real, line_alias = _merge_close_lines(
         real, [_MERGE_CHORD * chords[j] / max(lp.length, 1e-300) for j, lp in enumerate(loops)]
     )
+    # Lines closer than ``e h`` stand on one point (decision 0052, rule 1).
+    real = _snap_close_lines(
+        real, [DEFAULT_TOLERANCES.mesh_line * float(h) / max(lp.length, 1e-300) for lp in loops],
+        [lp.length for lp in loops], z_list)
     # A line whose feature is absent at a station (a web that has ended, a
     # partition that has vanished) is held between the same two neighbouring
     # lines, at the same fraction of the gap, as at the nearest station with

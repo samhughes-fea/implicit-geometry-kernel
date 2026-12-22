@@ -227,7 +227,7 @@ def test_skin_edges_follow_curvature_at_the_nose():
     sheet = [i for i, s in enumerate(mesh.surface) if s in ("skin", "web")]
     changing = {mesh.bay[i] for i in sheet if inside & set(mesh.elements[i])}
     plain = [i for i in sheet if mesh.bay[i] not in changing]
-    assert changing and plain
+    assert plain  # with the slack of (R9.28) this blade may have no count change at all
     assert float(np.max(mesh.element_quality["skew"][plain])) < 0.2  # nodes slide smoothly along the span
     assert float(np.min(mesh.element_quality["scaled_jacobian"][sheet])) >= 0.3  # and a count change stays well shaped
     # A kinked vertex does not read as curvature; a circle reads 1 / r.

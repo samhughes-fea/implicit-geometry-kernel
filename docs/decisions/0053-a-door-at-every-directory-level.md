@@ -1,11 +1,12 @@
 # 0053. Every directory of the library has a door, and code enters it there
 
 *Asked for by the maintainer on 2026-12-22: "I like to structure my code base in
-directory levels with stabilised API at each layer", and on the purpose: to make nested
-operations, "SectionJet, SectionCut and the midline with thicknesses", a "crystal clear
-logical flow" for teaching and documentation. Proposed in this record; accepted
+directory levels with stabilised API at each layer", and on the purpose: to
+"categorise/group, and correctly stack code through the directory levels, to then have
+internal/private API freezing at each level", so that nested operations read as a
+"crystal clear logical flow" for teaching and documentation. Proposed in this record; accepted
 when its pull request merges. Extends [0002](0002-sdf-self-contained.md) and the public
-tiers of [API stability](../u/U5_stability.md). Plan rows DL1 to DL8, issue #455.*
+tiers of [API stability](../u/U5_stability.md). Plan rows DL1 to DL9, issue #455.*
 
 **Decision.** The public freeze stops at the first level of packages; this record
 carries the same idea down every level of `src/implicit_geometry_kernel/`. Four rules:
@@ -25,11 +26,12 @@ carries the same idea down every level of `src/implicit_geometry_kernel/`. Four 
    taken together, are ordered, and imports point one way along that order. Two
    siblings never import each other, at module level or inside a function.
 
-**Why.** The first purpose is clarity. The kernel's objects nest: the blade field is
-probed to a section jet, the jet's walls in one plane are a cut, and a cut is made of
-mid-lines with thicknesses. When each level of that nesting is a directory level with
-one list of names, the tree reads as the flow, and the manuals can teach it one door
-at a time. A reader, and a change, can then stop at a door. What a directory offers is
+**Why.** The first purpose is clarity. Code is grouped by what it is about and
+stacked by what it stands on, over the whole library, and each directory level is one
+step of that stack with one list of names. The tree then reads as the flow, and the
+manuals can teach it one door at a time. One example of such a flow: the blade field
+is probed to a section jet, the jet's walls in one plane are a cut, and a cut is made
+of mid-lines with thicknesses. A reader, and a change, can then stop at a door. What a directory offers is
 one list; how it does it can be rewritten without touching its callers. Today the
 five downstream packages already work this way (every one of their kernel imports is
 a package door), and the kernel's own code does not: of the imports in `src/` that
@@ -49,22 +51,26 @@ door, 396 file-to-module imports past a door, 28 underscore names across a bound
 the kernel, not to downstream packages: nothing new is public, and the tiers of the
 public names do not change. A name leaves an inner door in the same pull request that
 changes every caller. Once a package's baseline lines are gone, the signatures behind
-its doors join a snapshot beside `tests/golden/api.json` (plan row DL8), so a changed
+its doors join a snapshot beside `tests/golden/api.json` (plan row DL9), so a changed
 inner signature is seen in review the way a public one is.
 
 **Follows.**
 
-- Directory levels follow the nesting of the objects, not the history of the files.
-  Going down a level means going inside one object: a door names what the object is
-  built from and what it gives back, and its package docstring says so in a few lines
-  (what comes in, what goes out, which door is below). The module map
+- Grouping and stacking come first, freezing second. Every module has a group and a
+  level in one map of the whole library (plan row DL2), drawn from the import graph
+  and from how the objects nest, not from the history of the files; a module in the
+  wrong place moves before its door is frozen. No single chain of objects sets the
+  shape of the tree.
+- Going down a level means going inside a step: a door names what it is built from
+  and what it gives back, and its package docstring says so in a few lines (what
+  comes in, what goes out, which door is below). The module map
   ([D11](../d/D11_module_map.md)) is generated from the same doors.
 - Where the code's construction runs against the nesting it teaches, the mismatch is
   a plan row, not something a door hides. Today a jet is built on a cut from the
   section builder, where decision
   [0041](0041-a-section-is-a-probe-of-one-blade-field.md) makes the cut a view of the
   jet; the directories for field, jet, cut and mid-line with thickness are laid out
-  for 0041's direction (plan row DL6).
+  for 0041's direction (plan row DL7).
 - A new directory comes with its door, and a new import across a boundary uses the
   door. If the name is not on the door yet, add it there.
 - A baseline line is removed by fixing the import or the order. Moving an import
@@ -73,7 +79,7 @@ inner signature is seen in review the way a public one is.
 - When a name is wanted on both sides of a two-way pair, it moves down to the sibling
   both may import, or to a new one below both.
 - Tests may import a module directly to test it. A test of behaviour that a door
-  offers imports the door (plan row DL8 counts these).
+  offers imports the door (plan row DL9 counts these).
 - The order of the packages in [ARCHITECTURE.md](../../ARCHITECTURE.md), and of
   `section/`'s pipeline, is the order rule 4 checks once their rows are done.
 - The work is taken one package at a time, the settled packages first; `blade` and

@@ -233,6 +233,21 @@ def test_a_shell_column_the_trailing_edge_wedge_takes_in_along_the_chunk_is_a_co
         assert webs == pytest.approx(0.5 * (exact[k]["webs"] + exact[k + 1]["webs"]) * dz, rel=2e-3)  # R14.6: straight webs
 
 
+def test_a_webs_shell_column_that_nears_another_of_its_lines_is_a_column_at_no_station():
+    """The aft web gets shorter along the taper: its one shell column is clear of the cap's
+    row line across the web at z = 1.0 and one line with it at 1.5, where the section mesher
+    has no column for it. It is a column of the solid at neither; the chunk used to be refused."""
+    geo = _five_webs()
+    zs = [1.0, 1.5]
+    mesh = layered_solid_mesh(geo, h=0.03, zs=zs, order=1)
+    assert np.all(mesh.min_jacobian() > 0.0) and np.all(mesh.volumes() > 0.0)
+    assert set(_faces(mesh).values()) <= {1, 2}
+    assert len(np.unique(np.round(mesh.nodes, 9), axis=0)) == mesh.n_nodes
+    areas = [sum(r.polygon.area for r in solid_regions(geo.section_at(z)) if r.kind == "web") for z in zs]
+    webs = float(mesh.volumes()[np.array([kind == "web" for kind in mesh.region_kind])].sum())
+    assert webs == pytest.approx(0.5 * (areas[0] + areas[1]) * (zs[1] - zs[0]), rel=2e-3)  # R14.6: straight webs
+
+
 def test_the_wedges_columns_along_the_span_in_quadratic_elements():
     geo = _five_webs()
     mesh = layered_solid_mesh(geo, h=0.06, zs=[1.5, 1.9], order=2)

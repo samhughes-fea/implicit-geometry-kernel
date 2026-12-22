@@ -48,7 +48,8 @@ flowchart LR
 | `section` | One cross-section: spec, layout, walls, boundary, mid-lines, junctions, cells, properties. | `sdf`, `geos`, `integration`, `frames`, `structure`, `catalogue`, `contract` |
 | `blade` | Aerofoils, stations, loft, cuts, shell graph, topology, windIO. | `section` and below |
 | `extract` | Zero loops, feature curves, trailing-edge classification. | `sdf`, `blade` (inside functions) |
-| `mesh` | Shell mesh (`shell`), polygon fill (`fill`), tables, quality, health, export. | `blade`, `extract`, `geos` |
+| `mesh` | Shell mesh (`shell`), solid mesh (`solid`), polygon fill (`fill`), tables, quality, health, export. | `blade`, `extract`, `geos` |
+| `archive` | The versioned `.igk` archive: save and load of results with their provenance. | `blade` |
 | `plotting` | Matplotlib figures behind the `[plots]` extra. Nothing imports it. | everything |
 
 ### The section pipeline
@@ -74,8 +75,16 @@ entry point and the `ShellMesh` result).
   nothing.
 - Geometry only: no materials, loads or solvers anywhere
   ([0001](docs/decisions/0001-geometry-only.md)).
+- The modules beside the packages (`tolerance`, `provenance`, `profiling`, `_env`,
+  `_numeric`, `_deprecation`) sit below every package; any of them may be imported
+  from anywhere.
 - Public names are each package's `__all__`
-  ([API stability](docs/u/U5_stability.md)); everything else can move.
+  ([API stability](docs/u/U5_stability.md)).
+- Every directory, at every level, has a door (its `__all__`). Code outside a
+  directory imports from the door, underscore names stay in their directory, and
+  siblings have one order ([0053](docs/decisions/0053-a-door-at-every-directory-level.md)).
+  `python scripts/check_doors.py` lists what still breaks this; the list in
+  `docs/door-baseline.txt` only shrinks.
 
 ## Where to look
 

@@ -330,6 +330,27 @@ draws on. One pull request per row, in order:
 | SS5 | Rule 4, span pitch graded 2 to 1 across event rows | To do |
 | SS6 | Close out: `KNOWN` empty and removed; the contract checked over the catalogue's feasible layouts, at two sizes, with automatic and prescribed stations; a test that the shell mesher holds no length in metres; gallery figures regenerated once; BG-128 Fixed | To do |
 
+#### A door at every directory level (DL, decision 0053, 2026-12-22)
+
+The maintainer asked on 22 Dec how stable the kernel is below the public API, and
+structures a code base in directory levels with a stabilised API at each level.
+Measured that day: 34 of 39 directories declare `__all__`, but of the imports in `src/`
+that cross a directory boundary about one in six names the door. Decision 0053 states
+the rule; issue #455 tracks it. `docs/door-baseline.txt` is the list of what is left
+and only shrinks. One pull request per row; DL2 to DL5 can go at any time, DL6 and DL7
+wait for the shell and solid meshers to stop moving (rows SS and the solid rows).
+
+| Id | What | State |
+|----|------|-------|
+| DL1 | Decision 0053; `scripts/check_doors.py`, `tests/test_doors.py` and the baseline (5 directories without a door, 396 imports past a door, 28 underscore names across a boundary, 15 two-way sibling pairs). No source module changes | Done (this pull request) |
+| DL2 | The five missing doors (`sdf/kernels`, `sdf/nodes`, `section/boundary`, `section/midlines`, `section/properties`) and the 28 underscore names: each is made part of its door under a plain name, or moved to the side that uses it | To do |
+| DL3 | `sdf`: callers in `section`, `structure`, `blade` and `extract` import from `sdf` and its second-level doors (88 lines) | To do |
+| DL4 | `contract`, `integration`, `geos`, `structure`, `catalogue`, `frames`: callers use the doors (93 lines); `integration`'s modules and `quadtree` get one order; `provenance` reads the GEOS version without a two-way pair | To do |
+| DL5 | `section`: the nine subpackages get the pipeline order of ARCHITECTURE.md as the checked order (8 two-way pairs, `assembly` with `walls` first), then its callers use the doors (126 lines) | To do |
+| DL6 | `blade`: its 32 loose modules are grouped into subpackages with doors, in one order with `loft`, `topology` and `concepts`; callers use the doors (61 lines) | To do, after the meshers settle |
+| DL7 | `mesh`: `health` and `tables` get one order; callers use the second-level doors (27 lines) | To do, after the meshers settle |
+| DL8 | Close out: baseline empty and removed, the check runs with no exceptions; the signatures behind second-level doors join a snapshot beside `tests/golden/api.json`; tests of door behaviour import the door; ARCHITECTURE.md's package order is the order the check enforces | To do |
+
 #### Consumer adapter gaps (to do)
 
 Maintainer rule (12 Nov): a consumer hands all of its geometry to the kernel. Anything

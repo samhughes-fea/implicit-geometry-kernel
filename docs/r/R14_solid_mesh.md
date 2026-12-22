@@ -162,6 +162,31 @@ three points of the field and the volume error of a bay of length $\Delta z$ is
 $O(\Delta z^4)$ by the argument of (R14.7); with straight spanwise edges it is
 $O(\Delta z^2)$ times the span curvature of the surface (taper and twist rates).
 
+**The wedge's columns along the span.** In the trailing-edge wedge (Section 3.3) a
+column of one skin is paired with a column of the mesher's own on the other, and the
+shell's columns of that other skin are not columns of the solid. The wedge's length
+is set by the wall stacks and the trailing-edge angle, not by the chord, so on a
+taper the shell's columns move toward it and one can stand outside the wedge at one
+station and inside it at the next. Such a column would be a line of the mesh at some
+stations only. It is therefore a column of the solid at none: a shell column within
+the wedge (to twice the merge distance) at any station, other than one paired on the
+first skin at every station, is left out at every station. The wedge's first column,
+at $a_s$ where the medial depth meets the stack, and its partner at $a_p$ are at
+every station already. Between each and the next column out, at distance $g_k$ from
+it at station $k$, stand
+
+$$
+n = \max_k \left\lceil g_k / h \right\rceil - 1, \qquad
+a_q = a_s - g_k\left(1 - \frac{q + 1}{n + 1}\right)
+\quad (\text{and } a_p + g_k\,\frac{q + 1}{n + 1} \text{ on the other skin}),\quad q = 0,\dots,n-1
+\tag{R14.12}
+$$
+
+columns named by their side and $q$, so the spacing stays at most $h$ and the count
+is one along the span. The columns are normal columns of (R14.1): no result of
+Sections 3.1 to 3.4 changes. The shell nodes of the columns left out have no solid
+column (`shell_closure` gives them no distance).
+
 ### 3.6 A layer that stops along the span
 
 `layered_solid_mesh(..., layers=)` splits a layer of thickness $g(z)$ (the
@@ -312,6 +337,7 @@ last web of a cap) has the junction's row line at every station.
 | (R14.6), (R14.7) | `SectionSolidMesh.region_areas`, `element_areas`; `LayeredSolidMesh.region_volumes` |
 | (R14.8), (R14.9) | `mesh.solid.layered._span_split` (each station's sub-layer thicknesses and the pocket), `SpanLayer`; the names of closed row lines in `mesh.solid.section._row_lines` |
 | (R14.10) | `mesh.solid.layered._span_split` (a web's layer); a web's row lines by name in `mesh.solid.section._Mesher._webs` (`web_lines`), followed along the span in `mesh.solid.layered._build` |
+| (R14.12) | `mesh.solid.layered._wedge_columns` |
 | (R14.11) | `mesh.solid.layered._part_events` (the event and the two sub-layers), `_part_tracks` (a cap's parts along the span); the part that stops as rows of no thickness in `mesh.solid.section._Mesher` (`ghost_parts`), a web's junction line by `web_junctions` |
 
 ## 6. Limits
@@ -345,8 +371,9 @@ last web of a cap) has the junction's row line at every station.
    that steps along the arc; the event is on the first station past it. A chunk that runs on past
    the web's end to where the trailing-edge wedge takes in the ended web's place is refused: the
    wedge pairs the columns of the two skins there, which a station with the cavity open between
-   them does not (the same holds, without a web's end, for a chunk along which the wedge's extent
-   changes). Two ramps that overlap on the loop, and a sub-layer that
+   them does not. (A shell column that the wedge takes in along the chunk is joined, (R14.12);
+   the lines of a web are not.) A web whose shell columns between its feet change in number
+   along the chunk, as its height falls under the spacing, is refused too. Two ramps that overlap on the loop, and a sub-layer that
    starts where another has stopped with no station holding both, are refused. A
    core beside a closing row keeps its triangles: the two that stand on the row
    become wedges with one edge shut to a node (`LayeredSolidMesh.collapsed`), whose
@@ -373,6 +400,7 @@ last web of a cap) has the junction's row line at every station.
 | (R14.8), (R14.9) | a 1 mm sub-layer of a 4 mm skin stopped at a station, innermost, middle and outermost, linear and quadratic: its elements end on free faces at the station, the ramp bay is short of the full section by half the sub-layer's volume within 2 %, the bays either side are full within $10^{-4}$, and no two nodes share a place. A 2 mm sub-layer of an 8 mm cap, on caps that end on webs and on caps with free end faces: the same, every element valid, every face shared by at most two elements, and the cap's volume the section's within 0.5 % | `tests/mesh/test_layered_solid_drops.py` |
 | (R14.10) | a 6 mm web on a box-spar blade that loses a 1 mm sub-layer on each face, a 2 mm one in its middle (quadratic), and 1 mm on one face: the web is as thick as the geometry before and after, about one mid-line to $10^{-9}$ m; the sub-layers that stay keep their volume within $10^{-3}$; the ramp bay is short by half the stopped sub-layers' volume within 2 %; the skin's strip between closing feet is wedges in the ramp bay only. A web whose mid-line would pass into another sub-layer is refused | `tests/mesh/test_layered_solid_drops.py` |
 | (R14.11) | a five-web NACA 0018 blade tapered from 1.0 to 0.7 m chord whose aft web ends at $z = 1.946$ m, meshed from 1.8 to 2.1 m with a station at 1.96: five webs before the event's station and four from it on shared nodes, hexahedra and wedges, no face used more than twice; each cap's volume within $2\times10^{-3}$ of its sections' in the bays either side and within 1 % of $\tfrac12 A\,\Delta z$ in the event's bay; skins within 1 %, webs within $2\times10^{-3}$; quadratic elements valid | `tests/mesh/test_layered_solid_drops.py` |
+| (R14.12) | the five-web blade of (R14.11) from 1.0 to 1.9 m at 60 mm, where the last shell column of one skin is outside the wedge at 1.0 and 1.5 m and inside it at 1.9 m: one topology (equal element counts in the two bays), every Jacobian positive, no face used more than twice, the shell's nodes on the columns that are left, caps and webs within $2\times10^{-3}$ of their sections' volumes; quadratic elements valid from 1.5 to 1.9 m | `tests/mesh/test_layered_solid_mesh.py::test_a_shell_column_the_trailing_edge_wedge_takes_in_along_the_chunk_is_a_column_at_no_station` |
 | (R14.1), Section 3.5 | region areas against the section's regions; bay volumes against Simpson's rule on the region areas; region volumes against OpenCascade's ruled solids | `tests/mesh/test_section_solid_mesh.py`, `tests/mesh/test_layered_solid_mesh.py`, `tests/validation/test_occ_layered_solid.py` ([V7](../v/V7_manufactured_and_independent.md), Section 3) |
 
 ## 8. References

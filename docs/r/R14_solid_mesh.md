@@ -202,6 +202,16 @@ the closing row sweeps over the ramp to a wedge with that edge shut at the far
 station (five distinct nodes), and is not there past it. Nothing here depends on $h$: the ramp's length and shape are
 the geometry's.
 
+Where the geometry steps instead of ramping (a layer that is thicker from one
+station on, with no ramp before it), a sub-layer that starts or stops there has the
+cavity beside its end face, not a pocket. The mesher finds this from the geometry
+in the middle of the bay: the layer there is as thick as at the end without the
+sub-layer. The row's elements in that bay are then the core's, so the bay is
+filled and the cavity keeps its shape up to the step: its triangles' prisms
+together with those wedges are the cavity exactly. Only a sub-layer next to the
+cavity can step (the innermost of the innermost layer, or one on a web's face): a
+layer inside it would have to jump with it.
+
 A web has no outer mould line: it stands on its mid-line, and its row lines are at
 
 $$
@@ -267,7 +277,8 @@ the row line) it is in.
 6. **Layers that stop.** (R14.8) is joined for the skin's layers (given on every
    skin run alike) and for a cap's, (R14.10) for a web's. A web whose mid-line would
    pass into another sub-layer where one stops is refused (its junction's row line
-   would have to cross a layer). Two ramps that overlap on the loop, and a sub-layer that
+   would have to cross a layer). A sub-layer that starts or stops at a step of the
+   geometry must be next to the cavity. Two ramps that overlap on the loop, and a sub-layer that
    starts where another has stopped with no station holding both, are refused. A
    core beside a closing row keeps its triangles: the two that stand on the row
    become wedges with one edge shut to a node (`LayeredSolidMesh.collapsed`), whose

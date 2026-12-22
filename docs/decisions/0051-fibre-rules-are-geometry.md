@@ -38,5 +38,6 @@ number beside an opaque key, as it already does for thickness.
 - Next: angles per segment on the section cuts (`CutLayerAssignment`), and tows that
   cross from one partition into the next along the loop, so a geodesic ply is not cut
   at a partition edge.
-- When decision 0044 moves E's `e1` to the projected axis tangent on a bent axis, the
-  reported angles follow it: the rules measure from the same frame E as the mesh.
+- Decision 0044 moved E's `e1` to the projected axis tangent on a bent axis (#438), and
+  the reported angles followed it: the rules measure from the same frame E as the mesh.
+  A geodesic starts at its angle from `e1` at `z0`.

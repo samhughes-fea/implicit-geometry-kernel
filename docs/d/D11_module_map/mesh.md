@@ -5,11 +5,11 @@
 
 The blade's conforming shell mesh, with its checks, fills and writers.
 
-48 modules, 17,135 lines, 238 public names. ↑ [Module map](../D11_module_map.md)
+48 modules, 17,187 lines, 239 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.mesh`
 
-The blade's conforming shell mesh, with its checks, fills and writers. Package, 88 lines, [source](../../../src/implicit_geometry_kernel/mesh/__init__.py).
+The blade's conforming shell mesh, with its checks, fills and writers. Package, 91 lines, [source](../../../src/implicit_geometry_kernel/mesh/__init__.py).
 
 ## `implicit_geometry_kernel.mesh.export`
 
@@ -199,7 +199,7 @@ Conforming blade shell mesh (quads on skin/webs, triangles on ribs/tip). Package
 
 ## `implicit_geometry_kernel.mesh.shell.fibre`
 
-Fibre angles of layers on a shell mesh: the fibre rules of decision 0051, evaluated. Module, 206 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/fibre.py).
+Fibre angles of layers on a shell mesh: the fibre rules of decision 0051, evaluated. Module, 227 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/fibre.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -232,11 +232,12 @@ Per-element (t, z) coordinates, thickness fields and per-node thickness on a she
 
 ## `implicit_geometry_kernel.mesh.shell.frames`
 
-Geometric frames on a shell mesh: oriented normals, reference frames, directors, seam checks. Module, 379 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/frames.py).
+Geometric frames on a shell mesh: oriented normals, reference frames, directors, seam checks. Module, 407 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/frames.py).
 
 | Name | Kind | Summary |
 |---|---|---|
 | `ReferenceFrames` | class | Orthonormal frames at sample points of one partition. |
+| `axis_directions` | function | The reference axis tangent `d3` at each `z`, `(n, 3)` unit: the default reference axis of E. |
 | `chord_directions` | function | The section's chord direction at each `z`, leading edge to trailing edge, as placed. |
 | `ElementAxes` | class | One reference frame per element, at its centroid. |
 | `ElementAxes.basis` | property | The laminate frame E of each element, `(n_elements, 3, 3)`, rows `e1`, `e3 x e1`, `e3` in `xyz`. |

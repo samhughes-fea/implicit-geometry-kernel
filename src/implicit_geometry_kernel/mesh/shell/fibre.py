@@ -10,7 +10,8 @@ on the surface, never which ply it is.
 ``mesh`` does not import ``structure``: rules are read by their ``kind``. This module
 imports neither ``fields`` nor ``frames`` (``fields`` calls it): the caller hands in the
 element normals, and ``e1`` is :func:`~implicit_geometry_kernel.mesh.shell.frames.element_axes`'
-axis, ``+z``, projected onto each element, which is E's ``e1`` on the skin and webs that
+default axis, the blade's reference axis tangent at the element's ``z`` (decision 0044; ``+z`` on
+a straight axis), projected onto each element, which is E's ``e1`` on the skin and webs that
 layer extents cover (``tests/test_fibre_rules.py`` checks the two agree).
 """
 
@@ -34,19 +35,26 @@ def _wrap(a: Any) -> Any:
     return -((-np.asarray(a, float) + 0.5 * np.pi) % np.pi - 0.5 * np.pi)
 
 
-#: The reference axis of E (``element_axes``' default): ``e1`` is it projected onto the element.
-_AXIS = np.array([0.0, 0.0, 1.0])
-
-
 class _Axes:
-    """``e1`` and ``e3`` of E on the elements extents cover (skin and webs)."""
+    """``e1`` and ``e3`` of E on the elements extents cover (skin and webs).
 
-    def __init__(self, normals: np.ndarray) -> None:
+    ``e1`` is the blade's reference axis tangent at the element's ``z`` projected onto
+    the element (decision 0044), as ``element_axes`` gives it.
+    """
+
+    def __init__(self, normals: np.ndarray, tangents: np.ndarray) -> None:
         e3 = np.asarray(normals, float)
-        p = _AXIS[None, :] - (e3 @ _AXIS)[:, None] * e3
+        d3 = np.asarray(tangents, float)
+        p = d3 - np.einsum("ij,ij->i", d3, e3)[:, None] * e3
         size = np.linalg.norm(p, axis=1)
         self.e3 = e3
         self.e1 = np.divide(p, size[:, None], out=np.full_like(p, np.nan), where=size[:, None] > _NORMAL_TOL)
+
+    def from_direction(self, i: int, direction: np.ndarray) -> float:
+        """Angle (rad) about ``e3`` from element ``i``'s ``e1`` to ``direction`` projected onto the element."""
+        e1, e3 = self.e1[i], self.e3[i]
+        p = direction - float(direction @ e3) * e3
+        return float(np.arctan2(float(np.cross(e1, p) @ e3), float(e1 @ p)))
 
 
 def _along_direction(rule: Any, axes: Any, elements: Sequence[int], name: str) -> dict[int, float]:
@@ -72,27 +80,36 @@ def _host_stations(mesh, host: str) -> np.ndarray:
     return st[(st >= lo - _Z) & (st <= hi + _Z)]
 
 
-def _path_to(patch: Any, t0: float, z0: float, angle_deg: float, z_end: float) -> Any:
+def _tangents(geo: Any, z: Any) -> np.ndarray:
+    """The reference axis tangent at each ``z``, ``(n, 3)``: the reference axis of E (decision 0044)."""
+    from implicit_geometry_kernel.blade.reference_axis import reference_axis
+
+    zq = np.atleast_1d(np.asarray(z, float)).ravel()
+    return np.asarray(reference_axis(geo).tangent(list(zq)), float).reshape(zq.size, 3)
+
+
+def _path_to(patch: Any, t0: float, z0: float, angle_deg: float, z_end: float, axis: np.ndarray) -> Any:
     """The geodesic from ``(t0, z0)``, integrated until it passes ``z_end`` or leaves the patch."""
     from implicit_geometry_kernel.blade.fibre_paths import geodesic_path
 
     length = 1.5 * abs(z_end - z0) / abs(np.cos(np.radians(angle_deg)))  # |angle| <= 80 degrees (GeodesicFrom)
     while True:
-        path = geodesic_path(patch, t0, z0, angle_deg, max_length=length)
+        path = geodesic_path(patch, t0, z0, angle_deg, axis=tuple(float(v) for v in axis), max_length=length)
         reached = path.z[-1] >= z_end if z_end > z0 else path.z[-1] <= z_end
         if reached or path.s[-1] < 0.5 * length:  # passed z_end, or stopped at the patch edge
             return path
         length *= 2.0
 
 
-def _tow(patch: Any, t0: float, z0: float, angle: float, z_lo: float, z_hi: float) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+def _tow(patch: Any, t0: float, z0: float, angle: float, z_lo: float, z_hi: float,
+         axis: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """One tow through ``(t0, z0)`` at ``angle`` (rad, about the patch normal): ``(z, t, angle)`` by increasing ``z``."""
     parts = []
     if z_hi > z0:
-        f = _path_to(patch, t0, z0, float(np.degrees(angle)), z_hi)
+        f = _path_to(patch, t0, z0, float(np.degrees(angle)), z_hi, axis)
         parts.append((f.z, f.t, f.angle))
     if z_lo < z0:
-        b = _path_to(patch, t0, z0, float(np.degrees(angle)) + 180.0, z_lo)
+        b = _path_to(patch, t0, z0, float(np.degrees(angle)) + 180.0, z_lo, axis)
         parts.insert(0, (b.z[::-1], b.t[::-1], b.angle[::-1]))
     if not parts:
         return np.array([z0]), np.array([t0]), np.array([angle])
@@ -132,7 +149,11 @@ def _geodesic_from(mesh, geo, extent: Any, elements: Sequence[int], t: np.ndarra
     sense = 1.0 if float(np.cross(d["x_t"], d["x_z"]) @ axes.e3[i_ref]) >= 0.0 else -1.0
     zel = z[list(elements)]
     z_lo, z_hi = float(zel.min()), float(zel.max())
-    tows = [_tow(patch, float(ts), z0, sense * rule.angle, z_lo, z_hi) for ts in np.linspace(0.0, 1.0, rule.n_tows)]
+    # the tows start at the rule's angle from E's e1 at z0, the axis tangent there (decision 0044); a tow's
+    # angle is then measured from that one direction, and each element turns it to its own e1
+    d3_0 = _tangents(geo, [z0])[0]
+    tows = [_tow(patch, float(ts), z0, sense * rule.angle, z_lo, z_hi, d3_0)
+            for ts in np.linspace(0.0, 1.0, rule.n_tows)]
     out: dict[int, float] = {}
     missed: list[int] = []
     for i in elements:
@@ -150,7 +171,7 @@ def _geodesic_from(mesh, geo, extent: Any, elements: Sequence[int], t: np.ndarra
         if not tk[0] - _T <= ti <= tk[-1] + _T:
             missed.append(i)
             continue
-        out[i] = float(_wrap(sense * np.interp(ti, tk, ak)))
+        out[i] = float(_wrap(sense * np.interp(ti, tk, ak) + axes.from_direction(i, d3_0)))
     if missed:
         raise ValueError(f"layer extent {name!r}: {len(missed)} of its {len(elements)} elements lie outside the band "
                          f"its geodesic tows sweep across host {host!r} from z0={z0:g} (first: element "
@@ -190,7 +211,7 @@ def layer_angles(mesh, geo, sources: Sequence[Sequence[Any]], t: np.ndarray, z: 
                 jobs.setdefault(e.name, (e, []))[1].append(i)
     values: dict[tuple[int, str], float] = {}
     if jobs:
-        axes = _Axes(normals)
+        axes = _Axes(normals, _tangents(geo, z))
         for name, (e, els) in jobs.items():
             kind = getattr(e.fibre, "kind", None)
             if kind == "along_direction":

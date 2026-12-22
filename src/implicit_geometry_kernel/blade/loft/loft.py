@@ -644,13 +644,17 @@ class BladeGeometry(LoftCutMixin, LoftFieldsMixin, LoftLayoutMixin):
         cache = getattr(self, "_section_cache", None)
         if cache is not None:
             cache.clear()
-        for key in ("_mesh_anchor_z", "_mesh_site_pack", "_mesh_bands", "_mesh_shape_sites",
+        for key in ("_mesh_anchor_z", "_mesh_event_z", "_mesh_web_events", "_mesh_closure_contacts",
+                    "_mesh_anchor_z_crossings", "_mesh_event_z_crossings",
+                    "_mesh_site_pack", "_mesh_bands", "_mesh_shape_sites",
                     "_mesh_site_cuts", "_mesh_site_list", "_mesh_z_cuts"):
             self.__dict__.pop(key, None)
 
     #: Per-process caches that hold section cuts (closures over SDF fields): not
     #: pickled, rebuilt on demand in the process that unpickles the blade.
-    _UNPICKLED_CACHES = ("_section_cache", "_shell_graph_prefetch", "_parallel_cuts", "_mesh_anchor_z", "_mesh_site_pack",
+    _UNPICKLED_CACHES = ("_section_cache", "_shell_graph_prefetch", "_parallel_cuts", "_mesh_anchor_z",
+                         "_mesh_event_z", "_mesh_web_events", "_mesh_closure_contacts", "_mesh_site_pack",
+                         "_mesh_anchor_z_crossings", "_mesh_event_z_crossings",
                          "_mesh_bands", "_mesh_shape_sites", "_mesh_site_cuts", "_mesh_site_list",
                          "_mesh_z_cuts")
 

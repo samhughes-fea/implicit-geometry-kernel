@@ -324,7 +324,7 @@ draws on. One pull request per row, in order:
 | Id | What | State |
 |----|------|-------|
 | SS1 | The contract as decision 0052; `tests/mesh/test_shell_sizing_contract.py` measures it on the 18 gallery layouts and records what fails today (a list that may only shrink); BG-128 logged | Done (#449) |
-| SS2 | Rule 3, every event a row: one inventory of span events with bisection brackets (web starts and ends, cap and closure contacts, key crossings, band ends), placed before regular rows; events within `e h` share a row. The layered solid's web-end test keeps passing and region names do not change | To do |
+| SS2 | Rule 3, every event a row: one inventory of span events with bisection brackets (web starts and ends anywhere along the span, cap and closure contacts, key crossings, window ends) in `mesh.shell.stations`, placed before regular rows; with automatic stations an observed event within `e h` of another row shares it (R9.26, `clamp` event) and the web's strip reaches the shared row; `e` is `Tolerances.mesh_line` | Done (#450): 3D-F-PA-10R meets the row-pitch check; golden numbers and the layered solid's web-end test unchanged. Key crossings stay exact rows until SS3. Not ported from #442: the cap-trim bisection (SG-047, its own pull request) |
 | SS3 | Rule 1, line identity: mesh lines closer than `e h` are one line with both names in the skeleton and a provenance event per merge; `e` joins `Tolerances` | To do |
 | SS4 | Rule 2, counts follow width: per-interval column counts with all-quad transitions; decision 0018 amended in the same pull request | To do |
 | SS5 | Rule 4, span pitch graded 2 to 1 across event rows | To do |

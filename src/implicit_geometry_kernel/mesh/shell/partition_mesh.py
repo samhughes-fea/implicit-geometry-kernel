@@ -61,7 +61,7 @@ from implicit_geometry_kernel.mesh.quality.metrics import _measure
 from implicit_geometry_kernel.mesh.quality import quality_rollup, volume_ratio_from_edges
 from implicit_geometry_kernel.mesh.tables import assemble
 from implicit_geometry_kernel.mesh.shell.types import MeshRecipe, ShellMesh, SkeletonLine
-from implicit_geometry_kernel.mesh.shell.stations import mesh_stations
+from implicit_geometry_kernel.mesh.shell.stations import _web_events, mesh_stations
 from implicit_geometry_kernel.mesh.shell.smooth_section import (
     SECTION_CURVES,
     check_curve,
@@ -852,6 +852,25 @@ def partition_mesh(geo, *, h: float, zs: Sequence[float] | None = None,
                                section_rtol=section_rtol, section_sampling=section_sampling)
 
 
+def _shared_event_run(geo, name: str, z_row: float, side: float, reach: float):
+    """The run of web ``name`` at the live end of its event, when that event shares the row ``z_row``.
+
+    ``side`` is +1 where the web starts past the row and -1 where it ends before
+    it. Only an event strictly inside the bay and within ``reach`` of the row is
+    taken; any other end is found by the cut a hair inside the span.
+    """
+    change = "seed" if side > 0 else "termination"
+    for event in _web_events(geo):
+        if event.feature != name or event.change != change or event.bracket is None:
+            continue
+        live = event.bracket[1] if side > 0 else event.bracket[0]
+        if not 0.0 < side * (live - z_row) <= reach:
+            continue
+        graph = shell_graph_at(geo, live)
+        return next((w for w in (*graph.webs, *graph.branches) if w.name == name), None)
+    return None
+
+
 def _partition_mesh(geo, *, h: float, zs: Sequence[float] | None, sub_partitions: Sequence[Any],
                     polygon_size: float | None, junction_refine: float | None, section_curve: str,
                     section_rtol: float, section_sampling: str) -> ShellMesh:
@@ -934,6 +953,13 @@ def _partition_mesh(geo, *, h: float, zs: Sequence[float] | None, sub_partitions
             # A found web end is good to about 1e-5 of the span, so look a
             # little further in, up to a thousandth of the bay.
             bay = abs(z_list[j + int(side)] - z_list[j])
+            # An event that shares this row (decision 0052, rule 3) is up to
+            # ``mesh_line * h`` inside the bay: take the web from the event's own
+            # verified live cut, so its strip reaches the shared row.
+            shared = _shared_event_run(geo, name, z_list[j], side, DEFAULT_TOLERANCES.mesh_line * float(h))
+            if shared is not None:
+                web_src[(j, name)] = (shared, None)
+                continue
             for k in range(7, 2, -1):
                 try:
                     gd = shell_graph_at(geo, z_list[j] + side * bay * 10.0 ** -k)

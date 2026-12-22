@@ -5,7 +5,7 @@
 
 Blades and wings: airfoils, spanwise stations, lofting and cut sections.
 
-60 modules, 18,781 lines, 419 public names. ↑ [Module map](../D11_module_map.md)
+60 modules, 18,812 lines, 419 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.blade`
 
@@ -248,7 +248,7 @@ Zone-locked loft of `ShellGraph` runs: held counts and shared partition vertices
 
 ## `implicit_geometry_kernel.blade.loft.loft`
 
-Spanwise blade geometry: the implicit section geometry lofted between stations. Module, 797 lines, [source](../../../src/implicit_geometry_kernel/blade/loft/loft.py).
+Spanwise blade geometry: the implicit section geometry lofted between stations. Module, 801 lines, [source](../../../src/implicit_geometry_kernel/blade/loft/loft.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -343,7 +343,7 @@ Station cuts built in worker processes for the shell mesher (plan P1e, issue #33
 | Name | Kind | Summary |
 |---|---|---|
 | `resolve_workers` | function | Worker count: `None` or `1` serial, `-1` every core, otherwise the number given. |
-| `shell_graph_at` | function | The shell graph of the cut at `z`: prefetched if a pool built it, else `section_at`. |
+| `shell_graph_at` | function | The wall graph at `z`, prefetched if a pool built it. |
 | `ParallelCuts` | class | A process pool that prefetches shell graphs onto `geo` for one meshing call. |
 | `ParallelCuts.prefetch` | method | Build the graphs at `zs` that are not cached yet, spread over the pool. |
 | `prefetch_shell_graphs` | function | Prefetch the graphs at `zs` if a `ParallelCuts` pool is active on `geo`. |
@@ -524,7 +524,7 @@ Smooth curves through a section's mid-lines (decision 0017, R9.18). Module, 31 l
 
 ## `implicit_geometry_kernel.blade.shell_graph`
 
-Loftable shell graph, mid-surface partitions and topology events. Module, 666 lines, [source](../../../src/implicit_geometry_kernel/blade/shell_graph.py).
+Loftable shell graph, mid-surface partitions and topology events. Module, 671 lines, [source](../../../src/implicit_geometry_kernel/blade/shell_graph.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -614,7 +614,7 @@ Authored wall-region graph and mapped loft: named regions keep their identity al
 
 ## `implicit_geometry_kernel.blade.topology.crossings`
 
-Stations where two skin keys swap order along the span. Module, 136 lines, [source](../../../src/implicit_geometry_kernel/blade/topology/crossings.py).
+Stations where two skin keys swap order along the span. Module, 143 lines, [source](../../../src/implicit_geometry_kernel/blade/topology/crossings.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -749,7 +749,7 @@ Station shell-topology templates and compatible span zones. Module, 216 lines, [
 
 ## `implicit_geometry_kernel.blade.trailing_edge`
 
-Trailing-edge measures of a section (decision 0030, plan TE1, R6 Section 3.9). Module, 774 lines, [source](../../../src/implicit_geometry_kernel/blade/trailing_edge.py).
+Trailing-edge measures of a section (decision 0030, plan TE1, R6 Section 3.9). Module, 789 lines, [source](../../../src/implicit_geometry_kernel/blade/trailing_edge.py).
 
 | Name | Kind | Summary |
 |---|---|---|

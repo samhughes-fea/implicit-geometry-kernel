@@ -194,7 +194,7 @@
    "skeleton": "(self)",
    "with_web_feet_on_loop": "(self) -> \"'ShellGraph'\""
   },
-  "signature": "(z: 'float', loop: 'Tuple[ShellRun, ...]', webs: 'Tuple[ShellRun, ...]', faces: 'Tuple[ShellRun, ...]' = (), branches: 'Tuple[ShellRun, ...]' = (), solids: 'Tuple[ShellRun, ...]' = ()) -> None",
+  "signature": "(z: 'float', loop: 'Tuple[ShellRun, ...]', webs: 'Tuple[ShellRun, ...]', faces: 'Tuple[ShellRun, ...]' = (), branches: 'Tuple[ShellRun, ...]' = (), solids: 'Tuple[ShellRun, ...]' = (), _aft_face_vertex: 'tuple[float, float] | None' = None, _aft_face_clipped: 'bool' = False) -> None",
   "tier": "stable"
  },
  "implicit_geometry_kernel.SkinRegion": {
@@ -375,7 +375,7 @@
    "run_names": "(self, z: 'float') -> 'tuple[str, ...]'",
    "wall_distance": "(self, points: 'Any', *, runs: 'Sequence[str] | None' = None) -> 'np.ndarray'"
   },
-  "signature": "(geo: 'Any', zs: 'Sequence[float] | None' = None, *, tolerances: 'Tolerances' = Tolerances(coincident=1e-09, collinear=1e-10, parameter=1e-09, solve=1e-06, gap=0.0001, fidelity=0.001, geos_grid=0.0), refine: 'bool' = True, max_stations: 'int' = 257, samples: 'int' = 65) -> 'None'",
+  "signature": "(geo: 'Any', zs: 'Sequence[float] | None' = None, *, tolerances: 'Tolerances' = Tolerances(coincident=1e-09, collinear=1e-10, parameter=1e-09, solve=1e-06, gap=0.0001, fidelity=0.001, mesh_line=0.1, geos_grid=0.0), refine: 'bool' = True, max_stations: 'int' = 257, samples: 'int' = 65) -> 'None'",
   "tier": "provisional"
  },
  "implicit_geometry_kernel.blade.BladeGeometry": {
@@ -792,7 +792,7 @@
    "skeleton": "(self)",
    "with_web_feet_on_loop": "(self) -> \"'ShellGraph'\""
   },
-  "signature": "(z: 'float', loop: 'Tuple[ShellRun, ...]', webs: 'Tuple[ShellRun, ...]', faces: 'Tuple[ShellRun, ...]' = (), branches: 'Tuple[ShellRun, ...]' = (), solids: 'Tuple[ShellRun, ...]' = ()) -> None",
+  "signature": "(z: 'float', loop: 'Tuple[ShellRun, ...]', webs: 'Tuple[ShellRun, ...]', faces: 'Tuple[ShellRun, ...]' = (), branches: 'Tuple[ShellRun, ...]' = (), solids: 'Tuple[ShellRun, ...]' = (), _aft_face_vertex: 'tuple[float, float] | None' = None, _aft_face_clipped: 'bool' = False) -> None",
   "tier": "stable"
  },
  "implicit_geometry_kernel.blade.ShellRun": {
@@ -2571,7 +2571,7 @@
  },
  "implicit_geometry_kernel.provenance.collect_provenance": {
   "kind": "function",
-  "signature": "(product: 'str', *, inputs_digest: 'str | None' = None, details: 'Mapping[str, Any] | None' = None, events: 'tuple[ProvenanceEvent, ...] | list[ProvenanceEvent]' = (), tolerances: 'Tolerances' = Tolerances(coincident=1e-09, collinear=1e-10, parameter=1e-09, solve=1e-06, gap=0.0001, fidelity=0.001, geos_grid=0.0)) -> 'Provenance'",
+  "signature": "(product: 'str', *, inputs_digest: 'str | None' = None, details: 'Mapping[str, Any] | None' = None, events: 'tuple[ProvenanceEvent, ...] | list[ProvenanceEvent]' = (), tolerances: 'Tolerances' = Tolerances(coincident=1e-09, collinear=1e-10, parameter=1e-09, solve=1e-06, gap=0.0001, fidelity=0.001, mesh_line=0.1, geos_grid=0.0)) -> 'Provenance'",
   "tier": "provisional"
  },
  "implicit_geometry_kernel.provenance.dependency_versions": {
@@ -3673,7 +3673,7 @@
    "coincident_at": "(self, scale: 'float' = 1.0) -> 'float'",
    "with_": "(self, **changes: 'float') -> \"'Tolerances'\""
   },
-  "signature": "(coincident: 'float' = 1e-09, collinear: 'float' = 1e-10, parameter: 'float' = 1e-09, solve: 'float' = 1e-06, gap: 'float' = 0.0001, fidelity: 'float' = 0.001, geos_grid: 'float' = 0.0) -> None",
+  "signature": "(coincident: 'float' = 1e-09, collinear: 'float' = 1e-10, parameter: 'float' = 1e-09, solve: 'float' = 1e-06, gap: 'float' = 0.0001, fidelity: 'float' = 0.001, mesh_line: 'float' = 0.1, geos_grid: 'float' = 0.0) -> None",
   "tier": "stable"
  },
  "implicit_geometry_kernel.transverse_members_from_windio": {

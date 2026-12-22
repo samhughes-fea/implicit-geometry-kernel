@@ -18,6 +18,8 @@ SLOW = {
     "tests/section/test_section_tolerance.py::test_first_order_covariance_meets_monte_carlo_on_common_samples",
     "tests/mesh/test_node_tolerance.py::test_first_order_model_matches_monte_carlo_on_the_same_draws",
     "tests/mesh/test_shell_sizing_contract.py::test_the_sizing_contract_fails_only_where_recorded",
+    "tests/mesh/test_shell_event_rows.py::test_every_event_of_the_four_web_layout_is_a_row",
+    "tests/mesh/test_shell_event_rows.py::test_a_web_end_beside_a_rib_shares_the_ribs_row_and_the_web_reaches_it",
     "tests/section/test_plot_section_with_quadtree.py::test_plot_section_with_quadtree_two_axes_and_rectangles",
     "tests/test_mapped_strip_quads.py::test_parametric_blade_quads_match_python_loops",
     "tests/test_mesh_health.py::test_write_mesh_tables_emits_failures_and_health_counts",

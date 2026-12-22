@@ -81,3 +81,25 @@ trailing-edge face on a coarse mesh) is the hard case of rule 1: merging its two
 leaves the partition without elements there. Plan row SS3 measures how often it
 happens and settles whether such a partition is merged, with an event, or kept as one
 column outside the edge bound.
+
+**Design basis for the steps after rule 2 (22 Dec 2026).** The remaining steps follow
+structured-grid practice for thin walls, the same for flat, singly curved and doubly
+curved ones up to the last item:
+
+- Topology before nodes. The blocks of the mesh (a partition between two mesh lines
+  over a run of rows) are one explicit graph, checked before a node is placed, as in
+  multi-block grid generators. Plan row SS4b.
+- Counts are one problem. The column counts of all blocks are solved together
+  (interval assignment), with the per-segment rule of rule 2 as the fallback. Plan row
+  SS7.
+- A density change is a clamp of one row. The three-to-one quad pattern is the default.
+  A row of five-sided elements, which changes a count by one with no inside nodes, is
+  an option and not a replacement (maintainer decision). Plan row SS8.
+- Two real lines that converge share a node, and the strip between them ends in one
+  triangle on the skin, logged (maintainer decision). This is the one skin triangle
+  the element rule admits outside the trailing-edge closure. Plan row SS4c.
+- Inside nodes of a block come from transfinite interpolation in arc length and span.
+  A flat or singly curved block needs nothing more. Elliptic smoothing is for doubly
+  curved blocks only, holds the mesh lines, and is kept only where quality does not
+  drop; it is built only if measurement by curvature class shows a shortfall. Plan
+  rows SS10 and SS11.

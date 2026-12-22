@@ -266,9 +266,16 @@ def evaluate(
     probes = ownership(skin_cells, local, [name.split(":")[0] for name in skin_names], nodes)
     original_probes = ownership(source, uv, [mesh.partition[i].split(":")[0] for i in old], mesh.nodes)
     contact_results = {}
+    original_contact = {}
     if contact is not None:
         original_cells = [mesh.elements[i] for i in all_old]
         original_hits = crossings(mesh.nodes, retained + original_cells, len(keep))
+        if audit_face is not None:
+            owner = graph.owners[audit_face][0]
+            original_ids = {len(keep) + j for j, i in enumerate(old) if mesh.partition[i].split(":")[0] == owner}
+            original_contact["original_crossings_3d"] = sum(
+                a in original_ids or b in original_ids for a, b in original_hits
+            )
         labels = [mesh.surface[i] for i in keep] + roles
         original_labels = labels[: len(keep)] + ["aft skin"] * len(old) + [mesh.surface[i] for i in attachments]
 
@@ -328,12 +335,6 @@ def evaluate(
                 angle_max_deg=float(table["angle_max"][ids].max()) if ids else None,
             )
 
-        original_contact = {}
-        if contact is not None:
-            original_ids = {len(keep) + j for j, i in enumerate(all_old) if i in original}
-            original_contact["original_crossings_3d"] = sum(
-                a in original_ids or b in original_ids for a, b in original_hits
-            )
         patch_names = [mesh.partition[i] for i in keep] + names
         for hit, (a, b) in zip(contact_results.get("crossing_intervals_m", []), hits):
             hit["patches"] = [patch_names[a], patch_names[b]]

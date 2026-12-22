@@ -43,8 +43,10 @@ per-patch shell quality. Web exits use the verified live cut for their own
 member, and inboard guides cover each inactive interval before a seed.
 The [local transition follow-up](../d/D7_bug_log/BG-127_local_transition_plan.md)
 records the perimeter-preserving span grading and closure node recovery.
-The remaining layout case is a local count transition for the short bay
-where a prescribed row nearly coincides with a closure separation.
+Opt-in station alignment removes the 5D short bay at the prescribed
+closure separation. Trials with both original rows held did not improve
+the sliver. The 5D root closure remains open where the cap interface
+forces a wedge with a three-edge perimeter.
 
 ### 0.9.x plan (after 0.9.0)
 

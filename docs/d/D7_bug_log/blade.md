@@ -3146,7 +3146,10 @@ covers repair of the limiting patches and comparison against their neighbouring 
 The prescribed 4D pressure opening now reaches 58.37:1 with two added
 cuts between its original perimeter rows. The 5D closure at the second
 pressure-side separation reaches 239.50:1 after the local node recovery.
-The short bay on the inboard side of that separation is still unqualified.
+At that same separation, the optional station alignment removes the
+0.185 mm bay for callers that allow the requested row to move. The
+fixed-row case retains the short bay.
+[Coupled root and station alignment results](BG-127_local_transition_plan.md#coupled-root-cavity-and-prescribed-row-alignment)
 
 **Maximum-chord TE.** The 5D closure-to-bond handoff now uses the verified
 geometry event row at z = 2.811810 m at gallery spacing. Both skins share

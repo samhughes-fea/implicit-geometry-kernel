@@ -49,8 +49,9 @@ s(z) = \min\big(h,\ (h/c)\,c(z)\big),
 taking only the term that is given; a call with neither (and no station count) uses
 $h/c = 0.05$. The stations start from the **anchors**, the topology events: the
 root and tip, the forced stations of (R8.8), every rib, the start and end of every
-partial region, the stations where a web leaves the section (Section 3.2), and the
-key crossings. A defining station where nothing starts or stops is not an anchor
+partial region, and the observed span events of Section 3.2 (a web that enters or
+leaves the section, a cap that meets or leaves the trailing-edge closure, a key
+crossing). A defining station where nothing starts or stops is not an anchor
 (BG-069): it samples a smooth loft, and the span sagitta (R9.15) adds a station
 wherever the loft bows between two mesh stations. The section sample, from which
 the mesh's cuts are placed, still keeps every defining station. A gap of length $D$ between anchors gets $n$ equal bays with the
@@ -67,21 +68,59 @@ n = \max\Big(1,\ \Big\lceil \frac{D}{s} \Big\rceil\Big),
 with $s = \min(s(z_a), s(z_b))$ at the gap ends. The lower bound follows from
 $n < D/s + 1 \le 2D/s$ for $D > s$.
 
-### 3.2 Where a web leaves the section
+### 3.2 Span events: where the section's topology changes
 
-A web frozen at the leading edge (LE) or pitch axis is dropped, not slid, once the
-inner mould line no longer holds it (R5.3). It carries no stored end, so the end is
-found by bisection on whether the web is in the cut's `dropped_web_indices`. With
-the bracket $[z_0, z_{\mathrm{tip}}]$, after $k$ halvings
+Every change of the section's topology along the span is a row of the mesh
+(decision 0052, rule 3). The events are of two kinds. An **authored** event has its
+$z$ in the inputs: the root and tip, a rib, the end of a web's, stringer's, ply
+drop's or sub-partition's span window, a forced station. An **observed** event
+follows from the geometry and has to be found:
+
+* a web enters or leaves the section. A web frozen at the leading edge (LE) or pitch
+  axis is dropped, not slid, where the inner mould line no longer holds it (R5.3),
+  and it can enter again further out, so a web can have several such events;
+* a spar cap meets or leaves the trailing-edge closure (Section 3.18): on one side
+  of the event the closure and the cap share a node, on the other a strip of skin
+  lies between them;
+* two keys of the skin loop swap order (a key crossing).
+
+The search samples the section at the knots of every span law and at four points in
+each interval between knots, so a change is bracketed wherever two changes of the
+same state are at least a quarter of an interval apart. Each bracket
+$[z_a, z_b]$ with different states at its ends is halved, keeping the state at each
+end, until
 
 \begin{equation*}
-z_{\mathrm{hi}} - z_{\mathrm{lo}} = \frac{z_{\mathrm{tip}} - z_0}{2^k}
-\le 10^{-6} \max(z_{\mathrm{tip}} - z_0,\ 1),
+z_b - z_a \le 10^{-7} \max(z_{\mathrm{tip}} - z_0,\ 1).
 \tag{R9.3}
 \end{equation*}
 
-which needs at most 20 of the 40 halvings allowed; the station is $z_{\mathrm{hi}}$,
-the first point known to be dropped.
+The event keeps its bracket. Its station is the end of the bracket on which the two
+features share a node or the web is absent: the first cut known to be without the
+web, and the contact side of a cap and closure. A half-step whose section cannot be
+built leaves the bracket unresolved; it is reported as a `fallback` event and gives
+no row.
+
+**Events that share a row.** With `e = Tolerances.mesh_line` (0.1), an observed
+event at $z_e$ that has another row within
+
+\begin{equation*}
+|z_r - z_e| \le e\, s(z_e)
+\tag{R9.26}
+\end{equation*}
+
+takes that row $z_r$ in place of its own: the nearest row that is not an observed
+event's, else the first observed event of its cluster. So a web that leaves the
+section 3 mm from a rib ends on the rib's row, and the span has no bay shorter than
+$e\,s$ from a pair of events. The web's strip is taken from the live end of the
+event's bracket and reaches the shared row. The move is an accurate construction
+with a stated bound (decision 0048): the feature's end stands at most $e\,s$ from
+where the geometry has it, and each move is a `clamp` event with its distance. An
+authored event is never moved, and neither is a key crossing, whose two lines must
+meet on a row until rule 1 of decision 0052 makes them one line.
+
+Explicit stations (`zs=`) are used as given and the events are added to them
+exactly; (R9.26) applies to automatic stations only, where $s$ is known.
 
 ### 3.3 Chordwise element size
 
@@ -714,7 +753,7 @@ round-off. Geometry only: what the field perturbs, and the response, are the cal
 |---|---|
 | (R9.1) | `mesh.shell.stations._target_edge`, `TIP_H_OVER_C` |
 | (R9.2) | `mesh.shell.stations._n_bays`, `_fill_gaps`, `_anchor_stations`, `mesh_stations` |
-| (R9.3) | `mesh.shell.stations._drop_stations` |
+| (R9.3) | `mesh.shell.stations._web_events`, `_closure_events`, `_bracket_change`, `_shell_events`; `blade.topology.crossings._key_crossings` |
 | (R9.4)–(R9.7) | `blade.topology.sizing.window_kappa`, `graded_edge`, `edge_measure`, `mesh.shell.partition_mesh._edge_measure`; `blade.topology.sizing.EPS_OVER_C` |
 | (R9.8) | `mesh.shell.partition_mesh._ts_between`, `_StationLoop`, and the counts in `partition_mesh` |
 | (R9.9) | `mesh.shell.partition_mesh._held_u`, `_ring_breaks` |
@@ -729,6 +768,7 @@ round-off. Geometry only: what the field perturbs, and the response, are the cal
 | (R9.22) | `mesh.node_position_jacobian`, `NodePositionJacobian`, `node_position_covariance`, `NodePositionCovariance` |
 | (R9.23), (R9.24) | `mesh.shell.fields.geometric_error` (estimate from `element_curvature`; measured with `field=`, `BladeField.locate`) |
 | (R9.25) | `mesh.karhunen_loeve`, `mesh.shell_karhunen_loeve`, `KarhunenLoeve` (`sample`, `covariance`, `variance`, `offset_covariance`); `mesh.shell.random_field.node_areas`, `KERNELS` |
+| (R9.26) | `mesh.shell.stations._share_rows` (`Tolerances.mesh_line`); `mesh.shell.partition_mesh._shared_event_run` |
 | (R9.20) | `mesh.shell.sizing.curvature_metric`, `CurvatureMetric`, `metric_quality` |
 | (R9.21) | `mesh.quality.linear_jacobian_quality`, `curved_jacobian_quality`; `element_quality` columns `scaled_jacobian`, `condition`; `mesh.shell.check_shell_mesh`, `check_quadratic_shell_mesh`, `quadratic_shell_mesh(strict=True)` |
 | (R9.17) | `mesh.shell.partition_mesh._band_t`, `_breakpoints`; `structure.SubPartition.t_window`; `blade.foot_bands.foot_sub_partitions` |

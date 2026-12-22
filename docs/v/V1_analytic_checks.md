@@ -197,7 +197,9 @@ Refinement of whole meshes is in [V3](V3_mesh_convergence.md).
 | Result | Check | Measured | Asserted | Where |
 |---|---|---|---|---|
 | (R9.1), (R9.2) | Default edge $0.05\,c$; bays for five gaps; anchors kept; largest bay | exact; $0.99\,h$ | $10^{-12}$; $h(1+10^{-9})$ | blade 20, check 1; `tests/test_sizing.py` |
-| (R9.3) | A web leaving the section found by bisection | $10^{-6}$ of span | one drop either side | blade 20, check 2 |
+| (R9.3) | A web leaving the section found by bisection | $10^{-7}$ of span | one drop either side | blade 20, check 2 |
+| (R9.3) | A web that enters at 0.2 and leaves at 0.4 inside one defining interval: both events found, each bracket holding its change | $10^{-6}$ m | synthetic cut | `tests/mesh/test_shell_event_rows.py` |
+| (R9.26) | A web end 3 mm inboard of a rib takes the rib's row at $h$ = 120 mm; the web's strip reaches the row; `clamp` event with the distance; rows graded 2 to 1 | exact row; distance $\le e\,h$ | 3D-F-PA gallery blade | `tests/mesh/test_shell_event_rows.py` |
 | (R9.4) | Chord-to-arc height over $\varepsilon$ on circles | 0.988 to 0.999 | within 2 % of 1 | blade 20, check 3 |
 | (R9.5) | Circle: $\kappa R - 1$; a kink gives angle over window | $2.6\times10^{-6}$; 5 % | $10^{-3}$; 5 % | blade 20, check 4 |
 | (R9.6), (R9.7) | Graded edge below the raw edge and 0.25-Lipschitz; measure density | exact; 0.2500 | $10^{-15}$; $0.25+10^{-9}$ | blade 20, check 5 |

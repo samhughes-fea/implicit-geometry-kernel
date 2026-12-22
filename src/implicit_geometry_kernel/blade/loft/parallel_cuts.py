@@ -4,8 +4,8 @@ The cuts at different span stations are independent, so their shell graphs can
 be built in a process pool. Only the graphs come back (a cut holds SDF closures
 and does not pickle); the mesher reads them through :func:`shell_graph_at`,
 which falls back to ``geo.section_at(z).shell_graph()`` for any station that was
-not prefetched. A graph built in a worker is the same object, value for value,
-as one built here: the same code runs on the same inputs.
+not prefetched. The worker and serial paths both request the wall graph.
+Solid region boundaries are built separately by the solid mesher.
 
 Workers are started with the ``spawn`` method on every platform, so a script
 that meshes in parallel must guard its entry point with
@@ -37,7 +37,7 @@ def _graphs_in_worker(zs: Sequence[float]) -> list[tuple[float, Any, tuple]]:
     for z in zs:
         try:
             with capture_events() as events:
-                graph = _WORKER_GEO.section_at(float(z)).shell_graph()
+                graph = _WORKER_GEO.section_at(float(z)).shell_graph(include_solids=False)
             out.append((float(z), graph, tuple(events)))
         except Exception as exc:
             # The caller builds this station itself, so it raises the same error there.
@@ -60,7 +60,7 @@ def resolve_workers(workers: int | None) -> int:
 
 
 def shell_graph_at(geo, z: float):
-    """The shell graph of the cut at ``z``: prefetched if a pool built it, else ``section_at``."""
+    """The wall graph at ``z``, prefetched if a pool built it."""
     cache = getattr(geo, "_shell_graph_prefetch", None)
     if cache:
         key = geo._cut_key(z) if hasattr(geo, "_cut_key") else round(float(z), 9)
@@ -76,7 +76,7 @@ def shell_graph_at(geo, z: float):
                     emit_event(e.kind, e.where, e.message, **dict(e.data))
                 cache[key] = (graph, ())
             return graph
-    return geo.section_at(z).shell_graph()
+    return geo.section_at(z).shell_graph(include_solids=False)
 
 
 class ParallelCuts:

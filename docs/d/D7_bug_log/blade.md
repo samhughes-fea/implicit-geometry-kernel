@@ -3136,7 +3136,10 @@ skeleton lines that bound it:
    two layouts that do not build), or the event's row lands 3 mm from a regular row
    (3D-F-PA-10R, pitch ratio 38).
 
-**Fix.** Not yet. Decision 0052 sets the sizing contract; plan rows SS2 to SS6 bring
+**Fix.** In steps. Case 3, in part (SS2, #450): every span event is located and is a
+row, and an observed event within a tenth of `h` of another row shares it (R9.26), so
+3D-F-PA-10R has no 3 mm row. The two layouts that do not build still need the count
+change of SS4. Decision 0052 sets the sizing contract; plan rows SS3 to SS6 bring
 the mesher to it, and `tests/mesh/test_shell_sizing_contract.py` records what each
 layout fails until then (#448).
 

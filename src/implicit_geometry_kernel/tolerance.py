@@ -16,6 +16,10 @@ Class              Default    Meaning
                               (metres, or a fraction of the arc where named so)
 ``fidelity``       1e-3 m     The blade field is within this of the 2D builder on every
                               structural line between stations (decision 0041, ``eps``)
+``mesh_line``      0.1        Two mesh lines of the shell mesh, or two span events, closer
+                              than this fraction of the element size ``h`` are one line or
+                              one row (decision 0052, ``e``). The move is at most this
+                              fraction of ``h`` and is reported as a ``clamp`` event
 ``geos_grid``      0 m        GEOS precision model for offsets and overlays: ``0`` is
                               floating precision; a positive value snaps every overlay
                               and offset result to a grid of that size (decision 0048)
@@ -50,10 +54,11 @@ class Tolerances:
     solve: float = 1e-6
     gap: float = 1e-4
     fidelity: float = 1e-3
+    mesh_line: float = 0.1
     geos_grid: float = 0.0
 
     def __post_init__(self) -> None:
-        for name in ("coincident", "collinear", "parameter", "solve", "gap", "fidelity"):
+        for name in ("coincident", "collinear", "parameter", "solve", "gap", "fidelity", "mesh_line"):
             value = getattr(self, name)
             if not value > 0.0:
                 raise ValueError(f"tolerance {name!r} must be positive, got {value!r}")

@@ -46,7 +46,7 @@ KNOWN: dict[str, frozenset[str]] = {
     "2D-F-PA-10R": frozenset({'longest edge', 'shortest edge'}),
     "3D-F-LC-10R": frozenset({'shortest edge'}),
     "3D-F-LE-10R": frozenset({'shortest edge'}),
-    "3D-F-PA-10R": frozenset({'longest edge', 'row pitch', 'shortest edge'}),
+    "3D-F-PA-10R": frozenset({'longest edge', 'shortest edge'}),
     "4D-F-PA-10R": frozenset({'builds'}),
     "5D-F-PA-10R": frozenset({'builds'}),
     "0A-LC-0R": frozenset({'shortest edge'}),

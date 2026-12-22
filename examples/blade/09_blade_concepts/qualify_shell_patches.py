@@ -25,6 +25,23 @@ from implicit_geometry_kernel.contract import InfeasibleSectionGeometry
 from implicit_geometry_kernel.mesh import shell_mesh
 
 
+def span_spacing_stats(stations, anchors, *, trace=False):
+    """Measure adjacent span pitches independently of cell angles."""
+    rows = np.asarray(stations)
+    pitch = np.diff(rows)
+    growth = np.maximum(pitch[:-1] / pitch[1:], pitch[1:] / pitch[:-1])
+    summary = {"minimum_pitch_m": float(pitch.min()), "maximum_pitch_m": float(pitch.max()),
+               "maximum_adjacent_pitch_ratio": float(growth.max()) if growth.size else None}
+    if trace:
+        required = np.asarray(anchors)
+        summary["transitions"] = [
+            {"z_m": float(z), "inboard_pitch_m": float(left), "outboard_pitch_m": float(right),
+             "adjacent_pitch_ratio": float(ratio), "topology_anchor": bool(np.any(abs(required - z) <= 1e-9))}
+            for z, left, right, ratio in zip(rows[1:-1], pitch[:-1], pitch[1:], growth)
+        ]
+    return summary
+
+
 def _trace_skin_row(mesh, corners, links, features):
     """Follow mesh edges from the cell's row to its neighbouring features."""
     first, last = corners[0], corners[-1]
@@ -137,7 +154,7 @@ def build_fixture(key, fixture):
     return build(key)
 
 
-def qualify(case, *, trace=False):
+def qualify(case, *, trace=False, station_align_tol=0.0):
     key, spacings, station_count, junction_refine, fixture = case
     start = time.perf_counter()
     try:
@@ -153,14 +170,19 @@ def qualify(case, *, trace=False):
     for h in spacings:
         start = time.perf_counter()
         try:
-            mesh = shell_mesh(geo, h=h, zs=prescribed, strict=True, junction_refine=junction_refine)
+            mesh = shell_mesh(geo, h=h, zs=prescribed, strict=True, junction_refine=junction_refine,
+                              station_align_tol=station_align_tol)
         except ValueError as exc:
             results.append({"h_m": h, "error": str(exc), "error_type": type(exc).__name__})
             continue
         quality = quality_grid(geo, mesh, grid["anchors_m"])
+        if station_align_tol and mesh.build is not None:
+            quality["station_alignment"] = [dict(e.data) for e in mesh.build.events
+                                            if e.kind == "station_alignment"]
         if trace:
             quality["skin_outliers"] = trace_skin_outliers(mesh, grid, quality["patches"])
         rows = np.asarray(mesh.stations)
+        quality["span_spacing"] = span_spacing_stats(rows, grid["anchors_m"], trace=trace)
         missing = [z for z in grid["anchors_m"] if min(abs(rows - z)) > 1e-9]
         straddled = []
         for event in grid["observations"]:
@@ -173,7 +195,7 @@ def qualify(case, *, trace=False):
                         "seconds": time.perf_counter() - start, "missing_anchors_m": missing,
                         "straddled_observations": straddled, **quality})
     return {"concept": key, "fixture": fixture, "prescribed_station_count": station_count,
-            "junction_refine": junction_refine,
+            "junction_refine": junction_refine, "station_align_tol_m": station_align_tol,
             "topology": grid, "meshes": results}
 
 
@@ -186,9 +208,11 @@ def main():
     parser.add_argument("--h", nargs="+", type=float, help="target edges in metres")
     parser.add_argument("--workers", type=int, default=1)
     parser.add_argument("--station-count", type=int, help="use equally spaced requested rows")
+    parser.add_argument("--station-align-tol", type=float, default=0.0,
+                        help="align requested interior rows to unique mandatory cuts within this distance in metres")
     parser.add_argument("--junction-refine", type=float, help="skin and web foot edge to h ratio")
     parser.add_argument("--trace-skin-outliers", action="store_true",
-                        help="include event identities and section boundaries for poor skin cells")
+                        help="include boundary traces for poor skin cells and adjacent span pitches")
     args = parser.parse_args()
     spacings = args.h or ([0.12] if args.fixture == "constant" else [MESH_H])
     keys = args.keys or (SYSTEM_TYPE_KEYS if args.fixture == "constant" else KEYS)
@@ -198,12 +222,17 @@ def main():
         parser.error("h and workers must be positive")
     if args.station_count is not None and args.station_count < 2:
         parser.error("station count must be at least 2")
+    if not np.isfinite(args.station_align_tol) or args.station_align_tol < 0:
+        parser.error("station alignment tolerance must be finite and nonnegative")
+    if args.station_align_tol and args.station_count is None:
+        parser.error("station alignment requires a station count")
     if args.junction_refine is not None and not 0 < args.junction_refine <= 1:
         parser.error("junction refinement must be in (0, 1]")
     cases = [(key, spacings, args.station_count, args.junction_refine, args.fixture) for key in keys]
     results = []
     with ProcessPoolExecutor(max_workers=args.workers) as pool:
-        for result in pool.map(partial(qualify, trace=args.trace_skin_outliers), cases):
+        worker = partial(qualify, trace=args.trace_skin_outliers, station_align_tol=args.station_align_tol)
+        for result in pool.map(worker, cases):
             results.append(result)
             for mesh in result["meshes"]:
                 print(result["concept"], mesh["h_m"], mesh.get("error", mesh.get("cells")), flush=True)

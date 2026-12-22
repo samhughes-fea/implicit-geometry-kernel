@@ -136,3 +136,17 @@ samples.npz             station polylines, loft quads, all polygons + roles
 ![4D-F-PA-10R transition shell mesh from the trailing edge](figures/4D-F-PA-10R/regions/transition_te.png)
 
 ![5D-F-PA-10R transition shell mesh from the trailing edge](figures/5D-F-PA-10R/regions/transition_te.png)
+
+![5D-F-PA-10R transition aft skin in section coordinates](figures/5D-F-PA-10R/regions/transition_te_flat.png)
+
+Each region has a leading-edge pair (`*_le.png`, `*_le_flat.png`) and a
+trailing-edge pair (`*_te.png`, `*_te_flat.png`). The flat views plot the
+skin nodes by span and signed section arc, measured from the edge named
+in the filename. Outlines flag acute closure triangles and skewed quads.
+
+```text
+python examples/blade/09_blade_concepts/blade_concepts.py --region-flats-only
+```
+
+Use `--keys` to select concepts, or `--transition-te-only` to write only
+the 3D and flat transition TE pair.

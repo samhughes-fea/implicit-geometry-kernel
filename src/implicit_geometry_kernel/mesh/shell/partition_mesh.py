@@ -203,38 +203,41 @@ def _cells(ids: dict, j: int, web_names: Sequence[str]) -> list[list[int]]:
     return cells
 
 
-def _collapse_closure(graphs, loops, names_at, ring_breaks, z_list) -> tuple[frozenset, list[bool]]:
+def _collapse_closure(graphs, loops, names_at, ring_breaks, z_list) -> tuple[frozenset, list[frozenset]]:
     """Shut the trailing-edge closure's segments at stations without a closure (decision 0030).
 
-    Returns the ring segments that hold the closure where it exists (empty
-    when no station has one) and, per station, whether they are shut there. Their lines are moved, in place in
+    Returns the ring segments that hold the closure at any station (empty
+    when no station has one) and, per station, those of them that are shut
+    there. The closure's extent may differ from station to station (a root
+    arc that reaches one web further than the face outboard of it): a
+    segment the closure covers at some stations only is skin at the others,
+    with its own count there. A station without a closure shuts the segments
+    of the nearest station that has one: their lines are moved, in place in
     ``ring_breaks``, onto the ``u`` of the ring's trailing-edge vertex, where
     the suction and pressure runs meet, so they share one node.
     """
     n_st = len(loops)
+    none: list[frozenset] = [frozenset()] * n_st
     with_closure = [j for j in range(n_st) if CLOSURE_NAME in names_at[j]]
     if not with_closure:
-        return frozenset(), [False] * n_st
-    ks = None
+        return frozenset(), none
+    at: dict[int, frozenset] = {}
     for j in with_closure:
         lp, b = loops[j], ring_breaks[j]
         i = lp.index[CLOSURE_NAME]
         lo, hi = float(lp.s0[i]), float(lp.s1[i])
         here = frozenset(k for k in range(len(b) - 1)
                          if lo - _U_TOL <= 0.5 * (b[k][1] + b[k + 1][1]) <= hi + _U_TOL and b[k + 1][1] > b[k][1])
-        if ks is None:
-            ks = here
-        elif here != ks:
-            raise PartitionMeshError(
-                f"the trailing-edge closure covers other mesh lines at z={z_list[j]:g} than at z={z_list[with_closure[0]]:g}")
-    if not ks or sorted(ks) != list(range(min(ks), max(ks) + 1)):
-        raise PartitionMeshError("the trailing-edge closure is not one run of ring segments")
-    ka, kb = min(ks), max(ks) + 1  # break indices bounding the closure
-    collapsed = [False] * n_st
+        if not here or sorted(here) != list(range(min(here), max(here) + 1)):
+            raise PartitionMeshError(f"z={z_list[j]:g}: the trailing-edge closure is not one run of ring segments")
+        at[j] = here
+    shut = list(none)
     for j in range(n_st):
-        if j in with_closure:
+        if j in at:
             continue
-        collapsed[j] = True
+        ks = at[min(with_closure, key=lambda i: (abs(i - j), i))]
+        shut[j] = ks
+        ka, kb = min(ks), max(ks) + 1  # break indices bounding the closure
         b = ring_breaks[j]
         te = np.asarray(graphs[j].loop[0].points, float)[-1]
         u_te = _wrap(_closest_t(loops[j].points, te)[0])
@@ -251,7 +254,7 @@ def _collapse_closure(graphs, loops, names_at, ring_breaks, z_list) -> tuple[fro
         for k in range(ka, kb + 1):
             if b[k][0][0] != "end":
                 b[k] = (b[k][0], u_te)
-    return ks, collapsed
+    return frozenset().union(*at.values()), shut
 
 
 #: Bounds on how far from the wide row to the narrow row the two inside nodes
@@ -815,7 +818,7 @@ _HELD_CLEAR = 0.5
 
 
 def _space_held_lines(ring_breaks: list, held: Sequence[frozenset], loops: Sequence[Any],
-                      closure_ks: frozenset, collapsed: Sequence[bool]) -> None:
+                      closure_ks: frozenset, collapsed: Sequence[frozenset]) -> None:
     """Move held lines clear of their neighbours, in place (decision 0052, rule 1).
 
     A held line keeps the fraction of the gap it had where its member ended
@@ -1383,7 +1386,7 @@ def _partition_mesh(geo, *, h: float, zs: Sequence[float] | None, sub_partitions
         seen = None
         for j in range(n_st):
             a, b = ring_breaks[j][k], ring_breaks[j][k + 1]
-            if a[0] in held[j] or b[0] in held[j] or (collapsed[j] and k in closure_ks):
+            if a[0] in held[j] or b[0] in held[j] or k in collapsed[j]:
                 continue
             here = b[1] - a[1] <= _U_TOL
             if seen is not None and here != seen:
@@ -1406,7 +1409,7 @@ def _partition_mesh(geo, *, h: float, zs: Sequence[float] | None, sub_partitions
     for j, lp in enumerate(loops):
         b = ring_breaks[j]
         for k in range(n_ring):
-            if shut[k] or (collapsed[j] and k in closure_ks):
+            if shut[k] or k in collapsed[j]:
                 continue
             span = float(np.interp(b[k + 1][1], lp.u, lp.w) - np.interp(b[k][1], lp.u, lp.w))
             n_seg = _columns(span)

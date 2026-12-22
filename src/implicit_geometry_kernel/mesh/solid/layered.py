@@ -33,6 +33,7 @@ import numpy as np
 
 from implicit_geometry_kernel.mesh.solid.section import (
     SectionSolidMesh,
+    _SUM_ROUNDOFF,
     _extend,
     _with_frames,
 )
@@ -1172,6 +1173,64 @@ def _face_steps(geo: Any, Z: np.ndarray, meshers: Sequence[Any], h: float | None
     return out
 
 
+def _wedge_columns(meshers: Sequence[Any], loop_a: Sequence[Sequence[float]]
+                   ) -> tuple[set[int], list[list[tuple[float, Any]]]]:
+    """The shell columns the trailing-edge wedge takes in along the chunk, and the columns in their place.
+
+    In the wedge the two walls meet on the medial axis: the section mesher pairs each
+    column of one side with a column of its own on the other, and the shell's columns of
+    that other side are not columns of the solid there. A shell column that is in the
+    wedge at one station and outside it at another would be a column at some stations
+    only, so it is a column at none. The wedge's own first column (where the walls
+    meet) is at every station; between it and the next column out on each side stand
+    ``n`` columns at equal shares of that distance, ``n`` the most any station needs to
+    keep the shell's spacing. Returns the shell columns left out and, per station, the
+    ``(a, name)`` of those columns, named ``("wedge", side, q)``; both empty where the
+    wedge has the same shell columns at every station.
+    """
+    K = len(meshers)
+    none: tuple[set[int], list[list[tuple[float, Any]]]] = (set(), [[] for _ in range(K)])
+    if not all(getattr(me, "wedge_pairs", False) for me in meshers):
+        return none
+    n_col = len(loop_a[0])
+    state = np.zeros((K, n_col), int)       # 0 outside, 1 kept in the wedge (its first side), 2 not a column there
+    near = np.zeros((K, n_col), bool)
+    for k, me in enumerate(meshers):
+        L = me.loop.length
+        a_s, tip, a_p = me.wedge
+        reach, first_side = (a_p - a_s) % L, (tip - a_s) % L
+        for i, a in enumerate(loop_a[k]):
+            u = (float(a) - a_s) % L
+            if me.merge < u < first_side - me.merge:
+                state[k, i] = 1
+            elif u <= reach + _SUM_ROUNDOFF:
+                state[k, i] = 2
+            near[k, i] = (float(a) - a_s + 2.0 * me.merge) % L <= reach + 4.0 * me.merge
+    if np.all(state == state[0]):
+        return none
+    out = {i for i in range(n_col) if near[:, i].any() and not np.all(state[:, i] == 1)}
+    gaps: list[tuple[float, float]] = []
+    for k, me in enumerate(meshers):
+        L = me.loop.length
+        a_s, _, a_p = me.wedge
+        others = [float(a) % L for a, name in me.sources_found if not (name[0] == "col" and name[1] in out)]
+        reach = (a_p - a_s) % L
+        before = [(a_s - a) % L for a in others if (a - a_s) % L > reach + _SUM_ROUNDOFF]
+        after = [(a - a_p) % L for a in others if (a - a_s) % L > reach + _SUM_ROUNDOFF]
+        gaps.append((float(min(before, default=0.0)), float(min(after, default=0.0))))
+    cols: list[list[tuple[float, Any]]] = [[] for _ in range(K)]
+    for side in (0, 1):
+        n = max(int(np.ceil(gaps[k][side] / meshers[k].h - _SUM_ROUNDOFF)) for k in range(K)) - 1
+        for k, me in enumerate(meshers):
+            L = me.loop.length
+            a_s, _, a_p = me.wedge
+            for q in range(n):
+                share = (q + 1) / (n + 1)
+                a = a_s - gaps[k][0] * (1.0 - share) if side == 0 else a_p + gaps[k][1] * share
+                cols[k].append((float(a % L), ("wedge", side, q)))
+    return out, cols
+
+
 def _layer_gauge(graph: Any, key: str) -> float | None:
     """The thickness of layer ``key`` in a section's shell graph (a loop run's, else a web's)."""
     for r in graph.loop:
@@ -1205,8 +1264,8 @@ def _build(geo: Any, shell: Any, h: float | None, order: int, rows_per_layer: in
                ghosts: Mapping[tuple[str, int, int], tuple[float, float]] | None = None,
                own_split: Mapping[str, Sequence[float]] | None = None) -> Any:
         loop, webs = cols[float(Z[k])]
-        keep = [i for i in range(len(loop)) if i not in on_step]
-        extra = [*cap_cols[k], *extra]
+        keep = [i for i in range(len(loop)) if i not in on_step and i not in wedge_out]
+        extra = [*cap_cols[k], *wedge_cols[k], *extra]
         a = [x for x, _ in first_cols[k]] + [loop_a[k][i] for i in keep] + [x for x, _ in extra]
         names = [n for _, n in first_cols[k]] + [("col", i) for i in keep] + [n for _, n in extra]
         m = _Mesher(geo.section_at(float(Z[k])), h, int(rows_per_layer), int(order),
@@ -1232,8 +1291,18 @@ def _build(geo: Any, shell: Any, h: float | None, order: int, rows_per_layer: in
     #: the web ends (web, end) whose junction is a row line of the web at every station
     junction_lines: list[tuple[str, int]] = []
 
+    #: the shell columns the trailing-edge wedge takes in at some station and not at every
+    #: one: none of them is a column of the solid, at any station
+    wedge_out: set[int] = set()
+    #: per station, the columns that stand for them between the wedge and the next column
+    #: out on each side, named ``("wedge", side, q)``
+    wedge_cols: list[list[tuple[float, Any]]] = [[] for _ in range(K)]
+
     # first pass: the webs at each station, and each web's foot columns where it is
     first = [mesher(k) for k in range(K)]
+    wedge_out, wedge_cols = _wedge_columns([me for me, _ in first], loop_a)
+    if wedge_out:
+        first = [mesher(k) for k in range(K)]
     # a part of a layer (a cap between two webs) that starts or stops along the chunk
     tracks = _part_tracks([me for me, _ in first])
     part_events = _part_events(geo, Z, [me for me, _ in first], h, rows_per_layer, order, tracks, layers or {})

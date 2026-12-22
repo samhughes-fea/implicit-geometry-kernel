@@ -182,13 +182,63 @@ def test_a_chunk_that_runs_past_a_webs_end_into_the_trailing_edge_wedge_is_refus
     """A topology event that is not joined yet is refused, never patched over: past the end of
     the aft web the trailing-edge wedge takes in the web's place, and pairs the two skins' columns there
     (the web's end itself is joined: ``tests/mesh/test_layered_solid_drops.py``)."""
-    af = Airfoil.naca4("0018")
-    stations = [Station(0.0, 1.0, af, twist=5.0, pitch_axis=0.3), Station(4.0, 0.7, af, twist=0.0, pitch_axis=0.3)]
-    geo = BladeGeometry(stations, "5D-F-LE-0R", 0.004, spar_cap_thickness=0.008, shear_web_thickness=0.004,
-                        pitch_axis=0.3, trailing_edge="pinch")
+    geo = _five_webs()
     shell = shell_mesh(geo, h=0.1, zs=[1.85, 3.0])
     with pytest.raises(TopologyChangeError, match=r"z = 3 does not have the topology of z = 1\.85"):
         layered_solid_mesh(geo, shell, h=0.1, order=1)
+
+
+def _five_webs():
+    af = Airfoil.naca4("0018")
+    stations = [Station(0.0, 1.0, af, twist=5.0, pitch_axis=0.3), Station(4.0, 0.7, af, twist=0.0, pitch_axis=0.3)]
+    return BladeGeometry(stations, "5D-F-LE-0R", 0.004, spar_cap_thickness=0.008, shear_web_thickness=0.004,
+                         pitch_axis=0.3, trailing_edge="pinch")
+
+
+def test_a_shell_column_the_trailing_edge_wedge_takes_in_along_the_chunk_is_a_column_at_no_station():
+    """On a taper the shell's columns move toward the wedge, whose length the wall stacks set:
+    here the last column of one skin is outside it at z = 1.0 and 1.5 and inside it at 1.9, where
+    its neighbour on the other skin is no column. Neither is a column of the solid at any
+    station (R14.12), so the chunk is one topology; it used to be refused."""
+    geo = _five_webs()
+    zs = [1.0, 1.5, 1.9]
+    shell = shell_mesh(geo, h=0.06, zs=zs)
+    mesh = layered_solid_mesh(geo, shell, order=1)
+    assert np.all(mesh.min_jacobian() > 0.0) and np.all(mesh.volumes() > 0.0)
+    assert set(_faces(mesh).values()) <= {1, 2}
+    assert len(np.unique(np.round(mesh.nodes, 9), axis=0)) == mesh.n_nodes
+    per_bay = np.bincount(mesh.bay)
+    assert len(per_bay) == 2 and per_bay[0] == per_bay[1]
+    # the columns that are left are the shell's: its nodes lie on them
+    closure = mesh.shell_closure(shell)
+    assert np.nanmedian(closure) < 1e-6
+    # and each layer has the volume its sections give, as in a chunk the wedge leaves alone
+    vol = mesh.volumes()
+    exact = []
+    for z in zs:
+        area: Counter = Counter()
+        for region in solid_regions(geo.section_at(z)):
+            for key, share in region.partials:
+                area[key] += share.area
+            if region.kind == "web":
+                area["webs"] += region.polygon.area
+        exact.append(area)
+    for k in (0, 1):
+        dz = zs[k + 1] - zs[k]
+        in_bay = mesh.bay == k
+        for key in ("spar_cap_suction_surface", "spar_cap_pressure_surface"):
+            got = float(vol[in_bay & np.array([lay == key for lay in mesh.layer])].sum())
+            assert got == pytest.approx(0.5 * (exact[k][key] + exact[k + 1][key]) * dz, rel=2e-3)  # R14.6: faces on run ends
+        webs = float(vol[in_bay & np.array([kind == "web" for kind in mesh.region_kind])].sum())
+        assert webs == pytest.approx(0.5 * (exact[k]["webs"] + exact[k + 1]["webs"]) * dz, rel=2e-3)  # R14.6: straight webs
+
+
+def test_the_wedges_columns_along_the_span_in_quadratic_elements():
+    geo = _five_webs()
+    mesh = layered_solid_mesh(geo, h=0.06, zs=[1.5, 1.9], order=2)
+    assert set(mesh.kinds) <= {"Hex20", "Wedge15"}
+    assert np.all(mesh.min_jacobian() > 0.0)
+    assert set(_faces(mesh).values()) <= {1, 2}
 
 
 def test_the_shell_or_its_edge_length_is_needed():

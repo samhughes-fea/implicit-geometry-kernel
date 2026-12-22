@@ -203,12 +203,13 @@ def _cells(ids: dict, j: int, web_names: Sequence[str]) -> list[list[int]]:
     return cells
 
 
-def _collapse_closure(graphs, loops, names_at, ring_breaks, z_list) -> tuple[frozenset, list[frozenset]]:
+def _collapse_closure(graphs, loops, names_at, ring_breaks,
+                      z_list) -> tuple[frozenset, list[frozenset], list[frozenset]]:
     """Shut the trailing-edge closure's segments at stations without a closure (decision 0030).
 
     Returns the ring segments that hold the closure at any station (empty
     when no station has one) and, per station, those of them that are shut
-    there. The closure's extent may differ from station to station (a root
+    there and those the closure covers there. The closure's extent may differ from station to station (a root
     arc that reaches one web further than the face outboard of it): a
     segment the closure covers at some stations only is skin at the others,
     with its own count there. A station without a closure shuts the segments
@@ -220,7 +221,7 @@ def _collapse_closure(graphs, loops, names_at, ring_breaks, z_list) -> tuple[fro
     none: list[frozenset] = [frozenset()] * n_st
     with_closure = [j for j in range(n_st) if CLOSURE_NAME in names_at[j]]
     if not with_closure:
-        return frozenset(), none
+        return frozenset(), none, none
     at: dict[int, frozenset] = {}
     for j in with_closure:
         lp, b = loops[j], ring_breaks[j]
@@ -254,7 +255,7 @@ def _collapse_closure(graphs, loops, names_at, ring_breaks, z_list) -> tuple[fro
         for k in range(ka, kb + 1):
             if b[k][0][0] != "end":
                 b[k] = (b[k][0], u_te)
-    return frozenset().union(*at.values()), shut
+    return frozenset().union(*at.values()), shut, [at.get(j, frozenset()) for j in range(n_st)]
 
 
 #: Bounds on how far from the wide row to the narrow row the two inside nodes
@@ -1416,7 +1417,9 @@ def _partition_mesh(geo, *, h: float, zs: Sequence[float] | None, sub_partitions
     # Trailing-edge closure (decision 0030): at a station without one, the
     # closure's segments shut onto the ring's trailing-edge vertex, so its
     # lines share one node there and the changeover bay is a row of triangles.
-    closure_ks, collapsed = _collapse_closure(graphs, loops, names_at, ring_breaks, z_list)
+    closure_ks, collapsed, covered = _collapse_closure(graphs, loops, names_at, ring_breaks, z_list)
+    # A closure segment is the closure's at a station where the closure covers it or is shut on it.
+    closure_at = [covered[j] | collapsed[j] for j in range(n_st)]
     if follow:
         # With one count along the span the lines stay where decision 0018 held them,
         # which the layered solid's columns are built on.
@@ -1497,16 +1500,18 @@ def _partition_mesh(geo, *, h: float, zs: Sequence[float] | None, sub_partitions
     grew = [ring_counts[k] - max(seg_counts[j][k] for j in range(n_st)) if k not in own_count else 0
             for k in range(n_ring)]
     for k in range(n_ring):
-        if shut[k] or k in closure_ks:
+        if shut[k]:
             continue
-        if k in zip_ks:
-            # Two lines that meet along part of the span: where the segment is
-            # open its count follows the width like any other, one parity per
-            # open run, and it ends in triangles only where the lines meet.
+        if k in own_count:
+            # Two lines that meet along part of the span, or a segment the
+            # closure covers at some stations only: where the segment is open
+            # skin its count follows the width like any other, one parity per
+            # such run, and it ends in triangles only where the lines meet or
+            # the closure takes it.
             j = 0
             while follow and j < n_st:
                 e = j
-                while e < n_st and seg_counts[e][k] > 0:
+                while e < n_st and seg_counts[e][k] > 0 and k not in closure_at[e]:
                     e += 1
                 if e > j:
                     for i, n in enumerate(_follow_width([seg_counts[i][k] for i in range(j, e)])):
@@ -1707,7 +1712,7 @@ def _partition_mesh(geo, *, h: float, zs: Sequence[float] | None, sub_partitions
         # station of the bay, so a cap that ends at a station ends on that row.
         for elem, own, (i0, i1) in _skin_bay(ids[(j, "loop")], ids[(j + 1, "loop")], seg_start[j],
                                              seg_start[j + 1], ring_u[j], ring_u[j + 1],
-                                             frozenset(closure_ks) if follow else frozenset(own_count),
+                                             closure_at[j] | closure_at[j + 1] if follow else frozenset(own_count),
                                              partial(between, "loop")):
             # One owning station per element (BG-067): thickness, eccentricity,
             # layers and layer thicknesses all come from the root run, or, for a

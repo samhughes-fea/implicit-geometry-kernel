@@ -224,6 +224,57 @@ order, and two lines that meet (share a node) must meet, at every station;
 otherwise the mesher raises `PartitionMeshError` and `shell_mesh` falls back to the
 ruled-strip mesher.
 
+**Counts follow the width** (decision 0052, rule 2). A segment between two mesh
+lines has a column count at each station, the count its width needs there: with
+$W_j$ the segment's length in local edges at station $j$ (Section 3.4) and
+$p = \min_j \lceil W_j \rceil \bmod 2$,
+
+\begin{equation*}
+n_j = \lceil W_j \rceil + \bigl((\lceil W_j \rceil - p) \bmod 2\bigr) ,
+\tag{R9.28}
+\end{equation*}
+
+so the counts keep one parity along the span and an edge is between half the local
+edge and the local edge wherever the segment is at least one edge wide. A dip in
+$n_j$ shorter than three stations is filled, and two neighbouring rows differ by at
+most twice the smaller count. A bay between rows of $n$ and $n - 2t$ columns is
+quads only: $t$ of the narrow row's edges each face three of the wide row's, with
+three quads on the wide row, one on the narrow row and two nodes inside the bay
+(origin `"transition"`). Walking the narrow row, an edge carries the pattern where
+the wide row's third node ahead is nearer the edge's end than its next node, so the
+patterns stand where the two rows' spacings part and the plain quads beside them
+are not sheared. An inside node stands between its wide node $x_w$ and the point
+$x_n$ at a third (two thirds) of the narrow edge,
+
+\begin{equation*}
+x = (1 - d)\, x_w + d\, x_n , \qquad
+d = \min\!\Bigl(\max\!\Bigl(1 - \frac{\ell_n / 3}{|x_n - x_w|},\ \tfrac12\Bigr),\ \tfrac{49}{50}\Bigr) ,
+\tag{R9.29}
+\end{equation*}
+
+with $\ell_n$ the narrow edge's length: one wide edge short of the narrow row, which
+keeps the pattern's corners open in a bay much longer than its edges. The node is
+then moved onto the member's own section at its span position (the closest point of
+the loop, or of the web's run, in a cut there), so it is on the geometry to the
+cut's accuracy like a station node. Webs follow the same rule across their height. With `section_curve="spline"` an
+inside node is on the cut's polyline, within the polyline's sagitta of the spline
+the station nodes are on. `mesh.column_shell_mesh` keeps one count along the span
+(the largest any station needs) and leaves held lines where they were; the layered
+solid mesher builds on it (R14).
+The trailing-edge closure keeps its own counts and its triangles (decision 0030).
+Each element's `element_quality["target_edge"]` is the local edge the rule asked
+for, the measure the sizing contract's bounds are taken against. A station's own
+count now sets the chord height its edges leave, which the sagitta rule of
+Section 3.4 bounds to first order in the edge.
+
+**A held line keeps clear** (decision 0052, rule 1). A line whose member is absent
+at a station is held at the fraction of the gap it had where the member ended. A
+web that ends as it nears another line would leave its foot held a hair from that
+line for the rest of the span. A held line marks no feature there, so each run of
+held lines between two lines that are present is spread to stand at least half a
+local edge from its neighbours, or evenly where the gap is shorter than that. Held
+lines that meet another line stay on it.
+
 **Lines closer than $e\,h$ are one line** (decision 0052, rule 1). A section can put
 a partition boundary a few micrometres from a web foot: the cap's edge and the skin's
 edge at the foot are separate boundaries of the section, and round-off or half a web
@@ -797,6 +848,8 @@ round-off. Geometry only: what the field perturbs, and the response, are the cal
 | (R9.25) | `mesh.karhunen_loeve`, `mesh.shell_karhunen_loeve`, `KarhunenLoeve` (`sample`, `covariance`, `variance`, `offset_covariance`); `mesh.shell.random_field.node_areas`, `KERNELS` |
 | (R9.26) | `mesh.shell.stations._share_rows` (`Tolerances.mesh_line`); `mesh.shell.partition_mesh._shared_event_run` |
 | (R9.27) | `mesh.shell.partition_mesh._snap_close_lines` (`Tolerances.mesh_line`) |
+| (R9.28) | `mesh.shell.partition_mesh._follow_width`, `_space_held_lines`; `element_quality` column `target_edge` |
+| (R9.29) | `mesh.shell.partition_mesh._quad_transition`, `_transition_edges`, `_web_bay`; node origin `transition` |
 | (R9.20) | `mesh.shell.sizing.curvature_metric`, `CurvatureMetric`, `metric_quality` |
 | (R9.21) | `mesh.quality.linear_jacobian_quality`, `curved_jacobian_quality`; `element_quality` columns `scaled_jacobian`, `condition`; `mesh.shell.check_shell_mesh`, `check_quadratic_shell_mesh`, `quadratic_shell_mesh(strict=True)` |
 | (R9.17) | `mesh.shell.partition_mesh._band_t`, `_breakpoints`; `structure.SubPartition.t_window`; `blade.foot_bands.foot_sub_partitions` |

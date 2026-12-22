@@ -12,7 +12,7 @@ import pytest
 
 from implicit_geometry_kernel import Airfoil, BladeGeometry, Station
 from implicit_geometry_kernel.blade import solid_regions
-from implicit_geometry_kernel.mesh import LayeredSolidMesh, TopologyChangeError, layered_solid_mesh, shell_mesh
+from implicit_geometry_kernel.mesh import LayeredSolidMesh, TopologyChangeError, layered_solid_mesh, column_shell_mesh
 
 H = 0.05
 _HEX_FACES = ((0, 1, 2, 3), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7))
@@ -64,7 +64,7 @@ def test_one_topology_holds_where_a_run_end_nears_a_web_row_line():
     """A box-spar chunk whose web boundary offsets cross the merge distance between z = 2.5 and 2.75 m."""
     geo = _blade("2D-F-LC-0R", "medial")
     zs = [2.5, 2.75]
-    mesh = layered_solid_mesh(geo, shell_mesh(geo, h=H, zs=zs), h=H, order=1)
+    mesh = layered_solid_mesh(geo, column_shell_mesh(geo, h=H, zs=zs), h=H, order=1)
     assert np.all(mesh.volumes() > 0.0)
 
 
@@ -72,7 +72,7 @@ def test_one_topology_holds_where_a_run_end_nears_a_web_row_line():
 def built(request):
     layout, te, order = request.param
     geo = _blade(layout, te)
-    shell = shell_mesh(geo, h=H, zs=ZS)
+    shell = column_shell_mesh(geo, h=H, zs=ZS)
     return geo, shell, layered_solid_mesh(geo, shell, h=H, order=order), order
 
 
@@ -167,7 +167,7 @@ def test_a_web_that_ends_inside_the_span_keeps_one_topology():
     zs = [2.8, 3.0, 3.2]
     webs = [{w.name for w in geo.section_at(z).shell_graph().webs} for z in zs]
     assert "shear_web_2" in webs[1] and "shear_web_2" not in webs[2]
-    shell = shell_mesh(geo, h=0.1, zs=zs)
+    shell = column_shell_mesh(geo, h=0.1, zs=zs)
     mesh = layered_solid_mesh(geo, shell, h=0.1, order=2)
     assert np.all(mesh.min_jacobian() > 0.0)
     regions = [{r for r, b in zip(mesh.region, mesh.bay) if b == k} for k in (0, 1)]
@@ -183,7 +183,7 @@ def test_a_chunk_that_runs_past_a_webs_end_into_the_trailing_edge_wedge_is_refus
     the aft web the trailing-edge wedge takes in the web's place, and pairs the two skins' columns there
     (the web's end itself is joined: ``tests/mesh/test_layered_solid_drops.py``)."""
     geo = _five_webs()
-    shell = shell_mesh(geo, h=0.1, zs=[1.85, 3.0])
+    shell = column_shell_mesh(geo, h=0.1, zs=[1.85, 3.0])
     with pytest.raises(TopologyChangeError, match=r"z = 3 does not have the topology of z = 1\.85"):
         layered_solid_mesh(geo, shell, h=0.1, order=1)
 
@@ -202,7 +202,7 @@ def test_a_shell_column_the_trailing_edge_wedge_takes_in_along_the_chunk_is_a_co
     station (R14.12), so the chunk is one topology; it used to be refused."""
     geo = _five_webs()
     zs = [1.0, 1.5, 1.9]
-    shell = shell_mesh(geo, h=0.06, zs=zs)
+    shell = column_shell_mesh(geo, h=0.06, zs=zs)
     mesh = layered_solid_mesh(geo, shell, order=1)
     assert np.all(mesh.min_jacobian() > 0.0) and np.all(mesh.volumes() > 0.0)
     assert set(_faces(mesh).values()) <= {1, 2}
@@ -272,7 +272,7 @@ def test_span_mid_side_nodes_follow_the_field_between_stations():
     zs = [2.0, 2.5, 3.0]
     middles = [2.25, 2.75]
     geo = _blade("2D-F-LC-0R", "medial")
-    mesh = layered_solid_mesh(geo, shell_mesh(geo, h=H, zs=zs), h=H, order=2)
+    mesh = layered_solid_mesh(geo, column_shell_mesh(geo, h=H, zs=zs), h=H, order=2)
     assert len(mesh.stations) == len(zs) and mesh.station_node.shape == (len(zs), mesh.section.n_nodes)
     placed = mesh.node_positions(BladeField(geo, zs=sorted([0.0, 6.0, *zs, *middles])))
     on_station = mesh.node_station >= 0
@@ -323,7 +323,7 @@ def test_node_velocities_are_the_rebuilt_meshes_differences():
 
     zs = [2.0, 2.5]
     geo = _blade("2D-F-LC-0R", "pinch")
-    shell = shell_mesh(geo, h=0.1, zs=zs)
+    shell = column_shell_mesh(geo, h=0.1, zs=zs)
     mesh = layered_solid_mesh(geo, shell, h=0.1, order=1)
     velocity = mesh.node_velocities(BladeField(geo, zs=[0.0, *zs, 6.0]).derivative("chord[1]"))
     assert velocity.shape == mesh.nodes.shape and np.all(np.isfinite(velocity))
@@ -332,7 +332,7 @@ def test_node_velocities_are_the_rebuilt_meshes_differences():
     side = []
     for p in (p0 + h, p0 - h):
         g = with_parameter(geo, "chord[1]", p)
-        side.append(layered_solid_mesh(g, shell_mesh(g, h=0.1, zs=zs), h=0.1, order=1))
+        side.append(layered_solid_mesh(g, column_shell_mesh(g, h=0.1, zs=zs), h=0.1, order=1))
     assert side[0].n_nodes == side[1].n_nodes == mesh.n_nodes
     moved = (side[0].nodes - side[1].nodes) / (2.0 * h)
     # a rebuilt mesh's columns slide along the wall with its own shell's spacing, so the
@@ -446,7 +446,7 @@ def test_a_tapered_blade_keeps_one_topology_where_columns_come_near(layout, zs):
     af = Airfoil.naca4("2418")
     stations = [Station(0.0, 1.2, af, twist=8.0, pitch_axis=0.3), Station(6.0, 0.6, af, twist=0.0, pitch_axis=0.3)]
     geo = BladeGeometry(stations, layout, 0.003, 0.008, 0.002, pitch_axis=0.3, trailing_edge="pinch")
-    mesh = layered_solid_mesh(geo, shell_mesh(geo, h=0.1, zs=zs), h=0.1, order=1)
+    mesh = layered_solid_mesh(geo, column_shell_mesh(geo, h=0.1, zs=zs), h=0.1, order=1)
     assert np.all(mesh.min_jacobian() > 0.0)
     assert set(_faces(mesh).values()) <= {1, 2}
     assert float(mesh.volumes().sum()) == pytest.approx(_region_volume(geo, *zs), rel=5e-3)  # R7.4

@@ -742,9 +742,16 @@ def layered_solid_mesh(
     if shell is None:
         if h is None:
             raise ValueError("give the shell mesh or its edge length h")
-        from implicit_geometry_kernel.mesh.shell.shell_mesh import shell_mesh
+        from implicit_geometry_kernel.mesh.shell.shell_mesh import column_shell_mesh
 
-        shell = shell_mesh(geo, h=float(h), zs=zs)
+        # One column count along the chunk: the solid's columns are the shell's,
+        # and a count that changes inside it is not carried through the wall yet.
+        shell = column_shell_mesh(geo, h=float(h), zs=zs)
+    elif "transition" in getattr(shell, "node_origin", ()):
+        raise TopologyChangeError(
+            "the shell mesh's column count changes along the span (it has nodes between stations, decision 0052): "
+            "the layered solid needs the same columns at every station. Leave `shell` out and give `h` and `zs`, "
+            'or build the shell with mesh.column_shell_mesh')
     if h is None:
         h = float(getattr(getattr(shell, "recipe", None), "h", 0.0) or 0.0) or None
     from implicit_geometry_kernel.blade.digest import geometry_digest

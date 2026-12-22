@@ -50,8 +50,11 @@ def test_every_shell_node_is_the_geometry_at_its_parameters(case):
             continue
         for n in el:
             k = int(np.argmin(np.abs(stations - nodes[n, 2])))
-            assert abs(stations[k] - nodes[n, 2]) < 1e-9, "a shell node off every mesh station"
             z = float(stations[k])
+            if mesh.node_origin[n] == "transition":
+                z = float(nodes[n, 2])  # inside a bay: on the section at its own z (R9.29)
+            else:
+                assert abs(stations[k] - nodes[n, 2]) < 1e-9, "a shell node off every mesh station"
             graph = graphs.setdefault(z, geo.section_at(z).shell_graph())
             runs = {r.name: r for r in (*graph.loop, *graph.webs)}
             run = runs[mesh.partition[i]]

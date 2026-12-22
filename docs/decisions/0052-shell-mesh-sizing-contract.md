@@ -61,6 +61,16 @@ gallery layouts and records the checks each fails today. The record may only shr
 The contract holds when it is empty; the same checks then run over the catalogue's
 feasible layouts, at two sizes and with prescribed stations (plan row SS6).
 
+**Rule 2 as built** (plan row SS4, R9.28 and R9.29). The contract's lengths are
+measured against the local edge the sizing rule asks for, `h` or the curvature edge
+of the sagitta rule where that is shorter: a nose refined for curvature is not a thin
+column. Each element records that edge (`element_quality["target_edge"]`). A count is
+the width in local edges rounded up, raised by one where needed so a segment's counts
+keep one parity along the span; a count then changes by two, with the three-to-one
+quad pattern, and every edge of a segment at least one edge wide is between half the
+local edge and the local edge. The pattern's worst scaled Jacobian on the gallery
+blade is 0.45, above the floor, so no triangle is asked for on that account.
+
 **Not decided here.** The transition template of rule 2 (which all-quad pattern) is
 chosen in its pull request against the Jacobian floor. If no all-quad pattern meets
 the floor in some configuration, that pull request raises it as a decision; a triangle

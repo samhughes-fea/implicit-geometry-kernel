@@ -10,7 +10,7 @@ import numpy as np
 
 
 
-ORIGINS = ("station", "span_mid", "centroid", "station_as_midpoint", "interior")
+ORIGINS = ("station", "span_mid", "centroid", "station_as_midpoint", "interior", "transition")
 
 CONSTRUCTORS = ("ruled", "midspan_split", "step_patch", "transition", "fan", "bowtie",
                 "omitted", "inherited", "interior", "partition", "gmsh")

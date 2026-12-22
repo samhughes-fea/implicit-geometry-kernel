@@ -5,7 +5,7 @@
 
 The blade's conforming shell mesh, with its checks, fills and writers.
 
-48 modules, 17,567 lines, 240 public names. ↑ [Module map](../D11_module_map.md)
+48 modules, 17,856 lines, 241 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.mesh`
 
@@ -158,7 +158,7 @@ Element Jacobian quality: scaled Jacobian and condition number (R9.21). Module, 
 
 ## `implicit_geometry_kernel.mesh.quality.metrics`
 
-Aspect ratio and Jacobian of a shell mesh, one row per partition run. Module, 476 lines, [source](../../../src/implicit_geometry_kernel/mesh/quality/metrics.py).
+Aspect ratio and Jacobian of a shell mesh, one row per partition run. Module, 477 lines, [source](../../../src/implicit_geometry_kernel/mesh/quality/metrics.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -195,7 +195,7 @@ A probe of the shell mesh: the mesh's own section in a plane (decision 0041, pla
 
 ## `implicit_geometry_kernel.mesh.shell`
 
-Conforming blade shell mesh (quads on skin/webs, triangles on ribs/tip). Package, 61 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/__init__.py).
+Conforming blade shell mesh (quads on skin/webs, triangles on ribs/tip). Package, 63 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/__init__.py).
 
 ## `implicit_geometry_kernel.mesh.shell.fibre`
 
@@ -207,7 +207,7 @@ Fibre angles of layers on a shell mesh: the fibre rules of decision 0051, evalua
 
 ## `implicit_geometry_kernel.mesh.shell.fields`
 
-Per-element (t, z) coordinates, thickness fields and per-node thickness on a shell mesh. Module, 1,208 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/fields.py).
+Per-element (t, z) coordinates, thickness fields and per-node thickness on a shell mesh. Module, 1,220 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/fields.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -292,7 +292,7 @@ Element orientation, crossed-triangle repair and welding for the shell mesh. Mod
 
 ## `implicit_geometry_kernel.mesh.shell.partition_mesh`
 
-The (t, z) partition mesher: a structured quad grid on every partition (decision 0015). Module, 1,454 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/partition_mesh.py).
+The (t, z) partition mesher: a structured quad grid on every partition (decision 0015). Module, 1,697 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/partition_mesh.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -303,7 +303,7 @@ The (t, z) partition mesher: a structured quad grid on every partition (decision
 
 ## `implicit_geometry_kernel.mesh.shell.quadratic`
 
-Optional curved, second-order shell mesh: 8-node quads and 6-node triangles (plan G20). Module, 622 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/quadratic.py).
+Optional curved, second-order shell mesh: 8-node quads and 6-node triangles (plan G20). Module, 624 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/quadratic.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -359,11 +359,12 @@ Global reach of a shell mesh's offsets (decision 0048, plan RB9). Module, 87 lin
 
 ## `implicit_geometry_kernel.mesh.shell.shell_mesh`
 
-The blade's conforming shell mesh: quads on the skin and webs, polygons on ribs and the tip. Module, 152 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/shell_mesh.py).
+The blade's conforming shell mesh: quads on the skin and webs, polygons on ribs and the tip. Module, 174 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/shell_mesh.py).
 
 | Name | Kind | Summary |
 |---|---|---|
 | `shell_mesh` | function | The blade's conforming shell mesh, sized by the edge length `h` (metres). |
+| `column_shell_mesh` | function | `shell_mesh` with the choice of how column counts run along the span. |
 
 ## `implicit_geometry_kernel.mesh.shell.sizing`
 
@@ -451,7 +452,7 @@ The kernel's partition-conformal solid meshes (decision 0049, BG-106). Package, 
 
 ## `implicit_geometry_kernel.mesh.solid.layered`
 
-The layered solid of a blade: the shell mesh's layout pushed through the wall's layers (decision 0049). Module, 2,127 lines, [source](../../../src/implicit_geometry_kernel/mesh/solid/layered.py).
+The layered solid of a blade: the shell mesh's layout pushed through the wall's layers (decision 0049). Module, 2,134 lines, [source](../../../src/implicit_geometry_kernel/mesh/solid/layered.py).
 
 | Name | Kind | Summary |
 |---|---|---|

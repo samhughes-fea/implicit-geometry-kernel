@@ -10,9 +10,7 @@ from implicit_geometry_kernel.integration.contour import ensure_closed, smooth_c
 from implicit_geometry_kernel.integration.green import (
     ClosedSpline,
     SecondMomentTensor,
-    ThinWallTensors,
     exact_second_moments,
-    thin_wall_tensors,
 )
 from implicit_geometry_kernel.integration.offset_boundary import (
     BoundaryPath,
@@ -27,6 +25,7 @@ from implicit_geometry_kernel.integration.quadtree.quadrature import (
 from implicit_geometry_kernel.integration.shoelace import ring_sums_S, section_properties_S, section_properties_Sprime, validate_and_orient_polygon
 from implicit_geometry_kernel.integration.quadtree.tree import QuadCell, QuadTreeMesh
 from implicit_geometry_kernel.integration.spec import QuadtreeSpec
+from implicit_geometry_kernel.integration.thin_wall import ThinWallIntegrals, as_strips, strip_integrals, thin_wall_integrals
 from implicit_geometry_kernel.integration.types import AreaMesh2D, FieldMesh2D, PhiSampler
 
 __all__ = [
@@ -36,9 +35,11 @@ __all__ = [
     "ClosedSpline",
     "OffsetFamily",
     "SecondMomentTensor",
-    "ThinWallTensors",
+    "ThinWallIntegrals",
+    "as_strips",
     "exact_second_moments",
-    "thin_wall_tensors",
+    "strip_integrals",
+    "thin_wall_integrals",
     "FieldMesh2D",
     "PhiSampler",
     "QuadCell",
@@ -63,6 +64,8 @@ __deprecated__ = {
     "build_square_root_forest": ("implicit_geometry_kernel.integration.quadtree.tree:build_square_root_forest", "QuadtreeSpec with section_properties_S"),
     "contour_from_quadtree_marching_squares": ("implicit_geometry_kernel.integration.quadtree.marching:contour_from_quadtree_marching_squares", "QuadtreeSpec with section_properties_S"),
     "summarize_quadtree": ("implicit_geometry_kernel.integration.quadtree.marching:summarize_quadtree", "QuadtreeSpec with section_properties_S"),
+    "ThinWallTensors": ("implicit_geometry_kernel.integration.green:ThinWallTensors", "integration.ThinWallIntegrals", "0.9.18"),
+    "thin_wall_tensors": ("implicit_geometry_kernel.integration.green:thin_wall_tensors", "integration.thin_wall_integrals(midline, thickness)", "0.9.18"),
     "QuadTreeSpec": ("implicit_geometry_kernel.integration.spec:QuadtreeSpec", "integration.QuadtreeSpec"),
 }
 __getattr__ = deprecated_exports(__name__, __deprecated__, removed_in="0.9.17")

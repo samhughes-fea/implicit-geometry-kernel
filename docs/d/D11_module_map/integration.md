@@ -5,11 +5,11 @@
 
 Area and moment integrals of 2-D regions.
 
-16 modules, 2,947 lines, 67 public names. ↑ [Module map](../D11_module_map.md)
+17 modules, 3,368 lines, 75 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.integration`
 
-Area and moment integrals of 2-D regions. Package, 68 lines, [source](../../../src/implicit_geometry_kernel/integration/__init__.py).
+Area and moment integrals of 2-D regions. Package, 71 lines, [source](../../../src/implicit_geometry_kernel/integration/__init__.py).
 
 ## `implicit_geometry_kernel.integration.build`
 
@@ -163,6 +163,21 @@ Quadtree area-mesh specification. Module, 68 lines, [source](../../../src/implic
 |---|---|---|
 | `QuadtreeSpec` | class | Configuration for adaptive quadtree area meshing. |
 | `QuadtreeSpec.from_points` | method | Bounding box from planar points `(N, 2)` in metres with relative padding. |
+
+## `implicit_geometry_kernel.integration.thin_wall`
+
+Thin-wall integrals of strips: the one place the kernel integrates a wall as a strip. Module, 418 lines, [source](../../../src/implicit_geometry_kernel/integration/thin_wall.py).
+
+| Name | Kind | Summary |
+|---|---|---|
+| `ThinWallIntegrals` | class | Area, centroid and second moments of a set of wall strips, in the plane's coordinates. |
+| `ThinWallIntegrals.ixx_origin` | property | Second moment `int y^2` about the origin of the coordinates, m^4. |
+| `ThinWallIntegrals.iyy_origin` | property | Second moment `int x^2` about the origin of the coordinates, m^4. |
+| `ThinWallIntegrals.ixy_origin` | property | Product moment `int x y` about the origin of the coordinates, m^4. |
+| `ThinWallIntegrals.tensor` | property | The centroidal second moments as a `SecondMomentTensor` (principal axes, rotation). |
+| `strip_integrals` | function | Integrals of straight strips given by their centre-lines and end faces. |
+| `thin_wall_integrals` | function | Thin-wall integrals of a mid-line with thickness, a section cut or a section jet. |
+| `as_strips` | function | One wall's polyline with one thickness as straight strips. |
 
 ## `implicit_geometry_kernel.integration.types`
 

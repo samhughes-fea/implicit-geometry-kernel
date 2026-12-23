@@ -9,11 +9,11 @@ implicit_geometry_kernel — geometry of blade and wing cross-sections.
 
 ## `implicit_geometry_kernel`
 
-implicit_geometry_kernel — geometry of blade and wing cross-sections. Package, 115 lines, [source](../../../src/implicit_geometry_kernel/__init__.py).
+implicit_geometry_kernel — geometry of blade and wing cross-sections. Package, 114 lines, [source](../../../src/implicit_geometry_kernel/__init__.py).
 
 ## `implicit_geometry_kernel._deprecation`
 
-Deprecation shims (renamed arguments, fields and module names, deprecated callables) for one release (standard library only, so any layer may import it). Module, 148 lines, [source](../../../src/implicit_geometry_kernel/_deprecation.py).
+Deprecation shims (renamed arguments, fields and module names, deprecated callables) for one release (standard library only, so any layer may import it). Module, 149 lines, [source](../../../src/implicit_geometry_kernel/_deprecation.py).
 
 | Name | Kind | Summary |
 |---|---|---|

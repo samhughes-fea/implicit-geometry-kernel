@@ -5,11 +5,11 @@
 
 Blades and wings: airfoils, spanwise stations, lofting and cut sections.
 
-60 modules, 18,812 lines, 419 public names. ↑ [Module map](../D11_module_map.md)
+60 modules, 18,856 lines, 421 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.blade`
 
-Blades and wings: airfoils, spanwise stations, lofting and cut sections. Package, 292 lines, [source](../../../src/implicit_geometry_kernel/blade/__init__.py).
+Blades and wings: airfoils, spanwise stations, lofting and cut sections. Package, 290 lines, [source](../../../src/implicit_geometry_kernel/blade/__init__.py).
 
 ## `implicit_geometry_kernel.blade.airfoil`
 
@@ -91,7 +91,7 @@ Hard-coded web positions for catalogue LC / LE / PA anchoring. Module, 141 lines
 
 ## `implicit_geometry_kernel.blade.cut`
 
-A cut section in the blade frame: wall midlines, cells and the merged mid-surface. Module, 298 lines, [source](../../../src/implicit_geometry_kernel/blade/cut.py).
+A cut section in the blade frame: wall midlines, cells and the merged mid-surface. Module, 333 lines, [source](../../../src/implicit_geometry_kernel/blade/cut.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -103,6 +103,8 @@ A cut section in the blade frame: wall midlines, cells and the merged mid-surfac
 | `CellPolygon` | class | A closed cell of the section: its wall-midline polygon and the walls around it. |
 | `SectionCut` | class | The section of a `BladeGeometry` at span position `z`. |
 | `SectionCut.wall` | method | The wall with a given label. |
+| `SectionCut.thin_wall_strips` | method | The walls as straight strips for `thin_wall_integrals`. |
+| `SectionCut.integrals` | method | Thin-wall area, centroid and second moments of the cut's walls (R7.24). |
 | `SectionCut.walls_of` | method | The walls of one kind. |
 | `SectionCut.to_blade` | method | Blade-frame (x, y) of untwisted section coordinates measured from the pitch axis. |
 | `SectionCut.mid_surface` | method | The section's walls as one graph of straight segments on their mid-surfaces. |
@@ -208,7 +210,7 @@ Sub-partitions at web feet: bond flanges, web feet and wedges (decision 0016). M
 
 ## `implicit_geometry_kernel.blade.geometric`
 
-Geometric section integrals at one station. Module, 79 lines, [source](../../../src/implicit_geometry_kernel/blade/geometric.py).
+Geometric section integrals at one station (deprecated: use `SectionCut.integrals()`). Module, 83 lines, [source](../../../src/implicit_geometry_kernel/blade/geometric.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -442,7 +444,7 @@ Smooth partition patches x(t, z) with analytic derivatives and curvature (decisi
 
 ## `implicit_geometry_kernel.blade.probe`
 
-A section is a probe of the blade field; it returns a section jet (decision 0041). Module, 1,023 lines, [source](../../../src/implicit_geometry_kernel/blade/probe.py).
+A section is a probe of the blade field; it returns a section jet (decision 0041). Module, 1,030 lines, [source](../../../src/implicit_geometry_kernel/blade/probe.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -451,7 +453,6 @@ A section is a probe of the blade field; it returns a section jet (decision 0041
 | `JetRun` | class | One run of the shell graph in the jet's plane (decision 0037 for `a`). |
 | `JetRun.length` | property |  |
 | `JetCell` | class | A closed cell of the section: its wall-loop polygon on the field and its walls. |
-| `JetIntegrals` | class | Thin-wall integrals of the jet's walls, in plane coordinates (`SectionJet.integrals`). |
 | `JetRegion` | class | One solid region of the jet's section, with its own section properties (decisions 0040, 0042). |
 | `RunRates` | class | Span rates of one run at its points, per metre of axis arc (decision 0041, plan CR10). |
 | `JetRates` | class | Span rates of a section jet, per metre of axis arc (decisions 0035, 0041). |
@@ -470,7 +471,8 @@ A section is a probe of the blade field; it returns a section jet (decision 0041
 | `SectionJet.point_layers` | method | The layers at points `t` along run `host` (`blade.point_layers`). |
 | `SectionJet.point_record` | method | Points `t` of run `host` with arc length, frame, curvature and layers (plan CR8). |
 | `SectionJet.regions` | method | The section's solid regions by partition, with their properties (plan CR9, decision 0042). |
-| `SectionJet.integrals` | method | Thin-wall area, centroid and second moments of the jet's walls (R11.12). |
+| `SectionJet.thin_wall_strips` | method | The jet's layers as straight strips for `thin_wall_integrals`. |
+| `SectionJet.integrals` | method | Thin-wall area, centroid and second moments of the jet's walls (R11.12, R7.24). |
 | `probe` | function | The section of the blade field at arc length `s` from the root (decision 0041). |
 
 ## `implicit_geometry_kernel.blade.reach`

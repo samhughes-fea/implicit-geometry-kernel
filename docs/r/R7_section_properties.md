@@ -363,6 +363,9 @@ J_{\mathrm{Bredt}} = \frac{4A_m^2}{\oint \mathrm{d}s/t},
 
 with $A_m$ the area inside the mid-line; $J_{\mathrm{Bredt}}$ is the geometric torsion
 constant of a homogeneous single cell, to be multiplied by a shear modulus downstream.
+(R7.18) is the leading part of the strip integral of section 3.16, which is what the
+kernel computes (`integration.thin_wall_integrals`); it leaves out the curvature term
+of (R7.24).
 On an ellipse with semi-axes 0.5 and 0.09 m the spline gives $I_{xx}$ within
 $3.1\times10^{-5}$, $2.2\times10^{-6}$ and $1.4\times10^{-7}$ at 40, 80 and 160 points,
 where the polygon is off by $8.2\times10^{-3}$, $2.1\times10^{-3}$ and $5.1\times10^{-4}$.
@@ -547,6 +550,92 @@ $\phi_c < -L\,d/2$ and outside when $\phi_c > L\,d/2$ for diagonal $d$, and cut
 otherwise, so a boundary that passes between two corners of one sign, which (R7.11)
 misses, is integrated. The decisions are therefore exact for the stated $L$.
 
+### 3.16 Thin-wall strips
+
+A wall is a strip along a reference curve $\mathbf{r}(s)$ with unit tangent
+$\mathbf{T}$, left unit normal $\boldsymbol\nu$ and signed curvature $\kappa$
+(positive where the curve turns left, $\mathbf{T}' = \kappa\boldsymbol\nu$). The strip
+has thickness $t(s)$ and its centre-line lies at depth $e(s)$ to the left of the
+curve, so its points are $\mathbf{x} = \mathbf{r} + q\boldsymbol\nu$ with
+$e - t/2 \le q \le e + t/2$. Because $\boldsymbol\nu' = -\kappa\mathbf{T}$, the area
+element is $\mathrm{d}A = (1 - q\kappa)\,\mathrm{d}q\,\mathrm{d}s$: a line at offset
+$q$ is shorter inside a turn and longer outside it. With
+$M_k = \int q^k\,\mathrm{d}q$ over the thickness, the strip's area, first and second
+moments about the origin are
+
+\begin{equation*}
+\begin{aligned}
+A &= \int (M_0 - \kappa M_1)\,\mathrm{d}s,
+\qquad
+\mathbf{S} = \int \mathbf{r}\,(M_0 - \kappa M_1) + \boldsymbol\nu\,(M_1 - \kappa M_2)\,\mathrm{d}s,
+\\
+\mathbf{J}_O &= \int \mathbf{r}\mathbf{r}^{\mathsf T}(M_0 - \kappa M_1)
++ (\mathbf{r}\boldsymbol\nu^{\mathsf T} + \boldsymbol\nu\mathbf{r}^{\mathsf T})(M_1 - \kappa M_2)
++ \boldsymbol\nu\boldsymbol\nu^{\mathsf T}(M_2 - \kappa M_3)\,\mathrm{d}s .
+\end{aligned}
+\tag{R7.24}
+\end{equation*}
+
+Nothing is dropped: (R7.24) is the integral of $1$, $\mathbf{x}$ and
+$\mathbf{x}\mathbf{x}^{\mathsf T}$ over the strip, exact while the strip does not
+fold ($|q\kappa| < 1$). For a strip on its own mid-line ($e = 0$) $M_0 = t$,
+$M_1 = M_3 = 0$ and $M_2 = t^3/12$, so
+
+\begin{equation*}
+\mathbf{J}_O = \int t\,\mathbf{r}\mathbf{r}^{\mathsf T}
++ \frac{t^3}{12}\,\boldsymbol\nu\boldsymbol\nu^{\mathsf T}
+- \frac{\kappa t^3}{12}\,(\mathbf{r}\boldsymbol\nu^{\mathsf T} + \boldsymbol\nu\mathbf{r}^{\mathsf T})\,\mathrm{d}s :
+\end{equation*}
+
+the centre-line term, the strip's own bending term of (R7.18), and a curvature term
+of the same order $t^3$. On a ring of radius $R$ the exact $t^3$ part of a second
+moment is $\pi R t^3/4$; own bending gives $\pi R t^3/12$ of it and the curvature
+term $\pi R t^3/6$, twice as much. A method that keeps $t^3/12$ and drops the
+curvature term is therefore no more accurate in order than the centre-line sum.
+
+**Corners and straight strips.** Where the curve has a corner of turning angle
+$\theta$ the curvature is concentrated at a point, and (R7.24) integrated over the
+turn is a mitre: at offset $q$ each side ends on the bisector, a signed length
+$-q\tan(\theta/2)$ beyond its square end. A straight strip between two end faces is
+then a quadrilateral, with corners $\mathbf{a} \pm \tfrac{t}{2}(\boldsymbol\nu + \sigma_a\mathbf{T})$ and
+$\mathbf{b} \pm \tfrac{t}{2}(\boldsymbol\nu + \sigma_b\mathbf{T})$, where the slant $\sigma$ of a face of
+direction $\mathbf{f}$ is $(\mathbf{f}\cdot\mathbf{T})/(\mathbf{f}\cdot\boldsymbol\nu)$,
+and its moments are the polygon sums (R7.1)–(R7.5), exact. `strip_integrals` builds
+those quadrilaterals. Two strips of one thickness that share an end point get the
+bisector as their common face; a face may also be given (a spar cap that ends on a
+web's face, a web that ends on the inner face of the skin); any other end is square.
+A corner sharper than `MITRE_LIMIT_DEG` (120 degrees), and a given face more than
+half of that from square, is left square: a mitre there is a spike longer than the
+wall is thick. A negative thickness reverses the quadrilateral and takes its area
+away.
+
+**Cell quantities.** For one closed curve the enclosed area and $\oint\mathrm{d}s/t$
+are taken on the strip's centre-line, the curve offset by $e$: with $A_r$ the area
+inside the reference curve,
+
+\begin{equation*}
+A_m = A_r - \oint\Big(e - \frac{e^2\kappa}{2}\Big)\mathrm{d}s,
+\qquad
+\oint\frac{\mathrm{d}s_m}{t} = \oint\frac{1 - e\kappa}{t}\,\mathrm{d}s,
+\qquad
+J_{\mathrm{Bredt}} = \frac{4A_m^2}{\oint \mathrm{d}s_m/t},
+\tag{R7.25}
+\end{equation*}
+
+for an anticlockwise curve, with the corner terms $+e^2\tan(\theta/2)$ and
+$-2e\tan(\theta/2)/t$ at each corner.
+
+**Three callers, one integral.** `thin_wall_integrals` takes a mid-line with
+thickness (a smooth curve through the points, 6-point Gauss per cubic segment on
+(R7.24), or a polygon), a section cut (one strip per wall segment) or a section jet
+(one strip per layer at its depth with its end faces, R11.12), and returns one
+record, `ThinWallIntegrals`. *Approximation:* a smooth mid-line is the interpolating
+curve through the given points; on a 64-point ring with $t/R = 0.1$ area, second
+moments, enclosed area and the Bredt constant are within $4\times10^{-7}$ of the
+annulus. Straight strips are exact for the polygon they describe: a square frame
+gives area, second moments, enclosed area and $\oint\mathrm{d}s/t$ to round-off, at
+any depth.
+
 ## 4. Algorithm
 
 Properties of one section (`compute_section_properties`, backend `"hybrid"`):
@@ -581,7 +670,8 @@ Backend `"green"` replaces steps 2 and 3:
 | (R7.11) | `integration.quadtree.quadrature._accumulate_moments_vectorized`; `integration.quadtree.moments._accumulate_cell` (hollow leaves) |
 | (R7.12) | `integration.quadtree.soa._effective_refine_bands`, `_cells_need_refine_batch`; `integration.quadtree.soa_build.build_shared_quadtree`; defaults in `section.properties.backend.quadtree_spec_for_airfoil` |
 | (R7.15)–(R7.17) | `integration.green.ClosedSpline`, `raw_moments`, `exact_second_moments`, `SecondMomentTensor` |
-| (R7.18) | `integration.green.thin_wall_tensors` |
+| (R7.18) | `integration.green.thin_wall_tensors` (deprecated: the leading part of (R7.24)) |
+| (R7.24), (R7.25) | `integration.thin_wall.thin_wall_integrals`, `strip_integrals`, `as_strips`, `ThinWallIntegrals`; `SectionCut.integrals`, `SectionJet.integrals` |
 | (R7.19) | `sdf.sensitivity.shape_velocity`; `integration.green.moment_sensitivity`, `tensor_sensitivity` |
 | (R7.20), backend `"green"` | `integration.offset_boundary.OffsetFamily`, `BoundaryTagger`, `BoundaryPath`; `section.properties.green.green_section_properties`, `label_boundary_paths`; `section.boundary.record_offsets` |
 | (R7.21) | `section.properties.green.section_property_sensitivity`; `integration.offset_boundary` (spike removal) |

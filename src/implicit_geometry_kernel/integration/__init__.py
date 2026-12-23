@@ -58,11 +58,11 @@ __all__ = [
 ]
 
 __deprecated__ = {
-    # old public name: (where it lives now, what to use instead); warns until 0.9.17
+    # old public name: (where it lives now, what to use instead); warns until 0.9.18
     "build_root_quadtree": ("implicit_geometry_kernel.integration.quadtree.tree:build_root_quadtree", "QuadtreeSpec with section_properties_S"),
     "build_square_root_forest": ("implicit_geometry_kernel.integration.quadtree.tree:build_square_root_forest", "QuadtreeSpec with section_properties_S"),
     "contour_from_quadtree_marching_squares": ("implicit_geometry_kernel.integration.quadtree.marching:contour_from_quadtree_marching_squares", "QuadtreeSpec with section_properties_S"),
     "summarize_quadtree": ("implicit_geometry_kernel.integration.quadtree.marching:summarize_quadtree", "QuadtreeSpec with section_properties_S"),
     "QuadTreeSpec": ("implicit_geometry_kernel.integration.spec:QuadtreeSpec", "integration.QuadtreeSpec"),
 }
-__getattr__ = deprecated_exports(__name__, __deprecated__, removed_in="0.9.17")
+__getattr__ = deprecated_exports(__name__, __deprecated__, removed_in="0.9.18")

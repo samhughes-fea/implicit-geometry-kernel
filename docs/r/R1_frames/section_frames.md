@@ -123,7 +123,7 @@ $$
 
 The public names are the short ones in `implicit_geometry_kernel.frames`; the long
 names (`naca_to_zero_twist_pitch_axis_station_frame`, …) are the definitions in
-`frames/geometry.py` and leave the public API in 0.9.17 (U5).
+`frames/geometry.py` and leave the public API in 0.9.18 (U5).
 
 | Symbol / step | Function | Module |
 |---------------|----------|--------|

@@ -127,6 +127,7 @@ __all__ = [
 ]
 
 __deprecated__ = {
+<<<<<<< HEAD
     # old public name: (where it lives now, what to use instead); warns until 0.9.17
     "naca_to_twisted_pitch_axis_blade_frame": ("implicit_geometry_kernel.frames.transforms.geometry:naca_to_twisted_pitch_axis_blade_frame", "frames.chord_to_blade"),
     "naca_to_zero_twist_pitch_axis_station_frame": ("implicit_geometry_kernel.frames.transforms.geometry:naca_to_zero_twist_pitch_axis_station_frame", "frames.naca_to_S"),
@@ -139,5 +140,19 @@ __deprecated__ = {
     "ZERO_TWIST_CENTROID_AXIS_STATION_FRAME": ("implicit_geometry_kernel.frames.ids.frame_ids:ZERO_TWIST_CENTROID_AXIS_STATION_FRAME", "frames.FRAME_ID_BY_LETTER[frames.FRAME_SPRIME]"),
     "TWISTED_PITCH_AXIS_BLADE_FRAME": ("implicit_geometry_kernel.frames.ids.frame_ids:TWISTED_PITCH_AXIS_BLADE_FRAME", "frames.FRAME_ID_BY_LETTER[frames.FRAME_B]"),
     "rR_from_zL_scalars": ("implicit_geometry_kernel.frames.transforms.point_transforms:rR_from_zL_scalars", "frames.r_over_R_from_z_over_L"),
+=======
+    # old public name: (where it lives now, what to use instead); warns until 0.9.18
+    "naca_to_twisted_pitch_axis_blade_frame": ("implicit_geometry_kernel.frames.geometry:naca_to_twisted_pitch_axis_blade_frame", "frames.chord_to_blade"),
+    "naca_to_zero_twist_pitch_axis_station_frame": ("implicit_geometry_kernel.frames.geometry:naca_to_zero_twist_pitch_axis_station_frame", "frames.naca_to_S"),
+    "rotate_twisted_pitch_axis_blade_frame_to_zero_twist_pitch_axis_station_frame": ("implicit_geometry_kernel.frames.geometry:rotate_twisted_pitch_axis_blade_frame_to_zero_twist_pitch_axis_station_frame", "frames.rotate_B_to_S"),
+    "rotate_zero_twist_pitch_axis_station_frame_to_twisted_pitch_axis_blade_frame": ("implicit_geometry_kernel.frames.geometry:rotate_zero_twist_pitch_axis_station_frame_to_twisted_pitch_axis_blade_frame", "frames.rotate_S_to_B"),
+    "rotate_zero_twist_pitch_axis_station_frame_to_twisted_pitch_axis_blade_frame_swapped_order": ("implicit_geometry_kernel.frames.geometry:rotate_zero_twist_pitch_axis_station_frame_to_twisted_pitch_axis_blade_frame_swapped_order", "frames.rotate_S_to_B_swapped_order"),
+    "twisted_pitch_axis_blade_frame_to_naca": ("implicit_geometry_kernel.frames.geometry:twisted_pitch_axis_blade_frame_to_naca", "frames.blade_to_chord"),
+    "zero_twist_pitch_axis_station_frame_to_naca": ("implicit_geometry_kernel.frames.geometry:zero_twist_pitch_axis_station_frame_to_naca", "frames.S_to_naca"),
+    "ZERO_TWIST_PITCH_AXIS_STATION_FRAME": ("implicit_geometry_kernel.frames.frame_ids:ZERO_TWIST_PITCH_AXIS_STATION_FRAME", "frames.FRAME_ID_BY_LETTER[frames.FRAME_S]"),
+    "ZERO_TWIST_CENTROID_AXIS_STATION_FRAME": ("implicit_geometry_kernel.frames.frame_ids:ZERO_TWIST_CENTROID_AXIS_STATION_FRAME", "frames.FRAME_ID_BY_LETTER[frames.FRAME_SPRIME]"),
+    "TWISTED_PITCH_AXIS_BLADE_FRAME": ("implicit_geometry_kernel.frames.frame_ids:TWISTED_PITCH_AXIS_BLADE_FRAME", "frames.FRAME_ID_BY_LETTER[frames.FRAME_B]"),
+    "rR_from_zL_scalars": ("implicit_geometry_kernel.frames.point_transforms:rR_from_zL_scalars", "frames.r_over_R_from_z_over_L"),
+>>>>>>> claude/project-thread-v4octn-dl4b
 }
-__getattr__ = deprecated_exports(__name__, __deprecated__, removed_in="0.9.17")
+__getattr__ = deprecated_exports(__name__, __deprecated__, removed_in="0.9.18")

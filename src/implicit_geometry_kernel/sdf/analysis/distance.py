@@ -23,10 +23,10 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-from implicit_geometry_kernel.sdf.nodes.base import SDFNode
-from implicit_geometry_kernel.sdf.nodes.csg import Intersect, Offset, Rotate, Shell, Slab, Subtract, Union
-from implicit_geometry_kernel.sdf.nodes.lofted import LoftedPolygonSDF
-from implicit_geometry_kernel.sdf.nodes.primitives import (
+from implicit_geometry_kernel.sdf.nodes import SDFNode
+from implicit_geometry_kernel.sdf.nodes import Intersect, Offset, Rotate, Shell, Slab, Subtract, Union
+from implicit_geometry_kernel.sdf.nodes import LoftedPolygonSDF
+from implicit_geometry_kernel.sdf.nodes import (
     Box,
     CallableField,
     Capsule,
@@ -36,8 +36,8 @@ from implicit_geometry_kernel.sdf.nodes.primitives import (
     Polygon,
     RoundedBox,
 )
-from implicit_geometry_kernel.sdf.nodes.span import ComplementNode, LawOffsetNode, MaxNode, SpanIntervalNode
-from implicit_geometry_kernel.sdf.nodes.tagged import (
+from implicit_geometry_kernel.sdf.nodes import ComplementNode, LawOffsetNode, MaxNode, SpanIntervalNode
+from implicit_geometry_kernel.sdf.nodes import (
     CallableSDF,
     FieldOffsetNode,
     MidSurfaceNode,

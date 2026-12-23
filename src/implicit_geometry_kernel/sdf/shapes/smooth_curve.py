@@ -595,7 +595,7 @@ class SmoothCurve:
                 np.array([d.hessian for d in ds]).reshape(-1, 2, 2))
 
     def field(self) -> Callable[[np.ndarray], tuple[float, np.ndarray]]:
-        """``p -> (phi, gradient)``, for :func:`~implicit_geometry_kernel.sdf.solve.intersect_fields`.
+        """``p -> (phi, gradient)``, for :func:`~implicit_geometry_kernel.sdf.analysis.solve.intersect_fields`.
 
         Returns
         -------

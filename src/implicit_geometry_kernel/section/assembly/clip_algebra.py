@@ -16,7 +16,7 @@ from typing import Any, Callable, Literal, Union
 import numpy as np
 from implicit_geometry_kernel.section.boundary import Polygon
 
-from implicit_geometry_kernel.sdf.nodes import (
+from implicit_geometry_kernel.sdf import (
     CallableField,
     HalfPlane,
     Intersect,
@@ -111,7 +111,7 @@ def camber_side_lipschitz(camber_xy) -> float:
 
 def camber_side_expr(camber_xy, surface: str, key: str):
     """:func:`camber_side_field` as an IR leaf that declares its distance record."""
-    from implicit_geometry_kernel.sdf.distance import declare_distance
+    from implicit_geometry_kernel.sdf import declare_distance
 
     leaf = CallableField(key=key, fn=camber_side_field(camber_xy, surface))
     return declare_distance(leaf, "none", camber_side_lipschitz(camber_xy))

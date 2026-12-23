@@ -6,7 +6,7 @@ from collections.abc import Callable, Sequence
 
 import numpy as np
 
-from implicit_geometry_kernel.sdf.kernels.polygon_numba import sdf_polyline_unsigned_numba
+from implicit_geometry_kernel.sdf.kernels import sdf_polyline_unsigned_numba
 from implicit_geometry_kernel.sdf.nodes.base import EvalCache, FieldSample, LeafNode, NO_FEATURE, SDFNode
 
 

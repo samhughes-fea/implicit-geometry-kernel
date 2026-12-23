@@ -103,3 +103,12 @@ curved ones up to the last item:
   curved blocks only, holds the mesh lines, and is kept only where quality does not
   drop; it is built only if measurement by curvature class shows a shortfall. Plan
   rows SS10 and SS11.
+
+**Rule 1 along part of the span, as built (22 Dec 2026).** Two neighbouring lines
+within `e` local edges of each other at a station meet at that station (R9 (R9.30)):
+a held line gives way before a partition boundary, a partition boundary before a web
+foot. The strip between them ends in triangles in the bay where they part, the one
+kind of skin triangle outside the trailing-edge closure, and the strict check admits
+it only at a node two skeleton lines share. The trailing-edge closure's extent is
+read per station. Left open: a web within `e` edges of another line over its whole
+height (a narrow member), where meeting would leave the web no height.

@@ -10,7 +10,7 @@ from implicit_geometry_kernel.section.assembly.clip_algebra import (
     airfoil_expr,
     strip_clip_expr,
 )
-from implicit_geometry_kernel.section.assembly.labels import (
+from implicit_geometry_kernel.section.inputs import (
     ComponentLabel,
 )
 from implicit_geometry_kernel.section.walls.base import SectionComponent

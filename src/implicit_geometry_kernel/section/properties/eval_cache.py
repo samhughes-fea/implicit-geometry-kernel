@@ -50,7 +50,7 @@ class SectionEvalCache:
         if cached is not None:
             return cached
 
-        from implicit_geometry_kernel.section.midlines.host import (
+        from implicit_geometry_kernel.section.inputs import (
             resolve_section_host,
         )
 

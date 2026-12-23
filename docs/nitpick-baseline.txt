@@ -51,7 +51,7 @@ py:class	implicit_geometry_kernel.mesh.shell.types.SkeletonLine
 py:class	implicit_geometry_kernel.sdf.nodes.base.LeafNode
 py:class	implicit_geometry_kernel.sdf.nodes.primitives._Leaf
 py:class	implicit_geometry_kernel.section.layout.cap_placement.CapPlacementRule
-py:class	implicit_geometry_kernel.section.midlines.host.SectionMidlineHost
+py:class	implicit_geometry_kernel.section.inputs.host.SectionMidlineHost
 py:class	implicit_geometry_kernel.section.properties.eval_cache.SectionEvalCache
 py:class	implicit_geometry_kernel.section.spec.results.DroppedWeb
 py:class	implicit_geometry_kernel.section.spec.runner_lifecycle.RunnerLifecycleMixin

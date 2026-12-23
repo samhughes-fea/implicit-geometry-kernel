@@ -36,7 +36,7 @@ from implicit_geometry_kernel.section.assembly.clip_algebra import (
     flapwise_strip_params,
     web_station_projection,
 )
-from implicit_geometry_kernel.section.assembly.labels import ComponentLabel
+from implicit_geometry_kernel.section.inputs import ComponentLabel
 from implicit_geometry_kernel.section.assembly.web_layout import inner_y_at_x
 from implicit_geometry_kernel.section.walls.walls import CapWall
 

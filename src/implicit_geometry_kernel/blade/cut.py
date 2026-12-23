@@ -32,7 +32,7 @@ if TYPE_CHECKING:
     from implicit_geometry_kernel.blade.shell_graph import MidSurface, ShellGraph
     from implicit_geometry_kernel.blade.solid_regions import SolidRegion
     from implicit_geometry_kernel.blade.trailing_edge import TrailingEdgeMeasures
-    from implicit_geometry_kernel.section.midlines.host import SectionMidlineHost
+    from implicit_geometry_kernel.section.inputs import SectionMidlineHost
 
 
 @dataclass(frozen=True)

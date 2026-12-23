@@ -16,7 +16,7 @@ from implicit_geometry_kernel.section.assembly.clip_algebra import (
     lower_half_plane_expr,
     upper_half_plane_expr,
 )
-from implicit_geometry_kernel.section.assembly.labels import (
+from implicit_geometry_kernel.section.inputs import (
     ComponentLabel,
 )
 from implicit_geometry_kernel.section.walls.base import SectionComponent, expr_callable

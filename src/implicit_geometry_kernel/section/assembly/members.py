@@ -32,7 +32,7 @@ from implicit_geometry_kernel.section.assembly.clips import (
     _parallel_web_half_lt,
     _parallel_web_strip_clip,
 )
-from implicit_geometry_kernel.section.assembly.labels import ComponentLabel
+from implicit_geometry_kernel.section.inputs import ComponentLabel
 from implicit_geometry_kernel.section.assembly.plan import (
     SectionMember,
     SectionPlan,

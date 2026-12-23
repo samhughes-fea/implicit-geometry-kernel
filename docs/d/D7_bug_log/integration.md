@@ -18,7 +18,7 @@ quadrature). Identifiers are `IN-nnn`. Cross-link
 | ID | Title | Status |
 |---|---|---|
 | [IN-001](#in-001) | Quadtree interior leaves carry the wrong product moment | Fixed (#124) |
-| [IN-002](#in-002) | The thin-wall integrals leave out the curvature of the wall across its thickness | Fixed (#PRNUM) |
+| [IN-002](#in-002) | The thin-wall integrals leave out the curvature of the wall across its thickness | Fixed (#463) |
 
 ## IN-001
 
@@ -79,7 +79,7 @@ and whatever reads them (`BladeField.derivative`, `jet_covariance`).
 `integrals(eccentric=False)`, the exact regions and the section properties are not
 affected.
 
-**Fix (#PRNUM).** One routine, `integration.thin_wall_integrals`, integrates (R7.24)
+**Fix (#463).** One routine, `integration.thin_wall_integrals`, integrates (R7.24)
 whole; straight strips are exact quadrilaterals between their end faces
 (`strip_integrals`), mitred where they turn. `SectionCut.integrals()` and
 `SectionJet.integrals()` call it. On six layouts at 4 mm skins the jet's $I_{xx}$ is

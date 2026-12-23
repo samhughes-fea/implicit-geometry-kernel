@@ -5,7 +5,7 @@
 
 Area and moment integrals of 2-D regions.
 
-17 modules, 3,315 lines, 75 public names. ↑ [Module map](../D11_module_map.md)
+17 modules, 3,338 lines, 75 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.integration`
 
@@ -94,7 +94,7 @@ Marching-squares zero contour on quadtree leaves, and mesh summaries. Module, 13
 
 ## `implicit_geometry_kernel.integration.quadtree.moments`
 
-Exact area moments of rectangles, polygons and cut leaf cells. Module, 230 lines, [source](../../../src/implicit_geometry_kernel/integration/quadtree/moments.py).
+Exact area moments of rectangles, polygons and cut leaf cells. Module, 253 lines, [source](../../../src/implicit_geometry_kernel/integration/quadtree/moments.py).
 
 ## `implicit_geometry_kernel.integration.quadtree.quadrature`
 

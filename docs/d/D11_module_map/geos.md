@@ -5,7 +5,7 @@
 
 Kernel GEOS gateway: ctypes `libgeos_c`, WKB, numpy-backed 2-D types.
 
-6 modules, 1,497 lines, 65 public names. ↑ [Module map](../D11_module_map.md)
+6 modules, 1,499 lines, 65 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.geos`
 
@@ -80,7 +80,7 @@ ctypes binding to `libgeos_c`. Module, 453 lines, [source](../../../src/implicit
 
 ## `implicit_geometry_kernel.geos.polygon`
 
-Area and moments of a polygon: the one place the kernel evaluates the shoelace sums. Module, 87 lines, [source](../../../src/implicit_geometry_kernel/geos/polygon.py).
+Area and moments of a polygon: the one place the kernel evaluates the shoelace sums. Module, 89 lines, [source](../../../src/implicit_geometry_kernel/geos/polygon.py).
 
 | Name | Kind | Summary |
 |---|---|---|

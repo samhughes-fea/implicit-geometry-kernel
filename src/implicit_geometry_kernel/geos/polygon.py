@@ -15,7 +15,9 @@ and a clockwise ring (a hole) takes away. The orientation of a ring alone is
 ``geos.signed_area``, the same first sum; a region bounded by curves is
 ``integration.green.raw_moments``. The module is NumPy only and sits in ``geos``, the
 lowest geometric layer, so the section, blade and mesh layers all share it;
-``integration`` exports it as its own public name.
+``integration`` exports it as its own public name. The quadtree does not call it:
+area integration keeps its own cut-leaf sums, so that the two methods stay
+independent and each can check the other.
 """
 
 from __future__ import annotations

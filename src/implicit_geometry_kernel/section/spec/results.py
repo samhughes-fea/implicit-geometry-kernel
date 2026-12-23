@@ -7,7 +7,7 @@ from dataclasses import dataclass, field
 from typing import Any, Literal
 
 from implicit_geometry_kernel.contract import CellWallLoop, ShellMidlineStrip
-from implicit_geometry_kernel.integration.quadtree.tree import QuadTreeMesh
+from implicit_geometry_kernel.integration import QuadTreeMesh
 from implicit_geometry_kernel.section.layout.section_layout import SectionLayout
 from implicit_geometry_kernel.catalogue import SystemLayoutSpec
 from implicit_geometry_kernel.section.inputs import SectionMidlineHost

@@ -4,7 +4,7 @@
     python scripts/check_doors.py --update   # rewrite the baseline (only to shrink it)
 
 A directory's door is the ``__all__`` of its ``__init__.py``. The check reads the
-source with ``ast`` (nothing is imported) and reports five kinds of problem, one
+source with ``ast`` (nothing is imported) and reports six kinds of problem, one
 line each:
 
 ``no-door DIR``
@@ -21,6 +21,12 @@ line each:
     two siblings in ``DIR`` that import each other, so they have no order. A
     sibling is a subdirectory, or ``(modules)``: the directory's own modules
     apart from ``__init__.py``.
+``dependent DIR: A -> B``
+    a sibling in ``DIR`` that imports from a sibling it is declared independent
+    of (``INDEPENDENT``). The two integration methods, ``integration/boundary``
+    and ``integration/area``, check each other, so neither may import the other
+    (decision 0042). This kind is never baselined away: it is not in the
+    baseline today.
 ``long-file FILE``
     a file of more than 1,000 lines, not counting lines that are only a comment
     (decision 0053, amendment 1).
@@ -49,6 +55,8 @@ SOURCE = ROOT / "src" / PACKAGE
 BASELINE = ROOT / "docs" / "door-baseline.txt"
 LOOSE = "(modules)"
 MAX_LINES = 1000
+# directory -> siblings in it that must not import each other, in either direction
+INDEPENDENT: dict[str, frozenset[str]] = {"integration": frozenset({"area", "boundary"})}
 
 
 def _directories(source: Path) -> list[Path]:
@@ -129,20 +137,24 @@ def _door_names(directory: Path) -> frozenset[str]:
     return frozenset()
 
 
-def problems(source: Path = SOURCE) -> list[str]:
+def problems(source: Path = SOURCE, independent: dict[str, frozenset[str]] | None = None) -> list[str]:
     """Every door problem of the tree under ``source``, as sorted lines.
 
     Parameters
     ----------
     source : pathlib.Path
         The package directory to read; the kernel's own by default.
+    independent : dict, optional
+        For a directory (its path under ``source``), the siblings in it that must
+        not import each other; ``INDEPENDENT`` by default.
 
     Returns
     -------
     list of str
-        One line per problem, in the five forms the module docstring lists.
+        One line per problem, in the six forms the module docstring lists.
     """
     found: set[str] = set()
+    apart = INDEPENDENT if independent is None else independent
     for directory in _directories(source):
         if not _has_door(directory):
             found.add(f"no-door {_label(directory, source)}")
@@ -193,6 +205,8 @@ def problems(source: Path = SOURCE) -> list[str]:
                 if a != b:
                     uses.add((common, a, b))
     for parent, a, b in uses:
+        if {a, b} <= apart.get(_label(parent, source), frozenset()):
+            found.add(f"dependent {_label(parent, source)}: {a} -> {b}")
         if a < b and (parent, b, a) in uses:
             found.add(f"two-way {_label(parent, source)}: {a} <-> {b}")
     return sorted(found)

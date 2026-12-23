@@ -9,7 +9,7 @@ from typing import Any, Callable
 
 import numpy as np
 
-from implicit_geometry_kernel.integration.spec import QuadtreeSpec
+from implicit_geometry_kernel.integration.area.spec import QuadtreeSpec
 
 #: Maps ``(n, 2)`` points to ``n`` signed distances.
 PhiSampler = Callable[[np.ndarray], Any]

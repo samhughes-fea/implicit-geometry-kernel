@@ -35,7 +35,7 @@ from implicit_geometry_kernel.frames import (
     typed_field,
 )
 from implicit_geometry_kernel.frames.tensors.typed import check_field_frames, field_unit, parse_unit
-from implicit_geometry_kernel.integration.green import SecondMomentTensor
+from implicit_geometry_kernel.integration.boundary.green import SecondMomentTensor
 from implicit_geometry_kernel.mesh.shell.fields import CURVATURE_FIELD_FRAMES, NODE_FRAME_FIELD_FRAMES
 from implicit_geometry_kernel.mesh.shell.frames import ElementAxes, ReferenceFrames
 from implicit_geometry_kernel.mesh.shell.sizing import CurvatureMetric

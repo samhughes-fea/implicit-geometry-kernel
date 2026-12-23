@@ -103,3 +103,24 @@ def test_a_module_the_door_lists_by_name_is_entered_through_the_door(tmp_path):
         "b/other.py": "",
     })
     assert check.problems(source) == ["past-door a/one.py -> b.other"]
+
+
+def test_siblings_declared_independent_may_not_import_each_other(tmp_path):
+    files = {
+        "__init__.py": "__all__ = ['x']\n",
+        "m/__init__.py": "__all__ = ['x']\n",
+        "m/area/__init__.py": "__all__ = ['x']\n",
+        "m/area/one.py": "",
+        "m/boundary/__init__.py": "__all__ = ['x']\n",
+        "m/boundary/two.py": "def f():\n    from implicit_geometry_kernel.m.area import x\n",
+    }
+    source = _tree(tmp_path, files)
+    apart = {"m": frozenset({"area", "boundary"})}
+    assert check.problems(source, apart) == ["dependent m: boundary -> area"]
+    assert check.problems(source, {}) == []
+
+
+def test_the_two_integration_methods_are_independent():
+    assert check.INDEPENDENT["integration"] == frozenset({"area", "boundary"})
+    assert not [line for line in check.problems() if line.startswith("dependent ")]
+

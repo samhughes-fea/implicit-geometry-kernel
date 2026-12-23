@@ -155,6 +155,8 @@ integration = [
     "build_area_meshes_2d", "build_shared_quadtree", "ensure_closed", "ring_sums_S",
     "section_properties_all_labels", "section_properties_from_quadtree",
     "smooth_contour", "strip_integrals", "thin_wall_integrals",
+    "SupportBox", "label_boundary_segments", "label_fill_polygons", "leaf_bounds",
+    "moment_sensitivity", "polygon_path", "raw_moments", "tensor_sensitivity",
 ]
 mesh = [
     "ElementAxes", "axis_directions", "element_axes",

@@ -32,7 +32,7 @@ from typing import Any
 
 import numpy as np
 
-from implicit_geometry_kernel.integration.green import SecondMomentTensor
+from implicit_geometry_kernel.integration.boundary.green import SecondMomentTensor
 from implicit_geometry_kernel._numeric import offset_moments
 from implicit_geometry_kernel.geos import boundary_polygon_sums
 from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES

@@ -7,7 +7,7 @@ from typing import Literal
 import numpy as np
 
 from implicit_geometry_kernel._env import env_setting, env_source
-from implicit_geometry_kernel.integration.spec import QuadtreeSpec
+from implicit_geometry_kernel.integration import QuadtreeSpec
 
 PropsBackend = Literal["grid", "quadtree", "hybrid", "green"]
 

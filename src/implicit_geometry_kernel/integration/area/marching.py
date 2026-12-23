@@ -6,8 +6,8 @@ from __future__ import annotations
 
 import numpy as np
 
-from implicit_geometry_kernel.integration.contour import ensure_closed, smooth_contour
-from implicit_geometry_kernel.integration.quadtree.tree import QuadCell, QuadTreeMesh
+from implicit_geometry_kernel.integration.area.contour import ensure_closed, smooth_contour
+from implicit_geometry_kernel.integration.area.tree import QuadCell, QuadTreeMesh
 
 
 def _interpolate_zero_crossing(

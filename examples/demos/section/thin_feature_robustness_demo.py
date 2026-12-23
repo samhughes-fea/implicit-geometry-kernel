@@ -73,7 +73,7 @@ from implicit_geometry_kernel.plotting.plot_section_axes import (
 from implicit_geometry_kernel.section.properties.compute import (
     compute_section_properties,
 )
-from implicit_geometry_kernel.integration.quadtree.quadrature import label_boundary_segments
+from implicit_geometry_kernel.integration.area.quadrature import label_boundary_segments
 
 _DPI = DEFAULT_DPI
 # Floor is MIN_REALISTIC_WEB_WALL_THICKNESS_M (4 mm); request that minimum.

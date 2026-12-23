@@ -1906,6 +1906,11 @@
   "signature": "(area: 'float', centroid: 'np.ndarray', matrix: 'np.ndarray') -> None",
   "tier": "stable"
  },
+ "implicit_geometry_kernel.integration.SupportBox": {
+  "kind": "GenericAlias",
+  "signature": "(iterable=(), /)",
+  "tier": "provisional"
+ },
  "implicit_geometry_kernel.integration.ThinWallIntegrals": {
   "kind": "class",
   "members": {
@@ -1978,6 +1983,36 @@
   "signature": "(loops: 'Sequence[Sequence[Sequence[float]]]', *, smooth: 'bool' = True, corner_deg: 'float' = 30.0) -> 'SecondMomentTensor'",
   "tier": "stable"
  },
+ "implicit_geometry_kernel.integration.label_boundary_segments": {
+  "kind": "function",
+  "signature": "(mesh: 'QuadTreeMesh', label: 'Any') -> 'np.ndarray'",
+  "tier": "provisional"
+ },
+ "implicit_geometry_kernel.integration.label_fill_polygons": {
+  "kind": "function",
+  "signature": "(mesh: 'QuadTreeMesh', label: 'Any') -> 'list[np.ndarray]'",
+  "tier": "provisional"
+ },
+ "implicit_geometry_kernel.integration.leaf_bounds": {
+  "kind": "function",
+  "signature": "(mesh: 'QuadTreeMesh') -> 'np.ndarray'",
+  "tier": "provisional"
+ },
+ "implicit_geometry_kernel.integration.moment_sensitivity": {
+  "kind": "function",
+  "signature": "(curves: 'Any', velocity: 'Callable[[np.ndarray], np.ndarray]') -> 'np.ndarray'",
+  "tier": "provisional"
+ },
+ "implicit_geometry_kernel.integration.polygon_path": {
+  "kind": "function",
+  "signature": "(ring: 'ArrayLike', *, rotation: 'float' = 0.0) -> 'BoundaryPath'",
+  "tier": "provisional"
+ },
+ "implicit_geometry_kernel.integration.raw_moments": {
+  "kind": "function",
+  "signature": "(curves: 'Any') -> 'np.ndarray'",
+  "tier": "provisional"
+ },
  "implicit_geometry_kernel.integration.ring_sums_S": {
   "kind": "function",
   "signature": "(coords_S: numpy.ndarray) -> Tuple[float, ...]",
@@ -2017,6 +2052,11 @@
   "kind": "function",
   "signature": "(mesh: 'QuadTreeMesh') -> 'dict[str, object]'",
   "tier": "internal"
+ },
+ "implicit_geometry_kernel.integration.tensor_sensitivity": {
+  "kind": "function",
+  "signature": "(raw: 'Any', draw: 'Any') -> 'dict[str, Any]'",
+  "tier": "provisional"
  },
  "implicit_geometry_kernel.integration.thin_wall_integrals": {
   "kind": "function",

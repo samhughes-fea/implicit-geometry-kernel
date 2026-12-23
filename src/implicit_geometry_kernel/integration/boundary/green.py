@@ -265,7 +265,7 @@ def moment_sensitivity(curves: Any, velocity: Callable[[np.ndarray], np.ndarray]
     Hadamard's formula, ``d/dp int f dA = oint f V_n ds`` for ``f`` = 1, x, y,
     x^2, y^2, xy. ``velocity`` maps boundary points ``(m, 2)`` to ``V_n``
     (``(m,)``), for example
-    :func:`~implicit_geometry_kernel.sdf.analysis.sensitivity.shape_velocity`. The
+    :func:`~implicit_geometry_kernel.sdf.shape_velocity`. The
     curves are integrated with six Gauss points per segment, so ``V_n`` should
     be smooth along each segment.
     """

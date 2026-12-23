@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 
 from implicit_geometry_kernel import Airfoil, BladeGeometry, Station
-from implicit_geometry_kernel.integration.green import (
+from implicit_geometry_kernel.integration.boundary.green import (
     ClosedSpline,
     PolygonCurve,
     exact_second_moments,

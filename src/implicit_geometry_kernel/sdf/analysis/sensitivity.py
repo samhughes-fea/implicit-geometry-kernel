@@ -7,7 +7,7 @@ point its outward normal velocity is
 
 so the derivative of any area integral follows from the Hadamard formula
 ``d/dp int_Omega f dA = oint f V_n ds`` without remeshing or moving a polygon
-(see :func:`implicit_geometry_kernel.integration.green.moment_sensitivity`).
+(see :func:`implicit_geometry_kernel.integration.boundary.green.moment_sensitivity`).
 For an exact signed distance ``|grad phi| = 1``.
 
 Works on anything that evaluates a field: an :class:`~implicit_geometry_kernel.sdf.SDFNode`

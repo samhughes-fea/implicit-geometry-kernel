@@ -35,6 +35,7 @@ from typing import Any, ClassVar, Sequence
 
 import numpy as np
 
+from implicit_geometry_kernel._numeric import offset_measure
 from implicit_geometry_kernel.blade.skeleton import run_t
 from implicit_geometry_kernel.sdf import distance_hessian
 from implicit_geometry_kernel.structure import PchipLaw, SamplingReport, pchip_slopes
@@ -303,8 +304,7 @@ class SurfaceTensors:
 
         ``zeta`` (metres, scalar or ``(n,)``) is measured along ``normal``.
         """
-        z = np.asarray(zeta, float)
-        return 1.0 - 2.0 * self.mean * z + self.gaussian * z * z
+        return offset_measure(zeta, 2.0 * self.mean, self.gaussian)
 
     def offset(self, zeta) -> "SurfaceTensors":
         """The tensors of the parallel surface ``x + zeta normal`` at the same (t, z).

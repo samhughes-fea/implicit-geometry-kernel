@@ -14,6 +14,7 @@ from implicit_geometry_kernel.section.boundary.labels import classify_property_l
 from implicit_geometry_kernel.section.boundary.cores import emit_constructive_polygons
 from implicit_geometry_kernel.section.properties.polygons import section_properties_from_polygons
 from implicit_geometry_kernel.section.properties.backend import (
+    BACKEND_METHOD,
     PropsBackend,
     props_backend_from_env,
     quadtree_spec_for_airfoil,
@@ -181,7 +182,10 @@ def compute_section_properties(
     for ``hybrid``) and ``None`` for the grid backend.
     """
     backend_use: PropsBackend = backend or props_backend_from_env()
-    meta: dict[str, Any] = {"backend": str(backend_use)}
+    # the backend is an implementation; the method is which of the kernel's two integrations it is
+    meta: dict[str, Any] = {"backend": str(backend_use), "method": BACKEND_METHOD[backend_use]}
+    if backend_use in ("hybrid", "green"):
+        meta["residual_method"] = "area"  # inserts and other residual labels go to the quadtree
     labels = _section_labels(section_geometry)
 
     if backend_use == "grid":

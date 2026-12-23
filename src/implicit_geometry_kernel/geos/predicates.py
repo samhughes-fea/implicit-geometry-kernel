@@ -122,6 +122,108 @@ _SPLITTER = 134217729.0  # 2**27 + 1
 ICC_ERRBOUND_A = (10.0 + 96.0 * _EPS) * _EPS
 
 
+def orientations(a: Any, b: Any, c: Any) -> np.ndarray:
+    """Exact signs of the turns ``a -> b -> c`` for arrays of points.
+
+    The floating determinant decides wherever it is larger than its own round-off
+    bound; the rest go to :func:`orientation`, so every sign is exact.
+
+    Parameters
+    ----------
+    a, b, c:
+        Points ``(..., 2)`` in any shapes that broadcast against each other.
+
+    Returns
+    -------
+    ndarray of int
+        ``+1``, ``-1`` or ``0`` per turn, as :func:`orientation` gives them.
+    """
+    a, b, c = np.broadcast_arrays(np.asarray(a, float)[..., :2], np.asarray(b, float)[..., :2],
+                                  np.asarray(c, float)[..., :2])
+    detleft = (a[..., 0] - c[..., 0]) * (b[..., 1] - c[..., 1])
+    detright = (a[..., 1] - c[..., 1]) * (b[..., 0] - c[..., 0])
+    det = detleft - detright
+    sign = np.sign(det).astype(int)
+    # the bound of the adaptive predicate's first stage, with a margin for underflow
+    unsure = ~(np.abs(det) > 2.0 * CCW_ERRBOUND_A * (np.abs(detleft) + np.abs(detright)) + _TINY)
+    for i in zip(*np.nonzero(unsure)):
+        sign[i] = orientation(a[i], b[i], c[i])
+    return sign
+
+
+def points_in_edges(points: Any, start: Any, end: Any) -> np.ndarray:
+    """Whether each point is inside the closed curves made of the edges ``start -> end``.
+
+    Even-odd rule on a ray towards ``+x``: an edge counts when it straddles the point's
+    ``y`` and the point is on its left looking up the edge. Which edges straddle is a
+    comparison of doubles and the side is an exact orientation sign (decision 0048), so
+    the answer is exact for the given coordinates. A point exactly on an edge is
+    decided as the rule falls; a caller that needs the boundary uses a distance.
+
+    Parameters
+    ----------
+    points:
+        Query points ``(n, 2)``.
+    start, end:
+        The edges' end points, ``(m, 2)`` each, in any order and direction.
+
+    Returns
+    -------
+    ndarray of bool
+        ``(n,)``.
+    """
+    q = np.asarray(points, float).reshape(-1, 2)
+    a = np.asarray(start, float).reshape(-1, 2)
+    b = np.asarray(end, float).reshape(-1, 2)
+    if not len(q) or not len(a):
+        return np.zeros(len(q), bool)
+    straddle = (a[None, :, 1] > q[:, None, 1]) != (b[None, :, 1] > q[:, None, 1])
+    i, j = np.nonzero(straddle)
+    up = (a[j, 1] < b[j, 1])[:, None]
+    left = orientations(np.where(up, a[j], b[j]), np.where(up, b[j], a[j]), q[i]) > 0
+    return (np.bincount(i[left], minlength=len(q)) % 2) == 1
+
+
+def points_in_ring(ring: Any, points: Any) -> np.ndarray:
+    """Whether each point is inside a ring (even-odd, exact; see :func:`points_in_edges`).
+
+    Parameters
+    ----------
+    ring:
+        Ring vertices ``(m, 2)``; the ring closes from its last vertex to its first,
+        and a repeated first vertex at the end adds nothing.
+    points:
+        Query points ``(n, 2)``.
+
+    Returns
+    -------
+    ndarray of bool
+        ``(n,)``; all ``False`` for a ring of fewer than three vertices.
+    """
+    r = np.asarray(ring, float)[:, :2]
+    if len(r) < 3:
+        return np.zeros(len(np.asarray(points, float).reshape(-1, 2)), bool)
+    return points_in_edges(points, r, np.roll(r, -1, axis=0))
+
+
+def point_in_ring(ring: Any, point: Any) -> bool:
+    """Whether one point is inside a ring (:func:`points_in_ring`).
+
+    Parameters
+    ----------
+    ring:
+        Ring vertices ``(m, 2)``.
+    point:
+        The point, indexable as ``(x, y)``.
+
+    Returns
+    -------
+    bool
+        ``True`` inside.
+    """
+    return bool(points_in_ring(ring, np.asarray(point, float)[:2].reshape(1, 2))[0])
+
+
 @njit(cache=True)
 def _two_sum(a: float, b: float) -> tuple[float, float]:
     x = a + b
@@ -300,4 +402,5 @@ def incircle(ax: float, ay: float, bx: float, by: float, cx: float, cy: float,
     return _incircle_exact(ax, ay, bx, by, cx, cy, px, py)
 
 
-__all__ = ["CCW_ERRBOUND_A", "ICC_ERRBOUND_A", "incircle", "orient2d", "orientation", "segments_cross"]
+__all__ = ["CCW_ERRBOUND_A", "ICC_ERRBOUND_A", "incircle", "orient2d", "orientation", "orientations",
+           "point_in_ring", "points_in_edges", "points_in_ring", "segments_cross"]

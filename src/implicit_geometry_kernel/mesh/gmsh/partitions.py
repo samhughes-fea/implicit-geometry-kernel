@@ -30,6 +30,8 @@ from typing import Sequence
 
 import numpy as np
 
+from implicit_geometry_kernel.geos import signed_area
+
 #: Skeleton line kinds that lie on the skin loop.
 _RING_KINDS = ("ring_start", "junction", "partition_boundary", "band")
 
@@ -78,9 +80,6 @@ def _walk(adj: dict, start: int, second: int | None = None) -> list[int]:
             raise ValueError("station row is not a simple path or cycle")
 
 
-def _signed_area(xy: np.ndarray) -> float:
-    x, y = xy[:, 0], xy[:, 1]
-    return 0.5 * float(np.sum(x * np.roll(y, -1) - np.roll(x, -1) * y))
 
 
 def _split(row: list[int], marks: set[int]) -> list[tuple[int, ...]]:
@@ -123,7 +122,7 @@ def station_rows(mesh) -> dict:
     for j, adj in ring.items():
         start = starts[j]
         cyc = _walk(adj, start)
-        if _signed_area(nodes[cyc[:-1], :2]) < 0.0:
+        if signed_area(np.ascontiguousarray(nodes[cyc[:-1], :2], float)) < 0.0:
             cyc = cyc[::-1]
         rows[("loop", j)] = _split(cyc, marks_ring.get(j, set()) | {start})
     members = sorted({mesh.name[i] for i in range(len(mesh.elements)) if surface[i] in ("web", "stringer", "trailing_edge_bond")})

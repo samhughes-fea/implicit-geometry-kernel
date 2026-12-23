@@ -58,8 +58,6 @@ from implicit_geometry_kernel.blade import (
     Anchor,
     BladeConcept,
     BladeGeometry,
-    GeometricIntegrals,
-    geometric_integrals,
     ShearWeb,
     SectionSample,
     SectionCut,
@@ -90,7 +88,6 @@ __version__ = "0.9.17"
 __all__ = [
     "Airfoil", "Anchor", "BladeConcept", "BladeGeometry",
     "SYSTEM_TYPE_KEYS", "SYSTEM_TYPE_LAYOUT_KEYS",
-    "GeometricIntegrals", "geometric_integrals",
     "SectionCut", "ShearWeb", "ShellGraph", "SkinRegion",
     "Station", "Stringer",
     "SpanwiseScheme", "TipClosure", "TransverseMember", "WebMember", "PlyDrop",
@@ -110,6 +107,8 @@ __deprecated__ = {
     "NO_FEATURE": ("implicit_geometry_kernel.sdf:NO_FEATURE", "sdf.NO_FEATURE"),
     "PriorityUnionNode": ("implicit_geometry_kernel.sdf:PriorityUnionNode", "sdf.PriorityUnionNode"),
     "TagNode": ("implicit_geometry_kernel.sdf:TagNode", "sdf.TagNode"),
+    "GeometricIntegrals": ("implicit_geometry_kernel.blade.geometric:GeometricIntegrals", "integration.ThinWallIntegrals", "0.9.19"),
+    "geometric_integrals": ("implicit_geometry_kernel.blade.geometric:geometric_integrals", "SectionCut.integrals() or integration.thin_wall_integrals(cut)", "0.9.19"),
     "wall_meta_from_cut": ("implicit_geometry_kernel.blade:wall_meta_from_cut", "blade.wall_meta_from_cut"),
 }
 __getattr__ = deprecated_exports(__name__, __deprecated__, removed_in="0.9.18")

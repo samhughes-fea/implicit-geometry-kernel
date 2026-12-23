@@ -11,7 +11,7 @@ from typing import Any, Tuple
 import logging
 import numpy as np
 
-from implicit_geometry_kernel.geos import polygon_sums
+from implicit_geometry_kernel.geos import boundary_polygon_sums
 
 logger = logging.getLogger(__name__)
 
@@ -35,7 +35,7 @@ def ring_sums_S(coords_S: np.ndarray) -> Tuple[float, ...]:
         (Σcross, Σ(x+x')cross, Σ(y+y')cross, Σ(y²+yy'+y'²)cross,
          Σ(x²+xx'+x'²)cross, Σ(2xy+xy'+x'y)cross).
     """
-    area, sx, sy, sxx, syy, sxy = polygon_sums(coords_S)
+    area, sx, sy, sxx, syy, sxy = boundary_polygon_sums(coords_S)
     return (float(2.0 * area), float(6.0 * sx), float(6.0 * sy), float(12.0 * syy), float(12.0 * sxx),
             float(24.0 * sxy))
 

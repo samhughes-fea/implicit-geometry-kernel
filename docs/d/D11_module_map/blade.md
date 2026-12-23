@@ -5,7 +5,7 @@
 
 Blades and wings: airfoils, spanwise stations, lofting and cut sections.
 
-60 modules, 18,830 lines, 421 public names. ↑ [Module map](../D11_module_map.md)
+60 modules, 18,832 lines, 421 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.blade`
 
@@ -444,7 +444,7 @@ Smooth partition patches x(t, z) with analytic derivatives and curvature (decisi
 
 ## `implicit_geometry_kernel.blade.probe`
 
-A section is a probe of the blade field; it returns a section jet (decision 0041). Module, 1,004 lines, [source](../../../src/implicit_geometry_kernel/blade/probe.py).
+A section is a probe of the blade field; it returns a section jet (decision 0041). Module, 1,006 lines, [source](../../../src/implicit_geometry_kernel/blade/probe.py).
 
 | Name | Kind | Summary |
 |---|---|---|

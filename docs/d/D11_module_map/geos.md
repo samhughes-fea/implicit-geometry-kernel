@@ -5,11 +5,11 @@
 
 Kernel GEOS gateway: ctypes `libgeos_c`, WKB, numpy-backed 2-D types.
 
-6 modules, 1,499 lines, 65 public names. ↑ [Module map](../D11_module_map.md)
+6 modules, 1,506 lines, 65 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.geos`
 
-Kernel GEOS gateway: ctypes `libgeos_c`, WKB, numpy-backed 2-D types. Package, 47 lines, [source](../../../src/implicit_geometry_kernel/geos/__init__.py).
+Kernel GEOS gateway: ctypes `libgeos_c`, WKB, numpy-backed 2-D types. Package, 48 lines, [source](../../../src/implicit_geometry_kernel/geos/__init__.py).
 
 ## `implicit_geometry_kernel.geos.geom`
 
@@ -80,12 +80,12 @@ ctypes binding to `libgeos_c`. Module, 453 lines, [source](../../../src/implicit
 
 ## `implicit_geometry_kernel.geos.polygon`
 
-Area and moments of a polygon: the one place the kernel evaluates the shoelace sums. Module, 89 lines, [source](../../../src/implicit_geometry_kernel/geos/polygon.py).
+Area and moments of a polygon: the one place the kernel evaluates the shoelace sums. Module, 95 lines, [source](../../../src/implicit_geometry_kernel/geos/polygon.py).
 
 | Name | Kind | Summary |
 |---|---|---|
-| `polygon_sums` | function | Area and raw first and second moments of polygons, about the origin. |
-| `polygon_centroid` | function | Centroid of one polygon's region. |
+| `boundary_polygon_sums` | function | Area and raw first and second moments of polygons, about the origin. |
+| `boundary_polygon_centroid` | function | Centroid of one polygon's region. |
 
 ## `implicit_geometry_kernel.geos.predicates`
 

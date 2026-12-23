@@ -136,6 +136,9 @@ def test_a_cut_and_a_jet_are_integrated_by_the_same_function():
     jet = _jet()
     assert isinstance(jet.integrals(), ThinWallIntegrals) and isinstance(jet.cut.integrals(), ThinWallIntegrals)
     assert thin_wall_integrals(jet) == jet.integrals()
+    # both are boundary integration, and say so; so do the jet's exact regions
+    assert jet.integrals().method == jet.cut.integrals().method == "boundary"
+    assert {r.method for r in jet.regions()} == {"boundary"}
     assert thin_wall_integrals(jet.cut) == jet.cut.integrals()
     with pytest.raises(ValueError, match="carries its own thicknesses"):
         thin_wall_integrals(jet.cut, 0.01)

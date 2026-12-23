@@ -5,11 +5,11 @@
 
 Area and moment integrals of 2-D regions.
 
-17 modules, 3,338 lines, 75 public names. ↑ [Module map](../D11_module_map.md)
+17 modules, 3,343 lines, 75 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.integration`
 
-Area and moment integrals of 2-D regions. Package, 75 lines, [source](../../../src/implicit_geometry_kernel/integration/__init__.py).
+Area and moment integrals of 2-D regions. Package, 76 lines, [source](../../../src/implicit_geometry_kernel/integration/__init__.py).
 
 ## `implicit_geometry_kernel.integration.build`
 
@@ -166,7 +166,7 @@ Quadtree area-mesh specification. Module, 68 lines, [source](../../../src/implic
 
 ## `implicit_geometry_kernel.integration.thin_wall`
 
-Thin-wall integrals of strips: the one place the kernel integrates a wall as a strip. Module, 408 lines, [source](../../../src/implicit_geometry_kernel/integration/thin_wall.py).
+Thin-wall integrals of strips: the one place the kernel integrates a wall as a strip. Module, 412 lines, [source](../../../src/implicit_geometry_kernel/integration/thin_wall.py).
 
 | Name | Kind | Summary |
 |---|---|---|

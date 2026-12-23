@@ -528,7 +528,7 @@
    "iyy_origin": "",
    "tensor": ""
   },
-  "signature": "(area: 'float', centroid: 'tuple[float, float]', ixx: 'float', iyy: 'float', ixy: 'float', enclosed_area: 'float | None' = None, ds_over_t: 'float | None' = None, bredt: 'float | None' = None) -> None",
+  "signature": "(area: 'float', centroid: 'tuple[float, float]', ixx: 'float', iyy: 'float', ixy: 'float', enclosed_area: 'float | None' = None, ds_over_t: 'float | None' = None, bredt: 'float | None' = None, method: 'str' = 'boundary') -> None",
   "tier": "internal"
  },
  "implicit_geometry_kernel.blade.JetPlacement": {
@@ -552,7 +552,7 @@
  "implicit_geometry_kernel.blade.JetRegion": {
   "kind": "class",
   "members": {},
-  "signature": "(name: 'str', kind: 'str', layers: 'tuple[str, ...]', area: 'float', centroid: 'tuple[float, float]', ixx: 'float', iyy: 'float', ixy: 'float', rings: 'Tuple[Any, ...]') -> None",
+  "signature": "(name: 'str', kind: 'str', layers: 'tuple[str, ...]', area: 'float', centroid: 'tuple[float, float]', ixx: 'float', iyy: 'float', ixy: 'float', rings: 'Tuple[Any, ...]', method: 'str' = 'boundary') -> None",
   "tier": "provisional"
  },
  "implicit_geometry_kernel.blade.JetRun": {
@@ -1796,6 +1796,11 @@
   "signature": "(fields: 'Mapping[str, FieldMesh2D]') -> None",
   "tier": "provisional"
  },
+ "implicit_geometry_kernel.integration.BOUNDARY_POLYGON_SUMS": {
+  "kind": "tuple",
+  "signature": "",
+  "tier": "provisional"
+ },
  "implicit_geometry_kernel.integration.BoundaryPath": {
   "kind": "class",
   "members": {
@@ -1829,6 +1834,11 @@
   "signature": "(mesh: 'QuadTreeMesh', contour: 'np.ndarray | None' = None, stats: 'dict[str, object]' = <factory>) -> None",
   "tier": "provisional"
  },
+ "implicit_geometry_kernel.integration.INTEGRATION_METHODS": {
+  "kind": "tuple",
+  "signature": "",
+  "tier": "provisional"
+ },
  "implicit_geometry_kernel.integration.OffsetFamily": {
   "kind": "class",
   "members": {
@@ -1836,11 +1846,6 @@
    "project": "(self, points: 'ArrayLike') -> 'tuple[np.ndarray, np.ndarray]'"
   },
   "signature": "(points: 'ArrayLike', *, corner_deg: 'float' = 30.0) -> 'None'",
-  "tier": "provisional"
- },
- "implicit_geometry_kernel.integration.POLYGON_SUMS": {
-  "kind": "tuple",
-  "signature": "",
   "tier": "provisional"
  },
  "implicit_geometry_kernel.integration.PhiSampler": {
@@ -1909,7 +1914,7 @@
    "iyy_origin": "",
    "tensor": ""
   },
-  "signature": "(area: 'float', centroid: 'tuple[float, float]', ixx: 'float', iyy: 'float', ixy: 'float', enclosed_area: 'float | None' = None, ds_over_t: 'float | None' = None, bredt: 'float | None' = None) -> None",
+  "signature": "(area: 'float', centroid: 'tuple[float, float]', ixx: 'float', iyy: 'float', ixy: 'float', enclosed_area: 'float | None' = None, ds_over_t: 'float | None' = None, bredt: 'float | None' = None, method: 'str' = 'boundary') -> None",
   "tier": "provisional"
  },
  "implicit_geometry_kernel.integration.ThinWallTensors": {
@@ -1921,6 +1926,16 @@
  "implicit_geometry_kernel.integration.as_strips": {
   "kind": "function",
   "signature": "(points: 'Any', thickness: 'float') -> 'tuple[np.ndarray, np.ndarray, np.ndarray]'",
+  "tier": "provisional"
+ },
+ "implicit_geometry_kernel.integration.boundary_polygon_centroid": {
+  "kind": "function",
+  "signature": "(xy: 'Any') -> 'np.ndarray'",
+  "tier": "provisional"
+ },
+ "implicit_geometry_kernel.integration.boundary_polygon_sums": {
+  "kind": "function",
+  "signature": "(xy: 'Any') -> 'np.ndarray'",
   "tier": "provisional"
  },
  "implicit_geometry_kernel.integration.build_area_mesh_2d": {
@@ -1962,16 +1977,6 @@
   "kind": "function",
   "signature": "(loops: 'Sequence[Sequence[Sequence[float]]]', *, smooth: 'bool' = True, corner_deg: 'float' = 30.0) -> 'SecondMomentTensor'",
   "tier": "stable"
- },
- "implicit_geometry_kernel.integration.polygon_centroid": {
-  "kind": "function",
-  "signature": "(xy: 'Any') -> 'np.ndarray'",
-  "tier": "provisional"
- },
- "implicit_geometry_kernel.integration.polygon_sums": {
-  "kind": "function",
-  "signature": "(xy: 'Any') -> 'np.ndarray'",
-  "tier": "provisional"
  },
  "implicit_geometry_kernel.integration.ring_sums_S": {
   "kind": "function",

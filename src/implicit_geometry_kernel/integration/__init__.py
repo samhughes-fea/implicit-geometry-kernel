@@ -24,19 +24,20 @@ from implicit_geometry_kernel.integration.quadtree.quadrature import (
 )
 from implicit_geometry_kernel.integration.shoelace import ring_sums_S, section_properties_S, section_properties_Sprime, validate_and_orient_polygon
 from implicit_geometry_kernel.integration.quadtree.tree import QuadCell, QuadTreeMesh
-from implicit_geometry_kernel.geos import POLYGON_SUMS, polygon_centroid, polygon_sums
+from implicit_geometry_kernel.geos import INTEGRATION_METHODS, BOUNDARY_POLYGON_SUMS, boundary_polygon_centroid, boundary_polygon_sums
 from implicit_geometry_kernel.integration.spec import QuadtreeSpec
 from implicit_geometry_kernel.integration.thin_wall import ThinWallIntegrals, as_strips, strip_integrals, thin_wall_integrals
 from implicit_geometry_kernel.integration.types import AreaMesh2D, FieldMesh2D, PhiSampler
 
 __all__ = [
+    "INTEGRATION_METHODS",
     "AreaMesh2D",
     "BoundaryPath",
     "BoundaryTagger",
     "ClosedSpline",
     "FieldMesh2D",
     "OffsetFamily",
-    "POLYGON_SUMS",
+    "BOUNDARY_POLYGON_SUMS",
     "PhiSampler",
     "QuadCell",
     "QuadTreeMesh",
@@ -49,8 +50,8 @@ __all__ = [
     "build_shared_quadtree",
     "ensure_closed",
     "exact_second_moments",
-    "polygon_centroid",
-    "polygon_sums",
+    "boundary_polygon_centroid",
+    "boundary_polygon_sums",
     "ring_sums_S",
     "section_properties_S",
     "section_properties_Sprime",

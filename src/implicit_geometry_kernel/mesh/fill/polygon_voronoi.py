@@ -8,7 +8,7 @@ import numpy as np
 
 from implicit_geometry_kernel._numeric import segment_param
 
-from implicit_geometry_kernel.geos import polygon_centroid
+from implicit_geometry_kernel.geos import boundary_polygon_centroid
 from implicit_geometry_kernel.geos.geom import Polygon
 from implicit_geometry_kernel.mesh.fill.polygon import (
     _area2,
@@ -91,7 +91,7 @@ def _voronoi_cells(seeds: np.ndarray) -> list[np.ndarray]:
 
 
 def _cell_centroid(xy: np.ndarray) -> np.ndarray:
-    return polygon_centroid(xy)
+    return boundary_polygon_centroid(xy)
 
 
 def _clip_cells(raw: list[np.ndarray], ring: np.ndarray, domain: Polygon) -> list[np.ndarray]:

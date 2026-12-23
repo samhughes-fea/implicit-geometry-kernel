@@ -43,7 +43,7 @@ import numpy as np
 
 from implicit_geometry_kernel._numeric import offset_moments
 from implicit_geometry_kernel.geos import points_in_edges, points_in_ring, signed_area
-from implicit_geometry_kernel.integration import ThinWallIntegrals, polygon_sums, strip_integrals
+from implicit_geometry_kernel.integration import ThinWallIntegrals, boundary_polygon_sums, strip_integrals
 from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES as _TOL
 from implicit_geometry_kernel.blade.field import BladeField, FieldEvent, spline_derivatives
 from implicit_geometry_kernel.blade.patch import _dedupe
@@ -180,7 +180,8 @@ class JetRegion:
     (:func:`~implicit_geometry_kernel.blade.solid_regions`), in plane coordinates.
     ``area``, ``centroid`` and the second moments ``ixx``, ``iyy``, ``ixy`` (about the
     region's own centroid: the integrals of ``y^2``, ``x^2`` and ``x y`` over its area)
-    are the boundary (Green) integrals of its rings, the shoelace values. ``layers``
+    are the boundary (Green) integrals of its rings, the shoelace values, so ``method``
+    is ``"boundary"`` (one of ``integration.INTEGRATION_METHODS``). ``layers``
     are the partition's layer keys, never a laminate. ``rings`` are its outer rings
     then holes, ``(n, 2)`` each, in plane coordinates.
     """
@@ -194,6 +195,7 @@ class JetRegion:
     iyy: float
     ixy: float
     rings: Tuple[Any, ...]
+    method: str = "boundary"
 
 
 @dataclass(frozen=True)
@@ -614,7 +616,7 @@ class SectionJet:
             raw = np.zeros(6)
             outer = _outer_index(r.polygon)
             for k, ring in enumerate(rings):
-                m = polygon_sums(ring)
+                m = boundary_polygon_sums(ring)
                 raw += m if (m[0] >= 0.0) == (k in outer) else -m
             area = float(raw[0])
             if area <= 0.0:

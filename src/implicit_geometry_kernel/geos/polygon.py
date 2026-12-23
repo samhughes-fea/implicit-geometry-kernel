@@ -26,11 +26,17 @@ from typing import Any
 
 import numpy as np
 
-#: Order of the six sums of :func:`polygon_sums`.
-POLYGON_SUMS = ("area", "x", "y", "xx", "yy", "xy")
+#: The kernel's two ways to integrate over a region. ``"boundary"`` goes round the
+#: region's outline (Green's theorem: the shoelace sums, the smooth-curve integrals, the
+#: strip integrals); ``"area"`` sums over cells that fill it (the quadtree, the grid).
+#: They share no code, so each can check the other.
+INTEGRATION_METHODS = ("boundary", "area")
+
+#: Order of the six sums of :func:`boundary_polygon_sums`.
+BOUNDARY_POLYGON_SUMS = ("area", "x", "y", "xx", "yy", "xy")
 
 
-def polygon_sums(xy: Any) -> np.ndarray:
+def boundary_polygon_sums(xy: Any) -> np.ndarray:
     """Area and raw first and second moments of polygons, about the origin.
 
     Parameters
@@ -45,7 +51,7 @@ def polygon_sums(xy: Any) -> np.ndarray:
     ndarray
         ``(6,)`` or ``(..., 6)``: ``int 1``, ``int x``, ``int y``, ``int x^2``,
         ``int y^2`` and ``int x y`` over each ring's region (the order of
-        ``POLYGON_SUMS``), positive for an anticlockwise ring. A ring of fewer than
+        ``BOUNDARY_POLYGON_SUMS``), positive for an anticlockwise ring. A ring of fewer than
         three vertices gives zeros.
     """
     v = np.asarray(xy, float)
@@ -66,7 +72,7 @@ def polygon_sums(xy: Any) -> np.ndarray:
     ], axis=-1)
 
 
-def polygon_centroid(xy: Any) -> np.ndarray:
+def boundary_polygon_centroid(xy: Any) -> np.ndarray:
     """Centroid of one polygon's region.
 
     Parameters
@@ -80,10 +86,10 @@ def polygon_centroid(xy: Any) -> np.ndarray:
         ``(2,)`` in metres; the mean of the vertices where the ring encloses no area.
     """
     v = np.asarray(xy, float)
-    s = polygon_sums(v)
+    s = boundary_polygon_sums(v)
     if s[0] == 0.0:
         return np.asarray(v.mean(axis=0), float)
     return np.asarray(s[1:3] / s[0], float)
 
 
-__all__ = ["POLYGON_SUMS", "polygon_centroid", "polygon_sums"]
+__all__ = ["INTEGRATION_METHODS", "BOUNDARY_POLYGON_SUMS", "boundary_polygon_centroid", "boundary_polygon_sums"]

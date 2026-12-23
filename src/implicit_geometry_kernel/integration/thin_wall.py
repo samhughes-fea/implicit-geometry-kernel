@@ -34,7 +34,7 @@ import numpy as np
 
 from implicit_geometry_kernel.integration.green import SecondMomentTensor
 from implicit_geometry_kernel._numeric import offset_moments
-from implicit_geometry_kernel.geos import polygon_sums
+from implicit_geometry_kernel.geos import boundary_polygon_sums
 from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES
 
 _G6, _W6 = np.polynomial.legendre.leggauss(6)
@@ -67,6 +67,9 @@ class ThinWallIntegrals:
     bredt:
         ``4 A^2 / oint(ds / t)``, the torsion constant of a homogeneous single cell
         (m^4); geometric, multiply by a shear modulus downstream. Else ``None``.
+    method:
+        How the integrals were taken, one of ``INTEGRATION_METHODS``: always
+        ``"boundary"``, since a strip is integrated round its outline.
     """
 
     area: float
@@ -77,6 +80,7 @@ class ThinWallIntegrals:
     enclosed_area: float | None = None
     ds_over_t: float | None = None
     bredt: float | None = None
+    method: str = "boundary"
 
     @property
     def ixx_origin(self) -> float:
@@ -149,7 +153,7 @@ def _result(area: float, first: np.ndarray, second: np.ndarray, **cell: float | 
     c = first / area
     j = second - area * np.outer(c, c)
     return ThinWallIntegrals(float(area), (float(c[0]), float(c[1])), float(j[1, 1]), float(j[0, 0]),
-                             float(j[0, 1]), **cell)
+                             float(j[0, 1]), cell.get("enclosed_area"), cell.get("ds_over_t"), cell.get("bredt"))
 
 
 def _faces(face: Any, n: int) -> np.ndarray:
@@ -252,7 +256,7 @@ def strip_integrals(a: Any, b: Any, thickness: Any, *, start_face: Any = None, e
     quad = _strip_quads(a, b, thickness, start_face, end_face)
     if not len(quad):
         return ThinWallIntegrals(0.0, (0.0, 0.0), 0.0, 0.0, 0.0)
-    area, sx, sy, sxx, syy, sxy = polygon_sums(quad).sum(axis=0)
+    area, sx, sy, sxx, syy, sxy = boundary_polygon_sums(quad).sum(axis=0)
     return _result(float(area), np.array([sx, sy]), np.array([[sxx, sxy], [sxy, syy]]))
 
 

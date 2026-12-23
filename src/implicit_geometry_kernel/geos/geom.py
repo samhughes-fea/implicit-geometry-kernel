@@ -227,9 +227,9 @@ class Polygon:
         xy = self._ext.coords._xy
         if xy.shape[0] < 3:
             return Point(0.0, 0.0)
-        from implicit_geometry_kernel.geos.polygon import polygon_centroid
+        from implicit_geometry_kernel.geos.polygon import boundary_polygon_centroid
 
-        cx, cy = polygon_centroid(xy)
+        cx, cy = boundary_polygon_centroid(xy)
         return Point(float(cx), float(cy))
 
     def representative_point(self) -> Point:

@@ -33,6 +33,7 @@ from typing import Any, ClassVar
 
 import numpy as np
 
+from implicit_geometry_kernel.mesh.elements import penta10_halves, penta10_rule, penta10_shape
 from implicit_geometry_kernel.mesh.solid.section import (
     SectionSolidMesh,
     _SUM_ROUNDOFF,
@@ -218,6 +219,9 @@ class LayeredSolidMesh:
         """``(E,)`` the least Jacobian determinant of each element's corner map at its Gauss points."""
         out = np.zeros(self.n_elements)
         for k, (el, kind) in enumerate(zip(self.elements, self.kinds)):
+            if kind == "Penta10":   # valid exactly when its two halves are valid hexahedra (R15.2)
+                out[k] = float(min(np.min(_detj(half)) for half in penta10_halves(self.nodes[np.asarray(el, int)])))
+                continue
             nc = 8 if kind.startswith("Hex") else 6
             out[k] = float(np.min(_detj(self.nodes[np.asarray(el[:nc], int)])))
         return out
@@ -441,6 +445,8 @@ _WEDGE_GAUSS = np.array([(r, s, z) for z in (-_G, _G) for r, s in _TRI_GAUSS])
 def _shape(kind: str, p: np.ndarray) -> np.ndarray:
     """Shape functions of a ``Hex8``, ``Hex20``, ``Wedge6`` or ``Wedge15`` at ``p`` (node order of :class:`LayeredSolidMesh`)."""
     x, y, z = p
+    if kind == "Penta10":
+        return penta10_shape(float(np.real(x)), float(np.real(y)), float(np.real(z)))[0]
     if kind == "Hex8":
         return 0.125 * (1 + _HEX_C[:, 0] * x) * (1 + _HEX_C[:, 1] * y) * (1 + _HEX_C[:, 2] * z)
     if kind == "Hex20":
@@ -473,6 +479,8 @@ _STEP = float(np.sqrt(np.finfo(float).tiny))  # complex step: no subtraction, so
 
 def _dshape(kind: str, p: np.ndarray) -> np.ndarray:
     """``(n, 3)`` derivatives of the shape functions at ``p``, by the complex step (exact to round-off for polynomials)."""
+    if kind == "Penta10":   # piecewise: its derivatives are written out (R15.4), no complex step across the crease
+        return penta10_shape(float(p[0]), float(p[1]), float(p[2]))[1]
     out = np.empty((len(_shape(kind, p)), 3))
     for d in range(3):
         q = np.asarray(p, complex).copy()
@@ -492,7 +500,8 @@ _HEX_RULE = ([np.array([a, b, c]) for c in _G3[0] for b in _G3[0] for a in _G3[0
              [wa * wb * wc for wc in _G3[1] for wb in _G3[1] for wa in _G3[1]])
 _WEDGE_RULE = ([np.array([r, s, c]) for c in _G3[0] for r, s in _TRI6[0]],
                [wt * wc for wc in _G3[1] for wt in _TRI6[1]])
-_RULES = {"Hex8": _HEX_RULE, "Hex20": _HEX_RULE, "Wedge6": _WEDGE_RULE, "Wedge15": _WEDGE_RULE}
+_PENTA_RULE = (list(penta10_rule()[0]), list(penta10_rule()[1]))
+_RULES = {"Hex8": _HEX_RULE, "Hex20": _HEX_RULE, "Wedge6": _WEDGE_RULE, "Wedge15": _WEDGE_RULE, "Penta10": _PENTA_RULE}
 
 
 def _weights(nc: int) -> np.ndarray:

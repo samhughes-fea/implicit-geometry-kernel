@@ -57,7 +57,7 @@ from implicit_geometry_kernel.mesh.tables import CONSTRUCTORS
 
 _VTK_TRIANGLE, _VTK_QUAD, _VTK_POLYGON = 5, 9, 7
 _VTK_QUADRATIC_TRIANGLE, _VTK_QUADRATIC_QUAD = 22, 23
-_VTK_SOLID = {"T3": 5, "Q4": 9, "T6": 22, "Q8": 23, "Hex8": 12, "Wedge6": 13, "Hex20": 25, "Wedge15": 26}
+_VTK_SOLID = {"T3": 5, "Q4": 9, "T6": 22, "Q8": 23, "Hex8": 12, "Wedge6": 13, "Hex20": 25, "Wedge15": 26, "Penta10": 15}
 _TYPES = {np.dtype("<f8"): "Float64", np.dtype("<i8"): "Int64", np.dtype("u1"): "UInt8"}
 
 

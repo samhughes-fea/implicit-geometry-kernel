@@ -4,7 +4,7 @@
     python scripts/check_doors.py --update   # rewrite the baseline (only to shrink it)
 
 A directory's door is the ``__all__`` of its ``__init__.py``. The check reads the
-source with ``ast`` (nothing is imported) and reports four kinds of problem, one
+source with ``ast`` (nothing is imported) and reports five kinds of problem, one
 line each:
 
 ``no-door DIR``
@@ -20,6 +20,9 @@ line each:
     two siblings in ``DIR`` that import each other, so they have no order. A
     sibling is a subdirectory, or ``(modules)``: the directory's own modules
     apart from ``__init__.py``.
+``long-file FILE``
+    a file of more than 1,000 lines, not counting lines that are only a comment
+    (decision 0053, amendment 1).
 
 Imports inside functions and under ``TYPE_CHECKING`` count like any other: they
 name the same path. Modules of one directory import each other directly, and a
@@ -44,6 +47,7 @@ PACKAGE = "implicit_geometry_kernel"
 SOURCE = ROOT / "src" / PACKAGE
 BASELINE = ROOT / "docs" / "door-baseline.txt"
 LOOSE = "(modules)"
+MAX_LINES = 1000
 
 
 def _directories(source: Path) -> list[Path]:
@@ -102,6 +106,11 @@ def _resolve(module: str, source: Path) -> tuple[Path, list[str]]:
     return directory, []
 
 
+def code_lines(text: str) -> int:
+    """Lines of a file, leaving out the lines that are only a comment."""
+    return sum(1 for line in text.splitlines() if not line.lstrip().startswith("#"))
+
+
 def _label(path: Path, source: Path) -> str:
     rel = path.relative_to(source).as_posix()
     return "." if rel == "." else rel
@@ -118,7 +127,7 @@ def problems(source: Path = SOURCE) -> list[str]:
     Returns
     -------
     list of str
-        One line per problem, in the four forms the module docstring lists.
+        One line per problem, in the five forms the module docstring lists.
     """
     found: set[str] = set()
     for directory in _directories(source):
@@ -129,6 +138,8 @@ def problems(source: Path = SOURCE) -> list[str]:
         here = path.parent
         above = [here, *here.parents]
         file_label = _label(path, source)
+        if code_lines(path.read_text(encoding="utf-8")) > MAX_LINES:
+            found.add(f"long-file {file_label}")
         for module, names in _imports(path, source):
             target, rest = _resolve(module, source)
             # a name imported from a package may itself be a module or a subdirectory

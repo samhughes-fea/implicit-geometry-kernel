@@ -12,7 +12,8 @@ import pytest
 
 from implicit_geometry_kernel import Airfoil, BladeGeometry, Station
 from implicit_geometry_kernel.blade import solid_regions
-from implicit_geometry_kernel.mesh import LayeredSolidMesh, TopologyChangeError, layered_solid_mesh, column_shell_mesh
+from implicit_geometry_kernel.mesh import (LayeredSolidMesh, TopologyChangeError, column_shell_mesh, layered_solid_mesh,
+                                           shell_mesh)
 
 H = 0.05
 _HEX_FACES = ((0, 1, 2, 3), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7))
@@ -465,3 +466,83 @@ def test_a_tapered_blade_keeps_one_topology_where_columns_come_near(layout, zs):
     assert np.all(mesh.min_jacobian() > 0.0)
     assert set(_faces(mesh).values()) <= {1, 2}
     assert float(mesh.volumes().sum()) == pytest.approx(_region_volume(geo, *zs), rel=5e-3)  # R7.4
+
+
+def _tapered_box():
+    af = Airfoil.naca4("0018")
+    stations = [Station(0.0, 1.0, af, twist=5.0, pitch_axis=0.3), Station(4.0, 0.7, af, twist=0.0, pitch_axis=0.3)]
+    return BladeGeometry(stations, "2D-F-LC-0R", 0.004, spar_cap_thickness=0.008, shear_web_thickness=0.004,
+                         pitch_axis=0.3, trailing_edge="pinch")
+
+
+@pytest.fixture(scope="module")
+def counts_change():
+    """A box spar on a taper with the shell whose column counts follow the width: the loop
+    loses columns in both bays and the fore web two in the second."""
+    geo = _tapered_box()
+    zs = [0.5, 2.0, 3.5]
+    shell = shell_mesh(geo, h=0.025, zs=zs)
+    return geo, zs, shell
+
+
+def test_the_solid_follows_a_shell_whose_column_counts_change(counts_change):
+    """Where the shell ends two columns in a bay (decision 0052 rule 2), the solid's two columns
+    close onto the lines beside them over that bay (R14 section 3.5): wall hexahedra become wedges, the
+    core's triangles beside them collapsed wedges, and no other kind of element appears. The
+    mesh is valid and conforming, every bay holds its sections' volumes, and every shell node
+    on a station that had a column on a shell of one count has one here."""
+    geo, zs, shell = counts_change
+    origin = np.asarray(shell.node_origin)
+    inside = np.flatnonzero(origin == "transition")
+    hosts = {shell.node_host[i] for i in inside}
+    assert "loop" in hosts and any(host != "loop" for host in hosts)    # skin and web counts both change
+    mesh = layered_solid_mesh(geo, shell, order=1)
+    assert set(mesh.kinds) == {"Hex8", "Wedge6"}
+    assert np.all(mesh.min_jacobian() > 0.0) and np.all(mesh.volumes() > 0.0)
+    assert set(_faces(mesh).values()) <= {1, 2}
+    assert len(np.unique(np.round(mesh.nodes, 9), axis=0)) == mesh.n_nodes
+    assert int(np.sum(mesh.collapsed)) > 0
+    # the bay toward the tip has fewer columns, so fewer elements
+    per_bay = np.bincount(mesh.bay, minlength=2)
+    assert per_bay[1] < per_bay[0]
+    for kind in ("cap", "web"):
+        areas = [sum(r.polygon.area for r in solid_regions(geo.section_at(z)) if r.kind == kind) for z in zs]
+        got = mesh.volumes()[np.array([k == kind for k in mesh.region_kind])]
+        for bay in (0, 1):
+            want = 0.5 * (areas[bay] + areas[bay + 1]) * (zs[bay + 1] - zs[bay])
+            assert float(got[mesh.bay[np.array([k == kind for k in mesh.region_kind])] == bay].sum()) \
+                == pytest.approx(want, rel=2e-3)  # R14.6: straight edges on a taper
+    # the shell's nodes: every station node of the loop has a column, on it to round-off but
+    # for the trailing edge's own node at each station (the wedge's first column, Section 3.3);
+    # the nodes inside a bay have none
+    closure = mesh.shell_closure(shell)
+    assert np.all(np.isnan(closure[inside]))
+    on_loop = np.flatnonzero((origin == "station") & (np.asarray(shell.node_host) == "loop"))
+    assert np.all(np.isfinite(closure[on_loop]))
+    assert int(np.sum(closure[on_loop] > 1e-6)) == len(zs)
+
+
+def test_the_columns_that_end_in_quadratic_elements(counts_change):
+    """The same chunk in 20-node hexahedra and 15-node wedges: valid, conforming, same counts."""
+    geo, zs, shell = counts_change
+    linear = layered_solid_mesh(geo, shell, order=1)
+    mesh = layered_solid_mesh(geo, shell, order=2)
+    assert set(mesh.kinds) == {"Hex20", "Wedge15"}
+    assert mesh.n_elements == linear.n_elements
+    assert np.all(mesh.min_jacobian() > 0.0) and np.all(mesh.volumes() > 0.0)
+    assert set(_faces(mesh).values()) <= {1, 2}
+    assert int(np.sum(mesh.collapsed)) == int(np.sum(linear.collapsed))
+
+
+def test_a_shell_of_one_count_gives_the_mesh_it_gave():
+    """Where no count changes the shell with counts that follow the width is the shell of one
+    count, and the solid on either is the same mesh."""
+    geo = _blade("2D-F-LC-0R", "pinch")
+    zs = [3.0, 5.0]
+    shell = shell_mesh(geo, h=0.06, zs=zs)
+    assert "transition" not in set(shell.node_origin)
+    one = layered_solid_mesh(geo, column_shell_mesh(geo, h=0.06, zs=zs), order=1)
+    two = layered_solid_mesh(geo, shell, order=1)
+    assert one.n_elements == two.n_elements
+    assert all(np.array_equal(a, b) for a, b in zip(one.elements, two.elements))
+    assert np.allclose(one.nodes, two.nodes, rtol=0.0, atol=1e-12)

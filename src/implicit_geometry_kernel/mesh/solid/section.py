@@ -1125,8 +1125,14 @@ class _Mesher:
                  hit_plan: Mapping[str, Sequence[tuple[int, Any]]] | None = None,
                  ghost_faces: Mapping[tuple[str, int, int], tuple[float, float]] | None = None,
                  ghost_parts: Mapping[str, Sequence[tuple[Any, Any]]] | None = None,
-                 web_junctions: Sequence[tuple[str, int]] = ()) -> None:
+                 web_junctions: Sequence[tuple[str, int]] = (),
+                 web_column_ids: Mapping[str, Sequence[int]] | None = None) -> None:
         from implicit_geometry_kernel.blade.solid_regions import solid_regions
+
+        #: per web, the number that names each of its prescribed columns (its place in
+        #: ``web_columns`` by default): the layered solid numbers a web's columns along
+        #: the span, where a station may not have them all
+        self.web_column_ids = {k: [int(q) for q in v] for k, v in (web_column_ids or {}).items()}
 
         #: web ends (web, end) whose junction with the loop is a row line of the web here
         #: though the loop has no run end there: another station of the layered solid has
@@ -2323,7 +2329,8 @@ class _Mesher:
                     self.web_hit_names[run.name][hit_rank[u]].add(loop_name(idx))
                     self.web_hit_sides.setdefault(run.name, {}).setdefault(hit_rank[u], {})[
                         0 if side == 0 else 1] = loop_name(idx)
-            given_u = {} if given is None else {round(u, 12): q for q, u in enumerate(
+            ids_given = self.web_column_ids.get(run.name)
+            given_u = {} if given is None else {round(u, 12): (q if ids_given is None else ids_given[q]) for q, u in enumerate(
                 (float(x) - s_bot) / (s_top - s_bot) for x in given)}
             wnames: list[Any] = []
             own_k = 0

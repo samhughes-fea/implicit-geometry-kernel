@@ -16,7 +16,9 @@ the middle station (of those with every web: the other stations are then least f
 it); at the other stations its interior nodes follow the wall by the discrete
 harmonic extension. Every station is meshed in one topology. A web that starts or
 stops inside the span keeps its foot columns where it is absent, and in a bay without
-it its elements are the core's. Any other topology change along the span (a cap or
+it its elements are the core's. A shell column that ends along the span (the shell's
+column counts follow the width, decision 0052 rule 2) closes onto the line beside it
+over the bay: wall hexahedra become wedges there. Any other topology change along the span (a cap or
 layer that starts or ends, a trailing-edge closure that changes its count) is not
 joined yet: the builder refuses with :class:`TopologyChangeError`, naming the two
 stations. Decision 0050 rules 3, 7, 11 and 12;
@@ -653,9 +655,10 @@ def _shell_columns(shell: Any, geo: Any) -> dict[float, tuple[list[tuple[int, fl
     out: dict[float, tuple[list[tuple[int, float]], dict[str, list[tuple[int, float]]]]] = {
         float(z): ([], {}) for z in stations}
     offsets: dict[float, dict[str, float]] = {}
+    origin = getattr(shell, "node_origin", None)
     for i, (h, a) in enumerate(zip(host, arc)):
-        if not h or not np.isfinite(a):
-            continue
+        if not h or not np.isfinite(a) or (origin is not None and origin[i] == "transition"):
+            continue    # (a node between stations, where a column count changes, is on no station)
         z = float(stations[int(np.argmin(np.abs(stations - nodes[i, 2])))])
         if h == "loop":
             out[z][0].append((i, float(a)))
@@ -671,6 +674,138 @@ def _shell_columns(shell: Any, geo: Any) -> dict[float, tuple[list[tuple[int, fl
         for v in webs.values():
             v.sort()
     return out
+
+
+def _column_tracks(shell: Any, cols: dict, Z: np.ndarray
+                   ) -> tuple[list[dict[int, int]], list[dict[str, list[int]]], list[dict[str, dict[int, int]]]]:
+    """Follow the shell's columns along the span where their number changes (decision 0052 rule 2).
+
+    The shell changes a segment's column count by two in a bay: two neighbouring
+    columns of the wide station end on nodes between the stations, each beside a
+    column (or a line of the skeleton) that runs on. A column is the chain of station
+    nodes joined by element edges; one that is not at a station has closed there onto
+    what it ended beside. ``cols`` is rewritten so that every station lists every loop
+    column in one order, a column that is not there with the shell node and place of
+    the one it has closed onto. Returns, per station: that loop column by each loop
+    column that is not there; per web the numbers of its columns that are there (in
+    the order ``cols`` has them); and per web, by each of its columns that is not
+    there, the way along the web (+1 or -1) to the line it has closed onto. All empty
+    where no count changes.
+    """
+    K = len(Z)
+    origin = getattr(shell, "node_origin", None)
+    none: tuple[list[dict[int, int]], list[dict[str, list[int]]], list[dict[str, dict[int, int]]]] = (
+        [{} for _ in range(K)], [{} for _ in range(K)], [{} for _ in range(K)])
+    if origin is None or "transition" not in origin:
+        return none
+    nbrs: dict[int, set[int]] = {}
+    for el in shell.elements:
+        c = [int(i) for i in el]
+        for a, b in zip(c, c[1:] + c[:1]):
+            nbrs.setdefault(a, set()).add(b)
+            nbrs.setdefault(b, set()).add(a)
+
+    def follow(lists: list[list[tuple[int, float]] | None], what: str) -> tuple[list[dict[int, int]], dict[tuple[int, int], int]]:
+        """The columns of one host as ``{station: place in its list}``, first station first."""
+        where = {int(n): (k, q) for k, lst in enumerate(lists) if lst is not None for q, (n, _) in enumerate(lst)}
+        parent = {key: key for key in where.values()}
+
+        def find(x: tuple[int, int]) -> tuple[int, int]:
+            while parent[x] != x:
+                parent[x] = parent[parent[x]]
+                x = parent[x]
+            return x
+
+        for n, (k, q) in where.items():
+            for m in nbrs.get(n, ()):
+                if m in where and where[m][0] == k + 1:
+                    parent[find(where[m])] = find((k, q))
+        groups: dict[tuple[int, int], dict[int, int]] = {}
+        for k, q in where.values():
+            at = groups.setdefault(find((k, q)), {})
+            if k in at:
+                raise TopologyChangeError(
+                    f"two columns of {what} in the shell mesh at z = {Z[k]:.6g} run on to one column of the next "
+                    "station; the layered solid follows a column count that changes by the shell's three-to-one bays only")
+            at[k] = q
+        tracks = sorted(groups.values(), key=lambda at: (min(at), at[min(at)]))
+        for at in tracks:
+            if sorted(at) != list(range(min(at), max(at) + 1)):
+                raise TopologyChangeError(f"a column of {what} in the shell mesh ends and starts again along the chunk; "
+                                          "the layered solid does not follow that")
+        return tracks, {(k, q): t for t, at in enumerate(tracks) for k, q in at.items()}
+
+    def beside(n: int, where: Mapping[int, int]) -> tuple[int | None, int | None]:
+        """Of the column that ends at node ``n``: the column of the next station it ends beside
+        (``where`` numbers that station's nodes), and the other column that ends with it."""
+        onto = partner = None
+        for m in sorted(nbrs.get(n, ())):
+            if origin[m] != "transition":
+                continue
+            for j in sorted(nbrs.get(m, ())):
+                if j in where and onto is None:
+                    onto = where[j]
+                if origin[j] == "transition":
+                    for i in sorted(nbrs.get(j, ())):
+                        if i != n and origin[i] != "transition" and i not in where and partner is None and i != m:
+                            partner = i
+        return onto, partner
+
+    # the loop
+    loops = [cols[float(z)][0] for z in Z]
+    tracks, track_of = follow(list(loops), "the loop")
+    host: list[dict[int, int]] = [{} for _ in range(K)]
+    for t, at in enumerate(tracks):
+        lo, hi = min(at), max(at)
+        for k_from, ks in ((hi, range(hi + 1, K)), (lo, range(lo - 1, -1, -1))):
+            near: int | None = None
+            for k in ks:
+                if near is None:
+                    near = beside(int(loops[k_from][at[k_from]][0]),
+                                  {int(n): track_of[k, q] for q, (n, _) in enumerate(loops[k])})[0]
+                if near is None:
+                    raise TopologyChangeError(
+                        f"a loop column of the shell mesh that is at z = {Z[k_from]:.6g} and not at {Z[k]:.6g} ends "
+                        "beside no column that runs on (not one of the shell's three-to-one bays); the layered solid "
+                        "does not follow that")
+                host[k][t] = near
+    # a column that has closed onto one that has closed is on the one that is there
+    for k in range(K):
+        for t in list(host[k]):
+            seen = {t}
+            while host[k][t] in host[k]:
+                if host[k][t] in seen:
+                    raise TopologyChangeError(f"loop columns of the shell mesh close onto each other at z = {Z[k]:.6g}")
+                seen.add(host[k][t])
+                host[k][t] = host[k][host[k][t]]
+    # the webs: a column's way to what it closed onto is away from the column that ended with it
+    web_ids: list[dict[str, list[int]]] = [{} for _ in range(K)]
+    web_way: list[dict[str, dict[int, int]]] = [{} for _ in range(K)]
+    for web in sorted({w for z in Z for w in cols[float(z)][1]}):
+        lists = [cols[float(z)][1].get(web) for z in Z]
+        # (a web with no column between its feet at a station is there with an empty list)
+        on = [k for k, z in enumerate(Z) if web in cols[float(z)][1]]
+        w_tracks, w_of = follow(lists, f"web {web!r}")
+        for k in on:
+            web_ids[k][web] = [w_of[k, q] for q in range(len(lists[k] or ()))]
+        d_of = {int(n): float(d) for lst in lists if lst is not None for n, d in lst}
+        for t, at in enumerate(w_tracks):
+            lo, hi = min(at), max(at)
+            for k_from, ks in ((hi, range(hi + 1, K)), (lo, range(lo - 1, -1, -1))):
+                n = int((lists[k_from] or [])[at[k_from]][0])
+                partner = beside(n, {})[1]
+                for k in ks:
+                    if partner is None or partner not in d_of or d_of[partner] == d_of[n]:
+                        raise TopologyChangeError(
+                            f"a column of web {web!r} in the shell mesh that is at z = {Z[k_from]:.6g} and not at "
+                            f"{Z[k]:.6g} does not end in one of the shell's three-to-one bays; the layered solid does "
+                            "not follow that")
+                    web_way[k].setdefault(web, {})[t] = 1 if d_of[n] > d_of[partner] else -1
+    for k, z in enumerate(Z):
+        loop = loops[k]
+        cols[float(z)] = ([loop[tracks[t][k]] if k in tracks[t] else loop[tracks[host[k][t]][k]]
+                           for t in range(len(tracks))], cols[float(z)][1])
+    return host, web_ids, web_way
 
 
 def layered_solid_mesh(
@@ -744,14 +879,9 @@ def layered_solid_mesh(
             raise ValueError("give the shell mesh or its edge length h")
         from implicit_geometry_kernel.mesh.shell.shell_mesh import column_shell_mesh
 
-        # One column count along the chunk: the solid's columns are the shell's,
-        # and a count that changes inside it is not carried through the wall yet.
+        # One column count along the chunk, as before the shell's counts followed the
+        # width: a shell given by the caller may change its counts (R14 Section 3.5).
         shell = column_shell_mesh(geo, h=float(h), zs=zs)
-    elif "transition" in getattr(shell, "node_origin", ()):
-        raise TopologyChangeError(
-            "the shell mesh's column count changes along the span (it has nodes between stations, decision 0052): "
-            "the layered solid needs the same columns at every station. Leave `shell` out and give `h` and `zs`, "
-            'or build the shell with mesh.column_shell_mesh')
     if h is None:
         h = float(getattr(getattr(shell, "recipe", None), "h", 0.0) or 0.0) or None
     from implicit_geometry_kernel.blade.digest import geometry_digest
@@ -1265,20 +1395,31 @@ def _build(geo: Any, shell: Any, h: float | None, order: int, rows_per_layer: in
     K = len(Z)
     if K < 2:
         raise ValueError("the shell mesh has fewer than two stations")
+    #: per station, the loop columns that are not there (the shell's count has changed) by
+    #: the column each has closed onto
+    #: and per web: the numbers of its columns that are there, and by each that is not the
+    #: way along the web to the line it has closed onto
+    shut_cols, web_ids, web_way = _column_tracks(shell, cols, Z)
+
+    def web_id(k: int, web: str, n: int) -> list[int]:
+        """The numbers along the span of web ``web``'s shell columns at station ``k``."""
+        return web_ids[k].get(web, list(range(n)))
 
     def mesher(k: int, extra: Sequence[tuple[float, Any]] = (), split: Sequence[str] = (),
                plan: Sequence[Sequence[Any]] | None = None, hits: Any = None,
                ghosts: Mapping[tuple[str, int, int], tuple[float, float]] | None = None,
                own_split: Mapping[str, Sequence[float]] | None = None) -> Any:
         loop, webs = cols[float(Z[k])]
-        keep = [i for i in range(len(loop)) if i not in on_step and i not in wedge_out]
+        keep = [i for i in range(len(loop)) if i not in on_step and i not in wedge_out and i not in shut_cols[k]]
         extra = [*cap_cols[k], *wedge_cols[k], *extra]
         a = [x for x, _ in first_cols[k]] + [loop_a[k][i] for i in keep] + [x for x, _ in extra]
         names = [n for _, n in first_cols[k]] + [("col", i) for i in keep] + [n for _, n in extra]
         m = _Mesher(geo.section_at(float(Z[k])), h, int(rows_per_layer), int(order),
                     (splits[k] if own_split is None else own_split) or None, "all",
-                    columns=a, web_columns={w: [d for q, (_, d) in enumerate(v) if q not in web_out.get(w, ())]
+                    columns=a, web_columns={w: [d for q, (_, d) in zip(web_id(k, w, len(v)), v) if q not in web_out.get(w, ())]
                                             for w, v in webs.items()},
+                    web_column_ids={w: [q for q in web_id(k, w, len(v)) if q not in web_out.get(w, ())]
+                                    for w, v in webs.items()},
                     column_names=names, split_webs=split, merge_plan=plan,
                     hit_plan=hits, ghost_faces=ghosts, ghost_parts=ghost_parts[k], web_junctions=junction_lines)
         return m, m.build()
@@ -1315,12 +1456,16 @@ def _build(geo: Any, shell: Any, h: float | None, order: int, rows_per_layer: in
     # likewise a shell column of a web that is one line with another of the web's lines (a
     # cap's row line across it, or its end) at some station: on a taper the web gets
     # shorter and its columns near those lines
-    web_kept: dict[str, list[set[int]]] = {}
-    for me, _ in first:
+    web_kept: dict[str, set[int]] = {}
+    web_lost: dict[str, set[int]] = {}
+    for k, (me, _) in enumerate(first):
         for name, wnames, _ in me._web_names.values():
-            web_kept.setdefault(name, []).append({n[1] for n in wnames if n[0] == "col"})
-    for name, kept in web_kept.items():
-        varies = set().union(*kept) - kept[0].intersection(*kept[1:])
+            kept = {n[1] for n in wnames if n[0] == "col"}
+            web_kept.setdefault(name, set()).update(kept)
+            web_lost.setdefault(name, set()).update(
+                set(web_id(k, name, len(cols[float(Z[k])][1].get(name, ())))) - kept)
+    for name in web_kept:
+        varies = web_kept[name] & web_lost[name]
         if varies:
             web_out[name] = varies
     if wedge_out or web_out:
@@ -1517,6 +1662,10 @@ def _build(geo: Any, shell: Any, h: float | None, order: int, rows_per_layer: in
                                   "needs one (a sub-layer that starts where another has stopped is not joined yet)")
     # and has every stepped cap at its wide: the cap's elements between its two faces are the cap's there
     whole = [k for k in whole if all(step.wide[k] for step in face_steps)]
+    if whole and (any(shut_cols) or any(web_way)) and not [k for k in whole if not shut_cols[k] and not web_way[k]]:
+        raise TopologyChangeError("no station has every column of the shell mesh (a count rises in one place and "
+                                  "falls in another along the chunk); the layered solid needs one")
+    whole = [k for k in whole if not shut_cols[k] and not web_way[k]]
     if not whole:
         raise TopologyChangeError("no station has every web, every sub-layer of layers= and every cap that steps "
                                   "in width at its widest; the layered solid needs one")
@@ -1562,6 +1711,7 @@ def _build(geo: Any, shell: Any, h: float | None, order: int, rows_per_layer: in
     base_side_of = {tuple(name): (w, r, flag) for w, by_row in base_sides.items()
                     for r, sides in by_row.items() for flag, name in sides.items()}
     col_alias: dict[Any, Any] = {}
+    web_shut: dict[str, dict[int, Any]] = {}
     web_first: dict[str, np.ndarray] = {}
     sides_k: dict[str, dict[int, dict[int, Any]]] = {}
     hits_k: dict[str, dict[int, set]] = {}
@@ -1576,6 +1726,16 @@ def _build(geo: Any, shell: Any, h: float | None, order: int, rows_per_layer: in
         if x[0] == "web" and x[1] in web_first and int(x[2]) < len(web_first[x[1]]):
             # a web's row line that has closed onto the one before it is that line here
             x = ("web", x[1], int(web_first[x[1]][int(x[2])]), x[3])
+        if x[0] == "web" and isinstance(x[3], tuple) and x[3][0] == "col" and x[3][1] in web_shut.get(x[1], {}):
+            # a web's column that is not here has closed onto the next line along the web:
+            # another column, a row line that crosses the web, or the web's end
+            onto = web_shut[x[1]][x[3][1]]
+            if onto[0] == "end":
+                ends_k = feet_k.get(x[1], ())
+                if int(onto[1]) < len(ends_k) and int(x[2]) < len(ends_k[int(onto[1])]) \
+                        and ends_k[int(onto[1])][int(x[2])] is not None:
+                    return ("loop",) + tuple(ends_k[int(onto[1])][int(x[2])])
+            x = ("web", x[1], x[2], onto)
         if x[0] == "mid":
             pass   # by its ends, below: an end's row line may have another rank here
         elif x[0] == "loop" and x[1] in col_alias:
@@ -1665,7 +1825,8 @@ def _build(geo: Any, shell: Any, h: float | None, order: int, rows_per_layer: in
     for k in range(K):
         m = meshes[k]
         there_k = {x: i for i, x in enumerate(m.node_ident) if x is not None}
-        closed_at.append(bool(splits[k]) and any(p <= 0.0 for parts in splits[k].values() for p in parts))
+        closed_at.append(bool(splits[k]) and any(p <= 0.0 for parts in splits[k].values() for p in parts)
+                         or bool(shut_cols[k]) or bool(web_way[k]))
         bridge: dict[int, tuple[int, int]] = {}
         if closed_at[k]:
             where = {}
@@ -1675,6 +1836,33 @@ def _build(geo: Any, shell: Any, h: float | None, order: int, rows_per_layer: in
             web_first = {w: v[2] for w, v in meshers[k].web_lines.items()}
             sides_k = meshers[k].web_hit_sides
             col_alias = {}
+            # a shell column that is not here has closed onto the next line of the mesh on
+            # the side of the column it ended beside (a web's foot or a cap's face may stand between)
+            order_b = list(base_me.column_names)
+            for t, onto in shut_cols[k].items():
+                if ("col", t) not in order_b:
+                    continue    # (not a column of the solid at any station)
+                i_t = order_b.index(("col", t))
+                L_b = base_me.loop.length
+                way = 1 if (loop_a[b][onto] - loop_a[b][t] + 0.5 * L_b) % L_b - 0.5 * L_b > 0.0 else -1
+                for hop in range(1, len(order_b)):
+                    name_b = order_b[(i_t + way * hop) % len(order_b)]
+                    if not (name_b[0] == "col" and name_b[1] in shut_cols[k]):
+                        col_alias[("col", t)] = name_b
+                        break
+            web_shut = {w: {q: None for q in ways} for w, ways in web_way[k].items()}
+            for w_name, wnames_b, _ in base_me._web_names.values():
+                for q, way in web_way[k].get(w_name, {}).items():
+                    if ("col", q) not in wnames_b:
+                        web_shut[w_name].pop(q, None)
+                        continue
+                    i_q = wnames_b.index(("col", q))
+                    while True:
+                        i_q += way
+                        name_b = wnames_b[i_q]
+                        if not (name_b[0] == "col" and name_b[1] in web_way[k][w_name]):
+                            web_shut[w_name][q] = name_b
+                            break
             for w, ends in feet_k.items():
                 for end_b, end_k in zip(base_feet.get(w, ()), ends):
                     for nb_, nk_ in zip(end_b, end_k):
@@ -1822,7 +2010,7 @@ def _build(geo: Any, shell: Any, h: float | None, order: int, rows_per_layer: in
                 conn += [at(k, i) for i in ms] + [at(k + 1, i) for i in ms] + [mid(k, i) for i in c]
             kind3 = _SWEPT[kind]
             shut = False
-            if there and len(set(conn[:2 * nc])) < 2 * nc:
+            if (there or any(shut_cols) or any(web_way)) and len(set(conn[:2 * nc])) < 2 * nc:
                 # a row line of this element has closed onto its neighbour at a station
                 # (a sub-layer beside it stops): a row that is closed at both is not there,
                 # a quadrilateral closed at one is a wedge, and a triangle closed at one

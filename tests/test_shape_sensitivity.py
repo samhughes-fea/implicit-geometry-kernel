@@ -79,5 +79,7 @@ def test_node_jacobian_of_the_root_chord(mesh_and_geo):
     root = np.abs(nodes[:, 2]) < 1e-9
     assert 0.5 < np.abs(jac[root]).max() < 0.8  # trailing edge moves about (1 - pivot) per metre of chord
     # Same connectivity at p + dp: the morphed mesh matches a fresh mesh's node count where the mesher agrees.
-    fresh = shell_mesh(_geo_at(1.001), h=0.1, method="partition")
+    # At the step of the difference itself: a column count follows the width at each station
+    # (decision 0052, rule 2), so a larger step can carry a width over a whole number of edges.
+    fresh = shell_mesh(_geo_at(1.0 + 1e-5), h=0.1, method="partition")
     assert len(fresh.nodes) == len(mesh.nodes)

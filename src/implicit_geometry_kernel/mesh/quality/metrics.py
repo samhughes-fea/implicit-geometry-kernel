@@ -100,6 +100,7 @@ QUALITY_DTYPE = np.dtype([
     ("warp", float),
     ("scaled_jacobian", float),
     ("condition", float),
+    ("target_edge", float),
 ])
 """One row per element. ``shell_volume`` is area times thickness, not a solid volume.
 

@@ -117,8 +117,17 @@ def skin_flux(mesh):
 def quad_quality(mesh):
     q = np.asarray(mesh.element_quality)
     quads = np.array([len(e) == 4 and s in ("skin", "web") for e, s in zip(mesh.elements, mesh.surface)])
-    q = q[quads]
+    # In a bay where a column count changes, the segment's quads form a three-to-one
+    # pattern round two nodes inside the bay and its other quads lean to meet it
+    # (R9.29). Those bays are judged by the sizing contract's floor on the scaled
+    # Jacobian, the bays without a count change by the limits of a plain strip.
+    changing = {int(b) for e, b in zip(mesh.elements, mesh.bay) if any(mesh.node_origin[n] == "transition" for n in e)}
+    pattern = np.array([int(b) in changing for b in mesh.bay])
+    in_pattern = q[quads & pattern]
+    q = q[quads & ~pattern]
     return {
+        "n_pattern": int(len(in_pattern)),
+        "pattern_scaled_jacobian": float(in_pattern["scaled_jacobian"].min()) if len(in_pattern) else 1.0,
         "angle_min": float(q["angle_min"].min()), "angle_max": float(q["angle_max"].max()),
         "skew": float(q["skew"].max()), "jacobian": float(q["jacobian_min"].min()),
         "warp": float(q["warp"].max()), "aspect": float(q["aspect"].max()),
@@ -166,6 +175,9 @@ def check_study(rows):
                 f"scaled Jacobian >= {q['scaled_jacobian']:.3f}, condition <= {q['condition']:.2f} (R9.21)"
             )
             assert q["angle_min"] > 60.0 and q["jacobian"] > 0.85 and q["skew"] < 0.35 and q["warp"] < 0.1
+            print(f"     {q['n_pattern']} quads in bays where a column count changes: scaled Jacobian >= "
+                  f"{q['pattern_scaled_jacobian']:.3f} (R9.29)")
+            assert q["pattern_scaled_jacobian"] >= 0.3
     part = rows["partition"]
     print(
         "3. Station nodes off the mid ring (mm) and chord-to-arc height over epsilon (R9.4): "

@@ -83,9 +83,13 @@ def check_thin_wall() -> list[tuple[str, float, float, float, float, float]]:
             print(f"   {layout:10s} t = {1e3 * t:3.0f} mm  area {row[2]:+.1e}  Ixx {row[3]:+.1e}  Iyy {row[4]:+.1e}"
                   f"  (Ixx on the mid-surface {row[5]:+.1e})")
     assert all(abs(v) < 2e-3 for row in rows for v in row[2:5])
-    for layout in ("0A-LC-0R", "2D-F-LC-0R"):  # Ixx error at least quadratic in t from 4 to 8 mm (BG-116)
+    for layout in ("0A-LC-0R", "2D-F-LC-0R"):
         sel = [row for row in rows if row[0] == layout]
-        assert abs(sel[-1][3]) > 3.0 * abs(sel[-2][3])
+        # what is left is the trailing-edge wedge, in the area and Iyy: quadratic in t from 4 to 8 mm (BG-116)
+        assert abs(sel[-1][2]) > 3.0 * abs(sel[-2][2]) and abs(sel[-1][4]) > 3.0 * abs(sel[-2][4])
+        # Ixx hardly sees the wedge: the strips with their end faces are the solid elsewhere
+        # (R7.24, IN-002), so its error is the field's own gap to the section builder at every gauge
+        assert all(abs(row[3]) < 1e-4 for row in sel)
     return rows
 
 

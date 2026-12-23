@@ -5,7 +5,7 @@
 
 One structural cross-section built from an aerofoil, a layout and wall gauges.
 
-80 modules, 14,358 lines, 371 public names. ↑ [Module map](../D11_module_map.md)
+81 modules, 14,407 lines, 371 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.section`
 
@@ -315,6 +315,32 @@ Skin-ring helpers for the void-cell wall loops: ordering, closure, area. Module,
 
 cell_wall_loops =============== Constructive cell-wall mid-surface loops from skin + web midlines. Module, 16 lines, [source](../../../src/implicit_geometry_kernel/section/cells/loops.py).
 
+## `implicit_geometry_kernel.section.curves`
+
+Rings and polylines as arrays of points: arc length, nearest point, intersection. Package, 48 lines, [source](../../../src/implicit_geometry_kernel/section/curves/__init__.py).
+
+## `implicit_geometry_kernel.section.curves.ring_geometry`
+
+Closed-ring and open-polyline geometry helpers for shell strip topology. Module, 409 lines, [source](../../../src/implicit_geometry_kernel/section/curves/ring_geometry.py).
+
+| Name | Kind | Summary |
+|---|---|---|
+| `closed_ring_edge_data` | function | Per-edge length, arc offset at each vertex start, and perimeter `L`. |
+| `merge_sorted_s_values` | function | Sorted arc positions with any closer than `tol_m` to the previous kept one dropped. |
+| `nearest_on_closed_polyline` | function | Closest point on a closed polygonal ring; returns `(s, yz)` with `s` in `[0, L)`. |
+| `nearest_on_closed_polyline_many` | function | Batch closest points on a closed ring; returns `(s[M], yz[M,2])`. |
+| `yz_at_s_on_closed_ring` | function | The point at arc length `s` (taken modulo the perimeter `L`) on a closed ring. |
+| `arc_polyline_no_wrap` | function | Polyline samples from `s_lo` to `s_hi` along the ring (`s_lo < s_hi`). |
+| `arc_polyline_wrap` | function | Arc from `s_lo` forward through `L` and `0` to `s_hi` (`s_lo > s_hi` on the circle). |
+| `open_polyline_prefix_lengths` | function | Cumulative distance along open polyline `pts`; `prefix[i]` = arc to vertex `i`. |
+| `intersect_open_segments_2d` | function | Strict-interior intersection of segment `a0a1` with `b0b1`; `ta,tb` in `(0,1)`. |
+| `intersect_open_polylines_2d` | function | All strict-interior edge×edge intersections of two open polylines. |
+| `intersect_web_axis_open_polyline_2d` | function | Interior hits of the web axis (`web[0]→web[-1]`) against an open polyline. |
+| `open_polyline_min_segment_length` | function | Shortest segment of an open polyline; infinite with fewer than two points. |
+| `point_to_open_polyline_nearest` | function | Nearest distance and point from 2-D point `p` to open polyline `w`. |
+| `points_to_open_polyline_distances` | function | Nearest distance from each 2-D point to open polyline `w`, in one vectorised pass. |
+| `normal_2d_ccw` | function | Unit normal: 90° CCW rotation of a 2-D tangent (same convention as MITC4 assembly). |
+
 ## `implicit_geometry_kernel.section.inputs`
 
 The records a section is described with, below every module that builds one. Package, 30 lines, [source](../../../src/implicit_geometry_kernel/section/inputs/__init__.py).
@@ -505,28 +531,6 @@ Analytic junction primitives (axis × offset locus / final cap polyline). Module
 ## `implicit_geometry_kernel.section.midlines.offset_ring`
 
 Midline-facing offset-ring helpers (sibling `offset_math`). Module, 17 lines, [source](../../../src/implicit_geometry_kernel/section/midlines/offset_ring.py).
-
-## `implicit_geometry_kernel.section.midlines.ring_geometry`
-
-Closed-ring and open-polyline geometry helpers for shell strip topology. Module, 408 lines, [source](../../../src/implicit_geometry_kernel/section/midlines/ring_geometry.py).
-
-| Name | Kind | Summary |
-|---|---|---|
-| `closed_ring_edge_data` | function | Per-edge length, arc offset at each vertex start, and perimeter `L`. |
-| `merge_sorted_s_values` | function | Sorted arc positions with any closer than `tol_m` to the previous kept one dropped. |
-| `nearest_on_closed_polyline` | function | Closest point on a closed polygonal ring; returns `(s, yz)` with `s` in `[0, L)`. |
-| `nearest_on_closed_polyline_many` | function | Batch closest points on a closed ring; returns `(s[M], yz[M,2])`. |
-| `yz_at_s_on_closed_ring` | function | The point at arc length `s` (taken modulo the perimeter `L`) on a closed ring. |
-| `arc_polyline_no_wrap` | function | Polyline samples from `s_lo` to `s_hi` along the ring (`s_lo < s_hi`). |
-| `arc_polyline_wrap` | function | Arc from `s_lo` forward through `L` and `0` to `s_hi` (`s_lo > s_hi` on the circle). |
-| `open_polyline_prefix_lengths` | function | Cumulative distance along open polyline `pts`; `prefix[i]` = arc to vertex `i`. |
-| `intersect_open_segments_2d` | function | Strict-interior intersection of segment `a0a1` with `b0b1`; `ta,tb` in `(0,1)`. |
-| `intersect_open_polylines_2d` | function | All strict-interior edge×edge intersections of two open polylines. |
-| `intersect_web_axis_open_polyline_2d` | function | Interior hits of the web axis (`web[0]→web[-1]`) against an open polyline. |
-| `open_polyline_min_segment_length` | function | Shortest segment of an open polyline; infinite with fewer than two points. |
-| `point_to_open_polyline_nearest` | function | Nearest distance and point from 2-D point `p` to open polyline `w`. |
-| `points_to_open_polyline_distances` | function | Nearest distance from each 2-D point to open polyline `w`, in one vectorised pass. |
-| `normal_2d_ccw` | function | Unit normal: 90° CCW rotation of a 2-D tangent (same convention as MITC4 assembly). |
 
 ## `implicit_geometry_kernel.section.midlines.skin_split`
 

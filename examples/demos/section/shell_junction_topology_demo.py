@@ -51,7 +51,7 @@ from implicit_geometry_kernel.plotting.plot import (
 from implicit_geometry_kernel.section.midlines.export import (
     build_shell_midline_strips,
 )
-from implicit_geometry_kernel.section.midlines.ring_geometry import (
+from implicit_geometry_kernel.section.curves import (
     point_to_open_polyline_nearest,
 )
 from implicit_geometry_kernel.section.junctions.prepare import (

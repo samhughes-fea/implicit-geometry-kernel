@@ -312,7 +312,7 @@ and tip closure a solver meshes.
 | `station_network`, `station_network_from_meta`, `StationNetwork`, `feature_table_from_walls` | `ShellMesh.skeleton` and the partition names; `cut.shell_graph()` at one station |
 | `ZonedShellTopology`, `zone_region_graphs` | `mesh.shell_mesh(geo, h=...)` |
 | `spanwise_airfoil_label`, `emit_core_polygons`, `resolve_geometry_mode`, `WallRegionGraph.signature_at` | nothing: no caller in the kernel or its consumers (#248) |
-| `plotting.frames.plot_section_polyline`, `section_normal_2d` | `ax.plot(*section_plot_axes(pts_B))`; `section.midlines.ring_geometry.normal_2d_ccw` (#248) |
+| `plotting.frames.plot_section_polyline`, `section_normal_2d` | `ax.plot(*section_plot_axes(pts_B))`; `section.curves.normal_2d_ccw` (#248) |
 
 ## 0.9.6 to 0.9.7: deprecations that go in 0.9.8
 

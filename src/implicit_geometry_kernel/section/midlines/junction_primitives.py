@@ -18,7 +18,7 @@ from numpy.typing import NDArray
 from implicit_geometry_kernel.section.midlines.offset_ring import (
     locus_at_depth,
 )
-from implicit_geometry_kernel.section.midlines.ring_geometry import (
+from implicit_geometry_kernel.section.curves import (
     intersect_web_axis_open_polyline_2d,
 )
 

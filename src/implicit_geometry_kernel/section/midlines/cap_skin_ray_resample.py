@@ -11,7 +11,7 @@ from numpy.typing import NDArray
 
 from implicit_geometry_kernel.contract import ShellMidlineStrip
 
-from implicit_geometry_kernel.section.midlines.ring_geometry import _MIN_SEGMENT_LENGTH_M, normal_2d_ccw, open_polyline_prefix_lengths
+from implicit_geometry_kernel.section.curves import MIN_SEGMENT_LENGTH_M, normal_2d_ccw, open_polyline_prefix_lengths
 
 _SKIN_RAY_T_MIN_M: float = 1e-9
 
@@ -206,7 +206,7 @@ def _resample_one_cap_interior_from_skin_rays(
         merged.append((s_cap, hit))
 
     seq: list[NDArray[np.float64]] = [p0.copy()]
-    min_keep = max(0.5 * target_step, _MIN_SEGMENT_LENGTH_M)
+    min_keep = max(0.5 * target_step, MIN_SEGMENT_LENGTH_M)
     for _s_cap, hit in merged:
         if float(np.linalg.norm(hit - seq[-1])) >= min_keep:
             seq.append(hit.copy())
@@ -281,7 +281,7 @@ def _collect_cap_web_junction_seeds(
     from implicit_geometry_kernel.section.midlines.junction_primitives import (
         intersect_axis_cap_polyline,
     )
-    from implicit_geometry_kernel.section.midlines.ring_geometry import (
+    from implicit_geometry_kernel.section.curves import (
         open_polyline_prefix_lengths,
     )
 

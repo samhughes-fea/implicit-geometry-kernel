@@ -91,3 +91,15 @@ def test_a_module_named_through_its_package_is_past_the_door(tmp_path):
         "b/deep/four.py": "",
     })
     assert check.problems(source) == ["past-door a/one.py -> b.deep", "past-door a/one.py -> b.three"]
+
+
+def test_a_module_the_door_lists_by_name_is_entered_through_the_door(tmp_path):
+    source = _tree(tmp_path, {
+        "__init__.py": "__all__ = ['x']\n",
+        "a/__init__.py": "__all__ = ['x']\n",
+        "a/one.py": "from ..b import lib\nfrom ..b import other\n",
+        "b/__init__.py": "from . import lib\n__all__ = ['lib']\n",
+        "b/lib.py": "",
+        "b/other.py": "",
+    })
+    assert check.problems(source) == ["past-door a/one.py -> b.other"]

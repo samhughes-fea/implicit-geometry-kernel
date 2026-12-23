@@ -2599,6 +2599,16 @@
   "signature": "(source: 'Any') -> 'Provenance | None'",
   "tier": "provisional"
  },
+ "implicit_geometry_kernel.provenance.register_dependency": {
+  "kind": "function",
+  "signature": "(name: 'str', version: 'Callable[[], str]') -> 'None'",
+  "tier": "provisional"
+ },
+ "implicit_geometry_kernel.provenance.register_tolerance": {
+  "kind": "function",
+  "signature": "(name: 'str', value: 'Callable[[], float]') -> 'None'",
+  "tier": "provisional"
+ },
  "implicit_geometry_kernel.provenance.windio_comment": {
   "kind": "function",
   "signature": "(record: 'Provenance') -> 'str'",
@@ -3651,6 +3661,11 @@
   "kind": "function",
   "signature": "(extents: 'Sequence[LayerExtent]', z_min: 'float' = -inf, z_max: 'float' = inf, *, keys: 'bool' = False) -> 'tuple[float, ...] | tuple[DropStation, ...]'",
   "tier": "stable"
+ },
+ "implicit_geometry_kernel.structure.pchip_slopes": {
+  "kind": "function",
+  "signature": "(z: 'np.ndarray', values: 'np.ndarray') -> 'np.ndarray'",
+  "tier": "provisional"
  },
  "implicit_geometry_kernel.structure.resolve_t_range": {
   "kind": "function",

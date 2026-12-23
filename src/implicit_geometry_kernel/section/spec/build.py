@@ -5,8 +5,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any
 
-from implicit_geometry_kernel.contract.cell_wall_loop import CellWallLoop
-from implicit_geometry_kernel.contract.shell_midline_strip import ShellMidlineStrip
+from implicit_geometry_kernel.contract import CellWallLoop, ShellMidlineStrip
 from implicit_geometry_kernel.integration.quadtree.tree import QuadTreeMesh
 from implicit_geometry_kernel.section.spec.results import (
     SectionGeometryResult,

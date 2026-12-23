@@ -31,8 +31,7 @@ from typing import Iterable, Sequence, Tuple
 
 import numpy as np
 
-from implicit_geometry_kernel.structure.laws import SpanLaw, TableLaw, ThicknessField
-from implicit_geometry_kernel.structure.subpartition import SubPartition
+from implicit_geometry_kernel.structure import SpanLaw, SubPartition, TableLaw, ThicknessField
 
 #: Kinds :func:`foot_sub_partitions` builds, and the surface each lies on.
 FOOT_BAND_KINDS = {"bond_flange": "skin", "wedge": "skin", "web_foot": "web"}

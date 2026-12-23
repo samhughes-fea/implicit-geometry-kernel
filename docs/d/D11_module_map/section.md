@@ -5,7 +5,7 @@
 
 One structural cross-section built from an aerofoil, a layout and wall gauges.
 
-79 modules, 14,331 lines, 371 public names. ↑ [Module map](../D11_module_map.md)
+79 modules, 14,328 lines, 371 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.section`
 
@@ -303,7 +303,7 @@ cell_wall_loops — closed mid-surface circuits around empty multicell bays. Pac
 
 ## `implicit_geometry_kernel.section.cells.builders`
 
-Build void-cell wall loops as the faces of the labelled wall graph. Module, 352 lines, [source](../../../src/implicit_geometry_kernel/section/cells/builders.py).
+Build void-cell wall loops as the faces of the labelled wall graph. Module, 351 lines, [source](../../../src/implicit_geometry_kernel/section/cells/builders.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -695,7 +695,7 @@ Section input types and the geometry worker (validation, resolve, build). Packag
 
 ## `implicit_geometry_kernel.section.spec.build`
 
-Geometry worker entry: assemble a section and emit gated carriers. Module, 261 lines, [source](../../../src/implicit_geometry_kernel/section/spec/build.py).
+Geometry worker entry: assemble a section and emit gated carriers. Module, 260 lines, [source](../../../src/implicit_geometry_kernel/section/spec/build.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -733,7 +733,7 @@ Prep helpers and sized-section assembly for the geometry worker. Module, 231 lin
 
 ## `implicit_geometry_kernel.section.spec.results`
 
-Section geometry worker result dataclasses. Module, 172 lines, [source](../../../src/implicit_geometry_kernel/section/spec/results.py).
+Section geometry worker result dataclasses. Module, 171 lines, [source](../../../src/implicit_geometry_kernel/section/spec/results.py).
 
 | Name | Kind | Summary |
 |---|---|---|

@@ -20,7 +20,7 @@ from typing import Any, Iterable, Sequence
 import numpy as np
 from numpy.typing import ArrayLike
 
-from implicit_geometry_kernel.structure.subpartition import resolve_t_range
+from implicit_geometry_kernel.structure import resolve_t_range
 
 
 def _run_length(points: np.ndarray) -> float:

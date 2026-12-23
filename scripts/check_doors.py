@@ -12,7 +12,8 @@ line each:
 ``past-door FILE -> MODULE``
     a file outside a directory imports from a module behind that directory's
     door. From ``blade/loft/loft.py``, ``section`` is a door and
-    ``section.layout.section_layout`` is two levels past it.
+    ``section.layout.section_layout`` is two levels past it. A module that the
+    door's ``__all__`` lists by name (``geos.lib``) is entered through the door.
 ``private FILE -> MODULE:NAME``
     an underscore name, or a name from an underscore module, imported into a
     directory that neither holds it nor sits below the one that does.
@@ -116,6 +117,18 @@ def _label(path: Path, source: Path) -> str:
     return "." if rel == "." else rel
 
 
+def _door_names(directory: Path) -> frozenset[str]:
+    """The names a literal ``__all__`` of the directory's ``__init__.py`` lists (empty if none)."""
+    init = directory / "__init__.py"
+    if not init.exists():
+        return frozenset()
+    for node in ast.parse(init.read_text(encoding="utf-8")).body:
+        if isinstance(node, ast.Assign) and any(isinstance(t, ast.Name) and t.id == "__all__" for t in node.targets):
+            if isinstance(node.value, (ast.List, ast.Tuple)):
+                return frozenset(e.value for e in node.value.elts if isinstance(e, ast.Constant) and isinstance(e.value, str))
+    return frozenset()
+
+
 def problems(source: Path = SOURCE) -> list[str]:
     """Every door problem of the tree under ``source``, as sorted lines.
 
@@ -142,14 +155,15 @@ def problems(source: Path = SOURCE) -> list[str]:
             found.add(f"long-file {file_label}")
         for module, names in _imports(path, source):
             target, rest = _resolve(module, source)
-            # a name imported from a package may itself be a module or a subdirectory
+            # a name imported from a package may itself be a module or a subdirectory;
+            # a module the door lists by name is entered through the door
             leaves = [(target, rest, names)]
             if not rest:
                 leaves = []
                 for name in names or [""]:
                     if name and (target / name).is_dir():
                         leaves.append((target / name, [], []))
-                    elif name and (target / f"{name}.py").exists():
+                    elif name and (target / f"{name}.py").exists() and name not in _door_names(target):
                         leaves.append((target, [name], []))
                     else:
                         leaves.append((target, [], [name] if name else []))

@@ -70,7 +70,7 @@ from implicit_geometry_kernel.blade.loft.loft_layout import LoftLayoutMixin
 
 if TYPE_CHECKING:
     from implicit_geometry_kernel.blade.loft.section_callable import SectionSample
-    from implicit_geometry_kernel.catalogue.system_layout import SystemLayoutSpec
+    from implicit_geometry_kernel.catalogue import SystemLayoutSpec
     from implicit_geometry_kernel.section.layout.section_layout import SectionLayout
 
 
@@ -451,7 +451,7 @@ class BladeGeometry(LoftCutMixin, LoftFieldsMixin, LoftLayoutMixin):
         self._section_samples: tuple[SectionSample, ...] | None = None
         self._span_rtol = float(span_rtol)
         if self.airfoil_morph == "pchip":
-            from implicit_geometry_kernel.structure.laws import UnderSampledSpanLaw
+            from implicit_geometry_kernel.structure import UnderSampledSpanLaw
 
             morph = self._pchip_morph()
             failed = [r for r in morph.sampling if not r.ok]
@@ -468,7 +468,7 @@ class BladeGeometry(LoftCutMixin, LoftFieldsMixin, LoftLayoutMixin):
         check is built linear instead (a :class:`TableLaw`), and the choice is
         kept in :attr:`span_law_interp`; nothing is raised or flagged.
         """
-        from implicit_geometry_kernel.structure.laws import CubicSplineLaw, PchipLaw, TableLaw
+        from implicit_geometry_kernel.structure import CubicSplineLaw, PchipLaw, TableLaw
 
         auto = self.span_interp_requested == "auto"
 

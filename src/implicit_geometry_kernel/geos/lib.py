@@ -15,6 +15,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
+from implicit_geometry_kernel.provenance import register_dependency, register_tolerance
 from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES
 
 _EMPTY_POLYGON_WKB = bytes([1, 3, 0, 0, 0, 0, 0, 0, 0])
@@ -443,6 +444,7 @@ __all__ = [
     "buffer",
     "difference",
     "distance",
+    "geos_version",
     "intersection",
     "is_valid",
     "is_valid_reason",
@@ -451,3 +453,7 @@ __all__ = [
     "set_precision_grid",
     "unary_union",
 ]
+
+# Every provenance record carries the GEOS build and the grid in force (decision 0047).
+register_dependency("geos", geos_version)
+register_tolerance("geos_grid", precision_grid)

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from implicit_geometry_kernel.geos import lib as geos_lib
 from implicit_geometry_kernel.geos.geom import Polygon
-from implicit_geometry_kernel.geos.wkb import dumps, loads
+from implicit_geometry_kernel.geos import dumps, loads
 from implicit_geometry_kernel.section.boundary.polygons import (
     OFFSET_JOIN_STYLE,
     OFFSET_MITRE_LIMIT,

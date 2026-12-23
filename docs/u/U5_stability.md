@@ -75,8 +75,8 @@ bug-log entry.
   check are listed in `docs/docstring-baseline.txt`, which only shrinks.
 - `tests/test_doors.py` runs `scripts/check_doors.py` on the library's own imports:
   a directory without `__all__`, an import past a directory's door, an underscore
-  name taken across a directory boundary and two siblings that import each other
-  are listed, and the list in `docs/door-baseline.txt` only shrinks (decision 0053).
+  name taken across a directory boundary, two siblings that import each other and
+  a file over 1,000 lines are listed, and the list in `docs/door-baseline.txt` only shrinks (decision 0053).
 - Golden numbers (`tests/golden/sections.json`, `blade.json`) catch geometry that
   moves without a changelog entry.
 - The docs build runs with `-W`, so a public name whose docstring does not render

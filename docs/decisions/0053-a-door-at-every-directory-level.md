@@ -85,3 +85,13 @@ inner signature is seen in review the way a public one is.
 - The work is taken one package at a time, the settled packages first; `blade` and
   `mesh` follow when the shell and solid meshers stop moving, so the rule does not
   compete with them for the same files.
+
+**Amendment 1 (2026-12-22, plan row DL2).** The map this record asked for is
+[docs/internal/STACKING_MAP.md](../internal/STACKING_MAP.md). It adds six stacking
+rules that decide where a module goes before its door is frozen: group by subject,
+with a mathematical name where one exists; one band of levels per directory; records
+below builders; file formats at the edge; a door holds no logic; and no file longer
+than 1,000 lines, not counting lines that are only a comment. The line limit is
+checked by `scripts/check_doors.py` (`long-file`) against the same baseline. A fourth
+directory level is allowed under `mesh/solid` only. Reading blades from files without
+an upward import is [decision 0054](0054-a-blade-is-built-from-one-definition-record.md).

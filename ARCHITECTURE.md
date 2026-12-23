@@ -85,6 +85,10 @@ entry point and the `ShellMesh` result).
   siblings have one order ([0053](docs/decisions/0053-a-door-at-every-directory-level.md)).
   `python scripts/check_doors.py` lists what still breaks this; the list in
   `docs/door-baseline.txt` only shrinks.
+- Where a module belongs is set by the [stacking map](docs/internal/STACKING_MAP.md):
+  seven tiers at the first level, a target tree below it, and six rules (group by
+  subject, one band of levels per directory, records below builders, file formats at
+  the edge, a door holds no logic, no file over 1,000 lines).
 
 ## Where to look
 

@@ -343,20 +343,20 @@ code through the directory levels, to then have internal/private API freezing at
 level", so that nested operations read as a "crystal clear logical flow" for teaching
 and documentation. The section jet, the section cut and the mid-line with thicknesses
 are one example of such a flow, not the frame: the map of DL2 covers the whole library
-and comes before any module moves. One pull request per row; DL3 onward follow the map of DL2; DL7 and DL8
+and comes before any module moves. DL3 onward follow the map's freeze order, bottom tier first; DL7 and DL8
 wait for the shell and solid meshers to stop moving (rows SS and the solid rows).
 
 | Id | What | State |
 |----|------|-------|
 | DL1 | Decision 0053; `scripts/check_doors.py`, `tests/test_doors.py` and the baseline (5 directories without a door, 396 imports past a door, 28 underscore names across a boundary, 15 two-way sibling pairs). No source module changes | Done (this pull request) |
-| DL2 | The stacking map of the whole library: every module is given a group (what it is about) and a level (what it stands on), read from the import graph and the objects' nesting; modules in the wrong group or level are listed with where they go; the result is the target tree, with each directory's door and the order of its siblings, agreed by the maintainer before any module moves. It replaces the "Target tree" section below and the package table of ARCHITECTURE.md | To do (next) |
-| DL3 | Following the map: the five missing doors (`sdf/kernels`, `sdf/nodes`, `section/boundary`, `section/midlines`, `section/properties`) and the 28 underscore names: each is made part of its door under a plain name, or moved to the side that uses it | To do |
-| DL4 | `sdf`: callers in `section`, `structure`, `blade` and `extract` import from `sdf` and its second-level doors (88 lines) | To do |
-| DL5 | `contract`, `integration`, `geos`, `structure`, `catalogue`, `frames`: callers use the doors (93 lines); `integration`'s modules and `quadtree` get one order; `provenance` reads the GEOS version without a two-way pair | To do |
-| DL6 | `section`: the nine subpackages get the pipeline order of ARCHITECTURE.md as the checked order (8 two-way pairs, `assembly` with `walls` first), then its callers use the doors (126 lines) | To do |
-| DL7 | `blade`: its 32 loose modules are grouped into subpackages with doors as the map of DL2 groups them (the nesting field, jet, cut, mid-line with thickness is one of its chains), in one order with `loft`, `topology` and `concepts`; callers use the doors (61 lines). The layout is agreed with the thin-wall integrals work and with making `SectionCut` a view of the jet (decision 0041), so the files move once | To do, after the meshers settle |
-| DL8 | `mesh`: `health` and `tables` get one order; callers use the second-level doors (27 lines) | To do, after the meshers settle |
-| DL9 | Close out: every door's package docstring states what comes in, what goes out and which door is below, and a D-manual page walks the nesting from the blade field down to a mid-line with thickness, one door per step; baseline empty and removed, the check runs with no exceptions; the signatures behind second-level doors join a snapshot beside `tests/golden/api.json`; tests of door behaviour import the door; ARCHITECTURE.md's package order is the order the check enforces | To do |
+| DL2 | The stacking map of the whole library: [STACKING_MAP.md](STACKING_MAP.md) (249 modules given a group and a level, six stacking rules, seven tiers, the target tree, 12 rings and how each is broken); decision 0053 amendment 1; `check_doors.py` reports `long-file` for a file over 1,000 lines not counting comment-only lines (6 today) | Done (this pull request) |
+| DL3 | Freeze tiers 0 and 2 and `geos`: callers of `contract`, `catalogue`, `structure` and `geos` use the doors; `geos/geom` and `wkb` get one order; `provenance` reads the GEOS version without a two-way pair. No file moves | To do (next) |
+| DL4 | Freeze `sdf`: the doors of `kernels` and `nodes`, the new `analysis/`, the CSG ring; callers in `section`, `structure`, `blade` and `extract` use the doors | To do |
+| DL5 | Freeze `frames` (`ids`, `transforms`, `tensors`) and `integration` (`boundary`, `area`) | To do |
+| DL6 | `section`: records down to `inputs/`, `spec` split into `inputs` and `build`, `midlines` and `boundary` split into `curves` and `clip`; the inputs ring and four pairs broken; the twelve doors in the map's order; the 28 underscore names that cross a boundary in `section` settled. Several pull requests, one directory boundary each | To do |
+| DL7 | `blade`: the eight directories of the map, the cut and shell-graph ring and the field and probe ring broken, `probe.py` under 1,000 lines. The loft and windIO ring goes with plan rows BD | To do, after the meshers settle |
+| DL8 | `mesh`: the tables and health ring, `fields/` apart from `shell/`, `solid/section/` and `solid/layered/` as directories, every file under 1,000 lines | To do, after the meshers settle |
+| DL9 | Close out: `archive`'s code out of its door, `plotting/blade.py` under 1,000 lines; every door's package docstring states what comes in, what goes out and which door is below, and a D-manual page walks the stack one door per step; baseline empty and removed; the signatures behind second-level doors join a snapshot beside `tests/golden/api.json`; tests of door behaviour import the door | To do |
 
 #### One blade definition record (BD, decision 0054, 2026-12-22)
 

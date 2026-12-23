@@ -33,10 +33,16 @@ def _region_volume(geo, z0: float, z1: float) -> float:
     return (z1 - z0) / 6.0 * (a[0] + 4.0 * a[1] + a[2])
 
 
+# a prism's five sides, and each five-node face as the triangle and the quadrilateral that a
+# wedge and a hexahedron (or a core's two wedges) put on the same five nodes
+_PRISM_FACES = [(0, 1, 6, 5), (1, 2, 7, 6), (2, 3, 8, 7), (3, 4, 9, 8), (4, 0, 5, 9),
+                (0, 1, 4), (1, 2, 3, 4), (5, 6, 9), (6, 7, 8, 9)]
+
+
 def _faces(mesh: LayeredSolidMesh) -> Counter:
     count: Counter = Counter()
     for el, kind in zip(mesh.elements, mesh.kinds):
-        for f in (_HEX_FACES if kind.startswith("Hex") else _WEDGE_FACES):
+        for f in (_PRISM_FACES if kind == "Penta10" else _HEX_FACES if kind.startswith("Hex") else _WEDGE_FACES):
             count[tuple(sorted(int(el[i]) for i in f))] += 1
     return count
 
@@ -546,3 +552,50 @@ def test_a_shell_of_one_count_gives_the_mesh_it_gave():
     assert one.n_elements == two.n_elements
     assert all(np.array_equal(a, b) for a, b in zip(one.elements, two.elements))
     assert np.allclose(one.nodes, two.nodes, rtol=0.0, atol=1e-12)
+
+
+@pytest.fixture(scope="module")
+def pentagons():
+    """The tapered box spar on the shell whose counts change by one, in five-node elements."""
+    geo = _tapered_box()
+    zs = [0.5, 2.0, 3.5]
+    return geo, zs, shell_mesh(geo, h=0.025, zs=zs, transitions="pentagon")
+
+
+def test_the_wall_under_a_five_node_shell_element_is_prisms(pentagons):
+    """Under each five-node element of the shell the wall holds one ten-node prism a row (R15.4):
+    no wedge stands at a count change, so the wall is hexahedra and prisms but for the
+    trailing edge's own wedges. The mesh is valid and conforming and holds its sections' volumes."""
+    geo, zs, shell = pentagons
+    five = [i for i, el in enumerate(shell.elements) if len(el) == 5]
+    assert five and "transition" not in set(shell.node_origin)
+    mesh = layered_solid_mesh(geo, shell, order=1)
+    kinds = np.asarray(mesh.kinds)
+    wall = np.array([k != "core" for k in mesh.region_kind])
+    assert set(kinds) == {"Hex8", "Wedge6", "Penta10"}
+    assert int(np.sum(kinds == "Penta10")) >= len(five)          # a row each, through the wall's layers
+    one_count = layered_solid_mesh(geo, column_shell_mesh(geo, h=0.025, zs=zs), order=1)
+    wedges_before = int(np.sum((np.asarray(one_count.kinds) == "Wedge6")
+                               & np.array([k != "core" for k in one_count.region_kind])))
+    assert int(np.sum((kinds == "Wedge6") & wall)) == wedges_before    # the trailing edge's, no more
+    assert np.all(mesh.min_jacobian() > 0.0) and np.all(mesh.volumes() > 0.0)
+    assert set(_faces(mesh).values()) <= {1, 2}
+    assert len(np.unique(np.round(mesh.nodes, 9), axis=0)) == mesh.n_nodes
+    for kind in ("cap", "web"):
+        sel = np.array([k == kind for k in mesh.region_kind])
+        areas = [sum(r.polygon.area for r in solid_regions(geo.section_at(z)) if r.kind == kind) for z in zs]
+        for bay in (0, 1):
+            want = 0.5 * (areas[bay] + areas[bay + 1]) * (zs[bay + 1] - zs[bay])
+            assert float(mesh.volumes()[sel & (mesh.bay == bay)].sum()) == pytest.approx(want, rel=2e-3)  # R14.6: straight edges on a taper
+    # every prism is the shell's element through a row: three of its face's nodes on one station
+    for el in np.flatnonzero(kinds == "Penta10"):
+        z = np.round(mesh.nodes[np.asarray(mesh.elements[el])][:, 2], 9)
+        assert z[0] == z[1] == z[2] and z[3] == z[4] != z[0] and np.array_equal(z[:5], z[5:])
+
+
+def test_the_quadratic_solid_on_a_five_node_shell_keeps_wedges_and_hexahedra(pentagons):
+    """There is no quadratic prism yet: the wall there is the wedge and hexahedron pair."""
+    geo, zs, shell = pentagons
+    mesh = layered_solid_mesh(geo, shell, order=2)
+    assert set(mesh.kinds) == {"Hex20", "Wedge15"}
+    assert np.all(mesh.min_jacobian() > 0.0) and np.all(mesh.volumes() > 0.0)

@@ -12,7 +12,7 @@ from numpy.typing import NDArray
 from implicit_geometry_kernel.contract import ShellMidlineStrip
 
 from implicit_geometry_kernel.section.midlines.junction_primitives import solve_interior_cap_web_hits
-from implicit_geometry_kernel.section.midlines.ring_geometry import _MIN_SEGMENT_LENGTH_M, open_polyline_min_segment_length, open_polyline_prefix_lengths
+from implicit_geometry_kernel.section.curves import MIN_SEGMENT_LENGTH_M, open_polyline_min_segment_length, open_polyline_prefix_lengths
 
 _CAP_WEB_JUNCTION_MERGE_ARC_FRAC: float = 1e-7
 
@@ -59,7 +59,7 @@ def _insert_points_on_segments(
     if not changed:
         return None
     new_pts = np.stack(rows, axis=0)
-    if new_pts.shape[0] < 2 or open_polyline_min_segment_length(new_pts) < _MIN_SEGMENT_LENGTH_M:
+    if new_pts.shape[0] < 2 or open_polyline_min_segment_length(new_pts) < MIN_SEGMENT_LENGTH_M:
         return None
     return new_pts
 
@@ -124,7 +124,7 @@ def insert_cap_web_interior_junctions(
     # strip index -> [(web edge index, t along that edge, crossing point)]
     web_insertions: dict[int, list[tuple[int, float, NDArray[np.float64]]]] = {}
 
-    min_seg = float(min_seg_m) if min_seg_m is not None else max(_MIN_SEGMENT_LENGTH_M * 100.0, 1e-9)
+    min_seg = float(min_seg_m) if min_seg_m is not None else max(MIN_SEGMENT_LENGTH_M * 100.0, 1e-9)
     foot_tol = float(foot_proximity_tol_m)
     use_foot_proximity = foot_tol > 0.0
 
@@ -272,7 +272,7 @@ def insert_cap_web_interior_junctions(
                 slim.append(r.copy())
 
         new_pts = np.stack(slim, axis=0)
-        if new_pts.shape[0] < 2 or open_polyline_min_segment_length(new_pts) < _MIN_SEGMENT_LENGTH_M:
+        if new_pts.shape[0] < 2 or open_polyline_min_segment_length(new_pts) < MIN_SEGMENT_LENGTH_M:
             _queue_web_nodes(pts)
             out.append(st)
             continue

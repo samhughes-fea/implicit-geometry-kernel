@@ -171,10 +171,8 @@ past-door section/junctions/cap_skin_bonds.py -> section.assembly.members
 past-door section/junctions/cap_skin_bonds.py -> section.midlines.cap_skin_ray_resample
 past-door section/junctions/cap_web_junctions.py -> section.assembly.members
 past-door section/junctions/cap_web_junctions.py -> section.midlines.junction_primitives
-past-door section/junctions/cap_web_junctions.py -> section.midlines.ring_geometry
 past-door section/junctions/prepare.py -> section.assembly.members
 past-door section/junctions/prepare.py -> section.midlines.cap_skin_ray_resample
-past-door section/junctions/prepare.py -> section.midlines.ring_geometry
 past-door section/junctions/prepare.py -> section.midlines.skin_split
 past-door section/layout/spar_cap_runout.py -> section.assembly.cap_feasibility
 past-door section/midlines/cap_skin_ray_resample.py -> section.assembly.members
@@ -251,7 +249,6 @@ private plotting/blade.py -> blade.topology.map_walk:_chord_fracs
 private plotting/blade.py -> blade.topology.ribs:_template_from_cut
 private section/assembly/clip_algebra.py -> section.boundary.emitters:_camber_clip
 private section/junctions/cap_skin_bonds.py -> section.midlines.cap_skin_ray_resample:_surface_side
-private section/junctions/cap_web_junctions.py -> section.midlines.ring_geometry:_MIN_SEGMENT_LENGTH_M
 private section/midlines/skin_split_footprints.py -> section.junctions.cap_skin_bonds:_chain
 private section/properties/area_mesh.py -> integration.quadtree.quadrature:_attach_center_phi
 private section/properties/green.py -> section.boundary.walls:_resolve_host

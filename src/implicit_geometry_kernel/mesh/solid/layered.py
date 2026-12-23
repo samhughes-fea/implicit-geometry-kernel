@@ -653,6 +653,55 @@ def _closed_hex(c: Sequence[int], ms: Sequence[int] | None, lo: Sequence[int], h
     return conn, ("Wedge15" if ms is not None else "Wedge6")
 
 
+def _join_prisms(wedges: Sequence[tuple[int, int, list[tuple[int, int, int]], int]], elements: list[np.ndarray],
+                 kinds: list[str], bays: Sequence[int], sec_el: Sequence[int], layer: Sequence[str],
+                 region: Sequence[str], base: SectionSolidMesh, X: np.ndarray) -> set[int]:
+    """Under a five-node shell element, join each wall row's wedge and hexahedron into one prism (R15.4).
+
+    The column that ends there has closed onto the line beside it, which makes the
+    row between them a wedge; the row on its other side is a hexahedron with a face
+    on the same two nodes of the column and the two it closed onto. The two are one
+    ten-node prism: the transition quadrilateral on the row's inner face and on its
+    outer face. ``wedges`` gives, per such wedge, its place in ``elements``, its bay,
+    per depth ``(node of the line that stays, node of the column that ends, node both
+    are at the narrow station)``, and its section element. The hexahedron's entry
+    becomes the prism (``elements`` and ``kinds`` are changed in place); returns the
+    wedges' places, to be dropped. A wedge with no such hexahedron in its own row
+    stays a wedge.
+    """
+    sides: dict[tuple[int, frozenset[int]], tuple[int, int, int]] = {}
+    for i, (el, kd) in enumerate(zip(elements, kinds)):
+        if kd == "Hex8":
+            for j in range(4):
+                j2 = (j + 1) % 4
+                sides[bays[i], frozenset(int(x) for x in (el[j], el[j2], el[4 + j], el[4 + j2]))] = (i, j, j2)
+    dropped: set[int] = set()
+    taken: set[int] = set()
+    for i_w, k, trip, e in wedges:
+        (l_a, m_a, s_a), (l_b, m_b, s_b) = trip
+        found = sides.get((k, frozenset((m_a, m_b, s_a, s_b))))
+        if found is None or found[0] in taken:
+            continue
+        i_h, j, j2 = found
+        if (layer[i_h], region[i_h], int(base.sublayer[sec_el[i_h]])) != (layer[i_w], region[i_w], int(base.sublayer[e])):
+            continue
+        hexa = [int(x) for x in elements[i_h]]
+        far = []
+        for m_p, s_p in ((m_a, s_a), (m_b, s_b)):
+            # the hexahedron's corner at the ending column and this depth, and the one beside it
+            jm = next(q for q in (j, j2) if {m_p, s_p} == {hexa[q], hexa[4 + q]})
+            jn = (jm - 1) % 4 if (jm + 1) % 4 in (j, j2) else (jm + 1) % 4
+            far.append((hexa[jn], hexa[4 + jn]) if hexa[jm] == m_p else (hexa[4 + jn], hexa[jn]))
+        conn = [l_a, m_a, far[0][0], far[0][1], s_a, l_b, m_b, far[1][0], far[1][1], s_b]
+        if float(np.linalg.det(X[np.asarray(conn, int)].T @ _dshape("Penta10", np.array([0.5, 0.0, 0.0])))) < 0.0:
+            conn = conn[5:] + conn[:5]
+        elements[i_h] = np.asarray(conn, int)
+        kinds[i_h] = "Penta10"
+        taken.add(i_h)
+        dropped.add(i_w)
+    return dropped
+
+
 # ------------------------------------------------------------------ builder
 def _shell_columns(shell: Any, geo: Any) -> dict[float, tuple[list[tuple[int, float]], dict[str, list[tuple[int, float]]]]]:
     """Per shell station: its loop nodes ``(node, a)`` and per web ``(node, distance along the web)``."""
@@ -705,7 +754,16 @@ def _column_tracks(shell: Any, cols: dict, Z: np.ndarray
     origin = getattr(shell, "node_origin", None)
     none: tuple[list[dict[int, int]], list[dict[str, list[int]]], list[dict[str, dict[int, int]]]] = (
         [{} for _ in range(K)], [{} for _ in range(K)], [{} for _ in range(K)])
-    if origin is None or "transition" not in origin:
+    # a five-node element of the shell (a count that changes by one): by its middle node,
+    # the three nodes on its wide station and the two on its narrow one (R15)
+    pent_mid: dict[int, list[tuple[tuple[int, ...], tuple[int, ...]]]] = {}
+    rows_of = getattr(shell, "pentagon_rows", None)
+    if rows_of is not None:
+        for i, el in enumerate(shell.elements):
+            if len(el) == 5:
+                wide, narrow = rows_of(i)
+                pent_mid.setdefault(int(wide[1]), []).append((tuple(int(x) for x in wide), tuple(int(x) for x in narrow)))
+    if origin is None or ("transition" not in origin and not pent_mid):
         return none
     nbrs: dict[int, set[int]] = {}
     for el in shell.elements:
@@ -748,6 +806,9 @@ def _column_tracks(shell: Any, cols: dict, Z: np.ndarray
         """Of the column that ends at node ``n``: the column of the next station it ends beside
         (``where`` numbers that station's nodes), and the other column that ends with it."""
         onto = partner = None
+        for wide, narrow in pent_mid.get(n, ()):
+            if narrow[0] in where and onto is None:
+                onto = where[narrow[0]]     # the column of its first neighbour, which runs on
         for m in sorted(nbrs.get(n, ())):
             if origin[m] != "transition":
                 continue
@@ -803,6 +864,18 @@ def _column_tracks(shell: Any, cols: dict, Z: np.ndarray
             for k_from, ks in ((hi, range(hi + 1, K)), (lo, range(lo - 1, -1, -1))):
                 n = int((lists[k_from] or [])[at[k_from]][0])
                 partner = beside(n, {})[1]
+                if n in pent_mid:
+                    # toward its first neighbour on the wide row, as on the loop
+                    wide = pent_mid[n][0][0]
+                    if wide[0] in d_of:
+                        way = 1 if d_of[wide[0]] > d_of[n] else -1
+                    elif wide[2] in d_of:
+                        way = -1 if d_of[wide[2]] > d_of[n] else 1
+                    else:
+                        way = 1     # the web's one column: either end
+                    for k in ks:
+                        web_way[k].setdefault(web, {})[t] = way
+                    continue
                 for k in ks:
                     if partner is None or partner not in d_of or d_of[partner] == d_of[n]:
                         raise TopologyChangeError(
@@ -1951,6 +2024,9 @@ def _build(geo: Any, shell: Any, h: float | None, order: int, rows_per_layer: in
     station = [np.full(NB, k) for k in range(K)]
     section_node = [np.arange(NB) for _ in range(K)]
     quad = order == 2
+    #: the shell has five-node elements: the wall under each is prisms (linear elements)
+    prisms = not quad and any(len(el) == 5 for el in shell.elements)
+    prism_wedges: list[tuple[int, int, list[tuple[int, int, int]], int]] = []
     if quad:
         for k in range(K - 1):
             nodes.append(0.5 * (xyz[k] + xyz[k + 1]))
@@ -2042,6 +2118,20 @@ def _build(geo: Any, shell: Any, h: float | None, order: int, rows_per_layer: in
                             f"an element of {base.region[e]!r} between z = {Z[k]:.6g} and {Z[k + 1]:.6g} closes at one "
                             "corner only where a sub-layer stops; that is not joined yet")
                     conn, kind3 = made
+                    if prisms and kind3 == "Wedge6" and len(set(lo)) + len(set(hi)) == 6:
+                        # under a five-node shell element: this wedge and the hexahedron on the
+                        # other side of the column that ends are one prism (joined below)
+                        k_shut, open_, shut_ = (k + 1, lo, hi) if len(set(hi)) < 4 else (k, hi, lo)
+                        trip = []
+                        for ix in range(4):
+                            for iy in range(ix + 1, 4):
+                                if shut_[ix] == shut_[iy]:
+                                    stays = [w for w in (ix, iy) if int(canon[k_shut, c[w]]) == c[w]]
+                                    if len(stays) == 1:
+                                        i_end = iy if stays[0] == ix else ix
+                                        trip.append((open_[stays[0]], open_[i_end], shut_[ix]))
+                        if len(trip) == 2:
+                            prism_wedges.append((len(elements), k, trip, e))
                 else:
                     shut = True
             elements.append(np.asarray(conn, int))
@@ -2113,6 +2203,19 @@ def _build(geo: Any, shell: Any, h: float | None, order: int, rows_per_layer: in
             region.append(name)
             rkind.append(rk)
             layer.append(lay)
+
+    if prism_wedges:
+        dropped = _join_prisms(prism_wedges, elements, kinds, bays, sec_el, layer, region, base, X)
+        if dropped:
+            keep_el = [i for i in range(len(elements)) if i not in dropped]
+            elements = [elements[i] for i in keep_el]
+            kinds = [kinds[i] for i in keep_el]
+            collapsed = [collapsed[i] for i in keep_el]
+            bays = [bays[i] for i in keep_el]
+            sec_el = [sec_el[i] for i in keep_el]
+            region = [region[i] for i in keep_el]
+            rkind = [rkind[i] for i in keep_el]
+            layer = [layer[i] for i in keep_el]
 
     # keep only the nodes the elements use
     used = np.zeros(len(X), bool)

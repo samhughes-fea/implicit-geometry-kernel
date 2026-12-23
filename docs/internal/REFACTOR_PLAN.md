@@ -366,6 +366,22 @@ wait for the shell and solid meshers to stop moving (rows SS and the solid rows)
 | DL8 | `mesh`: `health` and `tables` get one order; callers use the second-level doors (27 lines) | To do, after the meshers settle |
 | DL9 | Close out: every door's package docstring states what comes in, what goes out and which door is below, and a D-manual page walks the nesting from the blade field down to a mid-line with thickness, one door per step; baseline empty and removed, the check runs with no exceptions; the signatures behind second-level doors join a snapshot beside `tests/golden/api.json`; tests of door behaviour import the door; ARCHITECTURE.md's package order is the order the check enforces | To do |
 
+#### One blade definition record (BD, decision 0054, 2026-12-22)
+
+The maintainer asked on 22 Dec for the best long-term way to build blades from windIO
+files. Decision 0054 puts one frozen `BladeDefinition` between every input and the loft;
+issue #458 tracks it. Golden numbers do not move in any row. One pull request per row,
+in order:
+
+| Id | What | State |
+|----|------|-------|
+| BD1 | Decision 0054 | Done (this pull request) |
+| BD2 | `blade.BladeDefinition` (frozen, comparable, serialisable; provisional) and `BladeGeometry.definition`, built from the constructor's arguments; the recipe digest, the archive and provenance read it in place of `_inputs` | To do |
+| BD3 | One constructor body: `BladeGeometry(definition)` builds, and the keyword form compiles to a definition first; `with_parameter` replaces a value in the definition | To do |
+| BD4 | Doors return the record: `read_windio(source) -> BladeDefinition`, `BladeConcept.definition(...)`, the planform CSV reader; `blade.from_windio` at the package door; `BladeGeometry.from_windio` and `from_concept` warn; the loft and windIO ring leaves `docs/door-baseline.txt`; the archive stops storing the source document and still loads older archives | To do |
+| BD5 | `write_windio(definition)` writes the structure as well as the outer shape; a round-trip test record to record on the reference blades, with what the format cannot hold listed in the report | To do |
+| BD6 | One release after BD4: the two aliases go; `BladeDefinition` promoted to stable | To do |
+
 #### Consumer adapter gaps (to do)
 
 Maintainer rule (12 Nov): a consumer hands all of its geometry to the kernel. Anything

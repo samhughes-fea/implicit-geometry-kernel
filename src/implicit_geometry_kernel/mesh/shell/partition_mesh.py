@@ -59,7 +59,7 @@ from implicit_geometry_kernel.mesh.fill import triangulate_ring
 from implicit_geometry_kernel.mesh.shell.orient import _oriented
 from implicit_geometry_kernel.mesh.shell.spanwise import _freeze_sagitta, _le_te_points
 from implicit_geometry_kernel.mesh.quality.metrics import _measure
-from implicit_geometry_kernel.mesh.quality import quality_rollup, volume_ratio_from_edges
+from implicit_geometry_kernel.mesh.quality import linear_jacobian_quality, quality_rollup, volume_ratio_from_edges
 from implicit_geometry_kernel.mesh.tables import assemble
 from implicit_geometry_kernel.mesh.shell.types import MeshRecipe, ShellMesh, SkeletonLine
 from implicit_geometry_kernel.mesh.shell.stations import _web_events, mesh_stations
@@ -324,9 +324,56 @@ def _quad_transition(wide: Sequence[int], narrow: Sequence[int], fw: Sequence[fl
             yield (tuple(reversed(quad)) if flip else quad), on_wide, e
 
 
+def _pentagon_edges(fw: Sequence[float] | np.ndarray, fn: Sequence[float] | np.ndarray) -> set[int]:
+    """The narrow row's edges that face two wide edges, by the rule of :func:`_transition_edges`."""
+    n_wide, n_narrow = len(fw) - 1, len(fn) - 1
+    left = n_wide - n_narrow
+    marks: set[int] = set()
+    i = 0
+    for q in range(n_narrow):
+        if left and (left >= n_narrow - q or abs(fw[i + 2] - fn[q + 1]) < abs(fw[i + 1] - fn[q + 1])):
+            marks.add(q)
+            left -= 1
+            i += 2
+        else:
+            i += 1
+    return marks
+
+
+def _pentagon_transition(wide: Sequence[int], narrow: Sequence[int], fw: Sequence[float] | np.ndarray,
+                         fn: Sequence[float] | np.ndarray, between, flip: bool):
+    """Strip between a row of ``len(wide) - 1`` edges and one of fewer, a pentagon per edge of difference.
+
+    A narrow edge that carries the change faces two wide edges and is one
+    five-sided element with them: three nodes on the wide row, two on the
+    narrow one, no node inside the bay (plan row SS8). The nodes run as a
+    quad's do, along the root row and back along the tip row, so the row with
+    three nodes is the first three (wide row at the root) or the last three.
+    The count changes by at most the narrow row's count in one bay. Yields as
+    :func:`_quad_transition` does; ``between`` is not used.
+    """
+    marks = _pentagon_edges(fw, fn)
+    i = 0
+    for q in range(len(narrow) - 1):
+        n0, n1 = narrow[q], narrow[q + 1]
+        if q in marks:
+            cell: tuple[int, ...] = (wide[i], wide[i + 1], wide[i + 2], n1, n0)
+            step = 2
+        else:
+            cell = (wide[i], wide[i + 1], n1, n0)
+            step = 1
+        yield (tuple(reversed(cell)) if flip else cell), True, i
+        i += step
+
+
+#: The element patterns that change a column count between two rows, and the
+#: step the count changes by: ``transitions`` of :func:`partition_mesh`.
+_TRANSITIONS = {"quad": (_quad_transition, 2), "pentagon": (_pentagon_transition, 1)}
+
+
 def _skin_bay(a: Sequence[int], b: Sequence[int], sa: Sequence[int], sb: Sequence[int],
               ua: np.ndarray, ub: np.ndarray, zipped: frozenset = frozenset(), between=None,
-              closure_end: Mapping[int, int] | None = None):
+              closure_end: Mapping[int, int] | None = None, pattern=_quad_transition):
     """Skin elements of one bay, segment by segment round the ring.
 
     ``a`` and ``b`` are the two stations' ring rows, ``sa`` and ``sb`` the row
@@ -357,8 +404,8 @@ def _skin_bay(a: Sequence[int], b: Sequence[int], sa: Sequence[int], sb: Sequenc
             # root row's edge its middle faces.
             row_a, row_b = a[sa[k]:sa[k + 1] + 1], b[sb[k]:sb[k + 1] + 1]
             fa, fb = _segment_fractions(ua, sa[k], na), _segment_fractions(ub, sb[k], nb)
-            strip = (_quad_transition(row_a, row_b, fa, fb, between, False) if na > nb
-                     else _quad_transition(row_b, row_a, fb, fa, between, True))
+            strip = (pattern(row_a, row_b, fa, fb, between, False) if na > nb
+                     else pattern(row_b, row_a, fb, fa, between, True))
             for quad, on_wide, e in strip:
                 if on_wide == (na > nb):
                     i = e
@@ -401,7 +448,7 @@ def _run_length(run) -> float:
 
 
 def _web_bay(a: Sequence[int], b: Sequence[int], ca: Sequence[int], cb: Sequence[int],
-             ta: np.ndarray, tb: np.ndarray, between):
+             ta: np.ndarray, tb: np.ndarray, between, pattern=_quad_transition):
     """Elements of one bay of a web, segment by segment: ``(element, owning row, edge index on it)``."""
     ia = ib = 0
     for na, nb in zip(ca, cb):
@@ -411,10 +458,10 @@ def _web_bay(a: Sequence[int], b: Sequence[int], ca: Sequence[int], cb: Sequence
             for m in range(na):
                 yield (a[ia + m], a[ia + m + 1], b[ib + m + 1], b[ib + m]), 0, ia + m
         elif na > nb:
-            for quad, on_wide, e in _quad_transition(a[ia:ia + na + 1], b[ib:ib + nb + 1], fa, fb, between, False):
+            for quad, on_wide, e in pattern(a[ia:ia + na + 1], b[ib:ib + nb + 1], fa, fb, between, False):
                 yield (quad, 0, ia + e) if on_wide else (quad, 1, ib + e)
         else:
-            for quad, on_wide, e in _quad_transition(b[ib:ib + nb + 1], a[ia:ia + na + 1], fb, fa, between, True):
+            for quad, on_wide, e in pattern(b[ib:ib + nb + 1], a[ia:ia + na + 1], fb, fa, between, True):
                 yield (quad, 1, ib + e) if on_wide else (quad, 0, ia + e)
         ia, ib = ia + na, ib + nb
 
@@ -433,7 +480,7 @@ def _columns(width: float) -> int:
     return int(math.ceil(width - 1e-9))
 
 
-def _follow_width(need: Sequence[int], most: Sequence[int] | None = None) -> list[int]:
+def _follow_width(need: Sequence[int], most: Sequence[int] | None = None, step: int = 2) -> list[int]:
     """Column count of one segment at each station, from the count its width needs there.
 
     The counts keep one parity along the span (that of the narrowest station,
@@ -443,13 +490,15 @@ def _follow_width(need: Sequence[int], most: Sequence[int] | None = None) -> lis
     count, one three-to-one pattern per narrow edge. ``most``, if given, is
     the largest count each station may take (:data:`_COUNT_SLACK` above its
     need): the count then changes only where no one count serves a run of
-    stations, each run taking the largest need in it.
+    stations, each run taking the largest need in it. With ``step`` 1
+    (pentagon transitions, plan row SS8) the counts keep no parity, and a bay
+    changes by no more than its smaller count, one pentagon per narrow edge.
     """
-    def runs(odd: int) -> list[int]:
-        out = [n + (n - odd) % 2 for n in need]
+    def runs(odd: int | None) -> list[int]:
+        out = [n if odd is None else n + (n - odd) % 2 for n in need]
         if most is None:
             return out
-        top = [max(lo, m - (m - odd) % 2) for lo, m in zip(out, most)]
+        top = [max(lo, m if odd is None else m - (m - odd) % 2) for lo, m in zip(out, most)]
         j = 0
         while j < len(out):
             e, lo, hi = j, out[j], top[j]
@@ -460,7 +509,9 @@ def _follow_width(need: Sequence[int], most: Sequence[int] | None = None) -> lis
             j = e + 1
         return out
 
-    if most is None:
+    if step == 1:
+        out = runs(None)
+    elif most is None:
         out = runs(min(need) % 2)
     else:
         # The parity that least often splits a strip of one column (it may be far
@@ -482,8 +533,8 @@ def _follow_width(need: Sequence[int], most: Sequence[int] | None = None) -> lis
         changed = False
         for j in range(len(out) - 1):
             lo = j if out[j] <= out[j + 1] else j + 1
-            if abs(out[j + 1] - out[j]) > 2 * out[lo]:
-                out[lo] += 2
+            if abs(out[j + 1] - out[j]) > step * out[lo]:
+                out[lo] += step
                 changed = True
     return out
 
@@ -1199,7 +1250,8 @@ def partition_mesh(geo, *, h: float, zs: Sequence[float] | None = None,
                    sub_partitions: Sequence[Any] = (), polygon_size: float | None = None,
                    junction_refine: float | None = None, section_curve: str = "polyline",
                    section_rtol: float = 1e-3, section_sampling: str = "raise",
-                   workers: int | None = None, counts: str = "width") -> ShellMesh:
+                   workers: int | None = None, counts: str = "width",
+                   transitions: str = "quad") -> ShellMesh:
     """A structured (t, z) quad mesh of the blade's skin and webs, with rib and tip triangles.
 
     Parameters
@@ -1270,6 +1322,16 @@ def partition_mesh(geo, *, h: float, zs: Sequence[float] | None = None,
         whole span, the largest any station needs, so every station has the
         same columns and held lines stay at their fraction of the gap; the
         layered solid mesher builds on such a mesh.
+    transitions:
+        The elements that change a count between two rows (with
+        ``counts="width"``). ``"quad"`` (the default): three wide edges face
+        one narrow edge in four quads with two nodes inside the bay, so a
+        count changes by two. ``"pentagon"``: two wide edges face one narrow
+        edge in one five-sided element with no node inside the bay, so a count
+        changes by one; such an element is a five-node entry of ``elements``
+        on the skin or a web, its nodes in a quad's order (along the root row,
+        back along the tip row), and a consumer needs a five-sided shell
+        element or a split of its own to analyse it. One kind per mesh.
 
     Rib stations are added to ``zs``. Each rib face and the tip closure is
     split into cells by the webs; each cell is a triangle fill whose boundary
@@ -1285,7 +1347,8 @@ def partition_mesh(geo, *, h: float, zs: Sequence[float] | None = None,
     with ParallelCuts(geo, workers):
         return _partition_mesh(geo, h=h, zs=zs, sub_partitions=sub_partitions, polygon_size=polygon_size,
                                junction_refine=junction_refine, section_curve=section_curve,
-                               section_rtol=section_rtol, section_sampling=section_sampling, counts=counts)
+                               section_rtol=section_rtol, section_sampling=section_sampling, counts=counts,
+                               transitions=transitions)
 
 
 def _shared_event_run(geo, name: str, z_row: float, side: float, reach: float):
@@ -1309,11 +1372,15 @@ def _shared_event_run(geo, name: str, z_row: float, side: float, reach: float):
 
 def _partition_mesh(geo, *, h: float, zs: Sequence[float] | None, sub_partitions: Sequence[Any],
                     polygon_size: float | None, junction_refine: float | None, section_curve: str,
-                    section_rtol: float, section_sampling: str, counts: str = "width") -> ShellMesh:
+                    section_rtol: float, section_sampling: str, counts: str = "width",
+                    transitions: str = "quad") -> ShellMesh:
     """:func:`partition_mesh` itself, with any worker pool already running."""
     if counts not in ("width", "span"):
         raise ValueError(f'counts must be "width" or "span", got {counts!r}')
+    if transitions not in _TRANSITIONS:
+        raise ValueError(f"transitions must be one of {tuple(_TRANSITIONS)}, got {transitions!r}")
     follow = counts == "width"
+    pattern, step = _TRANSITIONS[transitions]
     if not float(h) > 0.0:
         raise ValueError("element size h must be positive")
     if junction_refine is not None and not 0.0 < float(junction_refine) <= 1.0:
@@ -1614,12 +1681,12 @@ def _partition_mesh(geo, *, h: float, zs: Sequence[float] | None, sub_partitions
                 while e < n_st and seg_counts[e][k] > 0 and k not in closure_at[e]:
                     e += 1
                 if e > j:
-                    for i, n in enumerate(_follow_width([seg_counts[i][k] for i in range(j, e)])):
+                    for i, n in enumerate(_follow_width([seg_counts[i][k] for i in range(j, e)], step=step)):
                         seg_counts[j + i][k] = n
                 j = e + 1
             continue
         col = [seg_counts[j][k] for j in range(n_st)]
-        col = _follow_width(col, [seg_most[j][k] for j in range(n_st)]) if follow else [max(col)] * n_st
+        col = _follow_width(col, [seg_most[j][k] for j in range(n_st)], step) if follow else [max(col)] * n_st
         for j in range(n_st):
             seg_counts[j][k] = col[j] + grew[k]
 
@@ -1665,7 +1732,7 @@ def _partition_mesh(geo, *, h: float, zs: Sequence[float] | None, sub_partitions
             # Counts follow the web's height as they follow a skin segment's width.
             col = [need[j][k] for j in stations]
             top = [most[j][k] for j in stations]
-            for j, n in zip(stations, _follow_width(col, top) if follow else [max(col)] * len(col)):
+            for j, n in zip(stations, _follow_width(col, top, step) if follow else [max(col)] * len(col)):
                 web_counts[(j, name)] = web_counts.get((j, name), []) + [n]
 
     nodes: list[np.ndarray] = []
@@ -1815,7 +1882,8 @@ def _partition_mesh(geo, *, h: float, zs: Sequence[float] | None, sub_partitions
                                              closure_at[j] | closure_at[j + 1] if follow else frozenset(own_count),
                                              partial(between, "loop"),
                                              {**{k: 0 for k in closure_at[j] - closure_at[j + 1]},
-                                              **{k: 1 for k in closure_at[j + 1] - closure_at[j]}} if follow else None):
+                                              **{k: 1 for k in closure_at[j + 1] - closure_at[j]}} if follow else None,
+                                             pattern):
             # One owning station per element (BG-067): thickness, eccentricity,
             # layers and layer thicknesses all come from the root run, or, for a
             # triangle of a changeover bay, from the station that has the closure.
@@ -1843,7 +1911,7 @@ def _partition_mesh(geo, *, h: float, zs: Sequence[float] | None, sub_partitions
                     th_at[own] = np.interp(web_t[(j + own, name)], run_t(np.asarray(run.points, float)[:, :2]),
                                            np.asarray(run.node_thickness_m, float))
             ca, cb = web_counts[(j, name)], web_counts[(j + 1, name)]
-            for elem, own, i in _web_bay(a, b, ca, cb, web_t[(j, name)], web_t[(j + 1, name)], partial(between, name)):
+            for elem, own, i in _web_bay(a, b, ca, cb, web_t[(j, name)], web_t[(j + 1, name)], partial(between, name), pattern):
                 th_i = float(runs[own].thickness) if th_at[own] is None else float(0.5 * (th_at[own][i] + th_at[own][i + 1]))
                 elements.append(elem)
                 tt_w, wt_o = measure[(j + own, name)], web_t[(j + own, name)]
@@ -1936,8 +2004,32 @@ def _partition_mesh(geo, *, h: float, zs: Sequence[float] | None, sub_partitions
     table, jmax = _measure(np.asarray(pts, float), mesh.elements, thickness, with_ratio=False)
     facts = assemble(mesh, float(z_list[0]))
     table["target_edge"] = np.asarray(targets, float)
+    _pentagon_quality(mesh, table)
     table["volume_ratio"] = volume_ratio_from_edges(facts["edges"], table["shell_volume"])
     return replace(mesh, element_quality=table, quality=quality_rollup(mesh.partition, table, jmax), **facts)
+
+
+def _pentagon_quality(mesh: ShellMesh, table: np.ndarray) -> None:
+    """Scaled Jacobian and condition number of each transition pentagon, from its two halves.
+
+    The table's measure for a polygon compares it with the regular one, which a
+    pentagon of two rows is not meant to be. Its own reference is two squares
+    side by side: the element cut at the middle of its narrow side, the lower
+    scaled Jacobian and the higher condition number of the two quads (R9.32).
+    """
+    found = {i: mesh.pentagon_rows(i) for i in mesh.polygons if mesh.surface[i] in ("skin", "web")}
+    rows = {i: r for i, r in found.items() if r is not None}
+    if not rows:
+        return
+    pts = np.asarray(mesh.nodes, float)
+    corners = []
+    for wide, narrow in rows.values():
+        mid = 0.5 * (pts[narrow[0]] + pts[narrow[1]])
+        corners += [pts[wide[0]], pts[wide[1]], mid, pts[narrow[0]], pts[wide[1]], pts[wide[2]], pts[narrow[1]], mid]
+    quality = linear_jacobian_quality(np.asarray(corners), [tuple(range(k, k + 4)) for k in range(0, len(corners), 4)])
+    idx = np.fromiter(rows, int)
+    table["scaled_jacobian"][idx] = quality["scaled_jacobian"].reshape(-1, 2).min(axis=1)
+    table["condition"][idx] = quality["condition"].reshape(-1, 2).max(axis=1)
 
 
 __all__ = ["PartitionMeshError", "junction_edge", "partition_mesh"]

@@ -10,10 +10,8 @@ no-door sdf/nodes
 no-door section/boundary
 no-door section/midlines
 no-door section/properties
-past-door __init__.py -> blade.shell_graph
 past-door archive/__init__.py -> blade.digest
 past-door archive/__init__.py -> blade.field
-past-door archive/__init__.py -> blade.probe
 past-door blade/__init__.py -> blade.concepts.web_anchoring
 past-door blade/airfoil.py -> sdf.shapes.airfoil
 past-door blade/airfoil.py -> sdf.shapes.naca
@@ -22,18 +20,10 @@ past-door blade/cut.py -> blade.topology.map
 past-door blade/cut.py -> section.midlines.host
 past-door blade/digest.py -> blade.loft.parallel_cuts
 past-door blade/feasibility.py -> blade.loft.loft_cut
-past-door blade/feasibility.py -> contract.errors
 past-door blade/field.py -> section.properties.tolerance
-past-door blade/field.py -> structure.laws
-past-door blade/foot_bands.py -> structure.laws
-past-door blade/foot_bands.py -> structure.subpartition
-past-door blade/hosts.py -> structure.subpartition
 past-door blade/loft/loft.py -> blade.concepts.concept
 past-door blade/loft/loft.py -> blade.concepts.web_anchoring
-past-door blade/loft/loft.py -> catalogue.system_layout
 past-door blade/loft/loft.py -> section.layout.section_layout
-past-door blade/loft/loft.py -> structure.laws
-past-door blade/loft/loft_cut.py -> contract.errors
 past-door blade/loft/loft_cut.py -> sdf.shapes.airfoil
 past-door blade/loft/loft_cut.py -> section.junctions.cap_skin_bonds
 past-door blade/loft/loft_cut.py -> section.layout.section_layout
@@ -46,24 +36,16 @@ past-door blade/loft/loft_fields.py -> sdf.nodes.base
 past-door blade/loft/loft_fields.py -> sdf.nodes.lofted
 past-door blade/loft/loft_fields.py -> sdf.nodes.tagged
 past-door blade/loft/loft_fields.py -> sdf.solve
-past-door blade/loft/loft_fields.py -> structure.laws
 past-door blade/loft/loft_layout.py -> blade.concepts.web_anchoring
 past-door blade/loft/loft_layout.py -> section.layout.cap_placement
 past-door blade/loft/loft_layout.py -> section.layout.section_layout
-past-door blade/loft/loft_tables.py -> structure.laws
 past-door blade/outline.py -> frames.swapped
 past-door blade/patch.py -> sdf.shapes.smooth_curve
-past-door blade/patch.py -> structure.laws
 past-door blade/probe.py -> frames.rotations
-past-door blade/reference_axis.py -> structure.laws
 past-door blade/section_curves.py -> sdf.shapes.smooth_curve
 past-door blade/section_curves.py -> sdf.solve
-past-door blade/shell_graph.py -> contract.laminate_offset_region
-past-door blade/shell_graph.py -> contract.shell_midline_strip
-past-door blade/shell_graph.py -> structure.subpartition
 past-door blade/shell_graph_build.py -> section.boundary.labels
 past-door blade/shell_graph_build.py -> section.boundary.walls
-past-door blade/solid_regions.py -> geos.geom
 past-door blade/solid_regions.py -> section.boundary
 past-door blade/solid_regions.py -> section.boundary.cores
 past-door blade/solid_regions.py -> section.boundary.labels
@@ -71,10 +53,8 @@ past-door blade/solid_regions.py -> section.boundary.polygons
 past-door blade/topology/fields.py -> sdf.kernels.polygon_numba
 past-door blade/topology/fields.py -> sdf.nodes.base
 past-door blade/topology/fields.py -> sdf.nodes.tagged
-past-door blade/topology/graph.py -> catalogue.system_layout
 past-door blade/topology/graph.py -> section.layout.cap_placement
 past-door blade/topology/graph.py -> section.layout.section_layout
-past-door blade/topology/layout_compile.py -> catalogue.system_layout
 past-door blade/topology/layout_compile.py -> section.layout.cap_placement
 past-door blade/topology/layout_compile.py -> section.layout.section_layout
 past-door blade/topology/map.py -> blade.loft.locked_loft
@@ -84,9 +64,6 @@ past-door blade/topology/network.py -> sdf.nodes.base
 past-door blade/topology/network.py -> sdf.nodes.tagged
 past-door blade/windio_blade.py -> section.layout.cap_placement
 past-door blade/windio_blade.py -> section.layout.section_layout
-past-door blade/windio_layers.py -> structure.laws
-past-door blade/windio_layers.py -> structure.layer_extent
-past-door catalogue/system_layout.py -> contract.errors
 past-door extract/curves.py -> blade.shell_graph
 past-door extract/curves.py -> blade.topology
 past-door extract/curves.py -> blade.topology.map
@@ -101,9 +78,6 @@ past-door integration/__init__.py -> integration.quadtree.tree
 past-door integration/build.py -> integration.quadtree.marching
 past-door integration/build.py -> integration.quadtree.soa_build
 past-door integration/green.py -> sdf.shapes.smooth_curve
-past-door integration/shoelace.py -> geos.geom
-past-door integration/shoelace.py -> geos.lib
-past-door integration/shoelace.py -> geos.wkb
 past-door integration/types.py -> integration.quadtree.tree
 past-door mesh/__init__.py -> mesh.shell.fields
 past-door mesh/__init__.py -> mesh.shell.frames
@@ -112,7 +86,6 @@ past-door mesh/__init__.py -> mesh.shell.node_records
 past-door mesh/__init__.py -> mesh.shell.orient
 past-door mesh/__init__.py -> mesh.shell.random_field
 past-door mesh/__init__.py -> mesh.shell.reach
-past-door mesh/__init__.py -> mesh.shell.shell_mesh
 past-door mesh/__init__.py -> mesh.shell.sizing
 past-door mesh/__init__.py -> mesh.shell.tolerance
 past-door mesh/export/mid_surfaces.py -> mesh.shell.types
@@ -120,12 +93,7 @@ past-door mesh/export/vtu.py -> mesh.shell.quadratic
 past-door mesh/export/vtu.py -> mesh.solid.layered
 past-door mesh/export/vtu.py -> mesh.solid.section
 past-door mesh/fill/delaunay.py -> blade.topology.ribs
-past-door mesh/fill/delaunay.py -> geos.predicates
-past-door mesh/fill/polygon.py -> geos.geom
-past-door mesh/fill/polygon.py -> geos.lib
-past-door mesh/fill/polygon.py -> geos.wkb
 past-door mesh/fill/polygon_voronoi.py -> blade.topology.ribs
-past-door mesh/fill/polygon_voronoi.py -> geos.geom
 past-door mesh/gmsh/partitions.py -> mesh.quality.metrics
 past-door mesh/gmsh/partitions.py -> mesh.shell.orient
 past-door mesh/gmsh/partitions.py -> mesh.shell.partition_mesh
@@ -174,7 +142,6 @@ past-door mesh/solid/section.py -> blade.field
 past-door mesh/solid/section.py -> blade.patch
 past-door mesh/solid/section.py -> blade.skeleton
 past-door mesh/solid/section.py -> blade.solid_regions
-past-door mesh/solid/section.py -> geos.lib
 past-door mesh/solid/section.py -> mesh.fill.delaunay
 past-door mesh/tables/checks.py -> mesh.health.registry
 past-door mesh/tables/geometry.py -> mesh.quality.metrics
@@ -197,8 +164,6 @@ past-door plotting/plot_section_hybrid.py -> integration.quadtree.quadrature
 past-door plotting/plot_section_hybrid.py -> section.boundary.cores
 past-door plotting/plot_section_hybrid.py -> section.boundary.labels
 past-door plotting/plot_section_hybrid.py -> section.boundary.polygon_ops
-past-door plotting/plot_topology.py -> contract.shell_midline_strip
-past-door provenance.py -> geos.lib
 past-door sdf/__init__.py -> sdf.kernels.csg
 past-door sdf/__init__.py -> sdf.kernels.grid
 past-door sdf/__init__.py -> sdf.kernels.primitives
@@ -230,7 +195,6 @@ past-door sdf/solve.py -> sdf.nodes.base
 past-door section/__init__.py -> section.layout.cap_placement
 past-door section/__init__.py -> section.layout.section_layout
 past-door section/__init__.py -> section.properties.tolerance
-past-door section/assembly/build_spar_caps.py -> contract.errors
 past-door section/assembly/build_spar_caps.py -> sdf.nodes
 past-door section/assembly/build_spar_caps.py -> section.layout.cap_placement
 past-door section/assembly/build_spar_caps.py -> section.layout.section_axes
@@ -242,16 +206,13 @@ past-door section/assembly/clip_algebra.py -> sdf.distance
 past-door section/assembly/clip_algebra.py -> sdf.nodes
 past-door section/assembly/clip_algebra.py -> section.boundary.emitters
 past-door section/assembly/clip_algebra.py -> section.boundary.polygons
-past-door section/assembly/clips.py -> contract.errors
 past-door section/assembly/clips.py -> sdf.distance
 past-door section/assembly/clips.py -> sdf.nodes
-past-door section/assembly/from_layout.py -> catalogue.system_layout
 past-door section/assembly/from_layout.py -> sdf.shapes.airfoil
 past-door section/assembly/from_layout.py -> section.layout.cap_placement
 past-door section/assembly/from_layout.py -> section.layout.section_layout
 past-door section/assembly/from_layout.py -> section.midlines.host
 past-door section/assembly/from_layout.py -> section.spec.section_spec
-past-door section/assembly/members.py -> contract.errors
 past-door section/assembly/members.py -> sdf.nodes
 past-door section/assembly/members.py -> sdf.nodes.base
 past-door section/assembly/members.py -> sdf.nodes.tagged
@@ -260,7 +221,6 @@ past-door section/assembly/multicell.py -> sdf.kernels.transforms
 past-door section/assembly/multicell.py -> sdf.nodes
 past-door section/assembly/multicell.py -> section.layout.cap_placement
 past-door section/assembly/multicell.py -> section.walls.base
-past-door section/assembly/plan.py -> contract.errors
 past-door section/assembly/plan.py -> sdf.kernels.transforms
 past-door section/assembly/plan.py -> sdf.nodes
 past-door section/assembly/plan.py -> sdf.nodes.base
@@ -270,51 +230,31 @@ past-door section/assembly/plan.py -> section.layout.cap_placement
 past-door section/assembly/plan.py -> section.layout.structural
 past-door section/assembly/plan.py -> section.layout.thickness_limits
 past-door section/assembly/plan.py -> section.walls.base
-past-door section/assembly/web_layout.py -> contract.errors
 past-door section/assembly/web_layout.py -> sdf.kernels.csg
 past-door section/assembly/web_layout.py -> section.spec.results
 past-door section/boundary/cores.py -> section.assembly.members
 past-door section/boundary/cores.py -> section.midlines.host
 past-door section/boundary/emitters.py -> section.assembly.clip_algebra
 past-door section/boundary/labels.py -> section.assembly.members
-past-door section/boundary/polygon_ops.py -> geos.geom
-past-door section/boundary/polygons.py -> contract.errors
-past-door section/boundary/polygons.py -> geos.geom
-past-door section/boundary/polygons.py -> geos.lib
-past-door section/boundary/polygons.py -> geos.wkb
 past-door section/boundary/walls.py -> section.assembly.members
 past-door section/boundary/walls.py -> section.midlines.host
-past-door section/cells/builders.py -> contract.cell_wall_loop
-past-door section/cells/builders.py -> contract.shell_midline_strip
-past-door section/cells/builders.py -> geos.predicates
 past-door section/cells/builders.py -> section.assembly.members
 past-door section/cells/builders.py -> section.midlines.skin_split
-past-door section/cells/geom.py -> contract.shell_midline_strip
-past-door section/junctions/cap_skin_bonds.py -> contract.shell_midline_strip
 past-door section/junctions/cap_skin_bonds.py -> section.assembly.members
 past-door section/junctions/cap_skin_bonds.py -> section.midlines.cap_skin_ray_resample
-past-door section/junctions/cap_web_junctions.py -> contract.shell_midline_strip
 past-door section/junctions/cap_web_junctions.py -> section.assembly.members
 past-door section/junctions/cap_web_junctions.py -> section.midlines.junction_primitives
 past-door section/junctions/cap_web_junctions.py -> section.midlines.ring_geometry
-past-door section/junctions/prepare.py -> contract.shell_midline_strip
 past-door section/junctions/prepare.py -> section.assembly.members
 past-door section/junctions/prepare.py -> section.midlines.cap_skin_ray_resample
 past-door section/junctions/prepare.py -> section.midlines.ring_geometry
 past-door section/junctions/prepare.py -> section.midlines.skin_split
 past-door section/layout/section_axes.py -> sdf.shapes.airfoil
-past-door section/layout/section_layout.py -> catalogue.system_layout
-past-door section/layout/spar_cap_runout.py -> catalogue.system_layout
 past-door section/layout/spar_cap_runout.py -> section.assembly.cap_feasibility
-past-door section/layout/structural.py -> catalogue.structural
-past-door section/midlines/cap_skin_ray_resample.py -> contract.shell_midline_strip
 past-door section/midlines/cap_skin_ray_resample.py -> section.assembly.members
-past-door section/midlines/export.py -> contract.shell_midline_strip
 past-door section/midlines/export.py -> section.assembly.members
-past-door section/midlines/skin_split.py -> contract.shell_midline_strip
 past-door section/midlines/skin_split.py -> section.assembly.members
 past-door section/midlines/skin_split.py -> section.walls.outer_skin
-past-door section/midlines/skin_split_footprints.py -> contract.shell_midline_strip
 past-door section/midlines/skin_split_footprints.py -> section.assembly.members
 past-door section/midlines/skin_split_footprints.py -> section.junctions.cap_skin_bonds
 past-door section/properties/area_mesh.py -> integration.quadtree.marching
@@ -347,16 +287,12 @@ past-door section/properties/section_evaluator.py -> sdf.nodes
 past-door section/properties/section_evaluator.py -> section.midlines.host
 past-door section/properties/tolerance.py -> section.boundary.labels
 past-door section/spec/__init__.py -> section.properties.backend
-past-door section/spec/build.py -> contract.cell_wall_loop
-past-door section/spec/build.py -> contract.shell_midline_strip
 past-door section/spec/build.py -> integration.quadtree.tree
 past-door section/spec/build.py -> section.cells.loops
 past-door section/spec/build.py -> section.junctions.prepare
 past-door section/spec/build.py -> section.midlines.export
 past-door section/spec/build.py -> section.properties.backend
 past-door section/spec/build.py -> section.properties.compute
-past-door section/spec/layout_resolution.py -> catalogue.system_layout
-past-door section/spec/layout_resolution.py -> contract.errors
 past-door section/spec/layout_resolution.py -> sdf.shapes.airfoil
 past-door section/spec/layout_resolution.py -> section.assembly.from_layout
 past-door section/spec/layout_resolution.py -> section.assembly.web_layout
@@ -368,9 +304,6 @@ past-door section/spec/prep.py -> section.assembly.from_layout
 past-door section/spec/prep.py -> section.assembly.members
 past-door section/spec/prep.py -> section.layout.section_layout
 past-door section/spec/prep.py -> section.midlines.host
-past-door section/spec/results.py -> catalogue.system_layout
-past-door section/spec/results.py -> contract.cell_wall_loop
-past-door section/spec/results.py -> contract.shell_midline_strip
 past-door section/spec/results.py -> integration.quadtree.tree
 past-door section/spec/results.py -> section.layout.section_layout
 past-door section/spec/results.py -> section.midlines.host
@@ -385,7 +318,6 @@ past-door section/walls/outer_skin.py -> section.layout.anchoring
 past-door section/walls/sandwich_core.py -> sdf.nodes
 past-door section/walls/sandwich_core.py -> section.assembly.clip_algebra
 past-door section/walls/sandwich_core.py -> section.assembly.labels
-past-door section/walls/shear_web.py -> contract.errors
 past-door section/walls/shear_web.py -> sdf.kernels.csg
 past-door section/walls/shear_web.py -> sdf.nodes
 past-door section/walls/shear_web.py -> section.assembly.clip_algebra
@@ -432,7 +364,6 @@ private section/properties/area_mesh.py -> integration.quadtree.quadrature:_atta
 private section/properties/green.py -> section.boundary.walls:_resolve_host
 private section/walls/spar_cap.py -> section.assembly.clips:_airfoil_offset_arc
 private section/walls/spar_cap.py -> section.assembly.clips:_parallel_web_strip_clip
-two-way .: (modules) <-> geos
 two-way blade: (modules) <-> loft
 two-way blade: (modules) <-> topology
 two-way blade: concepts <-> loft

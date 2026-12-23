@@ -38,7 +38,7 @@ import numpy as np
 from implicit_geometry_kernel._numeric import offset_measure
 from implicit_geometry_kernel.blade.skeleton import run_t
 from implicit_geometry_kernel.sdf.shapes.smooth_curve import distance_hessian
-from implicit_geometry_kernel.structure.laws import PchipLaw, SamplingReport, pchip_slopes
+from implicit_geometry_kernel.structure import PchipLaw, SamplingReport, pchip_slopes
 
 CURVATURE_KINDS = ("FLAT", "SINGLY", "DOUBLY", "UMBILIC")
 """Surface kinds by principal curvature, the values of ``SurfaceTensors.kind``."""

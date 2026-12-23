@@ -1,8 +1,9 @@
-"""Little-endian ISO WKB for 2-D kernel geometries. No Shapely."""
+"""ISO WKB bytes for 2-D kernel geometries: the encoder and a decoder that is handed its classes."""
 
 from __future__ import annotations
 
 import struct
+from typing import Any, Mapping
 
 import numpy as np
 
@@ -88,14 +89,9 @@ class _Reader:
         return flat.reshape(n, dims)[:, :2].astype(float)
 
 
-def _read_one(r: _Reader):
-    from implicit_geometry_kernel.geos.geom import (
-        GeometryCollection,
-        LineString,
-        MultiPolygon,
-        Point,
-        Polygon,
-    )
+def _read_one(r: _Reader, types: Mapping[str, Any]):
+    Point, LineString, Polygon = types["Point"], types["LineString"], types["Polygon"]
+    MultiPolygon, GeometryCollection = types["MultiPolygon"], types["GeometryCollection"]
 
     le = r.u8() == NDR
     raw = r.u32(le)
@@ -121,26 +117,37 @@ def _read_one(r: _Reader):
         return Polygon(rings[0], rings[1:])
     if typ == WKB_MULTIPOLYGON:
         n = r.u32(le)
-        return MultiPolygon([_read_one(r) for _ in range(n)])
+        return MultiPolygon([_read_one(r, types) for _ in range(n)])
     if typ == WKB_GEOMETRYCOLLECTION:
         n = r.u32(le)
-        return GeometryCollection([_read_one(r) for _ in range(n)])
+        return GeometryCollection([_read_one(r, types) for _ in range(n)])
     if typ == WKB_MULTILINESTRING:
         n = r.u32(le)
-        return GeometryCollection([_read_one(r) for _ in range(n)])
+        return GeometryCollection([_read_one(r, types) for _ in range(n)])
     if typ == WKB_MULTIPOINT:
         n = r.u32(le)
-        return GeometryCollection([_read_one(r) for _ in range(n)])
+        return GeometryCollection([_read_one(r, types) for _ in range(n)])
     raise ValueError(f"Unsupported WKB type {typ}")
 
 
-def loads(data: bytes):
-    """The kernel geometry of a WKB byte string; empty bytes give an empty polygon."""
-    if not data:
-        from implicit_geometry_kernel.geos.geom import Polygon
+def decode(data: bytes, types: Mapping[str, Any]):
+    """Read a WKB byte string into the geometry classes given in ``types``.
 
-        return Polygon()
-    return _read_one(_Reader(bytes(data)))
+    Parameters
+    ----------
+    data : bytes
+        ISO WKB, either byte order; Z, M and SRID are read and dropped. Not empty.
+    types : Mapping[str, Any]
+        The classes to build, keyed ``"Point"``, ``"LineString"``, ``"Polygon"``,
+        ``"MultiPolygon"`` and ``"GeometryCollection"``. This module names no geometry
+        class itself, so it sits below :mod:`~implicit_geometry_kernel.geos.geom`.
+
+    Returns
+    -------
+    Any
+        One instance of a class in ``types``.
+    """
+    return _read_one(_Reader(bytes(data)), types)
 
 
-__all__ = ["dumps", "loads"]
+__all__ = ["decode", "dumps"]

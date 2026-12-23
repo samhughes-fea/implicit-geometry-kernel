@@ -5,7 +5,7 @@
 
 The blade's conforming shell mesh, with its checks, fills and writers.
 
-48 modules, 17,561 lines, 240 public names. ↑ [Module map](../D11_module_map.md)
+48 modules, 17,560 lines, 240 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.mesh`
 
@@ -69,7 +69,7 @@ Unstructured polygonal fill of a planar n-gon (conforming Voronoi, >4 nodes). Mo
 
 ## `implicit_geometry_kernel.mesh.fill.polygon_voronoi`
 
-Voronoi cells and n-gon fill (Qhull or Bowyer–Watson dual). Module, 343 lines, [source](../../../src/implicit_geometry_kernel/mesh/fill/polygon_voronoi.py).
+Voronoi cells and n-gon fill (Qhull or Bowyer–Watson dual). Module, 342 lines, [source](../../../src/implicit_geometry_kernel/mesh/fill/polygon_voronoi.py).
 
 | Name | Kind | Summary |
 |---|---|---|

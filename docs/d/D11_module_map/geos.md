@@ -5,15 +5,15 @@
 
 Kernel GEOS gateway: ctypes `libgeos_c`, WKB, numpy-backed 2-D types.
 
-6 modules, 1,506 lines, 65 public names. ↑ [Module map](../D11_module_map.md)
+6 modules, 1,548 lines, 66 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.geos`
 
-Kernel GEOS gateway: ctypes `libgeos_c`, WKB, numpy-backed 2-D types. Package, 48 lines, [source](../../../src/implicit_geometry_kernel/geos/__init__.py).
+Kernel GEOS gateway: ctypes `libgeos_c`, WKB, numpy-backed 2-D types. Package, 53 lines, [source](../../../src/implicit_geometry_kernel/geos/__init__.py).
 
 ## `implicit_geometry_kernel.geos.geom`
 
-Numpy-backed 2-D geometries. Module, 358 lines, [source](../../../src/implicit_geometry_kernel/geos/geom.py).
+Numpy-backed 2-D geometries. Module, 382 lines, [source](../../../src/implicit_geometry_kernel/geos/geom.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -58,10 +58,11 @@ Numpy-backed 2-D geometries. Module, 358 lines, [source](../../../src/implicit_g
 | `GeometryCollection.is_empty` | property |  |
 | `GeometryCollection.area` | property |  |
 | `GeometryCollection.wkb` | property |  |
+| `loads` | function | The kernel geometry of a WKB byte string; empty bytes give an empty polygon. |
 
 ## `implicit_geometry_kernel.geos.lib`
 
-ctypes binding to `libgeos_c`. Module, 453 lines, [source](../../../src/implicit_geometry_kernel/geos/lib.py).
+ctypes binding to `libgeos_c`. Module, 459 lines, [source](../../../src/implicit_geometry_kernel/geos/lib.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -104,9 +105,9 @@ Robust geometric predicates: the sign of every combinatorial decision is exact. 
 
 ## `implicit_geometry_kernel.geos.wkb`
 
-Little-endian ISO WKB for 2-D kernel geometries. Module, 146 lines, [source](../../../src/implicit_geometry_kernel/geos/wkb.py).
+ISO WKB bytes for 2-D kernel geometries: the encoder and a decoder that is handed its classes. Module, 153 lines, [source](../../../src/implicit_geometry_kernel/geos/wkb.py).
 
 | Name | Kind | Summary |
 |---|---|---|
 | `dumps` | function | Little-endian ISO WKB of a kernel geometry (point, line string, polygon or multipolygon). |
-| `loads` | function | The kernel geometry of a WKB byte string; empty bytes give an empty polygon. |
+| `decode` | function | Read a WKB byte string into the geometry classes given in `types`. |

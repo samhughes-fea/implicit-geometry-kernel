@@ -21,7 +21,7 @@ from typing import Any
 
 import numpy as np
 
-from implicit_geometry_kernel.contract.errors import InfeasibleSectionGeometry
+from implicit_geometry_kernel.contract import InfeasibleSectionGeometry
 from implicit_geometry_kernel.profiling import timed_stage
 from implicit_geometry_kernel.sdf.nodes import HalfPlane
 from implicit_geometry_kernel.sdf.nodes.base import NO_FEATURE

@@ -13,7 +13,7 @@ import re
 from dataclasses import dataclass, replace
 from typing import Literal
 
-from implicit_geometry_kernel.contract.errors import (
+from implicit_geometry_kernel.contract import (
     InfeasibleSectionGeometry,
 )
 from implicit_geometry_kernel.catalogue.structural import StructuralFamily

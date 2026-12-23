@@ -5,7 +5,7 @@
 
 Blades and wings: airfoils, spanwise stations, lofting and cut sections.
 
-60 modules, 18,832 lines, 421 public names. ↑ [Module map](../D11_module_map.md)
+60 modules, 18,830 lines, 421 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.blade`
 
@@ -202,7 +202,7 @@ The blade field: one 3D description between stations (decision 0041, plan CR7s a
 
 ## `implicit_geometry_kernel.blade.foot_bands`
 
-Sub-partitions at web feet: bond flanges, web feet and wedges (decision 0016). Module, 202 lines, [source](../../../src/implicit_geometry_kernel/blade/foot_bands.py).
+Sub-partitions at web feet: bond flanges, web feet and wedges (decision 0016). Module, 201 lines, [source](../../../src/implicit_geometry_kernel/blade/foot_bands.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -817,7 +817,7 @@ A whole blade from a windIO 2.x file: its outer shape, then its structure. Modul
 
 ## `implicit_geometry_kernel.blade.windio_layers`
 
-windIO layers placed on the blade as layer extents (decision 0028). Module, 246 lines, [source](../../../src/implicit_geometry_kernel/blade/windio_layers.py).
+windIO layers placed on the blade as layer extents (decision 0028). Module, 245 lines, [source](../../../src/implicit_geometry_kernel/blade/windio_layers.py).
 
 | Name | Kind | Summary |
 |---|---|---|

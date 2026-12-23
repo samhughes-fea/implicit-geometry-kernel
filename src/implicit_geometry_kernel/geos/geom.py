@@ -5,6 +5,7 @@ from __future__ import annotations
 import numpy as np
 
 from implicit_geometry_kernel.geos.predicates import point_in_ring
+from implicit_geometry_kernel.geos.wkb import decode, dumps
 
 
 def _as_xy(coords) -> np.ndarray:
@@ -125,7 +126,6 @@ class Point:
 
     @property
     def wkb(self) -> bytes:
-        from implicit_geometry_kernel.geos.wkb import dumps
 
         return dumps(self)
 
@@ -150,7 +150,6 @@ class LineString:
 
     @property
     def wkb(self) -> bytes:
-        from implicit_geometry_kernel.geos.wkb import dumps
 
         return dumps(self)
 
@@ -211,7 +210,6 @@ class Polygon:
     @property
     def is_valid(self) -> bool:
         from implicit_geometry_kernel.geos import lib
-        from implicit_geometry_kernel.geos.wkb import dumps
 
         if self.is_empty:
             return True
@@ -254,7 +252,6 @@ class Polygon:
 
     @property
     def wkb(self) -> bytes:
-        from implicit_geometry_kernel.geos.wkb import dumps
 
         return dumps(self)
 
@@ -311,7 +308,6 @@ class MultiPolygon:
 
     @property
     def wkb(self) -> bytes:
-        from implicit_geometry_kernel.geos.wkb import dumps
 
         return dumps(self)
 
@@ -337,7 +333,6 @@ class GeometryCollection:
 
     @property
     def wkb(self) -> bytes:
-        from implicit_geometry_kernel.geos.wkb import dumps
 
         return dumps(self)
 
@@ -345,6 +340,33 @@ class GeometryCollection:
 def _point_in_ring(x: float, y: float, ring: np.ndarray) -> bool:
     """Even-odd test, decided by exact orientation signs (``geos.point_in_ring``, decision 0048)."""
     return point_in_ring(ring, (x, y))
+
+
+def loads(data: bytes):
+    """The kernel geometry of a WKB byte string; empty bytes give an empty polygon.
+
+    Parameters
+    ----------
+    data : bytes
+        ISO WKB as GEOS writes it.
+
+    Returns
+    -------
+    Point | LineString | Polygon | MultiPolygon | GeometryCollection
+        The geometry; multi-points and multi-line-strings come back as a collection.
+    """
+    if not data:
+        return Polygon()
+    return decode(data, _WKB_TYPES)
+
+
+_WKB_TYPES = {
+    "Point": Point,
+    "LineString": LineString,
+    "Polygon": Polygon,
+    "MultiPolygon": MultiPolygon,
+    "GeometryCollection": GeometryCollection,
+}
 
 
 __all__ = [
@@ -355,4 +377,6 @@ __all__ = [
     "MultiPolygon",
     "Point",
     "Polygon",
+    "loads",
+    "signed_area",
 ]

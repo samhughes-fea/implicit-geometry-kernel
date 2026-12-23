@@ -13,8 +13,8 @@ from implicit_geometry_kernel.geos import signed_area
 
 from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES as _TOL
 from implicit_geometry_kernel.geos import lib as geos_lib
-from implicit_geometry_kernel.geos.geom import MultiPolygon, Polygon
-from implicit_geometry_kernel.geos.wkb import dumps, loads
+from implicit_geometry_kernel.geos import MultiPolygon, Polygon
+from implicit_geometry_kernel.geos import dumps, loads
 
 
 def _ring_basis(ring: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:

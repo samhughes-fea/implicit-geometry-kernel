@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES as _TOL
-from implicit_geometry_kernel.contract.errors import (
+from implicit_geometry_kernel.contract import (
     InfeasibleSectionGeometry,
 )
 

@@ -7,7 +7,7 @@ from typing import Sequence
 import numpy as np
 from numpy.typing import NDArray
 
-from implicit_geometry_kernel.contract.shell_midline_strip import ShellMidlineStrip
+from implicit_geometry_kernel.contract import ShellMidlineStrip
 from implicit_geometry_kernel.geos import signed_area
 
 

@@ -41,7 +41,7 @@ def ring_sums_S(coords_S: np.ndarray) -> Tuple[float, ...]:
 
 
 def _orient_ccw(poly: Any) -> Any:
-    from implicit_geometry_kernel.geos.geom import Polygon as KernelPolygon
+    from implicit_geometry_kernel.geos import Polygon as KernelPolygon
 
     ext = np.asarray(poly.exterior.coords, float)
     if ext.shape[0] < 3:
@@ -76,7 +76,7 @@ def validate_and_orient_polygon(poly: Any, allow_empty: bool = False) -> Any:
         If the polygon is empty or has zero area and ``allow_empty`` is False.
     """
     from implicit_geometry_kernel.geos import lib as geos_lib
-    from implicit_geometry_kernel.geos.wkb import dumps, loads
+    from implicit_geometry_kernel.geos import dumps, loads
 
     if allow_empty and (poly.is_empty or poly.area <= 0.0):
         return poly

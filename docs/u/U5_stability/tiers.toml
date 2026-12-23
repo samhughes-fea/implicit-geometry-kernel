@@ -177,7 +177,8 @@ provenance = [
     "ENVIRONMENT_PREFIXES", "EVENTS_PER_RULE", "PROVENANCE_SCHEMA", "Provenance",
     "ProvenanceEvent", "blade_events", "capture_events", "collect_provenance",
     "dependency_versions", "emit_event", "environment_settings", "kernel_source",
-    "read_provenance", "windio_comment", "write_sidecar",
+    "read_provenance", "register_dependency", "register_tolerance", "windio_comment",
+    "write_sidecar",
 ]
 sdf = [
     "DistanceRecord", "declare_distance", "distance_record",
@@ -191,7 +192,7 @@ section = [
     "StationLayoutResolution", "resolve_station_layout", "section_property_jacobian",
 ]
 structure = [
-    "AlongDirection", "FIBRE_RULE_KINDS", "FibreRule", "GeodesicFrom", "check_fibre_rule", "wrap_fibre_angle",
+    "AlongDirection", "FIBRE_RULE_KINDS", "FibreRule", "GeodesicFrom", "check_fibre_rule", "pchip_slopes", "wrap_fibre_angle",
     "BranchContribution", "BranchField", "BuildContext", "BuilderRegistry",
     "Contribution", "MemberBuilder", "RegionContribution", "Structure",
     "StructureAssembler", "StructureError", "TransverseContribution",

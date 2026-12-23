@@ -12,10 +12,13 @@ from implicit_geometry_kernel.geos.geom import (
     MultiPolygon,
     Point,
     Polygon,
+    loads,
     signed_area,
 )
 from implicit_geometry_kernel.geos.polygon import INTEGRATION_METHODS, BOUNDARY_POLYGON_SUMS, boundary_polygon_centroid, boundary_polygon_sums
 from implicit_geometry_kernel.geos.predicates import (
+    incircle,
+    orient2d,
     orientation,
     orientations,
     point_in_ring,
@@ -23,7 +26,7 @@ from implicit_geometry_kernel.geos.predicates import (
     points_in_ring,
     segments_cross,
 )
-from implicit_geometry_kernel.geos.wkb import dumps, loads
+from implicit_geometry_kernel.geos.wkb import dumps
 
 __all__ = [
     "INTEGRATION_METHODS",
@@ -34,8 +37,10 @@ __all__ = [
     "Point",
     "Polygon",
     "dumps",
+    "incircle",
     "lib",
     "loads",
+    "orient2d",
     "orientation",
     "orientations",
     "point_in_ring",

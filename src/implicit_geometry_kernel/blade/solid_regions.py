@@ -21,7 +21,7 @@ from typing import Any
 
 import numpy as np
 
-from implicit_geometry_kernel.geos.geom import LineString, MultiPolygon, Polygon
+from implicit_geometry_kernel.geos import LineString, MultiPolygon, Polygon
 from implicit_geometry_kernel.section.boundary import OPS, ensure_polygon, unary_union
 from implicit_geometry_kernel.section.boundary.labels import is_residual_label
 from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES

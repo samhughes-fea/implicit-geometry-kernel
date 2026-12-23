@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Literal
 
-from implicit_geometry_kernel.catalogue.structural import (
+from implicit_geometry_kernel.catalogue import (
     StructuralFamily,
     parse_structural_family,
 )

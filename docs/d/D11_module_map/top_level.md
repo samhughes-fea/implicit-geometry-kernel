@@ -5,7 +5,7 @@
 
 implicit_geometry_kernel — geometry of blade and wing cross-sections.
 
-7 modules, 1,403 lines, 54 public names. ↑ [Module map](../D11_module_map.md)
+7 modules, 1,440 lines, 56 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel`
 
@@ -74,7 +74,7 @@ Optional section_geometry profiling (`IGK_PROFILE=1`). Module, 422 lines, [sourc
 
 ## `implicit_geometry_kernel.provenance`
 
-One provenance record for every kernel product and file (decision 0047). Module, 421 lines, [source](../../../src/implicit_geometry_kernel/provenance.py).
+One provenance record for every kernel product and file (decision 0047). Module, 458 lines, [source](../../../src/implicit_geometry_kernel/provenance.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -88,6 +88,8 @@ One provenance record for every kernel product and file (decision 0047). Module,
 | `Provenance.with_details` | method | A copy with `details` extended (later keys win). |
 | `kernel_source` | function | `(git_sha, dirty)` of the kernel code that is running. |
 | `dependency_versions` | function | Versions of Python, NumPy, SciPy, Shapely, Numba and GEOS (`None`: not installed). |
+| `register_dependency` | function | Have every provenance record carry the version of a library a package loads itself. |
+| `register_tolerance` | function | Have every provenance record carry a tolerance that a package holds as process state. |
 | `environment_settings` | function | Every environment variable named in `ENVIRONMENT_PREFIXES` that is set now. |
 | `collect_provenance` | function | A `Provenance` for `product` made now, in this process. |
 | `write_sidecar` | function | Write `record` as `<path stem>.provenance.json` beside `path`; return the sidecar path. |

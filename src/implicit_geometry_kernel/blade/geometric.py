@@ -1,6 +1,6 @@
 """Geometric section integrals at one station (deprecated: use ``SectionCut.integrals()``).
 
-The centre-line sums of the walls, kept as they were until 0.9.18. The kernel's
+The centre-line sums of the walls, kept as they were until 0.9.19. The kernel's
 thin-wall integral is ``integration.thin_wall_integrals`` (R7.24), which also carries
 the terms through the thickness.
 

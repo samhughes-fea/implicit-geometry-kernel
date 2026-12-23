@@ -172,4 +172,4 @@ def test_the_old_names_warn_and_still_work(package, name):
         warnings.simplefilter("always")
         old = getattr(module, name)
     assert old is not None
-    assert any(issubclass(w.category, DeprecationWarning) and "0.9.18" in str(w.message) for w in seen)
+    assert any(issubclass(w.category, DeprecationWarning) and "0.9.19" in str(w.message) for w in seen)

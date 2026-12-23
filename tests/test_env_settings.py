@@ -1,4 +1,4 @@
-"""Environment variables are IGK_*; the old SECTION_GEOMETRY_* names warn until 0.9.17."""
+"""Environment variables are IGK_*; the old SECTION_GEOMETRY_* names warn until 0.9.18."""
 
 import pytest
 

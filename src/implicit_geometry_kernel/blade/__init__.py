@@ -264,12 +264,12 @@ __all__ = [
 ]
 
 __deprecated__ = {
-    # old public name: (where it lives now, what to use instead); warns until 0.9.17
+    # old public name: (where it lives now, what to use instead); warns until 0.9.18
     "cap_chord_windows_from_windio_structure": ("implicit_geometry_kernel.blade.windio:cap_chord_windows_from_windio_structure", "BladeGeometry.from_windio"),
     "cap_window_table_from_windio_structure": ("implicit_geometry_kernel.blade.windio:cap_window_table_from_windio_structure", "BladeGeometry.from_windio"),
-    "GeometricIntegrals": ("implicit_geometry_kernel.blade.geometric:GeometricIntegrals", "integration.ThinWallIntegrals", "0.9.18"),
-    "JetIntegrals": ("implicit_geometry_kernel.integration.thin_wall:ThinWallIntegrals", "integration.ThinWallIntegrals", "0.9.18"),
-    "geometric_integrals": ("implicit_geometry_kernel.blade.geometric:geometric_integrals", "SectionCut.integrals() or integration.thin_wall_integrals(cut)", "0.9.18"),
+    "GeometricIntegrals": ("implicit_geometry_kernel.blade.geometric:GeometricIntegrals", "integration.ThinWallIntegrals", "0.9.19"),
+    "JetIntegrals": ("implicit_geometry_kernel.integration.thin_wall:ThinWallIntegrals", "integration.ThinWallIntegrals", "0.9.19"),
+    "geometric_integrals": ("implicit_geometry_kernel.blade.geometric:geometric_integrals", "SectionCut.integrals() or integration.thin_wall_integrals(cut)", "0.9.19"),
     "nd_arc_to_chord_frac": ("implicit_geometry_kernel.blade.windio_nd:nd_arc_to_chord_frac", "BladeGeometry.from_windio"),
     "place_station_keys": ("implicit_geometry_kernel.blade.topology.map:place_station_keys", "nothing public (an internal helper)"),
     "refine_section_samples": ("implicit_geometry_kernel.blade.loft.section_callable:refine_section_samples", "nothing public (an internal helper)"),
@@ -287,4 +287,4 @@ __deprecated__ = {
         "blade.layer_extents_from_windio(document, geo, arc_convention=...)",
     ),
 }
-__getattr__ = deprecated_exports(__name__, __deprecated__, removed_in="0.9.17")
+__getattr__ = deprecated_exports(__name__, __deprecated__, removed_in="0.9.18")

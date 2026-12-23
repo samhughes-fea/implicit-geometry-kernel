@@ -35,7 +35,7 @@ from matplotlib.collections import PolyCollection  # noqa: E402
 
 from implicit_geometry_kernel import Airfoil, BladeGeometry, Station  # noqa: E402
 from implicit_geometry_kernel.blade import BladeField  # noqa: E402
-from implicit_geometry_kernel.mesh import layered_solid_mesh, read_vtu_arrays, shell_mesh, write_solid_vtu  # noqa: E402
+from implicit_geometry_kernel.mesh import layered_solid_mesh, read_vtu_arrays, column_shell_mesh, write_solid_vtu  # noqa: E402
 
 LENGTH, PITCH_AXIS = 6.0, 0.3
 ZS = [2.0, 2.25, 2.5]
@@ -62,7 +62,7 @@ def station_faces(solid, station):
 
 def main() -> None:
     geo = box_spar()
-    shell = shell_mesh(geo, h=0.05, zs=ZS)
+    shell = column_shell_mesh(geo, h=0.05, zs=ZS)
     solid = layered_solid_mesh(geo, shell, order=2)
     # the field has the mesh's stations and each bay's middle (the mid-side nodes' plane) as its own
     middles = [0.5 * (a + b) for a, b in zip(ZS, ZS[1:])]

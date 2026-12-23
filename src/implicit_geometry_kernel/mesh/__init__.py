@@ -35,7 +35,7 @@ from implicit_geometry_kernel.mesh.health import (
 from implicit_geometry_kernel.mesh.section_probe import MeshSection, MeshSegment, probe_mesh
 from implicit_geometry_kernel.mesh.quality import MeshCheck, MeshRunQuality, mesh_check, mesh_quality
 from implicit_geometry_kernel.mesh.shell import (
-    FoldedElementsWarning, MeshRecipe, QuadraticShellMesh, ShellMesh, mesh_stations, quadratic_shell_mesh, shell_mesh,
+    FoldedElementsWarning, MeshRecipe, QuadraticShellMesh, ShellMesh, column_shell_mesh, mesh_stations, quadratic_shell_mesh, shell_mesh,
 )
 from implicit_geometry_kernel.mesh.shell.fields import (
     LayerAssignment, SubPartitionAssignment, apply_layer_extents, assign_layer_extents, assign_sub_partitions,
@@ -75,7 +75,7 @@ __all__ = [
     "MeshCheck", "MeshRecipe", "MeshRunQuality", "MeshSection", "MeshSegment", "probe_mesh", "QuadraticShellMesh", "ShellMesh",
     "LayerAssignment", "SubPartitionAssignment", "apply_layer_extents", "assign_layer_extents",
     "assign_sub_partitions",
-    "diff_study_folders", "layer_intervals", "mesh_check", "node_parameters", "NodeRecords", "node_records", "shell_medial_radii", "KarhunenLoeve", "karhunen_loeve", "shell_karhunen_loeve", "mesh_quality", "mesh_stations", "polygon_mesh_ring", "SectionSolidMesh", "section_solid_mesh", "LayeredSolidMesh", "SpanLayer", "TopologyChangeError", "layered_solid_mesh", "quadratic_shell_mesh", "run_mesh_health", "shell_mesh", "write_mesh_tables", "write_mid_surfaces", "write_solid_vtu", "write_vtk", "write_vtu",
+    "column_shell_mesh", "diff_study_folders", "layer_intervals", "mesh_check", "node_parameters", "NodeRecords", "node_records", "shell_medial_radii", "KarhunenLoeve", "karhunen_loeve", "shell_karhunen_loeve", "mesh_quality", "mesh_stations", "polygon_mesh_ring", "SectionSolidMesh", "section_solid_mesh", "LayeredSolidMesh", "SpanLayer", "TopologyChangeError", "layered_solid_mesh", "quadratic_shell_mesh", "run_mesh_health", "shell_mesh", "write_mesh_tables", "write_mid_surfaces", "write_solid_vtu", "write_vtk", "write_vtu",
     "morph_mesh", "node_jacobian", "NodePositionCovariance", "NodePositionJacobian", "node_position_covariance",
     "node_position_jacobian",
 ]

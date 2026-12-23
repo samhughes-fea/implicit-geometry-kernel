@@ -23,7 +23,7 @@ from OCP.GProp import GProp_GProps  # noqa: E402
 
 from implicit_geometry_kernel import Airfoil, BladeGeometry, Station  # noqa: E402
 from implicit_geometry_kernel.blade import solid_regions  # noqa: E402
-from implicit_geometry_kernel.mesh import layered_solid_mesh, shell_mesh  # noqa: E402
+from implicit_geometry_kernel.mesh import layered_solid_mesh, column_shell_mesh  # noqa: E402
 
 
 def _wire(ring, z: float):
@@ -58,7 +58,7 @@ def test_region_volumes_match_opencascades_ruled_solids(trailing_edge):
     stations = [Station(0.0, 1.2, af, twist=8.0, pitch_axis=0.3), Station(6.0, 0.8, af, twist=0.0, pitch_axis=0.3)]
     geo = BladeGeometry(stations, "2D-F-LC-0R", 0.003, 0.008, 0.002, pitch_axis=0.3, trailing_edge=trailing_edge)
     zs = [2.0, 2.25]
-    mesh = layered_solid_mesh(geo, shell_mesh(geo, h=0.05, zs=zs), h=0.05, order=2)
+    mesh = layered_solid_mesh(geo, column_shell_mesh(geo, h=0.05, zs=zs), h=0.05, order=2)
     lower = {r.name: r for r in solid_regions(geo.section_at(zs[0]))}
     upper = {r.name: r for r in solid_regions(geo.section_at(zs[1]))}
     volumes = mesh.region_volumes()

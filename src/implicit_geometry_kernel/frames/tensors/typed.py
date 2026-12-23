@@ -79,7 +79,7 @@ from typing import Any, Literal, Mapping, Optional, Union
 import numpy as np
 import numpy.typing as npt
 
-from implicit_geometry_kernel.frames.frame_tags import FRAME_TAGS, FrameTag, require_frame_tag
+from implicit_geometry_kernel.frames.ids import FRAME_TAGS, FrameTag, require_frame_tag
 from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES
 
 VectorKind = Literal["point", "vector", "pseudo"]

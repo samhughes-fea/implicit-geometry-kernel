@@ -31,8 +31,6 @@ past-door blade/loft/loft_fields.py -> blade.topology.fields
 past-door blade/loft/loft_layout.py -> blade.concepts.web_anchoring
 past-door blade/loft/loft_layout.py -> section.layout.cap_placement
 past-door blade/loft/loft_layout.py -> section.layout.section_layout
-past-door blade/outline.py -> frames.swapped
-past-door blade/probe.py -> frames.rotations
 past-door blade/probe.py -> integration.green
 past-door blade/shell_graph_build.py -> section.boundary.labels
 past-door blade/shell_graph_build.py -> section.boundary.walls
@@ -53,7 +51,6 @@ past-door extract/curves.py -> blade.shell_graph
 past-door extract/curves.py -> blade.topology
 past-door extract/curves.py -> blade.topology.map
 past-door extract/curves.py -> blade.topology.ribs
-past-door frames/__init__.py -> frames.tensors.inertia
 past-door integration/__init__.py -> integration.quadtree.quadrature
 past-door integration/__init__.py -> integration.quadtree.soa_build
 past-door integration/__init__.py -> integration.quadtree.tree

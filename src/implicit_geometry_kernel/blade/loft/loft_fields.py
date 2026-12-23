@@ -28,7 +28,7 @@ class LoftFieldsMixin:
         LoftedPolygonSDF
             SDF node over 3-D points.
         """
-        from implicit_geometry_kernel.sdf.nodes.lofted import LoftedPolygonSDF
+        from implicit_geometry_kernel.sdf import LoftedPolygonSDF
 
         return LoftedPolygonSDF(lambda z: self.oml_polyline(float(z))[:, :2], meta=meta)
 
@@ -46,7 +46,7 @@ class LoftFieldsMixin:
             SDF node over 3-D points.
         """
         from implicit_geometry_kernel.blade.topology.fields import StackThickness
-        from implicit_geometry_kernel.sdf.nodes.tagged import FieldOffsetNode
+        from implicit_geometry_kernel.sdf import FieldOffsetNode
 
         return FieldOffsetNode(self.oml_sdf(meta), StackThickness(self), scale=1.0)
 
@@ -67,7 +67,7 @@ class LoftFieldsMixin:
             SDF node over 3-D points.
         """
         from implicit_geometry_kernel.contract import InfeasibleSectionGeometry
-        from implicit_geometry_kernel.sdf.nodes.lofted import LoftedPolygonSDF
+        from implicit_geometry_kernel.sdf import LoftedPolygonSDF
 
         def provider(z: float):
             try:
@@ -91,7 +91,7 @@ class LoftFieldsMixin:
             Tagged field whose samples carry the region id in ``meta``.
         """
         from implicit_geometry_kernel.blade.topology.fields import CutWallMetaSDF
-        from implicit_geometry_kernel.sdf.nodes.base import FeatureTable
+        from implicit_geometry_kernel.sdf import FeatureTable
 
         return CutWallMetaSDF(self, table if table is not None else FeatureTable())
 
@@ -250,7 +250,7 @@ class LoftFieldsMixin:
             (empty outside any), ``distance`` (n,) signed OML distance, ``frame`` (n, 3,
             3) twist rotation.
         """
-        from implicit_geometry_kernel.sdf.nodes.base import NO_FEATURE
+        from implicit_geometry_kernel.sdf import NO_FEATURE
 
         pts = np.asarray(points, float).reshape(-1, 3)
         n = int(pts.shape[0])
@@ -394,7 +394,7 @@ class LoftFieldsMixin:
         SolveResult
             Projected points, residual ``|phi|`` and a converged flag per point.
         """
-        from implicit_geometry_kernel.sdf.solve import GeometrySolver
+        from implicit_geometry_kernel.sdf import GeometrySolver
 
         solver = solver or GeometrySolver(tolerance=1e-8, max_step=0.05)
         return solver.project(self.oml_sdf(), np.asarray(points, float), plane=True)
@@ -414,7 +414,7 @@ class LoftFieldsMixin:
         SolveResult
             Projected points, residual ``|phi|`` and a converged flag per point.
         """
-        from implicit_geometry_kernel.sdf.solve import GeometrySolver
+        from implicit_geometry_kernel.sdf import GeometrySolver
 
         solver = solver or GeometrySolver(tolerance=1e-8, max_step=0.05)
         return solver.project(self.wall_mid_sdf(), np.asarray(points, float), plane=True)

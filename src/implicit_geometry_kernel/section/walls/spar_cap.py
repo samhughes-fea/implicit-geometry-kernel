@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from implicit_geometry_kernel.sdf.nodes import Expr, Intersect, Offset, Rotate, Slab
+from implicit_geometry_kernel.sdf import Expr, Intersect, Offset, Rotate, Slab
 
 from implicit_geometry_kernel.section.assembly.clip_algebra import (
     ChordBand,
@@ -16,7 +16,7 @@ from implicit_geometry_kernel.section.assembly.clip_algebra import (
     upper_half_plane_expr,
 )
 from implicit_geometry_kernel.section.assembly.clips import _airfoil_offset_arc, _parallel_web_strip_clip
-from implicit_geometry_kernel.section.assembly.labels import (
+from implicit_geometry_kernel.section.inputs import (
     ComponentLabel,
 )
 from implicit_geometry_kernel.section.walls.base import SectionComponent

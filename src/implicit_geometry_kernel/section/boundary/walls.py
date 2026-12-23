@@ -7,7 +7,7 @@ from typing import Any
 from implicit_geometry_kernel.section.boundary import MultiPolygon, Polygon
 from implicit_geometry_kernel.section.boundary import OPS, unary_union
 
-from implicit_geometry_kernel.section.midlines.host import (
+from implicit_geometry_kernel.section.inputs import (
     SectionMidlineHost,
     resolve_section_host,
 )

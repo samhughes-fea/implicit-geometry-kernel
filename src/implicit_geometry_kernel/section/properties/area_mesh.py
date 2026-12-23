@@ -15,10 +15,10 @@ from implicit_geometry_kernel.integration.quadtree.quadrature import (
     section_properties_all_labels,
 )
 from implicit_geometry_kernel.integration.types import PhiSampler
-from implicit_geometry_kernel.section.midlines.host import (
+from implicit_geometry_kernel.section.inputs import (
     resolve_section_host,
 )
-from implicit_geometry_kernel.sdf.nodes import expr_bbox
+from implicit_geometry_kernel.sdf import expr_bbox
 from implicit_geometry_kernel.profiling import get_stats
 from implicit_geometry_kernel.section.properties.section_evaluator import SectionFieldEvaluator
 
@@ -127,7 +127,7 @@ def check_refine_band(exprs: dict[str, Any], spec: QuadtreeSpec) -> float | None
         The largest Lipschitz constant, or None if any is unknown.
     """
     from implicit_geometry_kernel.provenance import emit_event
-    from implicit_geometry_kernel.sdf.distance import distance_record
+    from implicit_geometry_kernel.sdf import distance_record
 
     worst = 0.0
     unknown = []
@@ -209,7 +209,7 @@ def section_properties_via_quadtree(
     )
     lipschitz = None
     if spec.cut_rule == "saye":
-        from implicit_geometry_kernel.sdf.distance import distance_record
+        from implicit_geometry_kernel.sdf import distance_record
 
         exprs = evaluator.exprs_for(labels)
         lipschitz = {}

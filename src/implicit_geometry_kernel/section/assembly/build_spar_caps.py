@@ -13,7 +13,7 @@ from typing import Any
 from implicit_geometry_kernel.contract import (
     InfeasibleSectionGeometry,
 )
-from implicit_geometry_kernel.sdf.nodes import (
+from implicit_geometry_kernel.sdf import (
     union_expr,
 )
 
@@ -36,7 +36,7 @@ from implicit_geometry_kernel.section.assembly.clip_algebra import (
     flapwise_strip_params,
     web_station_projection,
 )
-from implicit_geometry_kernel.section.assembly.labels import ComponentLabel
+from implicit_geometry_kernel.section.inputs import ComponentLabel
 from implicit_geometry_kernel.section.assembly.web_layout import inner_y_at_x
 from implicit_geometry_kernel.section.walls.walls import CapWall
 

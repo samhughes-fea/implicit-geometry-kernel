@@ -4,13 +4,13 @@ from __future__ import annotations
 
 import numpy as np
 
-from implicit_geometry_kernel.sdf.kernels.csg import offset
-from implicit_geometry_kernel.sdf.nodes import Capsule, Intersect, Offset
+from implicit_geometry_kernel.sdf import offset
+from implicit_geometry_kernel.sdf import Capsule, Intersect, Offset
 
 from implicit_geometry_kernel.section.assembly.clip_algebra import (
     airfoil_expr,
 )
-from implicit_geometry_kernel.section.assembly.labels import (
+from implicit_geometry_kernel.section.inputs import (
     ComponentLabel,
 )
 from implicit_geometry_kernel.section.walls.base import SectionComponent

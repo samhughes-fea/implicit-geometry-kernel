@@ -380,7 +380,7 @@ V_n = -\frac{\partial\phi/\partial p}{|\nabla\phi|},
 \tag{R7.19}
 \end{equation*}
 
-For an exact signed distance $|\nabla\phi| = 1$. `sdf.sensitivity.shape_velocity` takes
+For an exact signed distance $|\nabla\phi| = 1$. `sdf.analysis.sensitivity.shape_velocity` takes
 $\partial\phi/\partial p$ by a central difference of the field in $p$ at the boundary
 points only, so nothing is remeshed. `integration.green.moment_sensitivity` applies
 (R7.19) with $f = 1, x, y, x^2, y^2, xy$, and `tensor_sensitivity` carries the
@@ -582,7 +582,7 @@ Backend `"green"` replaces steps 2 and 3:
 | (R7.12) | `integration.quadtree.soa._effective_refine_bands`, `_cells_need_refine_batch`; `integration.quadtree.soa_build.build_shared_quadtree`; defaults in `section.properties.backend.quadtree_spec_for_airfoil` |
 | (R7.15)–(R7.17) | `integration.green.ClosedSpline`, `raw_moments`, `exact_second_moments`, `SecondMomentTensor` |
 | (R7.18) | `integration.green.thin_wall_tensors` |
-| (R7.19) | `sdf.sensitivity.shape_velocity`; `integration.green.moment_sensitivity`, `tensor_sensitivity` |
+| (R7.19) | `sdf.analysis.sensitivity.shape_velocity`; `integration.green.moment_sensitivity`, `tensor_sensitivity` |
 | (R7.20), backend `"green"` | `integration.offset_boundary.OffsetFamily`, `BoundaryTagger`, `BoundaryPath`; `section.properties.green.green_section_properties`, `label_boundary_paths`; `section.boundary.record_offsets` |
 | (R7.21) | `section.properties.green.section_property_sensitivity`; `integration.offset_boundary` (spike removal) |
 | (R7.22) | `section.properties.tolerance.section_property_jacobian`, `section_property_covariance`, `SectionPropertyCovariance`, `propagate_covariance`, `parameter_covariance`, `tolerance_std` |

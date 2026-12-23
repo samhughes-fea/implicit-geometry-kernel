@@ -32,7 +32,7 @@ from implicit_geometry_kernel.integration.offset_boundary import (
     BoundaryTagger,
     polygon_path,
 )
-from implicit_geometry_kernel.sdf.sensitivity import shape_velocity
+from implicit_geometry_kernel.sdf import shape_velocity
 from implicit_geometry_kernel.section.boundary import record_offsets
 from implicit_geometry_kernel.section.boundary.cores import emit_constructive_polygons
 from implicit_geometry_kernel.section.boundary.labels import classify_property_labels

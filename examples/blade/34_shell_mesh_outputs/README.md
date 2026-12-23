@@ -23,7 +23,7 @@ The VTU file is written to a temporary folder and removed.
 
 | # | Result | Source | Value |
 |---|---|---|---|
-| 1 | Mid-side nodes of curved skin edges lie on the skin patch; straight edges are off it by the sagitta, held under the chordal tolerance at any h | `quadratic_shell_mesh`, R9.20 | mid-side ≤ 1e-16 m; straight ≤ 0.997 mm at h = 0.16 and 0.08 m |
+| 1 | Mid-side nodes of curved skin edges lie on the skin patch; straight edges are off it by the sagitta, held under the chordal tolerance (0.0015 of the chord at the edge's station) at any h | `quadratic_shell_mesh`, R9.4, R9.20 | mid-side ≤ 1e-16 m; straight ≤ 0.887 of the tolerance at h = 0.16 and 0.08 m |
 | 2 | Node frames are orthonormal and right-handed, third axis along the patch normal | `node_records` | 6.7e-16; 1 − \|e3·n\| ≤ 2.4e-11 |
 | 3 | On the suction cap, e1 is the span axis projected onto the tangent plane | `reference_frames` | 1.1e-16, no fallback nodes |
 | 4 | Cell data and thickness read back unchanged; the file's comment carries a provenance record | `write_vtu`, `read_vtu_arrays` | equal |

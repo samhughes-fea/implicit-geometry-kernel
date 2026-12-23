@@ -78,6 +78,8 @@ def test_station_nodes_are_on_the_mid_ring_bg065(h):
                                 for a, b in zip(mid[:-1], mid[1:])])
         height = float(_to_polyline(dense, np.vstack([ring, ring[:1]])).max())
         chord = float(GEO.section_at(z).chord)
+        # Each station's count is checked against the ring itself (R9.28), so the bound
+        # holds station by station.
         assert height <= 1.02 * EPS_OVER_C * chord
 
 

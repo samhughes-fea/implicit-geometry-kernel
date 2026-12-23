@@ -223,8 +223,13 @@ def test_skin_edges_follow_curvature_at_the_nose():
     te = max(max(v) for k, v in lengths.items() if "trailing_edge" in k)
     assert le < 0.5 * h  # the nose is refined
     assert te > 0.6 * h  # the flat aft skin keeps about h
+    inside = {k for k, origin in enumerate(mesh.node_origin) if origin == "transition"}
     sheet = [i for i, s in enumerate(mesh.surface) if s in ("skin", "web")]
-    assert float(np.max(mesh.element_quality["skew"][sheet])) < 0.2  # nodes slide smoothly along the span
+    changing = {mesh.bay[i] for i in sheet if inside & set(mesh.elements[i])}
+    plain = [i for i in sheet if mesh.bay[i] not in changing]
+    assert plain  # with the slack of (R9.28) this blade may have no count change at all
+    assert float(np.max(mesh.element_quality["skew"][plain])) < 0.2  # nodes slide smoothly along the span
+    assert float(np.min(mesh.element_quality["scaled_jacobian"][sheet])) >= 0.3  # and a count change stays well shaped
     # A kinked vertex does not read as curvature; a circle reads 1 / r.
     kink = np.array([[0.0, 0.0], [1.0, 0.0], [1.0 + 1e-4, 1e-2], [2.0, 1e-2]])
     assert float(np.max(_window_kappa(kink, 0.02))) < 1.0 / 0.02
@@ -276,13 +281,23 @@ def test_a_web_that_ends_mid_span_keeps_the_loop_lines_and_reaches_its_end_stati
     assert web not in {w.name for w in geo.section_at(float(zs[j_end])).shell_graph().webs}
     ended = [i for i, p in enumerate(mesh.partition) if p == web]
     assert ended and max(mesh.z1[i] for i in ended) == pytest.approx(zs[j_end])
-    # Same loop node count at every station: no transition elements on the skin.
-    skin_nodes = {}
+    # The loop's column count follows its width (decision 0052), by two at a time: quads only.
+    _assert_counts_change_in_quads(mesh)
+
+
+def _assert_counts_change_in_quads(mesh):
+    """Every skin element is a quad and the loop's node count keeps one parity along the span (R9 section 3.5)."""
+    assert all(len(e) == 4 for e, s in zip(mesh.elements, mesh.surface) if s == "skin")
+    stations = {round(float(z), 9) for z in mesh.stations}
+    per_station: dict = {}
     for e, s in zip(mesh.elements, mesh.surface):
         if s == "skin":
             for k in e:
-                skin_nodes.setdefault(round(float(mesh.nodes[k][2]), 9), set()).add(k)
-    assert len({len(v) for v in skin_nodes.values()}) == 1
+                z = round(float(mesh.nodes[k][2]), 9)
+                assert (z in stations) == (mesh.node_origin[k] == "station")
+                if z in stations:
+                    per_station.setdefault(z, set()).add(k)
+    assert len({len(v) % 2 for v in per_station.values()}) == 1
 
 
 def _tapered(layout):
@@ -293,7 +308,7 @@ def _tapered(layout):
 
 @pytest.mark.parametrize("layout", ["3B-F-PA-4R", "4B-F-PA-4R", "4C-F-LE-4R", "2C-F-PA-4R"])
 def test_skin_partitions_that_come_and_go_ride_held_lines(layout):
-    """Decision 0018: caps and skin bays that appear, vanish or renumber along the span keep one line count."""
+    """Decision 0018: caps and skin bays that appear, vanish or renumber along the span keep their lines; counts change in quads."""
     from implicit_geometry_kernel.mesh.shell import check_shell_mesh
 
     geo = _tapered(layout)
@@ -301,12 +316,7 @@ def test_skin_partitions_that_come_and_go_ride_held_lines(layout):
     assert len(chains) > 1  # the loop's partitions really change along this blade
     mesh = partition_mesh(geo, h=0.25)
     assert check_shell_mesh(mesh) == []
-    per_station: dict = {}
-    for e, s in zip(mesh.elements, mesh.surface):
-        if s == "skin":
-            for k in e:
-                per_station.setdefault(round(float(mesh.nodes[k][2]), 9), set()).add(k)
-    assert len({len(v) for v in per_station.values()}) == 1
+    _assert_counts_change_in_quads(mesh)
 
 
 def test_band_edges_a_hair_apart_that_cross_along_the_span_are_one_line():

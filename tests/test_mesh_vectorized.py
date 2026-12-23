@@ -100,6 +100,7 @@ def _quality_rows(nodes, elements, thickness):
             _warp(p),
             0.0,
             0.0,
+            0.0,  # target_edge: the partition mesher's own record (decision 0052), not a shape measure
         )
         # one element at a time, so the grouped array path is checked against it
         row = linear_jacobian_quality(p, [tuple(range(len(p)))])[0]

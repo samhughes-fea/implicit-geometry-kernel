@@ -48,7 +48,9 @@ def test_spline_nodes_keep_the_topology_and_move_by_a_sagitta(naca):
     assert [ln.key for ln in plain.skeleton] == [ln.key for ln in smooth.skeleton]
     move = np.linalg.norm(plain.nodes[:n] - smooth.nodes[:n], axis=1)
     assert 0.0 < move.max() < 1e-4
-    assert np.all(plain.nodes[:n, 2] == smooth.nodes[:n, 2])  # nodes stay in their station plane
+    on_station = np.array([origin == "station" for origin in plain.node_origin[:n]])
+    assert on_station.any()
+    assert np.all(plain.nodes[:n, 2][on_station] == smooth.nodes[:n, 2][on_station])  # nodes stay in their station plane
 
 
 def test_spline_web_feet_lie_on_both_smooth_curves(naca):

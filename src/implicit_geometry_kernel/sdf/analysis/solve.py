@@ -7,8 +7,8 @@ from typing import Callable
 
 import numpy as np
 
-from implicit_geometry_kernel.sdf.gradient import field_gradient
-from implicit_geometry_kernel.sdf.nodes.base import SDFNode
+from implicit_geometry_kernel.sdf.analysis.gradient import field_gradient
+from implicit_geometry_kernel.sdf.nodes import SDFNode
 
 
 @dataclass(frozen=True)

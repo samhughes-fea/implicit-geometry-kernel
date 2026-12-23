@@ -184,6 +184,11 @@ sdf = [
     "ComplementNode", "LawOffsetNode", "MaxNode", "SpanIntervalNode",
     "distance_hessian", "eval_expr", "eval_expr_batch", "intersect_fields",
     "line_field", "subtract_expr", "union_expr",
+    "CallableSDF", "EvalCache", "FieldOffsetNode", "PolylineBandSDF", "TrimNode",
+    "chord_stations", "expr_bbox", "naca_five_digit_vertices",
+    "naca_four_digit_thickness", "naca_four_digit_vertices",
+    "naca_six_series_vertices", "resolve_spacing", "sdf_polyline_unsigned_numba",
+    "shape_velocity",
 ]
 section = [
     "MultiCellSection", "SectionPropertyCovariance", "SectionPropertyJacobian",

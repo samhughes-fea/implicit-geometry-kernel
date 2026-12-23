@@ -14,7 +14,7 @@ from implicit_geometry_kernel.integration.green import (
 )
 from implicit_geometry_kernel.mesh.shell.morph import morph_mesh, node_jacobian
 from implicit_geometry_kernel.mesh.shell.shell_mesh import shell_mesh
-from implicit_geometry_kernel.sdf.sensitivity import shape_velocity
+from implicit_geometry_kernel.sdf.analysis.sensitivity import shape_velocity
 from implicit_geometry_kernel.sdf.shapes.airfoil import AirfoilSDF
 from implicit_geometry_kernel.sdf.shapes.naca import naca_four_digit_vertices
 

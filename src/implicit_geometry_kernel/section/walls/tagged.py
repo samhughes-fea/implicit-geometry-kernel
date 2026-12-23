@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from implicit_geometry_kernel.sdf.nodes.base import FeatureTable, SDFNode
-from implicit_geometry_kernel.sdf.nodes.tagged import CallableSDF, TagNode
+from implicit_geometry_kernel.sdf import FeatureTable, SDFNode
+from implicit_geometry_kernel.sdf import CallableSDF, TagNode
 from implicit_geometry_kernel.section.walls.base import SectionComponent
 
 def kind_from_label(label: str) -> str:

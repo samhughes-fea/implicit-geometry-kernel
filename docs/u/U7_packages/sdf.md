@@ -14,7 +14,7 @@ Newton solver. It imports neither `section` nor `blade`.
 | `sdf.kernels` | Array primitives, Numba polygon, functional CSG, `SDFGrid` |
 | `sdf.nodes` | `SDFNode` expression tree (`Expr`, `Polygon`, `Union`, …) |
 | `sdf.shapes` | One `AirfoilSDF`; NACA vertex generators (no blade types) |
-| `sdf.solve` | `GeometrySolver` — in-plane Newton on fields |
+| `sdf.analysis.solve` | `GeometrySolver` — in-plane Newton on fields |
 
 Station callers obtain an aerofoil field from `Airfoil.to_sdf()`. That method
 returns `sdf.shapes.airfoil.AirfoilSDF`. Do not add a second contour type.
@@ -26,7 +26,7 @@ moments of solids belong to [integration](integration.md).
 `SDFGrid.section_properties_fused` is debug, not a product (same policy as
 `quadtree_mesh`).
 
-`GeometrySolver` stays in `sdf.solve`. [extract](extract.md) is a
+`GeometrySolver` stays in `sdf.analysis.solve`. [extract](extract.md) is a
 higher package: polylines from zero sets and feature ids. It may import `sdf`;
 `sdf` must not import `extract`.
 

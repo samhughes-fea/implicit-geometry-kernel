@@ -53,7 +53,7 @@ class ClosedSpline:
     """
 
     def __init__(self, points: Sequence[Sequence[float]], *, corner_deg: float = 30.0) -> None:
-        from implicit_geometry_kernel.sdf.shapes.smooth_curve import SmoothCurve
+        from implicit_geometry_kernel.sdf import SmoothCurve
 
         p = np.asarray(points, float)
         if p.ndim != 2 or len(p) < 3:
@@ -265,7 +265,7 @@ def moment_sensitivity(curves: Any, velocity: Callable[[np.ndarray], np.ndarray]
     Hadamard's formula, ``d/dp int f dA = oint f V_n ds`` for ``f`` = 1, x, y,
     x^2, y^2, xy. ``velocity`` maps boundary points ``(m, 2)`` to ``V_n``
     (``(m,)``), for example
-    :func:`~implicit_geometry_kernel.sdf.sensitivity.shape_velocity`. The
+    :func:`~implicit_geometry_kernel.sdf.analysis.sensitivity.shape_velocity`. The
     curves are integrated with six Gauss points per segment, so ``V_n`` should
     be smooth along each segment.
     """

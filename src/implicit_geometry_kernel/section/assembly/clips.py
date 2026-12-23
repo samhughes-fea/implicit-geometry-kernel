@@ -7,7 +7,7 @@ import numpy as np
 from implicit_geometry_kernel.contract import (
     InfeasibleSectionGeometry,
 )
-from implicit_geometry_kernel.sdf.nodes import CallableField, HalfPlane, Intersect, Polygon
+from implicit_geometry_kernel.sdf import CallableField, HalfPlane, Intersect, Polygon
 
 
 def _ensure_f64(a):
@@ -55,7 +55,7 @@ def strip_clip_expr(strip_clip, key: str):
     leaf = CallableField(key=key, fn=strip_clip)
     record = getattr(strip_clip, "distance_record", None)
     if record is not None:
-        from implicit_geometry_kernel.sdf.distance import declare_distance
+        from implicit_geometry_kernel.sdf import declare_distance
 
         declare_distance(leaf, record[0], record[1])
     return leaf

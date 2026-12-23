@@ -49,7 +49,7 @@ def shape_velocity(field_at: Callable[[float], Any], p: float, points, *, dp: fl
     plus, minus, here = field_at(p + dp), field_at(p - dp), field_at(p)
     dphi = (_phi(plus, xy, z) - _phi(minus, xy, z)) / (2.0 * dp)
     if hasattr(here, "evaluate"):
-        from implicit_geometry_kernel.sdf.gradient import field_gradient
+        from implicit_geometry_kernel.sdf.analysis.gradient import field_gradient
 
         g = field_gradient(here, np.column_stack([xy, np.full(len(xy), z)]))[1]
         norm = np.hypot(g[:, 0], g[:, 1])

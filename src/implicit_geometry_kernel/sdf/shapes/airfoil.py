@@ -13,7 +13,7 @@ Approach
 import numpy as np
 
 from implicit_geometry_kernel._numeric import parse_number
-from implicit_geometry_kernel.sdf.kernels.primitives import sdf_polygon
+from implicit_geometry_kernel.sdf.kernels import sdf_polygon
 
 #: chordwise sampling of an aerofoil outline: ``"uniform"`` in x, or ``"cosine"``,
 #: ``x = (1 - cos(pi u)) / 2``, which clusters points at both ends (R2, Section 3.7)
@@ -25,7 +25,7 @@ SPACING_FLIP_RELEASE = "0.9.9"
 
 
 def resolve_spacing(spacing, where, stacklevel=3):
-    """Check ``spacing``; None gives :data:`DEFAULT_SPACING` (``where`` names the caller in errors)."""
+    """Check ``spacing``; None gives ``DEFAULT_SPACING`` (``where`` names the caller in errors)."""
     if spacing is None:
         return DEFAULT_SPACING
     if spacing not in SPACINGS:

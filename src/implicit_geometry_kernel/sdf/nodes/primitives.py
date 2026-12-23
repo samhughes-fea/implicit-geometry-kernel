@@ -13,7 +13,7 @@ from typing import Any, Optional, Tuple
 
 import numpy as np
 
-from implicit_geometry_kernel.sdf.kernels.primitives import (
+from implicit_geometry_kernel.sdf.kernels import (
     sdf_box,
     sdf_capsule,
     sdf_circle,

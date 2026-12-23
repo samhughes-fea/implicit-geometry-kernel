@@ -9,7 +9,7 @@ import numpy as np
 from implicit_geometry_kernel._numeric import unit_rows
 from numpy.typing import ArrayLike
 
-from implicit_geometry_kernel.sdf.solve import GeometrySolver
+from implicit_geometry_kernel.sdf import GeometrySolver
 
 
 def locate_shell_vertex(geo: Any, vid: Any, zs: ArrayLike, n_chord: int = 8) -> np.ndarray:

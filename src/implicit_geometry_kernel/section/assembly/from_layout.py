@@ -30,7 +30,7 @@ from implicit_geometry_kernel.catalogue import (
 from implicit_geometry_kernel.section.midlines.host import (
     SectionMidlineHost,
 )
-from implicit_geometry_kernel.sdf.shapes.airfoil import (
+from implicit_geometry_kernel.sdf import (
     AirfoilSDF,
 )
 

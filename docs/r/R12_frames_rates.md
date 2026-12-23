@@ -22,7 +22,7 @@ derived in [R1](R1_frames.md) and [R8](R8_loft_members.md), Sections 3.13 and 3.
    section jets (`AxisFrames.frame`, `JetPlacement.frame`, R1.11). A vector with G
    components $\mathbf{v}$ has frame components $\mathsf{F}\mathbf{v}$, and frame
    components $\mathbf{c}$ have G components $\mathsf{F}^{\mathsf T}\mathbf{c}$. The
-   functions of `frames.rotations` work in any such G.
+   functions of `frames.transforms.rotations` work in any such G.
    $\mathsf{F}\mathsf{F}^{\mathsf T} = \mathsf{I}$ and $\det\mathsf{F} = +1$
    ([decision 0025](../decisions/0025-B-is-right-handed.md)).
 2. **Hat and vee.** For $\mathbf{w} \in \mathbb{R}^3$,
@@ -250,7 +250,7 @@ $z$-plane rate of (R12.8).
 
 | Result | Function |
 |---|---|
-| (R12.1) | `frames.so3_exp` (also `frames.rotations._hat`) |
+| (R12.1) | `frames.so3_exp` (also `frames.transforms.rotations._hat`) |
 | (R12.2), (R12.3) | `frames.so3_log` |
 | (R12.4) | `frames.interpolate_frames` |
 | (R12.5), (R12.6) | `frames.Screw`, `Screw.in_frame`, `Screw.point_velocity`; `JetRates.screw` |

@@ -375,7 +375,7 @@ class SectionJet:
         the builder's gauges. Inside a bay they are smooth; at a station they are one-sided
         and first-order accurate in the step, and a PCHIP field's second rate jumps there.
         """
-        from implicit_geometry_kernel.frames.rotations import Screw
+        from implicit_geometry_kernel.frames import Screw
 
         self._source("SectionJet.rates()")
         pl = self.placement

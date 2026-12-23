@@ -2721,7 +2721,9 @@
  },
  "implicit_geometry_kernel.sdf.Box": {
   "kind": "class",
-  "members": {},
+  "members": {
+   "bbox": "(self) -> 'Optional[BBox]'"
+  },
   "signature": "(cx: 'float' = 0.0, cy: 'float' = 0.0, half_w: 'float' = 1.0, half_h: 'float' = 0.5) -> None",
   "tier": "stable"
  },
@@ -2731,15 +2733,25 @@
   "signature": "(key: 'str', fn: 'Any') -> None",
   "tier": "stable"
  },
- "implicit_geometry_kernel.sdf.Capsule": {
+ "implicit_geometry_kernel.sdf.CallableSDF": {
   "kind": "class",
   "members": {},
+  "signature": "(func: 'Callable', meta: 'int' = -1) -> 'None'",
+  "tier": "provisional"
+ },
+ "implicit_geometry_kernel.sdf.Capsule": {
+  "kind": "class",
+  "members": {
+   "bbox": "(self) -> 'Optional[BBox]'"
+  },
   "signature": "(ax: 'float', ay: 'float', bx: 'float', by: 'float', r: 'float') -> None",
   "tier": "stable"
  },
  "implicit_geometry_kernel.sdf.Circle": {
   "kind": "class",
-  "members": {},
+  "members": {
+   "bbox": "(self) -> 'Optional[BBox]'"
+  },
   "signature": "(cx: 'float' = 0.0, cy: 'float' = 0.0, r: 'float' = 1.0) -> None",
   "tier": "stable"
  },
@@ -2776,6 +2788,15 @@
   "signature": "(sides: 'str', lipschitz: 'float | None' = 1.0) -> None",
   "tier": "provisional"
  },
+ "implicit_geometry_kernel.sdf.EvalCache": {
+  "kind": "class",
+  "members": {
+   "lookup": "(self, node: 'object') -> 'FieldSample | None'",
+   "store": "(self, node: 'object', sample: 'FieldSample') -> 'None'"
+  },
+  "signature": "(points: 'np.ndarray') -> 'None'",
+  "tier": "provisional"
+ },
  "implicit_geometry_kernel.sdf.Expr": {
   "kind": "class",
   "members": {
@@ -2804,6 +2825,14 @@
   },
   "signature": "(_specs: 'list[FeatureSpec]' = <factory>, _by_name: 'dict[str, FeatureSpec]' = <factory>) -> None",
   "tier": "stable"
+ },
+ "implicit_geometry_kernel.sdf.FieldOffsetNode": {
+  "kind": "class",
+  "members": {
+   "children": "(self) -> 'tuple[SDFNode, ...]'"
+  },
+  "signature": "(base: 'SDFNode', field, scale: 'float' = 1.0) -> 'None'",
+  "tier": "provisional"
  },
  "implicit_geometry_kernel.sdf.FieldSample": {
   "kind": "class",
@@ -2837,6 +2866,7 @@
  "implicit_geometry_kernel.sdf.Intersect": {
   "kind": "class",
   "members": {
+   "bbox": "(self) -> 'Optional[BBox]'",
    "children": "(self)"
   },
   "signature": "(left: 'Expr', right: 'Expr') -> None",
@@ -2876,6 +2906,7 @@
  "implicit_geometry_kernel.sdf.Offset": {
   "kind": "class",
   "members": {
+   "bbox": "(self) -> 'Optional[BBox]'",
    "children": "(self)"
   },
   "signature": "(base: 'Expr', amount: 'float') -> None",
@@ -2883,15 +2914,25 @@
  },
  "implicit_geometry_kernel.sdf.OrientedBox": {
   "kind": "class",
-  "members": {},
+  "members": {
+   "bbox": "(self) -> 'Optional[BBox]'"
+  },
   "signature": "(cx: 'float' = 0.0, cy: 'float' = 0.0, half_w: 'float' = 1.0, half_h: 'float' = 0.5, angle: 'float' = 0.0) -> None",
   "tier": "stable"
  },
  "implicit_geometry_kernel.sdf.Polygon": {
   "kind": "class",
-  "members": {},
+  "members": {
+   "bbox": "(self) -> 'Optional[BBox]'"
+  },
   "signature": "(vertices: 'Tuple[Tuple[float, float], ...]') -> None",
   "tier": "stable"
+ },
+ "implicit_geometry_kernel.sdf.PolylineBandSDF": {
+  "kind": "class",
+  "members": {},
+  "signature": "(vertices: 'np.ndarray', radius: 'float', meta: 'int' = -1) -> 'None'",
+  "tier": "provisional"
  },
  "implicit_geometry_kernel.sdf.PriorityUnionNode": {
   "kind": "class",
@@ -2904,6 +2945,7 @@
  "implicit_geometry_kernel.sdf.Rotate": {
   "kind": "class",
   "members": {
+   "bbox": "(self) -> 'Optional[BBox]'",
    "children": "(self)"
   },
   "signature": "(base: 'Expr', angle: 'float', cx: 'float' = 0.0, cy: 'float' = 0.0) -> None",
@@ -2911,7 +2953,9 @@
  },
  "implicit_geometry_kernel.sdf.RoundedBox": {
   "kind": "class",
-  "members": {},
+  "members": {
+   "bbox": "(self) -> 'Optional[BBox]'"
+  },
   "signature": "(cx: 'float' = 0.0, cy: 'float' = 0.0, half_w: 'float' = 1.0, half_h: 'float' = 0.5, r: 'float' = 0.1) -> None",
   "tier": "stable"
  },
@@ -2974,6 +3018,7 @@
  "implicit_geometry_kernel.sdf.Shell": {
   "kind": "class",
   "members": {
+   "bbox": "(self) -> 'Optional[BBox]'",
    "children": "(self)"
   },
   "signature": "(base: 'Expr', thickness: 'float') -> None",
@@ -2982,6 +3027,7 @@
  "implicit_geometry_kernel.sdf.Slab": {
   "kind": "class",
   "members": {
+   "bbox": "(self) -> 'Optional[BBox]'",
    "children": "(self)"
   },
   "signature": "(base: 'Expr', depth: 'float') -> None",
@@ -3023,6 +3069,7 @@
  "implicit_geometry_kernel.sdf.Subtract": {
   "kind": "class",
   "members": {
+   "bbox": "(self) -> 'Optional[BBox]'",
    "children": "(self)"
   },
   "signature": "(base: 'Expr', cutter: 'Expr') -> None",
@@ -3036,9 +3083,18 @@
   "signature": "(node: 'SDFNode', meta: 'int') -> 'None'",
   "tier": "stable"
  },
+ "implicit_geometry_kernel.sdf.TrimNode": {
+  "kind": "class",
+  "members": {
+   "children": "(self) -> 'tuple[SDFNode, ...]'"
+  },
+  "signature": "(node: 'SDFNode', clip: 'SDFNode') -> 'None'",
+  "tier": "provisional"
+ },
  "implicit_geometry_kernel.sdf.Union": {
   "kind": "class",
   "members": {
+   "bbox": "(self) -> 'Optional[BBox]'",
    "children": "(self)"
   },
   "signature": "(left: 'Expr', right: 'Expr') -> None",
@@ -3048,6 +3104,11 @@
   "kind": "function",
   "signature": "(f_a, f_b, t)",
   "tier": "stable"
+ },
+ "implicit_geometry_kernel.sdf.chord_stations": {
+  "kind": "function",
+  "signature": "(n, spacing)",
+  "tier": "provisional"
  },
  "implicit_geometry_kernel.sdf.compile_expr": {
   "kind": "function",
@@ -3082,6 +3143,11 @@
  "implicit_geometry_kernel.sdf.eval_expr_batch": {
   "kind": "function",
   "signature": "(expr: 'Expr', x, y, memo: 'Dict[Expr, np.ndarray] | None' = None) -> 'np.ndarray'",
+  "tier": "provisional"
+ },
+ "implicit_geometry_kernel.sdf.expr_bbox": {
+  "kind": "function",
+  "signature": "(expr: 'Any') -> 'Optional[BBox]'",
   "tier": "provisional"
  },
  "implicit_geometry_kernel.sdf.field_gradient": {
@@ -3129,10 +3195,35 @@
   "signature": "(f)",
   "tier": "stable"
  },
+ "implicit_geometry_kernel.sdf.naca_five_digit_vertices": {
+  "kind": "function",
+  "signature": "(L, PQ, TT, n_points, chord, *, closed_te=True, reflex=False)",
+  "tier": "provisional"
+ },
+ "implicit_geometry_kernel.sdf.naca_four_digit_thickness": {
+  "kind": "function",
+  "signature": "(xc, t_frac, *, closed_te=True)",
+  "tier": "provisional"
+ },
+ "implicit_geometry_kernel.sdf.naca_four_digit_vertices": {
+  "kind": "function",
+  "signature": "(m, p, t_frac, n_points, chord, *, closed_te=True)",
+  "tier": "provisional"
+ },
+ "implicit_geometry_kernel.sdf.naca_six_series_vertices": {
+  "kind": "function",
+  "signature": "(family, t_percent, n_points, chord, *, closed_te=True, design_cl_tenth=None)",
+  "tier": "provisional"
+ },
  "implicit_geometry_kernel.sdf.offset": {
   "kind": "function",
   "signature": "(f, amount)",
   "tier": "stable"
+ },
+ "implicit_geometry_kernel.sdf.resolve_spacing": {
+  "kind": "function",
+  "signature": "(spacing, where, stacklevel=3)",
+  "tier": "provisional"
  },
  "implicit_geometry_kernel.sdf.rotate_field": {
   "kind": "function",
@@ -3184,6 +3275,11 @@
   "signature": "(x, y, vertices)",
   "tier": "stable"
  },
+ "implicit_geometry_kernel.sdf.sdf_polyline_unsigned_numba": {
+  "kind": "function",
+  "signature": "(xf: 'np.ndarray', yf: 'np.ndarray', verts: 'np.ndarray') -> 'np.ndarray'",
+  "tier": "provisional"
+ },
  "implicit_geometry_kernel.sdf.sdf_rounded_box": {
   "kind": "function",
   "signature": "(x, y, cx=0.0, cy=0.0, half_w=1.0, half_h=0.5, r=0.1)",
@@ -3193,6 +3289,11 @@
   "kind": "function",
   "signature": "(x, y, ax, ay, bx, by)",
   "tier": "stable"
+ },
+ "implicit_geometry_kernel.sdf.shape_velocity": {
+  "kind": "function",
+  "signature": "(field_at: 'Callable[[float], Any]', p: 'float', points, *, dp: 'float' = 1e-06, eps: 'float' = 1e-07, z: 'float' = 0.0) -> 'np.ndarray'",
+  "tier": "provisional"
  },
  "implicit_geometry_kernel.sdf.shell": {
   "kind": "function",

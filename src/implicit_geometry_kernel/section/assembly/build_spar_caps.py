@@ -13,7 +13,7 @@ from typing import Any
 from implicit_geometry_kernel.contract import (
     InfeasibleSectionGeometry,
 )
-from implicit_geometry_kernel.sdf.nodes import (
+from implicit_geometry_kernel.sdf import (
     union_expr,
 )
 

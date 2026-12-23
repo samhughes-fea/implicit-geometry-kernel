@@ -5,7 +5,7 @@ import pytest
 
 from implicit_geometry_kernel import Airfoil, BladeGeometry, Station
 from implicit_geometry_kernel.blade.outline import chord_point, oml_area
-from implicit_geometry_kernel.frames.swapped import transform_vectors_swapped_to_B
+from implicit_geometry_kernel.frames.transforms.swapped import transform_vectors_swapped_to_B
 from implicit_geometry_kernel.mesh.shell.frames import chord_directions
 
 CHORD, PITCH, TWIST, OFFSET = 2.0, 0.3, 30.0, (0.1, -0.05)

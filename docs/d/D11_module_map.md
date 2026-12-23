@@ -12,7 +12,7 @@ Every module in `src/implicit_geometry_kernel`, one page per package, with its p
 | [`catalogue`](D11_module_map/catalogue.md) | 3 | 501 | 7 | WX-Y-Z-NR catalogue: tokens, `SystemLayoutSpec`, and the web-count cascade. |
 | [`contract`](D11_module_map/contract.md) | 5 | 312 | 8 | The geometry hand-off types that downstream mesh and section models consume. |
 | [`extract`](D11_module_map/extract.md) | 3 | 261 | 4 | In-plane geometry extractors: polylines and feature curves, not meshes. |
-| [`frames`](D11_module_map/frames.md) | 15 | 2,779 | 76 | Geometric coordinate frames R / B / S / S′ and the shell basis C, with point and tensor transforms. |
+| [`frames`](D11_module_map/frames.md) | 17 | 2,976 | 76 | Geometric coordinate frames R / B / S / S′ and the shell basis C, with point and tensor transforms. |
 | [`geos`](D11_module_map/geos.md) | 5 | 1,351 | 60 | Kernel GEOS gateway: ctypes `libgeos_c`, WKB, numpy-backed 2-D types. |
 | [`integration`](D11_module_map/integration.md) | 16 | 2,947 | 67 | Area and moment integrals of 2-D regions. |
 | [`mesh`](D11_module_map/mesh.md) | 48 | 17,943 | 241 | The blade's conforming shell mesh, with its checks, fills and writers. |
@@ -21,7 +21,7 @@ Every module in `src/implicit_geometry_kernel`, one page per package, with its p
 | [`section`](D11_module_map/section.md) | 79 | 14,328 | 371 | One structural cross-section built from an aerofoil, a layout and wall gauges. |
 | [`structure`](D11_module_map/structure.md) | 8 | 1,977 | 80 | Members of a thin-walled structure and how they combine (geometry only). |
 | [top level](D11_module_map/top_level.md) | 7 | 1,378 | 54 | The package root, deprecation helpers, profiling and tolerances. |
-| **Total** | **290** | **71,787** | **1657** | |
+| **Total** | **292** | **71,984** | **1657** | |
 
 ## Package dependencies
 

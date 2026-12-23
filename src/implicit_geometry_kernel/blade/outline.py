@@ -10,7 +10,7 @@ mould line encloses. No density, load or mass is computed here.
 
 Every vector is returned in B (decision 0025): ``X`` flapwise towards the
 suction side, ``Y`` edgewise towards the trailing edge, ``Z`` root to tip.
-:func:`~implicit_geometry_kernel.frames.swapped.transform_vectors_B_to_swapped`
+:func:`~implicit_geometry_kernel.frames.transforms.swapped.transform_vectors_B_to_swapped`
 gives the swapped order of ``SectionCut`` and ``oml_polyline``.
 
 Public API
@@ -26,7 +26,7 @@ import numpy as np
 import numpy.typing as npt
 
 from implicit_geometry_kernel.blade.cut import _twist_offset
-from implicit_geometry_kernel.frames.swapped import transform_vectors_swapped_to_B
+from implicit_geometry_kernel.frames import transform_vectors_swapped_to_B
 
 __all__ = ["OmlArea", "chord_point", "oml_area"]
 

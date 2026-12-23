@@ -27,7 +27,7 @@ and `ARCH-MUST-016` in
 boundaries carrying frame-dependent geometry, resultants, stresses, stiffnesses,
 or tensors. Documented fixed-frame internal arrays may remain untagged.
 Since plan CR14 a kernel output declares each array's frame and kind in
-`FIELD_FRAMES` (`frames.typed`); `tests/canonical/test_typed_tensors.py` lists the
+`FIELD_FRAMES` (`frames.tensors.typed`); `tests/canonical/test_typed_tensors.py` lists the
 declared outputs and checks every array field is covered. New tags `D` (axis
 section frame, decision 0035) and `xyz` (the swapped Cartesian order, R1.11).
 

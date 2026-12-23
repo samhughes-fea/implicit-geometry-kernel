@@ -5,7 +5,7 @@
 
 Generic 2-D signed distance field (SDF) and constructive solid geometry (CSG) toolbox.
 
-26 modules, 5,404 lines, 193 public names. ↑ [Module map](../D11_module_map.md)
+26 modules, 5,486 lines, 210 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.sdf`
 
@@ -200,32 +200,43 @@ Batched SDF evaluation with integer feature ids (`meta`). Module, 267 lines, [so
 
 ## `implicit_geometry_kernel.sdf.nodes.bbox`
 
-Conservative bounding boxes of CSG shapes (`expr_bbox`). Module, 146 lines, [source](../../../src/implicit_geometry_kernel/sdf/nodes/bbox.py).
+Conservative bounding boxes: the box type, its algebra, and `expr_bbox`. Module, 80 lines, [source](../../../src/implicit_geometry_kernel/sdf/nodes/bbox.py).
 
 | Name | Kind | Summary |
 |---|---|---|
+| `box_union` | function | The box of a union: the hull of the two; `None` (unbounded) if either is. |
+| `box_intersect` | function | The box of an intersection: the overlap, or the bounded one when the other is `None`. |
+| `box_expand` | function | `box` grown by `margin` on every side; `None` stays `None`. |
+| `box_rotate` | function | The box of `box` turned by `angle` (radians) about `(cx, cy)`; `None` stays `None`. |
 | `expr_bbox` | function | Conservative axis-aligned bbox `(x_min, x_max, y_min, y_max)` of the region `expr <= 0` (the component support), or `None` if the region is unbounded (`HalfPlane`) or opaque (`CallableField`). |
 
 ## `implicit_geometry_kernel.sdf.nodes.csg`
 
-CSG shapes, part 2: combinators and evaluation helpers. Module, 235 lines, [source](../../../src/implicit_geometry_kernel/sdf/nodes/csg.py).
+CSG shapes, part 2: combinators and evaluation helpers. Module, 312 lines, [source](../../../src/implicit_geometry_kernel/sdf/nodes/csg.py).
 
 | Name | Kind | Summary |
 |---|---|---|
 | `Union` | class | `min`; the feature id of the nearer child. |
 | `Union.children` | method |  |
+| `Union.bbox` | method | Bounding box of the union: the hull of the children's boxes (see `Expr.bbox`). |
 | `Intersect` | class | `max`; the feature id of the farther child. |
 | `Intersect.children` | method |  |
+| `Intersect.bbox` | method | Bounding box of the intersection: the overlap of the children's boxes (see `Expr.bbox`). |
 | `Subtract` | class | `max(base, -cutter)`; the feature id of the base. |
 | `Subtract.children` | method |  |
+| `Subtract.bbox` | method | Bounding box of the difference: the base's box (see `Expr.bbox`). |
 | `Offset` | class | `base - amount` (a positive amount grows the region). |
 | `Offset.children` | method |  |
+| `Offset.bbox` | method | Bounding box of the offset: the base's box grown by a positive amount (see `Expr.bbox`). |
 | `Rotate` | class | `base` turned by `angle` (radians, anticlockwise) about `(cx, cy)`. |
 | `Rotate.children` | method |  |
+| `Rotate.bbox` | method | Bounding box of the turned base (see `Expr.bbox`). |
 | `Shell` | class | Shell band: `\|base\| - thickness / 2`. |
 | `Shell.children` | method |  |
+| `Shell.bbox` | method | Bounding box of the band: the base's box grown by half the thickness (see `Expr.bbox`). |
 | `Slab` | class | Wall slab between base=0 and base=-depth: `max(base, -base - depth)`. |
 | `Slab.children` | method |  |
+| `Slab.bbox` | method | Bounding box of the slab: the base's box (see `Expr.bbox`). |
 | `union_expr` | function | Balanced n-ary union tree. |
 | `intersect_expr` | function | Balanced n-ary intersection tree. |
 | `subtract_expr` | function | Subtract one or more cutters from a base expression. |
@@ -246,19 +257,25 @@ Exact polygon SDF at each point's own `z` (no distance interpolation). Module, 1
 
 ## `implicit_geometry_kernel.sdf.nodes.primitives`
 
-CSG shapes, part 1: the base class and the 2-D primitive leaves. Module, 182 lines, [source](../../../src/implicit_geometry_kernel/sdf/nodes/primitives.py).
+CSG shapes, part 1: the base class and the 2-D primitive leaves. Module, 253 lines, [source](../../../src/implicit_geometry_kernel/sdf/nodes/primitives.py).
 
 | Name | Kind | Summary |
 |---|---|---|
 | `Expr` | class | Base class of the CSG shapes. |
 | `Expr.bbox` | method | Conservative `(x_min, x_max, y_min, y_max)` of the region, or `None`. |
 | `Circle` | class | Circle of radius `r` centred at `(cx, cy)`. |
+| `Circle.bbox` | method | Bounding box of the circle (see `Expr.bbox`). |
 | `Box` | class | Axis-aligned box centred at `(cx, cy)` with half-width `half_w` and half-height `half_h`. |
+| `Box.bbox` | method | Bounding box of the box itself (see `Expr.bbox`). |
 | `RoundedBox` | class | Axis-aligned box with corners rounded to radius `r`. |
+| `RoundedBox.bbox` | method | Bounding box of the box grown by the corner radius (see `Expr.bbox`). |
 | `OrientedBox` | class | Box rotated by `angle` radians about its centre. |
+| `OrientedBox.bbox` | method | Bounding box of the turned box (see `Expr.bbox`). |
 | `Capsule` | class | Segment from `(ax, ay)` to `(bx, by)` thickened to radius `r`. |
+| `Capsule.bbox` | method | Bounding box of the segment grown by the radius (see `Expr.bbox`). |
 | `HalfPlane` | class | Half-plane `nx x + ny y + d <= 0`; the normal points outward. |
 | `Polygon` | class | Closed polygon through `vertices`, with the exact polygon signed distance. |
+| `Polygon.bbox` | method | Bounding box of the vertices (see `Expr.bbox`). |
 | `CallableField` | class | Opaque callable leaf: a token plus the callable itself. |
 
 ## `implicit_geometry_kernel.sdf.nodes.span`

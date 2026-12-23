@@ -20,7 +20,6 @@ from implicit_geometry_kernel.sdf.nodes.base import (
     SDFNode,
 )
 from implicit_geometry_kernel.sdf.nodes.primitives import (
-    BBox,
     Box,
     CallableField,
     Capsule,
@@ -47,6 +46,7 @@ from implicit_geometry_kernel.sdf.nodes.csg import (
     union_expr,
 )
 from implicit_geometry_kernel.sdf.nodes.bbox import (
+    BBox,
     expr_bbox,
 )
 from implicit_geometry_kernel.sdf.nodes.tagged import (

@@ -2665,7 +2665,9 @@
  },
  "implicit_geometry_kernel.sdf.Box": {
   "kind": "class",
-  "members": {},
+  "members": {
+   "bbox": "(self) -> 'Optional[BBox]'"
+  },
   "signature": "(cx: 'float' = 0.0, cy: 'float' = 0.0, half_w: 'float' = 1.0, half_h: 'float' = 0.5) -> None",
   "tier": "stable"
  },
@@ -2683,13 +2685,17 @@
  },
  "implicit_geometry_kernel.sdf.Capsule": {
   "kind": "class",
-  "members": {},
+  "members": {
+   "bbox": "(self) -> 'Optional[BBox]'"
+  },
   "signature": "(ax: 'float', ay: 'float', bx: 'float', by: 'float', r: 'float') -> None",
   "tier": "stable"
  },
  "implicit_geometry_kernel.sdf.Circle": {
   "kind": "class",
-  "members": {},
+  "members": {
+   "bbox": "(self) -> 'Optional[BBox]'"
+  },
   "signature": "(cx: 'float' = 0.0, cy: 'float' = 0.0, r: 'float' = 1.0) -> None",
   "tier": "stable"
  },
@@ -2804,6 +2810,7 @@
  "implicit_geometry_kernel.sdf.Intersect": {
   "kind": "class",
   "members": {
+   "bbox": "(self) -> 'Optional[BBox]'",
    "children": "(self)"
   },
   "signature": "(left: 'Expr', right: 'Expr') -> None",
@@ -2843,6 +2850,7 @@
  "implicit_geometry_kernel.sdf.Offset": {
   "kind": "class",
   "members": {
+   "bbox": "(self) -> 'Optional[BBox]'",
    "children": "(self)"
   },
   "signature": "(base: 'Expr', amount: 'float') -> None",
@@ -2850,13 +2858,17 @@
  },
  "implicit_geometry_kernel.sdf.OrientedBox": {
   "kind": "class",
-  "members": {},
+  "members": {
+   "bbox": "(self) -> 'Optional[BBox]'"
+  },
   "signature": "(cx: 'float' = 0.0, cy: 'float' = 0.0, half_w: 'float' = 1.0, half_h: 'float' = 0.5, angle: 'float' = 0.0) -> None",
   "tier": "stable"
  },
  "implicit_geometry_kernel.sdf.Polygon": {
   "kind": "class",
-  "members": {},
+  "members": {
+   "bbox": "(self) -> 'Optional[BBox]'"
+  },
   "signature": "(vertices: 'Tuple[Tuple[float, float], ...]') -> None",
   "tier": "stable"
  },
@@ -2877,6 +2889,7 @@
  "implicit_geometry_kernel.sdf.Rotate": {
   "kind": "class",
   "members": {
+   "bbox": "(self) -> 'Optional[BBox]'",
    "children": "(self)"
   },
   "signature": "(base: 'Expr', angle: 'float', cx: 'float' = 0.0, cy: 'float' = 0.0) -> None",
@@ -2884,7 +2897,9 @@
  },
  "implicit_geometry_kernel.sdf.RoundedBox": {
   "kind": "class",
-  "members": {},
+  "members": {
+   "bbox": "(self) -> 'Optional[BBox]'"
+  },
   "signature": "(cx: 'float' = 0.0, cy: 'float' = 0.0, half_w: 'float' = 1.0, half_h: 'float' = 0.5, r: 'float' = 0.1) -> None",
   "tier": "stable"
  },
@@ -2947,6 +2962,7 @@
  "implicit_geometry_kernel.sdf.Shell": {
   "kind": "class",
   "members": {
+   "bbox": "(self) -> 'Optional[BBox]'",
    "children": "(self)"
   },
   "signature": "(base: 'Expr', thickness: 'float') -> None",
@@ -2955,6 +2971,7 @@
  "implicit_geometry_kernel.sdf.Slab": {
   "kind": "class",
   "members": {
+   "bbox": "(self) -> 'Optional[BBox]'",
    "children": "(self)"
   },
   "signature": "(base: 'Expr', depth: 'float') -> None",
@@ -2996,6 +3013,7 @@
  "implicit_geometry_kernel.sdf.Subtract": {
   "kind": "class",
   "members": {
+   "bbox": "(self) -> 'Optional[BBox]'",
    "children": "(self)"
   },
   "signature": "(base: 'Expr', cutter: 'Expr') -> None",
@@ -3020,6 +3038,7 @@
  "implicit_geometry_kernel.sdf.Union": {
   "kind": "class",
   "members": {
+   "bbox": "(self) -> 'Optional[BBox]'",
    "children": "(self)"
   },
   "signature": "(left: 'Expr', right: 'Expr') -> None",
@@ -3072,7 +3091,7 @@
  },
  "implicit_geometry_kernel.sdf.expr_bbox": {
   "kind": "function",
-  "signature": "(expr: 'Expr') -> 'Optional[BBox]'",
+  "signature": "(expr: 'Any') -> 'Optional[BBox]'",
   "tier": "provisional"
  },
  "implicit_geometry_kernel.sdf.field_gradient": {

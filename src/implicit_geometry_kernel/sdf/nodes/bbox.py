@@ -1,34 +1,27 @@
-"""Conservative bounding boxes of CSG shapes (``expr_bbox``)."""
+"""Conservative bounding boxes: the box type, its algebra, and ``expr_bbox``.
+
+Each CSG shape answers ``bbox()`` itself with these functions
+(:mod:`.primitives`, :mod:`.csg`); this module names no shape, so it sits below them.
+"""
 
 from __future__ import annotations
 
 import math
-from typing import Optional
+from typing import Any, Optional, Tuple
 
-import numpy as np
-
-from implicit_geometry_kernel.sdf.nodes.csg import Intersect, Offset, Rotate, Shell, Slab, Subtract, Union
-from implicit_geometry_kernel.sdf.nodes.primitives import (
-    BBox,
-    Box,
-    CallableField,
-    Capsule,
-    Circle,
-    Expr,
-    HalfPlane,
-    OrientedBox,
-    Polygon,
-    RoundedBox,
-)
+BBox = Tuple[float, float, float, float]
+"""``(x_min, x_max, y_min, y_max)``."""
 
 
-def _bbox_union(a: Optional[BBox], b: Optional[BBox]) -> Optional[BBox]:
+def box_union(a: Optional[BBox], b: Optional[BBox]) -> Optional[BBox]:
+    """The box of a union: the hull of the two; ``None`` (unbounded) if either is."""
     if a is None or b is None:
         return None
     return (min(a[0], b[0]), max(a[1], b[1]), min(a[2], b[2]), max(a[3], b[3]))
 
 
-def _bbox_intersect(a: Optional[BBox], b: Optional[BBox]) -> Optional[BBox]:
+def box_intersect(a: Optional[BBox], b: Optional[BBox]) -> Optional[BBox]:
+    """The box of an intersection: the overlap, or the bounded one when the other is ``None``."""
     # Region(A ∩ B) ⊆ Region(A) and ⊆ Region(B), so the box intersection is a
     # valid (and tighter) bound. If only one child is bounded, it still bounds
     # the result.
@@ -46,14 +39,16 @@ def _bbox_intersect(a: Optional[BBox], b: Optional[BBox]) -> Optional[BBox]:
     return (min(lo_x, hi_x), max(lo_x, hi_x), min(lo_y, hi_y), max(lo_y, hi_y))
 
 
-def _bbox_expand(box: Optional[BBox], margin: float) -> Optional[BBox]:
+def box_expand(box: Optional[BBox], margin: float) -> Optional[BBox]:
+    """``box`` grown by ``margin`` on every side; ``None`` stays ``None``."""
     if box is None:
         return None
     m = float(margin)
     return (box[0] - m, box[1] + m, box[2] - m, box[3] + m)
 
 
-def _bbox_rotate(box: Optional[BBox], angle: float, cx: float, cy: float) -> Optional[BBox]:
+def box_rotate(box: Optional[BBox], angle: float, cx: float, cy: float) -> Optional[BBox]:
+    """The box of ``box`` turned by ``angle`` (radians) about ``(cx, cy)``; ``None`` stays ``None``."""
     if box is None:
         return None
     cos_a = math.cos(float(angle))
@@ -69,7 +64,7 @@ def _bbox_rotate(box: Optional[BBox], angle: float, cx: float, cy: float) -> Opt
     return (min(xs), max(xs), min(ys), max(ys))
 
 
-def expr_bbox(expr: Expr) -> Optional[BBox]:
+def expr_bbox(expr: Any) -> Optional[BBox]:
     """Conservative axis-aligned bbox ``(x_min, x_max, y_min, y_max)`` of the
     region ``expr <= 0`` (the component support), or ``None`` if the region is
     unbounded (``HalfPlane``) or opaque (``CallableField``).
@@ -77,70 +72,9 @@ def expr_bbox(expr: Expr) -> Optional[BBox]:
     The box is a guaranteed superset of the true region, so it is safe for
     support-based cell culling: a cell is never dropped if it could contain part
     of the component, and only strictly-exterior cells are culled. Derived
-    analytically from the IR graph — no SDF evaluations.
+    analytically from the IR graph (each shape's own ``bbox()``), with no SDF evaluations.
     """
-    if isinstance(expr, Circle):
-        return (expr.cx - expr.r, expr.cx + expr.r, expr.cy - expr.r, expr.cy + expr.r)
-    if isinstance(expr, Box):
-        return (
-            expr.cx - expr.half_w,
-            expr.cx + expr.half_w,
-            expr.cy - expr.half_h,
-            expr.cy + expr.half_h,
-        )
-    if isinstance(expr, RoundedBox):
-        return (
-            expr.cx - expr.half_w - expr.r,
-            expr.cx + expr.half_w + expr.r,
-            expr.cy - expr.half_h - expr.r,
-            expr.cy + expr.half_h + expr.r,
-        )
-    if isinstance(expr, OrientedBox):
-        base = (
-            expr.cx - expr.half_w,
-            expr.cx + expr.half_w,
-            expr.cy - expr.half_h,
-            expr.cy + expr.half_h,
-        )
-        return _bbox_rotate(base, expr.angle, expr.cx, expr.cy)
-    if isinstance(expr, Capsule):
-        return (
-            min(expr.ax, expr.bx) - expr.r,
-            max(expr.ax, expr.bx) + expr.r,
-            min(expr.ay, expr.by) - expr.r,
-            max(expr.ay, expr.by) + expr.r,
-        )
-    if isinstance(expr, Polygon):
-        verts = np.asarray(expr.vertices, dtype=float)
-        return (
-            float(verts[:, 0].min()),
-            float(verts[:, 0].max()),
-            float(verts[:, 1].min()),
-            float(verts[:, 1].max()),
-        )
-    if isinstance(expr, (HalfPlane, CallableField)):
-        return None
-    if isinstance(expr, Union):
-        return _bbox_union(expr_bbox(expr.left), expr_bbox(expr.right))
-    if isinstance(expr, Intersect):
-        return _bbox_intersect(expr_bbox(expr.left), expr_bbox(expr.right))
-    if isinstance(expr, Subtract):
-        # Region ⊆ Region(base); the cutter only removes interior.
-        return expr_bbox(expr.base)
-    if isinstance(expr, Offset):
-        # {base <= amount}. Positive amount dilates the region (valid only when
-        # base is a true distance field, which holds for the primitive leaves
-        # this wraps); negative amount erodes ⇒ base box already bounds it.
-        return _bbox_expand(expr_bbox(expr.base), max(float(expr.amount), 0.0))
-    if isinstance(expr, Shell):
-        # |base| - t/2 <= 0 ⇒ band of half-width t/2 around the base boundary.
-        return _bbox_expand(expr_bbox(expr.base), abs(float(expr.thickness)) / 2.0)
-    if isinstance(expr, Slab):
-        # max(base, -base - d) <= 0 ⇒ {-d <= base <= 0} ⊆ Region(base).
-        return expr_bbox(expr.base)
-    if isinstance(expr, Rotate):
-        return _bbox_rotate(expr_bbox(expr.base), expr.angle, expr.cx, expr.cy)
-    return None
+    return expr.bbox()
 
 
-__all__ = ["expr_bbox"]
+__all__ = ["BBox", "box_expand", "box_intersect", "box_rotate", "box_union", "expr_bbox"]

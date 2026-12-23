@@ -8,20 +8,20 @@ Every module in `src/implicit_geometry_kernel`, one page per package, with its p
 | Package | Modules | Lines | Public names | Does |
 |---|---|---|---|---|
 | [`archive`](D11_module_map/archive.md) | 2 | 410 | 10 | Save kernel results to one versioned archive and load them back (decision 0047, U8). |
-| [`blade`](D11_module_map/blade.md) | 60 | 18,810 | 419 | Blades and wings: airfoils, spanwise stations, lofting and cut sections. |
+| [`blade`](D11_module_map/blade.md) | 60 | 18,830 | 421 | Blades and wings: airfoils, spanwise stations, lofting and cut sections. |
 | [`catalogue`](D11_module_map/catalogue.md) | 3 | 501 | 7 | WX-Y-Z-NR catalogue: tokens, `SystemLayoutSpec`, and the web-count cascade. |
 | [`contract`](D11_module_map/contract.md) | 5 | 312 | 8 | The geometry hand-off types that downstream mesh and section models consume. |
 | [`extract`](D11_module_map/extract.md) | 3 | 261 | 4 | In-plane geometry extractors: polylines and feature curves, not meshes. |
 | [`frames`](D11_module_map/frames.md) | 17 | 2,976 | 76 | Geometric coordinate frames R / B / S / S′ and the shell basis C, with point and tensor transforms. |
-| [`geos`](D11_module_map/geos.md) | 5 | 1,351 | 60 | Kernel GEOS gateway: ctypes `libgeos_c`, WKB, numpy-backed 2-D types. |
-| [`integration`](D11_module_map/integration.md) | 16 | 2,947 | 67 | Area and moment integrals of 2-D regions. |
-| [`mesh`](D11_module_map/mesh.md) | 48 | 18,032 | 241 | The blade's conforming shell mesh, with its checks, fills and writers. |
+| [`geos`](D11_module_map/geos.md) | 6 | 1,548 | 66 | Kernel GEOS gateway: ctypes `libgeos_c`, WKB, numpy-backed 2-D types. |
+| [`integration`](D11_module_map/integration.md) | 17 | 3,343 | 75 | Area and moment integrals of 2-D regions. |
+| [`mesh`](D11_module_map/mesh.md) | 48 | 18,010 | 241 | The blade's conforming shell mesh, with its checks, fills and writers. |
 | [`plotting`](D11_module_map/plotting.md) | 13 | 3,304 | 50 | Matplotlib helpers behind extra `[plots]`. |
 | [`sdf`](D11_module_map/sdf.md) | 26 | 5,486 | 210 | Generic 2-D signed distance field (SDF) and constructive solid geometry (CSG) toolbox. |
-| [`section`](D11_module_map/section.md) | 80 | 14,358 | 371 | One structural cross-section built from an aerofoil, a layout and wall gauges. |
+| [`section`](D11_module_map/section.md) | 80 | 14,366 | 371 | One structural cross-section built from an aerofoil, a layout and wall gauges. |
 | [`structure`](D11_module_map/structure.md) | 8 | 1,977 | 80 | Members of a thin-walled structure and how they combine (geometry only). |
-| [top level](D11_module_map/top_level.md) | 7 | 1,378 | 54 | The package root, deprecation helpers, profiling and tolerances. |
-| **Total** | **293** | **72,103** | **1657** | |
+| [top level](D11_module_map/top_level.md) | 7 | 1,440 | 56 | The package root, deprecation helpers, profiling and tolerances. |
+| **Total** | **295** | **72,764** | **1675** | |
 
 ## Package dependencies
 

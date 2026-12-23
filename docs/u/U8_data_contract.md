@@ -76,7 +76,7 @@ basis from the axis point (R11.8). `to_blade(xy)` places either in `xyz`.
 | `version` | `(int, int)` | Protocol version |
 | `mid_surface()` | `MidSurface` | The walls as a graph: `points` $(n, 2)$ m in plane coordinates; `segments`, each `start`, `end` (point indices), `name`, `kind` (`"skin"`, `"web"`), `layers` (wall labels, inside first) |
 | `wall(label)`, `walls` | `SectionWall` | Kind, thickness (m) and side of a wall, as the builder gives them at $z$ |
-| `integrals(eccentric=True)` | `JetIntegrals` | Thin-wall area and second moments, each layer at its own depth (R11.12); `eccentric=False` sums every layer on the mid-surface |
+| `integrals(eccentric=True)` | `integration.ThinWallIntegrals` | Thin-wall area and second moments, each layer a strip at its own depth with its end faces (R11.12, R7.24); `eccentric=False` sums every layer on the mid-surface |
 | `regions()` | `tuple[JetRegion, ...]` | Exact solid regions with their properties (R11.13) |
 | `rates()` | `JetRates` | Span rates (R11.16, R12.8, R12.9) |
 | `point_record(host, t, extents=None)` | `PointRecord` | Points of one run with frame, curvature and layers (R11.14) |
@@ -117,12 +117,12 @@ basis from the axis point (R11.8). `to_blade(xy)` places either in `xyz`.
 | `z` | $(n,)$ m | Span position of each point (constant on `"z"`) |
 | `length` | m | `a[-1]` |
 
-### `JetCell`, `JetIntegrals`, `JetRegion`
+### `JetCell`, `ThinWallIntegrals`, `JetRegion`
 
 | Type | Field | Shape, units | Meaning |
 |---|---|---|---|
 | `JetCell` | `id`, `points`, `area`, `wall_labels` | –, $(n, 2)$ m closed, m², – | A cell's wall loop on the field and its walls |
-| `JetIntegrals` | `area`, `centroid`, `ixx`, `iyy`, `ixy` | m², (m, m), m⁴ | Thin-wall integrals about the centroid; $I_{xx} = \int \xi_2^2$, $I_{yy} = \int \xi_1^2$, $I_{xy} = \int \xi_1\xi_2$ (R11.12) |
+| `ThinWallIntegrals` | `area`, `centroid`, `ixx`, `iyy`, `ixy` | m², (m, m), m⁴ | The one record of `integration.thin_wall_integrals`, `SectionCut.integrals()` and `SectionJet.integrals()`: thin-wall integrals about the centroid; $I_{xx} = \int \xi_2^2$, $I_{yy} = \int \xi_1^2$, $I_{xy} = \int \xi_1\xi_2$ (R11.12) |
 | `JetRegion` | `name`, `kind`, `layers` | – | Region by shell-graph partition, its kind, its layer keys (never a laminate) |
 | | `area`, `centroid`, `ixx`, `iyy`, `ixy` | m², (m, m), m⁴ | Exact boundary integrals of its rings, about its own centroid |
 | | `rings` | $(n, 2)$ m each | Outer rings, then holes |

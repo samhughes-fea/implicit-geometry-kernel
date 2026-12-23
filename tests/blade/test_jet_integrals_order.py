@@ -38,8 +38,11 @@ def _error(jet, **kw) -> np.ndarray:
 def test_thin_wall_integrals_are_second_order_in_the_gauge(layout):
     e4, e8 = _error(_jet(layout, 0.004)), _error(_jet(layout, 0.008))
     assert np.all(np.abs(e4) < 2e-4), e4  # (R11.12): relative O((t/c)^2), t = 4 mm on a 1 m chord
-    # the second moments' error falls fourfold per halving of the gauge
-    assert np.all((e8[1:] / e4[1:] > 3.0) & (e8[1:] / e4[1:] < 6.0)), (e4, e8)
+    # what is left is the trailing-edge wedge, where the section is no strip (R7.24): it is
+    # in the area and in I_yy, and falls fourfold per halving of the gauge
+    assert np.all((e8[[0, 2]] / e4[[0, 2]] > 3.0) & (e8[[0, 2]] / e4[[0, 2]] < 6.0)), (e4, e8)
+    # away from it the strips are the solid: mitred corners, layer ends on the web faces
+    assert abs(e4[1]) < 1e-5 and abs(e8[1]) < 3e-5, (e4, e8)
 
 
 def test_the_mid_surface_sums_are_first_order_with_caps_and_webs():

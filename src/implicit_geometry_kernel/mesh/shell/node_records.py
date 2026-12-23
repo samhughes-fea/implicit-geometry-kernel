@@ -16,6 +16,8 @@ from typing import Any
 
 import numpy as np
 
+from implicit_geometry_kernel._numeric import offset_measure, offset_moments
+
 __all__ = ["NodeRecords", "node_records"]
 
 
@@ -60,8 +62,7 @@ class NodeRecords:
         ndarray
             Area ratio per node.
         """
-        z = np.asarray(n, float)
-        return 1.0 - 2.0 * self.mean * z + self.gaussian * z * z
+        return offset_measure(n, 2.0 * self.mean, self.gaussian)
 
     def band_area(self, n0: Any, n1: Any) -> np.ndarray:
         """``∫ det(1 - n S) dn`` from ``n0`` to ``n1``: a layer's volume per unit mid-surface area.
@@ -76,8 +77,7 @@ class NodeRecords:
         ndarray
             Volume per unit mid-surface area per node, in metres.
         """
-        a, b = np.asarray(n0, float), np.asarray(n1, float)
-        return (b - a) - self.mean * (b * b - a * a) + self.gaussian * (b**3 - a**3) / 3.0
+        return offset_moments(n0, n1, 2.0 * self.mean, self.gaussian)[0]
 
 
 def node_records(mesh: Any, geo: Any) -> NodeRecords:

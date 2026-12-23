@@ -5,7 +5,7 @@
 
 The blade's conforming shell mesh, with its checks, fills and writers.
 
-48 modules, 18,032 lines, 241 public names. ↑ [Module map](../D11_module_map.md)
+48 modules, 18,010 lines, 241 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.mesh`
 
@@ -48,7 +48,7 @@ Planar fills: polygon Voronoi and Steiner Delaunay. Package, 12 lines, [source](
 
 ## `implicit_geometry_kernel.mesh.fill.delaunay`
 
-Delaunay fill of a planar n-gon: hex Steiner lattice, or an unstructured interior. Module, 512 lines, [source](../../../src/implicit_geometry_kernel/mesh/fill/delaunay.py).
+Delaunay fill of a planar n-gon: hex Steiner lattice, or an unstructured interior. Module, 514 lines, [source](../../../src/implicit_geometry_kernel/mesh/fill/delaunay.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -60,16 +60,16 @@ Delaunay fill of a planar n-gon: hex Steiner lattice, or an unstructured interio
 
 ## `implicit_geometry_kernel.mesh.fill.polygon`
 
-Unstructured polygonal fill of a planar n-gon (conforming Voronoi, >4 nodes). Module, 136 lines, [source](../../../src/implicit_geometry_kernel/mesh/fill/polygon.py).
+Unstructured polygonal fill of a planar n-gon (conforming Voronoi, >4 nodes). Module, 142 lines, [source](../../../src/implicit_geometry_kernel/mesh/fill/polygon.py).
 
 | Name | Kind | Summary |
 |---|---|---|
-| `points_in_ring` | function | Winding test for many points against a planar ring (on-edge counts as in). |
+| `points_in_ring` | function | Whether points are inside a planar ring or on it. |
 | `point_in_ring` | function | Whether point `p` lies inside or on the closed ring `xy`. |
 
 ## `implicit_geometry_kernel.mesh.fill.polygon_voronoi`
 
-Voronoi cells and n-gon fill (Qhull or Bowyer–Watson dual). Module, 348 lines, [source](../../../src/implicit_geometry_kernel/mesh/fill/polygon_voronoi.py).
+Voronoi cells and n-gon fill (Qhull or Bowyer–Watson dual). Module, 342 lines, [source](../../../src/implicit_geometry_kernel/mesh/fill/polygon_voronoi.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -84,7 +84,7 @@ Gmsh benchmark wrapper (optional extra `[mesh]`), decision 0019. Package, 30 lin
 
 ## `implicit_geometry_kernel.mesh.gmsh.partitions`
 
-Gmsh mesh of the partition mesher's own partitions, for a like-for-like benchmark (plan L9). Module, 408 lines, [source](../../../src/implicit_geometry_kernel/mesh/gmsh/partitions.py).
+Gmsh mesh of the partition mesher's own partitions, for a like-for-like benchmark (plan L9). Module, 407 lines, [source](../../../src/implicit_geometry_kernel/mesh/gmsh/partitions.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -93,7 +93,7 @@ Gmsh mesh of the partition mesher's own partitions, for a like-for-like benchmar
 
 ## `implicit_geometry_kernel.mesh.gmsh.plane`
 
-Gmsh Frontal-Delaunay fill of a planar n-gon. Module, 216 lines, [source](../../../src/implicit_geometry_kernel/mesh/gmsh/plane.py).
+Gmsh Frontal-Delaunay fill of a planar n-gon. Module, 218 lines, [source](../../../src/implicit_geometry_kernel/mesh/gmsh/plane.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -476,7 +476,7 @@ The layered solid of a blade: the shell mesh's layout pushed through the wall's 
 
 ## `implicit_geometry_kernel.mesh.solid.section`
 
-The section-plane solid mesh of a cut or jet (decision 0049, BG-106). Module, 2,666 lines, [source](../../../src/implicit_geometry_kernel/mesh/solid/section.py).
+The section-plane solid mesh of a cut or jet (decision 0049, BG-106). Module, 2,641 lines, [source](../../../src/implicit_geometry_kernel/mesh/solid/section.py).
 
 | Name | Kind | Summary |
 |---|---|---|

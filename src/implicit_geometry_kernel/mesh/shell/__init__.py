@@ -7,6 +7,7 @@ from implicit_geometry_kernel.mesh.shell.shell_mesh import (
     SURFACES,
     mesh_stations,
     orient_shell_elements,
+    column_shell_mesh,
     shell_mesh,
 )
 
@@ -57,5 +58,6 @@ __all__ = [
     "SURFACES",
     "mesh_stations",
     "orient_shell_elements",
+    "column_shell_mesh",
     "shell_mesh",
 ]

@@ -27,6 +27,7 @@ __all__ = [
     "SURFACES",
     "TIP_H_OVER_C",
     "MeshRecipe",
+    "column_shell_mesh",
     "ShellMesh",
     "mesh_stations",
     "orient_shell_elements",
@@ -118,8 +119,6 @@ def shell_mesh(geo, *, h: float, zs: Sequence[float] | None = None,
     ValueError
         If ``method`` is not ``"partition"`` or ``"auto"``.
     """
-    from implicit_geometry_kernel.mesh.shell.partition_mesh import partition_mesh
-
     if method not in ("partition", "auto"):
         raise ValueError(
             f'method must be "partition" (or "auto"), got {method!r}; '
@@ -127,6 +126,29 @@ def shell_mesh(geo, *, h: float, zs: Sequence[float] | None = None,
         )
     if h is None:
         raise TypeError("shell_mesh() needs h, the edge length in metres")
+    return column_shell_mesh(geo, h=float(h), zs=zs, polygon_size=polygon_size, sub_partitions=sub_partitions,
+                             strict=strict, junction_refine=junction_refine, section_curve=section_curve,
+                             section_rtol=section_rtol, section_sampling=section_sampling, workers=workers,
+                             counts="width")
+
+
+def column_shell_mesh(geo, *, h: float, zs: Sequence[float] | None = None,
+                      polygon_size: float | None = None, sub_partitions: Sequence[Any] = (),
+                      strict: bool = False, junction_refine: float | None = None,
+                      section_curve: str = "polyline", section_rtol: float = 1e-3,
+                      section_sampling: str = "raise", workers: int | None = None,
+                      counts: str = "span") -> ShellMesh:
+    """:func:`shell_mesh` with the choice of how column counts run along the span.
+
+    ``counts="span"`` (the default here) gives every station the same columns:
+    each segment between two mesh lines keeps one count, the largest any
+    station needs. That is the mesh the layered solid mesher builds on, since
+    it carries the shell's columns through the wall. ``counts="width"`` is
+    :func:`shell_mesh` itself (decision 0052, rule 2). The other arguments are
+    :func:`shell_mesh`'s.
+    """
+    from implicit_geometry_kernel.mesh.shell.partition_mesh import partition_mesh
+
     from dataclasses import replace
 
     from implicit_geometry_kernel.blade.loft.parallel_cuts import ParallelCuts
@@ -139,7 +161,7 @@ def shell_mesh(geo, *, h: float, zs: Sequence[float] | None = None,
         with capture_events() as events:
             built = partition_mesh(geo, h=float(h), zs=zs, sub_partitions=sub_partitions, polygon_size=polygon_size,
                                    junction_refine=junction_refine, section_curve=section_curve,
-                                   section_rtol=section_rtol, section_sampling=section_sampling)
+                                   section_rtol=section_rtol, section_sampling=section_sampling, counts=counts)
             host, arc = node_parameters(built, geo)
         record = collect_provenance("shell_mesh", inputs_digest=built.geometry_digest or None,
                                     events=blade_events(geo) + _with_summary(events),

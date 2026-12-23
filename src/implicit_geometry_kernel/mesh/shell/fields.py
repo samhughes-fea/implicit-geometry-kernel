@@ -1081,6 +1081,12 @@ def _foot_arc(points: np.ndarray, xy: np.ndarray) -> tuple[float, float]:
     return float(dist[k]), float(np.sum(lengths[:k]) + w[k] * lengths[k])
 
 
+def _inside_a_bay(mesh, k: int) -> bool:
+    """Whether node ``k`` is a count transition's inside node, between two stations."""
+    origin = getattr(mesh, "node_origin", ())
+    return len(origin) > k and origin[k] == "transition"
+
+
 def node_parameters(mesh, geo) -> tuple[tuple[str, ...], np.ndarray]:
     """Each node's host and arc position at its station (decision 0038).
 
@@ -1088,7 +1094,9 @@ def node_parameters(mesh, geo) -> tuple[tuple[str, ...], np.ndarray]:
     :attr:`ShellMesh.node_arc`: a skin-loop node takes ``"loop"`` and its loop
     coordinate ``a`` (``ShellGraph.arc_intervals``), a node on a web only takes the
     web's name and its distance along the web, and an interior rib or tip node
-    ``""`` and NaN. Every skin and web node lies on a station of the mesh.
+    ``""`` and NaN. Every skin and web node lies on a station of the mesh, but for the
+    inside nodes of a count transition (origin ``"transition"``), which lie on the
+    section at their own ``z``.
 
     Parameters
     ----------
@@ -1118,7 +1126,11 @@ def node_parameters(mesh, geo) -> tuple[tuple[str, ...], np.ndarray]:
     graphs: dict[float, Any] = {}
     off_run = DEFAULT_TOLERANCES.gap  # metres: a node this far from a run is not on it
     for k, parts in on.items():
-        z = float(stations[int(np.argmin(np.abs(stations - nodes[k, 2])))]) if stations.size else float(nodes[k, 2])
+        z = float(nodes[k, 2])
+        if stations.size:
+            # A node inside a bay (a count transition's, decision 0052) is on the section at its own z.
+            near = float(stations[int(np.argmin(np.abs(stations - z)))])
+            z = near if abs(near - z) <= DEFAULT_TOLERANCES.coincident or not _inside_a_bay(mesh, k) else z
         graph = graphs.get(z)
         if graph is None:
             graph = graphs[z] = shell_graph_at(geo, z)

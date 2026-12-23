@@ -37,7 +37,7 @@ from matplotlib.patches import Patch  # noqa: E402
 
 from implicit_geometry_kernel import Airfoil, BladeGeometry, Station  # noqa: E402
 from implicit_geometry_kernel.blade import solid_regions  # noqa: E402
-from implicit_geometry_kernel.mesh import TopologyChangeError, layered_solid_mesh, shell_mesh  # noqa: E402
+from implicit_geometry_kernel.mesh import TopologyChangeError, layered_solid_mesh, column_shell_mesh  # noqa: E402
 
 KIND_COLOUR = {"skin": SERIES[0], "cap": SERIES[1], "web": SERIES[2], "core": "#e9e7e1",
                "trailing_edge_bond": SERIES[3]}
@@ -131,7 +131,7 @@ def draw_end(ax, mesh, shell, station=0):
 def main() -> None:
     # A: constant topology
     geo_a = box_spar()
-    shell_a = shell_mesh(geo_a, h=0.05, zs=[2.0, 2.25, 2.5, 2.75])
+    shell_a = column_shell_mesh(geo_a, h=0.05, zs=[2.0, 2.25, 2.5, 2.75])
     t0 = time.perf_counter()
     solid_a = layered_solid_mesh(geo_a, shell_a, order=2)
     print(f"A built in {time.perf_counter() - t0:.0f} s")
@@ -148,7 +148,7 @@ def main() -> None:
     geo_b = three_webs()
     zs = [2.8, 3.0, 3.2, 3.4]
     present = [sorted(w.name for w in geo_b.section_at(z).shell_graph().webs) for z in zs]
-    shell_b = shell_mesh(geo_b, h=0.1, zs=zs)
+    shell_b = column_shell_mesh(geo_b, h=0.1, zs=zs)
     solid_b = layered_solid_mesh(geo_b, shell_b, order=2)
     check("B across a web end, z = 2.8 to 3.4 m", geo_b, shell_b, solid_b)
     ended = next(w for w in present[0] if w not in present[-1])
@@ -159,7 +159,7 @@ def main() -> None:
     # the refusal
     geo_c = three_webs("5D-F-LE-0R")
     try:
-        layered_solid_mesh(geo_c, shell_mesh(geo_c, h=0.1, zs=[1.85, 3.0]), order=1)
+        layered_solid_mesh(geo_c, column_shell_mesh(geo_c, h=0.1, zs=[1.85, 3.0]), order=1)
         raise AssertionError("a chunk that runs past a web's end into the trailing-edge wedge should be refused")
     except TopologyChangeError as refusal:
         print(f"C refused: {str(refusal).split(' (')[0]}")

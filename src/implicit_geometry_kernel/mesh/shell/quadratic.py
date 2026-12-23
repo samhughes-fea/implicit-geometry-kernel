@@ -471,8 +471,10 @@ def quadratic_shell_mesh(mesh: ShellMesh, geo, *, n_t: int = 33, tol: float = 1e
             present = [z for z in stations if cuts.run(z, part) is not None]
             patches[key] = (present, {})
         present, built = patches[key]
-        lo = next((k for k, z in enumerate(present) if abs(z - za) <= 1e-9), None)
-        hi = next((k for k, z in enumerate(present) if abs(z - zb) <= 1e-9), None)
+        # A node inside a bay (a count transition's, decision 0052) is held by the bay's two stations.
+        z_lo, z_hi = min(za, zb), max(za, zb)
+        lo = next((k for k in range(len(present) - 1, -1, -1) if present[k] <= z_lo + 1e-9), None)
+        hi = next((k for k, z in enumerate(present) if z >= z_hi - 1e-9), None)
         if lo is None or hi is None:
             return None
         # The contiguous stretch of present stations (as consecutive mesh stations) around lo..hi.

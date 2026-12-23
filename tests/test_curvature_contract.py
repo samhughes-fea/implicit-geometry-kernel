@@ -58,7 +58,9 @@ def _interior(mesh, geo):
     a few per cent (``blade.patch``); the contract is checked inside.
     """
     t, _ = element_tz(mesh, geo)
-    return _skin(mesh) & (t > 0.15) & (t < 0.85)
+    inside = {k for k, origin in enumerate(mesh.node_origin) if origin == "transition"}
+    plain = np.array([not inside & set(e) for e in mesh.elements])  # a count change's quads are not rectangles
+    return _skin(mesh) & (t > 0.15) & (t < 0.85) & plain
 
 
 def _outward(mesh, normal):

@@ -3145,7 +3145,7 @@ transitions (R9.28, R9.29), and held lines keep clear of their neighbours; nine 
 eighteen layouts meet the whole contract and the rest hold between 1 and 22 thin quads.
 The two layouts that do not build wait for plan row SS4b, converging lines for SS4c. Decision 0052 sets the sizing contract; plan rows SS3 to SS6 bring
 the mesher to it, and `tests/mesh/test_shell_sizing_contract.py` records what each
-layout fails until then (#448). The root of the four- and five-web layouts (SS5, first part, #PRNUM7): the ring
+layout fails until then (#448). The root of the four- and five-web layouts (SS5, first part, #472): the ring
 starts at the trailing-edge vertex in place of the closure's first node, which jumps
 where the aft web starts, and rows beside a short bay are graded two to one (R9.31);
 all eighteen layouts build and none has a quad with scaled Jacobian under 0.36.

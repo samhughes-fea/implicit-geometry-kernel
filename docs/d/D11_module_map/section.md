@@ -5,7 +5,7 @@
 
 One structural cross-section built from an aerofoil, a layout and wall gauges.
 
-79 modules, 14,336 lines, 371 public names. ↑ [Module map](../D11_module_map.md)
+80 modules, 14,366 lines, 371 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.section`
 
@@ -89,14 +89,6 @@ Build `MultiCellSection` from parametric `SectionLayout`. Module, 275 lines, [so
 | `as_section_layout` | function | Normalise catalogue specs to the parametric layout SoT. |
 | `multicell_from_section_layout` | function | Assemble from parametric `SectionLayout` (catalogue key optional). |
 | `multicell_from_layout` | function | Assemble a sized `MultiCellSection`. |
-
-## `implicit_geometry_kernel.section.assembly.labels`
-
-Canonical component label enum. Module, 18 lines, [source](../../../src/implicit_geometry_kernel/section/assembly/labels.py).
-
-| Name | Kind | Summary |
-|---|---|---|
-| `ComponentLabel` | class | Canonical string labels for section subcomponents. |
 
 ## `implicit_geometry_kernel.section.assembly.members`
 
@@ -323,6 +315,41 @@ Skin-ring helpers for the void-cell wall loops: ordering, closure, area. Module,
 
 cell_wall_loops =============== Constructive cell-wall mid-surface loops from skin + web midlines. Module, 16 lines, [source](../../../src/implicit_geometry_kernel/section/cells/loops.py).
 
+## `implicit_geometry_kernel.section.inputs`
+
+The records a section is described with, below every module that builds one. Package, 30 lines, [source](../../../src/implicit_geometry_kernel/section/inputs/__init__.py).
+
+## `implicit_geometry_kernel.section.inputs.host`
+
+Public section host Protocol for midline / mesh export (C++-portable seam). Module, 123 lines, [source](../../../src/implicit_geometry_kernel/section/inputs/host.py).
+
+| Name | Kind | Summary |
+|---|---|---|
+| `ShellComponentLike` | class | Chord-frame shell solid that can emit a midline polyline. |
+| `ShellComponentLike.midline_polyline` | method |  |
+| `SkinShellComponentLike` | class | Outer-skin solid ABI: closed midline + wall thickness. |
+| `SkinShellComponentLike.midline_polyline` | method |  |
+| `WebShellComponentLike` | class | Shear-web solid ABI: open midline + thickness + alignment. |
+| `WebShellComponentLike.midline_polyline` | method |  |
+| `CapShellComponentLike` | class | Spar-cap solid ABI: open midline + `cap_height` + `surface`. |
+| `CapShellComponentLike.midline_polyline` | method |  |
+| `SectionMidlineHost` | class | Section objects that can emit FE-agnostic midline strips. |
+| `SectionMidlineHost.airfoil` | property | Airfoil SDF / outline carrier used for LE/TE and chord. |
+| `SectionMidlineHost.twist_rad` | property | Section twist angle in radians (S → B frame). |
+| `SectionMidlineHost.components_unrotated` | property | Chord-frame skin + web (+ core) components keyed by label. |
+| `SectionMidlineHost.spar_cap_components_unrotated` | property | Chord-frame spar-cap components keyed by label (may be empty). |
+| `SectionMidlineHost.components` | property | Active labelled component map. |
+| `SectionMidlineHost.labels` | property | Component labels in map order. |
+| `resolve_section_host` | function | Unwrap wrappers that expose `underlying_section` when present. |
+
+## `implicit_geometry_kernel.section.inputs.labels`
+
+Canonical component label enum. Module, 18 lines, [source](../../../src/implicit_geometry_kernel/section/inputs/labels.py).
+
+| Name | Kind | Summary |
+|---|---|---|
+| `ComponentLabel` | class | Canonical string labels for section subcomponents. |
+
 ## `implicit_geometry_kernel.section.junctions`
 
 junction_preparation home for section_geometry. Package, 10 lines, [source](../../../src/implicit_geometry_kernel/section/junctions/__init__.py).
@@ -463,29 +490,6 @@ shell_midline_export ==================== Export `section_geometry` subcomponent
 |---|---|---|
 | `build_shell_midline_strips` | function | Extract per-subcomponent midline strips from a `SectionMidlineHost`. |
 | `build_solid_cap_strips` | function | Cap recipe midlines for stacked **solids** on `cut.walls`. |
-
-## `implicit_geometry_kernel.section.midlines.host`
-
-Public section host Protocol for midline / mesh export (C++-portable seam). Module, 123 lines, [source](../../../src/implicit_geometry_kernel/section/midlines/host.py).
-
-| Name | Kind | Summary |
-|---|---|---|
-| `ShellComponentLike` | class | Chord-frame shell solid that can emit a midline polyline. |
-| `ShellComponentLike.midline_polyline` | method |  |
-| `SkinShellComponentLike` | class | Outer-skin solid ABI: closed midline + wall thickness. |
-| `SkinShellComponentLike.midline_polyline` | method |  |
-| `WebShellComponentLike` | class | Shear-web solid ABI: open midline + thickness + alignment. |
-| `WebShellComponentLike.midline_polyline` | method |  |
-| `CapShellComponentLike` | class | Spar-cap solid ABI: open midline + `cap_height` + `surface`. |
-| `CapShellComponentLike.midline_polyline` | method |  |
-| `SectionMidlineHost` | class | Section objects that can emit FE-agnostic midline strips. |
-| `SectionMidlineHost.airfoil` | property | Airfoil SDF / outline carrier used for LE/TE and chord. |
-| `SectionMidlineHost.twist_rad` | property | Section twist angle in radians (S → B frame). |
-| `SectionMidlineHost.components_unrotated` | property | Chord-frame skin + web (+ core) components keyed by label. |
-| `SectionMidlineHost.spar_cap_components_unrotated` | property | Chord-frame spar-cap components keyed by label (may be empty). |
-| `SectionMidlineHost.components` | property | Active labelled component map. |
-| `SectionMidlineHost.labels` | property | Component labels in map order. |
-| `resolve_section_host` | function | Unwrap wrappers that expose `underlying_section` when present. |
 
 ## `implicit_geometry_kernel.section.midlines.junction_primitives`
 

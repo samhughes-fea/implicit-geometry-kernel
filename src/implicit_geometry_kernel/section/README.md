@@ -12,5 +12,5 @@ Key types: `SectionGeometry`, `SectionGeometryResult`, `SectionLayout`,
 (also re-exported here).
 Gates: `"properties"`, `"midlines"`, `"cell_wall_loops"`.
 Names: [glossary](../../../docs/u/U9_glossary.md).
-Pipeline subpackages: `spec`, `layout`, `assembly`, `walls`, `boundary`,
+Pipeline subpackages: `inputs`, `spec`, `layout`, `assembly`, `walls`, `boundary`,
 `properties`, `midlines`, `junctions`, `cells`.

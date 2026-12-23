@@ -4,7 +4,7 @@ from __future__ import annotations
 
 
 
-from implicit_geometry_kernel.section.midlines.host import SectionMidlineHost
+from implicit_geometry_kernel.section.inputs import SectionMidlineHost
 
 from implicit_geometry_kernel.section.boundary import MultiPolygon, Polygon
 from implicit_geometry_kernel.section.boundary import OPS, unary_union

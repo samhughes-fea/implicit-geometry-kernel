@@ -36,7 +36,7 @@ import numpy as np
 
 from implicit_geometry_kernel.blade.patch import _dedupe, _spline_second
 from implicit_geometry_kernel.blade.skeleton import field_runs, run_t
-from implicit_geometry_kernel.structure.laws import pchip_slopes
+from implicit_geometry_kernel.structure import pchip_slopes
 from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES, Tolerances
 
 __all__ = ["BladeField", "FieldDerivative", "FieldEvent", "FieldLocation", "FieldReport", "RunCurve"]

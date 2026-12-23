@@ -38,8 +38,7 @@ from implicit_geometry_kernel.blade.windio_nd import (
     _web_start_end,
     resolve_nd_arc_table,
 )
-from implicit_geometry_kernel.structure.laws import TableLaw
-from implicit_geometry_kernel.structure.layer_extent import LayerExtent
+from implicit_geometry_kernel.structure import LayerExtent, TableLaw
 
 #: Narrowest ``t`` window kept at a sample (a layer that only touches a partition).
 _MIN_DT = 1e-4

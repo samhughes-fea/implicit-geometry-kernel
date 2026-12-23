@@ -5,11 +5,11 @@
 
 Members of a thin-walled structure and how they combine (geometry only).
 
-8 modules, 1,976 lines, 80 public names. ↑ [Module map](../D11_module_map.md)
+8 modules, 1,977 lines, 80 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.structure`
 
-Members of a thin-walled structure and how they combine (geometry only). Package, 70 lines, [source](../../../src/implicit_geometry_kernel/structure/__init__.py).
+Members of a thin-walled structure and how they combine (geometry only). Package, 71 lines, [source](../../../src/implicit_geometry_kernel/structure/__init__.py).
 
 ## `implicit_geometry_kernel.structure.assembler`
 

@@ -101,10 +101,21 @@ def test_structure_sits_between_sdf_and_section():
                 assert top != "structure", (rel, module)
 
 
+def test_the_modules_beside_the_packages_import_no_package():
+    """Tier 0 (stacking map): the foundation modules import each other and nothing above."""
+    roots = {p.stem for p in PACKAGE.glob("*.py")} - {"__init__"}
+    for path, rel in _library_files():
+        if len(rel.parts) != 1 or rel.stem == "__init__":
+            continue
+        for module in _imports(path):
+            if module.startswith("implicit_geometry_kernel."):
+                assert module.split(".")[1] in roots, (rel, module)
+
+
 # Down-only layers: contract <- sdf, integration, frames <- structure <- catalogue <- section <- blade <- extract
 _LAYER_ALLOWED = {
     "contract": {"contract", "profiling", "tolerance", "_env", "_numeric", "_deprecation"},
-    "geos": {"geos", "profiling", "tolerance", "_env", "_numeric", "_deprecation"},
+    "geos": {"geos", "profiling", "provenance", "tolerance", "_env", "_numeric", "_deprecation"},
     "sdf": {"sdf", "profiling", "tolerance", "_env", "_numeric", "_deprecation"},
     "integration": {"contract", "sdf", "integration", "geos", "profiling", "provenance", "tolerance", "_env", "_numeric",
                     "_deprecation"},

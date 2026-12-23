@@ -13,7 +13,7 @@ import numpy as np
 from implicit_geometry_kernel._numeric import segment_param, unit_rows
 from numba import njit
 
-from implicit_geometry_kernel.geos.predicates import incircle, orient2d, orientation, segments_cross
+from implicit_geometry_kernel.geos import incircle, orient2d, orientation, segments_cross
 from implicit_geometry_kernel.mesh.fill.polygon import _hex_seeds, _ring_basis, points_in_ring
 
 

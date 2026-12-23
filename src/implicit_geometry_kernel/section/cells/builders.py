@@ -26,9 +26,8 @@ from typing import Sequence
 import numpy as np
 from numpy.typing import NDArray
 
-from implicit_geometry_kernel.contract.cell_wall_loop import CellWallLoop
-from implicit_geometry_kernel.contract.shell_midline_strip import ShellMidlineStrip
-from implicit_geometry_kernel.geos.predicates import orientation
+from implicit_geometry_kernel.contract import CellWallLoop, ShellMidlineStrip
+from implicit_geometry_kernel.geos import orientation
 
 from implicit_geometry_kernel.section.midlines.skin_split import split_skin_at_junctions
 from implicit_geometry_kernel.section.cells.geom import _normalise_skin_arc, _normalise_skin_side, _skin_ring_order_key, drop_closing_vertex, shoelace_area

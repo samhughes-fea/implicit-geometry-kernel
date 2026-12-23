@@ -18,7 +18,7 @@ from implicit_geometry_kernel.blade.loft.loft_tables import (
     _morph_surfaces,
     _morph_surfaces_many,
 )
-from implicit_geometry_kernel.contract.errors import InfeasibleSectionGeometry
+from implicit_geometry_kernel.contract import InfeasibleSectionGeometry
 from implicit_geometry_kernel.section.layout.thickness_limits import (
     MIN_REALISTIC_SKIN_WALL_THICKNESS_M as _MIN_SKIN,
     MIN_REALISTIC_SPAR_WALL_THICKNESS_M as _MIN_CAP,

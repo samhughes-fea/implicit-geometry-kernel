@@ -12,9 +12,11 @@ from implicit_geometry_kernel.geos.geom import (
     MultiPolygon,
     Point,
     Polygon,
+    loads,
+    signed_area,
 )
-from implicit_geometry_kernel.geos.predicates import orientation, segments_cross
-from implicit_geometry_kernel.geos.wkb import dumps, loads
+from implicit_geometry_kernel.geos.predicates import incircle, orient2d, orientation, segments_cross
+from implicit_geometry_kernel.geos.wkb import dumps
 
 __all__ = [
     "GeometryCollection",
@@ -23,8 +25,11 @@ __all__ = [
     "Point",
     "Polygon",
     "dumps",
+    "incircle",
     "lib",
     "loads",
+    "orient2d",
     "orientation",
     "segments_cross",
+    "signed_area",
 ]

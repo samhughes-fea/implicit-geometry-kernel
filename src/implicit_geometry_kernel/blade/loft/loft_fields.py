@@ -97,7 +97,7 @@ class LoftFieldsMixin:
 
     def thickness_law(self: LoftGeometry):
         """:class:`~implicit_geometry_kernel.structure.laws.ThicknessLaw` over ``(z, s)``."""
-        from implicit_geometry_kernel.structure.laws import ThicknessLaw
+        from implicit_geometry_kernel.structure import ThicknessLaw
 
         geo = self
 

@@ -35,7 +35,7 @@ import numpy as np
 
 from implicit_geometry_kernel._numeric import segment_param
 
-from implicit_geometry_kernel.contract.errors import InfeasibleSectionGeometry
+from implicit_geometry_kernel.contract import InfeasibleSectionGeometry
 
 #: the limits :func:`feasibility_margins` measures
 LIMITS = ("skin_closure", "web_intercept", "web_gap")

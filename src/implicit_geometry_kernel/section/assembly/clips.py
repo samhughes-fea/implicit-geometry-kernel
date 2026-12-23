@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from implicit_geometry_kernel.contract.errors import (
+from implicit_geometry_kernel.contract import (
     InfeasibleSectionGeometry,
 )
 from implicit_geometry_kernel.sdf.nodes import CallableField, HalfPlane, Intersect, Polygon

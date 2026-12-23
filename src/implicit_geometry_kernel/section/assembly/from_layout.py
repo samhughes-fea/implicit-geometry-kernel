@@ -24,7 +24,7 @@ from implicit_geometry_kernel.section.layout.cap_placement import (
 from implicit_geometry_kernel.section.layout.section_layout import (
     SectionLayout,
 )
-from implicit_geometry_kernel.catalogue.system_layout import (
+from implicit_geometry_kernel.catalogue import (
     SystemLayoutSpec,
 )
 from implicit_geometry_kernel.section.midlines.host import (

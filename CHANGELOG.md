@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- The doors of `contract`, `catalogue`, `structure` and `geos` are the only way in (decision 0053, plan row DL3, #455). Every import in the library that reached past them now imports from the door (69 lines of the baseline, and the one two-way pair between `geos` and the modules beside the packages); `geos` gains `incircle`, `orient2d` and `signed_area` at its door and `structure` gains `pchip_slopes` (provisional). `geos.wkb` is now the byte codec only (`dumps`, `decode`) and names no geometry class; `loads` lives in `geos.geom` and is still at the `geos` door, so `from implicit_geometry_kernel.geos.wkb import loads` no longer works (the `geos` package is not part of the public API). `provenance` no longer imports `geos`: `geos` registers its version and its precision grid through the new `provenance.register_dependency` and `provenance.register_tolerance` (provisional), and a record reads the same keys as before. A new test holds that the modules beside the packages import no package. `scripts/check_doors.py` takes a module that a door lists by name (`geos.lib`) as entered through the door. `docs/door-baseline.txt` goes from 450 lines to 380. Golden numbers unchanged. (#461)
+
 ## [0.9.17] - 2026-12-23
 
 - **Changed:** the removals announced for 0.9.17 move to 0.9.18 (maintainer decision of 22 Dec, #453): the AF3 old names, the AF4 internal-tier helpers, the `SECTION_GEOMETRY_*` environment variables and `extract.classify_trailing_edge` still warn in 0.9.17, and their messages and U5 now say 0.9.18. No name is removed in this release. The release carries one labelled break of a stable name: the default `axis` of `mesh.reference_frames` (decision 0044, #440; MIGRATING, "0.9.16 to 0.9.17").

@@ -10,7 +10,7 @@ from __future__ import annotations
 from typing import Any
 
 
-from implicit_geometry_kernel.contract.errors import (
+from implicit_geometry_kernel.contract import (
     InfeasibleSectionGeometry,
 )
 from implicit_geometry_kernel.sdf.nodes import (

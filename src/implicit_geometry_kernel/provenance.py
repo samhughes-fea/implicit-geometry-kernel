@@ -48,7 +48,7 @@ from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
 from functools import lru_cache
 from pathlib import Path
-from typing import Any, Iterator, Mapping, Sequence
+from typing import Any, Callable, Iterator, Mapping, Sequence
 
 from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES, Tolerances
 
@@ -66,6 +66,8 @@ __all__ = [
     "environment_settings",
     "kernel_source",
     "read_provenance",
+    "register_dependency",
+    "register_tolerance",
     "windio_comment",
     "write_sidecar",
 ]
@@ -235,12 +237,11 @@ def dependency_versions() -> dict[str, str | None]:
             out[name] = version(name)
         except PackageNotFoundError:
             out[name] = None
-    from implicit_geometry_kernel.geos.lib import geos_version
-
-    try:
-        out["geos"] = geos_version()
-    except OSError:  # GEOS not loadable: record that, not an error
-        out["geos"] = None
+    for name, read in _DEPENDENCY_READERS.items():
+        try:
+            out[name] = read()
+        except OSError:  # the library is not loadable: record that, not an error
+            out[name] = None
     return out
 
 
@@ -250,6 +251,43 @@ def _platform_info() -> dict[str, str]:
             "implementation": sys.implementation.name}
 
 
+_DEPENDENCY_READERS: dict[str, Callable[[], str]] = {}
+_TOLERANCE_READERS: dict[str, Callable[[], float]] = {}
+
+
+def register_dependency(name: str, version: Callable[[], str]) -> None:
+    """Have every provenance record carry the version of a library a package loads itself.
+
+    The packages above this module register here, so this module imports none of them
+    (decision 0053: siblings have one order). ``geos`` registers ``"geos"``.
+
+    Parameters
+    ----------
+    name : str
+        Key in :func:`dependency_versions`.
+    version : Callable[[], str]
+        Called once, at the first record. ``OSError`` from it is recorded as ``None``
+        (the library could not be loaded).
+    """
+    _DEPENDENCY_READERS[name] = version
+    dependency_versions.cache_clear()
+
+
+def register_tolerance(name: str, value: Callable[[], float]) -> None:
+    """Have every provenance record carry a tolerance that a package holds as process state.
+
+    Parameters
+    ----------
+    name : str
+        Key in the record's tolerances, beside the fields of
+        :class:`~implicit_geometry_kernel.tolerance.Tolerances`. ``geos`` registers
+        ``"geos_grid"``.
+    value : Callable[[], float]
+        Called at every record, so the record has the value in force then.
+    """
+    _TOLERANCE_READERS[name] = value
+
+
 def environment_settings() -> dict[str, str]:
     """Every environment variable named in :data:`ENVIRONMENT_PREFIXES` that is set now."""
     return {k: v for k, v in sorted(os.environ.items()) if k.startswith(ENVIRONMENT_PREFIXES)}
@@ -257,9 +295,8 @@ def environment_settings() -> dict[str, str]:
 
 def _tolerances_in_force(tolerances: Tolerances) -> dict[str, float]:
     out = {k: float(v) for k, v in asdict(tolerances).items()}
-    from implicit_geometry_kernel.geos import lib as geos_lib
-
-    out["geos_grid"] = geos_lib.precision_grid()  # the grid GEOS actually runs on
+    for name, read in _TOLERANCE_READERS.items():
+        out[name] = float(read())  # the value in force now, e.g. the grid GEOS actually runs on
     return out
 
 

@@ -1908,7 +1908,7 @@
  },
  "implicit_geometry_kernel.integration.SupportBox": {
   "kind": "GenericAlias",
-  "signature": "(iterable=(), /)",
+  "signature": "",
   "tier": "provisional"
  },
  "implicit_geometry_kernel.integration.ThinWallIntegrals": {

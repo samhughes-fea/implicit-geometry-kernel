@@ -136,11 +136,15 @@ def test_health_checks_know_the_trailing_edge(flatback):
     bay[bond_i] = closure_bay
     assert any("both a trailing-edge closure and a bond" in p
                for p in check_shell_mesh(dataclasses.replace(mesh, bay=tuple(bay))))
-    tri = next(i for i, e in enumerate(mesh.elements) if mesh.surface[i] == "skin" and len(e) == 3)
-    part = list(mesh.partition)
-    part[tri] = "skin_suction_surface:trailing_edge"
+    # A skin triangle is admitted in the closure and where two mesh lines meet
+    # (decision 0052); one cut from a quad that touches no mesh line is neither.
+    on_a_line = {n for line in mesh.skeleton for n in line.node if n >= 0}
+    quad = next(i for i, e in enumerate(mesh.elements)
+                if mesh.surface[i] == "skin" and len(e) == 4 and not on_a_line & set(e))
+    elements = list(mesh.elements)
+    elements[quad] = elements[quad][:3]
     assert any("skin triangles outside the trailing-edge closure" in p
-               for p in check_shell_mesh(dataclasses.replace(mesh, partition=tuple(part))))
+               for p in check_shell_mesh(dataclasses.replace(mesh, elements=tuple(elements))))
 
 
 def test_shell_mesh_takes_medial_blades_to_the_partition_mesher():

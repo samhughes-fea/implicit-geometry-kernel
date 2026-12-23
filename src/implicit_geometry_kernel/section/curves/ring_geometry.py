@@ -8,7 +8,7 @@ from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES as _TOL
 from implicit_geometry_kernel._numeric import segment_param
 from numpy.typing import NDArray
 
-_MIN_SEGMENT_LENGTH_M: float = 1e-12
+MIN_SEGMENT_LENGTH_M: float = 1e-12
 
 
 def closed_ring_edge_data(
@@ -390,6 +390,7 @@ def normal_2d_ccw(t: NDArray[np.float64]) -> NDArray[np.float64]:
 
 
 __all__ = [
+    "MIN_SEGMENT_LENGTH_M",
     "closed_ring_edge_data",
     "merge_sorted_s_values",
     "nearest_on_closed_polyline",

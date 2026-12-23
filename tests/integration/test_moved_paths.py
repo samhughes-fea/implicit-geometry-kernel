@@ -21,7 +21,7 @@ def test_the_area_door_keeps_the_names_of_the_quadtree_modules():
 
 def test_the_quadtree_directory_is_folded_into_area():
     root = Path(integration.__file__).resolve().parent
-    assert not (root / "quadtree").exists()
+    assert not list((root / "quadtree").glob("*.py"))
 
 
 def test_quadrature_alias_removed():

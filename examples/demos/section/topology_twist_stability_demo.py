@@ -46,7 +46,7 @@ from implicit_geometry_kernel.plotting.figure_io import (
 
 from implicit_geometry_kernel.sdf.shapes.airfoil import AirfoilSDF
 from _assemble import assemble_host
-from implicit_geometry_kernel.section.midlines.ring_geometry import (
+from implicit_geometry_kernel.section.curves import (
     point_to_open_polyline_nearest,
 )
 from implicit_geometry_kernel.section.midlines.export import (

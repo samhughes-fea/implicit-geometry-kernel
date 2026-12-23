@@ -17,7 +17,7 @@ from implicit_geometry_kernel.section.walls.outer_skin import (
     split_closed_ring_ss_ps,
 )
 
-from implicit_geometry_kernel.section.midlines.ring_geometry import (
+from implicit_geometry_kernel.section.curves import (
     merge_sorted_s_values,
     open_polyline_prefix_lengths,
     point_to_open_polyline_nearest,

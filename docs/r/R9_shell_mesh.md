@@ -319,6 +319,31 @@ $e\,h$ of another line along part of its span only also keeps its place: joining
 two there changes the number of columns between two rows, which is rule 2 of the
 decision.
 
+**Lines that meet along part of the span.** A strip between two lines that narrows
+to nothing (a cap edge that runs onto a web foot, the skin between the aft web and
+the trailing edge) is a column of slivers from where it is thinner than $e$ local
+edges. With $W_j(u)$ the edge measure of station $j$ (Section 3.4), two neighbouring
+lines $a$, $b$ meet at station $j$ when
+
+\begin{equation*}
+0 < W_j(u_b^j) - W_j(u_a^j) < e ,
+\tag{R9.30}
+\end{equation*}
+
+a condition per station, in local edges, so it follows the graded edge near a nose
+or a junction. The line that marks less takes the other's place there: a held line
+(Section 3.5, a feature absent at that station) before a partition boundary, a
+partition boundary before a web foot; a web foot, the ring's ends and the lines of a
+shut closure stay. The move is at most $e$ local edges, at most $e\,h$, and is one
+`clamp` event per pair of lines with the span over which they meet. The two lines
+share a node where they meet. The segment between them has count 0 there and follows
+the width (R9.28) on each run of stations where it is open, so in the bay where the
+lines part it goes from 0 to its count: one triangle per edge, one where the strip
+is one column wide. These are the only skin triangles outside the trailing-edge
+closure (maintainer decision of 22 Dec 2026, decision 0052). A web within $e$ edges
+of another line along its whole height is not merged, since its two feet would then
+share a node: it stays a narrow member (Section 6).
+
 ### 3.6 Span grading
 
 Curvature sizing shortens the skin edges near the nose. Without a matching span
@@ -717,7 +742,13 @@ ceil$ of their edge
    the changeover bay, where the closure shuts, it ends in a row of triangles on
    the trailing-edge vertex. These triangles are the closure's, owned by the
    station whose rows have more edges; they are the only skin triangles
-   (decision 0030, question 3).
+   (decision 0030, question 3). The closure's extent may differ from station
+   to station: a root arc can reach one web further than the face outboard of
+   it. The closure's segments are those it covers at any station; at a station
+   where it does not cover one of them that segment is skin, counted and
+   meshed as skin (Section 3.5), and a bay is zipped only for the segments
+   the closure covers at one of its two stations. A station without a closure
+   shuts the segments of the nearest station that has one.
 4. **The bond is a strip with a free edge.** It is meshed as a stringer is, with
    surface `trailing_edge_bond`: rows from its foot on the trailing-edge vertex,
    all quads, starting in the bay after the changeover. Each element takes the
@@ -729,7 +760,8 @@ ceil$ of their edge
    station only has no bay and is left out.
 
 The hard invariants (R9.14) add three rules on a mesh with a closure or a bond:
-no bay holds both, skin triangles lie in the closure only, and each bond row
+no bay holds both, skin triangles lie in the closure or where two mesh lines meet
+(a node two skeleton lines share, R9.30), and each bond row
 shares a node with the skin (the Y junction). The curved mesh puts the bond's
 junction line on the skin's patch, an edge of the bond along a station on its
 mid-line there, and moves every other bond edge across a bay as far as the
@@ -867,6 +899,7 @@ round-off. Geometry only: what the field perturbs, and the response, are the cal
 | (R9.27) | `mesh.shell.partition_mesh._snap_close_lines` (`Tolerances.mesh_line`) |
 | (R9.28) | `mesh.shell.partition_mesh._follow_width`, `_COUNT_SLACK`, `_chord_height`, `_space_held_lines`; `element_quality` column `target_edge` |
 | (R9.29) | `mesh.shell.partition_mesh._quad_transition`, `_transition_edges`, `_web_bay`; node origin `transition` |
+| (R9.30) | `mesh.shell.partition_mesh._meet_close_lines`; `mesh.shell.invariants._check_trailing_edge` |
 | (R9.20) | `mesh.shell.sizing.curvature_metric`, `CurvatureMetric`, `metric_quality` |
 | (R9.21) | `mesh.quality.linear_jacobian_quality`, `curved_jacobian_quality`; `element_quality` columns `scaled_jacobian`, `condition`; `mesh.shell.check_shell_mesh`, `check_quadratic_shell_mesh`, `quadratic_shell_mesh(strict=True)` |
 | (R9.17) | `mesh.shell.partition_mesh._band_t`, `_breakpoints`; `structure.SubPartition.t_window`; `blade.foot_bands.foot_sub_partitions` |
@@ -915,6 +948,12 @@ round-off. Geometry only: what the field perturbs, and the response, are the cal
    thickness the field is smoother across the wall than a geodesic kernel would make
    it; a geodesic distance would also need the kernel checked for positive
    definiteness, which is not guaranteed on a curved surface.
+11. **Narrow members.** A web that stands within $e$ local edges of the trailing
+   edge, or is itself a few millimetres tall near the tip, is meshed where it is:
+   (R9.30) does not move a web foot onto a line that stays, since the web's two feet
+   would then share a node. The quads beside and on such a web are thinner than $e$
+   edges; the sizing contract's test records the layouts that hold them (plan row
+   SS4c).
 
 ## 7. Verification
 

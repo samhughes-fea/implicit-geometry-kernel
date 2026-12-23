@@ -7,7 +7,7 @@ from dataclasses import replace
 import numpy as np
 
 from implicit_geometry_kernel.contract import ShellMidlineStrip
-from implicit_geometry_kernel.section.midlines.ring_geometry import open_polyline_prefix_lengths
+from implicit_geometry_kernel.section.curves import open_polyline_prefix_lengths
 
 
 def split_skin_at_cap_footprints(

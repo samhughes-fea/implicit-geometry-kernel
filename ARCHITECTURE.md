@@ -55,7 +55,8 @@ flowchart LR
 ### The section pipeline
 
 `section/` runs in pipeline order: `inputs` (the label and host records, which
-import no other part of the kernel) → `spec` (inputs and options) → `layout`
+import no other part of the kernel) → `curves` (rings and polylines as arrays of
+points) → `spec` (inputs and options) → `layout`
 (where walls go) → `walls` (one module per wall type) → `assembly` (members into
 walls) → `boundary` (polygons through GEOS) → `midlines` → `junctions` (web
 feet, cap bonds) → `cells` (closed cell loops) → `properties`.

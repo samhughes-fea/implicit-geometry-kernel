@@ -21,4 +21,4 @@ __deprecated__ = {
         "blade.trailing_edge_measures(geo, z).structure_shape",
     ),
 }
-__getattr__ = deprecated_exports(__name__, __deprecated__, removed_in="0.9.17")
+__getattr__ = deprecated_exports(__name__, __deprecated__, removed_in="0.9.18")

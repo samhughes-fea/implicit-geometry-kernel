@@ -85,7 +85,7 @@ from implicit_geometry_kernel.catalogue import (
     resolve_system_type,
 )
 
-__version__ = "0.9.16"
+__version__ = "0.9.17"
 
 __all__ = [
     "Airfoil", "Anchor", "BladeConcept", "BladeGeometry",
@@ -102,7 +102,7 @@ __all__ = [
 ]
 
 __deprecated__ = {
-    # old public name: (where it lives now, what to use instead); warns until 0.9.17
+    # old public name: (where it lives now, what to use instead); warns until 0.9.18
     "FeatureTable": ("implicit_geometry_kernel.sdf:FeatureTable", "sdf.FeatureTable"),
     "FieldSample": ("implicit_geometry_kernel.sdf:FieldSample", "sdf.FieldSample"),
     "GeometrySolver": ("implicit_geometry_kernel.sdf:GeometrySolver", "sdf.GeometrySolver"),
@@ -112,4 +112,4 @@ __deprecated__ = {
     "TagNode": ("implicit_geometry_kernel.sdf:TagNode", "sdf.TagNode"),
     "wall_meta_from_cut": ("implicit_geometry_kernel.blade:wall_meta_from_cut", "blade.wall_meta_from_cut"),
 }
-__getattr__ = deprecated_exports(__name__, __deprecated__, removed_in="0.9.17")
+__getattr__ = deprecated_exports(__name__, __deprecated__, removed_in="0.9.18")

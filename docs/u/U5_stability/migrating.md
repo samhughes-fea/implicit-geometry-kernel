@@ -214,11 +214,11 @@ projects its own `+z` for the material axis (shell-fem's kernel blade builder do
 should read `element_axes(mesh, geo)` instead, so that its 0-degree direction is the
 one the kernel's layer angles are measured from.
 
-## 0.9.14 to 0.9.15: helpers leaving the public API, gone in 0.9.17
+## 0.9.14 to 0.9.15: helpers leaving the public API, gone in 0.9.18
 
 The shrink of the public API review (plan AF4): names in the internal tier of
 `tiers.toml` left `__all__`. Each still imports in 0.9.15 with a
-`DeprecationWarning` and leaves the public API in 0.9.17; the module it lives
+`DeprecationWarning` and leaves the public API in 0.9.18; the module it lives
 in is internal and can change in any release.
 
 | Left the public API | Use instead |
@@ -261,10 +261,10 @@ in is internal and can change in any release.
 | `extract.classify_trailing_edge` | `blade.trailing_edge_measures(geo, z).structure_shape` (cylindrical, blunt or truncated; its old "blunt" is "truncated") |
 | `blade.topology.te_blunt_eps`, `te_is_blunt`, `te_blunt_of_cut`, `te_blunt_flags_for_cuts`, `hold_te_blunt` | `blade.trailing_edge_measures(geo, z).structure_shape` and `.regime` (the pinch still uses the flag inside) |
 
-## 0.9.14 to 0.9.15: renamed public names, old names gone in 0.9.17
+## 0.9.14 to 0.9.15: renamed public names, old names gone in 0.9.18
 
 The renames of the public API review (plan AF3). Each old name still works in
-0.9.15 with a `DeprecationWarning` and leaves the public API in 0.9.17.
+0.9.15 with a `DeprecationWarning` and leaves the public API in 0.9.18.
 
 | Old | Use instead |
 |---|---|

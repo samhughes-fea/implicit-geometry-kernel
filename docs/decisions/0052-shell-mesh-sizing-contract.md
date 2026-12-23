@@ -112,3 +112,12 @@ kind of skin triangle outside the trailing-edge closure, and the strict check ad
 it only at a node two skeleton lines share. The trailing-edge closure's extent is
 read per station. Left open: a web within `e` edges of another line over its whole
 height (a narrow member), where meeting would leave the web no height.
+
+**Rule 4 as built, first part (23 Dec 2026).** A gap beside a bay shorter than half
+the target edge is filled with rows at equal steps of a size function that grows by
+two per bay from that bay (R9 (R9.31)); gaps with no short bay beside them keep
+their equal bays, so blades without a close event keep their rows. The inverted
+quads at the root of the four- and five-web layouts were not a matter of pitch: the
+ring started at the closure's first node, which jumps where the aft web starts, and
+now starts at the trailing-edge vertex (R9 Section 3.18). Left open: row pitch by
+span curvature.

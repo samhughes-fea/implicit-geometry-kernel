@@ -360,6 +360,24 @@ n = \Big\lceil \frac{z_{j+1} - z_j}{1.25\,\min(\bar\ell_j, \bar\ell_{j+1})} \Big
 in one pass. A skin edge shorter than $h/2$ is the geometry (a tight nose), and the
 span step does not chase it.
 
+An event row can stand much closer to another row than the target edge (a web that
+starts 26 mm from the root). The bay between them is the geometry; the bays beside
+it are graded so two neighbouring bays differ by at most $g = 2$ (decision 0052,
+rule 4). A gap beside a bay of length $d$ shorter than half the target edge $s$ is
+filled by equidistribution of the size function
+
+\begin{equation*}
+\sigma(z) = \min\bigl(s,\ d_a + \ln g\,(z - a),\ d_b + \ln g\,(b - z)\bigr) ,
+\qquad n = \Bigl\lceil \int_a^b \frac{dz}{\sigma} \Bigr\rceil ,
+\tag{R9.31}
+\end{equation*}
+
+with $d_a$, $d_b$ the short bays at its ends $a$, $b$ (a term is left out where that
+bay is not short): the rows stand at equal steps of $\int dz / \sigma$. A pitch that
+grows by $\ln g$ per unit of distance in bays grows by the factor $g$ per bay, and
+no bay is longer than $s$. A gap with no short bay beside it keeps the equal bays of
+Section 3.1.
+
 ### 3.7 Quads and their data
 
 Between stations $j$ and $j+1$, node $i$ of a row joins node $i$ of the next, so the
@@ -722,13 +740,23 @@ trailing-edge vertex to the outer mould line ([R6](R6_midsurfaces_cells.md)
 Section 3.9). The partition mesher meshes both on the persistent rows of
 Sections 3.4 and 3.5, with four rules of its own.
 
-1. **The ring starts at the closure.** Where a station has one, the ring starts
-   at the closure's first node, not at the boundary nearest the trailing-edge
-   point: that point is near the middle of the closure, and nearest-start would
-   pick either end from one station to the next. Each of the closure's two
+1. **The ring starts at the trailing-edge vertex.** Where a station has a
+   closure, the ring starts at the ring's trailing-edge vertex, the point where
+   the suction and pressure runs met before the closure was split out of them
+   (`ShellGraph._aft_face_vertex`), not at the closure's first node. The vertex
+   moves smoothly along the span; the closure's ends do not. Where a web starts
+   aft of the others its cap takes one side of the face in one step, so on a
+   four-web layout the closure's first node jumps 0.21 m round a 1.08 m root
+   in a bay 26 mm long, and a ring that started there sheared every line pinned
+   to its start across that bay (scaled Jacobian $-0.08$). The vertex is inside
+   the closure or at one of its ends: inside, the closure holds the ring's first
+   segments and its last, and the ring start marks nothing between them (the two
+   are one strip for the meeting rule of Section 3.5). Each of the closure's two
    boundaries is one mesh line along the span however far it moves (on a root
    cylinder turning into an aerofoil the aft arc shrinks fast), instead of being
-   tracked within the distance of Section 3.5.
+   tracked within the distance of Section 3.5, and a boundary that is there does
+   not meet the ring start under (R9.30): the closure keeps its extent until the
+   bond takes over.
 2. **The closure's count follows its length.** The ring segments inside the
    closure take their own count at each station, $\lceil W 
 ceil$ of their edge
@@ -900,6 +928,7 @@ round-off. Geometry only: what the field perturbs, and the response, are the cal
 | (R9.28) | `mesh.shell.partition_mesh._follow_width`, `_COUNT_SLACK`, `_chord_height`, `_space_held_lines`; `element_quality` column `target_edge` |
 | (R9.29) | `mesh.shell.partition_mesh._quad_transition`, `_transition_edges`, `_web_bay`; node origin `transition` |
 | (R9.30) | `mesh.shell.partition_mesh._meet_close_lines`; `mesh.shell.invariants._check_trailing_edge` |
+| (R9.31) | `mesh.shell.stations._graded_rows`, `_fill_gaps`, `_PITCH_GROWTH` |
 | (R9.20) | `mesh.shell.sizing.curvature_metric`, `CurvatureMetric`, `metric_quality` |
 | (R9.21) | `mesh.quality.linear_jacobian_quality`, `curved_jacobian_quality`; `element_quality` columns `scaled_jacobian`, `condition`; `mesh.shell.check_shell_mesh`, `check_quadratic_shell_mesh`, `quadratic_shell_mesh(strict=True)` |
 | (R9.17) | `mesh.shell.partition_mesh._band_t`, `_breakpoints`; `structure.SubPartition.t_window`; `blade.foot_bands.foot_sub_partitions` |

@@ -1874,6 +1874,29 @@ def _partition_mesh(geo, *, h: float, zs: Sequence[float] | None, sub_partitions
         dw = float(np.interp(t1, tt, w) - np.interp(t0, tt, w))
         return abs(t1 - t0) * length / dw if dw > 0.0 else float(h)
 
+    def own_width(j: int, jo: int, i0: int) -> float:
+        """Width of the ring segment that holds row edge ``i0`` of station ``jo``, where that is the member's own size.
+
+        A strip of one column between two lines that are both there (a web's
+        foot and the trailing edge, say) cannot be wider than the gap between
+        them: that gap is the geometry, and the edge the sizing rule asks for
+        there (decision 0052). So is the width of the trailing-edge closure
+        where it is one column. A strip beside a held line has no such size,
+        unless the held line stands on one that is there. The smaller of the
+        widths at the two stations of bay ``j``.
+        """
+        k = int(np.clip(np.searchsorted(seg_start[jo], i0, side="right") - 1, 0, len(seg_start[jo]) - 2))
+        width = float("inf")
+        for jj in (j, j + 1):
+            starts, b = seg_start[jj], ring_breaks[jj]
+
+            def there(m: int, b=b, jj=jj) -> bool:  # a line that is there, or a held one standing on such a line
+                return any(abs(u - b[m][1]) <= _U_TOL and key not in held[jj] for key, u in b)
+
+            if starts[k + 1] - starts[k] == 1 and (k in covered[jj] or (there(k) and there(k + 1))):
+                width = min(width, float(b[k + 1][1] - b[k][1]) * loops[jj].length)
+        return width
+
     for j in range(n_st - 1):
         # Skin: each quad takes the partition its middle lies in at the lower
         # station of the bay, so a cap that ends at a station ends on that row.
@@ -1890,7 +1913,8 @@ def _partition_mesh(geo, *, h: float, zs: Sequence[float] | None, sub_partitions
             jo = j + own
             r0 = loops[jo].run_at(0.5 * (ring_u[jo][i0] + ring_u[jo][i1]))
             elements.append(elem)
-            targets.append(target(ring_u[jo][i0], ring_u[jo][i1], loops[jo].u, loops[jo].w, loops[jo].length))
+            asked = target(ring_u[jo][i0], ring_u[jo][i1], loops[jo].u, loops[jo].w, loops[jo].length)
+            targets.append(min(asked, own_width(j, jo, i0)))
             rows.append((r0.name, "skin", float(r0.thickness), float(r0.eccentricity_m), tuple(r0.layers),
                          tuple(r0.layer_thicknesses_m), j, z_list[j], z_list[j + 1], r0.name, "partition",
                          z_list[jo], r0.skin_side or ""))
@@ -1915,7 +1939,9 @@ def _partition_mesh(geo, *, h: float, zs: Sequence[float] | None, sub_partitions
                 th_i = float(runs[own].thickness) if th_at[own] is None else float(0.5 * (th_at[own][i] + th_at[own][i + 1]))
                 elements.append(elem)
                 tt_w, wt_o = measure[(j + own, name)], web_t[(j + own, name)]
-                targets.append(target(wt_o[i], wt_o[i + 1], tt_w[0], tt_w[1], _run_length(runs[own])))
+                # A web shorter than the edge asked for is its own size (decision 0052).
+                targets.append(min(target(wt_o[i], wt_o[i + 1], tt_w[0], tt_w[1], _run_length(runs[own])),
+                                   min(_run_length(run) for run in runs)))
                 rows.append((name, kind_of.get(name, "web"), th_i, ecc, tuple(r0.layers), tuple(r0.layer_thicknesses_m),
                              j, z_list[j], z_list[j + 1], name, "partition", z_list[j], ""))
 

@@ -3149,5 +3149,8 @@ layout fails until then (#448). The root of the four- and five-web layouts (SS5,
 starts at the trailing-edge vertex in place of the closure's first node, which jumps
 where the aft web starts, and rows beside a short bay are graded two to one (R9.31);
 all eighteen layouts build and none has a quad with scaled Jacobian under 0.36.
+Narrow members (#PRNUM9): the thin quads left were webs 3 to 13 mm tall near their ends and the strips beside
+their feet, which are the geometry; the contract judges them against the member's own size (decision 0052),
+and every layout meets it.
 
 **Status.** Open.

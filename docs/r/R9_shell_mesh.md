@@ -283,6 +283,11 @@ Each element's `element_quality["target_edge"]` is the local edge the rule asked
 for, the measure the sizing contract's bounds are taken against. A station's own
 count now sets the chord height its edges leave, which the sagitta rule of
 Section 3.4 bounds to first order in the edge.
+A member narrower than that edge is its own size (decision 0052): the target of a
+web element is at most the web's height at the two stations of its bay, and that of
+an element in a strip of one column between two lines that are both there, or in the
+trailing-edge closure, is at most the strip's width. A strip beside a held line has
+no size of its own.
 
 **Pentagon transitions** (an option, plan row SS8). With
 `shell_mesh(..., transitions="pentagon")` a count changes by one, not by two: the

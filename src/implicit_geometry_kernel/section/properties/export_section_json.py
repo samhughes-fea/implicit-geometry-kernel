@@ -14,7 +14,7 @@ from implicit_geometry_kernel.section.properties.properties_report import Sectio
 
 def _multicell_host(section_geometry):
     """Resolve the concrete section graph host (e.g. MultiCellSection)."""
-    from implicit_geometry_kernel.section.midlines.host import (
+    from implicit_geometry_kernel.section.inputs import (
         resolve_section_host,
     )
 

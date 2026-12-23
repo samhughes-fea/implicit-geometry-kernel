@@ -14,7 +14,7 @@ from implicit_geometry_kernel.section.spec.results import (
     normalize_output_gates,
 )
 from implicit_geometry_kernel.section.layout.section_layout import SectionLayout
-from implicit_geometry_kernel.section.midlines.host import (
+from implicit_geometry_kernel.section.inputs import (
     SectionMidlineHost,
 )
 from implicit_geometry_kernel.sdf import (

@@ -14,7 +14,7 @@ past-door archive/__init__.py -> blade.field
 past-door blade/__init__.py -> blade.concepts.web_anchoring
 past-door blade/concepts/concept.py -> section.layout.section_layout
 past-door blade/cut.py -> blade.topology.map
-past-door blade/cut.py -> section.midlines.host
+past-door blade/cut.py -> section.inputs
 past-door blade/digest.py -> blade.loft.parallel_cuts
 past-door blade/feasibility.py -> blade.loft.loft_cut
 past-door blade/field.py -> section.properties.tolerance
@@ -154,7 +154,6 @@ past-door section/assembly/clip_algebra.py -> section.boundary.emitters
 past-door section/assembly/clip_algebra.py -> section.boundary.polygons
 past-door section/assembly/from_layout.py -> section.layout.cap_placement
 past-door section/assembly/from_layout.py -> section.layout.section_layout
-past-door section/assembly/from_layout.py -> section.midlines.host
 past-door section/assembly/from_layout.py -> section.spec.section_spec
 past-door section/assembly/members.py -> section.walls.walls
 past-door section/assembly/multicell.py -> section.layout.cap_placement
@@ -165,11 +164,9 @@ past-door section/assembly/plan.py -> section.layout.thickness_limits
 past-door section/assembly/plan.py -> section.walls.base
 past-door section/assembly/web_layout.py -> section.spec.results
 past-door section/boundary/cores.py -> section.assembly.members
-past-door section/boundary/cores.py -> section.midlines.host
 past-door section/boundary/emitters.py -> section.assembly.clip_algebra
 past-door section/boundary/labels.py -> section.assembly.members
 past-door section/boundary/walls.py -> section.assembly.members
-past-door section/boundary/walls.py -> section.midlines.host
 past-door section/cells/builders.py -> section.assembly.members
 past-door section/cells/builders.py -> section.midlines.skin_split
 past-door section/junctions/cap_skin_bonds.py -> section.assembly.members
@@ -193,23 +190,19 @@ past-door section/properties/area_mesh.py -> integration.quadtree.quadrature
 past-door section/properties/area_mesh.py -> integration.quadtree.soa_build
 past-door section/properties/area_mesh.py -> integration.quadtree.tree
 past-door section/properties/area_mesh.py -> integration.types
-past-door section/properties/area_mesh.py -> section.midlines.host
 past-door section/properties/backend.py -> integration.spec
 past-door section/properties/compute.py -> integration.spec
 past-door section/properties/compute.py -> section.boundary.cores
 past-door section/properties/compute.py -> section.boundary.labels
-past-door section/properties/eval_cache.py -> section.midlines.host
 past-door section/properties/export_section_json.py -> integration.quadtree.quadrature
 past-door section/properties/export_section_json.py -> section.boundary.cores
 past-door section/properties/export_section_json.py -> section.boundary.labels
-past-door section/properties/export_section_json.py -> section.midlines.host
 past-door section/properties/green.py -> integration.green
 past-door section/properties/green.py -> integration.offset_boundary
 past-door section/properties/green.py -> section.boundary.cores
 past-door section/properties/green.py -> section.boundary.labels
 past-door section/properties/green.py -> section.boundary.walls
 past-door section/properties/polygons.py -> integration.shoelace
-past-door section/properties/section_evaluator.py -> section.midlines.host
 past-door section/properties/tolerance.py -> section.boundary.labels
 past-door section/spec/__init__.py -> section.properties.backend
 past-door section/spec/build.py -> integration.quadtree.tree
@@ -226,23 +219,16 @@ past-door section/spec/layout_resolution.py -> section.layout.thickness_limits
 past-door section/spec/prep.py -> section.assembly.from_layout
 past-door section/spec/prep.py -> section.assembly.members
 past-door section/spec/prep.py -> section.layout.section_layout
-past-door section/spec/prep.py -> section.midlines.host
 past-door section/spec/results.py -> integration.quadtree.tree
 past-door section/spec/results.py -> section.layout.section_layout
-past-door section/spec/results.py -> section.midlines.host
 past-door section/walls/inserts.py -> section.assembly.clip_algebra
-past-door section/walls/inserts.py -> section.assembly.labels
 past-door section/walls/outer_skin.py -> section.assembly.clip_algebra
-past-door section/walls/outer_skin.py -> section.assembly.labels
 past-door section/walls/outer_skin.py -> section.layout.anchoring
 past-door section/walls/sandwich_core.py -> section.assembly.clip_algebra
-past-door section/walls/sandwich_core.py -> section.assembly.labels
 past-door section/walls/shear_web.py -> section.assembly.clip_algebra
-past-door section/walls/shear_web.py -> section.assembly.labels
 past-door section/walls/shear_web.py -> section.midlines.junction_primitives
 past-door section/walls/spar_cap.py -> section.assembly.clip_algebra
 past-door section/walls/spar_cap.py -> section.assembly.clips
-past-door section/walls/spar_cap.py -> section.assembly.labels
 past-door section/walls/tagged.py -> section.assembly.members
 past-door section/walls/walls.py -> section.boundary.emitters
 private blade/feasibility.py -> blade.loft.loft_cut:_tilted_feet
@@ -281,9 +267,7 @@ two-way integration: (modules) <-> quadtree
 two-way mesh: health <-> tables
 two-way section: assembly <-> boundary
 two-way section: assembly <-> layout
-two-way section: assembly <-> midlines
 two-way section: assembly <-> spec
 two-way section: assembly <-> walls
-two-way section: boundary <-> midlines
 two-way section: junctions <-> midlines
 two-way section: midlines <-> walls

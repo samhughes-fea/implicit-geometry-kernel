@@ -20,7 +20,7 @@ from implicit_geometry_kernel.sdf import rotate_field
 from implicit_geometry_kernel.section.assembly import members as section_members
 from implicit_geometry_kernel.section.assembly.plan import SectionMember, plan_section
 from implicit_geometry_kernel.section.layout.cap_placement import CapPlacementRule
-from implicit_geometry_kernel.section.assembly.labels import ComponentLabel
+from implicit_geometry_kernel.section.inputs import ComponentLabel
 from implicit_geometry_kernel.section.walls.base import twist_component
 from implicit_geometry_kernel.structure import BuilderRegistry, Structure, assemble
 

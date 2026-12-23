@@ -15,7 +15,7 @@ from implicit_geometry_kernel.integration.quadtree.quadrature import (
     section_properties_all_labels,
 )
 from implicit_geometry_kernel.integration.types import PhiSampler
-from implicit_geometry_kernel.section.midlines.host import (
+from implicit_geometry_kernel.section.inputs import (
     resolve_section_host,
 )
 from implicit_geometry_kernel.sdf import expr_bbox

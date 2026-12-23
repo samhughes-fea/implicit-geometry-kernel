@@ -224,6 +224,33 @@ order, and two lines that meet (share a node) must meet, at every station;
 otherwise the mesher raises `PartitionMeshError` and `shell_mesh` falls back to the
 ruled-strip mesher.
 
+**Lines closer than $e\,h$ are one line** (decision 0052, rule 1). A section can put
+a partition boundary a few micrometres from a web foot: the cap's edge and the skin's
+edge at the foot are separate boundaries of the section, and round-off or half a web
+thickness parts them. As separate lines each gap is a column far thinner than $h$.
+With `e = Tolerances.mesh_line`, a partition boundary $a$ takes the place of a line
+$b$ when, at every station $j$ where $a$ is real, $b$ is real too and
+
+\begin{equation*}
+|u_a^j - u_b^j|\, L_j \le e\, h ,
+\tag{R9.27}
+\end{equation*}
+
+with $L_j$ the ring's length. Lines are taken in the order web feet, partition
+boundaries, then by key, a line only takes the place of one that keeps its own, and
+of several candidates the nearest is taken. The two lines then share a node at every
+station and no column lies between them; both keep their keys in the skeleton. The
+boundary's mesh line stands at most $e\,h$ from the boundary, each move is a `clamp`
+event with its largest distance, and the section's regions keep the exact boundary
+(decision 0048: an accurate construction with a stated bound). Three kinds of line do
+not move: a web foot (two feet that close are a web that is ending, Section 3.2); a
+boundary of the trailing-edge closure, which shuts onto the ring start by its own
+rule (Section 3.18); and a sub-partition band edge, which is a layer's authored edge
+that the layer assignment reads at its exact place. A boundary that is within
+$e\,h$ of another line along part of its span only also keeps its place: joining the
+two there changes the number of columns between two rows, which is rule 2 of the
+decision.
+
 ### 3.6 Span grading
 
 Curvature sizing shortens the skin edges near the nose. Without a matching span
@@ -769,6 +796,7 @@ round-off. Geometry only: what the field perturbs, and the response, are the cal
 | (R9.23), (R9.24) | `mesh.shell.fields.geometric_error` (estimate from `element_curvature`; measured with `field=`, `BladeField.locate`) |
 | (R9.25) | `mesh.karhunen_loeve`, `mesh.shell_karhunen_loeve`, `KarhunenLoeve` (`sample`, `covariance`, `variance`, `offset_covariance`); `mesh.shell.random_field.node_areas`, `KERNELS` |
 | (R9.26) | `mesh.shell.stations._share_rows` (`Tolerances.mesh_line`); `mesh.shell.partition_mesh._shared_event_run` |
+| (R9.27) | `mesh.shell.partition_mesh._snap_close_lines` (`Tolerances.mesh_line`) |
 | (R9.20) | `mesh.shell.sizing.curvature_metric`, `CurvatureMetric`, `metric_quality` |
 | (R9.21) | `mesh.quality.linear_jacobian_quality`, `curved_jacobian_quality`; `element_quality` columns `scaled_jacobian`, `condition`; `mesh.shell.check_shell_mesh`, `check_quadratic_shell_mesh`, `quadratic_shell_mesh(strict=True)` |
 | (R9.17) | `mesh.shell.partition_mesh._band_t`, `_breakpoints`; `structure.SubPartition.t_window`; `blade.foot_bands.foot_sub_partitions` |

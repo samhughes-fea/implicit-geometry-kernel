@@ -14,7 +14,10 @@ that line, these rules hold.
 
 Everything else is internal: modules not re-exported by a package, names starting
 with `_`, and attributes reached through a package `__getattr__` for tests. They
-can change in any release. A monkeypatch of an internal name must target the
+can change in any release. Inside the kernel the same idea goes down every
+directory level: each directory has a door that the code around it imports from
+([decision 0053](../decisions/0053-a-door-at-every-directory-level.md)). Those inner
+doors are stable for the kernel's own code, not for downstream packages. A monkeypatch of an internal name must target the
 module that uses it, which can move.
 
 ## Tiers
@@ -70,6 +73,10 @@ bug-log entry.
   `Returns` (or `Yields`). The scope is read from `tiers.toml` at run time, so a
   name promoted to stable is checked from then on. Problems that predate the
   check are listed in `docs/docstring-baseline.txt`, which only shrinks.
+- `tests/test_doors.py` runs `scripts/check_doors.py` on the library's own imports:
+  a directory without `__all__`, an import past a directory's door, an underscore
+  name taken across a directory boundary and two siblings that import each other
+  are listed, and the list in `docs/door-baseline.txt` only shrinks (decision 0053).
 - Golden numbers (`tests/golden/sections.json`, `blade.json`) catch geometry that
   moves without a changelog entry.
 - The docs build runs with `-W`, so a public name whose docstring does not render

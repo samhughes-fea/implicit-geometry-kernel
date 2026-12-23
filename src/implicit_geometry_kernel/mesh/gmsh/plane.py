@@ -7,6 +7,8 @@ from typing import Mapping
 
 import numpy as np
 
+from implicit_geometry_kernel.geos import signed_area
+
 
 def _gmsh_start():
     import gmsh
@@ -46,8 +48,8 @@ def _ring_basis(ring: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray, n
 
 
 def _area2(xy: np.ndarray) -> float:
-    x, y = xy[:, 0], xy[:, 1]
-    return float(np.dot(x, np.roll(y, -1)) - np.dot(y, np.roll(x, -1)))
+    """Twice the signed area of a ring (``geos.signed_area``)."""
+    return 2.0 * signed_area(np.asarray(xy, float))
 
 
 def _median_edge(xy: np.ndarray) -> float:

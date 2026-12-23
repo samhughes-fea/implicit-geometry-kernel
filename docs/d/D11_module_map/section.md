@@ -5,7 +5,7 @@
 
 One structural cross-section built from an aerofoil, a layout and wall gauges.
 
-81 modules, 14,407 lines, 371 public names. ↑ [Module map](../D11_module_map.md)
+81 modules, 14,415 lines, 371 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.section`
 
@@ -303,7 +303,7 @@ Build void-cell wall loops as the faces of the labelled wall graph. Module, 351 
 
 ## `implicit_geometry_kernel.section.cells.geom`
 
-Skin-ring helpers for the void-cell wall loops: ordering, closure, area. Module, 198 lines, [source](../../../src/implicit_geometry_kernel/section/cells/geom.py).
+Skin-ring helpers for the void-cell wall loops: ordering, closure, area. Module, 197 lines, [source](../../../src/implicit_geometry_kernel/section/cells/geom.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -566,7 +566,7 @@ Thin adapter: section SDF components → shared 2-D quadtree area mesh. Module, 
 
 ## `implicit_geometry_kernel.section.properties.backend`
 
-Property backend configuration for section_geometry. Module, 113 lines, [source](../../../src/implicit_geometry_kernel/section/properties/backend.py).
+Property backend configuration for section_geometry. Module, 118 lines, [source](../../../src/implicit_geometry_kernel/section/properties/backend.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -576,7 +576,7 @@ Property backend configuration for section_geometry. Module, 113 lines, [source]
 
 ## `implicit_geometry_kernel.section.properties.compute`
 
-Section property backend wiring for SectionPropertiesReport. Module, 236 lines, [source](../../../src/implicit_geometry_kernel/section/properties/compute.py).
+Section property backend wiring for SectionPropertiesReport. Module, 240 lines, [source](../../../src/implicit_geometry_kernel/section/properties/compute.py).
 
 | Name | Kind | Summary |
 |---|---|---|

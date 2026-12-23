@@ -98,7 +98,7 @@
   "kind": "class",
   "members": {},
   "signature": "(area: 'float', centroid: 'tuple[float, float]', ixx: 'float', iyy: 'float', ixy: 'float', ixx_origin: 'float', iyy_origin: 'float', ixy_origin: 'float') -> None",
-  "tier": "provisional"
+  "tier": "internal"
  },
  "implicit_geometry_kernel.GeometrySolver": {
   "kind": "class",
@@ -156,11 +156,13 @@
  "implicit_geometry_kernel.SectionCut": {
   "kind": "class",
   "members": {
+   "integrals": "(self) -> \"'ThinWallIntegrals'\"",
    "key_points": "(self) -> 'dict[str, np.ndarray]'",
    "mid_surface": "(self) -> \"'MidSurface'\"",
    "place_host_xy": "(self, pts_B) -> 'np.ndarray'",
    "shell_graph": "(self, include_solids: 'bool' = True) -> \"'ShellGraph'\"",
    "solid_regions": "(self) -> \"tuple['SolidRegion', ...]\"",
+   "thin_wall_strips": "(self) -> 'Tuple[np.ndarray, np.ndarray, np.ndarray]'",
    "to_blade": "(self, x, y) -> 'np.ndarray'",
    "wall": "(self, label: 'str') -> 'SectionWall'",
    "walls_of": "(self, kind: 'str') -> 'Tuple[SectionWall, ...]'"
@@ -510,7 +512,7 @@
   "kind": "class",
   "members": {},
   "signature": "(area: 'float', centroid: 'tuple[float, float]', ixx: 'float', iyy: 'float', ixy: 'float', ixx_origin: 'float', iyy_origin: 'float', ixy_origin: 'float') -> None",
-  "tier": "provisional"
+  "tier": "internal"
  },
  "implicit_geometry_kernel.blade.JetCell": {
   "kind": "class",
@@ -520,9 +522,14 @@
  },
  "implicit_geometry_kernel.blade.JetIntegrals": {
   "kind": "class",
-  "members": {},
-  "signature": "(area: 'float', centroid: 'tuple[float, float]', ixx: 'float', iyy: 'float', ixy: 'float') -> None",
-  "tier": "provisional"
+  "members": {
+   "ixx_origin": "",
+   "ixy_origin": "",
+   "iyy_origin": "",
+   "tensor": ""
+  },
+  "signature": "(area: 'float', centroid: 'tuple[float, float]', ixx: 'float', iyy: 'float', ixy: 'float', enclosed_area: 'float | None' = None, ds_over_t: 'float | None' = None, bredt: 'float | None' = None, method: 'str' = 'boundary') -> None",
+  "tier": "internal"
  },
  "implicit_geometry_kernel.blade.JetPlacement": {
   "kind": "class",
@@ -545,7 +552,7 @@
  "implicit_geometry_kernel.blade.JetRegion": {
   "kind": "class",
   "members": {},
-  "signature": "(name: 'str', kind: 'str', layers: 'tuple[str, ...]', area: 'float', centroid: 'tuple[float, float]', ixx: 'float', iyy: 'float', ixy: 'float', rings: 'Tuple[Any, ...]') -> None",
+  "signature": "(name: 'str', kind: 'str', layers: 'tuple[str, ...]', area: 'float', centroid: 'tuple[float, float]', ixx: 'float', iyy: 'float', ixy: 'float', rings: 'Tuple[Any, ...]', method: 'str' = 'boundary') -> None",
   "tier": "provisional"
  },
  "implicit_geometry_kernel.blade.JetRun": {
@@ -717,11 +724,13 @@
  "implicit_geometry_kernel.blade.SectionCut": {
   "kind": "class",
   "members": {
+   "integrals": "(self) -> \"'ThinWallIntegrals'\"",
    "key_points": "(self) -> 'dict[str, np.ndarray]'",
    "mid_surface": "(self) -> \"'MidSurface'\"",
    "place_host_xy": "(self, pts_B) -> 'np.ndarray'",
    "shell_graph": "(self, include_solids: 'bool' = True) -> \"'ShellGraph'\"",
    "solid_regions": "(self) -> \"tuple['SolidRegion', ...]\"",
+   "thin_wall_strips": "(self) -> 'Tuple[np.ndarray, np.ndarray, np.ndarray]'",
    "to_blade": "(self, x, y) -> 'np.ndarray'",
    "wall": "(self, label: 'str') -> 'SectionWall'",
    "walls_of": "(self, kind: 'str') -> 'Tuple[SectionWall, ...]'"
@@ -732,13 +741,14 @@
  "implicit_geometry_kernel.blade.SectionJet": {
   "kind": "class",
   "members": {
-   "integrals": "(self, *, eccentric: 'bool' = True) -> 'JetIntegrals'",
+   "integrals": "(self, *, eccentric: 'bool' = True) -> 'ThinWallIntegrals'",
    "layer_assignment": "(self, extents: 'Sequence[Any]') -> 'Any'",
    "mid_surface": "(self) -> 'Any'",
    "point_layers": "(self, extents: 'Sequence[Any]', host: 'str', t: 'Any') -> 'Any'",
    "point_record": "(self, host: 'str', t: 'Any', extents: 'Sequence[Any] | None' = None) -> 'PointRecord'",
    "rates": "(self) -> 'JetRates'",
    "regions": "(self) -> 'tuple[JetRegion, ...]'",
+   "thin_wall_strips": "(self, *, eccentric: 'bool' = True) -> 'Tuple[np.ndarray, ...]'",
    "to_blade": "(self, xy: 'Any') -> 'np.ndarray'",
    "wall": "(self, label: 'str') -> 'Any'",
    "walls": ""
@@ -1054,7 +1064,7 @@
  "implicit_geometry_kernel.blade.geometric_integrals": {
   "kind": "function",
   "signature": "(source: 'SectionCut | list[SectionWall]') -> 'GeometricIntegrals'",
-  "tier": "provisional"
+  "tier": "internal"
  },
  "implicit_geometry_kernel.blade.geometry_digest": {
   "kind": "function",
@@ -1778,12 +1788,17 @@
  "implicit_geometry_kernel.geometric_integrals": {
   "kind": "function",
   "signature": "(source: 'SectionCut | list[SectionWall]') -> 'GeometricIntegrals'",
-  "tier": "provisional"
+  "tier": "internal"
  },
  "implicit_geometry_kernel.integration.AreaMesh2D": {
   "kind": "class",
   "members": {},
   "signature": "(fields: 'Mapping[str, FieldMesh2D]') -> None",
+  "tier": "provisional"
+ },
+ "implicit_geometry_kernel.integration.BOUNDARY_POLYGON_SUMS": {
+  "kind": "tuple",
+  "signature": "",
   "tier": "provisional"
  },
  "implicit_geometry_kernel.integration.BoundaryPath": {
@@ -1817,6 +1832,11 @@
   "kind": "class",
   "members": {},
   "signature": "(mesh: 'QuadTreeMesh', contour: 'np.ndarray | None' = None, stats: 'dict[str, object]' = <factory>) -> None",
+  "tier": "provisional"
+ },
+ "implicit_geometry_kernel.integration.INTEGRATION_METHODS": {
+  "kind": "tuple",
+  "signature": "",
   "tier": "provisional"
  },
  "implicit_geometry_kernel.integration.OffsetFamily": {
@@ -1886,10 +1906,36 @@
   "signature": "(area: 'float', centroid: 'np.ndarray', matrix: 'np.ndarray') -> None",
   "tier": "stable"
  },
+ "implicit_geometry_kernel.integration.ThinWallIntegrals": {
+  "kind": "class",
+  "members": {
+   "ixx_origin": "",
+   "ixy_origin": "",
+   "iyy_origin": "",
+   "tensor": ""
+  },
+  "signature": "(area: 'float', centroid: 'tuple[float, float]', ixx: 'float', iyy: 'float', ixy: 'float', enclosed_area: 'float | None' = None, ds_over_t: 'float | None' = None, bredt: 'float | None' = None, method: 'str' = 'boundary') -> None",
+  "tier": "provisional"
+ },
  "implicit_geometry_kernel.integration.ThinWallTensors": {
   "kind": "class",
   "members": {},
   "signature": "(tensor: 'SecondMomentTensor', enclosed_area: 'float', ds_over_t: 'float', bredt: 'float') -> None",
+  "tier": "internal"
+ },
+ "implicit_geometry_kernel.integration.as_strips": {
+  "kind": "function",
+  "signature": "(points: 'Any', thickness: 'float') -> 'tuple[np.ndarray, np.ndarray, np.ndarray]'",
+  "tier": "provisional"
+ },
+ "implicit_geometry_kernel.integration.boundary_polygon_centroid": {
+  "kind": "function",
+  "signature": "(xy: 'Any') -> 'np.ndarray'",
+  "tier": "provisional"
+ },
+ "implicit_geometry_kernel.integration.boundary_polygon_sums": {
+  "kind": "function",
+  "signature": "(xy: 'Any') -> 'np.ndarray'",
   "tier": "provisional"
  },
  "implicit_geometry_kernel.integration.build_area_mesh_2d": {
@@ -1962,15 +2008,25 @@
   "signature": "(points: 'np.ndarray', passes: 'int' = 3) -> 'np.ndarray'",
   "tier": "provisional"
  },
+ "implicit_geometry_kernel.integration.strip_integrals": {
+  "kind": "function",
+  "signature": "(a: 'Any', b: 'Any', thickness: 'Any', *, start_face: 'Any' = None, end_face: 'Any' = None, through_thickness: 'bool' = True) -> 'ThinWallIntegrals'",
+  "tier": "provisional"
+ },
  "implicit_geometry_kernel.integration.summarize_quadtree": {
   "kind": "function",
   "signature": "(mesh: 'QuadTreeMesh') -> 'dict[str, object]'",
   "tier": "internal"
  },
+ "implicit_geometry_kernel.integration.thin_wall_integrals": {
+  "kind": "function",
+  "signature": "(source: 'Any', thickness: 'Any' = None, *, depth: 'Any' = 0.0, smooth: 'bool' = True, closed: 'bool' = True, through_thickness: 'bool' = True) -> 'ThinWallIntegrals'",
+  "tier": "provisional"
+ },
  "implicit_geometry_kernel.integration.thin_wall_tensors": {
   "kind": "function",
   "signature": "(midline: 'Sequence[Sequence[float]]', thickness: 'Any', *, smooth: 'bool' = True) -> 'ThinWallTensors'",
-  "tier": "provisional"
+  "tier": "internal"
  },
  "implicit_geometry_kernel.integration.validate_and_orient_polygon": {
   "kind": "function",

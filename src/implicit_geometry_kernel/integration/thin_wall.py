@@ -33,6 +33,7 @@ from typing import Any
 import numpy as np
 
 from implicit_geometry_kernel.integration.green import SecondMomentTensor
+from implicit_geometry_kernel._numeric import offset_moments
 from implicit_geometry_kernel.geos import polygon_sums
 from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES
 
@@ -104,16 +105,10 @@ def _left(v: np.ndarray) -> np.ndarray:
     return np.stack([-v[..., 1], v[..., 0]], axis=-1)
 
 
-def _moments(lo: np.ndarray, hi: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
-    """``M_0 .. M_3``: the integrals of ``q^k`` from ``lo`` to ``hi``."""
-    return hi - lo, (hi**2 - lo**2) / 2.0, (hi**3 - lo**3) / 3.0, (hi**4 - lo**4) / 4.0
-
-
 def _density(r: np.ndarray, nu: np.ndarray, kappa: np.ndarray, lo: np.ndarray, hi: np.ndarray,
              ds: np.ndarray) -> tuple[float, np.ndarray, np.ndarray]:
     """Area, first moment and second moment (about the origin) of strip samples of weight ``ds``."""
-    m0, m1, m2, m3 = _moments(lo, hi)
-    c0, c1, c2 = (m0 - kappa * m1) * ds, (m1 - kappa * m2) * ds, (m2 - kappa * m3) * ds
+    c0, c1, c2 = (m * ds for m in offset_moments(lo, hi, kappa, order=2))
     first = (c0[:, None] * r + c1[:, None] * nu).sum(0)
     rn = np.einsum("i,ij,ik->jk", c1, r, nu)
     second = np.einsum("i,ij,ik->jk", c0, r, r) + rn + rn.T + np.einsum("i,ij,ik->jk", c2, nu, nu)

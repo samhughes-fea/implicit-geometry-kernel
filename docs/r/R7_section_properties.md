@@ -671,6 +671,7 @@ Backend `"green"` replaces steps 2 and 3:
 | (R7.12) | `integration.quadtree.soa._effective_refine_bands`, `_cells_need_refine_batch`; `integration.quadtree.soa_build.build_shared_quadtree`; defaults in `section.properties.backend.quadtree_spec_for_airfoil` |
 | (R7.15)–(R7.17) | `integration.green.ClosedSpline`, `raw_moments`, `exact_second_moments`, `SecondMomentTensor` |
 | (R7.18) | `integration.green.thin_wall_tensors` (deprecated: the leading part of (R7.24)) |
+| (R7.24), the measure | `_numeric.offset_measure`, `offset_moments`; also `PointRecord.band_area`, `SurfaceTensors.area_ratio`, `mesh.shell.node_records` |
 | (R7.24), (R7.25) | `integration.thin_wall.thin_wall_integrals`, `strip_integrals`, `as_strips`, `ThinWallIntegrals`; `SectionCut.integrals`, `SectionJet.integrals` |
 | (R7.19) | `sdf.sensitivity.shape_velocity`; `integration.green.moment_sensitivity`, `tensor_sensitivity` |
 | (R7.20), backend `"green"` | `integration.offset_boundary.OffsetFamily`, `BoundaryTagger`, `BoundaryPath`; `section.properties.green.green_section_properties`, `label_boundary_paths`; `section.boundary.record_offsets` |

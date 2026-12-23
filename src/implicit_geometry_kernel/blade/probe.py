@@ -41,6 +41,7 @@ from typing import Any, Callable, ClassVar, Mapping, Sequence, Tuple
 
 import numpy as np
 
+from implicit_geometry_kernel._numeric import offset_moments
 from implicit_geometry_kernel.geos import points_in_edges, points_in_ring, signed_area
 from implicit_geometry_kernel.integration import ThinWallIntegrals, polygon_sums, strip_integrals
 from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES as _TOL
@@ -291,8 +292,7 @@ class PointRecord:
 
     def band_area(self, n0: Any, n1: Any) -> np.ndarray:
         """Area per unit ``a`` between ``n0`` and ``n1``: ``∫ (1 - n κ) dn``, exact for the metric."""
-        a, b = np.asarray(n0, float), np.asarray(n1, float)
-        return (b - a) - 0.5 * self.curvature * (b * b - a * a)
+        return offset_moments(n0, n1, self.curvature)[0]
 
     def layer_areas(self) -> tuple[np.ndarray, ...]:
         """Per point, the area per unit ``a`` of each layer interval (needs ``intervals``)."""

@@ -3,7 +3,7 @@
 import numpy as np
 
 from implicit_geometry_kernel import Airfoil, BladeGeometry, Station
-from implicit_geometry_kernel.mesh import node_parameters, shell_mesh
+from implicit_geometry_kernel.mesh import node_parameters, column_shell_mesh
 
 
 def test_skin_nodes_keep_their_loop_host_when_the_mesh_ends_after_a_web_does():
@@ -18,8 +18,9 @@ def test_skin_nodes_keep_their_loop_host_when_the_mesh_ends_after_a_web_does():
                         pitch_axis=0.3, trailing_edge="pinch")
     zs = [2.8, 3.0, 3.2]
     assert len(geo.section_at(3.0).shell_graph().webs) == 3 and len(geo.section_at(3.2).shell_graph().webs) == 2
-    short = shell_mesh(geo, h=0.1, zs=zs)
-    longer = shell_mesh(geo, h=0.1, zs=[*zs, 3.4])
+    # the same columns at every station, so the two meshes' last rows hold the same nodes
+    short = column_shell_mesh(geo, h=0.1, zs=zs)
+    longer = column_shell_mesh(geo, h=0.1, zs=[*zs, 3.4])
     host_s, arc_s = node_parameters(short, geo)
     host_l, arc_l = node_parameters(longer, geo)
     last_s = np.flatnonzero(np.isclose(short.nodes[:, 2], 3.2))

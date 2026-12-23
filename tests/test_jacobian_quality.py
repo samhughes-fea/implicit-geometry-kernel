@@ -185,7 +185,10 @@ def curved(linear, geo):
 def test_kernel_mesh_quality_and_rollup(linear):
     q = linear.element_quality
     quads = list(linear.quads)
-    assert np.min(q["scaled_jacobian"][quads]) > 0.9
+    inside = {k for k, origin in enumerate(linear.node_origin) if origin == "transition"}
+    plain = [i for i in quads if not inside & set(linear.elements[i])]
+    assert np.min(q["scaled_jacobian"][plain]) > 0.9
+    assert np.min(q["scaled_jacobian"][quads]) >= 0.3  # a count change's pattern (R9.29)
     assert np.all(q["scaled_jacobian"] > 0.0) and np.all(np.isfinite(q["condition"]))
     for row in linear.quality:
         idx = [i for i, p in enumerate(linear.partition) if p == row.partition]

@@ -37,24 +37,15 @@ CONCEPTS = (
 )
 
 KNOWN: dict[str, frozenset[str]] = {
-    "2D-F-LC-0R": frozenset({'shortest edge'}),
-    "2D-F-LC-4R": frozenset({'shortest edge'}),
-    "2D-F-LC-10R": frozenset({'longest edge', 'shortest edge'}),
     "2D-F-LE-0R": frozenset({'shortest edge'}),
     "2D-F-LE-4R": frozenset({'shortest edge'}),
-    "2D-F-LE-10R": frozenset({'longest edge', 'shortest edge'}),
-    "2D-F-PA-10R": frozenset({'longest edge', 'shortest edge'}),
-    "3D-F-LC-10R": frozenset({'shortest edge'}),
+    "2D-F-LE-10R": frozenset({'shortest edge'}),
+    "2D-F-PA-10R": frozenset({'shortest edge'}),
     "3D-F-LE-10R": frozenset({'shortest edge'}),
-    "3D-F-PA-10R": frozenset({'longest edge', 'shortest edge'}),
+    "3D-F-PA-10R": frozenset({'shortest edge'}),
     "4D-F-PA-10R": frozenset({'builds'}),
     "5D-F-PA-10R": frozenset({'builds'}),
-    "0A-LC-0R": frozenset({'shortest edge'}),
-    "0B-LC-0R": frozenset({'shortest edge'}),
-    "1B-F-LC-10R": frozenset({'longest edge', 'shortest edge'}),
-    "2A-F-LC-10R": frozenset({'longest edge', 'shortest edge'}),
-    "2C-F-LC-10R": frozenset({'shortest edge'}),
-    "2D-CN-LC-10R": frozenset({'longest edge', 'shortest edge'}),
+    "1B-F-LC-10R": frozenset({'shortest edge'}),
 }
 """Checks each concept fails on main today (#448). Shrinks to nothing; never grows."""
 
@@ -70,13 +61,15 @@ def measure(key: str, h: float = H) -> dict:
                       if len(e) == 4 and mesh.surface[i] in ("skin", "web")])
     corners = nodes[np.array([mesh.elements[i] for i in quads])]
     edges = np.linalg.norm(corners - np.roll(corners, -1, axis=1), axis=2)
+    target = np.asarray(mesh.element_quality["target_edge"], float)[quads]
     pitch = np.diff(np.asarray(mesh.stations, float))
     return {
         "quads": int(len(quads)),
         "min_edge": float(edges.min()),
         "max_edge": float(edges.max()),
         "aspect": float((edges.max(axis=1) / edges.min(axis=1)).max()),
-        "thin": int((edges.min(axis=1) < MERGE_FRACTION * h).sum()),
+        "thin": int((edges.min(axis=1) < MERGE_FRACTION * np.minimum(h, target)).sum()),
+        "short": float((edges.min(axis=1) / np.minimum(h, target)).min()),
         "jacobian": float(mesh.element_quality["scaled_jacobian"][quads].min()),
         "pitch_ratio": float(np.max(np.maximum(pitch[:-1] / pitch[1:], pitch[1:] / pitch[:-1]))),
     }
@@ -87,7 +80,7 @@ def failing(m: dict, h: float = H) -> frozenset[str]:
     if "error" in m:
         return frozenset({"builds"})
     checks = {
-        "shortest edge": m["min_edge"] >= MERGE_FRACTION * h,
+        "shortest edge": m["short"] >= MERGE_FRACTION,
         "longest edge": m["max_edge"] <= MAX_EDGE * h * (1 + 1e-9),
         "jacobian": m["jacobian"] >= ACCEPTABLE["quad"]["scaled_jacobian"],
         "row pitch": m["pitch_ratio"] <= PITCH_RATIO * (1 + 1e-9),

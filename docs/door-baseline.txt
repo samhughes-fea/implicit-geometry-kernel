@@ -1,5 +1,11 @@
 # Door problems that predate scripts/check_doors.py (decision 0053).
 # This list only shrinks: fix an import, then delete its line.
+long-file blade/probe.py
+long-file mesh/shell/fields.py
+long-file mesh/shell/partition_mesh.py
+long-file mesh/solid/layered.py
+long-file mesh/solid/section.py
+long-file plotting/blade.py
 no-door sdf/kernels
 no-door sdf/nodes
 no-door section/boundary

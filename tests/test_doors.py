@@ -57,6 +57,16 @@ def test_the_checker_finds_each_kind_of_problem(tmp_path):
     ]
 
 
+def test_a_file_over_the_line_limit_is_listed_and_comment_lines_do_not_count(tmp_path):
+    body = "x = 1\n" * check.MAX_LINES
+    source = _tree(tmp_path, {
+        "__init__.py": "__all__ = ['x']\n",
+        "at_the_limit.py": body + "# a comment\n    # an indented comment\n",
+        "over.py": body + "y = 2\n",
+    })
+    assert check.problems(source) == ["long-file over.py"]
+
+
 def test_the_checker_accepts_doors_and_the_modules_above(tmp_path):
     source = _tree(tmp_path, {
         "__init__.py": "from .a import f\n__all__ = ['f']\n",

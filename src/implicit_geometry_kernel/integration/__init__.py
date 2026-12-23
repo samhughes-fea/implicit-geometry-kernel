@@ -24,6 +24,7 @@ from implicit_geometry_kernel.integration.quadtree.quadrature import (
 )
 from implicit_geometry_kernel.integration.shoelace import ring_sums_S, section_properties_S, section_properties_Sprime, validate_and_orient_polygon
 from implicit_geometry_kernel.integration.quadtree.tree import QuadCell, QuadTreeMesh
+from implicit_geometry_kernel.geos import POLYGON_SUMS, polygon_centroid, polygon_sums
 from implicit_geometry_kernel.integration.spec import QuadtreeSpec
 from implicit_geometry_kernel.integration.thin_wall import ThinWallIntegrals, as_strips, strip_integrals, thin_wall_integrals
 from implicit_geometry_kernel.integration.types import AreaMesh2D, FieldMesh2D, PhiSampler
@@ -33,29 +34,32 @@ __all__ = [
     "BoundaryPath",
     "BoundaryTagger",
     "ClosedSpline",
-    "OffsetFamily",
-    "SecondMomentTensor",
-    "ThinWallIntegrals",
-    "as_strips",
-    "exact_second_moments",
-    "strip_integrals",
-    "thin_wall_integrals",
     "FieldMesh2D",
+    "OffsetFamily",
+    "POLYGON_SUMS",
     "PhiSampler",
     "QuadCell",
     "QuadTreeMesh",
     "QuadtreeSpec",
+    "SecondMomentTensor",
+    "ThinWallIntegrals",
+    "as_strips",
     "build_area_mesh_2d",
     "build_area_meshes_2d",
     "build_shared_quadtree",
     "ensure_closed",
+    "exact_second_moments",
+    "polygon_centroid",
+    "polygon_sums",
     "ring_sums_S",
     "section_properties_S",
     "section_properties_Sprime",
-    "validate_and_orient_polygon",
     "section_properties_all_labels",
     "section_properties_from_quadtree",
     "smooth_contour",
+    "strip_integrals",
+    "thin_wall_integrals",
+    "validate_and_orient_polygon",
 ]
 
 __deprecated__ = {

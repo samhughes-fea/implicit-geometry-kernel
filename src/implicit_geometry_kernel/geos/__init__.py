@@ -12,7 +12,9 @@ from implicit_geometry_kernel.geos.geom import (
     MultiPolygon,
     Point,
     Polygon,
+    signed_area,
 )
+from implicit_geometry_kernel.geos.polygon import POLYGON_SUMS, polygon_centroid, polygon_sums
 from implicit_geometry_kernel.geos.predicates import orientation, segments_cross
 from implicit_geometry_kernel.geos.wkb import dumps, loads
 
@@ -20,11 +22,15 @@ __all__ = [
     "GeometryCollection",
     "LineString",
     "MultiPolygon",
+    "POLYGON_SUMS",
     "Point",
     "Polygon",
     "dumps",
     "lib",
     "loads",
     "orientation",
+    "polygon_centroid",
+    "polygon_sums",
     "segments_cross",
+    "signed_area",
 ]

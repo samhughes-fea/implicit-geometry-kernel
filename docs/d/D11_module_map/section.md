@@ -5,7 +5,7 @@
 
 One structural cross-section built from an aerofoil, a layout and wall gauges.
 
-79 modules, 14,331 lines, 371 public names. ↑ [Module map](../D11_module_map.md)
+79 modules, 14,330 lines, 371 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.section`
 
@@ -311,7 +311,7 @@ Build void-cell wall loops as the faces of the labelled wall graph. Module, 352 
 
 ## `implicit_geometry_kernel.section.cells.geom`
 
-Skin-ring helpers for the void-cell wall loops: ordering, closure, area. Module, 198 lines, [source](../../../src/implicit_geometry_kernel/section/cells/geom.py).
+Skin-ring helpers for the void-cell wall loops: ordering, closure, area. Module, 197 lines, [source](../../../src/implicit_geometry_kernel/section/cells/geom.py).
 
 | Name | Kind | Summary |
 |---|---|---|

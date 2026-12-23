@@ -10,6 +10,8 @@ from typing import Mapping
 
 import numpy as np
 
+from implicit_geometry_kernel.geos import signed_area
+
 from implicit_geometry_kernel._numeric import segment_param, unit_rows
 from numba import njit
 
@@ -18,8 +20,8 @@ from implicit_geometry_kernel.mesh.fill.polygon import _hex_seeds, _ring_basis, 
 
 
 def _area2(xy: np.ndarray) -> float:
-    x, y = xy[:, 0], xy[:, 1]
-    return float(np.dot(x, np.roll(y, -1)) - np.dot(y, np.roll(x, -1)))
+    """Twice the signed area of a ring (``geos.signed_area``)."""
+    return 2.0 * signed_area(np.asarray(xy, float))
 
 
 def _median_edge(xy: np.ndarray) -> float:

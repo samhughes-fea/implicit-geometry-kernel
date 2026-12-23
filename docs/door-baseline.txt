@@ -56,7 +56,6 @@ past-door blade/outline.py -> frames.swapped
 past-door blade/patch.py -> sdf.shapes.smooth_curve
 past-door blade/patch.py -> structure.laws
 past-door blade/probe.py -> frames.rotations
-past-door blade/probe.py -> integration.green
 past-door blade/reference_axis.py -> structure.laws
 past-door blade/section_curves.py -> sdf.shapes.smooth_curve
 past-door blade/section_curves.py -> sdf.solve

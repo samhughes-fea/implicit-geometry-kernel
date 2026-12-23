@@ -662,7 +662,7 @@ Backend `"green"` replaces steps 2 and 3:
 
 | Result | Function (`implicit_geometry_kernel` unless stated) |
 |---|---|
-| (R7.1)–(R7.5) | `integration.shoelace.ring_sums_S`; `integration.quadtree.moments._polygon_moments`, `_shoelace_moments_batch` |
+| (R7.1)–(R7.5) | `geos.polygon.polygon_sums` (the one evaluation; `integration.polygon_sums`), `polygon_centroid`; called by `integration.shoelace.ring_sums_S`, `integration.quadtree.moments._polygon_moments`, `_shoelace_moments_batch`, `integration.strip_integrals`, `SectionJet.regions` |
 | (R7.6) | `integration.shoelace.section_properties_S` (holes and `MultiPolygon` parts) |
 | (R7.7) | `integration.shoelace.section_properties_Sprime`; `integration.quadtree.quadrature._raw_to_section_properties` |
 | (R7.9) | `integration.quadtree.moments._rectangle_moments`, `_rectangle_moments_batch` |

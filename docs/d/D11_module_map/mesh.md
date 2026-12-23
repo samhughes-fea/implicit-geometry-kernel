@@ -48,7 +48,7 @@ Planar fills: polygon Voronoi and Steiner Delaunay. Package, 12 lines, [source](
 
 ## `implicit_geometry_kernel.mesh.fill.delaunay`
 
-Delaunay fill of a planar n-gon: hex Steiner lattice, or an unstructured interior. Module, 512 lines, [source](../../../src/implicit_geometry_kernel/mesh/fill/delaunay.py).
+Delaunay fill of a planar n-gon: hex Steiner lattice, or an unstructured interior. Module, 514 lines, [source](../../../src/implicit_geometry_kernel/mesh/fill/delaunay.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -60,7 +60,7 @@ Delaunay fill of a planar n-gon: hex Steiner lattice, or an unstructured interio
 
 ## `implicit_geometry_kernel.mesh.fill.polygon`
 
-Unstructured polygonal fill of a planar n-gon (conforming Voronoi, >4 nodes). Module, 136 lines, [source](../../../src/implicit_geometry_kernel/mesh/fill/polygon.py).
+Unstructured polygonal fill of a planar n-gon (conforming Voronoi, >4 nodes). Module, 138 lines, [source](../../../src/implicit_geometry_kernel/mesh/fill/polygon.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -69,7 +69,7 @@ Unstructured polygonal fill of a planar n-gon (conforming Voronoi, >4 nodes). Mo
 
 ## `implicit_geometry_kernel.mesh.fill.polygon_voronoi`
 
-Voronoi cells and n-gon fill (Qhull or Bowyer–Watson dual). Module, 348 lines, [source](../../../src/implicit_geometry_kernel/mesh/fill/polygon_voronoi.py).
+Voronoi cells and n-gon fill (Qhull or Bowyer–Watson dual). Module, 343 lines, [source](../../../src/implicit_geometry_kernel/mesh/fill/polygon_voronoi.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -84,7 +84,7 @@ Gmsh benchmark wrapper (optional extra `[mesh]`), decision 0019. Package, 30 lin
 
 ## `implicit_geometry_kernel.mesh.gmsh.partitions`
 
-Gmsh mesh of the partition mesher's own partitions, for a like-for-like benchmark (plan L9). Module, 408 lines, [source](../../../src/implicit_geometry_kernel/mesh/gmsh/partitions.py).
+Gmsh mesh of the partition mesher's own partitions, for a like-for-like benchmark (plan L9). Module, 407 lines, [source](../../../src/implicit_geometry_kernel/mesh/gmsh/partitions.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -93,7 +93,7 @@ Gmsh mesh of the partition mesher's own partitions, for a like-for-like benchmar
 
 ## `implicit_geometry_kernel.mesh.gmsh.plane`
 
-Gmsh Frontal-Delaunay fill of a planar n-gon. Module, 216 lines, [source](../../../src/implicit_geometry_kernel/mesh/gmsh/plane.py).
+Gmsh Frontal-Delaunay fill of a planar n-gon. Module, 218 lines, [source](../../../src/implicit_geometry_kernel/mesh/gmsh/plane.py).
 
 | Name | Kind | Summary |
 |---|---|---|

@@ -8,13 +8,12 @@ import numpy as np
 from numpy.typing import NDArray
 
 from implicit_geometry_kernel.contract.shell_midline_strip import ShellMidlineStrip
+from implicit_geometry_kernel.geos import signed_area
 
 
 def shoelace_area(pts: NDArray[np.float64]) -> float:
     """Signed shoelace area of the open ring ``pts`` (positive when anticlockwise)."""
-    x = pts[:, 0]
-    y = pts[:, 1]
-    return 0.5 * float(np.dot(x, np.roll(y, -1)) - np.dot(y, np.roll(x, -1)))
+    return signed_area(np.asarray(pts, float))
 
 
 def drop_closing_vertex(pts: NDArray[np.float64], *, tol: float = 1e-12) -> NDArray[np.float64]:

@@ -5,6 +5,8 @@ from __future__ import annotations
 from typing import Callable
 
 import numpy as np
+
+from implicit_geometry_kernel.geos import polygon_sums
 from implicit_geometry_kernel.integration.quadtree.marching import _interpolate_zero_crossing
 from implicit_geometry_kernel.integration.quadtree.tree import QuadCell
 
@@ -41,26 +43,11 @@ def _rectangle_moments_batch(
 
 
 def _polygon_moments(verts: np.ndarray) -> tuple[float, ...]:
-    """Shoelace area and raw second moments about the origin for a simple polygon."""
-    v = np.asarray(verts, dtype=float).reshape(-1, 2)
-    if len(v) < 3:
+    """Shoelace area and raw second moments about the origin for a simple polygon (``polygon_sums``)."""
+    m = polygon_sums(np.asarray(verts, dtype=float).reshape(-1, 2))
+    if abs(m[0]) < 1e-30:
         return 0.0, 0.0, 0.0, 0.0, 0.0, 0.0
-    x = v[:, 0]
-    y = v[:, 1]
-    x1 = np.roll(x, -1)
-    y1 = np.roll(y, -1)
-    cross = x * y1 - x1 * y
-    area = 0.5 * float(np.sum(cross))
-    if abs(area) < 1e-30:
-        return 0.0, 0.0, 0.0, 0.0, 0.0, 0.0
-    sx = float(np.sum((x + x1) * cross) / 6.0)
-    sy = float(np.sum((y + y1) * cross) / 6.0)
-    sxx = float(np.sum((x * x + x * x1 + x1 * x1) * cross) / 12.0)
-    syy = float(np.sum((y * y + y * y1 + y1 * y1) * cross) / 12.0)
-    sxy = float(
-        np.sum((x * y1 + 2.0 * x * y + 2.0 * x1 * y1 + x1 * y) * cross) / 24.0
-    )
-    return area, sx, sy, sxx, syy, sxy
+    return tuple(float(v) for v in m)
 
 
 def _inside_polygon_from_cell(cell: QuadCell, phi_corners: np.ndarray) -> np.ndarray | None:
@@ -161,18 +148,8 @@ def _shoelace_moments_batch(verts: np.ndarray) -> np.ndarray:
     ``verts`` has shape ``(m, L, 2)``. Uses the same shoelace formulas as
     :func:`_polygon_moments`, including its near-zero-area guard.
     """
-    x = verts[:, :, 0]
-    y = verts[:, :, 1]
-    xn = np.roll(x, -1, axis=1)
-    yn = np.roll(y, -1, axis=1)
-    cross = x * yn - xn * y
-    area = 0.5 * cross.sum(axis=1)
-    sx = ((x + xn) * cross).sum(axis=1) / 6.0
-    sy = ((y + yn) * cross).sum(axis=1) / 6.0
-    sxx = ((x * x + x * xn + xn * xn) * cross).sum(axis=1) / 12.0
-    syy = ((y * y + y * yn + yn * yn) * cross).sum(axis=1) / 12.0
-    sxy = ((x * yn + 2.0 * x * y + 2.0 * xn * yn + xn * y) * cross).sum(axis=1) / 24.0
-    moments = np.column_stack([area, sx, sy, sxx, syy, sxy])
+    moments = polygon_sums(verts)
+    area = moments[:, 0]
     moments[np.abs(area) < 1e-30] = 0.0
     return moments.sum(axis=0)
 

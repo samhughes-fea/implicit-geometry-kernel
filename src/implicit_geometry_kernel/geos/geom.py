@@ -227,12 +227,9 @@ class Polygon:
         xy = self._ext.coords._xy
         if xy.shape[0] < 3:
             return Point(0.0, 0.0)
-        a2 = _signed_area(xy) * 2.0
-        if abs(a2) < 1e-18:
-            return Point(float(xy[:, 0].mean()), float(xy[:, 1].mean()))
-        x, y = xy[:, 0], xy[:, 1]
-        cx = np.sum((x + np.roll(x, -1)) * (x * np.roll(y, -1) - np.roll(x, -1) * y)) / (3.0 * a2)
-        cy = np.sum((y + np.roll(y, -1)) * (x * np.roll(y, -1) - np.roll(x, -1) * y)) / (3.0 * a2)
+        from implicit_geometry_kernel.geos.polygon import polygon_centroid
+
+        cx, cy = polygon_centroid(xy)
         return Point(float(cx), float(cy))
 
     def representative_point(self) -> Point:

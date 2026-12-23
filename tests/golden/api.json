@@ -1838,6 +1838,11 @@
   "signature": "(points: 'ArrayLike', *, corner_deg: 'float' = 30.0) -> 'None'",
   "tier": "provisional"
  },
+ "implicit_geometry_kernel.integration.POLYGON_SUMS": {
+  "kind": "tuple",
+  "signature": "",
+  "tier": "provisional"
+ },
  "implicit_geometry_kernel.integration.PhiSampler": {
   "kind": "class",
   "members": {},
@@ -1957,6 +1962,16 @@
   "kind": "function",
   "signature": "(loops: 'Sequence[Sequence[Sequence[float]]]', *, smooth: 'bool' = True, corner_deg: 'float' = 30.0) -> 'SecondMomentTensor'",
   "tier": "stable"
+ },
+ "implicit_geometry_kernel.integration.polygon_centroid": {
+  "kind": "function",
+  "signature": "(xy: 'Any') -> 'np.ndarray'",
+  "tier": "provisional"
+ },
+ "implicit_geometry_kernel.integration.polygon_sums": {
+  "kind": "function",
+  "signature": "(xy: 'Any') -> 'np.ndarray'",
+  "tier": "provisional"
  },
  "implicit_geometry_kernel.integration.ring_sums_S": {
   "kind": "function",

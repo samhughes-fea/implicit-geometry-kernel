@@ -5,11 +5,11 @@
 
 Area and moment integrals of 2-D regions.
 
-17 modules, 3,368 lines, 75 public names. ↑ [Module map](../D11_module_map.md)
+17 modules, 3,320 lines, 75 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.integration`
 
-Area and moment integrals of 2-D regions. Package, 71 lines, [source](../../../src/implicit_geometry_kernel/integration/__init__.py).
+Area and moment integrals of 2-D regions. Package, 75 lines, [source](../../../src/implicit_geometry_kernel/integration/__init__.py).
 
 ## `implicit_geometry_kernel.integration.build`
 
@@ -94,7 +94,7 @@ Marching-squares zero contour on quadtree leaves, and mesh summaries. Module, 13
 
 ## `implicit_geometry_kernel.integration.quadtree.moments`
 
-Exact area moments of rectangles, polygons and cut leaf cells. Module, 253 lines, [source](../../../src/implicit_geometry_kernel/integration/quadtree/moments.py).
+Exact area moments of rectangles, polygons and cut leaf cells. Module, 230 lines, [source](../../../src/implicit_geometry_kernel/integration/quadtree/moments.py).
 
 ## `implicit_geometry_kernel.integration.quadtree.quadrature`
 
@@ -146,7 +146,7 @@ Quadtree cells and meshes: data types, leaf caches and root construction. Module
 
 ## `implicit_geometry_kernel.integration.shoelace`
 
-Shoelace (polygon) formulae for section properties. Module, 269 lines, [source](../../../src/implicit_geometry_kernel/integration/shoelace.py).
+Shoelace (polygon) formulae for section properties. Module, 245 lines, [source](../../../src/implicit_geometry_kernel/integration/shoelace.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -166,7 +166,7 @@ Quadtree area-mesh specification. Module, 68 lines, [source](../../../src/implic
 
 ## `implicit_geometry_kernel.integration.thin_wall`
 
-Thin-wall integrals of strips: the one place the kernel integrates a wall as a strip. Module, 418 lines, [source](../../../src/implicit_geometry_kernel/integration/thin_wall.py).
+Thin-wall integrals of strips: the one place the kernel integrates a wall as a strip. Module, 413 lines, [source](../../../src/implicit_geometry_kernel/integration/thin_wall.py).
 
 | Name | Kind | Summary |
 |---|---|---|

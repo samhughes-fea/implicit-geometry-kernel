@@ -11,6 +11,8 @@ from typing import Any, Tuple
 import logging
 import numpy as np
 
+from implicit_geometry_kernel.geos import polygon_sums
+
 logger = logging.getLogger(__name__)
 
 
@@ -33,35 +35,9 @@ def ring_sums_S(coords_S: np.ndarray) -> Tuple[float, ...]:
         (Σcross, Σ(x+x')cross, Σ(y+y')cross, Σ(y²+yy'+y'²)cross,
          Σ(x²+xx'+x'²)cross, Σ(2xy+xy'+x'y)cross).
     """
-    x = coords_S[:, 0]
-    y = coords_S[:, 1]
-    if not np.allclose(coords_S[0], coords_S[-1]):
-        x = np.append(x, x[0])
-        y = np.append(y, y[0])
-    cross = x[:-1] * y[1:] - x[1:] * y[:-1]
-    ixy_sum = np.sum((x[:-1] * y[1:] + 2.0 * x[:-1] * y[:-1] + 2.0 * x[1:] * y[1:] + x[1:] * y[:-1]) * cross)
-    result = (
-        float(np.sum(cross)),
-        float(np.sum((x[:-1] + x[1:]) * cross)),
-        float(np.sum((y[:-1] + y[1:]) * cross)),
-        float(np.sum((y[:-1] ** 2 + y[:-1] * y[1:] + y[1:] ** 2) * cross)),
-        float(np.sum((x[:-1] ** 2 + x[:-1] * x[1:] + x[1:] ** 2) * cross)),
-        float(ixy_sum),
-    )
-    if any(isinstance(v, (tuple, list)) for v in result):
-        logger.error(
-            "[ring_sums_S] ERROR: Returned tuple/list values! result=%s, types=%s",
-            result, tuple(type(v).__name__ for v in result)
-        )
-        raise TypeError(f"ring_sums_S returned non-scalar values: {result}")
-    if logger.isEnabledFor(logging.DEBUG):
-        logger.debug(
-            "[ring_sums_S] Returning: types=(%s, %s, %s, %s, %s, %s), values=(%.6e, %.6e, %.6e, %.6e, %.6e, %.6e)",
-            type(result[0]).__name__, type(result[1]).__name__, type(result[2]).__name__,
-            type(result[3]).__name__, type(result[4]).__name__, type(result[5]).__name__,
-            result[0], result[1], result[2], result[3], result[4], result[5]
-        )
-    return result
+    area, sx, sy, sxx, syy, sxy = polygon_sums(coords_S)
+    return (float(2.0 * area), float(6.0 * sx), float(6.0 * sy), float(12.0 * syy), float(12.0 * sxx),
+            float(24.0 * sxy))
 
 
 def _orient_ccw(poly: Any) -> Any:

@@ -149,11 +149,11 @@ frames = [
 ]
 integration = [
     "AreaMesh2D", "BoundaryPath", "BoundaryTagger", "ClosedSpline", "FieldMesh2D",
-    "OffsetFamily", "PhiSampler", "QuadCell", "QuadTreeMesh", "ThinWallIntegrals",
-    "build_area_mesh_2d", "build_area_meshes_2d", "build_shared_quadtree",
-    "as_strips", "ensure_closed", "ring_sums_S", "section_properties_all_labels",
-    "section_properties_from_quadtree", "smooth_contour", "strip_integrals",
-    "thin_wall_integrals",
+    "OffsetFamily", "POLYGON_SUMS", "PhiSampler", "QuadCell", "QuadTreeMesh",
+    "ThinWallIntegrals", "as_strips", "build_area_mesh_2d", "build_area_meshes_2d",
+    "build_shared_quadtree", "ensure_closed", "polygon_centroid", "polygon_sums",
+    "ring_sums_S", "section_properties_all_labels", "section_properties_from_quadtree",
+    "smooth_contour", "strip_integrals", "thin_wall_integrals",
 ]
 mesh = [
     "ElementAxes", "axis_directions", "element_axes",

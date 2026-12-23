@@ -5,15 +5,15 @@
 
 Kernel GEOS gateway: ctypes `libgeos_c`, WKB, numpy-backed 2-D types.
 
-5 modules, 1,309 lines, 59 public names. ↑ [Module map](../D11_module_map.md)
+6 modules, 1,399 lines, 61 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.geos`
 
-Kernel GEOS gateway: ctypes `libgeos_c`, WKB, numpy-backed 2-D types. Package, 30 lines, [source](../../../src/implicit_geometry_kernel/geos/__init__.py).
+Kernel GEOS gateway: ctypes `libgeos_c`, WKB, numpy-backed 2-D types. Package, 36 lines, [source](../../../src/implicit_geometry_kernel/geos/__init__.py).
 
 ## `implicit_geometry_kernel.geos.geom`
 
-Numpy-backed 2-D geometries. Module, 377 lines, [source](../../../src/implicit_geometry_kernel/geos/geom.py).
+Numpy-backed 2-D geometries. Module, 374 lines, [source](../../../src/implicit_geometry_kernel/geos/geom.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -77,6 +77,15 @@ ctypes binding to `libgeos_c`. Module, 453 lines, [source](../../../src/implicit
 | `make_valid` | function | WKB of a valid geometry covering the same points as `wkb` (GEOS `MakeValid`). |
 | `is_valid` | function | Whether the WKB geometry is valid by the OGC rules. |
 | `is_valid_reason` | function | GEOS's reason a WKB geometry is invalid, or `"Valid Geometry"`. |
+
+## `implicit_geometry_kernel.geos.polygon`
+
+Area and moments of a polygon: the one place the kernel evaluates the shoelace sums. Module, 87 lines, [source](../../../src/implicit_geometry_kernel/geos/polygon.py).
+
+| Name | Kind | Summary |
+|---|---|---|
+| `polygon_sums` | function | Area and raw first and second moments of polygons, about the origin. |
+| `polygon_centroid` | function | Centroid of one polygon's region. |
 
 ## `implicit_geometry_kernel.geos.predicates`
 

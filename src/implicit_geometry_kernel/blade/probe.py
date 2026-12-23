@@ -41,7 +41,8 @@ from typing import Any, Callable, ClassVar, Mapping, Sequence, Tuple
 
 import numpy as np
 
-from implicit_geometry_kernel.integration import ThinWallIntegrals, strip_integrals
+from implicit_geometry_kernel.geos import signed_area
+from implicit_geometry_kernel.integration import ThinWallIntegrals, polygon_sums, strip_integrals
 from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES as _TOL
 from implicit_geometry_kernel.blade.field import BladeField, FieldEvent, spline_derivatives
 from implicit_geometry_kernel.blade.patch import _dedupe
@@ -619,8 +620,6 @@ class SectionJet:
         so their areas and first moments add up to the whole section's.
         """
         from implicit_geometry_kernel.blade.solid_regions import solid_regions
-        from implicit_geometry_kernel.integration.green import PolygonCurve, raw_moments
-
         self._source("SectionJet.regions()")
         out = []
         for r in solid_regions(self.cut):
@@ -628,7 +627,7 @@ class SectionJet:
             raw = np.zeros(6)
             outer = _outer_index(r.polygon)
             for k, ring in enumerate(rings):
-                m = raw_moments(PolygonCurve((ring[:-1] if np.allclose(ring[0], ring[-1]) else ring).tolist()))
+                m = polygon_sums(ring)
                 raw += m if (m[0] >= 0.0) == (k in outer) else -m
             area = float(raw[0])
             if area <= 0.0:
@@ -935,8 +934,6 @@ def _move(points: np.ndarray, matches: list[tuple[str, float] | None], plane: _P
     return moved, unmatched
 
 
-def _shoelace(p: np.ndarray) -> float:
-    return 0.5 * float(np.sum(p[:-1, 0] * p[1:, 1] - p[1:, 0] * p[:-1, 1]))
 
 
 def probe(field_: BladeField | Any, s: float, plane: str = "z") -> SectionJet:
@@ -1011,7 +1008,7 @@ def _probe(fld: BladeField, s: float, plane: str) -> SectionJet:
     for c in cut.cells:
         cp = np.asarray(c.points, float)[:, :2]
         cm, _ = _move(cp, _match_vertices(cp, graph, tol), reader, names, fallback)
-        cells.append(JetCell(int(c.id), cm, abs(_shoelace(cm)), tuple(c.wall_labels)))
+        cells.append(JetCell(int(c.id), cm, abs(signed_area(cm)), tuple(c.wall_labels)))
     z0, z1 = fld._bay(z)
     on_station = plane == "z" and z in (z0, z1)
     events = fld.report.events

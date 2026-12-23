@@ -33,6 +33,7 @@ from typing import Any
 import numpy as np
 
 from implicit_geometry_kernel.integration.green import SecondMomentTensor
+from implicit_geometry_kernel.geos import polygon_sums
 from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES
 
 _G6, _W6 = np.polynomial.legendre.leggauss(6)
@@ -256,14 +257,8 @@ def strip_integrals(a: Any, b: Any, thickness: Any, *, start_face: Any = None, e
     quad = _strip_quads(a, b, thickness, start_face, end_face)
     if not len(quad):
         return ThinWallIntegrals(0.0, (0.0, 0.0), 0.0, 0.0, 0.0)
-    p0, p1 = quad, np.roll(quad, -1, axis=1)
-    cross = p0[..., 0] * p1[..., 1] - p1[..., 0] * p0[..., 1]
-    area = 0.5 * float(cross.sum())
-    first = (cross[..., None] * (p0 + p1)).sum((0, 1)) / 6.0
-    pair = np.einsum("nkj,nkl->nkjl", p0, p1)
-    second = np.einsum("nk,nkjl->jl", cross, 2.0 * np.einsum("nkj,nkl->nkjl", p0, p0)
-                       + 2.0 * np.einsum("nkj,nkl->nkjl", p1, p1) + pair + np.swapaxes(pair, -1, -2)) / 24.0
-    return _result(area, first, second)
+    area, sx, sy, sxx, syy, sxy = polygon_sums(quad).sum(axis=0)
+    return _result(float(area), np.array([sx, sy]), np.array([[sxx, sxy], [sxy, syy]]))
 
 
 def _thickness_at(param: np.ndarray, values: Any, knots: np.ndarray) -> np.ndarray:

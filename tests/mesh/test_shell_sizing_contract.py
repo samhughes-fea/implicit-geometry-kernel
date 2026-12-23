@@ -43,8 +43,8 @@ KNOWN: dict[str, frozenset[str]] = {
     "2D-F-PA-10R": frozenset({'shortest edge'}),
     "3D-F-LE-10R": frozenset({'shortest edge'}),
     "3D-F-PA-10R": frozenset({'shortest edge'}),
-    "4D-F-PA-10R": frozenset({'builds'}),
-    "5D-F-PA-10R": frozenset({'builds'}),
+    "4D-F-PA-10R": frozenset({'jacobian', 'longest edge', 'row pitch', 'shortest edge'}),
+    "5D-F-PA-10R": frozenset({'jacobian', 'longest edge', 'row pitch', 'shortest edge'}),
     "1B-F-LC-10R": frozenset({'shortest edge'}),
 }
 """Checks each concept fails on main today (#448). Shrinks to nothing; never grows."""

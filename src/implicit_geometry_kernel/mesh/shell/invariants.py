@@ -237,7 +237,8 @@ def _check_trailing_edge(mesh: ShellMesh, limit: int) -> list[str]:
     """The trailing-edge rules of decision 0030, on a mesh with a closure or a bond.
 
     * no bay holds both the closure and the bond (they exclude each other);
-    * skin triangles lie in the closure only (its changeover bay);
+    * skin triangles lie in the closure (its changeover bay) or where two
+      mesh lines meet (decision 0052);
     * the bond is a Y junction: at both stations of each of its bays, one of
       its nodes is a skin node.
     """
@@ -257,9 +258,25 @@ def _check_trailing_edge(mesh: ShellMesh, limit: int) -> list[str]:
     if len(bays) == len(parts):
         both = sorted({int(bays[i]) for i in closure} & {int(bays[i]) for i in bond})
         report("bays with both a trailing-edge closure and a bond (decision 0030)", both)
-    report("skin triangles outside the trailing-edge closure (decision 0030)",
+    # A skin triangle belongs to the closure's changeover bay, or ends a strip
+    # between two mesh lines that meet: one of its nodes is then a node two
+    # skeleton lines share at a station of its bay (decision 0052, rule 1).
+    lines_at: dict[tuple[int, int], int] = {}
+    for line in getattr(mesh, "skeleton", ()):
+        for j, n in enumerate(line.node):
+            if n >= 0:
+                lines_at[(j, int(n))] = lines_at.get((j, int(n)), 0) + 1
+
+    def at_a_meeting(i: int) -> bool:
+        if len(bays) != len(parts):
+            return False
+        j = int(bays[i])
+        return any(lines_at.get((jj, int(n)), 0) >= 2 for n in mesh.elements[i] for jj in (j, j + 1))
+
+    report("skin triangles outside the trailing-edge closure and not where two mesh lines meet "
+           "(decisions 0030 and 0052)",
            [i for i, (e, s, p) in enumerate(zip(mesh.elements, surface, parts))
-            if s == "skin" and len(e) == 3 and p != _CLOSURE])
+            if s == "skin" and len(e) == 3 and p != _CLOSURE and not at_a_meeting(i)])
     nodes = np.asarray(mesh.nodes, dtype=float)
     skin_nodes = {int(k) for e, s in zip(mesh.elements, surface) if s == "skin" for k in e}
     rows: dict[tuple[int, float], set[int]] = defaultdict(set)  # (bay, z) -> bond nodes there

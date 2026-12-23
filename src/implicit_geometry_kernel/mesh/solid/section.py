@@ -49,7 +49,7 @@ import numpy as np
 from implicit_geometry_kernel.blade.patch import _spline_second
 from implicit_geometry_kernel.blade.skeleton import run_t
 
-from implicit_geometry_kernel.geos.predicates import orientation
+from implicit_geometry_kernel.geos import orientation
 from implicit_geometry_kernel.provenance import emit_event
 from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES as _TOL
 

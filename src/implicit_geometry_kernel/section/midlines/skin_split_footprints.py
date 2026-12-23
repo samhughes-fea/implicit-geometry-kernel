@@ -6,7 +6,7 @@ from dataclasses import replace
 
 import numpy as np
 
-from implicit_geometry_kernel.contract.shell_midline_strip import ShellMidlineStrip
+from implicit_geometry_kernel.contract import ShellMidlineStrip
 from implicit_geometry_kernel.section.midlines.ring_geometry import open_polyline_prefix_lengths
 
 

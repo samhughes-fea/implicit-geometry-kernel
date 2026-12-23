@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from implicit_geometry_kernel.contract.shell_midline_strip import ShellMidlineStrip
+from implicit_geometry_kernel.contract import ShellMidlineStrip
 from implicit_geometry_kernel.profiling import timed_stage
 
 from implicit_geometry_kernel.section.midlines.cap_skin_ray_resample import (

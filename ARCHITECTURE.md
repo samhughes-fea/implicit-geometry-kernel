@@ -77,7 +77,8 @@ entry point and the `ShellMesh` result).
   ([0001](docs/decisions/0001-geometry-only.md)).
 - The modules beside the packages (`tolerance`, `provenance`, `profiling`, `_env`,
   `_numeric`, `_deprecation`) sit below every package; any of them may be imported
-  from anywhere.
+  from anywhere, and they import no package (`geos` registers its version and grid
+  with `provenance`; `tests/test_import_boundary.py` holds this).
 - Public names are each package's `__all__`
   ([API stability](docs/u/U5_stability.md)).
 - Every directory, at every level, has a door (its `__all__`). Code outside a

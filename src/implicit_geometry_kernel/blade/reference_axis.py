@@ -90,7 +90,7 @@ class AxisFrames:
 
 def _law_derivative(law, z: np.ndarray, order: int) -> np.ndarray:
     """``order``-th derivative of a ``SpanLaw`` in z (linear tables: the bay's slope)."""
-    from implicit_geometry_kernel.structure.laws import ConstantLaw, PchipLaw, TableLaw
+    from implicit_geometry_kernel.structure import ConstantLaw, PchipLaw, TableLaw
 
     z = np.asarray(z, float)
     if isinstance(law, PchipLaw):
@@ -108,7 +108,7 @@ def _law_derivative(law, z: np.ndarray, order: int) -> np.ndarray:
 
 
 def _station_table(geo, values):
-    from implicit_geometry_kernel.structure.laws import TableLaw
+    from implicit_geometry_kernel.structure import TableLaw
 
     zs = [float(s.z) for s in geo.stations]
     return TableLaw(zs, [float(v) for v in values])
@@ -334,7 +334,7 @@ class ReferenceAxis:
         list of tuple of float
             ``(z, angle_deg)`` per kinked knot, root to tip.
         """
-        from implicit_geometry_kernel.structure.laws import TableLaw
+        from implicit_geometry_kernel.structure import TableLaw
 
         laws = self._offset_laws or ()
         zk = sorted({float(v) for law in laws if isinstance(law, TableLaw) for v in law.z[1:-1]})

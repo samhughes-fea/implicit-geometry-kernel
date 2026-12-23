@@ -96,7 +96,7 @@ class ShearWebComponent(SectionComponent):
         on the mid-surface raises :class:`InfeasibleSectionGeometry`
         instead of handing ``cell_wall_loops`` a millimetre-scale miss.
         """
-        from implicit_geometry_kernel.contract.errors import (
+        from implicit_geometry_kernel.contract import (
             InfeasibleSectionGeometry,
         )
 

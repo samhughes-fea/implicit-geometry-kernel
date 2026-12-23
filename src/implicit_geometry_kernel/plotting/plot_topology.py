@@ -6,7 +6,7 @@ from typing import Any, Sequence
 
 import numpy as np
 
-from implicit_geometry_kernel.contract.shell_midline_strip import ShellMidlineStrip
+from implicit_geometry_kernel.contract import ShellMidlineStrip
 from .frames import section_plot_axes
 
 

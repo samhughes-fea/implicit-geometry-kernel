@@ -8,7 +8,7 @@ import numpy as np
 
 from implicit_geometry_kernel._numeric import segment_param
 
-from implicit_geometry_kernel.geos.geom import Polygon
+from implicit_geometry_kernel.geos import Polygon
 from implicit_geometry_kernel.mesh.fill.polygon import (
     _area2,
     _closed_xy,

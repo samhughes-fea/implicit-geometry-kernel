@@ -12,11 +12,11 @@ from typing import Any, Iterator
 
 import numpy as np
 
-from implicit_geometry_kernel.contract.errors import InfeasibleSectionGeometry
+from implicit_geometry_kernel.contract import InfeasibleSectionGeometry
 from implicit_geometry_kernel.geos import lib as geos_lib
-from implicit_geometry_kernel.geos.geom import LineString, MultiPolygon, Point, Polygon
-from implicit_geometry_kernel.geos.wkb import dumps as _dumps
-from implicit_geometry_kernel.geos.wkb import loads as _loads
+from implicit_geometry_kernel.geos import LineString, MultiPolygon, Point, Polygon
+from implicit_geometry_kernel.geos import dumps as _dumps
+from implicit_geometry_kernel.geos import loads as _loads
 from implicit_geometry_kernel.provenance import emit_event
 from implicit_geometry_kernel.section.boundary.polygon_ops import (
     OFFSET_JOIN_STYLE,

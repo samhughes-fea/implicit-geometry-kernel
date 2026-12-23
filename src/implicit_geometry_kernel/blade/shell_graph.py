@@ -138,7 +138,7 @@ class ShellGraph:
         ``(eccentricity_m, 0)`` (decision 0016). A view only: the geometry and
         the cap runs are unchanged.
         """
-        from implicit_geometry_kernel.structure.subpartition import SubPartition
+        from implicit_geometry_kernel.structure import SubPartition
 
         return tuple(
             SubPartition(
@@ -343,7 +343,7 @@ class ShellGraph:
         tuple
             The loop runs with a non-zero offset.
         """
-        from implicit_geometry_kernel.contract.laminate_offset_region import LaminateOffsetRegion
+        from implicit_geometry_kernel.contract import LaminateOffsetRegion
 
         return tuple(
             LaminateOffsetRegion(
@@ -491,7 +491,7 @@ def shell_strips_from_graph(cut: SectionCut):
     ``build_shell_midline_strips`` is the station skin+web emit, not a second
     cap surface.
     """
-    from implicit_geometry_kernel.contract.shell_midline_strip import ShellMidlineStrip
+    from implicit_geometry_kernel.contract import ShellMidlineStrip
 
     strips = []
     graph = shell_graph(cut)

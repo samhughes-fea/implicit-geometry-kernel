@@ -9,7 +9,7 @@ import numpy as np
 from implicit_geometry_kernel._numeric import segment_param
 from numpy.typing import NDArray
 
-from implicit_geometry_kernel.contract.shell_midline_strip import ShellMidlineStrip
+from implicit_geometry_kernel.contract import ShellMidlineStrip
 
 from implicit_geometry_kernel.section.midlines.junction_primitives import solve_interior_cap_web_hits
 from implicit_geometry_kernel.section.midlines.ring_geometry import _MIN_SEGMENT_LENGTH_M, open_polyline_min_segment_length, open_polyline_prefix_lengths

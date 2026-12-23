@@ -34,7 +34,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES as _TOL
-from implicit_geometry_kernel.contract.shell_midline_strip import (
+from implicit_geometry_kernel.contract import (
     ShellMidlineStrip,
     StripBond,
 )

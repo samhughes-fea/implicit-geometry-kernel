@@ -78,7 +78,7 @@ __all__ = [
 ]
 
 __deprecated__ = {
-    # old public name: (where it lives now, what to use instead); warns until 0.9.17
+    # old public name: (where it lives now, what to use instead); warns until 0.9.18
     "naca_to_twisted_pitch_axis_blade_frame": ("implicit_geometry_kernel.frames.geometry:naca_to_twisted_pitch_axis_blade_frame", "frames.chord_to_blade"),
     "naca_to_zero_twist_pitch_axis_station_frame": ("implicit_geometry_kernel.frames.geometry:naca_to_zero_twist_pitch_axis_station_frame", "frames.naca_to_S"),
     "rotate_twisted_pitch_axis_blade_frame_to_zero_twist_pitch_axis_station_frame": ("implicit_geometry_kernel.frames.geometry:rotate_twisted_pitch_axis_blade_frame_to_zero_twist_pitch_axis_station_frame", "frames.rotate_B_to_S"),
@@ -91,4 +91,4 @@ __deprecated__ = {
     "TWISTED_PITCH_AXIS_BLADE_FRAME": ("implicit_geometry_kernel.frames.frame_ids:TWISTED_PITCH_AXIS_BLADE_FRAME", "frames.FRAME_ID_BY_LETTER[frames.FRAME_B]"),
     "rR_from_zL_scalars": ("implicit_geometry_kernel.frames.point_transforms:rR_from_zL_scalars", "frames.r_over_R_from_z_over_L"),
 }
-__getattr__ = deprecated_exports(__name__, __deprecated__, removed_in="0.9.17")
+__getattr__ = deprecated_exports(__name__, __deprecated__, removed_in="0.9.18")

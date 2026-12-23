@@ -208,4 +208,4 @@ def _all_above(h: np.ndarray, mesh: Any, sheet: list[int]) -> bool:
     return bool(nodes.size) and float(h[nodes].min()) >= 0.0
 
 
-probe = probe_mesh  # old name; ``mesh.probe`` warns until 0.9.17
+probe = probe_mesh  # old name; ``mesh.probe`` warns until 0.9.18

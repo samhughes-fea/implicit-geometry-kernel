@@ -41,7 +41,7 @@ from typing import Any, Callable, ClassVar, Mapping, Sequence, Tuple
 
 import numpy as np
 
-from implicit_geometry_kernel.geos import signed_area
+from implicit_geometry_kernel.geos import points_in_edges, points_in_ring, signed_area
 from implicit_geometry_kernel.integration import ThinWallIntegrals, polygon_sums, strip_integrals
 from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES as _TOL
 from implicit_geometry_kernel.blade.field import BladeField, FieldEvent, spline_derivatives
@@ -302,19 +302,6 @@ class PointRecord:
             (iv[:, 1] - iv[:, 0]) - 0.5 * k * (iv[:, 1] ** 2 - iv[:, 0] ** 2)
             for iv, k in zip(self.intervals, self.curvature)
         )
-
-
-def _inside(polygon: np.ndarray, q: np.ndarray) -> np.ndarray:
-    """Even-odd test of points ``q`` ``(n, 2)`` against a closed polygon ``(m, 2)``."""
-    x0, y0 = polygon[:-1, 0], polygon[:-1, 1]
-    x1, y1 = polygon[1:, 0], polygon[1:, 1]
-    out = np.zeros(len(q), bool)
-    for i, (qx, qy) in enumerate(q):
-        cross = (y0 > qy) != (y1 > qy)
-        with np.errstate(divide="ignore", invalid="ignore"):
-            xs = x0 + (qy - y0) * (x1 - x0) / (y1 - y0)
-        out[i] = bool(np.count_nonzero(cross & (qx < xs)) % 2)
-    return out
 
 
 @dataclass(frozen=True)
@@ -581,7 +568,7 @@ class SectionJet:
         if run.kind != "web":
             loop = self._loop_polygon()
             step = max(float(np.ptp(loop, axis=0).max()), 1.0) * self._solve_tol()
-            sign = np.where(_inside(loop, x + step * left), -1.0, 1.0)
+            sign = np.where(points_in_ring(loop, x + step * left), -1.0, 1.0)
         normal = left * sign[:, None]
         a = np.interp(tq, run.t, run.a)
         X = self.to_blade(x)
@@ -713,16 +700,6 @@ class SectionJet:
         return strip_integrals(a, b, t, start_face=start_face, end_face=end_face, through_thickness=eccentric)
 
 
-def _inside_parity(Q: np.ndarray, A: np.ndarray, B: np.ndarray) -> np.ndarray:
-    """Whether each point of ``Q`` is inside the closed curve of edges ``A -> B`` (crossing parity)."""
-    x, y = Q[:, :1], Q[:, 1:2]
-    xa, ya, xb, yb = A[None, :, 0], A[None, :, 1], B[None, :, 0], B[None, :, 1]
-    straddle = (ya > y) != (yb > y)
-    dy = np.where(straddle, yb - ya, 1.0)
-    crossing = xa + (y - ya) * (xb - xa) / dy
-    return (np.sum(straddle & (crossing > x), axis=1) % 2) == 1
-
-
 #: smallest cosine or sine used to carry a depth along a slanted direction (a web foot or a
 #: layer end closer to tangent than this is left on the mid-surface)
 _MIN_SLANT = 0.2
@@ -748,7 +725,7 @@ def _layer_strips(P: np.ndarray, segs: Sequence[Any], thick: Mapping[str, float]
         return a, b, np.array([sum(thick.get(lab, 0.0) for lab in s.layers) for s in segs]), nrm, 0.0 * a, 0.0 * a
     # the inward normal of every skin segment: the side of it that is inside the skin loop
     step = DEFAULT_TOLERANCES.solve * float(max(np.ptp(P[:, 0]), np.ptp(P[:, 1])))
-    inward = _inside_parity(0.5 * (a + b)[skin] + step * nrm[skin], a[skin], b[skin])
+    inward = points_in_edges(0.5 * (a + b)[skin] + step * nrm[skin], a[skin], b[skin])
     nin = nrm.copy()
     nin[np.flatnonzero(skin)[~inward]] *= -1.0
     vn = np.zeros_like(P)

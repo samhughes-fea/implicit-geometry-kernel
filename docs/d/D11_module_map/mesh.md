@@ -5,7 +5,7 @@
 
 The blade's conforming shell mesh, with its checks, fills and writers.
 
-48 modules, 17,582 lines, 240 public names. ↑ [Module map](../D11_module_map.md)
+48 modules, 17,561 lines, 240 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.mesh`
 
@@ -60,11 +60,11 @@ Delaunay fill of a planar n-gon: hex Steiner lattice, or an unstructured interio
 
 ## `implicit_geometry_kernel.mesh.fill.polygon`
 
-Unstructured polygonal fill of a planar n-gon (conforming Voronoi, >4 nodes). Module, 138 lines, [source](../../../src/implicit_geometry_kernel/mesh/fill/polygon.py).
+Unstructured polygonal fill of a planar n-gon (conforming Voronoi, >4 nodes). Module, 142 lines, [source](../../../src/implicit_geometry_kernel/mesh/fill/polygon.py).
 
 | Name | Kind | Summary |
 |---|---|---|
-| `points_in_ring` | function | Winding test for many points against a planar ring (on-edge counts as in). |
+| `points_in_ring` | function | Whether points are inside a planar ring or on it. |
 | `point_in_ring` | function | Whether point `p` lies inside or on the closed ring `xy`. |
 
 ## `implicit_geometry_kernel.mesh.fill.polygon_voronoi`
@@ -475,7 +475,7 @@ The layered solid of a blade: the shell mesh's layout pushed through the wall's 
 
 ## `implicit_geometry_kernel.mesh.solid.section`
 
-The section-plane solid mesh of a cut or jet (decision 0049, BG-106). Module, 2,666 lines, [source](../../../src/implicit_geometry_kernel/mesh/solid/section.py).
+The section-plane solid mesh of a cut or jet (decision 0049, BG-106). Module, 2,641 lines, [source](../../../src/implicit_geometry_kernel/mesh/solid/section.py).
 
 | Name | Kind | Summary |
 |---|---|---|

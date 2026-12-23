@@ -1,6 +1,5 @@
 # Door problems that predate scripts/check_doors.py (decision 0053).
 # This list only shrinks: fix an import, then delete its line.
-long-file blade/probe.py
 long-file mesh/shell/fields.py
 long-file mesh/shell/partition_mesh.py
 long-file mesh/solid/layered.py
@@ -176,7 +175,6 @@ past-door mesh/solid/section.py -> blade.patch
 past-door mesh/solid/section.py -> blade.skeleton
 past-door mesh/solid/section.py -> blade.solid_regions
 past-door mesh/solid/section.py -> geos.lib
-past-door mesh/solid/section.py -> geos.predicates
 past-door mesh/solid/section.py -> mesh.fill.delaunay
 past-door mesh/tables/checks.py -> mesh.health.registry
 past-door mesh/tables/geometry.py -> mesh.quality.metrics

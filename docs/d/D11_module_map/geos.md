@@ -5,15 +5,15 @@
 
 Kernel GEOS gateway: ctypes `libgeos_c`, WKB, numpy-backed 2-D types.
 
-6 modules, 1,399 lines, 61 public names. ↑ [Module map](../D11_module_map.md)
+6 modules, 1,497 lines, 65 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.geos`
 
-Kernel GEOS gateway: ctypes `libgeos_c`, WKB, numpy-backed 2-D types. Package, 36 lines, [source](../../../src/implicit_geometry_kernel/geos/__init__.py).
+Kernel GEOS gateway: ctypes `libgeos_c`, WKB, numpy-backed 2-D types. Package, 47 lines, [source](../../../src/implicit_geometry_kernel/geos/__init__.py).
 
 ## `implicit_geometry_kernel.geos.geom`
 
-Numpy-backed 2-D geometries. Module, 374 lines, [source](../../../src/implicit_geometry_kernel/geos/geom.py).
+Numpy-backed 2-D geometries. Module, 358 lines, [source](../../../src/implicit_geometry_kernel/geos/geom.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -89,12 +89,16 @@ Area and moments of a polygon: the one place the kernel evaluates the shoelace s
 
 ## `implicit_geometry_kernel.geos.predicates`
 
-Robust geometric predicates: the sign of every combinatorial decision is exact. Module, 303 lines, [source](../../../src/implicit_geometry_kernel/geos/predicates.py).
+Robust geometric predicates: the sign of every combinatorial decision is exact. Module, 406 lines, [source](../../../src/implicit_geometry_kernel/geos/predicates.py).
 
 | Name | Kind | Summary |
 |---|---|---|
 | `orientation` | function | Exact sign of the turn `a -> b -> c` in the plane. |
 | `segments_cross` | function | Whether the open segments `a0a1` and `b0b1` cross at one interior point. |
+| `orientations` | function | Exact signs of the turns `a -> b -> c` for arrays of points. |
+| `points_in_edges` | function | Whether each point is inside the closed curves made of the edges `start -> end`. |
+| `points_in_ring` | function | Whether each point is inside a ring (even-odd, exact; see `points_in_edges`). |
+| `point_in_ring` | function | Whether one point is inside a ring (`points_in_ring`). |
 | `orient2d` | function | Compiled `orientation`: exact sign of the turn `a -> b -> c`. |
 | `incircle` | function | Exact sign of the in-circle determinant of `a, b, c` and `p`. |
 

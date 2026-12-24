@@ -5,7 +5,7 @@
 
 The blade's conforming shell mesh, with its checks, fills and writers.
 
-48 modules, 18,314 lines, 242 public names. ↑ [Module map](../D11_module_map.md)
+48 modules, 18,328 lines, 242 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.mesh`
 
@@ -428,7 +428,7 @@ Tolerance propagation: covariance of shell-mesh node positions from covariance o
 
 ## `implicit_geometry_kernel.mesh.shell.types`
 
-The shell mesh record types: `ShellMesh` and `MeshRecipe`. Module, 380 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/types.py).
+The shell mesh record types: `ShellMesh` and `MeshRecipe`. Module, 394 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/types.py).
 
 | Name | Kind | Summary |
 |---|---|---|

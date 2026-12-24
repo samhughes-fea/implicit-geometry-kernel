@@ -218,8 +218,22 @@ class ShellMesh:
         direction along their rows, so ``wide[0]``-``narrow[0]`` and
         ``wide[2]``-``narrow[1]`` are the element's two edges across the bay.
         The element's own nodes run round it the way its surface's quads do
-        (one normal per surface), from any of the five. ``None`` for any other
-        element, and for five nodes that are not such rows.
+        (one normal per surface), from any of the five.
+
+        Parameters
+        ----------
+        element : int
+            Index of the element in ``elements``.
+        tol : float, optional
+            Largest difference in span position, in metres, between two nodes
+            of one row.
+
+        Returns
+        -------
+        tuple of tuple of int, or None
+            ``(wide, narrow)``: the three node ids on one station and the two
+            on the other. ``None`` for any other element, and for five nodes
+            that are not such rows.
         """
         e = tuple(int(k) for k in self.elements[element])
         if len(e) != 5 or self.surface[element] not in ("skin", "web"):

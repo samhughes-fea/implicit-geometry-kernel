@@ -272,34 +272,32 @@ stops at the inner face of the wall it stands on (the skin's, and the cap's wher
 cap runs through under the foot); a layer that ends at a web's foot stops at the web's
 face. A strip whose trimmed end passes its other end keeps its length with a negative
 gauge, so the trim is taken from its neighbour.
-With weight $w_i = t_i|\mathbf{b}_i - \mathbf{a}_i|$, area
-$A = \sum w_i$ and centroid $\bar{\boldsymbol\xi} = \sum_i w_i(\mathbf{a}_i + \mathbf{b}_i)/(2A)$,
-the second moments of a uniform straight strip about the centroid follow from
-$\int_0^1 (\alpha + \lambda\beta)^2\,\mathrm{d}\lambda$ with $\beta = b - a$, plus the
-strip's own second moment through its thickness, $w_i t_i^2/12$ along its normal
-$\mathbf{n}_i$:
+Each strip is then a quadrilateral between its two side lines and its two end faces,
+and the integrals are the exact area, centroid and second moments of those
+quadrilaterals (R7.24, `integration.strip_integrals`):
 
 \begin{equation*}
-\begin{aligned}
-I_{xx} &= \sum_i \frac{w_i}{3}\big(\hat a_{i,2}^2 + \hat a_{i,2}\hat b_{i,2} + \hat b_{i,2}^2\big)
-+ \frac{w_i t_i^2}{12} n_{i,2}^2,
+A = \sum_i A_i,
 \qquad
-I_{yy} = \sum_i \frac{w_i}{3}\big(\hat a_{i,1}^2 + \hat a_{i,1}\hat b_{i,1} + \hat b_{i,1}^2\big)
-+ \frac{w_i t_i^2}{12} n_{i,1}^2,
-\\
-I_{xy} &= \sum_i \frac{w_i}{6}\big(2\hat a_{i,1}\hat a_{i,2} + \hat a_{i,1}\hat b_{i,2}
-+ \hat b_{i,1}\hat a_{i,2} + 2\hat b_{i,1}\hat b_{i,2}\big) + \frac{w_i t_i^2}{12} n_{i,1} n_{i,2},
-\end{aligned}
+\bar{\boldsymbol\xi} = \frac{1}{A}\sum_i \mathbf{S}_i,
+\qquad
+\mathbf{J} = \sum_i \mathbf{J}_{O,i} - A\,\bar{\boldsymbol\xi}\bar{\boldsymbol\xi}^{\mathsf T},
 \tag{R11.12}
 \end{equation*}
 
-with $\hat{\mathbf{a}}_i = \mathbf{a}_i - \bar{\boldsymbol\xi}$,
-$\hat{\mathbf{b}}_i = \mathbf{b}_i - \bar{\boldsymbol\xi}$ and the R0 names
-$I_{xx} = \int \xi_2^2$, $I_{yy} = \int \xi_1^2$. *Approximation:* these are the
-thin-wall integrals; they omit the curvature of each wall across its thickness and the
-shape of the corners where walls meet (a web foot, a cap end, the trailing-edge wedge),
-a relative error $O((t/c)^2)$ with or without spar caps and webs (R6, Section 3.5;
-bug log BG-116). `SectionJet.regions` gives the exact solid integrals instead.
+with $A_i$, $\mathbf{S}_i$, $\mathbf{J}_{O,i}$ the polygon sums (R7.1)–(R7.5) of
+strip $i$ and the R0 names $I_{xx} = J_{22} = \int \xi_2^2$,
+$I_{yy} = J_{11} = \int \xi_1^2$. The end faces are: the bisector of the corner where
+a layer goes on round a vertex (a mitre, which is the curvature of the wall across
+its thickness); the web's face where a layer ends on a web; the inner face of the
+wall where a web ends on it; and the direction square to the chord where a layer
+stops between webs, as the section builder cuts it. With them the strips are the
+solid wherever the section is a stack of offset layers: on six layouts at 4 mm skins
+$I_{xx}$ is within $6\times10^{-6}$ of the exact regions. *Approximation:* the
+trailing-edge wedge is no strip: the two skins overlap in it and the bond is left
+out, a relative error $O((t/c)^2)$ in the area and in $I_{yy}$ with or without spar
+caps and webs ($1.5\times10^{-5}$ and $1.1\times10^{-4}$ at 4 mm skins; R6, Section
+3.5; bug log BG-116, IN-002). `SectionJet.regions` gives the exact solid integrals instead.
 `integrals(eccentric=False)` puts every layer on the mid-surface and runs the webs
 foot to foot, for a consumer that carries the cap eccentricity in its own laminate
 ([decision 0004](../decisions/0004-cap-on-skin-mid-surface.md)); that sum is first
@@ -547,8 +545,8 @@ the mesh size.
 | (R11.9), (R11.10) | `blade.probe._Plane.points`, `_solve` |
 | (R11.11) | `blade.probe._jet_runs`; `JetRun` |
 | Section 3.9 | `blade.probe._match_vertices`, `_move`; `SectionJet.mid_surface`, `wall`, `walls`; `JetCell`; `JetProvenance.unmatched` |
-| (R11.12) | `SectionJet.integrals`; `JetIntegrals` |
-| (R11.13) | `SectionJet.regions`, `_plane_xy`; `JetRegion`; moments `integration.green.raw_moments` |
+| (R11.12) | `SectionJet.thin_wall_strips`, `SectionJet.integrals`; `integration.strip_integrals`, `ThinWallIntegrals` |
+| (R11.13) | `SectionJet.regions`, `_plane_xy`; `JetRegion`; moments `integration.boundary.green.raw_moments` |
 | (R11.14), (R11.15) | `SectionJet.point_record`; `PointRecord.metric`, `band_area`, `layer_areas` |
 | (R11.16) | `SectionJet.rates`; `RunRates.normal`, `tangential`, `ends` |
 | (R11.17) | `SectionJet._gauge_rates`; `RunRates.thickness` |
@@ -569,9 +567,11 @@ the mesh size.
    plane, and solid regions are projected by (R11.13).
 4. **One-sided rates at stations.** (R11.7) and (R11.17) take the bay towards the tip
    at a station; a linear field's rates step there.
-5. **Thin-wall integrals.** (R11.12) omits the wall's curvature across its thickness
-   and the shape of the corners where walls meet, $O((t/c)^2)$. A web foot or a layer
-   end that meets its wall at less than about 12 degrees is left on the mid-surface.
+5. **Thin-wall integrals.** (R11.12) is exact for the layers as strips with their end
+   faces; it leaves out the trailing-edge wedge, where the two skins overlap and the
+   bond is missing, $O((t/c)^2)$ in the area and $I_{yy}$. A web foot or a layer
+   end that meets its wall at less than about 12 degrees is left on the mid-surface,
+   and an end face more than 60 degrees from square is made square (R7.24).
 6. **Inverse map.** (R11.18) is local: it starts from the nearest sample on each run
    at the point's own $z$ and can stop in a local minimum for a point far from the
    walls or near a centre of curvature. Ends are clamped.
@@ -603,7 +603,7 @@ the mesh size.
 | (R11.8)–(R11.10) | on a straight axis the two planes give the same section; on a prebent axis every point lies in its plane | `test_on_a_straight_axis_the_normal_and_z_probes_are_the_same_section`, `test_a_normal_probe_lies_in_its_plane_and_meets_every_run` |
 | (R11.11) | arc length, unit tangent and curvature of every run | `test_runs_carry_arc_length_tangent_and_curvature` |
 | Section 3.9, (R11.12) | cell areas tile the enclosed area; integrals match the walls | `test_cells_tile_the_enclosed_area_and_integrals_match_the_walls` |
-| (R11.12) | against the exact regions the error falls fourfold per halving of the gauge on six layouts with caps and webs, and is under $2\times10^{-4}$ at 4 mm skins (BG-116) | `tests/blade/test_jet_integrals_order.py` |
+| (R11.12) | against the exact regions the area and $I_{yy}$ error (the trailing-edge wedge) falls fourfold per halving of the gauge on six layouts with caps and webs and is under $2\times10^{-4}$ at 4 mm skins; $I_{xx}$ is under $10^{-5}$ (BG-116, IN-002) | `tests/blade/test_jet_integrals_order.py` |
 | (R11.13) | regions are the cut's with their shoelace values; they add up to the section; a leaning prism's area shrinks by $\cos\theta$ | `tests/blade/test_jet_regions.py` |
 | (R11.14), (R11.15) | on a tube the normal points out and the metric is $1 + n/\rho$; layer areas equal the areas of the offset regions | `tests/blade/test_point_record.py` |
 | (R11.16), (R11.17) | gauge rates follow a tapering skin | `test_wall_gauge_rates_follow_a_tapering_skin` |

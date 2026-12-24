@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import numpy as np
 
-from implicit_geometry_kernel.integration.green import SecondMomentTensor, raw_moments
-from implicit_geometry_kernel.integration.offset_boundary import BoundaryTagger, polygon_path
+from implicit_geometry_kernel.integration.boundary.green import SecondMomentTensor, raw_moments
+from implicit_geometry_kernel.integration.boundary.offset_boundary import BoundaryTagger, polygon_path
 
 R, D, N = 1.0, 0.1, 64
 

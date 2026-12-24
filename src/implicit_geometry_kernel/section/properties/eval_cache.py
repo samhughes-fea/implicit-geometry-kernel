@@ -8,7 +8,7 @@ from typing import Any
 import numpy as np
 
 from implicit_geometry_kernel._env import env_flag
-from implicit_geometry_kernel.sdf.nodes import compile_expr
+from implicit_geometry_kernel.sdf import eval_expr_batch
 
 
 def _eikonal_redistance_2d(phi, dx, dy, *, n_iter=12, dt=0.15):
@@ -50,7 +50,7 @@ class SectionEvalCache:
         if cached is not None:
             return cached
 
-        from implicit_geometry_kernel.section.midlines.host import (
+        from implicit_geometry_kernel.section.inputs import (
             resolve_section_host,
         )
 
@@ -75,7 +75,7 @@ class SectionEvalCache:
         if expr is not None:
             gid = id(grid)
             expr_cache = self._expr_cache_by_grid.setdefault(gid, {})
-            phi = np.asarray(compile_expr(expr, grid, cache=expr_cache), dtype=float)
+            phi = np.asarray(eval_expr_batch(expr, grid.X, grid.Y, expr_cache), dtype=float)
 
         if phi is None and owner is not None:
             twist = float(getattr(owner, "twist_rad", getattr(host, "twist_rad", 0.0) if host is not None else 0.0) or 0.0)

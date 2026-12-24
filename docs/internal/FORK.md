@@ -66,7 +66,7 @@ that. The file lists above use the names from before this change.
 | `section_geometry/visualisation/`, `coordinate_frames/plot.py` | `plotting/` (sibling of the kernel, not under `src/`) |
 | `coordinate_frames/` | `frames/` |
 | `section_contract/` | `contract/` |
-| `area_2d/`, `shoelace_integration/` | `integration/` (shoelace in `integration/shoelace.py`) |
+| `area_2d/`, `shoelace_integration/` | `integration/` (shoelace in `integration/boundary/shoelace.py`) |
 | each subpackage's `tests/`, `examples/`, `docs/` | top-level `tests/`, `examples/`, `docs/` |
 
 Deleted: the `api/` and `types/` re-export barrels, `section_geometry/topology/` and other

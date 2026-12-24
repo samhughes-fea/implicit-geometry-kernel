@@ -4,8 +4,8 @@ import numpy as np
 import pytest
 
 from implicit_geometry_kernel.integration import QuadtreeSpec, build_shared_quadtree
-from implicit_geometry_kernel.integration.quadtree.quadrature import section_properties_from_quadtree
-from implicit_geometry_kernel.integration.quadtree.saye import cut_leaf_moments
+from implicit_geometry_kernel.integration.area.quadrature import section_properties_from_quadtree
+from implicit_geometry_kernel.integration.area.saye import cut_leaf_moments
 
 R, C = 0.25, (0.03, -0.02)
 

@@ -181,7 +181,7 @@ def test_mid_surface_graph(cut):
 
 
 def test_cut_host_is_section_midline_host(cut):
-    from implicit_geometry_kernel.section.midlines.host import SectionMidlineHost
+    from implicit_geometry_kernel.section.inputs import SectionMidlineHost
 
     assert isinstance(cut.host, SectionMidlineHost)
 

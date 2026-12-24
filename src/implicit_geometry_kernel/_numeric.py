@@ -4,6 +4,11 @@ The kernel once wrote ``num / max(den, 1e-30)`` or ``num / (den + 1e-30)`` where
 denominator could vanish. Those guards hid the degenerate case behind an arbitrary
 epsilon. The helpers here test the case exactly (``den == 0``) and give the answer that
 is exact for it, or raise where no answer exists.
+
+It also holds the measure of a layer offset from a curve or a surface
+(:func:`offset_measure`, :func:`offset_moments`): one law that the strip integrals,
+the section jet, the surface patch and the mesh's node records all use, so it sits
+where every layer may import it.
 """
 
 from __future__ import annotations
@@ -69,6 +74,63 @@ def unit_rows(v: ArrayLike, *, what: str = "vector") -> NDArray[np.float64]:
     return v / length
 
 
+def offset_measure(q: ArrayLike, trace: ArrayLike, det: ArrayLike = 0.0) -> NDArray[np.float64]:
+    """Length or area at offset ``q`` per unit of the reference: ``det(1 - q S)``.
+
+    A point at offset ``q`` along the normal of a curve or a surface with shape
+    operator ``S`` has the measure ``det(1 - q S) = 1 - q tr S + q^2 det S`` times the
+    reference's (R7.24, R11.21): shorter inside a turn, longer outside it.
+
+    Parameters
+    ----------
+    q : array_like
+        Offset along the normal, metres.
+    trace : array_like
+        ``tr S`` in 1/m: the signed curvature ``kappa`` of a curve, or ``2 H`` (twice
+        the mean curvature) of a surface, positive where the reference turns towards
+        its normal.
+    det : array_like, optional
+        ``det S`` in 1/m^2: zero for a curve (the default), the Gaussian curvature
+        ``K`` for a surface.
+
+    Returns
+    -------
+    ndarray
+        The ratio, broadcast over the inputs; 1 on the reference itself.
+    """
+    z = np.asarray(q, float)
+    return np.asarray(1.0 - np.asarray(trace, float) * z + np.asarray(det, float) * z * z, float)
+
+
+def offset_moments(lo: ArrayLike, hi: ArrayLike, trace: ArrayLike, det: ArrayLike = 0.0, *,
+                   order: int = 0) -> tuple[NDArray[np.float64], ...]:
+    """Moments through a layer of the offset measure: ``int q^k det(1 - q S) dq``.
+
+    The integrals from ``lo`` to ``hi`` of ``q^k (1 - q tr S + q^2 det S)`` for
+    ``k = 0 .. order``, in closed form. ``k = 0`` is the layer's area (curve) or volume
+    (surface) per unit of the reference; ``k = 1`` and ``2`` weight its first and second
+    moments about the reference.
+
+    Parameters
+    ----------
+    lo, hi : array_like
+        The layer's two faces as offsets along the normal, metres.
+    trace, det : array_like
+        ``tr S`` and ``det S`` as :func:`offset_measure` takes them.
+    order : int, optional
+        Highest power ``k``. Default 0.
+
+    Returns
+    -------
+    tuple of ndarray
+        ``order + 1`` arrays, broadcast over the inputs.
+    """
+    a, b = np.asarray(lo, float), np.asarray(hi, float)
+    tr, dt = np.asarray(trace, float), np.asarray(det, float)
+    power = [(b ** (k + 1) - a ** (k + 1)) / (k + 1) for k in range(order + 3)]  # int q^k dq
+    return tuple(np.asarray(power[k] - tr * power[k + 1] + dt * power[k + 2], float) for k in range(order + 1))
+
+
 _NUMBER = re.compile(r"[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?")
 
 
@@ -91,4 +153,4 @@ def parse_number(text: str) -> float | None:
     return float(token) if _NUMBER.fullmatch(token) else None
 
 
-__all__ = ["parse_number", "segment_param", "unit_rows"]
+__all__ = ["offset_measure", "offset_moments", "parse_number", "segment_param", "unit_rows"]

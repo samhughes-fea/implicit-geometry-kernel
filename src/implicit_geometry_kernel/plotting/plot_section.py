@@ -6,7 +6,7 @@ import matplotlib.pyplot as plt
 
 from implicit_geometry_kernel.section.properties.eval_cache import SectionEvalCache
 from implicit_geometry_kernel.section.boundary.labels import is_core_label
-from implicit_geometry_kernel.integration.quadtree.quadrature import label_boundary_segments
+from implicit_geometry_kernel.integration import label_boundary_segments
 from .frames import fit_square_section_axes
 from .plot_section_axes import (
     _DEFAULT_CORE_ALPHA,

@@ -6,7 +6,7 @@ from collections.abc import Mapping
 from typing import Any
 
 from implicit_geometry_kernel.contract import CellWallLoop, ShellMidlineStrip
-from implicit_geometry_kernel.integration.quadtree.tree import QuadTreeMesh
+from implicit_geometry_kernel.integration import QuadTreeMesh
 from implicit_geometry_kernel.section.spec.results import (
     SectionGeometryResult,
     SectionPropertiesMeta,

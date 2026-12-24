@@ -14,7 +14,7 @@ from typing import Any, Sequence, Union
 import numpy as np
 
 from implicit_geometry_kernel._numeric import parse_number
-from implicit_geometry_kernel.sdf.shapes.airfoil import chord_stations, resolve_spacing
+from implicit_geometry_kernel.sdf import chord_stations, resolve_spacing
 
 
 # ---------------------------------------------------------------------------
@@ -135,7 +135,7 @@ class Airfoil:
         if len(code) != 4 or not code.isdigit():
             raise ValueError("a NACA 4-digit code has four digits, e.g. '0018'")
         m, p, t = int(code[0]) / 100.0, int(code[1]) / 10.0, int(code[2:]) / 100.0
-        from implicit_geometry_kernel.sdf.shapes.naca import naca_four_digit_vertices
+        from implicit_geometry_kernel.sdf import naca_four_digit_vertices
 
         # ``n`` is points per surface; the shared helper takes the total around the contour
         verts = naca_four_digit_vertices(m, p, t, 2 * int(n) - 1, 1.0, closed_te=closed_te)
@@ -150,7 +150,7 @@ class Airfoil:
         code = str(code).strip()
         if len(code) != 5 or not code.isdigit():
             raise ValueError("a NACA 5-digit code has five digits, e.g. '23012'")
-        from implicit_geometry_kernel.sdf.shapes.naca import naca_five_digit_vertices
+        from implicit_geometry_kernel.sdf import naca_five_digit_vertices
 
         L, pq, tt = int(code[0]), int(code[1:3]), int(code[3:])
         verts = naca_five_digit_vertices(L, pq, tt, 2 * int(n) - 1, 1.0, closed_te=closed_te)
@@ -164,7 +164,7 @@ class Airfoil:
         is scaled to ``t_percent``; its camber, and so its design lift (0.4 or 0.2),
         is kept. The name says so: ``naca6(64, 18)`` is ``"NACA 64-218"``.
         """
-        from implicit_geometry_kernel.sdf.shapes.naca import naca_six_series_vertices
+        from implicit_geometry_kernel.sdf import naca_six_series_vertices
 
         verts = naca_six_series_vertices(int(family), float(t_percent), 2 * int(n) - 1, 1.0,
                                          closed_te=closed_te)
@@ -234,7 +234,7 @@ class Airfoil:
         """
         t_frac = getattr(self, "_analytic_t", None)
         if t_frac is not None:
-            from implicit_geometry_kernel.sdf.shapes.naca import naca_four_digit_thickness
+            from implicit_geometry_kernel.sdf import naca_four_digit_thickness
 
             return naca_four_digit_thickness(x_c, t_frac, closed_te=getattr(self, "_closed_te", True))
         return self.surface("upper", x_c) - self.surface("lower", x_c)
@@ -406,7 +406,7 @@ class Airfoil:
         AirfoilSDF
             The polygon SDF.
         """
-        from implicit_geometry_kernel.sdf.shapes.airfoil import AirfoilSDF
+        from implicit_geometry_kernel.sdf import AirfoilSDF
 
         spacing = resolve_spacing(spacing, "Airfoil.to_sdf")
         return AirfoilSDF.from_airfoil(self, chord=chord, n=n, spacing=spacing)

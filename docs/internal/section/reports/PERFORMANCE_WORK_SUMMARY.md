@@ -73,7 +73,7 @@ flowchart LR
 
 | Area | Key files |
 |------|-----------|
-| Multi-field refine / shared mesh | `src/implicit_geometry_kernel/integration/quadtree.py` |
+| Multi-field refine / shared mesh | `src/implicit_geometry_kernel/integration/area.py` |
 | Quadrature / center φ attach | `src/implicit_geometry_kernel/integration/quadrature.py` |
 | Section adapter | `src/implicit_geometry_kernel/section/engine/area_mesh.py` |
 | Backend wiring | `src/implicit_geometry_kernel/section/interface/props_compute.py`, `engine/props_backend.py` |
@@ -513,7 +513,7 @@ justified** (props remain constructive/hybrid shoelace, not a multi-union spike)
 ## Phase 14 — Cap–web topology vectorize + props stage keys (T1–T2)
 
 **T1:** batched edge×edge intersections via `intersect_open_polylines_2d` in
-[`ring_geometry.py`](../../../../src/implicit_geometry_kernel/section/midlines/ring_geometry.py), used by
+[`ring_geometry.py`](../../../../src/implicit_geometry_kernel/section/curves/ring_geometry.py), used by
 `insert_cap_web_interior_junctions`.
 `topology_cap_web` ~0.004 → ~0.0005 s on 2D-CN.
 

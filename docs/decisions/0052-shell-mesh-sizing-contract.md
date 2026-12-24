@@ -103,3 +103,28 @@ curved ones up to the last item:
   curved blocks only, holds the mesh lines, and is kept only where quality does not
   drop; it is built only if measurement by curvature class shows a shortfall. Plan
   rows SS10 and SS11.
+
+**Rule 1 along part of the span, as built (22 Dec 2026).** Two neighbouring lines
+within `e` local edges of each other at a station meet at that station (R9 (R9.30)):
+a held line gives way before a partition boundary, a partition boundary before a web
+foot. The strip between them ends in triangles in the bay where they part, the one
+kind of skin triangle outside the trailing-edge closure, and the strict check admits
+it only at a node two skeleton lines share. The trailing-edge closure's extent is
+read per station. Left open: a web within `e` edges of another line over its whole
+height (a narrow member), where meeting would leave the web no height.
+
+**Rule 4 as built, first part (23 Dec 2026).** A gap beside a bay shorter than half
+the target edge is filled with rows at equal steps of a size function that grows by
+two per bay from that bay (R9 (R9.31)); gaps with no short bay beside them keep
+their equal bays, so blades without a close event keep their rows. The inverted
+quads at the root of the four- and five-web layouts were not a matter of pitch: the
+ring started at the closure's first node, which jumps where the aft web starts, and
+now starts at the trailing-edge vertex (R9 Section 3.18). Left open: row pitch by
+span curvature.
+
+**Pentagon transitions, as built (23 Dec 2026).** Rule 2 says "in quads", and that
+stays the default. `transitions="pentagon"` is an option beside it: a count changes
+by one in a single five-sided element with no node inside the bay (R9 (R9.32)), so
+the counts need no parity and a strip can lose one column where the quad pattern
+needs room for two. The contract's bounds are the same in both modes. A change of
+default is a maintainer decision on the comparison over the gallery layouts.

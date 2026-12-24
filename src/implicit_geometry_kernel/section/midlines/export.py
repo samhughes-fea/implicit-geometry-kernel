@@ -24,7 +24,7 @@ from __future__ import annotations
 from typing import Any
 
 from implicit_geometry_kernel.contract import ShellMidlineStrip
-from implicit_geometry_kernel.section.midlines.host import (
+from implicit_geometry_kernel.section.inputs import (
     CapShellComponentLike,
     SectionMidlineHost,
     SkinShellComponentLike,

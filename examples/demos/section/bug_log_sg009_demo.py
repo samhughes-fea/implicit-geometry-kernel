@@ -37,7 +37,7 @@ assert _spec.loader is not None
 _spec.loader.exec_module(_ensure_mod)
 _ensure_mod.ensure_repo_path()
 
-from implicit_geometry_kernel.section.midlines.ring_geometry import (
+from implicit_geometry_kernel.section.curves import (
     intersect_open_polylines_2d,
 )
 from implicit_geometry_kernel.plotting.figure_io import (

@@ -13,7 +13,7 @@ from typing import Any, Optional, Tuple
 
 import numpy as np
 
-from implicit_geometry_kernel.sdf.kernels.primitives import (
+from implicit_geometry_kernel.sdf.kernels import (
     sdf_box,
     sdf_capsule,
     sdf_circle,
@@ -23,8 +23,8 @@ from implicit_geometry_kernel.sdf.kernels.primitives import (
     sdf_rounded_box,
 )
 from implicit_geometry_kernel.sdf.nodes.base import NO_FEATURE, EvalCache, FieldSample, SDFNode
+from implicit_geometry_kernel.sdf.nodes.bbox import BBox, box_rotate
 
-BBox = Tuple[float, float, float, float]
 
 
 @dataclass(frozen=True)
@@ -37,11 +37,10 @@ class Expr(SDFNode):
         Returns
         -------
         tuple of float or None
-            The box, or ``None`` when the region is unbounded or unknown.
+            The box, or ``None`` when the region is unbounded or unknown. Each shape
+            gives its own; a shape that does not is taken as unbounded.
         """
-        from implicit_geometry_kernel.sdf.nodes.bbox import expr_bbox
-
-        return expr_bbox(self)
+        return None
 
 
 @dataclass(frozen=True)
@@ -66,6 +65,16 @@ class Circle(_Leaf):
     def _phi(self, x, y):
         return sdf_circle(x, y, self.cx, self.cy, self.r)
 
+    def bbox(self) -> Optional[BBox]:
+        """Bounding box of the circle (see ``Expr.bbox``).
+
+        Returns
+        -------
+        tuple of float or None
+            ``(x_min, x_max, y_min, y_max)``, or ``None`` when unbounded.
+        """
+        return (self.cx - self.r, self.cx + self.r, self.cy - self.r, self.cy + self.r)
+
 
 @dataclass(frozen=True)
 class Box(_Leaf):
@@ -77,6 +86,16 @@ class Box(_Leaf):
 
     def _phi(self, x, y):
         return sdf_box(x, y, cx=self.cx, cy=self.cy, half_w=self.half_w, half_h=self.half_h)
+
+    def bbox(self) -> Optional[BBox]:
+        """Bounding box of the box itself (see ``Expr.bbox``).
+
+        Returns
+        -------
+        tuple of float or None
+            ``(x_min, x_max, y_min, y_max)``, or ``None`` when unbounded.
+        """
+        return (self.cx - self.half_w, self.cx + self.half_w, self.cy - self.half_h, self.cy + self.half_h)
 
 
 @dataclass(frozen=True)
@@ -90,6 +109,21 @@ class RoundedBox(_Leaf):
 
     def _phi(self, x, y):
         return sdf_rounded_box(x, y, cx=self.cx, cy=self.cy, half_w=self.half_w, half_h=self.half_h, r=self.r)
+
+    def bbox(self) -> Optional[BBox]:
+        """Bounding box of the box grown by the corner radius (see ``Expr.bbox``).
+
+        Returns
+        -------
+        tuple of float or None
+            ``(x_min, x_max, y_min, y_max)``, or ``None`` when unbounded.
+        """
+        return (
+            self.cx - self.half_w - self.r,
+            self.cx + self.half_w + self.r,
+            self.cy - self.half_h - self.r,
+            self.cy + self.half_h + self.r,
+        )
 
 
 @dataclass(frozen=True)
@@ -105,6 +139,17 @@ class OrientedBox(_Leaf):
         return sdf_oriented_box(x, y, cx=self.cx, cy=self.cy, half_w=self.half_w, half_h=self.half_h,
                                 angle=self.angle)
 
+    def bbox(self) -> Optional[BBox]:
+        """Bounding box of the turned box (see ``Expr.bbox``).
+
+        Returns
+        -------
+        tuple of float or None
+            ``(x_min, x_max, y_min, y_max)``, or ``None`` when unbounded.
+        """
+        base = (self.cx - self.half_w, self.cx + self.half_w, self.cy - self.half_h, self.cy + self.half_h)
+        return box_rotate(base, self.angle, self.cx, self.cy)
+
 
 @dataclass(frozen=True)
 class Capsule(_Leaf):
@@ -117,6 +162,21 @@ class Capsule(_Leaf):
 
     def _phi(self, x, y):
         return sdf_capsule(x, y, ax=self.ax, ay=self.ay, bx=self.bx, by=self.by, r=self.r)
+
+    def bbox(self) -> Optional[BBox]:
+        """Bounding box of the segment grown by the radius (see ``Expr.bbox``).
+
+        Returns
+        -------
+        tuple of float or None
+            ``(x_min, x_max, y_min, y_max)``, or ``None`` when unbounded.
+        """
+        return (
+            min(self.ax, self.bx) - self.r,
+            max(self.ax, self.bx) + self.r,
+            min(self.ay, self.by) - self.r,
+            max(self.ay, self.by) + self.r,
+        )
 
 
 @dataclass(frozen=True)
@@ -149,6 +209,17 @@ class Polygon(_Leaf):
     def _phi(self, x, y):
         return sdf_polygon(x, y, self._array)
 
+    def bbox(self) -> Optional[BBox]:
+        """Bounding box of the vertices (see ``Expr.bbox``).
+
+        Returns
+        -------
+        tuple of float or None
+            ``(x_min, x_max, y_min, y_max)``, or ``None`` when unbounded.
+        """
+        verts = self._array
+        return (float(verts[:, 0].min()), float(verts[:, 0].max()), float(verts[:, 1].min()), float(verts[:, 1].max()))
+
 
 @dataclass(frozen=True, eq=False)
 class CallableField(_Leaf):
@@ -177,6 +248,6 @@ class CallableField(_Leaf):
 
 
 __all__ = [
-    "BBox", "Box", "CallableField", "Capsule", "Circle", "Expr", "HalfPlane", "OrientedBox",
+    "Box", "CallableField", "Capsule", "Circle", "Expr", "HalfPlane", "OrientedBox",
     "Polygon", "RoundedBox",
 ]

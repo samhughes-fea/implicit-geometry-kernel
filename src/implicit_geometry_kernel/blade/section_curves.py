@@ -8,8 +8,8 @@ from __future__ import annotations
 
 import numpy as np
 
-from implicit_geometry_kernel.sdf.shapes.smooth_curve import CurveSampling, SmoothCurve
-from implicit_geometry_kernel.sdf.solve import intersect_fields
+from implicit_geometry_kernel.sdf import CurveSampling, SmoothCurve
+from implicit_geometry_kernel.sdf import intersect_fields
 
 
 def ring_curve(points: np.ndarray) -> SmoothCurve:

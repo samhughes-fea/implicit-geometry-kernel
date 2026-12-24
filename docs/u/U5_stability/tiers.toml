@@ -101,7 +101,7 @@ tolerance = [
 
 [provisional]
 root = [
-    "GeometricIntegrals", "PlyDrop", "SectionSample", "geometric_integrals",
+    "PlyDrop", "SectionSample",
 ]
 archive = [
     "ARCHIVE_FORMAT", "ARCHIVE_SCHEMA", "Archive", "ArchiveError", "load",
@@ -111,7 +111,7 @@ blade = [
     "AxisFrames", "BladeField", "CURVATURE_KINDS", "CutLayerAssignment",
     "FOOT_BAND_KINDS", "FeasibilityMargin", "FeasibilityMargins", "FibrePath",
     "FieldDerivative", "FieldEvent", "FieldLocation", "FieldReport",
-    "GeometricIntegrals", "JetCell", "JetIntegrals", "JetPlacement", "JetProvenance",
+    "JetCell", "JetPlacement", "JetProvenance",
     "JetRates", "JetRegion", "JetRun", "JetTopology", "JointAngles", "MedialRadii",
     "NormalSectionCut", "PatchDistance", "PlyDrop", "PointLayers", "PointRecord",
     "RunCurve", "RunRates", "SECTION_JET_VERSION", "SectionJet", "SectionSample",
@@ -122,7 +122,7 @@ blade = [
     "cap_layer_sides_from_windio_structure", "cap_side_series_from_windio_structure",
     "cap_side_windows_fn_from_windio_structure", "check_feasible",
     "feasibility_along_span", "feasibility_margins", "fixed_angle_path",
-    "foot_sub_partitions", "geodesic_path", "geometric_integrals", "inscribed_radius",
+    "foot_sub_partitions", "geodesic_path", "inscribed_radius",
     "joint_angles", "joint_issues", "medial_radii", "parameter_value", "partition_edge_curve",
     "point_layers", "probe", "reference_axis_frames", "resolve_insets", "run_t",
     "section_arc_map", "section_skeleton", "shell_strips_from_graph",
@@ -148,11 +148,15 @@ frames = [
     "transform_vectors_B_to_swapped", "transform_vectors_swapped_to_B",
 ]
 integration = [
-    "AreaMesh2D", "BoundaryPath", "BoundaryTagger", "ClosedSpline", "FieldMesh2D",
-    "OffsetFamily", "PhiSampler", "QuadCell", "QuadTreeMesh", "ThinWallTensors",
-    "build_area_mesh_2d", "build_area_meshes_2d", "build_shared_quadtree",
-    "ensure_closed", "ring_sums_S", "section_properties_all_labels",
-    "section_properties_from_quadtree", "smooth_contour", "thin_wall_tensors",
+    "AreaMesh2D", "BOUNDARY_POLYGON_SUMS", "BoundaryPath", "BoundaryTagger",
+    "ClosedSpline", "FieldMesh2D", "INTEGRATION_METHODS", "OffsetFamily", "PhiSampler",
+    "QuadCell", "QuadTreeMesh", "ThinWallIntegrals", "as_strips",
+    "boundary_polygon_centroid", "boundary_polygon_sums", "build_area_mesh_2d",
+    "build_area_meshes_2d", "build_shared_quadtree", "ensure_closed", "ring_sums_S",
+    "section_properties_all_labels", "section_properties_from_quadtree",
+    "smooth_contour", "strip_integrals", "thin_wall_integrals",
+    "SupportBox", "label_boundary_segments", "label_fill_polygons", "leaf_bounds",
+    "moment_sensitivity", "polygon_path", "raw_moments", "tensor_sensitivity",
 ]
 mesh = [
     "ElementAxes", "axis_directions", "element_axes",
@@ -184,6 +188,11 @@ sdf = [
     "ComplementNode", "LawOffsetNode", "MaxNode", "SpanIntervalNode",
     "distance_hessian", "eval_expr", "eval_expr_batch", "intersect_fields",
     "line_field", "subtract_expr", "union_expr",
+    "CallableSDF", "EvalCache", "FieldOffsetNode", "PolylineBandSDF", "TrimNode",
+    "chord_stations", "expr_bbox", "naca_five_digit_vertices",
+    "naca_four_digit_thickness", "naca_four_digit_vertices",
+    "naca_six_series_vertices", "resolve_spacing", "sdf_polyline_unsigned_numba",
+    "shape_velocity",
 ]
 section = [
     "MultiCellSection", "SectionPropertyCovariance", "SectionPropertyJacobian",
@@ -198,6 +207,8 @@ structure = [
 ]
 
 [internal.root]
+GeometricIntegrals = "integration.ThinWallIntegrals"
+geometric_integrals = "SectionCut.integrals() or integration.thin_wall_integrals(cut)"
 FeatureTable = "implicit_geometry_kernel.sdf.FeatureTable"
 FieldSample = "implicit_geometry_kernel.sdf.FieldSample"
 GeometrySolver = "implicit_geometry_kernel.sdf.GeometrySolver"
@@ -208,6 +219,9 @@ TagNode = "implicit_geometry_kernel.sdf.TagNode"
 wall_meta_from_cut = "implicit_geometry_kernel.blade.wall_meta_from_cut"
 
 [internal.blade]
+GeometricIntegrals = "integration.ThinWallIntegrals"
+JetIntegrals = "integration.ThinWallIntegrals"
+geometric_integrals = "SectionCut.integrals() or integration.thin_wall_integrals(cut)"
 FOOT_KINDS = "blade.FOOT_BAND_KINDS"
 KINDS = "blade.CURVATURE_KINDS"
 cap_chord_windows_from_windio_structure = "BladeGeometry.from_windio"
@@ -241,6 +255,8 @@ twisted_pitch_axis_blade_frame_to_naca = "frames.blade_to_chord"
 zero_twist_pitch_axis_station_frame_to_naca = "frames.S_to_naca"
 
 [internal.integration]
+ThinWallTensors = "integration.ThinWallIntegrals"
+thin_wall_tensors = "integration.thin_wall_integrals(midline, thickness)"
 QuadTreeSpec = "integration.QuadtreeSpec"
 build_root_quadtree = "QuadtreeSpec with section_properties_S"
 build_square_root_forest = "QuadtreeSpec with section_properties_S"

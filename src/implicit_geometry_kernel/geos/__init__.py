@@ -15,13 +15,25 @@ from implicit_geometry_kernel.geos.geom import (
     loads,
     signed_area,
 )
-from implicit_geometry_kernel.geos.predicates import incircle, orient2d, orientation, segments_cross
+from implicit_geometry_kernel.geos.polygon import INTEGRATION_METHODS, BOUNDARY_POLYGON_SUMS, boundary_polygon_centroid, boundary_polygon_sums
+from implicit_geometry_kernel.geos.predicates import (
+    incircle,
+    orient2d,
+    orientation,
+    orientations,
+    point_in_ring,
+    points_in_edges,
+    points_in_ring,
+    segments_cross,
+)
 from implicit_geometry_kernel.geos.wkb import dumps
 
 __all__ = [
+    "INTEGRATION_METHODS",
     "GeometryCollection",
     "LineString",
     "MultiPolygon",
+    "BOUNDARY_POLYGON_SUMS",
     "Point",
     "Polygon",
     "dumps",
@@ -30,6 +42,12 @@ __all__ = [
     "loads",
     "orient2d",
     "orientation",
+    "orientations",
+    "point_in_ring",
+    "points_in_edges",
+    "points_in_ring",
+    "boundary_polygon_centroid",
+    "boundary_polygon_sums",
     "segments_cross",
     "signed_area",
 ]

@@ -31,7 +31,7 @@ from implicit_geometry_kernel.plotting.blade import (  # noqa: E402
     live_web_fracs,
     sample_planform,
 )
-from implicit_geometry_kernel.integration.quadtree import leaf_bounds  # noqa: E402
+from implicit_geometry_kernel.integration.area import leaf_bounds  # noqa: E402
 from implicit_geometry_kernel.section.boundary.labels import (  # noqa: E402
     is_core_label,
     is_wall_solid_label,

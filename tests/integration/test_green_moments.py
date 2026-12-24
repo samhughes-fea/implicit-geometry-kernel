@@ -3,14 +3,14 @@
 import numpy as np
 import pytest
 
-from implicit_geometry_kernel.integration.green import (
+from implicit_geometry_kernel.integration.boundary.green import (
     ClosedSpline,
     SecondMomentTensor,
     exact_second_moments,
     raw_moments,
     thin_wall_tensors,
 )
-from implicit_geometry_kernel.integration.shoelace import section_properties_S
+from implicit_geometry_kernel.integration.boundary.shoelace import section_properties_S
 
 A, B = 0.5, 0.09
 
@@ -37,7 +37,7 @@ def test_polygon_curve_reproduces_the_shoelace_values():
     pts = _ellipse(37, 0.2, 0.05)
     from implicit_geometry_kernel.geos.geom import Polygon
 
-    from implicit_geometry_kernel.integration.green import PolygonCurve
+    from implicit_geometry_kernel.integration.boundary.green import PolygonCurve
 
     raw = raw_moments(PolygonCurve(pts))
     # section_properties_S gives area, centroid and second moments about the frame origin

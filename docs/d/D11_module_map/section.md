@@ -5,7 +5,7 @@
 
 One structural cross-section built from an aerofoil, a layout and wall gauges.
 
-79 modules, 14,328 lines, 371 public names. ↑ [Module map](../D11_module_map.md)
+81 modules, 14,415 lines, 371 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.section`
 
@@ -89,14 +89,6 @@ Build `MultiCellSection` from parametric `SectionLayout`. Module, 275 lines, [so
 | `as_section_layout` | function | Normalise catalogue specs to the parametric layout SoT. |
 | `multicell_from_section_layout` | function | Assemble from parametric `SectionLayout` (catalogue key optional). |
 | `multicell_from_layout` | function | Assemble a sized `MultiCellSection`. |
-
-## `implicit_geometry_kernel.section.assembly.labels`
-
-Canonical component label enum. Module, 18 lines, [source](../../../src/implicit_geometry_kernel/section/assembly/labels.py).
-
-| Name | Kind | Summary |
-|---|---|---|
-| `ComponentLabel` | class | Canonical string labels for section subcomponents. |
 
 ## `implicit_geometry_kernel.section.assembly.members`
 
@@ -311,7 +303,7 @@ Build void-cell wall loops as the faces of the labelled wall graph. Module, 351 
 
 ## `implicit_geometry_kernel.section.cells.geom`
 
-Skin-ring helpers for the void-cell wall loops: ordering, closure, area. Module, 198 lines, [source](../../../src/implicit_geometry_kernel/section/cells/geom.py).
+Skin-ring helpers for the void-cell wall loops: ordering, closure, area. Module, 197 lines, [source](../../../src/implicit_geometry_kernel/section/cells/geom.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -322,6 +314,67 @@ Skin-ring helpers for the void-cell wall loops: ordering, closure, area. Module,
 ## `implicit_geometry_kernel.section.cells.loops`
 
 cell_wall_loops =============== Constructive cell-wall mid-surface loops from skin + web midlines. Module, 16 lines, [source](../../../src/implicit_geometry_kernel/section/cells/loops.py).
+
+## `implicit_geometry_kernel.section.curves`
+
+Rings and polylines as arrays of points: arc length, nearest point, intersection. Package, 48 lines, [source](../../../src/implicit_geometry_kernel/section/curves/__init__.py).
+
+## `implicit_geometry_kernel.section.curves.ring_geometry`
+
+Closed-ring and open-polyline geometry helpers for shell strip topology. Module, 409 lines, [source](../../../src/implicit_geometry_kernel/section/curves/ring_geometry.py).
+
+| Name | Kind | Summary |
+|---|---|---|
+| `closed_ring_edge_data` | function | Per-edge length, arc offset at each vertex start, and perimeter `L`. |
+| `merge_sorted_s_values` | function | Sorted arc positions with any closer than `tol_m` to the previous kept one dropped. |
+| `nearest_on_closed_polyline` | function | Closest point on a closed polygonal ring; returns `(s, yz)` with `s` in `[0, L)`. |
+| `nearest_on_closed_polyline_many` | function | Batch closest points on a closed ring; returns `(s[M], yz[M,2])`. |
+| `yz_at_s_on_closed_ring` | function | The point at arc length `s` (taken modulo the perimeter `L`) on a closed ring. |
+| `arc_polyline_no_wrap` | function | Polyline samples from `s_lo` to `s_hi` along the ring (`s_lo < s_hi`). |
+| `arc_polyline_wrap` | function | Arc from `s_lo` forward through `L` and `0` to `s_hi` (`s_lo > s_hi` on the circle). |
+| `open_polyline_prefix_lengths` | function | Cumulative distance along open polyline `pts`; `prefix[i]` = arc to vertex `i`. |
+| `intersect_open_segments_2d` | function | Strict-interior intersection of segment `a0a1` with `b0b1`; `ta,tb` in `(0,1)`. |
+| `intersect_open_polylines_2d` | function | All strict-interior edge×edge intersections of two open polylines. |
+| `intersect_web_axis_open_polyline_2d` | function | Interior hits of the web axis (`web[0]→web[-1]`) against an open polyline. |
+| `open_polyline_min_segment_length` | function | Shortest segment of an open polyline; infinite with fewer than two points. |
+| `point_to_open_polyline_nearest` | function | Nearest distance and point from 2-D point `p` to open polyline `w`. |
+| `points_to_open_polyline_distances` | function | Nearest distance from each 2-D point to open polyline `w`, in one vectorised pass. |
+| `normal_2d_ccw` | function | Unit normal: 90° CCW rotation of a 2-D tangent (same convention as MITC4 assembly). |
+
+## `implicit_geometry_kernel.section.inputs`
+
+The records a section is described with, below every module that builds one. Package, 30 lines, [source](../../../src/implicit_geometry_kernel/section/inputs/__init__.py).
+
+## `implicit_geometry_kernel.section.inputs.host`
+
+Public section host Protocol for midline / mesh export (C++-portable seam). Module, 123 lines, [source](../../../src/implicit_geometry_kernel/section/inputs/host.py).
+
+| Name | Kind | Summary |
+|---|---|---|
+| `ShellComponentLike` | class | Chord-frame shell solid that can emit a midline polyline. |
+| `ShellComponentLike.midline_polyline` | method |  |
+| `SkinShellComponentLike` | class | Outer-skin solid ABI: closed midline + wall thickness. |
+| `SkinShellComponentLike.midline_polyline` | method |  |
+| `WebShellComponentLike` | class | Shear-web solid ABI: open midline + thickness + alignment. |
+| `WebShellComponentLike.midline_polyline` | method |  |
+| `CapShellComponentLike` | class | Spar-cap solid ABI: open midline + `cap_height` + `surface`. |
+| `CapShellComponentLike.midline_polyline` | method |  |
+| `SectionMidlineHost` | class | Section objects that can emit FE-agnostic midline strips. |
+| `SectionMidlineHost.airfoil` | property | Airfoil SDF / outline carrier used for LE/TE and chord. |
+| `SectionMidlineHost.twist_rad` | property | Section twist angle in radians (S → B frame). |
+| `SectionMidlineHost.components_unrotated` | property | Chord-frame skin + web (+ core) components keyed by label. |
+| `SectionMidlineHost.spar_cap_components_unrotated` | property | Chord-frame spar-cap components keyed by label (may be empty). |
+| `SectionMidlineHost.components` | property | Active labelled component map. |
+| `SectionMidlineHost.labels` | property | Component labels in map order. |
+| `resolve_section_host` | function | Unwrap wrappers that expose `underlying_section` when present. |
+
+## `implicit_geometry_kernel.section.inputs.labels`
+
+Canonical component label enum. Module, 18 lines, [source](../../../src/implicit_geometry_kernel/section/inputs/labels.py).
+
+| Name | Kind | Summary |
+|---|---|---|
+| `ComponentLabel` | class | Canonical string labels for section subcomponents. |
 
 ## `implicit_geometry_kernel.section.junctions`
 
@@ -464,29 +517,6 @@ shell_midline_export ==================== Export `section_geometry` subcomponent
 | `build_shell_midline_strips` | function | Extract per-subcomponent midline strips from a `SectionMidlineHost`. |
 | `build_solid_cap_strips` | function | Cap recipe midlines for stacked **solids** on `cut.walls`. |
 
-## `implicit_geometry_kernel.section.midlines.host`
-
-Public section host Protocol for midline / mesh export (C++-portable seam). Module, 123 lines, [source](../../../src/implicit_geometry_kernel/section/midlines/host.py).
-
-| Name | Kind | Summary |
-|---|---|---|
-| `ShellComponentLike` | class | Chord-frame shell solid that can emit a midline polyline. |
-| `ShellComponentLike.midline_polyline` | method |  |
-| `SkinShellComponentLike` | class | Outer-skin solid ABI: closed midline + wall thickness. |
-| `SkinShellComponentLike.midline_polyline` | method |  |
-| `WebShellComponentLike` | class | Shear-web solid ABI: open midline + thickness + alignment. |
-| `WebShellComponentLike.midline_polyline` | method |  |
-| `CapShellComponentLike` | class | Spar-cap solid ABI: open midline + `cap_height` + `surface`. |
-| `CapShellComponentLike.midline_polyline` | method |  |
-| `SectionMidlineHost` | class | Section objects that can emit FE-agnostic midline strips. |
-| `SectionMidlineHost.airfoil` | property | Airfoil SDF / outline carrier used for LE/TE and chord. |
-| `SectionMidlineHost.twist_rad` | property | Section twist angle in radians (S → B frame). |
-| `SectionMidlineHost.components_unrotated` | property | Chord-frame skin + web (+ core) components keyed by label. |
-| `SectionMidlineHost.spar_cap_components_unrotated` | property | Chord-frame spar-cap components keyed by label (may be empty). |
-| `SectionMidlineHost.components` | property | Active labelled component map. |
-| `SectionMidlineHost.labels` | property | Component labels in map order. |
-| `resolve_section_host` | function | Unwrap wrappers that expose `underlying_section` when present. |
-
 ## `implicit_geometry_kernel.section.midlines.junction_primitives`
 
 Analytic junction primitives (axis × offset locus / final cap polyline). Module, 154 lines, [source](../../../src/implicit_geometry_kernel/section/midlines/junction_primitives.py).
@@ -501,28 +531,6 @@ Analytic junction primitives (axis × offset locus / final cap polyline). Module
 ## `implicit_geometry_kernel.section.midlines.offset_ring`
 
 Midline-facing offset-ring helpers (sibling `offset_math`). Module, 17 lines, [source](../../../src/implicit_geometry_kernel/section/midlines/offset_ring.py).
-
-## `implicit_geometry_kernel.section.midlines.ring_geometry`
-
-Closed-ring and open-polyline geometry helpers for shell strip topology. Module, 408 lines, [source](../../../src/implicit_geometry_kernel/section/midlines/ring_geometry.py).
-
-| Name | Kind | Summary |
-|---|---|---|
-| `closed_ring_edge_data` | function | Per-edge length, arc offset at each vertex start, and perimeter `L`. |
-| `merge_sorted_s_values` | function | Sorted arc positions with any closer than `tol_m` to the previous kept one dropped. |
-| `nearest_on_closed_polyline` | function | Closest point on a closed polygonal ring; returns `(s, yz)` with `s` in `[0, L)`. |
-| `nearest_on_closed_polyline_many` | function | Batch closest points on a closed ring; returns `(s[M], yz[M,2])`. |
-| `yz_at_s_on_closed_ring` | function | The point at arc length `s` (taken modulo the perimeter `L`) on a closed ring. |
-| `arc_polyline_no_wrap` | function | Polyline samples from `s_lo` to `s_hi` along the ring (`s_lo < s_hi`). |
-| `arc_polyline_wrap` | function | Arc from `s_lo` forward through `L` and `0` to `s_hi` (`s_lo > s_hi` on the circle). |
-| `open_polyline_prefix_lengths` | function | Cumulative distance along open polyline `pts`; `prefix[i]` = arc to vertex `i`. |
-| `intersect_open_segments_2d` | function | Strict-interior intersection of segment `a0a1` with `b0b1`; `ta,tb` in `(0,1)`. |
-| `intersect_open_polylines_2d` | function | All strict-interior edge×edge intersections of two open polylines. |
-| `intersect_web_axis_open_polyline_2d` | function | Interior hits of the web axis (`web[0]→web[-1]`) against an open polyline. |
-| `open_polyline_min_segment_length` | function | Shortest segment of an open polyline; infinite with fewer than two points. |
-| `point_to_open_polyline_nearest` | function | Nearest distance and point from 2-D point `p` to open polyline `w`. |
-| `points_to_open_polyline_distances` | function | Nearest distance from each 2-D point to open polyline `w`, in one vectorised pass. |
-| `normal_2d_ccw` | function | Unit normal: 90° CCW rotation of a 2-D tangent (same convention as MITC4 assembly). |
 
 ## `implicit_geometry_kernel.section.midlines.skin_split`
 
@@ -558,7 +566,7 @@ Thin adapter: section SDF components → shared 2-D quadtree area mesh. Module, 
 
 ## `implicit_geometry_kernel.section.properties.backend`
 
-Property backend configuration for section_geometry. Module, 113 lines, [source](../../../src/implicit_geometry_kernel/section/properties/backend.py).
+Property backend configuration for section_geometry. Module, 118 lines, [source](../../../src/implicit_geometry_kernel/section/properties/backend.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -568,7 +576,7 @@ Property backend configuration for section_geometry. Module, 113 lines, [source]
 
 ## `implicit_geometry_kernel.section.properties.compute`
 
-Section property backend wiring for SectionPropertiesReport. Module, 236 lines, [source](../../../src/implicit_geometry_kernel/section/properties/compute.py).
+Section property backend wiring for SectionPropertiesReport. Module, 240 lines, [source](../../../src/implicit_geometry_kernel/section/properties/compute.py).
 
 | Name | Kind | Summary |
 |---|---|---|

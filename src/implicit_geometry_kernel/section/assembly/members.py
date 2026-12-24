@@ -23,16 +23,16 @@ import numpy as np
 
 from implicit_geometry_kernel.contract import InfeasibleSectionGeometry
 from implicit_geometry_kernel.profiling import timed_stage
-from implicit_geometry_kernel.sdf.nodes import HalfPlane
-from implicit_geometry_kernel.sdf.nodes.base import NO_FEATURE
-from implicit_geometry_kernel.sdf.nodes.tagged import TagNode
+from implicit_geometry_kernel.sdf import HalfPlane
+from implicit_geometry_kernel.sdf import NO_FEATURE
+from implicit_geometry_kernel.sdf import TagNode
 from implicit_geometry_kernel.section.assembly.build_spar_caps import build_spar_caps
 from implicit_geometry_kernel.section.assembly.clips import (
     _parallel_web_half_gt,
     _parallel_web_half_lt,
     _parallel_web_strip_clip,
 )
-from implicit_geometry_kernel.section.assembly.labels import ComponentLabel
+from implicit_geometry_kernel.section.inputs import ComponentLabel
 from implicit_geometry_kernel.section.assembly.plan import (
     SectionMember,
     SectionPlan,

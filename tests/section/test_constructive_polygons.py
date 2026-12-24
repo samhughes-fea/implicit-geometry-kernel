@@ -29,7 +29,7 @@ from implicit_geometry_kernel.section.properties.compute import (
     compute_section_properties,
 )
 from implicit_geometry_kernel.sdf.shapes.airfoil import AirfoilSDF
-from implicit_geometry_kernel.integration.shoelace import section_properties_S
+from implicit_geometry_kernel.integration.boundary.shoelace import section_properties_S
 
 
 def test_label_classifier_cores_and_inserts_constructive():

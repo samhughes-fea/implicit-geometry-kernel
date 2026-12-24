@@ -7,14 +7,14 @@ from typing import Any
 
 import numpy as np
 
-from implicit_geometry_kernel.sdf.nodes import Expr, Subtract, union_expr
+from implicit_geometry_kernel.sdf import Expr, Subtract, union_expr
 from implicit_geometry_kernel.section.assembly.cap_feasibility import cap_feasibility_clamp
 from implicit_geometry_kernel.section.assembly.clips import _parallel_web_strip_clip
 from implicit_geometry_kernel.section.assembly.clip_algebra import (
     flapwise_strip_params,
     web_station_projection,
 )
-from implicit_geometry_kernel.section.assembly.labels import ComponentLabel
+from implicit_geometry_kernel.section.inputs import ComponentLabel
 from implicit_geometry_kernel.section.walls.spar_cap import SparCap
 from implicit_geometry_kernel.section.walls.walls import CapWall
 from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES

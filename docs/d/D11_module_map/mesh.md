@@ -5,7 +5,7 @@
 
 The blade's conforming shell mesh, with its checks, fills and writers.
 
-48 modules, 18,138 lines, 241 public names. ↑ [Module map](../D11_module_map.md)
+48 modules, 18,328 lines, 242 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.mesh`
 
@@ -48,7 +48,7 @@ Planar fills: polygon Voronoi and Steiner Delaunay. Package, 12 lines, [source](
 
 ## `implicit_geometry_kernel.mesh.fill.delaunay`
 
-Delaunay fill of a planar n-gon: hex Steiner lattice, or an unstructured interior. Module, 512 lines, [source](../../../src/implicit_geometry_kernel/mesh/fill/delaunay.py).
+Delaunay fill of a planar n-gon: hex Steiner lattice, or an unstructured interior. Module, 514 lines, [source](../../../src/implicit_geometry_kernel/mesh/fill/delaunay.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -60,16 +60,16 @@ Delaunay fill of a planar n-gon: hex Steiner lattice, or an unstructured interio
 
 ## `implicit_geometry_kernel.mesh.fill.polygon`
 
-Unstructured polygonal fill of a planar n-gon (conforming Voronoi, >4 nodes). Module, 136 lines, [source](../../../src/implicit_geometry_kernel/mesh/fill/polygon.py).
+Unstructured polygonal fill of a planar n-gon (conforming Voronoi, >4 nodes). Module, 142 lines, [source](../../../src/implicit_geometry_kernel/mesh/fill/polygon.py).
 
 | Name | Kind | Summary |
 |---|---|---|
-| `points_in_ring` | function | Winding test for many points against a planar ring (on-edge counts as in). |
+| `points_in_ring` | function | Whether points are inside a planar ring or on it. |
 | `point_in_ring` | function | Whether point `p` lies inside or on the closed ring `xy`. |
 
 ## `implicit_geometry_kernel.mesh.fill.polygon_voronoi`
 
-Voronoi cells and n-gon fill (Qhull or Bowyer–Watson dual). Module, 348 lines, [source](../../../src/implicit_geometry_kernel/mesh/fill/polygon_voronoi.py).
+Voronoi cells and n-gon fill (Qhull or Bowyer–Watson dual). Module, 342 lines, [source](../../../src/implicit_geometry_kernel/mesh/fill/polygon_voronoi.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -84,7 +84,7 @@ Gmsh benchmark wrapper (optional extra `[mesh]`), decision 0019. Package, 30 lin
 
 ## `implicit_geometry_kernel.mesh.gmsh.partitions`
 
-Gmsh mesh of the partition mesher's own partitions, for a like-for-like benchmark (plan L9). Module, 408 lines, [source](../../../src/implicit_geometry_kernel/mesh/gmsh/partitions.py).
+Gmsh mesh of the partition mesher's own partitions, for a like-for-like benchmark (plan L9). Module, 407 lines, [source](../../../src/implicit_geometry_kernel/mesh/gmsh/partitions.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -93,7 +93,7 @@ Gmsh mesh of the partition mesher's own partitions, for a like-for-like benchmar
 
 ## `implicit_geometry_kernel.mesh.gmsh.plane`
 
-Gmsh Frontal-Delaunay fill of a planar n-gon. Module, 216 lines, [source](../../../src/implicit_geometry_kernel/mesh/gmsh/plane.py).
+Gmsh Frontal-Delaunay fill of a planar n-gon. Module, 218 lines, [source](../../../src/implicit_geometry_kernel/mesh/gmsh/plane.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -158,7 +158,7 @@ Element Jacobian quality: scaled Jacobian and condition number (R9.21). Module, 
 
 ## `implicit_geometry_kernel.mesh.quality.metrics`
 
-Aspect ratio and Jacobian of a shell mesh, one row per partition run. Module, 477 lines, [source](../../../src/implicit_geometry_kernel/mesh/quality/metrics.py).
+Aspect ratio and Jacobian of a shell mesh, one row per partition run. Module, 478 lines, [source](../../../src/implicit_geometry_kernel/mesh/quality/metrics.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -249,7 +249,7 @@ Geometric frames on a shell mesh: oriented normals, reference frames, directors,
 
 ## `implicit_geometry_kernel.mesh.shell.invariants`
 
-Hard invariants of a shell mesh: the pass/fail gate under the quality report. Module, 519 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/invariants.py).
+Hard invariants of a shell mesh: the pass/fail gate under the quality report. Module, 575 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/invariants.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -292,7 +292,7 @@ Element orientation, crossed-triangle repair and welding for the shell mesh. Mod
 
 ## `implicit_geometry_kernel.mesh.shell.partition_mesh`
 
-The (t, z) partition mesher: a structured quad grid on every partition (decision 0015). Module, 1,769 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/partition_mesh.py).
+The (t, z) partition mesher: a structured quad grid on every partition (decision 0015). Module, 2,035 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/partition_mesh.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -359,7 +359,7 @@ Global reach of a shell mesh's offsets (decision 0048, plan RB9). Module, 87 lin
 
 ## `implicit_geometry_kernel.mesh.shell.shell_mesh`
 
-The blade's conforming shell mesh: quads on the skin and webs, polygons on ribs and the tip. Module, 174 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/shell_mesh.py).
+The blade's conforming shell mesh: quads on the skin and webs, polygons on ribs and the tip. Module, 179 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/shell_mesh.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -395,7 +395,7 @@ Leading- and trailing-edge span lines and the sagitta checks that refine station
 
 ## `implicit_geometry_kernel.mesh.shell.stations`
 
-Span stations of the shell mesh: target edge length, anchor and drop stations, grading. Module, 452 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/stations.py).
+Span stations of the shell mesh: target edge length, anchor and drop stations, grading. Module, 494 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/stations.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -428,7 +428,7 @@ Tolerance propagation: covariance of shell-mesh node positions from covariance o
 
 ## `implicit_geometry_kernel.mesh.shell.types`
 
-The shell mesh record types: `ShellMesh` and `MeshRecipe`. Module, 357 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/types.py).
+The shell mesh record types: `ShellMesh` and `MeshRecipe`. Module, 394 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/types.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -439,6 +439,7 @@ The shell mesh record types: `ShellMesh` and `MeshRecipe`. Module, 357 lines, [s
 | `ShellMesh.quads` | property |  |
 | `ShellMesh.triangles` | property |  |
 | `ShellMesh.polygons` | property |  |
+| `ShellMesh.pentagon_rows` | method | The two rows of a five-sided skin or web element: `(wide, narrow)` node ids. |
 | `ShellMesh.station_nodes` | method | Sorted ids of the nodes on station `stations[index]` (`0` is the root, `-1` the tip). |
 | `ShellMesh.edge_use` | method | How many elements use each edge (2 on a smooth sheet, more at a junction). |
 | `ShellMesh.digest` | method | SHA-256 of the mesh content: nodes, connectivity, surfaces, partitions, thickness, eccentricity. |
@@ -452,7 +453,7 @@ The kernel's partition-conformal solid meshes (decision 0049, BG-106). Package, 
 
 ## `implicit_geometry_kernel.mesh.solid.layered`
 
-The layered solid of a blade: the shell mesh's layout pushed through the wall's layers (decision 0049). Module, 2,337 lines, [source](../../../src/implicit_geometry_kernel/mesh/solid/layered.py).
+The layered solid of a blade: the shell mesh's layout pushed through the wall's layers (decision 0049). Module, 2,149 lines, [source](../../../src/implicit_geometry_kernel/mesh/solid/layered.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -476,7 +477,7 @@ The layered solid of a blade: the shell mesh's layout pushed through the wall's 
 
 ## `implicit_geometry_kernel.mesh.solid.section`
 
-The section-plane solid mesh of a cut or jet (decision 0049, BG-106). Module, 2,673 lines, [source](../../../src/implicit_geometry_kernel/mesh/solid/section.py).
+The section-plane solid mesh of a cut or jet (decision 0049, BG-106). Module, 2,641 lines, [source](../../../src/implicit_geometry_kernel/mesh/solid/section.py).
 
 | Name | Kind | Summary |
 |---|---|---|

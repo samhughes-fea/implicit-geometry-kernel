@@ -3,35 +3,123 @@
 
 # D11 · `implicit_geometry_kernel.integration`
 
-Area and moment integrals of 2-D regions.
+Area and moment integrals of 2-D regions, by two independent methods.
 
-16 modules, 2,947 lines, 67 public names. ↑ [Module map](../D11_module_map.md)
+18 modules, 3,470 lines, 75 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.integration`
 
-Area and moment integrals of 2-D regions. Package, 68 lines, [source](../../../src/implicit_geometry_kernel/integration/__init__.py).
+Area and moment integrals of 2-D regions, by two independent methods. Package, 104 lines, [source](../../../src/implicit_geometry_kernel/integration/__init__.py).
 
-## `implicit_geometry_kernel.integration.build`
+## `implicit_geometry_kernel.integration.area`
 
-Build 2-D area meshes from scalar field samplers. Module, 36 lines, [source](../../../src/implicit_geometry_kernel/integration/build.py).
+Section integrals taken over the area (adaptive quadtree on a signed-distance field): one of the two methods. Package, 75 lines, [source](../../../src/implicit_geometry_kernel/integration/area/__init__.py).
+
+## `implicit_geometry_kernel.integration.area.build`
+
+Build 2-D area meshes from scalar field samplers. Module, 36 lines, [source](../../../src/implicit_geometry_kernel/integration/area/build.py).
 
 | Name | Kind | Summary |
 |---|---|---|
 | `build_area_mesh_2d` | function | Refine a quadtree on `phi_sampler` and optionally extract the φ=0 contour. |
 | `build_area_meshes_2d` | function | Build one quadtree mesh per named scalar field on the same domain spec. |
 
-## `implicit_geometry_kernel.integration.contour`
+## `implicit_geometry_kernel.integration.area.contour`
 
-Contour helpers for 2-D area mesh zero-level extraction. Module, 30 lines, [source](../../../src/implicit_geometry_kernel/integration/contour.py).
+Contour helpers for 2-D area mesh zero-level extraction. Module, 30 lines, [source](../../../src/implicit_geometry_kernel/integration/area/contour.py).
 
 | Name | Kind | Summary |
 |---|---|---|
 | `ensure_closed` | function | Ensure the polygon is closed (last point == first point). |
 | `smooth_contour` | function | 1-4-1 Laplacian smoothing on a closed contour. |
 
-## `implicit_geometry_kernel.integration.green`
+## `implicit_geometry_kernel.integration.area.marching`
 
-Exact area moments of regions bounded by smooth closed curves (Green's theorem). Module, 368 lines, [source](../../../src/implicit_geometry_kernel/integration/green.py).
+Marching-squares zero contour on quadtree leaves, and mesh summaries. Module, 136 lines, [source](../../../src/implicit_geometry_kernel/integration/area/marching.py).
+
+| Name | Kind | Summary |
+|---|---|---|
+| `contour_from_quadtree_marching_squares` | function | Extract the zero-level contour from quadtree leaf cells. |
+| `summarize_quadtree` | function | Summary statistics for a refined quadtree mesh. |
+
+## `implicit_geometry_kernel.integration.area.moments`
+
+Exact area moments of rectangles, polygons and cut leaf cells. Module, 253 lines, [source](../../../src/implicit_geometry_kernel/integration/area/moments.py).
+
+## `implicit_geometry_kernel.integration.area.quadrature`
+
+Section property quadrature on adaptive quadtree leaf cells. Module, 391 lines, [source](../../../src/implicit_geometry_kernel/integration/area/quadrature.py).
+
+| Name | Kind | Summary |
+|---|---|---|
+| `label_fill_polygons` | function | Filled `φ <= 0` polygons (one per non-exterior leaf) for `label`. |
+| `label_boundary_segments` | function | φ=0 marching-squares segments `(m, 2, 2)` for `label` (unstitched). |
+| `section_properties_from_quadtree` | function | Integrate section properties for one component over shared quadtree leaves. |
+| `section_properties_all_labels` | function | Compute properties for every label on the shared mesh. |
+
+## `implicit_geometry_kernel.integration.area.saye`
+
+High-order quadrature on cut quadtree leaves (decision 0048, plan RB12; R7.15). Module, 203 lines, [source](../../../src/implicit_geometry_kernel/integration/area/saye.py).
+
+| Name | Kind | Summary |
+|---|---|---|
+| `cut_leaf_moments` | function | `[A, Sx, Sy, Sxx, Syy, Sxy]` of `phi <= 0` inside each leaf, summed (R7.15). |
+
+## `implicit_geometry_kernel.integration.area.soa`
+
+Array-based (structure-of-arrays) quadtree refinement and the shared multi-field quadtree. Module, 199 lines, [source](../../../src/implicit_geometry_kernel/integration/area/soa.py).
+
+## `implicit_geometry_kernel.integration.area.soa_build`
+
+SoA refinement loop and shared multi-field quadtree. Module, 250 lines, [source](../../../src/implicit_geometry_kernel/integration/area/soa_build.py).
+
+| Name | Kind | Summary |
+|---|---|---|
+| `build_shared_quadtree` | function | Build and refine one quadtree (or square-root forest) for named scalar fields. |
+
+## `implicit_geometry_kernel.integration.area.spec`
+
+Quadtree area-mesh specification. Module, 68 lines, [source](../../../src/implicit_geometry_kernel/integration/area/spec.py).
+
+| Name | Kind | Summary |
+|---|---|---|
+| `QuadtreeSpec` | class | Configuration for adaptive quadtree area meshing. |
+| `QuadtreeSpec.from_points` | method | Bounding box from planar points `(N, 2)` in metres with relative padding. |
+
+## `implicit_geometry_kernel.integration.area.tree`
+
+Quadtree cells and meshes: data types, leaf caches and root construction. Module, 226 lines, [source](../../../src/implicit_geometry_kernel/integration/area/tree.py).
+
+| Name | Kind | Summary |
+|---|---|---|
+| `QuadCell` | class | One cell of the adaptive quadtree: its box, level, corner field values and children. |
+| `QuadCell.is_leaf` | property |  |
+| `QuadCell.width` | property |  |
+| `QuadCell.height` | property |  |
+| `QuadCell.corners` | method |  |
+| `QuadTreeMesh` | class | The adaptive quadtree over a section: its spec, root cells and refinement counters. |
+| `QuadTreeMesh.leaf_cells` | method |  |
+| `leaf_bounds` | function | Cached leaf bounds `(n_leaves, 4)` as x_min, x_max, y_min, y_max. |
+| `build_root_quadtree` | function | Create a single-cell root mesh and sample corner phi values. |
+| `build_square_root_forest` | function | Tile the domain with equal square root cells (forest of square quadtrees). |
+
+## `implicit_geometry_kernel.integration.area.types`
+
+2-D area mesh result types and sampling protocols. Module, 32 lines, [source](../../../src/implicit_geometry_kernel/integration/area/types.py).
+
+| Name | Kind | Summary |
+|---|---|---|
+| `PhiSampler` | class | Sample a scalar field at planar points `pts` with shape `(N, 2)`. |
+| `FieldMesh2D` | class | Quadtree mesh and optional cached zero contour for one scalar field. |
+| `AreaMesh2D` | class | Named 2-D area meshes (one per field label). |
+
+## `implicit_geometry_kernel.integration.boundary`
+
+Section integrals taken round the boundary (Green's theorem): one of the two methods. Package, 60 lines, [source](../../../src/implicit_geometry_kernel/integration/boundary/__init__.py).
+
+## `implicit_geometry_kernel.integration.boundary.green`
+
+Exact area moments of regions bounded by smooth closed curves (Green's theorem). Module, 368 lines, [source](../../../src/implicit_geometry_kernel/integration/boundary/green.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -62,9 +150,9 @@ Exact area moments of regions bounded by smooth closed curves (Green's theorem).
 | `ThinWallTensors` | class | Thin-wall measures of a closed mid-line with wall thickness `t(s)`. |
 | `thin_wall_tensors` | function | Thin-wall tensors of a closed mid-line (anticlockwise) with thickness `thickness`. |
 
-## `implicit_geometry_kernel.integration.offset_boundary`
+## `implicit_geometry_kernel.integration.boundary.offset_boundary`
 
-Boundaries of clipped regions as true curves and cut lines, for Green's-theorem moments. Module, 382 lines, [source](../../../src/implicit_geometry_kernel/integration/offset_boundary.py).
+Boundaries of clipped regions as true curves and cut lines, for Green's-theorem moments. Module, 382 lines, [source](../../../src/implicit_geometry_kernel/integration/boundary/offset_boundary.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -79,74 +167,9 @@ Boundaries of clipped regions as true curves and cut lines, for Green's-theorem 
 | `BoundaryTagger.path` | method | `ring` (one polygon ring, in the source's frame) as arcs and cuts; turned by `rotation`. |
 | `polygon_path` | function | `ring` as straight cuts only (the shoelace polygon), turned by `rotation`. |
 
-## `implicit_geometry_kernel.integration.quadtree`
+## `implicit_geometry_kernel.integration.boundary.shoelace`
 
-Adaptive quadtree: cells and meshes (tree), array-based refinement (soa), zero contours (marching), exact cell moments (moments) and section property quadrature (quadrature). Package, 36 lines, [source](../../../src/implicit_geometry_kernel/integration/quadtree/__init__.py).
-
-## `implicit_geometry_kernel.integration.quadtree.marching`
-
-Marching-squares zero contour on quadtree leaves, and mesh summaries. Module, 136 lines, [source](../../../src/implicit_geometry_kernel/integration/quadtree/marching.py).
-
-| Name | Kind | Summary |
-|---|---|---|
-| `contour_from_quadtree_marching_squares` | function | Extract the zero-level contour from quadtree leaf cells. |
-| `summarize_quadtree` | function | Summary statistics for a refined quadtree mesh. |
-
-## `implicit_geometry_kernel.integration.quadtree.moments`
-
-Exact area moments of rectangles, polygons and cut leaf cells. Module, 253 lines, [source](../../../src/implicit_geometry_kernel/integration/quadtree/moments.py).
-
-## `implicit_geometry_kernel.integration.quadtree.quadrature`
-
-Section property quadrature on adaptive quadtree leaf cells. Module, 391 lines, [source](../../../src/implicit_geometry_kernel/integration/quadtree/quadrature.py).
-
-| Name | Kind | Summary |
-|---|---|---|
-| `label_fill_polygons` | function | Filled `φ <= 0` polygons (one per non-exterior leaf) for `label`. |
-| `label_boundary_segments` | function | φ=0 marching-squares segments `(m, 2, 2)` for `label` (unstitched). |
-| `section_properties_from_quadtree` | function | Integrate section properties for one component over shared quadtree leaves. |
-| `section_properties_all_labels` | function | Compute properties for every label on the shared mesh. |
-
-## `implicit_geometry_kernel.integration.quadtree.saye`
-
-High-order quadrature on cut quadtree leaves (decision 0048, plan RB12; R7.15). Module, 203 lines, [source](../../../src/implicit_geometry_kernel/integration/quadtree/saye.py).
-
-| Name | Kind | Summary |
-|---|---|---|
-| `cut_leaf_moments` | function | `[A, Sx, Sy, Sxx, Syy, Sxy]` of `phi <= 0` inside each leaf, summed (R7.15). |
-
-## `implicit_geometry_kernel.integration.quadtree.soa`
-
-Array-based (structure-of-arrays) quadtree refinement and the shared multi-field quadtree. Module, 199 lines, [source](../../../src/implicit_geometry_kernel/integration/quadtree/soa.py).
-
-## `implicit_geometry_kernel.integration.quadtree.soa_build`
-
-SoA refinement loop and shared multi-field quadtree. Module, 250 lines, [source](../../../src/implicit_geometry_kernel/integration/quadtree/soa_build.py).
-
-| Name | Kind | Summary |
-|---|---|---|
-| `build_shared_quadtree` | function | Build and refine one quadtree (or square-root forest) for named scalar fields. |
-
-## `implicit_geometry_kernel.integration.quadtree.tree`
-
-Quadtree cells and meshes: data types, leaf caches and root construction. Module, 226 lines, [source](../../../src/implicit_geometry_kernel/integration/quadtree/tree.py).
-
-| Name | Kind | Summary |
-|---|---|---|
-| `QuadCell` | class | One cell of the adaptive quadtree: its box, level, corner field values and children. |
-| `QuadCell.is_leaf` | property |  |
-| `QuadCell.width` | property |  |
-| `QuadCell.height` | property |  |
-| `QuadCell.corners` | method |  |
-| `QuadTreeMesh` | class | The adaptive quadtree over a section: its spec, root cells and refinement counters. |
-| `QuadTreeMesh.leaf_cells` | method |  |
-| `leaf_bounds` | function | Cached leaf bounds `(n_leaves, 4)` as x_min, x_max, y_min, y_max. |
-| `build_root_quadtree` | function | Create a single-cell root mesh and sample corner phi values. |
-| `build_square_root_forest` | function | Tile the domain with equal square root cells (forest of square quadtrees). |
-
-## `implicit_geometry_kernel.integration.shoelace`
-
-Shoelace (polygon) formulae for section properties. Module, 269 lines, [source](../../../src/implicit_geometry_kernel/integration/shoelace.py).
+Shoelace (polygon) formulae for section properties. Module, 245 lines, [source](../../../src/implicit_geometry_kernel/integration/boundary/shoelace.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -155,21 +178,17 @@ Shoelace (polygon) formulae for section properties. Module, 269 lines, [source](
 | `section_properties_S` | function | Compute section properties in S frame (pivot-referenced). |
 | `section_properties_Sprime` | function | Section properties in S' (centroid frame) via the parallel-axis theorem. |
 
-## `implicit_geometry_kernel.integration.spec`
+## `implicit_geometry_kernel.integration.boundary.thin_wall`
 
-Quadtree area-mesh specification. Module, 68 lines, [source](../../../src/implicit_geometry_kernel/integration/spec.py).
-
-| Name | Kind | Summary |
-|---|---|---|
-| `QuadtreeSpec` | class | Configuration for adaptive quadtree area meshing. |
-| `QuadtreeSpec.from_points` | method | Bounding box from planar points `(N, 2)` in metres with relative padding. |
-
-## `implicit_geometry_kernel.integration.types`
-
-2-D area mesh result types and sampling protocols. Module, 32 lines, [source](../../../src/implicit_geometry_kernel/integration/types.py).
+Thin-wall integrals of strips: the one place the kernel integrates a wall as a strip. Module, 412 lines, [source](../../../src/implicit_geometry_kernel/integration/boundary/thin_wall.py).
 
 | Name | Kind | Summary |
 |---|---|---|
-| `PhiSampler` | class | Sample a scalar field at planar points `pts` with shape `(N, 2)`. |
-| `FieldMesh2D` | class | Quadtree mesh and optional cached zero contour for one scalar field. |
-| `AreaMesh2D` | class | Named 2-D area meshes (one per field label). |
+| `ThinWallIntegrals` | class | Area, centroid and second moments of a set of wall strips, in the plane's coordinates. |
+| `ThinWallIntegrals.ixx_origin` | property | Second moment `int y^2` about the origin of the coordinates, m^4. |
+| `ThinWallIntegrals.iyy_origin` | property | Second moment `int x^2` about the origin of the coordinates, m^4. |
+| `ThinWallIntegrals.ixy_origin` | property | Product moment `int x y` about the origin of the coordinates, m^4. |
+| `ThinWallIntegrals.tensor` | property | The centroidal second moments as a `SecondMomentTensor` (principal axes, rotation). |
+| `strip_integrals` | function | Integrals of straight strips given by their centre-lines and end faces. |
+| `thin_wall_integrals` | function | Thin-wall integrals of a mid-line with thickness, a section cut or a section jet. |
+| `as_strips` | function | One wall's polyline with one thickness as straight strips. |

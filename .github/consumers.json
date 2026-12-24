@@ -10,8 +10,8 @@
     "name": "anisotropic-section-model",
     "repo": "samhughes-fea/anisotropic-section-model",
     "ref": "main",
-    "setup": "pip install scipy matplotlib pyyaml pytest -r consumer/requirements/suite.txt",
-    "pytest": "--durations=10"
+    "setup": "pip install scipy matplotlib pyyaml pytest pytest-xdist -r consumer/requirements/suite.txt",
+    "pytest": "-n auto --dist worksteal --durations=10"
   },
   {
     "name": "1d-fem",

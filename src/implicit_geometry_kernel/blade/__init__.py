@@ -17,7 +17,6 @@ from implicit_geometry_kernel.blade.feasibility import (
     feasibility_margins,
     inscribed_radius,
 )
-from implicit_geometry_kernel.blade.geometric import GeometricIntegrals, geometric_integrals
 from implicit_geometry_kernel.blade.outline import OmlArea, chord_point, oml_area
 from implicit_geometry_kernel.blade.trailing_edge import (
     TrailingEdgeMeasures,
@@ -55,7 +54,6 @@ from implicit_geometry_kernel.blade.field import (
 from implicit_geometry_kernel.blade.probe import (
     SECTION_JET_VERSION,
     JetCell,
-    JetIntegrals,
     JetRegion,
     JetPlacement,
     JetProvenance,
@@ -147,7 +145,6 @@ __all__ = [
     "BladeConcept",
     "BladeGeometry",
     "CellPolygon",
-    "GeometricIntegrals",
     "MidSegment",
     "MidSurface",
     "PartitionEdge",
@@ -191,7 +188,6 @@ __all__ = [
     "RunCurve",
     "SECTION_JET_VERSION",
     "JetCell",
-    "JetIntegrals",
     "JetRegion",
     "JetPlacement",
     "JetProvenance",
@@ -243,7 +239,6 @@ __all__ = [
     "TopologyEvent",
     "partition_edge_curve",
     "SectionSample",
-    "geometric_integrals",
     "OmlArea",
     "chord_point",
     "FeasibilityMargin",
@@ -272,6 +267,9 @@ __deprecated__ = {
     # old public name: (where it lives now, what to use instead); warns until 0.9.18
     "cap_chord_windows_from_windio_structure": ("implicit_geometry_kernel.blade.windio:cap_chord_windows_from_windio_structure", "BladeGeometry.from_windio"),
     "cap_window_table_from_windio_structure": ("implicit_geometry_kernel.blade.windio:cap_window_table_from_windio_structure", "BladeGeometry.from_windio"),
+    "GeometricIntegrals": ("implicit_geometry_kernel.blade.geometric:GeometricIntegrals", "integration.ThinWallIntegrals", "0.9.19"),
+    "JetIntegrals": ("implicit_geometry_kernel.integration.boundary.thin_wall:ThinWallIntegrals", "integration.ThinWallIntegrals", "0.9.19"),
+    "geometric_integrals": ("implicit_geometry_kernel.blade.geometric:geometric_integrals", "SectionCut.integrals() or integration.thin_wall_integrals(cut)", "0.9.19"),
     "nd_arc_to_chord_frac": ("implicit_geometry_kernel.blade.windio_nd:nd_arc_to_chord_frac", "BladeGeometry.from_windio"),
     "place_station_keys": ("implicit_geometry_kernel.blade.topology.map:place_station_keys", "nothing public (an internal helper)"),
     "refine_section_samples": ("implicit_geometry_kernel.blade.loft.section_callable:refine_section_samples", "nothing public (an internal helper)"),

@@ -131,9 +131,12 @@ def compute_blade() -> dict:
 
 def _signature(obj) -> str:
     import enum
+    import types
 
     if inspect.isclass(obj) and issubclass(obj, enum.Enum):
         return ""  # an enum's call signature differs between Python versions
+    if isinstance(obj, types.GenericAlias):
+        return ""  # so does a type alias's (``tuple[float, float]``)
     try:
         text = str(inspect.signature(obj))
     except (TypeError, ValueError):

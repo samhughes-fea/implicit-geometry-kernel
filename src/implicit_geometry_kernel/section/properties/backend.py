@@ -7,9 +7,14 @@ from typing import Literal
 import numpy as np
 
 from implicit_geometry_kernel._env import env_setting, env_source
-from implicit_geometry_kernel.integration.spec import QuadtreeSpec
+from implicit_geometry_kernel.integration import QuadtreeSpec
 
 PropsBackend = Literal["grid", "quadtree", "hybrid", "green"]
+
+#: Which of the kernel's two integration methods (``integration.INTEGRATION_METHODS``) each
+#: backend is: ``hybrid`` and ``green`` integrate the walls round their boundaries, ``quadtree``
+#: and ``grid`` sum over cells. The two boundary backends still send residual labels to the quadtree.
+BACKEND_METHOD: dict[str, str] = {"hybrid": "boundary", "green": "boundary", "quadtree": "area", "grid": "area"}
 
 
 def _rotation_invariant_min_extent(verts: np.ndarray) -> float:

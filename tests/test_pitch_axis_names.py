@@ -10,7 +10,7 @@ import pytest
 from implicit_geometry_kernel import frames
 from implicit_geometry_kernel.blade.loft.section_callable import SectionSample
 from implicit_geometry_kernel.frames import PITCH_AXIS_DEFAULT
-from implicit_geometry_kernel.frames.geometry import (
+from implicit_geometry_kernel.frames.transforms.geometry import (
     naca_to_twisted_pitch_axis_blade_frame,
     naca_to_zero_twist_pitch_axis_station_frame,
     twisted_pitch_axis_blade_frame_to_naca,
@@ -35,7 +35,7 @@ def test_default_constant_old_name_is_gone() -> None:
     with pytest.raises(AttributeError):
         frames.PIVOT_FRACTION_DEFAULT  # noqa: B018
     with pytest.raises(ImportError):
-        from implicit_geometry_kernel.frames.geometry import PIVOT_FRACTION_DEFAULT  # noqa: F401
+        from implicit_geometry_kernel.frames.transforms.geometry import PIVOT_FRACTION_DEFAULT  # noqa: F401
 
 
 @pytest.mark.parametrize(

@@ -312,6 +312,7 @@ def _measure(nodes: np.ndarray, elements: Sequence[Sequence[int]], thickness: np
                 _warp(p),
                 0.0,
                 0.0,
+                0.0,
             )
             jmax[i] = float(np.max(jac)) if len(jac) else 0.0
     volume = area * thickness

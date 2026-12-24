@@ -39,7 +39,7 @@ walls, their mid-lines, the cells, all placed in the blade frame.
 | Mid-lines of each wall, in the blade frame | `section.midlines.export.build_shell_midline_strips`, `section.walls.walls.to_midline` | [R6](../r/R6_midsurfaces_cells.md) |
 | Split the skin at the web junctions | `section.junctions.prepare.prepare_shell_midline_junctions` | R6, (R6.13) |
 | Cells: chain the skin ring, attach the webs, close each cell | `section.cells.builders.build_cell_wall_loops` | R6, (R6.15) |
-| Transform station coordinates to the twisted blade frame | `frames.geometry.naca_to_twisted_pitch_axis_blade_frame` | [R1](../r/R1_frames.md) |
+| Transform station coordinates to the twisted blade frame | `frames.transforms.geometry.naca_to_twisted_pitch_axis_blade_frame` | [R1](../r/R1_frames.md) |
 | Cap strips, bonded to the skin; skin split at each cap footprint | `section.midlines.export.build_solid_cap_strips`, `section.junctions.cap_skin_bonds.bond_caps_to_skin`, `section.midlines.skin_split_footprints.split_skin_at_cap_footprints` | R6, (R6.12) |
 | Place the cut at $z$ with its pitch-axis and reference-axis offsets | `blade.loft.loft_cut.place` | R8, (R8.1) |
 | Attach the spanwise members live at $z$ | `blade.loft.loft_layout`: `_transverse_at`, `_stringers_at`, `_tip_closure_at` | R8 |

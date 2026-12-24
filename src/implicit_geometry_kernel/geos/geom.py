@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from implicit_geometry_kernel.geos.predicates import orientation
+from implicit_geometry_kernel.geos.predicates import point_in_ring
 from implicit_geometry_kernel.geos.wkb import decode, dumps
 
 
@@ -225,12 +225,9 @@ class Polygon:
         xy = self._ext.coords._xy
         if xy.shape[0] < 3:
             return Point(0.0, 0.0)
-        a2 = _signed_area(xy) * 2.0
-        if abs(a2) < 1e-18:
-            return Point(float(xy[:, 0].mean()), float(xy[:, 1].mean()))
-        x, y = xy[:, 0], xy[:, 1]
-        cx = np.sum((x + np.roll(x, -1)) * (x * np.roll(y, -1) - np.roll(x, -1) * y)) / (3.0 * a2)
-        cy = np.sum((y + np.roll(y, -1)) * (x * np.roll(y, -1) - np.roll(x, -1) * y)) / (3.0 * a2)
+        from implicit_geometry_kernel.geos.polygon import boundary_polygon_centroid
+
+        cx, cy = boundary_polygon_centroid(xy)
         return Point(float(cx), float(cy))
 
     def representative_point(self) -> Point:
@@ -341,24 +338,8 @@ class GeometryCollection:
 
 
 def _point_in_ring(x: float, y: float, ring: np.ndarray) -> bool:
-    """Even-odd test, decided by exact orientation signs (decision 0048).
-
-    A point exactly on an edge is decided as the crossing rule falls; callers that
-    need the boundary use a distance.
-    """
-    if ring.shape[0] < 3:
-        return False
-    p = (x, y)
-    inside = False
-    q0 = ring[-1]
-    for q1 in ring:
-        y0, y1 = q0[1], q1[1]
-        if (y1 > y) != (y0 > y):
-            lo, hi = (q0, q1) if y0 < y1 else (q1, q0)
-            if orientation(lo, hi, p) > 0:
-                inside = not inside
-        q0 = q1
-    return inside
+    """Even-odd test, decided by exact orientation signs (``geos.point_in_ring``, decision 0048)."""
+    return point_in_ring(ring, (x, y))
 
 
 def loads(data: bytes):

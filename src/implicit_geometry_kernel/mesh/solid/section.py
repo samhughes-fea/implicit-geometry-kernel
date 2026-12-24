@@ -49,7 +49,7 @@ import numpy as np
 from implicit_geometry_kernel.blade.patch import _spline_second
 from implicit_geometry_kernel.blade.skeleton import run_t
 
-from implicit_geometry_kernel.geos import orientation
+from implicit_geometry_kernel.geos import orientations, point_in_ring
 from implicit_geometry_kernel.provenance import emit_event
 from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES as _TOL
 
@@ -707,17 +707,8 @@ def _segments(rings: Sequence[np.ndarray]) -> tuple[np.ndarray, np.ndarray]:
 
 
 def _side(o: np.ndarray, q: np.ndarray, P: np.ndarray) -> np.ndarray:
-    """Exact signs of the turn ``o -> q -> P[i]`` (decision 0048).
-
-    The floating cross product decides where it is far from zero; the rest go to the
-    kernel's exact ``orientation`` predicate.
-    """
-    v = (q[0] - o[0]) * (P[:, 1] - o[1]) - (q[1] - o[1]) * (P[:, 0] - o[0])
-    scale = (np.abs(q - o).sum() + np.abs(P - o).sum(axis=1)) ** 2
-    sign = np.sign(v)
-    for i in np.flatnonzero(np.abs(v) <= _SUM_ROUNDOFF * scale):
-        sign[i] = orientation(tuple(o), tuple(q), tuple(P[i]))
-    return sign
+    """Exact signs of the turn ``o -> q -> P[i]`` (``geos.orientations``, decision 0048)."""
+    return orientations(o[None, :2], q[None, :2], P[:, :2]).astype(float)
 
 
 def _ray_hits(o: np.ndarray, d: np.ndarray, A: np.ndarray, B: np.ndarray) -> np.ndarray:
@@ -789,26 +780,10 @@ def _straight(ring: np.ndarray) -> np.ndarray:
     return np.vstack([out, out[:1]])
 
 
-def _point_in_ring(ring: np.ndarray, p: np.ndarray) -> bool:
-    """Even-odd test with each crossing decided by the exact orientation sign (decision 0048)."""
-    y0 = ring[:-1, 1]
-    y1 = ring[1:, 1]
-    straddle = np.flatnonzero((y1 > p[1]) != (y0 > p[1]))
-    if straddle.size == 0:
-        return False
-    lo = np.where((y0 < y1)[straddle, None], ring[:-1][straddle], ring[1:][straddle])
-    hi = np.where((y0 < y1)[straddle, None], ring[1:][straddle], ring[:-1][straddle])
-    inside = False
-    for a, b in zip(lo, hi):
-        if _side(a, b, p[None, :2])[0] > 0:
-            inside = not inside
-    return inside
-
-
 def _in_geom(geom: Any, p: np.ndarray) -> bool:
     for part in _parts(geom):
-        if _point_in_ring(np.asarray(part.exterior.coords, float)[:, :2], p) and not any(
-                _point_in_ring(np.asarray(h.coords, float)[:, :2], p) for h in part.interiors):
+        if point_in_ring(np.asarray(part.exterior.coords, float)[:, :2], p) and not any(
+                point_in_ring(np.asarray(h.coords, float)[:, :2], p) for h in part.interiors):
             return True
     return False
 
@@ -1359,7 +1334,7 @@ class _Mesher:
                 for b0, b1 in zip(bounds[:-1], bounds[1:]):
                     P_, T_ = loop.at(0.5 * (b0 + b1))
                     q = P_[0] + n_mid * loop.outward(T_)[0]
-                    if not _point_in_ring(ring, q):
+                    if not point_in_ring(ring, q):
                         continue
                     if ranges and abs(ranges[-1][1] - b0) <= _SUM_ROUNDOFF:
                         ranges[-1][1] = b1

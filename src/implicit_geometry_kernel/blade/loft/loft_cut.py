@@ -443,7 +443,7 @@ class LoftCutMixin:
         outline it re-sliced in the plane normal to the axis (decision 0024).
         """
         from implicit_geometry_kernel.frames import blade_to_chord
-        from implicit_geometry_kernel.sdf.shapes.airfoil import AirfoilSDF
+        from implicit_geometry_kernel.sdf import AirfoilSDF
         from implicit_geometry_kernel.section.spec import SectionGeometry, SectionOptions, SectionSpec
 
         chord, twist, pitch, offset, (x, upper, lower) = interpolated

@@ -5,7 +5,7 @@ import pytest
 
 from implicit_geometry_kernel import Airfoil, BladeGeometry, Station
 from implicit_geometry_kernel.blade import BladeField, probe, reference_axis
-from implicit_geometry_kernel.frames.rotations import interpolate_frames, screw_between, so3_exp, so3_log
+from implicit_geometry_kernel.frames.transforms.rotations import interpolate_frames, screw_between, so3_exp, so3_log
 
 
 @pytest.fixture(scope="module")

@@ -21,7 +21,7 @@ existing name that breaks one is renamed through a deprecation
   in 0.9.8. The rest were renamed in 0.9.8, warned for one release and were
   removed in 0.9.9: `SectionSpec.pivot_fraction`,
   `SectionSample.pivot_fraction`, the `pivot_fraction` arguments in
-  `frames.geometry`, `section.midlines.export` and `plotting`,
+  `frames.transforms.geometry`, `section.midlines.export` and `plotting`,
   `frames.PIVOT_FRACTION_DEFAULT` (now `PITCH_AXIS_DEFAULT`) and
   `pitch_fraction_of_chord_from_le` on `MultiCellSection`.
 - **Shell mesh regions** are named after the partitions of the cut

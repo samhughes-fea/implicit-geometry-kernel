@@ -36,14 +36,14 @@ Steiner Delaunay is `mesh/fill/delaunay.py`. Conforming blade shells are
 `mesh/shell/`; health flags `mesh/health/`; quality metrics `mesh/quality/`;
 CSV/edge tables `mesh/tables/`; VTK `mesh/export/`. The Gmsh backend is
 `mesh/gmsh/` (`shell.py` mapped strips, `plane.py` planar cells). That extra is
-leftover convenience. The kernel station/CSG mesh is `integration/quadtree`
+leftover convenience. The kernel station/CSG mesh is `integration/area`
 (`build_shared_quadtree`).
 
 ## House-rule splits
 
 At most three levels: package / subpackage / module.py. A former oversized
 module may become a subpackage (`blade/topology/`, `sdf/kernels/`, `sdf/nodes/`,
-`frames/tensors/`, `integration/quadtree/`). Do not nest further.
+`frames/tensors/`, `integration/area/`). Do not nest further.
 
 Modules ≤ 400 lines; packages ≤ 12 modules. Split inside the owning folder.
 

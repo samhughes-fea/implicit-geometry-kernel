@@ -2,7 +2,7 @@
 
 ↑ [integration](../../u/U7_packages/integration.md)
 
-`implicit_geometry_kernel.integration.shoelace` evaluates area, first moments,
+`implicit_geometry_kernel.integration.boundary.shoelace` evaluates area, first moments,
 and second moments of a simple closed polygon in the station plane by Green’s
 theorem. Coordinates are \((X,Y)\) in \(\mathrm{S}\) (pitch origin) unless noted.
 The implementation is `ring_sums_S`. The derivation, with holes, parts and the

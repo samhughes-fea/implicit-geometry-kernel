@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 
 from implicit_geometry_kernel.geos.geom import MultiPolygon, Polygon
-from implicit_geometry_kernel.integration.shoelace import (
+from implicit_geometry_kernel.integration.boundary.shoelace import (
     section_properties_S,
     section_properties_Sprime,
     validate_and_orient_polygon,

@@ -21,7 +21,7 @@
 
 | Workflow | Trigger | Jobs | Required on `main` |
 |---|---|---|---|
-| [tests.yml](../../.github/workflows/tests.yml) | pull request, push to `main` | `pytest` (3.11, 3.12, 3.13: ruff, links, docstring coverage, mypy on 3.11 and 3.13, tests, build), `core-install` (the package alone: every non-plotting module imports), `examples`, `consumers` | `pytest` (all three), `core-install`, `examples` |
+| [tests.yml](../../.github/workflows/tests.yml) | pull request, push to `main` | `pytest` (3.11, 3.12, 3.13: ruff, links, docstring coverage, mypy on 3.11 and 3.13, tests, build), `core-install` (the package alone: every non-plotting module imports), `examples`, `consumers`; a new push to a pull request cancels its earlier run | `pytest` (all three), `core-install`, `examples` |
 | [docs.yml](../../.github/workflows/docs.yml) | pull request, push to `main` | `build` (`sphinx-build -W --keep-going`), `deploy` to GitHub Pages from `main` | |
 | [pr-title.yml](../../.github/workflows/pr-title.yml) | pull request | `conventional`: the title is a Conventional Commit | |
 | [codeql.yml](../../.github/workflows/codeql.yml) | pull request, push, weekly | CodeQL for Python and Actions | |

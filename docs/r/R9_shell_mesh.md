@@ -217,7 +217,9 @@ u_{\mathrm{here}} = u^{-}_{\mathrm{here}}
 
 where $u^{\pm}$ are the nearest shared lines above and below (the ring start and
 end if there is none). The held line moves with its neighbours and cannot cross
-them. A partition boundary with a web foot on it is that foot's line; one without is
+them. Web feet are held first, among the feet alone, and keep that place when the
+other lines are held: a partition boundary is told apart by the foot line before it,
+held feet included, so the feet must stand where that was read. A partition boundary with a web foot on it is that foot's line; one without is
 a line of its own. A cap edge that moves from one web foot to another where a web
 ends therefore moves between two existing lines. The lines must come in the same
 order, and two lines that meet (share a node) must meet, at every station;
@@ -953,7 +955,7 @@ round-off. Geometry only: what the field perturbs, and the response, are the cal
 | (R9.3) | `mesh.shell.stations._web_events`, `_closure_events`, `_bracket_change`, `_shell_events`; `blade.topology.crossings._key_crossings` |
 | (R9.4)–(R9.7) | `blade.topology.sizing.window_kappa`, `graded_edge`, `edge_measure`, `mesh.shell.partition_mesh._edge_measure`; `blade.topology.sizing.EPS_OVER_C` |
 | (R9.8) | `mesh.shell.partition_mesh._ts_between`, `_StationLoop`, and the counts in `partition_mesh` |
-| (R9.9) | `mesh.shell.partition_mesh._held_u`, `_ring_breaks` |
+| (R9.9) | `mesh.shell.partition_mesh._held_u`, `_hold_absent`, `_hold_among_feet`, `_ring_breaks` |
 | Section 3.18 | `mesh.shell.partition_mesh._start_at_te`, `_collapse_closure`, `_skin_bay`, `_segment_fractions`; `mesh.shell.orient._oriented`, `_in_plane_direction`; `mesh.shell.invariants._check_trailing_edge`; `mesh.shell.quadratic.quadratic_shell_mesh` |
 | (R9.10) | `mesh.shell.partition_mesh._grade_span`, `_mean_loop_edge` |
 | (R9.11) | `mesh.shell.partition_mesh.partition_mesh` (element rows) |

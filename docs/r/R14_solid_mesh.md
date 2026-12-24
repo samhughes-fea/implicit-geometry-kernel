@@ -196,30 +196,36 @@ column of a web that is one line with another at some station of the chunk, and 
 at every one, is a column of the solid at none.
 
 **A shell column that ends along the span.** The shell's column counts follow the
-width of each segment (R9.28): between two stations a segment's count may fall by
-two, and the two columns that end do so on nodes inside the bay, each beside a
-column or a line of the skeleton that runs on (R9.29). Those nodes are on no
-station, and the solid has no nodes between stations, so the solid does not copy
-the shell's pattern. A column of the shell is followed along the span by the
-shell's own element edges between station nodes, and a column that is at the wide
-station $k$ and not at the narrow station $k+1$ is, at $k+1$, the next line of the
-section mesh on the side it ended beside: the column that runs on, or a web's foot
-or a cap's face that stands between them. Its nodes through the wall are that
-line's nodes there. A wall hexahedron between the column and that line is then a
-wedge in the bay (its face on the narrow station is an edge), and a core triangle
-on the column is a wedge with one edge shut to a node, flagged in
-`LayeredSolidMesh.collapsed` as beside a closing row (Limit 6); past the narrow
-station the column has no elements. A web's column that ends closes the same way
-along the web, away from the column that ended with it, onto the next of the
-web's lines: another column, a row line that crosses the web, or the web's end,
-which is a node of the loop. The topology all stations share is the widest
-station's, which must hold every column of the chunk. The solid's faces on a
-station are the section mesh of that station, so the areas of Section 3.4 hold
-at every station, and a bay's volume error is that of Section 3.5 with straight
-edges from the closed column's line: no new order. The shell's two nodes inside
-the bay have no solid column, and the shell's quads of the pattern do not match
-faces of the solid one for one; every shell node on a station has its column.
-A shell whose counts do not change gives the mesh it gave before.
+width of each segment (R9.28). With `transitions="pentagon"` a count changes by one
+in a five-node element: the middle node of its wide side is a column that ends on
+that station, and all five nodes are on stations (R9.32). A column of the shell is
+followed along the span by the shell's own element edges between station nodes. One
+that is at the wide station $k$ and not at the narrow station $k+1$ is, at $k+1$,
+the next line of the section mesh toward the wide side's first node: the column
+that runs on, or a web's foot or a cap's face that stands between them. A web's
+column that ends closes the same way along the web onto the next of the web's
+lines: another column, a row line that crosses the web, or the web's end, which is
+a node of the loop. The topology all stations share is the widest station's, which
+must hold every column of the chunk.
+
+In the wall, the row between the column and the line it closes onto is then a
+wedge and the row on the column's other side a hexahedron; the two are joined into
+one ten-node prism, the shell's five-node element through the row (R15.4). No wedge
+stands at a count change. A core triangle on the column is a wedge with one edge
+shut to a node, flagged in `LayeredSolidMesh.collapsed` (Limit 6). The solid's faces
+on a station are the section mesh of that station, so the areas of Section 3.4 hold
+at every station, and a bay's volume error is that of this section's first
+paragraph. Every shell node has its column. A shell whose counts do not change
+gives the mesh it gave before.
+
+The default shell changes its counts in all-quad three-to-one bays, whose two
+ending columns stop on nodes inside the bay. The solid has no nodes between
+stations, so following them would close both columns over the bay and leave wedges
+in the wall at every count change. Measured on a tapered box spar with layered
+orthotropic walls (20 mm linear elements), those wedges move the stress beside them
+by 4 to 12 % of the load case's peak against a mesh of hexahedra alone, where the
+prisms stay within 2.4 %, inside the scatter between two hexahedron meshes. Such a
+shell is therefore refused, naming the five-node elements and `column_shell_mesh`.
 
 ### 3.6 A layer that stops along the span
 
@@ -372,7 +378,7 @@ last web of a cap) has the junction's row line at every station.
 | (R14.8), (R14.9) | `mesh.solid.layered._span_split` (each station's sub-layer thicknesses and the pocket), `SpanLayer`; the names of closed row lines in `mesh.solid.section._row_lines` |
 | (R14.10) | `mesh.solid.layered._span_split` (a web's layer); a web's row lines by name in `mesh.solid.section._Mesher._webs` (`web_lines`), followed along the span in `mesh.solid.layered._build` |
 | (R14.12) | `mesh.solid.layered._wedge_columns`; a web's columns in `_build` (`web_out`) |
-| Section 3.5, a shell column that ends | `mesh.solid.layered._column_tracks` (the shell's columns along the span and what each ends beside); the closing in `_build` (`shut_cols`, `web_way`); a web's columns numbered along the span by `mesh.solid.section._Mesher` (`web_column_ids`) |
+| Section 3.5, a shell column that ends | `mesh.solid.layered._column_tracks` (the shell's columns along the span and what each closes onto); the closing in `_build` (`shut_cols`, `web_way`); the prisms in `_join_prisms` (R15); a web's columns numbered along the span by `mesh.solid.section._Mesher` (`web_column_ids`) |
 | (R14.11) | `mesh.solid.layered._part_events` (the event and the two sub-layers), `_part_tracks` (a cap's parts along the span); the part that stops as rows of no thickness in `mesh.solid.section._Mesher` (`ghost_parts`), a web's junction line by `web_junctions` |
 
 ## 6. Limits
@@ -408,9 +414,9 @@ last web of a cap) has the junction's row line at every station.
    wedge pairs the columns of the two skins there, which a station with the cavity open between
    them does not. (A shell column that the wedge takes in along the chunk is joined, (R14.12);
    the lines of a web are not.) A shell column that ends along the chunk is followed (Section 3.5)
-   where it ends in one of the shell's three-to-one bays and the chunk has a station with every
-   column; two columns that run on to one, a column that ends and starts again, and a chunk
-   whose widest station is not a station with every web are refused. Two ramps that overlap on the loop, and a sub-layer that
+   where it ends in one of the shell's five-node elements and the chunk has a station with every
+   column; a shell with three-to-one bays, two columns that run on to one, a column that ends and
+   starts again, and a chunk whose widest station is not a station with every web are refused. Two ramps that overlap on the loop, and a sub-layer that
    starts where another has stopped with no station holding both, are refused. A
    core beside a closing row keeps its triangles: the two that stand on the row
    become wedges with one edge shut to a node (`LayeredSolidMesh.collapsed`), whose
@@ -439,7 +445,7 @@ last web of a cap) has the junction's row line at every station.
 | (R14.11) | a five-web NACA 0018 blade tapered from 1.0 to 0.7 m chord whose aft web ends at $z = 1.946$ m, meshed from 1.8 to 2.1 m with a station at 1.96: five webs before the event's station and four from it on shared nodes, hexahedra and wedges, no face used more than twice; each cap's volume within $2\times10^{-3}$ of its sections' in the bays either side and within 1 % of $\tfrac12 A\,\Delta z$ in the event's bay; skins within 1 %, webs within $2\times10^{-3}$; quadratic elements valid | `tests/mesh/test_layered_solid_drops.py` |
 | (R14.12) | the five-web blade of (R14.11) from 1.0 to 1.9 m at 60 mm, where the last shell column of one skin is outside the wedge at 1.0 and 1.5 m and inside it at 1.9 m: one topology (equal element counts in the two bays), every Jacobian positive, no face used more than twice, the shell's nodes on the columns that are left, caps and webs within $2\times10^{-3}$ of their sections' volumes; quadratic elements valid from 1.5 to 1.9 m | `tests/mesh/test_layered_solid_mesh.py::test_a_shell_column_the_trailing_edge_wedge_takes_in_along_the_chunk_is_a_column_at_no_station` |
 | Section 3.5, a web's columns | the five-web blade of (R14.11) from 1.0 to 1.5 m at 30 mm, where the aft web's one shell column is on a cap's row line at 1.5 m and clear of it at 1.0 m: the chunk builds, every Jacobian positive, no face used more than twice, the webs within $2\times10^{-3}$ of their sections' volume | `tests/mesh/test_layered_solid_mesh.py::test_a_webs_shell_column_that_nears_another_of_its_lines_is_a_column_at_no_station` |
-| Section 3.5, a shell column that ends | a NACA 0018 box spar tapered from 1.0 to 0.7 m chord, meshed at 25 mm on stations 0.5, 2.0 and 3.5 m with the shell whose counts follow the width (the loop loses columns in both bays, the fore web two in the second): hexahedra and wedges only, every Jacobian positive, no face used more than twice, no node twice, fewer elements in the narrow bay, caps and webs within $2\times10^{-3}$ of their sections' volumes in each bay, every station node of the loop on its column and none under the nodes inside a bay; the same counts in quadratic elements; a chunk with no count change is node for node the mesh of the one-count shell | `tests/mesh/test_layered_solid_mesh.py::test_the_solid_follows_a_shell_whose_column_counts_change`, `test_the_columns_that_end_in_quadratic_elements`, `test_a_shell_of_one_count_gives_the_mesh_it_gave` |
+| Section 3.5, a shell column that ends | a NACA 0018 box spar tapered from 1.0 to 0.7 m chord, meshed at 25 mm on stations 0.5, 2.0 and 3.5 m with the shell's five-node elements: the wall is hexahedra and prisms but for the trailing edge's wedges, every Jacobian positive, no face used more than twice, no node twice, caps and webs within $2\times10^{-3}$ of their sections' volumes in each bay, every node of the loop on its column; the quadratic solid there keeps wedges and hexahedra; the three-to-one shell is refused by name; a chunk with no count change is node for node the mesh of the one-count shell | `tests/mesh/test_layered_solid_mesh.py::test_the_wall_under_a_five_node_shell_element_is_prisms`, `test_the_quadratic_solid_on_a_five_node_shell_keeps_wedges_and_hexahedra`, `test_a_shell_that_changes_its_counts_in_three_to_one_bays_is_refused_by_name`, `test_a_shell_of_one_count_gives_the_mesh_it_gave` |
 | (R14.1), Section 3.5 | region areas against the section's regions; bay volumes against Simpson's rule on the region areas; region volumes against OpenCascade's ruled solids | `tests/mesh/test_section_solid_mesh.py`, `tests/mesh/test_layered_solid_mesh.py`, `tests/validation/test_occ_layered_solid.py` ([V7](../v/V7_manufactured_and_independent.md), Section 3) |
 
 ## 8. References

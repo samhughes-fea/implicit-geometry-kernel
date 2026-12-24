@@ -16,9 +16,9 @@ the middle station (of those with every web: the other stations are then least f
 it); at the other stations its interior nodes follow the wall by the discrete
 harmonic extension. Every station is meshed in one topology. A web that starts or
 stops inside the span keeps its foot columns where it is absent, and in a bay without
-it its elements are the core's. A shell column that ends along the span (the shell's
-column counts follow the width, decision 0052 rule 2) closes onto the line beside it
-over the bay: wall hexahedra become wedges there. Any other topology change along the span (a cap or
+it its elements are the core's. Under a five-node element of the shell (a column
+count that changes by one, ``shell_mesh(..., transitions="pentagon")``) the wall holds
+a ten-node prism in each row (R15). Any other topology change along the span (a cap or
 layer that starts or ends, a trailing-edge closure that changes its count) is not
 joined yet: the builder refuses with :class:`TopologyChangeError`, naming the two
 stations. Decision 0050 rules 3, 7, 11 and 12;
@@ -103,7 +103,9 @@ class LayeredSolidMesh:
         ``z[k + 1]``, and of its spanwise edges (the VTK order of ``Hex20`` and, with this
         face orientation, ``Wedge15``).
     kinds:
-        ``"Hex8"``, ``"Hex20"``, ``"Wedge6"`` or ``"Wedge15"``.
+        ``"Hex8"``, ``"Hex20"``, ``"Wedge6"`` or ``"Wedge15"``; ``"Penta10"`` under a
+        five-node element of the shell: the element's five nodes on the row's inner
+        face, wide side first, then the five on its outer face (R15.4).
     bay:
         Per element, its bay ``k``.
     section_element:
@@ -738,11 +740,11 @@ def _column_tracks(shell: Any, cols: dict, Z: np.ndarray
                    ) -> tuple[list[dict[int, int]], list[dict[str, list[int]]], list[dict[str, dict[int, int]]]]:
     """Follow the shell's columns along the span where their number changes (decision 0052 rule 2).
 
-    The shell changes a segment's column count by two in a bay: two neighbouring
-    columns of the wide station end on nodes between the stations, each beside a
-    column (or a line of the skeleton) that runs on. A column is the chain of station
-    nodes joined by element edges; one that is not at a station has closed there onto
-    what it ended beside. ``cols`` is rewritten so that every station lists every loop
+    With ``transitions="pentagon"`` the shell changes a segment's column count by one
+    in a five-node element: the middle node of its wide side is a column that ends on
+    that station, between two that run on. A column is the chain of station nodes
+    joined by element edges; one that is not at a station has closed there onto the
+    column of the wide side's first node. ``cols`` is rewritten so that every station lists every loop
     column in one order, a column that is not there with the shell node and place of
     the one it has closed onto. Returns, per station: that loop column by each loop
     column that is not there; per web the numbers of its columns that are there (in
@@ -763,7 +765,14 @@ def _column_tracks(shell: Any, cols: dict, Z: np.ndarray
             if len(el) == 5:
                 wide, narrow = rows_of(i)
                 pent_mid.setdefault(int(wide[1]), []).append((tuple(int(x) for x in wide), tuple(int(x) for x in narrow)))
-    if origin is None or ("transition" not in origin and not pent_mid):
+    if origin is not None and "transition" in origin:
+        # Columns that end on nodes inside a bay (the all-quad three-to-one pattern) would
+        # leave wedges in the wall, which disturb the stress there: not followed.
+        raise TopologyChangeError(
+            "the shell mesh changes its column counts in three-to-one bays, with nodes inside the bay; the layered "
+            'solid follows counts that change in five-node elements (shell_mesh(..., transitions="pentagon")) or a '
+            "shell of one count (mesh.column_shell_mesh)")
+    if not pent_mid:
         return none
     nbrs: dict[int, set[int]] = {}
     for el in shell.elements:
@@ -793,7 +802,7 @@ def _column_tracks(shell: Any, cols: dict, Z: np.ndarray
             if k in at:
                 raise TopologyChangeError(
                     f"two columns of {what} in the shell mesh at z = {Z[k]:.6g} run on to one column of the next "
-                    "station; the layered solid follows a column count that changes by the shell's three-to-one bays only")
+                    "station; the layered solid follows a column count that changes in the shell's five-node elements only")
             at[k] = q
         tracks = sorted(groups.values(), key=lambda at: (min(at), at[min(at)]))
         for at in tracks:
@@ -802,24 +811,13 @@ def _column_tracks(shell: Any, cols: dict, Z: np.ndarray
                                           "the layered solid does not follow that")
         return tracks, {(k, q): t for t, at in enumerate(tracks) for k, q in at.items()}
 
-    def beside(n: int, where: Mapping[int, int]) -> tuple[int | None, int | None]:
-        """Of the column that ends at node ``n``: the column of the next station it ends beside
-        (``where`` numbers that station's nodes), and the other column that ends with it."""
-        onto = partner = None
-        for wide, narrow in pent_mid.get(n, ()):
-            if narrow[0] in where and onto is None:
-                onto = where[narrow[0]]     # the column of its first neighbour, which runs on
-        for m in sorted(nbrs.get(n, ())):
-            if origin[m] != "transition":
-                continue
-            for j in sorted(nbrs.get(m, ())):
-                if j in where and onto is None:
-                    onto = where[j]
-                if origin[j] == "transition":
-                    for i in sorted(nbrs.get(j, ())):
-                        if i != n and origin[i] != "transition" and i not in where and partner is None and i != m:
-                            partner = i
-        return onto, partner
+    def beside(n: int, where: Mapping[int, int]) -> int | None:
+        """The column of the next station that the column ending at node ``n`` closes onto
+        (``where`` numbers that station's nodes): its five-node element's first one."""
+        for _, narrow in pent_mid.get(n, ()):
+            if narrow[0] in where:
+                return where[narrow[0]]
+        return None
 
     # the loop
     loops = [cols[float(z)][0] for z in Z]
@@ -832,12 +830,11 @@ def _column_tracks(shell: Any, cols: dict, Z: np.ndarray
             for k in ks:
                 if near is None:
                     near = beside(int(loops[k_from][at[k_from]][0]),
-                                  {int(n): track_of[k, q] for q, (n, _) in enumerate(loops[k])})[0]
+                                  {int(n): track_of[k, q] for q, (n, _) in enumerate(loops[k])})
                 if near is None:
                     raise TopologyChangeError(
                         f"a loop column of the shell mesh that is at z = {Z[k_from]:.6g} and not at {Z[k]:.6g} ends "
-                        "beside no column that runs on (not one of the shell's three-to-one bays); the layered solid "
-                        "does not follow that")
+                        "in no five-node element of the shell; the layered solid does not follow that")
                 host[k][t] = near
     # a column that has closed onto one that has closed is on the one that is there
     for k in range(K):
@@ -848,7 +845,7 @@ def _column_tracks(shell: Any, cols: dict, Z: np.ndarray
                     raise TopologyChangeError(f"loop columns of the shell mesh close onto each other at z = {Z[k]:.6g}")
                 seen.add(host[k][t])
                 host[k][t] = host[k][host[k][t]]
-    # the webs: a column's way to what it closed onto is away from the column that ended with it
+    # the webs: a column's way along the web to what it closed onto
     web_ids: list[dict[str, list[int]]] = [{} for _ in range(K)]
     web_way: list[dict[str, dict[int, int]]] = [{} for _ in range(K)]
     for web in sorted({w for z in Z for w in cols[float(z)][1]}):
@@ -863,26 +860,23 @@ def _column_tracks(shell: Any, cols: dict, Z: np.ndarray
             lo, hi = min(at), max(at)
             for k_from, ks in ((hi, range(hi + 1, K)), (lo, range(lo - 1, -1, -1))):
                 n = int((lists[k_from] or [])[at[k_from]][0])
-                partner = beside(n, {})[1]
-                if n in pent_mid:
-                    # toward its first neighbour on the wide row, as on the loop
-                    wide = pent_mid[n][0][0]
-                    if wide[0] in d_of:
-                        way = 1 if d_of[wide[0]] > d_of[n] else -1
-                    elif wide[2] in d_of:
-                        way = -1 if d_of[wide[2]] > d_of[n] else 1
-                    else:
-                        way = 1     # the web's one column: either end
+                if n not in pent_mid:
                     for k in ks:
-                        web_way[k].setdefault(web, {})[t] = way
-                    continue
-                for k in ks:
-                    if partner is None or partner not in d_of or d_of[partner] == d_of[n]:
                         raise TopologyChangeError(
                             f"a column of web {web!r} in the shell mesh that is at z = {Z[k_from]:.6g} and not at "
-                            f"{Z[k]:.6g} does not end in one of the shell's three-to-one bays; the layered solid does "
-                            "not follow that")
-                    web_way[k].setdefault(web, {})[t] = 1 if d_of[n] > d_of[partner] else -1
+                            f"{Z[k]:.6g} ends in no five-node element of the shell; the layered solid does not "
+                            "follow that")
+                    continue
+                # toward its first neighbour on the wide side, as on the loop
+                wide = pent_mid[n][0][0]
+                if wide[0] in d_of:
+                    way = 1 if d_of[wide[0]] > d_of[n] else -1
+                elif wide[2] in d_of:
+                    way = -1 if d_of[wide[2]] > d_of[n] else 1
+                else:
+                    way = 1     # the web's one column: either end
+                for k in ks:
+                    web_way[k].setdefault(web, {})[t] = way
     for k, z in enumerate(Z):
         loop = loops[k]
         cols[float(z)] = ([loop[tracks[t][k]] if k in tracks[t] else loop[tracks[host[k][t]][k]]

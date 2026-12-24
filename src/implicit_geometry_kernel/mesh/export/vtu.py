@@ -27,7 +27,8 @@ which writes the same kind of file. A
 its ``Q4``/``Q8`` and ``T3``/``T6`` cells (VTK 9/23 and 5/22) at its ``z`` (a
 normal-plane mesh in its plane's own axes, at 0), a
 :class:`~implicit_geometry_kernel.mesh.solid.layered.LayeredSolidMesh` with ``Hex8``/``Hex20``
-and ``Wedge6``/``Wedge15`` cells (VTK 12/25 and 13/26); the mesh's node order is VTK's
+and ``Wedge6``/``Wedge15`` cells (VTK 12/25 and 13/26), and a ``Penta10`` prism as VTK's
+pentagonal prism (15), which VTK interpolates in its own way (R15 Limit 4); the mesh's node order is VTK's
 (the face at the lower station counter-clockwise seen from the tip, then the upper
 face, then the mid-side nodes of the lower face, the upper face and the span edges).
 For wedges this is VTK's winding from VTK 9.7 on, the usual finite element one; VTK 9.6

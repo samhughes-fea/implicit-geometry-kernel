@@ -481,63 +481,15 @@ def _tapered_box():
                          pitch_axis=0.3, trailing_edge="pinch")
 
 
-@pytest.fixture(scope="module")
-def counts_change():
-    """A box spar on a taper with the shell whose column counts follow the width: the loop
-    loses columns in both bays and the fore web two in the second."""
+def test_a_shell_that_changes_its_counts_in_three_to_one_bays_is_refused_by_name():
+    """The all-quad pattern ends two columns on nodes inside a bay. Followed through the wall they
+    leave wedges at every count change, which disturb the stress there, so the solid asks for
+    the five-node elements or a shell of one count."""
     geo = _tapered_box()
-    zs = [0.5, 2.0, 3.5]
-    shell = shell_mesh(geo, h=0.025, zs=zs)
-    return geo, zs, shell
-
-
-def test_the_solid_follows_a_shell_whose_column_counts_change(counts_change):
-    """Where the shell ends two columns in a bay (decision 0052 rule 2), the solid's two columns
-    close onto the lines beside them over that bay (R14 section 3.5): wall hexahedra become wedges, the
-    core's triangles beside them collapsed wedges, and no other kind of element appears. The
-    mesh is valid and conforming, every bay holds its sections' volumes, and every shell node
-    on a station that had a column on a shell of one count has one here."""
-    geo, zs, shell = counts_change
-    origin = np.asarray(shell.node_origin)
-    inside = np.flatnonzero(origin == "transition")
-    hosts = {shell.node_host[i] for i in inside}
-    assert "loop" in hosts and any(host != "loop" for host in hosts)    # skin and web counts both change
-    mesh = layered_solid_mesh(geo, shell, order=1)
-    assert set(mesh.kinds) == {"Hex8", "Wedge6"}
-    assert np.all(mesh.min_jacobian() > 0.0) and np.all(mesh.volumes() > 0.0)
-    assert set(_faces(mesh).values()) <= {1, 2}
-    assert len(np.unique(np.round(mesh.nodes, 9), axis=0)) == mesh.n_nodes
-    assert int(np.sum(mesh.collapsed)) > 0
-    # the bay toward the tip has fewer columns, so fewer elements
-    per_bay = np.bincount(mesh.bay, minlength=2)
-    assert per_bay[1] < per_bay[0]
-    for kind in ("cap", "web"):
-        areas = [sum(r.polygon.area for r in solid_regions(geo.section_at(z)) if r.kind == kind) for z in zs]
-        got = mesh.volumes()[np.array([k == kind for k in mesh.region_kind])]
-        for bay in (0, 1):
-            want = 0.5 * (areas[bay] + areas[bay + 1]) * (zs[bay + 1] - zs[bay])
-            assert float(got[mesh.bay[np.array([k == kind for k in mesh.region_kind])] == bay].sum()) \
-                == pytest.approx(want, rel=2e-3)  # R14.6: straight edges on a taper
-    # the shell's nodes: every station node of the loop has a column, on it to round-off but
-    # for the trailing edge's own node at each station (the wedge's first column, Section 3.3);
-    # the nodes inside a bay have none
-    closure = mesh.shell_closure(shell)
-    assert np.all(np.isnan(closure[inside]))
-    on_loop = np.flatnonzero((origin == "station") & (np.asarray(shell.node_host) == "loop"))
-    assert np.all(np.isfinite(closure[on_loop]))
-    assert int(np.sum(closure[on_loop] > 1e-6)) == len(zs)
-
-
-def test_the_columns_that_end_in_quadratic_elements(counts_change):
-    """The same chunk in 20-node hexahedra and 15-node wedges: valid, conforming, same counts."""
-    geo, zs, shell = counts_change
-    linear = layered_solid_mesh(geo, shell, order=1)
-    mesh = layered_solid_mesh(geo, shell, order=2)
-    assert set(mesh.kinds) == {"Hex20", "Wedge15"}
-    assert mesh.n_elements == linear.n_elements
-    assert np.all(mesh.min_jacobian() > 0.0) and np.all(mesh.volumes() > 0.0)
-    assert set(_faces(mesh).values()) <= {1, 2}
-    assert int(np.sum(mesh.collapsed)) == int(np.sum(linear.collapsed))
+    shell = shell_mesh(geo, h=0.025, zs=[0.5, 2.0, 3.5])
+    assert "transition" in set(shell.node_origin)
+    with pytest.raises(TopologyChangeError, match="pentagon"):
+        layered_solid_mesh(geo, shell, order=1)
 
 
 def test_a_shell_of_one_count_gives_the_mesh_it_gave():
@@ -587,10 +539,29 @@ def test_the_wall_under_a_five_node_shell_element_is_prisms(pentagons):
         for bay in (0, 1):
             want = 0.5 * (areas[bay] + areas[bay + 1]) * (zs[bay + 1] - zs[bay])
             assert float(mesh.volumes()[sel & (mesh.bay == bay)].sum()) == pytest.approx(want, rel=2e-3)  # R14.6: straight edges on a taper
+    # the narrow bay has fewer columns, and the cores beside a column that ends have shut edges
+    assert int(np.sum(mesh.collapsed)) > 0
+    # the shell's nodes: every node of the loop has a column, on it to round-off but for the
+    # trailing edge's own node at each station (the wedge's first column, R14 section 3.3)
+    closure = mesh.shell_closure(shell)
+    on_loop = np.flatnonzero(np.asarray(shell.node_host) == "loop")
+    assert np.all(np.isfinite(closure[on_loop]))
+    assert int(np.sum(closure[on_loop] > 1e-6)) == len(zs)
     # every prism is the shell's element through a row: three of its face's nodes on one station
     for el in np.flatnonzero(kinds == "Penta10"):
         z = np.round(mesh.nodes[np.asarray(mesh.elements[el])][:, 2], 9)
         assert z[0] == z[1] == z[2] and z[3] == z[4] != z[0] and np.array_equal(z[:5], z[5:])
+
+
+def test_a_prism_is_written_as_vtks_pentagonal_prism(pentagons, tmp_path):
+    from implicit_geometry_kernel.mesh import read_vtu_arrays, write_solid_vtu
+
+    geo, zs, shell = pentagons
+    mesh = layered_solid_mesh(geo, shell, order=1)
+    write_solid_vtu(mesh, tmp_path / "prisms.vtu")
+    arrays = read_vtu_arrays(tmp_path / "prisms.vtu")
+    types = np.asarray(arrays["types"])
+    assert int(np.sum(types == 15)) == int(np.sum(np.asarray(mesh.kinds) == "Penta10")) > 0
 
 
 def test_the_quadratic_solid_on_a_five_node_shell_keeps_wedges_and_hexahedra(pentagons):

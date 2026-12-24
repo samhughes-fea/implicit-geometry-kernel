@@ -88,7 +88,7 @@ curved ones up to the last item:
 
 - Topology before nodes. The blocks of the mesh (a partition between two mesh lines
   over a run of rows) are one explicit graph, checked before a node is placed, as in
-  multi-block grid generators. Plan row SS4b. Built as `mesh.shell.BlockGraph` (#PRNUM10):
+  multi-block grid generators. Plan row SS4b. Built as `mesh.shell.BlockGraph` (#490):
   the mesher makes it and checks it before its first node, an error names the block
   and the row, and the mesh keeps it as `ShellMesh.blocks`.
 - Counts are one problem. The column counts of all blocks are solved together

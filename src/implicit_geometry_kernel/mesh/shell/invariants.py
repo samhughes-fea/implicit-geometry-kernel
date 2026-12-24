@@ -202,6 +202,9 @@ def check_shell_mesh(mesh: ShellMesh, *, tol: float | None = None, limit: int = 
                [(int(i), round(float(scaled[i]), 4)) for i in np.flatnonzero(scaled <= min_scaled_jacobian)
                 if int(i) not in skip])
 
+        # A five-sided skin or web element is a count change by one (plan row SS8).
+        out += _check_pentagons(mesh, nodes, tol, limit)
+
     # Edges: orientation per surface kind, and where free edges may lie.
     directed: dict[str, dict[tuple[int, int], list[bool]]] = defaultdict(lambda: defaultdict(list))
     owners: dict[tuple[int, int], list[int]] = defaultdict(list)
@@ -230,6 +233,42 @@ def check_shell_mesh(mesh: ShellMesh, *, tol: float | None = None, limit: int = 
     out += _check_trailing_edge(mesh, limit)
     if mesh.skeleton and not out:
         out += check_skeleton(mesh, tol=tol, limit=limit)
+    return out
+
+
+def _check_pentagons(mesh: ShellMesh, nodes: np.ndarray, tol: float, limit: int) -> list[str]:
+    """Skin and web elements of more than four nodes: only the pentagon of a count change, well shaped.
+
+    Such an element has three nodes on one station and two on the next, and
+    the two quads it makes when the two-node side is cut at its middle both
+    have their corners turning the same way.
+    """
+    many, rows, folded = [], [], []
+    for i, (e, surface) in enumerate(zip(mesh.elements, mesh.surface)):
+        if surface not in ("skin", "web") or len(e) <= 4:
+            continue
+        if len(e) != 5:
+            many.append(i)
+            continue
+        halves = mesh.pentagon_rows(i, tol=tol)
+        if halves is None:
+            rows.append(i)
+            continue
+        wide, narrow = halves
+        mid = 0.5 * (nodes[narrow[0]] + nodes[narrow[1]])
+        quads = (np.array([nodes[wide[0]], nodes[wide[1]], mid, nodes[narrow[0]]]),
+                 np.array([nodes[wide[1]], nodes[wide[2]], nodes[narrow[1]], mid]))
+        normal = sum(np.cross(q[2] - q[0], q[3] - q[1]) for q in quads)
+        turns = [float(np.cross(q[(c + 1) % 4] - q[c], q[(c + 3) % 4] - q[c]) @ normal) for q in quads for c in range(4)]
+        if min(turns) <= 0.0:
+            folded.append(i)
+    out: list[str] = []
+    for what, items in (("skin or web elements of more than five nodes", many),
+                        ("five-sided skin or web elements that are not three nodes on one row and two on the next", rows),
+                        ("five-sided skin or web elements whose two halves are not both valid quads", folded)):
+        if items:
+            more = f" (+{len(items) - limit} more)" if len(items) > limit else ""
+            out.append(f"{what}: {', '.join(str(i) for i in items[:limit])}{more}")
     return out
 
 

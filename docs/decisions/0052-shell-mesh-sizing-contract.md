@@ -121,3 +121,10 @@ quads at the root of the four- and five-web layouts were not a matter of pitch: 
 ring started at the closure's first node, which jumps where the aft web starts, and
 now starts at the trailing-edge vertex (R9 Section 3.18). Left open: row pitch by
 span curvature.
+
+**Pentagon transitions, as built (23 Dec 2026).** Rule 2 says "in quads", and that
+stays the default. `transitions="pentagon"` is an option beside it: a count changes
+by one in a single five-sided element with no node inside the bay (R9 (R9.32)), so
+the counts need no parity and a strip can lose one column where the quad pattern
+needs room for two. The contract's bounds are the same in both modes. A change of
+default is a maintainer decision on the comparison over the gallery layouts.

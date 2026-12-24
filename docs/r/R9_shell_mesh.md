@@ -284,6 +284,34 @@ for, the measure the sizing contract's bounds are taken against. A station's own
 count now sets the chord height its edges leave, which the sagitta rule of
 Section 3.4 bounds to first order in the edge.
 
+**Pentagon transitions** (an option, plan row SS8). With
+`shell_mesh(..., transitions="pentagon")` a count changes by one, not by two: the
+counts keep no parity, $n_j$ of (R9.28) with the slack and the run rule as above,
+and two neighbouring rows differ by at most the smaller count. A bay between rows
+of $n$ and $n - t$ columns has $t$ five-sided elements and $n - 2t$ quads: $t$ of
+the narrow row's edges each face two of the wide row's and are one element with
+them,
+
+\begin{equation*}
+P = (w_i,\ w_{i+1},\ w_{i+2},\ n_{q+1},\ n_q) ,
+\tag{R9.32}
+\end{equation*}
+
+three nodes on the wide row and two on the narrow one, all five of them station
+nodes: no node is made inside the bay, so no cut is taken there. Walking the narrow
+row, an edge carries the change where the wide row's second node ahead is nearer
+the edge's end than its next node, the rule of the quad pattern with two in place
+of three. The element is a five-node entry of `elements` on the skin or a web; its
+nodes run round it the way its surface's quads do, and `ShellMesh.pentagon_rows`
+gives the two rows. Its reference shape is two squares side by side, not the regular
+pentagon: its scaled Jacobian and condition number in `element_quality` are those of
+the two quads it makes when the narrow side is cut at its middle, the worse of the
+two (Section 3.16). The strict check asks that it is such a pair of rows and that
+both those quads have their corners turning one way. A consumer needs a five-sided shell element, or a split of its own, to analyse
+such a mesh; the quadratic mesher refuses it. The default stays `"quad"`, and one
+mesh has one kind of transition. Lines that meet still end their strip in a
+triangle (R9.30), and the trailing-edge closure keeps its own counts.
+
 **A held line keeps clear** (decision 0052, rule 1). A line whose member is absent
 at a station is held at the fraction of the gap it had where the member ended. A
 web that ends as it nears another line would leave its foot held a hair from that
@@ -929,6 +957,7 @@ round-off. Geometry only: what the field perturbs, and the response, are the cal
 | (R9.29) | `mesh.shell.partition_mesh._quad_transition`, `_transition_edges`, `_web_bay`; node origin `transition` |
 | (R9.30) | `mesh.shell.partition_mesh._meet_close_lines`; `mesh.shell.invariants._check_trailing_edge` |
 | (R9.31) | `mesh.shell.stations._graded_rows`, `_fill_gaps`, `_PITCH_GROWTH` |
+| (R9.32) | `mesh.shell.partition_mesh._pentagon_transition`, `_pentagon_edges`, `_TRANSITIONS`; `ShellMesh.pentagon_rows`; `mesh.shell.invariants._check_pentagons` |
 | (R9.20) | `mesh.shell.sizing.curvature_metric`, `CurvatureMetric`, `metric_quality` |
 | (R9.21) | `mesh.quality.linear_jacobian_quality`, `curved_jacobian_quality`; `element_quality` columns `scaled_jacobian`, `condition`; `mesh.shell.check_shell_mesh`, `check_quadratic_shell_mesh`, `quadratic_shell_mesh(strict=True)` |
 | (R9.17) | `mesh.shell.partition_mesh._band_t`, `_breakpoints`; `structure.SubPartition.t_window`; `blade.foot_bands.foot_sub_partitions` |

@@ -3281,4 +3281,4 @@ than before.
 
 **Test.** `tests/test_partition_mesh.py::test_a_held_web_foot_stays_on_its_side_of_the_boundaries_keyed_to_it`.
 
-**Status.** Fixed (#PRNUM11, closes #494).
+**Status.** Fixed (#496, closes #494).

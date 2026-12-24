@@ -128,3 +128,17 @@ by one in a single five-sided element with no node inside the bay (R9 (R9.32)), 
 the counts need no parity and a strip can lose one column where the quad pattern
 needs room for two. The contract's bounds are the same in both modes. A change of
 default is a maintainer decision on the comparison over the gallery layouts.
+
+**A member narrower than the edge asked for (maintainer decision of 23 Dec 2026).**
+A web a few millimetres tall near its end, the skin strip between its foot and the
+trailing edge, and a trailing-edge face a few millimetres wide are the geometry: the
+member keeps its true extent (as a web that runs into the trailing edge keeps its
+true end), and no line gives way, since a web's foot does not move. The contract's
+shortest-edge bound is therefore taken against the smaller of the edge the sizing
+rule asks for and the member's own width there: `element_quality["target_edge"]` of
+a web element is at most the web's height at the two stations of its bay, and that
+of an element in a strip of one column between two lines that are both there (or in
+the trailing-edge closure) is at most the strip's width. A strip beside a held line
+has no size of its own and is judged against the sizing rule's edge as before. With
+this every gallery layout meets the whole contract at `h` = 120 mm, and the test's
+list of recorded failures is empty.

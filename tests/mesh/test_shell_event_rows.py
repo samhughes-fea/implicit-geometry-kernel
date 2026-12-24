@@ -88,3 +88,16 @@ def test_a_web_end_beside_a_rib_shares_the_ribs_row_and_the_web_reaches_it():
     clamp, = [e for e in mesh.build.events if e.kind == "clamp" and e.where == "mesh.shell.stations"]
     assert clamp.data["feature"] == "shear_web_0" and clamp.data["row_z"] == rib
     assert clamp.data["distance"] == pytest.approx(rib - end.z)
+
+
+def test_rows_grade_away_from_a_short_bay():
+    """Decision 0052 rule 4: two neighbouring bays differ by at most a factor of two."""
+    for anchors in ([0.0, 0.0258, 9.0], [0.0, 4.0, 4.01, 9.0], [0.0, 0.03, 0.2, 9.0]):
+        rows = np.array(stations._fill_gaps(anchors, lambda z: 0.12))
+        pitch = np.diff(rows)
+        assert set(anchors) <= set(rows.tolist())
+        assert float(np.max(np.maximum(pitch[1:] / pitch[:-1], pitch[:-1] / pitch[1:]))) <= 2.0
+        assert float(pitch.max()) <= 0.12 * (1.0 + 1e-9)
+    # a gap with no short bay beside it keeps its equal bays
+    assert np.diff(stations._fill_gaps([0.0, 3.0, 9.0], lambda z: 0.12)) == pytest.approx(0.12)
+

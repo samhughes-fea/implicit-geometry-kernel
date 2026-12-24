@@ -24,6 +24,7 @@ equations by number, for example (R1.4), rather than restating them.
 | R12 | [Frames and rates on SO(3) and SE(3)](R12_frames_rates.md) | Written |
 | R13 | [Design sensitivities and uncertainty](R13_sensitivities.md) | Written |
 | R14 | [Solid section mesh: columns, mitres and the medial axis](R14_solid_mesh.md) | Written |
+| R15 | [The five-node transition element and its prism](R15_transition_element.md) | Written |
 
 Documents marked "current text" keep their present page until they are rewritten
 to the template below; zero-level extraction ([extract](../u/U7_packages/extract.md)) is
@@ -69,4 +70,5 @@ R11_blade_field
 R12_frames_rates
 R13_sensitivities
 R14_solid_mesh
+R15_transition_element
 ```

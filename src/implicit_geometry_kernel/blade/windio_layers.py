@@ -204,20 +204,26 @@ def windio_layer_extents(structure: Mapping[str, Any], geo, z_of_s: np.ndarray |
         zt = _grid_to_z(thick[0], z_of_s)
         samples = sorted({round(z, 9): z for z in [*base, *zt.tolist()] if z_lo <= z <= z_hi}.values())
         per_host: dict[str, list[tuple[float, float, float, float]]] = {}
-        for z in samples:
-            th = float(np.interp(z, zt, thick[1]))
-            if th <= 0.0:
-                continue
-            s0 = float(np.interp(z, _grid_to_z(start[0], z_of_s), start[1]))
-            s1 = float(np.interp(z, _grid_to_z(end[0], z_of_s), end[1]))
+        live = [(z, th) for z in samples if (th := float(np.interp(z, zt, thick[1]))) > 0.0]
+        arcs = {z: (float(np.interp(z, _grid_to_z(start[0], z_of_s), start[1])),
+                    float(np.interp(z, _grid_to_z(end[0], z_of_s), end[1]))) for z, _th in live}
+        # A window runs round the trailing edge (start past end) only for a layer
+        # whose start is past its end all along its span. Where the start of a
+        # layer that is elsewhere a plain window passes its end, the window has
+        # closed: it places nothing there, not the rest of the loop (BG-130).
+        wraps = not any(s1 - s0 > _ZERO_WIDTH for s0, s1 in arcs.values())
+        for z, th in live:
+            s0, s1 = arcs[z]
             if web:
                 for host, (t0, t1) in _web_on_section(geo, z, s0, s1, arc_convention).items():
                     per_host.setdefault(host, []).append((z, t0, t1, th))
                 continue
-            if abs(s1 - s0) <= _ZERO_WIDTH:
-                continue  # a zero-width window places nothing (it is not a whole-loop wrap)
+            if abs(s1 - s0) <= _ZERO_WIDTH or (s0 > s1 and not wraps):
+                continue  # a closed window places nothing (it is not a whole-loop wrap)
             windows = (((s0, s1),) if s0 < s1 else ((s0, 1.0), (0.0, s1)))
             for a, b in windows:
+                if b - a <= _ZERO_WIDTH:
+                    continue  # a wrap that starts at arc 1 or ends at arc 0 has no piece there (BG-131)
                 for host, (t0, t1) in _windows_on_loop(geo, z, a, b, arc_convention).items():
                     per_host.setdefault(host, []).append((z, t0, t1, th))
         position = float(n - idx) if outer_first else float(idx)

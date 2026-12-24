@@ -116,3 +116,31 @@ def test_a_zero_width_window_places_nothing_there(geo):
     for e in extents:
         t0, t1 = e.t_window(2.5)
         assert float(t1) - float(t0) < 1.0
+
+
+def test_a_window_whose_start_passes_its_end_has_closed(geo):
+    """BG-130: a filler that narrows to nothing is not read as a wrap of the rest of the loop."""
+    structure = {"layers": [
+        {"name": "le_filler", "material": "foam", "thickness": _table([0, 1], [0.01, 0.01]),
+         "start_nd_arc": _table([0.0, 1.0], [0.40, 0.46]),
+         "end_nd_arc": _table([0.0, 1.0], [0.60, 0.44])},
+    ]}
+    extents, skipped = windio_layer_extents(structure, geo, Z_OF_S, zs=np.linspace(0.0, 5.0, 21))
+    assert skipped == () and extents
+    # start and end meet at grid 10/11 (z = 4.55 m): past it the window is closed
+    assert max(e.z_range[1] for e in extents) < 4.55
+    for e in extents:
+        for z in np.linspace(*e.z_range, 5):
+            t0, t1 = e.t_window(float(z))
+            assert float(t1) - float(t0) < 1.0 or e.host.endswith("leading_edge")
+
+
+def test_a_wrap_that_starts_at_arc_one_places_nothing_on_the_far_side(geo):
+    """BG-131: the wrap's empty piece from arc 1 to arc 1 is no sliver on the pressure side."""
+    structure = {"layers": [
+        {"name": "te_panel", "material": "glass_triax", "thickness": _table([0, 1], [0.002, 0.002]),
+         "start_nd_arc": _table([0, 1], [1.0, 1.0]), "end_nd_arc": _table([0, 1], [0.15, 0.15])},
+    ]}
+    extents, skipped = windio_layer_extents(structure, geo, Z_OF_S, zs=np.linspace(0.0, 5.0, 11))
+    assert skipped == () and extents
+    assert all("suction" in e.host for e in extents)

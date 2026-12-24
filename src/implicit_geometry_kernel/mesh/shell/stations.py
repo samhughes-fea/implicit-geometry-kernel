@@ -486,9 +486,37 @@ def mesh_stations(geo, n_span: int | None = None, *, h: float | None = None,
     anchors = _share_rows(_shell_events(geo), anchors, s_at)
     filled = _fill_gaps(anchors, s_at)
     filled = _refine_stations(filled, z0, z1, refine)
-    crossings = key_crossing_stations(geo, filled)
+    crossings = _crossings_off_rows(key_crossing_stations(geo, filled), filled, s_at)
     if crossings:
         filled = _fill_gaps(tuple(filled) + tuple(crossings), s_at)
     return filled
+
+
+def _crossings_off_rows(crossings: Sequence[float], rows: Sequence[float], s_at) -> tuple[float, ...]:
+    """The key crossings that need a row of their own (decision 0052, rules 1 and 3).
+
+    A crossing within ``Tolerances.mesh_line`` times the local target edge of a
+    row shares that row: there the two keys are closer than ``e h``, so they
+    are one mesh line (rule 1), and two events that close share one row
+    (rule 3). Each one that shares is reported as a ``clamp`` event with its
+    distance. A row of its own that close would be a bay of any length down to
+    the bisection's resolution, and the pitch grading from it (rule 4) would
+    fill the span with rows.
+    """
+    e = DEFAULT_TOLERANCES.mesh_line
+    rows = sorted(float(r) for r in rows)
+    own = []
+    for z in crossings:
+        z = float(z)
+        reach = e * float(s_at(z))
+        row = min(rows, key=lambda r: abs(r - z)) if rows else None
+        if row is None or abs(row - z) > reach:
+            own.append(z)
+            continue
+        emit_event("clamp", "mesh.shell.stations",
+                   f"the key crossing at z = {z:.9g} m shares the mesh row at z = {row:.9g} m",
+                   feature="key_crossing", event="key_crossing", event_z=z, row_z=row,
+                   distance=abs(row - z), reach=reach)
+    return tuple(own)
 
 

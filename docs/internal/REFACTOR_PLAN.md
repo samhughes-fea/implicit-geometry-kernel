@@ -338,7 +338,7 @@ SS7, SS8, SS9, SS10, SS11 if needed, SR13, then SS6:
 | SS4b | Block graph (structured-grid practice: topology before nodes): one explicit object holding the blocks (a partition between two mesh lines over a run of rows), their sides and corners, and which lines are real at which rows, built and checked before any node is placed, errors naming the block and the row. The trailing-edge closure's extent may then differ from row to row, which is what stops 4D-F-PA-10R and 5D-F-PA-10R at the root today (the closure reaches the second aft web at `z` = 0 and the first from the next row on). Meshes of layouts whose blocks were already consistent stay identical | First part done (#467): the closure's extent is read per station, the closure's segments are their union, a bay is zipped only for the segments the closure covers at one of its stations; both layouts build. To do: the block graph as an object of its own, checked before nodes |
 | SS4c | Lines that converge while both are real (a web that runs into the trailing edge): maintainer decision of 22 Dec 2026, one triangle at the meeting point. The lines share a node there, the strip ends in one logged skin triangle, and the strict check allows a skin triangle there and nowhere else outside the closure. A web a few millimetres tall is recorded as a narrow member, not counted as a thin quad. Built on SS4b | Done for partition boundaries and held lines (#467, R9.30): thin quads at `h` = 120 mm on the gallery blade 151 to 13 (4D-F-PA-10R), 391 to 18 (5D-F-PA-10R), 22 to 14 (3D-F-LE-10R). To do: the narrow member (a web within `e` edges of another line over its whole height) |
 | SS5 | Rule 4, span pitch graded 2 to 1 across event rows; row pitch also follows curvature along the span by the sagitta rule used round the section. Independent of SS4b | First part done (#472): rows beside a bay shorter than half the target edge are placed by equidistribution of a size function that grows by two per bay (R9.31), and the ring starts at the trailing-edge vertex, which is continuous through a web start, in place of the closure's first node, which is not (R9 Section 3.18): 4D-F-PA-10R and 5D-F-PA-10R now fail the contract on 'shortest edge' only, as the other seven recorded layouts do. Left: row pitch by span curvature |
-| SS6 | Close out, last of all: `KNOWN` empty and removed; the contract checked over the catalogue's feasible layouts, at two sizes, with automatic and prescribed stations; a test that the shell mesher holds no length in metres; gallery figures regenerated once; BG-128 Fixed | To do |
+| SS6 | Close out, last of all: `KNOWN` removed (empty since #488: a member narrower than the asked edge is judged against its own size, maintainer decision of 23 Dec 2026, and all eighteen gallery layouts meet the contract); the contract checked over the catalogue's feasible layouts, at two sizes, with automatic and prescribed stations; a test that the shell mesher holds no length in metres; gallery figures regenerated once; BG-128 Fixed | To do |
 | SS7 | Counts solved together (interval assignment): one bounded solve over the block graph that stays close to the asked size, keeps every block quad-meshable, puts count changes where cells are closest to square and keeps them off web feet and rib rows; the per-segment rule of SS4 stays as the fallback. Needs SS4b | To do |
 | SS8 | Pentagon transitions as an option (maintainer decision of 22 Dec 2026: all-quad stays the default, the pentagon is an option, not a replacement): `transitions="pentagon"` changes a count by one with a single row of five-sided elements, no inside nodes; the strict check knows both modes; one table compares both on every gallery layout, and a change of default is a maintainer decision on that table. A consumer needs a five-sided shell element or an export split to analyse such a mesh. Maintainer decision of 23 Dec 2026: built next, after the root bay of SS5 and before SS7 | First part done (#479): `shell_mesh(..., transitions="pentagon")`, the count rule with no parity, the element of (R9.32), `ShellMesh.pentagon_rows`, the strict check. Left: the table over every gallery layout in the docs, the quadratic form (ten nodes), the quadratic prism in the solid (SR13) |
 | SS9 | Layer edges under rule 1: a layer edge within `e h` of another mesh line stands on it, the layer's true extent kept on the record with the offset logged and the layer's meshed area within a stated bound. Needs SS4b | To do |
@@ -391,6 +391,32 @@ in order:
 | BD4 | Doors return the record: `read_windio(source) -> BladeDefinition`, `BladeConcept.definition(...)`, the planform CSV reader; `blade.from_windio` at the package door; `BladeGeometry.from_windio` and `from_concept` warn; the loft and windIO ring leaves `docs/door-baseline.txt`; the archive stops storing the source document and still loads older archives | To do |
 | BD5 | `write_windio(definition)` writes the structure as well as the outer shape; a round-trip test record to record on the reference blades, with what the format cannot hold listed in the report | To do |
 | BD6 | One release after BD4: the two aliases go; `BladeDefinition` promoted to stable | To do |
+
+#### Long-term plan (LT, phases 0 to 6, 2026-12-24)
+
+The maintainer accepted this order on 24 Dec. The aim is for the kernel to be the one
+trusted, research-grade source of blade geometry for every downstream package, with a
+stable API backed by evidence. Every release stays 0.9.N (decision 0008). Each phase has
+a tracking issue holding its steps; the rows below say where each phase stands. Phases 1
+and 2 can overlap, phase 3 needs phase 1, phase 4 needs phase 3, and phase 5 runs
+alongside, a step moving forward when a downstream package is blocked by it.
+
+Verification and validation follows the shared standard's split
+([G-0024](https://github.com/samhughes-fea/repository-guidelines/blob/main/decisions/G-0024-local-and-global-verification-and-validation.md),
+[G-0026](https://github.com/samhughes-fea/repository-guidelines/blob/main/decisions/G-0026-public-reference-designs-can-be-local.md)):
+the kernel keeps local evidence of its own geometry (phase 2); checks that need a second
+tool, private data or a whole-design study are global and run in the orchestrator
+(phase 3). A global miss is narrowed to one tool and filed there.
+
+| Id | Phase | Exit gate | State |
+|----|-------|-----------|-------|
+| LT0 | Finish the meshers (#480) | Every catalogue layout and every published blade builds a shell mesh and a layered solid mesh with no refusal; a CI sweep over the 40 layouts, the published-blade half run locally | In progress: sizing contract rules 1 to 4, pentagon transitions (#479) and the solid's cap joins done; narrow members, SS6, the solid's prisms for count changes (SR13) and the sweep left |
+| LT1 | Lock the contract (#481) | A pull request that changes a stable name fails unless labelled `breaking`; 0.9.18 ships the announced removals; a release carries a DOI | In progress: DL1 to DL6b done; rest of DL6, the 0.9.18 removals, the required `api-freeze / stable-names` check, Zenodo, coverage floors, BD2 to BD6 left |
+| LT2 | Local verification and validation of the geometry (#482) | Every exported geometric quantity has a V case naming its reference kind and tolerance; each miss fixed or in V7 Limitations | To do: closed forms, published benchmark sections, published blades against their own definition from the data checkout, the Gmsh solid of row L10 |
+| LT3 | Downstream loop and global validation in the orchestrator (#483) | Five downstream packages on one release, none passing `trailing_edge="pinch"`, consumer checks required, an orchestrator study for every published blade | To do: medial bond in plybook, shell-fem and the section model; curved-axis step C3 |
+| LT4 | Design use (#484) | One optimisation and one uncertainty study run in CI as examples, derivative error stated | To do, after LT3 |
+| LT5 | Generality and speed (#485) | A run-time budget met on the largest published blade, measured in CI | In progress: P1 and the CI tiers (#478) done; coarsening, grading, the budget and solid area order left |
+| LT6 | Record that the stable API has settled (#486) | Four criteria met and recorded in a decision; no version bump | To do, after LT1 to LT3 |
 
 #### Consumer adapter gaps (to do)
 

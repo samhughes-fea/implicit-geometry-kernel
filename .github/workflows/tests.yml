@@ -8,6 +8,15 @@ on:
 jobs:
   pytest:
     runs-on: ubuntu-latest
+    # About 40 minutes with four workers; a hung run is stopped instead of holding the
+    # merge order for the six-hour default.
+    timeout-minutes: 90
+    env:
+      # pytest-xdist runs one worker per core; each worker keeps one BLAS thread so
+      # the workers do not oversubscribe the runner's four cores.
+      OMP_NUM_THREADS: "1"
+      OPENBLAS_NUM_THREADS: "1"
+      MKL_NUM_THREADS: "1"
     strategy:
       fail-fast: false
       matrix:
@@ -38,15 +47,16 @@ jobs:
       - name: Run tests
         # On a pull request the full suite runs on 3.13 (with coverage) and the
         # other versions skip the tests marked slow (tests/conftest.py); pushes to
-        # main run everything on every version.
+        # main run everything on every version. Every run spreads the tests over one
+        # worker per core (pytest-xdist); coverage combines the workers' data.
         if: matrix.python-version != '3.13'
-        run: pytest -q ${{ github.event_name == 'pull_request' && '-m "not slow"' || '' }}
+        run: pytest -q -n auto --dist worksteal ${{ github.event_name == 'pull_request' && '-m "not slow"' || '' }}
       - name: Run tests with coverage
         # Lines and branches together; floors in total and per package are in
         # scripts/coverage_gate.py and only rise (plan row RR4).
         if: matrix.python-version == '3.13'
         run: |
-          pytest -q --cov=implicit_geometry_kernel --cov-branch --cov-report=term --cov-report=json:coverage.json
+          pytest -q -n auto --dist worksteal --cov=implicit_geometry_kernel --cov-branch --cov-report=term --cov-report=json:coverage.json
           python scripts/coverage_gate.py coverage.json --summary >> "$GITHUB_STEP_SUMMARY"
       - name: Build sdist and wheel
         run: python -m build
@@ -144,5 +154,9 @@ jobs:
       - name: Install the consumer and its dependencies
         run: ${{ matrix.consumer.setup }}
       - name: Run the consumer's tests against this kernel
+        env:
+          # A consumer run with pytest-xdist ("-n auto") gets one BLAS thread per
+          # worker; a serial run keeps OpenBLAS's default of one thread per core.
+          OPENBLAS_NUM_THREADS: ${{ contains(matrix.consumer.pytest, '-n auto') && '1' || '' }}
         run: python scripts/check_consumer.py consumer ${{ matrix.consumer.pytest }}
 

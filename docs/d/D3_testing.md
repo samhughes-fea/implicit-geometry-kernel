@@ -34,7 +34,9 @@
 On a pull request the full test suite runs on Python 3.13, with line and branch
 coverage and floors in total and per package (`scripts/coverage_gate.py`: total 78 %,
 `blade` 85 %, `mesh` 79 %, `section` 72 %, raised as tests land toward 85 % and 90 %); 3.11 and 3.12 skip the tests marked `slow` (listed in `tests/conftest.py`).
-A push to `main` runs everything on every version. CI installs the pinned set in
+A push to `main` runs everything on every version. Every `pytest` job runs the tests on
+one worker per core (`pytest -n auto --dist worksteal`, pytest-xdist) with one BLAS thread
+per worker, and stops after 90 minutes. CI installs the pinned set in
 `requirements/ci.txt`; Dependabot proposes the bumps. GEOS comes from the Shapely
 wheel, so no job needs an apt mirror.
 

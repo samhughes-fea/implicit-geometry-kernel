@@ -12,7 +12,7 @@
 | Golden numbers and API snapshot | Geometry or public API that moves without anyone meaning it to ([V4](../v/V4_golden_numbers.md)) | `tests/golden/`, `scripts/snapshots.py`, `tests/test_snapshots.py` | `pytest` job |
 | Checks examples | Every derived result against a closed form, with a bound ([V1](../v/V1_analytic_checks.md) to [V3](../v/V3_mesh_convergence.md)) | `examples/**`, each check an `assert` | `examples` job |
 | Rules as tests | Import layers, no downstream names in `src/` and `tests/` | `tests/test_import_boundary.py`, `tests/test_consumer_names.py` | `pytest` job |
-| Consumer suites | A change that breaks a package built on the kernel ([V6](../v/V6_consumer_compatibility.md)) | `scripts/check_consumer.py` | `consumers` job, when configured |
+| Consumer suites | A change that breaks a package built on the kernel ([V6](../v/V6_consumer_compatibility.md)) | `scripts/check_consumer.py` | `consumers.yml`, on `main` and with `full-ci` |
 | Docs build | Broken cross-references, equations, toctrees, docstrings | `docs/`, `scripts/check_links.py` | `docs` workflow |
 | Module map | A module or public name added, renamed or removed without the map ([D11](D11_module_map.md)) following | `scripts/module_map.py`, `tests/test_module_map.py` | `pytest` job |
 | Doors | An import that reaches past a directory's door, an underscore name across a directory boundary, siblings that import each other ([decision 0053](../decisions/0053-a-door-at-every-directory-level.md)) | `scripts/check_doors.py`, `tests/test_doors.py`, `docs/door-baseline.txt` | `pytest` job |
@@ -21,7 +21,8 @@
 
 | Workflow | Trigger | Jobs | Required on `main` |
 |---|---|---|---|
-| [tests.yml](../../.github/workflows/tests.yml) | pull request (fast tier); push to `main`, weekly, by hand and a pull request labelled `full-ci` (full tier) | fast tier: `pytest (3.11)` (ruff, links, docstring coverage, mypy, the tests not marked slow, build), `core-install` (the package alone: every non-plotting module imports). Full tier adds: `pytest (3.12)`, every test on 3.11 and 3.12, `coverage shard` (3.13, two jobs: tests with coverage; lint and build on shard 1, mypy on shard 2), `pytest (3.13)` (combines the shards' coverage and applies the floors), `examples`, `consumers` | `pytest (3.11)`, `core-install` |
+| [tests.yml](../../.github/workflows/tests.yml) | pull request (fast tier); push to `main`, weekly, by hand and a pull request labelled `full-ci` (full tier) | fast tier: `pytest (3.11)` (ruff, links, docstring coverage, mypy, the tests not marked slow, build), `core-install` (the package alone: every non-plotting module imports). Full tier adds: `pytest (3.12)`, every test on 3.11 and 3.12, `coverage shard` (3.13, two jobs: tests with coverage; lint and build on shard 1, mypy on shard 2), `pytest (3.13)` (combines the shards' coverage and applies the floors), `examples` | `pytest (3.11)`, `core-install` |
+| [consumers.yml](../../.github/workflows/consumers.yml) | push to `main`, a pull request labelled `full-ci` | `consumer (...)`: each downstream package's suite against this checkout (`.github/consumers.json`); not in the weekly or manual runs, so another repository's code never runs scheduled in `main`'s context | |
 | [docs.yml](../../.github/workflows/docs.yml) | pull request, push to `main` | `build` (`sphinx-build -W --keep-going`), `deploy` to GitHub Pages from `main` | |
 | [pr-title.yml](../../.github/workflows/pr-title.yml) | pull request | `conventional`: the title is a Conventional Commit | |
 | [codeql.yml](../../.github/workflows/codeql.yml) | pull request, push, weekly | CodeQL for Python and Actions | |

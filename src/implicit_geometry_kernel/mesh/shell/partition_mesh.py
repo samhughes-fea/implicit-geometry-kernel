@@ -809,6 +809,18 @@ def _hold_absent(real: list[dict], hints: list[dict] | None = None) -> list[dict
     return lines
 
 
+def _hold_among_feet(real: list[dict], foot_lines: list[dict], hints: list[dict] | None = None) -> list[dict]:
+    """:func:`_hold_absent` of every line, a held web foot staying where ``foot_lines`` has it.
+
+    A partition boundary is keyed by the foot line before it round the ring
+    (:func:`_track_boundaries`), held feet included. So a held foot keeps the
+    place the keys were made against: held anew among all the lines it could
+    land on the other side of a boundary keyed to it, and that boundary's held
+    line would then cross the foot where the web starts (BG-133).
+    """
+    return _hold_absent([{**foot_lines[j], **at} for j, at in enumerate(real)], hints)
+
+
 def _slot(foot_lines: dict, u: float):
     """The web-foot line just before ``u`` round the ring (``None`` before the first)."""
     before = [(v, k) for k, v in foot_lines.items() if v < u - _U_TOL]
@@ -1565,7 +1577,7 @@ def _partition_mesh(geo, *, h: float, zs: Sequence[float] | None, sub_partitions
     # partition that has vanished) is held between the same two neighbouring
     # lines, at the same fraction of the gap, as at the nearest station with
     # the feature; so it moves with the loop and never crosses its neighbours.
-    lines = _hold_absent(real, hints)
+    lines = _hold_among_feet(real, foot_lines, hints)
     held = [frozenset(lines[j]) - frozenset(foot_real[j]) - frozenset(real[j]) for j in range(n_st)]
     ring_breaks = _stable_ring_breaks(lines, held)
     keys0 = [k for k, _ in ring_breaks[0]]

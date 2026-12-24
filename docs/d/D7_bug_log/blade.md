@@ -146,7 +146,7 @@ entries are from a retired repo-root log.
 | [BG-130](#bg-130) | A windIO layer whose start passes its end along the span was placed round the rest of the loop | **Fixed** |
 | [BG-131](#bg-131) | A windIO layer wrapped from arc 1 left a sliver extent on the pressure side of the trailing edge | **Fixed** |
 | [BG-132](#bg-132) | windIO layer extents are sampled at the blade's stations, so a web that starts between two of them moves a layer edge to another partition unseen | **Open** |
-| [BG-133](#bg-133) | A held cap boundary is placed on the wrong side of the web foot its key names, so a cap edge that leaves a web foot stops the mesh | **Open** (#494) |
+| [BG-133](#bg-133) | A held cap boundary is placed on the wrong side of the web foot its key names, so a cap edge that leaves a web foot stops the mesh | **Fixed** |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
 cylinder cluster, pressure-skin holes, ParaView RGB, IEA 15 wrap, IEA 3.4
@@ -3261,10 +3261,24 @@ Inboard it is held, but at u = 0.2988, forward of the foot (u = 0.2947), next to
 other held boundary of the same partition pair, whose slot is the aft web's foot. That
 one is held at u = 0.2921 at 42.32 m, aft of the foot it is keyed after.
 
-**Root cause (likely).** `_track_boundaries` keys a boundary by the foot line before it
-(its slot), so a cap edge that crosses a foot becomes a new line on the far side. But
-`_hold_absent` places a held line by its fraction between its neighbours, held ones
-included, without its slot: the two held lines of one pair can cross the foot that
-separates their slots.
+**Root cause.** A held web foot was placed twice. `_track_boundaries` keys a boundary
+by the foot line before it round the ring (its slot), and reads the feet from
+`foot_lines`, where a foot whose web is absent is held among the feet alone. The lines
+of a station were then held again all together, and that pass placed the absent foot
+anew, among boundaries and band edges as well. On the blade above the aft web starts at
+11.7 m: inboard of it the pressure cap's edge at `u` = 0.2675 was keyed as before the
+foot, which `foot_lines` held at 0.2758, but the second pass held the foot at 0.2545,
+behind the edge. From there on the edge's held line stood on the wrong side of the
+foot, and where the cap edge left the foot again at 42.3 m it took up its old key
+across it.
 
-**Status.** Open (#494).
+**Fix.** The lines of a station are held with the held feet where `foot_lines` has
+them (`_hold_among_feet`), so a boundary's key and its place agree at every station
+and a held boundary stays on its slot's side of the foot. The blade above meshes. The
+eighteen gallery layouts still meet the sizing contract; a layout with a web that
+starts or stops inside the span has its held feet, and so some nodes, in other places
+than before.
+
+**Test.** `tests/test_partition_mesh.py::test_a_held_web_foot_stays_on_its_side_of_the_boundaries_keyed_to_it`.
+
+**Status.** Fixed (#PRNUM11, closes #494).

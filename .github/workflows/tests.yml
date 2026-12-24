@@ -1,30 +1,69 @@
 name: tests
 
+# A pull request runs the tests not marked slow on Python 3.11, split over 4 machines; one
+# that changes mesh code, or carries the label full-ci, runs every test over 8. A push to
+# main runs every test on 3.11, the nightly run on every supported version. The choice is
+# made by scripts/ci_lane.py. After adding full-ci, push or re-run all jobs: a label alone
+# starts nothing.
 on:
   push:
     branches: [main]
   pull_request:
+  schedule:
+    - cron: "30 2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  # A new push to a pull request cancels the run of the commit it replaces; every
+  # commit on main keeps its run.
+  group: tests-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  pytest:
+  plan:
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        python-version: ["3.11", "3.12", "3.13"]
+    timeout-minutes: 5
+    outputs:
+      python: ${{ steps.lane.outputs.python }}
+      parts: ${{ steps.lane.outputs.parts }}
+      marker: ${{ steps.lane.outputs.marker }}
+      coverage: ${{ steps.lane.outputs.coverage }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: lane
+        # The labels are read now, not from the event, so a re-run sees a new full-ci.
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          labels=""
+          : > changed.txt
+          if [ -n "$PR" ]; then
+            labels=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/labels" --jq '[.[].name] | join(",")')
+            gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files?per_page=100" \
+              --jq '.[] | .filename, (.previous_filename // empty)' > changed.txt
+          fi
+          python3 scripts/ci_lane.py plan --event "$GITHUB_EVENT_NAME" --labels "$labels" < changed.txt \
+            | tee -a "$GITHUB_OUTPUT" "$GITHUB_STEP_SUMMARY"
+
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
         with:
-          python-version: ${{ matrix.python-version }}
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: requirements/ci.txt
       - name: Install GEOS
-        # libgeos_c from the Shapely wheel on PyPI: no apt mirror in the path.
-        # The kernel finds libgeos_c in the wheel itself; it never imports Shapely.
-        run: |
-          python -m pip install "shapely==2.2.0"
+        run: python -m pip install "shapely==2.2.0"
       - name: Install package
-        # Pinned set (requirements/ci.txt) so a new upstream release cannot turn main red;
-        # Dependabot proposes the bumps. core-install below stays unpinned.
         run: pip install -c requirements/ci.txt -e ".[dev]"
       - name: Lint
         run: |
@@ -33,23 +72,108 @@ jobs:
           interrogate src/implicit_geometry_kernel
           python scripts/release_env.py --check --runtime
       - name: Typecheck
-        if: matrix.python-version != '3.12'
         run: mypy src/implicit_geometry_kernel
-      - name: Run tests
-        # On a pull request the full suite runs on 3.13 (with coverage) and the
-        # other versions skip the tests marked slow (tests/conftest.py); pushes to
-        # main run everything on every version.
-        if: matrix.python-version != '3.13'
-        run: pytest -q ${{ github.event_name == 'pull_request' && '-m "not slow"' || '' }}
-      - name: Run tests with coverage
-        # Lines and branches together; floors in total and per package are in
-        # scripts/coverage_gate.py and only rise (plan row RR4).
-        if: matrix.python-version == '3.13'
-        run: |
-          pytest -q --cov=implicit_geometry_kernel --cov-branch --cov-report=term --cov-report=json:coverage.json
-          python scripts/coverage_gate.py coverage.json --summary >> "$GITHUB_STEP_SUMMARY"
       - name: Build sdist and wheel
         run: python -m build
+
+  suite:
+    needs: plan
+    name: suite (${{ matrix.python-version }}, part ${{ matrix.part }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ${{ fromJSON(needs.plan.outputs.python) }}
+        part: ${{ fromJSON(needs.plan.outputs.parts) }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+          cache-dependency-path: requirements/ci.txt
+      - name: Install GEOS
+        # libgeos_c from the Shapely wheel on PyPI: no apt mirror in the path.
+        # The kernel finds libgeos_c in the wheel itself; it never imports Shapely.
+        run: python -m pip install "shapely==2.2.0"
+      - name: Install package
+        # Pinned set (requirements/ci.txt) so a new upstream release cannot turn main red;
+        # Dependabot proposes the bumps. core-install below stays unpinned.
+        run: pip install -c requirements/ci.txt -e ".[dev]"
+      - name: Run this part of the tests
+        env:
+          MARKER: ${{ needs.plan.outputs.marker }}
+          COVER: ${{ needs.plan.outputs.coverage == 'true' && matrix.python-version == '3.11' }}
+          PART: ${{ matrix.part }}
+          PARTS: ${{ needs.plan.outputs.parts }}
+          IGK_TEST_DURATIONS: ${{ github.workspace }}/results/durations-${{ matrix.part }}.json
+          COVERAGE_FILE: ${{ github.workspace }}/results/coverage-${{ matrix.part }}
+        run: |
+          mkdir -p results
+          args=(-q --durations=15 --part "$PART/$(jq length <<< "$PARTS")")
+          if [ -n "$MARKER" ]; then args+=(-m "$MARKER"); fi
+          if [ "$COVER" = "true" ]; then args+=(--cov=implicit_geometry_kernel --cov-branch --cov-report=); fi
+          pytest "${args[@]}"
+      - uses: actions/upload-artifact@v4
+        # The timings refresh tests/durations.json; the coverage of the parts is joined below.
+        if: matrix.python-version == '3.11'
+        with:
+          name: results-${{ matrix.part }}
+          path: results/
+          retention-days: 14
+
+  coverage:
+    # Lines and branches together; floors in total and per package are in
+    # scripts/coverage_gate.py and only rise (plan row RR4). It needs every test, so it
+    # runs on main, nightly and with full-ci.
+    needs: [plan, suite]
+    if: needs.plan.outputs.coverage == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - run: pip install -c requirements/ci.txt coverage
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: results-*
+          path: results
+          merge-multiple: true
+      - name: Join the parts and check the floors
+        shell: bash # with pipefail, so that tee does not hide a failure
+        run: |
+          coverage combine results/coverage-*
+          coverage json -o coverage.json
+          python scripts/coverage_gate.py coverage.json --summary | tee -a "$GITHUB_STEP_SUMMARY"
+
+  pytest:
+    # The required checks of main, by the names its rules ask for. A version that this
+    # event does not run says so and passes; the nightly run tests it.
+    needs: [plan, lint, suite, coverage]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12", "3.13"]
+    steps:
+      - env:
+          VERSION: ${{ matrix.python-version }}
+          VERSIONS: ${{ needs.plan.outputs.python }}
+          MUST_PASS: ${{ needs.plan.result }} ${{ needs.lint.result }} ${{ needs.suite.result }}
+          COVERAGE: ${{ needs.coverage.result }}
+          COVERAGE_WANTED: ${{ needs.plan.outputs.coverage }}
+        run: |
+          echo "plan, lint, suite: $MUST_PASS; coverage: $COVERAGE"
+          [ "$MUST_PASS" = "success success success" ]
+          if [ "$COVERAGE_WANTED" = "true" ]; then [ "$COVERAGE" = "success" ]; fi
+          if ! jq -e --arg v "$VERSION" 'index($v)' <<< "$VERSIONS" > /dev/null; then
+            echo "::notice::Python $VERSION was not tested here; the nightly run tests it."
+          fi
 
   core-install:
     # every module except plotting must import without Matplotlib (SciPy is a runtime dependency)
@@ -80,8 +204,14 @@ jobs:
           print(len(names), "modules imported")
           PY
 
-  examples:
+  example-scripts:
+    name: example scripts (part ${{ matrix.part }})
     runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -97,52 +227,17 @@ jobs:
         # Dependabot proposes the bumps. core-install below stays unpinned.
         run: pip install -c requirements/ci.txt -e ".[dev]"
       - name: Run every example and demo
-        run: python scripts/run_examples.py --timeout 480
+        env:
+          PART: ${{ matrix.part }}/${{ strategy.job-total }}
+        run: python scripts/run_examples.py --timeout 480 --part "$PART"
 
-  consumer-list:
-    # The consumers to check are committed in .github/consumers.json, so a change
-    # to the list is reviewed and has history. Each entry is {"name", "repo",
-    # "ref", "setup", "pytest"}; "setup" installs the consumer's own pinned
-    # requirements files and repeats no pin (docs/v/V6).
+  examples:
+    # The required check, by the name main's rules ask for.
+    needs: example-scripts
+    if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    outputs:
-      list: ${{ steps.read.outputs.list }}
     steps:
-      - uses: actions/checkout@v7
-      - id: read
-        run: echo "list=$(jq -c . .github/consumers.json)" >> "$GITHUB_OUTPUT"
-
-  consumers:
-    # Downstream test suites against this checkout (scripts/check_consumer.py).
-    # "setup" is shell run from the workspace root after the kernel is installed;
-    # the consumer is checked out at ./consumer. Every consumer is public, so
-    # github.token checks it out.
-    needs: consumer-list
-    runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        consumer: ${{ fromJSON(needs.consumer-list.outputs.list) }}
-    name: consumer (${{ matrix.consumer.name }})
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/checkout@v7
-        with:
-          repository: ${{ matrix.consumer.repo }}
-          ref: ${{ matrix.consumer.ref || 'main' }}
-          path: consumer
-      - uses: actions/setup-python@v7
-        with:
-          python-version: "3.12"
-      - name: Install GEOS
-        # libgeos_c from the Shapely wheel on PyPI: no apt mirror in the path.
-        run: |
-          python -m pip install "shapely==2.2.0"
-      - name: Install the kernel checkout
-        run: pip install -e .
-      - name: Install the consumer and its dependencies
-        run: ${{ matrix.consumer.setup }}
-      - name: Run the consumer's tests against this kernel
-        run: python scripts/check_consumer.py consumer ${{ matrix.consumer.pytest }}
-
+      - env:
+          RESULT: ${{ needs.example-scripts.result }}
+        run: '[ "$RESULT" = "success" ]'

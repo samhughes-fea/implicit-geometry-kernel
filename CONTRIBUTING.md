@@ -28,7 +28,7 @@ python scripts/check_links.py
 python scripts/module_map.py --check     # the module map (D11) matches the source
 python scripts/check_doors.py           # imports enter each directory through its door (decision 0053)
 interrogate src/implicit_geometry_kernel   # public docstring coverage
-pytest -q -m "not slow"                 # about 4 minutes; drop -m for everything (about 8)
+pytest -q -m "not slow"                 # what most pull requests run; drop -m for everything
 python scripts/snapshots.py             # golden numbers and public-API snapshot
 python scripts/run_examples.py          # optional: every example script
 sphinx-build -W -b html docs docs/_build/html   # with the [docs] extra

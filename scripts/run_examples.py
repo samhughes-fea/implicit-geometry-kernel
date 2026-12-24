@@ -3,6 +3,7 @@
     python scripts/run_examples.py            # all scripts (blade/09 --smoke)
     python scripts/run_examples.py --full     # blade/09 every catalogue key
     python scripts/run_examples.py --timeout 300
+    python scripts/run_examples.py --part 1/4     # a quarter of them, as CI splits the run
 
 Scripts listed in SKIP are known to be broken or too slow for CI; each says why.
 """
@@ -71,8 +72,13 @@ def main() -> int:
     parser.add_argument("--jobs", type=int, default=os.cpu_count() or 2)
     parser.add_argument("--full", action="store_true",
                         help="run blade/09 for every catalogue key (slow)")
+    parser.add_argument("--part", default="1/1", metavar="K/N",
+                        help="run every N-th script from the K-th; the N parts together run them all")
     args = parser.parse_args()
-    paths = scripts()
+    part, parts = (int(n) for n in args.part.split("/"))
+    if not 1 <= part <= parts:
+        parser.error(f"--part {args.part}: K runs from 1 to N")
+    paths = scripts()[part - 1::parts]
 
     def _job(path: Path) -> tuple[Path, int, str]:
         rel = path.relative_to(EXAMPLES).as_posix()

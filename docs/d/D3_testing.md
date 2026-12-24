@@ -21,7 +21,8 @@
 
 | Workflow | Trigger | Jobs | Required on `main` |
 |---|---|---|---|
-| [tests.yml](../../.github/workflows/tests.yml) | pull request, push to `main` | `pytest` (3.11, 3.12, 3.13: ruff, links, docstring coverage, mypy on 3.11 and 3.13, tests, build), `core-install` (the package alone: every non-plotting module imports), `examples`, `consumers` | `pytest` (all three), `core-install`, `examples` |
+| [tests.yml](../../.github/workflows/tests.yml) | pull request, push to `main`, nightly, by hand | `plan` (what to run), `lint` (ruff, links, docstring coverage, mypy, build), `suite` (the tests, in parts), `coverage`, `pytest` (3.11, 3.12, 3.13: the result of the four), `core-install` (the package alone: every non-plotting module imports), `example-scripts` (in 4 parts), `examples` (their result); a new push to a pull request cancels its earlier run | `pytest` (all three), `core-install`, `examples` |
+| [consumers.yml](../../.github/workflows/consumers.yml) | pull request, push to `main` | `consumers`: each downstream suite against this kernel ([V6](../v/V6_consumer_compatibility.md)) | |
 | [docs.yml](../../.github/workflows/docs.yml) | pull request, push to `main` | `build` (`sphinx-build -W --keep-going`), `deploy` to GitHub Pages from `main` | |
 | [pr-title.yml](../../.github/workflows/pr-title.yml) | pull request | `conventional`: the title is a Conventional Commit | |
 | [codeql.yml](../../.github/workflows/codeql.yml) | pull request, push, weekly | CodeQL for Python and Actions | |
@@ -31,10 +32,27 @@
 | [fuzz.yml](../../.github/workflows/fuzz.yml) | push to `main`, weekly, by hand | `fuzz`: the long Hypothesis runs (mesh gate, trailing-edge regimes, blade properties) on seed 20261215; `validation`: `tests/validation/` with the `cad` extra | |
 | [figures.yml](../../.github/workflows/figures.yml) | weekly, by hand | `scripts/figures.py`: regenerates every committed figure and reports the ones that moved (artifact with the moved PNGs); not blocking | |
 
-On a pull request the full test suite runs on Python 3.13, with line and branch
-coverage and floors in total and per package (`scripts/coverage_gate.py`: total 78 %,
-`blade` 85 %, `mesh` 79 %, `section` 72 %, raised as tests land toward 85 % and 90 %); 3.11 and 3.12 skip the tests marked `slow` (listed in `tests/conftest.py`).
-A push to `main` runs everything on every version. CI installs the pinned set in
+`scripts/ci_lane.py` chooses what the `suite` job runs:
+
+| Event | Tests | Python | Parts | Coverage floors |
+|---|---|---|---|---|
+| Pull request | not marked `slow` | 3.11 | 4 | |
+| Pull request that changes `src/implicit_geometry_kernel/mesh/`, `tests/mesh/` or a test file with slow tests | all | 3.11 | 8 | |
+| Pull request labelled `full-ci` (then push, or re-run all jobs) | all | 3.11 | 8 | yes |
+| Push to `main` | all | 3.11 | 8 | yes |
+| Nightly, by hand | all | 3.11, 3.12, 3.13 | 8 each | yes, on 3.11 |
+
+A change outside the mesh code can therefore break a slow mesh test and show it only on
+`main`; use `full-ci` when that is likely. The slow tests are listed in
+`tests/slow_tests.txt`. Each part is a separate machine running `pytest --part K/N`;
+`tests/durations.json` holds the timings that balance the parts. To refresh it, download
+the `results-*` artifacts of a run of every test and run
+`python scripts/ci_lane.py durations` on their `durations-*.json`. The checks
+`pytest (3.12)` and `pytest (3.13)` pass without testing on a pull request, because the
+rules of `main` ask for them; the nightly run tests those versions. Coverage counts lines
+and branches, with floors in total and per package (`scripts/coverage_gate.py`: total 78 %,
+`blade` 85 %, `mesh` 79 %, `section` 72 %, raised as tests land toward 85 % and 90 %).
+CI installs the pinned set in
 `requirements/ci.txt`; Dependabot proposes the bumps. GEOS comes from the Shapely
 wheel, so no job needs an apt mirror.
 
@@ -54,7 +72,7 @@ mypy src/implicit_geometry_kernel
 python scripts/check_links.py                 # relative links; new files must be git-added
 python scripts/module_map.py --check          # module map matches the source
 interrogate src/implicit_geometry_kernel      # public docstring coverage
-pytest -q -m "not slow"                       # about 4 minutes; drop -m for all (about 8)
+pytest -q -m "not slow"                       # what most pull requests run; drop -m for everything
 python scripts/snapshots.py                   # golden numbers and API
 python scripts/run_examples.py                # every example; optional
 sphinx-build -W -b html docs docs/_build/html # with the [docs] extra
@@ -74,6 +92,7 @@ or one example script); run the whole suite again once it passes.
 | `scripts/check_links.py` | Checks every relative Markdown link in the repository |
 | `scripts/module_map.py` | Writes the module map ([D11](D11_module_map.md)) from the source; `--check` fails when it is stale, `--coverage` lists public names that only the map names |
 | `scripts/check_consumer.py PATH` | Installs a downstream checkout against this kernel and runs its tests |
+| `scripts/ci_lane.py` | Chooses what the `tests` workflow runs (`plan`) and rewrites `tests/durations.json` (`durations`) |
 | `scripts/bench_shell_mesh.py` | Times the shell mesh step by step |
 | `scripts/tracker.py` | Writes the tracker page ([D10](D10_tracker.md)) from GitHub Issues; the docs build runs it first |
 
@@ -82,7 +101,7 @@ or one example script); run the whole suite again once it passes.
 - Put it in the `tests/` folder that mirrors the module it tests.
 - A test for a fixed defect is named after it (`..._bg062`) and the bug log entry
   names the test.
-- A test that takes 4 s or more goes in `SLOW` in `tests/conftest.py`.
+- A mesh test that takes 10 s or more on a CI runner goes in `tests/slow_tests.txt`.
 - A test that needs the private blade data carries a `skipif` whose reason
   names the catalogue; `tests/conftest.py` then marks it `reference`, so
   `pytest -m private_data` selects them.

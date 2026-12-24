@@ -603,7 +603,7 @@ it is; `mesh/gmsh/` is the optional Gmsh benchmark wrapper (decision 0019).
 | Dependencies | Runtime: numpy, numba, scipy (BG-102: the aerofoil spline and the Delaunay and Voronoi fills take one path). Offset/overlay: ctypes ``libgeos_c`` (system/conda GEOS). Extras: matplotlib, cadquery, gmsh, pyyaml, contourpy | Core-install CI job |
 | Typing | Ships `py.typed`; public API annotated; strict (`disallow_untyped_defs`) on structure, contract, frames, catalogue and extract, roadmap in `docs/d/D2_contributing/typing.md` | mypy on `src/` in CI |
 | Docstrings | Public functions and classes documented; floor 69 % with plotting excluded, raised as coverage grows | `interrogate` in the lint job |
-| Tests | Tests of 4 s or more are marked `slow` in `tests/conftest.py`; PRs run the full suite on Python 3.13 and fast tests elsewhere | `tests.yml` |
+| Tests | Slow mesh tests are listed in `tests/slow_tests.txt`; a PR that changes no mesh code leaves them out, `main` runs every test on Python 3.11 and the nightly run on every version, split over machines (`scripts/ci_lane.py`) | `tests.yml` |
 | CI installs | Dev and docs extras resolve from `requirements/ci.txt`; the core-install job stays unpinned | `tests.yml`, `docs.yml` |
 | Releases page | A tag makes a GitHub release with its changelog section and the wheel | `release.yml` `github-release` |
 | Security scan | CodeQL on Python and workflows, weekly and on PRs | `codeql.yml` |

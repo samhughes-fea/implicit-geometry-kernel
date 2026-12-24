@@ -27,7 +27,8 @@ which writes the same kind of file. A
 its ``Q4``/``Q8`` and ``T3``/``T6`` cells (VTK 9/23 and 5/22) at its ``z`` (a
 normal-plane mesh in its plane's own axes, at 0), a
 :class:`~implicit_geometry_kernel.mesh.solid.layered.LayeredSolidMesh` with ``Hex8``/``Hex20``
-and ``Wedge6``/``Wedge15`` cells (VTK 12/25 and 13/26); the mesh's node order is VTK's
+and ``Wedge6``/``Wedge15`` cells (VTK 12/25 and 13/26), and a ``Penta10`` prism as VTK's
+pentagonal prism (15), which VTK interpolates in its own way (R15 Limit 4); the mesh's node order is VTK's
 (the face at the lower station counter-clockwise seen from the tip, then the upper
 face, then the mid-side nodes of the lower face, the upper face and the span edges).
 For wedges this is VTK's winding from VTK 9.7 on, the usual finite element one; VTK 9.6
@@ -57,7 +58,7 @@ from implicit_geometry_kernel.mesh.tables import CONSTRUCTORS
 
 _VTK_TRIANGLE, _VTK_QUAD, _VTK_POLYGON = 5, 9, 7
 _VTK_QUADRATIC_TRIANGLE, _VTK_QUADRATIC_QUAD = 22, 23
-_VTK_SOLID = {"T3": 5, "Q4": 9, "T6": 22, "Q8": 23, "Hex8": 12, "Wedge6": 13, "Hex20": 25, "Wedge15": 26}
+_VTK_SOLID = {"T3": 5, "Q4": 9, "T6": 22, "Q8": 23, "Hex8": 12, "Wedge6": 13, "Hex20": 25, "Wedge15": 26, "Penta10": 15}
 _TYPES = {np.dtype("<f8"): "Float64", np.dtype("<i8"): "Int64", np.dtype("u1"): "UInt8"}
 
 

@@ -5,11 +5,29 @@
 
 The blade's conforming shell mesh, with its checks, fills and writers.
 
-49 modules, 18,642 lines, 249 public names. ↑ [Module map](../D11_module_map.md)
+51 modules, 19,066 lines, 256 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.mesh`
 
 The blade's conforming shell mesh, with its checks, fills and writers. Package, 91 lines, [source](../../../src/implicit_geometry_kernel/mesh/__init__.py).
+
+## `implicit_geometry_kernel.mesh.elements`
+
+Element definitions the meshers share: the five-node transition quadrilateral and its prism. Package, 8 lines, [source](../../../src/implicit_geometry_kernel/mesh/elements/__init__.py).
+
+## `implicit_geometry_kernel.mesh.elements.transition`
+
+The five-node transition quadrilateral and its ten-node prism (R15). Module, 114 lines, [source](../../../src/implicit_geometry_kernel/mesh/elements/transition.py).
+
+| Name | Kind | Summary |
+|---|---|---|
+| `penta5_order` | function | Places in a mesh element of the reference nodes 0..4, from its five nodes' rows. |
+| `penta5_shape` | function | Shape functions `(5,)` and their derivatives `(5, 2)` at `(xi, eta)` (R15.1). |
+| `penta5_rule` | function | Points `(8, 2)` and weights `(8,)`: two by two Gauss points in each half (R15.3). |
+| `penta5_halves` | function | The element's two halves as four-corner quadrilaterals `(4, d)` each (R15.2). |
+| `penta10_shape` | function | Shape functions `(10,)` and derivatives `(10, 3)` of the prism at `(xi, eta, zeta)` (R15.4). |
+| `penta10_rule` | function | Points `(16, 3)` and weights: `penta5_rule` times two Gauss points through the row. |
+| `penta10_halves` | function | The prism's two halves as eight-corner hexahedra `(8, 3)`: lower face then upper, as `penta5_halves`. |
 
 ## `implicit_geometry_kernel.mesh.export`
 
@@ -34,7 +52,7 @@ Write a `ShellMesh` as legacy ASCII VTK. Module, 225 lines, [source](../../../sr
 
 ## `implicit_geometry_kernel.mesh.export.vtu`
 
-Write a `ShellMesh` as binary XML VTK (`.vtu`). Module, 316 lines, [source](../../../src/implicit_geometry_kernel/mesh/export/vtu.py).
+Write a `ShellMesh` as binary XML VTK (`.vtu`). Module, 317 lines, [source](../../../src/implicit_geometry_kernel/mesh/export/vtu.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -467,7 +485,7 @@ The kernel's partition-conformal solid meshes (decision 0049, BG-106). Package, 
 
 ## `implicit_geometry_kernel.mesh.solid.layered`
 
-The layered solid of a blade: the shell mesh's layout pushed through the wall's layers (decision 0049). Module, 2,149 lines, [source](../../../src/implicit_geometry_kernel/mesh/solid/layered.py).
+The layered solid of a blade: the shell mesh's layout pushed through the wall's layers (decision 0049). Module, 2,443 lines, [source](../../../src/implicit_geometry_kernel/mesh/solid/layered.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -491,7 +509,7 @@ The layered solid of a blade: the shell mesh's layout pushed through the wall's 
 
 ## `implicit_geometry_kernel.mesh.solid.section`
 
-The section-plane solid mesh of a cut or jet (decision 0049, BG-106). Module, 2,641 lines, [source](../../../src/implicit_geometry_kernel/mesh/solid/section.py).
+The section-plane solid mesh of a cut or jet (decision 0049, BG-106). Module, 2,648 lines, [source](../../../src/implicit_geometry_kernel/mesh/solid/section.py).
 
 | Name | Kind | Summary |
 |---|---|---|

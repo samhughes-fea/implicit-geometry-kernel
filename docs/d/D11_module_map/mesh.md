@@ -5,7 +5,7 @@
 
 The blade's conforming shell mesh, with its checks, fills and writers.
 
-50 modules, 18,778 lines, 249 public names. ↑ [Module map](../D11_module_map.md)
+51 modules, 19,094 lines, 256 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.mesh`
 
@@ -213,7 +213,22 @@ A probe of the shell mesh: the mesh's own section in a plane (decision 0041, pla
 
 ## `implicit_geometry_kernel.mesh.shell`
 
-Conforming blade shell mesh (quads on skin/webs, triangles on ribs/tip). Package, 63 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/__init__.py).
+Conforming blade shell mesh (quads on skin/webs, triangles on ribs/tip). Package, 69 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/__init__.py).
+
+## `implicit_geometry_kernel.mesh.shell.blocks`
+
+The block graph of a partition shell mesh: its topology, before any node. Module, 258 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/blocks.py).
+
+| Name | Kind | Summary |
+|---|---|---|
+| `PartitionMeshError` | class | The blade is outside what the partition mesher handles yet. |
+| `BlockGraphError` | class | A block graph the mesher cannot fill; the message names the block and the row. |
+| `ShellBlock` | class | One block: a member between two neighbouring mesh lines, over one bay. |
+| `BlockMember` | class | One member's mesh lines and counts at each of its stations. |
+| `BlockGraph` | class | The blocks of a partition shell mesh, their lines and their counts. |
+| `BlockGraph.member` | method | The member called `name`. |
+| `BlockGraph.blocks` | method | Every block, member by member and bay by bay. |
+| `BlockGraph.check` | method | Refuse a graph the mesher cannot fill, before any node is placed. |
 
 ## `implicit_geometry_kernel.mesh.shell.fibre`
 
@@ -310,11 +325,10 @@ Element orientation, crossed-triangle repair and welding for the shell mesh. Mod
 
 ## `implicit_geometry_kernel.mesh.shell.partition_mesh`
 
-The (t, z) partition mesher: a structured quad grid on every partition (decision 0015). Module, 2,061 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/partition_mesh.py).
+The (t, z) partition mesher: a structured quad grid on every partition (decision 0015). Module, 2,079 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/partition_mesh.py).
 
 | Name | Kind | Summary |
 |---|---|---|
-| `PartitionMeshError` | class | The blade is outside what the partition mesher handles yet. |
 | `station_ring_points` | function | The skin loop's vertices of a section's shell graph, in loop order, as one closed ring. |
 | `junction_edge` | function | Target edge at a web foot for junction refinement. |
 | `partition_mesh` | function | A structured (t, z) quad mesh of the blade's skin and webs, with rib and tip triangles. |
@@ -413,7 +427,7 @@ Leading- and trailing-edge span lines and the sagitta checks that refine station
 
 ## `implicit_geometry_kernel.mesh.shell.stations`
 
-Span stations of the shell mesh: target edge length, anchor and drop stations, grading. Module, 494 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/stations.py).
+Span stations of the shell mesh: target edge length, anchor and drop stations, grading. Module, 522 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/stations.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -446,7 +460,7 @@ Tolerance propagation: covariance of shell-mesh node positions from covariance o
 
 ## `implicit_geometry_kernel.mesh.shell.types`
 
-The shell mesh record types: `ShellMesh` and `MeshRecipe`. Module, 394 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/types.py).
+The shell mesh record types: `ShellMesh` and `MeshRecipe`. Module, 400 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/types.py).
 
 | Name | Kind | Summary |
 |---|---|---|

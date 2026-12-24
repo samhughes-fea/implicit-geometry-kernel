@@ -61,6 +61,7 @@ from implicit_geometry_kernel.mesh.shell.spanwise import _freeze_sagitta, _le_te
 from implicit_geometry_kernel.mesh.quality.metrics import _measure
 from implicit_geometry_kernel.mesh.quality import linear_jacobian_quality, quality_rollup, volume_ratio_from_edges
 from implicit_geometry_kernel.mesh.tables import assemble
+from implicit_geometry_kernel.mesh.shell.blocks import LOOP, BlockGraph, BlockMember, PartitionMeshError
 from implicit_geometry_kernel.mesh.shell.types import MeshRecipe, ShellMesh, SkeletonLine
 from implicit_geometry_kernel.mesh.shell.stations import _web_events, mesh_stations
 from implicit_geometry_kernel.mesh.shell.smooth_section import (
@@ -74,10 +75,6 @@ from implicit_geometry_kernel.provenance import emit_event
 from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES
 
 _T_TOL = DEFAULT_TOLERANCES.parameter
-
-
-class PartitionMeshError(ValueError):
-    """The blade is outside what the partition mesher handles yet."""
 
 
 def _graph_signature(graph) -> tuple:
@@ -1735,6 +1732,26 @@ def _partition_mesh(geo, *, h: float, zs: Sequence[float] | None, sub_partitions
             for j, n in zip(stations, _follow_width(col, top, step) if follow else [max(col)] * len(col)):
                 web_counts[(j, name)] = web_counts.get((j, name), []) + [n]
 
+    # The topology is whole here: the block graph is built and checked before
+    # any node is placed (structured-grid practice, plan row SS4b).
+    block_members = [BlockMember(
+        LOOP, tuple(range(n_st)), tuple(keys0),
+        tuple(tuple(float(u) for _, u in ring_breaks[j]) for j in range(n_st)),
+        tuple(tuple(key in held[j] for key in keys0) for j in range(n_st)),
+        tuple(tuple(k in closure_at[j] for k in range(n_ring)) for j in range(n_st)),
+        tuple(tuple(int(n) for n in seg_counts[j]) for j in range(n_st)))]
+    for name in web_names:
+        rows_of = [j for j in range(n_st) if (j, name) in web_src]
+        wlines = tuple(k for k, _ in breaks[name][rows_of[0]])
+        block_members.append(BlockMember(
+            name, tuple(rows_of), wlines,
+            tuple(tuple(float(t) for _, t in breaks[name][j]) for j in rows_of),
+            tuple((False,) * len(wlines) for _ in rows_of),
+            tuple((False,) * (len(wlines) - 1) for _ in rows_of),
+            tuple(tuple(int(n) for n in web_counts[(j, name)]) for j in rows_of)))
+    block_graph = BlockGraph(tuple(z_list), tuple(block_members), transitions, tuple(sorted(own_count)), follow)
+    block_graph.check()
+
     nodes: list[np.ndarray] = []
 
     def new_node(p: np.ndarray) -> int:
@@ -2024,6 +2041,7 @@ def _partition_mesh(geo, *, h: float, zs: Sequence[float] | None, sub_partitions
         skeleton=tuple(SkeletonLine(key, kind, member, tuple(node), tuple(hl))
                        for key, (kind, member, node, hl) in skel.items()),
         geometry_digest=geometry_digest(geo, z_list),
+        blocks=block_graph,
     )
     # The same quality table, rollup and assembled tables as the ruled-strip mesh.
     thickness = np.asarray(mesh.thickness, float)

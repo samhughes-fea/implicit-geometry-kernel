@@ -193,6 +193,12 @@ class ShellMesh:
     ``(-pi/2, pi/2]``. Set by :func:`~implicit_geometry_kernel.mesh.apply_layer_extents`
     from the extents' fibre rules (decision 0051); NaN for a layer with no rule. Empty
     when no rule was given: the kernel then reports no angles."""
+    blocks: Any = None
+    """A ``mesh.shell.BlockGraph`` on a mesh of the partition mesher, None on a mesh
+    built another way. It is the mesh's topology as decided and checked before any
+    node was placed (decision 0052): every member's mesh lines, where each stands at
+    each station and the column count of each segment there. Line keys are those of
+    ``skeleton``."""
     build: Any = field(default=None, compare=False, repr=False)
     """The :class:`~implicit_geometry_kernel.provenance.Provenance` made when the mesh was
     built (see :meth:`provenance_record`); ``None`` until then for a hand-made mesh."""

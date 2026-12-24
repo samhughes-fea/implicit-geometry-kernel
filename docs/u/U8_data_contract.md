@@ -201,6 +201,7 @@ per-element tuple or array has one entry per element, in element order.
 | `element_quality` | structured, one row per element | Aspect, skew, angles, Jacobian, area, shell volume, warp (R9.21) |
 | `edges`, `corners` | structured tables | One row per undirected edge; one per element corner |
 | `skeleton` | `SkeletonLine`s | Tagged mesh lines (junctions, partition boundaries, bands, free edges) with their node id per station |
+| `blocks` | `BlockGraph` or None | The mesh's topology as decided before any node: each member's mesh lines (keys as in `skeleton`), their place and the column count of each segment at each station; `blocks.blocks()` gives every block with its two counts and what fills it |
 | `geometry_digest` | str | SHA-256 of the blade at `stations` |
 | `recipe`, `quality` | | Size controls; per-partition quality rollup |
 

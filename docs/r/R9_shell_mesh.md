@@ -928,12 +928,21 @@ round-off. Geometry only: what the field perturbs, and the response, are the cal
    the edge measure.
 5. Count each ring segment and web segment by (R9.8); add edges until the loop has
    at least 8.
-6. Place nodes; join rows into quads with data (R9.11). With
+6. Build the block graph (`mesh.shell.BlockGraph`): every member's mesh lines, where
+   each stands at each station, whether it is held, where the closure has a segment,
+   and the count of every segment. A block is a member between two neighbouring lines
+   over one bay; it is a strip (one count), a transition (two counts, by (R9.28) or
+   (R9.32)), a zip (two counts met by triangles, Section 3.18) or shut. Check it:
+   members at one run of stations, lines in order, no column on no width, at least
+   three edges round the ring, and every transition's two counts within what its
+   pattern takes in one bay. A failure names the block and the row. No node exists
+   yet; the graph stays on the mesh as `ShellMesh.blocks`.
+7. Place nodes; join rows into quads with data (R9.11). With
    `section_curve="spline"`, place them on the smooth curves and solve each web
    foot onto both by (R9.18).
-7. Fill rib and tip cells by Section 3.8. With `trailing_edge="medial"`, steps 3
-   to 6 follow Section 3.18 at the trailing edge.
-8. Orient by Section 3.9; measure quality; assemble the edge and corner tables.
+8. Fill rib and tip cells by Section 3.8. With `trailing_edge="medial"`, steps 3
+   to 7 follow Section 3.18 at the trailing edge.
+9. Orient by Section 3.9; measure quality; assemble the edge and corner tables.
 
 ## 5. Implementation
 
@@ -963,6 +972,7 @@ round-off. Geometry only: what the field perturbs, and the response, are the cal
 | (R9.30) | `mesh.shell.partition_mesh._meet_close_lines`; `mesh.shell.invariants._check_trailing_edge` |
 | (R9.31) | `mesh.shell.stations._graded_rows`, `_fill_gaps`, `_PITCH_GROWTH` |
 | (R9.32) | `mesh.shell.partition_mesh._pentagon_transition`, `_pentagon_edges`, `_TRANSITIONS`; `ShellMesh.pentagon_rows`; `mesh.shell.invariants._check_pentagons` |
+| Block graph (Section 4, step 6) | `mesh.shell.blocks.BlockGraph`, `BlockMember`, `ShellBlock`, `BlockGraph.check`; `ShellMesh.blocks` |
 | (R9.20) | `mesh.shell.sizing.curvature_metric`, `CurvatureMetric`, `metric_quality` |
 | (R9.21) | `mesh.quality.linear_jacobian_quality`, `curved_jacobian_quality`; `element_quality` columns `scaled_jacobian`, `condition`; `mesh.shell.check_shell_mesh`, `check_quadratic_shell_mesh`, `quadratic_shell_mesh(strict=True)` |
 | (R9.17) | `mesh.shell.partition_mesh._band_t`, `_breakpoints`; `structure.SubPartition.t_window`; `blade.foot_bands.foot_sub_partitions` |

@@ -392,6 +392,32 @@ in order:
 | BD5 | `write_windio(definition)` writes the structure as well as the outer shape; a round-trip test record to record on the reference blades, with what the format cannot hold listed in the report | To do |
 | BD6 | One release after BD4: the two aliases go; `BladeDefinition` promoted to stable | To do |
 
+#### Long-term plan (LT, phases 0 to 6, 2026-12-24)
+
+The maintainer accepted this order on 24 Dec. The aim is for the kernel to be the one
+trusted, research-grade source of blade geometry for every downstream package, with a
+stable API backed by evidence. Every release stays 0.9.N (decision 0008). Each phase has
+a tracking issue holding its steps; the rows below say where each phase stands. Phases 1
+and 2 can overlap, phase 3 needs phase 1, phase 4 needs phase 3, and phase 5 runs
+alongside, a step moving forward when a downstream package is blocked by it.
+
+Verification and validation follows the shared standard's split
+([G-0024](https://github.com/samhughes-fea/repository-guidelines/blob/main/decisions/G-0024-local-and-global-verification-and-validation.md),
+[G-0026](https://github.com/samhughes-fea/repository-guidelines/blob/main/decisions/G-0026-public-reference-designs-can-be-local.md)):
+the kernel keeps local evidence of its own geometry (phase 2); checks that need a second
+tool, private data or a whole-design study are global and run in the orchestrator
+(phase 3). A global miss is narrowed to one tool and filed there.
+
+| Id | Phase | Exit gate | State |
+|----|-------|-----------|-------|
+| LT0 | Finish the meshers (#480) | Every catalogue layout and every published blade builds a shell mesh and a layered solid mesh with no refusal; a CI sweep over the 40 layouts, the published-blade half run locally | In progress: sizing contract rules 1 to 4, pentagon transitions (#479) and the solid's cap joins done; narrow members, SS6, the solid's prisms for count changes (SR13) and the sweep left |
+| LT1 | Lock the contract (#481) | A pull request that changes a stable name fails unless labelled `breaking`; 0.9.18 ships the announced removals; a release carries a DOI | In progress: DL1 to DL6b done; rest of DL6, the 0.9.18 removals, the required `api-freeze / stable-names` check, Zenodo, coverage floors, BD2 to BD6 left |
+| LT2 | Local verification and validation of the geometry (#482) | Every exported geometric quantity has a V case naming its reference kind and tolerance; each miss fixed or in V7 Limitations | To do: closed forms, published benchmark sections, published blades against their own definition from the data checkout, the Gmsh solid of row L10 |
+| LT3 | Downstream loop and global validation in the orchestrator (#483) | Five downstream packages on one release, none passing `trailing_edge="pinch"`, consumer checks required, an orchestrator study for every published blade | To do: medial bond in plybook, shell-fem and the section model; curved-axis step C3 |
+| LT4 | Design use (#484) | One optimisation and one uncertainty study run in CI as examples, derivative error stated | To do, after LT3 |
+| LT5 | Generality and speed (#485) | A run-time budget met on the largest published blade, measured in CI | In progress: P1 and the CI tiers (#478) done; coarsening, grading, the budget and solid area order left |
+| LT6 | Record that the stable API has settled (#486) | Four criteria met and recorded in a decision; no version bump | To do, after LT1 to LT3 |
+
 #### Consumer adapter gaps (to do)
 
 Maintainer rule (12 Nov): a consumer hands all of its geometry to the kernel. Anything

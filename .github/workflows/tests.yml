@@ -209,8 +209,11 @@ jobs:
     # to the list is reviewed and has history. Each entry is {"name", "repo",
     # "ref", "setup", "pytest"}; "setup" installs the consumer's own pinned
     # requirements files and repeats no pin (docs/v/V6).
-    # Full tier; the consumers job below follows it.
-    if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'full-ci')
+    # Full tier, but on a push to main or a pull request labelled full-ci only: the
+    # weekly and manual runs leave the consumers out, so code from another repository
+    # never runs in a scheduled run in the default branch's context (CodeQL cache
+    # poisoning). Every merge still checks them. The consumers job below follows it.
+    if: github.event_name == 'push' || contains(github.event.pull_request.labels.*.name, 'full-ci')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:

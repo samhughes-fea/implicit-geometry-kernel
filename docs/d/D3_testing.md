@@ -40,7 +40,8 @@ minutes. Every push to `main`, the weekly run (Monday 02:41 UTC), a run by hand 
 request labelled `full-ci` also run the full tier: every test on 3.11 and 3.12, the 3.13
 run with line and branch coverage and its floors in total and per package
 (`scripts/coverage_gate.py`: total 78 %, `blade` 85 %, `mesh` 79 %, `section` 72 %,
-raised as tests land toward 85 % and 90 %), the examples and the consumers' suites. So a
+raised as tests land toward 85 % and 90 %), the examples and, except in the weekly and
+manual runs, the consumers' suites. So a
 slow test or a floor that a merge breaks shows red on `main` within about half an hour;
 label a pull request `full-ci` when it touches the meshers or anything the slow tests
 cover. Every `pytest` job runs the tests on

@@ -146,6 +146,7 @@ entries are from a retired repo-root log.
 | [BG-130](#bg-130) | A windIO layer whose start passes its end along the span was placed round the rest of the loop | **Fixed** |
 | [BG-131](#bg-131) | A windIO layer wrapped from arc 1 left a sliver extent on the pressure side of the trailing edge | **Fixed** |
 | [BG-132](#bg-132) | windIO layer extents are sampled at the blade's stations, so a web that starts between two of them moves a layer edge to another partition unseen | **Open** |
+| [BG-133](#bg-133) | A held cap boundary is placed on the wrong side of the web foot its key names, so a cap edge that leaves a web foot stops the mesh | **Open** (#494) |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
 cylinder cluster, pressure-skin holes, ParaView RGB, IEA 15 wrap, IEA 3.4
@@ -3247,3 +3248,23 @@ blade above meshes past 4.84 m.
 **Status.** Open: the default samples should include the blade's topology events, or
 the extents be resolved at the consumer's stations (as `resolve_insets` does for inset
 ends).
+
+## BG-133
+
+**Symptom.** The partition shell mesh of a public wind reference blade (between-webs
+caps, no layer extents, `h` = 0.5 m) raises `PartitionMeshError` at 42.3 m: the aft web's
+pressure-side foot and the pressure cap's trailing-edge boundary swap.
+
+**Evidence.** The boundary leaves the foot near 42.3 m and moves aft of it. From that
+row on it is real, keyed with slot `None` (before the first foot round the ring).
+Inboard it is held, but at u = 0.2988, forward of the foot (u = 0.2947), next to the
+other held boundary of the same partition pair, whose slot is the aft web's foot. That
+one is held at u = 0.2921 at 42.32 m, aft of the foot it is keyed after.
+
+**Root cause (likely).** `_track_boundaries` keys a boundary by the foot line before it
+(its slot), so a cap edge that crosses a foot becomes a new line on the far side. But
+`_hold_absent` places a held line by its fraction between its neighbours, held ones
+included, without its slot: the two held lines of one pair can cross the foot that
+separates their slots.
+
+**Status.** Open (#494).

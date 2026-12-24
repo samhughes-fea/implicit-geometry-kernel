@@ -143,6 +143,9 @@ entries are from a retired repo-root log.
 | [BG-125](#bg-125) | A cut copied with `dataclasses.replace` lost its trailing-edge treatment and wall reference | **Fixed** |
 | [BG-128](#bg-128) | The shell mesh has no bound on element size against `h`: thin columns on every gallery layout, two layouts do not build | **Open** |
 | [BG-129](#bg-129) | A key crossing found again nanometres from a row gave the shell mesh tens of thousands of rows | **Fixed** |
+| [BG-130](#bg-130) | A windIO layer whose start passes its end along the span was placed round the rest of the loop | **Fixed** |
+| [BG-131](#bg-131) | A windIO layer wrapped from arc 1 left a sliver extent on the pressure side of the trailing edge | **Fixed** |
+| [BG-132](#bg-132) | windIO layer extents are sampled at the blade's stations, so a web that starts between two of them moves a layer edge to another partition unseen | **Open** |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
 cylinder cluster, pressure-skin holes, ParaView RGB, IEA 15 wrap, IEA 3.4
@@ -3183,3 +3186,64 @@ its distance, as an observed event is (R9.26). The blade above has 203 rows, the
 closest 0.13 m apart. Test `test_a_key_crossing_beside_a_row_shares_it_and_says_so`.
 
 **Status.** Fixed 2026-12-24.
+
+## BG-130
+
+**Symptom.** `windio_layer_extents` on a public wind reference blade, sampled at the mesh's
+own rows, raised `ValueError: TableLaw knot positions must be distinct`. With the
+default samples it placed two leading-edge fillers over nearly the whole loop for a few
+metres of span.
+
+**Evidence.** The two fillers narrow to nothing near 56 to 59 m: their start and end
+arcs, interpolated on the file's grid, cross, and the start passes the end by up to
+0.015 of the arc. At those samples `start > end`, which the reader took as a window
+round the trailing edge, from the start round to the end: 99 % of the loop, with both of
+its pieces on the suction cap partition at one sample.
+
+**Root cause.** A window whose start is past its end was always read as a wrap. In
+windIO that is how a layer round the trailing edge is written, but a layer whose start
+and end cross along the span is a window that has closed.
+
+**Fix.** A window wraps only for a layer whose start is past its end all along its span;
+where the start of any other layer passes its end, the layer places nothing (as BG-092
+does for a window of zero width). Test `test_a_window_whose_start_passes_its_end_has_closed`.
+
+**Status.** Fixed 2026-12-24.
+
+## BG-131
+
+**Symptom.** A trailing-edge panel layer written from arc 1 round to arc 0.15 gave, besides
+its suction-side extent, an extent 0.2 % wide at the trailing-edge end of the pressure
+side's trailing-edge partition.
+
+**Root cause.** The wrap is split into the pieces `[start, 1]` and `[0, end]`. With
+`start = 1` the first piece has no width, but `_windows_on_loop` takes a window that
+reaches arc 1 as taking in the run's points at the seam, so it placed a sliver there.
+
+**Fix.** A piece of no width is skipped. Test
+`test_a_wrap_that_starts_at_arc_one_places_nothing_on_the_far_side`.
+
+**Status.** Fixed 2026-12-24.
+
+## BG-132
+
+**Symptom.** On a public wind reference blade with three webs, the layer extents of the
+trailing-edge panel and of the cap disagree with the file between 4.8 m and 6.7 m: the
+panel's extent stops short of its division point inside the trailing-edge partition,
+and the cap partition has no extent for the panel until 6.7 m, though from 4.8 m the
+division point lies on it.
+
+**Root cause.** By default `windio_layer_extents` samples each layer at the blade's
+stations and the layer's own thickness grid, and each extent is a table of `t` on one
+host through those samples. The aft web starts at 4.84 m, between two samples; there the
+cap partition grows to the new web, and the division point moves from the trailing-edge
+partition onto the cap. Between the samples each host's table is interpolated as if
+nothing had changed.
+
+**Workaround.** Pass the mesh's rows as `zs` (`mesh_stations(geo, h=h)`): every event
+row is then a sample. With them and one mesh line per layer edge across partitions, the
+blade above meshes past 4.84 m.
+
+**Status.** Open: the default samples should include the blade's topology events, or
+the extents be resolved at the consumer's stations (as `resolve_insets` does for inset
+ends).

@@ -40,7 +40,7 @@ flowchart LR
 |---------|------|------------|
 | `sdf` | Signed distance fields, CSG nodes, the geometry solver. Self-contained. | numpy, numba |
 | `geos` | ctypes gateway to `libgeos_c` (polygon offset, overlay). | — |
-| `integration` | Area and moment integrals (shoelace, quadtree). | `geos` |
+| `integration` | Area and moment integrals by two independent methods: `boundary/` (shoelace, Green) and `area/` (quadtree). Neither imports the other. | `geos` |
 | `frames` | Coordinate frames R / B / S / S′ / C and transforms. | — |
 | `contract` | Hand-off types for downstream tools (`ShellMidlineStrip`, errors). | — |
 | `catalogue` | Layout codes and `SystemLayoutSpec`. | `contract` |

@@ -4,13 +4,13 @@ from __future__ import annotations
 
 from typing import Mapping
 
-from implicit_geometry_kernel.integration.quadtree.marching import (
+from implicit_geometry_kernel.integration.area.marching import (
     contour_from_quadtree_marching_squares,
     summarize_quadtree,
 )
-from implicit_geometry_kernel.integration.quadtree.soa_build import build_shared_quadtree
-from implicit_geometry_kernel.integration.spec import QuadtreeSpec
-from implicit_geometry_kernel.integration.types import AreaMesh2D, FieldMesh2D, PhiSampler
+from implicit_geometry_kernel.integration.area.soa_build import build_shared_quadtree
+from implicit_geometry_kernel.integration.area.spec import QuadtreeSpec
+from implicit_geometry_kernel.integration.area.types import AreaMesh2D, FieldMesh2D, PhiSampler
 
 
 def build_area_mesh_2d(phi_sampler: PhiSampler, spec: QuadtreeSpec) -> FieldMesh2D:
@@ -22,7 +22,7 @@ def build_area_mesh_2d(phi_sampler: PhiSampler, spec: QuadtreeSpec) -> FieldMesh
         contour = contour_from_quadtree_marching_squares(mesh.leaf_cells())
     except ValueError as exc:
         from implicit_geometry_kernel.provenance import emit_event
-        emit_event("fallback", "integration.build", "no contour from the quadtree leaves", error=str(exc))
+        emit_event("fallback", "integration.area.build", "no contour from the quadtree leaves", error=str(exc))
         pass
     return FieldMesh2D(mesh=mesh, contour=contour, stats=stats)
 

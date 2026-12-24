@@ -73,7 +73,7 @@ flowchart LR
 
 | Area | Key files |
 |------|-----------|
-| Multi-field refine / shared mesh | `src/implicit_geometry_kernel/integration/quadtree.py` |
+| Multi-field refine / shared mesh | `src/implicit_geometry_kernel/integration/area.py` |
 | Quadrature / center φ attach | `src/implicit_geometry_kernel/integration/quadrature.py` |
 | Section adapter | `src/implicit_geometry_kernel/section/engine/area_mesh.py` |
 | Backend wiring | `src/implicit_geometry_kernel/section/interface/props_compute.py`, `engine/props_backend.py` |

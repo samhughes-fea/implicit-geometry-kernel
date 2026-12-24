@@ -7,8 +7,8 @@ from typing import Any, Callable
 
 import numpy as np
 
-from implicit_geometry_kernel.integration.spec import QuadtreeSpec
-from implicit_geometry_kernel.integration.quadtree.tree import SupportBox, _exterior_sentinel
+from implicit_geometry_kernel.integration.area.spec import QuadtreeSpec
+from implicit_geometry_kernel.integration.area.tree import SupportBox, _exterior_sentinel
 
 
 BatchEval = Callable[[np.ndarray], dict[str, np.ndarray]]

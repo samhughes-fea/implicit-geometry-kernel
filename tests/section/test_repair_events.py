@@ -34,7 +34,7 @@ _SPIKED = [(0.0, 0.0), (2.0, 0.0), (2.0, 1.0), (3.0, 1.0), (2.0, 1.0), (2.0, 2.0
     ["section.boundary.validate_and_orient_polygon", "integration.validate_and_orient_polygon"],
 )
 def test_validate_and_orient_reports_its_buffer_repair(where):
-    from implicit_geometry_kernel.integration import shoelace
+    from implicit_geometry_kernel.integration.boundary import shoelace
     from implicit_geometry_kernel.section.boundary import polygons
 
     fn = (polygons if where.startswith("section") else shoelace).validate_and_orient_polygon

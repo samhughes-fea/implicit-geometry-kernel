@@ -12,7 +12,7 @@ from implicit_geometry_kernel.section.properties.backend import quadtree_spec_fo
 from implicit_geometry_kernel.sdf.shapes.airfoil import AirfoilSDF
 from implicit_geometry_kernel.sdf.kernels.grid import SDFGrid
 from implicit_geometry_kernel.section.properties.export import SectionPropertiesReport
-from implicit_geometry_kernel.integration.quadtree.marching import summarize_quadtree
+from implicit_geometry_kernel.integration.area.marching import summarize_quadtree
 from implicit_geometry_kernel.section.properties.eval_cache import SectionEvalCache
 
 

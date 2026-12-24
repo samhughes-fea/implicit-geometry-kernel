@@ -546,7 +546,7 @@ the mesh size.
 | (R11.11) | `blade.probe._jet_runs`; `JetRun` |
 | Section 3.9 | `blade.probe._match_vertices`, `_move`; `SectionJet.mid_surface`, `wall`, `walls`; `JetCell`; `JetProvenance.unmatched` |
 | (R11.12) | `SectionJet.thin_wall_strips`, `SectionJet.integrals`; `integration.strip_integrals`, `ThinWallIntegrals` |
-| (R11.13) | `SectionJet.regions`, `_plane_xy`; `JetRegion`; moments `integration.green.raw_moments` |
+| (R11.13) | `SectionJet.regions`, `_plane_xy`; `JetRegion`; moments `integration.boundary.green.raw_moments` |
 | (R11.14), (R11.15) | `SectionJet.point_record`; `PointRecord.metric`, `band_area`, `layer_areas` |
 | (R11.16) | `SectionJet.rates`; `RunRates.normal`, `tangential`, `ends` |
 | (R11.17) | `SectionJet._gauge_rates`; `RunRates.thickness` |

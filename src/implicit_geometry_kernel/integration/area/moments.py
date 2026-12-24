@@ -5,8 +5,8 @@ from __future__ import annotations
 from typing import Callable
 
 import numpy as np
-from implicit_geometry_kernel.integration.quadtree.marching import _interpolate_zero_crossing
-from implicit_geometry_kernel.integration.quadtree.tree import QuadCell
+from implicit_geometry_kernel.integration.area.marching import _interpolate_zero_crossing
+from implicit_geometry_kernel.integration.area.tree import QuadCell
 
 
 def _rectangle_moments(x0: float, x1: float, y0: float, y1: float) -> tuple[float, ...]:

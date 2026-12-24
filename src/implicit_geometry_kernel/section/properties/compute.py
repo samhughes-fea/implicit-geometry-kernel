@@ -20,7 +20,7 @@ from implicit_geometry_kernel.section.properties.backend import (
     quadtree_spec_for_airfoil,
     quadtree_spec_to_dict,
 )
-from implicit_geometry_kernel.integration.spec import QuadtreeSpec
+from implicit_geometry_kernel.integration import QuadtreeSpec
 from implicit_geometry_kernel.section.properties.eval_cache import SectionEvalCache
 from implicit_geometry_kernel.profiling import get_stats, timed_block
 

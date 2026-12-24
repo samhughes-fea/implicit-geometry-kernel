@@ -5,8 +5,8 @@ from __future__ import annotations
 from typing import Any, Callable
 
 import numpy as np
-from implicit_geometry_kernel.integration.quadtree.moments import _BOUNDARY_RECIPES, _accumulate_cell, _boundary_moments_batch, _leaf_corner_coords, _leaf_edge_crossings, _rectangle_moments_batch
-from implicit_geometry_kernel.integration.quadtree.tree import QuadCell, QuadTreeMesh, SupportBox, _exterior_sentinel, leaf_bounds
+from implicit_geometry_kernel.integration.area.moments import _BOUNDARY_RECIPES, _accumulate_cell, _boundary_moments_batch, _leaf_corner_coords, _leaf_edge_crossings, _rectangle_moments_batch
+from implicit_geometry_kernel.integration.area.tree import QuadCell, QuadTreeMesh, SupportBox, _exterior_sentinel, leaf_bounds
 
 
 def _label_corner_phi(mesh: QuadTreeMesh, label: Any) -> np.ndarray:
@@ -57,7 +57,7 @@ def label_boundary_segments(mesh: QuadTreeMesh, label: Any) -> np.ndarray:
     """φ=0 marching-squares segments ``(m, 2, 2)`` for ``label`` (unstitched).
 
     One segment per 2-crossing boundary leaf, two per 4-crossing (saddle) leaf,
-    matching :func:`contour_from_quadtree_marching_squares`. Suitable for a
+    matching ``contour_from_quadtree_marching_squares``. Suitable for a
     ``LineCollection`` boundary overlay; minor gaps at adaptive T-junctions are
     cosmetically negligible at plot scale.
     """
@@ -118,7 +118,7 @@ def _accumulate_moments_vectorized(
     boundary = ~(exterior | interior | hollow)
 
     if cut_rule == "saye":
-        from implicit_geometry_kernel.integration.quadtree.saye import cut_leaf_moments
+        from implicit_geometry_kernel.integration.area.saye import cut_leaf_moments
 
         if sampler is None:
             raise ValueError("cut_rule='saye' needs the label's sampler (phi at points)")

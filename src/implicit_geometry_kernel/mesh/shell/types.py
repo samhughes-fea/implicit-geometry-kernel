@@ -209,6 +209,43 @@ class ShellMesh:
     def polygons(self) -> tuple[int, ...]:
         return tuple(i for i, e in enumerate(self.elements) if len(e) > 4)
 
+    def pentagon_rows(self, element: int, *, tol: float = 1e-9) -> tuple[tuple[int, ...], tuple[int, ...]] | None:
+        """The two rows of a five-sided skin or web element: ``(wide, narrow)`` node ids.
+
+        With ``transitions="pentagon"`` a column count changes by one between
+        two stations in one five-sided element: three nodes on one station
+        (``wide``) and two on the other (``narrow``), both given in the same
+        direction along their rows, so ``wide[0]``-``narrow[0]`` and
+        ``wide[2]``-``narrow[1]`` are the element's two edges across the bay.
+        The element's own nodes run round it the way its surface's quads do
+        (one normal per surface), from any of the five.
+
+        Parameters
+        ----------
+        element : int
+            Index of the element in ``elements``.
+        tol : float, optional
+            Largest difference in span position, in metres, between two nodes
+            of one row.
+
+        Returns
+        -------
+        tuple of tuple of int, or None
+            ``(wide, narrow)``: the three node ids on one station and the two
+            on the other. ``None`` for any other element, and for five nodes
+            that are not such rows.
+        """
+        e = tuple(int(k) for k in self.elements[element])
+        if len(e) != 5 or self.surface[element] not in ("skin", "web"):
+            return None
+        z = [float(np.asarray(self.nodes[k], float)[2]) for k in e]
+        for start in range(5):
+            wide, narrow = [(start + k) % 5 for k in range(3)], [(start + 4) % 5, (start + 3) % 5]
+            if (max(z[k] for k in wide) - min(z[k] for k in wide) <= tol and abs(z[narrow[0]] - z[narrow[1]]) <= tol
+                    and abs(z[wide[0]] - z[narrow[0]]) > tol):
+                return tuple(e[k] for k in wide), tuple(e[k] for k in narrow)
+        return None
+
     def station_nodes(self, index: int, *, tol: float = 1e-9) -> np.ndarray:
         """Sorted ids of the nodes on station ``stations[index]`` (``0`` is the root, ``-1`` the tip).
 

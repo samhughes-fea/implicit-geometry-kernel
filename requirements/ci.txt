@@ -42,7 +42,7 @@ docutils==0.22.4 ; python_full_version < '3.13'
     #   pybtex-docutils
     #   sphinx
     #   sphinxcontrib-bibtex
-docutils==0.23 ; python_full_version >= '3.13'
+docutils==0.23.1 ; python_full_version >= '3.13'
     # via
     #   myst-parser
     #   pybtex-docutils

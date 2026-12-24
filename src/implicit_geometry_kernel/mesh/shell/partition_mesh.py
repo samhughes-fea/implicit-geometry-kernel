@@ -45,7 +45,7 @@ import math
 from functools import partial
 import re
 from dataclasses import replace
-from typing import Any, Sequence
+from typing import Any, Mapping, Sequence
 
 import numpy as np
 
@@ -91,8 +91,9 @@ def _graph_signature(graph) -> tuple:
 
 def station_ring_points(graph) -> np.ndarray:
     """The skin loop's vertices of a section's shell graph, in loop order, as one closed ring."""
-    chain = _graph_signature(graph)[0]
-    return _station_loop(graph, _flipped(graph), chain, 1.0, 1.0).points
+    flip = _flipped(graph)
+    names, seam = _seam_at_te(graph, flip, _graph_signature(graph)[0])
+    return _station_loop(graph, flip, names, 1.0, 1.0, seam=seam).points
 
 
 def _flipped(graph) -> frozenset:
@@ -203,6 +204,20 @@ def _cells(ids: dict, j: int, web_names: Sequence[str]) -> list[list[int]]:
     return cells
 
 
+def _ring_run(ks: frozenset, n: int, pad: frozenset = frozenset()) -> tuple[int, int] | None:
+    """How many of the ring's ``n`` segments from its start, and up to its end, hold ``ks``.
+
+    Segments of ``pad`` (those of no width) may lie among them. ``None`` when
+    ``ks`` is not the ring's first segments, its last, or both.
+    """
+    low = next((k for k in range(n) if k not in ks and k not in pad), n)
+    high = 0 if low == n else next((k for k in range(n) if n - 1 - k not in ks and n - 1 - k not in pad), n)
+    if any(low <= k < n - high for k in ks):
+        return None
+    return (max((k + 1 for k in ks if k < low), default=0),
+            max((n - k for k in ks if k >= n - high), default=0))
+
+
 def _collapse_closure(graphs, loops, names_at, ring_breaks,
                       z_list) -> tuple[frozenset, list[frozenset], list[frozenset]]:
     """Shut the trailing-edge closure's segments at stations without a closure (decision 0030).
@@ -223,38 +238,33 @@ def _collapse_closure(graphs, loops, names_at, ring_breaks,
     if not with_closure:
         return frozenset(), none, none
     at: dict[int, frozenset] = {}
+    pads: dict[int, frozenset] = {}
     for j in with_closure:
         lp, b = loops[j], ring_breaks[j]
-        i = lp.index[CLOSURE_NAME]
-        lo, hi = float(lp.s0[i]), float(lp.s1[i])
-        here = frozenset(k for k in range(len(b) - 1)
-                         if lo - _U_TOL <= 0.5 * (b[k][1] + b[k + 1][1]) <= hi + _U_TOL and b[k + 1][1] > b[k][1])
-        if not here or sorted(here) != list(range(min(here), max(here) + 1)):
-            raise PartitionMeshError(f"z={z_list[j]:g}: the trailing-edge closure is not one run of ring segments")
+        here = frozenset(k for k in range(len(b) - 1) if b[k + 1][1] > b[k][1] and any(
+            lo - _U_TOL <= 0.5 * (b[k][1] + b[k + 1][1]) <= hi + _U_TOL for lo, hi in lp.spans(CLOSURE_NAME)))
+        pads[j] = frozenset(k for k in range(len(b) - 1) if b[k + 1][1] <= b[k][1])
+        if not here or _ring_run(here, len(b) - 1, pads[j]) is None:
+            raise PartitionMeshError(f"z={z_list[j]:g}: the trailing-edge closure is not one run of ring segments "
+                                     "about the trailing-edge vertex")
         at[j] = here
     shut = list(none)
     for j in range(n_st):
         if j in at:
             continue
-        ks = at[min(with_closure, key=lambda i: (abs(i - j), i))]
+        near = min(with_closure, key=lambda i: (abs(i - j), i))
+        ks = at[near]
         shut[j] = ks
-        ka, kb = min(ks), max(ks) + 1  # break indices bounding the closure
         b = ring_breaks[j]
-        te = np.asarray(graphs[j].loop[0].points, float)[-1]
-        u_te = _wrap(_closest_t(loops[j].points, te)[0])
-        if ka == 0 or kb == len(b) - 1:
-            # The closure starts or ends on the ring start: shut it there.
-            if min(u_te, 1.0 - u_te) > 1e-3:
-                raise PartitionMeshError(
-                    f"z={z_list[j]:g}: the trailing-edge closure ends on the ring start, which is not the "
-                    "trailing-edge vertex here")
-            u_te = 0.0 if ka == 0 else 1.0
-        elif not b[ka - 1][1] <= u_te <= b[kb + 1][1]:
-            raise PartitionMeshError(
-                f"z={z_list[j]:g}: the trailing-edge vertex is not between the lines either side of the closure")
-        for k in range(ka, kb + 1):
+        # The ring starts at the trailing-edge vertex, so the closure's segments
+        # are the ring's first, its last, or both: each part shuts on its own end.
+        low, high = _ring_run(ks, len(b) - 1, pads[near]) or (0, 0)
+        for k in range(0, low + 1):
             if b[k][0][0] != "end":
-                b[k] = (b[k][0], u_te)
+                b[k] = (b[k][0], 0.0)
+        for k in range(len(b) - 1 - high, len(b)):
+            if b[k][0][0] != "end":
+                b[k] = (b[k][0], 1.0)
     return frozenset().union(*at.values()), shut, [at.get(j, frozenset()) for j in range(n_st)]
 
 
@@ -315,7 +325,8 @@ def _quad_transition(wide: Sequence[int], narrow: Sequence[int], fw: Sequence[fl
 
 
 def _skin_bay(a: Sequence[int], b: Sequence[int], sa: Sequence[int], sb: Sequence[int],
-              ua: np.ndarray, ub: np.ndarray, zipped: frozenset = frozenset(), between=None):
+              ua: np.ndarray, ub: np.ndarray, zipped: frozenset = frozenset(), between=None,
+              closure_end: Mapping[int, int] | None = None):
     """Skin elements of one bay, segment by segment round the ring.
 
     ``a`` and ``b`` are the two stations' ring rows, ``sa`` and ``sb`` the row
@@ -328,7 +339,11 @@ def _skin_bay(a: Sequence[int], b: Sequence[int], sa: Sequence[int], sb: Sequenc
     station becomes a row of triangles to its single node. Yields
     ``(element, owner, (i0, i1))``: owner 0 or 1 is the station whose run the
     element takes, ``i0, i1`` the element's edge on that station's row.
+    ``closure_end`` names, for a segment the closure covers at one station of
+    the bay only, that station (0 or 1): the segment's triangles are the
+    closure's there, whichever row their edge is on.
     """
+    closure_end = closure_end or {}
     for k in range(len(sa) - 1):
         na, nb = sa[k + 1] - sa[k], sb[k + 1] - sb[k]
         if na == nb:
@@ -363,11 +378,19 @@ def _skin_bay(a: Sequence[int], b: Sequence[int], sa: Sequence[int], sb: Sequenc
                 i, q = i + 1, q + 1
             elif left_b == 0 or (left_a and fa[i + 1] <= fb[q + 1]):
                 ia, qb = sa[k] + i, sb[k] + q
-                yield (a[ia], a[ia + 1], b[qb]), 0, (ia, ia + 1)
+                if closure_end.get(k) == 1 and nb:
+                    qe = sb[k] + min(q, nb - 1)
+                    yield (a[ia], a[ia + 1], b[qb]), 1, (qe, qe + 1)
+                else:
+                    yield (a[ia], a[ia + 1], b[qb]), 0, (ia, ia + 1)
                 i += 1
             else:
                 ia, qb = sa[k] + i, sb[k] + q
-                yield (a[ia], b[qb + 1], b[qb]), 1, (qb, qb + 1)
+                if closure_end.get(k) == 0 and na:
+                    ie = sa[k] + min(i, na - 1)
+                    yield (a[ia], b[qb + 1], b[qb]), 0, (ie, ie + 1)
+                else:
+                    yield (a[ia], b[qb + 1], b[qb]), 1, (qb, qb + 1)
                 q += 1
 
 
@@ -617,24 +640,34 @@ class _StationLoop:
     ``u`` of each partition boundary but the ring start.
     """
 
-    def __init__(self, graph, flip: frozenset, loop_names: Sequence[str], h: float, chord: float):
+    def __init__(self, graph, flip: frozenset, loop_names: Sequence[str], h: float, chord: float,
+                 seam: int | None = None):
         by_name = {r.name: r for r in graph.loop}
         self.runs = [by_name[n] for n in loop_names]
         self._h, self._chord = float(h), float(chord)
         self._oriented: list[np.ndarray] = []
-        lengths = []
         for r in self.runs:
             p = np.asarray(r.points, float)
-            p = p[::-1].copy() if r.name in flip else p
-            self._oriented.append(p)
-            lengths.append(float(np.sum(np.linalg.norm(np.diff(p[:, :2], axis=0), axis=1))) if len(p) > 1 else 0.0)
+            self._oriented.append(p[::-1].copy() if r.name in flip else p)
+        names = list(loop_names)
+        #: ``(t, name)`` when the ring starts inside its first partition, at that
+        #: partition's own ``t``: the part after the start is first and the part
+        #: before it last (the trailing-edge closure about the trailing-edge vertex).
+        self.seam: tuple[float, str] | None = None
+        if seam is not None:
+            p = self._oriented[0]
+            self.seam = (float(run_t(p[:, :2])[seam]), names[0])
+            self._oriented = [p[seam:], *self._oriented[1:], p[:seam + 1]]
+            self.runs.append(self.runs[0])
+            names.append(names[0])
+        lengths = [float(np.sum(np.linalg.norm(np.diff(p[:, :2], axis=0), axis=1))) if len(p) > 1 else 0.0
+                   for p in self._oriented]
         self._lengths = lengths
         self.length = float(sum(lengths)) or 1.0
         self.s0 = np.concatenate([[0.0], np.cumsum(lengths)[:-1]]) / self.length
         self.s1 = np.cumsum(lengths) / self.length
         self._build(())
-        self.index = {r.name: i for i, r in enumerate(self.runs)}
-        names = list(loop_names)
+        self.index = {name: i for i, name in enumerate(names[:len(loop_names)])}
         #: ``[(kind pair, u)]``: each boundary but the ring start, with the kinds
         #: of the partitions before and after it (see :func:`_kind`).
         self.boundaries = [((_kind(names[i - 1]), _kind(names[i])), float(self.s0[i])) for i in range(1, len(names))]
@@ -670,7 +703,20 @@ class _StationLoop:
     def u_of(self, host: str, t: float) -> float:
         """Ring ``u`` of the point at ``t`` (along the loop direction) on partition ``host``."""
         i = self.index[host]
+        if self.seam is not None and host == self.seam[1]:
+            t0 = self.seam[0]
+            if float(t) < t0:  # the part before the ring start is the ring's last
+                return float(self.s0[-1] + float(t) / t0 * (self.s1[-1] - self.s0[-1]))
+            return float(self.s0[0] + (float(t) - t0) / (1.0 - t0) * (self.s1[0] - self.s0[0]))
         return float(self.s0[i] + float(t) * (self.s1[i] - self.s0[i]))
+
+    def spans(self, host: str) -> list[tuple[float, float]]:
+        """The ring ``u`` intervals partition ``host`` holds: two when the ring starts inside it."""
+        i = self.index[host]
+        out = [(float(self.s0[i]), float(self.s1[i]))]
+        if self.seam is not None and host == self.seam[1]:
+            out.append((float(self.s0[-1]), float(self.s1[-1])))
+        return out
 
     def run_at(self, u: float):
         """The loop partition holding ring parameter ``u``."""
@@ -764,8 +810,42 @@ def _track_boundaries(loops: Sequence[Any], feet: dict, foot_lines: list[dict]) 
     return out
 
 
-def _station_loop(graph, flip: frozenset, loop_names: Sequence[str], h: float, chord: float) -> _StationLoop:
-    return _StationLoop(graph, flip, loop_names, h, chord)
+def _station_loop(graph, flip: frozenset, loop_names: Sequence[str], h: float, chord: float,
+                  seam: int | None = None) -> _StationLoop:
+    return _StationLoop(graph, flip, loop_names, h, chord, seam)
+
+
+def _seam_at_te(graph, flip: frozenset, loop_names: Sequence[str]) -> tuple[tuple, int | None]:
+    """``loop_names`` turned so the ring starts at the trailing-edge vertex, and where in the closure that is.
+
+    With a trailing-edge closure (decision 0030) the ring's trailing-edge
+    vertex, where the suction and pressure runs met before the closure was
+    split out of them, is on the closure: inside it, or at one of its ends
+    where a cap has taken one side of the face. The vertex moves smoothly
+    along the span; the closure's ends do not (a web that starts takes a
+    cap to the vertex in one step), so the ring starts at the vertex. Returns
+    the names from the partition that holds the vertex and the index of the
+    vertex in that partition's points along the loop, ``None`` at its start.
+    """
+    names = list(loop_names)
+    vertex = getattr(graph, "_aft_face_vertex", None)
+    if CLOSURE_NAME not in names or vertex is None:
+        return tuple(names), None
+    i0 = names.index(CLOSURE_NAME)
+    names = names[i0:] + names[:i0]
+    run = next(r for r in graph.loop if r.name == CLOSURE_NAME)
+    p = np.asarray(run.points, float)[:, :2]
+    p = p[::-1] if CLOSURE_NAME in flip else p
+    k = _nearest(p, np.asarray(vertex, float))
+    if k == 0:
+        return tuple(names), None
+    if k == len(p) - 1:
+        return tuple(names[1:] + names[:1]), None
+    return tuple(names), k
+
+
+def _nearest(points: np.ndarray, target: np.ndarray) -> int:
+    return int(np.argmin(np.linalg.norm(np.asarray(points, float)[:, :2] - np.asarray(target, float)[:2], axis=1)))
 
 
 def _start_at_te(graph, flip: frozenset, loop_names: Sequence[str], te: np.ndarray) -> tuple:
@@ -883,20 +963,36 @@ def _meet_close_lines(ring_breaks: list, held: Sequence[frozenset], loops: Seque
             return 2 if key[0] == "partition_boundary" else 1 if key[0] == "junction" else 0
 
         w = [float(np.interp(u, lp.u, lp.w)) for _key, u in b]
+        # Where the ring starts inside a partition (the closure, about the
+        # trailing-edge vertex) its start marks nothing: the strip either side of
+        # it is one strip, as wide as from the last line before it to the first after.
+        across = None
+        if lp.seam is not None:
+            inside = [v for (_key, u), v in zip(b, w) if _U_TOL < u < 1.0 - _U_TOL]
+            across = (min(inside) - w[0]) + (w[-1] - max(inside)) if inside else None
         for k in list(range(len(b) - 1)) * 2:
             gap = w[k + 1] - w[k]
+            if across is not None and (b[k][1] <= _U_TOL or b[k + 1][1] >= 1.0 - _U_TOL):
+                gap = across
             if b[k + 1][1] - b[k][1] <= _U_TOL or gap >= e:
                 continue
             ra, rb = rank(k), rank(k + 1)
             if max(ra, rb) < 2:
                 continue
             mover, onto = (k + 1, k) if rb >= ra else (k, k + 1)
-            if mover == k and k > 0 and b[k][1] - b[k - 1][1] <= _U_TOL:
-                continue  # it already stands on the line before it
-            moved = abs(b[mover][1] - b[onto][1]) * float(lp.length)
-            met.setdefault((b[mover][0], b[onto][0]), []).append((float(z_list[j]), moved))
-            b[mover] = (b[mover][0], b[onto][1])
-            w[mover] = w[onto]
+            if (b[onto][0][0] == "end" and b[mover][0][0] == "partition_boundary"
+                    and CLOSURE_NAME in b[mover][0][1][0] and b[mover][0] not in held[j]):
+                continue  # the closure keeps its extent until the bond takes over (decision 0030)
+            group = [mover]
+            while mover == k and group[-1] > 0 and b[group[-1]][1] - b[group[-1] - 1][1] <= _U_TOL:
+                group.append(group[-1] - 1)  # the lines it already stands on go with it
+            if any(rank(i) < 2 for i in group[1:]):
+                continue  # or it stays on one of them that does not move
+            for i in group:
+                moved = abs(b[i][1] - b[onto][1]) * float(lp.length)
+                met.setdefault((b[i][0], b[onto][0]), []).append((float(z_list[j]), moved))
+                b[i] = (b[i][0], b[onto][1])
+                w[i] = w[onto]
     for (mover, onto), hits in met.items():
         zs = [z for z, _d in hits]
         emit_event("clamp", "mesh.shell.partition_mesh",
@@ -1268,9 +1364,13 @@ def _partition_mesh(geo, *, h: float, zs: Sequence[float] | None, sub_partitions
     _le, te_pts, _chord = _le_te_points(geo, z_list)
     # Skin partitions may appear or vanish along the span (decision 0018): each
     # station has its own chain, and their boundaries are held lines where absent.
-    names_at = [_start_at_te(g, flips[j], chains[j], np.asarray(te_pts[j], float)) for j, g in enumerate(graphs)]
+    names_at, seams = [], []
+    for j, g in enumerate(graphs):
+        names, seam = _seam_at_te(g, flips[j], _start_at_te(g, flips[j], chains[j], np.asarray(te_pts[j], float)))
+        names_at.append(names)
+        seams.append(seam)
     loop_names = sorted({n for c in chains for n in c})
-    loops = [_station_loop(g, flips[j], names_at[j], float(h), chords[j]) for j, g in enumerate(graphs)]
+    loops = [_station_loop(g, flips[j], names_at[j], float(h), chords[j], seams[j]) for j, g in enumerate(graphs)]
 
     # Webs may start or stop inside the span. Each web's stations must be one
     # unbroken run. A web that ends on a station (a birth or death anchor) is
@@ -1713,7 +1813,9 @@ def _partition_mesh(geo, *, h: float, zs: Sequence[float] | None, sub_partitions
         for elem, own, (i0, i1) in _skin_bay(ids[(j, "loop")], ids[(j + 1, "loop")], seg_start[j],
                                              seg_start[j + 1], ring_u[j], ring_u[j + 1],
                                              closure_at[j] | closure_at[j + 1] if follow else frozenset(own_count),
-                                             partial(between, "loop")):
+                                             partial(between, "loop"),
+                                             {**{k: 0 for k in closure_at[j] - closure_at[j + 1]},
+                                              **{k: 1 for k in closure_at[j + 1] - closure_at[j]}} if follow else None):
             # One owning station per element (BG-067): thickness, eccentricity,
             # layers and layer thicknesses all come from the root run, or, for a
             # triangle of a changeover bay, from the station that has the closure.

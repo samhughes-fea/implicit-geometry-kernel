@@ -89,19 +89,61 @@ def _n_bays(distance: float, s: float) -> int:
     return min(range(lo, hi + 1), key=lambda n: (abs(n - target), n))
 
 
+#: The most one bay may be longer than the bay beside it (decision 0052, rule 4).
+_PITCH_GROWTH = 2.0
+
+
+def _graded_rows(a: float, b: float, s: float, before: float | None, after: float | None) -> list[float]:
+    """Rows inside ``(a, b)`` whose pitch grows away from a short bay at either end.
+
+    ``before`` and ``after`` are the lengths of the bays that end at ``a`` and
+    start at ``b`` (``None`` where that bay is not short). The pitch follows
+    the size function ``min(s, before * g**n, after * g**m)`` with ``g`` the
+    growth :data:`_PITCH_GROWTH` and ``n``, ``m`` counted in bays from each
+    end: rows stand at equal steps of its measure (equidistribution), so two
+    neighbouring bays differ by at most ``g`` and none is longer than ``s``.
+    """
+    rate = float(np.log(_PITCH_GROWTH))
+    z = np.linspace(a, b, 2001)
+    size = np.full_like(z, float(s))
+    if before is not None:
+        size = np.minimum(size, before * np.exp(rate * _bays_from(z - a, before, rate)))
+    if after is not None:
+        size = np.minimum(size, after * np.exp(rate * _bays_from(b - z, after, rate)))
+    measure = np.concatenate([[0.0], np.cumsum(0.5 * (1.0 / size[1:] + 1.0 / size[:-1]) * np.diff(z))])
+    n = max(int(np.ceil(measure[-1] - 1e-9)), 1)
+    return [float(v) for v in np.interp(np.arange(1, n) * measure[-1] / n, measure, z)]
+
+
+def _bays_from(distance: np.ndarray, first: float, rate: float) -> np.ndarray:
+    """How many bays from a short bay of length ``first`` a point at ``distance`` is, the pitch growing at ``rate``."""
+    return np.log1p(rate * distance / first) / rate
+
+
 def _fill_gaps(stations: Sequence[float], s_at) -> tuple[float, ...]:
-    """Fit regular stations into the gaps. ``s_at(z)`` is the local target edge."""
+    """Fit regular stations into the gaps. ``s_at(z)`` is the local target edge.
+
+    A gap beside a bay shorter than half the target edge (an event close to
+    another row) is filled with rows whose pitch grows from that bay's
+    (:func:`_graded_rows`); every other gap with equal bays.
+    """
     zs = sorted(float(z) for z in stations)
     if len(zs) < 2:
         return tuple(zs)
+    size = [min(s_at(a), s_at(b)) for a, b in zip(zs, zs[1:])]
+    short = [b - a < 0.5 * s for a, b, s in zip(zs, zs[1:], size)]
     out = [zs[0]]
-    for z in zs[1:]:
-        start = out[-1]
-        s = min(s_at(start), s_at(z))
-        n = _n_bays(z - start, s)
-        if n > 1:
-            step = (z - start) / n
-            out.extend(start + step * k for k in range(1, n))
+    for i, z in enumerate(zs[1:]):
+        start, s = zs[i], size[i]
+        before = zs[i] - zs[i - 1] if i > 0 and short[i - 1] else None
+        after = zs[i + 2] - zs[i + 1] if i + 1 < len(short) and short[i + 1] else None
+        if not short[i] and (before is not None or after is not None):
+            out.extend(_graded_rows(start, z, s, before, after))
+        else:
+            n = _n_bays(z - start, s)
+            if n > 1:
+                step = (z - start) / n
+                out.extend(start + step * k for k in range(1, n))
         out.append(z)
     return _unique_z(out)
 

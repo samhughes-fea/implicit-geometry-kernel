@@ -5,7 +5,7 @@ import pytest
 
 from implicit_geometry_kernel.geos import signed_area
 from implicit_geometry_kernel.integration import BOUNDARY_POLYGON_SUMS, boundary_polygon_centroid, boundary_polygon_sums, ring_sums_S
-from implicit_geometry_kernel.integration.green import PolygonCurve, raw_moments
+from implicit_geometry_kernel.integration.boundary.green import PolygonCurve, raw_moments
 
 RECT = np.array([[1.0, 2.0], [4.0, 2.0], [4.0, 4.0], [1.0, 4.0]])  # 3 by 2, anticlockwise
 
@@ -59,7 +59,7 @@ def test_the_two_methods_are_named_and_the_area_method_does_not_call_the_boundar
     import inspect
 
     from implicit_geometry_kernel.integration import INTEGRATION_METHODS
-    from implicit_geometry_kernel.integration.quadtree import moments
+    from implicit_geometry_kernel.integration.area import moments
     from implicit_geometry_kernel.section.properties.backend import BACKEND_METHOD
 
     assert INTEGRATION_METHODS == ("boundary", "area")

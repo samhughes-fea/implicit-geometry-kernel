@@ -29,7 +29,7 @@ from implicit_geometry_kernel.section.properties.backend import quadtree_spec_fo
 from implicit_geometry_kernel.sdf.shapes.airfoil import AirfoilSDF
 from implicit_geometry_kernel.section.properties.export import SectionPropertiesReport
 from implicit_geometry_kernel.plotting.plot import plot_section_from_mesh
-from implicit_geometry_kernel.integration.quadtree.quadrature import (
+from implicit_geometry_kernel.integration.area.quadrature import (
     label_boundary_segments,
     label_fill_polygons,
 )

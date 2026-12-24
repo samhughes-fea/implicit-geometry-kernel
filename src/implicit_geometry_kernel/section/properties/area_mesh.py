@@ -3,18 +3,18 @@ from __future__ import annotations
 from typing import Any
 import numpy as np
 from implicit_geometry_kernel.integration import AreaMesh2D, QuadtreeSpec, build_area_meshes_2d
-from implicit_geometry_kernel.integration.quadtree.tree import (
+from implicit_geometry_kernel.integration import (
     QuadTreeMesh,
     SupportBox,
     leaf_bounds,
 )
-from implicit_geometry_kernel.integration.quadtree.soa_build import build_shared_quadtree
-from implicit_geometry_kernel.integration.quadtree.marching import summarize_quadtree
-from implicit_geometry_kernel.integration.quadtree.quadrature import (
+from implicit_geometry_kernel.integration import build_shared_quadtree
+from implicit_geometry_kernel.integration.area.marching import summarize_quadtree
+from implicit_geometry_kernel.integration.area.quadrature import (
     _attach_center_phi,
     section_properties_all_labels,
 )
-from implicit_geometry_kernel.integration.types import PhiSampler
+from implicit_geometry_kernel.integration import PhiSampler
 from implicit_geometry_kernel.section.inputs import (
     resolve_section_host,
 )

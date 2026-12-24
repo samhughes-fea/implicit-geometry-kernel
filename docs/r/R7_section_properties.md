@@ -385,7 +385,7 @@ V_n = -\frac{\partial\phi/\partial p}{|\nabla\phi|},
 
 For an exact signed distance $|\nabla\phi| = 1$. `sdf.analysis.sensitivity.shape_velocity` takes
 $\partial\phi/\partial p$ by a central difference of the field in $p$ at the boundary
-points only, so nothing is remeshed. `integration.green.moment_sensitivity` applies
+points only, so nothing is remeshed. `integration.boundary.green.moment_sensitivity` applies
 (R7.19) with $f = 1, x, y, x^2, y^2, xy$, and `tensor_sensitivity` carries the
 result through the reduction (R7.7) to the derivatives of area, centroid and $J$.
 On an ellipse $\mathrm{d}A/\mathrm{d}b = \pi a$ and $\mathrm{d}I_{xx}/\mathrm{d}b = 3\pi ab^2/4$
@@ -662,20 +662,20 @@ Backend `"green"` replaces steps 2 and 3:
 
 | Result | Function (`implicit_geometry_kernel` unless stated) |
 |---|---|
-| (R7.1)–(R7.5) | `geos.polygon.boundary_polygon_sums` (the one evaluation; `integration.boundary_polygon_sums`), `boundary_polygon_centroid`; called by `integration.shoelace.ring_sums_S`, `integration.strip_integrals`, `SectionJet.regions`. The quadtree's own, kept separate so that area integration checks boundary integration: `integration.quadtree.moments._polygon_moments`, `_shoelace_moments_batch` |
-| (R7.6) | `integration.shoelace.section_properties_S` (holes and `MultiPolygon` parts) |
-| (R7.7) | `integration.shoelace.section_properties_Sprime`; `integration.quadtree.quadrature._raw_to_section_properties` |
-| (R7.9) | `integration.quadtree.moments._rectangle_moments`, `_rectangle_moments_batch` |
-| (R7.10) | `integration.quadtree.moments._inside_polygon_from_cell`, `_boundary_recipe`, `_boundary_moments_batch` |
-| (R7.11) | `integration.quadtree.quadrature._accumulate_moments_vectorized`; `integration.quadtree.moments._accumulate_cell` (hollow leaves) |
-| (R7.12) | `integration.quadtree.soa._effective_refine_bands`, `_cells_need_refine_batch`; `integration.quadtree.soa_build.build_shared_quadtree`; defaults in `section.properties.backend.quadtree_spec_for_airfoil` |
-| (R7.15)–(R7.17) | `integration.green.ClosedSpline`, `raw_moments`, `exact_second_moments`, `SecondMomentTensor` |
-| (R7.18) | `integration.green.thin_wall_tensors` (deprecated: the leading part of (R7.24)) |
+| (R7.1)–(R7.5) | `geos.polygon.boundary_polygon_sums` (the one evaluation; `integration.boundary_polygon_sums`), `boundary_polygon_centroid`; called by `integration.boundary.shoelace.ring_sums_S`, `integration.strip_integrals`, `SectionJet.regions`. The quadtree's own, kept separate so that area integration checks boundary integration: `integration.area.moments._polygon_moments`, `_shoelace_moments_batch` |
+| (R7.6) | `integration.boundary.shoelace.section_properties_S` (holes and `MultiPolygon` parts) |
+| (R7.7) | `integration.boundary.shoelace.section_properties_Sprime`; `integration.area.quadrature._raw_to_section_properties` |
+| (R7.9) | `integration.area.moments._rectangle_moments`, `_rectangle_moments_batch` |
+| (R7.10) | `integration.area.moments._inside_polygon_from_cell`, `_boundary_recipe`, `_boundary_moments_batch` |
+| (R7.11) | `integration.area.quadrature._accumulate_moments_vectorized`; `integration.area.moments._accumulate_cell` (hollow leaves) |
+| (R7.12) | `integration.area.soa._effective_refine_bands`, `_cells_need_refine_batch`; `integration.area.soa_build.build_shared_quadtree`; defaults in `section.properties.backend.quadtree_spec_for_airfoil` |
+| (R7.15)–(R7.17) | `integration.boundary.green.ClosedSpline`, `raw_moments`, `exact_second_moments`, `SecondMomentTensor` |
+| (R7.18) | `integration.boundary.green.thin_wall_tensors` (deprecated: the leading part of (R7.24)) |
 | (R7.24), the measure | `_numeric.offset_measure`, `offset_moments`; also `PointRecord.band_area`, `SurfaceTensors.area_ratio`, `mesh.shell.node_records` |
-| (R7.24), (R7.25) | `integration.thin_wall.thin_wall_integrals`, `strip_integrals`, `as_strips`, `ThinWallIntegrals`; `SectionCut.integrals`, `SectionJet.integrals` |
-| (R7.19) | `sdf.analysis.sensitivity.shape_velocity`; `integration.green.moment_sensitivity`, `tensor_sensitivity` |
-| (R7.20), backend `"green"` | `integration.offset_boundary.OffsetFamily`, `BoundaryTagger`, `BoundaryPath`; `section.properties.green.green_section_properties`, `label_boundary_paths`; `section.boundary.record_offsets` |
-| (R7.21) | `section.properties.green.section_property_sensitivity`; `integration.offset_boundary` (spike removal) |
+| (R7.24), (R7.25) | `integration.boundary.thin_wall.thin_wall_integrals`, `strip_integrals`, `as_strips`, `ThinWallIntegrals`; `SectionCut.integrals`, `SectionJet.integrals` |
+| (R7.19) | `sdf.analysis.sensitivity.shape_velocity`; `integration.boundary.green.moment_sensitivity`, `tensor_sensitivity` |
+| (R7.20), backend `"green"` | `integration.boundary.offset_boundary.OffsetFamily`, `BoundaryTagger`, `BoundaryPath`; `section.properties.green.green_section_properties`, `label_boundary_paths`; `section.boundary.record_offsets` |
+| (R7.21) | `section.properties.green.section_property_sensitivity`; `integration.boundary.offset_boundary` (spike removal) |
 | (R7.22) | `section.properties.tolerance.section_property_jacobian`, `section_property_covariance`, `SectionPropertyCovariance`, `propagate_covariance`, `parameter_covariance`, `tolerance_std` |
 | (R7.14), algorithm | `section.properties.compute.compute_section_properties`, `_compute_hybrid`; `section.boundary.labels.classify_property_labels`; `section.properties.area_mesh.section_properties_via_quadtree` |
 

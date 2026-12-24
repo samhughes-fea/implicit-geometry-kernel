@@ -8,9 +8,9 @@ from typing import Any, Callable
 
 import numpy as np
 
-from implicit_geometry_kernel.integration.spec import QuadtreeSpec
+from implicit_geometry_kernel.integration.area.spec import QuadtreeSpec
 from implicit_geometry_kernel.profiling import stage
-from implicit_geometry_kernel.integration.quadtree.tree import (
+from implicit_geometry_kernel.integration.area.tree import (
     QuadCell,
     QuadTreeMesh,
     SupportBox,
@@ -18,7 +18,7 @@ from implicit_geometry_kernel.integration.quadtree.tree import (
     _n_interior_probes,
     _square_forest_domain,
 )
-from implicit_geometry_kernel.integration.quadtree.soa import (
+from implicit_geometry_kernel.integration.area.soa import (
     BatchEval,
     _active_support_mask_bounds,
     _cells_need_refine_batch,

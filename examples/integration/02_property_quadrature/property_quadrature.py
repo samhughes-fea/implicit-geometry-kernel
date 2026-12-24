@@ -27,13 +27,13 @@ from implicit_geometry_kernel.integration import (  # noqa: E402
     build_shared_quadtree,
     section_properties_from_quadtree,
 )
-from implicit_geometry_kernel.integration.quadtree.moments import (  # internal: R7 check of the leaf moments
+from implicit_geometry_kernel.integration.area.moments import (  # internal: R7 check of the leaf moments
     _inside_polygon_from_cell,
     _polygon_moments,
     _rectangle_moments,
 )
 from implicit_geometry_kernel.integration import QuadCell  # noqa: E402
-from implicit_geometry_kernel.integration.quadtree.tree import leaf_bounds  # internal: R7 check of the leaf moments
+from implicit_geometry_kernel.integration.area.tree import leaf_bounds  # internal: R7 check of the leaf moments
 from implicit_geometry_kernel.integration import section_properties_S, section_properties_Sprime
 
 R = 0.3

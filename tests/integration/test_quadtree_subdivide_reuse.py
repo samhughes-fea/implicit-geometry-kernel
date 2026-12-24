@@ -5,11 +5,11 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from implicit_geometry_kernel.integration.quadtree.soa import (
+from implicit_geometry_kernel.integration.area.soa import (
     _CHILD_CORNER_RECIPE,
     _expand_children_soa,
 )
-from implicit_geometry_kernel.integration.spec import QuadtreeSpec
+from implicit_geometry_kernel.integration.area.spec import QuadtreeSpec
 
 
 @pytest.mark.parametrize(

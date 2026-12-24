@@ -43,7 +43,7 @@ py:class	implicit_geometry_kernel.blade.loft.loft_layout.LoftLayoutMixin
 py:class	implicit_geometry_kernel.blade.topology.fields.StackThickness
 py:class	implicit_geometry_kernel.blade.topology.template.LoopBranch
 py:class	implicit_geometry_kernel.blade.topology.template.WebBranch
-py:class	implicit_geometry_kernel.integration.green.ClosedCurve
+py:class	implicit_geometry_kernel.integration.boundary.green.ClosedCurve
 py:class	implicit_geometry_kernel.mesh.shell.ShellMeshInvariantError
 py:class	implicit_geometry_kernel.mesh.shell.SkeletonLine
 py:class	implicit_geometry_kernel.mesh.shell.invariants.ShellMeshInvariantError

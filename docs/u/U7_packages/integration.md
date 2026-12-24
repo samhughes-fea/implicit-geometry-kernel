@@ -10,6 +10,11 @@ quadrature on signed-distance solids.
 
 **Import:** `implicit_geometry_kernel.integration`
 
+Inside, the two methods are two directories: `integration/boundary/` (shoelace,
+Green's theorem, offset families, thin walls) and `integration/area/` (the
+quadtree). Neither imports the other, so a result of one can be checked against
+the other; `scripts/check_doors.py` fails if that changes.
+
 The derivations of every integral below, with their limits and checks, are in
 [R7 · Section properties by quadtree and shoelace integration](../../r/R7_section_properties.md).
 Known defects are in the [integration bug log](../../d/D7_bug_log/integration.md).

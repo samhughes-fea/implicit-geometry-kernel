@@ -4,7 +4,7 @@ from __future__ import annotations
 import numpy as np
 import matplotlib.pyplot as plt
 
-from implicit_geometry_kernel.integration.quadtree.quadrature import (
+from implicit_geometry_kernel.integration import (
     label_boundary_segments,
     label_fill_polygons,
 )

@@ -268,7 +268,7 @@ __deprecated__ = {
     "cap_chord_windows_from_windio_structure": ("implicit_geometry_kernel.blade.windio:cap_chord_windows_from_windio_structure", "BladeGeometry.from_windio"),
     "cap_window_table_from_windio_structure": ("implicit_geometry_kernel.blade.windio:cap_window_table_from_windio_structure", "BladeGeometry.from_windio"),
     "GeometricIntegrals": ("implicit_geometry_kernel.blade.geometric:GeometricIntegrals", "integration.ThinWallIntegrals", "0.9.19"),
-    "JetIntegrals": ("implicit_geometry_kernel.integration.thin_wall:ThinWallIntegrals", "integration.ThinWallIntegrals", "0.9.19"),
+    "JetIntegrals": ("implicit_geometry_kernel.integration.boundary.thin_wall:ThinWallIntegrals", "integration.ThinWallIntegrals", "0.9.19"),
     "geometric_integrals": ("implicit_geometry_kernel.blade.geometric:geometric_integrals", "SectionCut.integrals() or integration.thin_wall_integrals(cut)", "0.9.19"),
     "nd_arc_to_chord_frac": ("implicit_geometry_kernel.blade.windio_nd:nd_arc_to_chord_frac", "BladeGeometry.from_windio"),
     "place_station_keys": ("implicit_geometry_kernel.blade.topology.map:place_station_keys", "nothing public (an internal helper)"),

@@ -171,7 +171,7 @@ supersedes those done-when criteria.
 | Topic | Status | Action |
 |-------|--------|--------|
 | Curvature sizing `h` | [`size_fields`](../../../../src/implicit_geometry_kernel/blade/loft/loft_fields.py) / [`polyline_kappa`](../../../../src/implicit_geometry_kernel/blade/topology/sizing.py) partial | Consumer may keep chordal-tolerance sizing |
-| Marching squares | Quadtree MS for properties ([`integration/quadtree`](../../../../src/implicit_geometry_kernel/integration/quadtree)) | Needed here only if station extract leaves a graph-only path |
+| Marching squares | Quadtree MS for properties ([`integration/area`](../../../../src/implicit_geometry_kernel/integration/area)) | Needed here only if station extract leaves a graph-only path |
 | Dual contouring 3D | Not in this repo | Consumer, or port if non-planar features are required |
 | Cores / TE inserts on loop | G9 solids | Default `shell_graph` puts cores on `solids`, not the loop |
 | Versioned `ShellMidlineStrip` | Parked | Not required |

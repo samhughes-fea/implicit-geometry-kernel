@@ -12,8 +12,8 @@ with its parallel curves ``c(s) - d n(s)``. :class:`BoundaryTagger` matches each
 vertex of a clipped ring to the source ring it came from (exactly: polygon
 Booleans keep input vertices), and :meth:`BoundaryTagger.path` returns the ring as
 a :class:`BoundaryPath` of parallel-curve arcs and straight cuts, which
-:func:`~implicit_geometry_kernel.integration.green.raw_moments` and
-:func:`~implicit_geometry_kernel.integration.green.moment_sensitivity` integrate.
+:func:`~implicit_geometry_kernel.integration.boundary.green.raw_moments` and
+:func:`~implicit_geometry_kernel.integration.boundary.green.moment_sensitivity` integrate.
 
 NumPy and ``sdf`` only (decision 0002).
 """
@@ -26,7 +26,7 @@ import numpy as np
 from numpy.typing import ArrayLike
 
 from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES as _TOL
-from implicit_geometry_kernel.integration.green import ClosedSpline
+from implicit_geometry_kernel.integration.boundary.green import ClosedSpline
 
 
 def _ring(points: ArrayLike) -> np.ndarray:
@@ -65,7 +65,7 @@ class OffsetFamily:
     ``points`` are the vertices of the source polygon (the aerofoil). ``s`` is the
     spline's chord-length parameter (metres), ``n`` its outward unit normal and
     ``d`` the inward depth (metres). The spline is split where the polygon turns
-    by more than ``corner_deg`` (see :class:`~implicit_geometry_kernel.integration.green.ClosedSpline`).
+    by more than ``corner_deg`` (see :class:`~implicit_geometry_kernel.integration.boundary.green.ClosedSpline`).
     """
 
     def __init__(self, points: ArrayLike, *, corner_deg: float = 30.0) -> None:
@@ -164,7 +164,7 @@ class BoundaryPath:
     ``s1[k]`` at depth ``depth[k]``; a cut runs straight from ``p0[k]`` to ``p1[k]``.
     Every point and derivative is turned by ``rotation`` radians about the origin
     (a section's twist). Satisfies the
-    :class:`~implicit_geometry_kernel.integration.green.ClosedCurve` protocol.
+    :class:`~implicit_geometry_kernel.integration.boundary.green.ClosedCurve` protocol.
     """
 
     def __init__(self, family: OffsetFamily | None, arc: np.ndarray, p0: np.ndarray, p1: np.ndarray,

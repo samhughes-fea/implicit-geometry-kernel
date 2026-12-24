@@ -21,7 +21,7 @@
 
 | Workflow | Trigger | Jobs | Required on `main` |
 |---|---|---|---|
-| [tests.yml](../../.github/workflows/tests.yml) | pull request, push to `main` | `pytest` (3.11, 3.12: ruff, links, docstring coverage, mypy on 3.11, tests, build), `coverage shard` (3.13, two jobs: tests with coverage; lint and build on shard 1, mypy on shard 2), `pytest (3.13)` (combines the shards' coverage and applies the floors), `core-install` (the package alone: every non-plotting module imports), `examples`, `consumers` | `pytest` (all three), `core-install`, `examples` |
+| [tests.yml](../../.github/workflows/tests.yml) | pull request (fast tier); push to `main`, weekly, by hand and a pull request labelled `full-ci` (full tier) | fast tier: `pytest (3.11)` (ruff, links, docstring coverage, mypy, the tests not marked slow, build), `core-install` (the package alone: every non-plotting module imports). Full tier adds: `pytest (3.12)`, every test on 3.11 and 3.12, `coverage shard` (3.13, two jobs: tests with coverage; lint and build on shard 1, mypy on shard 2), `pytest (3.13)` (combines the shards' coverage and applies the floors), `examples`, `consumers` | `pytest (3.11)`, `core-install` |
 | [docs.yml](../../.github/workflows/docs.yml) | pull request, push to `main` | `build` (`sphinx-build -W --keep-going`), `deploy` to GitHub Pages from `main` | |
 | [pr-title.yml](../../.github/workflows/pr-title.yml) | pull request | `conventional`: the title is a Conventional Commit | |
 | [codeql.yml](../../.github/workflows/codeql.yml) | pull request, push, weekly | CodeQL for Python and Actions | |
@@ -31,10 +31,19 @@
 | [fuzz.yml](../../.github/workflows/fuzz.yml) | push to `main`, weekly, by hand | `fuzz`: the long Hypothesis runs (mesh gate, trailing-edge regimes, blade properties) on seed 20261215; `validation`: `tests/validation/` with the `cad` extra | |
 | [figures.yml](../../.github/workflows/figures.yml) | weekly, by hand | `scripts/figures.py`: regenerates every committed figure and reports the ones that moved (artifact with the moved PNGs); not blocking | |
 
-On a pull request the full test suite runs on Python 3.13, with line and branch
-coverage and floors in total and per package (`scripts/coverage_gate.py`: total 78 %,
-`blade` 85 %, `mesh` 79 %, `section` 72 %, raised as tests land toward 85 % and 90 %); 3.11 and 3.12 skip the tests marked `slow` (listed in `tests/conftest.py`).
-A push to `main` runs everything on every version. Every `pytest` job runs the tests on
+The tests run in two tiers (#477, after the fast lane of the shared standard's
+decision G-0014). A pull request runs the fast tier: the tests not marked `slow` on
+Python 3.11, a few minutes. The `slow` mark comes from `tests/slow_tests.txt`, which
+lists every test of 2 s or more on four workers (about 760 of 3,580 tests, nearly all of
+the shell and solid meshing); add a test there when the fast tier grows past a few
+minutes. Every push to `main`, the weekly run (Monday 02:41 UTC), a run by hand and a pull
+request labelled `full-ci` also run the full tier: every test on 3.11 and 3.12, the 3.13
+run with line and branch coverage and its floors in total and per package
+(`scripts/coverage_gate.py`: total 78 %, `blade` 85 %, `mesh` 79 %, `section` 72 %,
+raised as tests land toward 85 % and 90 %), the examples and the consumers' suites. So a
+slow test or a floor that a merge breaks shows red on `main` within about half an hour;
+label a pull request `full-ci` when it touches the meshers or anything the slow tests
+cover. Every `pytest` job runs the tests on
 one worker per core (`pytest -n auto --dist worksteal`, pytest-xdist) with one BLAS thread
 per worker, and stops after 90 minutes. The 3.13 coverage run is two `coverage shard` jobs
 (`pytest --shard 1/2` and `2/2`, whole test files assigned longest first by the times in

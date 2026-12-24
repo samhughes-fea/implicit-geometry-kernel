@@ -1,9 +1,19 @@
 name: tests
 
+# Two tiers (#477). A pull request runs the fast tier: lint, mypy, build and the tests
+# not marked slow on Python 3.11 (tests/conftest.py), in a few minutes. Every push to
+# main, the weekly run and a pull request labelled full-ci also run the full tier: the
+# whole suite on 3.11 and 3.12, the 3.13 coverage shards and their floors, the examples
+# and the consumers' suites. A job of the full tier says so in its `if`.
+
 on:
   push:
     branches: [main]
   pull_request:
+    types: [opened, synchronize, reopened, labeled]
+  schedule:
+    - cron: "41 2 * * 1" # weekly, Monday 02:41 UTC
+  workflow_dispatch:
 
 # Every job only reads: checkout of this repository and of the public consumers, and
 # the coverage artifacts of this run.
@@ -13,8 +23,8 @@ permissions:
 jobs:
   pytest:
     runs-on: ubuntu-latest
-    # About 25 minutes with four workers; a hung run is stopped instead of holding the
-    # merge order for the six-hour default.
+    # A few minutes on the fast tier and about 25 on the full one; a hung run is
+    # stopped instead of holding the merge order for the six-hour default.
     timeout-minutes: 90
     env:
       # pytest-xdist runs one worker per core; each worker keeps one BLAS thread so
@@ -25,9 +35,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # 3.13 runs in the coverage-shard jobs below, and the job named pytest (3.13)
-        # combines them.
-        python-version: ["3.11", "3.12"]
+        # 3.11 always; 3.12 on the full tier. 3.13 runs in the coverage-shard jobs
+        # below, and the job named pytest (3.13) combines them.
+        python-version: ${{ fromJSON((github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'full-ci')) && '["3.11", "3.12"]' || '["3.11"]') }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -49,21 +59,21 @@ jobs:
           interrogate src/implicit_geometry_kernel
           python scripts/release_env.py --check --runtime
       - name: Typecheck
-        if: matrix.python-version != '3.12'
+        if: matrix.python-version == '3.11'
         run: mypy src/implicit_geometry_kernel
       - name: Run tests
-        # On a pull request the full suite runs on 3.13 (with coverage, below) and the
-        # other versions skip the tests marked slow (tests/conftest.py); pushes to
-        # main run everything on every version. Every run spreads the tests over one
-        # worker per core (pytest-xdist).
-        run: pytest -q -n auto --dist worksteal ${{ github.event_name == 'pull_request' && '-m "not slow"' || '' }}
+        # The fast tier skips the tests marked slow (tests/conftest.py); the full tier
+        # runs them all. Every run spreads the tests over one worker per core
+        # (pytest-xdist).
+        run: pytest -q -n auto --dist worksteal ${{ (github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'full-ci')) && '' || '-m "not slow"' }}
       - name: Build sdist and wheel
         run: python -m build
 
   coverage-shard:
     # The full suite on 3.13 with line and branch coverage, split over two jobs by
     # whole test files (pytest --shard K/N, balanced by tests/shard_weights.json).
-    # Each shard uploads its coverage data only when its tests pass.
+    # Each shard uploads its coverage data only when its tests pass. Full tier.
+    if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'full-ci')
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
@@ -115,9 +125,9 @@ jobs:
     # Combines the two shards and applies the floors in total and per package
     # (scripts/coverage_gate.py; they only rise, plan row RR4). Named pytest (3.13),
     # the required check the single 3.13 job had. It always runs and fails unless
-    # both shards passed, so a failed shard cannot leave the check skipped.
+    # both shards passed, so a failed shard cannot leave the check skipped. Full tier.
     needs: coverage-shard
-    if: always()
+    if: always() && (github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'full-ci'))
     runs-on: ubuntu-latest
     timeout-minutes: 10
     name: pytest (3.13)
@@ -174,6 +184,8 @@ jobs:
           PY
 
   examples:
+    # Full tier.
+    if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'full-ci')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -197,6 +209,8 @@ jobs:
     # to the list is reviewed and has history. Each entry is {"name", "repo",
     # "ref", "setup", "pytest"}; "setup" installs the consumer's own pinned
     # requirements files and repeats no pin (docs/v/V6).
+    # Full tier; the consumers job below follows it.
+    if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'full-ci')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:

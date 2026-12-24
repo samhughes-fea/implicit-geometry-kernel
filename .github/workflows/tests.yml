@@ -64,8 +64,9 @@ jobs:
       - name: Run tests
         # The fast tier skips the tests marked slow (tests/conftest.py); the full tier
         # runs them all. Every run spreads the tests over one worker per core
-        # (pytest-xdist).
-        run: pytest -q -n auto --dist worksteal ${{ (github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'full-ci')) && '' || '-m "not slow"' }}
+        # (pytest-xdist). The condition names the fast tier, since an empty string
+        # after && would count as false.
+        run: pytest -q -n auto --dist worksteal ${{ (github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'full-ci')) && '-m "not slow"' || '' }}
       - name: Build sdist and wheel
         run: python -m build
 

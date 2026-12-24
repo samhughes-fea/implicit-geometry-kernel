@@ -21,7 +21,7 @@
 
 | Workflow | Trigger | Jobs | Required on `main` |
 |---|---|---|---|
-| [tests.yml](../../.github/workflows/tests.yml) | pull request, push to `main` | `pytest` (3.11, 3.12, 3.13: ruff, links, docstring coverage, mypy on 3.11 and 3.13, tests, build), `core-install` (the package alone: every non-plotting module imports), `examples`, `consumers` | `pytest` (all three), `core-install`, `examples` |
+| [tests.yml](../../.github/workflows/tests.yml) | pull request, push to `main` | `pytest` (3.11, 3.12: ruff, links, docstring coverage, mypy on 3.11, tests, build), `coverage shard` (3.13, two jobs: tests with coverage; lint and build on shard 1, mypy on shard 2), `pytest (3.13)` (combines the shards' coverage and applies the floors), `core-install` (the package alone: every non-plotting module imports), `examples`, `consumers` | `pytest` (all three), `core-install`, `examples` |
 | [docs.yml](../../.github/workflows/docs.yml) | pull request, push to `main` | `build` (`sphinx-build -W --keep-going`), `deploy` to GitHub Pages from `main` | |
 | [pr-title.yml](../../.github/workflows/pr-title.yml) | pull request | `conventional`: the title is a Conventional Commit | |
 | [codeql.yml](../../.github/workflows/codeql.yml) | pull request, push, weekly | CodeQL for Python and Actions | |
@@ -36,7 +36,12 @@ coverage and floors in total and per package (`scripts/coverage_gate.py`: total 
 `blade` 85 %, `mesh` 79 %, `section` 72 %, raised as tests land toward 85 % and 90 %); 3.11 and 3.12 skip the tests marked `slow` (listed in `tests/conftest.py`).
 A push to `main` runs everything on every version. Every `pytest` job runs the tests on
 one worker per core (`pytest -n auto --dist worksteal`, pytest-xdist) with one BLAS thread
-per worker, and stops after 90 minutes. CI installs the pinned set in
+per worker, and stops after 90 minutes. The 3.13 coverage run is two `coverage shard` jobs
+(`pytest --shard 1/2` and `2/2`, whole test files assigned longest first by the times in
+`tests/shard_weights.json`); the job named `pytest (3.13)` combines their coverage data and
+applies the floors, and fails unless both shards passed. Refresh the times with
+`pytest -q -n auto --durations=0 > durations.txt && python scripts/shard_weights.py durations.txt`
+when the two shards drift apart by more than a few minutes. CI installs the pinned set in
 `requirements/ci.txt`; Dependabot proposes the bumps. GEOS comes from the Shapely
 wheel, so no job needs an apt mirror.
 
@@ -70,6 +75,7 @@ or one example script); run the whole suite again once it passes.
 | Script | Does |
 |---|---|
 | `scripts/run_examples.py` | Runs every example headless, in parallel, with a timeout; lists failures. `SKIP` names the scripts excluded and why; `--full` runs the slow galleries in full |
+| `scripts/shard_weights.py` | Writes `tests/shard_weights.json`, the seconds per test file that balance `pytest --shard K/N` (the 3.13 coverage shards), from a `pytest --durations=0` table; a stale entry only unbalances the shards |
 | `tests/test_example_imports.py` | Numbered examples and teaching scripts import public names only (a tiered package's `__all__`, or the `plotting` and `profiling` toolkits); a check of an implementation is marked `# internal: <what it checks>` on its import line, and the number of such names only falls |
 | `tests/test_examples_catalogue.py` | Every numbered example has a README and a script and is linked from `examples/README.md` and its package README; every PNG it commits is named in its README (the `blade/09` gallery indexes its own) |
 | `scripts/snapshots.py` | Checks or (`--update`) rewrites the golden numbers and the API snapshot |

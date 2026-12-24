@@ -8,7 +8,7 @@ on:
 jobs:
   pytest:
     runs-on: ubuntu-latest
-    # About 40 minutes with four workers; a hung run is stopped instead of holding the
+    # About 25 minutes with four workers; a hung run is stopped instead of holding the
     # merge order for the six-hour default.
     timeout-minutes: 90
     env:
@@ -20,7 +20,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        python-version: ["3.11", "3.12", "3.13"]
+        # 3.13 runs in the coverage-shard jobs below, and the job named pytest (3.13)
+        # combines them.
+        python-version: ["3.11", "3.12"]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -45,21 +47,97 @@ jobs:
         if: matrix.python-version != '3.12'
         run: mypy src/implicit_geometry_kernel
       - name: Run tests
-        # On a pull request the full suite runs on 3.13 (with coverage) and the
+        # On a pull request the full suite runs on 3.13 (with coverage, below) and the
         # other versions skip the tests marked slow (tests/conftest.py); pushes to
         # main run everything on every version. Every run spreads the tests over one
-        # worker per core (pytest-xdist); coverage combines the workers' data.
-        if: matrix.python-version != '3.13'
+        # worker per core (pytest-xdist).
         run: pytest -q -n auto --dist worksteal ${{ github.event_name == 'pull_request' && '-m "not slow"' || '' }}
-      - name: Run tests with coverage
-        # Lines and branches together; floors in total and per package are in
-        # scripts/coverage_gate.py and only rise (plan row RR4).
-        if: matrix.python-version == '3.13'
-        run: |
-          pytest -q -n auto --dist worksteal --cov=implicit_geometry_kernel --cov-branch --cov-report=term --cov-report=json:coverage.json
-          python scripts/coverage_gate.py coverage.json --summary >> "$GITHUB_STEP_SUMMARY"
       - name: Build sdist and wheel
         run: python -m build
+
+  coverage-shard:
+    # The full suite on 3.13 with line and branch coverage, split over two jobs by
+    # whole test files (pytest --shard K/N, balanced by tests/shard_weights.json).
+    # Each shard uploads its coverage data only when its tests pass.
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      OMP_NUM_THREADS: "1"
+      OPENBLAS_NUM_THREADS: "1"
+      MKL_NUM_THREADS: "1"
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    name: coverage shard (${{ matrix.shard }}/2)
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: Install GEOS
+        # libgeos_c from the Shapely wheel on PyPI: no apt mirror in the path.
+        run: |
+          python -m pip install "shapely==2.2.0"
+      - name: Install package
+        run: pip install -c requirements/ci.txt -e ".[dev]"
+      - name: Lint
+        if: matrix.shard == 1
+        run: |
+          ruff check src tests examples scripts
+          python scripts/check_links.py
+          interrogate src/implicit_geometry_kernel
+          python scripts/release_env.py --check --runtime
+      - name: Typecheck
+        if: matrix.shard == 2
+        run: mypy src/implicit_geometry_kernel
+      - name: Run tests with coverage
+        run: |
+          pytest -q -n auto --dist worksteal --shard ${{ matrix.shard }}/2 --cov=implicit_geometry_kernel --cov-branch --cov-report=
+          mv .coverage ".coverage.shard${{ matrix.shard }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: coverage-shard-${{ matrix.shard }}
+          path: .coverage.shard${{ matrix.shard }}
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 3
+      - name: Build sdist and wheel
+        if: matrix.shard == 1
+        run: python -m build
+
+  coverage:
+    # Combines the two shards and applies the floors in total and per package
+    # (scripts/coverage_gate.py; they only rise, plan row RR4). Named pytest (3.13),
+    # the required check the single 3.13 job had. It always runs and fails unless
+    # both shards passed, so a failed shard cannot leave the check skipped.
+    needs: coverage-shard
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    name: pytest (3.13)
+    steps:
+      - name: Both shards passed
+        if: needs.coverage-shard.result != 'success'
+        run: |
+          echo "::error::a coverage shard did not pass (${{ needs.coverage-shard.result }})"
+          exit 1
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: Install coverage
+        run: pip install -c requirements/ci.txt coverage
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: coverage-shard-*
+          merge-multiple: true
+      - name: Combine and gate
+        run: |
+          coverage combine .coverage.shard1 .coverage.shard2
+          coverage report
+          coverage json -o coverage.json
+          python scripts/coverage_gate.py coverage.json --summary >> "$GITHUB_STEP_SUMMARY"
 
   core-install:
     # every module except plotting must import without Matplotlib (SciPy is a runtime dependency)

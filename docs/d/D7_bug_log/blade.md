@@ -142,6 +142,7 @@ entries are from a retired repo-root log.
 | [BG-124](#bg-124) | A windIO round-trip test failed when its two `write_windio` calls straddled a second | **Fixed** |
 | [BG-125](#bg-125) | A cut copied with `dataclasses.replace` lost its trailing-edge treatment and wall reference | **Fixed** |
 | [BG-128](#bg-128) | The shell mesh has no bound on element size against `h`: thin columns on every gallery layout, two layouts do not build | **Open** |
+| [BG-129](#bg-129) | A key crossing found again nanometres from a row gave the shell mesh tens of thousands of rows | **Fixed** |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
 cylinder cluster, pressure-skin holes, ParaView RGB, IEA 15 wrap, IEA 3.4
@@ -3151,3 +3152,31 @@ where the aft web starts, and rows beside a short bay are graded two to one (R9.
 all eighteen layouts build and none has a quad with scaled Jacobian under 0.36.
 
 **Status.** Open.
+
+## BG-129
+
+**Symptom.** The shell mesh of a public wind reference blade (three webs, between-webs
+caps, its windIO layers as layer extents, `h` = 0.5 m) ran for more than 25 minutes
+without finishing. `mesh_stations` returned 35,986 stations for a 97 m span; 8,125 of
+them lay within 20 mm of one point, the closest two 25 nm apart.
+
+**Evidence.** Before the last step of `mesh_stations` the blade had 200 rows. The last
+step, `key_crossing_stations` on those rows, found seven crossings; five of them lay
+25 to 50 nm from a row that was already there (a crossing among the anchors, found
+again from the other side, or one that falls on a regular row). Each became a row, so
+each made a bay of that length, and the pitch grading of decision 0052 rule 4 filled
+the span from it with rows that grow by two per bay.
+
+**Root cause.** Bisection places a crossing only to the noise of the chord fractions it
+compares (about 1e-7 m here), so a crossing at or beside a row can be found again a
+hair from it. `mesh_stations` gave every crossing found between the rows a row of its
+own, however close to a row it was. Rule 3 of decision 0052 says that two events
+closer than `e h` share one row, and rule 1, now built, makes two lines that close one
+mesh line, so such a crossing needs no row of its own.
+
+**Fix.** A crossing found between the rows within `Tolerances.mesh_line` times the
+local target edge of a row shares that row and is reported as a `clamp` event with
+its distance, as an observed event is (R9.26). The blade above has 203 rows, the
+closest 0.13 m apart. Test `test_a_key_crossing_beside_a_row_shares_it_and_says_so`.
+
+**Status.** Fixed 2026-12-24.

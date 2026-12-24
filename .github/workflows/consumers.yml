@@ -1,0 +1,70 @@
+name: consumers
+
+# The downstream suites against this checkout, part of the full tier of tests.yml
+# (#477): on every push to main and on a pull request labelled full-ci. Kept out of the
+# weekly and manual runs, so code from another repository never runs in a scheduled
+# run in the default branch's context (CodeQL: cache poisoning).
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    types: [opened, synchronize, reopened, labeled]
+
+permissions:
+  contents: read
+
+jobs:
+  consumer-list:
+    # The consumers to check are committed in .github/consumers.json, so a change
+    # to the list is reviewed and has history. Each entry is {"name", "repo",
+    # "ref", "setup", "pytest"}; "setup" installs the consumer's own pinned
+    # requirements files and repeats no pin (docs/v/V6).
+    # On a pull request only with full-ci; the consumers job below follows it.
+    if: github.event_name == 'push' || contains(github.event.pull_request.labels.*.name, 'full-ci')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      list: ${{ steps.read.outputs.list }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: read
+        run: echo "list=$(jq -c . .github/consumers.json)" >> "$GITHUB_OUTPUT"
+
+  consumers:
+    # Downstream test suites against this checkout (scripts/check_consumer.py).
+    # "setup" is shell run from the workspace root after the kernel is installed;
+    # the consumer is checked out at ./consumer. Every consumer is public, so
+    # github.token checks it out.
+    needs: consumer-list
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        consumer: ${{ fromJSON(needs.consumer-list.outputs.list) }}
+    name: consumer (${{ matrix.consumer.name }})
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
+        with:
+          repository: ${{ matrix.consumer.repo }}
+          ref: ${{ matrix.consumer.ref || 'main' }}
+          path: consumer
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install GEOS
+        # libgeos_c from the Shapely wheel on PyPI: no apt mirror in the path.
+        run: |
+          python -m pip install "shapely==2.2.0"
+      - name: Install the kernel checkout
+        run: pip install -e .
+      - name: Install the consumer and its dependencies
+        run: ${{ matrix.consumer.setup }}
+      - name: Run the consumer's tests against this kernel
+        env:
+          # A consumer run with pytest-xdist ("-n auto") gets one BLAS thread per
+          # worker; a serial run keeps OpenBLAS's default of one thread per core.
+          OPENBLAS_NUM_THREADS: ${{ contains(matrix.consumer.pytest, '-n auto') && '1' || '' }}
+        run: python scripts/check_consumer.py consumer ${{ matrix.consumer.pytest }}
+

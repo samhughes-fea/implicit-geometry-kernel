@@ -62,7 +62,7 @@ from implicit_geometry_kernel.mesh.quality.metrics import _measure
 from implicit_geometry_kernel.mesh.quality import linear_jacobian_quality, quality_rollup, volume_ratio_from_edges
 from implicit_geometry_kernel.mesh.tables import assemble
 from implicit_geometry_kernel.mesh.shell.counts import solve_counts
-from implicit_geometry_kernel.mesh.shell.span_fairing import fair_columns
+from implicit_geometry_kernel.mesh.shell.span_fairing import Join, fair_strip, same_columns
 from implicit_geometry_kernel.mesh.shell.blocks import LOOP, BlockGraph, BlockMember, PartitionMeshError
 from implicit_geometry_kernel.mesh.shell.types import MeshRecipe, ShellMesh, SkeletonLine
 from implicit_geometry_kernel.mesh.shell.stations import _web_events, mesh_stations
@@ -368,6 +368,41 @@ def _pentagon_transition(wide: Sequence[int], narrow: Sequence[int], fw: Sequenc
 #: The element patterns that change a column count between two rows, and the
 #: step the count changes by: ``transitions`` of :func:`partition_mesh`.
 _TRANSITIONS = {"quad": (_quad_transition, 2), "pentagon": (_pentagon_transition, 1)}
+
+
+#: The lean a column may keep through a bay where its segment's count changes, in units
+#: of a plain column's (:data:`~implicit_geometry_kernel.mesh.shell.span_fairing.LEAN`):
+#: 45 degrees. Less would press the pattern's own quads out of shape.
+_CHANGE_LEAN = 2.0
+
+
+def _pattern_joins(fa: np.ndarray, fb: np.ndarray, step: int) -> list[Join]:
+    """The joins of a bay whose two rows differ in count, root-side row first (:func:`fair_strip`).
+
+    A node that runs through the bay is joined to its node on the other row.
+    A node that ends in a pattern is joined to the place on the narrow edge it
+    faces (a third or two thirds along it for a three-to-one pattern, its
+    middle for a pentagon); that join is not held to the lean.
+    """
+    wide_first = len(fa) > len(fb)
+    fw, fn = (fa, fb) if wide_first else (fb, fa)
+    marks = _transition_edges(fw, fn) if step == 2 else _pentagon_edges(fw, fn)
+    joins: list[Join] = []
+    i = 0
+
+    def join(wide, narrow, allowed: float) -> None:
+        joins.append((wide, narrow, allowed) if wide_first else (narrow, wide, allowed))
+
+    for q in range(len(fn) - 1):
+        join(((i, 1.0),), ((q, 1.0),), _CHANGE_LEAN)
+        if q in marks:
+            for m in range(1, step + 1):
+                share = m / (step + 1.0)
+                join(((i + m, 1.0),), ((q, 1.0 - share), (q + 1, share)), 0.0)
+            i += step
+        i += 1
+    join(((i, 1.0),), ((len(fn) - 1, 1.0),), _CHANGE_LEAN)
+    return joins
 
 
 def _skin_bay(a: Sequence[int], b: Sequence[int], sa: Sequence[int], sb: Sequence[int],
@@ -1179,18 +1214,30 @@ _SAGITTA_EXTRA = 4
 _SPAN_OVER_EDGE = 1.25
 
 
-def _mean_loop_edge(graph, h: float, chord: float) -> float:
-    """Mean graded edge round the skin loop at one station: loop length over its edge measure."""
-    length = 0.0
-    edges = 0.0
+def _typical_loop_edge(graph, h: float, chord: float) -> float:
+    """The graded edge that half the skin loop's length is at least as long as, at one station.
+
+    The median of the local edge over the loop's arc length. The mean (loop
+    length over its edge measure) is pulled down by the many short edges of a
+    tight nose, which hold little of the loop.
+    """
+    edges: list[np.ndarray] = []
+    lengths: list[np.ndarray] = []
     for run in graph.loop:
         pts = np.asarray(run.points, float)
         if len(pts) < 2:
             continue
-        _, w = _edge_measure(pts, h, chord)
-        length += float(np.sum(np.linalg.norm(np.diff(pts[:, :2], axis=0), axis=1)))
-        edges += float(w[-1])
-    return length / edges if edges > 0.0 else float(h)
+        edge = graded_edge(pts, h, chord)
+        edges.append(0.5 * (edge[1:] + edge[:-1]))
+        lengths.append(np.linalg.norm(np.diff(pts[:, :2], axis=0), axis=1))
+    if not edges:
+        return float(h)
+    edge, length = np.concatenate(edges), np.concatenate(lengths)
+    order = np.argsort(edge)
+    share = np.cumsum(length[order])
+    if not share[-1] > 0.0:
+        return float(h)
+    return float(edge[order][int(np.searchsorted(share, 0.5 * share[-1]))])
 
 
 def _grade_span(geo, z_list: list[float], graphs: list, h: float) -> tuple[list[float], list]:
@@ -1200,7 +1247,7 @@ def _grade_span(geo, z_list: list[float], graphs: list, h: float) -> tuple[list[
     quads there would be long in span and short across it. One pass, evenly,
     and never into steps under ``h / 2``.
     """
-    mean = [_mean_loop_edge(g, h, float(geo.interpolate(z)[0])) for z, g in zip(z_list, graphs)]
+    mean = [_typical_loop_edge(g, h, float(geo.interpolate(z)[0])) for z, g in zip(z_list, graphs)]
     splits: list[list[float]] = []
     for i in range(len(z_list) - 1):
         za, zb = z_list[i], z_list[i + 1]
@@ -1827,13 +1874,21 @@ def _partition_mesh(geo, *, h: float, zs: Sequence[float] | None, sub_partitions
         j = 0
         while j < n_st:
             j1 = j
-            while j1 < n_st and seg_counts[j1][k] == seg_counts[j][k] and _strip_width(ring_ts.get((j1, k))) > 0.0:
+            while j1 < n_st and _strip_width(ring_ts.get((j1, k))) > 0.0:
                 j1 += 1
             run = range(j, j1)
             if len(run) > 1:
                 given = [(ring_ts[(i, k)] - ring_ts[(i, k)][0]) / _strip_width(ring_ts[(i, k)]) for i in run]
-                faired = fair_columns(given, [z_list[i] for i in run],
-                                      [_strip_width(ring_ts[(i, k)]) * loops[i].length for i in run])
+                joins: list = []
+                for i, fa, fb in zip(run, given, given[1:]):
+                    if len(fa) == len(fb):
+                        joins.append(same_columns(len(fa) - 1))
+                    elif follow and k not in closure_at[i] | closure_at[i + 1]:
+                        joins.append(_pattern_joins(fa, fb, step))
+                    else:
+                        joins.append(None)
+                faired = fair_strip(given, [z_list[i] for i in run],
+                                    [_strip_width(ring_ts[(i, k)]) * loops[i].length for i in run], joins)
                 if faired is not given:
                     for row_f, i in zip(faired, run):
                         ts = ring_ts[(i, k)]

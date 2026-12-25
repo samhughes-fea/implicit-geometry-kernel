@@ -155,6 +155,7 @@ entries are from a retired repo-root log.
 | [BG-140](#bg-140) | A held mesh line between two neighbours at one place stopped the partition mesher with a `TypeError` | **Fixed** |
 | [BG-141](#bg-141) | A partition that goes and comes back between two layer samples got its layers only on its first stretch | **Fixed** |
 | [BG-142](#bg-142) | A windIO web ran past the end of its layers, so its elements there had no layer | **Fixed** |
+| [BG-149](#bg-149) | A web that leaves the section and returns along the span is refused by the partition shell mesher | **Open** |
 | [BG-150](#bg-150) | The section cut raises over a few millimetres of span beside a web's first station | **Fixed** |
 | [BG-148](#bg-148) | A flat trailing face left a sliver strip of pressure skin beside the ring start, with triangles outside the closure | **Fixed** |
 | [BG-146](#bg-146) | The partition mesher took up a mesh line that had ended before a later one began, and stopped because the lines crossed | **Fixed** |
@@ -3486,6 +3487,25 @@ before it reads the webs. A web the file gives no layer keeps its span.
 `tests/blade/test_windio_web_layers.py::test_a_web_with_no_layers_keeps_its_span`.
 
 **Status.** Fixed (closes #504).
+
+## BG-149
+
+**Symptom.** A blade of circular sections whose chord narrows from 1.5 m to 1 m and
+widens again over 2 m of span, with the `3D-F-LE-10R` layout, is refused by the partition
+shell mesher: `web 'shear_web_2' stops and starts again inside the span; the partition
+mesher needs one unbroken run`.
+
+**Root cause.** The third web does not fit the narrow part of the blade: the shell graph
+has three webs for z < 0.55 m and from 1.5 m, and two between. The mesher follows each
+web as one run of stations with one strip, and refuses a web with two runs.
+
+**Fix.** None yet. The web's two runs are two members of the block graph, each with its
+own start and end rows.
+
+**Test.** None yet; the blade is `_blade("waist", "3D-F-LE-10R")` of
+`tests/mesh/test_shell_curvature_classes.py`.
+
+**Status.** Open (#526).
 
 ## BG-148
 

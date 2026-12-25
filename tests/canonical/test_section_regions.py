@@ -90,3 +90,38 @@ def test_label_ties_of_the_field_are_the_edges_between_regions(twist_deg):
     ties = label_ties(material, pts, h)
     pairs = {tuple(sorted((names[a], names[b]))) for a, b in ties.pairs() if a >= 0 and b >= 0}
     assert pairs == edges
+
+
+@pytest.mark.parametrize("parameter, value, n", [("spar_cap_thickness", 0.02, 1000), ("shear_web_thickness", 0.006, 1500)])
+def test_region_rates_of_the_field_equal_those_of_the_boundary_method(parameter, value, n):
+    # Decision 0056, plan row LV5 (R4.36): the design rate of each region's area and
+    # first moment, read from the material field alone by Hadamard's formula on its
+    # zero set and label lines, equals the central difference of the boundary
+    # method's polygons, label by label. Regions the parameter does not touch have
+    # no rate in either.
+    from implicit_geometry_kernel.sdf import label_rates
+
+    h = 1e-4
+
+    def section(p):
+        return build_section_view(AIRFOIL, resolve_system_type(LAYOUT), twist_angle_rad=0.0, **{parameter: p})
+
+    def regions(p):
+        return {k: shapely.from_wkb(q.wkb) for k, q in emit_constructive_polygons(section(p)).items()}
+
+    base, plus, minus = section(value), section(value + h), section(value - h)
+    names = {spec.id: spec.name for spec in base.structure.table}
+    rates = label_rates(base.structure.material, plus.structure.material, minus.structure.material, h,
+                        (-0.02, 1.02, -0.12, 0.12), n=n)
+    above, below = regions(value + h), regions(value - h)
+    assert {names[v] for v in rates.labels} == set(above) == set(below)
+    moving = 0
+    for v in rates.labels:
+        name = names[v]
+        area = (above[name].area - below[name].area) / (2 * h)
+        first = (above[name].area * above[name].centroid.x - below[name].area * below[name].centroid.x) / (2 * h)
+        assert rates.of(v)["area"] == pytest.approx(area, abs=1e-3), name
+        assert rates.of(v)["first"][0] == pytest.approx(first, abs=5e-4), name
+        moving += abs(area) > 0.01
+    assert moving >= 3
+    assert rates.area.sum() == pytest.approx(0.0, abs=1e-3), "the outer mould line does not move"

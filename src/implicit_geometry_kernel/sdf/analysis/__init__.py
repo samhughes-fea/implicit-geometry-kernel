@@ -4,6 +4,7 @@ where fields meet, and how its zero set moves with a parameter.
 * :mod:`.distance`: whether a node's value is a true distance, and on which side;
 * :mod:`.gradient`: the analytic gradient of a node where one is declared;
 * :mod:`.labels`: where labels are contested (``margin_gradient``, ``label_ties``);
+* :mod:`.label_rates`: how labelled regions change with a parameter (``label_rates``);
 * :mod:`.solve`: Newton solves on fields (``GeometrySolver``, ``intersect_fields``);
 * :mod:`.sensitivity`: the shape velocity of a zero set.
 
@@ -25,6 +26,7 @@ from implicit_geometry_kernel.sdf.analysis.gradient import (
     declare_gradient,
     field_gradient,
 )
+from implicit_geometry_kernel.sdf.analysis.label_rates import LabelRates, label_rates
 from implicit_geometry_kernel.sdf.analysis.labels import (
     LabelTies,
     label_ties,
@@ -54,6 +56,8 @@ __all__ = [
     "erosions_of_supersets",
     "field_gradient",
     "intersect_fields",
+    "LabelRates",
+    "label_rates",
     "label_ties",
     "margin_gradient",
     "require_zero_set",

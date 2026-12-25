@@ -455,6 +455,32 @@ $-(\partial\mu/\partial p)/\lVert\nabla\mu\rVert$, as a zero set does (R13).
 for each, the *rival*: the id of the binding term's other member. Its pairs of
 (id, rival) are the pairs of members that meet in the field.
 
+**Rates of labelled regions.** The region of id $v$ is $\{G_v < 0\}$ with the
+membership function
+
+\begin{equation*}
+G_v = \max(\phi,\ \mp\mu), \qquad - \text{ where } m = v,\ + \text{ elsewhere},
+\qquad
+\frac{\mathrm{d}}{\mathrm{d}p}\int_{\{G_v<0\}} f\,\mathrm{d}A
+= \oint_{\{G_v = 0\}} f\,V_n\,\mathrm{d}s,
+\quad
+V_n = -\frac{\partial G_v/\partial p}{\lVert\nabla G_v\rVert} ,
+\tag{R4.36}
+\end{equation*}
+
+Hadamard's formula {cite:p}`sokolowski1992` on a boundary that is part zero set of
+$\phi$ and part label line $\{\mu = 0\}$. `sdf.label_rates(node, plus, minus, h, bounds)`
+locates $\{G_v = 0\}$ once by marching triangles on a grid, reads
+$\partial G_v/\partial p$ at the segment mid-points as a central difference of the
+fields built at $p \pm h$, and returns the rates of area, first and second moments of
+every id. No area is integrated and no region rebuilt, so the result has none of the
+cell noise of a difference of two area integrals. *Error:* second order in the cell
+size on a smooth boundary (a disc of growing radius: $1.3\times10^{-4}$,
+$3\times10^{-5}$, $8\times10^{-6}$ relative at 100, 200, 400 cells), first order
+where a label line meets the zero set, the corner being cut inside one cell (two
+boxes with a moving shared face: $5\times10^{-3}$ at 400 cells, $7\times10^{-4}$ at
+800). The label lines cancel in the sum over ids, which leaves the rate of the solid.
+
 ### 3.8 The field along the span
 
 A blade member is a region $\Omega(z)$ in each section plane. Its field is the
@@ -677,6 +703,7 @@ keyed by the (hashable) subtree, so a memo can be shared across trees.
 | (R4.19)–(R4.21) | `kernels.csg.smooth_union`, `smooth_intersect`, `smooth_subtract`, `blend` |
 | (R4.22), (R4.23) | `kernels.transforms.rotate_field`, `translate_field`, `scale_field`, `mirror_field_x`, `mirror_field_y`, `SDFFrame`; node `Rotate` |
 | (R4.24) | `nodes.base.FieldSample`, `FeatureTable`, `KIND_PRIORITY`; `nodes.tagged.TagNode`, `PriorityUnionNode` |
+| (R4.36) | `analysis.label_rates.label_rates`, `LabelRates` |
 | (R4.25), (R4.26) | `nodes.lofted.LoftedPolygonSDF`; `nodes.span.LawOffsetNode`, `SpanIntervalNode`, `ComplementNode` |
 | (R4.27), (R4.28) | `solve.GeometrySolver.project`, `intersect`, `zero_along`, `gradient`; `extract.feature_curve` |
 | (R4.29) | `nodes.bbox.expr_bbox` (via `Expr.bbox`) |

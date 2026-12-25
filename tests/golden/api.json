@@ -2913,6 +2913,14 @@
   "signature": "(left: 'Expr', right: 'Expr') -> None",
   "tier": "stable"
  },
+ "implicit_geometry_kernel.sdf.LabelRates": {
+  "kind": "class",
+  "members": {
+   "of": "(self, label: 'int') -> 'dict[str, Any]'"
+  },
+  "signature": "(labels: 'tuple[int, ...]', area: 'np.ndarray', first: 'np.ndarray', second: 'np.ndarray', length: 'np.ndarray', gradient_method: 'str' = 'analytic') -> None",
+  "tier": "provisional"
+ },
  "implicit_geometry_kernel.sdf.LabelTies": {
   "kind": "class",
   "members": {
@@ -3238,6 +3246,11 @@
  "implicit_geometry_kernel.sdf.intersect_fields": {
   "kind": "function",
   "signature": "(a: 'GradientField', b: 'GradientField', p0, *, tol: 'float' = 1e-13, max_iter: 'int' = 30) -> 'tuple[np.ndarray, float]'",
+  "tier": "provisional"
+ },
+ "implicit_geometry_kernel.sdf.label_rates": {
+  "kind": "function",
+  "signature": "(node: 'SDFNode', plus: 'SDFNode', minus: 'SDFNode', step: 'float', bounds: 'tuple[float, float, float, float]', *, n: 'int' = 400, z: 'float' = 0.0) -> 'LabelRates'",
   "tier": "provisional"
  },
  "implicit_geometry_kernel.sdf.label_ties": {

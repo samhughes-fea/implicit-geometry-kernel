@@ -18,10 +18,10 @@ Every module in `src/implicit_geometry_kernel`, one page per package, with its p
 | [`mesh`](D11_module_map/mesh.md) | 53 | 19,262 | 258 | The blade's conforming shell mesh, with its checks, fills and writers. |
 | [`plotting`](D11_module_map/plotting.md) | 13 | 3,304 | 50 | Matplotlib helpers behind extra `[plots]`. |
 | [`sdf`](D11_module_map/sdf.md) | 26 | 5,486 | 210 | Generic 2-D signed distance field (SDF) and constructive solid geometry (CSG) toolbox. |
-| [`section`](D11_module_map/section.md) | 81 | 14,415 | 371 | One structural cross-section built from an aerofoil, a layout and wall gauges. |
+| [`section`](D11_module_map/section.md) | 81 | 14,432 | 371 | One structural cross-section built from an aerofoil, a layout and wall gauges. |
 | [`structure`](D11_module_map/structure.md) | 8 | 1,977 | 80 | Members of a thin-walled structure and how they combine (geometry only). |
 | [top level](D11_module_map/top_level.md) | 7 | 1,440 | 56 | The package root, deprecation helpers, profiling and tolerances. |
-| **Total** | **302** | **74,714** | **1701** | |
+| **Total** | **302** | **74,731** | **1701** | |
 
 ## Package dependencies
 

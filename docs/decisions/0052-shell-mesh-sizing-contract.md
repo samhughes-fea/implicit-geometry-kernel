@@ -95,7 +95,7 @@ curved ones up to the last item:
   (interval assignment), with the per-segment rule of rule 2 as the fallback. Plan row
   SS7. Built as an option (`counts="solve"`, #497) and measured on the eighteen
   gallery layouts: the problem separates by segment, its exact solution meets the
-  contract with the same worst quality as the per-segment rule and 0 to 6 % fewer
+  contract with the same worst quality as the per-segment rule and up to 6 % fewer
   elements, and is not better in quality. The per-segment rule stays the default; a
   change of default is a maintainer decision.
 - A density change is a clamp of one row. The three-to-one quad pattern is the default.

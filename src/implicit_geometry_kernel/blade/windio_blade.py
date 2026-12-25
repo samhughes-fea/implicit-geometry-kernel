@@ -680,13 +680,14 @@ def _blade_from_windio(source: Mapping[str, Any], *, concept=None,
     from implicit_geometry_kernel.blade.windio_arc import (
         cap_layer_sides_from_windio_structure,
         cap_union_table_from_windio_structure,
+        resolve_arc_widths,
     )
-
-    from implicit_geometry_kernel.blade.windio_arc import resolve_arc_widths
+    from implicit_geometry_kernel.blade.windio_nd import end_webs_with_their_layers
 
     doc = read_windio_document(source)
     shape = read_windio_outer_shape(doc)
-    structure = _blade(doc).get("structure") or {}
+    # a web ends where its layers end (BG-142)
+    structure = end_webs_with_their_layers(_blade(doc).get("structure") or {})
     # the outer shape alone, on which the file's arcs are placed (web feet, cap edges),
     # and arcs the file gives as a width in metres (BG-139)
     oml = _oml_blade(shape)

@@ -154,6 +154,7 @@ entries are from a retired repo-root log.
 | [BG-139](#bg-139) | A windIO anchor arc given as a width in metres was read as the file's placeholder arc, so a trailing-edge band covered the whole loop | **Fixed** |
 | [BG-140](#bg-140) | A held mesh line between two neighbours at one place stopped the partition mesher with a `TypeError` | **Fixed** |
 | [BG-141](#bg-141) | A partition that goes and comes back between two layer samples got its layers only on its first stretch | **Fixed** |
+| [BG-142](#bg-142) | A windIO web ran past the end of its layers, so its elements there had no layer | **Fixed** |
 | [BG-133](#bg-133) | A held cap boundary is placed on the wrong side of the web foot its key names, so a cap edge that leaves a web foot stops the mesh | **Fixed** |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
@@ -3458,3 +3459,23 @@ between two probes is still not seen (BG-137).
 **Test.** `tests/blade/test_windio_layers.py::test_a_partition_that_goes_and_comes_back_between_two_samples_is_seen`.
 
 **Status.** Fixed (closes #499).
+
+## BG-142
+
+**Symptom.** On a public wind reference blade, web elements past 0.939 of the span had
+no layer: the file's web layers have zero thickness there, but the webs ran on to the
+tip, so a solver deck could not be built for those elements.
+
+**Root cause.** A windIO web's span came from its arc tables (or its explicit
+`start_nd_span` / `end_nd_span`) alone. Its layers' thicknesses did not end it, so a
+web with no layer left was still built.
+
+**Fix.** `end_webs_with_their_layers` (`blade/windio_nd.py`) narrows the span of each
+web that the file gives layers to the first and last grid points where one of them
+has positive thickness, as the layer extents end. `blade_from_windio` applies it
+before it reads the webs. A web the file gives no layer keeps its span.
+
+**Test.** `tests/blade/test_windio_web_layers.py::test_a_web_ends_where_its_layers_end`,
+`tests/blade/test_windio_web_layers.py::test_a_web_with_no_layers_keeps_its_span`.
+
+**Status.** Fixed (closes #504).

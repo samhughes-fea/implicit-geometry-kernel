@@ -5,7 +5,7 @@
 
 Generic 2-D signed distance field (SDF) and constructive solid geometry (CSG) toolbox.
 
-26 modules, 5,569 lines, 211 public names. ↑ [Module map](../D11_module_map.md)
+26 modules, 5,623 lines, 211 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.sdf`
 
@@ -179,12 +179,12 @@ One node model: every signed-distance field is an `SDFNode`. Package, 123 lines,
 
 ## `implicit_geometry_kernel.sdf.nodes.base`
 
-Batched SDF evaluation with integer feature ids (`meta`). Module, 267 lines, [source](../../../src/implicit_geometry_kernel/sdf/nodes/base.py).
+Batched SDF evaluation with integer feature ids (`meta`). Module, 284 lines, [source](../../../src/implicit_geometry_kernel/sdf/nodes/base.py).
 
 | Name | Kind | Summary |
 |---|---|---|
 | `FeatureKind` | class | Member kind stamped into `FeatureSpec` (same vocabulary as section labels). |
-| `FieldSample` | class | `phi` (signed distance) and `meta` (feature id), both shape `(N,)`. |
+| `FieldSample` | class | `phi` (signed distance), `meta` (feature id) and `margin`, all shape `(N,)`. |
 | `FeatureSpec` | class | One named region; `id` is the integer stamped into `FieldSample.meta`. |
 | `FeatureTable` | class | Stable integer ids for wall labels (geometry only; no layup). |
 | `FeatureTable.add` | method | Add a label, or return the entry it already has. |
@@ -213,7 +213,7 @@ Conservative bounding boxes: the box type, its algebra, and `expr_bbox`. Module,
 
 ## `implicit_geometry_kernel.sdf.nodes.csg`
 
-CSG shapes, part 2: combinators and evaluation helpers. Module, 312 lines, [source](../../../src/implicit_geometry_kernel/sdf/nodes/csg.py).
+CSG shapes, part 2: combinators and evaluation helpers. Module, 324 lines, [source](../../../src/implicit_geometry_kernel/sdf/nodes/csg.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -281,7 +281,7 @@ CSG shapes, part 1: the base class and the 2-D primitive leaves. Module, 253 lin
 
 ## `implicit_geometry_kernel.sdf.nodes.span`
 
-Combinators that structure assembly needs on top of the basic CSG nodes. Module, 109 lines, [source](../../../src/implicit_geometry_kernel/sdf/nodes/span.py).
+Combinators that structure assembly needs on top of the basic CSG nodes. Module, 122 lines, [source](../../../src/implicit_geometry_kernel/sdf/nodes/span.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -296,7 +296,7 @@ Combinators that structure assembly needs on top of the basic CSG nodes. Module,
 
 ## `implicit_geometry_kernel.sdf.nodes.tagged`
 
-Tagged SDF combinators: stamp and propagate integer feature ids. Module, 193 lines, [source](../../../src/implicit_geometry_kernel/sdf/nodes/tagged.py).
+Tagged SDF combinators: stamp and propagate integer feature ids. Module, 205 lines, [source](../../../src/implicit_geometry_kernel/sdf/nodes/tagged.py).
 
 | Name | Kind | Summary |
 |---|---|---|

@@ -21,6 +21,18 @@ def _pick(meta_a, meta_b, take_a) -> np.ndarray:
     return np.where(take_a, meta_a, meta_b).astype(np.int32)
 
 
+def _choose(a: FieldSample, b: FieldSample, take_a: np.ndarray, phi: np.ndarray) -> FieldSample:
+    """``phi`` with the label of ``a`` where ``take_a``, else of ``b``, and its margin.
+
+    The margin is the winner's, capped by ``|phi_a - phi_b|`` where the two labels
+    differ (decision 0056).
+    """
+    meta = _pick(a.meta, b.meta, take_a)
+    won = np.where(take_a, a.margin, b.margin)
+    margin = np.where(a.meta != b.meta, np.minimum(won, np.abs(a.phi - b.phi)), won)
+    return FieldSample(phi, meta, margin)
+
+
 @dataclass(frozen=True)
 class Union(Expr):
     """``min``; the feature id of the nearer child."""
@@ -33,7 +45,7 @@ class Union(Expr):
 
     def _evaluate(self, points, cache):
         a, b = self.left.evaluate(points, cache), self.right.evaluate(points, cache)
-        return FieldSample(np.minimum(a.phi, b.phi), _pick(a.meta, b.meta, a.phi <= b.phi))
+        return _choose(a, b, a.phi <= b.phi, np.minimum(a.phi, b.phi))
 
     def bbox(self) -> Optional[BBox]:
         """Bounding box of the union: the hull of the children's boxes (see ``Expr.bbox``).
@@ -58,7 +70,7 @@ class Intersect(Expr):
 
     def _evaluate(self, points, cache):
         a, b = self.left.evaluate(points, cache), self.right.evaluate(points, cache)
-        return FieldSample(np.maximum(a.phi, b.phi), _pick(a.meta, b.meta, a.phi >= b.phi))
+        return _choose(a, b, a.phi >= b.phi, np.maximum(a.phi, b.phi))
 
     def bbox(self) -> Optional[BBox]:
         """Bounding box of the intersection: the overlap of the children's boxes (see ``Expr.bbox``).
@@ -83,7 +95,7 @@ class Subtract(Expr):
 
     def _evaluate(self, points, cache):
         b, c = self.base.evaluate(points, cache), self.cutter.evaluate(points, cache)
-        return FieldSample(np.maximum(b.phi, -c.phi), b.meta)
+        return FieldSample(np.maximum(b.phi, -c.phi), b.meta, b.margin)
 
     def bbox(self) -> Optional[BBox]:
         """Bounding box of the difference: the base's box (see ``Expr.bbox``).
@@ -109,7 +121,7 @@ class Offset(Expr):
 
     def _evaluate(self, points, cache):
         s = self.base.evaluate(points, cache)
-        return FieldSample(s.phi - float(self.amount), s.meta)
+        return FieldSample(s.phi - float(self.amount), s.meta, s.margin)
 
     def bbox(self) -> Optional[BBox]:
         """Bounding box of the offset: the base's box grown by a positive amount (see ``Expr.bbox``).
@@ -166,7 +178,7 @@ class Shell(Expr):
 
     def _evaluate(self, points, cache):
         s = self.base.evaluate(points, cache)
-        return FieldSample(np.abs(s.phi) - float(self.thickness) / 2.0, s.meta)
+        return FieldSample(np.abs(s.phi) - float(self.thickness) / 2.0, s.meta, s.margin)
 
     def bbox(self) -> Optional[BBox]:
         """Bounding box of the band: the base's box grown by half the thickness (see ``Expr.bbox``).
@@ -192,7 +204,7 @@ class Slab(Expr):
 
     def _evaluate(self, points, cache):
         s = self.base.evaluate(points, cache)
-        return FieldSample(np.maximum(s.phi, -s.phi - float(self.depth)), s.meta)
+        return FieldSample(np.maximum(s.phi, -s.phi - float(self.depth)), s.meta, s.margin)
 
     def bbox(self) -> Optional[BBox]:
         """Bounding box of the slab: the base's box (see ``Expr.bbox``).

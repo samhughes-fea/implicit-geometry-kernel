@@ -422,6 +422,30 @@ web and stringer 2, cap 3, transverse 4, bond 5), so a cap overlapping a skin ow
 the overlap. The field of the priority union is still $\min_j\phi_j$, (R4.11): the
 priority decides only the id.
 
+**Label margin** (decision 0056). Beside the id, a sample carries a margin $\mu \ge 0$:
+the smallest amount, in field value, by which the id wins every combinator that
+chose it. A leaf and a tag have $\mu = +\infty$; a combinator that keeps its base's
+id keeps its margin; and, with $w$ the child whose id was taken,
+
+\begin{equation*}
+\begin{gathered}
+\mu_{A\cup B} = \mu_{A\cap B} = \begin{cases} \min(\mu_w, |\phi_A - \phi_B|), & m_A \ne m_B,\\ \mu_w, & m_A = m_B,\end{cases}
+\\
+\mu_{\mathrm{priority}} = \begin{cases} \min\big(\mu_{j^\ast},\ -\phi_{j^\ast},\ \min\{\phi_j : \pi_j > \pi_{j^\ast},\ m_j \ne m_{j^\ast}\}\big), & \text{inside some child},\\ \min\big(\mu_{w},\ \min\{\phi_j - \phi_w : m_j \ne m_w\}\big), & \text{otherwise}.\end{cases}
+\end{gathered}
+\tag{R4.35}
+\end{equation*}
+
+`MaxNode` without a named child takes the gap to every child of another id, as the
+intersection does. Each gap is a difference of two 1-Lipschitz fields, so it is
+2-Lipschitz, and each term vanishes where the id would switch; hence the id cannot
+change within $\mu/2$ of a point. Between two members side by side the bound is
+attained ($\mu = 2\,\mathrm{dist}$ to the switch line); elsewhere it is a lower
+bound. Two children with the same id never contest it, so their gap does not count.
+Labelling a point by the leaf it descends from is the attribution of
+{cite:t}`rossignac1989`; the margin makes it a continuous quantity, from the
+children's samples already in the cache.
+
 ### 3.8 The field along the span
 
 A blade member is a region $\Omega(z)$ in each section plane. Its field is the
@@ -719,5 +743,6 @@ densely sampled ellipse, at the sampling spacing. Bottom right: residuals of the
 {cite:t}`osher2003` for distance fields and the eikonal equation,
 {cite:t}`hormann2001` for the winding number, {cite:t}`eberly2013` for the distance
 to an ellipse, {cite:t}`quilez2013` for the polynomial smooth minimum,
-{cite:t}`lorensen1987` for marching cells and {cite:t}`nielson1991` for the
-asymptotic decider. Full entries are in [R0](R0_notation.md#bibliography).
+{cite:t}`lorensen1987` for marching cells, {cite:t}`nielson1991` for the
+asymptotic decider and {cite:t}`rossignac1989` for attributing points to the leaves
+of a CSG tree. Full entries are in [R0](R0_notation.md#bibliography).

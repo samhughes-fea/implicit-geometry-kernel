@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- **Fixed:** a mesh row where a web, cap edge or stringer window ends keeps its own section (BG-147, #520). The fix for BG-143 read the whole row a solve tolerance outboard, which put its nodes about 1e-8 m off its mid-lines, failed the mesh invariants of a windowed web and took a stringer's last row away. Only the bay that starts on the row now takes its skin partitions from past the end.
 - **Fixed:** a cap that ends beside a concave skin vertex keeps its partition of the shell graph (BG-145, #516). Its first two vertices share one nearest skin point there, which was refused, so the cap lost its bonds over a millimetre or so of span and the partition shell mesh had folded quads at both ends of it.
 - **Fixed:** a web's span end is one row of the partition shell mesh with windIO layer extents, not two rows under a micrometre apart with folded quads between them (BG-143, #512). The layers past the end start at the end itself, and the mesher reads a row where a span window ends just outboard of it.
 - **Fixed:** the skin splits into its suction and pressure sides at one corner of a flat trailing edge along the whole span (BG-144, #513). The two corners are equally far aft, so round-off chose between them station by station, and the partition shell mesh, whose rings start there, was sheared round the section wherever the choice changed. The pressure-side corner is taken; a station that had the suction-side one now has its trailing face on the suction side.

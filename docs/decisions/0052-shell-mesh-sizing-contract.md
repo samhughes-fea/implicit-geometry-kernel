@@ -93,7 +93,7 @@ curved ones up to the last item:
   and the row, and the mesh keeps it as `ShellMesh.blocks`.
 - Counts are one problem. The column counts of all blocks are solved together
   (interval assignment), with the per-segment rule of rule 2 as the fallback. Plan row
-  SS7. Built as an option (`counts="solve"`, #PRNUM12) and measured on the eighteen
+  SS7. Built as an option (`counts="solve"`, #497) and measured on the eighteen
   gallery layouts: the problem separates by segment, its exact solution meets the
   contract with the same worst quality as the per-segment rule and 0 to 6 % fewer
   elements, and is not better in quality. The per-segment rule stays the default; a

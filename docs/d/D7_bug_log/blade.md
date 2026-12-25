@@ -155,6 +155,7 @@ entries are from a retired repo-root log.
 | [BG-140](#bg-140) | A held mesh line between two neighbours at one place stopped the partition mesher with a `TypeError` | **Fixed** |
 | [BG-141](#bg-141) | A partition that goes and comes back between two layer samples got its layers only on its first stretch | **Fixed** |
 | [BG-142](#bg-142) | A windIO web ran past the end of its layers, so its elements there had no layer | **Fixed** |
+| [BG-145](#bg-145) | A cap that ends beside a concave skin vertex lost its partition over a millimetre of span, which put folded quads in the shell mesh | **Fixed** |
 | [BG-143](#bg-143) | Two mesh rows under a micrometre apart, with folded quads, where a web's span ends | **Fixed** |
 | [BG-144](#bg-144) | The skin split jumped between the two corners of a flat trailing edge along the span, which sheared a whole ring of shell elements | **Fixed** |
 | [BG-133](#bg-133) | A held cap boundary is placed on the wrong side of the web foot its key names, so a cap edge that leaves a web foot stops the mesh | **Fixed** |
@@ -3481,6 +3482,27 @@ before it reads the webs. A web the file gives no layer keeps its span.
 `tests/blade/test_windio_web_layers.py::test_a_web_with_no_layers_keeps_its_span`.
 
 **Status.** Fixed (closes #504).
+
+## BG-145
+
+**Symptom.** A public wind reference blade's shell graph had no pressure-side cap partition
+over two stretches of span a millimetre or so long. The windIO layer extents changed
+partitions at both ends of each stretch, so the partition shell mesh had rows that close
+together, with folded quads between them.
+
+**Root cause.** The skin is slightly concave at some vertices, and as the cap's end passes
+one, its end vertex and the next share that vertex as their nearest skin point.
+`_spread_shared_feet` refused a shared foot at an end of the cap, so
+`bond_caps_to_skin` left the cap without bonds there, and the skin was not split at it.
+
+**Fix.** The end vertex keeps the shared foot, and the rest of the run is spread from
+there to the next foot (`section/junctions/cap_skin_bonds.py`). A cap whose vertices all
+share one foot is still refused.
+
+**Test.** `tests/test_cap_keys_follow_cut.py::test_shared_feet_at_a_cap_end_are_spread_from_the_end`,
+`tests/test_cap_keys_follow_cut.py::test_a_cap_ending_beside_a_concave_skin_vertex_is_bonded`.
+
+**Status.** Fixed (closes #516).
 
 ## BG-143
 

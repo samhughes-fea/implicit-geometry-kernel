@@ -150,6 +150,7 @@ entries are from a retired repo-root log.
 | [BG-135](#bg-135) | Near a small tip a run's trailing-edge end lands on the other surface, so windIO layer windows cover the wrong part of a loop partition | **Fixed** |
 | [BG-136](#bg-136) | An element in one station's plane has no centroid `t` on its partition, so it gets no layer | **Fixed** |
 | [BG-137](#bg-137) | A partition that lives for less than one mesh row has no row at its death, so its elements get no layer | **Open** |
+| [BG-138](#bg-138) | The windIO layer reader imported the span events from the shell mesher, so the blade package depended on the mesh package | **Fixed** |
 | [BG-133](#bg-133) | A held cap boundary is placed on the wrong side of the web foot its key names, so a cap edge that leaves a web foot stops the mesh | **Fixed** |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
@@ -3372,3 +3373,28 @@ between two samples whose partitions are the same.
 
 **Status.** Open: the partition's end should be a mesh row (a topology event), or its
 elements should take the partition they lie on.
+
+## BG-138
+
+**Symptom.** After the fix of BG-132 the layering tests failed on the main branch
+(`tests/test_doors.py`, two tests of `tests/test_import_boundary.py`), with the
+bare-literal ceiling, the loose-test-tolerance ceiling and the module map.
+
+**Root cause.** `blade/windio_layers.py` samples beside each topology event and took
+the events from `mesh.shell.stations._anchor_stations`: a module of the blade package
+importing the mesh package, and an underscore name across directories (decision
+0053). The inventory of span events (a web's entry and exit, a cap meeting the
+closure, the ends of authored windows, key crossings) is blade topology that the
+mesher reads, not part of the mesher. The same change added a bare `1.0e-6` and a test
+tolerance of `1e-3`.
+
+**Fix.** The inventory moved, unchanged, to `blade/topology/crossings.py`
+(`ShellEvent`, `shell_events`, `anchor_stations` on the `blade.topology` door);
+`mesh.shell.stations` imports it under the names it had, and the layer reader takes
+it from the door. `_EVENT_SIDE` is the solve tolerance (the same value), and the test
+compares to `1e-5`. No result changes.
+
+**Test.** `tests/test_doors.py`, `tests/test_import_boundary.py`,
+`tests/test_tolerance_model.py`, `tests/test_no_masking.py`.
+
+**Status.** Fixed (closes #502).

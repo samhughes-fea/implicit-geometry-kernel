@@ -62,6 +62,7 @@ from implicit_geometry_kernel.mesh.quality.metrics import _measure
 from implicit_geometry_kernel.mesh.quality import linear_jacobian_quality, quality_rollup, volume_ratio_from_edges
 from implicit_geometry_kernel.mesh.tables import assemble
 from implicit_geometry_kernel.mesh.shell.counts import solve_counts
+from implicit_geometry_kernel.mesh.shell.span_fairing import fair_columns
 from implicit_geometry_kernel.mesh.shell.blocks import LOOP, BlockGraph, BlockMember, PartitionMeshError
 from implicit_geometry_kernel.mesh.shell.types import MeshRecipe, ShellMesh, SkeletonLine
 from implicit_geometry_kernel.mesh.shell.stations import _web_events, mesh_stations
@@ -1148,6 +1149,11 @@ def _edge_measure(pts: np.ndarray, h: float, chord: float | None, cap=None) -> t
     return tt, w
 
 
+def _strip_width(ts: np.ndarray | None) -> float:
+    """Width in ring ``u`` of a segment whose nodes stand at ``ts``; 0 for a segment with no nodes."""
+    return float(ts[-1] - ts[0]) if ts is not None else 0.0
+
+
 def _ts_between(tt: np.ndarray, w: np.ndarray, t0: float, t1: float, n: int) -> np.ndarray:
     """``n + 1`` run parameters from ``t0`` to ``t1`` at equal steps of the edge measure."""
     w0, w1 = float(np.interp(t0, tt, w)), float(np.interp(t1, tt, w))
@@ -1809,6 +1815,30 @@ def _partition_mesh(geo, *, h: float, zs: Sequence[float] | None, sub_partitions
         line = skel.setdefault(key, (kind, member, [-1] * n_st, [False] * n_st))
         line[2][j] = int(nid)
         line[3][j] = bool(is_held)
+    # Where each skin node sits round its ring: equal steps of the station's
+    # edge measure, then each strip's columns faired along every run of
+    # stations that share its count (R9.34).
+    ring_ts: dict = {}  # (station, segment) -> u of the segment's nodes, both ends included
+    for j, lp in enumerate(loops):
+        for k in range(n_ring):
+            if seg_counts[j][k] > 0:
+                ring_ts[(j, k)] = _ts_between(lp.u, lp.w, ring_breaks[j][k][1], ring_breaks[j][k + 1][1], seg_counts[j][k])
+    for k in range(n_ring):
+        j = 0
+        while j < n_st:
+            j1 = j
+            while j1 < n_st and seg_counts[j1][k] == seg_counts[j][k] and _strip_width(ring_ts.get((j1, k))) > 0.0:
+                j1 += 1
+            run = range(j, j1)
+            if len(run) > 1:
+                given = [(ring_ts[(i, k)] - ring_ts[(i, k)][0]) / _strip_width(ring_ts[(i, k)]) for i in run]
+                faired = fair_columns(given, [z_list[i] for i in run],
+                                      [_strip_width(ring_ts[(i, k)]) * loops[i].length for i in run])
+                if faired is not given:
+                    for row_f, i in zip(faired, run):
+                        ts = ring_ts[(i, k)]
+                        ring_ts[(i, k)] = np.concatenate([[ts[0]], ts[0] + row_f[1:-1] * (ts[-1] - ts[0]), [ts[-1]]])
+            j = max(j1, j + 1)
     for j, lp in enumerate(loops):
         z = z_list[j]
         b = ring_breaks[j]
@@ -1826,7 +1856,7 @@ def _partition_mesh(geo, *, h: float, zs: Sequence[float] | None, sub_partitions
             if n == 0:
                 line_ids[b[k][0]] = None  # filled below by the next line's node
                 continue
-            ts = _ts_between(lp.u, lp.w, b[k][1], b[k + 1][1], n)
+            ts = ring_ts[(j, k)]
             for m, u in enumerate(ts[:-1]):
                 p = loop_curve.at_fraction(float(u)) if loop_curve is not None else run_point_at(lp.points, float(u))
                 nid = new_node(np.array([p[0], p[1], z]))

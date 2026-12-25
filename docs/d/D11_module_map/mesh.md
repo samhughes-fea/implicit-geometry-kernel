@@ -5,7 +5,7 @@
 
 The blade's conforming shell mesh, with its checks, fills and writers.
 
-52 modules, 19,262 lines, 257 public names. ↑ [Module map](../D11_module_map.md)
+53 modules, 19,148 lines, 257 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.mesh`
 
@@ -248,7 +248,7 @@ Fibre angles of layers on a shell mesh: the fibre rules of decision 0051, evalua
 
 ## `implicit_geometry_kernel.mesh.shell.fields`
 
-Per-element (t, z) coordinates, thickness fields and per-node thickness on a shell mesh. Module, 1,220 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/fields.py).
+Per-element (t, z) coordinates, thickness fields and per-node thickness on a shell mesh. Module, 1,235 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/fields.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -333,7 +333,7 @@ Element orientation, crossed-triangle repair and welding for the shell mesh. Mod
 
 ## `implicit_geometry_kernel.mesh.shell.partition_mesh`
 
-The (t, z) partition mesher: a structured quad grid on every partition (decision 0015). Module, 2,120 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/partition_mesh.py).
+The (t, z) partition mesher: a structured quad grid on every partition (decision 0015). Module, 2,150 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/partition_mesh.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -429,17 +429,24 @@ Smooth section curves for the partition mesher (decision 0017, plan item L4b). M
 | `UnderSampledSection` | class | A section loop's points are too sparse to spline (leave-one-out check failed). |
 | `check_curve` | function | Leave-one-out check of `curve`: raise or warn when a knot is off by more than the tolerance. |
 
+## `implicit_geometry_kernel.mesh.shell.span_fairing`
+
+A strip's columns faired along the span. Module, 96 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/span_fairing.py).
+
+| Name | Kind | Summary |
+|---|---|---|
+| `fair_columns` | function | A strip's node places faired along the span until no line of the strip leans more than `lean`. |
+
 ## `implicit_geometry_kernel.mesh.shell.spanwise`
 
 Leading- and trailing-edge span lines and the sagitta checks that refine stations. Module, 190 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/spanwise.py).
 
 ## `implicit_geometry_kernel.mesh.shell.stations`
 
-Span stations of the shell mesh: target edge length, anchor and drop stations, grading. Module, 522 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/stations.py).
+Span stations of the shell mesh: target edge length, anchor and drop stations, grading. Module, 267 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/stations.py).
 
 | Name | Kind | Summary |
 |---|---|---|
-| `ShellEvent` | class | A span constraint with feature identity and, when sampled, its bracket. |
 | `mesh_stations` | function | Span stations of the mesh. |
 
 ## `implicit_geometry_kernel.mesh.shell.tolerance`

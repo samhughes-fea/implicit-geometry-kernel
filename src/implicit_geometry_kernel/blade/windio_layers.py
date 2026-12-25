@@ -31,6 +31,7 @@ import numpy as np
 
 from implicit_geometry_kernel._numeric import segment_param
 
+from implicit_geometry_kernel.blade.topology import anchor_stations
 from implicit_geometry_kernel.blade.windio_nd import (
     _anchors_by_name,
     _grid_to_z,
@@ -39,6 +40,7 @@ from implicit_geometry_kernel.blade.windio_nd import (
     resolve_nd_arc_table,
 )
 from implicit_geometry_kernel.structure import LayerExtent, TableLaw
+from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES
 
 #: Narrowest ``t`` window kept at a sample (a layer that only touches a partition).
 _MIN_DT = 1e-4
@@ -165,8 +167,8 @@ _END_JUMP = 0.25
 
 
 #: How close the two samples either side of a change of partitions are, metres: near
-#: enough that no mesh row lies between them.
-_EVENT_SIDE = 1.0e-6
+#: enough that no mesh row lies between them (the solve tolerance, taken as metres).
+_EVENT_SIDE = DEFAULT_TOLERANCES.solve
 
 
 def _hosts(geo, z: float) -> frozenset[str]:
@@ -216,10 +218,8 @@ def _span_samples(geo, base: Sequence[float]) -> tuple[list[float], dict[float, 
     (``mesh_stations``' anchors, a web's birth for one) are samples, so a change at
     one is recorded on its mesh row.
     """
-    from implicit_geometry_kernel.mesh.shell.stations import _anchor_stations
-
     z_lo, z_hi = float(geo.stations[0].z), float(geo.stations[-1].z)
-    inside = [float(z) for z in (*base, *_anchor_stations(geo, defining=False)) if z_lo <= z <= z_hi]
+    inside = [float(z) for z in (*base, *anchor_stations(geo, defining=False)) if z_lo <= z <= z_hi]
     out = list(inside)
     at: dict[float, float] = {}
     for a, b in _partition_changes(geo, inside):

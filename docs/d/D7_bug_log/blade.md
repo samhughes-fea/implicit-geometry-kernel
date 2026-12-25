@@ -156,6 +156,7 @@ entries are from a retired repo-root log.
 | [BG-141](#bg-141) | A partition that goes and comes back between two layer samples got its layers only on its first stretch | **Fixed** |
 | [BG-142](#bg-142) | A windIO web ran past the end of its layers, so its elements there had no layer | **Fixed** |
 | [BG-145](#bg-145) | A cap that ends beside a concave skin vertex lost its partition over a millimetre of span, which put folded quads in the shell mesh | **Fixed** |
+| [BG-147](#bg-147) | A row where a span window ends was meshed from the section just past it, so its nodes were off its mid-lines and a stringer lost its free edge | **Fixed** |
 | [BG-143](#bg-143) | Two mesh rows under a micrometre apart, with folded quads, where a web's span ends | **Fixed** |
 | [BG-144](#bg-144) | The skin split jumped between the two corners of a flat trailing edge along the span, which sheared a whole ring of shell elements | **Fixed** |
 | [BG-133](#bg-133) | A held cap boundary is placed on the wrong side of the web foot its key names, so a cap edge that leaves a web foot stops the mesh | **Fixed** |
@@ -3524,6 +3525,7 @@ event on the event's own row, on whichever side it is. `_graphs_past_ends`
 (`mesh/shell/partition_mesh.py`) reads a row where a span window ends just outboard of
 that end, as `web_events` already does for a web that leaves the section by itself. The
 ending web's strip still reaches the row, from the section just inside its span.
+That reading of the whole row was wrong and is replaced in [BG-147](#bg-147).
 
 **Test.** `tests/blade/test_windio_web_layers.py::test_a_web_end_is_one_mesh_row`.
 
@@ -3547,3 +3549,25 @@ of those that tie within the coincidence tolerance. That is the corner most stat
 **Test.** `tests/section/test_skin_ss_ps_taxonomy.py::test_flat_trailing_edge_splits_at_one_corner`.
 
 **Status.** Fixed (closes #513).
+
+## BG-147
+
+**Symptom.** Six slow tests failed on `main` after the fix for BG-143: four in
+`tests/test_web_span_window.py` with "junction nodes off a mid-line" (by about 1e-8 m),
+and two stringer tests, one with duplicate elements and one with no free edge on the
+stringer.
+
+**Root cause.** `_graphs_past_ends` replaced the whole section of a row where a span
+window ends by the section a solve tolerance outboard. The row's nodes then lay on that
+section, not on the row's own, and the ending member was no longer on the row: a web was
+fetched back from a third section just inside its span, and a stringer was not. Only one
+thing needed the outboard section: the partition names of the bay that starts on the row.
+
+**Fix.** The row keeps its own section. `_loops_past_ends` gives the skin loop just past
+each such end, and a skin element whose bay starts on the row takes its partition from
+that loop (`mesh/shell/partition_mesh.py`).
+
+**Test.** The six tests above, and `tests/blade/test_windio_web_layers.py::test_a_web_end_is_one_mesh_row`,
+which now builds its mesh with `strict=True`.
+
+**Status.** Fixed (closes #520).

@@ -258,7 +258,8 @@ def test_a_web_end_is_one_mesh_row(make_doc):
     geo = blade_from_windio(doc)
     structure = doc["components"]["blade"]["structure"]
     extents, _ = windio_layer_extents(structure, geo, read_windio_outer_shape(doc).z_of_s)
-    mesh = shell_mesh(geo, h=0.4, method="partition", sub_partitions=extents)
+    # strict: the row at the end keeps its own section, with the web on it (BG-147)
+    mesh = shell_mesh(geo, h=0.4, method="partition", sub_partitions=extents, strict=True)
     rows = np.asarray(mesh.stations)
     assert np.count_nonzero(np.abs(rows - 0.6 * SPAN) < 1e-3) == 1
     nodes = np.asarray(mesh.nodes, float)

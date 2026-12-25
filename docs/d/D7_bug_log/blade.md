@@ -155,7 +155,10 @@ entries are from a retired repo-root log.
 | [BG-140](#bg-140) | A held mesh line between two neighbours at one place stopped the partition mesher with a `TypeError` | **Fixed** |
 | [BG-141](#bg-141) | A partition that goes and comes back between two layer samples got its layers only on its first stretch | **Fixed** |
 | [BG-142](#bg-142) | A windIO web ran past the end of its layers, so its elements there had no layer | **Fixed** |
+| [BG-148](#bg-148) | A flat trailing face left a sliver strip of pressure skin beside the ring start, with triangles outside the closure | **Fixed** |
+| [BG-146](#bg-146) | The partition mesher took up a mesh line that had ended before a later one began, and stopped because the lines crossed | **Fixed** |
 | [BG-145](#bg-145) | A cap that ends beside a concave skin vertex lost its partition over a millimetre of span, which put folded quads in the shell mesh | **Fixed** |
+| [BG-147](#bg-147) | A row where a span window ends was meshed from the section just past it, so its nodes were off its mid-lines and a stringer lost its free edge | **Fixed** |
 | [BG-143](#bg-143) | Two mesh rows under a micrometre apart, with folded quads, where a web's span ends | **Fixed** |
 | [BG-144](#bg-144) | The skin split jumped between the two corners of a flat trailing edge along the span, which sheared a whole ring of shell elements | **Fixed** |
 | [BG-133](#bg-133) | A held cap boundary is placed on the wrong side of the web foot its key names, so a cap edge that leaves a web foot stops the mesh | **Fixed** |
@@ -3483,6 +3486,49 @@ before it reads the webs. A web the file gives no layer keeps its span.
 
 **Status.** Fixed (closes #504).
 
+## BG-148
+
+**Symptom.** `main` failed
+`tests/test_trailing_edge_mesh.py::test_closure_and_bond_change_over_in_one_bay[cylinder]`:
+a blade from a root cylinder through a flat trailing face to a sharp one had skin
+triangles in the pressure skin, in three bays, where every skin triangle was the closure's.
+
+**Root cause.** Since BG-144 the skin is split at the pressure-side corner of a flat
+trailing face, so the face (the closure) is wholly on the suction side and ends on the
+ring's start. `_StationLoop.boundaries` holds every partition boundary but the ring
+start, so the closure's boundary with the pressure skin, a line of the mesh where the
+closure reaches round the trailing-edge vertex, was absent there and was held where it
+last stood, a few millimetres from the start. Where the local edge is short that is more
+than the meeting tolerance: a strip of one column, pressure skin by its section, which
+ended in a triangle where the line met the start.
+
+**Fix.** Where the ring starts at the end of the closure, the closure's boundary is there,
+on the start (`_StationLoop`), and `_track_boundaries` takes it as the line of its kind
+pair whatever web foot that line followed before. The strip then ends where the closure's
+own part ends, in the closure's triangle.
+
+**Test.** The test named above.
+
+**Status.** Fixed (closes #522).
+## BG-146
+
+**Symptom.** The partition mesher stopped with "the skin loop's mesh lines change order or
+number" near the tip of a public wind reference blade, where the cap narrows in a step.
+
+**Root cause.** `_track_boundaries` gave a partition boundary to the nearest line of its
+kind pair and web foot, however long ago that line had ended. A cap edge that jumped
+matched the line it had left near the root, by chance of position. That line had been
+held on one side of the cap's newer lines all along the span, and the edge was on the
+other.
+
+**Fix.** A line that ended before another of its kind pair and foot began is not taken up
+again; the boundary starts a new line. A line that is only absent for some stations is
+still the same line after them.
+
+**Test.** `tests/mesh/test_track_boundaries.py`.
+
+**Status.** Fixed (closes #518).
+
 ## BG-145
 
 **Symptom.** A public wind reference blade's shell graph had no pressure-side cap partition
@@ -3524,6 +3570,7 @@ event on the event's own row, on whichever side it is. `_graphs_past_ends`
 (`mesh/shell/partition_mesh.py`) reads a row where a span window ends just outboard of
 that end, as `web_events` already does for a web that leaves the section by itself. The
 ending web's strip still reaches the row, from the section just inside its span.
+That reading of the whole row was wrong and is replaced in [BG-147](#bg-147).
 
 **Test.** `tests/blade/test_windio_web_layers.py::test_a_web_end_is_one_mesh_row`.
 
@@ -3547,3 +3594,25 @@ of those that tie within the coincidence tolerance. That is the corner most stat
 **Test.** `tests/section/test_skin_ss_ps_taxonomy.py::test_flat_trailing_edge_splits_at_one_corner`.
 
 **Status.** Fixed (closes #513).
+
+## BG-147
+
+**Symptom.** Six slow tests failed on `main` after the fix for BG-143: four in
+`tests/test_web_span_window.py` with "junction nodes off a mid-line" (by about 1e-8 m),
+and two stringer tests, one with duplicate elements and one with no free edge on the
+stringer.
+
+**Root cause.** `_graphs_past_ends` replaced the whole section of a row where a span
+window ends by the section a solve tolerance outboard. The row's nodes then lay on that
+section, not on the row's own, and the ending member was no longer on the row: a web was
+fetched back from a third section just inside its span, and a stringer was not. Only one
+thing needed the outboard section: the partition names of the bay that starts on the row.
+
+**Fix.** The row keeps its own section. `_loops_past_ends` gives the skin loop just past
+each such end, and a skin element whose bay starts on the row takes its partition from
+that loop (`mesh/shell/partition_mesh.py`).
+
+**Test.** The six tests above, and `tests/blade/test_windio_web_layers.py::test_a_web_end_is_one_mesh_row`,
+which now builds its mesh with `strict=True`.
+
+**Status.** Fixed (closes #520).

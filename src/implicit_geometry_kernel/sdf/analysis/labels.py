@@ -78,8 +78,8 @@ def _choose(kids: list[_Walk], k: np.ndarray, phi: np.ndarray, sign: float, want
     M = np.stack([c.meta for c in kids])
     won = [np.stack([getattr(c, f) for c in kids])[k, cols] for f in ("meta", "margin", "rival")]
     meta, margin, rival = won[0], won[1], won[2]
-    G: Any = np.stack([c.grad for c in kids]) if want else None
-    gm = np.stack([c.grad_margin for c in kids])[k, cols] if want else None
+    G: Any = np.stack([np.asarray(c.grad) for c in kids]) if want else None
+    gm: Any = np.stack([np.asarray(c.grad_margin) for c in kids])[k, cols] if want else None
     gk = G[k, cols] if want else None
     for j, c in enumerate(kids):
         cand = np.where(M[j] != meta, sign * (P[k, cols] - P[j]), np.inf)
@@ -101,8 +101,8 @@ def _priority(node: PriorityUnionNode, kids: list[_Walk], want: bool) -> _Walk:
     meta = out.meta
     margin = np.stack([c.margin for c in kids])[k, cols]
     rival = np.stack([c.rival for c in kids])[k, cols]
-    G: Any = np.stack([c.grad for c in kids]) if want else None
-    gm = np.stack([c.grad_margin for c in kids])[k, cols] if want else None
+    G: Any = np.stack([np.asarray(c.grad) for c in kids]) if want else None
+    gm: Any = np.stack([np.asarray(c.grad_margin) for c in kids])[k, cols] if want else None
     # Inside child k: leaving it, to the label the union has without k, or entering a
     # child of higher priority with another label.
     rest = P.copy()
@@ -117,7 +117,7 @@ def _priority(node: PriorityUnionNode, kids: list[_Walk], want: bool) -> _Walk:
         higher = (node.priorities[j] > prio) & (M[j] != meta)
         cand = np.where(higher, P[j], np.inf)
         margin, rival, gm = _bind(margin, rival, gm, cand, M[j], G[j] if want else None, want)
-    some = inside.any(axis=0)
+    some = np.asarray(inside.any(axis=0))
     margin = np.where(some, margin, out.margin)
     rival = np.where(some, rival, out.rival).astype(np.int32)
     if want:

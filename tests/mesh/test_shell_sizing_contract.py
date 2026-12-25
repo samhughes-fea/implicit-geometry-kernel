@@ -123,3 +123,13 @@ def test_a_web_shorter_than_the_asked_edge_is_judged_against_its_own_height():
     assert short  # the aft web is a few millimetres tall near its end
     # away from such members the target is the sizing rule's own edge
     assert float(np.median(target[[i for i, s in enumerate(mesh.surface) if s == "skin"]])) > 0.5 * H
+
+
+def test_the_strip_beside_the_closure_keeps_its_count_through_the_root_bay():
+    """The 26 mm root bay of the four-web layout is plain quads, none leaning by an edge (R9.28)."""
+    mesh = shell_mesh(_09_geo("4D-F-PA-10R"), h=H)
+    assert mesh.stations[1] - mesh.stations[0] < 0.25 * H
+    quality = np.asarray(mesh.element_quality["scaled_jacobian"], float)
+    root = [i for i, e in enumerate(mesh.elements) if mesh.surface[i] == "skin" and mesh.bay[i] == 0 and len(e) == 4]
+    assert len(root) > 40
+    assert float(quality[root].min()) > 0.6  # 0.36 where the strip took 6, 7, then 5 columns

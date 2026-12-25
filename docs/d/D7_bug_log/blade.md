@@ -155,6 +155,7 @@ entries are from a retired repo-root log.
 | [BG-140](#bg-140) | A held mesh line between two neighbours at one place stopped the partition mesher with a `TypeError` | **Fixed** |
 | [BG-141](#bg-141) | A partition that goes and comes back between two layer samples got its layers only on its first stretch | **Fixed** |
 | [BG-142](#bg-142) | A windIO web ran past the end of its layers, so its elements there had no layer | **Fixed** |
+| [BG-150](#bg-150) | The section cut raises over a few millimetres of span beside a web's first station | **Fixed** |
 | [BG-148](#bg-148) | A flat trailing face left a sliver strip of pressure skin beside the ring start, with triangles outside the closure | **Fixed** |
 | [BG-146](#bg-146) | The partition mesher took up a mesh line that had ended before a later one began, and stopped because the lines crossed | **Fixed** |
 | [BG-145](#bg-145) | A cap that ends beside a concave skin vertex lost its partition over a millimetre of span, which put folded quads in the shell mesh | **Fixed** |
@@ -3616,3 +3617,37 @@ that loop (`mesh/shell/partition_mesh.py`).
 which now builds its mesh with `strict=True`.
 
 **Status.** Fixed (closes #520).
+
+## BG-150
+
+**Symptom.** On a blade of circular sections whose chord swells from 1 m to 1.5 m over
+2 m of span, with the `5D-F-PA-10R` layout, `shell_graph_at(geo, z)` raised
+`InfeasibleSectionGeometry: ShearWebComponent foot cannot reach the skin mid-surface
+along its axis` for 0.0105 m <= z < 0.018 m, and again at the other end of the span. The
+section has three webs before the window and four after it. The shell mesh built, since
+no row of it fell in the window, but `element_curvature` of that mesh raised: one bay's
+centroids were in it. Found while measuring shell quality by curvature class (#525).
+
+**Root cause.** A web's foot on the skin mid-surface lies `(t/2) / sin(a)` along its axis
+past the inner-skin anchor, where `a` is the angle between the axis and the skin.
+`ShearWebComponent._extend_to_skin_mid_surface` searched only `max(4 t, 1 mm)` along the
+axis. The webs of a `-PA` layout are anchored in metres from the pitch axis, so as the
+chord grows the aft web enters the section beside the trailing point of the circle,
+where the skin is nearly parallel to a flapwise web: at z = 0.0104 m the foot was 37 mm
+past the anchor and the search stopped at 16 mm. The anchor resolver had already found
+the web to fit (it has inner-skin intercepts), so the cut raised in place of building it.
+Any layout puts a web there whose skin turns parallel to it; nothing in it is particular
+to this blade.
+
+**Fix.** The foot search reaches the whole section (the diagonal of the outline's bounding
+box), which bounds every foot, and its sampled fallback steps by under half a skin gauge
+however long the search is. The outward hit nearest the anchor is still the one taken.
+The web is in the section from the first station at which it has inner-skin intercepts.
+
+**Test.** `tests/section/test_web_foot_shallow_angle.py`: every cut beside the web's start
+on a widening round `5D-F-PA-10R` blade builds, its web count steps from three to four once,
+and the aft web's feet are on skin nodes of the mid-line, under 15 degrees from it. Two of
+its three foot tests and the sweep fail before the fix. The blade of #525 now cuts at every
+0.5 mm over both windows.
+
+**Status.** Fixed (closes #527).

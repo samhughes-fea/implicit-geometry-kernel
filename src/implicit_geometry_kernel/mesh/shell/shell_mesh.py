@@ -148,7 +148,9 @@ def column_shell_mesh(geo, *, h: float, zs: Sequence[float] | None = None,
     each segment between two mesh lines keeps one count, the largest any
     station needs. That is the mesh the layered solid mesher builds on, since
     it carries the shell's columns through the wall. ``counts="width"`` is
-    :func:`shell_mesh` itself (decision 0052, rule 2). The other arguments are
+    :func:`shell_mesh` itself (decision 0052, rule 2). ``counts="solve"`` is
+    ``"width"`` with each segment's counts along the span chosen together, as
+    the run of least cost (plan row SS7). The other arguments are
     :func:`shell_mesh`'s.
     """
     from implicit_geometry_kernel.mesh.shell.partition_mesh import partition_mesh

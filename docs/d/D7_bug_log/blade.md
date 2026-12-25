@@ -156,6 +156,8 @@ entries are from a retired repo-root log.
 | [BG-141](#bg-141) | A partition that goes and comes back between two layer samples got its layers only on its first stretch | **Fixed** |
 | [BG-142](#bg-142) | A windIO web ran past the end of its layers, so its elements there had no layer | **Fixed** |
 | [BG-145](#bg-145) | A cap that ends beside a concave skin vertex lost its partition over a millimetre of span, which put folded quads in the shell mesh | **Fixed** |
+| [BG-143](#bg-143) | Two mesh rows under a micrometre apart, with folded quads, where a web's span ends | **Fixed** |
+| [BG-144](#bg-144) | The skin split jumped between the two corners of a flat trailing edge along the span, which sheared a whole ring of shell elements | **Fixed** |
 | [BG-133](#bg-133) | A held cap boundary is placed on the wrong side of the web foot its key names, so a cap edge that leaves a web foot stops the mesh | **Fixed** |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
@@ -3501,3 +3503,47 @@ share one foot is still refused.
 `tests/test_cap_keys_follow_cut.py::test_a_cap_ending_beside_a_concave_skin_vertex_is_bonded`.
 
 **Status.** Fixed (closes #516).
+
+## BG-143
+
+**Symptom.** A shell mesh with windIO layer extents had two span rows under a
+micrometre apart wherever a web's span window ended inside the blade. The quads between
+them were folded, and a shell solver stopped on their Jacobian. Three public wind
+reference blades had such rows, more of them since webs end with their layers (BG-142).
+
+**Root cause.** The section exactly at the end of a span window still has the web, so
+`_partition_changes` found the change of partitions just outboard of the end, and
+`_span_samples` recorded it at the outboard sample. The outboard layers then started a
+solve tolerance past the end, and the mesher put a row there as well as at the end. The
+extra row also hid a second fault: a bay takes its partitions from the row at its root,
+so without it the bay past the end was given the partitions inboard of the end, which
+have no layers there.
+
+**Fix.** `_span_samples` (`blade/windio_layers.py`) records a change beside a topology
+event on the event's own row, on whichever side it is. `_graphs_past_ends`
+(`mesh/shell/partition_mesh.py`) reads a row where a span window ends just outboard of
+that end, as `web_events` already does for a web that leaves the section by itself. The
+ending web's strip still reaches the row, from the section just inside its span.
+
+**Test.** `tests/blade/test_windio_web_layers.py::test_a_web_end_is_one_mesh_row`.
+
+**Status.** Fixed (closes #512).
+
+## BG-144
+
+**Symptom.** Where a round root blends into a thick flat-back section, one bay of the
+partition shell mesh had every skin quad sheared round the section by up to the height
+of the trailing face, which can be several times the bay's length. Some of the quads
+were concave, and the shell model was far too soft there.
+
+**Root cause.** `split_closed_ring_ss_ps` split the skin mid-line at `argmax` of the
+chordwise position. The two corners of a flat trailing edge square to the chord are
+equally far aft, so round-off chose one corner at one station and the other at the next.
+The ring of mesh nodes starts at that vertex, so all its nodes moved round with it.
+
+**Fix.** `_trailing_vertex` (`section/walls/outer_skin.py`) takes the pressure-side vertex
+of those that tie within the coincidence tolerance. That is the corner most stations had.
+
+**Test.** `tests/section/test_skin_ss_ps_taxonomy.py::test_flat_trailing_edge_splits_at_one_corner`.
+
+**Status.** Fixed (closes #513).

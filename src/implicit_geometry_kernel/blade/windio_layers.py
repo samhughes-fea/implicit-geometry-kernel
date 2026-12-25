@@ -226,16 +226,21 @@ def _span_samples(geo, base: Sequence[float]) -> tuple[list[float], dict[float, 
     sample of a change is recorded at the outboard one (the second map): a host's
     table ends there, and the mesh row there, which has the partitions outboard of
     the change, starts the elements of the new partitions. The topology events
-    (``mesh_stations``' anchors, a web's birth for one) are samples, so a change at
-    one is recorded on its mesh row.
+    (``mesh_stations``' anchors, a web's birth or end) are samples, and a change at
+    one is recorded on its mesh row: where a web's authored span ends, that is the
+    inboard sample, so there the outboard one is recorded at it (BG-143).
     """
     z_lo, z_hi = float(geo.stations[0].z), float(geo.stations[-1].z)
     inside = [float(z) for z in (*base, *anchor_stations(geo, defining=False)) if z_lo <= z <= z_hi]
     out = list(inside)
     at: dict[float, float] = {}
+    rows = {round(float(z), 9) for z in anchor_stations(geo, defining=False)}
     for a, b in _partition_changes(geo, inside):
         out.extend((a, b))
-        at[round(a, 9)] = b
+        if round(a, 9) in rows:
+            at[round(b, 9)] = a
+        else:
+            at[round(a, 9)] = b
     return out, at
 
 

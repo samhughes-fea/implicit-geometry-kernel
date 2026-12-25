@@ -564,9 +564,55 @@ def test_a_prism_is_written_as_vtks_pentagonal_prism(pentagons, tmp_path):
     assert int(np.sum(types == 15)) == int(np.sum(np.asarray(mesh.kinds) == "Penta10")) > 0
 
 
-def test_the_quadratic_solid_on_a_five_node_shell_keeps_wedges_and_hexahedra(pentagons):
-    """There is no quadratic prism yet: the wall there is the wedge and hexahedron pair."""
+def test_the_quadratic_wall_under_a_five_node_shell_element_is_quadratic_prisms(pentagons):
+    """The same prisms with mid-side nodes (R15.6): one where the linear mesh has one, on the
+    linear prism's ten corners, each edge carrying the mid-side node its neighbours have on it."""
+    geo, zs, shell = pentagons
+    linear = layered_solid_mesh(geo, shell, order=1)
+    mesh = layered_solid_mesh(geo, shell, order=2)
+    kinds = np.asarray(mesh.kinds)
+    assert set(kinds) == {"Hex20", "Wedge15", "Penta25"}
+    assert int(np.sum(kinds == "Penta25")) == int(np.sum(np.asarray(linear.kinds) == "Penta10"))
+    wall = np.array([k != "core" for k in mesh.region_kind])
+    assert int(np.sum((kinds == "Wedge15") & wall)) == int(np.sum((np.asarray(linear.kinds) == "Wedge6")
+                                                                 & np.array([k != "core" for k in linear.region_kind])))
+    assert np.all(mesh.min_jacobian() > 0.0) and np.all(mesh.volumes() > 0.0)
+    used = np.zeros(mesh.n_nodes, bool)
+    for el in mesh.elements:
+        used[np.asarray(el)] = True
+    assert used.all()                                    # the node inside each prism's face is gone
+    edges: Counter = Counter()
+    for el, kind in zip(mesh.elements, mesh.kinds):
+        if kind == "Penta25":
+            el = [int(x) for x in el]
+            z = np.round(mesh.nodes[el][:, 2], 9)
+            assert z[0] == z[1] == z[2] == z[10] == z[11] and z[3] == z[4] == z[13] != z[0]
+            for f in (0, 5):
+                for q in range(5):
+                    a, b = el[f + q], el[f + (q + 1) % 5]
+                    edges[min(a, b), max(a, b), el[10 + f + q]] += 1
+            for q in range(5):
+                edges[min(el[q], el[5 + q]), max(el[q], el[5 + q]), el[20 + q]] += 1
+    theirs: dict[tuple[int, int], set[int]] = {}
+    hex_edges = [(0, 1, 8), (1, 2, 9), (2, 3, 10), (3, 0, 11), (4, 5, 12), (5, 6, 13), (6, 7, 14), (7, 4, 15),
+                 (0, 4, 16), (1, 5, 17), (2, 6, 18), (3, 7, 19)]
+    for el, kind in zip(mesh.elements, mesh.kinds):
+        if kind == "Hex20":
+            for a, b, m in hex_edges:
+                theirs.setdefault((min(int(el[a]), int(el[b])), max(int(el[a]), int(el[b]))), set()).add(int(el[m]))
+    shared = [(a, b, m) for a, b, m in edges if (a, b) in theirs]
+    assert len(shared) > len(edges) // 2 and all(theirs[a, b] == {m} for a, b, m in shared)
+    for kind in ("cap", "web"):
+        sel = np.array([k == kind for k in mesh.region_kind])
+        lin = np.array([k == kind for k in linear.region_kind])
+        assert float(mesh.volumes()[sel].sum()) == pytest.approx(float(linear.volumes()[lin].sum()), rel=2e-3)  # R14.6: straight edges on a taper
+
+
+def test_a_quadratic_prism_is_written_by_its_ten_corners(pentagons, tmp_path):
+    from implicit_geometry_kernel.mesh import read_vtu_arrays, write_solid_vtu
     geo, zs, shell = pentagons
     mesh = layered_solid_mesh(geo, shell, order=2)
-    assert set(mesh.kinds) == {"Hex20", "Wedge15"}
-    assert np.all(mesh.min_jacobian() > 0.0) and np.all(mesh.volumes() > 0.0)
+    write_solid_vtu(mesh, tmp_path / "prisms2.vtu")
+    arrays = read_vtu_arrays(tmp_path / "prisms2.vtu")
+    types = np.asarray(arrays["types"])
+    assert int(np.sum(types == 15)) == int(np.sum(np.asarray(mesh.kinds) == "Penta25")) > 0

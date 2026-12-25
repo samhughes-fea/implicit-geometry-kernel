@@ -47,18 +47,35 @@ KIND_PRIORITY = {
 
 @dataclass(frozen=True)
 class FieldSample:
-    """``phi`` (signed distance) and ``meta`` (feature id), both shape ``(N,)``."""
+    """``phi`` (signed distance), ``meta`` (feature id) and ``margin``, all shape ``(N,)``.
+
+    ``margin`` is the smallest amount by which each point's label wins every
+    combinator that chose it (decision 0056): positive where the label is settled,
+    zero on a line where two labels switch, ``+inf`` where no combinator chose (a
+    leaf, a tag). It is a value of the fields, not a length; where both children are
+    1-Lipschitz, half of it bounds the distance to the switch line from below.
+    ``None`` (the default) means ``+inf`` everywhere.
+    """
 
     phi: np.ndarray
     meta: np.ndarray
+    margin: np.ndarray | None = None
 
     def __post_init__(self) -> None:
         phi = np.asarray(self.phi, dtype=np.float64).reshape(-1)
         meta = np.asarray(self.meta, dtype=np.int32).reshape(-1)
         if phi.shape != meta.shape:
             raise ValueError(f"phi {phi.shape} and meta {meta.shape} shapes differ")
+        if self.margin is None:
+            margin = np.full(phi.shape, np.inf)
+        else:
+            margin = np.asarray(self.margin, dtype=np.float64).reshape(-1)
+            if margin.shape != phi.shape:
+                raise ValueError(f"phi {phi.shape} and margin {margin.shape} shapes differ")
         object.__setattr__(self, "phi", phi)
         object.__setattr__(self, "meta", meta)
+        object.__setattr__(self, "margin", margin)
+
 
 
 @dataclass(frozen=True)

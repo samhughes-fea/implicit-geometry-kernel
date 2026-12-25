@@ -155,6 +155,7 @@ entries are from a retired repo-root log.
 | [BG-140](#bg-140) | A held mesh line between two neighbours at one place stopped the partition mesher with a `TypeError` | **Fixed** |
 | [BG-141](#bg-141) | A partition that goes and comes back between two layer samples got its layers only on its first stretch | **Fixed** |
 | [BG-142](#bg-142) | A windIO web ran past the end of its layers, so its elements there had no layer | **Fixed** |
+| [BG-146](#bg-146) | The partition mesher took up a mesh line that had ended before a later one began, and stopped because the lines crossed | **Fixed** |
 | [BG-133](#bg-133) | A held cap boundary is placed on the wrong side of the web foot its key names, so a cap edge that leaves a web foot stops the mesh | **Fixed** |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
@@ -3479,3 +3480,22 @@ before it reads the webs. A web the file gives no layer keeps its span.
 `tests/blade/test_windio_web_layers.py::test_a_web_with_no_layers_keeps_its_span`.
 
 **Status.** Fixed (closes #504).
+
+## BG-146
+
+**Symptom.** The partition mesher stopped with "the skin loop's mesh lines change order or
+number" near the tip of a public wind reference blade, where the cap narrows in a step.
+
+**Root cause.** `_track_boundaries` gave a partition boundary to the nearest line of its
+kind pair and web foot, however long ago that line had ended. A cap edge that jumped
+matched the line it had left near the root, by chance of position. That line had been
+held on one side of the cap's newer lines all along the span, and the edge was on the
+other.
+
+**Fix.** A line that ended before another of its kind pair and foot began is not taken up
+again; the boundary starts a new line. A line that is only absent for some stations is
+still the same line after them.
+
+**Test.** `tests/mesh/test_track_boundaries.py`.
+
+**Status.** Fixed (closes #518).

@@ -872,10 +872,14 @@ def _track_boundaries(loops: Sequence[Any], feet: dict, foot_lines: list[dict]) 
     nearest line of the same kind pair and foot seen at an earlier station,
     within :data:`_TRACK_U`, or starts a new line. A cap edge that crosses a
     web foot therefore becomes a new line on the far side, and the old one is
-    held on its own side, so lines never cross.
+    held on its own side, so lines never cross. A line that ended before another
+    of its kind pair and foot began is not taken up again: it has been held on
+    one side of the later line, and the boundary may be on the other (BG-146).
     """
     out: list[dict] = []
     last: dict = {}  # key -> u where last seen
+    seen: dict = {}  # key -> station where last seen
+    begun: dict = {}  # kind pair and foot -> station where its newest line began
     counter: dict = {}
     for j, lp in enumerate(loops):
         foot_u = [u for (jj, _w, _e), u in feet.items() if jj == j]
@@ -886,7 +890,7 @@ def _track_boundaries(loops: Sequence[Any], feet: dict, foot_lines: list[dict]) 
         # turning into an aerofoil it moves fast as the aft arc shrinks.
         cands = sorted(
             (abs(u - lu), i, key) for i, (pair, u) in enumerate(found) for key, lu in last.items()
-            if key[1] == pair and (abs(u - lu) <= _TRACK_U or CLOSURE_NAME in pair[0])
+            if key[1] == pair and seen[key] >= begun[pair] and (abs(u - lu) <= _TRACK_U or CLOSURE_NAME in pair[0])
         )
         taken: dict = {}
         used: set = set()
@@ -901,8 +905,10 @@ def _track_boundaries(loops: Sequence[Any], feet: dict, foot_lines: list[dict]) 
             if key is None:
                 counter[pair] = counter.get(pair, -1) + 1
                 key = ("partition_boundary", pair, counter[pair])
+                begun[pair] = j
             at[key] = u
             last[key] = u
+            seen[key] = j
         out.append(at)
     return out
 

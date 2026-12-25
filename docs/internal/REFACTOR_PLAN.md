@@ -418,6 +418,29 @@ tool, private data or a whole-design study are global and run in the orchestrato
 | LT5 | Generality and speed (#485) | A run-time budget met on the largest published blade, measured in CI | In progress: P1 and the CI tiers (#478) done; coarsening, grading, the budget and solid area order left |
 | LT6 | Record that the stable API has settled (#486) | Four criteria met and recorded in a decision; no version bump | To do, after LT1 to LT3 |
 
+#### Label margins, node velocities and zero sets (LV, decisions 0055 and 0056, 2026-12-25)
+
+The maintainer asked on 23 Dec for a plan for three additions and on 25 Dec to go ahead
+with the recommended structure: mesh node velocities that follow the surfaces a node
+lies on (decision 0055), a margin on every label and a zero-set kind on every distance
+record (decision 0056). Issue #507 tracks it. Every row is additive and no golden
+number moves. One pull request per row, run in this order: LV0, LV1, LV3, LV4, LV6a,
+LV6, LV7, LV2, LV5, LV8, LV9.
+
+| Id | What | State |
+|----|------|-------|
+| LV0 | Decisions 0055 and 0056, these rows, the primary references in `docs/references.bib` | Done (this pull request) |
+| LV1 | `DistanceRecord.zero_set` (`"boundary"`, `"superset"`); the four cases where CSG stops being a distance as V1 rows and tests; a fifth R4 Limit | To do |
+| LV2 | Readers of a zero set or of `\|φ\|` check the record (zero loops, the area method's boundary cells, Newton projections, with a projection stall event); erosion of a `"superset"` field refused, after the private reference blades and root cylinders are run locally | To do (after LV1) |
+| LV3 | `FieldSample.margin` (default `+∞`) and one rule per combinator, against brute-force distances to the switch line; the catalogue's section-property time within 5 % | To do |
+| LV4 | `∇μ` in `field_gradient`; `sdf.label_ties`; a tie count per region pair in the whole-section tiling check (SG-044 and SG-045 found, their `xfail` marks unchanged) | To do (after LV3) |
+| LV5 | Region sensitivities of the area method by Hadamard on `{μ = 0}`, checked label by label against the boundary method | To do (after LV4) |
+| LV6a | Every shell mesh node carries a parameter record: trailing-edge bond nodes their host and arc, tip-closure and rib interior nodes barycentric coordinates on their ring; the closure check extended to every node | To do |
+| LV6 | `mesh.node_velocity` for shell meshes: `NodeVelocity(geometric, gauge, rank, condition, events)`, rank from the skeleton, the conditioning event; `node_jacobian` read from it; a new R13 section | To do (after LV6a) |
+| LV7 | V2 checks (face nodes, joint and corner rows, the joint line against an independent intersection, mesh independence, area derivative by Hadamard, conditioning of two planes); the V8 row on sliding `t` closed for node velocities; a worked example | To do (after LV6) |
+| LV8 | The same for the section and layered solid meshes; `node_position_covariance` can take the geometric part | To do (after the solid cap-join stages) |
+| LV9 | Release notes, tiers for the new names, consumers told | To do (last) |
+
 #### Consumer adapter gaps (to do)
 
 Maintainer rule (12 Nov): a consumer hands all of its geometry to the kernel. Anything

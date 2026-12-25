@@ -446,6 +446,15 @@ Labelling a point by the leaf it descends from is the attribution of
 {cite:t}`rossignac1989`; the margin makes it a continuous quantity, from the
 children's samples already in the cache.
 
+`sdf.margin_gradient` returns $\nabla\mu$ from the same closed forms as
+`field_gradient`: the binding term's gradient, $\pm(\nabla\phi_A - \nabla\phi_B)$ for a
+gap, $-\nabla\phi_{j^\ast}$ for leaving a priority child, zero where $\mu = \infty$.
+A label line $\{\mu = 0\}$ then moves with a design parameter at normal speed
+$-(\partial\mu/\partial p)/\lVert\nabla\mu\rVert$, as a zero set does (R13).
+`sdf.label_ties(node, points, tol)` returns the points with $\mu \le$ `tol` and,
+for each, the *rival*: the id of the binding term's other member. Its pairs of
+(id, rival) are the pairs of members that meet in the field.
+
 ### 3.8 The field along the span
 
 A blade member is a region $\Omega(z)$ in each section plane. Its field is the

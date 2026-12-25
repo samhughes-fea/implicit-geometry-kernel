@@ -5,7 +5,7 @@
 
 The blade's conforming shell mesh, with its checks, fills and writers.
 
-54 modules, 19,696 lines, 264 public names. ↑ [Module map](../D11_module_map.md)
+55 modules, 19,808 lines, 265 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.mesh`
 
@@ -251,6 +251,14 @@ Element quality of a shell mesh by the curvature class of the surface under it. 
 | `curvature_classes` | function | The curvature class of each element of `mesh`. |
 | `quality_by_class` | function | Scaled Jacobian of the skin and web quads of `mesh`, by curvature class. |
 
+## `implicit_geometry_kernel.mesh.shell.face_coordinates`
+
+A node inside a rib or the tip closure as a weighted sum of its face's ring (decision 0055). Module, 95 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/face_coordinates.py).
+
+| Name | Kind | Summary |
+|---|---|---|
+| `face_coordinates` | function | Each face-interior node as a weighted sum of its face's boundary nodes (decision 0055). |
+
 ## `implicit_geometry_kernel.mesh.shell.fibre`
 
 Fibre angles of layers on a shell mesh: the fibre rules of decision 0051, evaluated. Module, 227 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/fibre.py).
@@ -261,7 +269,7 @@ Fibre angles of layers on a shell mesh: the fibre rules of decision 0051, evalua
 
 ## `implicit_geometry_kernel.mesh.shell.fields`
 
-Per-element (t, z) coordinates, thickness fields and per-node thickness on a shell mesh. Module, 1,235 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/fields.py).
+Per-element (t, z) coordinates, thickness fields and per-node thickness on a shell mesh. Module, 1,239 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/fields.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -412,7 +420,7 @@ Global reach of a shell mesh's offsets (decision 0048, plan RB9). Module, 87 lin
 
 ## `implicit_geometry_kernel.mesh.shell.shell_mesh`
 
-The blade's conforming shell mesh: quads on the skin and webs, polygons on ribs and the tip. Module, 181 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/shell_mesh.py).
+The blade's conforming shell mesh: quads on the skin and webs, polygons on ribs and the tip. Module, 182 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/shell_mesh.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -489,7 +497,7 @@ Tolerance propagation: covariance of shell-mesh node positions from covariance o
 
 ## `implicit_geometry_kernel.mesh.shell.types`
 
-The shell mesh record types: `ShellMesh` and `MeshRecipe`. Module, 400 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/types.py).
+The shell mesh record types: `ShellMesh` and `MeshRecipe`. Module, 407 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/types.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -514,7 +522,7 @@ The kernel's partition-conformal solid meshes (decision 0049, BG-106). Package, 
 
 ## `implicit_geometry_kernel.mesh.solid.layered`
 
-The layered solid of a blade: the shell mesh's layout pushed through the wall's layers (decision 0049). Module, 2,466 lines, [source](../../../src/implicit_geometry_kernel/mesh/solid/layered.py).
+The layered solid of a blade: the shell mesh's layout pushed through the wall's layers (decision 0049). Module, 2,471 lines, [source](../../../src/implicit_geometry_kernel/mesh/solid/layered.py).
 
 | Name | Kind | Summary |
 |---|---|---|

@@ -158,7 +158,7 @@ def column_shell_mesh(geo, *, h: float, zs: Sequence[float] | None = None,
     from dataclasses import replace
 
     from implicit_geometry_kernel.blade.loft.parallel_cuts import ParallelCuts
-    from implicit_geometry_kernel.mesh.shell.fields import node_parameters
+    from implicit_geometry_kernel.mesh.shell.fields import face_coordinates, node_parameters
     from implicit_geometry_kernel.provenance import _with_summary, blade_events, capture_events, collect_provenance
 
     # One pool for the whole call: the node parameters and the strict gate read
@@ -170,10 +170,11 @@ def column_shell_mesh(geo, *, h: float, zs: Sequence[float] | None = None,
                                    section_rtol=section_rtol, section_sampling=section_sampling, counts=counts,
                                    transitions=transitions)
             host, arc = node_parameters(built, geo)
+            faces = face_coordinates(built, host)
         record = collect_provenance("shell_mesh", inputs_digest=built.geometry_digest or None,
                                     events=blade_events(geo) + _with_summary(events),
                                     details={"sub_partitions": bool(sub_partitions), "strict": bool(strict)})
-        built = replace(built, node_host=host, node_arc=arc, build=record)
+        built = replace(built, node_host=host, node_arc=arc, node_face=faces, build=record)
         if strict:
             from implicit_geometry_kernel.mesh.shell.invariants import assert_shell_mesh
 

@@ -39,7 +39,7 @@ from implicit_geometry_kernel.mesh.shell import (
 )
 from implicit_geometry_kernel.mesh.shell.fields import (
     LayerAssignment, SubPartitionAssignment, apply_layer_extents, assign_layer_extents, assign_sub_partitions,
-    element_curvature, layer_intervals, node_parameters,
+    element_curvature, face_coordinates, layer_intervals, node_parameters,
 )
 from implicit_geometry_kernel.mesh.shell.morph import morph_mesh, node_jacobian
 from implicit_geometry_kernel.mesh.shell.frames import (
@@ -75,7 +75,7 @@ __all__ = [
     "MeshCheck", "MeshRecipe", "MeshRunQuality", "MeshSection", "MeshSegment", "probe_mesh", "QuadraticShellMesh", "ShellMesh",
     "LayerAssignment", "SubPartitionAssignment", "apply_layer_extents", "assign_layer_extents",
     "assign_sub_partitions",
-    "column_shell_mesh", "diff_study_folders", "layer_intervals", "mesh_check", "node_parameters", "NodeRecords", "node_records", "shell_medial_radii", "KarhunenLoeve", "karhunen_loeve", "shell_karhunen_loeve", "mesh_quality", "mesh_stations", "polygon_mesh_ring", "SectionSolidMesh", "section_solid_mesh", "LayeredSolidMesh", "SpanLayer", "TopologyChangeError", "layered_solid_mesh", "quadratic_shell_mesh", "run_mesh_health", "shell_mesh", "write_mesh_tables", "write_mid_surfaces", "write_solid_vtu", "write_vtk", "write_vtu",
+    "column_shell_mesh", "diff_study_folders", "layer_intervals", "mesh_check", "node_parameters", "face_coordinates", "NodeRecords", "node_records", "shell_medial_radii", "KarhunenLoeve", "karhunen_loeve", "shell_karhunen_loeve", "mesh_quality", "mesh_stations", "polygon_mesh_ring", "SectionSolidMesh", "section_solid_mesh", "LayeredSolidMesh", "SpanLayer", "TopologyChangeError", "layered_solid_mesh", "quadratic_shell_mesh", "run_mesh_health", "shell_mesh", "write_mesh_tables", "write_mid_surfaces", "write_solid_vtu", "write_vtk", "write_vtu",
     "morph_mesh", "node_jacobian", "NodePositionCovariance", "NodePositionJacobian", "node_position_covariance",
     "node_position_jacobian",
 ]

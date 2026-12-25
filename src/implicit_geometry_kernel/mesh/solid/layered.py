@@ -730,7 +730,7 @@ def _join_prisms(wedges: Sequence[tuple[int, int, list[tuple[int, int, int]], in
 # ------------------------------------------------------------------ builder
 def _shell_columns(shell: Any, geo: Any) -> dict[float, tuple[list[tuple[int, float]], dict[str, list[tuple[int, float]]]]]:
     """Per shell station: its loop nodes ``(node, a)`` and per web ``(node, distance along the web)``."""
-    from implicit_geometry_kernel.mesh.shell.fields import node_parameters
+    from implicit_geometry_kernel.mesh.shell.fields import RUN_SURFACES, node_parameters
 
     host, arc = node_parameters(shell, geo)
     nodes = np.asarray(shell.nodes, float)
@@ -739,7 +739,12 @@ def _shell_columns(shell: Any, geo: Any) -> dict[float, tuple[list[tuple[int, fl
         float(z): ([], {}) for z in stations}
     offsets: dict[float, dict[str, float]] = {}
     origin = getattr(shell, "node_origin", None)
+    # a column stands on the skin loop or on a web: a node on the trailing-edge bond
+    # only, or inside a face, carries none
+    members = {p for p, s in zip(shell.partition, shell.surface) if s in RUN_SURFACES[:2]}
     for i, (h, a) in enumerate(zip(host, arc)):
+        if h != "loop" and h not in members:
+            continue
         if not h or not np.isfinite(a) or (origin is not None and origin[i] == "transition"):
             continue    # (a node between stations, where a column count changes, is on no station)
         z = float(stations[int(np.argmin(np.abs(stations - nodes[i, 2])))])

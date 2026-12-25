@@ -155,7 +155,7 @@ entries are from a retired repo-root log.
 | [BG-140](#bg-140) | A held mesh line between two neighbours at one place stopped the partition mesher with a `TypeError` | **Fixed** |
 | [BG-141](#bg-141) | A partition that goes and comes back between two layer samples got its layers only on its first stretch | **Fixed** |
 | [BG-142](#bg-142) | A windIO web ran past the end of its layers, so its elements there had no layer | **Fixed** |
-| [BG-149](#bg-149) | A web that leaves the section and returns along the span is refused by the partition shell mesher | **Open** |
+| [BG-149](#bg-149) | A web that leaves the section and returns along the span is refused by the partition shell mesher | **Fixed** |
 | [BG-150](#bg-150) | The section cut raises over a few millimetres of span beside a web's first station | **Fixed** |
 | [BG-148](#bg-148) | A flat trailing face left a sliver strip of pressure skin beside the ring start, with triangles outside the closure | **Fixed** |
 | [BG-146](#bg-146) | The partition mesher took up a mesh line that had ended before a later one began, and stopped because the lines crossed | **Fixed** |
@@ -3499,13 +3499,25 @@ mesher needs one unbroken run`.
 has three webs for z < 0.55 m and from 1.5 m, and two between. The mesher follows each
 web as one run of stations with one strip, and refuses a web with two runs.
 
-**Fix.** None yet. The web's two runs are two members of the block graph, each with its
-own start and end rows.
+**Fix.** Each unbroken run of stations is a strip of its own
+(`mesh.shell.partition_mesh._station_runs`): its ends are found, its counts follow its
+height and its columns are faired run by run, and it is a member of the block graph of
+its own (`shear_web_2`, `shear_web_2#2`). The web's feet stay one pair of mesh lines
+along the whole span, held between the runs as before a web starts. Two runs with fewer
+than three rows between them are still refused, since each run reaches one row past its
+last station and a row without the web must part them.
 
-**Test.** None yet; the blade is `_blade("waist", "3D-F-LE-10R")` of
-`tests/mesh/test_shell_curvature_classes.py`.
+The blade also has a web that starts beside the trailing point of its round section,
+where for a few millimetres of span the caps meet round the trailing edge and the
+section has no closure. A station without a closure shut the closure's segments of
+the nearest station that has one, and the web's two feet stood among them: they were
+moved onto the trailing-edge vertex, off the web, and the elements beside them
+folded. A web foot that is there at such a station now stays where it is, and only
+the segments between it and the vertex are shut (`_collapse_closure`).
 
-**Status.** Open (#526).
+**Test.** `tests/mesh/test_shell_web_runs.py`.
+
+**Status.** Fixed (closes #526).
 
 ## BG-148
 

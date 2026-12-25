@@ -1774,7 +1774,8 @@ def _partition_mesh(geo, *, h: float, zs: Sequence[float] | None, sub_partitions
                 e = j
                 while e < n_st and seg_counts[e][k] > 0 and (k not in closure_at[e] or (k not in zip_ks and k in covered[e])):
                     e += 1
-                if e > j:
+                # A run the closure covers throughout keeps the closure's own counts (decision 0030).
+                if e > j and not all(k in closure_at[i] for i in range(j, e)):
                     for i, n in enumerate(along([seg_counts[i][k] for i in range(j, e)],
                                                 [max(seg_most[i][k], seg_counts[i][k]) for i in range(j, e)],
                                                 [seg_width[i][k] for i in range(j, e)],

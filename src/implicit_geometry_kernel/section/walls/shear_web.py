@@ -124,9 +124,12 @@ class ShearWebComponent(SectionComponent):
                 "positions without web_y_coords, or run resolve_station_layout again at "
                 "this skin thickness."
             )
-        # Span well past IML and OML so tip / twist / stale-anchor cases still
-        # register as interior segment hits on the mid ring.
-        search = max(8.0 * half_gauge, 4.0 * float(self.skin_thickness), 1e-3)
+        # The foot lies (t/2) / sin(a) past the anchor, where a is the angle
+        # between the axis and the skin. That is unbounded as the skin turns
+        # parallel to the axis (a web beside the closing point of a round
+        # section, BG-150), so no multiple of the gauge is a safe reach: search
+        # the whole section, whose extent bounds every foot.
+        search = max(8.0 * half_gauge, 4.0 * float(self.skin_thickness), 1e-3, self._section_extent())
 
         def _pick_outward_hit(hits):
             scored = []
@@ -158,9 +161,13 @@ class ShearWebComponent(SectionComponent):
             p = origin + float(t) * step
             return float(phi_mid(np.array([p[0]]), np.array([p[1]]))[0])
 
-        # Sample the axis both ways; any sign-change bracket is a valid foot.
-        samples = np.linspace(-search, search, 65)
-        phis = np.asarray([phi_at(t) for t in samples], dtype=float)
+        # Sample the axis both ways; any sign-change bracket is a valid foot. The
+        # step stays under half the gauge however long the search is, so the
+        # samples cannot step over a skin.
+        n_samples = int(np.clip(np.ceil(2.0 * search / half_gauge) + 1, 65, 8193))
+        samples = np.linspace(-search, search, n_samples)
+        pts = origin[None, :] + samples[:, None] * step[None, :]
+        phis = np.asarray(phi_mid(pts[:, 0], pts[:, 1]), dtype=float).reshape(-1)
         bracket = None
         for i in range(len(samples) - 1):
             p0, p1 = float(phis[i]), float(phis[i + 1])
@@ -193,6 +200,16 @@ class ShearWebComponent(SectionComponent):
             "Frozen web_y anchors are usually stale relative to the current skin, "
             "or the local cavity is thinner than the skin gauge."
         )
+
+    def _section_extent(self):
+        """Diagonal of the section outline's bounding box (0 when it has no vertices)."""
+        verts = getattr(self._af, "vertices", None)
+        if verts is None:
+            return 0.0
+        v = np.asarray(verts, dtype=float)
+        if v.ndim != 2 or v.shape[0] == 0 or v.shape[1] < 2:
+            return 0.0
+        return float(np.hypot(*(v[:, :2].max(axis=0) - v[:, :2].min(axis=0))))
 
     def midline_polyline(self, n=20):
         n_use = max(2, int(n))

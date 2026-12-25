@@ -5,7 +5,7 @@
 
 One structural cross-section built from an aerofoil, a layout and wall gauges.
 
-81 modules, 14,432 lines, 371 public names. ↑ [Module map](../D11_module_map.md)
+81 modules, 14,449 lines, 371 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.section`
 
@@ -839,7 +839,7 @@ Sandwich core subcomponent. Module, 92 lines, [source](../../../src/implicit_geo
 
 ## `implicit_geometry_kernel.section.walls.shear_web`
 
-Shear web subcomponent. Module, 214 lines, [source](../../../src/implicit_geometry_kernel/section/walls/shear_web.py).
+Shear web subcomponent. Module, 231 lines, [source](../../../src/implicit_geometry_kernel/section/walls/shear_web.py).
 
 | Name | Kind | Summary |
 |---|---|---|

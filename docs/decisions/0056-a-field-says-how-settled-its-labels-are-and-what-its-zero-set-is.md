@@ -23,8 +23,8 @@
 
    `w` is the child whose label was taken. The margin is a value of the fields: where
    both children are 1-Lipschitz, `μ/2` bounds the distance to the switch line from
-   below, and `μ` is that distance where `distance_record` says both are exact on that
-   side. Where two children share a label the rule takes the winner's margin, so it is
+   below, and it is that distance where both are exact and their nearest points lie in
+   opposite directions, as between two members side by side. Where two children share a label the rule takes the winner's margin, so it is
    a lower bound and never claims more. `field_gradient` returns `∇μ` by the same
    one-sided rules as `∇φ`, with no difference quotient. Labelling a region by the
    leaf it descends from is the classical attribution of CSG (Rossignac and Voelcker

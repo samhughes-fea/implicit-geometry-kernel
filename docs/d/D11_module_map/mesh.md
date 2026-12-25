@@ -5,7 +5,7 @@
 
 The blade's conforming shell mesh, with its checks, fills and writers.
 
-53 modules, 19,446 lines, 262 public names. ↑ [Module map](../D11_module_map.md)
+53 modules, 19,444 lines, 262 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.mesh`
 
@@ -17,7 +17,7 @@ Element definitions the meshers share: the five-node transition quadrilateral an
 
 ## `implicit_geometry_kernel.mesh.elements.transition`
 
-The five-node transition quadrilateral and its ten-node prism (R15). Module, 272 lines, [source](../../../src/implicit_geometry_kernel/mesh/elements/transition.py).
+The five-node transition quadrilateral and its ten-node prism (R15). Module, 270 lines, [source](../../../src/implicit_geometry_kernel/mesh/elements/transition.py).
 
 | Name | Kind | Summary |
 |---|---|---|

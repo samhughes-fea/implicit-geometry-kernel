@@ -165,7 +165,7 @@ def _pentaq10(xi: Any, eta: Any) -> np.ndarray:
 
 
 def _complex_step(f: Any, p: Sequence[float]) -> np.ndarray:
-    step = 1e-30
+    step = float(np.sqrt(np.finfo(float).tiny))   # complex step: no subtraction, so as small as the format holds
     cols = []
     for d in range(len(p)):
         q = [complex(x) for x in p]
@@ -246,9 +246,7 @@ def _penta25_base_at(p: np.ndarray) -> dict[int, float]:
             out[mid_off + 2] = 0.25 * (1 + xi) * (1 - eta * eta) * (1 + c * zeta)
             out[mid_off + 3] = 0.25 * (1 - xi * xi) * (1 + eta) * (1 + c * zeta)
             out[mid_off + 4] = 0.25 * (1 - xi) * (1 - eta * eta) * (1 + c * zeta)
-        _BASE_AT[key] = {i: v for i, v in out.items() if abs(v) > 1e-15}
-        for i in out:
-            _BASE_AT[key].setdefault(i, 0.0)
+        _BASE_AT[key] = out
     return _BASE_AT[key]
 
 

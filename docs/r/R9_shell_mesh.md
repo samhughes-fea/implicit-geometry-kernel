@@ -1166,6 +1166,7 @@ nine gallery quads under 0.6 are flat web quads.
    partition that is on one mesh station only (a cap beside its end near the tip, 24
    to 125 quads on the gallery layouts whose webs are placed by the pitch axis) has
    no patch to take a curvature from and is reported as `unset`. The measurement
+   A web that leaves the section and returns along the span is refused (BG-149). The measurement
    covers surfaces whose sections are convex loops; no smoothing of doubly curved
    blocks is built, since the table of Section 3.21 shows no shortfall there (plan
    row SS11).

@@ -155,6 +155,8 @@ entries are from a retired repo-root log.
 | [BG-140](#bg-140) | A held mesh line between two neighbours at one place stopped the partition mesher with a `TypeError` | **Fixed** |
 | [BG-141](#bg-141) | A partition that goes and comes back between two layer samples got its layers only on its first stretch | **Fixed** |
 | [BG-142](#bg-142) | A windIO web ran past the end of its layers, so its elements there had no layer | **Fixed** |
+| [BG-149](#bg-149) | A web that leaves the section and returns along the span is refused by the partition shell mesher | **Open** |
+| [BG-150](#bg-150) | The section cut raises over a few millimetres of span beside a web's first station | **Open** |
 | [BG-148](#bg-148) | A flat trailing face left a sliver strip of pressure skin beside the ring start, with triangles outside the closure | **Fixed** |
 | [BG-146](#bg-146) | The partition mesher took up a mesh line that had ended before a later one began, and stopped because the lines crossed | **Fixed** |
 | [BG-145](#bg-145) | A cap that ends beside a concave skin vertex lost its partition over a millimetre of span, which put folded quads in the shell mesh | **Fixed** |
@@ -3485,6 +3487,46 @@ before it reads the webs. A web the file gives no layer keeps its span.
 `tests/blade/test_windio_web_layers.py::test_a_web_with_no_layers_keeps_its_span`.
 
 **Status.** Fixed (closes #504).
+
+## BG-149
+
+**Symptom.** A blade of circular sections whose chord narrows from 1.5 m to 1 m and
+widens again over 2 m of span, with the `3D-F-LE-10R` layout, is refused by the partition
+shell mesher: `web 'shear_web_2' stops and starts again inside the span; the partition
+mesher needs one unbroken run`.
+
+**Root cause.** The third web does not fit the narrow part of the blade: the shell graph
+has three webs for z < 0.55 m and from 1.5 m, and two between. The mesher follows each
+web as one run of stations with one strip, and refuses a web with two runs.
+
+**Fix.** None yet. The web's two runs are two members of the block graph, each with its
+own start and end rows.
+
+**Test.** None yet; the blade is `_blade("waist", "3D-F-LE-10R")` of
+`tests/mesh/test_shell_curvature_classes.py`.
+
+**Status.** Open (#526).
+
+## BG-150
+
+**Symptom.** On a blade of circular sections whose chord swells from 1 m to 1.5 m over
+2 m of span, with the `5D-F-PA-10R` layout, `shell_graph_at(geo, z)` raises
+`InfeasibleSectionGeometry: ShearWebComponent foot cannot reach the skin mid-surface
+along its axis` for 0.0105 m <= z < 0.018 m, and again at the other end of the span. The
+section has three webs before the window and four after it. The shell mesh builds, since
+no row of it falls in the window, but `element_curvature` of that mesh raises: one bay's
+centroids are in it.
+
+**Root cause.** Not yet found. Over the window the fourth web is placed in the section
+before its foot can reach the skin's mid-surface, and the cut raises in place of leaving
+the web out.
+
+**Fix.** None yet.
+
+**Test.** None yet; the blade is `_blade("barrel", "5D-F-PA-10R")` of
+`tests/mesh/test_shell_curvature_classes.py`.
+
+**Status.** Open (#527).
 
 ## BG-148
 

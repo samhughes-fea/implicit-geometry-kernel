@@ -34,3 +34,12 @@ def test_an_element_outside_the_span_window_has_no_share():
     nt = np.array([0.0, 0.4, 0.2])
     nz = np.array([11.0, 11.1, 11.9])
     assert _covered_share(_Band, nt, nz, 11.3) == 0.0
+
+
+def test_a_held_line_between_two_neighbours_at_one_place_takes_its_fraction():
+    """BG-140: two neighbours at one ``u`` have keys that do not compare (a name and a tuple)."""
+    from implicit_geometry_kernel.mesh.shell.partition_mesh import _held_u
+
+    ref = {"held": 0.5, "cap": 0.25, ("band", 1): 0.25, "web": 0.75}
+    here = {"cap": 0.2, ("band", 1): 0.2, "web": 0.6}
+    assert _held_u(ref, here, "held") == pytest.approx(0.4)

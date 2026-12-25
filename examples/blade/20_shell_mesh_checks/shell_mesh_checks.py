@@ -33,7 +33,7 @@ from implicit_geometry_kernel.mesh.shell.partition_mesh import (  # internal: R9
     _GRADING,
     _edge_measure,
     _held_u,
-    _mean_loop_edge,
+    _typical_loop_edge,
     _ts_between,
 )
 from implicit_geometry_kernel.mesh import mesh_stations
@@ -219,11 +219,11 @@ def check_mesh(geo):
     for z in zs:
         row = [i for i in web_nodes if abs(mesh.nodes[i, 2] - z) < 1e-9]
         shared += sum(1 for i in row if i in skin_nodes)
-    # span grading: each bay within 1.25 * min(mean edge) or the step floor h/2
+    # span grading: each bay within 1.25 * min(typical edge) or the step floor h/2
     long_bays = []
     for za, zb in zip(zs[:-1], zs[1:]):
         lim = 1.25 * min(
-            _mean_loop_edge(geo.section_at(float(z)).shell_graph(), H, float(geo.interpolate(float(z))[0]))
+            _typical_loop_edge(geo.section_at(float(z)).shell_graph(), H, float(geo.interpolate(float(z))[0]))
             for z in (za, zb)
         )
         if zb - za > lim * (1 + 1e-9) and zb - za > H:
@@ -232,7 +232,7 @@ def check_mesh(geo):
     print(
         f"7. Partition mesh at h = {H}: {len(mesh.nodes)} nodes, {quads} quads (all skin and web), {tris} rib and tip "
         f"triangles, {len(zs)} stations; both feet of both webs are skin nodes at every station ({shared} shared); "
-        f"no bay longer than 1.25 mean edges (R9.10); hard invariants (R9.14): {len(problems)} problems"
+        f"no bay longer than 1.25 typical edges (R9.10); hard invariants (R9.14): {len(problems)} problems"
     )
     return mesh
 

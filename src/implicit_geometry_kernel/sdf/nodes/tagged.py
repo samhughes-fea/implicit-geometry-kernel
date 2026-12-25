@@ -112,7 +112,7 @@ class PriorityUnionNode(SDFNode):
         # Margin (decision 0056). Inside child k, the label changes when the point
         # leaves k (-phi_k) or enters a child of higher priority (phi_j); outside
         # every child it is a union's: the gap to the next nearest other label.
-        margins = np.stack([s.margin for s in samples])
+        margins = np.stack([np.asarray(s.margin) for s in samples])
         won_meta, won_phi, won_margin = meta[k, cols], phi[k, cols], margins[k, cols]
         differs = meta != won_meta[None, :]
         prio = self.priorities[k]

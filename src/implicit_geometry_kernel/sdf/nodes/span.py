@@ -29,7 +29,7 @@ def _take(samples: list[FieldSample], phi: np.ndarray, k: np.ndarray, value: np.
     """
     cols = np.arange(phi.shape[1])
     meta = np.stack([s.meta for s in samples])
-    margins = np.stack([s.margin for s in samples])
+    margins = np.stack([np.asarray(s.margin) for s in samples])
     won = meta[k, cols]
     gap = np.where(meta != won[None, :], sign * (phi[k, cols][None, :] - phi), np.inf).min(axis=0)
     return FieldSample(value, won, np.minimum(margins[k, cols], gap))

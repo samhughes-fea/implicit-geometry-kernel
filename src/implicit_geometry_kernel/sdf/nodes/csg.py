@@ -28,7 +28,7 @@ def _choose(a: FieldSample, b: FieldSample, take_a: np.ndarray, phi: np.ndarray)
     differ (decision 0056).
     """
     meta = _pick(a.meta, b.meta, take_a)
-    won = np.where(take_a, a.margin, b.margin)
+    won = np.where(take_a, np.asarray(a.margin), np.asarray(b.margin))
     margin = np.where(a.meta != b.meta, np.minimum(won, np.abs(a.phi - b.phi)), won)
     return FieldSample(phi, meta, margin)
 

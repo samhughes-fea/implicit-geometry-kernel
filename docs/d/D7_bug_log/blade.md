@@ -150,6 +150,9 @@ entries are from a retired repo-root log.
 | [BG-135](#bg-135) | Near a small tip a run's trailing-edge end lands on the other surface, so windIO layer windows cover the wrong part of a loop partition | **Fixed** |
 | [BG-136](#bg-136) | An element in one station's plane has no centroid `t` on its partition, so it gets no layer | **Fixed** |
 | [BG-137](#bg-137) | A partition that lives for less than one mesh row has no row at its death, so its elements get no layer | **Open** |
+| [BG-138](#bg-138) | A windIO anchor arc given as a width in metres was read as the file's placeholder arc, so a trailing-edge band covered the whole loop | **Fixed** |
+| [BG-139](#bg-139) | A held mesh line between two neighbours at one place stopped the partition mesher with a `TypeError` | **Fixed** |
+| [BG-140](#bg-140) | A partition that goes and comes back between two layer samples got its layers only on its first stretch | **Fixed** |
 | [BG-133](#bg-133) | A held cap boundary is placed on the wrong side of the web foot its key names, so a cap edge that leaves a web foot stops the mesh | **Fixed** |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
@@ -3372,3 +3375,60 @@ between two samples whose partitions are the same.
 
 **Status.** Open: the partition's end should be a mesh row (a topology event), or its
 elements should take the partition they lie on.
+
+## BG-138
+
+**Symptom.** On two public wind reference blades the trailing-edge reinforcement
+layers covered the whole loop, and the shell's layer mass was about twice the
+published blade mass on one of them.
+
+**Root cause.** A windIO anchor can give one arc as `width` (metres along the outer
+mould line) from its other arc; `width.defines` names the arc it defines, and the
+file's own table for that arc is a placeholder (a band from arc 0 with an end of 1).
+The reader took the placeholder table as the arc.
+
+**Fix.** `resolve_arc_widths` (`blade/windio_arc.py`) turns each width that defines
+one arc into that arc: the other arc plus the width (an end) or minus it (a start),
+as a fraction of the arc length, at each sample of the two tables and at each of the
+blade's stations. `blade_from_windio` and `layer_extents_from_windio` resolve the
+widths before they read the anchors.
+
+**Test.** `tests/blade/test_windio_layers.py::test_an_anchor_arc_given_as_a_width_is_that_width_along_the_surface`.
+
+**Status.** Fixed (closes #499).
+
+## BG-139
+
+**Symptom.** With BG-138 fixed, the partition mesh of one public wind reference blade
+stopped with `TypeError: '>' not supported between instances of 'NoneType' and 'tuple'`
+in `_held_u`.
+
+**Root cause.** `_held_u` found a held line's neighbours with `max` and `min` over
+`(u, key)` pairs. Two neighbours at one `u` were then ordered by key, and the keys
+were of kinds that do not compare.
+
+**Fix.** The neighbours are ordered by `u` alone.
+
+**Test.** `tests/mesh/test_layer_share_rows.py::test_a_held_line_between_two_neighbours_at_one_place_takes_its_fraction`.
+
+**Status.** Fixed (closes #499).
+
+## BG-140
+
+**Symptom.** With BG-138 fixed, 47 skin elements of one public wind reference blade at
+h = 1 m, on a pressure-side bay between 70 m and 89 m, had no layer.
+
+**Root cause.** The bay is a sliver where a cap edge runs along a web foot, and it goes
+and comes back several times along the span. `_partition_changes` only bisected
+between consecutive samples whose partitions differ. The blade's stations either
+side of the stretch both had the bay, so its deaths and rebirths were not seen, and
+the layer tables on the bay stopped at its first death. Before BG-138 the
+trailing-edge band's whole-loop placeholder covered the bay and hid this.
+
+**Fix.** `_partition_changes` first probes each interval of the samples at most
+`span / 400` apart, then bisects each change as before. A change that comes and goes
+between two probes is still not seen (BG-137).
+
+**Test.** `tests/blade/test_windio_layers.py::test_a_partition_that_goes_and_comes_back_between_two_samples_is_seen`.
+
+**Status.** Fixed (closes #499).

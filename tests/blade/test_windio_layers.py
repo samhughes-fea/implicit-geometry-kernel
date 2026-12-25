@@ -158,3 +158,56 @@ def test_near_a_small_tip_a_suction_window_stays_off_the_pressure_skin():
     assert set(on) == {"skin_suction_surface"}
     whole = _windows_on_loop(tip, 5.0, 0.0, 1.0)
     assert set(whole.values()) == {(0.0, 1.0)}
+
+
+def _te_band_structure(width: float) -> dict:
+    """A suction trailing-edge band ``width`` metres wide, its end a placeholder 1 (synthetic)."""
+    band = {"name": "te_band", "start_nd_arc": _table([0, 1], [0.0, 0.0]),
+            "end_nd_arc": _table([0, 1], [1.0, 1.0]),
+            "width": {"defines": ["end_nd_arc"], **_table([0, 0.5, 1], [width, width, width])}}
+    ref = {h: {"anchor": {"name": "te_band", "handle": h}} for h in ("start_nd_arc", "end_nd_arc")}
+    return {"anchors": [band],
+            "layers": [{"name": "te_ud", "material": "glass_ud",
+                        "thickness": _table([0, 1], [0.003, 0.003]), **ref}]}
+
+
+def test_an_anchor_arc_given_as_a_width_is_that_width_along_the_surface(geo):
+    """BG-138: the file's own end table is a placeholder; the width in metres defines it.
+
+    Checked where the width is given; between those samples the arc is linear.
+    """
+    from implicit_geometry_kernel.blade import layer_extents_from_windio, write_windio
+    from implicit_geometry_kernel.blade.windio_arc import resolve_arc_widths
+
+    width = 0.25
+    structure = _te_band_structure(width)
+    resolved = resolve_arc_widths(structure, geo, Z_OF_S)
+    (band,) = resolved["anchors"]
+    assert structure["anchors"][0]["end_nd_arc"]["values"] == [1.0, 1.0]  # input untouched
+    for z in (0.0, 2.5, 5.0):
+        loop = geo.section_at(z).shell_graph().loop
+        perimeter = sum(float(np.linalg.norm(np.diff(np.asarray(r.points)[:, :2], axis=0), axis=1).sum())
+                        for r in loop)
+        end = float(np.interp(z / 5.0, band["end_nd_arc"]["grid"], band["end_nd_arc"]["values"]))
+        assert end * perimeter == pytest.approx(width, rel=0.03)
+
+    doc = write_windio(geo, version="2.0")
+    doc["components"]["blade"]["structure"] = structure
+    back = BladeGeometry.from_windio(doc)
+    extents, skipped = layer_extents_from_windio(doc, back)
+    assert skipped == ()
+    hosts = {e.host for e in extents}
+    assert hosts and not any("leading_edge" in h or "pressure" in h for h in hosts)
+
+
+def test_a_partition_that_goes_and_comes_back_between_two_samples_is_seen(geo, monkeypatch):
+    """BG-140: a sliver bay gone over part of the span, with the same partitions at both samples."""
+    from implicit_geometry_kernel.blade import windio_layers
+
+    def hosts(_geo, z):
+        return frozenset({"skin"} if 2.0 <= z < 3.0 else {"skin", "sliver"})
+
+    monkeypatch.setattr(windio_layers, "_hosts", hosts)
+    changes = windio_layers._partition_changes(geo, [0.0, 5.0])
+    assert [(round(a, 4), round(b, 4)) for a, b in changes] == [(2.0, 2.0), (3.0, 3.0)]
+    assert all(b - a <= windio_layers._EVENT_SIDE for a, b in changes)

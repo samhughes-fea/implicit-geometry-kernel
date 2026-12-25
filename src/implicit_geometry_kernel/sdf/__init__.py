@@ -131,12 +131,15 @@ from implicit_geometry_kernel.sdf.analysis import (
     DistanceRecord,
     GeometrySolver,
     GradientUnavailable,
+    LabelTies,
     SolveResult,
     declare_distance,
     declare_gradient,
     distance_record,
     field_gradient,
     intersect_fields,
+    label_ties,
+    margin_gradient,
     shape_velocity,
 )
 
@@ -170,6 +173,7 @@ __all__ = [
     "LoftedPolygonSDF", "GeometrySolver", "SolveResult",
     "DistanceRecord", "declare_distance", "distance_record",
     "GradientUnavailable", "declare_gradient", "field_gradient",
+    "LabelTies", "label_ties", "margin_gradient",
     # smooth curves and analytic distance (decision 0017)
     "SmoothCurve", "CurveDistance", "CurveSampling", "distance_hessian", "line_field", "intersect_fields",
     # names the packages above build on (provisional, U5)

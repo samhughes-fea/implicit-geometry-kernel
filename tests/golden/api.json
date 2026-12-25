@@ -2913,6 +2913,14 @@
   "signature": "(left: 'Expr', right: 'Expr') -> None",
   "tier": "stable"
  },
+ "implicit_geometry_kernel.sdf.LabelTies": {
+  "kind": "class",
+  "members": {
+   "pairs": "(self) -> 'dict[tuple[int, int], int]'"
+  },
+  "signature": "(index: 'np.ndarray', label: 'np.ndarray', rival: 'np.ndarray', margin: 'np.ndarray') -> None",
+  "tier": "provisional"
+ },
  "implicit_geometry_kernel.sdf.LawOffsetNode": {
   "kind": "class",
   "members": {
@@ -3221,9 +3229,19 @@
   "signature": "(a: 'GradientField', b: 'GradientField', p0, *, tol: 'float' = 1e-13, max_iter: 'int' = 30) -> 'tuple[np.ndarray, float]'",
   "tier": "provisional"
  },
+ "implicit_geometry_kernel.sdf.label_ties": {
+  "kind": "function",
+  "signature": "(node: 'SDFNode', points: 'Any', tol: 'float') -> 'LabelTies'",
+  "tier": "provisional"
+ },
  "implicit_geometry_kernel.sdf.line_field": {
   "kind": "function",
   "signature": "(a: 'Sequence[float]', b: 'Sequence[float]') -> 'Callable[[np.ndarray], tuple[float, np.ndarray]]'",
+  "tier": "provisional"
+ },
+ "implicit_geometry_kernel.sdf.margin_gradient": {
+  "kind": "function",
+  "signature": "(node: 'SDFNode', points: 'Any') -> 'tuple[np.ndarray, np.ndarray]'",
   "tier": "provisional"
  },
  "implicit_geometry_kernel.sdf.mirror_field_x": {

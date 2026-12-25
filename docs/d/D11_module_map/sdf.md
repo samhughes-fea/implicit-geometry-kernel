@@ -5,15 +5,15 @@
 
 Generic 2-D signed distance field (SDF) and constructive solid geometry (CSG) toolbox.
 
-26 modules, 5,623 lines, 211 public names. ↑ [Module map](../D11_module_map.md)
+27 modules, 5,906 lines, 215 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.sdf`
 
-Generic 2-D signed distance field (SDF) and constructive solid geometry (CSG) toolbox. Package, 187 lines, [source](../../../src/implicit_geometry_kernel/sdf/__init__.py).
+Generic 2-D signed distance field (SDF) and constructive solid geometry (CSG) toolbox. Package, 191 lines, [source](../../../src/implicit_geometry_kernel/sdf/__init__.py).
 
 ## `implicit_geometry_kernel.sdf.analysis`
 
-What is asked of a field once it is built: its distance class, its gradient, a point where fields meet, and how its zero set moves with a parameter. Package, 46 lines, [source](../../../src/implicit_geometry_kernel/sdf/analysis/__init__.py).
+What is asked of a field once it is built: its distance class, its gradient, a point where fields meet, and how its zero set moves with a parameter. Package, 55 lines, [source](../../../src/implicit_geometry_kernel/sdf/analysis/__init__.py).
 
 ## `implicit_geometry_kernel.sdf.analysis.distance`
 
@@ -38,6 +38,17 @@ Analytic in-plane gradients of SDF trees (decision 0048, plan row RB5). Module, 
 | `GradientUnavailable` | class | The tree holds a node whose gradient the kernel cannot form in closed form. |
 | `declare_gradient` | function | Give an opaque leaf its analytic gradient; return the node. |
 | `field_gradient` | function | `phi` and its analytic in-plane gradient at points. |
+
+## `implicit_geometry_kernel.sdf.analysis.labels`
+
+Where a field's labels are contested: label margins, their gradient and ties (decision 0056). Module, 270 lines, [source](../../../src/implicit_geometry_kernel/sdf/analysis/labels.py).
+
+| Name | Kind | Summary |
+|---|---|---|
+| `margin_gradient` | function | The label margin and its analytic in-plane gradient at points. |
+| `LabelTies` | class | Points whose label is decided by no more than a tolerance. |
+| `LabelTies.pairs` | method | How many tied points each unordered pair of labels has. |
+| `label_ties` | function | The points whose label wins by no more than `tol`, with the label that would win next. |
 
 ## `implicit_geometry_kernel.sdf.analysis.sensitivity`
 

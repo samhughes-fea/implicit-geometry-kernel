@@ -294,7 +294,12 @@ the half-edge bound above. Walking the span, a run of stations keeps one count f
 long as one count of the parity lies in $[n_j, m_j]$ at each of them, and takes the
 largest $n_j$ of the run. Of the two parities the mesher takes the one that least
 often gives a strip of one column a second one, then the one with fewer changes of
-count, then the one with fewer columns; (R9.28) is the count without the slack. A dip in
+count, then the one with fewer columns; (R9.28) is the count without the slack. A
+segment the trailing-edge closure covers at some stations only is one run through those
+stations and the open ones beside them, so the bay where the closure ends is plain quads
+where the count allows; in such a segment a count the parity would lift past $m_j$ drops
+by one instead where $n_j - 1 \ge \lceil W_j / (1 + \sigma) \rceil$, an edge no longer
+than $1 + \sigma$ of the one asked for. A dip in
 $n_j$ shorter than three stations is filled, and two neighbouring rows differ by at
 most twice the smaller count. A bay between rows of $n$ and $n - 2t$ columns is
 quads only: $t$ of the narrow row's edges each face three of the wide row's, with

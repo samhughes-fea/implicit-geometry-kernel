@@ -39,6 +39,15 @@ def test_a_width_that_wavers_about_a_whole_number_of_edges_keeps_one_count():
     assert mesher._follow_width([7, 7, 7, 5, 4, 3, 3], [8, 8, 8, 6, 5, 4, 4]) == [7, 7, 7, 5, 5, 3, 3]
 
 
+def test_a_count_the_parity_would_lift_past_the_slack_drops_by_one_where_the_width_allows():
+    # 5.03 edges wide at the first station, under 5 after: the parity of the rest of the span is odd
+    need = most = [6, 5, 5, 5, 3, 3, 1, 1]
+    assert mesher._follow_width(need, most) == [7, 5, 5, 5, 3, 3, 1, 1]
+    assert mesher._follow_width(need, most, least=[5, 5, 5, 5, 3, 3, 1, 1]) == [5, 5, 5, 5, 3, 3, 1, 1]
+    # a width that needs the count keeps it
+    assert mesher._follow_width(need, most, least=need) == [7, 5, 5, 5, 3, 3, 1, 1]
+
+
 def test_a_narrow_strip_is_not_given_a_second_column_to_spare_a_change():
     need, most = [1, 1, 1, 2, 2], [1, 1, 1, 3, 3]
     assert mesher._follow_width(need, most) == [1, 1, 1, 3, 3]

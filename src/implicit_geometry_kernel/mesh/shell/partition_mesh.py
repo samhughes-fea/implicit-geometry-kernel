@@ -514,7 +514,8 @@ def _columns(width: float) -> int:
     return int(math.ceil(width - 1e-9))
 
 
-def _follow_width(need: Sequence[int], most: Sequence[int] | None = None, step: int = 2) -> list[int]:
+def _follow_width(need: Sequence[int], most: Sequence[int] | None = None, step: int = 2,
+                  least: Sequence[int] | None = None) -> list[int]:
     """Column count of one segment at each station, from the count its width needs there.
 
     The counts keep one parity along the span (that of the narrowest station,
@@ -527,11 +528,15 @@ def _follow_width(need: Sequence[int], most: Sequence[int] | None = None, step: 
     stations, each run taking the largest need in it. With ``step`` 1
     (pentagon transitions, plan row SS8) the counts keep no parity, and a bay
     changes by no more than its smaller count, one pentagon per narrow edge.
+    ``least``, if given, is the smallest count each station may take in place
+    of one the parity would lift past ``most``.
     """
     def runs(odd: int | None) -> list[int]:
         out = [n if odd is None else n + (n - odd) % 2 for n in need]
         if most is None:
             return out
+        if least is not None and odd is not None:
+            out = [n - 1 if o > m and n - 1 >= max(lo, 1) else o for o, n, m, lo in zip(out, need, most, least)]
         top = [max(lo, m if odd is None else m - (m - odd) % 2) for lo, m in zip(out, most)]
         j = 0
         while j < len(out):
@@ -756,6 +761,10 @@ class _StationLoop:
         #: ``[(kind pair, u)]``: each boundary but the ring start, with the kinds
         #: of the partitions before and after it (see :func:`_kind`).
         self.boundaries = [((_kind(names[i - 1]), _kind(names[i])), float(self.s0[i])) for i in range(1, len(names))]
+        if seam is None and len(names) > 1 and names[-1] == CLOSURE_NAME:
+            # The closure ends on the ring start (a flat face split at its pressure-side
+            # corner): its boundary with the first partition is there, on the start, not absent.
+            self.boundaries.insert(0, ((_kind(names[-1]), _kind(names[0])), 0.0))
 
     def _build(self, cones: Sequence[tuple[float, float]]) -> None:
         """``points``, ``u`` and ``w`` round the ring, with junction ``cones`` ``(u, edge)`` (may be empty)."""
@@ -890,7 +899,11 @@ def _track_boundaries(loops: Sequence[Any], feet: dict, foot_lines: list[dict]) 
         # turning into an aerofoil it moves fast as the aft arc shrinks.
         cands = sorted(
             (abs(u - lu), i, key) for i, (pair, u) in enumerate(found) for key, lu in last.items()
-            if key[1] == pair and seen[key] >= begun[pair] and (abs(u - lu) <= _TRACK_U or CLOSURE_NAME in pair[0])
+            if (key[1] == pair and seen[key] >= begun[pair]
+                and (abs(u - lu) <= _TRACK_U or CLOSURE_NAME in pair[0]))
+            # The closure's boundary on the ring start follows no web foot there: it is the
+            # line of its kind pair, whatever foot that line followed before (BG-148).
+            or (u <= _U_TOL and CLOSURE_NAME in pair[0] and key[1][0] == pair[0])
         )
         taken: dict = {}
         used: set = set()
@@ -1726,13 +1739,15 @@ def _partition_mesh(geo, *, h: float, zs: Sequence[float] | None, sub_partitions
     # triangle per edge dropped; where the closure is absent, none.
     seg_counts = [[0] * n_ring for _ in range(n_st)]
     seg_most = [[0] * n_ring for _ in range(n_st)]  # the largest count a station may take (_COUNT_SLACK)
+    seg_least = [[0] * n_ring for _ in range(n_st)]  # the smallest, where parity would pass the largest
     seg_width = [[0.0] * n_ring for _ in range(n_st)]  # width in edges of the size asked for
     seg_len = [[0.0] * n_ring for _ in range(n_st)]  # width in metres
     bays = [z_list[j + 1] - z_list[j] for j in range(n_st - 1)]
     rib_z = {round(float(m.z), 9) for m in getattr(geo, "transverse", ()) or ()}
     rib_rows = {j for j, z in enumerate(z_list) if round(z, 9) in rib_z}
 
-    def along(need: list[int], most: list[int] | None, width: list[float], length: list[float], j0: int) -> list[int]:
+    def along(need: list[int], most: list[int] | None, width: list[float], length: list[float], j0: int,
+              least: list[int] | None = None) -> list[int]:
         """Counts of one segment over a run of stations from ``j0``: solved together, else by the segment rule."""
         if counts == "solve":
             got = solve_counts(need, width, length, bays[j0:j0 + len(need) - 1], step, {r - j0 for r in rib_rows})
@@ -1740,7 +1755,7 @@ def _partition_mesh(geo, *, h: float, zs: Sequence[float] | None, sub_partitions
                 return got
             emit_event("fallback", "mesh.shell.partition_mesh",
                        "no run of counts satisfies the bounds; the per-segment rule is used", station=j0)
-        return _follow_width(need, most, step)
+        return _follow_width(need, most, step, least)
     ring_curves: dict = {}  # station -> the ring as a smooth curve, for the chord height of a count
     for j, lp in enumerate(loops):
         b = ring_breaks[j]
@@ -1751,6 +1766,7 @@ def _partition_mesh(geo, *, h: float, zs: Sequence[float] | None, sub_partitions
             seg_width[j][k], seg_len[j][k] = span, float(b[k + 1][1] - b[k][1]) * lp.length
             n_seg = _columns(span)
             n_most = _columns(span * (1.0 + _COUNT_SLACK)) - n_seg
+            seg_least[j][k] = _columns(span / (1.0 + _COUNT_SLACK))
             sized = span > 0.0 and (b[k + 1][1] - b[k][1]) * lp.length < span * float(h) * (1.0 - 1e-6)
             if follow and sized and n_seg >= 1 and b[k + 1][1] - b[k][1] > _U_TOL:
                 # Only where the local edge is shorter than h, so the sagitta governs.
@@ -1768,8 +1784,10 @@ def _partition_mesh(geo, *, h: float, zs: Sequence[float] | None, sub_partitions
                     n_seg += 1
             if k in closure_ks and k not in zip_ks:
                 seg_counts[j][k] = max(n_seg, 1)
+                seg_most[j][k] = max(n_seg, 1) + n_most
             elif k in zip_ks:
                 seg_counts[j][k] = 0 if b[k + 1][1] - b[k][1] <= _U_TOL else max(n_seg, 1)
+                seg_most[j][k] = seg_counts[j][k] + (n_most if seg_counts[j][k] else 0)
             else:
                 ring_counts[k] = max(ring_counts[k], n_seg)
                 seg_counts[j][k] = max(n_seg, 1)
@@ -1796,12 +1814,15 @@ def _partition_mesh(geo, *, h: float, zs: Sequence[float] | None, sub_partitions
             j = 0
             while follow and j < n_st:
                 e = j
-                while e < n_st and seg_counts[e][k] > 0 and k not in closure_at[e]:
+                while e < n_st and seg_counts[e][k] > 0 and (k not in closure_at[e] or (k not in zip_ks and k in covered[e])):
                     e += 1
-                if e > j:
-                    for i, n in enumerate(along([seg_counts[i][k] for i in range(j, e)], None,
+                # A run the closure covers throughout keeps the closure's own counts (decision 0030).
+                if e > j and not all(k in closure_at[i] for i in range(j, e)):
+                    for i, n in enumerate(along([seg_counts[i][k] for i in range(j, e)],
+                                                [max(seg_most[i][k], seg_counts[i][k]) for i in range(j, e)],
                                                 [seg_width[i][k] for i in range(j, e)],
-                                                [seg_len[i][k] for i in range(j, e)], j)):
+                                                [seg_len[i][k] for i in range(j, e)], j,
+                                                [seg_least[i][k] for i in range(j, e)])):
                         seg_counts[j + i][k] = n
                 j = e + 1
             continue

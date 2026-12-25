@@ -237,7 +237,8 @@ def resolve_arc_widths(structure: Mapping[str, Any], geo, z_of_s: np.ndarray | N
     an end of 1, say). Where ``defines`` names one arc, it becomes the other arc plus the
     width (an end) or minus it (a start), as a fraction of the arc length at each span
     sample of the width and the other arc and at each of the blade's stations
-    (BG-138). Where it names both, the file's two tables stand. The anchors are copied; ``structure`` is unchanged.
+    (BG-139). Where it names both, the file's two tables stand. The anchors are
+    copied; ``structure`` is unchanged.
 
     Parameters
     ----------

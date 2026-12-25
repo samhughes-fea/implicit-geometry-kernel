@@ -37,7 +37,7 @@ def test_an_element_outside_the_span_window_has_no_share():
 
 
 def test_a_held_line_between_two_neighbours_at_one_place_takes_its_fraction():
-    """BG-139: two neighbours at one ``u`` have keys that do not compare (a name and a tuple)."""
+    """BG-140: two neighbours at one ``u`` have keys that do not compare (a name and a tuple)."""
     from implicit_geometry_kernel.mesh.shell.partition_mesh import _held_u
 
     ref = {"held": 0.5, "cap": 0.25, ("band", 1): 0.25, "web": 0.75}

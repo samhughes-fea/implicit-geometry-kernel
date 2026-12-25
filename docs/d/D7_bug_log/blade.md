@@ -150,9 +150,10 @@ entries are from a retired repo-root log.
 | [BG-135](#bg-135) | Near a small tip a run's trailing-edge end lands on the other surface, so windIO layer windows cover the wrong part of a loop partition | **Fixed** |
 | [BG-136](#bg-136) | An element in one station's plane has no centroid `t` on its partition, so it gets no layer | **Fixed** |
 | [BG-137](#bg-137) | A partition that lives for less than one mesh row has no row at its death, so its elements get no layer | **Open** |
-| [BG-138](#bg-138) | A windIO anchor arc given as a width in metres was read as the file's placeholder arc, so a trailing-edge band covered the whole loop | **Fixed** |
-| [BG-139](#bg-139) | A held mesh line between two neighbours at one place stopped the partition mesher with a `TypeError` | **Fixed** |
-| [BG-140](#bg-140) | A partition that goes and comes back between two layer samples got its layers only on its first stretch | **Fixed** |
+| [BG-138](#bg-138) | The windIO layer reader imported the span events from the shell mesher, so the blade package depended on the mesh package | **Fixed** |
+| [BG-139](#bg-139) | A windIO anchor arc given as a width in metres was read as the file's placeholder arc, so a trailing-edge band covered the whole loop | **Fixed** |
+| [BG-140](#bg-140) | A held mesh line between two neighbours at one place stopped the partition mesher with a `TypeError` | **Fixed** |
+| [BG-141](#bg-141) | A partition that goes and comes back between two layer samples got its layers only on its first stretch | **Fixed** |
 | [BG-133](#bg-133) | A held cap boundary is placed on the wrong side of the web foot its key names, so a cap edge that leaves a web foot stops the mesh | **Fixed** |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
@@ -3378,6 +3379,31 @@ elements should take the partition they lie on.
 
 ## BG-138
 
+**Symptom.** After the fix of BG-132 the layering tests failed on the main branch
+(`tests/test_doors.py`, two tests of `tests/test_import_boundary.py`), with the
+bare-literal ceiling, the loose-test-tolerance ceiling and the module map.
+
+**Root cause.** `blade/windio_layers.py` samples beside each topology event and took
+the events from `mesh.shell.stations._anchor_stations`: a module of the blade package
+importing the mesh package, and an underscore name across directories (decision
+0053). The inventory of span events (a web's entry and exit, a cap meeting the
+closure, the ends of authored windows, key crossings) is blade topology that the
+mesher reads, not part of the mesher. The same change added a bare `1.0e-6` and a test
+tolerance of `1e-3`.
+
+**Fix.** The inventory moved, unchanged, to `blade/topology/crossings.py`
+(`ShellEvent`, `shell_events`, `anchor_stations` on the `blade.topology` door);
+`mesh.shell.stations` imports it under the names it had, and the layer reader takes
+it from the door. `_EVENT_SIDE` is the solve tolerance (the same value), and the test
+compares to `1e-5`. No result changes.
+
+**Test.** `tests/test_doors.py`, `tests/test_import_boundary.py`,
+`tests/test_tolerance_model.py`, `tests/test_no_masking.py`.
+
+**Status.** Fixed (closes #502).
+
+## BG-139
+
 **Symptom.** On two public wind reference blades the trailing-edge reinforcement
 layers covered the whole loop, and the shell's layer mass was about twice the
 published blade mass on one of them.
@@ -3397,9 +3423,9 @@ widths before they read the anchors.
 
 **Status.** Fixed (closes #499).
 
-## BG-139
+## BG-140
 
-**Symptom.** With BG-138 fixed, the partition mesh of one public wind reference blade
+**Symptom.** With BG-139 fixed, the partition mesh of one public wind reference blade
 stopped with `TypeError: '>' not supported between instances of 'NoneType' and 'tuple'`
 in `_held_u`.
 
@@ -3413,16 +3439,16 @@ were of kinds that do not compare.
 
 **Status.** Fixed (closes #499).
 
-## BG-140
+## BG-141
 
-**Symptom.** With BG-138 fixed, 47 skin elements of one public wind reference blade at
+**Symptom.** With BG-139 fixed, 47 skin elements of one public wind reference blade at
 h = 1 m, on a pressure-side bay between 70 m and 89 m, had no layer.
 
 **Root cause.** The bay is a sliver where a cap edge runs along a web foot, and it goes
 and comes back several times along the span. `_partition_changes` only bisected
 between consecutive samples whose partitions differ. The blade's stations either
 side of the stretch both had the bay, so its deaths and rebirths were not seen, and
-the layer tables on the bay stopped at its first death. Before BG-138 the
+the layer tables on the bay stopped at its first death. Before BG-139 the
 trailing-edge band's whole-loop placeholder covered the bay and hid this.
 
 **Fix.** `_partition_changes` first probes each interval of the samples at most

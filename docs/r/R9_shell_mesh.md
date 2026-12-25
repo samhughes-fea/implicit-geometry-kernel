@@ -201,6 +201,37 @@ has fewer than 8 edges, edges are added one at a time to the segment with the
 longest edge, so a rib or the tip always has a ring to fill
 ([ADR 0007](../decisions/0007-rib-cells-as-triangles.md)).
 
+**Columns faired along the span.** (R9.8) places each station's nodes by that
+station's measure alone. Where a refinement comes and goes along the span (a
+corner near the trailing edge that sharpens over a few rows), two neighbouring
+rows of one count put their nodes at different places across the segment: the
+columns lean, and a column that moves $\Delta$ round the ring over a bay of length
+$\Delta z$ shears the quads beside it by $\arctan(\Delta/\Delta z)$. Over every run
+of stations $j = a, \dots, b$ on which a segment keeps its count, with
+$f^0_{j,i} \in [0, 1]$ the place of node $i$ across the segment by (R9.8) and
+$w_j$ the segment's width, the nodes are placed at the minimiser of
+
+\begin{equation*}
+\sum_{j=a}^{b} \big(f_{j,i} - f^0_{j,i}\big)^2
++ \lambda^2 \sum_{j=a}^{b-1} \Big(\frac{f_{j+1,i} - f_{j,i}}{z_{j+1} - z_j}\Big)^2 ,
+\qquad
+\max_{i,j}\ \frac{|f_{j+1,i} - f_{j,i}|\,\tfrac12 (w_j + w_{j+1})}{z_{j+1} - z_j} \le \tan\theta ,
+\tag{R9.34}
+\end{equation*}
+
+with $\tan\theta = 0.5$ and the fairing length $\lambda$ the smallest of half the
+shortest bay doubled $0, 1, 2, \dots$ times for which the bound on the right
+holds. A run that meets the bound as placed is left as placed, node for node. The
+minimiser is $f = (I + \lambda^2 D^{\mathsf T} D)^{-1} f^0$ with $D$ the difference
+quotient along the run. The matrix is a symmetric M-matrix whose rows sum to one,
+so its inverse has no negative entry and rows that sum to one: every faired row is
+a weighted mean of the placed rows. The nodes therefore keep their order, the
+segment's two mesh lines do not move, each edge is a weighted mean of the edges
+(R9.8) gave that column along the run, and each column keeps its mean place over
+the run. The bound is on the move across the segment; the lean the surface itself
+gives a column (taper, twist) is not counted, and a bay in which the count changes
+is not faired: the lean beside a pattern there is the pattern's own (Section 6).
+
 ### 3.5 Mesh lines that exist only on part of the span
 
 Every web foot is a mesh line at every station, so the number of lines round the
@@ -964,7 +995,7 @@ round-off. Geometry only: what the field perturbs, and the response, are the cal
    three edges round the ring, and every transition's two counts within what its
    pattern takes in one bay. A failure names the block and the row. No node exists
    yet; the graph stays on the mesh as `ShellMesh.blocks`.
-7. Place nodes; join rows into quads with data (R9.11). With
+7. Place nodes, each segment's columns faired along the span by (R9.34); join rows into quads with data (R9.11). With
    `section_curve="spline"`, place them on the smooth curves and solve each web
    foot onto both by (R9.18).
 8. Fill rib and tip cells by Section 3.8. With `trailing_edge="medial"`, steps 3
@@ -976,8 +1007,8 @@ round-off. Geometry only: what the field perturbs, and the response, are the cal
 | Result | Function |
 |---|---|
 | (R9.1) | `mesh.shell.stations._target_edge`, `TIP_H_OVER_C` |
-| (R9.2) | `mesh.shell.stations._n_bays`, `_fill_gaps`, `_anchor_stations`, `mesh_stations` |
-| (R9.3) | `mesh.shell.stations._web_events`, `_closure_events`, `_bracket_change`, `_shell_events`; `blade.topology.crossings._key_crossings` |
+| (R9.2) | `mesh.shell.stations._n_bays`, `_fill_gaps`, `mesh_stations`; `blade.topology.anchor_stations` |
+| (R9.3) | `blade.topology.crossings.web_events`, `closure_events`, `_bracket_change`, `shell_events`, `_key_crossings` (read by `mesh.shell.stations`) |
 | (R9.4)–(R9.7) | `blade.topology.sizing.window_kappa`, `graded_edge`, `edge_measure`, `mesh.shell.partition_mesh._edge_measure`; `blade.topology.sizing.EPS_OVER_C` |
 | (R9.8) | `mesh.shell.partition_mesh._ts_between`, `_StationLoop`, and the counts in `partition_mesh` |
 | (R9.9) | `mesh.shell.partition_mesh._held_u`, `_hold_absent`, `_hold_among_feet`, `_ring_breaks` |
@@ -1000,6 +1031,7 @@ round-off. Geometry only: what the field perturbs, and the response, are the cal
 | (R9.31) | `mesh.shell.stations._graded_rows`, `_fill_gaps`, `_PITCH_GROWTH` |
 | (R9.32) | `mesh.shell.partition_mesh._pentagon_transition`, `_pentagon_edges`, `_TRANSITIONS`; `ShellMesh.pentagon_rows`; `mesh.shell.invariants._check_pentagons` |
 | (R9.33) | `mesh.shell.counts.solve_counts`, `CHANGE`, `PATTERN`, `SQUARE`, `BESIDE`; `partition_mesh(..., counts="solve")` |
+| (R9.34) | `mesh.shell.span_fairing.fair_columns`, `LEAN`; in `partition_mesh` before the skin nodes are placed |
 | Block graph (Section 4, step 6) | `mesh.shell.blocks.BlockGraph`, `BlockMember`, `ShellBlock`, `BlockGraph.check`; `ShellMesh.blocks` |
 | (R9.20) | `mesh.shell.sizing.curvature_metric`, `CurvatureMetric`, `metric_quality` |
 | (R9.21) | `mesh.quality.linear_jacobian_quality`, `curved_jacobian_quality`; `element_quality` columns `scaled_jacobian`, `condition`; `mesh.shell.check_shell_mesh`, `check_quadratic_shell_mesh`, `quadratic_shell_mesh(strict=True)` |
@@ -1055,6 +1087,13 @@ round-off. Geometry only: what the field perturbs, and the response, are the cal
    would then share a node. The quads beside and on such a web are thinner than $e$
    edges; the sizing contract's test records the layouts that hold them (plan row
    SS4c).
+12. **Lean beside a count change.** (R9.34) fairs runs of one count. In a bay where a
+   segment's count changes by two, the plain quads beside a three-to-one pattern
+   lean by up to one edge over the bay (the two rows' spacings differ by that
+   much at the pattern), which is $\arctan(\ell/\Delta z)$: about $60^\circ$ where
+   the bay is half an edge long. On the web-less gallery layout these are the
+   worst quads left (scaled Jacobian 0.45); with `transitions="pentagon"` the
+   count changes by one and the same layout has none below 0.63.
 
 ## 7. Verification
 

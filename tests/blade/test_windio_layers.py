@@ -172,12 +172,12 @@ def _te_band_structure(width: float) -> dict:
 
 
 def test_an_anchor_arc_given_as_a_width_is_that_width_along_the_surface(geo):
-    """BG-138: the file's own end table is a placeholder; the width in metres defines it.
+    """BG-139: the file's own end table is a placeholder; the width in metres defines it.
 
     Checked where the width is given; between those samples the arc is linear.
     """
     from implicit_geometry_kernel.blade import layer_extents_from_windio, write_windio
-    from implicit_geometry_kernel.blade.windio_arc import resolve_arc_widths
+    from implicit_geometry_kernel.blade.windio_arc import _arc_lengths, resolve_arc_widths
 
     width = 0.25
     structure = _te_band_structure(width)
@@ -185,11 +185,10 @@ def test_an_anchor_arc_given_as_a_width_is_that_width_along_the_surface(geo):
     (band,) = resolved["anchors"]
     assert structure["anchors"][0]["end_nd_arc"]["values"] == [1.0, 1.0]  # input untouched
     for z in (0.0, 2.5, 5.0):
-        loop = geo.section_at(z).shell_graph().loop
-        perimeter = sum(float(np.linalg.norm(np.diff(np.asarray(r.points)[:, :2], axis=0), axis=1).sum())
-                        for r in loop)
+        chord, _tw, _pa, _off, (x, upper, lower) = geo.interpolate(z)
+        surface = _arc_lengths(np.asarray(x), np.asarray(upper), np.asarray(lower))[0]  # unit chord
         end = float(np.interp(z / 5.0, band["end_nd_arc"]["grid"], band["end_nd_arc"]["values"]))
-        assert end * perimeter == pytest.approx(width, rel=0.03)
+        assert end * surface * chord == pytest.approx(width, rel=1e-9)
 
     doc = write_windio(geo, version="2.0")
     doc["components"]["blade"]["structure"] = structure
@@ -201,7 +200,7 @@ def test_an_anchor_arc_given_as_a_width_is_that_width_along_the_surface(geo):
 
 
 def test_a_partition_that_goes_and_comes_back_between_two_samples_is_seen(geo, monkeypatch):
-    """BG-140: a sliver bay gone over part of the span, with the same partitions at both samples."""
+    """BG-141: a sliver bay gone over part of the span, with the same partitions at both samples."""
     from implicit_geometry_kernel.blade import windio_layers
 
     def hosts(_geo, z):

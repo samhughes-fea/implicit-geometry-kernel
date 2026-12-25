@@ -688,7 +688,7 @@ def _blade_from_windio(source: Mapping[str, Any], *, concept=None,
     shape = read_windio_outer_shape(doc)
     structure = _blade(doc).get("structure") or {}
     # the outer shape alone, on which the file's arcs are placed (web feet, cap edges),
-    # and arcs the file gives as a width in metres (BG-138)
+    # and arcs the file gives as a width in metres (BG-139)
     oml = _oml_blade(shape)
     conv = _resolve_convention(arc_convention, structure, shape, oml)
     structure = resolve_arc_widths(structure, oml, shape.z_of_s, arc_convention=conv)

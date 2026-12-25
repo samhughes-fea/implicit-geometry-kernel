@@ -142,7 +142,7 @@ def test_a_partition_born_between_two_stations_gets_its_layers_from_its_birth():
     (born,) = outboard - inboard
     (e,) = [e for e in extents if e.host == born]
     assert e.layer == "aft_core"
-    assert e.z_range == pytest.approx((0.4 * SPAN, SPAN), abs=1e-3)
+    assert e.z_range == pytest.approx((0.4 * SPAN, SPAN), abs=1e-5)
     mesh = shell_mesh(geo, h=0.4, method="partition", sub_partitions=extents)
     a = assign_layer_extents(mesh, geo, extents)
     on_web = [i for i, p in enumerate(mesh.partition) if p == born]

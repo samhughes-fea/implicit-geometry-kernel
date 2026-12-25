@@ -5,7 +5,7 @@
 
 The blade's conforming shell mesh, with its checks, fills and writers.
 
-53 modules, 19,319 lines, 258 public names. ↑ [Module map](../D11_module_map.md)
+54 modules, 19,453 lines, 260 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.mesh`
 
@@ -237,6 +237,15 @@ Column counts of a shell segment along the span, solved as one problem. Module, 
 | Name | Kind | Summary |
 |---|---|---|
 | `solve_counts` | function | Column count of one segment at each of its stations, of least cost. |
+
+## `implicit_geometry_kernel.mesh.shell.curvature_class`
+
+Element quality of a shell mesh by the curvature class of the surface under it. Module, 134 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/curvature_class.py).
+
+| Name | Kind | Summary |
+|---|---|---|
+| `curvature_classes` | function | The curvature class of each element of `mesh`. |
+| `quality_by_class` | function | Scaled Jacobian of the skin and web quads of `mesh`, by curvature class. |
 
 ## `implicit_geometry_kernel.mesh.shell.fibre`
 

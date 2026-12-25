@@ -981,6 +981,57 @@ quadrature's order, $O(h^2)$ for lumped areas and an exponential kernel, whose k
 $r = 0$ limits any rule; all modes together rebuild $\mathbf C$ at the nodes to
 round-off. Geometry only: what the field perturbs, and the response, are the caller's.
 
+### 3.21 Quality by curvature class
+
+A structured grid is judged by the surface under it. A flat or a developable
+block can hold quads that are undistorted in the surface; a doubly curved one
+cannot, and a shape measured in space mixes the distortion of the grid in the
+surface with the bend of the surface under the element. With the principal
+curvatures $k_1, k_2$ at an element's centroid (`element_curvature`, decision
+0029) and its mean edge $\bar e$, the element's class counts the principal
+directions along which the surface turns across it,
+
+\begin{equation*}
+n_\kappa = \#\{\, i : |k_i|\,\bar e > \vartheta \,\}, \qquad \vartheta = 0.02,
+\tag{R9.35}
+\end{equation*}
+
+flat for $n_\kappa = 0$, singly curved for 1, doubly curved for 2
+(`mesh.shell.curvature_class.curvature_classes`). $\vartheta$ is about one degree,
+a sagitta of $\bar e / 400$: the class is a property of the surface at the size of
+the mesh, so a gently curved skin is flat to a fine mesh. The scaled Jacobian
+(R9.21) of each class is reported twice (`quality_by_class`): of the element as it
+is, and of the element laid on the tangent plane at its centroid, which is its
+shape in the surface's own metric to first order in $|k|\bar e$. An element that
+spans a crease (its own normal more than $30^\circ$ from the surface normal, as
+across a sharp trailing edge) has no tangent plane and is left out of the second.
+
+Measured at the default settings (the 18 gallery layouts at $h = 0.12$ m on the
+12 m blade; a cylinder, a barrel and a waist of circular sections, 2 m long with
+radii between 0.5 and 0.75 m, at $h = 0.08$ m, with the 2D-F-LC-0R and 0A-LC-0R
+layouts):
+
+| Blades | Class | Quads per mesh | Worst scaled Jacobian | Worst, in the surface | Quads under 0.6 |
+|---|---|---|---|---|---|
+| 18 gallery layouts | flat (webs, 89 %) | 0 to 1,718 | 0.585 | 0.585 | 8, on three layouts |
+| | singly curved (skin) | 3,567 to 4,388 | 0.543 | 0.542 | 1 |
+| | doubly curved | 0 to 104 | 0.615 | 0.615 | 0 |
+| Cylinder | flat, singly curved | 550 and 1,100 to 1,200 | 1.000 | 1.000 | 0 |
+| Barrel | doubly curved | 944 to 1,004 | 0.757 | 0.758 | 0 |
+| | flat, singly curved | 466 to 674 | 0.732 | 0.732 | 0 |
+| Waist | doubly curved | 756 to 760 | 0.772 | 0.772 | 0 |
+| | flat, singly curved | 530 to 714 | 0.730 | 0.730 | 0 |
+
+Three results follow. The gallery blades are ruled between their stations, so
+their skins are singly curved at the size of a mesh and their webs flat: fewer than
+1 % of their quads are doubly curved, and those come from twist and taper. The
+doubly curved class is therefore measured on the barrel and the waist, where it
+holds a third to two thirds of the quads, and it keeps the floor of the other
+classes. The two measures agree to 0.003 in every class, so at these sizes the
+quality of the grid is the quality in the surface, and the worst quads are a
+matter of how counts and columns run (Limit 12), not of curvature. Eight of the
+nine gallery quads under 0.6 are flat web quads.
+
 ## 4. Algorithm
 
 `shell_mesh(geo, h=h)` with the partition mesher:
@@ -1048,6 +1099,7 @@ round-off. Geometry only: what the field perturbs, and the response, are the cal
 | (R9.33) | `mesh.shell.counts.solve_counts`, `CHANGE`, `PATTERN`, `SQUARE`, `BESIDE`; `partition_mesh(..., counts="solve")` |
 | (R9.34) | `mesh.shell.span_fairing.fair_strip`, `same_columns`, `LEAN`, `KEEP`, `GROW`; `mesh.shell.partition_mesh._pattern_joins`, `_CHANGE_LEAN` |
 | Block graph (Section 4, step 6) | `mesh.shell.blocks.BlockGraph`, `BlockMember`, `ShellBlock`, `BlockGraph.check`; `ShellMesh.blocks` |
+| (R9.35) | `mesh.shell.curvature_class.curvature_classes`, `quality_by_class`, `TURN`, `CLASSES` |
 | (R9.20) | `mesh.shell.sizing.curvature_metric`, `CurvatureMetric`, `metric_quality` |
 | (R9.21) | `mesh.quality.linear_jacobian_quality`, `curved_jacobian_quality`; `element_quality` columns `scaled_jacobian`, `condition`; `mesh.shell.check_shell_mesh`, `check_quadratic_shell_mesh`, `quadratic_shell_mesh(strict=True)` |
 | (R9.17) | `mesh.shell.partition_mesh._band_t`, `_breakpoints`; `structure.SubPartition.t_window`; `blade.foot_bands.foot_sub_partitions` |
@@ -1109,6 +1161,14 @@ round-off. Geometry only: what the field perturbs, and the response, are the cal
    a small tip) the bay is half an edge long and the bounds are met first; the
    gallery layouts keep four or five quads with a scaled Jacobian between 0.58 and
    0.6 there. Web strips are not faired.
+13. **Curvature classes.** (R9.35) reads the curvature at an element's centroid, so
+   an element that spans a crease is classed by the curvature beside the crease. A
+   partition that is on one mesh station only (a cap beside its end near the tip, 24
+   to 125 quads on the gallery layouts whose webs are placed by the pitch axis) has
+   no patch to take a curvature from and is reported as `unset`. The measurement
+   covers surfaces whose sections are convex loops; no smoothing of doubly curved
+   blocks is built, since the table of Section 3.21 shows no shortfall there (plan
+   row SS11).
 
 ## 7. Verification
 

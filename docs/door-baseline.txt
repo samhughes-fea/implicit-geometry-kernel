@@ -101,7 +101,6 @@ past-door mesh/shell/shell_mesh.py -> blade.loft.parallel_cuts
 past-door mesh/shell/smooth_section.py -> blade.section_curves
 past-door mesh/shell/spanwise.py -> blade.topology.sizing
 past-door mesh/shell/stations.py -> blade.topology.crossings
-past-door mesh/shell/stations.py -> blade.trailing_edge
 past-door mesh/shell/tolerance.py -> blade.parameters
 past-door mesh/solid/layered.py -> blade.digest
 past-door mesh/solid/layered.py -> blade.field
@@ -219,7 +218,6 @@ private mesh/gmsh/partitions.py -> mesh.shell.spanwise:_le_te_points
 private mesh/shell/partition_mesh.py -> mesh.quality.metrics:_measure
 private mesh/shell/quadratic.py -> mesh.quality.shape:_QUAD8_D
 private mesh/shell/quadratic.py -> mesh.quality.shape:_TRI6_D
-private mesh/shell/stations.py -> blade.topology.crossings:_key_crossings
 private mesh/solid/section.py -> blade.patch:_spline_second
 private mesh/solid/section.py -> blade.solid_regions:_mapped_regions
 private mesh/tables/checks.py -> mesh.health.registry:_FREE_EDGE_SURFACES

@@ -1007,8 +1007,8 @@ round-off. Geometry only: what the field perturbs, and the response, are the cal
 | Result | Function |
 |---|---|
 | (R9.1) | `mesh.shell.stations._target_edge`, `TIP_H_OVER_C` |
-| (R9.2) | `mesh.shell.stations._n_bays`, `_fill_gaps`, `_anchor_stations`, `mesh_stations` |
-| (R9.3) | `mesh.shell.stations._web_events`, `_closure_events`, `_bracket_change`, `_shell_events`; `blade.topology.crossings._key_crossings` |
+| (R9.2) | `mesh.shell.stations._n_bays`, `_fill_gaps`, `mesh_stations`; `blade.topology.anchor_stations` |
+| (R9.3) | `blade.topology.crossings.web_events`, `closure_events`, `_bracket_change`, `shell_events`, `_key_crossings` (read by `mesh.shell.stations`) |
 | (R9.4)–(R9.7) | `blade.topology.sizing.window_kappa`, `graded_edge`, `edge_measure`, `mesh.shell.partition_mesh._edge_measure`; `blade.topology.sizing.EPS_OVER_C` |
 | (R9.8) | `mesh.shell.partition_mesh._ts_between`, `_StationLoop`, and the counts in `partition_mesh` |
 | (R9.9) | `mesh.shell.partition_mesh._held_u`, `_hold_absent`, `_hold_among_feet`, `_ring_breaks` |

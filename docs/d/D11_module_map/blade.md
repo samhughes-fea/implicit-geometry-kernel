@@ -5,7 +5,7 @@
 
 Blades and wings: airfoils, spanwise stations, lofting and cut sections.
 
-60 modules, 18,933 lines, 421 public names. ↑ [Module map](../D11_module_map.md)
+60 modules, 19,213 lines, 428 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.blade`
 
@@ -612,15 +612,22 @@ Blade definition: spanwise stations, skin regions and shear webs. Module, 233 li
 
 ## `implicit_geometry_kernel.blade.topology`
 
-Authored wall-region graph and mapped loft: named regions keep their identity along the span. Package, 80 lines, [source](../../../src/implicit_geometry_kernel/blade/topology/__init__.py).
+Authored wall-region graph and mapped loft: named regions keep their identity along the span. Package, 84 lines, [source](../../../src/implicit_geometry_kernel/blade/topology/__init__.py).
 
 ## `implicit_geometry_kernel.blade.topology.crossings`
 
-Stations where two skin keys swap order along the span. Module, 143 lines, [source](../../../src/implicit_geometry_kernel/blade/topology/crossings.py).
+Span events: where the section's topology changes along the span. Module, 419 lines, [source](../../../src/implicit_geometry_kernel/blade/topology/crossings.py).
 
 | Name | Kind | Summary |
 |---|---|---|
 | `key_crossing_stations` | function | Spans between consecutive `zs` where two skin keys swap order, to `rel_tol` of the span. |
+| `ShellEvent` | class | A span constraint with feature identity and, when sampled, its bracket. |
+| `unique_z` | function | Sorted stations merged when closer than `abs_tol` (metres). |
+| `web_events` | function | Locate geometric web entries and exits between the blade's defining cuts. |
+| `closure_events` | function | Find cap/closure contacts before regular meshing rows are chosen. |
+| `shell_events` | function | Inventory of authored and observed shell constraints used to place rows. |
+| `crossing_events` | function | Keep the identities and sides of keys that exchange order. |
+| `anchor_stations` | function | Spanwise stations the section sample (`defining=True`) or the mesh must contain. |
 
 ## `implicit_geometry_kernel.blade.topology.fields`
 

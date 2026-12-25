@@ -41,6 +41,7 @@ from implicit_geometry_kernel.blade.topology.network import (
     WallBranch,
     wall_meta_from_cut,
 )
+from implicit_geometry_kernel.blade.topology.crossings import ShellEvent, anchor_stations, shell_events
 
 __all__ = [
     "Anchor",
@@ -49,10 +50,12 @@ __all__ = [
     "WallBranch",
     "LoopBranch",
     "Region",
+    "ShellEvent",
     "ShellTopologyTemplate",
     "WallRegionGraph",
     "WebBranch",
     "WebMember",
+    "anchor_stations",
     "rib_cell_polygons_from_samples",
     "place_station_keys",
     "station_key_points",
@@ -63,6 +66,7 @@ __all__ = [
     "span_thickness",
     "station_live_thickness",
     "section_cut_near",
+    "shell_events",
     "signatures_compatible",
     "wall_meta_from_cut",
     "te_opening",

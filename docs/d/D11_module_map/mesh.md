@@ -5,7 +5,7 @@
 
 The blade's conforming shell mesh, with its checks, fills and writers.
 
-53 modules, 19,403 lines, 258 public names. ↑ [Module map](../D11_module_map.md)
+53 modules, 19,148 lines, 257 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.mesh`
 
@@ -443,11 +443,10 @@ Leading- and trailing-edge span lines and the sagitta checks that refine station
 
 ## `implicit_geometry_kernel.mesh.shell.stations`
 
-Span stations of the shell mesh: target edge length, anchor and drop stations, grading. Module, 522 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/stations.py).
+Span stations of the shell mesh: target edge length, anchor and drop stations, grading. Module, 267 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/stations.py).
 
 | Name | Kind | Summary |
 |---|---|---|
-| `ShellEvent` | class | A span constraint with feature identity and, when sampled, its bracket. |
 | `mesh_stations` | function | Span stations of the mesh. |
 
 ## `implicit_geometry_kernel.mesh.shell.tolerance`

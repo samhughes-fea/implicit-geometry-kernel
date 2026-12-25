@@ -1425,22 +1425,31 @@ def partition_mesh(geo, *, h: float, zs: Sequence[float] | None = None,
                                transitions=transitions)
 
 
-def _graphs_past_ends(geo, z_list: Sequence[float], graphs: Sequence[Any]) -> list:
-    """``graphs`` with each row where an authored window ends read just outboard of that end.
+def _loops_past_ends(geo, z_list: Sequence[float], h: float, chords: Sequence[float],
+                     te_pts: np.ndarray) -> dict:
+    """``{station: loop}`` of the skin loop just outboard of each row where an authored window ends.
 
     A web, a cap edge or a stringer is still there on the section at the end of its
-    span window, but the bay that starts on that row has none of it. A bay's elements
-    take their partitions from the row at its root, so the row is the section just past
-    the end (a solve tolerance), as it is for a web that leaves the section by itself
-    (``web_events`` keeps the outboard cut). The ending web's own strip still reaches the
-    row, from the section just inside its span.
+    span window, so that row keeps its own section: its nodes, and the ending
+    member's strip up to it. The bay that starts on the row has none of the member,
+    and a skin element takes its partition from the row at its bay's root. For that
+    bay alone the partitions are read a solve tolerance past the end, as for a web
+    that leaves the section by itself (``web_events`` keeps the outboard cut).
     """
     tip = float(geo.stations[-1].z)
     ends = [w.z1 for w in (*geo.region_graph.webs, *geo.region_graph.anchors)]
     ends += [m.extent[1] for m in geo.stringers if m.extent is not None]
     side = DEFAULT_TOLERANCES.solve
     at_end = {round(float(z), 9) for z in ends if z is not None and float(z) + side < tip}
-    return [shell_graph_at(geo, z + side) if round(z, 9) in at_end else g for z, g in zip(z_list, graphs)]
+    out: dict = {}
+    for j, z in enumerate(z_list):
+        if round(z, 9) not in at_end:
+            continue
+        g = shell_graph_at(geo, z + side)
+        flip = _flipped(g)
+        names, seam = _seam_at_te(g, flip, _start_at_te(g, flip, _graph_signature(g)[0], np.asarray(te_pts[j], float)))
+        out[j] = _station_loop(g, flip, names, float(h), chords[j], seam)
+    return out
 
 
 def _shared_event_run(geo, name: str, z_row: float, side: float, reach: float):
@@ -1503,7 +1512,6 @@ def _partition_mesh(geo, *, h: float, zs: Sequence[float] | None, sub_partitions
     graphs = [shell_graph_at(geo, z) for z in z_list]
     if zs is None:
         z_list, graphs = _grade_span(geo, z_list, graphs, float(h))
-    graphs = _graphs_past_ends(geo, z_list, graphs)
     # Metric band edges (decision 0031) become t laws through these stations.
     sub_partitions = resolve_insets(sub_partitions, geo, z_list, graphs=graphs)
     # Bands whose t edges are mesh lines; a layer extent with mesh_lines="span"
@@ -1531,6 +1539,7 @@ def _partition_mesh(geo, *, h: float, zs: Sequence[float] | None, sub_partitions
         seams.append(seam)
     loop_names = sorted({n for c in chains for n in c})
     loops = [_station_loop(g, flips[j], names_at[j], float(h), chords[j], seams[j]) for j, g in enumerate(graphs)]
+    past_ends = _loops_past_ends(geo, z_list, float(h), chords, te_pts)
 
     # Webs may start or stop inside the span. Each web's stations must be one
     # unbroken run. A web that ends on a station (a birth or death anchor) is
@@ -2081,7 +2090,9 @@ def _partition_mesh(geo, *, h: float, zs: Sequence[float] | None, sub_partitions
             # layers and layer thicknesses all come from the root run, or, for a
             # triangle of a changeover bay, from the station that has the closure.
             jo = j + own
-            r0 = loops[jo].run_at(0.5 * (ring_u[jo][i0] + ring_u[jo][i1]))
+            # A bay whose root row is the end of a web's span has the partitions past that end (BG-143).
+            named = past_ends.get(jo, loops[jo]) if own == 0 else loops[jo]
+            r0 = named.run_at(0.5 * (ring_u[jo][i0] + ring_u[jo][i1]))
             elements.append(elem)
             asked = target(ring_u[jo][i0], ring_u[jo][i1], loops[jo].u, loops[jo].w, loops[jo].length)
             targets.append(min(asked, own_width(j, jo, i0)))

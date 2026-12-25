@@ -204,33 +204,42 @@ longest edge, so a rib or the tip always has a ring to fill
 **Columns faired along the span.** (R9.8) places each station's nodes by that
 station's measure alone. Where a refinement comes and goes along the span (a
 corner near the trailing edge that sharpens over a few rows), two neighbouring
-rows of one count put their nodes at different places across the segment: the
-columns lean, and a column that moves $\Delta$ round the ring over a bay of length
-$\Delta z$ shears the quads beside it by $\arctan(\Delta/\Delta z)$. Over every run
-of stations $j = a, \dots, b$ on which a segment keeps its count, with
-$f^0_{j,i} \in [0, 1]$ the place of node $i$ across the segment by (R9.8) and
-$w_j$ the segment's width, the nodes are placed at the minimiser of
+rows put their nodes at different places across the segment: the columns lean,
+and a column that moves $\Delta$ round the ring over a bay of length $\Delta z$
+shears the quads beside it by $\arctan(\Delta/\Delta z)$. In a bay where the
+segment's count changes, the columns beside a pattern lean by the pattern's own
+mismatch, about one edge. Over every run of stations on which a segment has
+width, with $f^0_{j,i} \in [0, 1]$ the place of node $i$ across the segment by
+(R9.8) and $w_j$ the segment's width, the nodes are placed at the minimiser of
 
 \begin{equation*}
-\sum_{j=a}^{b} \big(f_{j,i} - f^0_{j,i}\big)^2
-+ \lambda^2 \sum_{j=a}^{b-1} \Big(\frac{f_{j+1,i} - f_{j,i}}{z_{j+1} - z_j}\Big)^2 ,
+\sum_{j,i} \big(f_{j,i} - f^0_{j,i}\big)^2
++ \lambda^2 \sum_{j} \sum_{(a, b) \in J_j} \Big(\frac{f_{j+1}(b) - f_{j}(a)}{z_{j+1} - z_j}\Big)^2 ,
 \qquad
-\max_{i,j}\ \frac{|f_{j+1,i} - f_{j,i}|\,\tfrac12 (w_j + w_{j+1})}{z_{j+1} - z_j} \le \tan\theta ,
+\max_{j,\ (a,b) \in J_j}\ \frac{|f_{j+1}(b) - f_{j}(a)|\,\tfrac12 (w_j + w_{j+1})}{\alpha_{ab}\,(z_{j+1} - z_j)} \le \tan\theta ,
 \tag{R9.34}
 \end{equation*}
 
-with $\tan\theta = 0.5$ and the fairing length $\lambda$ the smallest of half the
-shortest bay doubled $0, 1, 2, \dots$ times for which the bound on the right
-holds. A run that meets the bound as placed is left as placed, node for node. The
-minimiser is $f = (I + \lambda^2 D^{\mathsf T} D)^{-1} f^0$ with $D$ the difference
-quotient along the run. The matrix is a symmetric M-matrix whose rows sum to one,
-so its inverse has no negative entry and rows that sum to one: every faired row is
-a weighted mean of the placed rows. The nodes therefore keep their order, the
-segment's two mesh lines do not move, each edge is a weighted mean of the edges
-(R9.8) gave that column along the run, and each column keeps its mean place over
-the run. The bound is on the move across the segment; the lean the surface itself
-gives a column (taper, twist) is not counted, and a bay in which the count changes
-is not faired: the lean beside a pattern there is the pattern's own (Section 6).
+where $J_j$ is the set of joins of bay $j$: places on its two rows that face each
+other. In a bay of one count, node $i$ faces node $i$ and $\alpha = 1$. In a bay
+where the count changes, a node that runs through faces its node on the other row
+with $\alpha = 2$, and a node that ends in a pattern faces the place on the narrow
+edge it stands under (a third or two thirds along it for (R9.28), its middle for
+(R9.32)), free of the bound. $\tan\theta = 0.5$, so a plain column is held to about
+$27^\circ$ and a column through a count change to $45^\circ$; a tighter bound there
+presses the pattern's own quads out of shape. The fairing length $\lambda$ is the
+smallest of half the shortest bay doubled $0, 1, 2, \dots$ times for which the bound
+holds, and the doubling stops where a faired edge would leave $[0.75, 1.3]$ times
+the edge (R9.8) gave it. A segment that meets the bound as placed is left as placed,
+node for node. The system is $(I + \lambda^2 G^{\mathsf T} G) f = f^0$ with $G$ the
+joins' difference quotients, solved once per $\lambda$ with every segment's two
+mesh lines held. Where every bay has one count it parts by column, its matrix is a
+symmetric M-matrix whose rows sum to one, and every faired row is a weighted mean of
+the placed rows: the nodes keep their order and each column keeps its mean place
+over the run. Through a count change the edge bounds keep the order. The lean a
+pattern leaves is shared between the lean itself, shorter edges on the wide row and
+a longer edge on the narrow row. The bound is on the move across the segment; the
+lean the surface itself gives a column (taper, twist) is not counted.
 
 ### 3.5 Mesh lines that exist only on part of the span
 
@@ -439,7 +448,8 @@ share a node: it stays a narrow member (Section 6).
 
 Curvature sizing shortens the skin edges near the nose. Without a matching span
 step the quads there would be long in span and short across it. With $\bar\ell_j$
-the mean loop edge at station $j$ (loop length over $W$ of the whole loop), a bay is
+the typical loop edge at station $j$, the median of the graded edge over the loop's
+arc length (half the loop's length has an edge at least that long), a bay is
 split evenly into
 
 \begin{equation*}
@@ -1013,7 +1023,7 @@ round-off. Geometry only: what the field perturbs, and the response, are the cal
 | (R9.8) | `mesh.shell.partition_mesh._ts_between`, `_StationLoop`, and the counts in `partition_mesh` |
 | (R9.9) | `mesh.shell.partition_mesh._held_u`, `_hold_absent`, `_hold_among_feet`, `_ring_breaks` |
 | Section 3.18 | `mesh.shell.partition_mesh._start_at_te`, `_collapse_closure`, `_skin_bay`, `_segment_fractions`; `mesh.shell.orient._oriented`, `_in_plane_direction`; `mesh.shell.invariants._check_trailing_edge`; `mesh.shell.quadratic.quadratic_shell_mesh` |
-| (R9.10) | `mesh.shell.partition_mesh._grade_span`, `_mean_loop_edge` |
+| (R9.10) | `mesh.shell.partition_mesh._grade_span`, `_typical_loop_edge` |
 | (R9.11) | `mesh.shell.partition_mesh.partition_mesh` (element rows) |
 | (R9.12) | `mesh.fill.delaunay.triangulate_ring`, `_unstructured_seeds`, `_boundary_layer_seeds`, `_smooth_interior`, `_recover_boundary`; `partition_mesh._cells` |
 | (R9.13) | `mesh.shell.orient._oriented` |
@@ -1031,7 +1041,7 @@ round-off. Geometry only: what the field perturbs, and the response, are the cal
 | (R9.31) | `mesh.shell.stations._graded_rows`, `_fill_gaps`, `_PITCH_GROWTH` |
 | (R9.32) | `mesh.shell.partition_mesh._pentagon_transition`, `_pentagon_edges`, `_TRANSITIONS`; `ShellMesh.pentagon_rows`; `mesh.shell.invariants._check_pentagons` |
 | (R9.33) | `mesh.shell.counts.solve_counts`, `CHANGE`, `PATTERN`, `SQUARE`, `BESIDE`; `partition_mesh(..., counts="solve")` |
-| (R9.34) | `mesh.shell.span_fairing.fair_columns`, `LEAN`; in `partition_mesh` before the skin nodes are placed |
+| (R9.34) | `mesh.shell.span_fairing.fair_strip`, `same_columns`, `LEAN`, `KEEP`, `GROW`; `mesh.shell.partition_mesh._pattern_joins`, `_CHANGE_LEAN` |
 | Block graph (Section 4, step 6) | `mesh.shell.blocks.BlockGraph`, `BlockMember`, `ShellBlock`, `BlockGraph.check`; `ShellMesh.blocks` |
 | (R9.20) | `mesh.shell.sizing.curvature_metric`, `CurvatureMetric`, `metric_quality` |
 | (R9.21) | `mesh.quality.linear_jacobian_quality`, `curved_jacobian_quality`; `element_quality` columns `scaled_jacobian`, `condition`; `mesh.shell.check_shell_mesh`, `check_quadratic_shell_mesh`, `quadratic_shell_mesh(strict=True)` |
@@ -1087,13 +1097,13 @@ round-off. Geometry only: what the field perturbs, and the response, are the cal
    would then share a node. The quads beside and on such a web are thinner than $e$
    edges; the sizing contract's test records the layouts that hold them (plan row
    SS4c).
-12. **Lean beside a count change.** (R9.34) fairs runs of one count. In a bay where a
-   segment's count changes by two, the plain quads beside a three-to-one pattern
-   lean by up to one edge over the bay (the two rows' spacings differ by that
-   much at the pattern), which is $\arctan(\ell/\Delta z)$: about $60^\circ$ where
-   the bay is half an edge long. On the web-less gallery layout these are the
-   worst quads left (scaled Jacobian 0.45); with `transitions="pentagon"` the
-   count changes by one and the same layout has none below 0.63.
+12. **Lean beside a count change.** (R9.34) holds a column through a count change
+   to $45^\circ$ where the edge bounds allow, not to the $27^\circ$ of a plain
+   column: the plain quads beside a three-to-one pattern stay the most sheared of
+   the mesh. Where (R9.10) splits a bay (the typical edge is under $h / 1.25$, near
+   a small tip) the bay is half an edge long and the bounds are met first; the
+   gallery layouts keep four or five quads with a scaled Jacobian between 0.58 and
+   0.6 there. Web strips are not faired.
 
 ## 7. Verification
 

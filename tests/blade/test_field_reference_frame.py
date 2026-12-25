@@ -40,20 +40,26 @@ def test_fibre_directions_turn_about_the_normal_and_need_an_angle(blade):
 
 
 def test_the_field_frame_is_the_mesh_laminate_frame(blade):
-    """Closure: at skin nodes, the field's e1 and the mesh frame's e1 agree to the mesh's normal error."""
+    """Closure: at skin nodes, the field's e1 and the mesh frame's e1 agree to the mesh's normal error.
+
+    Every node inside the partition is compared. A node on the partition's end line is
+    shared with the next partition, across the leading edge: the mesh's node frame there is
+    the mean of both sides and the field's is this side's, and they differ by the turn of
+    the surface over half an element (0.03 on this blade at any ``h``).
+    """
     geo, field = blade
     mesh = shell_mesh(geo, h=0.2)
     part = "skin_suction_surface:leading_edge"
     rf = reference_frames(mesh, geo, partition=part, at="nodes")
     z = mesh.nodes[rf.node, 2]
     inner = rf.node[(z > 0.1) & (z < 3.9) & ~rf.fallback]  # off the root and the tip closure
-    pick = inner[:: max(1, inner.size // 12)]
-    assert pick.size >= 6
+    where = field.locate(mesh.nodes[inner])
+    inside = (np.asarray(where.t) > 0.01) & (np.asarray(where.t) < 0.99)
+    assert int(inside.sum()) >= 60
     rows = {int(n): i for i, n in enumerate(rf.node)}
-    where = field.locate(mesh.nodes[pick])
     worst = 0.0
-    for k, n in enumerate(pick):
+    for k in np.flatnonzero(inside):
         F = field.reference_frame(where.run[k], where.t[k], where.z[k])[0]
-        e1 = rf.frame[rows[int(n)], 0]
+        e1 = rf.frame[rows[int(inner[k])], 0]
         worst = max(worst, float(np.linalg.norm(np.cross(F[0], e1))))
     assert worst < 2e-2

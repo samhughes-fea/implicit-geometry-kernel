@@ -5,7 +5,7 @@
 
 The blade's conforming shell mesh, with its checks, fills and writers.
 
-53 modules, 19,150 lines, 257 public names. ↑ [Module map](../D11_module_map.md)
+53 modules, 19,262 lines, 258 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.mesh`
 
@@ -333,7 +333,7 @@ Element orientation, crossed-triangle repair and welding for the shell mesh. Mod
 
 ## `implicit_geometry_kernel.mesh.shell.partition_mesh`
 
-The (t, z) partition mesher: a structured quad grid on every partition (decision 0015). Module, 2,152 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/partition_mesh.py).
+The (t, z) partition mesher: a structured quad grid on every partition (decision 0015). Module, 2,207 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/partition_mesh.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -431,11 +431,12 @@ Smooth section curves for the partition mesher (decision 0017, plan item L4b). M
 
 ## `implicit_geometry_kernel.mesh.shell.span_fairing`
 
-A strip's columns faired along the span. Module, 96 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/span_fairing.py).
+A strip's columns faired along the span. Module, 153 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/span_fairing.py).
 
 | Name | Kind | Summary |
 |---|---|---|
-| `fair_columns` | function | A strip's node places faired along the span until no line of the strip leans more than `lean`. |
+| `same_columns` | function | The joins of a bay whose two rows share their `n + 1` columns. |
+| `fair_strip` | function | A strip's node places faired along the span, through the bays where its count changes. |
 
 ## `implicit_geometry_kernel.mesh.shell.spanwise`
 

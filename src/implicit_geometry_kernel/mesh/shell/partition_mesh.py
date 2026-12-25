@@ -761,6 +761,10 @@ class _StationLoop:
         #: ``[(kind pair, u)]``: each boundary but the ring start, with the kinds
         #: of the partitions before and after it (see :func:`_kind`).
         self.boundaries = [((_kind(names[i - 1]), _kind(names[i])), float(self.s0[i])) for i in range(1, len(names))]
+        if seam is None and len(names) > 1 and names[-1] == CLOSURE_NAME:
+            # The closure ends on the ring start (a flat face split at its pressure-side
+            # corner): its boundary with the first partition is there, on the start, not absent.
+            self.boundaries.insert(0, ((_kind(names[-1]), _kind(names[0])), 0.0))
 
     def _build(self, cones: Sequence[tuple[float, float]]) -> None:
         """``points``, ``u`` and ``w`` round the ring, with junction ``cones`` ``(u, edge)`` (may be empty)."""
@@ -891,7 +895,10 @@ def _track_boundaries(loops: Sequence[Any], feet: dict, foot_lines: list[dict]) 
         # turning into an aerofoil it moves fast as the aft arc shrinks.
         cands = sorted(
             (abs(u - lu), i, key) for i, (pair, u) in enumerate(found) for key, lu in last.items()
-            if key[1] == pair and (abs(u - lu) <= _TRACK_U or CLOSURE_NAME in pair[0])
+            if (key[1] == pair and (abs(u - lu) <= _TRACK_U or CLOSURE_NAME in pair[0]))
+            # The closure's boundary on the ring start follows no web foot there: it is the
+            # line of its kind pair, whatever foot that line followed before.
+            or (u <= _U_TOL and CLOSURE_NAME in pair[0] and key[1][0] == pair[0])
         )
         taken: dict = {}
         used: set = set()
@@ -1424,22 +1431,24 @@ def partition_mesh(geo, *, h: float, zs: Sequence[float] | None = None,
                                transitions=transitions)
 
 
-def _graphs_past_ends(geo, z_list: Sequence[float], graphs: Sequence[Any]) -> list:
-    """``graphs`` with each row where an authored window ends read just outboard of that end.
+def _graphs_past_ends(geo, z_list: Sequence[float], graphs: Sequence[Any]) -> tuple[list[float], list]:
+    """The rows and their graphs, each row where a web or cap window ends moved just outboard of that end.
 
-    A web, a cap edge or a stringer is still there on the section at the end of its
-    span window, but the bay that starts on that row has none of it. A bay's elements
+    A web or a cap edge is still there on the section at the end of its span
+    window, but the bay that starts on that row has none of it. A bay's elements
     take their partitions from the row at its root, so the row is the section just past
     the end (a solve tolerance), as it is for a web that leaves the section by itself
-    (``web_events`` keeps the outboard cut). The ending web's own strip still reaches the
-    row, from the section just inside its span.
+    (``web_events`` keeps the outboard cut). The row stands where it is read, so its
+    nodes are on that section (BG-147). The ending web's own strip still reaches the
+    row, from the section just inside its span. A stringer's end is not such a row: it
+    bounds no partition of the loop, and its strip ends on its own section there (BG-148).
     """
     tip = float(geo.stations[-1].z)
     ends = [w.z1 for w in (*geo.region_graph.webs, *geo.region_graph.anchors)]
-    ends += [m.extent[1] for m in geo.stringers if m.extent is not None]
     side = DEFAULT_TOLERANCES.solve
     at_end = {round(float(z), 9) for z in ends if z is not None and float(z) + side < tip}
-    return [shell_graph_at(geo, z + side) if round(z, 9) in at_end else g for z, g in zip(z_list, graphs)]
+    rows = [float(z) + side if round(z, 9) in at_end else float(z) for z in z_list]
+    return rows, [shell_graph_at(geo, r) if r != float(z) else g for r, z, g in zip(rows, z_list, graphs)]
 
 
 def _shared_event_run(geo, name: str, z_row: float, side: float, reach: float):
@@ -1502,7 +1511,7 @@ def _partition_mesh(geo, *, h: float, zs: Sequence[float] | None, sub_partitions
     graphs = [shell_graph_at(geo, z) for z in z_list]
     if zs is None:
         z_list, graphs = _grade_span(geo, z_list, graphs, float(h))
-    graphs = _graphs_past_ends(geo, z_list, graphs)
+    z_list, graphs = _graphs_past_ends(geo, z_list, graphs)
     # Metric band edges (decision 0031) become t laws through these stations.
     sub_partitions = resolve_insets(sub_partitions, geo, z_list, graphs=graphs)
     # Bands whose t edges are mesh lines; a layer extent with mesh_lines="span"

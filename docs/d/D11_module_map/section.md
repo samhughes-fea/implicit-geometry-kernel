@@ -5,7 +5,7 @@
 
 One structural cross-section built from an aerofoil, a layout and wall gauges.
 
-81 modules, 14,415 lines, 371 public names. ↑ [Module map](../D11_module_map.md)
+81 modules, 14,432 lines, 371 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.section`
 
@@ -821,7 +821,7 @@ Leading- and trailing-edge insert subcomponents. Module, 105 lines, [source](../
 
 ## `implicit_geometry_kernel.section.walls.outer_skin`
 
-Outer skin subcomponent (full annulus or SS/PS half-annulus). Module, 257 lines, [source](../../../src/implicit_geometry_kernel/section/walls/outer_skin.py).
+Outer skin subcomponent (full annulus or SS/PS half-annulus). Module, 274 lines, [source](../../../src/implicit_geometry_kernel/section/walls/outer_skin.py).
 
 | Name | Kind | Summary |
 |---|---|---|

@@ -145,7 +145,11 @@ entries are from a retired repo-root log.
 | [BG-129](#bg-129) | A key crossing found again nanometres from a row gave the shell mesh tens of thousands of rows | **Fixed** |
 | [BG-130](#bg-130) | A windIO layer whose start passes its end along the span was placed round the rest of the loop | **Fixed** |
 | [BG-131](#bg-131) | A windIO layer wrapped from arc 1 left a sliver extent on the pressure side of the trailing edge | **Fixed** |
-| [BG-132](#bg-132) | windIO layer extents are sampled at the blade's stations, so a web that starts between two of them moves a layer edge to another partition unseen | **Open** |
+| [BG-132](#bg-132) | windIO layer extents are sampled at the blade's stations, so a web that starts between two of them moves a layer edge to another partition unseen | **Fixed** |
+| [BG-134](#bg-134) | A share-mode layer gives no share to a triangle with no two nodes on one row, so the element gets no layer | **Fixed** |
+| [BG-135](#bg-135) | Near a small tip a run's trailing-edge end lands on the other surface, so windIO layer windows cover the wrong part of a loop partition | **Fixed** |
+| [BG-136](#bg-136) | An element in one station's plane has no centroid `t` on its partition, so it gets no layer | **Fixed** |
+| [BG-137](#bg-137) | A partition that lives for less than one mesh row has no row at its death, so its elements get no layer | **Open** |
 | [BG-133](#bg-133) | A held cap boundary is placed on the wrong side of the web foot its key names, so a cap edge that leaves a web foot stops the mesh | **Fixed** |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
@@ -3245,9 +3249,23 @@ nothing had changed.
 row is then a sample. With them and one mesh line per layer edge across partitions, the
 blade above meshes past 4.84 m.
 
-**Status.** Open: the default samples should include the blade's topology events, or
-the extents be resolved at the consumer's stations (as `resolve_insets` does for inset
-ends).
+**Second case.** On a public wind reference blade with two webs, about twenty skin
+elements near 17 to 19 m had no layer at all, at h = 1 m. A cap edge crosses a web foot
+there, so the cap and bay partitions split and merge between two stations. Each host's
+table ended at its last station sample, short of the change.
+
+**Fix.** By default the samples are the blade's stations, the mesh's topology events
+(`mesh_stations`' anchors), and two samples at most 1 µm apart on either side of each
+change of the section's partitions between them, found by halving
+(`_partition_changes`). The inboard sample of a change is recorded at the outboard one,
+so a host's table ends on the mesh row of the change, and that row, which has the
+partitions outboard of the change, starts the new partitions' elements. A change that
+comes and goes between two samples with the same partitions is still not seen. With
+this and BG-134, every skin and web element of the blade above has its layers.
+
+**Test.** `tests/blade/test_windio_web_layers.py::test_a_partition_born_between_two_stations_gets_its_layers_from_its_birth`.
+
+**Status.** Fixed (closes #498).
 
 ## BG-133
 
@@ -3282,3 +3300,75 @@ than before.
 **Test.** `tests/test_partition_mesh.py::test_a_held_web_foot_stays_on_its_side_of_the_boundaries_keyed_to_it`.
 
 **Status.** Fixed (#496, closes #494).
+
+## BG-134
+
+**Symptom.** With layer edges as covered shares (`mesh_lines="span"`), one skin element
+of a public wind reference blade had no layer, though its centroid lies inside its
+partition's layer windows.
+
+**Root cause.** `_covered_share` groups an element's nodes by row and takes the overlap
+of each row's `t` interval with the window. A triangle that zips two lines meeting
+between stations (BG-099) has its three nodes on three rows, so no row had two nodes,
+the share was 0, and every layer was left out.
+
+**Fix.** An element with no row of two nodes takes its own `t` interval against the
+window at its centroid.
+
+**Test.** `tests/mesh/test_layer_share_rows.py::test_a_triangle_with_no_two_nodes_on_a_row_takes_its_own_width`.
+
+**Status.** Fixed (closes #498).
+
+## BG-135
+
+**Symptom.** On a public wind reference blade, skin elements in the last 3 m before the
+tip had no layer, or only some of their layers, though the file's whole-loop layers
+cover them. The suction skin's window of the whole-loop layer shrank from `t` = 0 at
+93 m to `t` = 0.98 at the tip.
+
+**Root cause.** `_windows_on_loop` projects each loop run's points onto the outer
+mould line's arc. Near the tip the section is small, and the run's end at the
+trailing edge landed on the other surface (arc 0.85 for a suction run whose next
+point is at 0.16). The seam fix only moves points more than half the loop away, so the
+end stayed, and once the run was put in arc order every point took its arc. The
+tip sample's window was then near empty, and the tables interpolated towards it.
+
+**Fix.** A window of the whole loop covers every loop partition whole, with no
+projection. A run's end more than 0.25 of arc from its neighbour takes its
+neighbour's arc.
+
+**Test.** `tests/blade/test_windio_layers.py::test_near_a_small_tip_a_suction_window_stays_off_the_pressure_skin`.
+
+**Status.** Fixed (closes #498).
+
+## BG-136
+
+**Symptom.** On a public wind reference blade, elements at the row where both webs end
+(all their nodes on one station) had no layer.
+
+**Root cause.** `element_tz` projects an element's centroid onto its partition's run.
+An element that lies in one station's plane, where partitions merge on a row, has its
+centroid off the mid-surface, and the section at that `z` already has the merged
+partitions, so the centroid had no `t` and `assign_layer_extents` skipped the
+element.
+
+**Fix.** An element whose centroid has no `t` takes the mean `t` of its nodes on its
+partition.
+
+**Test.** `tests/blade/test_windio_web_layers.py::test_an_element_whose_centroid_is_off_its_partition_takes_its_nodes`.
+
+**Status.** Fixed (closes #498).
+
+## BG-137
+
+**Symptom.** On a public wind reference blade at h = 0.5 m, four skin elements near
+87.4 m (0.08 m² of 1,086 m²) have no layer. Their partition, a pressure-side bay,
+exists on the mesh row at 87.30 m and not at their centroids.
+
+**Root cause.** The bay lives for less than one mesh row. The partition mesher has a
+row where it exists but none where it ends, so the row's elements carry the
+partition past its end. The layer samples do not see it either: it comes and goes
+between two samples whose partitions are the same.
+
+**Status.** Open: the partition's end should be a mesh row (a topology event), or its
+elements should take the partition they lie on.

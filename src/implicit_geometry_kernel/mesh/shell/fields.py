@@ -745,7 +745,8 @@ def _covered_share(extent, nt: np.ndarray, nz: np.ndarray, zc: float) -> float:
 
     The element's nodes are grouped by station (equal ``z``); on each row with
     two nodes or more, the share is the overlap of the row's ``t`` interval with
-    the extent's window at that ``z``. An element outside the extent's span
+    the extent's window at that ``z``; an element with no such row takes its own
+    ``t`` interval against the window at the centroid. An element outside the extent's span
     window (judged at the centroid, since span ends are stations) has none.
     """
     if extent.z_range is not None and not extent.z_range[0] <= zc <= extent.z_range[1]:
@@ -765,6 +766,14 @@ def _covered_share(extent, nt: np.ndarray, nz: np.ndarray, zc: float) -> float:
             shares.append(1.0 if t0 <= a <= t1 else 0.0)
         else:
             shares.append(max(0.0, min(b, t1) - max(a, t0)) / (b - a))
+    if not shares and len(nt) >= 2:
+        # No two nodes on one row (a triangle that zips two lines meeting between
+        # stations): the share is the element's own t interval at its centroid (BG-134).
+        a, b = float(np.min(nt)), float(np.max(nt))
+        t0, t1 = (float(v) for v in extent.t_window(zc))
+        if b - a <= 1e-12:
+            return 1.0 if t0 <= a <= t1 else 0.0
+        return max(0.0, min(b, t1) - max(a, t0)) / (b - a)
     return float(np.mean(shares)) if shares else 0.0
 
 
@@ -961,12 +970,18 @@ def assign_layer_extents(mesh, geo, extents: Sequence[Any]) -> LayerAssignment:
     cache: dict = {}
     for i, part in enumerate(mesh.partition):
         on_host = by_host.get(part)
-        if not on_host or not np.isfinite(t[i]):
+        if not on_host:
             continue
         conn = list(mesh.elements[i])
         nt = np.array([_node_t_on(geo, cache, part, nodes[j]) for j in conn])
         nz = nodes[conn, 2]
         ok = np.isfinite(nt)
+        if not np.isfinite(t[i]):
+            if not ok.any():
+                continue
+            # An element that lies in one station's plane (where partitions merge on a
+            # row) has its centroid off the mid-surface; its nodes are on it (BG-136).
+            t[i] = float(np.mean(nt[ok]))
         keys, ts, ss, src = [], [], [], []
         for e in on_host:
             if getattr(e, "mesh_lines", "all") == "span":

@@ -203,3 +203,48 @@ def test_an_element_whose_centroid_is_off_its_partition_takes_its_nodes(webs_end
     monkeypatch.setattr(fields, "element_tz", off_centre)
     a = assign_layer_extents(mesh, geo, extents)
     assert a.layers[skin[0]] == ("shell",)
+
+
+def _web_layers_end_doc(end: float) -> dict:
+    """The two-web blade with the aft web's only layer at zero thickness past ``end`` (synthetic)."""
+    geo = _outer()
+    out = write_windio(geo, version="2.0")
+    grid = np.linspace(0.0, 1.0, 5)
+    webs = [{"name": name,
+             "start_nd_arc": _table(grid, [_arc_at(geo, g * SPAN, x, "suction") for g in grid]),
+             "end_nd_arc": _table(grid, [_arc_at(geo, g * SPAN, x, "pressure") for g in grid])}
+            for name, x in WEBS.items()]
+    aft = _layer("aft_core", 0.010, "aft")
+    aft["thickness"] = _table([0.0, end, end + 0.05, 1.0], [0.010, 0.010, 0.0, 0.0])
+    layers = [_layer("shell", 0.004), _layer("fore_core", 0.010, "fore"), aft]
+    out["components"]["blade"]["structure"] = {"webs": webs, "layers": layers}
+    return out
+
+
+def test_a_web_ends_where_its_layers_end():
+    """BG-142: the aft web's arc tables run to the tip; its layer stops at 0.6 of the span."""
+    doc = _web_layers_end_doc(0.6)
+    geo = blade_from_windio(doc)
+    assert len(geo.section_at(0.5 * SPAN).shell_graph().webs) == 2
+    assert len(geo.section_at(0.8 * SPAN).shell_graph().webs) == 1
+    structure = doc["components"]["blade"]["structure"]
+    assert "end_nd_span" not in structure["webs"][1]  # the file is unchanged
+    extents, skipped = windio_layer_extents(structure, geo, read_windio_outer_shape(doc).z_of_s)
+    assert skipped == ()
+    mesh = shell_mesh(geo, h=0.4, method="partition", sub_partitions=extents)
+    a = assign_layer_extents(mesh, geo, extents)
+    webs = [i for i, s in enumerate(mesh.surface) if s == "web"]
+    assert webs and all(a.layers[i] for i in webs)
+
+
+def test_a_web_with_no_layers_keeps_its_span():
+    from implicit_geometry_kernel.blade.windio_nd import end_webs_with_their_layers
+
+    doc = _web_layers_end_doc(0.6)
+    structure = doc["components"]["blade"]["structure"]
+    bare = {**structure, "layers": [structure["layers"][0]]}
+    assert end_webs_with_their_layers(bare) == bare
+    narrowed = end_webs_with_their_layers(structure)
+    fore, aft = narrowed["webs"]
+    assert "end_nd_span" not in fore
+    assert (aft["start_nd_span"], aft["end_nd_span"]) == (0.0, 0.6)

@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- **Fixed:** a cap edge that jumps along the skin no longer stops the partition shell mesh (BG-146, #518). The mesher could give it a mesh line that had ended before a later line of the same kind began, which crossed the lines between them; it now starts a new line.
+- **Fixed:** a mesh row where a web, cap edge or stringer window ends keeps its own section (BG-147, #520). The fix for BG-143 read the whole row a solve tolerance outboard, which put its nodes about 1e-8 m off its mid-lines, failed the mesh invariants of a windowed web and took a stringer's last row away. Only the bay that starts on the row now takes its skin partitions from past the end.
 - **Added:** `sdf.DistanceRecord.zero_set` says whether a field's zero set is the boundary of the solid it describes (`"boundary"`), may hold other points (`"superset"`: a union of solids sharing a face, an erosion of one, an offset of a bound) or is not known (`"unknown"`, an undeclared callable), and `declare_distance` takes it (decision 0056, plan row LV1, #510). Records and fields are otherwise unchanged.
 - **Fixed:** a cap that ends beside a concave skin vertex keeps its partition of the shell graph (BG-145, #516). Its first two vertices share one nearest skin point there, which was refused, so the cap lost its bonds over a millimetre or so of span and the partition shell mesh had folded quads at both ends of it.
 - **Fixed:** a web's span end is one row of the partition shell mesh with windIO layer extents, not two rows under a micrometre apart with folded quads between them (BG-143, #512). The layers past the end start at the end itself, and the mesher reads a row where a span window ends just outboard of it.

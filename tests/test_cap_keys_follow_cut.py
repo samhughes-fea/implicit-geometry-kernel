@@ -25,9 +25,33 @@ def test_shared_feet_are_spread_by_cap_arc_length():
     assert out[1:4] == pytest.approx([0.75, 1.5, 2.25])
 
 
-def test_shared_feet_at_a_cap_end_are_refused():
+@pytest.mark.parametrize("sigma, expected", [
+    ([1.0, 1.0, 2.0], [1.0, 1.5, 2.0]),
+    ([0.0, 1.0, 1.0], [0.0, 0.5, 1.0]),
+])
+def test_shared_feet_at_a_cap_end_are_spread_from_the_end(sigma, expected):
+    """BG-145: these were refused, so a cap ending beside a concave skin vertex lost its
+    bonds, and with them its partition of the shell graph, over a millimetre of span."""
+    out = _spread_shared_feet(np.array(sigma), np.array([0.0, 1.0, 2.0]), "cap")
+    assert out == pytest.approx(expected)
+
+
+def test_a_cap_with_one_foot_is_refused():
     with pytest.raises(ValueError):
-        _spread_shared_feet(np.array([1.0, 1.0, 2.0]), np.array([0.0, 1.0, 2.0]), "cap")
+        _spread_shared_feet(np.array([1.0, 1.0, 1.0]), np.array([0.0, 1.0, 2.0]), "cap")
+
+
+def test_a_cap_ending_beside_a_concave_skin_vertex_is_bonded():
+    skin = np.array([[0.0, 0.0], [1.0, 0.0], [2.0, 1.0]])
+    r = 0.1
+    cap = np.array([[1.0, -r], [1.0 + 0.5 * r, -0.8 * r], [1.5, 0.4], [1.7, 0.6]])
+    strip = SimpleNamespace(label="skin", midline_twisted_pitch_axis_blade_frame=skin)
+    _cap, _inserts, bonds = _bond_one_cap(
+        SimpleNamespace(label="cap", midline_twisted_pitch_axis_blade_frame=cap),
+        [_Arc(0, strip, reversed=False)])
+    host = np.asarray(bonds[0].host_points)
+    assert np.allclose(host[0], [1.0, 0.0])
+    assert np.all(np.diff(host[:, 0]) > 0.0)
 
 
 def test_cap_bonds_round_a_concave_skin_vertex():

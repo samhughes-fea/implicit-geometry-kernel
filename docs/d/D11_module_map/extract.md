@@ -5,7 +5,7 @@
 
 In-plane geometry extractors: polylines and feature curves, not meshes.
 
-3 modules, 261 lines, 4 public names. ↑ [Module map](../D11_module_map.md)
+3 modules, 279 lines, 4 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.extract`
 
@@ -23,7 +23,7 @@ Spanwise feature-curve locators and trailing-edge classification. Module, 142 li
 
 ## `implicit_geometry_kernel.extract.marching`
 
-Marching squares on an `SDFNode` at fixed `z`, then Newton onto `phi = 0`. Module, 95 lines, [source](../../../src/implicit_geometry_kernel/extract/marching.py).
+Marching squares on an `SDFNode` at fixed `z`, then Newton onto `phi = 0`. Module, 113 lines, [source](../../../src/implicit_geometry_kernel/extract/marching.py).
 
 | Name | Kind | Summary |
 |---|---|---|

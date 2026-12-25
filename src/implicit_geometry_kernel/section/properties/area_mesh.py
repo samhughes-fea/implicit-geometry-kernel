@@ -127,12 +127,13 @@ def check_refine_band(exprs: dict[str, Any], spec: QuadtreeSpec) -> float | None
         The largest Lipschitz constant, or None if any is unknown.
     """
     from implicit_geometry_kernel.provenance import emit_event
-    from implicit_geometry_kernel.sdf import distance_record
+    from implicit_geometry_kernel.sdf import require_zero_set
 
     worst = 0.0
     unknown = []
     for label, expr in exprs.items():
-        lip = distance_record(expr).lipschitz
+        # The area method reads the sign alone: a face inside the solid has no area.
+        lip = require_zero_set(expr, f"the area method ({label})").lipschitz
         if lip is None:
             unknown.append(label)
             continue
@@ -209,12 +210,12 @@ def section_properties_via_quadtree(
     )
     lipschitz = None
     if spec.cut_rule == "saye":
-        from implicit_geometry_kernel.sdf import distance_record
+        from implicit_geometry_kernel.sdf import require_zero_set
 
         exprs = evaluator.exprs_for(labels)
         lipschitz = {}
         for label, expr in exprs.items():
-            lip = distance_record(expr).lipschitz
+            lip = require_zero_set(expr, f"the area method ({label})").lipschitz
             if lip is None:
                 raise ValueError(f"{label}: cut_rule='saye' needs a declared Lipschitz constant "
                                  "(sdf.declare_distance) to find every root")

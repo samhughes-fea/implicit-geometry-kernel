@@ -3149,6 +3149,12 @@
   "signature": "(left: 'Expr', right: 'Expr') -> None",
   "tier": "stable"
  },
+ "implicit_geometry_kernel.sdf.ZeroSetError": {
+  "kind": "class",
+  "members": {},
+  "signature": "",
+  "tier": "provisional"
+ },
  "implicit_geometry_kernel.sdf.blend": {
   "kind": "function",
   "signature": "(f_a, f_b, t)",
@@ -3182,6 +3188,11 @@
  "implicit_geometry_kernel.sdf.distance_record": {
   "kind": "function",
   "signature": "(node: 'SDFNode') -> 'DistanceRecord'",
+  "tier": "provisional"
+ },
+ "implicit_geometry_kernel.sdf.erosions_of_supersets": {
+  "kind": "function",
+  "signature": "(node: 'SDFNode') -> 'tuple[SDFNode, ...]'",
   "tier": "provisional"
  },
  "implicit_geometry_kernel.sdf.eval_expr": {
@@ -3278,6 +3289,11 @@
   "kind": "function",
   "signature": "(f, amount)",
   "tier": "stable"
+ },
+ "implicit_geometry_kernel.sdf.require_zero_set": {
+  "kind": "function",
+  "signature": "(node: 'SDFNode', reader: 'str') -> 'DistanceRecord'",
+  "tier": "provisional"
  },
  "implicit_geometry_kernel.sdf.resolve_spacing": {
   "kind": "function",

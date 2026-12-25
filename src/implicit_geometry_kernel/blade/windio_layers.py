@@ -90,10 +90,18 @@ def _run_t(points: np.ndarray) -> np.ndarray:
 
 def _windows_on_loop(geo, z: float, s0: float, s1: float,
                      arc_convention: str = "surface") -> dict[str, tuple[float, float]]:
-    """``{partition: (t0, t1)}`` that the arc window ``[s0, s1]`` covers at ``z``."""
+    """``{partition: (t0, t1)}`` that the arc window ``[s0, s1]`` covers at ``z``.
+
+    A window of the whole loop covers every loop partition whole, with no projection:
+    near the tip, where the section is small, a run's end can land on the far side
+    of the seam, which gave such a window a part of a partition only, or none (BG-135).
+    """
+    runs = geo.section_at(float(z)).shell_graph().loop
+    if s0 <= 0.0 and s1 >= 1.0:
+        return {run.name: (0.0, 1.0) for run in runs if len(run.points) >= 2}
     p, arc = _oml_arc(geo, z, arc_convention)
     out: dict[str, tuple[float, float]] = {}
-    for run in geo.section_at(float(z)).shell_graph().loop:
+    for run in runs:
         pts = np.asarray(run.points, float)[:, :2]
         if len(pts) < 2:
             continue
@@ -103,6 +111,12 @@ def _windows_on_loop(geo, z: float, s0: float, s1: float,
         mid = float(np.median(s))
         s = np.where((mid < 0.5) & (s > mid + 0.5), s - 1.0, s)
         s = np.where((mid >= 0.5) & (s < mid - 0.5), s + 1.0, s)
+        # Near the tip the section is small, and a run's end at the trailing edge can
+        # land on the other surface; it then takes its neighbour's arc (BG-135).
+        if len(s) >= 3:
+            for end, nxt in ((0, 1), (-1, -2)):
+                if abs(s[end] - s[nxt]) > _END_JUMP:
+                    s[end] = s[nxt]
         t = _run_t(pts)
         if s[-1] < s[0]:
             s, t = s[::-1], t[::-1]
@@ -146,6 +160,87 @@ def _law(z: list[float], v: list[float]):
 
 
 _ZERO_WIDTH = 1e-9  # nd arc; a window this narrow covers nothing
+#: nd arc; a run's end point this far from its neighbour landed on the other surface
+_END_JUMP = 0.25
+
+
+#: How close the two samples either side of a change of partitions are, metres: near
+#: enough that no mesh row lies between them.
+_EVENT_SIDE = 1.0e-6
+
+
+def _hosts(geo, z: float) -> frozenset[str]:
+    """The loop and web partitions of the section at ``z``."""
+    graph = geo.section_at(float(z)).shell_graph()
+    return frozenset(str(r.name) for r in (*graph.loop, *graph.webs))
+
+
+def _partition_changes(geo, samples: Sequence[float]) -> list[tuple[float, float]]:
+    """Each change of the section's partitions between consecutive ``samples``, as ``(a, b)``.
+
+    ``a`` has the partitions inboard of the change and ``b`` those outboard, at most
+    ``_EVENT_SIDE`` apart: each interval whose ends differ is halved until it is that
+    short. A change that comes and goes between two samples with the same partitions
+    is not seen.
+    """
+    zs = sorted(set(float(z) for z in samples))
+    known = {z: _hosts(geo, z) for z in zs}
+    out: list[tuple[float, float]] = []
+
+    def split(a: float, b: float) -> None:
+        if known[a] == known[b]:
+            return
+        if b - a <= _EVENT_SIDE:
+            out.append((a, b))
+            return
+        m = 0.5 * (a + b)
+        known[m] = _hosts(geo, m)
+        split(a, m)
+        split(m, b)
+
+    for a, b in zip(zs, zs[1:]):
+        split(a, b)
+    return out
+
+
+def _span_samples(geo, base: Sequence[float]) -> tuple[list[float], dict[float, float]]:
+    """``base`` and the topology events, with a sample either side of each change of partitions.
+
+    A partition appears or goes where a web starts or stops or a cap edge crosses a
+    web foot, often between two of the blade's stations. A layer's table on a host
+    ends at the host's last sample, so without a sample next to the change the
+    elements between that sample and the change have no layer (BG-132). The inboard
+    sample of a change is recorded at the outboard one (the second map): a host's
+    table ends there, and the mesh row there, which has the partitions outboard of
+    the change, starts the elements of the new partitions. The topology events
+    (``mesh_stations``' anchors, a web's birth for one) are samples, so a change at
+    one is recorded on its mesh row.
+    """
+    from implicit_geometry_kernel.mesh.shell.stations import _anchor_stations
+
+    z_lo, z_hi = float(geo.stations[0].z), float(geo.stations[-1].z)
+    inside = [float(z) for z in (*base, *_anchor_stations(geo, defining=False)) if z_lo <= z <= z_hi]
+    out = list(inside)
+    at: dict[float, float] = {}
+    for a, b in _partition_changes(geo, inside):
+        out.extend((a, b))
+        at[round(a, 9)] = b
+    return out, at
+
+
+def _recorded(run: list[tuple[float, float, float, float]],
+              at: Mapping[float, float]) -> list[tuple[float, float, float, float]]:
+    """A host's run with each sample beside a change of partitions recorded at the change.
+
+    Where the host is on both sides of the change, the first of the two samples stays.
+    """
+    out: list[tuple[float, float, float, float]] = []
+    for row in run:
+        z = at.get(round(row[0], 9), row[0])
+        if out and z <= out[-1][0]:
+            continue
+        out.append((z, *row[1:]))
+    return out
 
 
 def windio_layer_extents(structure: Mapping[str, Any], geo, z_of_s: np.ndarray | None = None, *,
@@ -169,9 +264,11 @@ def windio_layer_extents(structure: Mapping[str, Any], geo, z_of_s: np.ndarray |
         ``(n, 2)`` table from the file's span grid to ``z`` (``WindIOOuterShape.z_of_s``);
         ``None`` reads the grid as ``z``.
     zs:
-        Span samples; default the blade's stations. Each layer's own thickness grid
-        is added, so a layer starts and stops where the file says, to the nearest
-        sample where its thickness is positive.
+        Span samples; default the blade's stations. The mesh's topology events are
+        added, with a sample either side of each change of the section's partitions
+        (BG-132), and so is each layer's own thickness grid, so a layer starts and
+        stops where the file says, to the nearest sample where its thickness is
+        positive.
     outer_first:
         windIO lists a wall's layers from the outer mould line inwards; their stack
         position is the reverse (innermost lowest).
@@ -185,7 +282,7 @@ def windio_layer_extents(structure: Mapping[str, Any], geo, z_of_s: np.ndarray |
     anchors = _anchors_by_name(structure)
     webs = {str(w.get("name")): w for w in (structure.get("webs") or ()) if isinstance(w, Mapping)}
     z_lo, z_hi = float(geo.stations[0].z), float(geo.stations[-1].z)
-    base = [float(s.z) for s in geo.stations] if zs is None else [float(z) for z in zs]
+    base, at_change = _span_samples(geo, [float(s.z) for s in geo.stations] if zs is None else zs)
     extents: list[LayerExtent] = []
     skipped: list[str] = []
     n = len(layers)
@@ -236,7 +333,7 @@ def windio_layer_extents(structure: Mapping[str, Any], geo, z_of_s: np.ndarray |
                 if any(prev[0] < z < row[0] for z in samples):
                     runs.append([])
                 runs[-1].append(row)
-            for k, run in enumerate(r for r in runs if len(r) >= 2):
+            for k, run in enumerate(r for r in (_recorded(r, at_change) for r in runs) if len(r) >= 2):
                 z = [r[0] for r in run]
                 extents.append(LayerExtent(
                     f"{name}@{host}" + (f"#{k}" if k else ""), host,

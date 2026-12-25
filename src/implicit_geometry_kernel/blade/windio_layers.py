@@ -177,15 +177,26 @@ def _hosts(geo, z: float) -> frozenset[str]:
     return frozenset(str(r.name) for r in (*graph.loop, *graph.webs))
 
 
+#: Probes of the section's partitions along the span, at least (BG-141).
+_PROBES = 400
+
+
 def _partition_changes(geo, samples: Sequence[float]) -> list[tuple[float, float]]:
     """Each change of the section's partitions between consecutive ``samples``, as ``(a, b)``.
 
     ``a`` has the partitions inboard of the change and ``b`` those outboard, at most
     ``_EVENT_SIDE`` apart: each interval whose ends differ is halved until it is that
-    short. A change that comes and goes between two samples with the same partitions
-    is not seen.
+    short. A partition can go and come back between two samples with the same
+    partitions (a sliver bay where a cap edge runs along a web foot), so each
+    interval is first probed at most ``span / _PROBES`` apart (BG-141); a change that
+    comes and goes between two probes is still not seen.
     """
     zs = sorted(set(float(z) for z in samples))
+    if len(zs) >= 2:
+        pitch = (zs[-1] - zs[0]) / _PROBES
+        probes = [float(z) for a, b in zip(zs, zs[1:]) if b - a > pitch
+                  for z in np.linspace(a, b, int(np.ceil((b - a) / pitch)) + 1)[1:-1]]
+        zs = sorted(set(zs) | set(probes))
     known = {z: _hosts(geo, z) for z in zs}
     out: list[tuple[float, float]] = []
 

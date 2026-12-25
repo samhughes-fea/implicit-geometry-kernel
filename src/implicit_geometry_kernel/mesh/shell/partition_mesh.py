@@ -977,8 +977,10 @@ def _held_u(ref: dict, here: dict, key) -> float:
     shared = {k: v for k, v in ref.items() if k != key and k in here}
     below = [(v, k) for k, v in shared.items() if v <= u]
     above = [(v, k) for k, v in shared.items() if v > u]
-    lo_u, lo_k = max(below) if below else (0.0, None)
-    hi_u, hi_k = min(above) if above else (1.0, None)
+    # By position alone: two neighbours at one ``u`` have keys of different kinds,
+    # which do not compare (BG-140).
+    lo_u, lo_k = max(below, key=lambda p: p[0]) if below else (0.0, None)
+    hi_u, hi_k = min(above, key=lambda p: p[0]) if above else (1.0, None)
     frac = (u - lo_u) / (hi_u - lo_u) if hi_u > lo_u else 0.0
     lo_here = here[lo_k] if lo_k is not None else 0.0
     hi_here = here[hi_k] if hi_k is not None else 1.0

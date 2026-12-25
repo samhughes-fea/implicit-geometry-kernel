@@ -210,7 +210,8 @@ must hold every column of the chunk.
 
 In the wall, the row between the column and the line it closes onto is then a
 wedge and the row on the column's other side a hexahedron; the two are joined into
-one ten-node prism, the shell's five-node element through the row (R15.4). No wedge
+one prism, the shell's five-node element through the row: ten nodes in a linear
+solid (R15.4) and 25 in a quadratic one (R15.6). No wedge
 stands at a count change. A core triangle on the column is a wedge with one edge
 shut to a node, flagged in `LayeredSolidMesh.collapsed` (Limit 6). The solid's faces
 on a station are the section mesh of that station, so the areas of Section 3.4 hold

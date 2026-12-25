@@ -5,7 +5,7 @@
 
 The blade's conforming shell mesh, with its checks, fills and writers.
 
-53 modules, 19,319 lines, 258 public names. ↑ [Module map](../D11_module_map.md)
+53 modules, 19,501 lines, 262 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.mesh`
 
@@ -13,11 +13,11 @@ The blade's conforming shell mesh, with its checks, fills and writers. Package, 
 
 ## `implicit_geometry_kernel.mesh.elements`
 
-Element definitions the meshers share: the five-node transition quadrilateral and its prism. Package, 8 lines, [source](../../../src/implicit_geometry_kernel/mesh/elements/__init__.py).
+Element definitions the meshers share: the five-node transition quadrilateral and its prism. Package, 10 lines, [source](../../../src/implicit_geometry_kernel/mesh/elements/__init__.py).
 
 ## `implicit_geometry_kernel.mesh.elements.transition`
 
-The five-node transition quadrilateral and its ten-node prism (R15). Module, 114 lines, [source](../../../src/implicit_geometry_kernel/mesh/elements/transition.py).
+The five-node transition quadrilateral and its ten-node prism (R15). Module, 270 lines, [source](../../../src/implicit_geometry_kernel/mesh/elements/transition.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -28,6 +28,10 @@ The five-node transition quadrilateral and its ten-node prism (R15). Module, 114
 | `penta10_shape` | function | Shape functions `(10,)` and derivatives `(10, 3)` of the prism at `(xi, eta, zeta)` (R15.4). |
 | `penta10_rule` | function | Points `(16, 3)` and weights: `penta5_rule` times two Gauss points through the row. |
 | `penta10_halves` | function | The prism's two halves as eight-corner hexahedra `(8, 3)`: lower face then upper, as `penta5_halves`. |
+| `pentaq10_shape` | function | Shape functions `(10,)` and derivatives `(10, 2)` of the quadratic element (R15.5). |
+| `pentaq10_rule` | function | Points `(18, 2)` and weights: three by three Gauss points in each half (R15.7). |
+| `penta25_shape` | function | Shape functions `(25,)` and derivatives `(25, 3)` of the quadratic prism (R15.6). |
+| `penta25_rule` | function | Points `(54, 3)` and weights: `pentaq10_rule` times three Gauss points through the row. |
 
 ## `implicit_geometry_kernel.mesh.export`
 
@@ -52,7 +56,7 @@ Write a `ShellMesh` as legacy ASCII VTK. Module, 225 lines, [source](../../../sr
 
 ## `implicit_geometry_kernel.mesh.export.vtu`
 
-Write a `ShellMesh` as binary XML VTK (`.vtu`). Module, 317 lines, [source](../../../src/implicit_geometry_kernel/mesh/export/vtu.py).
+Write a `ShellMesh` as binary XML VTK (`.vtu`). Module, 318 lines, [source](../../../src/implicit_geometry_kernel/mesh/export/vtu.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -501,7 +505,7 @@ The kernel's partition-conformal solid meshes (decision 0049, BG-106). Package, 
 
 ## `implicit_geometry_kernel.mesh.solid.layered`
 
-The layered solid of a blade: the shell mesh's layout pushed through the wall's layers (decision 0049). Module, 2,443 lines, [source](../../../src/implicit_geometry_kernel/mesh/solid/layered.py).
+The layered solid of a blade: the shell mesh's layout pushed through the wall's layers (decision 0049). Module, 2,466 lines, [source](../../../src/implicit_geometry_kernel/mesh/solid/layered.py).
 
 | Name | Kind | Summary |
 |---|---|---|

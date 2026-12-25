@@ -155,6 +155,7 @@ entries are from a retired repo-root log.
 | [BG-140](#bg-140) | A held mesh line between two neighbours at one place stopped the partition mesher with a `TypeError` | **Fixed** |
 | [BG-141](#bg-141) | A partition that goes and comes back between two layer samples got its layers only on its first stretch | **Fixed** |
 | [BG-142](#bg-142) | A windIO web ran past the end of its layers, so its elements there had no layer | **Fixed** |
+| [BG-143](#bg-143) | Two mesh rows under a micrometre apart, with folded quads, where a web's span ends | **Fixed** |
 | [BG-144](#bg-144) | The skin split jumped between the two corners of a flat trailing edge along the span, which sheared a whole ring of shell elements | **Fixed** |
 | [BG-133](#bg-133) | A held cap boundary is placed on the wrong side of the web foot its key names, so a cap edge that leaves a web foot stops the mesh | **Fixed** |
 
@@ -3480,6 +3481,31 @@ before it reads the webs. A web the file gives no layer keeps its span.
 `tests/blade/test_windio_web_layers.py::test_a_web_with_no_layers_keeps_its_span`.
 
 **Status.** Fixed (closes #504).
+
+## BG-143
+
+**Symptom.** A shell mesh with windIO layer extents had two span rows under a
+micrometre apart wherever a web's span window ended inside the blade. The quads between
+them were folded, and a shell solver stopped on their Jacobian. Three public wind
+reference blades had such rows, more of them since webs end with their layers (BG-142).
+
+**Root cause.** The section exactly at the end of a span window still has the web, so
+`_partition_changes` found the change of partitions just outboard of the end, and
+`_span_samples` recorded it at the outboard sample. The outboard layers then started a
+solve tolerance past the end, and the mesher put a row there as well as at the end. The
+extra row also hid a second fault: a bay takes its partitions from the row at its root,
+so without it the bay past the end was given the partitions inboard of the end, which
+have no layers there.
+
+**Fix.** `_span_samples` (`blade/windio_layers.py`) records a change beside a topology
+event on the event's own row, on whichever side it is. `_graphs_past_ends`
+(`mesh/shell/partition_mesh.py`) reads a row where a span window ends just outboard of
+that end, as `web_events` already does for a web that leaves the section by itself. The
+ending web's strip still reaches the row, from the section just inside its span.
+
+**Test.** `tests/blade/test_windio_web_layers.py::test_a_web_end_is_one_mesh_row`.
+
+**Status.** Fixed (closes #512).
 
 ## BG-144
 

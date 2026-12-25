@@ -5,7 +5,7 @@
 
 Blades and wings: airfoils, spanwise stations, lofting and cut sections.
 
-60 modules, 19,213 lines, 428 public names. ↑ [Module map](../D11_module_map.md)
+60 modules, 19,289 lines, 429 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.blade`
 
@@ -786,13 +786,14 @@ Cap windows and transverse members from windIO structure. Module, 270 lines, [so
 
 ## `implicit_geometry_kernel.blade.windio_arc`
 
-windIO arc positions placed on the blade's own sections. Module, 629 lines, [source](../../../src/implicit_geometry_kernel/blade/windio_arc.py).
+windIO arc positions placed on the blade's own sections. Module, 693 lines, [source](../../../src/implicit_geometry_kernel/blade/windio_arc.py).
 
 | Name | Kind | Summary |
 |---|---|---|
 | `section_arc_loop` | function | The unit-chord OML as an open polyline TE (suction) -> LE -> TE (pressure). |
 | `ArcConventionEvidence` | class | Which arc convention a windIO `structure` uses, and the evidence for it. |
 | `detect_arc_convention` | function | Which arc convention a windIO `structure` measures its arcs in (decision 0033). |
+| `resolve_arc_widths` | function | `structure` with each anchor arc that a width in metres defines, as an arc table. |
 | `arc_point` | function | `(x, y, side)` of the unit-chord OML point at arc fraction `s`. |
 | `section_arc_map` | function | `f(z, s) -> (chord fraction, side)` of arc fraction `s` on `geo`'s section. |
 | `web_feet_series_from_windio_structure` | function | Per web, in file order: `(name, z, feet, window)`. |
@@ -805,7 +806,7 @@ windIO arc positions placed on the blade's own sections. Module, 629 lines, [sou
 
 ## `implicit_geometry_kernel.blade.windio_blade`
 
-A whole blade from a windIO 2.x file: its outer shape, then its structure. Module, 781 lines, [source](../../../src/implicit_geometry_kernel/blade/windio_blade.py).
+A whole blade from a windIO 2.x file: its outer shape, then its structure. Module, 782 lines, [source](../../../src/implicit_geometry_kernel/blade/windio_blade.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -824,7 +825,7 @@ A whole blade from a windIO 2.x file: its outer shape, then its structure. Modul
 
 ## `implicit_geometry_kernel.blade.windio_layers`
 
-windIO layers placed on the blade as layer extents (decision 0028). Module, 348 lines, [source](../../../src/implicit_geometry_kernel/blade/windio_layers.py).
+windIO layers placed on the blade as layer extents (decision 0028). Module, 359 lines, [source](../../../src/implicit_geometry_kernel/blade/windio_layers.py).
 
 | Name | Kind | Summary |
 |---|---|---|

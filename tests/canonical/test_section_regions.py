@@ -12,6 +12,7 @@ import numpy as np
 import pytest
 
 shapely = pytest.importorskip("shapely")
+affinity = pytest.importorskip("shapely.affinity")
 
 from implicit_geometry_kernel.catalogue import resolve_system_type  # noqa: E402
 from implicit_geometry_kernel.sdf.shapes.airfoil import AirfoilSDF  # noqa: E402
@@ -57,3 +58,35 @@ def test_both_integration_methods_agree_label_by_label():
     assert labels
     for k in labels:
         assert boundary[k]["area"] == pytest.approx(area[k]["area"], rel=5e-3), k  # R7.8: quadtree at depth 7
+
+
+@pytest.mark.parametrize("twist_deg", [0.0, 15.0])
+def test_label_ties_of_the_field_are_the_edges_between_regions(twist_deg):
+    # Decision 0056, plan row LV4: the pairs of members whose labels tie in the
+    # section's material field are exactly the pairs of regions that share an edge
+    # in the boundary method. A missing pair is a gap or a buried member; an extra
+    # one is a member the polygons do not show.
+    from implicit_geometry_kernel.sdf import label_ties
+
+    section = _section(twist_deg)
+    regions = _regions(twist_deg)
+    names = {spec.id: spec.name for spec in section.structure.table}
+    edges = set()
+    keys = sorted(regions)
+    for i, a in enumerate(keys):
+        for b in keys[i + 1:]:
+            # Shared length, robust to the round-off that twisting leaves between
+            # edges that should coincide: the area of a thin band about one region.
+            if regions[a].buffer(1e-7).intersection(regions[b]).area / 1e-7 > 1e-4:
+                edges.add((a, b))
+    # The structure's fields are in the untwisted frame; the polygons are twisted.
+    untwisted = [affinity.rotate(r, -twist_deg, origin=(0.0, 0.0)) for r in regions.values()]
+    h = 0.001
+    x0, y0, x1, y1 = np.asarray(shapely.union_all(untwisted).bounds) + np.array([-0.01, -0.01, 0.01, 0.01])
+    X, Y = np.meshgrid(np.arange(x0, x1, h), np.arange(y0, y1, h))
+    pts = np.column_stack([X.ravel(), Y.ravel(), np.zeros(X.size)])
+    material = section.structure.material
+    pts = pts[material.evaluate(pts).phi < 0.0]
+    ties = label_ties(material, pts, h)
+    pairs = {tuple(sorted((names[a], names[b]))) for a, b in ties.pairs() if a >= 0 and b >= 0}
+    assert pairs == edges

@@ -33,7 +33,9 @@ from typing import Any, ClassVar
 
 import numpy as np
 
-from implicit_geometry_kernel.mesh.elements import penta10_halves, penta10_rule, penta10_shape
+from implicit_geometry_kernel.mesh.elements import (
+    penta10_halves, penta10_rule, penta10_shape, penta25_rule, penta25_shape,
+)
 from implicit_geometry_kernel.mesh.solid.section import (
     SectionSolidMesh,
     _SUM_ROUNDOFF,
@@ -103,9 +105,11 @@ class LayeredSolidMesh:
         ``z[k + 1]``, and of its spanwise edges (the VTK order of ``Hex20`` and, with this
         face orientation, ``Wedge15``).
     kinds:
-        ``"Hex8"``, ``"Hex20"``, ``"Wedge6"`` or ``"Wedge15"``; ``"Penta10"`` under a
-        five-node element of the shell: the element's five nodes on the row's inner
-        face, wide side first, then the five on its outer face (R15.4).
+        ``"Hex8"``, ``"Hex20"``, ``"Wedge6"`` or ``"Wedge15"``; ``"Penta10"`` or
+        ``"Penta25"`` under a five-node element of the shell: the element's five nodes
+        on the row's inner face, wide side first, then the five on its outer face
+        (R15.4); the quadratic prism then has the five side middles of each face and
+        the middles of the five edges through the row (R15.6).
     bay:
         Per element, its bay ``k``.
     section_element:
@@ -221,8 +225,8 @@ class LayeredSolidMesh:
         """``(E,)`` the least Jacobian determinant of each element's corner map at its Gauss points."""
         out = np.zeros(self.n_elements)
         for k, (el, kind) in enumerate(zip(self.elements, self.kinds)):
-            if kind == "Penta10":   # valid exactly when its two halves are valid hexahedra (R15.2)
-                out[k] = float(min(np.min(_detj(half)) for half in penta10_halves(self.nodes[np.asarray(el, int)])))
+            if kind.startswith("Penta"):   # the corner map is valid exactly when its two halves are (R15.2)
+                out[k] = float(min(np.min(_detj(half)) for half in penta10_halves(self.nodes[np.asarray(el[:10], int)])))
                 continue
             nc = 8 if kind.startswith("Hex") else 6
             out[k] = float(np.min(_detj(self.nodes[np.asarray(el[:nc], int)])))
@@ -447,8 +451,9 @@ _WEDGE_GAUSS = np.array([(r, s, z) for z in (-_G, _G) for r, s in _TRI_GAUSS])
 def _shape(kind: str, p: np.ndarray) -> np.ndarray:
     """Shape functions of a ``Hex8``, ``Hex20``, ``Wedge6`` or ``Wedge15`` at ``p`` (node order of :class:`LayeredSolidMesh`)."""
     x, y, z = p
-    if kind == "Penta10":
-        return penta10_shape(float(np.real(x)), float(np.real(y)), float(np.real(z)))[0]
+    if kind.startswith("Penta"):
+        point = (float(np.real(x)), float(np.real(y)), float(np.real(z)))
+        return (penta10_shape if kind == "Penta10" else penta25_shape)(*point)[0]
     if kind == "Hex8":
         return 0.125 * (1 + _HEX_C[:, 0] * x) * (1 + _HEX_C[:, 1] * y) * (1 + _HEX_C[:, 2] * z)
     if kind == "Hex20":
@@ -481,8 +486,8 @@ _STEP = float(np.sqrt(np.finfo(float).tiny))  # complex step: no subtraction, so
 
 def _dshape(kind: str, p: np.ndarray) -> np.ndarray:
     """``(n, 3)`` derivatives of the shape functions at ``p``, by the complex step (exact to round-off for polynomials)."""
-    if kind == "Penta10":   # piecewise: its derivatives are written out (R15.4), no complex step across the crease
-        return penta10_shape(float(p[0]), float(p[1]), float(p[2]))[1]
+    if kind.startswith("Penta"):   # piecewise: the element gives its own derivatives (R15.4, R15.6)
+        return (penta10_shape if kind == "Penta10" else penta25_shape)(float(p[0]), float(p[1]), float(p[2]))[1]
     out = np.empty((len(_shape(kind, p)), 3))
     for d in range(3):
         q = np.asarray(p, complex).copy()
@@ -503,7 +508,8 @@ _HEX_RULE = ([np.array([a, b, c]) for c in _G3[0] for b in _G3[0] for a in _G3[0
 _WEDGE_RULE = ([np.array([r, s, c]) for c in _G3[0] for r, s in _TRI6[0]],
                [wt * wc for wc in _G3[1] for wt in _TRI6[1]])
 _PENTA_RULE = (list(penta10_rule()[0]), list(penta10_rule()[1]))
-_RULES = {"Hex8": _HEX_RULE, "Hex20": _HEX_RULE, "Wedge6": _WEDGE_RULE, "Wedge15": _WEDGE_RULE, "Penta10": _PENTA_RULE}
+_RULES = {"Hex8": _HEX_RULE, "Hex20": _HEX_RULE, "Wedge6": _WEDGE_RULE, "Wedge15": _WEDGE_RULE, "Penta10": _PENTA_RULE,
+          "Penta25": (list(penta25_rule()[0]), list(penta25_rule()[1]))}
 
 
 def _weights(nc: int) -> np.ndarray:
@@ -673,7 +679,7 @@ def _join_prisms(wedges: Sequence[tuple[int, int, list[tuple[int, int, int]], in
     """
     sides: dict[tuple[int, frozenset[int]], tuple[int, int, int]] = {}
     for i, (el, kd) in enumerate(zip(elements, kinds)):
-        if kd == "Hex8":
+        if kd in ("Hex8", "Hex20"):
             for j in range(4):
                 j2 = (j + 1) % 4
                 sides[bays[i], frozenset(int(x) for x in (el[j], el[j2], el[4 + j], el[4 + j2]))] = (i, j, j2)
@@ -697,8 +703,25 @@ def _join_prisms(wedges: Sequence[tuple[int, int, list[tuple[int, int, int]], in
         conn = [l_a, m_a, far[0][0], far[0][1], s_a, l_b, m_b, far[1][0], far[1][1], s_b]
         if float(np.linalg.det(X[np.asarray(conn, int)].T @ _dshape("Penta10", np.array([0.5, 0.0, 0.0])))) < 0.0:
             conn = conn[5:] + conn[:5]
+        if kinds[i_h] == "Hex20":
+            # the mid-side nodes of the prism's edges, from the two elements' own (the one
+            # on the edge they shared, inside the prism's face, is no node of it)
+            wedge = [int(x) for x in elements[i_w]]
+            mids: dict[frozenset[int], int] = {}
+            for t in (0, 3):
+                for q in range(3):
+                    mids[frozenset((wedge[t + q], wedge[t + (q + 1) % 3]))] = wedge[6 + t + q]
+            for q in range(3):
+                mids[frozenset((wedge[q], wedge[3 + q]))] = wedge[12 + q]
+            for q in range(4):
+                q2 = (q + 1) % 4
+                mids[frozenset((hexa[q], hexa[q2]))] = hexa[8 + q]
+                mids[frozenset((hexa[4 + q], hexa[4 + q2]))] = hexa[12 + q]
+                mids[frozenset((hexa[q], hexa[4 + q]))] = hexa[16 + q]
+            conn += [mids[frozenset((conn[f + q], conn[f + (q + 1) % 5]))] for f in (0, 5) for q in range(5)]
+            conn += [mids[frozenset((conn[q], conn[5 + q]))] for q in range(5)]
         elements[i_h] = np.asarray(conn, int)
-        kinds[i_h] = "Penta10"
+        kinds[i_h] = "Penta10" if len(conn) == 10 else "Penta25"
         taken.add(i_h)
         dropped.add(i_w)
     return dropped
@@ -2018,8 +2041,8 @@ def _build(geo: Any, shell: Any, h: float | None, order: int, rows_per_layer: in
     station = [np.full(NB, k) for k in range(K)]
     section_node = [np.arange(NB) for _ in range(K)]
     quad = order == 2
-    #: the shell has five-node elements: the wall under each is prisms (linear elements)
-    prisms = not quad and any(len(el) == 5 for el in shell.elements)
+    #: the shell has five-node elements: the wall under each is prisms
+    prisms = any(len(el) == 5 for el in shell.elements)
     prism_wedges: list[tuple[int, int, list[tuple[int, int, int]], int]] = []
     if quad:
         for k in range(K - 1):
@@ -2112,7 +2135,7 @@ def _build(geo: Any, shell: Any, h: float | None, order: int, rows_per_layer: in
                             f"an element of {base.region[e]!r} between z = {Z[k]:.6g} and {Z[k + 1]:.6g} closes at one "
                             "corner only where a sub-layer stops; that is not joined yet")
                     conn, kind3 = made
-                    if prisms and kind3 == "Wedge6" and len(set(lo)) + len(set(hi)) == 6:
+                    if prisms and len(set(lo)) + len(set(hi)) == 6:
                         # under a five-node shell element: this wedge and the hexahedron on the
                         # other side of the column that ends are one prism (joined below)
                         k_shut, open_, shut_ = (k + 1, lo, hi) if len(set(hi)) < 4 else (k, hi, lo)

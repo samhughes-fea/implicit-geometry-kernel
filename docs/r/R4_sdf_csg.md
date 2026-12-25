@@ -682,6 +682,17 @@ keyed by the (hashable) subtree, so a memo can be shared across trees.
    A sparse curve whose polyline turns by more than `corner_deg` at most vertices
    is split into straight pieces and passes (R4.34) trivially; it is then no
    smoother than its polyline.
+10. **Zero sets that are not boundaries.** A CSG field's zero set can hold points
+    that are not on the boundary of the solid it describes, in four ways: a union of
+    solids that share a face has $\phi = 0$ on the face, inside the solid; an erosion
+    of that union has $\phi > 0$ there and splits the solid in two; an intersection
+    of disjoint solids is empty, yet $\max(\phi_A, \phi_B)$ has a positive minimum,
+    so its dilation by that minimum has a zero set of one point; and a difference
+    whose cutter swallows the base has a ring of such minima. The true distance has
+    no minimum off its zero set; a bound can. `sdf.distance_record(node).zero_set`
+    says `"boundary"` only where the rules of decision 0056 show none of this can
+    happen, so a union of children whose boxes overlap is a `"superset"` even when
+    they do not touch.
 
 ## 7. Verification
 

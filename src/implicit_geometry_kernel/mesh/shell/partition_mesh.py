@@ -405,6 +405,29 @@ def _pattern_joins(fa: np.ndarray, fb: np.ndarray, step: int) -> list[Join]:
     return joins
 
 
+def _fair_run(ts: Sequence[np.ndarray], z: Sequence[float], length: Sequence[float],
+              changing: Sequence[bool], step: int) -> list[np.ndarray]:
+    """A strip's node places at a run of stations, faired along the span (R9.34).
+
+    ``ts`` holds each station's places across the strip, both ends included, in the
+    units of ``length`` (the length of the whole line at that station, in metres per
+    unit). A bay whose two rows differ in count is crossed only where ``changing``.
+    """
+    if len(ts) < 2:
+        return list(ts)
+    given = [(t - t[0]) / _strip_width(t) for t in ts]
+    joins: list = []
+    for fa, fb, crossed in zip(given, given[1:], changing):
+        if len(fa) == len(fb):
+            joins.append(same_columns(len(fa) - 1))
+        else:
+            joins.append(_pattern_joins(fa, fb, step) if crossed else None)
+    faired = fair_strip(given, z, [_strip_width(t) * float(m) for t, m in zip(ts, length)], joins)
+    if faired is given:
+        return list(ts)
+    return [np.concatenate([[t[0]], t[0] + f[1:-1] * (t[-1] - t[0]), [t[-1]]]) for t, f in zip(ts, faired)]
+
+
 def _skin_bay(a: Sequence[int], b: Sequence[int], sa: Sequence[int], sb: Sequence[int],
               ua: np.ndarray, ub: np.ndarray, zipped: frozenset = frozenset(), between=None,
               closure_end: Mapping[int, int] | None = None, pattern=_quad_transition):
@@ -1934,23 +1957,32 @@ def _partition_mesh(geo, *, h: float, zs: Sequence[float] | None, sub_partitions
             while j1 < n_st and _strip_width(ring_ts.get((j1, k))) > 0.0:
                 j1 += 1
             run = range(j, j1)
-            if len(run) > 1:
-                given = [(ring_ts[(i, k)] - ring_ts[(i, k)][0]) / _strip_width(ring_ts[(i, k)]) for i in run]
-                joins: list = []
-                for i, fa, fb in zip(run, given, given[1:]):
-                    if len(fa) == len(fb):
-                        joins.append(same_columns(len(fa) - 1))
-                    elif follow and k not in closure_at[i] | closure_at[i + 1]:
-                        joins.append(_pattern_joins(fa, fb, step))
-                    else:
-                        joins.append(None)
-                faired = fair_strip(given, [z_list[i] for i in run],
-                                    [_strip_width(ring_ts[(i, k)]) * loops[i].length for i in run], joins)
-                if faired is not given:
-                    for row_f, i in zip(faired, run):
-                        ts = ring_ts[(i, k)]
-                        ring_ts[(i, k)] = np.concatenate([[ts[0]], ts[0] + row_f[1:-1] * (ts[-1] - ts[0]), [ts[-1]]])
+            faired = _fair_run([ring_ts[(i, k)] for i in run], [z_list[i] for i in run], [loops[i].length for i in run],
+                               [follow and k not in closure_at[i] | closure_at[i + 1] for i in run[:-1]], step)
+            for i, ts in zip(run, faired):
+                ring_ts[(i, k)] = ts
             j = max(j1, j + 1)
+    # A web's nodes likewise, each of its segments along every run of stations
+    # where the web has the same segments.
+    web_ts: dict = {}  # (station, web) -> per segment, t of its nodes, both ends included
+    for (j, name), (tt, w) in measure.items():
+        wb = breaks[name][j]
+        web_ts[(j, name)] = [_ts_between(tt, w, wb[k][1], wb[k + 1][1], web_counts[(j, name)][k]) for k in range(len(wb) - 1)]
+    for name in sorted({name for _j, name in web_ts}):
+        has_web = sorted(j for j, n in web_ts if n == name)
+        j = 0
+        while j < len(has_web):
+            j1 = j + 1
+            while j1 < len(has_web) and has_web[j1] == has_web[j1 - 1] + 1 and len(web_ts[(has_web[j1], name)]) == len(web_ts[(has_web[j], name)]):
+                j1 += 1
+            run = has_web[j:j1]
+            for k in range(len(web_ts[(run[0], name)])):
+                if all(_strip_width(web_ts[(i, name)][k]) > 0.0 for i in run):
+                    faired = _fair_run([web_ts[(i, name)][k] for i in run], [z_list[i] for i in run],
+                                       [_run_length(web_src[(i, name)][0]) for i in run], [follow] * (len(run) - 1), step)
+                    for i, ts in zip(run, faired):
+                        web_ts[(i, name)][k] = ts
+            j = j1
     for j, lp in enumerate(loops):
         z = z_list[j]
         b = ring_breaks[j]
@@ -2014,8 +2046,7 @@ def _partition_mesh(geo, *, h: float, zs: Sequence[float] | None, sub_partitions
             wrow: list[int] = []
             wt: list[float] = []
             for k in range(len(wb) - 1):
-                tt_w = measure[(j, name)]
-                ts = _ts_between(tt_w[0], tt_w[1], wb[k][1], wb[k + 1][1], web_counts[(j, name)][k])
+                ts = web_ts[(j, name)][k]
                 for m, t in enumerate(ts[:-1] if k < len(wb) - 2 else ts):
                     wt.append(float(t))
                     first = k == 0 and m == 0

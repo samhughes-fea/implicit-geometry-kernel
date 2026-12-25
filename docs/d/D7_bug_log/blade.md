@@ -155,6 +155,7 @@ entries are from a retired repo-root log.
 | [BG-140](#bg-140) | A held mesh line between two neighbours at one place stopped the partition mesher with a `TypeError` | **Fixed** |
 | [BG-141](#bg-141) | A partition that goes and comes back between two layer samples got its layers only on its first stretch | **Fixed** |
 | [BG-142](#bg-142) | A windIO web ran past the end of its layers, so its elements there had no layer | **Fixed** |
+| [BG-144](#bg-144) | The skin split jumped between the two corners of a flat trailing edge along the span, which sheared a whole ring of shell elements | **Fixed** |
 | [BG-133](#bg-133) | A held cap boundary is placed on the wrong side of the web foot its key names, so a cap edge that leaves a web foot stops the mesh | **Fixed** |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
@@ -3479,3 +3480,22 @@ before it reads the webs. A web the file gives no layer keeps its span.
 `tests/blade/test_windio_web_layers.py::test_a_web_with_no_layers_keeps_its_span`.
 
 **Status.** Fixed (closes #504).
+
+## BG-144
+
+**Symptom.** Where a round root blends into a thick flat-back section, one bay of the
+partition shell mesh had every skin quad sheared round the section by up to the height
+of the trailing face, which can be several times the bay's length. Some of the quads
+were concave, and the shell model was far too soft there.
+
+**Root cause.** `split_closed_ring_ss_ps` split the skin mid-line at `argmax` of the
+chordwise position. The two corners of a flat trailing edge square to the chord are
+equally far aft, so round-off chose one corner at one station and the other at the next.
+The ring of mesh nodes starts at that vertex, so all its nodes moved round with it.
+
+**Fix.** `_trailing_vertex` (`section/walls/outer_skin.py`) takes the pressure-side vertex
+of those that tie within the coincidence tolerance. That is the corner most stations had.
+
+**Test.** `tests/section/test_skin_ss_ps_taxonomy.py::test_flat_trailing_edge_splits_at_one_corner`.
+
+**Status.** Fixed (closes #513).

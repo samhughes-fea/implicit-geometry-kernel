@@ -20,6 +20,7 @@ from implicit_geometry_kernel.section.inputs import (
     ComponentLabel,
 )
 from implicit_geometry_kernel.section.walls.base import SectionComponent, expr_callable
+from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES
 
 # Blade-side vocabulary: suction = camber-upper, pressure = camber-lower.
 _SKIN_SIDE_TO_SURFACE = {
@@ -99,8 +100,24 @@ def _closed_mid_ring(airfoil_sdf, thickness: float, *, mid_depth: float | None =
     return mid
 
 
+def _trailing_vertex(pts: np.ndarray) -> int:
+    """Index of the ring's trailing-edge vertex, the farthest aft.
+
+    The two corners of a flat trailing edge square to the chord are equally far
+    aft, so round-off alone chose between them, one corner at one station and the
+    other at the next (BG-144). Of vertices that tie, this is the pressure-side one.
+    """
+    x = pts[:, 0]
+    aft = np.flatnonzero(x >= x.max() - DEFAULT_TOLERANCES.coincident_at(float(np.ptp(x))))
+    return int(aft[np.argmin(pts[aft, 1])])
+
+
 def split_closed_ring_ss_ps(ring: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
-    """Split a closed mid-ring into open SS (TE→LE) and PS (LE→TE) polylines."""
+    """Split a closed mid-ring into open SS (TE→LE) and PS (LE→TE) polylines.
+
+    On a flat trailing edge the split is at the pressure-side corner, so the
+    trailing face is on the suction side at every station.
+    """
     pts = np.asarray(ring, dtype=float)
     if pts.shape[0] < 3:
         raise ValueError("Need at least 3 ring vertices to split SS/PS.")
@@ -108,7 +125,7 @@ def split_closed_ring_ss_ps(ring: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
         pts = pts[:-1]
     n = int(pts.shape[0])
     i_le = int(np.argmin(pts[:, 0]))
-    i_te = int(np.argmax(pts[:, 0]))
+    i_te = _trailing_vertex(pts)
     if i_le == i_te:
         raise ValueError("Degenerate mid-ring: LE and TE indices coincide.")
 

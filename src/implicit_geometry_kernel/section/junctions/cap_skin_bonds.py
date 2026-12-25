@@ -129,8 +129,8 @@ def _spread_shared_feet(sigma: NDArray[np.float64], cap_prefix: NDArray[np.float
 
     The run's feet are placed by the cap's own arc length between the feet of
     the cap vertices either side of it, so the map stays piecewise linear and
-    one-to-one. A run at either end of the cap has no neighbour on that side and
-    is refused.
+    one-to-one. A run at an end of the cap has no neighbour on that side: the end
+    vertex keeps the shared foot and the rest of the run is spread from there.
     """
     out = np.asarray(sigma, dtype=np.float64).copy()
     n = len(out)
@@ -142,9 +142,9 @@ def _spread_shared_feet(sigma: NDArray[np.float64], cap_prefix: NDArray[np.float
         j = i + 1
         while j + 1 < n and out[j + 1] == out[i]:
             j += 1
-        if i == 0 or j == n - 1:
+        if i == 0 and j == n - 1:
             raise ValueError(f"cap {label!r} does not run monotonically along its skin")
-        lo, hi = i - 1, j + 1
+        lo, hi = max(i - 1, 0), min(j + 1, n - 1)
         out[i:j + 1] = np.interp(cap_prefix[i:j + 1], [cap_prefix[lo], cap_prefix[hi]], [out[lo], out[hi]])
         i = hi
     return out

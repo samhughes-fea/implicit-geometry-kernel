@@ -2878,7 +2878,7 @@
  "implicit_geometry_kernel.sdf.FieldSample": {
   "kind": "class",
   "members": {},
-  "signature": "(phi: 'np.ndarray', meta: 'np.ndarray') -> None",
+  "signature": "(phi: 'np.ndarray', meta: 'np.ndarray', margin: 'np.ndarray | None' = None) -> None",
   "tier": "stable"
  },
  "implicit_geometry_kernel.sdf.GeometrySolver": {

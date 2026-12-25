@@ -21,6 +21,20 @@ SpanFunction = Callable[[np.ndarray], np.ndarray]
 """Any vectorised ``z -> value`` map, for example a ``structure`` span law."""
 
 
+def _take(samples: list[FieldSample], phi: np.ndarray, k: np.ndarray, value: np.ndarray, sign: float) -> FieldSample:
+    """``value`` with the label and margin of child ``k`` at each point (decision 0056).
+
+    The margin is the child's own, capped by the gap ``sign * (phi_k - phi_j)`` to
+    every child ``j`` with another label.
+    """
+    cols = np.arange(phi.shape[1])
+    meta = np.stack([s.meta for s in samples])
+    margins = np.stack([np.asarray(s.margin) for s in samples])
+    won = meta[k, cols]
+    gap = np.where(meta != won[None, :], sign * (phi[k, cols][None, :] - phi), np.inf).min(axis=0)
+    return FieldSample(value, won, np.minimum(margins[k, cols], gap))
+
+
 class ComplementNode(SDFNode):
     """``-phi``: the outside becomes the inside. ``meta`` is kept."""
 
@@ -32,7 +46,7 @@ class ComplementNode(SDFNode):
 
     def _evaluate(self, points: np.ndarray, cache: EvalCache) -> FieldSample:
         s = self.node.evaluate(points, cache)
-        return FieldSample(-s.phi, s.meta)
+        return FieldSample(-s.phi, s.meta, s.margin)
 
 
 class MaxNode(SDFNode):
@@ -57,11 +71,10 @@ class MaxNode(SDFNode):
         samples = [n.evaluate(points, cache) for n in self.nodes]
         phi = np.stack([s.phi for s in samples])
         if self.meta_from is not None:
-            meta = samples[self.meta_from].meta
-        else:
-            k = np.argmax(phi, axis=0)
-            meta = np.stack([s.meta for s in samples])[k, np.arange(phi.shape[1])]
-        return FieldSample(phi.max(axis=0), meta)
+            # A mask does not relabel: the label is never contested here.
+            chosen = samples[self.meta_from]
+            return FieldSample(phi.max(axis=0), chosen.meta, chosen.margin)
+        return _take(samples, phi, np.argmax(phi, axis=0), phi.max(axis=0), sign=1.0)
 
 
 class LawOffsetNode(SDFNode):
@@ -78,7 +91,7 @@ class LawOffsetNode(SDFNode):
     def _evaluate(self, points: np.ndarray, cache: EvalCache) -> FieldSample:
         s = self.node.evaluate(points, cache)
         amount = np.asarray(self.law(points[:, 2]), dtype=np.float64).reshape(-1)
-        return FieldSample(s.phi - self.scale * amount, s.meta)
+        return FieldSample(s.phi - self.scale * amount, s.meta, s.margin)
 
 
 class SpanIntervalNode(SDFNode):
@@ -103,7 +116,7 @@ class SpanIntervalNode(SDFNode):
         s = self.node.evaluate(points, cache)
         z = points[:, 2]
         inside = (z >= self.z_start - self.tol) & (z <= self.z_end + self.tol)
-        return FieldSample(np.where(inside, s.phi, np.inf), s.meta)
+        return FieldSample(np.where(inside, s.phi, np.inf), s.meta, s.margin)
 
 
 __all__ = ["ComplementNode", "LawOffsetNode", "MaxNode", "SpanFunction", "SpanIntervalNode"]

@@ -5,7 +5,7 @@
 
 Blades and wings: airfoils, spanwise stations, lofting and cut sections.
 
-60 modules, 19,357 lines, 430 public names. ↑ [Module map](../D11_module_map.md)
+60 modules, 19,359 lines, 430 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.blade`
 
@@ -631,7 +631,7 @@ Span events: where the section's topology changes along the span. Module, 419 li
 
 ## `implicit_geometry_kernel.blade.topology.fields`
 
-Spanwise SDF DAG on a blade: OML offset, wall mid-surface, tagged wall_meta. Module, 299 lines, [source](../../../src/implicit_geometry_kernel/blade/topology/fields.py).
+Spanwise SDF DAG on a blade: OML offset, wall mid-surface, tagged wall_meta. Module, 301 lines, [source](../../../src/implicit_geometry_kernel/blade/topology/fields.py).
 
 | Name | Kind | Summary |
 |---|---|---|

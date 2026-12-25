@@ -430,7 +430,7 @@ LV6, LV7, LV2, LV5, LV8, LV9.
 | Id | What | State |
 |----|------|-------|
 | LV0 | Decisions 0055 and 0056, these rows, the references in `docs/references.bib` | Done (this pull request) |
-| LV1 | `DistanceRecord.zero_set` (`"boundary"`, `"superset"`); the four cases where CSG stops being a distance as V1 rows and tests; a fifth R4 Limit | To do |
+| LV1 | `DistanceRecord.zero_set` (`"boundary"`, `"superset"`, `"unknown"`); the four cases where CSG stops being a distance as V1 rows and tests; R4 Limit 10 | Done (#510) |
 | LV2 | Readers of a zero set or of `\|φ\|` check the record (zero loops, the area method's boundary cells, Newton projections, with a projection stall event); erosion of a `"superset"` field refused, after the private reference blades and root cylinders are run locally | To do (after LV1) |
 | LV3 | `FieldSample.margin` (default `+∞`) and one rule per combinator, against brute-force distances to the switch line; the catalogue's section-property time within 5 % | To do |
 | LV4 | `∇μ` in `field_gradient`; `sdf.label_ties`; a tie count per region pair in the whole-section tiling check (SG-044 and SG-045 found, their `xfail` marks unchanged) | To do (after LV3) |

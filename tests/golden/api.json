@@ -2823,9 +2823,10 @@
   "members": {
    "exact_inside": "",
    "exact_outside": "",
-   "is_bound": ""
+   "is_bound": "",
+   "zero_set_is_boundary": ""
   },
-  "signature": "(sides: 'str', lipschitz: 'float | None' = 1.0) -> None",
+  "signature": "(sides: 'str', lipschitz: 'float | None' = 1.0, zero_set: 'str' = 'boundary') -> None",
   "tier": "provisional"
  },
  "implicit_geometry_kernel.sdf.EvalCache": {
@@ -3157,7 +3158,7 @@
  },
  "implicit_geometry_kernel.sdf.declare_distance": {
   "kind": "function",
-  "signature": "(node: 'Any', sides: 'str', lipschitz: 'float | None' = 1.0) -> 'Any'",
+  "signature": "(node: 'Any', sides: 'str', lipschitz: 'float | None' = 1.0, zero_set: 'str' = 'boundary') -> 'Any'",
   "tier": "provisional"
  },
  "implicit_geometry_kernel.sdf.declare_gradient": {

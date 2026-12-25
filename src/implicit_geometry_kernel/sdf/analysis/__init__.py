@@ -12,6 +12,7 @@ Comes in: nodes from :mod:`..nodes`. Goes out: records and arrays. Door below: `
 from implicit_geometry_kernel.sdf.analysis.distance import (
     DistanceRecord,
     SIDES,
+    ZERO_SETS,
     declare_distance,
     distance_record,
 )
@@ -34,6 +35,7 @@ __all__ = [
     "GeometrySolver",
     "GradientUnavailable",
     "SIDES",
+    "ZERO_SETS",
     "SolveResult",
     "declare_distance",
     "declare_gradient",

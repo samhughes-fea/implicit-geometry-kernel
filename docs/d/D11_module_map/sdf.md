@@ -5,7 +5,7 @@
 
 Generic 2-D signed distance field (SDF) and constructive solid geometry (CSG) toolbox.
 
-26 modules, 5,486 lines, 210 public names. ↑ [Module map](../D11_module_map.md)
+26 modules, 5,569 lines, 211 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.sdf`
 
@@ -13,11 +13,11 @@ Generic 2-D signed distance field (SDF) and constructive solid geometry (CSG) to
 
 ## `implicit_geometry_kernel.sdf.analysis`
 
-What is asked of a field once it is built: its distance class, its gradient, a point where fields meet, and how its zero set moves with a parameter. Package, 44 lines, [source](../../../src/implicit_geometry_kernel/sdf/analysis/__init__.py).
+What is asked of a field once it is built: its distance class, its gradient, a point where fields meet, and how its zero set moves with a parameter. Package, 46 lines, [source](../../../src/implicit_geometry_kernel/sdf/analysis/__init__.py).
 
 ## `implicit_geometry_kernel.sdf.analysis.distance`
 
-What a field's value means: an exact signed distance, or a bound (decision 0048, plan RB4). Module, 212 lines, [source](../../../src/implicit_geometry_kernel/sdf/analysis/distance.py).
+What a field's value means: an exact signed distance, or a bound (decision 0048, plan RB4). Module, 293 lines, [source](../../../src/implicit_geometry_kernel/sdf/analysis/distance.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -25,6 +25,7 @@ What a field's value means: an exact signed distance, or a bound (decision 0048,
 | `DistanceRecord.exact_outside` | property | Whether `phi` is the distance wherever `phi > 0`. |
 | `DistanceRecord.exact_inside` | property | Whether `-phi` is the distance wherever `phi < 0`. |
 | `DistanceRecord.is_bound` | property | Whether `\|phi\|` never exceeds the distance (known Lipschitz constant at most 1). |
+| `DistanceRecord.zero_set_is_boundary` | property | Whether `phi = 0` holds on the boundary of the described solid and nowhere else. |
 | `declare_distance` | function | Declare what an opaque leaf's field is; return the node. |
 | `distance_record` | function | Where `node`'s field is an exact signed distance, and its Lipschitz constant. |
 

@@ -144,3 +144,17 @@ def test_a_wrap_that_starts_at_arc_one_places_nothing_on_the_far_side(geo):
     extents, skipped = windio_layer_extents(structure, geo, Z_OF_S, zs=np.linspace(0.0, 5.0, 11))
     assert skipped == () and extents
     assert all("suction" in e.host for e in extents)
+
+
+def test_near_a_small_tip_a_suction_window_stays_off_the_pressure_skin():
+    """BG-135: where the section is small, a run's trailing-edge end lands on the other
+    surface; the pressure skin then took a sliver of a suction-side window."""
+    from implicit_geometry_kernel.blade.windio_layers import _windows_on_loop
+
+    stations = [Station(0.0, 1.0, Airfoil.naca4("2424"), pitch_axis=0.3),
+                Station(5.0, 0.05, Airfoil.naca4("2412"), pitch_axis=0.3)]
+    tip = BladeGeometry(stations, "0A-LC-0R", 0.004, pitch_axis=0.3, trailing_edge="pinch")
+    on = _windows_on_loop(tip, 5.0, 0.2, 0.4)
+    assert set(on) == {"skin_suction_surface"}
+    whole = _windows_on_loop(tip, 5.0, 0.0, 1.0)
+    assert set(whole.values()) == {(0.0, 1.0)}

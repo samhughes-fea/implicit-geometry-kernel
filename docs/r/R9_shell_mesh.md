@@ -291,6 +291,31 @@ an element in a strip of one column between two lines that are both there, or in
 trailing-edge closure, is at most the strip's width. A strip beside a held line has
 no size of its own.
 
+**Counts solved together** (an option, plan row SS7). With
+`column_shell_mesh(..., counts="solve")` the counts of a segment along the span are
+one problem, the interval assignment of structured grids. Neighbouring segments share
+a line but no count, so the problem separates by segment, and each segment's is a
+shortest path: the count at station $j$ is a state $n_j \ge$ its need, a bay joins
+two states its pattern can fill ($|n_{j+1} - n_j|$ a multiple of the step and at most
+the step times the smaller), and the path minimises
+
+\begin{equation*}
+\sum_j \Big(\frac{n_j - \max(w_j, 1)}{w_j}\Big)^2
++ \sum_{j:\ n_{j+1} \ne n_j} \Big(c_0 + c_1\, t_j + c_2\, \big|\ln \frac{\Delta z_j}{e_j}\big| + c_3\, r_j\Big) ,
+\tag{R9.33}
+\end{equation*}
+
+with $w_j$ the width in edges of the size asked for, $t_j$ the number of patterns in
+the bay, $e_j$ the wide row's edge, $\Delta z_j$ the bay's length and $r_j = 1$ where
+the bay touches a rib row. The first sum keeps the size close to the one asked for and
+a strip narrower than an edge in one column; the second puts changes where the cells
+are closest to square and away from ribs. Dynamic programming finds the least path
+exactly; if no path satisfies the bounds the per-segment rule above is used and a
+`fallback` event says so. On the eighteen gallery layouts at $h$ = 120 mm the solve
+meets the sizing contract with the same worst scaled Jacobian as the per-segment
+rule and between 1 % more and 6 % fewer elements, with up to eight more changing bays; it is not
+better in quality, so the per-segment rule stays the default.
+
 **Pentagon transitions** (an option, plan row SS8). With
 `shell_mesh(..., transitions="pentagon")` a count changes by one, not by two: the
 counts keep no parity, $n_j$ of (R9.28) with the slack and the run rule as above,
@@ -974,6 +999,7 @@ round-off. Geometry only: what the field perturbs, and the response, are the cal
 | (R9.30) | `mesh.shell.partition_mesh._meet_close_lines`; `mesh.shell.invariants._check_trailing_edge` |
 | (R9.31) | `mesh.shell.stations._graded_rows`, `_fill_gaps`, `_PITCH_GROWTH` |
 | (R9.32) | `mesh.shell.partition_mesh._pentagon_transition`, `_pentagon_edges`, `_TRANSITIONS`; `ShellMesh.pentagon_rows`; `mesh.shell.invariants._check_pentagons` |
+| (R9.33) | `mesh.shell.counts.solve_counts`, `CHANGE`, `PATTERN`, `SQUARE`, `BESIDE`; `partition_mesh(..., counts="solve")` |
 | Block graph (Section 4, step 6) | `mesh.shell.blocks.BlockGraph`, `BlockMember`, `ShellBlock`, `BlockGraph.check`; `ShellMesh.blocks` |
 | (R9.20) | `mesh.shell.sizing.curvature_metric`, `CurvatureMetric`, `metric_quality` |
 | (R9.21) | `mesh.quality.linear_jacobian_quality`, `curved_jacobian_quality`; `element_quality` columns `scaled_jacobian`, `condition`; `mesh.shell.check_shell_mesh`, `check_quadratic_shell_mesh`, `quadratic_shell_mesh(strict=True)` |

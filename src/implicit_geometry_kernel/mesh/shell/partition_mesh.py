@@ -61,6 +61,7 @@ from implicit_geometry_kernel.mesh.shell.spanwise import _freeze_sagitta, _le_te
 from implicit_geometry_kernel.mesh.quality.metrics import _measure
 from implicit_geometry_kernel.mesh.quality import linear_jacobian_quality, quality_rollup, volume_ratio_from_edges
 from implicit_geometry_kernel.mesh.tables import assemble
+from implicit_geometry_kernel.mesh.shell.counts import solve_counts
 from implicit_geometry_kernel.mesh.shell.blocks import LOOP, BlockGraph, BlockMember, PartitionMeshError
 from implicit_geometry_kernel.mesh.shell.types import MeshRecipe, ShellMesh, SkeletonLine
 from implicit_geometry_kernel.mesh.shell.stations import _web_events, mesh_stations
@@ -1330,7 +1331,10 @@ def partition_mesh(geo, *, h: float, zs: Sequence[float] | None = None,
         between rows (decision 0052, rule 2). ``"span"``: one count along the
         whole span, the largest any station needs, so every station has the
         same columns and held lines stay at their fraction of the gap; the
-        layered solid mesher builds on such a mesh.
+        layered solid mesher builds on such a mesh. ``"solve"``: as ``"width"``,
+        with each segment's counts along the span found together as the run of
+        least cost (:func:`~implicit_geometry_kernel.mesh.shell.counts.solve_counts`,
+        plan row SS7): about the same quality with a few per cent fewer elements.
     transitions:
         The elements that change a count between two rows (with
         ``counts="width"``). ``"quad"`` (the default): three wide edges face
@@ -1384,11 +1388,11 @@ def _partition_mesh(geo, *, h: float, zs: Sequence[float] | None, sub_partitions
                     section_rtol: float, section_sampling: str, counts: str = "width",
                     transitions: str = "quad") -> ShellMesh:
     """:func:`partition_mesh` itself, with any worker pool already running."""
-    if counts not in ("width", "span"):
-        raise ValueError(f'counts must be "width" or "span", got {counts!r}')
+    if counts not in ("width", "solve", "span"):
+        raise ValueError(f'counts must be "width", "solve" or "span", got {counts!r}')
     if transitions not in _TRANSITIONS:
         raise ValueError(f"transitions must be one of {tuple(_TRANSITIONS)}, got {transitions!r}")
-    follow = counts == "width"
+    follow = counts != "span"
     pattern, step = _TRANSITIONS[transitions]
     if not float(h) > 0.0:
         raise ValueError("element size h must be positive")
@@ -1633,6 +1637,21 @@ def _partition_mesh(geo, *, h: float, zs: Sequence[float] | None, sub_partitions
     # triangle per edge dropped; where the closure is absent, none.
     seg_counts = [[0] * n_ring for _ in range(n_st)]
     seg_most = [[0] * n_ring for _ in range(n_st)]  # the largest count a station may take (_COUNT_SLACK)
+    seg_width = [[0.0] * n_ring for _ in range(n_st)]  # width in edges of the size asked for
+    seg_len = [[0.0] * n_ring for _ in range(n_st)]  # width in metres
+    bays = [z_list[j + 1] - z_list[j] for j in range(n_st - 1)]
+    rib_z = {round(float(m.z), 9) for m in getattr(geo, "transverse", ()) or ()}
+    rib_rows = {j for j, z in enumerate(z_list) if round(z, 9) in rib_z}
+
+    def along(need: list[int], most: list[int] | None, width: list[float], length: list[float], j0: int) -> list[int]:
+        """Counts of one segment over a run of stations from ``j0``: solved together, else by the segment rule."""
+        if counts == "solve":
+            got = solve_counts(need, width, length, bays[j0:j0 + len(need) - 1], step, {r - j0 for r in rib_rows})
+            if got is not None:
+                return got
+            emit_event("fallback", "mesh.shell.partition_mesh",
+                       "no run of counts satisfies the bounds; the per-segment rule is used", station=j0)
+        return _follow_width(need, most, step)
     ring_curves: dict = {}  # station -> the ring as a smooth curve, for the chord height of a count
     for j, lp in enumerate(loops):
         b = ring_breaks[j]
@@ -1640,6 +1659,7 @@ def _partition_mesh(geo, *, h: float, zs: Sequence[float] | None, sub_partitions
             if shut[k] or k in collapsed[j]:
                 continue
             span = float(np.interp(b[k + 1][1], lp.u, lp.w) - np.interp(b[k][1], lp.u, lp.w))
+            seg_width[j][k], seg_len[j][k] = span, float(b[k + 1][1] - b[k][1]) * lp.length
             n_seg = _columns(span)
             n_most = _columns(span * (1.0 + _COUNT_SLACK)) - n_seg
             sized = span > 0.0 and (b[k + 1][1] - b[k][1]) * lp.length < span * float(h) * (1.0 - 1e-6)
@@ -1690,12 +1710,15 @@ def _partition_mesh(geo, *, h: float, zs: Sequence[float] | None, sub_partitions
                 while e < n_st and seg_counts[e][k] > 0 and k not in closure_at[e]:
                     e += 1
                 if e > j:
-                    for i, n in enumerate(_follow_width([seg_counts[i][k] for i in range(j, e)], step=step)):
+                    for i, n in enumerate(along([seg_counts[i][k] for i in range(j, e)], None,
+                                                [seg_width[i][k] for i in range(j, e)],
+                                                [seg_len[i][k] for i in range(j, e)], j)):
                         seg_counts[j + i][k] = n
                 j = e + 1
             continue
         col = [seg_counts[j][k] for j in range(n_st)]
-        col = _follow_width(col, [seg_most[j][k] for j in range(n_st)], step) if follow else [max(col)] * n_st
+        col = (along(col, [seg_most[j][k] for j in range(n_st)], [seg_width[j][k] for j in range(n_st)],
+                     [seg_len[j][k] for j in range(n_st)], 0) if follow else [max(col)] * n_st)
         for j in range(n_st):
             seg_counts[j][k] = col[j] + grew[k]
 
@@ -1721,6 +1744,8 @@ def _partition_mesh(geo, *, h: float, zs: Sequence[float] | None, sub_partitions
                 raise PartitionMeshError(f"web {name!r}: its mesh lines change order or number at z={z_list[j]:g}")
         need = {j: [1] * (len(wkeys) - 1) for j in stations}
         most = {j: [1] * (len(wkeys) - 1) for j in stations}
+        wide = {j: [1.0] * (len(wkeys) - 1) for j in stations}
+        tall = {j: [0.0] * (len(wkeys) - 1) for j in stations}
         for j in stations:
             b = per_station[j]
             wpts = np.asarray(web_src[(j, name)][0].points, float)
@@ -1736,12 +1761,16 @@ def _partition_mesh(geo, *, h: float, zs: Sequence[float] | None, sub_partitions
                 span = float(np.interp(b[k + 1][1], tt, w) - np.interp(b[k][1], tt, w))
                 need[j][k] = max(1, _columns(span))
                 most[j][k] = max(1, _columns(span * (1.0 + _COUNT_SLACK)))
+                wide[j][k] = span
+                tall[j][k] = float(b[k + 1][1] - b[k][1]) * _run_length(web_src[(j, name)][0])
         breaks[name] = per_station
         for k in range(len(wkeys) - 1):
             # Counts follow the web's height as they follow a skin segment's width.
             col = [need[j][k] for j in stations]
             top = [most[j][k] for j in stations]
-            for j, n in zip(stations, _follow_width(col, top, step) if follow else [max(col)] * len(col)):
+            got = (along(col, top, [wide[j][k] for j in stations], [tall[j][k] for j in stations], stations[0])
+                   if follow else [max(col)] * len(col))
+            for j, n in zip(stations, got):
                 web_counts[(j, name)] = web_counts.get((j, name), []) + [n]
 
     # The topology is whole here: the block graph is built and checked before

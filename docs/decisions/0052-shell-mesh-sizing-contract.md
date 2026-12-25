@@ -93,7 +93,11 @@ curved ones up to the last item:
   and the row, and the mesh keeps it as `ShellMesh.blocks`.
 - Counts are one problem. The column counts of all blocks are solved together
   (interval assignment), with the per-segment rule of rule 2 as the fallback. Plan row
-  SS7.
+  SS7. Built as an option (`counts="solve"`, #497) and measured on the eighteen
+  gallery layouts: the problem separates by segment, its exact solution meets the
+  contract with the same worst quality as the per-segment rule and up to 6 % fewer
+  elements, and is not better in quality. The per-segment rule stays the default; a
+  change of default is a maintainer decision.
 - A density change is a clamp of one row. The three-to-one quad pattern is the default.
   A row of five-sided elements, which changes a count by one with no inside nodes, is
   an option and not a replacement (maintainer decision). Plan row SS8.

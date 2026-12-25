@@ -5,7 +5,7 @@
 
 The blade's conforming shell mesh, with its checks, fills and writers.
 
-51 modules, 19,106 lines, 256 public names. ↑ [Module map](../D11_module_map.md)
+52 modules, 19,262 lines, 257 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.mesh`
 
@@ -230,6 +230,14 @@ The block graph of a partition shell mesh: its topology, before any node. Module
 | `BlockGraph.blocks` | method | Every block, member by member and bay by bay. |
 | `BlockGraph.check` | method | Refuse a graph the mesher cannot fill, before any node is placed. |
 
+## `implicit_geometry_kernel.mesh.shell.counts`
+
+Column counts of a shell segment along the span, solved as one problem. Module, 125 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/counts.py).
+
+| Name | Kind | Summary |
+|---|---|---|
+| `solve_counts` | function | Column count of one segment at each of its stations, of least cost. |
+
 ## `implicit_geometry_kernel.mesh.shell.fibre`
 
 Fibre angles of layers on a shell mesh: the fibre rules of decision 0051, evaluated. Module, 227 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/fibre.py).
@@ -325,7 +333,7 @@ Element orientation, crossed-triangle repair and welding for the shell mesh. Mod
 
 ## `implicit_geometry_kernel.mesh.shell.partition_mesh`
 
-The (t, z) partition mesher: a structured quad grid on every partition (decision 0015). Module, 2,091 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/partition_mesh.py).
+The (t, z) partition mesher: a structured quad grid on every partition (decision 0015). Module, 2,120 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/partition_mesh.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -391,7 +399,7 @@ Global reach of a shell mesh's offsets (decision 0048, plan RB9). Module, 87 lin
 
 ## `implicit_geometry_kernel.mesh.shell.shell_mesh`
 
-The blade's conforming shell mesh: quads on the skin and webs, polygons on ribs and the tip. Module, 179 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/shell_mesh.py).
+The blade's conforming shell mesh: quads on the skin and webs, polygons on ribs and the tip. Module, 181 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/shell_mesh.py).
 
 | Name | Kind | Summary |
 |---|---|---|

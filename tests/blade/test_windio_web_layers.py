@@ -248,3 +248,28 @@ def test_a_web_with_no_layers_keeps_its_span():
     fore, aft = narrowed["webs"]
     assert "end_nd_span" not in fore
     assert (aft["start_nd_span"], aft["end_nd_span"]) == (0.0, 0.6)
+
+
+@pytest.mark.parametrize("make_doc", [_webs_ending_doc, _web_layers_end_doc])
+def test_a_web_end_is_one_mesh_row(make_doc):
+    """BG-143: the layers past a web's end once started a solve tolerance after it, so the
+    mesh had two rows under a micrometre apart with folded quads between them."""
+    doc = make_doc(0.6)
+    geo = blade_from_windio(doc)
+    structure = doc["components"]["blade"]["structure"]
+    extents, _ = windio_layer_extents(structure, geo, read_windio_outer_shape(doc).z_of_s)
+    mesh = shell_mesh(geo, h=0.4, method="partition", sub_partitions=extents)
+    rows = np.asarray(mesh.stations)
+    assert np.count_nonzero(np.abs(rows - 0.6 * SPAN) < 1e-3) == 1
+    nodes = np.asarray(mesh.nodes, float)
+    for quad in (e for e in mesh.elements if len(e) == 4):
+        p = nodes[list(quad)]
+        normal = np.cross(p[2] - p[0], p[3] - p[1])
+        assert min(float(np.cross(p[(k + 1) % 4] - p[k], p[k - 1] - p[k]) @ normal) for k in range(4)) > 0.0
+    # the elements past the end are on the partitions there, and carry their layers
+    a = assign_layer_extents(mesh, geo, extents)
+    past = [i for i, e in enumerate(mesh.elements)
+            if mesh.surface[i] == "skin" and nodes[list(e), 2].mean() > 0.6 * SPAN]
+    there = {r.name for r in geo.section_at(0.8 * SPAN).shell_graph().loop}
+    assert past and {mesh.partition[i] for i in past} <= there
+    assert all(a.layers[i] for i in past)

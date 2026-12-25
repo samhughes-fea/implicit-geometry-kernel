@@ -30,11 +30,16 @@
    leaf it descends from is the classical attribution of CSG (Rossignac and Voelcker
    1989, R0 bibliography); the margin makes that attribution a continuous quantity.
 
-2. **A distance record says what its zero set is.** `DistanceRecord` gains `zero_set`,
-   `"boundary"` or `"superset"`. Primitives and rigid maps give `"boundary"`; a `Union`
-   or `PriorityUnionNode` gives `"superset"` unless its children's boxes show them
-   apart, because two children that touch along a face put `φ = 0` on that face inside
-   the solid. An erosion of a `"superset"` field (a negative `Offset`, a `Shell`, a
+2. **A distance record says what its zero set is.** `DistanceRecord` gains `zero_set`:
+   `"boundary"` when `φ = 0` holds on the boundary of the solid the tree describes and
+   nowhere else, `"superset"` when it may hold other points, and `"unknown"` for an
+   opaque leaf that has not declared it. Primitives and rigid maps give `"boundary"`;
+   a `Union` or `PriorityUnionNode` gives `"superset"` unless its children's boxes
+   show them apart, because two children that touch along a face put `φ = 0` on that
+   face inside the solid. A level set away from zero (an offset, a shell, a slab) is a
+   boundary on a side where the field is an exact distance, so a dilation of an exact
+   outside buries a shared face, and elsewhere it is a `"superset"`, since a bound can
+   have false minima. An erosion of a `"superset"` field (a negative `Offset`, a `Shell`, a
    `Slab`) raises with the reason instead of returning a solid split along its internal
    faces (0048 item 5). A reader of a zero set or of `|φ|` as a length states which
    record it needs and checks it.
@@ -57,7 +62,7 @@ of the margin from the children's cached samples cost 1.3 % on the quadtree back
 
 - LV1: the four cases where CSG stops being a distance (a difference with a false
   extremum, an inward offset of a union, an outward offset of an intersection, a union
-  of solids sharing a face) as V1 rows; `DistanceRecord.zero_set`; a fifth R4 Limit.
+  of solids sharing a face) as V1 rows; `DistanceRecord.zero_set`; an R4 Limit.
 - LV2: zero loops, the area method's boundary cells and the Newton projections check
   the record (a projection that stops where `|φ|` exceeds `Tolerances.solve` is an
   event); the erosion refusal, after the private reference blades and root cylinders

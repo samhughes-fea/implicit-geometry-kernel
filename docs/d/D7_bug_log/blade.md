@@ -175,6 +175,7 @@ entries are from a retired repo-root log.
 | [BG-190](#bg-190) | The section mesher took a square trailing-edge corner for a thin wedge | **Fixed** |
 | [BG-194](#bg-194) | The wall of the section solid mesh bowed off a long straight base | **Fixed** |
 | [BG-195](#bg-195) | A medial trailing edge with a base of one to two walls has two folded elements in the section solid mesh | **Open** |
+| [BG-196](#bg-196) | A thick cap that ends beside a web on a sloping skin has a folded element in the section solid mesh | **Open** |
 | [BG-157](#bg-157) | The section solid mesh gives a web's end to the spar cap it passes through | **Open** (#559) |
 | [BG-148](#bg-148) | A flat trailing face left a sliver strip of pressure skin beside the ring start, with triangles outside the closure | **Fixed** |
 | [BG-146](#bg-146) | The partition mesher took up a mesh line that had ended before a later one began, and stopped because the lines crossed | **Fixed** |
@@ -4119,8 +4120,8 @@ thin.
 **Root cause.** `_Loop` puts one cubic spline through a run's points. Beside points that crowd
 round a corner it overshoots the long edge.
 
-**Fix.** An edge the spline would leave by more than 15 % of the gauge is kept straight (R14,
-Definition 1). On the gallery layouts no edge comes to a fifth of that, so their meshes are
+**Fix.** An edge the spline would leave by more than 15 % of the gauge is kept straight, so the
+wall's outer face is within 15 % of the gauge of the outline everywhere (R14, Definition 1). On the gallery layouts no edge comes to a fifth of that, so their meshes are
 unchanged.
 
 **Test.** `tests/mesh/test_section_solid_mesh.py::test_a_curve_does_not_bow_off_a_long_straight_edge_beside_a_rounded_corner_bg194`.
@@ -4137,3 +4138,19 @@ section with a 6 mm base and 6 mm skins, or 10 mm and 12 mm. Nothing raises;
 **Root cause.** Not traced yet.
 
 **Status.** Open (Refs #583).
+
+## BG-196
+
+**Symptom.** Where a spar cap 65 mm thick on a 6 mm skin ended 18 mm from a web, on a section of
+a published blade, one `Q8` of `section_solid_mesh` had a negative Jacobian (about -1e-4 m²).
+Nothing raises; `min_jacobians()` shows it. No gallery layout shows it, nor the layouts with webs
+on a NACA 0030 section with caps of 30 and 50 mm.
+
+**Root cause.** The section draws the cap's end face parallel to the web. The mesher ends the cap
+on the skin's normal at the end of its partition. On a skin that slopes to the web's normal by 25
+degrees that column leans across the gap over the depth of the cap and crosses the web.
+
+**Fix.** Open. The column at the cap's end follows the cap's own end face, as it does where the
+face stands inside a partition.
+
+**Status.** Open (#590).

@@ -68,8 +68,10 @@ _SOLVE = _TOL.solve
 #: provenance event with its margin (decision 0050 rule 8).
 _FACE_SNAP = 0.05
 #: Share of a run's gauge by which its curve may bow off the straight edge between two points of the
-#: outline. Outlines sampled as published blades are bow by up to 0.12 of a thin skin; from 0.25 the
-#: outline itself is read as a wall across from the curve (``_wedge``).
+#: outline, so also how far the wall's outer face may stand off the outline. It must stay below the
+#: quarter of a gauge from which ``_wedge`` reads the outline as another wall. It need not tell a
+#: smooth edge from an overshoot: an edge kept straight is the outline itself, which is within its
+#: own sagitta of the true curve (R14, Definition 1).
 _BOW = 0.15
 #: Turn of the mid-line at a point inside a run from which the point is a corner with a column of its own.
 _CORNER_TURN = np.pi / 6.0

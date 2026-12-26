@@ -24,7 +24,14 @@ constructions with a stated error), then the order of the mesh's area error.
    corner beside a long straight edge, such as a blunt base, a spline through all
    of them swings off the edge. An edge it would leave by more than 15 % of the
    gauge is kept straight, and the points on either side of it get splines of
-   their own. The two tangents at such a break are a corner as in Definition 3,
+   their own. The wall's outer face is then within $0.15\,g$ of the outline on any
+   section. The limit has to be below $g/4$, the distance from which the search for
+   the medial axis (Section 3.3) takes the outline for a wall across from the column.
+   It does not have to tell a smooth edge from an overshoot, since both choices are
+   within the outline's own accuracy: a smooth edge that is kept straight is the
+   chord of Definition 4, off the true curve by its sagitta $|\kappa|\ell^2/8$.
+   Finer points on the outline bring the sagitta, and with it the number of
+   straight edges, down as $\ell^2$. The two tangents at such a break are a corner as in Definition 3,
    and one that turns by 30 degrees or more has a column.
 2. **Gauge and stack.** A run has gauge $g$; its layers are stacked inward from the
    outer mould line at $n = +g/2$, outermost first, with depths

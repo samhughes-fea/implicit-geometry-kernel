@@ -178,6 +178,7 @@ entries are from a retired repo-root log.
 | [BG-181](#bg-181) | A windIO blade's cap gauge adds the suction and pressure caps | **Fixed** |
 | [BG-182](#bg-182) | A windIO blade gets spar caps where its file has none | **Fixed** |
 | [BG-183](#bg-183) | A windIO blade with a spar cap on one side only gets a floor-thick cap on the other | **Open** (#582) |
+| [BG-184](#bg-184) | A thick aerofoil from points folds back at a blunt leading edge | **Open** (#584) |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
 cylinder cluster, pressure-skin holes, ParaView RGB, IEA 15 wrap, IEA 3.4
@@ -3976,6 +3977,34 @@ region graph and both meshers.
 `xfail(strict=True)`.
 
 **Status.** Open (#582).
+
+
+## BG-184
+
+**Symptom.** On two published blades of the data checkout, the outline of thick root
+aerofoils folds back on itself at the leading edge: turns of 140 to 180 degrees between
+points a few millimetres to about 70 mm apart, over about a sixth of the span on one blade
+and a few hundredths on the other. It is there at a station whose aerofoil is the file's
+own, so it is not the blend between stations, and the section is locally thinner there
+than the aerofoil.
+
+**Evidence.** The solid mesher's measurements of the published blades (thinner than two wall
+stacks), then a scan of the outline's turns at 101 span fractions of every published blade.
+The outer-shape check of the published blades against their files measured the distance
+from the file's points to the kernel's outline only, one way, so it missed a fold that
+lies between two of the file's points.
+
+**Root cause.** An `Airfoil` holds each surface as `y(x)`. These aerofoils draw a blunt
+leading edge with few points, the neighbours of the leading-edge point lying almost
+straight above and below it. A function of `x` cannot follow that: the two surfaces stop
+about 2 % of the chord apart at `x = 0`, and one bends back before turning away.
+
+**Fix.** None yet. It needs a leading edge the surfaces can follow (a parametric outline
+near the leading edge, or the corner split of BG-160 extended to a vertical tangent).
+
+**Test.** None yet; the V10 outline check is to measure both ways and the outline's turns.
+
+**Status.** Open (#584).
 
 ## BG-160
 

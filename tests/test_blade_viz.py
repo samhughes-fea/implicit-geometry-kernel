@@ -232,11 +232,10 @@ def test_csg_quadtree_max_cells_covers_five_web_root():
         Station(5.0 * s, 2.40 * s, foil, twist=8.0, pitch_axis=0.30),
         Station(20.0 * s, 0.75 * s, Airfoil.naca4("0012"), twist=-2.0, pitch_axis=0.30),
     ]
-    geo = BladeGeometry.from_concept(
-        BladeConcept("5D-F-PA-10R"), st, 0.004 * s,
+    geo = BladeGeometry(BladeConcept("5D-F-PA-10R").definition(st, 0.004 * s,
         spar_cap_thickness=0.008 * s, shear_web_thickness=0.004 * s,
         pitch_axis=([sta.z for sta in st], [sta.pitch_axis for sta in st]),
-    )
+    ))
     cut = geo.section_at(float(st[0].z))
     xlim, ylim = _station_limits(cut)
     spec = _csg_quadtree_spec(geo, cut, cut.z)

@@ -90,7 +90,7 @@ def read_planform(path, airfoil: Airfoil | None = None, **fields) -> BladeDefini
 def read_planform_csv(path, airfoil: Airfoil | None = None, **blade_kw) -> BladeGeometry:
     """Read ``z,chord,twist,pitch_axis,offset_x,offset_y[,airfoil]`` rows.
 
-    ``BladeGeometry(read_planform(path, airfoil, **blade_kw))``: see :func:`read_planform`.
+    ``BladeGeometry(read_planform(path, airfoil, **blade_kw))``: see :func:`~implicit_geometry_kernel.blade.read_planform`.
     ``airfoil`` is used when the file has no airfoil column (NACA 4-digit codes
     or ellipse). Layout and thicknesses come from ``blade_kw``.
     ``pitch_axis`` is required on ``blade_kw`` unless a pitch-axis column

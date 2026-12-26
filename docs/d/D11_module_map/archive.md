@@ -5,11 +5,11 @@
 
 Save kernel results to one versioned archive and load them back (decision 0047, U8).
 
-2 modules, 415 lines, 10 public names. ↑ [Module map](../D11_module_map.md)
+2 modules, 440 lines, 10 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.archive`
 
-Save kernel results to one versioned archive and load them back (decision 0047, U8). Package, 236 lines, [source](../../../src/implicit_geometry_kernel/archive/__init__.py).
+Save kernel results to one versioned archive and load them back (decision 0047, U8). Package, 235 lines, [source](../../../src/implicit_geometry_kernel/archive/__init__.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -21,7 +21,7 @@ Save kernel results to one versioned archive and load them back (decision 0047, 
 
 ## `implicit_geometry_kernel.archive.codec`
 
-Encode kernel objects as JSON plus NumPy arrays, and decode them again (decision 0047). Module, 179 lines, [source](../../../src/implicit_geometry_kernel/archive/codec.py).
+Encode kernel objects as JSON plus NumPy arrays, and decode them again (decision 0047). Module, 205 lines, [source](../../../src/implicit_geometry_kernel/archive/codec.py).
 
 | Name | Kind | Summary |
 |---|---|---|

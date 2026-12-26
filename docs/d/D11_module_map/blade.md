@@ -5,11 +5,11 @@
 
 Blades and wings: airfoils, spanwise stations, lofting and cut sections.
 
-61 modules, 19,823 lines, 438 public names. ↑ [Module map](../D11_module_map.md)
+61 modules, 19,967 lines, 448 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.blade`
 
-Blades and wings: airfoils, spanwise stations, lofting and cut sections. Package, 294 lines, [source](../../../src/implicit_geometry_kernel/blade/__init__.py).
+Blades and wings: airfoils, spanwise stations, lofting and cut sections. Package, 298 lines, [source](../../../src/implicit_geometry_kernel/blade/__init__.py).
 
 ## `implicit_geometry_kernel.blade.airfoil`
 
@@ -264,7 +264,7 @@ Zone-locked loft of `ShellGraph` runs: held counts and shared partition vertices
 
 ## `implicit_geometry_kernel.blade.loft.loft`
 
-Spanwise blade geometry: the implicit section geometry lofted between stations. Module, 853 lines, [source](../../../src/implicit_geometry_kernel/blade/loft/loft.py).
+Spanwise blade geometry: the implicit section geometry lofted between stations. Module, 870 lines, [source](../../../src/implicit_geometry_kernel/blade/loft/loft.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -681,7 +681,7 @@ Authored wall-region graph (anchors, named loop regions, webs). Module, 445 line
 
 ## `implicit_geometry_kernel.blade.topology.layout_compile`
 
-Compile a `SectionLayout` into authored loft anchors and regions. Module, 331 lines, [source](../../../src/implicit_geometry_kernel/blade/topology/layout_compile.py).
+Compile a `SectionLayout` into authored loft anchors and regions. Module, 342 lines, [source](../../../src/implicit_geometry_kernel/blade/topology/layout_compile.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -689,6 +689,7 @@ Compile a `SectionLayout` into authored loft anchors and regions. Module, 331 li
 | `layout_parts` | function | Anchors, regions, webs, windows, resolved cap rule, and pad. |
 | `graph_from_section_layout` | function | The `WallRegionGraph` of a section layout (token, spec or `SectionLayout`): its webs, cap windows and placement rule. |
 | `graph_from_windio_structure` | function | The `WallRegionGraph` of a windIO `structure` block; with `geo`, its arcs are placed on the blade's own sections. |
+| `CapEdgeLaw` | class | `f(z) ->` one edge of the union of the two sides' cap windows (`end` 0 is the leading-edge one): from `side_windows` where both sides have a cap at `z`, else from the `(zg, vals)` table (a record, so the region graph … |
 
 ## `implicit_geometry_kernel.blade.topology.map`
 
@@ -801,7 +802,7 @@ Cap windows and transverse members from windIO structure. Module, 270 lines, [so
 
 ## `implicit_geometry_kernel.blade.windio_arc`
 
-windIO arc positions placed on the blade's own sections. Module, 693 lines, [source](../../../src/implicit_geometry_kernel/blade/windio_arc.py).
+windIO arc positions placed on the blade's own sections. Module, 769 lines, [source](../../../src/implicit_geometry_kernel/blade/windio_arc.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -811,6 +812,13 @@ windIO arc positions placed on the blade's own sections. Module, 693 lines, [sou
 | `resolve_arc_widths` | function | `structure` with each anchor arc that a width in metres defines, as an arc table. |
 | `arc_point` | function | `(x, y, side)` of the unit-chord OML point at arc fraction `s`. |
 | `section_arc_map` | function | `f(z, s) -> (chord fraction, side)` of arc fraction `s` on `geo`'s section. |
+| `SectionArcs` | class | Arc fractions placed on the sections of an outer shape (the shape as a record). |
+| `SectionArcs.on` | method | The arcs on `geo`'s sections, keeping `geo` as the built shape. |
+| `SectionArcs.geo` | property | The outer shape, built. |
+| `SectionArcs.arc` | method | `(chord fraction, side)` of arc fraction `s` on the section at `z`. |
+| `WebFeetLaw` | class | `f(z) ->` the `(suction, pressure)` chord fractions of each web live at `z`. |
+| `WebMidpointLaw` | class | `f(z) ->` the chord fraction mid-way between one web's two feet. |
+| `CapWindowsLaw` | class | `f(z) -> {"suction": (lo, hi), "pressure": (lo, hi)}` or `None` (see `cap_side_windows_fn_from_windio_structure`). |
 | `web_feet_series_from_windio_structure` | function | Per web, in file order: `(name, z, feet, window)`. |
 | `web_midpoint_laws_from_windio_structure` | function | One `(name, f(z) -> chord fraction, window)` per web, file order. |
 | `web_feet_fn_from_windio_structure` | function | `f(z) ->` the `(suction, pressure)` chord fractions of each web live at z, LE to TE (`BladeGeometry(web_positions=...)`). |
@@ -821,7 +829,7 @@ windIO arc positions placed on the blade's own sections. Module, 693 lines, [sou
 
 ## `implicit_geometry_kernel.blade.windio_blade`
 
-A whole blade from a windIO 2.x file: its outer shape, then its structure. Module, 783 lines, [source](../../../src/implicit_geometry_kernel/blade/windio_blade.py).
+A whole blade from a windIO 2.x file: its outer shape, then its structure. Module, 819 lines, [source](../../../src/implicit_geometry_kernel/blade/windio_blade.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -834,8 +842,10 @@ A whole blade from a windIO 2.x file: its outer shape, then its structure. Modul
 | `WindIOImportReport` | class | What the windIO reader converted, and why (decision 0033, rule 2). |
 | `WindIOImportReport.notes` | method | One line for each convention converted or worth knowing; empty when none. |
 | `windio_import_report` | function | What `blade_from_windio` converts in this file, and why (decision 0033). |
+| `GaugeLaw` | class | A wall gauge in metres at `z`: a table on the span grid `s`, read through the `(s, z)` table `z_of_s`, with `floor` where the table gives no wall (a record, so the blade definition stays data; decision 0054). |
 | `windio_gauges` | function | Skin, spar-cap and shear-web thickness laws of `z` from a windIO `structure`. |
 | `blade_from_windio` | function | A `BladeGeometry` from a windIO 2.x file (see `BladeGeometry.from_windio`). |
+| `read_windio` | function | The blade definition record of a windIO 2.x file (decision 0054); the blade is not built. |
 | `layer_extents_from_windio` | function | The file's skin, cap and web layers placed on `geo` as layer extents, and the layers skipped. |
 
 ## `implicit_geometry_kernel.blade.windio_layers`

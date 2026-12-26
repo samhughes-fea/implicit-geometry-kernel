@@ -31,6 +31,7 @@ layout is not used.
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping, Sequence
+import weakref
 from dataclasses import dataclass
 from typing import Any
 
@@ -315,6 +316,116 @@ def section_arc_map(geo, *, arc_convention: str = "surface") -> ArcMap:
     return at
 
 
+# ----------------------------------------------------------------------------- laws as data
+# A blade read from a file keeps its span laws as records, not closures, so its
+# definition is plain data the archive can store (decision 0054, rule 5). Each law
+# below holds the arcs it places and a `SectionArcs`: the outer shape they are
+# measured on, as a definition record, built once per process when first evaluated.
+_BUILT: "weakref.WeakKeyDictionary[SectionArcs, Any]" = weakref.WeakKeyDictionary()
+
+
+@dataclass(eq=False)
+class SectionArcs:
+    """Arc fractions placed on the sections of an outer shape (the shape as a record).
+
+    ``outline`` is the :class:`~implicit_geometry_kernel.blade.BladeDefinition` of the
+    outer shape the arcs are measured on; ``arc_convention`` as
+    :func:`section_arc_map`. The geometry and its arc map are built on first use and
+    are not part of the record.
+    """
+
+    outline: Any
+    arc_convention: str = "surface"
+
+    @classmethod
+    def on(cls, geo, arc_convention: str = "surface") -> "SectionArcs":
+        """The arcs on ``geo``'s sections, keeping ``geo`` as the built shape."""
+        out = cls(geo.definition, arc_convention)
+        _BUILT[out] = (geo, section_arc_map(geo, arc_convention=arc_convention))
+        return out
+
+    def _built(self):
+        hit = _BUILT.get(self)
+        if hit is None:
+            from implicit_geometry_kernel.blade.loft import BladeGeometry
+
+            geo = BladeGeometry(self.outline)
+            hit = _BUILT[self] = (geo, section_arc_map(geo, arc_convention=self.arc_convention))
+        return hit
+
+    @property
+    def geo(self):
+        """The outer shape, built."""
+        return self._built()[0]
+
+    def arc(self, z: float, s: float) -> tuple[float, str]:
+        """``(chord fraction, side)`` of arc fraction ``s`` on the section at ``z``."""
+        return self._built()[1](z, s)
+
+
+@dataclass(eq=False)
+class WebFeetLaw:
+    """``f(z) ->`` the ``(suction, pressure)`` chord fractions of each web live at ``z``."""
+
+    arcs: SectionArcs
+    z_table: Any
+    rows: tuple
+
+    def __call__(self, z: float) -> tuple[tuple[float, float], ...]:
+        out = []
+        for start, end, window in self.rows:
+            if window is not None and not window[0] - 1e-9 <= float(z) <= window[1] + 1e-9:
+                continue
+            su, pr = _placed_feet(self.arcs.arc, self.arcs.geo, self.z_table, z, start, end)
+            if 0.0 < su < 1.0 and 0.0 < pr < 1.0:
+                out.append((su, pr))
+        out.sort(key=lambda p: p[0] + p[1])
+        return tuple(out)
+
+
+@dataclass(eq=False)
+class WebMidpointLaw:
+    """``f(z) ->`` the chord fraction mid-way between one web's two feet."""
+
+    arcs: SectionArcs
+    z_table: Any
+    start: Any
+    end: Any
+
+    def __call__(self, z: float) -> float:
+        su, pr = _placed_feet(self.arcs.arc, self.arcs.geo, self.z_table, z, self.start, self.end)
+        return 0.5 * (su + pr)
+
+
+@dataclass(eq=False)
+class CapWindowsLaw:
+    """``f(z) -> {"suction": (lo, hi), "pressure": (lo, hi)}`` or ``None`` (see
+    :func:`cap_side_windows_fn_from_windio_structure`)."""
+
+    arcs: SectionArcs
+    z_table: Any
+    rows: tuple
+
+    def __call__(self, z: float) -> dict[str, tuple[float, float]] | None:
+        g = _grid_of_z(float(z), self.z_table)
+        zc = _clip_z(float(z), self.arcs.geo)
+        out: dict[str, tuple[float, float]] = {}
+        for start, end, g0, g1 in self.rows:
+            if not g0 - _TOL.parameter <= g <= g1 + _TOL.parameter:
+                continue
+            p = self.arcs.arc(zc, float(np.interp(g, *start)))
+            q = self.arcs.arc(zc, float(np.interp(g, *end)))
+            if p[1] != q[1]:
+                continue
+            lo, hi = min(p[0], q[0]), max(p[0], q[0])
+            if hi - lo <= 1e-6:
+                continue
+            if p[1] in out:
+                lo, hi = min(lo, out[p[1]][0]), max(hi, out[p[1]][1])
+            out[p[1]] = (lo, hi)
+        return out if set(out) == {"suction", "pressure"} else None
+
+
 def _clip_z(z: float, geo) -> float:
     z0, z1 = float(geo.stations[0].z), float(geo.stations[-1].z)
     return float(np.clip(z, z0, z1))
@@ -386,12 +497,9 @@ def _placed_feet(arc: ArcMap, geo, z_table, z: float, start, end) -> tuple[float
     return float(su[0]), float(pr[0])
 
 
-def _web_midpoint(arc, geo, z_table, start, end) -> Callable[[float], float]:
+def _web_midpoint(arcs: SectionArcs, z_table, start, end) -> Callable[[float], float]:
     """Chord-fraction midpoint of one web, with the feet bound for this web."""
-    def midpoint(z: float) -> float:
-        su, pr = _placed_feet(arc, geo, z_table, z, start, end)
-        return 0.5 * (su + pr)
-    return midpoint
+    return WebMidpointLaw(arcs, z_table, start, end)
 
 
 def web_midpoint_laws_from_windio_structure(structure: Mapping[str, Any], geo,
@@ -408,7 +516,7 @@ def web_midpoint_laws_from_windio_structure(structure: Mapping[str, Any], geo,
     if not webs:
         return None
     anchors = _anchors_by_name(structure)
-    arc = section_arc_map(geo, arc_convention=arc_convention)
+    arcs = SectionArcs.on(geo, arc_convention)
     z_table = None if z_of_s is None else np.asarray(z_of_s, float)
     laws = []
     for j, web in enumerate(webs):
@@ -421,7 +529,7 @@ def web_midpoint_laws_from_windio_structure(structure: Mapping[str, Any], geo,
 
         laws.append((
             str(web.get("name", f"web_{j}")),
-            _web_midpoint(arc, geo, z_table, start, end),
+            _web_midpoint(arcs, z_table, start, end),
             window,
         ))
     return laws
@@ -444,26 +552,13 @@ def web_feet_fn_from_windio_structure(structure: Mapping[str, Any], geo,
         return None
     # recover the two feet, not only the midpoint, with the same placement
     anchors = _anchors_by_name(structure)
-    arc = section_arc_map(geo, arc_convention=arc_convention)
     z_table = None if z_of_s is None else np.asarray(z_of_s, float)
     webs = [w for w in (structure.get("webs") or ()) if isinstance(w, Mapping)]
     rows = []
     for web, (_name, _law, window) in zip(webs, laws):
         start, end = _web_start_end(web, anchors)
         rows.append((start, end, window))
-
-    def at(z: float) -> tuple[tuple[float, float], ...]:
-        out = []
-        for start, end, window in rows:
-            if window is not None and not window[0] - 1e-9 <= float(z) <= window[1] + 1e-9:
-                continue
-            su, pr = _placed_feet(arc, geo, z_table, z, start, end)
-            if 0.0 < su < 1.0 and 0.0 < pr < 1.0:
-                out.append((su, pr))
-        out.sort(key=lambda p: p[0] + p[1])
-        return tuple(out)
-
-    return at
+    return WebFeetLaw(SectionArcs.on(geo, arc_convention), z_table, tuple(rows))
 
 
 def _cap_decision(layer: Mapping[str, Any], cap_id) -> str:
@@ -626,26 +721,7 @@ def cap_side_windows_fn_from_windio_structure(
                 continue
         rows.append((start, end, float(grid[0]), float(grid[-1])))
 
-    def at(z: float) -> dict[str, tuple[float, float]] | None:
-        g = _grid_of_z(float(z), z_table)
-        zc = _clip_z(float(z), geo)
-        out: dict[str, tuple[float, float]] = {}
-        for start, end, g0, g1 in rows:
-            if not g0 - _TOL.parameter <= g <= g1 + _TOL.parameter:
-                continue
-            p = arc(zc, float(np.interp(g, *start)))
-            q = arc(zc, float(np.interp(g, *end)))
-            if p[1] != q[1]:
-                continue
-            lo, hi = min(p[0], q[0]), max(p[0], q[0])
-            if hi - lo <= 1e-6:
-                continue
-            if p[1] in out:
-                lo, hi = min(lo, out[p[1]][0]), max(hi, out[p[1]][1])
-            out[p[1]] = (lo, hi)
-        return out if set(out) == {"suction", "pressure"} else None
-
-    return at
+    return CapWindowsLaw(SectionArcs.on(geo, arc_convention), z_table, tuple(rows))
 
 
 def cap_union_table_from_windio_structure(

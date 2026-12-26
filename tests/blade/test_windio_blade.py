@@ -17,6 +17,7 @@ from implicit_geometry_kernel import (
     read_windio_outer_shape,
     write_windio,
 )
+from implicit_geometry_kernel.blade import blade_from_windio
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -51,7 +52,7 @@ def test_outer_shape_round_trips(sense):
 
 def test_round_trip_places_the_same_outer_mould_line():
     geo = _blade("nose_up")
-    back = BladeGeometry.from_windio(write_windio(geo, version="2.0"))
+    back = blade_from_windio(write_windio(geo, version="2.0"))
     for z in (0.0, 10.0, 20.0):
         a, b = geo.oml_polyline(z)[:, :2], back.oml_polyline(z)[:, :2]
         le_a, le_b = a[np.argmin(a[:, 0])], b[np.argmin(b[:, 0])]
@@ -59,7 +60,7 @@ def test_round_trip_places_the_same_outer_mould_line():
 
 
 def test_windio_twist_turns_the_leading_edge_to_the_pressure_side():
-    geo = BladeGeometry.from_windio(write_windio(_blade(), version="2.0"))
+    geo = blade_from_windio(write_windio(_blade(), version="2.0"))
     assert geo.twist_sense == "nose_down"
     oml = geo.oml_polyline(10.0)
     le = oml[np.argmin(oml[:, 0])]
@@ -68,20 +69,20 @@ def test_windio_twist_turns_the_leading_edge_to_the_pressure_side():
 
 
 def test_from_windio_builds_and_cuts_without_a_structure():
-    geo = BladeGeometry.from_windio(write_windio(_blade(), version="2.0"))
+    geo = blade_from_windio(write_windio(_blade(), version="2.0"))
     kinds = {w.kind for w in geo.section_at(10.0).walls}
     assert kinds == {"skin"}
 
 
 def test_a_concept_goes_inside_the_file_outer_shape():
     doc = write_windio(_blade(), version="2.0")
-    geo = BladeGeometry.from_windio(doc, concept=BladeConcept.from_key("2D-F-LC-0R"))
+    geo = blade_from_windio(doc, concept=BladeConcept.from_key("2D-F-LC-0R"))
     assert {w.kind for w in geo.section_at(10.0).walls} >= {"skin", "cap", "web"}
     assert geo.stations[1].chord == pytest.approx(2.0)
 
 
 def test_kwargs_override_what_the_file_gives():
-    geo = BladeGeometry.from_windio(write_windio(_blade(), version="2.0"), skin_thickness=0.01)
+    geo = blade_from_windio(write_windio(_blade(), version="2.0"), skin_thickness=0.01)
     assert geo.inputs["skin_thickness"] == pytest.approx(0.01)
 
 
@@ -155,7 +156,7 @@ def test_every_catalogue_windio_blade_builds_or_says_what_it_lacks(path):
         with pytest.raises(ValueError, match="fewer than two aerofoil positions"):
             read_windio_outer_shape(path)
         return
-    geo = BladeGeometry.from_windio(path)
+    geo = blade_from_windio(path)
     z0, z1 = geo.stations[0].z, geo.stations[-1].z
     cut = geo.section_at(z0 + 0.5 * (z1 - z0))
     assert "skin" in {w.kind for w in cut.walls}

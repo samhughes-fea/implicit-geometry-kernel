@@ -27,7 +27,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 import numpy as np  # noqa: E402
 from _shared.plotting import SERIES, note, plt, save  # noqa: E402
-from implicit_geometry_kernel import BladeGeometry, read_windio_outer_shape  # noqa: E402
+from implicit_geometry_kernel import read_windio_outer_shape  # noqa: E402
+from implicit_geometry_kernel.blade import blade_from_windio
 
 HERE = Path(__file__).resolve().parent
 LOADER = HERE.parents[1] / "_shared" / "private_data.py"
@@ -63,7 +64,7 @@ def study(rb, root):
     for stem, rel, title in rb.CASES:
         t0 = time.perf_counter()
         path = rb.catalogue_yaml(root, rel)
-        geo = BladeGeometry.from_windio(path)
+        geo = blade_from_windio(path)
         z_of_s = read_windio_outer_shape(path).z_of_s
         outer = yaml.safe_load(path.read_text(encoding="utf-8"))["components"]["blade"]["outer_shape"]
         z0, z1 = float(geo.stations[0].z), float(geo.stations[-1].z)

@@ -23,7 +23,7 @@ The five windIO 2.0 blades of the catalogue, all openly licensed:
 | IEA Wind 15 MW | 117.000 | 10 | 5.7648 | 23.878 |
 | IEA Wind 22 MW | 137.800 | 16 | 7.2198 | 24.804 |
 
-Each is read by `BladeGeometry.from_windio`
+Each is read by `blade.from_windio`
 ([decision 0027](../decisions/0027-windio-reader-in-the-library.md)): stations at the
 file's aerofoil positions, chord, twist (windIO's twist is $\theta$, placed with
 `twist_sense="nose_down"`), pitch axis and reference axis as span tables, webs and cap

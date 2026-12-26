@@ -17,6 +17,7 @@ from implicit_geometry_kernel.provenance import (
     read_provenance,
 )
 from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES
+from implicit_geometry_kernel.blade import blade_from_windio
 
 KEYS = ("schema", "product", "kernel_version", "git_sha", "git_dirty", "dependencies", "platform",
         "tolerances", "environment", "inputs_digest", "details", "events", "created")
@@ -157,7 +158,7 @@ def test_clipped_windio_pitch_axis_is_an_event_on_the_blade_and_its_mesh():
     doc = write_windio(_geo(), version="2.0")
     offs = doc["components"]["blade"]["outer_shape"]["section_offset_y"]
     offs["values"] = [0.0 for _ in offs["values"]]  # pitch axis on the leading edge
-    geo = BladeGeometry.from_windio(doc)
+    geo = blade_from_windio(doc)
     events = [e for e in geo._events if e.where == "blade.windio_blade.pitch_axis"]
     assert events and events[0].kind == "clamp" and events[0].data["requested"][0] == 0.0
     jet = probe(geo, 1.0)

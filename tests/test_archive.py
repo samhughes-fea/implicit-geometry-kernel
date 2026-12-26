@@ -12,6 +12,7 @@ from implicit_geometry_kernel.blade import probe
 from implicit_geometry_kernel.blade.digest import geometry_digest
 from implicit_geometry_kernel.blade.field import BladeField
 from implicit_geometry_kernel.mesh import shell_mesh
+from implicit_geometry_kernel.blade import blade_from_windio
 
 
 def _geo(skin=0.004, **kw):
@@ -100,7 +101,7 @@ def test_a_windio_blade_round_trips_through_its_document(tmp_path):
         "layers": [{"name": "skin", "thickness": {**grid, "values": [0.003, 0.003]},
                     "start_nd_arc": {**grid, "values": [0.0, 0.0]}, "end_nd_arc": {**grid, "values": [1.0, 1.0]}}],
     }
-    geo = BladeGeometry.from_windio(doc)
+    geo = blade_from_windio(doc)
     save(tmp_path / "w.igk", blade=geo)
     back = load(tmp_path / "w.igk").blade
     zs = tuple(float(s.z) for s in geo.stations)

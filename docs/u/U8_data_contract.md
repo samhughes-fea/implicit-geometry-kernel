@@ -298,7 +298,7 @@ writes results to one file and `load(path)` reads them back
 
 | Member | Holds |
 |--------|-------|
-| `manifest.json` | `format` (`"igk.archive"`), `schema` (an integer, now `1`), `provenance` (the archive's own record, product `archive`, `inputs_digest` the blade recipe digest), `digests`, `contents` |
+| `manifest.json` | `format` (`"igk.archive"`), `schema` (an integer, now `2`), `provenance` (the archive's own record, product `archive`, `inputs_digest` the blade recipe digest), `digests`, `contents` |
 | `arrays/<key>.npy` | every NumPy array, saved without pickle, named by the key the manifest uses |
 
 `digests`: `blade_recipe` (`recipe_digest(blade)`, SHA-256 of the encoded inputs),
@@ -310,7 +310,7 @@ mismatch unless `verify=False`; it refuses a `schema` newer than it knows.
 
 | Key | Encoded value | Loaded as |
 |-----|---------------|-----------|
-| `blade` | `{"class": "module:Name", "inputs": ...}`: the arguments of the blade's `BladeDefinition` (decision 0054), or for a windIO blade `{"__door__": {"method": "from_windio", "source": <document>, "kwargs": ...}}` | the blade, built again from that recipe |
+| `blade` | `{"class": "module:Name", "inputs": ...}`: the arguments of the blade's `BladeDefinition` (decision 0054); a windIO blade's span laws are records too, so it is stored the same way. Schema 2 writes a kernel object met again as `{"__ref__": n}`. A schema 1 archive may hold a windIO blade as `{"__door__": {"method": "from_windio", "source": <document>, "kwargs": ...}}`, which still loads | the blade, built again from that recipe |
 | `field` | `stations`, `tolerances`, `samples`, `report` | `BladeField(blade, zs=stations, refine=False)`: the same stations |
 | `mesh` | the `ShellMesh` (or `QuadraticShellMesh`) state, every field, its build record | the same mesh, never re-meshed |
 | `jets` | each `SectionJet` without its builder cut, field and blade: placement, runs, cells, topology, mid-surface, wall gauges, provenance | jets that answer from their arrays (`runs`, `cells`, `mid_surface()`, `integrals()`); `rates()` and `regions()` read the field and raise `ValueError` naming `Archive.reprobe(i)`, which probes the loaded field at the saved `s` and `plane` |

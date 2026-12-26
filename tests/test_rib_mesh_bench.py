@@ -45,11 +45,10 @@ def _09_stations():
 def _mid_rib_job():
     sc = 12.0 / 20.0
     st = _09_stations()
-    geo = BladeGeometry.from_concept(
-        BladeConcept("5D-F-PA-10R"), st, 0.004 * sc,
+    geo = BladeGeometry(BladeConcept("5D-F-PA-10R").definition(st, 0.004 * sc,
         spar_cap_thickness=0.008 * sc, shear_web_thickness=0.004 * sc,
         pitch_axis=([sta.z for sta in st], [sta.pitch_axis for sta in st]),
-    )
+    ))
     members = list(geo.transverse)
     assert members
     zm = float(members[len(members) // 2].z)

@@ -1071,6 +1071,11 @@
   "signature": "(geo, kind: 'str', width: 'float', thickness: 'float | SpanLaw | ThicknessField', *, members: 'Sequence[str] | None' = None, side: 'str' = 'both', eccentricity: 'Tuple[float, float]' = (0.0, 0.0), layers: 'Tuple[str, ...]' = (), zs: 'Iterable[float] | None' = None) -> 'Tuple[SubPartition, ...]'",
   "tier": "provisional"
  },
+ "implicit_geometry_kernel.blade.from_windio": {
+  "kind": "function",
+  "signature": "(source: 'str | Path | Mapping[str, Any]', *, concept=None, arc_convention: 'str' = 'auto', cap_id=None, skin_id=None, **kwargs)",
+  "tier": "provisional"
+ },
  "implicit_geometry_kernel.blade.geodesic_path": {
   "kind": "function",
   "signature": "(patch: 'Any', t0: 'float', z0: 'float', angle_deg: 'float', *, axis: 'Sequence[float]' = (0.0, 0.0, 1.0), step: 'float | None' = None, max_length: 'float | None' = None) -> 'FibrePath'",
@@ -1160,6 +1165,11 @@
   "kind": "function",
   "signature": "(path, airfoil: 'Airfoil | None' = None, **blade_kw) -> 'BladeGeometry'",
   "tier": "stable"
+ },
+ "implicit_geometry_kernel.blade.read_windio": {
+  "kind": "function",
+  "signature": "(source: 'str | Path | Mapping[str, Any]', *, concept=None, arc_convention: 'str' = 'auto', cap_id=None, skin_id=None, **kwargs)",
+  "tier": "provisional"
  },
  "implicit_geometry_kernel.blade.read_windio_document": {
   "kind": "function",

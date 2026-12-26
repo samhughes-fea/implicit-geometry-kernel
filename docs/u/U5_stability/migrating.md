@@ -231,18 +231,18 @@ in is internal and can change in any release.
 | `implicit_geometry_kernel.PriorityUnionNode` | `sdf.PriorityUnionNode` |
 | `implicit_geometry_kernel.TagNode` | `sdf.TagNode` |
 | `implicit_geometry_kernel.wall_meta_from_cut` | `blade.wall_meta_from_cut` |
-| `blade.cap_chord_windows_from_windio_structure` | `BladeGeometry.from_windio` |
-| `blade.cap_window_table_from_windio_structure` | `BladeGeometry.from_windio` |
-| `blade.nd_arc_to_chord_frac` | `BladeGeometry.from_windio` |
+| `blade.cap_chord_windows_from_windio_structure` | `blade.from_windio` |
+| `blade.cap_window_table_from_windio_structure` | `blade.from_windio` |
+| `blade.nd_arc_to_chord_frac` | `blade.from_windio` |
 | `blade.place_station_keys` | nothing public (an internal helper) |
 | `blade.refine_section_samples` | nothing public (an internal helper) |
 | `blade.rib_cell_polygons_from_samples` | nothing public (an internal helper) |
 | `blade.sample_region_polylines` | nothing public (an internal helper) |
 | `blade.shared_loft_names` | nothing public (an internal helper) |
-| `blade.web_position_table_from_windio_structure` | `BladeGeometry.from_windio` |
-| `blade.web_positions_fn_from_windio_structure` | `BladeGeometry.from_windio` |
-| `blade.web_positions_from_windio_structure` | `BladeGeometry.from_windio` |
-| `blade.web_span_windows_from_windio_structure` | `BladeGeometry.from_windio` |
+| `blade.web_position_table_from_windio_structure` | `blade.from_windio` |
+| `blade.web_positions_fn_from_windio_structure` | `blade.from_windio` |
+| `blade.web_positions_from_windio_structure` | `blade.from_windio` |
+| `blade.web_span_windows_from_windio_structure` | `blade.from_windio` |
 | `integration.build_root_quadtree` | `QuadtreeSpec with section_properties_S` |
 | `integration.build_square_root_forest` | `QuadtreeSpec with section_properties_S` |
 | `integration.contour_from_quadtree_marching_squares` | `QuadtreeSpec with section_properties_S` |
@@ -260,6 +260,22 @@ in is internal and can change in any release.
 | `sdf.intersect_expr` | `Expr with union_expr` |
 | `extract.classify_trailing_edge` | `blade.trailing_edge_measures(geo, z).structure_shape` (cylindrical, blunt or truncated; its old "blunt" is "truncated") |
 | `blade.topology.te_blunt_eps`, `te_is_blunt`, `te_blunt_of_cut`, `te_blunt_flags_for_cuts`, `hold_te_blunt` | `blade.trailing_edge_measures(geo, z).structure_shape` and `.regime` (the pinch still uses the flag inside) |
+
+## 0.9.17 to 0.9.18: the blade definition record, class aliases gone in 0.9.19
+
+A blade is built from one record, `blade.BladeDefinition` (decision 0054). Keyword
+calls of `BladeGeometry(...)` are unchanged. The two class-method doors warn for one
+release:
+
+| 0.9.17 | 0.9.18 |
+|---|---|
+| `BladeGeometry.from_windio(source, **kw)` | `blade.from_windio(source, **kw)` (or `blade_from_windio`); `blade.read_windio(source, **kw)` gives the record without building |
+| `BladeGeometry.from_concept(concept, stations, skin, **kw)` | `BladeGeometry(concept.definition(stations, skin, **kw))` |
+| `read_planform_csv(path, ...)` (unchanged) | `blade.read_planform(path, ...)` gives the record |
+| `blade._inputs` (private) | `blade.definition`, or `blade.inputs` as before |
+
+Archives are written with schema 2 (shared objects stored once); schema 1 archives,
+including windIO blades stored with their document, still load.
 
 ## 0.9.14 to 0.9.15: renamed public names, old names gone in 0.9.18
 

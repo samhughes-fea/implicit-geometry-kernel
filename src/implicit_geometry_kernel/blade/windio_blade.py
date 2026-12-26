@@ -478,16 +478,27 @@ def _web_gauge(layers: list[Mapping[str, Any]]) -> dict[str, np.ndarray] | None:
     return {"grid": grid, "values": stacked.max(axis=1)}
 
 
-def _gauge_law(table: dict[str, np.ndarray] | None, z_of_s: np.ndarray, floor: float):
-    def gauge(z: float) -> float:
-        if table is None:
-            return floor
-        s = float(np.interp(z, z_of_s[:, 1], z_of_s[:, 0]))
-        value = float(np.interp(s, table["grid"], table["values"]))
-        # the floor stands in for a wall the file gives no layer for, not for a thin one
-        return value if value > 0.0 else floor
+@dataclass(eq=False)
+class GaugeLaw:
+    """A wall gauge in metres at ``z``: a table on the span grid ``s``, read through the
+    ``(s, z)`` table ``z_of_s``, with ``floor`` where the table gives no wall (a record,
+    so the blade definition stays data; decision 0054)."""
 
-    return gauge
+    table: Any
+    z_of_s: Any
+    floor: float
+
+    def __call__(self, z: float) -> float:
+        if self.table is None:
+            return self.floor
+        s = float(np.interp(z, self.z_of_s[:, 1], self.z_of_s[:, 0]))
+        value = float(np.interp(s, self.table["grid"], self.table["values"]))
+        # the floor stands in for a wall the file gives no layer for, not for a thin one
+        return value if value > 0.0 else self.floor
+
+
+def _gauge_law(table: dict[str, np.ndarray] | None, z_of_s: np.ndarray, floor: float):
+    return GaugeLaw(table, z_of_s, float(floor))
 
 
 def _whole_loop_table(layer: Mapping[str, Any], anchors: Mapping[str, Any]) -> dict[str, np.ndarray] | None:
@@ -615,9 +626,10 @@ def blade_from_windio(source: str | Path | Mapping[str, Any], *, concept=None,
                       arc_convention: str = "auto", cap_id=None, skin_id=None, **kwargs):
     """A ``BladeGeometry`` from a windIO 2.x file (see :meth:`BladeGeometry.from_windio`).
 
-    The blade keeps its recipe (the loaded document and these arguments) as
-    ``_door``, so :func:`implicit_geometry_kernel.archive.save` can store it: the
-    web and cap tables this reader builds are functions, which an archive cannot hold.
+    ``BladeGeometry(read_windio(source, ...))``: the file is read into a
+    :class:`~implicit_geometry_kernel.blade.BladeDefinition` (:func:`read_windio`),
+    whose span laws are records, so :func:`implicit_geometry_kernel.archive.save`
+    stores the blade without the file (decision 0054).
 
     ``arc_convention`` is how the file's ``nd_arc`` is measured on a blunt trailing
     edge: ``"auto"`` (default) detects it from the file's anchor widths, as
@@ -654,22 +666,43 @@ def blade_from_windio(source: str | Path | Mapping[str, Any], *, concept=None,
     BladeGeometry
         The blade.
     """
+    from implicit_geometry_kernel.blade.loft import BladeGeometry
     from implicit_geometry_kernel.provenance import capture_events
 
-    doc = read_windio_document(source)
     with capture_events() as events:
-        geo = _blade_from_windio(doc, concept=concept, arc_convention=arc_convention, cap_id=cap_id,
-                                 skin_id=skin_id, **kwargs)
-    geo._events = tuple(events)
-    geo._door = {"method": "from_windio", "source": doc,
-                 "kwargs": {"concept": concept, "arc_convention": arc_convention, "cap_id": cap_id,
-                            "skin_id": skin_id, **kwargs}}
+        geo = BladeGeometry(read_windio(source, concept=concept, arc_convention=arc_convention,
+                                        cap_id=cap_id, skin_id=skin_id, **kwargs))
+    geo._events = tuple(events)  # type: ignore[attr-defined]
     return geo
 
 
-def _blade_from_windio(source: Mapping[str, Any], *, concept=None,
-                       arc_convention: str = "auto", cap_id=None, skin_id=None, **kwargs):
-    from implicit_geometry_kernel.blade.loft import BladeGeometry
+from_windio = blade_from_windio
+"""``blade.from_windio(source, ...)``: the same as :func:`blade_from_windio`."""
+
+
+def read_windio(source: str | Path | Mapping[str, Any], *, concept=None,
+                arc_convention: str = "auto", cap_id=None, skin_id=None, **kwargs):
+    """The blade definition record of a windIO 2.x file (decision 0054); the blade is not built.
+
+    The arguments are those of :func:`blade_from_windio`, which is
+    ``BladeGeometry(read_windio(...))``. The outer shape is placed once to measure the
+    file's arcs on it; the record's web feet, cap windows and gauges are span-law
+    records holding the file's arcs and that outer shape as data, so the record
+    compares by value and the archive stores it.
+
+    Returns
+    -------
+    BladeDefinition
+        The record; ``kwargs`` replace the fields read from the file.
+    """
+    doc = read_windio_document(source)
+    return _definition_from_windio(doc, concept=concept, arc_convention=arc_convention, cap_id=cap_id,
+                                   skin_id=skin_id, **kwargs)
+
+
+def _definition_from_windio(source: Mapping[str, Any], *, concept=None,
+                            arc_convention: str = "auto", cap_id=None, skin_id=None, **kwargs):
+    from implicit_geometry_kernel.blade.definition import BladeDefinition
     from implicit_geometry_kernel.blade.topology import WallRegionGraph
     from implicit_geometry_kernel.blade.windio import transverse_members_from_windio
     from implicit_geometry_kernel.blade.windio_arc import (
@@ -703,7 +736,7 @@ def _blade_from_windio(source: Mapping[str, Any], *, concept=None,
     if concept is not None:
         common.update(kwargs)
         skin = common.pop("skin_thickness")
-        return BladeGeometry.from_concept(concept, shape.stations, skin, **common)
+        return concept.definition(shape.stations, skin, **common)
     z_of_s = shape.z_of_s
     cap_windows = cap_side_windows_fn_from_windio_structure(structure, oml, z_of_s, cap_id=cap_id,
                                                             arc_convention=conv)
@@ -724,7 +757,7 @@ def _blade_from_windio(source: Mapping[str, Any], *, concept=None,
         layout = _layout_from_side_windows(structure, cap_windows, union)
     layout = layout or _layout_from_structure(structure)
     skin = built.pop("skin_thickness")
-    return BladeGeometry(shape.stations, layout, skin, **built)
+    return BladeDefinition(stations=shape.stations, layout=layout, skin_thickness=skin, **built)
 
 
 def layer_extents_from_windio(source: str | Path | Mapping[str, Any], geo, *, zs=None,
@@ -770,6 +803,9 @@ def layer_extents_from_windio(source: str | Path | Mapping[str, Any], geo, *, zs
 
 __all__ = [
     "WINDIO_MAJOR_VERSIONS",
+    "GaugeLaw",
+    "from_windio",
+    "read_windio",
     "AirfoilImportNote",
     "WindIOImportReport",
     "WindIOOuterShape",

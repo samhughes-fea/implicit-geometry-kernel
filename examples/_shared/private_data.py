@@ -16,6 +16,7 @@ from pathlib import Path
 import numpy as np
 
 from implicit_geometry_kernel import Airfoil, BladeGeometry, read_windio_outer_shape
+from implicit_geometry_kernel.blade import blade_from_windio
 
 REPO = Path(__file__).resolve().parents[2]
 
@@ -95,6 +96,6 @@ def _airfoil(entry: dict) -> Airfoil:
 
 def load_windio(path: Path) -> tuple[str, BladeGeometry, np.ndarray]:
     """``(name, blade, z_of_s)`` of a windIO file, read by the kernel's
-    ``BladeGeometry.from_windio`` (decision 0027)."""
+    ``blade_from_windio`` (decision 0027)."""
     shape = read_windio_outer_shape(path)
-    return shape.name, BladeGeometry.from_windio(path), shape.z_of_s
+    return shape.name, blade_from_windio(path), shape.z_of_s

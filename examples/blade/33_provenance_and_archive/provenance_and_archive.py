@@ -40,6 +40,7 @@ from implicit_geometry_kernel.blade import BladeField, probe  # noqa: E402
 from implicit_geometry_kernel.mesh import shell_mesh, write_vtu  # noqa: E402
 from implicit_geometry_kernel.provenance import read_provenance  # noqa: E402
 from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES, Tolerances  # noqa: E402
+from implicit_geometry_kernel.blade import blade_from_windio
 
 S = 1.37
 TIGHT = Tolerances(fidelity=0.00025)
@@ -89,7 +90,7 @@ def check_events(doc) -> list:
     print("3. a clamp on reading travels into every record")
     offs = doc["components"]["blade"]["outer_shape"]["section_offset_y"]
     offs["values"] = [0.0 for _ in offs["values"]]  # the pitch axis on the leading edge
-    clipped = BladeGeometry.from_windio(doc)
+    clipped = blade_from_windio(doc)
     jet = probe(clipped, 1.0)
     mesh = shell_mesh(clipped, h=0.12)
     events = [e for e in jet.provenance.record.events if e.kind == "clamp"]

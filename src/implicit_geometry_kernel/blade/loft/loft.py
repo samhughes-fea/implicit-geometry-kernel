@@ -46,6 +46,7 @@ from __future__ import annotations
 
 
 import dataclasses
+import warnings
 from collections import OrderedDict
 from typing import TYPE_CHECKING, Any, Mapping, Optional, Sequence, Union
 
@@ -574,15 +575,26 @@ class BladeGeometry(LoftCutMixin, LoftFieldsMixin, LoftLayoutMixin):
         """Build from a :class:`~implicit_geometry_kernel.blade.concepts.BladeConcept`.
 
         Extra kwargs overlay the compiled scheme (thicknesses, web positions, …).
-        ``pitch_axis`` is required. The same as
-        ``BladeGeometry(concept.definition(stations, skin_thickness, **kwargs))``.
+        ``pitch_axis`` is required.
+
+        .. deprecated:: 0.9.18
+            Use ``BladeGeometry(concept.definition(stations, skin_thickness, **kwargs))``
+            (decision 0054); this alias goes in 0.9.19.
         """
+        warnings.warn("BladeGeometry.from_concept is deprecated; use "
+                      "BladeGeometry(concept.definition(stations, skin_thickness, ...)) "
+                      "(decision 0054). It goes in 0.9.19", DeprecationWarning, stacklevel=2)
         return cls(concept.definition(stations, skin_thickness, **kwargs))
 
     @classmethod
     def from_windio(cls, source, *, concept=None, arc_convention: str = "auto",
                     **kwargs) -> "BladeGeometry":
         """Build a blade from a windIO 2.x file or loaded document (decision 0027).
+
+        .. deprecated:: 0.9.18
+            Use ``blade.from_windio(source, ...)``, or
+            ``BladeGeometry(blade.read_windio(source, ...))`` (decision 0054); this alias
+            goes in 0.9.19.
 
         The outer shape (stations, chord, twist, pitch axis, prebend and sweep) is the
         file's, read by
@@ -621,8 +633,13 @@ class BladeGeometry(LoftCutMixin, LoftFieldsMixin, LoftLayoutMixin):
         ------
         ValueError
             For a windIO 1.x file or an aerofoil named without coordinates.
+
         """
         from implicit_geometry_kernel.blade.windio_blade import blade_from_windio
+
+        warnings.warn("BladeGeometry.from_windio is deprecated; use blade.from_windio(source, ...) "
+                      "or BladeGeometry(blade.read_windio(source, ...)) (decision 0054). "
+                      "It goes in 0.9.19", DeprecationWarning, stacklevel=2)
 
         if cls is not BladeGeometry:  # pragma: no cover - subclasses build their own
             raise TypeError("from_windio builds a BladeGeometry")

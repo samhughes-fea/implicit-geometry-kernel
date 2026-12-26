@@ -607,11 +607,10 @@ def _09_stations():
 def _09_geo(key: str) -> BladeGeometry:
     st = _09_stations()
     sc = 12.0 / 20.0
-    return BladeGeometry.from_concept(
-        BladeConcept(key), st, 0.004 * sc,
+    return BladeGeometry(BladeConcept(key).definition(st, 0.004 * sc,
         spar_cap_thickness=0.008 * sc, shear_web_thickness=0.004 * sc,
         pitch_axis=([sta.z for sta in st], [sta.pitch_axis for sta in st]),
-    )
+    ))
 
 
 def test_cluster_keeps_pa_lattice_on_cylinder():

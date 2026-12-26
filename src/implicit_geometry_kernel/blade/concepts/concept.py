@@ -102,14 +102,14 @@ class BladeConcept:
         """The blade definition record of this concept on ``stations`` (decision 0054).
 
         ``BladeGeometry(concept.definition(stations, skin_thickness, pitch_axis=...))``
-        builds the blade. The compiled concept (:meth:`to_geometry_kwargs`) comes first
+        builds the blade. The compiled concept (:meth:`~implicit_geometry_kernel.blade.BladeConcept.to_geometry_kwargs`) comes first
         and ``kwargs`` override it.
 
         Parameters
         ----------
         stations : collections.abc.Sequence of Station
             Defining stations.
-        skin_thickness : float or callable
+        skin_thickness : float or collections.abc.Callable
             Skin thickness in metres, or a law of ``z``.
         **kwargs
             Other :class:`~implicit_geometry_kernel.blade.BladeDefinition` fields

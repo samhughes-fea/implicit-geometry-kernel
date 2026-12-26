@@ -7,6 +7,7 @@ from implicit_geometry_kernel import Airfoil, BladeGeometry, Station
 from implicit_geometry_kernel.blade.windio_layers import windio_layer_extents
 from implicit_geometry_kernel.mesh import apply_layer_extents, assign_layer_extents, shell_mesh
 from implicit_geometry_kernel.structure import check_layer_extents, drop_stations
+from implicit_geometry_kernel.blade import blade_from_windio
 
 Z_OF_S = np.array([[0.0, 0.0], [1.0, 5.0]])
 
@@ -95,7 +96,7 @@ def test_layer_extents_from_a_written_file(geo):
 
     doc = write_windio(geo, version="2.0")
     doc.setdefault("components", {}).setdefault("blade", {})["structure"] = STRUCTURE
-    back = BladeGeometry.from_windio(doc)
+    back = blade_from_windio(doc)
     extents, skipped = layer_extents_from_windio(doc, back)
     assert {e.layer for e in extents} == {"shell_triax", "spar_cap_ss"}
     assert "web_biax" in skipped
@@ -192,7 +193,7 @@ def test_an_anchor_arc_given_as_a_width_is_that_width_along_the_surface(geo):
 
     doc = write_windio(geo, version="2.0")
     doc["components"]["blade"]["structure"] = structure
-    back = BladeGeometry.from_windio(doc)
+    back = blade_from_windio(doc)
     extents, skipped = layer_extents_from_windio(doc, back)
     assert skipped == ()
     hosts = {e.host for e in extents}

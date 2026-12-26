@@ -110,7 +110,8 @@ def test_a_concept_and_a_planform_file_return_the_record(tmp_path):
     concept = BladeConcept.from_key("2D-F-LC-2R")
     d = concept.definition(STATIONS, 0.004, **KW)
     assert isinstance(d, BladeDefinition) and len(d.transverse) == 2
-    assert BladeGeometry.from_concept(concept, STATIONS, 0.004, **KW).definition == d
+    with pytest.warns(DeprecationWarning):
+        assert BladeGeometry.from_concept(concept, STATIONS, 0.004, **KW).definition == d
     csv = tmp_path / "p.csv"
     csv.write_text("z,chord,twist,pitch_axis\n0,1.0,5,0.3\n4,0.7,0,0.3\n", encoding="utf-8")
     rec = read_planform(csv, airfoil=FOIL, pitch_axis=0.3)

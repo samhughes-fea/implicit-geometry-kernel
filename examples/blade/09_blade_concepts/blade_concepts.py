@@ -104,14 +104,12 @@ def stations() -> list[Station]:
 
 def build(key: str) -> BladeGeometry:
     st = stations()
-    return BladeGeometry.from_concept(
-        BladeConcept(key),
-        st,
+    return BladeGeometry(BladeConcept(key).definition(st,
         SKIN,
         spar_cap_thickness=CAP,
         shear_web_thickness=WEB_T,
         pitch_axis=([s.z for s in st], [s.pitch_axis for s in st]),
-    )
+    ))
 
 
 def _marks(geo: BladeGeometry) -> list[tuple[str, float, str]]:

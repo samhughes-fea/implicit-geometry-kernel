@@ -11,8 +11,8 @@ What it can hold, each optional:
 
 ==========  ======================================================================
 ``blade``   the :class:`~implicit_geometry_kernel.blade.BladeGeometry` *recipe*: its
-            definition record's arguments (decision 0054; for a windIO blade, the
-            document and the reader's
+            definition record's arguments (decision 0054; an archive written by
+            an older kernel may hold a windIO blade's document and the reader's
             arguments), so loading builds the same blade again; checked on load
             against its geometry digest at the defining stations
 ``field``   a :class:`~implicit_geometry_kernel.blade.field.BladeField`'s settings
@@ -58,7 +58,7 @@ from implicit_geometry_kernel.provenance import Provenance, collect_provenance
 __all__ = ["ARCHIVE_FORMAT", "ARCHIVE_SCHEMA", "Archive", "ArchiveError", "load", "recipe_digest", "save"]
 
 ARCHIVE_FORMAT = "igk.archive"
-ARCHIVE_SCHEMA = 1
+ARCHIVE_SCHEMA = 2
 """Schema version of the archive layout; a reader refuses a newer one."""
 
 _JET_SKIP = ("cut", "_field", "geo")
@@ -110,9 +110,6 @@ def _digest(data: Any, arrays: Mapping[str, np.ndarray]) -> str:
 
 
 def _blade_inputs(blade: Any) -> dict:
-    door = getattr(blade, "_door", None)
-    if isinstance(door, dict):
-        return {"__door__": door}
     from implicit_geometry_kernel.blade import BladeDefinition
 
     definition = getattr(blade, "definition", None)
@@ -138,7 +135,7 @@ def save(path: str | Path, *, blade: Any = None, field: Any = None, mesh: Any = 
     path = Path(path)
     if field is not None and blade is None:
         blade = field.geo
-    enc = Encoder(skip=lambda obj, name: type(obj).__name__ == "SectionJet" and name in _JET_SKIP)
+    enc = Encoder(skip=lambda obj, name: type(obj).__name__ == "SectionJet" and name in _JET_SKIP, share=True)
     contents: dict[str, Any] = {}
     digests: dict[str, Any] = {}
     if blade is not None:
@@ -209,10 +206,12 @@ def load(path: str | Path, *, verify: bool = True) -> Archive:
         cls = _load_class(contents["blade"]["class"])
         inputs = dec.decode(contents["blade"]["inputs"])
         door = inputs.get("__door__")
-        if door is not None:
+        if door is not None:  # an archive written before 0.9.18 kept a windIO blade's document
             if door.get("method") not in _DOORS:
                 raise ArchiveError(f"unknown blade door {door.get('method')!r}")
-            out.blade = getattr(cls, door["method"])(door["source"], **door.get("kwargs", {}))
+            from implicit_geometry_kernel.blade import from_windio
+
+            out.blade = from_windio(door["source"], **door.get("kwargs", {}))
         else:
             from implicit_geometry_kernel.blade import BladeDefinition
 

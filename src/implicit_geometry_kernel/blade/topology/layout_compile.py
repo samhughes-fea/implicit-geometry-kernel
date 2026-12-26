@@ -3,8 +3,8 @@
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
-from dataclasses import replace
-from typing import TYPE_CHECKING
+from dataclasses import dataclass, replace
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
 
@@ -262,6 +262,26 @@ def graph_from_windio_structure(
     )
 
 
+@dataclass(eq=False)
+class CapEdgeLaw:
+    """``f(z) ->`` one edge of the union of the two sides' cap windows (``end`` 0 is the
+    leading-edge one): from ``side_windows`` where both sides have a cap at ``z``, else
+    from the ``(zg, vals)`` table (a record, so the region graph stays data)."""
+
+    side_windows: Any
+    zg: Any
+    vals: Any
+    end: int
+
+    def __call__(self, z: float) -> float:
+        live = self.side_windows(float(z))
+        if live and set(live) == {"suction", "pressure"}:
+            lo = min(live["suction"][0], live["pressure"][0])
+            hi = max(live["suction"][1], live["pressure"][1])
+            return float(lo if self.end == 0 else hi)
+        return float(np.interp(float(z), self.zg, self.vals[:, self.end]))
+
+
 def _graph_from_windio_on_sections(cls: type[WallRegionGraph], structure: Mapping, z_of_s, geo,
                                    *, te_arc: float, min_gap: float,
                                    arc_convention: str = "surface",
@@ -302,18 +322,9 @@ def _graph_from_windio_on_sections(cls: type[WallRegionGraph], structure: Mappin
     cap = None
     if windows is not None and side_windows is not None:
         zg, vals = windows
-
-        def _union(z: float, end: int, _fn=side_windows, _zg=zg, _vals=vals) -> float:
-            live = _fn(float(z))
-            if live and set(live) == {"suction", "pressure"}:
-                lo = min(live["suction"][0], live["pressure"][0])
-                hi = max(live["suction"][1], live["pressure"][1])
-                return float(lo if end == 0 else hi)
-            return float(np.interp(float(z), _zg, _vals[:, end]))
-
         z0, z1 = float(zg[0]), float(zg[-1])
-        anchors.append(Anchor("cap_lo", lambda z, _u=_union: _u(z, 0), z0, z1))
-        anchors.append(Anchor("cap_hi", lambda z, _u=_union: _u(z, 1), z0, z1))
+        anchors.append(Anchor("cap_lo", CapEdgeLaw(side_windows, zg, vals, 0), z0, z1))
+        anchors.append(Anchor("cap_hi", CapEdgeLaw(side_windows, zg, vals, 1), z0, z1))
         cap = CapPlacementRule.from_chord_windows(((float(np.median(vals[:, 0])),
                                                     float(np.median(vals[:, 1]))),))
     _, regions, _, cap_windows, rule, pad = layout_parts(web_fracs, cap)

@@ -44,6 +44,7 @@ from pathlib import Path
 import numpy as np
 
 from implicit_geometry_kernel.geos import MultiPolygon, Polygon, dumps, lib, loads
+from implicit_geometry_kernel.blade import blade_from_windio
 
 MITRE = 2
 
@@ -216,7 +217,6 @@ def _blades_dir():
 
 
 def regimes(root, keys=("iea15", "iea22"), n=21):
-    from implicit_geometry_kernel import BladeGeometry
     from implicit_geometry_kernel.blade.topology.map_walk import te_blunt_flags_for_cuts
 
     files = {"iea15": "wind/iea15/IEA-15-240-RWT.yaml"}
@@ -225,7 +225,7 @@ def regimes(root, keys=("iea15", "iea22"), n=21):
         path = root / files[key] if key in files else next(iter(sorted((root / "wind" / key).glob("*.yaml"))), None)
         if path is None or not path.exists():
             continue
-        geo = BladeGeometry.from_windio(str(path))
+        geo = blade_from_windio(str(path))
         L = float(geo.stations[-1].z)
         zs = np.linspace(0.0, L, n)[1:-1]
         cuts = [geo.section_at(float(z)) for z in zs]

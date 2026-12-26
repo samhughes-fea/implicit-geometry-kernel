@@ -39,11 +39,19 @@ def _project_t(points: np.ndarray, xy: np.ndarray) -> float:
     return float(tt[k] + w[k] * (tt[k + 1] - tt[k]))
 
 
+#: Mesh rows searched for an element's partition where the section at the element
+#: has none: the two ends of its bay and one row either side.
+_NEAR_ROWS = 4
+
+
 def element_tz(mesh, geo) -> tuple[np.ndarray, np.ndarray]:
     """``(t, z)`` of each element's centroid on its partition's patch.
 
     ``t`` is NaN for rib and tip-closure elements, which have no (t, z) patch.
-    ``z`` is the centroid's span position for every element.
+    ``z`` is the centroid's span position for every element. Where the element's
+    partition is not in the section at its centroid, ``t`` is the mean of its
+    nodes that have the partition (BG-136), and with no such node that of the
+    closest point on the partition at the nearest mesh station that has it (BG-201).
     """
     nodes = np.asarray(mesh.nodes, float)
     n = len(mesh.elements)
@@ -64,6 +72,17 @@ def element_tz(mesh, geo) -> tuple[np.ndarray, np.ndarray]:
         run = runs.get(mesh.partition[i])
         if run is not None:
             t[i] = _project_t(np.asarray(run.points, float), c[:2])
+            continue
+        # An element that lies in one station's plane (where partitions merge on a
+        # row) has its centroid off the mid-surface; its nodes are on it.
+        at_nodes = np.array([_node_t_on(geo, cache, mesh.partition[i], nodes[j]) for j in conn])
+        if np.isfinite(at_nodes).any():
+            t[i] = float(at_nodes[np.isfinite(at_nodes)].mean())
+            continue
+        for zj in sorted(_mesh_stations(mesh), key=lambda v: abs(v - z[i]))[:_NEAR_ROWS]:
+            t[i] = _node_t_on(geo, cache, mesh.partition[i], np.array([c[0], c[1], zj]))
+            if np.isfinite(t[i]):
+                break
     return t, z
 
 

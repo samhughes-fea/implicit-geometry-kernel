@@ -9,7 +9,9 @@ import numpy as np
 import pytest
 
 from implicit_geometry_kernel import Airfoil, BladeGeometry, Station
-from implicit_geometry_kernel.mesh import shell_mesh
+from implicit_geometry_kernel.mesh import apply_layer_extents, shell_mesh
+from implicit_geometry_kernel.mesh.shell.fields import element_tz
+from implicit_geometry_kernel.structure import LayerExtent
 
 ROOT = Path(__file__).resolve().parents[2]
 mesher = import_module("implicit_geometry_kernel.mesh.shell.partition_mesh")
@@ -37,7 +39,7 @@ def _worst_quad(mesh):
     return float(np.asarray(mesh.element_quality["scaled_jacobian"], float)[quads].min())
 
 
-@pytest.mark.parametrize("fore, aft, zs", [
+PATHS = pytest.mark.parametrize("fore, aft, zs", [
     # onto the aft web's foot from behind it, and off again on the same side
     (_along((0, 0.45)), _along((0, 0.75), (1, 0.60), (1.05, 0.69)), [0.0, 1.0, 1.05]),
     # the fore edge onto the fore web's foot and off, forward of it
@@ -47,9 +49,39 @@ def _worst_quad(mesh):
     # onto the foot, over it, onto it and off on the first side
     (_along((0, 0.45)), _along((0, 0.75), (1, 0.60), (1.5, 0.55), (2, 0.60), (2.05, 0.69)), [0.0, 1.0, 1.5, 2.0, 2.05]),
 ], ids=["from-behind", "from-ahead", "from-inside", "over-and-back"])
+
+
+def _check_layers(mesh, blade):
+    """Every skin and web element has a place on its partition, and the layer that covers the partition."""
+    panels = [i for i, s in enumerate(mesh.surface) if s in ("skin", "web")]
+    t, _z = element_tz(mesh, blade)
+    assert np.isfinite(t[panels]).all()
+    hosts = sorted({mesh.partition[i] for i in panels})
+    layered = apply_layer_extents(mesh, blade, [LayerExtent(f"ply@{h}", h, (0.0, 1.0), 0.001, layer="ply")
+                                                 for h in hosts])
+    assert all(layered.layers[i] == ("ply",) for i in panels)
+
+
+@PATHS
 def test_a_cap_edge_that_reaches_a_web_foot_part_way_along_the_span_is_meshed(fore, aft, zs):
     """BG-191: the edge that leaves the foot fast is a new line, and was put on the wrong side of the one held there."""
-    assert _worst_quad(shell_mesh(_blade(fore, aft), h=0.4, zs=zs)) > 0.3
+    blade = _blade(fore, aft)
+    mesh = shell_mesh(blade, h=0.4, zs=zs)
+    assert _worst_quad(mesh) > 0.3
+    _check_layers(mesh, blade)
+
+
+def test_an_element_past_the_end_of_its_partition_has_a_place_on_it():
+    """BG-201: the triangle that closes a step between two rows' partitions lies in the plane of the row that has
+    not got its partition, so neither its centroid nor its nodes gave it a ``t``, and it got no layer."""
+    blade, part = _blade(_along((0, 0.45)), _along((0, 0.55), (1, 0.55), (1.2, 0.65))), "skin_pressure_surface:bay_2"
+    runs = {z: {r.name: r.points for r in blade.section_at(z).shell_graph().loop} for z in (1.0, 1.2)}
+    assert part in runs[1.0] and part not in runs[1.2]
+    x, y = np.asarray(runs[1.0][part], float)[:, :2].mean(axis=0)
+    step = SimpleNamespace(nodes=np.array([[x, y, 1.2], [x + 0.01, y, 1.2], [x, y + 0.01, 1.2]]), elements=((0, 1, 2),),
+                           surface=("skin",), partition=(part,), stations=(0.0, 1.0, 1.2))
+    (t,), (z,) = element_tz(step, blade)
+    assert t == pytest.approx(0.5, abs=0.1) and z == pytest.approx(1.2)
 
 
 def _rings(paths, z, webs=(0.2, 0.5), length=4.0, tol=0.01):

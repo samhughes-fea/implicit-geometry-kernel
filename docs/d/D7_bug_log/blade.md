@@ -157,7 +157,9 @@ entries are from a retired repo-root log.
 | [BG-142](#bg-142) | A windIO web ran past the end of its layers, so its elements there had no layer | **Fixed** |
 | [BG-149](#bg-149) | A web that leaves the section and returns along the span is refused by the partition shell mesher | **Fixed** |
 | [BG-150](#bg-150) | The section cut raises over a few millimetres of span beside a web's first station | **Fixed** |
-| [BG-193](#bg-193) | The skin's mid-line turns back at the trailing-edge corner before the closure, which folds a strip of the shell mesh | **Open** (#587) |
+| [BG-201](#bg-201) | A skin element past the end of its partition got no layers | **Fixed** |
+| [BG-200](#bg-200) | A web quad between two rows close together is three times as wide on one row as on the other | **Open** (#593) |
+| [BG-193](#bg-193) | A blade outline that folds back at a blunt trailing edge folds a strip of the shell mesh beside the closure | **Open** (#587) |
 | [BG-192](#bg-192) | The shell mesh joined a cap edge to a line over a web foot, and put count changes too far from a narrow row | **Fixed** |
 | [BG-191](#bg-191) | The shell mesh stopped where a cap edge reaches or leaves a web foot part-way along the span | **Fixed** |
 | [BG-172](#bg-172) | Two rows between events close together differed by more than two to one | **Fixed** |
@@ -4136,15 +4138,49 @@ and `::test_a_count_change_beside_a_narrow_row_keeps_its_corners` (0.61, was 0.0
 
 ## BG-193
 
-**Symptom.** A published wind blade has one strip of folded quads beside the trailing-edge closure over
-a stretch of its inner span, at $h$ = 1 and 2 m. It is older than #540.
+**Symptom.** A published wind blade has a strip of folded quads beside the trailing-edge closure over
+a stretch of its inner span, at $h$ = 1 and 2 m. It is older than #540, and gone with the reader
+settings `skin_id="whole_loop"` and `span_interp="linear"`. A second strip, at the nose, is BG-184.
 
-**Root cause.** In the section, not in the mesher. The skin's mid-line passes the corner of the flat
-trailing edge and turns back by several millimetres before the closure begins, so the ring the
-mesh follows doubles back there. Why the mid-line passes the corner is not traced yet.
+**Root cause.** The blade's outline folds back on itself at the trailing edge: over the last 0.2 % of
+the chord one surface's points turn back before they reach the end. The skin's mid-line follows the
+outline and turns back by several millimetres before the closure begins, and the mesh follows
+the mid-line. It is the fault of BG-184 at the other end of the section.
 
 **Fix.** None yet.
 
-**Test.** None yet; a synthetic section with the fault is still to be found.
+**Test.** None yet; a synthetic outline with the fault is still to be found.
 
 **Status.** Open (#587).
+
+## BG-200
+
+**Symptom.** On a long published wind blade at $h$ = 1 m a web has one quad with a scaled Jacobian of
+about 0.1. The next worst quad of that mesh is over 0.5. It is older than #540.
+
+**Root cause.** The two rows are a few centimetres apart, and the web's columns are a third as wide on
+one row as on the other, so the quad's sides lean over in the short bay. Why the column count
+changes in a bay that short is not traced yet.
+
+**Fix.** None yet.
+
+**Test.** None yet.
+
+**Status.** Open (#593).
+
+## BG-201
+
+**Symptom.** One skin triangle of a published wind blade at $h$ = 1 m had no layers, and `t` of
+`element_tz` was NaN, so a shell model built on the mesh stopped.
+
+**Root cause.** Where two rows have different partitions, a triangle that closes the step
+between them can lie in the plane of the row that has not got its partition. BG-136 took such an
+element's place from its nodes; here none of them is on the partition either.
+
+**Fix.** With no node on the partition, `element_tz` takes the closest point on the partition at
+the nearest mesh row that has it.
+
+**Test.** `tests/mesh/test_shell_lines_at_feet.py::test_an_element_past_the_end_of_its_partition_has_a_place_on_it`,
+and every skin and web element of the four synthetic blades there has a place and its layer.
+
+**Status.** Fixed (closes #592).

@@ -33,7 +33,9 @@ crossings are the stations that stay put; regular stations fill the gaps. The
 ruled-strip mesher, with its `n_span`, `h_over_c`, `region_h` and `refine`
 sizing and the 5% chord default, was removed in 0.9.9.
 
-The published meshes use h = 5% of the tip chord. `figures/nrel_5mw/` is the
+The script's meshes use h = 5% of the tip chord. They are computed from private blade files,
+so the pictures and tables are git-ignored
+([G-0026](https://github.com/samhughes-fea/repository-guidelines/blob/main/decisions/G-0026-public-reference-designs-can-be-local.md)). `figures/nrel_5mw/` is the
 NREL 5 MW blade. `figures/rm1/` is the DOE RM1 tidal rotor, 8.85 m. Each folder
 holds the same files. The stem is `nrel5mw` or `rm1`.
 
@@ -50,21 +52,12 @@ holds the same files. The stem is `nrel5mw` or `rm1`.
 * `{stem}.vtk` for the stored faces, `{stem}.edges.vtk` for one line per mesh
   edge, `{stem}.corners.vtk` for one vertex per corner, and `{stem}.legend.txt`
   for the integer ids those files use (including `health_code` /
-  `health_severity`). The pictures and the tables are already in the folders.
-  The VTK files are written beside them when the script runs.
+  `health_severity`).
 * To compare two study folders after a mesh change:
 
 ```bash
 python examples/blade/15_shell_mesh/compare_studies.py figures/nrel_5mw figures/nrel_5mw_after
 ```
-
-![NREL 5 MW span, h = 5% of the tip chord](figures/nrel_5mw/nrel5mw_span.png)
-
-![NREL 5 MW tip, h = 5% of the tip chord](figures/nrel_5mw/nrel5mw_tip.png)
-
-![DOE RM1 span, h = 5% of the tip chord](figures/rm1/rm1_span.png)
-
-![DOE RM1 tip, h = 5% of the tip chord](figures/rm1/rm1_tip.png)
 
 ```bash
 python examples/blade/15_shell_mesh/shell_mesh.py

@@ -4430,7 +4430,7 @@ keeps only the two unidirectional cap layers, at their own thickness (fails befo
 fix); different boxes on the two sides, and a file without materials, raise.
 `tests/blade/test_windio_cap_id.py` checks the default reading's warning.
 
-**Status.** Fixed (#PRNUM).
+**Status.** Fixed (#598).
 
 ## BG-207
 
@@ -4460,7 +4460,7 @@ section changes: their cap ends lie on web feet.
 each of two webs on a 10 m chord keeps both pieces in its run, which is the cap wall's
 length (fails before the fix).
 
-**Status.** Fixed (#PRNUM).
+**Status.** Fixed (#598).
 
 ## BG-205
 

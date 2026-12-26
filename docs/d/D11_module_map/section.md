@@ -5,7 +5,7 @@
 
 One structural cross-section built from an aerofoil, a layout and wall gauges.
 
-81 modules, 14,450 lines, 371 public names. ↑ [Module map](../D11_module_map.md)
+81 modules, 14,453 lines, 371 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.section`
 
@@ -40,7 +40,7 @@ per_web_pads spar-cap branch (peeled from build_spar_caps). Module, 309 lines, [
 
 ## `implicit_geometry_kernel.section.assembly.cap_feasibility`
 
-Clamp spar-cap heights / chordwise extent so upper and lower caps never meet. Module, 356 lines, [source](../../../src/implicit_geometry_kernel/section/assembly/cap_feasibility.py).
+Clamp spar-cap heights / chordwise extent so upper and lower caps never meet. Module, 359 lines, [source](../../../src/implicit_geometry_kernel/section/assembly/cap_feasibility.py).
 
 | Name | Kind | Summary |
 |---|---|---|

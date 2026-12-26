@@ -5,7 +5,7 @@
 
 The blade's conforming shell mesh, with its checks, fills and writers.
 
-56 modules, 20,307 lines, 272 public names. ↑ [Module map](../D11_module_map.md)
+57 modules, 20,755 lines, 272 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.mesh`
 
@@ -248,6 +248,10 @@ The block graph of a partition shell mesh: its topology, before any node. Module
 | `BlockGraph.blocks` | method | Every block, member by member and bay by bay. |
 | `BlockGraph.check` | method | Refuse a graph the mesher cannot fill, before any node is placed. |
 
+## `implicit_geometry_kernel.mesh.shell.close_lines`
+
+Layer edges as mesh lines of the shell, where they come close to another line or cross one (decision 0052). Module, 149 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/close_lines.py).
+
 ## `implicit_geometry_kernel.mesh.shell.counts`
 
 Column counts of a shell segment along the span, solved as one problem. Module, 125 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/counts.py).
@@ -283,7 +287,7 @@ Fibre angles of layers on a shell mesh: the fibre rules of decision 0051, evalua
 
 ## `implicit_geometry_kernel.mesh.shell.fields`
 
-Per-element (t, z) coordinates, thickness fields and per-node thickness on a shell mesh. Module, 1,239 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/fields.py).
+Per-element (t, z) coordinates, thickness fields and per-node thickness on a shell mesh. Module, 1,294 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/fields.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -368,7 +372,7 @@ Element orientation, crossed-triangle repair and welding for the shell mesh. Mod
 
 ## `implicit_geometry_kernel.mesh.shell.partition_mesh`
 
-The (t, z) partition mesher: a structured quad grid on every partition (decision 0015). Module, 2,325 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/partition_mesh.py).
+The (t, z) partition mesher: a structured quad grid on every partition (decision 0015). Module, 2,498 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/partition_mesh.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -378,7 +382,7 @@ The (t, z) partition mesher: a structured quad grid on every partition (decision
 
 ## `implicit_geometry_kernel.mesh.shell.quadratic`
 
-Optional curved, second-order shell mesh: 8-node quads and 6-node triangles (plan G20). Module, 624 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/quadratic.py).
+Optional curved, second-order shell mesh: 8-node quads and 6-node triangles (plan G20). Module, 667 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/quadratic.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -479,7 +483,7 @@ Leading- and trailing-edge span lines and the sagitta checks that refine station
 
 ## `implicit_geometry_kernel.mesh.shell.stations`
 
-Span stations of the shell mesh: target edge length, anchor and drop stations, grading. Module, 267 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/stations.py).
+Span stations of the shell mesh: target edge length, anchor and drop stations, grading. Module, 289 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/stations.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -511,7 +515,7 @@ Tolerance propagation: covariance of shell-mesh node positions from covariance o
 
 ## `implicit_geometry_kernel.mesh.shell.types`
 
-The shell mesh record types: `ShellMesh` and `MeshRecipe`. Module, 407 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/types.py).
+The shell mesh record types: `ShellMesh` and `MeshRecipe`. Module, 413 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/types.py).
 
 | Name | Kind | Summary |
 |---|---|---|

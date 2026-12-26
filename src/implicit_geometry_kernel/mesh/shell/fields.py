@@ -16,6 +16,7 @@ from typing import Any, Mapping, Sequence
 import numpy as np
 
 from implicit_geometry_kernel._numeric import segment_param
+from implicit_geometry_kernel.geos import signed_area
 from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES
 
 from implicit_geometry_kernel.blade.loft.parallel_cuts import shell_graph_at
@@ -741,50 +742,93 @@ def _mesh_stations(mesh) -> tuple[float, ...]:
     return tuple(sorted({round(float(v), 9): float(v) for v in z}.values()))
 
 
-def _covered_share(extent, nt: np.ndarray, nz: np.ndarray, zc: float) -> float:
-    """Share of an element's width in ``t`` that an extent covers, averaged over its node rows.
+def _clip(p: np.ndarray, d: np.ndarray) -> np.ndarray:
+    """The part of polygon ``p`` where ``d``, given at its corners and linear between them, is not negative."""
+    out = []
+    for a, b, da, db in zip(p, np.roll(p, -1, axis=0), d, np.roll(d, -1)):
+        if da >= 0.0:
+            out.append(a)
+        if (da >= 0.0) != (db >= 0.0):
+            out.append(a + (b - a) * (da / (da - db)))
+    return np.asarray(out, float).reshape(-1, 2)
 
-    The element's nodes are grouped by station (equal ``z``); on each row with
-    two nodes or more, the share is the overlap of the row's ``t`` interval with
-    the extent's window at that ``z``; an element with no such row takes its own
-    ``t`` interval against the window at the centroid. An element outside the extent's span
-    window (judged at the centroid, since span ends are stations) has none.
+
+def _covered_share(extent, nt: np.ndarray, nz: np.ndarray, zc: float) -> float:
+    """Share of an element's ``(t, z)`` area that an extent covers (R9.38).
+
+    The element, in the order of its nodes, is clipped by the extent's two edges,
+    each linear in ``z`` across the element. An element with no area in ``(t, z)``
+    takes its ``t`` interval against the window at the centroid. An element outside
+    the extent's span window (judged at the centroid, since span ends are stations)
+    has none.
     """
-    if extent.z_range is not None and not extent.z_range[0] <= zc <= extent.z_range[1]:
-        return 0.0
     zr = extent.z_range
-    rows: dict = {}
-    for t, z in zip(nt, nz):
-        rows.setdefault(round(float(z), 9), []).append(float(t))
-    shares = []
-    for zk, ts in rows.items():
-        if len(ts) < 2:
-            continue
-        a, b = min(ts), max(ts)
-        t0, t1 = extent.t_window(min(max(zk, zr[0]), zr[1]) if zr is not None else zk)
-        t0, t1 = float(t0), float(t1)
-        if b - a <= 1e-12:
-            shares.append(1.0 if t0 <= a <= t1 else 0.0)
-        else:
-            shares.append(max(0.0, min(b, t1) - max(a, t0)) / (b - a))
-    if not shares and len(nt) >= 2:
-        # No two nodes on one row (a triangle that zips two lines meeting between
-        # stations): the share is the element's own t interval at its centroid (BG-134).
-        a, b = float(np.min(nt)), float(np.max(nt))
-        t0, t1 = (float(v) for v in extent.t_window(zc))
-        if b - a <= 1e-12:
+    if zr is not None and not zr[0] <= zc <= zr[1]:
+        return 0.0
+
+    def window(z: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+        t0, t1 = extent.t_window(np.clip(z, *zr) if zr is not None else z)
+        return np.broadcast_to(np.asarray(t0, float), z.shape), np.broadcast_to(np.asarray(t1, float), z.shape)
+
+    p = np.column_stack([nt, nz]).astype(float)
+    whole = abs(signed_area(p)) if len(p) >= 3 else 0.0
+    a, b = float(np.min(nt)), float(np.max(nt))
+    flat = DEFAULT_TOLERANCES.solve
+    if whole <= flat * max(b - a, flat):
+        t0, t1 = (float(v[0]) for v in window(np.array([zc])))
+        if b - a <= flat:
             return 1.0 if t0 <= a <= t1 else 0.0
         return max(0.0, min(b, t1) - max(a, t0)) / (b - a)
-    return float(np.mean(shares)) if shares else 0.0
+    inside = _clip(p, p[:, 0] - window(p[:, 1])[0])
+    if len(inside) >= 3:
+        inside = _clip(inside, window(inside[:, 1])[1] - inside[:, 0])
+    return abs(signed_area(inside)) / whole if len(inside) >= 3 else 0.0
 
 
-def _strictly_both_sides(band, t: np.ndarray, z: np.ndarray, tol: float = 1e-6) -> bool:
-    """True when some nodes are inside the band and others outside, beyond ``tol`` of its edges."""
+#: A share this close to none or all of an element's width is none or all of it,
+#: where a layer's edge stands on a mesh line near it: an edge drawn on a line and
+#: a hair off it makes no partial ply (R9.36).
+_WHOLE_SHARE = 1e-2
+
+
+def _edge_offsets(mesh) -> dict:
+    """``{(band, edge, z): metres}``: how far each layer edge's mesh line stands from the edge (R9.36).
+
+    Holds the edges that moved or that change line along the span (R9.37), only.
+    """
+    out: dict = {}
+    for line in getattr(mesh, "skeleton", ()):
+        key = line.key[2] if line.kind == "web_line" else line.key
+        if key[0] == "band":
+            out.update({(key[1], key[2], round(float(z), 9)): abs(d)
+                        for z, d, held in zip(mesh.stations, line.offset, line.held) if d or (len(key) > 3 and not held)})
+    return out
+
+
+def _edge_slack(offsets: dict, cache: dict, part: str, name: str, z: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """The offsets of band ``name``'s two edges at stations ``z``, in the host's own ``t``."""
+    slack = np.zeros((2, len(z)))
+    for m, zm in enumerate(np.round(z, 9)):
+        for k in (0, 1):
+            d = offsets.get((name, k, float(zm)))
+            if d is not None:
+                run = next(r for r in cache[float(zm)].loop + cache[float(zm)].webs if r.name == part)
+                slack[k, m] = d / float(np.sum(np.linalg.norm(np.diff(np.asarray(run.points, float)[:, :2], axis=0), axis=1)))
+    return slack[0], slack[1]
+
+
+def _strictly_both_sides(band, t: np.ndarray, z: np.ndarray, slack: tuple[Any, Any] = (0.0, 0.0), tol: float = 1e-6) -> bool:
+    """True when some nodes are inside the band and others outside, beyond ``tol`` of its edges.
+
+    ``slack`` is how far each edge's mesh line stands from the edge, in ``t``: an
+    edge on such a line is on an element edge, not inside the element.
+    """
     za, zb = band.z_range if band.z_range is not None else (-np.inf, np.inf)
     t0, t1 = band.t_window(np.clip(z, za, zb) if band.z_range is not None else z)
     ztol = tol * max(1.0, float(np.max(np.abs(z))))
-    inside = (t > t0 + tol) & (t < t1 - tol) & (z > za + ztol) & (z < zb - ztol)
-    outside = (t < t0 - tol) | (t > t1 + tol) | (z < za - ztol) | (z > zb + ztol)
+    s0, s1 = slack
+    inside = (t > t0 + s0 + tol) & (t < t1 - s1 - tol) & (z > za + ztol) & (z < zb - ztol)
+    outside = (t < t0 - s0 - tol) | (t > t1 + s1 + tol) | (z < za - ztol) | (z > zb + ztol)
     return bool(inside.any() and outside.any())
 
 
@@ -843,6 +887,7 @@ def assign_sub_partitions(mesh, geo, subs: Sequence[Any], thickness: np.ndarray 
     t, z = element_tz(mesh, geo)
     nodes = np.asarray(mesh.nodes, float)
     cache: dict = {}
+    offsets = _edge_offsets(mesh)
     for i, part in enumerate(mesh.partition):
         bands = by_host.get(part)
         if not bands or not np.isfinite(t[i]):
@@ -859,7 +904,7 @@ def assign_sub_partitions(mesh, geo, subs: Sequence[Any], thickness: np.ndarray 
         ok = np.isfinite(nt)
         if ok.sum() >= 2:
             for s in bands:
-                if _strictly_both_sides(s, nt[ok], nz[ok]):
+                if _strictly_both_sides(s, nt[ok], nz[ok], _edge_slack(offsets, cache, part, s.name, nz[ok])):
                     straddles[i] = True
                     break
     if np.any(th < 0.0):
@@ -876,7 +921,7 @@ class LayerAssignment:
     layers, layer_thicknesses:
         Per element, the keys and thicknesses (m) of the extents that cover it,
         innermost first; empty where none does. A layer an element carries in
-        part (``mesh_lines="span"``) has its thickness times its share.
+        part (``layer_shares``) has its thickness times its share.
     covered:
         True where at least one extent covers the element.
     straddles:
@@ -886,7 +931,8 @@ class LayerAssignment:
     layer_shares:
         Per element, aligned with ``layers``: the share of the element's width
         each layer covers, 1 for a whole layer and below 1 where the edge of a
-        ``mesh_lines="span"`` extent crosses the element.
+        ``mesh_lines="span"`` extent crosses the element, or an edge that stands
+        on a mesh line close to it does.
     layer_angles:
         Per element, aligned with ``layers``: the fibre angle (rad) each layer's
         rule gives, about the element normal from ``e1`` of its laminate frame E,
@@ -907,12 +953,15 @@ def assign_layer_extents(mesh, geo, extents: Sequence[Any]) -> LayerAssignment:
 
     An extent with ``mesh_lines="all"`` covers an element when the centroid's
     ``(t, z)`` on the element's partition lies in it. An extent with
-    ``mesh_lines="span"`` covers the share of the element's width in ``t``
-    that its window overlaps (averaged over the element's two station rows;
-    span ends are stations, so in ``z`` an element is in or out), and the
+    ``mesh_lines="span"`` covers the share of the element's ``(t, z)`` area
+    that lies in its window (span ends are stations, so in ``z`` an element
+    is in or out), and the
     element carries the layer's thickness times that share: the element's
     areal mass and membrane stiffness then match a mesh with a line at the
-    edge, without the line (decision 0031). The covering extents are ordered
+    edge, without the line (decision 0031). An extent with ``mesh_lines="all"``
+    whose edge stands on another mesh line close to it
+    (``SkeletonLine.offset``) is shared out the same way, so its area is
+    kept to 1 % of an element's width at each edge. The covering extents are ordered
     by ``position`` (innermost first, ties in the order given). Rib and
     tip-closure elements, which have no ``(t, z)``, are never covered. Where an
     extent carries a fibre rule, each covered element's angle for that layer is
@@ -969,6 +1018,8 @@ def assign_layer_extents(mesh, geo, extents: Sequence[Any]) -> LayerAssignment:
     t, z = element_tz(mesh, geo)
     nodes = np.asarray(mesh.nodes, float)
     cache: dict = {}
+    offsets = _edge_offsets(mesh)
+    moved = {name for name, _edge, _z in offsets}
     for i, part in enumerate(mesh.partition):
         on_host = by_host.get(part)
         if not on_host:
@@ -987,6 +1038,9 @@ def assign_layer_extents(mesh, geo, extents: Sequence[Any]) -> LayerAssignment:
         for e in on_host:
             if getattr(e, "mesh_lines", "all") == "span":
                 share = _covered_share(e, nt[ok], nz[ok], float(z[i])) if ok.sum() >= 2 else float(e.contains(t[i], z[i]))
+            elif e.name in moved and ok.sum() >= 2:
+                share = _covered_share(e, nt[ok], nz[ok], float(z[i]))
+                share = 0.0 if share <= _WHOLE_SHARE else 1.0 if share >= 1.0 - _WHOLE_SHARE else share
             else:
                 share = 1.0 if bool(e.contains(t[i], z[i])) else 0.0
             if share <= 1e-9:
@@ -1002,7 +1056,8 @@ def assign_layer_extents(mesh, geo, extents: Sequence[Any]) -> LayerAssignment:
             layers[i], thick[i], shares[i], sources[i] = tuple(keys), tuple(ts), tuple(ss), tuple(src)
             covered[i] = True
         if ok.sum() >= 2:
-            straddles[i] = any(_strictly_both_sides(e, nt[ok], nz[ok]) for e in on_host
+            straddles[i] = any(_strictly_both_sides(e, nt[ok], nz[ok], _edge_slack(offsets, cache, part, e.name, nz[ok]))
+                               for e in on_host
                                if getattr(e, "mesh_lines", "all") == "all")
     angles: tuple[tuple[float, ...], ...] = ()
     if any(getattr(e, "fibre", None) is not None for e in extents):

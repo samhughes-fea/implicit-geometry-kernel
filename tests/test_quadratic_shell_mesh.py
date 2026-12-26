@@ -156,8 +156,10 @@ def test_a_mid_side_node_keeps_its_place_where_a_cap_edge_jumps():
     lin = shell_mesh(geo, h=0.12, zs=[9.7, 9.81641, 9.93612, 10.04])
     curved = quadratic_shell_mesh(lin, geo)
     sheet = np.array([s in ("skin", "web") for s in lin.surface])
-    flat = np.asarray(lin.element_quality["scaled_jacobian"], float)[sheet]
-    assert scaled_jacobians(curved)[sheet].min() > flat.min() - 0.05
+    nodes = np.array(curved.nodes)
+    nodes[len(lin.nodes):] = lin.nodes[curved.mid_edge].mean(axis=1)
+    flat = scaled_jacobians(replace(curved, nodes=nodes))  # the same elements with straight edges
+    assert scaled_jacobians(curved)[sheet].min() > flat[sheet].min() - 0.05
     length = np.linalg.norm(np.diff(lin.nodes[curved.mid_edge], axis=1)[:, 0], axis=1)
     assert np.max(curved.mid_offset / length) < 0.1  # on the surface, by the middle of its edge
 

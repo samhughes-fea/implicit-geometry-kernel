@@ -157,6 +157,13 @@ entries are from a retired repo-root log.
 | [BG-142](#bg-142) | A windIO web ran past the end of its layers, so its elements there had no layer | **Fixed** |
 | [BG-149](#bg-149) | A web that leaves the section and returns along the span is refused by the partition shell mesher | **Fixed** |
 | [BG-150](#bg-150) | The section cut raises over a few millimetres of span beside a web's first station | **Fixed** |
+| [BG-203](#bg-203) | A few thin cells stay in the shell mesh of long blades at coarse sizes | **Open** (#595) |
+| [BG-202](#bg-202) | The shell mesher stops when every layer edge of a windIO blade is a mesh line | **Open** (#594) |
+| [BG-201](#bg-201) | A skin element past the end of its partition got no layers | **Fixed** |
+| [BG-200](#bg-200) | A web quad between two rows close together is three times as wide on one row as on the other | **Open** (#593) |
+| [BG-193](#bg-193) | A blade outline that folds back at a blunt trailing edge folds a strip of the shell mesh beside the closure | **Open** (#587) |
+| [BG-192](#bg-192) | The shell mesh joined a cap edge to a line over a web foot, and put count changes too far from a narrow row | **Fixed** |
+| [BG-191](#bg-191) | The shell mesh stopped where a cap edge reaches or leaves a web foot part-way along the span | **Fixed** |
 | [BG-172](#bg-172) | Two rows between events close together differed by more than two to one | **Fixed** |
 | [BG-169](#bg-169) | A mesh line 140 mm from the trailing edge met it, because the strip there was measured before its neighbour moved | **Fixed** |
 | [BG-168](#bg-168) | A cap edge that moved far over a long bay, or stood on a web foot, was meshed one element from its place | **Fixed** |
@@ -4106,3 +4113,134 @@ until none do.
 **Test.** `tests/mesh/test_shell_event_rows.py::test_rows_between_events_close_together_differ_by_no_more_than_the_growth`.
 
 **Status.** Fixed (closes #568).
+
+## BG-191
+
+**Symptom.** From #540 on, `shell_mesh` raised "the skin loop's mesh lines change order or number"
+on published wind blades at $h$ = 1 and 2 m, sizes at which they were meshed before. A cap edge
+closes in on a web's foot, stays on it and leaves it further out. No gallery layout does that. In
+15,000 random paths of a cap's two edges over two feet, 551 stopped the mesher.
+
+**Root cause.** Several mesh lines stand on the foot at once: the foot, the line that ended there
+and the line that begins there. A line held through that station by (R9.9) takes its fraction of the gap
+between its neighbours, and which of the lines on one point is the neighbour was the first one
+found. The line was then on the wrong side of the real edge where that is off the foot. Lines on
+one point were also listed by key where no neighbouring station had them apart.
+
+**Fix.** `mesh.shell.line_order._ring_order` gives the order of lines on one point: the foot a
+boundary is keyed to tells its side of that foot, then the nearest station where two lines are
+apart, then the neighbouring station's order. `_held_u` takes its neighbours in that order, and
+`_ring_breaks` lists the ring with it. A line held on its upper neighbour is put there exactly; one
+rounding error away it was no longer on the foot. A cap thinner than its own jump, that passes a foot
+and comes back within two short bays, still stops the mesher (50 of the 15,000 paths, all of which
+stopped it before): its two edges are taken for lines of different ages.
+
+**Test.** `tests/mesh/test_shell_lines_at_feet.py`: synthetic blades whose cap edge reaches a foot
+part-way along the span, 1,000 random paths, and the published blades where the data is there.
+
+**Status.** Fixed (closes #585).
+
+## BG-192
+
+**Symptom.** On a long blade at $h$ = 2 m the mesh stopped near the tip with lines out of order, and
+with BG-191 fixed the last bay had a quad with a scaled Jacobian of 0.14.
+
+**Root cause.** Two rules that hold on the gallery. `_snap_close_lines` joins two lines closer than
+$e\,h$ wherever both are, and a cap narrower than that has its two edges joined, also with a web's foot
+between them when the web has ended: the foot is held there and was not looked at. The line is keyed to
+that foot, so it crossed the lines held beside it. And the two inside nodes of a three-to-one
+pattern stood at most 0.98 of the bay from the wide row, which in a bay over fifty times as long as
+the narrow row's edges is further from the narrow row than those edges are long.
+
+**Fix.** No line is joined to another over a web foot, held feet included. The bound on the inside
+nodes is 0.999 of the bay.
+
+**Test.** `tests/mesh/test_shell_lines_at_feet.py::test_close_lines_are_not_joined_over_a_web_foot`
+and `::test_a_count_change_beside_a_narrow_row_keeps_its_corners` (0.61, was 0.04).
+
+**Status.** Fixed (closes #586).
+
+## BG-193
+
+**Symptom.** A published wind blade has a strip of folded quads beside the trailing-edge closure over
+a stretch of its inner span, at $h$ = 1 and 2 m. It is older than #540, and gone with the reader
+settings `skin_id="whole_loop"` and `span_interp="linear"`. A second strip, at the nose, is BG-184.
+
+**Root cause.** The blade's outline folds back on itself at the trailing edge: over the last 0.2 % of
+the chord one surface's points turn back before they reach the end. The skin's mid-line follows the
+outline and turns back by several millimetres before the closure begins, and the mesh follows
+the mid-line. It is the fault of BG-184 at the other end of the section.
+
+**Fix.** None yet.
+
+**Test.** None yet; a synthetic outline with the fault is still to be found.
+
+**Status.** Open (#587).
+
+## BG-200
+
+**Symptom.** On a long published wind blade at $h$ = 1 m a web has one quad with a scaled Jacobian of
+about 0.1. The next worst quad of that mesh is over 0.5. It is older than #540.
+
+**Root cause.** The two rows are a few centimetres apart, and the web's columns are a third as wide on
+one row as on the other, so the quad's sides lean over in the short bay. Why the column count
+changes in a bay that short is not traced yet.
+
+**Fix.** None yet.
+
+**Test.** None yet.
+
+**Status.** Open (#593).
+
+## BG-201
+
+**Symptom.** One skin triangle of a published wind blade at $h$ = 1 m had no layers, and `t` of
+`element_tz` was NaN, so a shell model built on the mesh stopped.
+
+**Root cause.** Where two rows have different partitions, a triangle that closes the step
+between them can lie in the plane of the row that has not got its partition. BG-136 took such an
+element's place from its nodes; here none of them is on the partition either.
+
+A layer read from a windIO file spans only the part of the span that has its partition, so a `t`
+alone is not enough: looked up at the centroid's own `z`, the element is past the end of every layer.
+
+**Fix.** With no node on the partition, `element_tz` takes the closest point on the partition at
+the nearest mesh row that has it. Wherever `t` is read on another row than the centroid's, `z` is
+that row's too, so a layer or a field is looked up where the partition is.
+
+**Test.** `tests/mesh/test_shell_lines_at_feet.py::test_an_element_past_the_end_of_its_partition_has_a_place_on_it`,
+and every skin and web element of the four synthetic blades there has a place and its layer.
+
+**Status.** Fixed (closes #592).
+
+## BG-202
+
+**Symptom.** `shell_mesh` with the layers of a published wind blade's windIO file as sub-partitions,
+`mesh_lines="all"` (the default) and $h$ = 1 m, stops with `the skin loop's mesh lines change order or
+number`. 0.9.17 stops on the same blade, so it is older than #540.
+
+**Evidence.** Two rows near the root, where the layers' edges run close to the caps' and the webs' own
+lines: a layer's edge swaps with a cap's edge (in 0.9.17, with a web's foot).
+
+**Root cause.** Not traced yet. BG-097 is the same message for other lines.
+
+**Fix.** None yet. With `mesh_lines="span"` the mesh is built, and an element takes the layers over it
+at their covered share.
+
+**Test.** None yet.
+
+**Status.** Open (#594).
+
+## BG-203
+
+**Symptom.** The shell meshes of the published wind blades at $h$ = 1 m keep a few thin cells each
+with a scaled Jacobian below 0.2. The worst are triangles on a spar cap near the tip, thinner than
+before #540. The meshes build, every element has its layers and shell models solve on them.
+
+**Root cause.** Not traced yet.
+
+**Fix.** None yet.
+
+**Test.** None yet.
+
+**Status.** Open (#595).

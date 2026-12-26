@@ -4004,6 +4004,8 @@ leaves (5C-CN-PA-0R, where the web's cap pad takes its place). The closure's end
 however fast it reached it, and its way off the foot is measured from where the foot is by then.
 Where a cap takes the skin's place at the end of the trailing-edge closure the line that ends is
 held on the one that begins.
+So is any boundary that stays where it is: at the leading edge, when the caps
+reach it (2D-F-PA-10R at $h$ = 0.08 m).
 
 **Test.** `tests/mesh/test_shell_partition_lines.py::test_a_cap_edge_keeps_its_place_over_a_long_bay`,
 and `tests/mesh/test_track_boundaries.py` for the two rules alone.

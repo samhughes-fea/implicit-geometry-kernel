@@ -1018,17 +1018,16 @@ def _ends_on_feet(loops: Sequence[Any], feet: dict, foot_lines: list[dict], boun
                         out[j][key] = foot_lines[j][foot]
         # The end of the trailing-edge closure is one edge, whatever partition is beside it:
         # where a cap takes the skin's place there, one line gives way to the other in place.
+        # So does any boundary that stays where it is, as at the leading edge when the caps reach it.
         for key, u in bounds[j].items():
-            if CLOSURE_NAME not in key[1][0]:
-                continue
-            side = key[1][0].index(CLOSURE_NAME)
             for i in (j - 1, j + 1):
                 if not 0 <= i < len(loops):
                     continue
                 for other, v in bounds[i].items():
-                    if (other not in bounds[j] and key not in bounds[i] and other[1][0][side] == CLOSURE_NAME
-                            and other[1][1] == key[1][1]
-                            and abs(u - v) * lp.length <= LEAN * abs(z_list[i] - z_list[j])):
+                    if other in bounds[j] or key in bounds[i] or other[1][1] != key[1][1]:
+                        continue
+                    one_end = any(a == b == CLOSURE_NAME for a, b in zip(key[1][0], other[1][0]))
+                    if abs(u - v) <= _U_TOL or (one_end and abs(u - v) * lp.length <= LEAN * abs(z_list[i] - z_list[j])):
                         out[j][other] = u
     return out
 

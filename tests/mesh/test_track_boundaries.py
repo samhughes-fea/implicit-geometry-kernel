@@ -114,3 +114,16 @@ def test_the_closure_end_keeps_its_line_where_the_closure_gives_way_to_a_cap_at_
     loops = _loops([[(skin_at_cap, 0.03)], [(skin_at_closure, 0.06)], [(skin_at_closure, 0.01)], [(skin_at_cap, 0.04)]])
     bounds = _mesher._track_boundaries(loops, feet, [{web: u} for u in at], [0.0, 0.1, 0.2, 0.3])
     assert set(bounds[1]) == set(bounds[3]) != set(bounds[0]) and not bounds[2]
+
+
+def test_a_boundary_that_stays_in_place_gives_way_to_its_successor_there():
+    """BG-168: the caps reach the leading edge, so the boundary there changes its kinds and not its place. The later
+    line is held on the earlier one, not on the web foot before them, where the two would change order."""
+    web = ("junction", "web", 1)
+    before, after = ("skin_a", "skin_b"), ("skin_a", "cap_b")
+    feet = {(j, "web", 1): 0.49 for j in range(2)}
+    loops, lines, z = _loops([[(before, 0.5)], [(after, 0.5)]]), [{web: 0.49}] * 2, [0.0, 0.1]
+    bounds = _mesher._track_boundaries(loops, feet, lines, z)
+    (first,), (second,) = bounds
+    assert first != second
+    assert _mesher._ends_on_feet(loops, feet, lines, bounds, z) == [{second: 0.5}, {first: 0.5}]

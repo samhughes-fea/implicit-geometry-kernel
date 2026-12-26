@@ -75,7 +75,7 @@ Deviations are stated per entry.
 | [SG-044](#sg-044) | Flapwise end-bay cores took the wrong side of their web and double-counted the middle bays | **Fixed** (#285) |
 | [SG-045](#sg-045) | Twisted spar-cap and core polygons self-intersect: the GEOS validity check always said valid | **Fixed** (#286) |
 | [SG-046](#sg-046) | `ensure_polygon` swallowed every error around `make_valid`, including an `AttributeError` on collections | **Fixed** (#391) |
-| [SG-047](#sg-047) | A web foot beside a skin vertex leaves a wall segment 5 nm long | **Fixed** (#PRNUM) |
+| [SG-047](#sg-047) | A web foot beside a skin vertex leaves a wall segment 5 nm long | **Fixed** (#564) |
 
 ## Standing invariant (established 2026-08-30)
 
@@ -2346,7 +2346,7 @@ event that gives its area, and a valid square leaves none. The 195 tests above p
 
 **A web foot beside a skin vertex leaves a wall segment 5 nm long**
 
-**Status:** Fixed (#PRNUM, issue #549)
+**Status:** Fixed (#564, issue #549)
 **Area:** `section/midlines/skin_split.py` `_open_arc_between`, `split_skin_at_junctions`
 
 ### Symptom

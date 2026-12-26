@@ -5,11 +5,11 @@
 
 Blades and wings: airfoils, spanwise stations, lofting and cut sections.
 
-62 modules, 20,724 lines, 435 public names. ↑ [Module map](../D11_module_map.md)
+62 modules, 20,694 lines, 435 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.blade`
 
-Blades and wings: airfoils, spanwise stations, lofting and cut sections. Package, 292 lines, [source](../../../src/implicit_geometry_kernel/blade/__init__.py).
+Blades and wings: airfoils, spanwise stations, lofting and cut sections. Package, 274 lines, [source](../../../src/implicit_geometry_kernel/blade/__init__.py).
 
 ## `implicit_geometry_kernel.blade.airfoil`
 
@@ -212,7 +212,7 @@ The blade field: one 3D description between stations (decision 0041, plan CR7s a
 
 ## `implicit_geometry_kernel.blade.foot_bands`
 
-Sub-partitions at web feet: bond flanges, web feet and wedges (decision 0016). Module, 201 lines, [source](../../../src/implicit_geometry_kernel/blade/foot_bands.py).
+Sub-partitions at web feet: bond flanges, web feet and wedges (decision 0016). Module, 200 lines, [source](../../../src/implicit_geometry_kernel/blade/foot_bands.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -429,7 +429,7 @@ Named scalar design parameters of a blade, for shape sensitivities. Module, 139 
 
 ## `implicit_geometry_kernel.blade.patch`
 
-Smooth partition patches x(t, z) with analytic derivatives and curvature (decision 0017). Module, 817 lines, [source](../../../src/implicit_geometry_kernel/blade/patch.py).
+Smooth partition patches x(t, z) with analytic derivatives and curvature (decision 0017). Module, 816 lines, [source](../../../src/implicit_geometry_kernel/blade/patch.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -623,7 +623,7 @@ Blade definition: spanwise stations, skin regions and shear webs. Module, 233 li
 
 ## `implicit_geometry_kernel.blade.topology`
 
-Authored wall-region graph and mapped loft: named regions keep their identity along the span. Package, 84 lines, [source](../../../src/implicit_geometry_kernel/blade/topology/__init__.py).
+Authored wall-region graph and mapped loft: named regions keep their identity along the span. Package, 74 lines, [source](../../../src/implicit_geometry_kernel/blade/topology/__init__.py).
 
 ## `implicit_geometry_kernel.blade.topology.crossings`
 

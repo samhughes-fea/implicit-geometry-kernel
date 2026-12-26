@@ -19,7 +19,6 @@ above (``mesh.shell``, ``mesh.export``, ``mesh.fill``). The flat module paths
 ``mesh.polygon_voronoi``, ``mesh.delaunay``), deprecated in 0.9.5, were removed in 0.9.6.
 """
 
-from implicit_geometry_kernel._deprecation import deprecated_exports
 from implicit_geometry_kernel.mesh.export import (
     read_vtu_arrays,
     write_mid_surfaces,
@@ -79,13 +78,3 @@ __all__ = [
     "morph_mesh", "node_jacobian", "NodePositionCovariance", "NodePositionJacobian", "node_position_covariance",
     "node_position_jacobian",
 ]
-
-__deprecated__ = {
-    # old public name: (where it lives now, what to use instead); warns until 0.9.18
-    "mesh_failures": ("implicit_geometry_kernel.mesh.tables.checks:mesh_failures", "write_mesh_tables"),
-    "off_root_open_edges": ("implicit_geometry_kernel.mesh.tables.dump:off_root_open_edges", "write_mesh_tables"),
-    "trailing_face_failures": ("implicit_geometry_kernel.mesh.tables.checks:trailing_face_failures", "write_mesh_tables"),
-    "transition_band_failures": ("implicit_geometry_kernel.mesh.tables.checks:transition_band_failures", "write_mesh_tables"),
-    "probe": ("implicit_geometry_kernel.mesh.section_probe:probe_mesh", "mesh.probe_mesh (blade.probe is the blade field's probe)"),
-}
-__getattr__ = deprecated_exports(__name__, __deprecated__, removed_in="0.9.18")

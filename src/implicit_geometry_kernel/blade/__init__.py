@@ -266,27 +266,9 @@ __all__ = [
 ]
 
 __deprecated__ = {
-    # old public name: (where it lives now, what to use instead); warns until 0.9.18
-    "cap_chord_windows_from_windio_structure": ("implicit_geometry_kernel.blade.windio:cap_chord_windows_from_windio_structure", "BladeGeometry.from_windio"),
-    "cap_window_table_from_windio_structure": ("implicit_geometry_kernel.blade.windio:cap_window_table_from_windio_structure", "BladeGeometry.from_windio"),
-    "GeometricIntegrals": ("implicit_geometry_kernel.blade.geometric:GeometricIntegrals", "integration.ThinWallIntegrals", "0.9.19"),
-    "JetIntegrals": ("implicit_geometry_kernel.integration.boundary.thin_wall:ThinWallIntegrals", "integration.ThinWallIntegrals", "0.9.19"),
-    "geometric_integrals": ("implicit_geometry_kernel.blade.geometric:geometric_integrals", "SectionCut.integrals() or integration.thin_wall_integrals(cut)", "0.9.19"),
-    "nd_arc_to_chord_frac": ("implicit_geometry_kernel.blade.windio_nd:nd_arc_to_chord_frac", "BladeGeometry.from_windio"),
-    "place_station_keys": ("implicit_geometry_kernel.blade.topology.map:place_station_keys", "nothing public (an internal helper)"),
-    "refine_section_samples": ("implicit_geometry_kernel.blade.loft.section_callable:refine_section_samples", "nothing public (an internal helper)"),
-    "rib_cell_polygons_from_samples": ("implicit_geometry_kernel.blade.topology.ribs:rib_cell_polygons_from_samples", "nothing public (an internal helper)"),
-    "sample_region_polylines": ("implicit_geometry_kernel.blade.topology.map:sample_region_polylines", "nothing public (an internal helper)"),
-    "shared_loft_names": ("implicit_geometry_kernel.blade.shell_graph:shared_loft_names", "nothing public (an internal helper)"),
-    "web_position_table_from_windio_structure": ("implicit_geometry_kernel.blade.windio_nd:web_position_table_from_windio_structure", "BladeGeometry.from_windio"),
-    "web_positions_fn_from_windio_structure": ("implicit_geometry_kernel.blade.windio_nd:web_positions_fn_from_windio_structure", "BladeGeometry.from_windio"),
-    "web_positions_from_windio_structure": ("implicit_geometry_kernel.blade.windio_nd:web_positions_from_windio_structure", "BladeGeometry.from_windio"),
-    "web_span_windows_from_windio_structure": ("implicit_geometry_kernel.blade.windio:web_span_windows_from_windio_structure", "BladeGeometry.from_windio"),
-    "KINDS": ("implicit_geometry_kernel.blade.patch:CURVATURE_KINDS", "blade.CURVATURE_KINDS"),
-    "FOOT_KINDS": ("implicit_geometry_kernel.blade.foot_bands:FOOT_BAND_KINDS", "blade.FOOT_BAND_KINDS"),
-    "windio_layer_extents": (
-        "implicit_geometry_kernel.blade.windio_layers:windio_layer_extents",
-        "blade.layer_extents_from_windio(document, geo, arc_convention=...)",
-    ),
+    # old public name: (where it lives now, what to use instead); warns until 0.9.19
+    "GeometricIntegrals": ("implicit_geometry_kernel.blade.geometric:GeometricIntegrals", "integration.ThinWallIntegrals"),
+    "JetIntegrals": ("implicit_geometry_kernel.integration.boundary.thin_wall:ThinWallIntegrals", "integration.ThinWallIntegrals"),
+    "geometric_integrals": ("implicit_geometry_kernel.blade.geometric:geometric_integrals", "SectionCut.integrals() or integration.thin_wall_integrals(cut)"),
 }
-__getattr__ = deprecated_exports(__name__, __deprecated__, removed_in="0.9.18")
+__getattr__ = deprecated_exports(__name__, __deprecated__, removed_in="0.9.19")

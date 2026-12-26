@@ -54,8 +54,7 @@ column. Lengths in metres, $c$ the local chord.
 ### Environment variables
 
 Every environment variable the kernel reads starts with `IGK_`. The old
-`SECTION_GEOMETRY_` names (the package's earlier name) are still read in 0.9.15
-with a `DeprecationWarning` and ignored from 0.9.18.
+`SECTION_GEOMETRY_` names (the package's earlier name) are ignored since 0.9.18.
 
 | Variable | Default | Effect |
 |---|---|---|

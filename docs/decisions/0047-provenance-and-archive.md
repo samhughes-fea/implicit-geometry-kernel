@@ -29,7 +29,8 @@ review's plan.*
    nothing.
 6. **Environment variables are recorded, not removed.** The `SECTION_GEOMETRY_*`
    variables stay (their rename is an API question), but each one set is in every
-   record, and one that sets an option emits a `setting` event.
+   record, and one that sets an option emits a `setting` event. (0.9.15 renamed them
+   `IGK_*`; from 0.9.18 the old names are neither read nor recorded.)
 7. **One archive** (G2): `implicit_geometry_kernel.archive`, a versioned `.igk` zip
    with a JSON manifest and NumPy `.npy` members (no pickle). It holds the blade's
    recipe (its constructor inputs, or a windIO blade's document and reader

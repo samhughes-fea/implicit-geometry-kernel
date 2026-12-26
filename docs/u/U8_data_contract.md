@@ -267,7 +267,7 @@ Every product and every file the kernel writes carries one
 | `dependencies` | object | `python`, `numpy`, `scipy`, `shapely`, `numba`, `geos` (the loaded `libgeos_c`); null when not installed |
 | `platform` | object | `system`, `release`, `machine`, `implementation` |
 | `tolerances` | object | the `Tolerances` classes in force (`coincident`, `collinear`, `parameter`, `solve`, `gap`, `fidelity`) |
-| `environment` | object | every `SECTION_GEOMETRY_*` / `IGK_*` variable that was set |
+| `environment` | object | every `IGK_*` variable that was set |
 | `inputs_digest` | str or null | SHA-256 of the inputs: the geometry digest for a mesh, the blade's digest at its defining stations for a jet |
 | `details` | object | product facts: mesher, size controls, counts and `digest` for a mesh; `s`, `z`, `plane` for a jet (enough to probe it again); options for a section result |
 | `events` | list | `{kind, where, message, data}`: where the kernel clamped, snapped, fell back or applied an environment setting instead of following its input |

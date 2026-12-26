@@ -86,11 +86,7 @@ bug-log entry.
 
 | Name | Use instead | Goes in |
 |------|-------------|---------|
-| `BladeGeometry(...)` without `trailing_edge` (the pinch, [decision 0030](../decisions/0030-trailing-edge-treatment.md)) | pass `trailing_edge="medial"` (the new default), or `trailing_edge="pinch"` to keep today's mesh | default changes in 0.9.15 |
-
-| The section D renames of the API review: long frame names, frame-id constants, `rR_from_zL_scalars`, `integration.QuadTreeSpec`, `mesh.probe`, `blade.KINDS`, `blade.FOOT_KINDS`, `blade.windio_layer_extents`, the `SECTION_GEOMETRY_*` environment variables | the new names in [MIGRATING](U5_stability/migrating.md) and `[internal]` of `tiers.toml` | 0.9.18 |
-
-| The internal tier of `tiers.toml` (helpers that left `__all__` in 0.9.15) | what `tiers.toml` and [MIGRATING](U5_stability/migrating.md) name for each | 0.9.18 |
+| The old names of the thin-wall integrals: `geometric_integrals`, `GeometricIntegrals`, `blade.JetIntegrals`, `integration.thin_wall_tensors`, `integration.ThinWallTensors` | `integration.thin_wall_integrals` and `integration.ThinWallIntegrals`, or `SectionCut.integrals()` | 0.9.19 |
 
 A row stays until the release in "Goes in" removes it. Every deprecated path
 warns with a `DeprecationWarning` that names that release.

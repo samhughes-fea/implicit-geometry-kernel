@@ -5,11 +5,11 @@
 
 Area and moment integrals of 2-D regions, by two independent methods.
 
-18 modules, 3,470 lines, 75 public names. ↑ [Module map](../D11_module_map.md)
+18 modules, 3,461 lines, 75 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.integration`
 
-Area and moment integrals of 2-D regions, by two independent methods. Package, 104 lines, [source](../../../src/implicit_geometry_kernel/integration/__init__.py).
+Area and moment integrals of 2-D regions, by two independent methods. Package, 99 lines, [source](../../../src/implicit_geometry_kernel/integration/__init__.py).
 
 ## `implicit_geometry_kernel.integration.area`
 
@@ -79,7 +79,7 @@ SoA refinement loop and shared multi-field quadtree. Module, 250 lines, [source]
 
 ## `implicit_geometry_kernel.integration.area.spec`
 
-Quadtree area-mesh specification. Module, 68 lines, [source](../../../src/implicit_geometry_kernel/integration/area/spec.py).
+Quadtree area-mesh specification. Module, 64 lines, [source](../../../src/implicit_geometry_kernel/integration/area/spec.py).
 
 | Name | Kind | Summary |
 |---|---|---|

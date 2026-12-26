@@ -5,11 +5,11 @@
 
 Geometric coordinate frames R / B / S / S′ and the shell basis C, with point and tensor transforms.
 
-17 modules, 2,976 lines, 76 public names. ↑ [Module map](../D11_module_map.md)
+17 modules, 2,955 lines, 76 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.frames`
 
-Geometric coordinate frames R / B / S / S′ and the shell basis C, with point and tensor transforms. Package, 143 lines, [source](../../../src/implicit_geometry_kernel/frames/__init__.py).
+Geometric coordinate frames R / B / S / S′ and the shell basis C, with point and tensor transforms. Package, 126 lines, [source](../../../src/implicit_geometry_kernel/frames/__init__.py).
 
 ## `implicit_geometry_kernel.frames.facade`
 
@@ -129,7 +129,7 @@ NACA ↔ zero-twist pitch-axis station ↔ twisted pitch-axis blade transforms. 
 
 ## `implicit_geometry_kernel.frames.transforms.point_transforms`
 
-2-D point transforms for S/B outlines and S-prime centroid shifts. Module, 220 lines, [source](../../../src/implicit_geometry_kernel/frames/transforms/point_transforms.py).
+2-D point transforms for S/B outlines and S-prime centroid shifts. Module, 216 lines, [source](../../../src/implicit_geometry_kernel/frames/transforms/point_transforms.py).
 
 | Name | Kind | Summary |
 |---|---|---|

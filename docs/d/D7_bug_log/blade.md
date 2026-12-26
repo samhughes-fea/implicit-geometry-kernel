@@ -3743,11 +3743,9 @@ that is not the last point of a surface. Two kinds of section show it:
 
 - **A trailing-edge base drawn as several points.** The base turns from the surface at a
   corner a few points before the end, and the spline through that corner bows the base
-  outward. Two published thick root aerofoils of the catalogue (40 and 50 %) have such
-  bases. With the fix the edgewise second moment of the 50 % station moves by about half a
-  per cent and that of the 40 % station by about a tenth; areas and flapwise moments move
-  by less. 36 other published aerofoils move by under 3e-5 of chord, the other 168 not at
-  all.
+  outward. Two published thick root aerofoils of the data checkout have such bases; their
+  stations' second moments move with the fix, the edgewise most. The other published
+  aerofoils move by far less or not at all.
 - **A flat leading face.** On the thin-walled box of Werthen et al. (2024), 1000 by 500 mm
   on the mid-line with 4.416 mm walls, given as a rectangle through `BladeGeometry`, the
   skin mid-line rose about 0.35 mm above the top wall next to the leading face and the

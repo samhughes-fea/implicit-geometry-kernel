@@ -5,7 +5,7 @@
 
 The blade's conforming shell mesh, with its checks, fills and writers.
 
-57 modules, 20,874 lines, 272 public names. ↑ [Module map](../D11_module_map.md)
+58 modules, 20,966 lines, 272 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.mesh`
 
@@ -342,6 +342,10 @@ Hard invariants of a shell mesh: the pass/fail gate under the quality report. Mo
 | `assert_quadratic_shell_mesh` | function | Return the curved `mesh` if `check_quadratic_shell_mesh` finds nothing, else raise. |
 | `assert_shell_mesh` | function | Return `mesh` if every invariant holds, else raise `ShellMeshInvariantError`. |
 
+## `implicit_geometry_kernel.mesh.shell.line_order`
+
+The order round the ring of the shell's mesh lines that share a point (R9.9). Module, 68 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/line_order.py).
+
 ## `implicit_geometry_kernel.mesh.shell.morph`
 
 Move a partition mesh onto a changed blade with the same connectivity (frozen topology). Module, 161 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/morph.py).
@@ -372,7 +376,7 @@ Element orientation, crossed-triangle repair and welding for the shell mesh. Mod
 
 ## `implicit_geometry_kernel.mesh.shell.partition_mesh`
 
-The (t, z) partition mesher: a structured quad grid on every partition (decision 0015). Module, 2,498 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/partition_mesh.py).
+The (t, z) partition mesher: a structured quad grid on every partition (decision 0015). Module, 2,522 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/partition_mesh.py).
 
 | Name | Kind | Summary |
 |---|---|---|

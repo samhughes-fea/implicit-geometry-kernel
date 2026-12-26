@@ -2171,7 +2171,10 @@ class _Mesher:
                     a = float(b)
             for f in self._faces:
                 # a slanted face: a line that lands on it lands on its outer corner's column
-                lo, hi = sorted(((f.a - a + 0.5 * L) % L - 0.5 * L, (f.a_inner - a + 0.5 * L) % L - 0.5 * L))
+                # (the face's own span is wrapped, not each end: the ends of a face half the loop
+                # away would wrap to opposite signs and read as a face round the whole loop)
+                d_a = (f.a - a + 0.5 * L) % L - 0.5 * L
+                lo, hi = sorted((d_a, d_a + (f.a_inner - f.a + 0.5 * L) % L - 0.5 * L))
                 if lo - _ON_FACE * self.h <= 0.0 <= hi + _ON_FACE * self.h and self._on_face(f, nk, w0, m):
                     a = f.a
             out.append(a)

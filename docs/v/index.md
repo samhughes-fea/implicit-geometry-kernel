@@ -17,7 +17,7 @@ checks it, and each V document links back.
 | V4 | [Golden numbers](V4_golden_numbers.md) | What the snapshots pin, how closely, and every time they moved | `pytest` job |
 | V5 | [Published blades](V5_published_blades.md) | Lofts of five public windIO blades against the planform of their files | Maintainer's machine (private catalogue) |
 | V6 | [Consumer compatibility](V6_consumer_compatibility.md) | Downstream test suites against the kernel's `main` | `consumers` job (off); by hand |
-| V7 | [Manufactured solutions and independent tools](V7_manufactured_and_independent.md) | A self-similar blade's field, jet, rates, derivatives and inverse map to round-off; invariants of any valid blade; section regions and layered-solid region volumes against OpenCascade | `pytest` job; `fuzz` workflow |
+| V7 | [Manufactured solutions and independent tools](V7_manufactured_and_independent.md) | A self-similar blade's field, jet, rates, derivatives and inverse map to round-off; invariants of any valid blade; section regions and layered-solid region volumes against OpenCascade; both solid meshes against Gmsh | `pytest` job; `fuzz` workflow |
 | V8 | [Limitations](V8_limitations.md) | What the kernel does not model, its approximations, fixed thresholds and open gaps | Reading; each row links its check |
 | V9 | [Published benchmark sections](V9_benchmark_sections.md) | Sections from the literature built from their published geometry: an isotropic NACA 0012 against published 3D finite elements, a box against its closed form, a NACA 2412 with webs against its published contour | Maintainer's machine (data checkout) |
 

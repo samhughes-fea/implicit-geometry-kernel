@@ -158,7 +158,11 @@ entries are from a retired repo-root log.
 | [BG-149](#bg-149) | A web that leaves the section and returns along the span is refused by the partition shell mesher | **Fixed** |
 | [BG-150](#bg-150) | The section cut raises over a few millimetres of span beside a web's first station | **Fixed** |
 | [BG-151](#bg-151) | windIO layer extents put a piece of every layer of the loop on the trailing-edge closure | **Fixed** |
+| [BG-154](#bg-154) | The section solid mesh put a web's foot on the other skin where a cap edge was half the loop away | **Fixed** |
 | [BG-152](#bg-152) | A geodesic on a ruled patch turned at a station where the partition's edges kink | **Fixed** |
+| [BG-155](#bg-155) | The section solid mesh leaves a slit between a thick cap's end face and a web | **Open** (#557) |
+| [BG-156](#bg-156) | The section solid mesh folds its quadratic triangles at a pinched trailing edge below 6 mm | **Open** (#558) |
+| [BG-157](#bg-157) | The section solid mesh gives a web's end to the spar cap it passes through | **Open** (#559) |
 | [BG-160](#bg-160) | An `Airfoil` from points bulges past a corner that is not at the trailing edge | **Fixed** |
 | [BG-148](#bg-148) | A flat trailing face left a sliver strip of pressure skin beside the ring start, with triangles outside the closure | **Fixed** |
 | [BG-146](#bg-146) | The partition mesher took up a mesh line that had ended before a later one began, and stopped because the lines crossed | **Fixed** |
@@ -2685,6 +2689,35 @@ collapses below three (no area) is dropped. Areas and golden numbers unchanged. 
 
 **Status.** Fixed 2026-12-16.
 
+## BG-109
+
+A modelling gap, not a defect in what the kernel builds (like BG-106).
+
+**Symptom.** `mesh.section_solid_mesh` places its columns at a uniform `element_size`
+along each run and its rows at a uniform `rows_per_layer` through each layer. A section
+model that resolves the singular stress at a corner of the section's material (the end of
+a ply or cap band, a web foot, a layer meeting a free edge such as a flat-back trailing
+edge) needs the elements to shrink geometrically toward that point: the field
+`sigma ~ K r^(lambda - 1)` is fitted from the nodes within a fraction of a ply thickness.
+`split=` grades rows through a layer only, as sub-layers, and nothing grades along a run.
+
+**Evidence.** anisotropic-section-model's parity-plan package B2 (its issue 333, PR 336):
+stress intensities and averaged stresses at free edges and ply corners converge to 0.3 %
+only on meshes graded toward the corner (ratio 16 to 64 over a band two plies wide), which
+it builds with its own structured patch builder (`solid.structured.graded`) for coupons.
+It cannot grade a blade cut, and its next step (ply drops and web ends as jumps between
+two section meshes) needs the same refinement at a drop's ply end.
+
+**Root cause.** Not covered by the first section-plane mesher (FD-009, decision 0049):
+uniform spacing was enough for the section's stiffness.
+
+**Fix.** Open (#394). Optional grading toward named points (band ends, web feet, cap
+ends, free edges): a ratio and a count of graded elements along the run and through the
+layers there, keeping conformity and the persistent column names. Which points to grade,
+and how much, stays the caller's choice.
+
+**Status.** Open (consumer gap, gap G36 in the refactor plan).
+
 ## BG-110
 
 **Symptom.** `mesh.node_parameters` (decision
@@ -3736,6 +3769,86 @@ in both arc conventions.
 
 **Status.** Fixed (closes #533).
 
+## BG-155
+
+**Symptom.** `section_solid_mesh` does not join a cap's end face to the web it stands
+against when the cap is thicker than the element size. The web has nodes along the face
+that the cap does not, so the mesh has a slit of no width there, closed only at the
+face's two ends. With every default, on a NACA 2418 box spar of 1.07 m chord with a 20 mm
+cap (element size 10.7 mm, one row per layer), all four cap ends are open and the
+torsion constant of the filled section is 0.9 % low. With an 8 mm cap it starts at an
+element size of 8 mm. Areas and second moments do not show it.
+
+**Evidence.** The Gmsh solid benchmark ([V7, Section 3](../../v/V7_manufactured_and_independent.md)):
+torsion constant $1.1185\times10^{-3}$ m⁴ against $1.1285\times10^{-3}$ m⁴. The mesh's
+one-element sides meet four at a node at each cap end. The script is in #557.
+
+**Root cause.** Not traced to the line yet. The web's columns are spaced at the element
+size and one lands on the cap's end face; the cap's own column there has only its row
+lines.
+
+**Fix.** Open. The two must share one set of nodes: the web's columns on a cap's end face
+are the cap's row lines, or the cap's rows are divided at the web's columns. Workaround:
+`rows_per_layer=2` or more, so that a row is no thicker than the element size.
+
+**Status.** Open (#557).
+
+## BG-156
+
+**Symptom.** With `trailing_edge="pinch"` and an element size of 6 mm or less (chord
+1.07 m, skin 3 mm), the two `T6` elements at the trailing-edge tip of
+`section_solid_mesh` have a negative Jacobian ($-8\times10^{-6}$ m²). On `3D-F-LC-0R` at
+4 mm and less a cap `Q8` beside a web has one too ($-2\times10^{-6}$ m²). Nothing raises.
+At 8 mm and more, and with a medial trailing edge, there is none.
+
+**Evidence.** Refining the kernel's mesh for the Gmsh solid benchmark (V7, Section 3);
+`SectionSolidMesh.min_jacobians()`. The script is in #558.
+
+**Root cause.** Not traced yet.
+
+**Fix.** Open. Workaround: read `min_jacobians()`; use a coarser mesh or `order=1` at a
+pinched trailing edge.
+
+**Status.** Open (#558).
+
+## BG-157
+
+**Symptom.** On `4C-F-LE-0R` and `4D-F-LE-0R` the regions run `shear_web_2` through the
+suction-side cap to the skin, between two parts of the cap. `section_solid_mesh` ends the
+web on the cap's inner face and meshes its last 8 mm as cap. The web loses 7 % of its
+area and the cap gains it; the total is right. A consumer puts the cap's material there.
+
+**Evidence.** The Gmsh solid benchmark over 80 layouts (V7, Section 3): every other region
+agrees to $10^{-3}$, but for the trailing-edge bond. The script is in #559.
+
+**Root cause.** Not traced yet. The cap's present range (`_Mesher._partials`) spans the web
+there, where on the other layouts it stops at each of the web's faces.
+
+**Fix.** Open. No workaround but to check `region_areas()` against `solid_regions()`.
+
+**Status.** Open (#559).
+
+## BG-154
+
+**Symptom.** `section_solid_mesh` raised "a web does not meet the skin's inner face" (at some
+element sizes "internal: a web foot is not a loop station") on box spars with a symmetric
+aerofoil: a NACA 0024 `2D-F-LC-0R` section with 3 / 8 / 2 mm gauges failed at every chord
+tried from 0.6 to 0.9 m and built at 1.0 m and above. Found by a consumer moving its blade
+sections onto this mesh.
+
+**Root cause.** `_feet` puts a web line that lands on a slanted cap end face on the face's
+column. It wrapped the arc distance from the foot to each end of the face separately. When the
+face is half the loop away, its two ends wrap to opposite signs, so the face read as spanning
+the whole loop. On a symmetric section the other skin's cap edge is half the loop away at
+the same chordwise position, so it also passed the check that the line runs along the face,
+and the foot moved to the other skin.
+
+**Fix.** The distance to one end is wrapped, and the other end is placed from it by the
+face's own span.
+
+**Test.** `tests/mesh/test_section_solid_mesh.py::test_a_cap_edge_half_the_loop_from_a_web_foot_does_not_take_the_foot`.
+
+**Status.** Fixed (closes #551).
 ## BG-160
 
 **Symptom.** An `Airfoil` built from points bulges outside its own points next to a corner

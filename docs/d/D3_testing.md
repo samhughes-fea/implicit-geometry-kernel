@@ -94,6 +94,7 @@ or one example script); run the whole suite again once it passes.
 | `scripts/module_map.py` | Writes the module map ([D11](D11_module_map.md)) from the source; `--check` fails when it is stale, `--coverage` lists public names that only the map names |
 | `scripts/check_consumer.py PATH` | Installs a downstream checkout against this kernel and runs its tests |
 | `scripts/bench_shell_mesh.py` | Times the shell mesh step by step |
+| `scripts/bench_solid_mesh.py` | Compares the solid meshes with Gmsh meshes of the same regions: area, second moments, torsion constant, element shape, time (needs the `mesh` extra) |
 | `scripts/tracker.py` | Writes the tracker page ([D10](D10_tracker.md)) from GitHub Issues; the docs build runs it first |
 
 ## 5. Writing a test

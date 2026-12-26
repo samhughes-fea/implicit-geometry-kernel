@@ -845,7 +845,7 @@ reference. Golden numbers are regenerated in these PRs with the change stated.
 
 | Gap | Today | Change | Check |
 |-----|-------|--------|-------|
-| Airfoil nose | surfaces looked up by x after a cubic resample, split at the smallest-x vertex (NACA 0015 upper surface 8e-5 c off at x = 0) | **Done.** split at the true LE (farthest from TE); NACA 4-digit thickness from the formula | error against analytic NACA thickness at x/c 0 to 0.01 below 1e-8 |
+| Airfoil nose | surfaces looked up by x after a cubic resample, split at the smallest-x vertex (NACA 0015 upper surface 8e-5 c off at x = 0) | **Done.** split at the true LE (farthest from TE); NACA 4-digit thickness from the formula. The split is at the smallest-x point again since BG-194 (#589): the farthest point is not the foremost one on a thickened cambered section, and the spline rang beside a tabulated nose. The analytic check still holds | error against analytic NACA thickness at x/c 0 to 0.01 below 1e-8 |
 | Mid-surface field | `(outer + cavity) / 2`, only a true mid-surface where thickness is uniform | **Done.** signed SDF of the `shell_graph` skin loop | `|phi|` at loop-run interiors vs graph midpoints on all 40 layouts below 5e-4 |
 | Quadtree remainder | LE/TE inserts still integrated on a depth-7 quadtree | **Done.** emit inserts as polygons; keep the quadtree as a test cross-check | insert area and moments match shoelace sums to 1e-12 |
 | Loft scalars | chord, twist, pitch axis, offset linear between stations | **Done.** linear only (`TableLaw` / `np.interp`); PCHIP removed — sparse knots invented curvature. Airfoils stay linear blends. Superseded for authored laws by [0014](../decisions/0014-smooth-authored-span-laws.md) (L2, L7) | golden `blade.json` stations match linear tables |

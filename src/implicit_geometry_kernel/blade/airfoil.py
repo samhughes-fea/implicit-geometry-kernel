@@ -15,6 +15,7 @@ import numpy as np
 
 from implicit_geometry_kernel._numeric import parse_number
 from implicit_geometry_kernel.sdf import chord_stations, resolve_spacing
+from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES
 
 
 # ---------------------------------------------------------------------------
@@ -24,15 +25,19 @@ from implicit_geometry_kernel.sdf import chord_stations, resolve_spacing
 #: times the turn at the point before it (see ``Airfoil._monotone``)
 _CORNER_TURN = np.radians(20.0)
 _CORNER_JUMP = 3.0
+#: ringing of the spline: how far it turns back in x [chord], and how many times longer
+#: than its neighbour a segment there is (see ``Airfoil._without_ringing``)
+_TURN_BACK = DEFAULT_TOLERANCES.solve
+_SPACING_JUMP = 5.0
 
 
 class Airfoil:
     """Airfoil from coordinates normalised by the chord (x from 0 at the LE to 1 at the TE).
 
     ``points`` run in Selig order (TE, upper surface, LE, lower surface, TE) or in the
-    reverse order; the surfaces are split at the leading edge, the point farthest
-    from the mid-point of the two trailing-edge points (R2, Section 4). The
-    trailing edge can be sharp or blunt (a flatback).
+    reverse order; the surfaces are split at the leading edge, the foremost point
+    (smallest ``x``; R2, Section 4). The trailing edge can be sharp or blunt (a
+    flatback).
 
     Parameters
     ----------
@@ -55,8 +60,9 @@ class Airfoil:
         self.name = name
         self._analytic_t: float | None = None
         self._closed_te: bool = True
-        te = 0.5 * (p[0] + p[-1])
-        le = int(np.argmax(np.linalg.norm(p - te, axis=1)))
+        # each surface is held as y(x), so both must start at the smallest x: the point
+        # farthest from the trailing edge can lie past it on a thickened cambered section
+        le = int(np.argmin(p[:, 0]))
         first, second = p[: le + 1][::-1], p[le:]
         if np.mean(first[:, 1]) < np.mean(second[:, 1]):
             first, second = second, first
@@ -73,7 +79,9 @@ class Airfoil:
 
         The spline is parametrised by arc length, so blunt leading edges (where y(x)
         has a vertical tangent) are represented accurately. The given points are among
-        the samples, so the surface passes through them.
+        the samples, so the surface passes through them. Where the points' spacing jumps
+        and the spline rings, they are joined without overshoot
+        (:meth:`_without_ringing`).
 
         The trailing end is one of three kinds:
 
@@ -115,6 +123,7 @@ class Airfoil:
         bc_y: Any = ("not-a-knot", (1, float(np.sign(last[1])))) if round_end else "not-a-knot"
         dense = np.column_stack([CubicSpline(t, body[:, 0], bc_type=bc_x)(u),
                                  CubicSpline(t, body[:, 1], bc_type=bc_y)(u)])
+        dense = Airfoil._without_ringing(dense, u, t, body)
         if round_end:
             # y(x) cannot hold what little of the round end still lies aft of its
             # end point (under 1e-6 of chord): the surface is cut at that x
@@ -127,6 +136,58 @@ class Airfoil:
         dense = dense[order]
         keep = np.concatenate([[True], np.diff(dense[:, 0]) > 1e-14])
         return dense[keep]
+
+    @staticmethod
+    def _without_ringing(dense: np.ndarray, u: np.ndarray, t: np.ndarray,
+                         body: np.ndarray) -> np.ndarray:
+        """``dense`` with the stretches where the spline rings joined without overshoot.
+
+        A cubic spline rings beside a jump in the spacing of its points, typically one
+        long segment at the leading edge between finely spaced surfaces. There it turns
+        back in x, and sorting its samples by x would interleave them. Such a stretch
+        (it turns back, and one of its segments is over five times as long as the next
+        or the one before) takes the monotone cubic (PCHIP) through the same points,
+        with three segments more on either side, over which the ringing dies out.
+        The rest of the surface keeps the spline.
+
+        Parameters
+        ----------
+        dense : numpy.ndarray
+            Samples of the spline, shape ``(m, 2)``.
+        u : numpy.ndarray
+            Their arc-length parameters, shape ``(m,)``.
+        t : numpy.ndarray
+            Arc-length parameters of the given points, shape ``(n,)``.
+        body : numpy.ndarray
+            The given points, shape ``(n, 2)``.
+
+        Returns
+        -------
+        numpy.ndarray
+            The samples, shape ``(m, 2)``.
+        """
+        x = dense[:, 0]
+        back = np.flatnonzero(np.maximum.accumulate(x) - x > _TURN_BACK)
+        if back.size == 0:
+            return dense
+        n_seg = len(t) - 1
+        segments = np.clip(np.searchsorted(t, u[back], side="right") - 1, 0, n_seg - 1)
+        h = np.diff(t)
+        ratio = h[1:] / h[:-1]
+        jump = np.maximum(ratio, 1.0 / ratio) > _SPACING_JUMP  # between segments k and k + 1
+        rings = np.zeros(n_seg, dtype=bool)
+        turned = np.unique(segments)
+        for run in np.split(turned, np.flatnonzero(np.diff(turned) > 1) + 1):
+            if jump[max(run[0] - 1, 0): run[-1] + 1].any():
+                rings[max(run[0] - 3, 0): run[-1] + 4] = True
+        if not rings.any():
+            return dense
+        from scipy.interpolate import PchipInterpolator
+
+        at = rings[np.clip(np.searchsorted(t, u, side="right") - 1, 0, n_seg - 1)]
+        out = dense.copy()
+        out[at] = PchipInterpolator(t, body)(u[at])
+        return out
 
     @classmethod
     def naca4(cls, code: str, n: int = 81, closed_te: bool = True) -> "Airfoil":

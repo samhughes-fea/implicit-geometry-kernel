@@ -157,6 +157,7 @@ entries are from a retired repo-root log.
 | [BG-142](#bg-142) | A windIO web ran past the end of its layers, so its elements there had no layer | **Fixed** |
 | [BG-149](#bg-149) | A web that leaves the section and returns along the span is refused by the partition shell mesher | **Fixed** |
 | [BG-150](#bg-150) | The section cut raises over a few millimetres of span beside a web's first station | **Fixed** |
+| [BG-194](#bg-194) | An aerofoil from points scrambled its leading edge, so its outline crossed itself at the nose | **Fixed** |
 | [BG-172](#bg-172) | Two rows between events close together differed by more than two to one | **Fixed** |
 | [BG-169](#bg-169) | A mesh line 140 mm from the trailing edge met it, because the strip there was measured before its neighbour moved | **Fixed** |
 | [BG-168](#bg-168) | A cap edge that moved far over a long bay, or stood on a web foot, was meshed one element from its place | **Fixed** |
@@ -4084,3 +4085,40 @@ until none do.
 **Test.** `tests/mesh/test_shell_event_rows.py::test_rows_between_events_close_together_differ_by_no_more_than_the_growth`.
 
 **Status.** Fixed (closes #568).
+
+## BG-194
+
+**Symptom.** An `Airfoil` built from the points of a cambered section, as tabulated or with
+its depth scaled, had an outline that crossed itself at the leading edge. The vertical
+mid-line read from its surfaces jittered there, so a consumer that scales the depth about
+that mid-line got a contour with a rough nose.
+
+**Evidence.** Found by comparing section stiffness with an independent finite element
+section tool, which could not mesh the outline. On one 64-station blade with scaled
+depths the outline crossed itself at 50 stations and left the given points by up to
+4.9 % of chord. Section stiffness from the walls was up to 5.5 % off edgewise, 0.8 % off
+flapwise and 1.3 % off in torsion, and a shell mesh had folded elements at three of four
+element sizes. Now no station crosses and the largest distance is 0.008 % of chord.
+
+**Affected versions.** v0.7.0 to v0.9.17.
+
+**Root cause.** Two faults, and the outline still crosses with only the first cured.
+`Airfoil.__init__` split the surfaces at the point farthest from the trailing edge. On a
+thickened cambered section that is not the foremost point, and the points between the
+two went to the wrong surface. Then, a cambered section tabulated from $x = 0$ has its
+nose cut off: one segment of about 1 % of chord stands between points a few hundredths of
+that apart. The cubic spline of `_monotone` rang beside it and turned back in $x$, and
+sorting its samples by $x$ interleaved them.
+
+**Fix.** The surfaces are split at the point of smallest $x$. Where the spline turns back
+beside a jump in the points' spacing, the samples come from the monotone cubic (PCHIP)
+through the same points (R2, Section 3.1). Evenly graded points keep the spline, and the
+golden numbers are unchanged.
+
+**Test.** `tests/blade/test_airfoil_nose_split.py`: NACA 4415 tabulated from $x = 0$, at
+five depths. Every point is on its own surface to 1e-9, the surfaces do not cross and
+stay within 1e-4 of chord of the points, and the mid-line rises steadily over the nose.
+All of it fails on the old code and with the split alone.
+
+**Status.** Fixed (closes #589). #584, a blunt leading edge drawn with few points, is a
+different contour and is not claimed here.

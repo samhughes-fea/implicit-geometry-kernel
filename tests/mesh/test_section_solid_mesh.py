@@ -449,3 +449,21 @@ def test_a_sub_layer_of_no_thickness_gives_one_mesh_whatever_the_round_off(ulps)
     mesh = section_solid_mesh(cut, element_size=0.08, order=2, regions="walls",
                               split={key: [0.0015, 0.0, 0.0015] for key in keys})
     assert Counter(mesh.kinds) == {"Q8": 102, "T6": 4} and mesh.n_nodes == 394
+
+
+def test_a_cap_edge_half_the_loop_from_a_web_foot_does_not_take_the_foot():
+    """BG-154: on a symmetric aerofoil the other skin's cap edge is half the loop from a web's
+    foot, at the same chordwise position. Its two ends wrapped to opposite signs, so it read as
+    a face round the whole loop and the foot moved onto the other skin."""
+    af = Airfoil.naca4("0024")
+    geo = BladeGeometry([Station(0.0, 0.7, af, pitch_axis=0.3), Station(2.0, 0.7, af, pitch_axis=0.3)],
+                        "2D-F-LC-0R", 0.003, 0.008, 0.002, web_positions=(0.18, 0.48), pitch_axis=0.3)
+    cut = geo.section_at(1.0)
+    mesh = section_solid_mesh(cut, element_size=0.05, order=2, regions="walls")
+    assert np.all(mesh.min_jacobians() > 0.0)
+    walls = {r.name: r.area for r in solid_regions(cut) if r.name in mesh.region_areas()}
+    assert sum(mesh.region_areas().values()) == pytest.approx(sum(walls.values()), rel=2e-4)  # R7.4
+    # each web runs from the suction side to the pressure side
+    for name in ("shear_web_0", "shear_web_1"):
+        y = np.concatenate([mesh.nodes[np.asarray(el, int), 1] for el, r in zip(mesh.elements, mesh.region) if r == name])
+        assert y.max() > 0.05 and y.min() < -0.05

@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Sequence, Union
+from typing import Any, Sequence, Union
 
 import numpy as np
 
+from implicit_geometry_kernel.blade.definition import BladeDefinition
 from implicit_geometry_kernel.blade.stations import PlyDrop, Station, Stringer, TipClosure, TransverseMember
 from implicit_geometry_kernel.catalogue import SystemLayoutSpec, resolve_system_type
 from implicit_geometry_kernel.section.layout.section_layout import SectionLayout
@@ -96,6 +97,32 @@ class BladeConcept:
         if self.scheme.tip_closure is not None:
             out["tip_closure"] = self.scheme.tip_closure
         return out
+
+    def definition(self, stations: Sequence[Station], skin_thickness: Any, **kwargs: Any) -> BladeDefinition:
+        """The blade definition record of this concept on ``stations`` (decision 0054).
+
+        ``BladeGeometry(concept.definition(stations, skin_thickness, pitch_axis=...))``
+        builds the blade. The compiled concept (:meth:`to_geometry_kwargs`) comes first
+        and ``kwargs`` override it.
+
+        Parameters
+        ----------
+        stations : collections.abc.Sequence of Station
+            Defining stations.
+        skin_thickness : float or callable
+            Skin thickness in metres, or a law of ``z``.
+        **kwargs
+            Other :class:`~implicit_geometry_kernel.blade.BladeDefinition` fields
+            (``pitch_axis`` is required to build).
+
+        Returns
+        -------
+        BladeDefinition
+            The record; nothing is built.
+        """
+        fields = dict(self.to_geometry_kwargs(stations=stations))
+        fields.update(kwargs)
+        return BladeDefinition(stations=stations, skin_thickness=skin_thickness, **fields)
 
     def region_graph(self, **kwargs):
         """Compile this concept's layout to a keyed :class:`WallRegionGraph`.

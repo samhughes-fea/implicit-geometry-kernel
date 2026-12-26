@@ -574,12 +574,10 @@ class BladeGeometry(LoftCutMixin, LoftFieldsMixin, LoftLayoutMixin):
         """Build from a :class:`~implicit_geometry_kernel.blade.concepts.BladeConcept`.
 
         Extra kwargs overlay the compiled scheme (thicknesses, web positions, …).
-        ``pitch_axis`` is required.
+        ``pitch_axis`` is required. The same as
+        ``BladeGeometry(concept.definition(stations, skin_thickness, **kwargs))``.
         """
-        compiled = dict(concept.to_geometry_kwargs(stations=stations))
-        compiled.update(kwargs)
-        layout = compiled.pop("layout")
-        return cls(stations, layout, skin_thickness, **compiled)
+        return cls(concept.definition(stations, skin_thickness, **kwargs))
 
     @classmethod
     def from_windio(cls, source, *, concept=None, arc_convention: str = "auto",

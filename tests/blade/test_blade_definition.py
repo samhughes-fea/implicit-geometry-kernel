@@ -102,3 +102,17 @@ def test_pickle_keeps_the_record_and_reads_a_blade_pickled_before_it():
     old = BladeGeometry.__new__(BladeGeometry)
     old.__setstate__(state)
     assert old.definition == geo.definition and "_inputs" not in old.__dict__
+
+
+def test_a_concept_and_a_planform_file_return_the_record(tmp_path):
+    from implicit_geometry_kernel.blade import BladeConcept, read_planform, read_planform_csv
+
+    concept = BladeConcept.from_key("2D-F-LC-2R")
+    d = concept.definition(STATIONS, 0.004, **KW)
+    assert isinstance(d, BladeDefinition) and len(d.transverse) == 2
+    assert BladeGeometry.from_concept(concept, STATIONS, 0.004, **KW).definition == d
+    csv = tmp_path / "p.csv"
+    csv.write_text("z,chord,twist,pitch_axis\n0,1.0,5,0.3\n4,0.7,0,0.3\n", encoding="utf-8")
+    rec = read_planform(csv, airfoil=FOIL, pitch_axis=0.3)
+    assert isinstance(rec, BladeDefinition) and rec.layout == "2D-F-LC-0R"
+    assert read_planform_csv(csv, airfoil=FOIL, pitch_axis=0.3).definition == rec

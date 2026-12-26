@@ -5,6 +5,7 @@ from implicit_geometry_kernel.blade.airfoil import Airfoil
 from implicit_geometry_kernel.blade.concepts import (
     BladeConcept,
     SpanwiseScheme,
+    read_planform,
     read_planform_csv,
     write_windio,
 )
@@ -145,6 +146,7 @@ __all__ = [
     "Anchor",
     "BladeConcept",
     "BladeDefinition",
+    "read_planform",
     "BladeGeometry",
     "CellPolygon",
     "MidSegment",

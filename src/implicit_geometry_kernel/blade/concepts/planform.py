@@ -8,17 +8,16 @@ from typing import Any
 import numpy as np
 
 from implicit_geometry_kernel.blade.airfoil import Airfoil
+from implicit_geometry_kernel.blade.definition import BladeDefinition
 from implicit_geometry_kernel.blade.loft import BladeGeometry
 from implicit_geometry_kernel.blade.stations import Station
 
 
-def read_planform_csv(path, airfoil: Airfoil | None = None, **blade_kw) -> BladeGeometry:
-    """Read ``z,chord,twist,pitch_axis,offset_x,offset_y[,airfoil]`` rows.
+def read_planform(path, airfoil: Airfoil | None = None, **fields) -> BladeDefinition:
+    """The blade definition record of a planform CSV file (decision 0054); nothing is built.
 
-    ``airfoil`` is used when the file has no airfoil column (NACA 4-digit codes
-    or ellipse). Layout and thicknesses come from ``blade_kw``.
-    ``pitch_axis`` is required on ``blade_kw`` unless a pitch-axis column
-    is present (then that column is passed through as ``pitch_axis``).
+    Reads ``z,chord,twist,pitch_axis,offset_x,offset_y[,airfoil]`` rows, as
+    :func:`read_planform_csv` does, which is ``BladeGeometry(read_planform(...))``.
 
     Parameters
     ----------
@@ -26,19 +25,22 @@ def read_planform_csv(path, airfoil: Airfoil | None = None, **blade_kw) -> Blade
         CSV file; ``#`` comments and a header row are skipped, ``;`` also separates.
     airfoil : Airfoil, optional
         Section used when the file has no aerofoil column.
-    **blade_kw
-        Other :class:`~implicit_geometry_kernel.blade.BladeGeometry` arguments (layout,
-        thicknesses, ``pitch_axis``).
+    **fields
+        Other :class:`~implicit_geometry_kernel.blade.BladeDefinition` fields (layout,
+        thicknesses, ``pitch_axis``). ``layout`` defaults to ``"2D-F-LC-0R"`` and
+        ``skin_thickness`` to 4 mm.
 
     Returns
     -------
-    BladeGeometry
-        The blade.
+    BladeDefinition
+        The record.
 
     Raises
     ------
     ValueError
-        If the file has fewer than two stations.
+        If the file has fewer than two stations, or a station has no aerofoil.
+    TypeError
+        If neither ``pitch_axis`` nor a pitch-axis column is given.
     """
     text = Path(path).read_text(encoding="utf-8")
     rows = []
@@ -71,16 +73,50 @@ def read_planform_csv(path, airfoil: Airfoil | None = None, **blade_kw) -> Blade
         if foil is None:
             raise ValueError("give an airfoil column or the airfoil= argument")
         stations.append(Station(z, chord, foil, twist=twist, pitch_axis=pitch, offset=(ox, oy)))
-    layout = blade_kw.pop("layout", "2D-F-LC-0R")
-    skin = blade_kw.pop("skin_thickness", 0.004)
-    if "pitch_axis" not in blade_kw:
+    layout = fields.pop("layout", "2D-F-LC-0R")
+    skin = fields.pop("skin_thickness", 0.004)
+    if "pitch_axis" not in fields:
         if not has_pitch_col:
             raise TypeError("pitch_axis is required (or a pitch-axis CSV column)")
-        blade_kw["pitch_axis"] = (
+        fields["pitch_axis"] = (
             [s.z for s in stations],
             [s.pitch_axis for s in stations],
         )
-    return BladeGeometry(stations, layout, skin, **blade_kw)
+    return BladeDefinition(stations=stations, layout=layout, skin_thickness=skin, **fields)
+
+
+
+
+def read_planform_csv(path, airfoil: Airfoil | None = None, **blade_kw) -> BladeGeometry:
+    """Read ``z,chord,twist,pitch_axis,offset_x,offset_y[,airfoil]`` rows.
+
+    ``BladeGeometry(read_planform(path, airfoil, **blade_kw))``: see :func:`read_planform`.
+    ``airfoil`` is used when the file has no airfoil column (NACA 4-digit codes
+    or ellipse). Layout and thicknesses come from ``blade_kw``.
+    ``pitch_axis`` is required on ``blade_kw`` unless a pitch-axis column
+    is present (then that column is passed through as ``pitch_axis``).
+
+    Parameters
+    ----------
+    path : str or pathlib.Path
+        CSV file; ``#`` comments and a header row are skipped, ``;`` also separates.
+    airfoil : Airfoil, optional
+        Section used when the file has no aerofoil column.
+    **blade_kw
+        Other :class:`~implicit_geometry_kernel.blade.BladeGeometry` arguments (layout,
+        thicknesses, ``pitch_axis``).
+
+    Returns
+    -------
+    BladeGeometry
+        The blade.
+
+    Raises
+    ------
+    ValueError
+        If the file has fewer than two stations.
+    """
+    return BladeGeometry(read_planform(path, airfoil, **blade_kw))
 
 
 def write_windio(geo: BladeGeometry, version: str = "2.0") -> dict[str, Any]:

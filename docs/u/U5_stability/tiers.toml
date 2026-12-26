@@ -124,6 +124,7 @@ blade = [
     "feasibility_along_span", "feasibility_margins", "fixed_angle_path",
     "foot_sub_partitions", "geodesic_path", "inscribed_radius",
     "joint_angles", "joint_issues", "medial_radii", "parameter_value", "partition_edge_curve",
+    "read_planform",
     "point_layers", "probe", "reference_axis_frames", "resolve_insets", "run_t",
     "section_arc_map", "section_skeleton", "shell_strips_from_graph",
     "signatures_compatible", "solid_regions", "topology_diff", "topology_events",

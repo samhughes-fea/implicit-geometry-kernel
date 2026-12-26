@@ -5,11 +5,11 @@
 
 Blades and wings: airfoils, spanwise stations, lofting and cut sections.
 
-61 modules, 19,759 lines, 436 public names. ↑ [Module map](../D11_module_map.md)
+61 modules, 19,823 lines, 438 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.blade`
 
-Blades and wings: airfoils, spanwise stations, lofting and cut sections. Package, 292 lines, [source](../../../src/implicit_geometry_kernel/blade/__init__.py).
+Blades and wings: airfoils, spanwise stations, lofting and cut sections. Package, 294 lines, [source](../../../src/implicit_geometry_kernel/blade/__init__.py).
 
 ## `implicit_geometry_kernel.blade.airfoil`
 
@@ -47,11 +47,11 @@ Optional STEP export of mid-surface patches (extra `[cad]`, cadquery). Module, 5
 
 ## `implicit_geometry_kernel.blade.concepts`
 
-Blade concepts: catalogue token plus spanwise scheme, and web anchoring. Package, 42 lines, [source](../../../src/implicit_geometry_kernel/blade/concepts/__init__.py).
+Blade concepts: catalogue token plus spanwise scheme, and web anchoring. Package, 43 lines, [source](../../../src/implicit_geometry_kernel/blade/concepts/__init__.py).
 
 ## `implicit_geometry_kernel.blade.concepts.concept`
 
-`BladeConcept` / `SpanwiseScheme`: full-blade authoring compiled to loft kwargs. Module, 118 lines, [source](../../../src/implicit_geometry_kernel/blade/concepts/concept.py).
+`BladeConcept` / `SpanwiseScheme`: full-blade authoring compiled to loft kwargs. Module, 145 lines, [source](../../../src/implicit_geometry_kernel/blade/concepts/concept.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -60,14 +60,16 @@ Blade concepts: catalogue token plus spanwise scheme, and web anchoring. Package
 | `BladeConcept` | class | A catalogue token or parametric layout plus a spanwise scheme. |
 | `BladeConcept.from_key` | method |  |
 | `BladeConcept.to_geometry_kwargs` | method | The concept as `BladeGeometry` keyword arguments. |
+| `BladeConcept.definition` | method | The blade definition record of this concept on `stations` (decision 0054). |
 | `BladeConcept.region_graph` | method | Compile this concept's layout to a keyed `WallRegionGraph`. |
 
 ## `implicit_geometry_kernel.blade.concepts.planform`
 
-Planform CSV in and a windIO document out so a geometry round-trips. Module, 177 lines, [source](../../../src/implicit_geometry_kernel/blade/concepts/planform.py).
+Planform CSV in and a windIO document out so a geometry round-trips. Module, 213 lines, [source](../../../src/implicit_geometry_kernel/blade/concepts/planform.py).
 
 | Name | Kind | Summary |
 |---|---|---|
+| `read_planform` | function | The blade definition record of a planform CSV file (decision 0054); nothing is built. |
 | `read_planform_csv` | function | Read `z,chord,twist,pitch_axis,offset_x,offset_y[,airfoil]` rows. |
 | `write_windio` | function | The blade's outer shape as a windIO document (a `dict`, ready for `yaml.safe_dump`). |
 
@@ -262,7 +264,7 @@ Zone-locked loft of `ShellGraph` runs: held counts and shared partition vertices
 
 ## `implicit_geometry_kernel.blade.loft.loft`
 
-Spanwise blade geometry: the implicit section geometry lofted between stations. Module, 855 lines, [source](../../../src/implicit_geometry_kernel/blade/loft/loft.py).
+Spanwise blade geometry: the implicit section geometry lofted between stations. Module, 853 lines, [source](../../../src/implicit_geometry_kernel/blade/loft/loft.py).
 
 | Name | Kind | Summary |
 |---|---|---|

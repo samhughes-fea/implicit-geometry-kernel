@@ -467,3 +467,51 @@ def test_a_cap_edge_half_the_loop_from_a_web_foot_does_not_take_the_foot():
     for name in ("shear_web_0", "shear_web_1"):
         y = np.concatenate([mesh.nodes[np.asarray(el, int), 1] for el, r in zip(mesh.elements, mesh.region) if r == name])
         assert y.max() > 0.05 and y.min() < -0.05
+
+
+def _pinched(foil: Airfoil, layout: str, skin: float, cap: float, web: float):
+    ends = [Station(z, 1.0, foil, pitch_axis=0.3) for z in (0.0, 2.0)]
+    return BladeGeometry(ends, layout, skin, cap, web, pitch_axis=0.3, trailing_edge="pinch").section_at(1.0)
+
+
+@pytest.mark.parametrize("h", [0.02, 0.01, 0.005])
+def test_the_last_quadratic_elements_of_a_pinched_edge_are_not_folded(h):
+    """BG-156: the mid-side nodes of the edges to the tip stood on the loop's half-way column,
+    which nears the edges' first ends as the columns close up, and the elements folded."""
+    cut = _pinched(Airfoil.naca4("0009"), "2D-F-LC-0R", 0.003, 0.004, 0.002)
+    mesh = section_solid_mesh(cut, element_size=h, order=2, regions="walls")
+    assert np.all(mesh.min_jacobians() > 0.0)
+
+
+def test_a_short_element_beside_a_slanted_cap_face_is_not_folded():
+    """BG-156: the same beside a cap's slanted end face, whose inner corner is off its column."""
+    foil = Airfoil.naca4("2418")
+    ends = [Station(0.0, 1.2, foil, twist=8.0, pitch_axis=0.3), Station(6.0, 0.8, foil, pitch_axis=0.3)]
+    cut = BladeGeometry(ends, "3D-F-LC-0R", 0.003, 0.008, 0.002, pitch_axis=0.3, trailing_edge="pinch").section_at(2.0)
+    mesh = section_solid_mesh(cut, element_size=0.004, order=2, regions="walls")
+    assert np.all(mesh.min_jacobians() > 0.0)
+
+
+@pytest.mark.parametrize("order", [1, 2])
+def test_the_tip_of_a_drawn_out_trailing_edge_is_the_outlines_own(order):
+    """BG-164: where the skins close slowly (1 degree here) and the outline shuts at its end, the
+    mitre of the skins' mid-lines meets far behind the section, and the tip was put there."""
+    x = 0.5 * (1.0 - np.cos(np.linspace(0.0, np.pi, 81)))
+    y = 0.6 * (0.2969 * np.sqrt(x) - 0.126 * x - 0.3516 * x**2 + 0.2843 * x**3 - 0.1036 * x**4)
+    aft = x > 0.5
+    y[aft] = np.minimum(np.maximum(y, 0.006 + 0.02 * (1.0 - x)), 0.4 * (1.0 - x))[aft]
+    foil = Airfoil(np.vstack([np.column_stack([x[::-1], y[::-1]]), np.column_stack([x[1:], -y[1:]])]), "drawn out")
+    cut = _pinched(foil, "0A-LC-0R", 0.013, 0.0, 0.0)
+    skins = sum(r.area for r in solid_regions(cut) if r.name.startswith("skin"))
+    for h, tol in ((0.02, 5e-3), (0.005, 5e-4)):
+        mesh = section_solid_mesh(cut, element_size=h, order=order, regions="walls")
+        assert mesh.nodes[:, 0].max() == pytest.approx(0.7, abs=1e-6)   # the trailing point
+        assert np.all(mesh.min_jacobians() > 0.0)
+        assert sum(mesh.region_areas().values()) == pytest.approx(skins, rel=tol), h  # R7.4
+    # the tail behind the mid-lines' corner has columns of its own, and its outer nodes stay
+    # on the outline when the skin thickens
+    aft = [i for i, name in enumerate(mesh.node_ident) if name and name[0] == "loop" and name[1][0] in ("tail", "tip")]
+    assert len(aft) > 5
+    rate = mesh.thickness_velocities(next(r.layers[0] for r in cut.shell_graph().loop))
+    outer = [i for i in aft if mesh.node_ident[i][2] == 0]
+    assert np.abs(rate[outer]).max() < 1e-9

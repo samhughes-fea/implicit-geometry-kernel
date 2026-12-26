@@ -174,7 +174,7 @@ entries are from a retired repo-root log.
 | [BG-173](#bg-173) | The section solid mesh folds a web of several layers beside a slanted cap end face | **Fixed** |
 | [BG-185](#bg-185) | The section solid mesh puts the tip of a drawn-out pinched trailing edge outside the section | **Fixed** |
 | [BG-190](#bg-190) | The section mesher took a square trailing-edge corner for a thin wedge | **Fixed** |
-| [BG-194](#bg-194) | The wall of the section solid mesh bowed off a long straight base | **Fixed** |
+| [BG-204](#bg-204) | The wall of the section solid mesh bowed off a long straight base | **Fixed** |
 | [BG-195](#bg-195) | A medial trailing edge with a base of one to two walls has two folded elements in the section solid mesh | **Open** |
 | [BG-196](#bg-196) | A thick cap that ends beside a web on a sloping skin has a folded element in the section solid mesh | **Open** |
 | [BG-157](#bg-157) | The section solid mesh gives a web's end to the spar cap it passes through | **Open** (#559) |
@@ -4143,7 +4143,7 @@ thin.
 
 **Status.** Fixed (closes #583).
 
-## BG-194
+## BG-204
 
 **Symptom.** On a section with a long straight base between rounded corners the wall of
 `section_solid_mesh` stood up to 8 mm outside the outline (NACA 0018 with a 20 mm base,
@@ -4156,7 +4156,7 @@ round a corner it overshoots the long edge.
 wall's outer face is within 15 % of the gauge of the outline everywhere (R14, Definition 1). On the gallery layouts no edge comes to a fifth of that, so their meshes are
 unchanged.
 
-**Test.** `tests/mesh/test_section_solid_mesh.py::test_a_curve_does_not_bow_off_a_long_straight_edge_beside_a_rounded_corner_bg194`.
+**Test.** `tests/mesh/test_section_solid_mesh.py::test_a_curve_does_not_bow_off_a_long_straight_edge_beside_a_rounded_corner_bg204`.
 
 **Status.** Fixed (Refs #583).
 

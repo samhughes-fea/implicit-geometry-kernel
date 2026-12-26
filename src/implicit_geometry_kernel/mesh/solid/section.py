@@ -1134,15 +1134,18 @@ def section_solid_mesh(
         # meets them, not the z cut projected onto it (decision 0050 rule 1)
         on = _JetCut(jet) if on_plane else cut
         if extents is None:
-            mesh = _Mesher(on, element_size, int(rows_per_layer), int(order), split, regions, columns=columns,
-                           web_columns=web_columns).build()
+            mesher = _Mesher(on, element_size, int(rows_per_layer), int(order), split, regions, columns=columns,
+                             web_columns=web_columns)
         else:
             if columns is not None or web_columns is not None:
                 raise ValueError("extents cannot be given with prescribed columns or web_columns")
             from implicit_geometry_kernel.mesh.solid.web_extents import _ExtentMesher
 
-            mesh = _ExtentMesher(on, element_size, int(rows_per_layer), int(order), split, regions,
-                                 extents=extents).build()
+            mesher = _ExtentMesher(on, element_size, int(rows_per_layer), int(order), split, regions,
+                                   extents=extents)
+        mesh = mesher.build()
+        # a section mesh that lacks a region is refused, not returned (BG-197)
+        mesher._check_regions()
     if on_plane:
         mesh = replace(mesh, plane=str(getattr(jet, "plane", "normal")))
     record = collect_provenance(
@@ -1969,6 +1972,28 @@ class _Mesher:
         if self.fill:
             self._fill_cells()
         return self._result()
+
+    def _check_regions(self) -> None:
+        """Refuse a built mesh that has no element of one of the section's regions (BG-197).
+
+        A region that is smaller than one element of the thinnest wall can have none: its
+        material is in the elements of the region beside it, which is a ``clamp`` event.
+        """
+        meshed = set(self.el_region)
+        areas: dict[str, float] = {}
+        for r in self.regions:
+            if r.kind != "core" or self.fill:
+                areas[r.name] = areas.get(r.name, 0.0) + float(r.area)
+        gauge = np.asarray(self.loop.gauge, float)
+        one_element = self.h * float(gauge[gauge > 0.0].min()) if np.any(gauge > 0.0) else 0.0
+        for name, area in areas.items():
+            if name in meshed or area <= 0.0:
+                continue
+            if area > one_element:
+                raise ValueError(f"the mesh has no element of region {name!r} ({area:.3e} m2 of the section); "
+                                 "the section's walls leave no cell for it, or its end faces were not found")
+            emit_event("clamp", "mesh.solid.section", "region smaller than one wall element has no element of its own",
+                       region=name, area_m2=area, margin_m2=float(one_element - area))
 
     def _after_walls(self) -> None:
         """Called when the loop's and the webs' elements are made, before the cells are filled."""
@@ -2812,7 +2837,7 @@ class _Mesher:
                 below: set[int] = set()
                 for foot in (bot[side], top[side]):
                     key = key_of.get(foot)
-                    if key is not None and key[0] == "loop" and self.face_at(st[int(key[1])]) is not None:
+                    if key is not None and key[0] == "loop" and self.face_at(self.stations[int(key[1])]) is not None:
                         below |= {i for k2, i in self.node_key.items()
                                   if k2[0] == "loop" and k2[1] == key[1] and float(k2[2]) > float(key[2])}
                 on_foot_face[side] = below

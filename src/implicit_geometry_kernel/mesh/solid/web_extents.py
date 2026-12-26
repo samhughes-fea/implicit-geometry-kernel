@@ -451,7 +451,7 @@ class _ExtentMesher(_WallExtents):
         return float(lay.share) if isinstance(lay, _ExtentLayer) else super()._share(lay, whole)
 
     def _node_records(self) -> tuple:
-        names, t, stack_id, entry, frac, scale, stacks, outward, feet = super()._node_records()
+        names, t, stack_id, entry, frac, scale, stacks, outward, feet, outline = super()._node_records()
         run = list(names)
         stacks = list(stacks)
         index = {s: k for k, s in enumerate(stacks)}
@@ -549,7 +549,7 @@ class _ExtentMesher(_WallExtents):
                 j, u = place(b["layers"], self._lines(b["layers"])[0][:: self.rows], x)
                 own_feet.append((f[0], name, float(np.clip(f[2], 0.0, 1.0)) if length else 0.0, sid(b["layers"]), j, u))
         self._node_edge = tuple(sorted(set(node_edge)))
-        return tuple(run), t, stack_id, entry, frac, scale, tuple(stacks), outward, tuple(own_feet)
+        return tuple(run), t, stack_id, entry, frac, scale, tuple(stacks), outward, tuple(own_feet), outline
 
     def _edge_ends(self, a: float) -> list[tuple[int, int]]:
         """The extents that end at loop position ``a``: ``(index in extents, end)``."""

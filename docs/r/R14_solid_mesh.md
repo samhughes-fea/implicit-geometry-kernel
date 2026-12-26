@@ -357,6 +357,68 @@ carried past its end as lines of the mesh in the cavity, as a web absent from a
 station is. A web whose junction with the loop is a run end at one station (the
 last web of a cap) has the junction's row line at every station.
 
+### 3.7 Layers that end inside a wall
+
+`section_solid_mesh(..., extents=)` takes layers that cover part of a wall
+(`structure.LayerExtent`: a window $[t_0, t_1]$ of a run, a thickness $g_j(t)$ and a
+position in the stack). At a place $t$ the stack is the extents that reach it, in order,
+and nothing else. Counting $j = 1, 2, \dots$ inward from the outer mould line, the row lines
+of a skin or cap stand at the depths
+
+$$
+n_i(t) = \sum_{j \le i} g_j(t)\,[\,t_{0,j} \le t \le t_{1,j}\,],
+\tag{R14.13}
+$$
+
+so the outer mould line does not move, and where layer $d$ ends every layer inside it
+steps out by $g_d$ on one normal. A web's stack is centred on its mid-line, so there the
+step is $g_d/2$ on each face. The area of layer $j$ on a run of curvature $\kappa$ is
+
+$$
+A_j = \int_{t_{0,j}}^{t_{1,j}} g_j \left(1 - \kappa\,\bar n_j\right) \frac{ds}{dt}\,dt ,
+\tag{R14.14}
+$$
+
+with $\bar n_j(t)$ the offset inward of the layer's middle from the mid-line: its share of
+the cut, which the elements of that layer cover.
+
+**The column at an end.** Each $t_{0,j}$, $t_{1,j}$ is a column of the loop. It carries
+the union of the two sides' depths (R14.13), so an element on either side of it has all of
+the nodes on its own edge. In the segment on one side, each row is meshed between its own
+two row lines, with a triangle for each depth on one edge that the other does not have. A
+row's elements therefore never cross into another layer. The end face of layer $d$ is on
+the column's normal, shared with the layers inside $d$ on the other side, which step
+there: a blunt end with no resin pocket (decision 0050 rule 7). At the innermost end the step is a
+free face of the wall, a side of the core.
+
+**A layer whose thickness goes to zero** shares its two row lines there, and its last row
+is triangles. A thickness that varies along the wall is read at each column and at each
+mid-side node.
+
+**Caps.** On a run that holds a cap, an extent is the cap's where its key is, or where at
+its deepest it lies more than half inside the skin's own depth. The cap's extents end at
+the cap's end faces, wherever their windows end, so a web still stands on the skin. An end
+face starts at the depth of the skin beside it, moved along its own line. An extent's end
+in the arc a slanted end face leans over takes the face's column.
+
+**Webs.** A web whose layers end along it is a chain of straight bands, one for each
+stack. Two bands meet on one row of nodes that carries both sets of row lines; the
+elements each side of it are made as in the loop. Beside a cap's end face no row of the
+web splits a side of the cap's elements: the row ends on the nearest of the cap's own
+nodes. Where a layer of the skin ends inside a web's foot, the web's material fills the
+corner: a triangle between the step and the web's next line on the thinner side, or a
+quadrilateral where the gap between two layers is narrower than the web.
+
+**The trailing-edge wedge.** With different stacks on the two skins, the thicker one
+reaches the medial axis first. From there it is pressed to the medial depth (R14.4) by
+itself, and from where the thinner one reaches the axis too the two are paired. If at the
+trailing edge of a medial cut a skin's stack is thinner than the medial depth, the skins
+do not meet on the bond and the section is refused, with the margin.
+
+**Records.** A node on an extent's end belongs to the side whose row line it is, and
+`SectionSolidMesh.node_edge` names the extent and the end: along the span the node goes
+with the end, $dt/dz = dt_{0,j}/dz$, and `span_rates` includes it.
+
 ## 4. Algorithm
 
 1. Build the loop spline and its stations (run ends, web feet, cap faces, then
@@ -380,6 +442,7 @@ last web of a cap) has the junction's row line at every station.
 | (R14.10) | `mesh.solid.layered._span_split` (a web's layer); a web's row lines by name in `mesh.solid.section._Mesher._webs` (`web_lines`), followed along the span in `mesh.solid.layered._build` |
 | (R14.12) | `mesh.solid.layered._wedge_columns`; a web's columns in `_build` (`web_out`) |
 | Section 3.5, a shell column that ends | `mesh.solid.layered._column_tracks` (the shell's columns along the span and what each closes onto); the closing in `_build` (`shut_cols`, `web_way`); the prisms in `_join_prisms` (R15); a web's columns numbered along the span by `mesh.solid.section._Mesher` (`web_column_ids`) |
+| (R14.13), (R14.14) | `mesh.solid.wall_extents._WallExtents` and `mesh.solid.web_extents._ExtentMesher` (`section_solid_mesh(extents=)`): the stack beside a place in `_stack_beside`, the end columns in `_snap_edges`, the rows in `_strip`, the cap's end faces in `_fit_faces`, a web's bands in `_pieced_web` and `_mesh_bands`, the wedge in `_wedge_ends`; each element's stack in `SectionSolidMesh.element_stack` and `wall_stacks` |
 | (R14.11) | `mesh.solid.layered._part_events` (the event and the two sub-layers), `_part_tracks` (a cap's parts along the span); the part that stops as rows of no thickness in `mesh.solid.section._Mesher` (`ghost_parts`), a web's junction line by `web_junctions` |
 
 ## 6. Limits
@@ -431,6 +494,18 @@ last web of a cap) has the junction's row line at every station.
    (0.3 mm on the NACA 2418 box spar). The web's faces and thickness are right;
    the two rows either side of that line are not equal (bug BG-121). This does not
    improve with $h$.
+8. **Layers that end inside a wall.** Ends closer than $10^{-3}h$ to one another, to a run's
+   end or to a cap's face are one column (a `clamp` event gives the distance), and so is an
+   end under a slanted cap face, up to about 1 mm away on the test blade. A web must have its
+   geometry's thickness where a cap ends on its faces, to 5 %. A web's layer has one
+   thickness from end to end of its window. A change of a web's stack
+   inside the skin is left out (a `clamp` event). A pocket between the two skins in the
+   trailing-edge wedge, where an inner layer ends and what is left does not reach the medial
+   axis, is left empty. An end too close to a corner for the layer's thickness turns an
+   element inside out; the mesher refuses it with the margin. Prescribed columns, and so the
+   layered solid, do not take extents. `thickness_velocities` of a layer follows one side's
+   row line at an end where the lines of the two sides stand at one depth: the layer's own
+   area rate is within 1 % there, on the ply layups of the tests.
 
 ## 7. Verification
 
@@ -447,6 +522,8 @@ last web of a cap) has the junction's row line at every station.
 | (R14.12) | the five-web blade of (R14.11) from 1.0 to 1.9 m at 60 mm, where the last shell column of one skin is outside the wedge at 1.0 and 1.5 m and inside it at 1.9 m: one topology (equal element counts in the two bays), every Jacobian positive, no face used more than twice, the shell's nodes on the columns that are left, caps and webs within $2\times10^{-3}$ of their sections' volumes; quadratic elements valid from 1.5 to 1.9 m | `tests/mesh/test_layered_solid_mesh.py::test_a_shell_column_the_trailing_edge_wedge_takes_in_along_the_chunk_is_a_column_at_no_station` |
 | Section 3.5, a web's columns | the five-web blade of (R14.11) from 1.0 to 1.5 m at 30 mm, where the aft web's one shell column is on a cap's row line at 1.5 m and clear of it at 1.0 m: the chunk builds, every Jacobian positive, no face used more than twice, the webs within $2\times10^{-3}$ of their sections' volume | `tests/mesh/test_layered_solid_mesh.py::test_a_webs_shell_column_that_nears_another_of_its_lines_is_a_column_at_no_station` |
 | Section 3.5, a shell column that ends | a NACA 0018 box spar tapered from 1.0 to 0.7 m chord, meshed at 25 mm on stations 0.5, 2.0 and 3.5 m with the shell's five-node elements: the wall is hexahedra and prisms but for the trailing edge's wedges, every Jacobian positive, no face used more than twice, no node twice, caps and webs within $2\times10^{-3}$ of their sections' volumes in each bay, every node of the loop on its column; the quadratic solid there keeps wedges and hexahedra; the three-to-one shell is refused by name; a chunk with no count change is node for node the mesh of the one-count shell | `tests/mesh/test_layered_solid_mesh.py::test_the_wall_under_a_five_node_shell_element_is_prisms`, `test_the_quadratic_solid_on_a_five_node_shell_keeps_wedges_and_hexahedra`, `test_a_shell_that_changes_its_counts_in_three_to_one_bays_is_refused_by_name`, `test_a_shell_of_one_count_gives_the_mesh_it_gave` |
+| (R14.13), (R14.14) | on box-spar, four-web and five-web sections with a medial and a pinched trailing edge, skins of three plies, four-ply stepped caps and four-ply webs, some ending part-way: every skin and cap ply's area within $10^{-3}$ of the band between its depths, computed from the run's points alone (within $2\times10^{-6}$ on the caps' runs), a web's ply its thickness times its length to $10^{-9}$; the section's area that of the plain mesh to $10^{-5}$; no element inside out, no side shared by more than two elements, one outline. The walls' own layers given as extents make the plain mesh, to $10^{-14}$ m | `tests/mesh/test_section_solid_mesh_extents.py` |
+| Section 3.7, records | area rates of layers that end, for their own thickness, against meshes of thicker and thinner layers (1 %); the span rate of a layer whose end moves along the span (2 %) | `test_thickness_velocities_of_layers_that_end`, `test_span_rates_follow_an_edge_that_moves` |
 | (R14.1), Section 3.5 | region areas against the section's regions; bay volumes against Simpson's rule on the region areas; region volumes against OpenCascade's ruled solids | `tests/mesh/test_section_solid_mesh.py`, `tests/mesh/test_layered_solid_mesh.py`, `tests/validation/test_occ_layered_solid.py` ([V7](../v/V7_manufactured_and_independent.md), Section 3) |
 
 ## 8. References

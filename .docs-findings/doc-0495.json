@@ -1,0 +1,79 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0495",
+  "module": "src/implicit_geometry_kernel/frames/transforms",
+  "domain": "documentation",
+  "subclass": "directory_cohesion",
+  "detected_by": "detector:layout@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "cohesion(src/implicit_geometry_kernel/frames/transforms)",
+      "result": {
+        "cohesion": 0,
+        "threshold": 0.2,
+        "pairs": [
+          {
+            "a": "src/implicit_geometry_kernel/frames/transforms/geometry.py",
+            "b": "src/implicit_geometry_kernel/frames/transforms/point_transforms.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/frames/transforms/geometry.py",
+            "b": "src/implicit_geometry_kernel/frames/transforms/rotations.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/frames/transforms/geometry.py",
+            "b": "src/implicit_geometry_kernel/frames/transforms/span.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/frames/transforms/geometry.py",
+            "b": "src/implicit_geometry_kernel/frames/transforms/swapped.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/frames/transforms/point_transforms.py",
+            "b": "src/implicit_geometry_kernel/frames/transforms/rotations.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/frames/transforms/point_transforms.py",
+            "b": "src/implicit_geometry_kernel/frames/transforms/span.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/frames/transforms/point_transforms.py",
+            "b": "src/implicit_geometry_kernel/frames/transforms/swapped.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/frames/transforms/rotations.py",
+            "b": "src/implicit_geometry_kernel/frames/transforms/span.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/frames/transforms/rotations.py",
+            "b": "src/implicit_geometry_kernel/frames/transforms/swapped.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/frames/transforms/span.py",
+            "b": "src/implicit_geometry_kernel/frames/transforms/swapped.py",
+            "jaccard": 0
+          }
+        ]
+      },
+      "extractor": "python-deps@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/frames/transforms, max_tokens=8000)",
+    "bundle_hash": "sha256:accd784fbc1376d11a0695be70d8dda6a6ea4376333c912cf848d55ab97e9ad4",
+    "tokens": 6230
+  },
+  "proposed_resolution": "design_note",
+  "status": "open",
+  "severity": "low"
+}

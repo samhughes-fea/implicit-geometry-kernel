@@ -1,0 +1,27 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0321",
+  "module": "src/implicit_geometry_kernel/plotting/plot_sdf.py",
+  "domain": "documentation",
+  "subclass": "test_mirror_missing",
+  "detected_by": "detector:naming@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "test_mirror(module)",
+      "result": {
+        "expected": "tests/implicit_geometry_kernel/plotting/test_plot_sdf.py"
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/plotting/plot_sdf.py, max_tokens=8000)",
+    "bundle_hash": "sha256:df560e2c734a8e06ac71365a822b6a3482cf4d960a378ed8eae6f63715fcf317",
+    "tokens": 629,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "test_fix",
+  "status": "open",
+  "severity": "low"
+}

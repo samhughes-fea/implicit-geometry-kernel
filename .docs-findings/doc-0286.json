@@ -1,0 +1,27 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0286",
+  "module": "src/implicit_geometry_kernel/mesh/section_probe.py",
+  "domain": "documentation",
+  "subclass": "test_mirror_missing",
+  "detected_by": "detector:naming@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "test_mirror(module)",
+      "result": {
+        "expected": "tests/implicit_geometry_kernel/mesh/test_section_probe.py"
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/mesh/section_probe.py, max_tokens=8000)",
+    "bundle_hash": "sha256:af14b26bf3426eb8b9d5cb77a16ed67757b5beaa295c7d09c53810289e71e884",
+    "tokens": 1847,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "test_fix",
+  "status": "open",
+  "severity": "low"
+}

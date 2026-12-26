@@ -1,0 +1,80 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0441",
+  "module": "src/implicit_geometry_kernel/integration/area/quadrature.py",
+  "domain": "documentation",
+  "subclass": "boundary_leak",
+  "detected_by": "detector:layout@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "hierarchy_conformance() where leak",
+      "result": [
+        {
+          "from": "implicit_geometry_kernel.integration.area.quadrature",
+          "to": "implicit_geometry_kernel.integration.area.moments",
+          "distance": 0,
+          "up": 0,
+          "down": 0,
+          "leak": true,
+          "symbol": "implicit_geometry_kernel.integration.area.moments._accumulate_cell"
+        },
+        {
+          "from": "implicit_geometry_kernel.integration.area.quadrature",
+          "to": "implicit_geometry_kernel.integration.area.moments",
+          "distance": 0,
+          "up": 0,
+          "down": 0,
+          "leak": true,
+          "symbol": "implicit_geometry_kernel.integration.area.moments._boundary_moments_batch"
+        },
+        {
+          "from": "implicit_geometry_kernel.integration.area.quadrature",
+          "to": "implicit_geometry_kernel.integration.area.moments",
+          "distance": 0,
+          "up": 0,
+          "down": 0,
+          "leak": true,
+          "symbol": "implicit_geometry_kernel.integration.area.moments._leaf_corner_coords"
+        },
+        {
+          "from": "implicit_geometry_kernel.integration.area.quadrature",
+          "to": "implicit_geometry_kernel.integration.area.moments",
+          "distance": 0,
+          "up": 0,
+          "down": 0,
+          "leak": true,
+          "symbol": "implicit_geometry_kernel.integration.area.moments._leaf_edge_crossings"
+        },
+        {
+          "from": "implicit_geometry_kernel.integration.area.quadrature",
+          "to": "implicit_geometry_kernel.integration.area.moments",
+          "distance": 0,
+          "up": 0,
+          "down": 0,
+          "leak": true,
+          "symbol": "implicit_geometry_kernel.integration.area.moments._rectangle_moments_batch"
+        },
+        {
+          "from": "implicit_geometry_kernel.integration.area.quadrature",
+          "to": "implicit_geometry_kernel.integration.area.tree",
+          "distance": 0,
+          "up": 0,
+          "down": 0,
+          "leak": true,
+          "symbol": "implicit_geometry_kernel.integration.area.tree._exterior_sentinel"
+        }
+      ],
+      "extractor": "python-deps@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/integration/area/quadrature.py, max_tokens=8000)",
+    "bundle_hash": "sha256:df3bdb9b670a3dd121dfe2696394c3ae88e360c8badd27835d15267ef513f7d9",
+    "tokens": 4222,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "code_fix",
+  "status": "open",
+  "severity": "medium"
+}

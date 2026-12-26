@@ -1,0 +1,46 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0002",
+  "module": "src/implicit_geometry_kernel/blade/__init__.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:xref@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "xref(docs/d/D11_module_map/blade.md)",
+      "result": {
+        "doc": "docs/d/D11_module_map/blade.md",
+        "broken": [
+          {
+            "ref": "blade.point_layers",
+            "line": 471
+          },
+          {
+            "ref": "BladeGeometry.section_at",
+            "line": 773
+          },
+          {
+            "ref": "windio.cap_window_table_from_windio_structure",
+            "line": 802
+          },
+          {
+            "ref": "structure.webs",
+            "line": 844
+          }
+        ]
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    },
+    "artifact_ref": "docs/d/D11_module_map/blade.md#L471"
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/blade/__init__.py, max_tokens=8000)",
+    "bundle_hash": "sha256:4d300d1acde6f382e41b3aa7a8abdd2f35f7c42216954d4a094343d7a40a1c38",
+    "tokens": 7644,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

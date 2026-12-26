@@ -1,0 +1,32 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0124",
+  "module": "src/implicit_geometry_kernel/blade/patch.py",
+  "domain": "documentation",
+  "subclass": "opaque_name",
+  "detected_by": "detector:naming@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "summary_source(nodes)",
+      "result": {
+        "nodes": [
+          {
+            "id": "implicit_geometry_kernel.blade.patch.PartitionPatch.at",
+            "summary_source": "docstring"
+          }
+        ]
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/blade/patch.py, max_tokens=8000)",
+    "bundle_hash": "sha256:05bb2e9bd6552fcfef5975ac0aa4a1fc8dda8b80f546f20830f4b5956db30e53",
+    "tokens": 5609,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "code_fix",
+  "status": "open",
+  "severity": "low"
+}

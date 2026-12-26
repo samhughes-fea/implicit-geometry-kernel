@@ -1,0 +1,31 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0093",
+  "module": "src/implicit_geometry_kernel/integration/area/types.py",
+  "domain": "documentation",
+  "subclass": "generic_bucket",
+  "detected_by": "detector:naming@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "path_lint(banned names)",
+      "result": {
+        "name": "types",
+        "banned": [
+          "types"
+        ],
+        "summary_source": "docstring"
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/integration/area/types.py, max_tokens=8000)",
+    "bundle_hash": "sha256:e367f71d2cb40ffe4068d907cae4af3ad0d836d70b89da6788d9c39d121b0c17",
+    "tokens": 1453,
+    "summary_source": "docstring"
+  },
+  "proposed_resolution": "code_fix",
+  "status": "open",
+  "severity": "low"
+}

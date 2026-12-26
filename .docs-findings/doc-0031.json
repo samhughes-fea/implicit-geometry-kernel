@@ -1,0 +1,38 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0031",
+  "module": "src/implicit_geometry_kernel/mesh/shell/blocks.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:xref@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "xref(docs/decisions/0052-shell-mesh-sizing-contract.md)",
+      "result": {
+        "doc": "docs/decisions/0052-shell-mesh-sizing-contract.md",
+        "broken": [
+          {
+            "ref": "mesh.shell.BlockGraph",
+            "line": 91
+          },
+          {
+            "ref": "ShellMesh.blocks",
+            "line": 93
+          }
+        ]
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    },
+    "artifact_ref": "docs/decisions/0052-shell-mesh-sizing-contract.md#L91"
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/mesh/shell/blocks.py, max_tokens=8000)",
+    "bundle_hash": "sha256:5dffbe81dc18a33cba6ebeeab4fcab3f90c9e07db62374fd7367f8f2071877ff",
+    "tokens": 2213,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

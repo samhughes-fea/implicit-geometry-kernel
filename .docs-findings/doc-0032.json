@@ -1,0 +1,34 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0032",
+  "module": "src/implicit_geometry_kernel/_numeric.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:xref@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "xref(docs/decisions/0053-a-door-at-every-directory-level.md)",
+      "result": {
+        "doc": "docs/decisions/0053-a-door-at-every-directory-level.md",
+        "broken": [
+          {
+            "ref": "section.layout.section_layout",
+            "line": 19
+          }
+        ]
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    },
+    "artifact_ref": "docs/decisions/0053-a-door-at-every-directory-level.md#L19"
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/_numeric.py, max_tokens=8000)",
+    "bundle_hash": "sha256:79514716d821c53b136f6d8c8d0ff3b4a42af42e9fd842d1e6ad574cbe5afbce",
+    "tokens": 6080,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

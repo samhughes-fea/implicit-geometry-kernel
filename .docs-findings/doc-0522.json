@@ -1,0 +1,59 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0522",
+  "module": "src/implicit_geometry_kernel/sdf",
+  "domain": "documentation",
+  "subclass": "directory_cohesion",
+  "detected_by": "detector:layout@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "cohesion(src/implicit_geometry_kernel/sdf)",
+      "result": {
+        "cohesion": 0,
+        "threshold": 0.2,
+        "pairs": [
+          {
+            "a": "src/implicit_geometry_kernel/sdf/analysis",
+            "b": "src/implicit_geometry_kernel/sdf/kernels",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/sdf/analysis",
+            "b": "src/implicit_geometry_kernel/sdf/nodes",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/sdf/analysis",
+            "b": "src/implicit_geometry_kernel/sdf/shapes",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/sdf/kernels",
+            "b": "src/implicit_geometry_kernel/sdf/nodes",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/sdf/kernels",
+            "b": "src/implicit_geometry_kernel/sdf/shapes",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/sdf/nodes",
+            "b": "src/implicit_geometry_kernel/sdf/shapes",
+            "jaccard": 0
+          }
+        ]
+      },
+      "extractor": "python-deps@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/sdf, max_tokens=8000)",
+    "bundle_hash": "sha256:7c728639ea63c206465a69b335aba9584211ad361d4ee6a7fab9dd32ddcdfa09",
+    "tokens": 11125
+  },
+  "proposed_resolution": "design_note",
+  "status": "open",
+  "severity": "low"
+}

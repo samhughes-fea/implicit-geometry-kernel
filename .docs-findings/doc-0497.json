@@ -1,0 +1,79 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0497",
+  "module": "src/implicit_geometry_kernel/geos",
+  "domain": "documentation",
+  "subclass": "directory_cohesion",
+  "detected_by": "detector:layout@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "cohesion(src/implicit_geometry_kernel/geos)",
+      "result": {
+        "cohesion": 0,
+        "threshold": 0.2,
+        "pairs": [
+          {
+            "a": "src/implicit_geometry_kernel/geos/geom.py",
+            "b": "src/implicit_geometry_kernel/geos/lib.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/geos/geom.py",
+            "b": "src/implicit_geometry_kernel/geos/polygon.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/geos/geom.py",
+            "b": "src/implicit_geometry_kernel/geos/predicates.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/geos/geom.py",
+            "b": "src/implicit_geometry_kernel/geos/wkb.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/geos/lib.py",
+            "b": "src/implicit_geometry_kernel/geos/polygon.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/geos/lib.py",
+            "b": "src/implicit_geometry_kernel/geos/predicates.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/geos/lib.py",
+            "b": "src/implicit_geometry_kernel/geos/wkb.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/geos/polygon.py",
+            "b": "src/implicit_geometry_kernel/geos/predicates.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/geos/polygon.py",
+            "b": "src/implicit_geometry_kernel/geos/wkb.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/geos/predicates.py",
+            "b": "src/implicit_geometry_kernel/geos/wkb.py",
+            "jaccard": 0
+          }
+        ]
+      },
+      "extractor": "python-deps@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/geos, max_tokens=8000)",
+    "bundle_hash": "sha256:d4813c0ae7a1a42f7d3e8e4d30ac855368245fcfb60cafdb5f3db853f0b5fa0f",
+    "tokens": 5972
+  },
+  "proposed_resolution": "design_note",
+  "status": "open",
+  "severity": "low"
+}

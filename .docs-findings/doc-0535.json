@@ -1,0 +1,27 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0535",
+  "module": "src/implicit_geometry_kernel/section/curves",
+  "domain": "documentation",
+  "subclass": "over_partitioning",
+  "detected_by": "detector:layout@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "contains(directory)",
+      "result": {
+        "children": 1,
+        "module": "src/implicit_geometry_kernel/section/curves/ring_geometry.py"
+      },
+      "extractor": "python-deps@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/section/curves, max_tokens=8000)",
+    "bundle_hash": "sha256:986f8a7e6bb76142c950c6f706cb4a8f6bb95c65192b70b758b22ead3c213881",
+    "tokens": 3693
+  },
+  "proposed_resolution": "code_fix",
+  "status": "open",
+  "severity": "low"
+}

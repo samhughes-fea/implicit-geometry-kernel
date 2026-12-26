@@ -1,0 +1,29 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0102",
+  "module": "src/implicit_geometry_kernel/mesh/health/registry.py",
+  "domain": "documentation",
+  "subclass": "generic_bucket",
+  "detected_by": "detector:naming@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "symbol_count(public top-level symbols, call components)",
+      "result": {
+        "symbols": 21,
+        "limit": 10,
+        "components": 9
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/mesh/health/registry.py, max_tokens=8000)",
+    "bundle_hash": "sha256:aa0a38c214675b6bbbc698c1468139c137e9676a50b482f97a745a0700f8cb3b",
+    "tokens": 4786,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "code_fix",
+  "status": "open",
+  "severity": "low"
+}

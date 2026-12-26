@@ -1,0 +1,62 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0003",
+  "module": "src/implicit_geometry_kernel/blade/reference_axis.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:xref@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "xref(docs/d/D11_module_map/frames.md)",
+      "result": {
+        "doc": "docs/d/D11_module_map/frames.md",
+        "broken": [
+          {
+            "ref": "frames.tensors.transform_second_moments_S_to_B",
+            "line": 21
+          },
+          {
+            "ref": "frames.tensors.transform_second_moments_B_to_S",
+            "line": 22
+          },
+          {
+            "ref": "frames.tensors.transform_moments_B_to_S",
+            "line": 23
+          },
+          {
+            "ref": "frames.tensors.transform_moments_S_to_B",
+            "line": 24
+          },
+          {
+            "ref": "frames.tensors.transform_thickness_B_to_Sprime",
+            "line": 25
+          },
+          {
+            "ref": "frames.tensors.transform_thickness_Sprime_to_B",
+            "line": 26
+          },
+          {
+            "ref": "frames.tensors.transform_forces_B_to_S",
+            "line": 27
+          },
+          {
+            "ref": "frames.tensors.transform_forces_S_to_B",
+            "line": 28
+          }
+        ]
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    },
+    "artifact_ref": "docs/d/D11_module_map/frames.md#L21"
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/blade/reference_axis.py, max_tokens=8000)",
+    "bundle_hash": "sha256:c78a7ac8db5ea2129c6c1d9627d0ad8e70bfd5631e614779201b8cf449a936b0",
+    "tokens": 5537,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

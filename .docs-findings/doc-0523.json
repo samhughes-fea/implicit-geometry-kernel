@@ -1,0 +1,39 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0523",
+  "module": "src/implicit_geometry_kernel/sdf/analysis",
+  "domain": "documentation",
+  "subclass": "decorative_hierarchy",
+  "detected_by": "detector:layout@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "dependency components of a descriptively named directory",
+      "result": {
+        "name": "analysis",
+        "dependency_components": [
+          [
+            "src/implicit_geometry_kernel/sdf/analysis/distance.py",
+            "src/implicit_geometry_kernel/sdf/analysis/gradient.py",
+            "src/implicit_geometry_kernel/sdf/analysis/label_rates.py",
+            "src/implicit_geometry_kernel/sdf/analysis/labels.py",
+            "src/implicit_geometry_kernel/sdf/analysis/solve.py"
+          ],
+          [
+            "src/implicit_geometry_kernel/sdf/analysis/sensitivity.py"
+          ]
+        ],
+        "cohesion": 0
+      },
+      "extractor": "python-deps@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/sdf/analysis, max_tokens=8000)",
+    "bundle_hash": "sha256:327e108056272231340890ef04c876047c56938aff65edfa9026930ed32b608f",
+    "tokens": 5742
+  },
+  "proposed_resolution": "code_fix",
+  "status": "open",
+  "severity": "high"
+}

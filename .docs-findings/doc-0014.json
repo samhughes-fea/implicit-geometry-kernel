@@ -1,0 +1,42 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0014",
+  "module": "src/implicit_geometry_kernel/blade/cut.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:xref@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "xref(docs/d/D7_bug_log/integration.md)",
+      "result": {
+        "doc": "docs/d/D7_bug_log/integration.md",
+        "broken": [
+          {
+            "ref": "integration.thin_wall_tensors",
+            "line": 54
+          },
+          {
+            "ref": "integration.thin_wall_tensors",
+            "line": 76
+          },
+          {
+            "ref": "integration.thin_wall_integrals",
+            "line": 82
+          }
+        ]
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    },
+    "artifact_ref": "docs/d/D7_bug_log/integration.md#L54"
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/blade/cut.py, max_tokens=8000)",
+    "bundle_hash": "sha256:68763f07b689d7795272b347ca95d8c68d909c94fadd25bafe88bf03701a0fce",
+    "tokens": 5156,
+    "summary_source": "docstring"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

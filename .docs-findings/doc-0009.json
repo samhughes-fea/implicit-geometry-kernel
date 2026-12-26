@@ -1,0 +1,33 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0009",
+  "module": "docs/d/D2_contributing/conventions.md",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:xref@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "xref(docs/d/D2_contributing/conventions.md)",
+      "result": {
+        "doc": "docs/d/D2_contributing/conventions.md",
+        "broken": [
+          {
+            "ref": "SectionGeometry.execute",
+            "line": 19
+          }
+        ]
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    },
+    "artifact_ref": "docs/d/D2_contributing/conventions.md#L19"
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src, max_tokens=8000)",
+    "bundle_hash": "sha256:924a2ba093dbd37577fca0361f4aa2ea0454c9de145647186aeac4a598806d32",
+    "tokens": 76799
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

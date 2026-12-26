@@ -1,0 +1,31 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0092",
+  "module": "src/implicit_geometry_kernel/geos/lib.py",
+  "domain": "documentation",
+  "subclass": "generic_bucket",
+  "detected_by": "detector:naming@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "path_lint(banned names)",
+      "result": {
+        "name": "lib",
+        "banned": [
+          "lib"
+        ],
+        "summary_source": "docstring"
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/geos/lib.py, max_tokens=8000)",
+    "bundle_hash": "sha256:ac0fd5173d802c80f35be272f8caf3cabf8e557f5776513c3d798a83944e03a5",
+    "tokens": 4039,
+    "summary_source": "docstring"
+  },
+  "proposed_resolution": "code_fix",
+  "status": "open",
+  "severity": "low"
+}

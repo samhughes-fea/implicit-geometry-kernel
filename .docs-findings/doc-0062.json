@@ -1,0 +1,142 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0062",
+  "module": "src/implicit_geometry_kernel/blade/cut.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:xref@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "xref(docs/r/R8_loft_members.md)",
+      "result": {
+        "doc": "docs/r/R8_loft_members.md",
+        "broken": [
+          {
+            "ref": "section.layout.thickness_limits",
+            "line": 32
+          },
+          {
+            "ref": "mesh.shell.frames.reference_frames",
+            "line": 428
+          },
+          {
+            "ref": "blade.reference_axis_frames",
+            "line": 469
+          },
+          {
+            "ref": "blade.geodesic_path",
+            "line": 506
+          },
+          {
+            "ref": "blade.fixed_angle_path",
+            "line": 506
+          },
+          {
+            "ref": "FibrePath.normal_curvature",
+            "line": 549
+          },
+          {
+            "ref": "FibrePath.geodesic_torsion",
+            "line": 549
+          },
+          {
+            "ref": "blade.loft.span_place.place_oml",
+            "line": 696
+          },
+          {
+            "ref": "BladeGeometry.oml_polyline",
+            "line": 696
+          },
+          {
+            "ref": "blade.cut._twist_offset",
+            "line": 696
+          },
+          {
+            "ref": "blade.loft.span_place.to_chord_normal",
+            "line": 697
+          },
+          {
+            "ref": "blade.loft.loft_cut._min_thickness_scale",
+            "line": 698
+          },
+          {
+            "ref": "blade.loft.loft_cut._tilted_feet",
+            "line": 699
+          },
+          {
+            "ref": "blade.concepts.web_anchoring.chord_fraction_from_pitch",
+            "line": 700
+          },
+          {
+            "ref": "blade.loft.loft._split_tip_closure",
+            "line": 702
+          },
+          {
+            "ref": "blade.loft.span_place.resample_open_many",
+            "line": 704
+          },
+          {
+            "ref": "blade.loft.locked_loft.arc_resample_open",
+            "line": 704
+          },
+          {
+            "ref": "blade.patch._spline_second",
+            "line": 706
+          },
+          {
+            "ref": "blade.patch.PartitionPatch.derivatives",
+            "line": 707
+          },
+          {
+            "ref": "blade.loft.span_place.offset_rings",
+            "line": 708
+          },
+          {
+            "ref": "blade.patch.PartitionPatch.tensors",
+            "line": 709
+          },
+          {
+            "ref": "mesh.shell.fields.surface_tensors",
+            "line": 709
+          },
+          {
+            "ref": "mesh.shell.frames.reference_frames",
+            "line": 711
+          },
+          {
+            "ref": "blade.reference_axis.reference_axis_frames",
+            "line": 712
+          },
+          {
+            "ref": "blade.fibre_paths.geodesic_path",
+            "line": 713
+          },
+          {
+            "ref": "FibrePath.tangent",
+            "line": 714
+          },
+          {
+            "ref": "blade.normal_cut._section_normal_at",
+            "line": 716
+          },
+          {
+            "ref": "mesh.shell.fields.area_report",
+            "line": 717
+          }
+        ]
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    },
+    "artifact_ref": "docs/r/R8_loft_members.md#L32"
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/blade/cut.py, max_tokens=8000)",
+    "bundle_hash": "sha256:68763f07b689d7795272b347ca95d8c68d909c94fadd25bafe88bf03701a0fce",
+    "tokens": 5156,
+    "summary_source": "docstring"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

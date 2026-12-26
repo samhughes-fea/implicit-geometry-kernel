@@ -1,0 +1,42 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0034",
+  "module": "src/implicit_geometry_kernel/mesh/shell/morph.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:xref@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "xref(docs/decisions/0055-a-mesh-node-moves-with-the-surfaces-it-lies-on.md)",
+      "result": {
+        "doc": "docs/decisions/0055-a-mesh-node-moves-with-the-surfaces-it-lies-on.md",
+        "broken": [
+          {
+            "ref": "ShellMesh.skeleton",
+            "line": 31
+          },
+          {
+            "ref": "Tolerances.fidelity",
+            "line": 36
+          },
+          {
+            "ref": "mesh.node_jacobian",
+            "line": 40
+          }
+        ]
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    },
+    "artifact_ref": "docs/decisions/0055-a-mesh-node-moves-with-the-surfaces-it-lies-on.md#L31"
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/mesh/shell/morph.py, max_tokens=8000)",
+    "bundle_hash": "sha256:3659029dbc1898ca8be6c1664411388c5f02ecac26f6348232b0d22e08154f06",
+    "tokens": 2053,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

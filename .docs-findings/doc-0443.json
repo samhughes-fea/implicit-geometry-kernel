@@ -1,0 +1,98 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0443",
+  "module": "src/implicit_geometry_kernel/integration/area/soa_build.py",
+  "domain": "documentation",
+  "subclass": "boundary_leak",
+  "detected_by": "detector:layout@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "hierarchy_conformance() where leak",
+      "result": [
+        {
+          "from": "implicit_geometry_kernel.integration.area.soa_build",
+          "to": "implicit_geometry_kernel.integration.area.soa",
+          "distance": 0,
+          "up": 0,
+          "down": 0,
+          "leak": true,
+          "symbol": "implicit_geometry_kernel.integration.area.soa._active_support_mask_bounds"
+        },
+        {
+          "from": "implicit_geometry_kernel.integration.area.soa_build",
+          "to": "implicit_geometry_kernel.integration.area.soa",
+          "distance": 0,
+          "up": 0,
+          "down": 0,
+          "leak": true,
+          "symbol": "implicit_geometry_kernel.integration.area.soa._cells_need_refine_batch"
+        },
+        {
+          "from": "implicit_geometry_kernel.integration.area.soa_build",
+          "to": "implicit_geometry_kernel.integration.area.soa",
+          "distance": 0,
+          "up": 0,
+          "down": 0,
+          "leak": true,
+          "symbol": "implicit_geometry_kernel.integration.area.soa._expand_children_soa"
+        },
+        {
+          "from": "implicit_geometry_kernel.integration.area.soa_build",
+          "to": "implicit_geometry_kernel.integration.area.soa",
+          "distance": 0,
+          "up": 0,
+          "down": 0,
+          "leak": true,
+          "symbol": "implicit_geometry_kernel.integration.area.soa._refine_points_for_bounds"
+        },
+        {
+          "from": "implicit_geometry_kernel.integration.area.soa_build",
+          "to": "implicit_geometry_kernel.integration.area.soa",
+          "distance": 0,
+          "up": 0,
+          "down": 0,
+          "leak": true,
+          "symbol": "implicit_geometry_kernel.integration.area.soa._samplers_as_batch"
+        },
+        {
+          "from": "implicit_geometry_kernel.integration.area.soa_build",
+          "to": "implicit_geometry_kernel.integration.area.tree",
+          "distance": 0,
+          "up": 0,
+          "down": 0,
+          "leak": true,
+          "symbol": "implicit_geometry_kernel.integration.area.tree._exterior_sentinel"
+        },
+        {
+          "from": "implicit_geometry_kernel.integration.area.soa_build",
+          "to": "implicit_geometry_kernel.integration.area.tree",
+          "distance": 0,
+          "up": 0,
+          "down": 0,
+          "leak": true,
+          "symbol": "implicit_geometry_kernel.integration.area.tree._n_interior_probes"
+        },
+        {
+          "from": "implicit_geometry_kernel.integration.area.soa_build",
+          "to": "implicit_geometry_kernel.integration.area.tree",
+          "distance": 0,
+          "up": 0,
+          "down": 0,
+          "leak": true,
+          "symbol": "implicit_geometry_kernel.integration.area.tree._square_forest_domain"
+        }
+      ],
+      "extractor": "python-deps@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/integration/area/soa_build.py, max_tokens=8000)",
+    "bundle_hash": "sha256:80333f42564c28acd74f63655be3abf39ed03710576ae50ccf52df679fd416ad",
+    "tokens": 3066,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "code_fix",
+  "status": "open",
+  "severity": "medium"
+}

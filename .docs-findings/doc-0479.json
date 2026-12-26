@@ -1,0 +1,254 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0479",
+  "module": "src/implicit_geometry_kernel/blade/loft",
+  "domain": "documentation",
+  "subclass": "directory_cohesion",
+  "detected_by": "detector:layout@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "cohesion(src/implicit_geometry_kernel/blade/loft)",
+      "result": {
+        "cohesion": 0,
+        "threshold": 0.2,
+        "pairs": [
+          {
+            "a": "src/implicit_geometry_kernel/blade/loft/locked_loft.py",
+            "b": "src/implicit_geometry_kernel/blade/loft/loft.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/loft/locked_loft.py",
+            "b": "src/implicit_geometry_kernel/blade/loft/loft_cut.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/loft/locked_loft.py",
+            "b": "src/implicit_geometry_kernel/blade/loft/loft_fields.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/loft/locked_loft.py",
+            "b": "src/implicit_geometry_kernel/blade/loft/loft_layout.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/loft/locked_loft.py",
+            "b": "src/implicit_geometry_kernel/blade/loft/loft_protocol.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/loft/locked_loft.py",
+            "b": "src/implicit_geometry_kernel/blade/loft/loft_tables.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/loft/locked_loft.py",
+            "b": "src/implicit_geometry_kernel/blade/loft/parallel_cuts.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/loft/locked_loft.py",
+            "b": "src/implicit_geometry_kernel/blade/loft/section_callable.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/loft/locked_loft.py",
+            "b": "src/implicit_geometry_kernel/blade/loft/span_place.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/loft/loft.py",
+            "b": "src/implicit_geometry_kernel/blade/loft/loft_cut.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/loft/loft.py",
+            "b": "src/implicit_geometry_kernel/blade/loft/loft_fields.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/loft/loft.py",
+            "b": "src/implicit_geometry_kernel/blade/loft/loft_layout.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/loft/loft.py",
+            "b": "src/implicit_geometry_kernel/blade/loft/loft_protocol.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/loft/loft.py",
+            "b": "src/implicit_geometry_kernel/blade/loft/loft_tables.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/loft/loft.py",
+            "b": "src/implicit_geometry_kernel/blade/loft/parallel_cuts.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/loft/loft.py",
+            "b": "src/implicit_geometry_kernel/blade/loft/section_callable.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/loft/loft.py",
+            "b": "src/implicit_geometry_kernel/blade/loft/span_place.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/loft/loft_cut.py",
+            "b": "src/implicit_geometry_kernel/blade/loft/loft_fields.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/loft/loft_cut.py",
+            "b": "src/implicit_geometry_kernel/blade/loft/loft_layout.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/loft/loft_cut.py",
+            "b": "src/implicit_geometry_kernel/blade/loft/loft_protocol.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/loft/loft_cut.py",
+            "b": "src/implicit_geometry_kernel/blade/loft/loft_tables.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/loft/loft_cut.py",
+            "b": "src/implicit_geometry_kernel/blade/loft/parallel_cuts.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/loft/loft_cut.py",
+            "b": "src/implicit_geometry_kernel/blade/loft/section_callable.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/loft/loft_cut.py",
+            "b": "src/implicit_geometry_kernel/blade/loft/span_place.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/loft/loft_fields.py",
+            "b": "src/implicit_geometry_kernel/blade/loft/loft_layout.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/loft/loft_fields.py",
+            "b": "src/implicit_geometry_kernel/blade/loft/loft_protocol.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/loft/loft_fields.py",
+            "b": "src/implicit_geometry_kernel/blade/loft/loft_tables.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/loft/loft_fields.py",
+            "b": "src/implicit_geometry_kernel/blade/loft/parallel_cuts.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/loft/loft_fields.py",
+            "b": "src/implicit_geometry_kernel/blade/loft/section_callable.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/loft/loft_fields.py",
+            "b": "src/implicit_geometry_kernel/blade/loft/span_place.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/loft/loft_layout.py",
+            "b": "src/implicit_geometry_kernel/blade/loft/loft_protocol.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/loft/loft_layout.py",
+            "b": "src/implicit_geometry_kernel/blade/loft/loft_tables.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/loft/loft_layout.py",
+            "b": "src/implicit_geometry_kernel/blade/loft/parallel_cuts.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/loft/loft_layout.py",
+            "b": "src/implicit_geometry_kernel/blade/loft/section_callable.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/loft/loft_layout.py",
+            "b": "src/implicit_geometry_kernel/blade/loft/span_place.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/loft/loft_protocol.py",
+            "b": "src/implicit_geometry_kernel/blade/loft/loft_tables.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/loft/loft_protocol.py",
+            "b": "src/implicit_geometry_kernel/blade/loft/parallel_cuts.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/loft/loft_protocol.py",
+            "b": "src/implicit_geometry_kernel/blade/loft/section_callable.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/loft/loft_protocol.py",
+            "b": "src/implicit_geometry_kernel/blade/loft/span_place.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/loft/loft_tables.py",
+            "b": "src/implicit_geometry_kernel/blade/loft/parallel_cuts.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/loft/loft_tables.py",
+            "b": "src/implicit_geometry_kernel/blade/loft/section_callable.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/loft/loft_tables.py",
+            "b": "src/implicit_geometry_kernel/blade/loft/span_place.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/loft/parallel_cuts.py",
+            "b": "src/implicit_geometry_kernel/blade/loft/section_callable.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/loft/parallel_cuts.py",
+            "b": "src/implicit_geometry_kernel/blade/loft/span_place.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/blade/loft/section_callable.py",
+            "b": "src/implicit_geometry_kernel/blade/loft/span_place.py",
+            "jaccard": 0
+          }
+        ]
+      },
+      "extractor": "python-deps@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/blade/loft, max_tokens=8000)",
+    "bundle_hash": "sha256:0bfa7bb4b241d372719886a2075419d05728bd27ade38e76c05cc41f02099db1",
+    "tokens": 7677
+  },
+  "proposed_resolution": "design_note",
+  "status": "open",
+  "severity": "low"
+}

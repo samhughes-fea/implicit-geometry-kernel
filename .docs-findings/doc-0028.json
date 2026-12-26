@@ -1,0 +1,38 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0028",
+  "module": "src/implicit_geometry_kernel/archive/__init__.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:xref@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "xref(docs/decisions/0047-provenance-and-archive.md)",
+      "result": {
+        "doc": "docs/decisions/0047-provenance-and-archive.md",
+        "broken": [
+          {
+            "ref": "SectionJet.provenance.record",
+            "line": 16
+          },
+          {
+            "ref": "SectionGeometryResult.provenance",
+            "line": 18
+          }
+        ]
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    },
+    "artifact_ref": "docs/decisions/0047-provenance-and-archive.md#L16"
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/archive/__init__.py, max_tokens=8000)",
+    "bundle_hash": "sha256:4ac1323c2dc1ae72e9f7a659d5e6993cc8a6866d03b9d5484c43f6aab977ca18",
+    "tokens": 1794,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

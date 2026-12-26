@@ -1,0 +1,33 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0137",
+  "module": "src/implicit_geometry_kernel/integration/boundary/green.py",
+  "domain": "documentation",
+  "subclass": "summary_unavailable",
+  "detected_by": "detector:naming@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "summary_source(nodes)",
+      "result": {
+        "nodes": [
+          "implicit_geometry_kernel.integration.boundary.green.SecondMomentTensor.Ixx",
+          "implicit_geometry_kernel.integration.boundary.green.SecondMomentTensor.Ixy",
+          "implicit_geometry_kernel.integration.boundary.green.SecondMomentTensor.Iyy"
+        ],
+        "summary_source": "inferred",
+        "minimum": "derived"
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/integration/boundary/green.py, max_tokens=8000)",
+    "bundle_hash": "sha256:34171c13228f3e2bb82ac8551826cfdc2cd4fe53f75abedd2875c82c65f7c7d0",
+    "tokens": 4156,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "code_fix",
+  "status": "open",
+  "severity": "low"
+}

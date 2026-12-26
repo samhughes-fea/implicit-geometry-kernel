@@ -1,0 +1,29 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0103",
+  "module": "src/implicit_geometry_kernel/mesh/shell/fields.py",
+  "domain": "documentation",
+  "subclass": "generic_bucket",
+  "detected_by": "detector:naming@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "symbol_count(public top-level symbols, call components)",
+      "result": {
+        "symbols": 18,
+        "limit": 10,
+        "components": 6
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/mesh/shell/fields.py, max_tokens=8000)",
+    "bundle_hash": "sha256:ae55ec27b7f4a30020a9105e9af6db6838a3660262ad74235127836ff7fa455a",
+    "tokens": 7493,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "code_fix",
+  "status": "open",
+  "severity": "low"
+}

@@ -1,0 +1,250 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0012",
+  "module": "src/implicit_geometry_kernel/blade/__init__.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:xref@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "xref(docs/d/D7_bug_log/blade.md)",
+      "result": {
+        "doc": "docs/d/D7_bug_log/blade.md",
+        "broken": [
+          {
+            "ref": "SectionCut.layout",
+            "line": 48
+          },
+          {
+            "ref": "ShellMesh.stations",
+            "line": 74
+          },
+          {
+            "ref": "DroppedWeb.index",
+            "line": 194
+          },
+          {
+            "ref": "polygon.fill_rib_cells",
+            "line": 434
+          },
+          {
+            "ref": "structure.png",
+            "line": 498
+          },
+          {
+            "ref": "sdf.kernels.polygon_bvh",
+            "line": 529
+          },
+          {
+            "ref": "BladeGeometry.span_kind",
+            "line": 564
+          },
+          {
+            "ref": "loft_cut._span_scalar",
+            "line": 591
+          },
+          {
+            "ref": "SectionCut.layout",
+            "line": 692
+          },
+          {
+            "ref": "SectionCut.layout",
+            "line": 705
+          },
+          {
+            "ref": "cut.to_blade",
+            "line": 745
+          },
+          {
+            "ref": "windio_nd.web_span_extent",
+            "line": 1009
+          },
+          {
+            "ref": "loft_layout._layout_at",
+            "line": 1012
+          },
+          {
+            "ref": "ShellMesh.stations",
+            "line": 1339
+          },
+          {
+            "ref": "BladeGeometry.section_at",
+            "line": 1468
+          },
+          {
+            "ref": "CapPlacementRule.half_width",
+            "line": 1472
+          },
+          {
+            "ref": "mesh.shell._stacked_shell",
+            "line": 1512
+          },
+          {
+            "ref": "sizing.window_kappa",
+            "line": 1640
+          },
+          {
+            "ref": "ShellMesh.owner_z",
+            "line": 1727
+          },
+          {
+            "ref": "blade.topology.sizing",
+            "line": 1752
+          },
+          {
+            "ref": "windio_arc.section_arc_loop",
+            "line": 1892
+          },
+          {
+            "ref": "blade.topology.map_walk.te_blunt_flags_for_cuts()",
+            "line": 1934
+          },
+          {
+            "ref": "LayerExtent.thickness",
+            "line": 1976
+          },
+          {
+            "ref": "blade.foot_bands.foot_sub_partitions()",
+            "line": 2062
+          },
+          {
+            "ref": "SectionGeometry.execute()",
+            "line": 2063
+          },
+          {
+            "ref": "structure.layers",
+            "line": 2076
+          },
+          {
+            "ref": "blade.shell_graph._clockwise_loop",
+            "line": 2315
+          },
+          {
+            "ref": "cut_layers._at",
+            "line": 2455
+          },
+          {
+            "ref": "Tolerances.coincident",
+            "line": 2522
+          },
+          {
+            "ref": "RunRates.shape",
+            "line": 2534
+          },
+          {
+            "ref": "mesh.section_solid_mesh",
+            "line": 2644
+          },
+          {
+            "ref": "ShellGraph.loop",
+            "line": 2663
+          },
+          {
+            "ref": "mesh.section_solid_mesh",
+            "line": 2705
+          },
+          {
+            "ref": "solid.structured.graded",
+            "line": 2716
+          },
+          {
+            "ref": "mesh.node_parameters",
+            "line": 2732
+          },
+          {
+            "ref": "Tolerances.gap",
+            "line": 2752
+          },
+          {
+            "ref": "blade.joint_angles",
+            "line": 2805
+          },
+          {
+            "ref": "field.events()",
+            "line": 2951
+          },
+          {
+            "ref": "blade.field.field_runs",
+            "line": 2962
+          },
+          {
+            "ref": "field.events()",
+            "line": 2963
+          },
+          {
+            "ref": "topology.after",
+            "line": 2964
+          },
+          {
+            "ref": "cut.place_host_xy",
+            "line": 2988
+          },
+          {
+            "ref": "archive.load",
+            "line": 3007
+          },
+          {
+            "ref": "SectionJet._gauges",
+            "line": 3018
+          },
+          {
+            "ref": "mesh.solid.section._Mesher._zip",
+            "line": 3062
+          },
+          {
+            "ref": "blade.section_at",
+            "line": 3131
+          },
+          {
+            "ref": "Tolerances.mesh_line",
+            "line": 3246
+          },
+          {
+            "ref": "mesh.shell.stations._anchor_stations",
+            "line": 3441
+          },
+          {
+            "ref": "blade.topology",
+            "line": 3449
+          },
+          {
+            "ref": "mesh.shell.stations",
+            "line": 3450
+          },
+          {
+            "ref": "blade.geodesic_path",
+            "line": 3539
+          },
+          {
+            "ref": "mesh.shell.partition_mesh._station_runs",
+            "line": 3572
+          },
+          {
+            "ref": "_StationLoop.boundaries",
+            "line": 3600
+          },
+          {
+            "ref": "Tolerances.mesh_line",
+            "line": 3908
+          },
+          {
+            "ref": "SkeletonLine.offset",
+            "line": 3911
+          }
+        ]
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    },
+    "artifact_ref": "docs/d/D7_bug_log/blade.md#L48"
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/blade/__init__.py, max_tokens=8000)",
+    "bundle_hash": "sha256:4d300d1acde6f382e41b3aa7a8abdd2f35f7c42216954d4a094343d7a40a1c38",
+    "tokens": 7644,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

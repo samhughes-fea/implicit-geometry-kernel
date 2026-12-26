@@ -1,0 +1,59 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0489",
+  "module": "src/implicit_geometry_kernel/frames",
+  "domain": "documentation",
+  "subclass": "directory_cohesion",
+  "detected_by": "detector:layout@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "cohesion(src/implicit_geometry_kernel/frames)",
+      "result": {
+        "cohesion": 0,
+        "threshold": 0.2,
+        "pairs": [
+          {
+            "a": "src/implicit_geometry_kernel/frames/facade.py",
+            "b": "src/implicit_geometry_kernel/frames/ids",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/frames/facade.py",
+            "b": "src/implicit_geometry_kernel/frames/tensors",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/frames/facade.py",
+            "b": "src/implicit_geometry_kernel/frames/transforms",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/frames/ids",
+            "b": "src/implicit_geometry_kernel/frames/tensors",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/frames/ids",
+            "b": "src/implicit_geometry_kernel/frames/transforms",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/frames/tensors",
+            "b": "src/implicit_geometry_kernel/frames/transforms",
+            "jaccard": 0
+          }
+        ]
+      },
+      "extractor": "python-deps@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/frames, max_tokens=8000)",
+    "bundle_hash": "sha256:b6a1cd0530e26e916632ae4c0946949b6eff81d245ea2bf1e5f4deaa8515e3c2",
+    "tokens": 6600
+  },
+  "proposed_resolution": "design_note",
+  "status": "open",
+  "severity": "low"
+}

@@ -1,0 +1,134 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0526",
+  "module": "src/implicit_geometry_kernel/sdf/kernels",
+  "domain": "documentation",
+  "subclass": "directory_cohesion",
+  "detected_by": "detector:layout@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "cohesion(src/implicit_geometry_kernel/sdf/kernels)",
+      "result": {
+        "cohesion": 0,
+        "threshold": 0.2,
+        "pairs": [
+          {
+            "a": "src/implicit_geometry_kernel/sdf/kernels/csg.py",
+            "b": "src/implicit_geometry_kernel/sdf/kernels/grid.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/sdf/kernels/csg.py",
+            "b": "src/implicit_geometry_kernel/sdf/kernels/polygon_bvh.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/sdf/kernels/csg.py",
+            "b": "src/implicit_geometry_kernel/sdf/kernels/polygon_numba.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/sdf/kernels/csg.py",
+            "b": "src/implicit_geometry_kernel/sdf/kernels/primitives.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/sdf/kernels/csg.py",
+            "b": "src/implicit_geometry_kernel/sdf/kernels/protocol.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/sdf/kernels/csg.py",
+            "b": "src/implicit_geometry_kernel/sdf/kernels/transforms.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/sdf/kernels/grid.py",
+            "b": "src/implicit_geometry_kernel/sdf/kernels/polygon_bvh.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/sdf/kernels/grid.py",
+            "b": "src/implicit_geometry_kernel/sdf/kernels/polygon_numba.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/sdf/kernels/grid.py",
+            "b": "src/implicit_geometry_kernel/sdf/kernels/primitives.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/sdf/kernels/grid.py",
+            "b": "src/implicit_geometry_kernel/sdf/kernels/protocol.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/sdf/kernels/grid.py",
+            "b": "src/implicit_geometry_kernel/sdf/kernels/transforms.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/sdf/kernels/polygon_bvh.py",
+            "b": "src/implicit_geometry_kernel/sdf/kernels/polygon_numba.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/sdf/kernels/polygon_bvh.py",
+            "b": "src/implicit_geometry_kernel/sdf/kernels/primitives.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/sdf/kernels/polygon_bvh.py",
+            "b": "src/implicit_geometry_kernel/sdf/kernels/protocol.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/sdf/kernels/polygon_bvh.py",
+            "b": "src/implicit_geometry_kernel/sdf/kernels/transforms.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/sdf/kernels/polygon_numba.py",
+            "b": "src/implicit_geometry_kernel/sdf/kernels/primitives.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/sdf/kernels/polygon_numba.py",
+            "b": "src/implicit_geometry_kernel/sdf/kernels/protocol.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/sdf/kernels/polygon_numba.py",
+            "b": "src/implicit_geometry_kernel/sdf/kernels/transforms.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/sdf/kernels/primitives.py",
+            "b": "src/implicit_geometry_kernel/sdf/kernels/protocol.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/sdf/kernels/primitives.py",
+            "b": "src/implicit_geometry_kernel/sdf/kernels/transforms.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/sdf/kernels/protocol.py",
+            "b": "src/implicit_geometry_kernel/sdf/kernels/transforms.py",
+            "jaccard": 0
+          }
+        ]
+      },
+      "extractor": "python-deps@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/sdf/kernels, max_tokens=8000)",
+    "bundle_hash": "sha256:8939600aedc8c8f55c217c5098917e437f55a010e4825f6add6d3ff6474c7a6f",
+    "tokens": 6963
+  },
+  "proposed_resolution": "design_note",
+  "status": "open",
+  "severity": "low"
+}

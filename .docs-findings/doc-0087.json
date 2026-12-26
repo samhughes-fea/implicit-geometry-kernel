@@ -1,0 +1,150 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0087",
+  "module": "src/implicit_geometry_kernel/archive/__init__.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:xref@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "xref(docs/u/U8_data_contract.md)",
+      "result": {
+        "doc": "docs/u/U8_data_contract.md",
+        "broken": [
+          {
+            "ref": "ShellMesh.FRAME",
+            "line": 48
+          },
+          {
+            "ref": "integration.ThinWallIntegrals",
+            "line": 79
+          },
+          {
+            "ref": "integration.thin_wall_integrals",
+            "line": 125
+          },
+          {
+            "ref": "JetRates.screw",
+            "line": 139
+          },
+          {
+            "ref": "frames.Screw",
+            "line": 139
+          },
+          {
+            "ref": "JetRates.runs",
+            "line": 140
+          },
+          {
+            "ref": "RunRates.total",
+            "line": 141
+          },
+          {
+            "ref": "RunRates.normal",
+            "line": 142
+          },
+          {
+            "ref": "RunRates.tangential",
+            "line": 143
+          },
+          {
+            "ref": "RunRates.shape",
+            "line": 144
+          },
+          {
+            "ref": "RunRates.ends",
+            "line": 145
+          },
+          {
+            "ref": "RunRates.thickness",
+            "line": 146
+          },
+          {
+            "ref": "RunRates.thickness",
+            "line": 173
+          },
+          {
+            "ref": "RunRates.second",
+            "line": 175
+          },
+          {
+            "ref": "ShellMesh.FRAME",
+            "line": 183
+          },
+          {
+            "ref": "blocks.blocks()",
+            "line": 205
+          },
+          {
+            "ref": "mesh.shell.fields.element_curvature",
+            "line": 210
+          },
+          {
+            "ref": "mesh.assign_layer_extents",
+            "line": 230
+          },
+          {
+            "ref": "SkeletonLine.offset",
+            "line": 236
+          },
+          {
+            "ref": "mesh.probe_mesh",
+            "line": 239
+          },
+          {
+            "ref": "MeshSection.origin",
+            "line": 243
+          },
+          {
+            "ref": "MeshSection.segments",
+            "line": 244
+          },
+          {
+            "ref": "MeshSection.at_station",
+            "line": 245
+          },
+          {
+            "ref": "MeshSegment.element",
+            "line": 246
+          },
+          {
+            "ref": "MeshSegment.points",
+            "line": 247
+          },
+          {
+            "ref": "MeshSegment.edges",
+            "line": 248
+          },
+          {
+            "ref": "MeshSegment.thickness",
+            "line": 249
+          },
+          {
+            "ref": "SectionJet.provenance.record",
+            "line": 279
+          },
+          {
+            "ref": "SectionGeometryResult.provenance",
+            "line": 280
+          },
+          {
+            "ref": "SectionGeometry.execute()",
+            "line": 340
+          }
+        ]
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    },
+    "artifact_ref": "docs/u/U8_data_contract.md#L48"
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/archive/__init__.py, max_tokens=8000)",
+    "bundle_hash": "sha256:4ac1323c2dc1ae72e9f7a659d5e6993cc8a6866d03b9d5484c43f6aab977ca18",
+    "tokens": 1794,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

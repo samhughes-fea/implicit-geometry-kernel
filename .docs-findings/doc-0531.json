@@ -1,0 +1,44 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0531",
+  "module": "src/implicit_geometry_kernel/section/assembly",
+  "domain": "documentation",
+  "subclass": "decorative_hierarchy",
+  "detected_by": "detector:layout@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "dependency components of a descriptively named directory",
+      "result": {
+        "name": "assembly",
+        "dependency_components": [
+          [
+            "src/implicit_geometry_kernel/section/assembly/__init__.py",
+            "src/implicit_geometry_kernel/section/assembly/from_layout.py"
+          ],
+          [
+            "src/implicit_geometry_kernel/section/assembly/build_spar_caps.py",
+            "src/implicit_geometry_kernel/section/assembly/build_spar_caps_pads.py",
+            "src/implicit_geometry_kernel/section/assembly/cap_feasibility.py",
+            "src/implicit_geometry_kernel/section/assembly/clip_algebra.py",
+            "src/implicit_geometry_kernel/section/assembly/clips.py",
+            "src/implicit_geometry_kernel/section/assembly/members.py",
+            "src/implicit_geometry_kernel/section/assembly/multicell.py",
+            "src/implicit_geometry_kernel/section/assembly/plan.py",
+            "src/implicit_geometry_kernel/section/assembly/web_layout.py"
+          ]
+        ],
+        "cohesion": 0
+      },
+      "extractor": "python-deps@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/section/assembly, max_tokens=8000)",
+    "bundle_hash": "sha256:df3e4bb5d9103dead9cf6c67439d3decbedd56fa8dfe1ad3c207a6d35e3e604f",
+    "tokens": 7310
+  },
+  "proposed_resolution": "code_fix",
+  "status": "open",
+  "severity": "high"
+}

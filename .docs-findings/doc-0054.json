@@ -1,0 +1,110 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0054",
+  "module": "src/implicit_geometry_kernel/mesh/shell/shell_mesh.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:xref@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "xref(docs/r/R14_solid_mesh.md)",
+      "result": {
+        "doc": "docs/r/R14_solid_mesh.md",
+        "broken": [
+          {
+            "ref": "mesh.section_solid_mesh",
+            "line": 5
+          },
+          {
+            "ref": "mesh.layered_solid_mesh",
+            "line": 7
+          },
+          {
+            "ref": "LayeredSolidMesh.collapsed",
+            "line": 232
+          },
+          {
+            "ref": "mesh.solid.section._Loop.at",
+            "line": 391
+          },
+          {
+            "ref": "SectionSolidMesh.node_a",
+            "line": 391
+          },
+          {
+            "ref": "mesh.solid.section._Loop.column",
+            "line": 392
+          },
+          {
+            "ref": "mesh.solid.section._medial_depth",
+            "line": 393
+          },
+          {
+            "ref": "SectionSolidMesh.node_scale",
+            "line": 393
+          },
+          {
+            "ref": "mesh.solid.layered._span_split",
+            "line": 395
+          },
+          {
+            "ref": "mesh.solid.section._row_lines",
+            "line": 395
+          },
+          {
+            "ref": "mesh.solid.layered._span_split",
+            "line": 396
+          },
+          {
+            "ref": "mesh.solid.section._Mesher._webs",
+            "line": 396
+          },
+          {
+            "ref": "mesh.solid.layered._build",
+            "line": 396
+          },
+          {
+            "ref": "mesh.solid.layered._wedge_columns",
+            "line": 397
+          },
+          {
+            "ref": "mesh.solid.layered._column_tracks",
+            "line": 398
+          },
+          {
+            "ref": "mesh.solid.section._Mesher",
+            "line": 398
+          },
+          {
+            "ref": "mesh.solid.layered._part_events",
+            "line": 399
+          },
+          {
+            "ref": "mesh.solid.section._Mesher",
+            "line": 399
+          },
+          {
+            "ref": "Tolerances.fidelity",
+            "line": 410
+          },
+          {
+            "ref": "LayeredSolidMesh.collapsed",
+            "line": 439
+          }
+        ]
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    },
+    "artifact_ref": "docs/r/R14_solid_mesh.md#L5"
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/mesh/shell/shell_mesh.py, max_tokens=8000)",
+    "bundle_hash": "sha256:4b3ce333a5e476868f7feb808993ab99c842fd1551a7bd87e4917432b6666ed3",
+    "tokens": 2568,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

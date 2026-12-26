@@ -1,0 +1,34 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0490",
+  "module": "src/implicit_geometry_kernel/frames/ids",
+  "domain": "documentation",
+  "subclass": "directory_cohesion",
+  "detected_by": "detector:layout@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "cohesion(src/implicit_geometry_kernel/frames/ids)",
+      "result": {
+        "cohesion": 0,
+        "threshold": 0.2,
+        "pairs": [
+          {
+            "a": "src/implicit_geometry_kernel/frames/ids/frame_ids.py",
+            "b": "src/implicit_geometry_kernel/frames/ids/frame_tags.py",
+            "jaccard": 0
+          }
+        ]
+      },
+      "extractor": "python-deps@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/frames/ids, max_tokens=8000)",
+    "bundle_hash": "sha256:8c805371bcb294701d3fbcb5b6049376aba44304caaa006ce1cd74750292c0e8",
+    "tokens": 1075
+  },
+  "proposed_resolution": "design_note",
+  "status": "open",
+  "severity": "low"
+}

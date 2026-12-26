@@ -1,0 +1,50 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0035",
+  "module": "src/implicit_geometry_kernel/sdf/analysis/distance.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:xref@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "xref(docs/decisions/0056-a-field-says-how-settled-its-labels-are-and-what-its-zero-set-is.md)",
+      "result": {
+        "doc": "docs/decisions/0056-a-field-says-how-settled-its-labels-are-and-what-its-zero-set-is.md",
+        "broken": [
+          {
+            "ref": "structure.wall_meta",
+            "line": 54
+          },
+          {
+            "ref": "structure.material",
+            "line": 54
+          },
+          {
+            "ref": "DistanceRecord.zero_set",
+            "line": 65
+          },
+          {
+            "ref": "Tolerances.solve",
+            "line": 67
+          },
+          {
+            "ref": "FieldSample.margin",
+            "line": 70
+          }
+        ]
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    },
+    "artifact_ref": "docs/decisions/0056-a-field-says-how-settled-its-labels-are-and-what-its-zero-set-is.md#L54"
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/sdf/analysis/distance.py, max_tokens=8000)",
+    "bundle_hash": "sha256:38ab76aecbfdf8df18614ee98e67107c88e4ca544ae082751419c1d5240d4790",
+    "tokens": 2980,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

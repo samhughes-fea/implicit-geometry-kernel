@@ -1,0 +1,42 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0091",
+  "module": "src/implicit_geometry_kernel/blade/foot_bands.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:xref@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "xref(docs/v/V8_limitations.md)",
+      "result": {
+        "doc": "docs/v/V8_limitations.md",
+        "broken": [
+          {
+            "ref": "Tolerances.fidelity",
+            "line": 58
+          },
+          {
+            "ref": "Tolerances.gap",
+            "line": 59
+          },
+          {
+            "ref": "ShellMesh.geometry_digest",
+            "line": 87
+          }
+        ]
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    },
+    "artifact_ref": "docs/v/V8_limitations.md#L58"
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/blade/foot_bands.py, max_tokens=8000)",
+    "bundle_hash": "sha256:0dd343e9d453475bf622a6c620f137da026520eed4fc9d21ce3a943ec6c586a3",
+    "tokens": 1121,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

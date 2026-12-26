@@ -1,0 +1,59 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0504",
+  "module": "src/implicit_geometry_kernel/integration/boundary",
+  "domain": "documentation",
+  "subclass": "directory_cohesion",
+  "detected_by": "detector:layout@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "cohesion(src/implicit_geometry_kernel/integration/boundary)",
+      "result": {
+        "cohesion": 0,
+        "threshold": 0.2,
+        "pairs": [
+          {
+            "a": "src/implicit_geometry_kernel/integration/boundary/green.py",
+            "b": "src/implicit_geometry_kernel/integration/boundary/offset_boundary.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/integration/boundary/green.py",
+            "b": "src/implicit_geometry_kernel/integration/boundary/shoelace.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/integration/boundary/green.py",
+            "b": "src/implicit_geometry_kernel/integration/boundary/thin_wall.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/integration/boundary/offset_boundary.py",
+            "b": "src/implicit_geometry_kernel/integration/boundary/shoelace.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/integration/boundary/offset_boundary.py",
+            "b": "src/implicit_geometry_kernel/integration/boundary/thin_wall.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/integration/boundary/shoelace.py",
+            "b": "src/implicit_geometry_kernel/integration/boundary/thin_wall.py",
+            "jaccard": 0
+          }
+        ]
+      },
+      "extractor": "python-deps@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/integration/boundary, max_tokens=8000)",
+    "bundle_hash": "sha256:b5e63759753fffccfa537c364d5ef035798d0f2930c0a40d2d8eabb362026189",
+    "tokens": 7585
+  },
+  "proposed_resolution": "design_note",
+  "status": "open",
+  "severity": "low"
+}

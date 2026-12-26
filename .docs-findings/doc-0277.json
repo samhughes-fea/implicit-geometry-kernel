@@ -1,0 +1,27 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0277",
+  "module": "src/implicit_geometry_kernel/mesh/fill/polygon_voronoi.py",
+  "domain": "documentation",
+  "subclass": "test_mirror_missing",
+  "detected_by": "detector:naming@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "test_mirror(module)",
+      "result": {
+        "expected": "tests/implicit_geometry_kernel/mesh/fill/test_polygon_voronoi.py"
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/mesh/fill/polygon_voronoi.py, max_tokens=8000)",
+    "bundle_hash": "sha256:b7ed38c254a628c04cfaf594e70f30071cd8f0a6ed0ace4773c6e342a3791137",
+    "tokens": 4164,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "test_fix",
+  "status": "open",
+  "severity": "low"
+}

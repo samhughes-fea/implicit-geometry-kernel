@@ -1,0 +1,38 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0065",
+  "module": "src/implicit_geometry_kernel/blade/cad.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:xref@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "xref(docs/u/U1_installation.md)",
+      "result": {
+        "doc": "docs/u/U1_installation.md",
+        "broken": [
+          {
+            "ref": "blade.cad",
+            "line": 50
+          },
+          {
+            "ref": "mesh.gmsh",
+            "line": 51
+          }
+        ]
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    },
+    "artifact_ref": "docs/u/U1_installation.md#L50"
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/blade/cad.py, max_tokens=8000)",
+    "bundle_hash": "sha256:e75b1226876eec9ca4010edbcace07fb29eb5c991dcbcc67f8a9b2754d80e30b",
+    "tokens": 516,
+    "summary_source": "docstring"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

@@ -1,0 +1,44 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0501",
+  "module": "src/implicit_geometry_kernel/integration/area",
+  "domain": "documentation",
+  "subclass": "decorative_hierarchy",
+  "detected_by": "detector:layout@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "dependency components of a descriptively named directory",
+      "result": {
+        "name": "area",
+        "dependency_components": [
+          [
+            "src/implicit_geometry_kernel/integration/area/build.py",
+            "src/implicit_geometry_kernel/integration/area/contour.py",
+            "src/implicit_geometry_kernel/integration/area/marching.py",
+            "src/implicit_geometry_kernel/integration/area/moments.py",
+            "src/implicit_geometry_kernel/integration/area/quadrature.py",
+            "src/implicit_geometry_kernel/integration/area/soa.py",
+            "src/implicit_geometry_kernel/integration/area/soa_build.py",
+            "src/implicit_geometry_kernel/integration/area/spec.py",
+            "src/implicit_geometry_kernel/integration/area/tree.py",
+            "src/implicit_geometry_kernel/integration/area/types.py"
+          ],
+          [
+            "src/implicit_geometry_kernel/integration/area/saye.py"
+          ]
+        ],
+        "cohesion": 0
+      },
+      "extractor": "python-deps@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/integration/area, max_tokens=8000)",
+    "bundle_hash": "sha256:e4754103469c207b0917e8ce786a1a5fc536236c707ee68cefb8b1813bed9315",
+    "tokens": 6046
+  },
+  "proposed_resolution": "code_fix",
+  "status": "open",
+  "severity": "high"
+}

@@ -1,0 +1,44 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0539",
+  "module": "src/implicit_geometry_kernel/section/junctions",
+  "domain": "documentation",
+  "subclass": "directory_cohesion",
+  "detected_by": "detector:layout@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "cohesion(src/implicit_geometry_kernel/section/junctions)",
+      "result": {
+        "cohesion": 0,
+        "threshold": 0.2,
+        "pairs": [
+          {
+            "a": "src/implicit_geometry_kernel/section/junctions/cap_skin_bonds.py",
+            "b": "src/implicit_geometry_kernel/section/junctions/cap_web_junctions.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/junctions/cap_skin_bonds.py",
+            "b": "src/implicit_geometry_kernel/section/junctions/prepare.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/section/junctions/cap_web_junctions.py",
+            "b": "src/implicit_geometry_kernel/section/junctions/prepare.py",
+            "jaccard": 0
+          }
+        ]
+      },
+      "extractor": "python-deps@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/section/junctions, max_tokens=8000)",
+    "bundle_hash": "sha256:5314ad679a2173c7be84c9b4c89e08a31ada1115517d3af1a4be0479d037b1df",
+    "tokens": 4958
+  },
+  "proposed_resolution": "design_note",
+  "status": "open",
+  "severity": "low"
+}

@@ -1,0 +1,304 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0502",
+  "module": "src/implicit_geometry_kernel/integration/area",
+  "domain": "documentation",
+  "subclass": "directory_cohesion",
+  "detected_by": "detector:layout@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "cohesion(src/implicit_geometry_kernel/integration/area)",
+      "result": {
+        "cohesion": 0,
+        "threshold": 0.2,
+        "pairs": [
+          {
+            "a": "src/implicit_geometry_kernel/integration/area/build.py",
+            "b": "src/implicit_geometry_kernel/integration/area/contour.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/integration/area/build.py",
+            "b": "src/implicit_geometry_kernel/integration/area/marching.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/integration/area/build.py",
+            "b": "src/implicit_geometry_kernel/integration/area/moments.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/integration/area/build.py",
+            "b": "src/implicit_geometry_kernel/integration/area/quadrature.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/integration/area/build.py",
+            "b": "src/implicit_geometry_kernel/integration/area/saye.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/integration/area/build.py",
+            "b": "src/implicit_geometry_kernel/integration/area/soa.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/integration/area/build.py",
+            "b": "src/implicit_geometry_kernel/integration/area/soa_build.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/integration/area/build.py",
+            "b": "src/implicit_geometry_kernel/integration/area/spec.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/integration/area/build.py",
+            "b": "src/implicit_geometry_kernel/integration/area/tree.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/integration/area/build.py",
+            "b": "src/implicit_geometry_kernel/integration/area/types.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/integration/area/contour.py",
+            "b": "src/implicit_geometry_kernel/integration/area/marching.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/integration/area/contour.py",
+            "b": "src/implicit_geometry_kernel/integration/area/moments.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/integration/area/contour.py",
+            "b": "src/implicit_geometry_kernel/integration/area/quadrature.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/integration/area/contour.py",
+            "b": "src/implicit_geometry_kernel/integration/area/saye.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/integration/area/contour.py",
+            "b": "src/implicit_geometry_kernel/integration/area/soa.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/integration/area/contour.py",
+            "b": "src/implicit_geometry_kernel/integration/area/soa_build.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/integration/area/contour.py",
+            "b": "src/implicit_geometry_kernel/integration/area/spec.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/integration/area/contour.py",
+            "b": "src/implicit_geometry_kernel/integration/area/tree.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/integration/area/contour.py",
+            "b": "src/implicit_geometry_kernel/integration/area/types.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/integration/area/marching.py",
+            "b": "src/implicit_geometry_kernel/integration/area/moments.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/integration/area/marching.py",
+            "b": "src/implicit_geometry_kernel/integration/area/quadrature.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/integration/area/marching.py",
+            "b": "src/implicit_geometry_kernel/integration/area/saye.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/integration/area/marching.py",
+            "b": "src/implicit_geometry_kernel/integration/area/soa.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/integration/area/marching.py",
+            "b": "src/implicit_geometry_kernel/integration/area/soa_build.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/integration/area/marching.py",
+            "b": "src/implicit_geometry_kernel/integration/area/spec.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/integration/area/marching.py",
+            "b": "src/implicit_geometry_kernel/integration/area/tree.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/integration/area/marching.py",
+            "b": "src/implicit_geometry_kernel/integration/area/types.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/integration/area/moments.py",
+            "b": "src/implicit_geometry_kernel/integration/area/quadrature.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/integration/area/moments.py",
+            "b": "src/implicit_geometry_kernel/integration/area/saye.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/integration/area/moments.py",
+            "b": "src/implicit_geometry_kernel/integration/area/soa.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/integration/area/moments.py",
+            "b": "src/implicit_geometry_kernel/integration/area/soa_build.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/integration/area/moments.py",
+            "b": "src/implicit_geometry_kernel/integration/area/spec.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/integration/area/moments.py",
+            "b": "src/implicit_geometry_kernel/integration/area/tree.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/integration/area/moments.py",
+            "b": "src/implicit_geometry_kernel/integration/area/types.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/integration/area/quadrature.py",
+            "b": "src/implicit_geometry_kernel/integration/area/saye.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/integration/area/quadrature.py",
+            "b": "src/implicit_geometry_kernel/integration/area/soa.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/integration/area/quadrature.py",
+            "b": "src/implicit_geometry_kernel/integration/area/soa_build.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/integration/area/quadrature.py",
+            "b": "src/implicit_geometry_kernel/integration/area/spec.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/integration/area/quadrature.py",
+            "b": "src/implicit_geometry_kernel/integration/area/tree.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/integration/area/quadrature.py",
+            "b": "src/implicit_geometry_kernel/integration/area/types.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/integration/area/saye.py",
+            "b": "src/implicit_geometry_kernel/integration/area/soa.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/integration/area/saye.py",
+            "b": "src/implicit_geometry_kernel/integration/area/soa_build.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/integration/area/saye.py",
+            "b": "src/implicit_geometry_kernel/integration/area/spec.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/integration/area/saye.py",
+            "b": "src/implicit_geometry_kernel/integration/area/tree.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/integration/area/saye.py",
+            "b": "src/implicit_geometry_kernel/integration/area/types.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/integration/area/soa.py",
+            "b": "src/implicit_geometry_kernel/integration/area/soa_build.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/integration/area/soa.py",
+            "b": "src/implicit_geometry_kernel/integration/area/spec.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/integration/area/soa.py",
+            "b": "src/implicit_geometry_kernel/integration/area/tree.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/integration/area/soa.py",
+            "b": "src/implicit_geometry_kernel/integration/area/types.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/integration/area/soa_build.py",
+            "b": "src/implicit_geometry_kernel/integration/area/spec.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/integration/area/soa_build.py",
+            "b": "src/implicit_geometry_kernel/integration/area/tree.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/integration/area/soa_build.py",
+            "b": "src/implicit_geometry_kernel/integration/area/types.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/integration/area/spec.py",
+            "b": "src/implicit_geometry_kernel/integration/area/tree.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/integration/area/spec.py",
+            "b": "src/implicit_geometry_kernel/integration/area/types.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/implicit_geometry_kernel/integration/area/tree.py",
+            "b": "src/implicit_geometry_kernel/integration/area/types.py",
+            "jaccard": 0
+          }
+        ]
+      },
+      "extractor": "python-deps@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/integration/area, max_tokens=8000)",
+    "bundle_hash": "sha256:e4754103469c207b0917e8ce786a1a5fc536236c707ee68cefb8b1813bed9315",
+    "tokens": 6046
+  },
+  "proposed_resolution": "design_note",
+  "status": "open",
+  "severity": "low"
+}

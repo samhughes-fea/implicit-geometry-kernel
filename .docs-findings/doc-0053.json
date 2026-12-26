@@ -1,0 +1,42 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0053",
+  "module": "src/implicit_geometry_kernel/blade/field.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:xref@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "xref(docs/r/R13_sensitivities.md)",
+      "result": {
+        "doc": "docs/r/R13_sensitivities.md",
+        "broken": [
+          {
+            "ref": "Tolerances.gap",
+            "line": 25
+          },
+          {
+            "ref": "blade.parameters.with_parameter",
+            "line": 243
+          },
+          {
+            "ref": "section.properties.tolerance.propagate_covariance",
+            "line": 248
+          }
+        ]
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    },
+    "artifact_ref": "docs/r/R13_sensitivities.md#L25"
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/blade/field.py, max_tokens=8000)",
+    "bundle_hash": "sha256:2b8b1f391419aca1b4dce7e917b2ceea146edd3ecedc30f4ced8517bff89d2be",
+    "tokens": 6815,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

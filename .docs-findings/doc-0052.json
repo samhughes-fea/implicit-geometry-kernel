@@ -1,0 +1,78 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0052",
+  "module": "src/implicit_geometry_kernel/blade/probe.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:xref@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "xref(docs/r/R12_frames_rates.md)",
+      "result": {
+        "doc": "docs/r/R12_frames_rates.md",
+        "broken": [
+          {
+            "ref": "AxisFrames.frame",
+            "line": 22
+          },
+          {
+            "ref": "JetPlacement.frame",
+            "line": 22
+          },
+          {
+            "ref": "frames.transforms.rotations",
+            "line": 25
+          },
+          {
+            "ref": "JetRates.screw",
+            "line": 152
+          },
+          {
+            "ref": "frames.so3_exp",
+            "line": 253
+          },
+          {
+            "ref": "frames.transforms.rotations._hat",
+            "line": 253
+          },
+          {
+            "ref": "frames.so3_log",
+            "line": 254
+          },
+          {
+            "ref": "frames.interpolate_frames",
+            "line": 255
+          },
+          {
+            "ref": "frames.Screw",
+            "line": 256
+          },
+          {
+            "ref": "JetRates.screw",
+            "line": 256
+          },
+          {
+            "ref": "frames.screw_between",
+            "line": 257
+          },
+          {
+            "ref": "RunRates.total",
+            "line": 258
+          }
+        ]
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    },
+    "artifact_ref": "docs/r/R12_frames_rates.md#L22"
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/blade/probe.py, max_tokens=8000)",
+    "bundle_hash": "sha256:9835f7fe4455884b13c1c3cc2c08b375273b64317d4091a144bdf492fdf6b411",
+    "tokens": 6560,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

@@ -1,0 +1,46 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0068",
+  "module": "src/implicit_geometry_kernel/mesh/gmsh/__init__.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:xref@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "xref(docs/u/U3_how_to/choose_a_mesher.md)",
+      "result": {
+        "doc": "docs/u/U3_how_to/choose_a_mesher.md",
+        "broken": [
+          {
+            "ref": "mesh.skeleton",
+            "line": 29
+          },
+          {
+            "ref": "mesh.section_solid_mesh",
+            "line": 76
+          },
+          {
+            "ref": "mesh.layered_solid_mesh",
+            "line": 78
+          },
+          {
+            "ref": "mesh.partition",
+            "line": 99
+          }
+        ]
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    },
+    "artifact_ref": "docs/u/U3_how_to/choose_a_mesher.md#L29"
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/mesh/gmsh/__init__.py, max_tokens=8000)",
+    "bundle_hash": "sha256:c6927f952de910efbf7c309f7f958ca1d74c2382e7a3020cf28a5f2c97da43ef",
+    "tokens": 1103,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

@@ -1,0 +1,70 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0555",
+  "module": "src/implicit_geometry_kernel/_numeric.py",
+  "domain": "documentation",
+  "subclass": "context_fragmentation",
+  "detected_by": "detector:layout@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "graphify(scope=src/implicit_geometry_kernel/_numeric.py) files",
+      "result": {
+        "files": [
+          "src/implicit_geometry_kernel/_numeric.py",
+          "src/implicit_geometry_kernel/blade/airfoil.py",
+          "src/implicit_geometry_kernel/blade/cut_layers.py",
+          "src/implicit_geometry_kernel/blade/feasibility.py",
+          "src/implicit_geometry_kernel/blade/loft/loft_cut.py",
+          "src/implicit_geometry_kernel/blade/loft/loft_fields.py",
+          "src/implicit_geometry_kernel/blade/loft/section_callable.py",
+          "src/implicit_geometry_kernel/blade/loft/span_place.py",
+          "src/implicit_geometry_kernel/blade/patch.py",
+          "src/implicit_geometry_kernel/blade/probe.py",
+          "src/implicit_geometry_kernel/blade/topology/map.py",
+          "src/implicit_geometry_kernel/blade/topology/sizing.py",
+          "src/implicit_geometry_kernel/blade/trailing_edge.py",
+          "src/implicit_geometry_kernel/blade/windio_layers.py",
+          "src/implicit_geometry_kernel/extract/curves.py",
+          "src/implicit_geometry_kernel/integration/boundary/thin_wall.py",
+          "src/implicit_geometry_kernel/mesh/fill/delaunay.py",
+          "src/implicit_geometry_kernel/mesh/fill/polygon_voronoi.py",
+          "src/implicit_geometry_kernel/mesh/shell/fields.py",
+          "src/implicit_geometry_kernel/mesh/shell/frames.py",
+          "src/implicit_geometry_kernel/mesh/shell/morph.py",
+          "src/implicit_geometry_kernel/mesh/shell/node_records.py",
+          "src/implicit_geometry_kernel/mesh/shell/orient.py",
+          "src/implicit_geometry_kernel/mesh/shell/spanwise.py",
+          "src/implicit_geometry_kernel/mesh/tables/checks.py",
+          "src/implicit_geometry_kernel/sdf/kernels/primitives.py",
+          "src/implicit_geometry_kernel/sdf/shapes/airfoil.py",
+          "src/implicit_geometry_kernel/sdf/shapes/naca.py",
+          "src/implicit_geometry_kernel/section/curves/ring_geometry.py",
+          "src/implicit_geometry_kernel/section/junctions/cap_web_junctions.py",
+          "src/implicit_geometry_kernel/section/midlines/cap_skin_ray_resample.py",
+          "src/implicit_geometry_kernel/section/midlines/junction_primitives.py",
+          "src/implicit_geometry_kernel/section/midlines/skin_split.py"
+        ],
+        "limit": 12,
+        "fan_in": 32,
+        "fan_out": 0
+      },
+      "extractor": "python-deps@0.1.0",
+      "authoritative": true
+    },
+    "measurement": {
+      "metric": "files",
+      "value": 33,
+      "unit": "files",
+      "threshold": 12
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/_numeric.py, max_tokens=8000)",
+    "bundle_hash": "sha256:79514716d821c53b136f6d8c8d0ff3b4a42af42e9fd842d1e6ad574cbe5afbce",
+    "tokens": 6080,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "code_fix",
+  "status": "open",
+  "severity": "medium"
+}

@@ -1,0 +1,32 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0476",
+  "module": "src/implicit_geometry_kernel/blade/concepts",
+  "domain": "documentation",
+  "subclass": "flat_namespace",
+  "detected_by": "detector:layout@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "units and dependency components of the directory",
+      "result": {
+        "files": 3,
+        "dependency_components": 3,
+        "units": [
+          "src/implicit_geometry_kernel/blade/concepts/concept.py",
+          "src/implicit_geometry_kernel/blade/concepts/planform.py",
+          "src/implicit_geometry_kernel/blade/concepts/web_anchoring.py"
+        ]
+      },
+      "extractor": "python-deps@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/blade/concepts, max_tokens=8000)",
+    "bundle_hash": "sha256:ce6b3c5a6a528088048f2674dd9ec901a5b986b6810f7976dfa7f820931f9eb3",
+    "tokens": 5368
+  },
+  "proposed_resolution": "code_fix",
+  "status": "open",
+  "severity": "medium"
+}

@@ -1,0 +1,33 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0027",
+  "module": "docs/decisions/0045-design-derivatives-of-the-field.md",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:xref@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "xref(docs/decisions/0045-design-derivatives-of-the-field.md)",
+      "result": {
+        "doc": "docs/decisions/0045-design-derivatives-of-the-field.md",
+        "broken": [
+          {
+            "ref": "blade.available_parameters",
+            "line": 7
+          }
+        ]
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    },
+    "artifact_ref": "docs/decisions/0045-design-derivatives-of-the-field.md#L7"
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src, max_tokens=8000)",
+    "bundle_hash": "sha256:924a2ba093dbd37577fca0361f4aa2ea0454c9de145647186aeac4a598806d32",
+    "tokens": 76799
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

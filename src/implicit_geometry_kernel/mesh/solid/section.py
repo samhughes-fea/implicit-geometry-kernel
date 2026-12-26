@@ -75,6 +75,8 @@ _FACE_SNAP = 0.05
 _BOW = 0.15
 #: Turn of the mid-line at a point inside a run from which the point is a corner with a column of its own.
 _CORNER_TURN = np.pi / 6.0
+#: A cell belongs to the core that holds most of the area of this many of its largest triangles.
+_CORE_VOTES = 64
 #: Angle between the medial disc's two contact radii from which the two walls lie face to face
 #: (180 degrees in a slab, 90 at a square corner).
 _FACING = 2.0 * np.pi / 3.0
@@ -595,6 +597,24 @@ def _edge_curvatures(t: np.ndarray, y: np.ndarray, bow: float) -> tuple[np.ndarr
     return np.where(curved[:, None, None], m, 0.0), ends
 
 
+def _without_stubs(t: np.ndarray, y: np.ndarray, short: float) -> np.ndarray:
+    """The points ``y``, the one next to an end moved onto the edge after it where the first edge is a stub.
+
+    A cut can put a run's end within ``short`` of a point of the outline. The edge between
+    them has a direction of its own that no length of the wall follows, and it would turn
+    the column at the run's end with it.
+    """
+    y = np.array(y, float)
+    for end, near, far in ((0, 1, 2), (-1, -2, -3)):
+        if len(t) < 4:
+            break
+        a, b = y[near] - y[end], y[far] - y[near]
+        la, lb = float(np.linalg.norm(a)), float(np.linalg.norm(b))
+        if 0.0 < la <= short and la < lb and float(a @ b) <= np.cos(_CORNER_TURN) * la * lb:
+            y[near] = y[end] + (t[near] - t[end]) / (t[far] - t[end]) * (y[far] - y[end])
+    return y
+
+
 class _Loop:
     """The skin loop's mid-line as one curve in ``a`` (decision 0037), with gauges and stacks."""
 
@@ -620,7 +640,9 @@ class _Loop:
         self.tt = [run_t(p) for p in self.pts]
         self.gauge = np.array([float(r.thickness) for r in runs])
         # a line of no gauge has no wall to put out of place
-        fits = [_edge_curvatures(t, p, _BOW * g if g > 0.0 else np.inf) for t, p, g in zip(self.tt, self.pts, self.gauge)]
+        bows = [_BOW * g if g > 0.0 else np.inf for g in self.gauge]
+        self._curve = [_without_stubs(t, p, bow) if np.isfinite(bow) else p for t, p, bow in zip(self.tt, self.pts, bows)]
+        fits = [_edge_curvatures(t, p, bow) for t, p, bow in zip(self.tt, self._curve, bows)]
         self._m = [m for m, _ in fits]
         #: arc coordinates inside a run where its curve breaks (the ends of an edge kept straight)
         self.breaks = np.array([a + t[q] * (b - a) for a, b, t, (_, ends) in zip(self.a0, self.a1, self.tt, fits)
@@ -659,7 +681,7 @@ class _Loop:
             if side:
                 ai = ai + side * 2.0 * self.tol * np.array([self._at_break(x) for x in ai], float)
             t = np.clip((ai - self.a0[k]) / (self.a1[k] - self.a0[k]), 0.0, 1.0)
-            v, d1 = _spline(self.tt[k], self.pts[k], self._m[k], t)
+            v, d1 = _spline(self.tt[k], self._curve[k], self._m[k], t)
             P[sel] = v
             T[sel] = d1 / np.maximum(np.linalg.norm(d1, axis=1), _TINY)[:, None]
         return P, T
@@ -771,6 +793,44 @@ def _segments(rings: Sequence[np.ndarray]) -> tuple[np.ndarray, np.ndarray]:
 def _side(o: np.ndarray, q: np.ndarray, P: np.ndarray) -> np.ndarray:
     """Exact signs of the turn ``o -> q -> P[i]`` (``geos.orientations``, decision 0048)."""
     return orientations(o[None, :2], q[None, :2], P[:, :2]).astype(float)
+
+
+def _boundary_rings(edges: Sequence[tuple[int, int]], X: np.ndarray) -> list[list[int]]:
+    """The closed rings of the directed ``edges`` between nodes ``X``, each round one void on its right.
+
+    Where two voids touch at a node, several edges leave it. The one that bounds the same
+    void is the first met on turning counter-clockwise from the edge just walked, so each
+    void keeps a ring of its own.
+    """
+    left: dict[int, list[int]] = {}
+    for a, b in edges:
+        left.setdefault(a, []).append(b)
+
+    def turn(a: int, b: int, c: int) -> float:
+        back, d = X[a] - X[b], X[c] - X[b]
+        angle = np.arctan2(back[0] * d[1] - back[1] * d[0], float(back @ d)) % (2.0 * np.pi)
+        return float(angle) or 2.0 * np.pi
+
+    rings = []
+    for first in edges:
+        if first[1] not in left[first[0]]:
+            continue                       # already walked
+        ring = [first[0]]
+        a, b = first
+        while True:
+            # the first edge stays among the choices, and coming back to it closes the ring
+            ahead = left.get(b, [])
+            if not ahead:
+                break                      # the edges do not close here
+            c = ahead[int(np.argmin([turn(a, b, c) for c in ahead]))]
+            if (b, c) == first:
+                rings.append(ring)
+                break
+            ahead.remove(c)
+            ring.append(b)
+            a, b = b, c
+        left[first[0]].remove(first[1])
+    return rings
 
 
 def _circular_runs(flags: np.ndarray) -> list[list[int]]:
@@ -1389,6 +1449,8 @@ class _Mesher:
         self.partial: dict[str, list[tuple[float, float]]] = {}
         loop = self.loop
         L = loop.length
+        junctions = self._junctions()
+        found: list[tuple[str, list[float], list[_Face | None]]] = []
         for label, poly in ((key, share) for region in self.regions for key, share in region.partials):
             for part in _parts(poly):
                 ring = _straight(np.asarray(part.exterior.coords, float)[:, :2])
@@ -1400,26 +1462,37 @@ class _Mesher:
                 ln = np.linalg.norm(E, axis=1)
                 a_mid, _ = loop.locate_many(0.5 * (ring[:-1] + ring[1:]))
                 _, T = loop.at(a_mid)
-                steep = (ln > _SUM_ROUNDOFF) & (np.abs(np.einsum("ij,ij->i", E, T)) < 0.5 * ln)
+                # an end face is steep to the wall, or crosses the layer however obliquely: a cap cut
+                # by a web's face, where the web meets a round root off its middle
+                through = np.abs(np.roll(an[:, 1], -1) - an[:, 1]) > 0.5 * (an[:, 1].max() - an[:, 1].min())
+                steep = (ln > _SUM_ROUNDOFF) & (through | (np.abs(np.einsum("ij,ij->i", E, T)) < 0.5 * ln))
                 faces = []
                 for i in (int(x) for x in np.flatnonzero(steep)):
                     j = (i + 1) % len(an)
                     p, q = ring[i], ring[i + 1]
                     (ap, np_), (aq, nq) = an[i], an[j]
                     outer, inner, a_o, n_o = (p, q, ap, np_) if np_ > nq else (q, p, aq, nq)
-                    faces.append((a_o, outer, inner, n_o, float(ln[i])))
+                    faces.append((a_o, outer, inner, n_o, float(ln[i]), ap + 0.5 * ((aq - ap + 0.5 * L) % L - 0.5 * L)))
                 # a part can hold more than one range: where a web cuts a cap down to the skin
                 # and leaves the two sides touching at a point, the ring is one part with a
                 # notch. Interior faces bound the sub-ranges; a sub-range is present where the
-                # cap's mid-depth point lies inside the ring.
+                # mid-depth point halfway between the middles of its two faces lies inside the ring
+                # (halfway between their feet it can be beside the notch of a web that leans).
                 n_mid = 0.5 * (float(an[:, 1].min()) + float(an[:, 1].max()))
                 cap_t = float(an[:, 1].max() - an[:, 1].min())
                 cuts = sorted({float(a_ref + (f[0] - a_ref + 0.5 * L) % L - 0.5 * L) for f in faces
                                if f[4] >= 0.5 * cap_t})
                 bounds = [lo] + [c for c in cuts if lo + _MERGE * self.h < c < hi - _MERGE * self.h] + [hi]
                 ranges: list[list[float]] = []
+
+                def middle(b: float, faces: list = faces) -> float:
+                    """The arc coordinate of the end face at ``b`` at its middle depth (``b`` where there is none)."""
+                    face = min((f for f in faces if abs((f[0] - b + 0.5 * L) % L - 0.5 * L) <= _MERGE * self.h),
+                               default=None, key=lambda f: -f[4])
+                    return b if face is None else b + ((face[5] - b + 0.5 * L) % L - 0.5 * L)
+
                 for b0, b1 in zip(bounds[:-1], bounds[1:]):
-                    P_, T_ = loop.at(0.5 * (b0 + b1))
+                    P_, T_ = loop.at(0.5 * (middle(b0) + middle(b1)))
                     q = P_[0] + n_mid * loop.outward(T_)[0]
                     if not point_in_ring(ring, q):
                         continue
@@ -1431,30 +1504,109 @@ class _Mesher:
                     ranges = [[lo, hi]]
                 for r_lo, r_hi in ranges:
                     tol_e = max(0.25 * (r_hi - r_lo), _COINCIDENT)
-                    ends = []
+                    ends: list[float] = []
+                    ends_at: list[_Face | None] = []
                     for end in (r_lo, r_hi):
                         near = [f for f in faces if abs((f[0] - end + 0.5 * L) % L - 0.5 * L) <= tol_e]
                         if not near:
                             ends.append(float(end) % L)
+                            ends_at.append(None)
                             continue
-                        a_o, outer, inner, n_o, _ = max(near, key=lambda f: (-abs((f[0] - end + 0.5 * L) % L - 0.5 * L) // (_MERGE * self.h), f[4]))
+                        a_o, outer, inner, n_o, *_ = max(near, key=lambda f: (-abs((f[0] - end + 0.5 * L) % L - 0.5 * L) // (_MERGE * self.h), f[4]))
                         a_o = float(a_o) % L
                         # a face on a run end is that run end's column: the polygons are chord
                         # polylines, so a cap ending on a partition boundary lands a fraction of
                         # the wall thickness from it
                         snap = max(_MERGE * self.h, _FACE_SNAP * float(loop.gauge_at(a_o)))
-                        for b in loop.a0:
+                        for k, b in enumerate(loop.a0):
                             moved = abs((b - a_o + 0.5 * L) % L - 0.5 * L)
-                            if 0.0 < moved <= snap:
+                            if 0.0 < moved <= snap and not self._on_web_face(junctions.get(k), outer, inner):
                                 emit_event("clamp", "mesh.solid.section", "cap end face moved onto the run end",
                                            layer=label, a_face=float(a_o), a_run_end=float(b), moved_m=float(moved),
                                            margin_m=float(snap - moved))
                                 a_o = float(b)
                         face = _Face(a_o, 0.5 * loop.gauge_at(a_o) - n_o, outer, inner, float(loop.locate(inner)[0]))
-                        self._faces.append(face)
                         ends.append(face.a)
-                        self._face_ranges.append((label, len(self.partial.get(label, ())), len(ends) - 1))
-                    self.partial.setdefault(label, []).append((ends[0], ends[1]))
+                        ends_at.append(face)
+                    found.append((label, ends, ends_at))
+        for label, ends, ends_at in self._without_slivers(found):
+            for e, f in enumerate(ends_at):
+                if f is not None:
+                    self._faces.append(f)
+                    self._face_ranges.append((label, len(self.partial.get(label, ())), e))
+            self.partial.setdefault(label, []).append((ends[0], ends[1]))
+
+    def _without_slivers(self, parts: list[tuple[str, list[float], list[_Face | None]]]
+                         ) -> list[tuple[str, list[float], list[_Face | None]]]:
+        """``parts`` with each part that has one end face only joined to the part it touches.
+
+        Where a cap's partition boundary and a leaning web's face leave the same column, the
+        cap between them is a triangle: it has the web's face and no other, and no width
+        on the wall. The cap's next part starts on that column, with the boundary as its
+        end face. It takes the triangle in and ends on the web's face instead: the face's
+        line, from the cap's inner surface to its outer one.
+
+        Where the boundary leaves the web's face part-way through the cap, the triangle is
+        on the inner part of that face and the next part has the outer part of it as its
+        end face: the two are one face, the next part's.
+        """
+        loop = self.loop
+        L = loop.length
+        out = [(label, list(ends), list(faces)) for label, ends, faces in parts]
+        drop = set()
+        for i, (label, _, faces) in enumerate(out):
+            only = [f for f in faces if f is not None]
+            if len(only) != 1:
+                continue
+            sliver = only[0]
+            for j, (other, ends_j, theirs) in enumerate(out):
+                if j == i or j in drop or other != label or None in theirs:
+                    continue
+                snap = max(_MERGE * self.h, _FACE_SNAP * float(loop.gauge_at(sliver.a)))
+                # the outer part of the same face: it ends where the triangle's face starts
+                e = next((e for e, f in enumerate(theirs) if f is not None
+                          and float(np.linalg.norm(f.inner - sliver.outer)) <= snap), None)
+                if e is not None:
+                    outer_part = theirs[e]
+                    assert outer_part is not None
+                    theirs[e] = dataclasses.replace(outer_part, inner=sliver.inner, a_inner=sliver.a_inner)
+                    drop.add(i)
+                    break
+                e = next((e for e, f in enumerate(theirs) if f is not None
+                          and abs((f.a - sliver.a + 0.5 * L) % L - 0.5 * L) <= snap), None)
+                if e is None:
+                    continue
+                run = loop.runs[loop.run_index((ends_j[0] + 0.5 * ((ends_j[1] - ends_j[0]) % L)) % L)]
+                keys = tuple(run.layers)
+                if label not in keys:
+                    continue
+                th = tuple(getattr(run, "layer_thicknesses_m", ()) or ())
+                if len(th) != len(keys):
+                    th = tuple([float(run.thickness) / len(keys)] * len(keys))
+                # the cap's outer surface: under the layers outside it (the stack is innermost first)
+                top = float(sum(th[len(keys) - keys[::-1].index(label):]))
+                along = sliver.outer - sliver.inner
+                along = along / max(float(np.linalg.norm(along)), _TINY)
+                p = np.array(sliver.outer, float)
+                for _ in range(8):
+                    a_p, n_p = loop.locate(p)
+                    p = p + (0.5 * float(loop.gauge_at(a_p)) - float(n_p) - top) * along
+                a_p, n_p = loop.locate(p)
+                face = _Face(float(a_p) % L, 0.5 * float(loop.gauge_at(a_p)) - float(n_p), p, sliver.inner,
+                             sliver.a_inner)
+                for b in loop.a0:
+                    # beside a run end the face's column would cross the run end's own: the face
+                    # stands on that column, from its point on the cap's outer surface
+                    moved = abs((float(b) - face.a + 0.5 * L) % L - 0.5 * L)
+                    if moved <= snap:
+                        emit_event("clamp", "mesh.solid.section", "cap end face moved onto the run end",
+                                   layer=label, a_face=float(face.a), a_run_end=float(b), moved_m=float(moved),
+                                   margin_m=float(snap - moved))
+                        face = _Face(float(b), top, self.column_point(float(b), top), sliver.inner, sliver.a_inner)
+                theirs[e], ends_j[e] = face, face.a
+                drop.add(i)
+                break
+        return [p for i, p in enumerate(out) if i not in drop]
 
     def present(self, k: int, a: float) -> list[_Layer]:
         """The layers of run ``k`` present at ``a`` (a partial layer only between its faces)."""
@@ -1854,6 +2006,21 @@ class _Mesher:
         return [("end", *at_web[k]) if k in at_web else ("end", part(runs[k - 1].name), part(runs[k].name))
                 for k in range(len(self.loop.a0))]
 
+    def _on_web_face(self, junction: tuple[str, int] | None, outer: np.ndarray, inner: np.ndarray) -> bool:
+        """A cap's end face from ``outer`` to ``inner`` stands on a face of the web that has this junction.
+
+        Under a thick wall a thin web's junction can be nearer to the web's face than the
+        polygons' chord error allows for (BG-121); the cap still ends on the face.
+        """
+        if junction is None:
+            return False
+        run = next(r for r in self.graph.webs if r.name == junction[0])
+        P = np.asarray(run.points, float)[:, :2]
+        e = (P[-1] - P[0]) / np.linalg.norm(P[-1] - P[0])
+        total = float(sum(getattr(run, "layer_thicknesses_m", ()) or (float(run.thickness),)))
+        off = [abs(float((q[0] - P[0, 0]) * -e[1] + (q[1] - P[0, 1]) * e[0])) for q in (outer, inner)]
+        return all(abs(x - 0.5 * total) <= _FACE_SNAP * total for x in off)
+
     def _junctions(self) -> dict[int, tuple[str, int]]:
         """The run ends that are a web's junction with the loop: ``{run end: (web, end of the web)}``.
 
@@ -1968,9 +2135,22 @@ class _Mesher:
                 continue
             if self.columns is not None:
                 continue  # prescribed columns: no columns of the mesher's own spacing
-            n = max(1, int(np.ceil(span / self.h - _COINCIDENT)))
-            out += [(a + span * q / n) % L for q in range(1, n)]
+            # a column is square to the wall and a cap's end face need not be: under a thick cap
+            # the columns begin where the face leaning over them has reached the cap's inner side
+            lean_a, lean_b = self._lean(a, +1), self._lean(b, -1)
+            free = span - lean_a - lean_b
+            if free <= 0.0:
+                continue
+            n = max(1, int(np.ceil(free / self.h - _COINCIDENT)))
+            out += [(a + lean_a + free * q / n) % L for q in range(1, n)]
         return out
+
+    def _lean(self, a: float, way: int) -> float:
+        """How far a cap's end face at ``a`` leans over the wall beside it, along ``a`` (``way`` 1) or against it (-1)."""
+        L = self.loop.length
+        over = [way * ((f.a_inner - f.a + 0.5 * L) % L - 0.5 * L) for f in self._faces
+                if abs((f.a - a + 0.5 * L) % L - 0.5 * L) <= self.merge]
+        return max([0.0, *(x for x in over if x > self.merge)])
 
     def _wedge(self, stations: list[float]) -> tuple[list[float], list[int], list[float], list[bool],
                                                        dict[int, tuple[int, bool]]]:
@@ -2208,12 +2388,18 @@ class _Mesher:
                 if (run.name, k) in ends_of or (run.name, k) in self.web_junctions:
                     a_run = float(loop.a0[ends_of[run.name, k]]) if (run.name, k) in ends_of else \
                         float(loop.locate(w0 if k == 0 else w1)[0]) % L
+                    x_run = float((self._inner_face(a_run, -1) - w0) @ m)
+                    on_outer = any(abs((feet[k][q] - a_run + 0.5 * L) % L - 0.5 * L) <= self.merge for q in (0, -1))
+                    if abs(x_run) >= 0.5 * total - self.merge or on_outer:
+                        # under a thick wall the junction's column can pass beside a thin web
+                        # (BG-121): it is no line of the web then
+                        continue
                     junction[k] = a_run
                     if centre.size:
                         for c in centre:
                             feet[k][int(c)] = a_run
                     else:
-                        per_end[k].append((float((self._inner_face(a_run, -1) - w0) @ m), a_run))
+                        per_end[k].append((x_run, a_run))
             # a sub-layer of no thickness on the mid-line (its two row lines are one line
             # there): the junction's line is inside it, a line of its own between the two,
             # as it is where the sub-layer has a thickness, so the web's lines keep their
@@ -2338,13 +2524,17 @@ class _Mesher:
         L = loop.length
         a_end, _ = loop.locate(end)
         span = 4.0 * (float(self.loop.gauge.max()) + float(np.ptp(lines))) + 2.0 * self.h
+        near = [(f.a - a_end + 0.5 * L) % L - 0.5 * L for f in self._faces]
+        at_faces = np.array([a_end + d for d in near if abs(d) < span], float)
         out = []
         for nk in lines:
             def g(a: float, side: int) -> float:
                 return float((self._inner_face(a % L, side) - w0) @ m) - nk
-            xs = a_end + np.linspace(-span, span, 81)
+            # the wall's depth jumps at a cap's end face, so the faces are ends of the search's steps:
+            # a thin web's foot between two of them is not stepped over
+            xs = np.unique(np.concatenate([a_end + np.linspace(-span, span, 81), at_faces]))
             gs = np.array([g(x, -1) for x in xs])
-            cand = [i for i in range(80) if gs[i] == 0.0 or gs[i] * gs[i + 1] < 0.0]
+            cand = [i for i in range(len(xs) - 1) if gs[i] == 0.0 or gs[i] * gs[i + 1] < 0.0]
             if not cand:
                 raise ValueError("a web does not meet the skin's inner face")
             i = min(cand, key=lambda i: abs(xs[i] - a_end))
@@ -2434,6 +2624,15 @@ class _Mesher:
             mids = set(self.mid.values())
             planned = self.hit_plan.get(run.name, set())
             found = self.web_hits_found.setdefault(run.name, [])
+            on_foot_face: dict[int, set[int]] = {}
+            for side in (0, len(lines) - 1):
+                below: set[int] = set()
+                for foot in (bot[side], top[side]):
+                    key = key_of.get(foot)
+                    if key is not None and key[0] == "loop" and self.face_at(st[int(key[1])]) is not None:
+                        below |= {i for k2, i in self.node_key.items()
+                                  if k2[0] == "loop" and k2[1] == key[1] and float(k2[2]) > float(key[2])}
+                on_foot_face[side] = below
             for flag, side in enumerate((0, len(lines) - 1)):
                 b, t = nb[side], nt[side]
                 d = t - b
@@ -2445,7 +2644,9 @@ class _Mesher:
                     if not tol_u < u < 1 - tol_u:
                         continue
                     name = loop_name(idx)
-                    near = bool(np.linalg.norm(b + u * d - p) <= tol_line)
+                    # a node below the line's foot on its own column is on the cap end face that
+                    # column runs along, and the web's face ends on that face
+                    near = bool(np.linalg.norm(b + u * d - p) <= tol_line) or idx in on_foot_face[side]
                     if near:
                         found.append((flag, name))
                     # a loop node on the line at another station of the blade is on it here
@@ -2573,27 +2774,8 @@ class _Mesher:
                 use[key] = use.get(key, 0) + 1
                 direct[key] = (a, b)
         free = [direct[k] for k, v in use.items() if v == 1]
-        nxt: dict[int, list[int]] = {}
-        for a, b in free:
-            nxt.setdefault(a, []).append(b)
-        loops = []
-        seen: set[tuple[int, int]] = set()
-        for a, b in free:
-            if (a, b) in seen:
-                continue
-            ring = [a]
-            cur, prev = b, a
-            seen.add((a, b))
-            while cur != a and len(ring) <= len(free):
-                ring.append(cur)
-                cand = [x for x in nxt.get(cur, []) if (cur, x) not in seen]
-                if not cand:
-                    break
-                prev, cur = cur, cand[0]
-                seen.add((prev, cur))
-            if cur == a:
-                loops.append(ring)
         X = np.asarray(self.nodes)
+        loops = _boundary_rings(free, X)
         for ring in loops:
             P = X[ring]
             area = 0.5 * float(np.sum(P[:, 0] * np.roll(P[:, 1], -1) - np.roll(P[:, 0], -1) * P[:, 1]))
@@ -2601,16 +2783,18 @@ class _Mesher:
             # in the walls) runs clockwise
             if area >= 0.0:
                 continue
-            cen = P.mean(axis=0)
-            region = None
-            for r in cores:
-                if _in_geom(r.polygon, cen) or any(_in_geom(r.polygon, 0.5 * (P[i] + cen)) for i in range(0, len(P), 7)):
-                    region = r
-                    break
-            if region is None:
-                continue
             tris = triangulate_ring(np.column_stack([P[::-1], np.zeros(len(P))]), size=self.h,
                                     pattern="unstructured", split_boundary=False)
+            # the core most of the cell lies in: a cell can wrap round another one, and a point
+            # of its boundary or its middle can be in the wrong core
+            T = np.asarray(tris, float)[:, :, :2]
+            u, v = T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]
+            size = 0.5 * np.abs(u[:, 0] * v[:, 1] - u[:, 1] * v[:, 0])
+            largest = np.argsort(-size, kind="stable")[:_CORE_VOTES]
+            share = [float(sum(size[k] for k in largest if _in_geom(r.polygon, T[k].mean(axis=0)))) for r in cores]
+            if max(share) <= 0.0:
+                continue
+            region = cores[int(np.argmax(share))]
             ids_ring = ring[::-1]
             lookup = {(round(float(p[0]), 12), round(float(p[1]), 12)): i for i, p in zip(ids_ring, P[::-1])}
             tol = _COINCIDENT * max(1.0, float(np.abs(P).max()))

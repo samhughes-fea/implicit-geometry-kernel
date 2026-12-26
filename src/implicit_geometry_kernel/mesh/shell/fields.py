@@ -48,10 +48,11 @@ def element_tz(mesh, geo) -> tuple[np.ndarray, np.ndarray]:
     """``(t, z)`` of each element's centroid on its partition's patch.
 
     ``t`` is NaN for rib and tip-closure elements, which have no (t, z) patch.
-    ``z`` is the centroid's span position for every element. Where the element's
-    partition is not in the section at its centroid, ``t`` is the mean of its
-    nodes that have the partition (BG-136), and with no such node that of the
-    closest point on the partition at the nearest mesh station that has it (BG-201).
+    ``z`` is the centroid's span position. Where the element's partition is not in
+    the section there, both are read where it is: the mean over the element's
+    nodes that have the partition (BG-136), and with no such node the closest
+    point on the partition at the nearest mesh station that has it (BG-201). A
+    layer or a field given on the partition is then looked up on its span.
     """
     nodes = np.asarray(mesh.nodes, float)
     n = len(mesh.elements)
@@ -77,11 +78,15 @@ def element_tz(mesh, geo) -> tuple[np.ndarray, np.ndarray]:
         # row) has its centroid off the mid-surface; its nodes are on it.
         at_nodes = np.array([_node_t_on(geo, cache, mesh.partition[i], nodes[j]) for j in conn])
         if np.isfinite(at_nodes).any():
-            t[i] = float(at_nodes[np.isfinite(at_nodes)].mean())
+            on = np.isfinite(at_nodes)
+            z_on = nodes[list(conn), 2][on]
+            # The mean of equal numbers can round past them, off the partition's end.
+            t[i], z[i] = float(at_nodes[on].mean()), float(np.clip(z_on.mean(), z_on.min(), z_on.max()))
             continue
         for zj in sorted(_mesh_stations(mesh), key=lambda v: abs(v - z[i]))[:_NEAR_ROWS]:
-            t[i] = _node_t_on(geo, cache, mesh.partition[i], np.array([c[0], c[1], zj]))
-            if np.isfinite(t[i]):
+            t_row = _node_t_on(geo, cache, mesh.partition[i], np.array([c[0], c[1], zj]))
+            if np.isfinite(t_row):
+                t[i], z[i] = t_row, zj
                 break
     return t, z
 

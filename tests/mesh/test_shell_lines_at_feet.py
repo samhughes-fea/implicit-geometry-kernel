@@ -11,6 +11,7 @@ import pytest
 from implicit_geometry_kernel import Airfoil, BladeGeometry, Station
 from implicit_geometry_kernel.mesh import apply_layer_extents, shell_mesh
 from implicit_geometry_kernel.mesh.shell.fields import element_tz
+from implicit_geometry_kernel.mesh.shell.partition_mesh import shell_graph_at
 from implicit_geometry_kernel.structure import LayerExtent
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -52,13 +53,22 @@ PATHS = pytest.mark.parametrize("fore, aft, zs", [
 
 
 def _check_layers(mesh, blade):
-    """Every skin and web element has a place on its partition, and the layer that covers the partition."""
+    """Every skin and web element has a place on its partition, and the layer that covers the partition.
+
+    Each layer spans only the part of the span that has the partition, as the layers read from a windIO file do.
+    """
     panels = [i for i, s in enumerate(mesh.surface) if s in ("skin", "web")]
     t, _z = element_tz(mesh, blade)
     assert np.isfinite(t[panels]).all()
+    spans = {}
+    for z in np.union1d(mesh.stations, np.linspace(mesh.stations[0], mesh.stations[-1], 41)):
+        graph = shell_graph_at(blade, z)
+        for run in graph.loop + graph.webs:
+            spans.setdefault(run.name, []).append(float(z))
     hosts = sorted({mesh.partition[i] for i in panels})
-    layered = apply_layer_extents(mesh, blade, [LayerExtent(f"ply@{h}", h, (0.0, 1.0), 0.001, layer="ply")
-                                                 for h in hosts])
+    layered = apply_layer_extents(mesh, blade, [
+        LayerExtent(f"ply@{h}", h, (0.0, 1.0), 0.001, layer="ply", z_range=(min(spans[h]), max(spans[h])))
+        for h in hosts])
     assert all(layered.layers[i] == ("ply",) for i in panels)
 
 
@@ -73,7 +83,8 @@ def test_a_cap_edge_that_reaches_a_web_foot_part_way_along_the_span_is_meshed(fo
 
 def test_an_element_past_the_end_of_its_partition_has_a_place_on_it():
     """BG-201: the triangle that closes a step between two rows' partitions lies in the plane of the row that has
-    not got its partition, so neither its centroid nor its nodes gave it a ``t``, and it got no layer."""
+    not got its partition, so neither its centroid nor its nodes gave it a ``t``, and it got no layer. Its place
+    is on the row that has the partition, where the partition's layers end."""
     blade, part = _blade(_along((0, 0.45)), _along((0, 0.55), (1, 0.55), (1.2, 0.65))), "skin_pressure_surface:bay_2"
     runs = {z: {r.name: r.points for r in blade.section_at(z).shell_graph().loop} for z in (1.0, 1.2)}
     assert part in runs[1.0] and part not in runs[1.2]
@@ -81,7 +92,8 @@ def test_an_element_past_the_end_of_its_partition_has_a_place_on_it():
     step = SimpleNamespace(nodes=np.array([[x, y, 1.2], [x + 0.01, y, 1.2], [x, y + 0.01, 1.2]]), elements=((0, 1, 2),),
                            surface=("skin",), partition=(part,), stations=(0.0, 1.0, 1.2))
     (t,), (z,) = element_tz(step, blade)
-    assert t == pytest.approx(0.5, abs=0.1) and z == pytest.approx(1.2)
+    assert t == pytest.approx(0.5, abs=0.1) and z == 1.0
+    assert LayerExtent("ply", part, (0.0, 1.0), 0.001, z_range=(0.0, 1.0)).contains(t, z)
 
 
 def _rings(paths, z, webs=(0.2, 0.5), length=4.0, tol=0.01):

@@ -157,6 +157,7 @@ entries are from a retired repo-root log.
 | [BG-142](#bg-142) | A windIO web ran past the end of its layers, so its elements there had no layer | **Fixed** |
 | [BG-149](#bg-149) | A web that leaves the section and returns along the span is refused by the partition shell mesher | **Fixed** |
 | [BG-150](#bg-150) | The section cut raises over a few millimetres of span beside a web's first station | **Fixed** |
+| [BG-202](#bg-202) | The shell mesher stops when every layer edge of a windIO blade is a mesh line | **Open** (#594) |
 | [BG-201](#bg-201) | A skin element past the end of its partition got no layers | **Fixed** |
 | [BG-200](#bg-200) | A web quad between two rows close together is three times as wide on one row as on the other | **Open** (#593) |
 | [BG-193](#bg-193) | A blade outline that folds back at a blunt trailing edge folds a strip of the shell mesh beside the closure | **Open** (#587) |
@@ -4177,10 +4178,32 @@ changes in a bay that short is not traced yet.
 between them can lie in the plane of the row that has not got its partition. BG-136 took such an
 element's place from its nodes; here none of them is on the partition either.
 
+A layer read from a windIO file spans only the part of the span that has its partition, so a `t`
+alone is not enough: looked up at the centroid's own `z`, the element is past the end of every layer.
+
 **Fix.** With no node on the partition, `element_tz` takes the closest point on the partition at
-the nearest mesh row that has it.
+the nearest mesh row that has it. Wherever `t` is read on another row than the centroid's, `z` is
+that row's too, so a layer or a field is looked up where the partition is.
 
 **Test.** `tests/mesh/test_shell_lines_at_feet.py::test_an_element_past_the_end_of_its_partition_has_a_place_on_it`,
 and every skin and web element of the four synthetic blades there has a place and its layer.
 
 **Status.** Fixed (closes #592).
+
+## BG-202
+
+**Symptom.** `shell_mesh` with the layers of a published wind blade's windIO file as sub-partitions,
+`mesh_lines="all"` (the default) and $h$ = 1 m, stops with `the skin loop's mesh lines change order or
+number`. 0.9.17 stops on the same blade, so it is older than #540.
+
+**Evidence.** Two rows near the root, where the layers' edges run close to the caps' and the webs' own
+lines: a layer's edge swaps with a cap's edge (in 0.9.17, with a web's foot).
+
+**Root cause.** Not traced yet. BG-097 is the same message for other lines.
+
+**Fix.** None yet. With `mesh_lines="span"` the mesh is built, and an element takes the layers over it
+at their covered share.
+
+**Test.** None yet.
+
+**Status.** Open (#594).

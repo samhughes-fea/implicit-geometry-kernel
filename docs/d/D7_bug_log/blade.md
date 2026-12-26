@@ -195,6 +195,7 @@ entries are from a retired repo-root log.
 | [BG-183](#bg-183) | A windIO blade with a spar cap on one side only gets a floor-thick cap on the other | **Open** (#582) |
 | [BG-184](#bg-184) | A thick aerofoil from points folds back at a blunt leading edge | **Open** (#584) |
 | [BG-205](#bg-205) | A section's cavity cores are cut along plumb lines where its webs lean | **Open** |
+| [BG-207](#bg-207) | The shell graph gives the skin a piece of spar cap that runs on past a web's foot | **Fixed** |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
 cylinder cluster, pressure-skin holes, ParaView RGB, IEA 15 wrap, IEA 3.4
@@ -4306,6 +4307,36 @@ region graph and both meshers.
 
 **Status.** Open (#582).
 
+
+## BG-207
+
+**Symptom.** Where a spar cap runs on past a web's foot by a few centimetres, the shell
+graph gave that piece of cap to the skin. The section's own regions hold it as cap, but
+the shell mesh and the thin-walled section, both built on the graph's runs, carried it at
+skin thickness, so their cap was narrower than the section's. On published blades of the
+data checkout it was a few per cent of a cap's width over parts of the inboard span,
+wherever a cap overhangs a web.
+
+**Evidence.** The solid mesher's per-region area check on a published blade, then the
+graph's cap runs compared with the section's cap regions at every 2 % of the span of the
+published blades.
+
+**Root cause.** `split_skin_at_cap_footprints` skipped any piece of a cap's bond shorter
+than the sliver window it uses for its cuts, `max(tol, 0.01 L, 1 mm)` with `L` the side's
+length. The window was there so that a cap meant to end on a web's foot, which ends a
+rounding error past it, does not cut a sliver of skin; it was never meant for a real
+overhang, which on a blade of a few metres' chord is shorter than 1 % of a side.
+
+**Fix.** A piece of cap is dropped only if it is shorter than the skin is thick (and than
+the gap tolerance), so the corner of a junction still gives no piece, and any longer piece
+is cap. The sliver window still governs where a cut is made, as before. No catalogue
+section changes: their cap ends lie on web feet.
+
+**Test.** `tests/section/test_cap_overhang_keeps_its_run.py`: a cap that runs 4 cm past
+each of two webs on a 10 m chord keeps both pieces in its run, which is the cap wall's
+length (fails before the fix).
+
+**Status.** Fixed (#PRNUM).
 
 ## BG-205
 

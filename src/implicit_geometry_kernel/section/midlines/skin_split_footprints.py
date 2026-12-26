@@ -91,8 +91,14 @@ def split_skin_at_cap_footprints(
                 s_lo, s_hi = sorted(
                     (_s_on_polyline(hp[0], pts), _s_on_polyline(hp[-1], pts))
                 )
-                min_remnant = max(tol, 0.01 * max(L, 1e-12), 1e-3)
-                if (s_hi - s_lo) < min_remnant:
+                # a cut closer than this to a panel's end would leave a sliver of skin
+                floor = max(tol, 1e-3)
+                min_remnant = max(floor, 0.01 * max(L, 1e-12))
+                # but a piece of cap is dropped only if it is shorter than the skin is
+                # thick, within the corner of a junction: a cap that runs on past a web's
+                # foot by more is still cap there (BG-207), where any piece shorter than
+                # the sliver window was given to the skin beyond the foot
+                if (s_hi - s_lo) < max(floor, float(hosts[0][1].thickness_m)):
                     continue
                 overlap = []
                 for k in range(len(panels) - 1):

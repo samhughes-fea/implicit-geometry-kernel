@@ -70,6 +70,63 @@ difference is the regions' chord polylines against the mesh's curved edges
 ([R7](../r/R7_section_properties.md), equation R7.4), not the integrators. Test:
 `tests/validation/test_occ_layered_solid.py` (same extra and workflow).
 
+**Gmsh.** `mesh.gmsh.section_solid_mesh` and `mesh.gmsh.span_solid_mesh` (extra `[mesh]`,
+[decision 0032](../decisions/0032-solid-geometry-for-benchmarks.md)) mesh the same solid
+regions with OpenCascade and Gmsh. They share the regions with the kernel's own solid
+meshers and nothing else, so they check what region areas cannot: that the elements of
+two regions are joined. The measure for that is the Saint-Venant torsion constant of the
+section taken as one material, $J = \int (x^2 + y^2)\,dA - \int |\nabla\omega|^2\,dA$,
+with the warping function $\omega$ solved on the mesh. A slit or an overlap changes it.
+On the walls alone the section is a thin multi-cell tube and $J$ is most sensitive.
+
+The blade is the tapered, twisted NACA 2418 blade above at $z = 2$ m (chord 1.07 m,
+skin 3 mm, caps 8 mm, webs 2 mm), layouts `2D-F-LC-0R` and `3D-F-LC-0R`, both trailing
+edges. The kernel's mesh is quadratic with 20 mm elements and one row per layer; Gmsh's
+is quadratic with 2 mm edges in the walls. Kernel over Gmsh, less 1:
+
+| Quantity | Walls and cores | Walls only |
+|---|---|---|
+| Area | $6.5\times10^{-5}$ | $6\times10^{-6}$ |
+| $I_{xx}$, $I_{yy}$ | $1.4\times10^{-4}$, $1.0\times10^{-4}$ | $1.0\times10^{-4}$, $3\times10^{-5}$ |
+| Torsion constant | $1.6\times10^{-4}$ | $2.1\times10^{-3}$ |
+| Elements, kernel and Gmsh | 630 and 12,500 to 14,600 | 200 to 230 and 9,600 to 11,500 |
+| Least scaled corner Jacobian, kernel and Gmsh | 0.24 and 0.001 to 0.07 | the same |
+
+Each cell is the worst of the four blades. The differences in area and second moments are
+the kernel's curved edges against the regions' chords (R7.4). The walls-only torsion
+constant is the kernel's coarse mesh: with four rows per layer and 10.7 mm elements the
+difference is $9\times10^{-4}$, and Gmsh's own value moves by $1\times10^{-4}$ from 2 mm
+to 0.5 mm edges.
+
+Over a bay of 0.25 m, `layered_solid_mesh` (50 mm, quadratic) agrees with Gmsh's
+tetrahedra to $5.8\times10^{-5}$ in volume and to $1.8\times10^{-4}$ in every region but
+the trailing-edge bond (0.24 %, as in the section). Unlike the OpenCascade check, this
+covers every region, whatever the vertex counts of its polygons at the two stations.
+
+The section comparison was also run once over the 80 catalogue layouts with `LC` and
+`LE` webs and no ribs (medial trailing edge, 4 mm Gmsh edges in the walls). Area is within
+$7\times10^{-5}$, second moments within $1.4\times10^{-4}$ and torsion within
+$2\times10^{-4}$ on all of them, and every region but the bond within $10^{-3}$, except for
+one web on two layouts. The benchmark found three defects in `section_solid_mesh`, open:
+
+- [BG-155](../d/D7_bug_log/blade.md#bg-155): a slit between a web and the end of a cap
+  thicker than the element size, which takes 0.9 % off the torsion constant of a section
+  with 20 mm caps.
+- [BG-156](../d/D7_bug_log/blade.md#bg-156): two folded triangles at a pinched trailing
+  edge below 6 mm elements.
+- [BG-157](../d/D7_bug_log/blade.md#bg-157): the end of a web counted as cap on
+  `4C-F-LE-0R` and `4D-F-LE-0R`.
+
+`span_solid_mesh` needs the regions to meet in the same way at every station and raises
+where they do not. Of the 40 `LC` layouts with either trailing edge, 65 of the 80 cases
+mesh between 2.0 and 2.25 m. The others are the layouts without spar caps with a medial
+trailing edge, where a 0.5 mm² sliver of skin beside the bond is a part of its own at one
+station only, and `4C-F-LC-0R` and `5C-CN-LC-0R`, where a cap edge passes a web between
+the two.
+
+Test: `tests/validation/test_gmsh_solid_meshes.py` (`fuzz` workflow). The table is
+`python scripts/bench_solid_mesh.py --span`.
+
 **Section tools on public blades.** PreComp, BECAS and VABS give stiffness, which
 needs materials the kernel does not have. Their geometric parts (area and inertia
 with unit modulus) on the public reference blades are the next comparison; it needs

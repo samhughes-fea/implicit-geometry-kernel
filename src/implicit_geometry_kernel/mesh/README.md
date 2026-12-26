@@ -14,7 +14,7 @@ Conforming shell meshes, fills, quality metrics, and health classification.
 | `tables/` | Mesh tables: `records.py`, `geometry.py` (edges, corners), `checks.py` (failure queries), `dump.py` (CSV), `tables.py` (`assemble`) |
 | `export/` | VTK writers |
 | `fill/` | Polygon Voronoi and Steiner Delaunay |
-| `gmsh/` | Optional Gmsh comparison (`[mesh]` extra) |
+| `gmsh/` | Optional Gmsh comparison (`[mesh]` extra): shell partitions, section and span solids |
 
 ## Imports
 

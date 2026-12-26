@@ -1,6 +1,6 @@
 """The loft of each published windIO blade reproduces the planform its file states.
 
-Draws Figure V5.1 of the V manual (docs/v/V5_published_blades.md) and checks, for the
+The study of the V manual's V5 (docs/v/V5_published_blades.md). Checks, for the
 five windIO blades of the private blade data (NREL 5 MW, IEA 3.4, 10, 15 and
 22 MW), read by ``BladeGeometry.from_windio``:
 
@@ -13,7 +13,8 @@ five windIO blades of the private blade data (NREL 5 MW, IEA 3.4, 10, 15 and
 
 The blade files are private and are read from a separate checkout (PRIVATE_DATA_DIR,
 or a git-ignored private_data/ folder). Without it the script prints a
-notice and exits 0. Only summary numbers and figures leave the catalogue.
+notice and exits 0. The figure it draws is git-ignored: nothing computed
+from the blade files is committed (G-0026).
 
     python examples/blade/22_published_planforms/published_planforms.py
 """

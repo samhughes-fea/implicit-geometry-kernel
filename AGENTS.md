@@ -71,7 +71,10 @@ These are this repository's own rules, numbered on from the shared ones above.
     packages; nothing anywhere names a private project.
 18. **Published blades** are read from a separate checkout (`PRIVATE_DATA_DIR`,
     or a git-ignored `private_data/`); tests and examples skip when it is
-    absent. Figures and summary results of published blades are fine.
+    absent. Nothing computed from those files is committed: no results,
+    golden values, report tables or figures
+    ([G-0026](https://github.com/samhughes-fea/repository-guidelines/blob/main/decisions/G-0026-public-reference-designs-can-be-local.md)).
+    Numbers a source publishes may be quoted.
 19. **Versions stay on 0.9.x** (`version-line: "0.9"` in the guidelines' `repos.yml`, passed to `release.yml`;
     [decision 0008](docs/decisions/0008-versioning.md)). Never set `__version__`
     to 1.0.0 or plan a 0.10.0. Release PRs are `chore(release): prepare 0.9.N`

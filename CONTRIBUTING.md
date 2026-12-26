@@ -56,7 +56,9 @@ sphinx-build -W -b html docs docs/_build/html   # with the [docs] extra
   case them.
 - **No private data.** Never commit confidential blade inputs (aerofoil
   coordinates, layups, planforms). Published blades are read from a
-  separate checkout set by `PRIVATE_DATA_DIR`, never copied in.
+  separate checkout set by `PRIVATE_DATA_DIR`, never copied in, and results
+  or figures computed from them are not committed
+  ([G-0026](https://github.com/samhughes-fea/repository-guidelines/blob/main/decisions/G-0026-public-reference-designs-can-be-local.md)).
 - **Figures.** Example PNGs are committed and shown in the example READMEs. Font
   rendering differs between machines, so commit a regenerated PNG only when the
   example's subject changed. `python scripts/figures.py --check` regenerates every

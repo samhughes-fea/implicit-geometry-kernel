@@ -456,6 +456,13 @@ closure (maintainer decision of 22 Dec 2026, decision 0052). A web within $e$ ed
 of another line along its whole height is not merged, since its two feet would then
 share a node: it stays a narrow member (Section 6).
 
+**A web with more than one run.** A blade that narrows and widens again can lose a
+web over its narrow part. The web's feet are one pair of mesh lines along the whole
+span, held across the gap as before a web starts; the web itself is one strip per
+unbroken run of stations, each with its own end rows, counts and block-graph member
+(`shear_web_2`, `shear_web_2#2`). Each run reaches one row past its last station,
+so two runs need three rows between them (BG-149).
+
 ### 3.6 Span grading
 
 Curvature sizing shortens the skin edges near the nose. Without a matching span
@@ -1174,7 +1181,7 @@ flat web quads; the one left is a skin quad of a pattern.
    partition that is on one mesh station only (a cap beside its end near the tip, 24
    to 125 quads on the gallery layouts whose webs are placed by the pitch axis) has
    no patch to take a curvature from and is reported as `unset`. The measurement
-   A web that leaves the section and returns along the span is refused (BG-149). The measurement
+   The measurement
    covers surfaces whose sections are convex loops; no smoothing of doubly curved
    blocks is built, since the table of Section 3.21 shows no shortfall there (plan
    row SS11).

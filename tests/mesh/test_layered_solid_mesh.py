@@ -616,3 +616,20 @@ def test_a_quadratic_prism_is_written_by_its_ten_corners(pentagons, tmp_path):
     arrays = read_vtu_arrays(tmp_path / "prisms2.vtu")
     types = np.asarray(arrays["types"])
     assert int(np.sum(types == 15)) == int(np.sum(np.asarray(mesh.kinds) == "Penta25")) > 0
+
+
+def test_a_cap_thicker_than_the_element_size_is_joined_to_its_web_bg155():
+    """Free faces between two stations are on the outer mould line only: none between a cap's end and a web."""
+    af = Airfoil.naca4("2418")
+    ends = [Station(0.0, 1.2, af, twist=8.0, pitch_axis=0.3), Station(6.0, 0.8, af, twist=0.0, pitch_axis=0.3)]
+    geo = BladeGeometry(ends, "2D-F-LC-0R", 0.003, 0.020, 0.002, pitch_axis=0.3, trailing_edge="medial")
+    h, zs = 0.012, [2.0, 2.012]
+    mesh = layered_solid_mesh(geo, column_shell_mesh(geo, h=h, zs=zs), h=h, order=1)
+    sides = {"Hex8": [(0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)],
+             "Wedge6": [(0, 1, 4, 3), (1, 2, 5, 4), (2, 0, 3, 5)]}
+    use = Counter(frozenset(int(e[i]) for i in side) for e, kind in zip(mesh.elements, mesh.kinds) for side in sides[kind])
+    free = {int(mesh.node_section[n]) for face, count in use.items() if count == 1 for n in face}
+    assert free
+    host, offset = mesh.section.node_host, mesh.section.node_n
+    assert all(host[n] == "loop" and offset[n] > 0.0 for n in free)
+    assert min(offset[n] for n in free) == pytest.approx(0.0015, rel=1e-6)

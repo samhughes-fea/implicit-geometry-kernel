@@ -160,7 +160,7 @@ entries are from a retired repo-root log.
 | [BG-151](#bg-151) | windIO layer extents put a piece of every layer of the loop on the trailing-edge closure | **Fixed** |
 | [BG-154](#bg-154) | The section solid mesh put a web's foot on the other skin where a cap edge was half the loop away | **Fixed** |
 | [BG-152](#bg-152) | A geodesic on a ruled patch turned at a station where the partition's edges kink | **Fixed** |
-| [BG-155](#bg-155) | The section solid mesh leaves a slit between a thick cap's end face and a web | **Open** (#557) |
+| [BG-155](#bg-155) | The section solid mesh leaves a slit between a thick cap's end face and a web | **Fixed** |
 | [BG-156](#bg-156) | The section solid mesh folds its quadratic triangles at a pinched trailing edge below 6 mm | **Open** (#558) |
 | [BG-157](#bg-157) | The section solid mesh gives a web's end to the spar cap it passes through | **Open** (#559) |
 | [BG-148](#bg-148) | A flat trailing face left a sliver strip of pressure skin beside the ring start, with triangles outside the closure | **Fixed** |
@@ -3782,15 +3782,20 @@ element size of 8 mm. Areas and second moments do not show it.
 torsion constant $1.1185\times10^{-3}$ m⁴ against $1.1285\times10^{-3}$ m⁴. The mesh's
 one-element sides meet four at a node at each cap end. The script is in #557.
 
-**Root cause.** Not traced to the line yet. The web's columns are spaced at the element
-size and one lands on the cap's end face; the cap's own column there has only its row
-lines.
+**Root cause.** `_Mesher._mesh_webs` took the loop's nodes on the web's faces as web
+columns, then filled every interval between them at the element size, the interval along
+the cap's end face too. The shell's web nodes given to the layered solid did the same, so
+`layered_solid_mesh` had the slit as well.
 
-**Fix.** Open. The two must share one set of nodes: the web's columns on a cap's end face
-are the cap's row lines, or the cap's rows are divided at the web's columns. Workaround:
-`rows_per_layer=2` or more, so that a row is no thicker than the element size.
+**Fix.** An interval of the web whose two ends are the ends of one side of a loop element
+is one element long, whatever the element size, and takes no prescribed column. Rows of
+the web there are as long as the cap's: `rows_per_layer` refines both. The torsion
+constant of the case above is now $1.6\times10^{-4}$ from Gmsh's.
 
-**Status.** Open (#557).
+**Test.** `tests/mesh/test_section_solid_mesh.py::test_a_cap_thicker_than_the_element_size_is_joined_to_its_web_bg155`
+and the test of that name in `tests/mesh/test_layered_solid_mesh.py`.
+
+**Status.** Fixed (closes #557).
 
 ## BG-156
 

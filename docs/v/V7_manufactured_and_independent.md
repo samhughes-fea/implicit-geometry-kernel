@@ -107,14 +107,14 @@ The section comparison was also run once over the 80 catalogue layouts with `LC`
 `LE` webs and no ribs (medial trailing edge, 4 mm Gmsh edges in the walls). Area is within
 $7\times10^{-5}$, second moments within $1.4\times10^{-4}$ and torsion within
 $2\times10^{-4}$ on all of them, and every region but the bond within $10^{-3}$, except for
-one web on two layouts. The benchmark found three defects in `section_solid_mesh`, open:
+one web on two layouts. The benchmark found three defects in `section_solid_mesh`:
 
-- [BG-155](../d/D7_bug_log/blade.md#bg-155): a slit between a web and the end of a cap
-  thicker than the element size, which takes 0.9 % off the torsion constant of a section
-  with 20 mm caps.
-- [BG-156](../d/D7_bug_log/blade.md#bg-156): two folded triangles at a pinched trailing
-  edge below 6 mm elements.
-- [BG-157](../d/D7_bug_log/blade.md#bg-157): the end of a web counted as cap on
+- [BG-155](../d/D7_bug_log/blade.md#bg-155), fixed: a slit between a web and the end of a
+  cap thicker than the element size, which took 0.9 % off the torsion constant of a
+  section with 20 mm caps. The difference is now $1.6\times10^{-4}$.
+- [BG-156](../d/D7_bug_log/blade.md#bg-156), open: two folded triangles at a pinched
+  trailing edge below 6 mm elements.
+- [BG-157](../d/D7_bug_log/blade.md#bg-157), open: the end of a web counted as cap on
   `4C-F-LE-0R` and `4D-F-LE-0R`.
 
 `span_solid_mesh` needs the regions to meet in the same way at every station and raises

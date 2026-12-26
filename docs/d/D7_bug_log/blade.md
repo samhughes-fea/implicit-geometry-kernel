@@ -2685,6 +2685,35 @@ collapses below three (no area) is dropped. Areas and golden numbers unchanged. 
 
 **Status.** Fixed 2026-12-16.
 
+## BG-109
+
+A modelling gap, not a defect in what the kernel builds (like BG-106).
+
+**Symptom.** `mesh.section_solid_mesh` places its columns at a uniform `element_size`
+along each run and its rows at a uniform `rows_per_layer` through each layer. A section
+model that resolves the singular stress at a corner of the section's material (the end of
+a ply or cap band, a web foot, a layer meeting a free edge such as a flat-back trailing
+edge) needs the elements to shrink geometrically toward that point: the field
+`sigma ~ K r^(lambda - 1)` is fitted from the nodes within a fraction of a ply thickness.
+`split=` grades rows through a layer only, as sub-layers, and nothing grades along a run.
+
+**Evidence.** anisotropic-section-model's parity-plan package B2 (its issue 333, PR 336):
+stress intensities and averaged stresses at free edges and ply corners converge to 0.3 %
+only on meshes graded toward the corner (ratio 16 to 64 over a band two plies wide), which
+it builds with its own structured patch builder (`solid.structured.graded`) for coupons.
+It cannot grade a blade cut, and its next step (ply drops and web ends as jumps between
+two section meshes) needs the same refinement at a drop's ply end.
+
+**Root cause.** Not covered by the first section-plane mesher (FD-009, decision 0049):
+uniform spacing was enough for the section's stiffness.
+
+**Fix.** Open (#394). Optional grading toward named points (band ends, web feet, cap
+ends, free edges): a ratio and a count of graded elements along the run and through the
+layers there, keeping conformity and the persistent column names. Which points to grade,
+and how much, stays the caller's choice.
+
+**Status.** Open (consumer gap, gap G36 in the refactor plan).
+
 ## BG-110
 
 **Symptom.** `mesh.node_parameters` (decision

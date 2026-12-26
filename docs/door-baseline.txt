@@ -72,9 +72,6 @@ past-door mesh/gmsh/partitions.py -> mesh.shell.types
 past-door mesh/gmsh/plane.py -> blade.topology.ribs
 past-door mesh/gmsh/shell.py -> blade.topology
 past-door mesh/gmsh/shell.py -> extract.curves
-past-door mesh/shell/fibre.py -> blade.fibre_paths
-past-door mesh/shell/fibre.py -> blade.patch
-past-door mesh/shell/fibre.py -> blade.reference_axis
 past-door mesh/shell/fields.py -> blade.hosts
 past-door mesh/shell/fields.py -> blade.loft.parallel_cuts
 past-door mesh/shell/fields.py -> blade.patch

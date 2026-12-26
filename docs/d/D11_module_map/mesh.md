@@ -5,7 +5,7 @@
 
 The blade's conforming shell mesh, with its checks, fills and writers.
 
-56 modules, 20,307 lines, 272 public names. ↑ [Module map](../D11_module_map.md)
+56 modules, 20,187 lines, 272 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.mesh`
 
@@ -275,7 +275,7 @@ A node inside a rib or the tip closure as a weighted sum of its face's ring (dec
 
 ## `implicit_geometry_kernel.mesh.shell.fibre`
 
-Fibre angles of layers on a shell mesh: the fibre rules of decision 0051, evaluated. Module, 227 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/fibre.py).
+Fibre angles of layers on a shell mesh: the fibre rules of decision 0051, evaluated. Module, 107 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/fibre.py).
 
 | Name | Kind | Summary |
 |---|---|---|

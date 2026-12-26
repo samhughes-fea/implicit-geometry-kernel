@@ -1,9 +1,12 @@
 """Fibre rules on layer extents and the layer angles they give each element (decision 0051)."""
 
+from types import SimpleNamespace
+
 import numpy as np
 import pytest
 
 from implicit_geometry_kernel import Airfoil, BladeGeometry, Station
+from implicit_geometry_kernel.blade import BladeField, probe
 from implicit_geometry_kernel.mesh import apply_layer_extents, assign_layer_extents, shell_mesh
 from implicit_geometry_kernel.mesh.shell.frames import element_axes
 from implicit_geometry_kernel.structure import AlongDirection, GeodesicFrom, LayerExtent, wrap_fibre_angle
@@ -47,6 +50,10 @@ def cylinder():
 @pytest.fixture(scope="module")
 def cone():
     return _build(0.5)
+
+
+def _radius(z):
+    return 0.5 * (1.0 - 0.125 * z) - 0.002  # the cone's skin mid-surface
 
 
 def _angles(mesh, key):
@@ -117,18 +124,129 @@ def test_a_geodesic_on_a_cone_follows_clairaut(cone):
     """``r sin(a) = r0 sin(a0)`` on each tow; on a cone about z every tow has the same angle at a span."""
     _, _, ruled = cone
     _, z, a = _angles(ruled, "tow")
-    radius = lambda zz: 0.5 * (1.0 - 0.125 * zz) - 0.002  # skin mid-surface  # noqa: E731
-    expected = np.arcsin(radius(Z0) * np.sin(ALPHA) / radius(z))
+    expected = np.arcsin(_radius(Z0) * np.sin(ALPHA) / _radius(z))
     assert (z < Z0).any() and (z > Z0).any()  # tows run both ways from the start station
     assert np.degrees(np.ptp(expected)) > 0.8  # the taper turns the tows by a measurable amount
     assert np.degrees(a) == pytest.approx(np.degrees(expected), abs=1e-4)  # R8.12: integrated path
 
 
-def test_an_element_outside_the_tows_band_raises(cylinder):
+def test_tows_cross_partitions_and_cover_the_whole_host(cone):
+    """The host's own tows leave a wedge at each edge; tows from the partitions beside it fill it."""
+    geo, mesh, _ = cone
+    host = "spar_cap_suction_surface"
+    whole = [LayerExtent("tow", host, (0.0, 1.0), 0.001, (0.0, 4.0), fibre=GeodesicFrom(ALPHA, z0=Z0, n_tows=9))]
+    ruled = apply_layer_extents(mesh, geo, whole)
+    _, z, a = _angles(ruled, "tow")
+    assert z.max() > 3.8
+    expected = np.arcsin(_radius(Z0) * np.sin(ALPHA) / _radius(z))  # Clairaut, whichever partition a tow is from
+    assert np.degrees(a) == pytest.approx(np.degrees(expected), abs=2e-2)  # R8.12: partition ends are fits (R8.8)
+
+
+def test_a_place_no_tow_reaches_raises():
+    """A sharp trailing edge is a fold: no tow comes round it, so the wedge behind it has none."""
+    foil = Airfoil.naca4("2424")
+    geo = BladeGeometry([Station(0.0, 1.0, foil, pitch_axis=0.3), Station(4.0, 0.8, foil, pitch_axis=0.3)],
+                        "2D-F-LC-0R", 0.004, spar_cap_thickness=0.008, shear_web_thickness=0.004, pitch_axis=0.3,
+                        trailing_edge="pinch")
+    cut = probe(BladeField(geo), 2.0)
+    for host in ("skin_suction_surface:trailing_edge", "shear_web_0"):
+        ends = []
+        for angle in (ALPHA, -ALPHA):
+            ex = [LayerExtent("tow", host, (0.0, 1.0), 0.001, (0.0, 4.0), fibre=GeodesicFrom(angle, n_tows=5))]
+            try:
+                cut.layer_assignment(ex)
+                ends.append("covered")
+            except ValueError as err:
+                assert "outside the band" in str(err)
+                ends.append("missed")
+        # skin: tows come in over the cap one way and would have to round the trailing edge the other; a web has
+        # no partition beside it, so tows leave a wedge at one foot either way
+        assert sorted(ends) == (["covered", "missed"] if host.startswith("skin") else ["missed", "missed"])
+
+
+def test_a_cut_reports_the_mesh_s_angles(cone):
+    """#289: the angle of a layer on a wall segment, from the same evaluator as the mesh."""
+    geo, _, _ = cone
+    ex = _extents()[:3] + [LayerExtent("plain", LE, WINDOW, 0.001, SPAN, position=3)]
+    fld = BladeField(geo)
+    for z in (0.2, 0.7):
+        jet = probe(fld, z)
+        cut = jet.layer_assignment(ex)
+        segs = jet.mid_surface()
+        P = np.asarray(segs.points, float)[:, :2]
+        assert [len(a) for a in cut.layer_angles] == [len(k) for k in cut.layers]
+        on = [i for i, keys in enumerate(cut.layers) if "tow" in keys]
+        assert on
+        lean = np.arctan(0.0625)  # the cone's half angle: its wall normal tips by this
+        for i in on:
+            got = dict(zip(cut.layers[i], cut.layer_angles[i]))
+            assert np.degrees(got["tow"]) == pytest.approx(
+                np.degrees(np.arcsin(_radius(Z0) * np.sin(ALPHA) / _radius(z))), abs=1e-3)  # R8.12: integrated path
+            assert got["axial"] == pytest.approx(0.3, abs=1e-9)
+            assert np.isnan(got["plain"])
+            # the chord projected onto the cone, from the generator, about the outward normal
+            d = P[segs.segments[i].end] - P[segs.segments[i].start]
+            phi = np.arctan2(d[0], -d[1])  # outward normal (cos phi, sin phi)
+            e3 = np.array([np.cos(phi) * np.cos(lean), np.sin(phi) * np.cos(lean), np.sin(lean)])
+            e1 = np.array([0.0, 0.0, 1.0]) - e3[2] * e3
+            e1 /= np.linalg.norm(e1)
+            want = float(wrap_fibre_angle(np.arctan2(np.cross(e3, e1)[0], e1[0])))  # x on e2 and on e1
+            assert np.degrees(got["chord"]) == pytest.approx(np.degrees(want), abs=0.1)  # R6.2: segment against surface
+
+
+def test_cut_and_mesh_measure_web_angles_about_the_same_normal(cylinder):
     geo, mesh, _ = cylinder
-    wide = [LayerExtent("tow", LE, (0.0, 1.0), 0.001, SPAN, fibre=GeodesicFrom(ALPHA, z0=0.0, n_tows=5))]
-    with pytest.raises(ValueError, match="outside the band"):
-        assign_layer_extents(mesh, geo, wide)
+    ex = [LayerExtent("w", "shear_web_0", (0.0, 1.0), 0.001, SPAN, fibre=AlongDirection((0.0, 1.0, 1.0))),
+          LayerExtent("s", LE, WINDOW, 0.001, SPAN, fibre=AlongDirection((0.0, 0.0, 1.0), 0.4))]
+    ruled = apply_layer_extents(mesh, geo, ex)
+    cut = probe(BladeField(geo), 0.5).layer_assignment(ex)
+    for key in ("w", "s"):
+        _, _, on_mesh = _angles(ruled, key)
+        on_cut = [a[k.index(key)] for k, a in zip(cut.layers, cut.layer_angles) if key in k]
+        assert len(on_cut) and on_cut == pytest.approx(np.full(len(on_cut), on_mesh[0]), abs=1e-9)
+        assert on_mesh == pytest.approx(np.full(len(on_mesh), on_mesh[0]), abs=1e-9)
+        assert abs(on_mesh[0]) > 0.3
+
+
+def test_points_of_a_cut_report_the_segments_angles(cone):
+    geo, _, _ = cone
+    ex = _extents()
+    jet = probe(BladeField(geo), 0.7)
+    seg, pts = jet.layer_assignment(ex), jet.point_layers(ex, LE, [0.35, 0.5, 0.65])
+    tow = next(a[k.index("tow")] for k, a in zip(seg.layers, seg.layer_angles) if "tow" in k)
+    assert [len(a) for a in pts.layer_angles] == [4, 4, 4]
+    assert [a[0] for a in pts.layer_angles] == pytest.approx([tow] * 3, abs=1e-5)  # R8.12: integrated path
+    # a point outside the windows has no layer, and without a rule nothing is reported
+    assert jet.point_layers(ex, LE, [0.1]).layer_angles == ((),)
+    assert jet.layer_assignment(ex[3:]).layer_angles == () == jet.point_layers(ex[3:], LE, [0.5]).layer_angles
+
+
+class _Sheets:
+    """A closed flat tube of four sheets; the edge between ``a`` and ``b`` runs along ``x = 1 + 0.3 max(z - 1, 0)``.
+
+    The tube's folds are sharp, so tows cross only between ``a`` and ``b``.
+    """
+
+    span_interp = "linear"
+    stations = ()
+
+    def section_at(self, z):
+        m = 1.0 + 0.3 * max(z - 1.0, 0.0)
+        corners = {"a": ((0.0, 0.0), (m, 0.0)), "b": ((m, 0.0), (3.0, 0.0)), "c": ((3.0, 0.0), (1.5, -1.0)),
+                   "d": ((1.5, -1.0), (0.0, 0.0))}
+        runs = [SimpleNamespace(name=n, points=np.linspace(p, q, 9)) for n, (p, q) in corners.items()]
+        return SimpleNamespace(shell_graph=lambda: SimpleNamespace(loop=tuple(runs), webs=()))
+
+
+@pytest.mark.parametrize("host, angle", [("a", 0.5), ("b", -0.5)])
+def test_tows_over_a_flat_joint_stay_straight(host, angle):
+    """On a flat sheet every tow is a straight line, however the partitions' shared edge runs."""
+    from implicit_geometry_kernel.blade.tows import tow_angles
+
+    t = np.array([0.5, 0.8, 1.0]) if host == "a" else np.array([0.0, 0.1, 0.3])
+    a = tow_angles(_Sheets(), host, [0.0, 1.0, 2.0], 0.0, angle, np.array([0.0, 0.0, 1.0]), 5, np.radians(30.0),
+                   np.repeat(t, 3), np.tile([0.4, 1.0, 1.7], 3))
+    assert a == pytest.approx(np.full(9, angle), abs=1e-9)
 
 
 def _centroid_z(mesh):
@@ -195,3 +313,39 @@ def test_on_a_bent_axis_a_geodesic_starts_at_its_angle_from_e1(bent):
     assert near.any()
     # read within half an element of the start station, where the tow has turned little from its start angle
     assert np.degrees(a[near]) == pytest.approx(np.degrees(ALPHA), abs=0.5)  # R8.12: integrated path
+
+
+def test_crossing_tows_match_one_patch_over_the_joined_partitions():
+    """A twisted, tapered, bent blade: tows over three partitions against geodesics on one patch of the three."""
+    from implicit_geometry_kernel.blade import PartitionPatch, geodesic_path, reference_axis
+    from implicit_geometry_kernel.blade.tows import tow_angles
+
+    foil = Airfoil.naca4("2424")
+    stations = [Station(5.0 * s, 1.2 - 0.6 * s, foil, pitch_axis=0.3, twist=12.0 * (1.0 - s) ** 2, offset=(0.0, 0.3 * s * s))
+                for s in np.linspace(0.0, 1.0, 17)]  # the two rulings are one surface as the stations close up
+    geo = BladeGeometry(stations, "2D-F-LC-0R", 0.004, spar_cap_thickness=0.008, shear_web_thickness=0.004, pitch_axis=0.3)
+    cap = "spar_cap_suction_surface"
+    names = (LE, cap, "skin_suction_surface:trailing_edge")
+    zs = [float(s.z) for s in stations]
+
+    def pieces(z):
+        runs = {r.name: np.asarray(r.points, float)[:, :2] for r in geo.section_at(z).shell_graph().loop}
+        return [runs[n] for n in names]
+
+    def joined(z):
+        a, b, c = pieces(z)
+        run = SimpleNamespace(name="all", points=np.vstack([a, b[1:], c[1:]]))
+        return SimpleNamespace(shell_graph=lambda: SimpleNamespace(loop=(run,), webs=()))
+
+    one = PartitionPatch(SimpleNamespace(section_at=joined, span_interp="linear"), "all", zs, n_t=65)
+    axis = np.asarray(reference_axis(geo).tangent([1.0]), float).reshape(3)
+    z, t = 3.75, np.array([0.02, 0.1, 0.5, 0.9, 1.0])  # at a station, so a piece's length is its run's own
+    paths = [geodesic_path(one, t0, 1.0, 8.0, axis=tuple(axis), step=0.05) for t0 in np.linspace(0.36, 0.84, 9)]
+    at = np.array([(np.interp(z, p.z, p.t), np.interp(z, p.z, p.angle)) for p in paths if p.z[-1] > z])
+    length = [np.linalg.norm(np.diff(p, axis=0), axis=1).sum() for p in pieces(z)]
+    where = (length[0] + t * length[1]) / sum(length)
+    assert at[0, 0] < where[0] and where[-1] < at[-1, 0]
+    got = tow_angles(geo, cap, zs, 1.0, np.radians(8.0), axis, 17, np.radians(30.0), t, np.full(t.size, z))
+    assert np.degrees(got) == pytest.approx(np.degrees(np.interp(where, at[:, 0], at[:, 1])), abs=0.02)  # R8.8: end fits
+    # tows from both neighbours are among them: the host's own 17 tows do not cover it
+    assert np.degrees(np.ptp(got)) > 0.02

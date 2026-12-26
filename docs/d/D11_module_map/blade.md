@@ -5,11 +5,11 @@
 
 Blades and wings: airfoils, spanwise stations, lofting and cut sections.
 
-60 modules, 19,490 lines, 430 public names. ↑ [Module map](../D11_module_map.md)
+62 modules, 20,183 lines, 434 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.blade`
 
-Blades and wings: airfoils, spanwise stations, lofting and cut sections. Package, 290 lines, [source](../../../src/implicit_geometry_kernel/blade/__init__.py).
+Blades and wings: airfoils, spanwise stations, lofting and cut sections. Package, 292 lines, [source](../../../src/implicit_geometry_kernel/blade/__init__.py).
 
 ## `implicit_geometry_kernel.blade.airfoil`
 
@@ -115,7 +115,7 @@ A cut section in the blade frame: wall midlines, cells and the merged mid-surfac
 
 ## `implicit_geometry_kernel.blade.cut_layers`
 
-Layer extents on a section cut: the layer keys and thicknesses of each wall segment (decision 0028). Module, 276 lines, [source](../../../src/implicit_geometry_kernel/blade/cut_layers.py).
+Layer extents on a section cut: the layer keys and thicknesses of each wall segment (decision 0028). Module, 360 lines, [source](../../../src/implicit_geometry_kernel/blade/cut_layers.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -153,17 +153,26 @@ Feasibility margins of a blade section, signed and in metres (decision 0033, rul
 
 ## `implicit_geometry_kernel.blade.fibre_paths`
 
-Fibre paths on a partition patch: geodesics and fixed-angle curves (plan W7). Module, 334 lines, [source](../../../src/implicit_geometry_kernel/blade/fibre_paths.py).
+Fibre paths on a partition patch: geodesics and fixed-angle curves (plan W7). Module, 335 lines, [source](../../../src/implicit_geometry_kernel/blade/fibre_paths.py).
 
 | Name | Kind | Summary |
 |---|---|---|
 | `FibrePath` | class | A sampled curve on a partition patch. |
+| `across_station` | function | `u'` of geodesics past a crease along a station, `(n, 2)`, from `u'` before it. |
 | `geodesic_path` | function | The geodesic from `(t0, z0)` that starts at `angle_deg` from the projected `axis`. |
 | `fixed_angle_path` | function | The curve from `(t0, z0)` that holds `angle_deg` to the projected `axis` (R8.25). |
 
+## `implicit_geometry_kernel.blade.fibre_rules`
+
+Fibre rules evaluated on the blade's surface (decision 0051): one evaluator for the mesh and the section cuts. Module, 129 lines, [source](../../../src/implicit_geometry_kernel/blade/fibre_rules.py).
+
+| Name | Kind | Summary |
+|---|---|---|
+| `fibre_rule_angles` | function | The fibre angle of `extent`'s rule at places on its host (decision 0051). |
+
 ## `implicit_geometry_kernel.blade.field`
 
-The blade field: one 3D description between stations (decision 0041, plan CR7s and CR7). Module, 831 lines, [source](../../../src/implicit_geometry_kernel/blade/field.py).
+The blade field: one 3D description between stations (decision 0041, plan CR7s and CR7). Module, 847 lines, [source](../../../src/implicit_geometry_kernel/blade/field.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -180,6 +189,7 @@ The blade field: one 3D description between stations (decision 0041, plan CR7s a
 | `BladeField` | class | The blade as one field between stations (decision 0041). |
 | `BladeField.cut` | method | The builder's cut at `z` (cached). |
 | `BladeField.run_names` | method | The runs of the field at `z` (those of the bay holding it). |
+| `BladeField.run_stations` | method | The unbroken run of the field's stations round `z` that carry run `name`. |
 | `BladeField.events` | method | The topology events the field found (decision 0039), root to tip. |
 | `BladeField.point` | method | `(n, 3)` points of run `name` at parameters `t` and span position `z`. |
 | `BladeField.point_rate` | method | `(n, 2)` rate `d(x, y)/dz` of run `name` at fixed parameters `t` (decision 0041). |
@@ -444,7 +454,7 @@ Smooth partition patches x(t, z) with analytic derivatives and curvature (decisi
 
 ## `implicit_geometry_kernel.blade.probe`
 
-A section is a probe of the blade field; it returns a section jet (decision 0041). Module, 1,006 lines, [source](../../../src/implicit_geometry_kernel/blade/probe.py).
+A section is a probe of the blade field; it returns a section jet (decision 0041). Module, 1,007 lines, [source](../../../src/implicit_geometry_kernel/blade/probe.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -755,6 +765,14 @@ Station shell-topology templates and compatible span zones. Module, 216 lines, [
 | `ShellTopologyTemplate` | class | Station template: loop branches = regions; webs = members active at z. |
 | `ShellTopologyTemplate.from_region_graph` | method | Station template from the region graph at `z`. |
 | `ShellTopologyTemplate.map_vertex` | method |  |
+
+## `implicit_geometry_kernel.blade.tows`
+
+Geodesic tows round the skin loop: a band of tows marched along the span (decision 0051). Module, 460 lines, [source](../../../src/implicit_geometry_kernel/blade/tows.py).
+
+| Name | Kind | Summary |
+|---|---|---|
+| `tow_angles` | function | Angles of the geodesic tows from `z0` at places `(t, z)` on `host`, NaN where no tow passes. |
 
 ## `implicit_geometry_kernel.blade.trailing_edge`
 

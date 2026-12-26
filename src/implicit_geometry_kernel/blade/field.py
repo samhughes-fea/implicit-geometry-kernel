@@ -341,6 +341,22 @@ class BladeField:
             j += 1
         return np.asarray(zs[i:j + 1])
 
+    def run_stations(self, name: str, z: float) -> np.ndarray:
+        """The unbroken run of the field's stations round ``z`` that carry run ``name``.
+
+        Raises ``KeyError`` where the field has no such run at ``z``.
+        """
+        zs = sorted(self._curves)
+        z0, z1 = self._bay(z)
+        if name not in self._curves[z0] or name not in self._curves[z1]:
+            raise KeyError(f"the field has no run {name!r} at z = {float(z):g}")
+        i, j = zs.index(z0), zs.index(z1)
+        while i > 0 and name in self._curves[zs[i - 1]]:
+            i -= 1
+        while j < len(zs) - 1 and name in self._curves[zs[j + 1]]:
+            j += 1
+        return np.asarray(zs[i:j + 1])
+
     def events(self) -> tuple["FieldEvent", ...]:
         """The topology events the field found (decision 0039), root to tip."""
         return tuple(sorted(self._events, key=lambda e: e.z0))

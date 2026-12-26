@@ -545,6 +545,31 @@ of the ply angle on a taper. On a cylinder of radius $R$ a helix at angle $a$ fr
 axis has $\kappa_g = 0$, $\kappa_n = \sin^2 a / R$ and $\tau_g = \sin a\cos a / R$.
 `FibrePath.normal_curvature`, `FibrePath.geodesic_torsion`.
 
+**Tows over partition edges.** The tows of a `GeodesicFrom` rule
+([decision 0051](../decisions/0051-fibre-rules-are-geometry.md)) are marched together in
+$z$, so with $p = \mathrm{d}t/\mathrm{d}z$ (R8.24) becomes
+$p' = -c^t + p\,c^z$, $c^k = g^{kl}\,\mathbf{x}_{,l}\cdot(\mathbf{x}_{,tt}p^2 + 2\mathbf{x}_{,tz}p + \mathbf{x}_{,zz})$.
+Two partitions share the edge curve and so $\mathbf{x}_{,z}$ on it. With
+$\hat{\mathbf{s}} = \mathbf{x}_{,z}/|\mathbf{x}_{,z}|$, the tangent
+$\mathbf{T} = \mathbf{x}_{,t}p + \mathbf{x}_{,z}$ has $a = \mathbf{T}\cdot\hat{\mathbf{s}}$ along the
+edge and $c = \pm|\mathbf{T} - a\hat{\mathbf{s}}|$ across it (the sign of $p$). Unfolded about the
+edge the surface is smooth, so both carry over, and in the next partition
+
+\begin{equation*}
+p^{+} = \frac{c}{\lambda\,\beta},
+\qquad
+\lambda = \frac{a - c\,\alpha/\beta}{|\mathbf{x}_{,z}|},
+\qquad
+\alpha = \mathbf{x}^{+}_{,t}\cdot\hat{\mathbf{s}},
+\quad
+\beta = |\mathbf{x}^{+}_{,t} - \alpha\hat{\mathbf{s}}| .
+\tag{R8.32}
+\end{equation*}
+
+`blade.fibre_rule_angles` reads the angle at a place between the two tows either side of
+it. On a cone every tow keeps Clairaut's $r\sin a$ whichever partitions it crosses
+(`tests/test_fibre_rules.py`).
+
 ### 3.13 Rotation-minimising frames along the reference axis
 
 The frame of (R8.23), `frame="projected"`, projects the *twisted* chord onto the normal
@@ -709,6 +734,7 @@ leaves the blade, or when a ruling crosses $\Pi$ more than once in it.
 | (R8.23) | `blade.reference_axis.reference_axis_frames` |
 | (R8.24), (R8.25) | `blade.fibre_paths.geodesic_path`, `fixed_angle_path`, `FibrePath` |
 | (R8.30), (R8.31) | `FibrePath.tangent`, `geodesic_curvature`, `normal_curvature`, `geodesic_torsion` |
+| (R8.32) | `blade.tows.tow_angles`, `blade.fibre_rule_angles` |
 | (R8.26), (R8.27) | `blade.reference_axis(geo)`: `ReferenceAxis.rmf`, `frames`, `arc_length`, `z_at`, `kinks`; `reference_axis_frames(..., frame="rmf")` |
 | (R8.28) | `blade.normal_cut._section_normal_at` (private since 0.9.14), `NormalSectionCut`; `blade.probe(field, s, plane="normal")`; the 2-D builder `LoftCutMixin._build_cut` |
 | (R8.21) | `PartitionPatch.gauss_bonnet`, `PartitionPatch.area`; on a mesh `mesh.shell.fields.area_report` |

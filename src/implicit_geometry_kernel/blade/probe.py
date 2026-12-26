@@ -540,17 +540,18 @@ class SectionJet:
         """Each mid-surface segment's layers and thicknesses from ``extents`` (decision 0036).
 
         Segments are the jet's own, in the same order, so the report binds to
-        ``mid_surface().segments`` on either plane.
+        ``mid_surface().segments`` on either plane. Layers whose extent has a fibre rule
+        also report their angle (``layer_angles``, decision 0051).
         """
         from implicit_geometry_kernel.blade.cut_layers import _cut_layer_assignment
 
-        return _cut_layer_assignment(self.cut, self.geo, extents)
+        return _cut_layer_assignment(self.cut, self.geo, extents, self._field)
 
     def point_layers(self, extents: Sequence[Any], host: str, t: Any) -> Any:
         """The layers at points ``t`` along run ``host`` (``blade.point_layers``)."""
         from implicit_geometry_kernel.blade.cut_layers import point_layers
 
-        return point_layers(self.cut, self.geo, extents, host, t)
+        return point_layers(self.cut, self.geo, extents, host, t, self._field)
 
     def point_record(self, host: str, t: Any, extents: Sequence[Any] | None = None) -> PointRecord:
         """Points ``t`` of run ``host`` with arc length, frame, curvature and layers (plan CR8).

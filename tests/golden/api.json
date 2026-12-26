@@ -91,7 +91,7 @@
  "implicit_geometry_kernel.FieldSample": {
   "kind": "class",
   "members": {},
-  "signature": "(phi: 'np.ndarray', meta: 'np.ndarray') -> None",
+  "signature": "(phi: 'np.ndarray', meta: 'np.ndarray', margin: 'np.ndarray | None' = None) -> None",
   "tier": "internal"
  },
  "implicit_geometry_kernel.GeometricIntegrals": {
@@ -375,6 +375,7 @@
    "reference_frame": "(self, name: 'str', t: 'Any', z: 'float') -> 'np.ndarray'",
    "region_covariance": "(self, s: 'float', parameters: 'Sequence[str]', cov: 'Any', plane: 'str' = 'z') -> 'tuple[tuple[tuple[str, str], ...], np.ndarray]'",
    "run_names": "(self, z: 'float') -> 'tuple[str, ...]'",
+   "run_stations": "(self, name: 'str', z: 'float') -> 'np.ndarray'",
    "wall_distance": "(self, points: 'Any', *, runs: 'Sequence[str] | None' = None) -> 'np.ndarray'"
   },
   "signature": "(geo: 'Any', zs: 'Sequence[float] | None' = None, *, tolerances: 'Tolerances' = Tolerances(coincident=1e-09, collinear=1e-10, parameter=1e-09, solve=1e-06, gap=0.0001, fidelity=0.001, mesh_line=0.1, geos_grid=0.0), refine: 'bool' = True, max_stations: 'int' = 257, samples: 'int' = 65) -> 'None'",
@@ -434,7 +435,7 @@
    "intervals": "(self, cut: 'Any') -> 'tuple[np.ndarray, ...]'",
    "thickness": "(self) -> 'np.ndarray'"
   },
-  "signature": "(z: 'float', hosts: 'tuple[str, ...]', layers: 'tuple[tuple[str, ...], ...]', layer_thicknesses: 'tuple[tuple[float, ...], ...]', layer_shares: 'tuple[tuple[float, ...], ...]', covered: 'np.ndarray', straddles: 'np.ndarray') -> None",
+  "signature": "(z: 'float', hosts: 'tuple[str, ...]', layers: 'tuple[tuple[str, ...], ...]', layer_thicknesses: 'tuple[tuple[float, ...], ...]', layer_shares: 'tuple[tuple[float, ...], ...]', covered: 'np.ndarray', straddles: 'np.ndarray', layer_angles: 'tuple[tuple[float, ...], ...]' = ()) -> None",
   "tier": "provisional"
  },
  "implicit_geometry_kernel.blade.FOOT_BAND_KINDS": {
@@ -631,7 +632,7 @@
    "at": "(self, t: 'float', z: 'float') -> 'SurfacePoint'",
    "closest": "(self, point: 'Sequence[float]', *, t0: 'float' = 0.5, z0: 'float | None' = None, tol: 'float' = 1e-12, max_iter: 'int' = 50) -> 'tuple[float, float, float]'",
    "derivatives": "(self, t: 'float', z: 'float') -> 'dict[str, np.ndarray]'",
-   "derivatives_many": "(self, t, z) -> 'dict[str, np.ndarray]'",
+   "derivatives_many": "(self, t, z, *, bay: 'Any' = None) -> 'dict[str, np.ndarray]'",
    "distance": "(self, point: 'Sequence[float]', *, t0: 'float' = 0.5, z0: 'float | None' = None) -> 'PatchDistance'",
    "gauss_bonnet": "(self, z0: 'float | None' = None, z1: 'float | None' = None, *, order: 'int' = 6) -> 'float'",
    "points": "(self, ts: 'Sequence[float]', z: 'float') -> 'np.ndarray'",
@@ -660,7 +661,7 @@
  "implicit_geometry_kernel.blade.PointLayers": {
   "kind": "class",
   "members": {},
-  "signature": "(z: 'float', host: 'str', t: 'np.ndarray', layers: 'tuple[tuple[str, ...], ...]', layer_thicknesses: 'tuple[tuple[float, ...], ...]', intervals: 'tuple[np.ndarray, ...]') -> None",
+  "signature": "(z: 'float', host: 'str', t: 'np.ndarray', layers: 'tuple[tuple[str, ...], ...]', layer_thicknesses: 'tuple[tuple[float, ...], ...]', intervals: 'tuple[np.ndarray, ...]', layer_angles: 'tuple[tuple[float, ...], ...]' = ()) -> None",
   "tier": "provisional"
  },
  "implicit_geometry_kernel.blade.PointRecord": {
@@ -1046,6 +1047,11 @@
   "signature": "(geo, z: 'float') -> 'FeasibilityMargins'",
   "tier": "provisional"
  },
+ "implicit_geometry_kernel.blade.fibre_rule_angles": {
+  "kind": "function",
+  "signature": "(geo: 'Any', extent: 'Any', t: 'Any', z: 'Any', e1: 'Any', e3: 'Any', stations: 'Any', what: 'str' = 'place', ids: 'Sequence[int] | None' = None) -> 'np.ndarray'",
+  "tier": "provisional"
+ },
  "implicit_geometry_kernel.blade.fixed_angle_path": {
   "kind": "function",
   "signature": "(patch: 'Any', t0: 'float', z0: 'float', angle_deg: 'float', *, axis: 'Sequence[float]' = (0.0, 0.0, 1.0), step: 'float | None' = None, max_length: 'float | None' = None) -> 'FibrePath'",
@@ -1128,7 +1134,7 @@
  },
  "implicit_geometry_kernel.blade.point_layers": {
   "kind": "function",
-  "signature": "(cut: 'Any', geo: 'Any', extents: 'Sequence[Any]', host: 'str', t: 'Any') -> 'PointLayers'",
+  "signature": "(cut: 'Any', geo: 'Any', extents: 'Sequence[Any]', host: 'str', t: 'Any', field: 'Any' = None) -> 'PointLayers'",
   "tier": "provisional"
  },
  "implicit_geometry_kernel.blade.probe": {

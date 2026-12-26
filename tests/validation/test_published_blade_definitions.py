@@ -9,7 +9,8 @@ says. Every test skips without a data checkout, and nothing computed from the fi
 is committed: V10 states the checks and the bounds asserted.
 
 * Spar caps: the ends of each cap's mid-surface, placed on the outer mould line, lie
-  on the file's arcs, in the arc measure the file uses (SG-050).
+  on the file's arcs, in the arc measure the file uses (SG-050), and a section has no
+  cap where the file has no cap layer (BG-182).
 * Thickness between aerofoil positions: the section's peak ``t/c`` follows the
   file's ``rthick`` from one station's aerofoil to the next (R3.21, BG-180).
 """
@@ -41,7 +42,7 @@ CAP_ARC_TOL = 1e-2
 #: sets it on 401: their difference near a round leading edge, and nothing else.
 RTHICK_TOL = 1e-3
 
-#: Span fractions sampled, and how far in from each end. At the tip, files give cap
+#: Span fractions sampled, and how far in from each end the arcs are compared. At the tip, files give cap
 #: widths in metres that their own arcs no longer meet; that is the file's fault and
 #: is listed in V8.
 N_SPAN = 49
@@ -141,11 +142,23 @@ def test_spar_caps_lie_on_the_files_arcs(path):
     z_of = _pchip(blade["reference_axis"]["z"])
     chord_of = _pchip(blade["outer_shape"]["chord"])
     caps = _cap_anchors(doc)
+    grids = [
+        layer["thickness"]["grid"]
+        for layer in blade["structure"].get("layers") or ()
+        if "cap" in str(layer.get("name", "")).lower() and isinstance(layer.get("thickness"), dict)
+    ]
+    span = (min(min(g) for g in grids), max(max(g) for g in grids)) if grids else (0.0, 1.0)
     worst = 0.0
     checked = 0
-    for s in np.linspace(END_MARGIN, 1.0 - END_MARGIN, N_SPAN):
+    for s in np.linspace(0.0, 1.0, N_SPAN):
         z = float(z_of(s))
         cut = geo.section_at(z)
+        if not span[0] <= s <= span[1]:
+            # no cap layer here in the file, so no cap in the section (BG-182)
+            assert not cut.walls_of("cap"), s
+            continue
+        if not END_MARGIN <= s <= 1.0 - END_MARGIN:
+            continue
         path_, cum = _arc(geo.oml_polyline(z)[:, :2], convention)
         for wall in cut.walls_of("cap"):
             anchor = caps[wall.side]
@@ -155,7 +168,7 @@ def test_spar_caps_lie_on_the_files_arcs(path):
             start = float(np.interp(s, g0, anchor["start_nd_arc"]["values"]))
             end = float(np.interp(s, anchor["end_nd_arc"]["grid"], anchor["end_nd_arc"]["values"]))
             if end == start:
-                continue  # no cap here in the file; where the kernel's caps start is V8's
+                continue  # no width here in the file
             ends = sorted(_nd_of(path_, cum, p) for p in wall.xy[[0, -1]])
             miss = max(abs(ends[0] - min(start, end)), abs(ends[1] - max(start, end))) * cum[-1]
             worst = max(worst, miss / float(chord_of(s)))

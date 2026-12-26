@@ -5,7 +5,7 @@
 
 Blades and wings: airfoils, spanwise stations, lofting and cut sections.
 
-60 modules, 19,652 lines, 431 public names. ↑ [Module map](../D11_module_map.md)
+60 modules, 19,669 lines, 431 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.blade`
 
@@ -305,7 +305,7 @@ SDF oracles, query and size fields for BladeGeometry. Module, 432 lines, [source
 
 ## `implicit_geometry_kernel.blade.loft.loft_layout`
 
-Web-anchor and station-layout helpers for BladeGeometry. Module, 292 lines, [source](../../../src/implicit_geometry_kernel/blade/loft/loft_layout.py).
+Web-anchor and station-layout helpers for BladeGeometry. Module, 299 lines, [source](../../../src/implicit_geometry_kernel/blade/loft/loft_layout.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -787,7 +787,7 @@ Cap windows and transverse members from windIO structure. Module, 270 lines, [so
 
 ## `implicit_geometry_kernel.blade.windio_arc`
 
-windIO arc positions placed on the blade's own sections. Module, 693 lines, [source](../../../src/implicit_geometry_kernel/blade/windio_arc.py).
+windIO arc positions placed on the blade's own sections. Module, 703 lines, [source](../../../src/implicit_geometry_kernel/blade/windio_arc.py).
 
 | Name | Kind | Summary |
 |---|---|---|

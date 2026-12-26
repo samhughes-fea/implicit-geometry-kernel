@@ -260,6 +260,13 @@ class LoftLayoutMixin:
             windows = self._cap_windows_fn(float(z))
         if windows is not None and getattr(self, "cap_edge_reference", "midplane") == "outer":
             windows = self._cap_windows_from_outer_surface(z, windows)
+        if isinstance(windows, Mapping) and not windows:
+            # a cap window law with no cap live here (a file's caps start outboard of
+            # the root): the section has no caps, not the base layout's
+            return replace(layout, cap_placement=CapPlacementRule.none(),
+                           structural_family="A" if not layout.web_chord_fracs else layout.structural_family,
+                           catalogue_key=None,
+                           flags=tuple(f for f in layout.flags if f != "has_spar_caps"))
         if windows is not None:
             if isinstance(windows, Mapping):
                 rule = CapPlacementRule.from_side_windows(windows["suction"],

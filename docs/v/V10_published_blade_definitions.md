@@ -8,7 +8,8 @@ spar cap starts and ends on the outer mould line, and the section's thickness ra
 along the span (`rthick`), which windIO uses to blend the aerofoils between their
 positions. This document checks those two against the file itself. Both checks
 were written to prove a fix: [SG-050](../d/D7_bug_log/section.md#sg-050) for the cap
-arcs and [BG-180](../d/D7_bug_log/blade.md#bg-180) for the blend. Before each fix the
+arcs, [BG-182](../d/D7_bug_log/blade.md#bg-182) for caps where the file has none, and
+[BG-180](../d/D7_bug_log/blade.md#bg-180) for the blend. Before each fix the
 check fails on every blade that gives the quantity.
 
 The blade files are read from a data checkout outside version control. Nothing
@@ -23,7 +24,8 @@ check runs on the blades that give its quantity.
 
 | Check | What is compared | Bound | Constant |
 |---|---|---|---|
-| Spar-cap arcs | At 49 span fractions from 0.02 to 0.98, the two ends of each cap's mid-surface, put on the outer mould line by their nearest point and measured in the file's own arc measure (from the trailing edge, or from the base's mid-point where the file's arcs include the base), against the file's `start_nd_arc` and `end_nd_arc` | $10^{-2}$ of the local chord | `CAP_ARC_TOL` |
+| Spar-cap arcs | At those of the 49 span fractions from 0.02 to 0.98 where the file has a cap of width, the two ends of each cap's mid-surface, put on the outer mould line by their nearest point and measured in the file's own arc measure (from the trailing edge, or from the base's mid-point where the file's arcs include the base), against the file's `start_nd_arc` and `end_nd_arc` | $10^{-2}$ of the local chord | `CAP_ARC_TOL` |
+| No cap where the file has none | At 49 span fractions from root to tip, a section outside the span of the file's cap layers has no cap wall | none | |
 | Thickness between aerofoils | At a quarter, half and three quarters of every bay between aerofoil positions, the section's peak $t/c$ against `rthick` carried onto the two aerofoils of the bay, (R3.21) | $10^{-3}$ | `RTHICK_TOL` |
 
 The cap bound is not round-off. The kernel reads a cap window on the cap's
@@ -45,8 +47,7 @@ without one, so CI skips it and it runs on a maintainer's machine.
 
 ## 4. What is not checked
 
-- **Caps given by a mid-point and a width.** Where a file places a cap by an offset
-  plane and a width in metres, the kernel's cap start along the span is not
-  compared with the file's.
+- **One side without the other.** Where a file gives a cap on one side only, the
+  section still takes the base layout's caps.
 - **Webs and the outer mould line** at the definition stations, and the planform
   laws between knots: these are checked locally but not yet recorded here.

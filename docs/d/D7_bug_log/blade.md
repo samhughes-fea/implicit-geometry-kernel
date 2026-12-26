@@ -172,6 +172,7 @@ entries are from a retired repo-root log.
 | [BG-144](#bg-144) | The skin split jumped between the two corners of a flat trailing edge along the span, which sheared a whole ring of shell elements | **Fixed** |
 | [BG-133](#bg-133) | A held cap boundary is placed on the wrong side of the web foot its key names, so a cap edge that leaves a web foot stops the mesh | **Fixed** |
 | [BG-180](#bg-180) | windIO's `rthick` does not govern the aerofoil blend between stations | **Fixed** |
+| [BG-182](#bg-182) | A windIO blade gets spar caps where its file has none | **Fixed** |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
 cylinder cluster, pressure-skin holes, ParaView RGB, IEA 15 wrap, IEA 3.4
@@ -3883,6 +3884,39 @@ bit for bit, the blend without a law is unchanged, `interpolate_many` agrees wit
 mid-bay `t/c` against their `rthick`.
 
 **Status.** Fixed (closes #573).
+
+
+## BG-182
+
+**Symptom.** A blade read from a windIO file had spar caps where its file gives none:
+inboard of a cap layer's first station, outboard of its last, and where a cap's start and
+end arcs are equal. The extra caps took the shape of the mid-span layout, so they added
+stiffness the design does not have. Two published blades of the data checkout show it,
+one at the root and one at the root and the tip.
+
+**Evidence.** Found by the V10 check of cap arcs: on one published blade the cap ends
+were far off the file's arcs over the inboard tenth of the span, where the file's arcs
+start and end at the same place.
+
+**Root cause.** `cap_side_windows_fn_from_windio_structure` returned `None` where no cap
+was live, and `None` from a cap window law means "use the base layout's caps", which
+are those of a mid-span station. A cap layer was also taken as live over its arcs' grid,
+which can run root to tip, rather than over its own thickness grid.
+
+**Fix.** The law returns an empty mapping where neither side has a cap of width, and a
+cap layer is live only over its thickness grid. `BladeGeometry` reads an empty mapping
+as "no caps here", as it already did for a box or pad rule with no webs live. Caps now
+start and end along the span where the file says; the shell mesher carries them on
+persistent mesh lines (decision 0018). One side live without the other still falls back
+as before. The golden numbers are unchanged.
+
+**Test.** `tests/blade/test_caps_where_the_file_has_none.py`: a synthetic file whose caps
+have no width near the root and whose layers start further out gives no caps there and
+two outboard, and its shell mesh builds. V10 checks that the published blades have no
+cap where their file has none.
+
+**Status.** Fixed (closes #577).
+
 ## BG-160
 
 **Symptom.** An `Airfoil` built from points bulges outside its own points next to a corner

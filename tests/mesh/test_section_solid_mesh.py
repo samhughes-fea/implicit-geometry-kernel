@@ -480,4 +480,4 @@ def test_a_web_of_several_layers_beside_a_slanted_cap_face_does_not_fold(layout,
     assert mesh.min_jacobians().min() > 0.0
     plain = section_solid_mesh(cut, element_size=0.02)
     for name, area in plain.region_areas().items():
-        assert mesh.region_areas()[name] == pytest.approx(area, rel=1e-4), name
+        assert mesh.region_areas()[name] == pytest.approx(area, rel=1e-6), name

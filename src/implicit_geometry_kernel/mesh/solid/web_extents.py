@@ -20,11 +20,12 @@ from implicit_geometry_kernel.mesh.solid.wall_extents import (
     _WHERE, _between, _ExtentLayer, _fan, _names, _nearest, _total, _WallExtents,
 )
 from implicit_geometry_kernel.provenance import emit_event
+from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES
 
 __all__: list[str] = []
 
 #: a fill triangle this thin, as a part of its longest side, has no area: its nodes are on one line to round-off
-_FLAT = 1e-7
+_FLAT = DEFAULT_TOLERANCES.solve
 
 
 class _ExtentMesher(_WallExtents):

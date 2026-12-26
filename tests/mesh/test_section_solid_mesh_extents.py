@@ -158,7 +158,7 @@ def test_each_layers_area_is_its_share_of_the_cut(stepped):
         for layer, area in want.items():
             if layer.startswith("c") and webs:
                 continue
-            assert got[run.name, layer] == pytest.approx(area, rel=1e-3), (run.name, layer)
+            assert got[run.name, layer] == pytest.approx(area, rel=1e-3), (run.name, layer)  # R14.7: the elements' chords
             checked += 1
     assert checked >= 6
     for run in graph.webs:
@@ -217,7 +217,7 @@ def test_the_meshers_options_hold_with_extents(options):
     _assert_sound(mesh)
     plain = _by_run_and_layer(section_solid_mesh(cut, element_size=H, extents=_plies(cut.shell_graph())))
     # the linear elements' chords cut the curved layers short
-    rel = 2e-2 if options.get("order") == 1 else 1e-6
+    rel = 2e-2 if options.get("order") == 1 else 1e-6  # R14.7: straight edges at order 1
     for key, area in _by_run_and_layer(mesh).items():
         if key[1]:
             assert area == pytest.approx(plain[key], rel=rel), key
@@ -233,7 +233,7 @@ def test_a_layer_that_ramps_along_the_wall():
     got = _by_run_and_layer(mesh)[run.name, "s2"]
     length = float(np.sum(np.linalg.norm(np.diff(np.asarray(run.points)[:, :2], axis=0), axis=1)))
     # (0.1 + 0.8) / 2 mm over a fifth of the run and 0.8 mm over half, on a curved wall
-    assert got == pytest.approx(length * (0.2 * 0.45e-3 + 0.5 * 0.8e-3), rel=2e-2)
+    assert got == pytest.approx(length * (0.2 * 0.45e-3 + 0.5 * 0.8e-3), rel=2e-2)  # R14.7: the wall's curvature left out
 
 
 def test_random_layups_mesh_soundly():
@@ -305,7 +305,7 @@ def test_thickness_velocities_of_layers_that_end(layout):
         up, down = (_layer_areas(section_solid_mesh(cut, element_size=H, extents=_plies(graph, grow={key: s * step})))
                     for s in (1, -1))
         got = _layer_rates(mesh, velocity)
-        assert got[key] == pytest.approx((up[key] - down[key]) / (2.0 * step), rel=1e-2), key
+        assert got[key] == pytest.approx((up[key] - down[key]) / (2.0 * step), rel=1e-2), key  # R14.7: the rate at fixed columns
 
 
 def test_span_rates_follow_an_edge_that_moves():
@@ -329,7 +329,7 @@ def test_span_rates_follow_an_edge_that_moves():
                 for s in (1, -1))
     want = (up["in"] - down["in"]) / (2.0 * step)
     assert abs(want) > 1e-5
-    assert _layer_rates(mesh, first)["in"] == pytest.approx(want, rel=2e-2)
+    assert _layer_rates(mesh, first)["in"] == pytest.approx(want, rel=2e-2)  # R14.7: the rate at fixed columns
 
 
 def test_the_normal_plane_takes_extents():

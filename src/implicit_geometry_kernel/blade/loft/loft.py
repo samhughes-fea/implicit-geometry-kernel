@@ -577,13 +577,13 @@ class BladeGeometry(LoftCutMixin, LoftFieldsMixin, LoftLayoutMixin):
         Extra kwargs overlay the compiled scheme (thicknesses, web positions, …).
         ``pitch_axis`` is required.
 
-        .. deprecated:: 0.9.18
+        .. deprecated:: 0.9.19
             Use ``BladeGeometry(concept.definition(stations, skin_thickness, **kwargs))``
-            (decision 0054); this alias goes in 0.9.19.
+            (decision 0054); this alias goes in 0.9.20.
         """
         warnings.warn("BladeGeometry.from_concept is deprecated; use "
                       "BladeGeometry(concept.definition(stations, skin_thickness, ...)) "
-                      "(decision 0054). It goes in 0.9.19", DeprecationWarning, stacklevel=2)
+                      "(decision 0054). It goes in 0.9.20", DeprecationWarning, stacklevel=2)
         return cls(concept.definition(stations, skin_thickness, **kwargs))
 
     @classmethod
@@ -591,10 +591,10 @@ class BladeGeometry(LoftCutMixin, LoftFieldsMixin, LoftLayoutMixin):
                     **kwargs) -> "BladeGeometry":
         """Build a blade from a windIO 2.x file or loaded document (decision 0027).
 
-        .. deprecated:: 0.9.18
+        .. deprecated:: 0.9.19
             Use ``blade.from_windio(source, ...)``, or
             ``BladeGeometry(blade.read_windio(source, ...))`` (decision 0054); this alias
-            goes in 0.9.19.
+            goes in 0.9.20.
 
         The outer shape (stations, chord, twist, pitch axis, prebend and sweep) is the
         file's, read by
@@ -639,7 +639,7 @@ class BladeGeometry(LoftCutMixin, LoftFieldsMixin, LoftLayoutMixin):
 
         warnings.warn("BladeGeometry.from_windio is deprecated; use blade.from_windio(source, ...) "
                       "or BladeGeometry(blade.read_windio(source, ...)) (decision 0054). "
-                      "It goes in 0.9.19", DeprecationWarning, stacklevel=2)
+                      "It goes in 0.9.20", DeprecationWarning, stacklevel=2)
 
         if cls is not BladeGeometry:  # pragma: no cover - subclasses build their own
             raise TypeError("from_windio builds a BladeGeometry")

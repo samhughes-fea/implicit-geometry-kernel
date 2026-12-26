@@ -261,13 +261,13 @@ in is internal and can change in any release.
 | `extract.classify_trailing_edge` | `blade.trailing_edge_measures(geo, z).structure_shape` (cylindrical, blunt or truncated; its old "blunt" is "truncated") |
 | `blade.topology.te_blunt_eps`, `te_is_blunt`, `te_blunt_of_cut`, `te_blunt_flags_for_cuts`, `hold_te_blunt` | `blade.trailing_edge_measures(geo, z).structure_shape` and `.regime` (the pinch still uses the flag inside) |
 
-## 0.9.17 to 0.9.18: the blade definition record, class aliases gone in 0.9.19
+## 0.9.18 to 0.9.19: the blade definition record, class aliases gone in 0.9.20
 
 A blade is built from one record, `blade.BladeDefinition` (decision 0054). Keyword
 calls of `BladeGeometry(...)` are unchanged. The two class-method doors warn for one
 release:
 
-| 0.9.17 | 0.9.18 |
+| 0.9.18 | 0.9.19 |
 |---|---|
 | `BladeGeometry.from_windio(source, **kw)` | `blade.from_windio(source, **kw)` (or `blade_from_windio`); `blade.read_windio(source, **kw)` gives the record without building |
 | `BladeGeometry.from_concept(concept, stations, skin, **kw)` | `BladeGeometry(concept.definition(stations, skin, **kw))` |

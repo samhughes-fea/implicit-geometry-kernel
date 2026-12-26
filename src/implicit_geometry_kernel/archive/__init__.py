@@ -206,7 +206,7 @@ def load(path: str | Path, *, verify: bool = True) -> Archive:
         cls = _load_class(contents["blade"]["class"])
         inputs = dec.decode(contents["blade"]["inputs"])
         door = inputs.get("__door__")
-        if door is not None:  # an archive written before 0.9.18 kept a windIO blade's document
+        if door is not None:  # an archive written before 0.9.19 kept a windIO blade's document
             if door.get("method") not in _DOORS:
                 raise ArchiveError(f"unknown blade door {door.get('method')!r}")
             from implicit_geometry_kernel.blade import from_windio

@@ -177,6 +177,7 @@ entries are from a retired repo-root log.
 | [BG-180](#bg-180) | windIO's `rthick` does not govern the aerofoil blend between stations | **Fixed** |
 | [BG-181](#bg-181) | A windIO blade's cap gauge adds the suction and pressure caps | **Fixed** |
 | [BG-182](#bg-182) | A windIO blade gets spar caps where its file has none | **Fixed** |
+| [BG-183](#bg-183) | A windIO blade with a spar cap on one side only gets a floor-thick cap on the other | **Open** (#582) |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
 cylinder cluster, pressure-skin holes, ParaView RGB, IEA 15 wrap, IEA 3.4
@@ -3953,6 +3954,28 @@ two outboard, and its shell mesh builds. V10 checks that the published blades ha
 cap where their file has none.
 
 **Status.** Fixed (closes #577).
+
+
+## BG-183
+
+**Symptom.** Where a windIO file gives a spar cap on one side only, the section has a cap
+on both: the side with no cap layer gets one at the cap floor (5 mm) in the base layout's
+window. No published blade of the data checkout has caps on one side only.
+
+**Evidence.** Found while checking what the per-side cap gauge (BG-181) gives where one
+side has no cap layer.
+
+**Root cause.** The cap window law returns `None` where only one side has a cap live, and
+`None` means the base layout's caps. A section's cap placement takes a window on each side
+(`CapPlacementRule.from_side_windows`), so it has no way to say "a cap on this side only".
+
+**Fix.** None yet. It needs a section that holds a cap on one side only, carried by the
+region graph and both meshers.
+
+**Test.** `tests/blade/test_windio_cap_gauge_per_side.py::test_no_cap_on_the_side_the_file_gives_none`,
+`xfail(strict=True)`.
+
+**Status.** Open (#582).
 
 ## BG-160
 

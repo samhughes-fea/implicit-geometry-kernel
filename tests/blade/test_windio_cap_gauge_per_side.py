@@ -91,3 +91,9 @@ def test_the_gauge_is_a_pair_everywhere_and_a_given_thickness_stays_one_number()
     given = BladeGeometry([Station(0.0, 2.0, FOIL), Station(6.0, 1.5, FOIL)], "2D-F-LC-0R", 0.004,
                           spar_cap_thickness=0.01, shear_web_thickness=0.004, pitch_axis=0.3)
     assert given._cap(Z_MID) == 0.01
+
+
+@pytest.mark.xfail(strict=True, reason="BG-183 (#582): a section cannot hold a cap on one side only")
+def test_no_cap_on_the_side_the_file_gives_none():
+    doc = _doc(_cap("Spar_Cap_SS", 0.012, 0.22, 0.34), _cap("Spar_Cap_PS", 0.012, 0.66, 0.78, (0.5, 1.0)))
+    assert set(_cap_walls(blade_from_windio(doc), 0.25 * 6.0)) == {"suction"}

@@ -50,6 +50,7 @@ without one, so CI skips it and it runs on a maintainer's machine.
 ## 4. What is not checked
 
 - **One side without the other.** Where a file gives a cap on one side only, the
-  section still takes the base layout's caps.
+  section still takes the base layout's caps, so the side with none gets a floor-thick cap
+  ([BG-183](../d/D7_bug_log/blade.md#bg-183), open).
 - **Webs and the outer mould line** at the definition stations, and the planform
   laws between knots: these are checked locally but not yet recorded here.

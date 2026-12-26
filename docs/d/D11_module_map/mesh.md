@@ -5,7 +5,7 @@
 
 The blade's conforming shell mesh, with its checks, fills and writers.
 
-58 modules, 21,701 lines, 273 public names. ↑ [Module map](../D11_module_map.md)
+59 modules, 21,727 lines, 274 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.mesh`
 
@@ -63,6 +63,14 @@ Write a `ShellMesh` as binary XML VTK (`.vtu`). Module, 318 lines, [source](../.
 | `write_solid_vtu` | function | Write a solid mesh to `path` as binary `.vtu`; returns the region names in id order. |
 | `write_vtu` | function | Write `mesh` to `path` as binary `.vtu`; returns the partition names in id order. |
 | `read_vtu_arrays` | function | Read back a file from `write_vtu`: `{name: array}` plus `"_meta"` (the JSON comment). |
+
+## `implicit_geometry_kernel.mesh.extent_checks`
+
+Whether a set of layer extents can be placed on a mesh. Module, 38 lines, [source](../../../src/implicit_geometry_kernel/mesh/extent_checks.py).
+
+| Name | Kind | Summary |
+|---|---|---|
+| `extent_problems` | function | Problems with resolved `extents`: a name used twice, or one layer key twice in one stack. |
 
 ## `implicit_geometry_kernel.mesh.fill`
 
@@ -283,7 +291,7 @@ Fibre angles of layers on a shell mesh: the fibre rules of decision 0051, evalua
 
 ## `implicit_geometry_kernel.mesh.shell.fields`
 
-Per-element (t, z) coordinates, thickness fields and per-node thickness on a shell mesh. Module, 1,244 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/fields.py).
+Per-element (t, z) coordinates, thickness fields and per-node thickness on a shell mesh. Module, 1,232 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/fields.py).
 
 | Name | Kind | Summary |
 |---|---|---|

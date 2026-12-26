@@ -25,7 +25,7 @@ from typing import Any
 import numpy as np
 
 from implicit_geometry_kernel.blade import resolve_insets, run_t
-from implicit_geometry_kernel.mesh.shell.fields import _extent_problems
+from implicit_geometry_kernel.mesh.extent_checks import extent_problems
 from implicit_geometry_kernel.mesh.solid.section import (
     _COINCIDENT, _MERGE, _SUM_ROUNDOFF, _TINY, _Layer, _Mesher, _split_layers,
 )
@@ -90,10 +90,10 @@ class _WallExtents(_Mesher):
                  extents: Sequence[Any]) -> None:
         super().__init__(cut, element_size, rows, order, split, regions)
         self.extents = tuple(extents)
-        problems = _extent_problems(self.extents)
+        problems = extent_problems(self.extents)
         z = float(cut.z)
         resolved = resolve_insets([e for e in self.extents if _reaches(e, z)], _OneGraph(self.graph), (z,))
-        problems = problems or _extent_problems(resolved)
+        problems = problems or extent_problems(resolved)
         if problems:
             raise ValueError("section_solid_mesh: " + "; ".join(problems))
         index = {e.name: k for k, e in enumerate(self.extents)}

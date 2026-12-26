@@ -19,6 +19,7 @@ from implicit_geometry_kernel._numeric import segment_param
 from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES
 
 from implicit_geometry_kernel.blade.loft.parallel_cuts import shell_graph_at
+from implicit_geometry_kernel.mesh.extent_checks import extent_problems
 from implicit_geometry_kernel.mesh.shell.face_coordinates import FACE_HOST, RUN_SURFACES, face_coordinates
 from implicit_geometry_kernel.blade.hosts import resolve_insets
 from implicit_geometry_kernel.blade.skeleton import run_t
@@ -902,19 +903,6 @@ class LayerAssignment:
     layer_angles: tuple[tuple[float, ...], ...] = ()
 
 
-def _extent_problems(extents: Sequence[Any]) -> list[str]:
-    """The checks of ``structure.check_layer_extents``: ``mesh`` does not import ``structure``."""
-    problems: list[str] = []
-    seen: set = set()
-    for k, a in enumerate(extents):
-        if a.name in seen:
-            problems.append(f"duplicate layer extent name {a.name!r}")
-        seen.add(a.name)
-        problems += [f"layer {a.layer!r} overlaps itself on {a.host!r} ({a.name!r}, {b.name!r})"
-                     for b in extents[k + 1:] if a.layer == b.layer and a.band.overlaps(b.band)]
-    return problems
-
-
 def assign_layer_extents(mesh, geo, extents: Sequence[Any]) -> LayerAssignment:
     """Stack :class:`~implicit_geometry_kernel.structure.LayerExtent` layers on each element.
 
@@ -955,7 +943,7 @@ def assign_layer_extents(mesh, geo, extents: Sequence[Any]) -> LayerAssignment:
         answer on an element its extent covers.
     """
     extents = list(resolve_insets(extents, geo, _mesh_stations(mesh)))
-    problems = _extent_problems(extents)
+    problems = extent_problems(extents)
     if problems:
         raise ValueError("; ".join(problems))
     n = len(mesh.elements)

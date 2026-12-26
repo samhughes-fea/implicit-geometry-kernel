@@ -241,6 +241,13 @@ pattern leaves is shared between the lean itself, shorter edges on the wide row 
 a longer edge on the narrow row. The bound is on the move across the segment; the
 lean the surface itself gives a column (taper, twist) is not counted.
 
+A web's segments are faired the same way, each over every run of stations on which
+the web has the same segments, with $w_j$ the segment's length on the web's section
+line: the columns beside a web's count change lean as a skin's do, and without the
+fairing the gallery's worst web quads (scaled Jacobian 0.585, at a change from nine
+columns to seven in a bay half an edge long) were the plain quads beside that
+pattern.
+
 ### 3.5 Mesh lines that exist only on part of the span
 
 Every web foot is a mesh line at every station, so the number of lines round the
@@ -448,6 +455,13 @@ is one column wide. These are the only skin triangles outside the trailing-edge
 closure (maintainer decision of 22 Dec 2026, decision 0052). A web within $e$ edges
 of another line along its whole height is not merged, since its two feet would then
 share a node: it stays a narrow member (Section 6).
+
+**A web with more than one run.** A blade that narrows and widens again can lose a
+web over its narrow part. The web's feet are one pair of mesh lines along the whole
+span, held across the gap as before a web starts; the web itself is one strip per
+unbroken run of stations, each with its own end rows, counts and block-graph member
+(`shear_web_2`, `shear_web_2#2`). Each run reaches one row past its last station,
+so two runs need three rows between them (BG-149).
 
 ### 3.6 Span grading
 
@@ -1013,7 +1027,7 @@ layouts):
 
 | Blades | Class | Quads per mesh | Worst scaled Jacobian | Worst, in the surface | Quads under 0.6 |
 |---|---|---|---|---|---|
-| 18 gallery layouts | flat (webs, 89 %) | 0 to 1,718 | 0.585 | 0.585 | 8, on three layouts |
+| 18 gallery layouts | flat (webs, 89 %) | 0 to 1,718 | 0.608 | 0.608 | 0 |
 | | singly curved (skin) | 3,567 to 4,388 | 0.543 | 0.542 | 1 |
 | | doubly curved | 0 to 104 | 0.615 | 0.615 | 0 |
 | Cylinder | flat, singly curved | 550 and 1,100 to 1,200 | 1.000 | 1.000 | 0 |
@@ -1029,8 +1043,9 @@ doubly curved class is therefore measured on the barrel and the waist, where it
 holds a third to two thirds of the quads, and it keeps the floor of the other
 classes. The two measures agree to 0.003 in every class, so at these sizes the
 quality of the grid is the quality in the surface, and the worst quads are a
-matter of how counts and columns run (Limit 12), not of curvature. Eight of the
-nine gallery quads under 0.6 are flat web quads.
+matter of how counts and columns run (Limit 12), not of curvature. Before the webs'
+columns were faired (Section 3.4), eight of the nine gallery quads under 0.6 were
+flat web quads; the one left is a skin quad of a pattern.
 
 ## 4. Algorithm
 
@@ -1097,7 +1112,7 @@ nine gallery quads under 0.6 are flat web quads.
 | (R9.31) | `mesh.shell.stations._graded_rows`, `_fill_gaps`, `_PITCH_GROWTH` |
 | (R9.32) | `mesh.shell.partition_mesh._pentagon_transition`, `_pentagon_edges`, `_TRANSITIONS`; `ShellMesh.pentagon_rows`; `mesh.shell.invariants._check_pentagons` |
 | (R9.33) | `mesh.shell.counts.solve_counts`, `CHANGE`, `PATTERN`, `SQUARE`, `BESIDE`; `partition_mesh(..., counts="solve")` |
-| (R9.34) | `mesh.shell.span_fairing.fair_strip`, `same_columns`, `LEAN`, `KEEP`, `GROW`; `mesh.shell.partition_mesh._pattern_joins`, `_CHANGE_LEAN` |
+| (R9.34) | `mesh.shell.span_fairing.fair_strip`, `same_columns`, `LEAN`, `KEEP`, `GROW`; `mesh.shell.partition_mesh._fair_run`, `_pattern_joins`, `_CHANGE_LEAN` |
 | Block graph (Section 4, step 6) | `mesh.shell.blocks.BlockGraph`, `BlockMember`, `ShellBlock`, `BlockGraph.check`; `ShellMesh.blocks` |
 | (R9.35) | `mesh.shell.curvature_class.curvature_classes`, `quality_by_class`, `TURN`, `CLASSES` |
 | (R9.20) | `mesh.shell.sizing.curvature_metric`, `CurvatureMetric`, `metric_quality` |
@@ -1166,7 +1181,7 @@ nine gallery quads under 0.6 are flat web quads.
    partition that is on one mesh station only (a cap beside its end near the tip, 24
    to 125 quads on the gallery layouts whose webs are placed by the pitch axis) has
    no patch to take a curvature from and is reported as `unset`. The measurement
-   A web that leaves the section and returns along the span is refused (BG-149). The measurement
+   The measurement
    covers surfaces whose sections are convex loops; no smoothing of doubly curved
    blocks is built, since the table of Section 3.21 shows no shortfall there (plan
    row SS11).

@@ -218,7 +218,7 @@ def _ring_run(ks: frozenset, n: int, pad: frozenset = frozenset()) -> tuple[int,
 
 
 def _collapse_closure(graphs, loops, names_at, ring_breaks,
-                      z_list) -> tuple[frozenset, list[frozenset], list[frozenset]]:
+                      z_list, held: Sequence[frozenset] | None = None) -> tuple[frozenset, list[frozenset], list[frozenset]]:
     """Shut the trailing-edge closure's segments at stations without a closure (decision 0030).
 
     Returns the ring segments that hold the closure at any station (empty
@@ -229,7 +229,11 @@ def _collapse_closure(graphs, loops, names_at, ring_breaks,
     with its own count there. A station without a closure shuts the segments
     of the nearest station that has one: their lines are moved, in place in
     ``ring_breaks``, onto the ``u`` of the ring's trailing-edge vertex, where
-    the suction and pressure runs meet, so they share one node.
+    the suction and pressure runs meet, so they share one node. A web foot
+    that is there at such a station (``held`` says which lines are not) stays
+    where it is, and only the segments between it and the vertex are shut: a
+    web that starts beside the trailing edge takes the closure's place for a
+    few millimetres of span, and its strip stands on its own feet (BG-149).
     """
     n_st = len(loops)
     none: list[frozenset] = [frozenset()] * n_st
@@ -253,11 +257,17 @@ def _collapse_closure(graphs, loops, names_at, ring_breaks,
             continue
         near = min(with_closure, key=lambda i: (abs(i - j), i))
         ks = at[near]
-        shut[j] = ks
         b = ring_breaks[j]
         # The ring starts at the trailing-edge vertex, so the closure's segments
         # are the ring's first, its last, or both: each part shuts on its own end.
         low, high = _ring_run(ks, len(b) - 1, pads[near]) or (0, 0)
+        if held is not None:
+            # The trailing-edge bond stands on the vertex itself: its foot is no web's.
+            feet = [k for k in range(len(b))
+                    if b[k][0][0] == "junction" and b[k][0][1] != BOND_NAME and b[k][0] not in held[j]]
+            low = min([low, *(k - 1 for k in feet if 1 <= k <= low)])
+            high = min([high, *(len(b) - 2 - k for k in feet if len(b) - 1 - high <= k <= len(b) - 2)])
+        shut[j] = frozenset(k for k in ks if k < low or k >= len(b) - 1 - high)
         for k in range(0, low + 1):
             if b[k][0][0] != "end":
                 b[k] = (b[k][0], 0.0)
@@ -403,6 +413,41 @@ def _pattern_joins(fa: np.ndarray, fb: np.ndarray, step: int) -> list[Join]:
         i += 1
     join(((i, 1.0),), ((len(fn) - 1, 1.0),), _CHANGE_LEAN)
     return joins
+
+
+def _station_runs(web_src: Mapping, name: str, n_st: int) -> list[list[int]]:
+    """The unbroken runs of stations at which web ``name`` is there, root first."""
+    runs: list[list[int]] = []
+    for j in range(n_st):
+        if (j, name) in web_src:
+            if runs and runs[-1][-1] == j - 1:
+                runs[-1].append(j)
+            else:
+                runs.append([j])
+    return runs
+
+
+def _fair_run(ts: Sequence[np.ndarray], z: Sequence[float], length: Sequence[float],
+              changing: Sequence[bool], step: int) -> list[np.ndarray]:
+    """A strip's node places at a run of stations, faired along the span (R9.34).
+
+    ``ts`` holds each station's places across the strip, both ends included, in the
+    units of ``length`` (the length of the whole line at that station, in metres per
+    unit). A bay whose two rows differ in count is crossed only where ``changing``.
+    """
+    if len(ts) < 2:
+        return list(ts)
+    given = [(t - t[0]) / _strip_width(t) for t in ts]
+    joins: list = []
+    for fa, fb, crossed in zip(given, given[1:], changing):
+        if len(fa) == len(fb):
+            joins.append(same_columns(len(fa) - 1))
+        else:
+            joins.append(_pattern_joins(fa, fb, step) if crossed else None)
+    faired = fair_strip(given, z, [_strip_width(t) * float(m) for t, m in zip(ts, length)], joins)
+    if faired is given:
+        return list(ts)
+    return [np.concatenate([[t[0]], t[0] + f[1:-1] * (t[-1] - t[0]), [t[-1]]]) for t, f in zip(ts, faired)]
 
 
 def _skin_bay(a: Sequence[int], b: Sequence[int], sa: Sequence[int], sb: Sequence[int],
@@ -1428,7 +1473,7 @@ def partition_mesh(geo, *, h: float, zs: Sequence[float] | None = None,
     Raises
     ------
     PartitionMeshError
-        If the loop is open or branched, a web stops and starts again, or mesh
+        If the loop is open or branched, a web stops and starts again within three rows, or mesh
         lines round the loop would cross or meet at some stations only.
     """
     with ParallelCuts(geo, workers):
@@ -1567,12 +1612,17 @@ def _partition_mesh(geo, *, h: float, zs: Sequence[float] | None, sub_partitions
         for w in (*g.webs, *g.branches):
             web_src[(j, w.name)] = (w, skeletons[j])
     for name in web_names:
-        js = [j for j in range(n_st) if (j, name) in web_src]
-        if js != list(range(js[0], js[-1] + 1)):
-            raise PartitionMeshError(
-                f"web {name!r} stops and starts again inside the span; the partition mesher needs one unbroken run"
-            )
-        for j, side in ((js[0] - 1, 1.0), (js[-1] + 1, -1.0)):
+        # A web that leaves the section and returns (a blade that narrows and widens
+        # again) has one run of stations each time, and each run is a strip (BG-149).
+        found = _station_runs(web_src, name, n_st)
+        for before, after in zip(found, found[1:]):
+            # Each run reaches one row further (below); a row with no web must be left between them.
+            if after[0] - before[-1] < 4:
+                raise PartitionMeshError(
+                    f"web {name!r} stops and starts again within three rows at z={z_list[before[-1]]:g}; "
+                    "the partition mesher needs a row without the web between its two runs"
+                )
+        for j, side in [(js[0] - 1, 1.0) for js in found] + [(js[-1] + 1, -1.0) for js in found]:
             if not 0 <= j < n_st:
                 continue
             # A found web end is good to about 1e-5 of the span, so look a
@@ -1599,10 +1649,11 @@ def _partition_mesh(geo, *, h: float, zs: Sequence[float] | None, sub_partitions
     # A member found at one station only (the trailing-edge bond on the tip
     # station alone, decision 0030) has no bay to mesh: leave it out.
     for name in list(web_names):
-        if sum((j, name) in web_src for j in range(n_st)) < 2:
+        for js in _station_runs(web_src, name, n_st):
+            if len(js) < 2:
+                web_src.pop((js[0], name), None)
+        if not any((j, name) in web_src for j in range(n_st)):
             web_names.remove(name)
-            for j in range(n_st):
-                web_src.pop((j, name), None)
     webs_at = [[w for w in web_names if (j, w) in web_src] for j in range(n_st)]
     hosts = {s.host for s in sub_partitions}
     unknown = hosts - set(loop_names) - set(web_names)
@@ -1699,7 +1750,7 @@ def _partition_mesh(geo, *, h: float, zs: Sequence[float] | None, sub_partitions
     # Trailing-edge closure (decision 0030): at a station without one, the
     # closure's segments shut onto the ring's trailing-edge vertex, so its
     # lines share one node there and the changeover bay is a row of triangles.
-    closure_ks, collapsed, covered = _collapse_closure(graphs, loops, names_at, ring_breaks, z_list)
+    closure_ks, collapsed, covered = _collapse_closure(graphs, loops, names_at, ring_breaks, z_list, held)
     # A closure segment is the closure's at a station where the closure covers it or is shut on it.
     closure_at = [covered[j] | collapsed[j] for j in range(n_st)]
     if follow:
@@ -1878,10 +1929,12 @@ def _partition_mesh(geo, *, h: float, zs: Sequence[float] | None, sub_partitions
             # Counts follow the web's height as they follow a skin segment's width.
             col = [need[j][k] for j in stations]
             top = [most[j][k] for j in stations]
-            got = (along(col, top, [wide[j][k] for j in stations], [tall[j][k] for j in stations], stations[0])
-                   if follow else [max(col)] * len(col))
-            for j, n in zip(stations, got):
-                web_counts[(j, name)] = web_counts.get((j, name), []) + [n]
+            for js in _station_runs(web_src, name, n_st):
+                at_run = slice(stations.index(js[0]), stations.index(js[-1]) + 1)
+                got = (along(col[at_run], top[at_run], [wide[j][k] for j in js], [tall[j][k] for j in js], js[0])
+                       if follow else [max(col[at_run])] * len(js))
+                for j, n in zip(js, got):
+                    web_counts[(j, name)] = web_counts.get((j, name), []) + [n]
 
     # The topology is whole here: the block graph is built and checked before
     # any node is placed (structured-grid practice, plan row SS4b).
@@ -1891,11 +1944,11 @@ def _partition_mesh(geo, *, h: float, zs: Sequence[float] | None, sub_partitions
         tuple(tuple(key in held[j] for key in keys0) for j in range(n_st)),
         tuple(tuple(k in closure_at[j] for k in range(n_ring)) for j in range(n_st)),
         tuple(tuple(int(n) for n in seg_counts[j]) for j in range(n_st)))]
-    for name in web_names:
-        rows_of = [j for j in range(n_st) if (j, name) in web_src]
+    for name, run_no, rows_of in ((name, r, js) for name in web_names
+                                  for r, js in enumerate(_station_runs(web_src, name, n_st))):
         wlines = tuple(k for k, _ in breaks[name][rows_of[0]])
         block_members.append(BlockMember(
-            name, tuple(rows_of), wlines,
+            name if run_no == 0 else f"{name}#{run_no + 1}", tuple(rows_of), wlines,
             tuple(tuple(float(t) for _, t in breaks[name][j]) for j in rows_of),
             tuple((False,) * len(wlines) for _ in rows_of),
             tuple((False,) * (len(wlines) - 1) for _ in rows_of),
@@ -1934,23 +1987,32 @@ def _partition_mesh(geo, *, h: float, zs: Sequence[float] | None, sub_partitions
             while j1 < n_st and _strip_width(ring_ts.get((j1, k))) > 0.0:
                 j1 += 1
             run = range(j, j1)
-            if len(run) > 1:
-                given = [(ring_ts[(i, k)] - ring_ts[(i, k)][0]) / _strip_width(ring_ts[(i, k)]) for i in run]
-                joins: list = []
-                for i, fa, fb in zip(run, given, given[1:]):
-                    if len(fa) == len(fb):
-                        joins.append(same_columns(len(fa) - 1))
-                    elif follow and k not in closure_at[i] | closure_at[i + 1]:
-                        joins.append(_pattern_joins(fa, fb, step))
-                    else:
-                        joins.append(None)
-                faired = fair_strip(given, [z_list[i] for i in run],
-                                    [_strip_width(ring_ts[(i, k)]) * loops[i].length for i in run], joins)
-                if faired is not given:
-                    for row_f, i in zip(faired, run):
-                        ts = ring_ts[(i, k)]
-                        ring_ts[(i, k)] = np.concatenate([[ts[0]], ts[0] + row_f[1:-1] * (ts[-1] - ts[0]), [ts[-1]]])
+            faired = _fair_run([ring_ts[(i, k)] for i in run], [z_list[i] for i in run], [loops[i].length for i in run],
+                               [follow and k not in closure_at[i] | closure_at[i + 1] for i in run[:-1]], step)
+            for i, ts in zip(run, faired):
+                ring_ts[(i, k)] = ts
             j = max(j1, j + 1)
+    # A web's nodes likewise, each of its segments along every run of stations
+    # where the web has the same segments.
+    web_ts: dict = {}  # (station, web) -> per segment, t of its nodes, both ends included
+    for (j, name), (tt, w) in measure.items():
+        wb = breaks[name][j]
+        web_ts[(j, name)] = [_ts_between(tt, w, wb[k][1], wb[k + 1][1], web_counts[(j, name)][k]) for k in range(len(wb) - 1)]
+    for name in sorted({name for _j, name in web_ts}):
+        has_web = sorted(j for j, n in web_ts if n == name)
+        j = 0
+        while j < len(has_web):
+            j1 = j + 1
+            while j1 < len(has_web) and has_web[j1] == has_web[j1 - 1] + 1 and len(web_ts[(has_web[j1], name)]) == len(web_ts[(has_web[j], name)]):
+                j1 += 1
+            run = has_web[j:j1]
+            for k in range(len(web_ts[(run[0], name)])):
+                if all(_strip_width(web_ts[(i, name)][k]) > 0.0 for i in run):
+                    faired = _fair_run([web_ts[(i, name)][k] for i in run], [z_list[i] for i in run],
+                                       [_run_length(web_src[(i, name)][0]) for i in run], [follow] * (len(run) - 1), step)
+                    for i, ts in zip(run, faired):
+                        web_ts[(i, name)][k] = ts
+            j = j1
     for j, lp in enumerate(loops):
         z = z_list[j]
         b = ring_breaks[j]
@@ -2014,8 +2076,7 @@ def _partition_mesh(geo, *, h: float, zs: Sequence[float] | None, sub_partitions
             wrow: list[int] = []
             wt: list[float] = []
             for k in range(len(wb) - 1):
-                tt_w = measure[(j, name)]
-                ts = _ts_between(tt_w[0], tt_w[1], wb[k][1], wb[k + 1][1], web_counts[(j, name)][k])
+                ts = web_ts[(j, name)][k]
                 for m, t in enumerate(ts[:-1] if k < len(wb) - 2 else ts):
                     wt.append(float(t))
                     first = k == 0 and m == 0

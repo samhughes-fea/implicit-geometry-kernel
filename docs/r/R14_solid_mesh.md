@@ -20,7 +20,12 @@ constructions with a stated error), then the order of the mesh's area error.
    not-a-knot cubic spline through each run's points, with unit tangent
    $\mathbf{T}(a)$, unit outward normal $\mathbf{n}(a)$ and curvature $\kappa(a)$.
    The spline is taken as the true curve; its distance from the aerofoil is the
-   builder's ([R7](R7_section_properties.md), (R7.4)).
+   builder's ([R7](R7_section_properties.md), (R7.4)). Where points crowd round a
+   corner beside a long straight edge, such as a blunt base, a spline through all
+   of them swings off the edge. An edge it would leave by more than 5 % of the
+   gauge is kept straight, and the points on either side of it get splines of
+   their own. The two tangents at such a break are a corner as in Definition 3,
+   and one that turns by 30 degrees or more has a column.
 2. **Gauge and stack.** A run has gauge $g$; its layers are stacked inward from the
    outer mould line at $n = +g/2$, outermost first, with depths
    $0 = d_0 < d_1 < \dots < d_m = D$.
@@ -122,6 +127,15 @@ and the station of the other side whose column passes through
 $\mathbf{o} + m\mathbf{d}$ shares that node. For two straight sides at half angle
 $\beta$ the root is $m = r\tan\beta$ at distance $r$ from the apex, which the
 bisection returns to round-off.
+
+**Where the wedge is.** The medial axis also runs into every convex corner of the
+outline, where a wall is less deep than its stack without being thin. The two radii
+from a medial point to the walls it touches tell the cases apart: they open by
+$\pi - 2\beta$ in a wedge of half angle $\beta$ ($\pi$ in a slab) and by $\pi/2$ at a
+square corner. A stretch of the loop with $m < D$ is the wedge only if the radii open
+by $2\pi/3$ or more somewhere on it, a wedge of 60 degrees or less. The walls of any
+other corner meet on their mitre (Section 3.2). Two stretches less than one stack
+apart are the two sides of one wedge.
 
 The far side is the polyline of Definition 4, not the curve. If it moves by
 $\delta$ along its normal, $\rho$ changes by $\delta$, and since
@@ -391,6 +405,7 @@ last web of a cap) has the junction's row line at every station.
 | (R14.1) | `mesh.solid.section._Loop.at`, `_Loop.column`, `_Mesher.column_point`; read back by `SectionSolidMesh.node_a`, `node_n` |
 | (R14.2) | `mesh.solid.section._Loop.column` (returns $\mathbf{P}$, $\mathbf{b}$, $c$) |
 | (R14.4) | `mesh.solid.section._medial_depth`; pairing and row scale in `_Mesher._wedge` (`SectionSolidMesh.node_scale`) |
+| Definition 1, an edge kept straight | `mesh.solid.section._edge_curvatures`; the breaks in `_Loop.breaks`, `_Loop.corners` |
 | (R14.6), (R14.7) | `SectionSolidMesh.region_areas`, `element_areas`; `LayeredSolidMesh.region_volumes` |
 | (R14.8), (R14.9) | `mesh.solid.layered._span_split` (each station's sub-layer thicknesses and the pocket), `SpanLayer`; the names of closed row lines in `mesh.solid.section._row_lines` |
 | (R14.10) | `mesh.solid.layered._span_split` (a web's layer); a web's row lines by name in `mesh.solid.section._Mesher._webs` (`web_lines`), followed along the span in `mesh.solid.layered._build` |
@@ -460,6 +475,8 @@ last web of a cap) has the junction's row line at every station.
 | (R14.3) | on two arcs of radius $R$ the mitre point is $\kappa n^2\tan^2(\theta/2)/2$ off the offset arc, to the next order in $n/R$ | `test_the_mitre_of_two_curved_runs_is_off_their_offsets_by_the_curvature_term` |
 | (R14.4) | the medial depth of a straight wedge is $r\tan\beta$ to $10^{-15}$ m | `test_the_medial_depth_of_a_straight_wedge_is_exact` |
 | (R14.5) | moving the far side by $\delta$ moves the depth by $\delta/(1 + \cos\varphi)$ | `test_the_medial_depth_moves_by_no_more_than_the_far_side_does` |
+| Definition 1, an edge kept straight | a 60 mm base between corners with a point every 2 mm: the curve stays within the bow it is allowed, where one spline leaves the base by more than 1 mm | `tests/mesh/test_section_solid_mesh.py::test_a_curve_does_not_bow_off_a_long_straight_edge_beside_a_rounded_corner_bg191` |
+| Section 3.3, where the wedge is | NACA 0018 box sections with bases of 3 to 20 mm and skins of 3 and 6 mm: every Jacobian positive, the elements fill the outline to $10^{-4}$ | `tests/mesh/test_section_solid_mesh.py::test_a_square_trailing_edge_corner_is_not_a_thin_wedge_bg190` |
 | (R14.6), (R14.7) | on a NACA 2418 box-spar section the observed orders are 1.8 (linear, 40 to 20 mm) and 3.3 then 4.2 (quadratic, 80 to 40 to 20 mm); at 20 mm the quadratic mesh's area is within $10^{-6}$ of the 10 mm mesh | `test_area_error_orders_of_linear_and_quadratic_elements` |
 | (R14.8), (R14.9) | a 1 mm sub-layer of a 4 mm skin stopped at a station, innermost, middle and outermost, linear and quadratic: its elements end on free faces at the station, the ramp bay is short of the full section by half the sub-layer's volume within 2 %, the bays either side are full within $10^{-4}$, and no two nodes share a place. A 2 mm sub-layer of an 8 mm cap, on caps that end on webs and on caps with free end faces: the same, every element valid, every face shared by at most two elements, and the cap's volume the section's within 0.5 % | `tests/mesh/test_layered_solid_drops.py` |
 | (R14.10) | a 6 mm web on a box-spar blade that loses a 1 mm sub-layer on each face, a 2 mm one in its middle (quadratic), and 1 mm on one face: the web is as thick as the geometry before and after, about one mid-line to $10^{-9}$ m; the sub-layers that stay keep their volume within $10^{-3}$; the ramp bay is short by half the stopped sub-layers' volume within 2 %; the skin's strip between closing feet is wedges in the ramp bay only. A web whose mid-line would pass into another sub-layer is refused | `tests/mesh/test_layered_solid_drops.py` |

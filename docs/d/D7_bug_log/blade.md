@@ -172,6 +172,9 @@ entries are from a retired repo-root log.
 | [BG-155](#bg-155) | The section solid mesh leaves a slit between a thick cap's end face and a web | **Fixed** |
 | [BG-156](#bg-156) | The section solid mesh folds its quadratic triangles at a pinched trailing edge below 6 mm | **Fixed** |
 | [BG-185](#bg-185) | The section solid mesh puts the tip of a drawn-out pinched trailing edge outside the section | **Fixed** |
+| [BG-190](#bg-190) | The section mesher took a square trailing-edge corner for a thin wedge | **Fixed** |
+| [BG-191](#bg-191) | The wall of the section solid mesh bowed off a long straight base | **Fixed** |
+| [BG-192](#bg-192) | A medial trailing edge with a base of one to two walls has two folded elements in the section solid mesh | **Open** |
 | [BG-157](#bg-157) | The section solid mesh gives a web's end to the spar cap it passes through | **Open** (#559) |
 | [BG-148](#bg-148) | A flat trailing face left a sliver strip of pressure skin beside the ring start, with triangles outside the closure | **Fixed** |
 | [BG-146](#bg-146) | The partition mesher took up a mesh line that had ended before a later one began, and stopped because the lines crossed | **Fixed** |
@@ -4084,3 +4087,53 @@ until none do.
 **Test.** `tests/mesh/test_shell_event_rows.py::test_rows_between_events_close_together_differ_by_no_more_than_the_growth`.
 
 **Status.** Fixed (closes #568).
+
+## BG-190
+
+**Symptom.** `section_solid_mesh` of a 1 m NACA 0018 box section (`2D-F-LC-0R`, skin 3 mm,
+`trailing_edge="pinch"`) with a 6 mm blunt base stopped with "the thin zone holds no corner of
+the loop". Other pairs of skin and base stopped with "the section is thinner than two wall
+stacks in more than one place".
+
+**Evidence.** NACA 2418, 0018 and 0012 sections with bases of 1 to 40 mm and skins of 3, 6 and
+12 mm: 30 of the 45 cases measured with a base of 10 mm or more were refused, with both
+trailing-edge treatments. No chunk of the 40 gallery layouts was.
+
+**Root cause.** `_Mesher._wedge` called the loop thin where the medial depth is less than the
+stack, and read one such run as the trailing-edge wedge. The medial axis also runs into every
+convex corner, so within one stack of a square corner the depth is small although nothing is
+thin.
+
+**Fix.** A thin stretch is the wedge only if two walls face each other on it (R14, Section 3.3).
+
+**Test.** `tests/mesh/test_section_solid_mesh.py::test_a_square_trailing_edge_corner_is_not_a_thin_wedge_bg190`.
+
+**Status.** Fixed (closes #583).
+
+## BG-191
+
+**Symptom.** On a section with a long straight base between rounded corners the wall of
+`section_solid_mesh` stood up to 8 mm outside the outline (NACA 0018 with a 20 mm base,
+`trailing_edge="pinch"`), and the mesher stopped with the messages of BG-190.
+
+**Root cause.** `_Loop` puts one cubic spline through a run's points. Beside points that crowd
+round a corner it overshoots the long edge.
+
+**Fix.** An edge the spline would leave by more than 5 % of the gauge is kept straight (R14,
+Definition 1). On the gallery layouts no edge comes to half of that, so their meshes are
+unchanged.
+
+**Test.** `tests/mesh/test_section_solid_mesh.py::test_a_curve_does_not_bow_off_a_long_straight_edge_beside_a_rounded_corner_bg191`.
+
+**Status.** Fixed (Refs #583).
+
+## BG-192
+
+**Symptom.** With `trailing_edge="medial"` and a blunt base between one and two walls thick, two
+elements of `section_solid_mesh` at the tip have a negative Jacobian: a 1 m NACA 0018 box
+section with a 6 mm base and 6 mm skins, or 10 mm and 12 mm. Nothing raises;
+`min_jacobians()` shows it. `trailing_edge="pinch"` has none.
+
+**Root cause.** Not traced yet.
+
+**Status.** Open (Refs #583).

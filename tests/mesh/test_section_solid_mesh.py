@@ -12,7 +12,9 @@ import pytest
 
 from implicit_geometry_kernel import Airfoil, BladeGeometry, Station
 from implicit_geometry_kernel.blade import solid_regions
+from implicit_geometry_kernel.blade.skeleton import run_t
 from implicit_geometry_kernel.mesh import SectionSolidMesh, section_solid_mesh
+from implicit_geometry_kernel.mesh.solid.section import _edge_curvatures, _spline
 
 H = 0.01
 
@@ -528,3 +530,37 @@ def test_the_tip_of_a_drawn_out_trailing_edge_is_the_outlines_own(order):
     rate = mesh.thickness_velocities(next(r.layers[0] for r in cut.shell_graph().loop))
     outer = [i for i in aft if mesh.node_ident[i][2] == 0]
     assert np.abs(rate[outer]).max() < 1e-9
+
+
+@pytest.mark.parametrize("base, skin, trailing_edge", [
+    (0.006, 0.003, "pinch"), (0.02, 0.003, "pinch"), (0.02, 0.006, "medial"), (0.003, 0.003, "pinch")])
+def test_a_square_trailing_edge_corner_is_not_a_thin_wedge_bg190(base, skin, trailing_edge):
+    # each stopped with "the thin zone holds no corner of the loop" or "thinner than two wall
+    # stacks in more than one place"; at 20 mm the wall's curve also bowed 8 mm off the base (BG-191)
+    foil = Airfoil.naca4("0018").with_te_thickness(base)
+    ends = [Station(z, 1.0, foil, pitch_axis=0.3) for z in (0.0, 2.0)]
+    cut = BladeGeometry(ends, "2D-F-LC-0R", skin, 0.006, 0.004, pitch_axis=0.3,
+                        trailing_edge=trailing_edge).section_at(1.0)
+    mesh = section_solid_mesh(cut, element_size=0.05)
+    assert mesh.min_jacobians().min() > 0.0
+    area = sum(float(r.area) for r in solid_regions(cut))
+    # R14.7: the elements' curved sides are off the outline's chords by its own sagitta
+    assert abs(sum(mesh.region_areas().values()) / area - 1.0) < 1e-4  # R14.7
+
+
+def test_a_curve_does_not_bow_off_a_long_straight_edge_beside_a_rounded_corner_bg191():
+    # a 60 mm straight base between two corners rounded with a point every 2 mm
+    turn = np.linspace(0.0, 0.5 * np.pi, 9)[:, None]
+    corner = 0.01 * np.hstack([np.sin(turn), 1.0 - np.cos(turn)])
+    points = np.vstack([[[-0.02, 0.0], [-0.01, 0.0]], corner, np.column_stack([corner[::-1, 0], 0.08 - corner[::-1, 1]]),
+                        [[-0.01, 0.08], [-0.02, 0.08]]])
+    t = run_t(points)
+    m, ends = _edge_curvatures(t, points, 1e-4)  # R14.1: the bow a 2 mm skin is allowed
+    q = np.linspace(0.0, 1.0, 2001)
+    at = _spline(t, points, m, q)[0]
+    chord = np.column_stack([np.interp(q, t, points[:, i]) for i in (0, 1)])
+    assert np.abs(at - chord).max() <= 1e-4  # R14.1
+    long = int(np.argmax(np.diff(t)))
+    assert ends == [long, long + 1] and not m[long].any()
+    one = _edge_curvatures(t, points, np.inf)[0]
+    assert np.abs(_spline(t, points, one, q)[0] - chord).max() > 5e-4

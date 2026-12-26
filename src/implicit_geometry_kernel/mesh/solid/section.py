@@ -67,6 +67,13 @@ _SOLVE = _TOL.solve
 #: a partition boundary lands a few percent of the gauge from it. Each move is a
 #: provenance event with its margin (decision 0050 rule 8).
 _FACE_SNAP = 0.05
+#: Share of a run's gauge by which its curve may bow off the straight edge between two points of the outline.
+_BOW = 0.05
+#: Turn of the mid-line at a point inside a run from which the point is a corner with a column of its own.
+_CORNER_TURN = np.pi / 6.0
+#: Angle between the medial disc's two contact radii from which the two walls lie face to face
+#: (180 degrees in a slab, 90 at a square corner).
+_FACING = 2.0 * np.pi / 3.0
 _SUM_ROUNDOFF = 4096.0 * float(np.finfo(float).eps)
 _ROUNDOFF = 8.0 * float(np.finfo(float).eps)
 _TINY = float(np.finfo(float).tiny)
@@ -543,15 +550,45 @@ def _min_jacobian(X: np.ndarray, kind: str) -> float:
 
 # ----------------------------------------------------------------------------- the loop
 def _spline(t: np.ndarray, y: np.ndarray, m: np.ndarray, tq: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
-    """Value and ``t`` derivative of the cubic through ``(t, y)`` with second derivatives ``m``."""
+    """Value and ``t`` derivative of the cubics through ``(t, y)`` with second derivatives ``m[edge, end]``."""
     n = len(t)
     k = np.clip(np.searchsorted(t, tq, side="right") - 1, 0, n - 2)
     h = (t[k + 1] - t[k])[:, None]
     a = ((t[k + 1] - tq)[:, None]) / h
     b = ((tq - t[k])[:, None]) / h
-    v = a * y[k] + b * y[k + 1] + ((a**3 - a) * m[k] + (b**3 - b) * m[k + 1]) * h * h / 6.0
-    d1 = (y[k + 1] - y[k]) / h + (-(3 * a * a - 1) * m[k] + (3 * b * b - 1) * m[k + 1]) * h / 6.0
+    v = a * y[k] + b * y[k + 1] + ((a**3 - a) * m[k, 0] + (b**3 - b) * m[k, 1]) * h * h / 6.0
+    d1 = (y[k + 1] - y[k]) / h + (-(3 * a * a - 1) * m[k, 0] + (3 * b * b - 1) * m[k, 1]) * h / 6.0
     return v, d1
+
+
+def _edge_curvatures(t: np.ndarray, y: np.ndarray, bow: float) -> tuple[np.ndarray, list[int]]:
+    """Second derivatives ``(edge, end, 2)`` of the cubic spline through ``(t, y)``, and the points it breaks at.
+
+    A spline through points that crowd round a corner beside a long straight edge
+    overshoots the edge. An edge the curve would leave by more than ``bow`` is kept
+    straight, and the points on either side of it get splines of their own, until no
+    curved edge bows more than that.
+    """
+    n = len(t)
+    m = np.zeros((n - 1, 2, y.shape[1]))
+    straight = np.zeros(n - 1, bool)
+    todo = [(0, n - 1)]
+    while todo:
+        i, j = todo.pop()
+        if j - i < 2:
+            continue
+        mm = _spline_second(t[i:j + 1], y[i:j + 1])
+        h = np.diff(t[i:j + 1])
+        off = np.linalg.norm(mm[:-1] + mm[1:], axis=1) * h * h / 16.0
+        k = int(np.argmax(off))
+        if off[k] <= bow:
+            m[i:j, 0], m[i:j, 1] = mm[:-1], mm[1:]
+            continue
+        straight[i + k] = True
+        todo += [(i, i + k), (i + k + 1, j)]
+    curved = np.any(m != 0.0, axis=(1, 2))
+    ends = [k for k in range(1, n - 1) if straight[k - 1] or straight[k]]
+    return np.where(curved[:, None, None], m, 0.0), ends
 
 
 class _Loop:
@@ -578,7 +615,11 @@ class _Loop:
         self.length = float(self.a1[-1])
         self.tt = [run_t(p) for p in self.pts]
         self.gauge = np.array([float(r.thickness) for r in runs])
-        self._m = [_spline_second(t, p) for t, p in zip(self.tt, self.pts)]
+        fits = [_edge_curvatures(t, p, _BOW * g) for t, p, g in zip(self.tt, self.pts, self.gauge)]
+        self._m = [m for m, _ in fits]
+        #: arc coordinates inside a run where its curve breaks (the ends of an edge kept straight)
+        self.breaks = np.array([a + t[q] * (b - a) for a, b, t, (_, ends) in zip(self.a0, self.a1, self.tt, fits)
+                                for q in ends], float)
         self.tol = _SUM_ROUNDOFF * max(1.0, self.length)
         samples = np.vstack([self.at(np.linspace(a, b, 64, endpoint=False))[0] for a, b in zip(self.a0, self.a1)])
         x, y = samples[:, 0], samples[:, 1]
@@ -610,6 +651,8 @@ class _Loop:
             sel = ks == k
             ai = am[sel]
             ai = np.where((ai < self.a0[k] - self.tol) & (k == len(self.runs) - 1), ai + self.length, ai)
+            if side:
+                ai = ai + side * 2.0 * self.tol * np.array([self._at_break(x) for x in ai], float)
             t = np.clip((ai - self.a0[k]) / (self.a1[k] - self.a0[k]), 0.0, 1.0)
             v, d1 = _spline(self.tt[k], self.pts[k], self._m[k], t)
             P[sel] = v
@@ -622,9 +665,23 @@ class _Loop:
         right = np.column_stack([T[:, 1], -T[:, 0]])
         return right if self.ccw else -right
 
+    def _at_break(self, a: float) -> bool:
+        return bool(self.breaks.size) and bool(np.min(np.abs(self.breaks - float(a) % self.length)) <= self.tol)
+
+    def turn(self, a: float) -> float:
+        """The angle the mid-line turns by at ``a``."""
+        T0, T1 = self.at(a, -1)[1][0], self.at(a, +1)[1][0]
+        return float(np.arccos(np.clip(T0 @ T1, -1.0, 1.0)))
+
+    def corners(self) -> list[float]:
+        """The run ends, and the points inside a run where the mid-line turns sharply."""
+        return [float(a) for a in self.a0] + [float(a) for a in self.breaks if self.turn(a) >= _CORNER_TURN]
+
     def is_corner(self, a: float) -> bool:
-        """True where ``a`` is a run end."""
+        """True where ``a`` is a run end or a break of a run's curve."""
         a = float(a) % self.length
+        if self._at_break(a):
+            return True
         d = np.abs(np.concatenate([self.a0, [self.length]]) - a)
         return bool(d.min() <= self.tol)
 
@@ -709,6 +766,21 @@ def _segments(rings: Sequence[np.ndarray]) -> tuple[np.ndarray, np.ndarray]:
 def _side(o: np.ndarray, q: np.ndarray, P: np.ndarray) -> np.ndarray:
     """Exact signs of the turn ``o -> q -> P[i]`` (``geos.orientations``, decision 0048)."""
     return orientations(o[None, :2], q[None, :2], P[:, :2]).astype(float)
+
+
+def _circular_runs(flags: np.ndarray) -> list[list[int]]:
+    """The runs of ``True`` of a ring of flags, in order, each as its indices."""
+    n = len(flags)
+    if flags.all():
+        return [list(range(n))]
+    first = int(np.flatnonzero(~flags)[0])
+    runs: list[list[int]] = []
+    for q in range(first, first + n):
+        if flags[q % n]:
+            if not flags[(q - 1) % n]:
+                runs.append([])
+            runs[-1].append(q % n)
+    return runs
 
 
 def _ray_hits(o: np.ndarray, d: np.ndarray, A: np.ndarray, B: np.ndarray) -> np.ndarray:
@@ -1509,7 +1581,8 @@ class _Mesher:
         self.sources_found = [(a, name) for a, name, _ in self._sources(webs) if name not in closed]
         if self.merge_plan:
             self._follow_plan(webs)
-        fixed = [float(a) for a in loop.a0]
+        # prescribed columns are the same at every station of a chunk, and a corner inside a run is not
+        fixed = [float(a) for a in (loop.corners() if self.columns is None else loop.a0)]
         fixed += [f.a for f in self._faces]
         for w in webs:
             for end in w["feet"]:
@@ -1932,6 +2005,18 @@ class _Mesher:
                 return np.inf, o, ray
             return _medial_depth(o, -ray, self.oA, self.oB, gp, enough), o, ray
 
+        def facing(a: float) -> bool:
+            """Whether the medial disc at ``a`` touches a wall across from it, not the other side of a corner."""
+            m, o, ray = medial(a)
+            X = o - m * ray
+            E = self.oB - self.oA
+            L2 = np.maximum(np.einsum("ij,ij->i", E, E), _TINY)
+            u = np.clip(np.einsum("ij,ij->i", X - self.oA, E) / L2, 0.0, 1.0)
+            r = self.oA + u[:, None] * E - X
+            d = np.linalg.norm(r, axis=1)
+            touch = d <= m * (1.0 + _FACE_SNAP)
+            return bool(np.any(r[touch] @ ray <= np.cos(_FACING) * d[touch]))
+
         def scale_of(a: float, sd: int = 0) -> float:
             stack = max(stack_depth(a, sd), _TINY)
             return min(1.0, medial(a, sd, enough=stack)[0] / stack)
@@ -1946,26 +2031,29 @@ class _Mesher:
             sd = stack_depth(a_q)
             if gap(a_q)[0] < 4.0 * sd:
                 thin[q] = medial(a_q)[0] < sd * (1 - _SOLVE)
+        # the medial axis runs into every corner of the outline, so a wall beside a square corner
+        # is less deep than its stack there without being thin: a stretch where no two walls
+        # face each other is the corner's, whose column is the mitre of its two walls
+        for zone in _circular_runs(thin):
+            if not any(facing(samples[q]) for q in zone):
+                thin[zone] = False
+        zones = _circular_runs(thin)
+        for one, two in zip(zones, zones[1:] + zones[:1]):
+            # two stretches less than a wall apart are the two sides of one: the samples at the
+            # corner between them look along the other wall
+            between = [q % len(thin) for q in range(one[-1] + 1, one[-1] + 1 + (two[0] - one[-1] - 1) % len(thin))]
+            if one is not two and len(between) * L / len(samples) <= stack_depth(samples[one[-1]]):
+                thin[between] = True
         if not thin.any():
             return stations, flat, [1.0] * len(stations), [False] * len(stations), {}
         # the zone: the contiguous run of thin samples (wrapping); its tip a corner of the loop
-        start = int(np.flatnonzero(thin)[0])
-        if thin[0] and thin[-1]:
-            k = len(thin) - 1
-            while thin[k]:
-                k -= 1
-            start = k + 1
-        zone: list[int] = []
-        k = start
-        while thin[k % len(thin)] and len(zone) < len(thin):
-            zone.append(k % len(thin))
-            k += 1
+        zone = _circular_runs(thin)[0]
         if len(zone) < int(thin.sum()):
             raise ValueError("section_solid_mesh: the section is thinner than two wall stacks in more than one "
                              "place; only the trailing-edge wedge is meshed")
         step = L / len(samples)
         lo_s, hi_s = float(samples[zone[0]]), float(samples[zone[-1]])
-        corners = [float(a) for a in loop.a0 if (a - lo_s + step) % L <= (hi_s - lo_s) % L + 2 * step]
+        corners = [a for a in loop.corners() if (a - lo_s + step) % L <= (hi_s - lo_s) % L + 2 * step]
         if not corners:
             raise ValueError("section_solid_mesh: the thin zone holds no corner of the loop")
         tip = min(corners, key=lambda a: medial(a)[0])

@@ -157,6 +157,13 @@ entries are from a retired repo-root log.
 | [BG-142](#bg-142) | A windIO web ran past the end of its layers, so its elements there had no layer | **Fixed** |
 | [BG-149](#bg-149) | A web that leaves the section and returns along the span is refused by the partition shell mesher | **Fixed** |
 | [BG-150](#bg-150) | The section cut raises over a few millimetres of span beside a web's first station | **Fixed** |
+| [BG-172](#bg-172) | Two rows between events close together differed by more than two to one | **Fixed** |
+| [BG-169](#bg-169) | A mesh line 140 mm from the trailing edge met it, because the strip there was measured before its neighbour moved | **Fixed** |
+| [BG-168](#bg-168) | A cap edge that moved far over a long bay, or stood on a web foot, was meshed one element from its place | **Fixed** |
+| [BG-167](#bg-167) | The columns beside a web's end leaned across the next short bay | **Fixed** |
+| [BG-166](#bg-166) | The shell mesh was refused where the trailing-edge closure passes from one web's cap to the next | **Fixed** |
+| [BG-165](#bg-165) | A two-foot web shorter than four skin thicknesses was refused by the section cut | **Fixed** |
+| [BG-164](#bg-164) | A mid-side node of the curved shell mesh slid along the skin where a partition's end jumps, and folded elements | **Fixed** |
 | [BG-163](#bg-163) | A layer edge that crosses a web foot along the span stopped the partition shell mesh | **Fixed** |
 | [BG-162](#bg-162) | Layer edges a few millimetres apart were merged in a chain, so a narrow layer vanished | **Fixed** |
 | [BG-151](#bg-151) | windIO layer extents put a piece of every layer of the loop on the trailing-edge closure | **Fixed** |
@@ -3892,3 +3899,142 @@ the bay between, the layer is carried at its covered share.
 `::test_a_ply_whose_edge_passes_a_web_foot_meshes_and_keeps_its_area`.
 
 **Status.** Fixed (closes #537).
+
+## BG-164
+
+**Symptom.** The curved shell mesh had folded skin elements on five gallery layouts at
+$h$ = 0.12 m (scaled Jacobian down to -1) where the linear mesh of the same bay is good.
+
+**Root cause.** A mid-side node of an edge across a bay was placed at the mean of its two
+corners' parameters on the partition. Where the partition's end jumps between the two
+stations one parameter names two places, and the node slid along the skin by up to
+several edge lengths.
+
+**Fix.** The node is the patch's closest point to the edge's own middle, and the
+section's where the partition's end jumps (`_place_across`, R9.40).
+
+**Test.** `tests/test_quadratic_shell_mesh.py::test_a_mid_side_node_keeps_its_place_where_a_cap_edge_jumps`,
+`::test_an_edge_across_a_bay_takes_the_closest_point_of_the_patch`.
+
+**Status.** Fixed (closes #538).
+
+## BG-165
+
+**Symptom.** `section_at` raised `InfeasibleSectionGeometry` ("web feet ... too close for a
+skin of ...") near the tip of a blade whose webs are given by two feet, where a web was
+between two and four skin thicknesses tall, and the shell mesh of the whole blade was
+refused with it. Found on the two windIO forms of one published wind blade.
+
+**Root cause.** `_with_web_axes` put each axis point of the web two skin thicknesses inside
+its foot. In a web under four thicknesses the two points pass each other, and it was refused
+for that, though there was clear height between the skins.
+
+**Fix.** Where the web is too short for two thicknesses at each end, each axis point is a
+quarter of the web's height inside its foot. The line, and so the web, is the same; sections
+that were cut before are unchanged. Only a web no taller than its two skins is refused.
+
+**Test.** `tests/blade/test_feasibility_margins.py::test_a_two_foot_web_shorter_than_four_skins_stands_between_the_skins`
+and `::test_a_two_foot_web_no_taller_than_its_two_skins_is_refused`.
+
+**Status.** Fixed (closes #542).
+
+## BG-166
+
+**Symptom.** `shell_mesh` of the catalogue layouts 4C-F-PA and 5C-F-PA stopped with "the skin
+loop's mesh lines change order or number" 38 mm from the root. The gallery has neither layout;
+found by running all 120.
+
+**Root cause.** At the root the closure ends on the third web's cap, past the place where the
+fourth web's foot will be. 26 mm outboard the fourth web's cap takes the closure to the ring
+start, before that foot. The rule of BG-148, that the closure's boundary on the ring start is the
+line of its kind pair whatever foot that line followed, took the two for one line, which then
+crossed the foot.
+
+**Fix.** The rule holds only where the foot is itself on the ring start.
+
+**Test.** `tests/mesh/test_track_boundaries.py::test_the_closure_end_on_the_ring_start_does_not_cross_a_web_foot`
+and `tests/mesh/test_shell_partition_lines.py::test_a_closure_that_changes_hands_at_the_root_is_meshed`.
+
+**Status.** Fixed (closes #544).
+
+## BG-167
+
+**Symptom.** Skewed and thin quads beside the trailing edge on 3C, 4A, 4B, 4C and 4D layouts
+with webs placed from the leading edge: scaled Jacobian down to 0.14 and edges down to 1.5 % of
+the size asked for. Found by running all 120 catalogue layouts.
+
+**Root cause.** Where a web ends close to another line, its held foot was moved half an edge clear
+of it at the next station, however near that was. In a bay of 20 mm the columns crossed 50 to
+150 mm. The held lines that the trailing-edge closure covers at the root were not spaced at
+any station, so near the tip they stood a hair apart. On 5C layouts at $h$ = 0.2 m ten held lines
+shared the strip beside the trailing edge near the tip, each just over $e$ of its station's own
+edge from the next, and under $e$ of the edge the bay's elements are asked for, its root row's.
+With stations 0.2 m apart, a strip that narrowed from 150 to 22 mm in one bay changed from three
+columns to one there, and the pattern's inside edges were a third of 22 mm.
+
+**Fix.** The move grows along the span at no more than `LEAN` (R9.41), and the closure's segments
+are left alone only at the stations where the closure is. A held line meets its neighbour by
+the longer of the two edges. A change from three columns to one is made a row before a sliver.
+
+**Test.** `tests/mesh/test_shell_count_transitions.py::test_a_held_line_leaves_the_place_its_member_ended_at_gradually`,
+and `tests/mesh/test_shell_meeting_lines.py::test_a_held_line_is_measured_in_the_edge_its_bay_is_asked_for`,
+`tests/mesh/test_shell_count_transitions.py::test_a_strip_that_narrows_to_a_sliver_changes_count_a_row_earlier`.
+
+**Status.** Fixed (closes #545).
+
+## BG-168
+
+**Symptom.** With stations 0.6 m apart, a strip of quads carried the cap where the section has
+skin, or the reverse: the partitions changed 60 mm from the section's own run ends on
+1B and 3B layouts. Without given stations it happened on one row of 1B-F-LC-0R. Found by the
+layered solid mesher, which reads its columns from the shell. On 1B, 3B, 4B and 5B layouts with
+stations 0.2 m apart, and on 5B-CN-PA-0R and 5D-F-PA-0R at $h$ = 0.2 m, the mesh was refused because
+two lines of one cap edge, or of the closure's end, changed order.
+
+**Root cause.** A boundary that moved more than 3 % of the loop between two stations was taken for
+a new line, however long the bay, and the old one was held beside it. So was one that stood on a web
+foot for a station or more and then left it on the side it came from. An edge that stands on a
+web foot at a station is no line there, and the line it had been was held beside the foot.
+
+**Fix.** Between neighbouring stations with as many boundaries of a kind, each is the same line if
+it moves no more than `LEAN` metres across per metre of span. A line that reaches a web foot is
+held on it and is the same line when it leaves on the side it came from, also where the
+closure's end leaves beside another partition. Where a cap takes the skin's place at the end of the trailing-edge closure
+the line that ends is held on the one that begins.
+
+**Test.** `tests/mesh/test_shell_partition_lines.py::test_a_cap_edge_keeps_its_place_over_a_long_bay`,
+and `tests/mesh/test_track_boundaries.py` for the two rules alone.
+
+**Status.** Fixed (closes #546).
+
+## BG-169
+
+**Symptom.** 5D-CN-PA-0R at $h$ = 0.12 m had a quad with a 0.203 m edge beside the trailing-edge
+closure 0.4 m from the root. A held line stood on the ring start at one station and 140 mm further
+round at the next.
+
+**Root cause.** `_meet_close_lines` measures the strip across the ring start as one, from the last
+line before it to the first after. It measured it once per station. When the lines beside the
+start had met it, the strip to the next line, 140 mm away, was still given their few
+millimetres, and that line met the start too.
+
+**Fix.** Once a line has met the start, the strips on its two sides are measured each on its own.
+
+**Test.** `tests/mesh/test_shell_count_transitions.py::test_the_strip_across_the_ring_start_is_as_wide_as_the_lines_that_are_left`.
+
+**Status.** Fixed (closes #547).
+
+## BG-172
+
+**Symptom.** 5C-F-PA-0R at $h$ = 0.12 m had rows 25.8 and 12.1 mm apart side by side at the root,
+2.13 to 1 where decision 0052 allows 2. Found by running all 120 catalogue layouts.
+
+**Root cause.** `_fill_gaps` grades the gaps beside a short bay (R9.31) and leaves short bays as
+they are. Between the root and two webs that start 12 mm apart both bays are short.
+
+**Fix.** Where two bays side by side still differ by more than the growth, the longer is halved,
+until none do.
+
+**Test.** `tests/mesh/test_shell_event_rows.py::test_rows_between_events_close_together_differ_by_no_more_than_the_growth`.
+
+**Status.** Fixed (closes #568).

@@ -11,6 +11,7 @@ from implicit_geometry_kernel.mesh import QuadraticShellMesh, quadratic_shell_me
 from implicit_geometry_kernel.mesh.export.vtu import read_vtu_arrays
 from implicit_geometry_kernel.mesh.shell.quadratic import (
     _Cuts,
+    _place_across,
     _project,
     quad8_derivatives,
     scaled_jacobians,
@@ -137,6 +138,28 @@ def test_curved_skin_area_converges_faster_than_linear():
     a_quad = sum(area(quad, quad.elements[i]) for i in skin)
     err_lin, err_quad = abs(a_lin - exact) / exact, abs(a_quad - exact) / exact
     assert err_quad < 0.1 * err_lin
+
+
+def test_an_edge_across_a_bay_takes_the_closest_point_of_the_patch():
+    """(R9.40) on a straight curve of length 1: the edge's middle, whatever the mean parameter, or no place."""
+    curve = np.column_stack([np.linspace(0.0, 1.0, 257), np.zeros(257), np.full(257, 0.5)])
+    a, b = np.array([0.4, 0.0, 0.0]), np.array([0.4, 0.0, 1.0])
+    assert _place_across(curve, 0.5, a, b) == pytest.approx(0.4, abs=1e-12)
+    assert _place_across(curve, 0.7, a, b) is None  # 0.3 away, over a quarter of the edge
+
+
+def test_a_mid_side_node_keeps_its_place_where_a_cap_edge_jumps():
+    """BG-164 (#538): the curved skin is as good as the linear one through a jump of the cap's edge."""
+    from tests.test_shell_topology import _09_geo
+
+    geo = _09_geo("2D-F-LE-0R")
+    lin = shell_mesh(geo, h=0.12, zs=[9.7, 9.81641, 9.93612, 10.04])
+    curved = quadratic_shell_mesh(lin, geo)
+    sheet = np.array([s in ("skin", "web") for s in lin.surface])
+    flat = np.asarray(lin.element_quality["scaled_jacobian"], float)[sheet]
+    assert scaled_jacobians(curved)[sheet].min() > flat.min() - 0.05
+    length = np.linalg.norm(np.diff(lin.nodes[curved.mid_edge], axis=1)[:, 0], axis=1)
+    assert np.max(curved.mid_offset / length) < 0.1  # on the surface, by the middle of its edge
 
 
 def test_polygons_are_refused(linear, geo):

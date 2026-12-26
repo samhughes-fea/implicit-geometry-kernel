@@ -5,7 +5,7 @@
 
 The blade's conforming shell mesh, with its checks, fills and writers.
 
-57 modules, 20,519 lines, 272 public names. ↑ [Module map](../D11_module_map.md)
+57 modules, 20,743 lines, 272 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.mesh`
 
@@ -372,7 +372,7 @@ Element orientation, crossed-triangle repair and welding for the shell mesh. Mod
 
 ## `implicit_geometry_kernel.mesh.shell.partition_mesh`
 
-The (t, z) partition mesher: a structured quad grid on every partition (decision 0015). Module, 2,327 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/partition_mesh.py).
+The (t, z) partition mesher: a structured quad grid on every partition (decision 0015). Module, 2,486 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/partition_mesh.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -382,7 +382,7 @@ The (t, z) partition mesher: a structured quad grid on every partition (decision
 
 ## `implicit_geometry_kernel.mesh.shell.quadratic`
 
-Optional curved, second-order shell mesh: 8-node quads and 6-node triangles (plan G20). Module, 624 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/quadratic.py).
+Optional curved, second-order shell mesh: 8-node quads and 6-node triangles (plan G20). Module, 667 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/quadratic.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -483,7 +483,7 @@ Leading- and trailing-edge span lines and the sagitta checks that refine station
 
 ## `implicit_geometry_kernel.mesh.shell.stations`
 
-Span stations of the shell mesh: target edge length, anchor and drop stations, grading. Module, 267 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/stations.py).
+Span stations of the shell mesh: target edge length, anchor and drop stations, grading. Module, 289 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/stations.py).
 
 | Name | Kind | Summary |
 |---|---|---|

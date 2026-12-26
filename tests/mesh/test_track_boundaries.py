@@ -39,3 +39,66 @@ def test_a_line_absent_for_a_station_is_the_same_line_after_it():
     real, orders = _orders([{FORE: 0.30, AFT: 0.60}, {AFT: 0.60}, {FORE: 0.31, AFT: 0.60}])
     assert set(real[0]) == set(real[2])
     assert all(order == orders[0] for order in orders)
+
+
+def _loops(stations, length=2.0):
+    return [SimpleNamespace(boundaries=list(at), length=length) for at in stations]
+
+
+def test_an_edge_that_moves_far_over_a_long_bay_is_the_same_line():
+    """BG-168: 3 % of the loop is far for a bay of 10 mm and near for one of 600 mm."""
+    foot = [{("junction", "web", 0): 0.2}] * 2
+    loops = _loops([[(FORE, 0.30), (AFT, 0.60)], [(FORE, 0.36), (AFT, 0.65)]])
+    far = _mesher._track_boundaries(loops, {}, foot, [2.0, 2.6])
+    assert set(far[0]) == set(far[1])
+    near = _mesher._track_boundaries(loops, {}, foot, [2.0, 2.01])
+    assert not set(near[0]) & set(near[1])
+
+
+def test_the_closure_end_on_the_ring_start_does_not_cross_a_web_foot():
+    """BG-166: the closure ended on one web's cap past a second web's foot; when that web's
+    cap takes it to the ring start, on the near side of the foot, it is another line."""
+    pair = (_mesher.CLOSURE_NAME, "cap")
+    web = ("junction", "web", 1)
+    loops = _loops([[(pair, 0.12)], [(pair, 0.0)]])
+    past = _mesher._track_boundaries(loops, {}, [{web: 0.0016}, {web: 0.0031}])
+    assert not set(past[0]) & set(past[1])
+    # With the foot on the ring start itself there is nothing to cross (BG-148).
+    on = _mesher._track_boundaries(loops, {}, [{web: 0.0}, {web: 0.0}])
+    assert set(on[0]) == set(on[1])
+
+
+def test_an_edge_that_reaches_a_web_foot_is_held_on_it():
+    """BG-168: at the middle station the cap edge stands on the foot, then leaves it on the same side."""
+    web = ("junction", "web", 0)
+    feet = {(j, "web", 0): 0.20 for j in range(3)}
+    lines = [{web: 0.20}] * 3
+    loops = _loops([[(AFT, 0.21)], [(AFT, 0.20)], [(AFT, 0.215)]])
+    z = [0.0, 0.1, 0.2]
+    bounds = _mesher._track_boundaries(loops, feet, lines, z)
+    assert set(bounds[0]) == set(bounds[2]) and not bounds[1]
+    (key,) = bounds[0]
+    assert _mesher._ends_on_feet(loops, feet, lines, bounds, z) == [{}, {key: 0.20}, {}]
+
+
+def test_an_edge_keeps_its_line_while_it_waits_on_a_foot():
+    """BG-168: a cap edge runs onto the foot after it, stays there for two stations and leaves on the side it came from."""
+    web = ("junction", "web", 0)
+    feet = {(j, "web", 0): 0.20 for j in range(4)}
+    loops = _loops([[(AFT, 0.19)], [(AFT, 0.20)], [(AFT, 0.20)], [(AFT, 0.18)]])
+    bounds = _mesher._track_boundaries(loops, feet, [{web: 0.20}] * 4, [0.0, 0.1, 0.2, 0.3])
+    assert set(bounds[0]) == set(bounds[3]) and not bounds[1] and not bounds[2]
+    # Left on the other side it is another line: this one would have crossed the foot.
+    loops[3].boundaries = [(AFT, 0.22)]
+    over = _mesher._track_boundaries(loops, feet, [{web: 0.20}] * 4, [0.0, 0.1, 0.2, 0.3])
+    assert not set(over[0]) & set(over[3])
+
+
+def test_the_closure_end_keeps_its_line_when_it_leaves_a_foot_beside_another_partition():
+    """BG-168: the closure ends on the cap before the foot and on the skin after it; its end is one edge."""
+    web = ("junction", "web", 0)
+    cap, skin = (_mesher.CLOSURE_NAME, "cap"), (_mesher.CLOSURE_NAME, "skin")
+    feet = {(j, "web", 0): 0.05 for j in range(4)}
+    loops = _loops([[(cap, 0.04)], [(cap, 0.05)], [(skin, 0.04)], [(skin, 0.03)]])
+    bounds = _mesher._track_boundaries(loops, feet, [{web: 0.05}] * 4, [0.0, 0.1, 0.2, 0.3])
+    assert set(bounds[0]) == set(bounds[2]) == set(bounds[3]) and not bounds[1]

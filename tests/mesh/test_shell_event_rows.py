@@ -102,6 +102,16 @@ def test_rows_grade_away_from_a_short_bay():
     assert np.diff(stations._fill_gaps([0.0, 3.0, 9.0], lambda z: 0.12)) == pytest.approx(0.12)
 
 
+def test_rows_between_events_close_together_differ_by_no_more_than_the_growth():
+    """BG-172: two short bays side by side, and any five events within a few edges of each other."""
+    rng = np.random.default_rng(0)
+    clusters = [[0.0258, 0.0379]] + [list(0.012 * np.arange(1, 6) + np.sort(rng.uniform(0.0, 0.35, 5))) for _ in range(200)]
+    for events in clusters:
+        pitch = np.diff(stations._fill_gaps([0.0, *events, 2.0], lambda z: 0.12))
+        assert float(np.max(np.maximum(pitch[1:] / pitch[:-1], pitch[:-1] / pitch[1:]))) <= 2.0 * (1.0 + 1e-9), events
+        assert float(pitch.min()) >= 0.01, events  # and no bay is made much shorter than the events are apart
+
+
 
 def test_a_key_crossing_beside_a_row_shares_it_and_says_so(monkeypatch):
     """BG-129: a crossing a hair from a row is on that row, not a row of its own.

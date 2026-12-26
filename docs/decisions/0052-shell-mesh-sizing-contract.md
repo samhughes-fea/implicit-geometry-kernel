@@ -144,8 +144,9 @@ shortest-edge bound is therefore taken against the smaller of the edge the sizin
 rule asks for and the member's own width there: `element_quality["target_edge"]` of
 a web element is at most the web's height at the two stations of its bay, and that
 of an element in a strip of one column between two lines that are both there (or in
-the trailing-edge closure) is at most the strip's width. A strip beside a held line
-has no size of its own and is judged against the sizing rule's edge as before. With
+the trailing-edge closure) is at most the strip's width. Held lines that split such a
+gap into strips of one column do not change its size: the strips are judged against the
+whole gap. With
 this every gallery layout meets the whole contract at `h` = 120 mm, and the test's
 list of recorded failures is empty.
 

@@ -308,7 +308,9 @@ where the count allows; in such a segment a count the parity would lift past $m_
 by one instead where $n_j - 1 \ge \lceil W_j / (1 + \sigma) \rceil$, an edge no longer
 than $1 + \sigma$ of the one asked for. A dip in
 $n_j$ shorter than three stations is filled, and two neighbouring rows differ by at
-most twice the smaller count. A bay between rows of $n$ and $n - 2t$ columns is
+most twice the smaller count. The pattern's inside edges are a third of the narrow row's
+one edge, so a row of three beside a row of one narrower than $3e(1 + \sigma)$ local edges takes
+one column itself where that is no longer than the contract's 1.5 edges. A bay between rows of $n$ and $n - 2t$ columns is
 quads only: $t$ of the narrow row's edges each face three of the wide row's, with
 three quads on the wide row, one on the narrow row and two nodes inside the bay
 (origin `"transition"`). Walking the narrow row, an edge carries the pattern where
@@ -340,8 +342,9 @@ Section 3.4 bounds to first order in the edge.
 A member narrower than that edge is its own size (decision 0052): the target of a
 web element is at most the web's height at the two stations of its bay, and that of
 an element in a strip of one column between two lines that are both there, or in the
-trailing-edge closure, is at most the strip's width. A strip beside a held line has
-no size of its own.
+trailing-edge closure, is at most the strip's width. Where held lines split the gap
+between two lines that are there into strips of one column each, the size is that of the
+whole gap: the held lines are the mesh's, not the member's.
 
 **Counts solved together** (an option, plan row SS7). With
 `column_shell_mesh(..., counts="solve")` the counts of a segment along the span are
@@ -402,7 +405,37 @@ web that ends as it nears another line would leave its foot held a hair from tha
 line for the rest of the span. A held line marks no feature there, so each run of
 held lines between two lines that are present is spread to stand at least half a
 local edge from its neighbours, or evenly where the gap is shorter than that. Held
-lines that meet another line stay on it.
+lines that meet another line stay on it, and so do the closure's own lines at the
+stations where the closure is.
+
+Moved clear in one step, the line would take the columns beside it sideways in the bay
+after the member's end, and that bay can be a sixth of an edge long. So the move grows
+along the span. With $d_j$ the move wanted at station $j$ in metres round the loop
+(zero where the line is there) and $\Delta z$ the distance along the span, the move made is
+
+\begin{equation*}
+\tilde d_j = \min_i \big( d_i^{+} + \lambda\, |z_i - z_j| \big)
+- \min_i \big( d_i^{-} + \lambda\, |z_i - z_j| \big),
+\qquad d^{\pm} = \max(\pm d, 0),
+\tag{R9.41}
+\end{equation*}
+
+the largest that is nowhere more than wanted and changes by at most $\lambda$ = `LEAN` = 0.5
+metres across per metre of span, the bound (R9.34) sets for a column. Two passes over the
+stations compute it.
+
+**A boundary keeps its line** (decision 0052, rule 1). The partition boundaries between the
+same two kinds of partition, after the same web foot, are the same lines in the same order
+at two neighbouring stations when there are as many of them at both and none moves more
+than $\lambda\,\Delta z$ round the loop. Otherwise each is the nearest such line within 3 % of the
+loop, or a new one. A cap edge that crosses a web foot ends as one line and starts as
+another. At a station where it stands on the foot itself it is neither; the line it was
+one station before, or is one station after, is held on the foot there, within the same
+bound, so the partitions of both bays end where the section's runs do. An edge that leaves
+the foot again on the side it came from, one station later or several, is still the same line. The end of the
+trailing-edge closure is treated alike: where a cap takes the skin's place beside it, the
+line that ends is held on the one that begins, and an end that leaves a foot beside another
+partition than it came with keeps its line.
 
 **Lines closer than $e\,h$ are one line** (decision 0052, rule 1). A section can put
 a partition boundary a few micrometres from a web foot: the cap's edge and the skin's
@@ -445,7 +478,8 @@ a condition per station, in local edges, so it follows the graded edge near a no
 or a junction. The line that marks less takes the other's place there: a held line
 (Section 3.5, a feature absent at that station) before a band edge, a band edge
 before a partition boundary, a partition boundary before a web foot; a web foot, the ring's ends and the lines of a
-shut closure stay. The move is at most $e$ local edges, at most $e\,h$, and is one
+shut closure stay. A held line is measured in the longer of the edge at its station and
+the edge at the station before, which is what the bay between is asked for. The move is at most $e$ local edges, at most $e\,h$, and is one
 `clamp` event per pair of lines with the span over which they meet. The two lines
 share a node where they meet. The segment between them has count 0 there and follows
 the width (R9.28) on each run of stations where it is open, so in the bay where the
@@ -495,7 +529,8 @@ with $d_a$, $d_b$ the short bays at its ends $a$, $b$ (a term is left out where 
 bay is not short): the rows stand at equal steps of $\int dz / \sigma$. A pitch that
 grows by $\ln g$ per unit of distance in bays grows by the factor $g$ per bay, and
 no bay is longer than $s$. A gap with no short bay beside it keeps the equal bays of
-Section 3.1.
+Section 3.1. Where events stand so close that two bays side by side still differ by more
+than $g$, the longer is halved, until none do; no bay gets shorter than the shortest there.
 
 ### 3.7 Quads and their data
 
@@ -1103,6 +1138,34 @@ matter of how counts and columns run (Limit 12), not of curvature. Before the we
 columns were faired (Section 3.4), eight of the nine gallery quads under 0.6 were
 flat web quads; the one left is a skin quad of a pattern.
 
+### 3.22 Mid-side nodes of the curved mesh
+
+The curved mesh (`quadratic_shell_mesh`) has one node on the surface for each edge of
+the linear one. An isoparametric edge keeps an even parameter along itself when that
+node is at its middle; as the node slides along the edge the Jacobian at one corner
+falls, and it is zero with the node at a quarter of the edge
+{cite:p}`henshell1975`. So an edge $\mathbf{a}\mathbf{b}$ along a station takes the
+arc midpoint of its partition's mid-line, and an edge across a bay the point of the
+partition's patch $\mathbf{P}(t, z)$ at mid-bay that is closest to its own middle,
+
+\begin{equation*}
+\mathbf{q} = \mathbf{P}(t^*, z_m), \qquad
+t^* = \operatorname*{arg\,min}_{t \in [0, 1]} \left\lvert \mathbf{P}(t, z_m) - \tfrac12(\mathbf{a} + \mathbf{b}) \right\rvert,
+\qquad z_m = \tfrac12 (z_a + z_b) .
+\tag{R9.40}
+\end{equation*}
+
+An edge with both corners on one end of the partition stays on that end, which is a mesh
+line. The mean $\bar t = \tfrac12(t_a + t_b)$ of the corners' parameters is the same
+point where the partition's extent changes little across the bay. Where its end jumps,
+as a cap edge can near the tip, one $t$ names two places on the two stations, and a patch
+through them leaves the surface: where the arc from $\mathbf{P}(\bar t, z_m)$ to
+$\mathbf{q}$ is over a quarter of the edge the patch is not used, and the node is the
+closest point of the section's own mid-line at $z_m$. On the gallery at $h$ = 0.12 m no
+curved skin or web quad is then worse than its linear one by more than 0.09 of scaled
+Jacobian, and the worst of each layout is within 0.01 of the linear mesh's (0.54 to
+0.66); with the mean parameter five layouts had folded quads.
+
 ## 4. Algorithm
 
 `shell_mesh(geo, h=h)` with the partition mesher:
@@ -1165,11 +1228,13 @@ flat web quads; the one left is a skin quad of a pattern.
 | (R9.28) | `mesh.shell.partition_mesh._follow_width`, `_COUNT_SLACK`, `_chord_height`, `_space_held_lines`; `element_quality` column `target_edge` |
 | (R9.29) | `mesh.shell.partition_mesh._quad_transition`, `_transition_edges`, `_web_bay`; node origin `transition` |
 | (R9.30) | `mesh.shell.partition_mesh._meet_close_lines`; `mesh.shell.invariants._check_trailing_edge` |
-| (R9.31) | `mesh.shell.stations._graded_rows`, `_fill_gaps`, `_PITCH_GROWTH` |
+| (R9.31) | `mesh.shell.stations._graded_rows`, `_fill_gaps`, `_level_rows`, `_PITCH_GROWTH` |
 | (R9.32) | `mesh.shell.partition_mesh._pentagon_transition`, `_pentagon_edges`, `_TRANSITIONS`; `ShellMesh.pentagon_rows`; `mesh.shell.invariants._check_pentagons` |
 | (R9.33) | `mesh.shell.counts.solve_counts`, `CHANGE`, `PATTERN`, `SQUARE`, `BESIDE`; `partition_mesh(..., counts="solve")` |
 | (R9.34) | `mesh.shell.span_fairing.fair_strip`, `same_columns`, `LEAN`, `KEEP`, `GROW`; `mesh.shell.partition_mesh._fair_run`, `_pattern_joins`, `_CHANGE_LEAN` |
 | Block graph (Section 4, step 6) | `mesh.shell.blocks.BlockGraph`, `BlockMember`, `ShellBlock`, `BlockGraph.check`; `ShellMesh.blocks` |
+| (R9.41) | `mesh.shell.partition_mesh._space_held_lines`; the lines of boundaries `_track_boundaries`, `_ends_on_feet` |
+| (R9.40) | `mesh.shell.quadratic._place_across`, `_section_mid` |
 | (R9.38) | `mesh.shell.fields._covered_share`, `_clip` |
 | (R9.37) | `mesh.shell.close_lines._split_crossing_edges` |
 | (R9.36) | `mesh.shell.close_lines._merge_close_lines` (`Tolerances.mesh_line`), `SkeletonLine.offset`; `mesh.shell.fields._edge_offsets`, `_covered_share` |
@@ -1244,6 +1309,13 @@ flat web quads; the one left is a skin quad of a pattern.
    covers surfaces whose sections are convex loops; no smoothing of doubly curved
    blocks is built, since the table of Section 3.21 shows no shortfall there (plan
    row SS11).
+14. **A curved triangle in a corner of a smooth ring.** A rib or tip triangle with two
+   edges on the skin has a corner on a smooth curve, where the curved element's angle is
+   $180^\circ$ and its Jacobian about zero whatever the mid-side nodes. The fill avoids
+   such triangles where it has room (R9.12); a cell of three nodes, as a rib has between
+   the nose and a web a millimetre behind it, is one. Three gallery layouts have one such
+   triangle ($\hat{J}$ = -0.04 at that corner), which `FoldedElementsWarning` names and
+   `strict=True` refuses.
 
 ## 7. Verification
 

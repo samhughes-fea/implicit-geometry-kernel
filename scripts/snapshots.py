@@ -292,28 +292,46 @@ def _param_widens(old: str, new: str) -> bool:
     return t0 is not None and t1 is not None and _union_members(t0) <= _union_members(t1)
 
 
+def _with_kinds(params: list[str]) -> list[tuple[str, str]]:
+    """Each parameter text with its kind: positional-only, positional or keyword-only."""
+    out, kind = [], "positional"
+    if "/" in params:
+        kind = "positional-only"
+    for text in params:
+        if text == "/":
+            kind = "positional"
+            continue
+        if text == "*" or (text.startswith("*") and not text.startswith("**")):
+            kind = "keyword-only"
+            if text == "*":
+                continue
+        out.append((text, kind))
+    return out
+
+
 def signature_extends(old: str, new: str) -> bool:
     """True when ``new`` only adds optional parameters to ``old``.
 
-    Every old parameter is kept in the same order, and each added one has a
-    default or is ``*``, ``*args`` or ``**kwargs``. An old parameter keeps its
-    text, or widens it (:func:`_param_widens`): a required one may gain a
-    default, and its annotation may gain members of a union. The return
-    annotation may not change.
+    Every old parameter is kept in the same order and of the same kind
+    (positional-only, positional or keyword-only), and each added one has a
+    default or is ``*args`` or ``**kwargs``. An old parameter keeps its text,
+    or widens it (:func:`_param_widens`): a required one may gain a default,
+    with its name unchanged and its annotation kept or a union of more members.
+    The return annotation may not change.
     """
     a, b = _params(old), _params(new)
     if a is None or b is None or old[old.rindex(")"):] != new[new.rindex(")"):]:
         return False
-    it = iter(b)
-    for param in a:
-        for candidate in it:
-            if candidate == param or _param_widens(param, candidate):
+    it = iter(_with_kinds(b))
+    for param, kind in _with_kinds(a):
+        for candidate, new_kind in it:
+            if new_kind == kind and (candidate == param or _param_widens(param, candidate)):
                 break
-            if not ("=" in candidate or candidate.startswith("*") or candidate == "/"):
+            if not ("=" in candidate or candidate.startswith("*")):
                 return False
         else:
             return False
-    return all("=" in c or c.startswith("*") for c in it)
+    return all("=" in c or c.startswith("*") for c, _ in it)
 
 
 def api_breaks(expected: dict, actual: dict) -> list[str]:

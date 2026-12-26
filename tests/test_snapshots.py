@@ -51,7 +51,12 @@ def test_signature_extends_allows_only_optional_additions():
     assert ext("(a: 'X[int, str]')", "(a: 'X[int, str] | Z' = 0)")
     assert not ext("(a: 'X | Z')", "(a: 'X')")
     assert not ext("(a: 'X' = 1)", "(a: 'X | Z' = 2)")
-    assert not ext("(a: 'X')", "(b: 'X | Z' = None)")
+    assert not ext("(a: 'X')", "(b: 'X | Z' = None)")  # renamed
+    assert not ext("(a: 'X', b: 'Y')", "(a: 'X | Z' = None)")  # removed
+    assert not ext("(a, b)", "(b=1, a=2)")  # reordered
+    assert not ext("(a, b)", "(a, *, b=1)")  # made keyword-only
+    assert not ext("(a, b)", "(a, *, b)")
+    assert not ext("(a: 'X')", "(a: 'Z' = None)")  # annotation replaced, not widened
 
 
 def test_every_layout_is_covered():

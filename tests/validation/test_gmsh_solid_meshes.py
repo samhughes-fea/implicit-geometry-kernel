@@ -71,13 +71,15 @@ def test_gmsh_section_mesh_tiles_the_regions(geo):
 @pytest.mark.parametrize("regions, torsion", [("all", 5e-4), ("walls", 3e-3)])
 def test_section_mesh_matches_gmsh(geo, regions, torsion):
     ours = bench.section_rows(geo, Z, 0.02, 0.004, regions)[0]
-    assert ours["difference"]["area"] == pytest.approx(0.0, abs=2e-4)
-    assert ours["difference"]["ixx"] == pytest.approx(0.0, abs=3e-4)
-    assert ours["difference"]["iyy"] == pytest.approx(0.0, abs=3e-4)
-    assert ours["difference"]["torsion"] == pytest.approx(0.0, abs=torsion)
+    # R7.4: the kernel's edges are the curves, the regions' are their chords; the torsion
+    # constant adds the coarse quadratic mesh's own error, largest on the walls alone
+    assert ours["difference"]["area"] == pytest.approx(0.0, abs=2e-4)  # R7.4
+    assert ours["difference"]["ixx"] == pytest.approx(0.0, abs=3e-4)  # R7.4
+    assert ours["difference"]["iyy"] == pytest.approx(0.0, abs=3e-4)  # R7.4
+    assert ours["difference"]["torsion"] == pytest.approx(0.0, abs=torsion)  # R7.4
     for name, d in ours["region_area_difference"].items():
         # the bond is 1 cm2 in 1400: its curved edges against the regions' chords are 0.24 %
-        assert d == pytest.approx(0.0, abs=5e-3 if name == "trailing_edge_bond" else 5e-4), name
+        assert d == pytest.approx(0.0, abs=5e-3 if name == "trailing_edge_bond" else 5e-4), name  # R7.4
 
 
 def test_the_torsion_constant_sees_a_crack():
@@ -137,8 +139,8 @@ def test_layered_solid_matches_gmsh(order):
     ours, theirs = solid.region_volumes(), reference.region_volumes()
     assert set(ours) == set(theirs)
     for name, volume in theirs.items():
-        assert ours[name] == pytest.approx(volume, rel=5e-3 if name == "trailing_edge_bond" else 5e-4), name
-    assert sum(ours.values()) == pytest.approx(sum(theirs.values()), rel=2e-4)
+        assert ours[name] == pytest.approx(volume, rel=5e-3 if name == "trailing_edge_bond" else 5e-4), name  # R7.4
+    assert sum(ours.values()) == pytest.approx(sum(theirs.values()), rel=2e-4)  # R7.4
 
 
 def test_options_and_topology_are_checked():

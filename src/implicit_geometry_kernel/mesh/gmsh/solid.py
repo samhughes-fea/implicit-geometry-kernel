@@ -27,14 +27,15 @@ from typing import Any
 import numpy as np
 
 from implicit_geometry_kernel.mesh.solid import SectionSolidMesh
+from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES
 
 #: Region kinds left out by ``regions="walls"``, as in ``mesh.section_solid_mesh``.
 _FILL_KINDS = ("core",)
 #: Gmsh's node order of a 10-node tetrahedron swaps its last two mid-side nodes; ours is VTK's.
 _TET10 = (0, 1, 2, 3, 4, 5, 6, 7, 9, 8)
 
-#: OpenCascade cannot build an edge shorter than its confusion distance, 1e-7 m.
-_TOL = 1.0e-7
+#: OpenCascade cannot build an edge shorter than its confusion distance, 0.1 micrometre.
+_TOL = DEFAULT_TOLERANCES.coincident_at(100.0)
 
 #: A face's place: region name, kind, layer key and position of the layer in its stack.
 _Place = tuple[str, str, str, int]
@@ -248,7 +249,7 @@ def section_solid_mesh(cut: Any, h: float, *, wall_size: float | None = None, or
     algorithm:
         Gmsh 2D algorithm (``Mesh.Algorithm``); 6 is Frontal-Delaunay.
     tol:
-        Vertices closer than this (metres) are one; at least OpenCascade's own 1e-7 m.
+        Vertices closer than this (metres) are one; at least OpenCascade's own 0.1 micrometre.
 
     Returns
     -------
@@ -410,7 +411,7 @@ def span_solid_mesh(geo: Any, zs: Sequence[float], h: float, *, wall_size: float
     regions:
         ``"all"`` or ``"walls"``, as for :func:`section_solid_mesh`.
     tol:
-        Vertices of one section closer than this (metres) are one; at least 1e-7 m.
+        Vertices of one section closer than this (metres) are one; at least 0.1 micrometre.
 
     Returns
     -------
@@ -432,7 +433,7 @@ def span_solid_mesh(geo: Any, zs: Sequence[float], h: float, *, wall_size: float
             stations.append(_partition(gmsh, _regions_of(geo.section_at(float(zk)), regions), float(tol)))
     _same_topology(stations, z)
     with _session("span_solid") as gmsh:
-        places = _ruled_volumes(gmsh.model.geo, stations, z, gap=1e-3 * wall)
+        places = _ruled_volumes(gmsh.model.geo, stations, z, gap=DEFAULT_TOLERANCES.fidelity * wall)
         gmsh.model.geo.synchronize()
         _sizes(gmsh, 3, [v for v, p in places.items() if p[1] not in _FILL_KINDS], size, wall)
         gmsh.model.mesh.generate(3)

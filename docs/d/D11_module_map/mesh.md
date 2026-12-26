@@ -5,7 +5,7 @@
 
 The blade's conforming shell mesh, with its checks, fills and writers.
 
-56 modules, 20,303 lines, 272 public names. ↑ [Module map](../D11_module_map.md)
+56 modules, 20,304 lines, 272 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.mesh`
 
@@ -135,7 +135,7 @@ Web-foot check on the authored templates (no Gmsh call). Module, 47 lines, [sour
 
 ## `implicit_geometry_kernel.mesh.gmsh.solid`
 
-Gmsh meshes of the section's solid regions, to benchmark the kernel's solid meshes (plan L10). Module, 487 lines, [source](../../../src/implicit_geometry_kernel/mesh/gmsh/solid.py).
+Gmsh meshes of the section's solid regions, to benchmark the kernel's solid meshes (plan L10). Module, 488 lines, [source](../../../src/implicit_geometry_kernel/mesh/gmsh/solid.py).
 
 | Name | Kind | Summary |
 |---|---|---|

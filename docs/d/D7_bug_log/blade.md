@@ -179,6 +179,7 @@ entries are from a retired repo-root log.
 | [BG-182](#bg-182) | A windIO blade gets spar caps where its file has none | **Fixed** |
 | [BG-183](#bg-183) | A windIO blade with a spar cap on one side only gets a floor-thick cap on the other | **Open** (#582) |
 | [BG-184](#bg-184) | A thick aerofoil from points folds back at a blunt leading edge | **Open** (#584) |
+| [BG-205](#bg-205) | A section's cavity cores are cut along plumb lines where its webs lean | **Open** |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
 cylinder cluster, pressure-skin holes, ParaView RGB, IEA 15 wrap, IEA 3.4
@@ -3978,6 +3979,27 @@ region graph and both meshers.
 
 **Status.** Open (#582).
 
+
+## BG-205
+
+**Symptom.** Where a blade's webs lean in the section (a windIO file whose web planes
+are fixed in the blade frame, read at a twisted root station), the cavity cores between
+the webs are cut along plumb lines, not along the webs. Each core then crosses a web and
+leaves slivers on the far side of it; the solid mesher sees cores cut along lines that
+are not the webs. The webs and caps themselves are where the file puts them.
+
+**Evidence.** The solid mesher's measurements of the published blades, then the
+section's solid regions at three root stations of one published blade, on `main` and
+with the section-geometry fixes: both cut the cores along the same plumb lines.
+
+**Root cause.** Not yet found; the cell partition appears to take each web as the plumb
+line through its chord position rather than its own leaning mid-line.
+
+**Fix.** None yet.
+
+**Test.** None yet.
+
+**Status.** Open.
 
 ## BG-184
 

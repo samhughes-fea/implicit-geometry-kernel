@@ -199,6 +199,15 @@ raises a `ValueError`. Code that read `doc["outer_shape_bem"]` reads
 example 08's `load_windio` with its twist mirrored (BG-071); build it with
 `BladeGeometry.from_windio` instead.
 
+## 0.9.17 to 0.9.18: reading spar caps from windIO
+
+| 0.9.17 | 0.9.18 |
+|---|---|
+| `blade_from_windio(path, cap_id="between_webs")` took any one-sided layer lying between the outermost web feet at some station as a spar cap, over its whole span, and added the thicknesses of all of them | Only for a file that names no layer as a cap: the caps are the unidirectional layers (orthotropic, `E1 >= 2 E2`, from the file's `materials`) of the web box that holds the most unidirectional thickness on both sides, at every station; a layer is no longer taken by its position alone, and a triaxial ply or core over the cap is skin. A file that names its caps is read as before (BG-208) |
+| `cap_id="between_webs"` read any file | It raises `ValueError` where the file cannot say: no `materials`, the two sides' caps in different web boxes, or a layer that is the cap at one station and in another box at another. The message lists what was found per side; name the caps with `cap_id=["<suction cap layer>", "<pressure cap layer>"]` |
+| the default reading (`cap_id=None`) of a file with webs and no layer named as a cap gave 5 mm placeholder caps silently | It gives the same placeholders and a `UserWarning` (BG-208); pass `cap_id` to read the file's caps. A test suite run with warnings as errors sees it as an error |
+| `structure` mappings given to the `windio_arc` cap functions with `cap_id="between_webs"` | They need the file's materials under `structure["materials"]`; `blade_from_windio` adds them |
+
 ## 0.9.16 to 0.9.17: the mesh's laminate frame on a bent axis
 
 The laminate frame E of the shell mesh takes `e1` from the blade's reference axis

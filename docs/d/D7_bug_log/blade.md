@@ -199,6 +199,7 @@ entries are from a retired repo-root log.
 | [BG-184](#bg-184) | A thick aerofoil from points folds back at a blunt leading edge | **Open** (#584) |
 | [BG-205](#bg-205) | A section's cavity cores are cut along plumb lines where its webs lean | **Open** |
 | [BG-207](#bg-207) | The shell graph gives the skin a piece of spar cap that runs on past a web's foot | **Fixed** |
+| [BG-208](#bg-208) | `cap_id="between_webs"` takes aft panels and plies over the cap as spar cap, and can miss a cap | **Fixed** |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
 cylinder cluster, pressure-skin holes, ParaView RGB, IEA 15 wrap, IEA 3.4
@@ -4382,6 +4383,47 @@ region graph and both meshers.
 
 **Status.** Open (#582).
 
+
+## BG-208
+
+**Symptom.** A blade read with `blade_from_windio(..., cap_id="between_webs")` from a file
+whose layers are named by keypoints (no `spar` or `cap` in a name), with a third web near
+the trailing edge and caps wider than the box between its spar webs, took the aft sandwich
+panels, and the triaxial plies laid over a cap, as spar cap over the whole span, and
+added their thicknesses: one side's cap came out about twice the file's thickness and
+nearly three times its width, and the other side's cap was an aft panel while the file's
+cap was missed. The section's regions, the shell graph's runs and so the shell mesh and
+the thin-walled section all carried it. The default reading of such a file had 5 mm
+placeholder caps, silently.
+
+**Evidence.** The solid mesher's per-region area check on a published blade of the data
+checkout read with that option, then the layers the option chose, against the file's.
+
+**Root cause.** `_cap_decision` kept, as a "band", any one-sided non-web layer, and the
+band was kept if at any one grid station it lay between the outermost web feet. A third
+web moved the outermost foot aft over the panels; a cap wider than its box never lay
+between the feet; and every kept layer's thickness was added to the gauge.
+
+**Fix.** Position alone no longer makes a cap, and only for a file that names no cap
+(`_spar_box_caps`). At each grid station with two or more webs the candidates are the
+one-sided layers of unidirectional material (orthotropic, `E1 >= 2 E2`, from the file's
+`materials`) that have thickness there and overlap the box between two adjacent web feet
+by at least half the narrower of the two. On each side the spar box is the box with the
+most unidirectional thickness; both sides must name the same box, and its candidates
+are the caps. A layer is a cap if it is one at every station where it is a candidate:
+where it tapers to nothing or the webs have not begun it is not one. The reader raises
+`ValueError`, listing what it found per side and how to name the caps with `cap_id`, if
+the file has no materials, if the two sides choose different boxes, or if a cap layer is
+a candidate in another box at some station. The default reading warns where a file with
+webs names no cap.
+
+**Test.** `tests/blade/test_windio_spar_box.py`: a synthetic three-web blade whose caps
+are wider than the spar box and whose aft panels hold unidirectional plies and a core
+keeps only the two unidirectional cap layers, at their own thickness (fails before the
+fix); different boxes on the two sides, and a file without materials, raise.
+`tests/blade/test_windio_cap_id.py` checks the default reading's warning.
+
+**Status.** Fixed (#PRNUM).
 
 ## BG-207
 

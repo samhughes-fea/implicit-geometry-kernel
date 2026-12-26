@@ -10,7 +10,7 @@ technical record that outlives an issue thread. Changelog lines cite the ids.
 | Prefix | Covers | Log | Entries | Open |
 |---|---|---|---|---|
 | SG | One station: layouts, walls, mid-lines, cells, feasibility (`section/`, `catalogue/`) | [section](D7_bug_log/section.md) | SG-001 to SG-046 | 1 |
-| BG | The loft, spanwise members, the shell graph and the shell mesh (`blade/`, `mesh/`) | [blade](D7_bug_log/blade.md) | BG-001 to BG-072, BG-080 to BG-125, BG-128, BG-155 to BG-157 | 19 |
+| BG | The loft, spanwise members, the shell graph and the shell mesh (`blade/`, `mesh/`) | [blade](D7_bug_log/blade.md) | BG-001 to BG-072, BG-080 to BG-125, BG-128, BG-155 to BG-157 | 18 |
 | CF | Coordinate frames and transforms (`frames/`) | [frames](D7_bug_log/frames.md) | CF-001 to CF-006 | 0 |
 | SD | Signed distance fields and CSG (`sdf/`) | [sdf](D7_bug_log/sdf.md) | SD-001 to SD-004 | 0 |
 | IN | Integration: shoelace and quadtree (`integration/`) | [integration](D7_bug_log/integration.md) | IN-001, IN-002 | 0 |
@@ -20,7 +20,6 @@ log at the repository root; the blade log says which.
 
 ## Open defects
 
-- [BG-155](D7_bug_log/blade.md#bg-155): the section solid mesh has a slit between a web and the end face of a cap thicker than the element size; the filled section's torsion constant is 0.9 % low on a 20 mm cap with every default (#557).
 - [BG-156](D7_bug_log/blade.md#bg-156): the section solid mesh folds two quadratic triangles at a pinched trailing edge at element sizes of 6 mm and less (#558).
 - [BG-157](D7_bug_log/blade.md#bg-157): the section solid mesh gives the end of a web that passes through a spar cap to the cap, on two four-web layouts (#559).
 - [BG-128](D7_bug_log/blade.md#bg-128): the shell mesh has no bound on element size against `h`; every gallery layout has quads thinner than a tenth of `h` and the four- and five-web layouts do not build (#448, decision 0052).

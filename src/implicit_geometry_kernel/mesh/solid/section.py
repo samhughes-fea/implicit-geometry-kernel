@@ -2209,6 +2209,12 @@ class _Mesher:
             return loop_node(i, float(cands[np.argmin(np.abs(cands - d))]))
 
         key_of = {i: k for k, i in self.node_key.items()}
+        # the loop elements' sides: a web row along one of them (a cap's end face) is one
+        # element long there, as the cap's own row is, whatever the element size (BG-155)
+        loop_sides: set[frozenset[int]] = set()
+        for el, kind in zip(self.el, self.el_kind):
+            nc = 4 if kind[0] == "Q" else 3
+            loop_sides.update(frozenset((int(el[q]), int(el[(q + 1) % nc]))) for q in range(nc))
 
         def loop_name(idx: int) -> Any:
             """A loop node's name along the span: its column's name and its depth index (see ``_idents``)."""
@@ -2281,6 +2287,11 @@ class _Mesher:
                     group = []
                 group.append(hit)
             fixed = sorted(set(round(u, 12) for u in fixed))
+
+            def on_loop(side: int, u: float) -> int:
+                return bot[side] if u <= 0.0 else top[side] if u >= 1.0 else on_line.get((side, u), -1)
+            whole = [(u0, u1) for u0, u1 in zip(fixed[:-1], fixed[1:])
+                     if any(frozenset((on_loop(q, u0), on_loop(q, u1))) in loop_sides for q in (0, len(lines) - 1))]
             given = (self.web_columns or {}).get(run.name)
             if given is not None:
                 # prescribed positions along the web (distance from its first point): the
@@ -2289,12 +2300,13 @@ class _Mesher:
                 s_top = float(np.mean([(q - w0) @ e for q in nt]))
                 inside = [(float(x) - s_bot) / (s_top - s_bot) for x in given]
                 inside = [u for u in inside if tol_u < u < 1 - tol_u
-                          and min(abs(u - f) for f in fixed) > tol_u]
+                          and min(abs(u - f) for f in fixed) > tol_u
+                          and not any(u0 < u < u1 for u0, u1 in whole)]
                 u_list = sorted(set(fixed) | {round(u, 12) for u in inside})
             else:
                 u_list = [0.0]
                 for u0, u1 in zip(fixed[:-1], fixed[1:]):
-                    n = max(1, int(np.ceil((u1 - u0) * length / self.h - _COINCIDENT)))
+                    n = 1 if (u0, u1) in whole else max(1, int(np.ceil((u1 - u0) * length / self.h - _COINCIDENT)))
                     u_list += list(u0 + (u1 - u0) * np.arange(1, n + 1) / n)
             # each web column's name by what put it there (see _column_names)
             hit_rank = {u: r for r, u in enumerate(x for x in fixed if 0.0 < x < 1.0)}

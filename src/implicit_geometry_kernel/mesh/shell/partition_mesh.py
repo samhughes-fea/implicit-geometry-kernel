@@ -1869,6 +1869,9 @@ def _partition_mesh(geo, *, h: float, zs: Sequence[float] | None, sub_partitions
     # partition that has vanished) is held between the same two neighbouring
     # lines, at the same fraction of the gap, as at the nearest station with
     # the feature; so it moves with the loop and never crosses its neighbours.
+    # A line that stands on another where it is real goes with that one, not to its own old place.
+    onto = {k for at, own in zip(real, placed) for k, u in at.items() if u != own.get(k, u)}
+    on_feet = [{k: u for k, u in stood.items() if k not in onto or u in at.values()} for stood, at in zip(on_feet, foot_lines)]
     lines = _hold_among_feet([{**stood, **at} for stood, at in zip(on_feet, real)], foot_lines, hints)
     held = [frozenset(lines[j]) - frozenset(foot_real[j]) - frozenset(real[j]) for j in range(n_st)]
     ring_breaks = _stable_ring_breaks(lines, held)

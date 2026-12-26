@@ -162,6 +162,7 @@ entries are from a retired repo-root log.
 | [BG-152](#bg-152) | A geodesic on a ruled patch turned at a station where the partition's edges kink | **Fixed** |
 | [BG-155](#bg-155) | The section solid mesh leaves a slit between a thick cap's end face and a web | **Open** (#557) |
 | [BG-156](#bg-156) | The section solid mesh folds its quadratic triangles at a pinched trailing edge below 6 mm | **Open** (#558) |
+| [BG-173](#bg-173) | The section solid mesh folds a web of several layers beside a slanted cap end face | **Fixed** |
 | [BG-157](#bg-157) | The section solid mesh gives a web's end to the spar cap it passes through | **Open** (#559) |
 | [BG-148](#bg-148) | A flat trailing face left a sliver strip of pressure skin beside the ring start, with triangles outside the closure | **Fixed** |
 | [BG-146](#bg-146) | The partition mesher took up a mesh line that had ended before a later one began, and stopped because the lines crossed | **Fixed** |
@@ -3809,6 +3810,27 @@ At 8 mm and more, and with a medial trailing edge, there is none.
 pinched trailing edge.
 
 **Status.** Open (#558).
+
+## BG-173
+
+**Symptom.** `section_solid_mesh` made folded web elements where a web of several layers (by
+`split`) stands beside a spar cap's slanted end face: on `4C-CN-LC-0R` with three or more
+layers and on `5D-CN-LC-0R` with two or more, with NACA 2418 sections and 3 / 8 / 2 mm gauges,
+one to eight elements had a negative Jacobian and the mesh had open slits. A web of one layer was right.
+
+**Root cause.** `_feet` finds where a web's row line meets the loop's inner face by stepping
+along the mid-line and reading the inner face on each column. A cap's end face leans in, so
+between the face's column and the column over its inner end the cap's inner face was read
+where no cap is. A line inside the web crossed the skin, and then that stretch or the jump on
+to it. The two crossings were often in one step of the search, which then took either.
+
+**Fix.** A foot found on such a stretch, or on the jump, is looked for again with the
+face's two sides told apart, and the nearest crossing that is on material is taken. A line on
+the face itself still takes the face's column. Every other mesh is unchanged.
+
+**Test.** `tests/mesh/test_section_solid_mesh.py::test_a_web_of_several_layers_beside_a_slanted_cap_face_does_not_fold`.
+
+**Status.** Fixed (closes #576).
 
 ## BG-157
 

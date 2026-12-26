@@ -1,0 +1,363 @@
+"""Layers that end inside a wall, in the section solid mesh (R14 Section 3.7, issue #569).
+
+Closure checks: each layer's meshed area is its share of the cut (computed here from the
+run's own points and the layer's depth, not from the mesher), the mesh conforms and no
+element is inside out, and a wall whose extents are its own layers meshes as it does
+without them.
+"""
+
+import dataclasses
+from collections import Counter
+
+import numpy as np
+import pytest
+from scipy.interpolate import CubicSpline
+
+from implicit_geometry_kernel import Airfoil, BladeGeometry, Station
+from implicit_geometry_kernel.blade import BladeField, probe
+from implicit_geometry_kernel.blade.skeleton import run_t
+from implicit_geometry_kernel.mesh import section_solid_mesh
+from implicit_geometry_kernel.structure import GridThickness, LayerExtent, TableLaw
+
+H = 0.02
+Z = 3.0  # a station of the blade field, where the field is the cut
+SKIN, CAP, WEB = 0.003, 0.008, 0.002
+
+
+def _geo(layout: str, trailing_edge: str = "medial") -> BladeGeometry:
+    af = Airfoil.naca4("2418")
+    stations = [Station(0.0, 1.2, af, twist=8.0, pitch_axis=0.3), Station(6.0, 0.8, af, twist=0.0, pitch_axis=0.3)]
+    return BladeGeometry(stations, layout, SKIN, CAP, WEB, pitch_axis=0.3, trailing_edge=trailing_edge)
+
+
+def _own_layers(graph):
+    """The walls' own layers, as extents over the whole of each run."""
+    return [LayerExtent(f"{key}@{run.name}", run.name, (0, 1), t, position=j, layer=key)
+            for run in (*graph.loop, *graph.webs) for j, (key, t) in enumerate(zip(run.layers, run.layer_thicknesses_m))]
+
+
+def _plies(graph, grow=None, shift=0.0, ramp=False):
+    """Three skin plies, four stepped cap plies and a four-ply web, some ending part-way."""
+    grow = grow or {}
+    out = []
+
+    def add(name, run, window, thickness, position):
+        if not callable(thickness):
+            thickness = thickness + grow.get(name, 0.0)
+        out.append(LayerExtent(f"{name}@{run.name}", run.name, window, thickness, position=position, layer=name))
+
+    for run in graph.loop:
+        at_te = "trailing_edge" in run.name
+        add("s0", run, (0.0, 1.0), 0.0010, 12)
+        add("s1", run, (0.0, 1.0 if at_te else 0.55), 0.0012, 11)
+        inner = GridThickness([0.0, 0.3, 0.5, 1.0], [0.0, 6.0], [[1e-4] * 2, [1e-4] * 2, [8e-4] * 2, [8e-4] * 2])
+        add("s2", run, (0.3 + shift, 1.0), inner if ramp else 0.0008, 10)
+        if len(run.layers) > 1:
+            for q in range(4):
+                add(f"c{q}", run, (0.04 + 0.03 * (3 - q), 0.96 - 0.04 * (3 - q)), 0.0020, q)
+    for run in graph.webs:
+        for q, t in enumerate((0.0003, 0.0014, 0.0003)):
+            add(f"w{q}", run, (0.0, 1.0), t, q)
+        add("wm", run, (0.3 + shift, 0.7), 0.0007, 1.5)
+    return out
+
+
+def _edges(mesh):
+    count, mids = Counter(), {}
+    for el, kind in zip(mesh.elements, mesh.kinds):
+        n = 4 if kind.startswith("Q") else 3
+        for i in range(n):
+            a, b = int(el[i]), int(el[(i + 1) % n])
+            count[min(a, b), max(a, b)] += 1
+            if mesh.order == 2:
+                mids.setdefault((min(a, b), max(a, b)), set()).add(int(el[n + i]))
+    return count, mids
+
+
+def _assert_sound(mesh):
+    """No element inside out, every side shared by at most two elements with one mid-side node, one outline."""
+    assert mesh.min_jacobians().min() > 0.0
+    count, mids = _edges(mesh)
+    assert max(count.values()) == 2
+    assert all(len(m) == 1 for m in mids.values())
+    assert len(np.unique(np.concatenate([np.asarray(el) for el in mesh.elements]))) == mesh.n_nodes
+    free = [side for side, n in count.items() if n == 1]
+    assert set(Counter(k for side in free for k in side).values()) == {2}
+    # the free sides are one closed line: the section's outline, no slit and no hole
+    after = {}
+    for a, b in free:
+        after.setdefault(a, []).append(b)
+        after.setdefault(b, []).append(a)
+    seen, todo = set(), [free[0][0]]
+    while todo:
+        k = todo.pop()
+        if k not in seen:
+            seen.add(k)
+            todo += after[k]
+    assert len(seen) == len(after)
+
+
+def _by_run_and_layer(mesh):
+    out: dict = {}
+    for run, layer, area in zip(mesh.element_run, mesh.layer, mesh.element_areas()):
+        out[run, layer] = out.get((run, layer), 0.0) + float(area)
+    return out
+
+
+def _band_area(run, inside, t0, t1, outer, inner):
+    """The area between two depths under the outer mould line, from the run's points alone."""
+    points = np.asarray(run.points, float)[:, :2]
+    curve = CubicSpline(run_t(points), points)
+    t = np.linspace(t0, t1, 800)
+    at, along = curve(t), curve(t, 1)
+    normal = np.column_stack([along[:, 1], -along[:, 0]]) / np.linalg.norm(along, axis=1)[:, None]
+    normal *= np.sign(np.sum(normal[len(t) // 2] * (at[len(t) // 2] - inside)))
+    ring = np.vstack([at + (0.5 * SKIN - outer) * normal, (at + (0.5 * SKIN - inner) * normal)[::-1]])
+    x, y = ring.T
+    return 0.5 * abs(float(np.sum(x * np.roll(y, -1) - np.roll(x, -1) * y)))
+
+
+CASES = [("2D-F-LC-0R", "medial"), ("2D-F-LC-0R", "pinch"), ("4C-CN-LC-0R", "medial"), ("5D-CN-LC-0R", "pinch")]
+
+
+@pytest.fixture(scope="module", params=CASES, ids=["-".join(c) for c in CASES])
+def stepped(request):
+    cut = _geo(*request.param).section_at(Z)
+    extents = _plies(cut.shell_graph())
+    return cut, extents, section_solid_mesh(cut, element_size=H, extents=extents)
+
+
+def test_layers_that_end_mesh_soundly(stepped):
+    _assert_sound(stepped[2])
+
+
+def test_each_layers_area_is_its_share_of_the_cut(stepped):
+    """Skins and caps against the band between the layer's depths, on the runs no web cuts
+    into and off the trailing edge's wedge; webs against thickness times length."""
+    cut, extents, mesh = stepped
+    graph = cut.shell_graph()
+    got = _by_run_and_layer(mesh)
+    inside = np.mean(np.vstack([np.asarray(r.points)[:, :2] for r in graph.loop]), axis=0)
+    checked = 0
+    for run in graph.loop:
+        if "trailing_edge" in run.name:
+            continue
+        mine = sorted((e for e in extents if e.host == run.name), key=lambda e: -e.position)
+        cuts = sorted({t for e in mine for t in e.t_range} | {0.0, 1.0})
+        want: dict = {}
+        for t0, t1 in zip(cuts[:-1], cuts[1:]):
+            depth = 0.0
+            for e in mine:
+                if e.t_range[0] <= t0 and t1 <= e.t_range[1]:
+                    want[e.layer] = want.get(e.layer, 0.0) + _band_area(run, inside, t0, t1, depth, depth + e.thickness)
+                    depth += e.thickness
+        # the runs end on the mitre of two normals, not on their own, at the leading edge;
+        # a web that stands through a cap takes its width out of it
+        webs = sum(np.min(np.linalg.norm(np.asarray(run.points)[1:-1, :2] - np.asarray(w.points)[end, :2], axis=1)) < SKIN
+                   for w in graph.webs for end in (0, -1))
+        for layer, area in want.items():
+            if layer.startswith("c") and webs:
+                continue
+            assert got[run.name, layer] == pytest.approx(area, rel=1e-3), (run.name, layer)
+            checked += 1
+    assert checked >= 6
+    for run in graph.webs:
+        length = float(np.linalg.norm(np.diff(np.asarray(run.points)[[0, -1], :2], axis=0)))
+        assert got[run.name, "wm"] == pytest.approx(0.0007 * 0.4 * length, rel=1e-9)
+
+
+def test_the_outer_mould_line_does_not_move(stepped):
+    """The layers step on the inside: the section's outline is the plain mesh's to the elements' chords."""
+    cut, _, mesh = stepped
+    plain = section_solid_mesh(cut, element_size=H)
+    assert mesh.element_areas().sum() == pytest.approx(plain.element_areas().sum(), rel=1e-5)
+
+
+def test_the_elements_carry_their_stack(stepped):
+    """Each wall element's stack holds its own layer at its position, and is what the extents give there."""
+    _, extents, mesh = stepped
+    t0 = {(e.host, e.layer): e for e in extents}
+    walls = 0
+    for e in range(mesh.n_elements):
+        if mesh.region_kind[e] == "core":
+            assert mesh.element_stack[e] == -1
+            continue
+        stack = mesh.wall_stacks[mesh.element_stack[e]]
+        assert mesh.layer[e] in [key for key, _ in stack]
+        walls += 1
+        run, t = mesh.element_run[e], float(mesh.element_t[e])
+        if run.startswith("skin") and "leading_edge" in run and min(abs(t - 0.55), abs(t - 0.3)) > 0.05:
+            want = tuple(key for key in ("s2", "s1", "s0") if t0[run, key].t_range[0] <= t <= t0[run, key].t_range[1])
+            assert tuple(key for key, _ in stack) == want
+    assert walls > 200
+
+
+@pytest.mark.parametrize("layout, trailing_edge", CASES)
+def test_the_walls_own_layers_as_extents_change_nothing(layout, trailing_edge):
+    cut = _geo(layout, trailing_edge).section_at(2.5)
+    plain = section_solid_mesh(cut, element_size=H)
+    mesh = section_solid_mesh(cut, element_size=H, extents=_own_layers(cut.shell_graph()))
+    assert mesh.layer == plain.layer and mesh.kinds == plain.kinds
+    assert all(np.array_equal(a, b) for a, b in zip(mesh.elements, plain.elements))
+    assert np.allclose(mesh.nodes, plain.nodes, atol=1e-14)
+    # (a node on the trailing edge's medial axis is as near either skin; here each is read
+    # on the skin whose column it closes)
+    same = np.array([a == b for a, b in zip(mesh.node_run, plain.node_run)])
+    assert same.mean() > 0.99
+    assert np.allclose(mesh.node_t[same], plain.node_t[same], atol=1e-12, equal_nan=True)
+    assert np.allclose(mesh.node_fraction[same], plain.node_fraction[same], atol=1e-6, equal_nan=True)
+
+
+@pytest.mark.parametrize("options", [dict(order=1), dict(rows_per_layer=2),
+                                     dict(split={"s0": [1, 2], "c1": [1, 1], "w1": [1, 1], "wm": [1, 3]})],
+                         ids=["linear", "two-rows", "split"])
+def test_the_meshers_options_hold_with_extents(options):
+    cut = _geo("2D-F-LC-0R").section_at(Z)
+    mesh = section_solid_mesh(cut, element_size=H, extents=_plies(cut.shell_graph()), **options)
+    _assert_sound(mesh)
+    plain = _by_run_and_layer(section_solid_mesh(cut, element_size=H, extents=_plies(cut.shell_graph())))
+    # the linear elements' chords cut the curved layers short
+    rel = 2e-2 if options.get("order") == 1 else 1e-6
+    for key, area in _by_run_and_layer(mesh).items():
+        if key[1]:
+            assert area == pytest.approx(plain[key], rel=rel), key
+
+
+def test_a_layer_that_ramps_along_the_wall():
+    """Its elements follow the thickness: the area is the integral of the ramp."""
+    cut = _geo("2D-F-LC-0R").section_at(Z)
+    graph = cut.shell_graph()
+    mesh = section_solid_mesh(cut, element_size=H, extents=_plies(graph, ramp=True))
+    _assert_sound(mesh)
+    run = next(r for r in graph.loop if r.kind == "skin" and "suction_surface:leading_edge" in r.name)
+    got = _by_run_and_layer(mesh)[run.name, "s2"]
+    length = float(np.sum(np.linalg.norm(np.diff(np.asarray(run.points)[:, :2], axis=0), axis=1)))
+    # (0.1 + 0.8) / 2 mm over a fifth of the run and 0.8 mm over half, on a curved wall
+    assert got == pytest.approx(length * (0.2 * 0.45e-3 + 0.5 * 0.8e-3), rel=2e-2)
+
+
+def test_random_layups_mesh_soundly():
+    """Plies that end anywhere, on the layouts whose webs stand at slanted cap faces."""
+    for layout, seed in (("4C-CN-LC-0R", 1), ("4C-CN-LC-0R", 4), ("5D-CN-LC-0R", 13)):
+        rng = np.random.default_rng(seed)
+        cut = _geo(layout).section_at(2.5)
+        extents = []
+        for run in cut.shell_graph().loop:
+            for q in range(3):
+                window = (0.0, 1.0) if q == 2 or "trailing_edge" in run.name else tuple(np.sort(rng.uniform(0, 1, 2)))
+                extents.append(LayerExtent(f"s{q}@{run.name}", run.name, window, 0.001, position=10 + q, layer=f"s{q}"))
+            if len(run.layers) > 1:
+                for q in range(3):
+                    window = (rng.uniform(0.0, 0.45), rng.uniform(0.55, 1.0)) if q else (0.0, 1.0)
+                    extents.append(LayerExtent(f"c{q}@{run.name}", run.name, window, CAP / 3, position=q, layer=f"c{q}"))
+        for run in cut.shell_graph().webs:
+            for q in range(4):
+                extents.append(LayerExtent(f"w{q}@{run.name}", run.name, (0.0, 1.0), WEB / 4, position=q, layer=f"w{q}"))
+            window = tuple(np.sort(rng.uniform(0.25, 0.75, 2)))
+            extents.append(LayerExtent(f"wm@{run.name}", run.name, window, 0.0007, position=1.5, layer="wm"))
+        mesh = section_solid_mesh(cut, element_size=H, extents=extents)
+        _assert_sound(mesh)
+        got = sum(a for (_, layer), a in _by_run_and_layer(mesh).items() if layer == "wm")
+        runs = {r.name: r for r in cut.shell_graph().webs}
+        want = sum(0.0007 * (e.t_range[1] - e.t_range[0])
+                   * float(np.linalg.norm(np.diff(np.asarray(runs[e.host].points)[[0, -1], :2], axis=0)))
+                   for e in extents if e.layer == "wm")
+        assert got == pytest.approx(want, rel=1e-9)
+
+
+# --------------------------------------------------------------------------- records and rates
+def _layer_rates(mesh, velocity, step=1e-6):
+    moved = [dataclasses.replace(mesh, nodes=mesh.nodes + s * step * velocity).element_areas() for s in (1, -1)]
+    out: dict = {}
+    for layer, rate in zip(mesh.layer, (moved[0] - moved[1]) / (2.0 * step)):
+        out[layer] = out.get(layer, 0.0) + float(rate)
+    return out
+
+
+def _layer_areas(mesh):
+    out: dict = {}
+    for layer, area in zip(mesh.layer, mesh.element_areas()):
+        out[layer] = out.get(layer, 0.0) + float(area)
+    return out
+
+
+def test_node_records_place_the_nodes_on_the_field():
+    geo = _geo("2D-F-LC-0R")
+    cut = geo.section_at(Z)
+    mesh = section_solid_mesh(cut, element_size=H, extents=_plies(cut.shell_graph()))
+    miss = np.linalg.norm(mesh.node_positions(BladeField(geo)) - mesh.nodes, axis=1)
+    miss = miss[~np.isnan(miss)]
+    assert len(miss) > 0.3 * mesh.n_nodes
+    assert np.percentile(miss, 98) < 1e-5
+    assert miss.max() < 0.5 * SKIN  # the trailing-edge corner's own columns, as without extents
+
+
+@pytest.mark.parametrize("layout", ["2D-F-LC-0R", "5D-CN-LC-0R"])
+def test_thickness_velocities_of_layers_that_end(layout):
+    """A layer's area rate for its own thickness, against the mesh of a layer that is thicker."""
+    cut = _geo(layout).section_at(Z)
+    graph = cut.shell_graph()
+    mesh = section_solid_mesh(cut, element_size=H, extents=_plies(graph))
+    step = 1e-6
+    for key in ("s0", "s2", "c1", "c3", "wm"):
+        velocity = mesh.thickness_velocities(key)
+        assert np.all(np.isfinite(velocity))
+        up, down = (_layer_areas(section_solid_mesh(cut, element_size=H, extents=_plies(graph, grow={key: s * step})))
+                    for s in (1, -1))
+        got = _layer_rates(mesh, velocity)
+        assert got[key] == pytest.approx((up[key] - down[key]) / (2.0 * step), rel=1e-2), key
+
+
+def test_span_rates_follow_an_edge_that_moves():
+    """An extent whose end moves along the span: the nodes on it go with it."""
+    geo = _geo("2D-F-LC-0R")
+    graph = geo.section_at(Z).shell_graph()
+    run = next(r for r in graph.loop if "suction_surface:leading_edge" in r.name)
+    slope = -0.1  # of the run per metre: the layer loses 0.2 mm² for each millimetre of span
+
+    def extents():
+        own = [e for e in _own_layers(graph) if e.host != run.name]
+        return own + [LayerExtent("out", run.name, (0.0, 1.0), 0.002, position=2),
+                      LayerExtent("in", run.name, (0.0, TableLaw([0.0, 6.0], [0.5 - 3 * slope, 0.5 + 3 * slope])), 0.001,
+                                  position=1)]
+
+    mesh = section_solid_mesh(geo.section_at(Z), element_size=H, extents=extents())
+    assert mesh.node_edge
+    first, _ = mesh.span_rates(BladeField(geo))
+    step = 1e-3
+    up, down = (_layer_areas(section_solid_mesh(geo.section_at(Z + s * step), element_size=H, extents=extents()))
+                for s in (1, -1))
+    want = (up["in"] - down["in"]) / (2.0 * step)
+    assert abs(want) > 1e-5
+    assert _layer_rates(mesh, first)["in"] == pytest.approx(want, rel=2e-2)
+
+
+def test_the_normal_plane_takes_extents():
+    geo = _geo("2D-F-LC-0R")
+    jet = probe(BladeField(geo), Z, plane="normal")
+    mesh = section_solid_mesh(jet, element_size=H, extents=_plies(geo.section_at(Z).shell_graph()))
+    assert mesh.plane == "normal"
+    _assert_sound(mesh)
+
+
+# --------------------------------------------------------------------------- refusals
+def test_what_cannot_be_meshed_is_refused_with_its_reason():
+    cut = _geo("2D-F-LC-0R").section_at(Z)
+    graph = cut.shell_graph()
+    own = _own_layers(graph)
+    with pytest.raises(ValueError, match="columns"):
+        section_solid_mesh(cut, element_size=H, extents=own, columns=[0.1])
+    te = next(r for r in graph.loop if "trailing_edge" in r.name)
+    thin = [e for e in own if e.host != te.name] + [LayerExtent("thin", te.name, (0.0, 1.0), 0.0004)]
+    with pytest.raises(ValueError, match="does not reach the bond"):
+        section_solid_mesh(cut, element_size=H, extents=thin)
+    web = graph.webs[0]
+    thick = [e for e in own if e.host != web.name] + [LayerExtent("thick", web.name, (0.0, 1.0), 2.0 * WEB)]
+    with pytest.raises(ValueError, match="mm thick where a cap ends"):
+        section_solid_mesh(cut, element_size=H, extents=thick)
+
+
+def test_the_extents_are_in_the_provenance():
+    cut = _geo("0A-LC-0R").section_at(Z)
+    mesh = section_solid_mesh(cut, element_size=H, extents=_own_layers(cut.shell_graph()))
+    assert mesh.provenance()["extents"] == [e.name for e in mesh.extents]

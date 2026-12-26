@@ -467,3 +467,17 @@ def test_a_cap_edge_half_the_loop_from_a_web_foot_does_not_take_the_foot():
     for name in ("shear_web_0", "shear_web_1"):
         y = np.concatenate([mesh.nodes[np.asarray(el, int), 1] for el, r in zip(mesh.elements, mesh.region) if r == name])
         assert y.max() > 0.05 and y.min() < -0.05
+
+
+@pytest.mark.parametrize("layout", ["4C-CN-LC-0R", "5D-CN-LC-0R"])
+@pytest.mark.parametrize("n", [2, 3, 4])
+def test_a_web_of_several_layers_beside_a_slanted_cap_face_does_not_fold(layout, n):
+    """BG-158: the row lines inside such a web ended on the cap's inner face carried on
+    past its slanted end, so the web's elements crossed one another."""
+    cut = _cut(layout, "medial")
+    webs = {key for run in cut.shell_graph().webs for key in run.layers}
+    mesh = section_solid_mesh(cut, element_size=0.02, split={key: [1.0] * n for key in webs})
+    assert mesh.min_jacobians().min() > 0.0
+    plain = section_solid_mesh(cut, element_size=0.02)
+    for name, area in plain.region_areas().items():
+        assert mesh.region_areas()[name] == pytest.approx(area, rel=1e-4), name

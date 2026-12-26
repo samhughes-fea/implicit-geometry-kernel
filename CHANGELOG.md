@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- **Fixed:** the section solid mesh at a sharp pinched trailing edge. Its quadratic elements beside the tip, and short ones beside a cap's slanted end face, no longer fold over (BG-156, #558): the mid-side node stood on the loop's half-way column, almost at the edge's first end. The tip is the outline's own trailing point (BG-185, #575); where the skins close slowly the mitre used before lies outside the section, and the tail between the skins' corner and the tip now has columns of its own when it is longer than an element. Other pinched sections move by under 0.2 mm at the tip; the tip of a medial trailing edge is unchanged. (#567)
+- **Changed:** `section_solid_mesh` takes about half the time (#566). Away from the trailing point the row scale only asks whether the medial axis is deeper than the row stack, which one evaluation answers instead of a bisection. Meshes are unchanged, node for node. (#567)
 - **Fixed:** the cap fitting comes back where the caps stop fitting exactly at a web's centre; it looped without end (SG-049, #574). (#540).
 - **Fixed:** the shell mesh's rows between span events that stand close together differ by at most two to one (BG-172, #568). The layout 5C-F-PA had two rows 2.13 to 1 beside the root (#540).
 - **Fixed:** a web given by its two feet is cut wherever it has clear height between the two skins (BG-165, #542). A web between two and four skin thicknesses tall, as webs are near a blade tip, was refused as infeasible, and the shell mesh of the blade with it. Sections that were cut before are unchanged (#540).

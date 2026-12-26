@@ -727,11 +727,15 @@ def _ray_hits(o: np.ndarray, d: np.ndarray, A: np.ndarray, B: np.ndarray) -> np.
     return np.sort(s[ok & (s > 0.0)])
 
 
-def _medial_depth(o: np.ndarray, d: np.ndarray, A: np.ndarray, B: np.ndarray, gap: float) -> float:
+def _medial_depth(o: np.ndarray, d: np.ndarray, A: np.ndarray, B: np.ndarray, gap: float,
+                  enough: float = np.inf) -> float:
     """Distance along ``d`` from ``o`` (on the outer ring) to the medial axis of the ring (A, B).
 
     The point where the distance to the far side (edges facing the ray) equals the
-    distance travelled; found by bisection on ``[0, gap]``.
+    distance travelled; found by bisection on ``[0, gap]``. A caller that only asks whether
+    the depth reaches ``enough`` gets ``enough`` back when it does, from one evaluation:
+    the discs that touch the ring at ``o`` are nested, so where the disc of radius
+    ``enough`` meets no far edge no smaller one does.
     """
     E = B - A
     L2 = np.maximum(np.einsum("ij,ij->i", E, E), _TINY)
@@ -745,6 +749,8 @@ def _medial_depth(o: np.ndarray, d: np.ndarray, A: np.ndarray, B: np.ndarray, ga
         near = np.linalg.norm(A + u[:, None] * E - o, axis=1) <= 0.999 * t
         return float(np.min(np.where(near, np.inf, dist), initial=np.inf)) - t
 
+    if enough < gap and f(enough) > 0.0:
+        return enough
     lo, hi = 0.0, float(gap)
     for _ in range(60):
         m = 0.5 * (lo + hi)
@@ -1221,6 +1227,10 @@ class _Mesher:
         self.el_sub: list[int] = []
         self.el_row: list[int] = []
         self.straight_mid: set[int] = set()
+        #: the tail's columns past the loop's corner: station index to outer and medial point
+        self.tail: dict[int, tuple[np.ndarray, np.ndarray]] = {}
+        #: each tail node's (and a pinched tip's) end of the loop (-1 or +1), column scale and depth in the unscaled stack
+        self.tail_nodes: dict[int, tuple[int, float, float]] = {}
         self.el_t: list[np.ndarray] = []
         self.el_n: list[np.ndarray] = []
 
@@ -1411,6 +1421,20 @@ class _Mesher:
         g = self.loop.gauge_at(a, side)
         return P + (0.5 * g - depth) / c * ray
 
+    def _tip_point(self, a: float) -> np.ndarray:
+        """The trailing tip of the outer mould line, seen from the loop's corner at ``a``.
+
+        It is the outline's own vertex farthest along the corner's mitre. The mitre's own
+        point, half the gauge over the sine of the half angle past the corner, is the same
+        one only where both skins run to the tip at their constant offset; at a very sharp
+        edge it lies outside the section. A trailing-edge bond (a medial edge) ends on
+        the mitre's point, as its geometry does.
+        """
+        if any(r.kind == "trailing_edge_bond" for r in self.graph.branches):
+            return self.column_point(a, 0.0)
+        P, ray, _ = self.loop.column(a)
+        return np.array(self.outer_ring[int(np.argmax((self.outer_ring - P) @ ray))])
+
     # --------------------------------------------------------------- nodes and elements
     def node(self, key: Any, p: np.ndarray, host: str, a: float, n: float) -> int:
         if key in self.node_key:
@@ -1558,8 +1582,17 @@ class _Mesher:
                 return loop_node(pair[i][0], col_depths[pair[i][0]].max())
             a = stations[i]
             if tip[i]:
-                p = self.column_point(a, 0.0)
-                return self.node(("loop", i, 0.0), p, "loop", a, 0.5 * loop.gauge_at(a))
+                q = self.node(("loop", i, 0.0), self._tip_point(a), "loop", a, 0.5 * loop.gauge_at(a))
+                if bond is None:
+                    self.tail_nodes[q] = (-1, 1.0, 0.0)     # on the outline, at no depth
+                return q
+            if i in self.tail:
+                out, mid = self.tail[i]
+                f = d / max(float(col_depths[i].max()), _TINY)
+                q = self.node(("loop", i, round(float(d), 15)), out + f * (mid - out), "loop", a,
+                              0.5 * loop.gauge_at(a, side[i]) - d)
+                self.tail_nodes[q] = (side[i], scale[i], d / scale[i])
+                return q
             face = self.face_at(a) if not side[i] else None
             p = self.column_point(a, d, face, side[i])
             key = ("loop", i, round(float(d), 15))
@@ -1572,6 +1605,22 @@ class _Mesher:
             def make() -> tuple:
                 p = self.column_point(a, d, None, sd)
                 return p, "loop", a, 0.5 * loop.gauge_at(a, sd) - d
+            return make
+
+        def edge_mid(a: float, d: float, first: int, last: int) -> Any:
+            """The mid-node of an edge along the wall, or none (a straight edge).
+
+            The loop's half-way column cuts the edge near its middle, except where an end
+            of the edge is not on its own column's normal: at a pinched tip, which lies
+            half the gauge over the sine of half the edge's angle past the loop's corner,
+            and on a cap's slanted end face. Nearer an end than a quarter of the edge a
+            quadratic element folds over, so outside the middle third the edge is straight.
+            """
+            def make() -> tuple | None:
+                p = self.column_point(a, d)
+                e = self.nodes[last] - self.nodes[first]
+                along = float((p - self.nodes[first]) @ e) / max(float(e @ e), _TINY)
+                return loop_mid(a, d)() if 1.0 / 3.0 <= along <= 2.0 / 3.0 else None
             return make
 
         for i in range(M):
@@ -1601,10 +1650,11 @@ class _Mesher:
                     rr0, rr1 = rl0, rl1
                 m01 = float(np.interp(0.5 * (rl0 + rr0), np.arange(len(dm)), dm))
                 m23 = float(np.interp(0.5 * (rl1 + rr1), np.arange(len(dm)), dm))
-                mids = [None, None, None, None] if flat else [loop_mid(am, m01), None, loop_mid(am, m23), None]
-                if self.face_at(stations[i]) is None and scale[i] > 0 and not tip[i]:
+                mids = [None, None, None, None] if flat else [
+                    edge_mid(am, m01, c[0], c[1]), None, edge_mid(am, m23, c[2], c[3]), None]
+                if self.face_at(stations[i]) is None and scale[i] > 0 and not tip[i] and i not in self.tail:
                     mids[3] = loop_mid(stations[i], 0.5 * (l0 + l1), side[i])
-                if self.face_at(stations[j]) is None and scale[j] > 0 and not tip[j]:
+                if self.face_at(stations[j]) is None and scale[j] > 0 and not tip[j] and j not in self.tail:
                     mids[1] = loop_mid(stations[j], 0.5 * (r0 + r1), side[j])
                 row = int(np.clip(np.floor(0.5 * (rl0 + rl1)), 0, len(dl) - 2))
                 if any(x.thickness <= 0.0 for x in lay):
@@ -1632,7 +1682,7 @@ class _Mesher:
         ``("end", web, end of the web)`` at a web's junction and ``("end", run before, run after)``
         elsewhere, a cap end face ``("face", k)`` (``k`` its rank round the loop), a web row line's foot ``("foot",
         web, end, line)``, the trailing-edge tip ``("tip",)`` and the two sides of a split
-        corner ``("split", side)``; a paired column on the medial axis ``("pair", name)``
+        corner ``("split", side)``, a tail's columns ``("tail", side, k)``; a paired column on the medial axis ``("pair", name)``
         of its partner's name, and a column of the mesher's own spacing ``("own", k)``.
         Where several sources share a column, the first in this order names it.
         """
@@ -1644,6 +1694,9 @@ class _Mesher:
         for i, a in enumerate(stations):
             if tip[i]:
                 names[i] = ("tip",)
+            elif i in self.tail:
+                names[i] = ("tail", int(side[i]), sum(1 for j in self.tail if side[j] == side[i] and
+                                                      (j < i if side[i] < 0 else j > i)))
             elif side[i]:
                 names[i] = ("split", int(side[i]))
             elif i in pair and pair[i][1]:
@@ -1854,7 +1907,9 @@ class _Mesher:
         its column has no length. Where a trailing-edge bond continues the loop (decision
         0030's medial trailing edge) the corner lies inside the material, so it is split
         into the two runs' own normal columns, which meet on the medial axis, and the tip
-        of the outer mould line beyond them, which closes the bond.
+        of the outer mould line beyond them, which closes the bond. Where the tip of a
+        pinched edge is more than an element past the loop's corner, the tail between them
+        has columns of its own (``_tail_columns``).
         """
         loop = self.loop
         L = loop.length
@@ -1871,14 +1926,15 @@ class _Mesher:
             hits = hits[hits > 0.25 * g]
             return (float(hits[0]) if hits.size else np.inf), o, ray
 
-        def medial(a: float, sd: int = 0) -> tuple[float, np.ndarray, np.ndarray]:
+        def medial(a: float, sd: int = 0, enough: float = np.inf) -> tuple[float, np.ndarray, np.ndarray]:
             gp, o, ray = gap(a, sd)
             if not np.isfinite(gp):
                 return np.inf, o, ray
-            return _medial_depth(o, -ray, self.oA, self.oB, gp), o, ray
+            return _medial_depth(o, -ray, self.oA, self.oB, gp, enough), o, ray
 
         def scale_of(a: float, sd: int = 0) -> float:
-            return min(1.0, medial(a, sd)[0] / max(stack_depth(a, sd), _TINY))
+            stack = max(stack_depth(a, sd), _TINY)
+            return min(1.0, medial(a, sd, enough=stack)[0] / stack)
 
         self._medial_scale = scale_of
         self.wedge_pairs = False
@@ -1955,8 +2011,21 @@ class _Mesher:
             entries += [es, [tip, 0, 0.0, True, None, False], ep]
         else:
             entries.append([tip, 0, 0.0, True, None, False])
-        entries.sort(key=lambda e: (e[0], e[1]))
+        rank = {id(e): float(e[1]) for e in entries}
+        tail: list[tuple[list[Any], np.ndarray, np.ndarray]] = []
+        columns = [] if split or self.columns is not None else self._tail_columns(tip)
+        for q, (mid, outs) in enumerate(columns):
+            pair_of: list[Any] = [None, None]
+            for w, sd in enumerate((-1, 1)):
+                sc = float(np.linalg.norm(outs[w] - mid)) / max(stack_depth(tip, sd), _TINY)
+                pair_of[w] = [tip, sd, min(1.0, sc), False, None, sd > 0]
+                rank[id(pair_of[w])] = sd * (1.0 - q / len(columns))
+                tail.append((pair_of[w], outs[w], mid))
+            pair_of[0][4], pair_of[1][4] = pair_of[1], pair_of[0]
+            entries += pair_of
+        entries.sort(key=lambda e: (e[0], rank[id(e)]))
         index = {id(e): i for i, e in enumerate(entries)}
+        self.tail = {index[id(e)]: (out, mid) for e, out, mid in tail}
         pair = {}
         for i, e in enumerate(entries):
             if e[4] is not None:
@@ -1965,6 +2034,34 @@ class _Mesher:
         self.wedge = (a_s, tip, a_p)
         return ([e[0] for e in entries], [e[1] for e in entries], [e[2] for e in entries],
                 [e[3] for e in entries], pair)
+
+    def _tail_columns(self, a: float) -> list[tuple[np.ndarray, tuple[np.ndarray, np.ndarray]]]:
+        """The columns between the loop's corner at ``a`` and a pinched tip more than an element past it.
+
+        The loop's mid-lines meet where the section is one gauge thick; what is behind has
+        no loop station. Each column crosses the line from the corner to the tip at right
+        angles, from the outline on one side to the outline on the other. Returns its
+        middle and its two outer points, on the side before the corner and after it.
+        """
+        P = self.loop.column(a)[0]
+        axis = self._tip_point(a) - P
+        length = float(np.linalg.norm(axis))
+        if length <= self.h:
+            return []
+        axis /= length
+        across = np.array([-axis[1], axis[0]])
+        if float(across @ self.loop.outward(self.loop.at(a, -1)[1])[0]) < 0.0:
+            across = -across
+        n = int(np.ceil(length / self.h - _COINCIDENT))
+        out = []
+        for q in range(n):
+            C = P + length * q / n * axis
+            before, after = (_ray_hits(C, d, self.oA, self.oB) for d in (across, -across))
+            if not before.size or not after.size:
+                return []
+            ends = (C + float(before[0]) * across, C - float(after[0]) * across)
+            out.append((0.5 * (ends[0] + ends[1]), ends))
+        return out
 
     # --------------------------------------------------------------- webs
     def _inner_face(self, a: float, side: int) -> np.ndarray:
@@ -2507,6 +2604,16 @@ class _Mesher:
                 if u > _MERGE * self.h / max(blen, _TINY) and \
                         abs(where[i][1]) > 0.5 * float(loop.gauge[loop.run_index(where[i][0])]) * (1.0 - _MERGE):
                     continue
+            if i in self.tail_nodes:
+                # past the loop's corner: on the end of its side's run, at its own depth
+                sd, sc, d = self.tail_nodes[i]
+                k = loop.run_index(self.wedge[1], sd)
+                r = loop.runs[k]
+                run[i], t[i] = r.name, 1.0 if sd < 0 else 0.0
+                th, stack_id[i] = stack_of(self.present(k, self.wedge[1])[::-1], r)
+                entry[i], frac[i] = place(k, d, th)
+                scale[i] = sc
+                continue
             if host == "loop":
                 # the node's own foot on the mid-line (a node on a slanted cap face or a
                 # mitre carries the station of its column, not its foot)

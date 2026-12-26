@@ -170,7 +170,8 @@ entries are from a retired repo-root log.
 | [BG-154](#bg-154) | The section solid mesh put a web's foot on the other skin where a cap edge was half the loop away | **Fixed** |
 | [BG-152](#bg-152) | A geodesic on a ruled patch turned at a station where the partition's edges kink | **Fixed** |
 | [BG-155](#bg-155) | The section solid mesh leaves a slit between a thick cap's end face and a web | **Open** (#557) |
-| [BG-156](#bg-156) | The section solid mesh folds its quadratic triangles at a pinched trailing edge below 6 mm | **Open** (#558) |
+| [BG-156](#bg-156) | The section solid mesh folds its quadratic triangles at a pinched trailing edge below 6 mm | **Fixed** |
+| [BG-185](#bg-185) | The section solid mesh puts the tip of a drawn-out pinched trailing edge outside the section | **Fixed** |
 | [BG-157](#bg-157) | The section solid mesh gives a web's end to the spar cap it passes through | **Open** (#559) |
 | [BG-148](#bg-148) | A flat trailing face left a sliver strip of pressure skin beside the ring start, with triangles outside the closure | **Fixed** |
 | [BG-146](#bg-146) | The partition mesher took up a mesh line that had ended before a later one began, and stopped because the lines crossed | **Fixed** |
@@ -3812,12 +3813,47 @@ At 8 mm and more, and with a medial trailing edge, there is none.
 **Evidence.** Refining the kernel's mesh for the Gmsh solid benchmark (V7, Section 3);
 `SectionSolidMesh.min_jacobians()`. The script is in #558.
 
-**Root cause.** Not traced yet.
+**Root cause.** The mid-side nodes of an edge along the wall were put on the loop's half-way
+column. That is near the edge's middle only while both ends stand on their own columns'
+normals. The tip of a pinched edge lies past the loop's corner by half the gauge over the
+sine of the half angle, a fixed length, so as the columns close up the half-way column nears
+the edge's first end. A cap's slanted end face puts its inner corner off its column in the
+same way. Nearer an end than a quarter of the edge, a quadratic element folds.
 
-**Fix.** Open. Workaround: read `min_jacobians()`; use a coarser mesh or `order=1` at a
-pinched trailing edge.
+**Fix.** The half-way column is used where it cuts the edge in its middle third; elsewhere
+the edge is straight.
 
-**Status.** Open (#558).
+**Test.** `tests/mesh/test_section_solid_mesh.py::test_the_last_quadratic_elements_of_a_pinched_edge_are_not_folded`
+and `test_a_short_element_beside_a_slanted_cap_face_is_not_folded`.
+
+**Status.** Fixed (closes #558).
+
+## BG-185
+
+**Symptom.** On an aerofoil whose tail closes at 1 degree and shuts over its last few per
+cent (1.0 m chord, 13 mm skin, `trailing_edge="pinch"`), the tip node of
+`section_solid_mesh` was at $x = 1.62$ m, where the outline ends at 0.70 m. Nothing raised.
+Found by a consumer moving a blade section onto this mesh.
+
+**Root cause.** The tip was the mitre of the two skins' mid-lines at half the gauge. It is
+the outline's own tip only where both skins run to it at their constant offset; where the
+mid-lines meet at a small angle the mitre is half the gauge over the sine of half of it away.
+
+**Fix.** The tip is the outline's own vertex farthest along the mitre, and it stays on the
+outline when a skin thickens. A medial trailing edge keeps the mitre's point, where its bond
+ends. On other pinched sections the tip moves by under 0.2 mm. The mid-lines' corner is then
+the last loop station, up to several elements short of the tip, and one triangle over the
+whole tail cut off the outline's shoulder. Where the tip is more than an element past the
+corner the tail has columns of its own, straight across the line from the corner to the tip.
+
+**Limit.** On a blunt base that is pinched the outline has two trailing vertices, and the tip
+is one of them, so the mesh cuts the base's other corner off. With a 6 mm base, 3 mm skins and
+$h$ = 5 mm the area is 0.13 % low, where the mitre's point gave 0.02 % too much; a finer mesh
+does not reduce it (R14, Section 6).
+
+**Test.** `tests/mesh/test_section_solid_mesh.py::test_the_tip_of_a_drawn_out_trailing_edge_is_the_outlines_own`.
+
+**Status.** Fixed (closes #575).
 
 ## BG-157
 

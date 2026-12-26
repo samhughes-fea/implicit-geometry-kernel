@@ -160,6 +160,9 @@ entries are from a retired repo-root log.
 | [BG-151](#bg-151) | windIO layer extents put a piece of every layer of the loop on the trailing-edge closure | **Fixed** |
 | [BG-154](#bg-154) | The section solid mesh put a web's foot on the other skin where a cap edge was half the loop away | **Fixed** |
 | [BG-152](#bg-152) | A geodesic on a ruled patch turned at a station where the partition's edges kink | **Fixed** |
+| [BG-155](#bg-155) | The section solid mesh leaves a slit between a thick cap's end face and a web | **Open** (#557) |
+| [BG-156](#bg-156) | The section solid mesh folds its quadratic triangles at a pinched trailing edge below 6 mm | **Open** (#558) |
+| [BG-157](#bg-157) | The section solid mesh gives a web's end to the spar cap it passes through | **Open** (#559) |
 | [BG-148](#bg-148) | A flat trailing face left a sliver strip of pressure skin beside the ring start, with triangles outside the closure | **Fixed** |
 | [BG-146](#bg-146) | The partition mesher took up a mesh line that had ended before a later one began, and stopped because the lines crossed | **Fixed** |
 | [BG-145](#bg-145) | A cap that ends beside a concave skin vertex lost its partition over a millimetre of span, which put folded quads in the shell mesh | **Fixed** |
@@ -3764,6 +3767,65 @@ a piece on it.
 in both arc conventions.
 
 **Status.** Fixed (closes #533).
+
+## BG-155
+
+**Symptom.** `section_solid_mesh` does not join a cap's end face to the web it stands
+against when the cap is thicker than the element size. The web has nodes along the face
+that the cap does not, so the mesh has a slit of no width there, closed only at the
+face's two ends. With every default, on a NACA 2418 box spar of 1.07 m chord with a 20 mm
+cap (element size 10.7 mm, one row per layer), all four cap ends are open and the
+torsion constant of the filled section is 0.9 % low. With an 8 mm cap it starts at an
+element size of 8 mm. Areas and second moments do not show it.
+
+**Evidence.** The Gmsh solid benchmark ([V7, Section 3](../../v/V7_manufactured_and_independent.md)):
+torsion constant $1.1185\times10^{-3}$ m⁴ against $1.1285\times10^{-3}$ m⁴. The mesh's
+one-element sides meet four at a node at each cap end. The script is in #557.
+
+**Root cause.** Not traced to the line yet. The web's columns are spaced at the element
+size and one lands on the cap's end face; the cap's own column there has only its row
+lines.
+
+**Fix.** Open. The two must share one set of nodes: the web's columns on a cap's end face
+are the cap's row lines, or the cap's rows are divided at the web's columns. Workaround:
+`rows_per_layer=2` or more, so that a row is no thicker than the element size.
+
+**Status.** Open (#557).
+
+## BG-156
+
+**Symptom.** With `trailing_edge="pinch"` and an element size of 6 mm or less (chord
+1.07 m, skin 3 mm), the two `T6` elements at the trailing-edge tip of
+`section_solid_mesh` have a negative Jacobian ($-8\times10^{-6}$ m²). On `3D-F-LC-0R` at
+4 mm and less a cap `Q8` beside a web has one too ($-2\times10^{-6}$ m²). Nothing raises.
+At 8 mm and more, and with a medial trailing edge, there is none.
+
+**Evidence.** Refining the kernel's mesh for the Gmsh solid benchmark (V7, Section 3);
+`SectionSolidMesh.min_jacobians()`. The script is in #558.
+
+**Root cause.** Not traced yet.
+
+**Fix.** Open. Workaround: read `min_jacobians()`; use a coarser mesh or `order=1` at a
+pinched trailing edge.
+
+**Status.** Open (#558).
+
+## BG-157
+
+**Symptom.** On `4C-F-LE-0R` and `4D-F-LE-0R` the regions run `shear_web_2` through the
+suction-side cap to the skin, between two parts of the cap. `section_solid_mesh` ends the
+web on the cap's inner face and meshes its last 8 mm as cap. The web loses 7 % of its
+area and the cap gains it; the total is right. A consumer puts the cap's material there.
+
+**Evidence.** The Gmsh solid benchmark over 80 layouts (V7, Section 3): every other region
+agrees to $10^{-3}$, but for the trailing-edge bond. The script is in #559.
+
+**Root cause.** Not traced yet. The cap's present range (`_Mesher._partials`) spans the web
+there, where on the other layouts it stops at each of the web's faces.
+
+**Fix.** Open. No workaround but to check `region_areas()` against `solid_regions()`.
+
+**Status.** Open (#559).
 
 ## BG-154
 

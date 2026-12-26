@@ -160,6 +160,7 @@ entries are from a retired repo-root log.
 | [BG-153](#bg-153) | A layer edge that crosses a web foot along the span stopped the partition shell mesh | **Fixed** |
 | [BG-152](#bg-152) | Layer edges a few millimetres apart were merged in a chain, so a narrow layer vanished | **Fixed** |
 | [BG-151](#bg-151) | windIO layer extents put a piece of every layer of the loop on the trailing-edge closure | **Fixed** |
+| [BG-152](#bg-152) | A geodesic on a ruled patch turned at a station where the partition's edges kink | **Fixed** |
 | [BG-148](#bg-148) | A flat trailing face left a sliver strip of pressure skin beside the ring start, with triangles outside the closure | **Fixed** |
 | [BG-146](#bg-146) | The partition mesher took up a mesh line that had ended before a later one began, and stopped because the lines crossed | **Fixed** |
 | [BG-145](#bg-145) | A cap that ends beside a concave skin vertex lost its partition over a millimetre of span, which put folded quads in the shell mesh | **Fixed** |
@@ -2685,6 +2686,35 @@ collapses below three (no area) is dropped. Areas and golden numbers unchanged. 
 
 **Status.** Fixed 2026-12-16.
 
+## BG-109
+
+A modelling gap, not a defect in what the kernel builds (like BG-106).
+
+**Symptom.** `mesh.section_solid_mesh` places its columns at a uniform `element_size`
+along each run and its rows at a uniform `rows_per_layer` through each layer. A section
+model that resolves the singular stress at a corner of the section's material (the end of
+a ply or cap band, a web foot, a layer meeting a free edge such as a flat-back trailing
+edge) needs the elements to shrink geometrically toward that point: the field
+`sigma ~ K r^(lambda - 1)` is fitted from the nodes within a fraction of a ply thickness.
+`split=` grades rows through a layer only, as sub-layers, and nothing grades along a run.
+
+**Evidence.** anisotropic-section-model's parity-plan package B2 (its issue 333, PR 336):
+stress intensities and averaged stresses at free edges and ply corners converge to 0.3 %
+only on meshes graded toward the corner (ratio 16 to 64 over a band two plies wide), which
+it builds with its own structured patch builder (`solid.structured.graded`) for coupons.
+It cannot grade a blade cut, and its next step (ply drops and web ends as jumps between
+two section meshes) needs the same refinement at a drop's ply end.
+
+**Root cause.** Not covered by the first section-plane mesher (FD-009, decision 0049):
+uniform spacing was enough for the section's stiffness.
+
+**Fix.** Open (#394). Optional grading toward named points (band ends, web feet, cap
+ends, free edges): a ratio and a count of graded elements along the run and through the
+layers there, keeping conformity and the persistent column names. Which points to grade,
+and how much, stays the caller's choice.
+
+**Status.** Open (consumer gap, gap G36 in the refactor plan).
+
 ## BG-110
 
 **Symptom.** `mesh.node_parameters` (decision
@@ -3490,6 +3520,30 @@ before it reads the webs. A web the file gives no layer keeps its span.
 `tests/blade/test_windio_web_layers.py::test_a_web_with_no_layers_keeps_its_span`.
 
 **Status.** Fixed (closes #504).
+
+## BG-152
+
+**Symptom.** On a flat sheet ruled between three stations, whose edges sweep by 0.3 m per
+metre from the middle station, `blade.geodesic_path` started at 10 degrees leaves the
+middle station at -7 degrees. A geodesic of a flat sheet is a straight line. The layer
+angles of a `GeodesicFrom` rule were wrong by the same turn outboard (or inboard) of any
+station where a partition's lines of constant `t` kink on a blade with
+`span_interp="linear"`.
+
+**Root cause.** The integrator carried `(t', z')` through the station. `x_z` jumps there on
+a ruled patch, and the second derivatives of the bays do not see the jump, so the tangent
+`x_t t' + x_z z'` jumped with it.
+
+**Fix.** A step ends on each station it crosses, and the tangent keeps its component along
+the crease (`x_t`, shared by both bays) and the size of the one across it, as on the
+unfolded surface. `PartitionPatch.derivatives_many` takes `bay`, the bay to read the span
+laws from, so each step reads one bay. A patch with PCHIP span laws has no crease and is
+unchanged, and so is a cone, whose lines of constant `t` do not kink.
+
+**Test.** `tests/test_fibre_paths.py::test_a_geodesic_on_a_flat_sheet_is_straight_where_its_edges_kink`,
+`tests/test_fibre_paths.py::test_a_geodesic_crosses_a_fold_along_a_station_as_on_the_unfolded_sheet`.
+
+**Status.** Fixed (closes #541).
 
 ## BG-149
 

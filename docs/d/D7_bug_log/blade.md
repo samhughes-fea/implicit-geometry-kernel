@@ -3709,3 +3709,45 @@ a piece on it.
 in both arc conventions.
 
 **Status.** Fixed (closes #533).
+
+## BG-152
+
+**Symptom.** Five cap plies stepped by 4 mm on the 12 m gallery blade all ended on the
+cap's own edge in the shell mesh, the innermost 20 mm from its place on each side and
+14 % too large in area. A layer a few millimetres wide had both edges on one line and
+covered no element. Neither was recorded.
+
+**Root cause.** The rule of BG-094 merged a band edge into any line within 1 % of the
+chord, and merging was transitive: each ply's edge was close to the next, so all of
+them became one line. Nothing kept the two edges of one band apart.
+
+**Fix.** An edge stands on a line within `Tolerances.mesh_line` of the element size of
+its own authored place (R9.36), so edges do not chain; the 1 % rule is left to edges
+that cross a line. The two edges of a band never share a line. The distance is on the
+mesh (`SkeletonLine.offset`) and in a `clamp` event, and `assign_layer_extents` gives an
+element a moved edge crosses the layer at its covered share, so the area is kept.
+
+**Test.** `tests/mesh/test_shell_line_identity.py::test_layer_edges_stand_within_the_tolerance_of_their_own_place`,
+`::test_the_two_edges_of_a_layer_never_share_a_line`,
+`tests/test_metric_insets.py::test_a_layer_edge_close_to_a_mesh_line_stands_on_it_and_the_layer_keeps_its_area`.
+
+**Status.** Fixed (closes #535).
+
+## BG-153
+
+**Symptom.** A cap ply whose edge is a few millimetres in from the cap's edge stopped the
+partition shell mesh of the three, four and five web gallery layouts: "the skin loop's
+mesh lines change order or number".
+
+**Root cause.** The cap's edge passes a web foot along the span, and the ply's edge with
+it. A partition boundary that does so becomes a new line on the far side, but a band edge
+was one line from root to tip.
+
+**Fix.** A band edge that crosses another line is a new line from the first station on
+the far side (`_split_crossing_edges`, R9.37), and each run is held on its own side. In
+the bay between, the layer is carried at its covered share.
+
+**Test.** `tests/mesh/test_shell_line_identity.py::test_a_layer_edge_that_crosses_a_foot_is_a_new_line_on_the_far_side`,
+`::test_a_ply_whose_edge_passes_a_web_foot_meshes_and_keeps_its_area`.
+
+**Status.** Fixed (closes #537).

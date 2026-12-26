@@ -45,6 +45,7 @@ import math
 from functools import partial
 import re
 from dataclasses import replace
+from types import MappingProxyType
 from typing import Any, Mapping, Sequence
 
 import numpy as np
@@ -61,6 +62,11 @@ from implicit_geometry_kernel.mesh.shell.spanwise import _freeze_sagitta, _le_te
 from implicit_geometry_kernel.mesh.quality.metrics import _measure
 from implicit_geometry_kernel.mesh.quality import linear_jacobian_quality, quality_rollup, volume_ratio_from_edges
 from implicit_geometry_kernel.mesh.tables import assemble
+from implicit_geometry_kernel.mesh.shell.close_lines import (
+    _CROSS_CHORD,
+    _merge_close_lines,
+    _split_crossing_edges,
+)
 from implicit_geometry_kernel.mesh.shell.counts import solve_counts
 from implicit_geometry_kernel.mesh.shell.span_fairing import Join, fair_strip, same_columns
 from implicit_geometry_kernel.mesh.shell.blocks import LOOP, BlockGraph, BlockMember, PartitionMeshError
@@ -636,76 +642,8 @@ def _segment_fractions(u: np.ndarray, start: int, n: int) -> np.ndarray:
 _U_TOL = DEFAULT_TOLERANCES.solve
 
 
-#: A band edge closer than this fraction of the local chord to a web foot, a
-#: partition boundary or another band edge, at every station where both are
-#: there, is that line: an edge a file places by its own arc
-#: measure lands a hair either side of the feature it was drawn on, and as two
-#: lines it would cross that feature along the span.
-_MERGE_CHORD = 1e-2
-
 #: Where a band edge on its host's end waits, held, in the host's own ``t``.
 _HOLD_T = 1e-3
-
-
-def _merge_close_lines(real: list[dict], tols: Sequence[float]) -> tuple[list[dict], dict]:
-    """Merge band-edge lines into the lines they stay within ``tols[j]`` of.
-
-    Two lines merge when at least one is a band edge, both are real at some
-    station, and they are within ``tols[j]`` (normalised ring ``u``) at every
-    station where both are real; merging is transitive, but a group never holds
-    two web feet or partition boundaries. A merged group is one line: real where
-    any member is, at its foot or boundary where that is real, else at its first
-    real member by key. Returns the stations' lines and ``{member: group key}``
-    for every member that is not its group's key.
-    """
-    keys = sorted({k for at in real for k in at}, key=repr)
-    parent = {k: k for k in keys}
-
-    def find(k):
-        while parent[k] != k:
-            parent[k] = parent[parent[k]]
-            k = parent[k]
-        return k
-
-    fixed = {k for k in keys if k[0] != "band"}
-    n_fixed = {k: int(k in fixed) for k in keys}
-    candidates: set = set()
-    for j, at in enumerate(real):
-        order = sorted(at.items(), key=lambda kv: float(kv[1]))
-        for i, (ka, ua) in enumerate(order):
-            for kb, ub in order[i + 1:]:
-                if float(ub) - float(ua) > tols[j]:
-                    break
-                if ka[0] == "band" or kb[0] == "band":
-                    candidates.add(tuple(sorted((ka, kb), key=repr)))
-    for ka, kb in sorted(candidates, key=repr):
-        both = [j for j, at in enumerate(real) if ka in at and kb in at]
-        if not all(abs(float(real[j][ka]) - float(real[j][kb])) <= tols[j] for j in both):
-            continue
-        ra, rb = find(ka), find(kb)
-        if ra == rb or n_fixed[ra] + n_fixed[rb] > 1:
-            continue
-        # The group's key is its fixed line, else its first band edge by key.
-        keep, drop = (ra, rb) if (ra in fixed or (rb not in fixed and repr(ra) < repr(rb))) else (rb, ra)
-        parent[drop] = keep
-        n_fixed[keep] += n_fixed[drop]
-    alias = {k: find(k) for k in keys if find(k) != k}
-    if not alias:
-        return real, alias
-    members: dict = {}
-    for k in keys:
-        members.setdefault(find(k), []).append(k)
-    out = []
-    for at in real:
-        merged = {k: u for k, u in at.items() if k not in alias}
-        for root, group in members.items():
-            if len(group) < 2 or root in at:
-                continue
-            here = [k for k in group if k in at]
-            if here:
-                merged[root] = at[here[0]]
-        out.append(merged)
-    return out, alias
 
 
 _LINE_RANK = {"junction": 0, "partition_boundary": 1, "band": 2}
@@ -724,8 +662,8 @@ def _snap_close_lines(real: list[dict], tols: Sequence[float], lengths: Sequence
     moves. A web foot does not (two feet that close are a web that is ending,
     an event of rule 3); a boundary of the trailing-edge closure shuts onto
     the ring start by its own rule (decision 0030); and a sub-partition band
-    edge is a layer's authored edge, which the layer assignment reads at its
-    exact place, so it joins another line only by :func:`_merge_close_lines`.
+    edge stands on another line by :func:`_merge_close_lines`, which keeps the
+    two edges of one band apart.
     Lines on one point share a node at
     every station, so no column lies between them. Each line keeps its key, so
     the skeleton still names it. One ``clamp`` event per line that moves gives
@@ -1099,21 +1037,32 @@ def _space_held_lines(ring_breaks: list, held: Sequence[frozenset], loops: Seque
 
 
 def _meet_close_lines(ring_breaks: list, held: Sequence[frozenset], loops: Sequence[Any],
-                      collapsed: Sequence[frozenset], z_list: Sequence[float], e: float) -> None:
+                      collapsed: Sequence[frozenset], z_list: Sequence[float], e: float,
+                      edges_on: Mapping = MappingProxyType({}), placed: Sequence[Mapping] = (),
+                      reach: float = math.inf, closing: frozenset = frozenset()) -> None:
     """Neighbouring lines within ``e`` local edges of each other at a station meet there (decision 0052, rule 1).
 
     A strip between two lines that narrows to nothing along the span (a cap
     edge that runs onto a web foot, a boundary that runs into the trailing
     edge) would be a column of slivers from where it is thinner than ``e``
     edges. At each such station the line that marks less takes the other's
-    place, in place in ``ring_breaks``: a held line before a partition
-    boundary, a partition boundary before a web foot; web feet, the ring's
-    ends and the lines of a shut closure stay. The two then share a node and
+    place, in place in ``ring_breaks``: a held line before a band edge, a band
+    edge before a partition boundary, a partition boundary before a web foot;
+    web feet, the ring's ends and the lines of a shut closure stay. The two
+    edges of one band (``edges_on``: the band edges that stand on a line) keep
+    the band's own width, however narrow, unless the band closes to nothing
+    somewhere (``closing``), and no band edge goes further than ``reach`` metres
+    from its own place (``placed``). The two then share a node and
     the strip ends in one triangle in the bay where they part (the
     maintainer's decision of 22 Dec 2026). One ``clamp`` event per pair gives
     the span and the largest move in metres.
     """
     met: dict = {}
+
+    def edges_of(key) -> set:
+        """The band edges on line ``key``, itself included."""
+        return ({key} if key[0] == "band" else set()) | edges_on.get(key, set())
+
     for j, b in enumerate(ring_breaks):
         lp = loops[j]
 
@@ -1122,8 +1071,17 @@ def _meet_close_lines(ring_breaks: list, held: Sequence[frozenset], loops: Seque
             if key[0] == "end" or k in collapsed[j] or k - 1 in collapsed[j]:
                 return 0
             if key in held[j]:
-                return 3
-            return 2 if key[0] == "partition_boundary" else 1 if key[0] == "junction" else 0
+                return 4
+            return {"band": 3, "partition_boundary": 2, "junction": 1}.get(key[0], 0)
+
+        def bands_at(k: int) -> set:
+            """The bands with an edge at line ``k``'s place."""
+            return {edge[1] for key, u in b if abs(u - b[k][1]) <= _U_TOL and key not in held[j] for edge in edges_of(key)}
+
+        def too_far(k: int, u: float) -> bool:
+            """Whether a band edge on line ``k`` would stand further than ``reach`` from its own place at ``u``."""
+            return any(abs(placed[j][edge] - u) * float(lp.length) > reach
+                       for edge in edges_of(b[k][0]) if edge in placed[j])
 
         w = [float(np.interp(u, lp.u, lp.w)) for _key, u in b]
         # Where the ring starts inside a partition (the closure, about the
@@ -1140,7 +1098,7 @@ def _meet_close_lines(ring_breaks: list, held: Sequence[frozenset], loops: Seque
             if b[k + 1][1] - b[k][1] <= _U_TOL or gap >= e:
                 continue
             ra, rb = rank(k), rank(k + 1)
-            if max(ra, rb) < 2:
+            if max(ra, rb) < 2 or (bands_at(k) & bands_at(k + 1)) - closing:
                 continue
             mover, onto = (k + 1, k) if rb >= ra else (k, k + 1)
             if (b[onto][0][0] == "end" and b[mover][0][0] == "partition_boundary"
@@ -1151,6 +1109,8 @@ def _meet_close_lines(ring_breaks: list, held: Sequence[frozenset], loops: Seque
                 group.append(group[-1] - 1)  # the lines it already stands on go with it
             if any(rank(i) < 2 for i in group[1:]):
                 continue  # or it stays on one of them that does not move
+            if any(too_far(i, b[onto][1]) for i in group):
+                continue
             for i in group:
                 moved = abs(b[i][1] - b[onto][1]) * float(lp.length)
                 met.setdefault((b[i][0], b[onto][0]), []).append((float(z_list[j]), moved))
@@ -1162,6 +1122,19 @@ def _meet_close_lines(ring_breaks: list, held: Sequence[frozenset], loops: Seque
                    f"mesh line {mover!r} meets {onto!r} at {len(zs)} stations from z = {min(zs):.6g} to {max(zs):.6g} m",
                    line=repr(mover), onto=repr(onto), stations=len(zs), z_first=min(zs), z_last=max(zs),
                    distance=max(d for _z, d in hits), meeting=True)
+
+
+def _edges_on_lines(alias: Mapping) -> dict:
+    """``{line: edges}``: the band edges :func:`_merge_close_lines` stood on each line."""
+    out: dict = {}
+    for edge, line in alias.items():
+        out.setdefault(line, set()).add(edge)
+    return out
+
+
+def _closing_bands(bands: Sequence[Any], z_list: Sequence[float]) -> frozenset:
+    """Names of the bands whose two edges meet at some station of their span window."""
+    return frozenset(s.name for s in bands if any(t1 - t0 <= _T_TOL for t0, t1 in (_band_t(s, z) for z in z_list)))
 
 
 def _ring_breaks(at: dict, held: frozenset = frozenset(), order: dict | None = None) -> list:
@@ -1721,15 +1694,15 @@ def _partition_mesh(geo, *, h: float, zs: Sequence[float] | None, sub_partitions
                         hint[("band", s.name, k)] = lp.u_of(s.host, _along(t_in, s.host in flips[j]))
         real.append(at)
         hints.append(hint)
-    real_before = [frozenset(at) for at in real]
-    # Band edges a hair from a foot, a boundary or each other are one line.
-    real, line_alias = _merge_close_lines(
-        real, [_MERGE_CHORD * chords[j] / max(lp.length, 1e-300) for j, lp in enumerate(loops)]
-    )
-    # Lines closer than ``e h`` stand on one point (decision 0052, rule 1).
-    real = _snap_close_lines(
-        real, [DEFAULT_TOLERANCES.mesh_line * float(h) / max(lp.length, 1e-300) for lp in loops],
-        [lp.length for lp in loops], z_list)
+    ring_m = [max(lp.length, 1e-300) for lp in loops]
+    close = [DEFAULT_TOLERANCES.mesh_line * float(h) / m for m in ring_m]
+    drawn = [max(e, _CROSS_CHORD * c / m) for e, c, m in zip(close, chords, ring_m)]
+    real, hints = _split_crossing_edges(real, hints, foot_lines, drawn)
+    placed = [dict(at) for at in real]  # each line's own place, before any stands on another
+    # Lines closer than ``e h`` stand on one point (decision 0052, rule 1): the
+    # partition boundaries first, then the band edges on the places those took.
+    real = _snap_close_lines(real, close, ring_m, z_list)
+    real, line_alias = _merge_close_lines(real, close, drawn, ring_m, z_list)
     # A line whose feature is absent at a station (a web that has ended, a
     # partition that has vanished) is held between the same two neighbouring
     # lines, at the same fraction of the gap, as at the nearest station with
@@ -1757,7 +1730,9 @@ def _partition_mesh(geo, *, h: float, zs: Sequence[float] | None, sub_partitions
         # With one count along the span the lines stay where decision 0018 held them,
         # which the layered solid's columns are built on.
         _space_held_lines(ring_breaks, held, loops, closure_ks, collapsed)
-        _meet_close_lines(ring_breaks, held, loops, collapsed, z_list, DEFAULT_TOLERANCES.mesh_line)
+        _meet_close_lines(ring_breaks, held, loops, collapsed, z_list, DEFAULT_TOLERANCES.mesh_line,
+                          _edges_on_lines(line_alias), placed, DEFAULT_TOLERANCES.mesh_line * float(h),
+                          _closing_bands(line_bands, z_list))
     # Lines that meet (two feet on one point, or a foot on the ring start) share
     # a node; they must meet at every station where both are real or at none.
     # A held line follows that choice: squeezed between converging neighbours it
@@ -1888,9 +1863,12 @@ def _partition_mesh(geo, *, h: float, zs: Sequence[float] | None, sub_partitions
     breaks: dict = {}
     web_counts: dict = {}  # (station, web) -> column count of each of its segments
     measure: dict = {}  # (station, web) -> (t, W), the graded edge measure
+    web_alias: dict = {}  # web -> {layer edge: the line it stands on}
+    web_off: dict = {}  # (web, layer edge, station) -> metres from the edge's own place to that line
     for name in web_names:
         stations = [j for j in range(n_st) if (j, name) in web_src]
         per_station: dict = {}
+        web_lines: list[dict] = []
         for j in stations:
             run, sk = web_src[(j, name)]
             if sk is not None:
@@ -1898,7 +1876,16 @@ def _partition_mesh(geo, *, h: float, zs: Sequence[float] | None, sub_partitions
             else:
                 bp = {("band", s.name, k): t for s in line_bands if s.host == name
                       for k, t in enumerate(_band_t(s, z_list[j])) if _T_TOL < t < 1.0 - _T_TOL}
-            per_station[j] = _segment_breaks(bp)
+            web_lines.append({("end", 0): 0.0, **bp, ("end", 1): 1.0})
+        # A layer edge close to the web's end or to another edge stands on it (R9.36).
+        tall_m = [_run_length(web_src[(j, name)][0]) or 1.0 for j in stations]
+        stood, web_alias[name] = _merge_close_lines(web_lines, [DEFAULT_TOLERANCES.mesh_line * float(h) / m for m in tall_m],
+                                                    None, tall_m, [z_list[j] for j in stations])
+        for j, drawn_at, at in zip(stations, web_lines, stood):
+            per_station[j] = _segment_breaks({k: t for k, t in at.items() if k[0] != "end"})
+            for key, root in web_alias[name].items():
+                if key in drawn_at:
+                    web_off[(name, key, j)] = (at[root] - drawn_at[key]) * tall_m[stations.index(j)]
         wkeys = [k for k, _ in per_station[stations[0]]]
         for j in stations[1:]:
             if [k for k, _ in per_station[j]] != wkeys:
@@ -1968,10 +1955,16 @@ def _partition_mesh(geo, *, h: float, zs: Sequence[float] | None, sub_partitions
     seg_start: dict = {}  # station -> index in the ring row of each segment's first node, and of the closing node
     skel: dict = {}  # key -> (kind, member, node per station, held per station)
 
-    def mark(key, kind: str, member: str, j: int, nid: int, is_held: bool = False) -> None:
-        line = skel.setdefault(key, (kind, member, [-1] * n_st, [False] * n_st))
+    def mark(key, kind: str, member: str, j: int, nid: int, is_held: bool = False, offset: float = 0.0) -> None:
+        line = skel.setdefault(key, (kind, member, [-1] * n_st, [False] * n_st, [0.0] * n_st))
         line[2][j] = int(nid)
         line[3][j] = bool(is_held)
+        line[4][j] = float(offset)
+
+    def shift(key, j: int, u: float) -> float:
+        """Metres round the ring from a line's own place at station ``j`` to ``u``, 0 where it is not there."""
+        du = u - placed[j][key] if key in placed[j] else 0.0
+        return (du - round(du)) * loops[j].length
     # Where each skin node sits round its ring: equal steps of the station's
     # edge measure, then each strip's columns faired along every run of
     # stations that share its count (R9.34).
@@ -2048,16 +2041,17 @@ def _partition_mesh(geo, *, h: float, zs: Sequence[float] | None, sub_partitions
         seg_start[j].append(len(row) - 1)
         ids[(j, "loop")] = row
         mark(("ring_start",), "ring_start", "", j, row[0])
+        at_u = dict(b)
         for key, nid in line_ids.items():
             if key[0] in ("end", "ring_start") or nid is None:
                 continue
             member = str(key[1]) if key[0] in ("junction", "band") else ""
-            mark(key, str(key[0]), member, j, nid, key in held[j])
-        # A band edge merged into another line keeps its own record, on that line's node.
+            mark(key, str(key[0]), member, j, nid, key in held[j], shift(key, j, at_u[key]))
+        # A band edge that stands on another line keeps its own record, on that line's node.
         for key, root in line_alias.items():
             root_nid = line_ids.get(root)
             if root_nid is not None:
-                mark(key, str(key[0]), str(key[1]), j, root_nid, key not in real_before[j])
+                mark(key, str(key[0]), str(key[1]), j, root_nid, key not in placed[j], shift(key, j, at_u[root]))
         ring_u[j] = np.asarray(us)
         for name in webs_at[j]:
             run = web_src[(j, name)][0]
@@ -2093,8 +2087,13 @@ def _partition_mesh(geo, *, h: float, zs: Sequence[float] | None, sub_partitions
             for end in (0, 1):
                 if end not in ends:
                     mark(("free_edge", name, end), "free_edge", name, j, wrow[0] if end == 0 else wrow[-1])
-            for k in range(1, len(wb) - 1):
-                mark(("web_line", name, wb[k][0]), "web_line", name, j, wrow[sum(web_counts[(j, name)][:k])])
+            at_line = {wb[k][0]: wrow[sum(web_counts[(j, name)][:k])] for k in range(len(wb))}
+            for key, nid in at_line.items():
+                if key[0] != "end":
+                    mark(("web_line", name, key), "web_line", name, j, nid)
+            for key, root in web_alias[name].items():
+                mark(("web_line", name, key), "web_line", name, j, at_line[root], (name, key, j) not in web_off,
+                     web_off.get((name, key, j), 0.0))
 
     transition_nodes: list[int] = []
 
@@ -2202,9 +2201,12 @@ def _partition_mesh(geo, *, h: float, zs: Sequence[float] | None, sub_partitions
                 th_i = float(runs[own].thickness) if th_at[own] is None else float(0.5 * (th_at[own][i] + th_at[own][i + 1]))
                 elements.append(elem)
                 tt_w, wt_o = measure[(j + own, name)], web_t[(j + own, name)]
-                # A web shorter than the edge asked for is its own size (decision 0052).
-                targets.append(min(target(wt_o[i], wt_o[i + 1], tt_w[0], tt_w[1], _run_length(runs[own])),
-                                   min(_run_length(run) for run in runs)))
+                # A web shorter than the edge asked for is its own size, and so is a
+                # strip of one column between two of its lines (decision 0052).
+                strip = int(np.searchsorted(np.cumsum(web_counts[(j + own, name)]), i, side="right"))
+                size = min(_run_length(run) * (wb[strip + 1][1] - wb[strip][1] if n[strip] == 1 else 1.0)
+                           for run, wb, n in zip(runs, (breaks[name][j], breaks[name][j + 1]), (ca, cb)))
+                targets.append(min(target(wt_o[i], wt_o[i + 1], tt_w[0], tt_w[1], _run_length(runs[own])), size))
                 rows.append((name, kind_of.get(name, "web"), th_i, ecc, tuple(r0.layers), tuple(r0.layer_thicknesses_m),
                              j, z_list[j], z_list[j + 1], name, "partition", z_list[j], ""))
 
@@ -2284,8 +2286,8 @@ def _partition_mesh(geo, *, h: float, zs: Sequence[float] | None, sub_partitions
                           refine=(), edge=tuple(float(h) for _ in z_list),
                           junction_refine=None if junction_refine is None else float(junction_refine),
                           section_curve=section_curve),
-        skeleton=tuple(SkeletonLine(key, kind, member, tuple(node), tuple(hl))
-                       for key, (kind, member, node, hl) in skel.items()),
+        skeleton=tuple(SkeletonLine(key, kind, member, tuple(node), tuple(hl), tuple(off))
+                       for key, (kind, member, node, hl, off) in skel.items()),
         geometry_digest=geometry_digest(geo, z_list),
         blocks=block_graph,
     )

@@ -156,3 +156,29 @@ def test_sub_partitions_take_metric_edges_too(geo):
     t, _ = element_tz(mesh, geo)
     on = np.array([p == HOST for p in mesh.partition])
     assert ((a.band == "flange") == (on & (a.band == "flange"))).all()
+
+
+def test_a_layer_edge_close_to_a_mesh_line_stands_on_it_and_the_layer_keeps_its_area(geo):
+    """BG-152, R9.36: no edge moves more than ``e h``, the move is on the record, and no layer loses area or width."""
+    from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES
+
+    h = 0.3
+    ex = _stagger(5, 0.012, "all")
+    ex.append(LayerExtent("strip", HOST, (0.5, Inset(0.5, 0.004)), 0.001, position=9))  # narrower than e h
+    web = _run(geo, 2.5, "shear_web_0").name
+    ex.append(LayerExtent("web_ply", web, (Inset("start", 0.010), Inset("end", 0.010)), 0.001))
+    mesh = shell_mesh(geo, h=h, method="partition", sub_partitions=ex, strict=True)
+    lines = {line.key: line for line in mesh.skeleton if "band" in repr(line.key)}
+    offsets = {key: max(map(abs, line.offset)) for key, line in lines.items()}
+    assert 0.0 < max(offsets.values()) <= DEFAULT_TOLERANCES.mesh_line * h * (1.0 + 1e-9)
+    assert offsets[("band", "ply1", 0)] == pytest.approx(0.012) and offsets[("band", "strip", 0)] == 0.0
+    assert offsets[("web_line", web, ("band", "web_ply", 0))] == pytest.approx(0.010)
+    a = assign_layer_extents(mesh, geo, ex)
+    assert not a.straddles.any()
+    area = np.asarray(mesh.element_quality["area"], float)
+    got = {e.layer: sum(area[i] * s for i in range(len(area)) for k, s in zip(a.layers[i], a.layer_shares[i]) if k == e.layer)
+           for e in ex}
+    span = mesh.stations[-1] - mesh.stations[0]
+    for k in range(1, 5):  # each ply is 2 x 12 mm narrower than the one before
+        assert got[f"ply{k - 1}"] - got[f"ply{k}"] == pytest.approx(0.024 * span, rel=0.02)  # R9.12: 1 % of an element per edge
+    assert got["strip"] == pytest.approx(0.004 * span, rel=0.02)  # R9.12

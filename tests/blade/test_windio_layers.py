@@ -210,3 +210,25 @@ def test_a_partition_that_goes_and_comes_back_between_two_samples_is_seen(geo, m
     changes = windio_layers._partition_changes(geo, [0.0, 5.0])
     assert [(round(a, 4), round(b, 4)) for a, b in changes] == [(2.0, 2.0), (3.0, 3.0)]
     assert all(b - a <= windio_layers._EVENT_SIDE for a, b in changes)
+
+
+@pytest.mark.parametrize("convention", ["surface", "with_base"])
+def test_the_trailing_edge_panel_takes_only_the_layers_that_reach_it(convention):
+    """BG-151: the panel's two ends lie either side of the seam, near arc 0 and arc 1, and it
+    was read as the whole loop: every layer of the section had a piece on it."""
+    foil = Airfoil.naca4("2430").with_te_thickness(0.06, spacing="cosine")
+    blade = BladeGeometry([Station(0.0, 2.0, foil, pitch_axis=0.35), Station(5.0, 1.6, foil, pitch_axis=0.35)],
+                          "0A-LC-0R", 0.006, pitch_axis=0.35, trailing_edge="medial")
+    arcs = {"skin": (0.0, 1.0), "cap_ss": (0.3, 0.4), "cap_ps": (0.6, 0.7), "te_ss": (0.0, 0.1),
+            "te_ps": (0.9, 1.0), "round_te": (0.95, 0.05)}
+    layers = [{"name": n, "material": "m", "thickness": _table([0, 1], [0.002, 0.002]),
+               "start_nd_arc": _table([0, 1], [a, a]), "end_nd_arc": _table([0, 1], [b, b])}
+              for n, (a, b) in arcs.items()]
+    extents, skipped = windio_layer_extents({"layers": layers}, blade, Z_OF_S, arc_convention=convention)
+    on = {e.layer: tuple(float(t) for t in e.t_window(2.0)) for e in extents if e.host == "trailing_edge_closure"}
+    assert skipped == () and set(on) == {"skin", "te_ss", "te_ps", "round_te"}
+    assert on["skin"] == (0.0, 1.0) and on["round_te"] == pytest.approx((0.0, 1.0))
+    # the suction side's band runs from the suction skin to the middle, the pressure side's from there on
+    (start, seam), (seam_ps, end) = on["te_ss"], on["te_ps"]
+    assert start == pytest.approx(0.0) and end == pytest.approx(1.0) and seam == pytest.approx(seam_ps)
+    assert 0.4 < seam < 0.6

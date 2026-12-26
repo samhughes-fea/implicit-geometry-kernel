@@ -77,6 +77,7 @@ Deviations are stated per entry.
 | [SG-046](#sg-046) | `ensure_polygon` swallowed every error around `make_valid`, including an `AttributeError` on collections | **Fixed** (#391) |
 | [SG-047](#sg-047) | A per-web cap pad trimmed near the trailing edge changes its width in steps along the blade | **Fixed** |
 | [SG-048](#sg-048) | A cap centred on the thickest point moves back and forth along a tapering blade | **Fixed** |
+| [SG-050](#sg-050) | A cap window from chord fractions leans off its fractions on a twisted section with flapwise webs | **Fixed** (#571) |
 
 ## Standing invariant (established 2026-08-30)
 
@@ -2395,3 +2396,52 @@ largest (R5.13). It is 2e-4 of the chord off the closed form.
 ### Verification
 `tests/section/test_structural_family.py::test_the_thickest_station_moves_smoothly_along_a_blend`
 and `test_the_thickest_station_of_a_naca_section_is_the_closed_forms`.
+
+## SG-050
+
+**A cap window from chord fractions leans off its fractions on a twisted section with flapwise webs**
+
+**Status:** Fixed (#571)
+**Area:** `section/assembly/build_spar_caps.py` `_caps_fixed_band`
+
+### Symptom
+Found by checking the published blades in the data checkout against their own layups
+(plan row LT2, V10). Where the webs are live and the twist is large, both spar caps
+sat off the file's arcs while keeping their width. Inboard of where the webs begin
+they were right. On a synthetic blade (NACA 0024, 2 m chord, pitch axis at 0.3,
+`2D-F-LC-0R`, webs at 0.3 and 0.5, `cap_windows=((0.25, 0.55),)`, twist 20 degrees)
+the suction cap's mid-surface ran from 0.212 to 0.517 of chord and the pressure cap's
+from 0.289 to 0.580. At zero twist, or with chord-normal webs, both were at 0.25 to
+0.55.
+
+### Evidence
+The error was half the section's depth times `tan(twist)`, with opposite signs on the
+two sides. Building the same section untwisted and placing it by the twist once put
+the caps on their window, so the cause was in the section, not the loft's placement.
+
+### Root cause
+With every web flapwise, a fixed band is the strip between two lines parallel to the
+webs (R5.8). The lines went through `(lo, y_c)` and `(hi, y_c)`, with `y_c` the
+section's mid-height at the band centre. That keeps a catalogue band centred, but a
+window from a blade definition gives where each cap ends on its own side. Lines
+parallel to plumb webs through mid-height meet the suction skin `(h/2) tan(theta)`
+aft and the pressure skin as far forward.
+
+### Impact
+Every blade built with cap windows and flapwise webs at non-zero twist: the windIO
+reader (whose per-side windows are the layup's arcs), `cap_windows` and
+`cap_x_from_pitch`. The cap moved along the chord, so its share of the flapwise and
+edgewise second moments and the flap-edge coupling were wrong inboard. Catalogue
+layouts do not use windows: the golden numbers are unchanged.
+
+### Fix
+For a window given as chord fractions (`CapPlacementRule.chord_window` or
+`side_windows`), each edge line leans with the webs about the cap's own mid-surface at
+`lo` and `hi` on that side (`_cap_mid_y`). Catalogue bands keep their mid-height
+pivot.
+
+### Verification
+`tests/blade/test_cap_windows_twist.py`: the caps' mid-surface ends are on the window
+to `1e-4` of chord at twists of 0, 12 and -20 degrees, for `cap_windows`,
+`cap_x_from_pitch` and per-side windows, and with chord-normal webs. The six twisted
+cases fail before the fix. V10 checks the published blades' cap arcs.

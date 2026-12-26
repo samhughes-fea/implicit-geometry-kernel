@@ -289,16 +289,29 @@ def _caps_fixed_band(
         strip = None
         strip_fw: dict[str, Any] = {}
         if all_flapwise and c_station is not None:
-            y_tc, y_bc = inner_y_at_x(
-                airfoil_sdf,
-                skin_thickness,
-                centre,
-                y_search=y_search,
-                phi_inner=phi_inner_ref,
-            )
-            cy_c = 0.5 * (y_tc + y_bc)
-            c_lo = web_station_projection(nx, ny, lo, cy_c)
-            c_hi = web_station_projection(nx, ny, hi, cy_c)
+            if window is not None or rule.side_windows is not None:
+                # A window given as chord fractions (a blade definition's cap arcs)
+                # says where this side's cap ends: lean each edge with the webs
+                # about the cap's own mid-surface, so the edge keeps its fraction
+                # on that side (SG-050). Pivoting at the section's mid-height moved
+                # the edges by half the depth times tan(twist).
+                c_lo = web_station_projection(
+                    nx, ny, lo, _cap_mid_y(airfoil_sdf, skin_thickness, lo, height, surface,
+                                           y_search=y_search, phi_inner_ref=phi_inner_ref))
+                c_hi = web_station_projection(
+                    nx, ny, hi, _cap_mid_y(airfoil_sdf, skin_thickness, hi, height, surface,
+                                           y_search=y_search, phi_inner_ref=phi_inner_ref))
+            else:
+                y_tc, y_bc = inner_y_at_x(
+                    airfoil_sdf,
+                    skin_thickness,
+                    centre,
+                    y_search=y_search,
+                    phi_inner=phi_inner_ref,
+                )
+                cy_c = 0.5 * (y_tc + y_bc)
+                c_lo = web_station_projection(nx, ny, lo, cy_c)
+                c_hi = web_station_projection(nx, ny, hi, cy_c)
             strip = _parallel_web_strip_clip(nx, ny, c_lo, c_hi)
             strip_fw = flapwise_strip_params(nx, ny, c_lo, c_hi)
         wall = _cap_wall(
@@ -322,6 +335,17 @@ def _caps_fixed_band(
             web_union=web_union,
         ))
     return out[0], out[1]
+
+
+def _cap_mid_y(airfoil_sdf, skin_thickness, x, height, surface, *, y_search, phi_inner_ref) -> float:
+    """``y`` of a cap's mid-surface at chord station ``x``: half its height in from
+    the inner skin on its own side (suction above, pressure below)."""
+    y_top, y_bot = inner_y_at_x(
+        airfoil_sdf, skin_thickness, x, y_search=y_search, phi_inner=phi_inner_ref,
+    )
+    if surface == "suction_surface":
+        return float(y_top) - 0.5 * float(height)
+    return float(y_bot) + 0.5 * float(height)
 
 
 def _caps_per_web_pads(

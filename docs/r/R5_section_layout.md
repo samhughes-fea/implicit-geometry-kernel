@@ -274,7 +274,10 @@ squares to the 200 samples within 2 % of the largest, each weighted by its heigh
 that level, so it moves smoothly as the section changes along a blade. A layout read from a
 blade definition gives the band directly as chord fractions
 `((lo, hi), ...)`, with $[x_0, x_1] = [\mathrm{lo}\,c, \mathrm{hi}\,c]$, and may give
-each side its own band.
+each side its own band. With flapwise webs such a band is the strip of (R5.8) whose lines go
+through the cap's own mid-surface at $x_0$ and $x_1$ on its side, so each cap ends
+where the definition says; a catalogue band's lines go through the section's
+mid-height at the band centre (SG-050).
 
 **Family C**, a pad on each web:
 

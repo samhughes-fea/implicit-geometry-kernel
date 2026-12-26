@@ -5,7 +5,7 @@
 
 One structural cross-section built from an aerofoil, a layout and wall gauges.
 
-81 modules, 14,488 lines, 371 public names. ↑ [Module map](../D11_module_map.md)
+81 modules, 14,512 lines, 371 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.section`
 
@@ -22,7 +22,7 @@ Section builders — assemble host only (G-ASSEMBLE). Package, 44 lines, [source
 
 ## `implicit_geometry_kernel.section.assembly.build_spar_caps`
 
-Build spar-cap wall recipes and SDF projections from CapPlacementRule. Module, 387 lines, [source](../../../src/implicit_geometry_kernel/section/assembly/build_spar_caps.py).
+Build spar-cap wall recipes and SDF projections from CapPlacementRule. Module, 411 lines, [source](../../../src/implicit_geometry_kernel/section/assembly/build_spar_caps.py).
 
 | Name | Kind | Summary |
 |---|---|---|

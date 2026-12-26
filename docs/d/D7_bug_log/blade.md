@@ -3911,8 +3911,8 @@ With them, `_cap_table` took the larger side. `_sum_tables` read each layer with
 
 **Fix.** `BladeGeometry.from_windio` takes each cap layer's side from where its arcs lie
 whenever it builds a blade itself. Each side's gauge is that side's cap layers added, and
-the cap gauge is `(suction, pressure)` where the two differ, which `BladeGeometry` already
-took. Without sides, a layer's side is read from its name. A layer counts only over its
+the cap gauge is the pair `(suction, pressure)` at every station (the floor for a side
+with no cap layer), which `BladeGeometry` already took. Without sides, a layer's side is read from its name. A layer counts only over its
 own grid, stepping to nothing at its ends. One web gauge for all webs stays (V8). The golden
 numbers are unchanged.
 

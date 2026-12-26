@@ -516,13 +516,13 @@ def _gauge_law(table: dict[str, np.ndarray] | None, z_of_s: np.ndarray, floor: f
 
 def _side_gauge_law(tables: Mapping[str, dict[str, np.ndarray] | None], z_of_s: np.ndarray,
                     floor: float):
-    """``(suction, pressure)`` cap gauges of ``z``, or one value where the two agree."""
+    """The ``(suction, pressure)`` cap gauges of ``z``, a pair at every ``z``: equal
+    where the sides agree, and ``floor`` for a side the file gives no cap layer."""
     suction = _gauge_law(tables.get("suction"), z_of_s, floor)
     pressure = _gauge_law(tables.get("pressure"), z_of_s, floor)
 
-    def gauge(z: float):
-        a, b = suction(z), pressure(z)
-        return a if a == b else (a, b)
+    def gauge(z: float) -> tuple[float, float]:
+        return (suction(z), pressure(z))
 
     return gauge
 
@@ -611,8 +611,9 @@ def windio_gauges(structure: Mapping[str, Any], z_of_s: np.ndarray, *, skin_id=N
     ``cap_sides`` (``{layer name: side}``, as
     ``windio_arc.cap_layer_sides_from_windio_structure``
     gives) names each cap layer's side; without it a layer's side is read from its
-    name. Each side's cap gauge is that side's cap layers added, so the gauge is
-    ``(suction, pressure)`` where the sides differ (BG-181). Every layer counts only
+    name. Each side's cap gauge is that side's cap layers added, and the gauge is
+    the pair ``(suction, pressure)`` at every ``z``, the floor standing in for a side
+    with no cap layer (BG-181). Every layer counts only
     over its own grid.
     """
     layers = list(structure.get("layers") or [])

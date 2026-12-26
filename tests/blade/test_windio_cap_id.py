@@ -64,7 +64,7 @@ def _structure() -> dict:
 def test_caps_not_named_as_caps_are_missed_by_the_name_rule():
     geo = blade_from_windio(_doc())
     assert geo._cap_windows_fn is None
-    assert geo._inputs["spar_cap_thickness"](3.0) == pytest.approx(0.005)  # CAP_FLOOR
+    assert geo._inputs["spar_cap_thickness"](3.0) == pytest.approx((0.005, 0.005))  # CAP_FLOOR, a pair (BG-181)
 
 
 def test_between_webs_keeps_the_place_named_caps_and_each_side():
@@ -127,7 +127,7 @@ def test_a_wall_thinner_than_the_floor_keeps_its_own_gauge():
     z_of_s = np.array([[0.0, 0.0], [1.0, SPAN]])
     gauges = windio_gauges(structure, z_of_s)
     assert gauges["skin_thickness"](3.0) == pytest.approx(0.001)
-    assert gauges["spar_cap_thickness"](3.0) == pytest.approx(0.005)  # no cap layer: CAP_FLOOR
+    assert gauges["spar_cap_thickness"](3.0) == pytest.approx((0.005, 0.005))  # no cap layer: CAP_FLOOR
     structure["layers"].append({"name": "tip_skin", "thickness": {"grid": [0.0, 0.5, 1.0],
                                                                   "values": [0.0, 0.0, 0.002]},
                                 "start_nd_arc": _table([0.0, 0.0]), "end_nd_arc": _table([1.0, 1.0])})

@@ -52,7 +52,10 @@ This is the map of the wall coordinates $(a, n)$ of
 [R11](R11_blade_field.md); a layer interface $d = d_j$ is the offset curve
 $n = g/2 - d_j$ of the mid-line. Corner nodes and, on quadratic elements, the
 mid-side nodes are evaluated from (R14.1), so every node of a wall is on its
-offset curve to round-off: (R14.1) has no discretisation error.
+offset curve to round-off: (R14.1) has no discretisation error. The exception is an edge
+whose end is off its own column's normal (at a pinched tip or a cap's slanted end face):
+where the half-way column would cut it outside its middle third the edge is straight, since
+a quadratic element whose mid-side node is within a quarter of an end folds over.
 
 ### 3.2 Mitre of two runs
 
@@ -84,6 +87,19 @@ The error is second order in the depth and does not depend on $h$: it is a
 property of the construction, not of the mesh. It vanishes on a smooth skin
 ($\theta = 0$), where the mitre is the common normal. For a wall 10 mm deep on a
 radius of 1 m turning through 90° it is 50 µm.
+
+At a pinched trailing edge the mitre at $n = g/2$ is the outline's own tip only where both
+skins run to it at their constant offset; where the mid-lines meet at a small angle it lies
+outside the section. The tip node is therefore the outline's own vertex farthest along
+$\mathbf{b}$. A medial trailing edge keeps the mitre's point, where its bond ends.
+
+Behind the corner $\mathbf{P}$ the section is thinner than one gauge and has no loop station.
+Where the tip is more than the element size $h$ past $\mathbf{P}$, this tail of length
+$\ell$ has $\lceil \ell/h \rceil$ columns, evenly spaced from $\mathbf{P}$. Each crosses
+the line from $\mathbf{P}$ to the tip at right angles, from outline to outline; its two
+halves meet in its middle, and each half holds its side's whole stack, scaled to fit as in
+the wedge (3.3). A mesh with prescribed columns (one topology along a span) has no tail
+columns.
 
 ### 3.3 Medial depth of the trailing-edge wedge
 
@@ -431,6 +447,10 @@ last web of a cap) has the junction's row line at every station.
    (0.3 mm on the NACA 2418 box spar). The web's faces and thickness are right;
    the two rows either side of that line are not equal (bug BG-121). This does not
    improve with $h$.
+8. **A pinched blunt base.** The tip of a pinched trailing edge is one vertex of the
+   outline (Section 3.2). Where the outline ends in a flat base it is one of the base's two
+   corners, and the triangle to the other is left out: on a 6 mm base with 3 mm skins at
+   $h$ = 5 mm the area is 0.13 % low. This does not improve with $h$.
 
 ## 7. Verification
 

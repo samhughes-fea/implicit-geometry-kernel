@@ -45,6 +45,7 @@ import math
 from functools import partial
 import re
 from dataclasses import replace
+from types import MappingProxyType
 from typing import Any, Mapping, Sequence
 
 import numpy as np
@@ -61,8 +62,13 @@ from implicit_geometry_kernel.mesh.shell.spanwise import _freeze_sagitta, _le_te
 from implicit_geometry_kernel.mesh.quality.metrics import _measure
 from implicit_geometry_kernel.mesh.quality import linear_jacobian_quality, quality_rollup, volume_ratio_from_edges
 from implicit_geometry_kernel.mesh.tables import assemble
+from implicit_geometry_kernel.mesh.shell.close_lines import (
+    _CROSS_CHORD,
+    _merge_close_lines,
+    _split_crossing_edges,
+)
 from implicit_geometry_kernel.mesh.shell.counts import solve_counts
-from implicit_geometry_kernel.mesh.shell.span_fairing import Join, fair_strip, same_columns
+from implicit_geometry_kernel.mesh.shell.span_fairing import LEAN, Join, fair_strip, same_columns
 from implicit_geometry_kernel.mesh.shell.blocks import LOOP, BlockGraph, BlockMember, PartitionMeshError
 from implicit_geometry_kernel.mesh.shell.types import MeshRecipe, ShellMesh, SkeletonLine
 from implicit_geometry_kernel.mesh.shell.stations import _web_events, mesh_stations
@@ -623,6 +629,29 @@ def _follow_width(need: Sequence[int], most: Sequence[int] | None = None, step: 
     return out
 
 
+#: The longest edge the sizing contract allows, in local edges (decision 0052).
+_LONGEST = 1.5
+
+
+def _change_before_sliver(counts: Sequence[int], width: Sequence[float]) -> list[int]:
+    """``counts`` of one segment, none going from three to one onto a row too narrow for the pattern.
+
+    The three-to-one pattern's inside edges are a third of the narrow row's
+    one edge. On a row narrower than three merge distances (``width`` in local
+    edges) they are shorter than the contract's least edge, so the change is
+    made a row earlier, where the strip is still wide: the row of three takes
+    one column when that is no longer than :data:`_LONGEST` local edges.
+    """
+    out = list(counts)
+    least = 3.0 * DEFAULT_TOLERANCES.mesh_line * (1.0 + _COUNT_SLACK)
+    for j, n in enumerate(counts):
+        beside = [i for i in (j - 1, j + 1) if 0 <= i < len(out)]
+        if (n == 3 and width[j] <= _LONGEST and all(out[i] <= 3 for i in beside)
+                and any(counts[i] == 1 and width[i] < least for i in beside)):
+            out[j] = 1
+    return out
+
+
 def _segment_fractions(u: np.ndarray, start: int, n: int) -> np.ndarray:
     """Fraction along a ring segment of its ``n + 1`` row nodes (all zero for a shut one)."""
     seg = np.asarray(u[start:start + n + 1], float)
@@ -636,76 +665,8 @@ def _segment_fractions(u: np.ndarray, start: int, n: int) -> np.ndarray:
 _U_TOL = DEFAULT_TOLERANCES.solve
 
 
-#: A band edge closer than this fraction of the local chord to a web foot, a
-#: partition boundary or another band edge, at every station where both are
-#: there, is that line: an edge a file places by its own arc
-#: measure lands a hair either side of the feature it was drawn on, and as two
-#: lines it would cross that feature along the span.
-_MERGE_CHORD = 1e-2
-
 #: Where a band edge on its host's end waits, held, in the host's own ``t``.
 _HOLD_T = 1e-3
-
-
-def _merge_close_lines(real: list[dict], tols: Sequence[float]) -> tuple[list[dict], dict]:
-    """Merge band-edge lines into the lines they stay within ``tols[j]`` of.
-
-    Two lines merge when at least one is a band edge, both are real at some
-    station, and they are within ``tols[j]`` (normalised ring ``u``) at every
-    station where both are real; merging is transitive, but a group never holds
-    two web feet or partition boundaries. A merged group is one line: real where
-    any member is, at its foot or boundary where that is real, else at its first
-    real member by key. Returns the stations' lines and ``{member: group key}``
-    for every member that is not its group's key.
-    """
-    keys = sorted({k for at in real for k in at}, key=repr)
-    parent = {k: k for k in keys}
-
-    def find(k):
-        while parent[k] != k:
-            parent[k] = parent[parent[k]]
-            k = parent[k]
-        return k
-
-    fixed = {k for k in keys if k[0] != "band"}
-    n_fixed = {k: int(k in fixed) for k in keys}
-    candidates: set = set()
-    for j, at in enumerate(real):
-        order = sorted(at.items(), key=lambda kv: float(kv[1]))
-        for i, (ka, ua) in enumerate(order):
-            for kb, ub in order[i + 1:]:
-                if float(ub) - float(ua) > tols[j]:
-                    break
-                if ka[0] == "band" or kb[0] == "band":
-                    candidates.add(tuple(sorted((ka, kb), key=repr)))
-    for ka, kb in sorted(candidates, key=repr):
-        both = [j for j, at in enumerate(real) if ka in at and kb in at]
-        if not all(abs(float(real[j][ka]) - float(real[j][kb])) <= tols[j] for j in both):
-            continue
-        ra, rb = find(ka), find(kb)
-        if ra == rb or n_fixed[ra] + n_fixed[rb] > 1:
-            continue
-        # The group's key is its fixed line, else its first band edge by key.
-        keep, drop = (ra, rb) if (ra in fixed or (rb not in fixed and repr(ra) < repr(rb))) else (rb, ra)
-        parent[drop] = keep
-        n_fixed[keep] += n_fixed[drop]
-    alias = {k: find(k) for k in keys if find(k) != k}
-    if not alias:
-        return real, alias
-    members: dict = {}
-    for k in keys:
-        members.setdefault(find(k), []).append(k)
-    out = []
-    for at in real:
-        merged = {k: u for k, u in at.items() if k not in alias}
-        for root, group in members.items():
-            if len(group) < 2 or root in at:
-                continue
-            here = [k for k in group if k in at]
-            if here:
-                merged[root] = at[here[0]]
-        out.append(merged)
-    return out, alias
 
 
 _LINE_RANK = {"junction": 0, "partition_boundary": 1, "band": 2}
@@ -724,8 +685,8 @@ def _snap_close_lines(real: list[dict], tols: Sequence[float], lengths: Sequence
     moves. A web foot does not (two feet that close are a web that is ending,
     an event of rule 3); a boundary of the trailing-edge closure shuts onto
     the ring start by its own rule (decision 0030); and a sub-partition band
-    edge is a layer's authored edge, which the layer assignment reads at its
-    exact place, so it joins another line only by :func:`_merge_close_lines`.
+    edge stands on another line by :func:`_merge_close_lines`, which keeps the
+    two edges of one band apart.
     Lines on one point share a node at
     every station, so no column lies between them. Each line keeps its key, so
     the skeleton still names it. One ``clamp`` event per line that moves gives
@@ -918,13 +879,16 @@ def _slot(foot_lines: dict, u: float):
     return max(before)[1] if before else None
 
 
-def _track_boundaries(loops: Sequence[Any], feet: dict, foot_lines: list[dict]) -> list[dict]:
+def _track_boundaries(loops: Sequence[Any], feet: dict, foot_lines: list[dict],
+                      z_list: Sequence[float] | None = None) -> list[dict]:
     """``{key: u}`` per station of the partition boundaries no web foot sits on.
 
     Boundaries are followed along the span by kind pair, by the web-foot line
     they follow, and by position, not by partition name: each takes the
-    nearest line of the same kind pair and foot seen at an earlier station,
-    within :data:`_TRACK_U`, or starts a new line. A cap edge that crosses a
+    line of the same kind pair and foot in the same place round the ring where
+    the station before has as many of them and none moves more than
+    :data:`LEAN` metres across per metre of span, else the nearest one seen at
+    an earlier station within :data:`_TRACK_U`, or starts a new line. A cap edge that crosses a
     web foot therefore becomes a new line on the far side, and the old one is
     held on its own side, so lines never cross. A line that ended before another
     of its kind pair and foot began is not taken up again: it has been held on
@@ -935,8 +899,14 @@ def _track_boundaries(loops: Sequence[Any], feet: dict, foot_lines: list[dict]) 
     seen: dict = {}  # key -> station where last seen
     begun: dict = {}  # kind pair and foot -> station where its newest line began
     counter: dict = {}
+    now: dict = {}  # key -> kind pair and foot it follows, its own until it leaves a foot beside another partition
+    waiting: dict = {}  # key -> station where it last waited on a foot, and that foot
     for j, lp in enumerate(loops):
         foot_u = [u for (jj, _w, _e), u in feet.items() if jj == j]
+
+        def beside(foot, at=foot_lines[j]):  # a foot on the ring start is no foot before a line
+            return None if foot is None or at.get(foot, 1.0) <= _U_TOL else foot
+
         found = [((pair, _slot(foot_lines[j], u)), u) for pair, u in lp.boundaries
                  if not any(min(abs(u - f), 1.0 - abs(u - f)) <= _U_TOL for f in foot_u)]
         # A boundary of the trailing-edge closure (decision 0030) is one line
@@ -944,14 +914,25 @@ def _track_boundaries(loops: Sequence[Any], feet: dict, foot_lines: list[dict]) 
         # turning into an aerofoil it moves fast as the aft arc shrinks.
         cands = sorted(
             (abs(u - lu), i, key) for i, (pair, u) in enumerate(found) for key, lu in last.items()
-            if (key[1] == pair and seen[key] >= begun[pair]
+            if (now[key] == pair and seen[key] >= begun[pair]
                 and (abs(u - lu) <= _TRACK_U or CLOSURE_NAME in pair[0]))
             # The closure's boundary on the ring start follows no web foot there: it is the
-            # line of its kind pair, whatever foot that line followed before (BG-148).
-            or (u <= _U_TOL and CLOSURE_NAME in pair[0] and key[1][0] == pair[0])
+            # line of its kind pair, whatever foot that line followed before (BG-148), unless
+            # that foot stands off the ring start: the line would have crossed it (BG-166).
+            or (u <= _U_TOL and CLOSURE_NAME in pair[0] and now[key][0] == pair[0]
+                and foot_lines[j].get(now[key][1], 0.0) <= _U_TOL)
         )
+        # As many lines of a kind pair and foot as at the station before are the same
+        # lines in the same order, when a long bay lets them move that far (BG-168).
+        reach = LEAN * (z_list[j] - z_list[j - 1]) if z_list is not None and j else 0.0
         taken: dict = {}
-        used: set = set()
+        for pair in {pair for pair, _u in found} if reach else ():
+            here = sorted((u, i) for i, (p, u) in enumerate(found) if p == pair)
+            there = sorted((u, key) for key, u in last.items() if now[key] == pair and seen[key] == j - 1)
+            if len(here) == len(there) and all(
+                    abs(u - v) * lp.length <= reach for (u, _i), (v, _k) in zip(here, there)):
+                taken.update({i: key for (_u, i), (_v, key) in zip(here, there)})
+        used: set = set(taken.values())
         for _d, i, key in cands:
             if i in taken or key in used:
                 continue
@@ -960,14 +941,94 @@ def _track_boundaries(loops: Sequence[Any], feet: dict, foot_lines: list[dict]) 
         at: dict = {}
         for i, (pair, u) in enumerate(found):
             key = taken.get(i)
+            if reach and waiting and (key is None or seen[key] < j - 1):
+                # The closure's end leaves the foot it waited on beside another partition than it
+                # came with, or the partition's end there without the closure: it is that line, and
+                # not one of the boundary's own kind that ended further back (BG-168). It moved
+                # with the foot while it waited, so its way is measured from the foot.
+                left = [(abs(u - foot_lines[j].get(foot, last[k])), k) for k, (since, foot) in waiting.items()
+                        if since == j - 1 and k not in used and beside(now[k][1]) == beside(pair[1])
+                        and (_same_edge(now[k][0], pair[0]) or _end_without_closure(now[k][0], pair[0]))]
+                if left and min(left)[0] * lp.length <= reach:
+                    key = min(left)[1]
+                    used.add(key)
+                    now[key] = pair
+                    begun[pair] = j
             if key is None:
                 counter[pair] = counter.get(pair, -1) + 1
                 key = ("partition_boundary", pair, counter[pair])
                 begun[pair] = j
+                now[key] = pair
             at[key] = u
             last[key] = u
             seen[key] = j
+        # A line that has run onto a foot beside it waits there: the boundary that leaves
+        # the foot on the same side is the same line again (BG-168).
+        for pair, u in lp.boundaries if reach else ():
+            on = {beside(side): k for k, v in foot_lines[j].items() if (j, *k[1:]) in feet and abs(u - v) <= _U_TOL
+                  for side in (k, _slot(foot_lines[j], v - 2.0 * _U_TOL))}
+            waits = [(abs(u - last[key]), key) for key in last
+                     if key not in at and seen[key] == j - 1 and _same_edge(now[key][0], pair) and beside(now[key][1]) in on]
+            # (the closure's boundary is one line whatever it moves, as above)
+            if waits and (min(waits)[0] * lp.length <= reach or (CLOSURE_NAME in pair and now[min(waits)[1]][0] == pair)):
+                key = min(waits)[1]
+                last[key], seen[key], waiting[key] = u, j, (j, on[beside(now[key][1])])
         out.append(at)
+    return out
+
+
+def _same_edge(a: tuple, b: tuple) -> bool:
+    """Whether two kind pairs are one edge: the same pair, or the same end of the trailing-edge closure."""
+    return a == b or any(x == y == CLOSURE_NAME for x, y in zip(a, b))
+
+
+def _end_without_closure(a: tuple, b: tuple) -> bool:
+    """Whether one of two kind pairs is the end of a partition at the closure and the other that end without it."""
+    return any(x == y for x, y in zip(a, b)) and (CLOSURE_NAME in a) != (CLOSURE_NAME in b)
+
+
+def _ends_on_feet(loops: Sequence[Any], feet: dict, foot_lines: list[dict], bounds: list[dict],
+                  z_list: Sequence[float]) -> list[dict]:
+    """``{key: u}`` per station of the partition boundaries that have run onto a web foot there.
+
+    A cap edge that crosses a web foot ends as one line and begins as another
+    (:func:`_track_boundaries`). At a station where it stands on the foot
+    itself it is neither, only the foot; so the line it was one station before,
+    or is one station after, is held on that foot, and the bay between is
+    divided where the partitions are (BG-168). Only where the line reaches the
+    foot at no more than :data:`LEAN` metres across per metre of span.
+    """
+    out: list[dict] = [{} for _ in loops]
+    for j, lp in enumerate(loops):
+        for pair, u in lp.boundaries:
+            foot = next((("junction", w, e) for (jj, w, e), f in feet.items()
+                         if jj == j and min(abs(u - f), 1.0 - abs(u - f)) <= _U_TOL), None)
+            if foot is None:
+                continue
+            for i in (j - 1, j + 1):
+                if not 0 <= i < len(loops) or foot not in foot_lines[i]:
+                    continue
+                at = foot_lines[i][foot]
+                near = [(abs(v - at), key) for key, v in bounds[i].items()
+                        if _same_edge(key[1][0], pair) and key not in bounds[j]
+                        and not any(min(v, at) + _U_TOL < f < max(v, at) - _U_TOL for f in foot_lines[i].values())]
+                if near:
+                    gap, key = min(near)
+                    if gap * loops[i].length <= LEAN * abs(z_list[i] - z_list[j]):
+                        out[j][key] = foot_lines[j][foot]
+        # The end of the trailing-edge closure is one edge, whatever partition is beside it:
+        # where a cap takes the skin's place there, one line gives way to the other in place.
+        # So does any boundary that stays where it is, as at the leading edge when the caps reach it.
+        for key, u in bounds[j].items():
+            for i in (j - 1, j + 1):
+                if not 0 <= i < len(loops):
+                    continue
+                for other, v in bounds[i].items():
+                    if other in bounds[j] or key in bounds[i] or other[1][1] != key[1][1]:
+                        continue
+                    one_end = any(a == b == CLOSURE_NAME for a, b in zip(key[1][0], other[1][0]))
+                    if abs(u - v) <= _U_TOL or (one_end and abs(u - v) * lp.length <= LEAN * abs(z_list[i] - z_list[j])):
+                        out[j][other] = u
     return out
 
 
@@ -1062,7 +1123,7 @@ _HELD_CLEAR = 0.5
 
 
 def _space_held_lines(ring_breaks: list, held: Sequence[frozenset], loops: Sequence[Any],
-                      closure_ks: frozenset, collapsed: Sequence[frozenset]) -> None:
+                      closure_at: Sequence[frozenset], z_list: Sequence[float]) -> None:
     """Move held lines clear of their neighbours, in place (decision 0052, rule 1).
 
     A held line keeps the fraction of the gap it had where its member ended
@@ -1071,49 +1132,90 @@ def _space_held_lines(ring_breaks: list, held: Sequence[frozenset], loops: Seque
     the hair. A held line marks no feature, so each run of them between two
     lines that are there is spread to stand at least :data:`_HELD_CLEAR` local
     edges from its neighbours, or evenly where the gap is too short for that.
-    A held line on another (within the meeting tolerance) stays on it, and the
-    trailing-edge closure's own lines are left where the closure put them.
+    The move grows along the span no faster than :data:`LEAN` metres across per
+    metre of span (R9.41), from nothing where the line's member ended: spread at
+    once, the columns of a short bay beside a web's end would lean across it. A
+    held line on another (within the meeting tolerance) stays on it, and the
+    trailing-edge closure's own lines (``closure_at``: its segments at each
+    station) are left where the closure put them.
     """
+    n_st, n = len(ring_breaks), len(ring_breaks[0])
+    move = np.zeros((n_st, n))  # metres round the loop, each line at each station
+    runs: list = []  # (station, the line that is there before a run of held ones, the one after)
     for j, b in enumerate(ring_breaks):
         lp = loops[j]
         fixed = [k[0] not in held[j] for k in b]
-        for k in range(len(b) - 1):
-            if k in closure_ks or b[k + 1][1] - b[k][1] <= _U_TOL:
+        for k in range(n - 1):
+            if k in closure_at[j] or b[k + 1][1] - b[k][1] <= _U_TOL:
                 # A closure segment's lines and lines that meet stay as they are.
                 fixed[k] = fixed[k + 1] = True
         w = [float(np.interp(u, lp.u, lp.w)) for _key, u in b]
-        i = 0
-        while i < len(b) - 1:
-            e = i + 1
-            while e < len(b) - 1 and not fixed[e]:
-                e += 1
-            n = e - i - 1
-            if n and fixed[i] and fixed[e]:
-                clear = min(_HELD_CLEAR, (w[e] - w[i]) / (n + 1))
-                for m in range(i + 1, e):
-                    w[m] = max(w[m], w[m - 1] + clear)
-                for m in range(e - 1, i, -1):
-                    w[m] = min(w[m], w[m + 1] - clear)
-                    b[m] = (b[m][0], float(np.interp(w[m], lp.w, lp.u)))
-            i = e
+        there = [k for k in range(n) if fixed[k]]
+        for i, e in zip(there, there[1:]):
+            if e - i < 2:
+                continue
+            runs.append((j, i, e))
+            clear = min(_HELD_CLEAR, (w[e] - w[i]) / (e - i))
+            for m in range(i + 1, e):
+                w[m] = max(w[m], w[m - 1] + clear)
+            for m in range(e - 1, i, -1):
+                w[m] = min(w[m], w[m + 1] - clear)
+                move[j, m] = (float(np.interp(w[m], lp.w, lp.u)) - b[m][1]) * lp.length
+    # The largest moves either way that stay under the wanted ones and grow no faster than LEAN.
+    reach = LEAN * np.diff(np.asarray(z_list, float))[:, None]
+    ahead, back = np.maximum(move, 0.0), np.maximum(-move, 0.0)
+    for part in (ahead, back):
+        for j in range(1, n_st):
+            part[j] = np.minimum(part[j], part[j - 1] + reach[j - 1])
+        for j in range(n_st - 2, -1, -1):
+            part[j] = np.minimum(part[j], part[j + 1] + reach[j])
+    move = ahead - back
+    for j, i, e in runs:
+        b = ring_breaks[j]
+        u = np.array([at for _key, at in b[i:e + 1]])
+        gap = float(np.diff(u).min())  # lines keep their order, no closer than the closest were
+        u[1:-1] += move[j, i + 1:e] / loops[j].length
+        for m in range(1, len(u) - 1):
+            u[m] = max(u[m], u[m - 1] + gap)
+        for m in range(len(u) - 2, 0, -1):
+            u[m] = min(u[m], u[m + 1] - gap)
+        for m in range(i + 1, e):
+            b[m] = (b[m][0], float(u[m - i]))
 
 
 def _meet_close_lines(ring_breaks: list, held: Sequence[frozenset], loops: Sequence[Any],
-                      collapsed: Sequence[frozenset], z_list: Sequence[float], e: float) -> None:
+                      collapsed: Sequence[frozenset], z_list: Sequence[float], e: float,
+                      edges_on: Mapping = MappingProxyType({}), placed: Sequence[Mapping] = (),
+                      reach: float = math.inf, closing: frozenset = frozenset()) -> None:
     """Neighbouring lines within ``e`` local edges of each other at a station meet there (decision 0052, rule 1).
 
     A strip between two lines that narrows to nothing along the span (a cap
     edge that runs onto a web foot, a boundary that runs into the trailing
     edge) would be a column of slivers from where it is thinner than ``e``
     edges. At each such station the line that marks less takes the other's
-    place, in place in ``ring_breaks``: a held line before a partition
-    boundary, a partition boundary before a web foot; web feet, the ring's
-    ends and the lines of a shut closure stay. The two then share a node and
+    place, in place in ``ring_breaks``: a held line before a band edge, a band
+    edge before a partition boundary, a partition boundary before a web foot;
+    web feet, the ring's ends and the lines of a shut closure stay. The two
+    edges of one band (``edges_on``: the band edges that stand on a line) keep
+    the band's own width, however narrow, unless the band closes to nothing
+    somewhere (``closing``), and no band edge goes further than ``reach`` metres
+    from its own place (``placed``). The two then share a node and
     the strip ends in one triangle in the bay where they part (the
     maintainer's decision of 22 Dec 2026). One ``clamp`` event per pair gives
     the span and the largest move in metres.
     """
     met: dict = {}
+
+    def local_edge(j: int, u: float) -> float:
+        """The edge in metres the sizing rule asks for at ``u`` of station ``j``."""
+        lp = loops[j]
+        i = int(np.clip(np.searchsorted(lp.u, u), 1, len(lp.u) - 1))
+        return float((lp.u[i] - lp.u[i - 1]) * lp.length / max(lp.w[i] - lp.w[i - 1], 1e-300))
+
+    def edges_of(key) -> set:
+        """The band edges on line ``key``, itself included."""
+        return ({key} if key[0] == "band" else set()) | edges_on.get(key, set())
+
     for j, b in enumerate(ring_breaks):
         lp = loops[j]
 
@@ -1122,13 +1224,23 @@ def _meet_close_lines(ring_breaks: list, held: Sequence[frozenset], loops: Seque
             if key[0] == "end" or k in collapsed[j] or k - 1 in collapsed[j]:
                 return 0
             if key in held[j]:
-                return 3
-            return 2 if key[0] == "partition_boundary" else 1 if key[0] == "junction" else 0
+                return 4
+            return {"band": 3, "partition_boundary": 2, "junction": 1}.get(key[0], 0)
+
+        def bands_at(k: int) -> set:
+            """The bands with an edge at line ``k``'s place."""
+            return {edge[1] for key, u in b if abs(u - b[k][1]) <= _U_TOL and key not in held[j] for edge in edges_of(key)}
+
+        def too_far(k: int, u: float) -> bool:
+            """Whether a band edge on line ``k`` would stand further than ``reach`` from its own place at ``u``."""
+            return any(abs(placed[j][edge] - u) * float(lp.length) > reach
+                       for edge in edges_of(b[k][0]) if edge in placed[j])
 
         w = [float(np.interp(u, lp.u, lp.w)) for _key, u in b]
         # Where the ring starts inside a partition (the closure, about the
         # trailing-edge vertex) its start marks nothing: the strip either side of
         # it is one strip, as wide as from the last line before it to the first after.
+        # A line that meets the start marks it from then on.
         across = None
         if lp.seam is not None:
             inside = [v for (_key, u), v in zip(b, w) if _U_TOL < u < 1.0 - _U_TOL]
@@ -1137,10 +1249,15 @@ def _meet_close_lines(ring_breaks: list, held: Sequence[frozenset], loops: Seque
             gap = w[k + 1] - w[k]
             if across is not None and (b[k][1] <= _U_TOL or b[k + 1][1] >= 1.0 - _U_TOL):
                 gap = across
+            ra, rb = rank(k), rank(k + 1)
+            if j and max(ra, rb) == 4 and gap < 2.0 * e:
+                # A bay's elements are asked for the edge of its root row, so a strip beside a
+                # held line is measured in that edge too where it is the longer (BG-167).
+                at = 0.5 * (ring_breaks[j - 1][k][1] + ring_breaks[j - 1][k + 1][1])
+                gap = min(gap, gap * local_edge(j, 0.5 * (b[k][1] + b[k + 1][1])) / local_edge(j - 1, at))
             if b[k + 1][1] - b[k][1] <= _U_TOL or gap >= e:
                 continue
-            ra, rb = rank(k), rank(k + 1)
-            if max(ra, rb) < 2:
+            if max(ra, rb) < 2 or (bands_at(k) & bands_at(k + 1)) - closing:
                 continue
             mover, onto = (k + 1, k) if rb >= ra else (k, k + 1)
             if (b[onto][0][0] == "end" and b[mover][0][0] == "partition_boundary"
@@ -1151,17 +1268,34 @@ def _meet_close_lines(ring_breaks: list, held: Sequence[frozenset], loops: Seque
                 group.append(group[-1] - 1)  # the lines it already stands on go with it
             if any(rank(i) < 2 for i in group[1:]):
                 continue  # or it stays on one of them that does not move
+            if any(too_far(i, b[onto][1]) for i in group):
+                continue
             for i in group:
                 moved = abs(b[i][1] - b[onto][1]) * float(lp.length)
                 met.setdefault((b[i][0], b[onto][0]), []).append((float(z_list[j]), moved))
                 b[i] = (b[i][0], b[onto][1])
                 w[i] = w[onto]
+            if b[onto][1] <= _U_TOL or b[onto][1] >= 1.0 - _U_TOL:
+                across = None
     for (mover, onto), hits in met.items():
         zs = [z for z, _d in hits]
         emit_event("clamp", "mesh.shell.partition_mesh",
                    f"mesh line {mover!r} meets {onto!r} at {len(zs)} stations from z = {min(zs):.6g} to {max(zs):.6g} m",
                    line=repr(mover), onto=repr(onto), stations=len(zs), z_first=min(zs), z_last=max(zs),
                    distance=max(d for _z, d in hits), meeting=True)
+
+
+def _edges_on_lines(alias: Mapping) -> dict:
+    """``{line: edges}``: the band edges :func:`_merge_close_lines` stood on each line."""
+    out: dict = {}
+    for edge, line in alias.items():
+        out.setdefault(line, set()).add(edge)
+    return out
+
+
+def _closing_bands(bands: Sequence[Any], z_list: Sequence[float]) -> frozenset:
+    """Names of the bands whose two edges meet at some station of their span window."""
+    return frozenset(s.name for s in bands if any(t1 - t0 <= _T_TOL for t0, t1 in (_band_t(s, z) for z in z_list)))
 
 
 def _ring_breaks(at: dict, held: frozenset = frozenset(), order: dict | None = None) -> list:
@@ -1700,7 +1834,8 @@ def _partition_mesh(geo, *, h: float, zs: Sequence[float] | None, sub_partitions
                 foot_edge[(j, key[1], key[2])] = edge
                 cones.append((u, edge))
             lp.refine_at(cones)
-    bounds = _track_boundaries(loops, feet, foot_lines)
+    bounds = _track_boundaries(loops, feet, foot_lines, z_list)
+    on_feet = _ends_on_feet(loops, feet, foot_lines, bounds, z_list) if follow else [{} for _ in loops]
     real: list[dict] = []
     hints: list[dict] = []
     for j, lp in enumerate(loops):
@@ -1721,20 +1856,23 @@ def _partition_mesh(geo, *, h: float, zs: Sequence[float] | None, sub_partitions
                         hint[("band", s.name, k)] = lp.u_of(s.host, _along(t_in, s.host in flips[j]))
         real.append(at)
         hints.append(hint)
-    real_before = [frozenset(at) for at in real]
-    # Band edges a hair from a foot, a boundary or each other are one line.
-    real, line_alias = _merge_close_lines(
-        real, [_MERGE_CHORD * chords[j] / max(lp.length, 1e-300) for j, lp in enumerate(loops)]
-    )
-    # Lines closer than ``e h`` stand on one point (decision 0052, rule 1).
-    real = _snap_close_lines(
-        real, [DEFAULT_TOLERANCES.mesh_line * float(h) / max(lp.length, 1e-300) for lp in loops],
-        [lp.length for lp in loops], z_list)
+    ring_m = [max(lp.length, 1e-300) for lp in loops]
+    close = [DEFAULT_TOLERANCES.mesh_line * float(h) / m for m in ring_m]
+    drawn = [max(e, _CROSS_CHORD * c / m) for e, c, m in zip(close, chords, ring_m)]
+    real, hints = _split_crossing_edges(real, hints, foot_lines, drawn)
+    placed = [dict(at) for at in real]  # each line's own place, before any stands on another
+    # Lines closer than ``e h`` stand on one point (decision 0052, rule 1): the
+    # partition boundaries first, then the band edges on the places those took.
+    real = _snap_close_lines(real, close, ring_m, z_list)
+    real, line_alias = _merge_close_lines(real, close, drawn, ring_m, z_list)
     # A line whose feature is absent at a station (a web that has ended, a
     # partition that has vanished) is held between the same two neighbouring
     # lines, at the same fraction of the gap, as at the nearest station with
     # the feature; so it moves with the loop and never crosses its neighbours.
-    lines = _hold_among_feet(real, foot_lines, hints)
+    # A line that stands on another where it is real goes with that one, not to its own old place.
+    onto = {k for at, own in zip(real, placed) for k, u in at.items() if u != own.get(k, u)}
+    on_feet = [{k: u for k, u in stood.items() if k not in onto or u in at.values()} for stood, at in zip(on_feet, foot_lines)]
+    lines = _hold_among_feet([{**stood, **at} for stood, at in zip(on_feet, real)], foot_lines, hints)
     held = [frozenset(lines[j]) - frozenset(foot_real[j]) - frozenset(real[j]) for j in range(n_st)]
     ring_breaks = _stable_ring_breaks(lines, held)
     keys0 = [k for k, _ in ring_breaks[0]]
@@ -1756,8 +1894,10 @@ def _partition_mesh(geo, *, h: float, zs: Sequence[float] | None, sub_partitions
     if follow:
         # With one count along the span the lines stay where decision 0018 held them,
         # which the layered solid's columns are built on.
-        _space_held_lines(ring_breaks, held, loops, closure_ks, collapsed)
-        _meet_close_lines(ring_breaks, held, loops, collapsed, z_list, DEFAULT_TOLERANCES.mesh_line)
+        _space_held_lines(ring_breaks, held, loops, closure_at, z_list)
+        _meet_close_lines(ring_breaks, held, loops, collapsed, z_list, DEFAULT_TOLERANCES.mesh_line,
+                          _edges_on_lines(line_alias), placed, DEFAULT_TOLERANCES.mesh_line * float(h),
+                          _closing_bands(line_bands, z_list))
     # Lines that meet (two feet on one point, or a foot on the ring start) share
     # a node; they must meet at every station where both are real or at none.
     # A held line follows that choice: squeezed between converging neighbours it
@@ -1806,7 +1946,8 @@ def _partition_mesh(geo, *, h: float, zs: Sequence[float] | None, sub_partitions
                 return got
             emit_event("fallback", "mesh.shell.partition_mesh",
                        "no run of counts satisfies the bounds; the per-segment rule is used", station=j0)
-        return _follow_width(need, most, step, least)
+        got = _follow_width(need, most, step, least)
+        return _change_before_sliver(got, width) if step == 2 else got
     ring_curves: dict = {}  # station -> the ring as a smooth curve, for the chord height of a count
     for j, lp in enumerate(loops):
         b = ring_breaks[j]
@@ -1888,9 +2029,12 @@ def _partition_mesh(geo, *, h: float, zs: Sequence[float] | None, sub_partitions
     breaks: dict = {}
     web_counts: dict = {}  # (station, web) -> column count of each of its segments
     measure: dict = {}  # (station, web) -> (t, W), the graded edge measure
+    web_alias: dict = {}  # web -> {layer edge: the line it stands on}
+    web_off: dict = {}  # (web, layer edge, station) -> metres from the edge's own place to that line
     for name in web_names:
         stations = [j for j in range(n_st) if (j, name) in web_src]
         per_station: dict = {}
+        web_lines: list[dict] = []
         for j in stations:
             run, sk = web_src[(j, name)]
             if sk is not None:
@@ -1898,7 +2042,16 @@ def _partition_mesh(geo, *, h: float, zs: Sequence[float] | None, sub_partitions
             else:
                 bp = {("band", s.name, k): t for s in line_bands if s.host == name
                       for k, t in enumerate(_band_t(s, z_list[j])) if _T_TOL < t < 1.0 - _T_TOL}
-            per_station[j] = _segment_breaks(bp)
+            web_lines.append({("end", 0): 0.0, **bp, ("end", 1): 1.0})
+        # A layer edge close to the web's end or to another edge stands on it (R9.36).
+        tall_m = [_run_length(web_src[(j, name)][0]) or 1.0 for j in stations]
+        stood, web_alias[name] = _merge_close_lines(web_lines, [DEFAULT_TOLERANCES.mesh_line * float(h) / m for m in tall_m],
+                                                    None, tall_m, [z_list[j] for j in stations])
+        for j, drawn_at, at in zip(stations, web_lines, stood):
+            per_station[j] = _segment_breaks({k: t for k, t in at.items() if k[0] != "end"})
+            for key, root in web_alias[name].items():
+                if key in drawn_at:
+                    web_off[(name, key, j)] = (at[root] - drawn_at[key]) * tall_m[stations.index(j)]
         wkeys = [k for k, _ in per_station[stations[0]]]
         for j in stations[1:]:
             if [k for k, _ in per_station[j]] != wkeys:
@@ -1968,10 +2121,16 @@ def _partition_mesh(geo, *, h: float, zs: Sequence[float] | None, sub_partitions
     seg_start: dict = {}  # station -> index in the ring row of each segment's first node, and of the closing node
     skel: dict = {}  # key -> (kind, member, node per station, held per station)
 
-    def mark(key, kind: str, member: str, j: int, nid: int, is_held: bool = False) -> None:
-        line = skel.setdefault(key, (kind, member, [-1] * n_st, [False] * n_st))
+    def mark(key, kind: str, member: str, j: int, nid: int, is_held: bool = False, offset: float = 0.0) -> None:
+        line = skel.setdefault(key, (kind, member, [-1] * n_st, [False] * n_st, [0.0] * n_st))
         line[2][j] = int(nid)
         line[3][j] = bool(is_held)
+        line[4][j] = float(offset)
+
+    def shift(key, j: int, u: float) -> float:
+        """Metres round the ring from a line's own place at station ``j`` to ``u``, 0 where it is not there."""
+        du = u - placed[j][key] if key in placed[j] else 0.0
+        return (du - round(du)) * loops[j].length
     # Where each skin node sits round its ring: equal steps of the station's
     # edge measure, then each strip's columns faired along every run of
     # stations that share its count (R9.34).
@@ -2048,16 +2207,17 @@ def _partition_mesh(geo, *, h: float, zs: Sequence[float] | None, sub_partitions
         seg_start[j].append(len(row) - 1)
         ids[(j, "loop")] = row
         mark(("ring_start",), "ring_start", "", j, row[0])
+        at_u = dict(b)
         for key, nid in line_ids.items():
             if key[0] in ("end", "ring_start") or nid is None:
                 continue
             member = str(key[1]) if key[0] in ("junction", "band") else ""
-            mark(key, str(key[0]), member, j, nid, key in held[j])
-        # A band edge merged into another line keeps its own record, on that line's node.
+            mark(key, str(key[0]), member, j, nid, key in held[j], shift(key, j, at_u[key]))
+        # A band edge that stands on another line keeps its own record, on that line's node.
         for key, root in line_alias.items():
             root_nid = line_ids.get(root)
             if root_nid is not None:
-                mark(key, str(key[0]), str(key[1]), j, root_nid, key not in real_before[j])
+                mark(key, str(key[0]), str(key[1]), j, root_nid, key not in placed[j], shift(key, j, at_u[root]))
         ring_u[j] = np.asarray(us)
         for name in webs_at[j]:
             run = web_src[(j, name)][0]
@@ -2093,8 +2253,13 @@ def _partition_mesh(geo, *, h: float, zs: Sequence[float] | None, sub_partitions
             for end in (0, 1):
                 if end not in ends:
                     mark(("free_edge", name, end), "free_edge", name, j, wrow[0] if end == 0 else wrow[-1])
-            for k in range(1, len(wb) - 1):
-                mark(("web_line", name, wb[k][0]), "web_line", name, j, wrow[sum(web_counts[(j, name)][:k])])
+            at_line = {wb[k][0]: wrow[sum(web_counts[(j, name)][:k])] for k in range(len(wb))}
+            for key, nid in at_line.items():
+                if key[0] != "end":
+                    mark(("web_line", name, key), "web_line", name, j, nid)
+            for key, root in web_alias[name].items():
+                mark(("web_line", name, key), "web_line", name, j, at_line[root], (name, key, j) not in web_off,
+                     web_off.get((name, key, j), 0.0))
 
     transition_nodes: list[int] = []
 
@@ -2141,9 +2306,9 @@ def _partition_mesh(geo, *, h: float, zs: Sequence[float] | None, sub_partitions
         A strip of one column between two lines that are both there (a web's
         foot and the trailing edge, say) cannot be wider than the gap between
         them: that gap is the geometry, and the edge the sizing rule asks for
-        there (decision 0052). So is the width of the trailing-edge closure
-        where it is one column. A strip beside a held line has no such size,
-        unless the held line stands on one that is there. The smaller of the
+        there (decision 0052). Held lines between the two split the gap into
+        strips of one column each; its size is still the gap. So is the width of the
+        trailing-edge closure where it is one column. The smaller of the
         widths at the two stations of bay ``j``.
         """
         k = int(np.clip(np.searchsorted(seg_start[jo], i0, side="right") - 1, 0, len(seg_start[jo]) - 2))
@@ -2154,8 +2319,13 @@ def _partition_mesh(geo, *, h: float, zs: Sequence[float] | None, sub_partitions
             def there(m: int, b=b, jj=jj) -> bool:  # a line that is there, or a held one standing on such a line
                 return any(abs(u - b[m][1]) <= _U_TOL and key not in held[jj] for key, u in b)
 
-            if starts[k + 1] - starts[k] == 1 and (k in covered[jj] or (there(k) and there(k + 1))):
-                width = min(width, float(b[k + 1][1] - b[k][1]) * loops[jj].length)
+            lo, hi = k, k + 1
+            while k not in covered[jj] and lo > 0 and not there(lo):
+                lo -= 1
+            while k not in covered[jj] and hi < len(b) - 1 and not there(hi):
+                hi += 1
+            if starts[k + 1] - starts[k] == 1 and all(starts[m + 1] - starts[m] <= 1 for m in range(lo, hi)):
+                width = min(width, float(b[hi][1] - b[lo][1]) * loops[jj].length)
         return width
 
     for j in range(n_st - 1):
@@ -2202,9 +2372,12 @@ def _partition_mesh(geo, *, h: float, zs: Sequence[float] | None, sub_partitions
                 th_i = float(runs[own].thickness) if th_at[own] is None else float(0.5 * (th_at[own][i] + th_at[own][i + 1]))
                 elements.append(elem)
                 tt_w, wt_o = measure[(j + own, name)], web_t[(j + own, name)]
-                # A web shorter than the edge asked for is its own size (decision 0052).
-                targets.append(min(target(wt_o[i], wt_o[i + 1], tt_w[0], tt_w[1], _run_length(runs[own])),
-                                   min(_run_length(run) for run in runs)))
+                # A web shorter than the edge asked for is its own size, and so is a
+                # strip of one column between two of its lines (decision 0052).
+                strip = int(np.searchsorted(np.cumsum(web_counts[(j + own, name)]), i, side="right"))
+                size = min(_run_length(run) * (wb[strip + 1][1] - wb[strip][1] if n[strip] == 1 else 1.0)
+                           for run, wb, n in zip(runs, (breaks[name][j], breaks[name][j + 1]), (ca, cb)))
+                targets.append(min(target(wt_o[i], wt_o[i + 1], tt_w[0], tt_w[1], _run_length(runs[own])), size))
                 rows.append((name, kind_of.get(name, "web"), th_i, ecc, tuple(r0.layers), tuple(r0.layer_thicknesses_m),
                              j, z_list[j], z_list[j + 1], name, "partition", z_list[j], ""))
 
@@ -2284,8 +2457,8 @@ def _partition_mesh(geo, *, h: float, zs: Sequence[float] | None, sub_partitions
                           refine=(), edge=tuple(float(h) for _ in z_list),
                           junction_refine=None if junction_refine is None else float(junction_refine),
                           section_curve=section_curve),
-        skeleton=tuple(SkeletonLine(key, kind, member, tuple(node), tuple(hl))
-                       for key, (kind, member, node, hl) in skel.items()),
+        skeleton=tuple(SkeletonLine(key, kind, member, tuple(node), tuple(hl), tuple(off))
+                       for key, (kind, member, node, hl, off) in skel.items()),
         geometry_digest=geometry_digest(geo, z_list),
         blocks=block_graph,
     )

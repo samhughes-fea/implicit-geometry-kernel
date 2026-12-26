@@ -72,6 +72,11 @@ class SkeletonLine:
         True at stations where the line's feature is absent and the line is
         held between its neighbours (decision 0018). A held line is still a
         mesh line; it carries no junction or boundary there.
+    offset:
+        Metres along the member from the feature's own place to the node at each
+        station: a layer edge or partition boundary closer than a tenth of the
+        element size to another line stands on that line (R9.27, R9.36). 0 where
+        it did not move or is absent; empty from meshers that move no line.
     """
 
     key: tuple
@@ -79,6 +84,7 @@ class SkeletonLine:
     member: str
     node: tuple[int, ...]
     held: tuple[bool, ...]
+    offset: tuple[float, ...] = ()
 
     @property
     def terminates(self) -> bool:

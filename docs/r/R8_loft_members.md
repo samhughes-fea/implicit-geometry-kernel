@@ -126,7 +126,10 @@ A two-foot web (`web_positions` as pairs) is the line through the outer-mould po
 at its two feet. Its axis points are moved $2t_s$ inward from each foot along the
 line, inside the skin mid-surface for webs within about $75^\circ$ of the skin
 normal, and the section builder extends the web from them to the mid ring
-([R6](R6_midsurfaces_cells.md), (R6.13)). Feet closer than $4t_s$ are refused.
+([R6](R6_midsurfaces_cells.md), (R6.13)). Between feet closer than $4t_s$ two such
+points would pass each other, so there each is moved a quarter of the distance between
+the feet, which is still more than half a skin thickness. Feet no further apart than
+$2t_s$ leave no clear height between the two skins and are refused.
 
 ### 3.4 Anchors in metres
 

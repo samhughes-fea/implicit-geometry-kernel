@@ -75,6 +75,14 @@ _FACE_SNAP = 0.05
 _BOW = 0.15
 #: Turn of the mid-line at a point inside a run from which the point is a corner with a column of its own.
 _CORNER_TURN = np.pi / 6.0
+#: How far a wall region's meshed area may be from the region's own (R14, Limit 10): this share of
+#: it, or this many elements of the thinnest wall. On the catalogue's sections the walls agree
+#: to 0.6 %; a small region beside the trailing edge can trade a few elements with the next.
+_REGION_AREA = 0.02
+_REGION_ELEMENTS = 8.0
+#: The same for a core. The section cuts its cores along plumb lines where a web leans (BG-205),
+#: and the mesh along the web, so a core can differ by the wedge between the two.
+_CORE_AREA = 0.2
 #: A cell belongs to the core that holds most of the area of this many of its largest triangles.
 _CORE_VOTES = 64
 #: Angle between the medial disc's two contact radii from which the two walls lie face to face
@@ -1145,7 +1153,7 @@ def section_solid_mesh(
                                    extents=extents)
         mesh = mesher.build()
         # a section mesh that lacks a region is refused, not returned (BG-197)
-        mesher._check_regions()
+        mesher._check_regions(mesh.region_areas(), areas_hold=extents is None)
     if on_plane:
         mesh = replace(mesh, plane=str(getattr(jet, "plane", "normal")))
     record = collect_provenance(
@@ -1973,27 +1981,39 @@ class _Mesher:
             self._fill_cells()
         return self._result()
 
-    def _check_regions(self) -> None:
-        """Refuse a built mesh that has no element of one of the section's regions (BG-197).
+    def _check_regions(self, meshed: Mapping[str, float], *, areas_hold: bool = True) -> None:
+        """Refuse a built mesh whose elements do not hold each of the section's regions (BG-197).
 
-        A region that is smaller than one element of the thinnest wall can have none: its
-        material is in the elements of the region beside it, which is a ``clamp`` event.
+        ``meshed`` is the mesh's area per region. A wall region must be within
+        ``_REGION_AREA`` of its own area or ``_REGION_ELEMENTS`` elements of the thinnest
+        wall, whichever is more; a core within ``_CORE_AREA``. A region smaller than one
+        such element may have no element: its material is in the elements of the region
+        beside it, which is a ``clamp`` event. With ``areas_hold`` false (layers that end
+        along the wall take area from the cut's regions) only a missing region is refused.
         """
-        meshed = set(self.el_region)
         areas: dict[str, float] = {}
+        kinds: dict[str, str] = {}
         for r in self.regions:
             if r.kind != "core" or self.fill:
                 areas[r.name] = areas.get(r.name, 0.0) + float(r.area)
+                kinds[r.name] = r.kind
         gauge = np.asarray(self.loop.gauge, float)
         one_element = self.h * float(gauge[gauge > 0.0].min()) if np.any(gauge > 0.0) else 0.0
         for name, area in areas.items():
-            if name in meshed or area <= 0.0:
+            got = float(meshed.get(name, 0.0))
+            if area <= 0.0:
                 continue
-            if area > one_element:
+            if got <= 0.0 and area <= one_element:
+                emit_event("clamp", "mesh.solid.section", "region smaller than one wall element has no element of its own",
+                           region=name, area_m2=area, margin_m2=float(one_element - area))
+                continue
+            if got <= 0.0:
                 raise ValueError(f"the mesh has no element of region {name!r} ({area:.3e} m2 of the section); "
                                  "the section's walls leave no cell for it, or its end faces were not found")
-            emit_event("clamp", "mesh.solid.section", "region smaller than one wall element has no element of its own",
-                       region=name, area_m2=area, margin_m2=float(one_element - area))
+            allowed = max((_CORE_AREA if kinds[name] == "core" else _REGION_AREA) * area, _REGION_ELEMENTS * one_element)
+            if areas_hold and abs(got - area) > allowed:
+                raise ValueError(f"the mesh holds {got:.4e} m2 of region {name!r} where the section has {area:.4e} m2 "
+                                 f"(allowed difference {allowed:.1e} m2); another region's elements hold the rest")
 
     def _after_walls(self) -> None:
         """Called when the loop's and the webs' elements are made, before the cells are filled."""

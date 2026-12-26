@@ -619,25 +619,26 @@ def test_a_stub_at_a_run_end_does_not_turn_the_column_there_bg199():
 def test_a_mesh_without_one_of_the_sections_regions_is_refused_bg197():
     cut = _cut("2D-F-LC-0R", "medial")
     mesher = _Mesher(cut, H, 1, 1, None, "all")
-    mesher.build()
-    mesher._check_regions()
+    areas = mesher.build().region_areas()
+    mesher._check_regions(areas)
     core = next(r.name for r in mesher.regions if r.kind == "core")
-    web = next(r.name for r in mesher.regions if r.kind == "web")
-    kept = list(mesher.el_region)
-    mesher.el_region = [web if name == core else name for name in kept]
+    cap = next(r.name for r in mesher.regions if r.kind == "cap")
     with pytest.raises(ValueError, match=f"no element of region '{core}'"):
-        mesher._check_regions()
+        mesher._check_regions({name: area for name, area in areas.items() if name != core})
+    # a cap that another region holds a fifth of; a core may differ by more (BG-205)
+    with pytest.raises(ValueError, match=f"of region '{cap}' where the section has"):
+        mesher._check_regions({**areas, cap: 0.8 * areas[cap]})
+    mesher._check_regions({**areas, core: 0.9 * areas[core]})
+    with pytest.raises(ValueError, match=f"of region '{core}' where the section has"):
+        mesher._check_regions({**areas, core: 0.7 * areas[core]})
     # a region smaller than one element of the thinnest wall is recorded, not refused
-    mesher.el_region = kept
-    small = next(r for r in mesher.regions if r.kind == "core")
     mesher.regions = [*mesher.regions, type("R", (), {"name": "speck", "kind": "bond", "area": 1e-9})()]
     with capture_events() as events:
-        mesher._check_regions()
-    assert [e.data["region"] for e in events if e.kind == "clamp"] == ["speck"] and small.area > 1e-6
+        mesher._check_regions(areas)
+    assert [e.data["region"] for e in events if e.kind == "clamp"] == ["speck"]
     # hollow cells are not missing cores
     hollow = _Mesher(cut, H, 1, 1, None, "walls")
-    hollow.build()
-    hollow._check_regions()
+    hollow._check_regions(hollow.build().region_areas())
 
 
 @pytest.mark.parametrize("layout, cap, z", [

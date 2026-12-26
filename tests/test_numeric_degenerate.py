@@ -43,7 +43,7 @@ def test_zero_blend_radius_is_the_sharp_operation():
 
 
 def test_symmetric_cap_pad_ends_where_the_allowance_between_samples_falls_to_the_heights():
-    """SG-047: the pad's end was the nearest infeasible sample, so it moved in steps along a taper."""
+    """SG-051: the pad's end was the nearest infeasible sample, so it moved in steps along a taper."""
     from implicit_geometry_kernel.section.assembly.cap_feasibility import _symmetric_extent_about_center
 
     xs = np.linspace(0.0, 1.0, 11)

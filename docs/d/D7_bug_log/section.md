@@ -75,7 +75,7 @@ Deviations are stated per entry.
 | [SG-044](#sg-044) | Flapwise end-bay cores took the wrong side of their web and double-counted the middle bays | **Fixed** (#285) |
 | [SG-045](#sg-045) | Twisted spar-cap and core polygons self-intersect: the GEOS validity check always said valid | **Fixed** (#286) |
 | [SG-046](#sg-046) | `ensure_polygon` swallowed every error around `make_valid`, including an `AttributeError` on collections | **Fixed** (#391) |
-| [SG-047](#sg-047) | A per-web cap pad trimmed near the trailing edge changes its width in steps along the blade | **Fixed** |
+| [SG-051](#sg-051) | A per-web cap pad trimmed near the trailing edge changes its width in steps along the blade | **Fixed** |
 | [SG-048](#sg-048) | A cap centred on the thickest point moves back and forth along a tapering blade | **Fixed** |
 | [SG-050](#sg-050) | A cap window from chord fractions leans off its fractions on a twisted section with flapwise webs | **Fixed** (#571) |
 
@@ -2343,7 +2343,7 @@ No `except`.
 `tests/section/test_repair_events.py`: a bow-tie is repaired with exactly one repair
 event that gives its area, and a valid square leaves none. The 195 tests above pass.
 
-## SG-047
+## SG-051
 
 A per-web cap pad trimmed near the trailing edge changes its width in steps along the blade.
 

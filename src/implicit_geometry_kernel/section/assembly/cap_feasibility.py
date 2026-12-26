@@ -109,7 +109,7 @@ def _symmetric_extent_about_center(
 
     # The pad reaches to where the allowance, linear between the samples, falls to the
     # heights' sum: stopping at the nearest infeasible sample moves its end in steps of
-    # the sample spacing as the section changes along a blade (SG-047).
+    # the sample spacing as the section changes along a blade (SG-051).
     c = float(center_x)
     bad = xs_q[~feasible]
     half = float(max_half)

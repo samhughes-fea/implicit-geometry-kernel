@@ -52,3 +52,21 @@ def test_the_cap_run_holds_the_part_beyond_each_web():
         assert hi / CHORD + 0.4 > 0.5 + 0.5 * OVERHANG
         # and is the cap wall's own mid-line length
         assert abs(_length(run.points) - float(wall.length)) <= WIDTH_RTOL * float(wall.length)
+
+
+def test_the_graph_raises_if_a_cap_run_is_shorter_than_its_footprint():
+    from dataclasses import replace
+
+    import pytest
+
+    from implicit_geometry_kernel.blade.shell_graph import _check_cap_runs
+
+    cut = _blade().section_at(10.0)
+    loop = tuple(cut.shell_graph().loop)
+    _check_cap_runs(cut, loop)
+    # drop the cap run's overhang and more, as the old rule did, and the check names the cap
+    short = tuple(
+        replace(r, points=r.points[3:]) if r.name == "spar_cap_suction_surface" else r for r in loop
+    )
+    with pytest.raises(ValueError, match="spar_cap_suction_surface.*BG-207"):
+        _check_cap_runs(cut, short)

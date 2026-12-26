@@ -286,8 +286,9 @@ def _collapse_closure(graphs, loops, names_at, ring_breaks,
 
 #: Bounds on how far from the wide row to the narrow row the two inside nodes
 #: of a three-to-one pattern stand; between them the nodes stand one wide edge
-#: short of the narrow row (R9 section 3.5).
-_TRANSITION_DEPTH = (0.5, 0.98)
+#: short of the narrow row (R9 section 3.5). The upper bound only keeps them off
+#: that row: a bay beside a blade's tip may be a hundred times as long as its edges.
+_TRANSITION_DEPTH = (0.5, 0.999)
 
 
 def _transition_edges(fw: Sequence[float] | np.ndarray, fn: Sequence[float] | np.ndarray) -> set[int]:
@@ -1129,7 +1130,8 @@ def _held_u(ref: dict, here: dict, key, rank: dict | None = None) -> float:
     hi_here = here[hi_k] if hi_k is not None else 1.0
     if hi_here < lo_here:  # the upper neighbour is the ring start, reached going round
         hi_here += 1.0
-    v = lo_here + frac * (hi_here - lo_here)
+    # On its upper neighbour it is there exactly: a rounding error would part them.
+    v = hi_here if frac == 1.0 else lo_here + frac * (hi_here - lo_here)
     # Not :func:`_wrap`: a held line just short of the ring end would snap onto
     # the ring start, at the other end of the ring from its neighbours.
     return v if v < 1.0 else v - 1.0

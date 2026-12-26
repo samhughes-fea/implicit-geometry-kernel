@@ -318,6 +318,30 @@ blended, not scaled. Before 0.9.6 the gap followed $w$ under smoothstep too, whi
 put the last point $(w - S(w))\Delta$ off its neighbours
 ([BG-057](../d/D7_bug_log/blade.md#bg-057), fixed).
 
+**Following a thickness law (`relative_thickness`).** A blade definition may give the
+section's thickness ratio along the span, $T(z)$ (windIO's `rthick`, which windIO
+says governs the blend). The span weight $w$ is then replaced, in each bay, by the
+weight that makes the section's peak thickness ratio move from one parent to the
+other as $T$ does:
+
+\begin{equation*}
+f(z) = \frac{T(z) - T(z_a)}{T(z_b) - T(z_a)},\qquad
+\max_x \delta(x, z) = (1 - f)\,t_a + f\,t_b .
+\tag{R3.21}
+\end{equation*}
+
+The parents are kept: where $T(z_a)$ differs from $t_a$ (a published file's `rthick`
+against its own coordinates), the bay follows $T$'s shape between the two aerofoils,
+and the section is continuous at the station. For the thickness rule the peak is
+linear in the weight by (R3.15), so the weight is $f$. For the linear and smoothstep
+rules the peak $\max_x[(1-s)\delta_a + s\,\delta_b]$ is a maximum of functions
+linear in $s$, so convex in $s$; it is inverted on its monotone envelope from $s = 0$
+(129 samples, then 30 bisections), and a smoothstep bay's weight is
+$w = S^{-1}(s) = \tfrac12 - \sin\!\big(\tfrac13\arcsin(1 - 2s)\big)$. A tabulated $T$ is
+read through a PCHIP. Where $T(z_a) = T(z_b)$ the bay keeps $w$. Without $T$ nothing
+changes ([BG-180](../d/D7_bug_log/blade.md#bg-180)). The PCHIP rule below blends all
+stations at once and refuses a thickness law.
+
 **Across all stations (`airfoil_morph="pchip"`).** Every rule above blends one bay
 from its two parents, so $\partial_z y$ jumps at a station and the surface is only
 $C^0$ there. The PCHIP rule instead takes, at each chord sample $x_i$ of the cosine

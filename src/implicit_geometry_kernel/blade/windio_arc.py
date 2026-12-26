@@ -587,8 +587,10 @@ def cap_side_windows_fn_from_windio_structure(
     """``f(z) -> {"suction": (lo, hi), "pressure": (lo, hi)}`` (``BladeGeometry
     (cap_windows=...)``): each side's cap window, the union of that side's cap layers
     live at z, their arcs interpolated to z and placed on the section at z (as
-    :func:`web_feet_fn_from_windio_structure`); ``None`` where a side has none, and
-    ``None`` overall when the file has no caps on both sides."""
+    :func:`web_feet_fn_from_windio_structure`); an empty mapping where neither side
+    has a cap of width at z (below a cap's first station, or where the file gives it
+    no width), ``None`` where only one side has one, and ``None`` overall when the
+    file has no caps on both sides."""
     series = cap_side_series_from_windio_structure(structure, geo, z_of_s, cap_id=cap_id,
                                                    arc_convention=arc_convention)
     if not {s for s, *_ in series} >= {"suction", "pressure"}:
@@ -624,7 +626,13 @@ def cap_side_windows_fn_from_windio_structure(
                 _band_between_webs(lo, hi, feet_fn(z)) for z, lo, hi in samples
             ):
                 continue
-        rows.append((start, end, float(grid[0]), float(grid[-1])))
+        g0, g1 = float(grid[0]), float(grid[-1])
+        thickness = layer.get("thickness")
+        if isinstance(thickness, Mapping) and thickness.get("grid"):
+            # a layer exists only over its own grid, whatever span its arcs cover
+            g0 = max(g0, float(np.min(thickness["grid"])))
+            g1 = min(g1, float(np.max(thickness["grid"])))
+        rows.append((start, end, g0, g1))
 
     def at(z: float) -> dict[str, tuple[float, float]] | None:
         g = _grid_of_z(float(z), z_table)
@@ -643,6 +651,8 @@ def cap_side_windows_fn_from_windio_structure(
             if p[1] in out:
                 lo, hi = min(lo, out[p[1]][0]), max(hi, out[p[1]][1])
             out[p[1]] = (lo, hi)
+        if not out and rows:
+            return {}  # the file's caps are not live here: no caps, not the base layout's
         return out if set(out) == {"suction", "pressure"} else None
 
     return at

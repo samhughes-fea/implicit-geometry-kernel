@@ -126,6 +126,8 @@ class SectionCut:
     _wall_reference: str = field(default="mid", repr=False, compare=False)
     _trailing_edge: str = field(default="pinch", repr=False, compare=False)
     _te_measures: Optional[TrailingEdgeMeasures] = field(default=None, repr=False, compare=False)
+    # The closed outer mould line at z, (N, 2), the points of ``oml_polyline`` (BG-170).
+    _outline: Optional[np.ndarray] = field(default=None, repr=False, compare=False)
 
     def wall(self, label: str) -> SectionWall:
         """The wall with a given label.

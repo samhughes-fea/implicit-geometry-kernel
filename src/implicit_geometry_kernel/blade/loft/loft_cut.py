@@ -17,6 +17,7 @@ from implicit_geometry_kernel.blade.loft.loft_tables import (
     _match,
     _morph_surfaces,
     _morph_surfaces_many,
+    thickness_blend_weights,
 )
 from implicit_geometry_kernel.contract import InfeasibleSectionGeometry
 from implicit_geometry_kernel.section.layout.thickness_limits import (
@@ -184,6 +185,20 @@ class LoftCutMixin:
             self._pchip_morph_cache = cached
         return cached
 
+    def _bay_weights(self: LoftGeometry, k: int, zs: np.ndarray, w: np.ndarray) -> np.ndarray:
+        """Blend weights of bay ``k`` at ``zs``: the span weights ``w``, or with a
+        ``relative_thickness`` law the weights that make the section's peak ``t/c``
+        go from one station's aerofoil to the next as the law does (R3.21)."""
+        law = getattr(self, "_relative_thickness", None)
+        if law is None:
+            return np.asarray(w, float)
+        a, b = self.stations[k], self.stations[k + 1]
+        ta, tb = float(law(float(a.z))), float(law(float(b.z)))
+        if abs(tb - ta) <= _TOL.coincident * max(abs(ta), abs(tb), 1.0):
+            return np.asarray(w, float)  # the law is flat over the bay: nothing to follow
+        frac = (np.array([float(law(float(zz))) for zz in np.asarray(zs, float)]) - ta) / (tb - ta)
+        return thickness_blend_weights(a.airfoil, b.airfoil, frac, getattr(self, "airfoil_morph", "auto"))
+
     def interpolate(self: LoftGeometry, z: float):
         """(chord, twist, pitch_axis, offset, (x, upper, lower)) interpolated at z.
 
@@ -233,7 +248,9 @@ class LoftCutMixin:
             up, lo = self._pchip_morph().surfaces([float(z)])
             upper, lower = up[0], lo[0]
         else:
-            upper, lower = _morph_surfaces(a.airfoil, b.airfoil, w, x, getattr(self, "airfoil_morph", "auto"))
+            rule = getattr(self, "airfoil_morph", "auto")
+            w = float(self._bay_weights(k, np.array([float(z)]), np.array([w]))[0])
+            upper, lower = _morph_surfaces(a.airfoil, b.airfoil, w, x, rule)
         zz = float(z)
         chord = self._span_scalar(self._chord, [s.chord for s in self.stations], zz)
         twist = self._span_scalar(self._twist, [s.twist for s in self.stations], zz)
@@ -313,7 +330,8 @@ class LoftCutMixin:
         for index in (np.unique(bay) if rule != "pchip" else ()):
             mask = bay == index
             a, b = self.stations[int(index)], self.stations[int(index) + 1]
-            upper[mask], lower[mask] = _morph_surfaces_many(a.airfoil, b.airfoil, weight[mask], x, rule)
+            w_bay = self._bay_weights(int(index), zs[mask], weight[mask])
+            upper[mask], lower[mask] = _morph_surfaces_many(a.airfoil, b.airfoil, w_bay, x, rule)
         chord = self._span_scalar_many(self._chord, [s.chord for s in self.stations], zs)
         twist = self._span_scalar_many(self._twist, [s.twist for s in self.stations], zs)
         pitch = np.array([float(self._pitch(float(z))) for z in zs], float)
@@ -379,14 +397,18 @@ class LoftCutMixin:
             Closed polyline (first point repeated).
         """
         z = float(z)
-        chord, twist, pitch, offset, (x, upper, lower) = self.interpolate(z)
+        xy = self._outline_xy(self.interpolate(z))
+        return np.column_stack([xy, np.full(len(xy), z)])
+
+    def _outline_xy(self: LoftGeometry, interpolated) -> np.ndarray:
+        """The closed outer mould line of ``interpolate``'s tuple, ``(N, 2)`` in the blade frame."""
+        chord, twist, pitch, offset, (x, upper, lower) = interpolated
         naca = np.vstack([np.column_stack([x[::-1], upper[::-1]]), np.column_stack([x[1:], lower[1:]])]) * chord
         if np.allclose(naca[0], naca[-1]):
             naca = naca[:-1]
         local = np.column_stack([naca[:, 0] - pitch * chord, naca[:, 1]])
         xy = _twist_offset(local, self._placement_twist(twist), offset)
-        pts = np.column_stack([xy, np.full(len(xy), z)])
-        return np.vstack([pts, pts[0]])
+        return np.vstack([xy, xy[0]])
 
     # ------------------------------------------------------------ cutting
     def _cut_key(self: LoftGeometry, z: float) -> float:
@@ -593,6 +615,7 @@ class LoftCutMixin:
             station_family=fam,
             tip_closure=self._tip_closure_at(z),
             _wall_reference=getattr(self, "wall_reference", "mid"),
+            _outline=self._outline_xy(interpolated),
         )
         if getattr(self, "trailing_edge", "pinch") == "medial":
             from implicit_geometry_kernel.blade.trailing_edge import measures_for_cut

@@ -199,19 +199,23 @@ $\kappa B^2/n^2$, and the fit absorbs $\kappa B$ for sections like the one measu
 
 For families B and C (`extent_anchor="band_center"`) the cap keeps its centre $x_c$
 and is trimmed equally on both sides. The kept half-width is the largest $w$ for which
-every sample in the interval is feasible:
+the whole interval is feasible, with $a$ taken linear between its samples:
 
 \begin{equation*}
 \begin{gathered}
-w^\ast = \max\big\{\, w \le w_{\max} :\ h_u + h_l \le a(x_q)\ \ \forall\, x_q \in [x_c - w, x_c + w] \,\big\},
+w^\ast = \max\big\{\, w \le w_{\max} :\ h_u + h_l \le a(x)\ \ \forall\, x \in [x_c - w, x_c + w] \,\big\},
 \\
 w_{\max} = \min\big(x_c - x_\ell,\ x_r - x_c,\ \tfrac12 (x_r - x_\ell)\big),
 \end{gathered}
 \tag{R10.9}
 \end{equation*}
 
-found by 48 bisection steps on $w$. The extent never grows past the authored band and
-never slides its centre, so a pad stays centred on its web.
+a closed form: the nearest to $x_c$ of the places where the linear $a$ falls to
+$h_u + h_l$. The place is off the true one by the interpolation's error, of order
+$(B/n)^2$, and moves smoothly as the section changes along a blade. (Where the sample
+beside the last feasible one has no cavity at all, the pad ends at the feasible one.)
+The extent never grows past the authored band and never slides its centre, so a pad
+stays centred on its web.
 
 ### 3.8 Height scaling and run-out
 

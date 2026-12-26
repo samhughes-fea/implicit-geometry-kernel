@@ -171,12 +171,17 @@ entries are from a retired repo-root log.
 | [BG-152](#bg-152) | A geodesic on a ruled patch turned at a station where the partition's edges kink | **Fixed** |
 | [BG-155](#bg-155) | The section solid mesh leaves a slit between a thick cap's end face and a web | **Fixed** |
 | [BG-156](#bg-156) | The section solid mesh folds its quadratic triangles at a pinched trailing edge below 6 mm | **Fixed** |
+| [BG-173](#bg-173) | The section solid mesh folds a web of several layers beside a slanted cap end face | **Fixed** |
 | [BG-185](#bg-185) | The section solid mesh puts the tip of a drawn-out pinched trailing edge outside the section | **Fixed** |
 | [BG-190](#bg-190) | The section mesher took a square trailing-edge corner for a thin wedge | **Fixed** |
 | [BG-194](#bg-194) | The wall of the section solid mesh bowed off a long straight base | **Fixed** |
 | [BG-195](#bg-195) | A medial trailing edge with a base of one to two walls has two folded elements in the section solid mesh | **Open** |
 | [BG-196](#bg-196) | A thick cap that ends beside a web on a sloping skin has a folded element in the section solid mesh | **Open** |
 | [BG-157](#bg-157) | The section solid mesh gives a web's end to the spar cap it passes through | **Open** (#559) |
+| [BG-160](#bg-160) | An `Airfoil` from points bulges past a corner that is not at the trailing edge | **Fixed** |
+| [BG-161](#bg-161) | The fields of a shell mesh had no surface for the trailing-edge bond | **Fixed** |
+| [BG-170](#bg-170) | A skin ply's thickness velocity moved the outer mould line at a medial trailing edge | **Fixed** |
+| [BG-171](#bg-171) | Section mesh nodes at the start of the loop were recorded at the far end of their run | **Fixed** |
 | [BG-148](#bg-148) | A flat trailing face left a sliver strip of pressure skin beside the ring start, with triangles outside the closure | **Fixed** |
 | [BG-146](#bg-146) | The partition mesher took up a mesh line that had ended before a later one began, and stopped because the lines crossed | **Fixed** |
 | [BG-145](#bg-145) | A cap that ends beside a concave skin vertex lost its partition over a millimetre of span, which put folded quads in the shell mesh | **Fixed** |
@@ -184,6 +189,12 @@ entries are from a retired repo-root log.
 | [BG-143](#bg-143) | Two mesh rows under a micrometre apart, with folded quads, where a web's span ends | **Fixed** |
 | [BG-144](#bg-144) | The skin split jumped between the two corners of a flat trailing edge along the span, which sheared a whole ring of shell elements | **Fixed** |
 | [BG-133](#bg-133) | A held cap boundary is placed on the wrong side of the web foot its key names, so a cap edge that leaves a web foot stops the mesh | **Fixed** |
+| [BG-180](#bg-180) | windIO's `rthick` does not govern the aerofoil blend between stations | **Fixed** |
+| [BG-181](#bg-181) | A windIO blade's cap gauge adds the suction and pressure caps | **Fixed** |
+| [BG-182](#bg-182) | A windIO blade gets spar caps where its file has none | **Fixed** |
+| [BG-183](#bg-183) | A windIO blade with a spar cap on one side only gets a floor-thick cap on the other | **Open** (#582) |
+| [BG-184](#bg-184) | A thick aerofoil from points folds back at a blunt leading edge | **Open** (#584) |
+| [BG-205](#bg-205) | A section's cavity cores are cut along plumb lines where its webs lean | **Open** |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
 cylinder cluster, pressure-skin holes, ParaView RGB, IEA 15 wrap, IEA 3.4
@@ -3864,6 +3875,27 @@ does not reduce it (R14, Section 6).
 
 **Status.** Fixed (closes #575).
 
+## BG-173
+
+**Symptom.** `section_solid_mesh` made folded web elements where a web of several layers (by
+`split`) stands beside a spar cap's slanted end face: on `4C-CN-LC-0R` with three or more
+layers and on `5D-CN-LC-0R` with two or more, with NACA 2418 sections and 3 / 8 / 2 mm gauges,
+one to eight elements had a negative Jacobian and the mesh had open slits. A web of one layer was right.
+
+**Root cause.** `_feet` finds where a web's row line meets the loop's inner face by stepping
+along the mid-line and reading the inner face on each column. A cap's end face leans in, so
+between the face's column and the column over its inner end the cap's inner face was read
+where no cap is. A line inside the web crossed the skin, and then that stretch or the jump on
+to it. The two crossings were often in one step of the search, which then took either.
+
+**Fix.** A foot found on such a stretch, or on the jump, is looked for again with the
+face's two sides told apart, and the nearest crossing that is on material is taken. A line on
+the face itself still takes the face's column. Every other mesh is unchanged.
+
+**Test.** `tests/mesh/test_section_solid_mesh.py::test_a_web_of_several_layers_beside_a_slanted_cap_face_does_not_fold`.
+
+**Status.** Fixed (closes #576).
+
 ## BG-157
 
 **Symptom.** On `4C-F-LE-0R` and `4D-F-LE-0R` the regions run `shear_web_2` through the
@@ -4154,3 +4186,282 @@ degrees that column leans across the gap over the depth of the cap and crosses t
 face stands inside a partition.
 
 **Status.** Open (#590).
+## BG-180
+
+**Symptom.** Between two aerofoil positions of a windIO blade, the section's peak `t/c`
+was not the file's `rthick`. It was furthest off in the root transition, beside the
+circle, and in long outboard bays where `rthick` is not linear between the positions.
+
+**Evidence.** Found by checking the published blades in the data checkout against their
+own definitions (V10; plan row LT2, #482).
+Probing at mid-bay against the file's `rthick`, read through a PCHIP as windIO says,
+showed a miss in every bay whose `rthick` is not linear in span between the positions.
+
+**Root cause.** The loft blended each bay by span weight alone: the thickness rule
+moves the peak `t/c` linearly in `z` (R3.15), and a smoothstep bay along `S(w)`. windIO
+says `rthick` governs the blend, and the reader never read it.
+
+**Fix.** `BladeGeometry(relative_thickness=...)`, a span law of `t/c` (a table read
+through a PCHIP, or a callable). With it, each bay's weight makes the peak `t/c` go from
+one parent to the other as the law does (R3.21): the thickness rule takes the law's
+fraction as its weight, and smoothstep and linear bays invert their blend's peak by
+bisection. Stations keep their own aerofoils, so where a file's `rthick` at a position
+differs from the aerofoil's own thickness, the bay follows the law's shape between them.
+`read_windio_outer_shape` returns the file's `rthick` as
+`WindIOOuterShape.relative_thickness`, and `span_tables()` passes it on. Without a law
+nothing changes. The golden numbers are unchanged.
+
+**Test.** `tests/blade/test_relative_thickness_blend.py`: thickness bays and a circle bay
+meet the law's peak `t/c` to 1e-4 at seven span positions, stations keep their aerofoils
+bit for bit, the blend without a law is unchanged, `interpolate_many` agrees with
+`interpolate`, and the PCHIP morph refuses a law. V10 checks the published blades'
+mid-bay `t/c` against their `rthick`.
+
+**Status.** Fixed (closes #573).
+
+
+
+## BG-181
+
+**Symptom.** A blade read from a windIO file without `cap_id` had one spar-cap gauge that
+was the suction and pressure caps added, about twice either cap, and its cap edges, which
+lean about the cap's mid-surface, moved with it. With `cap_id`, both caps took the
+thicker side's gauge. A layer that starts outboard of the root or ends before the tip was
+also counted beyond its own grid. Every published blade of the data checkout read by
+default had its cap gauge doubled.
+
+**Evidence.** Found while building one blade definition record: the default read of a
+published blade gave a cap gauge twice the file's thickest cap. The V10 wall-gauge check
+then failed on every published blade with caps.
+
+**Root cause.** `windio_gauges` summed every layer named `spar_cap` into one table when no
+cap sides were given, and `BladeGeometry.from_windio` gave cap sides only with `cap_id`.
+With them, `_cap_table` took the larger side. `_sum_tables` read each layer with
+`np.interp`, which carries a table's end value past its grid.
+
+**Fix.** `BladeGeometry.from_windio` takes each cap layer's side from where its arcs lie
+whenever it builds a blade itself. Each side's gauge is that side's cap layers added, and
+the cap gauge is the pair `(suction, pressure)` at every station (the floor for a side
+with no cap layer), which `BladeGeometry` already took. Without sides, a layer's side is read from its name. A layer counts only over its
+own grid, stepping to nothing at its ends. One web gauge for all webs stays (V8). The golden
+numbers are unchanged.
+
+**Test.** `tests/blade/test_windio_cap_gauge_per_side.py`: two 12 mm caps give 12 mm, a
+cap of two layers on one side is their sum, sides of 12 and 8 mm keep their own walls, and
+a layer that starts or ends inside the span counts only there. V10 checks every wall gauge
+of the published blades against their files' layers.
+
+**Status.** Fixed (closes #579).
+
+## BG-182
+
+**Symptom.** A blade read from a windIO file had spar caps where its file gives none:
+inboard of a cap layer's first station, outboard of its last, and where a cap's start and
+end arcs are equal. The extra caps took the shape of the mid-span layout, so they added
+stiffness the design does not have. Two published blades of the data checkout show it,
+one at the root and one at the root and the tip.
+
+**Evidence.** Found by the V10 check of cap arcs: on one published blade the cap ends
+were far off the file's arcs over the inboard tenth of the span, where the file's arcs
+start and end at the same place.
+
+**Root cause.** `cap_side_windows_fn_from_windio_structure` returned `None` where no cap
+was live, and `None` from a cap window law means "use the base layout's caps", which
+are those of a mid-span station. A cap layer was also taken as live over its arcs' grid,
+which can run root to tip, rather than over its own thickness grid.
+
+**Fix.** The law returns an empty mapping where neither side has a cap of width, and a
+cap layer is live only over its thickness grid. `BladeGeometry` reads an empty mapping
+as "no caps here", as it already did for a box or pad rule with no webs live. Caps now
+start and end along the span where the file says; the shell mesher carries them on
+persistent mesh lines (decision 0018). One side live without the other still falls back
+as before. The golden numbers are unchanged.
+
+**Test.** `tests/blade/test_caps_where_the_file_has_none.py`: a synthetic file whose caps
+have no width near the root and whose layers start further out gives no caps there and
+two outboard, and its shell mesh builds. V10 checks that the published blades have no
+cap where their file has none.
+
+**Status.** Fixed (closes #577).
+
+
+## BG-183
+
+**Symptom.** Where a windIO file gives a spar cap on one side only, the section has a cap
+on both: the side with no cap layer gets one at the cap floor (5 mm) in the base layout's
+window. No published blade of the data checkout has caps on one side only.
+
+**Evidence.** Found while checking what the per-side cap gauge (BG-181) gives where one
+side has no cap layer.
+
+**Root cause.** The cap window law returns `None` where only one side has a cap live, and
+`None` means the base layout's caps. A section's cap placement takes a window on each side
+(`CapPlacementRule.from_side_windows`), so it has no way to say "a cap on this side only".
+
+**Fix.** None yet. It needs a section that holds a cap on one side only, carried by the
+region graph and both meshers.
+
+**Test.** `tests/blade/test_windio_cap_gauge_per_side.py::test_no_cap_on_the_side_the_file_gives_none`,
+`xfail(strict=True)`.
+
+**Status.** Open (#582).
+
+
+## BG-205
+
+**Symptom.** Where a blade's webs lean in the section (a windIO file whose web planes
+are fixed in the blade frame, read at a twisted root station), the cavity cores between
+the webs are cut along plumb lines, not along the webs. Each core then crosses a web and
+leaves slivers on the far side of it; the solid mesher sees cores cut along lines that
+are not the webs. The webs and caps themselves are where the file puts them.
+
+**Evidence.** The solid mesher's measurements of the published blades, then the
+section's solid regions at three root stations of one published blade, on `main` and
+with the section-geometry fixes: both cut the cores along the same plumb lines.
+
+**Root cause.** Not yet found; the cell partition appears to take each web as the plumb
+line through its chord position rather than its own leaning mid-line.
+
+**Fix.** None yet.
+
+**Test.** None yet.
+
+**Status.** Open.
+
+## BG-184
+
+**Symptom.** On two published blades of the data checkout, the outline of thick root
+aerofoils folds back on itself at the leading edge: turns of 140 to 180 degrees between
+points a few millimetres to about 70 mm apart, over about a sixth of the span on one blade
+and a few hundredths on the other. It is there at a station whose aerofoil is the file's
+own, so it is not the blend between stations, and the section is locally thinner there
+than the aerofoil.
+
+**Evidence.** The solid mesher's measurements of the published blades (thinner than two wall
+stacks), then a scan of the outline's turns at 101 span fractions of every published blade.
+The outer-shape check of the published blades against their files measured the distance
+from the file's points to the kernel's outline only, one way, so it missed a fold that
+lies between two of the file's points.
+
+**Root cause.** An `Airfoil` holds each surface as `y(x)`. These aerofoils draw a blunt
+leading edge with few points, the neighbours of the leading-edge point lying almost
+straight above and below it. A function of `x` cannot follow that: the two surfaces stop
+about 2 % of the chord apart at `x = 0`, and one bends back before turning away.
+
+**Fix.** None yet. It needs a leading edge the surfaces can follow (a parametric outline
+near the leading edge, or the corner split of BG-160 extended to a vertical tangent).
+
+**Test.** None yet; the V10 outline check is to measure both ways and the outline's turns.
+
+**Status.** Open (#584).
+
+## BG-160
+
+**Symptom.** An `Airfoil` built from points bulges outside its own points next to a corner
+that is not the last point of a surface. Two kinds of section show it:
+
+- **A trailing-edge base drawn as several points.** The base turns from the surface at a
+  corner a few points before the end, and the spline through that corner bows the base
+  outward. Two published thick root aerofoils of the data checkout have such bases; their
+  stations' second moments move with the fix, the edgewise most. The other published
+  aerofoils move by far less or not at all.
+- **A flat leading face.** On the thin-walled box of Werthen et al. (2024), 1000 by 500 mm
+  on the mid-line with 4.416 mm walls, given as a rectangle through `BladeGeometry`, the
+  skin mid-line rose about 0.35 mm above the top wall next to the leading face and the
+  skin's solid reached about 0.42 mm (a tenth of the wall) outside the rectangle. In the
+  script of #556, a unit box of half-height 0.25, `Airfoil.surface("upper", 1e-3)` was
+  0.25031. The same rectangle given to `SectionSpec` through `AirfoilSDF` gives the closed
+  form to 1e-14, so the fault is in the aerofoil's surfaces.
+
+**Evidence.** Found by the published benchmark sections ([V9](../../v/V9_benchmark_sections.md),
+Section 3.2; plan row LT2, #482), then a scan of every aerofoil in the published blade
+files for corners away from the leading edge.
+
+**Root cause.** `Airfoil._monotone` fits a cubic spline by arc length through each
+surface. It recognised a corner, and stopped the spline there with a straight last
+segment, only at the trailing end, and only when the turn there was more than three
+times the turn at the point before. A corner anywhere else was passed through by the
+spline, which overshoots on both sides of it; a base drawn as points has its corner
+where the base leaves the surface, a few points before the end.
+
+**Fix.** A corner is now any point from the third on where the surface turns more than
+20 degrees and more than twice as much as at each neighbouring point
+(`Airfoil._corners`), and the spline is fitted piecewise between corners; a piece of one
+segment is straight. Smooth aerofoils have no corner, so their surfaces, and the golden
+numbers, are unchanged. The box is still not built exactly through the loft: an
+`Airfoil` holds each surface as `y(x)`, which has no room for a face along `y`; that is a
+limitation of the input, listed in [V8](../../v/V8_limitations.md) and tracked as #565, and its V9 test stays
+an expected failure for that reason.
+
+**Test.** `tests/blade/test_airfoil_corners.py`: a 30 % foil whose base is drawn in three,
+four and six straight steps keeps the straight base to 1e-9 (fails before the fix), and
+a sparse smooth foil has no corner.
+
+**Status.** Fixed (closes #556).
+
+## BG-161
+
+**Symptom.** On a blade with a medial trailing edge, `mesh.reference_frames` and
+`mesh.surface_tensors` raised `no patch could be built for partition 'trailing_edge_bond'`,
+so a consumer could not orient a laminate on the bond. `mesh.element_curvature` raised
+nothing and gave the bond's elements the plane of a rib: `FLAT`, normal `(0, 0, 1)`.
+Found by a consumer that binds a laminate to the bond.
+
+**Root cause.** `PartitionPatch`, `_patch_for`, `_node_t_on` and `element_tz` looked a
+partition up in the shell graph's `loop` and `webs`. The bond is in `branches`, with the
+stringers. `element_curvature` took every surface but skin and web as lying in a plane of
+constant `z`.
+
+**Fix.** A partition is looked up in the loop, the webs and the branches, so the bond and a
+stringer have a patch like any other run. Only ribs and the tip closure are taken as planes
+of constant `z`.
+
+**Test.** `tests/mesh/test_trailing_edge_bond_fields.py`: the bond's frames at nodes,
+centroids and Gauss points are orthonormal with `e1` along the span, and its elements'
+normals are the mesh's.
+
+**Status.** Fixed (closes #561).
+
+## BG-170
+
+**Symptom.** On a section solid mesh with a medial trailing edge, `thickness_velocities` of a
+skin moved nodes of the outer mould line beside the bond, by up to 0.075 per unit of the
+skin's thickness and 0.22 per unit of one of six plies on a NACA 0024 with 3 mm skins. The
+outline does not move with a skin's thickness. `node_velocities` had the same fault, and the
+layered solid mesh, which reads the same records. Found by a consumer's test that the
+outline stays.
+
+**Root cause.** Past the corner where the two skins meet, the field has no run, so the nodes
+there had no record and took the harmonic extension of their neighbours. That is right
+inside the bond and wrong on its outline: the corner's inner nodes move, and drew the tip
+with them.
+
+**Fix.** A node on the boundary of the mesh past the corner is recorded by its place on the
+blade's closed outline (`SectionSolidMesh.outline`). It stays for a thickness, and takes the
+outline's own velocity for a blade parameter and along the span. The outer node of the
+corner's own column is the end of its skin and is recorded as the skin is; a rounding error
+had left it out on one side. The nodes inside the bond
+still take the harmonic extension, now between the outline and the corner.
+
+**Test.** `tests/mesh/test_trailing_edge_bond_fields.py`: no node of the outline moves for a
+skin or one of its plies, and for a tip chord the recorded nodes move as `oml_polyline`.
+
+**Status.** Fixed (closes #562).
+
+## BG-171
+
+**Symptom.** On a tapered two-web section two nodes at the aft end of the suction-side cap
+were recorded at the end of their run, `t = 1`, where they stand at its start.
+`node_positions` placed them 0.53 m away, at the trailing edge, and `node_velocities` and
+`span_rates` gave them its rates. Found while fixing BG-170.
+
+**Root cause.** The arc coordinate of a node at the start of the loop can come back a
+rounding error below zero, which modulo the loop's length is its end. `_node_records` read
+the run that starts there at that coordinate.
+
+**Fix.** The distance along the run is taken modulo the loop's length, and one within the
+merge distance of a whole turn is the run's start.
+
+**Test.** `tests/mesh/test_trailing_edge_bond_fields.py::test_every_node_is_recorded_beside_itself`.
+
+**Status.** Fixed (closes #563).

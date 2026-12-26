@@ -20,6 +20,7 @@ from implicit_geometry_kernel.geos import signed_area
 from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES
 
 from implicit_geometry_kernel.blade.loft.parallel_cuts import shell_graph_at
+from implicit_geometry_kernel.mesh.extent_checks import extent_problems
 from implicit_geometry_kernel.mesh.shell.face_coordinates import FACE_HOST, RUN_SURFACES, face_coordinates
 from implicit_geometry_kernel.blade.hosts import resolve_insets
 from implicit_geometry_kernel.blade.skeleton import run_t
@@ -39,6 +40,10 @@ def _project_t(points: np.ndarray, xy: np.ndarray) -> float:
     return float(tt[k] + w[k] * (tt[k + 1] - tt[k]))
 
 
+#: Surfaces that lie in a plane of constant ``z``; every other element is on a run of the shell graph.
+_PLANE_SURFACES = ("rib", "tip_closure")
+
+
 def element_tz(mesh, geo) -> tuple[np.ndarray, np.ndarray]:
     """``(t, z)`` of each element's centroid on its partition's patch.
 
@@ -53,14 +58,14 @@ def element_tz(mesh, geo) -> tuple[np.ndarray, np.ndarray]:
     for i, conn in enumerate(mesh.elements):
         c = nodes[list(conn)].mean(axis=0)
         z[i] = float(c[2])
-        if mesh.surface[i] not in ("skin", "web"):
+        if mesh.surface[i] in _PLANE_SURFACES:
             continue
         key = round(float(c[2]), 9)
         graph = cache.get(key)
         if graph is None:
             graph = shell_graph_at(geo, float(c[2]))
             cache[key] = graph
-        runs = {r.name: r for r in graph.loop + graph.webs}
+        runs = {r.name: r for r in (*graph.loop, *graph.webs, *graph.branches)}
         run = runs.get(mesh.partition[i])
         if run is not None:
             t[i] = _project_t(np.asarray(run.points, float), c[:2])
@@ -123,7 +128,7 @@ def _patch_for(mesh, geo, patches: dict, part: str, n_t: int, curvature_tol: flo
     present = []
     for zs in sorted(float(v) for v in mesh.stations):
         graph = shell_graph_at(geo, zs)
-        if any(r.name == part for r in graph.loop + graph.webs):
+        if any(r.name == part for r in (*graph.loop, *graph.webs, *graph.branches)):
             present.append(zs)
     try:
         patch = PartitionPatch(geo, part, present, n_t=n_t, sampling="flag", curvature_tol=curvature_tol)
@@ -409,7 +414,7 @@ def element_curvature(mesh, geo, *, n_t: int = 33, curvature_tol: float = 1e-6,
     n = len(mesh.elements)
     out = _empty_curvature(n)
     elnorm = element_normals(mesh) if orient == "mesh" else None
-    flat = [i for i in range(n) if mesh.surface[i] not in ("skin", "web")]
+    flat = [i for i in range(n) if mesh.surface[i] in _PLANE_SURFACES]
     if flat:
         sign = 1.0 if elnorm is None else np.where(elnorm[flat, 2] < 0.0, -1.0, 1.0)
         _put(out, flat, _flat_plane(len(flat), sign))
@@ -417,7 +422,7 @@ def element_curvature(mesh, geo, *, n_t: int = 33, curvature_tol: float = 1e-6,
     patches: dict = {}
     by_part: dict = {}
     for i, part in enumerate(mesh.partition):
-        if mesh.surface[i] in ("skin", "web"):
+        if mesh.surface[i] not in _PLANE_SURFACES:
             by_part.setdefault(part, []).append(i)
     for part, members in by_part.items():
         idx = np.asarray(members, int)
@@ -500,7 +505,7 @@ def surface_tensors(mesh, geo, *, partition: str, at: str = "nodes", order: int 
     geo:
         The blade the mesh was made from.
     partition:
-        A skin, web or stringer partition name.
+        A skin, web, stringer or trailing-edge bond partition name.
     at:
         ``"nodes"`` (each node of the partition's elements at its own (t, z),
         so a node on a partition boundary takes this side's values),
@@ -728,7 +733,7 @@ def _node_t_on(geo, cache: dict, part: str, xyz: np.ndarray) -> float:
     if graph is None:
         graph = shell_graph_at(geo, float(xyz[2]))
         cache[key] = graph
-    for r in graph.loop + graph.webs:
+    for r in (*graph.loop, *graph.webs, *graph.branches):
         if r.name == part:
             return _project_t(np.asarray(r.points, float), xyz[:2])
     return float("nan")
@@ -991,15 +996,7 @@ def assign_layer_extents(mesh, geo, extents: Sequence[Any]) -> LayerAssignment:
         answer on an element its extent covers.
     """
     extents = list(resolve_insets(extents, geo, _mesh_stations(mesh)))
-    # The checks of ``structure.check_layer_extents``, inline: ``mesh`` does not import ``structure``.
-    problems: list[str] = []
-    seen: set = set()
-    for k, a in enumerate(extents):
-        if a.name in seen:
-            problems.append(f"duplicate layer extent name {a.name!r}")
-        seen.add(a.name)
-        problems += [f"layer {a.layer!r} overlaps itself on {a.host!r} ({a.name!r}, {b.name!r})"
-                     for b in extents[k + 1:] if a.layer == b.layer and a.band.overlaps(b.band)]
+    problems = extent_problems(extents)
     if problems:
         raise ValueError("; ".join(problems))
     n = len(mesh.elements)

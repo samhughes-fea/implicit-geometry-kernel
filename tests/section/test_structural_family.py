@@ -172,3 +172,18 @@ def test_zero_web_family_B_builds_caps_and_one_core(af):
 def test_zero_web_family_C_D_rejected(af, family):
     with pytest.raises(ValueError, match="empty"):
         MultiCellSection(af, web_x_positions=[], structural_family=family)
+
+
+@pytest.mark.parametrize("name", ["0012", "0018", "0030"])
+def test_the_thickest_station_of_a_naca_section_is_the_closed_forms(name):
+    """SG-048: the four-digit thickness is level at x/c = 0.29983, at any thickness (R2)."""
+    x = max_thickness_chord_x(AirfoilSDF.from_naca(name))
+    assert x == pytest.approx(0.299828, abs=3e-4)  # R5.3: Section 3.6, a polygon of 200 points
+
+
+def test_the_thickest_station_moves_smoothly_along_a_blend():
+    """SG-048: it was the thickest of 200 samples, which went back and forth between near sections."""
+    a, b = (AirfoilSDF.from_naca(n).vertices for n in ("0040", "2418"))
+    at = np.array([max_thickness_chord_x(AirfoilSDF((1.0 - w) * a + w * b)) for w in np.linspace(0.0, 1.0, 41)])
+    # its second difference is a small share of a sample's spacing, 5e-3 of the chord
+    assert np.abs(np.diff(at, 2)).max() < 2e-4  # R5.3: Section 3.6

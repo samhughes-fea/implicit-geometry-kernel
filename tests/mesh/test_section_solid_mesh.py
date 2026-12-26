@@ -484,6 +484,20 @@ def test_a_cap_edge_half_the_loop_from_a_web_foot_does_not_take_the_foot():
         assert y.max() > 0.05 and y.min() < -0.05
 
 
+@pytest.mark.parametrize("layout", ["4C-CN-LC-0R", "5D-CN-LC-0R"])
+@pytest.mark.parametrize("n", [2, 3, 4])
+def test_a_web_of_several_layers_beside_a_slanted_cap_face_does_not_fold(layout, n):
+    """BG-173: the row lines inside such a web ended on the cap's inner face carried on
+    past its slanted end, so the web's elements crossed one another."""
+    cut = _cut(layout, "medial")
+    webs = {key for run in cut.shell_graph().webs for key in run.layers}
+    mesh = section_solid_mesh(cut, element_size=0.02, split={key: [1.0] * n for key in webs})
+    assert mesh.min_jacobians().min() > 0.0
+    plain = section_solid_mesh(cut, element_size=0.02)
+    for name, area in plain.region_areas().items():
+        assert mesh.region_areas()[name] == pytest.approx(area, rel=1e-6), name
+
+
 def _pinched(foil: Airfoil, layout: str, skin: float, cap: float, web: float):
     ends = [Station(z, 1.0, foil, pitch_axis=0.3) for z in (0.0, 2.0)]
     return BladeGeometry(ends, layout, skin, cap, web, pitch_axis=0.3, trailing_edge="pinch").section_at(1.0)

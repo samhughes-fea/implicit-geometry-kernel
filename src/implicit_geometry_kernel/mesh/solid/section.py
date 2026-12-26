@@ -40,7 +40,7 @@ from __future__ import annotations
 
 import dataclasses
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any, ClassVar
 
@@ -166,12 +166,29 @@ class SectionSolidMesh:
         The loop nodes whose column is a web's foot, each ``(node, web, t, stack, entry,
         fraction)``: the web row line the column stands on, recorded as a web node is.
         Such a column slides along the loop with the web's face.
+    outline:
+        The nodes on the outer mould line past the corner of a medial trailing edge, each
+        ``(node, s)``. The field carries no run there, so the record is the node's place on
+        the blade's closed outline (``BladeGeometry.oml_polyline``): ``s`` is the index of
+        the outline's point before it plus the fraction to the next.
     node_ident:
         Per node, its name by its place in the mesh's topology, not by coordinates: a
         loop node ``("loop", column name, depth index)``, a web node ``("web", web,
         line, column name)``, a wall element's mid-side node ``("mid", end, end)``;
         ``None`` for a fill region's own nodes. Two meshes of one topology at two
         stations give the same node the same name (the layered solid joins by it).
+    wall_stacks, element_stack:
+        With ``extents``: the stacks the wall elements stand in, each a tuple of ``(layer
+        key, thickness in metres)`` innermost first (from the first face on a web), and per
+        element the index of its own; -1 in a fill region. A layer is whole here, whatever
+        ``split``; where its thickness varies along the wall it is the one at the middle of
+        the element. Empty without ``extents``.
+    extents:
+        The extents the mesh was built with.
+    node_edge:
+        With ``extents``: the nodes on an extent's edge, each ``(node, index in
+        extents, 0 or 1 for the start or the end of its window)``: the node follows the edge
+        along the span.
     node_a, node_n:
         ``(N,)`` each node's arc coordinate and offset through the wall: on the loop the
         shared mid-line coordinate ``a`` (``ShellGraph.arc_intervals``) and ``n`` from
@@ -211,6 +228,11 @@ class SectionSolidMesh:
     outward: float = 1.0
     feet: tuple[tuple[int, str, float, int, int, float], ...] = ()
     node_ident: tuple[Any, ...] = ()
+    wall_stacks: tuple[tuple[tuple[str, float], ...], ...] = ()
+    element_stack: np.ndarray = field(default_factory=lambda: np.zeros(0, int))
+    extents: tuple[Any, ...] = ()
+    node_edge: tuple[tuple[int, int, int], ...] = ()
+    outline: tuple[tuple[int, float], ...] = ()
 
     #: Frames of the array fields (plan CR14, decision 0050 rule 6). Node coordinates and
     #: the 2D ``tangent`` and ``normal`` are in the mesh's own plane (blade ``x, y`` on a
@@ -224,6 +246,7 @@ class SectionSolidMesh:
         "e1": ("xyz", "vector", "1"), "e3": ("xyz", "vector", "1"),
         "node_t": (None, "scalar", "1"), "node_stack": (None, "scalar", "index"), "node_entry": (None, "scalar", "index"),
         "node_fraction": (None, "scalar", "1"), "node_scale": (None, "scalar", "1"),
+        "element_stack": (None, "scalar", "index"),
     }
     FIELD_ATLAS: ClassVar[dict] = {"E": "basis"}
 
@@ -282,7 +305,8 @@ class SectionSolidMesh:
         mid-line plus half its gauge along the outward normal ``N``), and ``depth`` the
         column scale times the thicknesses of the stack entries above the node plus its
         fraction of its own entry. A web node is the web's mid-line point plus its offset
-        along the left normal, measured from the left face the same way. On this mesh's
+        along the left normal, measured from the left face the same way. A node of
+        :attr:`outline` is that place on the outline of the field's blade. On this mesh's
         own field and ``z`` it differs from :attr:`nodes` only by the field's fidelity to
         the cut. Defined for a ``"z"`` mesh.
         """
@@ -292,8 +316,26 @@ class SectionSolidMesh:
             raise ValueError("this mesh carries no node records")
         zz = float(self.z if z is None else z)
         thick = _key_thicknesses(blade_field, zz)
-        return self._place(blade_field, zz, thick, self.node_run, self.node_t, self.node_stack, self.node_entry,
-                           self.node_fraction, self.node_scale)
+        out = self._place(blade_field, zz, thick, self.node_run, self._node_t_at(blade_field, zz), self.node_stack,
+                          self.node_entry, self.node_fraction, self.node_scale)
+        if self.outline:
+            P = np.asarray(blade_field.geo.oml_polyline(zz), float)[:, :2]
+            for k, s in self.outline:
+                i = min(int(s), len(P) - 2)
+                out[k] = P[i] + (s - i) * (P[i + 1] - P[i])
+        return out
+
+    def _node_t_at(self, blade_field: Any, z: float) -> np.ndarray:
+        """:attr:`node_t`, with the nodes on an extent's edge moved as the edge moves from this mesh's ``z``."""
+        if not self.node_edge:
+            return self.node_t
+        from implicit_geometry_kernel.blade import resolve_insets
+
+        here, there = (resolve_insets(self.extents, blade_field.geo, (float(q),)) for q in (self.z, z))
+        out = np.array(self.node_t, float)
+        for node, k, end in self.node_edge:
+            out[node] += float(there[k].t_window(float(z))[end]) - float(here[k].t_window(self.z)[end])
+        return out
 
     def _feet_positions(self, blade_field: Any, z: float) -> np.ndarray:
         """``(len(feet), 2)`` the point of each foot's web row line, at its web ``t``."""
@@ -345,6 +387,10 @@ class SectionSolidMesh:
                node_scale: np.ndarray) -> np.ndarray:
         out = np.full((len(node_run), 2), np.nan)
         runs = np.asarray(node_run, dtype=object)
+        if self.extents:
+            from implicit_geometry_kernel.mesh.solid.wall_extents import extent_thickness
+
+            own = extent_thickness(self.extents, blade_field.geo, zz)
         loop_names = set(thick.get("__loop__", ()))
         for name in sorted(set(node_run) - {""}):
             sel = np.flatnonzero(runs == name)
@@ -358,7 +404,10 @@ class SectionSolidMesh:
             total = np.empty(len(sel))
             for i, k in enumerate(sel):
                 stack = self.stacks[int(node_stack[k])]
-                th = [share * keys.get(key, 0.0) for key, share in stack]
+                if self.extents:
+                    th = [share * own(name, key, float(t[i]), keys.get(key, 0.0)) for key, share in stack]
+                else:
+                    th = [share * keys.get(key, 0.0) for key, share in stack]
                 j = int(node_entry[k])
                 depth[i] = float(sum(th[:j])) + float(node_fraction[k]) * th[j]
                 total[i] = float(sum(th))
@@ -405,8 +454,8 @@ class SectionSolidMesh:
 
         Exact for the node records: on the loop the outer mould line stays and the nodes
         below the layer move in along the outward normal (by their fraction inside it); on
-        a web the web's faces move apart about its mid-line. Fill nodes take the harmonic
-        extension. Needs the frames' 2D normals, so it is read from the ``normal`` field at each
+        a web the web's faces move apart about its mid-line. The nodes of :attr:`outline`
+        stay. Fill nodes take the harmonic extension. Needs the frames' 2D normals, so it is read from the ``normal`` field at each
         node's element.
 
         With ``sublayer`` (an index of ``split``'s sub-layers of ``key``, as the elements'
@@ -455,6 +504,8 @@ class SectionSolidMesh:
                 out[k] = -self.node_scale[k] * r * normal[k]
             else:
                 out[k] = (r - 0.5 * total(sid, False)) * normal[k]
+        for k, _s in self.outline:
+            out[k] = 0.0
         dirs = self._foot_directions()
         feet = np.array([(rate(sid, j, f, False) - 0.5 * total(sid, False)) * dirs[1][q]
                          for q, (_n, _w, _t, sid, j, f) in enumerate(self.feet)]).reshape(-1, 2)
@@ -997,6 +1048,7 @@ def section_solid_mesh(
     field: Any = None,
     columns: Sequence[float] | None = None,
     web_columns: Mapping[str, Sequence[float]] | None = None,
+    extents: Sequence[Any] | None = None,
 ) -> SectionSolidMesh:
     """The conforming solid mesh of a section's material (decision 0049; provisional, U5).
 
@@ -1038,6 +1090,16 @@ def section_solid_mesh(
         such as a shell mesh's web nodes: the web band's element columns, with those
         the mesher needs of its own (cap end faces on the web's faces); positions
         outside the band (inside the skin wall) are left out.
+    extents:
+        Optional :class:`~implicit_geometry_kernel.structure.LayerExtent` layers, as
+        ``SectionJet.layer_assignment`` takes them, for walls whose layers end part-way
+        (R14 Section 3.7). Where an extent reaches a wall, the wall's stack there is the
+        extents' alone, as the reports of decision 0036 build it: a skin's or cap's ends on
+        the outer mould line, a web's is centred. Every edge of an extent is a mesh line,
+        whatever its ``mesh_lines``, and its elements end on a face there. Where none
+        reaches, the wall keeps its own layers. A web still cuts a cap: the extents that
+        lie inside the skin on a cap's run end on the cap's end faces. ``split`` then also
+        splits the extents' layer keys.
 
     Returns
     -------
@@ -1046,7 +1108,9 @@ def section_solid_mesh(
     Raises
     ------
     ValueError
-        Bad options, or a section the mesher cannot place a layer or web in.
+        Bad options, or a section the mesher cannot place a layer or web in; ``extents``
+        that overlap themselves, that give a web another thickness than the gap its cap
+        faces leave, or that turn a wall element inside out.
     NotImplementedError
         The section has a region kind the mesher does not cover yet (trailing-edge
         bonds, inserts), or a curved web.
@@ -1068,14 +1132,24 @@ def section_solid_mesh(
     with capture_events() as events:
         # on the normal plane the mesher reads the jet: the field's runs where the plane
         # meets them, not the z cut projected onto it (decision 0050 rule 1)
-        mesh = _Mesher(_JetCut(jet) if on_plane else cut, element_size, int(rows_per_layer), int(order), split,
-                       regions, columns=columns, web_columns=web_columns).build()
+        on = _JetCut(jet) if on_plane else cut
+        if extents is None:
+            mesh = _Mesher(on, element_size, int(rows_per_layer), int(order), split, regions, columns=columns,
+                           web_columns=web_columns).build()
+        else:
+            if columns is not None or web_columns is not None:
+                raise ValueError("extents cannot be given with prescribed columns or web_columns")
+            from implicit_geometry_kernel.mesh.solid.web_extents import _ExtentMesher
+
+            mesh = _ExtentMesher(on, element_size, int(rows_per_layer), int(order), split, regions,
+                                 extents=extents).build()
     if on_plane:
         mesh = replace(mesh, plane=str(getattr(jet, "plane", "normal")))
     record = collect_provenance(
         "section_solid_mesh", inputs_digest=geometry_digest(_OneCut(cut), [float(cut.z)]), events=events,
         details={"element_size": element_size, "rows_per_layer": int(rows_per_layer), "split": dict(split or {}),
-                 "regions": regions, "columns": None if columns is None else len(columns)})
+                 "regions": regions, "columns": None if columns is None else len(columns),
+                 "extents": None if extents is None else [str(e.name) for e in extents]})
     mesh = replace(mesh, build=record)
     fld = getattr(jet, "_field", None) if jet is not None else None
     if fld is None and field is not None:
@@ -1194,6 +1268,8 @@ class _JetCut:
         self.z = float(jet.z)
         self.chord = float(jet.cut.chord)
         self._graph: Any = None
+        line = getattr(jet.cut, "_outline", None)
+        self._outline = None if line is None else np.asarray(jet._plane_xy(line), float)[:, :2]
 
     def _moved(self, run: Any) -> Any:
         pts = np.asarray(run.points, float)
@@ -1234,6 +1310,9 @@ def _circular_sorted(values: Sequence[float], L: float) -> list[float]:
 
 
 class _Mesher:
+    #: columns the trailing-edge wedge adds outside its paired part
+    _open_columns: Sequence[float] = ()
+
     def __init__(self, cut: Any, element_size: float | None, rows: int, order: int,
                  split: Mapping[str, Sequence[float]] | None, regions: str,
                  columns: Sequence[float] | None = None,
@@ -1738,9 +1817,7 @@ class _Mesher:
         self.sources_found = [(a, name) for a, name, _ in self._sources(webs) if name not in closed]
         if self.merge_plan:
             self._follow_plan(webs)
-        # prescribed columns are the same at every station of a chunk, and a corner inside a run is not
-        fixed = [float(a) for a in (loop.corners() if self.columns is None else loop.a0)]
-        fixed += [f.a for f in self._faces]
+        fixed = self._breaks()
         for w in webs:
             for end in w["feet"]:
                 fixed += list(end)
@@ -1790,6 +1867,7 @@ class _Mesher:
                 am = (a + span / 2.0) % L
                 k = loop.run_index(am)
             seg_layers.append((k, am, self.present(k, am), span <= _SUM_ROUNDOFF * L))
+        self._seg_layers = seg_layers
         col_depths: list[np.ndarray] = []
         named: list[np.ndarray] = []
         for i in range(M):
@@ -1867,42 +1945,69 @@ class _Mesher:
             Rc = [d for d in col_depths[j] if d <= dr[-1] + _ROUNDOFF]
             P, T = loop.at(am, side[i] or side[j]) if flat else loop.at(am)
             nrm = loop.outward(T)[0]
-            rows = self._zip(Lc, Rc, dl, dr)
-            for (l0, l1, r0, r1) in rows:
+            for (l0, l1, r0, r1, rl0, rl1, rr0, rr1, row) in self._strip(
+                    Lc, Rc, dl, dr, any(x.thickness <= 0.0 for x in lay)):
                 # element corners in column/depth form; repeated nodes collapse to triangles
                 c = [loop_node(i, l0), loop_node(j, r0), loop_node(j, r1), loop_node(i, l1)]
-                # row coordinate of each depth in this segment's own row lines, for the mid-nodes
-                rl0, rl1 = np.interp(l0, dl, np.arange(len(dl))), np.interp(l1, dl, np.arange(len(dl)))
-                rr0, rr1 = np.interp(r0, dr, np.arange(len(dr))), np.interp(r1, dr, np.arange(len(dr)))
-                if dl[-1] <= 0.0:          # a collapsed column (the trailing-edge tip)
-                    rl0, rl1 = rr0, rr1
-                if dr[-1] <= 0.0:
-                    rr0, rr1 = rl0, rl1
                 m01 = float(np.interp(0.5 * (rl0 + rr0), np.arange(len(dm)), dm))
                 m23 = float(np.interp(0.5 * (rl1 + rr1), np.arange(len(dm)), dm))
                 mids = [None, None, None, None] if flat else [
-                    edge_mid(am, m01, c[0], c[1]), None, edge_mid(am, m23, c[2], c[3]), None]
+                    edge_mid(self._mid_column(i, j, am, m01), m01, c[0], c[1]), None,
+                    edge_mid(self._mid_column(i, j, am, m23), m23, c[2], c[3]), None]
                 if self.face_at(stations[i]) is None and scale[i] > 0 and not tip[i] and i not in self.tail:
                     mids[3] = loop_mid(stations[i], 0.5 * (l0 + l1), side[i])
                 if self.face_at(stations[j]) is None and scale[j] > 0 and not tip[j] and j not in self.tail:
                     mids[1] = loop_mid(stations[j], 0.5 * (r0 + r1), side[j])
-                row = int(np.clip(np.floor(0.5 * (rl0 + rl1)), 0, len(dl) - 2))
-                if any(x.thickness <= 0.0 for x in lay):
-                    # a sub-layer of no thickness (a layer that is not at this station, kept
-                    # for the layered solid's one topology) has coincident row lines: the
-                    # element is the one of the row its middle depth lies in
-                    dd, lo, hi = (dl, l0, l1) if dl[-1] > 0.0 else (dr, r0, r1)
-                    row = int(np.clip(np.searchsorted(dd, 0.5 * (lo + hi), side="right") - 1, 0, len(dd) - 2))
                 layer = lay[::-1][row // self.rows]
                 if flat and bond is not None:
-                    layer = _Layer(layer.key, layer.thickness,
-                                   list(bond.layers).index(layer.key) if layer.key in bond.layers else -1,
-                                   layer.sublayer)
+                    layer = dataclasses.replace(
+                        layer, position=list(bond.layers).index(layer.key) if layer.key in bond.layers else -1,
+                        partial=None)
                 self.add(c, mids, region, rkind, layer, T[0], nrm, row % self.rows)
         self._mesh_webs(webs, loop_node, col_depths)
+        self._after_walls()
         if self.fill:
             self._fill_cells()
         return self._result()
+
+    def _after_walls(self) -> None:
+        """Called when the loop's and the webs' elements are made, before the cells are filled."""
+
+    def _breaks(self) -> list[float]:
+        """The loop positions that are columns: the run ends, the loop's corners and the cap end faces."""
+        # prescribed columns are the same at every station of a chunk, and a corner inside a run is not
+        ends = self.loop.corners() if self.columns is None else self.loop.a0
+        return [*(float(a) for a in ends), *(f.a for f in self._faces)]
+
+    def _mid_column(self, i: int, j: int, am: float, d: float) -> float:
+        """Where a mid-side node of the segment from column ``i`` to ``j`` stands at depth ``d``."""
+        return am
+
+    def _strip(self, Lc: list[float], Rc: list[float], dl: np.ndarray, dr: np.ndarray, closed: bool
+               ) -> list[tuple[float, float, float, float, float, float, float, float, int]]:
+        """A segment's elements ``(l0, l1, r0, r1, rl0, rl1, rr0, rr1, row)``.
+
+        The depths on its two columns (:meth:`_zip`), each one's coordinate in the segment's
+        own row lines (for the mid-side nodes), and the row the element is in. ``closed``:
+        the segment has a sub-layer of no thickness.
+        """
+        out = []
+        for l0, l1, r0, r1 in self._zip(Lc, Rc, dl, dr):
+            rl0, rl1 = (float(np.interp(x, dl, np.arange(len(dl)))) for x in (l0, l1))
+            rr0, rr1 = (float(np.interp(x, dr, np.arange(len(dr)))) for x in (r0, r1))
+            if dl[-1] <= 0.0:          # a collapsed column (the trailing-edge tip)
+                rl0, rl1 = rr0, rr1
+            if dr[-1] <= 0.0:
+                rr0, rr1 = rl0, rl1
+            row = int(np.clip(np.floor(0.5 * (rl0 + rl1)), 0, len(dl) - 2))
+            if closed:
+                # a sub-layer of no thickness (a layer that is not at this station, kept
+                # for the layered solid's one topology) has coincident row lines: the
+                # element is the one of the row its middle depth lies in
+                dd, lo, hi = (dl, l0, l1) if dl[-1] > 0.0 else (dr, r0, r1)
+                row = int(np.clip(np.searchsorted(dd, 0.5 * (lo + hi), side="right") - 1, 0, len(dd) - 2))
+            out.append((l0, l1, r0, r1, rl0, rl1, rr0, rr1, row))
+        return out
 
     def _column_names(self, webs: list[dict], stations: list[float], side: list[int], tip: list[bool],
                       pair: dict[int, tuple[int, bool]]) -> list[Any]:
@@ -2256,6 +2361,13 @@ class _Mesher:
 
         a_s = edge(lo_s, lo_s - step)
         a_p = edge(hi_s, hi_s + step)
+
+        def across(a: float, window: tuple[float, float]) -> float:
+            """The position on the other side whose column meets the one at ``a`` on the medial axis."""
+            m, o, ray = medial(a)
+            return float(loop.locate(o - m * ray, window=window)[0])
+
+        a_s, a_p = self._wedge_ends(a_s, tip, a_p, step, across)
         s_span = (tip - a_s) % L
         n = max(1, int(np.ceil(s_span / self.h - _COINCIDENT)))
         s_st = [(a_s + s_span * q / n) % L for q in range(n)]
@@ -2265,14 +2377,12 @@ class _Mesher:
                              if _MERGE * self.h < (a - a_s) % L < s_span - _MERGE * self.h},
                             key=lambda a: (a - a_s) % L)
             s_st = [a_s % L, *inside]
+        s_st, partner = self._wedge_columns(s_st, a_s, tip, a_p, step, across)
         entries: list[list[Any]] = []     # [a, side, scale, tip, partner entry or None, follower]
-        for a_old in stations:
+        for a_old in [*stations, *self._open_columns]:
             if not ((a_old - a_s) % L <= (a_p - a_s) % L + _SUM_ROUNDOFF):
-                entries.append([float(a_old), 0, 1.0, False, None, False])
-        p_window = (tip, (a_p + step) % L)
-        for a in s_st:
-            m, o, ray = medial(a)
-            ap, _ = loop.locate(o - m * ray, window=p_window)
+                entries.append([float(a_old), 0, self._open_scale(float(a_old)), False, None, False])
+        for a, ap in zip(s_st, partner):
             es: list[Any] = [a, 0, scale_of(a), False, None, False]
             ep: list[Any] = [ap, 0, scale_of(ap), False, es, True]
             es[4] = ep
@@ -2307,6 +2417,19 @@ class _Mesher:
         self.wedge = (a_s, tip, a_p)
         return ([e[0] for e in entries], [e[1] for e in entries], [e[2] for e in entries],
                 [e[3] for e in entries], pair)
+
+    def _wedge_ends(self, a_s: float, tip: float, a_p: float, step: float, across: Any) -> tuple[float, float]:
+        """The wedge's start on each side (the two sides have one stack thickness: as found)."""
+        return a_s, a_p
+
+    def _wedge_columns(self, s_st: list[float], a_s: float, tip: float, a_p: float, step: float, across: Any
+                       ) -> tuple[list[float], list[float]]:
+        """The wedge's columns on the first side and each one's partner on the other."""
+        return s_st, [across(a, (tip, (a_p + step) % self.loop.length)) for a in s_st]
+
+    def _open_scale(self, a: float) -> float:
+        """The depth scale of a column outside the wedge."""
+        return 1.0
 
     def _tail_columns(self, a: float) -> list[tuple[np.ndarray, tuple[np.ndarray, np.ndarray]]]:
         """The columns between the loop's corner at ``a`` and a pinched tip more than an element past it.
@@ -2347,12 +2470,24 @@ class _Mesher:
         d = float(sum(x.thickness for x in lay))
         return self.column_point(a, d)
 
+    def _web_runs(self) -> tuple[Any, ...]:
+        """The webs meshed as one band of one stack each (:meth:`_webs`, :meth:`_mesh_webs`)."""
+        return tuple(self.graph.webs)
+
+    def _web_stack(self, run: Any) -> list[_Layer]:
+        """A web's layers from its first face to its last (along its left normal)."""
+        keys = tuple(run.layers)
+        th = tuple(getattr(run, "layer_thicknesses_m", ()) or ()) or (float(run.thickness),)
+        if len(th) != len(keys):
+            th = tuple([float(run.thickness) / len(keys)] * len(keys))
+        return _split_layers(keys, th, self.split)
+
     def _webs(self) -> list[dict]:
         """Each web: its row lines across the thickness and where each meets the loop's inner face."""
         loop = self.loop
         L = loop.length
         out = []
-        for run in self.graph.webs:
+        for run in self._web_runs():
             P = np.asarray(run.points, float)[:, :2]
             if len(P) < 2:
                 continue
@@ -2361,11 +2496,7 @@ class _Mesher:
             m = np.array([-e[1], e[0]])
             if np.max(np.abs((P - w0) @ m)) > _SOLVE * max(1.0, float(np.linalg.norm(w1 - w0))):
                 raise NotImplementedError(f"web {run.name!r} is not straight")
-            keys = tuple(run.layers)
-            th = tuple(getattr(run, "layer_thicknesses_m", ()) or ()) or (float(run.thickness),)
-            if len(th) != len(keys):
-                th = tuple([float(run.thickness) / len(keys)] * len(keys))
-            layers = _split_layers(keys, th, self.split)
+            layers = self._web_stack(run)
             total = float(sum(x.thickness for x in layers))
             line_list = [-0.5 * total]
             for lay in layers:
@@ -2398,7 +2529,7 @@ class _Mesher:
                     if centre.size:
                         for c in centre:
                             feet[k][int(c)] = a_run
-                    else:
+                    elif not self._on_row_line(lines, x_run, feet[k], a_run):
                         per_end[k].append((x_run, a_run))
             # a sub-layer of no thickness on the mid-line (its two row lines are one line
             # there): the junction's line is inside it, a line of its own between the two,
@@ -2409,7 +2540,7 @@ class _Mesher:
                 else None
             for k, f in enumerate(feet):
                 lo, hi = min(f, key=lambda x: (x - f[0] + 0.5 * L) % L), max(f, key=lambda x: (x - f[0] + 0.5 * L) % L)
-                for a in [*loop.a0, *[fc.a for fc in self._faces]]:
+                for a in self._breaks():
                     at_junction = junction[k]
                     if at_junction is not None and \
                             abs((a - at_junction + 0.5 * L) % L - 0.5 * L) <= _COINCIDENT * max(1.0, L):
@@ -2481,6 +2612,13 @@ class _Mesher:
                             ids=line_ids))
         return out
 
+    def _on_row_line(self, lines: np.ndarray, x: float, feet: list[float], a: float) -> bool:
+        """True where a junction's line at ``x`` is taken by one of the web's own.
+
+        Never here: a web has one count of row lines at every station of a blade.
+        """
+        return False
+
     @staticmethod
     def _pair_extra_lines(lines: np.ndarray, per_end: list[list[tuple[float, float]]]
                           ) -> list[tuple[float, float | None, float | None]]:
@@ -2532,21 +2670,28 @@ class _Mesher:
                 return float((self._inner_face(a % L, side) - w0) @ m) - nk
             # the wall's depth jumps at a cap's end face, so the faces are ends of the search's steps:
             # a thin web's foot between two of them is not stepped over
-            xs = np.unique(np.concatenate([a_end + np.linspace(-span, span, 81), at_faces]))
+            xs = np.unique(np.concatenate([self._foot_samples(a_end, span), at_faces]))
             gs = np.array([g(x, -1) for x in xs])
             cand = [i for i in range(len(xs) - 1) if gs[i] == 0.0 or gs[i] * gs[i + 1] < 0.0]
             if not cand:
                 raise ValueError("a web does not meet the skin's inner face")
-            i = min(cand, key=lambda i: abs(xs[i] - a_end))
-            x0, x1 = xs[i], xs[i + 1]
-            for _ in range(60):
-                xm = 0.5 * (x0 + x1)
-                if g(x0, -1) * g(xm, -1) <= 0.0:
-                    x1 = xm
-                else:
-                    x0 = xm
-            a = (0.5 * (x0 + x1)) % L
-            for b in [*(f.a for f in self._faces), *loop.a0]:
+
+            def root(x0: float, x1: float) -> float:
+                for _ in range(60):
+                    xm = 0.5 * (x0 + x1)
+                    if g(x0, -1) * g(xm, -1) <= 0.0:
+                        x1 = xm
+                    else:
+                        x0 = xm
+                return (0.5 * (x0 + x1)) % L
+
+            i = self._first_foot(cand, xs, a_end)
+            a = root(xs[i], xs[i + 1])
+            if self._off_cap(a, nk, w0, m):
+                # beside a slanted face the line can cross the skin and the cap's inner
+                # face carried on past its end, which no material has (BG-173)
+                a = next((b for b in self._beside_faces(a_end, span, g, root) if not self._off_cap(b, nk, w0, m)), a)
+            for b in [*(f.a for f in self._faces), *self._breaks()]:
                 if abs((b - a + 0.5 * L) % L - 0.5 * L) <= self.merge:
                     a = float(b)
             for f in self._faces:
@@ -2560,33 +2705,71 @@ class _Mesher:
             out.append(a)
         return out
 
+    def _off_cap(self, a: float, nk: float, w0: np.ndarray, m: np.ndarray) -> bool:
+        """True where a web line's foot at ``a`` is on no material: a cap's slanted end face stands between.
+
+        The cap's inner face starts at the face's inner end, so between the face's column
+        and that end there is none; and at the column itself the inner face steps from the
+        skin to the cap, which a line that is not on the face's outer corner only jumps.
+        """
+        L = self.loop.length
+        for f in self._faces:
+            lean = (f.a_inner - f.a + 0.5 * L) % L - 0.5 * L
+            into = float(np.sign(lean))
+            off = ((a - f.a + 0.5 * L) % L - 0.5 * L) * into
+            if not -self.merge <= off < abs(lean) - self.merge or \
+                    (off <= self.merge and abs(float((f.outer - w0) @ m) - nk) <= self.merge):
+                continue
+            x = (f.a + into * self.merge) % L
+            if float(sum(lay.thickness for lay in self.present(self.loop.run_index(x), x))) > f.depth * (1.0 + _MERGE):
+                return True
+        return False
+
+    def _beside_faces(self, a_end: float, span: float, g: Callable[[float, int], float],
+                      root: Callable[[float, float], float]) -> list[float]:
+        """Every crossing of ``g`` within ``span`` of ``a_end``, nearest first, the cap end faces' two sides told apart."""
+        L = self.loop.length
+        eps = 4.0 * self.loop.tol
+        more = [a_end + (b - a_end + 0.5 * L) % L - 0.5 * L + side
+                for f in self._faces for b in (f.a, f.a_inner) for side in (-eps, eps)]
+        xs = np.unique(np.concatenate([self._foot_samples(a_end, span), [x for x in more if abs(x - a_end) < span]]))
+        gs = np.array([g(x, -1) for x in xs])
+        found = [root(float(xs[i]), float(xs[i + 1])) for i in np.flatnonzero((gs[:-1] == 0.0) | (gs[:-1] * gs[1:] < 0.0)).tolist()
+                 if xs[i + 1] - xs[i] > 3.0 * eps]
+        return sorted(found, key=lambda b: abs((b - a_end + 0.5 * L) % L - 0.5 * L))
+
+    def _foot_samples(self, a_end: float, span: float) -> np.ndarray:
+        """The loop positions between which a web line's foot is looked for."""
+        return np.asarray(a_end + np.linspace(-span, span, 81))
+
+    def _first_foot(self, cand: list[int], xs: np.ndarray, a_end: float) -> int:
+        """The interval of ``xs``, among those where the web line crosses the inner face, that holds its foot."""
+        return min(cand, key=lambda i: abs(xs[i] - a_end))
+
     def _on_face(self, f: _Face, nk: float, w0: np.ndarray, m: np.ndarray) -> bool:
         """True where the web line at offset ``nk`` runs along face ``f``."""
         tol = _MERGE * max(float(np.linalg.norm(f.inner - f.outer)), _SUM_ROUNDOFF) + _COINCIDENT
         return abs(float((f.outer - w0) @ m) - nk) <= tol and abs(float((f.inner - w0) @ m) - nk) <= tol
 
-    def _mesh_webs(self, webs: list[dict], loop_node: Any, col_depths: list[np.ndarray]) -> None:
-        loop = self.loop
-        L = loop.length
+    def _foot_node(self, a: float, loop_node: Any, col_depths: list[np.ndarray]) -> int:
+        """The loop's node a web row line that ends at ``a`` stands on."""
+        L = self.loop.length
         st = np.asarray(self.stations)
+        away = np.abs((st - a + 0.5 * L) % L - 0.5 * L)
+        i = int(np.argmin(away))
+        if away[i] > _MERGE * self.h:
+            raise ValueError("internal: a web foot is not a loop station")
+        face = self.face_at(st[i])
+        lay = self.present(self.loop.run_index(st[i]), st[i])
+        cands = col_depths[i]
+        if face is not None:
+            return int(loop_node(i, float(cands[np.argmin(np.abs(cands - face.depth))])))
+        d = float(sum(x.thickness for x in lay)) * self.scale[i]
+        return int(loop_node(i, float(cands[np.argmin(np.abs(cands - d))])))
 
-        def station(a: float) -> int:
-            d = np.abs((st - a + 0.5 * L) % L - 0.5 * L)
-            i = int(np.argmin(d))
-            if d[i] > _MERGE * self.h:
-                raise ValueError("internal: a web foot is not a loop station")
-            return i
-
+    def _mesh_webs(self, webs: list[dict], loop_node: Any, col_depths: list[np.ndarray]) -> None:
         def foot_node(a: float) -> int:
-            i = station(a)
-            face = self.face_at(st[i])
-            k = loop.run_index(st[i])
-            lay = self.present(k, st[i])
-            cands = col_depths[i]
-            if face is not None:
-                return loop_node(i, float(cands[np.argmin(np.abs(cands - face.depth))]))
-            d = float(sum(x.thickness for x in lay)) * self.scale[i]
-            return loop_node(i, float(cands[np.argmin(np.abs(cands - d))]))
+            return self._foot_node(a, loop_node, col_depths)
 
         key_of = {i: k for k, i in self.node_key.items()}
         # the loop elements' sides: a web row along one of them (a cap's end face) is one
@@ -2785,6 +2968,7 @@ class _Mesher:
                 continue
             tris = triangulate_ring(np.column_stack([P[::-1], np.zeros(len(P))]), size=self.h,
                                     pattern="unstructured", split_boundary=False)
+            tris = self._core_triangles(P[::-1], tris[:, :, :2])
             # the core most of the cell lies in: a cell can wrap round another one, and a point
             # of its boundary or its middle can be in the wrong core
             T = np.asarray(tris, float)[:, :, :2]
@@ -2812,6 +2996,10 @@ class _Mesher:
                     ids.append(hit)
                 self.add(ids, [None] * 3, region.name, region.kind, None, np.full(2, np.nan), np.full(2, np.nan))
 
+    def _core_triangles(self, ring: np.ndarray, tris: np.ndarray) -> np.ndarray:
+        """The triangles of a cell's fill that are meshed."""
+        return tris
+
     # --------------------------------------------------------------- result
     def _element_runs(self) -> tuple[tuple[str, ...], np.ndarray]:
         """Each wall element's run and that run's ``t`` at the element's centroid (``run_t``)."""
@@ -2836,6 +3024,10 @@ class _Mesher:
             t[sel] = tt[seg] + u[k, seg] * (tt[seg + 1] - tt[seg])
         return tuple(names), t
 
+    def _share(self, lay: _Layer, whole: dict[str, float]) -> float:
+        """The part of its layer key's thickness (``whole``, the run's own layers) that ``lay`` is."""
+        return float(lay.thickness) / max(float(whole.get(lay.key, lay.thickness)), _TINY)
+
     def _node_records(self) -> tuple:
         """Each wall node's run, ``t``, stack, entry, fraction and column scale (see ``SectionSolidMesh``)."""
         loop = self.loop
@@ -2855,8 +3047,7 @@ class _Mesher:
             if len(th) != len(keys):
                 th = tuple([float(run_obj.thickness) / max(len(keys), 1)] * len(keys))
             whole = dict(zip(keys, th))
-            st = tuple((lay.key, float(lay.thickness) / max(float(whole.get(lay.key, lay.thickness)), _TINY))
-                       for lay in layers)
+            st = tuple((lay.key, self._share(lay, whole)) for lay in layers)
             if st not in index:
                 index[st] = len(stacks)
                 stacks.append(st)
@@ -2880,6 +3071,10 @@ class _Mesher:
             be = (bP[-1] - bP[0])
             blen = float(np.linalg.norm(be))
             be = be / max(blen, _TINY)
+            # the corner's mid-line point and the tangent of each skin that ends there
+            a_corner = float(loop.locate(bP[0])[0])
+            corner = [(bP[0], loop.at(a_corner, side)[1][0]) for side in (-1, 1)]
+        past_corner: set[int] = set()
         for i in range(N):
             host = self.host[i]
             if i in self.straight_mid:
@@ -2887,12 +3082,16 @@ class _Mesher:
             if host == "loop" and bond is not None:
                 # a node of the trailing-edge bond past the corner of a medial trailing edge:
                 # the field carries no bond run, so it moves with its neighbours (the
-                # harmonic extension, as a fill node)
+                # harmonic extension, as a fill node), or with the outline if it is on it
+                # (``_outline_records``)
                 q = nodes[i] - bP[0]
                 u = float(q @ be / max(blen, _TINY))
                 if u > _MERGE * self.h / max(blen, _TINY) and \
                         abs(where[i][1]) > 0.5 * float(loop.gauge[loop.run_index(where[i][0])]) * (1.0 - _MERGE):
-                    continue
+                    if not any(abs(float((nodes[i] - P_) @ T_)) <= _MERGE * self.h for P_, T_ in corner):
+                        past_corner.add(i)
+                        continue
+                    # on the corner's own column: the end of a skin, recorded as the skin is
             if i in self.tail_nodes:
                 # past the loop's corner: on the end of its side's run, at its own depth
                 sd, sc, d = self.tail_nodes[i]
@@ -2928,7 +3127,9 @@ class _Mesher:
                         k, n_off, a = other, m_o[1], m_o[2] % loop.length
                 r = loop.runs[k]
                 run[i] = r.name
-                t[i] = float(np.interp(a - loop.a0[k], cum[k], loop.tt[k]))
+                along = (a - loop.a0[k]) % loop.length
+                # a rounding error before the run's start is its start, not a turn of the loop on
+                t[i] = float(np.interp(0.0 if along > loop.length - near else along, cum[k], loop.tt[k]))
                 sc = float(self._medial_scale(a)) if wedge else 1.0
                 d = (0.5 * float(loop.gauge[k]) - n_off) / max(sc, _TINY)
                 layers = self.present(k, a)[::-1]
@@ -2989,7 +3190,29 @@ class _Mesher:
                 j, f = place(0, line + 0.5 * float(sum(th)), th)
                 feet.append((i, r.name, tw, sid, j, f))
         return (tuple(run), t, stack_id, entry, frac, scale, tuple(stacks), (-1.0 if loop.ccw else 1.0),
-                tuple(feet))
+                tuple(feet), self._outline_records(past_corner))
+
+    def _outline_records(self, nodes: set[int]) -> tuple[tuple[int, float], ...]:
+        """The place on the cut's outer mould line of each of ``nodes`` on the mesh's boundary."""
+        P = getattr(self.cut, "_outline", None)
+        if P is None or not nodes:
+            return ()
+        sides: dict[tuple[int, int], list[int]] = {}
+        for el, kind in zip(self.el, self.el_kind):
+            nc = 4 if kind[0] == "Q" else 3
+            for i in range(nc):
+                a, b = int(el[i]), int(el[(i + 1) % nc])
+                sides.setdefault((min(a, b), max(a, b)), []).append(int(el[nc + i]) if len(el) > nc else a)
+        edge = {k for ends, mids in sides.items() if len(mids) == 1 for k in (*ends, mids[0])}
+        start, step = P[:-1], np.diff(P, axis=0)
+        length2 = np.maximum(np.einsum("ij,ij->i", step, step), _TINY)
+        out = []
+        for k in sorted(nodes & edge):
+            q = np.asarray(self.nodes[k], float) - start
+            u = np.clip(np.einsum("ij,ij->i", q, step) / length2, 0.0, 1.0)
+            i = int(np.argmin(np.linalg.norm(q - u[:, None] * step, axis=1)))
+            out.append((k, i + float(u[i])))
+        return tuple(out)
 
     def _result(self) -> SectionSolidMesh:
         element_run, element_t = self._element_runs()
@@ -3000,8 +3223,8 @@ class _Mesher:
             tuple(self.el_rkind), tuple(self.el_layer), np.asarray(self.el_pos, int), np.asarray(self.el_sub, int),
             np.asarray(self.el_t, float).reshape(-1, 2), np.asarray(self.el_n, float).reshape(-1, 2),
             tuple(self.host), np.asarray(self.na, float), np.asarray(self.nn, float), np.asarray(self.el_row, int),
-            None, element_run, element_t, np.zeros((0, 3)), np.zeros((0, 3)), *records)
-        return dataclasses.replace(mesh, node_ident=self._idents())
+            None, element_run, element_t, np.zeros((0, 3)), np.zeros((0, 3)), *records[:-1])
+        return dataclasses.replace(mesh, node_ident=self._idents(), outline=records[-1])
 
     def _idents(self) -> tuple[Any, ...]:
         """Each node's name by position in the mesh's topology, not by coordinates (the layered solid).

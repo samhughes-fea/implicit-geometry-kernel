@@ -5,7 +5,7 @@
 
 One structural cross-section built from an aerofoil, a layout and wall gauges.
 
-81 modules, 14,450 lines, 371 public names. ↑ [Module map](../D11_module_map.md)
+81 modules, 14,470 lines, 371 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.section`
 
@@ -534,7 +534,7 @@ Midline-facing offset-ring helpers (sibling `offset_math`). Module, 17 lines, [s
 
 ## `implicit_geometry_kernel.section.midlines.skin_split`
 
-Split outer skin midlines into hierarchical suction/pressure × LE/bay/TE arcs. Module, 355 lines, [source](../../../src/implicit_geometry_kernel/section/midlines/skin_split.py).
+Split outer skin midlines into hierarchical suction/pressure × LE/bay/TE arcs. Module, 375 lines, [source](../../../src/implicit_geometry_kernel/section/midlines/skin_split.py).
 
 | Name | Kind | Summary |
 |---|---|---|

@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- **Fixed:** a web foot beside a vertex of the skin takes that vertex's place, so no wall segment beside a foot is shorter than a thousandth of the skin gauge (SG-047, #564, closes #549). A foot 5 nm from a vertex left a 5 nm segment, which cost a thin-walled section model its axial stiffness (2.1e8 N where 3.5e9 N is right, on a round tube) with no warning. The foot does not move.
 - **Fixed:** the section solid mesh builds a box spar with a symmetric aerofoil at any chord (BG-154, #551). A cap edge half the loop away from a web's foot read as spanning the whole loop, so the foot moved to the other skin and the mesher raised "a web does not meet the skin's inner face". Sections that built before are unchanged. (#553)
 - **Fixed:** a geodesic on a patch ruled between stations goes straight on over a station where the partition's edges kink (BG-152, #541). It carried its parameter rates over the station and turned with the edges, by up to the whole kink (17 degrees on a flat sheet whose edges sweep by 0.3), and the layer angles of a `GeodesicFrom` rule turned with it. Blades with `span_interp="linear"` whose edges kink at a station get other angles past it; PCHIP blades, cones and cylinders do not change. `PartitionPatch.derivatives_many` takes `bay`, the bay each point's span laws are read from. (#543)
 - CI: a new push to a pull request cancels its earlier `tests` run (every commit on `main` keeps its own). (#474, closes #473)

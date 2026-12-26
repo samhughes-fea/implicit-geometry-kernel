@@ -36,6 +36,12 @@ from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES
 #: need the old behaviour still pass ``merge_s_tol_m`` explicitly.
 _MERGE_S_TOL_FRAC: float = DEFAULT_TOLERANCES.gap
 
+#: A skin vertex nearer a web foot than this fraction of the skin gauge gives way to
+#: the foot, so no wall segment beside a foot is shorter (SG-047). The foot itself
+#: never moves (SG-035); the skin polygon moves by less than this distance times the
+#: sine of its turn at the vertex: under 0.1 micrometre for a 4 mm skin turning 1 degree.
+_FOOT_VERTEX_FRAC: float = 1e-3
+
 _SUCTION = "suction_surface"
 _PRESSURE = "pressure_surface"
 _LEADING = "leading_edge"
@@ -70,8 +76,14 @@ def _open_arc_between(
     prefix: NDArray[np.float64],
     s_lo: float,
     s_hi: float,
+    *,
+    foot_tol: float = 0.0,
 ) -> NDArray[np.float64]:
-    """Extract open polyline samples for ``s_lo <= s <= s_hi`` along ``pts``."""
+    """Extract open polyline samples for ``s_lo <= s <= s_hi`` along ``pts``.
+
+    A vertex within ``foot_tol`` of an end that is a cut (not an end of ``pts``) is
+    left out: the cut stands in its place.
+    """
     if s_hi <= s_lo + _TOL.coincident:
         return np.zeros((0, 2), dtype=float)
     n = int(pts.shape[0])
@@ -88,10 +100,13 @@ def _open_arc_between(
         t = 0.0 if seg < 1e-30 else (s - float(prefix[j])) / seg
         return (1.0 - t) * pts[j] + t * pts[j + 1]
 
+    drop = max(_TOL.coincident, foot_tol)
+    lo = s_lo + (drop if s_lo > float(prefix[0]) else _TOL.coincident)
+    hi = s_hi - (drop if s_hi < float(prefix[-1]) else _TOL.coincident)
     out.append(_at(s_lo))
     for j in range(1, n - 1):
         sj = float(prefix[j])
-        if s_lo + 1e-9 < sj < s_hi - 1e-9:
+        if lo < sj < hi:
             out.append(pts[j].copy())
     out.append(_at(s_hi))
     return np.stack(out, axis=0)
@@ -158,8 +173,12 @@ def _classify_side_arcs(
     split_s: list[float],
     *,
     merge_s_tol_m: float | None,
+    foot_tol_m: float = 0.0,
 ) -> list[ShellMidlineStrip]:
-    """Split one open half-ring at web-foot arc parameters; name LE/bay/TE."""
+    """Split one open half-ring at web-foot arc parameters; name LE/bay/TE.
+
+    A vertex of ``pts`` within ``foot_tol_m`` of a cut gives way to the cut.
+    """
     prefix = open_polyline_prefix_lengths(pts)
     L = float(prefix[-1]) if prefix.size else 0.0
     if L < 1e-12 or pts.shape[0] < 2:
@@ -176,7 +195,7 @@ def _classify_side_arcs(
     segs: list[tuple[float, float, NDArray[np.float64]]] = []
     for i in range(len(cuts) - 1):
         s0, s1 = float(cuts[i]), float(cuts[i + 1])
-        arc = _open_arc_between(pts, prefix, s0, s1)
+        arc = _open_arc_between(pts, prefix, s0, s1, foot_tol=foot_tol_m)
         if arc.shape[0] >= 2:
             segs.append((s0, s1, arc))
     if not segs:
@@ -322,6 +341,7 @@ def split_skin_at_junctions(
                 float(sk.thickness_m),
                 web_feet_by_side.get(side, []),
                 merge_s_tol_m=merge_s_tol_m,
+                foot_tol_m=_FOOT_VERTEX_FRAC * float(sk.thickness_m),
             )
         )
 

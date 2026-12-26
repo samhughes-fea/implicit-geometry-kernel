@@ -253,6 +253,11 @@ meets the skin mid-surface:
 where $\lambda^{\pm}$ are the roots nearest the web on each side. So the web and skin
 mid-surfaces meet at a shared point, and the junction is a node of the shell.
 
+A foot may fall beside a vertex of the skin polygon. A vertex nearer than $10^{-3}\,t_s$
+gives way to the foot, so no wall segment beside a foot is shorter than that; the foot
+does not move. The skin polygon then moves by less than $10^{-3}\,t_s\sin\theta$, where
+$\theta$ is its turn at the vertex.
+
 Let $\gamma$ be the angle between the web axis and the skin normal at the foot. The
 skin is locally straight across its own thickness under A3. From the inner mould line
 to the skin mid-surface, the axis then covers a normal depth of $t_s/2$ over a length

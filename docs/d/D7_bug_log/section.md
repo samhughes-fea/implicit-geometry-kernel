@@ -75,6 +75,7 @@ Deviations are stated per entry.
 | [SG-044](#sg-044) | Flapwise end-bay cores took the wrong side of their web and double-counted the middle bays | **Fixed** (#285) |
 | [SG-045](#sg-045) | Twisted spar-cap and core polygons self-intersect: the GEOS validity check always said valid | **Fixed** (#286) |
 | [SG-046](#sg-046) | `ensure_polygon` swallowed every error around `make_valid`, including an `AttributeError` on collections | **Fixed** (#391) |
+| [SG-047](#sg-047) | A web foot beside a skin vertex leaves a wall segment 5 nm long | **Fixed** (#564) |
 
 ## Standing invariant (established 2026-08-30)
 
@@ -2340,3 +2341,44 @@ No `except`.
 `tests/section/test_repair_events.py`: a bow-tie is repaired with exactly one repair
 event that gives its area, and a valid square leaves none. The 195 tests above pass.
 
+
+## SG-047
+
+**A web foot beside a skin vertex leaves a wall segment 5 nm long**
+
+**Status:** Fixed (#564, issue #549)
+**Area:** `section/midlines/skin_split.py` `_open_arc_between`, `split_skin_at_junctions`
+
+### Symptom
+A round section (`Airfoil.ellipse(1.0)`, chord 1 m, pitch axis 0.5, `2D-F-LC-0R`,
+skin and webs 4 mm) has two mid-surface segments 5.2e-9 m long, one on each skin,
+where the aft web's foot stands beside the crown vertex.
+
+### Evidence
+A thin-walled section model of that mid-surface, with one 0 degree carbon laminate on
+every wall, gives an axial stiffness of 2.1e8 N; with the two points of each pair
+merged it gives 3.5e9 N. A skin segment of length `d` put beside one foot changes the
+axial stiffness by 6e-3 at `d = 1e-9` m, 2e-5 at 1e-7, 2e-6 at 1e-6 and 3e-9 at 1e-5.
+
+### Root cause
+The skin is split at the foot's arc length, and each arc kept every vertex more than
+1e-9 m from the split. The web axis crossed the skin 5.2e-9 m from a vertex, so both
+points stayed. Any distance above the coincidence tolerance could occur.
+
+### Impact
+A consumer that solves the bending of the walls round the section divides by the
+segment length, so its stiffness was lost to round-off with no warning. A cap end
+beside such a foot was also kept apart from it, because the distance at which
+`bond_caps_to_skin` pairs the two is a fraction of the shortest neighbouring segment.
+
+### Fix
+A skin vertex within a thousandth of the skin gauge of a web foot gives way to the
+foot. The foot does not move, so the standing invariant holds: the web is still
+emitted at its true extent. The skin polygon moves by less than that distance times
+the sine of its turn at the vertex (under 0.1 micrometre for a 4 mm skin that turns
+1 degree). The ends of a skin half-ring keep their vertices.
+
+### Verification
+`tests/section/test_web_foot_skin_vertex.py`: with the web 0 to 3 micrometres from the
+vertex no segment is shorter than the limit, the foot stays on the web axis and is a
+node of the skin, and the cells keep their area. The model above gives 3.5e9 N.

@@ -19,6 +19,7 @@ checks it, and each V document links back.
 | V6 | [Consumer compatibility](V6_consumer_compatibility.md) | Downstream test suites against the kernel's `main` | `consumers` job (off); by hand |
 | V7 | [Manufactured solutions and independent tools](V7_manufactured_and_independent.md) | A self-similar blade's field, jet, rates, derivatives and inverse map to round-off; invariants of any valid blade; section regions and layered-solid region volumes against OpenCascade | `pytest` job; `fuzz` workflow |
 | V8 | [Limitations](V8_limitations.md) | What the kernel does not model, its approximations, fixed thresholds and open gaps | Reading; each row links its check |
+| V9 | [Published benchmark sections](V9_benchmark_sections.md) | Sections from the literature built from their published geometry: an isotropic NACA 0012 against published 3D finite elements, a box against its closed form, a NACA 2412 with webs against its published contour | Maintainer's machine (data checkout) |
 
 ## Findings
 
@@ -47,4 +48,5 @@ V5_published_blades
 V6_consumer_compatibility
 V7_manufactured_and_independent
 V8_limitations
+V9_benchmark_sections
 ```

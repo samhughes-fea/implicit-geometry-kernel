@@ -159,6 +159,7 @@ entries are from a retired repo-root log.
 | [BG-150](#bg-150) | The section cut raises over a few millimetres of span beside a web's first station | **Fixed** |
 | [BG-151](#bg-151) | windIO layer extents put a piece of every layer of the loop on the trailing-edge closure | **Fixed** |
 | [BG-152](#bg-152) | A geodesic on a ruled patch turned at a station where the partition's edges kink | **Fixed** |
+| [BG-160](#bg-160) | An `Airfoil` from points bulges past a corner that is not at the trailing edge | **Open** |
 | [BG-148](#bg-148) | A flat trailing face left a sliver strip of pressure skin beside the ring start, with triangles outside the closure | **Fixed** |
 | [BG-146](#bg-146) | The partition mesher took up a mesh line that had ended before a later one began, and stopped because the lines crossed | **Fixed** |
 | [BG-145](#bg-145) | A cap that ends beside a concave skin vertex lost its partition over a millimetre of span, which put folded quads in the shell mesh | **Fixed** |
@@ -3734,3 +3735,35 @@ a piece on it.
 in both arc conventions.
 
 **Status.** Fixed (closes #533).
+
+## BG-160
+
+**Symptom.** An `Airfoil` built from points with a flat leading face bulges outside its
+own points next to the face's two corners. On the thin-walled box of Werthen et al.
+(2024), 1000 by 500 mm on the mid-line with 4.416 mm walls, given as a rectangle through
+`BladeGeometry`, the cut's skin mid-line rises about 0.35 mm above the top wall's
+mid-line next to the leading face, the skin's solid reaches about 0.42 mm (a tenth of the
+wall) outside the rectangle, and the skin's area and second moments are 3e-4 to 4e-4 above
+the closed form of the rectangular tube. In the script of #556, a unit box of half-height
+0.25, `Airfoil.surface("upper", 1e-3)` is 0.25031. The same rectangle given to
+`SectionSpec` through `AirfoilSDF` gives the closed form to 1e-14, so the section
+geometry is right and the fault is in the aerofoil's surfaces.
+
+**Evidence.** Found by the published benchmark sections ([V9](../../v/V9_benchmark_sections.md),
+Section 3.2; plan row LT2, #482).
+`tests/validation/test_benchmark_sections.py::test_werthen_box_through_the_loft_is_the_rectangular_tube`
+reproduces it with a data checkout and is marked `xfail(strict=True)` until the fix.
+
+**Root cause.** `Airfoil._monotone` fits a cubic spline by arc length through each
+surface. It recognises a corner, and stops the spline there with a straight last segment,
+only at the trailing end (a blunt base listed as points). A corner anywhere else is
+passed through by the spline, which overshoots on both sides of it. Aerofoils have no
+such corner, so the published blades are not affected; a section with a flat or
+chamfered face away from the trailing edge is.
+
+**Fix.** Open. Intended: find corners along the whole surface with the trailing end's
+turn test and fit the spline piecewise between them, so each corner is kept and every
+segment between corners is the spline of its own points. Workaround: give such a
+section to `SectionSpec` through `AirfoilSDF`, which keeps the polygon.
+
+**Status.** Open (#556).

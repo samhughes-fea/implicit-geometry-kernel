@@ -29,6 +29,7 @@ measured size and the exact alternative where one exists.
 | Approximation | Size | Where | Exact alternative |
 |---|---|---|---|
 | Thin-wall section integrals (mid-lines times thickness) | $O((t/c)^2)$ relative in second moments | (R6.10), (R11.12) | Polygon properties (R7); `SectionJet.regions()` (R11.13) |
+| Bredt constant of one closed cell (`ThinWallIntegrals.bredt`) | Shear flow taken as uniform through the wall; asserted within 3 % of a published 3D finite-element torsional stiffness (isotropic NACA 0012, [V9](V9_benchmark_sections.md), Section 3.1) | (R7.18) | The Saint-Venant warping solution of the solid section, downstream |
 | Polygon properties of curved boundaries | $O(h^2)$ in the vertex spacing; spline + Green $O(h^4)$ | (R7.1), R7, Section 3.10 | The `green` backend on smooth curves (R7.20) |
 | Field between stations | Midpoint gap $\le \varepsilon$ = 1 mm by default; leading-order maximum only for a linear field | (R11.4), (R11.5) | Tighter `fidelity`; a probe at a station is the builder |
 | Normal-plane regions | Projected along the axis tangent: exact for a blade swept along its axis | (R11.13) | Read positions from `runs` and `mid_surface()`, which lie on the field |

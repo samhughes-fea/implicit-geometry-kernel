@@ -136,6 +136,9 @@ from implicit_geometry_kernel.sdf.analysis import (
     declare_distance,
     declare_gradient,
     distance_record,
+    erosions_of_supersets,
+    require_zero_set,
+    ZeroSetError,
     field_gradient,
     intersect_fields,
     label_ties,
@@ -171,7 +174,7 @@ __all__ = [
     "TagNode", "PriorityUnionNode",
     "ComplementNode", "MaxNode", "LawOffsetNode", "SpanIntervalNode",
     "LoftedPolygonSDF", "GeometrySolver", "SolveResult",
-    "DistanceRecord", "declare_distance", "distance_record",
+    "DistanceRecord", "declare_distance", "distance_record", "ZeroSetError", "erosions_of_supersets", "require_zero_set",
     "GradientUnavailable", "declare_gradient", "field_gradient",
     "LabelTies", "label_ties", "margin_gradient",
     # smooth curves and analytic distance (decision 0017)

@@ -397,7 +397,7 @@ class LoftFieldsMixin:
         from implicit_geometry_kernel.sdf import GeometrySolver
 
         solver = solver or GeometrySolver(tolerance=1e-8, max_step=0.05)
-        return solver.project(self.oml_sdf(), np.asarray(points, float), plane=True)
+        return _reported(solver.project(self.oml_sdf(), np.asarray(points, float), plane=True), "outer mould line")
 
     def snap_wall_mid(self: LoftGeometry, points, solver=None):
         """Project onto the ``shell_graph`` loop field in each point's ``z``-plane.
@@ -417,4 +417,16 @@ class LoftFieldsMixin:
         from implicit_geometry_kernel.sdf import GeometrySolver
 
         solver = solver or GeometrySolver(tolerance=1e-8, max_step=0.05)
-        return solver.project(self.wall_mid_sdf(), np.asarray(points, float), plane=True)
+        return _reported(solver.project(self.wall_mid_sdf(), np.asarray(points, float), plane=True), "wall mid-line")
+
+
+def _reported(result, what: str):
+    """Emit a ``"stall"`` event when a projection stopped off the zero set (decision 0056)."""
+    from implicit_geometry_kernel.provenance import emit_event
+    from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES
+
+    stalled = int(np.count_nonzero(result.residual > DEFAULT_TOLERANCES.solve))
+    if stalled:
+        emit_event("stall", "blade.loft.snap", f"{stalled} of {len(result.residual)} point(s) stopped off the {what}",
+                   residual=float(result.residual.max()))
+    return result

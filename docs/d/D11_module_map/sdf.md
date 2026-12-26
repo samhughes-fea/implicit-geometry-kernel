@@ -5,19 +5,19 @@
 
 Generic 2-D signed distance field (SDF) and constructive solid geometry (CSG) toolbox.
 
-27 modules, 5,906 lines, 215 public names. ↑ [Module map](../D11_module_map.md)
+27 modules, 6,007 lines, 218 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.sdf`
 
-Generic 2-D signed distance field (SDF) and constructive solid geometry (CSG) toolbox. Package, 191 lines, [source](../../../src/implicit_geometry_kernel/sdf/__init__.py).
+Generic 2-D signed distance field (SDF) and constructive solid geometry (CSG) toolbox. Package, 194 lines, [source](../../../src/implicit_geometry_kernel/sdf/__init__.py).
 
 ## `implicit_geometry_kernel.sdf.analysis`
 
-What is asked of a field once it is built: its distance class, its gradient, a point where fields meet, and how its zero set moves with a parameter. Package, 55 lines, [source](../../../src/implicit_geometry_kernel/sdf/analysis/__init__.py).
+What is asked of a field once it is built: its distance class, its gradient, a point where fields meet, and how its zero set moves with a parameter. Package, 61 lines, [source](../../../src/implicit_geometry_kernel/sdf/analysis/__init__.py).
 
 ## `implicit_geometry_kernel.sdf.analysis.distance`
 
-What a field's value means: an exact signed distance, or a bound (decision 0048, plan RB4). Module, 293 lines, [source](../../../src/implicit_geometry_kernel/sdf/analysis/distance.py).
+What a field's value means: an exact signed distance, or a bound (decision 0048, plan RB4). Module, 375 lines, [source](../../../src/implicit_geometry_kernel/sdf/analysis/distance.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -28,6 +28,9 @@ What a field's value means: an exact signed distance, or a bound (decision 0048,
 | `DistanceRecord.zero_set_is_boundary` | property | Whether `phi = 0` holds on the boundary of the described solid and nowhere else. |
 | `declare_distance` | function | Declare what an opaque leaf's field is; return the node. |
 | `distance_record` | function | Where `node`'s field is an exact signed distance, and its Lipschitz constant. |
+| `ZeroSetError` | class | A field's zero set is not what its reader needs (decision 0056). |
+| `erosions_of_supersets` | function | The nodes of a tree that erode a field whose zero set has more than the boundary. |
+| `require_zero_set` | function | Refuse a tree that erodes a `"superset"` field; return the root's record (decision 0056). |
 
 ## `implicit_geometry_kernel.sdf.analysis.gradient`
 
@@ -60,7 +63,7 @@ Normal velocity of a moving implicit boundary (shape sensitivity from the field 
 
 ## `implicit_geometry_kernel.sdf.analysis.solve`
 
-In-plane Newton solves on `SDFNode` fields (the kernel as a geometry oracle). Module, 241 lines, [source](../../../src/implicit_geometry_kernel/sdf/analysis/solve.py).
+In-plane Newton solves on `SDFNode` fields (the kernel as a geometry oracle). Module, 251 lines, [source](../../../src/implicit_geometry_kernel/sdf/analysis/solve.py).
 
 | Name | Kind | Summary |
 |---|---|---|

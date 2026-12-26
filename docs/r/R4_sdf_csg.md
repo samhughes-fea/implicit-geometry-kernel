@@ -725,7 +725,17 @@ keyed by the (hashable) subtree, so a memo can be shared across trees.
     no minimum off its zero set; a bound can. `sdf.distance_record(node).zero_set`
     says `"boundary"` only where the rules of decision 0056 show none of this can
     happen, so a union of children whose boxes overlap is a `"superset"` even when
-    they do not touch.
+    they do not touch. Readers act on the record (`sdf.require_zero_set`): an erosion
+    of a `"superset"` that is not exact inside (a negative `Offset`, a `Shell` or a
+    `Slab`) is refused with `sdf.ZeroSetError` by the Newton solves, the zero loops
+    and the area method, since it would be the solid split along its internal faces;
+    a `"superset"` at the root is read, by the zero loops with a `"zero_set"` event
+    and by the area method silently, a face having no area; a projection that stops
+    with $|\phi|$ above `Tolerances.solve` is a `"stall"` event. Evaluating such a
+    tree is not refused: the check is the reader's. *Measured* on nine published
+    blades of the private data checkout, six sections each from the root cylinder to
+    90 % span: 396 fields, 5,758 nodes, 1,326 erosions, every one of a `"boundary"`
+    base; 32 roots are `"superset"` and none is refused.
 
 ## 7. Verification
 

@@ -14,8 +14,11 @@ from implicit_geometry_kernel.sdf.analysis.distance import (
     DistanceRecord,
     SIDES,
     ZERO_SETS,
+    ZeroSetError,
     declare_distance,
     distance_record,
+    erosions_of_supersets,
+    require_zero_set,
 )
 from implicit_geometry_kernel.sdf.analysis.gradient import (
     GradientUnavailable,
@@ -43,13 +46,16 @@ __all__ = [
     "LabelTies",
     "SIDES",
     "ZERO_SETS",
+    "ZeroSetError",
     "SolveResult",
     "declare_distance",
     "declare_gradient",
     "distance_record",
+    "erosions_of_supersets",
     "field_gradient",
     "intersect_fields",
     "label_ties",
     "margin_gradient",
+    "require_zero_set",
     "shape_velocity",
 ]

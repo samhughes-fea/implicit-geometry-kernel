@@ -183,7 +183,7 @@ provenance = [
     "write_sidecar",
 ]
 sdf = [
-    "DistanceRecord", "declare_distance", "distance_record",
+    "DistanceRecord", "declare_distance", "distance_record", "ZeroSetError", "erosions_of_supersets", "require_zero_set",
     "GradientUnavailable", "declare_gradient", "field_gradient",
     "LabelTies", "label_ties", "margin_gradient",
     "ComplementNode", "LawOffsetNode", "MaxNode", "SpanIntervalNode",

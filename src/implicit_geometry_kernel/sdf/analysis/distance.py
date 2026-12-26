@@ -290,4 +290,86 @@ def distance_record(node: SDFNode) -> DistanceRecord:
     return UNKNOWN
 
 
-__all__ = ["DistanceRecord", "SIDES", "ZERO_SETS", "declare_distance", "distance_record"]
+class ZeroSetError(ValueError):
+    """A field's zero set is not what its reader needs (decision 0056)."""
+
+
+def _children(node: Any) -> tuple[Any, ...]:
+    kids = getattr(node, "children", None)
+    return tuple(kids()) if callable(kids) else ()
+
+
+def erosions_of_supersets(node: SDFNode) -> tuple[SDFNode, ...]:
+    """The nodes of a tree that erode a field whose zero set has more than the boundary.
+
+    A negative :class:`Offset`, a :class:`Shell` or a :class:`Slab` takes a level set
+    of its base inside the solid. Where the base's zero set is a ``"superset"`` and the
+    base is not an exact distance inside, that level set also runs along the base's
+    internal faces: the result is the solid split along them.
+
+    Parameters
+    ----------
+    node : implicit_geometry_kernel.sdf.SDFNode
+        Root of a field tree.
+
+    Returns
+    -------
+    tuple
+        The offending nodes, outermost first; empty for a sound tree.
+    """
+    found: list[SDFNode] = []
+    stack: list[Any] = [node]
+    seen: set[int] = set()
+    while stack:
+        cur = stack.pop()
+        if id(cur) in seen:
+            continue
+        seen.add(id(cur))
+        inward = (isinstance(cur, Offset) and float(cur.amount) < 0.0) or isinstance(cur, (Shell, Slab))
+        if inward:
+            r = distance_record(cur.base)
+            if r.zero_set == "superset" and not r.exact_inside:
+                found.append(cur)
+        stack.extend(_children(cur))
+    return tuple(found)
+
+
+def require_zero_set(node: SDFNode, reader: str) -> DistanceRecord:
+    """Refuse a tree that erodes a ``"superset"`` field; return the root's record (decision 0056).
+
+    A reader of ``phi = 0`` or of ``|phi|`` calls this before it reads. The returned
+    record tells it what it has: a ``"boundary"`` zero set, or a ``"superset"`` that
+    may hold faces inside the solid (a union whose members' boxes are not apart), which
+    a reader of the boundary reports and a reader of the sign alone can ignore.
+
+    Parameters
+    ----------
+    node : implicit_geometry_kernel.sdf.SDFNode
+        Root of the field tree the reader is about to read.
+    reader : str
+        Who reads it, for the message.
+
+    Returns
+    -------
+    DistanceRecord
+        The record of ``node``.
+
+    Raises
+    ------
+    ZeroSetError
+        If the tree erodes a ``"superset"`` field (:func:`erosions_of_supersets`).
+    """
+    bad = erosions_of_supersets(node)
+    if bad:
+        raise ZeroSetError(
+            f"{reader}: the field erodes a union whose members may share a face ({type(bad[0]).__name__} of a "
+            f'"superset" zero set), which splits the result along the shared faces. Erode the members\' common '
+            "outline instead, or declare the base with declare_distance if it is known to be sound."
+        )
+    return distance_record(node)
+
+
+__all__ = [
+    "DistanceRecord", "SIDES", "ZERO_SETS", "ZeroSetError", "declare_distance", "distance_record",
+    "erosions_of_supersets", "require_zero_set",
+]

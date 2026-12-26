@@ -1,18 +1,18 @@
-"""The shell mesh sizing contract on every gallery concept (decision 0052, plan rows SS1 to SS6).
+"""The shell mesh sizing contract (decision 0052, plan rows SS1 to SS6).
 
-The contract bounds every skin and web quad of ``shell_mesh(geo, h=h)`` in multiples
-of ``h``. It is not met yet: ``KNOWN`` lists, per concept, the checks that fail today.
-The test is a ratchet in both directions. A check that starts failing is a regression;
-a check that starts passing must be taken off the list in the same pull request, so
-the list only shrinks. When it is empty the contract holds and ``KNOWN`` goes.
-
-Run ``python tests/mesh/test_shell_sizing_contract.py`` for the measured table.
+The contract bounds every skin and web quad of ``shell_mesh(geo, h=h)`` in multiples of ``h``. It holds on
+every gallery concept and on every layout of the catalogue whose sections are feasible, at two element sizes
+and with given stations. The full tier checks the gallery at ``H`` and each of the catalogue's 40 layouts
+once, with the web placements and the three settings taken in turn; ``python tests/mesh/test_shell_sizing_contract.py``
+measures all 120 keys in all three settings (about 40 minutes on four cores) and prints what misses a check.
 """
 from __future__ import annotations
 
 import numpy as np
 import pytest
 
+from implicit_geometry_kernel.catalogue import SYSTEM_TYPE_KEYS
+from implicit_geometry_kernel.contract import InfeasibleSectionGeometry
 from implicit_geometry_kernel.mesh import shell_mesh
 from implicit_geometry_kernel.mesh.quality.jacobian import ACCEPTABLE
 from tests.test_shell_topology import _09_geo
@@ -36,14 +36,20 @@ CONCEPTS = (
     "1B-F-LC-10R", "2A-F-LC-10R", "2C-F-LC-10R", "2D-CN-LC-10R",
 )
 
-KNOWN: dict[str, frozenset[str]] = {}
-"""Checks a concept is recorded as failing (#448). Empty since the narrow-member rule; never grows."""
+SETTINGS = ((H, None), (0.2, None), (H, 61))
+"""Element size and number of evenly spaced stations (``None``: the mesher's own)."""
 
 
-def measure(key: str, h: float = H) -> dict:
-    """Build the concept's shell mesh and measure what the contract bounds."""
+def measure(key: str, h: float = H, stations: int | None = None) -> dict:
+    """Build the concept's shell mesh and measure what the contract bounds.
+
+    With given stations the rows are the caller's: the longest edge is then the longest round the section.
+    """
+    zs = None if stations is None else list(np.linspace(0.0, 12.0, stations))
     try:
-        mesh = shell_mesh(_09_geo(key), h=h)
+        mesh = shell_mesh(_09_geo(key), h=h, zs=zs)
+    except InfeasibleSectionGeometry as exc:
+        return {"infeasible": str(exc)}
     except Exception as exc:  # the contract's first clause: the mesh builds
         return {"error": f"{type(exc).__name__}: {exc}"}
     nodes = np.asarray(mesh.nodes, float)
@@ -51,12 +57,14 @@ def measure(key: str, h: float = H) -> dict:
                       if len(e) == 4 and mesh.surface[i] in ("skin", "web")])
     corners = nodes[np.array([mesh.elements[i] for i in quads])]
     edges = np.linalg.norm(corners - np.roll(corners, -1, axis=1), axis=2)
+    along = np.ptp(np.stack([corners[..., 2], np.roll(corners[..., 2], -1, axis=1)]), axis=0) > 1e-9
+    longest = edges if stations is None else np.where(along, 0.0, edges)
     target = np.asarray(mesh.element_quality["target_edge"], float)[quads]
     pitch = np.diff(np.asarray(mesh.stations, float))
     return {
         "quads": int(len(quads)),
         "min_edge": float(edges.min()),
-        "max_edge": float(edges.max()),
+        "max_edge": float(longest.max()),
         "aspect": float((edges.max(axis=1) / edges.min(axis=1)).max()),
         "thin": int((edges.min(axis=1) < MERGE_FRACTION * np.minimum(h, target)).sum()),
         "short": float((edges.min(axis=1) / np.minimum(h, target)).min()),
@@ -69,6 +77,8 @@ def failing(m: dict, h: float = H) -> frozenset[str]:
     """Names of the contract's checks that the measurement ``m`` does not meet."""
     if "error" in m:
         return frozenset({"builds"})
+    if "infeasible" in m:
+        return frozenset()
     checks = {
         "shortest edge": m["short"] >= MERGE_FRACTION,
         "longest edge": m["max_edge"] <= MAX_EDGE * h * (1 + 1e-9),
@@ -79,31 +89,28 @@ def failing(m: dict, h: float = H) -> frozenset[str]:
 
 
 @pytest.mark.parametrize("key", CONCEPTS)
-def test_the_sizing_contract_fails_only_where_recorded(key):
+def test_the_gallery_meets_the_sizing_contract(key):
     m = measure(key)
-    now, recorded = failing(m), KNOWN.get(key, frozenset())
-    assert not now - recorded, f"{key}: new failures of the sizing contract {sorted(now - recorded)}: {m}"
-    assert not recorded - now, (
-        f"{key}: {sorted(recorded - now)} now pass; take them off KNOWN in this file (decision 0052)")
+    assert "infeasible" not in m and not failing(m), f"{key}: {sorted(failing(m))}: {m}"
 
 
-if __name__ == "__main__":
-    print("| Concept | Quads | Shortest edge / h | Longest edge / h | Worst aspect | Quads thinner than e h "
-          "| Least scaled Jacobian | Row pitch ratio | Fails |")
-    print("|---|---:|---:|---:|---:|---:|---:|---:|---|")
-    for concept in CONCEPTS:
-        r = measure(concept)
-        if "error" in r:
-            print(f"| {concept} | | | | | | | | builds: `{r['error'][:90]}` |")
-            continue
-        print(f"| {concept} | {r['quads']} | {r['min_edge'] / H:.4f} | {r['max_edge'] / H:.2f} | {r['aspect']:.0f} "
-              f"| {r['thin']} | {r['jacobian']:.2f} | {r['pitch_ratio']:.1f} | {', '.join(sorted(failing(r))) or 'none'} |")
-    print("\nKNOWN = {")
-    for concept in CONCEPTS:
-        f = failing(measure(concept))
-        if f:
-            print(f'    "{concept}": frozenset({{{", ".join(repr(n) for n in sorted(f))}}}),')
-    print("}")
+INFEASIBLE = frozenset(f"{layout}-{run}-LE-0R" for layout in ("1A", "1B", "1C") for run in ("CN", "F"))
+"""One web placed from the leading edge has no room on this blade's root: the section refuses it, not the mesher."""
+
+
+def _in_turn():
+    """One key of each layout of the catalogue with one setting, placements and settings in turn."""
+    layouts = list(dict.fromkeys(key.rsplit("-", 2)[0] for key in SYSTEM_TYPE_KEYS))
+    for i, layout in enumerate(layouts):
+        placement = ("LC", "LE", "PA")[(i + i // 3) % 3]
+        yield f"{layout}-{placement}-0R", *SETTINGS[i % 3]
+
+
+@pytest.mark.parametrize("key, h, stations", list(_in_turn()))
+def test_the_catalogue_meets_the_sizing_contract(key, h, stations):
+    m = measure(key, h, stations)
+    assert ("infeasible" in m) == (key in INFEASIBLE), f"{key}: {m}"
+    assert not failing(m, h), f"{key} at h = {h}: {sorted(failing(m, h))}: {m}"
 
 
 def test_a_web_shorter_than_the_asked_edge_is_judged_against_its_own_height():
@@ -133,3 +140,19 @@ def test_the_strip_beside_the_closure_keeps_its_count_through_the_root_bay():
     root = [i for i, e in enumerate(mesh.elements) if mesh.surface[i] == "skin" and mesh.bay[i] == 0 and len(e) == 4]
     assert len(root) > 40
     assert float(quality[root].min()) > 0.6  # 0.36 where the strip took 6, 7, then 5 columns
+
+
+def _row(job) -> tuple:
+    key, h, stations = job
+    m = measure(key, h, stations)
+    return job, m, sorted(failing(m, h))
+
+
+if __name__ == "__main__":
+    from concurrent.futures import ProcessPoolExecutor
+
+    jobs = [(key, h, stations) for h, stations in SETTINGS for key in SYSTEM_TYPE_KEYS]
+    with ProcessPoolExecutor() as pool:
+        for (key, h, stations), m, missed in pool.map(_row, jobs):
+            if missed or "infeasible" in m:
+                print(key, h, stations, missed or "infeasible section", m, flush=True)

@@ -113,7 +113,7 @@ one web on two layouts. The benchmark found three defects in `section_solid_mesh
   thicker than the element size, which takes 0.9 % off the torsion constant of a section
   with 20 mm caps.
 - [BG-156](../d/D7_bug_log/blade.md#bg-156): two folded triangles at a pinched trailing
-  edge below 6 mm elements.
+  edge below 6 mm elements (since fixed).
 - [BG-157](../d/D7_bug_log/blade.md#bg-157): the end of a web counted as cap on
   `4C-F-LE-0R` and `4D-F-LE-0R`.
 

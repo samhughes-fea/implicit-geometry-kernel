@@ -64,7 +64,10 @@ class LayerExtent:
         extents may share a key (one ply cut into bands on several hosts).
     mesh_lines:
         ``"all"`` (default): each ``t`` edge is a mesh line and each span end a
-        station, so no element straddles the extent. ``"span"``: only the span
+        station, so no element straddles the extent. An edge within a tenth of
+        the element size of another mesh line stands on that line, and an element
+        it then crosses carries the layer at the share it covers, as ``"span"``
+        does (``SkeletonLine.offset`` has the distance). ``"span"``: only the span
         ends are stations; an element that a ``t`` edge crosses carries the
         layer at the share of its width the extent covers (decision 0031), so
         a stagger of many plies does not put a mesh line at every ply edge.

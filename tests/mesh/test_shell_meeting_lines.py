@@ -55,6 +55,22 @@ def test_two_web_feet_never_meet_and_a_held_line_gives_way_first():
     assert at[HELD] == 0.305  # the line of an absent web marks nothing there
 
 
+def test_a_held_line_is_measured_in_the_edge_its_bay_is_asked_for():
+    """BG-167: the edge asked for shrinks toward the tip, and a bay's elements are asked for its root row's."""
+    class _Finer(_Loop):
+        w = np.array([0.0, 12.0])
+
+    def rows():
+        return [_breaks((FOOT, 0.300), (HELD, 0.350)), _breaks((FOOT, 0.300), (HELD, 0.309))]
+
+    near = rows()  # 0.108 of the station's own edge, 0.09 of the root row's
+    mesher._meet_close_lines(near, [frozenset({HELD})] * 2, [_Loop(), _Finer()], [frozenset()] * 2, [0.0, 1.0], E)
+    assert dict(near[1])[HELD] == 0.300
+    level = rows()
+    mesher._meet_close_lines(level, [frozenset({HELD})] * 2, [_Finer(), _Finer()], [frozenset()] * 2, [0.0, 1.0], E)
+    assert dict(level[1])[HELD] == 0.309
+
+
 def test_the_lines_of_a_shut_closure_and_the_ring_ends_stay():
     rows = [_breaks((EDGE, 0.004), (FOOT, 0.300))]
     mesher._meet_close_lines(rows, [frozenset()], [_Loop()], [frozenset()], [0.0], E)

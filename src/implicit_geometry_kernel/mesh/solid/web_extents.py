@@ -436,7 +436,6 @@ class _ExtentMesher(_WallExtents):
     # --------------------------------------------------------------- result
     def _after_walls(self) -> None:
         """Refuse a wall element that is inside out, with its margin (decision 0050 rule 8)."""
-        self._straighten_tip()
         for q in range(len(self.el)):
             jac = self._jacobian(q)
             if not jac > 0.0:
@@ -447,26 +446,6 @@ class _ExtentMesher(_WallExtents):
 
     def _jacobian(self, q: int) -> float:
         return _min_jacobian(np.asarray([self.nodes[i] for i in self.el[q]]), self.el_kind[q])
-
-    def _straighten_tip(self) -> None:
-        """Give the triangles at a pinched trailing edge straight sides where a curved one folds them.
-
-        The mid-line ends a wall thickness short of the tip of the outer mould line, so half-way
-        along the mid-line is less than half-way along the outer line; where the last column is
-        close to the end it is less than a quarter, and the mid-side node folds its triangle
-        (BG-156).
-        """
-        tips = {i for i, name in enumerate(self.column_names) if name == ("tip",)}
-        tip = {node for key, node in self.node_key.items() if key[0] == "loop" and key[1] in tips}
-        if self.order != 2 or not tip:
-            return
-        at_tip = [q for q, el in enumerate(self.el) if tip & set(el)]
-        if all(self._jacobian(q) > 0.0 for q in at_tip):
-            return
-        for (a, b), mid in self.mid.items():
-            if a in tip or b in tip:
-                self.nodes[mid] = 0.5 * (self.nodes[a] + self.nodes[b])
-                self.straight_mid.add(mid)
 
     def _share(self, lay: _Layer, whole: dict[str, float]) -> float:
         return float(lay.share) if isinstance(lay, _ExtentLayer) else super()._share(lay, whole)

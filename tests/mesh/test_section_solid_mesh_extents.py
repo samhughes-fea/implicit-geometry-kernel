@@ -361,3 +361,23 @@ def test_the_extents_are_in_the_provenance():
     cut = _geo("0A-LC-0R").section_at(Z)
     mesh = section_solid_mesh(cut, element_size=H, extents=_own_layers(cut.shell_graph()))
     assert mesh.provenance()["extents"] == [e.name for e in mesh.extents]
+
+
+def test_a_layer_that_ends_ahead_of_a_drawn_out_tip():
+    """The tail's own columns (BG-185) carry the stacks of the two skins, one thinner than the other."""
+    x = 0.5 * (1.0 - np.cos(np.linspace(0.0, np.pi, 81)))
+    y = 0.6 * (0.2969 * np.sqrt(x) - 0.126 * x - 0.3516 * x**2 + 0.2843 * x**3 - 0.1036 * x**4)
+    aft = x > 0.5
+    y[aft] = np.minimum(np.maximum(y, 0.006 + 0.02 * (1.0 - x)), 0.4 * (1.0 - x))[aft]
+    foil = Airfoil(np.vstack([np.column_stack([x[::-1], y[::-1]]), np.column_stack([x[1:], -y[1:]])]), "drawn out")
+    ends = [Station(z, 1.0, foil, pitch_axis=0.3) for z in (0.0, 2.0)]
+    cut = BladeGeometry(ends, "0A-LC-0R", 0.013, 0.0, 0.0, pitch_axis=0.3, trailing_edge="pinch").section_at(1.0)
+    extents = [LayerExtent(f"{key}@{run.name}", run.name, (0.2, 1.0) if key == "b" and n == 0 else (0.0, 1.0), t,
+                           position=p, layer=key)
+               for n, run in enumerate(cut.shell_graph().loop) for p, (key, t) in enumerate((("c", 0.004), ("b", 0.005), ("a", 0.004)))]
+    mesh = section_solid_mesh(cut, element_size=H, extents=extents)
+    _assert_sound(mesh)
+    assert mesh.nodes[:, 0].max() == pytest.approx(0.7, abs=1e-6)
+    tail = [i for i, name in enumerate(mesh.node_ident) if name and name[0] == "loop" and name[1][0] in ("tail", "tip")]
+    outer = [i for i in tail if mesh.node_ident[i][2] == 0]
+    assert len(outer) > 2 and np.abs(mesh.thickness_velocities("b")[outer]).max() < 1e-9

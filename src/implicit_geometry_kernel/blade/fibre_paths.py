@@ -8,7 +8,9 @@ integrated in arc length ``s`` with the first and second fundamental forms of th
 patch (R8.24, R8.25):
 
 * geodesic: ``u''^k + Gamma^k_ij u'^i u'^j = 0`` with the Christoffel symbols
-  ``Gamma^k_ij = g^kl (x_ij . x_l)``;
+  ``Gamma^k_ij = g^kl (x_ij . x_l)``. A ruled patch may have a crease along a station
+  (``x_z`` jumps there); the geodesic crosses it with its component along the crease
+  unchanged, as on the unfolded surface;
 * fixed angle: ``x_u u' = cos(a) e_1 + sin(a) e_2`` where ``e_1`` is the
   reference axis projected onto the tangent plane and ``e_2 = n x e_1``.
 
@@ -76,8 +78,13 @@ class FibrePath:
     geodesic_torsion: np.ndarray
 
 
-def _frame(patch: Any, t: float, z: float, axis: np.ndarray) -> tuple[dict, np.ndarray, np.ndarray, np.ndarray]:
-    d = patch.derivatives(t, z)
+def _at(patch: Any, t: float, z: float, bay: int | None = None) -> dict[str, np.ndarray]:
+    return {k: v[0] for k, v in patch.derivatives_many(t, z, bay=bay).items()}
+
+
+def _frame(patch: Any, t: float, z: float, axis: np.ndarray,
+           bay: int | None = None) -> tuple[dict, np.ndarray, np.ndarray, np.ndarray]:
+    d = _at(patch, t, z, bay)
     n = np.cross(d["x_t"], d["x_z"])
     n = n / np.linalg.norm(n)
     e1 = axis - (axis @ n) * n
@@ -94,10 +101,10 @@ def _param_rate(d: dict, direction: np.ndarray) -> np.ndarray:
     return np.linalg.lstsq(jac, direction, rcond=None)[0]
 
 
-def _geodesic_rhs(patch: Any) -> Callable[[np.ndarray], np.ndarray]:
+def _geodesic_rhs(patch: Any, bay: int | None = None) -> Callable[[np.ndarray], np.ndarray]:
     def rhs(state: np.ndarray) -> np.ndarray:
         t, z, vt, vz = state
-        d = patch.derivatives(float(t), float(z))
+        d = _at(patch, float(t), float(z), bay)
         xu = (d["x_t"], d["x_z"])
         xuu = ((d["x_tt"], d["x_tz"]), (d["x_tz"], d["x_zz"]))
         g = np.array([[xu[a] @ xu[b] for b in range(2)] for a in range(2)])
@@ -107,6 +114,51 @@ def _geodesic_rhs(patch: Any) -> Callable[[np.ndarray], np.ndarray]:
         acc = -np.einsum("kij,i,j->k", gamma, v, v)
         return np.array([vt, vz, acc[0], acc[1]])
     return rhs
+
+
+def _rk4(rhs: Callable[[np.ndarray], np.ndarray], state: np.ndarray, h: float) -> np.ndarray:
+    k1 = rhs(state)
+    k2 = rhs(state + 0.5 * h * k1)
+    k3 = rhs(state + 0.5 * h * k2)
+    k4 = rhs(state + h * k3)
+    return state + h / 6.0 * (k1 + 2 * k2 + 2 * k3 + k4)
+
+
+def _across_station(before: dict, after: dict, rate: np.ndarray) -> np.ndarray:
+    """``u'`` of a geodesic past a crease along a station, from ``u'`` before it.
+
+    The crease runs along ``x_t``, which both sides share. Unfolded about it the
+    surface is smooth, so the tangent keeps its component along the crease and the
+    size of the one across it.
+    """
+    xt = after["x_t"]
+    size = float(np.linalg.norm(xt))
+    e = xt / size
+    tan = rate[0] * before["x_t"] + rate[1] * before["x_z"]
+    along = float(tan @ e)
+    across = float(np.linalg.norm(tan - along * e))
+    xz = after["x_z"]
+    vz = np.sign(rate[1]) * across / float(np.linalg.norm(xz - (xz @ e) * e))
+    return np.array([(along - vz * float(xz @ e)) / size, vz])
+
+
+def _step_to(rhs: Callable[[np.ndarray], np.ndarray], state: np.ndarray, h: float, z: float) -> tuple[np.ndarray, float]:
+    """The part of the step ``h`` that lands on span position ``z``: ``(state, step)``."""
+    lo, hi = 0.0, h
+    f_lo, f_hi = float(state[1]) - z, float(_rk4(rhs, state, h)[1]) - z
+    step, out = hi, state
+    for _ in range(60):
+        step = hi - f_hi * (hi - lo) / (f_hi - f_lo)
+        out = _rk4(rhs, state, step)
+        f = float(out[1]) - z
+        if abs(f) <= _TOL.solve * max(1.0, abs(z)):
+            break
+        if (f > 0.0) == (f_hi > 0.0):
+            hi, f_hi = step, f
+        else:
+            lo, f_lo = step, f
+    out[1] = z
+    return out, step
 
 
 def _inside(patch: Any, t: float, z: float) -> bool:
@@ -132,17 +184,18 @@ def _components(dm: dict, g: np.ndarray, vec: np.ndarray) -> np.ndarray:
 
 
 def _finish(patch: Any, uv: list, axis: np.ndarray, kind: str, *, rates: list | None = None,
-            accels: list | None = None, angle: float | None = None) -> FibrePath:
+            accels: list | None = None, angle: float | None = None, bays: list | None = None) -> FibrePath:
     """Sample the path's Darboux frame analytically (R8.30).
 
     ``rates`` and ``accels`` are the geodesic integrator's ``u'`` and ``u''`` at each
-    sample; ``angle`` (rad) the fixed angle. The tangent, ``kappa_g``, ``kappa_n`` and
+    sample; ``bays`` the bay of a ruled patch each sample is read in; ``angle`` (rad) the
+    fixed angle. The tangent, ``kappa_g``, ``kappa_n`` and
     ``tau_g`` come from the patch's derivatives and forms, not from differences of the
     samples.
     """
     uv_a = np.asarray(uv, float)
     t, z = uv_a[:, 0], uv_a[:, 1]
-    dm = patch.derivatives_many(t, z)
+    dm = patch.derivatives_many(t, z, bay=bays)
     pts = dm["x"]
     seg = np.linalg.norm(np.diff(pts, axis=0), axis=1)
     s = np.concatenate([[0.0], np.cumsum(seg)])
@@ -191,34 +244,53 @@ def geodesic_path(patch: Any, t0: float, z0: float, angle_deg: float, *,
 
     Integrated by fourth-order Runge-Kutta in arc length (step ``step`` metres,
     default 1/400 of the patch's extent) until it leaves the patch or reaches
-    ``max_length`` (R8.24).
+    ``max_length`` (R8.24). On a patch ruled between stations a step ends on each station
+    it crosses, where the path is carried over the crease as on the unfolded surface.
     """
     _check_start(patch, t0, z0)
     ax = np.asarray(axis, float)
     h = float(step) if step is not None else _default_step(patch)
-    d, _n, e1, e2 = _frame(patch, t0, z0, ax)
+    zk = np.asarray(patch.z, float)
+    ruled = patch.z_interp == "linear"
+    bay = int(np.clip(np.searchsorted(zk, z0, side="right") - 1, 0, zk.size - 2)) if ruled else None
     a = np.radians(float(angle_deg))
-    v = _param_rate(d, np.cos(a) * e1 + np.sin(a) * e2)
+
+    def start(k: int | None) -> np.ndarray:
+        d, _n, e1, e2 = _frame(patch, t0, z0, ax, k)
+        return _param_rate(d, np.cos(a) * e1 + np.sin(a) * e2)
+
+    v = start(bay)
+    if bay and v[1] < 0.0 and z0 <= zk[bay]:  # it leaves a station inboard: that bay's tangent plane
+        bay -= 1
+        v = start(bay)
     state = np.array([t0, z0, v[0], v[1]], float)
-    rhs = _geodesic_rhs(patch)
+    rhs = _geodesic_rhs(patch, bay)
     uv = [state[:2].copy()]
     rates = [state[2:].copy()]
     accels = [rhs(state)[2:]]
+    bays = [bay]
     limit = float("inf") if max_length is None else float(max_length)
     s = 0.0
     while s + h <= limit + _TOL.coincident:
-        k1 = rhs(state)
-        k2 = rhs(state + 0.5 * h * k1)
-        k3 = rhs(state + 0.5 * h * k2)
-        k4 = rhs(state + h * k3)
-        nxt = state + h / 6.0 * (k1 + 2 * k2 + 2 * k3 + k4)
+        nxt, taken = _rk4(rhs, state, h), h
+        crease = None
+        if bay is not None:  # the next station of a ruled patch, where x_z jumps
+            k = bay + 1 if nxt[1] > state[1] else bay
+            if 0 < k < zk.size - 1 and (nxt[1] - zk[k]) * (state[1] - zk[k]) < 0.0:
+                nxt, taken = _step_to(rhs, state, h, float(zk[k]))
+                crease = 2 * k - 1 - bay  # the bay on the station's other side
         if not _inside(patch, float(nxt[0]), float(nxt[1])):
             break
-        state, s = nxt, s + h
+        state, s = nxt, s + taken
+        if crease is not None:
+            out = _across_station(_at(patch, state[0], state[1], bay), _at(patch, state[0], state[1], crease), state[2:])
+            state = np.concatenate([state[:2], out])
+            bay, rhs = crease, _geodesic_rhs(patch, crease)
         uv.append(state[:2].copy())
         rates.append(state[2:].copy())
         accels.append(rhs(state)[2:])
-    return _finish(patch, uv, ax, "geodesic", rates=rates, accels=accels)
+        bays.append(bay)
+    return _finish(patch, uv, ax, "geodesic", rates=rates, accels=accels, bays=bays if ruled else None)
 
 
 def fixed_angle_path(patch: Any, t0: float, z0: float, angle_deg: float, *,

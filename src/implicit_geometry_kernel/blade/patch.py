@@ -120,14 +120,22 @@ def _spline_eval_many(t: np.ndarray, y: np.ndarray, m: np.ndarray, tq: np.ndarra
     return a * m0 + b * m1
 
 
-def _hermite_rows(zq: np.ndarray, zk: np.ndarray, vk: np.ndarray, dk: np.ndarray, order: int) -> np.ndarray:
+def _bay_of(zq: np.ndarray, zk: np.ndarray, bay: Any) -> np.ndarray:
+    """The bay of knots ``zk`` each ``zq`` is read from: ``bay``, or the one outboard of a knot."""
+    if bay is not None:
+        return np.broadcast_to(np.clip(np.asarray(bay, int), 0, zk.size - 2), np.shape(zq))
+    return np.clip(np.searchsorted(zk, zq, side="right") - 1, 0, zk.size - 2)
+
+
+def _hermite_rows(zq: np.ndarray, zk: np.ndarray, vk: np.ndarray, dk: np.ndarray, order: int,
+                  bay: Any = None) -> np.ndarray:
     """Cubic Hermite through knots ``zk`` for many rows at once.
 
     ``vk`` and ``dk`` are ``(n_knots, n_rows)`` values and slopes; ``zq`` lies
     inside the knots. Returns ``(n_rows, len(zq))``. Same formulas as the span
     laws' PCHIP evaluation.
     """
-    k = np.clip(np.searchsorted(zk, zq, side="right") - 1, 0, zk.size - 2)
+    k = _bay_of(zq, zk, bay)
     h = (zk[k + 1] - zk[k])[:, None]
     s = ((zq - zk[k]) / h[:, 0])[:, None]
     y0, y1 = vk[k], vk[k + 1]
@@ -143,9 +151,9 @@ def _hermite_rows(zq: np.ndarray, zk: np.ndarray, vk: np.ndarray, dk: np.ndarray
     return out.T
 
 
-def _linear_rows(zq: np.ndarray, zk: np.ndarray, vk: np.ndarray, order: int) -> np.ndarray:
+def _linear_rows(zq: np.ndarray, zk: np.ndarray, vk: np.ndarray, order: int, bay: Any = None) -> np.ndarray:
     """Piecewise-linear rows in z (ruled bays), ``(n_rows, len(zq))``; zero second derivative."""
-    k = np.clip(np.searchsorted(zk, zq, side="right") - 1, 0, zk.size - 2)
+    k = _bay_of(zq, zk, bay)
     h = (zk[k + 1] - zk[k])[:, None]
     if order == 2:
         return np.zeros((vk.shape[1], zq.size))
@@ -469,18 +477,18 @@ class PartitionPatch:
         """True when every t row passed the station-density check."""
         return all(r.ok for r in self.sampling)
 
-    def _columns(self, zq: np.ndarray, order: int) -> np.ndarray:
+    def _columns(self, zq: np.ndarray, order: int, bay: Any = None) -> np.ndarray:
         """``(n_t, len(zq), 3)`` z-derivative ``order`` of the t rows at each ``zq`` (inside the stations)."""
         if self._dk is not None:
-            rows = _hermite_rows(zq, self.z, self._vk, self._dk, order)
+            rows = _hermite_rows(zq, self.z, self._vk, self._dk, order, bay)
         else:
-            rows = _linear_rows(zq, self.z, self._vk, order)
+            rows = _linear_rows(zq, self.z, self._vk, order, bay)
         out = np.empty((self.t.size, zq.size, 3))
         out[..., :2] = rows.reshape(self.t.size, 2, zq.size).transpose(0, 2, 1)
         out[..., 2] = zq if order == 0 else (1.0 if order == 1 else 0.0)
         return out
 
-    def derivatives_many(self, t, z) -> dict[str, np.ndarray]:
+    def derivatives_many(self, t, z, *, bay: Any = None) -> dict[str, np.ndarray]:
         """:meth:`derivatives` at many points at once: each value is ``(n, 3)``.
 
         ``t`` and ``z`` broadcast to one shape and are flattened; they are
@@ -490,6 +498,11 @@ class PartitionPatch:
         ----------
         t, z : array_like
             Parameters as in :meth:`derivatives`, broadcast together and flattened.
+        bay : int or array_like of int, optional
+            Read the span laws of the bay between stations ``bay`` and ``bay + 1``, one
+            for all points or one per point. The
+            span derivatives of a ruled patch have two values at a station, one on each
+            side; the default takes the outboard one.
 
         Returns
         -------
@@ -499,7 +512,7 @@ class PartitionPatch:
         tt, zz = np.broadcast_arrays(np.asarray(t, float), np.asarray(z, float))
         tq = np.clip(tt.ravel(), 0.0, 1.0)
         zq = np.clip(zz.ravel(), self.z[0], self.z[-1])
-        c0, c1, c2 = (self._columns(zq, k) for k in (0, 1, 2))
+        c0, c1, c2 = (self._columns(zq, k, bay) for k in (0, 1, 2))
         op = self._t_op
         m0, m1, m2 = (np.einsum("ik,kjc->ijc", op, c) for c in (c0, c1, c2))
         return {

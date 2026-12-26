@@ -386,3 +386,4 @@ tests/mesh/test_shell_web_runs.py::test_a_web_with_two_runs_is_two_strips
 tests/mesh/test_shell_scale.py::test_a_scaled_blade_has_the_scaled_mesh
 tests/mesh/test_shell_partition_lines.py::test_a_cap_edge_keeps_its_place_over_a_long_bay
 tests/mesh/test_shell_partition_lines.py::test_a_closure_that_changes_hands_at_the_root_is_meshed
+tests/mesh/test_shell_lines_at_feet.py::test_the_published_blades_are_meshed_at_coarse_sizes

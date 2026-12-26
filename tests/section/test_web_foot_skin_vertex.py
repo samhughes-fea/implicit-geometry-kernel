@@ -48,4 +48,5 @@ def test_the_cells_keep_their_area():
 
 
 def test_a_vertex_outside_the_reach_is_kept():
-    assert _lengths(_section(1e-5).mid_surface()).min() == pytest.approx(1e-5, rel=1e-2)
+    # the segment from the foot to the vertex is there, and is the shortest
+    assert REACH < _lengths(_section(1e-5).mid_surface()).min() < 1.01e-5

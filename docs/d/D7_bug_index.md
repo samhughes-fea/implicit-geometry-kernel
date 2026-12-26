@@ -20,7 +20,6 @@ log at the repository root; the blade log says which.
 
 ## Open defects
 
-- [BG-160](D7_bug_log/blade.md#bg-160): an `Airfoil` from points bulges past a corner that is not at the trailing edge, so a box section through the loft has skin outside its outline (#556).
 - [BG-128](D7_bug_log/blade.md#bg-128): the shell mesh has no bound on element size against `h`; every gallery layout has quads thinner than a tenth of `h` and the four- and five-web layouts do not build (#448, decision 0052).
 - [BG-121](D7_bug_log/blade.md#bg-121): in the solid mesh a web's mid-line row line is up to 0.3 mm off the web's mid-line (NACA 2418 box spar, 4 mm skins).
 - [BG-123](D7_bug_log/blade.md#bg-123): windIO layer extents stop at the last span sample with a positive thickness, so walls near the tip (the IEA 15 MW webs past 109.8 m) get no layup (#281).

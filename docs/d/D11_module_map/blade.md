@@ -5,7 +5,7 @@
 
 Blades and wings: airfoils, spanwise stations, lofting and cut sections.
 
-60 modules, 19,490 lines, 430 public names. ↑ [Module map](../D11_module_map.md)
+60 modules, 19,516 lines, 430 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.blade`
 
@@ -13,7 +13,7 @@ Blades and wings: airfoils, spanwise stations, lofting and cut sections. Package
 
 ## `implicit_geometry_kernel.blade.airfoil`
 
-Airfoils: chord-normalised upper and lower surfaces. Module, 475 lines, [source](../../../src/implicit_geometry_kernel/blade/airfoil.py).
+Airfoils: chord-normalised upper and lower surfaces. Module, 501 lines, [source](../../../src/implicit_geometry_kernel/blade/airfoil.py).
 
 | Name | Kind | Summary |
 |---|---|---|

@@ -77,13 +77,17 @@ shear-flow solution, which belongs to the section model.
 |---|---|---|
 | Mid-line dimensions read from Fig. 4a | The contour length of the text, $2(b + h) = 3000$ mm | $10^{-12}$ |
 | `SectionGeometry` wall properties of the rectangle through `AirfoilSDF` | Closed form: $A = BH - b_i h_i$, $I_{xx} = (BH^3 - b_i h_i^3)/12$, $I_{yy} = (HB^3 - h_i b_i^3)/12$, with $B, H$ the outer and $b_i, h_i$ the inner sizes | $10^{-12}$ |
-| The same rectangle as an `Airfoil` through `BladeGeometry`: walls inside the outline, contour length, regions against the closed form | Same | Expected to fail: [BG-160](../d/D7_bug_log/blade.md#bg-160) |
+| The same rectangle as an `Airfoil` through `BladeGeometry`: walls inside the outline, contour length, regions against the closed form | Same | Expected to fail: an `Airfoil` cannot hold a flat leading face (V8) |
 
 The second row is exact because the section is polygonal. The third found
-BG-160: an `Airfoil` from points fits a spline through each surface and stops it
-at a corner only at the trailing end, so the two corners of the flat leading face
-bulge outward by about a tenth of the wall. The test is marked `xfail` with
-`strict=True`, so it fails once BG-160 is fixed and the mark has to come off.
+[BG-160](../d/D7_bug_log/blade.md#bg-160): an `Airfoil` from points fitted one spline
+through each surface and stopped it at a corner only at the trailing end, so the two
+corners of the flat leading face bulged outward by about a tenth of the wall. The same
+fault bowed out trailing-edge bases drawn as points on published root aerofoils. With
+the fix the walls stay inside the rectangle, but the loft still cannot build the box
+exactly: an `Airfoil` holds each surface as $y(x)$, and the leading face runs along $y$.
+The test is marked `xfail` with `strict=True` for that reason; a section with a face
+along $y$ is given to `SectionSpec` through `AirfoilSDF`, as the second row does.
 
 ### 3.3 NACA 2412 with two webs (Werthen et al. 2024)
 

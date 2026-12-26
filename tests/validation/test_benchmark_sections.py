@@ -63,6 +63,11 @@ THIN_RTOL = 5e-3
 #: paper's two thin-wall codes miss the same value by 3.1 %. Listed in V8.
 BREDT_RTOL = 3e-2
 
+#: Mid-line length against a published contour given only as an element count
+#: ("225 elements of 10 mm length", webs included) that does not say whether it is
+#: the outer mould line or the mid-line: the element length's rounding and that choice.
+CONTOUR_RTOL = 1e-2
+
 
 def _data_root() -> Path | None:
     env = os.environ.get("PRIVATE_DATA_DIR")
@@ -226,7 +231,7 @@ def test_werthen_box_section_is_the_rectangular_tube():
 
 
 @needs_data
-@pytest.mark.xfail(strict=True, reason="BG-160 (#556): Airfoil bulges past the flat leading face's corners")
+@pytest.mark.xfail(strict=True, reason="#565: an Airfoil holds y(x) surfaces, which cannot hold a flat leading face (V8)")
 def test_werthen_box_through_the_loft_is_the_rectangular_tube():
     b, h, t = _werthen_box()
     B = b + t
@@ -260,7 +265,4 @@ def test_werthen_naca2412_builds_three_cells_with_the_published_contour():
     assert len(cut.cells) == 3
     feet = sorted(float(np.mean(w.xy[:, 0])) / chord + 0.25 for w in cut.walls_of("web"))
     np.testing.assert_allclose(feet, webs, atol=1e-9)
-    # The paper gives the contour only as 225 elements "of 10 mm length", webs
-    # included, and does not say whether it is the outer mould line or the
-    # mid-line: 1 % covers the element length's rounding and that choice.
-    assert _contour_length(cut) == pytest.approx(_num(spec["contour_length_mm"]) * 1e-3, rel=1e-2)
+    assert _contour_length(cut) == pytest.approx(_num(spec["contour_length_mm"]) * 1e-3, rel=CONTOUR_RTOL)

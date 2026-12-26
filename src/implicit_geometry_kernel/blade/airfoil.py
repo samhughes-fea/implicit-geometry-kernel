@@ -23,7 +23,7 @@ from implicit_geometry_kernel.sdf import chord_stations, resolve_spacing
 #: a trailing-end corner: the turn [rad] at the last point before the end, and how many
 #: times the turn at the point before it (see ``Airfoil._monotone``)
 _CORNER_TURN = np.radians(20.0)
-_CORNER_JUMP = 3.0
+_CORNER_JUMP = 2.0
 
 
 class Airfoil:
@@ -75,14 +75,19 @@ class Airfoil:
         has a vertical tangent) are represented accurately. The given points are among
         the samples, so the surface passes through them.
 
+        A corner is a point where the surface turns more than 20 degrees, and more
+        than twice as much as at each neighbouring point (a smooth curve turns
+        by like amounts at neighbouring points, whatever its sampling). The spline is
+        fitted piecewise between corners, so each corner is kept and each piece is
+        the spline of its own points; one spline through a corner would bulge on
+        both sides of it (BG-159). A piece of one segment is straight. Corners are
+        looked for from the third point on, so a sparse leading edge is not one.
+        Typical corners: a blunt base listed as points, where the surface runs on
+        to the base, and the edges of a flat face.
+
         The trailing end is one of three kinds:
 
-        * a corner: the last segment turns more than 20 degrees from the one before
-          it, and more than three times the turn at the point before (a blunt base
-          listed as points, the surface running on to the base; a smooth curve turns
-          by like amounts at neighbouring points, whatever its sampling). The spline
-          stops at the corner and the last segment is straight; a spline through a
-          corner would bulge aft of it;
+        * a corner, as above: the last piece ends there;
         * round: the surfaces meet at one point (``closed_te``) and this one arrives
           there steeper than 45 degrees without a corner (a circle, an ellipse, a root
           transition section). The spline gets a vertical end tangent and the surface
@@ -96,37 +101,58 @@ class Airfoil:
         keep = np.concatenate([[True], np.linalg.norm(np.diff(side, axis=0), axis=1) > 1e-12])
         side = side[keep]
         last = side[-1] - side[-2]
-        corner = False
-        if len(side) >= 5:
-            seg = np.diff(side[-4:], axis=0)
-            ang = np.unwrap(np.arctan2(seg[:, 1], seg[:, 0]))
-            turn_before, turn_last = abs(ang[1] - ang[0]), abs(ang[2] - ang[1])
-            corner = bool(turn_last > _CORNER_TURN and turn_last > _CORNER_JUMP * turn_before)
-        body = side[:-1] if corner else side
-        t = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(body, axis=0), axis=1))])
+        corners = Airfoil._corners(side)
+        t = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(side, axis=0), axis=1))])
         from scipy.interpolate import CubicSpline
 
         u = t[-1] * (1.0 - np.cos(np.linspace(0.0, 0.5 * np.pi, 4001)))  # fine at the LE end
         # the cosine samples are 0.04 % of chord apart at the TE end and would cut
         # anything sharper than that (the flare into a blunt trailing edge)
         u = np.union1d(u, t)
-        round_end = closed_te and not corner and abs(last[1]) > abs(last[0])
-        bc_x: Any = ("not-a-knot", (1, 0.0)) if round_end else "not-a-knot"
-        bc_y: Any = ("not-a-knot", (1, float(np.sign(last[1])))) if round_end else "not-a-knot"
-        dense = np.column_stack([CubicSpline(t, body[:, 0], bc_type=bc_x)(u),
-                                 CubicSpline(t, body[:, 1], bc_type=bc_y)(u)])
+        corner_at_end = (len(side) - 2) in corners
+        round_end = closed_te and not corner_at_end and abs(last[1]) > abs(last[0])
+        cuts = [0, *corners, len(side) - 1]
+        pieces = []
+        for k, (a, b) in enumerate(zip(cuts[:-1], cuts[1:])):
+            tk, pk = t[a:b + 1], side[a:b + 1]
+            uk = u[(u >= tk[0]) & (u <= tk[-1])]
+            if len(pk) == 2:  # one segment: straight
+                w = (uk - tk[0]) / (tk[1] - tk[0])
+                pieces.append(pk[0] + w[:, None] * (pk[1] - pk[0]))
+                continue
+            # a piece of two segments has too few points for not-a-knot at both ends
+            free: Any = "not-a-knot" if len(pk) > 3 else (2, 0.0)
+            end_x: Any = "not-a-knot" if len(pk) > 3 else "natural"
+            end_y: Any = end_x
+            if round_end and k == len(cuts) - 2:
+                end_x, end_y = (free, (1, 0.0)), (free, (1, float(np.sign(last[1]))))
+            pieces.append(np.column_stack([CubicSpline(tk, pk[:, 0], bc_type=end_x)(uk),
+                                           CubicSpline(tk, pk[:, 1], bc_type=end_y)(uk)]))
+        dense = np.vstack(pieces)
         if round_end:
             # y(x) cannot hold what little of the round end still lies aft of its
             # end point (under 1e-6 of chord): the surface is cut at that x
             inside = dense[:, 0] < side[-1, 0]
             inside[-1] = True
             dense = dense[inside]
-        if corner:
-            dense = np.vstack([dense, side[-1]])
         order = np.argsort(dense[:, 0], kind="stable")
         dense = dense[order]
         keep = np.concatenate([[True], np.diff(dense[:, 0]) > 1e-14])
         return dense[keep]
+
+    @staticmethod
+    def _corners(side: np.ndarray) -> list[int]:
+        """Indices of the corners of a surface's points (see :meth:`_monotone`)."""
+        if len(side) < 5:
+            return []
+        seg = np.diff(side, axis=0)
+        turn = np.abs(np.diff(np.unwrap(np.arctan2(seg[:, 1], seg[:, 0]))))  # turn[k] at point k + 1
+        out = []
+        for k in range(1, len(turn)):
+            near = [turn[j] for j in (k - 1, k + 1) if 0 <= j < len(turn)]
+            if turn[k] > _CORNER_TURN and all(turn[k] > _CORNER_JUMP * b for b in near):
+                out.append(k + 1)
+        return out
 
     @classmethod
     def naca4(cls, code: str, n: int = 81, closed_te: bool = True) -> "Airfoil":

@@ -30,7 +30,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 import numpy as np
-from implicit_geometry_kernel.blade.loft.loft_tables import Surfaces, _on_grid, side_curves
+from implicit_geometry_kernel.blade.loft import Surfaces, side_curves, side_on_grid
 
 from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES as _TOL
 from implicit_geometry_kernel.blade.reference_axis import ReferenceAxis, reference_axis
@@ -169,8 +169,8 @@ def _outline_to_interpolated(uv: np.ndarray, x: np.ndarray, twist_sense: str):
     xn, yn = (lx - lx[-2]) / chord, (ly - ly[-2]) / chord
     # y on the chord grid as interpolate gives it: the outermost crossing where a
     # side turns back in x (BG-184)
-    upper = _on_grid(xn[:p], yn[:p], x, 1.0)
-    lower = _on_grid(xn[p : 2 * p], yn[p : 2 * p], x, -1.0)
+    upper = side_on_grid(xn[:p], yn[:p], x, 1.0)
+    lower = side_on_grid(xn[p : 2 * p], yn[p : 2 * p], x, -1.0)
     twist = float(np.degrees(t))
     if twist_sense == "nose_down":
         twist = -twist

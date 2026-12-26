@@ -19,10 +19,8 @@ from implicit_geometry_kernel.blade.loft.loft_tables import (
     Surfaces,
     _morph_sides,
     _morph_sides_many,
-    _morph_surfaces,
-    _morph_surfaces_many,
-    _on_grid,
-    _on_grid_rows,
+    side_on_grid,
+    side_on_grid_rows,
     side_curves,
     thickness_blend_weights,
 )
@@ -216,7 +214,7 @@ class LoftCutMixin:
 
         A blade built with :meth:`BladeGeometry.from_section` already carries the
         consumer's blend in its samples. Between those stations the surfaces and the
-        scalars are linear, and ``_morph_surfaces`` is not called.
+        scalars are linear, and ``_morph_sides`` is not called.
 
         Parameters
         ----------
@@ -239,7 +237,7 @@ class LoftCutMixin:
         samples = getattr(self, "_section_samples", None)
         if samples is not None:
             # The callable was already the consumer's blend. Lerp the samples.
-            # Do not run _morph_surfaces on this path.
+            # Do not run _morph_sides on this path.
             from implicit_geometry_kernel.blade.loft.section_callable import lerp_sample
 
             blended = lerp_sample(samples[k], samples[k + 1], w, float(z))
@@ -257,7 +255,7 @@ class LoftCutMixin:
             rule = getattr(self, "airfoil_morph", "auto")
             w = float(self._bay_weights(k, np.array([float(z)]), np.array([w]))[0])
             xu, yu, xl, yl = _morph_sides(a.airfoil, b.airfoil, w, x, rule)
-        upper, lower = _on_grid(xu, yu, x, 1.0), _on_grid(xl, yl, x, -1.0)
+        upper, lower = side_on_grid(xu, yu, x, 1.0), side_on_grid(xl, yl, x, -1.0)
         zz = float(z)
         chord = self._span_scalar(self._chord, [s.chord for s in self.stations], zz)
         twist = self._span_scalar(self._twist, [s.twist for s in self.stations], zz)
@@ -341,7 +339,7 @@ class LoftCutMixin:
             a, b = self.stations[int(index)], self.stations[int(index) + 1]
             w_bay = self._bay_weights(int(index), zs[mask], weight[mask])
             xu[mask], yu[mask], xl[mask], yl[mask] = _morph_sides_many(a.airfoil, b.airfoil, w_bay, x, rule)
-        upper, lower = _on_grid_rows(xu, yu, x, 1.0), _on_grid_rows(xl, yl, x, -1.0)
+        upper, lower = side_on_grid_rows(xu, yu, x, 1.0), side_on_grid_rows(xl, yl, x, -1.0)
         chord = self._span_scalar_many(self._chord, [s.chord for s in self.stations], zs)
         twist = self._span_scalar_many(self._twist, [s.twist for s in self.stations], zs)
         pitch = np.array([float(self._pitch(float(z))) for z in zs], float)

@@ -4,6 +4,8 @@ from __future__ import annotations
 from typing import Callable, Optional, Sequence, Union
 
 import numpy as np
+
+from implicit_geometry_kernel._numeric import outer_graph
 from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES
 
 Thickness = Union[float, Callable[[float], float]]
@@ -257,21 +259,20 @@ def _side_xy(foil, side: str, q: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     return p[..., 0], p[..., 1]
 
 
-def _on_grid(xs: np.ndarray, ys: np.ndarray, x: np.ndarray, outer: float) -> np.ndarray:
+def side_on_grid(xs: np.ndarray, ys: np.ndarray, x: np.ndarray, outer: float) -> np.ndarray:
     """y of a blended side at chord fractions ``x``: itself where its samples are at ``x``,
     otherwise the outermost crossing (``Airfoil.surface``'s rule, BG-184)."""
     if np.array_equal(xs, x):
         return ys
-    from implicit_geometry_kernel.blade.airfoil import _graph
 
-    table = _graph(np.column_stack([xs, ys]), outer)
+    table = outer_graph(np.column_stack([xs, ys]), outer)
     return np.interp(x, table[:, 0], table[:, 1])
 
 
-def _on_grid_rows(xs: np.ndarray, ys: np.ndarray, x: np.ndarray, outer: float) -> np.ndarray:
+def side_on_grid_rows(xs: np.ndarray, ys: np.ndarray, x: np.ndarray, outer: float) -> np.ndarray:
     if np.array_equal(xs, np.broadcast_to(x, xs.shape)):
         return ys
-    return np.vstack([_on_grid(a, b, x, outer) for a, b in zip(xs, ys)])
+    return np.vstack([side_on_grid(a, b, x, outer) for a, b in zip(xs, ys)])
 
 
 class PchipMorph:
@@ -326,7 +327,7 @@ class PchipMorph:
         gives their z-derivatives (at fixed parameter where a side turns back, BG-184)."""
         if order == 0:
             xu, yu, xl, yl = self.sides(zs)
-            return _on_grid_rows(xu, yu, self.x, 1.0), _on_grid_rows(xl, yl, self.x, -1.0)
+            return side_on_grid_rows(xu, yu, self.x, 1.0), side_on_grid_rows(xl, yl, self.x, -1.0)
         return (_hermite_columns(zs, self.z, self.upper, self.d_upper, order),
                 _hermite_columns(zs, self.z, self.lower, self.d_lower, order))
 
@@ -446,7 +447,7 @@ def _morph_surfaces(fa, fb, w: float, x: np.ndarray, rule: str = "auto") -> tupl
     """
     x = np.asarray(x, float)
     x_up, upper, x_lo, lower = _morph_sides(fa, fb, w, x, rule)
-    return _on_grid(x_up, upper, x, 1.0), _on_grid(x_lo, lower, x, -1.0)
+    return side_on_grid(x_up, upper, x, 1.0), side_on_grid(x_lo, lower, x, -1.0)
 
 
 #: Blend parameters sampled to invert a bay's peak ``t/c`` where the rule is not
@@ -628,7 +629,7 @@ def _morph_surfaces_many(fa, fb, w: np.ndarray, x: np.ndarray, rule: str = "auto
     """``_morph_surfaces`` for a weight vector: y on the chord grid. Parents are sampled once per bay."""
     x = np.asarray(x, float)
     x_up, upper, x_lo, lower = _morph_sides_many(fa, fb, w, x, rule)
-    return _on_grid_rows(x_up, upper, x, 1.0), _on_grid_rows(x_lo, lower, x, -1.0)
+    return side_on_grid_rows(x_up, upper, x, 1.0), side_on_grid_rows(x_lo, lower, x, -1.0)
 
 def _match(polyline: np.ndarray, points: np.ndarray, tol: float = 1e-9) -> np.ndarray:
     """Index of each of ``points`` among the vertices of ``polyline``."""

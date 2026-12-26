@@ -23,11 +23,12 @@ def test_uniform_is_todays_sampling():
     # wherever the side never turns back in x (BG-184)
     assert np.array_equal(pts[:161], foil.point("upper", x[::-1]))
     assert np.array_equal(pts[161:], foil.point("lower", x[1:]))
-    # (a side starts a little aft of x = 0 where the other one reaches further forward)
-    if not foil.turns_back("upper"):
-        assert np.array_equal(pts[:160, 0], x[:0:-1])
-    if not foil.turns_back("lower"):
-        assert np.array_equal(pts[162:, 0], x[2:])
+    # a side that never turns back is spread evenly over its own span in x (all of
+    # the chord, or from a hair aft of x = 0 where the other side reaches further forward)
+    for side, part in (("upper", pts[:161][::-1]), ("lower", pts[160:])):
+        if not foil.turns_back(side):
+            step = (part[-1, 0] - part[0, 0]) / 160
+            assert np.allclose(np.diff(part[:, 0]), step, rtol=0.0, atol=1e-15)
 
 
 def test_cosine_clusters_at_both_ends():

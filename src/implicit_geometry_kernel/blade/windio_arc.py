@@ -36,7 +36,7 @@ from typing import Any
 
 import numpy as np
 
-from implicit_geometry_kernel.blade.loft.loft_tables import side_curves
+from implicit_geometry_kernel.blade.loft import side_curves
 
 from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES as _TOL
 from implicit_geometry_kernel.blade.windio_nd import (
@@ -311,7 +311,7 @@ def arc_point(x: np.ndarray, upper: np.ndarray, lower: np.ndarray, s: float, *,
 def section_arc_map(geo, *, arc_convention: str = "surface") -> ArcMap:
     """``f(z, s) -> (chord fraction, side)`` of arc fraction ``s`` on ``geo``'s section."""
     _check_convention(arc_convention)
-    cache: dict[float, tuple[np.ndarray, np.ndarray, np.ndarray]] = {}
+    cache: dict[float, tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]] = {}
 
     def at(z: float, s: float) -> tuple[float, str]:
         key = round(float(z), 9)

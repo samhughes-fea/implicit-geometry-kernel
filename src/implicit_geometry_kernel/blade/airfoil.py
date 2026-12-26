@@ -13,7 +13,8 @@ from typing import Any, Sequence, Union
 
 import numpy as np
 
-from implicit_geometry_kernel._numeric import parse_number
+from implicit_geometry_kernel._numeric import ROUNDOFF_STEP, outer_graph, parse_number
+from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES
 from implicit_geometry_kernel.sdf import chord_stations, resolve_spacing
 from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES
 
@@ -23,51 +24,13 @@ from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES
 # ---------------------------------------------------------------------------
 
 
-def _graph(curve: np.ndarray, outer: float) -> np.ndarray:
-    """A side's curve as a y(x) table: x increasing, one y per x.
-
-    Where the curve's x never decreases, the table is the curve itself (with
-    repeated x dropped), so an aerofoil drawn that way is stored exactly as before
-    BG-184. Where it turns back, each x in the stretch it turns back over takes the
-    outermost of the curve's crossings there: the largest y for the upper side
-    (``outer=1``), the smallest for the lower (``outer=-1``). Sorting the samples
-    by x instead would interleave the branches and fold the outline (BG-184).
-    """
-    c = np.asarray(curve, float)
-    x, y = c[:, 0], c[:, 1]
-    dx = np.diff(x)
-    if np.all(dx >= 0.0):
-        keep = np.concatenate([[True], dx > 1e-14])
-        return c[keep]
-    back = np.flatnonzero(dx < 0.0)
-    touched = np.concatenate([back, back + 1])
-    lo, hi = float(x[touched].min()), float(x[touched].max())
-    # the curve is single-valued in x outside [lo, hi]: it passes x < lo once on the way
-    # out and x > hi once on the way in
-    grid = np.unique(x[(x >= lo) & (x <= hi)])
-    xa, xb, ya, yb = x[:-1], x[1:], y[:-1], y[1:]
-    seg_lo, seg_hi = np.minimum(xa, xb), np.maximum(xa, xb)
-    live = (seg_hi >= lo) & (seg_lo <= hi)
-    xa, xb, ya, yb, seg_lo, seg_hi = xa[live], xb[live], ya[live], yb[live], seg_lo[live], seg_hi[live]
-    best = np.full(grid.size, -np.inf)
-    step = 512
-    for k in range(0, grid.size, step):
-        g = grid[k:k + step, None]
-        inside = (g >= seg_lo) & (g <= seg_hi)
-        span = xb - xa
-        flat = np.abs(span) <= 1e-300
-        t = np.where(flat, 0.0, (g - xa) / np.where(flat, 1.0, span))
-        yy = np.where(flat, np.maximum(outer * ya, outer * yb), outer * (ya + t * (yb - ya)))
-        best[k:k + step] = np.max(np.where(inside, yy, -np.inf), axis=1)
-    env = np.column_stack([grid, outer * best])
-    table = np.vstack([c[x < lo], env, c[x > hi]])
-    table = table[np.argsort(table[:, 0], kind="stable")]
-    keep = np.concatenate([[True], np.diff(table[:, 0]) > 1e-14])
-    return table[keep]
-
 #: a trailing-end corner: the turn [rad] at the last point before the end, and how many
 #: times the turn at the point before it (see ``Airfoil._monotone``)
 _CORNER_TURN = np.radians(20.0)
+#: the most the outline may turn at its leading-edge point for the nose to be read as
+#: smooth (a vertical tangent there); published and catalogue aerofoils turn under 40
+#: degrees there (see ``Airfoil._split_at_nose``)
+_NOSE_TURN = np.radians(90.0)
 _CORNER_JUMP = 2.0
 #: ringing of the spline: how far it turns back in x [chord], and how many times longer
 #: than its neighbour a segment there is (see ``Airfoil._without_ringing``)
@@ -107,35 +70,78 @@ class Airfoil:
         # each surface is held as y(x), so both must start at the smallest x: the point
         # farthest from the trailing edge can lie past it on a thickened cambered section
         le = int(np.argmin(p[:, 0]))
+        p, le = self._split_at_nose(p, le)
         first, second = p[: le + 1][::-1], p[le:]
         if np.mean(first[:, 1]) < np.mean(second[:, 1]):
             first, second = second, first
         closed = bool(np.linalg.norm(p[0] - p[-1]) <= 1e-9)
-        self._upper_curve = self._side_curve(first, closed)
-        self._lower_curve = self._side_curve(second, closed)
-        self._upper = _graph(self._upper_curve, outer=1.0)
-        self._lower = _graph(self._lower_curve, outer=-1.0)
+        # a smooth nose (the sides meet at the split point turning less than
+        # _NOSE_TURN): each side leaves it along the same, vertical, tangent (BG-184)
+        ta, tb = first[1] - first[0], second[1] - second[0]
+        cos = float(-ta @ tb / (np.linalg.norm(ta) * np.linalg.norm(tb)))
+        nose = bool(cos > np.cos(_NOSE_TURN))
+        self._upper_curve = self._side_curve(first, closed, nose=nose)
+        self._lower_curve = self._side_curve(second, closed, nose=nose)
+        self._upper = outer_graph(self._upper_curve, outer=1.0)
+        self._lower = outer_graph(self._lower_curve, outer=-1.0)
         x0 = min(self._upper[0, 0], self._lower[0, 0])
         x1 = max(self._upper[-1, 0], self._lower[-1, 0])
         self._x0, self._span = x0, x1 - x0
+
+    @staticmethod
+    def _split_at_nose(p: np.ndarray, le: int) -> tuple[np.ndarray, int]:
+        """The points with the sides split where the nose is furthest forward (BG-184).
+
+        ``le`` is the point furthest forward (BG-194). A spline through the
+        points round it can run forward of it, on a cambered or blunt nose drawn with
+        few points; split there, one side would start by running forward and then turn
+        back in ``x``. The point of that spline furthest forward is put between its two
+        neighbours and the sides are split there instead, so each side leaves the nose
+        running aft. Where ``le`` is furthest forward the points are returned unchanged.
+        """
+        from scipy.interpolate import CubicSpline
+
+        lo, hi = max(le - 3, 0), min(le + 4, len(p))
+        if hi - lo < 4:
+            return p, le
+        window = p[lo:hi]
+        t = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(window, axis=0), axis=1))])
+        if np.any(np.diff(t) <= 0.0):
+            return p, le
+        i = le - lo
+        spline = CubicSpline(t, window)
+        u = np.linspace(t[max(i - 1, 0)], t[min(i + 1, len(t) - 1)], 801)
+        xy = spline(u)
+        k = int(np.argmin(xy[:, 0]))
+        if not xy[k, 0] < p[le, 0] - ROUNDOFF_STEP:
+            return p, le
+        at = int(np.searchsorted(t, u[k]))  # the new point goes before window point ``at``
+        if t[at] - u[k] <= ROUNDOFF_STEP or u[k] - t[at - 1] <= ROUNDOFF_STEP:
+            return p, le
+        return np.insert(p, lo + at, xy[k], axis=0), lo + at
 
     @staticmethod
     def _monotone(side: np.ndarray, closed_te: bool = False) -> np.ndarray:
         """The surface as a y(x) table, LE to TE: :meth:`_side_curve` sorted by x.
 
         Where the curve turns back in x (a blunt nose drawn with few points), sorting
-        scrambles it; :func:`_graph` with ``outer`` keeps the outermost crossing
+        scrambles it; :func:`~implicit_geometry_kernel._numeric.outer_graph` with ``outer`` keeps the outermost crossing
         instead, which is what :class:`Airfoil` stores (BG-184).
         """
         dense = Airfoil._side_curve(side, closed_te)
         order = np.argsort(dense[:, 0], kind="stable")
         dense = dense[order]
-        keep = np.concatenate([[True], np.diff(dense[:, 0]) > 1e-14])
+        keep = np.concatenate([[True], np.diff(dense[:, 0]) > ROUNDOFF_STEP])
         return dense[keep]
 
     @staticmethod
-    def _side_curve(side: np.ndarray, closed_te: bool = False) -> np.ndarray:
+    def _side_curve(side: np.ndarray, closed_te: bool = False, nose: bool = False) -> np.ndarray:
         """Densely resampled surface, LE to TE, from a cubic spline through the points.
+
+        With ``nose`` the side leaves its first point (the furthest forward of a smooth
+        nose, see :meth:`_split_at_nose`) along the vertical: both sides then share
+        the tangent there, where each fitted with a free end would overshoot forward
+        of the point on a blunt nose drawn with few points and leave a notch (BG-184).
 
         The samples stay in the curve's own order (by arc length), so a side whose x
         turns back keeps its shape (BG-184).
@@ -169,6 +175,7 @@ class Airfoil:
         """
         if side[0, 0] > side[-1, 0]:
             side = side[::-1]
+            nose = False
         keep = np.concatenate([[True], np.linalg.norm(np.diff(side, axis=0), axis=1) > 1e-12])
         side = side[keep]
         last = side[-1] - side[-2]
@@ -180,26 +187,49 @@ class Airfoil:
         # the cosine samples are 0.04 % of chord apart at the TE end and would cut
         # anything sharper than that (the flare into a blunt trailing edge)
         u = np.union1d(u, t)
-        corner_at_end = (len(side) - 2) in corners
-        round_end = closed_te and not corner_at_end and abs(last[1]) > abs(last[0])
-        cuts = [0, *corners, len(side) - 1]
-        pieces, at = [], []
-        for k, (a, b) in enumerate(zip(cuts[:-1], cuts[1:])):
-            tk, pk = t[a:b + 1], side[a:b + 1]
-            uk = u[(u >= tk[0]) & (u <= tk[-1])]
-            at.append(uk)
-            if len(pk) == 2:  # one segment: straight
-                w = (uk - tk[0]) / (tk[1] - tk[0])
-                pieces.append(pk[0] + w[:, None] * (pk[1] - pk[0]))
-                continue
-            # a piece of two segments has too few points for not-a-knot at both ends
-            free: Any = "not-a-knot" if len(pk) > 3 else (2, 0.0)
-            end_x: Any = "not-a-knot" if len(pk) > 3 else "natural"
-            end_y: Any = end_x
-            if round_end and k == len(cuts) - 2:
-                end_x, end_y = (free, (1, 0.0)), (free, (1, float(np.sign(last[1]))))
-            pieces.append(np.column_stack([CubicSpline(tk, pk[:, 0], bc_type=end_x)(uk),
-                                           CubicSpline(tk, pk[:, 1], bc_type=end_y)(uk)]))
+        # where a piece's points never go back in x, its cubic must not either aft of the
+        # piece's first point: between sparse points into a corner or a base it overshoots
+        # and comes back, and the side would turn back in x where its points do not
+        # (BG-184). The point that starts the span it turns back in is then a corner too, as
+        # the points' own turn there says (BG-160), and the piece is fitted again. A cubic
+        # running forward of its first point, as a cambered nose does, is kept
+        for _ in range(len(side)):
+            corner_at_end = (len(side) - 2) in corners
+            round_end = closed_te and not corner_at_end and abs(last[1]) > abs(last[0])
+            cuts = [0, *corners, len(side) - 1]
+            pieces, at = [], []
+            added = None
+            for k, (a, b) in enumerate(zip(cuts[:-1], cuts[1:])):
+                tk, pk = t[a:b + 1], side[a:b + 1]
+                uk = u[(u >= tk[0]) & (u <= tk[-1])]
+                at.append(uk)
+                if len(pk) == 2:  # one segment: straight
+                    w = (uk - tk[0]) / (tk[1] - tk[0])
+                    pieces.append(pk[0] + w[:, None] * (pk[1] - pk[0]))
+                    continue
+                # a piece of two segments has too few points for not-a-knot at both ends
+                free: Any = "not-a-knot" if len(pk) > 3 else (2, 0.0)
+                end_x: Any = "not-a-knot" if len(pk) > 3 else "natural"
+                end_y: Any = end_x
+                if round_end and k == len(cuts) - 2:
+                    end_x, end_y = (free, (1, 0.0)), (free, (1, float(np.sign(last[1]))))
+                if a == 0 and nose:
+                    up = float(np.sign(pk[1, 1] - pk[0, 1]))
+                    end_x = ((1, 0.0), end_x if isinstance(end_x, str) else end_x[1])
+                    end_y = ((1, up), end_y if isinstance(end_y, str) else end_y[1])
+                xk = CubicSpline(tk, pk[:, 0], bc_type=end_x)(uk)
+                if not (round_end and k == len(cuts) - 2) and np.all(np.diff(pk[:, 0]) >= 0.0):
+                    back = -np.diff(xk)
+                    back[0.5 * (xk[:-1] + xk[1:]) <= pk[0, 0]] = 0.0
+                    if float(np.clip(back, 0.0, None).sum()) > ROUNDOFF_STEP:
+                        j = int(np.searchsorted(tk, uk[int(np.argmax(back))], side="right")) - 1
+                        j = min(max(j, 1), len(pk) - 2)  # an inner point of the piece
+                        added = a + j
+                        break
+                pieces.append(np.column_stack([xk, CubicSpline(tk, pk[:, 1], bc_type=end_y)(uk)]))
+            if added is None or added in corners:
+                break
+            corners = sorted([*corners, added])
         dense = np.vstack(pieces)
         # each piece's samples, a corner in both pieces beside it
         dense = Airfoil._without_ringing(dense, np.concatenate(at), t, side)
@@ -209,7 +239,7 @@ class Airfoil:
             inside = dense[:, 0] < side[-1, 0]
             inside[-1] = True
             dense = dense[inside]
-        keep = np.concatenate([[True], np.linalg.norm(np.diff(dense, axis=0), axis=1) > 1e-14])
+        keep = np.concatenate([[True], np.linalg.norm(np.diff(dense, axis=0), axis=1) > ROUNDOFF_STEP])
         return dense[keep]
 
     @staticmethod
@@ -382,7 +412,19 @@ class Airfoil:
         return curve
 
     def turns_back(self, side: str) -> bool:
-        """True where the side's x decreases somewhere along it (a nose drawn bending back)."""
+        """Whether the side's x decreases somewhere along it (a nose drawn bending back).
+
+        Parameters
+        ----------
+        side : str
+            ``"upper"`` or ``"lower"``.
+
+        Returns
+        -------
+        bool
+            True where the side's own curve turns back in x; its :meth:`surface` is then
+            the outermost crossing and :meth:`point` follows the curve (BG-184).
+        """
         return bool(np.any(np.diff(self._curve(side)[:, 0]) < 0.0))
 
     def _parameter(self, side: str) -> tuple[np.ndarray, np.ndarray]:
@@ -400,7 +442,7 @@ class Airfoil:
             # chord fractions: x/c itself wherever the side never turns back
             travel = np.concatenate([[0.0], np.cumsum(np.abs(np.diff(xc)))])
             q = xc[0] + (xc[-1] - xc[0]) * travel / travel[-1]
-        keep = np.concatenate([[True], np.diff(q) > 1e-14])
+        keep = np.concatenate([[True], np.diff(q) > ROUNDOFF_STEP])
         out = (q[keep], np.column_stack([xc, curve[:, 1]])[keep])
         cache[side] = out
         return out
@@ -437,7 +479,7 @@ class Airfoil:
             table = self._upper if side == "upper" else self._lower
             x0, x1 = float(table[0, 0]), float(table[-1, 0])
             # ends that differ from the section's by round-off are its ends
-            near = 1e-12 * self._span
+            near = DEFAULT_TOLERANCES.parameter * self._span
             lo = 0.0 if x0 <= self._x0 + near else (x0 - self._x0) / self._span
             far = max(float(self._upper[-1, 0]), float(self._lower[-1, 0]))
             hi = 1.0 if x1 >= far - near else (x1 - self._x0) / self._span

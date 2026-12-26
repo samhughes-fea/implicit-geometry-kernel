@@ -204,7 +204,7 @@ entries are from a retired repo-root log.
 | [BG-181](#bg-181) | A windIO blade's cap gauge adds the suction and pressure caps | **Fixed** |
 | [BG-182](#bg-182) | A windIO blade gets spar caps where its file has none | **Fixed** |
 | [BG-183](#bg-183) | A windIO blade with a spar cap on one side only gets a floor-thick cap on the other | **Open** (#582) |
-| [BG-184](#bg-184) | A thick aerofoil from points folds back at a blunt leading edge | **Open** (#584) |
+| [BG-184](#bg-184) | A thick aerofoil from points folds back at a blunt leading edge | Fixed (#584, #PRNUM) |
 | [BG-205](#bg-205) | A section's cavity cores are cut along plumb lines where its webs lean | **Open** |
 | [BG-207](#bg-207) | The shell graph gives the skin a piece of spar cap that runs on past a web's foot | **Fixed** |
 | [BG-208](#bg-208) | `cap_id="between_webs"` takes aft panels and plies over the cap as spar cap, and can miss a cap | **Fixed** |
@@ -4673,12 +4673,38 @@ leading edge with few points, the neighbours of the leading-edge point lying alm
 straight above and below it. A function of `x` cannot follow that: the two surfaces stop
 apart at `x = 0`, and one bends back before turning away.
 
-**Fix.** None yet. It needs a leading edge the surfaces can follow (a parametric outline
-near the leading edge, or the corner split of BG-160 extended to a vertical tangent).
+**Fix.** Each side of an `Airfoil` keeps its own ordered curve, and that curve is no
+longer sorted by `x`. Where a side's `x` never decreases it is evaluated on `x` as
+before. Where it turns back, `Airfoil.point(side, u)` follows the curve, with `u` the
+distance travelled along `x` (the sum of `|dx|`) as a fraction of the whole, and
+`Airfoil.surface` gives the outermost of the side's crossings at each `x`
+(`_numeric.outer_graph`). The loft blends the sides at matching `u`
+(`blade.loft.Surfaces.sides`, `side_curves`), so a section between two such
+aerofoils follows both; the outline, the section cut's outer mould line, the
+trailing-edge base and the arc measures of windIO layers take each side's own
+samples. Two faults of the spline that sorting had hidden are fixed with it. Each side's
+spline started at the point furthest from the trailing edge with a free end, so on a
+cambered or blunt nose both sides could run forward of that point and one would turn
+back at once (a notch on a sparse blunt nose). The sides are now split where a spline
+through the nose points is furthest forward (`Airfoil._split_at_nose`), and on a smooth
+nose each side leaves that point along the vertical, so a drawn nose no longer turns
+back. And between sparse points into a corner or a base the cubic could run aft of a
+point and come back, turning the side back where its points do not (past the trailing
+edge on one published root aerofoil, where it folded trailing-edge closure elements of
+the shell mesh): the point that starts that span is then a corner, as in BG-160. The
+offset branch of a skin that turns back takes the outermost crossing too. An aerofoil
+saved by 0.9.17 reads as its stored tables. The catalogue's golden numbers move by the
+new nose: at most $10^{-5}$ relative in a section's area and second moments, and up to
+0.2 % in one wall's own second moment.
 
-**Test.** None yet; the V10 outline check is to measure both ways and the outline's turns.
+**Test.** `tests/blade/test_airfoil_nose_turns_back.py` (an aerofoil whose side turns
+back: the old table folds it by nearly 180 degrees, the new outline does not; the
+outermost crossing; a side that does not turn back is its `y(x)`; an old archive; the
+loft between two such sections), and the V10 outline check, which measures both ways
+and the outline's turns, failed before the fix on the published blades with such an
+aerofoil and passes on all after it.
 
-**Status.** Open (#584).
+**Status.** Fixed (#PRNUM).
 
 ## BG-160
 

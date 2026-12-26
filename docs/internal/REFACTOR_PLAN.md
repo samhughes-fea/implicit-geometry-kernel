@@ -410,13 +410,29 @@ tool, private data or a whole-design study are global and run in the orchestrato
 
 | Id | Phase | Exit gate | State |
 |----|-------|-----------|-------|
-| LT0 | Finish the meshers (#480) | Every catalogue layout and every published blade builds a shell mesh and a layered solid mesh with no refusal; a CI sweep over the 40 layouts, the published-blade half run locally | In progress: sizing contract rules 1 to 4, pentagon transitions (#479) and the solid's cap joins done; narrow members, SS6, the solid's prisms for count changes (SR13) and the sweep left |
-| LT1 | Lock the contract (#481) | A pull request that changes a stable name fails unless labelled `breaking`; 0.9.18 ships the announced removals; a release carries a DOI | In progress: DL1 to DL6b done; rest of DL6, the 0.9.18 removals, the required `api-freeze / stable-names` check, Zenodo, coverage floors, BD2 to BD6 left |
-| LT2 | Local verification and validation of the geometry (#482) | Every exported geometric quantity has a V case naming its reference kind and tolerance; each miss fixed or in V7 Limitations | To do: closed forms, published benchmark sections, published blades against their own definition from the data checkout, the Gmsh solid of row L10 |
-| LT3 | Downstream loop and global validation in the orchestrator (#483) | Five downstream packages on one release, none passing `trailing_edge="pinch"`, consumer checks required, an orchestrator study for every published blade | To do: medial bond in plybook, shell-fem and the section model; curved-axis step C3 |
-| LT4 | Design use (#484) | One optimisation and one uncertainty study run in CI as examples, derivative error stated | To do, after LT3 |
-| LT5 | Generality and speed (#485) | A run-time budget met on the largest published blade, measured in CI | In progress: P1 and the CI tiers (#478) done; coarsening, grading, the budget and solid area order left |
+| LT0 | Finish the meshers (#480) | Every catalogue layout and every published blade builds a shell mesh and a layered solid mesh with no refusal; a CI sweep over the 40 layouts, the published-blade half run locally | In progress: sizing contract rules 1 to 4, pentagon transitions (#479), narrow members (#488), the solid's cap joins and its prisms for count changes (SR13, linear #468 and quadratic #511) done; web strip fairing (#530) done. Sweep measured on 26 Dec: every shell mesh builds; the solid builds 77 of 160 chunks on main, more with its queued fixes. Left: the solid's refusals, SS6, the sweep as a CI job |
+| LT1 | Lock the contract (#481) | A pull request that changes a stable name fails unless labelled `breaking`; 0.9.18 ships the announced removals; a release carries a DOI | In progress: DL1 to DL6b done; rest of DL6, the 0.9.18 removals, the required `api-freeze / stable-names` check, Zenodo, coverage floors, BD2 to BD6 (gap G5, started 26 Dec) left |
+| LT2 | Local verification and validation of the geometry (#482) | Every exported geometric quantity has a V case naming its reference kind and tolerance; each miss fixed or in V7 Limitations | In progress: closed forms and published benchmark sections queued; published blades against their own definition (G1) started 26 Dec; the Gmsh solid (G3, L10) after LT0; box faces (G6, #565) |
+| LT3 | Downstream loop and global validation in the orchestrator (#483) | Five downstream packages on one release, none passing `trailing_edge="pinch"`, consumer checks required, an orchestrator study for every published blade | In progress: medial bond rule in the section model open; shell-fem example on the medial edge open; first published-blade edgewise check measured (the old gap was not the kernel's); whole-chain studies (G2) and curved axes (G4, step C3) left |
+| LT4 | Design use (#484) | One optimisation and one uncertainty study run in CI as examples, derivative error stated | In progress: decisions 0055 and 0056 and rows LV0 to LV6a done; exact section-property reference, a geometry-only optimisation and a tolerance study (G8) left |
+| LT5 | Generality and speed (#485) | A run-time budget met on the largest published blade, measured in CI | In progress: P1 and the CI tiers (#478) done; counts that drop along the span (G7), the budget on the largest published blade and the solid's area order (G10) left |
 | LT6 | Record that the stable API has settled (#486) | Four criteria met and recorded in a decision; no version bump | To do, after LT1 to LT3 |
+
+Ten further steps, accepted by the maintainer on 26 Dec with the recommended choice on
+each open question, fill gaps no row above covered. Each belongs to the phase named.
+
+| Id | Step | Phase | Choice of 26 Dec |
+|----|------|-------|------------------|
+| G1 | Published blades against their own definitions: outer shape, web and cap places, mid-bay probes; cases read a data checkout and skip without one | LT2 | Started first |
+| G2 | Every published blade through the whole chain in the orchestrator, the beam against the shell included; each miss narrowed to one tool | LT3 | After the medial bond rule and the shell example fix merge |
+| G3 | The layered solid against an independent Gmsh solid (row L10) | LT2 | Uses the Gmsh solid wrapper of #560; after LT0 |
+| G4 | Curved axes taken downstream (step C3) | LT3 | After BD3 |
+| G5 | One blade definition record (rows BD2 to BD6) | LT1 | Started alongside G1 |
+| G6 | A face along `y`, such as a box section (#565) | LT2 | An arc-length outline beside `y(x)`, opt-in |
+| G7 | Element counts that drop along the span | LT5 | A span size law `h(s)`, with five-node transitions where the solid follows |
+| G8 | A worked optimisation, manufacturing tolerances to the mesh, an exact section-property reference | LT4 | Geometry-only optimisation in the kernel first; the exact reference first of all |
+| G9 | Rest of the door freeze (DL6 to DL9) and the five duplicate routine families left after TW1 to TW5 | LT1, LT6 | All five families, those outside `mesh` first |
+| G10 | A run-time budget on the largest published blade, the solid's area error at second order | LT5 | Budget set at 1.5 times the first measurement |
 
 #### Label margins, node velocities and zero sets (LV, decisions 0055 and 0056, 2026-12-25)
 

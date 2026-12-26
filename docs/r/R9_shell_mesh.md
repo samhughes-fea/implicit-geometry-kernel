@@ -1100,7 +1100,7 @@ flat web quads; the one left is a skin quad of a pattern.
 | (R9.13) | `mesh.shell.orient._oriented` |
 | (R9.14) | `mesh.shell.invariants.check_shell_mesh`, `assert_shell_mesh`, `check_junctions`, `junction_offsets`, `check_skeleton` |
 | (R9.16) | `mesh.shell.partition_mesh.junction_edge`, `_foot_phi`, `_cone_cap`, `_end_cap`, `_StationLoop.refine_at` |
-| (R9.19) | `mesh.morph_mesh`, `mesh.node_jacobian`; `blade.parameters.available_parameters`, `parameter_value`, `with_parameter`, `blade_family`; `BladeGeometry.inputs`, `with_inputs` |
+| (R9.19) | `mesh.morph_mesh`, `mesh.node_jacobian`; `blade.parameters.available_parameters`, `parameter_value`, `with_parameter`, `blade_family`; `BladeGeometry.definition`, `inputs`, `with_inputs` |
 | (R9.22) | `mesh.node_position_jacobian`, `NodePositionJacobian`, `node_position_covariance`, `NodePositionCovariance` |
 | (R9.23), (R9.24) | `mesh.shell.fields.geometric_error` (estimate from `element_curvature`; measured with `field=`, `BladeField.locate`) |
 | (R9.25) | `mesh.karhunen_loeve`, `mesh.shell_karhunen_loeve`, `KarhunenLoeve` (`sample`, `covariance`, `variance`, `offset_covariance`); `mesh.shell.random_field.node_areas`, `KERNELS` |

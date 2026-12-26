@@ -45,6 +45,7 @@ so a PA web walks with the pitch axis until that intercept fails.
 from __future__ import annotations
 
 
+import dataclasses
 from collections import OrderedDict
 from typing import TYPE_CHECKING, Any, Mapping, Optional, Sequence, Union
 
@@ -52,6 +53,7 @@ import numpy as np
 
 from implicit_geometry_kernel.blade.concepts.concept import catalogue_ribs
 from implicit_geometry_kernel.blade.cut import SectionCut
+from implicit_geometry_kernel.blade.definition import BladeDefinition
 from implicit_geometry_kernel.blade.stations import PlyDrop, Station, Stringer, TipClosure, TransverseMember
 from implicit_geometry_kernel.blade.loft.loft_tables import (
     SpanTable,
@@ -89,12 +91,17 @@ class BladeGeometry(LoftCutMixin, LoftFieldsMixin, LoftLayoutMixin):
     Parameters
     ----------
     stations:
-        Two or more ``Station`` objects in increasing ``z``.
+        Two or more ``Station`` objects in increasing ``z``; or a
+        :class:`~implicit_geometry_kernel.blade.BladeDefinition` given alone, which
+        holds every argument below (decision 0054). The keyword form compiles its
+        arguments to that record first, so both build the same way, and
+        ``definition`` gives it back.
     layout:
-        A catalogue key (``"2D-F-LC-0R"``, …), a ``SystemLayoutSpec``, or a parametric
+        Required with stations. A catalogue key (``"2D-F-LC-0R"``, …), a ``SystemLayoutSpec``, or a parametric
         ``SectionLayout`` (web fractions and cap rule, as for published blades).
     skin_thickness, spar_cap_thickness, shear_web_thickness:
-        Wall thicknesses in metres, as numbers or functions of z.
+        Wall thicknesses in metres, as numbers or functions of z
+        (``skin_thickness`` is required with stations).
         ``spar_cap_thickness`` may be ``(suction, pressure)``.
         ``shear_web_thickness`` may be one value per web, leading edge to trailing edge.
     web_positions:
@@ -238,9 +245,9 @@ class BladeGeometry(LoftCutMixin, LoftFieldsMixin, LoftLayoutMixin):
 
     def __init__(
         self,
-        stations: Sequence[Station],
-        layout: str | SystemLayoutSpec | SectionLayout,
-        skin_thickness: Thickness,
+        stations: Sequence[Station] | BladeDefinition,
+        layout: str | SystemLayoutSpec | SectionLayout | None = None,
+        skin_thickness: Thickness | None = None,
         spar_cap_thickness: Thickness | Sequence[float] = 0.0,
         shear_web_thickness: Thickness | Sequence[float] = 0.0,
         web_positions: Optional[SpanTable] = None,
@@ -273,9 +280,20 @@ class BladeGeometry(LoftCutMixin, LoftFieldsMixin, LoftLayoutMixin):
         trailing_edge_ply_thickness: float = 1.0e-3,
         span_law_kinds: Mapping[str, str] | None = None,
     ):
+        self._build(_definition_of_call({k: v for k, v in locals().items() if k != "self"}))
+
+    def _build(self, definition: BladeDefinition) -> None:
+        """The one constructor body: build the blade from its definition record (decision 0054)."""
         from implicit_geometry_kernel.catalogue import resolve_system_type
 
-        self._inputs = {k: v for k, v in locals().items() if k not in ("self", "resolve_system_type")}
+        self._definition = definition
+        (stations, layout, skin_thickness, spar_cap_thickness, shear_web_thickness, web_positions,
+         web_offsets, n_airfoil_points, chord, twist, pitch_axis, offset, cap_windows, transverse,
+         stringers, ply_drops, merge_cap_and_skin, region_graph, tip_closure, airfoil_morph,
+         web_x_from_pitch, cap_x_from_pitch, twist_sense, cap_edge_reference, web_tilt_deg,
+         web_tilt_anchor, wall_reference, span_interp, span_sampling, span_rtol, trailing_edge,
+         trailing_edge_depth, trailing_edge_ply_thickness,
+         span_law_kinds) = (getattr(definition, name) for name in BladeDefinition.field_names())
         self.stations = tuple(sorted(stations, key=lambda s: s.z))
         if len(self.stations) < 2:
             raise ValueError("a blade needs at least two stations")
@@ -667,12 +685,27 @@ class BladeGeometry(LoftCutMixin, LoftFieldsMixin, LoftLayoutMixin):
         return state
 
     def __setstate__(self, state: dict[str, Any]) -> None:
+        if "_definition" not in state and isinstance(state.get("_inputs"), dict):
+            state = dict(state)  # a blade pickled before the definition record (0.9.17 and older)
+            state["_definition"] = BladeDefinition(**state.pop("_inputs"))
         self.__dict__.update(state)
 
     @property
+    def definition(self) -> BladeDefinition:
+        """The record this blade was built from (decision 0054).
+
+        ``BladeGeometry(blade.definition)`` builds the same blade, and two blades are
+        built from the same inputs when their definitions are equal.
+        """
+        return self._definition
+
+    @property
     def inputs(self) -> dict[str, Any]:
-        """The arguments this blade was built from, by name (a copy)."""
-        return dict(self._inputs)
+        """The arguments this blade was built from, by name (a copy).
+
+        The same as ``blade.definition.arguments()``.
+        """
+        return self._definition.arguments()
 
     def with_inputs(self, **changes: Any) -> "BladeGeometry":
         """A new blade built from this one's arguments with ``changes`` applied.
@@ -692,10 +725,10 @@ class BladeGeometry(LoftCutMixin, LoftFieldsMixin, LoftLayoutMixin):
         TypeError
             If a name is not a constructor argument.
         """
-        unknown = set(changes) - set(self._inputs)
+        unknown = set(changes) - set(BladeDefinition.field_names())
         if unknown:
             raise TypeError(f"unknown BladeGeometry arguments: {sorted(unknown)}")
-        return type(self)(**{**self._inputs, **changes})
+        return type(self)(self._definition.replace(**changes))
 
     @property
     def tip_closure_z(self) -> float:
@@ -744,6 +777,27 @@ class BladeGeometry(LoftCutMixin, LoftFieldsMixin, LoftLayoutMixin):
     def __repr__(self) -> str:
         return f"BladeGeometry({self.layout!r}, z = {self.stations[0].z:g} to {self.stations[-1].z:g})"
 
+
+
+def _definition_of_call(given: dict[str, Any]) -> BladeDefinition:
+    """The record of one constructor call: the definition given alone, or the keywords compiled."""
+    first = given["stations"]
+    if isinstance(first, BladeDefinition):
+        extra = [f.name for f in dataclasses.fields(BladeDefinition)
+                 if f.name != "stations" and not _is_default(given[f.name], f.default)]
+        if extra:
+            raise TypeError(f"BladeGeometry(definition) takes no other arguments; got {extra}: "
+                            "use definition.replace(...) to change one")
+        return first
+    if given["layout"] is None or given["skin_thickness"] is None:
+        raise TypeError("BladeGeometry needs stations, layout and skin_thickness, or one BladeDefinition")
+    return BladeDefinition(**given)
+
+
+def _is_default(value: Any, default: Any) -> bool:
+    if default is dataclasses.MISSING:  # layout and skin_thickness: None in the constructor
+        default = None
+    return value is default or (type(value) is type(default) and value == default)
 
 
 def _split_tip_closure(

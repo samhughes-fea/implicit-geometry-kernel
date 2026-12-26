@@ -109,7 +109,7 @@ def test_a_windio_blade_round_trips_through_its_document(tmp_path):
 
 def test_callables_and_foreign_classes_are_refused(tmp_path):
     geo = _geo()
-    geo._inputs = {**geo._inputs, "chord": lambda z: 1.0}
+    geo._definition = geo.definition.replace(chord=lambda z: 1.0)
     with pytest.raises(ArchiveError, match="callable"):
         save(tmp_path / "x.igk", blade=geo)
     from implicit_geometry_kernel.archive.codec import Decoder

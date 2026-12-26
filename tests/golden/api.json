@@ -47,6 +47,7 @@
   "members": {
    "cavity_sdf": "(self: 'LoftGeometry', meta: 'int' = 0)",
    "concept": "",
+   "definition": "",
    "forced_stations": "(self) -> 'tuple[float, ...]'",
    "from_concept": "",
    "from_section": "",
@@ -76,7 +77,7 @@
    "with_inputs": "(self, **changes: 'Any') -> \"'BladeGeometry'\"",
    "write_oml": "(self: 'LoftGeometry', path, n_span: 'int' = 41, n_chord: 'int' = 81) -> 'str'"
   },
-  "signature": "(stations: 'Sequence[Station]', layout: 'str | SystemLayoutSpec | SectionLayout', skin_thickness: 'Thickness', spar_cap_thickness: 'Thickness | Sequence[float]' = 0.0, shear_web_thickness: 'Thickness | Sequence[float]' = 0.0, web_positions: 'Optional[SpanTable]' = None, web_offsets: 'Optional[Sequence[float]]' = None, n_airfoil_points: 'int' = 161, chord: 'Optional[SpanTable]' = None, twist: 'Optional[SpanTable]' = None, pitch_axis: 'Optional[Union[float, SpanTable]]' = None, offset: 'Optional[SpanTable]' = None, cap_windows: 'Optional[SpanTable]' = None, transverse: 'Sequence[TransverseMember]' = (), stringers: 'Sequence[Stringer]' = (), ply_drops: 'Sequence[PlyDrop]' = (), merge_cap_and_skin: 'bool' = False, region_graph=None, tip_closure: 'Optional[TipClosure]' = None, airfoil_morph: 'str' = 'auto', web_x_from_pitch: 'Optional[SpanTable]' = None, cap_x_from_pitch: 'Optional[SpanTable]' = None, twist_sense: 'str' = 'nose_up', cap_edge_reference: 'str' = 'midplane', web_tilt_deg: 'Optional[SpanTable]' = None, web_tilt_anchor: 'str' = 'chord', wall_reference: 'str' = 'mid', span_interp: 'str' = 'auto', span_sampling: 'str' = 'raise', span_rtol: 'float' = 0.005, trailing_edge: 'str | None' = None, trailing_edge_depth: 'Any' = None, trailing_edge_ply_thickness: 'float' = 0.001, span_law_kinds: 'Mapping[str, str] | None' = None)",
+  "signature": "(stations: 'Sequence[Station] | BladeDefinition', layout: 'str | SystemLayoutSpec | SectionLayout | None' = None, skin_thickness: 'Thickness | None' = None, spar_cap_thickness: 'Thickness | Sequence[float]' = 0.0, shear_web_thickness: 'Thickness | Sequence[float]' = 0.0, web_positions: 'Optional[SpanTable]' = None, web_offsets: 'Optional[Sequence[float]]' = None, n_airfoil_points: 'int' = 161, chord: 'Optional[SpanTable]' = None, twist: 'Optional[SpanTable]' = None, pitch_axis: 'Optional[Union[float, SpanTable]]' = None, offset: 'Optional[SpanTable]' = None, cap_windows: 'Optional[SpanTable]' = None, transverse: 'Sequence[TransverseMember]' = (), stringers: 'Sequence[Stringer]' = (), ply_drops: 'Sequence[PlyDrop]' = (), merge_cap_and_skin: 'bool' = False, region_graph=None, tip_closure: 'Optional[TipClosure]' = None, airfoil_morph: 'str' = 'auto', web_x_from_pitch: 'Optional[SpanTable]' = None, cap_x_from_pitch: 'Optional[SpanTable]' = None, twist_sense: 'str' = 'nose_up', cap_edge_reference: 'str' = 'midplane', web_tilt_deg: 'Optional[SpanTable]' = None, web_tilt_anchor: 'str' = 'chord', wall_reference: 'str' = 'mid', span_interp: 'str' = 'auto', span_sampling: 'str' = 'raise', span_rtol: 'float' = 0.005, trailing_edge: 'str | None' = None, trailing_edge_depth: 'Any' = None, trailing_edge_ply_thickness: 'float' = 0.001, span_law_kinds: 'Mapping[str, str] | None' = None)",
   "tier": "stable"
  },
  "implicit_geometry_kernel.FeatureTable": {
@@ -91,7 +92,7 @@
  "implicit_geometry_kernel.FieldSample": {
   "kind": "class",
   "members": {},
-  "signature": "(phi: 'np.ndarray', meta: 'np.ndarray') -> None",
+  "signature": "(phi: 'np.ndarray', meta: 'np.ndarray', margin: 'np.ndarray | None' = None) -> None",
   "tier": "internal"
  },
  "implicit_geometry_kernel.GeometricIntegrals": {
@@ -357,6 +358,17 @@
   "signature": "(layout: 'LayoutInput', scheme: 'SpanwiseScheme' = SpanwiseScheme(transverse=(), stringers=(), ply_drops=(), tip_closure=None)) -> None",
   "tier": "stable"
  },
+ "implicit_geometry_kernel.blade.BladeDefinition": {
+  "kind": "class",
+  "members": {
+   "arguments": "(self) -> 'dict[str, Any]'",
+   "callable_laws": "(self) -> 'tuple[str, ...]'",
+   "field_names": "",
+   "replace": "(self, **changes: 'Any') -> \"'BladeDefinition'\""
+  },
+  "signature": "(stations: 'Any', layout: 'Any', skin_thickness: 'Any', spar_cap_thickness: 'Any' = 0.0, shear_web_thickness: 'Any' = 0.0, web_positions: 'Any' = None, web_offsets: 'Any' = None, n_airfoil_points: 'int' = 161, chord: 'Any' = None, twist: 'Any' = None, pitch_axis: 'Any' = None, offset: 'Any' = None, cap_windows: 'Any' = None, transverse: 'Any' = (), stringers: 'Any' = (), ply_drops: 'Any' = (), merge_cap_and_skin: 'bool' = False, region_graph: 'Any' = None, tip_closure: 'Any' = None, airfoil_morph: 'str' = 'auto', web_x_from_pitch: 'Any' = None, cap_x_from_pitch: 'Any' = None, twist_sense: 'str' = 'nose_up', cap_edge_reference: 'str' = 'midplane', web_tilt_deg: 'Any' = None, web_tilt_anchor: 'str' = 'chord', wall_reference: 'str' = 'mid', span_interp: 'str' = 'auto', span_sampling: 'str' = 'raise', span_rtol: 'float' = 0.005, trailing_edge: 'Any' = None, trailing_edge_depth: 'Any' = None, trailing_edge_ply_thickness: 'float' = 0.001, span_law_kinds: 'Any' = None) -> None",
+  "tier": "provisional"
+ },
  "implicit_geometry_kernel.blade.BladeField": {
   "kind": "class",
   "members": {
@@ -385,6 +397,7 @@
   "members": {
    "cavity_sdf": "(self: 'LoftGeometry', meta: 'int' = 0)",
    "concept": "",
+   "definition": "",
    "forced_stations": "(self) -> 'tuple[float, ...]'",
    "from_concept": "",
    "from_section": "",
@@ -414,7 +427,7 @@
    "with_inputs": "(self, **changes: 'Any') -> \"'BladeGeometry'\"",
    "write_oml": "(self: 'LoftGeometry', path, n_span: 'int' = 41, n_chord: 'int' = 81) -> 'str'"
   },
-  "signature": "(stations: 'Sequence[Station]', layout: 'str | SystemLayoutSpec | SectionLayout', skin_thickness: 'Thickness', spar_cap_thickness: 'Thickness | Sequence[float]' = 0.0, shear_web_thickness: 'Thickness | Sequence[float]' = 0.0, web_positions: 'Optional[SpanTable]' = None, web_offsets: 'Optional[Sequence[float]]' = None, n_airfoil_points: 'int' = 161, chord: 'Optional[SpanTable]' = None, twist: 'Optional[SpanTable]' = None, pitch_axis: 'Optional[Union[float, SpanTable]]' = None, offset: 'Optional[SpanTable]' = None, cap_windows: 'Optional[SpanTable]' = None, transverse: 'Sequence[TransverseMember]' = (), stringers: 'Sequence[Stringer]' = (), ply_drops: 'Sequence[PlyDrop]' = (), merge_cap_and_skin: 'bool' = False, region_graph=None, tip_closure: 'Optional[TipClosure]' = None, airfoil_morph: 'str' = 'auto', web_x_from_pitch: 'Optional[SpanTable]' = None, cap_x_from_pitch: 'Optional[SpanTable]' = None, twist_sense: 'str' = 'nose_up', cap_edge_reference: 'str' = 'midplane', web_tilt_deg: 'Optional[SpanTable]' = None, web_tilt_anchor: 'str' = 'chord', wall_reference: 'str' = 'mid', span_interp: 'str' = 'auto', span_sampling: 'str' = 'raise', span_rtol: 'float' = 0.005, trailing_edge: 'str | None' = None, trailing_edge_depth: 'Any' = None, trailing_edge_ply_thickness: 'float' = 0.001, span_law_kinds: 'Mapping[str, str] | None' = None)",
+  "signature": "(stations: 'Sequence[Station] | BladeDefinition', layout: 'str | SystemLayoutSpec | SectionLayout | None' = None, skin_thickness: 'Thickness | None' = None, spar_cap_thickness: 'Thickness | Sequence[float]' = 0.0, shear_web_thickness: 'Thickness | Sequence[float]' = 0.0, web_positions: 'Optional[SpanTable]' = None, web_offsets: 'Optional[Sequence[float]]' = None, n_airfoil_points: 'int' = 161, chord: 'Optional[SpanTable]' = None, twist: 'Optional[SpanTable]' = None, pitch_axis: 'Optional[Union[float, SpanTable]]' = None, offset: 'Optional[SpanTable]' = None, cap_windows: 'Optional[SpanTable]' = None, transverse: 'Sequence[TransverseMember]' = (), stringers: 'Sequence[Stringer]' = (), ply_drops: 'Sequence[PlyDrop]' = (), merge_cap_and_skin: 'bool' = False, region_graph=None, tip_closure: 'Optional[TipClosure]' = None, airfoil_morph: 'str' = 'auto', web_x_from_pitch: 'Optional[SpanTable]' = None, cap_x_from_pitch: 'Optional[SpanTable]' = None, twist_sense: 'str' = 'nose_up', cap_edge_reference: 'str' = 'midplane', web_tilt_deg: 'Optional[SpanTable]' = None, web_tilt_anchor: 'str' = 'chord', wall_reference: 'str' = 'mid', span_interp: 'str' = 'auto', span_sampling: 'str' = 'raise', span_rtol: 'float' = 0.005, trailing_edge: 'str | None' = None, trailing_edge_depth: 'Any' = None, trailing_edge_ply_thickness: 'float' = 0.001, span_law_kinds: 'Mapping[str, str] | None' = None)",
   "tier": "stable"
  },
  "implicit_geometry_kernel.blade.CURVATURE_KINDS": {
@@ -631,7 +644,7 @@
    "at": "(self, t: 'float', z: 'float') -> 'SurfacePoint'",
    "closest": "(self, point: 'Sequence[float]', *, t0: 'float' = 0.5, z0: 'float | None' = None, tol: 'float' = 1e-12, max_iter: 'int' = 50) -> 'tuple[float, float, float]'",
    "derivatives": "(self, t: 'float', z: 'float') -> 'dict[str, np.ndarray]'",
-   "derivatives_many": "(self, t, z) -> 'dict[str, np.ndarray]'",
+   "derivatives_many": "(self, t, z, *, bay: 'Any' = None) -> 'dict[str, np.ndarray]'",
    "distance": "(self, point: 'Sequence[float]', *, t0: 'float' = 0.5, z0: 'float | None' = None) -> 'PatchDistance'",
    "gauss_bonnet": "(self, z0: 'float | None' = None, z1: 'float | None' = None, *, order: 'int' = 6) -> 'float'",
    "points": "(self, ts: 'Sequence[float]', z: 'float') -> 'np.ndarray'",

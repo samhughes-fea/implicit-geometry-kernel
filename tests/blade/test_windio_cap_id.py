@@ -64,7 +64,7 @@ def _structure() -> dict:
 def test_caps_not_named_as_caps_are_missed_by_the_name_rule():
     geo = blade_from_windio(_doc())
     assert geo._cap_windows_fn is None
-    assert geo._inputs["spar_cap_thickness"](3.0) == pytest.approx(0.005)  # CAP_FLOOR
+    assert geo.definition.spar_cap_thickness(3.0) == pytest.approx(0.005)  # CAP_FLOOR
 
 
 def test_between_webs_keeps_the_place_named_caps_and_each_side():
@@ -77,7 +77,7 @@ def test_between_webs_keeps_the_place_named_caps_and_each_side():
 def test_cap_id_sets_the_gauge_windows_graph_and_layout_together():
     geo = blade_from_windio(_doc(), cap_id="between_webs")
     # the thicker side's caps, not both sides summed
-    assert geo._inputs["spar_cap_thickness"](3.0) == pytest.approx(0.015)
+    assert geo.definition.spar_cap_thickness(3.0) == pytest.approx(0.015)
     windows = geo._cap_windows_fn(3.0)
     assert set(windows) == {"suction", "pressure"}
     rule = geo.spec.cap_placement
@@ -89,8 +89,8 @@ def test_cap_id_sets_the_gauge_windows_graph_and_layout_together():
 
 
 def test_skin_whole_loop_counts_every_full_loop_layer_but_caps_and_cores():
-    by_name = blade_from_windio(_doc())._inputs["skin_thickness"](3.0)
-    whole = blade_from_windio(_doc(), skin_id="whole_loop")._inputs["skin_thickness"](3.0)
+    by_name = blade_from_windio(_doc()).definition.skin_thickness(3.0)
+    whole = blade_from_windio(_doc(), skin_id="whole_loop").definition.skin_thickness(3.0)
     assert by_name == pytest.approx(0.002)  # "skin" alone
     assert whole == pytest.approx(0.0005 + 0.002 + 0.0008)
     listed = windio_gauges(_structure(), np.array([[0.0, 0.0], [1.0, SPAN]]),

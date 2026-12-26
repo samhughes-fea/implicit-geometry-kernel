@@ -11,7 +11,8 @@ What it can hold, each optional:
 
 ==========  ======================================================================
 ``blade``   the :class:`~implicit_geometry_kernel.blade.BladeGeometry` *recipe*: its
-            constructor inputs (for a windIO blade, the document and the reader's
+            definition record's arguments (decision 0054; for a windIO blade, the
+            document and the reader's
             arguments), so loading builds the same blade again; checked on load
             against its geometry digest at the defining stations
 ``field``   a :class:`~implicit_geometry_kernel.blade.field.BladeField`'s settings
@@ -89,7 +90,7 @@ class Archive:
 
 
 def recipe_digest(blade: Any) -> str:
-    """SHA-256 of a blade's constructor inputs as the archive encodes them.
+    """SHA-256 of a blade's definition record (decision 0054), as the archive encodes it.
 
     Two blades built from the same inputs have the same digest, whatever kernel
     version reads them; it changes with any input value.
@@ -112,10 +113,12 @@ def _blade_inputs(blade: Any) -> dict:
     door = getattr(blade, "_door", None)
     if isinstance(door, dict):
         return {"__door__": door}
-    inputs = getattr(blade, "_inputs", None)
-    if not isinstance(inputs, dict):
-        raise ArchiveError(f"a {type(blade).__qualname__} records no constructor inputs; only blades can be archived")
-    return dict(inputs)
+    from implicit_geometry_kernel.blade import BladeDefinition
+
+    definition = getattr(blade, "definition", None)
+    if not isinstance(definition, BladeDefinition):
+        raise ArchiveError(f"a {type(blade).__qualname__} has no blade definition; only blades can be archived")
+    return definition.arguments()
 
 
 def _blade_geometry_digest(blade: Any) -> str:
@@ -211,7 +214,9 @@ def load(path: str | Path, *, verify: bool = True) -> Archive:
                 raise ArchiveError(f"unknown blade door {door.get('method')!r}")
             out.blade = getattr(cls, door["method"])(door["source"], **door.get("kwargs", {}))
         else:
-            out.blade = cls(**inputs)
+            from implicit_geometry_kernel.blade import BladeDefinition
+
+            out.blade = cls(BladeDefinition(**inputs))
         if verify and digests.get("blade_geometry") and _blade_geometry_digest(out.blade) != digests["blade_geometry"]:
             raise ArchiveError("the rebuilt blade's geometry digest differs from the saved one; "
                                "load with verify=False to inspect it")

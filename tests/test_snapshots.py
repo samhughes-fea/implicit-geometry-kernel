@@ -46,6 +46,12 @@ def test_signature_extends_allows_only_optional_additions():
     assert not ext("(a, b=1)", "(a, b=2)")
     assert not ext("(a, b=1)", "(a)")
     assert not ext("(a) -> int", "(a, b=1) -> str")
+    # a required parameter may gain a default, and its annotation union may widen
+    assert ext("(a: 'X', b: 'Y')", "(a: 'X | Z', b: 'Y | None' = None)")
+    assert ext("(a: 'X[int, str]')", "(a: 'X[int, str] | Z' = 0)")
+    assert not ext("(a: 'X | Z')", "(a: 'X')")
+    assert not ext("(a: 'X' = 1)", "(a: 'X | Z' = 2)")
+    assert not ext("(a: 'X')", "(b: 'X | Z' = None)")
 
 
 def test_every_layout_is_covered():

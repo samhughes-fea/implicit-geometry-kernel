@@ -117,6 +117,8 @@ def parameter_value(geo: Any, name: str) -> float:
 def with_parameter(geo: Any, name: str, value: float) -> Any:
     """A new blade with parameter ``name`` set to ``value`` and every other input unchanged.
 
+    The value is replaced in ``geo.definition`` (decision 0054) and the new record built.
+
     The new blade keeps the kind of each of ``geo``'s span laws (``geo.span_law_interp``):
     with ``span_interp="auto"`` the choice between PCHIP and linear depends on the knot
     values, and a step that re-ran it could change a law's kind and make the blade jump
@@ -127,7 +129,7 @@ def with_parameter(geo: Any, name: str, value: float) -> Any:
     if inputs.get("span_interp", "auto") == "auto":
         laws = {k: v for k, v in getattr(geo, "span_law_interp", {}).items() if k != "airfoil"}
         inputs["span_law_kinds"] = {**(inputs.get("span_law_kinds") or {}), **laws}
-    return type(geo)(**inputs)
+    return type(geo)(geo.definition.replace(**inputs))
 
 
 def blade_family(geo: Any, name: str) -> Callable[[float], Any]:

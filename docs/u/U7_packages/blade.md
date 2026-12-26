@@ -58,11 +58,28 @@ along the span. Construction stores stations, layout, thickness laws, and web
 freeze. A cut at span \(z\) is materialised on demand as a `SectionCut`. The
 loftable `ShellGraph` is derived from that cut and is not stored on the geometry.
 
+Everything a blade is built from is one record, `BladeDefinition` (decision 0054,
+provisional): the constructor's arguments by name, frozen and compared by value.
+`BladeGeometry(definition)` builds it, the keyword form compiles its arguments to
+one first, and `geo.definition` gives it back, so two blades are the same blade
+when their definitions are equal. `definition.replace(...)` changes one value;
+`definition.callable_laws()` names the fields given as functions, which the
+archive cannot store.
+
+```python
+from implicit_geometry_kernel.blade import BladeDefinition
+
+d = geo.definition
+thicker = BladeGeometry(d.replace(skin_thickness=0.006))
+assert BladeGeometry(d).definition == d
+```
+
 ```mermaid
 flowchart TB
-  Concept[BladeConcept optional] --> Geom[BladeGeometry]
-  Stations[Station tuple] --> Geom
-  Spec[SectionLayout or catalogue spec] --> Geom
+  Concept[BladeConcept optional] --> Def[BladeDefinition]
+  Stations[Station tuple] --> Def
+  Spec[SectionLayout or catalogue spec] --> Def
+  Def --> Geom[BladeGeometry]
   Geom -->|"section_at z"| Cut[SectionCut]
   Cut --> Walls[SectionWall]
   Cut --> Cells[CellPolygon]

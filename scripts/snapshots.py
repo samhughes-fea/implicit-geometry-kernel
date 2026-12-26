@@ -245,12 +245,61 @@ def _param_name(text: str) -> str:
     return text.strip()
 
 
+def _param_parts(text: str) -> tuple[str, str | None, str | None]:
+    """``name: 'annotation' = default`` as (name, annotation or None, default or None)."""
+    head, default = text, None
+    depth, quote = 0, ""
+    for i, ch in enumerate(text):
+        if quote:
+            quote = "" if ch == quote else quote
+        elif ch in "'\"":
+            quote = ch
+        elif ch in "([{":
+            depth += 1
+        elif ch in ")]}":
+            depth -= 1
+        elif ch == "=" and depth == 0:
+            head, default = text[:i].strip(), text[i + 1:].strip()
+            break
+    name, _, annotation = head.partition(":")
+    return name.strip(), annotation.strip().strip("'\"") or None, default
+
+
+def _union_members(annotation: str) -> set[str]:
+    members, depth, start = set(), 0, 0
+    for i, ch in enumerate(annotation):
+        depth += ch in "([{"
+        depth -= ch in ")]}"
+        if ch == "|" and depth == 0:
+            members.add(annotation[start:i].strip())
+            start = i + 1
+    members.add(annotation[start:].strip())
+    return members
+
+
+def _param_widens(old: str, new: str) -> bool:
+    """True when parameter ``new`` accepts every call ``old`` accepted.
+
+    The name and kind are the same; a default stays the same, or a required
+    parameter gains one; the annotation stays, or its union gains members
+    (``a: 'X'`` to ``a: 'X | Y' = None``).
+    """
+    (n0, t0, d0), (n1, t1, d1) = _param_parts(old), _param_parts(new)
+    if n0 != n1 or n0.startswith("*") or (d0 is not None and d0 != d1):
+        return False
+    if t0 == t1:
+        return True
+    return t0 is not None and t1 is not None and _union_members(t0) <= _union_members(t1)
+
+
 def signature_extends(old: str, new: str) -> bool:
     """True when ``new`` only adds optional parameters to ``old``.
 
-    Every old parameter is kept with the same text and order (its kind and
-    default unchanged), and each added one has a default or is ``*``,
-    ``*args`` or ``**kwargs``. The return annotation may not change.
+    Every old parameter is kept in the same order, and each added one has a
+    default or is ``*``, ``*args`` or ``**kwargs``. An old parameter keeps its
+    text, or widens it (:func:`_param_widens`): a required one may gain a
+    default, and its annotation may gain members of a union. The return
+    annotation may not change.
     """
     a, b = _params(old), _params(new)
     if a is None or b is None or old[old.rindex(")"):] != new[new.rindex(")"):]:
@@ -258,7 +307,7 @@ def signature_extends(old: str, new: str) -> bool:
     it = iter(b)
     for param in a:
         for candidate in it:
-            if candidate == param:
+            if candidate == param or _param_widens(param, candidate):
                 break
             if not ("=" in candidate or candidate.startswith("*") or candidate == "/"):
                 return False

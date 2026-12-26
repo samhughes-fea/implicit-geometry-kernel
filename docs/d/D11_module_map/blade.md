@@ -5,11 +5,11 @@
 
 Blades and wings: airfoils, spanwise stations, lofting and cut sections.
 
-60 modules, 19,490 lines, 430 public names. ↑ [Module map](../D11_module_map.md)
+61 modules, 19,759 lines, 436 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.blade`
 
-Blades and wings: airfoils, spanwise stations, lofting and cut sections. Package, 290 lines, [source](../../../src/implicit_geometry_kernel/blade/__init__.py).
+Blades and wings: airfoils, spanwise stations, lofting and cut sections. Package, 292 lines, [source](../../../src/implicit_geometry_kernel/blade/__init__.py).
 
 ## `implicit_geometry_kernel.blade.airfoil`
 
@@ -124,6 +124,18 @@ Layer extents on a section cut: the layer keys and thicknesses of each wall segm
 | `CutLayerAssignment.intervals` | method | Per segment, its layers as intervals `(n0, n1)` of `n` through the wall (decision 0036). |
 | `PointLayers` | class | The layers at points along one wall of a cut (decision 0036, per-point report). |
 | `point_layers` | function | Layer keys, thicknesses and `n` intervals at points `t` of one wall of `cut`. |
+
+## `implicit_geometry_kernel.blade.definition`
+
+The blade definition record: everything a blade is built from, as one value (decision 0054). Module, 211 lines, [source](../../../src/implicit_geometry_kernel/blade/definition.py).
+
+| Name | Kind | Summary |
+|---|---|---|
+| `BladeDefinition` | class | The arguments a blade is built from, as one frozen, comparable value. |
+| `BladeDefinition.field_names` | method | The field names, in the constructor's order. |
+| `BladeDefinition.arguments` | method | The record as constructor arguments, by name (a new dictionary, values not copied). |
+| `BladeDefinition.replace` | method | A new record with `changes` applied; this one is unchanged. |
+| `BladeDefinition.callable_laws` | method | The fields that hold a function (a span law given as a callable). |
 
 ## `implicit_geometry_kernel.blade.digest`
 
@@ -250,7 +262,7 @@ Zone-locked loft of `ShellGraph` runs: held counts and shared partition vertices
 
 ## `implicit_geometry_kernel.blade.loft.loft`
 
-Spanwise blade geometry: the implicit section geometry lofted between stations. Module, 801 lines, [source](../../../src/implicit_geometry_kernel/blade/loft/loft.py).
+Spanwise blade geometry: the implicit section geometry lofted between stations. Module, 855 lines, [source](../../../src/implicit_geometry_kernel/blade/loft/loft.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -260,6 +272,7 @@ Spanwise blade geometry: the implicit section geometry lofted between stations. 
 | `BladeGeometry.from_windio` | method | Build a blade from a windIO 2.x file or loaded document (decision 0027). |
 | `BladeGeometry.concept` | property | Layout plus the spanwise extras already stored on this geometry. |
 | `BladeGeometry.region_graph` | property | Authored wall regions and web span windows (`WallRegionGraph`). |
+| `BladeGeometry.definition` | property | The record this blade was built from (decision 0054). |
 | `BladeGeometry.inputs` | property | The arguments this blade was built from, by name (a copy). |
 | `BladeGeometry.with_inputs` | method | A new blade built from this one's arguments with `changes` applied. |
 | `BladeGeometry.tip_closure_z` | property | Span position of the tip closure: the last station. |
@@ -407,7 +420,7 @@ Points on the chord and the area inside the outer mould line, in the blade frame
 
 ## `implicit_geometry_kernel.blade.parameters`
 
-Named scalar design parameters of a blade, for shape sensitivities. Module, 139 lines, [source](../../../src/implicit_geometry_kernel/blade/parameters.py).
+Named scalar design parameters of a blade, for shape sensitivities. Module, 141 lines, [source](../../../src/implicit_geometry_kernel/blade/parameters.py).
 
 | Name | Kind | Summary |
 |---|---|---|

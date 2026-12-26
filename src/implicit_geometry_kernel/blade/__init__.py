@@ -9,6 +9,7 @@ from implicit_geometry_kernel.blade.concepts import (
     write_windio,
 )
 from implicit_geometry_kernel.blade.cut import CellPolygon, SectionCut, SectionWall
+from implicit_geometry_kernel.blade.definition import BladeDefinition
 from implicit_geometry_kernel.blade.feasibility import (
     FeasibilityMargin,
     FeasibilityMargins,
@@ -143,6 +144,7 @@ __all__ = [
     "Airfoil",
     "Anchor",
     "BladeConcept",
+    "BladeDefinition",
     "BladeGeometry",
     "CellPolygon",
     "MidSegment",

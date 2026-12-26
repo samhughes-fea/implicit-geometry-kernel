@@ -108,7 +108,7 @@ archive = [
     "recipe_digest", "save",
 ]
 blade = [
-    "AxisFrames", "BladeField", "CURVATURE_KINDS", "CutLayerAssignment",
+    "AxisFrames", "BladeDefinition", "BladeField", "CURVATURE_KINDS", "CutLayerAssignment",
     "FOOT_BAND_KINDS", "FeasibilityMargin", "FeasibilityMargins", "FibrePath",
     "FieldDerivative", "FieldEvent", "FieldLocation", "FieldReport",
     "JetCell", "JetPlacement", "JetProvenance",

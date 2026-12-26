@@ -17,8 +17,8 @@ error estimate, and the first-order covariance.
 ## 2. Definitions and assumptions
 
 1. **Parameter.** A scalar $p$ from `blade.available_parameters(geo)`, read by
-   `parameter_value` and set by `with_parameter`, which rebuilds the blade from its
-   named inputs (`BladeGeometry.inputs`).
+   `parameter_value` and set by `with_parameter`, which replaces the value in the
+   blade's definition record (`BladeGeometry.definition`, decision 0054) and builds it.
 2. **Frozen field.** $\mathbf{X}_r(t, z; p)$ is the field (R11.2), (R11.3) built at
    the *base* field's stations $Z$ with no refinement, for the blade at $p$.
 3. **Step.** $h > 0$, by default $g\max(|p|, 1)$ with $g$ the gap tolerance

@@ -119,7 +119,7 @@ their layout.
    `solid_regions`, `outline`, `geometric`, `trailing_edge`.
 4. `shell/`: the mid-surface description: `shell_graph`, `shell_graph_build`,
    `skeleton`, `patch`, `section_curves`, `joints`, `foot_bands`, `fibre_paths`,
-   `reach`, and the station mapping [`topology/map`, `map_walk`, `network`, `ribs`].
+   `tows`, `fibre_rules`, `reach`, and the station mapping [`topology/map`, `map_walk`, `network`, `ribs`].
 5. `loft/`: `BladeGeometry` and its parts, the span SDF fields [`topology/fields`],
    `concept`, `feasibility`, `digest`.
 6. `field/`: the blade field and its probe: `field`, `probe`.

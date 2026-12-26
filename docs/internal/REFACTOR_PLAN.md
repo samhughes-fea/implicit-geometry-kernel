@@ -83,7 +83,7 @@ hygiene work (0.9.8 row above).
 | W4 | Element Jacobian quality: scaled Jacobian and condition number at corners and Gauss points, linear and curved elements, in the strict gate and the Gmsh benchmark | Done (#177; rows D1-D3) |
 | W5 | Curved-axis blades: sections normal to a space-curve reference axis (new decision), rotation-minimising frames, SO(3) log/exp interpolation of station frames | Decision 0024 in #176; frames follow as its C1 |
 | W6 | Tolerance propagation: first-order covariance of geometric quantities through the T4 sensitivities, Monte Carlo check in V | Done for section properties (#178: `section.properties.tolerance`, R7.22, V2 Section 3.6) and for node positions (`mesh.shell.tolerance.node_position_covariance` through the frozen-topology node Jacobian and `blade.parameters`, R9.22) |
-| W7 | Fibre geometry: geodesic and fixed-angle paths on the loft, per-element fibre angle fields; drape mechanics stay downstream | Paths done (#180, #405). Per-element angles: fibre rules on `LayerExtent` and `ShellMesh.layer_angles` (decision 0051, #289). Left: angles per cut segment, and tows that cross partition edges |
+| W7 | Fibre geometry: geodesic and fixed-angle paths on the loft, per-element fibre angle fields; drape mechanics stay downstream | Paths done (#180, #405). Per-element angles: fibre rules on `LayerExtent` and `ShellMesh.layer_angles` (decision 0051, #289). Done: angles per cut segment and point (`CutLayerAssignment.layer_angles`, `PointLayers.layer_angles`) and tows that cross partition edges (#289) |
 
 #### Tensor programme (T, 2026-12-02)
 

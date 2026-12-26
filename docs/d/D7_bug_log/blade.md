@@ -4185,8 +4185,8 @@ section with a 6 mm base and 6 mm skins, or 10 mm and 12 mm. Nothing raises;
 
 ## BG-196
 
-**Symptom.** Where a spar cap 65 mm thick on a 6 mm skin ended 18 mm from a web, on a section of
-a published blade, one `Q8` of `section_solid_mesh` had a negative Jacobian (about -1e-4 m²).
+**Symptom.** Where a spar cap many times thicker than its skin ended a short way from a web, on a
+section of a published blade, one `Q8` of `section_solid_mesh` had a negative Jacobian.
 Nothing raises; `min_jacobians()` shows it. No gallery layout shows it, nor the layouts with webs
 on a NACA 0030 section with caps of 30 and 50 mm.
 
@@ -4315,7 +4315,7 @@ also counted beyond its own grid. Every published blade of the data checkout rea
 default had its cap gauge doubled.
 
 **Evidence.** Found while building one blade definition record: the default read of a
-published blade gave a cap gauge twice the file's thickest cap. The V10 wall-gauge check
+published blade gave a cap gauge thicker than the file's thickest cap. The V10 wall-gauge check
 then failed on every published blade with caps.
 
 **Root cause.** `windio_gauges` summed every layer named `spar_cap` into one table when no
@@ -4346,7 +4346,7 @@ stiffness the design does not have. Two published blades of the data checkout sh
 one at the root and one at the root and the tip.
 
 **Evidence.** Found by the V10 check of cap arcs: on one published blade the cap ends
-were far off the file's arcs over the inboard tenth of the span, where the file's arcs
+were far off the file's arcs over part of the inboard span, where the file's arcs
 start and end at the same place.
 
 **Root cause.** `cap_side_windows_fn_from_windio_structure` returned `None` where no cap
@@ -4397,8 +4397,8 @@ region graph and both meshers.
 whose layers are named by keypoints (no `spar` or `cap` in a name), with a third web near
 the trailing edge and caps wider than the box between its spar webs, took the aft sandwich
 panels, and the triaxial plies laid over a cap, as spar cap over the whole span, and
-added their thicknesses: one side's cap came out about twice the file's thickness and
-nearly three times its width, and the other side's cap was an aft panel while the file's
+added their thicknesses: one side's cap came out much thicker and wider than the file's,
+and the other side's cap was an aft panel while the file's
 cap was missed. The section's regions, the shell graph's runs and so the shell mesh and
 the thin-walled section all carried it. The default reading of such a file had 5 mm
 placeholder caps, silently.
@@ -4438,8 +4438,8 @@ fix); different boxes on the two sides, and a file without materials, raise.
 graph gave that piece of cap to the skin. The section's own regions hold it as cap, but
 the shell mesh and the thin-walled section, both built on the graph's runs, carried it at
 skin thickness, so their cap was narrower than the section's. On published blades of the
-data checkout it was a few per cent of a cap's width over parts of the inboard span,
-wherever a cap overhangs a web.
+data checkout it was part of a cap's width over parts of the inboard span, wherever a
+cap overhangs a web.
 
 **Evidence.** The solid mesher's per-region area check on a published blade, then the
 graph's cap runs compared with the section's cap regions at every 2 % of the span of the
@@ -4557,9 +4557,8 @@ changes in a bay that short is not traced yet.
 ## BG-184
 
 **Symptom.** On two published blades of the data checkout, the outline of thick root
-aerofoils folds back on itself at the leading edge: turns of 140 to 180 degrees between
-points a few millimetres to about 70 mm apart, over about a sixth of the span on one blade
-and a few hundredths on the other. It is there at a station whose aerofoil is the file's
+aerofoils folds back on itself at the leading edge: sharp turns between closely spaced
+points, over part of the root span of each. It is there at a station whose aerofoil is the file's
 own, so it is not the blend between stations, and the section is locally thinner there
 than the aerofoil.
 
@@ -4572,7 +4571,7 @@ lies between two of the file's points.
 **Root cause.** An `Airfoil` holds each surface as `y(x)`. These aerofoils draw a blunt
 leading edge with few points, the neighbours of the leading-edge point lying almost
 straight above and below it. A function of `x` cannot follow that: the two surfaces stop
-about 2 % of the chord apart at `x = 0`, and one bends back before turning away.
+apart at `x = 0`, and one bends back before turning away.
 
 **Fix.** None yet. It needs a leading edge the surfaces can follow (a parametric outline
 near the leading edge, or the corner split of BG-160 extended to a vertical tangent).

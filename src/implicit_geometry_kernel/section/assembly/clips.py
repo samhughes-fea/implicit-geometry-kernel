@@ -152,6 +152,14 @@ def _airfoil_offset_branch(airfoil_sdf, *, depth, surface):
         )
     br = _strictly_x_ascending(br)
     dx = np.diff(br[:, 0])
+    if br.shape[0] >= 2 and np.any(dx < -1e-12):
+        # round a blunt nose that turns back in x (BG-184) the offset locus can turn
+        # back too: as the aerofoil's own surfaces do, the branch takes the outermost
+        # of its crossings at each x (the side nearer the outer mould line)
+        from implicit_geometry_kernel.blade.airfoil import _graph
+
+        br = _strictly_x_ascending(_graph(br, 1.0 if surface == "upper" else -1.0))
+        dx = np.diff(br[:, 0])
     if br.shape[0] < 2 or np.any(dx < -1e-12):
         bad = int(np.argmax(dx < -1e-12)) if br.shape[0] >= 2 else 0
         raise InfeasibleSectionGeometry(

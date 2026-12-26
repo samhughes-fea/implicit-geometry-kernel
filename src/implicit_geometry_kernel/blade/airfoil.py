@@ -21,6 +21,50 @@ from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES
 # ---------------------------------------------------------------------------
 # Airfoils
 # ---------------------------------------------------------------------------
+
+
+def _graph(curve: np.ndarray, outer: float) -> np.ndarray:
+    """A side's curve as a y(x) table: x increasing, one y per x.
+
+    Where the curve's x never decreases, the table is the curve itself (with
+    repeated x dropped), so an aerofoil drawn that way is stored exactly as before
+    BG-184. Where it turns back, each x in the stretch it turns back over takes the
+    outermost of the curve's crossings there: the largest y for the upper side
+    (``outer=1``), the smallest for the lower (``outer=-1``). Sorting the samples
+    by x instead would interleave the branches and fold the outline (BG-184).
+    """
+    c = np.asarray(curve, float)
+    x, y = c[:, 0], c[:, 1]
+    dx = np.diff(x)
+    if np.all(dx >= 0.0):
+        keep = np.concatenate([[True], dx > 1e-14])
+        return c[keep]
+    back = np.flatnonzero(dx < 0.0)
+    touched = np.concatenate([back, back + 1])
+    lo, hi = float(x[touched].min()), float(x[touched].max())
+    # the curve is single-valued in x outside [lo, hi]: it passes x < lo once on the way
+    # out and x > hi once on the way in
+    grid = np.unique(x[(x >= lo) & (x <= hi)])
+    xa, xb, ya, yb = x[:-1], x[1:], y[:-1], y[1:]
+    seg_lo, seg_hi = np.minimum(xa, xb), np.maximum(xa, xb)
+    live = (seg_hi >= lo) & (seg_lo <= hi)
+    xa, xb, ya, yb, seg_lo, seg_hi = xa[live], xb[live], ya[live], yb[live], seg_lo[live], seg_hi[live]
+    best = np.full(grid.size, -np.inf)
+    step = 512
+    for k in range(0, grid.size, step):
+        g = grid[k:k + step, None]
+        inside = (g >= seg_lo) & (g <= seg_hi)
+        span = xb - xa
+        flat = np.abs(span) <= 1e-300
+        t = np.where(flat, 0.0, (g - xa) / np.where(flat, 1.0, span))
+        yy = np.where(flat, np.maximum(outer * ya, outer * yb), outer * (ya + t * (yb - ya)))
+        best[k:k + step] = np.max(np.where(inside, yy, -np.inf), axis=1)
+    env = np.column_stack([grid, outer * best])
+    table = np.vstack([c[x < lo], env, c[x > hi]])
+    table = table[np.argsort(table[:, 0], kind="stable")]
+    keep = np.concatenate([[True], np.diff(table[:, 0]) > 1e-14])
+    return table[keep]
+
 #: a trailing-end corner: the turn [rad] at the last point before the end, and how many
 #: times the turn at the point before it (see ``Airfoil._monotone``)
 _CORNER_TURN = np.radians(20.0)
@@ -67,15 +111,34 @@ class Airfoil:
         if np.mean(first[:, 1]) < np.mean(second[:, 1]):
             first, second = second, first
         closed = bool(np.linalg.norm(p[0] - p[-1]) <= 1e-9)
-        self._upper = self._monotone(first, closed)
-        self._lower = self._monotone(second, closed)
+        self._upper_curve = self._side_curve(first, closed)
+        self._lower_curve = self._side_curve(second, closed)
+        self._upper = _graph(self._upper_curve, outer=1.0)
+        self._lower = _graph(self._lower_curve, outer=-1.0)
         x0 = min(self._upper[0, 0], self._lower[0, 0])
         x1 = max(self._upper[-1, 0], self._lower[-1, 0])
         self._x0, self._span = x0, x1 - x0
 
     @staticmethod
     def _monotone(side: np.ndarray, closed_te: bool = False) -> np.ndarray:
+        """The surface as a y(x) table, LE to TE: :meth:`_side_curve` sorted by x.
+
+        Where the curve turns back in x (a blunt nose drawn with few points), sorting
+        scrambles it; :func:`_graph` with ``outer`` keeps the outermost crossing
+        instead, which is what :class:`Airfoil` stores (BG-184).
+        """
+        dense = Airfoil._side_curve(side, closed_te)
+        order = np.argsort(dense[:, 0], kind="stable")
+        dense = dense[order]
+        keep = np.concatenate([[True], np.diff(dense[:, 0]) > 1e-14])
+        return dense[keep]
+
+    @staticmethod
+    def _side_curve(side: np.ndarray, closed_te: bool = False) -> np.ndarray:
         """Densely resampled surface, LE to TE, from a cubic spline through the points.
+
+        The samples stay in the curve's own order (by arc length), so a side whose x
+        turns back keeps its shape (BG-184).
 
         The spline is parametrised by arc length, so blunt leading edges (where y(x)
         has a vertical tangent) are represented accurately. The given points are among
@@ -146,9 +209,7 @@ class Airfoil:
             inside = dense[:, 0] < side[-1, 0]
             inside[-1] = True
             dense = dense[inside]
-        order = np.argsort(dense[:, 0], kind="stable")
-        dense = dense[order]
-        keep = np.concatenate([[True], np.diff(dense[:, 0]) > 1e-14])
+        keep = np.concatenate([[True], np.linalg.norm(np.diff(dense, axis=0), axis=1) > 1e-14])
         return dense[keep]
 
     @staticmethod
@@ -291,6 +352,11 @@ class Airfoil:
     def surface(self, side: str, x_c: Union[float, np.ndarray]) -> np.ndarray:
         """y/c of the ``"upper"`` or ``"lower"`` surface at chord fractions ``x_c``.
 
+        One y per x: where the side turns back in x (a blunt nose drawn with few
+        points), it is the outermost of the side's crossings at that x, the largest
+        y on the upper side and the smallest on the lower (BG-184).
+        :meth:`point` follows the side's own curve there.
+
         Parameters
         ----------
         side : str
@@ -306,6 +372,80 @@ class Airfoil:
         pts = self._upper if side == "upper" else self._lower
         x = self._x0 + np.asarray(x_c, dtype=float) * self._span
         return np.interp(x, pts[:, 0], pts[:, 1])
+
+    def _curve(self, side: str) -> np.ndarray:
+        """The side's own curve, LE to TE; an aerofoil loaded from an archive written
+        before BG-184 has none and falls back to its stored y(x) table."""
+        curve = getattr(self, "_upper_curve" if side == "upper" else "_lower_curve", None)
+        if curve is None:
+            return self._upper if side == "upper" else self._lower
+        return curve
+
+    def turns_back(self, side: str) -> bool:
+        """True where the side's x decreases somewhere along it (a nose drawn bending back)."""
+        return bool(np.any(np.diff(self._curve(side)[:, 0]) < 0.0))
+
+    def _parameter(self, side: str) -> tuple[np.ndarray, np.ndarray]:
+        """``(q, xy)``: the side's parameter at its curve samples (strictly increasing) and
+        the samples in chord units (x/c, y/c)."""
+        cache = self.__dict__.setdefault("_parameter_cache", {})
+        if side in cache:
+            return cache[side]
+        curve = self._curve(side)
+        xc = (curve[:, 0] - self._x0) / self._span
+        if not self.turns_back(side):
+            q = xc
+        else:
+            # distance travelled along x, scaled so the side starts and ends at its own
+            # chord fractions: x/c itself wherever the side never turns back
+            travel = np.concatenate([[0.0], np.cumsum(np.abs(np.diff(xc)))])
+            q = xc[0] + (xc[-1] - xc[0]) * travel / travel[-1]
+        keep = np.concatenate([[True], np.diff(q) > 1e-14])
+        out = (q[keep], np.column_stack([xc, curve[:, 1]])[keep])
+        cache[side] = out
+        return out
+
+    def point(self, side: str, u: Union[float, np.ndarray]) -> np.ndarray:
+        """``(x/c, y/c)`` on the ``"upper"`` or ``"lower"`` side at parameter ``u``.
+
+        ``u`` runs from 0 where the side starts (its leading-edge point) to 1 where it
+        ends. Wherever the side's x never decreases and it spans the whole chord,
+        ``u`` is the chord fraction itself, so ``point(side, u) == (u, surface(side, u))``;
+        a side that starts aft of the section's foremost point (the other side
+        reaches further forward) is spread over its own span. Round a nose that bends back
+        (a blunt section drawn with few points), ``u`` is the distance travelled
+        along x, ``∫|dx|``, scaled to the side's chord span: it keeps increasing
+        while x turns back, so the point follows the side's own curve, which
+        ``surface`` (one y per x) cannot (BG-184).
+
+        Parameters
+        ----------
+        side : str
+            ``"upper"`` or ``"lower"``.
+        u : float or numpy.ndarray
+            Parameters in ``[0, 1]``.
+
+        Returns
+        -------
+        numpy.ndarray
+            Shape ``(..., 2)``: ``x/c`` and ``y/c``.
+        """
+        u = np.asarray(u, dtype=float)
+        if not self.turns_back(side):
+            # x stays on the side: where the other side reaches further forward (it
+            # turns back round the nose) or aft, this one starts or ends at its own end
+            table = self._upper if side == "upper" else self._lower
+            x0, x1 = float(table[0, 0]), float(table[-1, 0])
+            # ends that differ from the section's by round-off are its ends
+            near = 1e-12 * self._span
+            lo = 0.0 if x0 <= self._x0 + near else (x0 - self._x0) / self._span
+            far = max(float(self._upper[-1, 0]), float(self._lower[-1, 0]))
+            hi = 1.0 if x1 >= far - near else (x1 - self._x0) / self._span
+            x = u if (lo, hi) == (0.0, 1.0) else lo + np.clip(u, 0.0, 1.0) * (hi - lo)
+            return np.stack([x, np.asarray(self.surface(side, x), float)], axis=-1)
+        q, xy = self._parameter(side)
+        w = q[0] + np.clip(u, 0.0, 1.0) * (q[-1] - q[0])
+        return np.stack([np.interp(w, q, xy[:, 0]), np.interp(w, q, xy[:, 1])], axis=-1)
 
     def thickness(self, x_c) -> np.ndarray:
         """Thickness distribution at chord fractions ``x_c``.
@@ -471,8 +611,10 @@ class Airfoil:
             Contour, shape ``(2n - 1, 2)``.
         """
         x = chord_stations(n, resolve_spacing(spacing, "Airfoil.contour_points"))
-        upper = np.column_stack([x[::-1], self.surface("upper", x[::-1])])
-        lower = np.column_stack([x[1:], self.surface("lower", x[1:])])
+        # each side at its parameters (:meth:`point`): the chord fractions themselves
+        # wherever the side never turns back in x (BG-184)
+        upper = self.point("upper", x[::-1])
+        lower = self.point("lower", x[1:])
         return np.vstack([upper, lower])
 
     def to_sdf(self, *, chord: float = 1.0, n: int = 161, spacing: str | None = None):

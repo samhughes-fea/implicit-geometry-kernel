@@ -15,6 +15,10 @@ is committed: V10 states the checks and the bounds asserted.
   file's layers for that wall added at that span fraction (BG-181).
 * Thickness between aerofoil positions: the section's peak ``t/c`` follows the
   file's ``rthick`` from one station's aerofoil to the next (R3.21, BG-180).
+* Outline at each aerofoil position: the section's outer mould line and the file's
+  points are close both ways, and the outline turns no more sharply than the file's
+  own points do, so it does not fold where a blunt nose is drawn with few points
+  (BG-184).
 """
 
 from __future__ import annotations
@@ -48,6 +52,16 @@ RTHICK_TOL = 1e-3
 #: thickness linearly on its own grid, as this check does, so they agree to round-off
 #: of a sum of a few layers.
 GAUGE_RTOL = 1e-9
+
+#: Outline against the file's points, both ways, in chords. The kernel's outline is a
+#: spline through the points and the file's a polygon through them, so they part by
+#: the polygon's chordal error, largest on the sparsest blunt sections.
+OUTLINE_TOL = 2.5e-3
+
+#: How much more sharply, in degrees, the outline may turn at one vertex than the
+#: file's points turn at their sharpest: the outline is sampled more finely, so a
+#: corner the file draws in one step it may draw in several, never in more turn.
+TURN_MARGIN_DEG = 5.0
 
 #: Span fractions sampled, and how far in from each end the arcs are compared. At the tip, files give cap
 #: widths in metres that their own arcs no longer meet; that is the file's fault and
@@ -276,3 +290,56 @@ def test_wall_gauges_are_the_files_layers(path):
             assert wall.thickness == pytest.approx(target, rel=GAUGE_RTOL), (s, wall.kind, wall.side)
             checked += 1
     assert checked > 0
+
+
+def _to_polyline(points: np.ndarray, poly: np.ndarray) -> float:
+    """Largest distance from ``points`` to the polyline ``poly``."""
+    a, b = poly[:-1], poly[1:]
+    d = b - a
+    dd = np.maximum(np.einsum("ij,ij->i", d, d), 1e-300)
+    worst = 0.0
+    for p in points:
+        t = np.clip(np.einsum("ij,ij->i", p - a, d) / dd, 0.0, 1.0)
+        worst = max(worst, float(np.min(np.linalg.norm(a + t[:, None] * d - p, axis=1))))
+    return worst
+
+
+def _sharpest_turn_deg(points: np.ndarray) -> float:
+    d = np.diff(points, axis=0)
+    d = d[np.linalg.norm(d, axis=1) > 1e-12]
+    a = np.arctan2(d[:, 1], d[:, 0])
+    return float(np.degrees(np.max(np.abs((np.diff(a) + np.pi) % (2.0 * np.pi) - np.pi))))
+
+
+def _outline_cases():
+    out = []
+    for path in FILES:
+        doc = yaml.safe_load(path.read_text(encoding="utf-8"))
+        if any("coordinates" in a for a in doc.get("airfoils", ())):
+            out.append(path)
+    return out
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize("path", _outline_cases(), ids=_ids(_outline_cases()))
+def test_outline_at_each_aerofoil_is_the_files_without_a_fold(path):
+    from implicit_geometry_kernel.blade.loft.loft_tables import side_curves
+
+    doc = yaml.safe_load(path.read_text(encoding="utf-8"))
+    foils = {a["name"]: np.column_stack([a["coordinates"]["x"], a["coordinates"]["y"]]).astype(float)
+             for a in doc["airfoils"] if "coordinates" in a}
+    geo = BladeGeometry.from_windio(path)
+    checked = 0
+    for station in geo.stations:
+        file_pts = foils.get(station.airfoil.name)
+        if file_pts is None:
+            continue
+        *_, surfaces = geo.interpolate(float(station.z))
+        xu, yu, xl, yl = side_curves(surfaces)
+        outline = np.vstack([np.column_stack([xu[::-1], yu[::-1]]), np.column_stack([xl[1:], yl[1:]])])
+        name = station.airfoil.name
+        assert _to_polyline(file_pts, outline) <= OUTLINE_TOL, name
+        assert _to_polyline(outline, file_pts) <= OUTLINE_TOL, name
+        assert _sharpest_turn_deg(outline) <= _sharpest_turn_deg(file_pts) + TURN_MARGIN_DEG, name
+        checked += 1
+    assert checked

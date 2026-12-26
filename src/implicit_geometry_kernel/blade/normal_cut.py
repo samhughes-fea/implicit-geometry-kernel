@@ -30,6 +30,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 import numpy as np
+from implicit_geometry_kernel.blade.loft.loft_tables import Surfaces, _on_grid, side_curves
 
 from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES as _TOL
 from implicit_geometry_kernel.blade.reference_axis import ReferenceAxis, reference_axis
@@ -85,13 +86,16 @@ def _rulings(geo, zs) -> np.ndarray:
     point ``section_at`` places, with the chord line that fixes its frame.
     """
     zs = np.asarray(zs, float).reshape(-1)
-    chord, twist, pitch, offset, x, upper, lower = geo.interpolate_many(zs)
+    many = geo.interpolate_many(zs)
+    chord, twist, pitch, offset = many[:4]
+    xu, upper, xl, lower = side_curves(many)  # each side's own samples (BG-184)
     n = len(zs)
     upper = np.asarray(upper, float).reshape(n, -1)
     lower = np.asarray(lower, float).reshape(n, -1)
-    xs = np.broadcast_to(np.asarray(x, float).reshape(1, -1), upper.shape)
+    xu = np.broadcast_to(np.asarray(xu, float), upper.shape)
+    xl = np.broadcast_to(np.asarray(xl, float), lower.shape)
     ends = np.broadcast_to(np.array([[0.0, 1.0]]), (n, 2))
-    nx = np.concatenate([xs, xs, ends], axis=1)
+    nx = np.concatenate([xu, xl, ends], axis=1)
     ny = np.concatenate([upper, lower, np.zeros((n, 2))], axis=1)
     chord = np.asarray(chord, float).reshape(-1, 1)
     lx = (nx - np.asarray(pitch, float).reshape(-1, 1)) * chord
@@ -163,13 +167,16 @@ def _outline_to_interpolated(uv: np.ndarray, x: np.ndarray, twist_sense: str):
     lx = c * uv[:, 0] - s * uv[:, 1]
     ly = s * uv[:, 0] + c * uv[:, 1]
     xn, yn = (lx - lx[-2]) / chord, (ly - ly[-2]) / chord
-    upper = np.interp(x, np.maximum.accumulate(xn[:p]), yn[:p])
-    lower = np.interp(x, np.maximum.accumulate(xn[p : 2 * p]), yn[p : 2 * p])
+    # y on the chord grid as interpolate gives it: the outermost crossing where a
+    # side turns back in x (BG-184)
+    upper = _on_grid(xn[:p], yn[:p], x, 1.0)
+    lower = _on_grid(xn[p : 2 * p], yn[p : 2 * p], x, -1.0)
     twist = float(np.degrees(t))
     if twist_sense == "nose_down":
         twist = -twist
     pitch = float(-lx[-2] / chord)
-    return chord, twist, pitch, (0.0, 0.0), (x, upper, lower)
+    sides = (xn[:p], yn[:p], xn[p : 2 * p], yn[p : 2 * p])
+    return chord, twist, pitch, (0.0, 0.0), Surfaces(x, upper, lower, sides)
 
 
 def _section_normal_at(geo, z: float, *, axis: ReferenceAxis | None = None) -> NormalSectionCut:

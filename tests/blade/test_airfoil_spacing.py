@@ -19,8 +19,15 @@ def test_uniform_is_todays_sampling():
     x = np.linspace(0.0, 1.0, 161)
     pts = foil.contour_points(161, spacing="uniform")
     assert pts.shape == (321, 2)
-    assert np.array_equal(pts[:161, 0], x[::-1])
-    assert np.array_equal(pts[161:, 0], x[1:])
+    # evenly spaced in each side's parameter (Airfoil.point): the chord fraction itself
+    # wherever the side never turns back in x (BG-184)
+    assert np.array_equal(pts[:161], foil.point("upper", x[::-1]))
+    assert np.array_equal(pts[161:], foil.point("lower", x[1:]))
+    # (a side starts a little aft of x = 0 where the other one reaches further forward)
+    if not foil.turns_back("upper"):
+        assert np.array_equal(pts[:160, 0], x[:0:-1])
+    if not foil.turns_back("lower"):
+        assert np.array_equal(pts[162:, 0], x[2:])
 
 
 def test_cosine_clusters_at_both_ends():

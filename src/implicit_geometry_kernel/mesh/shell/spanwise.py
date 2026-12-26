@@ -8,6 +8,8 @@ from typing import Iterable, Sequence
 
 import numpy as np
 
+from implicit_geometry_kernel.blade.loft.loft_tables import side_curves
+
 from implicit_geometry_kernel._numeric import segment_param
 
 from implicit_geometry_kernel.blade.topology.sizing import EPS_OVER_C
@@ -47,14 +49,16 @@ def _le_te_points(geo, zs_in: Sequence[float]) -> tuple[np.ndarray, np.ndarray, 
     empty = np.zeros((0, 3), float)
     if len(zs) == 0:
         return empty, empty, np.zeros(0, float)
-    chord, twist, pitch, offset, x, upper, lower = geo.interpolate_many(zs)
+    many = geo.interpolate_many(zs)
+    chord, twist, pitch, offset, x = many[:5]
+    xu, upper, xl, lower = side_curves(many)  # each side's own samples (BG-184)
     signed = np.array([geo._placement_twist(float(t)) for t in twist], float)
     i_le = int(np.argmin(x))
     i_te = int(np.argmax(x))
 
     def at(index: int) -> np.ndarray:
         y = 0.5 * (upper[:, index] + lower[:, index])
-        local_x = float(x[index]) * chord - pitch * chord
+        local_x = 0.5 * (xu[:, index] + xl[:, index]) * chord - pitch * chord
         local_y = y * chord
         angle = np.radians(signed)
         c, s = np.cos(angle), np.sin(angle)

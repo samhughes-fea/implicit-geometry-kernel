@@ -128,13 +128,23 @@ class AirfoilSDF:
     @classmethod
     def from_surface_graphs(cls, x, upper, lower, chord):
         """Build from interpolated upper/lower graphs at chordwise ``x`` in [0, 1]."""
-        xc = np.asarray(x, dtype=float)
+        return cls.from_side_curves(x, upper, x, lower, chord)
+
+    @classmethod
+    def from_side_curves(cls, x_upper, upper, x_lower, lower, chord):
+        """Build from each side's own samples, leading edge to trailing edge, chord units.
+
+        Unlike :meth:`from_surface_graphs`, each side has its own x, so a side that
+        turns back in x round a blunt nose keeps its shape.
+        """
         yu = np.asarray(upper, dtype=float)
         yl = np.asarray(lower, dtype=float)
+        xu = np.asarray(x_upper, dtype=float)
+        xl = np.asarray(x_lower, dtype=float)
         verts = np.vstack(
             [
-                np.column_stack([xc[::-1], yu[::-1]]),
-                np.column_stack([xc[1:], yl[1:]]),
+                np.column_stack([xu[::-1], yu[::-1]]),
+                np.column_stack([xl[1:], yl[1:]]),
             ]
         ) * float(chord)
         if np.allclose(verts[0], verts[-1]):

@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- **Changed:** `section_solid_mesh` takes about half the time (#566). Away from the trailing point the row scale only asks whether the medial axis is deeper than the row stack, which one evaluation answers instead of a bisection. Meshes are unchanged, node for node. (#567)
 - **Fixed:** the section solid mesh builds a box spar with a symmetric aerofoil at any chord (BG-154, #551). A cap edge half the loop away from a web's foot read as spanning the whole loop, so the foot moved to the other skin and the mesher raised "a web does not meet the skin's inner face". Sections that built before are unchanged. (#553)
 - **Fixed:** a geodesic on a patch ruled between stations goes straight on over a station where the partition's edges kink (BG-152, #541). It carried its parameter rates over the station and turned with the edges, by up to the whole kink (17 degrees on a flat sheet whose edges sweep by 0.3), and the layer angles of a `GeodesicFrom` rule turned with it. Blades with `span_interp="linear"` whose edges kink at a station get other angles past it; PCHIP blades, cones and cylinders do not change. `PartitionPatch.derivatives_many` takes `bay`, the bay each point's span laws are read from. (#543)
 - CI: a new push to a pull request cancels its earlier `tests` run (every commit on `main` keeps its own). (#474, closes #473)

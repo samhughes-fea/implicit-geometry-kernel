@@ -727,11 +727,15 @@ def _ray_hits(o: np.ndarray, d: np.ndarray, A: np.ndarray, B: np.ndarray) -> np.
     return np.sort(s[ok & (s > 0.0)])
 
 
-def _medial_depth(o: np.ndarray, d: np.ndarray, A: np.ndarray, B: np.ndarray, gap: float) -> float:
+def _medial_depth(o: np.ndarray, d: np.ndarray, A: np.ndarray, B: np.ndarray, gap: float,
+                  enough: float = np.inf) -> float:
     """Distance along ``d`` from ``o`` (on the outer ring) to the medial axis of the ring (A, B).
 
     The point where the distance to the far side (edges facing the ray) equals the
-    distance travelled; found by bisection on ``[0, gap]``.
+    distance travelled; found by bisection on ``[0, gap]``. A caller that only asks whether
+    the depth reaches ``enough`` gets ``enough`` back when it does, from one evaluation:
+    the discs that touch the ring at ``o`` are nested, so where the disc of radius
+    ``enough`` meets no far edge no smaller one does.
     """
     E = B - A
     L2 = np.maximum(np.einsum("ij,ij->i", E, E), _TINY)
@@ -745,6 +749,8 @@ def _medial_depth(o: np.ndarray, d: np.ndarray, A: np.ndarray, B: np.ndarray, ga
         near = np.linalg.norm(A + u[:, None] * E - o, axis=1) <= 0.999 * t
         return float(np.min(np.where(near, np.inf, dist), initial=np.inf)) - t
 
+    if enough < gap and f(enough) > 0.0:
+        return enough
     lo, hi = 0.0, float(gap)
     for _ in range(60):
         m = 0.5 * (lo + hi)
@@ -1871,14 +1877,15 @@ class _Mesher:
             hits = hits[hits > 0.25 * g]
             return (float(hits[0]) if hits.size else np.inf), o, ray
 
-        def medial(a: float, sd: int = 0) -> tuple[float, np.ndarray, np.ndarray]:
+        def medial(a: float, sd: int = 0, enough: float = np.inf) -> tuple[float, np.ndarray, np.ndarray]:
             gp, o, ray = gap(a, sd)
             if not np.isfinite(gp):
                 return np.inf, o, ray
-            return _medial_depth(o, -ray, self.oA, self.oB, gp), o, ray
+            return _medial_depth(o, -ray, self.oA, self.oB, gp, enough), o, ray
 
         def scale_of(a: float, sd: int = 0) -> float:
-            return min(1.0, medial(a, sd)[0] / max(stack_depth(a, sd), _TINY))
+            stack = max(stack_depth(a, sd), _TINY)
+            return min(1.0, medial(a, sd, enough=stack)[0] / stack)
 
         self._medial_scale = scale_of
         self.wedge_pairs = False

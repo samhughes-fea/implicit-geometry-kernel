@@ -68,7 +68,9 @@ class WindIOOuterShape:
     kernel's theta). ``chord``, ``twist``, ``pitch_axis`` (a chord fraction) and
     ``offset`` (``(sweep, prebend)`` per row) are ``(z, values)`` tables on the
     file's own grids. ``z_of_s`` maps windIO's non-dimensional span to ``z``: column
-    0 is ``s``, column 1 is ``z``.
+    0 is ``s``, column 1 is ``z``. ``relative_thickness`` is the file's ``rthick``
+    as a ``(z, values)`` table, or ``None`` when the file has none; the loft's bay
+    blend follows it (windIO: ``rthick`` governs the aerofoil blend).
     """
 
     name: str
@@ -79,6 +81,7 @@ class WindIOOuterShape:
     pitch_axis: Table
     offset: Table
     z_of_s: np.ndarray
+    relative_thickness: Table | None = None
 
     def span_tables(self) -> dict[str, Any]:
         """The span tables as ``BladeGeometry`` keyword arguments.
@@ -88,8 +91,11 @@ class WindIOOuterShape:
         dict
             Keyword name to ``(z, values)`` table.
         """
-        return {"chord": self.chord, "twist": self.twist, "pitch_axis": self.pitch_axis,
-                "offset": self.offset}
+        tables = {"chord": self.chord, "twist": self.twist, "pitch_axis": self.pitch_axis,
+                  "offset": self.offset}
+        if self.relative_thickness is not None:
+            tables["relative_thickness"] = self.relative_thickness
+        return tables
 
 
 def read_windio_document(source: str | Path | Mapping[str, Any]) -> dict[str, Any]:
@@ -276,7 +282,8 @@ def read_windio_outer_shape(source: str | Path | Mapping[str, Any]) -> WindIOOut
         name=_label(doc), version=version, stations=tuple(stations),
         chord=_z_table(z_of_s, outer["chord"]), twist=_z_table(z_of_s, outer["twist"]),
         pitch_axis=_pitch_table(z_of_s, outer), offset=_offset_table(z_of_s, axis),
-        z_of_s=z_of_s)
+        z_of_s=z_of_s,
+        relative_thickness=_z_table(z_of_s, outer["rthick"]) if outer.get("rthick") else None)
 
 
 # ----------------------------------------------------------------------------- import report

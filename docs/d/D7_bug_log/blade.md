@@ -171,6 +171,7 @@ entries are from a retired repo-root log.
 | [BG-143](#bg-143) | Two mesh rows under a micrometre apart, with folded quads, where a web's span ends | **Fixed** |
 | [BG-144](#bg-144) | The skin split jumped between the two corners of a flat trailing edge along the span, which sheared a whole ring of shell elements | **Fixed** |
 | [BG-133](#bg-133) | A held cap boundary is placed on the wrong side of the web foot its key names, so a cap edge that leaves a web foot stops the mesh | **Fixed** |
+| [BG-180](#bg-180) | windIO's `rthick` does not govern the aerofoil blend between stations | **Fixed** |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
 cylinder cluster, pressure-skin holes, ParaView RGB, IEA 15 wrap, IEA 3.4
@@ -3849,6 +3850,39 @@ face's own span.
 **Test.** `tests/mesh/test_section_solid_mesh.py::test_a_cap_edge_half_the_loop_from_a_web_foot_does_not_take_the_foot`.
 
 **Status.** Fixed (closes #551).
+
+## BG-180
+
+**Symptom.** Between two aerofoil positions of a windIO blade, the section's peak `t/c`
+was not the file's `rthick`. It was furthest off in the root transition, beside the
+circle, and in long outboard bays where `rthick` is not linear between the positions.
+
+**Evidence.** Found by checking the published blades in the data checkout against their
+own definitions (V10; plan row LT2, #482).
+Probing at mid-bay against the file's `rthick`, read through a PCHIP as windIO says,
+showed a miss in every bay whose `rthick` is not linear in span between the positions.
+
+**Root cause.** The loft blended each bay by span weight alone: the thickness rule
+moves the peak `t/c` linearly in `z` (R3.15), and a smoothstep bay along `S(w)`. windIO
+says `rthick` governs the blend, and the reader never read it.
+
+**Fix.** `BladeGeometry(relative_thickness=...)`, a span law of `t/c` (a table read
+through a PCHIP, or a callable). With it, each bay's weight makes the peak `t/c` go from
+one parent to the other as the law does (R3.21): the thickness rule takes the law's
+fraction as its weight, and smoothstep and linear bays invert their blend's peak by
+bisection. Stations keep their own aerofoils, so where a file's `rthick` at a position
+differs from the aerofoil's own thickness, the bay follows the law's shape between them.
+`read_windio_outer_shape` returns the file's `rthick` as
+`WindIOOuterShape.relative_thickness`, and `span_tables()` passes it on. Without a law
+nothing changes. The golden numbers are unchanged.
+
+**Test.** `tests/blade/test_relative_thickness_blend.py`: thickness bays and a circle bay
+meet the law's peak `t/c` to 1e-4 at seven span positions, stations keep their aerofoils
+bit for bit, the blend without a law is unchanged, `interpolate_many` agrees with
+`interpolate`, and the PCHIP morph refuses a law. V10 checks the published blades'
+mid-bay `t/c` against their `rthick`.
+
+**Status.** Fixed (closes #573).
 ## BG-160
 
 **Symptom.** An `Airfoil` built from points bulges outside its own points next to a corner

@@ -71,6 +71,27 @@ mesh. `scripts/bench_shell_mesh.py` adds a `gmsh` row when Gmsh is installed.
 It is a benchmark only: never pass a Gmsh mesh to an analysis in place of
 `shell_mesh` (decision 0005).
 
+The solid meshes have their own pair. `mesh.gmsh.section_solid_mesh(cut, h)` meshes a
+section's exact solid regions with triangles and returns a `SectionSolidMesh`, as
+`mesh.section_solid_mesh` does; `mesh.gmsh.span_solid_mesh(geo, zs, h)` meshes the
+stretch of blade between stations with tetrahedra, to hold against
+`mesh.layered_solid_mesh`. Elements carry the same region names and layer keys, so the
+two compare region by region. `wall_size=` refines the walls alone.
+
+```python
+from implicit_geometry_kernel.mesh import section_solid_mesh
+from implicit_geometry_kernel.mesh import gmsh as benchmark
+
+cut = geo.section_at(2.0)
+ours = section_solid_mesh(cut, element_size=0.02).region_areas()
+theirs = benchmark.section_solid_mesh(cut, 0.02, wall_size=0.004).region_areas()
+worst = max(abs(ours[name] / area - 1.0) for name, area in theirs.items())
+```
+
+`scripts/bench_solid_mesh.py` adds the torsion constant, which shows a mesh that is not
+joined where areas do not. Results:
+[V7, Section 3](../../v/V7_manufactured_and_independent.md).
+
 ## Recommendation
 
 - Pass `h`. A blade the partition mesher refuses raises `PartitionMeshError`

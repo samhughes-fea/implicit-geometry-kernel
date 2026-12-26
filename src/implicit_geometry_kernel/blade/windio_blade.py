@@ -39,6 +39,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+import warnings
+
 import numpy as np
 
 from implicit_geometry_kernel.blade.airfoil import Airfoil
@@ -687,9 +689,11 @@ def blade_from_windio(source: str | Path | Mapping[str, Any], *, concept=None,
 
     ``cap_id`` chooses the spar-cap layers, as
     ``windio_arc.cap_side_series_from_windio_structure``
-    does: ``None`` (default) is the name rule; ``"between_webs"`` also keeps a
-    one-sided band between the outer web feet, for a file whose caps are not named
-    as caps; a sequence of names is an explicit list. Given, the same layers set
+    does: ``None`` (default) is the name rule, and warns where a file with webs
+    names no cap; ``"between_webs"``, for a file whose caps are not named as caps,
+    takes the unidirectional layers of the web box that holds the most unidirectional
+    thickness on both sides at every station, by the file's materials, and raises
+    where the file cannot say (BG-208); a sequence of names is an explicit list. Given, the same layers set
     the cap gauge, the cap windows, the region graph and the layout's cap placement.
     ``skin_id`` chooses the skin layers that set the skin gauge (see
     ``windio_gauges``): ``None`` is the name rule, ``"whole_loop"`` every layer
@@ -755,11 +759,21 @@ def _blade_from_windio(source: Mapping[str, Any], *, concept=None,
     oml = _oml_blade(shape)
     conv = _resolve_convention(arc_convention, structure, shape, oml)
     structure = resolve_arc_widths(structure, oml, shape.z_of_s, arc_convention=conv)
+    if "materials" not in structure and doc.get("materials"):
+        # cap_id="between_webs" tells a spar cap by its material (BG-208)
+        structure = {**structure, "materials": doc["materials"]}
     cap_sides = None
     if concept is None:
         # each cap layer's side from where it lies, not from its name (BG-181)
         cap_sides = cap_layer_sides_from_windio_structure(structure, oml, shape.z_of_s,
                                                           cap_id=cap_id, arc_convention=conv)
+        if cap_id is None and not cap_sides and structure.get("webs"):
+            warnings.warn(
+                "the file has webs but no layer named as a spar cap ('spar' or 'cap' in "
+                "its name), so the caps are 5 mm placeholders; pass "
+                'cap_id="between_webs" or cap_id=[cap layer names] (BG-208)',
+                UserWarning, stacklevel=3,
+            )
     common: dict[str, Any] = {**shape.span_tables(), "twist_sense": "nose_down",
                               **windio_gauges(structure, shape.z_of_s, skin_id=skin_id,
                                               cap_sides=cap_sides)}

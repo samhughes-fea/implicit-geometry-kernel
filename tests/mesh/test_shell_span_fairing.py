@@ -107,3 +107,13 @@ def test_the_webless_blade_has_no_sheared_strip_between_count_changes():
         up = p[3] - p[0]
         worst = max(worst, abs(float(ring @ up)) / float(np.linalg.norm(ring) * np.linalg.norm(up)))
     assert worst < 0.75  # the sine of the lean; 0.93 before
+
+
+def test_a_web_strip_is_faired_through_its_count_changes():
+    # Without fairing the aft web's change from nine columns to seven, in a bay half
+    # an edge long near z = 1.2 m, leaves four web quads with a scaled Jacobian of 0.585.
+    mesh = shell_mesh(_09_geo("2D-F-LC-0R"), h=H)
+    assert check_shell_mesh(mesh) == []
+    scaled = np.asarray(mesh.element_quality["scaled_jacobian"], float)
+    webs = [i for i, e in enumerate(mesh.elements) if mesh.surface[i] == "web" and len(e) == 4]
+    assert scaled[webs].min() > 0.6

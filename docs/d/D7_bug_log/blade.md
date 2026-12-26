@@ -157,6 +157,9 @@ entries are from a retired repo-root log.
 | [BG-142](#bg-142) | A windIO web ran past the end of its layers, so its elements there had no layer | **Fixed** |
 | [BG-149](#bg-149) | A web that leaves the section and returns along the span is refused by the partition shell mesher | **Fixed** |
 | [BG-150](#bg-150) | The section cut raises over a few millimetres of span beside a web's first station | **Fixed** |
+| [BG-193](#bg-193) | The skin's mid-line turns back at the trailing-edge corner before the closure, which folds a strip of the shell mesh | **Open** (#587) |
+| [BG-192](#bg-192) | The shell mesh joined a cap edge to a line over a web foot, and put count changes too far from a narrow row | **Fixed** |
+| [BG-191](#bg-191) | The shell mesh stopped where a cap edge reaches or leaves a web foot part-way along the span | **Fixed** |
 | [BG-172](#bg-172) | Two rows between events close together differed by more than two to one | **Fixed** |
 | [BG-169](#bg-169) | A mesh line 140 mm from the trailing edge met it, because the strip there was measured before its neighbour moved | **Fixed** |
 | [BG-168](#bg-168) | A cap edge that moved far over a long bay, or stood on a web foot, was meshed one element from its place | **Fixed** |
@@ -4084,3 +4087,64 @@ until none do.
 **Test.** `tests/mesh/test_shell_event_rows.py::test_rows_between_events_close_together_differ_by_no_more_than_the_growth`.
 
 **Status.** Fixed (closes #568).
+
+## BG-191
+
+**Symptom.** From #540 on, `shell_mesh` raised "the skin loop's mesh lines change order or number"
+on published wind blades at $h$ = 1 and 2 m, sizes at which they were meshed before. A cap edge
+closes in on a web's foot, stays on it and leaves it further out. No gallery layout does that. In
+15,000 random paths of a cap's two edges over two feet, 551 stopped the mesher.
+
+**Root cause.** Several mesh lines stand on the foot at once: the foot, the line that ended there
+and the line that begins there. A line held through that station by (R9.9) takes its fraction of the gap
+between its neighbours, and which of the lines on one point is the neighbour was the first one
+found. The line was then on the wrong side of the real edge where that is off the foot. Lines on
+one point were also listed by key where no neighbouring station had them apart.
+
+**Fix.** `mesh.shell.line_order._ring_order` gives the order of lines on one point: the foot a
+boundary is keyed to tells its side of that foot, then the nearest station where two lines are
+apart, then the neighbouring station's order. `_held_u` takes its neighbours in that order, and
+`_ring_breaks` lists the ring with it. A line held on its upper neighbour is put there exactly; one
+rounding error away it was no longer on the foot. A cap thinner than its own jump, that passes a foot
+and comes back within two short bays, still stops the mesher (50 of the 15,000 paths, all of which
+stopped it before): its two edges are taken for lines of different ages.
+
+**Test.** `tests/mesh/test_shell_lines_at_feet.py`: synthetic blades whose cap edge reaches a foot
+part-way along the span, 1,000 random paths, and the published blades where the data is there.
+
+**Status.** Fixed (closes #585).
+
+## BG-192
+
+**Symptom.** On a long blade at $h$ = 2 m the mesh stopped near the tip with lines out of order, and
+with BG-191 fixed the last bay had a quad with a scaled Jacobian of 0.14.
+
+**Root cause.** Two rules that hold on the gallery. `_snap_close_lines` joins two lines closer than
+$e\,h$ wherever both are, and a cap narrower than that has its two edges joined, also with a web's foot
+between them when the web has ended: the foot is held there and was not looked at. The line is keyed to
+that foot, so it crossed the lines held beside it. And the two inside nodes of a three-to-one
+pattern stood at most 0.98 of the bay from the wide row, which in a bay over fifty times as long as
+the narrow row's edges is further from the narrow row than those edges are long.
+
+**Fix.** No line is joined to another over a web foot, held feet included. The bound on the inside
+nodes is 0.999 of the bay.
+
+**Test.** `tests/mesh/test_shell_lines_at_feet.py::test_close_lines_are_not_joined_over_a_web_foot`
+and `::test_a_count_change_beside_a_narrow_row_keeps_its_corners` (0.61, was 0.04).
+
+**Status.** Fixed (closes #586).
+
+## BG-193
+
+**Symptom.** A published wind blade has one strip of folded quads beside the trailing-edge closure over
+a stretch of its inner span, at $h$ = 1 and 2 m. It is older than #540.
+
+**Root cause.** In the section, not in the mesher. The skin's mid-line passes the corner of the flat
+trailing edge and turns back by several millimetres before the closure begins, so the ring the
+mesh follows doubles back there. Why the mid-line passes the corner is not traced yet.
+
+**Fix.** None yet.
+
+**Test.** None yet; a synthetic section with the fault is still to be found.
+
+**Status.** Open (#587).

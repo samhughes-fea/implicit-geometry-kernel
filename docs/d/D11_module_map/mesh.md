@@ -5,7 +5,7 @@
 
 The blade's conforming shell mesh, with its checks, fills and writers.
 
-55 modules, 19,811 lines, 265 public names. ↑ [Module map](../D11_module_map.md)
+56 modules, 20,307 lines, 272 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.mesh`
 
@@ -102,7 +102,7 @@ Voronoi cells and n-gon fill (Qhull or Bowyer–Watson dual). Module, 342 lines,
 
 ## `implicit_geometry_kernel.mesh.gmsh`
 
-Gmsh benchmark wrapper (optional extra `[mesh]`), decision 0019. Package, 30 lines, [source](../../../src/implicit_geometry_kernel/mesh/gmsh/__init__.py).
+Gmsh benchmark wrapper (optional extra `[mesh]`), decision 0019. Package, 38 lines, [source](../../../src/implicit_geometry_kernel/mesh/gmsh/__init__.py).
 
 ## `implicit_geometry_kernel.mesh.gmsh.partitions`
 
@@ -132,6 +132,20 @@ Web-foot check on the authored templates (no Gmsh call). Module, 47 lines, [sour
 | Name | Kind | Summary |
 |---|---|---|
 | `junction_web_errors` | function | Max distance from a web-foot vertex to the sampled web end, / chord. |
+
+## `implicit_geometry_kernel.mesh.gmsh.solid`
+
+Gmsh meshes of the section's solid regions, to benchmark the kernel's solid meshes (plan L10). Module, 488 lines, [source](../../../src/implicit_geometry_kernel/mesh/gmsh/solid.py).
+
+| Name | Kind | Summary |
+|---|---|---|
+| `SpanSolidMesh` | class | A tetrahedral mesh of a stretch of blade between stations (benchmark only). |
+| `SpanSolidMesh.n_nodes` | property | Number of nodes. |
+| `SpanSolidMesh.n_elements` | property | Number of elements. |
+| `SpanSolidMesh.volumes` | method | `(E,)` each element's volume, m³ (its edges are straight). |
+| `SpanSolidMesh.region_volumes` | method | Volume of each region, m³. |
+| `section_solid_mesh` | function | Mesh a cut's solid regions with Gmsh triangles (benchmark only, decision 0032). |
+| `span_solid_mesh` | function | Mesh the solid regions between stations with Gmsh tetrahedra (benchmark only, decision 0032). |
 
 ## `implicit_geometry_kernel.mesh.health`
 

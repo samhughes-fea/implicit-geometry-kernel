@@ -49,8 +49,8 @@ jobs:
             tests/test_mesh_invariants.py tests/test_trailing_edge_mesh.py tests/test_blade_properties.py
 
   validation:
-    # Independent-tool checks (V7): OpenCascade from the cad extra, too heavy for
-    # every pull request.
+    # Independent-tool checks (V7): OpenCascade from the cad extra and Gmsh from the
+    # mesh extra, too heavy for every pull request.
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -60,7 +60,9 @@ jobs:
           python-version: "3.12"
       - name: Install GEOS
         run: python -m pip install "shapely==2.2.0"
-      - name: Install package with the cad extra
-        run: pip install -c requirements/ci.txt -e ".[dev,cad]"
+      - name: Install the library Gmsh links to
+        run: sudo apt-get update && sudo apt-get install -y libglu1-mesa
+      - name: Install package with the cad and mesh extras
+        run: pip install -c requirements/ci.txt -e ".[dev,cad,mesh]"
       - name: Independent-tool checks
         run: pytest -q -p no:cacheprovider tests/validation

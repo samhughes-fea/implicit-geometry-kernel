@@ -176,7 +176,10 @@ entries are from a retired repo-root log.
 | [BG-190](#bg-190) | The section mesher took a square trailing-edge corner for a thin wedge | **Fixed** |
 | [BG-204](#bg-204) | The wall of the section solid mesh bowed off a long straight base | **Fixed** |
 | [BG-195](#bg-195) | A medial trailing edge with a base of one to two walls has two folded elements in the section solid mesh | **Open** |
-| [BG-196](#bg-196) | A thick cap that ends beside a web on a sloping skin has a folded element in the section solid mesh | **Open** |
+| [BG-196](#bg-196) | A thick cap that ends beside a web on a sloping skin has a folded element in the section solid mesh | **Fixed** |
+| [BG-197](#bg-197) | The section solid mesh was returned without some of its cores | **Fixed** |
+| [BG-198](#bg-198) | A section whose nose radius is less than its wall's thickness is refused by the section solid mesh | **Open** |
+| [BG-199](#bg-199) | Wall columns square to the skin ran into a leaning web's face under a thick cap | **Fixed** |
 | [BG-157](#bg-157) | The section solid mesh gives a web's end to the spar cap it passes through | **Open** (#559) |
 | [BG-160](#bg-160) | An `Airfoil` from points bulges past a corner that is not at the trailing edge | **Fixed** |
 | [BG-161](#bg-161) | The fields of a shell mesh had no surface for the trailing-edge bond | **Fixed** |
@@ -4183,10 +4186,82 @@ on a NACA 0030 section with caps of 30 and 50 mm.
 on the skin's normal at the end of its partition. On a skin that slopes to the web's normal by 25
 degrees that column leans across the gap over the depth of the cap and crosses the web.
 
-**Fix.** Open. The column at the cap's end follows the cap's own end face, as it does where the
-face stands inside a partition.
+**Fix.** With BG-199: the mesher's own columns start clear of the face's lean, and a cap that is
+cut by both its partition's end and the web's face ends on the web's face.
 
-**Status.** Open (#590).
+**Test.** `tests/mesh/test_section_solid_mesh.py::test_a_thick_cap_beside_a_leaning_web_keeps_every_region_bg199`.
+
+**Status.** Fixed (closes #590).
+
+## BG-197
+
+**Symptom.** `section_solid_mesh` returned a mesh without some of the section's cores, and
+raised nothing. On the gallery blade at z = 1 m the layouts `2D-F`, `2D-CN`, `4D-CN`, `5D-F` and
+`5D-CN` (`-LC-0R`, 2.4 mm skin, 4.8 mm caps) had no element of the cores beside a web since the
+fix of BG-155 (#570); `region_areas()` showed it and nothing else did. With 20 mm caps under a
+6 mm skin the same sections also had over a hundred folded elements (BG-199).
+
+**Root cause.** Three faults, each of which loses a cell.
+
+1. `_fill_cells` walked the walls' free edges into rings and took any free edge out of a node.
+   Where two cells touch at a node (a web's face on a cap's corner) the walk made one ring of
+   both, or none. A ring was then named by testing a few of its points against the cores, so
+   two cores could get one name.
+2. The search for a web line's foot sampled the loop at even steps. A thin web's foot between
+   two cap end faces lies in one step with a jump of the wall's depth at each end, and the
+   search stepped over it.
+3. Where a cap's partition ends on a column square to the skin and the web's face leaves the
+   same column at a lean, the cap between them is a triangle. It was read as a part of the cap
+   with one end face and no width on the wall, and its elements closed the cell wrongly.
+
+**Fix.** Rings are walked by turning to the first free edge counter-clockwise at each node, so
+each cell has its own (`_boundary_rings`). A cell belongs to the core that holds most of the
+area of its largest triangles. The faces are ends of the foot search's steps. The triangle
+belongs to the part of the cap it touches, which ends on the web's face (R14, Section 3.1).
+`section_solid_mesh` now refuses a mesh that has no element of a region with a `ValueError`
+that names the region, and one whose region areas are off the section's by more than the
+tolerance of R14, Limit 10; a region smaller than one element of the thinnest wall is a `clamp`
+event instead.
+
+**Test.** `tests/mesh/test_section_solid_mesh.py::test_two_cells_that_touch_at_a_node_have_a_ring_each_bg197`,
+`::test_a_mesh_without_one_of_the_sections_regions_is_refused_bg197`,
+`::test_a_thick_cap_beside_a_leaning_web_keeps_every_region_bg199`.
+
+**Status.** Fixed (Refs #583).
+
+## BG-198
+
+**Symptom.** A section whose leading-edge radius is less than the thickness of its wall is
+refused by `section_solid_mesh` with "the section is thinner than two wall stacks in more
+than one place".
+
+**Root cause.** The wall's inner offsets cross at the nose as they do at the trailing edge. The
+mesher builds one wedge, at the trailing edge (R14, Section 3.3).
+
+**Fix.** Open. A second wedge at the nose.
+
+**Status.** Open.
+
+## BG-199
+
+**Symptom.** Under a spar cap much thicker than the skin, the cap's elements beside a web that
+leans to the skin's normal were folded: 112 elements of `2D-F-LC-0R` on the gallery blade at
+z = 1 m with a 20 mm cap and a 6 mm skin. Nothing raised; `min_jacobians()` shows it.
+
+**Root cause.** The cap ends on the web's face, and that end face leans to the skin's normal by
+the skin's slope. The mesher's own columns between two faces are square to the skin and were
+spaced from the faces' feet on the mid-line, so a column within the lean's reach crossed the
+face inside the cap. A cut can also leave a stub of the outline, shorter than a tenth of a
+millimetre, at a run's end; the run's end column turned with it.
+
+**Fix.** The mesher's own columns are spaced over the span that is clear of both faces' leans.
+A stub at a run's end shorter than 15 % of the gauge that turns by 30 degrees or more is moved
+onto the edge after it (R14, Section 3.1).
+
+**Test.** `tests/mesh/test_section_solid_mesh.py::test_a_thick_cap_beside_a_leaning_web_keeps_every_region_bg199`,
+`::test_a_stub_at_a_run_end_does_not_turn_the_column_there_bg199`.
+
+**Status.** Fixed (Refs #583).
 ## BG-180
 
 **Symptom.** Between two aerofoil positions of a windIO blade, the section's peak `t/c`

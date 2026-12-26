@@ -69,6 +69,23 @@ whose end is off its own column's normal (at a pinched tip or a cap's slanted en
 where the half-way column would cut it outside its middle third the edge is straight, since
 a quadratic element whose mid-side node is within a quarter of an end folds over.
 
+Beside a cap's end face the columns are not all square to the skin. A web that leans on a
+sloping skin has its face at an angle to the wall's normal, and under a cap several times the
+skin's thickness a column square to the skin would run into the web before it reached the
+cap's depth. The columns between the face and the next column clear of it turn from the
+face's direction to the normal, in equal steps of angle; the web's foot takes its steps from
+the cap faces that stand on it, so a face is always a column. A piece of mid-line shorter
+than the node merge length at a run's end does not turn the column there. A part of a cap
+that has one end face only, a triangle between the normal at a partition boundary and a
+leaning web's face, is not a part of its own: it joins the part it touches, and the web's
+face line runs on to the cap's top. Where that line would stand within the snap length of a
+run's end it stands on the run's end, which is a `clamp` event (BG-199).
+
+A cavity is the ring of free edges round it. Two cavities can touch at one node, where a
+web's corner meets a cap's; the ring is walked by taking the sharpest turn to the same side at
+each node, so the two are two rings. A ring is named the core that holds most of the area of
+its largest triangles, not by a point inside it (BG-197).
+
 ### 3.2 Mitre of two runs
 
 At a run end the two runs' offset lines at distance $n$ are
@@ -475,6 +492,9 @@ with the end, $dt/dz = dt_{0,j}/dz$, and `span_rates` includes it.
 | (R14.2) | `mesh.solid.section._Loop.column` (returns $\mathbf{P}$, $\mathbf{b}$, $c$) |
 | (R14.4) | `mesh.solid.section._medial_depth`; pairing and row scale in `_Mesher._wedge` (`SectionSolidMesh.node_scale`) |
 | Definition 1, an edge kept straight | `mesh.solid.section._edge_curvatures`; the breaks in `_Loop.breaks`, `_Loop.corners` |
+| Section 3.1, columns beside a cap's end face | gallery sections with caps of 20 and 40 mm on 6 mm skins beside leaning webs (box-spar, four-web and five-web layouts): every Jacobian positive, every region present, each region's area within 2 % of its own (Section 3.4); a stub at a run's end does not turn the column | `test_a_thick_cap_beside_a_leaning_web_keeps_every_region_bg199`, `test_a_stub_at_a_run_end_does_not_turn_the_column_there_bg199` |
+| Section 3.1, cavities | two cells that touch at one node give two rings | `test_two_cells_that_touch_at_a_node_have_a_ring_each_bg197` |
+| Limit 10 | a mesh without a core, with a fifth of a cap in another region, or with 30 % of a core elsewhere is refused; a core 10 % off is not; a region smaller than one wall element is a `clamp` event; a walls-only mesh is not missing its cores | `test_a_mesh_without_one_of_the_sections_regions_is_refused_bg197` |
 | (R14.6), (R14.7) | `SectionSolidMesh.region_areas`, `element_areas`; `LayeredSolidMesh.region_volumes` |
 | (R14.8), (R14.9) | `mesh.solid.layered._span_split` (each station's sub-layer thicknesses and the pocket), `SpanLayer`; the names of closed row lines in `mesh.solid.section._row_lines` |
 | (R14.10) | `mesh.solid.layered._span_split` (a web's layer); a web's row lines by name in `mesh.solid.section._Mesher._webs` (`web_lines`), followed along the span in `mesh.solid.layered._build` |
@@ -548,6 +568,18 @@ with the end, $dt/dz = dt_{0,j}/dz$, and `span_rates` includes it.
    outline (Section 3.2). Where the outline ends in a flat base it is one of the base's two
    corners, and the triangle to the other is left out: on a 6 mm base with 3 mm skins at
    $h$ = 5 mm the area is 0.13 % low. This does not improve with $h$.
+
+10. **The mesh is checked against the section's regions.** `section_solid_mesh` compares the
+    area of each region's elements with the region's own and refuses the mesh beyond a
+    tolerance: for a wall region 2 % of the region or eight elements of the thinnest wall
+    ($8\,h\,g_{\min}$), whichever is more, and for a core 20 %. On the catalogue's sections
+    the walls agree to 0.6 % (Section 3.4); a thin region beside the trailing edge can trade a
+    few elements with the next, and a core is cut by the section along a plumb line where the
+    mesh follows a leaning web (BG-205). A region smaller than one element of the thinnest wall
+    may have no element of its own; its material is in the next region's elements and a
+    `clamp` event names it. With extents (Limit 8) only a missing region is refused, since
+    layers that end take area from the cut's regions. The layered solid is not checked here;
+    its volumes are checked in its tests.
 
 ## 7. Verification
 

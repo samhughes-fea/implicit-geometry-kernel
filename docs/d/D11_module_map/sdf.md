@@ -5,15 +5,15 @@
 
 Generic 2-D signed distance field (SDF) and constructive solid geometry (CSG) toolbox.
 
-27 modules, 6,007 lines, 218 public names. ↑ [Module map](../D11_module_map.md)
+28 modules, 6,215 lines, 221 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.sdf`
 
-Generic 2-D signed distance field (SDF) and constructive solid geometry (CSG) toolbox. Package, 194 lines, [source](../../../src/implicit_geometry_kernel/sdf/__init__.py).
+Generic 2-D signed distance field (SDF) and constructive solid geometry (CSG) toolbox. Package, 196 lines, [source](../../../src/implicit_geometry_kernel/sdf/__init__.py).
 
 ## `implicit_geometry_kernel.sdf.analysis`
 
-What is asked of a field once it is built: its distance class, its gradient, a point where fields meet, and how its zero set moves with a parameter. Package, 61 lines, [source](../../../src/implicit_geometry_kernel/sdf/analysis/__init__.py).
+What is asked of a field once it is built: its distance class, its gradient, a point where fields meet, and how its zero set moves with a parameter. Package, 65 lines, [source](../../../src/implicit_geometry_kernel/sdf/analysis/__init__.py).
 
 ## `implicit_geometry_kernel.sdf.analysis.distance`
 
@@ -41,6 +41,16 @@ Analytic in-plane gradients of SDF trees (decision 0048, plan row RB5). Module, 
 | `GradientUnavailable` | class | The tree holds a node whose gradient the kernel cannot form in closed form. |
 | `declare_gradient` | function | Give an opaque leaf its analytic gradient; return the node. |
 | `field_gradient` | function | `phi` and its analytic in-plane gradient at points. |
+
+## `implicit_geometry_kernel.sdf.analysis.label_rates`
+
+Design rates of labelled regions from the field alone, by Hadamard's formula (decision 0056, R4.36). Module, 202 lines, [source](../../../src/implicit_geometry_kernel/sdf/analysis/label_rates.py).
+
+| Name | Kind | Summary |
+|---|---|---|
+| `LabelRates` | class | `d/dp` of the area and moments of every labelled region of a field. |
+| `LabelRates.of` | method | The rates of one label: `area`, `first`, `second` and `length`. |
+| `label_rates` | function | `d/dp` of the area and moments of each labelled region, by Hadamard on the field's own boundaries. |
 
 ## `implicit_geometry_kernel.sdf.analysis.labels`
 

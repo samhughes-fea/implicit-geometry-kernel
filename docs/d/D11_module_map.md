@@ -17,11 +17,11 @@ Every module in `src/implicit_geometry_kernel`, one page per package, with its p
 | [`integration`](D11_module_map/integration.md) | 18 | 3,470 | 75 | Area and moment integrals of 2-D regions, by two independent methods. |
 | [`mesh`](D11_module_map/mesh.md) | 54 | 19,696 | 264 | The blade's conforming shell mesh, with its checks, fills and writers. |
 | [`plotting`](D11_module_map/plotting.md) | 13 | 3,304 | 50 | Matplotlib helpers behind extra `[plots]`. |
-| [`sdf`](D11_module_map/sdf.md) | 27 | 6,007 | 218 | Generic 2-D signed distance field (SDF) and constructive solid geometry (CSG) toolbox. |
+| [`sdf`](D11_module_map/sdf.md) | 28 | 6,215 | 221 | Generic 2-D signed distance field (SDF) and constructive solid geometry (CSG) toolbox. |
 | [`section`](D11_module_map/section.md) | 81 | 14,450 | 371 | One structural cross-section built from an aerofoil, a layout and wall gauges. |
 | [`structure`](D11_module_map/structure.md) | 8 | 1,977 | 80 | Members of a thin-walled structure and how they combine (geometry only). |
 | [top level](D11_module_map/top_level.md) | 7 | 1,440 | 56 | The package root, deprecation helpers, profiling and tolerances. |
-| **Total** | **304** | **75,775** | **1715** | |
+| **Total** | **305** | **75,983** | **1718** | |
 
 ## Package dependencies
 

@@ -185,7 +185,7 @@ provenance = [
 sdf = [
     "DistanceRecord", "declare_distance", "distance_record", "ZeroSetError", "erosions_of_supersets", "require_zero_set",
     "GradientUnavailable", "declare_gradient", "field_gradient",
-    "LabelTies", "label_ties", "margin_gradient",
+    "LabelTies", "label_ties", "margin_gradient", "LabelRates", "label_rates",
     "ComplementNode", "LawOffsetNode", "MaxNode", "SpanIntervalNode",
     "distance_hessian", "eval_expr", "eval_expr_batch", "intersect_fields",
     "line_field", "subtract_expr", "union_expr",

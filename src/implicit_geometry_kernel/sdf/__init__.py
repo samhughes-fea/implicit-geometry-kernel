@@ -141,6 +141,8 @@ from implicit_geometry_kernel.sdf.analysis import (
     ZeroSetError,
     field_gradient,
     intersect_fields,
+    label_rates,
+    LabelRates,
     label_ties,
     margin_gradient,
     shape_velocity,
@@ -176,7 +178,7 @@ __all__ = [
     "LoftedPolygonSDF", "GeometrySolver", "SolveResult",
     "DistanceRecord", "declare_distance", "distance_record", "ZeroSetError", "erosions_of_supersets", "require_zero_set",
     "GradientUnavailable", "declare_gradient", "field_gradient",
-    "LabelTies", "label_ties", "margin_gradient",
+    "LabelTies", "label_ties", "margin_gradient", "LabelRates", "label_rates",
     # smooth curves and analytic distance (decision 0017)
     "SmoothCurve", "CurveDistance", "CurveSampling", "distance_hessian", "line_field", "intersect_fields",
     # names the packages above build on (provisional, U5)

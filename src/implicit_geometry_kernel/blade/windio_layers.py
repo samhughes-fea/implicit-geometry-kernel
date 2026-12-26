@@ -190,7 +190,7 @@ def _law(z: list[float], v: list[float]):
     return float(v[0]) if np.allclose(v, v[0], rtol=0.0, atol=1e-12) else TableLaw(z, v)
 
 
-_SEAM = 1e-6  # nd arc; the arc given to a base the file leaves out
+_SEAM = DEFAULT_TOLERANCES.solve  # nd arc; the arc given to a base the file leaves out
 _ZERO_WIDTH = 1e-9  # nd arc; a window this narrow covers nothing
 #: nd arc; a run's end point this far from its neighbour landed on the other surface
 _END_JUMP = 0.25

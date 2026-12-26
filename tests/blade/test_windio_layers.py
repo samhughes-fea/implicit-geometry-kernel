@@ -228,6 +228,7 @@ def test_the_trailing_edge_panel_takes_only_the_layers_that_reach_it(convention)
     on = {e.layer: tuple(float(t) for t in e.t_window(2.0)) for e in extents if e.host == "trailing_edge_closure"}
     assert skipped == () and set(on) == {"skin", "te_ss", "te_ps", "round_te"}
     assert on["skin"] == (0.0, 1.0) and on["round_te"] == pytest.approx((0.0, 1.0))
-    # the suction side's band has the half next to the suction skin, the pressure side's the other
-    assert on["te_ss"] == pytest.approx((0.0, 0.5), abs=0.06)
-    assert on["te_ps"] == pytest.approx((0.5, 1.0), abs=0.06)
+    # the suction side's band runs from the suction skin to the middle, the pressure side's from there on
+    (start, seam), (seam_ps, end) = on["te_ss"], on["te_ps"]
+    assert start == pytest.approx(0.0) and end == pytest.approx(1.0) and seam == pytest.approx(seam_ps)
+    assert 0.4 < seam < 0.6

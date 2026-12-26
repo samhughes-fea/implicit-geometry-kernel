@@ -79,7 +79,7 @@ straight axis the two planes give the same section.
 | `jet.integrals()` | Thin-wall area, centroid and second moments, each layer at its own depth (R11.12); `eccentric=False` for the sums on the mid-surface |
 | `jet.regions()` | Exact solid regions by partition with their area, centroid and second moments (R11.13) |
 | `jet.point_record(host, t, extents)` | Points of a run with the laminate normal, the through-thickness metric $1 - n\kappa$ and, with extents, each point's layer intervals (R11.14) |
-| `jet.layer_assignment(extents)` | Each mid-surface segment's layers and thicknesses (decision 0036) |
+| `jet.layer_assignment(extents)` | Each mid-surface segment's layers and thicknesses (decision 0036), and the fibre angle of each layer whose extent has a fibre rule (`layer_angles`, decision 0051) |
 | `jet.rates()` | Span rates of every run point: normal, tangential and shape parts, end velocities, gauge rates, and the placement's screw (R11.16, R12) |
 | `jet.topology` | The runs at $s$, the nearest events, whether $s$ is inside an event's bracket |
 

@@ -10,7 +10,7 @@ technical record that outlives an issue thread. Changelog lines cite the ids.
 | Prefix | Covers | Log | Entries | Open |
 |---|---|---|---|---|
 | SG | One station: layouts, walls, mid-lines, cells, feasibility (`section/`, `catalogue/`) | [section](D7_bug_log/section.md) | SG-001 to SG-046, SG-049 | 1 |
-| BG | The loft, spanwise members, the shell graph and the shell mesh (`blade/`, `mesh/`) | [blade](D7_bug_log/blade.md) | BG-001 to BG-072, BG-080 to BG-125, BG-128, BG-155 to BG-157, BG-185, BG-191 to BG-193, BG-200 to BG-202 | 20 |
+| BG | The loft, spanwise members, the shell graph and the shell mesh (`blade/`, `mesh/`) | [blade](D7_bug_log/blade.md) | BG-001 to BG-072, BG-080 to BG-125, BG-128, BG-155 to BG-157, BG-173, BG-185, BG-191 to BG-193, BG-200 to BG-203 | 21 |
 | CF | Coordinate frames and transforms (`frames/`) | [frames](D7_bug_log/frames.md) | CF-001 to CF-006 | 0 |
 | SD | Signed distance fields and CSG (`sdf/`) | [sdf](D7_bug_log/sdf.md) | SD-001 to SD-004 | 0 |
 | IN | Integration: shoelace and quadtree (`integration/`) | [integration](D7_bug_log/integration.md) | IN-001, IN-002 | 0 |
@@ -20,6 +20,7 @@ log at the repository root; the blade log says which.
 
 ## Open defects
 
+- [BG-203](D7_bug_log/blade.md#bg-203): a few thin cells, scaled Jacobian below 0.2, stay in the shell mesh of long blades at coarse sizes (#595).
 - [BG-202](D7_bug_log/blade.md#bg-202): the shell mesher stops when every layer edge of a windIO blade is a mesh line (`mesh_lines="all"`); `"span"` builds (#594).
 - [BG-200](D7_bug_log/blade.md#bg-200): a web quad between two rows close together is three times as wide on one row as on the other, on a long blade at coarse sizes (#593).
 - [BG-193](D7_bug_log/blade.md#bg-193): a blade outline that folds back at a blunt trailing edge folds a strip of the shell mesh beside the closure (#587).

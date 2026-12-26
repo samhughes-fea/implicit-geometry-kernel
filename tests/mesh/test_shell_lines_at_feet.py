@@ -88,11 +88,14 @@ def test_an_element_past_the_end_of_its_partition_has_a_place_on_it():
     blade, part = _blade(_along((0, 0.45)), _along((0, 0.55), (1, 0.55), (1.2, 0.65))), "skin_pressure_surface:bay_2"
     runs = {z: {r.name: r.points for r in blade.section_at(z).shell_graph().loop} for z in (1.0, 1.2)}
     assert part in runs[1.0] and part not in runs[1.2]
-    x, y = np.asarray(runs[1.0][part], float)[:, :2].mean(axis=0)
-    step = SimpleNamespace(nodes=np.array([[x, y, 1.2], [x + 0.01, y, 1.2], [x, y + 0.01, 1.2]]), elements=((0, 1, 2),),
-                           surface=("skin",), partition=(part,), stations=(0.0, 1.0, 1.2))
+    run = np.asarray(runs[1.0][part], float)[:, :2]
+    mid = len(run) // 2
+    along = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(run, axis=0), axis=1))])
+    (x, y), d = run[mid], 0.003  # a triangle with its centroid over a point of the run
+    step = SimpleNamespace(nodes=np.array([[x - d, y - d, 1.2], [x + 2 * d, y - d, 1.2], [x - d, y + 2 * d, 1.2]]),
+                           elements=((0, 1, 2),), surface=("skin",), partition=(part,), stations=(0.0, 1.0, 1.2))
     (t,), (z,) = element_tz(step, blade)
-    assert t == pytest.approx(0.5, abs=0.1) and z == 1.0
+    assert t == pytest.approx(along[mid] / along[-1], abs=1e-9) and z == 1.0
     assert LayerExtent("ply", part, (0.0, 1.0), 0.001, z_range=(0.0, 1.0)).contains(t, z)
 
 

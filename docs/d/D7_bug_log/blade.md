@@ -157,6 +157,7 @@ entries are from a retired repo-root log.
 | [BG-142](#bg-142) | A windIO web ran past the end of its layers, so its elements there had no layer | **Fixed** |
 | [BG-149](#bg-149) | A web that leaves the section and returns along the span is refused by the partition shell mesher | **Fixed** |
 | [BG-150](#bg-150) | The section cut raises over a few millimetres of span beside a web's first station | **Fixed** |
+| [BG-203](#bg-203) | A few thin cells stay in the shell mesh of long blades at coarse sizes | **Open** (#595) |
 | [BG-202](#bg-202) | The shell mesher stops when every layer edge of a windIO blade is a mesh line | **Open** (#594) |
 | [BG-201](#bg-201) | A skin element past the end of its partition got no layers | **Fixed** |
 | [BG-200](#bg-200) | A web quad between two rows close together is three times as wide on one row as on the other | **Open** (#593) |
@@ -177,6 +178,7 @@ entries are from a retired repo-root log.
 | [BG-152](#bg-152) | A geodesic on a ruled patch turned at a station where the partition's edges kink | **Fixed** |
 | [BG-155](#bg-155) | The section solid mesh leaves a slit between a thick cap's end face and a web | **Fixed** |
 | [BG-156](#bg-156) | The section solid mesh folds its quadratic triangles at a pinched trailing edge below 6 mm | **Fixed** |
+| [BG-173](#bg-173) | The section solid mesh folds a web of several layers beside a slanted cap end face | **Fixed** |
 | [BG-185](#bg-185) | The section solid mesh puts the tip of a drawn-out pinched trailing edge outside the section | **Fixed** |
 | [BG-157](#bg-157) | The section solid mesh gives a web's end to the spar cap it passes through | **Open** (#559) |
 | [BG-148](#bg-148) | A flat trailing face left a sliver strip of pressure skin beside the ring start, with triangles outside the closure | **Fixed** |
@@ -3866,6 +3868,27 @@ does not reduce it (R14, Section 6).
 
 **Status.** Fixed (closes #575).
 
+## BG-173
+
+**Symptom.** `section_solid_mesh` made folded web elements where a web of several layers (by
+`split`) stands beside a spar cap's slanted end face: on `4C-CN-LC-0R` with three or more
+layers and on `5D-CN-LC-0R` with two or more, with NACA 2418 sections and 3 / 8 / 2 mm gauges,
+one to eight elements had a negative Jacobian and the mesh had open slits. A web of one layer was right.
+
+**Root cause.** `_feet` finds where a web's row line meets the loop's inner face by stepping
+along the mid-line and reading the inner face on each column. A cap's end face leans in, so
+between the face's column and the column over its inner end the cap's inner face was read
+where no cap is. A line inside the web crossed the skin, and then that stretch or the jump on
+to it. The two crossings were often in one step of the search, which then took either.
+
+**Fix.** A foot found on such a stretch, or on the jump, is looked for again with the
+face's two sides told apart, and the nearest crossing that is on material is taken. A line on
+the face itself still takes the face's column. Every other mesh is unchanged.
+
+**Test.** `tests/mesh/test_section_solid_mesh.py::test_a_web_of_several_layers_beside_a_slanted_cap_face_does_not_fold`.
+
+**Status.** Fixed (closes #576).
+
 ## BG-157
 
 **Symptom.** On `4C-F-LE-0R` and `4D-F-LE-0R` the regions run `shear_web_2` through the
@@ -4207,3 +4230,17 @@ at their covered share.
 **Test.** None yet.
 
 **Status.** Open (#594).
+
+## BG-203
+
+**Symptom.** The shell meshes of the published wind blades at $h$ = 1 m keep a few thin cells each
+with a scaled Jacobian below 0.2. The worst are triangles on a spar cap near the tip, thinner than
+before #540. The meshes build, every element has its layers and shell models solve on them.
+
+**Root cause.** Not traced yet.
+
+**Fix.** None yet.
+
+**Test.** None yet.
+
+**Status.** Open (#595).

@@ -172,6 +172,7 @@ entries are from a retired repo-root log.
 | [BG-144](#bg-144) | The skin split jumped between the two corners of a flat trailing edge along the span, which sheared a whole ring of shell elements | **Fixed** |
 | [BG-133](#bg-133) | A held cap boundary is placed on the wrong side of the web foot its key names, so a cap edge that leaves a web foot stops the mesh | **Fixed** |
 | [BG-180](#bg-180) | windIO's `rthick` does not govern the aerofoil blend between stations | **Fixed** |
+| [BG-181](#bg-181) | A windIO blade's cap gauge adds the suction and pressure caps | **Fixed** |
 | [BG-182](#bg-182) | A windIO blade gets spar caps where its file has none | **Fixed** |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
@@ -3885,6 +3886,39 @@ mid-bay `t/c` against their `rthick`.
 
 **Status.** Fixed (closes #573).
 
+
+
+## BG-181
+
+**Symptom.** A blade read from a windIO file without `cap_id` had one spar-cap gauge that
+was the suction and pressure caps added, about twice either cap, and its cap edges, which
+lean about the cap's mid-surface, moved with it. With `cap_id`, both caps took the
+thicker side's gauge. A layer that starts outboard of the root or ends before the tip was
+also counted beyond its own grid. Every published blade of the data checkout read by
+default had its cap gauge doubled.
+
+**Evidence.** Found while building one blade definition record: the default read of a
+published blade gave a cap gauge twice the file's thickest cap. The V10 wall-gauge check
+then failed on every published blade with caps.
+
+**Root cause.** `windio_gauges` summed every layer named `spar_cap` into one table when no
+cap sides were given, and `BladeGeometry.from_windio` gave cap sides only with `cap_id`.
+With them, `_cap_table` took the larger side. `_sum_tables` read each layer with
+`np.interp`, which carries a table's end value past its grid.
+
+**Fix.** `BladeGeometry.from_windio` takes each cap layer's side from where its arcs lie
+whenever it builds a blade itself. Each side's gauge is that side's cap layers added, and
+the cap gauge is `(suction, pressure)` where the two differ, which `BladeGeometry` already
+took. Without sides, a layer's side is read from its name. A layer counts only over its
+own grid, stepping to nothing at its ends. One web gauge for all webs stays (V8). The golden
+numbers are unchanged.
+
+**Test.** `tests/blade/test_windio_cap_gauge_per_side.py`: two 12 mm caps give 12 mm, a
+cap of two layers on one side is their sum, sides of 12 and 8 mm keep their own walls, and
+a layer that starts or ends inside the span counts only there. V10 checks every wall gauge
+of the published blades against their files' layers.
+
+**Status.** Fixed (closes #579).
 
 ## BG-182
 

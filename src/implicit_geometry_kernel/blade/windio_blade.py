@@ -43,6 +43,7 @@ import numpy as np
 
 from implicit_geometry_kernel.blade.airfoil import Airfoil
 from implicit_geometry_kernel.blade.stations import Station
+from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES
 
 #: The windIO major versions this reader takes.
 WINDIO_MAJOR_VERSIONS = ("2",)
@@ -439,13 +440,34 @@ def _resolve_convention(arc_convention: str, structure, shape, oml) -> str:
 
 # ----------------------------------------------------------------------------- gauges
 def _sum_tables(tables: list[Mapping[str, Any]]) -> dict[str, np.ndarray] | None:
+    """The tables added, each counted only over its own grid (a windIO layer exists
+    only there, BG-181): a table that starts or ends inside the others' span steps
+    to zero over ``DEFAULT_TOLERANCES.parameter`` of the span fraction."""
     if not tables:
         return None
-    grid = np.unique(np.concatenate([_curve(t)[0] for t in tables]))
+    curves = [_curve(t) for t in tables]
+    lo = min(float(g[0]) for g, _ in curves)
+    hi = max(float(g[-1]) for g, _ in curves)
+    eps = DEFAULT_TOLERANCES.parameter
+    knots = [g for g, _ in curves]
+    knots += [np.array([g[0] - eps]) for g, _ in curves if g[0] > lo]
+    knots += [np.array([g[-1] + eps]) for g, _ in curves if g[-1] < hi]
+    grid = np.unique(np.concatenate(knots))
     values = np.zeros_like(grid)
-    for table in tables:
-        values += np.interp(grid, *_curve(table))
+    for g, v in curves:
+        values += np.interp(grid, g, v, left=0.0, right=0.0)
     return {"grid": grid, "values": values}
+
+
+def _max_tables(tables: list[dict[str, np.ndarray] | None]) -> dict[str, np.ndarray] | None:
+    """The largest of the tables at every point of their grids together."""
+    live = [t for t in tables if t is not None]
+    if not live:
+        return None
+    grid = np.unique(np.concatenate([np.asarray(t["grid"], float) for t in live]))
+    stacked = np.column_stack([np.interp(grid, t["grid"], t["values"], left=0.0, right=0.0)
+                               for t in live])
+    return {"grid": grid, "values": stacked.max(axis=1)}
 
 
 def _is_core(name: str) -> bool:
@@ -477,12 +499,7 @@ def _web_gauge(layers: list[Mapping[str, Any]]) -> dict[str, np.ndarray] | None:
         if not web or _is_core(str(layer.get("name", ""))):
             continue
         by_web.setdefault(str(web), []).append(layer["thickness"])
-    summed = [t for t in (_sum_tables(v) for v in by_web.values()) if t is not None]
-    if not summed:
-        return None
-    grid = np.unique(np.concatenate([t["grid"] for t in summed]))
-    stacked = np.column_stack([np.interp(grid, t["grid"], t["values"]) for t in summed])
-    return {"grid": grid, "values": stacked.max(axis=1)}
+    return _max_tables([_sum_tables(v) for v in by_web.values()])
 
 
 def _gauge_law(table: dict[str, np.ndarray] | None, z_of_s: np.ndarray, floor: float):
@@ -490,9 +507,22 @@ def _gauge_law(table: dict[str, np.ndarray] | None, z_of_s: np.ndarray, floor: f
         if table is None:
             return floor
         s = float(np.interp(z, z_of_s[:, 1], z_of_s[:, 0]))
-        value = float(np.interp(s, table["grid"], table["values"]))
+        value = float(np.interp(s, table["grid"], table["values"], left=0.0, right=0.0))
         # the floor stands in for a wall the file gives no layer for, not for a thin one
         return value if value > 0.0 else floor
+
+    return gauge
+
+
+def _side_gauge_law(tables: Mapping[str, dict[str, np.ndarray] | None], z_of_s: np.ndarray,
+                    floor: float):
+    """``(suction, pressure)`` cap gauges of ``z``, or one value where the two agree."""
+    suction = _gauge_law(tables.get("suction"), z_of_s, floor)
+    pressure = _gauge_law(tables.get("pressure"), z_of_s, floor)
+
+    def gauge(z: float):
+        a, b = suction(z), pressure(z)
+        return a if a == b else (a, b)
 
     return gauge
 
@@ -530,17 +560,38 @@ def _skin_table(layers: list[Mapping[str, Any]], structure: Mapping[str, Any], s
     return _layer_gauge(layers, lambda name: name in names)
 
 
-def _cap_table(layers: list[Mapping[str, Any]],
-               cap_sides: Mapping[str, str] | None) -> dict[str, np.ndarray] | None:
+_SIDE_TOKENS = {"suction": ("ss", "suction", "upper"), "pressure": ("ps", "pressure", "lower")}
+
+
+def _side_from_name(name: str) -> str | None:
+    import re
+
+    words = set(re.split(r"[^a-z0-9]+", name.lower()))
+    found = [side for side, tokens in _SIDE_TOKENS.items() if words & set(tokens)]
+    return found[0] if len(found) == 1 else None
+
+
+def _cap_tables(layers: list[Mapping[str, Any]],
+                cap_sides: Mapping[str, str] | None) -> dict[str, dict[str, np.ndarray] | None]:
+    """Each side's cap gauge: the cap layers of that side added (BG-181).
+
+    ``cap_sides`` names each cap layer's side. Without it the cap layers are those
+    named ``spar_cap``, and a layer's side is read from its name (``ss``, ``suction``,
+    ``upper``; ``ps``, ``pressure``, ``lower``); a cap layer whose name gives no side
+    counts on both."""
     if cap_sides is None:
-        return _layer_gauge(layers, _is_cap_layer)
-    per_side = [t for t in (_layer_gauge(layers, lambda name, side=side: cap_sides.get(name) == side)
-                            for side in ("suction", "pressure")) if t is not None]
-    if not per_side:
-        return None
-    grid = np.unique(np.concatenate([t["grid"] for t in per_side]))
-    stacked = np.column_stack([np.interp(grid, t["grid"], t["values"]) for t in per_side])
-    return {"grid": grid, "values": stacked.max(axis=1)}
+        caps = [layer for layer in layers if _is_cap_layer(str(layer.get("name", "")))
+                and not layer.get("web") and not _is_core(str(layer.get("name", "")))]
+        side_of = {str(layer.get("name", "")): _side_from_name(str(layer.get("name", "")))
+                   for layer in caps}
+    else:
+        caps = [layer for layer in layers if str(layer.get("name", "")) in cap_sides]
+        side_of = {str(k): str(v) for k, v in cap_sides.items()}
+    out = {}
+    for side in ("suction", "pressure"):
+        out[side] = _sum_tables([layer["thickness"] for layer in caps
+                                 if side_of.get(str(layer.get("name", ""))) in (side, None)])
+    return out
 
 
 def windio_gauges(structure: Mapping[str, Any], z_of_s: np.ndarray, *, skin_id=None,
@@ -550,7 +601,7 @@ def windio_gauges(structure: Mapping[str, Any], z_of_s: np.ndarray, *, skin_id=N
     Wall thickness is geometry here: it places each wall's mid-line. Core layers
     (foam, balsa, filler) are left out. By default skin layers are the non-web
     layers named ``shell``, ``skin`` or ``triax``; cap layers those named
-    ``spar_cap``; the web gauge is the thickest web's layers summed. Where the file
+    ``spar_cap``, added per side; the web gauge is the thickest web's layers summed. Where the file
     gives a wall no layer, it takes the floor ``SKIN_FLOOR``, ``CAP_FLOOR`` or
     ``WEB_FLOOR``; a layer thinner than the floor keeps its own thickness.
 
@@ -559,14 +610,17 @@ def windio_gauges(structure: Mapping[str, Any], z_of_s: np.ndarray, *, skin_id=N
     whatever its name; a sequence of layer names takes exactly those layers.
     ``cap_sides`` (``{layer name: side}``, as
     ``windio_arc.cap_layer_sides_from_windio_structure``
-    gives) takes the cap gauge as the thicker side's cap layers summed.
+    gives) names each cap layer's side; without it a layer's side is read from its
+    name. Each side's cap gauge is that side's cap layers added, so the gauge is
+    ``(suction, pressure)`` where the sides differ (BG-181). Every layer counts only
+    over its own grid.
     """
     layers = list(structure.get("layers") or [])
     cap_names = frozenset(cap_sides or ())
     return {
         "skin_thickness": _gauge_law(_skin_table(layers, structure, skin_id, cap_names),
                                      z_of_s, SKIN_FLOOR),
-        "spar_cap_thickness": _gauge_law(_cap_table(layers, cap_sides), z_of_s, CAP_FLOOR),
+        "spar_cap_thickness": _side_gauge_law(_cap_tables(layers, cap_sides), z_of_s, CAP_FLOOR),
         "shear_web_thickness": _gauge_law(_web_gauge(layers), z_of_s, WEB_FLOOR),
     }
 
@@ -701,7 +755,8 @@ def _blade_from_windio(source: Mapping[str, Any], *, concept=None,
     conv = _resolve_convention(arc_convention, structure, shape, oml)
     structure = resolve_arc_widths(structure, oml, shape.z_of_s, arc_convention=conv)
     cap_sides = None
-    if cap_id is not None and concept is None:
+    if concept is None:
+        # each cap layer's side from where it lies, not from its name (BG-181)
         cap_sides = cap_layer_sides_from_windio_structure(structure, oml, shape.z_of_s,
                                                           cap_id=cap_id, arc_convention=conv)
     common: dict[str, Any] = {**shape.span_tables(), "twist_sense": "nose_down",

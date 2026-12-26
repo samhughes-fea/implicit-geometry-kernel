@@ -76,8 +76,8 @@ def test_between_webs_keeps_the_place_named_caps_and_each_side():
 
 def test_cap_id_sets_the_gauge_windows_graph_and_layout_together():
     geo = blade_from_windio(_doc(), cap_id="between_webs")
-    # the thicker side's caps, not both sides summed
-    assert geo._inputs["spar_cap_thickness"](3.0) == pytest.approx(0.015)
+    # each side its own caps, not both sides summed nor the thicker for both (BG-181)
+    assert geo._inputs["spar_cap_thickness"](3.0) == pytest.approx((0.015, 0.012))
     windows = geo._cap_windows_fn(3.0)
     assert set(windows) == {"suction", "pressure"}
     rule = geo.spec.cap_placement

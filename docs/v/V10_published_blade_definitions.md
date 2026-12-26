@@ -8,7 +8,8 @@ spar cap starts and ends on the outer mould line, and the section's thickness ra
 along the span (`rthick`), which windIO uses to blend the aerofoils between their
 positions. This document checks those two against the file itself. Both checks
 were written to prove a fix: [SG-050](../d/D7_bug_log/section.md#sg-050) for the cap
-arcs, [BG-182](../d/D7_bug_log/blade.md#bg-182) for caps where the file has none, and
+arcs, [BG-182](../d/D7_bug_log/blade.md#bg-182) for caps where the file has none,
+[BG-181](../d/D7_bug_log/blade.md#bg-181) for the wall gauges, and
 [BG-180](../d/D7_bug_log/blade.md#bg-180) for the blend. Before each fix the
 check fails on every blade that gives the quantity.
 
@@ -25,6 +26,7 @@ check runs on the blades that give its quantity.
 | Check | What is compared | Bound | Constant |
 |---|---|---|---|
 | Spar-cap arcs | At those of the 49 span fractions from 0.02 to 0.98 where the file has a cap of width, the two ends of each cap's mid-surface, put on the outer mould line by their nearest point and measured in the file's own arc measure (from the trailing edge, or from the base's mid-point where the file's arcs include the base), against the file's `start_nd_arc` and `end_nd_arc` | $10^{-2}$ of the local chord | `CAP_ARC_TOL` |
+| Wall gauges | At 48 span fractions between those above, each section's skin, each side's cap and each web against the file's layers for that wall added (skin layers named shell, skin or triax; each side's `spar_cap` layers; each web's layers; cores left out), where the file has a layer | $10^{-9}$ relative | `GAUGE_RTOL` |
 | No cap where the file has none | At 49 span fractions from root to tip, a section outside the span of the file's cap layers has no cap wall | none | |
 | Thickness between aerofoils | At a quarter, half and three quarters of every bay between aerofoil positions, the section's peak $t/c$ against `rthick` carried onto the two aerofoils of the bay, (R3.21) | $10^{-3}$ | `RTHICK_TOL` |
 

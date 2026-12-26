@@ -11,6 +11,8 @@ is committed: V10 states the checks and the bounds asserted.
 * Spar caps: the ends of each cap's mid-surface, placed on the outer mould line, lie
   on the file's arcs, in the arc measure the file uses (SG-050), and a section has no
   cap where the file has no cap layer (BG-182).
+* Wall gauges: each section's skin, each side's cap and each web are as thick as the
+  file's layers for that wall added at that span fraction (BG-181).
 * Thickness between aerofoil positions: the section's peak ``t/c`` follows the
   file's ``rthick`` from one station's aerofoil to the next (R3.21, BG-180).
 """
@@ -41,6 +43,11 @@ CAP_ARC_TOL = 1e-2
 #: aerofoils (R3.21). The peak is read on the loft's 161 chord samples, the blend
 #: sets it on 401: their difference near a round leading edge, and nothing else.
 RTHICK_TOL = 1e-3
+
+#: Wall gauges against the file's layers added. The kernel reads each layer's
+#: thickness linearly on its own grid, as this check does, so they agree to round-off
+#: of a sum of a few layers.
+GAUGE_RTOL = 1e-9
 
 #: Span fractions sampled, and how far in from each end the arcs are compared. At the tip, files give cap
 #: widths in metres that their own arcs no longer meet; that is the file's fault and
@@ -206,3 +213,66 @@ def test_thickness_between_aerofoils_follows_rthick(path):
             target = ta + (float(rthick(s)) - ra) / (rb - ra) * (tb - ta)
             worst = max(worst, abs(peak(z_of(s)) - target))
     assert worst <= RTHICK_TOL
+
+
+def _live(block, s: float) -> float:
+    grid = np.asarray(block["grid"], float)
+    return float(np.interp(s, grid, block["values"])) if grid[0] <= s <= grid[-1] else 0.0
+
+
+def _is_core(name: str) -> bool:
+    text = name.lower()
+    return any(w in text for w in ("foam", "filler", "balsa", "sandwich")) or text.endswith("_core")
+
+
+def _file_gauges(blade, s: float) -> dict:
+    """The file's own wall gauges at ``s``: its skin layers (named shell, skin or
+    triax), each side's spar-cap layers and each web's layers added, cores left out."""
+    layers = [x for x in blade["structure"].get("layers") or () if not _is_core(str(x.get("name", "")))]
+    skin = sum(
+        _live(x["thickness"], s)
+        for x in layers
+        if not x.get("web")
+        and any(k in x["name"].lower() for k in ("shell", "skin", "triax"))
+        and not x["name"].lower().startswith("dp")
+    )
+    caps = {}
+    for x in layers:
+        name = x["name"].lower()
+        if x.get("web") or "spar_cap" not in name:
+            continue
+        side = "suction" if ("_ss" in name or "suction" in name) else "pressure"
+        caps[side] = caps.get(side, 0.0) + _live(x["thickness"], s)
+    webs = {}
+    for x in layers:
+        if x.get("web"):
+            webs[x["web"]] = webs.get(x["web"], 0.0) + _live(x["thickness"], s)
+    return {"skin": skin, "cap": caps, "web": max(webs.values(), default=0.0)}
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize("path", _cases("caps"), ids=_ids(_cases("caps")))
+def test_wall_gauges_are_the_files_layers(path):
+    doc = yaml.safe_load(path.read_text(encoding="utf-8"))
+    geo = BladeGeometry.from_windio(path)
+    blade = doc["components"]["blade"]
+    z_of = _pchip(blade["reference_axis"]["z"])
+    checked = 0
+    # between the sample points of the other checks, so no sample sits on the end of a
+    # layer's grid, where a layer steps to nothing
+    edges = np.linspace(END_MARGIN, 1.0 - END_MARGIN, N_SPAN + 1)
+    for s in 0.5 * (edges[:-1] + edges[1:]):
+        want = _file_gauges(blade, float(s))
+        cut = geo.section_at(float(z_of(s)))
+        for wall in cut.walls:
+            if wall.kind == "cap":
+                target = want["cap"].get(wall.side, 0.0)
+            elif wall.kind in ("skin", "web"):
+                target = want[wall.kind]
+            else:
+                continue
+            if target <= 0.0:
+                continue  # no layer here: the kernel's floor stands in
+            assert wall.thickness == pytest.approx(target, rel=GAUGE_RTOL), (s, wall.kind, wall.side)
+            checked += 1
+    assert checked > 0

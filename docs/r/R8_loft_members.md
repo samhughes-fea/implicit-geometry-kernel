@@ -480,7 +480,10 @@ a **geodesic** when its tangent turns only with the surface:
 \end{equation*}
 
 with $g$ the first fundamental form of (R8.19) and the second derivatives
-$\mathbf{x}_{,ij}$ of the patch (decision 0017). A **fixed-angle** curve holds angle
+$\mathbf{x}_{,ij}$ of the patch (decision 0017). Where the patch is ruled between
+stations, $\mathbf{x}_{,z}$ jumps at a station and the surface has a crease along
+$\mathbf{x}_{,t}$: the geodesic keeps its component along the crease and the size of the
+one across it, as on the unfolded surface. A **fixed-angle** curve holds angle
 $\alpha$ to a reference axis $\mathbf{a}$ projected onto the tangent plane,
 
 \begin{equation*}

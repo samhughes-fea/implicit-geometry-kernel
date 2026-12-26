@@ -163,6 +163,7 @@ entries are from a retired repo-root log.
 | [BG-155](#bg-155) | The section solid mesh leaves a slit between a thick cap's end face and a web | **Open** (#557) |
 | [BG-156](#bg-156) | The section solid mesh folds its quadratic triangles at a pinched trailing edge below 6 mm | **Open** (#558) |
 | [BG-157](#bg-157) | The section solid mesh gives a web's end to the spar cap it passes through | **Open** (#559) |
+| [BG-178](#bg-178) | A section cut of the quadratic shell mesh gives chords, not the curved mid-side points | **Open** (#580) |
 | [BG-148](#bg-148) | A flat trailing face left a sliver strip of pressure skin beside the ring start, with triangles outside the closure | **Fixed** |
 | [BG-146](#bg-146) | The partition mesher took up a mesh line that had ended before a later one began, and stopped because the lines crossed | **Fixed** |
 | [BG-145](#bg-145) | A cap that ends beside a concave skin vertex lost its partition over a millimetre of span, which put folded quads in the shell mesh | **Fixed** |
@@ -3826,6 +3827,27 @@ there, where on the other layouts it stops at each of the web's faces.
 **Fix.** Open. No workaround but to check `region_areas()` against `solid_regions()`.
 
 **Status.** Open (#559).
+
+## BG-178
+
+**Symptom.** `probe_mesh` cuts a `QuadraticShellMesh` through its corner mesh, so every
+segment of the section is a chord and says nothing of the curve between its ends. At a
+station a caller can look the mid-side node up in `mid_edge`; between stations it would have
+to evaluate the element itself. This is a modelling gap, not a wrong result: the
+docstring says so.
+
+**Evidence.** A blade with a NACA 0024 root of 1.2 m chord and a NACA 2412 tip of 0.7 m chord at
+4 m (`2D-F-LC-0R`, 4 mm skins, `h = 0.2`), cut at its fourth station: at the leading edge the
+mid-side node is 1.15 mm off the chord of a 22.9 mm segment, 29 % of the skin thickness.
+Found by a consumer whose wall elements can be curved.
+
+**Root cause.** `probe_mesh` replaces the mesh by `mesh.linear` before it cuts.
+
+**Fix.** Open. Intended: `MeshSegment.middle`, the point of the curved element at the middle of
+the cut in its natural coordinates, with its weights on the element's nodes. Workaround: at a
+station, `mid_edge` with the segment's `edges`.
+
+**Status.** Open (#580).
 
 ## BG-154
 

@@ -124,22 +124,23 @@ def _rk4(rhs: Callable[[np.ndarray], np.ndarray], state: np.ndarray, h: float) -
     return state + h / 6.0 * (k1 + 2 * k2 + 2 * k3 + k4)
 
 
-def _across_station(before: dict, after: dict, rate: np.ndarray) -> np.ndarray:
-    """``u'`` of a geodesic past a crease along a station, from ``u'`` before it.
+def across_station(before: dict, after: dict, rate: np.ndarray) -> np.ndarray:
+    """``u'`` of geodesics past a crease along a station, ``(n, 2)``, from ``u'`` before it.
 
     The crease runs along ``x_t``, which both sides share. Unfolded about it the
     surface is smooth, so the tangent keeps its component along the crease and the
-    size of the one across it.
+    size of the one across it. ``before`` and ``after`` are the patch's derivatives on
+    each side (``PartitionPatch.derivatives_many`` with ``bay``).
     """
-    xt = after["x_t"]
-    size = float(np.linalg.norm(xt))
-    e = xt / size
-    tan = rate[0] * before["x_t"] + rate[1] * before["x_z"]
-    along = float(tan @ e)
-    across = float(np.linalg.norm(tan - along * e))
-    xz = after["x_z"]
-    vz = np.sign(rate[1]) * across / float(np.linalg.norm(xz - (xz @ e) * e))
-    return np.array([(along - vz * float(xz @ e)) / size, vz])
+    xt, xz = after["x_t"], after["x_z"]
+    size = np.linalg.norm(xt, axis=1)
+    e = xt / size[:, None]
+    tan = rate[:, :1] * before["x_t"] + rate[:, 1:] * before["x_z"]
+    along = np.einsum("ij,ij->i", tan, e)
+    across = np.linalg.norm(tan - along[:, None] * e, axis=1)
+    lean = np.einsum("ij,ij->i", xz, e)
+    vz = np.sign(rate[:, 1]) * across / np.linalg.norm(xz - lean[:, None] * e, axis=1)
+    return np.column_stack([(along - vz * lean) / size, vz])
 
 
 def _step_to(rhs: Callable[[np.ndarray], np.ndarray], state: np.ndarray, h: float, z: float) -> tuple[np.ndarray, float]:
@@ -283,8 +284,8 @@ def geodesic_path(patch: Any, t0: float, z0: float, angle_deg: float, *,
             break
         state, s = nxt, s + taken
         if crease is not None:
-            out = _across_station(_at(patch, state[0], state[1], bay), _at(patch, state[0], state[1], crease), state[2:])
-            state = np.concatenate([state[:2], out])
+            sides = [patch.derivatives_many(state[0], state[1], bay=k) for k in (bay, crease)]
+            state = np.concatenate([state[:2], across_station(sides[0], sides[1], state[None, 2:])[0]])
             bay, rhs = crease, _geodesic_rhs(patch, crease)
         uv.append(state[:2].copy())
         rates.append(state[2:].copy())

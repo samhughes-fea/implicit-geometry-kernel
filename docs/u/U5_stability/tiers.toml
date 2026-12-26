@@ -122,7 +122,7 @@ blade = [
     "cap_layer_sides_from_windio_structure", "cap_side_series_from_windio_structure",
     "cap_side_windows_fn_from_windio_structure", "check_feasible",
     "feasibility_along_span", "feasibility_margins", "fixed_angle_path",
-    "foot_sub_partitions", "geodesic_path", "inscribed_radius",
+    "fibre_rule_angles", "foot_sub_partitions", "geodesic_path", "inscribed_radius",
     "joint_angles", "joint_issues", "medial_radii", "parameter_value", "partition_edge_curve",
     "point_layers", "probe", "reference_axis_frames", "resolve_insets", "run_t",
     "section_arc_map", "section_skeleton", "shell_strips_from_graph",

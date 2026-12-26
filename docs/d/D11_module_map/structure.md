@@ -5,7 +5,7 @@
 
 Members of a thin-walled structure and how they combine (geometry only).
 
-8 modules, 1,977 lines, 80 public names. ↑ [Module map](../D11_module_map.md)
+8 modules, 1,986 lines, 80 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.structure`
 
@@ -62,7 +62,7 @@ What a structure is made of: four kinds of contribution. Module, 131 lines, [sou
 
 ## `implicit_geometry_kernel.structure.fibre_rule`
 
-Fibre rules: how a layer's fibre direction is laid on the surface (decision 0051). Module, 150 lines, [source](../../../src/implicit_geometry_kernel/structure/fibre_rule.py).
+Fibre rules: how a layer's fibre direction is laid on the surface (decision 0051). Module, 159 lines, [source](../../../src/implicit_geometry_kernel/structure/fibre_rule.py).
 
 | Name | Kind | Summary |
 |---|---|---|

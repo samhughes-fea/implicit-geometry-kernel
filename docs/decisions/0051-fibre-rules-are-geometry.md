@@ -20,7 +20,7 @@ normal from `e1` of the element's laminate frame E, in `(-pi/2, pi/2]`.
   reports NaN, and a mesh with no rule anywhere reports no angles (`layer_angles == ()`),
   so every existing mesh and golden number is unchanged. A constant angle or a law of
   span stays with the ply book (its `PlyDefinition.angle`).
-- Where a rule has no answer on an element its extent covers (a geodesic tow does not
+- Where a rule has no answer on an element or segment its extent covers (a geodesic tow does not
   reach it, the direction is normal to it), evaluation raises; it never guesses
   ([0048](0048-exact-decisions-accurate-constructions-no-masking.md)).
 
@@ -35,9 +35,14 @@ number beside an opaque key, as it already does for thickness.
 **Follows.**
 - Consumers pass the angles on as `laminate_for(keys, thicknesses, z, angles=)`, an
   optional keyword, so callers without rules keep working (plybook P9, shell-fem #117).
-- Next: angles per segment on the section cuts (`CutLayerAssignment`), and tows that
-  cross from one partition into the next along the loop, so a geodesic ply is not cut
-  at a partition edge.
+- One evaluator serves the mesh and the section cuts (`blade.fibre_rule_angles`): a cut
+  reports the angle of each layer on each wall segment (`CutLayerAssignment.layer_angles`)
+  and at points (`PointLayers.layer_angles`), about the same normal and from the same
+  `e1` as the mesh.
+- Tows cross from one partition of the skin into the next as on the unfolded surface
+  (R8.32), so a geodesic ply is not cut at a partition edge. They do not go round a fold
+  of more than 30 degrees (`GeodesicFrom.max_fold`), such as a sharp trailing edge, nor
+  past a web's foot; a place behind one that no tow passes still raises.
 - Decision 0044 moved E's `e1` to the projected axis tangent on a bent axis (#438), and
   the reported angles followed it: the rules measure from the same frame E as the mesh.
   A geodesic starts at its angle from `e1` at `z0`.

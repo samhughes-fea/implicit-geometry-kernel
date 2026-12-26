@@ -80,7 +80,7 @@ basis from the axis point (R11.8). `to_blade(xy)` places either in `xyz`.
 | `regions()` | `tuple[JetRegion, ...]` | Exact solid regions with their properties (R11.13) |
 | `rates()` | `JetRates` | Span rates (R11.16, R12.8, R12.9) |
 | `point_record(host, t, extents=None)` | `PointRecord` | Points of one run with frame, curvature and layers (R11.14) |
-| `layer_assignment(extents)`, `point_layers(extents, host, t)` | layer reports | Layers per mid-surface segment, or per point (decision 0036) |
+| `layer_assignment(extents)`, `point_layers(extents, host, t)` | layer reports | Layers per mid-surface segment, or per point (decision 0036). `layer_angles` gives each layer's fibre angle in rad about the wall's normal (out of the section on the skin, towards the trailing edge on webs) from the projected axis tangent, NaN for a layer with no fibre rule, `()` when no extent has one (decision 0051) |
 
 ### `JetPlacement`
 

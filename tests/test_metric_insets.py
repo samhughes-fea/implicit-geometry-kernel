@@ -159,7 +159,7 @@ def test_sub_partitions_take_metric_edges_too(geo):
 
 
 def test_a_layer_edge_close_to_a_mesh_line_stands_on_it_and_the_layer_keeps_its_area(geo):
-    """BG-152, R9.36: no edge moves more than ``e h``, the move is on the record, and no layer loses area or width."""
+    """BG-162, R9.36: no edge moves more than ``e h``, the move is on the record, and no layer loses area or width."""
     from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES
 
     h = 0.3

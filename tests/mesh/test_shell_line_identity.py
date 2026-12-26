@@ -69,7 +69,7 @@ def _edges(*places):
 
 
 def test_layer_edges_stand_within_the_tolerance_of_their_own_place():
-    """Five plies stepped by a third of the tolerance from a foot: two lines, not one (BG-152)."""
+    """Five plies stepped by a third of the tolerance from a foot: two lines, not one (BG-162)."""
     keys, at = _edges(0.302, 0.304, 0.306, 0.308, 0.310)
     with capture_events() as record:
         lines, alias = mesher._merge_close_lines([{FOOT: 0.300, **at}] * 2, [0.0065] * 2, None, [2.0] * 2, [0.0, 1.0])
@@ -122,7 +122,7 @@ def test_a_layer_edge_that_crosses_a_foot_is_a_new_line_on_the_far_side():
 
 
 def test_a_ply_whose_edge_passes_a_web_foot_meshes_and_keeps_its_area():
-    """BG-153: a tapered ply on the cap over three webs, its edge passing the middle web's foot."""
+    """BG-163: a tapered ply on the cap over three webs, its edge passing the middle web's foot."""
     from dataclasses import replace
 
     from implicit_geometry_kernel.mesh import assign_layer_extents

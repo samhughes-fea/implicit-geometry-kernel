@@ -900,7 +900,7 @@ def _track_boundaries(loops: Sequence[Any], feet: dict, foot_lines: list[dict],
     begun: dict = {}  # kind pair and foot -> station where its newest line began
     counter: dict = {}
     now: dict = {}  # key -> kind pair and foot it follows, its own until it leaves a foot beside another partition
-    waiting: dict = {}  # key -> station where it last waited on a foot
+    waiting: dict = {}  # key -> station where it last waited on a foot, and that foot
     for j, lp in enumerate(loops):
         foot_u = [u for (jj, _w, _e), u in feet.items() if jj == j]
 
@@ -941,10 +941,14 @@ def _track_boundaries(loops: Sequence[Any], feet: dict, foot_lines: list[dict],
         at: dict = {}
         for i, (pair, u) in enumerate(found):
             key = taken.get(i)
-            if key is None and reach and CLOSURE_NAME in pair[0]:
-                # The closure's end leaves the foot it waited on beside another partition than it came with.
-                left = [(abs(u - last[k]), k) for k, since in waiting.items()
-                        if since == j - 1 and k not in used and beside(now[k][1]) == beside(pair[1]) and _same_edge(now[k][0], pair[0])]
+            if reach and waiting and (key is None or seen[key] < j - 1):
+                # The closure's end leaves the foot it waited on beside another partition than it
+                # came with, or the partition's end there without the closure: it is that line, and
+                # not one of the boundary's own kind that ended further back (BG-168). It moved
+                # with the foot while it waited, so its way is measured from the foot.
+                left = [(abs(u - foot_lines[j].get(foot, last[k])), k) for k, (since, foot) in waiting.items()
+                        if since == j - 1 and k not in used and beside(now[k][1]) == beside(pair[1])
+                        and (_same_edge(now[k][0], pair[0]) or _end_without_closure(now[k][0], pair[0]))]
                 if left and min(left)[0] * lp.length <= reach:
                     key = min(left)[1]
                     used.add(key)
@@ -961,13 +965,14 @@ def _track_boundaries(loops: Sequence[Any], feet: dict, foot_lines: list[dict],
         # A line that has run onto a foot beside it waits there: the boundary that leaves
         # the foot on the same side is the same line again (BG-168).
         for pair, u in lp.boundaries if reach else ():
-            on = [beside(side) for k, v in foot_lines[j].items() if (j, *k[1:]) in feet and abs(u - v) <= _U_TOL
-                  for side in (k, _slot(foot_lines[j], v - 2.0 * _U_TOL))]
+            on = {beside(side): k for k, v in foot_lines[j].items() if (j, *k[1:]) in feet and abs(u - v) <= _U_TOL
+                  for side in (k, _slot(foot_lines[j], v - 2.0 * _U_TOL))}
             waits = [(abs(u - last[key]), key) for key in last
                      if key not in at and seen[key] == j - 1 and _same_edge(now[key][0], pair) and beside(now[key][1]) in on]
-            if waits and min(waits)[0] * lp.length <= reach:
+            # (the closure's boundary is one line whatever it moves, as above)
+            if waits and (min(waits)[0] * lp.length <= reach or (CLOSURE_NAME in pair and now[min(waits)[1]][0] == pair)):
                 key = min(waits)[1]
-                last[key], seen[key], waiting[key] = u, j, j
+                last[key], seen[key], waiting[key] = u, j, (j, on[beside(now[key][1])])
         out.append(at)
     return out
 
@@ -975,6 +980,11 @@ def _track_boundaries(loops: Sequence[Any], feet: dict, foot_lines: list[dict],
 def _same_edge(a: tuple, b: tuple) -> bool:
     """Whether two kind pairs are one edge: the same pair, or the same end of the trailing-edge closure."""
     return a == b or any(x == y == CLOSURE_NAME for x, y in zip(a, b))
+
+
+def _end_without_closure(a: tuple, b: tuple) -> bool:
+    """Whether one of two kind pairs is the end of a partition at the closure and the other that end without it."""
+    return any(x == y for x, y in zip(a, b)) and (CLOSURE_NAME in a) != (CLOSURE_NAME in b)
 
 
 def _ends_on_feet(loops: Sequence[Any], feet: dict, foot_lines: list[dict], bounds: list[dict],

@@ -3999,8 +3999,11 @@ web foot at a station is no line there, and the line it had been was held beside
 **Fix.** Between neighbouring stations with as many boundaries of a kind, each is the same line if
 it moves no more than `LEAN` metres across per metre of span. A line that reaches a web foot is
 held on it and is the same line when it leaves on the side it came from, also where the
-closure's end leaves beside another partition. Where a cap takes the skin's place at the end of the trailing-edge closure
-the line that ends is held on the one that begins.
+closure's end leaves beside another partition, or the closure itself is gone at the station where it
+leaves (5C-CN-PA-0R, where the web's cap pad takes its place). The closure's end waits on a foot
+however fast it reached it, and its way off the foot is measured from where the foot is by then.
+Where a cap takes the skin's place at the end of the trailing-edge closure the line that ends is
+held on the one that begins.
 
 **Test.** `tests/mesh/test_shell_partition_lines.py::test_a_cap_edge_keeps_its_place_over_a_long_bay`,
 and `tests/mesh/test_track_boundaries.py` for the two rules alone.

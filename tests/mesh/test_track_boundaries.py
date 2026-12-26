@@ -102,3 +102,15 @@ def test_the_closure_end_keeps_its_line_when_it_leaves_a_foot_beside_another_par
     loops = _loops([[(cap, 0.04)], [(cap, 0.05)], [(skin, 0.04)], [(skin, 0.03)]])
     bounds = _mesher._track_boundaries(loops, feet, [{web: 0.05}] * 4, [0.0, 0.1, 0.2, 0.3])
     assert set(bounds[0]) == set(bounds[2]) == set(bounds[3]) and not bounds[1]
+
+
+def test_the_closure_end_keeps_its_line_where_the_closure_gives_way_to_a_cap_at_a_foot():
+    """BG-168: the closure shrinks onto a web foot and is gone at the next station, where the skin ends on the web's
+    cap instead. That is the same end of the skin, not the line of a cap edge that ended further back."""
+    web = ("junction", "web", 1)
+    skin_at_cap, skin_at_closure = ("cap", "skin"), (_mesher.CLOSURE_NAME, "skin")
+    at = [0.01, 0.01, 0.01, 0.03]  # the foot moves too, and takes the waiting line with it
+    feet = {(j, "web", 1): u for j, u in enumerate(at)}
+    loops = _loops([[(skin_at_cap, 0.03)], [(skin_at_closure, 0.06)], [(skin_at_closure, 0.01)], [(skin_at_cap, 0.04)]])
+    bounds = _mesher._track_boundaries(loops, feet, [{web: u} for u in at], [0.0, 0.1, 0.2, 0.3])
+    assert set(bounds[1]) == set(bounds[3]) != set(bounds[0]) and not bounds[2]

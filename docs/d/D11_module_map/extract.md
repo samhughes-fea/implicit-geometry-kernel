@@ -5,21 +5,20 @@
 
 In-plane geometry extractors: polylines and feature curves, not meshes.
 
-3 modules, 279 lines, 4 public names. ↑ [Module map](../D11_module_map.md)
+3 modules, 206 lines, 3 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.extract`
 
-In-plane geometry extractors: polylines and feature curves, not meshes. Package, 24 lines, [source](../../../src/implicit_geometry_kernel/extract/__init__.py).
+In-plane geometry extractors: polylines and feature curves, not meshes. Package, 13 lines, [source](../../../src/implicit_geometry_kernel/extract/__init__.py).
 
 ## `implicit_geometry_kernel.extract.curves`
 
-Spanwise feature-curve locators and trailing-edge classification. Module, 142 lines, [source](../../../src/implicit_geometry_kernel/extract/curves.py).
+Spanwise feature-curve locators and trailing-edge classification. Module, 80 lines, [source](../../../src/implicit_geometry_kernel/extract/curves.py).
 
 | Name | Kind | Summary |
 |---|---|---|
 | `locate_shell_vertex` | function | XYZ of a `ShellVertexId` at each `z`. |
 | `feature_curve` | function | Trace a spanwise feature. |
-| `classify_trailing_edge` | function | `sharp` if the TE is a point; `blunt` if a finite edge remains. |
 
 ## `implicit_geometry_kernel.extract.marching`
 

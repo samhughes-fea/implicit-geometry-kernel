@@ -1861,7 +1861,7 @@ neighbouring hull corner is also sharper than 150 degrees and lies more than
 the test needs no frame.
 
 ### Verification
-`test_te_classifier_is_frame_free_on_oml_and_loop`: NACA 0018 / 2418 / 4412,
+`test_te_classifier_is_frame_free_on_oml_and_loop` (since 0.9.18, when the classifier went, `test_the_trailing_edge_measures_are_frame_free`): NACA 0018 / 2418 / 4412,
 sharp and two flatback thicknesses, twist -35 to 60 degrees, OML ring and
 shell-graph loop all classify as built.
 

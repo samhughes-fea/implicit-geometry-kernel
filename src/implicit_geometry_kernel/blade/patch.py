@@ -42,7 +42,6 @@ from implicit_geometry_kernel.structure import PchipLaw, SamplingReport, pchip_s
 
 CURVATURE_KINDS = ("FLAT", "SINGLY", "DOUBLY", "UMBILIC")
 """Surface kinds by principal curvature, the values of ``SurfaceTensors.kind``."""
-KINDS = CURVATURE_KINDS  # old name; ``blade.KINDS`` warns until 0.9.18
 
 
 def _spline_second(t: np.ndarray, y: np.ndarray) -> np.ndarray:
@@ -813,4 +812,4 @@ class PartitionPatch:
         return PatchDistance(phi, sp.normal.copy(), hess, t, z)
 
 
-__all__ = ["CURVATURE_KINDS", "KINDS", "PartitionPatch", "PatchDistance", "SurfacePoint", "SurfaceTensors", "surface_tensors"]
+__all__ = ["CURVATURE_KINDS", "PartitionPatch", "PatchDistance", "SurfacePoint", "SurfaceTensors", "surface_tensors"]

@@ -160,6 +160,7 @@ entries are from a retired repo-root log.
 | [BG-163](#bg-163) | A layer edge that crosses a web foot along the span stopped the partition shell mesh | **Fixed** |
 | [BG-162](#bg-162) | Layer edges a few millimetres apart were merged in a chain, so a narrow layer vanished | **Fixed** |
 | [BG-151](#bg-151) | windIO layer extents put a piece of every layer of the loop on the trailing-edge closure | **Fixed** |
+| [BG-154](#bg-154) | The section solid mesh put a web's foot on the other skin where a cap edge was half the loop away | **Fixed** |
 | [BG-152](#bg-152) | A geodesic on a ruled patch turned at a station where the partition's edges kink | **Fixed** |
 | [BG-148](#bg-148) | A flat trailing face left a sliver strip of pressure skin beside the ring start, with triangles outside the closure | **Fixed** |
 | [BG-146](#bg-146) | The partition mesher took up a mesh line that had ended before a later one began, and stopped because the lines crossed | **Fixed** |
@@ -3765,6 +3766,28 @@ a piece on it.
 in both arc conventions.
 
 **Status.** Fixed (closes #533).
+
+## BG-154
+
+**Symptom.** `section_solid_mesh` raised "a web does not meet the skin's inner face" (at some
+element sizes "internal: a web foot is not a loop station") on box spars with a symmetric
+aerofoil: a NACA 0024 `2D-F-LC-0R` section with 3 / 8 / 2 mm gauges failed at every chord
+tried from 0.6 to 0.9 m and built at 1.0 m and above. Found by a consumer moving its blade
+sections onto this mesh.
+
+**Root cause.** `_feet` puts a web line that lands on a slanted cap end face on the face's
+column. It wrapped the arc distance from the foot to each end of the face separately. When the
+face is half the loop away, its two ends wrap to opposite signs, so the face read as spanning
+the whole loop. On a symmetric section the other skin's cap edge is half the loop away at
+the same chordwise position, so it also passed the check that the line runs along the face,
+and the foot moved to the other skin.
+
+**Fix.** The distance to one end is wrapped, and the other end is placed from it by the
+face's own span.
+
+**Test.** `tests/mesh/test_section_solid_mesh.py::test_a_cap_edge_half_the_loop_from_a_web_foot_does_not_take_the_foot`.
+
+**Status.** Fixed (closes #551).
 
 ## BG-162
 

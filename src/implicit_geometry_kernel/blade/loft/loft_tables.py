@@ -117,7 +117,7 @@ def _as_span_table(value: Optional[SpanTable], name: str, *, cols: int = 1, inte
     (``PchipLaw`` or ``TableLaw``), so its derivatives can be taken analytically
     (decision 0017); evaluation does not go through them on the linear path.
     """
-    from implicit_geometry_kernel.structure.laws import TableLaw
+    from implicit_geometry_kernel.structure import TableLaw
 
     if value is None:
         return None
@@ -167,7 +167,7 @@ _MORPH_RULES = ("auto", "smoothstep", "thickness", "linear", "pchip")
 
 def _pchip_columns(zk: np.ndarray, values: np.ndarray) -> np.ndarray:
     """Fritsch–Carlson knot slopes of every column of ``values`` (``(n, m)``) over ``zk``."""
-    from implicit_geometry_kernel.structure.laws import pchip_slopes
+    from implicit_geometry_kernel.structure import pchip_slopes
 
     return np.column_stack([pchip_slopes(zk, values[:, i]) for i in range(values.shape[1])])
 
@@ -211,7 +211,7 @@ class PchipMorph:
     """
 
     def __init__(self, stations, x: np.ndarray, *, rtol: float = 5e-3) -> None:
-        from implicit_geometry_kernel.structure.laws import check_pchip_sampling
+        from implicit_geometry_kernel.structure import check_pchip_sampling
 
         self.x = np.asarray(x, float)
         self.z = np.asarray([float(s.z) for s in stations], float)

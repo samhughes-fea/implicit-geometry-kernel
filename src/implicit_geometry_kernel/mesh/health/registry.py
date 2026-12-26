@@ -187,6 +187,11 @@ def run_mesh_health(mesh, thresholds: HealthThresholds | None = None, *,
     return tuple(hits)
 
 
+#: surfaces meshed as one-foot strips: their far edge and end edges are free by
+#: design, not open edges (stringers; the trailing-edge bond of decision 0030)
+_FREE_EDGE_SURFACES = ("stringer", "trailing_edge_bond")
+
+
 def _topology_hits(mesh, thr: HealthThresholds) -> list[HealthHit]:
     from implicit_geometry_kernel.mesh.tables import build_edges, near_misses, t_junctions
 
@@ -205,6 +210,9 @@ def _topology_hits(mesh, thr: HealthThresholds) -> list[HealthHit]:
     names = getattr(mesh, "name", ())
     if names is None or len(names) != len(mesh.elements):
         names = ("",) * len(mesh.elements)
+    surfaces = getattr(mesh, "surface", ())
+    if surfaces is None or len(surfaces) != len(mesh.elements):
+        surfaces = ("",) * len(mesh.elements)
     for index, edge in enumerate(np.asarray(edges)):
         if int(edge["use"]) != 1:
             continue
@@ -213,6 +221,8 @@ def _topology_hits(mesh, thr: HealthThresholds) -> list[HealthHit]:
         if abs(za - root_z) <= 1e-9 and abs(zb - root_z) <= 1e-9:
             continue
         el = int(edge["e0"])
+        if 0 <= el < len(surfaces) and str(surfaces[el]) in _FREE_EDGE_SURFACES:
+            continue  # a branch strip's far edge is free by design (a stringer, the bond)
         region = str(names[el]) if 0 <= el < len(names) else ""
         hits.append(_hit(
             "open_edge_off_root", edge=index, element=el if el >= 0 else MISSING_ID,
@@ -512,7 +522,7 @@ def _segments_pierce(p: np.ndarray, q: np.ndarray, a: np.ndarray, b: np.ndarray,
     h = np.cross(d, e2)
     det = np.einsum("ij,ij->i", e1, h)
     scale = np.linalg.norm(e1, axis=1) * np.linalg.norm(e2, axis=1) * np.linalg.norm(d, axis=1)
-    ok = np.abs(det) > 1e-12 * np.maximum(scale, 1e-300)
+    ok = np.abs(det) > 1e-12 * scale
     inv = np.where(ok, 1.0 / np.where(ok, det, 1.0), 0.0)
     s = p - a
     u = np.einsum("ij,ij->i", s, h) * inv

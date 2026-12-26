@@ -11,7 +11,7 @@ from typing import Any, Protocol, runtime_checkable
 
 import numpy as np
 
-from implicit_geometry_kernel.geos.geom import signed_area as _signed_area
+from implicit_geometry_kernel.geos import signed_area as _signed_area
 
 OFFSET_QUAD_SEGS = 16
 OFFSET_JOIN_STYLE = 2  # mitre

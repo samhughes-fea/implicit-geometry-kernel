@@ -38,7 +38,7 @@ from implicit_geometry_kernel.catalogue import (
 from implicit_geometry_kernel.section.assembly import (
     build_section_view,
 )
-from implicit_geometry_kernel.section.midlines.ring_geometry import (
+from implicit_geometry_kernel.section.curves import (
     intersect_web_axis_open_polyline_2d,
 )
 from implicit_geometry_kernel.section.midlines.export import (

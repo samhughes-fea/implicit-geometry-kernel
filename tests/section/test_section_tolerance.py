@@ -73,7 +73,7 @@ def test_propagate_covariance_matches_a_large_linear_sample():
     out = propagate_covariance(j, c)
     assert np.allclose(out, j @ c @ j.T)
     x = rng.multivariate_normal(np.zeros(3), c, size=200_000)
-    assert np.allclose(np.cov((x @ j.T).T), out, atol=0.02 * np.abs(out).max())
+    assert np.allclose(np.cov((x @ j.T).T), out, atol=0.02 * np.abs(out).max())  # R13.7: Monte Carlo, 200k samples
     assert np.allclose(propagate_covariance(j, [1.0, 2.0, 3.0]), j @ np.diag([1.0, 2.0, 3.0]) @ j.T)
     with pytest.raises(ValueError, match="columns"):
         propagate_covariance(j, np.eye(2))

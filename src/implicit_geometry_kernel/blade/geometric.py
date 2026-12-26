@@ -1,4 +1,8 @@
-"""Geometric section integrals at one station.
+"""Geometric section integrals at one station (deprecated: use ``SectionCut.integrals()``).
+
+The centre-line sums of the walls, kept as they were until 0.9.19. The kernel's
+thin-wall integral is ``integration.thin_wall_integrals`` (R7.24), which also carries
+the terms through the thickness.
 
 Area, centroid and second moments of the wall mid-lines. A spar cap is
 integrated on its own mid-line, so its offset from the skin is in the

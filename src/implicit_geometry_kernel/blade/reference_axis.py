@@ -36,6 +36,8 @@ from typing import ClassVar, Optional, Sequence
 
 import numpy as np
 
+from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES as _TOL
+
 #: Release in which ``reference_axis_frames`` started to default to ``frame="rmf"``.
 FRAME_FLIP_RELEASE = "0.9.9"
 FRAMES = ("projected", "rmf")
@@ -69,8 +71,8 @@ class AxisFrames:
     """
 
     FIELD_FRAMES: ClassVar[dict] = {
-        "z": (None, "scalar"), "point": ("xyz", "point"), "frame": ("xyz", "vector"),
-        "kappa": ("D", "pseudo"), "ds_dz": (None, "scalar"), "s": (None, "scalar"),
+        "z": (None, "scalar", "m"), "point": ("xyz", "point", "m"), "frame": ("xyz", "vector", "1"),
+        "kappa": ("D", "pseudo", "1/m"), "ds_dz": (None, "scalar", "1"), "s": (None, "scalar", "m"),
     }
     FIELD_ATLAS: ClassVar[dict] = {"D": "frame"}
 
@@ -88,7 +90,7 @@ class AxisFrames:
 
 def _law_derivative(law, z: np.ndarray, order: int) -> np.ndarray:
     """``order``-th derivative of a ``SpanLaw`` in z (linear tables: the bay's slope)."""
-    from implicit_geometry_kernel.structure.laws import ConstantLaw, PchipLaw, TableLaw
+    from implicit_geometry_kernel.structure import ConstantLaw, PchipLaw, TableLaw
 
     z = np.asarray(z, float)
     if isinstance(law, PchipLaw):
@@ -106,7 +108,7 @@ def _law_derivative(law, z: np.ndarray, order: int) -> np.ndarray:
 
 
 def _station_table(geo, values):
-    from implicit_geometry_kernel.structure.laws import TableLaw
+    from implicit_geometry_kernel.structure import TableLaw
 
     zs = [float(s.z) for s in geo.stations]
     return TableLaw(zs, [float(v) for v in values])
@@ -332,7 +334,7 @@ class ReferenceAxis:
         list of tuple of float
             ``(z, angle_deg)`` per kinked knot, root to tip.
         """
-        from implicit_geometry_kernel.structure.laws import TableLaw
+        from implicit_geometry_kernel.structure import TableLaw
 
         laws = self._offset_laws or ()
         zk = sorted({float(v) for law in laws if isinstance(law, TableLaw) for v in law.z[1:-1]})
@@ -408,7 +410,7 @@ class ReferenceAxis:
         """
         sq = np.atleast_1d(np.asarray(s, float)).ravel()
         sg = self._arc_grid()
-        if sq.size and (sq.min() < -1e-12 or sq.max() > sg[-1] * (1 + 1e-12) + 1e-12):
+        if sq.size and (sq.min() < -_TOL.coincident or sq.max() > sg[-1] + _TOL.coincident * max(1.0, abs(sg[-1]))):
             raise ValueError(f"s must lie in [0, {sg[-1]}]")
         z = np.interp(sq, sg, self._grid)
         for _ in range(3):
@@ -754,7 +756,7 @@ def reference_axis_frames(geo, zs: Sequence[float], *, h: float | None = None,
         raise ValueError(f"frame must be one of {FRAMES}; got {frame!r}")
     zst = np.asarray([s.z for s in geo.stations], float)
     zq = np.asarray(zs, float).ravel()
-    if zq.size and (zq.min() < zst[0] - 1e-12 or zq.max() > zst[-1] + 1e-12):
+    if zq.size and (zq.min() < zst[0] - _TOL.coincident or zq.max() > zst[-1] + _TOL.coincident):
         raise ValueError("zs must lie inside the blade's stations")
     if frame == "rmf":
         return reference_axis(geo, h=h).frames(zq)

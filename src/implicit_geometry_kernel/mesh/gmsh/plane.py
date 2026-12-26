@@ -7,6 +7,8 @@ from typing import Mapping
 
 import numpy as np
 
+from implicit_geometry_kernel.geos import signed_area
+
 
 def _gmsh_start():
     import gmsh
@@ -46,8 +48,8 @@ def _ring_basis(ring: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray, n
 
 
 def _area2(xy: np.ndarray) -> float:
-    x, y = xy[:, 0], xy[:, 1]
-    return float(np.dot(x, np.roll(y, -1)) - np.dot(y, np.roll(x, -1)))
+    """Twice the signed area of a ring (``geos.signed_area``)."""
+    return 2.0 * signed_area(np.asarray(xy, float))
 
 
 def _median_edge(xy: np.ndarray) -> float:
@@ -125,7 +127,9 @@ def triangulate_ring(ring: np.ndarray, *, size: float | None = None) -> list[np.
     try:
         gmsh.model.add("rib_cell")
         xy_tris = _fill_model(xy, h)
-    except Exception:
+    except Exception as exc:
+        from implicit_geometry_kernel.provenance import emit_event
+        emit_event("fallback", "mesh.gmsh.plane", "Gmsh failed on a rib cell; it is fan-triangulated instead", error=str(exc))
         return _fan(pts)
     finally:
         if own:
@@ -164,7 +168,9 @@ def triangulate_rings(rings, *, size: float | None = None) -> list[list[np.ndarr
                 continue
             try:
                 xy_tris = _fill_model(xy, h)
-            except Exception:
+            except Exception as exc:
+                from implicit_geometry_kernel.provenance import emit_event
+                emit_event("fallback", "mesh.gmsh.plane", "Gmsh failed on a cell; it is fan-triangulated instead", error=str(exc))
                 xy_tris = None
             try:
                 gmsh.model.remove()

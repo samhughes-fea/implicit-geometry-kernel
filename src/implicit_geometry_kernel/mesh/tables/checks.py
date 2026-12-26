@@ -8,14 +8,24 @@ from typing import Sequence
 
 import numpy as np
 
+from implicit_geometry_kernel._numeric import segment_param
+
 from implicit_geometry_kernel.mesh.tables.records import (
     OpenLoop,
     Seam,
 )
 
 
-def _chain_open(edges: np.ndarray, nodes: np.ndarray, z_root: float) -> tuple[OpenLoop, ...]:
+def _chain_open(edges: np.ndarray, nodes: np.ndarray, z_root: float, surfaces=None) -> tuple[OpenLoop, ...]:
+    """Chain the open edges into loops; a branch strip's free edges (``surfaces``) are left out."""
     open_edges = edges[edges["use"] == 1] if len(edges) else edges
+    if surfaces is not None and len(open_edges):
+        from implicit_geometry_kernel.mesh.health.registry import _FREE_EDGE_SURFACES
+
+        kinds = np.asarray(list(surfaces), dtype=object)
+        e0 = np.asarray(open_edges["e0"], np.int64)
+        free = np.array([0 <= e < len(kinds) and kinds[e] in _FREE_EDGE_SURFACES for e in e0], bool)
+        open_edges = open_edges[~free]
     unused = {(int(edge["a"]), int(edge["b"])) for edge in open_edges}
     by_node: dict[int, list[tuple[int, int]]] = {}
     for a, b in unused:
@@ -158,7 +168,7 @@ def _segment_hits(pts: np.ndarray, edge_ids: np.ndarray, node_ids: np.ndarray,
         ee = ee[ok]
         nn = nn[ok]
         point = point[ok]
-        t = np.sum((point - pa[ee]) * ab[ee], axis=1) / span2[ee]
+        t = segment_param(np.sum((point - pa[ee]) * ab[ee], axis=1), span2[ee], clamp=False)
         interior = (t > 1e-4) & (t < 1.0 - 1e-4)
         if not np.any(interior):
             continue
@@ -188,7 +198,7 @@ def t_junctions(nodes: np.ndarray, edges: np.ndarray, tol: float = 1e-5) -> tupl
     pa = pts[a]
     pb = pts[b]
     ab = pb - pa
-    span2 = np.maximum(length[live] ** 2, 1e-30)
+    span2 = length[live] ** 2
     lo = np.minimum(pa, pb) - tol
     hi = np.maximum(pa, pb) + tol
     groups = _cell_groups(np.floor(pts / cell).astype(np.int64))

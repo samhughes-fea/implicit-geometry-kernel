@@ -5,16 +5,19 @@ from __future__ import annotations
 from dataclasses import replace
 
 import numpy as np
+
+from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES as _TOL
+from implicit_geometry_kernel._numeric import segment_param
 from numpy.typing import NDArray
 
-from implicit_geometry_kernel.contract.shell_midline_strip import (
+from implicit_geometry_kernel.contract import (
     ShellMidlineStrip,
 )
 from implicit_geometry_kernel.section.walls.outer_skin import (
     split_closed_ring_ss_ps,
 )
 
-from implicit_geometry_kernel.section.midlines.ring_geometry import (
+from implicit_geometry_kernel.section.curves import (
     merge_sorted_s_values,
     open_polyline_prefix_lengths,
     point_to_open_polyline_nearest,
@@ -69,13 +72,13 @@ def _open_arc_between(
     s_hi: float,
 ) -> NDArray[np.float64]:
     """Extract open polyline samples for ``s_lo <= s <= s_hi`` along ``pts``."""
-    if s_hi <= s_lo + 1e-15:
+    if s_hi <= s_lo + _TOL.coincident:
         return np.zeros((0, 2), dtype=float)
     n = int(pts.shape[0])
     out: list[NDArray[np.float64]] = []
 
     def _at(s: float) -> NDArray[np.float64]:
-        if s <= float(prefix[0]) + 1e-15:
+        if s <= float(prefix[0]) + _TOL.coincident:
             return pts[0].copy()
         if s >= float(prefix[-1]) - 1e-15:
             return pts[-1].copy()
@@ -285,8 +288,7 @@ def split_skin_at_junctions(
                     a = pts[:-1]
                     b = pts[1:]
                     ab = b - a
-                    l2 = np.sum(ab * ab, axis=1) + 1e-30
-                    t = np.clip(np.sum((q.reshape(1, 2) - a) * ab, axis=1) / l2, 0.0, 1.0)
+                    t = segment_param(np.sum((q.reshape(1, 2) - a) * ab, axis=1), np.sum(ab * ab, axis=1))
                     proj = a + t[:, None] * ab
                     j = int(np.argmin(np.sum((q.reshape(1, 2) - proj) ** 2, axis=1)))
                     best_d = float(d)
@@ -335,8 +337,7 @@ def _s_on_polyline(point: NDArray[np.float64], pts: NDArray[np.float64]) -> floa
     _d, q = point_to_open_polyline_nearest(point, pts)
     a, b = pts[:-1], pts[1:]
     ab = b - a
-    l2 = np.sum(ab * ab, axis=1) + 1e-30
-    t = np.clip(np.sum((q.reshape(1, 2) - a) * ab, axis=1) / l2, 0.0, 1.0)
+    t = segment_param(np.sum((q.reshape(1, 2) - a) * ab, axis=1), np.sum(ab * ab, axis=1))
     proj = a + t[:, None] * ab
     j = int(np.argmin(np.sum((q.reshape(1, 2) - proj) ** 2, axis=1)))
     return float(pref[j] + float(t[j]) * float(np.linalg.norm(ab[j])))

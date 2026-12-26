@@ -46,14 +46,14 @@ def test_dihedral_is_constant_down_a_prism_and_close_to_the_in_plane_angle():
     """
     for a in joint_angles(_blade(chords=(1.0, 1.0), twists=(0.0, 0.0)), ZS):
         assert np.ptp(a.dihedral_deg) < 1e-6
-        assert a.dihedral_deg == pytest.approx(a.phi_deg, abs=0.5)
+        assert a.dihedral_deg == pytest.approx(a.phi_deg, abs=0.5)  # R8.8: mesh vs analytic tangents
         assert a.roll_deg == pytest.approx(0.0, abs=1e-9)
 
 
 def test_dihedral_follows_the_in_plane_angle_on_a_tapered_twisted_blade(tapered):
     for a in tapered:
         assert np.ptp(a.dihedral_deg) > 0.1  # it changes along the span
-        assert a.dihedral_deg == pytest.approx(a.phi_deg, abs=1.0)
+        assert a.dihedral_deg == pytest.approx(a.phi_deg, abs=1.0)  # R8.8: mesh vs analytic tangents
 
 
 def test_roll_is_the_web_tilt_on_an_untwisted_blade():
@@ -81,7 +81,8 @@ def test_angles_line_up_with_the_mesh_skeleton():
     geo = _blade()
     mesh = partition_mesh(geo, h=0.25)
     angles = {a.key: a for a in joint_angles(geo, mesh.stations)}
-    feet = [line for line in mesh.skeleton if line.kind == "junction"]
+    # web feet; the trailing-edge bond's root has no foot angle
+    feet = [line for line in mesh.skeleton if line.kind == "junction" and line.member != "trailing_edge_bond"]
     assert {line.key for line in feet} == set(angles)
     for line in feet:
         a = angles[line.key]

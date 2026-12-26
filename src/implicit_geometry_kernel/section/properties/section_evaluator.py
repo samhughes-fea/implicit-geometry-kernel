@@ -6,10 +6,10 @@ from typing import Any, Callable
 
 import numpy as np
 
-from implicit_geometry_kernel.section.midlines.host import (
+from implicit_geometry_kernel.section.inputs import (
     resolve_section_host,
 )
-from implicit_geometry_kernel.sdf.nodes import CallableField, Expr, eval_expr_batch, union_expr
+from implicit_geometry_kernel.sdf import CallableField, Expr, eval_expr_batch, union_expr
 
 MultiSampler = Callable[[np.ndarray], dict[str, np.ndarray]]
 

@@ -35,13 +35,14 @@ from typing import Any, ClassVar, Sequence
 
 import numpy as np
 
+from implicit_geometry_kernel._numeric import offset_measure
 from implicit_geometry_kernel.blade.skeleton import run_t
-from implicit_geometry_kernel.sdf.shapes.smooth_curve import distance_hessian
-from implicit_geometry_kernel.structure.laws import PchipLaw, SamplingReport, pchip_slopes
+from implicit_geometry_kernel.sdf import distance_hessian
+from implicit_geometry_kernel.structure import PchipLaw, SamplingReport, pchip_slopes
 
 CURVATURE_KINDS = ("FLAT", "SINGLY", "DOUBLY", "UMBILIC")
 """Surface kinds by principal curvature, the values of ``SurfaceTensors.kind``."""
-KINDS = CURVATURE_KINDS  # old name; ``blade.KINDS`` warns until 0.9.16
+KINDS = CURVATURE_KINDS  # old name; ``blade.KINDS`` warns until 0.9.18
 
 
 def _spline_second(t: np.ndarray, y: np.ndarray) -> np.ndarray:
@@ -209,7 +210,7 @@ class PatchDistance:
     Hessian are in the kernel's Cartesian order (``FIELD_FRAMES``, plan CR14).
     """
 
-    FIELD_FRAMES: ClassVar[dict] = {"gradient": ("xyz", "vector"), "hessian": ("xyz", "tensor")}
+    FIELD_FRAMES: ClassVar[dict] = {"gradient": ("xyz", "vector", "1"), "hessian": ("xyz", "tensor", "1/m")}
 
     phi: float
     gradient: np.ndarray
@@ -257,11 +258,11 @@ class SurfaceTensors:
     """
 
     FIELD_FRAMES: ClassVar[dict] = {
-        "t": (None, "scalar"), "z": (None, "scalar"), "x": ("xyz", "point"),
-        "x_t": ("xyz", "vector"), "x_z": ("xyz", "vector"), "normal": ("xyz", "vector"),
-        "first": (None, "parametric"), "second": (None, "parametric"), "shape": (None, "parametric"),
-        "k1": (None, "scalar"), "k2": (None, "scalar"), "d1": ("xyz", "vector"), "d2": ("xyz", "vector"),
-        "mean": (None, "scalar"), "gaussian": (None, "scalar"), "area_element": (None, "scalar"),
+        "t": (None, "scalar", "1"), "z": (None, "scalar", "m"), "x": ("xyz", "point", "m"),
+        "x_t": ("xyz", "vector", "m"), "x_z": ("xyz", "vector", "1"), "normal": ("xyz", "vector", "1"),
+        "first": (None, "parametric", "mixed"), "second": (None, "parametric", "mixed"), "shape": (None, "parametric", "mixed"),
+        "k1": (None, "scalar", "1/m"), "k2": (None, "scalar", "1/m"), "d1": ("xyz", "vector", "1"), "d2": ("xyz", "vector", "1"),
+        "mean": (None, "scalar", "1/m"), "gaussian": (None, "scalar", "1/m^2"), "area_element": (None, "scalar", "m"),
     }
 
     t: np.ndarray
@@ -303,8 +304,7 @@ class SurfaceTensors:
 
         ``zeta`` (metres, scalar or ``(n,)``) is measured along ``normal``.
         """
-        z = np.asarray(zeta, float)
-        return 1.0 - 2.0 * self.mean * z + self.gaussian * z * z
+        return offset_measure(zeta, 2.0 * self.mean, self.gaussian)
 
     def offset(self, zeta) -> "SurfaceTensors":
         """The tensors of the parallel surface ``x + zeta normal`` at the same (t, z).
@@ -315,6 +315,10 @@ class SurfaceTensors:
         inside every radius of curvature. Use it for the outer mould line
         (``zeta = +-t/2``) or a cap stack's mid-plane (its eccentricity). Nodes
         never move (decision 0004): this only reports geometry.
+
+        The check is local. Whether the offset meets another part of the blade
+        (the other skin near a thin trailing edge) is global: see
+        :func:`~implicit_geometry_kernel.blade.medial_radii` (R11.22).
 
         Raises
         ------

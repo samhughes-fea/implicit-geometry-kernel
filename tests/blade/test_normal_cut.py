@@ -93,7 +93,7 @@ def test_prebent_axis_cut_stays_in_its_plane():
                           offset=(0.0, 0.02 * z * z)) for z in zs], span_interp="pchip")
     seen_axis = reference_axis(geo)
     normal = section_normal_at(geo, 4.0, axis=seen_axis)
-    assert normal.slope_deg == pytest.approx(np.degrees(np.arctan(0.16)), abs=0.02)  # PCHIP of the stations
+    assert normal.slope_deg == pytest.approx(np.degrees(np.arctan(0.16)), abs=1e-6)  # PCHIP of the stations
     assert normal.frame @ normal.frame.T == pytest.approx(np.eye(3), abs=1e-12)
     for wall in normal.cut.walls:
         pts = normal.to_blade(np.asarray(wall.points, float))

@@ -37,20 +37,23 @@ jet the same way; ``SECTION_JET_VERSION`` names the protocol.
 from __future__ import annotations
 
 from dataclasses import dataclass, field, replace
-from typing import Any, Callable, ClassVar, Sequence, Tuple
+from typing import Any, Callable, ClassVar, Mapping, Sequence, Tuple
 
 import numpy as np
 
+from implicit_geometry_kernel._numeric import offset_moments
+from implicit_geometry_kernel.geos import points_in_edges, points_in_ring, signed_area
+from implicit_geometry_kernel.integration import ThinWallIntegrals, boundary_polygon_sums, strip_integrals
+from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES as _TOL
 from implicit_geometry_kernel.blade.field import BladeField, FieldEvent, spline_derivatives
 from implicit_geometry_kernel.blade.patch import _dedupe
 from implicit_geometry_kernel.blade.reference_axis import reference_axis
-from implicit_geometry_kernel.blade.skeleton import run_t
+from implicit_geometry_kernel.blade.skeleton import field_runs, run_t
 from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES
 
 __all__ = [
     "SECTION_JET_VERSION",
     "JetCell",
-    "JetIntegrals",
     "JetRegion",
     "JetRates",
     "RunRates",
@@ -63,7 +66,7 @@ __all__ = [
     "probe",
 ]
 
-SECTION_JET_VERSION = (0, 8)
+SECTION_JET_VERSION = (0, 9)
 """Version of the section-jet protocol: (major, minor). Minors add members.
 
 0.1: placement, ``mid_surface()``, ``wall()``, provenance (plan CR7s).
@@ -76,6 +79,9 @@ integrals, layer reports, topology context (plan CR9).
 0.7: ``regions()``, the section's solid regions by partition (plan CR9).
 0.8: ``RunRates.second``, ``shape_second`` and ``thickness_second``, the second span rates
 (plan CR10c).
+0.9: ``integrals()`` integrates each layer at its own depth, with ``eccentric=False`` for
+the sums on the mid-surface (BG-116); a jet keeps its wall gauges, so one loaded from an
+archive answers ``integrals()`` (BG-120).
 """
 
 
@@ -93,8 +99,8 @@ class JetPlacement:
     """
 
     FIELD_FRAMES: ClassVar[dict] = {
-        "point": ("xyz", "point"), "frame": ("xyz", "vector"), "kappa": ("D", "pseudo"),
-        "origin": ("xyz", "point"), "basis": ("xyz", "vector"),
+        "point": ("xyz", "point", "m"), "frame": ("xyz", "vector", "1"), "kappa": ("D", "pseudo", "1/m"),
+        "origin": ("xyz", "point", "m"), "basis": ("xyz", "vector", "1"),
     }
     FIELD_ATLAS: ClassVar[dict] = {"D": "frame"}
 
@@ -167,22 +173,6 @@ class JetCell:
 
 
 @dataclass(frozen=True)
-class JetIntegrals:
-    """Thin-wall integrals of the jet's mid-surface segments, in plane coordinates.
-
-    Each segment carries the summed thickness of its layers (a cap stacked on a skin
-    counts both, on the skin mid-line). ``ixx``, ``iyy`` and ``ixy`` are about the
-    centroid: the integrals of ``y^2``, ``x^2`` and ``x y`` times thickness along the walls.
-    """
-
-    area: float
-    centroid: tuple[float, float]
-    ixx: float
-    iyy: float
-    ixy: float
-
-
-@dataclass(frozen=True)
 class JetRegion:
     """One solid region of the jet's section, with its own section properties (decisions 0040, 0042).
 
@@ -190,7 +180,8 @@ class JetRegion:
     (:func:`~implicit_geometry_kernel.blade.solid_regions`), in plane coordinates.
     ``area``, ``centroid`` and the second moments ``ixx``, ``iyy``, ``ixy`` (about the
     region's own centroid: the integrals of ``y^2``, ``x^2`` and ``x y`` over its area)
-    are the boundary (Green) integrals of its rings, the shoelace values. ``layers``
+    are the boundary (Green) integrals of its rings, the shoelace values, so ``method``
+    is ``"boundary"`` (one of ``integration.INTEGRATION_METHODS``). ``layers``
     are the partition's layer keys, never a laminate. ``rings`` are its outer rings
     then holes, ``(n, 2)`` each, in plane coordinates.
     """
@@ -204,6 +195,7 @@ class JetRegion:
     iyy: float
     ixy: float
     rings: Tuple[Any, ...]
+    method: str = "boundary"
 
 
 @dataclass(frozen=True)
@@ -302,8 +294,7 @@ class PointRecord:
 
     def band_area(self, n0: Any, n1: Any) -> np.ndarray:
         """Area per unit ``a`` between ``n0`` and ``n1``: ``∫ (1 - n κ) dn``, exact for the metric."""
-        a, b = np.asarray(n0, float), np.asarray(n1, float)
-        return (b - a) - 0.5 * self.curvature * (b * b - a * a)
+        return offset_moments(n0, n1, self.curvature)[0]
 
     def layer_areas(self) -> tuple[np.ndarray, ...]:
         """Per point, the area per unit ``a`` of each layer interval (needs ``intervals``)."""
@@ -313,19 +304,6 @@ class PointRecord:
             (iv[:, 1] - iv[:, 0]) - 0.5 * k * (iv[:, 1] ** 2 - iv[:, 0] ** 2)
             for iv, k in zip(self.intervals, self.curvature)
         )
-
-
-def _inside(polygon: np.ndarray, q: np.ndarray) -> np.ndarray:
-    """Even-odd test of points ``q`` ``(n, 2)`` against a closed polygon ``(m, 2)``."""
-    x0, y0 = polygon[:-1, 0], polygon[:-1, 1]
-    x1, y1 = polygon[1:, 0], polygon[1:, 1]
-    out = np.zeros(len(q), bool)
-    for i, (qx, qy) in enumerate(q):
-        cross = (y0 > qy) != (y1 > qy)
-        with np.errstate(divide="ignore", invalid="ignore"):
-            xs = x0 + (qy - y0) * (x1 - x0) / (y1 - y0)
-        out[i] = bool(np.count_nonzero(cross & (qx < xs)) % 2)
-    return out
 
 
 @dataclass(frozen=True)
@@ -345,6 +323,15 @@ class SectionJet:
     topology: JetTopology | None = None
     geo: Any = field(default=None, repr=False)
     version: Tuple[int, int] = SECTION_JET_VERSION
+    #: wall gauges by label at the jet's ``z``; kept so a jet loaded from an archive
+    #: (without its cut) still answers :meth:`integrals` (BG-120)
+    _gauges: dict[str, float] = field(default_factory=dict, repr=False)
+
+    def _source(self, what: str) -> None:
+        """Refuse a method that reads the builder cut or the field when the jet has neither."""
+        if self.cut is None or self._field is None:
+            raise ValueError(f"{what} reads the blade field, which a jet loaded from an archive does not carry; "
+                             "probe it again with Archive.reprobe(i)")
 
     def mid_surface(self) -> Any:
         """The walls as one graph of mid-surface segments, every vertex on the field."""
@@ -388,8 +375,9 @@ class SectionJet:
         the builder's gauges. Inside a bay they are smooth; at a station they are one-sided
         and first-order accurate in the step, and a PCHIP field's second rate jumps there.
         """
-        from implicit_geometry_kernel.frames.rotations import Screw
+        from implicit_geometry_kernel.frames import Screw
 
+        self._source("SectionJet.rates()")
         pl = self.placement
         omega = pl.frame.T @ pl.kappa  # Darboux vector in xyz (the frame's rows are in xyz)
         screw = Screw(omega, pl.frame[2].copy())
@@ -438,7 +426,7 @@ class SectionJet:
         h = min(self._SECOND_STEP * max(1.0, abs(self.s)), 0.25 * (s1 - s0))
         if self.s - h >= s0 and self.s + h <= s1 and self.z not in (z0, z1):
             return np.array([self.s - h, self.s, self.s + h]), h, 1
-        if self.s + 2 * h <= s1 + 1e-12:
+        if self.s + 2 * h <= s1 + _TOL.coincident:
             return np.array([self.s, self.s + h, self.s + 2 * h]), h, 0
         return np.array([self.s - 2 * h, self.s - h, self.s]), h, 2
 
@@ -499,7 +487,7 @@ class SectionJet:
 
         def gauges(s: float) -> dict[str, float]:
             graph = fld.cut(float(axis.z_at(float(s))[0])).shell_graph()
-            return {r.name: float(r.thickness) for r in (*graph.loop, *graph.webs)}
+            return {r.name: float(r.thickness) for r in field_runs(graph)}
 
         g = [gauges(s) for s in ss]
         return {k: self._second_difference([gi[k] for gi in g], h) for k in self.runs if all(k in gi for gi in g)}
@@ -516,7 +504,7 @@ class SectionJet:
 
         def gauges(z: float) -> dict[str, float]:
             graph = fld.cut(z).shell_graph()
-            return {r.name: float(r.thickness) for r in (*graph.loop, *graph.webs)}
+            return {r.name: float(r.thickness) for r in field_runs(graph)}
 
         a, b = gauges(lo), gauges(hi)
         rate = 1.0 / ((hi - lo) * self.placement.ds_dz)
@@ -582,7 +570,7 @@ class SectionJet:
         if run.kind != "web":
             loop = self._loop_polygon()
             step = max(float(np.ptp(loop, axis=0).max()), 1.0) * self._solve_tol()
-            sign = np.where(_inside(loop, x + step * left), -1.0, 1.0)
+            sign = np.where(points_in_ring(loop, x + step * left), -1.0, 1.0)
         normal = left * sign[:, None]
         a = np.interp(tq, run.t, run.a)
         X = self.to_blade(x)
@@ -621,15 +609,14 @@ class SectionJet:
         so their areas and first moments add up to the whole section's.
         """
         from implicit_geometry_kernel.blade.solid_regions import solid_regions
-        from implicit_geometry_kernel.integration.green import PolygonCurve, raw_moments
-
+        self._source("SectionJet.regions()")
         out = []
         for r in solid_regions(self.cut):
             rings = tuple(self._plane_xy(ring) for ring in r.rings())
             raw = np.zeros(6)
             outer = _outer_index(r.polygon)
             for k, ring in enumerate(rings):
-                m = raw_moments(PolygonCurve((ring[:-1] if np.allclose(ring[0], ring[-1]) else ring).tolist()))
+                m = boundary_polygon_sums(ring)
                 raw += m if (m[0] >= 0.0) == (k in outer) else -m
             area = float(raw[0])
             if area <= 0.0:
@@ -652,26 +639,168 @@ class SectionJet:
         d = np.column_stack([xy, np.full(len(xy), self.z)]) - o
         return np.column_stack([d @ b[0], d @ b[1]])
 
-    def integrals(self) -> JetIntegrals:
-        """Thin-wall area, centroid and second moments of the jet's mid-surface segments."""
+    def thin_wall_strips(self, *, eccentric: bool = True) -> Tuple[np.ndarray, ...]:
+        """The jet's layers as straight strips for :func:`~implicit_geometry_kernel.integration.thin_wall_integrals`.
+
+        Each layer of a wall is a strip at its own depth below the mid-surface: a skin on
+        its mid-line, a spar cap half the skin and half its own gauge further in. A web
+        stops at the inner face of the wall it stands on, and a layer that ends on a web
+        stops at the web's face (R11.12).
+
+        Parameters
+        ----------
+        eccentric : bool
+            ``False`` puts every layer of a segment on the mid-surface and runs the webs
+            foot to foot.
+
+        Returns
+        -------
+        tuple of ndarray
+            Start points ``(n, 2)``, end points ``(n, 2)`` and signed thicknesses ``(n,)``
+            in plane coordinates, metres; then the directions of the start and end faces,
+            ``(n, 2)``, zero where the integration chooses (a mitre or a square end).
+        """
         mid = self._mid
         P = np.asarray(mid.points, float)
-        thick = {w.label: float(w.thickness) for w in self.cut.walls}
-        t = np.array([sum(thick.get(lab, 0.0) for lab in seg.layers) for seg in mid.segments])
-        a = P[[seg.start for seg in mid.segments]]
-        b = P[[seg.end for seg in mid.segments]]
-        w = t * np.linalg.norm(b - a, axis=1)
-        area = float(w.sum())
-        if area <= 0.0:
-            return JetIntegrals(0.0, (0.0, 0.0), 0.0, 0.0, 0.0)
-        c = (w[:, None] * 0.5 * (a + b)).sum(0) / area
-        a0, b0 = a - c, b - c
-        # exact second moments of a straight segment of uniform weight
-        ixx = float((w * (a0[:, 1] ** 2 + a0[:, 1] * b0[:, 1] + b0[:, 1] ** 2) / 3.0).sum())
-        iyy = float((w * (a0[:, 0] ** 2 + a0[:, 0] * b0[:, 0] + b0[:, 0] ** 2) / 3.0).sum())
-        ixy = float((w * (2 * a0[:, 0] * a0[:, 1] + a0[:, 0] * b0[:, 1] + b0[:, 0] * a0[:, 1]
-                          + 2 * b0[:, 0] * b0[:, 1]) / 6.0).sum())
-        return JetIntegrals(area, (float(c[0]), float(c[1])), ixx, iyy, ixy)
+        if not self._gauges:
+            self._source("SectionJet.integrals()")  # an archive written before the gauges were saved
+        thick = self._gauges or {w.label: float(w.thickness) for w in self.cut.walls}
+        segs = mid.segments
+        if eccentric:
+            frame = self.placement
+            across = np.array([float(frame.frame[1] @ frame.basis[0]), float(frame.frame[1] @ frame.basis[1])])
+            a, b, t, _, start_face, end_face = _layer_strips(P, segs, thick, across)
+            return a, b, t, start_face, end_face
+        a, b = P[[seg.start for seg in segs]], P[[seg.end for seg in segs]]
+        return a, b, np.array([sum(thick.get(lab, 0.0) for lab in seg.layers) for seg in segs]), 0.0 * a, 0.0 * a
+
+    def integrals(self, *, eccentric: bool = True) -> ThinWallIntegrals:
+        """Thin-wall area, centroid and second moments of the jet's walls (R11.12, R7.24).
+
+        The strips of :meth:`thin_wall_strips`, integrated by the kernel's one thin-wall
+        routine: each strip over its thickness, and a layer that continues through a
+        point where its mid-line turns is mitred there. The result differs from the exact
+        regions (:meth:`regions`) by a relative ``O((t/c)^2)`` with or without caps and
+        webs (BG-116).
+
+        ``eccentric=False`` gives the sums on the mid-surface itself: every layer of a
+        segment on its mid-line and the webs foot to foot, nothing through the thickness,
+        for a consumer that carries the cap eccentricity in its own equations (decision
+        0004). That is first order in the gauge where a section has caps or webs.
+
+        Parameters
+        ----------
+        eccentric : bool
+            Whether each layer is integrated at its own depth.
+
+        Returns
+        -------
+        ThinWallIntegrals
+            Area, centroid and centroidal second moments in plane coordinates.
+        """
+        a, b, t, start_face, end_face = self.thin_wall_strips(eccentric=eccentric)
+        return strip_integrals(a, b, t, start_face=start_face, end_face=end_face, through_thickness=eccentric)
+
+
+#: smallest cosine or sine used to carry a depth along a slanted direction (a web foot or a
+#: layer end closer to tangent than this is left on the mid-surface)
+_MIN_SLANT = 0.2
+
+
+def _layer_strips(P: np.ndarray, segs: Sequence[Any], thick: Mapping[str, float],
+                  across: np.ndarray | None = None) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    """The layers of a mid-surface as strips at their own depths (R11.12): ends, signed gauge, normal, end faces.
+
+    A strip whose trimmed end passes its other end (a segment shorter than the trim) keeps
+    its length with a negative gauge, so it takes away from its neighbour what the trim
+    still owes. ``across`` is the direction square to the chord in the plane: the end
+    face of a layer that stops between webs.
+    """
+    a = P[[s.start for s in segs]]
+    b = P[[s.end for s in segs]]
+    skin = np.array([s.kind == "skin" for s in segs], bool)
+    d = b - a
+    length = np.linalg.norm(d, axis=1)
+    tng = d / np.where(length > 0.0, length, 1.0)[:, None]
+    nrm = np.column_stack([-tng[:, 1], tng[:, 0]])
+    if not skin.any():
+        return a, b, np.array([sum(thick.get(lab, 0.0) for lab in s.layers) for s in segs]), nrm, 0.0 * a, 0.0 * a
+    # the inward normal of every skin segment: the side of it that is inside the skin loop
+    step = DEFAULT_TOLERANCES.solve * float(max(np.ptp(P[:, 0]), np.ptp(P[:, 1])))
+    inward = points_in_edges(0.5 * (a + b)[skin] + step * nrm[skin], a[skin], b[skin])
+    nin = nrm.copy()
+    nin[np.flatnonzero(skin)[~inward]] *= -1.0
+    vn = np.zeros_like(P)
+    at: dict[int, list[int]] = {}
+    for i, s in enumerate(segs):
+        if skin[i]:
+            for v in (s.start, s.end):
+                vn[v] += nin[i]
+                at.setdefault(v, []).append(i)
+    size = np.linalg.norm(vn, axis=1)
+    vn = vn / np.where(size > 0.0, size, 1.0)[:, None]
+    foot: dict[int, tuple[float, np.ndarray]] = {}  # skin vertex -> gauge and tangent of the web standing on it
+    for i, s in enumerate(segs):
+        if not skin[i]:
+            for v in (s.start, s.end):
+                if v in at:
+                    foot[v] = (float(sum(thick.get(lab, 0.0) for lab in s.layers)), tng[i])
+    out: list[tuple[np.ndarray, np.ndarray, float, np.ndarray, np.ndarray, np.ndarray]] = []
+    none = np.zeros(2)  # an end face left to the integration: a mitre or a square end
+    depth: dict[int, float] = {}  # wall depth under each web foot
+
+    def end(i: int, v: int, p: np.ndarray, toward: float, lab: str, z: float) -> tuple[np.ndarray, np.ndarray]:
+        """The end at vertex ``v`` of the strip of layer ``lab`` of segment ``i`` at depth ``z``, and its face."""
+        others = [j for j in at[v] if j != i]
+        through = bool(others) and all(lab in segs[j].layers for j in others)
+        if v in foot and not through:
+            web_gauge, wt = foot[v]
+            wn = np.array([-wt[1], wt[0]])
+            den = float(tng[i] @ wn)
+            if abs(den) > _MIN_SLANT:  # the layer ends on the web's face
+                side = np.sign(toward * den)
+                return p + z * nin[i] + (side * 0.5 * web_gauge - z * float(nin[i] @ wn)) / den * tng[i], wt
+        # a layer that goes on round the corner ends on the bisector; one that stops there is
+        # cut square to the chord, as the section builder cuts it
+        return p + z / max(float(vn[v] @ nin[i]), _MIN_SLANT) * vn[v], (vn[v] if through or across is None else across)
+
+    for i, s in enumerate(segs):
+        if not skin[i]:
+            continue
+        gauges = [thick.get(lab, 0.0) for lab in s.layers]  # inside first; the last is the skin
+        below = 0.0  # the mid-surface is the skin's mid-line, whatever the shell graph's wall reference
+        under = 0.5 * gauges[-1]
+        for k in range(len(s.layers) - 1, -1, -1):
+            lab, gauge = s.layers[k], float(gauges[k])
+            if k < len(s.layers) - 1:
+                below = under + 0.5 * gauge
+                under += gauge
+            if below == 0.0:
+                p, q, fp, fq = a[i], b[i], none, none  # the skin: mitred where it turns
+            else:
+                (p, fp), (q, fq) = end(i, s.start, a[i], 1.0, lab, below), end(i, s.end, b[i], -1.0, lab, below)
+            out.append((p, q, gauge * (1.0 if float((q - p) @ tng[i]) >= 0.0 else -1.0), nin[i], fp, fq))
+            for v in (s.start, s.end):
+                others = [j for j in at[v] if j != i]
+                if k == len(s.layers) - 1 or (others and all(lab in segs[j].layers for j in others)):
+                    depth[v] = max(depth.get(v, 0.0), under)
+    for i, s in enumerate(segs):
+        if skin[i]:
+            continue
+        p, q, fp, fq = a[i].copy(), b[i].copy(), none, none
+        for v, toward in ((s.start, 1.0), (s.end, -1.0)):
+            if v in at:
+                slant = abs(float(tng[i] @ vn[v]))
+                if slant > _MIN_SLANT:
+                    cut = depth.get(v, 0.0) / slant
+                    face = np.array([-vn[v][1], vn[v][0]])  # the wall's inner face, square to its normal
+                    if toward > 0.0:
+                        p, fp = p + cut * tng[i], face
+                    else:
+                        q, fq = q - cut * tng[i], face
+        gauge = float(sum(thick.get(lab, 0.0) for lab in s.layers))
+        out.append((p, q, gauge * (1.0 if float((q - p) @ tng[i]) >= 0.0 else -1.0), nrm[i], fp, fq))
+    return tuple(np.array([o[k] for o in out]) for k in range(6))  # type: ignore[return-value]
 
 
 def _outer_index(geom: Any) -> set[int]:
@@ -690,7 +819,7 @@ def _match_vertices(points: np.ndarray, graph: Any, tol: float) -> list[tuple[st
     out: list[tuple[str, float] | None] = [None] * len(points)
     if not len(points):
         return out
-    for run in (*graph.loop, *graph.webs):
+    for run in field_runs(graph):
         pts = _dedupe(np.asarray(run.points, float)[:, :2])
         tt = run_t(pts)
         d = np.linalg.norm(points[:, None, :] - pts[None, :, :], axis=2)
@@ -752,7 +881,7 @@ class _Plane:
 def _jet_runs(cut: Any, plane: _Plane, names: tuple[str, ...]) -> dict[str, JetRun]:
     out: dict[str, JetRun] = {}
     graph = cut.shell_graph()
-    for run in (*graph.loop, *graph.webs):
+    for run in field_runs(graph):
         if run.name not in names:
             continue
         pts = _dedupe(np.asarray(run.points, float)[:, :2])
@@ -784,8 +913,6 @@ def _move(points: np.ndarray, matches: list[tuple[str, float] | None], plane: _P
     return moved, unmatched
 
 
-def _shoelace(p: np.ndarray) -> float:
-    return 0.5 * float(np.sum(p[:-1, 0] * p[1:, 1] - p[1:, 0] * p[:-1, 1]))
 
 
 def probe(field_: BladeField | Any, s: float, plane: str = "z") -> SectionJet:
@@ -860,7 +987,7 @@ def _probe(fld: BladeField, s: float, plane: str) -> SectionJet:
     for c in cut.cells:
         cp = np.asarray(c.points, float)[:, :2]
         cm, _ = _move(cp, _match_vertices(cp, graph, tol), reader, names, fallback)
-        cells.append(JetCell(int(c.id), cm, abs(_shoelace(cm)), tuple(c.wall_labels)))
+        cells.append(JetCell(int(c.id), cm, abs(signed_area(cm)), tuple(c.wall_labels)))
     z0, z1 = fld._bay(z)
     on_station = plane == "z" and z in (z0, z1)
     events = fld.report.events
@@ -875,4 +1002,5 @@ def _probe(fld: BladeField, s: float, plane: str) -> SectionJet:
         unmatched=unmatched,
     )
     return SectionJet(float(s), z, plane, placement, provenance, cut, replace(mid, points=moved), fld,
-                      runs=_jet_runs(cut, reader, names), cells=tuple(cells), topology=topology, geo=fld.geo)
+                      runs=_jet_runs(cut, reader, names), cells=tuple(cells), topology=topology, geo=fld.geo,
+                      _gauges={w.label: float(w.thickness) for w in cut.walls})

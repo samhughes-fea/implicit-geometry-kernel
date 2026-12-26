@@ -6,7 +6,7 @@ from collections.abc import Callable, Sequence
 
 import numpy as np
 
-from implicit_geometry_kernel.sdf.kernels.polygon_numba import sdf_polyline_unsigned_numba
+from implicit_geometry_kernel.sdf.kernels import sdf_polyline_unsigned_numba
 from implicit_geometry_kernel.sdf.nodes.base import EvalCache, FieldSample, LeafNode, NO_FEATURE, SDFNode
 
 
@@ -109,7 +109,19 @@ class PriorityUnionNode(SDFNode):
         best = np.argmax(score, axis=0)
         nearest = np.argmin(phi, axis=0)
         k = np.where(inside.any(axis=0), best, nearest)
-        return FieldSample(phi.min(axis=0), meta[k, cols].astype(np.int32))
+        # Margin (decision 0056). Inside child k, the label changes when the point
+        # leaves k (-phi_k) or enters a child of higher priority (phi_j); outside
+        # every child it is a union's: the gap to the next nearest other label.
+        margins = np.stack([np.asarray(s.margin) for s in samples])
+        won_meta, won_phi, won_margin = meta[k, cols], phi[k, cols], margins[k, cols]
+        differs = meta != won_meta[None, :]
+        prio = self.priorities[k]
+        higher = np.where(differs & (self.priorities[:, None] > prio[None, :]), phi, np.inf).min(axis=0)
+        inner = np.minimum(np.minimum(won_margin, -won_phi), higher)
+        nearest_gap = np.where(differs, phi - won_phi[None, :], np.inf).min(axis=0)
+        outer = np.minimum(won_margin, nearest_gap)
+        margin = np.where(inside.any(axis=0), inner, outer)
+        return FieldSample(phi.min(axis=0), won_meta.astype(np.int32), margin)
 
 
 class TrimNode(SDFNode):
@@ -124,7 +136,7 @@ class TrimNode(SDFNode):
     def _evaluate(self, points: np.ndarray, cache: EvalCache) -> FieldSample:
         s = self.node.evaluate(points, cache)
         c = self.clip.evaluate(points, cache)
-        return FieldSample(np.maximum(s.phi, c.phi), s.meta)
+        return FieldSample(np.maximum(s.phi, c.phi), s.meta, s.margin)
 
 
 class FieldOffsetNode(SDFNode):
@@ -145,7 +157,7 @@ class FieldOffsetNode(SDFNode):
     def _evaluate(self, points: np.ndarray, cache: EvalCache) -> FieldSample:
         s = self.base.evaluate(points, cache)
         f = np.asarray(self.field(points), dtype=np.float64).reshape(-1)
-        return FieldSample(s.phi + self.scale * f, s.meta)
+        return FieldSample(s.phi + self.scale * f, s.meta, s.margin)
 
 
 class MidSurfaceNode(SDFNode):
@@ -160,9 +172,28 @@ class MidSurfaceNode(SDFNode):
     def _evaluate(self, points: np.ndarray, cache: EvalCache) -> FieldSample:
         o = self.outer.evaluate(points, cache)
         c = self.cavity.evaluate(points, cache)
-        return FieldSample(0.5 * (o.phi + c.phi), o.meta)
+        return FieldSample(0.5 * (o.phi + c.phi), o.meta, o.margin)
 
     def thickness(self, points: np.ndarray) -> np.ndarray:
+        """``cavity - outer`` at ``points``: the wall thickness at its mid-surface.
+
+        It is the thickness only where ``outer`` is an exact distance inside and
+        ``cavity`` an exact distance outside
+        (``distance_record(outer).exact_inside`` and
+        ``distance_record(cavity).exact_outside``, decision 0048); otherwise it is the
+        difference of two fields, bounded by their Lipschitz constants, and not a
+        length.
+
+        Parameters
+        ----------
+        points : numpy.ndarray
+            ``(N, 3)`` points.
+
+        Returns
+        -------
+        numpy.ndarray
+            ``(N,)`` values in metres.
+        """
         cache = EvalCache(np.asarray(points, dtype=np.float64))
         return self.cavity.evaluate(cache.points, cache).phi - self.outer.evaluate(cache.points, cache).phi
 

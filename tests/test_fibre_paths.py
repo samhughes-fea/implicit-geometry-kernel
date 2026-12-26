@@ -33,7 +33,7 @@ def test_a_geodesic_on_a_cylinder_is_a_helix(cylinder, angle):
     assert g.kind == "geodesic" and len(g.s) > 50
     a = np.radians(angle)
     assert g.z - g.z[0] == pytest.approx(g.s * np.cos(a), abs=2e-5)
-    assert np.degrees(g.angle) == pytest.approx(np.full(len(g.s), angle), abs=0.05)
+    assert np.degrees(g.angle) == pytest.approx(np.full(len(g.s), angle), abs=1e-2)  # R8.12: integrated path
     assert np.max(np.abs(g.geodesic_curvature[2:-2])) < 1e-4
     # the tangent stays a unit vector in the tangent plane
     assert np.linalg.norm(g.tangent, axis=1) == pytest.approx(np.ones(len(g.s)))
@@ -50,7 +50,7 @@ def test_a_fixed_angle_path_on_a_cylinder_is_the_same_helix(cylinder):
 def test_on_a_taper_the_ply_angle_needs_steering_and_the_geodesic_drifts(cone):
     f = fixed_angle_path(cone, 0.5, 0.2, 10.0)
     g = geodesic_path(cone, 0.5, 0.2, 10.0)
-    assert np.degrees(f.angle) == pytest.approx(np.full(len(f.s), 10.0), abs=0.05)
+    assert np.degrees(f.angle) == pytest.approx(np.full(len(f.s), 10.0), abs=1e-2)  # R8.12: integrated path
     assert np.max(np.abs(f.geodesic_curvature[2:-2])) > 1e-2
     assert np.max(np.abs(g.geodesic_curvature[2:-2])) < 1e-3
     assert abs(np.degrees(g.angle[-1] - g.angle[0])) > 0.2
@@ -62,3 +62,37 @@ def test_paths_stop_at_the_patch_edge_or_length(cylinder):
     assert np.all((g.t >= 0.0) & (g.t <= 1.0) & (g.z >= 0.0) & (g.z <= 4.0))
     with pytest.raises(ValueError):
         geodesic_path(cylinder, 1.5, 0.2, 10.0)
+
+
+def _interior(path):
+    """Samples away from the partition ends, where the patch's end curvature is a fit (R8.8)."""
+    return (path.t > 0.15) & (path.t < 0.85)
+
+
+@pytest.mark.parametrize("angle", [10.0, -10.0, 40.0])
+def test_a_helix_on_a_cylinder_has_the_darboux_frame_of_a_helix(cylinder, angle):
+    """kappa_g = 0, kappa_n = sin^2(a) / R and tau_g = sin(a) cos(a) / R (R8.30)."""
+    g = geodesic_path(cylinder, 0.5, 0.2, angle)
+    a, r = np.radians(angle), 0.5 - 0.002
+    k = _interior(g)
+    assert np.max(np.abs(g.geodesic_curvature)) < 1e-12  # analytic: the geodesic equation makes it vanish
+    assert g.normal_curvature[k] == pytest.approx(np.full(k.sum(), np.sin(a) ** 2 / r), rel=1e-2)  # R8.8: patch fit
+    assert g.geodesic_torsion[k] == pytest.approx(np.full(k.sum(), np.sin(a) * np.cos(a) / r), rel=1e-2)  # R8.8: patch fit
+
+
+def test_the_darboux_frame_is_consistent_on_a_taper(cone):
+    """Euler's formula exactly; kappa_g, |T'| and n' . (n x T) against differences of the samples."""
+    f = fixed_angle_path(cone, 0.5, 0.2, 10.0)
+    st = cone.tensors(f.t, f.z)
+    assert f.normal_curvature == pytest.approx(st.normal_curvature(f.tangent), abs=1e-12)
+    n = np.cross(st.x_t, st.x_z)
+    n /= np.linalg.norm(n, axis=1, keepdims=True)
+    dt = np.gradient(f.tangent, f.s, axis=0, edge_order=2)
+    dn = np.gradient(n, f.s, axis=0, edge_order=2)
+    inner = slice(2, -2)
+    kg_fd = np.einsum("ij,ij->i", dt, np.cross(n, f.tangent))
+    assert f.geodesic_curvature[inner] == pytest.approx(kg_fd[inner], abs=1e-5)
+    curvature = np.hypot(f.geodesic_curvature, f.normal_curvature)
+    assert curvature[inner] == pytest.approx(np.linalg.norm(dt, axis=1)[inner], abs=1e-5)
+    tau_fd = -np.einsum("ij,ij->i", dn, np.cross(n, f.tangent))
+    assert f.geodesic_torsion[inner] == pytest.approx(tau_fd[inner], abs=1e-4)  # R13.4: central differences of n

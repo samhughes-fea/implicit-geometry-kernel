@@ -120,7 +120,7 @@ def test_skin_area_is_unchanged_by_refinement(pair):
             total += 0.5 * float(np.linalg.norm(np.cross(p[2] - p[0], p[3] - p[1])))
         return total
 
-    assert area(refined) == pytest.approx(area(plain), rel=2e-3)
+    assert area(refined) == pytest.approx(area(plain), rel=2e-3)  # R9.11: refined vs plain mesh
 
 
 def test_shell_mesh_passes_it_through():

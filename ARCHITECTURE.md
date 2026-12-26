@@ -40,7 +40,7 @@ flowchart LR
 |---------|------|------------|
 | `sdf` | Signed distance fields, CSG nodes, the geometry solver. Self-contained. | numpy, numba |
 | `geos` | ctypes gateway to `libgeos_c` (polygon offset, overlay). | — |
-| `integration` | Area and moment integrals (shoelace, quadtree). | `geos` |
+| `integration` | Area and moment integrals by two independent methods: `boundary/` (shoelace, Green) and `area/` (quadtree). Neither imports the other. | `geos` |
 | `frames` | Coordinate frames R / B / S / S′ / C and transforms. | — |
 | `contract` | Hand-off types for downstream tools (`ShellMidlineStrip`, errors). | — |
 | `catalogue` | Layout codes and `SystemLayoutSpec`. | `contract` |
@@ -48,12 +48,15 @@ flowchart LR
 | `section` | One cross-section: spec, layout, walls, boundary, mid-lines, junctions, cells, properties. | `sdf`, `geos`, `integration`, `frames`, `structure`, `catalogue`, `contract` |
 | `blade` | Aerofoils, stations, loft, cuts, shell graph, topology, windIO. | `section` and below |
 | `extract` | Zero loops, feature curves, trailing-edge classification. | `sdf`, `blade` (inside functions) |
-| `mesh` | Shell mesh (`shell`), polygon fill (`fill`), tables, quality, health, export. | `blade`, `extract`, `geos` |
+| `mesh` | Shell mesh (`shell`), solid mesh (`solid`), polygon fill (`fill`), tables, quality, health, export. | `blade`, `extract`, `geos` |
+| `archive` | The versioned `.igk` archive: save and load of results with their provenance. | `blade` |
 | `plotting` | Matplotlib figures behind the `[plots]` extra. Nothing imports it. | everything |
 
 ### The section pipeline
 
-`section/` runs in pipeline order: `spec` (inputs and options) → `layout`
+`section/` runs in pipeline order: `inputs` (the label and host records, which
+import no other part of the kernel) → `curves` (rings and polylines as arrays of
+points) → `spec` (inputs and options) → `layout`
 (where walls go) → `walls` (one module per wall type) → `assembly` (members into
 walls) → `boundary` (polygons through GEOS) → `midlines` → `junctions` (web
 feet, cap bonds) → `cells` (closed cell loops) → `properties`.
@@ -74,8 +77,21 @@ entry point and the `ShellMesh` result).
   nothing.
 - Geometry only: no materials, loads or solvers anywhere
   ([0001](docs/decisions/0001-geometry-only.md)).
+- The modules beside the packages (`tolerance`, `provenance`, `profiling`, `_env`,
+  `_numeric`, `_deprecation`) sit below every package; any of them may be imported
+  from anywhere, and they import no package (`geos` registers its version and grid
+  with `provenance`; `tests/test_import_boundary.py` holds this).
 - Public names are each package's `__all__`
-  ([API stability](docs/u/U5_stability.md)); everything else can move.
+  ([API stability](docs/u/U5_stability.md)).
+- Every directory, at every level, has a door (its `__all__`). Code outside a
+  directory imports from the door, underscore names stay in their directory, and
+  siblings have one order ([0053](docs/decisions/0053-a-door-at-every-directory-level.md)).
+  `python scripts/check_doors.py` lists what still breaks this; the list in
+  `docs/door-baseline.txt` only shrinks.
+- Where a module belongs is set by the [stacking map](docs/internal/STACKING_MAP.md):
+  seven tiers at the first level, a target tree below it, and six rules (group by
+  subject, one band of levels per directory, records below builders, file formats at
+  the edge, a door holds no logic, no file over 1,000 lines).
 
 ## Where to look
 

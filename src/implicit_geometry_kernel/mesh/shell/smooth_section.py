@@ -11,7 +11,7 @@ a smooth curve instead of the section's polyline mid-lines:
   straight web is a line), continued along its end tangent;
 * each web foot is the point where the two curves meet, found by Newton's
   method on the two stacked signed-distance fields with their analytic
-  gradients (:func:`~implicit_geometry_kernel.sdf.solve.intersect_fields`).
+  gradients (:func:`~implicit_geometry_kernel.sdf.analysis.solve.intersect_fields`).
 
 The loop's spline is checked knot by knot (leave one out); a loop too sparse to
 spline without inventing shape raises :class:`UnderSampledSection`, or warns

@@ -37,19 +37,19 @@ def _assert_props_close(hy, qt, *, wall_solid: bool, le_te: bool = False):
     if a_qt < 1e-5:
         return
     if le_te:
-        rtol, atol = 0.15, 1e-3
+        rtol, atol = 0.15, 1e-3  # R7.8: quadtree reference
     elif wall_solid:
-        rtol, atol = 1e-3, 5e-4
+        rtol, atol = 1e-3, 5e-4  # R7.8: quadtree reference
     else:
-        rtol, atol = 5e-3, 5e-4
+        rtol, atol = 5e-3, 5e-4  # R7.8: quadtree reference
     np.testing.assert_allclose(hy["area"], a_qt, rtol=rtol, atol=atol)
     if wall_solid:
-        np.testing.assert_allclose(hy["cx"], qt["cx"], atol=0.02)
-        np.testing.assert_allclose(hy["cy"], qt["cy"], atol=0.02)
+        np.testing.assert_allclose(hy["cx"], qt["cx"], atol=0.02)  # R7.8: quadtree reference
+        np.testing.assert_allclose(hy["cy"], qt["cy"], atol=0.02)  # R7.8: quadtree reference
         if np.isfinite(qt["Ixx"]):
             # Small second moments (thin webs/caps) need a larger absolute floor.
-            np.testing.assert_allclose(hy["Ixx"], qt["Ixx"], rtol=0.05, atol=2e-5)
-            np.testing.assert_allclose(hy["Iyy"], qt["Iyy"], rtol=0.05, atol=2e-5)
+            np.testing.assert_allclose(hy["Ixx"], qt["Ixx"], rtol=0.05, atol=2e-5)  # R7.8: quadtree reference
+            np.testing.assert_allclose(hy["Iyy"], qt["Iyy"], rtol=0.05, atol=2e-5)  # R7.8: quadtree reference
 
 
 @pytest.mark.parametrize(
@@ -130,7 +130,7 @@ def test_overlap_policy_independent_label_moments():
     # Sum of wall-solid areas need not equal solid union; both backends agree per label.
     for lab in ("skin_suction_surface", "skin_pressure_surface", "spar_cap_suction_surface", "spar_cap_pressure_surface"):
         if lab in hy and lab in qt and qt[lab]["area"] > 1e-5:
-            np.testing.assert_allclose(hy[lab]["area"], qt[lab]["area"], rtol=1e-3, atol=5e-4)
+            np.testing.assert_allclose(hy[lab]["area"], qt[lab]["area"], rtol=1e-4, atol=1e-4)  # R7.8: quadtree reference
 
 
 def test_inserts_are_constructive_classifier():

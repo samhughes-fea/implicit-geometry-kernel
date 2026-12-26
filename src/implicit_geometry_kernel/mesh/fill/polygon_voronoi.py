@@ -6,7 +6,9 @@ from typing import Mapping
 
 import numpy as np
 
-from implicit_geometry_kernel.geos.geom import Polygon
+from implicit_geometry_kernel._numeric import segment_param
+
+from implicit_geometry_kernel.geos import Polygon, boundary_polygon_centroid
 from implicit_geometry_kernel.mesh.fill.polygon import (
     _area2,
     _closed_xy,
@@ -79,20 +81,16 @@ def _voronoi_cells_dual(seeds: np.ndarray) -> list[np.ndarray]:
 
 
 def _voronoi_cells(seeds: np.ndarray) -> list[np.ndarray]:
+    from scipy.spatial import QhullError
+
     try:
         return _voronoi_cells_qhull(seeds)
-    except Exception:  # Qhull refuses degenerate seed sets; the dual construction takes them
+    except QhullError:  # Qhull refuses degenerate seed sets; the exact dual construction takes them
         return _voronoi_cells_dual(seeds)
 
 
 def _cell_centroid(xy: np.ndarray) -> np.ndarray:
-    a2 = _area2(xy)
-    if abs(a2) < 1e-18:
-        return xy.mean(axis=0)
-    x, y = xy[:, 0], xy[:, 1]
-    cx = np.sum((x + np.roll(x, -1)) * (x * np.roll(y, -1) - np.roll(x, -1) * y)) / (3.0 * a2)
-    cy = np.sum((y + np.roll(y, -1)) * (x * np.roll(y, -1) - np.roll(x, -1) * y)) / (3.0 * a2)
-    return np.array([float(cx), float(cy)], float)
+    return boundary_polygon_centroid(xy)
 
 
 def _clip_cells(raw: list[np.ndarray], ring: np.ndarray, domain: Polygon) -> list[np.ndarray]:
@@ -126,7 +124,7 @@ def _inside_exactly(cell: np.ndarray, domain: Polygon) -> bool:
 
 
 def _ring_hit(p: np.ndarray, a: np.ndarray, ab: np.ndarray, l2: np.ndarray, tol: float) -> tuple[int, float] | None:
-    t = np.clip(((p - a) * ab).sum(axis=1) / l2, 0.0, 1.0)
+    t = segment_param(((p - a) * ab).sum(axis=1), l2)
     d = np.linalg.norm(a + t[:, None] * ab - p, axis=1)
     i = int(np.argmin(d))
     return (i, float(t[i])) if d[i] <= tol else None
@@ -144,7 +142,7 @@ def _snap_to_ring(cells: list[np.ndarray], ring: np.ndarray) -> tuple[np.ndarray
     n = len(ring)
     a = ring
     ab = np.roll(ring, -1, axis=0) - ring
-    l2 = np.maximum((ab * ab).sum(axis=1), 1e-300)
+    l2 = (ab * ab).sum(axis=1)
     tol = 1e-9 * max(float(np.sqrt(l2.max())), 1e-300)
     verts: list[np.ndarray] = [p for p in ring]
     index: dict[tuple[float, float], int] = {}

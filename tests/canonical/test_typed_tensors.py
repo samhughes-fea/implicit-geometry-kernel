@@ -34,8 +34,8 @@ from implicit_geometry_kernel.frames import (
     transform_vectors_swapped_to_B,
     typed_field,
 )
-from implicit_geometry_kernel.frames.typed import check_field_frames
-from implicit_geometry_kernel.integration.green import SecondMomentTensor
+from implicit_geometry_kernel.frames.tensors.typed import check_field_frames, field_unit, parse_unit
+from implicit_geometry_kernel.integration.boundary.green import SecondMomentTensor
 from implicit_geometry_kernel.mesh.shell.fields import CURVATURE_FIELD_FRAMES, NODE_FRAME_FIELD_FRAMES
 from implicit_geometry_kernel.mesh.shell.frames import ElementAxes, ReferenceFrames
 from implicit_geometry_kernel.mesh.shell.sizing import CurvatureMetric
@@ -260,3 +260,68 @@ def test_second_moments_read_in_B_by_their_frame_not_their_names():
     in_b = typed_field(t, "matrix").to("B").values
     assert in_b == pytest.approx(np.array([[t.Ixx, t.Ixy], [t.Ixy, t.Iyy]]))
     assert typed_field(t, "centroid").to("B").values == pytest.approx([-0.2, 0.1])
+
+
+# ----------------------------------------------------------------------------- units (plan RB11)
+
+@pytest.mark.parametrize("unit, exp, canonical", [
+    ("1", {}, "1"), ("m", {"m": 1}, "m"), ("m^4", {"m": 4}, "m^4"), ("1/m", {"m": -1}, "1/m"),
+    ("1/m^2", {"m": -2}, "1/m^2"), ("rad/m", {"rad": 1, "m": -1}, "rad/m"), ("m.m/m", {"m": 1}, "m"),
+    ("m.rad", {"m": 1, "rad": 1}, "m.rad"), ("m/m", {}, "1"),
+])
+def test_units_parse_to_exponents_of_the_metre_and_the_radian(unit, exp, canonical):
+    assert parse_unit(unit) == exp
+    assert TypedVectors(np.ones(3), "xyz", "vector", unit=unit).unit == canonical
+
+
+@pytest.mark.parametrize("bad", ["", "kg", "m^-1", "m^0", "1/", "m/m/m", "meters", "m^x"])
+def test_a_unit_outside_the_grammar_is_refused(bad):
+    with pytest.raises(ValueError):
+        parse_unit(bad)
+
+
+def test_a_label_is_not_a_unit_of_components():
+    assert parse_unit("index") is None and parse_unit("mixed") is None
+    with pytest.raises(ValueError, match="labels"):
+        TypedTensors(np.eye(3), "xyz", unit="index")
+
+
+def test_maps_keep_the_unit_and_a_cross_product_multiplies_units():
+    q = _rotations(N)
+    x = TypedVectors(RNG.normal(size=(N, 3)), "xyz", "vector", unit="m")
+    k = TypedVectors(RNG.normal(size=(N, 3)), "xyz", "pseudo", unit="1/m")
+    assert x.to("E", FrameAtlas(E=q)).unit == "m" and x.to("B").unit == "m"
+    assert x.cross(k).unit == "1" and x.cross(x).unit == "m^2" and k.cross(k).unit == "1/m^2"
+    assert x.cross(TypedVectors(np.ones(3), "xyz", "vector")).unit is None  # unstated stays unstated
+    t = TypedTensors(np.eye(3), "xyz", unit="m^4")
+    col = t.to("B").voigt(shear=2.0)
+    assert col.unit == "m^4" and col.tensor().unit == "m^4" and col.to("xyz").unit == "m^4"
+
+
+@pytest.mark.parametrize("cls", DECLARED, ids=lambda c: c.__name__)
+def test_every_declared_field_states_its_unit_and_typed_fields_carry_it(cls):
+    for name, (_frame, kind, unit) in cls.FIELD_FRAMES.items():
+        assert field_unit(cls, name) == unit
+        if kind in ("point", "vector", "pseudo", "tensor"):
+            assert parse_unit(unit) is not None, (cls.__name__, name)
+
+
+def test_typed_fields_carry_their_declared_units():
+    t = SecondMomentTensor(2.0, np.array([0.1, -0.2]), np.array([[5.0, 0.3], [0.3, 1.0]]))
+    assert typed_field(t, "matrix").to("B").unit == "m^4"
+    frames = reference_axis(_blade(lambda z: (0.0, 0.0))).frames([1.0])
+    assert typed_field(frames, "kappa").unit == "1/m" and typed_field(frames, "point").unit == "m"
+    assert field_unit(frames, "s") == "m" and field_unit(frames, "ds_dz") == "1"
+    assert field_unit({}, "theta", declared=CURVATURE_FIELD_FRAMES) == "rad"
+    with pytest.raises(KeyError):
+        field_unit(frames, "nonexistent")
+
+
+def test_a_declaration_without_a_unit_or_with_a_wrong_one_is_a_problem():
+    two = type("Old", (), {"FIELD_FRAMES": {"x": ("xyz", "point")}})
+    assert "declare (frame, kind, unit)" in check_field_frames(two)[0]
+    bad = type("Bad", (), {"FIELD_FRAMES": {"x": ("xyz", "point", "1/m"), "i": ("xyz", "vector", "index"),
+                                              "f": (None, "scalar", "mixed"), "u": (None, "scalar", "kg")}})
+    problems = " ".join(check_field_frames(bad))
+    assert "a point is in m" in problems and "only scalars are 'index'" in problems
+    assert "only parameter components are 'mixed'" in problems and "'kg'" in problems

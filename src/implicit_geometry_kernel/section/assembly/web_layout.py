@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
-from implicit_geometry_kernel.contract.errors import (
+from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES as _TOL
+from implicit_geometry_kernel.contract import (
     InfeasibleSectionGeometry,
 )
 
 import numpy as np
 
-from implicit_geometry_kernel.sdf.kernels.csg import offset
+from implicit_geometry_kernel.sdf import offset
 
 
 def _default_y_search(airfoil_sdf, y_search=None):
@@ -45,7 +46,7 @@ def _interp_crossing_1d(y_vals, phi_vals, idx, x_query, phi_inner, bisection_ite
                 y1, p1 = ym, pm
             else:
                 y0, p0 = ym, pm
-    return y0 - p0 * (y1 - y0) / (p1 - p0 + 1e-30)
+    return y0 - p0 * (y1 - y0) / (p1 - p0) if p1 != p0 else y0
 
 
 def inner_y_at_x(
@@ -334,11 +335,13 @@ def resolve_web_anchors(
                 )
                 anchors = (x_try, float(y_top), float(y_bot))
                 break
-            except ValueError:
+            except ValueError as exc:
                 # Pull LE-ward; last step forces near leading-edge floor.
+                from implicit_geometry_kernel.provenance import emit_event
+                emit_event("fallback", "section.assembly.web_layout", "the web foot did not resolve here; it is pulled toward the leading edge", error=str(exc))
                 frac = (step + 1) / float(n_steps)
                 x_try = float(x0) - frac * (float(x0) - x_floor)
-                if x_try <= x_floor + 1e-12:
+                if x_try <= x_floor + _TOL.coincident:
                     x_try = x_floor
         if anchors is None:
             dropped.append(DroppedWeb(x_m=float(x0), reason="no_inner_skin_intercept", index=i))

@@ -66,7 +66,7 @@ def test_outer_cap_edge_moves_inward_on_a_pressure_surface_above_the_chord():
     slope = float(np.interp(f, x, np.gradient(lower, x)))
     inward_xi = -slope / np.hypot(1.0, slope)
     expected = f + inward_xi * (0.01 + 0.02) / 1.0
-    assert geo._outer_fraction_to_midplane(1.0, f, "pressure") == pytest.approx(expected, abs=1e-4)
+    assert geo._outer_fraction_to_midplane(1.0, f, "pressure") == pytest.approx(expected, abs=1e-4)  # R8.5: slope by np.gradient
 
 
 @pytest.mark.parametrize("code", ["0012", "4412", "4406", "6409"])

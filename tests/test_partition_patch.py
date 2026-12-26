@@ -37,7 +37,7 @@ def test_a_cylinder_skin_is_singly_curved_with_the_mid_surface_radius(cylinder_s
         sp = cylinder_skin.at(t, 2.0)
         assert sp.kind == "SINGLY"
         assert sp.k1 == 0.0
-        assert abs(sp.k2) == pytest.approx(1.0 / radius, rel=5e-3)
+        assert abs(sp.k2) == pytest.approx(1.0 / radius, rel=5e-3)  # R8.10: curvature of the patch
         assert abs(sp.d2 @ np.array([0.0, 0.0, 1.0])) < 1e-6
 
 
@@ -55,7 +55,7 @@ def test_analytic_derivatives_match_finite_differences(cylinder_skin):
     assert np.allclose(d["x_t"], (patch(t + eps, z) - patch(t - eps, z)) / (2 * eps), atol=1e-5)
     assert np.allclose(d["x_z"], (patch(t, z + eps) - patch(t, z - eps)) / (2 * eps), atol=1e-5)
     xt = lambda zz: patch.derivatives(t, zz)["x_t"]  # noqa: E731
-    assert np.allclose(d["x_tz"], (xt(z + eps) - xt(z - eps)) / (2 * eps), atol=1e-3)
+    assert np.allclose(d["x_tz"], (xt(z + eps) - xt(z - eps)) / (2 * eps), atol=1e-8)
 
 
 def test_a_twisted_tapered_skin_is_doubly_curved():

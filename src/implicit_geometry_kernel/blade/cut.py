@@ -29,9 +29,11 @@ import numpy as np
 from implicit_geometry_kernel.blade.stations import Stringer, TipClosure, TransverseMember
 
 if TYPE_CHECKING:
+    from implicit_geometry_kernel.integration import ThinWallIntegrals
     from implicit_geometry_kernel.blade.shell_graph import MidSurface, ShellGraph
     from implicit_geometry_kernel.blade.solid_regions import SolidRegion
-    from implicit_geometry_kernel.section.midlines.host import SectionMidlineHost
+    from implicit_geometry_kernel.blade.trailing_edge import TrailingEdgeMeasures
+    from implicit_geometry_kernel.section.inputs import SectionMidlineHost
 
 
 @dataclass(frozen=True)
@@ -45,7 +47,7 @@ class SectionWall:
     face each other across the bond, as index arrays into the two midlines.
     """
 
-    FIELD_FRAMES: ClassVar[dict] = {"points": ("xyz", "point"), "bonds": (None, "scalar")}
+    FIELD_FRAMES: ClassVar[dict] = {"points": ("xyz", "point", "m"), "bonds": (None, "scalar", "index")}
 
     label: str
     kind: str
@@ -77,7 +79,7 @@ class SectionWall:
 class CellPolygon:
     """A closed cell of the section: its wall-midline polygon and the walls around it."""
 
-    FIELD_FRAMES: ClassVar[dict] = {"points": ("xyz", "point")}
+    FIELD_FRAMES: ClassVar[dict] = {"points": ("xyz", "point", "m")}
 
     id: int
     points: np.ndarray  # (n, 3), first point repeated at the end
@@ -119,6 +121,11 @@ class SectionCut:
     station_webs: int = 0
     station_family: str = ""
     tip_closure: Optional[TipClosure] = None
+    # How the loft that made the cut builds its shell graph. These are fields so
+    # that ``dataclasses.replace`` carries them to the copy (BG-125).
+    _wall_reference: str = field(default="mid", repr=False, compare=False)
+    _trailing_edge: str = field(default="pinch", repr=False, compare=False)
+    _te_measures: Optional[TrailingEdgeMeasures] = field(default=None, repr=False, compare=False)
 
     def wall(self, label: str) -> SectionWall:
         """The wall with a given label.
@@ -142,6 +149,40 @@ class SectionCut:
             if w.label == label:
                 return w
         raise KeyError(f"no wall '{label}'. Walls: {', '.join(w.label for w in self.walls)}")
+
+    def thin_wall_strips(self) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
+        """The walls as straight strips for :func:`~implicit_geometry_kernel.integration.thin_wall_integrals`.
+
+        One strip per wall segment on the wall's own mid-line (a spar cap on its own
+        mid-line, so its offset from the skin is in the moments), with the wall's
+        thickness. The strips of one wall are mitred where it turns; walls are not
+        trimmed where they meet, so a web runs to the mid-line of the wall it stands
+        on. A section jet (:func:`~implicit_geometry_kernel.blade.probe`) trims them.
+
+        Returns
+        -------
+        tuple of ndarray
+            Start points ``(n, 2)``, end points ``(n, 2)`` and thicknesses ``(n,)``, metres.
+        """
+        from implicit_geometry_kernel.integration import as_strips
+
+        parts = [as_strips(w.xy, w.thickness) for w in self.walls if float(w.thickness) != 0.0 and len(w.xy) >= 2]
+        if not parts:
+            return np.zeros((0, 2)), np.zeros((0, 2)), np.zeros(0)
+        return (np.concatenate([q[0] for q in parts]), np.concatenate([q[1] for q in parts]),
+                np.concatenate([q[2] for q in parts]))
+
+    def integrals(self) -> "ThinWallIntegrals":
+        """Thin-wall area, centroid and second moments of the cut's walls (R7.24).
+
+        Returns
+        -------
+        ThinWallIntegrals
+            The integrals of ``thin_wall_strips()``, in the cut's ``x, y``.
+        """
+        from implicit_geometry_kernel.integration import thin_wall_integrals
+
+        return thin_wall_integrals(self)
 
     def walls_of(self, kind: str) -> Tuple[SectionWall, ...]:
         """The walls of one kind.

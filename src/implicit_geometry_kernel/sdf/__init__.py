@@ -40,57 +40,113 @@ from __future__ import annotations
 
 from implicit_geometry_kernel._deprecation import deprecated_exports
 
-from typing import Any, Protocol, runtime_checkable
-
-@runtime_checkable
-class SDFCallable(Protocol):
-    """Callable signed-distance field interface: (x, y) -> ndarray."""
-
-    def __call__(self, x: Any, y: Any) -> Any: ...
-
-from implicit_geometry_kernel.sdf.kernels.primitives import sdf_box, sdf_capsule, sdf_circle, sdf_ellipse, sdf_half_plane, sdf_oriented_box, sdf_polygon, sdf_rounded_box, sdf_segment
-from implicit_geometry_kernel.sdf.kernels.csg import blend, intersect, intersect_all, offset, shell, smooth_intersect, smooth_subtract, smooth_union, subtract, union, union_all
-from implicit_geometry_kernel.sdf.kernels.transforms import (
+from implicit_geometry_kernel.sdf.kernels import (
+    SDFCallable,
     SDFFrame,
+    SDFGrid,
+    blend,
+    intersect,
+    intersect_all,
     mirror_field_x,
     mirror_field_y,
+    offset,
     rotate_field,
     rotate_points,
     scale_field,
+    sdf_box,
+    sdf_capsule,
+    sdf_circle,
+    sdf_ellipse,
+    sdf_half_plane,
+    sdf_oriented_box,
+    sdf_polygon,
+    sdf_polyline_unsigned_numba,
+    sdf_rounded_box,
+    sdf_segment,
+    shell,
+    smooth_intersect,
+    smooth_subtract,
+    smooth_union,
+    subtract,
     translate_field,
+    union,
+    union_all,
 )
-from implicit_geometry_kernel.sdf.kernels.grid import SDFGrid  # noqa: E402
-from implicit_geometry_kernel.sdf.shapes.airfoil import AirfoilSDF  # noqa: E402
 from implicit_geometry_kernel.sdf.nodes import (
+    Box,
     CallableField,
+    CallableSDF,
     Capsule,
     Circle,
-    Box,
+    ComplementNode,
+    EvalCache,
     Expr,
+    FeatureKind,
+    FeatureSpec,
+    FeatureTable,
+    FieldOffsetNode,
+    FieldSample,
     HalfPlane,
     Intersect,
+    LawOffsetNode,
+    LoftedPolygonSDF,
+    MaxNode,
+    NO_FEATURE,
     Offset,
     OrientedBox,
     Polygon,
-    RoundedBox,
+    PolylineBandSDF,
+    PriorityUnionNode,
     Rotate,
+    RoundedBox,
+    SDFNode,
     Shell,
     Slab,
+    SpanIntervalNode,
     Subtract,
+    TagNode,
+    TrimNode,
     Union,
     eval_expr,
     eval_expr_batch,
+    expr_bbox,
     subtract_expr,
     union_expr,
 )
-from implicit_geometry_kernel.sdf.nodes.base import FeatureKind, FeatureSpec, FeatureTable, FieldSample, NO_FEATURE, SDFNode
-from implicit_geometry_kernel.sdf.nodes.tagged import PriorityUnionNode, TagNode
-from implicit_geometry_kernel.sdf.nodes.lofted import LoftedPolygonSDF
-from implicit_geometry_kernel.sdf.nodes.span import ComplementNode, LawOffsetNode, MaxNode, SpanIntervalNode
-from implicit_geometry_kernel.sdf.distance import DistanceRecord, declare_distance, distance_record
-from implicit_geometry_kernel.sdf.gradient import GradientUnavailable, declare_gradient, field_gradient
-from implicit_geometry_kernel.sdf.solve import GeometrySolver, SolveResult, intersect_fields
-from implicit_geometry_kernel.sdf.shapes.smooth_curve import CurveDistance, CurveSampling, SmoothCurve, distance_hessian, line_field
+from implicit_geometry_kernel.sdf.shapes import (
+    AirfoilSDF,
+    CurveDistance,
+    CurveSampling,
+    SmoothCurve,
+    chord_stations,
+    distance_hessian,
+    line_field,
+    naca_five_digit_vertices,
+    naca_four_digit_thickness,
+    naca_four_digit_vertices,
+    naca_six_series_vertices,
+    resolve_spacing,
+)
+from implicit_geometry_kernel.sdf.analysis import (
+    DistanceRecord,
+    GeometrySolver,
+    GradientUnavailable,
+    LabelTies,
+    SolveResult,
+    declare_distance,
+    declare_gradient,
+    distance_record,
+    erosions_of_supersets,
+    require_zero_set,
+    ZeroSetError,
+    field_gradient,
+    intersect_fields,
+    label_rates,
+    LabelRates,
+    label_ties,
+    margin_gradient,
+    shape_velocity,
+)
 
 __all__ = [
     "SDFCallable",
@@ -120,16 +176,21 @@ __all__ = [
     "TagNode", "PriorityUnionNode",
     "ComplementNode", "MaxNode", "LawOffsetNode", "SpanIntervalNode",
     "LoftedPolygonSDF", "GeometrySolver", "SolveResult",
-    "DistanceRecord", "declare_distance", "distance_record",
+    "DistanceRecord", "declare_distance", "distance_record", "ZeroSetError", "erosions_of_supersets", "require_zero_set",
     "GradientUnavailable", "declare_gradient", "field_gradient",
+    "LabelTies", "label_ties", "margin_gradient", "LabelRates", "label_rates",
     # smooth curves and analytic distance (decision 0017)
     "SmoothCurve", "CurveDistance", "CurveSampling", "distance_hessian", "line_field", "intersect_fields",
+    # names the packages above build on (provisional, U5)
+    "EvalCache", "FieldOffsetNode", "TrimNode", "CallableSDF", "PolylineBandSDF", "expr_bbox",
+    "chord_stations", "resolve_spacing", "naca_four_digit_thickness", "naca_four_digit_vertices",
+    "naca_five_digit_vertices", "naca_six_series_vertices", "sdf_polyline_unsigned_numba", "shape_velocity",
 ]
 
 __deprecated__ = {
-    # old public name: (where it lives now, what to use instead); warns until 0.9.16
+    # old public name: (where it lives now, what to use instead); warns until 0.9.18
     "compile_expr": ("implicit_geometry_kernel.sdf.nodes.csg:compile_expr", "Expr with union_expr"),
     "flapwise_aligned_web_angle": ("implicit_geometry_kernel.sdf.kernels.transforms:flapwise_aligned_web_angle", "nothing public (an internal helper)"),
     "intersect_expr": ("implicit_geometry_kernel.sdf.nodes.csg:intersect_expr", "Expr with union_expr"),
 }
-__getattr__ = deprecated_exports(__name__, __deprecated__, removed_in="0.9.16")
+__getattr__ = deprecated_exports(__name__, __deprecated__, removed_in="0.9.18")

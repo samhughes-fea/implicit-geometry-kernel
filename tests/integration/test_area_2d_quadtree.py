@@ -37,7 +37,7 @@ def test_contour_from_circle_is_closed():
     c = field.contour
     assert np.allclose(c[0], c[-1], atol=1e-6)
     radii = np.hypot(c[:-1, 0], c[:-1, 1])
-    assert np.allclose(radii, 0.2, atol=0.02)
+    assert np.allclose(radii, 0.2, atol=0.02)  # R7.8: contour within two leaves
 
 
 def test_quadtree_spec_from_points():

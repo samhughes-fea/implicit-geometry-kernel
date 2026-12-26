@@ -33,7 +33,9 @@ from typing import Sequence
 
 import numpy as np
 
-from implicit_geometry_kernel.contract.errors import InfeasibleSectionGeometry
+from implicit_geometry_kernel._numeric import segment_param
+
+from implicit_geometry_kernel.contract import InfeasibleSectionGeometry
 
 #: the limits :func:`feasibility_margins` measures
 LIMITS = ("skin_closure", "web_intercept", "web_gap")
@@ -108,9 +110,9 @@ def _distance_to_outline(points: np.ndarray, outline: np.ndarray) -> np.ndarray:
     a = outline
     b = np.roll(outline, -1, axis=0)
     ab = b - a
-    len2 = np.maximum(np.einsum("ij,ij->i", ab, ab), 1e-300)
+    len2 = np.einsum("ij,ij->i", ab, ab)
     p = points[:, None, :]
-    t = np.clip(np.einsum("kij,ij->ki", p - a[None], ab) / len2[None], 0.0, 1.0)
+    t = segment_param(np.einsum("kij,ij->ki", p - a[None], ab), len2[None])
     foot = a[None] + t[..., None] * ab[None]
     return np.min(np.linalg.norm(p - foot, axis=2), axis=1)
 

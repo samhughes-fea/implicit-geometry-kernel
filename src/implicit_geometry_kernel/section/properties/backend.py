@@ -7,9 +7,14 @@ from typing import Literal
 import numpy as np
 
 from implicit_geometry_kernel._env import env_setting, env_source
-from implicit_geometry_kernel.integration.spec import QuadtreeSpec
+from implicit_geometry_kernel.integration import QuadtreeSpec
 
 PropsBackend = Literal["grid", "quadtree", "hybrid", "green"]
+
+#: Which of the kernel's two integration methods (``integration.INTEGRATION_METHODS``) each
+#: backend is: ``hybrid`` and ``green`` integrate the walls round their boundaries, ``quadtree``
+#: and ``grid`` sum over cells. The two boundary backends still send residual labels to the quadtree.
+BACKEND_METHOD: dict[str, str] = {"hybrid": "boundary", "green": "boundary", "quadtree": "area", "grid": "area"}
 
 
 def _rotation_invariant_min_extent(verts: np.ndarray) -> float:
@@ -92,7 +97,7 @@ def quadtree_spec_for_airfoil(
     )
 
 
-def quadtree_spec_to_dict(spec: QuadtreeSpec) -> dict[str, float | int | bool | None]:
+def quadtree_spec_to_dict(spec: QuadtreeSpec) -> dict[str, float | int | bool | str | None]:
     """A :class:`QuadtreeSpec` as a plain dict, for reports and JSON."""
     return {
         "x_min": float(spec.x_min),
@@ -103,9 +108,11 @@ def quadtree_spec_to_dict(spec: QuadtreeSpec) -> dict[str, float | int | bool | 
         "min_cell_size": float(spec.min_cell_size),
         "refine_band": float(spec.refine_band),
         "refine_band_scale": float(spec.refine_band_scale),
-        "refine_probes": str(spec.refine_probes),  # type: ignore
+        "refine_probes": str(spec.refine_probes),
         "max_cells": int(spec.max_cells) if spec.max_cells is not None else None,
         "square_cells": bool(spec.square_cells),
         "root_cell_size": float(spec.root_cell_size) if spec.root_cell_size is not None else None,
         "thin_band": bool(spec.thin_band),
+        "cut_rule": str(spec.cut_rule),
+        "cut_order": int(spec.cut_order),
     }

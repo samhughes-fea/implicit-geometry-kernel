@@ -8,6 +8,8 @@ from typing import Mapping, Sequence
 
 import numpy as np
 
+from implicit_geometry_kernel._numeric import segment_param
+
 
 
 def _run_distances(run, pts: np.ndarray) -> np.ndarray:
@@ -21,8 +23,7 @@ def _run_distances(run, pts: np.ndarray) -> np.ndarray:
     a = xy[:-1]
     ab = np.diff(xy, axis=0)
     offset = query[:, None, :] - a[None, :, :]
-    denom = np.maximum((ab * ab).sum(axis=1), 1e-30)
-    t = np.clip(np.sum(offset * ab[None, :, :], axis=2) / denom, 0.0, 1.0)
+    t = segment_param(np.sum(offset * ab[None, :, :], axis=2), (ab * ab).sum(axis=1))
     proj = a[None, :, :] + t[:, :, None] * ab[None, :, :]
     return np.linalg.norm(proj - query[:, None, :], axis=2).min(axis=1)
 

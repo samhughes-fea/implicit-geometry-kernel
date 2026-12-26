@@ -100,6 +100,7 @@ QUALITY_DTYPE = np.dtype([
     ("warp", float),
     ("scaled_jacobian", float),
     ("condition", float),
+    ("target_edge", float),
 ])
 """One row per element. ``shell_volume`` is area times thickness, not a solid volume.
 
@@ -167,7 +168,7 @@ def _fill_block(table: np.ndarray, jmax: np.ndarray, area_out: np.ndarray,
     nxt = np.roll(p, -1, axis=1) - p
     la = np.linalg.norm(prev, axis=2)
     lb = np.linalg.norm(nxt, axis=2)
-    cos = np.sum(prev * nxt, axis=2) / np.maximum(la * lb, 1e-30)
+    cos = np.divide(np.sum(prev * nxt, axis=2), la * lb, out=np.zeros_like(la), where=la * lb > 0.0)
     angles = np.degrees(np.arccos(np.clip(cos, -1.0, 1.0)))
     angles = np.where((la <= 1e-15) | (lb <= 1e-15), 0.0, angles)
     n = p.shape[1]
@@ -208,7 +209,7 @@ def _fill_block(table: np.ndarray, jmax: np.ndarray, area_out: np.ndarray,
         jac = np.divide(jac, peak[:, None], out=jac.copy(), where=(peak > 0.0)[:, None])
         longest = np.max(lengths, axis=1)
         gap = 0.5 * (p[:, 0] + p[:, 2]) - 0.5 * (p[:, 1] + p[:, 3])
-        warp = np.where(longest <= 1e-15, 0.0, np.linalg.norm(gap, axis=1) / np.maximum(longest, 1e-30))
+        warp = np.divide(np.linalg.norm(gap, axis=1), longest, out=np.zeros_like(longest), where=longest > 1e-15)
     else:
         rolled = np.roll(xy, -1, axis=1)
         signed = 0.5 * np.sum(xy[..., 0] * rolled[..., 1] - xy[..., 1] * rolled[..., 0], axis=1)
@@ -309,6 +310,7 @@ def _measure(nodes: np.ndarray, elements: Sequence[Sequence[int]], thickness: np
                 0.0,
                 1.0,
                 _warp(p),
+                0.0,
                 0.0,
                 0.0,
             )

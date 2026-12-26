@@ -4,34 +4,25 @@ Part of :mod:`implicit_geometry_kernel.mesh.shell.shell_mesh`, split out of it i
 """
 from __future__ import annotations
 
-from typing import Iterable, Sequence
+from typing import Sequence
 
 import numpy as np
 
-from implicit_geometry_kernel.blade.topology import (
-    section_cut_near,
+from implicit_geometry_kernel.blade.topology.crossings import (
+    ShellEvent,
+    anchor_stations as _anchor_stations,
+    closure_events as _closure_events,
+    key_crossing_stations,
+    shell_events as _shell_events,
+    unique_z as _unique_z,
+    web_events as _web_events,
 )
-from implicit_geometry_kernel.blade.topology.crossings import key_crossing_stations
+from implicit_geometry_kernel.provenance import emit_event
+from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES
 
 
 TIP_H_OVER_C = 0.05
 """Default shell edge as a fraction of the local chord. ``h`` or ``n_span`` leaves it off."""
-
-
-def _unique_z(zs: Iterable[float], *, abs_tol: float = 1e-3) -> tuple[float, ...]:
-    """Sorted stations merged when closer than ``abs_tol`` (metres).
-
-    A key-crossing can land within a millimetre of an anchor; those must
-    collapse to one station so neighbouring bays weld the same nodes.
-    """
-    ordered = sorted(float(z) for z in zs)
-    if not ordered:
-        return ()
-    out = [ordered[0]]
-    for z in ordered[1:]:
-        if abs(z - out[-1]) > abs_tol:
-            out.append(z)
-    return tuple(out)
 
 
 def _chord_at(geo, z: float) -> float:
@@ -70,97 +61,114 @@ def _n_bays(distance: float, s: float) -> int:
     return min(range(lo, hi + 1), key=lambda n: (abs(n - target), n))
 
 
+#: The most one bay may be longer than the bay beside it (decision 0052, rule 4).
+_PITCH_GROWTH = 2.0
+
+
+def _graded_rows(a: float, b: float, s: float, before: float | None, after: float | None) -> list[float]:
+    """Rows inside ``(a, b)`` whose pitch grows away from a short bay at either end.
+
+    ``before`` and ``after`` are the lengths of the bays that end at ``a`` and
+    start at ``b`` (``None`` where that bay is not short). The pitch follows
+    the size function ``min(s, before * g**n, after * g**m)`` with ``g`` the
+    growth :data:`_PITCH_GROWTH` and ``n``, ``m`` counted in bays from each
+    end: rows stand at equal steps of its measure (equidistribution), so two
+    neighbouring bays differ by at most ``g`` and none is longer than ``s``.
+    """
+    rate = float(np.log(_PITCH_GROWTH))
+    z = np.linspace(a, b, 2001)
+    size = np.full_like(z, float(s))
+    if before is not None:
+        size = np.minimum(size, before * np.exp(rate * _bays_from(z - a, before, rate)))
+    if after is not None:
+        size = np.minimum(size, after * np.exp(rate * _bays_from(b - z, after, rate)))
+    measure = np.concatenate([[0.0], np.cumsum(0.5 * (1.0 / size[1:] + 1.0 / size[:-1]) * np.diff(z))])
+    n = max(int(np.ceil(measure[-1] - 1e-9)), 1)
+    return [float(v) for v in np.interp(np.arange(1, n) * measure[-1] / n, measure, z)]
+
+
+def _bays_from(distance: np.ndarray, first: float, rate: float) -> np.ndarray:
+    """How many bays from a short bay of length ``first`` a point at ``distance`` is, the pitch growing at ``rate``."""
+    return np.log1p(rate * distance / first) / rate
+
+
 def _fill_gaps(stations: Sequence[float], s_at) -> tuple[float, ...]:
-    """Fit regular stations into the gaps. ``s_at(z)`` is the local target edge."""
+    """Fit regular stations into the gaps. ``s_at(z)`` is the local target edge.
+
+    A gap beside a bay shorter than half the target edge (an event close to
+    another row) is filled with rows whose pitch grows from that bay's
+    (:func:`_graded_rows`); every other gap with equal bays.
+    """
     zs = sorted(float(z) for z in stations)
     if len(zs) < 2:
         return tuple(zs)
+    size = [min(s_at(a), s_at(b)) for a, b in zip(zs, zs[1:])]
+    short = [b - a < 0.5 * s for a, b, s in zip(zs, zs[1:], size)]
     out = [zs[0]]
-    for z in zs[1:]:
-        start = out[-1]
-        s = min(s_at(start), s_at(z))
-        n = _n_bays(z - start, s)
-        if n > 1:
-            step = (z - start) / n
-            out.extend(start + step * k for k in range(1, n))
+    for i, z in enumerate(zs[1:]):
+        start, s = zs[i], size[i]
+        before = zs[i] - zs[i - 1] if i > 0 and short[i - 1] else None
+        after = zs[i + 2] - zs[i + 1] if i + 1 < len(short) and short[i + 1] else None
+        if not short[i] and (before is not None or after is not None):
+            out.extend(_graded_rows(start, z, s, before, after))
+        else:
+            n = _n_bays(z - start, s)
+            if n > 1:
+                step = (z - start) / n
+                out.extend(start + step * k for k in range(1, n))
         out.append(z)
     return _unique_z(out)
 
 
 def _drop_stations(geo) -> tuple[float, ...]:
-    """Span where a web with no stored end leaves the section.
+    """Span rows at the geometric entries and exits of the webs."""
+    return _unique_z(event.z for event in _web_events(geo))
 
-    Leading-edge and pitch-axis webs are dropped, not slid, when they miss the
-    inner skin. The station sits on that change.
+
+def _closure_contacts(geo, events) -> tuple[float, ...]:
+    """Span rows at contact on either side of the finite closure."""
+    return _unique_z(event.z for event in _closure_events(geo, events))
+
+
+def _band_events(sub_partitions) -> tuple[ShellEvent, ...]:
+    """Property boundaries with their owning bands when they specify a span window."""
+    return tuple(ShellEvent(float(z), "band_window", band.name, change)
+                 for band in sub_partitions if band.z_range is not None
+                 for z, change in zip(band.z_range, ("seed", "termination")))
+
+
+OBSERVED_EVENTS = ("web_intersection", "cap_closure_contact")
+"""Event kinds located by bisection on the geometry that may share a row. Every other
+kind is a row exactly: an authored ``z`` (a station, a rib, the end of a window), or a
+key crossing, whose two lines must meet on a row until lines closer than ``e h`` are
+one line (decision 0052, rule 1)."""
+
+
+def _share_rows(events: Sequence[ShellEvent], rows: Sequence[float], s_at) -> tuple[float, ...]:
+    """``rows`` with observed events closer than ``e h`` on one row (decision 0052, rule 3).
+
+    ``rows`` holds a row at every event. An observed event within
+    ``Tolerances.mesh_line`` times the local target edge ``s_at(z)`` of another row
+    gives up its own and takes that one: the nearest row that is not an observed
+    event's, else the first observed event of its cluster. Each event that moves is
+    reported as a ``clamp`` event with its distance, at most that fraction of the edge.
     """
-    webs = [w for w in getattr(geo.region_graph, "webs", ()) or () if w.z1 is None]
-    if not webs:
-        return ()
-    z0, z1 = float(geo.stations[0].z), float(geo.stations[-1].z)
-    tip = section_cut_near(geo, z1)
-    if tip is None:
-        return ()
-    dropped_tip = {int(i) for i in (getattr(tip, "dropped_web_indices", ()) or ())}
-    need = [w for w in webs if int(w.index) in dropped_tip]
-    if not need:
-        return ()
-    root = section_cut_near(geo, z0)
-    dropped_root = {int(i) for i in (getattr(root, "dropped_web_indices", ()) or ())} if root is not None else set()
-    found: list[float] = []
-    span = max(z1 - z0, 1.0)
-    for web in need:
-        if int(web.index) in dropped_root:
+    e = DEFAULT_TOLERANCES.mesh_line
+    observed = sorted((ev for ev in events if ev.kind in OBSERVED_EVENTS), key=lambda ev: ev.z)
+    own = {float(ev.z) for ev in observed}
+    kept = [float(z) for z in rows if float(z) not in own]
+    for ev in observed:
+        z = float(ev.z)
+        reach = e * float(s_at(z))
+        near = [r for r in kept if abs(r - z) <= reach]
+        if not near:
+            kept.append(z)
             continue
-        lo, hi = z0, z1
-        for _ in range(40):
-            mid = 0.5 * (lo + hi)
-            cut = section_cut_near(geo, mid)
-            dropped = {int(i) for i in (getattr(cut, "dropped_web_indices", ()) or ())} if cut is not None else set()
-            if int(web.index) in dropped:
-                hi = mid
-            else:
-                lo = mid
-            if hi - lo < 1e-6 * span:
-                break
-        if z0 + 1e-9 < hi < z1 - 1e-9:
-            found.append(hi)
-    return tuple(found)
-
-
-def _anchor_stations(geo, *, defining: bool = True) -> tuple[float, ...]:
-    """Spanwise stations the section sample (``defining=True``) or the mesh must contain.
-
-    The root, the tip, the birth and death of each web (including a web that
-    leaves the section with no authored end), every rib and other transverse
-    member, the ends of stringers and ply drops, and a key crossing. With
-    ``defining`` (the section sample) every defining station is added too.
-    The mesh anchors only these topology events (``defining=False``): a
-    defining station where nothing starts or stops is a sample of a smooth
-    loft, and the span sagitta check (R9.15) adds a mesh station wherever the
-    loft bows between two mesh stations (BG-069).
-    """
-    key = "_mesh_anchor_z" if defining else "_mesh_event_z"
-    cached = geo.__dict__.get(key)
-    if cached is not None:
-        return cached
-    z0, z1 = float(geo.stations[0].z), float(geo.stations[-1].z)
-    if defining:
-        zs = [float(station.z) for station in geo.stations]
-    else:
-        zs = [z0, z1]
-    zs.append(float(geo.tip_closure_z))
-    zs.extend(float(z) for z in geo.forced_stations())
-    zs.extend(float(member.z) for member in geo.transverse)
-    for anchor in getattr(geo.region_graph, "anchors", ()) or ():
-        for z in (getattr(anchor, "z0", None), getattr(anchor, "z1", None)):
-            if z is not None and z0 < float(z) < z1:
-                zs.append(float(z))
-    zs.extend(_drop_stations(geo))
-    found = _unique_z(z for z in zs if z0 - 1e-9 <= z <= z1 + 1e-9)
-    found = _unique_z(list(found) + list(key_crossing_stations(geo, found)))
-    geo.__dict__[key] = found
-    return found
-
+        row = min(near, key=lambda r: abs(r - z))
+        emit_event("clamp", "mesh.shell.stations",
+                   f"the {ev.change or ev.kind} of {ev.feature} at z = {z:.9g} m shares the mesh row at z = {row:.9g} m",
+                   feature=ev.feature, event=ev.kind, event_z=z, row_z=row, distance=abs(row - z), reach=reach)
+    return _unique_z(kept)
 
 def _refine_stations(zs: Sequence[float], z0: float, z1: float,
                      refine: Sequence[tuple[float, float, float]]) -> tuple[float, ...]:
@@ -220,11 +228,40 @@ def mesh_stations(geo, n_span: int | None = None, *, h: float | None = None,
         base = [z for z in zs if z0 - 1e-9 <= z <= z1 + 1e-9]
         return _unique_z(list(base) + list(key_crossing_stations(geo, base)))
     s_at = lambda z, _h=h, _f=h_over_c: _target_edge(geo, z, _h, _f)
+    anchors = _share_rows(_shell_events(geo), anchors, s_at)
     filled = _fill_gaps(anchors, s_at)
     filled = _refine_stations(filled, z0, z1, refine)
-    crossings = key_crossing_stations(geo, filled)
+    crossings = _crossings_off_rows(key_crossing_stations(geo, filled), filled, s_at)
     if crossings:
         filled = _fill_gaps(tuple(filled) + tuple(crossings), s_at)
     return filled
+
+
+def _crossings_off_rows(crossings: Sequence[float], rows: Sequence[float], s_at) -> tuple[float, ...]:
+    """The key crossings that need a row of their own (decision 0052, rules 1 and 3).
+
+    A crossing within ``Tolerances.mesh_line`` times the local target edge of a
+    row shares that row: there the two keys are closer than ``e h``, so they
+    are one mesh line (rule 1), and two events that close share one row
+    (rule 3). Each one that shares is reported as a ``clamp`` event with its
+    distance. A row of its own that close would be a bay of any length down to
+    the bisection's resolution, and the pitch grading from it (rule 4) would
+    fill the span with rows.
+    """
+    e = DEFAULT_TOLERANCES.mesh_line
+    rows = sorted(float(r) for r in rows)
+    own = []
+    for z in crossings:
+        z = float(z)
+        reach = e * float(s_at(z))
+        row = min(rows, key=lambda r: abs(r - z)) if rows else None
+        if row is None or abs(row - z) > reach:
+            own.append(z)
+            continue
+        emit_event("clamp", "mesh.shell.stations",
+                   f"the key crossing at z = {z:.9g} m shares the mesh row at z = {row:.9g} m",
+                   feature="key_crossing", event="key_crossing", event_z=z, row_z=row,
+                   distance=abs(row - z), reach=reach)
+    return tuple(own)
 
 

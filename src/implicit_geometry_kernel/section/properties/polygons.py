@@ -7,7 +7,7 @@ from typing import Any, Mapping
 import numpy as np
 from implicit_geometry_kernel.section.boundary import MultiPolygon, Polygon
 
-from implicit_geometry_kernel.integration.shoelace import (
+from implicit_geometry_kernel.integration import (
     section_properties_S,
 )
 
@@ -35,7 +35,9 @@ def _origin_moments(poly: Polygon | MultiPolygon) -> tuple[float, float, float, 
                 continue
             try:
                 a, (cx, cy), ixx, iyy, ixy = section_properties_S(g)
-            except (ValueError, ZeroDivisionError):
+            except (ValueError, ZeroDivisionError) as exc:
+                from implicit_geometry_kernel.provenance import emit_event
+                emit_event("fallback", "section.properties.polygons", "a part's moments failed and it is left out", error=str(exc))
                 continue
             if a <= 0.0:
                 continue
@@ -59,7 +61,9 @@ def _props_from_poly(poly: Polygon | MultiPolygon) -> dict[str, float]:
         return _empty_props()
     try:
         area, sx, sy, ixx0, iyy0, ixy0 = _origin_moments(poly)
-    except (ValueError, ZeroDivisionError):
+    except (ValueError, ZeroDivisionError) as exc:
+        from implicit_geometry_kernel.provenance import emit_event
+        emit_event("fallback", "section.properties.polygons", "the moments failed; the properties are empty", error=str(exc))
         return _empty_props()
     if area <= 0.0:
         return _empty_props()

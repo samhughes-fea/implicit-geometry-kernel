@@ -60,8 +60,8 @@ def test_thin_blunt_face_is_a_bond_ending_on_the_face():
 def test_cylinder_aft_arc_is_a_quarter_of_the_circle():
     m = _of(Airfoil.ellipse(1.0, n=401), 5.0, 0.1, 0.1)
     assert m.closure and not m.bond
-    assert m.face_height == pytest.approx(5.0 * np.sin(np.radians(45.0)), rel=2e-3)
-    assert m.face_length == pytest.approx(np.pi * 5.0 / 4.0, rel=2e-3)
+    assert m.face_height == pytest.approx(5.0 * np.sin(np.radians(45.0)), rel=1e-7)
+    assert m.face_length == pytest.approx(np.pi * 5.0 / 4.0, rel=1e-5)
 
 
 def test_margin_is_continuous_and_changes_sign_once_as_a_flatback_closes():
@@ -114,11 +114,11 @@ def _medial_blade(twist=10.0, **kw):
                          shear_web_thickness=0.005, web_positions=(0.2, 0.5), pitch_axis=0.3, **kw)
 
 
-def test_pinch_is_the_default_and_leaves_the_graph_alone():
-    pinch, medial = _medial_blade(), _medial_blade(trailing_edge="medial")
-    assert pinch.trailing_edge == "pinch"
+def test_medial_is_the_default_and_pinch_leaves_the_graph_alone():
+    pinch, medial = _medial_blade(trailing_edge="pinch"), _medial_blade()
+    assert medial.trailing_edge == "medial"
     g = pinch.section_at(9.5).shell_graph()
-    assert not hasattr(pinch.section_at(9.5), "_te_measures")
+    assert pinch.section_at(9.5)._te_measures is None
     assert all(not r.available_depth_m for r in g.loop) and not g.branches
     # the ring itself is the same under both
     gm = medial.section_at(9.5).shell_graph()
@@ -138,7 +138,7 @@ def test_flatback_station_gets_a_closure_partition_on_the_mid_ring():
     assert np.linalg.norm(closure.points[-1, :2] - g.loop[-1].points[0, :2]) < 1e-12
     # face height 0.04 c less the skin: the closure spans the inset face
     span = np.linalg.norm(closure.points[-1, :2] - closure.points[0, :2])
-    assert span == pytest.approx(0.04 * 3.0 - 0.004, rel=2e-2)
+    assert span == pytest.approx(0.04 * 3.0 - 0.004, rel=2e-2)  # R6.9: inset face
     edges = {(e.name_a, e.name_b) for e in g.partition_edges()}
     assert ("trailing_edge_closure", "skin_suction_surface:trailing_edge") in edges
 
@@ -206,7 +206,7 @@ def test_face_lower_than_two_plies_is_no_closure_and_is_truncated():
     assert m.bond and not m.closure and m.truncated
     # the stacks reach the face, so the structure ends on the face itself, as a flat
     # edge with no closure partition: the face is too low for one
-    assert m.truncation_point[0] == pytest.approx(m.te_point[0], abs=1e-3)
+    assert m.truncation_point[0] == pytest.approx(m.te_point[0], abs=1e-8)
     assert m.bond_length < 1e-3
 
 
@@ -243,7 +243,7 @@ def test_structure_ends_two_plies_ahead_of_a_sharp_oml():
     # the bond branch ends on the truncation line, a flat edge 2 t_ply high
     b = [r for r in geo.section_at(5.0).shell_graph().branches if r.name == "trailing_edge_bond"][0]
     # chord-normal thickness at the cut: 2 t_ply / cos(camber slope), a few degrees here
-    assert b.node_thickness_m[-1] == pytest.approx(2e-3, rel=1e-2)
+    assert b.node_thickness_m[-1] == pytest.approx(2e-3, rel=1e-2)  # R6.9: camber slope at the cut
     assert min(b.node_thickness_m) >= 2e-3 - 1e-12
     b0 = [r for r in to_point.section_at(5.0).shell_graph().branches if r.name == "trailing_edge_bond"][0]
     assert b0.node_thickness_m[-1] == pytest.approx(0.0, abs=1e-9)
@@ -272,3 +272,83 @@ def test_cut_is_normal_to_the_camber_line_and_two_plies_long():
     assert np.allclose(m.bond_points[-1], p)
     d = p - np.array([xl, yl])
     assert cut[0] * d[1] - cut[1] * d[0] == pytest.approx(0.0, abs=1e-9)
+
+
+def test_a_medial_section_at_a_high_twist_finds_its_trailing_edge_runs_bg111():
+    # At 60 degrees of twist the loop builder lists a sliver cap run first, so the
+    # trailing-edge runs are not the loop's first and last (it raised a ValueError).
+    af = Airfoil.naca4("2418")
+    geo = BladeGeometry([Station(0.0, 2.0, af, pitch_axis=0.3, twist=60.0), Station(10.0, 1.0, af, pitch_axis=0.3, twist=60.0)],
+                        "2D-F-LC-0R", 0.004, spar_cap_thickness=0.008, shear_web_thickness=0.004,
+                        web_positions=(0.18, 0.48), pitch_axis=0.3)
+    g = geo.section_at(4.0).shell_graph()
+    assert [b.name for b in g.branches] == ["trailing_edge_bond"]
+    assert g.loop[0].name.startswith("skin_suction_surface:trailing_edge")
+    assert g.loop[-1].name.startswith("skin_pressure_surface:trailing_edge")
+
+
+def test_the_bond_carries_both_stacks_with_their_thicknesses_bg112():
+    geo = _medial_blade()
+    g = geo.section_at(9.5).shell_graph()
+    bond = next(b for b in g.branches if b.kind == "trailing_edge_bond")
+    assert len(bond.layers) == len(bond.layer_thicknesses_m) == 2
+    assert sum(bond.layer_thicknesses_m) == pytest.approx(bond.thickness, rel=1e-12)
+    # both skins 4 mm: an even split
+    assert bond.layer_thicknesses_m[0] == pytest.approx(bond.layer_thicknesses_m[1], rel=1e-12)
+
+
+def test_a_medial_blade_builds_its_field_just_before_an_aft_web_ends_bg111():
+    # 5D-F-LE-0R: shear_web_4 ends at z = 1.9457 m; 8 mm before it the trailing-edge
+    # runs were not the loop's ends, so the shell graph and the blade field failed (#415)
+    from implicit_geometry_kernel.blade import BladeField
+
+    af = Airfoil.naca4("0018")
+    geo = BladeGeometry([Station(0.0, 1.0, af, twist=5.0, pitch_axis=0.3), Station(4.0, 0.7, af, twist=0.0, pitch_axis=0.3)],
+                        "5D-F-LE-0R", 0.004, spar_cap_thickness=0.008, shear_web_thickness=0.004, pitch_axis=0.3)
+    assert [b.name for b in geo.section_at(1.9375).shell_graph().branches] == ["trailing_edge_bond"]
+    BladeField(geo)
+
+
+def test_a_copied_cut_keeps_its_trailing_edge_treatment():
+    """BG-125: ``dataclasses.replace`` on a cut used to drop the medial treatment and the wall reference."""
+    from dataclasses import replace
+
+    geo = _medial_blade(wall_reference="oml")
+    cut = geo.section_at(9.5)
+    copy = replace(cut, walls=tuple(replace(w, thickness=float(w.thickness)) for w in cut.walls))
+    assert copy._trailing_edge == "medial" and copy._wall_reference == "oml"
+    assert copy._te_measures is cut._te_measures
+    a, b = cut.shell_graph(), copy.shell_graph()
+    assert [r.name for r in b.loop] == [r.name for r in a.loop]
+    assert [r.name for r in b.branches] == [r.name for r in a.branches]
+    assert any(r.name in ("trailing_edge_closure", "trailing_edge_bond") for r in (*b.loop, *b.branches))
+    for ra, rb in zip(a.loop, b.loop):
+        np.testing.assert_array_equal(rb.points, ra.points)
+
+
+def _closing_blade():
+    """A 2 % face at the root closing to a sharp trailing edge at the tip (example blade/26)."""
+    a = Airfoil.naca4("2424").with_te_thickness(0.02, spacing="cosine")
+    stations = [Station(0.0, 2.0, a, pitch_axis=0.3), Station(1.0, 2.0, Airfoil.naca4("2418"), pitch_axis=0.3)]
+    return BladeGeometry(stations, "0A-LC-0R", 0.01, pitch_axis=0.3, trailing_edge="medial")
+
+
+@pytest.mark.parametrize("z", [0.76, 0.78])
+def test_the_bond_leaves_a_ring_with_a_face_on_the_mid_line(z):
+    """BG-115: past the changeover the ring keeps a short aft face; the bond's root was one of its corners."""
+    from implicit_geometry_kernel.blade.trailing_edge import _to_section
+
+    cut = _closing_blade().section_at(z)
+    graph, m = cut.shell_graph(), cut._te_measures
+    assert m.regime == "bond" and len(graph.branches) == 1
+    suction, pressure, bond = graph.loop[0], graph.loop[-1], graph.branches[0]
+    np.testing.assert_array_equal(suction.points[-1], pressure.points[0])
+    np.testing.assert_array_equal(bond.points[0], suction.points[-1])
+    line = np.vstack([m.mid_points, m.bond_points])
+    line = line[np.unique(line[:, 0], return_index=True)[1]]
+    root = _to_section(cut, suction.points[-1:, :2])[0]
+    # measured 0.90 mm and 0.50 mm at these two stations before the fix
+    assert abs(root[1] - np.interp(root[0], line[:, 0], line[:, 1])) < 1e-12
+    # the root is a point of the face: both neighbours are the face's corners, across the mid-line
+    before, after = (_to_section(cut, p[None, :2])[0] for p in (suction.points[-2], pressure.points[1]))
+    assert before[1] > root[1] > after[1] and abs(before[0] - after[0]) < 1e-3 * abs(before[1] - after[1])

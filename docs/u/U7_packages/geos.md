@@ -13,10 +13,10 @@ it.
 
 | Part | Holds |
 |---|---|
-| `geos.geom` | `Point`, `LineString`, `Polygon`, `MultiPolygon`, `GeometryCollection` (and `LinearRing`, `CoordinateSequence`): coordinates in NumPy arrays, with area, bounds and centroid |
+| `geos.geom` | `Point`, `LineString`, `Polygon`, `MultiPolygon`, `GeometryCollection` (and `LinearRing`, `CoordinateSequence`): coordinates in NumPy arrays, with area, bounds and centroid; `loads` builds them from WKB and `signed_area` is the shoelace area of a ring |
 | `geos.lib` | the C calls: `buffer`, `intersection`, `difference`, `unary_union`, `distance`, `make_valid`, `is_valid`, `is_valid_reason`; the precision grid (`precision_grid`, `set_precision_grid`) |
 | `geos.predicates` | exact predicates (decision 0048): `orientation`, `segments_cross`, and the compiled `orient2d` and `incircle` for numba loops |
-| `geos.wkb` | `dumps` and `loads`: little-endian ISO WKB, the format geometries cross into GEOS in |
+| `geos.wkb` | `dumps`: little-endian ISO WKB, the format geometries cross into GEOS in, and the decoder `loads` is built on. It names no geometry class, so it sits below `geos.geom` |
 
 ## Finding the library
 

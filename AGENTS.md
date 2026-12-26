@@ -89,6 +89,11 @@ These are this repository's own rules, numbered on from the shared ones above.
   guidelines' `repos.yml`); `area:` labels are its scopes there, with their descriptions.
 - Run the checks in [CONTRIBUTING.md](CONTRIBUTING.md) before pushing.
 - `sdf/` stays self-contained: nothing in it imports `section/` or `blade/`.
+- Import from a directory's door (its `__all__`), not from a module behind it; keep
+  underscore names in their directory ([decision 0053](docs/decisions/0053-a-door-at-every-directory-level.md)).
+  `python scripts/check_doors.py` must pass; its baseline only shrinks. No file is
+  longer than 1,000 lines, not counting comment-only lines; a new module goes where
+  the [stacking map](docs/internal/STACKING_MAP.md) puts it.
 - Never commit mesh exports (STL, OBJ, VTK).
 - Log a geometry defect in `docs/d/D7_bug_log/section.md`, `docs/d/D7_bug_log/blade.md` or
   `docs/d/D7_bug_log/frames.md` (symptom, root cause, fix, test) in the PR that fixes it.

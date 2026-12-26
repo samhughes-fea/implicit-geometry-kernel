@@ -5,11 +5,11 @@
 
 Members of a thin-walled structure and how they combine (geometry only).
 
-7 modules, 1,808 lines, 76 public names. ↑ [Module map](../D11_module_map.md)
+8 modules, 1,977 lines, 80 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.structure`
 
-Members of a thin-walled structure and how they combine (geometry only). Package, 61 lines, [source](../../../src/implicit_geometry_kernel/structure/__init__.py).
+Members of a thin-walled structure and how they combine (geometry only). Package, 71 lines, [source](../../../src/implicit_geometry_kernel/structure/__init__.py).
 
 ## `implicit_geometry_kernel.structure.assembler`
 
@@ -60,6 +60,17 @@ What a structure is made of: four kinds of contribution. Module, 131 lines, [sou
 | `RegionContribution.tag_field` | property |  |
 | `TransverseContribution` | class | A member lying in the section plane at station `z` (rib, bulkhead, frame). |
 
+## `implicit_geometry_kernel.structure.fibre_rule`
+
+Fibre rules: how a layer's fibre direction is laid on the surface (decision 0051). Module, 150 lines, [source](../../../src/implicit_geometry_kernel/structure/fibre_rule.py).
+
+| Name | Kind | Summary |
+|---|---|---|
+| `AlongDirection` | class | The fibre at `offset` radians from a global `direction` projected onto the surface. |
+| `GeodesicFrom` | class | Tows that leave span `z0` at `angle` from E's `e1` and follow geodesics. |
+| `check_fibre_rule` | function | Raise `TypeError` unless `rule` is `None` or one of the kernel's fibre rules. |
+| `wrap_fibre_angle` | function | `angle` (rad) taken into `(-pi/2, pi/2]`: a fibre and its reverse are one direction. |
+
 ## `implicit_geometry_kernel.structure.laws`
 
 Span laws: a scalar as a vectorised function of the spanwise coordinate `z`. Module, 680 lines, [source](../../../src/implicit_geometry_kernel/structure/laws.py).
@@ -94,7 +105,7 @@ Span laws: a scalar as a vectorised function of the spanwise coordinate `z`. Mod
 
 ## `implicit_geometry_kernel.structure.layer_extent`
 
-Layer extents: named layers that stack on a band of one partition (decision 0028 amending 0016). Module, 247 lines, [source](../../../src/implicit_geometry_kernel/structure/layer_extent.py).
+Layer extents: named layers that stack on a band of one partition (decision 0028 amending 0016). Module, 256 lines, [source](../../../src/implicit_geometry_kernel/structure/layer_extent.py).
 
 | Name | Kind | Summary |
 |---|---|---|

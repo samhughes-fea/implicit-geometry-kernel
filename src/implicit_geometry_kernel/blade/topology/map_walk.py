@@ -55,7 +55,9 @@ def _skin_mid_loop(graph: ShellGraph, z: float) -> np.ndarray:
             return pts
     try:
         xy = np.asarray(graph.loop_polygon(), float)
-    except (ValueError, AttributeError):
+    except (ValueError, AttributeError) as exc:
+        from implicit_geometry_kernel.provenance import emit_event
+        emit_event("fallback", "blade.topology.map_walk", "the loop polygon could not be built; the walk has no ring", error=str(exc))
         xy = np.zeros((0, 2))
     if len(xy) == 0:
         return np.zeros((0, 3))

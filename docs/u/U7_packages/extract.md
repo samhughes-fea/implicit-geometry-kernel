@@ -17,9 +17,9 @@ $$
 $$
 
 Function: `extract_zero_loops`. Tagged curves from the two-and-a-half-dimensional
-feature field use `feature_curve`. `classify_trailing_edge` is a trailing-edge
-helper. Callers speak `SDFNode` and the feature field, not section `Expr`.
-In-plane Newton projection is `GeometrySolver` in `sdf.solve`; this package
+feature field use `feature_curve`. `classify_trailing_edge` is deprecated (0.9.15, gone in 0.9.18):
+the trailing-edge shape comes from `blade.trailing_edge_measures(geo, z).structure_shape`. Callers speak `SDFNode` and the feature field, not section `Expr`.
+In-plane Newton projection is `GeometrySolver` in `sdf.analysis.solve`; this package
 traces polylines, it is not a second solver. Station geometry callers do not
 need this package. Not on the kernel barrel; see [glossary](../U9_glossary.md).
 

@@ -31,7 +31,7 @@ from implicit_geometry_kernel.plotting.blade import (  # noqa: E402
     live_web_fracs,
     sample_planform,
 )
-from implicit_geometry_kernel.integration.quadtree import leaf_bounds  # noqa: E402
+from implicit_geometry_kernel.integration.area import leaf_bounds  # noqa: E402
 from implicit_geometry_kernel.section.boundary.labels import (  # noqa: E402
     is_core_label,
     is_wall_solid_label,
@@ -180,8 +180,8 @@ def test_csg_constructive_polygons_are_wall_solids_not_oml_disk():
     assert wall_area < 0.45 * oml_area
     skin = next(v for k, v in polys.items() if "skin_suction" in k)
     sx = np.vstack(skin)
-    assert sx[:, 0].min() == pytest.approx(float(oml[:, 0].min()), abs=0.02 * cut.chord)
-    assert sx[:, 0].max() == pytest.approx(float(oml[:, 0].max()), abs=0.02 * cut.chord)
+    assert sx[:, 0].min() == pytest.approx(float(oml[:, 0].min()), abs=0.02 * cut.chord)  # R6.1: sampled skin polygon
+    assert sx[:, 0].max() == pytest.approx(float(oml[:, 0].max()), abs=1e-6 * cut.chord)
 
 
 def test_csg_property_quadtree_uses_thin_band_wall_tubes():

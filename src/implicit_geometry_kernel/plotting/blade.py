@@ -29,8 +29,8 @@ from implicit_geometry_kernel.blade.topology import (
 from implicit_geometry_kernel.blade.topology.map_walk import _chord_fracs
 from implicit_geometry_kernel.blade.topology.ribs import _template_from_cut
 from implicit_geometry_kernel.contract import InfeasibleSectionGeometry
-from implicit_geometry_kernel.integration.quadtree import build_shared_quadtree, leaf_bounds
-from implicit_geometry_kernel.integration.quadtree.quadrature import (
+from implicit_geometry_kernel.integration import build_shared_quadtree, leaf_bounds
+from implicit_geometry_kernel.integration import (
     label_boundary_segments,
     label_fill_polygons,
 )

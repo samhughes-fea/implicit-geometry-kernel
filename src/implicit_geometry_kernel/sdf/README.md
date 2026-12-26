@@ -6,7 +6,7 @@
 
 Tree: `kernels/` (arrays, `SDFGrid`), `nodes/` (`SDFNode` IR), `shapes/`
 (`AirfoilSDF`, `SmoothCurve` with its analytic distance gradient and Hessian),
-`solve.py` (`GeometrySolver`, `intersect_fields`). Product integrals live in
+`analysis/` (`distance`, `gradient`, `solve` with `GeometrySolver` and `intersect_fields`, `sensitivity`). Product integrals live in
 `integration`; zero-set polylines in `extract`.
 
 ↑ [package](../README.md) · [docs](../../../docs/u/U7_packages/sdf.md) ·

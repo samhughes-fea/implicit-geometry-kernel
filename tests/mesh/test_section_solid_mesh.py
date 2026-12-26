@@ -64,7 +64,7 @@ def test_the_mesh_covers_the_section_material(meshed):
     """Total area: the regions are chord polylines, the mesh follows the true curves."""
     _, mesh, regions = meshed
     total = sum(r.area for r in regions.values())
-    assert sum(mesh.region_areas().values()) == pytest.approx(total, rel=2e-4)
+    assert sum(mesh.region_areas().values()) == pytest.approx(total, rel=2e-4)  # R7.4: polylines vs true curves
     assert float(mesh.element_areas().sum()) == pytest.approx(sum(mesh.region_areas().values()), rel=1e-12)
 
 
@@ -76,7 +76,7 @@ def test_every_region_matches_the_mesh(meshed):
     areas = mesh.region_areas()
     assert set(areas) == set(regions)
     for name, r in regions.items():
-        assert areas[name] == pytest.approx(r.area, rel=3e-3), name
+        assert areas[name] == pytest.approx(r.area, rel=3e-3), name  # R7.4: polylines vs true curves
 
 
 def test_the_mesh_conforms(meshed):
@@ -267,12 +267,57 @@ def test_thickness_velocities_give_the_regions_area_rates(layout):
     want = _region_rates(geo, "shear_web_thickness", Z_STATION, 1e-5)
     for name, rate in want.items():
         if name.startswith(("shear_web", "sandwich_core")):
-            assert got[name] == pytest.approx(rate, rel=2e-3), name
+            assert got[name] == pytest.approx(rate, rel=2e-3), name  # R13.6: region rates by difference
         elif name.startswith("spar_cap"):
             # a web cuts its caps; the cap's notch faces slide with the web's faces
-            assert got[name] == pytest.approx(rate, rel=2e-2), name
+            assert got[name] == pytest.approx(rate, rel=2e-2), name  # R13.6: region rates by difference
         else:
             assert abs(got[name]) < 1e-3 * want["shear_web_0"], name
+
+
+def test_sub_layer_thickness_velocities_add_up_to_the_layers():
+    """One sub-layer's own thickness (a consumer's ply): weighted by the shares the
+    sub-layers' velocities are the layer's, on a skin and on a web."""
+    cut = _geo("2D-F-LC-0R").section_at(Z_STATION)
+    graph = cut.shell_graph()
+    skin = next(r.layers[0] for r in graph.loop if r.kind == "skin")
+    web = graph.webs[0].layers[0]
+    parts = {skin: [1.0, 2.0, 1.0], web: [3.0, 1.0]}
+    mesh = section_solid_mesh(cut, element_size=H, split=parts)
+    for key, split in parts.items():
+        each = [mesh.thickness_velocities(key, sublayer=j) for j in range(len(split))]
+        whole = sum(p / sum(split) * v for p, v in zip(split, each))
+        assert np.allclose(whole, mesh.thickness_velocities(key), atol=1e-12)
+        with pytest.raises(ValueError, match="sub-layer"):
+            mesh.thickness_velocities(key, sublayer=len(split))
+    # each sub-layer gains area at the rate of its own length and takes it from what lies
+    # inside (the skin keeps its outer mould line) or beside (the web keeps its mid-line);
+    # the other sub-layers only shift, so their areas change by the wall's curvature alone
+    import dataclasses
+
+    def rates(velocity, key, eps=1e-6):
+        moved = [dataclasses.replace(mesh, nodes=mesh.nodes + sign * eps * velocity).element_areas() for sign in (1, -1)]
+        rate = (moved[0] - moved[1]) / (2 * eps)
+        own = [float(rate[(np.asarray(mesh.layer) == key) & (np.asarray(mesh.sublayer) == j)].sum())
+               for j in range(len(parts[key]))]
+        return own, float(rate.sum())
+
+    for key, split in parts.items():
+        lengths = []
+        for j in range(len(split)):
+            own, total = rates(mesh.thickness_velocities(key, sublayer=j), key)
+            lengths.append(own[j])
+            others = [abs(r) for i, r in enumerate(own) if i != j]
+            assert own[j] > 0.1 and max(others) < 0.02 * own[j]  # the wall's curvature times its thickness
+            assert abs(total) < 1e-3 * own[j]  # the section's outline does not move
+        assert max(lengths) - min(lengths) < 0.02 * max(lengths)
+    # on a web the faces move apart about the mid-line, whichever sub-layer grows
+    faces = [i for i in range(mesh.n_nodes) if mesh.node_host[i] == graph.webs[0].name]
+    for j in range(2):
+        v = mesh.thickness_velocities(web, sublayer=j)[faces]
+        along = v @ np.asarray(mesh.normal[next(e for e in range(mesh.n_elements) if mesh.layer[e] == web)])
+        assert along.min() == pytest.approx(-0.5, abs=1e-9)
+        assert 0.499 < along.max() <= 0.5 + 1e-9  # a foot's corner slides along the skin's inner face
 
 
 def test_field_velocities_follow_the_field_and_are_a_fixed_topology():
@@ -297,7 +342,7 @@ def test_field_velocities_follow_the_field_and_are_a_fixed_topology():
     miss = np.linalg.norm(velocity[loop] - moved, axis=1)
     assert np.percentile(miss, 90) < 2e-3 * np.abs(moved).max()
     total = sum(_area_rates(mesh, velocity).values())
-    assert total == pytest.approx(sum(_region_rates(geo, "chord[1]", Z_STATION, 1e-4).values()), rel=1e-3)
+    assert total == pytest.approx(sum(_region_rates(geo, "chord[1]", Z_STATION, 1e-4).values()), rel=1e-3)  # R13.6: region rates by difference
 
 
 def test_span_rates_from_the_field():
@@ -314,4 +359,93 @@ def test_span_rates_from_the_field():
     h = 1e-3
     want = (sum(r.area for r in solid_regions(geo.section_at(z + h)))
             - sum(r.area for r in solid_regions(geo.section_at(z - h)))) / (2 * h)
-    assert sum(_area_rates(mesh, first).values()) == pytest.approx(want, rel=5e-3)
+    assert sum(_area_rates(mesh, first).values()) == pytest.approx(want, rel=5e-3)  # R13.6: region rates by difference
+
+
+# ---------------------------------------------------------------- the jet's own plane (decision 0050 rule 1)
+def _field(bend: float):
+    from implicit_geometry_kernel.blade import BladeField
+
+    af = Airfoil.naca4("2418")
+    stations = [Station(float(z), 1.0 - 0.05 * z, af, twist=5.0 - z, pitch_axis=0.3, offset=(0.0, bend * z * z))
+                for z in range(0, 9)]
+    return BladeField(BladeGeometry(stations, "2D-F-LC-0R", 0.004, spar_cap_thickness=0.008,
+                                    shear_web_thickness=0.004, pitch_axis=0.3, trailing_edge="pinch"))
+
+
+def _distance_to_polyline(p: np.ndarray, line: np.ndarray) -> float:
+    a, b = line[:-1], line[1:]
+    ab = b - a
+    t = np.clip(np.einsum("ij,ij->i", p - a, ab) / np.einsum("ij,ij->i", ab, ab), 0.0, 1.0)
+    return float(np.min(np.linalg.norm(a + t[:, None] * ab - p, axis=1)))
+
+
+def test_on_a_straight_axis_the_normal_plane_mesh_is_the_z_mesh():
+    from implicit_geometry_kernel.blade import probe
+
+    fld = _field(0.0)
+    # at a station, where the field is the builder's cut (between stations the two
+    # differ by the field's gap bound, about 5e-5 m here)
+    normal = probe(fld, 4.0, plane="normal")
+    on_z = section_solid_mesh(probe(fld, normal.s, plane="z"), element_size=0.03)
+    on_normal = section_solid_mesh(normal, element_size=0.03)
+    assert on_normal.plane == "normal" and on_z.plane == "z"
+    assert on_normal.kinds == on_z.kinds and on_normal.region == on_z.region
+    assert np.allclose(on_normal.nodes, normal._plane_xy(on_z.nodes), atol=1e-12)
+
+
+def test_on_a_bent_axis_the_normal_plane_mesh_reads_the_jets_runs():
+    """Its mid-line nodes lie on the jet's runs, and its walls keep their gauge in the plane.
+
+    The z cut projected onto the plane would thin the walls that face the bend by the
+    cosine of the axis slope (about 1.5 % here) and put the mid-line off the jet's runs.
+    """
+    from implicit_geometry_kernel.blade import probe
+
+    fld = _field(0.02)
+    jet = probe(fld, 4.3, plane="normal")
+    mesh = section_solid_mesh(jet, element_size=0.03)
+    assert mesh.plane == "normal"
+    assert np.all(mesh.min_jacobians() > 0.0)
+    skin_runs = [r.points for r in jet.runs.values() if r.surface == "skin"]
+    mid = [i for i, h in enumerate(mesh.node_host) if h == "loop" and mesh.node_n[i] == 0.0]
+    assert len(mid) > 20
+    worst = max(min(_distance_to_polyline(mesh.nodes[i], line) for line in skin_runs) for i in mid)
+    assert worst < 5e-5  # the sagitta of the run's curve over its polyline (1.2e-5 m here)
+    # the z cut's mesh projected onto the plane is not on the jet's runs
+    on_z = section_solid_mesh(probe(fld, jet.s, plane="z"), element_size=0.03)
+    mid_z = [i for i, h in enumerate(on_z.node_host) if h == "loop" and on_z.node_n[i] == 0.0]
+    moved = jet._plane_xy(on_z.nodes[mid_z])
+    assert max(min(_distance_to_polyline(q, line) for line in skin_runs) for q in moved) > 4 * worst
+    # a skin column's two ends are the gauge apart in the plane
+    by_a: dict[float, list[int]] = {}
+    for i, h in enumerate(mesh.node_host):
+        if h == "loop" and mesh.node_run[i].startswith("skin_") and "leading_edge" in mesh.node_run[i]:
+            by_a.setdefault(round(float(mesh.node_a[i]), 9), []).append(i)
+    spans = [float(np.ptp(mesh.node_n[c])) for c in by_a.values() if len(c) >= 2]
+    lengths = [float(np.linalg.norm(mesh.nodes[c[int(np.argmax(mesh.node_n[c]))]] - mesh.nodes[c[int(np.argmin(mesh.node_n[c]))]]))
+               for c in by_a.values() if len(c) >= 2]
+    # (a column at a run end is mitred, so longer than the gauge; none is shorter)
+    assert spans and np.median(lengths) == pytest.approx(0.004, rel=1e-9)
+    assert min(lengths) >= 0.004 * (1.0 - 1e-9)
+    assert np.allclose(spans, 0.004, rtol=1e-9)
+
+
+@pytest.mark.parametrize("ulps", [0, 1, -1, 2, -2])
+def test_a_sub_layer_of_no_thickness_gives_one_mesh_whatever_the_round_off(ulps):
+    """BG-122: two row lines at one depth had two fractions of the stack, and round-off chose.
+
+    The strip beside the trailing edge then took two triangles for a quadrilateral at
+    some stations of a blade, which the layered solid refuses as a change of topology.
+    """
+    skin = 0.003
+    for _ in range(abs(ulps)):
+        skin = float(np.nextafter(skin, np.inf if ulps > 0 else -np.inf))
+    foil = Airfoil.naca4("2418")
+    geo = BladeGeometry([Station(0.0, 1.0, foil, pitch_axis=0.3), Station(4.0, 1.0, foil, pitch_axis=0.3)],
+                        "2D-F-LC-0R", skin, 0.008, 0.002, pitch_axis=0.3, trailing_edge="pinch")
+    cut = geo.section_at(2.0)
+    keys = sorted({key for run in cut.shell_graph().loop for key in run.layers if key.startswith("skin_")})
+    mesh = section_solid_mesh(cut, element_size=0.08, order=2, regions="walls",
+                              split={key: [0.0015, 0.0, 0.0015] for key in keys})
+    assert Counter(mesh.kinds) == {"Q8": 102, "T6": 4} and mesh.n_nodes == 394

@@ -4,19 +4,19 @@ from __future__ import annotations
 
 import numpy as np
 
-from implicit_geometry_kernel.sdf.nodes import CallableField, Expr, Intersect, Offset, Rotate, Slab
+from implicit_geometry_kernel.sdf import Expr, Intersect, Offset, Rotate, Slab
 
 from implicit_geometry_kernel.section.assembly.clip_algebra import (
     ChordBand,
     airfoil_expr,
-    camber_side_field,
+    camber_side_expr,
     lower_half_plane_expr,
     strip_clip_expr,
     to_ir,
     upper_half_plane_expr,
 )
 from implicit_geometry_kernel.section.assembly.clips import _airfoil_offset_arc, _parallel_web_strip_clip
-from implicit_geometry_kernel.section.assembly.labels import (
+from implicit_geometry_kernel.section.inputs import (
     ComponentLabel,
 )
 from implicit_geometry_kernel.section.walls.base import SectionComponent
@@ -98,9 +98,8 @@ class SparCap(SectionComponent):
         inner_skin = Offset(poly, amount=-skin_thickness)
         cap_lam = Slab(inner_skin, depth=cap_height)
         if self._camber_xy is not None and self._camber_xy.shape[0] >= 2:
-            side_expr = CallableField(
-                key=f"cap_side_{self._camber_surface}_{id(self)}",
-                fn=camber_side_field(self._camber_xy, self._camber_surface),
+            side_expr = camber_side_expr(
+                self._camber_xy, self._camber_surface, f"cap_side_{self._camber_surface}_{id(self)}"
             )
         else:
             side_expr = (

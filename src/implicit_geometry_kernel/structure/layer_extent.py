@@ -23,6 +23,7 @@ from typing import Literal, Sequence, Tuple, overload
 import numpy as np
 from numpy.typing import ArrayLike
 
+from implicit_geometry_kernel.structure.fibre_rule import FibreRule, check_fibre_rule
 from implicit_geometry_kernel.structure.laws import SpanLaw, ThicknessField
 from implicit_geometry_kernel.structure.subpartition import Inset, SubPartition
 
@@ -67,6 +68,12 @@ class LayerExtent:
         ends are stations; an element that a ``t`` edge crosses carries the
         layer at the share of its width the extent covers (decision 0031), so
         a stagger of many plies does not put a mesh line at every ply edge.
+    fibre:
+        How the layer's fibre is laid on the surface: a
+        :class:`~implicit_geometry_kernel.structure.AlongDirection` or
+        :class:`~implicit_geometry_kernel.structure.GeodesicFrom` rule, which the
+        mesh evaluates into an angle per covered element (decision 0051), or
+        ``None`` (default): no rule, and the kernel reports no angle for the layer.
     """
 
     name: str
@@ -77,10 +84,12 @@ class LayerExtent:
     position: float = 0.0
     layer: str = ""
     mesh_lines: str = "all"
+    fibre: FibreRule | None = None
 
     def __post_init__(self) -> None:
         if self.mesh_lines not in MESH_LINES:
             raise ValueError(f"layer extent {self.name!r}: mesh_lines must be one of {MESH_LINES}, got {self.mesh_lines!r}")
+        check_fibre_rule(self.fibre, f"layer extent {self.name!r}")
         band = SubPartition(self.name, self.host, self.t_range, self.thickness, self.z_range,
                             kind="layer_extent", layers=(self.layer or self.name,))
         object.__setattr__(self, "t_range", band.t_range)

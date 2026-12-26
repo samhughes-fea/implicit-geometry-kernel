@@ -20,6 +20,8 @@ import re
 from functools import lru_cache
 
 import numpy as np
+
+from implicit_geometry_kernel._numeric import parse_number
 from numpy.typing import NDArray
 
 # Published NACA 5-digit normal (Q = 0) camber parameters for C_l,i = 0.3
@@ -246,10 +248,9 @@ def _parse_uiuc_ads_flat_dat(text):
                 continue
         parts = ln.replace(",", " ").split()
         for p in parts:
-            try:
-                nums.append(float(p))
-            except ValueError:
-                pass
+            v = parse_number(p)
+            if v is not None:
+                nums.append(v)
     if len(nums) < 8 or len(nums) % 2 != 0:
         raise ValueError("UIUC flat dat: expected an even count of numeric tokens.")
     return np.asarray(nums, dtype=np.float64).reshape(-1, 2)

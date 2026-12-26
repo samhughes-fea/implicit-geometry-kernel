@@ -12,7 +12,7 @@ from implicit_geometry_kernel.section.properties.backend import quadtree_spec_fo
 from implicit_geometry_kernel.sdf.shapes.airfoil import AirfoilSDF
 from implicit_geometry_kernel.sdf.kernels.grid import SDFGrid
 from implicit_geometry_kernel.section.properties.export import SectionPropertiesReport
-from implicit_geometry_kernel.integration.quadtree.marching import summarize_quadtree
+from implicit_geometry_kernel.integration.area.marching import summarize_quadtree
 from implicit_geometry_kernel.section.properties.eval_cache import SectionEvalCache
 
 
@@ -40,10 +40,10 @@ def test_quadtree_backend_parity_with_grid(layout_key: str):
         q = qt_report[label]
         if g["area"] < 1e-5:
             continue
-        rtol = 0.12 if g["area"] < 0.002 else 0.08
-        np.testing.assert_allclose(q["area"], g["area"], rtol=rtol, atol=5e-4)
-        np.testing.assert_allclose(q["cx"], g["cx"], atol=0.05)
-        np.testing.assert_allclose(q["cy"], g["cy"], atol=0.05)
+        rtol = 0.12 if g["area"] < 0.002 else 0.08  # R7.8: quadtree vs grid
+        np.testing.assert_allclose(q["area"], g["area"], rtol=rtol, atol=5e-4)  # R7.8: quadtree vs grid
+        np.testing.assert_allclose(q["cx"], g["cx"], atol=0.05)  # R7.8: quadtree vs grid
+        np.testing.assert_allclose(q["cy"], g["cy"], atol=0.05)  # R7.8: quadtree vs grid
 
 
 def test_default_backend_is_hybrid():
@@ -64,7 +64,7 @@ def test_quadtree_root_cell_size_twist_invariant():
     np.testing.assert_allclose(
         spec15.root_cell_size,
         spec0.root_cell_size,
-        rtol=0.02,
+        rtol=1e-6,
         atol=1e-6,
     )
 
@@ -82,7 +82,7 @@ def test_quadtree_twist_resolution_matches():
     mesh15 = build_shared_section_quadtree(section15, spec15, twist_rad=twist_rad)
     w0 = float(summarize_quadtree(mesh0)["min_cell_width"])
     w15 = float(summarize_quadtree(mesh15)["min_cell_width"])
-    np.testing.assert_allclose(w15, w0, rtol=0.15, atol=1e-4)
+    np.testing.assert_allclose(w15, w0, rtol=1e-5, atol=1e-9)
 
 
 @pytest.mark.parametrize("layout_key", ["2D-CN-LC-0R"])
@@ -113,7 +113,7 @@ def test_quadtree_backend_parity_with_grid_twisted(layout_key: str):
         q = qt_report[label]
         if g["area"] < 1e-5:
             continue
-        rtol = 0.12 if g["area"] < 0.002 else 0.08
-        np.testing.assert_allclose(q["area"], g["area"], rtol=rtol, atol=5e-4)
-        np.testing.assert_allclose(q["cx"], g["cx"], atol=0.05)
-        np.testing.assert_allclose(q["cy"], g["cy"], atol=0.05)
+        rtol = 0.12 if g["area"] < 0.002 else 0.08  # R7.8: quadtree vs grid
+        np.testing.assert_allclose(q["area"], g["area"], rtol=rtol, atol=5e-4)  # R7.8: quadtree vs grid
+        np.testing.assert_allclose(q["cx"], g["cx"], atol=0.05)  # R7.8: quadtree vs grid
+        np.testing.assert_allclose(q["cy"], g["cy"], atol=0.05)  # R7.8: quadtree vs grid

@@ -12,10 +12,14 @@ patch (R8.24, R8.25):
 * fixed angle: ``x_u u' = cos(a) e_1 + sin(a) e_2`` where ``e_1`` is the
   reference axis projected onto the tangent plane and ``e_2 = n x e_1``.
 
-Every path reports its geodesic curvature ``kappa_g = T' . (n x T)`` (1/m), the
-in-plane bending a tow must take to follow it: zero on a geodesic, and on a
-fixed-angle path the steering the ply table asks for. The angle to the reference
-axis is reported along every path. Geometry only (decision 0001): which paths a
+Every path reports its Darboux frame (R8.30): the geodesic curvature
+``kappa_g = T' . (n x T)`` (1/m), the in-plane bending a tow must take to follow
+it (zero on a geodesic, and on a fixed-angle path the steering the ply table asks
+for); the normal curvature ``kappa_n``, its bending out of the tangent plane; and
+the geodesic torsion ``tau_g``, the twist of the surface normal about the tow. All
+three, and the tangent, come from the patch's analytic derivatives at each sample,
+not from differences of the samples. The angle to the reference axis is reported
+along every path. Geometry only (decision 0001): which paths a
 fabric can follow, and how it shears to do so, is the materials package's
 question.
 """
@@ -26,6 +30,8 @@ from dataclasses import dataclass
 from typing import Any, Callable, Sequence
 
 import numpy as np
+
+from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES as _TOL
 
 
 @dataclass(frozen=True)
@@ -49,6 +55,13 @@ class FibrePath:
         ``kappa_g`` (1/m), ``(n,)``: zero on a geodesic.
     kind:
         ``"geodesic"`` or ``"fixed_angle"``.
+    normal_curvature:
+        ``kappa_n = II(T, T)`` (1/m), ``(n,)``: the bending of the tow out of the
+        tangent plane, positive towards the patch normal (Euler's formula
+        ``k1 cos^2 + k2 sin^2`` of the angle from the first principal direction).
+    geodesic_torsion:
+        ``tau_g = II(T, n x T)`` (1/m), ``(n,)``: the twist of the surface normal about
+        the tow, ``(k2 - k1) sin cos`` of that angle; zero along a principal direction.
     """
 
     t: np.ndarray
@@ -59,6 +72,8 @@ class FibrePath:
     angle: np.ndarray
     geodesic_curvature: np.ndarray
     kind: str
+    normal_curvature: np.ndarray
+    geodesic_torsion: np.ndarray
 
 
 def _frame(patch: Any, t: float, z: float, axis: np.ndarray) -> tuple[dict, np.ndarray, np.ndarray, np.ndarray]:
@@ -98,31 +113,64 @@ def _inside(patch: Any, t: float, z: float) -> bool:
     return 0.0 <= t <= 1.0 and float(patch.z[0]) <= z <= float(patch.z[-1])
 
 
-def _finish(patch: Any, uv: list, axis: np.ndarray, kind: str) -> FibrePath:
+def _forms(dm: dict) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Unit normals, first forms ``g`` and second forms ``b`` at each sample, ``(n, 3)``, ``(n, 2, 2)``."""
+    xt, xz = dm["x_t"], dm["x_z"]
+    n = np.cross(xt, xz)
+    n /= np.linalg.norm(n, axis=1, keepdims=True)
+    xu = np.stack([xt, xz], axis=1)                                # (n, 2, 3)
+    xuu = np.stack([np.stack([dm["x_tt"], dm["x_tz"]], 1), np.stack([dm["x_tz"], dm["x_zz"]], 1)], 1)
+    g = np.einsum("nik,njk->nij", xu, xu)
+    b = np.einsum("nijk,nk->nij", xuu, n)
+    return n, g, b
+
+
+def _components(dm: dict, g: np.ndarray, vec: np.ndarray) -> np.ndarray:
+    """``alpha`` with ``x_u alpha = vec`` for tangent vectors ``vec`` (normal equations of the 2x3 Jacobian)."""
+    xu = np.stack([dm["x_t"], dm["x_z"]], axis=1)
+    return np.linalg.solve(g, np.einsum("nik,nk->ni", xu, vec)[..., None])[..., 0]
+
+
+def _finish(patch: Any, uv: list, axis: np.ndarray, kind: str, *, rates: list | None = None,
+            accels: list | None = None, angle: float | None = None) -> FibrePath:
+    """Sample the path's Darboux frame analytically (R8.30).
+
+    ``rates`` and ``accels`` are the geodesic integrator's ``u'`` and ``u''`` at each
+    sample; ``angle`` (rad) the fixed angle. The tangent, ``kappa_g``, ``kappa_n`` and
+    ``tau_g`` come from the patch's derivatives and forms, not from differences of the
+    samples.
+    """
     uv_a = np.asarray(uv, float)
     t, z = uv_a[:, 0], uv_a[:, 1]
     dm = patch.derivatives_many(t, z)
     pts = dm["x"]
     seg = np.linalg.norm(np.diff(pts, axis=0), axis=1)
     s = np.concatenate([[0.0], np.cumsum(seg)])
-    n = np.cross(dm["x_t"], dm["x_z"])
-    n /= np.linalg.norm(n, axis=1, keepdims=True)
-    if len(pts) >= 3:
-        tan = np.gradient(pts, s, axis=0, edge_order=2)
-    else:
-        tan = np.tile(pts[-1] - pts[0], (len(pts), 1))
-    tan -= np.einsum("ij,ij->i", tan, n)[:, None] * n
-    tan /= np.linalg.norm(tan, axis=1, keepdims=True)
+    n, g, b = _forms(dm)
+    xu = np.stack([dm["x_t"], dm["x_z"]], axis=1)
     e1 = axis - (n @ axis)[:, None] * n
-    e1 /= np.linalg.norm(e1, axis=1, keepdims=True)
+    pa = np.linalg.norm(e1, axis=1)
+    e1 /= pa[:, None]
     e2 = np.cross(n, e1)
-    angle = np.arctan2(np.einsum("ij,ij->i", tan, e2), np.einsum("ij,ij->i", tan, e1))
-    if len(pts) >= 3:
-        dt = np.gradient(tan, s, axis=0, edge_order=2)
-        kg = np.einsum("ij,ij->i", dt, np.cross(n, tan))
+    if angle is not None:
+        tan = np.cos(angle) * e1 + np.sin(angle) * e2
+        # nabla_T e1 . e2 = (a.n) <S T, e2> / |P a|: the steering that holds the angle
+        kg = (n @ axis) / pa * np.einsum("ni,nij,nj->n", _components(dm, g, tan), b, _components(dm, g, e2))
     else:
-        kg = np.zeros(len(pts))
-    return FibrePath(t, z, pts, tan, s, angle, kg, kind)
+        v = np.asarray(rates, float)
+        acc = np.asarray(accels, float)
+        d1 = np.einsum("nik,ni->nk", xu, v)                         # x' = x_u u'
+        xuu = np.stack([np.stack([dm["x_tt"], dm["x_tz"]], 1), np.stack([dm["x_tz"], dm["x_zz"]], 1)], 1)
+        d2 = np.einsum("nijk,ni,nj->nk", xuu, v, v) + np.einsum("nik,ni->nk", xu, acc)
+        speed = np.linalg.norm(d1, axis=1)
+        tan = d1 / speed[:, None]
+        kg = np.einsum("nk,nk->n", np.cross(d1, d2), n) / speed**3
+    angle_s = np.arctan2(np.einsum("ij,ij->i", tan, e2), np.einsum("ij,ij->i", tan, e1))
+    alpha = _components(dm, g, tan)
+    beta = _components(dm, g, np.cross(n, tan))
+    kn = np.einsum("ni,nij,nj->n", alpha, b, alpha)
+    tg = np.einsum("ni,nij,nj->n", alpha, b, beta)
+    return FibrePath(t, z, pts, tan, s, angle_s, kg, kind, kn, tg)
 
 
 def _check_start(patch: Any, t0: float, z0: float) -> None:
@@ -154,9 +202,11 @@ def geodesic_path(patch: Any, t0: float, z0: float, angle_deg: float, *,
     state = np.array([t0, z0, v[0], v[1]], float)
     rhs = _geodesic_rhs(patch)
     uv = [state[:2].copy()]
+    rates = [state[2:].copy()]
+    accels = [rhs(state)[2:]]
     limit = float("inf") if max_length is None else float(max_length)
     s = 0.0
-    while s + h <= limit + 1e-12:
+    while s + h <= limit + _TOL.coincident:
         k1 = rhs(state)
         k2 = rhs(state + 0.5 * h * k1)
         k3 = rhs(state + 0.5 * h * k2)
@@ -166,7 +216,9 @@ def geodesic_path(patch: Any, t0: float, z0: float, angle_deg: float, *,
             break
         state, s = nxt, s + h
         uv.append(state[:2].copy())
-    return _finish(patch, uv, ax, "geodesic")
+        rates.append(state[2:].copy())
+        accels.append(rhs(state)[2:])
+    return _finish(patch, uv, ax, "geodesic", rates=rates, accels=accels)
 
 
 def fixed_angle_path(patch: Any, t0: float, z0: float, angle_deg: float, *,
@@ -189,20 +241,22 @@ def fixed_angle_path(patch: Any, t0: float, z0: float, angle_deg: float, *,
     uv = [u.copy()]
     limit = float("inf") if max_length is None else float(max_length)
     s = 0.0
-    while s + h <= limit + 1e-12:
+    while s + h <= limit + _TOL.coincident:
         try:
             k1 = rate(u)
             k2 = rate(u + 0.5 * h * k1)
             k3 = rate(u + 0.5 * h * k2)
             k4 = rate(u + h * k3)
-        except ValueError:
+        except ValueError as exc:
+            from implicit_geometry_kernel.provenance import emit_event
+            emit_event("stop", "blade.fibre_paths", "the path left its patch and ends here", error=str(exc))
             break
         nxt = u + h / 6.0 * (k1 + 2 * k2 + 2 * k3 + k4)
         if not _inside(patch, float(nxt[0]), float(nxt[1])):
             break
         u, s = nxt, s + h
         uv.append(u.copy())
-    return _finish(patch, uv, ax, "fixed_angle")
+    return _finish(patch, uv, ax, "fixed_angle", angle=a)
 
 
 __all__ = ["FibrePath", "fixed_angle_path", "geodesic_path"]

@@ -7,6 +7,14 @@
 `blade.probe(field, s, plane="normal")` ([decision 0041](0041-a-section-is-a-probe-of-one-blade-field.md)).
 The builder's normal cut stays private as the independent measure of the section twist.
 
+*Note, 2026-12-18 (#438):* the first consequence has landed. `element_axes` and
+`reference_frames` project the axis tangent `d3` at each point's `z` by default, ribs
+and the tip closure keep the section chord, and the fibre-rule angles of
+[decision 0051](0051-fibre-rules-are-geometry.md) are measured from that `e1`. The
+bent-axis closure check passes without `xfail`. Golden numbers are unchanged (no
+golden blade has a bent axis). Stations by index and transverse members at `s` are
+still open.
+
 **Decision.** Decision [0035](0035-one-twist-and-one-exchange-frame.md) measures the
 frame and its rates per metre of the reference axis's arc length `s`. Past the door
 every span quantity uses the same coordinate: span laws, thickness fields, layer

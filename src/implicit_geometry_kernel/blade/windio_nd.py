@@ -19,6 +19,8 @@ from typing import Any, Callable
 
 import numpy as np
 
+from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES as _TOL
+
 
 def nd_arc_to_chord_frac(s: float) -> float:
     """Map windIO ``nd_arc`` to chord fraction from the leading edge."""
@@ -164,11 +166,73 @@ def web_span_extent(web: Mapping[str, Any], anchors: Mapping[str, Any]) -> tuple
     return lo, hi
 
 
+def _positive_range(table: tuple[np.ndarray, np.ndarray] | None) -> tuple[float, float] | None:
+    """First and last grid points of a thickness table where it is positive."""
+    if table is None:
+        return None
+    grid, values = table
+    live = np.flatnonzero(np.asarray(values, float) > 0.0)
+    if live.size == 0:
+        return None
+    return float(grid[live[0]]), float(grid[live[-1]])
+
+
+def end_webs_with_their_layers(structure: Mapping[str, Any]) -> dict[str, Any]:
+    """``structure`` with each web's span narrowed to where its layers have thickness.
+
+    A web with no layer carries nothing, so where the file gives a web layers, the web
+    starts where the first of them begins and ends where the last ends: the first and
+    last grid points with positive thickness, as the layer extents do (BG-142). A web
+    the file gives no layer keeps its span. The narrowed span is written as the web's
+    ``start_nd_span`` / ``end_nd_span`` (on its anchor too when the anchor carries
+    one); ``structure`` is unchanged.
+    """
+    webs = [w for w in (structure.get("webs") or ()) if isinstance(w, Mapping)]
+    if not webs:
+        return dict(structure)
+    anchors = _anchors_by_name(structure)
+    lived: dict[str, list[tuple[float, float]]] = {}
+    for layer in structure.get("layers") or ():
+        if not isinstance(layer, Mapping) or layer.get("web") in (None, ""):
+            continue
+        r = _positive_range(_nd_table(layer.get("thickness")))
+        if r is not None:
+            lived.setdefault(str(layer["web"]), []).append(r)
+    spans: dict[str, tuple[float, float]] = {}
+    for web in webs:
+        name = str(web.get("name", ""))
+        if name not in lived:
+            continue
+        lo = min(r[0] for r in lived[name])
+        hi = max(r[1] for r in lived[name])
+        extent = web_span_extent(web, anchors)
+        if extent is not None:
+            lo, hi = max(lo, extent[0]), min(hi, extent[1])
+        if hi > lo and (extent is None or lo > extent[0] or hi < extent[1]):
+            spans[name] = (lo, hi)
+    if not spans:
+        return dict(structure)
+
+    def narrowed(block: Mapping[str, Any]) -> Mapping[str, Any]:
+        lo, hi = spans[str(block.get("name", ""))]
+        out = {k: v for k, v in block.items() if k not in ("span_start", "span_end")}
+        return {**out, "start_nd_span": lo, "end_nd_span": hi}
+
+    out_webs = [narrowed(w) if isinstance(w, Mapping) and str(w.get("name", "")) in spans else w
+                for w in structure.get("webs") or ()]
+    out_anchors = [narrowed(a) if isinstance(a, Mapping) and str(a.get("name", "")) in spans
+                   and _span_extent(a) is not None else a for a in structure.get("anchors") or ()]
+    out = {**structure, "webs": out_webs}
+    if "anchors" in structure:
+        out["anchors"] = out_anchors
+    return out
+
+
 def _crop_to(grid: np.ndarray, fr: np.ndarray, extent: tuple[float, float] | None) -> tuple[np.ndarray, np.ndarray]:
     """Table points inside the web's span window (placeholders outside it dropped)."""
     if extent is None:
         return grid, fr
-    keep = (grid >= extent[0] - 1e-12) & (grid <= extent[1] + 1e-12)
+    keep = (grid >= extent[0] - _TOL.parameter) & (grid <= extent[1] + _TOL.parameter)
     if int(keep.sum()) < 1:
         return grid, fr
     return grid[keep], fr[keep]
@@ -279,7 +343,7 @@ def web_positions_fn_from_windio_structure(
         kept = []
         for j, frac in enumerate(row):
             window = extents[j]
-            if window is not None and not (window[0] - 1e-12 <= float(z) <= window[1] + 1e-12):
+            if window is not None and not (window[0] - _TOL.coincident <= float(z) <= window[1] + _TOL.coincident):
                 continue
             if not 0.0 < frac < 1.0:
                 continue

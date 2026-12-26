@@ -5,7 +5,7 @@ import pytest
 
 from implicit_geometry_kernel import Airfoil, BladeGeometry, Station
 from implicit_geometry_kernel.blade import BladeField, probe, reference_axis
-from implicit_geometry_kernel.frames.rotations import interpolate_frames, screw_between, so3_exp, so3_log
+from implicit_geometry_kernel.frames.transforms.rotations import interpolate_frames, screw_between, so3_exp, so3_log
 
 
 @pytest.fixture(scope="module")
@@ -82,6 +82,18 @@ def test_so3_log_inverts_exp():
         np.testing.assert_allclose(so3_exp(so3_log(R)), R, atol=1e-9)
 
 
+def test_so3_log_is_exact_up_to_a_half_turn():
+    """CF-006: no 1/(pi - theta)^2 loss near a half turn, no O(pi - theta) loss inside it (R12.2, R12.3)."""
+    rng = np.random.default_rng(6)
+    for theta in [np.pi / 2 - 1e-9, np.pi / 2 + 1e-9, 2.5, *(np.pi - 10.0 ** -np.arange(3, 13))]:
+        for _ in range(50):
+            k = rng.normal(size=3)
+            k /= np.linalg.norm(k)
+            R = so3_exp(theta * k)
+            np.testing.assert_allclose(so3_log(R), theta * k, rtol=0, atol=1e-14)
+            np.testing.assert_allclose(so3_exp(so3_log(R)), R, rtol=0, atol=1e-14)
+
+
 def test_interpolated_frames_match_the_axis_frames_on_a_straight_twisting_axis(twisted):
     geo, _ = twisted
     axis = reference_axis(geo)
@@ -101,7 +113,7 @@ def test_wall_gauge_rates_follow_a_tapering_skin():
     rates = probe(BladeField(geo), 1.7).rates()
     skins = [r.thickness for n, r in rates.runs.items() if n.startswith("skin")]
     webs = [r.thickness for n, r in rates.runs.items() if n.startswith("shear_web")]
-    assert skins and np.allclose(skins, -0.001, rtol=1e-3)
+    assert skins and np.allclose(skins, -0.001, rtol=1e-8)
     assert webs and np.allclose(webs, 0.0, atol=1e-9)
 
 
@@ -143,7 +155,7 @@ def test_gauge_second_rate_of_a_quadratically_thinning_skin(bent_tapered):
     speed = float(np.linalg.norm(d1))
     expected = 2e-4 / speed ** 2 + (-0.0005 + 2e-4 * z) * (-float(d1 @ d2) / speed ** 4)
     skins = [r.thickness_second for n, r in jet.rates().runs.items() if n.startswith("skin")]
-    assert skins and np.allclose(skins, expected, rtol=1e-4)
+    assert skins and np.allclose(skins, expected, rtol=1e-9)
 
 
 def test_on_a_straight_axis_normal_plane_second_rates_are_the_z_plane_ones():

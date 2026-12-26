@@ -163,15 +163,28 @@ TE3, [R9](../../r/R9_shell_mesh.md) Section 3.18): the closure as skin elements 
 row of triangles where it ends, the bond as elements of the new surface
 `trailing_edge_bond`, each with its own thickness.
 
-`BladeGeometry(...)` without `trailing_edge=` warns with a `DeprecationWarning` and
-uses `"pinch"`, today's shell graph. In 0.9.15 the default becomes `"medial"`, and
-golden numbers move with that flip. The pinch folds curved (8-node) trailing-edge
-skin elements on blunt and flatback sections, which `quadratic_shell_mesh` reports
-with a `FoldedElementsWarning`; the medial trailing edge does not.
+From 0.9.15 `"medial"` is the default: `BladeGeometry(...)` without
+`trailing_edge=` (or with `None`) is medial and no longer warns. In 0.9.14 it warned
+with a `DeprecationWarning` and used `"pinch"`. The pinch folds curved (8-node)
+trailing-edge skin elements on blunt and flatback sections, which
+`quadratic_shell_mesh` reports with a `FoldedElementsWarning`; the medial trailing
+edge does not. The golden numbers did not move: they are section properties and
+lofted surfaces, which the trailing edge's shell topology does not change.
 
-| Call | To keep today's mesh | The 0.9.15 default now |
+What a caller sees change with the default:
+
+- a shell mesh has the surface `trailing_edge_bond` where a section's mid ring
+  pinches (quads, each with its own thickness and the two skins' layers), and the
+  partition `trailing_edge_closure` on an aft-facing face;
+- the bond's aft edge is a free edge of the mesh, like a stringer's;
+- the skeleton has a `junction` line at the bond's root (member
+  `trailing_edge_bond`), with no foot angle: `blade.joint_angles` and the foot
+  bands leave it out;
+- `shell_graph().branches` holds the bond beside any stringers.
+
+| Call | To keep the 0.9.14 mesh | The default |
 |---|---|---|
-| `BladeGeometry(...)`, `BladeGeometry.from_windio(...)`, `BladeGeometry.from_concept(...)` | add `trailing_edge="pinch"` | add `trailing_edge="medial"` |
+| `BladeGeometry(...)`, `BladeGeometry.from_windio(...)`, `BladeGeometry.from_concept(...)` | add `trailing_edge="pinch"` | nothing to add |
 
 ### windIO output: 2.0 is the default from 0.9.15
 
@@ -186,11 +199,26 @@ raises a `ValueError`. Code that read `doc["outer_shape_bem"]` reads
 example 08's `load_windio` with its twist mirrored (BG-071); build it with
 `BladeGeometry.from_windio` instead.
 
-## 0.9.14 to 0.9.15: helpers leaving the public API, gone in 0.9.16
+## 0.9.16 to 0.9.17: the mesh's laminate frame on a bent axis
+
+The laminate frame E of the shell mesh takes `e1` from the blade's reference axis
+tangent, projected onto the element (decision 0044). Up to 0.9.16 it projected global
+`+z`. On a straight axis the two are the same and nothing changes.
+
+On a prebent or swept blade, `element_axes(mesh, geo).e1`, its `edge_angle`,
+`reference_frames(...)` and the fibre-rule angles in `ShellMesh.layer_angles` turn by
+the lean of the axis: about `atan` of the axis slope on walls that face across the
+bend, and nothing on walls that face along it. A ply at 0 degrees now follows the
+axis. Code that wants the old direction passes `axis=(0, 0, 1)`. A consumer that
+projects its own `+z` for the material axis (shell-fem's kernel blade builder does)
+should read `element_axes(mesh, geo)` instead, so that its 0-degree direction is the
+one the kernel's layer angles are measured from.
+
+## 0.9.14 to 0.9.15: helpers leaving the public API, gone in 0.9.18
 
 The shrink of the public API review (plan AF4): names in the internal tier of
 `tiers.toml` left `__all__`. Each still imports in 0.9.15 with a
-`DeprecationWarning` and leaves the public API in 0.9.16; the module it lives
+`DeprecationWarning` and leaves the public API in 0.9.18; the module it lives
 in is internal and can change in any release.
 
 | Left the public API | Use instead |
@@ -230,11 +258,13 @@ in is internal and can change in any release.
 | `sdf.compile_expr` | `Expr with union_expr` |
 | `sdf.flapwise_aligned_web_angle` | nothing public (an internal helper) |
 | `sdf.intersect_expr` | `Expr with union_expr` |
+| `extract.classify_trailing_edge` | `blade.trailing_edge_measures(geo, z).structure_shape` (cylindrical, blunt or truncated; its old "blunt" is "truncated") |
+| `blade.topology.te_blunt_eps`, `te_is_blunt`, `te_blunt_of_cut`, `te_blunt_flags_for_cuts`, `hold_te_blunt` | `blade.trailing_edge_measures(geo, z).structure_shape` and `.regime` (the pinch still uses the flag inside) |
 
-## 0.9.14 to 0.9.15: renamed public names, old names gone in 0.9.16
+## 0.9.14 to 0.9.15: renamed public names, old names gone in 0.9.18
 
 The renames of the public API review (plan AF3). Each old name still works in
-0.9.15 with a `DeprecationWarning` and leaves the public API in 0.9.16.
+0.9.15 with a `DeprecationWarning` and leaves the public API in 0.9.18.
 
 | Old | Use instead |
 |---|---|
@@ -282,7 +312,7 @@ and tip closure a solver meshes.
 | `station_network`, `station_network_from_meta`, `StationNetwork`, `feature_table_from_walls` | `ShellMesh.skeleton` and the partition names; `cut.shell_graph()` at one station |
 | `ZonedShellTopology`, `zone_region_graphs` | `mesh.shell_mesh(geo, h=...)` |
 | `spanwise_airfoil_label`, `emit_core_polygons`, `resolve_geometry_mode`, `WallRegionGraph.signature_at` | nothing: no caller in the kernel or its consumers (#248) |
-| `plotting.frames.plot_section_polyline`, `section_normal_2d` | `ax.plot(*section_plot_axes(pts_B))`; `section.midlines.ring_geometry.normal_2d_ccw` (#248) |
+| `plotting.frames.plot_section_polyline`, `section_normal_2d` | `ax.plot(*section_plot_axes(pts_B))`; `section.curves.normal_2d_ccw` (#248) |
 
 ## 0.9.6 to 0.9.7: deprecations that go in 0.9.8
 

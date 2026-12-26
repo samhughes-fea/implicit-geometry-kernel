@@ -33,7 +33,8 @@ from dataclasses import dataclass, replace
 import numpy as np
 from numpy.typing import NDArray
 
-from implicit_geometry_kernel.contract.shell_midline_strip import (
+from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES as _TOL
+from implicit_geometry_kernel.contract import (
     ShellMidlineStrip,
     StripBond,
 )
@@ -128,8 +129,8 @@ def _spread_shared_feet(sigma: NDArray[np.float64], cap_prefix: NDArray[np.float
 
     The run's feet are placed by the cap's own arc length between the feet of
     the cap vertices either side of it, so the map stays piecewise linear and
-    one-to-one. A run at either end of the cap has no neighbour on that side and
-    is refused.
+    one-to-one. A run at an end of the cap has no neighbour on that side: the end
+    vertex keeps the shared foot and the rest of the run is spread from there.
     """
     out = np.asarray(sigma, dtype=np.float64).copy()
     n = len(out)
@@ -141,9 +142,9 @@ def _spread_shared_feet(sigma: NDArray[np.float64], cap_prefix: NDArray[np.float
         j = i + 1
         while j + 1 < n and out[j + 1] == out[i]:
             j += 1
-        if i == 0 or j == n - 1:
+        if i == 0 and j == n - 1:
             raise ValueError(f"cap {label!r} does not run monotonically along its skin")
-        lo, hi = i - 1, j + 1
+        lo, hi = max(i - 1, 0), min(j + 1, n - 1)
         out[i:j + 1] = np.interp(cap_prefix[i:j + 1], [cap_prefix[lo], cap_prefix[hi]], [out[lo], out[hi]])
         i = hi
     return out
@@ -204,7 +205,7 @@ def _bond_one_cap(cap: ShellMidlineStrip, chain: list[_Arc]):
     paired_chain_vertex: dict[int, int] = {}
 
     low, high = float(sigma.min()), float(sigma.max())
-    inside = [j for j in range(len(chain_points)) if low - 1e-12 <= chain_prefix[j] <= high + 1e-12]
+    inside = [j for j in range(len(chain_points)) if low - _TOL.coincident <= chain_prefix[j] <= high + _TOL.coincident]
     # A skin vertex beside a cap vertex's foot is paired with that cap vertex.
     for j in inside:
         i = int(np.argmin(np.abs(sigma - chain_prefix[j])))
@@ -269,7 +270,7 @@ def _bond_one_cap(cap: ShellMidlineStrip, chain: list[_Arc]):
     bonds: list[StripBond] = []
     for arc_index, arc in enumerate(chain):  # type: ignore
         lo, hi = chain_prefix[arc_bounds[arc_index]], chain_prefix[arc_bounds[arc_index + 1]]
-        members = [p for p in pairs if lo - 1e-12 <= p["sigma"] <= hi + 1e-12]
+        members = [p for p in pairs if lo - _TOL.coincident <= p["sigma"] <= hi + _TOL.coincident]
         if len(members) >= 2:
             bonds.append(
                 StripBond(
@@ -305,9 +306,11 @@ def bond_caps_to_skin(strips: tuple[ShellMidlineStrip, ...]) -> tuple[ShellMidli
         chain = _chain(hosts)
         try:
             new_cap, arc_inserts, bonds = _bond_one_cap(out[cap_index], chain)
-        except ValueError:
+        except ValueError as exc:
             # Recipe midline is not monotone on the skin (twist / discrete
             # windows). Keep the solid cap wall; skip that footprint's bonds.
+            from implicit_geometry_kernel.provenance import emit_event
+            emit_event("fallback", "section.junctions.cap_skin_bonds", "the cap midline is not monotone on the skin, so its bonds are skipped", error=str(exc))
             continue
         for arc_index, inserts in arc_inserts.items():
             arc = chain[arc_index]

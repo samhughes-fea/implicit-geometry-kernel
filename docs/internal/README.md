@@ -11,6 +11,7 @@ bug logs stay at `docs/<pkg>/bug_log.md` (see
 | Topic | Page |
 |---|---|
 | Architecture programme | [REFACTOR_PLAN.md](REFACTOR_PLAN.md) |
+| Groups, levels and the target tree | [STACKING_MAP.md](STACKING_MAP.md) |
 | Provenance | [FORK.md](FORK.md) |
 | Section reports | [section/reports](section/reports/README.md) |
 | Blade structure probes | [blade/reports/STRUCTURE_PROBES.md](blade/reports/STRUCTURE_PROBES.md) |

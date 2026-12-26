@@ -5,15 +5,15 @@
 
 implicit_geometry_kernel — geometry of blade and wing cross-sections.
 
-6 modules, 1,242 lines, 49 public names. ↑ [Module map](../D11_module_map.md)
+7 modules, 1,440 lines, 56 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel`
 
-implicit_geometry_kernel — geometry of blade and wing cross-sections. Package, 115 lines, [source](../../../src/implicit_geometry_kernel/__init__.py).
+implicit_geometry_kernel — geometry of blade and wing cross-sections. Package, 114 lines, [source](../../../src/implicit_geometry_kernel/__init__.py).
 
 ## `implicit_geometry_kernel._deprecation`
 
-Deprecation shims (renamed arguments, fields and module names, deprecated callables) for one release (standard library only, so any layer may import it). Module, 148 lines, [source](../../../src/implicit_geometry_kernel/_deprecation.py).
+Deprecation shims (renamed arguments, fields and module names, deprecated callables) for one release (standard library only, so any layer may import it). Module, 149 lines, [source](../../../src/implicit_geometry_kernel/_deprecation.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -32,6 +32,18 @@ Environment settings of the kernel: `IGK_<NAME>`, with the old `SECTION_GEOMETRY
 | `env_source` | function | The variable that sets `name` and its value: `IGK_<name>`, else the old name (with a warning), else `None`. |
 | `env_setting` | function | The value of `IGK_<name>`, else of the old `SECTION_GEOMETRY_<name>` (with a warning), else `default`. |
 | `env_flag` | function | Whether `IGK_<name>` (or the old name) is `1`, `true` or `yes`. |
+
+## `implicit_geometry_kernel._numeric`
+
+Exact handling of the degenerate cases of small geometric divisions (decision 0048, plan RB7). Module, 156 lines, [source](../../../src/implicit_geometry_kernel/_numeric.py).
+
+| Name | Kind | Summary |
+|---|---|---|
+| `segment_param` | function | Foot parameter `num / den` of a point on segments, `0` on a zero-length segment. |
+| `unit_rows` | function | Each row of `v` (last axis) divided by its length; a zero-length row raises. |
+| `offset_measure` | function | Length or area at offset `q` per unit of the reference: `det(1 - q S)`. |
+| `offset_moments` | function | Moments through a layer of the offset measure: `int q^k det(1 - q S) dq`. |
+| `parse_number` | function | The finite decimal number `text` spells, or `None` if it spells none. |
 
 ## `implicit_geometry_kernel.profiling`
 
@@ -62,7 +74,7 @@ Optional section_geometry profiling (`IGK_PROFILE=1`). Module, 422 lines, [sourc
 
 ## `implicit_geometry_kernel.provenance`
 
-One provenance record for every kernel product and file (decision 0047). Module, 421 lines, [source](../../../src/implicit_geometry_kernel/provenance.py).
+One provenance record for every kernel product and file (decision 0047). Module, 458 lines, [source](../../../src/implicit_geometry_kernel/provenance.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -76,6 +88,8 @@ One provenance record for every kernel product and file (decision 0047). Module,
 | `Provenance.with_details` | method | A copy with `details` extended (later keys win). |
 | `kernel_source` | function | `(git_sha, dirty)` of the kernel code that is running. |
 | `dependency_versions` | function | Versions of Python, NumPy, SciPy, Shapely, Numba and GEOS (`None`: not installed). |
+| `register_dependency` | function | Have every provenance record carry the version of a library a package loads itself. |
+| `register_tolerance` | function | Have every provenance record carry a tolerance that a package holds as process state. |
 | `environment_settings` | function | Every environment variable named in `ENVIRONMENT_PREFIXES` that is set now. |
 | `collect_provenance` | function | A `Provenance` for `product` made now, in this process. |
 | `write_sidecar` | function | Write `record` as `<path stem>.provenance.json` beside `path`; return the sidecar path. |
@@ -87,7 +101,7 @@ One provenance record for every kernel product and file (decision 0047). Module,
 
 ## `implicit_geometry_kernel.tolerance`
 
-One tolerance model for the kernel (plan row TM, decision 0041). Module, 94 lines, [source](../../../src/implicit_geometry_kernel/tolerance.py).
+One tolerance model for the kernel (plan row TM, decision 0041). Module, 99 lines, [source](../../../src/implicit_geometry_kernel/tolerance.py).
 
 | Name | Kind | Summary |
 |---|---|---|

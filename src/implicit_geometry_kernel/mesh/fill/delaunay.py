@@ -9,15 +9,19 @@ from __future__ import annotations
 from typing import Mapping
 
 import numpy as np
+
+from implicit_geometry_kernel.geos import signed_area
+
+from implicit_geometry_kernel._numeric import segment_param, unit_rows
 from numba import njit
 
-from implicit_geometry_kernel.geos.predicates import incircle, orient2d, orientation, segments_cross
+from implicit_geometry_kernel.geos import incircle, orient2d, orientation, segments_cross
 from implicit_geometry_kernel.mesh.fill.polygon import _hex_seeds, _ring_basis, points_in_ring
 
 
 def _area2(xy: np.ndarray) -> float:
-    x, y = xy[:, 0], xy[:, 1]
-    return float(np.dot(x, np.roll(y, -1)) - np.dot(y, np.roll(x, -1)))
+    """Twice the signed area of a ring (``geos.signed_area``)."""
+    return 2.0 * signed_area(np.asarray(xy, float))
 
 
 def _median_edge(xy: np.ndarray) -> float:
@@ -161,9 +165,9 @@ def _edge_clearance(xy: np.ndarray, pts: np.ndarray) -> np.ndarray:
     a = np.asarray(xy, float)
     b = np.roll(a, -1, axis=0)
     ab = b - a
-    lab2 = np.maximum(np.sum(ab * ab, axis=1), 1e-30)
+    lab2 = np.sum(ab * ab, axis=1)
     ap = pts[:, None, :] - a[None, :, :]
-    t = np.clip(np.sum(ap * ab[None, :, :], axis=2) / lab2, 0.0, 1.0)
+    t = segment_param(np.sum(ap * ab[None, :, :], axis=2), lab2)
     proj = a[None, :, :] + t[:, :, None] * ab[None, :, :]
     return np.linalg.norm(pts[:, None, :] - proj, axis=2).min(axis=1)
 
@@ -231,7 +235,7 @@ def _unstructured_seeds(xy: np.ndarray, h: float) -> np.ndarray:
         return np.zeros((0, 2), float)
     margin = 0.62 * r
     lo, hi = xy.min(axis=0), xy.max(axis=0)
-    span = np.maximum(hi - lo, 1e-15)
+    span = hi - lo
     step = max(margin, 0.35 * r)
     xs = np.arange(float(lo[0]) + 0.5 * step, float(hi[0]), step)
     ys = np.arange(float(lo[1]) + 0.5 * step, float(hi[1]), step)
@@ -311,7 +315,7 @@ def _boundary_layer_seeds(xy: np.ndarray, h: float, seeds: np.ndarray) -> np.nda
     if float(np.min(edge)) >= 0.62 * r:
         return seeds
     tangent = nxt - prev
-    tangent = tangent / np.maximum(np.linalg.norm(tangent, axis=1, keepdims=True), 1e-30)
+    tangent = unit_rows(tangent, what="boundary tangent")
     inward = np.column_stack([-tangent[:, 1], tangent[:, 0]])
     kept = [np.asarray(p, float) for p in seeds]
     for i in np.argsort(edge, kind="stable"):
@@ -445,10 +449,7 @@ def triangulate_ring(
     if h < 1e-12:
         return _triangle_array(_fan(pts))
     cloud = boundary if len(seeds) == 0 else np.vstack([boundary, seeds])
-    try:
-        tris = _simplices(cloud, engine)
-    except Exception:
-        return _triangle_array(_fan(pts))
+    tris = _simplices(cloud, engine)
     if len(tris) == 0:
         return _triangle_array(_fan(pts))
     if pattern == "unstructured":
@@ -459,10 +460,7 @@ def triangulate_ring(
                 break
             seeds = moved
             cloud = np.vstack([boundary, seeds])
-            try:
-                tris = _simplices(cloud, engine)
-            except Exception:
-                break
+            tris = _simplices(cloud, engine)
             if len(tris) == 0:
                 break
             tris = _recover_boundary(cloud, tris, len(boundary))

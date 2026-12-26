@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING, Dict, Tuple
 
 import numpy as np
 
+from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES as _TOL
 from implicit_geometry_kernel.blade.cut import SectionWall
 
 if TYPE_CHECKING:
@@ -150,7 +151,7 @@ def _line_hits_polyline(origin: np.ndarray, direction: np.ndarray, poly: np.ndar
             continue
         rel = a - origin
         t = _cross2(rel, direction) / denom
-        if -1e-12 <= t <= 1.0 + 1e-12:
+        if -_TOL.parameter <= t <= 1.0 + _TOL.parameter:
             hits.append((a + t * seg, seg_index))
     return hits
 
@@ -488,7 +489,6 @@ def _solid_runs(cut: SectionCut) -> Tuple[ShellRun, ...]:
     host = getattr(cut, "host", None)
     if host is None:
         return ()
-    from implicit_geometry_kernel.section.boundary.cores import emit_constructive_polygons
     from implicit_geometry_kernel.section.boundary.labels import is_core_label, is_insert_label
     from implicit_geometry_kernel.section.boundary.walls import (
         _component_map,
@@ -496,36 +496,37 @@ def _solid_runs(cut: SectionCut) -> Tuple[ShellRun, ...]:
         _label_key,
     )
 
+    from implicit_geometry_kernel.blade.solid_regions import constructive_polygons
+
+    def at_z(xy: np.ndarray) -> np.ndarray:
+        return np.column_stack([xy[:, :2], np.full(len(xy), cut.z)])
+
+    # The constructive polygons in blade (x, y), as solid_regions reads them (BG-119): the
+    # chord-frame polygons placed by the cut. They used to go through place_host_xy, which
+    # expects B coordinates and put the cores along the wrong axis, outside the skin.
+    placed = constructive_polygons(cut)
     place = getattr(cut, "place_host_xy", None)
     out: list[ShellRun] = []
-    try:
-        polys = emit_constructive_polygons(host)
-    except Exception:
-        polys = {}
-    for key, geom in polys.items():
+    for key, geom in placed.items():
         if not is_core_label(key):
             continue
         xy = _exterior_xy(geom)
         if len(xy) < 3:
             continue
-        pts = place(xy) if callable(place) else np.column_stack([xy, np.full(len(xy), cut.z)])
-        out.append(ShellRun(str(key), "core", "core", (str(key),), pts, 0.0))
-    try:
-        comps = _component_map(host)
-    except Exception:
-        comps = {}
+        out.append(ShellRun(str(key), "core", "core", (str(key),), at_z(xy), 0.0))
+    comps = _component_map(host)
     for label, comp in comps.items():
         key = _label_key(label)
         if not is_insert_label(key):
             continue
-        try:
-            geom = _insert_poly_via_recipe(host, key, comp)
-        except Exception:
-            continue
-        xy = _exterior_xy(geom)
+        if str(key) in placed:
+            xy = _exterior_xy(placed[str(key)])
+            pts = at_z(xy)
+        else:  # an insert on the residual path has no constructive polygon
+            xy = _exterior_xy(_insert_poly_via_recipe(host, key, comp))
+            pts = place(xy) if callable(place) else at_z(xy)
         if len(xy) < 3:
             continue
-        pts = place(xy) if callable(place) else np.column_stack([xy, np.full(len(xy), cut.z)])
         out.append(ShellRun(str(key), "insert", "insert", (str(key),), pts, 0.0))
     return tuple(out)
 

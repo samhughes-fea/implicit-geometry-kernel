@@ -15,7 +15,11 @@ from typing import Any, Mapping, Sequence
 
 import numpy as np
 
+from implicit_geometry_kernel._numeric import segment_param
+from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES
+
 from implicit_geometry_kernel.blade.loft.parallel_cuts import shell_graph_at
+from implicit_geometry_kernel.mesh.shell.face_coordinates import FACE_HOST, RUN_SURFACES, face_coordinates
 from implicit_geometry_kernel.blade.hosts import resolve_insets
 from implicit_geometry_kernel.blade.skeleton import run_t
 
@@ -28,8 +32,7 @@ def _project_t(points: np.ndarray, xy: np.ndarray) -> float:
     tt = run_t(pts)
     a, b = pts[:-1], pts[1:]
     ab = b - a
-    denom = np.maximum(np.einsum("ij,ij->i", ab, ab), 1e-300)
-    w = np.clip(np.einsum("ij,ij->i", xy[None, :] - a, ab) / denom, 0.0, 1.0)
+    w = segment_param(np.einsum("ij,ij->i", xy[None, :] - a, ab), np.einsum("ij,ij->i", ab, ab))
     foot = a + w[:, None] * ab
     k = int(np.argmin(np.linalg.norm(foot - xy[None, :], axis=1)))
     return float(tt[k] + w[k] * (tt[k + 1] - tt[k]))
@@ -123,7 +126,9 @@ def _patch_for(mesh, geo, patches: dict, part: str, n_t: int, curvature_tol: flo
             present.append(zs)
     try:
         patch = PartitionPatch(geo, part, present, n_t=n_t, sampling="flag", curvature_tol=curvature_tol)
-    except ValueError:
+    except ValueError as exc:
+        from implicit_geometry_kernel.provenance import emit_event
+        emit_event("fallback", "mesh.shell.fields", "no partition patch for this part, so it has no surface tensors", error=str(exc))
         patch = None
     patches[part] = patch
     return patch
@@ -167,11 +172,11 @@ def _curvature_frame(sp: Mapping[str, np.ndarray], flip: np.ndarray) -> dict[str
 #: Frame and kind of each key of :func:`element_curvature` and :func:`node_curvature`
 #: (plan CR14): pass it to ``frames.typed_field(out, key, declared=CURVATURE_FIELD_FRAMES)``.
 CURVATURE_FIELD_FRAMES: dict = {
-    "k1": (None, "scalar"), "k2": (None, "scalar"), "theta": (None, "scalar"), "kind": (None, "scalar"),
-    "d1": ("xyz", "vector"), "d2": ("xyz", "vector"), "normal": ("xyz", "vector"), "b": ("xyz", "tensor"),
+    "k1": (None, "scalar", "1/m"), "k2": (None, "scalar", "1/m"), "theta": (None, "scalar", "rad"), "kind": (None, "scalar", "index"),
+    "d1": ("xyz", "vector", "1"), "d2": ("xyz", "vector", "1"), "normal": ("xyz", "vector", "1"), "b": ("xyz", "tensor", "1/m"),
 }
 #: Frame and kind of each key of :func:`node_frame` (plan CR14).
-NODE_FRAME_FIELD_FRAMES: dict = {"e1": ("xyz", "vector"), "e2": ("xyz", "vector"), "normal": ("xyz", "vector")}
+NODE_FRAME_FIELD_FRAMES: dict = {"e1": ("xyz", "vector", "1"), "e2": ("xyz", "vector", "1"), "normal": ("xyz", "vector", "1")}
 
 
 def _empty_curvature(n: int, fill: float = np.nan) -> dict[str, np.ndarray]:
@@ -741,7 +746,8 @@ def _covered_share(extent, nt: np.ndarray, nz: np.ndarray, zc: float) -> float:
 
     The element's nodes are grouped by station (equal ``z``); on each row with
     two nodes or more, the share is the overlap of the row's ``t`` interval with
-    the extent's window at that ``z``. An element outside the extent's span
+    the extent's window at that ``z``; an element with no such row takes its own
+    ``t`` interval against the window at the centroid. An element outside the extent's span
     window (judged at the centroid, since span ends are stations) has none.
     """
     if extent.z_range is not None and not extent.z_range[0] <= zc <= extent.z_range[1]:
@@ -761,6 +767,14 @@ def _covered_share(extent, nt: np.ndarray, nz: np.ndarray, zc: float) -> float:
             shares.append(1.0 if t0 <= a <= t1 else 0.0)
         else:
             shares.append(max(0.0, min(b, t1) - max(a, t0)) / (b - a))
+    if not shares and len(nt) >= 2:
+        # No two nodes on one row (a triangle that zips two lines meeting between
+        # stations): the share is the element's own t interval at its centroid (BG-134).
+        a, b = float(np.min(nt)), float(np.max(nt))
+        t0, t1 = (float(v) for v in extent.t_window(zc))
+        if b - a <= 1e-12:
+            return 1.0 if t0 <= a <= t1 else 0.0
+        return max(0.0, min(b, t1) - max(a, t0)) / (b - a)
     return float(np.mean(shares)) if shares else 0.0
 
 
@@ -873,6 +887,11 @@ class LayerAssignment:
         Per element, aligned with ``layers``: the share of the element's width
         each layer covers, 1 for a whole layer and below 1 where the edge of a
         ``mesh_lines="span"`` extent crosses the element.
+    layer_angles:
+        Per element, aligned with ``layers``: the fibre angle (rad) each layer's
+        rule gives, about the element normal from ``e1`` of its laminate frame E,
+        NaN for a layer whose extent has no rule (decision 0051). Empty when no
+        extent has a rule.
     """
 
     layers: tuple[tuple[str, ...], ...]
@@ -880,6 +899,7 @@ class LayerAssignment:
     covered: np.ndarray
     straddles: np.ndarray
     layer_shares: tuple[tuple[float, ...], ...] = ()
+    layer_angles: tuple[tuple[float, ...], ...] = ()
 
 
 def assign_layer_extents(mesh, geo, extents: Sequence[Any]) -> LayerAssignment:
@@ -894,7 +914,9 @@ def assign_layer_extents(mesh, geo, extents: Sequence[Any]) -> LayerAssignment:
     areal mass and membrane stiffness then match a mesh with a line at the
     edge, without the line (decision 0031). The covering extents are ordered
     by ``position`` (innermost first, ties in the order given). Rib and
-    tip-closure elements, which have no ``(t, z)``, are never covered. Metric
+    tip-closure elements, which have no ``(t, z)``, are never covered. Where an
+    extent carries a fibre rule, each covered element's angle for that layer is
+    evaluated (``layer_angles``, decision 0051). Metric
     :class:`~implicit_geometry_kernel.structure.Inset` ends are resolved at the
     mesh's stations. Node positions never change.
 
@@ -916,7 +938,8 @@ def assign_layer_extents(mesh, geo, extents: Sequence[Any]) -> LayerAssignment:
     ------
     ValueError
         If :func:`~implicit_geometry_kernel.structure.check_layer_extents`
-        finds a problem, or a layer thickness is negative.
+        finds a problem, a layer thickness is negative, or a fibre rule has no
+        answer on an element its extent covers.
     """
     extents = list(resolve_insets(extents, geo, _mesh_stations(mesh)))
     # The checks of ``structure.check_layer_extents``, inline: ``mesh`` does not import ``structure``.
@@ -934,6 +957,7 @@ def assign_layer_extents(mesh, geo, extents: Sequence[Any]) -> LayerAssignment:
     layers: list[tuple[str, ...]] = [()] * n
     thick: list[tuple[float, ...]] = [()] * n
     shares: list[tuple[float, ...]] = [()] * n
+    sources: list[tuple[Any, ...]] = [()] * n
     covered = np.zeros(n, bool)
     straddles = np.zeros(n, bool)
     if not extents:
@@ -947,13 +971,19 @@ def assign_layer_extents(mesh, geo, extents: Sequence[Any]) -> LayerAssignment:
     cache: dict = {}
     for i, part in enumerate(mesh.partition):
         on_host = by_host.get(part)
-        if not on_host or not np.isfinite(t[i]):
+        if not on_host:
             continue
         conn = list(mesh.elements[i])
         nt = np.array([_node_t_on(geo, cache, part, nodes[j]) for j in conn])
         nz = nodes[conn, 2]
         ok = np.isfinite(nt)
-        keys, ts, ss = [], [], []
+        if not np.isfinite(t[i]):
+            if not ok.any():
+                continue
+            # An element that lies in one station's plane (where partitions merge on a
+            # row) has its centroid off the mid-surface; its nodes are on it (BG-136).
+            t[i] = float(np.mean(nt[ok]))
+        keys, ts, ss, src = [], [], [], []
         for e in on_host:
             if getattr(e, "mesh_lines", "all") == "span":
                 share = _covered_share(e, nt[ok], nz[ok], float(z[i])) if ok.sum() >= 2 else float(e.contains(t[i], z[i]))
@@ -967,13 +997,19 @@ def assign_layer_extents(mesh, geo, extents: Sequence[Any]) -> LayerAssignment:
             keys.append(e.layer)
             ts.append(th * share)
             ss.append(share)
+            src.append(e)
         if keys:
-            layers[i], thick[i], shares[i] = tuple(keys), tuple(ts), tuple(ss)
+            layers[i], thick[i], shares[i], sources[i] = tuple(keys), tuple(ts), tuple(ss), tuple(src)
             covered[i] = True
         if ok.sum() >= 2:
             straddles[i] = any(_strictly_both_sides(e, nt[ok], nz[ok]) for e in on_host
                                if getattr(e, "mesh_lines", "all") == "all")
-    return LayerAssignment(tuple(layers), tuple(thick), covered, straddles, tuple(shares))
+    angles: tuple[tuple[float, ...], ...] = ()
+    if any(getattr(e, "fibre", None) is not None for e in extents):
+        from implicit_geometry_kernel.mesh.shell.fibre import layer_angles
+
+        angles = layer_angles(mesh, geo, sources, t, z, element_normals(mesh))
+    return LayerAssignment(tuple(layers), tuple(thick), covered, straddles, tuple(shares), angles)
 
 
 def _thickness_inside(extent, t: float, z: float) -> float:
@@ -995,7 +1031,10 @@ def apply_layer_extents(mesh, geo, extents: Sequence[Any]):
     stack's outer face stays on the mould line, so its new eccentricity is
     ``(t - thickness) / 2``, ``t`` the extents' total (``sum(layer_thicknesses)``),
     and a stack thicker than the gauge lies inward of the nodes as a cap does.
-    Applying the same extents again changes nothing. A covered web element
+    Applying the same extents again changes nothing. Where an extent carries a
+    fibre rule the mesh gets ``layer_angles`` (decision 0051): one angle per layer
+    of every element, NaN where a layer has no rule and on every layer of an
+    element no extent covers. A covered web element
     stays centred on its nodes and takes ``t`` as its thickness. Mesh lines at the extents' edges come from passing the
     same extents as ``sub_partitions`` to the partition mesher; a mesh built
     without them may have elements that straddle an edge
@@ -1034,7 +1073,16 @@ def apply_layer_extents(mesh, geo, extents: Sequence[Any]):
             ecc[i] = 0.5 * (total - float(mesh.thickness[i]))
         else:
             th[i] = total
-    return replace(mesh, layers=layers, layer_thicknesses=lt, thickness=th, eccentricity=ecc)
+    angles = tuple(getattr(mesh, "layer_angles", ()) or ())
+    if a.layer_angles:
+        nan = float("nan")
+        angles = tuple(a.layer_angles[i] if a.covered[i]
+                       else (tuple(angles[i]) if angles else (nan,) * len(layers[i]))
+                       for i in range(len(mesh.elements)))
+    elif angles:  # the mesh has angles but these extents bring none: the covered elements' layers have no rule
+        angles = tuple((float("nan"),) * len(layers[i]) if a.covered[i] else tuple(angles[i])
+                       for i in range(len(mesh.elements)))
+    return replace(mesh, layers=layers, layer_thicknesses=lt, thickness=th, eccentricity=ecc, layer_angles=angles)
 
 
 def _foot_arc(points: np.ndarray, xy: np.ndarray) -> tuple[float, float]:
@@ -1049,14 +1097,23 @@ def _foot_arc(points: np.ndarray, xy: np.ndarray) -> tuple[float, float]:
     return float(dist[k]), float(np.sum(lengths[:k]) + w[k] * lengths[k])
 
 
+def _inside_a_bay(mesh, k: int) -> bool:
+    """Whether node ``k`` is a count transition's inside node, between two stations."""
+    origin = getattr(mesh, "node_origin", ())
+    return len(origin) > k and origin[k] == "transition"
+
+
 def node_parameters(mesh, geo) -> tuple[tuple[str, ...], np.ndarray]:
     """Each node's host and arc position at its station (decision 0038).
 
     Returns ``(host, arc)`` as stored on :attr:`ShellMesh.node_host` and
     :attr:`ShellMesh.node_arc`: a skin-loop node takes ``"loop"`` and its loop
-    coordinate ``a`` (``ShellGraph.arc_intervals``), a node on a web only takes the
-    web's name and its distance along the web, and an interior rib or tip node
-    ``""`` and NaN. Every skin and web node lies on a station of the mesh.
+    coordinate ``a`` (``ShellGraph.arc_intervals``), a node on a web or on the
+    trailing-edge bond only takes the member's name and its distance along the
+    member, and a node inside a rib or the tip closure ``"face"`` and NaN (its
+    record is :func:`face_coordinates`). Every skin and web node lies on a station of the mesh, but for the
+    inside nodes of a count transition (origin ``"transition"``), which lie on the
+    section at their own ``z``.
 
     Parameters
     ----------
@@ -1076,14 +1133,21 @@ def node_parameters(mesh, geo) -> tuple[tuple[str, ...], np.ndarray]:
     host = [""] * n
     arc = np.full(n, np.nan)
     on: dict[int, set] = {}
+    skin_node = np.zeros(n, bool)
     for i, el in enumerate(mesh.elements):
-        if mesh.surface[i] in ("skin", "web"):
+        if mesh.surface[i] in RUN_SURFACES:
             for k in el:
                 on.setdefault(int(k), set()).add(mesh.partition[i])
+                skin_node[int(k)] |= mesh.surface[i] == "skin"
     stations = np.asarray(sorted(set(float(z) for z in mesh.stations)), float)
     graphs: dict[float, Any] = {}
+    off_run = DEFAULT_TOLERANCES.gap  # metres: a node this far from a run is not on it
     for k, parts in on.items():
-        z = float(stations[int(np.argmin(np.abs(stations - nodes[k, 2])))]) if stations.size else float(nodes[k, 2])
+        z = float(nodes[k, 2])
+        if stations.size:
+            # A node inside a bay (a count transition's, decision 0052) is on the section at its own z.
+            near = float(stations[int(np.argmin(np.abs(stations - z)))])
+            z = near if abs(near - z) <= DEFAULT_TOLERANCES.coincident or not _inside_a_bay(mesh, k) else z
         graph = graphs.get(z)
         if graph is None:
             graph = graphs[z] = shell_graph_at(geo, z)
@@ -1100,8 +1164,21 @@ def node_parameters(mesh, geo) -> tuple[tuple[str, ...], np.ndarray]:
             key = (not on_loop, dist)  # a loop host wins: it is the shared coordinate
             if best is None or key < best[0]:
                 best = (key, "loop" if on_loop else name, intervals[name][0] + along)
+        if skin_node[k] and (best is None or best[0][0] or best[0][1] > off_run):
+            # the node is on none of its partitions' runs in this station's graph: the
+            # mesh's last station after a topology event, where its elements are named
+            # from the bay's lower station (decision 0018) and a name is gone or now
+            # names another run. The loop is still its host (BG-110): the run it lies on
+            for name, run in loop.items():
+                if len(run.points) < 2:
+                    continue
+                dist, along = _foot_arc(run.points, nodes[k, :2])
+                if best is None or best[0][0] or dist < best[0][1]:
+                    best = ((False, dist), "loop", intervals[name][0] + along)
         if best is not None:
             host[k], arc[k] = best[1], best[2]
+    for k in face_coordinates(mesh, tuple(host)):
+        host[k] = FACE_HOST
     return tuple(host), arc
 
 

@@ -88,7 +88,8 @@ def test_plot_section_and_sdf_and_mesh_xlim_straddle_pitch(af):
     try:
         xmin, xmax = ax.get_xlim()
         assert min(xmin, xmax) < 0.0 < max(xmin, xmax)
-        assert min(xmin, xmax) == pytest.approx(-f * c, abs=0.15)
+        # the plot spans the grid (the chord plus its padding), shifted to the pitch axis
+        assert min(xmin, xmax) == pytest.approx(float(grid.X.min()) - f * c, abs=1e-12)
     finally:
         plt.close(fig)
 
@@ -126,8 +127,10 @@ def test_plot_section_xlim_straddles_pitch_origin(af):
         assert min(xmin, xmax) < 0.0 < max(xmin, xmax)
         # Pitch fraction ~0.333c from LE → LE near -0.333, TE near +0.667.
         f = float(PITCH_AXIS_DEFAULT)
-        assert min(xmin, xmax) == pytest.approx(-f * float(af.chord), abs=0.12)
-        assert max(xmin, xmax) == pytest.approx((1.0 - f) * float(af.chord), abs=0.12)
+        # the plot spans the grid (the chord plus its padding), shifted to the pitch axis
+        c = float(af.chord)
+        assert min(xmin, xmax) == pytest.approx(float(grid.X.min()) - f * c, abs=1e-12)
+        assert max(xmin, xmax) == pytest.approx(float(grid.X.max()) - f * c, abs=1e-12)
     finally:
         plt.close(fig)
 

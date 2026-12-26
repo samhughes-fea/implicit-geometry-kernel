@@ -36,7 +36,7 @@ class CurvatureMetric:
     """
 
     FIELD_FRAMES: ClassVar[dict] = {
-        "lam": (None, "scalar"), "d1": ("xyz", "vector"), "d2": ("xyz", "vector"), "matrix": ("xyz", "tensor"),
+        "lam": (None, "scalar", "1/m^2"), "d1": ("xyz", "vector", "1"), "d2": ("xyz", "vector", "1"), "matrix": ("xyz", "tensor", "1/m^2"),
     }
 
     lam: np.ndarray
@@ -122,7 +122,9 @@ def metric_quality(mesh, geo, *, eps: float, h_max: float, aspect_max: float | N
     for part in sorted({p for p, s in zip(mesh.partition, mesh.surface) if s in ("skin", "web", "stringer", "trailing_edge_bond")}):
         try:
             smp = surface_tensors(mesh, geo, partition=part, at="centroids", n_t=n_t)
-        except ValueError:
+        except ValueError as exc:
+            from implicit_geometry_kernel.provenance import emit_event
+            emit_event("fallback", "mesh.shell.sizing", "no surface tensors for this partition, so it is left out of the metric quality", error=str(exc))
             continue
         met = curvature_metric(smp.tensors, eps=eps, h_max=h_max, aspect_max=aspect_max)
         for row, i in enumerate(smp.element):
@@ -134,7 +136,7 @@ def metric_quality(mesh, geo, *, eps: float, h_max: float, aspect_max: float | N
             longest.append(float(lengths.max()))
             shortest.append(float(lengths.min()))
     lo, sh = np.asarray(longest), np.asarray(shortest)
-    return MetricQuality(np.asarray(ids, int), lo, sh, lo / np.maximum(sh, 1e-300))
+    return MetricQuality(np.asarray(ids, int), lo, sh, np.divide(lo, sh, out=np.full_like(lo, np.inf), where=sh > 0.0))
 
 
 __all__ = ["CurvatureMetric", "MetricQuality", "curvature_metric", "metric_quality"]

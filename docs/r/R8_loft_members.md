@@ -423,8 +423,10 @@ residual is below $10^{-12}$.
 
 A frame at a point of a partition is a rotation $Q = [\,\mathbf{e}_1\;\mathbf{e}_2\;\mathbf{e}_3\,]$.
 `mesh.shell.frames.reference_frames` takes $\mathbf{e}_3$ as the patch normal turned to
-agree with the mesh's element normals, and projects a global reference axis
-$\mathbf{a}$ (default $+z$) onto the tangent plane:
+agree with the mesh's element normals, and projects a reference axis $\mathbf{a}$ onto
+the tangent plane. By default $\mathbf{a}$ is the blade's reference axis tangent
+$\mathbf{d}_3$ at the point's $z$ (decision 0044), which is $+z$ on a straight axis; a
+given `axis=` is one fixed global direction:
 
 \begin{equation*}
 P = \mathbf{1} - \mathbf{e}_3\mathbf{e}_3^{\mathsf T},
@@ -436,7 +438,8 @@ P = \mathbf{1} - \mathbf{e}_3\mathbf{e}_3^{\mathsf T},
 \end{equation*}
 
 Where $|P\mathbf{a}| < 10^{-3}|\mathbf{a}|$ (the axis is nearly normal, as $+z$ is on
-a rib) a fallback axis is projected and the point flagged. The default fallback is the
+a rib), and under the default axis at every point of a rib or the tip closure, a
+fallback axis is projected and the point flagged. The default fallback is the
 chord of the section at the point's $z$, as placed, $(\cos\tau, -\sin\tau, 0)$ with
 $\tau$ the placement twist (`chord_directions`, decision 0026), so a rib or the tip
 closure takes the twisted chord of the section it lies in. The
@@ -497,6 +500,47 @@ coincide as a helix; on a taper the ply angle needs steering and the geodesic's
 angle drifts (Clairaut). `blade.geodesic_path`, `blade.fixed_angle_path`
 (`FibrePath`). Whether a fabric can follow a path, and the shear it takes to drape
 onto it, are material questions left downstream.
+
+**The Darboux frame.** Along a path with unit tangent $\mathbf{T}$, the frame
+$(\mathbf{T}, \mathbf{B} = \mathbf{n}\times\mathbf{T}, \mathbf{n})$ turns as
+
+\begin{equation*}
+\mathbf{T}' = \kappa_g\,\mathbf{B} + \kappa_n\,\mathbf{n},
+\qquad
+\mathbf{n}' = -\kappa_n\,\mathbf{T} - \tau_g\,\mathbf{B},
+\qquad
+\kappa_n = \mathrm{II}(\boldsymbol\alpha, \boldsymbol\alpha),
+\quad
+\tau_g = \mathrm{II}(\boldsymbol\alpha, \boldsymbol\beta),
+\tag{R8.30}
+\end{equation*}
+
+where $\mathbf{x}_{,k}\alpha^k = \mathbf{T}$, $\mathbf{x}_{,k}\beta^k = \mathbf{B}$ and
+$\mathrm{II}$ is the second form of (R8.19), by Weingarten's
+$\mathbf{n}' = -\mathsf{S}\mathbf{T}$. The normal curvature $\kappa_n$ is the tow's
+bending out of the tangent plane (Euler's $\kappa_1\cos^2\phi + \kappa_2\sin^2\phi$ at
+angle $\phi$ from the first principal direction), the geodesic torsion $\tau_g$ the
+twist of the surface normal about the tow ($(\kappa_2 - \kappa_1)\sin\phi\cos\phi$),
+which a flat tape must take by twisting. All three come from the patch's
+derivatives at each sample: on a geodesic from the integrator's $\dot{\mathbf{u}}$ and
+$\ddot{\mathbf{u}}$, $\kappa_g = (\mathbf{x}'\times\mathbf{x}'')\cdot\mathbf{n}/|\mathbf{x}'|^3$
+with $\mathbf{x}' = \mathbf{x}_{,k}\dot u^k$ and
+$\mathbf{x}'' = \mathbf{x}_{,ij}\dot u^i\dot u^j + \mathbf{x}_{,k}\ddot u^k$, which (R8.24)
+makes zero to round-off; on a fixed-angle path $\mathbf{T} = \cos\alpha\,\mathbf{e}_1 +
+\sin\alpha\,\mathbf{e}_2$ and, as $\mathbf{a}$ is constant and only $\mathbf{n}$ moves in
+$\mathbf{e}_1$,
+
+\begin{equation*}
+\kappa_g = (\nabla_{\mathbf{T}}\mathbf{e}_1)\cdot\mathbf{e}_2
+= \frac{\mathbf{a}\cdot\mathbf{n}}{|\mathbf{a} - (\mathbf{a}\cdot\mathbf{n})\mathbf{n}|}\,\mathrm{II}(\boldsymbol\alpha, \boldsymbol\gamma),
+\qquad \mathbf{x}_{,k}\gamma^k = \mathbf{e}_2,
+\tag{R8.31}
+\end{equation*}
+
+zero where the axis lies in the tangent plane (a cylinder about it) and the steering
+of the ply angle on a taper. On a cylinder of radius $R$ a helix at angle $a$ from the
+axis has $\kappa_g = 0$, $\kappa_n = \sin^2 a / R$ and $\tau_g = \sin a\cos a / R$.
+`FibrePath.normal_curvature`, `FibrePath.geodesic_torsion`.
 
 ### 3.13 Rotation-minimising frames along the reference axis
 
@@ -661,6 +705,7 @@ leaves the blade, or when a ruling crosses $\Pi$ more than once in it.
 | (R8.22) | `mesh.shell.frames.reference_frames`, `nodal_directors`, `check_seams`; `mesh.shell.fields.node_frame(orient="mesh")` |
 | (R8.23) | `blade.reference_axis.reference_axis_frames` |
 | (R8.24), (R8.25) | `blade.fibre_paths.geodesic_path`, `fixed_angle_path`, `FibrePath` |
+| (R8.30), (R8.31) | `FibrePath.tangent`, `geodesic_curvature`, `normal_curvature`, `geodesic_torsion` |
 | (R8.26), (R8.27) | `blade.reference_axis(geo)`: `ReferenceAxis.rmf`, `frames`, `arc_length`, `z_at`, `kinks`; `reference_axis_frames(..., frame="rmf")` |
 | (R8.28) | `blade.normal_cut._section_normal_at` (private since 0.9.14), `NormalSectionCut`; `blade.probe(field, s, plane="normal")`; the 2-D builder `LoftCutMixin._build_cut` |
 | (R8.21) | `PartitionPatch.gauss_bonnet`, `PartitionPatch.area`; on a mesh `mesh.shell.fields.area_report` |
@@ -705,6 +750,20 @@ $p = 0.3$, $\tau = 12^\circ$ and an offset. Top right: webs tilted about $(f, 0)
 (R8.4). Bottom left: $|\kappa|\,r_m$ on the skin patch of a cylinder (R8.15).
 Bottom right: the vertex-normal offset (R8.17) of a NACA 4406; every vertex moves
 inward although the vertex mean lies outside the section. Drawn by `examples/blade/19_loft_checks/loft_checks.py`.
+```
+
+```{figure} ../../examples/blade/32_fibre_paths/figures/fibre_paths.png
+:alt: Geodesic and fixed-angle paths on a cylinder and a cone; the geodesic's angle drift and Clairaut constant on the cone; the steering curvature of the fixed-angle path; its normal curvature and geodesic torsion against Euler's formulas
+:width: 100%
+
+**Figure R8.2.** Fibre paths (R8.24, R8.25) at $-30^\circ$ on the leading-edge skin
+patch of a cylinder and a cone. (a) The geodesic and the fixed-angle path coincide on
+the cylinder and part on the cone. (b) On the cone the geodesic's angle drifts and
+$r\sin\alpha$ stays constant (Clairaut); the fixed-angle path holds its angle. (c) The
+steering $\kappa_g$ that holding the angle takes. (d) $\kappa_n$ and $\tau_g$ of
+(R8.30) against Euler's formulas from the principal curvatures; the rise past
+$s = 0.55$ m is the patch end of Limit 6. Drawn by
+`examples/blade/32_fibre_paths/fibre_paths.py`.
 ```
 
 ## 8. References

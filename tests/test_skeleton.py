@@ -6,6 +6,7 @@ import pytest
 from implicit_geometry_kernel import Airfoil, BladeGeometry, Station
 from implicit_geometry_kernel.blade import blade_skeleton, run_t, section_skeleton
 from implicit_geometry_kernel.blade.skeleton import phi_issues, run_point_at
+from implicit_geometry_kernel.blade.trailing_edge import BOND_NAME as BOND
 
 
 def _blade(**kw):
@@ -32,7 +33,8 @@ def test_every_loop_partition_edge_and_web_foot_is_a_node():
     sk = graph.skeleton()
     boundaries = sk.of_class("partition_boundary")
     assert len({n.key for n in boundaries if n.key[0] == "partition_boundary"}) == len(graph.partition_edges())
-    feet = [n for n in sk.nodes if n.key[0] == "junction"]
+    # web feet; the medial trailing edge adds the bond's root at the ring's vertex
+    feet = [n for n in sk.nodes if n.key[0] == "junction" and n.key[1] != BOND]
     assert {(n.key[1], n.key[2]) for n in feet} == {(w.name, e) for w in graph.webs for e in (0, 1)}
     for node in feet:
         assert node.key[1] in node.runs
@@ -49,13 +51,13 @@ def test_web_feet_at_cap_edges_carry_both_classes():
 def test_phi_is_near_normal_and_follows_web_tilt():
     def phis(tilt):
         sk = _blade(web_tilt_deg=tilt).section_at(2.0).shell_graph().skeleton()
-        return {n.key[1:]: n.phi_deg for n in sk.nodes if n.key[0] == "junction"}
+        return {n.key[1:]: n.phi_deg for n in sk.nodes if n.key[0] == "junction" and n.key[1] != BOND}
 
     base = phis(0.0)
     assert all(60.0 < v < 120.0 for v in base.values())
     tilted = phis(20.0)
     for key, value in base.items():
-        assert tilted[key] == pytest.approx(value - 20.0, abs=6.0)
+        assert tilted[key] == pytest.approx(value - 20.0, abs=6.0)  # R8.3: skin slope at each foot
 
 
 def test_phi_outside_the_range_is_reported():
@@ -68,7 +70,7 @@ def test_phi_outside_the_range_is_reported():
 
 def test_blade_skeleton_follows_nodes_along_the_span():
     curves = blade_skeleton(_blade(), [0.0, 2.0, 4.0, 6.0])
-    feet = [c for c in curves if c.key[0] == "junction"]
+    feet = [c for c in curves if c.key[0] == "junction" and c.key[1] != BOND]
     assert len(feet) == 4
     for curve in feet:
         assert curve.z.tolist() == [0.0, 2.0, 4.0, 6.0]
@@ -97,7 +99,8 @@ def test_a_partial_span_stringer_starts_and_ends_at_terminations():
 def test_junction_mode_b_keeps_one_foot_and_tilts_the_web():
     def feet(**kw):
         sk = _blade(**kw).section_at(2.0).shell_graph().skeleton()
-        return {n.key[1:]: (np.asarray(n.point[:2]), n.phi_deg) for n in sk.nodes if n.key[0] == "junction"}
+        return {n.key[1:]: (np.asarray(n.point[:2]), n.phi_deg) for n in sk.nodes
+                if n.key[0] == "junction" and n.key[1] != BOND}
 
     base = feet()
     moved = {anchor: feet(web_tilt_deg=15.0, web_tilt_anchor=anchor) for anchor in ("chord", "suction", "pressure")}

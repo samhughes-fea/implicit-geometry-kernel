@@ -12,15 +12,17 @@
 | Golden numbers and API snapshot | Geometry or public API that moves without anyone meaning it to ([V4](../v/V4_golden_numbers.md)) | `tests/golden/`, `scripts/snapshots.py`, `tests/test_snapshots.py` | `pytest` job |
 | Checks examples | Every derived result against a closed form, with a bound ([V1](../v/V1_analytic_checks.md) to [V3](../v/V3_mesh_convergence.md)) | `examples/**`, each check an `assert` | `examples` job |
 | Rules as tests | Import layers, no downstream names in `src/` and `tests/` | `tests/test_import_boundary.py`, `tests/test_consumer_names.py` | `pytest` job |
-| Consumer suites | A change that breaks a package built on the kernel ([V6](../v/V6_consumer_compatibility.md)) | `scripts/check_consumer.py` | `consumers` job, when configured |
+| Consumer suites | A change that breaks a package built on the kernel ([V6](../v/V6_consumer_compatibility.md)) | `scripts/check_consumer.py` | `consumers.yml`, on `main` and with `full-ci` |
 | Docs build | Broken cross-references, equations, toctrees, docstrings | `docs/`, `scripts/check_links.py` | `docs` workflow |
 | Module map | A module or public name added, renamed or removed without the map ([D11](D11_module_map.md)) following | `scripts/module_map.py`, `tests/test_module_map.py` | `pytest` job |
+| Doors | An import that reaches past a directory's door, an underscore name across a directory boundary, siblings that import each other ([decision 0053](../decisions/0053-a-door-at-every-directory-level.md)) | `scripts/check_doors.py`, `tests/test_doors.py`, `docs/door-baseline.txt` | `pytest` job |
 
 ## 2. CI workflows
 
 | Workflow | Trigger | Jobs | Required on `main` |
 |---|---|---|---|
-| [tests.yml](../../.github/workflows/tests.yml) | pull request, push to `main` | `pytest` (3.11, 3.12, 3.13: ruff, links, docstring coverage, mypy on 3.11 and 3.13, tests, build), `core-install` (the package alone: every non-plotting module imports), `examples`, `consumers` | `pytest` (all three), `core-install`, `examples` |
+| [tests.yml](../../.github/workflows/tests.yml) | pull request (fast tier); push to `main`, weekly, by hand and a pull request labelled `full-ci` (full tier) | fast tier: `pytest (3.11)` (ruff, links, docstring coverage, mypy, the tests not marked slow, build), `core-install` (the package alone: every non-plotting module imports). Full tier adds: `pytest (3.12)`, every test on 3.11 and 3.12, `coverage shard` (3.13, two jobs: tests with coverage; lint and build on shard 1, mypy on shard 2), `pytest (3.13)` (combines the shards' coverage and applies the floors), `examples` | `pytest (3.11)`, `core-install` |
+| [consumers.yml](../../.github/workflows/consumers.yml) | push to `main`, a pull request labelled `full-ci` | `consumer (...)`: each downstream package's suite against this checkout (`.github/consumers.json`); not in the weekly or manual runs, so another repository's code never runs scheduled in `main`'s context | |
 | [docs.yml](../../.github/workflows/docs.yml) | pull request, push to `main` | `build` (`sphinx-build -W --keep-going`), `deploy` to GitHub Pages from `main` | |
 | [pr-title.yml](../../.github/workflows/pr-title.yml) | pull request | `conventional`: the title is a Conventional Commit | |
 | [codeql.yml](../../.github/workflows/codeql.yml) | pull request, push, weekly | CodeQL for Python and Actions | |
@@ -30,10 +32,27 @@
 | [fuzz.yml](../../.github/workflows/fuzz.yml) | push to `main`, weekly, by hand | `fuzz`: the long Hypothesis runs (mesh gate, trailing-edge regimes, blade properties) on seed 20261215; `validation`: `tests/validation/` with the `cad` extra | |
 | [figures.yml](../../.github/workflows/figures.yml) | weekly, by hand | `scripts/figures.py`: regenerates every committed figure and reports the ones that moved (artifact with the moved PNGs); not blocking | |
 
-On a pull request the full test suite runs on Python 3.13, with line and branch
-coverage and floors in total and per package (`scripts/coverage_gate.py`: total 78 %,
-`blade` 85 %, `mesh` 79 %, `section` 72 %, raised as tests land toward 85 % and 90 %); 3.11 and 3.12 skip the tests marked `slow` (listed in `tests/conftest.py`).
-A push to `main` runs everything on every version. CI installs the pinned set in
+The tests run in two tiers (#477, after the fast lane of the shared standard's
+decision G-0014). A pull request runs the fast tier: the tests not marked `slow` on
+Python 3.11, a few minutes. The `slow` mark comes from `tests/slow_tests.txt`, which
+lists every test of 2 s or more on four workers (about 760 of 3,580 tests, nearly all of
+the shell and solid meshing); add a test there when the fast tier grows past a few
+minutes. Every push to `main`, the weekly run (Monday 02:41 UTC), a run by hand and a pull
+request labelled `full-ci` also run the full tier: every test on 3.11 and 3.12, the 3.13
+run with line and branch coverage and its floors in total and per package
+(`scripts/coverage_gate.py`: total 78 %, `blade` 85 %, `mesh` 79 %, `section` 72 %,
+raised as tests land toward 85 % and 90 %), the examples and, except in the weekly and
+manual runs, the consumers' suites. So a
+slow test or a floor that a merge breaks shows red on `main` within about half an hour;
+label a pull request `full-ci` when it touches the meshers or anything the slow tests
+cover. Every `pytest` job runs the tests on
+one worker per core (`pytest -n auto --dist worksteal`, pytest-xdist) with one BLAS thread
+per worker, and stops after 90 minutes. The 3.13 coverage run is two `coverage shard` jobs
+(`pytest --shard 1/2` and `2/2`, whole test files assigned longest first by the times in
+`tests/shard_weights.json`); the job named `pytest (3.13)` combines their coverage data and
+applies the floors, and fails unless both shards passed. Refresh the times with
+`pytest -q -n auto --durations=0 > durations.txt && python scripts/shard_weights.py durations.txt`
+when the two shards drift apart by more than a few minutes. CI installs the pinned set in
 `requirements/ci.txt`; Dependabot proposes the bumps. GEOS comes from the Shapely
 wheel, so no job needs an apt mirror.
 
@@ -67,6 +86,9 @@ or one example script); run the whole suite again once it passes.
 | Script | Does |
 |---|---|
 | `scripts/run_examples.py` | Runs every example headless, in parallel, with a timeout; lists failures. `SKIP` names the scripts excluded and why; `--full` runs the slow galleries in full |
+| `scripts/shard_weights.py` | Writes `tests/shard_weights.json`, the seconds per test file that balance `pytest --shard K/N` (the 3.13 coverage shards), from a `pytest --durations=0` table; a stale entry only unbalances the shards |
+| `tests/test_example_imports.py` | Numbered examples and teaching scripts import public names only (a tiered package's `__all__`, or the `plotting` and `profiling` toolkits); a check of an implementation is marked `# internal: <what it checks>` on its import line, and the number of such names only falls |
+| `tests/test_examples_catalogue.py` | Every numbered example has a README and a script and is linked from `examples/README.md` and its package README; every PNG it commits is named in its README (the `blade/09` gallery indexes its own) |
 | `scripts/snapshots.py` | Checks or (`--update`) rewrites the golden numbers and the API snapshot |
 | `scripts/check_links.py` | Checks every relative Markdown link in the repository |
 | `scripts/module_map.py` | Writes the module map ([D11](D11_module_map.md)) from the source; `--check` fails when it is stale, `--coverage` lists public names that only the map names |

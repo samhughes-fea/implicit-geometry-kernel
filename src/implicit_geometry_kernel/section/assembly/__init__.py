@@ -19,7 +19,7 @@ from implicit_geometry_kernel.section.assembly.from_layout import (
     multicell_from_layout,
     multicell_from_section_layout,
 )
-from implicit_geometry_kernel.section.assembly.labels import ComponentLabel
+from implicit_geometry_kernel.section.inputs import ComponentLabel
 
 __all__ = [
     "ComponentLabel",

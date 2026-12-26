@@ -30,7 +30,7 @@ def test_chained_derivatives_equal_finite_differences_of_rebuilt_blades(blade, p
         # Rotation keeps the area, so its derivative is noise: compare against
         # the size of the quantity, not only against the derivative itself.
         scale = abs(getattr(base, key)) * 1e-4
-        assert got[key] == pytest.approx(fd, rel=2e-3, abs=scale), key
+        assert got[key] == pytest.approx(fd, rel=1e-3, abs=scale), key  # R13.4: central-difference error
 
 
 def test_a_point_derivative_is_in_the_section_plane(blade):
@@ -78,14 +78,14 @@ def test_region_derivatives_add_up_and_equal_rebuilt_blades(blade, parameter):
     base = {r.name: r for r in probe(field, 1.3).regions()}
     total = sum(base[n].area for n in base)
     fd_total = sum(plus[n].area - minus[n].area for n in base) / (2 * h)
-    assert sum(g["area"] for g in got.values()) == pytest.approx(fd_total, rel=2e-3, abs=total * 1e-4)
+    assert sum(g["area"] for g in got.values()) == pytest.approx(fd_total, rel=1e-7, abs=total * 1e-4)
     for name, r in base.items():
         if r.area < 0.05 * total:
             continue
         fd = (plus[name].area - minus[name].area) / (2 * h)
-        assert got[name]["area"] == pytest.approx(fd, rel=2e-3, abs=r.area * 1e-4), name
+        assert got[name]["area"] == pytest.approx(fd, rel=1e-7, abs=r.area * 1e-4), name
         fd = (plus[name].iyy - minus[name].iyy) / (2 * h)
-        assert got[name]["iyy"] == pytest.approx(fd, rel=2e-3, abs=r.iyy * 1e-4), name
+        assert got[name]["iyy"] == pytest.approx(fd, rel=1e-7, abs=r.iyy * 1e-4), name
 
 
 def test_the_two_planes_agree_on_a_straight_axis(blade):
@@ -136,7 +136,7 @@ def test_richardson_estimates_the_error_of_the_central_difference(blade):
     estimate = np.abs(((d1 - d2)[:, :2] * N).sum(1)) / 3.0
     err_central = np.abs(central - ref)
     # the estimate is the central difference's truncation error, h^2 c, to leading order (R13.7)
-    np.testing.assert_allclose(err_central, estimate, rtol=0.2, atol=1e-9)
+    np.testing.assert_allclose(err_central, estimate, rtol=0.2, atol=1e-9)  # R13.5: Richardson estimate vs true error
     # point_error is that estimate per component
     assert np.all(np.linalg.norm(d.point_error(name, t, z), axis=1) >= estimate - 1e-15)
     err_central = err_central.max()
@@ -149,7 +149,7 @@ def test_the_skin_mid_surface_moves_by_half_the_skin_thickness_change(blade):
     name, z, t = "spar_cap_suction_surface", 1.7, np.linspace(0.1, 0.9, 5)
     d = field.derivative("skin_thickness", richardson=True)
     dn = (d.point(name, t, z)[:, :2] * _left_normals(field, name, t, z)).sum(1)
-    np.testing.assert_allclose(np.abs(dn), 0.5, atol=1e-3)
+    np.testing.assert_allclose(np.abs(dn), 0.5, atol=1e-3)  # R13.4: central-difference error
 
 
 def test_a_richardson_jet_carries_an_error_of_the_same_shape(blade):
@@ -172,4 +172,4 @@ def test_normal_velocity_is_the_normal_part_with_its_own_error(blade):
     assert err is not None and np.all(err >= 0.0) and err.max() < 1e-5
     vn_plain, none = field.derivative("skin_thickness").normal_velocity(name, t, z)
     assert none is None
-    np.testing.assert_allclose(np.abs(vn_plain), 0.5, atol=1e-3)
+    np.testing.assert_allclose(np.abs(vn_plain), 0.5, atol=1e-3)  # R13.4: central-difference error

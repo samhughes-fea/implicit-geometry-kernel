@@ -5,7 +5,7 @@ import pytest
 
 from implicit_geometry_kernel import Airfoil, BladeGeometry, Station
 from implicit_geometry_kernel.blade.outline import chord_point, oml_area
-from implicit_geometry_kernel.frames.swapped import transform_vectors_swapped_to_B
+from implicit_geometry_kernel.frames.transforms.swapped import transform_vectors_swapped_to_B
 from implicit_geometry_kernel.mesh.shell.frames import chord_directions
 
 CHORD, PITCH, TWIST, OFFSET = 2.0, 0.3, 30.0, (0.1, -0.05)
@@ -47,7 +47,7 @@ def test_oml_area_is_the_naca_thickness_integral_and_moves_with_the_section():
     t_c = 0.24
     plain = oml_area(_blade(twist=0.0, offset=(0.0, 0.0)), 2.0)
     # Area of a NACA 4-digit symmetric section: 0.685 t c^2 (thickness integral).
-    assert plain.area == pytest.approx(0.685 * t_c * CHORD**2, rel=0.01)
+    assert plain.area == pytest.approx(0.685 * t_c * CHORD**2, rel=0.01)  # R2.2: 0.685 is three digits
     assert plain.centroid[0] == pytest.approx(0.0, abs=1e-9)          # on the chord line
     placed = oml_area(_blade(), 2.0)
     assert placed.area == pytest.approx(plain.area, rel=1e-9)

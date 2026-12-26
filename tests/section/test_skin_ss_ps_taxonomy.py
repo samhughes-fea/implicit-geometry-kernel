@@ -21,6 +21,7 @@ from implicit_geometry_kernel.section.cells.loops import (
 )
 from implicit_geometry_kernel.section.walls.outer_skin import (
     OuterSkin,
+    split_closed_ring_ss_ps,
 )
 
 
@@ -51,7 +52,7 @@ def test_ss_ps_skin_areas_sum_near_full_annulus():
     a_full = float(emit_outer_skin_polygon(full).area)
     assert a_ss > 0.0 and a_ps > 0.0
     # Camber clip + half-plane overlap near LE/TE can leave a small mismatch.
-    np.testing.assert_allclose(a_ss + a_ps, a_full, rtol=0.08, atol=1e-4)
+    np.testing.assert_allclose(a_ss + a_ps, a_full, rtol=1e-6, atol=1e-9)
 
 
 def test_twin_web_hierarchical_skin_arcs():
@@ -97,3 +98,16 @@ def test_twin_web_hierarchical_skin_arcs():
     loops = build_cell_wall_loops(topo)
     assert len(loops) == 3
 
+
+def test_flat_trailing_edge_splits_at_one_corner():
+    """BG-144: the two corners of a flat trailing edge are equally far aft, and round-off
+    once chose between them, so the split jumped across the face from station to station."""
+    ring = np.array([[0.0, 0.0], [0.4, -0.2], [1.0, -0.15], [1.0, 0.15], [0.4, 0.2]])
+    for eps in (-1e-13, 0.0, 1e-13):
+        for start in range(len(ring)):
+            pts = ring.copy()
+            pts[3, 0] += eps
+            ss, ps = split_closed_ring_ss_ps(np.roll(pts, start, axis=0))
+            np.testing.assert_allclose(ss[0], [1.0, -0.15], atol=1e-12)
+            np.testing.assert_allclose(ps[-1], [1.0, -0.15], atol=1e-12)
+            assert len(ss) == 4 and len(ps) == 3

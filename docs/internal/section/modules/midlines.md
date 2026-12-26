@@ -31,11 +31,10 @@ Manual look-up (three strip products + which thickness):
 | File | Role |
 |------|------|
 | `export.py` | `build_shell_midline_strips`, `build_solid_cap_strips` |
-| `host.py` | `SectionMidlineHost` + Skin/Web/Cap ABI Protocols |
 | `skin_split.py` | Split skin arcs at junctions |
 | `skin_split_footprints.py` | Split skin at cap footprints (graph prep) |
 | `cap_skin_ray_resample.py` | Cap–skin resampling |
-| `ring_geometry.py` | Closed-ring helpers |
+| `../curves/ring_geometry.py` | Closed-ring and open-polyline helpers (in `section/curves/`) |
 
 Bond/split after solid caps: [`../junctions/cap_skin_bonds.py`](../../../../src/implicit_geometry_kernel/section/junctions/cap_skin_bonds.py)
 (`bond_caps_to_skin`) and `skin_split_footprints.split_skin_at_cap_footprints`.

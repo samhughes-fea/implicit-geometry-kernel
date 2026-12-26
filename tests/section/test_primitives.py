@@ -79,7 +79,7 @@ class TestCircle:
         # Exclude centre region (finite-diff artefact at the origin singularity)
         # and restrict to mid-interior annulus [-0.8, -0.1]
         annulus = (phi < -0.1) & (phi > -0.8)
-        np.testing.assert_allclose(gm[annulus], 1.0, atol=0.02)
+        np.testing.assert_allclose(gm[annulus], 1.0, atol=0.02)  # R13.4: grid central differences
 
 
 # ---------------------------------------------------------------------------
@@ -184,7 +184,7 @@ class TestEllipse:
         y = np.array([0.0, 0.7])
         phi_e = sdf_ellipse(x, y, rx=1.0, ry=1.0)
         phi_c = sdf_circle(x, y, r=1.0)
-        np.testing.assert_allclose(phi_e, phi_c, atol=1e-3)
+        np.testing.assert_allclose(phi_e, phi_c, atol=1e-8)
 
 
 # ---------------------------------------------------------------------------

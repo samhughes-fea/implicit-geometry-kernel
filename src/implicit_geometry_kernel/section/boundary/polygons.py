@@ -12,11 +12,11 @@ from typing import Any, Iterator
 
 import numpy as np
 
-from implicit_geometry_kernel.contract.errors import InfeasibleSectionGeometry
+from implicit_geometry_kernel.contract import InfeasibleSectionGeometry
 from implicit_geometry_kernel.geos import lib as geos_lib
-from implicit_geometry_kernel.geos.geom import LineString, MultiPolygon, Point, Polygon
-from implicit_geometry_kernel.geos.wkb import dumps as _dumps
-from implicit_geometry_kernel.geos.wkb import loads as _loads
+from implicit_geometry_kernel.geos import LineString, MultiPolygon, Point, Polygon
+from implicit_geometry_kernel.geos import dumps as _dumps
+from implicit_geometry_kernel.geos import loads as _loads
 from implicit_geometry_kernel.provenance import emit_event
 from implicit_geometry_kernel.section.boundary.polygon_ops import (
     OFFSET_JOIN_STYLE,
@@ -269,7 +269,10 @@ def validate_and_orient_polygon(poly, allow_empty: bool = False):
         raise ValueError("Invalid polygon: empty or zero area")
     poly = OPS.orient(poly, sign=1.0)
     if not poly.is_valid:
+        area_before = float(poly.area)
         poly = OPS.buffer(poly, 0.0)
+        emit_event("repair", "section.boundary.validate_and_orient_polygon", "invalid polygon repaired with buffer(0)",
+                   area_before=area_before, area_after=float(poly.area))
         if isinstance(poly, MultiPolygon):
             raise ValueError(
                 "Polygon repair via buffer(0) produced MultiPolygon. "
@@ -289,10 +292,7 @@ def unary_union(geoms):
 
 
 def _positive_area(geom) -> bool:
-    try:
-        return float(getattr(geom, "area", 0.0) or 0.0) > _MIN_PART_AREA
-    except Exception:
-        return False
+    return float(getattr(geom, "area", 0.0) or 0.0) > _MIN_PART_AREA
 
 
 def ensure_polygon(geom, *, allow_empty: bool = False) -> Polygon | MultiPolygon:
@@ -321,7 +321,8 @@ def ensure_polygon(geom, *, allow_empty: bool = False) -> Polygon | MultiPolygon
                 continue
             try:
                 parts.append(validate_and_orient_polygon(g, allow_empty=False))
-            except ValueError:
+            except ValueError as exc:
+                emit_event("fallback", "section.boundary.polygons", "a part failed validation and is dropped", error=str(exc))
                 continue
         if not parts:
             if allow_empty:

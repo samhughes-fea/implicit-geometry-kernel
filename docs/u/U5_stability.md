@@ -7,13 +7,17 @@ that line, these rules hold.
 
 - Names in the `__all__` of the top-level package and of each subpackage
   (`blade`, `section`, `structure`, `sdf`, `mesh`, `extract`, `frames`,
-  `catalogue`, `contract`, `integration`, `plotting`, `tolerance`). These are the names the
+  `catalogue`, `contract`, `integration`, `plotting`, `tolerance`, `provenance`,
+  `archive`). These are the names the
   [API reference](../api/index.md) documents.
 - Their call signatures, return types and documented behaviour.
 
 Everything else is internal: modules not re-exported by a package, names starting
 with `_`, and attributes reached through a package `__getattr__` for tests. They
-can change in any release. A monkeypatch of an internal name must target the
+can change in any release. Inside the kernel the same idea goes down every
+directory level: each directory has a door that the code around it imports from
+([decision 0053](../decisions/0053-a-door-at-every-directory-level.md)). Those inner
+doors are stable for the kernel's own code, not for downstream packages. A monkeypatch of an internal name must target the
 module that uses it, which can move.
 
 ## Tiers
@@ -69,6 +73,10 @@ bug-log entry.
   `Returns` (or `Yields`). The scope is read from `tiers.toml` at run time, so a
   name promoted to stable is checked from then on. Problems that predate the
   check are listed in `docs/docstring-baseline.txt`, which only shrinks.
+- `tests/test_doors.py` runs `scripts/check_doors.py` on the library's own imports:
+  a directory without `__all__`, an import past a directory's door, an underscore
+  name taken across a directory boundary, two siblings that import each other and
+  a file over 1,000 lines are listed, and the list in `docs/door-baseline.txt` only shrinks (decision 0053).
 - Golden numbers (`tests/golden/sections.json`, `blade.json`) catch geometry that
   moves without a changelog entry.
 - The docs build runs with `-W`, so a public name whose docstring does not render
@@ -80,9 +88,9 @@ bug-log entry.
 |------|-------------|---------|
 | `BladeGeometry(...)` without `trailing_edge` (the pinch, [decision 0030](../decisions/0030-trailing-edge-treatment.md)) | pass `trailing_edge="medial"` (the new default), or `trailing_edge="pinch"` to keep today's mesh | default changes in 0.9.15 |
 
-| The section D renames of the API review: long frame names, frame-id constants, `rR_from_zL_scalars`, `integration.QuadTreeSpec`, `mesh.probe`, `blade.KINDS`, `blade.FOOT_KINDS`, `blade.windio_layer_extents`, the `SECTION_GEOMETRY_*` environment variables | the new names in [MIGRATING](U5_stability/migrating.md) and `[internal]` of `tiers.toml` | 0.9.16 |
+| The section D renames of the API review: long frame names, frame-id constants, `rR_from_zL_scalars`, `integration.QuadTreeSpec`, `mesh.probe`, `blade.KINDS`, `blade.FOOT_KINDS`, `blade.windio_layer_extents`, the `SECTION_GEOMETRY_*` environment variables | the new names in [MIGRATING](U5_stability/migrating.md) and `[internal]` of `tiers.toml` | 0.9.18 |
 
-| The internal tier of `tiers.toml` (helpers that left `__all__` in 0.9.15) | what `tiers.toml` and [MIGRATING](U5_stability/migrating.md) name for each | 0.9.16 |
+| The internal tier of `tiers.toml` (helpers that left `__all__` in 0.9.15) | what `tiers.toml` and [MIGRATING](U5_stability/migrating.md) name for each | 0.9.18 |
 
 A row stays until the release in "Goes in" removes it. Every deprecated path
 warns with a `DeprecationWarning` that names that release.

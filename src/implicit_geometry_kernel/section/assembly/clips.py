@@ -4,10 +4,10 @@ from __future__ import annotations
 
 import numpy as np
 
-from implicit_geometry_kernel.contract.errors import (
+from implicit_geometry_kernel.contract import (
     InfeasibleSectionGeometry,
 )
-from implicit_geometry_kernel.sdf.nodes import CallableField, HalfPlane, Intersect, Polygon
+from implicit_geometry_kernel.sdf import CallableField, HalfPlane, Intersect, Polygon
 
 
 def _ensure_f64(a):
@@ -47,8 +47,24 @@ def lower_half_plane_expr():
 
 
 def strip_clip_expr(strip_clip, key: str):
-    """Wrap a callable strip clip as IR (non-shared geometry only)."""
-    return CallableField(key=key, fn=strip_clip)
+    """Wrap a callable strip clip as IR (non-shared geometry only).
+
+    A clip built here (the parallel-web strips and half-planes) carries its
+    distance record, which the leaf declares (decision 0048, RB4).
+    """
+    leaf = CallableField(key=key, fn=strip_clip)
+    record = getattr(strip_clip, "distance_record", None)
+    if record is not None:
+        from implicit_geometry_kernel.sdf import declare_distance
+
+        declare_distance(leaf, record[0], record[1])
+    return leaf
+
+
+def _line_record(nx: float, ny: float) -> tuple[str, float]:
+    """Distance record of ``n.p - c`` fields (decision 0048, RB4): exact both sides for a unit ``n``."""
+    norm = float(np.hypot(nx, ny))
+    return ("both" if abs(norm - 1.0) <= 4.0 * np.finfo(float).eps else "none", norm)
 
 
 def _parallel_web_strip_clip(nx, ny, c_a, c_b):
@@ -64,6 +80,7 @@ def _parallel_web_strip_clip(nx, ny, c_a, c_b):
         nd = nx * xa + ny * ya
         return np.maximum(lo - nd, nd - hi)
 
+    _clip.distance_record = _line_record(nx, ny)  # type: ignore[attr-defined]
     return _clip
 
 
@@ -79,6 +96,7 @@ def _parallel_web_half_lt(nx, ny, c_bound):
         nd = nx * xa + ny * ya
         return nd - c
 
+    _clip.distance_record = _line_record(nx, ny)  # type: ignore[attr-defined]
     return _clip
 
 
@@ -94,6 +112,7 @@ def _parallel_web_half_gt(nx, ny, c_bound):
         nd = nx * xa + ny * ya
         return c - nd
 
+    _clip.distance_record = _line_record(nx, ny)  # type: ignore[attr-defined]
     return _clip
 
 

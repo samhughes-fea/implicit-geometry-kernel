@@ -7,14 +7,14 @@ import json
 import numpy as np
 
 from implicit_geometry_kernel.section.properties.eval_cache import SectionEvalCache
-from implicit_geometry_kernel.sdf.nodes import eval_expr_batch
+from implicit_geometry_kernel.sdf import eval_expr_batch
 
 from implicit_geometry_kernel.section.properties.properties_report import SectionPropertiesReport
 
 
 def _multicell_host(section_geometry):
     """Resolve the concrete section graph host (e.g. MultiCellSection)."""
-    from implicit_geometry_kernel.section.midlines.host import (
+    from implicit_geometry_kernel.section.inputs import (
         resolve_section_host,
     )
 
@@ -95,7 +95,7 @@ def _segments_to_nested(segs: np.ndarray) -> list:
 
 def _mesh_label_boundary(mesh, label: str) -> list:
     """φ=0 boundary polylines for ``label`` from shared quadtree corner φ."""
-    from implicit_geometry_kernel.integration.quadtree.quadrature import label_boundary_segments
+    from implicit_geometry_kernel.integration import label_boundary_segments
 
     def _as_key(lbl) -> str:
         return str(getattr(lbl, "value", lbl))
@@ -213,10 +213,7 @@ def export_section_json(
 
         if not is_constructive_label(lab):
             return None
-        try:
-            polys = emit_constructive_polygons(section_geometry)
-        except Exception:
-            return None
+        polys = emit_constructive_polygons(section_geometry)
         geom = polys.get(lab)
         if geom is None or geom.is_empty:
             return None

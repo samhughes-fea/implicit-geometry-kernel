@@ -23,27 +23,21 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 import numpy as np  # noqa: E402
 from _shared.plotting import REFERENCE, SERIES, note, plt, save  # noqa: E402
 from implicit_geometry_kernel import Airfoil, BladeGeometry, Station, TransverseMember  # noqa: E402
-from implicit_geometry_kernel.blade.topology.sizing import EPS_OVER_C  # noqa: E402
-from implicit_geometry_kernel.mesh.fill.delaunay import _edge_clearance, _unstructured_seeds  # noqa: E402
-from implicit_geometry_kernel.mesh.shell import shell_mesh  # noqa: E402
-from implicit_geometry_kernel.mesh.shell.invariants import check_shell_mesh  # noqa: E402
-from implicit_geometry_kernel.blade.topology.sizing import KAPPA_WINDOW as _KAPPA_WINDOW  # noqa: E402
-from implicit_geometry_kernel.blade.topology.sizing import window_kappa as _window_kappa  # noqa: E402
-from implicit_geometry_kernel.mesh.shell.partition_mesh import (  # noqa: E402
+from implicit_geometry_kernel.blade.topology.sizing import EPS_OVER_C  # internal: R9 check of sizing, stations, grading and fill
+from implicit_geometry_kernel.mesh.fill.delaunay import _edge_clearance, _unstructured_seeds  # internal: R9 check of sizing, stations, grading and fill
+from implicit_geometry_kernel.mesh import shell_mesh  # noqa: E402
+from implicit_geometry_kernel.mesh.shell.invariants import check_shell_mesh  # internal: R9 check of sizing, stations, grading and fill
+from implicit_geometry_kernel.blade.topology.sizing import KAPPA_WINDOW as _KAPPA_WINDOW  # internal: R9 check of sizing, stations, grading and fill
+from implicit_geometry_kernel.blade.topology.sizing import window_kappa as _window_kappa  # internal: R9 check of sizing, stations, grading and fill
+from implicit_geometry_kernel.mesh.shell.partition_mesh import (  # internal: R9 check of sizing, stations, grading and fill
     _GRADING,
     _edge_measure,
     _held_u,
-    _mean_loop_edge,
+    _typical_loop_edge,
     _ts_between,
 )
-from implicit_geometry_kernel.mesh.shell.stations import (  # noqa: E402
-    TIP_H_OVER_C,
-    _anchor_stations,
-    _drop_stations,
-    _n_bays,
-    _target_edge,
-    mesh_stations,
-)
+from implicit_geometry_kernel.mesh import mesh_stations
+from implicit_geometry_kernel.mesh.shell.stations import TIP_H_OVER_C, _anchor_stations, _drop_stations, _n_bays, _target_edge  # internal: R9 check of sizing, stations, grading and fill
 
 H = 0.08
 
@@ -225,11 +219,11 @@ def check_mesh(geo):
     for z in zs:
         row = [i for i in web_nodes if abs(mesh.nodes[i, 2] - z) < 1e-9]
         shared += sum(1 for i in row if i in skin_nodes)
-    # span grading: each bay within 1.25 * min(mean edge) or the step floor h/2
+    # span grading: each bay within 1.25 * min(typical edge) or the step floor h/2
     long_bays = []
     for za, zb in zip(zs[:-1], zs[1:]):
         lim = 1.25 * min(
-            _mean_loop_edge(geo.section_at(float(z)).shell_graph(), H, float(geo.interpolate(float(z))[0]))
+            _typical_loop_edge(geo.section_at(float(z)).shell_graph(), H, float(geo.interpolate(float(z))[0]))
             for z in (za, zb)
         )
         if zb - za > lim * (1 + 1e-9) and zb - za > H:
@@ -238,7 +232,7 @@ def check_mesh(geo):
     print(
         f"7. Partition mesh at h = {H}: {len(mesh.nodes)} nodes, {quads} quads (all skin and web), {tris} rib and tip "
         f"triangles, {len(zs)} stations; both feet of both webs are skin nodes at every station ({shared} shared); "
-        f"no bay longer than 1.25 mean edges (R9.10); hard invariants (R9.14): {len(problems)} problems"
+        f"no bay longer than 1.25 typical edges (R9.10); hard invariants (R9.14): {len(problems)} problems"
     )
     return mesh
 
@@ -376,7 +370,7 @@ def figure(geo, mesh, grading, seeds, disk):
     ax.legend(frameon=False, fontsize=7, loc="lower left")
 
     ax = axes[1, 1]
-    from implicit_geometry_kernel.mesh.fill import triangulate_ring
+    from implicit_geometry_kernel.mesh.fill import triangulate_ring  # internal: R9 check of sizing, stations, grading and fill
 
     ring3 = np.column_stack([disk, np.zeros(len(disk))])
     tris = triangulate_ring(ring3, size=0.06, pattern="unstructured", split_boundary=False)

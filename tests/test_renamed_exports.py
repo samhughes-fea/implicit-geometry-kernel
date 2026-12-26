@@ -23,7 +23,7 @@ RENAMES = [
 @pytest.mark.parametrize(("package", "old", "new"), RENAMES)
 def test_old_name_warns_and_is_the_new_object(package, old, new):
     module = importlib.import_module(f"implicit_geometry_kernel.{package}")
-    with pytest.deprecated_call(match="0.9.16"):
+    with pytest.deprecated_call(match="0.9.18"):
         value = getattr(module, old)
     assert value is getattr(module, new)
     assert new in module.__all__ and old not in module.__all__

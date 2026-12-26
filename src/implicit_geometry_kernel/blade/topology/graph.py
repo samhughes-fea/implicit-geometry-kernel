@@ -13,7 +13,7 @@ from implicit_geometry_kernel.section.layout.cap_placement import CapPlacementRu
 from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES
 
 if TYPE_CHECKING:
-    from implicit_geometry_kernel.catalogue.system_layout import SystemLayoutSpec
+    from implicit_geometry_kernel.catalogue import SystemLayoutSpec
     from implicit_geometry_kernel.section.layout.section_layout import SectionLayout
 
 TE_ARC = 0.03

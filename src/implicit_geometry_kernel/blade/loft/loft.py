@@ -46,8 +46,7 @@ from __future__ import annotations
 
 
 from collections import OrderedDict
-from typing import TYPE_CHECKING, Any, Optional, Sequence, Union
-import warnings
+from typing import TYPE_CHECKING, Any, Mapping, Optional, Sequence, Union
 
 import numpy as np
 
@@ -71,7 +70,7 @@ from implicit_geometry_kernel.blade.loft.loft_layout import LoftLayoutMixin
 
 if TYPE_CHECKING:
     from implicit_geometry_kernel.blade.loft.section_callable import SectionSample
-    from implicit_geometry_kernel.catalogue.system_layout import SystemLayoutSpec
+    from implicit_geometry_kernel.catalogue import SystemLayoutSpec
     from implicit_geometry_kernel.section.layout.section_layout import SectionLayout
 
 
@@ -152,6 +151,15 @@ class BladeGeometry(LoftCutMixin, LoftFieldsMixin, LoftLayoutMixin):
         (windIO, CSV, station lists read from a file), which stay linear.
         :meth:`from_section` defaults to it. Callables and the airfoil blend are
         unchanged.
+    span_law_kinds:
+        A mapping of law name to ``"linear"``, ``"pchip"`` or ``"cubic"``, as
+        :attr:`span_law_interp` records it. It fixes each named law's kind
+        without running the leave-one-out test again (a law it does not name
+        follows ``span_interp``); a smooth law whose knots fail is built and
+        its report kept in ``span_sampling_reports``.
+        :func:`~implicit_geometry_kernel.blade.with_parameter` passes the
+        nominal blade's choices this way, so a design step never changes a
+        law's kind (BG-117).
     airfoil_morph:
         How the aerofoil changes between stations (R3, Section 3.9).
         ``"auto"`` (default) picks per bay: smoothstep between a near-circle and
@@ -172,15 +180,14 @@ class BladeGeometry(LoftCutMixin, LoftFieldsMixin, LoftLayoutMixin):
         Leave-one-out tolerance as a fraction of each quantity's range over
         the span (default 0.5 %).
     trailing_edge:
-        ``"pinch"`` keeps the skin mid ring ending where it pinches; it is used
-        when the argument is omitted, with a ``DeprecationWarning``: the default
-        becomes ``"medial"`` in 0.9.15.
-        ``"medial"`` (decision 0030, opt in) adds the trailing-edge measures to
+        ``"medial"`` (decision 0030; the default from 0.9.15, also when
+        ``None`` is passed) adds the trailing-edge measures to
         each cut and, on ``shell_graph()``, a ``trailing_edge_closure`` partition
         on an aft-facing face or a ``trailing_edge_bond`` branch along the
         mid-line to the trailing edge, and the available depth of the skin
         nodes behind the thickest point; the partition mesher meshes it (plan
-        TE3). See MIGRATING.
+        TE3). ``"pinch"`` (opt in) keeps the skin mid ring ending where it
+        pinches, the default before 0.9.15. See MIGRATING.
     trailing_edge_depth:
         Depth of each side's stack at the trailing edge for the measures, in
         metres: ``None`` (the skin gauges), a float for both sides, a pair
@@ -264,6 +271,7 @@ class BladeGeometry(LoftCutMixin, LoftFieldsMixin, LoftLayoutMixin):
         trailing_edge: str | None = None,
         trailing_edge_depth: Any = None,
         trailing_edge_ply_thickness: float = 1.0e-3,
+        span_law_kinds: Mapping[str, str] | None = None,
     ):
         from implicit_geometry_kernel.catalogue import resolve_system_type
 
@@ -304,6 +312,13 @@ class BladeGeometry(LoftCutMixin, LoftFieldsMixin, LoftLayoutMixin):
         src = pitch_axis
         if src is None:
             raise TypeError("pitch_axis is required (a chord fraction or span table)")
+        self._span_law_choice: dict[str, str] = {}
+        if span_law_kinds:
+            self._span_law_choice = {str(k): str(v) for k, v in span_law_kinds.items()}
+            bad = sorted(k for k, v in self._span_law_choice.items() if v not in ("linear", "pchip", "cubic"))
+            if bad:
+                raise ValueError(f"span_law_kinds names {bad[0]!r} as {self._span_law_choice[bad[0]]!r}; "
+                                 "a law is 'linear', 'pchip' or 'cubic'")
         if span_interp not in ("auto", "linear", "pchip"):
             raise ValueError("span_interp must be 'auto', 'linear' or 'pchip'")
         if span_sampling not in ("raise", "flag"):
@@ -411,17 +426,7 @@ class BladeGeometry(LoftCutMixin, LoftFieldsMixin, LoftLayoutMixin):
             raise ValueError("wall_reference must be 'mid' or 'oml'")
         self.wall_reference = str(wall_reference)
         if trailing_edge is None:
-            # Decision 0030, point 7: the pinch stays the default for one release, with
-            # a notice that names the release in which "medial" becomes the default.
-            warnings.warn(
-                "BladeGeometry() without trailing_edge uses the pinch, which folds curved "
-                "trailing-edge elements on blunt and flatback sections; the default becomes "
-                "trailing_edge='medial' in 0.9.15 (decision 0030). Pass trailing_edge='pinch' "
-                "to keep today's mesh, or 'medial' to take the new one now (see MIGRATING).",
-                DeprecationWarning,
-                stacklevel=2,
-            )
-            trailing_edge = "pinch"
+            trailing_edge = "medial"
         if trailing_edge not in ("pinch", "medial"):
             raise ValueError("trailing_edge must be 'pinch' or 'medial'")
         self.trailing_edge = str(trailing_edge)
@@ -446,7 +451,7 @@ class BladeGeometry(LoftCutMixin, LoftFieldsMixin, LoftLayoutMixin):
         self._section_samples: tuple[SectionSample, ...] | None = None
         self._span_rtol = float(span_rtol)
         if self.airfoil_morph == "pchip":
-            from implicit_geometry_kernel.structure.laws import UnderSampledSpanLaw
+            from implicit_geometry_kernel.structure import UnderSampledSpanLaw
 
             morph = self._pchip_morph()
             failed = [r for r in morph.sampling if not r.ok]
@@ -463,7 +468,7 @@ class BladeGeometry(LoftCutMixin, LoftFieldsMixin, LoftLayoutMixin):
         check is built linear instead (a :class:`TableLaw`), and the choice is
         kept in :attr:`span_law_interp`; nothing is raised or flagged.
         """
-        from implicit_geometry_kernel.structure.laws import CubicSplineLaw, PchipLaw, TableLaw
+        from implicit_geometry_kernel.structure import CubicSplineLaw, PchipLaw, TableLaw
 
         auto = self.span_interp_requested == "auto"
 
@@ -471,7 +476,15 @@ class BladeGeometry(LoftCutMixin, LoftFieldsMixin, LoftLayoutMixin):
             # The offsets are the reference axis, whose curvature is their second
             # derivative: a C2 spline there, PCHIP for the rest (decision 0034).
             cls, kind = (CubicSplineLaw, "cubic") if name.startswith("offset[") else (PchipLaw, "pchip")
+            fixed = self._span_law_choice.get(name)
+            if fixed == "linear":
+                self.span_law_interp[name] = "linear"
+                return TableLaw(z, values)
             law = cls(z, values, name=name, rtol=rtol, sampling="flag" if auto else self.span_sampling)
+            if fixed is not None:  # a smooth law kept as the nominal blade built it (BG-117)
+                self.span_law_interp[name] = kind
+                self.span_sampling_reports.append(law.sampling)
+                return law
             if auto and not law.sampling.ok:
                 self.span_law_interp[name] = "linear"
                 return TableLaw(z, values)
@@ -631,13 +644,17 @@ class BladeGeometry(LoftCutMixin, LoftFieldsMixin, LoftLayoutMixin):
         cache = getattr(self, "_section_cache", None)
         if cache is not None:
             cache.clear()
-        for key in ("_mesh_anchor_z", "_mesh_site_pack", "_mesh_bands", "_mesh_shape_sites",
+        for key in ("_mesh_anchor_z", "_mesh_event_z", "_mesh_web_events", "_mesh_closure_contacts",
+                    "_mesh_anchor_z_crossings", "_mesh_event_z_crossings",
+                    "_mesh_site_pack", "_mesh_bands", "_mesh_shape_sites",
                     "_mesh_site_cuts", "_mesh_site_list", "_mesh_z_cuts"):
             self.__dict__.pop(key, None)
 
     #: Per-process caches that hold section cuts (closures over SDF fields): not
     #: pickled, rebuilt on demand in the process that unpickles the blade.
-    _UNPICKLED_CACHES = ("_section_cache", "_shell_graph_prefetch", "_parallel_cuts", "_mesh_anchor_z", "_mesh_site_pack",
+    _UNPICKLED_CACHES = ("_section_cache", "_shell_graph_prefetch", "_parallel_cuts", "_mesh_anchor_z",
+                         "_mesh_event_z", "_mesh_web_events", "_mesh_closure_contacts", "_mesh_site_pack",
+                         "_mesh_anchor_z_crossings", "_mesh_event_z_crossings",
                          "_mesh_bands", "_mesh_shape_sites", "_mesh_site_cuts", "_mesh_site_list",
                          "_mesh_z_cuts")
 

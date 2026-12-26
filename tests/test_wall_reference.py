@@ -23,7 +23,8 @@ def _blade(reference="mid"):
 
 
 def _span(graph):
-    pts = np.vstack([run.points[:, :2] for run in graph.loop if run.kind == "skin"])
+    # skin runs and the aft-facing closure the medial trailing edge splits out of them
+    pts = np.vstack([run.points[:, :2] for run in graph.loop if run.kind in ("skin", "trailing_edge_closure")])
     return float(pts[:, 0].max() - pts[:, 0].min()), float(pts[:, 1].max() - pts[:, 1].min())
 
 
@@ -35,8 +36,8 @@ def test_oml_reference_moves_the_skin_out_by_half_the_thickness():
     mid_x, mid_y = _span(_blade("mid").section_at(1.0).shell_graph())
     oml_x, oml_y = _span(_blade("oml").section_at(1.0).shell_graph())
     # both sides of a circle step out by half the 0.02 m skin
-    assert oml_x - mid_x == pytest.approx(0.02, abs=2e-3)
-    assert oml_y - mid_y == pytest.approx(0.02, abs=2e-3)
+    assert oml_x - mid_x == pytest.approx(0.02, abs=1e-3)  # R8.9: vertex-normal offset
+    assert oml_y - mid_y == pytest.approx(0.02, abs=2e-3)  # R8.9: vertex-normal offset
 
 
 def test_unknown_wall_reference_is_rejected():

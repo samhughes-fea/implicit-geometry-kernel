@@ -22,7 +22,9 @@ rates, the frames and their interpolation on $SO(3)$ are derived in
 ## 2. Definitions and assumptions
 
 1. **Run.** One open curve of a cut's shell graph ([R8](R8_loft_members.md),
-   Section 3.8): a skin partition of the mid ring or a web. A run $r$ at station
+   Section 3.8): a skin partition of the mid ring, a web, or a stringer (a branch
+   from its foot on the skin to its free edge or far foot, present inside its span
+   extent; `blade.field.field_runs`). A run $r$ at station
    $z_j$ is a polyline $\mathbf{P}_{r,j} = (\mathbf{p}_0, \dots, \mathbf{p}_m)$ in
    blade $(x, y)$, with consecutive duplicates removed.
 2. **Run parameter.** $t \in [0, 1]$, the normalised chord length along
@@ -261,31 +263,46 @@ layer report are the builder's at $z$ on either plane.
 
 ### 3.10 Thin-wall integrals of the jet
 
-Each mid-surface segment $[\mathbf{a}_i, \mathbf{b}_i]$ carries the summed thickness
-$t_i$ of its layers (a cap stacked on a skin counts both on the skin mid-line).
-With weight $w_i = t_i|\mathbf{b}_i - \mathbf{a}_i|$, area
-$A = \sum w_i$ and centroid $\bar{\boldsymbol\xi} = \sum_i w_i(\mathbf{a}_i + \mathbf{b}_i)/(2A)$,
-the second moments of a uniform straight segment about the centroid follow from
-$\int_0^1 (\alpha + \lambda\beta)^2\,\mathrm{d}\lambda$ with $\beta = b - a$:
+Each layer of each mid-surface segment is a straight strip $[\mathbf{a}_i, \mathbf{b}_i]$
+of gauge $t_i$ at its own depth. The mid-surface is the skin's mid-line, so a skin's
+strip is its segment. A spar cap bonded inside a skin of gauge $t_s$ lies at depth
+$\tfrac12 t_s + \tfrac12 t_c$ along the inward normal $\mathbf{n}$, its ends moved along
+the vertex normals of the loop so that the strip is the offset of the mid-line. A web
+stops at the inner face of the wall it stands on (the skin's, and the cap's where the
+cap runs through under the foot); a layer that ends at a web's foot stops at the web's
+face. A strip whose trimmed end passes its other end keeps its length with a negative
+gauge, so the trim is taken from its neighbour.
+Each strip is then a quadrilateral between its two side lines and its two end faces,
+and the integrals are the exact area, centroid and second moments of those
+quadrilaterals (R7.24, `integration.strip_integrals`):
 
 \begin{equation*}
-\begin{aligned}
-I_{xx} &= \sum_i \frac{w_i}{3}\big(\hat a_{i,2}^2 + \hat a_{i,2}\hat b_{i,2} + \hat b_{i,2}^2\big),
+A = \sum_i A_i,
 \qquad
-I_{yy} = \sum_i \frac{w_i}{3}\big(\hat a_{i,1}^2 + \hat a_{i,1}\hat b_{i,1} + \hat b_{i,1}^2\big),
-\\
-I_{xy} &= \sum_i \frac{w_i}{6}\big(2\hat a_{i,1}\hat a_{i,2} + \hat a_{i,1}\hat b_{i,2}
-+ \hat b_{i,1}\hat a_{i,2} + 2\hat b_{i,1}\hat b_{i,2}\big),
-\end{aligned}
+\bar{\boldsymbol\xi} = \frac{1}{A}\sum_i \mathbf{S}_i,
+\qquad
+\mathbf{J} = \sum_i \mathbf{J}_{O,i} - A\,\bar{\boldsymbol\xi}\bar{\boldsymbol\xi}^{\mathsf T},
 \tag{R11.12}
 \end{equation*}
 
-with $\hat{\mathbf{a}}_i = \mathbf{a}_i - \bar{\boldsymbol\xi}$,
-$\hat{\mathbf{b}}_i = \mathbf{b}_i - \bar{\boldsymbol\xi}$ and the R0 names
-$I_{xx} = \int \xi_2^2$, $I_{yy} = \int \xi_1^2$. *Approximation:* these are the
-thin-wall integrals; they omit each wall's own bending term $t_i^3\ell_i/12$ and the
-curvature of the wall across its thickness, a relative error $O((t/c)^2)$ (R6,
-Section 3.5). `SectionJet.regions` gives the exact solid integrals instead.
+with $A_i$, $\mathbf{S}_i$, $\mathbf{J}_{O,i}$ the polygon sums (R7.1)–(R7.5) of
+strip $i$ and the R0 names $I_{xx} = J_{22} = \int \xi_2^2$,
+$I_{yy} = J_{11} = \int \xi_1^2$. The end faces are: the bisector of the corner where
+a layer goes on round a vertex (a mitre, which is the curvature of the wall across
+its thickness); the web's face where a layer ends on a web; the inner face of the
+wall where a web ends on it; and the direction square to the chord where a layer
+stops between webs, as the section builder cuts it. With them the strips are the
+solid wherever the section is a stack of offset layers: on six layouts at 4 mm skins
+$I_{xx}$ is within $6\times10^{-6}$ of the exact regions. *Approximation:* the
+trailing-edge wedge is no strip: the two skins overlap in it and the bond is left
+out, a relative error $O((t/c)^2)$ in the area and in $I_{yy}$ with or without spar
+caps and webs ($1.5\times10^{-5}$ and $1.1\times10^{-4}$ at 4 mm skins; R6, Section
+3.5; bug log BG-116, IN-002). `SectionJet.regions` gives the exact solid integrals instead.
+`integrals(eccentric=False)` puts every layer on the mid-surface and runs the webs
+foot to foot, for a consumer that carries the cap eccentricity in its own laminate
+([decision 0004](../decisions/0004-cap-on-skin-mid-surface.md)); that sum is first
+order in the gauge where a section has caps or webs (on a `2D-F` box with caps of
+$3t$, $I_{xx}$ is 5, 11 and 23 % high at $t$ = 2, 4 and 8 mm, example blade/28).
 
 ### 3.11 Solid regions on the jet's plane
 
@@ -441,10 +458,53 @@ with $\mathbf{N}$ of (R11.19) and $\mathsf{P} = \mathsf{I} - \mathbf{N}\mathbf{N
 
 The frame is right-handed and orthonormal by construction, local and path
 independent. It is undefined where $|\mathsf{P}\mathbf{d}_3| \le$ the solve tolerance
-(the axis is normal to the wall), and the call raises there. On a straight axis
-$\mathbf{e}_1$ is $\mathbf{e}_z$ projected, the laminate frame E's $\mathbf{e}_1$ of
-(R8.22); on a bent one it is $\mathbf{d}_3$ projected, as decision 0044 makes E's.
+(the axis is normal to the wall), and the call raises there. It is the laminate frame
+E's $\mathbf{e}_1$ of (R8.22): $\mathbf{d}_3$ projected (decision 0044), which on a
+straight axis is $\mathbf{e}_z$ projected.
 $\theta$ is always the caller's.
+
+### 3.17 Global reach of an offset
+
+The shifter check $\det(\mathsf{I} - \zeta\mathsf{S}) > 0$ of (R8.20), applied in
+`SurfaceTensors.offset`, is local: it keeps $\zeta$ inside every radius of curvature
+at the point, but two parts of the blade that are far apart along the surface and
+close in space (the two skins near a thin trailing edge, a skin facing a web) can
+have parallel surfaces that cross while each part is flat. The offset
+$\mathbf{x} + \zeta\mathbf{n}$ is one-to-one while $|\zeta|$ is below the distance
+from $\mathbf{x}$ to the medial axis on that side, the radius of the largest ball
+tangent at $\mathbf{x}$ that holds no other point of the surface.
+
+For a sample $\{\mathbf{p}_i\}$ with unit normals $\mathbf{n}_i$, a ball of radius
+$r$ tangent at $\mathbf{p}$ on the side of $\mathbf{n}$ has centre
+$\mathbf{c} = \mathbf{p} + r\mathbf{n}$, and with $\mathbf{d} = \mathbf{q} - \mathbf{p}$,
+$|\mathbf{c} - \mathbf{q}|^2 - r^2 = |\mathbf{d}|^2 - 2r\,\mathbf{d}\cdot\mathbf{n}$.
+So $\mathbf{q}$ lies strictly inside exactly when $\mathbf{d}\cdot\mathbf{n} > 0$ and
+$r(\mathbf{q}) < r$, where
+
+\begin{equation*}
+r(\mathbf{q}) = \frac{|\mathbf{q} - \mathbf{p}|^2}{2\,(\mathbf{q} - \mathbf{p})\cdot\mathbf{n}},
+\qquad
+r_{\pm}(\mathbf{p}) = \min\Big(\min_{\mathbf{q}:\,\pm\mathbf{d}\cdot\mathbf{n} > 0} r_{\pm}(\mathbf{q}),\ \frac{1}{\max(\pm\kappa_1, \pm\kappa_2, 0)}\Big),
+\tag{R11.22}
+\end{equation*}
+
+with $r_-$ taken with $-\mathbf{n}$ and the second term the focal distance on that
+side from the principal curvatures (positive towards $\mathbf{n}$). The sample term
+is the bottleneck, the focal term the local limit, computed analytically from the
+patch. `blade.medial_radii` finds the sample term by the shrinking-ball iteration
+on a k-d tree: start from $r = r_{\max}$, find the samples nearest the centre, and
+replace $r$ by the smallest $r(\mathbf{q})$ among them while that is below $r$. By
+the equivalence above the iteration stops only when no sample is inside, so it
+returns the minimum over the sample, not an estimate, whatever the number of
+neighbours looked at; it also returns the sample that bounds each ball.
+`mesh.shell_medial_radii` applies it to a shell mesh's nodes with the laminate
+normal $\mathbf{e}_3$ of (R11.21) and the patch curvatures signed to it. An offset
+is one-to-one where $0 \le \zeta < r_+$ or $0 \le -\zeta < r_-$ at every node
+(`MedialRadii.check_offset`, which names the node and the sample that bounds it).
+
+At a sharp trailing edge the two skins meet, so the inside reach there is zero;
+the sample's reach is set by the nodes nearest the edge and falls in proportion to
+the mesh size.
 
 ## 4. Algorithm
 
@@ -485,8 +545,8 @@ $\theta$ is always the caller's.
 | (R11.9), (R11.10) | `blade.probe._Plane.points`, `_solve` |
 | (R11.11) | `blade.probe._jet_runs`; `JetRun` |
 | Section 3.9 | `blade.probe._match_vertices`, `_move`; `SectionJet.mid_surface`, `wall`, `walls`; `JetCell`; `JetProvenance.unmatched` |
-| (R11.12) | `SectionJet.integrals`; `JetIntegrals` |
-| (R11.13) | `SectionJet.regions`, `_plane_xy`; `JetRegion`; moments `integration.green.raw_moments` |
+| (R11.12) | `SectionJet.thin_wall_strips`, `SectionJet.integrals`; `integration.strip_integrals`, `ThinWallIntegrals` |
+| (R11.13) | `SectionJet.regions`, `_plane_xy`; `JetRegion`; moments `integration.boundary.green.raw_moments` |
 | (R11.14), (R11.15) | `SectionJet.point_record`; `PointRecord.metric`, `band_area`, `layer_areas` |
 | (R11.16) | `SectionJet.rates`; `RunRates.normal`, `tangential`, `ends` |
 | (R11.17) | `SectionJet._gauge_rates`; `RunRates.thickness` |
@@ -507,13 +567,30 @@ $\theta$ is always the caller's.
    plane, and solid regions are projected by (R11.13).
 4. **One-sided rates at stations.** (R11.7) and (R11.17) take the bay towards the tip
    at a station; a linear field's rates step there.
-5. **Thin-wall integrals.** (R11.12) omits the $t^3$ terms and the wall's curvature
-   across its thickness.
+5. **Thin-wall integrals.** (R11.12) is exact for the layers as strips with their end
+   faces; it leaves out the trailing-edge wedge, where the two skins overlap and the
+   bond is missing, $O((t/c)^2)$ in the area and $I_{yy}$. A web foot or a layer
+   end that meets its wall at less than about 12 degrees is left on the mid-surface,
+   and an end face more than 60 degrees from square is made square (R7.24).
 6. **Inverse map.** (R11.18) is local: it starts from the nearest sample on each run
    at the point's own $z$ and can stop in a local minimum for a point far from the
    walls or near a centre of curvature. Ends are clamped.
 7. **Topology frozen inside an event bracket.** A $z$ within $g$ of an event reads
    the nearer side; the jet reports `one_sided`.
+8. **Reach of a sample.** (R11.22) is exact for the sample. Between samples the
+   surface can enter a ball by at most the sagitta $h^2\kappa/8$ of the spacing $h$,
+   so the reach of the continuous surface is the sample's to $O(h^2)$; where nodes
+   scatter about a smooth surface, the sample term between near neighbours is
+   sensitive to the scatter, which is why the focal term comes from the patch.
+   Radii above $r_{\max}$ (by default the sample's bounding-box diagonal) are
+   reported unbounded.
+9. **Stringers are runs, not walls.** The field carries a stringer as a run, so its
+   ends are events and a jet has its points and rates (bug log BG-118). The
+   mid-surface graph and the solid regions are the closed section's walls: (R11.12)
+   and (R11.13) leave the stringer out, and its area is its gauge times its run
+   length. A stringer's foot is the skin vertex nearest its chord position, so it
+   moves in steps of the skin's sampling along the span. The trailing-edge bond is
+   placed from the two skins it joins and is not a run of the field.
 
 ## 7. Verification
 
@@ -526,12 +603,50 @@ $\theta$ is always the caller's.
 | (R11.8)–(R11.10) | on a straight axis the two planes give the same section; on a prebent axis every point lies in its plane | `test_on_a_straight_axis_the_normal_and_z_probes_are_the_same_section`, `test_a_normal_probe_lies_in_its_plane_and_meets_every_run` |
 | (R11.11) | arc length, unit tangent and curvature of every run | `test_runs_carry_arc_length_tangent_and_curvature` |
 | Section 3.9, (R11.12) | cell areas tile the enclosed area; integrals match the walls | `test_cells_tile_the_enclosed_area_and_integrals_match_the_walls` |
+| (R11.12) | against the exact regions the area and $I_{yy}$ error (the trailing-edge wedge) falls fourfold per halving of the gauge on six layouts with caps and webs and is under $2\times10^{-4}$ at 4 mm skins; $I_{xx}$ is under $10^{-5}$ (BG-116, IN-002) | `tests/blade/test_jet_integrals_order.py` |
 | (R11.13) | regions are the cut's with their shoelace values; they add up to the section; a leaning prism's area shrinks by $\cos\theta$ | `tests/blade/test_jet_regions.py` |
 | (R11.14), (R11.15) | on a tube the normal points out and the metric is $1 + n/\rho$; layer areas equal the areas of the offset regions | `tests/blade/test_point_record.py` |
 | (R11.16), (R11.17) | gauge rates follow a tapering skin | `test_wall_gauge_rates_follow_a_tapering_skin` |
 | (R11.18), (R11.19) | random $(r, t, z, n)$ round trip to $10^{-7}$ in parameters and $10^{-9}$ m in $n$ | `tests/blade/test_field_locate.py` |
 | (R11.20) | the faces of a wall are its zero level | `tests/blade/test_wall_distance.py` |
+| (R11.22) | the shrinking ball equals the minimum over every pair; a circle and two plates exactly; curvature caps each side; on a pinched trailing edge the other skin bounds the inside and the reach halves with $h$; a cylinder's inside radius is its radius | `tests/blade/test_reach.py`, `tests/mesh/test_shell_reach.py` |
 | (R11.21) | orthonormal, $\mathbf{e}_1$ along the projected axis; equals the mesh's laminate frame | `tests/blade/test_field_reference_frame.py` |
+
+```{figure} ../../examples/blade/28_blade_field_probe/figures/blade_field_probe.png
+:alt: A probed section with its exact regions and mid-surface runs, the midpoint gap of every bay of the refined field, and the thin-wall integrals' error against the exact regions for three skin gauges
+:width: 100%
+
+**Figure R11.1.** A field refined to 1 mm on a three-station blade: (a) the jet at
+$s = 1.37$ m, its exact regions (R11.13) and mid-surface runs; (b) the measured midpoint
+gap of each bay (R11.4) with the defining and added stations; (c) the thin-wall
+integrals (R11.12) against the exact regions at 2, 4 and 8 mm skins. A skin-only
+section and one with spar caps and webs both stay under $2\times10^{-4}$, the
+$O((t/c)^2)$ of Limit 5 down to the field's own gap; the dashed line is the sum on the
+mid-surface (`eccentric=False`), linear in $t$ (bug log BG-116). Drawn by `examples/blade/28_blade_field_probe/blade_field_probe.py`.
+```
+
+```{figure} ../../examples/blade/29_curved_axis_sections/figures/curved_axis_sections.png
+:alt: A prebent reference axis with the plane of constant z and the plane normal to the axis at two span positions, the walls cut on each plane, and the ratio of the normal to the z wall area against the cosine of the axis slope
+:width: 100%
+
+**Figure R11.2.** A blade prebent by $0.02 z^2$: (a) the plane of constant $z$ and the
+plane normal to the axis (R11.8) at $s$ = 2 and 6 m; (b) the walls on each plane at
+$s$ = 6 m, where the $z$ plane reads the prebend as section motion; (c) the normal wall
+area over the $z$ wall area against $\cos$ of the axis slope (R11.13). Drawn by
+`examples/blade/29_curved_axis_sections/curved_axis_sections.py`.
+```
+
+```{figure} ../../examples/blade/31_topology_along_the_span/figures/topology_along_the_span.png
+:alt: The topology signature along the span with its events, the skeleton curves in plan view, the dihedral of each web foot, and a section with its skeleton nodes
+:width: 100%
+
+**Figure R11.3.** Topology along the span (decision 0039, Section 3.4): (a) the
+signature as a step function of z, with the events `topology_events` locates; (b) the
+skeleton curves of `blade_skeleton`; (c) the dihedral of every web foot from
+`joint_angles`; (d) the section at z = 4 m with its skeleton nodes. The field brackets
+the web's end and the stringer's two ends within 0.08 mm (bug log BG-118). Drawn by
+`examples/blade/31_topology_along_the_span/topology_along_the_span.py`.
+```
 
 ## 8. References
 

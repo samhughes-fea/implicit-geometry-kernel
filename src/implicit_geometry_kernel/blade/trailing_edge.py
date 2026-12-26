@@ -42,7 +42,8 @@ origin, ``x`` along the chord to the trailing edge, ``y`` towards the suction si
 Public API
 ----------
 TrailingEdgeMeasures, trailing_edge_measures, trailing_edge_measures_of_surfaces,
-trailing_edge_crossings, structural_min_thickness.
+trailing_edge_crossings, structural_min_thickness. ``TrailingEdgeMeasures.structure_shape``
+names the shape and ``.regime`` the regime (plan TE5).
 """
 
 from __future__ import annotations
@@ -51,6 +52,9 @@ from dataclasses import dataclass, field
 from typing import Sequence
 
 import numpy as np
+
+from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES as _TOL
+from implicit_geometry_kernel._numeric import segment_param
 import numpy.typing as npt
 
 __all__ = [
@@ -68,6 +72,16 @@ DEFAULT_PLY_THICKNESS = 1.0e-3
 #: default half-angle [deg] of the cone about the chord direction that an aft-facing
 #: OML normal falls in (decision 0030, point 3)
 FACE_ANGLE_DEG = 45.0
+
+#: ratio of the aft-facing arc's length to the distance between its ends above which
+#: the arc is round, not a flat face (R6.23): a flat face gives 1, the 90 degree aft
+#: arc of a circle ``(pi / 2) / (2 sin 45 deg) = 1.111``; the bound sits between them
+ROUND_ARC_RATIO = 1.05
+
+#: share of the section's greatest thickness above which an aft-facing closure is the
+#: aft arc of a cylinder (R6.23): a circle's aft arc is ``sin 45 deg = 0.707`` of its
+#: diameter high, a flatback's face a few tenths of its thickness
+CYLINDER_FACE_SHARE = 0.5
 
 
 @dataclass(frozen=True)
@@ -160,6 +174,32 @@ class TrailingEdgeMeasures:
     def regime(self) -> str:
         """``"closure"`` or ``"bond"``, for reports; the measures are what count."""
         return "closure" if self.closure else "bond"
+
+    @property
+    def structure_shape(self) -> str:
+        """Shape of the trailing-edge structure (decision 0030, amendment 1; R6.23).
+
+        Returns
+        -------
+        str
+            ``"cylindrical"``: a closure on an aft-facing arc at least
+            ``CYLINDER_FACE_SHARE`` of the section's greatest thickness high (a
+            root circle). ``"blunt"``: the structure ends on a round arc, longer
+            than ``ROUND_ARC_RATIO`` times the distance between its ends.
+            ``"truncated"``: it ends on a flat face, of the OML or of the
+            truncation cut at ``2 t_ply``. ``"point"``: it ends on a vertex, which
+            only happens at ``min_thickness = 0``.
+        """
+        if self.truncated:
+            return "truncated"
+        if self.face_ends is None:
+            return "point"
+        thickest = float(np.max(self.mid_thickness)) if len(self.mid_thickness) else 0.0
+        if self.closure and self.face_height >= CYLINDER_FACE_SHARE * thickest:
+            return "cylindrical"
+        (xa, ya), (xb, yb) = self.face_ends
+        span = float(np.hypot(xa - xb, ya - yb))
+        return "blunt" if self.face_length > ROUND_ARC_RATIO * span else "truncated"
 
 
 def _resample(x, y, xs):
@@ -341,7 +381,7 @@ def trailing_edge_measures_of_surfaces(
             if cut_ends is not None:
                 truncation_ends = ((float(cut_ends[0][0]), float(cut_ends[0][1])),
                                    (float(cut_ends[1][0]), float(cut_ends[1][1])))
-            if xt > pts[-1, 0] + 1e-12 * c:
+            if xt > pts[-1, 0] + _TOL.coincident * c:
                 pts = np.vstack([pts, truncation_point])
                 hh = np.concatenate([hh, [max(t_min, float(np.interp(xt, xs, h)))]])
         elif np.linalg.norm(pts[-1] - te) > 1e-12 * c:
@@ -545,13 +585,13 @@ def _available_depth(cut, run_points, m: TrailingEdgeMeasures, thickness: float)
         return tuple(float("inf") for _ in q)
     a, b = mid[:-1], mid[1:]
     d = b - a
-    L2 = np.maximum(np.einsum("ij,ij->i", d, d), 1e-300)
+    L2 = np.einsum("ij,ij->i", d, d)
     out = []
     for p in q:
         if p[0] < mid[0, 0]:
             out.append(float("inf"))
             continue
-        t = np.clip(np.einsum("ij,ij->i", p - a, d) / L2, 0.0, 1.0)
+        t = segment_param(np.einsum("ij,ij->i", p - a, d), L2)
         dist = np.min(np.linalg.norm(a + t[:, None] * d - p, axis=1))
         out.append(float(0.5 * thickness + dist))
     return tuple(out)
@@ -585,30 +625,57 @@ def apply_trailing_edge(graph, cut):
     loop = list(graph.loop)
     if m is None or len(loop) < 2:
         return graph, ()
+    # The ring's trailing-edge vertex is where the suction run ends and the pressure
+    # run starts, the junction furthest aft in the section frame. The loop builder
+    # does not always list those two runs first and last (at a high twist a sliver
+    # cap run can come first), so they are found and moved there (BG-111).
+    tails = _to_section(cut, np.array([np.asarray(r.points, float)[-1, :2] for r in loop]))[:, 0]
+    heads = _to_section(cut, np.array([np.asarray(r.points, float)[0, :2] for r in loop]))[:, 0]
+    i, j = int(np.argmax(tails)), int(np.argmax(heads))
+    if i != j:
+        loop = [loop[i], *(r for k, r in enumerate(loop) if k not in (i, j)), loop[j]]
     first, last = loop[0], loop[-1]
     pf, pl = np.asarray(first.points, float), np.asarray(last.points, float)
     z = float(cut.z)
     if np.linalg.norm(pf[-1, :2] - pl[0, :2]) > 1e-6 * max(float(cut.chord), 1.0):
         raise ValueError(f"z = {z}: the loop does not start and end at the trailing edge")
 
+    aft_face_vertex = None
     bond: tuple = ()
     if m.closure and m.face_ends is not None:
+        aft_face_vertex = (float(pf[-1, 0]), float(pf[-1, 1]))
         ends = _to_blade(cut, np.asarray(m.face_ends))
         path = np.vstack([pf, pl[1:]])  # suction run then pressure run, through the TE vertex
         n_f = len(pf)
-        ip = _nearest(pf, ends[0])
-        jp = n_f - 1 + _nearest(pl, ends[1])
-        if 0 < ip < jp < len(path) - 1:
-            closure = replace(first, name=CLOSURE_NAME, kind=CLOSURE_NAME, points=path[ip:jp + 1],
-                              layers=tuple(dict.fromkeys(first.layers + last.layers)), skin_side=None,
+        # A terminal cap can extend all the way to the seam as a new web
+        # enters. The opposite skin still supplies its own half of the face.
+        ip = n_f - 1 if first.kind == "cap" else _nearest(pf, ends[0])
+        jp = n_f - 1 if last.kind == "cap" else n_f - 1 + _nearest(pl, ends[1])
+        # A cap may reach inside the aft-facing arc on either side. Split
+        # the exposed skin up to that material boundary, retaining the cap
+        # and its foot. A consumed skin run has no residual segment.
+        clipped = ip == 0 or jp == len(path) - 1 or first.kind == "cap" or last.kind == "cap"
+        if ip < jp:
+            hosts = [r for r, present in ((first, ip < n_f - 1), (last, jp > n_f - 1)) if present]
+            closure = replace(hosts[0], name=CLOSURE_NAME, kind=CLOSURE_NAME, points=path[ip:jp + 1],
+                              layers=tuple(dict.fromkeys(layer for r in hosts for layer in r.layers)), skin_side=None,
                               available_depth_m=())
-            first = replace(first, points=path[: ip + 1])
-            last = replace(last, points=path[jp:])
-            loop = [closure, first, *loop[1:-1], last]
+            runs = list(loop[1:-1])
+            if ip:
+                pts = path[:ip + 1]
+                runs.insert(0, replace(first, points=pts, available_depth_m=_available_depth(cut, pts, m, first.thickness)))
+            if jp < len(path) - 1:
+                pts = path[jp:]
+                runs.append(replace(last, points=pts, available_depth_m=_available_depth(cut, pts, m, last.thickness)))
+            return replace(graph, loop=(closure, *runs), _aft_face_vertex=aft_face_vertex,
+                           _aft_face_clipped=clipped), bond
     else:
+        pf, pl = _split_on_mid_line(cut, pf, pl, m)
+        first, last = replace(first, points=pf), replace(last, points=pl)
+        loop[0], loop[-1] = first, last
         te_vertex = pf[-1]
         start = _to_section(cut, te_vertex[None, :])[0]
-        aft = m.bond_points[:, 0] > start[0] + 1e-12 * float(cut.chord)
+        aft = m.bond_points[:, 0] > start[0] + _TOL.coincident * float(cut.chord)
         sec = np.vstack([start, m.bond_points[aft]])
         h = np.concatenate([[float(np.interp(start[0], m.mid_points[:, 0], m.mid_thickness))
                              if len(m.mid_points) else 0.0], m.bond_thickness[aft]])
@@ -616,26 +683,107 @@ def apply_trailing_edge(graph, cut):
             xy = _to_blade(cut, sec)
             xy[0] = te_vertex[:2]
             pts = np.column_stack([xy, np.full(len(xy), z)])
-            bond = (_bond_run(first, pts, h, first.layers + last.layers),)
+            bond = (_bond_run(first, pts, h, _stack_of(first) + _stack_of(last)),)
 
     ts, tp = float(first.thickness), float(last.thickness)
     loop[loop.index(first)] = replace(first, available_depth_m=_available_depth(cut, first.points, m, ts))
     loop[-1] = replace(loop[-1], available_depth_m=_available_depth(cut, loop[-1].points, m, tp))
-    return replace(graph, loop=tuple(loop)), bond
+    return replace(graph, loop=tuple(loop), _aft_face_vertex=aft_face_vertex), bond
 
 
-def _bond_run(template, points, node_thickness, layers):
+#: ring segments either side of the trailing-edge junction searched for the mid-line
+_SPLIT_REACH = 8
+#: a ring segment is part of an aft face when it lies more than 45 degrees off the mid-line
+_FACE_COSINE = float(np.cos(np.pi / 4.0))
+
+
+def _split_on_mid_line(cut, pf: np.ndarray, pl: np.ndarray, m: TrailingEdgeMeasures):
+    """The suction and pressure runs split where the mid ring crosses the section's mid-line.
+
+    The two runs meet at a vertex of the ring. Past a closure the ring still has a short
+    aft face, and that vertex is one of its corners, up to half the face off the
+    mid-line the bond follows (BG-115). The ring is cut where it crosses the mid-line
+    instead: the crossing nearest the old junction becomes the last point of the suction
+    run and the first of the pressure run, and the ring's points between the two change
+    run. Without a crossing within ``_SPLIT_REACH`` segments the runs are returned as given.
+    """
+    line = np.vstack([m.mid_points, m.bond_points]) if len(m.mid_points) else np.asarray(m.bond_points, float)
+    if len(line) < 2:
+        return pf, pl
+    line = line[np.unique(line[:, 0], return_index=True)[1]]  # sorted on x, the join listed once
+    if len(line) < 2:
+        return pf, pl
+    z = float(pf[-1, 2]) if pf.shape[1] > 2 else float(cut.z)
+    path = np.vstack([pf[:, :2], pl[1:, :2]])
+    k0 = len(pf) - 1
+    lo, hi = max(k0 - _SPLIT_REACH, 0), min(k0 + _SPLIT_REACH, len(path) - 1)
+    sec = _to_section(cut, path[lo:hi + 1])
+    if sec[:, 0].min() < line[0, 0] or sec[:, 0].max() > line[-1, 0]:
+        return pf, pl  # the mid-line does not reach this part of the ring
+    off = sec[:, 1] - np.interp(sec[:, 0], line[:, 0], line[:, 1])
+    # Only a segment across the mid-line is a face. On a ring that ends on an apex the
+    # walls run along the mid-line and cross it, by the round-off of its samples, a
+    # fraction of a millimetre before the apex: that apex is already the junction.
+    slope = np.gradient(line[:, 1], line[:, 0])
+    seg = np.diff(sec, axis=0)
+    along = np.column_stack([np.ones(len(seg)), np.interp(0.5 * (sec[:-1, 0] + sec[1:, 0]), line[:, 0], slope)])
+    cosine = np.abs(np.einsum("ij,ij->i", seg, along)) / np.maximum(
+        np.linalg.norm(seg, axis=1) * np.linalg.norm(along, axis=1), np.finfo(float).tiny)
+    cross = [i for i in range(len(off) - 1)
+             if (off[i] == 0.0 or off[i] * off[i + 1] < 0.0) and cosine[i] < _FACE_COSINE]
+    if not cross:
+        return pf, pl
+    i = min(cross, key=lambda c: abs(lo + c + 0.5 - k0))
+    w = 0.0 if off[i] == 0.0 else float(off[i] / (off[i] - off[i + 1]))
+    a, b = path[lo + i], path[lo + i + 1]
+    point = a + w * (b - a)
+    # a crossing within the solve tolerance of a ring vertex is that vertex: no sliver segment
+    tol = _TOL.solve * max(float(cut.chord), 1.0)
+    before = path[: lo + i + 1]
+    after = path[lo + i + 1:]
+    if np.linalg.norm(point - before[-1]) <= tol:
+        point, before = before[-1], before[:-1]
+    elif np.linalg.norm(point - after[0]) <= tol:
+        point, after = after[0], after[1:]
+    if len(before) < 1 or len(after) < 1:
+        return pf, pl
+
+    def with_z(xy: np.ndarray) -> np.ndarray:
+        return np.column_stack([xy, np.full(len(xy), z)]) if pf.shape[1] > 2 else xy
+
+    return with_z(np.vstack([before, point])), with_z(np.vstack([point, after]))
+
+
+def _stack_of(run) -> list[tuple[str, float]]:
+    """A run's ``(layer, thickness)`` pairs; a run without layer thicknesses is one layer of its gauge."""
+    names, ts = tuple(run.layers), tuple(run.layer_thicknesses_m)
+    if len(ts) == len(names) and names:
+        return list(zip(names, (float(t) for t in ts)))
+    return [(name, float(run.thickness) / max(len(names), 1)) for name in names]
+
+
+def _bond_run(template, points, node_thickness, stack):
     """The ``trailing_edge_bond`` branch run, made from a skin run of the same graph.
 
     Built with ``dataclasses.replace`` on ``template`` so that this module does not
     import the shell graph (which imports it). Its thickness is the mean of its nodes'.
+    Its layers are the two sides' stacks, suction then pressure, each layer's
+    thickness scaled so that they sum to that mean: the bond is both stacks pressed
+    into the section's thickness ``h``.
     """
     from dataclasses import replace
 
     h = np.asarray(node_thickness, float)
+    mean = float(np.mean(h)) if len(h) else 0.0
+    merged: dict[str, float] = {}
+    for name, t in stack:
+        merged[name] = merged.get(name, 0.0) + t
+    total = sum(merged.values())
+    scale = mean / total if total > 0.0 else 0.0
     return replace(template, name=BOND_NAME, surface="skin", kind=BOND_NAME,
-                   layers=tuple(dict.fromkeys(layers)), points=points,
-                   thickness=float(np.mean(h)) if len(h) else 0.0, requires_eccentricity=False,
-                   eccentricity_m=0.0, layer_thicknesses_m=(), skin_side=None,
+                   layers=tuple(merged), points=points,
+                   thickness=mean, requires_eccentricity=False,
+                   eccentricity_m=0.0, layer_thicknesses_m=tuple(t * scale for t in merged.values()),
+                   skin_side=None,
                    reference_surface="skin_mid", node_thickness_m=tuple(h.tolist()),
                    available_depth_m=())

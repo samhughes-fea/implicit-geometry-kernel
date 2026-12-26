@@ -101,7 +101,11 @@ def test_mid_nodes_lie_on_the_geometry(geo, linear, curved):
         gain = max(gain, float(curved.mid_offset[k]))
     # the curved nodes move off the straight edges by a visible amount at the nose
     assert gain > 1e-4
-    assert set(curved.mid_method) <= {"patch", "plane"}
+    # "section" only on the medial trailing edge's bond, whose edges along a station
+    # go on its mid-line (R9.18)
+    bond = {k for e, sf in zip(linear.elements, linear.surface) if sf == "trailing_edge_bond" for k in e}
+    for (a, b), method in zip(curved.mid_edge, curved.mid_method):
+        assert method in ("patch", "plane") or {int(a), int(b)} <= bond
 
 
 def test_elements_are_valid(curved):

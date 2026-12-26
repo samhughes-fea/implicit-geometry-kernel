@@ -6,8 +6,8 @@ from dataclasses import replace
 
 import numpy as np
 
-from implicit_geometry_kernel.contract.shell_midline_strip import ShellMidlineStrip
-from implicit_geometry_kernel.section.midlines.ring_geometry import open_polyline_prefix_lengths
+from implicit_geometry_kernel.contract import ShellMidlineStrip
+from implicit_geometry_kernel.section.curves import open_polyline_prefix_lengths
 
 
 def split_skin_at_cap_footprints(
@@ -59,7 +59,9 @@ def split_skin_at_cap_footprints(
             continue
         try:
             chain = _chain(hosts)
-        except ValueError:
+        except ValueError as exc:
+            from implicit_geometry_kernel.provenance import emit_event
+            emit_event("fallback", "section.midlines.skin_split_footprints", "the footprint chain failed, so the skins are kept unsplit", error=str(exc))
             new_skins.extend(s for _i, s in hosts)
             continue
         chunks = [np.asarray(arc.oriented, dtype=float) for arc in chain]

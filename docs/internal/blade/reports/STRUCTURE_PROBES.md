@@ -77,7 +77,7 @@ Field at [`cut.py` L104](../../../../src/implicit_geometry_kernel/blade/cut.py):
 **Findings.** Loft assigns `host` as `result.section` in
 [`loft/loft_cut.py`](../../../../src/implicit_geometry_kernel/blade/loft/loft_cut.py)
 L197. `SectionGeometryResult.section` is
-[`SectionMidlineHost`](../../../../src/implicit_geometry_kernel/section/midlines/host.py)
+[`SectionMidlineHost`](../../../../src/implicit_geometry_kernel/section/inputs/host.py)
 (`section/spec/results.py` L145). Reader:
 `src/implicit_geometry_kernel/plotting/blade.py` (`_sample_property_qt` requires `cut.host`,
 then `SectionFieldEvaluator.from_section`). Test:

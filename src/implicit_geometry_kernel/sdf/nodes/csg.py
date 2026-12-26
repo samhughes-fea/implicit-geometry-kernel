@@ -8,16 +8,29 @@ rotations and subtractions keep the id of their base.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Dict, Sequence
+from typing import Dict, Optional, Sequence
 
 import numpy as np
 
 from implicit_geometry_kernel.sdf.nodes.base import EvalCache, FieldSample
+from implicit_geometry_kernel.sdf.nodes.bbox import BBox, box_expand, box_intersect, box_rotate, box_union
 from implicit_geometry_kernel.sdf.nodes.primitives import Expr
 
 
 def _pick(meta_a, meta_b, take_a) -> np.ndarray:
     return np.where(take_a, meta_a, meta_b).astype(np.int32)
+
+
+def _choose(a: FieldSample, b: FieldSample, take_a: np.ndarray, phi: np.ndarray) -> FieldSample:
+    """``phi`` with the label of ``a`` where ``take_a``, else of ``b``, and its margin.
+
+    The margin is the winner's, capped by ``|phi_a - phi_b|`` where the two labels
+    differ (decision 0056).
+    """
+    meta = _pick(a.meta, b.meta, take_a)
+    won = np.where(take_a, np.asarray(a.margin), np.asarray(b.margin))
+    margin = np.where(a.meta != b.meta, np.minimum(won, np.abs(a.phi - b.phi)), won)
+    return FieldSample(phi, meta, margin)
 
 
 @dataclass(frozen=True)
@@ -32,7 +45,17 @@ class Union(Expr):
 
     def _evaluate(self, points, cache):
         a, b = self.left.evaluate(points, cache), self.right.evaluate(points, cache)
-        return FieldSample(np.minimum(a.phi, b.phi), _pick(a.meta, b.meta, a.phi <= b.phi))
+        return _choose(a, b, a.phi <= b.phi, np.minimum(a.phi, b.phi))
+
+    def bbox(self) -> Optional[BBox]:
+        """Bounding box of the union: the hull of the children's boxes (see ``Expr.bbox``).
+
+        Returns
+        -------
+        tuple of float or None
+            ``(x_min, x_max, y_min, y_max)``, or ``None`` when unbounded.
+        """
+        return box_union(self.left.bbox(), self.right.bbox())
 
 
 @dataclass(frozen=True)
@@ -47,7 +70,17 @@ class Intersect(Expr):
 
     def _evaluate(self, points, cache):
         a, b = self.left.evaluate(points, cache), self.right.evaluate(points, cache)
-        return FieldSample(np.maximum(a.phi, b.phi), _pick(a.meta, b.meta, a.phi >= b.phi))
+        return _choose(a, b, a.phi >= b.phi, np.maximum(a.phi, b.phi))
+
+    def bbox(self) -> Optional[BBox]:
+        """Bounding box of the intersection: the overlap of the children's boxes (see ``Expr.bbox``).
+
+        Returns
+        -------
+        tuple of float or None
+            ``(x_min, x_max, y_min, y_max)``, or ``None`` when unbounded.
+        """
+        return box_intersect(self.left.bbox(), self.right.bbox())
 
 
 @dataclass(frozen=True)
@@ -62,7 +95,18 @@ class Subtract(Expr):
 
     def _evaluate(self, points, cache):
         b, c = self.base.evaluate(points, cache), self.cutter.evaluate(points, cache)
-        return FieldSample(np.maximum(b.phi, -c.phi), b.meta)
+        return FieldSample(np.maximum(b.phi, -c.phi), b.meta, b.margin)
+
+    def bbox(self) -> Optional[BBox]:
+        """Bounding box of the difference: the base's box (see ``Expr.bbox``).
+
+        Returns
+        -------
+        tuple of float or None
+            ``(x_min, x_max, y_min, y_max)``, or ``None`` when unbounded.
+        """
+        # Region ⊆ Region(base); the cutter only removes interior.
+        return self.base.bbox()
 
 
 @dataclass(frozen=True)
@@ -77,7 +121,20 @@ class Offset(Expr):
 
     def _evaluate(self, points, cache):
         s = self.base.evaluate(points, cache)
-        return FieldSample(s.phi - float(self.amount), s.meta)
+        return FieldSample(s.phi - float(self.amount), s.meta, s.margin)
+
+    def bbox(self) -> Optional[BBox]:
+        """Bounding box of the offset: the base's box grown by a positive amount (see ``Expr.bbox``).
+
+        Returns
+        -------
+        tuple of float or None
+            ``(x_min, x_max, y_min, y_max)``, or ``None`` when unbounded.
+        """
+        # {base <= amount}. A positive amount dilates the region (valid only when base is a
+        # true distance field, which holds for the primitive leaves this wraps); a negative
+        # amount erodes, so the base box already bounds it.
+        return box_expand(self.base.bbox(), max(float(self.amount), 0.0))
 
 
 @dataclass(frozen=True)
@@ -98,6 +155,16 @@ class Rotate(Expr):
         q = np.column_stack([c * x - s * y + float(self.cx), s * x + c * y + float(self.cy), points[:, 2]])
         return self.base.evaluate(q, EvalCache(q))
 
+    def bbox(self) -> Optional[BBox]:
+        """Bounding box of the turned base (see ``Expr.bbox``).
+
+        Returns
+        -------
+        tuple of float or None
+            ``(x_min, x_max, y_min, y_max)``, or ``None`` when unbounded.
+        """
+        return box_rotate(self.base.bbox(), self.angle, self.cx, self.cy)
+
 
 @dataclass(frozen=True)
 class Shell(Expr):
@@ -111,7 +178,18 @@ class Shell(Expr):
 
     def _evaluate(self, points, cache):
         s = self.base.evaluate(points, cache)
-        return FieldSample(np.abs(s.phi) - float(self.thickness) / 2.0, s.meta)
+        return FieldSample(np.abs(s.phi) - float(self.thickness) / 2.0, s.meta, s.margin)
+
+    def bbox(self) -> Optional[BBox]:
+        """Bounding box of the band: the base's box grown by half the thickness (see ``Expr.bbox``).
+
+        Returns
+        -------
+        tuple of float or None
+            ``(x_min, x_max, y_min, y_max)``, or ``None`` when unbounded.
+        """
+        # |base| - t/2 <= 0: a band of half-width t/2 around the base boundary.
+        return box_expand(self.base.bbox(), abs(float(self.thickness)) / 2.0)
 
 
 @dataclass(frozen=True)
@@ -126,7 +204,18 @@ class Slab(Expr):
 
     def _evaluate(self, points, cache):
         s = self.base.evaluate(points, cache)
-        return FieldSample(np.maximum(s.phi, -s.phi - float(self.depth)), s.meta)
+        return FieldSample(np.maximum(s.phi, -s.phi - float(self.depth)), s.meta, s.margin)
+
+    def bbox(self) -> Optional[BBox]:
+        """Bounding box of the slab: the base's box (see ``Expr.bbox``).
+
+        Returns
+        -------
+        tuple of float or None
+            ``(x_min, x_max, y_min, y_max)``, or ``None`` when unbounded.
+        """
+        # max(base, -base - d) <= 0 gives {-d <= base <= 0} ⊆ Region(base).
+        return self.base.bbox()
 
 
 def union_expr(exprs: Sequence[Expr]) -> Expr:

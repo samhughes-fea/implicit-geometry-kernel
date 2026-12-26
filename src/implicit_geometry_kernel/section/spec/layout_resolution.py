@@ -6,10 +6,10 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any
 
-from implicit_geometry_kernel.sdf.shapes.airfoil import AirfoilSDF
+from implicit_geometry_kernel.sdf import AirfoilSDF
 from implicit_geometry_kernel.section.spec.results import DroppedWeb, LayoutInput
 from implicit_geometry_kernel.section.layout.section_layout import SectionLayout
-from implicit_geometry_kernel.catalogue.system_layout import SystemLayoutSpec
+from implicit_geometry_kernel.catalogue import SystemLayoutSpec
 
 
 def _layout_web_fracs(layout: LayoutInput) -> tuple[float, ...]:
@@ -89,7 +89,7 @@ def _reattach_catalogue_preset(
     layout: SectionLayout, nominal: SectionLayout | None = None,
 ) -> SectionLayout:
     """Best-effort ``N{family}-{orient}-[Z]-[R]`` preset re-attach after a drop."""
-    from implicit_geometry_kernel.catalogue.system_layout import (
+    from implicit_geometry_kernel.catalogue import (
         resolve_system_type,
     )
 
@@ -191,7 +191,7 @@ def resolve_station_layout(
     from implicit_geometry_kernel.section.spec.section_spec import (
         resolve_skin_thickness,
     )
-    from implicit_geometry_kernel.contract.errors import (
+    from implicit_geometry_kernel.contract import (
         InfeasibleSectionGeometry,
     )
     from implicit_geometry_kernel.section.assembly.web_layout import (

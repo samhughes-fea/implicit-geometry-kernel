@@ -1,0 +1,456 @@
+# R14 · Solid section mesh: columns, mitres and the medial axis
+
+## 1. Problem
+
+`mesh.section_solid_mesh` meshes the material of one section on the regions that
+tile it ([decision 0049](../decisions/0049-kernel-ships-the-solid-mesh.md)),
+and `mesh.layered_solid_mesh` sweeps that mesh along the span. Every node is placed
+by one of three constructions: a column through the wall at a station of the skin
+loop, the mitre of two columns where two runs meet at an angle, and the medial axis
+of the outer mould line where the section is thinner than two walls. This document
+derives each construction and states its error and the order of that error
+([decision 0048](../decisions/0048-exact-decisions-accurate-constructions-no-masking.md): accurate
+constructions with a stated error), then the order of the mesh's area error.
+
+## 2. Definitions and assumptions
+
+1. **Loop.** The skin loop's mid-line is one curve $\mathbf{X}_m(a)$ in the arc
+   coordinate $a$ of the shell graph
+   ([decision 0037](../decisions/0037-position-around-the-wall.md)): a
+   not-a-knot cubic spline through each run's points, with unit tangent
+   $\mathbf{T}(a)$, unit outward normal $\mathbf{n}(a)$ and curvature $\kappa(a)$.
+   The spline is taken as the true curve; its distance from the aerofoil is the
+   builder's ([R7](R7_section_properties.md), (R7.4)).
+2. **Gauge and stack.** A run has gauge $g$; its layers are stacked inward from the
+   outer mould line at $n = +g/2$, outermost first, with depths
+   $0 = d_0 < d_1 < \dots < d_m = D$.
+3. **Run end.** Two runs meet at a point $\mathbf{P}$ with normals $\mathbf{n}_0$,
+   $\mathbf{n}_1$ and turning angle $\theta$,
+   $\cos\theta = \mathbf{n}_0\cdot\mathbf{n}_1$. On a smooth skin $\theta = 0$;
+   $\theta \ne 0$ at a truncated or flat-back corner and at the trailing-edge
+   corner.
+4. **Outer ring.** The outer mould line as the cut gives it: a closed polyline with
+   segments of length at most $\ell$, each within $\delta = |\kappa|\ell^2/8$ of
+   the curve it samples (the sagitta of a chord).
+5. **Element size.** $h$ is the target edge length along the wall. Assumed
+   throughout: $h|\kappa| < 1$ and $D|\kappa| < 1$ (the wall is thinner than its
+   radius of curvature).
+
+## 3. Derivation
+
+### 3.1 Columns
+
+The node at station $a$ and depth $d$ is on the normal through the mid-line point:
+
+\begin{equation*}
+\mathbf{X}(a, n) = \mathbf{X}_m(a) + n\,\mathbf{n}(a),
+\qquad n = \tfrac{g}{2} - d .
+\tag{R14.1}
+\end{equation*}
+
+This is the map of the wall coordinates $(a, n)$ of
+[R11](R11_blade_field.md); a layer interface $d = d_j$ is the offset curve
+$n = g/2 - d_j$ of the mid-line. Corner nodes and, on quadratic elements, the
+mid-side nodes are evaluated from (R14.1), so every node of a wall is on its
+offset curve to round-off: (R14.1) has no discretisation error.
+
+### 3.2 Mitre of two runs
+
+At a run end the two runs' offset lines at distance $n$ are
+$\{\mathbf{x} : (\mathbf{x} - \mathbf{P})\cdot\mathbf{n}_i = n\}$, $i = 0, 1$. Their
+intersection is on the bisector $\mathbf{b} = (\mathbf{n}_0 + \mathbf{n}_1)/
+|\mathbf{n}_0 + \mathbf{n}_1|$, and substituting $\mathbf{x} = \mathbf{P} +
+\lambda\mathbf{b}$ gives $\lambda\,\mathbf{b}\cdot\mathbf{n}_i = n$:
+
+\begin{equation*}
+\mathbf{X}_\text{mitre}(n) = \mathbf{P} + \frac{n}{c}\,\mathbf{b},
+\qquad c = \mathbf{b}\cdot\mathbf{n}_0 = \cos\tfrac{\theta}{2}.
+\tag{R14.2}
+\end{equation*}
+
+(R14.2) is exact for straight runs. For curved runs the offset curve of run $i$
+leaves its tangent line at $\mathbf{P} + n\mathbf{n}_i$ with curvature
+$\kappa_i/(1 + \kappa_i n)$, and the mitre point is at distance
+$n\tan(\theta/2)$ along that tangent line. Expanding the curve to second order, the
+mitre point is off the offset curve of run $i$ (continued past the run end) by
+
+\begin{equation*}
+e_\text{mitre} = \tfrac{1}{2}\,\kappa_i\,n^2\tan^2\tfrac{\theta}{2}
+\;\big(1 + O(\kappa_i n)\big).
+\tag{R14.3}
+\end{equation*}
+
+The error is second order in the depth and does not depend on $h$: it is a
+property of the construction, not of the mesh. It vanishes on a smooth skin
+($\theta = 0$), where the mitre is the common normal. For a wall 10 mm deep on a
+radius of 1 m turning through 90° it is 50 µm.
+
+### 3.3 Medial depth of the trailing-edge wedge
+
+Where the gap between the two sides of the outer mould line is less than the two
+stacks, a column cannot run its full depth. It ends where it is as far from the
+other side as from its own foot. With $\mathbf{o}$ the column's point on the outer
+mould line, $\mathbf{d}$ its inward unit direction and
+$\rho(\mathbf{x})$ the distance from $\mathbf{x}$ to the far side of the outer
+ring, the medial depth $m$ is the root of
+
+\begin{equation*}
+f(t) = \rho(\mathbf{o} + t\,\mathbf{d}) - t, \qquad f(m) = 0 .
+\tag{R14.4}
+\end{equation*}
+
+$f(0) > 0$ and $f < 0$ at the gap, so the root is bracketed; it is found by
+bisection, 60 halvings of the gap, which is the last bit of a double. The rows of
+the column are scaled by $m/D$ so every layer interface ends on the medial axis,
+and the station of the other side whose column passes through
+$\mathbf{o} + m\mathbf{d}$ shares that node. For two straight sides at half angle
+$\beta$ the root is $m = r\tan\beta$ at distance $r$ from the apex, which the
+bisection returns to round-off.
+
+The far side is the polyline of Definition 4, not the curve. If it moves by
+$\delta$ along its normal, $\rho$ changes by $\delta$, and since
+$\mathrm{d}\rho/\mathrm{d}t = -\cos\varphi$ with $\varphi$ the angle between the
+column and the direction to its nearest point on the far side,
+$f'(t) = -(1 + \cos\varphi)$ and
+
+\begin{equation*}
+|\Delta m| = \frac{\delta}{1 + \cos\varphi} \le \delta = \frac{|\kappa|\,\ell^2}{8},
+\qquad 0 \le \varphi \le \tfrac{\pi}{2}.
+\tag{R14.5}
+\end{equation*}
+
+The medial node is therefore within the outer ring's own chord error of the medial
+axis of the true curve: second order in the ring's spacing $\ell$, and independent
+of the element size $h$.
+
+### 3.4 Area error of the mesh
+
+A wall element's edges along the wall join nodes of one offset curve (R14.1). With
+straight edges (`order=1`) an edge of length $h$ cuts off the segment between a
+chord and its arc, of area $\kappa h^3/12$ to leading order. Summing over the
+$L/h$ edges of an interface of length $L$,
+
+\begin{equation*}
+\Delta A_1 = \frac{h^2}{12}\int_0^L \kappa\,\mathrm{d}a + O(h^4),
+\tag{R14.6}
+\end{equation*}
+
+second order in $h$, and largest in the regions at the leading edge, where
+$\int\kappa\,\mathrm{d}a$ is. With a mid-side node on the offset curve at the
+middle of the edge's arc (`order=2`) the edge is the parabola through three points
+of the curve. Its distance from the curve is
+$\tfrac{1}{6}\mathbf{X}'''\,\xi(\xi^2 - h^2/4) + O(h^4)$ in the arc length $\xi$
+from the middle, an odd function whose integral over the edge vanishes, so the
+area between them is $O(h^5)$ per edge and
+
+\begin{equation*}
+\Delta A_2 = O(h^4).
+\tag{R14.7}
+\end{equation*}
+
+Layer interfaces inside a region do not enter: the region's area is a sum over its
+elements, and an interior edge's error cancels between the two elements that share
+it. Only edges on a region's boundary count.
+
+### 3.5 The layered solid
+
+`layered_solid_mesh` places the section mesh at stations $z_k$ and joins equal
+node names. A corner node is the section mesh's node at its station, so
+(R14.1)–(R14.5) hold for it unchanged. A spanwise mid-side node (`order=2`) is the
+same record read at the bay's middle $z$, so a spanwise edge is a parabola through
+three points of the field and the volume error of a bay of length $\Delta z$ is
+$O(\Delta z^4)$ by the argument of (R14.7); with straight spanwise edges it is
+$O(\Delta z^2)$ times the span curvature of the surface (taper and twist rates).
+
+**The wedge's columns along the span.** In the trailing-edge wedge (Section 3.3) a
+column of one skin is paired with a column of the mesher's own on the other, and the
+shell's columns of that other skin are not columns of the solid. The wedge's length
+is set by the wall stacks and the trailing-edge angle, not by the chord, so on a
+taper the shell's columns move toward it and one can stand outside the wedge at one
+station and inside it at the next. Such a column would be a line of the mesh at some
+stations only. It is therefore a column of the solid at none: a shell column within
+the wedge (to twice the merge distance) at any station, other than one paired on the
+first skin at every station, is left out at every station. The wedge's first column,
+at $a_s$ where the medial depth meets the stack, and its partner at $a_p$ are at
+every station already. Between each and the next column out, at distance $g_k$ from
+it at station $k$, stand
+
+$$
+n = \max_k \left\lceil g_k / h \right\rceil - 1, \qquad
+a_q = a_s - g_k\left(1 - \frac{q + 1}{n + 1}\right)
+\quad (\text{and } a_p + g_k\,\frac{q + 1}{n + 1} \text{ on the other skin}),\quad q = 0,\dots,n-1
+\tag{R14.12}
+$$
+
+columns named by their side and $q$, so the spacing stays at most $h$ and the count
+is one along the span. The columns are normal columns of (R14.1): no result of
+Sections 3.1 to 3.4 changes. The shell nodes of the columns left out have no solid
+column (`shell_closure` gives them no distance).
+
+**A web's columns along the span.** The same holds along a web. The shell's columns
+between a web's feet stand at equal shares of its length, and the web's other lines
+(a cap's row line that crosses it, its two inner-face ends) stand at depths the wall
+stacks set. On a taper the web gets shorter and a shell column nears one of those
+lines; within the merge distance the two are one line of the section mesh. A shell
+column of a web that is one line with another at some station of the chunk, and not
+at every one, is a column of the solid at none.
+
+**A shell column that ends along the span.** The shell's column counts follow the
+width of each segment (R9.28). With `transitions="pentagon"` a count changes by one
+in a five-node element: the middle node of its wide side is a column that ends on
+that station, and all five nodes are on stations (R9.32). A column of the shell is
+followed along the span by the shell's own element edges between station nodes. One
+that is at the wide station $k$ and not at the narrow station $k+1$ is, at $k+1$,
+the next line of the section mesh toward the wide side's first node: the column
+that runs on, or a web's foot or a cap's face that stands between them. A web's
+column that ends closes the same way along the web onto the next of the web's
+lines: another column, a row line that crosses the web, or the web's end, which is
+a node of the loop. The topology all stations share is the widest station's, which
+must hold every column of the chunk.
+
+In the wall, the row between the column and the line it closes onto is then a
+wedge and the row on the column's other side a hexahedron; the two are joined into
+one prism, the shell's five-node element through the row: ten nodes in a linear
+solid (R15.4) and 25 in a quadratic one (R15.6). No wedge
+stands at a count change. A core triangle on the column is a wedge with one edge
+shut to a node, flagged in `LayeredSolidMesh.collapsed` (Limit 6). The solid's faces
+on a station are the section mesh of that station, so the areas of Section 3.4 hold
+at every station, and a bay's volume error is that of this section's first
+paragraph. Every shell node has its column. A shell whose counts do not change
+gives the mesh it gave before.
+
+The default shell changes its counts in all-quad three-to-one bays, whose two
+ending columns stop on nodes inside the bay. The solid has no nodes between
+stations, so following them would close both columns over the bay and leave wedges
+in the wall at every count change. Measured on a tapered box spar with layered
+orthotropic walls (20 mm linear elements), those wedges move the stress beside them
+by 4 to 12 % of the load case's peak against a mesh of hexahedra alone, where the
+prisms stay within 2.4 %, inside the scatter between two hexahedron meshes. Such a
+shell is therefore refused, naming the five-node elements and `column_shell_mesh`.
+
+### 3.6 A layer that stops along the span
+
+`layered_solid_mesh(..., layers=)` splits a layer of thickness $g(z)$ (the
+geometry's own law) into sub-layers $t_j$, each over a span window. Let sub-layer
+$d$ stop at the station $z_d$, and let the geometry thin from $g(z_d)$ to
+$g(z_d) - t_d$ over the ramp $z_d \le z \le z_d + L$. At a station the row lines
+stand at the depths
+
+$$
+n_i(z) = \sum_{j\ \text{outside}\ i} t_j \; + \; p(z)\,[\,d\ \text{outside}\ i\,],
+\qquad p(z) = g(z) - \sum_{j \ne d} t_j ,
+\tag{R14.8}
+$$
+
+measured from the outer mould line, with $p = t_d$ up to $z_d$, $0 \le p \le t_d$ on
+the ramp and $p = 0$ past it. The outer mould line and the sub-layers outside $d$ do
+not move; the sub-layers inside $d$ move out by $t_d - p(z)$. The elements of $d$
+exist in the bays that lie inside its window, so they end on the plane $z = z_d$
+(the end face). On the ramp the space between the row lines of $d$ is the wedge
+$0 \le n - n_d \le p(z)$, of volume
+
+$$
+V_\text{pocket} = \int_{z_d}^{z_d + L} p(z)\, \ell(z)\, dz
+\;=\; \tfrac12\, t_d\, L\, \ell \quad \text{for a linear ramp on a prismatic blade,}
+\tag{R14.9}
+$$
+
+with $\ell$ the layer's length round the section; it is left open (the resin
+pocket). Past the ramp the two row lines of $d$ are one line and their nodes one
+node, so the sub-layers either side are joined face to face. A sub-layer that starts
+is the mirror image.
+
+A row line that closes takes with it the rows that stand on it. Where a cap's
+sub-layer ends on a web, the web's row between its two row lines closes too: over
+the ramp its quadrilaterals sweep to wedges (two opposite edges shut at the far
+station), and past the ramp the row is not there. A core triangle with an edge on
+the closing row sweeps over the ramp to a wedge with that edge shut at the far
+station (five distinct nodes), and is not there past it. Nothing here depends on $h$: the ramp's length and shape are
+the geometry's.
+
+Where the geometry steps instead of ramping (a layer that is thicker from one
+station on, with no ramp before it), a sub-layer that starts or stops there has the
+cavity beside its end face, not a pocket. The mesher finds this from the geometry
+in the middle of the bay: the layer there is as thick as at the end without the
+sub-layer. The row's elements in that bay are then the core's, so the bay is
+filled and the cavity keeps its shape up to the step: its triangles' prisms
+together with those wedges are the cavity exactly. Only a sub-layer next to the
+cavity can step (the innermost of the innermost layer, or one on a web's face): a
+layer inside it would have to jump with it.
+
+A cap can step along the arc too: its end face stands at one place up to a station
+and at another from it on (a cap that is wider on one side of the station). Joined
+as one line of the mesh, the face would cross the bay beside the station on a slant
+and the step would be a ramp one bay long. So both faces are columns at every
+station. The mesher finds the step as it finds a thickness step: in the middle of
+the bay the face stands where it does at one end, and at the other end it stands
+more than the merge distance away. On the wide side the narrow side's face is one
+more column through the cap, at the offset the two faces have at the step's
+station (as a share of the loop's length). On the narrow side the section is
+meshed with the cap's rows run on to where the wide side's face would stand, as
+lines of the mesh only: between the two faces the wall's elements take the narrow
+section's own regions, and the cap's rows there are the cavity's. The two sides of
+the station share every node, and each bay has its own side's cap exactly. The
+shell's columns between the cap's other end and the next run end past the step
+keep the places they have between those lines at the wide station nearest the
+step, since the shell ramps them over the step's bay; a shell column that stands
+on a face is the face's column. A step that the geometry has inside a bay is put
+on the nearer station, with a `clamp` event that gives the distance.
+
+A web has no outer mould line: it stands on its mid-line, and its row lines are at
+
+$$
+m_i(z) = -\tfrac12\, g(z) + \sum_{j < i} t_j(z), \qquad
+t_j(z) = \begin{cases} t_j & j\ \text{there} \\ p_j(z) & j\ \text{stopped} \end{cases},
+\qquad \sum_j p_j(z) = g(z) - \sum_{j\ \text{there}} t_j ,
+\tag{R14.10}
+$$
+
+across it from its first face. Sub-layers that stop at one station (one on each
+face, say) share the ramp in proportion to their thicknesses, so a web that loses a
+ply on each face keeps its other plies where they are and both faces step in by
+one ply. A sub-layer inside the web that stops leaves a pocket of volume (R14.9)
+between the two parts, which ramp onto each other about the mid-line. The foot of a
+row line on the skin is a column of the skin; where two row lines close, the strip
+of skin between their feet shuts with them: over the ramp its quadrilaterals sweep
+to wedges, and past it the strip is not there and the two columns are one. The
+web's junction with the loop is on its mid-line and is a line of the mesh at every
+station, so the sub-layers that stop must leave the mid-line in the sub-layer (or on
+the row line) it is in.
+
+A web ends where the cavity at it closes. The section's feasibility clamp has thinned
+the caps up to there, from $t_c$ to a sliver $t^-$ at the event $z_e$; past it the
+part of the cap between the web and the one before it is gone and the rest is at
+$t_c$ again. The caps of the two sides share no thickness, so the mesh gives the cap
+two sub-layers at every station, the thick side's inside the thin side's:
+
+$$
+\big(t_C, t_B\big)(z_k) = \begin{cases} \big(0,\ t(z_k)\big) & z_k < z_s \\
+\big(t(z_k),\ 0\big) & z_k \ge z_s \end{cases},
+\tag{R14.11}
+$$
+
+with $z_s$ the first station past $z_e$. The thin cap's rows close onto the skin's
+inner face on $z_s$ (quadrilaterals sweep to wedges over the bay before it, as in a
+ramp) and the thick cap's rows open from that face over the same bay, where they are
+the cavity's: the bay before $z_s$ has the thin cap closing linearly and the cavity
+down to the skin beside the thick cap's end face, which is on the station. The mesh
+therefore differs from the geometry in that bay only: it has the cap's volume
+$\tfrac12 A(z_{s-1})\,(z_s - z_{s-1})$ there, $A$ the cap's area, where the geometry
+has the thin cap to $z_e$ and the thick one from it. A `clamp` event gives
+$z_s - z_e$ and $t^-$; a station just past $z_e$ makes both small. This is joined
+where $t^- \le 0.1\,t_c$; any other change of a part is refused.
+
+No station has both sub-layers with a thickness, so the one topology is that of a
+station before the event meshed with the cap in two halves, and every station's own
+section, that one's too, is placed on it by its nodes' names. A cap's parts are
+known along the span by where they are (the middle of a part over the chord), not
+by the section's count of them, and each end face is a column named by its part.
+The part that stops has past the event the lines of its two faces, at the places
+the shell's columns give them, and its rows closed between them; the wall under it
+takes the regions of the station's own section. The web that the part ended on has
+the cap on one face only past the event: the thick cap's row line still crosses the
+web from the other face, and its node on the bare face is the web's own. Beside
+that face one quadrilateral of the closed rows keeps an area, a triangle with one
+corner on that node, and sweeps to a wedge of the cavity. The web that ends is
+carried past its end as lines of the mesh in the cavity, as a web absent from a
+station is. A web whose junction with the loop is a run end at one station (the
+last web of a cap) has the junction's row line at every station.
+
+## 4. Algorithm
+
+1. Build the loop spline and its stations (run ends, web feet, cap faces, then
+   stations at most $h$ apart).
+2. For each station, the column: (R14.1), or (R14.2) at a run end with
+   $\theta \ne 0$.
+3. Where the gap is under the two stacks: bracket the wedge, solve (R14.4) at each
+   station of one side, pair the other side's stations through the medial nodes,
+   scale the rows by $m/D$.
+4. Webs between the loop's inner faces, then cells; elements from the node grid.
+
+## 5. Implementation
+
+| Result | Function |
+|---|---|
+| (R14.1) | `mesh.solid.section._Loop.at`, `_Loop.column`, `_Mesher.column_point`; read back by `SectionSolidMesh.node_a`, `node_n` |
+| (R14.2) | `mesh.solid.section._Loop.column` (returns $\mathbf{P}$, $\mathbf{b}$, $c$) |
+| (R14.4) | `mesh.solid.section._medial_depth`; pairing and row scale in `_Mesher._wedge` (`SectionSolidMesh.node_scale`) |
+| (R14.6), (R14.7) | `SectionSolidMesh.region_areas`, `element_areas`; `LayeredSolidMesh.region_volumes` |
+| (R14.8), (R14.9) | `mesh.solid.layered._span_split` (each station's sub-layer thicknesses and the pocket), `SpanLayer`; the names of closed row lines in `mesh.solid.section._row_lines` |
+| (R14.10) | `mesh.solid.layered._span_split` (a web's layer); a web's row lines by name in `mesh.solid.section._Mesher._webs` (`web_lines`), followed along the span in `mesh.solid.layered._build` |
+| (R14.12) | `mesh.solid.layered._wedge_columns`; a web's columns in `_build` (`web_out`) |
+| Section 3.5, a shell column that ends | `mesh.solid.layered._column_tracks` (the shell's columns along the span and what each closes onto); the closing in `_build` (`shut_cols`, `web_way`); the prisms in `_join_prisms` (R15); a web's columns numbered along the span by `mesh.solid.section._Mesher` (`web_column_ids`) |
+| (R14.11) | `mesh.solid.layered._part_events` (the event and the two sub-layers), `_part_tracks` (a cap's parts along the span); the part that stops as rows of no thickness in `mesh.solid.section._Mesher` (`ghost_parts`), a web's junction line by `web_junctions` |
+
+## 6. Limits
+
+1. **Mitre on curved runs.** (R14.3) is not corrected: at a run end with
+   $\theta \ne 0$ on curved runs the deep nodes of the column are off the two
+   offset curves by $e_\text{mitre}$. On the catalogue's layouts every run end on
+   the smooth skin has $\theta = 0$.
+2. **Medial axis of a polyline.** (R14.5): the medial nodes follow the cut's outer
+   ring, so they do not improve with $h$.
+3. **Tolerances that scale with $h$.** Stations, feet and faces closer than
+   `Tolerances.fidelity` times $h$ are merged, so a web foot or a cap face can sit
+   up to $10^{-3}h$ from its place. This is first order in $h$ with a small
+   constant: measured, web and cap areas move by up to $8\times10^{-5}$ of
+   themselves between $h = 80$ mm and $h = 10$ mm, with either element order. The
+   merge distance is the likely cause; it has not been isolated.
+4. **Cells.** Core triangles are straight-sided inside a cell and take their curved
+   edges from the walls around them; (R14.6) and (R14.7) apply to those edges.
+5. **Records.** A node on a cap's slanted end face or at a pinched tip has a record
+   that places it only approximately on another field (plan SR10); this does not
+   affect the mesh itself.
+6. **Layers that stop.** (R14.8) is joined for the skin's layers (given on every
+   skin run alike) and for a cap's, (R14.10) for a web's. A web whose mid-line would
+   pass into another sub-layer where one stops is refused (its junction's row line
+   would have to cross a layer). A sub-layer that starts or stops at a step of the
+   geometry must be next to the cavity. A cap's end face that steps along the arc is joined where
+   the cap is a wall's innermost layer and the face steps once along the span. A face that stands on
+   a web's row line at its own stations stands on that line's foot at the others, with the slant it
+   has against the web. A part of a cap that ends with a web is joined where the cap has thinned to a tenth of its
+   thickness past the event or less (R14.11), one such event a cap and none in a chunk with a face
+   that steps along the arc; the event is on the first station past it. A chunk that runs on past
+   the web's end to where the trailing-edge wedge takes in the ended web's place is refused: the
+   wedge pairs the columns of the two skins there, which a station with the cavity open between
+   them does not. (A shell column that the wedge takes in along the chunk is joined, (R14.12);
+   the lines of a web are not.) A shell column that ends along the chunk is followed (Section 3.5)
+   where it ends in one of the shell's five-node elements and the chunk has a station with every
+   column; a shell with three-to-one bays, two columns that run on to one, a column that ends and
+   starts again, and a chunk whose widest station is not a station with every web are refused. Two ramps that overlap on the loop, and a sub-layer that
+   starts where another has stopped with no station holding both, are refused. A
+   core beside a closing row keeps its triangles: the two that stand on the row
+   become wedges with one edge shut to a node (`LayeredSolidMesh.collapsed`), whose
+   Jacobian is positive inside and zero on that edge, so a consumer must integrate
+   them at interior points. Where carrying a core's triangles with the wall folds
+   one at such a station, the core's own nodes are placed there by Laplace's
+   equation on the triangles' graph; a triangle that is still folded is refused.
+7. **A web's junction line.** A web's row line through its junction with the loop
+   ends on the junction's column of the skin, whose inner node is off the web's
+   mid-line by about half the skin's gauge times the slope of the skin there
+   (0.3 mm on the NACA 2418 box spar). The web's faces and thickness are right;
+   the two rows either side of that line are not equal (bug BG-121). This does not
+   improve with $h$.
+
+## 7. Verification
+
+| Result | Check | Test |
+|---|---|---|
+| (R14.2) | on a four-sided loop the mitre point at $n/c$ is at distance $n$ from both sides' lines, and $c = \cos(\theta/2)$, to round-off | `tests/mesh/test_solid_constructions.py::test_the_mitre_of_two_straight_runs_is_on_both_offset_lines` |
+| (R14.3) | on two arcs of radius $R$ the mitre point is $\kappa n^2\tan^2(\theta/2)/2$ off the offset arc, to the next order in $n/R$ | `test_the_mitre_of_two_curved_runs_is_off_their_offsets_by_the_curvature_term` |
+| (R14.4) | the medial depth of a straight wedge is $r\tan\beta$ to $10^{-15}$ m | `test_the_medial_depth_of_a_straight_wedge_is_exact` |
+| (R14.5) | moving the far side by $\delta$ moves the depth by $\delta/(1 + \cos\varphi)$ | `test_the_medial_depth_moves_by_no_more_than_the_far_side_does` |
+| (R14.6), (R14.7) | on a NACA 2418 box-spar section the observed orders are 1.8 (linear, 40 to 20 mm) and 3.3 then 4.2 (quadratic, 80 to 40 to 20 mm); at 20 mm the quadratic mesh's area is within $10^{-6}$ of the 10 mm mesh | `test_area_error_orders_of_linear_and_quadratic_elements` |
+| (R14.8), (R14.9) | a 1 mm sub-layer of a 4 mm skin stopped at a station, innermost, middle and outermost, linear and quadratic: its elements end on free faces at the station, the ramp bay is short of the full section by half the sub-layer's volume within 2 %, the bays either side are full within $10^{-4}$, and no two nodes share a place. A 2 mm sub-layer of an 8 mm cap, on caps that end on webs and on caps with free end faces: the same, every element valid, every face shared by at most two elements, and the cap's volume the section's within 0.5 % | `tests/mesh/test_layered_solid_drops.py` |
+| (R14.10) | a 6 mm web on a box-spar blade that loses a 1 mm sub-layer on each face, a 2 mm one in its middle (quadratic), and 1 mm on one face: the web is as thick as the geometry before and after, about one mid-line to $10^{-9}$ m; the sub-layers that stay keep their volume within $10^{-3}$; the ramp bay is short by half the stopped sub-layers' volume within 2 %; the skin's strip between closing feet is wedges in the ramp bay only. A web whose mid-line would pass into another sub-layer is refused | `tests/mesh/test_layered_solid_drops.py` |
+| (R14.11) | a five-web NACA 0018 blade tapered from 1.0 to 0.7 m chord whose aft web ends at $z = 1.946$ m, meshed from 1.8 to 2.1 m with a station at 1.96: five webs before the event's station and four from it on shared nodes, hexahedra and wedges, no face used more than twice; each cap's volume within $2\times10^{-3}$ of its sections' in the bays either side and within 1 % of $\tfrac12 A\,\Delta z$ in the event's bay; skins within 1 %, webs within $2\times10^{-3}$; quadratic elements valid | `tests/mesh/test_layered_solid_drops.py` |
+| (R14.12) | the five-web blade of (R14.11) from 1.0 to 1.9 m at 60 mm, where the last shell column of one skin is outside the wedge at 1.0 and 1.5 m and inside it at 1.9 m: one topology (equal element counts in the two bays), every Jacobian positive, no face used more than twice, the shell's nodes on the columns that are left, caps and webs within $2\times10^{-3}$ of their sections' volumes; quadratic elements valid from 1.5 to 1.9 m | `tests/mesh/test_layered_solid_mesh.py::test_a_shell_column_the_trailing_edge_wedge_takes_in_along_the_chunk_is_a_column_at_no_station` |
+| Section 3.5, a web's columns | the five-web blade of (R14.11) from 1.0 to 1.5 m at 30 mm, where the aft web's one shell column is on a cap's row line at 1.5 m and clear of it at 1.0 m: the chunk builds, every Jacobian positive, no face used more than twice, the webs within $2\times10^{-3}$ of their sections' volume | `tests/mesh/test_layered_solid_mesh.py::test_a_webs_shell_column_that_nears_another_of_its_lines_is_a_column_at_no_station` |
+| Section 3.5, a shell column that ends | a NACA 0018 box spar tapered from 1.0 to 0.7 m chord, meshed at 25 mm on stations 0.5, 2.0 and 3.5 m with the shell's five-node elements: the wall is hexahedra and prisms but for the trailing edge's wedges, every Jacobian positive, no face used more than twice, no node twice, caps and webs within $2\times10^{-3}$ of their sections' volumes in each bay, every node of the loop on its column; the quadratic solid there keeps wedges and hexahedra; the three-to-one shell is refused by name; a chunk with no count change is node for node the mesh of the one-count shell | `tests/mesh/test_layered_solid_mesh.py::test_the_wall_under_a_five_node_shell_element_is_prisms`, `test_the_quadratic_solid_on_a_five_node_shell_keeps_wedges_and_hexahedra`, `test_a_shell_that_changes_its_counts_in_three_to_one_bays_is_refused_by_name`, `test_a_shell_of_one_count_gives_the_mesh_it_gave` |
+| (R14.1), Section 3.5 | region areas against the section's regions; bay volumes against Simpson's rule on the region areas; region volumes against OpenCascade's ruled solids | `tests/mesh/test_section_solid_mesh.py`, `tests/mesh/test_layered_solid_mesh.py`, `tests/validation/test_occ_layered_solid.py` ([V7](../v/V7_manufactured_and_independent.md), Section 3) |
+
+## 8. References
+
+The offset of a plane curve and its curvature are in {cite:t}`docarmo2016`. The
+errors of the chord and of the parabola through three points are the interpolation
+errors of {cite:t}`deboor2001`. The medial axis is used as defined in Section 3.3.

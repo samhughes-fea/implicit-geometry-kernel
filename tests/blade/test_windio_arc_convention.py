@@ -145,7 +145,7 @@ def test_web_feet_land_where_a_with_base_file_means_them_bg080():
     for z in (0.0, 3.0, 6.0):
         feet = geo._web_feet_at(z)
         assert len(feet) == 1
-        assert feet[0] == pytest.approx((WEB_X, WEB_X), abs=2e-3)
+        assert feet[0] == pytest.approx((WEB_X, WEB_X), abs=1e-5)
     # read as surface-only, the same file puts the feet a few per cent of chord off
     wrong = blade_from_windio(doc, arc_convention="surface")._web_feet_at(3.0)[0]
     assert abs(wrong[0] - WEB_X) > 0.01
@@ -156,7 +156,7 @@ def test_a_surface_file_is_placed_as_before():
     auto = blade_from_windio(doc)._web_feet_at(3.0)
     forced = blade_from_windio(doc, arc_convention="surface")._web_feet_at(3.0)
     assert np.allclose(np.asarray(auto), np.asarray(forced), atol=1e-12)
-    assert np.asarray(auto[0]) == pytest.approx([WEB_X, WEB_X], abs=2e-3)
+    assert np.asarray(auto[0]) == pytest.approx([WEB_X, WEB_X], abs=1e-5)
 
 
 def test_layer_extents_follow_the_convention():

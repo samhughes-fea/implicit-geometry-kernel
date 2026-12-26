@@ -4,7 +4,7 @@ from __future__ import annotations
 
 
 
-from implicit_geometry_kernel.section.midlines.host import SectionMidlineHost
+from implicit_geometry_kernel.section.inputs import SectionMidlineHost
 
 from implicit_geometry_kernel.section.boundary import MultiPolygon, Polygon
 from implicit_geometry_kernel.section.boundary import OPS, unary_union
@@ -43,10 +43,7 @@ from implicit_geometry_kernel.section.boundary.walls import (
 def _keep_poly(poly: Polygon | MultiPolygon | None) -> bool:
     if poly is None or poly.is_empty:
         return False
-    try:
-        return float(poly.area) > 1e-16
-    except Exception:
-        return False
+    return float(poly.area) > 1e-16
 
 
 def emit_constructive_polygons(
@@ -108,7 +105,9 @@ def emit_constructive_polygons(
                 cavity = emit_inner_cavity_polygon(
                     af_ref, float(skin_t_ref), airfoil_poly=af_poly
                 )
-            except ValueError:
+            except ValueError as exc:
+                from implicit_geometry_kernel.provenance import emit_event
+                emit_event("fallback", "section.boundary.cores", "no inner cavity polygon, so the cavity is empty", error=str(exc))
                 cavity = Polygon()
 
     raw_caps: dict[str, Polygon | MultiPolygon] = {}

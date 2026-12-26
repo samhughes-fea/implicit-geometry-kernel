@@ -4,21 +4,33 @@ from __future__ import annotations
 
 import numpy as np
 
-from implicit_geometry_kernel.sdf.nodes.base import SDFNode
-from implicit_geometry_kernel.sdf.solve import GeometrySolver
+from implicit_geometry_kernel.sdf import SDFNode
+from implicit_geometry_kernel.sdf import GeometrySolver, require_zero_set
+from implicit_geometry_kernel.provenance import emit_event
+from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES
 
 _EDGES = ((0, 1), (1, 2), (2, 3), (3, 0))
 _CORNERS = np.array([[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0]])
 
 
 def _interp(p0: np.ndarray, p1: np.ndarray, v0: float, v1: float) -> np.ndarray:
-    t = v0 / (v0 - v1 + 1e-30)
+    t = v0 / (v0 - v1) if v0 != v1 else 0.0
     return p0 + t * (p1 - p0)
 
 
 def extract_zero_loops(field: SDFNode, z: float, bounds: tuple[float, float, float, float],
                        n: int = 48, solver: GeometrySolver | None = None) -> list[np.ndarray]:
-    """Closed polylines ``(M, 3)`` of ``phi = 0`` in ``(xmin, xmax, ymin, ymax)`` at ``z``."""
+    """Closed polylines ``(M, 3)`` of ``phi = 0`` in ``(xmin, xmax, ymin, ymax)`` at ``z``.
+
+    The loops are the boundary of the solid where the field's zero set is
+    (``sdf.distance_record(field).zero_set == "boundary"``). A ``"superset"`` is read
+    with a ``"zero_set"`` event, a loop point that Newton leaves off the zero set with
+    a ``"stall"`` event, and a tree that erodes a superset is refused (decision 0056).
+    """
+    if require_zero_set(field, "extract_zero_loops").zero_set == "superset":
+        emit_event("zero_set", "extract.extract_zero_loops",
+                   "the field's zero set may hold faces inside the solid (a union whose members are not apart); "
+                   "loops along such a face are not boundaries", z=float(z))
     xmin, xmax, ymin, ymax = bounds
     xs = np.linspace(xmin, xmax, n)
     ys = np.linspace(ymin, ymax, n)
@@ -62,7 +74,13 @@ def extract_zero_loops(field: SDFNode, z: float, bounds: tuple[float, float, flo
     out = []
     for loop in loops:
         xyz = np.column_stack([loop, np.full(len(loop), float(z))])
-        snapped = solver.project(field, xyz, plane=True).points
+        result = solver.project(field, xyz, plane=True)
+        snapped = result.points
+        stalled = int(np.count_nonzero(result.residual > DEFAULT_TOLERANCES.solve))
+        if stalled:
+            emit_event("stall", "extract.extract_zero_loops",
+                       f"{stalled} of {len(xyz)} loop point(s) stopped off the zero set",
+                       z=float(z), residual=float(result.residual.max()))
         if np.linalg.norm(snapped[0, :2] - snapped[-1, :2]) > 1e-9:
             snapped = np.vstack([snapped, snapped[0]])
         out.append(snapped)

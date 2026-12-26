@@ -4,6 +4,9 @@ from __future__ import annotations
 
 import numpy as np
 
+from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES as _TOL
+from implicit_geometry_kernel._numeric import segment_param
+
 from implicit_geometry_kernel.blade.loft.loft_protocol import LoftGeometry
 
 from implicit_geometry_kernel.blade.cut import _twist_offset
@@ -25,7 +28,7 @@ class LoftFieldsMixin:
         LoftedPolygonSDF
             SDF node over 3-D points.
         """
-        from implicit_geometry_kernel.sdf.nodes.lofted import LoftedPolygonSDF
+        from implicit_geometry_kernel.sdf import LoftedPolygonSDF
 
         return LoftedPolygonSDF(lambda z: self.oml_polyline(float(z))[:, :2], meta=meta)
 
@@ -43,7 +46,7 @@ class LoftFieldsMixin:
             SDF node over 3-D points.
         """
         from implicit_geometry_kernel.blade.topology.fields import StackThickness
-        from implicit_geometry_kernel.sdf.nodes.tagged import FieldOffsetNode
+        from implicit_geometry_kernel.sdf import FieldOffsetNode
 
         return FieldOffsetNode(self.oml_sdf(meta), StackThickness(self), scale=1.0)
 
@@ -64,7 +67,7 @@ class LoftFieldsMixin:
             SDF node over 3-D points.
         """
         from implicit_geometry_kernel.contract import InfeasibleSectionGeometry
-        from implicit_geometry_kernel.sdf.nodes.lofted import LoftedPolygonSDF
+        from implicit_geometry_kernel.sdf import LoftedPolygonSDF
 
         def provider(z: float):
             try:
@@ -88,13 +91,13 @@ class LoftFieldsMixin:
             Tagged field whose samples carry the region id in ``meta``.
         """
         from implicit_geometry_kernel.blade.topology.fields import CutWallMetaSDF
-        from implicit_geometry_kernel.sdf.nodes.base import FeatureTable
+        from implicit_geometry_kernel.sdf import FeatureTable
 
         return CutWallMetaSDF(self, table if table is not None else FeatureTable())
 
     def thickness_law(self: LoftGeometry):
         """:class:`~implicit_geometry_kernel.structure.laws.ThicknessLaw` over ``(z, s)``."""
-        from implicit_geometry_kernel.structure.laws import ThicknessLaw
+        from implicit_geometry_kernel.structure import ThicknessLaw
 
         geo = self
 
@@ -123,7 +126,7 @@ class LoftFieldsMixin:
         edges = list(self.section_at(z).shell_graph().partition_edges())
         chord, _, pitch, offset, (x, upper, lower) = self.interpolate(z)
         for drop in self.ply_drops:
-            if not (float(drop.z0) - 1e-12 <= z <= float(drop.z1) + 1e-12):
+            if not (float(drop.z0) - _TOL.coincident <= z <= float(drop.z1) + _TOL.coincident):
                 continue
             for s_frac, tag in ((drop.s0, "s0"), (drop.s1, "s1")):
                 s_frac = float(np.clip(s_frac, 0.0, 1.0))
@@ -247,7 +250,7 @@ class LoftFieldsMixin:
             (empty outside any), ``distance`` (n,) signed OML distance, ``frame`` (n, 3,
             3) twist rotation.
         """
-        from implicit_geometry_kernel.sdf.nodes.base import NO_FEATURE
+        from implicit_geometry_kernel.sdf import NO_FEATURE
 
         pts = np.asarray(points, float).reshape(-1, 3)
         n = int(pts.shape[0])
@@ -286,7 +289,7 @@ class LoftFieldsMixin:
         chord_p = chord[inv]
         twist_p = twist[inv]
         pitch_p = pitch[inv]
-        s = np.clip((pts[:, 0] + pitch_p * chord_p) / np.maximum(chord_p, 1e-15), 0.0, 1.0)
+        s = segment_param(pts[:, 0] + pitch_p * chord_p, chord_p)
         T = self.thickness_at(pts[:, 2], s)
         rad = np.radians(twist_p)
         c, si = np.cos(rad), np.sin(rad)
@@ -391,10 +394,10 @@ class LoftFieldsMixin:
         SolveResult
             Projected points, residual ``|phi|`` and a converged flag per point.
         """
-        from implicit_geometry_kernel.sdf.solve import GeometrySolver
+        from implicit_geometry_kernel.sdf import GeometrySolver
 
         solver = solver or GeometrySolver(tolerance=1e-8, max_step=0.05)
-        return solver.project(self.oml_sdf(), np.asarray(points, float), plane=True)
+        return _reported(solver.project(self.oml_sdf(), np.asarray(points, float), plane=True), "outer mould line")
 
     def snap_wall_mid(self: LoftGeometry, points, solver=None):
         """Project onto the ``shell_graph`` loop field in each point's ``z``-plane.
@@ -411,7 +414,19 @@ class LoftFieldsMixin:
         SolveResult
             Projected points, residual ``|phi|`` and a converged flag per point.
         """
-        from implicit_geometry_kernel.sdf.solve import GeometrySolver
+        from implicit_geometry_kernel.sdf import GeometrySolver
 
         solver = solver or GeometrySolver(tolerance=1e-8, max_step=0.05)
-        return solver.project(self.wall_mid_sdf(), np.asarray(points, float), plane=True)
+        return _reported(solver.project(self.wall_mid_sdf(), np.asarray(points, float), plane=True), "wall mid-line")
+
+
+def _reported(result, what: str):
+    """Emit a ``"stall"`` event when a projection stopped off the zero set (decision 0056)."""
+    from implicit_geometry_kernel.provenance import emit_event
+    from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES
+
+    stalled = int(np.count_nonzero(result.residual > DEFAULT_TOLERANCES.solve))
+    if stalled:
+        emit_event("stall", "blade.loft.snap", f"{stalled} of {len(result.residual)} point(s) stopped off the {what}",
+                   residual=float(result.residual.max()))
+    return result

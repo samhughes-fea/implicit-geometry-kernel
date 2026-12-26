@@ -31,12 +31,11 @@ from typing import Iterable, Sequence, Tuple
 
 import numpy as np
 
-from implicit_geometry_kernel.structure.laws import SpanLaw, TableLaw, ThicknessField
-from implicit_geometry_kernel.structure.subpartition import SubPartition
+from implicit_geometry_kernel.structure import SpanLaw, SubPartition, TableLaw, ThicknessField
 
 #: Kinds :func:`foot_sub_partitions` builds, and the surface each lies on.
 FOOT_BAND_KINDS = {"bond_flange": "skin", "wedge": "skin", "web_foot": "web"}
-FOOT_KINDS = FOOT_BAND_KINDS  # old name; ``blade.FOOT_KINDS`` warns until 0.9.16
+FOOT_KINDS = FOOT_BAND_KINDS  # old name; ``blade.FOOT_KINDS`` warns until 0.9.18
 
 #: Default number of span samples for the ``t`` laws (plus the blade stations).
 _N_SAMPLES = 17
@@ -121,6 +120,7 @@ def foot_sub_partitions(
         pieces where the host changes along the span.
     """
     from implicit_geometry_kernel.blade.skeleton import section_skeleton
+    from implicit_geometry_kernel.blade.trailing_edge import BOND_NAME
 
     if kind not in FOOT_BAND_KINDS:
         raise ValueError(f"kind must be one of {', '.join(FOOT_BAND_KINDS)}; got {kind!r}")
@@ -143,6 +143,8 @@ def foot_sub_partitions(
             _, member, end = node.key
             if members is not None and member not in members:
                 continue
+            if member == BOND_NAME:
+                continue  # the bond's root is the ring's vertex, not a foot on one host
             if kind == "web_foot":
                 run = runs.get(member)
                 if run is None:

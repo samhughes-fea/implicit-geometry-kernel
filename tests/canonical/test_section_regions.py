@@ -12,6 +12,7 @@ import numpy as np
 import pytest
 
 shapely = pytest.importorskip("shapely")
+affinity = pytest.importorskip("shapely.affinity")
 
 from implicit_geometry_kernel.catalogue import resolve_system_type  # noqa: E402
 from implicit_geometry_kernel.sdf.shapes.airfoil import AirfoilSDF  # noqa: E402
@@ -56,4 +57,71 @@ def test_both_integration_methods_agree_label_by_label():
     labels = [k for k in boundary if is_constructive_label(k) and k in area and area[k]["area"] > 1e-5]
     assert labels
     for k in labels:
-        assert boundary[k]["area"] == pytest.approx(area[k]["area"], rel=5e-3), k
+        assert boundary[k]["area"] == pytest.approx(area[k]["area"], rel=5e-3), k  # R7.8: quadtree at depth 7
+
+
+@pytest.mark.parametrize("twist_deg", [0.0, 15.0])
+def test_label_ties_of_the_field_are_the_edges_between_regions(twist_deg):
+    # Decision 0056, plan row LV4: the pairs of members whose labels tie in the
+    # section's material field are exactly the pairs of regions that share an edge
+    # in the boundary method. A missing pair is a gap or a buried member; an extra
+    # one is a member the polygons do not show.
+    from implicit_geometry_kernel.sdf import label_ties
+
+    section = _section(twist_deg)
+    regions = _regions(twist_deg)
+    names = {spec.id: spec.name for spec in section.structure.table}
+    edges = set()
+    keys = sorted(regions)
+    for i, a in enumerate(keys):
+        for b in keys[i + 1:]:
+            # Shared length, robust to the round-off that twisting leaves between
+            # edges that should coincide: the area of a thin band about one region.
+            if regions[a].buffer(1e-7).intersection(regions[b]).area / 1e-7 > 1e-4:
+                edges.add((a, b))
+    # The structure's fields are in the untwisted frame; the polygons are twisted.
+    untwisted = [affinity.rotate(r, -twist_deg, origin=(0.0, 0.0)) for r in regions.values()]
+    h = 0.001
+    x0, y0, x1, y1 = np.asarray(shapely.union_all(untwisted).bounds) + np.array([-0.01, -0.01, 0.01, 0.01])
+    X, Y = np.meshgrid(np.arange(x0, x1, h), np.arange(y0, y1, h))
+    pts = np.column_stack([X.ravel(), Y.ravel(), np.zeros(X.size)])
+    material = section.structure.material
+    pts = pts[material.evaluate(pts).phi < 0.0]
+    ties = label_ties(material, pts, h)
+    pairs = {tuple(sorted((names[a], names[b]))) for a, b in ties.pairs() if a >= 0 and b >= 0}
+    assert pairs == edges
+
+
+@pytest.mark.parametrize("parameter, value, n", [("spar_cap_thickness", 0.02, 1000), ("shear_web_thickness", 0.006, 1500)])
+def test_region_rates_of_the_field_equal_those_of_the_boundary_method(parameter, value, n):
+    # Decision 0056, plan row LV5 (R4.36): the design rate of each region's area and
+    # first moment, read from the material field alone by Hadamard's formula on its
+    # zero set and label lines, equals the central difference of the boundary
+    # method's polygons, label by label. Regions the parameter does not touch have
+    # no rate in either.
+    from implicit_geometry_kernel.sdf import label_rates
+
+    h = 1e-4
+
+    def section(p):
+        return build_section_view(AIRFOIL, resolve_system_type(LAYOUT), twist_angle_rad=0.0, **{parameter: p})
+
+    def regions(p):
+        return {k: shapely.from_wkb(q.wkb) for k, q in emit_constructive_polygons(section(p)).items()}
+
+    base, plus, minus = section(value), section(value + h), section(value - h)
+    names = {spec.id: spec.name for spec in base.structure.table}
+    rates = label_rates(base.structure.material, plus.structure.material, minus.structure.material, h,
+                        (-0.02, 1.02, -0.12, 0.12), n=n)
+    above, below = regions(value + h), regions(value - h)
+    assert {names[v] for v in rates.labels} == set(above) == set(below)
+    moving = 0
+    for v in rates.labels:
+        name = names[v]
+        area = (above[name].area - below[name].area) / (2 * h)
+        first = (above[name].area * above[name].centroid.x - below[name].area * below[name].centroid.x) / (2 * h)
+        assert rates.of(v)["area"] == pytest.approx(area, abs=1e-3), name  # R4.7: grid error
+        assert rates.of(v)["first"][0] == pytest.approx(first, abs=5e-4), name  # R4.7: grid error
+        moving += abs(area) > 0.01
+    assert moving >= 3
+    assert rates.area.sum() == pytest.approx(0.0, abs=1e-3), "the outer mould line does not move"  # R4.7: grid error

@@ -4,8 +4,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from implicit_geometry_kernel.sdf.nodes import (
-    CallableField,
+from implicit_geometry_kernel.sdf import (
     Intersect,
     Offset,
     Slab,
@@ -13,14 +12,15 @@ from implicit_geometry_kernel.sdf.nodes import (
 
 from implicit_geometry_kernel.section.assembly.clip_algebra import (
     airfoil_expr,
-    camber_side_field,
+    camber_side_expr,
     lower_half_plane_expr,
     upper_half_plane_expr,
 )
-from implicit_geometry_kernel.section.assembly.labels import (
+from implicit_geometry_kernel.section.inputs import (
     ComponentLabel,
 )
 from implicit_geometry_kernel.section.walls.base import SectionComponent, expr_callable
+from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES
 
 # Blade-side vocabulary: suction = camber-upper, pressure = camber-lower.
 _SKIN_SIDE_TO_SURFACE = {
@@ -100,8 +100,24 @@ def _closed_mid_ring(airfoil_sdf, thickness: float, *, mid_depth: float | None =
     return mid
 
 
+def _trailing_vertex(pts: np.ndarray) -> int:
+    """Index of the ring's trailing-edge vertex, the farthest aft.
+
+    The two corners of a flat trailing edge square to the chord are equally far
+    aft, so round-off alone chose between them, one corner at one station and the
+    other at the next (BG-144). Of vertices that tie, this is the pressure-side one.
+    """
+    x = pts[:, 0]
+    aft = np.flatnonzero(x >= x.max() - DEFAULT_TOLERANCES.coincident_at(float(np.ptp(x))))
+    return int(aft[np.argmin(pts[aft, 1])])
+
+
 def split_closed_ring_ss_ps(ring: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
-    """Split a closed mid-ring into open SS (TE→LE) and PS (LE→TE) polylines."""
+    """Split a closed mid-ring into open SS (TE→LE) and PS (LE→TE) polylines.
+
+    On a flat trailing edge the split is at the pressure-side corner, so the
+    trailing face is on the suction side at every station.
+    """
     pts = np.asarray(ring, dtype=float)
     if pts.shape[0] < 3:
         raise ValueError("Need at least 3 ring vertices to split SS/PS.")
@@ -109,7 +125,7 @@ def split_closed_ring_ss_ps(ring: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
         pts = pts[:-1]
     n = int(pts.shape[0])
     i_le = int(np.argmin(pts[:, 0]))
-    i_te = int(np.argmax(pts[:, 0]))
+    i_te = _trailing_vertex(pts)
     if i_le == i_te:
         raise ValueError("Degenerate mid-ring: LE and TE indices coincide.")
 
@@ -209,18 +225,12 @@ class OuterSkin(SectionComponent):
         else:
             surface = _SKIN_SIDE_TO_SURFACE[side]
             cam = None if camber_xy is None else np.asarray(camber_xy, dtype=float)
-            if cam is None:
-                try:
-                    xc, yc = airfoil_sdf.camber_line(n_points=120)
-                    cam = np.column_stack([np.asarray(xc, dtype=float), np.asarray(yc, dtype=float)])
-                except Exception:
-                    cam = None
+            if cam is None and hasattr(airfoil_sdf, "camber_line"):
+                xc, yc = airfoil_sdf.camber_line(n_points=120)
+                cam = np.column_stack([np.asarray(xc, dtype=float), np.asarray(yc, dtype=float)])
             self._camber_xy = cam
             if cam is not None and cam.shape[0] >= 2:
-                side_expr = CallableField(
-                    key=f"skin_side_{side}_{id(self)}",
-                    fn=camber_side_field(cam, surface),
-                )
+                side_expr = camber_side_expr(cam, surface, f"skin_side_{side}_{id(self)}")
             else:
                 side_expr = (
                     upper_half_plane_expr() if surface == "upper" else lower_half_plane_expr()

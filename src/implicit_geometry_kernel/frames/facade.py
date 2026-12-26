@@ -7,8 +7,8 @@ from typing import Any, List, Optional, Tuple, Union
 
 import numpy as np
 
-from .span import SpanFrameTransforms
-from . import tensors as _tensors
+from implicit_geometry_kernel.frames import tensors as _tensors
+from implicit_geometry_kernel.frames.transforms import SpanFrameTransforms
 
 
 @dataclass

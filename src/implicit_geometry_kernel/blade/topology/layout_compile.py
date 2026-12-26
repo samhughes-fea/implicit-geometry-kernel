@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING
 
 import numpy as np
 
-from implicit_geometry_kernel.catalogue.system_layout import SystemLayoutSpec
+from implicit_geometry_kernel.catalogue import SystemLayoutSpec
 from implicit_geometry_kernel.section.layout.cap_placement import CapPlacementRule
 from implicit_geometry_kernel.section.layout.section_layout import SectionLayout
 

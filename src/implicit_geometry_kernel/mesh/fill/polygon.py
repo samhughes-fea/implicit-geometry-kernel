@@ -8,9 +8,13 @@ from __future__ import annotations
 
 import numpy as np
 
+from implicit_geometry_kernel.geos import points_in_ring as _strictly_inside
+from implicit_geometry_kernel.geos import signed_area
+
+from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES as _TOL
 from implicit_geometry_kernel.geos import lib as geos_lib
-from implicit_geometry_kernel.geos.geom import MultiPolygon, Polygon
-from implicit_geometry_kernel.geos.wkb import dumps, loads
+from implicit_geometry_kernel.geos import MultiPolygon, Polygon
+from implicit_geometry_kernel.geos import dumps, loads
 
 
 def _ring_basis(ring: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
@@ -38,12 +42,16 @@ def _ring_basis(ring: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray, n
 
 
 def _area2(xy: np.ndarray) -> float:
-    x, y = xy[:, 0], xy[:, 1]
-    return float(np.dot(x, np.roll(y, -1)) - np.dot(y, np.roll(x, -1)))
+    """Twice the signed area of a ring (``geos.signed_area``)."""
+    return 2.0 * signed_area(np.asarray(xy, float))
 
 
 def points_in_ring(xy: np.ndarray, pts: np.ndarray) -> np.ndarray:
-    """Winding test for many points against a planar ring (on-edge counts as in)."""
+    """Whether points are inside a planar ring or on it.
+
+    Inside is ``geos.points_in_ring``, exact (decision 0048); a point within the
+    coincident tolerance of an edge also counts.
+    """
     xy = np.asarray(xy, float)
     pts = np.asarray(pts, float).reshape(-1, 2)
     if len(pts) == 0 or len(xy) < 3:
@@ -55,13 +63,12 @@ def points_in_ring(xy: np.ndarray, pts: np.ndarray) -> np.ndarray:
     cross = (x2 - x1) * (py - y1) - (y2 - y1) * (px - x1)
     on = (
         (np.abs(cross) <= 1e-12)
-        & (np.minimum(x1, x2) - 1e-12 <= px)
-        & (px <= np.maximum(x1, x2) + 1e-12)
-        & (np.minimum(y1, y2) - 1e-12 <= py)
-        & (py <= np.maximum(y1, y2) + 1e-12)
+        & (np.minimum(x1, x2) - _TOL.coincident <= px)
+        & (px <= np.maximum(x1, x2) + _TOL.coincident)
+        & (np.minimum(y1, y2) - _TOL.coincident <= py)
+        & (py <= np.maximum(y1, y2) + _TOL.coincident)
     )
-    hits = ((y1 > py) != (y2 > py)) & (px < (x2 - x1) * (py - y1) / (y2 - y1 + 1e-30) + x1)
-    return on.any(axis=1) | (hits.sum(axis=1) % 2 == 1)
+    return on.any(axis=1) | _strictly_inside(xy, pts)
 
 
 def point_in_ring(p, xy: np.ndarray) -> bool:
@@ -106,7 +113,7 @@ def _hex_seeds(xy: np.ndarray, h: float) -> np.ndarray:
     xx, yy = np.meshgrid(xs, ys)
     xx[1::2] += 0.5 * hx
     pts = np.column_stack([xx.ravel(), yy.ravel()])
-    pts = pts[(pts[:, 0] <= x1 + 1e-12) & (pts[:, 1] <= y1 + 1e-12)]
+    pts = pts[(pts[:, 0] <= x1 + _TOL.coincident) & (pts[:, 1] <= y1 + _TOL.coincident)]
     if len(pts) == 0:
         return np.zeros((0, 2), float)
     return pts[points_in_ring(xy, pts)]

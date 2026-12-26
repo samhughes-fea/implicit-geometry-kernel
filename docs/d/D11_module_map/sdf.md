@@ -5,19 +5,19 @@
 
 Generic 2-D signed distance field (SDF) and constructive solid geometry (CSG) toolbox.
 
-24 modules, 5,055 lines, 193 public names. ↑ [Module map](../D11_module_map.md)
+28 modules, 6,215 lines, 221 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.sdf`
 
-Generic 2-D signed distance field (SDF) and constructive solid geometry (CSG) toolbox. Package, 135 lines, [source](../../../src/implicit_geometry_kernel/sdf/__init__.py).
+Generic 2-D signed distance field (SDF) and constructive solid geometry (CSG) toolbox. Package, 196 lines, [source](../../../src/implicit_geometry_kernel/sdf/__init__.py).
 
-| Name | Kind | Summary |
-|---|---|---|
-| `SDFCallable` | class | Callable signed-distance field interface: (x, y) -> ndarray. |
+## `implicit_geometry_kernel.sdf.analysis`
 
-## `implicit_geometry_kernel.sdf.distance`
+What is asked of a field once it is built: its distance class, its gradient, a point where fields meet, and how its zero set moves with a parameter. Package, 65 lines, [source](../../../src/implicit_geometry_kernel/sdf/analysis/__init__.py).
 
-What a field's value means: an exact signed distance, or a bound (decision 0048, plan RB4). Module, 212 lines, [source](../../../src/implicit_geometry_kernel/sdf/distance.py).
+## `implicit_geometry_kernel.sdf.analysis.distance`
+
+What a field's value means: an exact signed distance, or a bound (decision 0048, plan RB4). Module, 375 lines, [source](../../../src/implicit_geometry_kernel/sdf/analysis/distance.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -25,12 +25,16 @@ What a field's value means: an exact signed distance, or a bound (decision 0048,
 | `DistanceRecord.exact_outside` | property | Whether `phi` is the distance wherever `phi > 0`. |
 | `DistanceRecord.exact_inside` | property | Whether `-phi` is the distance wherever `phi < 0`. |
 | `DistanceRecord.is_bound` | property | Whether `\|phi\|` never exceeds the distance (known Lipschitz constant at most 1). |
+| `DistanceRecord.zero_set_is_boundary` | property | Whether `phi = 0` holds on the boundary of the described solid and nowhere else. |
 | `declare_distance` | function | Declare what an opaque leaf's field is; return the node. |
 | `distance_record` | function | Where `node`'s field is an exact signed distance, and its Lipschitz constant. |
+| `ZeroSetError` | class | A field's zero set is not what its reader needs (decision 0056). |
+| `erosions_of_supersets` | function | The nodes of a tree that erode a field whose zero set has more than the boundary. |
+| `require_zero_set` | function | Refuse a tree that erodes a `"superset"` field; return the root's record (decision 0056). |
 
-## `implicit_geometry_kernel.sdf.gradient`
+## `implicit_geometry_kernel.sdf.analysis.gradient`
 
-Analytic in-plane gradients of SDF trees (decision 0048, plan row RB5). Module, 265 lines, [source](../../../src/implicit_geometry_kernel/sdf/gradient.py).
+Analytic in-plane gradients of SDF trees (decision 0048, plan row RB5). Module, 265 lines, [source](../../../src/implicit_geometry_kernel/sdf/analysis/gradient.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -38,13 +42,56 @@ Analytic in-plane gradients of SDF trees (decision 0048, plan row RB5). Module, 
 | `declare_gradient` | function | Give an opaque leaf its analytic gradient; return the node. |
 | `field_gradient` | function | `phi` and its analytic in-plane gradient at points. |
 
+## `implicit_geometry_kernel.sdf.analysis.label_rates`
+
+Design rates of labelled regions from the field alone, by Hadamard's formula (decision 0056, R4.36). Module, 202 lines, [source](../../../src/implicit_geometry_kernel/sdf/analysis/label_rates.py).
+
+| Name | Kind | Summary |
+|---|---|---|
+| `LabelRates` | class | `d/dp` of the area and moments of every labelled region of a field. |
+| `LabelRates.of` | method | The rates of one label: `area`, `first`, `second` and `length`. |
+| `label_rates` | function | `d/dp` of the area and moments of each labelled region, by Hadamard on the field's own boundaries. |
+
+## `implicit_geometry_kernel.sdf.analysis.labels`
+
+Where a field's labels are contested: label margins, their gradient and ties (decision 0056). Module, 270 lines, [source](../../../src/implicit_geometry_kernel/sdf/analysis/labels.py).
+
+| Name | Kind | Summary |
+|---|---|---|
+| `margin_gradient` | function | The label margin and its analytic in-plane gradient at points. |
+| `LabelTies` | class | Points whose label is decided by no more than a tolerance. |
+| `LabelTies.pairs` | method | How many tied points each unordered pair of labels has. |
+| `label_ties` | function | The points whose label wins by no more than `tol`, with the label that would win next. |
+
+## `implicit_geometry_kernel.sdf.analysis.sensitivity`
+
+Normal velocity of a moving implicit boundary (shape sensitivity from the field alone). Module, 66 lines, [source](../../../src/implicit_geometry_kernel/sdf/analysis/sensitivity.py).
+
+| Name | Kind | Summary |
+|---|---|---|
+| `shape_velocity` | function | Outward normal velocity of the boundary of `field_at(p)` at `points` (`(n, 2)`). |
+
+## `implicit_geometry_kernel.sdf.analysis.solve`
+
+In-plane Newton solves on `SDFNode` fields (the kernel as a geometry oracle). Module, 251 lines, [source](../../../src/implicit_geometry_kernel/sdf/analysis/solve.py).
+
+| Name | Kind | Summary |
+|---|---|---|
+| `SolveResult` | class | Projected points, their residual field values, a per-point convergence flag and the gradient method. |
+| `GeometrySolver` | class | Newton projection on a field's zero set. |
+| `GeometrySolver.gradient` | method | `grad phi` at points; the `z` part is zero when `plane`. |
+| `GeometrySolver.project` | method | Move points onto the zero set of `field` by damped Newton steps along the gradient. |
+| `GeometrySolver.intersect` | method | In-plane solve of `phi_a = phi_b = 0`. |
+| `GeometrySolver.zero_along` | method | Find the zero of `field` along a ray from each point. |
+| `intersect_fields` | function | Newton solve of `phi_a = phi_b = 0` in the plane, with analytic gradients. |
+
 ## `implicit_geometry_kernel.sdf.kernels`
 
-Array evaluators: closed-form distance primitives, the Numba polygon kernel, grids, functional CSG on callables and coordinate transforms. Package, 2 lines, [source](../../../src/implicit_geometry_kernel/sdf/kernels/__init__.py).
+Array evaluators: closed-form distance primitives, the Numba polygon kernel, grids, functional CSG on callables and coordinate transforms. Package, 86 lines, [source](../../../src/implicit_geometry_kernel/sdf/kernels/__init__.py).
 
 ## `implicit_geometry_kernel.sdf.kernels.csg`
 
-Constructive Solid Geometry (CSG) operations on SDF fields. Module, 275 lines, [source](../../../src/implicit_geometry_kernel/sdf/kernels/csg.py).
+Constructive Solid Geometry (CSG) operations on SDF fields. Module, 279 lines, [source](../../../src/implicit_geometry_kernel/sdf/kernels/csg.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -62,7 +109,7 @@ Constructive Solid Geometry (CSG) operations on SDF fields. Module, 275 lines, [
 
 ## `implicit_geometry_kernel.sdf.kernels.grid`
 
-Structured background grid for SDF evaluation and post-processing. Module, 367 lines, [source](../../../src/implicit_geometry_kernel/sdf/kernels/grid.py).
+Structured background grid for SDF evaluation and post-processing. Module, 364 lines, [source](../../../src/implicit_geometry_kernel/sdf/kernels/grid.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -105,7 +152,7 @@ Numba edge-loop SDF for closed polygons (required production path). Module, 140 
 
 ## `implicit_geometry_kernel.sdf.kernels.primitives`
 
-Exact signed distance functions for 2-D geometric primitives. Module, 336 lines, [source](../../../src/implicit_geometry_kernel/sdf/kernels/primitives.py).
+Exact signed distance functions for 2-D geometric primitives. Module, 338 lines, [source](../../../src/implicit_geometry_kernel/sdf/kernels/primitives.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -118,6 +165,14 @@ Exact signed distance functions for 2-D geometric primitives. Module, 336 lines,
 | `sdf_ellipse` | function | Exact signed distance to an axis-aligned ellipse (R4.10). |
 | `sdf_oriented_box` | function | Exact SDF for a rotated axis-aligned rectangle. |
 | `sdf_polygon` | function | Exact SDF for a closed polygon (winding-number sign). |
+
+## `implicit_geometry_kernel.sdf.kernels.protocol`
+
+The callable form of a field: what the functional kernels of this directory take and return. Module, 16 lines, [source](../../../src/implicit_geometry_kernel/sdf/kernels/protocol.py).
+
+| Name | Kind | Summary |
+|---|---|---|
+| `SDFCallable` | class | Callable signed-distance field interface: (x, y) -> ndarray. |
 
 ## `implicit_geometry_kernel.sdf.kernels.transforms`
 
@@ -144,16 +199,16 @@ Rigid-body and affine transforms for SDF callables. Module, 339 lines, [source](
 
 ## `implicit_geometry_kernel.sdf.nodes`
 
-One node model: every signed-distance field is an `SDFNode`. Package, 18 lines, [source](../../../src/implicit_geometry_kernel/sdf/nodes/__init__.py).
+One node model: every signed-distance field is an `SDFNode`. Package, 123 lines, [source](../../../src/implicit_geometry_kernel/sdf/nodes/__init__.py).
 
 ## `implicit_geometry_kernel.sdf.nodes.base`
 
-Batched SDF evaluation with integer feature ids (`meta`). Module, 267 lines, [source](../../../src/implicit_geometry_kernel/sdf/nodes/base.py).
+Batched SDF evaluation with integer feature ids (`meta`). Module, 284 lines, [source](../../../src/implicit_geometry_kernel/sdf/nodes/base.py).
 
 | Name | Kind | Summary |
 |---|---|---|
 | `FeatureKind` | class | Member kind stamped into `FeatureSpec` (same vocabulary as section labels). |
-| `FieldSample` | class | `phi` (signed distance) and `meta` (feature id), both shape `(N,)`. |
+| `FieldSample` | class | `phi` (signed distance), `meta` (feature id) and `margin`, all shape `(N,)`. |
 | `FeatureSpec` | class | One named region; `id` is the integer stamped into `FieldSample.meta`. |
 | `FeatureTable` | class | Stable integer ids for wall labels (geometry only; no layup). |
 | `FeatureTable.add` | method | Add a label, or return the entry it already has. |
@@ -170,32 +225,43 @@ Batched SDF evaluation with integer feature ids (`meta`). Module, 267 lines, [so
 
 ## `implicit_geometry_kernel.sdf.nodes.bbox`
 
-Conservative bounding boxes of CSG shapes (`expr_bbox`). Module, 146 lines, [source](../../../src/implicit_geometry_kernel/sdf/nodes/bbox.py).
+Conservative bounding boxes: the box type, its algebra, and `expr_bbox`. Module, 80 lines, [source](../../../src/implicit_geometry_kernel/sdf/nodes/bbox.py).
 
 | Name | Kind | Summary |
 |---|---|---|
+| `box_union` | function | The box of a union: the hull of the two; `None` (unbounded) if either is. |
+| `box_intersect` | function | The box of an intersection: the overlap, or the bounded one when the other is `None`. |
+| `box_expand` | function | `box` grown by `margin` on every side; `None` stays `None`. |
+| `box_rotate` | function | The box of `box` turned by `angle` (radians) about `(cx, cy)`; `None` stays `None`. |
 | `expr_bbox` | function | Conservative axis-aligned bbox `(x_min, x_max, y_min, y_max)` of the region `expr <= 0` (the component support), or `None` if the region is unbounded (`HalfPlane`) or opaque (`CallableField`). |
 
 ## `implicit_geometry_kernel.sdf.nodes.csg`
 
-CSG shapes, part 2: combinators and evaluation helpers. Module, 235 lines, [source](../../../src/implicit_geometry_kernel/sdf/nodes/csg.py).
+CSG shapes, part 2: combinators and evaluation helpers. Module, 324 lines, [source](../../../src/implicit_geometry_kernel/sdf/nodes/csg.py).
 
 | Name | Kind | Summary |
 |---|---|---|
 | `Union` | class | `min`; the feature id of the nearer child. |
 | `Union.children` | method |  |
+| `Union.bbox` | method | Bounding box of the union: the hull of the children's boxes (see `Expr.bbox`). |
 | `Intersect` | class | `max`; the feature id of the farther child. |
 | `Intersect.children` | method |  |
+| `Intersect.bbox` | method | Bounding box of the intersection: the overlap of the children's boxes (see `Expr.bbox`). |
 | `Subtract` | class | `max(base, -cutter)`; the feature id of the base. |
 | `Subtract.children` | method |  |
+| `Subtract.bbox` | method | Bounding box of the difference: the base's box (see `Expr.bbox`). |
 | `Offset` | class | `base - amount` (a positive amount grows the region). |
 | `Offset.children` | method |  |
+| `Offset.bbox` | method | Bounding box of the offset: the base's box grown by a positive amount (see `Expr.bbox`). |
 | `Rotate` | class | `base` turned by `angle` (radians, anticlockwise) about `(cx, cy)`. |
 | `Rotate.children` | method |  |
+| `Rotate.bbox` | method | Bounding box of the turned base (see `Expr.bbox`). |
 | `Shell` | class | Shell band: `\|base\| - thickness / 2`. |
 | `Shell.children` | method |  |
+| `Shell.bbox` | method | Bounding box of the band: the base's box grown by half the thickness (see `Expr.bbox`). |
 | `Slab` | class | Wall slab between base=0 and base=-depth: `max(base, -base - depth)`. |
 | `Slab.children` | method |  |
+| `Slab.bbox` | method | Bounding box of the slab: the base's box (see `Expr.bbox`). |
 | `union_expr` | function | Balanced n-ary union tree. |
 | `intersect_expr` | function | Balanced n-ary intersection tree. |
 | `subtract_expr` | function | Subtract one or more cutters from a base expression. |
@@ -216,24 +282,30 @@ Exact polygon SDF at each point's own `z` (no distance interpolation). Module, 1
 
 ## `implicit_geometry_kernel.sdf.nodes.primitives`
 
-CSG shapes, part 1: the base class and the 2-D primitive leaves. Module, 182 lines, [source](../../../src/implicit_geometry_kernel/sdf/nodes/primitives.py).
+CSG shapes, part 1: the base class and the 2-D primitive leaves. Module, 253 lines, [source](../../../src/implicit_geometry_kernel/sdf/nodes/primitives.py).
 
 | Name | Kind | Summary |
 |---|---|---|
 | `Expr` | class | Base class of the CSG shapes. |
 | `Expr.bbox` | method | Conservative `(x_min, x_max, y_min, y_max)` of the region, or `None`. |
 | `Circle` | class | Circle of radius `r` centred at `(cx, cy)`. |
+| `Circle.bbox` | method | Bounding box of the circle (see `Expr.bbox`). |
 | `Box` | class | Axis-aligned box centred at `(cx, cy)` with half-width `half_w` and half-height `half_h`. |
+| `Box.bbox` | method | Bounding box of the box itself (see `Expr.bbox`). |
 | `RoundedBox` | class | Axis-aligned box with corners rounded to radius `r`. |
+| `RoundedBox.bbox` | method | Bounding box of the box grown by the corner radius (see `Expr.bbox`). |
 | `OrientedBox` | class | Box rotated by `angle` radians about its centre. |
+| `OrientedBox.bbox` | method | Bounding box of the turned box (see `Expr.bbox`). |
 | `Capsule` | class | Segment from `(ax, ay)` to `(bx, by)` thickened to radius `r`. |
+| `Capsule.bbox` | method | Bounding box of the segment grown by the radius (see `Expr.bbox`). |
 | `HalfPlane` | class | Half-plane `nx x + ny y + d <= 0`; the normal points outward. |
 | `Polygon` | class | Closed polygon through `vertices`, with the exact polygon signed distance. |
+| `Polygon.bbox` | method | Bounding box of the vertices (see `Expr.bbox`). |
 | `CallableField` | class | Opaque callable leaf: a token plus the callable itself. |
 
 ## `implicit_geometry_kernel.sdf.nodes.span`
 
-Combinators that structure assembly needs on top of the basic CSG nodes. Module, 109 lines, [source](../../../src/implicit_geometry_kernel/sdf/nodes/span.py).
+Combinators that structure assembly needs on top of the basic CSG nodes. Module, 122 lines, [source](../../../src/implicit_geometry_kernel/sdf/nodes/span.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -248,7 +320,7 @@ Combinators that structure assembly needs on top of the basic CSG nodes. Module,
 
 ## `implicit_geometry_kernel.sdf.nodes.tagged`
 
-Tagged SDF combinators: stamp and propagate integer feature ids. Module, 174 lines, [source](../../../src/implicit_geometry_kernel/sdf/nodes/tagged.py).
+Tagged SDF combinators: stamp and propagate integer feature ids. Module, 205 lines, [source](../../../src/implicit_geometry_kernel/sdf/nodes/tagged.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -265,19 +337,11 @@ Tagged SDF combinators: stamp and propagate integer feature ids. Module, 174 lin
 | `FieldOffsetNode.children` | method |  |
 | `MidSurfaceNode` | class | Medial field `(outer + cavity) / 2`; zero set is the wall mid-surface. |
 | `MidSurfaceNode.children` | method |  |
-| `MidSurfaceNode.thickness` | method |  |
-
-## `implicit_geometry_kernel.sdf.sensitivity`
-
-Normal velocity of a moving implicit boundary (shape sensitivity from the field alone). Module, 66 lines, [source](../../../src/implicit_geometry_kernel/sdf/sensitivity.py).
-
-| Name | Kind | Summary |
-|---|---|---|
-| `shape_velocity` | function | Outward normal velocity of the boundary of `field_at(p)` at `points` (`(n, 2)`). |
+| `MidSurfaceNode.thickness` | method | `cavity - outer` at `points`: the wall thickness at its mid-surface. |
 
 ## `implicit_geometry_kernel.sdf.shapes`
 
-Section shapes: the airfoil distance field, NACA generators and smooth curves. Package, 6 lines, [source](../../../src/implicit_geometry_kernel/sdf/shapes/__init__.py).
+Section shapes: the airfoil distance field, NACA generators and smooth curves. Package, 31 lines, [source](../../../src/implicit_geometry_kernel/sdf/shapes/__init__.py).
 
 ## `implicit_geometry_kernel.sdf.shapes.airfoil`
 
@@ -308,7 +372,7 @@ Convert a discrete airfoil polyline into a robust SDF callable. Module, 316 line
 
 ## `implicit_geometry_kernel.sdf.shapes.naca`
 
-Parametric NACA section generators (4-, 5-, and 6-series). Module, 358 lines, [source](../../../src/implicit_geometry_kernel/sdf/shapes/naca.py).
+Parametric NACA section generators (4-, 5-, and 6-series). Module, 359 lines, [source](../../../src/implicit_geometry_kernel/sdf/shapes/naca.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -344,17 +408,3 @@ Smooth plane curves through given points, with an analytic distance field (decis
 | `SmoothCurve.sampling` | method | Leave-one-out check of every interior knot of every piece. |
 | `SmoothCurve.sample` | method | `(n, 2)` points evenly spaced in `s` (closed curves do not repeat the first). |
 | `line_field` | function | `p -> (phi, gradient)` of the infinite line through `a` and `b` (normal `(t_y, -t_x)`). |
-
-## `implicit_geometry_kernel.sdf.solve`
-
-In-plane Newton solves on `SDFNode` fields (the kernel as a geometry oracle). Module, 241 lines, [source](../../../src/implicit_geometry_kernel/sdf/solve.py).
-
-| Name | Kind | Summary |
-|---|---|---|
-| `SolveResult` | class | Projected points, their residual field values, a per-point convergence flag and the gradient method. |
-| `GeometrySolver` | class | Newton projection on a field's zero set. |
-| `GeometrySolver.gradient` | method | `grad phi` at points; the `z` part is zero when `plane`. |
-| `GeometrySolver.project` | method | Move points onto the zero set of `field` by damped Newton steps along the gradient. |
-| `GeometrySolver.intersect` | method | In-plane solve of `phi_a = phi_b = 0`. |
-| `GeometrySolver.zero_along` | method | Find the zero of `field` along a ray from each point. |
-| `intersect_fields` | function | Newton solve of `phi_a = phi_b = 0` in the plane, with analytic gradients. |

@@ -16,7 +16,8 @@ from typing import Any, Callable, Literal, Union
 import numpy as np
 from implicit_geometry_kernel.section.boundary import Polygon
 
-from implicit_geometry_kernel.sdf.nodes import (
+from implicit_geometry_kernel.sdf import (
+    CallableField,
     HalfPlane,
     Intersect,
 )
@@ -93,6 +94,27 @@ def camber_side_field(camber_xy, surface: str) -> Callable:
         return sign * (ya - cam)
 
     return _split
+
+
+def camber_side_lipschitz(camber_xy) -> float:
+    """Lipschitz constant of :func:`camber_side_field`: ``sqrt(1 + s^2)``, ``s`` the steepest camber segment.
+
+    The split field ``+-(y - cam(x))`` measures a vertical offset, not a distance,
+    so it is exact on neither side (decision 0048, plan RB4).
+    """
+    xy = np.asarray(camber_xy, dtype=float)
+    dx, dy = np.diff(xy[:, 0]), np.diff(xy[:, 1])
+    keep = dx != 0.0
+    slope = float(np.max(np.abs(dy[keep] / dx[keep]), initial=0.0))
+    return float(np.hypot(1.0, slope))
+
+
+def camber_side_expr(camber_xy, surface: str, key: str):
+    """:func:`camber_side_field` as an IR leaf that declares its distance record."""
+    from implicit_geometry_kernel.sdf import declare_distance
+
+    leaf = CallableField(key=key, fn=camber_side_field(camber_xy, surface))
+    return declare_distance(leaf, "none", camber_side_lipschitz(camber_xy))
 
 
 def to_ir(clip: ClipSpec):

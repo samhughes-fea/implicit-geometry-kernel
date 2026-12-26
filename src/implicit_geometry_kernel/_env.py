@@ -11,7 +11,7 @@ import warnings
 PREFIX = "IGK_"
 """Prefix of every environment variable the kernel reads."""
 OLD_PREFIX = "SECTION_GEOMETRY_"
-"""The old prefix (the package's earlier name); still read with a warning until 0.9.16."""
+"""The old prefix (the package's earlier name); still read with a warning until 0.9.18."""
 
 
 def env_source(name: str) -> tuple[str, str] | None:
@@ -23,7 +23,7 @@ def env_source(name: str) -> tuple[str, str] | None:
     if old is not None:
         warnings.warn(
             f"the environment variable {OLD_PREFIX}{name} is deprecated; set {PREFIX}{name}. "
-            f"{OLD_PREFIX}{name} is ignored from 0.9.16",
+            f"{OLD_PREFIX}{name} is ignored from 0.9.18",
             DeprecationWarning,
             stacklevel=3,
         )

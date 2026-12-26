@@ -49,9 +49,10 @@ def _area(mesh, surface):
 
 def test_quads_on_skin_and_webs_triangles_on_the_tip(meshes):
     _geo, mesh, _fine, _band = meshes
-    assert set(mesh.surface) == {"skin", "web", "tip_closure"}
+    # the medial trailing edge's bond is a quad strip (decision 0030, R9.18)
+    assert set(mesh.surface) == {"skin", "web", "tip_closure", "trailing_edge_bond"}
     for e, s, c in zip(mesh.elements, mesh.surface, mesh.constructor):
-        if s in ("skin", "web"):
+        if s in ("skin", "web", "trailing_edge_bond"):
             assert len(e) == 4 and c == "partition"
         else:
             assert len(e) == 3 and c in ("inherited", "interior")
@@ -73,12 +74,14 @@ def test_edges_are_conforming_with_junctions_at_web_feet(meshes):
     use = mesh.edge_use()
     assert set(use.values()) <= {1, 2, 3}
     z0 = min(mesh.stations)
+    bond = {k for e, s in zip(mesh.elements, mesh.surface) if s == "trailing_edge_bond" for k in e}
     for (a, b), n in use.items():
         za, zb = mesh.nodes[a, 2], mesh.nodes[b, 2]
-        if n == 1:  # the tip is closed: open edges only at the root
+        if n == 1 and not {a, b} <= bond:  # the tip is closed: open edges only at the root and on the bond
             assert za == zb == z0
     spanwise_three = [(a, b) for (a, b), n in use.items() if n == 3 and mesh.nodes[a, 2] != mesh.nodes[b, 2]]
-    assert len(spanwise_three) == 4 * (len(mesh.stations) - 1)  # one line per web foot, every bay
+    # one line per web foot and one at the trailing-edge bond's root, every bay
+    assert len(spanwise_three) == 5 * (len(mesh.stations) - 1)
 
 
 def test_skin_sheet_is_consistently_oriented(meshes):
@@ -96,7 +99,7 @@ def test_area_is_converged_at_h(meshes):
     """Halving h moves no surface's area by more than 1 % (it was checked against the ruled mesher before 0.9.9)."""
     _geo, mesh, fine, _band = meshes
     for surface in ("skin", "web", "tip_closure"):
-        assert _area(mesh, surface) == pytest.approx(_area(fine, surface), rel=1e-2)
+        assert _area(mesh, surface) == pytest.approx(_area(fine, surface), rel=1e-2)  # R9.19: mesh at h vs h/2
 
 
 def test_ribs_are_cells_on_the_station_nodes():
@@ -108,7 +111,7 @@ def test_ribs_are_cells_on_the_station_nodes():
     for m in geo.transverse:
         assert any(abs(z - m.z) < 1e-9 for z in mesh.stations)
     # Coarse h inscribes the rib outline in chords; halving h changes its area little.
-    assert _area(mesh, "rib") == pytest.approx(_area(fine, "rib"), rel=2e-2)
+    assert _area(mesh, "rib") == pytest.approx(_area(fine, "rib"), rel=2e-2)  # R9.19: mesh at h vs h/2
     # Each rib's boundary nodes are skin or web nodes of that station.
     for i in ribs:
         for k in mesh.elements[i]:
@@ -220,14 +223,19 @@ def test_skin_edges_follow_curvature_at_the_nose():
     te = max(max(v) for k, v in lengths.items() if "trailing_edge" in k)
     assert le < 0.5 * h  # the nose is refined
     assert te > 0.6 * h  # the flat aft skin keeps about h
+    inside = {k for k, origin in enumerate(mesh.node_origin) if origin == "transition"}
     sheet = [i for i, s in enumerate(mesh.surface) if s in ("skin", "web")]
-    assert float(np.max(mesh.element_quality["skew"][sheet])) < 0.2  # nodes slide smoothly along the span
+    changing = {mesh.bay[i] for i in sheet if inside & set(mesh.elements[i])}
+    plain = [i for i in sheet if mesh.bay[i] not in changing]
+    assert plain  # with the slack of (R9.28) this blade may have no count change at all
+    assert float(np.max(mesh.element_quality["skew"][plain])) < 0.2  # nodes slide smoothly along the span
+    assert float(np.min(mesh.element_quality["scaled_jacobian"][sheet])) >= 0.3  # and a count change stays well shaped
     # A kinked vertex does not read as curvature; a circle reads 1 / r.
     kink = np.array([[0.0, 0.0], [1.0, 0.0], [1.0 + 1e-4, 1e-2], [2.0, 1e-2]])
     assert float(np.max(_window_kappa(kink, 0.02))) < 1.0 / 0.02
     a = np.linspace(0.0, np.pi, 400)
     circle = 0.05 * np.column_stack([np.cos(a), np.sin(a)])
-    assert float(np.median(_window_kappa(circle, 0.02))) == pytest.approx(20.0, rel=0.02)
+    assert float(np.median(_window_kappa(circle, 0.02))) == pytest.approx(20.0, rel=1e-2)  # R9.15: windowed curvature
     tt, w = _edge_measure(np.column_stack([np.linspace(0, 1, 11), np.zeros(11)]), 0.25, chord=1.0)
     assert w[-1] == pytest.approx(4.0)  # flat: uniform at h
 
@@ -273,13 +281,32 @@ def test_a_web_that_ends_mid_span_keeps_the_loop_lines_and_reaches_its_end_stati
     assert web not in {w.name for w in geo.section_at(float(zs[j_end])).shell_graph().webs}
     ended = [i for i, p in enumerate(mesh.partition) if p == web]
     assert ended and max(mesh.z1[i] for i in ended) == pytest.approx(zs[j_end])
-    # Same loop node count at every station: no transition elements on the skin.
-    skin_nodes = {}
+    # The loop's column count follows its width (decision 0052), by two at a time: quads only.
+    _assert_counts_change_in_quads(mesh)
+
+
+def _assert_counts_change_in_quads(mesh):
+    """Counts change in quads (R9 section 3.5).
+
+    A skin triangle is only where two mesh lines meet (the strict check
+    places it); without one the loop's node count keeps one parity along the
+    span, and each meeting changes it by the strip that ends there.
+    """
+    from implicit_geometry_kernel.mesh.shell import check_shell_mesh
+
+    meetings = [e for e, s in zip(mesh.elements, mesh.surface) if s == "skin" and len(e) != 4]
+    assert all(len(e) == 3 for e in meetings)
+    assert not [p for p in check_shell_mesh(mesh) if "triangle" in p]
+    stations = {round(float(z), 9) for z in mesh.stations}
+    per_station: dict = {}
     for e, s in zip(mesh.elements, mesh.surface):
         if s == "skin":
             for k in e:
-                skin_nodes.setdefault(round(float(mesh.nodes[k][2]), 9), set()).add(k)
-    assert len({len(v) for v in skin_nodes.values()}) == 1
+                z = round(float(mesh.nodes[k][2]), 9)
+                assert (z in stations) == (mesh.node_origin[k] == "station")
+                if z in stations:
+                    per_station.setdefault(z, set()).add(k)
+    assert meetings or len({len(v) % 2 for v in per_station.values()}) == 1
 
 
 def _tapered(layout):
@@ -290,7 +317,7 @@ def _tapered(layout):
 
 @pytest.mark.parametrize("layout", ["3B-F-PA-4R", "4B-F-PA-4R", "4C-F-LE-4R", "2C-F-PA-4R"])
 def test_skin_partitions_that_come_and_go_ride_held_lines(layout):
-    """Decision 0018: caps and skin bays that appear, vanish or renumber along the span keep one line count."""
+    """Decision 0018: caps and skin bays that appear, vanish or renumber along the span keep their lines; counts change in quads."""
     from implicit_geometry_kernel.mesh.shell import check_shell_mesh
 
     geo = _tapered(layout)
@@ -298,12 +325,7 @@ def test_skin_partitions_that_come_and_go_ride_held_lines(layout):
     assert len(chains) > 1  # the loop's partitions really change along this blade
     mesh = partition_mesh(geo, h=0.25)
     assert check_shell_mesh(mesh) == []
-    per_station: dict = {}
-    for e, s in zip(mesh.elements, mesh.surface):
-        if s == "skin":
-            for k in e:
-                per_station.setdefault(round(float(mesh.nodes[k][2]), 9), set()).add(k)
-    assert len({len(v) for v in per_station.values()}) == 1
+    _assert_counts_change_in_quads(mesh)
 
 
 def test_band_edges_a_hair_apart_that_cross_along_the_span_are_one_line():
@@ -350,6 +372,24 @@ def test_a_hint_places_a_held_line():
     assert _hold_absent(real, [{edge: 0.11}, {}])[0][edge] == pytest.approx(0.11)
 
 
+def test_a_held_web_foot_stays_on_its_side_of_the_boundaries_keyed_to_it():
+    """BG-133: a boundary before a web's held foot stays before it where the web starts."""
+    from implicit_geometry_kernel.mesh.shell.partition_mesh import _hold_absent, _hold_among_feet
+    foot = ("junction", "web", 1)
+    pair = (("skin", "cap"), None)
+    before, after, far = ("partition_boundary", pair, 0), ("partition_boundary", (pair[0], foot), 0), ("band", "far", 0)
+    # Row 0 has no web: its foot is held at 0.30, and the cap edge at 0.27 is keyed as
+    # before it. At row 1 the web is there and the cap edge is past its foot.
+    foot_lines = [{foot: 0.30}, {foot: 0.30}]
+    real = [{before: 0.27, far: 0.50}, {foot: 0.30, after: 0.32, far: 0.60}]
+    lines = _hold_among_feet(real, foot_lines)
+    for at in lines:
+        assert at[before] < at[foot] < at[after] < at[far]
+    assert lines[0][foot] == 0.30
+    # Held anew among all the lines, the boundary crossed the foot it is keyed before.
+    assert _hold_absent(real)[1][before] > 0.30
+
+
 def test_a_band_edge_that_runs_onto_another_zips_with_triangles():
     """BG-097: two edges that part at the root and meet further out share a node there.
 
@@ -367,4 +407,4 @@ def test_a_band_edge_that_runs_onto_another_zips_with_triangles():
     mesh = partition_mesh(geo, h=H, sub_partitions=[a, b])
     sizes = {len(e) for e, s in zip(mesh.elements, mesh.surface) if s == "skin"}
     assert sizes == {3, 4}
-    assert _area(mesh, "skin") == pytest.approx(_area(partition_mesh(geo, h=H), "skin"), rel=1e-3)
+    assert _area(mesh, "skin") == pytest.approx(_area(partition_mesh(geo, h=H), "skin"), rel=1e-4)  # R9.12: sub-partition lines

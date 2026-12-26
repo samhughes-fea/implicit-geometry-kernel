@@ -76,7 +76,7 @@ basis from the axis point (R11.8). `to_blade(xy)` places either in `xyz`.
 | `version` | `(int, int)` | Protocol version |
 | `mid_surface()` | `MidSurface` | The walls as a graph: `points` $(n, 2)$ m in plane coordinates; `segments`, each `start`, `end` (point indices), `name`, `kind` (`"skin"`, `"web"`), `layers` (wall labels, inside first) |
 | `wall(label)`, `walls` | `SectionWall` | Kind, thickness (m) and side of a wall, as the builder gives them at $z$ |
-| `integrals()` | `JetIntegrals` | Thin-wall area and second moments (R11.12) |
+| `integrals(eccentric=True)` | `integration.ThinWallIntegrals` | Thin-wall area and second moments, each layer a strip at its own depth with its end faces (R11.12, R7.24); `eccentric=False` sums every layer on the mid-surface |
 | `regions()` | `tuple[JetRegion, ...]` | Exact solid regions with their properties (R11.13) |
 | `rates()` | `JetRates` | Span rates (R11.16, R12.8, R12.9) |
 | `point_record(host, t, extents=None)` | `PointRecord` | Points of one run with frame, curvature and layers (R11.14) |
@@ -117,12 +117,12 @@ basis from the axis point (R11.8). `to_blade(xy)` places either in `xyz`.
 | `z` | $(n,)$ m | Span position of each point (constant on `"z"`) |
 | `length` | m | `a[-1]` |
 
-### `JetCell`, `JetIntegrals`, `JetRegion`
+### `JetCell`, `ThinWallIntegrals`, `JetRegion`
 
 | Type | Field | Shape, units | Meaning |
 |---|---|---|---|
 | `JetCell` | `id`, `points`, `area`, `wall_labels` | –, $(n, 2)$ m closed, m², – | A cell's wall loop on the field and its walls |
-| `JetIntegrals` | `area`, `centroid`, `ixx`, `iyy`, `ixy` | m², (m, m), m⁴ | Thin-wall integrals about the centroid; $I_{xx} = \int \xi_2^2$, $I_{yy} = \int \xi_1^2$, $I_{xy} = \int \xi_1\xi_2$ (R11.12) |
+| `ThinWallIntegrals` | `area`, `centroid`, `ixx`, `iyy`, `ixy` | m², (m, m), m⁴ | The one record of `integration.thin_wall_integrals`, `SectionCut.integrals()` and `SectionJet.integrals()`: thin-wall integrals about the centroid; $I_{xx} = \int \xi_2^2$, $I_{yy} = \int \xi_1^2$, $I_{xy} = \int \xi_1\xi_2$ (R11.12) |
 | `JetRegion` | `name`, `kind`, `layers` | – | Region by shell-graph partition, its kind, its layer keys (never a laminate) |
 | | `area`, `centroid`, `ixx`, `iyy`, `ixy` | m², (m, m), m⁴ | Exact boundary integrals of its rings, about its own centroid |
 | | `rings` | $(n, 2)$ m each | Outer rings, then holes |
@@ -172,6 +172,8 @@ solves in the moving basis (R12.9). At a station they are one-sided towards the 
 | 0.5 | `rates()` on `"normal"`, in the moving basis |
 | 0.6 | `RunRates.thickness` |
 | 0.7 | `regions()` and `JetRegion` |
+| 0.8 | `RunRates.second`, `shape_second` and `thickness_second` |
+| 0.9 | `integrals()` integrates each layer at its own depth, `integrals(eccentric=False)` for the sums on the mid-surface; a jet keeps its wall gauges |
 
 ---
 
@@ -194,11 +196,13 @@ per-element tuple or array has one entry per element, in element order.
 | `layers`, `layer_thicknesses` | per element, keys and m | The stack, inside first; `sum(layer_thicknesses[i])` is the stack's total |
 | `stations` | m | Span stations of the mesh |
 | `bay`, `z0`, `z1`, `owner_z` | int, m | Span bay, its ends, and the station whose partition gives the element its data |
-| `node_host`, `node_arc` | per node, str and m | Where a node's parameters live: `"loop"`, a web, or `""`; its arc position there (decision 0038) |
+| `node_host`, `node_arc` | per node, str and m | Where a node's parameters live: `"loop"`, a web or the trailing-edge bond, or `"face"` inside a rib or the tip closure; its arc position there, NaN in a face (decisions 0038, 0055) |
+| `node_face` | per face-interior node, (ids, –) | The nodes of the face's boundary and one weight each, summing to one: the node is their weighted sum (mean value coordinates, decision 0055) |
 | `section_distance` | $(N,)$ m | Distance of each node from the section at its span; 0 at stations |
 | `element_quality` | structured, one row per element | Aspect, skew, angles, Jacobian, area, shell volume, warp (R9.21) |
 | `edges`, `corners` | structured tables | One row per undirected edge; one per element corner |
 | `skeleton` | `SkeletonLine`s | Tagged mesh lines (junctions, partition boundaries, bands, free edges) with their node id per station |
+| `blocks` | `BlockGraph` or None | The mesh's topology as decided before any node: each member's mesh lines (keys as in `skeleton`), their place and the column count of each segment at each station; `blocks.blocks()` gives every block with its two counts and what fills it |
 | `geometry_digest` | str | SHA-256 of the blade at `stations` |
 | `recipe`, `quality` | | Size controls; per-partition quality rollup |
 
@@ -289,7 +293,8 @@ The mesher label is `partition`, `gmsh`, `mixed` or `unknown`.
 
 `implicit_geometry_kernel.archive.save(path, blade=, field=, mesh=, jets=, fields=, notes=)`
 writes results to one file and `load(path)` reads them back
-([decision 0047](../decisions/0047-provenance-and-archive.md)). An archive is a zip:
+([decision 0047](../decisions/0047-provenance-and-archive.md)); worked example
+[blade/33](../../examples/blade/33_provenance_and_archive/). An archive is a zip:
 
 | Member | Holds |
 |--------|-------|
@@ -308,7 +313,7 @@ mismatch unless `verify=False`; it refuses a `schema` newer than it knows.
 | `blade` | `{"class": "module:Name", "inputs": ...}`: the constructor inputs, or for a windIO blade `{"__door__": {"method": "from_windio", "source": <document>, "kwargs": ...}}` | the blade, built again from that recipe |
 | `field` | `stations`, `tolerances`, `samples`, `report` | `BladeField(blade, zs=stations, refine=False)`: the same stations |
 | `mesh` | the `ShellMesh` (or `QuadraticShellMesh`) state, every field, its build record | the same mesh, never re-meshed |
-| `jets` | each `SectionJet` without its builder cut, field and blade: placement, runs, cells, topology, mid-surface, provenance | jets that answer from their arrays; `Archive.reprobe(i)` probes the loaded field at the saved `s` and `plane` |
+| `jets` | each `SectionJet` without its builder cut, field and blade: placement, runs, cells, topology, mid-surface, wall gauges, provenance | jets that answer from their arrays (`runs`, `cells`, `mid_surface()`, `integrals()`); `rates()` and `regions()` read the field and raise `ValueError` naming `Archive.reprobe(i)`, which probes the loaded field at the saved `s` and `plane` |
 | `fields` | named arrays | `dict` of arrays |
 | `notes` | text | text |
 

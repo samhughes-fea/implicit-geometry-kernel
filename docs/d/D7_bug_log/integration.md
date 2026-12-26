@@ -18,6 +18,7 @@ quadrature). Identifiers are `IN-nnn`. Cross-link
 | ID | Title | Status |
 |---|---|---|
 | [IN-001](#in-001) | Quadtree interior leaves carry the wrong product moment | Fixed (#124) |
+| [IN-002](#in-002) | The thin-wall integrals leave out the curvature of the wall across its thickness | Fixed (#463) |
 
 ## IN-001
 
@@ -46,3 +47,42 @@ shoelace (R7.1)–(R7.6) and are not affected.
 **Fix (#124).** Both functions evaluate $A\,(x_0 + x_1)(y_0 + y_1)/4$. The circle
 now gives $I'_{xy} = -1.5\times10^{-16}$; `tests/integration/test_quadtree_quadrature.py`
 checks one leaf against the factored integral and an off-axis circle against zero.
+
+## IN-002
+
+**Symptom.** A ring of radius $R$ and thickness $t$ has second moment
+$\pi R^3 t + \pi R t^3/4$ about a diameter. `integration.thin_wall_tensors` returned
+$\pi R^3 t + \pi R t^3/12$: of the $t^3$ part it had a third. `SectionJet.integrals()`
+had the same gap on every curved wall, and `geometric_integrals` had no $t^3$ part
+at all. On a NACA 2418 skin section at 4 mm, $I_{xx}$ of the jet was $3.9\times10^{-5}$
+low against the exact regions; with spar caps and webs the missing term was hidden by
+an error of the other sign at the caps' ends.
+
+**Evidence.** Found while choosing one name for the three thin-wall integrals
+(#462): the strip's area element is $(1 - q\kappa)\,\mathrm{d}q\,\mathrm{d}s$, and
+the three implementations all used $\mathrm{d}q\,\mathrm{d}s$. Comparing the jet's
+strips with the exact regions bin by bin along the chord showed the difference at
+every skin vertex, and a second one where a cap ends on a web.
+
+**Root cause.** Each implementation summed a strip's own second moment
+$t^3/12$ along its normal (R7.18, the former R11.12) on top of the centre-line sum.
+Both are parts of one integral (R7.24), whose third part,
+$-\kappa t^3/12\,(\mathbf{r}\boldsymbol\nu^{\mathsf T} + \boldsymbol\nu\mathbf{r}^{\mathsf T})$,
+is of the same order and on a ring twice the size. On a polygon that term is the
+mitre at each corner: square-ended strips overlap inside the turn and leave a gap
+outside it. The jet's layer strips were also square-ended where a cap ends on a
+web's face and where a web ends on the skin's inner face, which are slanted.
+
+**Scope.** `integration.thin_wall_tensors`, `SectionJet.integrals(eccentric=True)`
+and whatever reads them (`BladeField.derivative`, `jet_covariance`).
+`geometric_integrals` is a centre-line sum by its own statement.
+`integrals(eccentric=False)`, the exact regions and the section properties are not
+affected.
+
+**Fix (#463).** One routine, `integration.thin_wall_integrals`, integrates (R7.24)
+whole; straight strips are exact quadrilaterals between their end faces
+(`strip_integrals`), mitred where they turn. `SectionCut.integrals()` and
+`SectionJet.integrals()` call it. On six layouts at 4 mm skins the jet's $I_{xx}$ is
+within $6\times10^{-6}$ of the exact regions; the trailing-edge wedge remains (R11
+Limit 5). `tests/integration/test_thin_wall_integrals.py` checks the ring, a ring at
+depth, a half ring's centroid and a square frame against closed forms.

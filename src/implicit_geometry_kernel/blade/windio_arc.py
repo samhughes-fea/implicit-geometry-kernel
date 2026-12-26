@@ -36,6 +36,7 @@ from typing import Any
 
 import numpy as np
 
+from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES as _TOL
 from implicit_geometry_kernel.blade.windio_nd import (
     _anchors_by_name,
     _grid_to_z,
@@ -223,6 +224,70 @@ def detect_arc_convention(structure: Mapping[str, Any], geo,
     return ArcConventionEvidence("surface", False, tuple(rows), "not decisive: " + numbers)
 
 
+_HANDLES = ("start_nd_arc", "end_nd_arc")
+
+
+def resolve_arc_widths(structure: Mapping[str, Any], geo, z_of_s: np.ndarray | None = None, *,
+                       arc_convention: str = "surface") -> dict[str, Any]:
+    """``structure`` with each anchor arc that a width in metres defines, as an arc table.
+
+    A windIO anchor may give one of its arcs as ``width`` (metres along the outer mould
+    line) from the other: ``width.defines`` names the arc it defines, and the file's own
+    table for that arc is then only a placeholder (a trailing-edge band from arc 0 with
+    an end of 1, say). Where ``defines`` names one arc, it becomes the other arc plus the
+    width (an end) or minus it (a start), as a fraction of the arc length at each span
+    sample of the width and the other arc and at each of the blade's stations
+    (BG-139). Where it names both, the file's two tables stand. The anchors are
+    copied; ``structure`` is unchanged.
+
+    Parameters
+    ----------
+    structure:
+        The blade's windIO ``structure`` block.
+    geo:
+        A blade carrying the file's outer shape (``z`` in metres).
+    z_of_s:
+        The file's span grid to ``z`` table (``WindIOOuterShape.z_of_s``).
+    arc_convention:
+        How the file measures ``nd_arc`` (:func:`detect_arc_convention`).
+    """
+    conv = _check_convention(arc_convention)
+    anchors = _anchors_by_name(structure)
+    z_table = None if z_of_s is None else np.asarray(z_of_s, float)
+    # The width is in metres and the arc length changes along the span, so the arc is
+    # also given at the blade's stations, where its shape is known.
+    zs = np.asarray([float(st.z) for st in geo.stations], float)
+    stations = zs if z_table is None else np.interp(zs, z_table[:, 1], z_table[:, 0])
+    out_anchors = []
+    for row in structure.get("anchors") or ():
+        width = row.get("width") if isinstance(row, Mapping) else None
+        defines = [h for h in (width.get("defines") or ()) if h in _HANDLES] \
+            if isinstance(width, Mapping) else []
+        w_table = _nd_table(width) if isinstance(width, Mapping) else None
+        if len(defines) != 1 or w_table is None:
+            out_anchors.append(row)
+            continue
+        handle = defines[0]
+        other = _HANDLES[1 - _HANDLES.index(handle)]
+        base = resolve_nd_arc_table(row.get(other), anchors)
+        if base is None:
+            out_anchors.append(row)
+            continue
+        grid = np.unique(np.concatenate([w_table[0], base[0], stations]))
+        grid = grid[(grid >= min(w_table[0][0], base[0][0])) & (grid <= max(w_table[0][-1], base[0][-1]))]
+        values = []
+        for g in grid:
+            z = _clip_z(float(_grid_to_z(np.asarray([g]), z_table)[0]), geo)
+            chord, _tw, _pa, _off, (x, upper, lower) = geo.interpolate(round(z, 9))
+            length = _arc_lengths(np.asarray(x, float), np.asarray(upper, float),
+                                  np.asarray(lower, float))[ARC_CONVENTIONS.index(conv)]
+            share = float(np.interp(g, *w_table)) / (length * float(chord))
+            arc = float(np.interp(g, *base)) + (share if handle == "end_nd_arc" else -share)
+            values.append(min(max(arc, 0.0), 1.0))
+        out_anchors.append({**row, handle: {"grid": grid.tolist(), "values": values}})
+    return {**structure, "anchors": out_anchors}
+
+
 def arc_point(x: np.ndarray, upper: np.ndarray, lower: np.ndarray, s: float, *,
               arc_convention: str = "surface") -> tuple[float, float, str]:
     """``(x, y, side)`` of the unit-chord OML point at arc fraction ``s``."""
@@ -290,7 +355,7 @@ def web_feet_series_from_windio_structure(structure: Mapping[str, Any], geo,
         extent = web_span_extent(web, anchors)
         grid = np.unique(np.concatenate([start[0], end[0]]))
         if extent is not None:  # table points outside the span window are placeholders
-            inside = grid[(grid >= extent[0] - 1e-12) & (grid <= extent[1] + 1e-12)]
+            inside = grid[(grid >= extent[0] - _TOL.parameter) & (grid <= extent[1] + _TOL.parameter)]
             grid = inside if inside.size else grid
         zs = _grid_to_z(grid, z_table)
         feet = []
@@ -501,7 +566,7 @@ def _named_cap_series(structure: Mapping[str, Any], geo, z_of_s, *, cap_id,
 def _side_windows_at(series: Sequence[CapSeries], z: float) -> dict[str, tuple[float, float]]:
     out: dict[str, tuple[float, float]] = {}
     for side, zs, rows in series:
-        if not zs[0] - 1e-12 <= z <= zs[-1] + 1e-12:
+        if not zs[0] - _TOL.coincident <= z <= zs[-1] + _TOL.coincident:
             continue
         lo = float(np.interp(z, zs, rows[:, 0]))
         hi = float(np.interp(z, zs, rows[:, 1]))
@@ -566,7 +631,7 @@ def cap_side_windows_fn_from_windio_structure(
         zc = _clip_z(float(z), geo)
         out: dict[str, tuple[float, float]] = {}
         for start, end, g0, g1 in rows:
-            if not g0 - 1e-12 <= g <= g1 + 1e-12:
+            if not g0 - _TOL.parameter <= g <= g1 + _TOL.parameter:
                 continue
             p = arc(zc, float(np.interp(g, *start)))
             q = arc(zc, float(np.interp(g, *end)))

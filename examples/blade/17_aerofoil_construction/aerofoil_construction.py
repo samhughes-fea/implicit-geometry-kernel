@@ -22,7 +22,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 import numpy as np  # noqa: E402
 from _shared.plotting import NAVY, REFERENCE, SERIES, note, plt, save  # noqa: E402
 from implicit_geometry_kernel import Airfoil  # noqa: E402
-from implicit_geometry_kernel.sdf.shapes.naca import naca_four_digit_vertices  # noqa: E402
+from implicit_geometry_kernel.sdf.shapes.naca import naca_four_digit_vertices  # internal: R2 check of the NACA vertex formula
 
 A = (0.2969, -0.1260, -0.3516, 0.2843)
 X = np.linspace(0.0, 1.0, 4001)

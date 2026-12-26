@@ -19,6 +19,7 @@ Package debug log. Identifiers are `CF-nnn`. Cross-link
 | [CF-003](#cf-003) | `transform_second_moments_S_to_B` wrong Ixy sign on `Ixx_B` | **Fixed** (2026-11-05) |
 | [CF-004](#cf-004) | `transform_moments_S_to_B` / `B_to_S` rotate by the opposite twist to points and forces | **Fixed** (2026-11-22) |
 | [CF-005](#cf-005) | Handedness of B left open (R1.15 $\pm$); no map for pseudo-vectors from the swapped Cartesian order | **Fixed** (2026-12-03) |
+| [CF-006](#cf-006) | `so3_log` loses accuracy as 1/(pi - theta)^2 just outside its half-turn branch | **Fixed** (2026-12-18) |
 
 ---
 
@@ -196,3 +197,43 @@ function changes its results. Decision 0025.
 in both orders differ by $-\mathbf{P}_3$ to 1e-12; the in-plane moments follow
 (R1.15); the twist of `rotate_S_to_B` is $-\theta$ about $Z_B$ and $+\theta$ about
 $z$ at five twists; the maps are their own inverse.
+
+## CF-006 — `so3_log` loses accuracy as 1/(pi - theta)^2 just outside its half-turn branch
+
+**Status:** Fixed — 2026-12-18 (found by example frames/03 the same day)
+**Area:** `docs/r/R12_frames_rates.md` (R12.2, R12.3), `frames.so3_log`
+
+### Symptom
+`so3_exp(so3_log(R))` differs from `R` by about $2\times10^{-15}/(\pi - \theta)^2$ for
+angles between $\pi - 10^{-3}$ and the half-turn branch at $\pi - 10^{-6}$: $2\times10^{-9}$
+at $\pi - 10^{-3}$, $2\times10^{-7}$ at $\pi - 10^{-4}$, $2\times10^{-5}$ at
+$\pi - 10^{-5}$ and $2\times10^{-3}$ at $\pi - 10^{-6}$, the branch's edge (200 random
+axes each). Inside the branch it is about $10^{-7}$. Away
+from $\pi$ the round trip is exact to $10^{-16}$.
+
+### Evidence
+`examples/frames/03_rotations_and_typed_tensors` (check 1). For one rotation at
+$\pi - 10^{-5}$: $\theta$ from `arccos` is off by $2.3\times10^{-11}$ and
+$\mathbf{v} = (\mathsf{R} - \mathsf{R}^{\mathsf T})^\vee$ is exact, yet the result is
+off by $2\times10^{-5}$.
+
+### Root cause (diagnosis)
+(R12.2) divides $\mathbf{v}$ by $2\sin\theta$ with $\sin\theta$ evaluated from the
+`arccos` angle. Near $\pi$ an error $\delta\theta \approx \epsilon/\sin\theta$ in that
+angle makes $\sin\theta$ wrong by the relative amount $\epsilon/\sin^2\theta$. The
+skew part already holds $2\sin\theta\,\mathbf{k}$ accurately.
+
+### Fix
+(R12.2) now takes $\sin\theta = |\mathbf{v}|/2$ and
+$\theta = \operatorname{atan2}(|\mathbf{v}|/2, c)$, so the angle is exact to round-off
+at every angle. Past a quarter turn ($c < 0$) the axis comes from the symmetric part,
+$\tfrac12(\mathsf{R} + \mathsf{R}^{\mathsf T}) - c\mathsf{I} = (1 - c)\mathbf{k}\mathbf{k}^{\mathsf T}$
+(R12.3), with $\mathbf{v}$ giving only its sign: $\mathbf{v}/|\mathbf{v}|$ is off by
+$\epsilon/\sin\theta$ there. The old half-turn branch used $\tfrac12(\mathsf{R} + \mathsf{I})$,
+whose skew part is $O(\sin\theta)$, and was the $10^{-7}$ inside the branch.
+
+### Verification
+`tests/blade/test_jet_rates.py::test_so3_log_is_exact_up_to_a_half_turn`: from
+$\pi/2$ to $\pi - 10^{-12}$ the rotation vector and the round trip are exact to
+$10^{-14}$ (50 random axes per angle). Example frames/03 asserts the round trip to
+$10^{-12}$ at every angle; it is about $10^{-15}$.

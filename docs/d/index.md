@@ -13,7 +13,7 @@ and fix log, the feature development log and the tracker.
 | D3 | Testing, CI jobs and scripts | [D3](D3_testing.md); also [tests/README](../../tests/README.md) |
 | D4 | Releases and governance | [Releasing](D4_releases.md), [security](D4_releases/security.md), [code of conduct](D4_releases/conduct.md) |
 | D5 | Design decisions | [Architecture decision records](../decisions/README.md) |
-| D6 | Roadmap | [Refactor plan](../internal/REFACTOR_PLAN.md) |
+| D6 | Roadmap | [Refactor plan](../internal/REFACTOR_PLAN.md); [stacking map](../internal/STACKING_MAP.md): groups, levels and the target tree |
 | D7 | Bug and fix log | [Section (SG)](D7_bug_log/section.md), [blade (BG)](D7_bug_log/blade.md), [frames (CF)](D7_bug_log/frames.md), [sdf (SD)](D7_bug_log/sdf.md), [integration (IN)](D7_bug_log/integration.md); index and open defects in [D7](D7_bug_index.md) |
 | D8 | Internal reports | [Internal notes](../internal/README.md) |
 | D9 | Feature development log | [D9](D9_feature_log.md) |
@@ -48,6 +48,7 @@ D4_releases/security
 D4_releases/conduct
 /decisions/README
 /internal/REFACTOR_PLAN
+/internal/STACKING_MAP
 D7_bug_index
 D7_bug_log/section
 D7_bug_log/blade

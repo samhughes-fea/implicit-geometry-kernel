@@ -8,6 +8,8 @@ from typing import Iterable, Sequence
 
 import numpy as np
 
+from implicit_geometry_kernel._numeric import segment_param
+
 from implicit_geometry_kernel.blade.topology.sizing import EPS_OVER_C
 from implicit_geometry_kernel.mesh.tables import (
     StationDecision,
@@ -27,9 +29,8 @@ def _closest_on_loop_many(loop: np.ndarray, pts: np.ndarray) -> np.ndarray:
     closed = np.vstack([ring, ring[:1]])
     a = closed[:-1]
     ab = np.diff(closed, axis=0)
-    denom = np.maximum((ab * ab).sum(axis=1), 1e-30)
     offset = query[:, None, :] - a[None, :, :]
-    t = np.clip(np.sum(offset * ab[None, :, :], axis=2) / denom, 0.0, 1.0)
+    t = segment_param(np.sum(offset * ab[None, :, :], axis=2), (ab * ab).sum(axis=1))
     proj = a[None, :, :] + t[:, :, None] * ab[None, :, :]
     pick = np.argmin(np.linalg.norm(proj - query[:, None, :], axis=2), axis=1)
     return proj[np.arange(len(query)), pick]

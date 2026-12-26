@@ -3,7 +3,8 @@
 import numpy as np
 
 from implicit_geometry_kernel import Airfoil, BladeGeometry, Station
-from implicit_geometry_kernel.extract import classify_trailing_edge, extract_zero_loops, feature_curve
+from implicit_geometry_kernel.extract import extract_zero_loops, feature_curve
+from implicit_geometry_kernel.extract.curves import classify_trailing_edge
 from implicit_geometry_kernel.sdf import GeometrySolver
 from implicit_geometry_kernel.sdf.nodes import Circle
 
@@ -77,7 +78,7 @@ def test_extract_circle_loop():
     loops = extract_zero_loops(field, 0.0, (-1.5, 1.5, -1.5, 1.5), n=32)
     assert loops
     r = np.linalg.norm(loops[0][:, :2], axis=1)
-    np.testing.assert_allclose(r, 1.0, atol=0.05)
+    np.testing.assert_allclose(r, 1.0, atol=1e-6)
 
 
 def test_feature_curve_two_circles():
@@ -86,7 +87,7 @@ def test_feature_curve_two_circles():
     curve = feature_curve(a, b, zs, (0.5, 0.8))
     assert curve.shape == (3, 3)
     np.testing.assert_allclose(curve[:, 2], zs)
-    np.testing.assert_allclose(curve[:, 0], 0.5, atol=1e-4)
+    np.testing.assert_allclose(curve[:, 0], 0.5, atol=1e-9)
 
 
 def test_classify_te_sharp_naca():

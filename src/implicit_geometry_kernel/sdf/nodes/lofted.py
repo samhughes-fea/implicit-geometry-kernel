@@ -8,8 +8,8 @@ from types import MappingProxyType
 
 import numpy as np
 
-from implicit_geometry_kernel.sdf.kernels.polygon_bvh import build_polygon_accel, sdf_polygon_bvh
-from implicit_geometry_kernel.sdf.kernels.primitives import sdf_polygon
+from implicit_geometry_kernel.sdf.kernels import build_polygon_accel, sdf_polygon_bvh
+from implicit_geometry_kernel.sdf.kernels import sdf_polygon
 from implicit_geometry_kernel.sdf.nodes.base import NO_FEATURE, LeafNode
 
 SectionPolygon = Callable[[float], np.ndarray]

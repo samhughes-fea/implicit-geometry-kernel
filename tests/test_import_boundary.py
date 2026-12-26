@@ -73,7 +73,7 @@ def test_sdf_stands_alone():
         for module in _imports(path):
             if module.startswith("implicit_geometry_kernel."):
                 top = module.split(".")[1]
-                assert top in {"sdf", "profiling", "tolerance", "_env", "_deprecation"}, (rel, module)
+                assert top in {"sdf", "profiling", "tolerance", "_env", "_numeric", "_deprecation"}, (rel, module)
 
 
 @pytest.mark.parametrize("rel", [
@@ -101,28 +101,40 @@ def test_structure_sits_between_sdf_and_section():
                 assert top != "structure", (rel, module)
 
 
+def test_the_modules_beside_the_packages_import_no_package():
+    """Tier 0 (stacking map): the foundation modules import each other and nothing above."""
+    roots = {p.stem for p in PACKAGE.glob("*.py")} - {"__init__"}
+    for path, rel in _library_files():
+        if len(rel.parts) != 1 or rel.stem == "__init__":
+            continue
+        for module in _imports(path):
+            if module.startswith("implicit_geometry_kernel."):
+                assert module.split(".")[1] in roots, (rel, module)
+
+
 # Down-only layers: contract <- sdf, integration, frames <- structure <- catalogue <- section <- blade <- extract
 _LAYER_ALLOWED = {
-    "contract": {"contract", "profiling", "tolerance", "_env", "_deprecation"},
-    "geos": {"geos", "profiling", "tolerance", "_env", "_deprecation"},
-    "sdf": {"sdf", "profiling", "tolerance", "_env", "_deprecation"},
-    "integration": {"contract", "sdf", "integration", "geos", "profiling", "tolerance", "_env", "_deprecation"},
-    "frames": {"contract", "sdf", "frames", "profiling", "tolerance", "_env", "_deprecation"},
-    "structure": {"contract", "sdf", "structure", "profiling", "tolerance", "_env", "_deprecation"},
-    "catalogue": {"contract", "catalogue", "profiling", "tolerance", "_env", "_deprecation"},
+    "contract": {"contract", "profiling", "tolerance", "_env", "_numeric", "_deprecation"},
+    "geos": {"geos", "profiling", "provenance", "tolerance", "_env", "_numeric", "_deprecation"},
+    "sdf": {"sdf", "profiling", "tolerance", "_env", "_numeric", "_deprecation"},
+    "integration": {"contract", "sdf", "integration", "geos", "profiling", "provenance", "tolerance", "_env", "_numeric",
+                    "_deprecation"},
+    "frames": {"contract", "sdf", "frames", "profiling", "tolerance", "_env", "_numeric", "_deprecation"},
+    "structure": {"contract", "sdf", "structure", "profiling", "tolerance", "_env", "_numeric", "_deprecation"},
+    "catalogue": {"contract", "catalogue", "profiling", "tolerance", "_env", "_numeric", "_deprecation"},
     "section": {
         "contract", "sdf", "integration", "frames", "structure", "catalogue", "section",
-        "geos", "profiling", "provenance", "tolerance", "_env", "_deprecation",
+        "geos", "profiling", "provenance", "tolerance", "_env", "_numeric", "_deprecation",
     },
     "blade": {
         "contract", "sdf", "integration", "frames", "structure", "catalogue", "section", "blade",
-        "extract", "geos", "profiling", "provenance", "tolerance", "_env", "_deprecation",
+        "extract", "geos", "profiling", "provenance", "tolerance", "_env", "_numeric", "_deprecation",
     },
     "extract": {
         "contract", "sdf", "integration", "frames", "structure", "catalogue", "section", "blade",
-        "extract", "geos", "profiling", "provenance", "tolerance", "_env", "_deprecation",
+        "extract", "geos", "profiling", "provenance", "tolerance", "_env", "_numeric", "_deprecation",
     },
-    "mesh": {"contract", "blade", "extract", "mesh", "geos", "profiling", "provenance", "tolerance", "_env", "_deprecation"},
+    "mesh": {"contract", "blade", "extract", "mesh", "geos", "profiling", "provenance", "tolerance", "_env", "_numeric", "_deprecation"},
 }
 
 

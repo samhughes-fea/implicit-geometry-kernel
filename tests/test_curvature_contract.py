@@ -58,7 +58,9 @@ def _interior(mesh, geo):
     a few per cent (``blade.patch``); the contract is checked inside.
     """
     t, _ = element_tz(mesh, geo)
-    return _skin(mesh) & (t > 0.15) & (t < 0.85)
+    inside = {k for k, origin in enumerate(mesh.node_origin) if origin == "transition"}
+    plain = np.array([not inside & set(e) for e in mesh.elements])  # a count change's quads are not rectangles
+    return _skin(mesh) & (t > 0.15) & (t < 0.85) & plain
 
 
 def _outward(mesh, normal):
@@ -90,7 +92,7 @@ def test_cylinder_curvature_is_minus_one_over_r_against_an_outward_normal(cylind
     # against an inward one (0, +1/R). Either way the curved direction is the ring.
     curved = np.where(out > 0, c["k1"][skin], c["k2"][skin])
     straight = np.where(out > 0, c["k2"][skin], c["k1"][skin])
-    assert curved * radius == pytest.approx(-out, rel=5e-3)
+    assert curved * radius == pytest.approx(-out, rel=5e-3)  # R8.10: curvature of the meshed ring
     assert np.all(straight == 0.0)
     ring = np.where((out > 0)[:, None], c["d1"][skin], c["d2"][skin])
     assert np.abs(ring[:, 2]).max() < 1e-6
@@ -147,7 +149,7 @@ def test_sphere_curves_both_ways_away_from_an_outward_normal(sphere):
     ring = np.cross(np.array([0.0, 0.0, 1.0]), c["normal"][sel])
     ring /= np.linalg.norm(ring, axis=1, keepdims=True)
     kring = np.einsum("ni,nij,nj->n", ring, c["b"][sel], ring)
-    assert kring * radius == pytest.approx(-out, rel=5e-3)
+    assert kring * radius == pytest.approx(-out, rel=5e-3)  # R8.10: curvature of the meshed ring
 
 
 def test_node_curvature_takes_the_same_contract(cylinder):
@@ -162,7 +164,7 @@ def test_node_curvature_takes_the_same_contract(cylinder):
     radial = nodes.copy()
     radial[:, 2] = 0.0
     out = np.sign(np.einsum("ij,ij->i", nc["normal"][on], radial))
-    assert nc["k1"][on] + nc["k2"][on] == pytest.approx(-out / radius, rel=5e-3)
+    assert nc["k1"][on] + nc["k2"][on] == pytest.approx(-out / radius, rel=5e-3)  # R8.10: curvature of the meshed ring
     patch = node_curvature(mesh, geo, partition=SKIN_LE)
     flip = np.einsum("ij,ij->i", patch["normal"][on], nc["normal"][on]) < 0.0
     assert nc["k1"][on][flip] == pytest.approx(-patch["k2"][on][flip], abs=1e-12)

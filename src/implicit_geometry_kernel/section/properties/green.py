@@ -6,7 +6,7 @@ constructive label (wall solid or core) is emitted as a polygon as for
 the aerofoil or one of its inward offsets is integrated on the smooth curve
 behind it (the section-curve spline and its parallel curves), and only the cuts
 (web faces, cap ends, skin splits) stay straight
-(:class:`~implicit_geometry_kernel.integration.offset_boundary.BoundaryTagger`).
+(:class:`~implicit_geometry_kernel.integration.boundary.offset_boundary.BoundaryTagger`).
 The moments then converge like the spline, not like the polygon.
 
 :func:`section_property_sensitivity` differentiates the same per-label moments
@@ -21,18 +21,18 @@ from typing import Any, Callable, Iterable
 
 import numpy as np
 
-from implicit_geometry_kernel.integration.green import (
+from implicit_geometry_kernel.integration import (
     SecondMomentTensor,
     moment_sensitivity,
     raw_moments,
     tensor_sensitivity,
 )
-from implicit_geometry_kernel.integration.offset_boundary import (
+from implicit_geometry_kernel.integration import (
     BoundaryPath,
     BoundaryTagger,
     polygon_path,
 )
-from implicit_geometry_kernel.sdf.sensitivity import shape_velocity
+from implicit_geometry_kernel.sdf import shape_velocity
 from implicit_geometry_kernel.section.boundary import record_offsets
 from implicit_geometry_kernel.section.boundary.cores import emit_constructive_polygons
 from implicit_geometry_kernel.section.boundary.labels import classify_property_labels
@@ -71,7 +71,9 @@ def _taggers(records: list[tuple[Any, float, Any]], corner_deg: float) -> list[B
     for ring, offsets in groups.values():
         try:
             taggers.append(BoundaryTagger(ring, offsets, corner_deg=corner_deg))
-        except ValueError:
+        except ValueError as exc:
+            from implicit_geometry_kernel.provenance import emit_event
+            emit_event("fallback", "section.properties.green", "a boundary ring could not be tagged and is skipped", error=str(exc))
             continue
     return taggers
 

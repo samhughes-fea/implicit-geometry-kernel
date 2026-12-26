@@ -14,6 +14,8 @@ from typing import Callable, Sequence, Union
 
 import numpy as np
 
+from implicit_geometry_kernel._numeric import segment_param
+
 from implicit_geometry_kernel.blade.airfoil import Airfoil
 from implicit_geometry_kernel.blade.cut import _twist_offset
 
@@ -90,7 +92,7 @@ def _max_distance(points: np.ndarray, poly: np.ndarray) -> float:
     ab = b - a
     length2 = np.sum(ab * ab, axis=1)
     ap = points[:, None, :] - a[None, :, :]
-    t = np.clip(np.sum(ap * ab, axis=2) / np.maximum(length2, 1e-30), 0.0, 1.0)
+    t = segment_param(np.sum(ap * ab, axis=2), length2)
     proj = a[None, :, :] + t[:, :, None] * ab[None, :, :]
     return float(np.linalg.norm(points[:, None, :] - proj, axis=2).min(axis=1).max())
 

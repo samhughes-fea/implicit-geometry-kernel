@@ -39,6 +39,17 @@ SKELETON_CLASSES = ("junction", "partition_boundary", "free_edge", "termination"
 PHI_RANGE_DEG = (30.0, 150.0)
 
 
+def field_runs(graph) -> tuple:
+    """The runs of a shell graph the blade field carries: the loop, the webs and the stringers.
+
+    A stringer is a branch of the graph (one run from its foot on the skin to its free
+    edge or far foot); the field carries it like a web, so its two ends are events of the
+    field and a jet inside its extent has its run (decision 0039, BG-118). The
+    trailing-edge bond is placed from the two skins it joins and is not a run of the field.
+    """
+    return (*graph.loop, *graph.webs, *(r for r in graph.branches if r.surface == "stringer"))
+
+
 def run_t(points: np.ndarray) -> np.ndarray:
     """Normalised arc length in [0, 1] at each point of a run (0 at the first point).
 
@@ -135,7 +146,9 @@ def _loop_ring(graph) -> np.ndarray | None:
         return None
     try:
         ring = graph.loop_polygon()
-    except ValueError:
+    except ValueError as exc:
+        from implicit_geometry_kernel.provenance import emit_event
+        emit_event("fallback", "blade.skeleton", "the loop polygon could not be built, so the skeleton has no ring", error=str(exc))
         return None
     return np.asarray(ring, float)
 

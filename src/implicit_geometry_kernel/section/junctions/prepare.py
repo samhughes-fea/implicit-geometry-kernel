@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from implicit_geometry_kernel.contract.shell_midline_strip import ShellMidlineStrip
+from implicit_geometry_kernel.contract import ShellMidlineStrip
 from implicit_geometry_kernel.profiling import timed_stage
 
 from implicit_geometry_kernel.section.midlines.cap_skin_ray_resample import (
@@ -18,7 +18,7 @@ from implicit_geometry_kernel.section.midlines.cap_skin_ray_resample import (
 )
 from implicit_geometry_kernel.section.junctions.cap_skin_bonds import bond_caps_to_skin
 from implicit_geometry_kernel.section.junctions.cap_web_junctions import insert_cap_web_interior_junctions
-from implicit_geometry_kernel.section.midlines.ring_geometry import normal_2d_ccw, point_to_open_polyline_nearest
+from implicit_geometry_kernel.section.curves import normal_2d_ccw, point_to_open_polyline_nearest
 from implicit_geometry_kernel.section.midlines.skin_split import split_skin_at_junctions
 
 

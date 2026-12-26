@@ -150,7 +150,7 @@ def test_pa_named_web_keeps_blade_x():
         if name not in _web_names(root):
             continue
         assert name in _web_names(mid)
-        assert _mean_blade_x(mid, name) == pytest.approx(_mean_blade_x(root, name), abs=0.08)
+        assert _mean_blade_x(mid, name) == pytest.approx(_mean_blade_x(root, name), abs=1e-6)
 
 
 def test_flapwise_retry_drops_failing_index_not_te():

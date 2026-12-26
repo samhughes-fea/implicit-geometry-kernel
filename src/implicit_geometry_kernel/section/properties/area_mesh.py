@@ -3,22 +3,22 @@ from __future__ import annotations
 from typing import Any
 import numpy as np
 from implicit_geometry_kernel.integration import AreaMesh2D, QuadtreeSpec, build_area_meshes_2d
-from implicit_geometry_kernel.integration.quadtree.tree import (
+from implicit_geometry_kernel.integration import (
     QuadTreeMesh,
     SupportBox,
     leaf_bounds,
 )
-from implicit_geometry_kernel.integration.quadtree.soa_build import build_shared_quadtree
-from implicit_geometry_kernel.integration.quadtree.marching import summarize_quadtree
-from implicit_geometry_kernel.integration.quadtree.quadrature import (
+from implicit_geometry_kernel.integration import build_shared_quadtree
+from implicit_geometry_kernel.integration.area.marching import summarize_quadtree
+from implicit_geometry_kernel.integration.area.quadrature import (
     _attach_center_phi,
     section_properties_all_labels,
 )
-from implicit_geometry_kernel.integration.types import PhiSampler
-from implicit_geometry_kernel.section.midlines.host import (
+from implicit_geometry_kernel.integration import PhiSampler
+from implicit_geometry_kernel.section.inputs import (
     resolve_section_host,
 )
-from implicit_geometry_kernel.sdf.nodes import expr_bbox
+from implicit_geometry_kernel.sdf import expr_bbox
 from implicit_geometry_kernel.profiling import get_stats
 from implicit_geometry_kernel.section.properties.section_evaluator import SectionFieldEvaluator
 
@@ -105,6 +105,51 @@ def _component_supports(
             )
     return supports
 
+def check_refine_band(exprs: dict[str, Any], spec: QuadtreeSpec) -> float | None:
+    """Check that the quadtree's refine test is sound for these fields (decision 0048, RB4).
+
+    A cell is left unrefined when no probe changes sign and every probe has
+    ``|phi| >= refine_band_scale * diag``. Every point of the cell is within one
+    diagonal of a probe, so that is safe while each field's Lipschitz constant is at
+    most ``refine_band_scale``. Returns the largest constant; raises if one is too
+    large; an unknown constant (an undeclared callable leaf) is reported as an event.
+
+    Parameters
+    ----------
+    exprs : dict
+        Label to SDF expression.
+    spec : QuadtreeSpec
+        The quadtree settings.
+
+    Returns
+    -------
+    float or None
+        The largest Lipschitz constant, or None if any is unknown.
+    """
+    from implicit_geometry_kernel.provenance import emit_event
+    from implicit_geometry_kernel.sdf import require_zero_set
+
+    worst = 0.0
+    unknown = []
+    for label, expr in exprs.items():
+        # The area method reads the sign alone: a face inside the solid has no area.
+        lip = require_zero_set(expr, f"the area method ({label})").lipschitz
+        if lip is None:
+            unknown.append(label)
+            continue
+        worst = max(worst, float(lip))
+        if lip > float(spec.refine_band_scale):
+            raise ValueError(
+                f"{label}: Lipschitz constant {lip:.4g} exceeds refine_band_scale "
+                f"{spec.refine_band_scale:.4g}, so the quadtree could skip a boundary"
+            )
+    if unknown:
+        emit_event("unverified", "section.properties.quadtree",
+                   "refine test not checked: field with no declared Lipschitz constant", labels=unknown)
+        return None
+    return worst
+
+
 def build_shared_section_quadtree(
     section: Any,
     spec: QuadtreeSpec,
@@ -114,6 +159,7 @@ def build_shared_section_quadtree(
 
     evaluator = _section_evaluator(section, twist_rad)
     labels = _section_label_keys(section)
+    check_refine_band(evaluator.exprs_for(labels), spec)
     samplers = evaluator.make_samplers(labels)
     supports = _component_supports(samplers, spec, exprs=evaluator.exprs_for(labels))
     multi_sampler = evaluator.make_multi_sampler(labels)
@@ -162,7 +208,20 @@ def section_properties_via_quadtree(
         supports=supports,
         multi_sampler=multi_sampler,
     )
-    props = section_properties_all_labels(mesh, phi_by_label, labels, samplers=samplers)
+    lipschitz = None
+    if spec.cut_rule == "saye":
+        from implicit_geometry_kernel.sdf import require_zero_set
+
+        exprs = evaluator.exprs_for(labels)
+        lipschitz = {}
+        for label, expr in exprs.items():
+            lip = require_zero_set(expr, f"the area method ({label})").lipschitz
+            if lip is None:
+                raise ValueError(f"{label}: cut_rule='saye' needs a declared Lipschitz constant "
+                                 "(sdf.declare_distance) to find every root")
+            lipschitz[str(label)] = float(lip)
+    props = section_properties_all_labels(mesh, phi_by_label, labels, samplers=samplers,
+                                          cut_rule=spec.cut_rule, order=spec.cut_order, lipschitz=lipschitz)
     qt_stats = summarize_quadtree(mesh)
     return props, mesh, qt_stats
 

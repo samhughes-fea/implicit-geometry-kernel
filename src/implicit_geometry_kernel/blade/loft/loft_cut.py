@@ -6,6 +6,9 @@ from typing import Any
 
 import numpy as np
 
+from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES as _TOL
+from implicit_geometry_kernel._numeric import segment_param
+
 from implicit_geometry_kernel.blade.loft.loft_protocol import LoftGeometry
 
 from implicit_geometry_kernel.blade.cut import CellPolygon, SectionCut, SectionWall, _twist_offset
@@ -15,7 +18,7 @@ from implicit_geometry_kernel.blade.loft.loft_tables import (
     _morph_surfaces,
     _morph_surfaces_many,
 )
-from implicit_geometry_kernel.contract.errors import InfeasibleSectionGeometry
+from implicit_geometry_kernel.contract import InfeasibleSectionGeometry
 from implicit_geometry_kernel.section.layout.thickness_limits import (
     MIN_REALISTIC_SKIN_WALL_THICKNESS_M as _MIN_SKIN,
     MIN_REALISTIC_SPAR_WALL_THICKNESS_M as _MIN_CAP,
@@ -201,7 +204,7 @@ class LoftCutMixin:
             the surfaces on the common ``x/c`` grid.
         """
         zs = np.array([s.z for s in self.stations])
-        if z < zs[0] - 1e-12 * max(1.0, abs(zs[0])) or z > zs[-1] + 1e-12 * max(1.0, abs(zs[-1])):
+        if z < zs[0] - _TOL.coincident * max(1.0, abs(zs[0])) or z > zs[-1] + _TOL.coincident * max(1.0, abs(zs[-1])):
             raise ValueError(f"z = {z} lies outside the stations ({zs[0]} to {zs[-1]})")
         k = int(np.clip(np.searchsorted(zs, z, side="right") - 1, 0, len(zs) - 2))
         a, b = self.stations[k], self.stations[k + 1]
@@ -268,13 +271,12 @@ class LoftCutMixin:
         if len(zs) == 0:
             empty = np.zeros(0, float)
             return empty, empty, empty, np.zeros((0, 2)), np.zeros(0), np.zeros((0, 0)), np.zeros((0, 0))
-        lo = station_z[0] - 1e-12 * max(1.0, abs(station_z[0]))
-        hi = station_z[-1] + 1e-12 * max(1.0, abs(station_z[-1]))
+        lo = station_z[0] - _TOL.coincident * max(1.0, abs(station_z[0]))
+        hi = station_z[-1] + _TOL.coincident * max(1.0, abs(station_z[-1]))
         if np.any(zs < lo) or np.any(zs > hi):
             raise ValueError(f"z lies outside the stations ({station_z[0]} to {station_z[-1]})")
         bay = np.clip(np.searchsorted(station_z, zs, side="right") - 1, 0, len(station_z) - 2)
-        span = np.maximum(station_z[bay + 1] - station_z[bay], 1e-30)
-        weight = np.clip((zs - station_z[bay]) / span, 0.0, 1.0)
+        weight = segment_param(zs - station_z[bay], station_z[bay + 1] - station_z[bay])
         samples = getattr(self, "_section_samples", None)
         if samples is not None:
             x = np.asarray(samples[0].x, float)
@@ -441,7 +443,7 @@ class LoftCutMixin:
         outline it re-sliced in the plane normal to the axis (decision 0024).
         """
         from implicit_geometry_kernel.frames import blade_to_chord
-        from implicit_geometry_kernel.sdf.shapes.airfoil import AirfoilSDF
+        from implicit_geometry_kernel.sdf import AirfoilSDF
         from implicit_geometry_kernel.section.spec import SectionGeometry, SectionOptions, SectionSpec
 
         chord, twist, pitch, offset, (x, upper, lower) = interpolated
@@ -585,8 +587,8 @@ class LoftCutMixin:
             station_webs=n_live,
             station_family=fam,
             tip_closure=self._tip_closure_at(z),
+            _wall_reference=getattr(self, "wall_reference", "mid"),
         )
-        object.__setattr__(cut, "_wall_reference", getattr(self, "wall_reference", "mid"))
         if getattr(self, "trailing_edge", "pinch") == "medial":
             from implicit_geometry_kernel.blade.trailing_edge import measures_for_cut
 

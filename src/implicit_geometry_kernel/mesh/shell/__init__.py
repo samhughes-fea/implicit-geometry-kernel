@@ -7,9 +7,11 @@ from implicit_geometry_kernel.mesh.shell.shell_mesh import (
     SURFACES,
     mesh_stations,
     orient_shell_elements,
+    column_shell_mesh,
     shell_mesh,
 )
 
+from implicit_geometry_kernel.mesh.shell.blocks import BLOCK_KINDS, BlockGraph, BlockGraphError, BlockMember, ShellBlock
 from implicit_geometry_kernel.mesh.shell.partition_mesh import PartitionMeshError, partition_mesh
 from implicit_geometry_kernel.mesh.shell.smooth_section import SECTION_CURVES, UnderSampledSection
 from implicit_geometry_kernel.mesh.shell.invariants import (
@@ -32,6 +34,11 @@ from implicit_geometry_kernel.mesh.shell.quadratic import (
 )
 
 __all__ = [
+    "BLOCK_KINDS",
+    "BlockGraph",
+    "BlockGraphError",
+    "BlockMember",
+    "ShellBlock",
     "MID_METHODS",
     "FoldedElementsWarning",
     "PartitionMeshError",
@@ -57,5 +64,6 @@ __all__ = [
     "SURFACES",
     "mesh_stations",
     "orient_shell_elements",
+    "column_shell_mesh",
     "shell_mesh",
 ]

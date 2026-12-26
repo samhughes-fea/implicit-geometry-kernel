@@ -48,7 +48,7 @@ def test_independent_skin_tolerance_moves_the_skin_by_half(setup):
     sigma = 1e-4
     out = NodePositionCovariance(jac, np.diag([sigma**2, 0.0, 0.0]))
     skin = sorted({k for i, s in enumerate(mesh.surface) if s == "skin" for k in mesh.elements[i]})
-    assert np.median(out.radial_std()[skin]) == pytest.approx(0.5 * sigma, rel=0.05)
+    assert np.median(out.radial_std()[skin]) == pytest.approx(0.5 * sigma, rel=0.05)  # R9.17: median over skin nodes
     assert out.std()[:, 2] == pytest.approx(0.0, abs=0.0)
 
 
@@ -92,7 +92,7 @@ def test_first_order_model_matches_monte_carlo_on_the_same_draws(setup):
     moved = out.radial_std() > 0.1 * out.radial_std().max()
     sample = np.sqrt(np.sum(np.std(exact - np.asarray(mesh.nodes), axis=0) ** 2, axis=1))
     linear = np.sqrt(np.sum(np.std(lin - np.asarray(mesh.nodes), axis=0) ** 2, axis=1))
-    assert sample[moved] == pytest.approx(linear[moved], rel=0.03)
+    assert sample[moved] == pytest.approx(linear[moved], rel=0.03)  # R13.7: first-order covariance
 
 
 def test_covariance_entry_point_matches_the_jacobian(setup):

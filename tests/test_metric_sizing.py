@@ -66,7 +66,7 @@ def test_a_cylinder_asks_for_the_sagitta_length_round_and_h_max_along(cylinder):
     met = curvature_metric(st, eps=1e-4, h_max=0.5)
     round_ = np.sqrt(8e-4 * RADIUS)
     lengths = np.sort(met.lengths, axis=1)
-    assert lengths[:, 0] == pytest.approx(np.full(5, round_), rel=1e-2)
+    assert lengths[:, 0] == pytest.approx(np.full(5, round_), rel=1e-2)  # R9.15: curvature metric
     assert lengths[:, 1] == pytest.approx(np.full(5, 0.5))
     # the long direction is the span
     long_dir = np.where((met.lengths[:, 0] > met.lengths[:, 1])[:, None], met.d1, met.d2)
@@ -89,7 +89,7 @@ def test_metric_quality_covers_the_patch_elements_and_is_scale_free(cylinder):
         p = nodes[list(mesh.elements[i])]
         e = np.linalg.norm(np.roll(p, -1, axis=0) - p, axis=1)
         raw.append(e.max() / e.min())
-    assert flat.aspect == pytest.approx(np.asarray(raw), rel=1e-4)
+    assert flat.aspect == pytest.approx(np.asarray(raw), rel=1e-5)
     assert flat.longest * 0.1 == pytest.approx(
         [np.linalg.norm(np.roll(nodes[list(mesh.elements[i])], -1, axis=0) - nodes[list(mesh.elements[i])],
-                        axis=1).max() for i in flat.element], rel=1e-4)
+                        axis=1).max() for i in flat.element], rel=1e-5)

@@ -40,14 +40,14 @@ def test_zero_tilt_stays_chord_normal():
 def test_tilt_rotates_the_web_toward_the_trailing_edge():
     webs = _blade(web_tilt_deg=12.0).section_at(1.0).walls_of("web")
     for web in webs:
-        assert _angle(web) == pytest.approx(12.0, abs=0.5)
+        assert _angle(web) == pytest.approx(12.0, abs=1e-5)
 
 
 def test_each_web_has_its_own_tilt():
     webs = _blade(web_tilt_deg=(0.0, 15.0)).section_at(1.0).walls_of("web")
     angles = sorted(abs(_angle(w)) for w in webs)
-    assert angles[0] == pytest.approx(0.0, abs=0.5)
-    assert angles[1] == pytest.approx(15.0, abs=0.5)
+    assert angles[0] == pytest.approx(0.0, abs=1e-5)
+    assert angles[1] == pytest.approx(15.0, abs=1e-5)
 
 
 def test_two_foot_webs_reject_a_tilt():

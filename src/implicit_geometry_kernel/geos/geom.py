@@ -4,7 +4,8 @@ from __future__ import annotations
 
 import numpy as np
 
-from implicit_geometry_kernel.geos.predicates import orientation
+from implicit_geometry_kernel.geos.predicates import point_in_ring
+from implicit_geometry_kernel.geos.wkb import decode, dumps
 
 
 def _as_xy(coords) -> np.ndarray:
@@ -125,7 +126,6 @@ class Point:
 
     @property
     def wkb(self) -> bytes:
-        from implicit_geometry_kernel.geos.wkb import dumps
 
         return dumps(self)
 
@@ -150,7 +150,6 @@ class LineString:
 
     @property
     def wkb(self) -> bytes:
-        from implicit_geometry_kernel.geos.wkb import dumps
 
         return dumps(self)
 
@@ -211,7 +210,6 @@ class Polygon:
     @property
     def is_valid(self) -> bool:
         from implicit_geometry_kernel.geos import lib
-        from implicit_geometry_kernel.geos.wkb import dumps
 
         if self.is_empty:
             return True
@@ -227,12 +225,9 @@ class Polygon:
         xy = self._ext.coords._xy
         if xy.shape[0] < 3:
             return Point(0.0, 0.0)
-        a2 = _signed_area(xy) * 2.0
-        if abs(a2) < 1e-18:
-            return Point(float(xy[:, 0].mean()), float(xy[:, 1].mean()))
-        x, y = xy[:, 0], xy[:, 1]
-        cx = np.sum((x + np.roll(x, -1)) * (x * np.roll(y, -1) - np.roll(x, -1) * y)) / (3.0 * a2)
-        cy = np.sum((y + np.roll(y, -1)) * (x * np.roll(y, -1) - np.roll(x, -1) * y)) / (3.0 * a2)
+        from implicit_geometry_kernel.geos.polygon import boundary_polygon_centroid
+
+        cx, cy = boundary_polygon_centroid(xy)
         return Point(float(cx), float(cy))
 
     def representative_point(self) -> Point:
@@ -257,7 +252,6 @@ class Polygon:
 
     @property
     def wkb(self) -> bytes:
-        from implicit_geometry_kernel.geos.wkb import dumps
 
         return dumps(self)
 
@@ -314,7 +308,6 @@ class MultiPolygon:
 
     @property
     def wkb(self) -> bytes:
-        from implicit_geometry_kernel.geos.wkb import dumps
 
         return dumps(self)
 
@@ -340,30 +333,40 @@ class GeometryCollection:
 
     @property
     def wkb(self) -> bytes:
-        from implicit_geometry_kernel.geos.wkb import dumps
 
         return dumps(self)
 
 
 def _point_in_ring(x: float, y: float, ring: np.ndarray) -> bool:
-    """Even-odd test, decided by exact orientation signs (decision 0048).
+    """Even-odd test, decided by exact orientation signs (``geos.point_in_ring``, decision 0048)."""
+    return point_in_ring(ring, (x, y))
 
-    A point exactly on an edge is decided as the crossing rule falls; callers that
-    need the boundary use a distance.
+
+def loads(data: bytes):
+    """The kernel geometry of a WKB byte string; empty bytes give an empty polygon.
+
+    Parameters
+    ----------
+    data : bytes
+        ISO WKB as GEOS writes it.
+
+    Returns
+    -------
+    Point | LineString | Polygon | MultiPolygon | GeometryCollection
+        The geometry; multi-points and multi-line-strings come back as a collection.
     """
-    if ring.shape[0] < 3:
-        return False
-    p = (x, y)
-    inside = False
-    q0 = ring[-1]
-    for q1 in ring:
-        y0, y1 = q0[1], q1[1]
-        if (y1 > y) != (y0 > y):
-            lo, hi = (q0, q1) if y0 < y1 else (q1, q0)
-            if orientation(lo, hi, p) > 0:
-                inside = not inside
-        q0 = q1
-    return inside
+    if not data:
+        return Polygon()
+    return decode(data, _WKB_TYPES)
+
+
+_WKB_TYPES = {
+    "Point": Point,
+    "LineString": LineString,
+    "Polygon": Polygon,
+    "MultiPolygon": MultiPolygon,
+    "GeometryCollection": GeometryCollection,
+}
 
 
 __all__ = [
@@ -374,4 +377,6 @@ __all__ = [
     "MultiPolygon",
     "Point",
     "Polygon",
+    "loads",
+    "signed_area",
 ]

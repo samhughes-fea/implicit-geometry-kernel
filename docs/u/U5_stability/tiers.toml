@@ -101,14 +101,18 @@ tolerance = [
 
 [provisional]
 root = [
-    "GeometricIntegrals", "PlyDrop", "SectionSample", "geometric_integrals",
+    "PlyDrop", "SectionSample",
+]
+archive = [
+    "ARCHIVE_FORMAT", "ARCHIVE_SCHEMA", "Archive", "ArchiveError", "load",
+    "recipe_digest", "save",
 ]
 blade = [
     "AxisFrames", "BladeField", "CURVATURE_KINDS", "CutLayerAssignment",
     "FOOT_BAND_KINDS", "FeasibilityMargin", "FeasibilityMargins", "FibrePath",
     "FieldDerivative", "FieldEvent", "FieldLocation", "FieldReport",
-    "GeometricIntegrals", "JetCell", "JetIntegrals", "JetPlacement", "JetProvenance",
-    "JetRates", "JetRegion", "JetRun", "JetTopology", "JointAngles",
+    "JetCell", "JetPlacement", "JetProvenance",
+    "JetRates", "JetRegion", "JetRun", "JetTopology", "JointAngles", "MedialRadii",
     "NormalSectionCut", "PatchDistance", "PlyDrop", "PointLayers", "PointRecord",
     "RunCurve", "RunRates", "SECTION_JET_VERSION", "SectionJet", "SectionSample",
     "SectionSkeleton", "ShellTopologyTemplate", "SkeletonCurve", "SkeletonNode",
@@ -118,8 +122,8 @@ blade = [
     "cap_layer_sides_from_windio_structure", "cap_side_series_from_windio_structure",
     "cap_side_windows_fn_from_windio_structure", "check_feasible",
     "feasibility_along_span", "feasibility_margins", "fixed_angle_path",
-    "foot_sub_partitions", "geodesic_path", "geometric_integrals", "inscribed_radius",
-    "joint_angles", "joint_issues", "parameter_value", "partition_edge_curve",
+    "foot_sub_partitions", "geodesic_path", "inscribed_radius",
+    "joint_angles", "joint_issues", "medial_radii", "parameter_value", "partition_edge_curve",
     "point_layers", "probe", "reference_axis_frames", "resolve_insets", "run_t",
     "section_arc_map", "section_skeleton", "shell_strips_from_graph",
     "signatures_compatible", "solid_regions", "topology_diff", "topology_events",
@@ -135,29 +139,34 @@ contract = [
     "CellWallLoop", "LaminateOffsetRegion", "ShellMidlineStrip", "StripBond",
 ]
 extract = [
-    "classify_trailing_edge", "extract_zero_loops", "feature_curve",
-    "locate_shell_vertex",
+    "extract_zero_loops", "feature_curve", "locate_shell_vertex",
 ]
 frames = [
     "FOREIGN_FRAMES", "FRAME_ID_BY_LETTER", "LETTER_BY_FRAME_ID", "MAPPED_FRAMES",
     "SWAPPED_TO_B_PSEUDO", "SWAPPED_TO_B_VECTOR", "SWAPPED_TO_B_WRENCH", "Screw",
-    "rotate_S_to_B_swapped_order", "screw_between", "so3_exp", "so3_log",
+    "field_unit", "parse_unit", "rotate_S_to_B_swapped_order", "screw_between", "so3_exp", "so3_log",
     "transform_vectors_B_to_swapped", "transform_vectors_swapped_to_B",
 ]
 integration = [
-    "AreaMesh2D", "BoundaryPath", "BoundaryTagger", "ClosedSpline", "FieldMesh2D",
-    "OffsetFamily", "PhiSampler", "QuadCell", "QuadTreeMesh", "ThinWallTensors",
-    "build_area_mesh_2d", "build_area_meshes_2d", "build_shared_quadtree",
-    "ensure_closed", "ring_sums_S", "section_properties_all_labels",
-    "section_properties_from_quadtree", "smooth_contour", "thin_wall_tensors",
+    "AreaMesh2D", "BOUNDARY_POLYGON_SUMS", "BoundaryPath", "BoundaryTagger",
+    "ClosedSpline", "FieldMesh2D", "INTEGRATION_METHODS", "OffsetFamily", "PhiSampler",
+    "QuadCell", "QuadTreeMesh", "ThinWallIntegrals", "as_strips",
+    "boundary_polygon_centroid", "boundary_polygon_sums", "build_area_mesh_2d",
+    "build_area_meshes_2d", "build_shared_quadtree", "ensure_closed", "ring_sums_S",
+    "section_properties_all_labels", "section_properties_from_quadtree",
+    "smooth_contour", "strip_integrals", "thin_wall_integrals",
+    "SupportBox", "label_boundary_segments", "label_fill_polygons", "leaf_bounds",
+    "moment_sensitivity", "polygon_path", "raw_moments", "tensor_sensitivity",
 ]
 mesh = [
+    "ElementAxes", "axis_directions", "element_axes",
     "CurvatureMetric", "HEALTH_CLASSES", "HEALTH_CODES", "HealthClass", "HealthHit",
     "HealthThresholds", "MeshSection", "MeshSegment", "NodePositionCovariance",
-    "NodePositionJacobian", "SectionSolidMesh", "curvature_metric",
+    "LayeredSolidMesh", "NodePositionJacobian", "column_shell_mesh", "face_coordinates", "SectionSolidMesh", "SpanLayer", "TopologyChangeError", "curvature_metric",
     "diff_study_folders", "morph_mesh", "node_jacobian", "node_position_covariance",
-    "node_position_jacobian", "polygon_mesh_ring", "probe_mesh", "run_mesh_health",
-    "section_solid_mesh", "write_mesh_tables", "write_mid_surfaces",
+    "layered_solid_mesh", "node_position_jacobian", "polygon_mesh_ring", "probe_mesh", "run_mesh_health", "write_solid_vtu",
+    "section_solid_mesh", "shell_karhunen_loeve", "shell_medial_radii", "write_mesh_tables",
+    "write_mid_surfaces", "KarhunenLoeve", "karhunen_loeve",
 ]
 plotting = [
     "RETRO_PANELS", "apply_structural_section_axes", "draw_section_sdf_panel",
@@ -166,18 +175,32 @@ plotting = [
     "plot_section_with_cell_wall_loops", "plot_section_with_quadtree",
     "plot_shell_midline_strip_topology", "taxonomy_plot_caption",
 ]
+provenance = [
+    "ENVIRONMENT_PREFIXES", "EVENTS_PER_RULE", "PROVENANCE_SCHEMA", "Provenance",
+    "ProvenanceEvent", "blade_events", "capture_events", "collect_provenance",
+    "dependency_versions", "emit_event", "environment_settings", "kernel_source",
+    "read_provenance", "register_dependency", "register_tolerance", "windio_comment",
+    "write_sidecar",
+]
 sdf = [
-    "DistanceRecord", "declare_distance", "distance_record",
+    "DistanceRecord", "declare_distance", "distance_record", "ZeroSetError", "erosions_of_supersets", "require_zero_set",
     "GradientUnavailable", "declare_gradient", "field_gradient",
+    "LabelTies", "label_ties", "margin_gradient", "LabelRates", "label_rates",
     "ComplementNode", "LawOffsetNode", "MaxNode", "SpanIntervalNode",
     "distance_hessian", "eval_expr", "eval_expr_batch", "intersect_fields",
     "line_field", "subtract_expr", "union_expr",
+    "CallableSDF", "EvalCache", "FieldOffsetNode", "PolylineBandSDF", "TrimNode",
+    "chord_stations", "expr_bbox", "naca_five_digit_vertices",
+    "naca_four_digit_thickness", "naca_four_digit_vertices",
+    "naca_six_series_vertices", "resolve_spacing", "sdf_polyline_unsigned_numba",
+    "shape_velocity",
 ]
 section = [
     "MultiCellSection", "SectionPropertyCovariance", "SectionPropertyJacobian",
     "StationLayoutResolution", "resolve_station_layout", "section_property_jacobian",
 ]
 structure = [
+    "AlongDirection", "FIBRE_RULE_KINDS", "FibreRule", "GeodesicFrom", "check_fibre_rule", "pchip_slopes", "wrap_fibre_angle",
     "BranchContribution", "BranchField", "BuildContext", "BuilderRegistry",
     "Contribution", "MemberBuilder", "RegionContribution", "Structure",
     "StructureAssembler", "StructureError", "TransverseContribution",
@@ -185,6 +208,8 @@ structure = [
 ]
 
 [internal.root]
+GeometricIntegrals = "integration.ThinWallIntegrals"
+geometric_integrals = "SectionCut.integrals() or integration.thin_wall_integrals(cut)"
 FeatureTable = "implicit_geometry_kernel.sdf.FeatureTable"
 FieldSample = "implicit_geometry_kernel.sdf.FieldSample"
 GeometrySolver = "implicit_geometry_kernel.sdf.GeometrySolver"
@@ -195,6 +220,9 @@ TagNode = "implicit_geometry_kernel.sdf.TagNode"
 wall_meta_from_cut = "implicit_geometry_kernel.blade.wall_meta_from_cut"
 
 [internal.blade]
+GeometricIntegrals = "integration.ThinWallIntegrals"
+JetIntegrals = "integration.ThinWallIntegrals"
+geometric_integrals = "SectionCut.integrals() or integration.thin_wall_integrals(cut)"
 FOOT_KINDS = "blade.FOOT_BAND_KINDS"
 KINDS = "blade.CURVATURE_KINDS"
 cap_chord_windows_from_windio_structure = "BladeGeometry.from_windio"
@@ -211,6 +239,9 @@ web_positions_from_windio_structure = "BladeGeometry.from_windio"
 web_span_windows_from_windio_structure = "BladeGeometry.from_windio"
 windio_layer_extents = "blade.layer_extents_from_windio(document, geo, arc_convention=...)"
 
+[internal.extract]
+classify_trailing_edge = "blade.trailing_edge_measures(geo, z).structure_shape"
+
 [internal.frames]
 TWISTED_PITCH_AXIS_BLADE_FRAME = "frames.FRAME_ID_BY_LETTER[frames.FRAME_B]"
 ZERO_TWIST_CENTROID_AXIS_STATION_FRAME = "frames.FRAME_ID_BY_LETTER[frames.FRAME_SPRIME]"
@@ -225,6 +256,8 @@ twisted_pitch_axis_blade_frame_to_naca = "frames.blade_to_chord"
 zero_twist_pitch_axis_station_frame_to_naca = "frames.S_to_naca"
 
 [internal.integration]
+ThinWallTensors = "integration.ThinWallIntegrals"
+thin_wall_tensors = "integration.thin_wall_integrals(midline, thickness)"
 QuadTreeSpec = "integration.QuadtreeSpec"
 build_root_quadtree = "QuadtreeSpec with section_properties_S"
 build_square_root_forest = "QuadtreeSpec with section_properties_S"

@@ -451,6 +451,19 @@ def test_a_sub_layer_of_no_thickness_gives_one_mesh_whatever_the_round_off(ulps)
     assert Counter(mesh.kinds) == {"Q8": 102, "T6": 4} and mesh.n_nodes == 394
 
 
+@pytest.mark.parametrize("layout, cap, size", [("2D-F-LC-0R", 0.020, None), ("3D-F-LC-0R", 0.008, 0.005)])
+def test_a_cap_thicker_than_the_element_size_is_joined_to_its_web_bg155(layout, cap, size):
+    """The web is one element long along a cap's end face, as the cap's row is: no slit between the two."""
+    af = Airfoil.naca4("2418")
+    stations = [Station(0.0, 1.2, af, twist=8.0, pitch_axis=0.3), Station(6.0, 0.8, af, twist=0.0, pitch_axis=0.3)]
+    cut = BladeGeometry(stations, layout, 0.003, cap, 0.002, pitch_axis=0.3, trailing_edge="medial").section_at(2.0)
+    mesh = section_solid_mesh(cut, element_size=size, regions="walls")
+    use = Counter(edge for _, edge, _ in _corner_edges(mesh))
+    # every node of the free boundary is on one closed curve; a slit's two ends are on two
+    ends = Counter(n for edge, count in use.items() if count == 1 for n in edge)
+    assert set(ends.values()) == {2}
+
+
 def test_a_cap_edge_half_the_loop_from_a_web_foot_does_not_take_the_foot():
     """BG-154: on a symmetric aerofoil the other skin's cap edge is half the loop from a web's
     foot, at the same chordwise position. Its two ends wrapped to opposite signs, so it read as

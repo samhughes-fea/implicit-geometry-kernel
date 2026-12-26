@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- **Fixed:** the section and layered solid meshes join a spar cap thicker than the element size to its web (BG-155, #557). The web was divided at the element size along the cap's end face and the cap was not, which left a slit of no width between them: with a 20 mm cap on a 1.07 m chord, at every default, the section's torsion constant was 0.9 % low. The web is now one element long along each side of the cap's rows. Meshes change only where a cap's row is thicker than the element size. (#570)
 - **Fixed:** the section solid mesh at a sharp pinched trailing edge. Its quadratic elements beside the tip, and short ones beside a cap's slanted end face, no longer fold over (BG-156, #558): the mid-side node stood on the loop's half-way column, almost at the edge's first end. The tip is the outline's own trailing point (BG-185, #575); where the skins close slowly the mitre used before lies outside the section, and the tail between the skins' corner and the tip now has columns of its own when it is longer than an element. Other pinched sections move by under 0.2 mm at the tip; the tip of a medial trailing edge is unchanged. (#567)
 - **Changed:** `section_solid_mesh` takes about half the time (#566). Away from the trailing point the row scale only asks whether the medial axis is deeper than the row stack, which one evaluation answers instead of a bisection. Meshes are unchanged, node for node. (#567)
 - **Fixed:** the cap fitting comes back where the caps stop fitting exactly at a web's centre; it looped without end (SG-049, #574). (#540).

@@ -5,7 +5,7 @@
 
 Blades and wings: airfoils, spanwise stations, lofting and cut sections.
 
-60 modules, 19,405 lines, 430 public names. ↑ [Module map](../D11_module_map.md)
+60 modules, 19,490 lines, 430 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.blade`
 
@@ -153,7 +153,7 @@ Feasibility margins of a blade section, signed and in metres (decision 0033, rul
 
 ## `implicit_geometry_kernel.blade.fibre_paths`
 
-Fibre paths on a partition patch: geodesics and fixed-angle curves (plan W7). Module, 262 lines, [source](../../../src/implicit_geometry_kernel/blade/fibre_paths.py).
+Fibre paths on a partition patch: geodesics and fixed-angle curves (plan W7). Module, 334 lines, [source](../../../src/implicit_geometry_kernel/blade/fibre_paths.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -418,7 +418,7 @@ Named scalar design parameters of a blade, for shape sensitivities. Module, 139 
 
 ## `implicit_geometry_kernel.blade.patch`
 
-Smooth partition patches x(t, z) with analytic derivatives and curvature (decision 0017). Module, 803 lines, [source](../../../src/implicit_geometry_kernel/blade/patch.py).
+Smooth partition patches x(t, z) with analytic derivatives and curvature (decision 0017). Module, 816 lines, [source](../../../src/implicit_geometry_kernel/blade/patch.py).
 
 | Name | Kind | Summary |
 |---|---|---|

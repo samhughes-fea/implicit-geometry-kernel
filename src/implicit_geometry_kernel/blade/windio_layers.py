@@ -32,6 +32,7 @@ import numpy as np
 from implicit_geometry_kernel._numeric import segment_param
 
 from implicit_geometry_kernel.blade.topology import anchor_stations
+from implicit_geometry_kernel.blade.trailing_edge import CLOSURE_NAME
 from implicit_geometry_kernel.blade.windio_nd import (
     _anchors_by_name,
     _grid_to_z,
@@ -108,6 +109,11 @@ def _windows_on_loop(geo, z: float, s0: float, s1: float,
         if len(pts) < 2:
             continue
         s = _nearest_arc(p, arc, pts)
+        if run.name == CLOSURE_NAME:
+            window = _window_on_closure(s, _run_t(pts), s0, s1)
+            if window is not None:
+                out[run.name] = window
+            continue
         # At the trailing edge arc 0 and arc 1 meet: a point there may land on
         # either. Keep every point on the run's own side of the seam.
         mid = float(np.median(s))
@@ -133,6 +139,29 @@ def _windows_on_loop(geo, z: float, s0: float, s1: float,
         if tb - ta >= _MIN_DT:
             out[run.name] = (ta, tb)
     return out
+
+
+def _window_on_closure(s: np.ndarray, t: np.ndarray, s0: float, s1: float) -> tuple[float, float] | None:
+    """The part ``(t0, t1)`` of the trailing-edge closure that the arc window ``[s0, s1]`` covers.
+
+    The panel crosses the seam: its points (arcs ``s`` at ``t``) lie beside arc 0 on one
+    side of it and beside arc 1 on the other, so they are read as one arc through 0
+    (BG-151). Where the file measures the arc along the surfaces only, an open base has
+    no arc of its own: ``_SEAM`` of slope then gives each side the half next to it, as
+    where the base counts.
+    """
+    s = np.unwrap(s, period=1.0)
+    s = s - np.round(np.median(s))
+    s = s + (_SEAM if s[0] >= s[-1] else -_SEAM) * (0.5 - t)
+    if s[-1] < s[0]:
+        s, t = s[::-1], t[::-1]
+    s = np.maximum.accumulate(s)
+    for shift in (0.0, -1.0):          # beside arc 0, beside arc 1
+        lo, hi = max(s0 + shift, float(s[0])), min(s1 + shift, float(s[-1]))
+        if hi - lo > 0.0:
+            ta, tb = sorted((float(np.interp(lo, s, t)), float(np.interp(hi, s, t))))
+            return (ta, tb) if tb - ta >= _MIN_DT else None
+    return None
 
 
 def _web_on_section(geo, z: float, s0: float, s1: float,
@@ -161,6 +190,7 @@ def _law(z: list[float], v: list[float]):
     return float(v[0]) if np.allclose(v, v[0], rtol=0.0, atol=1e-12) else TableLaw(z, v)
 
 
+_SEAM = 1e-6  # nd arc; the arc given to a base the file leaves out
 _ZERO_WIDTH = 1e-9  # nd arc; a window this narrow covers nothing
 #: nd arc; a run's end point this far from its neighbour landed on the other surface
 _END_JUMP = 0.25
@@ -338,7 +368,11 @@ def windio_layer_extents(structure: Mapping[str, Any], geo, z_of_s: np.ndarray |
                 if b - a <= _ZERO_WIDTH:
                     continue  # a wrap that starts at arc 1 or ends at arc 0 has no piece there (BG-131)
                 for host, (t0, t1) in _windows_on_loop(geo, z, a, b, arc_convention).items():
-                    per_host.setdefault(host, []).append((z, t0, t1, th))
+                    rows = per_host.setdefault(host, [])
+                    if host == CLOSURE_NAME and rows and rows[-1][0] == z:   # both pieces of a wrap: they meet there
+                        t0, t1 = min(t0, rows[-1][1]), max(t1, rows[-1][2])
+                        rows.pop()
+                    rows.append((z, t0, t1, th))
         position = float(n - idx) if outer_first else float(idx)
         placed = False
         for host, rows in per_host.items():

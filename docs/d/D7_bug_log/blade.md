@@ -157,6 +157,7 @@ entries are from a retired repo-root log.
 | [BG-142](#bg-142) | A windIO web ran past the end of its layers, so its elements there had no layer | **Fixed** |
 | [BG-149](#bg-149) | A web that leaves the section and returns along the span is refused by the partition shell mesher | **Open** |
 | [BG-150](#bg-150) | The section cut raises over a few millimetres of span beside a web's first station | **Fixed** |
+| [BG-151](#bg-151) | windIO layer extents put a piece of every layer of the loop on the trailing-edge closure | **Fixed** |
 | [BG-148](#bg-148) | A flat trailing face left a sliver strip of pressure skin beside the ring start, with triangles outside the closure | **Fixed** |
 | [BG-146](#bg-146) | The partition mesher took up a mesh line that had ended before a later one began, and stopped because the lines crossed | **Fixed** |
 | [BG-145](#bg-145) | A cap that ends beside a concave skin vertex lost its partition over a millimetre of span, which put folded quads in the shell mesh | **Fixed** |
@@ -3671,3 +3672,28 @@ its three foot tests and the sweep fail before the fix. The blade of #525 now cu
 0.5 mm over both windows.
 
 **Status.** Fixed (closes #527).
+
+## BG-151
+
+**Symptom.** On a blade with a flat trailing edge whose sections have a
+`trailing_edge_closure`, `windio_layer_extents` put a piece of every loop layer on that
+panel, on the layer's own arcs: a spar cap on arc 0.31 to 0.41 covered `t` 0.31 to 0.41 of
+the trailing face. The cut's layer assignment then gave the face a share of every layer
+of the section. On a wind blade that put spar-cap carbon at the trailing edge and made
+its sections a few per cent too stiff edgewise. Found by comparing a beam with a shell.
+
+**Root cause.** The panel crosses the seam where arc 0 and arc 1 meet, so its two ends
+land near arc 0 and arc 1. `_windows_on_loop` moves a run's points to the side of the seam
+its median is on. The median of two points, one on each side, is 0.5: nothing moved, and
+the panel read as the whole loop.
+
+**Fix.** The closure is read as one arc through the seam (`_window_on_closure`). Layers
+round the whole section, and layers round the trailing edge, cover it whole; a layer that
+reaches the trailing edge from one side covers the half next to that side, also where the
+file measures the arc along the surfaces only and gives the base none; no other layer has
+a piece on it.
+
+**Test.** `tests/blade/test_windio_layers.py::test_the_trailing_edge_panel_takes_only_the_layers_that_reach_it`,
+in both arc conventions.
+
+**Status.** Fixed (closes #533).

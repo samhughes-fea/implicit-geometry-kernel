@@ -196,11 +196,13 @@ per-element tuple or array has one entry per element, in element order.
 | `layers`, `layer_thicknesses` | per element, keys and m | The stack, inside first; `sum(layer_thicknesses[i])` is the stack's total |
 | `stations` | m | Span stations of the mesh |
 | `bay`, `z0`, `z1`, `owner_z` | int, m | Span bay, its ends, and the station whose partition gives the element its data |
-| `node_host`, `node_arc` | per node, str and m | Where a node's parameters live: `"loop"`, a web, or `""`; its arc position there (decision 0038) |
+| `node_host`, `node_arc` | per node, str and m | Where a node's parameters live: `"loop"`, a web or the trailing-edge bond, or `"face"` inside a rib or the tip closure; its arc position there, NaN in a face (decisions 0038, 0055) |
+| `node_face` | per face-interior node, (ids, –) | The nodes of the face's boundary and one weight each, summing to one: the node is their weighted sum (mean value coordinates, decision 0055) |
 | `section_distance` | $(N,)$ m | Distance of each node from the section at its span; 0 at stations |
 | `element_quality` | structured, one row per element | Aspect, skew, angles, Jacobian, area, shell volume, warp (R9.21) |
 | `edges`, `corners` | structured tables | One row per undirected edge; one per element corner |
 | `skeleton` | `SkeletonLine`s | Tagged mesh lines (junctions, partition boundaries, bands, free edges) with their node id per station |
+| `blocks` | `BlockGraph` or None | The mesh's topology as decided before any node: each member's mesh lines (keys as in `skeleton`), their place and the column count of each segment at each station; `blocks.blocks()` gives every block with its two counts and what fills it |
 | `geometry_digest` | str | SHA-256 of the blade at `stations` |
 | `recipe`, `quality` | | Size controls; per-partition quality rollup |
 

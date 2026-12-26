@@ -5,11 +5,33 @@
 
 The blade's conforming shell mesh, with its checks, fills and writers.
 
-48 modules, 18,010 lines, 241 public names. ↑ [Module map](../D11_module_map.md)
+55 modules, 19,808 lines, 265 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.mesh`
 
 The blade's conforming shell mesh, with its checks, fills and writers. Package, 91 lines, [source](../../../src/implicit_geometry_kernel/mesh/__init__.py).
+
+## `implicit_geometry_kernel.mesh.elements`
+
+Element definitions the meshers share: the five-node transition quadrilateral and its prism. Package, 10 lines, [source](../../../src/implicit_geometry_kernel/mesh/elements/__init__.py).
+
+## `implicit_geometry_kernel.mesh.elements.transition`
+
+The five-node transition quadrilateral and its ten-node prism (R15). Module, 270 lines, [source](../../../src/implicit_geometry_kernel/mesh/elements/transition.py).
+
+| Name | Kind | Summary |
+|---|---|---|
+| `penta5_order` | function | Places in a mesh element of the reference nodes 0..4, from its five nodes' rows. |
+| `penta5_shape` | function | Shape functions `(5,)` and their derivatives `(5, 2)` at `(xi, eta)` (R15.1). |
+| `penta5_rule` | function | Points `(8, 2)` and weights `(8,)`: two by two Gauss points in each half (R15.3). |
+| `penta5_halves` | function | The element's two halves as four-corner quadrilaterals `(4, d)` each (R15.2). |
+| `penta10_shape` | function | Shape functions `(10,)` and derivatives `(10, 3)` of the prism at `(xi, eta, zeta)` (R15.4). |
+| `penta10_rule` | function | Points `(16, 3)` and weights: `penta5_rule` times two Gauss points through the row. |
+| `penta10_halves` | function | The prism's two halves as eight-corner hexahedra `(8, 3)`: lower face then upper, as `penta5_halves`. |
+| `pentaq10_shape` | function | Shape functions `(10,)` and derivatives `(10, 2)` of the quadratic element (R15.5). |
+| `pentaq10_rule` | function | Points `(18, 2)` and weights: three by three Gauss points in each half (R15.7). |
+| `penta25_shape` | function | Shape functions `(25,)` and derivatives `(25, 3)` of the quadratic prism (R15.6). |
+| `penta25_rule` | function | Points `(54, 3)` and weights: `pentaq10_rule` times three Gauss points through the row. |
 
 ## `implicit_geometry_kernel.mesh.export`
 
@@ -34,7 +56,7 @@ Write a `ShellMesh` as legacy ASCII VTK. Module, 225 lines, [source](../../../sr
 
 ## `implicit_geometry_kernel.mesh.export.vtu`
 
-Write a `ShellMesh` as binary XML VTK (`.vtu`). Module, 316 lines, [source](../../../src/implicit_geometry_kernel/mesh/export/vtu.py).
+Write a `ShellMesh` as binary XML VTK (`.vtu`). Module, 318 lines, [source](../../../src/implicit_geometry_kernel/mesh/export/vtu.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -158,7 +180,7 @@ Element Jacobian quality: scaled Jacobian and condition number (R9.21). Module, 
 
 ## `implicit_geometry_kernel.mesh.quality.metrics`
 
-Aspect ratio and Jacobian of a shell mesh, one row per partition run. Module, 477 lines, [source](../../../src/implicit_geometry_kernel/mesh/quality/metrics.py).
+Aspect ratio and Jacobian of a shell mesh, one row per partition run. Module, 478 lines, [source](../../../src/implicit_geometry_kernel/mesh/quality/metrics.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -195,7 +217,47 @@ A probe of the shell mesh: the mesh's own section in a plane (decision 0041, pla
 
 ## `implicit_geometry_kernel.mesh.shell`
 
-Conforming blade shell mesh (quads on skin/webs, triangles on ribs/tip). Package, 63 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/__init__.py).
+Conforming blade shell mesh (quads on skin/webs, triangles on ribs/tip). Package, 69 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/__init__.py).
+
+## `implicit_geometry_kernel.mesh.shell.blocks`
+
+The block graph of a partition shell mesh: its topology, before any node. Module, 258 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/blocks.py).
+
+| Name | Kind | Summary |
+|---|---|---|
+| `PartitionMeshError` | class | The blade is outside what the partition mesher handles yet. |
+| `BlockGraphError` | class | A block graph the mesher cannot fill; the message names the block and the row. |
+| `ShellBlock` | class | One block: a member between two neighbouring mesh lines, over one bay. |
+| `BlockMember` | class | One member's mesh lines and counts at each of its stations. |
+| `BlockGraph` | class | The blocks of a partition shell mesh, their lines and their counts. |
+| `BlockGraph.member` | method | The member called `name`. |
+| `BlockGraph.blocks` | method | Every block, member by member and bay by bay. |
+| `BlockGraph.check` | method | Refuse a graph the mesher cannot fill, before any node is placed. |
+
+## `implicit_geometry_kernel.mesh.shell.counts`
+
+Column counts of a shell segment along the span, solved as one problem. Module, 125 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/counts.py).
+
+| Name | Kind | Summary |
+|---|---|---|
+| `solve_counts` | function | Column count of one segment at each of its stations, of least cost. |
+
+## `implicit_geometry_kernel.mesh.shell.curvature_class`
+
+Element quality of a shell mesh by the curvature class of the surface under it. Module, 134 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/curvature_class.py).
+
+| Name | Kind | Summary |
+|---|---|---|
+| `curvature_classes` | function | The curvature class of each element of `mesh`. |
+| `quality_by_class` | function | Scaled Jacobian of the skin and web quads of `mesh`, by curvature class. |
+
+## `implicit_geometry_kernel.mesh.shell.face_coordinates`
+
+A node inside a rib or the tip closure as a weighted sum of its face's ring (decision 0055). Module, 95 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/face_coordinates.py).
+
+| Name | Kind | Summary |
+|---|---|---|
+| `face_coordinates` | function | Each face-interior node as a weighted sum of its face's boundary nodes (decision 0055). |
 
 ## `implicit_geometry_kernel.mesh.shell.fibre`
 
@@ -207,7 +269,7 @@ Fibre angles of layers on a shell mesh: the fibre rules of decision 0051, evalua
 
 ## `implicit_geometry_kernel.mesh.shell.fields`
 
-Per-element (t, z) coordinates, thickness fields and per-node thickness on a shell mesh. Module, 1,220 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/fields.py).
+Per-element (t, z) coordinates, thickness fields and per-node thickness on a shell mesh. Module, 1,239 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/fields.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -249,7 +311,7 @@ Geometric frames on a shell mesh: oriented normals, reference frames, directors,
 
 ## `implicit_geometry_kernel.mesh.shell.invariants`
 
-Hard invariants of a shell mesh: the pass/fail gate under the quality report. Module, 536 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/invariants.py).
+Hard invariants of a shell mesh: the pass/fail gate under the quality report. Module, 575 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/invariants.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -292,11 +354,10 @@ Element orientation, crossed-triangle repair and welding for the shell mesh. Mod
 
 ## `implicit_geometry_kernel.mesh.shell.partition_mesh`
 
-The (t, z) partition mesher: a structured quad grid on every partition (decision 0015). Module, 1,841 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/partition_mesh.py).
+The (t, z) partition mesher: a structured quad grid on every partition (decision 0015). Module, 2,325 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/partition_mesh.py).
 
 | Name | Kind | Summary |
 |---|---|---|
-| `PartitionMeshError` | class | The blade is outside what the partition mesher handles yet. |
 | `station_ring_points` | function | The skin loop's vertices of a section's shell graph, in loop order, as one closed ring. |
 | `junction_edge` | function | Target edge at a web foot for junction refinement. |
 | `partition_mesh` | function | A structured (t, z) quad mesh of the blade's skin and webs, with rib and tip triangles. |
@@ -359,7 +420,7 @@ Global reach of a shell mesh's offsets (decision 0048, plan RB9). Module, 87 lin
 
 ## `implicit_geometry_kernel.mesh.shell.shell_mesh`
 
-The blade's conforming shell mesh: quads on the skin and webs, polygons on ribs and the tip. Module, 174 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/shell_mesh.py).
+The blade's conforming shell mesh: quads on the skin and webs, polygons on ribs and the tip. Module, 182 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/shell_mesh.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -389,17 +450,25 @@ Smooth section curves for the partition mesher (decision 0017, plan item L4b). M
 | `UnderSampledSection` | class | A section loop's points are too sparse to spline (leave-one-out check failed). |
 | `check_curve` | function | Leave-one-out check of `curve`: raise or warn when a knot is off by more than the tolerance. |
 
+## `implicit_geometry_kernel.mesh.shell.span_fairing`
+
+A strip's columns faired along the span. Module, 153 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/span_fairing.py).
+
+| Name | Kind | Summary |
+|---|---|---|
+| `same_columns` | function | The joins of a bay whose two rows share their `n + 1` columns. |
+| `fair_strip` | function | A strip's node places faired along the span, through the bays where its count changes. |
+
 ## `implicit_geometry_kernel.mesh.shell.spanwise`
 
 Leading- and trailing-edge span lines and the sagitta checks that refine stations. Module, 190 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/spanwise.py).
 
 ## `implicit_geometry_kernel.mesh.shell.stations`
 
-Span stations of the shell mesh: target edge length, anchor and drop stations, grading. Module, 452 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/stations.py).
+Span stations of the shell mesh: target edge length, anchor and drop stations, grading. Module, 267 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/stations.py).
 
 | Name | Kind | Summary |
 |---|---|---|
-| `ShellEvent` | class | A span constraint with feature identity and, when sampled, its bracket. |
 | `mesh_stations` | function | Span stations of the mesh. |
 
 ## `implicit_geometry_kernel.mesh.shell.tolerance`
@@ -428,7 +497,7 @@ Tolerance propagation: covariance of shell-mesh node positions from covariance o
 
 ## `implicit_geometry_kernel.mesh.shell.types`
 
-The shell mesh record types: `ShellMesh` and `MeshRecipe`. Module, 357 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/types.py).
+The shell mesh record types: `ShellMesh` and `MeshRecipe`. Module, 407 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/types.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -439,6 +508,7 @@ The shell mesh record types: `ShellMesh` and `MeshRecipe`. Module, 357 lines, [s
 | `ShellMesh.quads` | property |  |
 | `ShellMesh.triangles` | property |  |
 | `ShellMesh.polygons` | property |  |
+| `ShellMesh.pentagon_rows` | method | The two rows of a five-sided skin or web element: `(wide, narrow)` node ids. |
 | `ShellMesh.station_nodes` | method | Sorted ids of the nodes on station `stations[index]` (`0` is the root, `-1` the tip). |
 | `ShellMesh.edge_use` | method | How many elements use each edge (2 on a smooth sheet, more at a junction). |
 | `ShellMesh.digest` | method | SHA-256 of the mesh content: nodes, connectivity, surfaces, partitions, thickness, eccentricity. |
@@ -452,7 +522,7 @@ The kernel's partition-conformal solid meshes (decision 0049, BG-106). Package, 
 
 ## `implicit_geometry_kernel.mesh.solid.layered`
 
-The layered solid of a blade: the shell mesh's layout pushed through the wall's layers (decision 0049). Module, 2,149 lines, [source](../../../src/implicit_geometry_kernel/mesh/solid/layered.py).
+The layered solid of a blade: the shell mesh's layout pushed through the wall's layers (decision 0049). Module, 2,471 lines, [source](../../../src/implicit_geometry_kernel/mesh/solid/layered.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -476,7 +546,7 @@ The layered solid of a blade: the shell mesh's layout pushed through the wall's 
 
 ## `implicit_geometry_kernel.mesh.solid.section`
 
-The section-plane solid mesh of a cut or jet (decision 0049, BG-106). Module, 2,641 lines, [source](../../../src/implicit_geometry_kernel/mesh/solid/section.py).
+The section-plane solid mesh of a cut or jet (decision 0049, BG-106). Module, 2,648 lines, [source](../../../src/implicit_geometry_kernel/mesh/solid/section.py).
 
 | Name | Kind | Summary |
 |---|---|---|

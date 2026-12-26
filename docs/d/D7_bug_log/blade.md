@@ -142,6 +142,29 @@ entries are from a retired repo-root log.
 | [BG-124](#bg-124) | A windIO round-trip test failed when its two `write_windio` calls straddled a second | **Fixed** |
 | [BG-125](#bg-125) | A cut copied with `dataclasses.replace` lost its trailing-edge treatment and wall reference | **Fixed** |
 | [BG-128](#bg-128) | The shell mesh has no bound on element size against `h`: thin columns on every gallery layout, two layouts do not build | **Open** |
+| [BG-129](#bg-129) | A key crossing found again nanometres from a row gave the shell mesh tens of thousands of rows | **Fixed** |
+| [BG-130](#bg-130) | A windIO layer whose start passes its end along the span was placed round the rest of the loop | **Fixed** |
+| [BG-131](#bg-131) | A windIO layer wrapped from arc 1 left a sliver extent on the pressure side of the trailing edge | **Fixed** |
+| [BG-132](#bg-132) | windIO layer extents are sampled at the blade's stations, so a web that starts between two of them moves a layer edge to another partition unseen | **Fixed** |
+| [BG-134](#bg-134) | A share-mode layer gives no share to a triangle with no two nodes on one row, so the element gets no layer | **Fixed** |
+| [BG-135](#bg-135) | Near a small tip a run's trailing-edge end lands on the other surface, so windIO layer windows cover the wrong part of a loop partition | **Fixed** |
+| [BG-136](#bg-136) | An element in one station's plane has no centroid `t` on its partition, so it gets no layer | **Fixed** |
+| [BG-137](#bg-137) | A partition that lives for less than one mesh row has no row at its death, so its elements get no layer | **Open** |
+| [BG-138](#bg-138) | The windIO layer reader imported the span events from the shell mesher, so the blade package depended on the mesh package | **Fixed** |
+| [BG-139](#bg-139) | A windIO anchor arc given as a width in metres was read as the file's placeholder arc, so a trailing-edge band covered the whole loop | **Fixed** |
+| [BG-140](#bg-140) | A held mesh line between two neighbours at one place stopped the partition mesher with a `TypeError` | **Fixed** |
+| [BG-141](#bg-141) | A partition that goes and comes back between two layer samples got its layers only on its first stretch | **Fixed** |
+| [BG-142](#bg-142) | A windIO web ran past the end of its layers, so its elements there had no layer | **Fixed** |
+| [BG-149](#bg-149) | A web that leaves the section and returns along the span is refused by the partition shell mesher | **Fixed** |
+| [BG-150](#bg-150) | The section cut raises over a few millimetres of span beside a web's first station | **Fixed** |
+| [BG-151](#bg-151) | windIO layer extents put a piece of every layer of the loop on the trailing-edge closure | **Fixed** |
+| [BG-148](#bg-148) | A flat trailing face left a sliver strip of pressure skin beside the ring start, with triangles outside the closure | **Fixed** |
+| [BG-146](#bg-146) | The partition mesher took up a mesh line that had ended before a later one began, and stopped because the lines crossed | **Fixed** |
+| [BG-145](#bg-145) | A cap that ends beside a concave skin vertex lost its partition over a millimetre of span, which put folded quads in the shell mesh | **Fixed** |
+| [BG-147](#bg-147) | A row where a span window ends was meshed from the section just past it, so its nodes were off its mid-lines and a stringer lost its free edge | **Fixed** |
+| [BG-143](#bg-143) | Two mesh rows under a micrometre apart, with folded quads, where a web's span ends | **Fixed** |
+| [BG-144](#bg-144) | The skin split jumped between the two corners of a flat trailing edge along the span, which sheared a whole ring of shell elements | **Fixed** |
+| [BG-133](#bg-133) | A held cap boundary is placed on the wrong side of the web foot its key names, so a cap edge that leaves a web foot stops the mesh | **Fixed** |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
 cylinder cluster, pressure-skin holes, ParaView RGB, IEA 15 wrap, IEA 3.4
@@ -3145,6 +3168,544 @@ transitions (R9.28, R9.29), and held lines keep clear of their neighbours; nine 
 eighteen layouts meet the whole contract and the rest hold between 1 and 22 thin quads.
 The two layouts that do not build wait for plan row SS4b, converging lines for SS4c. Decision 0052 sets the sizing contract; plan rows SS3 to SS6 bring
 the mesher to it, and `tests/mesh/test_shell_sizing_contract.py` records what each
-layout fails until then (#448).
+layout fails until then (#448). The root of the four- and five-web layouts (SS5, first part, #472): the ring
+starts at the trailing-edge vertex in place of the closure's first node, which jumps
+where the aft web starts, and rows beside a short bay are graded two to one (R9.31);
+all eighteen layouts build and none has a quad with scaled Jacobian under 0.36.
+Narrow members (#488): the thin quads left were webs 3 to 13 mm tall near their ends and the strips beside
+their feet, which are the geometry; the contract judges them against the member's own size (decision 0052),
+and every layout meets it.
 
 **Status.** Open.
+
+## BG-129
+
+**Symptom.** The shell mesh of a public wind reference blade (three webs, between-webs
+caps, its windIO layers as layer extents, `h` = 0.5 m) ran for more than 25 minutes
+without finishing. `mesh_stations` returned 35,986 stations for a 97 m span; 8,125 of
+them lay within 20 mm of one point, the closest two 25 nm apart.
+
+**Evidence.** Before the last step of `mesh_stations` the blade had 200 rows. The last
+step, `key_crossing_stations` on those rows, found seven crossings; five of them lay
+25 to 50 nm from a row that was already there (a crossing among the anchors, found
+again from the other side, or one that falls on a regular row). Each became a row, so
+each made a bay of that length, and the pitch grading of decision 0052 rule 4 filled
+the span from it with rows that grow by two per bay.
+
+**Root cause.** Bisection places a crossing only to the noise of the chord fractions it
+compares (about 1e-7 m here), so a crossing at or beside a row can be found again a
+hair from it. `mesh_stations` gave every crossing found between the rows a row of its
+own, however close to a row it was. Rule 3 of decision 0052 says that two events
+closer than `e h` share one row, and rule 1, now built, makes two lines that close one
+mesh line, so such a crossing needs no row of its own.
+
+**Fix.** A crossing found between the rows within `Tolerances.mesh_line` times the
+local target edge of a row shares that row and is reported as a `clamp` event with
+its distance, as an observed event is (R9.26). The blade above has 203 rows, the
+closest 0.13 m apart. Test `test_a_key_crossing_beside_a_row_shares_it_and_says_so`.
+
+**Status.** Fixed 2026-12-24.
+
+## BG-130
+
+**Symptom.** `windio_layer_extents` on a public wind reference blade, sampled at the mesh's
+own rows, raised `ValueError: TableLaw knot positions must be distinct`. With the
+default samples it placed two leading-edge fillers over nearly the whole loop for a few
+metres of span.
+
+**Evidence.** The two fillers narrow to nothing near 56 to 59 m: their start and end
+arcs, interpolated on the file's grid, cross, and the start passes the end by up to
+0.015 of the arc. At those samples `start > end`, which the reader took as a window
+round the trailing edge, from the start round to the end: 99 % of the loop, with both of
+its pieces on the suction cap partition at one sample.
+
+**Root cause.** A window whose start is past its end was always read as a wrap. In
+windIO that is how a layer round the trailing edge is written, but a layer whose start
+and end cross along the span is a window that has closed.
+
+**Fix.** A window wraps only for a layer whose start is past its end all along its span;
+where the start of any other layer passes its end, the layer places nothing (as BG-092
+does for a window of zero width). Test `test_a_window_whose_start_passes_its_end_has_closed`.
+
+**Status.** Fixed 2026-12-24.
+
+## BG-131
+
+**Symptom.** A trailing-edge panel layer written from arc 1 round to arc 0.15 gave, besides
+its suction-side extent, an extent 0.2 % wide at the trailing-edge end of the pressure
+side's trailing-edge partition.
+
+**Root cause.** The wrap is split into the pieces `[start, 1]` and `[0, end]`. With
+`start = 1` the first piece has no width, but `_windows_on_loop` takes a window that
+reaches arc 1 as taking in the run's points at the seam, so it placed a sliver there.
+
+**Fix.** A piece of no width is skipped. Test
+`test_a_wrap_that_starts_at_arc_one_places_nothing_on_the_far_side`.
+
+**Status.** Fixed 2026-12-24.
+
+## BG-132
+
+**Symptom.** On a public wind reference blade with three webs, the layer extents of the
+trailing-edge panel and of the cap disagree with the file between 4.8 m and 6.7 m: the
+panel's extent stops short of its division point inside the trailing-edge partition,
+and the cap partition has no extent for the panel until 6.7 m, though from 4.8 m the
+division point lies on it.
+
+**Root cause.** By default `windio_layer_extents` samples each layer at the blade's
+stations and the layer's own thickness grid, and each extent is a table of `t` on one
+host through those samples. The aft web starts at 4.84 m, between two samples; there the
+cap partition grows to the new web, and the division point moves from the trailing-edge
+partition onto the cap. Between the samples each host's table is interpolated as if
+nothing had changed.
+
+**Workaround.** Pass the mesh's rows as `zs` (`mesh_stations(geo, h=h)`): every event
+row is then a sample. With them and one mesh line per layer edge across partitions, the
+blade above meshes past 4.84 m.
+
+**Second case.** On a public wind reference blade with two webs, about twenty skin
+elements near 17 to 19 m had no layer at all, at h = 1 m. A cap edge crosses a web foot
+there, so the cap and bay partitions split and merge between two stations. Each host's
+table ended at its last station sample, short of the change.
+
+**Fix.** By default the samples are the blade's stations, the mesh's topology events
+(`mesh_stations`' anchors), and two samples at most 1 µm apart on either side of each
+change of the section's partitions between them, found by halving
+(`_partition_changes`). The inboard sample of a change is recorded at the outboard one,
+so a host's table ends on the mesh row of the change, and that row, which has the
+partitions outboard of the change, starts the new partitions' elements. A change that
+comes and goes between two samples with the same partitions is still not seen. With
+this and BG-134, every skin and web element of the blade above has its layers.
+
+**Test.** `tests/blade/test_windio_web_layers.py::test_a_partition_born_between_two_stations_gets_its_layers_from_its_birth`.
+
+**Status.** Fixed (closes #498).
+
+## BG-133
+
+**Symptom.** The partition shell mesh of a public wind reference blade (between-webs
+caps, no layer extents, `h` = 0.5 m) raises `PartitionMeshError` at 42.3 m: the aft web's
+pressure-side foot and the pressure cap's trailing-edge boundary swap.
+
+**Evidence.** The boundary leaves the foot near 42.3 m and moves aft of it. From that
+row on it is real, keyed with slot `None` (before the first foot round the ring).
+Inboard it is held, but at u = 0.2988, forward of the foot (u = 0.2947), next to the
+other held boundary of the same partition pair, whose slot is the aft web's foot. That
+one is held at u = 0.2921 at 42.32 m, aft of the foot it is keyed after.
+
+**Root cause.** A held web foot was placed twice. `_track_boundaries` keys a boundary
+by the foot line before it round the ring (its slot), and reads the feet from
+`foot_lines`, where a foot whose web is absent is held among the feet alone. The lines
+of a station were then held again all together, and that pass placed the absent foot
+anew, among boundaries and band edges as well. On the blade above the aft web starts at
+11.7 m: inboard of it the pressure cap's edge at `u` = 0.2675 was keyed as before the
+foot, which `foot_lines` held at 0.2758, but the second pass held the foot at 0.2545,
+behind the edge. From there on the edge's held line stood on the wrong side of the
+foot, and where the cap edge left the foot again at 42.3 m it took up its old key
+across it.
+
+**Fix.** The lines of a station are held with the held feet where `foot_lines` has
+them (`_hold_among_feet`), so a boundary's key and its place agree at every station
+and a held boundary stays on its slot's side of the foot. The blade above meshes. The
+eighteen gallery layouts still meet the sizing contract; a layout with a web that
+starts or stops inside the span has its held feet, and so some nodes, in other places
+than before.
+
+**Test.** `tests/test_partition_mesh.py::test_a_held_web_foot_stays_on_its_side_of_the_boundaries_keyed_to_it`.
+
+**Status.** Fixed (#496, closes #494).
+
+## BG-134
+
+**Symptom.** With layer edges as covered shares (`mesh_lines="span"`), one skin element
+of a public wind reference blade had no layer, though its centroid lies inside its
+partition's layer windows.
+
+**Root cause.** `_covered_share` groups an element's nodes by row and takes the overlap
+of each row's `t` interval with the window. A triangle that zips two lines meeting
+between stations (BG-099) has its three nodes on three rows, so no row had two nodes,
+the share was 0, and every layer was left out.
+
+**Fix.** An element with no row of two nodes takes its own `t` interval against the
+window at its centroid.
+
+**Test.** `tests/mesh/test_layer_share_rows.py::test_a_triangle_with_no_two_nodes_on_a_row_takes_its_own_width`.
+
+**Status.** Fixed (closes #498).
+
+## BG-135
+
+**Symptom.** On a public wind reference blade, skin elements in the last 3 m before the
+tip had no layer, or only some of their layers, though the file's whole-loop layers
+cover them. The suction skin's window of the whole-loop layer shrank from `t` = 0 at
+93 m to `t` = 0.98 at the tip.
+
+**Root cause.** `_windows_on_loop` projects each loop run's points onto the outer
+mould line's arc. Near the tip the section is small, and the run's end at the
+trailing edge landed on the other surface (arc 0.85 for a suction run whose next
+point is at 0.16). The seam fix only moves points more than half the loop away, so the
+end stayed, and once the run was put in arc order every point took its arc. The
+tip sample's window was then near empty, and the tables interpolated towards it.
+
+**Fix.** A window of the whole loop covers every loop partition whole, with no
+projection. A run's end more than 0.25 of arc from its neighbour takes its
+neighbour's arc.
+
+**Test.** `tests/blade/test_windio_layers.py::test_near_a_small_tip_a_suction_window_stays_off_the_pressure_skin`.
+
+**Status.** Fixed (closes #498).
+
+## BG-136
+
+**Symptom.** On a public wind reference blade, elements at the row where both webs end
+(all their nodes on one station) had no layer.
+
+**Root cause.** `element_tz` projects an element's centroid onto its partition's run.
+An element that lies in one station's plane, where partitions merge on a row, has its
+centroid off the mid-surface, and the section at that `z` already has the merged
+partitions, so the centroid had no `t` and `assign_layer_extents` skipped the
+element.
+
+**Fix.** An element whose centroid has no `t` takes the mean `t` of its nodes on its
+partition.
+
+**Test.** `tests/blade/test_windio_web_layers.py::test_an_element_whose_centroid_is_off_its_partition_takes_its_nodes`.
+
+**Status.** Fixed (closes #498).
+
+## BG-137
+
+**Symptom.** On a public wind reference blade at h = 0.5 m, four skin elements near
+87.4 m (0.08 m² of 1,086 m²) have no layer. Their partition, a pressure-side bay,
+exists on the mesh row at 87.30 m and not at their centroids.
+
+**Root cause.** The bay lives for less than one mesh row. The partition mesher has a
+row where it exists but none where it ends, so the row's elements carry the
+partition past its end. The layer samples do not see it either: it comes and goes
+between two samples whose partitions are the same.
+
+**Status.** Open: the partition's end should be a mesh row (a topology event), or its
+elements should take the partition they lie on.
+
+## BG-138
+
+**Symptom.** After the fix of BG-132 the layering tests failed on the main branch
+(`tests/test_doors.py`, two tests of `tests/test_import_boundary.py`), with the
+bare-literal ceiling, the loose-test-tolerance ceiling and the module map.
+
+**Root cause.** `blade/windio_layers.py` samples beside each topology event and took
+the events from `mesh.shell.stations._anchor_stations`: a module of the blade package
+importing the mesh package, and an underscore name across directories (decision
+0053). The inventory of span events (a web's entry and exit, a cap meeting the
+closure, the ends of authored windows, key crossings) is blade topology that the
+mesher reads, not part of the mesher. The same change added a bare `1.0e-6` and a test
+tolerance of `1e-3`.
+
+**Fix.** The inventory moved, unchanged, to `blade/topology/crossings.py`
+(`ShellEvent`, `shell_events`, `anchor_stations` on the `blade.topology` door);
+`mesh.shell.stations` imports it under the names it had, and the layer reader takes
+it from the door. `_EVENT_SIDE` is the solve tolerance (the same value), and the test
+compares to `1e-5`. No result changes.
+
+**Test.** `tests/test_doors.py`, `tests/test_import_boundary.py`,
+`tests/test_tolerance_model.py`, `tests/test_no_masking.py`.
+
+**Status.** Fixed (closes #502).
+
+## BG-139
+
+**Symptom.** On two public wind reference blades the trailing-edge reinforcement
+layers covered the whole loop, and the shell's layer mass was about twice the
+published blade mass on one of them.
+
+**Root cause.** A windIO anchor can give one arc as `width` (metres along the outer
+mould line) from its other arc; `width.defines` names the arc it defines, and the
+file's own table for that arc is a placeholder (a band from arc 0 with an end of 1).
+The reader took the placeholder table as the arc.
+
+**Fix.** `resolve_arc_widths` (`blade/windio_arc.py`) turns each width that defines
+one arc into that arc: the other arc plus the width (an end) or minus it (a start),
+as a fraction of the arc length, at each sample of the two tables and at each of the
+blade's stations. `blade_from_windio` and `layer_extents_from_windio` resolve the
+widths before they read the anchors.
+
+**Test.** `tests/blade/test_windio_layers.py::test_an_anchor_arc_given_as_a_width_is_that_width_along_the_surface`.
+
+**Status.** Fixed (closes #499).
+
+## BG-140
+
+**Symptom.** With BG-139 fixed, the partition mesh of one public wind reference blade
+stopped with `TypeError: '>' not supported between instances of 'NoneType' and 'tuple'`
+in `_held_u`.
+
+**Root cause.** `_held_u` found a held line's neighbours with `max` and `min` over
+`(u, key)` pairs. Two neighbours at one `u` were then ordered by key, and the keys
+were of kinds that do not compare.
+
+**Fix.** The neighbours are ordered by `u` alone.
+
+**Test.** `tests/mesh/test_layer_share_rows.py::test_a_held_line_between_two_neighbours_at_one_place_takes_its_fraction`.
+
+**Status.** Fixed (closes #499).
+
+## BG-141
+
+**Symptom.** With BG-139 fixed, 47 skin elements of one public wind reference blade at
+h = 1 m, on a pressure-side bay between 70 m and 89 m, had no layer.
+
+**Root cause.** The bay is a sliver where a cap edge runs along a web foot, and it goes
+and comes back several times along the span. `_partition_changes` only bisected
+between consecutive samples whose partitions differ. The blade's stations either
+side of the stretch both had the bay, so its deaths and rebirths were not seen, and
+the layer tables on the bay stopped at its first death. Before BG-139 the
+trailing-edge band's whole-loop placeholder covered the bay and hid this.
+
+**Fix.** `_partition_changes` first probes each interval of the samples at most
+`span / 400` apart, then bisects each change as before. A change that comes and goes
+between two probes is still not seen (BG-137).
+
+**Test.** `tests/blade/test_windio_layers.py::test_a_partition_that_goes_and_comes_back_between_two_samples_is_seen`.
+
+**Status.** Fixed (closes #499).
+
+## BG-142
+
+**Symptom.** On a public wind reference blade, web elements past 0.939 of the span had
+no layer: the file's web layers have zero thickness there, but the webs ran on to the
+tip, so a solver deck could not be built for those elements.
+
+**Root cause.** A windIO web's span came from its arc tables (or its explicit
+`start_nd_span` / `end_nd_span`) alone. Its layers' thicknesses did not end it, so a
+web with no layer left was still built.
+
+**Fix.** `end_webs_with_their_layers` (`blade/windio_nd.py`) narrows the span of each
+web that the file gives layers to the first and last grid points where one of them
+has positive thickness, as the layer extents end. `blade_from_windio` applies it
+before it reads the webs. A web the file gives no layer keeps its span.
+
+**Test.** `tests/blade/test_windio_web_layers.py::test_a_web_ends_where_its_layers_end`,
+`tests/blade/test_windio_web_layers.py::test_a_web_with_no_layers_keeps_its_span`.
+
+**Status.** Fixed (closes #504).
+
+## BG-149
+
+**Symptom.** A blade of circular sections whose chord narrows from 1.5 m to 1 m and
+widens again over 2 m of span, with the `3D-F-LE-10R` layout, is refused by the partition
+shell mesher: `web 'shear_web_2' stops and starts again inside the span; the partition
+mesher needs one unbroken run`.
+
+**Root cause.** The third web does not fit the narrow part of the blade: the shell graph
+has three webs for z < 0.55 m and from 1.5 m, and two between. The mesher follows each
+web as one run of stations with one strip, and refuses a web with two runs.
+
+**Fix.** Each unbroken run of stations is a strip of its own
+(`mesh.shell.partition_mesh._station_runs`): its ends are found, its counts follow its
+height and its columns are faired run by run, and it is a member of the block graph of
+its own (`shear_web_2`, `shear_web_2#2`). The web's feet stay one pair of mesh lines
+along the whole span, held between the runs as before a web starts. Two runs with fewer
+than three rows between them are still refused, since each run reaches one row past its
+last station and a row without the web must part them.
+
+The blade also has a web that starts beside the trailing point of its round section,
+where for a few millimetres of span the caps meet round the trailing edge and the
+section has no closure. A station without a closure shut the closure's segments of
+the nearest station that has one, and the web's two feet stood among them: they were
+moved onto the trailing-edge vertex, off the web, and the elements beside them
+folded. A web foot that is there at such a station now stays where it is, and only
+the segments between it and the vertex are shut (`_collapse_closure`).
+
+**Test.** `tests/mesh/test_shell_web_runs.py`.
+
+**Status.** Fixed (closes #526).
+
+## BG-148
+
+**Symptom.** `main` failed
+`tests/test_trailing_edge_mesh.py::test_closure_and_bond_change_over_in_one_bay[cylinder]`:
+a blade from a root cylinder through a flat trailing face to a sharp one had skin
+triangles in the pressure skin, in three bays, where every skin triangle was the closure's.
+
+**Root cause.** Since BG-144 the skin is split at the pressure-side corner of a flat
+trailing face, so the face (the closure) is wholly on the suction side and ends on the
+ring's start. `_StationLoop.boundaries` holds every partition boundary but the ring
+start, so the closure's boundary with the pressure skin, a line of the mesh where the
+closure reaches round the trailing-edge vertex, was absent there and was held where it
+last stood, a few millimetres from the start. Where the local edge is short that is more
+than the meeting tolerance: a strip of one column, pressure skin by its section, which
+ended in a triangle where the line met the start.
+
+**Fix.** Where the ring starts at the end of the closure, the closure's boundary is there,
+on the start (`_StationLoop`), and `_track_boundaries` takes it as the line of its kind
+pair whatever web foot that line followed before. The strip then ends where the closure's
+own part ends, in the closure's triangle.
+
+**Test.** The test named above.
+
+**Status.** Fixed (closes #522).
+## BG-146
+
+**Symptom.** The partition mesher stopped with "the skin loop's mesh lines change order or
+number" near the tip of a public wind reference blade, where the cap narrows in a step.
+
+**Root cause.** `_track_boundaries` gave a partition boundary to the nearest line of its
+kind pair and web foot, however long ago that line had ended. A cap edge that jumped
+matched the line it had left near the root, by chance of position. That line had been
+held on one side of the cap's newer lines all along the span, and the edge was on the
+other.
+
+**Fix.** A line that ended before another of its kind pair and foot began is not taken up
+again; the boundary starts a new line. A line that is only absent for some stations is
+still the same line after them.
+
+**Test.** `tests/mesh/test_track_boundaries.py`.
+
+**Status.** Fixed (closes #518).
+
+## BG-145
+
+**Symptom.** A public wind reference blade's shell graph had no pressure-side cap partition
+over two stretches of span a millimetre or so long. The windIO layer extents changed
+partitions at both ends of each stretch, so the partition shell mesh had rows that close
+together, with folded quads between them.
+
+**Root cause.** The skin is slightly concave at some vertices, and as the cap's end passes
+one, its end vertex and the next share that vertex as their nearest skin point.
+`_spread_shared_feet` refused a shared foot at an end of the cap, so
+`bond_caps_to_skin` left the cap without bonds there, and the skin was not split at it.
+
+**Fix.** The end vertex keeps the shared foot, and the rest of the run is spread from
+there to the next foot (`section/junctions/cap_skin_bonds.py`). A cap whose vertices all
+share one foot is still refused.
+
+**Test.** `tests/test_cap_keys_follow_cut.py::test_shared_feet_at_a_cap_end_are_spread_from_the_end`,
+`tests/test_cap_keys_follow_cut.py::test_a_cap_ending_beside_a_concave_skin_vertex_is_bonded`.
+
+**Status.** Fixed (closes #516).
+
+## BG-143
+
+**Symptom.** A shell mesh with windIO layer extents had two span rows under a
+micrometre apart wherever a web's span window ended inside the blade. The quads between
+them were folded, and a shell solver stopped on their Jacobian. Three public wind
+reference blades had such rows, more of them since webs end with their layers (BG-142).
+
+**Root cause.** The section exactly at the end of a span window still has the web, so
+`_partition_changes` found the change of partitions just outboard of the end, and
+`_span_samples` recorded it at the outboard sample. The outboard layers then started a
+solve tolerance past the end, and the mesher put a row there as well as at the end. The
+extra row also hid a second fault: a bay takes its partitions from the row at its root,
+so without it the bay past the end was given the partitions inboard of the end, which
+have no layers there.
+
+**Fix.** `_span_samples` (`blade/windio_layers.py`) records a change beside a topology
+event on the event's own row, on whichever side it is. `_graphs_past_ends`
+(`mesh/shell/partition_mesh.py`) reads a row where a span window ends just outboard of
+that end, as `web_events` already does for a web that leaves the section by itself. The
+ending web's strip still reaches the row, from the section just inside its span.
+That reading of the whole row was wrong and is replaced in [BG-147](#bg-147).
+
+**Test.** `tests/blade/test_windio_web_layers.py::test_a_web_end_is_one_mesh_row`.
+
+**Status.** Fixed (closes #512).
+
+## BG-144
+
+**Symptom.** Where a round root blends into a thick flat-back section, one bay of the
+partition shell mesh had every skin quad sheared round the section by up to the height
+of the trailing face, which can be several times the bay's length. Some of the quads
+were concave, and the shell model was far too soft there.
+
+**Root cause.** `split_closed_ring_ss_ps` split the skin mid-line at `argmax` of the
+chordwise position. The two corners of a flat trailing edge square to the chord are
+equally far aft, so round-off chose one corner at one station and the other at the next.
+The ring of mesh nodes starts at that vertex, so all its nodes moved round with it.
+
+**Fix.** `_trailing_vertex` (`section/walls/outer_skin.py`) takes the pressure-side vertex
+of those that tie within the coincidence tolerance. That is the corner most stations had.
+
+**Test.** `tests/section/test_skin_ss_ps_taxonomy.py::test_flat_trailing_edge_splits_at_one_corner`.
+
+**Status.** Fixed (closes #513).
+
+## BG-147
+
+**Symptom.** Six slow tests failed on `main` after the fix for BG-143: four in
+`tests/test_web_span_window.py` with "junction nodes off a mid-line" (by about 1e-8 m),
+and two stringer tests, one with duplicate elements and one with no free edge on the
+stringer.
+
+**Root cause.** `_graphs_past_ends` replaced the whole section of a row where a span
+window ends by the section a solve tolerance outboard. The row's nodes then lay on that
+section, not on the row's own, and the ending member was no longer on the row: a web was
+fetched back from a third section just inside its span, and a stringer was not. Only one
+thing needed the outboard section: the partition names of the bay that starts on the row.
+
+**Fix.** The row keeps its own section. `_loops_past_ends` gives the skin loop just past
+each such end, and a skin element whose bay starts on the row takes its partition from
+that loop (`mesh/shell/partition_mesh.py`).
+
+**Test.** The six tests above, and `tests/blade/test_windio_web_layers.py::test_a_web_end_is_one_mesh_row`,
+which now builds its mesh with `strict=True`.
+
+**Status.** Fixed (closes #520).
+
+## BG-150
+
+**Symptom.** On a blade of circular sections whose chord swells from 1 m to 1.5 m over
+2 m of span, with the `5D-F-PA-10R` layout, `shell_graph_at(geo, z)` raised
+`InfeasibleSectionGeometry: ShearWebComponent foot cannot reach the skin mid-surface
+along its axis` for 0.0105 m <= z < 0.018 m, and again at the other end of the span. The
+section has three webs before the window and four after it. The shell mesh built, since
+no row of it fell in the window, but `element_curvature` of that mesh raised: one bay's
+centroids were in it. Found while measuring shell quality by curvature class (#525).
+
+**Root cause.** A web's foot on the skin mid-surface lies `(t/2) / sin(a)` along its axis
+past the inner-skin anchor, where `a` is the angle between the axis and the skin.
+`ShearWebComponent._extend_to_skin_mid_surface` searched only `max(4 t, 1 mm)` along the
+axis. The webs of a `-PA` layout are anchored in metres from the pitch axis, so as the
+chord grows the aft web enters the section beside the trailing point of the circle,
+where the skin is nearly parallel to a flapwise web: at z = 0.0104 m the foot was 37 mm
+past the anchor and the search stopped at 16 mm. The anchor resolver had already found
+the web to fit (it has inner-skin intercepts), so the cut raised in place of building it.
+Any layout puts a web there whose skin turns parallel to it; nothing in it is particular
+to this blade.
+
+**Fix.** The foot search reaches the whole section (the diagonal of the outline's bounding
+box), which bounds every foot, and its sampled fallback steps by under half a skin gauge
+however long the search is. The outward hit nearest the anchor is still the one taken.
+The web is in the section from the first station at which it has inner-skin intercepts.
+
+**Test.** `tests/section/test_web_foot_shallow_angle.py`: every cut beside the web's start
+on a widening round `5D-F-PA-10R` blade builds, its web count steps from three to four once,
+and the aft web's feet are on skin nodes of the mid-line, under 15 degrees from it. Two of
+its three foot tests and the sweep fail before the fix. The blade of #525 now cuts at every
+0.5 mm over both windows.
+
+**Status.** Fixed (closes #527).
+
+## BG-151
+
+**Symptom.** On a blade with a flat trailing edge whose sections have a
+`trailing_edge_closure`, `windio_layer_extents` put a piece of every loop layer on that
+panel, on the layer's own arcs: a spar cap on arc 0.31 to 0.41 covered `t` 0.31 to 0.41 of
+the trailing face. The cut's layer assignment then gave the face a share of every layer
+of the section. On a wind blade that put spar-cap carbon at the trailing edge and made
+its sections a few per cent too stiff edgewise. Found by comparing a beam with a shell.
+
+**Root cause.** The panel crosses the seam where arc 0 and arc 1 meet, so its two ends
+land near arc 0 and arc 1. `_windows_on_loop` moves a run's points to the side of the seam
+its median is on. The median of two points, one on each side, is 0.5: nothing moved, and
+the panel read as the whole loop.
+
+**Fix.** The closure is read as one arc through the seam (`_window_on_closure`). Layers
+round the whole section, and layers round the trailing edge, cover it whole; a layer that
+reaches the trailing edge from one side covers the half next to that side, also where the
+file measures the arc along the surfaces only and gives the base none; no other layer has
+a piece on it.
+
+**Test.** `tests/blade/test_windio_layers.py::test_the_trailing_edge_panel_takes_only_the_layers_that_reach_it`,
+in both arc conventions.
+
+**Status.** Fixed (closes #533).

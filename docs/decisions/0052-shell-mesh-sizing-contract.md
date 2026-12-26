@@ -88,10 +88,16 @@ curved ones up to the last item:
 
 - Topology before nodes. The blocks of the mesh (a partition between two mesh lines
   over a run of rows) are one explicit graph, checked before a node is placed, as in
-  multi-block grid generators. Plan row SS4b.
+  multi-block grid generators. Plan row SS4b. Built as `mesh.shell.BlockGraph` (#490):
+  the mesher makes it and checks it before its first node, an error names the block
+  and the row, and the mesh keeps it as `ShellMesh.blocks`.
 - Counts are one problem. The column counts of all blocks are solved together
   (interval assignment), with the per-segment rule of rule 2 as the fallback. Plan row
-  SS7.
+  SS7. Built as an option (`counts="solve"`, #497) and measured on the eighteen
+  gallery layouts: the problem separates by segment, its exact solution meets the
+  contract with the same worst quality as the per-segment rule and up to 6 % fewer
+  elements, and is not better in quality. The per-segment rule stays the default; a
+  change of default is a maintainer decision.
 - A density change is a clamp of one row. The three-to-one quad pattern is the default.
   A row of five-sided elements, which changes a count by one with no inside nodes, is
   an option and not a replacement (maintainer decision). Plan row SS8.
@@ -112,3 +118,33 @@ kind of skin triangle outside the trailing-edge closure, and the strict check ad
 it only at a node two skeleton lines share. The trailing-edge closure's extent is
 read per station. Left open: a web within `e` edges of another line over its whole
 height (a narrow member), where meeting would leave the web no height.
+
+**Rule 4 as built, first part (23 Dec 2026).** A gap beside a bay shorter than half
+the target edge is filled with rows at equal steps of a size function that grows by
+two per bay from that bay (R9 (R9.31)); gaps with no short bay beside them keep
+their equal bays, so blades without a close event keep their rows. The inverted
+quads at the root of the four- and five-web layouts were not a matter of pitch: the
+ring started at the closure's first node, which jumps where the aft web starts, and
+now starts at the trailing-edge vertex (R9 Section 3.18). Left open: row pitch by
+span curvature.
+
+**Pentagon transitions, as built (23 Dec 2026).** Rule 2 says "in quads", and that
+stays the default. `transitions="pentagon"` is an option beside it: a count changes
+by one in a single five-sided element with no node inside the bay (R9 (R9.32)), so
+the counts need no parity and a strip can lose one column where the quad pattern
+needs room for two. The contract's bounds are the same in both modes. A change of
+default is a maintainer decision on the comparison over the gallery layouts.
+
+**A member narrower than the edge asked for (maintainer decision of 23 Dec 2026).**
+A web a few millimetres tall near its end, the skin strip between its foot and the
+trailing edge, and a trailing-edge face a few millimetres wide are the geometry: the
+member keeps its true extent (as a web that runs into the trailing edge keeps its
+true end), and no line gives way, since a web's foot does not move. The contract's
+shortest-edge bound is therefore taken against the smaller of the edge the sizing
+rule asks for and the member's own width there: `element_quality["target_edge"]` of
+a web element is at most the web's height at the two stations of its bay, and that
+of an element in a strip of one column between two lines that are both there (or in
+the trailing-edge closure) is at most the strip's width. A strip beside a held line
+has no size of its own and is judged against the sizing rule's edge as before. With
+this every gallery layout meets the whole contract at `h` = 120 mm, and the test's
+list of recorded failures is empty.

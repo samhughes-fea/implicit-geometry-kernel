@@ -88,3 +88,38 @@ def test_a_web_end_beside_a_rib_shares_the_ribs_row_and_the_web_reaches_it():
     clamp, = [e for e in mesh.build.events if e.kind == "clamp" and e.where == "mesh.shell.stations"]
     assert clamp.data["feature"] == "shear_web_0" and clamp.data["row_z"] == rib
     assert clamp.data["distance"] == pytest.approx(rib - end.z)
+
+
+def test_rows_grade_away_from_a_short_bay():
+    """Decision 0052 rule 4: two neighbouring bays differ by at most a factor of two."""
+    for anchors in ([0.0, 0.0258, 9.0], [0.0, 4.0, 4.01, 9.0], [0.0, 0.03, 0.2, 9.0]):
+        rows = np.array(stations._fill_gaps(anchors, lambda z: 0.12))
+        pitch = np.diff(rows)
+        assert set(anchors) <= set(rows.tolist())
+        assert float(np.max(np.maximum(pitch[1:] / pitch[:-1], pitch[:-1] / pitch[1:]))) <= 2.0
+        assert float(pitch.max()) <= 0.12 * (1.0 + 1e-9)
+    # a gap with no short bay beside it keeps its equal bays
+    assert np.diff(stations._fill_gaps([0.0, 3.0, 9.0], lambda z: 0.12)) == pytest.approx(0.12)
+
+
+
+def test_a_key_crossing_beside_a_row_shares_it_and_says_so(monkeypatch):
+    """BG-129: a crossing a hair from a row is on that row, not a row of its own.
+
+    Bisection places a crossing only to the noise of the chord fractions it
+    compares, so one found again between the rows can land nanometres from a
+    row. A row of its own there is a bay of that length, and the pitch grading
+    from it (rule 4) filled the span with tens of thousands of rows.
+    """
+    geo = _09_geo("2B-CN-LC-0R")
+    plain = stations.mesh_stations(geo, h=H)
+    row = plain[len(plain) // 2]
+    far = 0.5 * (plain[3] + plain[4])
+    monkeypatch.setattr(stations, "key_crossing_stations", lambda g, zs: (row + 3e-8, far))
+    with capture_events() as events:
+        rows = stations.mesh_stations(geo, h=H)
+    assert row in rows and row + 3e-8 not in rows and far in rows
+    assert len(rows) <= len(plain) + 2
+    assert float(np.min(np.diff(rows))) >= REACH
+    clamp, = [e for e in events if e.kind == "clamp" and e.data.get("event") == "key_crossing"]
+    assert clamp.data["row_z"] == row and clamp.data["distance"] == pytest.approx(3e-8)

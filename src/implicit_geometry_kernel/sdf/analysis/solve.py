@@ -7,6 +7,7 @@ from typing import Callable
 
 import numpy as np
 
+from implicit_geometry_kernel.sdf.analysis.distance import require_zero_set
 from implicit_geometry_kernel.sdf.analysis.gradient import field_gradient
 from implicit_geometry_kernel.sdf.nodes import SDFNode
 
@@ -106,7 +107,14 @@ class GeometrySolver:
         -------
         SolveResult
             Points, residual ``|phi|`` and a converged flag per point.
+
+        Raises
+        ------
+        ZeroSetError
+            If the tree erodes a field whose zero set is a ``"superset"`` of the
+            boundary (decision 0056).
         """
+        require_zero_set(field, "GeometrySolver.project")
         p = np.array(pts, dtype=np.float64, copy=True)
         f = self._phi(field, p)
         for _ in range(self.iterations):
@@ -147,6 +155,8 @@ class GeometrySolver:
         SolveResult
             Points, residual ``|phi|`` and a converged flag per point.
         """
+        require_zero_set(a, "GeometrySolver.intersect")
+        require_zero_set(b, "GeometrySolver.intersect")
         p = np.array(pts, dtype=np.float64, copy=True)
         fa, fb = self._phi(a, p), self._phi(b, p)
         res = np.maximum(np.abs(fa), np.abs(fb))

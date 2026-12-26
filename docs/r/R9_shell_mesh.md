@@ -201,6 +201,53 @@ has fewer than 8 edges, edges are added one at a time to the segment with the
 longest edge, so a rib or the tip always has a ring to fill
 ([ADR 0007](../decisions/0007-rib-cells-as-triangles.md)).
 
+**Columns faired along the span.** (R9.8) places each station's nodes by that
+station's measure alone. Where a refinement comes and goes along the span (a
+corner near the trailing edge that sharpens over a few rows), two neighbouring
+rows put their nodes at different places across the segment: the columns lean,
+and a column that moves $\Delta$ round the ring over a bay of length $\Delta z$
+shears the quads beside it by $\arctan(\Delta/\Delta z)$. In a bay where the
+segment's count changes, the columns beside a pattern lean by the pattern's own
+mismatch, about one edge. Over every run of stations on which a segment has
+width, with $f^0_{j,i} \in [0, 1]$ the place of node $i$ across the segment by
+(R9.8) and $w_j$ the segment's width, the nodes are placed at the minimiser of
+
+\begin{equation*}
+\sum_{j,i} \big(f_{j,i} - f^0_{j,i}\big)^2
++ \lambda^2 \sum_{j} \sum_{(a, b) \in J_j} \Big(\frac{f_{j+1}(b) - f_{j}(a)}{z_{j+1} - z_j}\Big)^2 ,
+\qquad
+\max_{j,\ (a,b) \in J_j}\ \frac{|f_{j+1}(b) - f_{j}(a)|\,\tfrac12 (w_j + w_{j+1})}{\alpha_{ab}\,(z_{j+1} - z_j)} \le \tan\theta ,
+\tag{R9.34}
+\end{equation*}
+
+where $J_j$ is the set of joins of bay $j$: places on its two rows that face each
+other. In a bay of one count, node $i$ faces node $i$ and $\alpha = 1$. In a bay
+where the count changes, a node that runs through faces its node on the other row
+with $\alpha = 2$, and a node that ends in a pattern faces the place on the narrow
+edge it stands under (a third or two thirds along it for (R9.28), its middle for
+(R9.32)), free of the bound. $\tan\theta = 0.5$, so a plain column is held to about
+$27^\circ$ and a column through a count change to $45^\circ$; a tighter bound there
+presses the pattern's own quads out of shape. The fairing length $\lambda$ is the
+smallest of half the shortest bay doubled $0, 1, 2, \dots$ times for which the bound
+holds, and the doubling stops where a faired edge would leave $[0.75, 1.3]$ times
+the edge (R9.8) gave it. A segment that meets the bound as placed is left as placed,
+node for node. The system is $(I + \lambda^2 G^{\mathsf T} G) f = f^0$ with $G$ the
+joins' difference quotients, solved once per $\lambda$ with every segment's two
+mesh lines held. Where every bay has one count it parts by column, its matrix is a
+symmetric M-matrix whose rows sum to one, and every faired row is a weighted mean of
+the placed rows: the nodes keep their order and each column keeps its mean place
+over the run. Through a count change the edge bounds keep the order. The lean a
+pattern leaves is shared between the lean itself, shorter edges on the wide row and
+a longer edge on the narrow row. The bound is on the move across the segment; the
+lean the surface itself gives a column (taper, twist) is not counted.
+
+A web's segments are faired the same way, each over every run of stations on which
+the web has the same segments, with $w_j$ the segment's length on the web's section
+line: the columns beside a web's count change lean as a skin's do, and without the
+fairing the gallery's worst web quads (scaled Jacobian 0.585, at a change from nine
+columns to seven in a bay half an edge long) were the plain quads beside that
+pattern.
+
 ### 3.5 Mesh lines that exist only on part of the span
 
 Every web foot is a mesh line at every station, so the number of lines round the
@@ -217,7 +264,9 @@ u_{\mathrm{here}} = u^{-}_{\mathrm{here}}
 
 where $u^{\pm}$ are the nearest shared lines above and below (the ring start and
 end if there is none). The held line moves with its neighbours and cannot cross
-them. A partition boundary with a web foot on it is that foot's line; one without is
+them. Web feet are held first, among the feet alone, and keep that place when the
+other lines are held: a partition boundary is told apart by the foot line before it,
+held feet included, so the feet must stand where that was read. A partition boundary with a web foot on it is that foot's line; one without is
 a line of its own. A cap edge that moves from one web foot to another where a web
 ends therefore moves between two existing lines. The lines must come in the same
 order, and two lines that meet (share a node) must meet, at every station;
@@ -252,7 +301,12 @@ the half-edge bound above. Walking the span, a run of stations keeps one count f
 long as one count of the parity lies in $[n_j, m_j]$ at each of them, and takes the
 largest $n_j$ of the run. Of the two parities the mesher takes the one that least
 often gives a strip of one column a second one, then the one with fewer changes of
-count, then the one with fewer columns; (R9.28) is the count without the slack. A dip in
+count, then the one with fewer columns; (R9.28) is the count without the slack. A
+segment the trailing-edge closure covers at some stations only is one run through those
+stations and the open ones beside them, so the bay where the closure ends is plain quads
+where the count allows; in such a segment a count the parity would lift past $m_j$ drops
+by one instead where $n_j - 1 \ge \lceil W_j / (1 + \sigma) \rceil$, an edge no longer
+than $1 + \sigma$ of the one asked for. A dip in
 $n_j$ shorter than three stations is filled, and two neighbouring rows differ by at
 most twice the smaller count. A bay between rows of $n$ and $n - 2t$ columns is
 quads only: $t$ of the narrow row's edges each face three of the wide row's, with
@@ -283,6 +337,64 @@ Each element's `element_quality["target_edge"]` is the local edge the rule asked
 for, the measure the sizing contract's bounds are taken against. A station's own
 count now sets the chord height its edges leave, which the sagitta rule of
 Section 3.4 bounds to first order in the edge.
+A member narrower than that edge is its own size (decision 0052): the target of a
+web element is at most the web's height at the two stations of its bay, and that of
+an element in a strip of one column between two lines that are both there, or in the
+trailing-edge closure, is at most the strip's width. A strip beside a held line has
+no size of its own.
+
+**Counts solved together** (an option, plan row SS7). With
+`column_shell_mesh(..., counts="solve")` the counts of a segment along the span are
+one problem, the interval assignment of structured grids. Neighbouring segments share
+a line but no count, so the problem separates by segment, and each segment's is a
+shortest path: the count at station $j$ is a state $n_j \ge$ its need, a bay joins
+two states its pattern can fill ($|n_{j+1} - n_j|$ a multiple of the step and at most
+the step times the smaller), and the path minimises
+
+\begin{equation*}
+\sum_j \Big(\frac{n_j - \max(w_j, 1)}{w_j}\Big)^2
++ \sum_{j:\ n_{j+1} \ne n_j} \Big(c_0 + c_1\, t_j + c_2\, \big|\ln \frac{\Delta z_j}{e_j}\big| + c_3\, r_j\Big) ,
+\tag{R9.33}
+\end{equation*}
+
+with $w_j$ the width in edges of the size asked for, $t_j$ the number of patterns in
+the bay, $e_j$ the wide row's edge, $\Delta z_j$ the bay's length and $r_j = 1$ where
+the bay touches a rib row. The first sum keeps the size close to the one asked for and
+a strip narrower than an edge in one column; the second puts changes where the cells
+are closest to square and away from ribs. Dynamic programming finds the least path
+exactly; if no path satisfies the bounds the per-segment rule above is used and a
+`fallback` event says so. On the eighteen gallery layouts at $h$ = 120 mm the solve
+meets the sizing contract with the same worst scaled Jacobian as the per-segment
+rule and between 1 % more and 6 % fewer elements, with up to eight more changing bays; it is not
+better in quality, so the per-segment rule stays the default.
+
+**Pentagon transitions** (an option, plan row SS8). With
+`shell_mesh(..., transitions="pentagon")` a count changes by one, not by two: the
+counts keep no parity, $n_j$ of (R9.28) with the slack and the run rule as above,
+and two neighbouring rows differ by at most the smaller count. A bay between rows
+of $n$ and $n - t$ columns has $t$ five-sided elements and $n - 2t$ quads: $t$ of
+the narrow row's edges each face two of the wide row's and are one element with
+them,
+
+\begin{equation*}
+P = (w_i,\ w_{i+1},\ w_{i+2},\ n_{q+1},\ n_q) ,
+\tag{R9.32}
+\end{equation*}
+
+three nodes on the wide row and two on the narrow one, all five of them station
+nodes: no node is made inside the bay, so no cut is taken there. Walking the narrow
+row, an edge carries the change where the wide row's second node ahead is nearer
+the edge's end than its next node, the rule of the quad pattern with two in place
+of three. The element is a five-node entry of `elements` on the skin or a web; its
+nodes run round it the way its surface's quads do, and `ShellMesh.pentagon_rows`
+gives the two rows. Its reference shape is two squares side by side, not the regular
+pentagon: its scaled Jacobian and condition number in `element_quality` are those of
+the two quads it makes when the narrow side is cut at its middle, the worse of the
+two (Section 3.16). The strict check asks that it is such a pair of rows and that
+both those quads have their corners turning one way. A consumer needs a five-sided shell element, or a split of its own, to analyse
+such a mesh; the quadratic mesher refuses it. The default stays `"quad"`, and one
+mesh has one kind of transition. Lines that meet still end their strip in a
+triangle (R9.30), and the trailing-edge closure keeps its own counts.
 
 **A held line keeps clear** (decision 0052, rule 1). A line whose member is absent
 at a station is held at the fraction of the gap it had where the member ended. A
@@ -344,11 +456,19 @@ closure (maintainer decision of 22 Dec 2026, decision 0052). A web within $e$ ed
 of another line along its whole height is not merged, since its two feet would then
 share a node: it stays a narrow member (Section 6).
 
+**A web with more than one run.** A blade that narrows and widens again can lose a
+web over its narrow part. The web's feet are one pair of mesh lines along the whole
+span, held across the gap as before a web starts; the web itself is one strip per
+unbroken run of stations, each with its own end rows, counts and block-graph member
+(`shear_web_2`, `shear_web_2#2`). Each run reaches one row past its last station,
+so two runs need three rows between them (BG-149).
+
 ### 3.6 Span grading
 
 Curvature sizing shortens the skin edges near the nose. Without a matching span
 step the quads there would be long in span and short across it. With $\bar\ell_j$
-the mean loop edge at station $j$ (loop length over $W$ of the whole loop), a bay is
+the typical loop edge at station $j$, the median of the graded edge over the loop's
+arc length (half the loop's length has an edge at least that long), a bay is
 split evenly into
 
 \begin{equation*}
@@ -359,6 +479,24 @@ n = \Big\lceil \frac{z_{j+1} - z_j}{1.25\,\min(\bar\ell_j, \bar\ell_{j+1})} \Big
 
 in one pass. A skin edge shorter than $h/2$ is the geometry (a tight nose), and the
 span step does not chase it.
+
+An event row can stand much closer to another row than the target edge (a web that
+starts 26 mm from the root). The bay between them is the geometry; the bays beside
+it are graded so two neighbouring bays differ by at most $g = 2$ (decision 0052,
+rule 4). A gap beside a bay of length $d$ shorter than half the target edge $s$ is
+filled by equidistribution of the size function
+
+\begin{equation*}
+\sigma(z) = \min\bigl(s,\ d_a + \ln g\,(z - a),\ d_b + \ln g\,(b - z)\bigr) ,
+\qquad n = \Bigl\lceil \int_a^b \frac{dz}{\sigma} \Bigr\rceil ,
+\tag{R9.31}
+\end{equation*}
+
+with $d_a$, $d_b$ the short bays at its ends $a$, $b$ (a term is left out where that
+bay is not short): the rows stand at equal steps of $\int dz / \sigma$. A pitch that
+grows by $\ln g$ per unit of distance in bays grows by the factor $g$ per bay, and
+no bay is longer than $s$. A gap with no short bay beside it keeps the equal bays of
+Section 3.1.
 
 ### 3.7 Quads and their data
 
@@ -722,13 +860,23 @@ trailing-edge vertex to the outer mould line ([R6](R6_midsurfaces_cells.md)
 Section 3.9). The partition mesher meshes both on the persistent rows of
 Sections 3.4 and 3.5, with four rules of its own.
 
-1. **The ring starts at the closure.** Where a station has one, the ring starts
-   at the closure's first node, not at the boundary nearest the trailing-edge
-   point: that point is near the middle of the closure, and nearest-start would
-   pick either end from one station to the next. Each of the closure's two
+1. **The ring starts at the trailing-edge vertex.** Where a station has a
+   closure, the ring starts at the ring's trailing-edge vertex, the point where
+   the suction and pressure runs met before the closure was split out of them
+   (`ShellGraph._aft_face_vertex`), not at the closure's first node. The vertex
+   moves smoothly along the span; the closure's ends do not. Where a web starts
+   aft of the others its cap takes one side of the face in one step, so on a
+   four-web layout the closure's first node jumps 0.21 m round a 1.08 m root
+   in a bay 26 mm long, and a ring that started there sheared every line pinned
+   to its start across that bay (scaled Jacobian $-0.08$). The vertex is inside
+   the closure or at one of its ends: inside, the closure holds the ring's first
+   segments and its last, and the ring start marks nothing between them (the two
+   are one strip for the meeting rule of Section 3.5). Each of the closure's two
    boundaries is one mesh line along the span however far it moves (on a root
    cylinder turning into an aerofoil the aft arc shrinks fast), instead of being
-   tracked within the distance of Section 3.5.
+   tracked within the distance of Section 3.5, and a boundary that is there does
+   not meet the ring start under (R9.30): the closure keeps its extent until the
+   bond takes over.
 2. **The closure's count follows its length.** The ring segments inside the
    closure take their own count at each station, $\lceil W 
 ceil$ of their edge
@@ -847,6 +995,58 @@ quadrature's order, $O(h^2)$ for lumped areas and an exponential kernel, whose k
 $r = 0$ limits any rule; all modes together rebuild $\mathbf C$ at the nodes to
 round-off. Geometry only: what the field perturbs, and the response, are the caller's.
 
+### 3.21 Quality by curvature class
+
+A structured grid is judged by the surface under it. A flat or a developable
+block can hold quads that are undistorted in the surface; a doubly curved one
+cannot, and a shape measured in space mixes the distortion of the grid in the
+surface with the bend of the surface under the element. With the principal
+curvatures $k_1, k_2$ at an element's centroid (`element_curvature`, decision
+0029) and its mean edge $\bar e$, the element's class counts the principal
+directions along which the surface turns across it,
+
+\begin{equation*}
+n_\kappa = \#\{\, i : |k_i|\,\bar e > \vartheta \,\}, \qquad \vartheta = 0.02,
+\tag{R9.35}
+\end{equation*}
+
+flat for $n_\kappa = 0$, singly curved for 1, doubly curved for 2
+(`mesh.shell.curvature_class.curvature_classes`). $\vartheta$ is about one degree,
+a sagitta of $\bar e / 400$: the class is a property of the surface at the size of
+the mesh, so a gently curved skin is flat to a fine mesh. The scaled Jacobian
+(R9.21) of each class is reported twice (`quality_by_class`): of the element as it
+is, and of the element laid on the tangent plane at its centroid, which is its
+shape in the surface's own metric to first order in $|k|\bar e$. An element that
+spans a crease (its own normal more than $30^\circ$ from the surface normal, as
+across a sharp trailing edge) has no tangent plane and is left out of the second.
+
+Measured at the default settings (the 18 gallery layouts at $h = 0.12$ m on the
+12 m blade; a cylinder, a barrel and a waist of circular sections, 2 m long with
+radii between 0.5 and 0.75 m, at $h = 0.08$ m, with the 2D-F-LC-0R and 0A-LC-0R
+layouts):
+
+| Blades | Class | Quads per mesh | Worst scaled Jacobian | Worst, in the surface | Quads under 0.6 |
+|---|---|---|---|---|---|
+| 18 gallery layouts | flat (webs, 89 %) | 0 to 1,718 | 0.608 | 0.608 | 0 |
+| | singly curved (skin) | 3,567 to 4,388 | 0.543 | 0.542 | 1 |
+| | doubly curved | 0 to 104 | 0.615 | 0.615 | 0 |
+| Cylinder | flat, singly curved | 550 and 1,100 to 1,200 | 1.000 | 1.000 | 0 |
+| Barrel | doubly curved | 944 to 1,004 | 0.757 | 0.758 | 0 |
+| | flat, singly curved | 466 to 674 | 0.732 | 0.732 | 0 |
+| Waist | doubly curved | 756 to 760 | 0.772 | 0.772 | 0 |
+| | flat, singly curved | 530 to 714 | 0.730 | 0.730 | 0 |
+
+Three results follow. The gallery blades are ruled between their stations, so
+their skins are singly curved at the size of a mesh and their webs flat: fewer than
+1 % of their quads are doubly curved, and those come from twist and taper. The
+doubly curved class is therefore measured on the barrel and the waist, where it
+holds a third to two thirds of the quads, and it keeps the floor of the other
+classes. The two measures agree to 0.003 in every class, so at these sizes the
+quality of the grid is the quality in the surface, and the worst quads are a
+matter of how counts and columns run (Limit 12), not of curvature. Before the webs'
+columns were faired (Section 3.4), eight of the nine gallery quads under 0.6 were
+flat web quads; the one left is a skin quad of a pattern.
+
 ## 4. Algorithm
 
 `shell_mesh(geo, h=h)` with the partition mesher:
@@ -867,25 +1067,34 @@ round-off. Geometry only: what the field perturbs, and the response, are the cal
    the edge measure.
 5. Count each ring segment and web segment by (R9.8); add edges until the loop has
    at least 8.
-6. Place nodes; join rows into quads with data (R9.11). With
+6. Build the block graph (`mesh.shell.BlockGraph`): every member's mesh lines, where
+   each stands at each station, whether it is held, where the closure has a segment,
+   and the count of every segment. A block is a member between two neighbouring lines
+   over one bay; it is a strip (one count), a transition (two counts, by (R9.28) or
+   (R9.32)), a zip (two counts met by triangles, Section 3.18) or shut. Check it:
+   members at one run of stations, lines in order, no column on no width, at least
+   three edges round the ring, and every transition's two counts within what its
+   pattern takes in one bay. A failure names the block and the row. No node exists
+   yet; the graph stays on the mesh as `ShellMesh.blocks`.
+7. Place nodes, each segment's columns faired along the span by (R9.34); join rows into quads with data (R9.11). With
    `section_curve="spline"`, place them on the smooth curves and solve each web
    foot onto both by (R9.18).
-7. Fill rib and tip cells by Section 3.8. With `trailing_edge="medial"`, steps 3
-   to 6 follow Section 3.18 at the trailing edge.
-8. Orient by Section 3.9; measure quality; assemble the edge and corner tables.
+8. Fill rib and tip cells by Section 3.8. With `trailing_edge="medial"`, steps 3
+   to 7 follow Section 3.18 at the trailing edge.
+9. Orient by Section 3.9; measure quality; assemble the edge and corner tables.
 
 ## 5. Implementation
 
 | Result | Function |
 |---|---|
 | (R9.1) | `mesh.shell.stations._target_edge`, `TIP_H_OVER_C` |
-| (R9.2) | `mesh.shell.stations._n_bays`, `_fill_gaps`, `_anchor_stations`, `mesh_stations` |
-| (R9.3) | `mesh.shell.stations._web_events`, `_closure_events`, `_bracket_change`, `_shell_events`; `blade.topology.crossings._key_crossings` |
+| (R9.2) | `mesh.shell.stations._n_bays`, `_fill_gaps`, `mesh_stations`; `blade.topology.anchor_stations` |
+| (R9.3) | `blade.topology.crossings.web_events`, `closure_events`, `_bracket_change`, `shell_events`, `_key_crossings` (read by `mesh.shell.stations`) |
 | (R9.4)–(R9.7) | `blade.topology.sizing.window_kappa`, `graded_edge`, `edge_measure`, `mesh.shell.partition_mesh._edge_measure`; `blade.topology.sizing.EPS_OVER_C` |
 | (R9.8) | `mesh.shell.partition_mesh._ts_between`, `_StationLoop`, and the counts in `partition_mesh` |
-| (R9.9) | `mesh.shell.partition_mesh._held_u`, `_ring_breaks` |
+| (R9.9) | `mesh.shell.partition_mesh._held_u`, `_hold_absent`, `_hold_among_feet`, `_ring_breaks` |
 | Section 3.18 | `mesh.shell.partition_mesh._start_at_te`, `_collapse_closure`, `_skin_bay`, `_segment_fractions`; `mesh.shell.orient._oriented`, `_in_plane_direction`; `mesh.shell.invariants._check_trailing_edge`; `mesh.shell.quadratic.quadratic_shell_mesh` |
-| (R9.10) | `mesh.shell.partition_mesh._grade_span`, `_mean_loop_edge` |
+| (R9.10) | `mesh.shell.partition_mesh._grade_span`, `_typical_loop_edge` |
 | (R9.11) | `mesh.shell.partition_mesh.partition_mesh` (element rows) |
 | (R9.12) | `mesh.fill.delaunay.triangulate_ring`, `_unstructured_seeds`, `_boundary_layer_seeds`, `_smooth_interior`, `_recover_boundary`; `partition_mesh._cells` |
 | (R9.13) | `mesh.shell.orient._oriented` |
@@ -900,6 +1109,12 @@ round-off. Geometry only: what the field perturbs, and the response, are the cal
 | (R9.28) | `mesh.shell.partition_mesh._follow_width`, `_COUNT_SLACK`, `_chord_height`, `_space_held_lines`; `element_quality` column `target_edge` |
 | (R9.29) | `mesh.shell.partition_mesh._quad_transition`, `_transition_edges`, `_web_bay`; node origin `transition` |
 | (R9.30) | `mesh.shell.partition_mesh._meet_close_lines`; `mesh.shell.invariants._check_trailing_edge` |
+| (R9.31) | `mesh.shell.stations._graded_rows`, `_fill_gaps`, `_PITCH_GROWTH` |
+| (R9.32) | `mesh.shell.partition_mesh._pentagon_transition`, `_pentagon_edges`, `_TRANSITIONS`; `ShellMesh.pentagon_rows`; `mesh.shell.invariants._check_pentagons` |
+| (R9.33) | `mesh.shell.counts.solve_counts`, `CHANGE`, `PATTERN`, `SQUARE`, `BESIDE`; `partition_mesh(..., counts="solve")` |
+| (R9.34) | `mesh.shell.span_fairing.fair_strip`, `same_columns`, `LEAN`, `KEEP`, `GROW`; `mesh.shell.partition_mesh._fair_run`, `_pattern_joins`, `_CHANGE_LEAN` |
+| Block graph (Section 4, step 6) | `mesh.shell.blocks.BlockGraph`, `BlockMember`, `ShellBlock`, `BlockGraph.check`; `ShellMesh.blocks` |
+| (R9.35) | `mesh.shell.curvature_class.curvature_classes`, `quality_by_class`, `TURN`, `CLASSES` |
 | (R9.20) | `mesh.shell.sizing.curvature_metric`, `CurvatureMetric`, `metric_quality` |
 | (R9.21) | `mesh.quality.linear_jacobian_quality`, `curved_jacobian_quality`; `element_quality` columns `scaled_jacobian`, `condition`; `mesh.shell.check_shell_mesh`, `check_quadratic_shell_mesh`, `quadratic_shell_mesh(strict=True)` |
 | (R9.17) | `mesh.shell.partition_mesh._band_t`, `_breakpoints`; `structure.SubPartition.t_window`; `blade.foot_bands.foot_sub_partitions` |
@@ -954,6 +1169,22 @@ round-off. Geometry only: what the field perturbs, and the response, are the cal
    would then share a node. The quads beside and on such a web are thinner than $e$
    edges; the sizing contract's test records the layouts that hold them (plan row
    SS4c).
+12. **Lean beside a count change.** (R9.34) holds a column through a count change
+   to $45^\circ$ where the edge bounds allow, not to the $27^\circ$ of a plain
+   column: the plain quads beside a three-to-one pattern stay the most sheared of
+   the mesh. Where (R9.10) splits a bay (the typical edge is under $h / 1.25$, near
+   a small tip) the bay is half an edge long and the bounds are met first; the
+   gallery layouts keep four or five quads with a scaled Jacobian between 0.58 and
+   0.6 there. Web strips are not faired.
+13. **Curvature classes.** (R9.35) reads the curvature at an element's centroid, so
+   an element that spans a crease is classed by the curvature beside the crease. A
+   partition that is on one mesh station only (a cap beside its end near the tip, 24
+   to 125 quads on the gallery layouts whose webs are placed by the pitch axis) has
+   no patch to take a curvature from and is reported as `unset`. The measurement
+   The measurement
+   covers surfaces whose sections are convex loops; no smoothing of doubly curved
+   blocks is built, since the table of Section 3.21 shows no shortfall there (plan
+   row SS11).
 
 ## 7. Verification
 

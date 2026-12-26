@@ -109,3 +109,168 @@ def test_on_the_mesh_each_web_element_carries_its_webs_three_layers(placed):
         assert len(keys) == 3
         assert len({k.split("_")[0] for k in keys}) == 1
         assert sum(a.layer_thicknesses[i]) == pytest.approx(0.012, rel=1e-9)
+
+
+def _late_web_doc(start: float) -> dict:
+    """The two-web blade with the aft web starting at ``start`` of the span (synthetic)."""
+    geo = _outer()
+    out = write_windio(geo, version="2.0")
+    grid = np.linspace(0.0, 1.0, 5)
+    webs = []
+    for name, x in WEBS.items():
+        web = {"name": name,
+               "start_nd_arc": _table(grid, [_arc_at(geo, g * SPAN, x, "suction") for g in grid]),
+               "end_nd_arc": _table(grid, [_arc_at(geo, g * SPAN, x, "pressure") for g in grid])}
+        if name == "aft":
+            web["start_nd_span"], web["end_nd_span"] = start, 1.0
+        webs.append(web)
+    layers = [_layer("shell", 0.004), _layer("aft_core", 0.010, "aft")]
+    out["components"]["blade"]["structure"] = {"webs": webs, "layers": layers}
+    return out
+
+
+def test_a_partition_born_between_two_stations_gets_its_layers_from_its_birth():
+    """BG-132: the default samples are the blade's stations, here root and tip only."""
+    doc = _late_web_doc(0.4)
+    geo = blade_from_windio(doc)
+    structure = doc["components"]["blade"]["structure"]
+    extents, skipped = windio_layer_extents(structure, geo, read_windio_outer_shape(doc).z_of_s)
+    assert skipped == ()
+    assert check_layer_extents(extents) == []
+    inboard = {r.name for r in geo.section_at(1.0).shell_graph().webs}
+    outboard = {r.name for r in geo.section_at(5.0).shell_graph().webs}
+    (born,) = outboard - inboard
+    (e,) = [e for e in extents if e.host == born]
+    assert e.layer == "aft_core"
+    assert e.z_range == pytest.approx((0.4 * SPAN, SPAN), abs=1e-5)
+    mesh = shell_mesh(geo, h=0.4, method="partition", sub_partitions=extents)
+    a = assign_layer_extents(mesh, geo, extents)
+    on_web = [i for i, p in enumerate(mesh.partition) if p == born]
+    assert on_web
+    assert all(a.layers[i] == ("aft_core",) for i in on_web)
+    skin = [i for i, s in enumerate(mesh.surface) if s == "skin"]
+    assert all(a.layers[i] == ("shell",) for i in skin)
+
+
+def _webs_ending_doc(end: float) -> dict:
+    """The two-web blade with both webs ending at ``end`` of the span (synthetic)."""
+    geo = _outer()
+    out = write_windio(geo, version="2.0")
+    grid = np.linspace(0.0, 1.0, 5)
+    webs = [{"name": name,
+             "start_nd_arc": _table(grid, [_arc_at(geo, g * SPAN, x, "suction") for g in grid]),
+             "end_nd_arc": _table(grid, [_arc_at(geo, g * SPAN, x, "pressure") for g in grid]),
+             "start_nd_span": 0.0, "end_nd_span": end}
+            for name, x in WEBS.items()]
+    out["components"]["blade"]["structure"] = {"webs": webs, "layers": [_layer("shell", 0.004)]}
+    return out
+
+
+@pytest.fixture(scope="module")
+def webs_ending():
+    doc = _webs_ending_doc(0.6)
+    geo = blade_from_windio(doc)
+    structure = doc["components"]["blade"]["structure"]
+    extents, _ = windio_layer_extents(structure, geo, read_windio_outer_shape(doc).z_of_s)
+    return geo, extents, shell_mesh(geo, h=0.4, method="partition", sub_partitions=extents)
+
+
+def test_partitions_that_merge_between_two_stations_keep_their_layers_to_the_merge(webs_ending):
+    """BG-132: both webs end at 3.6 m, between the only two stations; every skin
+    partition inboard of that once had no layer at all."""
+    geo, extents, mesh = webs_ending
+    a = assign_layer_extents(mesh, geo, extents)
+    skin = [i for i, s in enumerate(mesh.surface) if s == "skin"]
+    assert skin
+    assert all(a.layers[i] == ("shell",) for i in skin)
+
+
+def test_an_element_whose_centroid_is_off_its_partition_takes_its_nodes(webs_ending, monkeypatch):
+    """BG-136: an element in one station's plane, where partitions merge on a row, has
+    its centroid off the mid-surface, so its centroid has no ``t``; its nodes do."""
+    from implicit_geometry_kernel.mesh.shell import fields
+
+    geo, extents, mesh = webs_ending
+    skin = [i for i, s in enumerate(mesh.surface) if s == "skin"]
+    real = fields.element_tz
+
+    def off_centre(m, g):
+        t, z = real(m, g)
+        t = t.copy()
+        t[skin[0]] = np.nan
+        return t, z
+
+    monkeypatch.setattr(fields, "element_tz", off_centre)
+    a = assign_layer_extents(mesh, geo, extents)
+    assert a.layers[skin[0]] == ("shell",)
+
+
+def _web_layers_end_doc(end: float) -> dict:
+    """The two-web blade with the aft web's only layer at zero thickness past ``end`` (synthetic)."""
+    geo = _outer()
+    out = write_windio(geo, version="2.0")
+    grid = np.linspace(0.0, 1.0, 5)
+    webs = [{"name": name,
+             "start_nd_arc": _table(grid, [_arc_at(geo, g * SPAN, x, "suction") for g in grid]),
+             "end_nd_arc": _table(grid, [_arc_at(geo, g * SPAN, x, "pressure") for g in grid])}
+            for name, x in WEBS.items()]
+    aft = _layer("aft_core", 0.010, "aft")
+    aft["thickness"] = _table([0.0, end, end + 0.05, 1.0], [0.010, 0.010, 0.0, 0.0])
+    layers = [_layer("shell", 0.004), _layer("fore_core", 0.010, "fore"), aft]
+    out["components"]["blade"]["structure"] = {"webs": webs, "layers": layers}
+    return out
+
+
+def test_a_web_ends_where_its_layers_end():
+    """BG-142: the aft web's arc tables run to the tip; its layer stops at 0.6 of the span."""
+    doc = _web_layers_end_doc(0.6)
+    geo = blade_from_windio(doc)
+    assert len(geo.section_at(0.5 * SPAN).shell_graph().webs) == 2
+    assert len(geo.section_at(0.8 * SPAN).shell_graph().webs) == 1
+    structure = doc["components"]["blade"]["structure"]
+    assert "end_nd_span" not in structure["webs"][1]  # the file is unchanged
+    extents, skipped = windio_layer_extents(structure, geo, read_windio_outer_shape(doc).z_of_s)
+    assert skipped == ()
+    mesh = shell_mesh(geo, h=0.4, method="partition", sub_partitions=extents)
+    a = assign_layer_extents(mesh, geo, extents)
+    webs = [i for i, s in enumerate(mesh.surface) if s == "web"]
+    assert webs and all(a.layers[i] for i in webs)
+
+
+def test_a_web_with_no_layers_keeps_its_span():
+    from implicit_geometry_kernel.blade.windio_nd import end_webs_with_their_layers
+
+    doc = _web_layers_end_doc(0.6)
+    structure = doc["components"]["blade"]["structure"]
+    bare = {**structure, "layers": [structure["layers"][0]]}
+    assert end_webs_with_their_layers(bare) == bare
+    narrowed = end_webs_with_their_layers(structure)
+    fore, aft = narrowed["webs"]
+    assert "end_nd_span" not in fore
+    assert (aft["start_nd_span"], aft["end_nd_span"]) == (0.0, 0.6)
+
+
+@pytest.mark.parametrize("make_doc", [_webs_ending_doc, _web_layers_end_doc])
+def test_a_web_end_is_one_mesh_row(make_doc):
+    """BG-143: the layers past a web's end once started a solve tolerance after it, so the
+    mesh had two rows under a micrometre apart with folded quads between them."""
+    doc = make_doc(0.6)
+    geo = blade_from_windio(doc)
+    structure = doc["components"]["blade"]["structure"]
+    extents, _ = windio_layer_extents(structure, geo, read_windio_outer_shape(doc).z_of_s)
+    # strict: the row at the end keeps its own section, with the web on it (BG-147)
+    mesh = shell_mesh(geo, h=0.4, method="partition", sub_partitions=extents, strict=True)
+    rows = np.asarray(mesh.stations)
+    assert np.count_nonzero(np.abs(rows - 0.6 * SPAN) < 1e-3) == 1
+    nodes = np.asarray(mesh.nodes, float)
+    for quad in (e for e in mesh.elements if len(e) == 4):
+        p = nodes[list(quad)]
+        normal = np.cross(p[2] - p[0], p[3] - p[1])
+        assert min(float(np.cross(p[(k + 1) % 4] - p[k], p[k - 1] - p[k]) @ normal) for k in range(4)) > 0.0
+    # the elements past the end are on the partitions there, and carry their layers
+    a = assign_layer_extents(mesh, geo, extents)
+    past = [i for i, e in enumerate(mesh.elements)
+            if mesh.surface[i] == "skin" and nodes[list(e), 2].mean() > 0.6 * SPAN]
+    there = {r.name for r in geo.section_at(0.8 * SPAN).shell_graph().loop}
+    assert past and {mesh.partition[i] for i in past} <= there
+    assert all(a.layers[i] for i in past)

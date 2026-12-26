@@ -422,6 +422,65 @@ web and stringer 2, cap 3, transverse 4, bond 5), so a cap overlapping a skin ow
 the overlap. The field of the priority union is still $\min_j\phi_j$, (R4.11): the
 priority decides only the id.
 
+**Label margin** (decision 0056). Beside the id, a sample carries a margin $\mu \ge 0$:
+the smallest amount, in field value, by which the id wins every combinator that
+chose it. A leaf and a tag have $\mu = +\infty$; a combinator that keeps its base's
+id keeps its margin; and, with $w$ the child whose id was taken,
+
+\begin{equation*}
+\begin{gathered}
+\mu_{A\cup B} = \mu_{A\cap B} = \begin{cases} \min(\mu_w, |\phi_A - \phi_B|), & m_A \ne m_B,\\ \mu_w, & m_A = m_B,\end{cases}
+\\
+\mu_{\mathrm{priority}} = \begin{cases} \min\big(\mu_{j^\ast},\ -\phi_{j^\ast},\ \min\{\phi_j : \pi_j > \pi_{j^\ast},\ m_j \ne m_{j^\ast}\}\big), & \text{inside some child},\\ \min\big(\mu_{w},\ \min\{\phi_j - \phi_w : m_j \ne m_w\}\big), & \text{otherwise}.\end{cases}
+\end{gathered}
+\tag{R4.35}
+\end{equation*}
+
+`MaxNode` without a named child takes the gap to every child of another id, as the
+intersection does. Each gap is a difference of two 1-Lipschitz fields, so it is
+2-Lipschitz, and each term vanishes where the id would switch; hence the id cannot
+change within $\mu/2$ of a point. Between two members side by side the bound is
+attained ($\mu = 2\,\mathrm{dist}$ to the switch line); elsewhere it is a lower
+bound. Two children with the same id never contest it, so their gap does not count.
+Labelling a point by the leaf it descends from is the attribution of
+{cite:t}`rossignac1989`; the margin makes it a continuous quantity, from the
+children's samples already in the cache.
+
+`sdf.margin_gradient` returns $\nabla\mu$ from the same closed forms as
+`field_gradient`: the binding term's gradient, $\pm(\nabla\phi_A - \nabla\phi_B)$ for a
+gap, $-\nabla\phi_{j^\ast}$ for leaving a priority child, zero where $\mu = \infty$.
+A label line $\{\mu = 0\}$ then moves with a design parameter at normal speed
+$-(\partial\mu/\partial p)/\lVert\nabla\mu\rVert$, as a zero set does (R13).
+`sdf.label_ties(node, points, tol)` returns the points with $\mu \le$ `tol` and,
+for each, the *rival*: the id of the binding term's other member. Its pairs of
+(id, rival) are the pairs of members that meet in the field.
+
+**Rates of labelled regions.** The region of id $v$ is $\{G_v < 0\}$ with the
+membership function
+
+\begin{equation*}
+G_v = \max(\phi,\ \mp\mu), \qquad - \text{ where } m = v,\ + \text{ elsewhere},
+\qquad
+\frac{\mathrm{d}}{\mathrm{d}p}\int_{\{G_v<0\}} f\,\mathrm{d}A
+= \oint_{\{G_v = 0\}} f\,V_n\,\mathrm{d}s,
+\quad
+V_n = -\frac{\partial G_v/\partial p}{\lVert\nabla G_v\rVert} ,
+\tag{R4.36}
+\end{equation*}
+
+Hadamard's formula {cite:p}`sokolowski1992` on a boundary that is part zero set of
+$\phi$ and part label line $\{\mu = 0\}$. `sdf.label_rates(node, plus, minus, h, bounds)`
+locates $\{G_v = 0\}$ once by marching triangles on a grid, reads
+$\partial G_v/\partial p$ at the segment mid-points as a central difference of the
+fields built at $p \pm h$, and returns the rates of area, first and second moments of
+every id. No area is integrated and no region rebuilt, so the result has none of the
+cell noise of a difference of two area integrals. *Error:* second order in the cell
+size on a smooth boundary (a disc of growing radius: $1.3\times10^{-4}$,
+$3\times10^{-5}$, $8\times10^{-6}$ relative at 100, 200, 400 cells), first order
+where a label line meets the zero set, the corner being cut inside one cell (two
+boxes with a moving shared face: $5\times10^{-3}$ at 400 cells, $7\times10^{-4}$ at
+800). The label lines cancel in the sum over ids, which leaves the rate of the solid.
+
 ### 3.8 The field along the span
 
 A blade member is a region $\Omega(z)$ in each section plane. Its field is the
@@ -644,6 +703,7 @@ keyed by the (hashable) subtree, so a memo can be shared across trees.
 | (R4.19)–(R4.21) | `kernels.csg.smooth_union`, `smooth_intersect`, `smooth_subtract`, `blend` |
 | (R4.22), (R4.23) | `kernels.transforms.rotate_field`, `translate_field`, `scale_field`, `mirror_field_x`, `mirror_field_y`, `SDFFrame`; node `Rotate` |
 | (R4.24) | `nodes.base.FieldSample`, `FeatureTable`, `KIND_PRIORITY`; `nodes.tagged.TagNode`, `PriorityUnionNode` |
+| (R4.36) | `analysis.label_rates.label_rates`, `LabelRates` |
 | (R4.25), (R4.26) | `nodes.lofted.LoftedPolygonSDF`; `nodes.span.LawOffsetNode`, `SpanIntervalNode`, `ComplementNode` |
 | (R4.27), (R4.28) | `solve.GeometrySolver.project`, `intersect`, `zero_along`, `gradient`; `extract.feature_curve` |
 | (R4.29) | `nodes.bbox.expr_bbox` (via `Expr.bbox`) |
@@ -682,6 +742,27 @@ keyed by the (hashable) subtree, so a memo can be shared across trees.
    A sparse curve whose polyline turns by more than `corner_deg` at most vertices
    is split into straight pieces and passes (R4.34) trivially; it is then no
    smoother than its polyline.
+10. **Zero sets that are not boundaries.** A CSG field's zero set can hold points
+    that are not on the boundary of the solid it describes, in four ways: a union of
+    solids that share a face has $\phi = 0$ on the face, inside the solid; an erosion
+    of that union has $\phi > 0$ there and splits the solid in two; an intersection
+    of disjoint solids is empty, yet $\max(\phi_A, \phi_B)$ has a positive minimum,
+    so its dilation by that minimum has a zero set of one point; and a difference
+    whose cutter swallows the base has a ring of such minima. The true distance has
+    no minimum off its zero set; a bound can. `sdf.distance_record(node).zero_set`
+    says `"boundary"` only where the rules of decision 0056 show none of this can
+    happen, so a union of children whose boxes overlap is a `"superset"` even when
+    they do not touch. Readers act on the record (`sdf.require_zero_set`): an erosion
+    of a `"superset"` that is not exact inside (a negative `Offset`, a `Shell` or a
+    `Slab`) is refused with `sdf.ZeroSetError` by the Newton solves, the zero loops
+    and the area method, since it would be the solid split along its internal faces;
+    a `"superset"` at the root is read, by the zero loops with a `"zero_set"` event
+    and by the area method silently, a face having no area; a projection that stops
+    with $|\phi|$ above `Tolerances.solve` is a `"stall"` event. Evaluating such a
+    tree is not refused: the check is the reader's. *Measured* on nine published
+    blades of the private data checkout, six sections each from the root cylinder to
+    90 % span: 396 fields, 5,758 nodes, 1,326 erosions, every one of a `"boundary"`
+    base; 32 roots are `"superset"` and none is refused.
 
 ## 7. Verification
 
@@ -708,5 +789,6 @@ densely sampled ellipse, at the sampling spacing. Bottom right: residuals of the
 {cite:t}`osher2003` for distance fields and the eikonal equation,
 {cite:t}`hormann2001` for the winding number, {cite:t}`eberly2013` for the distance
 to an ellipse, {cite:t}`quilez2013` for the polynomial smooth minimum,
-{cite:t}`lorensen1987` for marching cells and {cite:t}`nielson1991` for the
-asymptotic decider. Full entries are in [R0](R0_notation.md#bibliography).
+{cite:t}`lorensen1987` for marching cells, {cite:t}`nielson1991` for the
+asymptotic decider and {cite:t}`rossignac1989` for attributing points to the leaves
+of a CSG tree. Full entries are in [R0](R0_notation.md#bibliography).

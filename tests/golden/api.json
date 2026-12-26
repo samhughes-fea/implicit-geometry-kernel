@@ -2295,6 +2295,7 @@
    "digest": "(self) -> 'str'",
    "edge_use": "(self) -> 'dict[tuple[int, int], int]'",
    "mesher": "",
+   "pentagon_rows": "(self, element: 'int', *, tol: 'float' = 1e-09) -> 'tuple[tuple[int, ...], tuple[int, ...]] | None'",
    "polygons": "",
    "provenance": "(self) -> 'dict'",
    "provenance_record": "(self) -> 'Any'",
@@ -2302,7 +2303,7 @@
    "station_nodes": "(self, index: 'int', *, tol: 'float' = 1e-09) -> 'np.ndarray'",
    "triangles": ""
   },
-  "signature": "(nodes: 'np.ndarray', elements: 'tuple[tuple[int, ...], ...]', name: 'tuple[str, ...]', surface: 'tuple[str, ...]', partition: 'tuple[str, ...]', thickness: 'np.ndarray', eccentricity: 'np.ndarray', layers: 'tuple[tuple[str, ...], ...]', layer_thicknesses: 'tuple[tuple[float, ...], ...]', stations: 'tuple[float, ...]' = (), quality: 'tuple[MeshRunQuality, ...]' = (), recipe: 'MeshRecipe | None' = None, element_quality: 'np.ndarray' = <factory>, n_source: 'int' = 0, bay: 'tuple[int, ...]' = (), z0: 'tuple[float, ...]' = (), z1: 'tuple[float, ...]' = (), owner_z: 'tuple[float, ...]' = (), constructor: 'tuple[str, ...]' = (), n0: 'tuple[int, ...]' = (), n1: 'tuple[int, ...]' = (), flipped: 'tuple[int, ...]' = (), node_origin: 'tuple[str, ...]' = (), section_distance: 'np.ndarray' = <factory>, valence: 'tuple[int, ...]' = (), edges: 'np.ndarray' = <factory>, loops: 'tuple' = (), counts: 'tuple' = (), station_log: 'tuple' = (), strips: 'tuple' = (), near_miss: 'tuple' = (), junctions: 'tuple' = (), valence_defects: 'tuple[int, ...]' = (), edge_sagitta: 'dict' = <factory>, corners: 'np.ndarray' = <factory>, diagonal_min: 'tuple[float, ...]' = (), skeleton: 'tuple[SkeletonLine, ...]' = (), geometry_digest: 'str' = '', side: 'tuple[str, ...]' = (), node_host: 'tuple[str, ...]' = (), node_arc: 'np.ndarray' = <factory>, layer_angles: 'tuple[tuple[float, ...], ...]' = (), build: 'Any' = None) -> None",
+  "signature": "(nodes: 'np.ndarray', elements: 'tuple[tuple[int, ...], ...]', name: 'tuple[str, ...]', surface: 'tuple[str, ...]', partition: 'tuple[str, ...]', thickness: 'np.ndarray', eccentricity: 'np.ndarray', layers: 'tuple[tuple[str, ...], ...]', layer_thicknesses: 'tuple[tuple[float, ...], ...]', stations: 'tuple[float, ...]' = (), quality: 'tuple[MeshRunQuality, ...]' = (), recipe: 'MeshRecipe | None' = None, element_quality: 'np.ndarray' = <factory>, n_source: 'int' = 0, bay: 'tuple[int, ...]' = (), z0: 'tuple[float, ...]' = (), z1: 'tuple[float, ...]' = (), owner_z: 'tuple[float, ...]' = (), constructor: 'tuple[str, ...]' = (), n0: 'tuple[int, ...]' = (), n1: 'tuple[int, ...]' = (), flipped: 'tuple[int, ...]' = (), node_origin: 'tuple[str, ...]' = (), section_distance: 'np.ndarray' = <factory>, valence: 'tuple[int, ...]' = (), edges: 'np.ndarray' = <factory>, loops: 'tuple' = (), counts: 'tuple' = (), station_log: 'tuple' = (), strips: 'tuple' = (), near_miss: 'tuple' = (), junctions: 'tuple' = (), valence_defects: 'tuple[int, ...]' = (), edge_sagitta: 'dict' = <factory>, corners: 'np.ndarray' = <factory>, diagonal_min: 'tuple[float, ...]' = (), skeleton: 'tuple[SkeletonLine, ...]' = (), geometry_digest: 'str' = '', side: 'tuple[str, ...]' = (), node_host: 'tuple[str, ...]' = (), node_arc: 'np.ndarray' = <factory>, layer_angles: 'tuple[tuple[float, ...], ...]' = (), blocks: 'Any' = None, build: 'Any' = None, node_face: 'dict' = <factory>) -> None",
   "tier": "stable"
  },
  "implicit_geometry_kernel.mesh.SpanLayer": {
@@ -2352,7 +2353,7 @@
  },
  "implicit_geometry_kernel.mesh.column_shell_mesh": {
   "kind": "function",
-  "signature": "(geo, *, h: 'float', zs: 'Sequence[float] | None' = None, polygon_size: 'float | None' = None, sub_partitions: 'Sequence[Any]' = (), strict: 'bool' = False, junction_refine: 'float | None' = None, section_curve: 'str' = 'polyline', section_rtol: 'float' = 0.001, section_sampling: 'str' = 'raise', workers: 'int | None' = None, counts: 'str' = 'span') -> 'ShellMesh'",
+  "signature": "(geo, *, h: 'float', zs: 'Sequence[float] | None' = None, polygon_size: 'float | None' = None, sub_partitions: 'Sequence[Any]' = (), strict: 'bool' = False, junction_refine: 'float | None' = None, section_curve: 'str' = 'polyline', section_rtol: 'float' = 0.001, section_sampling: 'str' = 'raise', workers: 'int | None' = None, counts: 'str' = 'span', transitions: 'str' = 'quad') -> 'ShellMesh'",
   "tier": "provisional"
  },
  "implicit_geometry_kernel.mesh.curvature_metric": {
@@ -2374,6 +2375,11 @@
   "kind": "function",
   "signature": "(mesh, geo, *, n_t: 'int' = 33, curvature_tol: 'float' = 1e-06, orient: 'str' = 'patch') -> 'dict[str, np.ndarray]'",
   "tier": "stable"
+ },
+ "implicit_geometry_kernel.mesh.face_coordinates": {
+  "kind": "function",
+  "signature": "(mesh: 'Any', host: 'tuple[str, ...] | None' = None) -> 'dict[int, tuple[np.ndarray, np.ndarray]]'",
+  "tier": "provisional"
  },
  "implicit_geometry_kernel.mesh.karhunen_loeve": {
   "kind": "function",
@@ -2502,7 +2508,7 @@
  },
  "implicit_geometry_kernel.mesh.shell_mesh": {
   "kind": "function",
-  "signature": "(geo, *, h: 'float', zs: 'Sequence[float] | None' = None, polygon_size: 'float | None' = None, sub_partitions: 'Sequence[Any]' = (), strict: 'bool' = False, junction_refine: 'float | None' = None, section_curve: 'str' = 'polyline', section_rtol: 'float' = 0.001, section_sampling: 'str' = 'raise', method: 'str' = 'partition', workers: 'int | None' = None) -> 'ShellMesh'",
+  "signature": "(geo, *, h: 'float', zs: 'Sequence[float] | None' = None, polygon_size: 'float | None' = None, sub_partitions: 'Sequence[Any]' = (), strict: 'bool' = False, junction_refine: 'float | None' = None, section_curve: 'str' = 'polyline', section_rtol: 'float' = 0.001, section_sampling: 'str' = 'raise', method: 'str' = 'partition', workers: 'int | None' = None, transitions: 'str' = 'quad') -> 'ShellMesh'",
   "tier": "stable"
  },
  "implicit_geometry_kernel.mesh.trailing_face_failures": {
@@ -2823,9 +2829,10 @@
   "members": {
    "exact_inside": "",
    "exact_outside": "",
-   "is_bound": ""
+   "is_bound": "",
+   "zero_set_is_boundary": ""
   },
-  "signature": "(sides: 'str', lipschitz: 'float | None' = 1.0) -> None",
+  "signature": "(sides: 'str', lipschitz: 'float | None' = 1.0, zero_set: 'str' = 'boundary') -> None",
   "tier": "provisional"
  },
  "implicit_geometry_kernel.sdf.EvalCache": {
@@ -2877,7 +2884,7 @@
  "implicit_geometry_kernel.sdf.FieldSample": {
   "kind": "class",
   "members": {},
-  "signature": "(phi: 'np.ndarray', meta: 'np.ndarray') -> None",
+  "signature": "(phi: 'np.ndarray', meta: 'np.ndarray', margin: 'np.ndarray | None' = None) -> None",
   "tier": "stable"
  },
  "implicit_geometry_kernel.sdf.GeometrySolver": {
@@ -2911,6 +2918,22 @@
   },
   "signature": "(left: 'Expr', right: 'Expr') -> None",
   "tier": "stable"
+ },
+ "implicit_geometry_kernel.sdf.LabelRates": {
+  "kind": "class",
+  "members": {
+   "of": "(self, label: 'int') -> 'dict[str, Any]'"
+  },
+  "signature": "(labels: 'tuple[int, ...]', area: 'np.ndarray', first: 'np.ndarray', second: 'np.ndarray', length: 'np.ndarray', gradient_method: 'str' = 'analytic') -> None",
+  "tier": "provisional"
+ },
+ "implicit_geometry_kernel.sdf.LabelTies": {
+  "kind": "class",
+  "members": {
+   "pairs": "(self) -> 'dict[tuple[int, int], int]'"
+  },
+  "signature": "(index: 'np.ndarray', label: 'np.ndarray', rival: 'np.ndarray', margin: 'np.ndarray') -> None",
+  "tier": "provisional"
  },
  "implicit_geometry_kernel.sdf.LawOffsetNode": {
   "kind": "class",
@@ -3140,6 +3163,12 @@
   "signature": "(left: 'Expr', right: 'Expr') -> None",
   "tier": "stable"
  },
+ "implicit_geometry_kernel.sdf.ZeroSetError": {
+  "kind": "class",
+  "members": {},
+  "signature": "",
+  "tier": "provisional"
+ },
  "implicit_geometry_kernel.sdf.blend": {
   "kind": "function",
   "signature": "(f_a, f_b, t)",
@@ -3157,7 +3186,7 @@
  },
  "implicit_geometry_kernel.sdf.declare_distance": {
   "kind": "function",
-  "signature": "(node: 'Any', sides: 'str', lipschitz: 'float | None' = 1.0) -> 'Any'",
+  "signature": "(node: 'Any', sides: 'str', lipschitz: 'float | None' = 1.0, zero_set: 'str' = 'boundary') -> 'Any'",
   "tier": "provisional"
  },
  "implicit_geometry_kernel.sdf.declare_gradient": {
@@ -3173,6 +3202,11 @@
  "implicit_geometry_kernel.sdf.distance_record": {
   "kind": "function",
   "signature": "(node: 'SDFNode') -> 'DistanceRecord'",
+  "tier": "provisional"
+ },
+ "implicit_geometry_kernel.sdf.erosions_of_supersets": {
+  "kind": "function",
+  "signature": "(node: 'SDFNode') -> 'tuple[SDFNode, ...]'",
   "tier": "provisional"
  },
  "implicit_geometry_kernel.sdf.eval_expr": {
@@ -3220,9 +3254,24 @@
   "signature": "(a: 'GradientField', b: 'GradientField', p0, *, tol: 'float' = 1e-13, max_iter: 'int' = 30) -> 'tuple[np.ndarray, float]'",
   "tier": "provisional"
  },
+ "implicit_geometry_kernel.sdf.label_rates": {
+  "kind": "function",
+  "signature": "(node: 'SDFNode', plus: 'SDFNode', minus: 'SDFNode', step: 'float', bounds: 'tuple[float, float, float, float]', *, n: 'int' = 400, z: 'float' = 0.0) -> 'LabelRates'",
+  "tier": "provisional"
+ },
+ "implicit_geometry_kernel.sdf.label_ties": {
+  "kind": "function",
+  "signature": "(node: 'SDFNode', points: 'Any', tol: 'float') -> 'LabelTies'",
+  "tier": "provisional"
+ },
  "implicit_geometry_kernel.sdf.line_field": {
   "kind": "function",
   "signature": "(a: 'Sequence[float]', b: 'Sequence[float]') -> 'Callable[[np.ndarray], tuple[float, np.ndarray]]'",
+  "tier": "provisional"
+ },
+ "implicit_geometry_kernel.sdf.margin_gradient": {
+  "kind": "function",
+  "signature": "(node: 'SDFNode', points: 'Any') -> 'tuple[np.ndarray, np.ndarray]'",
   "tier": "provisional"
  },
  "implicit_geometry_kernel.sdf.mirror_field_x": {
@@ -3259,6 +3308,11 @@
   "kind": "function",
   "signature": "(f, amount)",
   "tier": "stable"
+ },
+ "implicit_geometry_kernel.sdf.require_zero_set": {
+  "kind": "function",
+  "signature": "(node: 'SDFNode', reader: 'str') -> 'DistanceRecord'",
+  "tier": "provisional"
  },
  "implicit_geometry_kernel.sdf.resolve_spacing": {
   "kind": "function",

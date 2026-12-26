@@ -162,7 +162,7 @@ mesh = [
     "ElementAxes", "axis_directions", "element_axes",
     "CurvatureMetric", "HEALTH_CLASSES", "HEALTH_CODES", "HealthClass", "HealthHit",
     "HealthThresholds", "MeshSection", "MeshSegment", "NodePositionCovariance",
-    "LayeredSolidMesh", "NodePositionJacobian", "column_shell_mesh", "SectionSolidMesh", "SpanLayer", "TopologyChangeError", "curvature_metric",
+    "LayeredSolidMesh", "NodePositionJacobian", "column_shell_mesh", "face_coordinates", "SectionSolidMesh", "SpanLayer", "TopologyChangeError", "curvature_metric",
     "diff_study_folders", "morph_mesh", "node_jacobian", "node_position_covariance",
     "layered_solid_mesh", "node_position_jacobian", "polygon_mesh_ring", "probe_mesh", "run_mesh_health", "write_solid_vtu",
     "section_solid_mesh", "shell_karhunen_loeve", "shell_medial_radii", "write_mesh_tables",
@@ -183,8 +183,9 @@ provenance = [
     "write_sidecar",
 ]
 sdf = [
-    "DistanceRecord", "declare_distance", "distance_record",
+    "DistanceRecord", "declare_distance", "distance_record", "ZeroSetError", "erosions_of_supersets", "require_zero_set",
     "GradientUnavailable", "declare_gradient", "field_gradient",
+    "LabelTies", "label_ties", "margin_gradient", "LabelRates", "label_rates",
     "ComplementNode", "LawOffsetNode", "MaxNode", "SpanIntervalNode",
     "distance_hessian", "eval_expr", "eval_expr_batch", "intersect_fields",
     "line_field", "subtract_expr", "union_expr",

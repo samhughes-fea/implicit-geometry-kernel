@@ -291,9 +291,11 @@ class CutWallMetaSDF(SDFNode):
         groups = np.split(order, np.nonzero(np.diff(z[order]))[0] + 1)
         phi = np.empty(points.shape[0])
         meta = np.empty(points.shape[0], dtype=np.int32)
+        margin = np.empty(points.shape[0])
         for group in groups:
             node = self._at(float(z[group[0]]))
             s = node.evaluate(points[group])
             phi[group] = s.phi
             meta[group] = s.meta
-        return FieldSample(phi, meta)
+            margin[group] = s.margin
+        return FieldSample(phi, meta, margin)

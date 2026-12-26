@@ -45,7 +45,7 @@ import math
 from functools import partial
 import re
 from dataclasses import replace
-from typing import Any, Sequence
+from typing import Any, Mapping, Sequence
 
 import numpy as np
 
@@ -59,8 +59,11 @@ from implicit_geometry_kernel.mesh.fill import triangulate_ring
 from implicit_geometry_kernel.mesh.shell.orient import _oriented
 from implicit_geometry_kernel.mesh.shell.spanwise import _freeze_sagitta, _le_te_points
 from implicit_geometry_kernel.mesh.quality.metrics import _measure
-from implicit_geometry_kernel.mesh.quality import quality_rollup, volume_ratio_from_edges
+from implicit_geometry_kernel.mesh.quality import linear_jacobian_quality, quality_rollup, volume_ratio_from_edges
 from implicit_geometry_kernel.mesh.tables import assemble
+from implicit_geometry_kernel.mesh.shell.counts import solve_counts
+from implicit_geometry_kernel.mesh.shell.span_fairing import Join, fair_strip, same_columns
+from implicit_geometry_kernel.mesh.shell.blocks import LOOP, BlockGraph, BlockMember, PartitionMeshError
 from implicit_geometry_kernel.mesh.shell.types import MeshRecipe, ShellMesh, SkeletonLine
 from implicit_geometry_kernel.mesh.shell.stations import _web_events, mesh_stations
 from implicit_geometry_kernel.mesh.shell.smooth_section import (
@@ -76,10 +79,6 @@ from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES
 _T_TOL = DEFAULT_TOLERANCES.parameter
 
 
-class PartitionMeshError(ValueError):
-    """The blade is outside what the partition mesher handles yet."""
-
-
 def _graph_signature(graph) -> tuple:
     chain = graph.closed_loop_chain()
     if chain is None:
@@ -91,8 +90,9 @@ def _graph_signature(graph) -> tuple:
 
 def station_ring_points(graph) -> np.ndarray:
     """The skin loop's vertices of a section's shell graph, in loop order, as one closed ring."""
-    chain = _graph_signature(graph)[0]
-    return _station_loop(graph, _flipped(graph), chain, 1.0, 1.0).points
+    flip = _flipped(graph)
+    names, seam = _seam_at_te(graph, flip, _graph_signature(graph)[0])
+    return _station_loop(graph, flip, names, 1.0, 1.0, seam=seam).points
 
 
 def _flipped(graph) -> frozenset:
@@ -203,8 +203,22 @@ def _cells(ids: dict, j: int, web_names: Sequence[str]) -> list[list[int]]:
     return cells
 
 
+def _ring_run(ks: frozenset, n: int, pad: frozenset = frozenset()) -> tuple[int, int] | None:
+    """How many of the ring's ``n`` segments from its start, and up to its end, hold ``ks``.
+
+    Segments of ``pad`` (those of no width) may lie among them. ``None`` when
+    ``ks`` is not the ring's first segments, its last, or both.
+    """
+    low = next((k for k in range(n) if k not in ks and k not in pad), n)
+    high = 0 if low == n else next((k for k in range(n) if n - 1 - k not in ks and n - 1 - k not in pad), n)
+    if any(low <= k < n - high for k in ks):
+        return None
+    return (max((k + 1 for k in ks if k < low), default=0),
+            max((n - k for k in ks if k >= n - high), default=0))
+
+
 def _collapse_closure(graphs, loops, names_at, ring_breaks,
-                      z_list) -> tuple[frozenset, list[frozenset], list[frozenset]]:
+                      z_list, held: Sequence[frozenset] | None = None) -> tuple[frozenset, list[frozenset], list[frozenset]]:
     """Shut the trailing-edge closure's segments at stations without a closure (decision 0030).
 
     Returns the ring segments that hold the closure at any station (empty
@@ -215,7 +229,11 @@ def _collapse_closure(graphs, loops, names_at, ring_breaks,
     with its own count there. A station without a closure shuts the segments
     of the nearest station that has one: their lines are moved, in place in
     ``ring_breaks``, onto the ``u`` of the ring's trailing-edge vertex, where
-    the suction and pressure runs meet, so they share one node.
+    the suction and pressure runs meet, so they share one node. A web foot
+    that is there at such a station (``held`` says which lines are not) stays
+    where it is, and only the segments between it and the vertex are shut: a
+    web that starts beside the trailing edge takes the closure's place for a
+    few millimetres of span, and its strip stands on its own feet (BG-149).
     """
     n_st = len(loops)
     none: list[frozenset] = [frozenset()] * n_st
@@ -223,38 +241,39 @@ def _collapse_closure(graphs, loops, names_at, ring_breaks,
     if not with_closure:
         return frozenset(), none, none
     at: dict[int, frozenset] = {}
+    pads: dict[int, frozenset] = {}
     for j in with_closure:
         lp, b = loops[j], ring_breaks[j]
-        i = lp.index[CLOSURE_NAME]
-        lo, hi = float(lp.s0[i]), float(lp.s1[i])
-        here = frozenset(k for k in range(len(b) - 1)
-                         if lo - _U_TOL <= 0.5 * (b[k][1] + b[k + 1][1]) <= hi + _U_TOL and b[k + 1][1] > b[k][1])
-        if not here or sorted(here) != list(range(min(here), max(here) + 1)):
-            raise PartitionMeshError(f"z={z_list[j]:g}: the trailing-edge closure is not one run of ring segments")
+        here = frozenset(k for k in range(len(b) - 1) if b[k + 1][1] > b[k][1] and any(
+            lo - _U_TOL <= 0.5 * (b[k][1] + b[k + 1][1]) <= hi + _U_TOL for lo, hi in lp.spans(CLOSURE_NAME)))
+        pads[j] = frozenset(k for k in range(len(b) - 1) if b[k + 1][1] <= b[k][1])
+        if not here or _ring_run(here, len(b) - 1, pads[j]) is None:
+            raise PartitionMeshError(f"z={z_list[j]:g}: the trailing-edge closure is not one run of ring segments "
+                                     "about the trailing-edge vertex")
         at[j] = here
     shut = list(none)
     for j in range(n_st):
         if j in at:
             continue
-        ks = at[min(with_closure, key=lambda i: (abs(i - j), i))]
-        shut[j] = ks
-        ka, kb = min(ks), max(ks) + 1  # break indices bounding the closure
+        near = min(with_closure, key=lambda i: (abs(i - j), i))
+        ks = at[near]
         b = ring_breaks[j]
-        te = np.asarray(graphs[j].loop[0].points, float)[-1]
-        u_te = _wrap(_closest_t(loops[j].points, te)[0])
-        if ka == 0 or kb == len(b) - 1:
-            # The closure starts or ends on the ring start: shut it there.
-            if min(u_te, 1.0 - u_te) > 1e-3:
-                raise PartitionMeshError(
-                    f"z={z_list[j]:g}: the trailing-edge closure ends on the ring start, which is not the "
-                    "trailing-edge vertex here")
-            u_te = 0.0 if ka == 0 else 1.0
-        elif not b[ka - 1][1] <= u_te <= b[kb + 1][1]:
-            raise PartitionMeshError(
-                f"z={z_list[j]:g}: the trailing-edge vertex is not between the lines either side of the closure")
-        for k in range(ka, kb + 1):
+        # The ring starts at the trailing-edge vertex, so the closure's segments
+        # are the ring's first, its last, or both: each part shuts on its own end.
+        low, high = _ring_run(ks, len(b) - 1, pads[near]) or (0, 0)
+        if held is not None:
+            # The trailing-edge bond stands on the vertex itself: its foot is no web's.
+            feet = [k for k in range(len(b))
+                    if b[k][0][0] == "junction" and b[k][0][1] != BOND_NAME and b[k][0] not in held[j]]
+            low = min([low, *(k - 1 for k in feet if 1 <= k <= low)])
+            high = min([high, *(len(b) - 2 - k for k in feet if len(b) - 1 - high <= k <= len(b) - 2)])
+        shut[j] = frozenset(k for k in ks if k < low or k >= len(b) - 1 - high)
+        for k in range(0, low + 1):
             if b[k][0][0] != "end":
-                b[k] = (b[k][0], u_te)
+                b[k] = (b[k][0], 0.0)
+        for k in range(len(b) - 1 - high, len(b)):
+            if b[k][0][0] != "end":
+                b[k] = (b[k][0], 1.0)
     return frozenset().union(*at.values()), shut, [at.get(j, frozenset()) for j in range(n_st)]
 
 
@@ -314,8 +333,126 @@ def _quad_transition(wide: Sequence[int], narrow: Sequence[int], fw: Sequence[fl
             yield (tuple(reversed(quad)) if flip else quad), on_wide, e
 
 
+def _pentagon_edges(fw: Sequence[float] | np.ndarray, fn: Sequence[float] | np.ndarray) -> set[int]:
+    """The narrow row's edges that face two wide edges, by the rule of :func:`_transition_edges`."""
+    n_wide, n_narrow = len(fw) - 1, len(fn) - 1
+    left = n_wide - n_narrow
+    marks: set[int] = set()
+    i = 0
+    for q in range(n_narrow):
+        if left and (left >= n_narrow - q or abs(fw[i + 2] - fn[q + 1]) < abs(fw[i + 1] - fn[q + 1])):
+            marks.add(q)
+            left -= 1
+            i += 2
+        else:
+            i += 1
+    return marks
+
+
+def _pentagon_transition(wide: Sequence[int], narrow: Sequence[int], fw: Sequence[float] | np.ndarray,
+                         fn: Sequence[float] | np.ndarray, between, flip: bool):
+    """Strip between a row of ``len(wide) - 1`` edges and one of fewer, a pentagon per edge of difference.
+
+    A narrow edge that carries the change faces two wide edges and is one
+    five-sided element with them: three nodes on the wide row, two on the
+    narrow one, no node inside the bay (plan row SS8). The nodes run as a
+    quad's do, along the root row and back along the tip row, so the row with
+    three nodes is the first three (wide row at the root) or the last three.
+    The count changes by at most the narrow row's count in one bay. Yields as
+    :func:`_quad_transition` does; ``between`` is not used.
+    """
+    marks = _pentagon_edges(fw, fn)
+    i = 0
+    for q in range(len(narrow) - 1):
+        n0, n1 = narrow[q], narrow[q + 1]
+        if q in marks:
+            cell: tuple[int, ...] = (wide[i], wide[i + 1], wide[i + 2], n1, n0)
+            step = 2
+        else:
+            cell = (wide[i], wide[i + 1], n1, n0)
+            step = 1
+        yield (tuple(reversed(cell)) if flip else cell), True, i
+        i += step
+
+
+#: The element patterns that change a column count between two rows, and the
+#: step the count changes by: ``transitions`` of :func:`partition_mesh`.
+_TRANSITIONS = {"quad": (_quad_transition, 2), "pentagon": (_pentagon_transition, 1)}
+
+
+#: The lean a column may keep through a bay where its segment's count changes, in units
+#: of a plain column's (:data:`~implicit_geometry_kernel.mesh.shell.span_fairing.LEAN`):
+#: 45 degrees. Less would press the pattern's own quads out of shape.
+_CHANGE_LEAN = 2.0
+
+
+def _pattern_joins(fa: np.ndarray, fb: np.ndarray, step: int) -> list[Join]:
+    """The joins of a bay whose two rows differ in count, root-side row first (:func:`fair_strip`).
+
+    A node that runs through the bay is joined to its node on the other row.
+    A node that ends in a pattern is joined to the place on the narrow edge it
+    faces (a third or two thirds along it for a three-to-one pattern, its
+    middle for a pentagon); that join is not held to the lean.
+    """
+    wide_first = len(fa) > len(fb)
+    fw, fn = (fa, fb) if wide_first else (fb, fa)
+    marks = _transition_edges(fw, fn) if step == 2 else _pentagon_edges(fw, fn)
+    joins: list[Join] = []
+    i = 0
+
+    def join(wide, narrow, allowed: float) -> None:
+        joins.append((wide, narrow, allowed) if wide_first else (narrow, wide, allowed))
+
+    for q in range(len(fn) - 1):
+        join(((i, 1.0),), ((q, 1.0),), _CHANGE_LEAN)
+        if q in marks:
+            for m in range(1, step + 1):
+                share = m / (step + 1.0)
+                join(((i + m, 1.0),), ((q, 1.0 - share), (q + 1, share)), 0.0)
+            i += step
+        i += 1
+    join(((i, 1.0),), ((len(fn) - 1, 1.0),), _CHANGE_LEAN)
+    return joins
+
+
+def _station_runs(web_src: Mapping, name: str, n_st: int) -> list[list[int]]:
+    """The unbroken runs of stations at which web ``name`` is there, root first."""
+    runs: list[list[int]] = []
+    for j in range(n_st):
+        if (j, name) in web_src:
+            if runs and runs[-1][-1] == j - 1:
+                runs[-1].append(j)
+            else:
+                runs.append([j])
+    return runs
+
+
+def _fair_run(ts: Sequence[np.ndarray], z: Sequence[float], length: Sequence[float],
+              changing: Sequence[bool], step: int) -> list[np.ndarray]:
+    """A strip's node places at a run of stations, faired along the span (R9.34).
+
+    ``ts`` holds each station's places across the strip, both ends included, in the
+    units of ``length`` (the length of the whole line at that station, in metres per
+    unit). A bay whose two rows differ in count is crossed only where ``changing``.
+    """
+    if len(ts) < 2:
+        return list(ts)
+    given = [(t - t[0]) / _strip_width(t) for t in ts]
+    joins: list = []
+    for fa, fb, crossed in zip(given, given[1:], changing):
+        if len(fa) == len(fb):
+            joins.append(same_columns(len(fa) - 1))
+        else:
+            joins.append(_pattern_joins(fa, fb, step) if crossed else None)
+    faired = fair_strip(given, z, [_strip_width(t) * float(m) for t, m in zip(ts, length)], joins)
+    if faired is given:
+        return list(ts)
+    return [np.concatenate([[t[0]], t[0] + f[1:-1] * (t[-1] - t[0]), [t[-1]]]) for t, f in zip(ts, faired)]
+
+
 def _skin_bay(a: Sequence[int], b: Sequence[int], sa: Sequence[int], sb: Sequence[int],
-              ua: np.ndarray, ub: np.ndarray, zipped: frozenset = frozenset(), between=None):
+              ua: np.ndarray, ub: np.ndarray, zipped: frozenset = frozenset(), between=None,
+              closure_end: Mapping[int, int] | None = None, pattern=_quad_transition):
     """Skin elements of one bay, segment by segment round the ring.
 
     ``a`` and ``b`` are the two stations' ring rows, ``sa`` and ``sb`` the row
@@ -328,7 +465,11 @@ def _skin_bay(a: Sequence[int], b: Sequence[int], sa: Sequence[int], sb: Sequenc
     station becomes a row of triangles to its single node. Yields
     ``(element, owner, (i0, i1))``: owner 0 or 1 is the station whose run the
     element takes, ``i0, i1`` the element's edge on that station's row.
+    ``closure_end`` names, for a segment the closure covers at one station of
+    the bay only, that station (0 or 1): the segment's triangles are the
+    closure's there, whichever row their edge is on.
     """
+    closure_end = closure_end or {}
     for k in range(len(sa) - 1):
         na, nb = sa[k + 1] - sa[k], sb[k + 1] - sb[k]
         if na == nb:
@@ -342,8 +483,8 @@ def _skin_bay(a: Sequence[int], b: Sequence[int], sa: Sequence[int], sb: Sequenc
             # root row's edge its middle faces.
             row_a, row_b = a[sa[k]:sa[k + 1] + 1], b[sb[k]:sb[k + 1] + 1]
             fa, fb = _segment_fractions(ua, sa[k], na), _segment_fractions(ub, sb[k], nb)
-            strip = (_quad_transition(row_a, row_b, fa, fb, between, False) if na > nb
-                     else _quad_transition(row_b, row_a, fb, fa, between, True))
+            strip = (pattern(row_a, row_b, fa, fb, between, False) if na > nb
+                     else pattern(row_b, row_a, fb, fa, between, True))
             for quad, on_wide, e in strip:
                 if on_wide == (na > nb):
                     i = e
@@ -363,11 +504,19 @@ def _skin_bay(a: Sequence[int], b: Sequence[int], sa: Sequence[int], sb: Sequenc
                 i, q = i + 1, q + 1
             elif left_b == 0 or (left_a and fa[i + 1] <= fb[q + 1]):
                 ia, qb = sa[k] + i, sb[k] + q
-                yield (a[ia], a[ia + 1], b[qb]), 0, (ia, ia + 1)
+                if closure_end.get(k) == 1 and nb:
+                    qe = sb[k] + min(q, nb - 1)
+                    yield (a[ia], a[ia + 1], b[qb]), 1, (qe, qe + 1)
+                else:
+                    yield (a[ia], a[ia + 1], b[qb]), 0, (ia, ia + 1)
                 i += 1
             else:
                 ia, qb = sa[k] + i, sb[k] + q
-                yield (a[ia], b[qb + 1], b[qb]), 1, (qb, qb + 1)
+                if closure_end.get(k) == 0 and na:
+                    ie = sa[k] + min(i, na - 1)
+                    yield (a[ia], b[qb + 1], b[qb]), 0, (ie, ie + 1)
+                else:
+                    yield (a[ia], b[qb + 1], b[qb]), 1, (qb, qb + 1)
                 q += 1
 
 
@@ -378,7 +527,7 @@ def _run_length(run) -> float:
 
 
 def _web_bay(a: Sequence[int], b: Sequence[int], ca: Sequence[int], cb: Sequence[int],
-             ta: np.ndarray, tb: np.ndarray, between):
+             ta: np.ndarray, tb: np.ndarray, between, pattern=_quad_transition):
     """Elements of one bay of a web, segment by segment: ``(element, owning row, edge index on it)``."""
     ia = ib = 0
     for na, nb in zip(ca, cb):
@@ -388,10 +537,10 @@ def _web_bay(a: Sequence[int], b: Sequence[int], ca: Sequence[int], cb: Sequence
             for m in range(na):
                 yield (a[ia + m], a[ia + m + 1], b[ib + m + 1], b[ib + m]), 0, ia + m
         elif na > nb:
-            for quad, on_wide, e in _quad_transition(a[ia:ia + na + 1], b[ib:ib + nb + 1], fa, fb, between, False):
+            for quad, on_wide, e in pattern(a[ia:ia + na + 1], b[ib:ib + nb + 1], fa, fb, between, False):
                 yield (quad, 0, ia + e) if on_wide else (quad, 1, ib + e)
         else:
-            for quad, on_wide, e in _quad_transition(b[ib:ib + nb + 1], a[ia:ia + na + 1], fb, fa, between, True):
+            for quad, on_wide, e in pattern(b[ib:ib + nb + 1], a[ia:ia + na + 1], fb, fa, between, True):
                 yield (quad, 1, ib + e) if on_wide else (quad, 0, ia + e)
         ia, ib = ia + na, ib + nb
 
@@ -410,7 +559,8 @@ def _columns(width: float) -> int:
     return int(math.ceil(width - 1e-9))
 
 
-def _follow_width(need: Sequence[int], most: Sequence[int] | None = None) -> list[int]:
+def _follow_width(need: Sequence[int], most: Sequence[int] | None = None, step: int = 2,
+                  least: Sequence[int] | None = None) -> list[int]:
     """Column count of one segment at each station, from the count its width needs there.
 
     The counts keep one parity along the span (that of the narrowest station,
@@ -420,13 +570,19 @@ def _follow_width(need: Sequence[int], most: Sequence[int] | None = None) -> lis
     count, one three-to-one pattern per narrow edge. ``most``, if given, is
     the largest count each station may take (:data:`_COUNT_SLACK` above its
     need): the count then changes only where no one count serves a run of
-    stations, each run taking the largest need in it.
+    stations, each run taking the largest need in it. With ``step`` 1
+    (pentagon transitions, plan row SS8) the counts keep no parity, and a bay
+    changes by no more than its smaller count, one pentagon per narrow edge.
+    ``least``, if given, is the smallest count each station may take in place
+    of one the parity would lift past ``most``.
     """
-    def runs(odd: int) -> list[int]:
-        out = [n + (n - odd) % 2 for n in need]
+    def runs(odd: int | None) -> list[int]:
+        out = [n if odd is None else n + (n - odd) % 2 for n in need]
         if most is None:
             return out
-        top = [max(lo, m - (m - odd) % 2) for lo, m in zip(out, most)]
+        if least is not None and odd is not None:
+            out = [n - 1 if o > m and n - 1 >= max(lo, 1) else o for o, n, m, lo in zip(out, need, most, least)]
+        top = [max(lo, m if odd is None else m - (m - odd) % 2) for lo, m in zip(out, most)]
         j = 0
         while j < len(out):
             e, lo, hi = j, out[j], top[j]
@@ -437,7 +593,9 @@ def _follow_width(need: Sequence[int], most: Sequence[int] | None = None) -> lis
             j = e + 1
         return out
 
-    if most is None:
+    if step == 1:
+        out = runs(None)
+    elif most is None:
         out = runs(min(need) % 2)
     else:
         # The parity that least often splits a strip of one column (it may be far
@@ -459,8 +617,8 @@ def _follow_width(need: Sequence[int], most: Sequence[int] | None = None) -> lis
         changed = False
         for j in range(len(out) - 1):
             lo = j if out[j] <= out[j + 1] else j + 1
-            if abs(out[j + 1] - out[j]) > 2 * out[lo]:
-                out[lo] += 2
+            if abs(out[j + 1] - out[j]) > step * out[lo]:
+                out[lo] += step
                 changed = True
     return out
 
@@ -617,27 +775,41 @@ class _StationLoop:
     ``u`` of each partition boundary but the ring start.
     """
 
-    def __init__(self, graph, flip: frozenset, loop_names: Sequence[str], h: float, chord: float):
+    def __init__(self, graph, flip: frozenset, loop_names: Sequence[str], h: float, chord: float,
+                 seam: int | None = None):
         by_name = {r.name: r for r in graph.loop}
         self.runs = [by_name[n] for n in loop_names]
         self._h, self._chord = float(h), float(chord)
         self._oriented: list[np.ndarray] = []
-        lengths = []
         for r in self.runs:
             p = np.asarray(r.points, float)
-            p = p[::-1].copy() if r.name in flip else p
-            self._oriented.append(p)
-            lengths.append(float(np.sum(np.linalg.norm(np.diff(p[:, :2], axis=0), axis=1))) if len(p) > 1 else 0.0)
+            self._oriented.append(p[::-1].copy() if r.name in flip else p)
+        names = list(loop_names)
+        #: ``(t, name)`` when the ring starts inside its first partition, at that
+        #: partition's own ``t``: the part after the start is first and the part
+        #: before it last (the trailing-edge closure about the trailing-edge vertex).
+        self.seam: tuple[float, str] | None = None
+        if seam is not None:
+            p = self._oriented[0]
+            self.seam = (float(run_t(p[:, :2])[seam]), names[0])
+            self._oriented = [p[seam:], *self._oriented[1:], p[:seam + 1]]
+            self.runs.append(self.runs[0])
+            names.append(names[0])
+        lengths = [float(np.sum(np.linalg.norm(np.diff(p[:, :2], axis=0), axis=1))) if len(p) > 1 else 0.0
+                   for p in self._oriented]
         self._lengths = lengths
         self.length = float(sum(lengths)) or 1.0
         self.s0 = np.concatenate([[0.0], np.cumsum(lengths)[:-1]]) / self.length
         self.s1 = np.cumsum(lengths) / self.length
         self._build(())
-        self.index = {r.name: i for i, r in enumerate(self.runs)}
-        names = list(loop_names)
+        self.index = {name: i for i, name in enumerate(names[:len(loop_names)])}
         #: ``[(kind pair, u)]``: each boundary but the ring start, with the kinds
         #: of the partitions before and after it (see :func:`_kind`).
         self.boundaries = [((_kind(names[i - 1]), _kind(names[i])), float(self.s0[i])) for i in range(1, len(names))]
+        if seam is None and len(names) > 1 and names[-1] == CLOSURE_NAME:
+            # The closure ends on the ring start (a flat face split at its pressure-side
+            # corner): its boundary with the first partition is there, on the start, not absent.
+            self.boundaries.insert(0, ((_kind(names[-1]), _kind(names[0])), 0.0))
 
     def _build(self, cones: Sequence[tuple[float, float]]) -> None:
         """``points``, ``u`` and ``w`` round the ring, with junction ``cones`` ``(u, edge)`` (may be empty)."""
@@ -670,7 +842,20 @@ class _StationLoop:
     def u_of(self, host: str, t: float) -> float:
         """Ring ``u`` of the point at ``t`` (along the loop direction) on partition ``host``."""
         i = self.index[host]
+        if self.seam is not None and host == self.seam[1]:
+            t0 = self.seam[0]
+            if float(t) < t0:  # the part before the ring start is the ring's last
+                return float(self.s0[-1] + float(t) / t0 * (self.s1[-1] - self.s0[-1]))
+            return float(self.s0[0] + (float(t) - t0) / (1.0 - t0) * (self.s1[0] - self.s0[0]))
         return float(self.s0[i] + float(t) * (self.s1[i] - self.s0[i]))
+
+    def spans(self, host: str) -> list[tuple[float, float]]:
+        """The ring ``u`` intervals partition ``host`` holds: two when the ring starts inside it."""
+        i = self.index[host]
+        out = [(float(self.s0[i]), float(self.s1[i]))]
+        if self.seam is not None and host == self.seam[1]:
+            out.append((float(self.s0[-1]), float(self.s1[-1])))
+        return out
 
     def run_at(self, u: float):
         """The loop partition holding ring parameter ``u``."""
@@ -715,6 +900,18 @@ def _hold_absent(real: list[dict], hints: list[dict] | None = None) -> list[dict
     return lines
 
 
+def _hold_among_feet(real: list[dict], foot_lines: list[dict], hints: list[dict] | None = None) -> list[dict]:
+    """:func:`_hold_absent` of every line, a held web foot staying where ``foot_lines`` has it.
+
+    A partition boundary is keyed by the foot line before it round the ring
+    (:func:`_track_boundaries`), held feet included. So a held foot keeps the
+    place the keys were made against: held anew among all the lines it could
+    land on the other side of a boundary keyed to it, and that boundary's held
+    line would then cross the foot where the web starts (BG-133).
+    """
+    return _hold_absent([{**foot_lines[j], **at} for j, at in enumerate(real)], hints)
+
+
 def _slot(foot_lines: dict, u: float):
     """The web-foot line just before ``u`` round the ring (``None`` before the first)."""
     before = [(v, k) for k, v in foot_lines.items() if v < u - _U_TOL]
@@ -729,10 +926,14 @@ def _track_boundaries(loops: Sequence[Any], feet: dict, foot_lines: list[dict]) 
     nearest line of the same kind pair and foot seen at an earlier station,
     within :data:`_TRACK_U`, or starts a new line. A cap edge that crosses a
     web foot therefore becomes a new line on the far side, and the old one is
-    held on its own side, so lines never cross.
+    held on its own side, so lines never cross. A line that ended before another
+    of its kind pair and foot began is not taken up again: it has been held on
+    one side of the later line, and the boundary may be on the other (BG-146).
     """
     out: list[dict] = []
     last: dict = {}  # key -> u where last seen
+    seen: dict = {}  # key -> station where last seen
+    begun: dict = {}  # kind pair and foot -> station where its newest line began
     counter: dict = {}
     for j, lp in enumerate(loops):
         foot_u = [u for (jj, _w, _e), u in feet.items() if jj == j]
@@ -743,7 +944,11 @@ def _track_boundaries(loops: Sequence[Any], feet: dict, foot_lines: list[dict]) 
         # turning into an aerofoil it moves fast as the aft arc shrinks.
         cands = sorted(
             (abs(u - lu), i, key) for i, (pair, u) in enumerate(found) for key, lu in last.items()
-            if key[1] == pair and (abs(u - lu) <= _TRACK_U or CLOSURE_NAME in pair[0])
+            if (key[1] == pair and seen[key] >= begun[pair]
+                and (abs(u - lu) <= _TRACK_U or CLOSURE_NAME in pair[0]))
+            # The closure's boundary on the ring start follows no web foot there: it is the
+            # line of its kind pair, whatever foot that line followed before (BG-148).
+            or (u <= _U_TOL and CLOSURE_NAME in pair[0] and key[1][0] == pair[0])
         )
         taken: dict = {}
         used: set = set()
@@ -758,14 +963,50 @@ def _track_boundaries(loops: Sequence[Any], feet: dict, foot_lines: list[dict]) 
             if key is None:
                 counter[pair] = counter.get(pair, -1) + 1
                 key = ("partition_boundary", pair, counter[pair])
+                begun[pair] = j
             at[key] = u
             last[key] = u
+            seen[key] = j
         out.append(at)
     return out
 
 
-def _station_loop(graph, flip: frozenset, loop_names: Sequence[str], h: float, chord: float) -> _StationLoop:
-    return _StationLoop(graph, flip, loop_names, h, chord)
+def _station_loop(graph, flip: frozenset, loop_names: Sequence[str], h: float, chord: float,
+                  seam: int | None = None) -> _StationLoop:
+    return _StationLoop(graph, flip, loop_names, h, chord, seam)
+
+
+def _seam_at_te(graph, flip: frozenset, loop_names: Sequence[str]) -> tuple[tuple, int | None]:
+    """``loop_names`` turned so the ring starts at the trailing-edge vertex, and where in the closure that is.
+
+    With a trailing-edge closure (decision 0030) the ring's trailing-edge
+    vertex, where the suction and pressure runs met before the closure was
+    split out of them, is on the closure: inside it, or at one of its ends
+    where a cap has taken one side of the face. The vertex moves smoothly
+    along the span; the closure's ends do not (a web that starts takes a
+    cap to the vertex in one step), so the ring starts at the vertex. Returns
+    the names from the partition that holds the vertex and the index of the
+    vertex in that partition's points along the loop, ``None`` at its start.
+    """
+    names = list(loop_names)
+    vertex = getattr(graph, "_aft_face_vertex", None)
+    if CLOSURE_NAME not in names or vertex is None:
+        return tuple(names), None
+    i0 = names.index(CLOSURE_NAME)
+    names = names[i0:] + names[:i0]
+    run = next(r for r in graph.loop if r.name == CLOSURE_NAME)
+    p = np.asarray(run.points, float)[:, :2]
+    p = p[::-1] if CLOSURE_NAME in flip else p
+    k = _nearest(p, np.asarray(vertex, float))
+    if k == 0:
+        return tuple(names), None
+    if k == len(p) - 1:
+        return tuple(names[1:] + names[:1]), None
+    return tuple(names), k
+
+
+def _nearest(points: np.ndarray, target: np.ndarray) -> int:
+    return int(np.argmin(np.linalg.norm(np.asarray(points, float)[:, :2] - np.asarray(target, float)[:2], axis=1)))
 
 
 def _start_at_te(graph, flip: frozenset, loop_names: Sequence[str], te: np.ndarray) -> tuple:
@@ -800,8 +1041,10 @@ def _held_u(ref: dict, here: dict, key) -> float:
     shared = {k: v for k, v in ref.items() if k != key and k in here}
     below = [(v, k) for k, v in shared.items() if v <= u]
     above = [(v, k) for k, v in shared.items() if v > u]
-    lo_u, lo_k = max(below) if below else (0.0, None)
-    hi_u, hi_k = min(above) if above else (1.0, None)
+    # By position alone: two neighbours at one ``u`` have keys of different kinds,
+    # which do not compare (BG-140).
+    lo_u, lo_k = max(below, key=lambda p: p[0]) if below else (0.0, None)
+    hi_u, hi_k = min(above, key=lambda p: p[0]) if above else (1.0, None)
     frac = (u - lo_u) / (hi_u - lo_u) if hi_u > lo_u else 0.0
     lo_here = here[lo_k] if lo_k is not None else 0.0
     hi_here = here[hi_k] if hi_k is not None else 1.0
@@ -883,20 +1126,36 @@ def _meet_close_lines(ring_breaks: list, held: Sequence[frozenset], loops: Seque
             return 2 if key[0] == "partition_boundary" else 1 if key[0] == "junction" else 0
 
         w = [float(np.interp(u, lp.u, lp.w)) for _key, u in b]
+        # Where the ring starts inside a partition (the closure, about the
+        # trailing-edge vertex) its start marks nothing: the strip either side of
+        # it is one strip, as wide as from the last line before it to the first after.
+        across = None
+        if lp.seam is not None:
+            inside = [v for (_key, u), v in zip(b, w) if _U_TOL < u < 1.0 - _U_TOL]
+            across = (min(inside) - w[0]) + (w[-1] - max(inside)) if inside else None
         for k in list(range(len(b) - 1)) * 2:
             gap = w[k + 1] - w[k]
+            if across is not None and (b[k][1] <= _U_TOL or b[k + 1][1] >= 1.0 - _U_TOL):
+                gap = across
             if b[k + 1][1] - b[k][1] <= _U_TOL or gap >= e:
                 continue
             ra, rb = rank(k), rank(k + 1)
             if max(ra, rb) < 2:
                 continue
             mover, onto = (k + 1, k) if rb >= ra else (k, k + 1)
-            if mover == k and k > 0 and b[k][1] - b[k - 1][1] <= _U_TOL:
-                continue  # it already stands on the line before it
-            moved = abs(b[mover][1] - b[onto][1]) * float(lp.length)
-            met.setdefault((b[mover][0], b[onto][0]), []).append((float(z_list[j]), moved))
-            b[mover] = (b[mover][0], b[onto][1])
-            w[mover] = w[onto]
+            if (b[onto][0][0] == "end" and b[mover][0][0] == "partition_boundary"
+                    and CLOSURE_NAME in b[mover][0][1][0] and b[mover][0] not in held[j]):
+                continue  # the closure keeps its extent until the bond takes over (decision 0030)
+            group = [mover]
+            while mover == k and group[-1] > 0 and b[group[-1]][1] - b[group[-1] - 1][1] <= _U_TOL:
+                group.append(group[-1] - 1)  # the lines it already stands on go with it
+            if any(rank(i) < 2 for i in group[1:]):
+                continue  # or it stays on one of them that does not move
+            for i in group:
+                moved = abs(b[i][1] - b[onto][1]) * float(lp.length)
+                met.setdefault((b[i][0], b[onto][0]), []).append((float(z_list[j]), moved))
+                b[i] = (b[i][0], b[onto][1])
+                w[i] = w[onto]
     for (mover, onto), hits in met.items():
         zs = [z for z, _d in hits]
         emit_event("clamp", "mesh.shell.partition_mesh",
@@ -991,6 +1250,11 @@ def _edge_measure(pts: np.ndarray, h: float, chord: float | None, cap=None) -> t
     return tt, w
 
 
+def _strip_width(ts: np.ndarray | None) -> float:
+    """Width in ring ``u`` of a segment whose nodes stand at ``ts``; 0 for a segment with no nodes."""
+    return float(ts[-1] - ts[0]) if ts is not None else 0.0
+
+
 def _ts_between(tt: np.ndarray, w: np.ndarray, t0: float, t1: float, n: int) -> np.ndarray:
     """``n + 1`` run parameters from ``t0`` to ``t1`` at equal steps of the edge measure."""
     w0, w1 = float(np.interp(t0, tt, w)), float(np.interp(t1, tt, w))
@@ -1016,18 +1280,30 @@ _SAGITTA_EXTRA = 4
 _SPAN_OVER_EDGE = 1.25
 
 
-def _mean_loop_edge(graph, h: float, chord: float) -> float:
-    """Mean graded edge round the skin loop at one station: loop length over its edge measure."""
-    length = 0.0
-    edges = 0.0
+def _typical_loop_edge(graph, h: float, chord: float) -> float:
+    """The graded edge that half the skin loop's length is at least as long as, at one station.
+
+    The median of the local edge over the loop's arc length. The mean (loop
+    length over its edge measure) is pulled down by the many short edges of a
+    tight nose, which hold little of the loop.
+    """
+    edges: list[np.ndarray] = []
+    lengths: list[np.ndarray] = []
     for run in graph.loop:
         pts = np.asarray(run.points, float)
         if len(pts) < 2:
             continue
-        _, w = _edge_measure(pts, h, chord)
-        length += float(np.sum(np.linalg.norm(np.diff(pts[:, :2], axis=0), axis=1)))
-        edges += float(w[-1])
-    return length / edges if edges > 0.0 else float(h)
+        edge = graded_edge(pts, h, chord)
+        edges.append(0.5 * (edge[1:] + edge[:-1]))
+        lengths.append(np.linalg.norm(np.diff(pts[:, :2], axis=0), axis=1))
+    if not edges:
+        return float(h)
+    edge, length = np.concatenate(edges), np.concatenate(lengths)
+    order = np.argsort(edge)
+    share = np.cumsum(length[order])
+    if not share[-1] > 0.0:
+        return float(h)
+    return float(edge[order][int(np.searchsorted(share, 0.5 * share[-1]))])
 
 
 def _grade_span(geo, z_list: list[float], graphs: list, h: float) -> tuple[list[float], list]:
@@ -1037,7 +1313,7 @@ def _grade_span(geo, z_list: list[float], graphs: list, h: float) -> tuple[list[
     quads there would be long in span and short across it. One pass, evenly,
     and never into steps under ``h / 2``.
     """
-    mean = [_mean_loop_edge(g, h, float(geo.interpolate(z)[0])) for z, g in zip(z_list, graphs)]
+    mean = [_typical_loop_edge(g, h, float(geo.interpolate(z)[0])) for z, g in zip(z_list, graphs)]
     splits: list[list[float]] = []
     for i in range(len(z_list) - 1):
         za, zb = z_list[i], z_list[i + 1]
@@ -1103,7 +1379,8 @@ def partition_mesh(geo, *, h: float, zs: Sequence[float] | None = None,
                    sub_partitions: Sequence[Any] = (), polygon_size: float | None = None,
                    junction_refine: float | None = None, section_curve: str = "polyline",
                    section_rtol: float = 1e-3, section_sampling: str = "raise",
-                   workers: int | None = None, counts: str = "width") -> ShellMesh:
+                   workers: int | None = None, counts: str = "width",
+                   transitions: str = "quad") -> ShellMesh:
     """A structured (t, z) quad mesh of the blade's skin and webs, with rib and tip triangles.
 
     Parameters
@@ -1173,7 +1450,20 @@ def partition_mesh(geo, *, h: float, zs: Sequence[float] | None = None,
         between rows (decision 0052, rule 2). ``"span"``: one count along the
         whole span, the largest any station needs, so every station has the
         same columns and held lines stay at their fraction of the gap; the
-        layered solid mesher builds on such a mesh.
+        layered solid mesher builds on such a mesh. ``"solve"``: as ``"width"``,
+        with each segment's counts along the span found together as the run of
+        least cost (:func:`~implicit_geometry_kernel.mesh.shell.counts.solve_counts`,
+        plan row SS7): about the same quality with a few per cent fewer elements.
+    transitions:
+        The elements that change a count between two rows (with
+        ``counts="width"``). ``"quad"`` (the default): three wide edges face
+        one narrow edge in four quads with two nodes inside the bay, so a
+        count changes by two. ``"pentagon"``: two wide edges face one narrow
+        edge in one five-sided element with no node inside the bay, so a count
+        changes by one; such an element is a five-node entry of ``elements``
+        on the skin or a web, its nodes in a quad's order (along the root row,
+        back along the tip row), and a consumer needs a five-sided shell
+        element or a split of its own to analyse it. One kind per mesh.
 
     Rib stations are added to ``zs``. Each rib face and the tip closure is
     split into cells by the webs; each cell is a triangle fill whose boundary
@@ -1183,13 +1473,41 @@ def partition_mesh(geo, *, h: float, zs: Sequence[float] | None = None,
     Raises
     ------
     PartitionMeshError
-        If the loop is open or branched, a web stops and starts again, or mesh
+        If the loop is open or branched, a web stops and starts again within three rows, or mesh
         lines round the loop would cross or meet at some stations only.
     """
     with ParallelCuts(geo, workers):
         return _partition_mesh(geo, h=h, zs=zs, sub_partitions=sub_partitions, polygon_size=polygon_size,
                                junction_refine=junction_refine, section_curve=section_curve,
-                               section_rtol=section_rtol, section_sampling=section_sampling, counts=counts)
+                               section_rtol=section_rtol, section_sampling=section_sampling, counts=counts,
+                               transitions=transitions)
+
+
+def _loops_past_ends(geo, z_list: Sequence[float], h: float, chords: Sequence[float],
+                     te_pts: np.ndarray) -> dict:
+    """``{station: loop}`` of the skin loop just outboard of each row where an authored window ends.
+
+    A web, a cap edge or a stringer is still there on the section at the end of its
+    span window, so that row keeps its own section: its nodes, and the ending
+    member's strip up to it. The bay that starts on the row has none of the member,
+    and a skin element takes its partition from the row at its bay's root. For that
+    bay alone the partitions are read a solve tolerance past the end, as for a web
+    that leaves the section by itself (``web_events`` keeps the outboard cut).
+    """
+    tip = float(geo.stations[-1].z)
+    ends = [w.z1 for w in (*geo.region_graph.webs, *geo.region_graph.anchors)]
+    ends += [m.extent[1] for m in geo.stringers if m.extent is not None]
+    side = DEFAULT_TOLERANCES.solve
+    at_end = {round(float(z), 9) for z in ends if z is not None and float(z) + side < tip}
+    out: dict = {}
+    for j, z in enumerate(z_list):
+        if round(z, 9) not in at_end:
+            continue
+        g = shell_graph_at(geo, z + side)
+        flip = _flipped(g)
+        names, seam = _seam_at_te(g, flip, _start_at_te(g, flip, _graph_signature(g)[0], np.asarray(te_pts[j], float)))
+        out[j] = _station_loop(g, flip, names, float(h), chords[j], seam)
+    return out
 
 
 def _shared_event_run(geo, name: str, z_row: float, side: float, reach: float):
@@ -1213,11 +1531,15 @@ def _shared_event_run(geo, name: str, z_row: float, side: float, reach: float):
 
 def _partition_mesh(geo, *, h: float, zs: Sequence[float] | None, sub_partitions: Sequence[Any],
                     polygon_size: float | None, junction_refine: float | None, section_curve: str,
-                    section_rtol: float, section_sampling: str, counts: str = "width") -> ShellMesh:
+                    section_rtol: float, section_sampling: str, counts: str = "width",
+                    transitions: str = "quad") -> ShellMesh:
     """:func:`partition_mesh` itself, with any worker pool already running."""
-    if counts not in ("width", "span"):
-        raise ValueError(f'counts must be "width" or "span", got {counts!r}')
-    follow = counts == "width"
+    if counts not in ("width", "solve", "span"):
+        raise ValueError(f'counts must be "width", "solve" or "span", got {counts!r}')
+    if transitions not in _TRANSITIONS:
+        raise ValueError(f"transitions must be one of {tuple(_TRANSITIONS)}, got {transitions!r}")
+    follow = counts != "span"
+    pattern, step = _TRANSITIONS[transitions]
     if not float(h) > 0.0:
         raise ValueError("element size h must be positive")
     if junction_refine is not None and not 0.0 < float(junction_refine) <= 1.0:
@@ -1268,9 +1590,14 @@ def _partition_mesh(geo, *, h: float, zs: Sequence[float] | None, sub_partitions
     _le, te_pts, _chord = _le_te_points(geo, z_list)
     # Skin partitions may appear or vanish along the span (decision 0018): each
     # station has its own chain, and their boundaries are held lines where absent.
-    names_at = [_start_at_te(g, flips[j], chains[j], np.asarray(te_pts[j], float)) for j, g in enumerate(graphs)]
+    names_at, seams = [], []
+    for j, g in enumerate(graphs):
+        names, seam = _seam_at_te(g, flips[j], _start_at_te(g, flips[j], chains[j], np.asarray(te_pts[j], float)))
+        names_at.append(names)
+        seams.append(seam)
     loop_names = sorted({n for c in chains for n in c})
-    loops = [_station_loop(g, flips[j], names_at[j], float(h), chords[j]) for j, g in enumerate(graphs)]
+    loops = [_station_loop(g, flips[j], names_at[j], float(h), chords[j], seams[j]) for j, g in enumerate(graphs)]
+    past_ends = _loops_past_ends(geo, z_list, float(h), chords, te_pts)
 
     # Webs may start or stop inside the span. Each web's stations must be one
     # unbroken run. A web that ends on a station (a birth or death anchor) is
@@ -1285,12 +1612,17 @@ def _partition_mesh(geo, *, h: float, zs: Sequence[float] | None, sub_partitions
         for w in (*g.webs, *g.branches):
             web_src[(j, w.name)] = (w, skeletons[j])
     for name in web_names:
-        js = [j for j in range(n_st) if (j, name) in web_src]
-        if js != list(range(js[0], js[-1] + 1)):
-            raise PartitionMeshError(
-                f"web {name!r} stops and starts again inside the span; the partition mesher needs one unbroken run"
-            )
-        for j, side in ((js[0] - 1, 1.0), (js[-1] + 1, -1.0)):
+        # A web that leaves the section and returns (a blade that narrows and widens
+        # again) has one run of stations each time, and each run is a strip (BG-149).
+        found = _station_runs(web_src, name, n_st)
+        for before, after in zip(found, found[1:]):
+            # Each run reaches one row further (below); a row with no web must be left between them.
+            if after[0] - before[-1] < 4:
+                raise PartitionMeshError(
+                    f"web {name!r} stops and starts again within three rows at z={z_list[before[-1]]:g}; "
+                    "the partition mesher needs a row without the web between its two runs"
+                )
+        for j, side in [(js[0] - 1, 1.0) for js in found] + [(js[-1] + 1, -1.0) for js in found]:
             if not 0 <= j < n_st:
                 continue
             # A found web end is good to about 1e-5 of the span, so look a
@@ -1317,10 +1649,11 @@ def _partition_mesh(geo, *, h: float, zs: Sequence[float] | None, sub_partitions
     # A member found at one station only (the trailing-edge bond on the tip
     # station alone, decision 0030) has no bay to mesh: leave it out.
     for name in list(web_names):
-        if sum((j, name) in web_src for j in range(n_st)) < 2:
+        for js in _station_runs(web_src, name, n_st):
+            if len(js) < 2:
+                web_src.pop((js[0], name), None)
+        if not any((j, name) in web_src for j in range(n_st)):
             web_names.remove(name)
-            for j in range(n_st):
-                web_src.pop((j, name), None)
     webs_at = [[w for w in web_names if (j, w) in web_src] for j in range(n_st)]
     hosts = {s.host for s in sub_partitions}
     unknown = hosts - set(loop_names) - set(web_names)
@@ -1401,7 +1734,7 @@ def _partition_mesh(geo, *, h: float, zs: Sequence[float] | None, sub_partitions
     # partition that has vanished) is held between the same two neighbouring
     # lines, at the same fraction of the gap, as at the nearest station with
     # the feature; so it moves with the loop and never crosses its neighbours.
-    lines = _hold_absent(real, hints)
+    lines = _hold_among_feet(real, foot_lines, hints)
     held = [frozenset(lines[j]) - frozenset(foot_real[j]) - frozenset(real[j]) for j in range(n_st)]
     ring_breaks = _stable_ring_breaks(lines, held)
     keys0 = [k for k, _ in ring_breaks[0]]
@@ -1417,7 +1750,7 @@ def _partition_mesh(geo, *, h: float, zs: Sequence[float] | None, sub_partitions
     # Trailing-edge closure (decision 0030): at a station without one, the
     # closure's segments shut onto the ring's trailing-edge vertex, so its
     # lines share one node there and the changeover bay is a row of triangles.
-    closure_ks, collapsed, covered = _collapse_closure(graphs, loops, names_at, ring_breaks, z_list)
+    closure_ks, collapsed, covered = _collapse_closure(graphs, loops, names_at, ring_breaks, z_list, held)
     # A closure segment is the closure's at a station where the closure covers it or is shut on it.
     closure_at = [covered[j] | collapsed[j] for j in range(n_st)]
     if follow:
@@ -1457,6 +1790,23 @@ def _partition_mesh(geo, *, h: float, zs: Sequence[float] | None, sub_partitions
     # triangle per edge dropped; where the closure is absent, none.
     seg_counts = [[0] * n_ring for _ in range(n_st)]
     seg_most = [[0] * n_ring for _ in range(n_st)]  # the largest count a station may take (_COUNT_SLACK)
+    seg_least = [[0] * n_ring for _ in range(n_st)]  # the smallest, where parity would pass the largest
+    seg_width = [[0.0] * n_ring for _ in range(n_st)]  # width in edges of the size asked for
+    seg_len = [[0.0] * n_ring for _ in range(n_st)]  # width in metres
+    bays = [z_list[j + 1] - z_list[j] for j in range(n_st - 1)]
+    rib_z = {round(float(m.z), 9) for m in getattr(geo, "transverse", ()) or ()}
+    rib_rows = {j for j, z in enumerate(z_list) if round(z, 9) in rib_z}
+
+    def along(need: list[int], most: list[int] | None, width: list[float], length: list[float], j0: int,
+              least: list[int] | None = None) -> list[int]:
+        """Counts of one segment over a run of stations from ``j0``: solved together, else by the segment rule."""
+        if counts == "solve":
+            got = solve_counts(need, width, length, bays[j0:j0 + len(need) - 1], step, {r - j0 for r in rib_rows})
+            if got is not None:
+                return got
+            emit_event("fallback", "mesh.shell.partition_mesh",
+                       "no run of counts satisfies the bounds; the per-segment rule is used", station=j0)
+        return _follow_width(need, most, step, least)
     ring_curves: dict = {}  # station -> the ring as a smooth curve, for the chord height of a count
     for j, lp in enumerate(loops):
         b = ring_breaks[j]
@@ -1464,8 +1814,10 @@ def _partition_mesh(geo, *, h: float, zs: Sequence[float] | None, sub_partitions
             if shut[k] or k in collapsed[j]:
                 continue
             span = float(np.interp(b[k + 1][1], lp.u, lp.w) - np.interp(b[k][1], lp.u, lp.w))
+            seg_width[j][k], seg_len[j][k] = span, float(b[k + 1][1] - b[k][1]) * lp.length
             n_seg = _columns(span)
             n_most = _columns(span * (1.0 + _COUNT_SLACK)) - n_seg
+            seg_least[j][k] = _columns(span / (1.0 + _COUNT_SLACK))
             sized = span > 0.0 and (b[k + 1][1] - b[k][1]) * lp.length < span * float(h) * (1.0 - 1e-6)
             if follow and sized and n_seg >= 1 and b[k + 1][1] - b[k][1] > _U_TOL:
                 # Only where the local edge is shorter than h, so the sagitta governs.
@@ -1483,8 +1835,10 @@ def _partition_mesh(geo, *, h: float, zs: Sequence[float] | None, sub_partitions
                     n_seg += 1
             if k in closure_ks and k not in zip_ks:
                 seg_counts[j][k] = max(n_seg, 1)
+                seg_most[j][k] = max(n_seg, 1) + n_most
             elif k in zip_ks:
                 seg_counts[j][k] = 0 if b[k + 1][1] - b[k][1] <= _U_TOL else max(n_seg, 1)
+                seg_most[j][k] = seg_counts[j][k] + (n_most if seg_counts[j][k] else 0)
             else:
                 ring_counts[k] = max(ring_counts[k], n_seg)
                 seg_counts[j][k] = max(n_seg, 1)
@@ -1511,15 +1865,21 @@ def _partition_mesh(geo, *, h: float, zs: Sequence[float] | None, sub_partitions
             j = 0
             while follow and j < n_st:
                 e = j
-                while e < n_st and seg_counts[e][k] > 0 and k not in closure_at[e]:
+                while e < n_st and seg_counts[e][k] > 0 and (k not in closure_at[e] or (k not in zip_ks and k in covered[e])):
                     e += 1
-                if e > j:
-                    for i, n in enumerate(_follow_width([seg_counts[i][k] for i in range(j, e)])):
+                # A run the closure covers throughout keeps the closure's own counts (decision 0030).
+                if e > j and not all(k in closure_at[i] for i in range(j, e)):
+                    for i, n in enumerate(along([seg_counts[i][k] for i in range(j, e)],
+                                                [max(seg_most[i][k], seg_counts[i][k]) for i in range(j, e)],
+                                                [seg_width[i][k] for i in range(j, e)],
+                                                [seg_len[i][k] for i in range(j, e)], j,
+                                                [seg_least[i][k] for i in range(j, e)])):
                         seg_counts[j + i][k] = n
                 j = e + 1
             continue
         col = [seg_counts[j][k] for j in range(n_st)]
-        col = _follow_width(col, [seg_most[j][k] for j in range(n_st)]) if follow else [max(col)] * n_st
+        col = (along(col, [seg_most[j][k] for j in range(n_st)], [seg_width[j][k] for j in range(n_st)],
+                     [seg_len[j][k] for j in range(n_st)], 0) if follow else [max(col)] * n_st)
         for j in range(n_st):
             seg_counts[j][k] = col[j] + grew[k]
 
@@ -1545,6 +1905,8 @@ def _partition_mesh(geo, *, h: float, zs: Sequence[float] | None, sub_partitions
                 raise PartitionMeshError(f"web {name!r}: its mesh lines change order or number at z={z_list[j]:g}")
         need = {j: [1] * (len(wkeys) - 1) for j in stations}
         most = {j: [1] * (len(wkeys) - 1) for j in stations}
+        wide = {j: [1.0] * (len(wkeys) - 1) for j in stations}
+        tall = {j: [0.0] * (len(wkeys) - 1) for j in stations}
         for j in stations:
             b = per_station[j]
             wpts = np.asarray(web_src[(j, name)][0].points, float)
@@ -1560,13 +1922,39 @@ def _partition_mesh(geo, *, h: float, zs: Sequence[float] | None, sub_partitions
                 span = float(np.interp(b[k + 1][1], tt, w) - np.interp(b[k][1], tt, w))
                 need[j][k] = max(1, _columns(span))
                 most[j][k] = max(1, _columns(span * (1.0 + _COUNT_SLACK)))
+                wide[j][k] = span
+                tall[j][k] = float(b[k + 1][1] - b[k][1]) * _run_length(web_src[(j, name)][0])
         breaks[name] = per_station
         for k in range(len(wkeys) - 1):
             # Counts follow the web's height as they follow a skin segment's width.
             col = [need[j][k] for j in stations]
             top = [most[j][k] for j in stations]
-            for j, n in zip(stations, _follow_width(col, top) if follow else [max(col)] * len(col)):
-                web_counts[(j, name)] = web_counts.get((j, name), []) + [n]
+            for js in _station_runs(web_src, name, n_st):
+                at_run = slice(stations.index(js[0]), stations.index(js[-1]) + 1)
+                got = (along(col[at_run], top[at_run], [wide[j][k] for j in js], [tall[j][k] for j in js], js[0])
+                       if follow else [max(col[at_run])] * len(js))
+                for j, n in zip(js, got):
+                    web_counts[(j, name)] = web_counts.get((j, name), []) + [n]
+
+    # The topology is whole here: the block graph is built and checked before
+    # any node is placed (structured-grid practice, plan row SS4b).
+    block_members = [BlockMember(
+        LOOP, tuple(range(n_st)), tuple(keys0),
+        tuple(tuple(float(u) for _, u in ring_breaks[j]) for j in range(n_st)),
+        tuple(tuple(key in held[j] for key in keys0) for j in range(n_st)),
+        tuple(tuple(k in closure_at[j] for k in range(n_ring)) for j in range(n_st)),
+        tuple(tuple(int(n) for n in seg_counts[j]) for j in range(n_st)))]
+    for name, run_no, rows_of in ((name, r, js) for name in web_names
+                                  for r, js in enumerate(_station_runs(web_src, name, n_st))):
+        wlines = tuple(k for k, _ in breaks[name][rows_of[0]])
+        block_members.append(BlockMember(
+            name if run_no == 0 else f"{name}#{run_no + 1}", tuple(rows_of), wlines,
+            tuple(tuple(float(t) for _, t in breaks[name][j]) for j in rows_of),
+            tuple((False,) * len(wlines) for _ in rows_of),
+            tuple((False,) * (len(wlines) - 1) for _ in rows_of),
+            tuple(tuple(int(n) for n in web_counts[(j, name)]) for j in rows_of)))
+    block_graph = BlockGraph(tuple(z_list), tuple(block_members), transitions, tuple(sorted(own_count)), follow)
+    block_graph.check()
 
     nodes: list[np.ndarray] = []
 
@@ -1584,6 +1972,47 @@ def _partition_mesh(geo, *, h: float, zs: Sequence[float] | None, sub_partitions
         line = skel.setdefault(key, (kind, member, [-1] * n_st, [False] * n_st))
         line[2][j] = int(nid)
         line[3][j] = bool(is_held)
+    # Where each skin node sits round its ring: equal steps of the station's
+    # edge measure, then each strip's columns faired along every run of
+    # stations that share its count (R9.34).
+    ring_ts: dict = {}  # (station, segment) -> u of the segment's nodes, both ends included
+    for j, lp in enumerate(loops):
+        for k in range(n_ring):
+            if seg_counts[j][k] > 0:
+                ring_ts[(j, k)] = _ts_between(lp.u, lp.w, ring_breaks[j][k][1], ring_breaks[j][k + 1][1], seg_counts[j][k])
+    for k in range(n_ring):
+        j = 0
+        while j < n_st:
+            j1 = j
+            while j1 < n_st and _strip_width(ring_ts.get((j1, k))) > 0.0:
+                j1 += 1
+            run = range(j, j1)
+            faired = _fair_run([ring_ts[(i, k)] for i in run], [z_list[i] for i in run], [loops[i].length for i in run],
+                               [follow and k not in closure_at[i] | closure_at[i + 1] for i in run[:-1]], step)
+            for i, ts in zip(run, faired):
+                ring_ts[(i, k)] = ts
+            j = max(j1, j + 1)
+    # A web's nodes likewise, each of its segments along every run of stations
+    # where the web has the same segments.
+    web_ts: dict = {}  # (station, web) -> per segment, t of its nodes, both ends included
+    for (j, name), (tt, w) in measure.items():
+        wb = breaks[name][j]
+        web_ts[(j, name)] = [_ts_between(tt, w, wb[k][1], wb[k + 1][1], web_counts[(j, name)][k]) for k in range(len(wb) - 1)]
+    for name in sorted({name for _j, name in web_ts}):
+        has_web = sorted(j for j, n in web_ts if n == name)
+        j = 0
+        while j < len(has_web):
+            j1 = j + 1
+            while j1 < len(has_web) and has_web[j1] == has_web[j1 - 1] + 1 and len(web_ts[(has_web[j1], name)]) == len(web_ts[(has_web[j], name)]):
+                j1 += 1
+            run = has_web[j:j1]
+            for k in range(len(web_ts[(run[0], name)])):
+                if all(_strip_width(web_ts[(i, name)][k]) > 0.0 for i in run):
+                    faired = _fair_run([web_ts[(i, name)][k] for i in run], [z_list[i] for i in run],
+                                       [_run_length(web_src[(i, name)][0]) for i in run], [follow] * (len(run) - 1), step)
+                    for i, ts in zip(run, faired):
+                        web_ts[(i, name)][k] = ts
+            j = j1
     for j, lp in enumerate(loops):
         z = z_list[j]
         b = ring_breaks[j]
@@ -1601,7 +2030,7 @@ def _partition_mesh(geo, *, h: float, zs: Sequence[float] | None, sub_partitions
             if n == 0:
                 line_ids[b[k][0]] = None  # filled below by the next line's node
                 continue
-            ts = _ts_between(lp.u, lp.w, b[k][1], b[k + 1][1], n)
+            ts = ring_ts[(j, k)]
             for m, u in enumerate(ts[:-1]):
                 p = loop_curve.at_fraction(float(u)) if loop_curve is not None else run_point_at(lp.points, float(u))
                 nid = new_node(np.array([p[0], p[1], z]))
@@ -1647,8 +2076,7 @@ def _partition_mesh(geo, *, h: float, zs: Sequence[float] | None, sub_partitions
             wrow: list[int] = []
             wt: list[float] = []
             for k in range(len(wb) - 1):
-                tt_w = measure[(j, name)]
-                ts = _ts_between(tt_w[0], tt_w[1], wb[k][1], wb[k + 1][1], web_counts[(j, name)][k])
+                ts = web_ts[(j, name)][k]
                 for m, t in enumerate(ts[:-1] if k < len(wb) - 2 else ts):
                     wt.append(float(t))
                     first = k == 0 and m == 0
@@ -1707,20 +2135,49 @@ def _partition_mesh(geo, *, h: float, zs: Sequence[float] | None, sub_partitions
         dw = float(np.interp(t1, tt, w) - np.interp(t0, tt, w))
         return abs(t1 - t0) * length / dw if dw > 0.0 else float(h)
 
+    def own_width(j: int, jo: int, i0: int) -> float:
+        """Width of the ring segment that holds row edge ``i0`` of station ``jo``, where that is the member's own size.
+
+        A strip of one column between two lines that are both there (a web's
+        foot and the trailing edge, say) cannot be wider than the gap between
+        them: that gap is the geometry, and the edge the sizing rule asks for
+        there (decision 0052). So is the width of the trailing-edge closure
+        where it is one column. A strip beside a held line has no such size,
+        unless the held line stands on one that is there. The smaller of the
+        widths at the two stations of bay ``j``.
+        """
+        k = int(np.clip(np.searchsorted(seg_start[jo], i0, side="right") - 1, 0, len(seg_start[jo]) - 2))
+        width = float("inf")
+        for jj in (j, j + 1):
+            starts, b = seg_start[jj], ring_breaks[jj]
+
+            def there(m: int, b=b, jj=jj) -> bool:  # a line that is there, or a held one standing on such a line
+                return any(abs(u - b[m][1]) <= _U_TOL and key not in held[jj] for key, u in b)
+
+            if starts[k + 1] - starts[k] == 1 and (k in covered[jj] or (there(k) and there(k + 1))):
+                width = min(width, float(b[k + 1][1] - b[k][1]) * loops[jj].length)
+        return width
+
     for j in range(n_st - 1):
         # Skin: each quad takes the partition its middle lies in at the lower
         # station of the bay, so a cap that ends at a station ends on that row.
         for elem, own, (i0, i1) in _skin_bay(ids[(j, "loop")], ids[(j + 1, "loop")], seg_start[j],
                                              seg_start[j + 1], ring_u[j], ring_u[j + 1],
                                              closure_at[j] | closure_at[j + 1] if follow else frozenset(own_count),
-                                             partial(between, "loop")):
+                                             partial(between, "loop"),
+                                             {**{k: 0 for k in closure_at[j] - closure_at[j + 1]},
+                                              **{k: 1 for k in closure_at[j + 1] - closure_at[j]}} if follow else None,
+                                             pattern):
             # One owning station per element (BG-067): thickness, eccentricity,
             # layers and layer thicknesses all come from the root run, or, for a
             # triangle of a changeover bay, from the station that has the closure.
             jo = j + own
-            r0 = loops[jo].run_at(0.5 * (ring_u[jo][i0] + ring_u[jo][i1]))
+            # A bay whose root row is the end of a web's span has the partitions past that end (BG-143).
+            named = past_ends.get(jo, loops[jo]) if own == 0 else loops[jo]
+            r0 = named.run_at(0.5 * (ring_u[jo][i0] + ring_u[jo][i1]))
             elements.append(elem)
-            targets.append(target(ring_u[jo][i0], ring_u[jo][i1], loops[jo].u, loops[jo].w, loops[jo].length))
+            asked = target(ring_u[jo][i0], ring_u[jo][i1], loops[jo].u, loops[jo].w, loops[jo].length)
+            targets.append(min(asked, own_width(j, jo, i0)))
             rows.append((r0.name, "skin", float(r0.thickness), float(r0.eccentricity_m), tuple(r0.layers),
                          tuple(r0.layer_thicknesses_m), j, z_list[j], z_list[j + 1], r0.name, "partition",
                          z_list[jo], r0.skin_side or ""))
@@ -1741,11 +2198,13 @@ def _partition_mesh(geo, *, h: float, zs: Sequence[float] | None, sub_partitions
                     th_at[own] = np.interp(web_t[(j + own, name)], run_t(np.asarray(run.points, float)[:, :2]),
                                            np.asarray(run.node_thickness_m, float))
             ca, cb = web_counts[(j, name)], web_counts[(j + 1, name)]
-            for elem, own, i in _web_bay(a, b, ca, cb, web_t[(j, name)], web_t[(j + 1, name)], partial(between, name)):
+            for elem, own, i in _web_bay(a, b, ca, cb, web_t[(j, name)], web_t[(j + 1, name)], partial(between, name), pattern):
                 th_i = float(runs[own].thickness) if th_at[own] is None else float(0.5 * (th_at[own][i] + th_at[own][i + 1]))
                 elements.append(elem)
                 tt_w, wt_o = measure[(j + own, name)], web_t[(j + own, name)]
-                targets.append(target(wt_o[i], wt_o[i + 1], tt_w[0], tt_w[1], _run_length(runs[own])))
+                # A web shorter than the edge asked for is its own size (decision 0052).
+                targets.append(min(target(wt_o[i], wt_o[i + 1], tt_w[0], tt_w[1], _run_length(runs[own])),
+                                   min(_run_length(run) for run in runs)))
                 rows.append((name, kind_of.get(name, "web"), th_i, ecc, tuple(r0.layers), tuple(r0.layer_thicknesses_m),
                              j, z_list[j], z_list[j + 1], name, "partition", z_list[j], ""))
 
@@ -1828,14 +2287,39 @@ def _partition_mesh(geo, *, h: float, zs: Sequence[float] | None, sub_partitions
         skeleton=tuple(SkeletonLine(key, kind, member, tuple(node), tuple(hl))
                        for key, (kind, member, node, hl) in skel.items()),
         geometry_digest=geometry_digest(geo, z_list),
+        blocks=block_graph,
     )
     # The same quality table, rollup and assembled tables as the ruled-strip mesh.
     thickness = np.asarray(mesh.thickness, float)
     table, jmax = _measure(np.asarray(pts, float), mesh.elements, thickness, with_ratio=False)
     facts = assemble(mesh, float(z_list[0]))
     table["target_edge"] = np.asarray(targets, float)
+    _pentagon_quality(mesh, table)
     table["volume_ratio"] = volume_ratio_from_edges(facts["edges"], table["shell_volume"])
     return replace(mesh, element_quality=table, quality=quality_rollup(mesh.partition, table, jmax), **facts)
+
+
+def _pentagon_quality(mesh: ShellMesh, table: np.ndarray) -> None:
+    """Scaled Jacobian and condition number of each transition pentagon, from its two halves.
+
+    The table's measure for a polygon compares it with the regular one, which a
+    pentagon of two rows is not meant to be. Its own reference is two squares
+    side by side: the element cut at the middle of its narrow side, the lower
+    scaled Jacobian and the higher condition number of the two quads (R9.32).
+    """
+    found = {i: mesh.pentagon_rows(i) for i in mesh.polygons if mesh.surface[i] in ("skin", "web")}
+    rows = {i: r for i, r in found.items() if r is not None}
+    if not rows:
+        return
+    pts = np.asarray(mesh.nodes, float)
+    corners = []
+    for wide, narrow in rows.values():
+        mid = 0.5 * (pts[narrow[0]] + pts[narrow[1]])
+        corners += [pts[wide[0]], pts[wide[1]], mid, pts[narrow[0]], pts[wide[1]], pts[wide[2]], pts[narrow[1]], mid]
+    quality = linear_jacobian_quality(np.asarray(corners), [tuple(range(k, k + 4)) for k in range(0, len(corners), 4)])
+    idx = np.fromiter(rows, int)
+    table["scaled_jacobian"][idx] = quality["scaled_jacobian"].reshape(-1, 2).min(axis=1)
+    table["condition"][idx] = quality["condition"].reshape(-1, 2).max(axis=1)
 
 
 __all__ = ["PartitionMeshError", "junction_edge", "partition_mesh"]

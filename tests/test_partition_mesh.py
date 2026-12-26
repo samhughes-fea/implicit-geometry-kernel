@@ -372,6 +372,24 @@ def test_a_hint_places_a_held_line():
     assert _hold_absent(real, [{edge: 0.11}, {}])[0][edge] == pytest.approx(0.11)
 
 
+def test_a_held_web_foot_stays_on_its_side_of_the_boundaries_keyed_to_it():
+    """BG-133: a boundary before a web's held foot stays before it where the web starts."""
+    from implicit_geometry_kernel.mesh.shell.partition_mesh import _hold_absent, _hold_among_feet
+    foot = ("junction", "web", 1)
+    pair = (("skin", "cap"), None)
+    before, after, far = ("partition_boundary", pair, 0), ("partition_boundary", (pair[0], foot), 0), ("band", "far", 0)
+    # Row 0 has no web: its foot is held at 0.30, and the cap edge at 0.27 is keyed as
+    # before it. At row 1 the web is there and the cap edge is past its foot.
+    foot_lines = [{foot: 0.30}, {foot: 0.30}]
+    real = [{before: 0.27, far: 0.50}, {foot: 0.30, after: 0.32, far: 0.60}]
+    lines = _hold_among_feet(real, foot_lines)
+    for at in lines:
+        assert at[before] < at[foot] < at[after] < at[far]
+    assert lines[0][foot] == 0.30
+    # Held anew among all the lines, the boundary crossed the foot it is keyed before.
+    assert _hold_absent(real)[1][before] > 0.30
+
+
 def test_a_band_edge_that_runs_onto_another_zips_with_triangles():
     """BG-097: two edges that part at the root and meet further out share a node there.
 

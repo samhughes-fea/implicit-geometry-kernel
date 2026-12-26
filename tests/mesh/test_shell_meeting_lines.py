@@ -28,6 +28,7 @@ class _Loop:
     length = 1.2
     u = np.array([0.0, 1.0])
     w = np.array([0.0, 10.0])
+    seam = None
 
 
 def _breaks(*lines):
@@ -63,6 +64,56 @@ def test_the_lines_of_a_shut_closure_and_the_ring_ends_stay():
     assert dict(rows[0])[EDGE] == 0.305  # segment 1 is the shut closure here: its lines are placed already
 
 
+def test_lines_that_stand_on_one_another_meet_a_third_together():
+    held = frozenset({HELD, EDGE})
+    rows = [_breaks((FOOT, 0.300), (HELD, 0.9956), (EDGE, 0.9956))]  # two held lines a twentieth of an edge off the end
+    mesher._meet_close_lines(rows, [held], [_Loop()], [frozenset()], [0.0], E)
+    assert dict(rows[0])[HELD] == dict(rows[0])[EDGE] == 1.0
+    rows = [_breaks((HELD, 0.300), (FOOT, 0.300), (OTHER, 0.305))]  # a held line on a foot stays with the foot
+    mesher._meet_close_lines(rows, [frozenset({HELD})], [_Loop()], [frozenset()], [0.0], E)
+    assert dict(rows[0])[HELD] == dict(rows[0])[FOOT] == 0.300
+
+
+def test_a_closure_keeps_its_extent_and_is_one_strip_across_the_ring_start():
+    face = ("partition_boundary", ((CLOSURE_NAME, "skin"), FOOT), 0)
+    rows = [_breaks((FOOT, 0.300), (face, 0.996))]  # a closure a twenty-fifth of an edge long, real
+    mesher._meet_close_lines(rows, [frozenset()], [_Loop()], [frozenset()], [0.0], E)
+    assert dict(rows[0])[face] == 0.996  # decision 0030: it stands until the bond takes over
+
+    class _Split(_Loop):
+        seam = (0.5, CLOSURE_NAME)
+
+    rows = [_breaks((EDGE, 0.006), (FOOT, 0.300), (OTHER, 0.994))]  # 0.06 edges either side of the start, 0.12 across
+    mesher._meet_close_lines(rows, [frozenset()], [_Split()], [frozenset()], [0.0], E)
+    assert dict(rows[0])[EDGE] == 0.006
+
+
+def test_the_closures_segments_are_the_rings_first_its_last_or_both():
+    assert mesher._ring_run(frozenset({0, 1, 2}), 9) == (3, 0)
+    assert mesher._ring_run(frozenset({7, 8}), 9) == (0, 2)
+    assert mesher._ring_run(frozenset({1, 2, 8}), 9, frozenset({0})) == (3, 1)  # segment 0 has no width
+    assert mesher._ring_run(frozenset({0, 4}), 9) is None
+
+
+def test_the_ring_starts_at_the_trailing_edge_vertex_through_a_web_start():
+    """Where the aft web of a four-web layout starts its cap takes one side of the closure (plan row SS5)."""
+    from implicit_geometry_kernel.blade.loft.parallel_cuts import shell_graph_at
+
+    geo = _09_geo("4D-F-PA-10R")
+    start = []
+    for z in (0.0257, 0.0259):  # either side of the event at z = 0.02577
+        graph = shell_graph_at(geo, z)
+        ring = mesher.station_ring_points(graph)
+        assert np.linalg.norm(ring[0, :2] - np.asarray(graph._aft_face_vertex)) < 1e-9
+        start.append(ring[0, :2])
+        closure = next(r for r in graph.loop if r.name == CLOSURE_NAME)
+        ends = np.asarray(closure.points, float)[[0, -1], :2]
+        start.append(ends)
+    moved = float(np.linalg.norm(start[2] - start[0]))
+    ends_moved = float(np.abs(np.linalg.norm(start[3] - start[1], axis=1)).min())
+    assert moved < 1e-3 * ends_moved  # the vertex stays; both ends of the closure jump
+
+
 @pytest.fixture(scope="module")
 def four_webs():
     with capture_events() as record:
@@ -91,3 +142,20 @@ def test_a_strip_between_meeting_lines_ends_in_triangles_at_the_meeting(four_web
                  if s == "skin" and len(e) == 3 and p != CLOSURE_NAME]
     assert 0 < len(triangles) <= 4 * len(met)
     assert not [p for p in check_shell_mesh(mesh) if "triangle" in p]
+
+
+def test_a_triangle_where_the_closure_gives_way_is_the_closures():
+    """A segment the closure covers at one station of a bay only: its triangles take that station's run."""
+    a, b = [0, 1, 2], [10, 11, 12, 13]
+    ua, ub = np.array([0.0, 0.5, 1.0]), np.array([0.0, 1 / 3, 2 / 3, 1.0])
+    plain = list(mesher._skin_bay(a, b, [0, 2], [0, 3], ua, ub, frozenset({0})))
+    owned = list(mesher._skin_bay(a, b, [0, 2], [0, 3], ua, ub, frozenset({0}), closure_end={0: 0}))
+    assert [e for e, _own, _edge in plain] == [e for e, _own, _edge in owned]
+    assert {own for e, own, _edge in plain if len(e) == 3} == {1}  # its edge is on the second row
+    assert {own for _e, own, _edge in owned} == {0}  # the closure is at the first
+    assert all(0 <= i0 < i1 <= 2 for _e, _own, (i0, i1) in owned)
+
+
+def test_the_five_web_layout_passes_the_strict_check():
+    """Where a web starts beside the closure, 1.9 m from the root, the closure's triangle is the closure's."""
+    assert check_shell_mesh(shell_mesh(_09_geo("5D-F-PA-10R"), h=0.12)) == []

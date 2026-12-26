@@ -48,6 +48,8 @@ docutils==0.23 ; python_full_version >= '3.13'
     #   pybtex-docutils
     #   sphinx
     #   sphinxcontrib-bibtex
+execnet==2.1.2
+    # via pytest-xdist
 fonttools==4.69.1
     # via matplotlib
 furo==2025.12.19
@@ -123,6 +125,7 @@ pluggy==1.7.0
     # via
     #   pytest
     #   pytest-cov
+    #   pytest-xdist
 py==1.11.0
     # via interrogate
 pybtex==0.26.1
@@ -145,7 +148,10 @@ pytest==9.2.0
     # via
     #   implicit-geometry-kernel (pyproject.toml)
     #   pytest-cov
+    #   pytest-xdist
 pytest-cov==7.1.0
+    # via implicit-geometry-kernel (pyproject.toml)
+pytest-xdist==3.9.0
     # via implicit-geometry-kernel (pyproject.toml)
 python-dateutil==4.0.0
     # via matplotlib

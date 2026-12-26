@@ -5,7 +5,7 @@
 
 One structural cross-section built from an aerofoil, a layout and wall gauges.
 
-81 modules, 14,415 lines, 371 public names. ↑ [Module map](../D11_module_map.md)
+81 modules, 14,450 lines, 371 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.section`
 
@@ -554,7 +554,7 @@ Home for gated `properties_map`. Package, 1 lines, [source](../../../src/implici
 
 ## `implicit_geometry_kernel.section.properties.area_mesh`
 
-Thin adapter: section SDF components → shared 2-D quadtree area mesh. Module, 234 lines, [source](../../../src/implicit_geometry_kernel/section/properties/area_mesh.py).
+Thin adapter: section SDF components → shared 2-D quadtree area mesh. Module, 235 lines, [source](../../../src/implicit_geometry_kernel/section/properties/area_mesh.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -821,7 +821,7 @@ Leading- and trailing-edge insert subcomponents. Module, 105 lines, [source](../
 
 ## `implicit_geometry_kernel.section.walls.outer_skin`
 
-Outer skin subcomponent (full annulus or SS/PS half-annulus). Module, 257 lines, [source](../../../src/implicit_geometry_kernel/section/walls/outer_skin.py).
+Outer skin subcomponent (full annulus or SS/PS half-annulus). Module, 274 lines, [source](../../../src/implicit_geometry_kernel/section/walls/outer_skin.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -839,7 +839,7 @@ Sandwich core subcomponent. Module, 92 lines, [source](../../../src/implicit_geo
 
 ## `implicit_geometry_kernel.section.walls.shear_web`
 
-Shear web subcomponent. Module, 214 lines, [source](../../../src/implicit_geometry_kernel/section/walls/shear_web.py).
+Shear web subcomponent. Module, 231 lines, [source](../../../src/implicit_geometry_kernel/section/walls/shear_web.py).
 
 | Name | Kind | Summary |
 |---|---|---|

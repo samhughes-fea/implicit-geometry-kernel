@@ -1,9 +1,24 @@
 name: tests
 
+# Two tiers (#477). A pull request runs the fast tier: lint, mypy, build and the tests
+# not marked slow on Python 3.11 (tests/conftest.py), in a few minutes. Every push to
+# main, the weekly run and a pull request labelled full-ci also run the full tier: the
+# whole suite on 3.11 and 3.12, the 3.13 coverage shards and their floors, the examples.
+# The consumers' suites are in consumers.yml. A job of the full tier says so in its `if`.
+
 on:
   push:
     branches: [main]
   pull_request:
+    types: [opened, synchronize, reopened, labeled]
+  schedule:
+    - cron: "41 2 * * 1" # weekly, Monday 02:41 UTC
+  workflow_dispatch:
+
+# Every job only reads: checkout of this repository and of the public consumers, and
+# the coverage artifacts of this run.
+permissions:
+  contents: read
 
 concurrency:
   # A new push to a pull request cancels the run of the commit it replaces; every
@@ -14,10 +29,21 @@ concurrency:
 jobs:
   pytest:
     runs-on: ubuntu-latest
+    # A few minutes on the fast tier and about 25 on the full one; a hung run is
+    # stopped instead of holding the merge order for the six-hour default.
+    timeout-minutes: 90
+    env:
+      # pytest-xdist runs one worker per core; each worker keeps one BLAS thread so
+      # the workers do not oversubscribe the runner's four cores.
+      OMP_NUM_THREADS: "1"
+      OPENBLAS_NUM_THREADS: "1"
+      MKL_NUM_THREADS: "1"
     strategy:
       fail-fast: false
       matrix:
-        python-version: ["3.11", "3.12", "3.13"]
+        # 3.11 always; 3.12 on the full tier. 3.13 runs in the coverage-shard jobs
+        # below, and the job named pytest (3.13) combines them.
+        python-version: ${{ fromJSON((github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'full-ci')) && '["3.11", "3.12"]' || '["3.11"]') }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -39,23 +65,101 @@ jobs:
           interrogate src/implicit_geometry_kernel
           python scripts/release_env.py --check --runtime
       - name: Typecheck
-        if: matrix.python-version != '3.12'
+        if: matrix.python-version == '3.11'
         run: mypy src/implicit_geometry_kernel
       - name: Run tests
-        # On a pull request the full suite runs on 3.13 (with coverage) and the
-        # other versions skip the tests marked slow (tests/conftest.py); pushes to
-        # main run everything on every version.
-        if: matrix.python-version != '3.13'
-        run: pytest -q ${{ github.event_name == 'pull_request' && '-m "not slow"' || '' }}
-      - name: Run tests with coverage
-        # Lines and branches together; floors in total and per package are in
-        # scripts/coverage_gate.py and only rise (plan row RR4).
-        if: matrix.python-version == '3.13'
-        run: |
-          pytest -q --cov=implicit_geometry_kernel --cov-branch --cov-report=term --cov-report=json:coverage.json
-          python scripts/coverage_gate.py coverage.json --summary >> "$GITHUB_STEP_SUMMARY"
+        # The fast tier skips the tests marked slow (tests/conftest.py); the full tier
+        # runs them all. Every run spreads the tests over one worker per core
+        # (pytest-xdist). The condition names the fast tier, since an empty string
+        # after && would count as false.
+        run: pytest -q -n auto --dist worksteal ${{ (github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'full-ci')) && '-m "not slow"' || '' }}
       - name: Build sdist and wheel
         run: python -m build
+
+  coverage-shard:
+    # The full suite on 3.13 with line and branch coverage, split over two jobs by
+    # whole test files (pytest --shard K/N, balanced by tests/shard_weights.json).
+    # Each shard uploads its coverage data only when its tests pass. Full tier.
+    if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'full-ci')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      OMP_NUM_THREADS: "1"
+      OPENBLAS_NUM_THREADS: "1"
+      MKL_NUM_THREADS: "1"
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    name: coverage shard (${{ matrix.shard }}/2)
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: Install GEOS
+        # libgeos_c from the Shapely wheel on PyPI: no apt mirror in the path.
+        run: |
+          python -m pip install "shapely==2.2.0"
+      - name: Install package
+        run: pip install -c requirements/ci.txt -e ".[dev]"
+      - name: Lint
+        if: matrix.shard == 1
+        run: |
+          ruff check src tests examples scripts
+          python scripts/check_links.py
+          interrogate src/implicit_geometry_kernel
+          python scripts/release_env.py --check --runtime
+      - name: Typecheck
+        if: matrix.shard == 2
+        run: mypy src/implicit_geometry_kernel
+      - name: Run tests with coverage
+        run: |
+          pytest -q -n auto --dist worksteal --shard ${{ matrix.shard }}/2 --cov=implicit_geometry_kernel --cov-branch --cov-report=
+          mv .coverage ".coverage.shard${{ matrix.shard }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: coverage-shard-${{ matrix.shard }}
+          path: .coverage.shard${{ matrix.shard }}
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 3
+      - name: Build sdist and wheel
+        if: matrix.shard == 1
+        run: python -m build
+
+  coverage:
+    # Combines the two shards and applies the floors in total and per package
+    # (scripts/coverage_gate.py; they only rise, plan row RR4). Named pytest (3.13),
+    # the required check the single 3.13 job had. It always runs and fails unless
+    # both shards passed, so a failed shard cannot leave the check skipped. Full tier.
+    needs: coverage-shard
+    if: always() && (github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'full-ci'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    name: pytest (3.13)
+    steps:
+      - name: Both shards passed
+        if: needs.coverage-shard.result != 'success'
+        run: |
+          echo "::error::a coverage shard did not pass (${{ needs.coverage-shard.result }})"
+          exit 1
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: Install coverage
+        run: pip install -c requirements/ci.txt coverage
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: coverage-shard-*
+          merge-multiple: true
+      - name: Combine and gate
+        run: |
+          coverage combine .coverage.shard1 .coverage.shard2
+          coverage report
+          coverage json -o coverage.json
+          python scripts/coverage_gate.py coverage.json --summary >> "$GITHUB_STEP_SUMMARY"
 
   core-install:
     # every module except plotting must import without Matplotlib (SciPy is a runtime dependency)
@@ -87,6 +191,8 @@ jobs:
           PY
 
   examples:
+    # Full tier.
+    if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'full-ci')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -104,51 +210,3 @@ jobs:
         run: pip install -c requirements/ci.txt -e ".[dev]"
       - name: Run every example and demo
         run: python scripts/run_examples.py --timeout 480
-
-  consumer-list:
-    # The consumers to check are committed in .github/consumers.json, so a change
-    # to the list is reviewed and has history. Each entry is {"name", "repo",
-    # "ref", "setup", "pytest"}; "setup" installs the consumer's own pinned
-    # requirements files and repeats no pin (docs/v/V6).
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    outputs:
-      list: ${{ steps.read.outputs.list }}
-    steps:
-      - uses: actions/checkout@v7
-      - id: read
-        run: echo "list=$(jq -c . .github/consumers.json)" >> "$GITHUB_OUTPUT"
-
-  consumers:
-    # Downstream test suites against this checkout (scripts/check_consumer.py).
-    # "setup" is shell run from the workspace root after the kernel is installed;
-    # the consumer is checked out at ./consumer. Every consumer is public, so
-    # github.token checks it out.
-    needs: consumer-list
-    runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        consumer: ${{ fromJSON(needs.consumer-list.outputs.list) }}
-    name: consumer (${{ matrix.consumer.name }})
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/checkout@v7
-        with:
-          repository: ${{ matrix.consumer.repo }}
-          ref: ${{ matrix.consumer.ref || 'main' }}
-          path: consumer
-      - uses: actions/setup-python@v7
-        with:
-          python-version: "3.12"
-      - name: Install GEOS
-        # libgeos_c from the Shapely wheel on PyPI: no apt mirror in the path.
-        run: |
-          python -m pip install "shapely==2.2.0"
-      - name: Install the kernel checkout
-        run: pip install -e .
-      - name: Install the consumer and its dependencies
-        run: ${{ matrix.consumer.setup }}
-      - name: Run the consumer's tests against this kernel
-        run: python scripts/check_consumer.py consumer ${{ matrix.consumer.pytest }}
-

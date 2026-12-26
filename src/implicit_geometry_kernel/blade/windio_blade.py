@@ -680,17 +680,21 @@ def _blade_from_windio(source: Mapping[str, Any], *, concept=None,
     from implicit_geometry_kernel.blade.windio_arc import (
         cap_layer_sides_from_windio_structure,
         cap_union_table_from_windio_structure,
+        resolve_arc_widths,
     )
+    from implicit_geometry_kernel.blade.windio_nd import end_webs_with_their_layers
 
     doc = read_windio_document(source)
     shape = read_windio_outer_shape(doc)
-    structure = _blade(doc).get("structure") or {}
-    oml = None
-    conv = "surface"
+    # a web ends where its layers end (BG-142)
+    structure = end_webs_with_their_layers(_blade(doc).get("structure") or {})
+    # the outer shape alone, on which the file's arcs are placed (web feet, cap edges),
+    # and arcs the file gives as a width in metres (BG-139)
+    oml = _oml_blade(shape)
+    conv = _resolve_convention(arc_convention, structure, shape, oml)
+    structure = resolve_arc_widths(structure, oml, shape.z_of_s, arc_convention=conv)
     cap_sides = None
     if cap_id is not None and concept is None:
-        oml = _oml_blade(shape)
-        conv = _resolve_convention(arc_convention, structure, shape, oml)
         cap_sides = cap_layer_sides_from_windio_structure(structure, oml, shape.z_of_s,
                                                           cap_id=cap_id, arc_convention=conv)
     common: dict[str, Any] = {**shape.span_tables(), "twist_sense": "nose_down",
@@ -700,10 +704,6 @@ def _blade_from_windio(source: Mapping[str, Any], *, concept=None,
         common.update(kwargs)
         skin = common.pop("skin_thickness")
         return BladeGeometry.from_concept(concept, shape.stations, skin, **common)
-    # the outer shape alone, on which the file's arcs are placed (web feet, cap edges)
-    if oml is None:
-        oml = _oml_blade(shape)
-        conv = _resolve_convention(arc_convention, structure, shape, oml)
     z_of_s = shape.z_of_s
     cap_windows = cap_side_windows_fn_from_windio_structure(structure, oml, z_of_s, cap_id=cap_id,
                                                             arc_convention=conv)
@@ -757,12 +757,14 @@ def layer_extents_from_windio(source: str | Path | Mapping[str, Any], geo, *, zs
     tuple
         ``(extents, skipped)``: the layer extents and the names of the layers skipped.
     """
+    from implicit_geometry_kernel.blade.windio_arc import resolve_arc_widths
     from implicit_geometry_kernel.blade.windio_layers import windio_layer_extents
 
     doc = read_windio_document(source)
     shape = read_windio_outer_shape(doc)
     structure = _blade(doc).get("structure") or {}
     conv = _resolve_convention(arc_convention, structure, shape, None)
+    structure = resolve_arc_widths(structure, geo, shape.z_of_s, arc_convention=conv)
     return windio_layer_extents(structure, geo, shape.z_of_s, zs=zs, outer_first=outer_first, arc_convention=conv)
 
 

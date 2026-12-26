@@ -5,7 +5,7 @@
 
 Blades and wings: airfoils, spanwise stations, lofting and cut sections.
 
-60 modules, 18,830 lines, 421 public names. ↑ [Module map](../D11_module_map.md)
+60 modules, 19,405 lines, 430 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.blade`
 
@@ -282,7 +282,7 @@ Interpolate, OML polyline and section_at for BladeGeometry. Module, 643 lines, [
 
 ## `implicit_geometry_kernel.blade.loft.loft_fields`
 
-SDF oracles, query and size fields for BladeGeometry. Module, 420 lines, [source](../../../src/implicit_geometry_kernel/blade/loft/loft_fields.py).
+SDF oracles, query and size fields for BladeGeometry. Module, 432 lines, [source](../../../src/implicit_geometry_kernel/blade/loft/loft_fields.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -612,19 +612,26 @@ Blade definition: spanwise stations, skin regions and shear webs. Module, 233 li
 
 ## `implicit_geometry_kernel.blade.topology`
 
-Authored wall-region graph and mapped loft: named regions keep their identity along the span. Package, 80 lines, [source](../../../src/implicit_geometry_kernel/blade/topology/__init__.py).
+Authored wall-region graph and mapped loft: named regions keep their identity along the span. Package, 84 lines, [source](../../../src/implicit_geometry_kernel/blade/topology/__init__.py).
 
 ## `implicit_geometry_kernel.blade.topology.crossings`
 
-Stations where two skin keys swap order along the span. Module, 143 lines, [source](../../../src/implicit_geometry_kernel/blade/topology/crossings.py).
+Span events: where the section's topology changes along the span. Module, 419 lines, [source](../../../src/implicit_geometry_kernel/blade/topology/crossings.py).
 
 | Name | Kind | Summary |
 |---|---|---|
 | `key_crossing_stations` | function | Spans between consecutive `zs` where two skin keys swap order, to `rel_tol` of the span. |
+| `ShellEvent` | class | A span constraint with feature identity and, when sampled, its bracket. |
+| `unique_z` | function | Sorted stations merged when closer than `abs_tol` (metres). |
+| `web_events` | function | Locate geometric web entries and exits between the blade's defining cuts. |
+| `closure_events` | function | Find cap/closure contacts before regular meshing rows are chosen. |
+| `shell_events` | function | Inventory of authored and observed shell constraints used to place rows. |
+| `crossing_events` | function | Keep the identities and sides of keys that exchange order. |
+| `anchor_stations` | function | Spanwise stations the section sample (`defining=True`) or the mesh must contain. |
 
 ## `implicit_geometry_kernel.blade.topology.fields`
 
-Spanwise SDF DAG on a blade: OML offset, wall mid-surface, tagged wall_meta. Module, 299 lines, [source](../../../src/implicit_geometry_kernel/blade/topology/fields.py).
+Spanwise SDF DAG on a blade: OML offset, wall mid-surface, tagged wall_meta. Module, 301 lines, [source](../../../src/implicit_geometry_kernel/blade/topology/fields.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -779,13 +786,14 @@ Cap windows and transverse members from windIO structure. Module, 270 lines, [so
 
 ## `implicit_geometry_kernel.blade.windio_arc`
 
-windIO arc positions placed on the blade's own sections. Module, 629 lines, [source](../../../src/implicit_geometry_kernel/blade/windio_arc.py).
+windIO arc positions placed on the blade's own sections. Module, 693 lines, [source](../../../src/implicit_geometry_kernel/blade/windio_arc.py).
 
 | Name | Kind | Summary |
 |---|---|---|
 | `section_arc_loop` | function | The unit-chord OML as an open polyline TE (suction) -> LE -> TE (pressure). |
 | `ArcConventionEvidence` | class | Which arc convention a windIO `structure` uses, and the evidence for it. |
 | `detect_arc_convention` | function | Which arc convention a windIO `structure` measures its arcs in (decision 0033). |
+| `resolve_arc_widths` | function | `structure` with each anchor arc that a width in metres defines, as an arc table. |
 | `arc_point` | function | `(x, y, side)` of the unit-chord OML point at arc fraction `s`. |
 | `section_arc_map` | function | `f(z, s) -> (chord fraction, side)` of arc fraction `s` on `geo`'s section. |
 | `web_feet_series_from_windio_structure` | function | Per web, in file order: `(name, z, feet, window)`. |
@@ -798,7 +806,7 @@ windIO arc positions placed on the blade's own sections. Module, 629 lines, [sou
 
 ## `implicit_geometry_kernel.blade.windio_blade`
 
-A whole blade from a windIO 2.x file: its outer shape, then its structure. Module, 781 lines, [source](../../../src/implicit_geometry_kernel/blade/windio_blade.py).
+A whole blade from a windIO 2.x file: its outer shape, then its structure. Module, 783 lines, [source](../../../src/implicit_geometry_kernel/blade/windio_blade.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -817,7 +825,7 @@ A whole blade from a windIO 2.x file: its outer shape, then its structure. Modul
 
 ## `implicit_geometry_kernel.blade.windio_layers`
 
-windIO layers placed on the blade as layer extents (decision 0028). Module, 245 lines, [source](../../../src/implicit_geometry_kernel/blade/windio_layers.py).
+windIO layers placed on the blade as layer extents (decision 0028). Module, 398 lines, [source](../../../src/implicit_geometry_kernel/blade/windio_layers.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -825,13 +833,14 @@ windIO layers placed on the blade as layer extents (decision 0028). Module, 245 
 
 ## `implicit_geometry_kernel.blade.windio_nd`
 
-Read windIO `structure` anchors into kernel chord fractions. Module, 292 lines, [source](../../../src/implicit_geometry_kernel/blade/windio_nd.py).
+Read windIO `structure` anchors into kernel chord fractions. Module, 354 lines, [source](../../../src/implicit_geometry_kernel/blade/windio_nd.py).
 
 | Name | Kind | Summary |
 |---|---|---|
 | `nd_arc_to_chord_frac` | function | Map windIO `nd_arc` to chord fraction from the leading edge. |
 | `resolve_nd_arc_table` | function | Inline `grid`/`values`, or `anchor.name` + `handle` into `anchors`. |
 | `web_span_extent` | function | Span window of a web in windIO grid units, or `None` for the whole blade. |
+| `end_webs_with_their_layers` | function | `structure` with each web's span narrowed to where its layers have thickness. |
 | `web_positions_from_windio_structure` | function | LE→TE span-median chord fractions for `structure.webs`, or `None` if unusable. |
 | `web_position_table_from_windio_structure` | function | Span table `(z, values)` with `values` shape `(n, n_webs)`, LE→TE columns. |
 | `web_positions_fn_from_windio_structure` | function | `f(z) →` increasing chord fractions of webs whose span window covers `z`. |

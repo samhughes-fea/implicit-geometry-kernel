@@ -36,18 +36,8 @@ CONCEPTS = (
     "1B-F-LC-10R", "2A-F-LC-10R", "2C-F-LC-10R", "2D-CN-LC-10R",
 )
 
-KNOWN: dict[str, frozenset[str]] = {
-    "2D-F-LE-0R": frozenset({'shortest edge'}),
-    "2D-F-LE-4R": frozenset({'shortest edge'}),
-    "2D-F-LE-10R": frozenset({'shortest edge'}),
-    "2D-F-PA-10R": frozenset({'shortest edge'}),
-    "3D-F-LE-10R": frozenset({'shortest edge'}),
-    "3D-F-PA-10R": frozenset({'shortest edge'}),
-    "4D-F-PA-10R": frozenset({'jacobian', 'longest edge', 'row pitch', 'shortest edge'}),
-    "5D-F-PA-10R": frozenset({'jacobian', 'longest edge', 'row pitch', 'shortest edge'}),
-    "1B-F-LC-10R": frozenset({'shortest edge'}),
-}
-"""Checks each concept fails on main today (#448). Shrinks to nothing; never grows."""
+KNOWN: dict[str, frozenset[str]] = {}
+"""Checks a concept is recorded as failing (#448). Empty since the narrow-member rule; never grows."""
 
 
 def measure(key: str, h: float = H) -> dict:
@@ -114,3 +104,32 @@ if __name__ == "__main__":
         if f:
             print(f'    "{concept}": frozenset({{{", ".join(repr(n) for n in sorted(f))}}}),')
     print("}")
+
+
+def test_a_web_shorter_than_the_asked_edge_is_judged_against_its_own_height():
+    """A web 3 to 13 mm tall near its end is the geometry: its elements are asked for no more (decision 0052)."""
+    mesh = shell_mesh(_09_geo("2D-F-LE-0R"), h=H)
+    nodes = np.asarray(mesh.nodes, float)
+    target = np.asarray(mesh.element_quality["target_edge"], float)
+    short = []
+    for i, e in enumerate(mesh.elements):
+        if mesh.surface[i] == "web" and len(e) == 4:
+            p = nodes[list(e)]
+            edges = np.linalg.norm(p - np.roll(p, -1, axis=0), axis=1)
+            if edges.min() < MERGE_FRACTION * H:
+                short.append(i)
+                assert target[i] <= edges.max()  # no edge asked for that the web has no room for
+                assert edges.min() >= MERGE_FRACTION * target[i]
+    assert short  # the aft web is a few millimetres tall near its end
+    # away from such members the target is the sizing rule's own edge
+    assert float(np.median(target[[i for i, s in enumerate(mesh.surface) if s == "skin"]])) > 0.5 * H
+
+
+def test_the_strip_beside_the_closure_keeps_its_count_through_the_root_bay():
+    """The 26 mm root bay of the four-web layout is plain quads, none leaning by an edge (R9.28)."""
+    mesh = shell_mesh(_09_geo("4D-F-PA-10R"), h=H)
+    assert mesh.stations[1] - mesh.stations[0] < 0.25 * H
+    quality = np.asarray(mesh.element_quality["scaled_jacobian"], float)
+    root = [i for i, e in enumerate(mesh.elements) if mesh.surface[i] == "skin" and mesh.bay[i] == 0 and len(e) == 4]
+    assert len(root) > 40
+    assert float(quality[root].min()) > 0.6  # 0.36 where the strip took 6, 7, then 5 columns

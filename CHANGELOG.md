@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- **Fixed:** the cap fitting comes back where the caps stop fitting exactly at a web's centre; it looped without end (SG-049, #574). (#540).
 - **Fixed:** the shell mesh's rows between span events that stand close together differ by at most two to one (BG-172, #568). The layout 5C-F-PA had two rows 2.13 to 1 beside the root (#540).
 - **Fixed:** a web given by its two feet is cut wherever it has clear height between the two skins (BG-165, #542). A web between two and four skin thicknesses tall, as webs are near a blade tip, was refused as infeasible, and the shell mesh of the blade with it. Sections that were cut before are unchanged (#540).
 - **Fixed:** a line of the shell mesh well clear of the trailing edge no longer meets it when its neighbour does (BG-169, #547) (#540).

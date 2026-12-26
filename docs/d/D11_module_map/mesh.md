@@ -5,7 +5,7 @@
 
 The blade's conforming shell mesh, with its checks, fills and writers.
 
-64 modules, 23,491 lines, 279 public names. ↑ [Module map](../D11_module_map.md)
+65 modules, 23,759 lines, 280 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.mesh`
 
@@ -247,7 +247,7 @@ A probe of the shell mesh: the mesh's own section in a plane (decision 0041, pla
 
 ## `implicit_geometry_kernel.mesh.shell`
 
-Conforming blade shell mesh (quads on skin/webs, triangles on ribs/tip). Package, 69 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/__init__.py).
+Conforming blade shell mesh (quads on skin/webs, triangles on ribs/tip). Package, 71 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/__init__.py).
 
 ## `implicit_geometry_kernel.mesh.shell.blocks`
 
@@ -303,7 +303,7 @@ Fibre angles of layers on a shell mesh: the fibre rules of decision 0051, evalua
 
 ## `implicit_geometry_kernel.mesh.shell.fields`
 
-Per-element (t, z) coordinates, thickness fields and per-node thickness on a shell mesh. Module, 1,447 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/fields.py).
+Per-element (t, z) coordinates, thickness fields and per-node thickness on a shell mesh. Module, 1,515 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/fields.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -465,6 +465,14 @@ Global reach of a shell mesh's offsets (decision 0048, plan RB9). Module, 87 lin
 | Name | Kind | Summary |
 |---|---|---|
 | `shell_medial_radii` | function | Medial radii on both sides of every node of the chosen sheets of `mesh` (R11.22). |
+
+## `implicit_geometry_kernel.mesh.shell.share_rates`
+
+How fast each element's layer shares change with the edges of the layers (R9.47). Module, 198 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/share_rates.py).
+
+| Name | Kind | Summary |
+|---|---|---|
+| `layer_share_rates` | function | The rate of each element's layer shares with each layer edge, per metre along the host (R9.47). |
 
 ## `implicit_geometry_kernel.mesh.shell.shell_mesh`
 

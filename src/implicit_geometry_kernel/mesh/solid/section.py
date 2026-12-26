@@ -153,6 +153,11 @@ class SectionSolidMesh:
         The loop nodes whose column is a web's foot, each ``(node, web, t, stack, entry,
         fraction)``: the web row line the column stands on, recorded as a web node is.
         Such a column slides along the loop with the web's face.
+    outline:
+        The nodes on the outer mould line past the corner of a medial trailing edge, each
+        ``(node, s)``. The field carries no run there, so the record is the node's place on
+        the blade's closed outline (``BladeGeometry.oml_polyline``): ``s`` is the index of
+        the outline's point before it plus the fraction to the next.
     node_ident:
         Per node, its name by its place in the mesh's topology, not by coordinates: a
         loop node ``("loop", column name, depth index)``, a web node ``("web", web,
@@ -198,6 +203,7 @@ class SectionSolidMesh:
     outward: float = 1.0
     feet: tuple[tuple[int, str, float, int, int, float], ...] = ()
     node_ident: tuple[Any, ...] = ()
+    outline: tuple[tuple[int, float], ...] = ()
 
     #: Frames of the array fields (plan CR14, decision 0050 rule 6). Node coordinates and
     #: the 2D ``tangent`` and ``normal`` are in the mesh's own plane (blade ``x, y`` on a
@@ -269,7 +275,8 @@ class SectionSolidMesh:
         mid-line plus half its gauge along the outward normal ``N``), and ``depth`` the
         column scale times the thicknesses of the stack entries above the node plus its
         fraction of its own entry. A web node is the web's mid-line point plus its offset
-        along the left normal, measured from the left face the same way. On this mesh's
+        along the left normal, measured from the left face the same way. A node of
+        :attr:`outline` is that place on the outline of the field's blade. On this mesh's
         own field and ``z`` it differs from :attr:`nodes` only by the field's fidelity to
         the cut. Defined for a ``"z"`` mesh.
         """
@@ -279,8 +286,14 @@ class SectionSolidMesh:
             raise ValueError("this mesh carries no node records")
         zz = float(self.z if z is None else z)
         thick = _key_thicknesses(blade_field, zz)
-        return self._place(blade_field, zz, thick, self.node_run, self.node_t, self.node_stack, self.node_entry,
-                           self.node_fraction, self.node_scale)
+        out = self._place(blade_field, zz, thick, self.node_run, self.node_t, self.node_stack, self.node_entry,
+                          self.node_fraction, self.node_scale)
+        if self.outline:
+            P = np.asarray(blade_field.geo.oml_polyline(zz), float)[:, :2]
+            for k, s in self.outline:
+                i = min(int(s), len(P) - 2)
+                out[k] = P[i] + (s - i) * (P[i + 1] - P[i])
+        return out
 
     def _feet_positions(self, blade_field: Any, z: float) -> np.ndarray:
         """``(len(feet), 2)`` the point of each foot's web row line, at its web ``t``."""
@@ -392,8 +405,8 @@ class SectionSolidMesh:
 
         Exact for the node records: on the loop the outer mould line stays and the nodes
         below the layer move in along the outward normal (by their fraction inside it); on
-        a web the web's faces move apart about its mid-line. Fill nodes take the harmonic
-        extension. Needs the frames' 2D normals, so it is read from the ``normal`` field at each
+        a web the web's faces move apart about its mid-line. The nodes of :attr:`outline`
+        stay. Fill nodes take the harmonic extension. Needs the frames' 2D normals, so it is read from the ``normal`` field at each
         node's element.
 
         With ``sublayer`` (an index of ``split``'s sub-layers of ``key``, as the elements'
@@ -442,6 +455,8 @@ class SectionSolidMesh:
                 out[k] = -self.node_scale[k] * r * normal[k]
             else:
                 out[k] = (r - 0.5 * total(sid, False)) * normal[k]
+        for k, _s in self.outline:
+            out[k] = 0.0
         dirs = self._foot_directions()
         feet = np.array([(rate(sid, j, f, False) - 0.5 * total(sid, False)) * dirs[1][q]
                          for q, (_n, _w, _t, sid, j, f) in enumerate(self.feet)]).reshape(-1, 2)
@@ -1051,6 +1066,8 @@ class _JetCut:
         self.z = float(jet.z)
         self.chord = float(jet.cut.chord)
         self._graph: Any = None
+        line = getattr(jet.cut, "_outline", None)
+        self._outline = None if line is None else np.asarray(jet._plane_xy(line), float)[:, :2]
 
     def _moved(self, run: Any) -> Any:
         pts = np.asarray(run.points, float)
@@ -2494,6 +2511,10 @@ class _Mesher:
             be = (bP[-1] - bP[0])
             blen = float(np.linalg.norm(be))
             be = be / max(blen, _TINY)
+            # the corner's mid-line point and the tangent of each skin that ends there
+            a_corner = float(loop.locate(bP[0])[0])
+            corner = [(bP[0], loop.at(a_corner, side)[1][0]) for side in (-1, 1)]
+        past_corner: set[int] = set()
         for i in range(N):
             host = self.host[i]
             if i in self.straight_mid:
@@ -2501,12 +2522,16 @@ class _Mesher:
             if host == "loop" and bond is not None:
                 # a node of the trailing-edge bond past the corner of a medial trailing edge:
                 # the field carries no bond run, so it moves with its neighbours (the
-                # harmonic extension, as a fill node)
+                # harmonic extension, as a fill node), or with the outline if it is on it
+                # (``_outline_records``)
                 q = nodes[i] - bP[0]
                 u = float(q @ be / max(blen, _TINY))
                 if u > _MERGE * self.h / max(blen, _TINY) and \
                         abs(where[i][1]) > 0.5 * float(loop.gauge[loop.run_index(where[i][0])]) * (1.0 - _MERGE):
-                    continue
+                    if not any(abs(float((nodes[i] - P_) @ T_)) <= _MERGE * self.h for P_, T_ in corner):
+                        past_corner.add(i)
+                        continue
+                    # on the corner's own column: the end of a skin, recorded as the skin is
             if host == "loop":
                 # the node's own foot on the mid-line (a node on a slanted cap face or a
                 # mitre carries the station of its column, not its foot)
@@ -2532,7 +2557,9 @@ class _Mesher:
                         k, n_off, a = other, m_o[1], m_o[2] % loop.length
                 r = loop.runs[k]
                 run[i] = r.name
-                t[i] = float(np.interp(a - loop.a0[k], cum[k], loop.tt[k]))
+                along = (a - loop.a0[k]) % loop.length
+                # a rounding error before the run's start is its start, not a turn of the loop on
+                t[i] = float(np.interp(0.0 if along > loop.length - near else along, cum[k], loop.tt[k]))
                 sc = float(self._medial_scale(a)) if wedge else 1.0
                 d = (0.5 * float(loop.gauge[k]) - n_off) / max(sc, _TINY)
                 layers = self.present(k, a)[::-1]
@@ -2593,7 +2620,29 @@ class _Mesher:
                 j, f = place(0, line + 0.5 * float(sum(th)), th)
                 feet.append((i, r.name, tw, sid, j, f))
         return (tuple(run), t, stack_id, entry, frac, scale, tuple(stacks), (-1.0 if loop.ccw else 1.0),
-                tuple(feet))
+                tuple(feet), self._outline_records(past_corner))
+
+    def _outline_records(self, nodes: set[int]) -> tuple[tuple[int, float], ...]:
+        """The place on the cut's outer mould line of each of ``nodes`` on the mesh's boundary."""
+        P = getattr(self.cut, "_outline", None)
+        if P is None or not nodes:
+            return ()
+        sides: dict[tuple[int, int], list[int]] = {}
+        for el, kind in zip(self.el, self.el_kind):
+            nc = 4 if kind[0] == "Q" else 3
+            for i in range(nc):
+                a, b = int(el[i]), int(el[(i + 1) % nc])
+                sides.setdefault((min(a, b), max(a, b)), []).append(int(el[nc + i]) if len(el) > nc else a)
+        edge = {k for ends, mids in sides.items() if len(mids) == 1 for k in (*ends, mids[0])}
+        start, step = P[:-1], np.diff(P, axis=0)
+        length2 = np.maximum(np.einsum("ij,ij->i", step, step), _TINY)
+        out = []
+        for k in sorted(nodes & edge):
+            q = np.asarray(self.nodes[k], float) - start
+            u = np.clip(np.einsum("ij,ij->i", q, step) / length2, 0.0, 1.0)
+            i = int(np.argmin(np.linalg.norm(q - u[:, None] * step, axis=1)))
+            out.append((k, i + float(u[i])))
+        return tuple(out)
 
     def _result(self) -> SectionSolidMesh:
         element_run, element_t = self._element_runs()
@@ -2604,8 +2653,8 @@ class _Mesher:
             tuple(self.el_rkind), tuple(self.el_layer), np.asarray(self.el_pos, int), np.asarray(self.el_sub, int),
             np.asarray(self.el_t, float).reshape(-1, 2), np.asarray(self.el_n, float).reshape(-1, 2),
             tuple(self.host), np.asarray(self.na, float), np.asarray(self.nn, float), np.asarray(self.el_row, int),
-            None, element_run, element_t, np.zeros((0, 3)), np.zeros((0, 3)), *records)
-        return dataclasses.replace(mesh, node_ident=self._idents())
+            None, element_run, element_t, np.zeros((0, 3)), np.zeros((0, 3)), *records[:-1])
+        return dataclasses.replace(mesh, node_ident=self._idents(), outline=records[-1])
 
     def _idents(self) -> tuple[Any, ...]:
         """Each node's name by position in the mesh's topology, not by coordinates (the layered solid).

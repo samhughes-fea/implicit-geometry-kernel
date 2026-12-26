@@ -164,6 +164,9 @@ entries are from a retired repo-root log.
 | [BG-156](#bg-156) | The section solid mesh folds its quadratic triangles at a pinched trailing edge below 6 mm | **Open** (#558) |
 | [BG-157](#bg-157) | The section solid mesh gives a web's end to the spar cap it passes through | **Open** (#559) |
 | [BG-160](#bg-160) | An `Airfoil` from points bulges past a corner that is not at the trailing edge | **Fixed** |
+| [BG-161](#bg-161) | The fields of a shell mesh had no surface for the trailing-edge bond | **Fixed** |
+| [BG-170](#bg-170) | A skin ply's thickness velocity moved the outer mould line at a medial trailing edge | **Fixed** |
+| [BG-171](#bg-171) | Section mesh nodes at the start of the loop were recorded at the far end of their run | **Fixed** |
 | [BG-148](#bg-148) | A flat trailing face left a sliver strip of pressure skin beside the ring start, with triangles outside the closure | **Fixed** |
 | [BG-146](#bg-146) | The partition mesher took up a mesh line that had ended before a later one began, and stopped because the lines crossed | **Fixed** |
 | [BG-145](#bg-145) | A cap that ends beside a concave skin vertex lost its partition over a millimetre of span, which put folded quads in the shell mesh | **Fixed** |
@@ -3994,3 +3997,70 @@ four and six straight steps keeps the straight base to 1e-9 (fails before the fi
 a sparse smooth foil has no corner.
 
 **Status.** Fixed (closes #556).
+
+## BG-161
+
+**Symptom.** On a blade with a medial trailing edge, `mesh.reference_frames` and
+`mesh.surface_tensors` raised `no patch could be built for partition 'trailing_edge_bond'`,
+so a consumer could not orient a laminate on the bond. `mesh.element_curvature` raised
+nothing and gave the bond's elements the plane of a rib: `FLAT`, normal `(0, 0, 1)`.
+Found by a consumer that binds a laminate to the bond.
+
+**Root cause.** `PartitionPatch`, `_patch_for`, `_node_t_on` and `element_tz` looked a
+partition up in the shell graph's `loop` and `webs`. The bond is in `branches`, with the
+stringers. `element_curvature` took every surface but skin and web as lying in a plane of
+constant `z`.
+
+**Fix.** A partition is looked up in the loop, the webs and the branches, so the bond and a
+stringer have a patch like any other run. Only ribs and the tip closure are taken as planes
+of constant `z`.
+
+**Test.** `tests/mesh/test_trailing_edge_bond_fields.py`: the bond's frames at nodes,
+centroids and Gauss points are orthonormal with `e1` along the span, and its elements'
+normals are the mesh's.
+
+**Status.** Fixed (closes #561).
+
+## BG-170
+
+**Symptom.** On a section solid mesh with a medial trailing edge, `thickness_velocities` of a
+skin moved nodes of the outer mould line beside the bond, by up to 0.075 per unit of the
+skin's thickness and 0.22 per unit of one of six plies on a NACA 0024 with 3 mm skins. The
+outline does not move with a skin's thickness. `node_velocities` had the same fault, and the
+layered solid mesh, which reads the same records. Found by a consumer's test that the
+outline stays.
+
+**Root cause.** Past the corner where the two skins meet, the field has no run, so the nodes
+there had no record and took the harmonic extension of their neighbours. That is right
+inside the bond and wrong on its outline: the corner's inner nodes move, and drew the tip
+with them.
+
+**Fix.** A node on the boundary of the mesh past the corner is recorded by its place on the
+blade's closed outline (`SectionSolidMesh.outline`). It stays for a thickness, and takes the
+outline's own velocity for a blade parameter and along the span. The outer node of the
+corner's own column is the end of its skin and is recorded as the skin is; a rounding error
+had left it out on one side. The nodes inside the bond
+still take the harmonic extension, now between the outline and the corner.
+
+**Test.** `tests/mesh/test_trailing_edge_bond_fields.py`: no node of the outline moves for a
+skin or one of its plies, and for a tip chord the recorded nodes move as `oml_polyline`.
+
+**Status.** Fixed (closes #562).
+
+## BG-171
+
+**Symptom.** On a tapered two-web section two nodes at the aft end of the suction-side cap
+were recorded at the end of their run, `t = 1`, where they stand at its start.
+`node_positions` placed them 0.53 m away, at the trailing edge, and `node_velocities` and
+`span_rates` gave them its rates. Found while fixing BG-170.
+
+**Root cause.** The arc coordinate of a node at the start of the loop can come back a
+rounding error below zero, which modulo the loop's length is its end. `_node_records` read
+the run that starts there at that coordinate.
+
+**Fix.** The distance along the run is taken modulo the loop's length, and one within the
+merge distance of a whole turn is the run's start.
+
+**Test.** `tests/mesh/test_trailing_edge_bond_fields.py::test_every_node_is_recorded_beside_itself`.
+
+**Status.** Fixed (closes #563).

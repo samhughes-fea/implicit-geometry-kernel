@@ -392,14 +392,18 @@ class LoftCutMixin:
             Closed polyline (first point repeated).
         """
         z = float(z)
-        chord, twist, pitch, offset, (x, upper, lower) = self.interpolate(z)
+        xy = self._outline_xy(self.interpolate(z))
+        return np.column_stack([xy, np.full(len(xy), z)])
+
+    def _outline_xy(self: LoftGeometry, interpolated) -> np.ndarray:
+        """The closed outer mould line of ``interpolate``'s tuple, ``(N, 2)`` in the blade frame."""
+        chord, twist, pitch, offset, (x, upper, lower) = interpolated
         naca = np.vstack([np.column_stack([x[::-1], upper[::-1]]), np.column_stack([x[1:], lower[1:]])]) * chord
         if np.allclose(naca[0], naca[-1]):
             naca = naca[:-1]
         local = np.column_stack([naca[:, 0] - pitch * chord, naca[:, 1]])
         xy = _twist_offset(local, self._placement_twist(twist), offset)
-        pts = np.column_stack([xy, np.full(len(xy), z)])
-        return np.vstack([pts, pts[0]])
+        return np.vstack([xy, xy[0]])
 
     # ------------------------------------------------------------ cutting
     def _cut_key(self: LoftGeometry, z: float) -> float:
@@ -606,6 +610,7 @@ class LoftCutMixin:
             station_family=fam,
             tip_closure=self._tip_closure_at(z),
             _wall_reference=getattr(self, "wall_reference", "mid"),
+            _outline=self._outline_xy(interpolated),
         )
         if getattr(self, "trailing_edge", "pinch") == "medial":
             from implicit_geometry_kernel.blade.trailing_edge import measures_for_cut

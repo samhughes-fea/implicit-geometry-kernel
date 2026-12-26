@@ -76,6 +76,20 @@ def test_the_medial_depth_of_a_straight_wedge_is_exact():
     assert depth == pytest.approx(r * np.tan(beta), abs=1e-15)
 
 
+@pytest.mark.parametrize("share", [0.5, 0.999, 1.001, 1.5])
+def test_a_medial_depth_asked_for_up_to_enough_is_the_depth_or_enough(share):
+    """(R14.4): with ``enough`` the answer is the smaller of the two, as the row scale reads it."""
+    beta, r = np.radians(7.0), 0.05
+    up = np.array([-np.cos(beta), np.sin(beta)])
+    down = np.array([-np.cos(beta), -np.sin(beta)])
+    A, B = _segments([np.array([np.zeros(2), 0.3 * up, 0.3 * down, np.zeros(2)])])
+    inward = np.array([-np.sin(beta), -np.cos(beta)])
+    gap = 2.0 * r * np.tan(beta) / np.cos(beta)
+    depth = _medial_depth(r * up, inward, A, B, gap)
+    enough = share * depth
+    assert min(enough, _medial_depth(r * up, inward, A, B, gap, enough)) == min(enough, depth)
+
+
 def test_the_medial_depth_moves_by_no_more_than_the_far_side_does():
     """(R14.5): moving the far side by ``delta`` moves the medial depth by at most ``delta``."""
     beta, r, delta = np.radians(7.0), 0.05, 1.0e-5

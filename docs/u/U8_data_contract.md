@@ -233,7 +233,7 @@ towards the normal, decision 0029; `orient="mesh"` takes each element's own norm
 |---|---|
 | `layers`, `layer_thicknesses` | Per element, the covering extents' keys and thicknesses (m), innermost first; a layer carried in part has its thickness times its share |
 | `covered` | True where at least one extent covers the element |
-| `straddles` | True where an extent edge with `mesh_lines="all"` falls inside the element |
+| `straddles` | True where an extent edge with `mesh_lines="all"` falls inside the element, further from its mesh line than `SkeletonLine.offset` records |
 | `layer_shares` | Per element and layer, the share of the element's width covered |
 
 ### `MeshSection` and `MeshSegment` (`mesh.probe_mesh`)

@@ -22,9 +22,9 @@ python examples/structure/05_layer_extents/layer_extents.py
 | # | Result | Source | Value |
 |---|---|---|---|
 | 1 | The plies are valid and drop at the interior span ends | `check_layer_extents`, `drop_stations` | 1.9, 2.6, 3.3, 4.0 m |
-| 2 | Ply edges are mesh lines | decision 0028 | 0 of 279 covered elements straddle an edge; 56 on a plain mesh |
-| 3 | Innermost-first stacking, outer plies stop first; footprints equal the patch integral | (R8.19) | relative -1.9e-4 to -2.9e-4 at h = 0.15 m |
+| 2 | Ply edges are mesh lines | decision 0028 | 0 of 258 covered elements straddle an edge; 56 on a plain mesh |
+| 3 | Innermost-first stacking, outer plies stop first; footprints equal the patch integral | (R8.19) | relative -1.7e-4 to -2.9e-4 at h = 0.15 m |
 | 4 | Applied plies keep each skin element's outer face; nodes do not move | decision 0036 | exact |
-| 5 | A sub-partition steps thickness inside its window only | decision 0016 | 15 elements at 10 mm, the rest unchanged |
+| 5 | A sub-partition steps thickness inside its window only | decision 0016 | 18 elements at 10 mm, the rest unchanged |
 
 ↑ [structure examples](../README.md)

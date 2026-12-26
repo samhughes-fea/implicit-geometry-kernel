@@ -2295,6 +2295,7 @@
    "digest": "(self) -> 'str'",
    "edge_use": "(self) -> 'dict[tuple[int, int], int]'",
    "mesher": "",
+   "pentagon_rows": "(self, element: 'int', *, tol: 'float' = 1e-09) -> 'tuple[tuple[int, ...], tuple[int, ...]] | None'",
    "polygons": "",
    "provenance": "(self) -> 'dict'",
    "provenance_record": "(self) -> 'Any'",
@@ -2302,7 +2303,7 @@
    "station_nodes": "(self, index: 'int', *, tol: 'float' = 1e-09) -> 'np.ndarray'",
    "triangles": ""
   },
-  "signature": "(nodes: 'np.ndarray', elements: 'tuple[tuple[int, ...], ...]', name: 'tuple[str, ...]', surface: 'tuple[str, ...]', partition: 'tuple[str, ...]', thickness: 'np.ndarray', eccentricity: 'np.ndarray', layers: 'tuple[tuple[str, ...], ...]', layer_thicknesses: 'tuple[tuple[float, ...], ...]', stations: 'tuple[float, ...]' = (), quality: 'tuple[MeshRunQuality, ...]' = (), recipe: 'MeshRecipe | None' = None, element_quality: 'np.ndarray' = <factory>, n_source: 'int' = 0, bay: 'tuple[int, ...]' = (), z0: 'tuple[float, ...]' = (), z1: 'tuple[float, ...]' = (), owner_z: 'tuple[float, ...]' = (), constructor: 'tuple[str, ...]' = (), n0: 'tuple[int, ...]' = (), n1: 'tuple[int, ...]' = (), flipped: 'tuple[int, ...]' = (), node_origin: 'tuple[str, ...]' = (), section_distance: 'np.ndarray' = <factory>, valence: 'tuple[int, ...]' = (), edges: 'np.ndarray' = <factory>, loops: 'tuple' = (), counts: 'tuple' = (), station_log: 'tuple' = (), strips: 'tuple' = (), near_miss: 'tuple' = (), junctions: 'tuple' = (), valence_defects: 'tuple[int, ...]' = (), edge_sagitta: 'dict' = <factory>, corners: 'np.ndarray' = <factory>, diagonal_min: 'tuple[float, ...]' = (), skeleton: 'tuple[SkeletonLine, ...]' = (), geometry_digest: 'str' = '', side: 'tuple[str, ...]' = (), node_host: 'tuple[str, ...]' = (), node_arc: 'np.ndarray' = <factory>, layer_angles: 'tuple[tuple[float, ...], ...]' = (), build: 'Any' = None) -> None",
+  "signature": "(nodes: 'np.ndarray', elements: 'tuple[tuple[int, ...], ...]', name: 'tuple[str, ...]', surface: 'tuple[str, ...]', partition: 'tuple[str, ...]', thickness: 'np.ndarray', eccentricity: 'np.ndarray', layers: 'tuple[tuple[str, ...], ...]', layer_thicknesses: 'tuple[tuple[float, ...], ...]', stations: 'tuple[float, ...]' = (), quality: 'tuple[MeshRunQuality, ...]' = (), recipe: 'MeshRecipe | None' = None, element_quality: 'np.ndarray' = <factory>, n_source: 'int' = 0, bay: 'tuple[int, ...]' = (), z0: 'tuple[float, ...]' = (), z1: 'tuple[float, ...]' = (), owner_z: 'tuple[float, ...]' = (), constructor: 'tuple[str, ...]' = (), n0: 'tuple[int, ...]' = (), n1: 'tuple[int, ...]' = (), flipped: 'tuple[int, ...]' = (), node_origin: 'tuple[str, ...]' = (), section_distance: 'np.ndarray' = <factory>, valence: 'tuple[int, ...]' = (), edges: 'np.ndarray' = <factory>, loops: 'tuple' = (), counts: 'tuple' = (), station_log: 'tuple' = (), strips: 'tuple' = (), near_miss: 'tuple' = (), junctions: 'tuple' = (), valence_defects: 'tuple[int, ...]' = (), edge_sagitta: 'dict' = <factory>, corners: 'np.ndarray' = <factory>, diagonal_min: 'tuple[float, ...]' = (), skeleton: 'tuple[SkeletonLine, ...]' = (), geometry_digest: 'str' = '', side: 'tuple[str, ...]' = (), node_host: 'tuple[str, ...]' = (), node_arc: 'np.ndarray' = <factory>, layer_angles: 'tuple[tuple[float, ...], ...]' = (), blocks: 'Any' = None, build: 'Any' = None, node_face: 'dict' = <factory>) -> None",
   "tier": "stable"
  },
  "implicit_geometry_kernel.mesh.SpanLayer": {
@@ -2352,7 +2353,7 @@
  },
  "implicit_geometry_kernel.mesh.column_shell_mesh": {
   "kind": "function",
-  "signature": "(geo, *, h: 'float', zs: 'Sequence[float] | None' = None, polygon_size: 'float | None' = None, sub_partitions: 'Sequence[Any]' = (), strict: 'bool' = False, junction_refine: 'float | None' = None, section_curve: 'str' = 'polyline', section_rtol: 'float' = 0.001, section_sampling: 'str' = 'raise', workers: 'int | None' = None, counts: 'str' = 'span') -> 'ShellMesh'",
+  "signature": "(geo, *, h: 'float', zs: 'Sequence[float] | None' = None, polygon_size: 'float | None' = None, sub_partitions: 'Sequence[Any]' = (), strict: 'bool' = False, junction_refine: 'float | None' = None, section_curve: 'str' = 'polyline', section_rtol: 'float' = 0.001, section_sampling: 'str' = 'raise', workers: 'int | None' = None, counts: 'str' = 'span', transitions: 'str' = 'quad') -> 'ShellMesh'",
   "tier": "provisional"
  },
  "implicit_geometry_kernel.mesh.curvature_metric": {
@@ -2374,6 +2375,11 @@
   "kind": "function",
   "signature": "(mesh, geo, *, n_t: 'int' = 33, curvature_tol: 'float' = 1e-06, orient: 'str' = 'patch') -> 'dict[str, np.ndarray]'",
   "tier": "stable"
+ },
+ "implicit_geometry_kernel.mesh.face_coordinates": {
+  "kind": "function",
+  "signature": "(mesh: 'Any', host: 'tuple[str, ...] | None' = None) -> 'dict[int, tuple[np.ndarray, np.ndarray]]'",
+  "tier": "provisional"
  },
  "implicit_geometry_kernel.mesh.karhunen_loeve": {
   "kind": "function",
@@ -2502,7 +2508,7 @@
  },
  "implicit_geometry_kernel.mesh.shell_mesh": {
   "kind": "function",
-  "signature": "(geo, *, h: 'float', zs: 'Sequence[float] | None' = None, polygon_size: 'float | None' = None, sub_partitions: 'Sequence[Any]' = (), strict: 'bool' = False, junction_refine: 'float | None' = None, section_curve: 'str' = 'polyline', section_rtol: 'float' = 0.001, section_sampling: 'str' = 'raise', method: 'str' = 'partition', workers: 'int | None' = None) -> 'ShellMesh'",
+  "signature": "(geo, *, h: 'float', zs: 'Sequence[float] | None' = None, polygon_size: 'float | None' = None, sub_partitions: 'Sequence[Any]' = (), strict: 'bool' = False, junction_refine: 'float | None' = None, section_curve: 'str' = 'polyline', section_rtol: 'float' = 0.001, section_sampling: 'str' = 'raise', method: 'str' = 'partition', workers: 'int | None' = None, transitions: 'str' = 'quad') -> 'ShellMesh'",
   "tier": "stable"
  },
  "implicit_geometry_kernel.mesh.trailing_face_failures": {

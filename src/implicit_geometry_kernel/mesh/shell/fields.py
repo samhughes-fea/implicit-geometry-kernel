@@ -19,6 +19,7 @@ from implicit_geometry_kernel._numeric import segment_param
 from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES
 
 from implicit_geometry_kernel.blade.loft.parallel_cuts import shell_graph_at
+from implicit_geometry_kernel.mesh.shell.face_coordinates import FACE_HOST, RUN_SURFACES, face_coordinates
 from implicit_geometry_kernel.blade.hosts import resolve_insets
 from implicit_geometry_kernel.blade.skeleton import run_t
 
@@ -1107,9 +1108,10 @@ def node_parameters(mesh, geo) -> tuple[tuple[str, ...], np.ndarray]:
 
     Returns ``(host, arc)`` as stored on :attr:`ShellMesh.node_host` and
     :attr:`ShellMesh.node_arc`: a skin-loop node takes ``"loop"`` and its loop
-    coordinate ``a`` (``ShellGraph.arc_intervals``), a node on a web only takes the
-    web's name and its distance along the web, and an interior rib or tip node
-    ``""`` and NaN. Every skin and web node lies on a station of the mesh, but for the
+    coordinate ``a`` (``ShellGraph.arc_intervals``), a node on a web or on the
+    trailing-edge bond only takes the member's name and its distance along the
+    member, and a node inside a rib or the tip closure ``"face"`` and NaN (its
+    record is :func:`face_coordinates`). Every skin and web node lies on a station of the mesh, but for the
     inside nodes of a count transition (origin ``"transition"``), which lie on the
     section at their own ``z``.
 
@@ -1133,7 +1135,7 @@ def node_parameters(mesh, geo) -> tuple[tuple[str, ...], np.ndarray]:
     on: dict[int, set] = {}
     skin_node = np.zeros(n, bool)
     for i, el in enumerate(mesh.elements):
-        if mesh.surface[i] in ("skin", "web"):
+        if mesh.surface[i] in RUN_SURFACES:
             for k in el:
                 on.setdefault(int(k), set()).add(mesh.partition[i])
                 skin_node[int(k)] |= mesh.surface[i] == "skin"
@@ -1175,6 +1177,8 @@ def node_parameters(mesh, geo) -> tuple[tuple[str, ...], np.ndarray]:
                     best = ((False, dist), "loop", intervals[name][0] + along)
         if best is not None:
             host[k], arc[k] = best[1], best[2]
+    for k in face_coordinates(mesh, tuple(host)):
+        host[k] = FACE_HOST
     return tuple(host), arc
 
 

@@ -74,18 +74,39 @@ def _point_at(points, along):
     return p[k] + w * (p[k + 1] - p[k])
 
 
-def test_the_mesh_carries_its_node_parameters_and_they_rebuild_every_node(case):
-    geo, mesh = case
+@pytest.fixture(scope="module")
+def bonded_case():
+    # A medial trailing edge (a bond) and two ribs: every kind of node record (decision 0055).
+    stations = [
+        Station(0.0, 1.0, Airfoil.naca4("2424"), twist=8.0, pitch_axis=0.3),
+        Station(5.0, 0.6, Airfoil.naca4("2418"), twist=-2.0, pitch_axis=0.3, offset=(0.02, 0.05)),
+    ]
+    geo = BladeGeometry(stations, "2D-F-LC-2R", 0.004, spar_cap_thickness=0.02, shear_web_thickness=0.004,
+                        pitch_axis=0.3)
+    return geo, shell_mesh(geo, h=0.3, method="partition")
+
+
+@pytest.mark.parametrize("which", ["case", "bonded_case"])
+def test_the_mesh_carries_its_node_parameters_and_they_rebuild_every_node(which, request):
+    geo, mesh = request.getfixturevalue(which)
     nodes = np.asarray(mesh.nodes)
     assert len(mesh.node_host) == len(nodes) == len(mesh.node_arc)
     scale = float(np.max(np.abs(nodes[:, :2])))
     graphs: dict = {}
-    shell = {int(k) for i, el in enumerate(mesh.elements) if mesh.surface[i] in ("skin", "web") for k in el}
+    hosts = set(mesh.node_host)
+    assert "" not in hosts and "face" in hosts
+    if which == "bonded_case":
+        assert "trailing_edge_bond" in hosts
     for k in range(len(nodes)):
         host, a = mesh.node_host[k], float(mesh.node_arc[k])
-        if k not in shell:
-            assert host == "" and np.isnan(a)
+        if host == "face":
+            # inside a rib or the tip closure: the weighted sum of the face's ring
+            ring, weights = mesh.node_face[k]
+            assert np.isnan(a) and weights.sum() == pytest.approx(1.0, abs=1e-12)
+            assert all(mesh.node_host[j] != "face" for j in ring)
+            assert weights @ nodes[ring] == pytest.approx(nodes[k], abs=1e-12 * scale)
             continue
+        assert k not in mesh.node_face
         z = float(nodes[k, 2])
         graph = graphs.setdefault(round(z, 9), geo.section_at(z).shell_graph())
         iv = graph.arc_intervals()

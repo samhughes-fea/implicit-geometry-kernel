@@ -178,13 +178,14 @@ class ShellMesh:
     """The skin side of each element, ``suction_surface`` or ``pressure_surface`` on
     the skin and ``""`` on webs, ribs and the tip closure. Empty from the ruled-strip mesher."""
     node_host: tuple[str, ...] = ()
-    """Per node, the host its parameters live on (decision 0038). That is ``"loop"`` for a
-    node on the skin loop, the web's name for a node on a web only, and ``""`` for an
-    interior rib or tip node. Filled by :func:`~implicit_geometry_kernel.mesh.shell_mesh`."""
+    """Per node, the host its parameters live on (decisions 0038 and 0055). That is
+    ``"loop"`` for a node on the skin loop, the member's name for a node on a web or on
+    the trailing-edge bond only, and ``"face"`` for a node inside a rib or the tip
+    closure (see ``node_face``). Filled by :func:`~implicit_geometry_kernel.mesh.shell_mesh`."""
     node_arc: np.ndarray = field(default_factory=lambda: np.empty(0))
     """Per node, its arc position in metres on ``node_host`` at its station. That is the loop
     coordinate of ``ShellGraph.arc_intervals`` (decision 0037) or the distance along
-    the web; NaN for an interior node. With the node's ``z`` this is the parameter
+    the member; NaN for a node inside a face. With the node's ``z`` this is the parameter
     point the node is the geometry at."""
     layer_angles: tuple[tuple[float, ...], ...] = ()
     """Per element, aligned with ``layers``: each layer's fibre angle in radians,
@@ -202,6 +203,12 @@ class ShellMesh:
     build: Any = field(default=None, compare=False, repr=False)
     """The :class:`~implicit_geometry_kernel.provenance.Provenance` made when the mesh was
     built (see :meth:`provenance_record`); ``None`` until then for a hand-made mesh."""
+    node_face: dict = field(default_factory=dict, compare=False, repr=False)
+    """Per node inside a rib or the tip closure (host ``"face"``): ``(ring, weights)``, the
+    node ids of the face's boundary and one weight each, summing to one, with
+    ``nodes[k] = weights @ nodes[ring]`` (mean value coordinates, decision 0055;
+    :func:`~implicit_geometry_kernel.mesh.face_coordinates`). Empty until
+    :func:`~implicit_geometry_kernel.mesh.shell_mesh` fills it."""
 
     @property
     def quads(self) -> tuple[int, ...]:

@@ -5,7 +5,7 @@
 
 Generic 2-D signed distance field (SDF) and constructive solid geometry (CSG) toolbox.
 
-28 modules, 6,212 lines, 221 public names. ↑ [Module map](../D11_module_map.md)
+28 modules, 6,215 lines, 221 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.sdf`
 
@@ -44,7 +44,7 @@ Analytic in-plane gradients of SDF trees (decision 0048, plan row RB5). Module, 
 
 ## `implicit_geometry_kernel.sdf.analysis.label_rates`
 
-Design rates of labelled regions from the field alone, by Hadamard's formula (decision 0056, R4.36). Module, 199 lines, [source](../../../src/implicit_geometry_kernel/sdf/analysis/label_rates.py).
+Design rates of labelled regions from the field alone, by Hadamard's formula (decision 0056, R4.36). Module, 202 lines, [source](../../../src/implicit_geometry_kernel/sdf/analysis/label_rates.py).
 
 | Name | Kind | Summary |
 |---|---|---|

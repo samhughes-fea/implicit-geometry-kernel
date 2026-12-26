@@ -34,8 +34,8 @@ def test_a_growing_disc_converges_at_second_order():
         # the ring loses what the disc gains, and the solid does not move
         assert rates.area.sum() == pytest.approx(0.0, abs=1e-9)
         # d/dp of the integral of x: the centre's x times the rate of the area
-        assert rates.of(1)["first"][0] == pytest.approx(0.1 * 2 * np.pi * r, rel=5 * errors[-1] + 1e-6)
-        assert rates.of(1)["first"][1] == pytest.approx(0.0, abs=1e-4)
+        assert rates.of(1)["first"][0] == pytest.approx(0.1 * 2 * np.pi * r, rel=5 * errors[-1] + 1e-6)  # R4.7: grid error
+        assert rates.of(1)["first"][1] == pytest.approx(0.0, abs=1e-4)  # R4.7: grid error
     assert errors[0] < 5e-4 and errors[2] < 2e-5
     assert np.log2(errors[0] / errors[2]) / 2 > 1.7
 
@@ -43,12 +43,12 @@ def test_a_growing_disc_converges_at_second_order():
 def test_a_moving_shared_face_moves_area_from_one_box_to_the_other():
     p = 0.2
     rates = label_rates(_two_boxes(p), _two_boxes(p + H), _two_boxes(p - H), H, (-1.3, 1.31, -0.8, 0.813), n=800)
-    assert rates.of(1)["area"] == pytest.approx(1.0, abs=5e-3)  # the face is 1 long
-    assert rates.of(2)["area"] == pytest.approx(-1.0, abs=5e-3)
-    assert rates.of(1)["first"][0] == pytest.approx(p, abs=2e-3)  # the face stands at x = p
-    assert rates.of(1)["second"][1] == pytest.approx(p * p, abs=1e-3)  # d/dp of the integral of x^2
-    assert rates.of(1)["second"][0] == pytest.approx(1.0 / 12.0, abs=2e-3)  # of y^2: the face's own second moment
-    assert rates.of(1)["length"] == pytest.approx(2 * (1.0 + p) + 2.0, rel=5e-3)
+    assert rates.of(1)["area"] == pytest.approx(1.0, abs=5e-3)  # the face is 1 long (R4.7: grid error)
+    assert rates.of(2)["area"] == pytest.approx(-1.0, abs=5e-3)  # R4.7: grid error
+    assert rates.of(1)["first"][0] == pytest.approx(p, abs=2e-3)  # the face stands at x = p (R4.7: grid error)
+    assert rates.of(1)["second"][1] == pytest.approx(p * p, abs=1e-3)  # d/dp of the integral of x^2 (R4.7: grid error)
+    assert rates.of(1)["second"][0] == pytest.approx(1.0 / 12.0, abs=2e-3)  # of y^2: the face's own second moment (R4.7: grid error)
+    assert rates.of(1)["length"] == pytest.approx(2 * (1.0 + p) + 2.0, rel=5e-3)  # R4.7: grid error
 
 
 def test_a_fixed_field_has_no_rates():
@@ -66,4 +66,4 @@ def test_a_tree_without_a_declared_gradient_falls_back_to_differences():
 
     rates = label_rates(field(0.5), field(0.5 + H), field(0.5 - H), H, (-1.3, 1.3, -1.3, 1.3), n=200)
     assert rates.gradient_method == "difference"
-    assert rates.of(1)["area"] == pytest.approx(np.pi, rel=1e-3)
+    assert rates.of(1)["area"] == pytest.approx(np.pi, rel=1e-3)  # R4.7: grid error

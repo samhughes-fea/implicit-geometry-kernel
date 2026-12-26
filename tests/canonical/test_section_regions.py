@@ -120,8 +120,8 @@ def test_region_rates_of_the_field_equal_those_of_the_boundary_method(parameter,
         name = names[v]
         area = (above[name].area - below[name].area) / (2 * h)
         first = (above[name].area * above[name].centroid.x - below[name].area * below[name].centroid.x) / (2 * h)
-        assert rates.of(v)["area"] == pytest.approx(area, abs=1e-3), name
-        assert rates.of(v)["first"][0] == pytest.approx(first, abs=5e-4), name
+        assert rates.of(v)["area"] == pytest.approx(area, abs=1e-3), name  # R4.7: grid error
+        assert rates.of(v)["first"][0] == pytest.approx(first, abs=5e-4), name  # R4.7: grid error
         moving += abs(area) > 0.01
     assert moving >= 3
-    assert rates.area.sum() == pytest.approx(0.0, abs=1e-3), "the outer mould line does not move"
+    assert rates.area.sum() == pytest.approx(0.0, abs=1e-3), "the outer mould line does not move"  # R4.7: grid error

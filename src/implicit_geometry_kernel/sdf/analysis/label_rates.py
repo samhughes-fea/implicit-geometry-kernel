@@ -31,6 +31,9 @@ from implicit_geometry_kernel.sdf.analysis.gradient import GradientUnavailable, 
 from implicit_geometry_kernel.sdf.analysis.labels import margin_gradient
 from implicit_geometry_kernel.sdf.nodes import SDFNode
 
+#: Spacing of a central difference over its length scale where round-off and truncation balance: the cube root of the unit round-off.
+_DIFFERENCE = float(np.finfo(float).eps ** (1.0 / 3.0))
+
 
 @dataclass(frozen=True)
 class LabelRates:
@@ -182,7 +185,7 @@ def label_rates(node: SDFNode, plus: SDFNode, minus: SDFNode, step: float,
             except GradientUnavailable:
                 method = "difference"
         if method == "difference":
-            norm = _difference_norm(node, pts, label, cap, 1e-6 * cap)
+            norm = _difference_norm(node, pts, label, cap, _DIFFERENCE * cap)
         rate = (_at(plus, pts, label, cap) - _at(minus, pts, label, cap)) / (2.0 * float(step))
         ok = norm > 0.0
         v = np.zeros(len(ds))

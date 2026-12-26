@@ -144,7 +144,17 @@ shortest-edge bound is therefore taken against the smaller of the edge the sizin
 rule asks for and the member's own width there: `element_quality["target_edge"]` of
 a web element is at most the web's height at the two stations of its bay, and that
 of an element in a strip of one column between two lines that are both there (or in
-the trailing-edge closure) is at most the strip's width. A strip beside a held line
-has no size of its own and is judged against the sizing rule's edge as before. With
+the trailing-edge closure) is at most the strip's width. Held lines that split such a
+gap into strips of one column do not change its size: the strips are judged against the
+whole gap. With
 this every gallery layout meets the whole contract at `h` = 120 mm, and the test's
 list of recorded failures is empty.
+
+**Rule 1 for layer edges, as built (26 Dec 2026).** A layer edge within `e h` of
+another line stands on it (R9 (R9.36)), measured from the edge's own authored place, so
+edges do not chain; it goes no further where two lines meet along part of the span. The
+two edges of one layer keep their own width apart. The layer's authored extent is not
+changed: the distance is on the mesh's skeleton line, and an element that the edge
+crosses carries the layer at its covered share, which is how decision 0031 already
+carries a ply whose edge has no line. An edge that crosses a web foot is a new line on
+the far side, as a partition boundary is (R9 (R9.37)).

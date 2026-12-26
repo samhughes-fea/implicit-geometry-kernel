@@ -127,8 +127,14 @@ def test_layer_intervals_are_the_stack_in_n(meshes, which):
 
 
 def test_the_cut_and_the_mesh_give_the_same_intervals(geo):
+    from implicit_geometry_kernel.mesh import assign_layer_extents
+
     ex = _staggered()
-    mesh = apply_layer_extents(shell_mesh(geo, h=0.3, method="partition", sub_partitions=ex), geo, ex)
+    bare = shell_mesh(geo, h=0.3, method="partition", sub_partitions=ex)
+    mesh = apply_layer_extents(bare, geo, ex)
+    # An element a ply's edge crosses (the edge stands on a line close to it, R9.36) has part
+    # of that ply; the cut's segment, cut at the edge itself, has all of it or none.
+    whole = [min(shares, default=1.0) == 1.0 for shares in assign_layer_extents(bare, geo, ex).layer_shares]
     nodes = np.asarray(mesh.nodes)
     z = 1.0
     cut = geo.section_at(z)
@@ -142,7 +148,7 @@ def test_the_cut_and_the_mesh_give_the_same_intervals(geo):
             zs = nodes[list(el), 2]
             if mesh.partition[i] != host or not (zs.min() - 1e-9 <= z <= zs.max() + 1e-9):
                 continue
-            if tuple(mesh.layers[i]) != tuple(a.layers[k]) or a.straddles[k]:
+            if tuple(mesh.layers[i]) != tuple(a.layers[k]) or a.straddles[k] or not whole[i]:
                 continue
             assert seg_iv[k] == pytest.approx(mesh_iv[i], abs=1e-12)
             seen += 1

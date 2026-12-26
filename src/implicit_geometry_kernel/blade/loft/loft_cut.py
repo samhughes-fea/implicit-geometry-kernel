@@ -95,7 +95,9 @@ def _with_web_axes(layout, feet, x: np.ndarray, upper: np.ndarray, lower: np.nda
     unit-chord surfaces of the section, ``chord`` its (scaled) chord and ``skin`` its
     (scaled) skin thickness. The section builder extends a web from its axis points to
     the skin mid-surface along the line, so each axis point is taken on the line just
-    inside its foot (``_FOOT_AXIS_DEPTH`` skin thicknesses).
+    inside its foot (``_FOOT_AXIS_DEPTH`` skin thicknesses, or a quarter of the web's
+    height where the web is too short for that, still past the skin mid-surface). A web
+    no taller than the two skins it stands on has no clear height and is refused.
     """
     import dataclasses
 
@@ -104,13 +106,16 @@ def _with_web_axes(layout, feet, x: np.ndarray, upper: np.ndarray, lower: np.nda
         top = np.array([f_su, float(np.interp(f_su, x, upper))]) * chord
         bot = np.array([f_pr, float(np.interp(f_pr, x, lower))]) * chord
         span = float(np.linalg.norm(top - bot))
-        if span <= 2.0 * _FOOT_AXIS_DEPTH * skin:
+        if span <= 2.0 * skin:
             raise InfeasibleSectionGeometry(
                 f"web feet {(f_su, f_pr)} are {span:.4g} m apart, too close for a "
                 f"skin of {skin:.4g} m")
         u = (bot - top) / span
-        a = top + _FOOT_AXIS_DEPTH * skin * u
-        b = bot - _FOOT_AXIS_DEPTH * skin * u
+        depth = _FOOT_AXIS_DEPTH * skin
+        if span <= 2.0 * depth:  # the two axis points would pass each other
+            depth = 0.25 * span
+        a = top + depth * u
+        b = bot - depth * u
         axes.append(((float(a[0]), float(a[1])), (float(b[0]), float(b[1]))))
     return dataclasses.replace(layout, web_axes_m=tuple(axes))
 

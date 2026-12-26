@@ -55,6 +55,17 @@ def test_symmetric_cap_pad_stops_just_short_of_the_nearest_infeasible_sample():
     assert abs((lo + hi) / 2 - 0.5) <= np.spacing(0.5)
 
 
+def test_a_cap_pad_ends_at_once_where_the_infeasible_sample_is_a_rounding_step_from_its_centre():
+    """SG-049: the half-width was taken down by its own last digit, about 1e15 steps."""
+    from implicit_geometry_kernel.section.assembly.cap_feasibility import _symmetric_extent_about_center
+
+    c = 1.947662994435163
+    xs = np.array([c - 0.1, np.nextafter(c, 2.0 * c), c + 0.1])
+    lo, hi = _symmetric_extent_about_center(xs_q=xs, allowed=np.array([1.0, 0.0, 1.0]), caps_sum_q=0.5,
+                                            x_lo=c - 0.08, x_hi=c + 0.08, center_x=c)
+    assert lo == hi == c  # no room at the centre: the caller runs the pad out
+
+
 def test_parse_number_reads_numbers_and_only_numbers():
     from implicit_geometry_kernel._numeric import parse_number
 

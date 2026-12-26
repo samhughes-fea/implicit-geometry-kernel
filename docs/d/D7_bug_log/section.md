@@ -75,6 +75,7 @@ Deviations are stated per entry.
 | [SG-044](#sg-044) | Flapwise end-bay cores took the wrong side of their web and double-counted the middle bays | **Fixed** (#285) |
 | [SG-045](#sg-045) | Twisted spar-cap and core polygons self-intersect: the GEOS validity check always said valid | **Fixed** (#286) |
 | [SG-046](#sg-046) | `ensure_polygon` swallowed every error around `make_valid`, including an `AttributeError` on collections | **Fixed** (#391) |
+| [SG-049](#sg-049) | The cap fitting never returns where the caps stop fitting exactly at a web's centre | **Fixed** (#574) |
 
 ## Standing invariant (established 2026-08-30)
 
@@ -2340,3 +2341,37 @@ No `except`.
 `tests/section/test_repair_events.py`: a bow-tie is repaired with exactly one repair
 event that gives its area, and a valid square leaves none. The 195 tests above pass.
 
+## SG-049
+
+**The cap fitting never returns where the caps stop fitting exactly at a web's centre**
+
+**Status:** Fixed (#574)
+**Area:** `section/assembly/cap_feasibility.py` `_symmetric_extent_about_center`
+
+### Symptom
+The shell mesh of `5C-CN-PA-0R` on the gallery blade at `h` = 0.12 m with automatic
+stations never came back. Nothing was raised.
+
+### Evidence
+The sizing contract's survey over the 120 catalogue layouts at three settings: 359
+of 360 cases ended, and this one was still in the loop after half an hour. At the cut
+it had reached, the web's centre was x = 1.947662994435163 m and the nearest sample at
+which the caps do not fit was one rounding step from it.
+
+### Root cause
+The pad's half-width was taken down with `nextafter(half, 0)` until the infeasible
+samples were outside the pad. The step is the last digit of the half-width, not of the
+place. With a half-width of 2.2e-16 m that is about 1e15 steps to move the pad's end by
+one rounding step of `c`.
+
+### Impact
+The build of a section hangs at isolated span stations of layouts with a pad per web
+(families B and C). No result was wrong.
+
+### Fix
+The half-width goes down by the spacing of floating-point numbers at the centre, so the
+loop ends within a few steps. Where it reaches zero the pad runs out, as it does for a
+sample on the centre. The golden sections are unchanged.
+
+### Verification
+`tests/test_numeric_degenerate.py::test_a_cap_pad_ends_at_once_where_the_infeasible_sample_is_a_rounding_step_from_its_centre`.

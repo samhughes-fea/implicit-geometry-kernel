@@ -447,6 +447,10 @@ last web of a cap) has the junction's row line at every station.
    (0.3 mm on the NACA 2418 box spar). The web's faces and thickness are right;
    the two rows either side of that line are not equal (bug BG-121). This does not
    improve with $h$.
+8. **A pinched blunt base.** The tip of a pinched trailing edge is one vertex of the
+   outline (Section 3.2). Where the outline ends in a flat base it is one of the base's two
+   corners, and the triangle to the other is left out: on a 6 mm base with 3 mm skins at
+   $h$ = 5 mm the area is 0.13 % low. This does not improve with $h$.
 
 ## 7. Verification
 

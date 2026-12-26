@@ -92,12 +92,34 @@ def _bays_from(distance: np.ndarray, first: float, rate: float) -> np.ndarray:
     return np.log1p(rate * distance / first) / rate
 
 
+def _level_rows(zs: Sequence[float]) -> list[float]:
+    """``zs`` with bays halved until none is more than :data:`_PITCH_GROWTH` times as long as one beside it.
+
+    A bay is halved only beside one shorter than its half, so no bay is made
+    shorter than the shortest already there.
+    """
+    out = list(zs)
+    most = _PITCH_GROWTH * (1.0 + DEFAULT_TOLERANCES.solve)
+    i = 0
+    while i < len(out) - 1:
+        pitch = out[i + 1] - out[i]
+        beside = [out[k + 1] - out[k] for k in (i - 1, i + 1) if 0 <= k < len(out) - 1]
+        if beside and pitch > most * min(beside):
+            out.insert(i + 1, 0.5 * (out[i] + out[i + 1]))
+            i = max(i - 1, 0)  # the bay before now has a shorter one beside it
+        else:
+            i += 1
+    return out
+
+
 def _fill_gaps(stations: Sequence[float], s_at) -> tuple[float, ...]:
     """Fit regular stations into the gaps. ``s_at(z)`` is the local target edge.
 
     A gap beside a bay shorter than half the target edge (an event close to
     another row) is filled with rows whose pitch grows from that bay's
-    (:func:`_graded_rows`); every other gap with equal bays.
+    (:func:`_graded_rows`); every other gap with equal bays. Where two bays side
+    by side still differ by more than :data:`_PITCH_GROWTH` (events so close that
+    both bays lie between two of them), the longer is halved (:func:`_level_rows`).
     """
     zs = sorted(float(z) for z in stations)
     if len(zs) < 2:
@@ -117,7 +139,7 @@ def _fill_gaps(stations: Sequence[float], s_at) -> tuple[float, ...]:
                 step = (z - start) / n
                 out.extend(start + step * k for k in range(1, n))
         out.append(z)
-    return _unique_z(out)
+    return _unique_z(_level_rows(out))
 
 
 def _drop_stations(geo) -> tuple[float, ...]:

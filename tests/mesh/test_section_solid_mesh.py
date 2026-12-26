@@ -494,7 +494,7 @@ def test_a_short_element_beside_a_slanted_cap_face_is_not_folded():
 
 @pytest.mark.parametrize("order", [1, 2])
 def test_the_tip_of_a_drawn_out_trailing_edge_is_the_outlines_own(order):
-    """BG-164: where the skins close slowly (1 degree here) and the outline shuts at its end, the
+    """BG-185: where the skins close slowly (1 degree here) and the outline shuts at its end, the
     mitre of the skins' mid-lines meets far behind the section, and the tip was put there."""
     x = 0.5 * (1.0 - np.cos(np.linspace(0.0, np.pi, 81)))
     y = 0.6 * (0.2969 * np.sqrt(x) - 0.126 * x - 0.3516 * x**2 + 0.2843 * x**3 - 0.1036 * x**4)

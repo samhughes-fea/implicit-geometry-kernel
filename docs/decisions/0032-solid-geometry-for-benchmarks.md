@@ -27,7 +27,8 @@ reference [0030](0030-trailing-edge-treatment.md) already uses at the trailing e
   the shell mesh, so a consumer can compare the two region by region.
 - Planned: `SectionCut.solid_regions()` and `mesh.gmsh.section_solid_mesh`
   first; blade or span-range solid volumes only if a 3D check is needed
-  (plan row L10).
+  (plan row L10). Done: `mesh.gmsh.section_solid_mesh`, and `mesh.gmsh.span_solid_mesh`
+  for the layered solid of decision 0049 (#228).
 - Amended 2026-12-12 by the maintainer's boundary supplement: the section-plane regions
   (`SectionCut.solid_regions()`, decision 0040) are also a hand-off to section models,
   not only a benchmark. They carry the partitions' layer keys, never a laminate or a

@@ -536,7 +536,7 @@ def test_the_tip_of_a_drawn_out_trailing_edge_is_the_outlines_own(order):
     (0.006, 0.003, "pinch"), (0.02, 0.003, "pinch"), (0.02, 0.006, "medial"), (0.003, 0.003, "pinch")])
 def test_a_square_trailing_edge_corner_is_not_a_thin_wedge_bg190(base, skin, trailing_edge):
     # each stopped with "the thin zone holds no corner of the loop" or "thinner than two wall
-    # stacks in more than one place"; at 20 mm the wall's curve also bowed 8 mm off the base (BG-191)
+    # stacks in more than one place"; at 20 mm the wall's curve also bowed 8 mm off the base (BG-194)
     foil = Airfoil.naca4("0018").with_te_thickness(base)
     ends = [Station(z, 1.0, foil, pitch_axis=0.3) for z in (0.0, 2.0)]
     cut = BladeGeometry(ends, "2D-F-LC-0R", skin, 0.006, 0.004, pitch_axis=0.3,
@@ -548,7 +548,7 @@ def test_a_square_trailing_edge_corner_is_not_a_thin_wedge_bg190(base, skin, tra
     assert abs(sum(mesh.region_areas().values()) / area - 1.0) < 1e-4  # R14.7
 
 
-def test_a_curve_does_not_bow_off_a_long_straight_edge_beside_a_rounded_corner_bg191():
+def test_a_curve_does_not_bow_off_a_long_straight_edge_beside_a_rounded_corner_bg194():
     # a 60 mm straight base between two corners rounded with a point every 2 mm
     turn = np.linspace(0.0, 0.5 * np.pi, 9)[:, None]
     corner = 0.01 * np.hstack([np.sin(turn), 1.0 - np.cos(turn)])

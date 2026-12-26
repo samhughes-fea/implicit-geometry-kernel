@@ -67,8 +67,10 @@ _SOLVE = _TOL.solve
 #: a partition boundary lands a few percent of the gauge from it. Each move is a
 #: provenance event with its margin (decision 0050 rule 8).
 _FACE_SNAP = 0.05
-#: Share of a run's gauge by which its curve may bow off the straight edge between two points of the outline.
-_BOW = 0.05
+#: Share of a run's gauge by which its curve may bow off the straight edge between two points of the
+#: outline. Outlines sampled as published blades are bow by up to 0.12 of a thin skin; from 0.25 the
+#: outline itself is read as a wall across from the curve (``_wedge``).
+_BOW = 0.15
 #: Turn of the mid-line at a point inside a run from which the point is a corner with a column of its own.
 _CORNER_TURN = np.pi / 6.0
 #: Angle between the medial disc's two contact radii from which the two walls lie face to face
@@ -615,7 +617,8 @@ class _Loop:
         self.length = float(self.a1[-1])
         self.tt = [run_t(p) for p in self.pts]
         self.gauge = np.array([float(r.thickness) for r in runs])
-        fits = [_edge_curvatures(t, p, _BOW * g) for t, p, g in zip(self.tt, self.pts, self.gauge)]
+        # a line of no gauge has no wall to put out of place
+        fits = [_edge_curvatures(t, p, _BOW * g if g > 0.0 else np.inf) for t, p, g in zip(self.tt, self.pts, self.gauge)]
         self._m = [m for m, _ in fits]
         #: arc coordinates inside a run where its curve breaks (the ends of an edge kept straight)
         self.breaks = np.array([a + t[q] * (b - a) for a, b, t, (_, ends) in zip(self.a0, self.a1, self.tt, fits)

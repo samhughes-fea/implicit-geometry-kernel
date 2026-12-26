@@ -173,8 +173,8 @@ entries are from a retired repo-root log.
 | [BG-156](#bg-156) | The section solid mesh folds its quadratic triangles at a pinched trailing edge below 6 mm | **Fixed** |
 | [BG-185](#bg-185) | The section solid mesh puts the tip of a drawn-out pinched trailing edge outside the section | **Fixed** |
 | [BG-190](#bg-190) | The section mesher took a square trailing-edge corner for a thin wedge | **Fixed** |
-| [BG-191](#bg-191) | The wall of the section solid mesh bowed off a long straight base | **Fixed** |
-| [BG-192](#bg-192) | A medial trailing edge with a base of one to two walls has two folded elements in the section solid mesh | **Open** |
+| [BG-194](#bg-194) | The wall of the section solid mesh bowed off a long straight base | **Fixed** |
+| [BG-195](#bg-195) | A medial trailing edge with a base of one to two walls has two folded elements in the section solid mesh | **Open** |
 | [BG-157](#bg-157) | The section solid mesh gives a web's end to the spar cap it passes through | **Open** (#559) |
 | [BG-148](#bg-148) | A flat trailing face left a sliver strip of pressure skin beside the ring start, with triangles outside the closure | **Fixed** |
 | [BG-146](#bg-146) | The partition mesher took up a mesh line that had ended before a later one began, and stopped because the lines crossed | **Fixed** |
@@ -4110,7 +4110,7 @@ thin.
 
 **Status.** Fixed (closes #583).
 
-## BG-191
+## BG-194
 
 **Symptom.** On a section with a long straight base between rounded corners the wall of
 `section_solid_mesh` stood up to 8 mm outside the outline (NACA 0018 with a 20 mm base,
@@ -4119,15 +4119,15 @@ thin.
 **Root cause.** `_Loop` puts one cubic spline through a run's points. Beside points that crowd
 round a corner it overshoots the long edge.
 
-**Fix.** An edge the spline would leave by more than 5 % of the gauge is kept straight (R14,
-Definition 1). On the gallery layouts no edge comes to half of that, so their meshes are
+**Fix.** An edge the spline would leave by more than 15 % of the gauge is kept straight (R14,
+Definition 1). On the gallery layouts no edge comes to a fifth of that, so their meshes are
 unchanged.
 
-**Test.** `tests/mesh/test_section_solid_mesh.py::test_a_curve_does_not_bow_off_a_long_straight_edge_beside_a_rounded_corner_bg191`.
+**Test.** `tests/mesh/test_section_solid_mesh.py::test_a_curve_does_not_bow_off_a_long_straight_edge_beside_a_rounded_corner_bg194`.
 
 **Status.** Fixed (Refs #583).
 
-## BG-192
+## BG-195
 
 **Symptom.** With `trailing_edge="medial"` and a blunt base between one and two walls thick, two
 elements of `section_solid_mesh` at the tip have a negative Jacobian: a 1 m NACA 0018 box

@@ -115,19 +115,50 @@ def _span_edges(geo, zs_in: Sequence[float], *, cache: dict | None = None):
     return le, te, sag(le[:-1], mid_le, le[1:]), sag(te[:-1], mid_te, te[1:]), budget
 
 
+def _skin_points(geo, zs: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """The placed outline at each ``z``, ``(n_z, n, 3)`` at one set of chord fractions, and the local chord."""
+    chord, twist, pitch, offset, x, upper, lower = geo.interpolate_many(zs)
+    angle = np.radians([geo._placement_twist(float(t)) for t in twist])
+    c, s = np.cos(angle)[:, None], np.sin(angle)[:, None]
+    chord = np.asarray(chord, float)
+    local_x = (np.concatenate([x[::-1], x[1:]])[None, :] - np.asarray(pitch, float)[:, None]) * chord[:, None]
+    local_y = np.concatenate([upper[:, ::-1], lower[:, 1:]], axis=1) * chord[:, None]
+    return np.stack([c * local_x + s * local_y + offset[:, [0]],
+                     -s * local_x + c * local_y + offset[:, [1]],
+                     np.broadcast_to(np.asarray(zs, float)[:, None], local_x.shape)], axis=-1), chord
+
+
+def _skin_bow(geo, zs_in: Sequence[float]) -> np.ndarray:
+    """Largest distance, along the skin's normal, from each bay's ruled skin to the blade's at mid-bay (R9.39).
+
+    The ruled skin joins the points at one chord fraction. Only the part along the
+    normal counts: a point that slides along the skin leaves it where it is.
+    """
+    zs = np.asarray([float(z) for z in zs_in], float)
+    if len(zs) < 2:
+        return np.zeros(0)
+    ends, _chord = _skin_points(geo, zs)
+    mid, _chord = _skin_points(geo, 0.5 * (zs[:-1] + zs[1:]))
+    normal = np.cross(np.gradient(mid, axis=1), ends[1:] - ends[:-1])
+    length = np.linalg.norm(normal, axis=2)
+    depart = np.abs(np.sum((mid - 0.5 * (ends[:-1] + ends[1:])) * normal, axis=2))
+    return np.max(np.divide(depart, length, out=np.zeros_like(depart), where=length > 0.0), axis=1)
+
+
 def _sagitta_pending(geo, zs: Sequence[float], h: float | None, fraction: float | None,
                      present: set[float], *, cache: dict | None = None
                      ) -> tuple[list[tuple[float, str]], list[StationDecision]]:
-    """Mid-bay stations whose leading or trailing edge bows past the budget.
+    """Mid-bay stations whose leading edge, trailing edge or skin bows past the budget.
 
     One evaluation covers every bay. A bay shorter than half the local target,
     or a mid-point that is already a station, is refused and not inserted.
     """
     _le, _te, le, te, budget = _span_edges(geo, zs, cache=cache)
+    skin = _skin_bow(geo, zs)
     pending: list[tuple[float, str]] = []
     refused: list[StationDecision] = []
     for i in range(len(zs) - 1):
-        if max(float(le[i]), float(te[i])) <= float(budget[i]):
+        if max(float(le[i]), float(te[i]), float(skin[i])) <= float(budget[i]):
             continue
         mid = 0.5 * (float(zs[i]) + float(zs[i + 1]))
         bay = float(zs[i + 1]) - float(zs[i])
@@ -146,7 +177,7 @@ def _sagitta_pending(geo, zs: Sequence[float], h: float | None, fraction: float 
 
 def _freeze_sagitta(geo, zs: Sequence[float], h: float | None,
                     fraction: float | None) -> tuple[tuple[float, ...], dict[float, str]]:
-    """Insert mid-bay stations until the leading and trailing edges hold the budget.
+    """Insert mid-bay stations until the leading and trailing edges and the skin hold the budget.
 
     This runs before any section is built. Eight rounds is the same depth the
     mesh used when it rebuilt the whole station list each pass. Edge points

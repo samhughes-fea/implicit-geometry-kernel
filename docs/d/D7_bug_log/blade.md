@@ -141,7 +141,7 @@ entries are from a retired repo-root log.
 | [BG-123](#bg-123) | windIO layer extents stop at the last positive thickness sample, leaving tip webs without a layup | **Open** (#281) |
 | [BG-124](#bg-124) | A windIO round-trip test failed when its two `write_windio` calls straddled a second | **Fixed** |
 | [BG-125](#bg-125) | A cut copied with `dataclasses.replace` lost its trailing-edge treatment and wall reference | **Fixed** |
-| [BG-128](#bg-128) | The shell mesh has no bound on element size against `h`: thin columns on every gallery layout, two layouts do not build | **Open** |
+| [BG-128](#bg-128) | The shell mesh has no bound on element size against `h`: thin columns on every gallery layout, two layouts do not build | **Fixed** |
 | [BG-129](#bg-129) | A key crossing found again nanometres from a row gave the shell mesh tens of thousands of rows | **Fixed** |
 | [BG-130](#bg-130) | A windIO layer whose start passes its end along the span was placed round the rest of the loop | **Fixed** |
 | [BG-131](#bg-131) | A windIO layer wrapped from arc 1 left a sliver extent on the pressure side of the trailing edge | **Fixed** |
@@ -3254,9 +3254,12 @@ where the aft web starts, and rows beside a short bay are graded two to one (R9.
 all eighteen layouts build and none has a quad with scaled Jacobian under 0.36.
 Narrow members (#488): the thin quads left were webs 3 to 13 mm tall near their ends and the strips beside
 their feet, which are the geometry; the contract judges them against the member's own size (decision 0052),
-and every layout meets it.
+and every layout meets it. The catalogue (BG-166 to BG-169): the contract runs over its
+feasible layouts, at three sizes and with given stations too, and the four faults that showed are fixed.
 
-**Status.** Open.
+**Status.** Fixed. The list of recorded failures is gone, and
+`test_the_gallery_meets_the_sizing_contract` and `test_the_catalogue_meets_the_sizing_contract`
+hold the bound.
 
 ## BG-129
 
@@ -4104,6 +4107,9 @@ Where a cap takes the skin's place at the end of the trailing-edge closure the l
 held on the one that begins.
 So is any boundary that stays where it is: at the leading edge, when the caps
 reach it (2D-F-PA-10R at $h$ = 0.08 m).
+A line stands on the foot only where it comes to it slowly enough at both of the stations beside
+it: at the row where a web starts the section can change at once, and a line drawn onto the foot
+there leaned 116 mm across a bay of 112 mm (5C-CN-PA-0R at $h$ = 0.12 m).
 
 **Test.** `tests/mesh/test_shell_partition_lines.py::test_a_cap_edge_keeps_its_place_over_a_long_bay`,
 and `tests/mesh/test_track_boundaries.py` for the two rules alone.
@@ -4122,6 +4128,10 @@ start had met it, the strip to the next line, 140 mm away, was still given their
 millimetres, and that line met the start too.
 
 **Fix.** Once a line has met the start, the strips on its two sides are measured each on its own.
+Four layouts with a cap pad per web had the same fault from another cause at $h$ = 0.08 m: in the
+rows between two stretches with a closure, the strips of the nearest one were shut, so a strip that
+only the root's closure covers opened by 150 mm in one bay half-way. Such a row now shuts only the
+strips both closures have.
 
 **Test.** `tests/mesh/test_shell_count_transitions.py::test_the_strip_across_the_ring_start_is_as_wide_as_the_lines_that_are_left`.
 

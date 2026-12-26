@@ -263,7 +263,11 @@ def _collapse_closure(graphs, loops, names_at, ring_breaks,
         if j in at:
             continue
         near = min(with_closure, key=lambda i: (abs(i - j), i))
-        ks = at[near]
+        # Between two stretches with a closure only what both have is shut: a segment of
+        # one of them alone would open to its full width in one bay half-way (BG-169).
+        sides = [i for i in (max((i for i in with_closure if i < j), default=None),
+                             min((i for i in with_closure if i > j), default=None)) if i is not None]
+        ks = frozenset.intersection(*(at[i] for i in sides)) or at[near]
         b = ring_breaks[j]
         # The ring starts at the trailing-edge vertex, so the closure's segments
         # are the ring's first, its last, or both: each part shuts on its own end.
@@ -1006,6 +1010,7 @@ def _ends_on_feet(loops: Sequence[Any], feet: dict, foot_lines: list[dict], boun
     or is one station after, is held on that foot, and the bay between is
     divided where the partitions are (BG-168). Only where the line reaches the
     foot at no more than :data:`LEAN` metres across per metre of span.
+    From both sides, where the line is real on both.
     """
     out: list[dict] = [{} for _ in loops]
     for j, lp in enumerate(loops):
@@ -1014,6 +1019,7 @@ def _ends_on_feet(loops: Sequence[Any], feet: dict, foot_lines: list[dict], boun
                          if jj == j and min(abs(u - f), 1.0 - abs(u - f)) <= _U_TOL), None)
             if foot is None:
                 continue
+            near_by: dict = {}  # line -> whether it reaches the foot slowly enough from every side it comes from
             for i in (j - 1, j + 1):
                 if not 0 <= i < len(loops) or foot not in foot_lines[i]:
                     continue
@@ -1023,8 +1029,8 @@ def _ends_on_feet(loops: Sequence[Any], feet: dict, foot_lines: list[dict], boun
                         and not any(min(v, at) + _U_TOL < f < max(v, at) - _U_TOL for f in foot_lines[i].values())]
                 if near:
                     gap, key = min(near)
-                    if gap * loops[i].length <= LEAN * abs(z_list[i] - z_list[j]):
-                        out[j][key] = foot_lines[j][foot]
+                    near_by[key] = near_by.get(key, True) and gap * loops[i].length <= LEAN * abs(z_list[i] - z_list[j])
+            out[j].update({key: foot_lines[j][foot] for key, slow in near_by.items() if slow})
         # The end of the trailing-edge closure is one edge, whatever partition is beside it:
         # where a cap takes the skin's place there, one line gives way to the other in place.
         # So does any boundary that stays where it is, as at the leading edge when the caps reach it.

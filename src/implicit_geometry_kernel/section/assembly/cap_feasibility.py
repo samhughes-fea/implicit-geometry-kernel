@@ -107,13 +107,21 @@ def _symmetric_extent_about_center(
     if max_half <= 0.0:
         return float(center_x), float(center_x)
 
-    # The symmetric intervals whose samples are all feasible reach up to, but not onto,
-    # the nearest infeasible sample: the pad is the largest one in floating point, the
-    # largest half-width whose closed interval leaves every infeasible sample outside
-    # (closed form; it was found by bisection before RB7).
+    # The pad reaches to where the allowance, linear between the samples, falls to the
+    # heights' sum: stopping at the nearest infeasible sample moves its end in steps of
+    # the sample spacing as the section changes along a blade (SG-047).
     c = float(center_x)
     bad = xs_q[~feasible]
-    half = float(min(max_half, np.abs(bad - c).min())) if bad.size else float(max_half)
+    half = float(max_half)
+    for q in np.flatnonzero(feasible[:-1] != feasible[1:]).tolist():
+        good, short = (q, q + 1) if feasible[q] else (q + 1, q)
+        room = max(float(allowed[good]) - caps_sum_q, 0.0)
+        # (a sample with no cavity has an allowance of minus infinity: the share is 0)
+        share = room / (room + caps_sum_q - float(allowed[short]))
+        edge = float(xs_q[good]) + share * float(xs_q[short] - xs_q[good])
+        half = min(half, abs(edge - c))
+    if bad.size:
+        half = min(half, float(np.abs(bad - c).min()))
     # Clamp into the authored band, keeping the pad symmetric about the centre.
     half = min(half, c - max(c - half, float(x_lo)), min(c + half, float(x_hi)) - c)
     while half > 0.0 and np.any((bad >= c - half) & (bad <= c + half)):

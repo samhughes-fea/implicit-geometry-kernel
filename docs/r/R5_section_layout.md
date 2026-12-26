@@ -267,8 +267,11 @@ f_p = \tfrac13,\quad w_B = 0.05\,c .
 \tag{R5.13}
 \end{equation*}
 
-The catalogue's B layouts use the maximum-thickness anchor; the maximum is taken on
-200 evenly spaced samples of the polygon's vertical thickness. A layout read from a
+The catalogue's B layouts use the maximum-thickness anchor. The outline is a polygon,
+so its own maximum is at a vertex, and which one changes from section to section where
+the thickness is nearly level. The station is the maximum of the cubic fitted by least
+squares to the 200 samples within 2 % of the largest, each weighted by its height above
+that level, so it moves smoothly as the section changes along a blade. A layout read from a
 blade definition gives the band directly as chord fractions
 `((lo, hi), ...)`, with $[x_0, x_1] = [\mathrm{lo}\,c, \mathrm{hi}\,c]$, and may give
 each side its own band.
@@ -375,8 +378,8 @@ From a key to the walls at one station (`multicell_from_layout`, `MultiCellSecti
 2. **The side split** (R5.6) is vertical, not normal to the mid-line, and its field
    is not 1-Lipschitz; a field built with it is a bound only up to the factor
    $\sqrt{1 + \bar y'^2}$.
-3. **The maximum-thickness anchor** (R5.13) is sampled on 200 points: on a NACA 2418
-   of 2 m chord it is 1.4 mm (0.07 % of chord) aft of the fine-grid maximum.
+3. **The maximum-thickness anchor** (R5.13) is a fit to 200 samples: on a NACA 2418
+   of 2 m chord it is 0.2 mm (0.01 % of chord) aft of the fine-grid maximum.
 4. **Web ends near the nose.** The capsule extension of (R5.9) leaves a rounded web
    end inside the cavity if the inner skin meets the web at more than about $76°$
    from the web's normal.

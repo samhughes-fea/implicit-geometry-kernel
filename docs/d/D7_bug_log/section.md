@@ -75,6 +75,8 @@ Deviations are stated per entry.
 | [SG-044](#sg-044) | Flapwise end-bay cores took the wrong side of their web and double-counted the middle bays | **Fixed** (#285) |
 | [SG-045](#sg-045) | Twisted spar-cap and core polygons self-intersect: the GEOS validity check always said valid | **Fixed** (#286) |
 | [SG-046](#sg-046) | `ensure_polygon` swallowed every error around `make_valid`, including an `AttributeError` on collections | **Fixed** (#391) |
+| [SG-047](#sg-047) | A per-web cap pad trimmed near the trailing edge changes its width in steps along the blade | **Fixed** |
+| [SG-048](#sg-048) | A cap centred on the thickest point moves back and forth along a tapering blade | **Fixed** |
 
 ## Standing invariant (established 2026-08-30)
 
@@ -2340,3 +2342,56 @@ No `except`.
 `tests/section/test_repair_events.py`: a bow-tie is repaired with exactly one repair
 event that gives its area, and a valid square leaves none. The 195 tests above pass.
 
+## SG-047
+
+A per-web cap pad trimmed near the trailing edge changes its width in steps along the blade.
+
+### Evidence
+On the gallery blade's `5C-F-LC-0R` the aft pad's area falls from 256 to 245 mm² between
+z = 11.74 and 11.75 m, and by as much again every 75 mm to the tip; between the steps it
+falls by 0.3 mm² per 10 mm. The layered solid took a step for one of the geometry and
+refused the chunk from 10 to 12 m (sweep of #480).
+
+### Root cause
+`_symmetric_extent_about_center` (family C, and B) trimmed the pad to the nearest of the
+33 samples of the cavity's depth at which the two caps do not fit. As the section shrinks
+that sample changes, and the end moves by the samples' spacing, 1.2 mm here on each side.
+
+### Impact
+A pad that is trimmed was up to one sample spacing too wide on each side, so the void
+between the caps fell below its minimum by the change of the depth over that spacing.
+Pads that fit untrimmed are not touched.
+
+### Fix
+The pad ends where the allowance, linear between the samples, falls to the heights' sum
+(R10.9).
+
+### Verification
+`tests/test_numeric_degenerate.py::test_symmetric_cap_pad_ends_where_the_allowance_between_samples_falls_to_the_heights`.
+
+## SG-048
+
+A cap centred on the thickest point (family B) moves back and forth along a tapering blade.
+
+### Evidence
+On the gallery blade's `1B-F-LC-0R` (chord 2.2 to 2.4 m) the pressure cap's centre, every
+40 mm from z = 2.0 m, moves by -8.7, +4.3, -2.2, -2.2, +4.4, -8.9 mm; between 2.68 and
+2.80 m by -11.1, +2.9 and -11.2 mm. The thickest point of the blend moves forward smoothly.
+
+### Root cause
+`max_thickness_chord_x` took the thickest of 200 samples of the polygon's thickness. The
+thickness is level near its maximum, so the largest sample is decided by where the
+polygon's vertices fall, and it changes by several samples between near sections.
+
+### Impact
+The single cap of the B layouts, and everything built on it: its edges, the shell mesh's
+lines and the solid's columns moved in steps. On a NACA four-digit section the station was
+off the closed form by 1.6e-3 of the chord.
+
+### Fix
+The station is the maximum of a weighted cubic fit to the samples within 2 % of the
+largest (R5.13). It is 2e-4 of the chord off the closed form.
+
+### Verification
+`tests/section/test_structural_family.py::test_the_thickest_station_moves_smoothly_along_a_blend`
+and `test_the_thickest_station_of_a_naca_section_is_the_closed_forms`.

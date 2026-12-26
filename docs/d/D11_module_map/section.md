@@ -5,7 +5,7 @@
 
 One structural cross-section built from an aerofoil, a layout and wall gauges.
 
-81 modules, 14,450 lines, 371 public names. ↑ [Module map](../D11_module_map.md)
+81 modules, 14,488 lines, 371 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.section`
 
@@ -40,7 +40,7 @@ per_web_pads spar-cap branch (peeled from build_spar_caps). Module, 309 lines, [
 
 ## `implicit_geometry_kernel.section.assembly.cap_feasibility`
 
-Clamp spar-cap heights / chordwise extent so upper and lower caps never meet. Module, 356 lines, [source](../../../src/implicit_geometry_kernel/section/assembly/cap_feasibility.py).
+Clamp spar-cap heights / chordwise extent so upper and lower caps never meet. Module, 364 lines, [source](../../../src/implicit_geometry_kernel/section/assembly/cap_feasibility.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -440,12 +440,12 @@ Declarative spar-cap placement rules for parametric SectionLayout. Module, 107 l
 
 ## `implicit_geometry_kernel.section.layout.section_axes`
 
-Chord-frame reference stations for structural family B (single-band caps). Module, 29 lines, [source](../../../src/implicit_geometry_kernel/section/layout/section_axes.py).
+Chord-frame reference stations for structural family B (single-band caps). Module, 59 lines, [source](../../../src/implicit_geometry_kernel/section/layout/section_axes.py).
 
 | Name | Kind | Summary |
 |---|---|---|
 | `pitch_axis_x_from_le` | function | Chordwise x at `fraction * chord` measured from the leading edge. |
-| `max_thickness_chord_x` | function | Chord station where `thickness_distribution` is maximal (sampled). |
+| `max_thickness_chord_x` | function | Chord station where the vertical thickness is maximal (R5.13). |
 
 ## `implicit_geometry_kernel.section.layout.section_layout`
 

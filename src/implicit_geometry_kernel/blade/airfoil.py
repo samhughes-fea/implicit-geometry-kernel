@@ -16,7 +16,6 @@ import numpy as np
 from implicit_geometry_kernel._numeric import ROUNDOFF_STEP, outer_graph, parse_number
 from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES
 from implicit_geometry_kernel.sdf import chord_stations, resolve_spacing
-from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES
 
 
 # ---------------------------------------------------------------------------
@@ -107,6 +106,12 @@ class Airfoil:
         window = p[lo:hi]
         t = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(window, axis=0), axis=1))])
         if np.any(np.diff(t) <= 0.0):
+            return p, le
+        h = np.diff(t)
+        ratio = h[1:] / h[:-1]
+        if np.any(np.maximum(ratio, 1.0 / ratio) > _SPACING_JUMP):
+            # the spline rings beside a jump in the points' spacing (BG-194): its
+            # furthest point forward is then no nose, and the points are kept
             return p, le
         i = le - lo
         spline = CubicSpline(t, window)

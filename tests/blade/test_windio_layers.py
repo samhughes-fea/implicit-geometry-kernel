@@ -201,6 +201,21 @@ def test_an_anchor_arc_given_as_a_width_is_that_width_along_the_surface(geo):
     assert hosts and not any("leading_edge" in h or "pressure" in h for h in hosts)
 
 
+def test_a_layer_is_not_there_past_the_ends_of_its_thickness_table():
+    """BG-227: a cap whose table runs from 20 to 80 % span was held to the root and the tip."""
+    from implicit_geometry_kernel.blade.windio_layers import _thickness_at
+
+    foil = Airfoil.naca4("2430").with_te_thickness(0.06, spacing="cosine")
+    blade = BladeGeometry([Station(0.0, 2.0, foil, pitch_axis=0.35), Station(5.0, 2.0, foil, pitch_axis=0.35)],
+                          "0A-LC-0R", 0.006, pitch_axis=0.35, trailing_edge="medial")
+    cap = {"name": "cap", "material": "carbon_ud", "thickness": _table([0.2, 0.6, 0.8], [0.03, 0.05, 0.02]),
+           "start_nd_arc": _table([0, 1], [0.2, 0.2]), "end_nd_arc": _table([0, 1], [0.3, 0.3])}
+    (placed,), skipped = windio_layer_extents({"layers": [cap]}, blade, Z_OF_S)
+    assert skipped == () and placed.z_range == pytest.approx((1.0, 4.0), abs=1e-6)
+    # a table of one value has no ends
+    assert _thickness_at(3.0, np.array([0.0]), np.array([0.01])) == 0.01
+
+
 @pytest.mark.parametrize("own_table", [False, True])
 @pytest.mark.parametrize("handle", ["end_nd_arc", "start_nd_arc"])
 def test_a_width_beside_a_blunt_trailing_edge_starts_at_its_corner(own_table, handle):

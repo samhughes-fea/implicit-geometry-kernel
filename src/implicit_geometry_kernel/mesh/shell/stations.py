@@ -193,7 +193,8 @@ def _share_rows(events: Sequence[ShellEvent], rows: Sequence[float], s_at) -> tu
                    feature=ev.feature, event=ev.kind, event_z=z, row_z=row, distance=abs(row - z), reach=reach)
     return _unique_z(kept)
 
-def _window_rows(rows: Sequence[float], sub_partitions, s_at) -> tuple[list[float], list[tuple[float, float] | None]]:
+def _window_rows(rows: Sequence[float], sub_partitions, s_at,
+                 report: bool = True) -> tuple[list[float], list[tuple[float, float] | None]]:
     """``rows`` with a row for each end of a band's span window, and each band's window in rows.
 
     The second value has one entry per band, in order: the two rows its window's
@@ -224,7 +225,7 @@ def _window_rows(rows: Sequence[float], sub_partitions, s_at) -> tuple[list[floa
             on[i, k] = z
             continue
         on[i, k] = row
-        if abs(row - z) > DEFAULT_TOLERANCES.coincident:
+        if report and abs(row - z) > DEFAULT_TOLERANCES.coincident:
             band, change = sub_partitions[i], ("seed", "termination")[k]
             emit_event("clamp", "mesh.shell.stations",
                        f"the {change} of {band.name}'s span window at z = {z:.9g} m shares the mesh row at z = {row:.9g} m",
@@ -293,7 +294,20 @@ def mesh_stations(geo, n_span: int | None = None, *, h: float | None = None,
         base = [z for z in zs if z0 - 1e-9 <= z <= z1 + 1e-9]
         return _unique_z(list(base) + list(key_crossing_stations(geo, base)))
     s_at = lambda z, _h=h, _f=h_over_c: _target_edge(geo, z, _h, _f)
+    return _graded_stations(geo, anchors, s_at, z0, z1, refine)
+
+
+def _graded_stations(geo, anchors: Sequence[float], s_at, z0: float, z1: float,
+                     refine: Sequence[tuple[float, float, float]] = (), bands: Sequence = ()) -> tuple[float, ...]:
+    """Rows from the anchors: events that share a row, the ends of ``bands``' span windows, then graded fill.
+
+    The end of a band's span window is a row before the regular rows are placed
+    (decision 0052, rule 3), so the rows beside it are graded like those beside
+    any other event (rule 4; BG-224).
+    """
     anchors = _share_rows(_shell_events(geo), anchors, s_at)
+    if bands:
+        anchors = tuple(_window_rows(anchors, bands, s_at, report=False)[0])
     filled = _fill_gaps(anchors, s_at)
     filled = _refine_stations(filled, z0, z1, refine)
     crossings = _crossings_off_rows(key_crossing_stations(geo, filled), filled, s_at)
@@ -330,3 +344,7 @@ def _crossings_off_rows(crossings: Sequence[float], rows: Sequence[float], s_at)
     return tuple(own)
 
 
+def _rows_with_windows(geo, h: float, bands: Sequence) -> tuple[float, ...]:
+    """:func:`mesh_stations` at target edge ``h`` with the ends of ``bands``' span windows placed before the regular rows."""
+    z0, z1 = float(geo.stations[0].z), float(geo.stations[-1].z)
+    return _graded_stations(geo, _anchor_stations(geo, defining=False), lambda z: _target_edge(geo, z, h, None), z0, z1, (), bands)

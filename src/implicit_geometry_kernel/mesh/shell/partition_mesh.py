@@ -72,7 +72,7 @@ from implicit_geometry_kernel.mesh.shell.counts import solve_counts
 from implicit_geometry_kernel.mesh.shell.span_fairing import LEAN, Join, fair_strip, same_columns
 from implicit_geometry_kernel.mesh.shell.blocks import LOOP, BlockGraph, BlockMember, PartitionMeshError
 from implicit_geometry_kernel.mesh.shell.types import MeshRecipe, ShellMesh, SkeletonLine
-from implicit_geometry_kernel.mesh.shell.stations import _web_events, _window_rows, mesh_stations
+from implicit_geometry_kernel.mesh.shell.stations import _rows_with_windows, _web_events, _window_rows
 from implicit_geometry_kernel.mesh.shell.smooth_section import (
     SECTION_CURVES,
     check_curve,
@@ -751,6 +751,9 @@ class _StationLoop:
         by_name = {r.name: r for r in graph.loop}
         self.runs = [by_name[n] for n in loop_names]
         self._h, self._chord = float(h), float(chord)
+        self._cones: tuple[tuple[float, float], ...] = ()
+        #: ``(u, edge)``: the cap on the edge that grading along the span puts on this station.
+        self.span_cap: tuple[np.ndarray, np.ndarray] | None = None
         self._oriented: list[np.ndarray] = []
         for r in self.runs:
             p = np.asarray(r.points, float)
@@ -790,9 +793,13 @@ class _StationLoop:
         w_off = 0.0
         for i, (p, n) in enumerate(zip(self._oriented, self._lengths)):
             cap = None
-            if cones:
-                def cap(s_local: np.ndarray, _s0: float = float(self.s0[i]) * self.length) -> np.ndarray:
-                    return _cone_cap(_s0 + s_local, cones, self.length)
+            span = self.span_cap
+            if cones or span is not None:
+                def cap(s_local: np.ndarray, _s0: float = float(self.s0[i]) * self.length, _span=span) -> np.ndarray:
+                    out = _cone_cap(_s0 + s_local, cones, self.length) if cones else np.full(np.shape(s_local), np.inf)
+                    if _span is not None:
+                        out = np.minimum(out, np.interp((_s0 + s_local) / self.length, _span[0], _span[1]))
+                    return out
             tt, w = _edge_measure(p, self._h, self._chord, cap)
             if len(tt) != len(p):  # a run of zero length
                 continue
@@ -808,7 +815,19 @@ class _StationLoop:
     def refine_at(self, cones: Sequence[tuple[float, float]]) -> None:
         """Rebuild the edge measure with the edge capped at ``edge`` at each ring ``u`` (junction refinement)."""
         if cones:
-            self._build(tuple((float(u), float(e)) for u, e in cones))
+            self._cones = tuple((float(u), float(e)) for u, e in cones)
+            self._build(self._cones)
+
+    def edge_at(self, u: np.ndarray) -> np.ndarray:
+        """The edge in metres the measure asks for at ring ``u``."""
+        mid = 0.5 * (self.u[1:] + self.u[:-1])
+        edge = np.diff(self.u) * self.length / np.maximum(np.diff(self.w), 1e-300)
+        return np.interp(u, mid, edge)
+
+    def cap_along_span(self, u: np.ndarray, edge: np.ndarray) -> None:
+        """Rebuild the edge measure with the edge capped by ``edge`` at ring ``u`` (grading along the span)."""
+        self.span_cap = (np.asarray(u, float), np.asarray(edge, float))
+        self._build(self._cones)
 
     def u_of(self, host: str, t: float) -> float:
         """Ring ``u`` of the point at ``t`` (along the loop direction) on partition ``host``."""
@@ -1369,6 +1388,27 @@ def _stable_ring_breaks(lines: list[dict], held: list[frozenset], real: Sequence
 _GRADING = GRADING
 
 
+def _grade_edges_along_span(loops: Sequence[Any], z_list: Sequence[float], n: int = 721) -> None:
+    """Grade each station's edge measure along the span as it is graded round the section (BG-236).
+
+    The edge a station asks for at ring ``u`` is at most a neighbouring
+    station's there plus :data:`_GRADING` per metre of span, so a refinement
+    that one station has and the next has not (a corner whose curvature falls
+    below the sagitta rule's floor between two rows) fades over the rows beside
+    it and no bay takes the whole change of spacing.
+    """
+    u = np.linspace(0.0, 1.0, n)
+    own = [lp.edge_at(u) for lp in loops]
+    edge = [e.copy() for e in own]
+    for j in range(1, len(loops)):
+        edge[j] = np.minimum(edge[j], edge[j - 1] + _GRADING * (z_list[j] - z_list[j - 1]))
+    for j in range(len(loops) - 2, -1, -1):
+        edge[j] = np.minimum(edge[j], edge[j + 1] + _GRADING * (z_list[j + 1] - z_list[j]))
+    for lp, e0, e1 in zip(loops, own, edge):
+        if np.any(e1 < e0 * (1.0 - 1e-6)):
+            lp.cap_along_span(u, e1)
+
+
 def _cone_cap(s: np.ndarray, cones: Sequence[tuple[float, float]], length: float) -> np.ndarray:
     """Edge cap at ring arc length ``s`` (metres): each cone ``(u, edge)`` grows at :data:`_GRADING` from its ``u``."""
     s = np.asarray(s, float)
@@ -1714,7 +1754,7 @@ def _partition_mesh(geo, *, h: float, zs: Sequence[float] | None, sub_partitions
     if section_sampling not in ("raise", "flag"):
         raise ValueError(f'section_sampling must be "raise" or "flag", got {section_sampling!r}')
     smooth = section_curve == "spline"
-    z_list = [float(z) for z in (zs if zs is not None else mesh_stations(geo, h=float(h)))]
+    z_list = [float(z) for z in (zs if zs is not None else _rows_with_windows(geo, float(h), sub_partitions))]
     if zs is None:
         # Span sagitta (R9.15), as the ruled mesher: split a bay whose leading or
         # trailing edge bows past the chord-height budget, so a smooth (PCHIP)
@@ -1864,6 +1904,10 @@ def _partition_mesh(geo, *, h: float, zs: Sequence[float] | None, sub_partitions
                 foot_edge[(j, key[1], key[2])] = edge
                 cones.append((u, edge))
             lp.refine_at(cones)
+    if follow:
+        # With one count along the span the measure stays each station's own,
+        # which the layered solid's columns are built on.
+        _grade_edges_along_span(loops, z_list)
     bounds = _track_boundaries(loops, feet, foot_lines, z_list)
     on_feet = _ends_on_feet(loops, feet, foot_lines, bounds, z_list) if follow else [{} for _ in loops]
     real: list[dict] = []

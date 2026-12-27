@@ -16,6 +16,7 @@ from implicit_geometry_kernel.blade.skeleton import run_t
 from implicit_geometry_kernel.mesh import SectionSolidMesh, section_solid_mesh
 from implicit_geometry_kernel.mesh.solid.section import (
     _boundary_rings,
+    _check_elements,
     _edge_curvatures,
     _Mesher,
     _spline,
@@ -662,3 +663,37 @@ def test_a_thick_cap_beside_a_leaning_web_keeps_every_region_bg199(layout, cap, 
     for name, area in want.items():
         # R14 Section 3.4: a cap that ends on a leaning web's face gives the web the corner between them
         assert abs(got[name] - area) <= 0.02 * area, name  # R14 Section 3.4
+
+
+def test_a_curved_wall_edge_that_folds_the_needle_on_it_is_made_straight_bg220():
+    # two walls meet 40 um apart at a core's corner: the core triangle on the 24 mm wall edge
+    # beside it is a needle 40 um high at one end, and the edge bows 20 um into it
+    from types import SimpleNamespace
+
+    def cell(apex):
+        nodes = [np.array([0.0, 0.0]), np.array([0.024, 0.0]), np.array(apex), np.array([0.012, 2.0e-5])]
+        return SimpleNamespace(nodes=nodes, mid={(0, 1): 3}, straight_mid=set())
+
+    needle = cell([0.024, 4.0e-5])
+    with capture_events() as events:
+        _Mesher._straighten_under(needle, [0, 1, 2])
+    assert needle.nodes[3] == pytest.approx([0.012, 0.0], abs=1e-15)
+    assert needle.straight_mid == {3}
+    assert [e.data["moved_m"] for e in events if e.kind == "clamp"] == pytest.approx([2.0e-5])
+    # the same edge under a triangle of its own height keeps its bow
+    sound = cell([0.012, 0.02])
+    _Mesher._straighten_under(sound, [0, 1, 2])
+    assert sound.nodes[3] == pytest.approx([0.012, 2.0e-5], abs=1e-15)
+    assert sound.straight_mid == set()
+
+
+def test_a_mesh_with_an_element_inside_out_is_refused_bg220():
+    from dataclasses import replace
+
+    mesh = section_solid_mesh(_cut("2D-F-LC-0R", "medial"), element_size=0.04, order=1)
+    _check_elements(mesh)
+    core = next(q for q, kind in enumerate(mesh.region_kind) if kind == "core")
+    elements = [list(el) for el in mesh.elements]
+    elements[core] = elements[core][::-1]
+    with pytest.raises(ValueError, match="1 elements of the section solid mesh are inside out"):
+        _check_elements(replace(mesh, elements=elements))

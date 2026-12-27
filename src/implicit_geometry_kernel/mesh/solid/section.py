@@ -42,7 +42,7 @@ import dataclasses
 
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
-from typing import Any, ClassVar
+from typing import Any, ClassVar, cast
 
 import numpy as np
 
@@ -1045,6 +1045,23 @@ def _row_lines(lists: Sequence[np.ndarray]) -> np.ndarray:
 
 
 # ----------------------------------------------------------------------------- the mesher
+def _check_elements(mesh: SectionSolidMesh) -> None:
+    """Refuse a mesh with an element inside out at one of its Gauss points (BG-220)."""
+    worst: tuple[float, int] | None = None
+    count = 0
+    for q, (el, kind) in enumerate(zip(mesh.elements, mesh.kinds)):
+        X = mesh.nodes[np.asarray(el)]
+        jac = min(float(np.linalg.det(_shape(kind, a, b)[1].T @ X)) for a, b, _ in _gauss(kind))
+        if jac <= 0.0:
+            count += 1
+            if worst is None or jac < worst[0]:
+                worst = (jac, q)
+    if worst is not None:
+        c = mesh.nodes[np.asarray(mesh.elements[worst[1]])].mean(axis=0)
+        raise ValueError(f"{count} elements of the section solid mesh are inside out; the worst is a {mesh.kinds[worst[1]]} of "
+                         f"region {mesh.region[worst[1]]!r} at ({c[0]:.6g}, {c[1]:.6g}), Jacobian {worst[0]:.3e} at a Gauss point")
+
+
 def section_solid_mesh(
     source: Any,
     *,
@@ -1154,6 +1171,7 @@ def section_solid_mesh(
         mesh = mesher.build()
         # a section mesh that lacks a region is refused, not returned (BG-197)
         mesher._check_regions(mesh.region_areas(), areas_hold=extents is None)
+        _check_elements(mesh)
     if on_plane:
         mesh = replace(mesh, plane=str(getattr(jet, "plane", "normal")))
     record = collect_provenance(
@@ -3041,7 +3059,39 @@ class _Mesher:
                         hit = self.node(("fill", region.name, round(float(q[0]), 12), round(float(q[1]), 12)), q,
                                         region.name, np.nan, np.nan)
                     ids.append(hit)
+                if self.order == 2:
+                    self._straighten_under(ids)
                 self.add(ids, [None] * 3, region.name, region.kind, None, np.full(2, np.nan), np.full(2, np.nan))
+
+    def _straighten_under(self, ids: Sequence[int]) -> None:
+        """Make straight the curved wall edges of the core triangle ``ids`` that turn it inside out.
+
+        Where two walls meet at a core's corner a few merge lengths apart, the triangle on
+        the wall edge beside it is a needle no higher than the edge's bow, and the curved
+        side folds it. The edge that bows most is made straight first, until the triangle's
+        Jacobian is positive at its corners and Gauss points: the edge's mid-side node goes to
+        the middle of its chord, which is a ``clamp`` event with the distance it moved
+        (R14, Section 3.1; BG-220).
+        """
+        corners = [np.asarray(self.nodes[k], float) for k in ids]
+        u, v = corners[1] - corners[0], corners[2] - corners[0]
+        if float(u[0] * v[1] - u[1] * v[0]) < 0.0:
+            ids, corners = list(ids)[::-1], corners[::-1]
+        chords = [0.5 * (corners[i] + corners[(i + 1) % 3]) for i in range(3)]
+        mids = [self.mid.get((min(ids[i], ids[(i + 1) % 3]), max(ids[i], ids[(i + 1) % 3]))) for i in range(3)]
+        bows = [0.0 if m is None or m in self.straight_mid else float(np.linalg.norm(self.nodes[m] - chords[i]))
+                for i, m in enumerate(mids)]
+        for i in sorted(range(3), key=lambda i: -bows[i]):
+            m = mids[i]
+            X = np.array([*corners, *(chords[k] if bows[k] == 0.0 else self.nodes[cast(int, mids[k])] for k in range(3))])
+            if m is None or bows[i] == 0.0 or _min_jacobian(X, "T6") > 0.0:
+                break
+            emit_event("clamp", "mesh.solid.section",
+                       "a curved wall edge that turns the core triangle on it inside out is straight",
+                       moved_m=bows[i], margin_m=bows[i])
+            self.nodes[m] = chords[i]
+            self.straight_mid.add(m)
+            bows[i] = 0.0
 
     def _core_triangles(self, ring: np.ndarray, tris: np.ndarray) -> np.ndarray:
         """The triangles of a cell's fill that are meshed."""

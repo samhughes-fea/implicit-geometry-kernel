@@ -5,11 +5,11 @@
 
 Generic 2-D signed distance field (SDF) and constructive solid geometry (CSG) toolbox.
 
-28 modules, 6,215 lines, 221 public names. ↑ [Module map](../D11_module_map.md)
+28 modules, 6,206 lines, 221 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.sdf`
 
-Generic 2-D signed distance field (SDF) and constructive solid geometry (CSG) toolbox. Package, 196 lines, [source](../../../src/implicit_geometry_kernel/sdf/__init__.py).
+Generic 2-D signed distance field (SDF) and constructive solid geometry (CSG) toolbox. Package, 187 lines, [source](../../../src/implicit_geometry_kernel/sdf/__init__.py).
 
 ## `implicit_geometry_kernel.sdf.analysis`
 

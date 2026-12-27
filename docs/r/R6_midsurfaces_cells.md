@@ -427,10 +427,9 @@ The bounds sit between the cases they separate: a flat face has $L_F = \ell_F$
 and the 90° aft arc of a circle $L_F/\ell_F = (\pi/2)/(2\sin 45°) = 1.111$; a
 circle's arc is $\sin 45° = 0.71$ of its diameter high, a flatback's face a few
 tenths of its thickness. A point is only reported for measures taken at
-$t_{\text{ply}} = 0$: a blade's structure is never built to one. The old
-`classify_trailing_edge` (sharp or blunt from the hull of the ring, with the gap
-threshold `te_blunt_eps`) is deprecated for `TrailingEdgeMeasures.structure_shape`; its
-"blunt" is "truncated" here.
+$t_{\text{ply}} = 0$: a blade's structure is never built to one. `TrailingEdgeMeasures.structure_shape`
+replaced `classify_trailing_edge` (sharp or blunt from the hull of the ring), gone in
+0.9.18; its "blunt" is "truncated" here.
 
 With `trailing_edge="medial"` the shell graph carries the measures. A closure is
 split out of the two trailing-edge skin runs as the partition

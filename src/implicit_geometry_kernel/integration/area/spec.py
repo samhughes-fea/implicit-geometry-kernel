@@ -62,7 +62,3 @@ class QuadtreeSpec:
             y_max=float(ymax + pad_y),
             **kw,  # type: ignore[arg-type]
         )
-
-
-# Backward-compatible alias (root_blend_model naming).
-QuadTreeSpec = QuadtreeSpec

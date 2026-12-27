@@ -28,7 +28,7 @@ from numpy.typing import ArrayLike
 
 from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES
 
-__all__ = ["MeshSection", "MeshSegment", "probe", "probe_mesh"]
+__all__ = ["MeshSection", "MeshSegment", "probe_mesh"]
 
 _SHEET = ("skin", "web", "trailing_edge_bond")
 
@@ -206,6 +206,3 @@ def _all_above(h: np.ndarray, mesh: Any, sheet: list[int]) -> bool:
     """True when no sheet node lies below the plane: the plane is the mesh's root."""
     nodes = np.unique(np.concatenate([np.asarray(mesh.elements[i]) for i in sheet])) if sheet else np.zeros(0, int)
     return bool(nodes.size) and float(h[nodes].min()) >= 0.0
-
-
-probe = probe_mesh  # old name; ``mesh.probe`` warns until 0.9.18

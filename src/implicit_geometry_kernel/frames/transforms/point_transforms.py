@@ -214,7 +214,3 @@ def r_over_R_from_z_over_L(
     """
     zL_arr = np.asarray(zL, dtype=np.float64)
     return (zL_arr * float(L) + float(R) - float(L)) / float(R)
-
-
-rR_from_zL_scalars = r_over_R_from_z_over_L
-"""Old name of :func:`r_over_R_from_z_over_L` (``frames.rR_from_zL_scalars`` warns until 0.9.18)."""

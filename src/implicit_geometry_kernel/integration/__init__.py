@@ -92,13 +92,8 @@ __all__ = [
 ]
 
 __deprecated__ = {
-    # old public name: (where it lives now, what to use instead); warns until 0.9.18
-    "build_root_quadtree": ("implicit_geometry_kernel.integration.area.tree:build_root_quadtree", "QuadtreeSpec with section_properties_S"),
-    "build_square_root_forest": ("implicit_geometry_kernel.integration.area.tree:build_square_root_forest", "QuadtreeSpec with section_properties_S"),
-    "contour_from_quadtree_marching_squares": ("implicit_geometry_kernel.integration.area.marching:contour_from_quadtree_marching_squares", "QuadtreeSpec with section_properties_S"),
-    "summarize_quadtree": ("implicit_geometry_kernel.integration.area.marching:summarize_quadtree", "QuadtreeSpec with section_properties_S"),
-    "ThinWallTensors": ("implicit_geometry_kernel.integration.boundary.green:ThinWallTensors", "integration.ThinWallIntegrals", "0.9.19"),
-    "thin_wall_tensors": ("implicit_geometry_kernel.integration.boundary.green:thin_wall_tensors", "integration.thin_wall_integrals(midline, thickness)", "0.9.19"),
-    "QuadTreeSpec": ("implicit_geometry_kernel.integration.area.spec:QuadtreeSpec", "integration.QuadtreeSpec"),
+    # old public name: (where it lives now, what to use instead); warns until 0.9.19
+    "ThinWallTensors": ("implicit_geometry_kernel.integration.boundary.green:ThinWallTensors", "integration.ThinWallIntegrals"),
+    "thin_wall_tensors": ("implicit_geometry_kernel.integration.boundary.green:thin_wall_tensors", "integration.thin_wall_integrals(midline, thickness)"),
 }
-__getattr__ = deprecated_exports(__name__, __deprecated__, removed_in="0.9.18")
+__getattr__ = deprecated_exports(__name__, __deprecated__, removed_in="0.9.19")

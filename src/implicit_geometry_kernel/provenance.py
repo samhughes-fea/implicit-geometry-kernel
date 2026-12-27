@@ -17,7 +17,7 @@ Key                   Meaning
 ``dependencies``      Python, NumPy, SciPy, Shapely, Numba and the loaded GEOS C library
 ``platform``          operating system and machine
 ``tolerances``        the :class:`~implicit_geometry_kernel.tolerance.Tolerances` in force
-``environment``       every ``SECTION_GEOMETRY_*`` and ``IGK_*`` variable that was set
+``environment``       every ``IGK_*`` variable that was set
 ``inputs_digest``     SHA-256 of the inputs the product was built from, when known
 ``details``           product-specific facts (mesher, element size, probe key, ...)
 ``events``            :class:`ProvenanceEvent` records: where the kernel clamped,
@@ -75,7 +75,7 @@ __all__ = [
 PROVENANCE_SCHEMA = "igk.provenance/1"
 """Name and version of the record layout; bumped when a key changes meaning."""
 
-ENVIRONMENT_PREFIXES = ("SECTION_GEOMETRY_", "IGK_")
+ENVIRONMENT_PREFIXES = ("IGK_",)
 """Environment variables with these prefixes can change kernel behaviour; every one set is recorded."""
 
 _DEPENDENCIES = ("numpy", "scipy", "shapely", "numba")

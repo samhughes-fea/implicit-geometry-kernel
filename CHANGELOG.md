@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- The coverage shard weights are refreshed from a timed full run of 27 Dec, so the two shards of the full tier take about the same time again; shard 2 had run past its 60-minute limit. D4 now says that a release message names a number that should stay open without a closing word. (#607)
+
 ## [0.9.18] - 2026-12-27
 
 - **Removed:** the names deprecated in 0.9.15 (plan rows AF3, AF4 and TE5, #555). The old names of the public API review (the long frame names and frame-id constants, `frames.rR_from_zL_scalars`, `integration.QuadTreeSpec`, `mesh.probe`, `blade.KINDS`, `blade.FOOT_KINDS`, `blade.windio_layer_extents`), the internal helpers that had left `__all__`, and `extract.classify_trailing_edge` with the blunt-flag helpers of `blade.topology` no longer import from the public packages, and the `SECTION_GEOMETRY_*` environment variables are ignored and no longer recorded. MIGRATING names what replaces each ("0.9.17 to 0.9.18"). The old names of the thin-wall integrals warn until 0.9.19. (#555)

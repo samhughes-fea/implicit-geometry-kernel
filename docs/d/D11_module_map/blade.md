@@ -5,7 +5,7 @@
 
 Blades and wings: airfoils, spanwise stations, lofting and cut sections.
 
-62 modules, 20,694 lines, 435 public names. ↑ [Module map](../D11_module_map.md)
+62 modules, 21,117 lines, 443 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.blade`
 
@@ -13,7 +13,7 @@ Blades and wings: airfoils, spanwise stations, lofting and cut sections. Package
 
 ## `implicit_geometry_kernel.blade.airfoil`
 
-Airfoils: chord-normalised upper and lower surfaces. Module, 564 lines, [source](../../../src/implicit_geometry_kernel/blade/airfoil.py).
+Airfoils: chord-normalised upper and lower surfaces. Module, 753 lines, [source](../../../src/implicit_geometry_kernel/blade/airfoil.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -24,6 +24,8 @@ Airfoils: chord-normalised upper and lower surfaces. Module, 564 lines, [source]
 | `Airfoil.cst` | method | Kulfan CST section from upper and lower Bernstein weights (round LE, class `√x(1-x)`). |
 | `Airfoil.ellipse` | method | Elliptical section (a circle for `thickness_ratio = 1`), as used at blade roots. |
 | `Airfoil.surface` | method | y/c of the `"upper"` or `"lower"` surface at chord fractions `x_c`. |
+| `Airfoil.turns_back` | method | Whether the side's x decreases somewhere along it (a nose drawn bending back). |
+| `Airfoil.point` | method | `(x/c, y/c)` on the `"upper"` or `"lower"` side at parameter `u`. |
 | `Airfoil.thickness` | method | Thickness distribution at chord fractions `x_c`. |
 | `Airfoil.with_thickness` | method | Same camber line, thickness scaled about it so max t/c is `t_c`. |
 | `Airfoil.with_te_thickness` | method | Flatback: ramp trailing-edge thickness to `te` (chord units) from the LE. |
@@ -248,7 +250,7 @@ Joint angles along each web-to-skin junction (decision 0017). Module, 210 lines,
 
 ## `implicit_geometry_kernel.blade.loft`
 
-Span loft: BladeGeometry, station interpolation, locked graph zones. Package, 14 lines, [source](../../../src/implicit_geometry_kernel/blade/loft/__init__.py).
+Span loft: BladeGeometry, station interpolation, locked graph zones. Package, 17 lines, [source](../../../src/implicit_geometry_kernel/blade/loft/__init__.py).
 
 ## `implicit_geometry_kernel.blade.loft.locked_loft`
 
@@ -279,7 +281,7 @@ Spanwise blade geometry: the implicit section geometry lofted between stations. 
 
 ## `implicit_geometry_kernel.blade.loft.loft_cut`
 
-Interpolate, OML polyline and section_at for BladeGeometry. Module, 671 lines, [source](../../../src/implicit_geometry_kernel/blade/loft/loft_cut.py).
+Interpolate, OML polyline and section_at for BladeGeometry. Module, 682 lines, [source](../../../src/implicit_geometry_kernel/blade/loft/loft_cut.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -340,13 +342,19 @@ Structural host for the loft mixins. Module, 55 lines, [source](../../../src/imp
 
 ## `implicit_geometry_kernel.blade.loft.loft_tables`
 
-Span tables and airfoil morph helpers for BladeGeometry. Module, 532 lines, [source](../../../src/implicit_geometry_kernel/blade/loft/loft_tables.py).
+Span tables and airfoil morph helpers for BladeGeometry. Module, 700 lines, [source](../../../src/implicit_geometry_kernel/blade/loft/loft_tables.py).
 
 | Name | Kind | Summary |
 |---|---|---|
+| `Surfaces` | class | `(x, upper, lower)`: a section's surfaces as y on the chord grid `x`. |
+| `ManySurfaces` | class | `interpolate_many`'s 7-tuple, with `sides` as for `Surfaces` (rows per z). |
+| `side_curves` | function | `(x_upper, upper, x_lower, lower)` of `interpolate`'s surfaces (or of `interpolate_many`'s whole tuple): each side's own samples (BG-184). |
+| `side_on_grid` | function | y of a blended side at chord fractions `x`: itself where its samples are at `x`, otherwise the outermost crossing (`Airfoil.surface`'s rule, BG-184). |
+| `side_on_grid_rows` | function |  |
 | `PchipMorph` | class | The aerofoil surfaces as a C1 function of span: PCHIP through the stations at each `x`. |
 | `PchipMorph.ok` | property | True when every sampling report passes. |
-| `PchipMorph.surfaces` | method | `(upper, lower)`, each `(len(zs), len(x))`; `order=1` gives their z-derivatives. |
+| `PchipMorph.surfaces` | method | `(upper, lower)` as y on the chord grid, each `(len(zs), len(x))`; `order=1` gives their z-derivatives (at fixed parameter where a side turns back, BG-184). |
+| `PchipMorph.sides` | method | `(x_upper, upper, x_lower, lower)` at the grid's parameters, each `(len(zs), len(x))`. |
 | `thickness_blend_weights` | function | Bay weights whose morph has peak `t/c = (1 - f) t_a + f t_b` (R3.21). |
 
 ## `implicit_geometry_kernel.blade.loft.parallel_cuts`
@@ -377,7 +385,7 @@ Loft an outer shape given as `section(z)` until a linear loft meets a tolerance.
 
 ## `implicit_geometry_kernel.blade.loft.span_place`
 
-Placed outer-mould rings, a vertex-normal skin offset, and chord splits. Module, 200 lines, [source](../../../src/implicit_geometry_kernel/blade/loft/span_place.py).
+Placed outer-mould rings, a vertex-normal skin offset, and chord splits. Module, 205 lines, [source](../../../src/implicit_geometry_kernel/blade/loft/span_place.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -389,7 +397,7 @@ Placed outer-mould rings, a vertex-normal skin offset, and chord splits. Module,
 
 ## `implicit_geometry_kernel.blade.normal_cut`
 
-Sections cut normal to the curved reference axis (decision 0024, R8.28). Module, 227 lines, [source](../../../src/implicit_geometry_kernel/blade/normal_cut.py).
+Sections cut normal to the curved reference axis (decision 0024, R8.28). Module, 234 lines, [source](../../../src/implicit_geometry_kernel/blade/normal_cut.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -595,7 +603,7 @@ The shell skeleton: tagged curves where partitions and members meet (decision 00
 
 ## `implicit_geometry_kernel.blade.solid_regions`
 
-The exact solid regions of a section cut, keyed by shell-graph partition (decision 0032, 0040). Module, 424 lines, [source](../../../src/implicit_geometry_kernel/blade/solid_regions.py).
+The exact solid regions of a section cut, keyed by shell-graph partition (decision 0032, 0040). Module, 442 lines, [source](../../../src/implicit_geometry_kernel/blade/solid_regions.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -805,7 +813,7 @@ Cap windows and transverse members from windIO structure. Module, 270 lines, [so
 
 ## `implicit_geometry_kernel.blade.windio_arc`
 
-windIO arc positions placed on the blade's own sections. Module, 834 lines, [source](../../../src/implicit_geometry_kernel/blade/windio_arc.py).
+windIO arc positions placed on the blade's own sections. Module, 846 lines, [source](../../../src/implicit_geometry_kernel/blade/windio_arc.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -825,7 +833,7 @@ windIO arc positions placed on the blade's own sections. Module, 834 lines, [sou
 
 ## `implicit_geometry_kernel.blade.windio_blade`
 
-A whole blade from a windIO 2.x file: its outer shape, then its structure. Module, 860 lines, [source](../../../src/implicit_geometry_kernel/blade/windio_blade.py).
+A whole blade from a windIO 2.x file: its outer shape, then its structure. Module, 870 lines, [source](../../../src/implicit_geometry_kernel/blade/windio_blade.py).
 
 | Name | Kind | Summary |
 |---|---|---|

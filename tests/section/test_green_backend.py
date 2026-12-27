@@ -10,6 +10,7 @@ from implicit_geometry_kernel.section.properties.backend import props_backend_fr
 from implicit_geometry_kernel.section.spec import SectionGeometry, SectionOptions, SectionSpec
 
 CHORD = 2.0
+SKINS = ("skin_pressure_surface", "skin_suction_surface")
 
 
 def _run(n: int, backend: str, layout: str = "2D-F-LC-0R", twist: float = 0.0):
@@ -56,9 +57,13 @@ def test_green_is_as_close_as_hybrid_to_a_dense_reference(layout, twist):
     assert set(gr.properties_map) == set(hy.properties_map)
     assert gr.properties_meta.backend == "green"
     residual = set(gr.properties_meta.residual_labels or ())
+    # the two skins meet at the nose, the point of the outline furthest forward, which moves
+    # with the sampling alike in both backends (about 0.5 mm of wall from 161 points to 2001):
+    # one skin gains what the other loses, so the two are compared together
+    hy_map, gr_map, ref = (_skins_together(m) for m in (hy.properties_map, gr.properties_map, ref))
     total_g = total_h = 0.0
-    for k, h in hy.properties_map.items():
-        g, r = gr.properties_map[k], ref[k]
+    for k, h in hy_map.items():
+        g, r = gr_map[k], ref[k]
         if not h["area"] > 0.0:
             continue
         if k in residual:
@@ -73,6 +78,13 @@ def test_green_is_as_close_as_hybrid_to_a_dense_reference(layout, twist):
             total_g += e_g
             total_h += e_h
     assert total_g < 0.5 * total_h
+
+
+def _skins_together(props):
+    """The map with the two skins as one entry: their areas and second moments added."""
+    out = {k: v for k, v in props.items() if k not in SKINS}
+    out["skins"] = {q: sum(props[k][q] for k in SKINS) for q in ("area", "Ixx", "Iyy", "Ixy")}
+    return out
 
 
 def test_green_backend_selected_by_environment(monkeypatch):

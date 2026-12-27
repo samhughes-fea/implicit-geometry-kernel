@@ -11,13 +11,18 @@ from implicit_geometry_kernel._numeric import segment_param, unit_rows
 
 
 def place_oml(chord: np.ndarray, twist_deg: np.ndarray, pitch: np.ndarray, offset: np.ndarray,
-              x: np.ndarray, upper: np.ndarray, lower: np.ndarray, zs: np.ndarray) -> np.ndarray:
+              x: np.ndarray, upper: np.ndarray, lower: np.ndarray, zs: np.ndarray,
+              x_lower: np.ndarray | None = None) -> np.ndarray:
     """Closed outer mould, one row per station. Same construction as ``oml_polyline``."""
     chord = np.asarray(chord, float).reshape(-1)
     n = len(chord)
     if n == 0:
         return np.zeros((0, 0, 3), float)
-    naca_x = np.concatenate([x[::-1], x[1:]])
+    # x: the chord grid (m,), or the upper side's own x per row (n, m) with the lower
+    # side's in x_lower (BG-184: a nose that turns back in x)
+    xu = np.broadcast_to(np.asarray(x, float), np.shape(upper))
+    xl = xu if x_lower is None else np.broadcast_to(np.asarray(x_lower, float), np.shape(lower))
+    naca_x = np.concatenate([xu[:, ::-1], xl[:, 1:]], axis=1)
     naca_y = np.concatenate([np.asarray(upper, float)[:, ::-1], np.asarray(lower, float)[:, 1:]], axis=1)
     naca_x = naca_x * chord[:, None]
     naca_y = naca_y * chord[:, None]

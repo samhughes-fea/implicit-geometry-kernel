@@ -5,7 +5,7 @@
 
 implicit_geometry_kernel — geometry of blade and wing cross-sections.
 
-7 modules, 1,417 lines, 56 public names. ↑ [Module map](../D11_module_map.md)
+7 modules, 1,485 lines, 57 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel`
 
@@ -35,7 +35,7 @@ Environment settings of the kernel: `IGK_<NAME>`. Module, 27 lines, [source](../
 
 ## `implicit_geometry_kernel._numeric`
 
-Exact handling of the degenerate cases of small geometric divisions (decision 0048, plan RB7). Module, 156 lines, [source](../../../src/implicit_geometry_kernel/_numeric.py).
+Exact handling of the degenerate cases of small geometric divisions (decision 0048, plan RB7). Module, 224 lines, [source](../../../src/implicit_geometry_kernel/_numeric.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -44,6 +44,7 @@ Exact handling of the degenerate cases of small geometric divisions (decision 00
 | `offset_measure` | function | Length or area at offset `q` per unit of the reference: `det(1 - q S)`. |
 | `offset_moments` | function | Moments through a layer of the offset measure: `int q^k det(1 - q S) dq`. |
 | `parse_number` | function | The finite decimal number `text` spells, or `None` if it spells none. |
+| `outer_graph` | function | A curve in the plane as a y(x) table: x increasing, one y per x. |
 
 ## `implicit_geometry_kernel.profiling`
 

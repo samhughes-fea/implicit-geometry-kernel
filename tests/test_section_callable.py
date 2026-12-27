@@ -63,12 +63,12 @@ def test_callable_path_does_not_morph_again():
         )
 
     def fail_morph(*_args, **_kwargs):
-        raise AssertionError("_morph_surfaces must not run on a callable section")
+        raise AssertionError("_morph_sides must not run on a callable section")
 
     import implicit_geometry_kernel.blade.loft.loft_cut as loft_cut
 
-    original = loft_cut._morph_surfaces
-    loft_cut._morph_surfaces = fail_morph
+    original = loft_cut._morph_sides
+    loft_cut._morph_sides = fail_morph
     try:
         geo = BladeGeometry.from_section(
             section, (0.0, 4.0), 1e-4, "0A-LC-0R", 0.002, knots=(1.0,), n_airfoil_points=49,
@@ -78,7 +78,7 @@ def test_callable_path_does_not_morph_again():
             gap = polyline_gap(placed_oml(section(z)), geo.oml_polyline(z)[:, :2])
             assert gap <= 1e-4 + 1e-12
         # the station table still morphs
-        loft_cut._morph_surfaces = original
+        loft_cut._morph_sides = original
         stations = [
             Station(0.0, 2.0, circle, pitch_axis=0.5),
             Station(4.0, 1.0, foil, pitch_axis=0.5),
@@ -91,11 +91,11 @@ def test_callable_path_does_not_morph_again():
             called["n"] += 1
             return original(*args, **kwargs)
 
-        loft_cut._morph_surfaces = count
+        loft_cut._morph_sides = count
         table.interpolate(1.0)
         assert called["n"] == 1
     finally:
-        loft_cut._morph_surfaces = original
+        loft_cut._morph_sides = original
 
 
 def test_tuple_return_and_endpoint_exact():

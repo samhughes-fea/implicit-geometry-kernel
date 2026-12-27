@@ -10,7 +10,7 @@ technical record that outlives an issue thread. Changelog lines cite the ids.
 | Prefix | Covers | Log | Entries | Open |
 |---|---|---|---|---|
 | SG | One station: layouts, walls, mid-lines, cells, feasibility (`section/`, `catalogue/`) | [section](D7_bug_log/section.md) | SG-001 to SG-046, SG-048 to SG-051 | 1 |
-| BG | The loft, spanwise members, the shell graph and the shell mesh (`blade/`, `mesh/`) | [blade](D7_bug_log/blade.md) | BG-001 to BG-072, BG-080 to BG-125, BG-128, BG-155 to BG-157, BG-160, BG-161, BG-170, BG-171, BG-173, BG-180 to BG-185, BG-190 to BG-193, BG-195 to BG-205, BG-207 to BG-212, BG-214, BG-216 to BG-218 | 26 |
+| BG | The loft, spanwise members, the shell graph and the shell mesh (`blade/`, `mesh/`) | [blade](D7_bug_log/blade.md) | BG-001 to BG-072, BG-080 to BG-125, BG-128, BG-155 to BG-157, BG-160, BG-161, BG-170, BG-171, BG-173, BG-180 to BG-185, BG-190 to BG-193, BG-195 to BG-205, BG-207 to BG-214, BG-216 to BG-219 | 25 |
 | CF | Coordinate frames and transforms (`frames/`) | [frames](D7_bug_log/frames.md) | CF-001 to CF-006 | 0 |
 | SD | Signed distance fields and CSG (`sdf/`) | [sdf](D7_bug_log/sdf.md) | SD-001 to SD-004 | 0 |
 | IN | Integration: shoelace and quadtree (`integration/`) | [integration](D7_bug_log/integration.md) | IN-001, IN-002 | 0 |
@@ -22,7 +22,6 @@ log at the repository root; the blade log says which.
 
 - [BG-218](D7_bug_log/blade.md#bg-218): a one-column skin panel passes the longest edge of the shell sizing contract by 1 % on one five-web layout (#602).
 - [BG-216](D7_bug_log/blade.md#bg-216): two band window ends a hair apart along the span make a shell mesh bay of no length (#601).
-- [BG-184](D7_bug_log/blade.md#bg-184): a thick aerofoil from points folds back at a blunt leading edge, on two published blades' root aerofoils (#584).
 - [BG-205](D7_bug_log/blade.md#bg-205): a section's cavity cores are cut along plumb lines where its webs lean, at the root of a published blade.
 - [BG-183](D7_bug_log/blade.md#bg-183): a windIO blade with a spar cap on one side only gets a floor-thick cap on the other side; no published blade has one-sided caps (#582).
 - [BG-155](D7_bug_log/blade.md#bg-155): the section solid mesh has a slit between a web and the end face of a cap thicker than the element size; the filled section's torsion constant is 0.9 % low on a 20 mm cap with every default (#557).

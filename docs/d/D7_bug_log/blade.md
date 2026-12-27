@@ -5118,4 +5118,4 @@ unchanged.
 
 **Test.** `tests/mesh/test_section_solid_mesh.py::test_a_webs_junction_line_beside_one_of_its_row_lines_leaves_no_row_without_width_bg229`.
 
-**Status.** Fixed (#PRNUM).
+**Status.** Fixed (#621).

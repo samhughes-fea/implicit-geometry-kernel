@@ -161,6 +161,41 @@ jobs:
           coverage json -o coverage.json
           python scripts/coverage_gate.py coverage.json --summary >> "$GITHUB_STEP_SUMMARY"
 
+  system-geos:
+    # The tool repositories install GEOS from the distribution, not from the Shapely wheel
+    # the other jobs take it from: Ubuntu 24.04 gives 3.12.1, which returns a wrong overlay
+    # where 3.14.1 returns the right one (BG-225). The geometry tests of the fast tier run
+    # here on that library, so a result that hangs on the GEOS version shows.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      OMP_NUM_THREADS: "1"
+      OPENBLAS_NUM_THREADS: "1"
+      MKL_NUM_THREADS: "1"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install the distribution's GEOS
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgeos-dev
+      - name: Install package
+        # no Shapely here: the kernel must find the system library
+        run: pip install -c requirements/ci.txt -e ".[dev]"
+      - name: The system GEOS is the one loaded
+        run: |
+          python - <<'PY'
+          import importlib.util
+          from implicit_geometry_kernel.geos.lib import geos_version
+          print("GEOS", geos_version())
+          assert importlib.util.find_spec("shapely") is None, "Shapely is installed: its wheel's GEOS may be loaded"
+          assert not geos_version().startswith("3.14"), geos_version()
+          PY
+      - name: Run the geometry tests of the fast tier
+        run: pytest -q -n auto --dist worksteal -m "not slow" tests/geos tests/section tests/canonical tests/blade tests/mesh tests/catalogue tests/structure
+
   core-install:
     # every module except plotting must import without Matplotlib (SciPy is a runtime dependency)
     runs-on: ubuntu-latest

@@ -216,6 +216,7 @@ entries are from a retired repo-root log.
 | [BG-214](#bg-214) | A layer's side edges were measured at one row only in the bay before its partition ends | **Fixed** |
 | [BG-216](#bg-216) | Two band window ends a hair apart along the span make a mesh bay of no length | **Open** (#601) |
 | [BG-218](#bg-218) | A one-column skin panel passes the longest edge of the sizing contract by 1 % | **Open** (#602) |
+| [BG-225](#bg-225) | A section's regions lose a wall on GEOS 3.12.1, where an overlay of two touching polygons comes back empty | **Fixed** (#610, #PRNUM) |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
 cylinder cluster, pressure-skin holes, ParaView RGB, IEA 15 wrap, IEA 3.4
@@ -4971,3 +4972,32 @@ contract's longest edge.
 The whole-catalogue survey finds the case; the test tier meshes one key of each layout and does not.
 
 **Status.** Open (#602).
+
+## BG-225
+
+**Symptom.** With GEOS 3.12.1, the system library of Ubuntu 24.04, `SectionCut.solid_regions`
+returned one leading-edge skin region of twice its area and none for the other, on one cut of a
+two-station NACA 0024 blade (`z` = 1.5 m exactly; a tenth of a millimetre either side was right).
+`section_solid_mesh` raised on its region area check; before that check the mesh and the regions
+disagreed without a word. With GEOS 3.11, 3.13 and 3.14.1 (the Shapely 2.2.0 wheel, which the
+repository's tests loaded) the cut was right. A consumer's test found it.
+
+**Root cause.** The regions take a spar cap out of each wall piece that does not hold it with a
+polygon difference. For this cut the skin piece and the cap touch along an edge, and GEOS 3.12.1
+returns an empty polygon for the difference, and an intersection of $1.9\times10^{-5}$ m$^2$
+where the two share none. Both inputs are valid and GEOS reports no error; inputs one unit in
+the last place away give the right result, and so does the same call on a precision grid. The
+emptied piece went to the nearest wall as left-over material, so the tiling still added up.
+Nothing checked an overlay's result, nothing checked that every wall of the graph has a region,
+and the tests ran on one GEOS version.
+
+**Fix.** Every difference and intersection through the GEOS binding is checked by its area
+identity, $A(a \setminus b) + A(a \cap b) = A(a)$, to the coincidence tolerance
+(`geos.lib.OVERLAY_AREA_RTOL`). One that fails is redone with snap rounding on a grid of
+$10^{-12}$ of the first operand's boundary length (`OVERLAY_REDO_GRID`) and recorded as a `clamp`
+event; one that still fails raises. `solid_regions` raises when a wall of the shell graph longer
+than the bands' reach has no region. A CI job runs the geometry tests of the fast tier on the
+distribution's GEOS. Tests: `tests/geos/test_checked_overlay.py` (the pair of polygons, the redo
+and its event, the cut and its mesh, the missing wall).
+
+**Status.** Fixed (#610, #PRNUM).

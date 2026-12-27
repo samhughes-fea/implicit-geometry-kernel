@@ -298,7 +298,8 @@ def solid_regions(cut: Any) -> tuple[SolidRegion, ...]:
     Raises
     ------
     ValueError
-        The cut has no section host to build the constructive polygons from.
+        The cut has no section host to build the constructive polygons from, or a wall
+        of the shell graph longer than the bands' reach ends up without a region (BG-225).
     """
     polys = constructive_polygons(cut)
     graph = cut.shell_graph()
@@ -397,6 +398,14 @@ def solid_regions(cut: Any) -> tuple[SolidRegion, ...]:
         # a part below the floor is an overlay's round-off sliver: drop it (the tiling
         # holds to the floor: the coincidence tolerance times the wall's area)
         parts = [q for q in _parts(pieces[r.name]) if _area(q) > floor]
+        if not parts and r.name in ends and float(sum(r.layer_thicknesses_m) or r.thickness) > 0.0 \
+                and float(np.linalg.norm(np.diff(np.asarray(r.points, float)[:, :2], axis=0), axis=1).sum()) > reach:
+            # a wall of the graph without its material: an overlay went wrong, and the
+            # material has gone to a neighbour, so the areas still add up (BG-225)
+            raise ValueError(
+                f"the section's solid regions leave the wall {r.name!r} of the shell graph without a region: "
+                "its material was given to another wall. Report it with the GEOS version "
+                "(implicit_geometry_kernel.geos.lib.geos_version())")
         if parts:
             out.append(SolidRegion(r.name, r.kind, tuple(r.layers),
                                    _despike(parts[0] if len(parts) == 1 else MultiPolygon(parts)),

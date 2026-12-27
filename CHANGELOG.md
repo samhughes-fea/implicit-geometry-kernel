@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- **Fixed:** a section's solid regions no longer lose a wall on GEOS 3.12.1, the system library of Ubuntu 24.04, which returns an empty polygon for the difference of two valid polygons that touch along an edge; `section_solid_mesh` refused such a cut. Every difference and intersection through the GEOS binding is now checked by its area identity, redone on a fine precision grid where it fails (recorded as a `clamp` event) and raises if it still fails; `SectionCut.solid_regions` raises when a wall of the shell graph has no region. Results on GEOS 3.14.1 do not change. Whole operations take about 5 % longer. CI runs the geometry tests on the distribution's GEOS as well (BG-225, #610). (#PRNUM)
+
 ## [0.9.18] - 2026-12-27
 
 - **Removed:** the names deprecated in 0.9.15 (plan rows AF3, AF4 and TE5, #555). The old names of the public API review (the long frame names and frame-id constants, `frames.rR_from_zL_scalars`, `integration.QuadTreeSpec`, `mesh.probe`, `blade.KINDS`, `blade.FOOT_KINDS`, `blade.windio_layer_extents`), the internal helpers that had left `__all__`, and `extract.classify_trailing_edge` with the blunt-flag helpers of `blade.topology` no longer import from the public packages, and the `SECTION_GEOMETRY_*` environment variables are ignored and no longer recorded. MIGRATING names what replaces each ("0.9.17 to 0.9.18"). The old names of the thin-wall integrals warn until 0.9.19. (#555)

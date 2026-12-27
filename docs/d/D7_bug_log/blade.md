@@ -214,17 +214,17 @@ entries are from a retired repo-root log.
 | [BG-209](#bg-209) | A strip too narrow for elements of its own lost its wall and layers in the shell mesh | **Fixed** |
 | [BG-211](#bg-211) | A partition edge on the start of the skin loop is no mesh line, and elements across it lost the other partition's layers | **Fixed** |
 | [BG-214](#bg-214) | A layer's side edges were measured at one row only in the bay before its partition ends | **Fixed** |
-| [BG-216](#bg-216) | Two band window ends a hair apart along the span make a mesh bay of no length | Fixed (#PRNUMH) |
-| [BG-218](#bg-218) | A slanted edge beside the trailing-edge closure passes the longest edge of the sizing contract by 1 % | Fixed (#PRNUMR) |
+| [BG-216](#bg-216) | Two band window ends a hair apart along the span make a mesh bay of no length | Fixed (#625) |
+| [BG-218](#bg-218) | A slanted edge beside the trailing-edge closure passes the longest edge of the sizing contract by 1 % | Fixed (#625) |
 | [BG-219](#bg-219) | `cap_id="between_webs"` built placeholder spar caps without a word when it found no cap | **Fixed** (#608) |
 | [BG-213](#bg-213) | A section's regions give part of one trailing-edge skin to the other where the skin curves across the tip's column | **Fixed** |
 | [BG-220](#bg-220) | The section solid mesh returned core triangles that are inside out, with no error | **Fixed** |
 | [BG-222](#bg-222) | The section solid mesh leaves a thin slit between a core and the skin beside the trailing-edge closure | **Open** (#613) |
 | [BG-229](#bg-229) | The section solid mesh gives a web rows of no width where the line of its junction stands beside one of its row lines | **Fixed** |
 | [BG-232](#bg-232) | The section solid mesh reports no fibre angle for a layer with a fibre rule | **Open** |
-| [BG-224](#bg-224) | Span window ends are added after the regular rows, so the bays beside them are not graded | Fixed (#PRNUMH) |
-| [BG-234](#bg-234) | An outline step at a layer's end is resolved inside one short bay of the shell mesh | Fixed (#PRNUMH) |
-| [BG-236](#bg-236) | The shell mesh's chordwise edge size is not graded along the span | Fixed (#PRNUMH) |
+| [BG-224](#bg-224) | Span window ends are added after the regular rows, so the bays beside them are not graded | Fixed (#625) |
+| [BG-234](#bg-234) | An outline step at a layer's end is resolved inside one short bay of the shell mesh | Fixed (#625) |
+| [BG-236](#bg-236) | The shell mesh's chordwise edge size is not graded along the span | Fixed (#625) |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
 cylinder cluster, pressure-skin holes, ParaView RGB, IEA 15 wrap, IEA 3.4
@@ -5030,7 +5030,7 @@ R9.26). The mesher keeps the row of each end, so a band's lines begin and end on
 **Regression test.** `tests/mesh/test_shell_event_rows.py::test_window_ends_a_hair_apart_stand_on_one_row_and_say_so`
 and `::test_a_mesh_with_window_ends_a_hair_apart_has_one_row_there`.
 
-**Status.** Fixed (#PRNUMH, closes #601).
+**Status.** Fixed (#625, closes #601).
 
 ## BG-218
 
@@ -5051,7 +5051,7 @@ passes the longest edge; the largest is 1.49 times $h$.
 
 **Regression test.** `tests/mesh/test_shell_sizing_contract.py::test_the_contract_holds_where_the_closure_narrows_as_the_aft_web_ends`.
 
-**Status.** Fixed (#PRNUMR, closes #602).
+**Status.** Fixed (#625, closes #602).
 
 ## BG-219
 
@@ -5189,7 +5189,7 @@ beside any other event. A window end within reach of a row still stands on it (B
 
 **Test.** `tests/mesh/test_shell_event_rows.py::test_a_window_end_between_two_rows_has_graded_bays_beside_it`.
 
-**Status.** Fixed (#PRNUMH, closes #612).
+**Status.** Fixed (#625, closes #612).
 
 ## BG-234
 
@@ -5207,7 +5207,7 @@ carries a change of outline could be far shorter than the change is wide.
 
 **Test.** The test of BG-224.
 
-**Status.** Fixed (#PRNUMH, closes #622).
+**Status.** Fixed (#625, closes #622).
 
 ## BG-236
 
@@ -5229,4 +5229,4 @@ bay on the side of the smaller count (`_change_in_long_bays`).
 **Test.** `tests/mesh/test_shell_event_rows.py::test_the_edge_size_grows_along_the_span_no_faster_than_the_grading`
 and `::test_a_change_of_count_is_moved_out_of_a_bay_too_short_for_its_pattern`.
 
-**Status.** Fixed (#PRNUMH, closes #623).
+**Status.** Fixed (#625, closes #623).

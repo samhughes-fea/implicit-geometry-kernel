@@ -200,6 +200,7 @@ entries are from a retired repo-root log.
 | [BG-205](#bg-205) | A section's cavity cores are cut along plumb lines where its webs lean | **Open** |
 | [BG-207](#bg-207) | The shell graph gives the skin a piece of spar cap that runs on past a web's foot | **Fixed** |
 | [BG-208](#bg-208) | `cap_id="between_webs"` takes aft panels and plies over the cap as spar cap, and can miss a cap | **Fixed** |
+| [BG-210](#bg-210) | A web lost a wedge of its area where its face runs along a cap's slanted end face | **Fixed** |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
 cylinder cluster, pressure-skin holes, ParaView RGB, IEA 15 wrap, IEA 3.4
@@ -4383,6 +4384,31 @@ region graph and both meshers.
 
 **Status.** Open (#582).
 
+
+## BG-210
+
+**Symptom.** In a section solid mesh a web a few millimetres thick, under a cap several times
+the skin's thickness, was 8 to 11 % short of its region's area and the mesh had a
+wedge-shaped hole in the cap's depth beside the web. No Jacobian was negative and nothing was
+raised; the region check of the time allowed it. Seen on a published blade whose caps end on
+the webs' faces; no layout of the catalogue shows it.
+
+**Root cause.** A web face that runs along a cap's slanted end face has its foot on the
+face's outer corner. `_feet` finds where the web's line crosses the wall's inner face, which
+is at the end face's inner corner, and moves it to the outer corner if it lies within the
+face's span of the loop. The span was tested to `_ON_FACE * h` (0.16 um at h = 16 mm), and
+the root search ends within the merge length: a root 1.2 um past the corner was not on the
+face. That face's foot stayed on the inner corner, the other face's went to the skin, and
+the web's first row was a triangle.
+
+**Fix.** The span is tested to the merge length, as the root is found to; `_on_face` still
+requires the web's line to run along the face.
+
+**Test.** None of its own: no catalogue section puts a root on that side of the corner. The
+region check refuses a mesh with this fault (R14, Limit 10;
+`tests/mesh/test_section_solid_mesh.py::test_a_mesh_without_one_of_the_sections_regions_is_refused_bg197`).
+
+**Status.** Fixed.
 
 ## BG-208
 

@@ -77,9 +77,9 @@ _BOW = 0.15
 _CORNER_TURN = np.pi / 6.0
 #: How far a wall region's meshed area may be from the region's own (R14, Limit 10): this share of
 #: it, or this many elements of the thinnest wall. On the catalogue's sections the walls agree
-#: to 0.6 %; a small region beside the trailing edge can trade a few elements with the next.
+#: to 0.6 %; a bond or closure of a few elements' area can trade up to two and a half with the next.
 _REGION_AREA = 0.02
-_REGION_ELEMENTS = 8.0
+_REGION_ELEMENTS = 3.0
 #: The same for a core. The section cuts its cores along plumb lines where a web leans (BG-205),
 #: and the mesh along the web, so a core can differ by the wedge between the two.
 _CORE_AREA = 0.2
@@ -2745,7 +2745,9 @@ class _Mesher:
                 # away would wrap to opposite signs and read as a face round the whole loop)
                 d_a = (f.a - a + 0.5 * L) % L - 0.5 * L
                 lo, hi = sorted((d_a, d_a + (f.a_inner - f.a + 0.5 * L) % L - 0.5 * L))
-                if lo - _ON_FACE * self.h <= 0.0 <= hi + _ON_FACE * self.h and self._on_face(f, nk, w0, m):
+                # the root of the line on the inner face lands within the merge length of the face's
+                # inner corner, on either side of it (BG-210)
+                if lo - self.merge <= 0.0 <= hi + self.merge and self._on_face(f, nk, w0, m):
                     a = f.a
             out.append(a)
         return out

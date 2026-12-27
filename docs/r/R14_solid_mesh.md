@@ -571,8 +571,8 @@ with the end, $dt/dz = dt_{0,j}/dz$, and `span_rates` includes it.
 
 10. **The mesh is checked against the section's regions.** `section_solid_mesh` compares the
     area of each region's elements with the region's own and refuses the mesh beyond a
-    tolerance: for a wall region 2 % of the region or eight elements of the thinnest wall
-    ($8\,h\,g_{\min}$), whichever is more, and for a core 20 %. On the catalogue's sections
+    tolerance: for a wall region 2 % of the region or three elements of the thinnest wall
+    ($3\,h\,g_{\min}$), whichever is more, and for a core 20 %. On the catalogue's sections
     the walls agree to 0.6 % (Section 3.4); a thin region beside the trailing edge can trade a
     few elements with the next, and a core is cut by the section along a plumb line where the
     mesh follows a leaning web (BG-205). A region smaller than one element of the thinnest wall

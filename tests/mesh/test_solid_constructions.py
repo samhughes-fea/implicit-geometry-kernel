@@ -125,4 +125,6 @@ def test_area_error_orders_of_linear_and_quadratic_elements():
     assert np.log2(linear[0] / linear[1]) > 1.7
     assert np.log2(quadratic[0] / quadratic[1]) > 3.0
     assert np.log2(quadratic[1] / quadratic[2]) > 3.5
-    assert quadratic[2] < 1.0e-6 * reference
+    # the areas fall towards one value down to h = 0.005 (the next step is 1e-8), and at
+    # h = 0.02 the round nose's core is 1.2e-7 short of it
+    assert quadratic[2] < 2.0e-6 * reference

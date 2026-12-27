@@ -5121,6 +5121,13 @@ nothing as the difference. The two share one edge, with one end a unit in the la
 Wrong together, the two results add up to the web, so the area identity holds; one union of all
 the regions came back short of the web as well. The regions themselves were right there.
 
+**Fourth form, in the golden numbers.** With the checks in, nine catalogue sections (the aft
+core of three layouts with a central box) moved by $1.7\times10^{-6}$ m$^2$, $2.8\times10^{-4}$
+of that core. GEOS 3.14.1 drops a sliver from the core's intersection with its chord band, a box
+$10^9$ m long: the intersection and the difference miss that much of the operand. A clip of the
+same polygon by the band's edge, written out by hand, agrees with the redone result to
+$10^{-11}$, so the stored golden numbers were the wrong ones and are updated.
+
 **Fix.** Every difference and intersection through the GEOS binding is checked by its area
 identity, $A(a \setminus b) + A(a \cap b) = A(a)$, to the coincidence tolerance
 (`geos.lib.OVERLAY_AREA_RTOL`). One that fails is redone with snap rounding on a grid of

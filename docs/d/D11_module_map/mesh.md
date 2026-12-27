@@ -5,7 +5,7 @@
 
 The blade's conforming shell mesh, with its checks, fills and writers.
 
-62 modules, 22,944 lines, 277 public names. ↑ [Module map](../D11_module_map.md)
+62 modules, 23,002 lines, 277 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.mesh`
 
@@ -78,7 +78,7 @@ Planar fills: polygon Voronoi and Steiner Delaunay. Package, 12 lines, [source](
 
 ## `implicit_geometry_kernel.mesh.fill.delaunay`
 
-Delaunay fill of a planar n-gon: hex Steiner lattice, or an unstructured interior. Module, 514 lines, [source](../../../src/implicit_geometry_kernel/mesh/fill/delaunay.py).
+Delaunay fill of a planar n-gon: hex Steiner lattice, or an unstructured interior. Module, 522 lines, [source](../../../src/implicit_geometry_kernel/mesh/fill/delaunay.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -586,7 +586,7 @@ The layered solid of a blade: the shell mesh's layout pushed through the wall's 
 
 ## `implicit_geometry_kernel.mesh.solid.section`
 
-The section-plane solid mesh of a cut or jet (decision 0049, BG-106). Module, 3,317 lines, [source](../../../src/implicit_geometry_kernel/mesh/solid/section.py).
+The section-plane solid mesh of a cut or jet (decision 0049, BG-106). Module, 3,367 lines, [source](../../../src/implicit_geometry_kernel/mesh/solid/section.py).
 
 | Name | Kind | Summary |
 |---|---|---|

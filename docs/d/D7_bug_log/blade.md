@@ -218,6 +218,7 @@ entries are from a retired repo-root log.
 | [BG-218](#bg-218) | A one-column skin panel passes the longest edge of the sizing contract by 1 % | **Open** (#602) |
 | [BG-219](#bg-219) | `cap_id="between_webs"` built placeholder spar caps without a word when it found no cap | **Fixed** (#PRNUM) |
 | [BG-213](#bg-213) | A section's regions give part of one trailing-edge skin to the other where the skin curves across the tip's column | **Fixed** |
+| [BG-220](#bg-220) | The section solid mesh returned core triangles that are inside out, with no error | **Fixed** |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
 cylinder cluster, pressure-skin holes, ParaView RGB, IEA 15 wrap, IEA 3.4
@@ -241,6 +242,36 @@ Do not add per-blade branches (`if iea10`) in loft code.
 | Bowtie loft quads | `_quad_bowtie` splits an opposing-normal quad into two triangles (BG-018); K7 removes their causes (BG-031–BG-033); the IEA 15 TE wrap fold was the corner choice (BG-035) |
 | Rib rings = `n_live_webs + 1` | `rib_cell_polygons_from_samples` splits only at live web feet; `cap_lo` / `cap_hi` stay on the skin (BG-010) |
 | Cut `layout` is the authored concept | Web drop lists `dropped_web_indices`; realised W/X are `station_webs` / `station_family` (BG-022) |
+
+## BG-220
+
+**Symptom.** `section_solid_mesh(cut, order=2)` with cores returned a mesh in which one to
+seven triangles of one core had a zero or negative Jacobian at a Gauss point, and raised
+nothing. The walls were sound. Seen on a handful of stations of published blades; no layout
+of the catalogue shows it (#605).
+
+**Root cause.** Two kinds of triangle in a core's fill lie flat against the cell's boundary,
+and nothing checked the elements of a section solid mesh.
+
+1. Boundary vertices in one line, along a straight web face, give Delaunay triangles of no
+   area on that line, on top of the real triangles. `triangulate_ring` left out a triangle
+   whose doubled area was under `1e-16` m2, an absolute size: a triangle with sides of 0.2 to
+   1 m and an area of round-off is above it and was kept.
+2. Where two walls meet at a core's corner a few hundredths of a millimetre apart, more than
+   the merge length, the triangle on the wall edge beside the gap is a needle no higher than
+   the bow of the edge's mid-side node. The curved side folds it.
+
+**Fix.** `triangulate_ring` also leaves out a triangle whose doubled area is under 64
+round-offs of its longest side squared. `_Mesher._straighten_under` makes straight a curved
+wall edge that turns the core triangle on it inside out, the edge that bows most first, as a
+`clamp` event with the distance the mid-side node moved (R14, Section 3.1). And
+`section_solid_mesh` refuses a mesh with an element inside out at a Gauss point (R14, Limit 11).
+
+**Test.** `tests/test_delaunay.py::test_a_triangle_with_no_area_for_its_size_is_left_out_bg220`,
+`tests/mesh/test_section_solid_mesh.py::test_a_curved_wall_edge_that_folds_the_needle_on_it_is_made_straight_bg220`,
+`::test_a_mesh_with_an_element_inside_out_is_refused_bg220`.
+
+**Status.** Fixed (closes #605).
 
 ## BG-001
 

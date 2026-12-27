@@ -225,6 +225,7 @@ entries are from a retired repo-root log.
 | [BG-224](#bg-224) | Span window ends are added after the regular rows, so the bays beside them are not graded | Fixed (#625) |
 | [BG-234](#bg-234) | An outline step at a layer's end is resolved inside one short bay of the shell mesh | Fixed (#625) |
 | [BG-236](#bg-236) | The shell mesh's chordwise edge size is not graded along the span | Fixed (#625) |
+| [BG-239](#bg-239) | A layer hosted on a spar cap does not reach the cap's elements where a web's foot splits the cap | Fixed (#PRNUMB) |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
 cylinder cluster, pressure-skin holes, ParaView RGB, IEA 15 wrap, IEA 3.4
@@ -5230,3 +5231,25 @@ bay on the side of the smaller count (`_change_in_long_bays`).
 and `::test_a_change_of_count_is_moved_out_of_a_bay_too_short_for_its_pattern`.
 
 **Status.** Fixed (#625, closes #623).
+
+## BG-239
+
+**Symptom.** A layer extent hosted on a spar cap did not reach the cap's shell elements at the
+stations where a web's foot falls inside the cap. The mesher's section graph splits the cap's
+partition there into pieces named `<cap>:<piece>`, and the elements of the pieces kept the default
+wall layers and none of the extents: a consumer that binds plies to the extents found cap elements
+without plies. On a blade whose cap end crosses a web's foot near the root it is one bay of
+elements.
+
+**Root cause.** `assign_layer_extents` matched an extent's host to the element's partition by its
+exact name, and so did the section's layer report (`blade/cut_layers.py`).
+
+**Fix.** A layer hosted on a region covers the region's pieces (`blade.hosts.piece_map`,
+`extents_on`, R9.43): the piece's `t` is mapped onto the region's by the pieces' arc lengths at the
+station, so a partial range, and one that crosses from one piece to the next, covers the right
+part, at the covered share of the elements an edge crosses. A layer given on a piece itself stands
+for that layer there, so it is not counted twice. No mesh changes.
+
+**Test.** `tests/blade/test_host_pieces.py`.
+
+**Status.** Fixed (#PRNUMB, closes #626).

@@ -245,8 +245,8 @@ Do not add per-blade branches (`if iea10`) in loft code.
 
 ## BG-220
 
-**Symptom.** `section_solid_mesh(cut, order=2)` with cores returned a mesh in which one to
-seven triangles of one core had a zero or negative Jacobian at a Gauss point, and raised
+**Symptom.** `section_solid_mesh(cut, order=2)` with cores returned a mesh in which a few
+triangles of one core had a zero or negative Jacobian at a Gauss point, and raised
 nothing. The walls were sound. Seen on a handful of stations of published blades; no layout
 of the catalogue shows it (#605).
 
@@ -255,10 +255,9 @@ and nothing checked the elements of a section solid mesh.
 
 1. Boundary vertices in one line, along a straight web face, give Delaunay triangles of no
    area on that line, on top of the real triangles. `triangulate_ring` left out a triangle
-   whose doubled area was under `1e-16` m2, an absolute size: a triangle with sides of 0.2 to
-   1 m and an area of round-off is above it and was kept.
-2. Where two walls meet at a core's corner a few hundredths of a millimetre apart, more than
-   the merge length, the triangle on the wall edge beside the gap is a needle no higher than
+   whose doubled area was under `1e-16` m2, an absolute size: a large triangle with an area
+   of round-off is above it and was kept.
+2. Where two walls meet at a core's corner a little more than the merge length apart, the triangle on the wall edge beside the gap is a needle no higher than
    the bow of the edge's mid-side node. The curved side folds it.
 
 **Fix.** `triangulate_ring` also leaves out a triangle whose doubled area is under 64

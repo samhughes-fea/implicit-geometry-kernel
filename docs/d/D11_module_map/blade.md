@@ -5,7 +5,7 @@
 
 Blades and wings: airfoils, spanwise stations, lofting and cut sections.
 
-62 modules, 21,159 lines, 443 public names. ↑ [Module map](../D11_module_map.md)
+62 modules, 21,161 lines, 443 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.blade`
 
@@ -802,7 +802,7 @@ Trailing-edge measures of a section (decision 0030, plan TE1, R6 Section 3.9). M
 
 ## `implicit_geometry_kernel.blade.windio`
 
-Cap windows and transverse members from windIO structure. Module, 272 lines, [source](../../../src/implicit_geometry_kernel/blade/windio.py).
+Cap windows and transverse members from windIO structure. Module, 274 lines, [source](../../../src/implicit_geometry_kernel/blade/windio.py).
 
 | Name | Kind | Summary |
 |---|---|---|

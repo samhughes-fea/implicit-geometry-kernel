@@ -23,6 +23,8 @@ from implicit_geometry_kernel.blade.windio_nd import (  # noqa: F401
     web_positions_from_windio_structure,
     web_span_extent,
 )
+from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES as _TOL
+
 
 def cap_chord_windows_from_windio_structure(
     structure: Mapping[str, Any],
@@ -179,7 +181,7 @@ def _layer_thickness_at_z(structure: Mapping[str, Any], z: float,
         g, v = table
         zg = _grid_to_z(g, z_table)
         found = True
-        if len(zg) > 1 and not zg[0] - 1e-9 <= float(z) <= zg[-1] + 1e-9:
+        if len(zg) > 1 and not zg[0] - _TOL.coincident <= float(z) <= zg[-1] + _TOL.coincident:
             continue  # a layer is not there past the ends of its table (BG-227)
         total += float(np.interp(float(z), zg, v))
     return total if found else 0.012

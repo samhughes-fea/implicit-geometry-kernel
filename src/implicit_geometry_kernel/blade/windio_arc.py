@@ -142,7 +142,7 @@ def _te_corner_arcs(x: np.ndarray, upper: np.ndarray, lower: np.ndarray,
     of a base the section lists, whose halves need not be equal (BG-226).
     """
     pts, arc, _ = section_arc_loop(x, upper, lower, arc_convention="with_base", x_lower=x_lower)
-    if len(pts) >= 7 and np.linalg.norm(pts[0] - pts[-1]) <= 1e-9:
+    if len(pts) >= 7 and np.linalg.norm(pts[0] - pts[-1]) <= _TOL.coincident:
         su = float(arc[1]) if _is_base_segment(pts[2], pts[1], pts[0]) else 0.0
         pr = float(arc[-2]) if _is_base_segment(pts[-3], pts[-2], pts[-1]) else 1.0
         if su > 0.0 or pr < 1.0:

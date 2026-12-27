@@ -1208,6 +1208,16 @@ sections, is wholly its own partition's, as are web, rib and tip elements. An ed
 crosses the loop's start, or ends on it, is measured round the loop. `ShellMesh.partition_shares` records the shares, and is empty where no
 element covers a second partition; such a mesh is unchanged.
 
+Two things read the shares besides the wall. `area_report` counts an element on each partition at
+its share, so a partition's meshed area is compared with its own patch. `surface_tensors` at
+centroids samples such an element at its own centroid on its partition's patch; at Gauss points the
+corners stay on the partition, so the element integrates the partition's part of it.
+
+A wall whose layers are not one thickness each cannot be stacked with another: the trailing-edge
+closure's wall names both bonded skins and has one thickness. An element that covers such a wall,
+or is the closure's and covers another, keeps its own wall whole, and a `fallback` event gives
+their number and the largest share left out.
+
 ## 4. Algorithm
 
 `shell_mesh(geo, h=h)` with the partition mesher:

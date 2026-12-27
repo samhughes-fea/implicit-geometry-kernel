@@ -157,7 +157,9 @@ def with_shared_walls(mesh, geo):
     Each such element takes :func:`shared_wall` of its own wall and the walls the
     other partitions have in the section at the element's owning station, and the
     mesh records the shares (:attr:`ShellMesh.partition_shares`). A mesh whose
-    elements are each wholly on their own partition is returned as it is.
+    elements are each wholly on their own partition is returned as it is. An
+    element keeps its own wall, whole, where one of the walls has layers that are
+    not one thickness each (the trailing-edge closure's bonded skins).
 
     Parameters
     ----------
@@ -173,7 +175,7 @@ def with_shared_walls(mesh, geo):
     """
     from dataclasses import replace
 
-    shares = partition_shares(mesh, geo)
+    shares = list(partition_shares(mesh, geo))
     mixed = [i for i, s in enumerate(shares) if len(s) > 1]
     if not mixed:
         return mesh
@@ -196,9 +198,14 @@ def with_shared_walls(mesh, geo):
             walls[name] = (run.thickness, run.eccentricity_m, tuple(run.layers), tuple(run.layer_thicknesses_m))
         if not walls:
             continue
+        if any(len(wall[2]) != len(wall[3]) for wall in walls.values()):
+            # a wall whose layers are not one thickness each (the trailing-edge closure's bonded
+            # skins) cannot be stacked with another: the element keeps its own wall, whole
+            shares[i] = (shares[i][0][:1] + (1.0,),)
+            continue
         thickness[i], eccentricity[i], layers[i], layer_t[i] = shared_wall(shares[i], walls)
     return replace(mesh, thickness=thickness, eccentricity=eccentricity, layers=tuple(layers),
-                   layer_thicknesses=tuple(layer_t), partition_shares=shares)
+                   layer_thicknesses=tuple(layer_t), partition_shares=tuple(shares))
 
 
 __all__ = ["partition_shares", "shared_wall", "with_shared_walls"]

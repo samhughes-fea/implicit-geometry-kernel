@@ -19,6 +19,9 @@ from implicit_geometry_kernel.section.boundary.cores import emit_constructive_po
 from implicit_geometry_kernel.section.boundary.labels import is_residual_label
 
 CLOSURE, BOND = "trailing_edge_closure", "trailing_edge_bond"
+#: a skin's region against the 1 mm band about its mid-line: the band's ends and the mid-line's
+#: curvature leave under 1 % (R14 Section 3.4); the fault of BG-213 was 9 %
+BAND_RTOL = 1.0e-2
 SKINS = ("skin_suction_surface:trailing_edge", "skin_pressure_surface:trailing_edge")
 
 
@@ -142,3 +145,21 @@ def test_a_sliver_hole_is_dropped_with_the_spikes():
     assert out.is_valid
     assert len(out.interiors) == 0
     assert out.area == pytest.approx(poly.area, rel=1e-12)
+
+
+def test_a_trailing_edge_skin_that_curves_across_the_tips_column_keeps_its_material_bg213():
+    # a NACA 9806's pressure skin hooks up to a sharp tip. Caps thirty skins thick set the reach of
+    # the partitions' bands, and a straight column through the tip, that long, cut the hooked
+    # skin: 9 % of it was given to the other skin (BG-213)
+    foil = Airfoil.naca4("9806")
+    blade = BladeGeometry([Station(0.0, 1.4, foil, pitch_axis=0.3), Station(6.0, 1.2, foil, pitch_axis=0.3)],
+                          "2D-F-LC-0R", 0.001, spar_cap_thickness=0.03, shear_web_thickness=0.004,
+                          pitch_axis=0.3, trailing_edge="medial")
+    cut = blade.section_at(2.5)
+    runs = _runs(cut.shell_graph())
+    regions = {r.name: r for r in cut.solid_regions()}
+    for name in SKINS:
+        mid_line = np.asarray(runs[name].points, float)[:, :2]
+        band = 0.001 * float(np.linalg.norm(np.diff(mid_line, axis=0), axis=1).sum())
+        # the skin's region is the band about its own mid-line, 1 mm thick
+        assert regions[name].area == pytest.approx(band, rel=BAND_RTOL)

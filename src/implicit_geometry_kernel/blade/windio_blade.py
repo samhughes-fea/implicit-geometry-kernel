@@ -774,6 +774,16 @@ def _blade_from_windio(source: Mapping[str, Any], *, concept=None,
                 'cap_id="between_webs" or cap_id=[cap layer names] (BG-208)',
                 UserWarning, stacklevel=3,
             )
+        if cap_id == "between_webs" and not cap_sides and structure.get("webs"):
+            # a warning, as for the default reading: a blade with webs and no spar cap is
+            # a blade the file may describe, and the reading is the same either way
+            warnings.warn(
+                'cap_id="between_webs" found no spar cap: the file names none, and no '
+                "layer of a unidirectional material (orthotropic, E1 >= 2 E2) lies on a "
+                "box between two webs, so the caps are 5 mm placeholders; if the blade "
+                "has spar caps, pass cap_id=[cap layer names] (BG-219)",
+                UserWarning, stacklevel=3,
+            )
     common: dict[str, Any] = {**shape.span_tables(), "twist_sense": "nose_down",
                               **windio_gauges(structure, shape.z_of_s, skin_id=skin_id,
                                               cap_sides=cap_sides)}

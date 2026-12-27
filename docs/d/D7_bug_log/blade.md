@@ -5069,16 +5069,26 @@ polygons from the noded linework and so filled the pocket: the repair added the 
 the core, on any GEOS given those vertices. The repair recorded the area before and after, and
 nothing compared them; nothing checked that the regions do not overlap.
 
+**Third form.** The check on the regions then found a catalogue section where GEOS 3.12.1 and
+3.14.1 alike return the whole web as the intersection of a web and the core beside it, and
+nothing as the difference. The two share one edge, with one end a unit in the last place apart.
+Wrong together, the two results add up to the web, so the area identity holds; one union of all
+the regions came back short of the web as well. The regions themselves were right there.
+
 **Fix.** Every difference and intersection through the GEOS binding is checked by its area
 identity, $A(a \setminus b) + A(a \cap b) = A(a)$, to the coincidence tolerance
 (`geos.lib.OVERLAY_AREA_RTOL`). One that fails is redone with snap rounding on a grid of
 $10^{-12}$ of the first operand's boundary length (`OVERLAY_REDO_GRID`) and recorded as a `clamp`
-event; one that still fails raises. `solid_regions` raises when a wall of the shell graph longer
+event; one that still fails raises. Beside the identity, an inner point of every part of the
+intersection must lie in both operands and of every part of the difference in the first alone
+(GEOS's point on surface and point location, not the overlay's code), which catches the two
+being wrong together. `solid_regions` raises when a wall of the shell graph longer
 than the bands' reach has no region. `geos.lib.make_valid` compares the repaired area with the
 input's, and where they differ repairs ring by ring instead (GEOS's structure method), which
 keeps each ring's own inside, with a `clamp` event; a ring that truly crosses itself keeps the
 default repair. `solid_regions` then checks the whole section: the regions' areas must sum to
-the area of their union, and to the area of the chord-frame constructive polygons they are cut
+the area of their union (the sum less what each pair shares, by the checked intersection, since
+a union has no identity to check it by), and to the area of the chord-frame constructive polygons they are cut
 from (the ring formula, with no overlay of the regions in between), both to
 `REGION_TILING_RTOL`, and it raises otherwise. The library search order is now the same on
 every platform (`GEOS_LIBRARY_PATH`, conda, the Shapely wheel, the system loader last), and a

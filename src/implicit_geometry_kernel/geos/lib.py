@@ -176,6 +176,14 @@ def _bind(lib) -> None:
     lib.GEOSisValid_r.restype = ctypes.c_char
     lib.GEOSDistance_r.argtypes = [p, p, p, ctypes.POINTER(ctypes.c_double)]
     lib.GEOSDistance_r.restype = ctypes.c_int
+    lib.GEOSPointOnSurface_r.argtypes = [p, p]
+    lib.GEOSPointOnSurface_r.restype = p
+    lib.GEOSGetNumGeometries_r.argtypes = [p, p]
+    lib.GEOSGetNumGeometries_r.restype = ctypes.c_int
+    lib.GEOSGetGeometryN_r.argtypes = [p, p, ctypes.c_int]
+    lib.GEOSGetGeometryN_r.restype = p
+    lib.GEOSCovers_r.argtypes = [p, p, p]
+    lib.GEOSCovers_r.restype = ctypes.c_char
     for name in ("GEOSArea_r", "GEOSLength_r"):
         getattr(lib, name).argtypes = [p, p, ctypes.POINTER(ctypes.c_double)]
         getattr(lib, name).restype = ctypes.c_int
@@ -360,20 +368,50 @@ def _overlay(h, op_name: str, ga, gb, grid: float):
     return getattr(_GEOS_C, op_name)(h, ga, gb)
 
 
+def _misplaced(h, result, ga, gb, in_b: bool, floor: float) -> float:
+    """Area of the parts of ``result`` whose inner point is not where the overlay says.
+
+    A part of an intersection lies in both operands, and a part of a difference in the
+    first and not in the second. The point is GEOS's point on the part's surface and the
+    test is GEOS's point location, neither of which is the overlay's own code. Parts of
+    ``floor`` or less are within the area identity's tolerance and are not tested.
+    """
+    wrong = 0.0
+    for k in range(max(_GEOS_C.GEOSGetNumGeometries_r(h, result), 0) if result else 0):
+        part = _GEOS_C.GEOSGetGeometryN_r(h, result, k)  # owned by ``result``
+        area = _measure(h, part, "GEOSArea_r")
+        if area <= floor:
+            continue
+        point = _GEOS_C.GEOSPointOnSurface_r(h, part)
+        try:
+            if not point or _GEOS_C.GEOSCovers_r(h, ga, point) != b"\x01" \
+                    or (_GEOS_C.GEOSCovers_r(h, gb, point) == b"\x01") != in_b:
+                wrong += area
+        finally:
+            _destroy(h, point)
+    return wrong
+
+
 def _binary(op_name: str, a: bytes, b: bytes) -> bytes:
-    """One overlay, checked by its area identity and redone on a fine grid if it fails.
+    """One overlay, checked in two ways and redone on a fine grid if a check fails.
 
     GEOS can return a valid, wrong result for two polygons that touch along an edge, with
-    no error (3.12.1 gives an empty difference, BG-225). The difference and the
-    intersection of the same operands must add up to the first operand's area; where they
-    do not, both are redone with snap rounding on a grid of :data:`OVERLAY_REDO_GRID`
-    times that operand's boundary length, the redo is recorded as a ``clamp`` event, and
-    a result that still fails raises.
+    no error (BG-225): 3.12.1 gives an empty difference for one pair, and 3.12.1 and
+    3.14.1 alike give the whole first operand as the intersection of another pair that
+    shares one edge and nothing else. Two checks stand on every overlay. The difference
+    and the intersection of the same operands must add up to the first operand's area
+    (:data:`OVERLAY_AREA_RTOL`). And an inner point of every part of the intersection
+    must lie in both operands, and of every part of the difference in the first alone,
+    which catches a difference and an intersection that are wrong together. Where a check
+    fails, both overlays are redone with snap rounding on a grid of
+    :data:`OVERLAY_REDO_GRID` times the first operand's boundary length, the redo is
+    recorded as a ``clamp`` event, and a result that still fails raises.
     """
     h = _handle()
     ga = _from_wkb(h, a)
     gb = _from_wkb(h, b)
     made: list[Any] = []
+    cut = op_name == "GEOSIntersection_r"
 
     def run(name: str, grid: float):
         made.append(_overlay(h, name, ga, gb, grid))
@@ -383,7 +421,9 @@ def _binary(op_name: str, a: bytes, b: bytes) -> bytes:
         whole = _measure(h, ga, "GEOSArea_r")
         slack = OVERLAY_AREA_RTOL * whole + 4.0 * grid * _measure(h, ga, "GEOSLength_r")
         gap = abs(_measure(h, out, "GEOSArea_r") + _measure(h, other, "GEOSArea_r") - whole)
-        return gap if gap > slack else 0.0
+        if gap > slack:
+            return gap
+        return _misplaced(h, out, ga, gb, cut, slack) + _misplaced(h, other, ga, gb, not cut, slack)
 
     try:
         out = run(op_name, _GRID)
@@ -396,8 +436,8 @@ def _binary(op_name: str, a: bytes, b: bytes) -> bytes:
             again = missed(out, run(_PAIR[op_name], grid), grid)
             if again > 0.0:
                 raise RuntimeError(
-                    f"GEOS {geos_version()} returned an overlay whose difference and intersection miss the "
-                    f"first operand's area by {again:.3e} m2, also on a precision grid of {grid:.1e} m (BG-225)")
+                    f"GEOS {geos_version()} returned an overlay whose difference and intersection misplace "
+                    f"{again:.3e} m2 of the first operand, also on a precision grid of {grid:.1e} m (BG-225)")
             _overlay_redone(op_name, gap, grid)
         return _to_wkb(h, out)
     finally:
@@ -411,7 +451,7 @@ def _overlay_redone(op_name: str, gap: float, grid: float) -> None:
     from implicit_geometry_kernel.provenance import emit_event
 
     emit_event("clamp", "geos.lib", "overlay redone on a precision grid: its difference and intersection "
-               "did not add up to the first operand", operation=op_name.replace("GEOS", "").replace("_r", "").lower(),
+               "misplaced part of the first operand", operation=op_name.replace("GEOS", "").replace("_r", "").lower(),
                area_missed_m2=gap, grid_m=grid, geos=geos_version())
 
 

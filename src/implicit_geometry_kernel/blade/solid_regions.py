@@ -314,27 +314,46 @@ def _chord_polygons(cut: Any) -> dict[str, Any]:
 REGION_TILING_RTOL: float = 1.0e3 * DEFAULT_TOLERANCES.coincident
 
 
-def _tiling(regions: Any, chord: dict[str, Any], scale: float) -> tuple[float, float, float]:
-    """The regions' summed area, the area of their union, and the source polygons' area."""
+def _box(geom: Any) -> tuple[float, float, float, float]:
+    xy = np.vstack([np.asarray(p.exterior.coords, float)[:, :2] for p in _parts(geom)])
+    return float(xy[:, 0].min()), float(xy[:, 1].min()), float(xy[:, 0].max()), float(xy[:, 1].max())
+
+
+def _tiling(regions: Any, chord: dict[str, Any], scale: float) -> tuple[float, list[tuple[str, str, float]], float]:
+    """The regions' summed area, the area each pair of them shares, and the source polygons' area.
+
+    The union's area is the sum less the shared areas. They are taken pair by pair with
+    the checked intersection of ``geos.lib``, not from one union of all the regions: GEOS
+    has returned a union short of a web that shares one edge with a core (BG-225), and a
+    union has no identity to check it by.
+    """
     total = float(sum(_area(r.polygon) for r in regions))
-    joined = _area(unary_union([r.polygon for r in regions])) if regions else 0.0
+    boxes = [_box(r.polygon) for r in regions]
+    shared = []
+    for i, a in enumerate(regions):
+        for j in range(i + 1, len(regions)):
+            p, q = boxes[i], boxes[j]
+            if p[0] > q[2] or q[0] > p[2] or p[1] > q[3] or q[1] > p[3]:
+                continue
+            both = _area(OPS.intersection(a.polygon, regions[j].polygon))
+            if both > 0.0:
+                shared.append((a.name, regions[j].name, both))
     # the ring formula on the chord-frame polygons, before the move to the blade frame
     # and the split among the walls: no overlay of this module stands between
     source = float(sum(_area(p) for p in chord.values())) / (scale * scale)
-    return total, float(joined), source
+    return total, shared, source
 
 
 def _check_tiling(cut: Any, regions: Any, chord: dict[str, Any]) -> None:
-    total, joined, source = _tiling(regions, chord, float(getattr(cut, "scale", 1.0) or 1.0))
+    total, shared, source = _tiling(regions, chord, float(getattr(cut, "scale", 1.0) or 1.0))
     slack = REGION_TILING_RTOL * max(total, source)
-    if abs(total - joined) > slack:
-        pairs = [(a.name, b.name, _area(OPS.intersection(a.polygon, b.polygon)))
-                 for i, a in enumerate(regions) for b in regions[i + 1:]]
-        a_name, b_name, shared = max(pairs, key=lambda q: q[2])
+    twice = float(sum(both for _a, _b, both in shared))
+    if twice > slack:
+        a_name, b_name, both = max(shared, key=lambda q: q[2])
         raise ValueError(
             f"the section's solid regions overlap: their areas sum to {total:.6e} m2 and their union has "
-            f"{joined:.6e} m2; {a_name!r} and {b_name!r} share {shared:.3e} m2. Report it with the GEOS version "
-            "(implicit_geometry_kernel.geos.lib.geos_version())")
+            f"{total - twice:.6e} m2; {a_name!r} and {b_name!r} share {both:.3e} m2. Report it with the GEOS "
+            "version (implicit_geometry_kernel.geos.lib.geos_version())")
     if abs(total - source) > slack:
         raise ValueError(
             f"the section's solid regions do not hold the section's material: their areas sum to {total:.6e} m2 "

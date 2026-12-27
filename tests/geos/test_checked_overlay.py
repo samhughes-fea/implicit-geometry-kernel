@@ -123,7 +123,7 @@ def test_an_overlay_that_stays_wrong_raises(monkeypatch):
     real = _wrong_on_floating(monkeypatch)
     monkeypatch.setattr(lib, "_overlay", lambda h, op, ga, gb, grid: lib._from_wkb(h, lib._EMPTY_POLYGON_WKB)
                         if op == "GEOSDifference_r" else real(h, op, ga, gb, grid))
-    with pytest.raises(RuntimeError, match="miss the first operand's area.*BG-225"):
+    with pytest.raises(RuntimeError, match="misplace .* of the first operand.*BG-225"):
         lib.difference(SKIN, CAP)
 
 
@@ -205,8 +205,8 @@ def _solid_regions_module():
 def test_the_regions_of_a_cut_tile_its_material():
     regions = _solid_regions_module()
     cut = _blade().section_at(1.5)
-    total, joined, source = regions._tiling(cut.solid_regions(), regions._chord_polygons(cut), float(cut.scale or 1.0))
-    assert total == pytest.approx(joined, rel=regions.REGION_TILING_RTOL)
+    total, shared, source = regions._tiling(cut.solid_regions(), regions._chord_polygons(cut), float(cut.scale or 1.0))
+    assert sum(both for _a, _b, both in shared) <= regions.REGION_TILING_RTOL * total
     assert total == pytest.approx(source, rel=regions.REGION_TILING_RTOL)
 
 
@@ -248,3 +248,27 @@ def test_the_system_library_is_looked_for_last(monkeypatch):
     monkeypatch.delenv("GEOS_LIBRARY_PATH", raising=False)
     monkeypatch.setattr(lib.ctypes.util, "find_library", lambda name: "/nowhere/libgeos_c.so")
     assert "/nowhere/libgeos_c.so" not in {str(p) for p in lib._candidate_paths()}
+
+
+def _hex_polygon(*points):
+    from implicit_geometry_kernel.geos import Polygon
+
+    return Polygon([(float.fromhex(x), float.fromhex(y)) for x, y in points])
+
+
+def test_a_difference_and_an_intersection_wrong_together_are_caught_by_their_inner_points():
+    # A web and the corner of the core beside it, from a catalogue section: they share one
+    # edge, with one end a unit in the last place apart. GEOS 3.12.1 and 3.14.1 alike give
+    # the whole web as the intersection and nothing as the difference, so the two add up
+    # to the web and the area identity holds. An inner point of the "shared" part is not
+    # in the core.
+    web = _hex_polygon(("-0x1.94589f2642e63p-4", "-0x1.cd14db11feec2p-5"), ("-0x1.94589f2642e64p-4", "0x1.dd7df8d9dfa1cp-4"),
+                       ("-0x1.9c89c60fbbbb6p-4", "0x1.dd8a7e46be9a2p-4"), ("-0x1.9c89c60fbbbb5p-4", "-0x1.ca0031999d766p-5"))
+    core = _hex_polygon(("-0x1.94589f2642e64p-4", "0x1.dd7df8d9dfa1cp-4"), ("-0x1.94589f2642e63p-4", "-0x1.cd14db11feec1p-5"),
+                        ("-0x1.68d2ddd74b5d0p-4", "0x1.dce37f899f5a0p-4"))
+    with capture_events() as events:
+        shared = loads(lib.intersection(web.wkb, core.wkb))
+        left = loads(lib.difference(web.wkb, core.wkb))
+    assert float(getattr(shared, "area", 0.0)) == pytest.approx(0.0, abs=1e-12 * web.area)
+    assert left.area == pytest.approx(web.area, rel=1e-9)
+    assert all(e.kind == "clamp" and e.where == "geos.lib" for e in events)

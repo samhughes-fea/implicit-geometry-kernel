@@ -94,7 +94,17 @@ def test_the_closure_follows_a_root_cylinder_down_to_one_element(cylinder):
     counts = [per_bay[b] for b in sorted(per_bay)]
     # many quads round the cylinder's aft arc at the root, one on the face near the changeover
     assert counts[0] >= 4 and counts[-1] == 1
-    assert all(a >= b for a, b in zip(counts, counts[1:]))
+    # Counted at the stations, so a row more or fewer in a bay does not change the answer: the
+    # closure's first part (the one that shuts first) never gains an edge along the span, and
+    # once the closure is one part its count never rises. The aft arc may gain edges while the
+    # first part gives up its length to it.
+    loop = mesh.blocks.members[0]
+    at = [tuple(n for n, shut in zip(c, f) if shut) for c, f in zip(loop.counts, loop.closure) if any(f)]
+    first = [c[0] for c in at if len(c) == 2]
+    one = [c[0] for c in at if len(c) == 1]
+    assert first and one
+    assert all(a >= b for a, b in zip(first, first[1:]))
+    assert all(a >= b for a, b in zip(one, one[1:]))
 
 
 def test_bond_elements_take_the_section_thickness_at_their_nodes(flatback):

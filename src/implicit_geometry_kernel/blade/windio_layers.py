@@ -278,14 +278,24 @@ def _recorded(run: list[tuple[float, float, float, float]],
               at: Mapping[float, float]) -> list[tuple[float, float, float, float]]:
     """A host's run with each sample beside a change of partitions recorded at the change.
 
-    Where the host is on both sides of the change, the first of the two samples stays.
+    Where the host is on both sides of the change, both samples stay at their own
+    places, the two sides a solve tolerance apart: the host's extent can change there
+    (a web that ends gives its bay to the panel beside it), so a layer's window on it
+    jumps. Recording only the inboard sample at the change interpolated the inboard
+    window out to the next sample, and spread a layer over the grown host (BG-212).
     """
     out: list[tuple[float, float, float, float]] = []
+    own: list[float] = []  # each kept row's own sample
     for row in run:
         z = at.get(round(row[0], 9), row[0])
         if out and z <= out[-1][0]:
-            continue
+            # the host is on both sides of the change: each sample at its own place
+            out[-1] = (own[-1], *out[-1][1:])
+            z = row[0]
+            if z <= out[-1][0]:
+                continue
         out.append((z, *row[1:]))
+        own.append(row[0])
     return out
 
 

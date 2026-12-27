@@ -207,6 +207,7 @@ entries are from a retired repo-root log.
 | [BG-205](#bg-205) | A section's cavity cores are cut along plumb lines where its webs lean | **Open** |
 | [BG-207](#bg-207) | The shell graph gives the skin a piece of spar cap that runs on past a web's foot | **Fixed** |
 | [BG-208](#bg-208) | `cap_id="between_webs"` takes aft panels and plies over the cap as spar cap, and can miss a cap | **Fixed** |
+| [BG-212](#bg-212) | A layer's window on a panel that grows where a web ends was interpolated from the inboard side | **Fixed** |
 | [BG-210](#bg-210) | A web lost a wedge of its area where its face runs along a cap's slanted end face | **Fixed** |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
@@ -4416,6 +4417,35 @@ region check refuses a mesh with this fault (R14, Limit 10;
 `tests/mesh/test_section_solid_mesh.py::test_a_mesh_without_one_of_the_sections_regions_is_refused_bg197`).
 
 **Status.** Fixed.
+
+## BG-212
+
+**Symptom.** Where a web begins or ends between two span samples of a windIO blade's layer
+extents, the panel beside it is one partition on both sides of the change but takes the
+web's bay where the web is absent. A layer with fixed arcs on that panel, such as a
+trailing-edge ply beside a third web, then covers a different share of it. Its window
+was the inboard share, recorded at the change, interpolated to the next sample: between
+the change and that sample the ply spread over the panel, onto the plies laid there, and a
+section there carried them twice.
+
+**Evidence.** The orchestrator's beam sections of a published blade, read with
+`cap_id="between_webs"`, at stations between a third web's end and the next grid point.
+
+**Root cause.** `_recorded` kept only the first of the two samples either side of a
+change of partitions for a host that is on both sides; that sample was recorded at the
+change, so the host's table ran from the inboard window at the change to the outboard
+window at the next sample.
+
+**Fix.** A host on both sides of a change keeps both samples, each at its own place, a
+solve tolerance apart, so the window jumps at the change. A host on one side only is
+recorded at the change as before (BG-132, BG-143).
+
+**Test.** `tests/blade/test_windio_web_layers.py::test_a_layer_window_jumps_where_a_web_starts_or_ends_part_way`:
+a trailing-edge ply beside a web that lives from 0.2 to 0.6 of the span keeps the window
+it has at each place, just inside and outside each change and midway to the stations
+(fails before the fix).
+
+**Status.** Fixed (#598).
 
 ## BG-208
 

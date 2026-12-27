@@ -194,7 +194,7 @@ def test_thickness_between_aerofoils_follows_rthick(path):
     rthick = _pchip(blade["outer_shape"]["rthick"])
 
     def peak(z):
-        _c, _t, _p, _o, (_x, upper, lower) = geo.interpolate(float(z))
+        *_, (_x, upper, lower) = geo.interpolate(float(z))
         return float(np.max(upper - lower))
 
     zs = np.array([st.z for st in geo.stations])

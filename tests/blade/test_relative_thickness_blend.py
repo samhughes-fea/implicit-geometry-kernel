@@ -25,7 +25,7 @@ Z = (0.0, 4.0, 10.0)
 
 
 def _peak(geo: BladeGeometry, z: float) -> float:
-    _c, _t, _p, _o, (_x, upper, lower) = geo.interpolate(float(z))
+    *_, (_x, upper, lower) = geo.interpolate(float(z))
     return float(np.max(upper - lower))
 
 

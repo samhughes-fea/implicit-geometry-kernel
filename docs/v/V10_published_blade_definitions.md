@@ -10,8 +10,10 @@ positions. This document checks those two against the file itself. Both checks
 were written to prove a fix: [SG-050](../d/D7_bug_log/section.md#sg-050) for the cap
 arcs, [BG-182](../d/D7_bug_log/blade.md#bg-182) for caps where the file has none,
 [BG-181](../d/D7_bug_log/blade.md#bg-181) for the wall gauges, and
-[BG-180](../d/D7_bug_log/blade.md#bg-180) for the blend. Before each fix the
-check fails on every blade that gives the quantity.
+[BG-180](../d/D7_bug_log/blade.md#bg-180) for the blend, and
+[BG-184](../d/D7_bug_log/blade.md#bg-184) for the outline at a blunt leading edge.
+Before each fix the check fails on every blade that gives the quantity, or for the
+outline on every blade with such an aerofoil.
 
 The blade files are read from a data checkout outside version control. Nothing
 computed from them is committed here: this page states the checks and the bounds
@@ -28,6 +30,7 @@ check runs on the blades that give its quantity.
 | Spar-cap arcs | At those of the 49 span fractions from 0.02 to 0.98 where the file has a cap of width, the two ends of each cap's mid-surface, put on the outer mould line by their nearest point and measured in the file's own arc measure (from the trailing edge, or from the base's mid-point where the file's arcs include the base), against the file's `start_nd_arc` and `end_nd_arc` | $10^{-2}$ of the local chord | `CAP_ARC_TOL` |
 | Wall gauges | At 48 span fractions between those above, each section's skin, each side's cap and each web against the file's layers for that wall added (skin layers named shell, skin or triax; each side's `spar_cap` layers; each web's layers; cores left out), where the file has a layer | $10^{-9}$ relative | `GAUGE_RTOL` |
 | No cap where the file has none | At 49 span fractions from root to tip, a section outside the span of the file's cap layers has no cap wall | none | |
+| Outline at each aerofoil | At each aerofoil position, the section's outline in chord units against the file's points for that aerofoil, both ways: every file point from the outline, and every outline vertex from the file's polygon; and the sharpest turn of the outline at a vertex against the sharpest turn of the file's own points | $2.5\times10^{-3}$ of the chord; the file's turn plus 5 degrees | `OUTLINE_TOL`, `TURN_MARGIN_DEG` |
 | Thickness between aerofoils | At a quarter, half and three quarters of every bay between aerofoil positions, the section's peak $t/c$ against `rthick` carried onto the two aerofoils of the bay, (R3.21) | $10^{-3}$ | `RTHICK_TOL` |
 
 The cap bound is not round-off. The kernel reads a cap window on the cap's
@@ -36,6 +39,10 @@ the skin and half the cap times the turn of the surface across the cap. Where a
 file's cap has no width at a span fraction (start and end equal), it is not checked
 there. The thickness bound covers the difference between the loft's chord samples
 and the finer samples the blend sets its weight on.
+
+The outline bound covers the spline through the file's points between them: it
+is measured both ways because a fold between two of the file's points lies within
+the bound of every point and is seen only from the outline's side.
 
 `rthick` is followed relative to the two aerofoils, not absolutely: a file's
 `rthick` at an aerofoil position can differ from the thickness of the aerofoil it

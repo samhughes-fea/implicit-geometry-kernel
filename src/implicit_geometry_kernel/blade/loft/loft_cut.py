@@ -15,8 +15,13 @@ from implicit_geometry_kernel.blade.cut import CellPolygon, SectionCut, SectionW
 from implicit_geometry_kernel.blade.loft.loft_tables import (
     _FORK_TWIST_SIGN,
     _match,
-    _morph_surfaces,
-    _morph_surfaces_many,
+    ManySurfaces,
+    Surfaces,
+    _morph_sides,
+    _morph_sides_many,
+    side_on_grid,
+    side_on_grid_rows,
+    side_curves,
     thickness_blend_weights,
 )
 from implicit_geometry_kernel.contract import InfeasibleSectionGeometry
@@ -209,7 +214,7 @@ class LoftCutMixin:
 
         A blade built with :meth:`BladeGeometry.from_section` already carries the
         consumer's blend in its samples. Between those stations the surfaces and the
-        scalars are linear, and ``_morph_surfaces`` is not called.
+        scalars are linear, and ``_morph_sides`` is not called.
 
         Parameters
         ----------
@@ -232,7 +237,7 @@ class LoftCutMixin:
         samples = getattr(self, "_section_samples", None)
         if samples is not None:
             # The callable was already the consumer's blend. Lerp the samples.
-            # Do not run _morph_surfaces on this path.
+            # Do not run _morph_sides on this path.
             from implicit_geometry_kernel.blade.loft.section_callable import lerp_sample
 
             blended = lerp_sample(samples[k], samples[k + 1], w, float(z))
@@ -245,12 +250,12 @@ class LoftCutMixin:
             )
         x = 0.5 * (1.0 - np.cos(np.linspace(0.0, np.pi, self.n_airfoil_points)))
         if getattr(self, "airfoil_morph", "auto") == "pchip":
-            up, lo = self._pchip_morph().surfaces([float(z)])
-            upper, lower = up[0], lo[0]
+            xu, yu, xl, yl = (r[0] for r in self._pchip_morph().sides([float(z)]))
         else:
             rule = getattr(self, "airfoil_morph", "auto")
             w = float(self._bay_weights(k, np.array([float(z)]), np.array([w]))[0])
-            upper, lower = _morph_surfaces(a.airfoil, b.airfoil, w, x, rule)
+            xu, yu, xl, yl = _morph_sides(a.airfoil, b.airfoil, w, x, rule)
+        upper, lower = side_on_grid(xu, yu, x, 1.0), side_on_grid(xl, yl, x, -1.0)
         zz = float(z)
         chord = self._span_scalar(self._chord, [s.chord for s in self.stations], zz)
         twist = self._span_scalar(self._twist, [s.twist for s in self.stations], zz)
@@ -262,7 +267,7 @@ class LoftCutMixin:
             ox = self._span_scalar(None, [s.offset[0] for s in self.stations], zz)
             oy = self._span_scalar(None, [s.offset[1] for s in self.stations], zz)
             offset = (ox, oy)
-        return (chord, twist, pitch, offset, (x, upper, lower))
+        return (chord, twist, pitch, offset, Surfaces(x, upper, lower, (xu, yu, xl, yl)))
 
     def _span_scalar_many(self: LoftGeometry, table, values, zs: np.ndarray) -> np.ndarray:
         zs = np.asarray(zs, float)
@@ -322,16 +327,19 @@ class LoftCutMixin:
                 offset[mask, 1] = (1.0 - w) * float(a.offset[1]) + w * float(b.offset[1])
             return chord, twist, pitch, offset, x, upper, lower
         x = 0.5 * (1.0 - np.cos(np.linspace(0.0, np.pi, self.n_airfoil_points)))
-        upper = np.empty((len(zs), len(x)), float)
-        lower = np.empty_like(upper)
+        xu = np.empty((len(zs), len(x)), float)
+        yu = np.empty_like(xu)
+        xl = np.empty_like(xu)
+        yl = np.empty_like(xu)
         rule = getattr(self, "airfoil_morph", "auto")
         if rule == "pchip":
-            upper[:], lower[:] = self._pchip_morph().surfaces(zs)
+            xu[:], yu[:], xl[:], yl[:] = self._pchip_morph().sides(zs)
         for index in (np.unique(bay) if rule != "pchip" else ()):
             mask = bay == index
             a, b = self.stations[int(index)], self.stations[int(index) + 1]
             w_bay = self._bay_weights(int(index), zs[mask], weight[mask])
-            upper[mask], lower[mask] = _morph_surfaces_many(a.airfoil, b.airfoil, w_bay, x, rule)
+            xu[mask], yu[mask], xl[mask], yl[mask] = _morph_sides_many(a.airfoil, b.airfoil, w_bay, x, rule)
+        upper, lower = side_on_grid_rows(xu, yu, x, 1.0), side_on_grid_rows(xl, yl, x, -1.0)
         chord = self._span_scalar_many(self._chord, [s.chord for s in self.stations], zs)
         twist = self._span_scalar_many(self._twist, [s.twist for s in self.stations], zs)
         pitch = np.array([float(self._pitch(float(z))) for z in zs], float)
@@ -342,7 +350,7 @@ class LoftCutMixin:
                 self._span_scalar_many(None, [s.offset[0] for s in self.stations], zs),
                 self._span_scalar_many(None, [s.offset[1] for s in self.stations], zs),
             ])
-        return chord, twist, pitch, offset, x, upper, lower
+        return ManySurfaces((chord, twist, pitch, offset, x, upper, lower), (xu, yu, xl, yl))
 
     def oml_polylines(self: LoftGeometry, zs) -> np.ndarray:
         """Closed outer mould lines at each ``z``, shape ``(n, p, 3)``.
@@ -360,13 +368,15 @@ class LoftCutMixin:
             One closed polyline per ``z``.
         """
         zs = np.asarray(zs, float).reshape(-1)
-        chord, twist, pitch, offset, x, upper, lower = self.interpolate_many(zs)
+        many = self.interpolate_many(zs)
+        chord, twist, pitch, offset = many[:4]
         if len(zs) == 0:
             return np.zeros((0, 0, 3), float)
         from implicit_geometry_kernel.blade.loft.span_place import place_oml
 
+        xu, upper, xl, lower = side_curves(many)
         signed = np.array([self._placement_twist(float(t)) for t in twist], float)
-        return place_oml(chord, signed, pitch, offset, x, upper, lower, zs)
+        return place_oml(chord, signed, pitch, offset, xu, upper, lower, zs, x_lower=xl)
 
     def _placement_twist(self: LoftGeometry, twist_deg: float) -> float:
         """Degrees passed to the nose-up placement. ``nose_down`` negates them."""
@@ -402,8 +412,9 @@ class LoftCutMixin:
 
     def _outline_xy(self: LoftGeometry, interpolated) -> np.ndarray:
         """The closed outer mould line of ``interpolate``'s tuple, ``(N, 2)`` in the blade frame."""
-        chord, twist, pitch, offset, (x, upper, lower) = interpolated
-        naca = np.vstack([np.column_stack([x[::-1], upper[::-1]]), np.column_stack([x[1:], lower[1:]])]) * chord
+        chord, twist, pitch, offset, surfaces = interpolated
+        xu, upper, xl, lower = side_curves(surfaces)
+        naca = np.vstack([np.column_stack([xu[::-1], upper[::-1]]), np.column_stack([xl[1:], lower[1:]])]) * chord
         if np.allclose(naca[0], naca[-1]):
             naca = naca[:-1]
         local = np.column_stack([naca[:, 0] - pitch * chord, naca[:, 1]])
@@ -519,7 +530,7 @@ class LoftCutMixin:
             web_offsets = tuple((xm + pitch * chord) * k for xm in self._web_x_from_pitch)
         spec = SectionSpec.from_kwargs(
             layout,
-            AirfoilSDF.from_surface_graphs(x, upper, lower, chord * k),
+            AirfoilSDF.from_side_curves(*side_curves(interpolated[4]), chord * k),
             skin_thickness=_scale_gauge(t_skin, k),
             spar_cap_thickness=_scale_gauge(t_cap, k),
             shear_web_thickness=_scale_gauge(t_web, k),

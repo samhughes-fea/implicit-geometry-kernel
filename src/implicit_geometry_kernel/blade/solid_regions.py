@@ -149,6 +149,11 @@ def _area(geom: Any) -> float:
     return float(getattr(geom, "area", 0.0) or 0.0) if geom is not None else 0.0
 
 
+#: Two loop runs that leave their joint within 30 degrees of each other (the cosine) close a
+#: sharp wedge: its material is split by the medial axis, not by a column through the joint.
+_SHARP_WEDGE = 0.8660254037844386
+
+
 def _end_columns(graph: Any, reach: float) -> dict[str, list[Any]]:
     """Per loop run, the boxes beyond the column through each of its ends.
 
@@ -181,7 +186,7 @@ def _end_columns(graph: Any, reach: float) -> dict[str, list[Any]]:
         right = np.array([t[1], -t[0]])
         return right if ccw else -right
 
-    def beyond(P: np.ndarray, b: np.ndarray, into: np.ndarray) -> Any:
+    def beyond(P: np.ndarray, b: np.ndarray, into: np.ndarray, size: float = size) -> Any:
         # the box on the side of the line through P along b away from P + into
         u = unit(b)
         w = np.array([-u[1], u[0]])
@@ -189,6 +194,12 @@ def _end_columns(graph: Any, reach: float) -> dict[str, list[Any]]:
             w = -w
         q = [P - size * u, P + size * u, P + size * u + size * w, P - size * u + size * w]
         return Polygon([(float(x), float(y)) for x, y in q])
+
+    def away(P: np.ndarray) -> np.ndarray:
+        # the direction from a run's end P[0] to its point one reach along it
+        d = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))])
+        at = min(reach, float(d[-1]))
+        return unit(np.array([np.interp(at, d, P[:, 0]), np.interp(at, d, P[:, 1])]) - P[0])
 
     out: dict[str, list[Any]] = {r.name: [] for r in runs}
     n = len(runs)
@@ -206,8 +217,15 @@ def _end_columns(graph: Any, reach: float) -> dict[str, list[Any]]:
         b = n_prev + n_cur
         if float(np.linalg.norm(b)) <= DEFAULT_TOLERANCES.solve:
             b = t_prev - t_cur
-        out[runs[k - 1].name].append(beyond(P, b, -t_prev))
-        out[runs[k].name].append(beyond(P, b, t_cur))
+        near = size
+        if float(away(prev[::-1]) @ away(cur)) > _SHARP_WEDGE:
+            # a sharp trailing edge: the two runs leave the joint the same way. The column cuts
+            # the two walls at the tip only; a column as long as the reach would cut a skin that
+            # curves across its line, and the medial axis of the two outer mould lines splits the
+            # wedge behind the tip (BG-213)
+            near = 2.0 * max(float(sum(r.layer_thicknesses_m) or r.thickness) for r in (runs[k - 1], runs[k]))
+        out[runs[k - 1].name].append(beyond(P, b, -t_prev, near))
+        out[runs[k].name].append(beyond(P, b, t_cur, near))
     return out
 
 

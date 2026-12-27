@@ -177,6 +177,7 @@ def test_an_anchor_arc_given_as_a_width_is_that_width_along_the_surface(geo):
     Checked where the width is given; between those samples the arc is linear.
     """
     from implicit_geometry_kernel.blade import layer_extents_from_windio, write_windio
+    from implicit_geometry_kernel.blade.loft.loft_tables import side_curves
     from implicit_geometry_kernel.blade.windio_arc import _arc_lengths, resolve_arc_widths
 
     width = 0.25
@@ -185,8 +186,9 @@ def test_an_anchor_arc_given_as_a_width_is_that_width_along_the_surface(geo):
     (band,) = resolved["anchors"]
     assert structure["anchors"][0]["end_nd_arc"]["values"] == [1.0, 1.0]  # input untouched
     for z in (0.0, 2.5, 5.0):
-        chord, _tw, _pa, _off, (x, upper, lower) = geo.interpolate(z)
-        surface = _arc_lengths(np.asarray(x), np.asarray(upper), np.asarray(lower))[0]  # unit chord
+        chord, _tw, _pa, _off, surfaces = geo.interpolate(z)
+        x, upper, xl, lower = side_curves(surfaces)  # each side's own curve (BG-184)
+        surface = _arc_lengths(np.asarray(x), np.asarray(upper), np.asarray(lower), xl)[0]  # unit chord
         end = float(np.interp(z / 5.0, band["end_nd_arc"]["grid"], band["end_nd_arc"]["values"]))
         assert end * surface * chord == pytest.approx(width, rel=1e-9)
 

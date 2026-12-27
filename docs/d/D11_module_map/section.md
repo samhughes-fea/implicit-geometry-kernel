@@ -5,7 +5,7 @@
 
 One structural cross-section built from an aerofoil, a layout and wall gauges.
 
-81 modules, 14,536 lines, 371 public names. ↑ [Module map](../D11_module_map.md)
+81 modules, 14,543 lines, 371 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.section`
 
@@ -66,7 +66,7 @@ Typed clip algebra for section subcomponents (IR + constructive polygons). Modul
 
 ## `implicit_geometry_kernel.section.assembly.clips`
 
-Private clip IR helpers — import via `clip_algebra` in production code. Module, 267 lines, [source](../../../src/implicit_geometry_kernel/section/assembly/clips.py).
+Private clip IR helpers — import via `clip_algebra` in production code. Module, 274 lines, [source](../../../src/implicit_geometry_kernel/section/assembly/clips.py).
 
 | Name | Kind | Summary |
 |---|---|---|

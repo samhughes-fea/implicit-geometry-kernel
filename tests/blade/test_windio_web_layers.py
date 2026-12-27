@@ -276,14 +276,14 @@ def test_a_web_end_is_one_mesh_row(make_doc):
     assert all(a.layers[i] for i in past)
 
 
-def test_a_layer_window_jumps_where_a_web_starts_or_ends_part_way():
-    """BG-212: the aft web lives from 0.2 to 0.6 of the span, between the only two
-    stations. The panel aft of it is one partition on both sides of each change, but
-    grows forward where the web is absent, so a trailing-edge ply with fixed arcs covers
-    a different share of it there. The ply's window was the inboard one recorded at the
-    change and interpolated to the next sample, so it spread over the grown panel."""
-    from implicit_geometry_kernel.blade.windio_layers import _windows_on_loop
+# Linear laws between span samples against the window evaluated at z: the
+# panel's edges curve between samples, by about 2e-5 of the loop here.
+_WINDOW_TOL = 5e-5
 
+
+def _part_way_web_with_te_ply():
+    """Two webs; the aft one lives from 0.2 to 0.6 of the span, between the only two
+    stations, with a trailing-edge ply of fixed arcs beside it."""
     doc = _webs_ending_doc(0.6)
     aft = doc["components"]["blade"]["structure"]["webs"][1]
     aft["start_nd_span"] = 0.2
@@ -293,6 +293,18 @@ def test_a_layer_window_jumps_where_a_web_starts_or_ends_part_way():
     geo = blade_from_windio(doc)
     structure = doc["components"]["blade"]["structure"]
     extents, _ = windio_layer_extents(structure, geo, read_windio_outer_shape(doc).z_of_s)
+    return geo, extents
+
+
+def test_a_layer_window_jumps_where_a_web_starts_or_ends_part_way():
+    """BG-212: the aft web lives from 0.2 to 0.6 of the span, between the only two
+    stations. The panel aft of it is one partition on both sides of each change, but
+    grows forward where the web is absent, so a trailing-edge ply with fixed arcs covers
+    a different share of it there. The ply's window was the inboard one recorded at the
+    change and interpolated to the next sample, so it spread over the grown panel."""
+    from implicit_geometry_kernel.blade.windio_layers import _windows_on_loop
+
+    geo, extents = _part_way_web_with_te_ply()
     on = [e for e in extents if e.layer == "te_ply"]
     assert on
     # just inside and outside each change, and midway to the stations
@@ -300,4 +312,20 @@ def test_a_layer_window_jumps_where_a_web_starts_or_ends_part_way():
         truth = _windows_on_loop(geo, z, 0.0, 0.08)
         for e in on:
             if e.z_range[0] <= z <= e.z_range[1] and e.host in truth:
-                assert tuple(float(v) for v in e.t_window(z)) == pytest.approx(truth[e.host], abs=2e-3), (z, e.host)
+                assert tuple(float(v) for v in e.t_window(z)) == pytest.approx(truth[e.host], abs=_WINDOW_TOL), (z, e.host)
+
+
+def test_a_layer_beside_a_part_way_web_gives_one_mesh_row_at_each_change():
+    """BG-212: the window's jump keeps a sample either side of the change inside its
+    laws, but its span ends are at the change. Ends at the two samples, a solve
+    tolerance apart, made two mesh rows under a micrometre apart with mesh_lines="span"
+    (folded cells on a published blade)."""
+    import dataclasses
+
+    geo, extents = _part_way_web_with_te_ply()
+    span = [dataclasses.replace(e, mesh_lines="span") for e in extents]
+    mesh = shell_mesh(geo, h=0.4, method="partition", sub_partitions=span)
+    rows = np.asarray(mesh.stations)
+    for change in (0.2 * SPAN, 0.6 * SPAN):
+        assert np.count_nonzero(np.abs(rows - change) < 1e-3) == 1, change
+    assert np.min(np.diff(np.sort(rows))) > 1e-3

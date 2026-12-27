@@ -4438,12 +4438,18 @@ window at the next sample.
 
 **Fix.** A host on both sides of a change keeps both samples, each at its own place, a
 solve tolerance apart, so the window jumps at the change. A host on one side only is
-recorded at the change as before (BG-132, BG-143).
+recorded at the change as before (BG-132, BG-143). The offset stays inside the layer's
+laws: a run's span ends are recorded at the change (`_run_ends`), since they are mesh rows
+with `mesh_lines="span"`. Ends at the two samples gave two mesh rows under a micrometre
+apart and folded cells in the shell mesh of published blades, where webs begin and end.
+A run whose two ends fall on one change has no span and is not placed.
 
 **Test.** `tests/blade/test_windio_web_layers.py::test_a_layer_window_jumps_where_a_web_starts_or_ends_part_way`:
 a trailing-edge ply beside a web that lives from 0.2 to 0.6 of the span keeps the window
 it has at each place, just inside and outside each change and midway to the stations
 (fails before the fix).
+`test_a_layer_beside_a_part_way_web_gives_one_mesh_row_at_each_change`: with
+`mesh_lines="span"` the mesh has one row at each change, and no two rows within 1 mm.
 
 **Status.** Fixed (#598).
 

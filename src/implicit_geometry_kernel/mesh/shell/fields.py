@@ -514,6 +514,26 @@ def _corner_tz(mesh, geo, partition: str, members: Sequence[int]) -> dict[int, t
     return out
 
 
+def _corner_t_past_ends(mesh, geo, partition: str, conn, t: np.ndarray) -> np.ndarray:
+    """Corner ``t`` on a loop partition from the nodes' arc positions: below 0 or above 1 past its ends."""
+    arc = np.asarray(getattr(mesh, "node_arc", ()), float)
+    host = tuple(getattr(mesh, "node_host", ()))
+    nodes = np.asarray(mesh.nodes, float)
+    if len(arc) != len(nodes) or any(host[k] != "loop" for k in conn):
+        return t
+    out = np.array(t, float)
+    for q, k in enumerate(conn):
+        every = shell_graph_at(geo, float(nodes[k, 2])).arc_intervals()
+        if partition not in every:
+            return t
+        a0, a1 = every[partition]
+        ring = max(b for _a, b in every.values())
+        a = float(arc[k])
+        a += ring * round((0.5 * (a0 + a1) - a) / ring)  # the turn of the loop nearest the partition
+        out[q] = (a - a0) / (a1 - a0)
+    return out
+
+
 def surface_tensors(mesh, geo, *, partition: str, at: str = "nodes", order: int = 2,
                     n_t: int = 33) -> TensorSamples:
     """Fundamental forms, shape operator, H, K and area element on one partition (decision 0017).
@@ -566,6 +586,7 @@ def surface_tensors(mesh, geo, *, partition: str, at: str = "nodes", order: int 
     if patch is None:
         raise ValueError(f"no patch could be built for partition {partition!r}")
     tz = _corner_tz(mesh, geo, partition, members)
+    shared = tuple(getattr(mesh, "partition_shares", ()) or ())
     node: list[int] = []
     elem: list[int] = []
     xi: list[float] = []
@@ -587,6 +608,10 @@ def surface_tensors(mesh, geo, *, partition: str, at: str = "nodes", order: int 
             c = np.array([tz[k] for k in conn])
             if not np.all(np.isfinite(c)):
                 continue
+            if at == "centroids" and shared and len(shared[i]) > 1:
+                # corners past the partition's end are read there, so the centroid is the element's own (R9.42);
+                # at Gauss points the corners stay on the partition, whose area the element then integrates
+                c[:, 0] = _corner_t_past_ends(mesh, geo, partition, conn, c[:, 0])
             if at == "centroids":
                 pts = [(np.nan, np.nan, np.nan, c.mean(axis=0), np.nan)]
             elif len(conn) == 4:
@@ -609,7 +634,7 @@ def surface_tensors(mesh, geo, *, partition: str, at: str = "nodes", order: int 
                 eta.append(b)
                 wt.append(ww)
                 jacs.append(jac)
-                ts.append(float(p[0]))
+                ts.append(float(min(max(p[0], 0.0), 1.0)))
                 zs.append(float(p[1]))
     m = len(ts)
     if at != "nodes":
@@ -718,12 +743,19 @@ def area_report(mesh, geo, *, n_t: int = 33) -> dict[str, dict[str, float]]:
         for p in (np.asarray(mesh.nodes, float)[list(c)] for c in mesh.elements)])
     out: dict[str, dict[str, float]] = {}
     patches: dict = {}
-    for part in sorted({p for p, s in zip(mesh.partition, mesh.surface) if s not in ("rib", "tip_closure")}):
+    # an element that covers a second partition counts on each at its share (R9.42)
+    shared = tuple(getattr(mesh, "partition_shares", ()) or ())
+    on: dict[str, list[tuple[int, float]]] = {}
+    for i, part in enumerate(mesh.partition):
+        if mesh.surface[i] not in ("rib", "tip_closure"):
+            for name, share in (shared[i] if shared else ((part, 1.0),)):
+                on.setdefault(name, []).append((i, float(share)))
+    for part in sorted(on):
         patch = _patch_for(mesh, geo, patches, part, n_t, 1e-6)
         if patch is None:
             continue
         true = patch.area()
-        meshed = float(sum(areas[i] for i, p in enumerate(mesh.partition) if p == part))
+        meshed = float(sum(areas[i] * share for i, share in on.get(part, ())))
         out[part] = {"patch": true, "mesh": meshed, "rel_error": (meshed - true) / true}
     return out
 

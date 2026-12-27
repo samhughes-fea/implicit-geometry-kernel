@@ -83,7 +83,7 @@ from implicit_geometry_kernel.catalogue import (
     resolve_system_type,
 )
 
-__version__ = "0.9.18"
+__version__ = "0.9.19"
 
 __all__ = [
     "Airfoil", "Anchor", "BladeConcept", "BladeGeometry",

@@ -153,4 +153,72 @@ def parse_number(text: str) -> float | None:
     return float(token) if _NUMBER.fullmatch(token) else None
 
 
-__all__ = ["offset_measure", "offset_moments", "parse_number", "segment_param", "unit_rows"]
+__all__ = [
+    "ROUNDOFF_STEP",
+    "offset_measure",
+    "offset_moments",
+    "outer_graph",
+    "parse_number",
+    "segment_param",
+    "unit_rows",
+]
+
+
+#: x steps at or below this are round-off repeats of one point, dropped when a curve is
+#: tabulated as y(x) (the value the aerofoil tables have always used)
+ROUNDOFF_STEP = 1e-14
+
+
+def outer_graph(curve: np.ndarray, outer: float) -> np.ndarray:
+    """A curve in the plane as a y(x) table: x increasing, one y per x.
+
+    Where the curve's x never decreases, the table is the curve itself (with
+    repeated x dropped), so an aerofoil drawn that way is stored exactly as before
+    BG-184. Where it turns back, each x in the stretch it turns back over takes the
+    outermost of the curve's crossings there: the largest y for an upper side
+    (``outer=1``), the smallest for a lower side (``outer=-1``). Sorting the samples
+    by x instead would interleave the branches and fold the outline (BG-184).
+
+    Parameters
+    ----------
+    curve : ndarray, shape (n, 2)
+        Points ``(x, y)`` in the order they are drawn.
+    outer : float
+        ``1.0`` keeps the largest y where the curve turns back, ``-1.0`` the smallest.
+
+    Returns
+    -------
+    ndarray, shape (m, 2)
+        The table, x strictly increasing (steps above :data:`ROUNDOFF_STEP`).
+    """
+    c = np.asarray(curve, float)
+    x, y = c[:, 0], c[:, 1]
+    dx = np.diff(x)
+    if np.all(dx >= 0.0):
+        keep = np.concatenate([[True], dx > ROUNDOFF_STEP])
+        return c[keep]
+    back = np.flatnonzero(dx < 0.0)
+    touched = np.concatenate([back, back + 1])
+    lo, hi = float(x[touched].min()), float(x[touched].max())
+    # the curve is single-valued in x outside [lo, hi]: it passes x < lo once on the way
+    # out and x > hi once on the way in
+    grid = np.unique(x[(x >= lo) & (x <= hi)])
+    xa, xb, ya, yb = x[:-1], x[1:], y[:-1], y[1:]
+    seg_lo, seg_hi = np.minimum(xa, xb), np.maximum(xa, xb)
+    live = (seg_hi >= lo) & (seg_lo <= hi)
+    xa, xb, ya, yb, seg_lo, seg_hi = xa[live], xb[live], ya[live], yb[live], seg_lo[live], seg_hi[live]
+    best = np.full(grid.size, -np.inf)
+    step = 512
+    for k in range(0, grid.size, step):
+        g = grid[k:k + step, None]
+        inside = (g >= seg_lo) & (g <= seg_hi)
+        span = xb - xa
+        flat = span == 0.0
+        t = np.where(flat, 0.0, (g - xa) / np.where(flat, 1.0, span))
+        yy = np.where(flat, np.maximum(outer * ya, outer * yb), outer * (ya + t * (yb - ya)))
+        best[k:k + step] = np.max(np.where(inside, yy, -np.inf), axis=1)
+    env = np.column_stack([grid, outer * best])
+    table = np.vstack([c[x < lo], env, c[x > hi]])
+    table = table[np.argsort(table[:, 0], kind="stable")]
+    keep = np.concatenate([[True], np.diff(table[:, 0]) > ROUNDOFF_STEP])
+    return table[keep]

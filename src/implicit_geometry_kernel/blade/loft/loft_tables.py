@@ -4,6 +4,8 @@ from __future__ import annotations
 from typing import Callable, Optional, Sequence, Union
 
 import numpy as np
+
+from implicit_geometry_kernel._numeric import outer_graph
 from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES
 
 Thickness = Union[float, Callable[[float], float]]
@@ -194,6 +196,85 @@ def _hermite_columns(z: np.ndarray, zk: np.ndarray, vk: np.ndarray, dk: np.ndarr
 _MORPH_ATOL = DEFAULT_TOLERANCES.solve
 
 
+class Surfaces(tuple):
+    """``(x, upper, lower)``: a section's surfaces as y on the chord grid ``x``.
+
+    It unpacks as the plain 3-tuple it always was. :attr:`sides` adds each side's
+    own samples, ``(x_upper, upper, x_lower, lower)``, which follow the side's
+    curve where it turns back in x (a blunt nose drawn with few points, BG-184);
+    elsewhere they are ``(x, upper, x, lower)``. Build outlines from
+    :func:`side_curves`.
+    """
+
+    sides: tuple
+
+    def __new__(cls, x, upper, lower, sides=None):
+        obj = super().__new__(cls, (x, upper, lower))
+        obj.sides = tuple(sides) if sides is not None else (x, upper, x, lower)
+        return obj
+
+    def __reduce__(self):
+        return (type(self), (*tuple(self), self.sides))
+
+
+class ManySurfaces(tuple):
+    """``interpolate_many``'s 7-tuple, with :attr:`sides` as for :class:`Surfaces` (rows per z)."""
+
+    sides: tuple
+
+    def __new__(cls, values, sides=None):
+        obj = super().__new__(cls, tuple(values))
+        x, upper, lower = obj[4], obj[5], obj[6]
+        obj.sides = tuple(sides) if sides is not None else (
+            np.broadcast_to(x, np.shape(upper)), upper, np.broadcast_to(x, np.shape(lower)), lower)
+        return obj
+
+    def __reduce__(self):
+        return (type(self), (tuple(self), self.sides))
+
+
+def side_curves(surfaces) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    """``(x_upper, upper, x_lower, lower)`` of ``interpolate``'s surfaces (or of
+    ``interpolate_many``'s whole tuple): each side's own samples (BG-184)."""
+    sides = getattr(surfaces, "sides", None)
+    if sides is not None:
+        return sides
+    if len(surfaces) == 3:
+        x, upper, lower = surfaces
+        return x, upper, x, lower
+    x, upper, lower = surfaces[4], surfaces[5], surfaces[6]
+    return np.broadcast_to(x, np.shape(upper)), upper, np.broadcast_to(x, np.shape(lower)), lower
+
+
+def _side_xy(foil, side: str, q: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """``(x/c, y/c)`` of a station aerofoil's side at parameters ``q`` (``Airfoil.point``).
+
+    A side that never turns back in x gives ``x/c = q`` exactly and ``y`` from
+    ``surface``, so the blend of such sections is the y(x) blend it was before BG-184.
+    """
+    q = np.asarray(q, float)
+    if getattr(foil, "point", None) is None:
+        return q.copy(), np.asarray(foil.surface(side, q), float)
+    p = np.asarray(foil.point(side, q), float)
+    return p[..., 0], p[..., 1]
+
+
+def side_on_grid(xs: np.ndarray, ys: np.ndarray, x: np.ndarray, outer: float) -> np.ndarray:
+    """y of a blended side at chord fractions ``x``: itself where its samples are at ``x``,
+    otherwise the outermost crossing (``Airfoil.surface``'s rule, BG-184)."""
+    if np.array_equal(xs, x):
+        return ys
+
+    table = outer_graph(np.column_stack([xs, ys]), outer)
+    return np.interp(x, table[:, 0], table[:, 1])
+
+
+def side_on_grid_rows(xs: np.ndarray, ys: np.ndarray, x: np.ndarray, outer: float) -> np.ndarray:
+    if np.array_equal(xs, np.broadcast_to(x, xs.shape)):
+        return ys
+    return np.vstack([side_on_grid(a, b, x, outer) for a, b in zip(xs, ys)])
+
+
 class PchipMorph:
     """The aerofoil surfaces as a C1 function of span: PCHIP through the stations at each ``x``.
 
@@ -215,10 +296,18 @@ class PchipMorph:
 
         self.x = np.asarray(x, float)
         self.z = np.asarray([float(s.z) for s in stations], float)
-        self.upper = np.vstack([np.asarray(s.airfoil.surface("upper", self.x), float) for s in stations])
-        self.lower = np.vstack([np.asarray(s.airfoil.surface("lower", self.x), float) for s in stations])
+        up = [_side_xy(s.airfoil, "upper", self.x) for s in stations]
+        lo = [_side_xy(s.airfoil, "lower", self.x) for s in stations]
+        self.x_upper = np.vstack([np.broadcast_to(a, self.x.shape) for a, _ in up])
+        self.x_lower = np.vstack([np.broadcast_to(a, self.x.shape) for a, _ in lo])
+        self.upper = np.vstack([b for _, b in up])
+        self.lower = np.vstack([b for _, b in lo])
         self.d_upper = _pchip_columns(self.z, self.upper)
         self.d_lower = _pchip_columns(self.z, self.lower)
+        self.d_x_upper = _pchip_columns(self.z, self.x_upper)
+        self.d_x_lower = _pchip_columns(self.z, self.x_lower)
+        self._grid_upper = bool(np.array_equal(self.x_upper, np.broadcast_to(self.x, self.x_upper.shape)))
+        self._grid_lower = bool(np.array_equal(self.x_lower, np.broadcast_to(self.x, self.x_lower.shape)))
         dense = np.linspace(0.0, 1.0, 401)
         peaks = [float(np.max(np.asarray(s.airfoil.surface("upper", dense)) - np.asarray(s.airfoil.surface("lower", dense))))
                  for s in stations]
@@ -234,13 +323,44 @@ class PchipMorph:
         return all(r.ok for r in self.sampling)
 
     def surfaces(self, zs, order: int = 0) -> tuple[np.ndarray, np.ndarray]:
-        """``(upper, lower)``, each ``(len(zs), len(x))``; ``order=1`` gives their z-derivatives."""
+        """``(upper, lower)`` as y on the chord grid, each ``(len(zs), len(x))``; ``order=1``
+        gives their z-derivatives (at fixed parameter where a side turns back, BG-184)."""
+        if order == 0:
+            xu, yu, xl, yl = self.sides(zs)
+            return side_on_grid_rows(xu, yu, self.x, 1.0), side_on_grid_rows(xl, yl, self.x, -1.0)
         return (_hermite_columns(zs, self.z, self.upper, self.d_upper, order),
                 _hermite_columns(zs, self.z, self.lower, self.d_lower, order))
 
+    def sides(self, zs, order: int = 0) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+        """``(x_upper, upper, x_lower, lower)`` at the grid's parameters, each ``(len(zs), len(x))``.
 
-def _morph_surfaces(fa, fb, w: float, x: np.ndarray, rule: str = "auto") -> tuple[np.ndarray, np.ndarray]:
-    """TE-preserving morph between two station airfoils.
+        Each side's samples follow its own curve (BG-184); ``x_*`` is ``x`` itself
+        where no station's side turns back. ``order=1`` gives the z-derivatives.
+        """
+        n = len(np.asarray(zs, float).reshape(-1))
+
+        def along(xs, dxs, row_is_grid):
+            if row_is_grid:  # no station turns back: x is the grid itself, exactly
+                return np.broadcast_to(self.x if order == 0 else 0.0 * self.x, (n, self.x.size)).copy()
+            return _hermite_columns(zs, self.z, xs, dxs, order)
+
+        return (along(self.x_upper, self.d_x_upper, self._grid_upper),
+                _hermite_columns(zs, self.z, self.upper, self.d_upper, order),
+                along(self.x_lower, self.d_x_lower, self._grid_lower),
+                _hermite_columns(zs, self.z, self.lower, self.d_lower, order))
+
+
+def _mix(s, a: np.ndarray, b: np.ndarray) -> np.ndarray:
+    """``(1 - s) a + s b``; ``a`` itself where both are the same samples (a side's x on the
+    chord grid stays exactly on it)."""
+    if np.array_equal(a, b):
+        return np.broadcast_to(a, np.broadcast_shapes(np.shape(a), np.shape(np.asarray(s) * a))).copy()
+    return (1.0 - s) * a + s * b
+
+
+def _morph_sides(fa, fb, w: float, x: np.ndarray, rule: str = "auto"
+                 ) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    """TE-preserving morph between two station airfoils, side by side.
 
     ``rule="auto"`` (station-table blades) uses a smoothstep blend when one
     parent is at least 60 % thick or named like an ellipse and the other is
@@ -249,9 +369,16 @@ def _morph_surfaces(fa, fb, w: float, x: np.ndarray, rule: str = "auto") -> tupl
     one rule on every interval, so a consumer does not have to probe quarter
     stations to see which rule fired (G7).
 
-    Surfaces are blended where they are sampled (``x``), from the parents' own
-    splines. No intermediate airfoil is refitted, so a loft between equal
-    airfoils reproduces them exactly at every ``z``.
+    Each side is blended point by point at the parameters ``x`` (``Airfoil.point``):
+    the chord fractions themselves wherever the parents' sides never turn back in
+    x, and the distance travelled along x round a nose that does (BG-184). No
+    intermediate airfoil is refitted, so a loft between equal airfoils reproduces
+    them exactly at every ``z``.
+
+    Returns
+    -------
+    tuple
+        ``(x_upper, upper, x_lower, lower)``, chord units, one sample per parameter.
     """
     w = float(np.clip(w, 0.0, 1.0))
     x = np.asarray(x, float)
@@ -259,22 +386,30 @@ def _morph_surfaces(fa, fb, w: float, x: np.ndarray, rule: str = "auto") -> tupl
         raise ValueError(f"airfoil_morph must be one of {', '.join(_MORPH_RULES)}; got {rule!r}")
     if rule == "pchip":
         raise ValueError('airfoil_morph="pchip" blends all stations at once (PchipMorph), not one bay')
+    xua, ua = _side_xy(fa, "upper", x)
+    xla, la = _side_xy(fa, "lower", x)
     if w <= 1e-15:
-        return np.asarray(fa.surface("upper", x), float), np.asarray(fa.surface("lower", x), float)
+        return xua, ua, xla, la
+    xub, ub = _side_xy(fb, "upper", x)
+    xlb, lb = _side_xy(fb, "lower", x)
     if w >= 1.0 - 1e-15:
-        return np.asarray(fb.surface("upper", x), float), np.asarray(fb.surface("lower", x), float)
+        return xub, ub, xlb, lb
 
     def lerp(s: float, xs: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+        # y on the chord grid: the thickness peaks only
         yu = (1.0 - s) * np.asarray(fa.surface("upper", xs), float) + s * np.asarray(fb.surface("upper", xs), float)
         yl = (1.0 - s) * np.asarray(fa.surface("lower", xs), float) + s * np.asarray(fb.surface("lower", xs), float)
         return yu, yl
 
+    def profile(s: float) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+        return (_mix(s, xua, xub), (1.0 - s) * ua + s * ub, _mix(s, xla, xlb), (1.0 - s) * la + s * lb)
+
     te_w = w  # the weight the trailing-edge gap follows: the rule's own (BG-057)
     if rule == "linear":
-        upper, lower = lerp(w, x)
+        x_up, upper, x_lo, lower = profile(w)
     elif rule == "smoothstep":
         te_w = _smoothstep(w)
-        upper, lower = lerp(te_w, x)
+        x_up, upper, x_lo, lower = profile(te_w)
     elif rule == "thickness" or not (_near_circle(fa) or _near_circle(fb)):
         # Lerp the surfaces in t/c, then scale thickness about the camber line so the
         # peak t/c is the lerped one (Airfoil.interpolate_by_thickness, evaluated at x).
@@ -288,20 +423,31 @@ def _morph_surfaces(fa, fb, w: float, x: np.ndarray, rule: str = "auto") -> tupl
         du, dl = lerp(s, dense)
         peak = float(np.max(du - dl))
         scale = t_c / peak if peak > 0.0 else 1.0
-        yu, yl = lerp(s, x)
+        x_up, yu, x_lo, yl = profile(s)
         camber, thick = 0.5 * (yu + yl), yu - yl
         upper, lower = camber + 0.5 * thick * scale, camber - 0.5 * thick * scale
     else:
         # auto, and the parents differ about the 60 % circle test
         te_w = _smoothstep(w) if _near_circle(fa) != _near_circle(fb) else w
-        upper, lower = lerp(te_w, x)
+        x_up, upper, x_lo, lower = profile(te_w)
     gap_a = abs(float(np.asarray(fa.surface("upper", 1.0)) - np.asarray(fa.surface("lower", 1.0))))
     gap_b = abs(float(np.asarray(fb.surface("upper", 1.0)) - np.asarray(fb.surface("lower", 1.0))))
     gap = (1.0 - te_w) * gap_a + te_w * gap_b
     mid = 0.5 * (float(upper[-1]) + float(lower[-1]))
     upper[-1] = mid + 0.5 * gap
     lower[-1] = mid - 0.5 * gap
-    return upper, lower
+    return x_up, upper, x_lo, lower
+
+
+def _morph_surfaces(fa, fb, w: float, x: np.ndarray, rule: str = "auto") -> tuple[np.ndarray, np.ndarray]:
+    """:func:`_morph_sides` as y on the chord grid ``x``: ``(upper, lower)``.
+
+    Where a blended side's samples are not at ``x`` (a parent's nose turns back,
+    BG-184), each x takes the outermost crossing, as ``Airfoil.surface`` does.
+    """
+    x = np.asarray(x, float)
+    x_up, upper, x_lo, lower = _morph_sides(fa, fb, w, x, rule)
+    return side_on_grid(x_up, upper, x, 1.0), side_on_grid(x_lo, lower, x, -1.0)
 
 
 #: Blend parameters sampled to invert a bay's peak ``t/c`` where the rule is not
@@ -399,32 +545,41 @@ def thickness_blend_weights(fa, fb, fraction, rule: str = "auto") -> np.ndarray:
     return s
 
 
-def _morph_surfaces_many(fa, fb, w: np.ndarray, x: np.ndarray, rule: str = "auto"
-                         ) -> tuple[np.ndarray, np.ndarray]:
-    """``_morph_surfaces`` for a weight vector. Parents are sampled once per bay."""
+def _morph_sides_many(fa, fb, w: np.ndarray, x: np.ndarray, rule: str = "auto"
+                      ) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    """``_morph_sides`` for a weight vector: ``(x_upper, upper, x_lower, lower)``, each
+    ``(len(w), len(x))``. Parents are sampled once per bay."""
     w = np.clip(np.asarray(w, float), 0.0, 1.0)
     x = np.asarray(x, float)
     if rule not in _MORPH_RULES:
         raise ValueError(f"airfoil_morph must be one of {', '.join(_MORPH_RULES)}; got {rule!r}")
-    ua = np.asarray(fa.surface("upper", x), float)
-    la = np.asarray(fa.surface("lower", x), float)
-    ub = np.asarray(fb.surface("upper", x), float)
-    lb = np.asarray(fb.surface("lower", x), float)
-    upper = np.broadcast_to(ua, (len(w), len(x))).copy()
-    lower = np.broadcast_to(la, (len(w), len(x))).copy()
+    xua, ua = _side_xy(fa, "upper", x)
+    xla, la = _side_xy(fa, "lower", x)
+    xub, ub = _side_xy(fb, "upper", x)
+    xlb, lb = _side_xy(fb, "lower", x)
+    shape = (len(w), len(x))
+    upper = np.broadcast_to(ua, shape).copy()
+    lower = np.broadcast_to(la, shape).copy()
+    x_up = np.broadcast_to(xua, shape).copy()
+    x_lo = np.broadcast_to(xla, shape).copy()
     end_a = w <= 1e-15
     end_b = w >= 1.0 - 1e-15
     live = ~end_a & ~end_b
     if np.any(end_b):
         upper[end_b] = ub
         lower[end_b] = lb
+        x_up[end_b] = xub
+        x_lo[end_b] = xlb
     if not np.any(live):
-        return upper, lower
+        return x_up, upper, x_lo, lower
     wl = w[live]
 
     def blend(s: np.ndarray, xs_u_a, xs_u_b, xs_l_a, xs_l_b) -> tuple[np.ndarray, np.ndarray]:
         s = s[:, None]
         return (1.0 - s) * xs_u_a + s * xs_u_b, (1.0 - s) * xs_l_a + s * xs_l_b
+
+    def along(s: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+        return _mix(s[:, None], xua, xub), _mix(s[:, None], xla, xlb)
 
     neither = not (_near_circle(fa) or _near_circle(fb))
     circle_diff = _near_circle(fa) != _near_circle(fb)
@@ -444,6 +599,7 @@ def _morph_surfaces_many(fa, fb, w: np.ndarray, x: np.ndarray, rule: str = "auto
         peak = np.max(du - dl, axis=1)
         scale = np.divide(t_c, peak, out=np.ones_like(t_c), where=peak > 0.0)
         yu, yl = blend(s, ua, ub, la, lb)
+        xu_l, xl_l = along(s)
         camber = 0.5 * (yu + yl)
         thick = yu - yl
         yu = camber + 0.5 * thick * scale[:, None]
@@ -451,8 +607,10 @@ def _morph_surfaces_many(fa, fb, w: np.ndarray, x: np.ndarray, rule: str = "auto
     elif rule == "smoothstep" or (rule == "auto" and circle_diff):
         te_w = _smoothstep_many(wl)
         yu, yl = blend(te_w, ua, ub, la, lb)
+        xu_l, xl_l = along(te_w)
     else:
         yu, yl = blend(wl, ua, ub, la, lb)
+        xu_l, xl_l = along(wl)
     gap_a = abs(float(np.asarray(fa.surface("upper", 1.0)) - np.asarray(fa.surface("lower", 1.0))))
     gap_b = abs(float(np.asarray(fb.surface("upper", 1.0)) - np.asarray(fb.surface("lower", 1.0))))
     gap = (1.0 - te_w) * gap_a + te_w * gap_b
@@ -461,7 +619,17 @@ def _morph_surfaces_many(fa, fb, w: np.ndarray, x: np.ndarray, rule: str = "auto
     yl[:, -1] = mid - 0.5 * gap
     upper[live] = yu
     lower[live] = yl
-    return upper, lower
+    x_up[live] = xu_l
+    x_lo[live] = xl_l
+    return x_up, upper, x_lo, lower
+
+
+def _morph_surfaces_many(fa, fb, w: np.ndarray, x: np.ndarray, rule: str = "auto"
+                         ) -> tuple[np.ndarray, np.ndarray]:
+    """``_morph_surfaces`` for a weight vector: y on the chord grid. Parents are sampled once per bay."""
+    x = np.asarray(x, float)
+    x_up, upper, x_lo, lower = _morph_sides_many(fa, fb, w, x, rule)
+    return side_on_grid_rows(x_up, upper, x, 1.0), side_on_grid_rows(x_lo, lower, x, -1.0)
 
 def _match(polyline: np.ndarray, points: np.ndarray, tol: float = 1e-9) -> np.ndarray:
     """Index of each of ``points`` among the vertices of ``polyline``."""

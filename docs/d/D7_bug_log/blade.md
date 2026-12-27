@@ -219,6 +219,7 @@ entries are from a retired repo-root log.
 | [BG-219](#bg-219) | `cap_id="between_webs"` built placeholder spar caps without a word when it found no cap | **Fixed** (#PRNUM) |
 | [BG-213](#bg-213) | A section's regions give part of one trailing-edge skin to the other where the skin curves across the tip's column | **Fixed** |
 | [BG-220](#bg-220) | The section solid mesh returned core triangles that are inside out, with no error | **Fixed** |
+| [BG-222](#bg-222) | The section solid mesh leaves a thin slit between a core and the skin beside the trailing-edge closure | **Open** (#613) |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
 cylinder cluster, pressure-skin holes, ParaView RGB, IEA 15 wrap, IEA 3.4
@@ -5071,3 +5072,18 @@ wall edge that turns the core triangle on it inside out, the edge that bows most
 `::test_a_mesh_with_an_element_inside_out_is_refused_bg220`.
 
 **Status.** Fixed (closes #605).
+
+## BG-222
+
+**Symptom.** `section_solid_mesh(cut, order=2)` with cores returned a mesh with a thin slit
+beside the trailing-edge closure: over a short length a core's boundary and the skin's inner
+face do not share their edges, and a gap a small fraction of the element size high stands
+between them. The closure element beside it has one corner slightly folded, with positive
+Jacobians at its Gauss points, so the check of BG-220 passes it. Nothing is raised. Seen on
+one section of a published blade; no layout of the catalogue shows it (#613).
+
+**Root cause.** Not traced. The mesher checks region areas (R14, Limit 10) and each element's
+Gauss points (Limit 11); it does not check that every edge inside the section is used by two
+elements, or an element's corners.
+
+**Status.** Open (#613).

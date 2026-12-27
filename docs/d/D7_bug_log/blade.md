@@ -216,6 +216,7 @@ entries are from a retired repo-root log.
 | [BG-214](#bg-214) | A layer's side edges were measured at one row only in the bay before its partition ends | **Fixed** |
 | [BG-216](#bg-216) | Two band window ends a hair apart along the span make a mesh bay of no length | **Open** (#601) |
 | [BG-218](#bg-218) | A one-column skin panel passes the longest edge of the sizing contract by 1 % | **Open** (#602) |
+| [BG-219](#bg-219) | `cap_id="between_webs"` built placeholder spar caps without a word when it found no cap | **Fixed** (#PRNUM) |
 | [BG-213](#bg-213) | A section's regions give part of one trailing-edge skin to the other where the skin curves across the tip's column | **Fixed** |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
@@ -5023,3 +5024,20 @@ contract's longest edge.
 The whole-catalogue survey finds the case; the test tier meshes one key of each layout and does not.
 
 **Status.** Open (#602).
+
+## BG-219
+
+**Symptom.** `blade_from_windio(doc, cap_id="between_webs")` on a file that names no spar cap and
+whose materials are all isotropic returned a blade with 5 mm placeholder caps and no cap windows,
+and said nothing. The default reading warns in the same situation (BG-208).
+
+**Root cause.** The spar box rule takes a cap to be a layer of a unidirectional material
+(orthotropic, $E_1 \ge 2 E_2$) on a box between two webs. With none it returns no cap, which is
+right; the reader then fell back to the placeholder gauge silently.
+
+**Fix.** The reader warns (`UserWarning`) that no cap was found, why, and how to name the caps with
+`cap_id=[...]`. A warning and not an error, as for the default reading: a blade with webs and no
+spar cap is a blade a file may describe. Test:
+`tests/blade/test_windio_spar_box.py::test_no_cap_found_between_the_webs_warns`.
+
+**Status.** Fixed (#PRNUM; issue #603).

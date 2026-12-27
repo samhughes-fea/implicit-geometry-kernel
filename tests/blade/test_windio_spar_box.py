@@ -97,3 +97,17 @@ def test_sides_in_different_boxes_raise_and_say_what_was_found():
 def test_without_materials_the_reader_asks_for_the_cap_names():
     with pytest.raises(ValueError, match=r"needs the file's materials.*cap_id=\["):
         blade_from_windio(_doc(materials=False), cap_id="between_webs")
+
+
+def test_no_cap_found_between_the_webs_warns():
+    # BG-219: with isotropic materials alone no layer passes for a spar cap, and the
+    # reader built placeholder caps without a word
+    doc = _doc()
+    doc["materials"] = [{"name": m["name"], "orth": 0, "E": 7.0e10} for m in MATERIALS]
+    with pytest.warns(UserWarning, match=r'cap_id="between_webs" found no spar cap.*cap_id=\['):
+        blade_from_windio(doc, cap_id="between_webs")
+
+
+def test_caps_found_between_the_webs_do_not_warn(recwarn):
+    blade_from_windio(_doc(), cap_id="between_webs")
+    assert not [w for w in recwarn if "found no spar cap" in str(w.message)]

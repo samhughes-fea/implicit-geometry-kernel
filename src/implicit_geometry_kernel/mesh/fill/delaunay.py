@@ -407,6 +407,12 @@ def _recover_boundary(pts: np.ndarray, tris: np.ndarray, n_boundary: int) -> np.
     return np.asarray(faces, np.int32)
 
 
+#: A triangle whose doubled area is under this share of its longest side squared has its three
+#: vertices in one line, to round-off. Boundary vertices in one line make such Delaunay triangles
+#: along the line, over edges that real triangles already stand on; an area in square metres
+#: does not tell them from small ones.
+_NO_AREA = 64.0 * float(np.finfo(float).eps)
+
 def _triangle_array(parts: list[np.ndarray]) -> np.ndarray:
     if not parts:
         return np.zeros((0, 3, 3), float)
@@ -470,7 +476,9 @@ def triangulate_ring(
     b = cloud[tris[:, 1]]
     c = cloud[tris[:, 2]]
     area = (b[:, 0] - a[:, 0]) * (c[:, 1] - a[:, 1]) - (b[:, 1] - a[:, 1]) * (c[:, 0] - a[:, 0])
-    keep = keep & (np.abs(area) > 1e-16)
+    longest = np.maximum(np.maximum(np.sum((b - a) ** 2, axis=1), np.sum((c - b) ** 2, axis=1)), np.sum((a - c) ** 2, axis=1))
+    # no area to round-off: three vertices in one line
+    keep = keep & (np.abs(area) > 1e-16) & (np.abs(area) > _NO_AREA * longest)
     idx = np.nonzero(keep)[0]
     if len(idx) == 0:
         return _triangle_array(_fan(pts))

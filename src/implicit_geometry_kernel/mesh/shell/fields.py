@@ -1040,45 +1040,61 @@ def assign_layer_extents(mesh, geo, extents: Sequence[Any]) -> LayerAssignment:
     cache: dict = {}
     offsets = _edge_offsets(mesh)
     moved = {name for name, _edge, _z in offsets}
+    rank = {id(e): k for k, e in enumerate(extents[k] for k in order)}
+    shared = tuple(getattr(mesh, "partition_shares", ()) or ())
     for i, part in enumerate(mesh.partition):
-        on_host = by_host.get(part)
-        if not on_host:
+        # An element beside a strip too narrow for elements of its own covers the strip,
+        # and takes the layers of the strip's partition at the strip's share of it (R9.42).
+        parts = shared[i] if shared and len(shared[i]) > 1 else ((part, 1.0),)
+        if not any(name in by_host for name, _s in parts):
             continue
         conn = list(mesh.elements[i])
-        nt = np.array([_node_t_on(geo, cache, part, nodes[j]) for j in conn])
         nz = nodes[conn, 2]
-        ok = np.isfinite(nt)
-        if not np.isfinite(t[i]):
-            if not ok.any():
+        found: dict = {}
+        for name, weight in parts:
+            on_host = by_host.get(name)
+            if not on_host:
                 continue
-            # An element that lies in one station's plane (where partitions merge on a
-            # row) has its centroid off the mid-surface; its nodes are on it (BG-136).
-            t[i] = float(np.mean(nt[ok]))
-        keys, ts, ss, src = [], [], [], []
-        for e in on_host:
-            if getattr(e, "mesh_lines", "all") == "span":
-                share = _covered_share(e, nt[ok], nz[ok], float(z[i])) if ok.sum() >= 2 else float(e.contains(t[i], z[i]))
-            elif e.name in moved and ok.sum() >= 2:
-                share = _covered_share(e, nt[ok], nz[ok], float(z[i]))
-                share = 0.0 if share <= _WHOLE_SHARE else 1.0 if share >= 1.0 - _WHOLE_SHARE else share
+            nt = np.array([_node_t_on(geo, cache, name, nodes[j]) for j in conn])
+            ok = np.isfinite(nt)
+            if name == part:
+                if not np.isfinite(t[i]):
+                    if not ok.any():
+                        continue
+                    # An element that lies in one station's plane (where partitions merge on a
+                    # row) has its centroid off the mid-surface; its nodes are on it (BG-136).
+                    t[i] = float(np.mean(nt[ok]))
+                t_on = float(t[i])
+            elif ok.any():
+                t_on = float(np.mean(nt[ok]))
             else:
-                share = 1.0 if bool(e.contains(t[i], z[i])) else 0.0
-            if share <= 1e-9:
                 continue
-            th = float(e.thickness_at(t[i], z[i])) if bool(e.contains(t[i], z[i])) else _thickness_inside(e, t[i], z[i])
-            if th < 0.0:
-                raise ValueError(f"layer extent {e.name!r} has a negative thickness")
-            keys.append(e.layer)
-            ts.append(th * share)
-            ss.append(share)
-            src.append(e)
-        if keys:
-            layers[i], thick[i], shares[i], sources[i] = tuple(keys), tuple(ts), tuple(ss), tuple(src)
+            for e in on_host:
+                if getattr(e, "mesh_lines", "all") == "span":
+                    share = _covered_share(e, nt[ok], nz[ok], float(z[i])) if ok.sum() >= 2 else float(e.contains(t_on, z[i]))
+                elif e.name in moved and ok.sum() >= 2:
+                    share = _covered_share(e, nt[ok], nz[ok], float(z[i]))
+                    share = 0.0 if share <= _WHOLE_SHARE else 1.0 if share >= 1.0 - _WHOLE_SHARE else share
+                else:
+                    share = 1.0 if bool(e.contains(t_on, z[i])) else 0.0
+                share *= weight
+                if share <= 1e-9:
+                    continue
+                th = float(e.thickness_at(t_on, z[i])) if bool(e.contains(t_on, z[i])) else _thickness_inside(e, t_on, z[i])
+                if th < 0.0:
+                    raise ValueError(f"layer extent {e.name!r} has a negative thickness")
+                was = found.get(e.layer)
+                found[e.layer] = (rank[id(e)], th * share, share, e) if was is None else (
+                    was[0], was[1] + th * share, was[2] + share, was[3])
+            if name == part and ok.sum() >= 2:
+                straddles[i] = any(_strictly_both_sides(e, nt[ok], nz[ok], _edge_slack(offsets, cache, part, e.name, nz[ok]))
+                                   for e in on_host
+                                   if getattr(e, "mesh_lines", "all") == "all")
+        if found:
+            stack = sorted(found.items(), key=lambda item: item[1][0])
+            layers[i] = tuple(key for key, _v in stack)
+            thick[i], shares[i], sources[i] = (tuple(v[k] for _key, v in stack) for k in (1, 2, 3))
             covered[i] = True
-        if ok.sum() >= 2:
-            straddles[i] = any(_strictly_both_sides(e, nt[ok], nz[ok], _edge_slack(offsets, cache, part, e.name, nz[ok]))
-                               for e in on_host
-                               if getattr(e, "mesh_lines", "all") == "all")
     angles: tuple[tuple[float, ...], ...] = ()
     if any(getattr(e, "fibre", None) is not None for e in extents):
         from implicit_geometry_kernel.mesh.shell.fibre import layer_angles

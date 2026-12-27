@@ -193,6 +193,11 @@ class ShellMesh:
     coordinate of ``ShellGraph.arc_intervals`` (decision 0037) or the distance along
     the member; NaN for a node inside a face. With the node's ``z`` this is the parameter
     point the node is the geometry at."""
+    partition_shares: tuple[tuple[tuple[str, float], ...], ...] = ()
+    """Per element, ``((partition, share), ...)``: the partitions the element covers and its
+    share of area on each, its own first (R9.42). An element beside a strip narrower than a
+    tenth of the local edge covers the strip, and carries its wall and layers at that share.
+    Empty where every element is wholly on its own partition."""
     layer_angles: tuple[tuple[float, ...], ...] = ()
     """Per element, aligned with ``layers``: each layer's fibre angle in radians,
     counter-clockwise about the element normal from ``e1`` of its laminate frame E

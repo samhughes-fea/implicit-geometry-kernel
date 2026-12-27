@@ -1,8 +1,11 @@
 """ctypes binding to ``libgeos_c``. WKB in, WKB out.
 
-Locate the library with ``GEOS_LIBRARY_PATH``, then conda prefixes, then the
-system loader (``find_library("geos_c")``), then the copy bundled in an installed
-Shapely wheel. A later C++ kernel links the same C API.
+The library is looked for in one fixed order, the same on every platform and whatever
+was imported before: the file ``GEOS_LIBRARY_PATH`` names (a path that cannot be loaded
+is an error, not a reason to try the next), the active conda prefix, the copy bundled
+in an installed Shapely wheel, and last the system loader (``find_library("geos_c")``).
+:func:`library_path` and :func:`geos_version` report what was loaded. A later C++ kernel
+links the same C API.
 """
 
 from __future__ import annotations
@@ -46,9 +49,6 @@ def _on_error(msg: bytes | None) -> None:
 
 def _candidate_paths() -> list[Path]:
     out: list[Path] = []
-    env = os.environ.get("GEOS_LIBRARY_PATH")
-    if env:
-        out.append(Path(env))
     prefix = os.environ.get("CONDA_PREFIX")
     if prefix:
         root = Path(prefix)
@@ -61,9 +61,8 @@ def _candidate_paths() -> list[Path]:
                 root / "lib" / "libgeos_c.dylib",
             ]
         )
-    found = ctypes.util.find_library("geos_c")
-    if found:
-        out.append(Path(found))
+    # the system loader comes last, in ``_load_lib``: on Linux it gives a bare name, on
+    # macOS a full path, and the order must not depend on that (BG-225)
     out.extend(_shapely_wheel_paths())
     return out
 
@@ -93,8 +92,16 @@ def _shapely_wheel_paths() -> list[Path]:
 
 def _load_lib():
     last: Exception | None = None
+    named = os.environ.get("GEOS_LIBRARY_PATH")
+    if named:
+        try:
+            if sys.platform == "win32" and Path(named).parent.is_dir():
+                os.add_dll_directory(str(Path(named).parent))
+            return ctypes.CDLL(named)
+        except OSError as exc:
+            raise OSError(f"GEOS_LIBRARY_PATH names {named!r}, which could not be loaded as libgeos_c: {exc}") from exc
     for path in _candidate_paths():
-        if not path.exists() and path.suffix != "":
+        if not path.exists():
             continue
         try:
             if sys.platform == "win32" and path.parent.is_dir():
@@ -152,6 +159,15 @@ def _bind(lib) -> None:
     lib.GEOSGeom_setPrecision_r.restype = p
     lib.GEOSMakeValid_r.argtypes = [p, p]
     lib.GEOSMakeValid_r.restype = p
+    if hasattr(lib, "GEOSMakeValidWithParams_r"):
+        lib.GEOSMakeValidParams_create_r.argtypes = [p]
+        lib.GEOSMakeValidParams_create_r.restype = p
+        lib.GEOSMakeValidParams_destroy_r.argtypes = [p, p]
+        lib.GEOSMakeValidParams_destroy_r.restype = None
+        lib.GEOSMakeValidParams_setMethod_r.argtypes = [p, p, ctypes.c_int]
+        lib.GEOSMakeValidParams_setMethod_r.restype = ctypes.c_int
+        lib.GEOSMakeValidWithParams_r.argtypes = [p, p, p]
+        lib.GEOSMakeValidWithParams_r.restype = p
     lib.GEOSGeom_createCollection_r.argtypes = [p, ctypes.c_int, ctypes.POINTER(p), ctypes.c_uint]
     lib.GEOSGeom_createCollection_r.restype = p
     lib.GEOSisValidReason_r.argtypes = [p, p]
@@ -460,17 +476,50 @@ def unary_union(wkbs: bytes | list[bytes]) -> bytes:
         _destroy(h, out)
 
 
+#: ``GEOSMakeValidMethods``: the repair that keeps each ring's own inside (GEOS 3.10).
+_MAKE_VALID_STRUCTURE = 1
+
+
 def make_valid(wkb: bytes) -> bytes:
-    """WKB of a valid geometry covering the same points as ``wkb`` (GEOS ``MakeValid``)."""
+    """WKB of a valid geometry covering the same points as ``wkb`` (GEOS ``MakeValid``).
+
+    GEOS's default repair rebuilds the polygons from the noded linework. Where a ring
+    pinches shut on itself and crosses by round-off (a C-shaped region whose mouth
+    closes), that repair fills the enclosed pocket, so the result gains the pocket's
+    area (BG-225). A repair whose area leaves the input's by more than
+    :data:`OVERLAY_AREA_RTOL` is therefore done again by the method that keeps each
+    ring's own inside; if that one keeps the area it is returned, and the choice is
+    recorded as a ``clamp`` event. A ring that truly crosses itself has no area to
+    keep, and keeps the default repair.
+    """
     h = _handle()
     geom = _from_wkb(h, wkb)
-    out = None
+    out = alt = params = None
     try:
         out = _GEOS_C.GEOSMakeValid_r(h, geom)
+        whole = _measure(h, geom, "GEOSArea_r")
+        gained = _measure(h, out, "GEOSArea_r") - whole
+        if abs(gained) > OVERLAY_AREA_RTOL * whole and hasattr(_GEOS_C, "GEOSMakeValidWithParams_r"):
+            params = _GEOS_C.GEOSMakeValidParams_create_r(h)
+            _GEOS_C.GEOSMakeValidParams_setMethod_r(h, params, _MAKE_VALID_STRUCTURE)
+            alt = _GEOS_C.GEOSMakeValidWithParams_r(h, geom, params)
+            if alt and abs(_measure(h, alt, "GEOSArea_r") - whole) <= OVERLAY_AREA_RTOL * whole:
+                _repair_redone(gained)
+                return _to_wkb(h, alt)
         return _to_wkb(h, out)
     finally:
+        if params:
+            _GEOS_C.GEOSMakeValidParams_destroy_r(h, params)
         _destroy(h, geom)
         _destroy(h, out)
+        _destroy(h, alt)
+
+
+def _repair_redone(gained: float) -> None:
+    from implicit_geometry_kernel.provenance import emit_event
+
+    emit_event("clamp", "geos.lib", "polygon repaired ring by ring: the repair from the linework changed its area",
+               area_changed_m2=gained, geos=geos_version())
 
 
 def is_valid(wkb: bytes) -> bool:

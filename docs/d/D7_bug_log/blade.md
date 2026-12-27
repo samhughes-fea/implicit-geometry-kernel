@@ -4991,13 +4991,31 @@ emptied piece went to the nearest wall as left-over material, so the tiling stil
 Nothing checked an overlay's result, nothing checked that every wall of the graph has a region,
 and the tests ran on one GEOS version.
 
+**Second form.** On the same GEOS a sandwich core of a published blade kept a strip of the spar
+cap beside it, so both regions counted the strip. No overlay was wrong there. The core's ring
+runs two whiskers of no width round the cap's pocket (along the skin and down a web face), and
+on GEOS 3.12.1 its vertices fell so that the ring crossed itself at round-off once moved to the
+blade frame. `ensure_polygon` repaired it with GEOS's default `MakeValid`, which rebuilds the
+polygons from the noded linework and so filled the pocket: the repair added the cap's strip to
+the core, on any GEOS given those vertices. The repair recorded the area before and after, and
+nothing compared them; nothing checked that the regions do not overlap.
+
 **Fix.** Every difference and intersection through the GEOS binding is checked by its area
 identity, $A(a \setminus b) + A(a \cap b) = A(a)$, to the coincidence tolerance
 (`geos.lib.OVERLAY_AREA_RTOL`). One that fails is redone with snap rounding on a grid of
 $10^{-12}$ of the first operand's boundary length (`OVERLAY_REDO_GRID`) and recorded as a `clamp`
 event; one that still fails raises. `solid_regions` raises when a wall of the shell graph longer
-than the bands' reach has no region. A CI job runs the geometry tests of the fast tier on the
+than the bands' reach has no region. `geos.lib.make_valid` compares the repaired area with the
+input's, and where they differ repairs ring by ring instead (GEOS's structure method), which
+keeps each ring's own inside, with a `clamp` event; a ring that truly crosses itself keeps the
+default repair. `solid_regions` then checks the whole section: the regions' areas must sum to
+the area of their union, and to the area of the chord-frame constructive polygons they are cut
+from (the ring formula, with no overlay of the regions in between), both to
+`REGION_TILING_RTOL`, and it raises otherwise. The library search order is now the same on
+every platform (`GEOS_LIBRARY_PATH`, conda, the Shapely wheel, the system loader last), and a
+`GEOS_LIBRARY_PATH` that cannot be loaded is an error. A CI job runs the geometry tests of the fast tier on the
 distribution's GEOS. Tests: `tests/geos/test_checked_overlay.py` (the pair of polygons, the redo
-and its event, the cut and its mesh, the missing wall).
+and its event, the cut and its mesh, the missing wall, a synthetic core with whiskers round a
+cap's pocket, overlapping and short regions, the load order).
 
 **Status.** Fixed (#610, #PRNUM).

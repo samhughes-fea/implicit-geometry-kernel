@@ -162,3 +162,89 @@ def test_a_wall_left_without_a_region_raises(monkeypatch):
     monkeypatch.setattr(regions.OPS, "difference", difference)
     with pytest.raises(ValueError, match="without a region"):
         _blade().section_at(1.5).solid_regions()
+
+
+def test_a_repair_keeps_a_core_out_of_the_cap_it_wraps():
+    # A core with two whiskers of no width round a cap's pocket, and a part of no area
+    # closing the pocket: the shape a core met at a web foot. GEOS's default repair
+    # rebuilds the polygon from its linework and fills the pocket, so the core gained
+    # the cap's area; on GEOS 3.12.1 the vertices of one published section fell that way.
+    from implicit_geometry_kernel.geos import MultiPolygon, Polygon
+    from implicit_geometry_kernel.section.boundary import OPS, ensure_polygon
+
+    core = MultiPolygon([Polygon([(0, 0), (2.5, 0), (2, 0), (2, 1), (3, 1), (3, 0), (3, 3), (0, 3)]),
+                         Polygon([(3, 0), (3.001, 0), (2.5, 0)])])
+    cap = Polygon([(2, 0), (3, 0), (3, 1), (2, 1)])
+    assert not core.is_valid
+    with capture_events() as events:
+        mended = ensure_polygon(core)
+    assert mended.is_valid
+    assert mended.area == pytest.approx(core.area, rel=1e-12)
+    assert OPS.intersection(mended, cap).area == pytest.approx(0.0, abs=1e-12)
+    redone = [e for e in events if e.kind == "clamp" and e.where == "geos.lib"]
+    assert len(redone) == 1
+    assert redone[0].data["area_changed_m2"] == pytest.approx(cap.area, rel=1e-12)
+
+
+def test_a_ring_that_truly_crosses_itself_keeps_the_default_repair():
+    from implicit_geometry_kernel.geos import Polygon
+
+    bow = Polygon([(0, 0), (2, 2), (2, 0), (0, 2)])
+    with capture_events() as events:
+        mended = loads(lib.make_valid(bow.wkb))
+    assert mended.area == pytest.approx(2.0, rel=1e-12)
+    assert not [e for e in events if e.kind == "clamp"]
+
+
+def _solid_regions_module():
+    import importlib
+
+    return importlib.import_module("implicit_geometry_kernel.blade.solid_regions")
+
+
+def test_the_regions_of_a_cut_tile_its_material():
+    regions = _solid_regions_module()
+    cut = _blade().section_at(1.5)
+    total, joined, source = regions._tiling(cut.solid_regions(), regions._chord_polygons(cut), float(cut.scale or 1.0))
+    assert total == pytest.approx(joined, rel=regions.REGION_TILING_RTOL)
+    assert total == pytest.approx(source, rel=regions.REGION_TILING_RTOL)
+
+
+def test_regions_that_overlap_raise(monkeypatch):
+    # a core or web that keeps a strip of its neighbours: both regions count the strip
+    regions = _solid_regions_module()
+    real = regions.constructive_polygons
+
+    def constructive_polygons(cut):
+        polys = real(cut)
+        last = list(polys)[-1]
+        return {**polys, last: regions.OPS.buffer(polys[last], 1.0e-3)}
+
+    monkeypatch.setattr(regions, "constructive_polygons", constructive_polygons)
+    with pytest.raises(ValueError, match="solid regions overlap"):
+        _blade().section_at(1.5).solid_regions()
+
+
+def test_regions_that_lose_material_raise(monkeypatch):
+    regions = _solid_regions_module()
+    real = regions._despike
+
+    def despike(geom, *args, **kwargs):
+        out = real(geom, *args, **kwargs)
+        return regions.OPS.buffer(out, -1.0e-4)
+
+    monkeypatch.setattr(regions, "_despike", despike)
+    with pytest.raises(ValueError, match="do not hold the section's material"):
+        _blade().section_at(1.5).solid_regions()
+
+
+def test_a_named_library_that_cannot_be_loaded_is_an_error(monkeypatch, tmp_path):
+    monkeypatch.setenv("GEOS_LIBRARY_PATH", str(tmp_path / "libgeos_c.so.none"))
+    with pytest.raises(OSError, match="GEOS_LIBRARY_PATH names"):
+        lib._load_lib()
+
+
+def test_the_system_library_is_looked_for_last(monkeypatch):
+    monkeypatch.delenv("GEOS_LIBRARY_PATH", raising=False)
+    monkeypatch.setattr(lib.ctypes.util, "find_library", lambda name: "/nowhere/libgeos_c.so")
+    assert "/nowhere/libgeos_c.so" not in {str(p) for p in lib._candidate_paths()}

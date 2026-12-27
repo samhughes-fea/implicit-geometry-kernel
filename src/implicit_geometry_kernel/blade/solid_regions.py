@@ -277,13 +277,51 @@ def constructive_polygons(cut: Any) -> dict[str, Any]:
     ValueError
         The cut has no section host to build the constructive polygons from.
     """
+    if getattr(cut, "host", None) is None:
+        raise ValueError("solid_regions needs a cut with its section host (BladeGeometry.section_at)")
+    return {k: _to_blade(cut, v) for k, v in _chord_polygons(cut).items()}
+
+
+def _chord_polygons(cut: Any) -> dict[str, Any]:
     from implicit_geometry_kernel.section.boundary.cores import emit_constructive_polygons
 
-    host = getattr(cut, "host", None)
-    if host is None:
-        raise ValueError("solid_regions needs a cut with its section host (BladeGeometry.section_at)")
-    return {str(k): _to_blade(cut, v) for k, v in emit_constructive_polygons(host, chord_frame=True).items()
+    return {str(k): v for k, v in emit_constructive_polygons(cut.host, chord_frame=True).items()
             if not is_residual_label(str(k))}
+
+
+#: How far the regions' areas may be from tiling the section, as a fraction of the
+#: section's material: each region may drop parts below the coincidence tolerance times
+#: the wall's area (round-off slivers of the overlays), so the sum over the regions holds
+#: to a few hundred of those, and no further.
+REGION_TILING_RTOL: float = 1.0e3 * DEFAULT_TOLERANCES.coincident
+
+
+def _tiling(regions: Any, chord: dict[str, Any], scale: float) -> tuple[float, float, float]:
+    """The regions' summed area, the area of their union, and the source polygons' area."""
+    total = float(sum(_area(r.polygon) for r in regions))
+    joined = _area(unary_union([r.polygon for r in regions])) if regions else 0.0
+    # the ring formula on the chord-frame polygons, before the move to the blade frame
+    # and the split among the walls: no overlay of this module stands between
+    source = float(sum(_area(p) for p in chord.values())) / (scale * scale)
+    return total, float(joined), source
+
+
+def _check_tiling(cut: Any, regions: Any, chord: dict[str, Any]) -> None:
+    total, joined, source = _tiling(regions, chord, float(getattr(cut, "scale", 1.0) or 1.0))
+    slack = REGION_TILING_RTOL * max(total, source)
+    if abs(total - joined) > slack:
+        pairs = [(a.name, b.name, _area(OPS.intersection(a.polygon, b.polygon)))
+                 for i, a in enumerate(regions) for b in regions[i + 1:]]
+        a_name, b_name, shared = max(pairs, key=lambda q: q[2])
+        raise ValueError(
+            f"the section's solid regions overlap: their areas sum to {total:.6e} m2 and their union has "
+            f"{joined:.6e} m2; {a_name!r} and {b_name!r} share {shared:.3e} m2. Report it with the GEOS version "
+            "(implicit_geometry_kernel.geos.lib.geos_version())")
+    if abs(total - source) > slack:
+        raise ValueError(
+            f"the section's solid regions do not hold the section's material: their areas sum to {total:.6e} m2 "
+            f"and the constructive polygons they are cut from have {source:.6e} m2. Report it with the GEOS "
+            "version (implicit_geometry_kernel.geos.lib.geos_version())")
 
 
 def solid_regions(cut: Any) -> tuple[SolidRegion, ...]:
@@ -418,6 +456,7 @@ def solid_regions(cut: Any) -> tuple[SolidRegion, ...]:
         kind = run.kind if run is not None else label.rstrip("0123456789").rstrip("_")
         layers = tuple(run.layers) if run is not None else (label,)
         out.append(SolidRegion(label, kind, layers, _despike(poly)))
+    _check_tiling(cut, tuple(out), _chord_polygons(cut))
     return tuple(out)
 
 

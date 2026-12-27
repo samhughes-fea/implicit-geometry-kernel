@@ -22,7 +22,6 @@ log at the repository root; the blade log says which.
 
 - [BG-218](D7_bug_log/blade.md#bg-218): a one-column skin panel passes the longest edge of the shell sizing contract by 1 % on one five-web layout (#602).
 - [BG-216](D7_bug_log/blade.md#bg-216): two band window ends a hair apart along the span make a shell mesh bay of no length (#601).
-- [BG-184](D7_bug_log/blade.md#bg-184): a thick aerofoil from points folds back at a blunt leading edge, on two published blades' root aerofoils (#584); fixed: each side keeps its own curve (#PRNUM).
 - [BG-205](D7_bug_log/blade.md#bg-205): a section's cavity cores are cut along plumb lines where its webs lean, at the root of a published blade.
 - [BG-183](D7_bug_log/blade.md#bg-183): a windIO blade with a spar cap on one side only gets a floor-thick cap on the other side; no published blade has one-sided caps (#582).
 - [BG-155](D7_bug_log/blade.md#bg-155): the section solid mesh has a slit between a web and the end face of a cap thicker than the element size; the filled section's torsion constant is 0.9 % low on a 20 mm cap with every default (#557).

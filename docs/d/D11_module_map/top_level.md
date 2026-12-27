@@ -5,11 +5,11 @@
 
 implicit_geometry_kernel — geometry of blade and wing cross-sections.
 
-7 modules, 1,508 lines, 57 public names. ↑ [Module map](../D11_module_map.md)
+7 modules, 1,485 lines, 57 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel`
 
-implicit_geometry_kernel — geometry of blade and wing cross-sections. Package, 114 lines, [source](../../../src/implicit_geometry_kernel/__init__.py).
+implicit_geometry_kernel — geometry of blade and wing cross-sections. Package, 106 lines, [source](../../../src/implicit_geometry_kernel/__init__.py).
 
 ## `implicit_geometry_kernel._deprecation`
 
@@ -25,13 +25,13 @@ Deprecation shims (renamed arguments, fields and module names, deprecated callab
 
 ## `implicit_geometry_kernel._env`
 
-Environment settings of the kernel: `IGK_<NAME>`, with the old `SECTION_GEOMETRY_<NAME>` for one release. Module, 42 lines, [source](../../../src/implicit_geometry_kernel/_env.py).
+Environment settings of the kernel: `IGK_<NAME>`. Module, 27 lines, [source](../../../src/implicit_geometry_kernel/_env.py).
 
 | Name | Kind | Summary |
 |---|---|---|
-| `env_source` | function | The variable that sets `name` and its value: `IGK_<name>`, else the old name (with a warning), else `None`. |
-| `env_setting` | function | The value of `IGK_<name>`, else of the old `SECTION_GEOMETRY_<name>` (with a warning), else `default`. |
-| `env_flag` | function | Whether `IGK_<name>` (or the old name) is `1`, `true` or `yes`. |
+| `env_source` | function | The variable that sets `name` and its value: `IGK_<name>`, else `None`. |
+| `env_setting` | function | The value of `IGK_<name>`, else `default`. |
+| `env_flag` | function | Whether `IGK_<name>` is `1`, `true` or `yes`. |
 
 ## `implicit_geometry_kernel._numeric`
 

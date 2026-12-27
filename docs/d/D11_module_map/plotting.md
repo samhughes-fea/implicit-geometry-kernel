@@ -5,11 +5,11 @@
 
 Matplotlib helpers behind extra `[plots]`.
 
-13 modules, 3,304 lines, 50 public names. ↑ [Module map](../D11_module_map.md)
+13 modules, 3,294 lines, 50 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.plotting`
 
-Matplotlib helpers behind extra `[plots]`. Package, 42 lines, [source](../../../src/implicit_geometry_kernel/plotting/__init__.py).
+Matplotlib helpers behind extra `[plots]`. Package, 32 lines, [source](../../../src/implicit_geometry_kernel/plotting/__init__.py).
 
 ## `implicit_geometry_kernel.plotting.blade`
 

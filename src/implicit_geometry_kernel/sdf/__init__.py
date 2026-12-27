@@ -38,7 +38,6 @@ Protocol:
 
 from __future__ import annotations
 
-from implicit_geometry_kernel._deprecation import deprecated_exports
 
 from implicit_geometry_kernel.sdf.kernels import (
     SDFCallable,
@@ -186,11 +185,3 @@ __all__ = [
     "chord_stations", "resolve_spacing", "naca_four_digit_thickness", "naca_four_digit_vertices",
     "naca_five_digit_vertices", "naca_six_series_vertices", "sdf_polyline_unsigned_numba", "shape_velocity",
 ]
-
-__deprecated__ = {
-    # old public name: (where it lives now, what to use instead); warns until 0.9.18
-    "compile_expr": ("implicit_geometry_kernel.sdf.nodes.csg:compile_expr", "Expr with union_expr"),
-    "flapwise_aligned_web_angle": ("implicit_geometry_kernel.sdf.kernels.transforms:flapwise_aligned_web_angle", "nothing public (an internal helper)"),
-    "intersect_expr": ("implicit_geometry_kernel.sdf.nodes.csg:intersect_expr", "Expr with union_expr"),
-}
-__getattr__ = deprecated_exports(__name__, __deprecated__, removed_in="0.9.18")

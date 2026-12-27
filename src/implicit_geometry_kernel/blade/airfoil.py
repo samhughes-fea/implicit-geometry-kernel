@@ -390,7 +390,7 @@ class Airfoil:
         One y per x: where the side turns back in x (a blunt nose drawn with few
         points), it is the outermost of the side's crossings at that x, the largest
         y on the upper side and the smallest on the lower (BG-184).
-        :meth:`point` follows the side's own curve there.
+        ``point`` follows the side's own curve there.
 
         Parameters
         ----------
@@ -427,8 +427,8 @@ class Airfoil:
         Returns
         -------
         bool
-            True where the side's own curve turns back in x; its :meth:`surface` is then
-            the outermost crossing and :meth:`point` follows the curve (BG-184).
+            True where the side's own curve turns back in x; its ``surface`` is then
+            the outermost crossing and ``point`` follows the curve (BG-184).
         """
         return bool(np.any(np.diff(self._curve(side)[:, 0]) < 0.0))
 

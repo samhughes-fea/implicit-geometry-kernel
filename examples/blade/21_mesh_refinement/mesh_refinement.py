@@ -92,16 +92,20 @@ def point_to_polyline(points, poly):
 
 
 def fidelity(mesh):
-    """Largest node distance from the mid ring, and largest chord-to-arc height over epsilon."""
-    off, sag = 0.0, 0.0
+    """Largest node distance from the mid ring, and largest chord-to-arc height over epsilon
+    over the stations and at the root alone."""
+    off, sag, at_root = 0.0, 0.0, 0.0
     for z in CHECK_Z:
         ring, mid = station_ring(mesh, z), mid_ring(z)
         off = max(off, float(point_to_polyline(ring, mid).max()))
         dense = np.concatenate([a + np.linspace(0, 1, 8, endpoint=False)[:, None] * (b - a) for a, b in zip(mid[:-1], mid[1:])])
         closed = np.vstack([ring, ring[:1]])
         eps = EPS_OVER_C * float(GEO.section_at(z).chord)
-        sag = max(sag, float(point_to_polyline(dense, closed).max()) / eps)
-    return off, sag
+        here = float(point_to_polyline(dense, closed).max()) / eps
+        sag = max(sag, here)
+        if z == CHECK_Z[0]:
+            at_root = here
+    return off, sag, at_root
 
 
 def skin_flux(mesh):
@@ -147,10 +151,10 @@ def run_study():
             t0 = time.perf_counter()
             mesh = shell_mesh(GEO, h=float(h), method=method)
             secs = time.perf_counter() - t0
-            off, sag = fidelity(mesh)
+            off, sag, sag_root = fidelity(mesh)
             rows[method].append(dict(
                 h=float(h), secs=secs, mesh=mesh, n_nodes=len(mesh.nodes), n_elements=len(mesh.elements),
-                problems=check_shell_mesh(mesh), quality=quad_quality(mesh), off=off, sag=sag,
+                problems=check_shell_mesh(mesh), quality=quad_quality(mesh), off=off, sag=sag, sag_root=sag_root,
                 flux=skin_flux(mesh) / (2.0 * volume) - 1.0,
             ))
     return rows, volume
@@ -184,7 +188,12 @@ def check_study(rows):
         + ", ".join(f"h = {x['h']:g}: {x['off'] * 1e3:.0e}, {x['sag']:.2f}" for x in part)
     )
     assert all(x["off"] < 1e-9 for x in part)
-    assert all(x["sag"] <= 1.02 for x in part) and part[-1]["sag"] < 0.95
+    assert all(x["sag"] <= 1.02 for x in part)
+    # The height falls below epsilon only where h is below the sagitta edge of the nose,
+    # sqrt(8 r epsilon) with the NACA nose radius r = 1.1019 (t/c)^2 c: 0.031 m at the root's
+    # chord, 0.024 m at the rib's, so at h = 0.03 m the root has fallen and the rib has not
+    print(f"   at the root alone, h = {part[-1]['h']:g}: {part[-1]['sag_root']:.2f}")
+    assert part[-1]["sag_root"] < 0.95
     flux = [abs(x["flux"]) for x in part]
     assert flux[-1] < flux[0] and flux[-1] < 2e-3
     print(

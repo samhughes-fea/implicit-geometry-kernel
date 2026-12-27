@@ -204,7 +204,7 @@ entries are from a retired repo-root log.
 | [BG-181](#bg-181) | A windIO blade's cap gauge adds the suction and pressure caps | **Fixed** |
 | [BG-182](#bg-182) | A windIO blade gets spar caps where its file has none | **Fixed** |
 | [BG-183](#bg-183) | A windIO blade with a spar cap on one side only gets a floor-thick cap on the other | **Open** (#582) |
-| [BG-184](#bg-184) | A thick aerofoil from points folds back at a blunt leading edge | Fixed (#584, #PRNUM) |
+| [BG-184](#bg-184) | A thick aerofoil from points folds back at a blunt leading edge | Fixed (#584, #608) |
 | [BG-205](#bg-205) | A section's cavity cores are cut along plumb lines where its webs lean | **Open** |
 | [BG-207](#bg-207) | The shell graph gives the skin a piece of spar cap that runs on past a web's foot | **Fixed** |
 | [BG-208](#bg-208) | `cap_id="between_webs"` takes aft panels and plies over the cap as spar cap, and can miss a cap | **Fixed** |
@@ -216,7 +216,7 @@ entries are from a retired repo-root log.
 | [BG-214](#bg-214) | A layer's side edges were measured at one row only in the bay before its partition ends | **Fixed** |
 | [BG-216](#bg-216) | Two band window ends a hair apart along the span make a mesh bay of no length | **Open** (#601) |
 | [BG-218](#bg-218) | A one-column skin panel passes the longest edge of the sizing contract by 1 % | **Open** (#602) |
-| [BG-219](#bg-219) | `cap_id="between_webs"` built placeholder spar caps without a word when it found no cap | **Fixed** (#PRNUM) |
+| [BG-219](#bg-219) | `cap_id="between_webs"` built placeholder spar caps without a word when it found no cap | **Fixed** (#608) |
 | [BG-213](#bg-213) | A section's regions give part of one trailing-edge skin to the other where the skin curves across the tip's column | **Fixed** |
 | [BG-220](#bg-220) | The section solid mesh returned core triangles that are inside out, with no error | **Fixed** |
 | [BG-222](#bg-222) | The section solid mesh leaves a thin slit between a core and the skin beside the trailing-edge closure | **Open** (#613) |
@@ -4733,7 +4733,7 @@ loft between two such sections), and the V10 outline check, which measures both 
 and the outline's turns, failed before the fix on the published blades with such an
 aerofoil and passes on all after it.
 
-**Status.** Fixed (#PRNUM).
+**Status.** Fixed (#608).
 
 ## BG-160
 
@@ -5042,7 +5042,7 @@ right; the reader then fell back to the placeholder gauge silently.
 spar cap is a blade a file may describe. Test:
 `tests/blade/test_windio_spar_box.py::test_no_cap_found_between_the_webs_warns`.
 
-**Status.** Fixed (#PRNUM; issue #603).
+**Status.** Fixed (#608; issue #603).
 
 ## BG-220
 

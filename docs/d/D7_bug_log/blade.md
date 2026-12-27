@@ -215,6 +215,7 @@ entries are from a retired repo-root log.
 | [BG-211](#bg-211) | A partition edge on the start of the skin loop is no mesh line, and elements across it lost the other partition's layers | **Fixed** |
 | [BG-214](#bg-214) | A layer's side edges were measured at one row only in the bay before its partition ends | **Fixed** |
 | [BG-216](#bg-216) | Two band window ends a hair apart along the span make a mesh bay of no length | **Open** (#601) |
+| [BG-218](#bg-218) | A one-column skin panel passes the longest edge of the sizing contract by 1 % | **Open** (#602) |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
 cylinder cluster, pressure-skin holes, ParaView RGB, IEA 15 wrap, IEA 3.4
@@ -4955,3 +4956,18 @@ closure contacts found by bisection); an authored end is a row exactly (decision
 them with a message that names the two bands.
 
 **Status.** Open (#601).
+
+## BG-218
+
+**Symptom.** On the layout 5C-CN-PA-0R at $h$ = 0.12 m two quads have an edge of 0.182 m, against
+the sizing contract's longest edge of $1.5\,h$ = 0.18 m. They are in the skin panel aft of the last
+cap on each side, one column wide: 0.170 m at one row and 0.182 m at the next.
+
+**Root cause.** A segment keeps its column count while its width grows by the count's slack
+(`_COUNT_SLACK`), so that counts do not flicker along the span. Nothing ties the slack to the
+contract's longest edge.
+
+**Fix.** Not yet. Bound the slack by the longest edge, and survey the catalogue for what it changes.
+The whole-catalogue survey finds the case; the test tier meshes one key of each layout and does not.
+
+**Status.** Open (#602).

@@ -225,7 +225,7 @@ entries are from a retired repo-root log.
 | [BG-224](#bg-224) | Span window ends are added after the regular rows, so the bays beside them are not graded | Fixed (#625) |
 | [BG-234](#bg-234) | An outline step at a layer's end is resolved inside one short bay of the shell mesh | Fixed (#625) |
 | [BG-236](#bg-236) | The shell mesh's chordwise edge size is not graded along the span | Fixed (#625) |
-| [BG-239](#bg-239) | A layer hosted on a spar cap does not reach the cap's elements where a web's foot splits the cap | Fixed (#PRNUMB) |
+| [BG-239](#bg-239) | A layer hosted on a spar cap does not reach the cap's elements where a web's foot splits the cap | Fixed (#627) |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
 cylinder cluster, pressure-skin holes, ParaView RGB, IEA 15 wrap, IEA 3.4
@@ -5252,4 +5252,4 @@ for that layer there, so it is not counted twice. No mesh changes.
 
 **Test.** `tests/blade/test_host_pieces.py`.
 
-**Status.** Fixed (#PRNUMB, closes #626).
+**Status.** Fixed (#627, closes #626).

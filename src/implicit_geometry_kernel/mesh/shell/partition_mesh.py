@@ -638,6 +638,49 @@ def _follow_width(need: Sequence[int], most: Sequence[int] | None = None, step: 
 #: The longest edge the sizing contract allows, in local edges (decision 0052).
 _LONGEST = 1.5
 
+#: A bay shorter than this many of the segment's own edges is too short for a
+#: change of count: the transition pattern in it is flat (its inside nodes sit
+#: within a fraction of an edge of both rows).
+_SHORT_BAY = 0.75
+
+
+def _change_in_long_bays(counts: Sequence[int], length: Sequence[float], bays: Sequence[float], step: int) -> list[int]:
+    """``counts`` of one segment, a change of count moved out of a bay too short for its pattern.
+
+    Rows stand a fraction of an edge apart beside an event (a layer's end, a
+    web's start). A change of count there is made in the first longer bay on
+    the side of the smaller count: the stations up to it take the larger count,
+    so no edge grows. The change stays where the next bay is no longer, or
+    where the move would break the rule of one pattern per narrow edge.
+    """
+    out = list(counts)
+    for _ in range(len(out)):
+        moved = False
+        for b in range(len(out) - 1):
+            if out[b] == out[b + 1]:
+                continue
+            lo, hi = (b, b + 1) if out[b] < out[b + 1] else (b + 1, b)
+            if out[lo] <= 0 or bays[b] >= _SHORT_BAY * length[lo] / out[lo]:
+                continue
+            # Walk on the smaller count's side to the first bay long enough (or the first
+            # longer one where the count changes again), lifting the stations passed.
+            d = -1 if lo == b else 1
+            end = lo
+            while (0 <= end + d < len(out) and out[end + d] == out[lo]
+                   and bays[min(end, end + d)] < _SHORT_BAY * length[lo] / out[lo]):
+                end += d
+            far = end + d
+            if not 0 <= far < len(out) or bays[min(end, far)] <= bays[b]:
+                continue
+            if out[far] != out[lo] and abs(out[far] - out[hi]) > step * min(out[far], out[hi]):
+                continue
+            for j in range(min(lo, end), max(lo, end) + 1):
+                out[j] = out[hi]
+            moved = True
+        if not moved:
+            break
+    return out
+
 
 def _change_before_sliver(counts: Sequence[int], width: Sequence[float]) -> list[int]:
     """``counts`` of one segment, none going from three to one onto a row too narrow for the pattern.
@@ -821,7 +864,7 @@ class _StationLoop:
     def edge_at(self, u: np.ndarray) -> np.ndarray:
         """The edge in metres the measure asks for at ring ``u``."""
         mid = 0.5 * (self.u[1:] + self.u[:-1])
-        edge = np.diff(self.u) * self.length / np.maximum(np.diff(self.w), 1e-300)
+        edge = np.diff(self.u) * self.length / np.diff(self.w)  # the measure is strictly increasing
         return np.interp(u, mid, edge)
 
     def cap_along_span(self, u: np.ndarray, edge: np.ndarray) -> None:
@@ -2023,7 +2066,8 @@ def _partition_mesh(geo, *, h: float, zs: Sequence[float] | None, sub_partitions
             emit_event("fallback", "mesh.shell.partition_mesh",
                        "no run of counts satisfies the bounds; the per-segment rule is used", station=j0)
         got = _follow_width(need, most, step, least)
-        return _change_before_sliver(got, width) if step == 2 else got
+        got = _change_before_sliver(got, width) if step == 2 else got
+        return _change_in_long_bays(got, length, bays[j0:j0 + len(need) - 1], step)
     ring_curves: dict = {}  # station -> the ring as a smooth curve, for the chord height of a count
     for j, lp in enumerate(loops):
         b = ring_breaks[j]

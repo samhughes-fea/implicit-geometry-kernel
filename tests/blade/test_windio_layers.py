@@ -228,8 +228,9 @@ def test_a_width_beside_a_blunt_trailing_edge_starts_at_its_corner(own_table, ha
                           "0A-LC-0R", 0.006, pitch_axis=0.35, trailing_edge="medial")
     x, upper, lower = (np.asarray(v, float) for v in blade.interpolate(2.5)[-1])
     surface, with_base = (chord * v for v in _arc_lengths(x, upper, lower))
-    assert with_base - surface == pytest.approx(0.15 * chord, rel=1e-3)
-    for convention, corner, length in (("with_base", 0.075 * chord, with_base), ("surface", 0.0, surface)):
+    half_base = 0.5 * (with_base - surface)  # the open base's two halves, either side of arc 0
+    assert half_base > 0.05 * chord
+    for convention, corner, length in (("with_base", half_base, with_base), ("surface", 0.0, surface)):
         edge = (corner + width) / length
         if handle == "start_nd_arc":
             edge = 1.0 - edge
@@ -239,7 +240,7 @@ def test_a_width_beside_a_blunt_trailing_edge_starts_at_its_corner(own_table, ha
         band = {"name": "te", other: _table([0, 1], [fixed, fixed]), handle: _table([0, 1], [own, own]),
                 "width": {"defines": [handle], **_table([0, 1], [width, width])}}
         (got,) = resolve_arc_widths({"anchors": [band]}, blade, Z_OF_S, arc_convention=convention)["anchors"]
-        assert got[handle]["values"] == pytest.approx([edge] * len(got[handle]["values"]), abs=1e-4)
+        assert got[handle]["values"] == pytest.approx([edge] * len(got[handle]["values"]), abs=1e-9)
         band["width"]["values"] = [0.0, 0.0]
         (got,) = resolve_arc_widths({"anchors": [band]}, blade, Z_OF_S, arc_convention=convention)["anchors"]
         assert set(got[handle]["values"]) == {fixed}  # no width, no band

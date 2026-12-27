@@ -218,6 +218,8 @@ entries are from a retired repo-root log.
 | [BG-218](#bg-218) | A one-column skin panel passes the longest edge of the sizing contract by 1 % | **Open** (#602) |
 | [BG-219](#bg-219) | `cap_id="between_webs"` built placeholder spar caps without a word when it found no cap | **Fixed** (#608) |
 | [BG-213](#bg-213) | A section's regions give part of one trailing-edge skin to the other where the skin curves across the tip's column | **Fixed** |
+| [BG-220](#bg-220) | The section solid mesh returned core triangles that are inside out, with no error | **Fixed** |
+| [BG-222](#bg-222) | The section solid mesh leaves a thin slit between a core and the skin beside the trailing-edge closure | **Open** (#613) |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
 cylinder cluster, pressure-skin holes, ParaView RGB, IEA 15 wrap, IEA 3.4
@@ -5041,3 +5043,47 @@ spar cap is a blade a file may describe. Test:
 `tests/blade/test_windio_spar_box.py::test_no_cap_found_between_the_webs_warns`.
 
 **Status.** Fixed (#608; issue #603).
+
+## BG-220
+
+**Symptom.** `section_solid_mesh(cut, order=2)` with cores returned a mesh in which a few
+triangles of one core had a zero or negative Jacobian at a Gauss point, and raised
+nothing. The walls were sound. Seen on a handful of stations of published blades; no layout
+of the catalogue shows it (#605).
+
+**Root cause.** Two kinds of triangle in a core's fill lie flat against the cell's boundary,
+and nothing checked the elements of a section solid mesh.
+
+1. Boundary vertices in one line, along a straight web face, give Delaunay triangles of no
+   area on that line, on top of the real triangles. `triangulate_ring` left out a triangle
+   whose doubled area was under `1e-16` m2, an absolute size: a large triangle with an area
+   of round-off is above it and was kept.
+2. Where two walls meet at a core's corner a little more than the merge length apart, the triangle on the wall edge beside the gap is a needle no higher than
+   the bow of the edge's mid-side node. The curved side folds it.
+
+**Fix.** `triangulate_ring` also leaves out a triangle whose doubled area is under 64
+round-offs of its longest side squared. `_Mesher._straighten_under` makes straight a curved
+wall edge that turns the core triangle on it inside out, the edge that bows most first, as a
+`clamp` event with the distance the mid-side node moved (R14, Section 3.1). And
+`section_solid_mesh` refuses a mesh with an element inside out at a Gauss point (R14, Limit 11).
+
+**Test.** `tests/test_delaunay.py::test_a_triangle_with_no_area_for_its_size_is_left_out_bg220`,
+`tests/mesh/test_section_solid_mesh.py::test_a_curved_wall_edge_that_folds_the_needle_on_it_is_made_straight_bg220`,
+`::test_a_mesh_with_an_element_inside_out_is_refused_bg220`.
+
+**Status.** Fixed (closes #605).
+
+## BG-222
+
+**Symptom.** `section_solid_mesh(cut, order=2)` with cores returned a mesh with a thin slit
+beside the trailing-edge closure: over a short length a core's boundary and the skin's inner
+face do not share their edges, and a gap a small fraction of the element size high stands
+between them. The closure element beside it has one corner slightly folded, with positive
+Jacobians at its Gauss points, so the check of BG-220 passes it. Nothing is raised. Seen on
+one section of a published blade; no layout of the catalogue shows it (#613).
+
+**Root cause.** Not traced. The mesher checks region areas (R14, Limit 10) and each element's
+Gauss points (Limit 11); it does not check that every edge inside the section is used by two
+elements, or an element's corners.
+
+**Status.** Open (#613).

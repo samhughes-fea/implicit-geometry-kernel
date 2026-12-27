@@ -193,3 +193,23 @@ def test_unstructured_grades_the_fill_to_a_dense_nose():
         for f in faces
     )
     assert abs(covered - (0.8 + 0.5 * np.pi * 0.04)) < 0.01
+
+
+def test_a_triangle_with_no_area_for_its_size_is_left_out_bg220(monkeypatch):
+    # three boundary vertices on one line, a metre apart, the middle one a femtometre inside it: the
+    # Delaunay step can hand back the triangle between them, on top of the real triangles
+    from implicit_geometry_kernel.mesh.fill import delaunay
+
+    ring = np.array([[0.0, 0.0, 0.0], [1.0, 1.0e-15, 0.0], [2.0, 0.0, 0.0], [2.0, 1.0, 0.0], [0.0, 1.0, 0.0]])
+    simplices = delaunay._simplices
+
+    def with_a_spare(cloud, engine):
+        return np.vstack([simplices(cloud, engine), [[0, 1, 2]]]).astype(np.int32)
+
+    monkeypatch.setattr(delaunay, "_simplices", with_a_spare)
+    triangles = triangulate_ring(ring, size=0.5, pattern="unstructured", split_boundary=False)[:, :, :2]
+    u, v = triangles[:, 1] - triangles[:, 0], triangles[:, 2] - triangles[:, 0]
+    doubled = np.abs(u[:, 0] * v[:, 1] - u[:, 1] * v[:, 0])
+    longest = np.max(np.sum(np.stack([u, v, u - v]) ** 2, axis=2), axis=0)
+    assert np.all(doubled > 1.0e-9 * longest)
+    assert 0.5 * float(doubled.sum()) == pytest.approx(2.0, abs=1.0e-9)

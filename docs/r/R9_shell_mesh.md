@@ -116,8 +116,15 @@ $e\,s$ from a pair of events. The web's strip is taken from the live end of the
 event's bracket and reaches the shared row. The move is an accurate construction
 with a stated bound (decision 0048): the feature's end stands at most $e\,s$ from
 where the geometry has it, and each move is a `clamp` event with its distance. An
-authored event is never moved, and neither is a key crossing, whose two lines must
-meet on a row until rule 1 of decision 0052 makes them one line.
+authored station or rib is never moved, and neither is a key crossing, whose two
+lines must meet on a row until rule 1 of decision 0052 makes them one line.
+
+The end of a band's span window (`sub_partitions`, a layer extent) is authored and
+is a row of its own, unless another row stands within (R9.26) of it: a station, a
+rib, or the end of another window nearer the root. Then it takes that row, with the
+same bound and the same `clamp` event (BG-216). The band's lines begin and end on
+the row its end stands on. A layer's share of an element (Section 3.12) is judged at
+the element's centroid along the span, so the layer covers whole bays up to that row.
 
 Explicit stations (`zs=`) are used as given and the events are added to them
 exactly; (R9.26) applies to automatic stations only, where $s$ is known.
@@ -1275,7 +1282,7 @@ their number and the largest share left out.
 | (R9.22) | `mesh.node_position_jacobian`, `NodePositionJacobian`, `node_position_covariance`, `NodePositionCovariance` |
 | (R9.23), (R9.24) | `mesh.shell.fields.geometric_error` (estimate from `element_curvature`; measured with `field=`, `BladeField.locate`) |
 | (R9.25) | `mesh.karhunen_loeve`, `mesh.shell_karhunen_loeve`, `KarhunenLoeve` (`sample`, `covariance`, `variance`, `offset_covariance`); `mesh.shell.random_field.node_areas`, `KERNELS` |
-| (R9.26) | `mesh.shell.stations._share_rows` (`Tolerances.mesh_line`); `mesh.shell.partition_mesh._shared_event_run` |
+| (R9.26) | `mesh.shell.stations._share_rows`, `mesh.shell.stations._window_rows` (`Tolerances.mesh_line`); `mesh.shell.partition_mesh._shared_event_run` |
 | (R9.27) | `mesh.shell.partition_mesh._snap_close_lines` (`Tolerances.mesh_line`) |
 | (R9.28) | `mesh.shell.partition_mesh._follow_width`, `_COUNT_SLACK`, `_chord_height`, `_space_held_lines`; `element_quality` column `target_edge` |
 | (R9.29) | `mesh.shell.partition_mesh._quad_transition`, `_transition_edges`, `_web_bay`; node origin `transition` |

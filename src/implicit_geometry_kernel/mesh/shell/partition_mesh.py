@@ -72,7 +72,7 @@ from implicit_geometry_kernel.mesh.shell.counts import solve_counts
 from implicit_geometry_kernel.mesh.shell.span_fairing import LEAN, Join, fair_strip, same_columns
 from implicit_geometry_kernel.mesh.shell.blocks import LOOP, BlockGraph, BlockMember, PartitionMeshError
 from implicit_geometry_kernel.mesh.shell.types import MeshRecipe, ShellMesh, SkeletonLine
-from implicit_geometry_kernel.mesh.shell.stations import _web_events, mesh_stations
+from implicit_geometry_kernel.mesh.shell.stations import _web_events, _window_rows, mesh_stations
 from implicit_geometry_kernel.mesh.shell.smooth_section import (
     SECTION_CURVES,
     check_curve,
@@ -1718,11 +1718,9 @@ def _partition_mesh(geo, *, h: float, zs: Sequence[float] | None, sub_partitions
         if min(z_list) - 1e-9 <= float(m.z) <= max(z_list) + 1e-9:
             z_list.append(float(m.z))
     # A band's span window ends are mesh stations, so its step is a row of edges.
-    for sp in sub_partitions:
-        for zb in sp.z_range or ():
-            if min(z_list) + 1e-9 < float(zb) < max(z_list) - 1e-9:
-                z_list.append(float(zb))
+    # Ends closer than e h to a row, or to each other, stand on one row (BG-216).
     z_list = sorted({round(z, 9): z for z in z_list}.values())
+    z_list, window_rows = _window_rows(z_list, sub_partitions, lambda z: float(h))
     if len(z_list) < 2:
         raise ValueError("the partition mesher needs at least two stations")
     prefetch_shell_graphs(geo, z_list)
@@ -1734,6 +1732,7 @@ def _partition_mesh(geo, *, h: float, zs: Sequence[float] | None, sub_partitions
     # Bands whose t edges are mesh lines; a layer extent with mesh_lines="span"
     # keeps its stations but no lines (its elements carry a covered share).
     line_bands = [s for s in sub_partitions if getattr(s, "mesh_lines", "all") == "all"]
+    line_rows = {id(s): w for s, w in zip(sub_partitions, window_rows)}
     chains = [_graph_signature(g)[0] for g in graphs]
     n_st = len(z_list)
     flips = [_flipped(g) for g in graphs]
@@ -1869,7 +1868,8 @@ def _partition_mesh(geo, *, h: float, zs: Sequence[float] | None, sub_partitions
         at.update(bounds[j])
         zj = z_list[j]
         for s in line_bands:
-            in_window = s.z_range is None or s.z_range[0] - 1e-9 <= zj <= s.z_range[1] + 1e-9
+            window = line_rows[id(s)]
+            in_window = window is None or window[0] - 1e-9 <= zj <= window[1] + 1e-9
             if s.host in names_at[j] and in_window:
                 for k, t in enumerate(_band_t(s, zj)):
                     if _T_TOL < t < 1.0 - _T_TOL:

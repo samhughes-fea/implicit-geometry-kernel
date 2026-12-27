@@ -10,6 +10,7 @@ from implicit_geometry_kernel.mesh import shell_mesh
 from implicit_geometry_kernel.mesh.shell import stations
 from implicit_geometry_kernel.mesh.shell.stations import ShellEvent
 from implicit_geometry_kernel.provenance import capture_events
+from implicit_geometry_kernel.structure import LayerExtent, SubPartition
 from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES
 from tests.test_shell_topology import _09_geo
 
@@ -133,3 +134,37 @@ def test_a_key_crossing_beside_a_row_shares_it_and_says_so(monkeypatch):
     assert float(np.min(np.diff(rows))) >= REACH
     clamp, = [e for e in events if e.kind == "clamp" and e.data.get("event") == "key_crossing"]
     assert clamp.data["row_z"] == row and clamp.data["distance"] == pytest.approx(3e-8)
+
+
+def test_window_ends_a_hair_apart_stand_on_one_row_and_say_so():
+    """BG-216: two ends of span windows closer than ``e h`` are one row, as is an end beside a row."""
+    bands = [SubPartition("a", "skin_suction_surface", (0.2, 0.4), 0.01, z_range=(0.5, 1.2)),
+             SubPartition("b", "skin_suction_surface", (0.5, 0.7), 0.01, z_range=(1.2 + 1e-6, 1.795)),
+             SubPartition("c", "skin_suction_surface", (0.8, 0.9), 0.01),
+             SubPartition("d", "skin_suction_surface", (0.1, 0.15), 0.01, z_range=(-1.0, 2.0))]
+    rows = [0.0, 0.3, 0.6, 0.9, 1.5, 1.8, 2.0]
+    with capture_events() as record:
+        out, windows = stations._window_rows(rows, bands, lambda z: H)
+    # 0.5 and 1.2 are rows of their own; b's start takes a's end; b's end takes the row 5 mm away
+    assert out == [0.0, 0.3, 0.5, 0.6, 0.9, 1.2, 1.5, 1.8, 2.0]
+    assert windows == [(0.5, 1.2), (1.2, 1.8), None, (0.0, 2.0)]
+    moved = [e.data for e in record if e.kind == "clamp"]
+    assert [(d["feature"], d["row_z"]) for d in moved] == [("b", 1.2), ("b", 1.8)]
+    assert moved[0]["distance"] == pytest.approx(1e-6, abs=1e-9) and moved[1]["distance"] == pytest.approx(0.005)
+    assert all(d["distance"] <= d["reach"] == pytest.approx(REACH) for d in moved)
+
+
+def test_a_mesh_with_window_ends_a_hair_apart_has_one_row_there():
+    """BG-216: the mesh of two layers whose windows end a micrometre apart has one row there."""
+    geo = _09_geo("2D-F-LC-0R")
+    z = 0.4 * float(geo.stations[-1].z)
+    host = next(r.name for r in geo.section_at(z).shell_graph().loop if "cap" in r.name)
+    extents = [LayerExtent("p", host, (0.1, 0.9), 0.002, z_range=(0.0, z), mesh_lines="span"),
+               LayerExtent("q", host, (0.1, 0.9), 0.002, z_range=(z + 1e-6, 2.0 * z), mesh_lines="span")]
+    with capture_events() as record:
+        mesh = shell_mesh(geo, h=H, sub_partitions=extents)
+    rows = np.unique(np.round(mesh.nodes[:, 2], 9))
+    assert rows[np.abs(rows - z) <= REACH].tolist() == [pytest.approx(z, abs=1e-9)]
+    moved = [e.data for e in record if e.kind == "clamp" and e.data.get("event") == "band_window"]
+    assert any(d["feature"] == "q" and d["event_z"] == z + 1e-6 for d in moved)
+    assert all(d["distance"] <= d["reach"] for d in moved)

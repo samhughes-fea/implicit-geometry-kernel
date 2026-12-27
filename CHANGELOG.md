@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- **Fixed:** two ends of span windows a hair apart no longer make a shell mesh bay of no length (BG-216, #601). The end of a band's or a layer extent's span window that is closer than a tenth of the target edge to another row of the mesh (a station, a rib, another window's end) stands on that row, as decision 0052 rule 3 says, and a `clamp` event reports the distance. Ends further apart are rows of their own, as before (#PRNUMH).
+
 ## [0.9.18] - 2026-12-27
 
 - **Removed:** the names deprecated in 0.9.15 (plan rows AF3, AF4 and TE5, #555). The old names of the public API review (the long frame names and frame-id constants, `frames.rR_from_zL_scalars`, `integration.QuadTreeSpec`, `mesh.probe`, `blade.KINDS`, `blade.FOOT_KINDS`, `blade.windio_layer_extents`), the internal helpers that had left `__all__`, and `extract.classify_trailing_edge` with the blunt-flag helpers of `blade.topology` no longer import from the public packages, and the `SECTION_GEOMETRY_*` environment variables are ignored and no longer recorded. MIGRATING names what replaces each ("0.9.17 to 0.9.18"). The old names of the thin-wall integrals warn until 0.9.19. (#555)

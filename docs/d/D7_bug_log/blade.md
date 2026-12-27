@@ -214,7 +214,7 @@ entries are from a retired repo-root log.
 | [BG-209](#bg-209) | A strip too narrow for elements of its own lost its wall and layers in the shell mesh | **Fixed** |
 | [BG-211](#bg-211) | A partition edge on the start of the skin loop is no mesh line, and elements across it lost the other partition's layers | **Fixed** |
 | [BG-214](#bg-214) | A layer's side edges were measured at one row only in the bay before its partition ends | **Fixed** |
-| [BG-216](#bg-216) | Two band window ends a hair apart along the span make a mesh bay of no length | **Open** (#601) |
+| [BG-216](#bg-216) | Two band window ends a hair apart along the span make a mesh bay of no length | Fixed (#PRNUMH) |
 | [BG-218](#bg-218) | A one-column skin panel passes the longest edge of the sizing contract by 1 % | **Open** (#602) |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
@@ -4952,10 +4952,15 @@ bay a micrometre long between two rows: its elements have no area and some fold.
 differ after rounding to 1e-9 m. `stations._share_rows` joins only observed events (web ends and
 closure contacts found by bisection); an authored end is a row exactly (decision 0052, rule 3).
 
-**Fix.** Not yet. Join authored span rows closer than the tolerance with a `clamp` event, or refuse
-them with a message that names the two bands.
+**Fix.** `stations._window_rows` places the window ends root to tip: an end closer than
+`Tolerances.mesh_line` times the target edge to a row already there (a station, a rib, an end placed
+before it) stands on that row, with a `clamp` event that gives the distance (decision 0052, rule 3;
+R9.26). The mesher keeps the row of each end, so a band's lines begin and end on it.
 
-**Status.** Open (#601).
+**Regression test.** `tests/mesh/test_shell_event_rows.py::test_window_ends_a_hair_apart_stand_on_one_row_and_say_so`
+and `::test_a_mesh_with_window_ends_a_hair_apart_has_one_row_there`.
+
+**Status.** Fixed (#PRNUMH, closes #601).
 
 ## BG-218
 

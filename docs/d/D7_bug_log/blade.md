@@ -141,7 +141,7 @@ entries are from a retired repo-root log.
 | [BG-123](#bg-123) | windIO layer extents stop at the last positive thickness sample, leaving tip webs without a layup | **Open** (#281) |
 | [BG-124](#bg-124) | A windIO round-trip test failed when its two `write_windio` calls straddled a second | **Fixed** |
 | [BG-125](#bg-125) | A cut copied with `dataclasses.replace` lost its trailing-edge treatment and wall reference | **Fixed** |
-| [BG-128](#bg-128) | The shell mesh has no bound on element size against `h`: thin columns on every gallery layout, two layouts do not build | **Open** |
+| [BG-128](#bg-128) | The shell mesh has no bound on element size against `h`: thin columns on every gallery layout, two layouts do not build | **Fixed** |
 | [BG-129](#bg-129) | A key crossing found again nanometres from a row gave the shell mesh tens of thousands of rows | **Fixed** |
 | [BG-130](#bg-130) | A windIO layer whose start passes its end along the span was placed round the rest of the loop | **Fixed** |
 | [BG-131](#bg-131) | A windIO layer wrapped from arc 1 left a sliver extent on the pressure side of the trailing edge | **Fixed** |
@@ -214,14 +214,17 @@ entries are from a retired repo-root log.
 | [BG-209](#bg-209) | A strip too narrow for elements of its own lost its wall and layers in the shell mesh | **Fixed** |
 | [BG-211](#bg-211) | A partition edge on the start of the skin loop is no mesh line, and elements across it lost the other partition's layers | **Fixed** |
 | [BG-214](#bg-214) | A layer's side edges were measured at one row only in the bay before its partition ends | **Fixed** |
-| [BG-216](#bg-216) | Two band window ends a hair apart along the span make a mesh bay of no length | **Open** (#601) |
-| [BG-218](#bg-218) | A one-column skin panel passes the longest edge of the sizing contract by 1 % | **Open** (#602) |
+| [BG-216](#bg-216) | Two band window ends a hair apart along the span make a mesh bay of no length | Fixed (#625) |
+| [BG-218](#bg-218) | A slanted edge beside the trailing-edge closure passes the longest edge of the sizing contract by 1 % | Fixed (#625) |
 | [BG-219](#bg-219) | `cap_id="between_webs"` built placeholder spar caps without a word when it found no cap | **Fixed** (#608) |
 | [BG-213](#bg-213) | A section's regions give part of one trailing-edge skin to the other where the skin curves across the tip's column | **Fixed** |
 | [BG-220](#bg-220) | The section solid mesh returned core triangles that are inside out, with no error | **Fixed** |
 | [BG-222](#bg-222) | The section solid mesh leaves a thin slit between a core and the skin beside the trailing-edge closure | **Open** (#613) |
 | [BG-229](#bg-229) | The section solid mesh gives a web rows of no width where the line of its junction stands beside one of its row lines | **Fixed** |
 | [BG-232](#bg-232) | The section solid mesh reports no fibre angle for a layer with a fibre rule | **Open** |
+| [BG-224](#bg-224) | Span window ends are added after the regular rows, so the bays beside them are not graded | Fixed (#625) |
+| [BG-234](#bg-234) | An outline step at a layer's end is resolved inside one short bay of the shell mesh | Fixed (#625) |
+| [BG-236](#bg-236) | The shell mesh's chordwise edge size is not graded along the span | Fixed (#625) |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
 cylinder cluster, pressure-skin holes, ParaView RGB, IEA 15 wrap, IEA 3.4
@@ -3260,9 +3263,12 @@ where the aft web starts, and rows beside a short bay are graded two to one (R9.
 all eighteen layouts build and none has a quad with scaled Jacobian under 0.36.
 Narrow members (#488): the thin quads left were webs 3 to 13 mm tall near their ends and the strips beside
 their feet, which are the geometry; the contract judges them against the member's own size (decision 0052),
-and every layout meets it.
+and every layout meets it. The catalogue (BG-166 to BG-169): the contract runs over its
+feasible layouts, at three sizes and with given stations too, and the four faults that showed are fixed.
 
-**Status.** Open.
+**Status.** Fixed. The list of recorded failures is gone, and
+`test_the_gallery_meets_the_sizing_contract` and `test_the_catalogue_meets_the_sizing_contract`
+hold the bound.
 
 ## BG-129
 
@@ -4110,6 +4116,9 @@ Where a cap takes the skin's place at the end of the trailing-edge closure the l
 held on the one that begins.
 So is any boundary that stays where it is: at the leading edge, when the caps
 reach it (2D-F-PA-10R at $h$ = 0.08 m).
+A line stands on the foot only where it comes to it slowly enough at both of the stations beside
+it: at the row where a web starts the section can change at once, and a line drawn onto the foot
+there leaned 116 mm across a bay of 112 mm (5C-CN-PA-0R at $h$ = 0.12 m).
 
 **Test.** `tests/mesh/test_shell_partition_lines.py::test_a_cap_edge_keeps_its_place_over_a_long_bay`,
 and `tests/mesh/test_track_boundaries.py` for the two rules alone.
@@ -4128,6 +4137,10 @@ start had met it, the strip to the next line, 140 mm away, was still given their
 millimetres, and that line met the start too.
 
 **Fix.** Once a line has met the start, the strips on its two sides are measured each on its own.
+Four layouts with a cap pad per web had the same fault from another cause at $h$ = 0.08 m: in the
+rows between two stretches with a closure, the strips of the nearest one were shut, so a strip that
+only the root's closure covers opened by 150 mm in one bay half-way. Such a row now shuts only the
+strips both closures have.
 
 **Test.** `tests/mesh/test_shell_count_transitions.py::test_the_strip_across_the_ring_start_is_as_wide_as_the_lines_that_are_left`.
 
@@ -5009,25 +5022,36 @@ bay a micrometre long between two rows: its elements have no area and some fold.
 differ after rounding to 1e-9 m. `stations._share_rows` joins only observed events (web ends and
 closure contacts found by bisection); an authored end is a row exactly (decision 0052, rule 3).
 
-**Fix.** Not yet. Join authored span rows closer than the tolerance with a `clamp` event, or refuse
-them with a message that names the two bands.
+**Fix.** `stations._window_rows` places the window ends root to tip: an end closer than
+`Tolerances.mesh_line` times the target edge to a row already there (a station, a rib, an end placed
+before it) stands on that row, with a `clamp` event that gives the distance (decision 0052, rule 3;
+R9.26). The mesher keeps the row of each end, so a band's lines begin and end on it.
 
-**Status.** Open (#601).
+**Regression test.** `tests/mesh/test_shell_event_rows.py::test_window_ends_a_hair_apart_stand_on_one_row_and_say_so`
+and `::test_a_mesh_with_window_ends_a_hair_apart_has_one_row_there`.
+
+**Status.** Fixed (#625, closes #601).
 
 ## BG-218
 
 **Symptom.** On the layout 5C-CN-PA-0R at $h$ = 0.12 m two quads have an edge of 0.182 m, against
-the sizing contract's longest edge of $1.5\,h$ = 0.18 m. They are in the skin panel aft of the last
-cap on each side, one column wide: 0.170 m at one row and 0.182 m at the next.
+the sizing contract's longest edge of $1.5\,h$ = 0.18 m. They are in the skin beside the
+trailing-edge closure on each side, in the bay where the fifth web ends.
 
-**Root cause.** A segment keeps its column count while its width grows by the count's slack
-(`_COUNT_SLACK`), so that counts do not flicker along the span. Nothing ties the slack to the
-contract's longest edge.
+**Root cause.** As first logged, the count's slack (`_COUNT_SLACK`) on a one-column panel: that was
+wrong. No segment is wider than its count allows at any row. The edge is a slanted one: in that bay
+the closure's edge on the skin moved 0.12 m round the section between two rows 0.11 m apart: at the
+row where the web ends the line was put on the web's foot, which it is near on that row only, and the
+quads beside the moving line leaned with it.
 
-**Fix.** Not yet. Bound the slack by the longest edge, and survey the catalogue for what it changes.
-The whole-catalogue survey finds the case; the test tier meshes one key of each layout and does not.
+**Fix.** `_ends_on_feet` puts a line on a foot only where it is near it from both sides along the
+span (with `_collapse_closure`, the changes that cured the 80 mm cases of the four- and five-web
+layouts). The bay is plain quads, its longest edge 0.116 m. Over the catalogue of 360 cases no case
+passes the longest edge; the largest is 1.49 times $h$.
 
-**Status.** Open (#602).
+**Regression test.** `tests/mesh/test_shell_sizing_contract.py::test_the_contract_holds_where_the_closure_narrows_as_the_aft_web_ends`.
+
+**Status.** Fixed (#625, closes #602).
 
 ## BG-219
 
@@ -5145,3 +5169,64 @@ the stack changes; the angle agreeing with the section cut's at the same places.
 reader takes the angle from `CutLayerAssignment.layer_angles` of the same cut.
 
 **Status.** Open.
+
+## BG-224
+
+**Symptom.** With `sub_partitions` that have span windows, a window end between two regular rows
+cuts a bay in two after the rows are placed. The shorter piece can be between 0.1 and 0.5 times the
+target edge while the bays beside it keep their length, so neighbouring bays differ by several times,
+against the 2 to 1 of decision 0052, rule 4. On blades with many layer extents there are a handful to
+a few tens of such bays; none of their elements is folded and none has a scaled Jacobian under 0.2.
+No such bay stands beside a rib, which is placed before the regular rows.
+
+**Root cause.** `_partition_mesh` calls `mesh_stations` without the bands and adds the window ends
+afterwards (`stations._window_rows`), so `stations._fill_gaps` never grades the rows beside them.
+
+**Fix.** The window ends are rows before the regular rows are filled in
+(`stations._rows_with_windows`, `_graded_stations`): they are anchors of `_fill_gaps` beside the
+loft's stations, the ribs and the observed events, so the bays beside them are graded 2 to 1 as
+beside any other event. A window end within reach of a row still stands on it (BG-216).
+
+**Test.** `tests/mesh/test_shell_event_rows.py::test_a_window_end_between_two_rows_has_graded_bays_beside_it`.
+
+**Status.** Fixed (#625, closes #612).
+
+## BG-234
+
+**Symptom.** Where a layer's span window ended between two regular rows, the row at the end stood a
+fraction of the target edge from its neighbour (BG-224). On a blade whose outline steps sideways at
+such an end (a skin thickness step moves the trailing edge's meeting line), the whole step was
+resolved inside that short bay: every skin quad of the bay was sheared, with corners tens of degrees
+off square, and neighbouring elements differed in area by an order of magnitude. A mesh near a tip
+with several ply ends was not smooth.
+
+**Root cause.** That of BG-224: the window ends were added after the regular rows, so a bay that
+carries a change of outline could be far shorter than the change is wide.
+
+**Fix.** With BG-224: the window ends are rows before the regular rows are filled in.
+
+**Test.** The test of BG-224.
+
+**Status.** Fixed (#625, closes #622).
+
+## BG-236
+
+**Symptom.** The chordwise edge size followed each row's own section (the sagitta rule and the
+grading round the ring), with nothing tying one row's size to the next. Where the curvature of a
+part of the outline falls below the rule's floor between two rows (a trailing-edge panel that
+flattens along the span), the refinement was on one row and gone on the next: the panel's column
+count dropped by several in one bay, and that bay's quads were skewed by up to about 45 degrees off
+square across the whole panel.
+
+**Root cause.** The size field was graded round the ring (R9.6) but not along the span.
+
+**Fix.** The edge a row asks for is capped by its neighbours' edge plus the grading times the span
+between them (`partition_mesh._grade_edges_along_span`, `_StationLoop.cap_along_span`), so a
+refinement fades over several bays. A change of count that then falls in a bay shorter than three
+quarters of the segment's edge, where the transition pattern is flat, is made in the first longer
+bay on the side of the smaller count (`_change_in_long_bays`).
+
+**Test.** `tests/mesh/test_shell_event_rows.py::test_the_edge_size_grows_along_the_span_no_faster_than_the_grading`
+and `::test_a_change_of_count_is_moved_out_of_a_bay_too_short_for_its_pattern`.
+
+**Status.** Fixed (#625, closes #623).

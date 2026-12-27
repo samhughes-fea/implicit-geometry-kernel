@@ -72,7 +72,7 @@ from implicit_geometry_kernel.mesh.shell.counts import solve_counts
 from implicit_geometry_kernel.mesh.shell.span_fairing import LEAN, Join, fair_strip, same_columns
 from implicit_geometry_kernel.mesh.shell.blocks import LOOP, BlockGraph, BlockMember, PartitionMeshError
 from implicit_geometry_kernel.mesh.shell.types import MeshRecipe, ShellMesh, SkeletonLine
-from implicit_geometry_kernel.mesh.shell.stations import _web_events, mesh_stations
+from implicit_geometry_kernel.mesh.shell.stations import _rows_with_windows, _web_events, _window_rows
 from implicit_geometry_kernel.mesh.shell.smooth_section import (
     SECTION_CURVES,
     check_curve,
@@ -263,7 +263,11 @@ def _collapse_closure(graphs, loops, names_at, ring_breaks,
         if j in at:
             continue
         near = min(with_closure, key=lambda i: (abs(i - j), i))
-        ks = at[near]
+        # Between two stretches with a closure only what both have is shut: a segment of
+        # one of them alone would open to its full width in one bay half-way (BG-169).
+        sides = [i for i in (max((i for i in with_closure if i < j), default=None),
+                             min((i for i in with_closure if i > j), default=None)) if i is not None]
+        ks = frozenset.intersection(*(at[i] for i in sides)) or at[near]
         b = ring_breaks[j]
         # The ring starts at the trailing-edge vertex, so the closure's segments
         # are the ring's first, its last, or both: each part shuts on its own end.
@@ -634,6 +638,49 @@ def _follow_width(need: Sequence[int], most: Sequence[int] | None = None, step: 
 #: The longest edge the sizing contract allows, in local edges (decision 0052).
 _LONGEST = 1.5
 
+#: A bay shorter than this many of the segment's own edges is too short for a
+#: change of count: the transition pattern in it is flat (its inside nodes sit
+#: within a fraction of an edge of both rows).
+_SHORT_BAY = 0.75
+
+
+def _change_in_long_bays(counts: Sequence[int], length: Sequence[float], bays: Sequence[float], step: int) -> list[int]:
+    """``counts`` of one segment, a change of count moved out of a bay too short for its pattern.
+
+    Rows stand a fraction of an edge apart beside an event (a layer's end, a
+    web's start). A change of count there is made in the first longer bay on
+    the side of the smaller count: the stations up to it take the larger count,
+    so no edge grows. The change stays where the next bay is no longer, or
+    where the move would break the rule of one pattern per narrow edge.
+    """
+    out = list(counts)
+    for _ in range(len(out)):
+        moved = False
+        for b in range(len(out) - 1):
+            if out[b] == out[b + 1]:
+                continue
+            lo, hi = (b, b + 1) if out[b] < out[b + 1] else (b + 1, b)
+            if out[lo] <= 0 or bays[b] >= _SHORT_BAY * length[lo] / out[lo]:
+                continue
+            # Walk on the smaller count's side to the first bay long enough (or the first
+            # longer one where the count changes again), lifting the stations passed.
+            d = -1 if lo == b else 1
+            end = lo
+            while (0 <= end + d < len(out) and out[end + d] == out[lo]
+                   and bays[min(end, end + d)] < _SHORT_BAY * length[lo] / out[lo]):
+                end += d
+            far = end + d
+            if not 0 <= far < len(out) or bays[min(end, far)] <= bays[b]:
+                continue
+            if out[far] != out[lo] and abs(out[far] - out[hi]) > step * min(out[far], out[hi]):
+                continue
+            for j in range(min(lo, end), max(lo, end) + 1):
+                out[j] = out[hi]
+            moved = True
+        if not moved:
+            break
+    return out
+
 
 def _change_before_sliver(counts: Sequence[int], width: Sequence[float]) -> list[int]:
     """``counts`` of one segment, none going from three to one onto a row too narrow for the pattern.
@@ -747,6 +794,9 @@ class _StationLoop:
         by_name = {r.name: r for r in graph.loop}
         self.runs = [by_name[n] for n in loop_names]
         self._h, self._chord = float(h), float(chord)
+        self._cones: tuple[tuple[float, float], ...] = ()
+        #: ``(u, edge)``: the cap on the edge that grading along the span puts on this station.
+        self.span_cap: tuple[np.ndarray, np.ndarray] | None = None
         self._oriented: list[np.ndarray] = []
         for r in self.runs:
             p = np.asarray(r.points, float)
@@ -786,9 +836,13 @@ class _StationLoop:
         w_off = 0.0
         for i, (p, n) in enumerate(zip(self._oriented, self._lengths)):
             cap = None
-            if cones:
-                def cap(s_local: np.ndarray, _s0: float = float(self.s0[i]) * self.length) -> np.ndarray:
-                    return _cone_cap(_s0 + s_local, cones, self.length)
+            span = self.span_cap
+            if cones or span is not None:
+                def cap(s_local: np.ndarray, _s0: float = float(self.s0[i]) * self.length, _span=span) -> np.ndarray:
+                    out = _cone_cap(_s0 + s_local, cones, self.length) if cones else np.full(np.shape(s_local), np.inf)
+                    if _span is not None:
+                        out = np.minimum(out, np.interp((_s0 + s_local) / self.length, _span[0], _span[1]))
+                    return out
             tt, w = _edge_measure(p, self._h, self._chord, cap)
             if len(tt) != len(p):  # a run of zero length
                 continue
@@ -804,7 +858,19 @@ class _StationLoop:
     def refine_at(self, cones: Sequence[tuple[float, float]]) -> None:
         """Rebuild the edge measure with the edge capped at ``edge`` at each ring ``u`` (junction refinement)."""
         if cones:
-            self._build(tuple((float(u), float(e)) for u, e in cones))
+            self._cones = tuple((float(u), float(e)) for u, e in cones)
+            self._build(self._cones)
+
+    def edge_at(self, u: np.ndarray) -> np.ndarray:
+        """The edge in metres the measure asks for at ring ``u``."""
+        mid = 0.5 * (self.u[1:] + self.u[:-1])
+        edge = np.diff(self.u) * self.length / np.diff(self.w)  # the measure is strictly increasing
+        return np.interp(u, mid, edge)
+
+    def cap_along_span(self, u: np.ndarray, edge: np.ndarray) -> None:
+        """Rebuild the edge measure with the edge capped by ``edge`` at ring ``u`` (grading along the span)."""
+        self.span_cap = (np.asarray(u, float), np.asarray(edge, float))
+        self._build(self._cones)
 
     def u_of(self, host: str, t: float) -> float:
         """Ring ``u`` of the point at ``t`` (along the loop direction) on partition ``host``."""
@@ -1006,6 +1072,7 @@ def _ends_on_feet(loops: Sequence[Any], feet: dict, foot_lines: list[dict], boun
     or is one station after, is held on that foot, and the bay between is
     divided where the partitions are (BG-168). Only where the line reaches the
     foot at no more than :data:`LEAN` metres across per metre of span.
+    From both sides, where the line is real on both.
     """
     out: list[dict] = [{} for _ in loops]
     for j, lp in enumerate(loops):
@@ -1014,6 +1081,7 @@ def _ends_on_feet(loops: Sequence[Any], feet: dict, foot_lines: list[dict], boun
                          if jj == j and min(abs(u - f), 1.0 - abs(u - f)) <= _U_TOL), None)
             if foot is None:
                 continue
+            near_by: dict = {}  # line -> whether it reaches the foot slowly enough from every side it comes from
             for i in (j - 1, j + 1):
                 if not 0 <= i < len(loops) or foot not in foot_lines[i]:
                     continue
@@ -1023,8 +1091,8 @@ def _ends_on_feet(loops: Sequence[Any], feet: dict, foot_lines: list[dict], boun
                         and not any(min(v, at) + _U_TOL < f < max(v, at) - _U_TOL for f in foot_lines[i].values())]
                 if near:
                     gap, key = min(near)
-                    if gap * loops[i].length <= LEAN * abs(z_list[i] - z_list[j]):
-                        out[j][key] = foot_lines[j][foot]
+                    near_by[key] = near_by.get(key, True) and gap * loops[i].length <= LEAN * abs(z_list[i] - z_list[j])
+            out[j].update({key: foot_lines[j][foot] for key, slow in near_by.items() if slow})
         # The end of the trailing-edge closure is one edge, whatever partition is beside it:
         # where a cap takes the skin's place there, one line gives way to the other in place.
         # So does any boundary that stays where it is, as at the leading edge when the caps reach it.
@@ -1361,6 +1429,27 @@ def _stable_ring_breaks(lines: list[dict], held: list[frozenset], real: Sequence
 
 #: How fast the local edge may grow along a run, per metre of arc (graded sizing).
 _GRADING = GRADING
+
+
+def _grade_edges_along_span(loops: Sequence[Any], z_list: Sequence[float], n: int = 721) -> None:
+    """Grade each station's edge measure along the span as it is graded round the section (BG-236).
+
+    The edge a station asks for at ring ``u`` is at most a neighbouring
+    station's there plus :data:`_GRADING` per metre of span, so a refinement
+    that one station has and the next has not (a corner whose curvature falls
+    below the sagitta rule's floor between two rows) fades over the rows beside
+    it and no bay takes the whole change of spacing.
+    """
+    u = np.linspace(0.0, 1.0, n)
+    own = [lp.edge_at(u) for lp in loops]
+    edge = [e.copy() for e in own]
+    for j in range(1, len(loops)):
+        edge[j] = np.minimum(edge[j], edge[j - 1] + _GRADING * (z_list[j] - z_list[j - 1]))
+    for j in range(len(loops) - 2, -1, -1):
+        edge[j] = np.minimum(edge[j], edge[j + 1] + _GRADING * (z_list[j + 1] - z_list[j]))
+    for lp, e0, e1 in zip(loops, own, edge):
+        if np.any(e1 < e0 * (1.0 - 1e-6)):
+            lp.cap_along_span(u, e1)
 
 
 def _cone_cap(s: np.ndarray, cones: Sequence[tuple[float, float]], length: float) -> np.ndarray:
@@ -1708,7 +1797,7 @@ def _partition_mesh(geo, *, h: float, zs: Sequence[float] | None, sub_partitions
     if section_sampling not in ("raise", "flag"):
         raise ValueError(f'section_sampling must be "raise" or "flag", got {section_sampling!r}')
     smooth = section_curve == "spline"
-    z_list = [float(z) for z in (zs if zs is not None else mesh_stations(geo, h=float(h)))]
+    z_list = [float(z) for z in (zs if zs is not None else _rows_with_windows(geo, float(h), sub_partitions))]
     if zs is None:
         # Span sagitta (R9.15), as the ruled mesher: split a bay whose leading or
         # trailing edge bows past the chord-height budget, so a smooth (PCHIP)
@@ -1718,11 +1807,9 @@ def _partition_mesh(geo, *, h: float, zs: Sequence[float] | None, sub_partitions
         if min(z_list) - 1e-9 <= float(m.z) <= max(z_list) + 1e-9:
             z_list.append(float(m.z))
     # A band's span window ends are mesh stations, so its step is a row of edges.
-    for sp in sub_partitions:
-        for zb in sp.z_range or ():
-            if min(z_list) + 1e-9 < float(zb) < max(z_list) - 1e-9:
-                z_list.append(float(zb))
+    # Ends closer than e h to a row, or to each other, stand on one row (BG-216).
     z_list = sorted({round(z, 9): z for z in z_list}.values())
+    z_list, window_rows = _window_rows(z_list, sub_partitions, lambda z: float(h))
     if len(z_list) < 2:
         raise ValueError("the partition mesher needs at least two stations")
     prefetch_shell_graphs(geo, z_list)
@@ -1734,6 +1821,7 @@ def _partition_mesh(geo, *, h: float, zs: Sequence[float] | None, sub_partitions
     # Bands whose t edges are mesh lines; a layer extent with mesh_lines="span"
     # keeps its stations but no lines (its elements carry a covered share).
     line_bands = [s for s in sub_partitions if getattr(s, "mesh_lines", "all") == "all"]
+    line_rows = {id(s): w for s, w in zip(sub_partitions, window_rows)}
     chains = [_graph_signature(g)[0] for g in graphs]
     n_st = len(z_list)
     flips = [_flipped(g) for g in graphs]
@@ -1859,6 +1947,10 @@ def _partition_mesh(geo, *, h: float, zs: Sequence[float] | None, sub_partitions
                 foot_edge[(j, key[1], key[2])] = edge
                 cones.append((u, edge))
             lp.refine_at(cones)
+    if follow:
+        # With one count along the span the measure stays each station's own,
+        # which the layered solid's columns are built on.
+        _grade_edges_along_span(loops, z_list)
     bounds = _track_boundaries(loops, feet, foot_lines, z_list)
     on_feet = _ends_on_feet(loops, feet, foot_lines, bounds, z_list) if follow else [{} for _ in loops]
     real: list[dict] = []
@@ -1869,7 +1961,8 @@ def _partition_mesh(geo, *, h: float, zs: Sequence[float] | None, sub_partitions
         at.update(bounds[j])
         zj = z_list[j]
         for s in line_bands:
-            in_window = s.z_range is None or s.z_range[0] - 1e-9 <= zj <= s.z_range[1] + 1e-9
+            window = line_rows[id(s)]
+            in_window = window is None or window[0] - 1e-9 <= zj <= window[1] + 1e-9
             if s.host in names_at[j] and in_window:
                 for k, t in enumerate(_band_t(s, zj)):
                     if _T_TOL < t < 1.0 - _T_TOL:
@@ -1973,7 +2066,8 @@ def _partition_mesh(geo, *, h: float, zs: Sequence[float] | None, sub_partitions
             emit_event("fallback", "mesh.shell.partition_mesh",
                        "no run of counts satisfies the bounds; the per-segment rule is used", station=j0)
         got = _follow_width(need, most, step, least)
-        return _change_before_sliver(got, width) if step == 2 else got
+        got = _change_before_sliver(got, width) if step == 2 else got
+        return _change_in_long_bays(got, length, bays[j0:j0 + len(need) - 1], step)
     ring_curves: dict = {}  # station -> the ring as a smooth curve, for the chord height of a count
     for j, lp in enumerate(loops):
         b = ring_breaks[j]

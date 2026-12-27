@@ -3,8 +3,8 @@
 The contract bounds every skin and web quad of ``shell_mesh(geo, h=h)`` in multiples of ``h``. It holds on
 every gallery concept and on every layout of the catalogue whose sections are feasible, at two element sizes
 and with given stations. The full tier checks the gallery at ``H`` and each of the catalogue's 40 layouts
-once, with the web placements and the three settings taken in turn; ``python tests/mesh/test_shell_sizing_contract.py``
-measures all 120 keys in all three settings (about 40 minutes on four cores) and prints what misses a check.
+once, with the web placements and the four settings taken in turn; ``python tests/mesh/test_shell_sizing_contract.py``
+measures all 120 keys in all four settings (about an hour on four cores) and prints what misses a check.
 """
 from __future__ import annotations
 
@@ -36,7 +36,7 @@ CONCEPTS = (
     "1B-F-LC-10R", "2A-F-LC-10R", "2C-F-LC-10R", "2D-CN-LC-10R",
 )
 
-SETTINGS = ((H, None), (0.2, None), (H, 61))
+SETTINGS = ((H, None), (0.2, None), (H, 61), (0.08, None))
 """Element size and number of evenly spaced stations (``None``: the mesher's own)."""
 
 
@@ -103,7 +103,7 @@ def _in_turn():
     layouts = list(dict.fromkeys(key.rsplit("-", 2)[0] for key in SYSTEM_TYPE_KEYS))
     for i, layout in enumerate(layouts):
         placement = ("LC", "LE", "PA")[(i + i // 3) % 3]
-        yield f"{layout}-{placement}-0R", *SETTINGS[i % 3]
+        yield f"{layout}-{placement}-0R", *SETTINGS[i % len(SETTINGS)]
 
 
 @pytest.mark.parametrize("key, h, stations", list(_in_turn()))
@@ -111,6 +111,18 @@ def test_the_catalogue_meets_the_sizing_contract(key, h, stations):
     m = measure(key, h, stations)
     assert ("infeasible" in m) == (key in INFEASIBLE), f"{key}: {m}"
     assert not failing(m, h), f"{key} at h = {h}: {sorted(failing(m, h))}: {m}"
+
+
+def test_the_contract_holds_where_the_caps_reach_the_leading_edge():
+    """The worked examples' element size, on the layout whose mesh lines changed order there (BG-168)."""
+    m = measure("2D-F-PA-10R", 0.08)
+    assert not failing(m, 0.08), m
+
+
+def test_the_contract_holds_where_the_closure_narrows_as_the_aft_web_ends():
+    """BG-218: the bay where the fifth web ends has no slanted edge past the longest edge."""
+    m = measure("5C-CN-PA-0R")
+    assert not failing(m), m
 
 
 def test_a_web_shorter_than_the_asked_edge_is_judged_against_its_own_height():

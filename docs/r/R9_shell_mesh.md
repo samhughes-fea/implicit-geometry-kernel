@@ -116,8 +116,15 @@ $e\,s$ from a pair of events. The web's strip is taken from the live end of the
 event's bracket and reaches the shared row. The move is an accurate construction
 with a stated bound (decision 0048): the feature's end stands at most $e\,s$ from
 where the geometry has it, and each move is a `clamp` event with its distance. An
-authored event is never moved, and neither is a key crossing, whose two lines must
-meet on a row until rule 1 of decision 0052 makes them one line.
+authored station or rib is never moved, and neither is a key crossing, whose two
+lines must meet on a row until rule 1 of decision 0052 makes them one line.
+
+The end of a band's span window (`sub_partitions`, a layer extent) is authored and
+is a row of its own, unless another row stands within (R9.26) of it: a station, a
+rib, or the end of another window nearer the root. Then it takes that row, with the
+same bound and the same `clamp` event (BG-216). The band's lines begin and end on
+the row its end stands on. A layer's share of an element (Section 3.12) is judged at
+the element's centroid along the span, so the layer covers whole bays up to that row.
 
 Explicit stations (`zs=`) are used as given and the events are added to them
 exactly; (R9.26) applies to automatic stations only, where $s$ is known.
@@ -664,13 +671,46 @@ $\mathbf{b}$ the edge points at the bay ends and $\mathbf{m}$ the one at mid-bay
 \tag{R9.15}
 \end{equation*}
 
-for up to eight rounds, unless the bay is shorter than $s/2$. It then lofts named
+for up to eight rounds, unless the bay is shorter than $s/2$. The skin between the two
+edges is held to the same budget. A blade whose thickness, camber or twist changes
+along the span can bow there while both edges run straight. With $\mathbf{x}_i(z)$ the
+placed outline at the $i$-th chord fraction, $\mathbf{a}_i$, $\mathbf{b}_i$ its points
+at the bay ends and $\mathbf{n}_i$ the skin's unit normal at mid-bay, the bay is also
+split where
+
+\begin{equation*}
+\max_i \Big| \Big(\mathbf{x}_i(z_m) - \frac{\mathbf{a}_i + \mathbf{b}_i}{2}\Big)\cdot\mathbf{n}_i \Big|
+> \varepsilon(z_m) .
+\tag{R9.39}
+\end{equation*}
+
+Only the part along the normal counts: a chord fraction that slides along the skin
+leaves the surface where it is. So the row pitch follows the span curvature by the
+budget the columns follow round the section. The ruled mesher then lofted named
 region polylines with mapped counts through topology events. Each skin region's
 edge count is its graded edge measure $W$ (R9.4)–(R9.7) on the station's mid
 ring, rounded up to an even number, and its nodes sit at equal steps of $W$, so
 a nose or trailing-edge corner refines its neighbourhood and not the whole region
 (BG-068). Its strip construction is not derived here; it is kept for one release
 after the switch (ADR 0015).
+
+**Grading along the span.** The edge a row asks for at ring position $u$ is also
+bounded by its neighbours': with $e_j(u)$ the edge of row $j$ from (R9.4)–(R9.7) and
+$g$ the grading of (R9.6) per metre,
+
+\begin{equation*}
+e_j(u) \le e_{j \pm 1}(u) + g\,|z_{j \pm 1} - z_j| ,
+\end{equation*}
+
+applied in one pass up the span and one down, so the size field is graded in both
+surface directions and a refinement that one row has and the next has not (a panel
+whose curvature falls below the floor of the sagitta rule between them) fades over
+several bays (BG-236). The ends of layers' span windows are rows before the regular
+rows are placed, so the bays beside them are graded like the bays beside any other
+event (BG-224, BG-234). A change of count is not made in a bay shorter than three
+quarters of the segment's edge, where the transition pattern of Section 3.24 is
+flat: it is made in the first longer bay on the side of the smaller count, and the
+rows up to it take the larger count, so no edge grows.
 
 ### 3.11 Junction refinement
 
@@ -993,7 +1033,8 @@ ceil$ of their edge
    where it does not cover one of them that segment is skin, counted and
    meshed as skin (Section 3.5), and a bay is zipped only for the segments
    the closure covers at one of its two stations. A station without a closure
-   shuts the segments of the nearest station that has one.
+   shuts the segments of the nearest station that has one; between two
+   stretches that have one, those that both have.
 4. **The bond is a strip with a free edge.** It is meshed as a stringer is, with
    surface `trailing_edge_bond`: rows from its foot on the trailing-edge vertex,
    all quads, starting in the bay after the changeover. Each element takes the
@@ -1124,9 +1165,9 @@ layouts):
 
 | Blades | Class | Quads per mesh | Worst scaled Jacobian | Worst, in the surface | Quads under 0.6 |
 |---|---|---|---|---|---|
-| 18 gallery layouts | flat (webs, 89 %) | 0 to 1,718 | 0.608 | 0.608 | 0 |
-| | singly curved (skin) | 3,567 to 4,388 | 0.543 | 0.542 | 1 |
-| | doubly curved | 0 to 104 | 0.615 | 0.615 | 0 |
+| 18 gallery layouts | flat (webs, 88 %) | 0 to 1,862 | 0.608 | 0.608 | 0 |
+| | singly curved (skin) | 3,517 to 4,388 | 0.543 | 0.542 | 1 |
+| | doubly curved | 0 to 96 | 0.608 | 0.608 | 0 |
 | Cylinder | flat, singly curved | 550 and 1,100 to 1,200 | 1.000 | 1.000 | 0 |
 | Barrel | doubly curved | 944 to 1,004 | 0.757 | 0.758 | 0 |
 | | flat, singly curved | 466 to 674 | 0.732 | 0.732 | 0 |
@@ -1217,6 +1258,42 @@ A wall whose layers are not one thickness each cannot be stacked with another: t
 closure's wall names both bonded skins and has one thickness. An element that covers such a wall,
 or is the closure's and covers another, keeps its own wall whole, and a `fallback` event gives
 their number and the largest share left out.
+### 3.24 The two kinds of transition compared
+
+Every gallery layout at $h$ = 0.12 m on the 12 m blade, with the three-to-one quad
+pattern (R9.28) and with pentagons (R9.32), quad first. Worst and lowest 1 % are of the
+scaled Jacobian (R9.21) over the skin's and webs' elements of four and five nodes; a
+pentagon has that of its two halves. A pattern changes a count by two and a pentagon by
+one. Every mesh passes the strict check.
+
+| Layout | Elements | Transitions | Worst | Lowest 1 % | Longest edge / $h$ |
+|---|---|---|---|---|---|
+| 2D-F-LC-0R | 5028 / 4751 | 20 / 38 | 0.61 / 0.64 | 0.76 / 0.93 | 1.38 / 1.17 |
+| 2D-F-LC-4R | 5028 / 4751 | 20 / 38 | 0.61 / 0.64 | 0.76 / 0.93 | 1.38 / 1.17 |
+| 2D-F-LC-10R | 4346 / 4085 | 24 / 42 | 0.62 / 0.81 | 0.75 / 0.92 | 1.21 / 1.13 |
+| 2D-F-LE-0R | 4162 / 3912 | 29 / 55 | 0.66 / 0.84 | 0.73 / 0.93 | 1.42 / 1.18 |
+| 2D-F-LE-4R | 4896 / 4654 | 29 / 55 | 0.54 / 0.64 | 0.73 / 0.92 | 1.38 / 1.19 |
+| 2D-F-LE-10R | 4585 / 4310 | 31 / 59 | 0.62 / 0.81 | 0.73 / 0.91 | 1.30 / 1.12 |
+| 2D-F-PA-10R | 4600 / 4282 | 39 / 80 | 0.61 / 0.81 | 0.72 / 0.91 | 1.23 / 1.12 |
+| 3D-F-LC-10R | 5009 / 4591 | 28 / 57 | 0.63 / 0.83 | 0.76 / 0.93 | 1.17 / 1.09 |
+| 3D-F-LE-10R | 5015 / 4625 | 40 / 78 | 0.60 / 0.83 | 0.73 / 0.92 | 1.19 / 1.15 |
+| 3D-F-PA-10R | 5084 / 4469 | 41 / 81 | 0.62 / 0.83 | 0.72 / 0.91 | 1.21 / 1.09 |
+| 4D-F-PA-10R | 5799 / 5131 | 42 / 90 | 0.64 / 0.79 | 0.72 / 0.93 | 1.20 / 1.13 |
+| 5D-F-PA-10R | 6221 / 5461 | 47 / 93 | 0.62 / 0.83 | 0.72 / 0.93 | 1.20 / 1.10 |
+| 0A-LC-0R | 4402 / 4374 | 10 / 14 | 0.64 / 0.64 | 0.81 / 0.92 | 1.43 / 1.15 |
+| 0B-LC-0R | 4208 / 3939 | 16 / 34 | 0.64 / 0.64 | 0.76 / 0.93 | 1.28 / 1.16 |
+| 1B-F-LC-10R | 4275 / 3938 | 28 / 47 | 0.61 / 0.81 | 0.72 / 0.92 | 1.16 / 1.13 |
+| 2A-F-LC-10R | 4348 / 4087 | 24 / 42 | 0.62 / 0.81 | 0.75 / 0.92 | 1.21 / 1.13 |
+| 2C-F-LC-10R | 4882 / 4523 | 20 / 43 | 0.61 / 0.81 | 0.78 / 0.93 | 1.21 / 1.12 |
+| 2D-CN-LC-10R | 4429 / 4168 | 21 / 42 | 0.62 / 0.83 | 0.76 / 0.92 | 1.25 / 1.09 |
+
+The pentagon meshes have 1 % to 12 % fewer elements and no node inside a bay, no layout
+has an element under 0.6, and the lowest 1 % is over 0.9 everywhere, where the pattern
+holds it at 0.72 to 0.81: the pattern's own quads are that 1 %. Where the two worst values
+agree (0A and 0B) the worst element is no transition. The pentagon needs a five-node
+shell element, or a split, in the solver, which the quad does not; the default stays
+`"quad"` (maintainer decision of 22 Dec 2026). The table is printed by
+`python tests/mesh/test_shell_pentagon_transitions.py`.
 
 ## 4. Algorithm
 
@@ -1275,7 +1352,7 @@ their number and the largest share left out.
 | (R9.22) | `mesh.node_position_jacobian`, `NodePositionJacobian`, `node_position_covariance`, `NodePositionCovariance` |
 | (R9.23), (R9.24) | `mesh.shell.fields.geometric_error` (estimate from `element_curvature`; measured with `field=`, `BladeField.locate`) |
 | (R9.25) | `mesh.karhunen_loeve`, `mesh.shell_karhunen_loeve`, `KarhunenLoeve` (`sample`, `covariance`, `variance`, `offset_covariance`); `mesh.shell.random_field.node_areas`, `KERNELS` |
-| (R9.26) | `mesh.shell.stations._share_rows` (`Tolerances.mesh_line`); `mesh.shell.partition_mesh._shared_event_run` |
+| (R9.26) | `mesh.shell.stations._share_rows`, `mesh.shell.stations._window_rows` (`Tolerances.mesh_line`); `mesh.shell.partition_mesh._shared_event_run` |
 | (R9.27) | `mesh.shell.partition_mesh._snap_close_lines` (`Tolerances.mesh_line`) |
 | (R9.28) | `mesh.shell.partition_mesh._follow_width`, `_COUNT_SLACK`, `_chord_height`, `_space_held_lines`; `element_quality` column `target_edge` |
 | (R9.29) | `mesh.shell.partition_mesh._quad_transition`, `_transition_edges`, `_web_bay`; node origin `transition` |
@@ -1286,6 +1363,7 @@ their number and the largest share left out.
 | (R9.34) | `mesh.shell.span_fairing.fair_strip`, `same_columns`, `LEAN`, `KEEP`, `GROW`; `mesh.shell.partition_mesh._fair_run`, `_pattern_joins`, `_CHANGE_LEAN` |
 | Block graph (Section 4, step 6) | `mesh.shell.blocks.BlockGraph`, `BlockMember`, `ShellBlock`, `BlockGraph.check`; `ShellMesh.blocks` |
 | (R9.42) | `mesh.shell.partition_shares.partition_shares`, `shared_wall`, `with_shared_walls`; `ShellMesh.partition_shares`; `mesh.shell.fields.assign_layer_extents` |
+| (R9.39) | `mesh.shell.spanwise._skin_bow`, `_skin_points`, `_sagitta_pending` |
 | (R9.41) | `mesh.shell.partition_mesh._space_held_lines`; the lines of boundaries `_track_boundaries`, `_ends_on_feet` |
 | (R9.40) | `mesh.shell.quadratic._place_across`, `_section_mid` |
 | (R9.38) | `mesh.shell.fields._covered_share`, `_clip` |
@@ -1303,10 +1381,12 @@ their number and the largest share left out.
 1. **Mesh lines keep their order.** The partition mesher needs a closed loop and
    its mesh lines in the same order at every station; a web may start and stop
    once. Other blades use the ruled-strip mesher.
-2. **Span sagitta.** Both meshers apply (R9.15) to the leading and trailing edges
-   when they choose the stations; the partition mesher does not when `zs` is
-   given. Other spanwise lines (a web foot, a cap edge) are not checked against
-   $\varepsilon$; between stations a bay is ruled.
+2. **Span sagitta.** The partition mesher applies (R9.15) and (R9.39) when it chooses
+   the stations, not when `zs` is given. A bay under half the target edge is not
+   split, so at a coarse $h$ a tight span curve can stay past $\varepsilon$ (a barrel
+   of radius ratio 1.5 over 2 m at $h$ = 0.4 m: 1.35 $\varepsilon$). A line that moves
+   across the skin along the span (a web foot, a cap edge) is not checked in the
+   surface, where it is straight between stations.
 3. **Partition ends are not refined.** Curvature is measured on each partition
    alone (R9.5), so the mesh is not refined towards a corner. The corner is a mesh
    line, so the geometry is exact there; a consumer that wants a finer mesh near a

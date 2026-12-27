@@ -304,6 +304,101 @@ def _morph_surfaces(fa, fb, w: float, x: np.ndarray, rule: str = "auto") -> tupl
     return upper, lower
 
 
+#: Blend parameters sampled to invert a bay's peak ``t/c`` where the rule is not
+#: linear in it (smoothstep and linear bays): the inverse is linear between
+#: samples, then refined by bisection to this many halvings.
+_THICKNESS_SAMPLES = 129
+_THICKNESS_BISECTIONS = 30
+
+
+def _relative_thickness_law(value):
+    """``relative_thickness`` as ``f(z)``: a callable as given, a table through a PCHIP."""
+    if value is None or callable(value):
+        return value
+    from implicit_geometry_kernel.structure import PchipLaw
+
+    if not isinstance(value, (tuple, list)) or len(value) != 2:
+        raise ValueError("relative_thickness must be a callable or a (z, values) pair")
+    z = np.asarray(value[0], float).reshape(-1)
+    v = np.asarray(value[1], float).reshape(-1)
+    if z.size < 2 or v.size != z.size or np.any(np.diff(z) <= 0.0):
+        raise ValueError("relative_thickness needs strictly increasing z and one value per z")
+    if np.any(v <= 0.0):
+        raise ValueError("relative_thickness values are t/c, so must be positive")
+    return _LawLookup(PchipLaw(z.tolist(), v.tolist(), name="relative_thickness", sampling="flag"))
+
+
+def _bay_rule(fa, fb, rule: str) -> str:
+    """The bay rule ``_morph_surfaces`` applies to these parents: thickness, smoothstep or linear."""
+    if rule == "thickness" or (rule == "auto" and not (_near_circle(fa) or _near_circle(fb))):
+        return "thickness"
+    if rule == "smoothstep" or (rule == "auto" and _near_circle(fa) != _near_circle(fb)):
+        return "smoothstep"
+    return "linear"
+
+
+def _peak_thickness(fa, fb, s: np.ndarray, dense: np.ndarray) -> np.ndarray:
+    ua, la = np.asarray(fa.surface("upper", dense), float), np.asarray(fa.surface("lower", dense), float)
+    ub, lb = np.asarray(fb.surface("upper", dense), float), np.asarray(fb.surface("lower", dense), float)
+    s = np.asarray(s, float)[:, None]
+    return np.max((1.0 - s) * (ua - la) + s * (ub - lb), axis=1)
+
+
+def thickness_blend_weights(fa, fb, fraction, rule: str = "auto") -> np.ndarray:
+    """Bay weights whose morph has peak ``t/c = (1 - f) t_a + f t_b`` (R3.21).
+
+    ``fraction`` ``f`` is how far the section's thickness has gone from station
+    ``a``'s aerofoil to station ``b``'s, in ``[0, 1]``. The thickness rule sets
+    the peak ``t/c`` linearly in its weight, so the weight is ``f``. A smoothstep or
+    linear bay blends the surfaces, whose peak is the maximum over ``x`` of
+    functions linear in the blend parameter ``s``: it is inverted on samples of
+    ``s`` along its monotone envelope and refined by bisection, then a smoothstep
+    bay's weight is the smoothstep's inverse of ``s``.
+
+    Parameters
+    ----------
+    fa, fb : Airfoil
+        The bay's parent aerofoils.
+    fraction : array_like
+        Thickness fractions, clipped to ``[0, 1]``.
+    rule : str
+        The loft's ``airfoil_morph`` (not ``"pchip"``).
+
+    Returns
+    -------
+    numpy.ndarray
+        One weight in ``[0, 1]`` per fraction.
+    """
+    f = np.clip(np.asarray(fraction, float).reshape(-1), 0.0, 1.0)
+    kind = _bay_rule(fa, fb, rule)
+    if kind == "thickness":
+        return f
+    dense = np.linspace(0.0, 1.0, 401)  # the grid Airfoil.max_thickness uses
+    ss = np.linspace(0.0, 1.0, _THICKNESS_SAMPLES)
+    peak = _peak_thickness(fa, fb, ss, dense)
+    ta, tb = float(peak[0]), float(peak[-1])
+    if abs(tb - ta) <= DEFAULT_TOLERANCES.parameter:
+        s = f
+    else:
+        target = ta + f * (tb - ta)
+        # the monotone envelope from a to b: the first parameter reaching each value
+        env = np.minimum.accumulate(peak) if tb < ta else np.maximum.accumulate(peak)
+        sign = 1.0 if tb > ta else -1.0
+        s = np.interp(sign * target, sign * env, ss)
+        lo = ss[np.clip(np.searchsorted(sign * env, sign * target, side="left") - 1, 0, len(ss) - 1)]
+        hi = ss[np.clip(np.searchsorted(sign * env, sign * target, side="left"), 0, len(ss) - 1)]
+        lo, hi = np.minimum(lo, s), np.maximum(hi, s)
+        for _ in range(_THICKNESS_BISECTIONS):
+            mid = 0.5 * (lo + hi)
+            below = sign * _peak_thickness(fa, fb, mid, dense) < sign * target
+            lo, hi = np.where(below, mid, lo), np.where(below, hi, mid)
+        s = np.where((f <= 0.0) | (f >= 1.0), f, 0.5 * (lo + hi))
+    if kind == "smoothstep":
+        # inverse of 3 w^2 - 2 w^3 on [0, 1]
+        return np.clip(0.5 - np.sin(np.arcsin(np.clip(1.0 - 2.0 * s, -1.0, 1.0)) / 3.0), 0.0, 1.0)
+    return s
+
+
 def _morph_surfaces_many(fa, fb, w: np.ndarray, x: np.ndarray, rule: str = "auto"
                          ) -> tuple[np.ndarray, np.ndarray]:
     """``_morph_surfaces`` for a weight vector. Parents are sampled once per bay."""

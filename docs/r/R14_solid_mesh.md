@@ -20,7 +20,19 @@ constructions with a stated error), then the order of the mesh's area error.
    not-a-knot cubic spline through each run's points, with unit tangent
    $\mathbf{T}(a)$, unit outward normal $\mathbf{n}(a)$ and curvature $\kappa(a)$.
    The spline is taken as the true curve; its distance from the aerofoil is the
-   builder's ([R7](R7_section_properties.md), (R7.4)).
+   builder's ([R7](R7_section_properties.md), (R7.4)). Where points crowd round a
+   corner beside a long straight edge, such as a blunt base, a spline through all
+   of them swings off the edge. An edge it would leave by more than 15 % of the
+   gauge is kept straight, and the points on either side of it get splines of
+   their own. The wall's outer face is then within $0.15\,g$ of the outline on any
+   section. The limit has to be below $g/4$, the distance from which the search for
+   the medial axis (Section 3.3) takes the outline for a wall across from the column.
+   It does not have to tell a smooth edge from an overshoot, since both choices are
+   within the outline's own accuracy: a smooth edge that is kept straight is the
+   chord of Definition 4, off the true curve by its sagitta $|\kappa|\ell^2/8$.
+   Finer points on the outline bring the sagitta, and with it the number of
+   straight edges, down as $\ell^2$. The two tangents at such a break are a corner as in Definition 3,
+   and one that turns by 30 degrees or more has a column.
 2. **Gauge and stack.** A run has gauge $g$; its layers are stacked inward from the
    outer mould line at $n = +g/2$, outermost first, with depths
    $0 = d_0 < d_1 < \dots < d_m = D$.
@@ -56,6 +68,23 @@ offset curve to round-off: (R14.1) has no discretisation error. The exception is
 whose end is off its own column's normal (at a pinched tip or a cap's slanted end face):
 where the half-way column would cut it outside its middle third the edge is straight, since
 a quadratic element whose mid-side node is within a quarter of an end folds over.
+
+Beside a cap's end face the columns are not all square to the skin. A web that leans on a
+sloping skin has its face at an angle to the wall's normal, and under a cap several times the
+skin's thickness a column square to the skin would run into the web before it reached the
+cap's depth. The columns between the face and the next column clear of it turn from the
+face's direction to the normal, in equal steps of angle; the web's foot takes its steps from
+the cap faces that stand on it, so a face is always a column. A piece of mid-line shorter
+than the node merge length at a run's end does not turn the column there. A part of a cap
+that has one end face only, a triangle between the normal at a partition boundary and a
+leaning web's face, is not a part of its own: it joins the part it touches, and the web's
+face line runs on to the cap's top. Where that line would stand within the snap length of a
+run's end it stands on the run's end, which is a `clamp` event (BG-199).
+
+A cavity is the ring of free edges round it. Two cavities can touch at one node, where a
+web's corner meets a cap's; the ring is walked by taking the sharpest turn to the same side at
+each node, so the two are two rings. A ring is named the core that holds most of the area of
+its largest triangles, not by a point inside it (BG-197).
 
 ### 3.2 Mitre of two runs
 
@@ -122,6 +151,15 @@ and the station of the other side whose column passes through
 $\mathbf{o} + m\mathbf{d}$ shares that node. For two straight sides at half angle
 $\beta$ the root is $m = r\tan\beta$ at distance $r$ from the apex, which the
 bisection returns to round-off.
+
+**Where the wedge is.** The medial axis also runs into every convex corner of the
+outline, where a wall is less deep than its stack without being thin. The two radii
+from a medial point to the walls it touches tell the cases apart: they open by
+$\pi - 2\beta$ in a wedge of half angle $\beta$ ($\pi$ in a slab) and by $\pi/2$ at a
+square corner. A stretch of the loop with $m < D$ is the wedge only if the radii open
+by $2\pi/3$ or more somewhere on it, a wedge of 60 degrees or less. The walls of any
+other corner meet on their mitre (Section 3.2). Two stretches less than one stack
+apart are the two sides of one wedge.
 
 The far side is the polyline of Definition 4, not the curve. If it moves by
 $\delta$ along its normal, $\rho$ changes by $\delta$, and since
@@ -453,6 +491,10 @@ with the end, $dt/dz = dt_{0,j}/dz$, and `span_rates` includes it.
 | (R14.1) | `mesh.solid.section._Loop.at`, `_Loop.column`, `_Mesher.column_point`; read back by `SectionSolidMesh.node_a`, `node_n` |
 | (R14.2) | `mesh.solid.section._Loop.column` (returns $\mathbf{P}$, $\mathbf{b}$, $c$) |
 | (R14.4) | `mesh.solid.section._medial_depth`; pairing and row scale in `_Mesher._wedge` (`SectionSolidMesh.node_scale`) |
+| Definition 1, an edge kept straight | `mesh.solid.section._edge_curvatures`; the breaks in `_Loop.breaks`, `_Loop.corners` |
+| Section 3.1, columns beside a cap's end face | gallery sections with caps of 20 and 40 mm on 6 mm skins beside leaning webs (box-spar, four-web and five-web layouts): every Jacobian positive, every region present, each region's area within 2 % of its own (Section 3.4); a stub at a run's end does not turn the column | `test_a_thick_cap_beside_a_leaning_web_keeps_every_region_bg199`, `test_a_stub_at_a_run_end_does_not_turn_the_column_there_bg199` |
+| Section 3.1, cavities | two cells that touch at one node give two rings | `test_two_cells_that_touch_at_a_node_have_a_ring_each_bg197` |
+| Limit 10 | a mesh without a core, with a fifth of a cap in another region, or with 30 % of a core elsewhere is refused; a core 10 % off is not; a region smaller than one wall element is a `clamp` event; a walls-only mesh is not missing its cores | `test_a_mesh_without_one_of_the_sections_regions_is_refused_bg197` |
 | (R14.6), (R14.7) | `SectionSolidMesh.region_areas`, `element_areas`; `LayeredSolidMesh.region_volumes` |
 | (R14.8), (R14.9) | `mesh.solid.layered._span_split` (each station's sub-layer thicknesses and the pocket), `SpanLayer`; the names of closed row lines in `mesh.solid.section._row_lines` |
 | (R14.10) | `mesh.solid.layered._span_split` (a web's layer); a web's row lines by name in `mesh.solid.section._Mesher._webs` (`web_lines`), followed along the span in `mesh.solid.layered._build` |
@@ -527,6 +569,18 @@ with the end, $dt/dz = dt_{0,j}/dz$, and `span_rates` includes it.
    corners, and the triangle to the other is left out: on a 6 mm base with 3 mm skins at
    $h$ = 5 mm the area is 0.13 % low. This does not improve with $h$.
 
+10. **The mesh is checked against the section's regions.** `section_solid_mesh` compares the
+    area of each region's elements with the region's own and refuses the mesh beyond a
+    tolerance: for a wall region 2 % of the region or three elements of the thinnest wall
+    ($3\,h\,g_{\min}$), whichever is more, and for a core 20 %. On the catalogue's sections
+    the walls agree to 0.6 % (Section 3.4); a thin region beside the trailing edge can trade a
+    few elements with the next, and a core is cut by the section along a plumb line where the
+    mesh follows a leaning web (BG-205). A region smaller than one element of the thinnest wall
+    may have no element of its own; its material is in the next region's elements and a
+    `clamp` event names it. With extents (Limit 8) only a missing region is refused, since
+    layers that end take area from the cut's regions. The layered solid is not checked here;
+    its volumes are checked in its tests.
+
 ## 7. Verification
 
 | Result | Check | Test |
@@ -535,6 +589,8 @@ with the end, $dt/dz = dt_{0,j}/dz$, and `span_rates` includes it.
 | (R14.3) | on two arcs of radius $R$ the mitre point is $\kappa n^2\tan^2(\theta/2)/2$ off the offset arc, to the next order in $n/R$ | `test_the_mitre_of_two_curved_runs_is_off_their_offsets_by_the_curvature_term` |
 | (R14.4) | the medial depth of a straight wedge is $r\tan\beta$ to $10^{-15}$ m | `test_the_medial_depth_of_a_straight_wedge_is_exact` |
 | (R14.5) | moving the far side by $\delta$ moves the depth by $\delta/(1 + \cos\varphi)$ | `test_the_medial_depth_moves_by_no_more_than_the_far_side_does` |
+| Definition 1, an edge kept straight | a 60 mm base between corners with a point every 2 mm: the curve stays within the bow it is allowed, where one spline leaves the base by more than 1 mm | `tests/mesh/test_section_solid_mesh.py::test_a_curve_does_not_bow_off_a_long_straight_edge_beside_a_rounded_corner_bg204` |
+| Section 3.3, where the wedge is | NACA 0018 box sections with bases of 3 to 20 mm and skins of 3 and 6 mm: every Jacobian positive, the elements fill the outline to $10^{-4}$ | `tests/mesh/test_section_solid_mesh.py::test_a_square_trailing_edge_corner_is_not_a_thin_wedge_bg190` |
 | (R14.6), (R14.7) | on a NACA 2418 box-spar section the observed orders are 1.8 (linear, 40 to 20 mm) and 3.3 then 4.2 (quadratic, 80 to 40 to 20 mm); at 20 mm the quadratic mesh's area is within $10^{-6}$ of the 10 mm mesh | `test_area_error_orders_of_linear_and_quadratic_elements` |
 | (R14.8), (R14.9) | a 1 mm sub-layer of a 4 mm skin stopped at a station, innermost, middle and outermost, linear and quadratic: its elements end on free faces at the station, the ramp bay is short of the full section by half the sub-layer's volume within 2 %, the bays either side are full within $10^{-4}$, and no two nodes share a place. A 2 mm sub-layer of an 8 mm cap, on caps that end on webs and on caps with free end faces: the same, every element valid, every face shared by at most two elements, and the cap's volume the section's within 0.5 % | `tests/mesh/test_layered_solid_drops.py` |
 | (R14.10) | a 6 mm web on a box-spar blade that loses a 1 mm sub-layer on each face, a 2 mm one in its middle (quadratic), and 1 mm on one face: the web is as thick as the geometry before and after, about one mid-line to $10^{-9}$ m; the sub-layers that stay keep their volume within $10^{-3}$; the ramp bay is short by half the stopped sub-layers' volume within 2 %; the skin's strip between closing feet is wedges in the ramp bay only. A web whose mid-line would pass into another sub-layer is refused | `tests/mesh/test_layered_solid_drops.py` |

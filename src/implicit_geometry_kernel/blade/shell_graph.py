@@ -585,6 +585,69 @@ def _clockwise_loop(loop: Tuple[ShellRun, ...]) -> Tuple[ShellRun, ...]:
     return tuple(flipped(r) if r.name in turn else r for r in loop)
 
 
+
+def _check_cap_runs(cut: SectionCut, loop) -> None:
+    """Raise if a cap's runs on the skin loop are not as long as its footprint (BG-207).
+
+    A cap's footprint is the length of skin it is bonded to, read from the section's
+    cap wall. The loop's cap runs (one name, or one per bay) should cover it, less at
+    most a piece shorter than the skin is thick, or than half a web, at each end, which
+    the footprint split leaves to the skin in the corner of a junction. The shell mesh and the thin-walled
+    section both start from these runs, so a shorter run is cap counted as skin. A run
+    may be longer by up to the split's sliver window at each end (1 % of the side): a
+    cap end that close to a panel's end is taken to the panel's end, by design.
+
+    Parameters
+    ----------
+    cut : SectionCut
+        The section, with its walls and their bonds.
+    loop : tuple of ShellRun
+        The skin loop's runs, on the mid-surface.
+
+    Raises
+    ------
+    ValueError
+        If a cap's runs are shorter than its footprint by more than twice the
+        larger of the skin's thickness and half the thickest web, and the gap tolerance, or longer by more than twice the
+        sliver window.
+    """
+
+    walls = {w.label: w for w in cut.walls}
+    runs: dict = {}
+    sides: dict = {}
+    for run in loop:
+        side = getattr(run, "skin_side", None)
+        sides[side] = sides.get(side, 0.0) + _polyline_length(run.points)
+        if run.kind == "cap":
+            base = run.name.split(":")[0]
+            runs[base] = runs.get(base, 0.0) + _polyline_length(run.points)
+    for cap in cut.walls_of("cap"):
+        footprint, skin = 0.0, 0.0
+        for host_label, (_cap_idx, host_idx) in cap.bonds.items():
+            host = walls.get(host_label)
+            if host is None:
+                continue
+            idx = np.unique(np.asarray(host_idx, int))
+            if idx.size > 1:
+                footprint += _polyline_length(np.asarray(host.points, float)[idx])
+            skin = max(skin, float(host.thickness))
+        # the split leaves to the skin a piece that ends inside a web (half its thickness)
+        corner = max([skin, *(0.5 * float(w.thickness) for w in cut.walls_of("web"))])
+        if footprint == 0.0:
+            continue
+        covered = runs.get(cap.label, 0.0)
+        gap = DEFAULT_TOLERANCES.gap
+        side_length = sides.get(f"{cap.side}_surface", 0.0)
+        short = footprint - covered > 2.0 * corner + gap
+        long = covered - footprint > 2.0 * max(0.01 * side_length, skin) + gap
+        if short or long:
+            raise ValueError(
+                f"shell graph: cap {cap.label!r} at z = {float(cut.z):.6g} m has runs "
+                f"{covered:.6g} m long on the skin where its footprint is "
+                f"{footprint:.6g} m; the graph would count the difference as skin (BG-207)"
+            )
+
+
 def shell_graph(cut: SectionCut, include_solids: bool = True) -> ShellGraph:
     """Loftable shell graph: skin partitions, web branches, rib faces and stringers.
 
@@ -618,6 +681,7 @@ def shell_graph(cut: SectionCut, include_solids: bool = True) -> ShellGraph:
     skins = tuple(s for s in ms.segments if s.kind == "skin")
     webs = tuple(s for s in ms.segments if s.kind == "web")
     loop = _clockwise_loop(_runs_of(ms, skins, cut, "skin"))
+    _check_cap_runs(cut, loop)
     web_runs = _runs_of(ms, webs, cut, "web")
     if getattr(cut, "_wall_reference", "mid") == "oml":
         # Imported here: shell_graph_build imports this module (cycle).

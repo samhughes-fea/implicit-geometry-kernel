@@ -29,6 +29,7 @@ measured size and the exact alternative where one exists.
 | Approximation | Size | Where | Exact alternative |
 |---|---|---|---|
 | Thin-wall section integrals (mid-lines times thickness) | $O((t/c)^2)$ relative in second moments | (R6.10), (R11.12) | Polygon properties (R7); `SectionJet.regions()` (R11.13) |
+| Bredt constant of one closed cell (`ThinWallIntegrals.bredt`) | Shear flow taken as uniform through the wall; asserted within 3 % of a published 3D finite-element torsional stiffness (isotropic NACA 0012, [V9](V9_benchmark_sections.md), Section 3.1) | (R7.18) | The Saint-Venant warping solution of the solid section, downstream |
 | Polygon properties of curved boundaries | $O(h^2)$ in the vertex spacing; spline + Green $O(h^4)$ | (R7.1), R7, Section 3.10 | The `green` backend on smooth curves (R7.20) |
 | Field between stations | Midpoint gap $\le \varepsilon$ = 1 mm by default; leading-order maximum only for a linear field | (R11.4), (R11.5) | Tighter `fidelity`; a probe at a station is the builder |
 | Normal-plane regions | Projected along the axis tangent: exact for a blade swept along its axis | (R11.13) | Read positions from `runs` and `mid_surface()`, which lie on the field |
@@ -41,6 +42,8 @@ measured size and the exact alternative where one exists.
 | Flat shell elements | Standoff from the mid-surface about $(\ell^2|\kappa|)/8$ per direction | (R9.23); measured exactly by (R9.24) | The curved second-order mesh (decision 0021) |
 | Wall distance from the field | Exact for a uniform gauge inside the focal distance; first order in the gauge's slope | (R11.20) | – |
 | Aerofoil between stations | Linear or smoothstep morph: $C^0$ in $z$ at a station | R3, Limit 2 | `airfoil_morph="pchip"` where the $t/c$ check passes |
+| windIO wall gauges | One skin gauge round the whole loop (the file's skin layers added, reinforcements and cores left out); each cap side its own layers added; one web gauge for every web, the thickest web's layers added, so a thinner web is overstated where a file's webs differ ([BG-181](../d/D7_bug_log/blade.md#bg-181)); where a file has a cap on one side only, the other side gets a floor-thick cap ([BG-183](../d/D7_bug_log/blade.md#bg-183), open) | [V10](V10_published_blade_definitions.md), Section 2 | Per-web gauges (`BladeGeometry` takes a per-web sequence); layer stacks from `layer_extents_from_windio` |
+| Aerofoil surfaces as $y(x)$ | An `Airfoil` holds each surface as a function of $x$, so a face along $y$ away from the trailing edge (a box's flat leading face) is lost to a sliver; corners elsewhere are kept ([BG-160](../d/D7_bug_log/blade.md#bg-160)); a blunt leading edge drawn with few points folds back ([BG-184](../d/D7_bug_log/blade.md#bg-184), open) | R2, [V9](V9_benchmark_sections.md) Section 3.2, #565 | `SectionSpec` with `AirfoilSDF`, which keeps the polygon |
 
 ## 3. Thresholds that change geometry
 

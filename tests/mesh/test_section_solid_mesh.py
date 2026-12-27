@@ -11,8 +11,18 @@ import numpy as np
 import pytest
 
 from implicit_geometry_kernel import Airfoil, BladeGeometry, Station
-from implicit_geometry_kernel.blade import solid_regions
+from implicit_geometry_kernel.blade import BladeConcept, solid_regions
+from implicit_geometry_kernel.blade.skeleton import run_t
 from implicit_geometry_kernel.mesh import SectionSolidMesh, section_solid_mesh
+from implicit_geometry_kernel.mesh.solid.section import (
+    _boundary_rings,
+    _edge_curvatures,
+    _Mesher,
+    _spline,
+    _without_stubs,
+)
+from implicit_geometry_kernel.provenance import capture_events
+from tests.test_shell_topology import _09_stations
 
 H = 0.01
 
@@ -542,3 +552,113 @@ def test_the_tip_of_a_drawn_out_trailing_edge_is_the_outlines_own(order):
     rate = mesh.thickness_velocities(next(r.layers[0] for r in cut.shell_graph().loop))
     outer = [i for i in aft if mesh.node_ident[i][2] == 0]
     assert np.abs(rate[outer]).max() < 1e-9
+
+
+@pytest.mark.parametrize("base, skin, trailing_edge", [
+    (0.006, 0.003, "pinch"), (0.02, 0.003, "pinch"), (0.02, 0.006, "medial"), (0.003, 0.003, "pinch")])
+def test_a_square_trailing_edge_corner_is_not_a_thin_wedge_bg190(base, skin, trailing_edge):
+    # each stopped with "the thin zone holds no corner of the loop" or "thinner than two wall
+    # stacks in more than one place"; at 20 mm the wall's curve also bowed 8 mm off the base (BG-204)
+    foil = Airfoil.naca4("0018").with_te_thickness(base)
+    ends = [Station(z, 1.0, foil, pitch_axis=0.3) for z in (0.0, 2.0)]
+    cut = BladeGeometry(ends, "2D-F-LC-0R", skin, 0.006, 0.004, pitch_axis=0.3,
+                        trailing_edge=trailing_edge).section_at(1.0)
+    mesh = section_solid_mesh(cut, element_size=0.05)
+    assert mesh.min_jacobians().min() > 0.0
+    area = sum(float(r.area) for r in solid_regions(cut))
+    # R14.7: the elements' curved sides are off the outline's chords by its own sagitta
+    assert abs(sum(mesh.region_areas().values()) / area - 1.0) < 1e-4  # R14.7
+
+
+def test_a_curve_does_not_bow_off_a_long_straight_edge_beside_a_rounded_corner_bg204():
+    # a 60 mm straight base between two corners rounded with a point every 2 mm
+    turn = np.linspace(0.0, 0.5 * np.pi, 9)[:, None]
+    corner = 0.01 * np.hstack([np.sin(turn), 1.0 - np.cos(turn)])
+    points = np.vstack([[[-0.02, 0.0], [-0.01, 0.0]], corner, np.column_stack([corner[::-1, 0], 0.08 - corner[::-1, 1]]),
+                        [[-0.01, 0.08], [-0.02, 0.08]]])
+    t = run_t(points)
+    m, ends = _edge_curvatures(t, points, 1e-4)  # R14.1: the bow a 2 mm skin is allowed
+    q = np.linspace(0.0, 1.0, 2001)
+    at = _spline(t, points, m, q)[0]
+    chord = np.column_stack([np.interp(q, t, points[:, i]) for i in (0, 1)])
+    assert np.abs(at - chord).max() <= 1e-4  # R14.1
+    long = int(np.argmax(np.diff(t)))
+    assert ends == [long, long + 1] and not m[long].any()
+    one = _edge_curvatures(t, points, np.inf)[0]
+    assert np.abs(_spline(t, points, one, q)[0] - chord).max() > 5e-4
+
+
+def test_two_cells_that_touch_at_a_node_have_a_ring_each_bg197():
+    # two unit squares that share the node 2, each walked with its inside on the right; taking any
+    # edge out of the shared node made one ring of both, and the two cores were one region
+    nodes = np.array([[0.0, 0.0], [0.0, 1.0], [1.0, 1.0], [1.0, 0.0], [1.0, 2.0], [2.0, 2.0], [2.0, 1.0]])
+    edges = [(0, 1), (2, 4), (1, 2), (4, 5), (2, 3), (5, 6), (3, 0), (6, 2)]
+    rings = _boundary_rings(edges, nodes)
+    assert sorted(sorted(r) for r in rings) == [[0, 1, 2, 3], [2, 4, 5, 6]]
+    for ring in rings:
+        P = nodes[ring]
+        assert np.sum(P[:, 0] * np.roll(P[:, 1], -1) - np.roll(P[:, 0], -1) * P[:, 1]) < 0.0
+    # edges that do not close give no ring
+    assert _boundary_rings([(0, 1), (1, 2)], nodes) == []
+
+
+def test_a_stub_at_a_run_end_does_not_turn_the_column_there_bg199():
+    # a cut 0.05 mm from a point of the outline: the stub turns 45 degrees from the wall
+    points = np.array([[0.0, 0.0], [5e-5, 5e-5], [0.1, 5e-5], [0.2, 5e-5], [0.3, 5e-5]])
+    t = run_t(points)
+    out = _without_stubs(t, points, 1e-4)  # R14.1: a fraction of the wall's gauge
+    assert np.array_equal(out[[0, 2, 3, 4]], points[[0, 2, 3, 4]])
+    first, second = out[1] - out[0], out[2] - out[1]
+    assert abs(first[0] * second[1] - first[1] * second[0]) < 1e-18 and first @ second > 0.0
+    # a first edge longer than the limit, or one that runs on with the wall, stays
+    assert np.array_equal(_without_stubs(t, points, 1e-5), points)
+    straight = np.column_stack([np.array([0.0, 5e-5, 0.1, 0.2, 0.3]), np.zeros(5)])
+    assert np.array_equal(_without_stubs(run_t(straight), straight, 1e-4), straight)
+
+
+def test_a_mesh_without_one_of_the_sections_regions_is_refused_bg197():
+    cut = _cut("2D-F-LC-0R", "medial")
+    mesher = _Mesher(cut, H, 1, 1, None, "all")
+    areas = mesher.build().region_areas()
+    mesher._check_regions(areas)
+    core = next(r.name for r in mesher.regions if r.kind == "core")
+    cap = next(r.name for r in mesher.regions if r.kind == "cap")
+    with pytest.raises(ValueError, match=f"no element of region '{core}'"):
+        mesher._check_regions({name: area for name, area in areas.items() if name != core})
+    # a cap that another region holds a fifth of; a core may differ by more (BG-205)
+    with pytest.raises(ValueError, match=f"of region '{cap}' where the section has"):
+        mesher._check_regions({**areas, cap: 0.8 * areas[cap]})
+    mesher._check_regions({**areas, core: 0.9 * areas[core]})
+    with pytest.raises(ValueError, match=f"of region '{core}' where the section has"):
+        mesher._check_regions({**areas, core: 0.7 * areas[core]})
+    # a region smaller than one element of the thinnest wall is recorded, not refused
+    mesher.regions = [*mesher.regions, type("R", (), {"name": "speck", "kind": "bond", "area": 1e-9})()]
+    with capture_events() as events:
+        mesher._check_regions(areas)
+    assert [e.data["region"] for e in events if e.kind == "clamp"] == ["speck"]
+    # hollow cells are not missing cores
+    hollow = _Mesher(cut, H, 1, 1, None, "walls")
+    hollow._check_regions(hollow.build().region_areas())
+
+
+@pytest.mark.parametrize("layout, cap, z", [
+    ("2D-F-LC-0R", 0.02, 1.0), ("4D-CN-LC-0R", 0.02, 1.0), ("4C-CN-LC-0R", 0.02, 1.0), ("5C-F-LC-0R", 0.04, 3.0)])
+def test_a_thick_cap_beside_a_leaning_web_keeps_every_region_bg199(layout, cap, z):
+    # a 20 mm cap under a 6 mm skin on the gallery blade: the cap's partition boundary, square to the
+    # skin, leaves the web's face inside the cap, and the cap between them is a triangle. The cores
+    # beside the web were missing from the mesh and over a hundred elements were folded (BG-197)
+    stations = _09_stations()
+    axis = ([s.z for s in stations], [s.pitch_axis for s in stations])
+    geo = BladeGeometry.from_concept(BladeConcept(layout), stations, 0.006, spar_cap_thickness=cap,
+                                     shear_web_thickness=0.004, pitch_axis=axis)
+    cut = geo.section_at(z)
+    mesh = section_solid_mesh(cut, order=1)
+    assert mesh.min_jacobians().min() > 0.0
+    want: dict[str, float] = {}
+    for r in solid_regions(cut):
+        want[r.name] = want.get(r.name, 0.0) + float(r.area)
+    got = mesh.region_areas()
+    assert set(got) == set(want)
+    for name, area in want.items():
+        # R14 Section 3.4: a cap that ends on a leaning web's face gives the web the corner between them
+        assert abs(got[name] - area) <= 0.02 * area, name  # R14 Section 3.4

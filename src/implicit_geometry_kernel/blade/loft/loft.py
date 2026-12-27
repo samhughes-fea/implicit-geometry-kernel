@@ -62,6 +62,7 @@ from implicit_geometry_kernel.blade.loft.loft_tables import (
     _as_span_table,
     _is_frac_sequence,
     _metres_law,
+    _relative_thickness_law,
     _with_web_fractions,
 )
 from implicit_geometry_kernel.blade.loft.loft_cut import LoftCutMixin
@@ -171,6 +172,16 @@ class BladeGeometry(LoftCutMixin, LoftFieldsMixin, LoftLayoutMixin):
         in ``z`` and never passes the stations' own values (R3.20); the station
         ``t/c`` peaks and TE gaps must pass the leave-one-out check, under
         ``span_sampling`` and ``span_rtol``.
+    relative_thickness:
+        Optional ``t/c`` of the section along the span: a ``(z, values)`` table
+        (read through a PCHIP) or a callable of ``z``. When given, each bay's
+        blend weight is chosen so that the section's peak ``t/c`` moves from one
+        station's aerofoil to the next as this law does, which is windIO's rule
+        (its ``rthick`` governs the aerofoil blend). The stations keep their own
+        aerofoils; where the law's value at a station differs from the
+        aerofoil's own thickness, the bay follows the law's shape between the two
+        (R3, Section 3.9). ``None`` (default) blends by span. Not with
+        ``airfoil_morph="pchip"``.
     span_sampling:
         With ``span_interp="pchip"`` or ``airfoil_morph="pchip"``: ``"raise"`` (default) refuses knots too
         sparse for PCHIP with :class:`~implicit_geometry_kernel.structure.UnderSampledSpanLaw`
@@ -272,6 +283,7 @@ class BladeGeometry(LoftCutMixin, LoftFieldsMixin, LoftLayoutMixin):
         trailing_edge_depth: Any = None,
         trailing_edge_ply_thickness: float = 1.0e-3,
         span_law_kinds: Mapping[str, str] | None = None,
+        relative_thickness: Optional[SpanTable] = None,
     ):
         from implicit_geometry_kernel.catalogue import resolve_system_type
 
@@ -403,6 +415,10 @@ class BladeGeometry(LoftCutMixin, LoftFieldsMixin, LoftLayoutMixin):
                 f"airfoil_morph must be one of {', '.join(_MORPH_RULES)}; got {airfoil_morph!r}"
             )
         self.airfoil_morph = str(airfoil_morph)
+        self._relative_thickness = _relative_thickness_law(relative_thickness)
+        if self._relative_thickness is not None and self.airfoil_morph == "pchip":
+            raise ValueError('relative_thickness sets each bay\'s blend; airfoil_morph="pchip" blends '
+                             "all stations at once and cannot follow it")
         if twist_sense not in ("nose_up", "nose_down"):
             raise ValueError("twist_sense must be 'nose_up' or 'nose_down'")
         self.twist_sense = str(twist_sense)

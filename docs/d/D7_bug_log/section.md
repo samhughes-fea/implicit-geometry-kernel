@@ -75,6 +75,9 @@ Deviations are stated per entry.
 | [SG-044](#sg-044) | Flapwise end-bay cores took the wrong side of their web and double-counted the middle bays | **Fixed** (#285) |
 | [SG-045](#sg-045) | Twisted spar-cap and core polygons self-intersect: the GEOS validity check always said valid | **Fixed** (#286) |
 | [SG-046](#sg-046) | `ensure_polygon` swallowed every error around `make_valid`, including an `AttributeError` on collections | **Fixed** (#391) |
+| [SG-051](#sg-051) | A per-web cap pad trimmed near the trailing edge changes its width in steps along the blade | **Fixed** |
+| [SG-048](#sg-048) | A cap centred on the thickest point moves back and forth along a tapering blade | **Fixed** |
+| [SG-050](#sg-050) | A cap window from chord fractions leans off its fractions on a twisted section with flapwise webs | **Fixed** (#571) |
 | [SG-049](#sg-049) | The cap fitting never returns where the caps stop fitting exactly at a web's centre | **Fixed** (#574) |
 
 ## Standing invariant (established 2026-08-30)
@@ -2341,6 +2344,108 @@ No `except`.
 `tests/section/test_repair_events.py`: a bow-tie is repaired with exactly one repair
 event that gives its area, and a valid square leaves none. The 195 tests above pass.
 
+## SG-051
+
+A per-web cap pad trimmed near the trailing edge changes its width in steps along the blade.
+
+### Evidence
+On the gallery blade's `5C-F-LC-0R` the aft pad's area falls from 256 to 245 mm² between
+z = 11.74 and 11.75 m, and by as much again every 75 mm to the tip; between the steps it
+falls by 0.3 mm² per 10 mm. The layered solid took a step for one of the geometry and
+refused the chunk from 10 to 12 m (sweep of #480).
+
+### Root cause
+`_symmetric_extent_about_center` (family C, and B) trimmed the pad to the nearest of the
+33 samples of the cavity's depth at which the two caps do not fit. As the section shrinks
+that sample changes, and the end moves by the samples' spacing, 1.2 mm here on each side.
+
+### Impact
+A pad that is trimmed was up to one sample spacing too wide on each side, so the void
+between the caps fell below its minimum by the change of the depth over that spacing.
+Pads that fit untrimmed are not touched.
+
+### Fix
+The pad ends where the allowance, linear between the samples, falls to the heights' sum
+(R10.9).
+
+### Verification
+`tests/test_numeric_degenerate.py::test_symmetric_cap_pad_ends_where_the_allowance_between_samples_falls_to_the_heights`.
+
+## SG-048
+
+A cap centred on the thickest point (family B) moves back and forth along a tapering blade.
+
+### Evidence
+On the gallery blade's `1B-F-LC-0R` (chord 2.2 to 2.4 m) the pressure cap's centre, every
+40 mm from z = 2.0 m, moves by -8.7, +4.3, -2.2, -2.2, +4.4, -8.9 mm; between 2.68 and
+2.80 m by -11.1, +2.9 and -11.2 mm. The thickest point of the blend moves forward smoothly.
+
+### Root cause
+`max_thickness_chord_x` took the thickest of 200 samples of the polygon's thickness. The
+thickness is level near its maximum, so the largest sample is decided by where the
+polygon's vertices fall, and it changes by several samples between near sections.
+
+### Impact
+The single cap of the B layouts, and everything built on it: its edges, the shell mesh's
+lines and the solid's columns moved in steps. On a NACA four-digit section the station was
+off the closed form by 1.6e-3 of the chord.
+
+### Fix
+The station is the maximum of a weighted cubic fit to the samples within 2 % of the
+largest (R5.13). It is 2e-4 of the chord off the closed form.
+
+### Verification
+`tests/section/test_structural_family.py::test_the_thickest_station_moves_smoothly_along_a_blend`
+and `test_the_thickest_station_of_a_naca_section_is_the_closed_forms`.
+
+## SG-050
+
+**A cap window from chord fractions leans off its fractions on a twisted section with flapwise webs**
+
+**Status:** Fixed (#571)
+**Area:** `section/assembly/build_spar_caps.py` `_caps_fixed_band`
+
+### Symptom
+Found by checking the published blades in the data checkout against their own layups
+(plan row LT2, V10). Where the webs are live and the twist is large, both spar caps
+sat off the file's arcs while keeping their width. Inboard of where the webs begin
+they were right. On a synthetic blade (NACA 0024, 2 m chord, pitch axis at 0.3,
+`2D-F-LC-0R`, webs at 0.3 and 0.5, `cap_windows=((0.25, 0.55),)`, twist 20 degrees)
+the suction cap's mid-surface ran from 0.212 to 0.517 of chord and the pressure cap's
+from 0.289 to 0.580. At zero twist, or with chord-normal webs, both were at 0.25 to
+0.55.
+
+### Evidence
+The error was half the section's depth times `tan(twist)`, with opposite signs on the
+two sides. Building the same section untwisted and placing it by the twist once put
+the caps on their window, so the cause was in the section, not the loft's placement.
+
+### Root cause
+With every web flapwise, a fixed band is the strip between two lines parallel to the
+webs (R5.8). The lines went through `(lo, y_c)` and `(hi, y_c)`, with `y_c` the
+section's mid-height at the band centre. That keeps a catalogue band centred, but a
+window from a blade definition gives where each cap ends on its own side. Lines
+parallel to plumb webs through mid-height meet the suction skin `(h/2) tan(theta)`
+aft and the pressure skin as far forward.
+
+### Impact
+Every blade built with cap windows and flapwise webs at non-zero twist: the windIO
+reader (whose per-side windows are the layup's arcs), `cap_windows` and
+`cap_x_from_pitch`. The cap moved along the chord, so its share of the flapwise and
+edgewise second moments and the flap-edge coupling were wrong inboard. Catalogue
+layouts do not use windows: the golden numbers are unchanged.
+
+### Fix
+For a window given as chord fractions (`CapPlacementRule.chord_window` or
+`side_windows`), each edge line leans with the webs about the cap's own mid-surface at
+`lo` and `hi` on that side (`_cap_mid_y`). Catalogue bands keep their mid-height
+pivot.
+
+### Verification
+`tests/blade/test_cap_windows_twist.py`: the caps' mid-surface ends are on the window
+to `1e-4` of chord at twists of 0, 12 and -20 degrees, for `cap_windows`,
+`cap_x_from_pitch` and per-side windows, and with chord-normal webs. The six twisted
+cases fail before the fix. V10 checks the published blades' cap arcs.
 ## SG-049
 
 **The cap fitting never returns where the caps stop fitting exactly at a web's centre**

@@ -157,10 +157,15 @@ def _keypoint_structure():
     return {
         "webs": _structure()["webs"],
         "layers": [
-            {"name": "kp_3_4", "start_nd_arc": _table(0.25), "end_nd_arc": _table(0.33)},
-            {"name": "kp_8_9", "start_nd_arc": _table(0.70), "end_nd_arc": _table(0.78)},
-            {"name": "shell_te", "start_nd_arc": _table(0.02), "end_nd_arc": _table(0.08)},
+            {"name": "kp_3_4", "material": "ud", "thickness": _table(0.02),
+             "start_nd_arc": _table(0.25), "end_nd_arc": _table(0.33)},
+            {"name": "kp_8_9", "material": "ud", "thickness": _table(0.02),
+             "start_nd_arc": _table(0.70), "end_nd_arc": _table(0.78)},
+            {"name": "shell_te", "material": "ud", "thickness": _table(0.01),
+             "start_nd_arc": _table(0.02), "end_nd_arc": _table(0.08)},
         ],
+        # the spar-box rule tells a cap by its material (BG-208)
+        "materials": [{"name": "ud", "orth": 1, "E": [40e9, 12e9, 12e9]}],
     }
 
 

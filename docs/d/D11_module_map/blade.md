@@ -5,7 +5,7 @@
 
 Blades and wings: airfoils, spanwise stations, lofting and cut sections.
 
-62 modules, 20,249 lines, 434 public names. ↑ [Module map](../D11_module_map.md)
+62 modules, 20,724 lines, 435 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.blade`
 
@@ -13,7 +13,7 @@ Blades and wings: airfoils, spanwise stations, lofting and cut sections. Package
 
 ## `implicit_geometry_kernel.blade.airfoil`
 
-Airfoils: chord-normalised upper and lower surfaces. Module, 536 lines, [source](../../../src/implicit_geometry_kernel/blade/airfoil.py).
+Airfoils: chord-normalised upper and lower surfaces. Module, 564 lines, [source](../../../src/implicit_geometry_kernel/blade/airfoil.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -91,7 +91,7 @@ Hard-coded web positions for catalogue LC / LE / PA anchoring. Module, 141 lines
 
 ## `implicit_geometry_kernel.blade.cut`
 
-A cut section in the blade frame: wall midlines, cells and the merged mid-surface. Module, 333 lines, [source](../../../src/implicit_geometry_kernel/blade/cut.py).
+A cut section in the blade frame: wall midlines, cells and the merged mid-surface. Module, 335 lines, [source](../../../src/implicit_geometry_kernel/blade/cut.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -260,7 +260,7 @@ Zone-locked loft of `ShellGraph` runs: held counts and shared partition vertices
 
 ## `implicit_geometry_kernel.blade.loft.loft`
 
-Spanwise blade geometry: the implicit section geometry lofted between stations. Module, 801 lines, [source](../../../src/implicit_geometry_kernel/blade/loft/loft.py).
+Spanwise blade geometry: the implicit section geometry lofted between stations. Module, 817 lines, [source](../../../src/implicit_geometry_kernel/blade/loft/loft.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -279,7 +279,7 @@ Spanwise blade geometry: the implicit section geometry lofted between stations. 
 
 ## `implicit_geometry_kernel.blade.loft.loft_cut`
 
-Interpolate, OML polyline and section_at for BladeGeometry. Module, 648 lines, [source](../../../src/implicit_geometry_kernel/blade/loft/loft_cut.py).
+Interpolate, OML polyline and section_at for BladeGeometry. Module, 671 lines, [source](../../../src/implicit_geometry_kernel/blade/loft/loft_cut.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -315,7 +315,7 @@ SDF oracles, query and size fields for BladeGeometry. Module, 432 lines, [source
 
 ## `implicit_geometry_kernel.blade.loft.loft_layout`
 
-Web-anchor and station-layout helpers for BladeGeometry. Module, 292 lines, [source](../../../src/implicit_geometry_kernel/blade/loft/loft_layout.py).
+Web-anchor and station-layout helpers for BladeGeometry. Module, 299 lines, [source](../../../src/implicit_geometry_kernel/blade/loft/loft_layout.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -340,13 +340,14 @@ Structural host for the loft mixins. Module, 55 lines, [source](../../../src/imp
 
 ## `implicit_geometry_kernel.blade.loft.loft_tables`
 
-Span tables and airfoil morph helpers for BladeGeometry. Module, 437 lines, [source](../../../src/implicit_geometry_kernel/blade/loft/loft_tables.py).
+Span tables and airfoil morph helpers for BladeGeometry. Module, 532 lines, [source](../../../src/implicit_geometry_kernel/blade/loft/loft_tables.py).
 
 | Name | Kind | Summary |
 |---|---|---|
 | `PchipMorph` | class | The aerofoil surfaces as a C1 function of span: PCHIP through the stations at each `x`. |
 | `PchipMorph.ok` | property | True when every sampling report passes. |
 | `PchipMorph.surfaces` | method | `(upper, lower)`, each `(len(zs), len(x))`; `order=1` gives their z-derivatives. |
+| `thickness_blend_weights` | function | Bay weights whose morph has peak `t/c = (1 - f) t_a + f t_b` (R3.21). |
 
 ## `implicit_geometry_kernel.blade.loft.parallel_cuts`
 
@@ -428,7 +429,7 @@ Named scalar design parameters of a blade, for shape sensitivities. Module, 139 
 
 ## `implicit_geometry_kernel.blade.patch`
 
-Smooth partition patches x(t, z) with analytic derivatives and curvature (decision 0017). Module, 816 lines, [source](../../../src/implicit_geometry_kernel/blade/patch.py).
+Smooth partition patches x(t, z) with analytic derivatives and curvature (decision 0017). Module, 817 lines, [source](../../../src/implicit_geometry_kernel/blade/patch.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -536,7 +537,7 @@ Smooth curves through a section's mid-lines (decision 0017, R9.18). Module, 31 l
 
 ## `implicit_geometry_kernel.blade.shell_graph`
 
-Loftable shell graph, mid-surface partitions and topology events. Module, 671 lines, [source](../../../src/implicit_geometry_kernel/blade/shell_graph.py).
+Loftable shell graph, mid-surface partitions and topology events. Module, 735 lines, [source](../../../src/implicit_geometry_kernel/blade/shell_graph.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -804,7 +805,7 @@ Cap windows and transverse members from windIO structure. Module, 270 lines, [so
 
 ## `implicit_geometry_kernel.blade.windio_arc`
 
-windIO arc positions placed on the blade's own sections. Module, 693 lines, [source](../../../src/implicit_geometry_kernel/blade/windio_arc.py).
+windIO arc positions placed on the blade's own sections. Module, 834 lines, [source](../../../src/implicit_geometry_kernel/blade/windio_arc.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -824,7 +825,7 @@ windIO arc positions placed on the blade's own sections. Module, 693 lines, [sou
 
 ## `implicit_geometry_kernel.blade.windio_blade`
 
-A whole blade from a windIO 2.x file: its outer shape, then its structure. Module, 783 lines, [source](../../../src/implicit_geometry_kernel/blade/windio_blade.py).
+A whole blade from a windIO 2.x file: its outer shape, then its structure. Module, 860 lines, [source](../../../src/implicit_geometry_kernel/blade/windio_blade.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -843,7 +844,7 @@ A whole blade from a windIO 2.x file: its outer shape, then its structure. Modul
 
 ## `implicit_geometry_kernel.blade.windio_layers`
 
-windIO layers placed on the blade as layer extents (decision 0028). Module, 398 lines, [source](../../../src/implicit_geometry_kernel/blade/windio_layers.py).
+windIO layers placed on the blade as layer extents (decision 0028). Module, 419 lines, [source](../../../src/implicit_geometry_kernel/blade/windio_layers.py).
 
 | Name | Kind | Summary |
 |---|---|---|

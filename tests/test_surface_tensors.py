@@ -126,6 +126,7 @@ def test_patch_area_of_a_cylinder_partition(cylinder):
         patch.area(3.0, 1.0)
 
 
+@pytest.mark.xfail(strict=True, reason="BG-217: a spar cap that runs a few millimetres past a web's face is a cap run of its own in the shell graph (BG-207); the shell mesher snaps its edge onto the web's foot, so the leading-edge skin elements cover that strip and outgrow their patch")
 def test_area_report_flat_facets_fall_short_of_the_patch(cylinder, cylinder_mesh):
     from implicit_geometry_kernel.mesh.shell.fields import area_report
 

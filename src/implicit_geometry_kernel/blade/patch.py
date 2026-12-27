@@ -392,7 +392,8 @@ class PartitionPatch:
     geo:
         A blade (``BladeGeometry``).
     name:
-        The run name on ``section_at(z).shell_graph()`` (loop partitions and webs).
+        The run name on ``section_at(z).shell_graph()``: a loop partition, a web, or a
+        branch (a stringer or the trailing-edge bond).
     zs:
         Increasing span stations where the run exists. PCHIP along z needs dense
         stations: each ``t`` row is checked and too-sparse stations raise
@@ -438,7 +439,7 @@ class PartitionPatch:
         grid = np.empty((self.t.size, z.size, 3))
         for j, zj in enumerate(z):
             graph = geo.section_at(float(zj)).shell_graph()
-            runs = {r.name: r for r in graph.loop + graph.webs}
+            runs = {r.name: r for r in (*graph.loop, *graph.webs, *getattr(graph, "branches", ()))}
             if self.name not in runs:
                 raise ValueError(f"run {self.name!r} is not on the shell graph at z = {zj:g}")
             pts = _dedupe(np.asarray(runs[self.name].points, float)[:, :2])

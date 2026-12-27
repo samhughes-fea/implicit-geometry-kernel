@@ -7,6 +7,7 @@ import pytest
 
 from implicit_geometry_kernel import Airfoil, BladeGeometry, Station
 from implicit_geometry_kernel.blade import BladeField, probe
+from implicit_geometry_kernel.blade.cut_layers import _project_t
 from implicit_geometry_kernel.mesh import apply_layer_extents, assign_layer_extents, shell_mesh
 from implicit_geometry_kernel.mesh.shell.frames import element_axes
 from implicit_geometry_kernel.structure import AlongDirection, GeodesicFrom, LayerExtent, wrap_fibre_angle
@@ -178,6 +179,9 @@ def test_a_cut_reports_the_mesh_s_angles(cone):
         on = [i for i, keys in enumerate(cut.layers) if "tow" in keys]
         assert on
         lean = np.arctan(0.0625)  # the cone's half angle: its wall normal tips by this
+        run = np.asarray(next(r for r in geo.section_at(z).shell_graph().loop if r.name == LE).points, float)[:, :2]
+        arc = np.r_[0.0, np.cumsum(np.linalg.norm(np.diff(run, axis=0), axis=1))]
+        partial = 0
         for i in on:
             got = dict(zip(cut.layers[i], cut.layer_angles[i]))
             assert np.degrees(got["tow"]) == pytest.approx(
@@ -187,11 +191,24 @@ def test_a_cut_reports_the_mesh_s_angles(cone):
             # the chord projected onto the cone, from the generator, about the outward normal
             d = P[segs.segments[i].end] - P[segs.segments[i].start]
             phi = np.arctan2(d[0], -d[1])  # outward normal (cos phi, sin phi)
+            t0, t1 = sorted(_project_t(run, P[k])[0] for k in (segs.segments[i].start, segs.segments[i].end))
+            if not WINDOW[0] <= 0.5 * (t0 + t1) <= WINDOW[1]:
+                # BG-207: the cap runs on past the web's foot, so the leading-edge panel is
+                # shorter and the window's edge cuts a segment whose middle is outside it.
+                # The cut gives it the angle where the layer is, at the window's edge: the
+                # cone's exact angle at that point, not the segment chord's.
+                share = (min(t1, WINDOW[1]) - max(t0, WINDOW[0])) / (t1 - t0)
+                assert 0.0 < share < 0.5
+                partial += 1
+                tq = min(max(0.5 * (t0 + t1), WINDOW[0]), WINDOW[1])
+                x, y = (np.interp(tq * arc[-1], arc, run[:, k]) for k in (0, 1))
+                phi = np.arctan2(y, x)  # the circle's centre is on the axis
             e3 = np.array([np.cos(phi) * np.cos(lean), np.sin(phi) * np.cos(lean), np.sin(lean)])
             e1 = np.array([0.0, 0.0, 1.0]) - e3[2] * e3
             e1 /= np.linalg.norm(e1)
             want = float(wrap_fibre_angle(np.arctan2(np.cross(e3, e1)[0], e1[0])))  # x on e2 and on e1
             assert np.degrees(got["chord"]) == pytest.approx(np.degrees(want), abs=0.1)  # R6.2: segment against surface
+        assert partial <= 2  # at most the segment at each end of the window
 
 
 def test_cut_and_mesh_measure_web_angles_about_the_same_normal(cylinder):

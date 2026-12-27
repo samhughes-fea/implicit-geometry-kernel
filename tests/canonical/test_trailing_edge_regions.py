@@ -19,6 +19,9 @@ from implicit_geometry_kernel.section.boundary.cores import emit_constructive_po
 from implicit_geometry_kernel.section.boundary.labels import is_residual_label
 
 CLOSURE, BOND = "trailing_edge_closure", "trailing_edge_bond"
+#: a skin's region against the 1 mm band about its mid-line: the band's ends and the mid-line's
+#: curvature leave under 1 % (R14 Section 3.4); the fault of BG-213 was 9 %
+BAND_RTOL = 1.0e-2
 SKINS = ("skin_suction_surface:trailing_edge", "skin_pressure_surface:trailing_edge")
 
 
@@ -159,4 +162,4 @@ def test_a_trailing_edge_skin_that_curves_across_the_tips_column_keeps_its_mater
         mid_line = np.asarray(runs[name].points, float)[:, :2]
         band = 0.001 * float(np.linalg.norm(np.diff(mid_line, axis=0), axis=1).sum())
         # the skin's region is the band about its own mid-line, 1 mm thick
-        assert regions[name].area == pytest.approx(band, rel=0.01)  # R14 Section 3.4
+        assert regions[name].area == pytest.approx(band, rel=BAND_RTOL)

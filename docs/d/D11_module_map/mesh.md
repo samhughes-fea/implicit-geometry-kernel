@@ -5,7 +5,7 @@
 
 The blade's conforming shell mesh, with its checks, fills and writers.
 
-62 modules, 23,201 lines, 277 public names. ↑ [Module map](../D11_module_map.md)
+62 modules, 23,225 lines, 277 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.mesh`
 
@@ -295,7 +295,7 @@ Fibre angles of layers on a shell mesh: the fibre rules of decision 0051, evalua
 
 ## `implicit_geometry_kernel.mesh.shell.fields`
 
-Per-element (t, z) coordinates, thickness fields and per-node thickness on a shell mesh. Module, 1,380 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/fields.py).
+Per-element (t, z) coordinates, thickness fields and per-node thickness on a shell mesh. Module, 1,404 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/fields.py).
 
 | Name | Kind | Summary |
 |---|---|---|

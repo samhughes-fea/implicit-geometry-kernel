@@ -1295,6 +1295,31 @@ shell element, or a split, in the solver, which the quad does not; the default s
 `"quad"` (maintainer decision of 22 Dec 2026). The table is printed by
 `python tests/mesh/test_shell_pentagon_transitions.py`.
 
+### 3.25 A layer on a region that is in pieces
+
+A web's foot that falls inside a spar cap splits the cap's partition, at the stations
+where it does, into pieces named `<region>:<piece>`; a skin is in pieces between its
+caps and webs at every station. A layer extent hosted on the region's own name covers
+the pieces. With the pieces $p = 1, \dots, m$ in the order their points run on from
+one another and $\ell_p$ their arc lengths at the station, a point at $t$ of piece
+$p$ is at
+
+\begin{equation}
+t_{\text{region}} = \frac{\sum_{q < p} \ell_q + t\,\ell_p}{\sum_q \ell_q}
+\tag{R9.43}
+\end{equation}
+
+of the region, and the extent's window and thickness are read there. What lies between
+two pieces (a cap between two skin panels) has no $t$ on the region. An extent's edge
+that falls inside a piece is no mesh line of the piece, so the elements it crosses take
+the layer at the covered share (R9.38). A layer given on a piece itself stands
+for that layer there: the region's extent of the same layer key is not added to it. A fibre
+rule that needs only the place's own frame (a direction) is read on a piece as anywhere; one
+that follows paths on its host (geodesic tows) is refused where the layer reaches a piece,
+because a path is not carried from one piece to the next. The
+section's layer report (`layer_assignment`, `point_layers`) reads the same map, for
+a layer hosted on a skin's region; a cut does not split a cap (BG-239).
+
 ## 4. Algorithm
 
 `shell_mesh(geo, h=h)` with the partition mesher:

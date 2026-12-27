@@ -1,5 +1,6 @@
 """An element beside a strip too narrow for elements of its own carries the strip at its share (R9.42, BG-209, BG-211)."""
 
+from dataclasses import replace
 from types import SimpleNamespace
 
 import numpy as np
@@ -119,3 +120,25 @@ def test_an_edge_on_the_loop_start_is_measured_round_the_loop(blade):
     assert [name for name, _s in across] == [first, last]
     assert [s for _name, s in across] == pytest.approx([0.75, 0.25], abs=1e-12)
     assert up_to == ((last, 1.0),)
+
+
+def test_a_layer_is_measured_on_both_rows_of_the_bay_before_its_partition_ends():
+    """BG-214: webs that begin at mid-span end the whole skin there; the bay before them carries the layer as every other."""
+    foil = Airfoil.ellipse(0.4)
+    geo = BladeGeometry([Station(z, 3.0, foil, pitch_axis=0.5) for z in (0.0, SPAN)], "2D-F-LC-0R", 0.03,
+                        spar_cap_thickness=CAP, shear_web_thickness=0.03, web_positions=(0.35, 0.60), pitch_axis=0.5)
+    graph = geo.region_graph
+    geo.region_graph = replace(graph, webs=tuple(replace(web, z0=0.5 * SPAN) for web in graph.webs))
+    host = "skin_suction_surface"
+    assert host in {r.name for r in shell_graph_at(geo, 1.0).loop}
+    assert host not in {r.name for r in shell_graph_at(geo, 0.5 * SPAN).loop}
+    extent = LayerExtent("ply", host, (0.31, 0.57), 0.01, z_range=(0.0, 0.5 * SPAN), mesh_lines="span")
+    mesh = apply_layer_extents(shell_mesh(geo, h=0.5), geo, [extent])
+    z = np.asarray(mesh.nodes, float)[:, 2]
+    rows = [row for row in sorted(set(mesh.stations)) if row <= 0.5 * SPAN + 1e-9]
+    per_bay = []
+    for z0, z1 in zip(rows[:-1], rows[1:]):
+        inside = [z0 < z[list(conn)].mean() < z1 for conn in mesh.elements]
+        per_bay.append(sum(a * t for a, keys, ts, ok in zip(_areas(mesh), mesh.layers, mesh.layer_thicknesses, inside)
+                           if ok for key, t in zip(keys, ts) if key == "ply") / (z1 - z0))
+    assert len(per_bay) > 2 and per_bay[-1] == pytest.approx(per_bay[0], rel=1e-5)

@@ -43,6 +43,10 @@ def _project_t(points: np.ndarray, xy: np.ndarray) -> float:
 #: Surfaces that lie in a plane of constant ``z``; every other element is on a run of the shell graph.
 _PLANE_SURFACES = ("rib", "tip_closure")
 
+#: How far into its bay, as a share of the way to the element's centroid, a node is read on a partition
+#: that its own row no longer has.
+_INSIDE_BAY = 1e-6
+
 #: Mesh rows searched for an element's partition where the section at the element
 #: has none: the two ends of its bay and one row either side.
 _NEAR_ROWS = 4
@@ -762,6 +766,20 @@ def _node_t_on(geo, cache: dict, part: str, xyz: np.ndarray) -> float:
     return float("nan")
 
 
+def _node_t_in_bay(geo, cache: dict, part: str, xyz: np.ndarray, z_inside: float) -> float:
+    """A node's ``t`` on a partition, read just inside the element's bay where the node's own row has no such partition.
+
+    An element is named from its bay's lower station (decision 0018). At a row where the section's
+    partitions change, the partition ends in the limit from inside the bay, and the section on the row
+    itself no longer has it (BG-214).
+    """
+    t = _node_t_on(geo, cache, part, xyz)
+    if np.isfinite(t) or z_inside == float(xyz[2]):
+        return t
+    inside = float(xyz[2]) + _INSIDE_BAY * (z_inside - float(xyz[2]))
+    return _node_t_on(geo, cache, part, np.array([xyz[0], xyz[1], inside]))
+
+
 def _mesh_stations(mesh) -> tuple[float, ...]:
     """The mesh's span stations, or its distinct node ``z`` if it records none."""
     if getattr(mesh, "stations", ()):
@@ -1055,7 +1073,7 @@ def assign_layer_extents(mesh, geo, extents: Sequence[Any]) -> LayerAssignment:
             on_host = by_host.get(name)
             if not on_host:
                 continue
-            nt = np.array([_node_t_on(geo, cache, name, nodes[j]) for j in conn])
+            nt = np.array([_node_t_in_bay(geo, cache, name, nodes[j], float(nz.mean())) for j in conn])
             ok = np.isfinite(nt)
             if name == part:
                 if not np.isfinite(t[i]):

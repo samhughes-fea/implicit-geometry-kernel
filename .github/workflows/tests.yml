@@ -77,7 +77,7 @@ jobs:
         run: python -m build
 
   coverage-shard:
-    # The full suite on 3.13 with line and branch coverage, split over two jobs by
+    # The full suite on 3.13 with line and branch coverage, split over three jobs by
     # whole test files (pytest --shard K/N, balanced by tests/shard_weights.json).
     # Each shard uploads its coverage data only when its tests pass. Full tier.
     if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'full-ci')
@@ -90,8 +90,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2]
-    name: coverage shard (${{ matrix.shard }}/2)
+        shard: [1, 2, 3]
+    name: coverage shard (${{ matrix.shard }}/3)
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -115,8 +115,18 @@ jobs:
         run: mypy src/implicit_geometry_kernel
       - name: Run tests with coverage
         run: |
-          pytest -q -n auto --dist worksteal --shard ${{ matrix.shard }}/2 --cov=implicit_geometry_kernel --cov-branch --cov-report=
+          set -o pipefail
+          pytest -q -n auto --dist worksteal --shard ${{ matrix.shard }}/3 --cov=implicit_geometry_kernel --cov-branch --cov-report= --durations=0 | tee "durations-shard${{ matrix.shard }}.txt"
           mv .coverage ".coverage.shard${{ matrix.shard }}"
+      - uses: actions/upload-artifact@v4
+        # The test times under coverage, from which scripts/shard_weights.py
+        # rebalances the shards (tests/shard_weights.json).
+        if: always()
+        with:
+          name: durations-shard-${{ matrix.shard }}
+          path: durations-shard${{ matrix.shard }}.txt
+          if-no-files-found: ignore
+          retention-days: 30
       - uses: actions/upload-artifact@v4
         with:
           name: coverage-shard-${{ matrix.shard }}
@@ -129,17 +139,17 @@ jobs:
         run: python -m build
 
   coverage:
-    # Combines the two shards and applies the floors in total and per package
+    # Combines the three shards and applies the floors in total and per package
     # (scripts/coverage_gate.py; they only rise, plan row RR4). Named pytest (3.13),
     # the required check the single 3.13 job had. It always runs and fails unless
-    # both shards passed, so a failed shard cannot leave the check skipped. Full tier.
+    # every shard passed, so a failed shard cannot leave the check skipped. Full tier.
     needs: coverage-shard
     if: always() && (github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'full-ci'))
     runs-on: ubuntu-latest
     timeout-minutes: 10
     name: pytest (3.13)
     steps:
-      - name: Both shards passed
+      - name: Every shard passed
         if: needs.coverage-shard.result != 'success'
         run: |
           echo "::error::a coverage shard did not pass (${{ needs.coverage-shard.result }})"
@@ -156,7 +166,7 @@ jobs:
           merge-multiple: true
       - name: Combine and gate
         run: |
-          coverage combine .coverage.shard1 .coverage.shard2
+          coverage combine .coverage.shard1 .coverage.shard2 .coverage.shard3
           coverage report
           coverage json -o coverage.json
           python scripts/coverage_gate.py coverage.json --summary >> "$GITHUB_STEP_SUMMARY"

@@ -213,6 +213,7 @@ entries are from a retired repo-root log.
 | [BG-210](#bg-210) | A web lost a wedge of its area where its face runs along a cap's slanted end face | **Fixed** |
 | [BG-209](#bg-209) | A strip too narrow for elements of its own lost its wall and layers in the shell mesh | **Fixed** |
 | [BG-211](#bg-211) | A partition edge on the start of the skin loop is no mesh line, and elements across it lost the other partition's layers | **Fixed** |
+| [BG-214](#bg-214) | A layer's side edges were measured at one row only in the bay before its partition ends | **Fixed** |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
 cylinder cluster, pressure-skin holes, ParaView RGB, IEA 15 wrap, IEA 3.4
@@ -4900,9 +4901,9 @@ its own partition is unchanged.
 
 ## BG-211
 
-**Symptom.** On a published wind blade at $h$ = 2 m one bay beside the root has 13 % too little spar
-cap ply on one side, with layers given by the file's extents; the bays beside it make it up, so the
-blade's total is right. The ply is up to 0.4 m round the section from its place.
+**Symptom.** In one bay beside a round root, with layers given by layer extents, the spar cap ply of
+one side is a few columns round the section from its place: that bay has too little of it and the
+bays beside it make it up, so the blade's total is right.
 
 **Root cause.** The cap's edge is on the start of the skin loop at both rows of the bay, where the
 section has no trailing-edge closure. `_StationLoop.boundaries` lists the edge between the loop's
@@ -4917,3 +4918,22 @@ still slant there; making it one changes the column rules and is left for later.
 **Test.** `tests/mesh/test_shell_partition_shares.py::test_an_edge_on_the_loop_start_is_measured_round_the_loop`.
 
 **Status.** Fixed (closes #599).
+
+## BG-214
+
+**Symptom.** A layer extent with `mesh_lines="span"` on a partition that ends at a station (a skin
+that webs divide from there on) has the wrong volume in the last bay before that station: the
+elements at the layer's side edges carry too much or too little of it where the edges or the mesh
+columns slant across the bay.
+
+**Root cause.** The elements of that bay are named after the partition (decision 0018), but the
+section on the bay's upper row no longer has it. `assign_layer_extents` read each node on the
+partition in the section at the node's own station, so the upper nodes had no position and the
+covered share (R9.38) was taken from the lower row alone.
+
+**Fix.** A node whose own row has no such partition is read just inside the element's bay, where the
+partition still is (`fields._node_t_in_bay`).
+
+**Test.** `tests/mesh/test_shell_partition_shares.py::test_a_layer_is_measured_on_both_rows_of_the_bay_before_its_partition_ends`.
+
+**Status.** Fixed (closes #600).

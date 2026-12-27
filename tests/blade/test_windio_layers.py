@@ -278,3 +278,36 @@ def test_the_trailing_edge_panel_takes_only_the_layers_that_reach_it(convention)
     (start, seam), (seam_ps, end) = on["te_ss"], on["te_ps"]
     assert start == pytest.approx(0.0) and end == pytest.approx(1.0) and seam == pytest.approx(seam_ps)
     assert 0.4 < seam < 0.6
+
+
+def test_a_width_that_defines_one_arc_is_not_evidence_of_the_arc_convention():
+    """BG-226: only an anchor whose width spans both of its arcs measures the arc length;
+    a trailing-edge band, whose other table may be a placeholder, must not decide it."""
+    from implicit_geometry_kernel.blade.windio_arc import _arc_lengths, detect_arc_convention
+
+    chord = 2.0
+    foil = Airfoil.naca4("2430").with_te_thickness(0.15, spacing="cosine")
+    blade = BladeGeometry([Station(0.0, chord, foil, pitch_axis=0.35), Station(5.0, chord, foil, pitch_axis=0.35)],
+                          "0A-LC-0R", 0.006, pitch_axis=0.35, trailing_edge="medial")
+    x, upper, lower = (np.asarray(v, float) for v in blade.interpolate(2.5)[-1])
+    surface, with_base = (chord * v for v in _arc_lengths(x, upper, lower))
+    cap = {"name": "cap", "start_nd_arc": _table([0, 1], [0.25, 0.25]), "end_nd_arc": _table([0, 1], [0.35, 0.35]),
+           "width": {"defines": ["start_nd_arc", "end_nd_arc"], **_table([0, 1], [0.1 * with_base] * 2)}}
+    for end in (1.0, (0.5 * (with_base - surface) + 0.2) / with_base):  # placeholder, then the file's own
+        band = {"name": "te", "start_nd_arc": _table([0, 1], [0.0, 0.0]), "end_nd_arc": _table([0, 1], [end, end]),
+                "width": {"defines": ["end_nd_arc"], **_table([0, 1], [0.2, 0.2])}}
+        evidence = detect_arc_convention({"anchors": [cap, band]}, blade, Z_OF_S)
+        assert evidence.convention == "with_base" and evidence.detected
+        assert {row[0] for row in evidence.samples} == {"cap"}
+
+
+def test_a_rib_without_a_thickness_takes_only_the_skin_layers_at_the_tip():
+    """BG-227: a skin layer that ends before the tip is not part of the tip's skin gauge."""
+    from implicit_geometry_kernel.blade.windio import transverse_members_from_windio
+
+    structure = {"layers": [
+        {"name": "shell_triax", "thickness": _table([0, 1], [0.002, 0.002])},
+        {"name": "skin_root_uniax", "thickness": _table([0.0, 0.5, 0.8], [0.01, 0.005, 0.001])}],
+        "ribs": [{"name": "rib", "nd_span": 0.5}]}
+    (rib,) = transverse_members_from_windio(structure, Z_OF_S)
+    assert rib.thickness == pytest.approx(0.002)

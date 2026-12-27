@@ -133,6 +133,24 @@ def _arc_lengths(x: np.ndarray, upper: np.ndarray, lower: np.ndarray,
     return lengths[0], lengths[1]
 
 
+def _te_corner_arcs(x: np.ndarray, upper: np.ndarray, lower: np.ndarray,
+                    x_lower: np.ndarray | None = None) -> tuple[float, float]:
+    """Arc fractions of the suction and pressure trailing-edge corners under ``"with_base"``.
+
+    The corners are where the two surfaces end and the base begins: ``(0, 1)`` on a sharp
+    trailing edge, the two ends of an open base (whose middle is arc 0), and the corners
+    of a base the section lists, whose halves need not be equal (BG-226).
+    """
+    pts, arc, _ = section_arc_loop(x, upper, lower, arc_convention="with_base", x_lower=x_lower)
+    if len(pts) >= 7 and np.linalg.norm(pts[0] - pts[-1]) <= 1e-9:
+        su = float(arc[1]) if _is_base_segment(pts[2], pts[1], pts[0]) else 0.0
+        pr = float(arc[-2]) if _is_base_segment(pts[-3], pts[-2], pts[-1]) else 1.0
+        if su > 0.0 or pr < 1.0:
+            return su, pr
+        return 0.0, 1.0
+    return float(arc[1]), float(arc[-2])
+
+
 @dataclass(frozen=True)
 class ArcConventionEvidence:
     """Which arc convention a windIO ``structure`` uses, and the evidence for it.
@@ -159,8 +177,8 @@ def detect_arc_convention(structure: Mapping[str, Any], geo,
                           ratio: float = 3.0) -> ArcConventionEvidence:
     """Which arc convention a windIO ``structure`` measures its arcs in (decision 0033).
 
-    Anchors that give a ``width`` in metres and both arc tables are the
-    evidence: at each of their grid points, the width over the arc span
+    Anchors that give a ``width`` in metres that defines both arc tables are the
+    evidence (a width that defines one arc from another is not, BG-226): at each of their grid points, the width over the arc span
     (``end - start``) should equal the section's arc length in metres. Only
     sections whose trailing-edge base is at least ``min_base_share`` of the
     arc length count; elsewhere the two conventions agree. The convention whose
@@ -193,6 +211,11 @@ def detect_arc_convention(structure: Mapping[str, Any], geo,
     for name, anchor in anchors.items():
         width = anchor.get("width")
         if width is None:
+            continue
+        if isinstance(width, Mapping) and len({h for h in (width.get("defines") or _HANDLES)
+                                               if h in _HANDLES}) < 2:
+            # a width that defines one arc from another is surface from a corner, and its
+            # other table may be a placeholder: no measure of the arc length (BG-226)
             continue
         start = resolve_nd_arc_table(anchor.get("start_nd_arc"), anchors)
         end = resolve_nd_arc_table(anchor.get("end_nd_arc"), anchors)
@@ -290,14 +313,15 @@ def resolve_arc_widths(structure: Mapping[str, Any], geo, z_of_s: np.ndarray | N
             z = _clip_z(float(_grid_to_z(np.asarray([g]), z_table)[0]), geo)
             chord, _tw, _pa, _off, surfaces = geo.interpolate(round(z, 9))
             x, upper, x_lo, lower = side_curves(surfaces)
-            lengths = _arc_lengths(np.asarray(x, float), np.asarray(upper, float),
-                                   np.asarray(lower, float), np.asarray(x_lo, float))
-            length = lengths[ARC_CONVENTIONS.index(conv)]
-            corner = 0.5 * (length - lengths[0]) / length  # half the base; 0 along the surfaces
+            curves = (np.asarray(x, float), np.asarray(upper, float), np.asarray(lower, float),
+                      np.asarray(x_lo, float))
+            length = _arc_lengths(*curves)[ARC_CONVENTIONS.index(conv)]
+            # the trailing-edge corners: the ends of the base's halves; 0 and 1 along the surfaces
+            su, pr = _te_corner_arcs(*curves) if conv == "with_base" else (0.0, 1.0)
             share = float(np.interp(g, *w_table)) / (length * float(chord))
             arc = float(np.interp(g, *base))
             if share > 0.0:  # no width is no band, on the base either
-                arc = min(max(arc, corner), 1.0 - corner) + (share if handle == "end_nd_arc" else -share)
+                arc = min(max(arc, su), pr) + (share if handle == "end_nd_arc" else -share)
             values.append(min(max(arc, 0.0), 1.0))
         out_anchors.append({**row, handle: {"grid": grid.tolist(), "values": values}})
     return {**structure, "anchors": out_anchors}

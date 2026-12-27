@@ -178,8 +178,10 @@ def _layer_thickness_at_z(structure: Mapping[str, Any], z: float,
             continue
         g, v = table
         zg = _grid_to_z(g, z_table)
-        total += float(np.interp(float(z), zg, v))
         found = True
+        if len(zg) > 1 and not zg[0] - 1e-9 <= float(z) <= zg[-1] + 1e-9:
+            continue  # a layer is not there past the ends of its table (BG-227)
+        total += float(np.interp(float(z), zg, v))
     return total if found else 0.012
 
 

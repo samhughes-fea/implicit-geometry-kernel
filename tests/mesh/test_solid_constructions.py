@@ -119,9 +119,11 @@ def test_area_error_orders_of_linear_and_quadratic_elements():
     def area(h: float, order: int) -> float:
         return float(sum(section_solid_mesh(cut, element_size=h, order=order).region_areas().values()))
 
-    reference = area(0.01, 2)
+    # the areas fall towards one value down to this size: the step from h = 0.01 is 1e-8
+    reference = area(0.005, 2)
     linear = [abs(area(h, 1) - reference) for h in (0.04, 0.02)]
-    quadratic = [abs(area(h, 2) - reference) for h in (0.08, 0.04, 0.02)]
+    # from h = 0.04 down: at 0.08 the nose's core is a few elements and the order only just three
+    quadratic = [abs(area(h, 2) - reference) for h in (0.04, 0.02, 0.01)]
     assert np.log2(linear[0] / linear[1]) > 1.7
     assert np.log2(quadratic[0] / quadratic[1]) > 3.0
     assert np.log2(quadratic[1] / quadratic[2]) > 3.5

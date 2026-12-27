@@ -8,9 +8,9 @@ from implicit_geometry_kernel.integration.boundary.green import (
     SecondMomentTensor,
     exact_second_moments,
     raw_moments,
-    thin_wall_tensors,
 )
 from implicit_geometry_kernel.integration.boundary.shoelace import section_properties_S
+from implicit_geometry_kernel.integration import thin_wall_integrals
 
 A, B = 0.5, 0.09
 
@@ -81,8 +81,10 @@ def test_holes_subtract():
 
 def test_thin_ring_tensors_and_bredt():
     th = np.linspace(0.0, 2.0 * np.pi, 100, endpoint=False)
-    tw = thin_wall_tensors(np.column_stack([np.cos(th), np.sin(th)]), 0.01)
-    assert tw.tensor.Ixx == pytest.approx(np.pi * 0.01, rel=1e-5)
+    tw = thin_wall_integrals(np.column_stack([np.cos(th), np.sin(th)]), 0.01)
+    # A ring of radius 1 and wall 0.01: pi R^3 t + pi R t^3 / 4 about a diameter, the
+    # wall's own bending included (R7.24), which thin_wall_tensors left out.
+    assert tw.ixx == pytest.approx(np.pi * 0.01 + np.pi * 0.01**3 / 4.0, rel=1e-5)
     assert tw.enclosed_area == pytest.approx(np.pi, rel=1e-6)
     assert tw.bredt == pytest.approx(2.0 * np.pi * 0.01, rel=1e-6)
 

@@ -84,11 +84,8 @@ bug-log entry.
 
 ## Currently deprecated
 
-| Name | Use instead | Goes in |
-|------|-------------|---------|
-| The old names of the thin-wall integrals: `geometric_integrals`, `GeometricIntegrals`, `blade.JetIntegrals`, `integration.thin_wall_tensors`, `integration.ThinWallTensors` | `integration.thin_wall_integrals` and `integration.ThinWallIntegrals`, or `SectionCut.integrals()` | 0.9.19 |
-
-A row stays until the release in "Goes in" removes it. Every deprecated path
+No name is deprecated in 0.9.19. When one is, a row names it, what to use instead and
+the release it goes in. A row stays until the release in "Goes in" removes it. Every deprecated path
 warns with a `DeprecationWarning` that names that release.
 
 ```{toctree}

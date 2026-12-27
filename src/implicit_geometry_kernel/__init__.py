@@ -51,7 +51,6 @@ by geometry modules. Offset and overlay call GEOS through
 
 from __future__ import annotations
 
-from implicit_geometry_kernel._deprecation import deprecated_exports
 
 from implicit_geometry_kernel.blade import (
     Airfoil,
@@ -98,9 +97,3 @@ __all__ = [
     "transverse_members_from_windio",
 ]
 
-__deprecated__ = {
-    # old public name: (where it lives now, what to use instead); warns until 0.9.19
-    "GeometricIntegrals": ("implicit_geometry_kernel.blade.geometric:GeometricIntegrals", "integration.ThinWallIntegrals"),
-    "geometric_integrals": ("implicit_geometry_kernel.blade.geometric:geometric_integrals", "SectionCut.integrals() or integration.thin_wall_integrals(cut)"),
-}
-__getattr__ = deprecated_exports(__name__, __deprecated__, removed_in="0.9.19")

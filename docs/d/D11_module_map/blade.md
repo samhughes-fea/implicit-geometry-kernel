@@ -5,7 +5,7 @@
 
 Blades and wings: airfoils, spanwise stations, lofting and cut sections.
 
-62 modules, 21,114 lines, 443 public names. ↑ [Module map](../D11_module_map.md)
+62 modules, 21,137 lines, 443 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.blade`
 
@@ -13,7 +13,7 @@ Blades and wings: airfoils, spanwise stations, lofting and cut sections. Package
 
 ## `implicit_geometry_kernel.blade.airfoil`
 
-Airfoils: chord-normalised upper and lower surfaces. Module, 748 lines, [source](../../../src/implicit_geometry_kernel/blade/airfoil.py).
+Airfoils: chord-normalised upper and lower surfaces. Module, 753 lines, [source](../../../src/implicit_geometry_kernel/blade/airfoil.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -603,7 +603,7 @@ The shell skeleton: tagged curves where partitions and members meet (decision 00
 
 ## `implicit_geometry_kernel.blade.solid_regions`
 
-The exact solid regions of a section cut, keyed by shell-graph partition (decision 0032, 0040). Module, 424 lines, [source](../../../src/implicit_geometry_kernel/blade/solid_regions.py).
+The exact solid regions of a section cut, keyed by shell-graph partition (decision 0032, 0040). Module, 442 lines, [source](../../../src/implicit_geometry_kernel/blade/solid_regions.py).
 
 | Name | Kind | Summary |
 |---|---|---|

@@ -216,6 +216,7 @@ entries are from a retired repo-root log.
 | [BG-214](#bg-214) | A layer's side edges were measured at one row only in the bay before its partition ends | **Fixed** |
 | [BG-216](#bg-216) | Two band window ends a hair apart along the span make a mesh bay of no length | **Open** (#601) |
 | [BG-218](#bg-218) | A one-column skin panel passes the longest edge of the sizing contract by 1 % | **Open** (#602) |
+| [BG-213](#bg-213) | A section's regions give part of one trailing-edge skin to the other where the skin curves across the tip's column | **Fixed** |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
 cylinder cluster, pressure-skin holes, ParaView RGB, IEA 15 wrap, IEA 3.4
@@ -4399,6 +4400,31 @@ region graph and both meshers.
 
 **Status.** Open (#582).
 
+
+## BG-213
+
+**Symptom.** `SectionCut.solid_regions` gave about a tenth of one trailing-edge skin's
+material to the other trailing-edge skin, and the first skin's region came in two pieces. On
+a NACA 9806 section of 1.3 m chord with 1 mm skins and 30 mm caps the pressure skin's region
+was 9 % over the band about its mid-line and the suction skin's 9 % under. The section solid
+mesh splits the two skins rightly, so its region check (R14, Limit 10) refused the section.
+Seen first on two outboard stations of a published blade with a hooked trailing edge.
+
+**Root cause.** A loop partition ends on the column through its run end, and
+`_end_columns` cuts the partition's band with a box beyond that column. The box is as long as
+twice the reach of the bands, and the reach is twice the thickest stack of the loop: the
+caps'. At a sharp trailing edge with thin skins the column through the tip was therefore a
+straight line some hundred skin thicknesses long. A skin that curves towards the tip crosses
+that line, and what lay beyond it was cut from its own partition and left to the other.
+
+**Fix.** Where the two runs leave their joint within 30 degrees of each other (measured
+one reach along each), the box reaches twice the two runs' own stacks: it cuts the walls at
+the tip only. The medial axis of the two outer mould lines splits the rest of the wedge, as
+it already did behind the box.
+
+**Test.** `tests/canonical/test_trailing_edge_regions.py::test_a_trailing_edge_skin_that_curves_across_the_tips_column_keeps_its_material_bg213`.
+
+**Status.** Fixed.
 
 ## BG-210
 

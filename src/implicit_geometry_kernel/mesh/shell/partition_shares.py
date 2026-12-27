@@ -159,7 +159,8 @@ def with_shared_walls(mesh, geo):
     mesh records the shares (:attr:`ShellMesh.partition_shares`). A mesh whose
     elements are each wholly on their own partition is returned as it is. An
     element keeps its own wall, whole, where one of the walls has layers that are
-    not one thickness each (the trailing-edge closure's bonded skins).
+    not one thickness each (the trailing-edge closure's bonded skins); a
+    ``fallback`` event counts them and gives the largest share left out.
 
     Parameters
     ----------
@@ -185,6 +186,7 @@ def with_shared_walls(mesh, geo):
     layer_t = list(mesh.layer_thicknesses)
     owner = tuple(getattr(mesh, "owner_z", ())) or tuple(mesh.z0)
     runs: dict[float, dict] = {}
+    unshared: list[tuple[int, float]] = []  # (element, the share of it on other partitions)
     for i in mixed:
         z = float(owner[i])
         if z not in runs:
@@ -201,9 +203,18 @@ def with_shared_walls(mesh, geo):
         if any(len(wall[2]) != len(wall[3]) for wall in walls.values()):
             # a wall whose layers are not one thickness each (the trailing-edge closure's bonded
             # skins) cannot be stacked with another: the element keeps its own wall, whole
+            unshared.append((i, 1.0 - float(shares[i][0][1])))
             shares[i] = (shares[i][0][:1] + (1.0,),)
             continue
         thickness[i], eccentricity[i], layers[i], layer_t[i] = shared_wall(shares[i], walls)
+    if unshared:
+        from implicit_geometry_kernel.provenance import emit_event
+
+        worst = max(unshared, key=lambda item: item[1])
+        emit_event("fallback", "mesh.shell.partition_shares",
+                   "elements that cover a second partition keep their own wall, whole: a wall there has layers "
+                   "that are not one thickness each (the trailing-edge closure)",
+                   elements=len(unshared), largest_share=worst[1], partition=mesh.partition[worst[0]])
     return replace(mesh, thickness=thickness, eccentricity=eccentricity, layers=tuple(layers),
                    layer_thicknesses=tuple(layer_t), partition_shares=tuple(shares))
 

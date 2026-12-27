@@ -2028,11 +2028,12 @@ def _partition_mesh(geo, *, h: float, zs: Sequence[float] | None, sub_partitions
             # closure covers at some stations only: where the segment is open
             # skin its count follows the width like any other, one parity per
             # such run, and it ends in triangles only where the lines meet or
-            # the closure takes it.
+            # the closure takes it. A row the closure covers is part of the run
+            # whether or not the segment shuts elsewhere along the span (BG-217).
             j = 0
             while follow and j < n_st:
                 e = j
-                while e < n_st and seg_counts[e][k] > 0 and (k not in closure_at[e] or (k not in zip_ks and k in covered[e])):
+                while e < n_st and seg_counts[e][k] > 0 and (k not in closure_at[e] or k in covered[e]):
                     e += 1
                 # A run the closure covers throughout keeps the closure's own counts (decision 0030).
                 if e > j and not all(k in closure_at[i] for i in range(j, e)):

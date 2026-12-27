@@ -697,3 +697,23 @@ def test_a_mesh_with_an_element_inside_out_is_refused_bg220():
     elements[core] = elements[core][::-1]
     with pytest.raises(ValueError, match="1 elements of the section solid mesh are inside out"):
         _check_elements(replace(mesh, elements=elements))
+
+
+@pytest.mark.parametrize("rows, first_ply", [(2, 0.48e-3), (3, 0.5e-3), (3, 0.6e-3)])
+def test_a_webs_junction_line_beside_one_of_its_row_lines_leaves_no_row_without_width_bg229(rows, first_ply):
+    """Under a thick wall the junction's column passes beside the web's mid-line. With two rows a ply its line
+    is within the merge distance of a row line of the web, with three (and plies alike) a row line stands
+    between it and the mid-line, and with three and a thicker first ply both are so at the two webs."""
+    af = Airfoil.naca4("0024")
+    web = [first_ply, 0.5e-3, 0.5e-3, 0.5e-3]
+    stations = [Station(0.0, 1.0, af, pitch_axis=0.3), Station(6.0, 1.0, af, pitch_axis=0.3)]
+    cut = BladeGeometry(stations, "2D-F-LC-0R", 0.003, 0.008, sum(web), web_positions=(0.18, 0.48), pitch_axis=0.3,
+                        trailing_edge="pinch").section_at(3.0)
+    split = {w.label: [t / sum(web) for t in web] if w.kind == "web" else [1 / 6] * 6 if w.kind == "skin" else [1 / 16] * 16
+             for w in cut.walls}
+    mesh = section_solid_mesh(cut, element_size=0.02, order=2, rows_per_layer=rows, regions="walls", split=split)
+    assert np.all(mesh.min_jacobians() > 0.0)
+    areas = mesh.region_areas()
+    for region in solid_regions(cut):
+        if region.kind == "web":
+            assert areas[region.name] == pytest.approx(region.area, rel=1e-3)  # R14.6

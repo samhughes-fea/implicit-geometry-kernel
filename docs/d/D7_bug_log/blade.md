@@ -220,6 +220,7 @@ entries are from a retired repo-root log.
 | [BG-213](#bg-213) | A section's regions give part of one trailing-edge skin to the other where the skin curves across the tip's column | **Fixed** |
 | [BG-220](#bg-220) | The section solid mesh returned core triangles that are inside out, with no error | **Fixed** |
 | [BG-222](#bg-222) | The section solid mesh leaves a thin slit between a core and the skin beside the trailing-edge closure | **Open** (#613) |
+| [BG-229](#bg-229) | The section solid mesh gives a web rows of no width where the line of its junction stands beside one of its row lines | **Fixed** |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
 cylinder cluster, pressure-skin holes, ParaView RGB, IEA 15 wrap, IEA 3.4
@@ -5087,3 +5088,34 @@ Gauss points (Limit 11); it does not check that every edge inside the section is
 elements, or an element's corners.
 
 **Status.** Open (#613).
+
+## BG-229
+
+**Symptom.** `section_solid_mesh` with `rows_per_layer=2` or `3` refused many box spars whose
+caps end at the webs' mid-lines: "75 elements of the section solid mesh are inside out", all
+in a web, with Jacobians of the order of -1e-19. On a NACA 0024 box spar with 3 mm skins,
+8 mm caps and a 2 mm web of four plies, the first ply varied by up to 0.1 mm, none of 41
+sections was refused with one row a ply, 18 with two and 23 with three. Before the check of
+BG-220 the same meshes were returned, with web elements of no width and no error. Found by a
+consumer moving its section tests onto this mesh.
+
+**Root cause.** Under a thick wall the column of a web's junction with the loop passes
+beside the web's mid-line (BG-121), here 0.2 mm from it. In `_Mesher._webs` the junction is
+a row line of the web: the mid-line where the web has a row line there, else a line of its
+own through the junction's column. Two cases were not seen. (1) The junction's own line
+stood within the merge distance of one of the web's row lines (16 um, with two rows a ply and
+a first ply 20 um thin): the two lines' feet are then one column of the loop, and the row
+between them has no width at the foot. (2) The web has a row line on its mid-line and another
+between the mid-line and the junction's column (three rows a ply): the mid-line's foot was
+put on the junction's column, past the foot of the line beside it, and the two crossed.
+Row lines equal to rounding were not the cause: they are dropped where they are equal.
+
+**Fix.** A junction's line within the merge distance of one of the web's own is that line:
+the two are meshed once and the web keeps its count of lines. The mid-line's foot goes onto
+the junction's column only while no other row line stands between the two or within the
+merge distance past it; else the junction has its own line. Sections that built before are
+unchanged.
+
+**Test.** `tests/mesh/test_section_solid_mesh.py::test_a_webs_junction_line_beside_one_of_its_row_lines_leaves_no_row_without_width_bg229`.
+
+**Status.** Fixed (#PRNUM).

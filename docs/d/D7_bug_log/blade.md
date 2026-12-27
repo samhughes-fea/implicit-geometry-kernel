@@ -209,8 +209,13 @@ entries are from a retired repo-root log.
 | [BG-207](#bg-207) | The shell graph gives the skin a piece of spar cap that runs on past a web's foot | **Fixed** |
 | [BG-208](#bg-208) | `cap_id="between_webs"` takes aft panels and plies over the cap as spar cap, and can miss a cap | **Fixed** |
 | [BG-212](#bg-212) | A layer's window on a panel that grows where a web ends was interpolated from the inboard side | **Fixed** |
-| [BG-217](#bg-217) | The shell mesher snaps a cap edge a few millimetres past a web's face onto its foot, or leans the strip beside it | **Open** |
+| [BG-217](#bg-217) | The shell mesher snaps a cap edge a few millimetres past a web's face onto its foot, or leans the strip beside it | **Fixed** |
 | [BG-210](#bg-210) | A web lost a wedge of its area where its face runs along a cap's slanted end face | **Fixed** |
+| [BG-209](#bg-209) | A strip too narrow for elements of its own lost its wall and layers in the shell mesh | **Fixed** |
+| [BG-211](#bg-211) | A partition edge on the start of the skin loop is no mesh line, and elements across it lost the other partition's layers | **Fixed** |
+| [BG-214](#bg-214) | A layer's side edges were measured at one row only in the bay before its partition ends | **Fixed** |
+| [BG-216](#bg-216) | Two band window ends a hair apart along the span make a mesh bay of no length | **Open** (#601) |
+| [BG-218](#bg-218) | A one-column skin panel passes the longest edge of the sizing contract by 1 % | **Open** (#602) |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
 cylinder cluster, pressure-skin holes, ParaView RGB, IEA 15 wrap, IEA 3.4
@@ -4436,14 +4441,17 @@ a cylinder, and the root-bay strip count of the four-web layout.
 **Root cause.** The mesher's snapping of cap edges near web feet (the BG-209 kind) and its
 root-strip count assume that a cap ends at a web's foot.
 
-**Fix.** To come with the shell mesher's cure (BG-209, BG-211).
+**Fix.** With the shell mesher's cure (BG-209): an element that covers the closed strip carries its
+share of the cap (R9.42); `area_report` counts it on each partition at its share, and
+`surface_tensors` at centroids samples it at its own centroid. The root-strip count (R9.28) applies
+to every segment the closure covers at one row and that is open skin at the next, also where the
+segment's lines stand on each other elsewhere along the span.
 
 **Test.** `tests/test_surface_tensors.py::test_area_report_flat_facets_fall_short_of_the_patch`,
 `tests/test_metric_sizing.py::test_metric_quality_covers_the_patch_elements_and_is_scale_free`
-and `tests/mesh/test_shell_sizing_contract.py::test_the_strip_beside_the_closure_keeps_its_count_through_the_root_bay`
-are strict expected failures until then.
+and `tests/mesh/test_shell_sizing_contract.py::test_the_strip_beside_the_closure_keeps_its_count_through_the_root_bay`.
 
-**Status.** Open.
+**Status.** Fixed.
 
 ## BG-212
 
@@ -4873,3 +4881,93 @@ All of it fails on the old code and with the split alone.
 
 **Status.** Fixed (closes #589). #584, a blunt leading edge drawn with few points, is a
 different contour and is not claimed here.
+
+## BG-209
+
+**Symptom.** The shell mesh of a blade whose spar cap runs a few centimetres past a web's foot has
+less cap at a coarse element size than at a fine one: 5.6 % less on a test blade with a 1.28 m cap
+and a 72 mm overhang at $h$ = 1 m, the same as the section at $h$ = 0.3 m. Layer extents given on
+the cap's partition lose the same share.
+
+**Root cause.** Where a partition's edge is closer to the next mesh line than a tenth of the local
+element edge, the mesher puts it on that line (decision 0052, rule 1). The strip between them has
+no elements; the elements beside it cover it. An element's wall was its own partition's, whole, and
+a layer extent reached only the elements named after its host.
+
+**Fix.** Each skin element has its share of every partition it covers, from the arc positions of its
+nodes against the section's partitions (R9.42, `mesh.shell.partition_shares`). It carries each
+partition's wall at that share, and `assign_layer_extents` gives it the extents of each partition
+at that share. `ShellMesh.partition_shares` records the shares. A mesh in which every element is on
+its own partition is unchanged.
+
+**Test.** `tests/mesh/test_shell_partition_shares.py`.
+
+**Status.** Fixed (closes #597).
+
+## BG-211
+
+**Symptom.** In one bay beside a round root, with layers given by layer extents, the spar cap ply of
+one side is a few columns round the section from its place: that bay has too little of it and the
+bays beside it make it up, so the blade's total is right.
+
+**Root cause.** The cap's edge is on the start of the skin loop at both rows of the bay, where the
+section has no trailing-edge closure. `_StationLoop.boundaries` lists the edge between the loop's
+last run and its first only where one of them is the closure, so the edge is no mesh line: the two
+partitions share their columns, and where the rows' column counts differ the columns slant across
+the edge. Two elements named after the skin lay over the cap at one row and took none of its layers.
+
+**Fix.** The shares of BG-209 are measured round the loop's start too, so those elements carry the
+cap's wall and layers at their share of it (R9.42). The edge is still no mesh line, and the columns
+still slant there; making it one changes the column rules and is left for later.
+
+**Test.** `tests/mesh/test_shell_partition_shares.py::test_an_edge_on_the_loop_start_is_measured_round_the_loop`.
+
+**Status.** Fixed (closes #599).
+
+## BG-214
+
+**Symptom.** A layer extent with `mesh_lines="span"` on a partition that ends at a station (a skin
+that webs divide from there on) has the wrong volume in the last bay before that station: the
+elements at the layer's side edges carry too much or too little of it where the edges or the mesh
+columns slant across the bay.
+
+**Root cause.** The elements of that bay are named after the partition (decision 0018), but the
+section on the bay's upper row no longer has it. `assign_layer_extents` read each node on the
+partition in the section at the node's own station, so the upper nodes had no position and the
+covered share (R9.38) was taken from the lower row alone.
+
+**Fix.** A node whose own row has no such partition is read just inside the element's bay, where the
+partition still is (`fields._node_t_in_bay`).
+
+**Test.** `tests/mesh/test_shell_partition_shares.py::test_a_layer_is_measured_on_both_rows_of_the_bay_before_its_partition_ends`.
+
+**Status.** Fixed (closes #600).
+
+## BG-216
+
+**Symptom.** With `sub_partitions` whose span windows end a micrometre apart, the shell mesh has a
+bay a micrometre long between two rows: its elements have no area and some fold. Nothing reports it.
+
+**Root cause.** `_partition_mesh` adds every window end to the station list and keeps those that
+differ after rounding to 1e-9 m. `stations._share_rows` joins only observed events (web ends and
+closure contacts found by bisection); an authored end is a row exactly (decision 0052, rule 3).
+
+**Fix.** Not yet. Join authored span rows closer than the tolerance with a `clamp` event, or refuse
+them with a message that names the two bands.
+
+**Status.** Open (#601).
+
+## BG-218
+
+**Symptom.** On the layout 5C-CN-PA-0R at $h$ = 0.12 m two quads have an edge of 0.182 m, against
+the sizing contract's longest edge of $1.5\,h$ = 0.18 m. They are in the skin panel aft of the last
+cap on each side, one column wide: 0.170 m at one row and 0.182 m at the next.
+
+**Root cause.** A segment keeps its column count while its width grows by the count's slack
+(`_COUNT_SLACK`), so that counts do not flicker along the span. Nothing ties the slack to the
+contract's longest edge.
+
+**Fix.** Not yet. Bound the slack by the longest edge, and survey the catalogue for what it changes.
+The whole-catalogue survey finds the case; the test tier meshes one key of each layout and does not.
+
+**Status.** Open (#602).

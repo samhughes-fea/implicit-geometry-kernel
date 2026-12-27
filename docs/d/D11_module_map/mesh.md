@@ -5,7 +5,7 @@
 
 The blade's conforming shell mesh, with its checks, fills and writers.
 
-61 modules, 22,646 lines, 274 public names. ↑ [Module map](../D11_module_map.md)
+62 modules, 22,942 lines, 277 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.mesh`
 
@@ -295,7 +295,7 @@ Fibre angles of layers on a shell mesh: the fibre rules of decision 0051, evalua
 
 ## `implicit_geometry_kernel.mesh.shell.fields`
 
-Per-element (t, z) coordinates, thickness fields and per-node thickness on a shell mesh. Module, 1,314 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/fields.py).
+Per-element (t, z) coordinates, thickness fields and per-node thickness on a shell mesh. Module, 1,380 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/fields.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -384,13 +384,23 @@ Element orientation, crossed-triangle repair and welding for the shell mesh. Mod
 
 ## `implicit_geometry_kernel.mesh.shell.partition_mesh`
 
-The (t, z) partition mesher: a structured quad grid on every partition (decision 0015). Module, 2,524 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/partition_mesh.py).
+The (t, z) partition mesher: a structured quad grid on every partition (decision 0015). Module, 2,525 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/partition_mesh.py).
 
 | Name | Kind | Summary |
 |---|---|---|
 | `station_ring_points` | function | The skin loop's vertices of a section's shell graph, in loop order, as one closed ring. |
 | `junction_edge` | function | Target edge at a web foot for junction refinement. |
 | `partition_mesh` | function | A structured (t, z) quad mesh of the blade's skin and webs, with rib and tip triangles. |
+
+## `implicit_geometry_kernel.mesh.shell.partition_shares`
+
+The share of each partition an element covers, where a mesh line is not on the partitions' edge (R9.42). Module, 222 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/partition_shares.py).
+
+| Name | Kind | Summary |
+|---|---|---|
+| `partition_shares` | function | Per element, the partitions it covers and the share of its area on each (R9.42). |
+| `shared_wall` | function | The wall of an element that covers several partitions: each partition's wall at its share (R9.42). |
+| `with_shared_walls` | function | `mesh` with the wall of every element that covers a second partition shared between them (R9.42). |
 
 ## `implicit_geometry_kernel.mesh.shell.quadratic`
 
@@ -450,7 +460,7 @@ Global reach of a shell mesh's offsets (decision 0048, plan RB9). Module, 87 lin
 
 ## `implicit_geometry_kernel.mesh.shell.shell_mesh`
 
-The blade's conforming shell mesh: quads on the skin and webs, polygons on ribs and the tip. Module, 182 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/shell_mesh.py).
+The blade's conforming shell mesh: quads on the skin and webs, polygons on ribs and the tip. Module, 184 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/shell_mesh.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -527,7 +537,7 @@ Tolerance propagation: covariance of shell-mesh node positions from covariance o
 
 ## `implicit_geometry_kernel.mesh.shell.types`
 
-The shell mesh record types: `ShellMesh` and `MeshRecipe`. Module, 413 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/types.py).
+The shell mesh record types: `ShellMesh` and `MeshRecipe`. Module, 418 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/types.py).
 
 | Name | Kind | Summary |
 |---|---|---|

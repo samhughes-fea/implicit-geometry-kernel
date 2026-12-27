@@ -62,6 +62,7 @@ from implicit_geometry_kernel.mesh.shell.spanwise import _freeze_sagitta, _le_te
 from implicit_geometry_kernel.mesh.quality.metrics import _measure
 from implicit_geometry_kernel.mesh.quality import linear_jacobian_quality, quality_rollup, volume_ratio_from_edges
 from implicit_geometry_kernel.mesh.tables import assemble
+from implicit_geometry_kernel.mesh.shell.line_order import _apart, _foot_between, _ring_order
 from implicit_geometry_kernel.mesh.shell.close_lines import (
     _CROSS_CHORD,
     _merge_close_lines,
@@ -285,8 +286,9 @@ def _collapse_closure(graphs, loops, names_at, ring_breaks,
 
 #: Bounds on how far from the wide row to the narrow row the two inside nodes
 #: of a three-to-one pattern stand; between them the nodes stand one wide edge
-#: short of the narrow row (R9 section 3.5).
-_TRANSITION_DEPTH = (0.5, 0.98)
+#: short of the narrow row (R9 section 3.5). The upper bound only keeps them off
+#: that row: a bay beside a blade's tip may be a hundred times as long as its edges.
+_TRANSITION_DEPTH = (0.5, 0.999)
 
 
 def _transition_edges(fw: Sequence[float] | np.ndarray, fn: Sequence[float] | np.ndarray) -> set[int]:
@@ -674,7 +676,7 @@ _LINE_RANK = {"junction": 0, "partition_boundary": 1, "band": 2}
 
 
 def _snap_close_lines(real: list[dict], tols: Sequence[float], lengths: Sequence[float],
-                      z_list: Sequence[float]) -> list[dict]:
+                      z_list: Sequence[float], foot_lines: Sequence[dict] = ()) -> list[dict]:
     """Lines closer than ``e h`` wherever they are stand on one point (decision 0052, rule 1).
 
     ``tols[j]`` is ``e h`` in normalised ring ``u`` at station ``j``. A line takes
@@ -689,8 +691,10 @@ def _snap_close_lines(real: list[dict], tols: Sequence[float], lengths: Sequence
     two edges of one band apart.
     Lines on one point share a node at
     every station, so no column lies between them. Each line keeps its key, so
-    the skeleton still names it. One ``clamp`` event per line that moves gives
-    its largest move in metres.
+    the skeleton still names it. A line does not move over a web foot, held feet
+    (``foot_lines``) included: it is keyed by the foot before it, and the lines
+    held beside that foot would then be on its other side. One ``clamp`` event
+    per line that moves gives its largest move in metres.
 
     Lines that are close along part of the span only keep their own places:
     joining them there changes the column count between rows, which is rule 2.
@@ -709,6 +713,8 @@ def _snap_close_lines(real: list[dict], tols: Sequence[float], lengths: Sequence
                     _LINE_RANK.get(other[0], 3) == _LINE_RANK.get(key[0], 3) and repr(other) > repr(key)):
                 continue
             if not all(other in real[j] for j in at_stations):
+                continue
+            if foot_lines and any(_foot_between(foot_lines[j], real[j][key], real[j][other]) for j in at_stations):
                 continue
             gaps = [abs(float(real[j][key]) - float(real[j][other])) for j in at_stations]
             if all(g <= tols[j] for g, j in zip(gaps, at_stations)) and any(g > _U_TOL for g in gaps):
@@ -851,13 +857,16 @@ def _hold_absent(real: list[dict], hints: list[dict] | None = None) -> list[dict
     """
     n = len(real)
     lines = [dict(at) for at in real]
+    apart = _apart(real)
+    rank: dict = {}
     for order in (range(1, n), range(n - 2, -1, -1)):
         for j in order:
             ref = lines[j - 1] if order.step == 1 else lines[j + 1]
-            missing = sorted((u, repr(k), k) for k, u in ref.items() if k not in lines[j])
-            for _u, _r, key in missing:
+            ring = _ring_order(ref, rank, apart, j - order.step)
+            rank = {k: i for i, k in enumerate(ring)}
+            for key in [k for k in ring if k not in lines[j]]:
                 hint = hints[j].get(key) if hints is not None else None
-                lines[j][key] = float(hint) if hint is not None else _held_u(ref, lines[j], key)
+                lines[j][key] = float(hint) if hint is not None else _held_u(ref, lines[j], key, rank)
     return lines
 
 
@@ -1096,22 +1105,33 @@ def _wrap(u: float) -> float:
     return 0.0 if u >= 1.0 - _U_TOL else u
 
 
-def _held_u(ref: dict, here: dict, key) -> float:
-    """``u`` here of a line known only at ``ref``: same fraction between its neighbours there."""
+def _held_u(ref: dict, here: dict, key, rank: dict | None = None) -> float:
+    """``u`` here of a line known only at ``ref``: same fraction between its neighbours there.
+
+    ``rank`` is the lines' order round the ring at ``ref``. It tells which of
+    several lines on one point is the neighbour: they may part here.
+    """
     u = ref[key]
     shared = {k: v for k, v in ref.items() if k != key and k in here}
-    below = [(v, k) for k, v in shared.items() if v <= u]
-    above = [(v, k) for k, v in shared.items() if v > u]
-    # By position alone: two neighbours at one ``u`` have keys of different kinds,
-    # which do not compare (BG-140).
-    lo_u, lo_k = max(below, key=lambda p: p[0]) if below else (0.0, None)
-    hi_u, hi_k = min(above, key=lambda p: p[0]) if above else (1.0, None)
+    if rank is None:
+        below = [(v, k) for k, v in shared.items() if v <= u]
+        above = [(v, k) for k, v in shared.items() if v > u]
+        # By position alone: two neighbours at one ``u`` have keys of different kinds,
+        # which do not compare (BG-140).
+        lo_u, lo_k = max(below, key=lambda p: p[0]) if below else (0.0, None)
+        hi_u, hi_k = min(above, key=lambda p: p[0]) if above else (1.0, None)
+    else:
+        lo_k = max((k for k in shared if rank[k] < rank[key]), key=rank.__getitem__, default=None)
+        hi_k = min((k for k in shared if rank[k] > rank[key]), key=rank.__getitem__, default=None)
+        lo_u = 0.0 if lo_k is None else shared[lo_k]
+        hi_u = 1.0 if hi_k is None else shared[hi_k]
     frac = (u - lo_u) / (hi_u - lo_u) if hi_u > lo_u else 0.0
     lo_here = here[lo_k] if lo_k is not None else 0.0
     hi_here = here[hi_k] if hi_k is not None else 1.0
     if hi_here < lo_here:  # the upper neighbour is the ring start, reached going round
         hi_here += 1.0
-    v = lo_here + frac * (hi_here - lo_here)
+    # On its upper neighbour it is there exactly: a rounding error would part them.
+    v = hi_here if frac == 1.0 else lo_here + frac * (hi_here - lo_here)
     # Not :func:`_wrap`: a held line just short of the ring end would snap onto
     # the ring start, at the other end of the ring from its neighbours.
     return v if v < 1.0 else v - 1.0
@@ -1298,7 +1318,8 @@ def _closing_bands(bands: Sequence[Any], z_list: Sequence[float]) -> frozenset:
     return frozenset(s.name for s in bands if any(t1 - t0 <= _T_TOL for t0, t1 in (_band_t(s, z) for z in z_list)))
 
 
-def _ring_breaks(at: dict, held: frozenset = frozenset(), order: dict | None = None) -> list:
+def _ring_breaks(at: dict, held: frozenset = frozenset(), order: dict | None = None,
+                 apart: Any = None, j: int = 0) -> list:
     """``[(key, u)]`` round the ring from ``("end", 0)`` to ``("end", 1)``.
 
     A real line within :data:`_U_TOL` of the ring start sits on it (a held
@@ -1307,30 +1328,34 @@ def _ring_breaks(at: dict, held: frozenset = frozenset(), order: dict | None = N
     that run onto each other keep the order they had apart, BG-097), else
     sort by key.
     """
-    items = []
+    place = {}
     for key, u in at.items():
         u = float(u)
-        if key not in held and (u <= _U_TOL or u >= 1.0 - _U_TOL):
-            u = 0.0
-        items.append((key, u))
-    rank = order or {}
-    items.sort(key=lambda kv: (kv[1], rank.get(kv[0], len(rank)), repr(kv[0])))
+        place[key] = 0.0 if key not in held and (u <= _U_TOL or u >= 1.0 - _U_TOL) else u
+    items = [(key, place[key]) for key in _ring_order(place, order or {}, apart, j)]
     return [(("end", 0), 0.0)] + items + [(("end", 1), 1.0)]
 
 
-def _stable_ring_breaks(lines: list[dict], held: list[frozenset]) -> list:
+def _stable_ring_breaks(lines: list[dict], held: list[frozenset], real: Sequence[dict] = ()) -> list:
     """:func:`_ring_breaks` at every station, ties ordered as at the nearest station where they part.
 
     A forward pass carries each station's order to the next; a backward pass
     then carries it inwards, so lines that meet at the root and part further
-    out take the order they part in.
+    out take the order they part in. ``real`` is the stations' lines that are not held.
     """
     n = len(lines)
-    rings = [_ring_breaks(lines[0], held[0])]
+    known = _apart(real)
+
+    def ring(j: int, by: int | None = None) -> list:
+        rank = {} if by is None else {k: i for i, (k, _) in enumerate(rings[by])}
+        return _ring_breaks(lines[j], held[j], rank, known, j)
+
+    rings: list = []
+    rings.append(ring(0))
     for j in range(1, n):
-        rings.append(_ring_breaks(lines[j], held[j], {k: i for i, (k, _) in enumerate(rings[j - 1])}))
+        rings.append(ring(j, j - 1))
     for j in range(n - 2, -1, -1):
-        rings[j] = _ring_breaks(lines[j], held[j], {k: i for i, (k, _) in enumerate(rings[j + 1])})
+        rings[j] = ring(j, j + 1)
     return rings
 
 
@@ -1863,7 +1888,7 @@ def _partition_mesh(geo, *, h: float, zs: Sequence[float] | None, sub_partitions
     placed = [dict(at) for at in real]  # each line's own place, before any stands on another
     # Lines closer than ``e h`` stand on one point (decision 0052, rule 1): the
     # partition boundaries first, then the band edges on the places those took.
-    real = _snap_close_lines(real, close, ring_m, z_list)
+    real = _snap_close_lines(real, close, ring_m, z_list, foot_lines)
     real, line_alias = _merge_close_lines(real, close, drawn, ring_m, z_list)
     # A line whose feature is absent at a station (a web that has ended, a
     # partition that has vanished) is held between the same two neighbouring
@@ -1872,9 +1897,10 @@ def _partition_mesh(geo, *, h: float, zs: Sequence[float] | None, sub_partitions
     # A line that stands on another where it is real goes with that one, not to its own old place.
     onto = {k for at, own in zip(real, placed) for k, u in at.items() if u != own.get(k, u)}
     on_feet = [{k: u for k, u in stood.items() if k not in onto or u in at.values()} for stood, at in zip(on_feet, foot_lines)]
-    lines = _hold_among_feet([{**stood, **at} for stood, at in zip(on_feet, real)], foot_lines, hints)
+    known = [{**foot_lines[j], **stood, **at} for j, (stood, at) in enumerate(zip(on_feet, real))]
+    lines = _hold_among_feet(known, foot_lines, hints)
     held = [frozenset(lines[j]) - frozenset(foot_real[j]) - frozenset(real[j]) for j in range(n_st)]
-    ring_breaks = _stable_ring_breaks(lines, held)
+    ring_breaks = _stable_ring_breaks(lines, held, known)
     keys0 = [k for k, _ in ring_breaks[0]]
     for j in range(1, n_st):
         keys = [k for k, _ in ring_breaks[j]]

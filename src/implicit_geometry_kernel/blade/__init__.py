@@ -115,6 +115,7 @@ from implicit_geometry_kernel.blade.parameters import (
     with_parameter,
 )
 from implicit_geometry_kernel.blade.fibre_paths import FibrePath, fixed_angle_path, geodesic_path
+from implicit_geometry_kernel.blade.fibre_rules import fibre_rule_angles
 from implicit_geometry_kernel.blade.normal_cut import NormalSectionCut
 from implicit_geometry_kernel.blade.concepts.web_anchoring import chord_fraction_from_pitch
 from implicit_geometry_kernel.blade.reference_axis import (
@@ -156,6 +157,7 @@ __all__ = [
     "reference_axis",
     "reference_axis_frames",
     "FibrePath",
+    "fibre_rule_angles",
     "fixed_angle_path",
     "geodesic_path",
     "available_parameters",

@@ -20,6 +20,7 @@ from implicit_geometry_kernel.geos import signed_area
 from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES
 
 from implicit_geometry_kernel.blade.loft.parallel_cuts import shell_graph_at
+from implicit_geometry_kernel.mesh.extent_checks import extent_problems
 from implicit_geometry_kernel.mesh.shell.face_coordinates import FACE_HOST, RUN_SURFACES, face_coordinates
 from implicit_geometry_kernel.blade.hosts import resolve_insets
 from implicit_geometry_kernel.blade.skeleton import run_t
@@ -39,11 +40,20 @@ def _project_t(points: np.ndarray, xy: np.ndarray) -> float:
     return float(tt[k] + w[k] * (tt[k + 1] - tt[k]))
 
 
+#: Mesh rows searched for an element's partition where the section at the element
+#: has none: the two ends of its bay and one row either side.
+_NEAR_ROWS = 4
+
+
 def element_tz(mesh, geo) -> tuple[np.ndarray, np.ndarray]:
     """``(t, z)`` of each element's centroid on its partition's patch.
 
     ``t`` is NaN for rib and tip-closure elements, which have no (t, z) patch.
-    ``z`` is the centroid's span position for every element.
+    ``z`` is the centroid's span position. Where the element's partition is not in
+    the section there, both are read where it is: the mean over the element's
+    nodes that have the partition (BG-136), and with no such node the closest
+    point on the partition at the nearest mesh station that has it (BG-201). A
+    layer or a field given on the partition is then looked up on its span.
     """
     nodes = np.asarray(mesh.nodes, float)
     n = len(mesh.elements)
@@ -64,6 +74,21 @@ def element_tz(mesh, geo) -> tuple[np.ndarray, np.ndarray]:
         run = runs.get(mesh.partition[i])
         if run is not None:
             t[i] = _project_t(np.asarray(run.points, float), c[:2])
+            continue
+        # An element that lies in one station's plane (where partitions merge on a
+        # row) has its centroid off the mid-surface; its nodes are on it.
+        at_nodes = np.array([_node_t_on(geo, cache, mesh.partition[i], nodes[j]) for j in conn])
+        if np.isfinite(at_nodes).any():
+            on = np.isfinite(at_nodes)
+            z_on = nodes[list(conn), 2][on]
+            # The mean of equal numbers can round past them, off the partition's end.
+            t[i], z[i] = float(at_nodes[on].mean()), float(np.clip(z_on.mean(), z_on.min(), z_on.max()))
+            continue
+        for zj in sorted(_mesh_stations(mesh), key=lambda v: abs(v - z[i]))[:_NEAR_ROWS]:
+            t_row = _node_t_on(geo, cache, mesh.partition[i], np.array([c[0], c[1], zj]))
+            if np.isfinite(t_row):
+                t[i], z[i] = t_row, zj
+                break
     return t, z
 
 
@@ -991,15 +1016,7 @@ def assign_layer_extents(mesh, geo, extents: Sequence[Any]) -> LayerAssignment:
         answer on an element its extent covers.
     """
     extents = list(resolve_insets(extents, geo, _mesh_stations(mesh)))
-    # The checks of ``structure.check_layer_extents``, inline: ``mesh`` does not import ``structure``.
-    problems: list[str] = []
-    seen: set = set()
-    for k, a in enumerate(extents):
-        if a.name in seen:
-            problems.append(f"duplicate layer extent name {a.name!r}")
-        seen.add(a.name)
-        problems += [f"layer {a.layer!r} overlaps itself on {a.host!r} ({a.name!r}, {b.name!r})"
-                     for b in extents[k + 1:] if a.layer == b.layer and a.band.overlaps(b.band)]
+    problems = extent_problems(extents)
     if problems:
         raise ValueError("; ".join(problems))
     n = len(mesh.elements)

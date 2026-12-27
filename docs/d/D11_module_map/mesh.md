@@ -5,7 +5,7 @@
 
 The blade's conforming shell mesh, with its checks, fills and writers.
 
-57 modules, 20,874 lines, 272 public names. ↑ [Module map](../D11_module_map.md)
+61 modules, 22,270 lines, 274 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.mesh`
 
@@ -63,6 +63,14 @@ Write a `ShellMesh` as binary XML VTK (`.vtu`). Module, 318 lines, [source](../.
 | `write_solid_vtu` | function | Write a solid mesh to `path` as binary `.vtu`; returns the region names in id order. |
 | `write_vtu` | function | Write `mesh` to `path` as binary `.vtu`; returns the partition names in id order. |
 | `read_vtu_arrays` | function | Read back a file from `write_vtu`: `{name: array}` plus `"_meta"` (the JSON comment). |
+
+## `implicit_geometry_kernel.mesh.extent_checks`
+
+Whether a set of layer extents can be placed on a mesh. Module, 38 lines, [source](../../../src/implicit_geometry_kernel/mesh/extent_checks.py).
+
+| Name | Kind | Summary |
+|---|---|---|
+| `extent_problems` | function | Problems with resolved `extents`: a name used twice, or one layer key twice in one stack. |
 
 ## `implicit_geometry_kernel.mesh.fill`
 
@@ -279,7 +287,7 @@ A node inside a rib or the tip closure as a weighted sum of its face's ring (dec
 
 ## `implicit_geometry_kernel.mesh.shell.fibre`
 
-Fibre angles of layers on a shell mesh: the fibre rules of decision 0051, evaluated. Module, 227 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/fibre.py).
+Fibre angles of layers on a shell mesh: the fibre rules of decision 0051, evaluated. Module, 107 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/fibre.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -287,7 +295,7 @@ Fibre angles of layers on a shell mesh: the fibre rules of decision 0051, evalua
 
 ## `implicit_geometry_kernel.mesh.shell.fields`
 
-Per-element (t, z) coordinates, thickness fields and per-node thickness on a shell mesh. Module, 1,294 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/fields.py).
+Per-element (t, z) coordinates, thickness fields and per-node thickness on a shell mesh. Module, 1,311 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/fields.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -342,6 +350,10 @@ Hard invariants of a shell mesh: the pass/fail gate under the quality report. Mo
 | `assert_quadratic_shell_mesh` | function | Return the curved `mesh` if `check_quadratic_shell_mesh` finds nothing, else raise. |
 | `assert_shell_mesh` | function | Return `mesh` if every invariant holds, else raise `ShellMeshInvariantError`. |
 
+## `implicit_geometry_kernel.mesh.shell.line_order`
+
+The order round the ring of the shell's mesh lines that share a point (R9.9). Module, 68 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/line_order.py).
+
 ## `implicit_geometry_kernel.mesh.shell.morph`
 
 Move a partition mesh onto a changed blade with the same connectivity (frozen topology). Module, 161 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/morph.py).
@@ -372,7 +384,7 @@ Element orientation, crossed-triangle repair and welding for the shell mesh. Mod
 
 ## `implicit_geometry_kernel.mesh.shell.partition_mesh`
 
-The (t, z) partition mesher: a structured quad grid on every partition (decision 0015). Module, 2,498 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/partition_mesh.py).
+The (t, z) partition mesher: a structured quad grid on every partition (decision 0015). Module, 2,524 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/partition_mesh.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -564,7 +576,7 @@ The layered solid of a blade: the shell mesh's layout pushed through the wall's 
 
 ## `implicit_geometry_kernel.mesh.solid.section`
 
-The section-plane solid mesh of a cut or jet (decision 0049, BG-106). Module, 2,770 lines, [source](../../../src/implicit_geometry_kernel/mesh/solid/section.py).
+The section-plane solid mesh of a cut or jet (decision 0049, BG-106). Module, 2,944 lines, [source](../../../src/implicit_geometry_kernel/mesh/solid/section.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -584,6 +596,18 @@ The section-plane solid mesh of a cut or jet (decision 0049, BG-106). Module, 2,
 | `SectionSolidMesh.region_areas` | method | Area of each region's elements, m². |
 | `SectionSolidMesh.properties` | method | Area, centroid `(cx, cy)` and centroidal `Ixx, Iyy, Ixy` of the mesh, by quadrature. |
 | `section_solid_mesh` | function | The conforming solid mesh of a section's material (decision 0049; provisional, U5). |
+
+## `implicit_geometry_kernel.mesh.solid.wall_extents`
+
+Layers that end inside a wall, in the section solid mesh (R14 Section 3.7, decision 0050 rules 3 and 7). Module, 629 lines, [source](../../../src/implicit_geometry_kernel/mesh/solid/wall_extents.py).
+
+| Name | Kind | Summary |
+|---|---|---|
+| `extent_thickness` | function | `thickness(host, layer key, t, default)` of `extents` at `z`. |
+
+## `implicit_geometry_kernel.mesh.solid.web_extents`
+
+Webs whose layers end along them, in the section solid mesh (R14 Section 3.7). Module, 564 lines, [source](../../../src/implicit_geometry_kernel/mesh/solid/web_extents.py).
 
 ## `implicit_geometry_kernel.mesh.tables`
 

@@ -266,7 +266,12 @@ where $u^{\pm}$ are the nearest shared lines above and below (the ring start and
 end if there is none). The held line moves with its neighbours and cannot cross
 them. Web feet are held first, among the feet alone, and keep that place when the
 other lines are held: a partition boundary is told apart by the foot line before it,
-held feet included, so the feet must stand where that was read. A partition boundary with a web foot on it is that foot's line; one without is
+held feet included, so the feet must stand where that was read. Several lines may stand on
+one point at the reference station, as where a cap edge has run onto a web foot, and
+(R9.9) then needs their order to tell the neighbour. The foot decides first: a boundary
+that follows an earlier foot is before it, one that follows it is after it. Then the
+nearest station where the two lines are known and apart decides, then their order at the
+station next to it. The same rule lists the lines round the ring. A partition boundary with a web foot on it is that foot's line; one without is
 a line of its own. A cap edge that moves from one web foot to another where a web
 ends therefore moves between two existing lines. The lines must come in the same
 order, and two lines that meet (share a node) must meet, at every station;
@@ -321,7 +326,7 @@ $x_n$ at a third (two thirds) of the narrow edge,
 
 \begin{equation*}
 x = (1 - d)\, x_w + d\, x_n , \qquad
-d = \min\!\Bigl(\max\!\Bigl(1 - \frac{\ell_n / 3}{|x_n - x_w|},\ \tfrac12\Bigr),\ \tfrac{49}{50}\Bigr) ,
+d = \min\!\Bigl(\max\!\Bigl(1 - \frac{\ell_n / 3}{|x_n - x_w|},\ \tfrac12\Bigr),\ \tfrac{999}{1000}\Bigr) ,
 \tag{R9.29}
 \end{equation*}
 
@@ -458,7 +463,8 @@ event with its largest distance, and the section's regions keep the exact bounda
 (decision 0048: an accurate construction with a stated bound). Two kinds of line do
 not move: a web foot (two feet that close are a web that is ending, Section 3.2) and a
 boundary of the trailing-edge closure, which shuts onto the ring start by its own
-rule (Section 3.18). A sub-partition band edge follows (R9.36) in Section 3.12. A boundary that is within
+rule (Section 3.18). And no line moves over a web foot, held feet included: it is
+told apart by the foot before it. A sub-partition band edge follows (R9.36) in Section 3.12. A boundary that is within
 $e\,h$ of another line along part of its span only also keeps its place: joining the
 two there changes the number of columns between two rows, which is rule 2 of the
 decision.
@@ -1211,7 +1217,7 @@ Jacobian, and the worst of each layout is within 0.01 of the linear mesh's (0.54
 | (R9.3) | `blade.topology.crossings.web_events`, `closure_events`, `_bracket_change`, `shell_events`, `_key_crossings` (read by `mesh.shell.stations`) |
 | (R9.4)–(R9.7) | `blade.topology.sizing.window_kappa`, `graded_edge`, `edge_measure`, `mesh.shell.partition_mesh._edge_measure`; `blade.topology.sizing.EPS_OVER_C` |
 | (R9.8) | `mesh.shell.partition_mesh._ts_between`, `_StationLoop`, and the counts in `partition_mesh` |
-| (R9.9) | `mesh.shell.partition_mesh._held_u`, `_hold_absent`, `_hold_among_feet`, `_ring_breaks` |
+| (R9.9) | `mesh.shell.partition_mesh._held_u`, `_hold_absent`, `_hold_among_feet`, `_ring_breaks`; the order on one point: `mesh.shell.line_order._ring_order` |
 | Section 3.18 | `mesh.shell.partition_mesh._start_at_te`, `_collapse_closure`, `_skin_bay`, `_segment_fractions`; `mesh.shell.orient._oriented`, `_in_plane_direction`; `mesh.shell.invariants._check_trailing_edge`; `mesh.shell.quadratic.quadratic_shell_mesh` |
 | (R9.10) | `mesh.shell.partition_mesh._grade_span`, `_typical_loop_edge` |
 | (R9.11) | `mesh.shell.partition_mesh.partition_mesh` (element rows) |

@@ -3,7 +3,8 @@
 A ply book hands a rule with a layer's extent (``LayerExtent(fibre=...)``), as it
 hands the extent's thickness law. The kernel evaluates the rule as geometry and
 reports the angle on every element the extent covers
-(:attr:`~implicit_geometry_kernel.mesh.ShellMesh.layer_angles`): radians,
+(:attr:`~implicit_geometry_kernel.mesh.ShellMesh.layer_angles`) and wall segment of a cut
+(:attr:`CutLayerAssignment.layer_angles <implicit_geometry_kernel.blade.CutLayerAssignment.layer_angles>`): radians,
 counter-clockwise about the element normal ``e3`` from ``e1`` of the element's
 laminate frame E (decision 0046). A fibre has no sense, so angles are reported in
 ``(-pi/2, pi/2]``.
@@ -19,7 +20,7 @@ a rule is for angles that need the surface:
   steering). On a cone the angle obeys Clairaut's relation ``r sin(a) = const``.
 
 Rules are data: this module sits in ``structure`` and imports nothing above it.
-``mesh.shell.fibre`` evaluates them.
+``blade.fibre_rules`` evaluates them.
 """
 
 from __future__ import annotations
@@ -65,12 +66,16 @@ class AlongDirection:
 class GeodesicFrom:
     """Tows that leave span ``z0`` at ``angle`` from E's ``e1`` and follow geodesics.
 
-    Tows start across the host's whole width at ``z0`` and run both ways along
-    the span on the host's patch (``blade.geodesic_path``). An element takes the
-    angle of the tows either side of its centroid at its span, interpolated in ``t``.
-    A tow that reaches the host's edge stops there: tows do not yet cross into the
-    next partition, so the band they sweep leaves out a wedge at one edge, and an
-    element of the extent in that wedge has no tow. Evaluation then raises rather
+    Tows start across the host's whole width at ``z0`` and run both ways along the
+    span. A tow that reaches the host's edge crosses into the next partition of the skin
+    as on the unfolded surface, and where the host's own tows leave part of it uncovered
+    the partitions beside it start tows at the same angle, which cross into it. An
+    element or wall segment takes the angle of the tows either side of it at its span,
+    interpolated by distance round the skin.
+
+    A tow ends at a fold sharper than ``max_fold`` (a sharp trailing edge), at a web's
+    foot, and where the partitions between it and the host change along the span. A
+    place of the extent that no tow passes has no angle, and evaluation raises rather
     than guess (decision 0048): keep the extent inside the band.
 
     Attributes
@@ -80,9 +85,10 @@ class GeodesicFrom:
         ``max_angle`` in size, so that every tow runs along the span.
     z0:
         Start station (m). ``None``: the start of the extent's span window, or the
-        mesh's first station on the host if the extent has none.
+        first station of the mesh (or of the blade field, on a section cut) on the host
+        if the extent has none.
     n_tows:
-        Tows across the window at ``z0`` (at least 3).
+        Tows across each partition at ``z0`` (at least 3).
     """
 
     angle: float
@@ -92,6 +98,9 @@ class GeodesicFrom:
     kind = "geodesic_from"
     #: Largest angle (rad) from ``e1`` a tow may start at: about 80 degrees.
     max_angle = math.radians(80.0)
+    #: Largest angle (rad) between the normals of two partitions that a tow crosses. Partitions
+    #: of one smooth skin meet within a degree; the two sides of a sharp trailing edge fold by over 90.
+    max_fold = math.radians(30.0)
 
     def __post_init__(self) -> None:
         a = float(self.angle)

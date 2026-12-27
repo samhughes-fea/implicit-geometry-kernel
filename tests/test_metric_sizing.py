@@ -73,7 +73,6 @@ def test_a_cylinder_asks_for_the_sagitta_length_round_and_h_max_along(cylinder):
     assert np.abs(long_dir[:, 2]) == pytest.approx(np.ones(5), abs=1e-6)
 
 
-@pytest.mark.xfail(strict=True, reason="BG-217: a spar cap that runs a few millimetres past a web's face is a cap run of its own in the shell graph (BG-207); the shell mesher snaps its edge onto the web's foot, so the column of skin elements beside it lies past its patch's end")
 def test_metric_quality_covers_the_patch_elements_and_is_scale_free(cylinder):
     mesh = shell_mesh(cylinder, h=0.1, method="partition")
     q = metric_quality(mesh, cylinder, eps=1e-4, h_max=0.1)

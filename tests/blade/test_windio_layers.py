@@ -201,6 +201,35 @@ def test_an_anchor_arc_given_as_a_width_is_that_width_along_the_surface(geo):
     assert hosts and not any("leading_edge" in h or "pressure" in h for h in hosts)
 
 
+@pytest.mark.parametrize("own_table", [False, True])
+@pytest.mark.parametrize("handle", ["end_nd_arc", "start_nd_arc"])
+def test_a_width_beside_a_blunt_trailing_edge_starts_at_its_corner(own_table, handle):
+    """BG-226: arc 0 is the middle of the base, and the width was measured from there."""
+    from implicit_geometry_kernel.blade.windio_arc import _arc_lengths, resolve_arc_widths
+
+    chord, width = 2.0, 0.2
+    foil = Airfoil.naca4("2430").with_te_thickness(0.15, spacing="cosine")
+    blade = BladeGeometry([Station(0.0, chord, foil, pitch_axis=0.35), Station(5.0, chord, foil, pitch_axis=0.35)],
+                          "0A-LC-0R", 0.006, pitch_axis=0.35, trailing_edge="medial")
+    x, upper, lower = (np.asarray(v, float) for v in blade.interpolate(2.5)[-1])
+    surface, with_base = (chord * v for v in _arc_lengths(x, upper, lower))
+    assert with_base - surface == pytest.approx(0.15 * chord, rel=1e-3)
+    for convention, corner, length in (("with_base", 0.075 * chord, with_base), ("surface", 0.0, surface)):
+        edge = (corner + width) / length
+        if handle == "start_nd_arc":
+            edge = 1.0 - edge
+        fixed, placeholder = (0.0, 1.0) if handle == "end_nd_arc" else (1.0, 0.0)
+        own = edge if own_table else placeholder
+        other = "start_nd_arc" if handle == "end_nd_arc" else "end_nd_arc"
+        band = {"name": "te", other: _table([0, 1], [fixed, fixed]), handle: _table([0, 1], [own, own]),
+                "width": {"defines": [handle], **_table([0, 1], [width, width])}}
+        (got,) = resolve_arc_widths({"anchors": [band]}, blade, Z_OF_S, arc_convention=convention)["anchors"]
+        assert got[handle]["values"] == pytest.approx([edge] * len(got[handle]["values"]), abs=1e-4)
+        band["width"]["values"] = [0.0, 0.0]
+        (got,) = resolve_arc_widths({"anchors": [band]}, blade, Z_OF_S, arc_convention=convention)["anchors"]
+        assert set(got[handle]["values"]) == {fixed}  # no width, no band
+
+
 def test_a_partition_that_goes_and_comes_back_between_two_samples_is_seen(geo, monkeypatch):
     """BG-141: a sliver bay gone over part of the span, with the same partitions at both samples."""
     from implicit_geometry_kernel.blade import windio_layers

@@ -245,8 +245,10 @@ def resolve_arc_widths(structure: Mapping[str, Any], geo, z_of_s: np.ndarray | N
     an end of 1, say). Where ``defines`` names one arc, it becomes the other arc plus the
     width (an end) or minus it (a start), as a fraction of the arc length at each span
     sample of the width and the other arc and at each of the blade's stations
-    (BG-139). Where it names both, the file's two tables stand. The anchors are
-    copied; ``structure`` is unchanged.
+    (BG-139). The width is metres of the two surfaces. Under ``"with_base"`` arc 0 and
+    arc 1 are the middle of a blunt trailing edge, so a width from there starts at the
+    corner, half a base further on (BG-226). Where ``defines`` names both arcs, the
+    file's two tables stand. The anchors are copied; ``structure`` is unchanged.
 
     Parameters
     ----------
@@ -288,10 +290,14 @@ def resolve_arc_widths(structure: Mapping[str, Any], geo, z_of_s: np.ndarray | N
             z = _clip_z(float(_grid_to_z(np.asarray([g]), z_table)[0]), geo)
             chord, _tw, _pa, _off, surfaces = geo.interpolate(round(z, 9))
             x, upper, x_lo, lower = side_curves(surfaces)
-            length = _arc_lengths(np.asarray(x, float), np.asarray(upper, float),
-                                  np.asarray(lower, float), np.asarray(x_lo, float))[ARC_CONVENTIONS.index(conv)]
+            lengths = _arc_lengths(np.asarray(x, float), np.asarray(upper, float),
+                                   np.asarray(lower, float), np.asarray(x_lo, float))
+            length = lengths[ARC_CONVENTIONS.index(conv)]
+            corner = 0.5 * (length - lengths[0]) / length  # half the base; 0 along the surfaces
             share = float(np.interp(g, *w_table)) / (length * float(chord))
-            arc = float(np.interp(g, *base)) + (share if handle == "end_nd_arc" else -share)
+            arc = float(np.interp(g, *base))
+            if share > 0.0:  # no width is no band, on the base either
+                arc = min(max(arc, corner), 1.0 - corner) + (share if handle == "end_nd_arc" else -share)
             values.append(min(max(arc, 0.0), 1.0))
         out_anchors.append({**row, handle: {"grid": grid.tolist(), "values": values}})
     return {**structure, "anchors": out_anchors}

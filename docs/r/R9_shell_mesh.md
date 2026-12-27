@@ -694,6 +694,24 @@ a nose or trailing-edge corner refines its neighbourhood and not the whole regio
 (BG-068). Its strip construction is not derived here; it is kept for one release
 after the switch (ADR 0015).
 
+**Grading along the span.** The edge a row asks for at ring position $u$ is also
+bounded by its neighbours': with $e_j(u)$ the edge of row $j$ from (R9.4)–(R9.7) and
+$g$ the grading of (R9.6) per metre,
+
+\begin{equation*}
+e_j(u) \le e_{j \pm 1}(u) + g\,|z_{j \pm 1} - z_j| ,
+\end{equation*}
+
+applied in one pass up the span and one down, so the size field is graded in both
+surface directions and a refinement that one row has and the next has not (a panel
+whose curvature falls below the floor of the sagitta rule between them) fades over
+several bays (BG-236). The ends of layers' span windows are rows before the regular
+rows are placed, so the bays beside them are graded like the bays beside any other
+event (BG-224, BG-234). A change of count is not made in a bay shorter than three
+quarters of the segment's edge, where the transition pattern of Section 3.24 is
+flat: it is made in the first longer bay on the side of the smaller count, and the
+rows up to it take the larger count, so no edge grows.
+
 ### 3.11 Junction refinement
 
 `junction_refine` $= r$, with $0 < r \le 1$, refines the mesh at every web foot

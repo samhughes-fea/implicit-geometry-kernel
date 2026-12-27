@@ -168,3 +168,60 @@ def test_a_mesh_with_window_ends_a_hair_apart_has_one_row_there():
     moved = [e.data for e in record if e.kind == "clamp" and e.data.get("event") == "band_window"]
     assert any(d["feature"] == "q" and d["event_z"] == z + 1e-6 for d in moved)
     assert all(d["distance"] <= d["reach"] for d in moved)
+
+
+def test_a_window_end_between_two_rows_has_graded_bays_beside_it():
+    """BG-224: a layer's end is a row before the regular rows are placed, so no short bay stands beside it."""
+    geo = _09_geo("2D-F-LC-0R")
+    z = 0.413 * float(geo.stations[-1].z)  # 0.3 of an edge past a regular row of the mesh without the layer
+    host = next(r.name for r in geo.section_at(z).shell_graph().loop if "cap" in r.name)
+    extents = [LayerExtent("p", host, (0.1, 0.9), 0.002, z_range=(0.0, z))]
+    plain = np.asarray(stations._rows_with_windows(geo, H, ()))
+    assert 0.2 * H < np.min(np.abs(plain - z)) < 0.4 * H
+    rows = np.asarray(stations._rows_with_windows(geo, H, extents))
+    at = int(np.argmin(np.abs(rows - z)))
+    assert rows[at] == pytest.approx(z, abs=1e-9)
+    bays = np.diff(rows)[at - 3:at + 3]
+    assert bays.min() > 0.5 * H
+    assert np.max(bays[1:] / bays[:-1]) < 2.0 + 1e-9 and np.min(bays[1:] / bays[:-1]) > 0.5 - 1e-9
+
+
+def test_the_edge_size_grows_along_the_span_no_faster_than_the_grading():
+    """BG-236: a row's edge is no more than its neighbour's plus the grading times the bay between them."""
+    import importlib
+
+    pm = importlib.import_module("implicit_geometry_kernel.mesh.shell.partition_mesh")
+
+    class Loop:
+        def __init__(self, edge):
+            self.edge, self.capped = np.asarray(edge, float), None
+
+        def edge_at(self, u):
+            return np.interp(u, np.linspace(0.0, 1.0, len(self.edge)), self.edge)
+
+        def cap_along_span(self, u, edge):
+            self.capped = np.asarray(edge, float)
+
+    fine, coarse = [0.02, 0.02, 0.10], [0.10, 0.10, 0.10]
+    loops = [Loop(coarse), Loop(coarse), Loop(fine), Loop(coarse), Loop(coarse)]
+    z = [0.0, 0.1, 0.2, 0.3, 0.5]
+    pm._grade_edges_along_span(loops, z)
+    assert loops[2].capped is None  # the finest row keeps its own size
+    for j, far in ((1, 0.1), (3, 0.1), (4, 0.3)):
+        assert loops[j].capped[0] == pytest.approx(0.02 + pm._GRADING * far, abs=1e-12)
+        assert loops[j].capped[-1] == pytest.approx(0.10, abs=1e-12)  # no cap where the neighbour is as coarse
+    assert loops[0].capped[0] == pytest.approx(0.02 + pm._GRADING * 0.2, abs=1e-12)
+
+
+def test_a_change_of_count_is_moved_out_of_a_bay_too_short_for_its_pattern():
+    """A count change in a bay under three quarters of an edge is made in the first longer bay beside it."""
+    from implicit_geometry_kernel.mesh.shell.partition_mesh import _change_in_long_bays
+
+    length = [1.0] * 6
+    # Edges of 0.2 at five columns: the bays of 0.06 are too short, the bay of 0.24 after them is not.
+    assert _change_in_long_bays([9, 7, 5, 5, 5, 5], length, [0.24, 0.06, 0.06, 0.24, 0.24], 2) == [9, 7, 7, 7, 5, 5]
+    # The same from the other side.
+    assert _change_in_long_bays([5, 5, 5, 5, 7, 9], length, [0.24, 0.24, 0.06, 0.06, 0.24], 2) == [5, 5, 7, 7, 7, 9]
+    # A change in a long bay stays, and so does one with no longer bay beside it.
+    assert _change_in_long_bays([7, 7, 5, 5, 5, 5], length, [0.24] * 5, 2) == [7, 7, 5, 5, 5, 5]
+    assert _change_in_long_bays([7, 5, 5, 5, 5, 5], length, [0.06] * 5, 2) == [7, 5, 5, 5, 5, 5]

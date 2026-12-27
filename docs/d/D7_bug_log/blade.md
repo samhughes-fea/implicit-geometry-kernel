@@ -218,7 +218,9 @@ entries are from a retired repo-root log.
 | [BG-218](#bg-218) | A slanted edge beside the trailing-edge closure passes the longest edge of the sizing contract by 1 % | Fixed (#PRNUMR) |
 | [BG-219](#bg-219) | `cap_id="between_webs"` built placeholder spar caps without a word when it found no cap | **Fixed** (#608) |
 | [BG-213](#bg-213) | A section's regions give part of one trailing-edge skin to the other where the skin curves across the tip's column | **Fixed** |
-| [BG-224](#bg-224) | Span window ends are added after the regular rows, so the bays beside them are not graded | **Open** (#612) |
+| [BG-224](#bg-224) | Span window ends are added after the regular rows, so the bays beside them are not graded | Fixed (#PRNUMH) |
+| [BG-234](#bg-234) | An outline step at a layer's end is resolved inside one short bay of the shell mesh | Fixed (#PRNUMH) |
+| [BG-236](#bg-236) | The shell mesh's chordwise edge size is not graded along the span | Fixed (#PRNUMH) |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
 cylinder cluster, pressure-skin holes, ParaView RGB, IEA 15 wrap, IEA 3.4
@@ -5076,7 +5078,51 @@ No such bay stands beside a rib, which is placed before the regular rows.
 **Root cause.** `_partition_mesh` calls `mesh_stations` without the bands and adds the window ends
 afterwards (`stations._window_rows`), so `stations._fill_gaps` never grades the rows beside them.
 
-**Fix.** Not yet. Pass the window ends to the row placement as authored events. It changes the rows
-of every mesh with layer extents, so it is its own change with a survey.
+**Fix.** The window ends are rows before the regular rows are filled in
+(`stations._rows_with_windows`, `_graded_stations`): they are anchors of `_fill_gaps` beside the
+loft's stations, the ribs and the observed events, so the bays beside them are graded 2 to 1 as
+beside any other event. A window end within reach of a row still stands on it (BG-216).
 
-**Status.** Open (#612).
+**Test.** `tests/mesh/test_shell_event_rows.py::test_a_window_end_between_two_rows_has_graded_bays_beside_it`.
+
+**Status.** Fixed (#PRNUMH, closes #612).
+
+## BG-234
+
+**Symptom.** Where a layer's span window ended between two regular rows, the row at the end stood a
+fraction of the target edge from its neighbour (BG-224). On a blade whose outline steps sideways at
+such an end (a skin thickness step moves the trailing edge's meeting line), the whole step was
+resolved inside that short bay: every skin quad of the bay was sheared, with corners tens of degrees
+off square, and neighbouring elements differed in area by an order of magnitude. A mesh near a tip
+with several ply ends was not smooth.
+
+**Root cause.** That of BG-224: the window ends were added after the regular rows, so a bay that
+carries a change of outline could be far shorter than the change is wide.
+
+**Fix.** With BG-224: the window ends are rows before the regular rows are filled in.
+
+**Test.** The test of BG-224.
+
+**Status.** Fixed (#PRNUMH, closes #622).
+
+## BG-236
+
+**Symptom.** The chordwise edge size followed each row's own section (the sagitta rule and the
+grading round the ring), with nothing tying one row's size to the next. Where the curvature of a
+part of the outline falls below the rule's floor between two rows (a trailing-edge panel that
+flattens along the span), the refinement was on one row and gone on the next: the panel's column
+count dropped by several in one bay, and that bay's quads were skewed by up to about 45 degrees off
+square across the whole panel.
+
+**Root cause.** The size field was graded round the ring (R9.6) but not along the span.
+
+**Fix.** The edge a row asks for is capped by its neighbours' edge plus the grading times the span
+between them (`partition_mesh._grade_edges_along_span`, `_StationLoop.cap_along_span`), so a
+refinement fades over several bays. A change of count that then falls in a bay shorter than three
+quarters of the segment's edge, where the transition pattern is flat, is made in the first longer
+bay on the side of the smaller count (`_change_in_long_bays`).
+
+**Test.** `tests/mesh/test_shell_event_rows.py::test_the_edge_size_grows_along_the_span_no_faster_than_the_grading`
+and `::test_a_change_of_count_is_moved_out_of_a_bay_too_short_for_its_pattern`.
+
+**Status.** Fixed (#PRNUMH, closes #623).

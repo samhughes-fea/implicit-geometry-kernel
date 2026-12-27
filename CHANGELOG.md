@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- **Fixed:** `shell_mesh` works again on a blade made with `BladeGeometry.from_section`. Since the fix of BG-184 on main it raised `AttributeError: 'tuple' object has no attribute 'sides'`; no release held the fault (BG-230). (#617)
 - **Fixed:** the cores of a quadratic section solid mesh have no triangle inside out (BG-220, #605). The core fill kept triangles of no area along a straight web face, and a needle on a curved wall edge where two walls meet a little more than the merge length apart was folded by the edge's bow; that edge is now straight, a `clamp` event. **Changed:** `section_solid_mesh` raises `ValueError` for a mesh with an element inside out at a Gauss point (R14, Limit 11) (#614).
 - **Fixed:** `blade_from_windio(..., cap_id="between_webs")` warns (`UserWarning`) when it finds no spar cap, that is when the file names none and no layer of a unidirectional material lies on a box between two webs; it built 5 mm placeholder caps without a word (BG-219, #603). The reading does not change. (#608)
 - **Fixed:** a section's solid regions keep each trailing-edge skin's own material where the skin curves across the line through a sharp tip (BG-213). With caps much thicker than the skins, `SectionCut.solid_regions` gave about a tenth of one trailing-edge skin to the other, and `section_solid_mesh` refused the section by its region check. (#608).

@@ -221,6 +221,7 @@ entries are from a retired repo-root log.
 | [BG-220](#bg-220) | The section solid mesh returned core triangles that are inside out, with no error | **Fixed** |
 | [BG-222](#bg-222) | The section solid mesh leaves a thin slit between a core and the skin beside the trailing-edge closure | **Open** (#613) |
 | [BG-225](#bg-225) | A section's regions lose a wall on GEOS 3.12.1, where an overlay of two touching polygons comes back empty | **Fixed** (#610, #617) |
+| [BG-230](#bg-230) | `shell_mesh` fails on a blade from sampled sections, whose loft returned a plain tuple without the side curves | **Fixed** (#617) |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
 cylinder cluster, pressure-skin holes, ParaView RGB, IEA 15 wrap, IEA 3.4
@@ -5151,3 +5152,22 @@ and its event, the cut and its mesh, the missing wall, a synthetic core with whi
 cap's pocket, overlapping and short regions, the load order).
 
 **Status.** Fixed (#610, #617).
+
+## BG-230
+
+**Symptom.** `shell_mesh` raised `AttributeError: 'tuple' object has no attribute 'sides'` on any
+blade made with `BladeGeometry.from_section`. Release 0.9.18 meshed the same blade. A consumer
+found it on main, before any release held the fault.
+
+**Root cause.** The fix of BG-184 gave the loft's interpolation each side's own samples, as an
+attribute `sides` on the tuple `interpolate_many` returns, and the shell mesher's leading- and
+trailing-edge points read that attribute. Two branches of `interpolate_many` still returned a
+plain tuple: the loft of a blade from sampled sections, and an empty list of heights. No test
+shell-meshed a blade from sampled sections.
+
+**Fix.** Both branches return the same record as a station loft (`ManySurfaces`), with both
+sides on the shared `x`, so a reader of `sides` has one case. Test:
+`tests/test_section_callable.py::test_a_blade_from_sampled_sections_meshes_and_cuts` (a shell mesh
+and a section's regions, with and without webs).
+
+**Status.** Fixed (#617).

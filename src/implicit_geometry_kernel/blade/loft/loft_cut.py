@@ -297,7 +297,7 @@ class LoftCutMixin:
         station_z = np.asarray([s.z for s in self.stations], float)
         if len(zs) == 0:
             empty = np.zeros(0, float)
-            return empty, empty, empty, np.zeros((0, 2)), np.zeros(0), np.zeros((0, 0)), np.zeros((0, 0))
+            return ManySurfaces((empty, empty, empty, np.zeros((0, 2)), np.zeros(0), np.zeros((0, 0)), np.zeros((0, 0))))
         lo = station_z[0] - _TOL.coincident * max(1.0, abs(station_z[0]))
         hi = station_z[-1] + _TOL.coincident * max(1.0, abs(station_z[-1]))
         if np.any(zs < lo) or np.any(zs > hi):
@@ -325,7 +325,9 @@ class LoftCutMixin:
                 pitch[mask] = (1.0 - w) * float(a.pitch_axis) + w * float(b.pitch_axis)
                 offset[mask, 0] = (1.0 - w) * float(a.offset[0]) + w * float(b.offset[0])
                 offset[mask, 1] = (1.0 - w) * float(a.offset[1]) + w * float(b.offset[1])
-            return chord, twist, pitch, offset, x, upper, lower
+            # sampled sections share one ``x``: the same record as a station loft, so a
+            # reader of ``sides`` needs no second case (BG-230)
+            return ManySurfaces((chord, twist, pitch, offset, x, upper, lower))
         x = 0.5 * (1.0 - np.cos(np.linspace(0.0, np.pi, self.n_airfoil_points)))
         xu = np.empty((len(zs), len(x)), float)
         yu = np.empty_like(xu)

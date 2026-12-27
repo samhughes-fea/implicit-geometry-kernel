@@ -699,11 +699,12 @@ def test_a_mesh_with_an_element_inside_out_is_refused_bg220():
         _check_elements(replace(mesh, elements=elements))
 
 
-@pytest.mark.parametrize("rows, first_ply", [(2, 0.48e-3), (3, 0.5e-3), (3, 0.6e-3)])
+@pytest.mark.parametrize("rows, first_ply", [(2, 0.48e-3), (2, 0.49e-3), (3, 0.5e-3), (3, 0.6e-3)])
 def test_a_webs_junction_line_beside_one_of_its_row_lines_leaves_no_row_without_width_bg229(rows, first_ply):
     """Under a thick wall the junction's column passes beside the web's mid-line. With two rows a ply its line
     is within the merge distance of a row line of the web, with three (and plies alike) a row line stands
-    between it and the mid-line, and with three and a thicker first ply both are so at the two webs."""
+    between it and the mid-line, and with three and a thicker first ply both are so at the two webs. With a first
+    ply of 0.49 mm the two lines are just outside the merge distance and their feet on the loop within it."""
     af = Airfoil.naca4("0024")
     web = [first_ply, 0.5e-3, 0.5e-3, 0.5e-3]
     stations = [Station(0.0, 1.0, af, pitch_axis=0.3), Station(6.0, 1.0, af, pitch_axis=0.3)]

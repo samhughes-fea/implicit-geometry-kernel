@@ -2592,9 +2592,11 @@ class _Mesher:
                     junction[k] = a_run
                     # (the mid-line's foot can go onto the junction's column while none of the
                     # web's other lines stands between the two, or within the merge distance past it)
+                    # (lines, and their feet on the loop, are one within the same merge distance)
+                    foot_off = np.abs((np.asarray(feet[k]) - a_run + 0.5 * L) % L - 0.5 * L)
                     if centre.size and not np.any((np.sign(lines) == np.sign(x_run))
                                                   & (np.abs(lines) > _ROUNDOFF * max(total, _TINY))
-                                                  & (np.abs(lines) <= abs(x_run) + self.merge)):
+                                                  & ((np.abs(lines) <= abs(x_run) + self.merge) | (foot_off <= self.merge))):
                         for c in centre:
                             feet[k][int(c)] = a_run
                     elif not self._on_row_line(lines, x_run, feet[k], a_run):
@@ -2632,7 +2634,9 @@ class _Mesher:
             taken: dict[int, tuple[float | None, float | None]] = {}
             for i_x, (x, a0, a1) in enumerate(extra):
                 j_own = int(np.argmin(np.abs(lines - x)))
-                if abs(float(lines[j_own]) - x) <= self.merge:
+                if abs(float(lines[j_own]) - x) <= self.merge or any(
+                        a_end is not None and abs((feet[k][j_own] - a_end + 0.5 * L) % L - 0.5 * L) <= self.merge
+                        for k, a_end in enumerate((a0, a1))):
                     extra[i_x] = (float(lines[j_own]), a0, a1)
                     taken[j_own] = (a0, a1)
             # each line's name by what put it there: a sub-layer's own, the junction's, a loop station's

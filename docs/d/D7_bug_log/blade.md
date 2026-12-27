@@ -221,6 +221,7 @@ entries are from a retired repo-root log.
 | [BG-220](#bg-220) | The section solid mesh returned core triangles that are inside out, with no error | **Fixed** |
 | [BG-222](#bg-222) | The section solid mesh leaves a thin slit between a core and the skin beside the trailing-edge closure | **Open** (#613) |
 | [BG-229](#bg-229) | The section solid mesh gives a web rows of no width where the line of its junction stands beside one of its row lines | **Fixed** |
+| [BG-232](#bg-232) | The section solid mesh reports no fibre angle for a layer with a fibre rule | **Open** |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
 cylinder cluster, pressure-skin holes, ParaView RGB, IEA 15 wrap, IEA 3.4
@@ -5110,12 +5111,37 @@ between the mid-line and the junction's column (three rows a ply): the mid-line'
 put on the junction's column, past the foot of the line beside it, and the two crossed.
 Row lines equal to rounding were not the cause: they are dropped where they are equal.
 
-**Fix.** A junction's line within the merge distance of one of the web's own is that line:
-the two are meshed once and the web keeps its count of lines. The mid-line's foot goes onto
+**Fix.** A junction's line within the merge distance of one of the web's own, or with its
+foot on the loop within that distance of the other's foot, is that line: the two are meshed
+once and the web keeps its count of lines. (The feet can be nearer than the lines: with a
+first ply 10 um thin the lines stand 21 um apart and their feet within 20 um.) The mid-line's foot goes onto
 the junction's column only while no other row line stands between the two or within the
-merge distance past it; else the junction has its own line. Sections that built before are
+merge distance past it, by its place or by its foot; else the junction has its own line. Sections that built before are
 unchanged.
 
 **Test.** `tests/mesh/test_section_solid_mesh.py::test_a_webs_junction_line_beside_one_of_its_row_lines_leaves_no_row_without_width_bg229`.
 
 **Status.** Fixed (#621).
+
+## BG-232
+
+**Symptom.** `mesh.section_solid_mesh(extents=)` takes layers with a fibre rule
+(`LayerExtent.fibre`) and reports no angle for them, with no warning. `ShellMesh.layer_angles`
+and `CutLayerAssignment.layer_angles` do report it (decision 0051), so a solid section and a
+shell model of one blade can have different fibres: a reader of the solid mesh has only the
+laminate's own angle. Found by a consumer whose section analysis reads this mesh. On a
+NACA 0024 box spar (`2D-F-LC-0R`, 1 m chord) with 8 mm caps on a rule 30 degrees off the
+span and a laminate at 0 degrees, it reported an axial stiffness 2.7 times and a flapwise
+bending stiffness 3.3 times those with the rule applied.
+
+**Root cause.** Not a fault of a formula: the section solid mesh was built before fibre rules
+and was never given the field. `mesh/solid/` has no call of `blade.fibre_rules.fibre_rule_angles`;
+`SectionSolidMesh.fibre_directions` turns an angle the caller already has.
+
+**Fix.** Intended: a fibre angle per wall element, in radians in the element's own wall
+frame, NaN where the layer has no rule, from `fibre_rule_angles` at the element's place on its
+layer's host; a stated owner for the angle in the trailing-edge bond and in a column where
+the stack changes; the angle agreeing with the section cut's at the same places. Until then a
+reader takes the angle from `CutLayerAssignment.layer_angles` of the same cut.
+
+**Status.** Open.

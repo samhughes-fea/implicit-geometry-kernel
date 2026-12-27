@@ -32,7 +32,7 @@ import numpy as np
 from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES as _TOL
 from implicit_geometry_kernel._numeric import segment_param
 
-from implicit_geometry_kernel.blade.hosts import resolve_insets
+from implicit_geometry_kernel.blade.hosts import check_rule_on_piece, extents_on, resolve_insets
 from implicit_geometry_kernel.blade.skeleton import run_point_at, run_t
 
 #: Share below which an extent is taken not to reach a segment.
@@ -223,7 +223,11 @@ def _cut_layer_assignment(cut: Any, geo: Any, extents: Sequence[Any], field: Any
         tm = 0.5 * (t0 + t1)
         keys: list[str] = []
         ts, ss = [], []
-        for e in by_host.get(best, ()):
+        piece_t = (t0, t1)
+        for e, at, by in sorted(extents_on(by_host, (*loop, *webs), best), key=lambda item: item[0].position):
+            # A layer hosted on the region reaches its pieces; its t is the region's (R9.43).
+            t0, t1 = at + by * piece_t[0], at + by * piece_t[1]
+            tm = 0.5 * (t0 + t1)
             w0, w1 = (float(v) for v in e.t_window(z))
             if t1 > t0:
                 share = max(0.0, min(t1, w1) - max(t0, w0)) / (t1 - t0)
@@ -231,6 +235,8 @@ def _cut_layer_assignment(cut: Any, geo: Any, extents: Sequence[Any], field: Any
                 share = float(w0 <= tm <= w1)
             if share <= _MIN_SHARE:
                 continue
+            if e.host != best:
+                check_rule_on_piece(e, best)
             tq = min(max(tm, w0), w1)
             th = float(e.thickness_at(tq, z))
             if th < 0.0:
@@ -323,9 +329,12 @@ def point_layers(cut: Any, geo: Any, extents: Sequence[Any], host: str, t: Any, 
     if host not in gauge:
         raise KeyError(f"{host!r} is not a loop or web run of the section at z = {z:g}")
     is_web = host in {r.name for r in graph.webs}
-    on_host = [e for e in resolve_insets(_at(extents, z), geo, (z,)) if e.host == host]
-    on_host = [on_host[k] for k in sorted(range(len(on_host)), key=lambda k: (on_host[k].position, k))]
-    windows = [tuple(float(v) for v in e.t_window(z)) for e in on_host]
+    by_host: dict[str, list[Any]] = {}
+    for e in resolve_insets(_at(extents, z), geo, (z,)):
+        by_host.setdefault(e.host, []).append(e)
+    reach = extents_on(by_host, (*graph.loop, *graph.webs), host)
+    reach = [reach[k] for k in sorted(range(len(reach)), key=lambda k: (reach[k][0].position, k))]
+    windows = [tuple(float(v) for v in e.t_window(z)) for e, _a, _b in reach]
     tt = np.atleast_1d(np.asarray(t, float))
     layers: list[tuple[str, ...]] = []
     thick: list[tuple[float, ...]] = []
@@ -338,12 +347,16 @@ def point_layers(cut: Any, geo: Any, extents: Sequence[Any], host: str, t: Any, 
     for i, tq in enumerate(tt):
         keys: list[str] = []
         ts = []
-        for e, (w0, w1) in zip(on_host, windows):
+        piece_tq = float(tq)
+        for (e, at, by), (w0, w1) in zip(reach, windows):
+            tq = at + by * piece_tq  # the layer's own t: the region's where it is hosted on the region (R9.43)
             if not (w0 - _TOL.parameter <= tq <= w1 + _TOL.parameter):
                 continue
             th = float(e.thickness_at(min(max(float(tq), w0), w1), z))
             if th < 0.0:
                 raise ValueError(f"layer extent {e.name!r} has a negative thickness")
+            if e.host != host:
+                check_rule_on_piece(e, host)
             angles.ask(e, i, len(keys), float(np.clip(tq, 0.0, 1.0)), normals[i])
             keys.append(e.layer)
             ts.append(th)

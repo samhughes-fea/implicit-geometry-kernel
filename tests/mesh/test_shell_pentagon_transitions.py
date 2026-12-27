@@ -107,3 +107,40 @@ def test_the_check_refuses_a_pentagon_that_is_not_two_rows(tapered):
     assert any("three nodes on one row" in p or "halves" in p or "Jacobian" in p for p in problems)
     rows = replace(mesh, elements=tuple(crossed)).pentagon_rows(i)
     assert rows is None or rows != mesh.pentagon_rows(i)
+
+
+def compare(key: str, mode: str) -> dict:
+    """One gallery layout with one kind of transition: the row of the table in R9 Section 3.24."""
+    from tests.mesh.test_shell_sizing_contract import H as SIZE
+    from tests.test_shell_topology import _09_geo
+
+    mesh = shell_mesh(_09_geo(key), h=SIZE, transitions=mode, strict=True)
+    nodes = np.asarray(mesh.nodes, float)
+    shell = np.array([s in ("skin", "web") for s in mesh.surface])
+    corners = np.array([len(e) for e in mesh.elements])
+    judged = np.flatnonzero(shell & (corners > 3))
+    quality = np.asarray(mesh.element_quality["scaled_jacobian"], float)[judged]
+    longest = max(float(np.linalg.norm(p - np.roll(p, -1, axis=0), axis=1).max())
+                  for p in (nodes[list(mesh.elements[i])] for i in judged))
+    return {"elements": int(shell.sum()), "transitions": int((shell & (corners == 5)).sum()) if mode == "pentagon"
+            else sum(o == "transition" for o in mesh.node_origin) // 2,
+            "worst": float(quality.min()), "low": float(np.percentile(quality, 1)), "longest": longest / SIZE}
+
+
+def test_pentagons_take_the_place_of_the_worst_pattern_quads():
+    """R9 Section 3.24: the layout with the gallery's worst quad, a quad of a pattern."""
+    quad, pentagon = compare("2D-F-LE-4R", "quad"), compare("2D-F-LE-4R", "pentagon")
+    assert pentagon["worst"] > quad["worst"] and pentagon["low"] > quad["low"] + 0.1
+    assert pentagon["elements"] < quad["elements"] and pentagon["longest"] < quad["longest"]
+
+
+if __name__ == "__main__":
+    from tests.mesh.test_shell_sizing_contract import CONCEPTS
+
+    print("| Layout | Elements | Transitions | Worst | Lowest 1 % | Longest edge / h |")
+    print("|---|---|---|---|---|---|")
+    for concept in CONCEPTS:
+        a, b = compare(concept, "quad"), compare(concept, "pentagon")
+        print(f"| {concept} | {a['elements']} / {b['elements']} | {a['transitions']} / {b['transitions']} "
+              f"| {a['worst']:.2f} / {b['worst']:.2f} | {a['low']:.2f} / {b['low']:.2f} "
+              f"| {a['longest']:.2f} / {b['longest']:.2f} |", flush=True)

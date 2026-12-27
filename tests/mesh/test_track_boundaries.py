@@ -81,6 +81,18 @@ def test_an_edge_that_reaches_a_web_foot_is_held_on_it():
     assert _mesher._ends_on_feet(loops, feet, lines, bounds, z) == [{}, {key: 0.20}, {}]
 
 
+def test_an_edge_that_jumps_to_a_foot_on_one_side_is_not_held_on_it():
+    """BG-168: near the foot at the station after, 120 mm from it at the station before (a web starts there and the
+    section changes at once): held on the foot the line would lean across the bay before."""
+    web = ("junction", "web", 0)
+    feet = {(j, "web", 0): 0.20 for j in range(3)}
+    loops = _loops([[(AFT, 0.26)], [(AFT, 0.20)], [(AFT, 0.21)]])
+    key = ("partition_boundary", (AFT, web), 0)
+    bounds = [{key: 0.26}, {}, {key: 0.21}]
+    assert _mesher._ends_on_feet(loops, feet, [{web: 0.20}] * 3, bounds, [0.0, 0.1, 0.2]) == [{}, {}, {}]
+    assert _mesher._ends_on_feet(loops, feet, [{web: 0.20}] * 3, [{}, *bounds[1:]], [0.0, 0.1, 0.2])[1] == {key: 0.20}
+
+
 def test_an_edge_keeps_its_line_while_it_waits_on_a_foot():
     """BG-168: a cap edge runs onto the foot after it, stays there for two stations and leaves on the side it came from."""
     web = ("junction", "web", 0)
@@ -127,3 +139,17 @@ def test_a_boundary_that_stays_in_place_gives_way_to_its_successor_there():
     (first,), (second,) = bounds
     assert first != second
     assert _mesher._ends_on_feet(loops, feet, lines, bounds, z) == [{second: 0.5}, {first: 0.5}]
+
+
+def test_a_row_between_two_closures_shuts_only_what_both_have():
+    """BG-169: the closure at the root reaches one line further than the one outboard. The rows between took the set of
+    the nearest, so that line stood on the trailing edge in one row and at its full width in the next."""
+    b = [(("end", 0), 0.0), (("line", "near"), 0.1), (("line", "far"), 0.2), (("end", 1), 1.0)]
+    loops = [SimpleNamespace(spans=lambda _name, hi=hi: [(0.0, hi)]) for hi in (0.2, None, None, 0.1)]
+    breaks = [list(b) for _ in loops]
+    names = [(_mesher.CLOSURE_NAME,), (), (), (_mesher.CLOSURE_NAME,)]
+    ks, shut, covered = _mesher._collapse_closure(None, loops, names, breaks, [0.0, 0.1, 0.2, 0.3])
+    assert (ks, covered[0], covered[3]) == ({0, 1}, {0, 1}, {0})
+    assert shut == [frozenset(), {0}, {0}, frozenset()]
+    assert [dict(at)[("line", "far")] for at in breaks] == [0.2] * 4
+    assert [dict(at)[("line", "near")] for at in breaks] == [0.1, 0.0, 0.0, 0.1]

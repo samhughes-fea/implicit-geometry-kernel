@@ -202,3 +202,22 @@ def test_cap_passing_a_web_is_a_station_without_a_section():
     assert len(extra) == 1 and extra[0] == pytest.approx(1.5, abs=1e-6)
 
 
+
+
+def test_a_skin_that_bows_between_straight_edges_gets_a_row():
+    """R9.39: thickness that changes slope along a straight planform moves the skin, not the leading or trailing edge."""
+    from implicit_geometry_kernel.mesh.shell.spanwise import _skin_bow
+
+    codes, zs = ("0040", "0030", "0024", "0021", "0018"), (0.0, 1.03, 2.11, 3.17, 6.0)
+    geo = BladeGeometry([Station(z, 1.0, Airfoil.naca4(c), pitch_axis=0.3, twist=0.0) for z, c in zip(zs, codes)],
+                        "0A-LC-0R", 0.004, pitch_axis=0.3)
+    rows = tuple(np.linspace(0.0, 6.0, 11))
+    _le, _te, le, te, budget = _span_edges(geo, rows)
+    assert max(le.max(), te.max()) < 1e-12  # both edges are straight
+    # Between two stations the loft is linear in z: only bays with a station inside bow.
+    bow = _skin_bow(geo, rows)
+    over = np.flatnonzero(bow > budget)
+    assert len(over) and all(any(rows[i] < z < rows[i + 1] for z in zs) for i in over)
+    frozen, inserted = _freeze_sagitta(geo, rows, 0.6, None)
+    assert set(inserted.values()) == {"sagitta"} and len(frozen) == len(rows) + len(inserted)
+    assert (_skin_bow(geo, frozen) <= _span_edges(geo, frozen)[4]).all()

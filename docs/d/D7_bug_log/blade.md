@@ -215,7 +215,7 @@ entries are from a retired repo-root log.
 | [BG-211](#bg-211) | A partition edge on the start of the skin loop is no mesh line, and elements across it lost the other partition's layers | **Fixed** |
 | [BG-214](#bg-214) | A layer's side edges were measured at one row only in the bay before its partition ends | **Fixed** |
 | [BG-216](#bg-216) | Two band window ends a hair apart along the span make a mesh bay of no length | Fixed (#PRNUMH) |
-| [BG-218](#bg-218) | A one-column skin panel passes the longest edge of the sizing contract by 1 % | **Open** (#602) |
+| [BG-218](#bg-218) | A slanted edge beside the trailing-edge closure passes the longest edge of the sizing contract by 1 % | Fixed (#PRNUMR) |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
 cylinder cluster, pressure-skin holes, ParaView RGB, IEA 15 wrap, IEA 3.4
@@ -4975,14 +4975,20 @@ and `::test_a_mesh_with_window_ends_a_hair_apart_has_one_row_there`.
 ## BG-218
 
 **Symptom.** On the layout 5C-CN-PA-0R at $h$ = 0.12 m two quads have an edge of 0.182 m, against
-the sizing contract's longest edge of $1.5\,h$ = 0.18 m. They are in the skin panel aft of the last
-cap on each side, one column wide: 0.170 m at one row and 0.182 m at the next.
+the sizing contract's longest edge of $1.5\,h$ = 0.18 m. They are in the skin beside the
+trailing-edge closure on each side, in the bay where the fifth web ends.
 
-**Root cause.** A segment keeps its column count while its width grows by the count's slack
-(`_COUNT_SLACK`), so that counts do not flicker along the span. Nothing ties the slack to the
-contract's longest edge.
+**Root cause.** As first logged, the count's slack (`_COUNT_SLACK`) on a one-column panel: that was
+wrong. No segment is wider than its count allows at any row. The edge is a slanted one: in that bay
+the closure's edge on the skin moved 0.12 m round the section between two rows 0.11 m apart: at the
+row where the web ends the line was put on the web's foot, which it is near on that row only, and the
+quads beside the moving line leaned with it.
 
-**Fix.** Not yet. Bound the slack by the longest edge, and survey the catalogue for what it changes.
-The whole-catalogue survey finds the case; the test tier meshes one key of each layout and does not.
+**Fix.** `_ends_on_feet` puts a line on a foot only where it is near it from both sides along the
+span (with `_collapse_closure`, the changes that cured the 80 mm cases of the four- and five-web
+layouts). The bay is plain quads, its longest edge 0.116 m. Over the catalogue of 360 cases no case
+passes the longest edge; the largest is 1.49 times $h$.
 
-**Status.** Open (#602).
+**Regression test.** `tests/mesh/test_shell_sizing_contract.py::test_the_contract_holds_where_the_closure_narrows_as_the_aft_web_ends`.
+
+**Status.** Fixed (#PRNUMR, closes #602).

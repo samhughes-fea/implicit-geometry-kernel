@@ -119,6 +119,12 @@ def test_the_contract_holds_where_the_caps_reach_the_leading_edge():
     assert not failing(m, 0.08), m
 
 
+def test_the_contract_holds_where_the_closure_narrows_as_the_aft_web_ends():
+    """BG-218: the bay where the fifth web ends has no slanted edge past the longest edge."""
+    m = measure("5C-CN-PA-0R")
+    assert not failing(m), m
+
+
 def test_a_web_shorter_than_the_asked_edge_is_judged_against_its_own_height():
     """A web 3 to 13 mm tall near its end is the geometry: its elements are asked for no more (decision 0052)."""
     mesh = shell_mesh(_09_geo("2D-F-LE-0R"), h=H)

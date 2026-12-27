@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- **Fixed:** no slanted edge beside the trailing-edge closure passes the longest edge of the sizing contract where a fifth web ends (BG-218, #602). The closure's edge on the skin was put on the web's foot at the row where the web ends, which it is near on that row only, and moved 0.12 m round the section in one bay on one layout at 0.12 m. A line is put on a foot only where it is near it from both sides along the span (#PRNUMR).
 - **Added:** the theory manual compares the two kinds of count transition of the shell mesh, the quad pattern and the pentagon, on every gallery layout (#448, plan row SS8, R9 Section 3.24) (#PRNUMT).
 - **Changed:** the shell mesh's rows follow the skin's curvature along the span, not only the leading and trailing edges' (#448, plan row SS5, R9.39). A bay is split where the ruled skin between its rows stands further from the blade than the chord-height budget, so a blade with a straight planform and a changing thickness keeps it too. The 18 gallery layouts already held the budget and do not change (#PRNUMR).
 - **Fixed:** two ends of span windows a hair apart no longer make a shell mesh bay of no length (BG-216, #601). The end of a band's or a layer extent's span window that is closer than a tenth of the target edge to another row of the mesh (a station, a rib, another window's end) stands on that row, as decision 0052 rule 3 says, and a `clamp` event reports the distance. Ends further apart are rows of their own, as before (#PRNUMH).

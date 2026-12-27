@@ -5097,7 +5097,7 @@ in a web, with Jacobians of the order of -1e-19. On a NACA 0024 box spar with 3 
 8 mm caps and a 2 mm web of four plies, the first ply varied by up to 0.1 mm, none of 41
 sections was refused with one row a ply, 18 with two and 23 with three. Before the check of
 BG-220 the same meshes were returned, with web elements of no width and no error. Found by a
-consumer moving its section tests onto this mesh.
+consumer moving its section tests onto this mesh (#620).
 
 **Root cause.** Under a thick wall the column of a web's junction with the loop passes
 beside the web's mid-line (BG-121), here 0.2 mm from it. In `_Mesher._webs` the junction is

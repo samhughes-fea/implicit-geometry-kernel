@@ -214,6 +214,7 @@ entries are from a retired repo-root log.
 | [BG-209](#bg-209) | A strip too narrow for elements of its own lost its wall and layers in the shell mesh | **Fixed** |
 | [BG-211](#bg-211) | A partition edge on the start of the skin loop is no mesh line, and elements across it lost the other partition's layers | **Fixed** |
 | [BG-214](#bg-214) | A layer's side edges were measured at one row only in the bay before its partition ends | **Fixed** |
+| [BG-216](#bg-216) | Two band window ends a hair apart along the span make a mesh bay of no length | **Open** (#601) |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
 cylinder cluster, pressure-skin holes, ParaView RGB, IEA 15 wrap, IEA 3.4
@@ -4937,3 +4938,17 @@ partition still is (`fields._node_t_in_bay`).
 **Test.** `tests/mesh/test_shell_partition_shares.py::test_a_layer_is_measured_on_both_rows_of_the_bay_before_its_partition_ends`.
 
 **Status.** Fixed (closes #600).
+
+## BG-216
+
+**Symptom.** With `sub_partitions` whose span windows end a micrometre apart, the shell mesh has a
+bay a micrometre long between two rows: its elements have no area and some fold. Nothing reports it.
+
+**Root cause.** `_partition_mesh` adds every window end to the station list and keeps those that
+differ after rounding to 1e-9 m. `stations._share_rows` joins only observed events (web ends and
+closure contacts found by bisection); an authored end is a row exactly (decision 0052, rule 3).
+
+**Fix.** Not yet. Join authored span rows closer than the tolerance with a `clamp` event, or refuse
+them with a message that names the two bands.
+
+**Status.** Open (#601).

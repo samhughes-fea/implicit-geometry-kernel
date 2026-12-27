@@ -272,3 +272,42 @@ def test_a_difference_and_an_intersection_wrong_together_are_caught_by_their_inn
     assert float(getattr(shared, "area", 0.0)) == pytest.approx(0.0, abs=1e-12 * web.area)
     assert left.area == pytest.approx(web.area, rel=1e-9)
     assert all(e.kind == "clamp" and e.where == "geos.lib" for e in events)
+
+
+def test_a_union_that_comes_back_short_inside_the_regions_cannot_pass_unseen(monkeypatch):
+    # The unions inside ``solid_regions`` have no identity to check them by. Shorten each
+    # in turn by its largest input: the end check compares the regions with the
+    # chord-frame polygons, which no union of the regions made, so the two cannot be
+    # short together. Either the left-over material finds its wall again and the regions
+    # are the same, or the cut is refused.
+    regions = _solid_regions_module()
+    real = regions.unary_union
+    right = {r.name: r.area for r in _blade().section_at(1.5).solid_regions()}
+
+    sizes: list[int] = []
+    monkeypatch.setattr(regions, "unary_union", lambda geoms: (sizes.append(len(list(geoms))), real(geoms))[1])
+    _blade().section_at(1.5).solid_regions()
+    assert len(sizes) >= 3
+
+    refused = 0
+    for k in range(len(sizes)):
+        seen = [0]
+
+        def short(geoms, k=k, seen=seen):
+            geoms = list(geoms)
+            seen[0] += 1
+            if seen[0] - 1 == k and sum(1 for g in geoms if g.area > 0.0) >= 2:
+                largest = max(range(len(geoms)), key=lambda i: geoms[i].area)
+                geoms = [g for i, g in enumerate(geoms) if i != largest]
+            return real(geoms)
+
+        monkeypatch.setattr(regions, "unary_union", short)
+        try:
+            got = {r.name: r.area for r in _blade().section_at(1.5).solid_regions()}
+        except ValueError as exc:
+            assert "solid regions" in str(exc)
+            refused += 1
+        else:
+            assert got.keys() == right.keys()
+            assert all(got[name] == pytest.approx(right[name], rel=1e-9) for name in got)
+    assert refused >= 1

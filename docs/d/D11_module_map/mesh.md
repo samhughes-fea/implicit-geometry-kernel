@@ -5,7 +5,7 @@
 
 The blade's conforming shell mesh, with its checks, fills and writers.
 
-62 modules, 23,008 lines, 277 public names. ↑ [Module map](../D11_module_map.md)
+62 modules, 23,010 lines, 277 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.mesh`
 
@@ -501,7 +501,7 @@ A strip's columns faired along the span. Module, 153 lines, [source](../../../sr
 
 ## `implicit_geometry_kernel.mesh.shell.spanwise`
 
-Leading- and trailing-edge span lines and the sagitta checks that refine stations. Module, 221 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/spanwise.py).
+Leading- and trailing-edge span lines and the sagitta checks that refine stations. Module, 223 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/spanwise.py).
 
 ## `implicit_geometry_kernel.mesh.shell.stations`
 

@@ -36,6 +36,8 @@ from typing import Any
 
 import numpy as np
 
+from implicit_geometry_kernel.blade.loft import side_curves
+
 from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES as _TOL
 from implicit_geometry_kernel.blade.windio_nd import (
     _anchors_by_name,
@@ -73,7 +75,7 @@ def _is_base_segment(a: np.ndarray, b: np.ndarray, c: np.ndarray) -> bool:
 
 
 def section_arc_loop(x: np.ndarray, upper: np.ndarray, lower: np.ndarray, *,
-                     arc_convention: str = "surface",
+                     arc_convention: str = "surface", x_lower: np.ndarray | None = None,
                      ) -> tuple[np.ndarray, np.ndarray, int]:
     """The unit-chord OML as an open polyline TE (suction) -> LE -> TE (pressure).
 
@@ -90,11 +92,15 @@ def section_arc_loop(x: np.ndarray, upper: np.ndarray, lower: np.ndarray, *,
     open base gets the mid-point of its two ends as the first and last point, so
     the arc starts and ends there, and a listed base keeps its two segments' length.
     On a closed sharp trailing edge the two conventions agree.
+
+    ``x`` is the upper side's x; ``x_lower`` (default ``x``) the lower side's, for
+    sides that each follow their own curve (``side_curves``, BG-184).
     """
     with_base = _check_convention(arc_convention) == "with_base"
     x = np.asarray(x, float)
+    xl = x if x_lower is None else np.asarray(x_lower, float)
     su = np.column_stack([x[::-1], np.asarray(upper, float)[::-1]])
-    pr = np.column_stack([x[1:], np.asarray(lower, float)[1:]])
+    pr = np.column_stack([xl[1:], np.asarray(lower, float)[1:]])
     pts = np.vstack([su, pr])
     i_le = len(x) - 1
     if with_base and np.linalg.norm(pts[0] - pts[-1]) > 1e-9:
@@ -111,11 +117,12 @@ def section_arc_loop(x: np.ndarray, upper: np.ndarray, lower: np.ndarray, *,
     return pts, cum / cum[-1], i_le
 
 
-def _arc_lengths(x: np.ndarray, upper: np.ndarray, lower: np.ndarray) -> tuple[float, float]:
+def _arc_lengths(x: np.ndarray, upper: np.ndarray, lower: np.ndarray,
+                 x_lower: np.ndarray | None = None) -> tuple[float, float]:
     """Unit-chord arc length of the section under each convention: ``(surface, with_base)``."""
     lengths = []
     for convention in ARC_CONVENTIONS:
-        pts, _arc, _ = section_arc_loop(x, upper, lower, arc_convention=convention)
+        pts, _arc, _ = section_arc_loop(x, upper, lower, arc_convention=convention, x_lower=x_lower)
         seg = np.linalg.norm(np.diff(pts, axis=0), axis=1)
         if convention == "surface" and len(pts) >= 7 and np.linalg.norm(pts[0] - pts[-1]) <= 1e-9:
             if _is_base_segment(pts[2], pts[1], pts[0]):
@@ -200,9 +207,10 @@ def detect_arc_convention(structure: Mapping[str, Any], geo,
             if w <= 0.0 or span <= 1e-6:
                 continue
             z = _clip_z(float(_grid_to_z(np.asarray([g]), z_table)[0]), geo)
-            chord, _tw, _pa, _off, (x, upper, lower) = geo.interpolate(round(z, 9))
+            chord, _tw, _pa, _off, surfaces = geo.interpolate(round(z, 9))
+            x, upper, x_lo, lower = side_curves(surfaces)
             surface, with_base = _arc_lengths(np.asarray(x, float), np.asarray(upper, float),
-                                              np.asarray(lower, float))
+                                              np.asarray(lower, float), np.asarray(x_lo, float))
             if with_base - surface < min_base_share * surface:
                 continue
             implied = w / span / float(chord)
@@ -278,9 +286,10 @@ def resolve_arc_widths(structure: Mapping[str, Any], geo, z_of_s: np.ndarray | N
         values = []
         for g in grid:
             z = _clip_z(float(_grid_to_z(np.asarray([g]), z_table)[0]), geo)
-            chord, _tw, _pa, _off, (x, upper, lower) = geo.interpolate(round(z, 9))
+            chord, _tw, _pa, _off, surfaces = geo.interpolate(round(z, 9))
+            x, upper, x_lo, lower = side_curves(surfaces)
             length = _arc_lengths(np.asarray(x, float), np.asarray(upper, float),
-                                  np.asarray(lower, float))[ARC_CONVENTIONS.index(conv)]
+                                  np.asarray(lower, float), np.asarray(x_lo, float))[ARC_CONVENTIONS.index(conv)]
             share = float(np.interp(g, *w_table)) / (length * float(chord))
             arc = float(np.interp(g, *base)) + (share if handle == "end_nd_arc" else -share)
             values.append(min(max(arc, 0.0), 1.0))
@@ -289,9 +298,10 @@ def resolve_arc_widths(structure: Mapping[str, Any], geo, z_of_s: np.ndarray | N
 
 
 def arc_point(x: np.ndarray, upper: np.ndarray, lower: np.ndarray, s: float, *,
-              arc_convention: str = "surface") -> tuple[float, float, str]:
+              arc_convention: str = "surface", x_lower: np.ndarray | None = None,
+              ) -> tuple[float, float, str]:
     """``(x, y, side)`` of the unit-chord OML point at arc fraction ``s``."""
-    pts, arc, i_le = section_arc_loop(x, upper, lower, arc_convention=arc_convention)
+    pts, arc, i_le = section_arc_loop(x, upper, lower, arc_convention=arc_convention, x_lower=x_lower)
     u = float(np.clip(s, 0.0, 1.0))
     px = float(np.interp(u, arc, pts[:, 0]))
     py = float(np.interp(u, arc, pts[:, 1]))
@@ -301,15 +311,17 @@ def arc_point(x: np.ndarray, upper: np.ndarray, lower: np.ndarray, s: float, *,
 def section_arc_map(geo, *, arc_convention: str = "surface") -> ArcMap:
     """``f(z, s) -> (chord fraction, side)`` of arc fraction ``s`` on ``geo``'s section."""
     _check_convention(arc_convention)
-    cache: dict[float, tuple[np.ndarray, np.ndarray, np.ndarray]] = {}
+    cache: dict[float, tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]] = {}
 
     def at(z: float, s: float) -> tuple[float, str]:
         key = round(float(z), 9)
         if key not in cache:
-            *_, (x, upper, lower) = geo.interpolate(key)
-            cache[key] = (np.asarray(x, float), np.asarray(upper, float),
-                          np.asarray(lower, float))
-        px, _py, side = arc_point(*cache[key], s, arc_convention=arc_convention)
+            *_, surfaces = geo.interpolate(key)
+            xu, upper, xl, lower = side_curves(surfaces)
+            cache[key] = (np.asarray(xu, float), np.asarray(upper, float),
+                          np.asarray(lower, float), np.asarray(xl, float))
+        xu, upper, lower, xl = cache[key]
+        px, _py, side = arc_point(xu, upper, lower, s, arc_convention=arc_convention, x_lower=xl)
         return px, side
 
     return at

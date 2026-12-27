@@ -204,7 +204,9 @@ def test_the_walls_own_layers_as_extents_change_nothing(layout, trailing_edge):
     # on the skin whose column it closes)
     same = np.array([a == b for a, b in zip(mesh.node_run, plain.node_run)])
     assert same.mean() > 0.99
-    assert np.allclose(mesh.node_t[same], plain.node_t[same], atol=1e-12, equal_nan=True)
+    # a node at a run's end is placed to the shell graph's own tolerance, 1e-9 of the section's
+    # scale, and the two calls may land on either side of it (seen at the trailing edge's tip)
+    assert np.allclose(mesh.node_t[same], plain.node_t[same], atol=1e-8, equal_nan=True)
     assert np.allclose(mesh.node_fraction[same], plain.node_fraction[same], atol=1e-6, equal_nan=True)
 
 

@@ -218,6 +218,10 @@ entries are from a retired repo-root log.
 | [BG-218](#bg-218) | A slanted edge beside the trailing-edge closure passes the longest edge of the sizing contract by 1 % | Fixed (#PRNUMR) |
 | [BG-219](#bg-219) | `cap_id="between_webs"` built placeholder spar caps without a word when it found no cap | **Fixed** (#608) |
 | [BG-213](#bg-213) | A section's regions give part of one trailing-edge skin to the other where the skin curves across the tip's column | **Fixed** |
+| [BG-220](#bg-220) | The section solid mesh returned core triangles that are inside out, with no error | **Fixed** |
+| [BG-222](#bg-222) | The section solid mesh leaves a thin slit between a core and the skin beside the trailing-edge closure | **Open** (#613) |
+| [BG-229](#bg-229) | The section solid mesh gives a web rows of no width where the line of its junction stands beside one of its row lines | **Fixed** |
+| [BG-232](#bg-232) | The section solid mesh reports no fibre angle for a layer with a fibre rule | **Open** |
 | [BG-224](#bg-224) | Span window ends are added after the regular rows, so the bays beside them are not graded | Fixed (#PRNUMH) |
 | [BG-234](#bg-234) | An outline step at a layer's end is resolved inside one short bay of the shell mesh | Fixed (#PRNUMH) |
 | [BG-236](#bg-236) | The shell mesh's chordwise edge size is not graded along the span | Fixed (#PRNUMH) |
@@ -5065,6 +5069,106 @@ spar cap is a blade a file may describe. Test:
 `tests/blade/test_windio_spar_box.py::test_no_cap_found_between_the_webs_warns`.
 
 **Status.** Fixed (#608; issue #603).
+
+## BG-220
+
+**Symptom.** `section_solid_mesh(cut, order=2)` with cores returned a mesh in which a few
+triangles of one core had a zero or negative Jacobian at a Gauss point, and raised
+nothing. The walls were sound. Seen on a handful of stations of published blades; no layout
+of the catalogue shows it (#605).
+
+**Root cause.** Two kinds of triangle in a core's fill lie flat against the cell's boundary,
+and nothing checked the elements of a section solid mesh.
+
+1. Boundary vertices in one line, along a straight web face, give Delaunay triangles of no
+   area on that line, on top of the real triangles. `triangulate_ring` left out a triangle
+   whose doubled area was under `1e-16` m2, an absolute size: a large triangle with an area
+   of round-off is above it and was kept.
+2. Where two walls meet at a core's corner a little more than the merge length apart, the triangle on the wall edge beside the gap is a needle no higher than
+   the bow of the edge's mid-side node. The curved side folds it.
+
+**Fix.** `triangulate_ring` also leaves out a triangle whose doubled area is under 64
+round-offs of its longest side squared. `_Mesher._straighten_under` makes straight a curved
+wall edge that turns the core triangle on it inside out, the edge that bows most first, as a
+`clamp` event with the distance the mid-side node moved (R14, Section 3.1). And
+`section_solid_mesh` refuses a mesh with an element inside out at a Gauss point (R14, Limit 11).
+
+**Test.** `tests/test_delaunay.py::test_a_triangle_with_no_area_for_its_size_is_left_out_bg220`,
+`tests/mesh/test_section_solid_mesh.py::test_a_curved_wall_edge_that_folds_the_needle_on_it_is_made_straight_bg220`,
+`::test_a_mesh_with_an_element_inside_out_is_refused_bg220`.
+
+**Status.** Fixed (closes #605).
+
+## BG-222
+
+**Symptom.** `section_solid_mesh(cut, order=2)` with cores returned a mesh with a thin slit
+beside the trailing-edge closure: over a short length a core's boundary and the skin's inner
+face do not share their edges, and a gap a small fraction of the element size high stands
+between them. The closure element beside it has one corner slightly folded, with positive
+Jacobians at its Gauss points, so the check of BG-220 passes it. Nothing is raised. Seen on
+one section of a published blade; no layout of the catalogue shows it (#613).
+
+**Root cause.** Not traced. The mesher checks region areas (R14, Limit 10) and each element's
+Gauss points (Limit 11); it does not check that every edge inside the section is used by two
+elements, or an element's corners.
+
+**Status.** Open (#613).
+
+## BG-229
+
+**Symptom.** `section_solid_mesh` with `rows_per_layer=2` or `3` refused many box spars whose
+caps end at the webs' mid-lines: "75 elements of the section solid mesh are inside out", all
+in a web, with Jacobians of the order of -1e-19. On a NACA 0024 box spar with 3 mm skins,
+8 mm caps and a 2 mm web of four plies, the first ply varied by up to 0.1 mm, none of 41
+sections was refused with one row a ply, 18 with two and 23 with three. Before the check of
+BG-220 the same meshes were returned, with web elements of no width and no error. Found by a
+consumer moving its section tests onto this mesh (#620).
+
+**Root cause.** Under a thick wall the column of a web's junction with the loop passes
+beside the web's mid-line (BG-121), here 0.2 mm from it. In `_Mesher._webs` the junction is
+a row line of the web: the mid-line where the web has a row line there, else a line of its
+own through the junction's column. Two cases were not seen. (1) The junction's own line
+stood within the merge distance of one of the web's row lines (16 um, with two rows a ply and
+a first ply 20 um thin): the two lines' feet are then one column of the loop, and the row
+between them has no width at the foot. (2) The web has a row line on its mid-line and another
+between the mid-line and the junction's column (three rows a ply): the mid-line's foot was
+put on the junction's column, past the foot of the line beside it, and the two crossed.
+Row lines equal to rounding were not the cause: they are dropped where they are equal.
+
+**Fix.** A junction's line within the merge distance of one of the web's own, or with its
+foot on the loop within that distance of the other's foot, is that line: the two are meshed
+once and the web keeps its count of lines. (The feet can be nearer than the lines: with a
+first ply 10 um thin the lines stand 21 um apart and their feet within 20 um.) The mid-line's foot goes onto
+the junction's column only while no other row line stands between the two or within the
+merge distance past it, by its place or by its foot; else the junction has its own line. Sections that built before are
+unchanged.
+
+**Test.** `tests/mesh/test_section_solid_mesh.py::test_a_webs_junction_line_beside_one_of_its_row_lines_leaves_no_row_without_width_bg229`.
+
+**Status.** Fixed (#621).
+
+## BG-232
+
+**Symptom.** `mesh.section_solid_mesh(extents=)` takes layers with a fibre rule
+(`LayerExtent.fibre`) and reports no angle for them, with no warning. `ShellMesh.layer_angles`
+and `CutLayerAssignment.layer_angles` do report it (decision 0051), so a solid section and a
+shell model of one blade can have different fibres: a reader of the solid mesh has only the
+laminate's own angle. Found by a consumer whose section analysis reads this mesh. On a
+NACA 0024 box spar (`2D-F-LC-0R`, 1 m chord) with 8 mm caps on a rule 30 degrees off the
+span and a laminate at 0 degrees, it reported an axial stiffness 2.7 times and a flapwise
+bending stiffness 3.3 times those with the rule applied.
+
+**Root cause.** Not a fault of a formula: the section solid mesh was built before fibre rules
+and was never given the field. `mesh/solid/` has no call of `blade.fibre_rules.fibre_rule_angles`;
+`SectionSolidMesh.fibre_directions` turns an angle the caller already has.
+
+**Fix.** Intended: a fibre angle per wall element, in radians in the element's own wall
+frame, NaN where the layer has no rule, from `fibre_rule_angles` at the element's place on its
+layer's host; a stated owner for the angle in the trailing-edge bond and in a column where
+the stack changes; the angle agreeing with the section cut's at the same places. Until then a
+reader takes the angle from `CutLayerAssignment.layer_angles` of the same cut.
+
+**Status.** Open.
 
 ## BG-224
 

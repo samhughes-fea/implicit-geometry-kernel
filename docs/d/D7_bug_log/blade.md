@@ -209,7 +209,7 @@ entries are from a retired repo-root log.
 | [BG-207](#bg-207) | The shell graph gives the skin a piece of spar cap that runs on past a web's foot | **Fixed** |
 | [BG-208](#bg-208) | `cap_id="between_webs"` takes aft panels and plies over the cap as spar cap, and can miss a cap | **Fixed** |
 | [BG-212](#bg-212) | A layer's window on a panel that grows where a web ends was interpolated from the inboard side | **Fixed** |
-| [BG-217](#bg-217) | The shell mesher snaps a cap edge a few millimetres past a web's face onto its foot, or leans the strip beside it | **Open** |
+| [BG-217](#bg-217) | The shell mesher snaps a cap edge a few millimetres past a web's face onto its foot, or leans the strip beside it | **Fixed** |
 | [BG-210](#bg-210) | A web lost a wedge of its area where its face runs along a cap's slanted end face | **Fixed** |
 | [BG-209](#bg-209) | A strip too narrow for elements of its own lost its wall and layers in the shell mesh | **Fixed** |
 | [BG-211](#bg-211) | A partition edge on the start of the skin loop is no mesh line, and elements across it lost the other partition's layers | **Fixed** |
@@ -4440,14 +4440,17 @@ a cylinder, and the root-bay strip count of the four-web layout.
 **Root cause.** The mesher's snapping of cap edges near web feet (the BG-209 kind) and its
 root-strip count assume that a cap ends at a web's foot.
 
-**Fix.** To come with the shell mesher's cure (BG-209, BG-211).
+**Fix.** With the shell mesher's cure (BG-209): an element that covers the closed strip carries its
+share of the cap (R9.42); `area_report` counts it on each partition at its share, and
+`surface_tensors` at centroids samples it at its own centroid. The root-strip count (R9.28) applies
+to every segment the closure covers at one row and that is open skin at the next, also where the
+segment's lines stand on each other elsewhere along the span.
 
 **Test.** `tests/test_surface_tensors.py::test_area_report_flat_facets_fall_short_of_the_patch`,
 `tests/test_metric_sizing.py::test_metric_quality_covers_the_patch_elements_and_is_scale_free`
-and `tests/mesh/test_shell_sizing_contract.py::test_the_strip_beside_the_closure_keeps_its_count_through_the_root_bay`
-are strict expected failures until then.
+and `tests/mesh/test_shell_sizing_contract.py::test_the_strip_beside_the_closure_keeps_its_count_through_the_root_bay`.
 
-**Status.** Open.
+**Status.** Fixed.
 
 ## BG-212
 

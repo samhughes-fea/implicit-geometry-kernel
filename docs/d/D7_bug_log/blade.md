@@ -216,6 +216,7 @@ entries are from a retired repo-root log.
 | [BG-214](#bg-214) | A layer's side edges were measured at one row only in the bay before its partition ends | **Fixed** |
 | [BG-216](#bg-216) | Two band window ends a hair apart along the span make a mesh bay of no length | Fixed (#PRNUMH) |
 | [BG-218](#bg-218) | A slanted edge beside the trailing-edge closure passes the longest edge of the sizing contract by 1 % | Fixed (#PRNUMR) |
+| [BG-224](#bg-224) | Span window ends are added after the regular rows, so the bays beside them are not graded | **Open** (#612) |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
 cylinder cluster, pressure-skin holes, ParaView RGB, IEA 15 wrap, IEA 3.4
@@ -4992,3 +4993,20 @@ passes the longest edge; the largest is 1.49 times $h$.
 **Regression test.** `tests/mesh/test_shell_sizing_contract.py::test_the_contract_holds_where_the_closure_narrows_as_the_aft_web_ends`.
 
 **Status.** Fixed (#PRNUMR, closes #602).
+
+## BG-224
+
+**Symptom.** With `sub_partitions` that have span windows, a window end between two regular rows
+cuts a bay in two after the rows are placed. The shorter piece can be between 0.1 and 0.5 times the
+target edge while the bays beside it keep their length, so neighbouring bays differ by several times,
+against the 2 to 1 of decision 0052, rule 4. On blades with many layer extents there are a handful to
+a few tens of such bays; none of their elements is folded and none has a scaled Jacobian under 0.2.
+No such bay stands beside a rib, which is placed before the regular rows.
+
+**Root cause.** `_partition_mesh` calls `mesh_stations` without the bands and adds the window ends
+afterwards (`stations._window_rows`), so `stations._fill_gaps` never grades the rows beside them.
+
+**Fix.** Not yet. Pass the window ends to the row placement as authored events. It changes the rows
+of every mesh with layer extents, so it is its own change with a survey.
+
+**Status.** Open (#612).

@@ -211,6 +211,8 @@ entries are from a retired repo-root log.
 | [BG-212](#bg-212) | A layer's window on a panel that grows where a web ends was interpolated from the inboard side | **Fixed** |
 | [BG-217](#bg-217) | The shell mesher snaps a cap edge a few millimetres past a web's face onto its foot, or leans the strip beside it | **Open** |
 | [BG-210](#bg-210) | A web lost a wedge of its area where its face runs along a cap's slanted end face | **Fixed** |
+| [BG-209](#bg-209) | A strip too narrow for elements of its own lost its wall and layers in the shell mesh | **Fixed** |
+| [BG-211](#bg-211) | A partition edge on the start of the skin loop is no mesh line, and elements across it lost the other partition's layers | **Fixed** |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
 cylinder cluster, pressure-skin holes, ParaView RGB, IEA 15 wrap, IEA 3.4
@@ -4873,3 +4875,45 @@ All of it fails on the old code and with the split alone.
 
 **Status.** Fixed (closes #589). #584, a blunt leading edge drawn with few points, is a
 different contour and is not claimed here.
+
+## BG-209
+
+**Symptom.** The shell mesh of a blade whose spar cap runs a few centimetres past a web's foot has
+less cap at a coarse element size than at a fine one: 5.6 % less on a test blade with a 1.28 m cap
+and a 72 mm overhang at $h$ = 1 m, the same as the section at $h$ = 0.3 m. Layer extents given on
+the cap's partition lose the same share.
+
+**Root cause.** Where a partition's edge is closer to the next mesh line than a tenth of the local
+element edge, the mesher puts it on that line (decision 0052, rule 1). The strip between them has
+no elements; the elements beside it cover it. An element's wall was its own partition's, whole, and
+a layer extent reached only the elements named after its host.
+
+**Fix.** Each skin element has its share of every partition it covers, from the arc positions of its
+nodes against the section's partitions (R9.42, `mesh.shell.partition_shares`). It carries each
+partition's wall at that share, and `assign_layer_extents` gives it the extents of each partition
+at that share. `ShellMesh.partition_shares` records the shares. A mesh in which every element is on
+its own partition is unchanged.
+
+**Test.** `tests/mesh/test_shell_partition_shares.py`.
+
+**Status.** Fixed (closes #597).
+
+## BG-211
+
+**Symptom.** On a published wind blade at $h$ = 2 m one bay beside the root has 13 % too little spar
+cap ply on one side, with layers given by the file's extents; the bays beside it make it up, so the
+blade's total is right. The ply is up to 0.4 m round the section from its place.
+
+**Root cause.** The cap's edge is on the start of the skin loop at both rows of the bay, where the
+section has no trailing-edge closure. `_StationLoop.boundaries` lists the edge between the loop's
+last run and its first only where one of them is the closure, so the edge is no mesh line: the two
+partitions share their columns, and where the rows' column counts differ the columns slant across
+the edge. Two elements named after the skin lay over the cap at one row and took none of its layers.
+
+**Fix.** The shares of BG-209 are measured round the loop's start too, so those elements carry the
+cap's wall and layers at their share of it (R9.42). The edge is still no mesh line, and the columns
+still slant there; making it one changes the column rules and is left for later.
+
+**Test.** `tests/mesh/test_shell_partition_shares.py::test_an_edge_on_the_loop_start_is_measured_round_the_loop`.
+
+**Status.** Fixed (closes #599).

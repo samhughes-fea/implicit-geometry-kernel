@@ -1172,6 +1172,42 @@ curved skin or web quad is then worse than its linear one by more than 0.09 of s
 Jacobian, and the worst of each layout is within 0.01 of the linear mesh's (0.54 to
 0.66); with the mean parameter five layouts had folded quads.
 
+### 3.23 An element's shares of the partitions it covers
+
+Rule 1 of decision 0052 puts a mesh line on its neighbour where the strip between them
+is narrower than $e$ local element edges (R9.30). The strip then has no elements, and
+the elements beside it cover it. An element is named after one partition, but its wall
+must be what it covers, or the strip's material is gone at a coarse $h$ and back at a
+fine one.
+
+The partitions of a section tile the skin loop's arc $a$ (decision 0037), and every
+skin node has its arc position at its station (decision 0038). An element's edge along
+station $j$ is the interval $[a^-_j, a^+_j]$, and partition $q$ holds $[a^q_{0j}, a^q_{1j}]$
+there. The partitions' edges and the mesh's lines both run straight in $(a, z)$ between
+two stations, so the element's share of its area on $q$ is
+
+\begin{equation*}
+\sigma_q = \frac{\sum_j \big\lvert [a^-_j, a^+_j] \cap [a^q_{0j}, a^q_{1j}] \big\rvert}{\sum_j \big(a^+_j - a^-_j\big)},
+\qquad \sum_q \sigma_q = 1 ,
+\tag{R9.42}
+\end{equation*}
+
+the sums over the element's stations (one for a triangle's base, two for a quad). The
+element's wall is each partition's wall at its share: thickness
+$\sum_q \sigma_q\, t_q$, eccentricity $\sum_q \sigma_q\, \varepsilon_q$, and every layer of
+$q$ at $\sigma_q$ of its thickness, the stacks merged from the outer mould line in, which
+the partitions share. A layer extent given on $q$ covers the element at $\sigma_q$ times
+its covered share (R9.38) of the element's part on $q$. So the volume of a partition's
+wall and of each layer on it does not depend on $h$, but for the chord error of flat
+elements on a curved skin (Section 3.19): on a blade whose caps run 36 mm past a web's
+foot, at $h$ = 0.5 m, each cap's volume is within 0.03 % of the section's times the span,
+where 5.6 % of it was skin.
+
+An element with a node inside a bay, or in a bay where its own partition is not in both
+sections, is wholly its own partition's, as are web, rib and tip elements. An edge that
+crosses the loop's start, or ends on it, is measured round the loop. `ShellMesh.partition_shares` records the shares, and is empty where no
+element covers a second partition; such a mesh is unchanged.
+
 ## 4. Algorithm
 
 `shell_mesh(geo, h=h)` with the partition mesher:
@@ -1239,6 +1275,7 @@ Jacobian, and the worst of each layout is within 0.01 of the linear mesh's (0.54
 | (R9.33) | `mesh.shell.counts.solve_counts`, `CHANGE`, `PATTERN`, `SQUARE`, `BESIDE`; `partition_mesh(..., counts="solve")` |
 | (R9.34) | `mesh.shell.span_fairing.fair_strip`, `same_columns`, `LEAN`, `KEEP`, `GROW`; `mesh.shell.partition_mesh._fair_run`, `_pattern_joins`, `_CHANGE_LEAN` |
 | Block graph (Section 4, step 6) | `mesh.shell.blocks.BlockGraph`, `BlockMember`, `ShellBlock`, `BlockGraph.check`; `ShellMesh.blocks` |
+| (R9.42) | `mesh.shell.partition_shares.partition_shares`, `shared_wall`, `with_shared_walls`; `ShellMesh.partition_shares`; `mesh.shell.fields.assign_layer_extents` |
 | (R9.41) | `mesh.shell.partition_mesh._space_held_lines`; the lines of boundaries `_track_boundaries`, `_ends_on_feet` |
 | (R9.40) | `mesh.shell.quadratic._place_across`, `_section_mid` |
 | (R9.38) | `mesh.shell.fields._covered_share`, `_clip` |

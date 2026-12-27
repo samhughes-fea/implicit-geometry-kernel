@@ -220,7 +220,7 @@ entries are from a retired repo-root log.
 | [BG-213](#bg-213) | A section's regions give part of one trailing-edge skin to the other where the skin curves across the tip's column | **Fixed** |
 | [BG-220](#bg-220) | The section solid mesh returned core triangles that are inside out, with no error | **Fixed** |
 | [BG-222](#bg-222) | The section solid mesh leaves a thin slit between a core and the skin beside the trailing-edge closure | **Open** (#613) |
-| [BG-225](#bg-225) | A section's regions lose a wall on GEOS 3.12.1, where an overlay of two touching polygons comes back empty | **Fixed** (#610, #PRNUM) |
+| [BG-225](#bg-225) | A section's regions lose a wall on GEOS 3.12.1, where an overlay of two touching polygons comes back empty | **Fixed** (#610, #617) |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
 cylinder cluster, pressure-skin holes, ParaView RGB, IEA 15 wrap, IEA 3.4
@@ -5143,4 +5143,4 @@ distribution's GEOS. Tests: `tests/geos/test_checked_overlay.py` (the pair of po
 and its event, the cut and its mesh, the missing wall, a synthetic core with whiskers round a
 cap's pocket, overlapping and short regions, the load order).
 
-**Status.** Fixed (#610, #PRNUM).
+**Status.** Fixed (#610, #617).

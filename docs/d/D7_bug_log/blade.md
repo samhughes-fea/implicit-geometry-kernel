@@ -208,6 +208,7 @@ entries are from a retired repo-root log.
 | [BG-207](#bg-207) | The shell graph gives the skin a piece of spar cap that runs on past a web's foot | **Fixed** |
 | [BG-208](#bg-208) | `cap_id="between_webs"` takes aft panels and plies over the cap as spar cap, and can miss a cap | **Fixed** |
 | [BG-212](#bg-212) | A layer's window on a panel that grows where a web ends was interpolated from the inboard side | **Fixed** |
+| [BG-217](#bg-217) | The shell mesher snaps a cap edge a few millimetres past a web's face onto its foot, or leans the strip beside it | **Open** |
 | [BG-210](#bg-210) | A web lost a wedge of its area where its face runs along a cap's slanted end face | **Fixed** |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
@@ -4418,6 +4419,31 @@ region check refuses a mesh with this fault (R14, Limit 10;
 
 **Status.** Fixed.
 
+## BG-217
+
+**Symptom.** Where a spar cap runs a few millimetres past a web's face, the shell graph has
+that piece as cap (BG-207), but the shell mesher, which snaps a cap edge within a tenth of
+an element of a web's foot onto it, puts the skin elements beside it over the strip: the
+leading-edge skin of a cylinder with 2D-F caps meshed at 0.1 m covers 1.5 % more area
+than its patch, and its column of elements beside the cap lies past the patch's end. Where
+a web starts in a root bay and the cap runs past its face, the trailing-edge closure strip
+leans (scaled Jacobian 0.34).
+
+**Evidence.** Three tests that passed before BG-207: the area report and metric quality on
+a cylinder, and the root-bay strip count of the four-web layout.
+
+**Root cause.** The mesher's snapping of cap edges near web feet (the BG-209 kind) and its
+root-strip count assume that a cap ends at a web's foot.
+
+**Fix.** To come with the shell mesher's cure (BG-209, BG-211).
+
+**Test.** `tests/test_surface_tensors.py::test_area_report_flat_facets_fall_short_of_the_patch`,
+`tests/test_metric_sizing.py::test_metric_quality_covers_the_patch_elements_and_is_scale_free`
+and `tests/mesh/test_shell_sizing_contract.py::test_the_strip_beside_the_closure_keeps_its_count_through_the_root_bay`
+are strict expected failures until then.
+
+**Status.** Open.
+
 ## BG-212
 
 **Symptom.** Where a web begins or ends between two span samples of a windIO blade's layer
@@ -4513,9 +4539,12 @@ length. The window was there so that a cap meant to end on a web's foot, which e
 rounding error past it, does not cut a sliver of skin; it was never meant for a real
 overhang, which on a blade of a few metres' chord is shorter than 1 % of a side.
 
-**Fix.** A piece of cap is dropped only if it is shorter than the skin is thick (and than
-the gap tolerance), so the corner of a junction still gives no piece, and any longer piece
-is cap. The sliver window still governs where a cut is made, as before. No catalogue
+**Fix.** A piece of cap is dropped only if it lies in the corner of a junction: shorter
+than the skin is thick, or than half the nearest web, so that it ends inside the web (and
+than the gap tolerance). Any longer piece is cap. A first version kept a piece longer than
+the skin's thickness that still ended inside the web, and left sub-millimetre segments in
+the cap's run (`tests/section/test_cap_footprint_slivers.py`); on the four published blades
+the half-web limit changes no cap run. The sliver window still governs where a cut is made, as before. No catalogue
 section changes: their cap ends lie on web feet.
 
 **Test.** `tests/section/test_cap_overhang_keeps_its_run.py`: a cap that runs 4 cm past

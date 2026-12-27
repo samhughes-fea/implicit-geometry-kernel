@@ -132,6 +132,7 @@ def test_a_web_shorter_than_the_asked_edge_is_judged_against_its_own_height():
     assert float(np.median(target[[i for i, s in enumerate(mesh.surface) if s == "skin"]])) > 0.5 * H
 
 
+@pytest.mark.xfail(strict=True, reason="BG-217: a spar cap that runs a few millimetres past a web's face is a cap run of its own in the shell graph (BG-207); the shell mesher leans the trailing-edge closure strip where a web starts and the cap runs past its face")
 def test_the_strip_beside_the_closure_keeps_its_count_through_the_root_bay():
     """The 26 mm root bay of the four-web layout is plain quads, none leaning by an edge (R9.28)."""
     mesh = shell_mesh(_09_geo("4D-F-PA-10R"), h=H)

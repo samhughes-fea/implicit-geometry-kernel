@@ -591,8 +591,8 @@ def _check_cap_runs(cut: SectionCut, loop) -> None:
 
     A cap's footprint is the length of skin it is bonded to, read from the section's
     cap wall. The loop's cap runs (one name, or one per bay) should cover it, less at
-    most a piece shorter than the skin is thick at each end, which the footprint split
-    leaves to the skin in the corner of a junction. The shell mesh and the thin-walled
+    most a piece shorter than the skin is thick, or than half a web, at each end, which
+    the footprint split leaves to the skin in the corner of a junction. The shell mesh and the thin-walled
     section both start from these runs, so a shorter run is cap counted as skin. A run
     may be longer by up to the split's sliver window at each end (1 % of the side): a
     cap end that close to a panel's end is taken to the panel's end, by design.
@@ -608,7 +608,7 @@ def _check_cap_runs(cut: SectionCut, loop) -> None:
     ------
     ValueError
         If a cap's runs are shorter than its footprint by more than twice the
-        skin's thickness and the gap tolerance, or longer by more than twice the
+        larger of the skin's thickness and half the thickest web, and the gap tolerance, or longer by more than twice the
         sliver window.
     """
 
@@ -631,12 +631,14 @@ def _check_cap_runs(cut: SectionCut, loop) -> None:
             if idx.size > 1:
                 footprint += _polyline_length(np.asarray(host.points, float)[idx])
             skin = max(skin, float(host.thickness))
+        # the split leaves to the skin a piece that ends inside a web (half its thickness)
+        corner = max([skin, *(0.5 * float(w.thickness) for w in cut.walls_of("web"))])
         if footprint == 0.0:
             continue
         covered = runs.get(cap.label, 0.0)
         gap = DEFAULT_TOLERANCES.gap
         side_length = sides.get(f"{cap.side}_surface", 0.0)
-        short = footprint - covered > 2.0 * skin + gap
+        short = footprint - covered > 2.0 * corner + gap
         long = covered - footprint > 2.0 * max(0.01 * side_length, skin) + gap
         if short or long:
             raise ValueError(

@@ -5,7 +5,7 @@
 
 One structural cross-section built from an aerofoil, a layout and wall gauges.
 
-81 modules, 14,521 lines, 371 public names. ↑ [Module map](../D11_module_map.md)
+81 modules, 14,536 lines, 371 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.section`
 
@@ -542,7 +542,7 @@ Split outer skin midlines into hierarchical suction/pressure × LE/bay/TE arcs. 
 
 ## `implicit_geometry_kernel.section.midlines.skin_split_footprints`
 
-Split host skins at cap-footprint ends (loop-run uniqueness). Module, 152 lines, [source](../../../src/implicit_geometry_kernel/section/midlines/skin_split_footprints.py).
+Split host skins at cap-footprint ends (loop-run uniqueness). Module, 167 lines, [source](../../../src/implicit_geometry_kernel/section/midlines/skin_split_footprints.py).
 
 | Name | Kind | Summary |
 |---|---|---|

@@ -13,6 +13,7 @@ from implicit_geometry_kernel.mesh.shell.shell_mesh import (
 
 from implicit_geometry_kernel.mesh.shell.blocks import BLOCK_KINDS, BlockGraph, BlockGraphError, BlockMember, ShellBlock
 from implicit_geometry_kernel.mesh.shell.partition_mesh import PartitionMeshError, partition_mesh
+from implicit_geometry_kernel.mesh.shell.share_rates import layer_share_rates
 from implicit_geometry_kernel.mesh.shell.smooth_section import SECTION_CURVES, UnderSampledSection
 from implicit_geometry_kernel.mesh.shell.invariants import (
     ShellMeshInvariantError,
@@ -66,4 +67,5 @@ __all__ = [
     "orient_shell_elements",
     "column_shell_mesh",
     "shell_mesh",
+    "layer_share_rates",
 ]

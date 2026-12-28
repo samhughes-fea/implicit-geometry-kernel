@@ -32,7 +32,7 @@ import numpy as np
 from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES as _TOL
 from implicit_geometry_kernel._numeric import segment_param
 
-from implicit_geometry_kernel.blade.hosts import check_rule_on_piece, extents_on, resolve_insets
+from implicit_geometry_kernel.blade.hosts import _run_length, check_rule_on_piece, extents_on, resolve_insets
 from implicit_geometry_kernel.blade.skeleton import run_point_at, run_t
 
 #: Share below which an extent is taken not to reach a segment.
@@ -121,6 +121,45 @@ def _project_t(points: np.ndarray, xy: np.ndarray) -> tuple[float, float]:
     return float(tt[k] + w[k] * (tt[k + 1] - tt[k])), float(d[k])
 
 
+def _interval_share(t0: float, t1: float, w0: float, w1: float) -> float:
+    """The share of ``[t0, t1]`` that the window ``[w0, w1]`` covers."""
+    if t1 > t0:
+        return max(0.0, min(t1, w1) - max(t0, w0)) / (t1 - t0)
+    return float(w0 <= 0.5 * (t0 + t1) <= w1)
+
+
+def _segment_extents(cut: Any, geo: Any, extents: Sequence[Any]) -> list[tuple[str, float, list[tuple[Any, float, float]]]]:
+    """``(run, length, [(extent, t0, t1), ...])`` of each segment of ``cut.mid_surface()``.
+
+    The run is the one the segment lies on, the length the segment's along it (m), the extents those on it, innermost first, each
+    with the segment's interval in its own host's ``t``: a layer hosted on a region reaches
+    the region's pieces, and its ``t`` is the region's (R9.43).
+    """
+    by_host: dict[str, list[Any]] = {}
+    for k in sorted(range(len(extents)), key=lambda k: (extents[k].position, k)):
+        by_host.setdefault(extents[k].host, []).append(extents[k])
+    graph = geo.section_at(float(cut.z)).shell_graph()
+    loop = [r for r in graph.loop if len(r.points) >= 2]
+    webs = [r for r in graph.webs if len(r.points) >= 2]
+    mid = cut.mid_surface()
+    P = np.asarray(mid.points, float)[:, :2]
+    out = []
+    for seg in mid.segments:
+        a, b = P[seg.start], P[seg.end]
+        best, best_d, best_t, length = "", float("inf"), (0.0, 0.0), 0.0
+        for run in webs if seg.kind == "web" else loop:
+            pts = np.asarray(run.points, float)
+            _, d = _project_t(pts, 0.5 * (a + b))
+            if d < best_d:
+                ta, _ = _project_t(pts, a)
+                tb, _ = _project_t(pts, b)
+                best, best_d, best_t = run.name, d, (min(ta, tb), max(ta, tb))
+                length = abs(tb - ta) * _run_length(pts)
+        on = sorted(extents_on(by_host, (*loop, *webs), best), key=lambda item: item[0].position)
+        out.append((best, length, [(e, at + by * best_t[0], at + by * best_t[1]) for e, at, by in on]))
+    return out
+
+
 def _at(extents: Sequence[Any], z: float) -> list[Any]:
     """The extents whose span window holds ``z``, before any inset is resolved (#288).
 
@@ -165,6 +204,77 @@ class _Angles:
         return tuple(tuple(a) for a in out)
 
 
+@dataclass(frozen=True)
+class LayerShareRate:
+    """How fast one layer's share of one segment or element changes with one of its edges.
+
+    One entry per segment (or shell element), layer extent and edge whose share changes,
+    from ``SectionJet.layer_share_rates`` on a section cut and ``mesh.layer_share_rates``
+    on a shell mesh. A rate is per metre the edge moves along its host towards ``+t``, with
+    the host, the other edge and the segments or the mesh held.
+
+    The rates are those of the *covered* share, (R9.38) on the mesh, before any rounding.
+    ``assign_layer_extents`` rounds a share within 1 % of none or all where a layer's edge
+    stands on a mesh line near it and on the pieces of a region, and gives a whole layer or none for the other extents
+    with ``mesh_lines="all"``; :attr:`rounded` says where the reported share is not the
+    covered one.
+
+    Attributes
+    ----------
+    host:
+        The extent's host: a shell-graph run, or a region whose pieces the item lies on (R9.43).
+    item:
+        The segment of ``cut.mid_surface().segments``, or the element of the mesh.
+    extent:
+        The layer extent's name.
+    layer:
+        Its layer key.
+    index:
+        The place in the report's ``layers[item]`` of the entry the extent's share is in;
+        ``None`` where there is none, as the edge only borders the item. A mesh adds up the
+        extents of one layer key in an element, a cut lists each.
+    edge:
+        ``"start"`` or ``"end"``: the edge that moves, ``t_range[0]`` or ``t_range[1]``.
+    z:
+        The rows the edge is moved at: the cut's ``z``, or the two span rows of the
+        element, root side first, held inside the layer's span window where an end of it cuts
+        the element (R9.45). On an element the edge is linear in ``z`` between them,
+        so a motion of ``d0`` and ``d1`` changes the share by ``rate[0] d0 + rate[1] d1``.
+    backward, forward:
+        Per row, the rate (1/m) for an edge that moves towards ``-t`` and ``+t``. They
+        differ only where :attr:`on_boundary` is true. Both are changes per metre *along*
+        ``+t``: an end edge has no negative rate and a start edge no positive one. Past the
+        end of the host there is nothing to cover, so the outward one is 0 there.
+    on_boundary:
+        True where the edge runs along a boundary of the item, where the rate jumps.
+    mesh_follows:
+        True on a mesh for an extent with ``mesh_lines="all"``, but on the pieces of a
+        region it is hosted on, where it has no lines: the mesh is built on its edges, so on a mesh built again the nodes move and the share does not. Use either
+        these rates or the motion of the nodes, never both. False on a cut.
+    rounded:
+        True where the reported share was rounded to none or all (of the part of the
+        element on the extent's host) and the covered share is another
+        value. ``backward`` and ``forward`` are the unrounded rates there too. So an item the
+        layer has not reached (:attr:`index` ``None``) has a rate of 0 for the way the layer
+        retreats, ``forward`` for a start edge and ``backward`` for an end edge, unless this
+        is true: then a part of the layer that was rounded to none is in the item, and it can
+        retreat.
+    """
+
+    host: str
+    item: int
+    extent: str
+    layer: str
+    index: int | None
+    edge: str
+    z: tuple[float, ...]
+    backward: tuple[float, ...]
+    forward: tuple[float, ...]
+    on_boundary: bool
+    mesh_follows: bool = False
+    rounded: bool = False
+
+
 def _cut_layer_assignment(cut: Any, geo: Any, extents: Sequence[Any], field: Any = None) -> CutLayerAssignment:
     """Layer keys and thicknesses of each mid-surface segment of ``cut`` from ``extents``.
 
@@ -192,13 +302,6 @@ def _cut_layer_assignment(cut: Any, geo: Any, extents: Sequence[Any], field: Any
     z = float(cut.z)
     angles = _Angles(geo, field, z, extents)
     extents = resolve_insets(_at(extents, z), geo, (z,))
-    order = sorted(range(len(extents)), key=lambda k: (extents[k].position, k))
-    by_host: dict[str, list[Any]] = {}
-    for k in order:
-        by_host.setdefault(extents[k].host, []).append(extents[k])
-    graph = geo.section_at(z).shell_graph()
-    loop = [r for r in graph.loop if len(r.points) >= 2]
-    webs = [r for r in graph.webs if len(r.points) >= 2]
     mid = cut.mid_surface()
     P = np.asarray(mid.points, float)[:, :2]
     hosts: list[str] = []
@@ -207,32 +310,15 @@ def _cut_layer_assignment(cut: Any, geo: Any, extents: Sequence[Any], field: Any
     shares: list[tuple[float, ...]] = []
     covered = np.zeros(len(mid.segments), bool)
     straddles = np.zeros(len(mid.segments), bool)
-    for i, seg in enumerate(mid.segments):
-        a, b = P[seg.start], P[seg.end]
-        runs = webs if seg.kind == "web" else loop
-        best, best_d, best_t = "", float("inf"), (0.0, 0.0)
-        for run in runs:
-            pts = np.asarray(run.points, float)
-            tm, d = _project_t(pts, 0.5 * (a + b))
-            if d < best_d:
-                ta, _ = _project_t(pts, a)
-                tb, _ = _project_t(pts, b)
-                best, best_d, best_t = run.name, d, (min(ta, tb), max(ta, tb))
+    for i, (best, _length, on_segment) in enumerate(_segment_extents(cut, geo, extents)):
+        a, b = P[mid.segments[i].start], P[mid.segments[i].end]
         hosts.append(best)
-        t0, t1 = best_t
-        tm = 0.5 * (t0 + t1)
         keys: list[str] = []
         ts, ss = [], []
-        piece_t = (t0, t1)
-        for e, at, by in sorted(extents_on(by_host, (*loop, *webs), best), key=lambda item: item[0].position):
-            # A layer hosted on the region reaches its pieces; its t is the region's (R9.43).
-            t0, t1 = at + by * piece_t[0], at + by * piece_t[1]
+        for e, t0, t1 in on_segment:
             tm = 0.5 * (t0 + t1)
             w0, w1 = (float(v) for v in e.t_window(z))
-            if t1 > t0:
-                share = max(0.0, min(t1, w1) - max(t0, w0)) / (t1 - t0)
-            else:
-                share = float(w0 <= tm <= w1)
+            share = _interval_share(t0, t1, w0, w1)
             if share <= _MIN_SHARE:
                 continue
             if e.host != best:
@@ -253,6 +339,35 @@ def _cut_layer_assignment(cut: Any, geo: Any, extents: Sequence[Any], field: Any
         covered[i] = bool(keys)
     return CutLayerAssignment(z, tuple(hosts), tuple(layers), tuple(thick), tuple(shares), covered, straddles,
                               angles.answer(layers, "segment"))
+
+
+def _cut_layer_share_rates(cut: Any, geo: Any, extents: Sequence[Any]) -> tuple[LayerShareRate, ...]:
+    """The rate of each segment's layer shares with each layer edge (R9.47).
+
+    ``extents`` as for :func:`_cut_layer_assignment`, whose segments and shares these are.
+    """
+    z = float(cut.z)
+    extents = resolve_insets(_at(extents, z), geo, (z,))
+    tol = _TOL.parameter
+    out = []
+    for i, (_run, length, on_segment) in enumerate(_segment_extents(cut, geo, extents)):
+        index = 0
+        for e, t0, t1 in on_segment:
+            w = tuple(float(v) for v in e.t_window(z))
+            reached = _interval_share(t0, t1, *w) > _MIN_SHARE
+            for k, edge in enumerate(("start", "end")):
+                if t1 - t0 <= tol or length <= 0.0:
+                    continue
+                # an edge that opens a layer of no width has a rate, one that would turn it over has none
+                per_metre = (-1.0, 1.0)[k] / length
+                opens, closes = w[1] >= w[0] - tol, w[1] > w[0] + tol
+                backward = per_metre if t0 + tol < w[k] <= t1 + tol and (opens, closes)[k] else 0.0
+                forward = per_metre if t0 - tol <= w[k] < t1 - tol and (closes, opens)[k] else 0.0
+                if backward or forward:
+                    out.append(LayerShareRate(e.host, i, e.name, e.layer, index if reached else None, edge, (z,),
+                                              (backward,), (forward,), backward != forward))
+            index += reached
+    return tuple(out)
 
 
 @dataclass(frozen=True)
@@ -370,4 +485,4 @@ def point_layers(cut: Any, geo: Any, extents: Sequence[Any], host: str, t: Any, 
     return PointLayers(z, host, tt, tuple(layers), tuple(thick), tuple(intervals), angles.answer(layers, "point"))
 
 
-__all__ = ["CutLayerAssignment", "PointLayers", "point_layers"]
+__all__ = ["CutLayerAssignment", "LayerShareRate", "PointLayers", "point_layers"]

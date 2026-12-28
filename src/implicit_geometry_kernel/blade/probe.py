@@ -544,13 +544,16 @@ class SectionJet:
         also report their angle (``layer_angles``, decision 0051).
         """
         from implicit_geometry_kernel.blade.cut_layers import _cut_layer_assignment
-
         return _cut_layer_assignment(self.cut, self.geo, extents, self._field)
+
+    def layer_share_rates(self, extents: Sequence[Any]) -> Any:
+        """``blade.LayerShareRate`` entries: how fast :meth:`layer_assignment`'s shares change with each layer edge (R9.47)."""
+        from implicit_geometry_kernel.blade.cut_layers import _cut_layer_share_rates
+        return _cut_layer_share_rates(self.cut, self.geo, extents)
 
     def point_layers(self, extents: Sequence[Any], host: str, t: Any) -> Any:
         """The layers at points ``t`` along run ``host`` (``blade.point_layers``)."""
         from implicit_geometry_kernel.blade.cut_layers import point_layers
-
         return point_layers(self.cut, self.geo, extents, host, t, self._field)
 
     def point_record(self, host: str, t: Any, extents: Sequence[Any] | None = None) -> PointRecord:

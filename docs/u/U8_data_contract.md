@@ -49,6 +49,7 @@ frames [U7 frames](U7_packages/frames.md)
 | A section of the mesh | `mesh.probe_mesh(mesh, z)` | `MeshSection` | – |
 | Per-node geometry | `mesh.node_records(mesh, geo)` | `NodeRecords` | – |
 | Per-element layers | `mesh.assign_layer_extents(mesh, geo, extents)` | `LayerAssignment` | – |
+| Rates of the layer shares with the layers' edges | `mesh.layer_share_rates(mesh, geo, extents)`, `SectionJet.layer_share_rates(extents)` | tuple of `blade.LayerShareRate` | – |
 
 A consumer that may not import the kernel reads a jet by duck typing and checks
 `jet.version >= (0, k)` for the members it needs; minor versions only add members.
@@ -81,6 +82,7 @@ basis from the axis point (R11.8). `to_blade(xy)` places either in `xyz`.
 | `rates()` | `JetRates` | Span rates (R11.16, R12.8, R12.9) |
 | `point_record(host, t, extents=None)` | `PointRecord` | Points of one run with frame, curvature and layers (R11.14) |
 | `layer_assignment(extents)`, `point_layers(extents, host, t)` | layer reports | Layers per mid-surface segment, or per point (decision 0036). `layer_angles` gives each layer's fibre angle in rad about the wall's normal (out of the section on the skin, towards the trailing edge on webs) from the projected axis tangent, NaN for a layer with no fibre rule, `()` when no extent has one (decision 0051) |
+| `layer_share_rates(extents)` | `tuple[blade.LayerShareRate, ...]` | Rate of each segment's layer shares with each layer edge (R9.47) |
 
 ### `JetPlacement`
 
@@ -235,6 +237,24 @@ towards the normal, decision 0029; `orient="mesh"` takes each element's own norm
 | `covered` | True where at least one extent covers the element |
 | `straddles` | True where an extent edge with `mesh_lines="all"` falls inside the element, further from its mesh line than `SkeletonLine.offset` records |
 | `layer_shares` | Per element and layer, the share of the element's width covered |
+
+### `LayerShareRate` (`mesh.layer_share_rates`, `SectionJet.layer_share_rates`)
+
+One entry per element or segment, extent and edge whose share changes when the edge moves
+(R9.47). An element an edge only borders has an entry too, though the layer is not in its
+`layers` yet.
+
+| Field | Meaning |
+|---|---|
+| `host`, `item` | The extent's host, a run or a region in pieces (R9.43); the element of the mesh, or the segment of `cut.mid_surface().segments` |
+| `extent`, `layer` | The extent's name and its layer key |
+| `index` | The place in the report's `layers[item]` of the entry the extent's share is in; `None` where the layer has not reached the item. A mesh adds up the extents of one layer key in an element, a cut lists each |
+| `edge` | `"start"` or `"end"` |
+| `z` | The rows the edge moves at: the cut's `z`, or the element's two rows, root side first, held inside the layer's span window where an end of it cuts the element (m) |
+| `backward`, `forward` | Per row, the change of the share per metre along `+t` (1/m) for an edge that moves towards `-t` and towards `+t`, before the share is rounded near none or all; 0 outwards at the end of the host |
+| `on_boundary` | True where the two differ: the edge runs along a side of the item |
+| `mesh_follows` | True on a mesh for an extent with `mesh_lines="all"`, but on the pieces of a region it is hosted on: a mesh built again follows the edge, so use these rates or the motion of its nodes, not both |
+| `rounded` | True where the reported share was rounded to none or all of the element's part on the host and the covered share is another value; `backward` and `forward` are the unrounded rates there too. Where it is false, an item with `index` `None` has a rate of 0 for the way the layer retreats (`forward` of a start edge, `backward` of an end edge) |
 
 ### `MeshSection` and `MeshSegment` (`mesh.probe_mesh`)
 

@@ -5,11 +5,11 @@
 
 Blades and wings: airfoils, spanwise stations, lofting and cut sections.
 
-61 modules, 21,376 lines, 445 public names. ↑ [Module map](../D11_module_map.md)
+61 modules, 21,495 lines, 447 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.blade`
 
-Blades and wings: airfoils, spanwise stations, lofting and cut sections. Package, 266 lines, [source](../../../src/implicit_geometry_kernel/blade/__init__.py).
+Blades and wings: airfoils, spanwise stations, lofting and cut sections. Package, 267 lines, [source](../../../src/implicit_geometry_kernel/blade/__init__.py).
 
 ## `implicit_geometry_kernel.blade.airfoil`
 
@@ -117,13 +117,14 @@ A cut section in the blade frame: wall midlines, cells and the merged mid-surfac
 
 ## `implicit_geometry_kernel.blade.cut_layers`
 
-Layer extents on a section cut: the layer keys and thicknesses of each wall segment (decision 0028). Module, 373 lines, [source](../../../src/implicit_geometry_kernel/blade/cut_layers.py).
+Layer extents on a section cut: the layer keys and thicknesses of each wall segment (decision 0028). Module, 488 lines, [source](../../../src/implicit_geometry_kernel/blade/cut_layers.py).
 
 | Name | Kind | Summary |
 |---|---|---|
 | `CutLayerAssignment` | class | Per-segment laminate keys of a cut after placing layer extents. |
 | `CutLayerAssignment.thickness` | method | Per segment, the sum of its layer thicknesses (0 where uncovered). |
 | `CutLayerAssignment.intervals` | method | Per segment, its layers as intervals `(n0, n1)` of `n` through the wall (decision 0036). |
+| `LayerShareRate` | class | How fast one layer's share of one segment or element changes with one of its edges. |
 | `PointLayers` | class | The layers at points along one wall of a cut (decision 0036, per-point report). |
 | `point_layers` | function | Layer keys, thicknesses and `n` intervals at points `t` of one wall of `cut`. |
 
@@ -458,7 +459,7 @@ Smooth partition patches x(t, z) with analytic derivatives and curvature (decisi
 
 ## `implicit_geometry_kernel.blade.probe`
 
-A section is a probe of the blade field; it returns a section jet (decision 0041). Module, 1,007 lines, [source](../../../src/implicit_geometry_kernel/blade/probe.py).
+A section is a probe of the blade field; it returns a section jet (decision 0041). Module, 1,010 lines, [source](../../../src/implicit_geometry_kernel/blade/probe.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -482,6 +483,7 @@ A section is a probe of the blade field; it returns a section jet (decision 0041
 | `SectionJet.to_blade` | method | Blade-frame points `(n, 3)` of plane coordinates `xy`. |
 | `SectionJet.rates` | method | Span rates of the section per metre of axis arc (plan CR10, CR10b). |
 | `SectionJet.layer_assignment` | method | Each mid-surface segment's layers and thicknesses from `extents` (decision 0036). |
+| `SectionJet.layer_share_rates` | method | `blade.LayerShareRate` entries: how fast `layer_assignment`'s shares change with each layer edge (R9.47). |
 | `SectionJet.point_layers` | method | The layers at points `t` along run `host` (`blade.point_layers`). |
 | `SectionJet.point_record` | method | Points `t` of run `host` with arc length, frame, curvature and layers (plan CR8). |
 | `SectionJet.regions` | method | The section's solid regions by partition, with their properties (plan CR9, decision 0042). |

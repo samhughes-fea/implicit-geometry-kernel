@@ -228,9 +228,15 @@ entries are from a retired repo-root log.
 | [BG-224](#bg-224) | Span window ends are added after the regular rows, so the bays beside them are not graded | Fixed (#625) |
 | [BG-234](#bg-234) | An outline step at a layer's end is resolved inside one short bay of the shell mesh | Fixed (#625) |
 | [BG-236](#bg-236) | The shell mesh's chordwise edge size is not graded along the span | Fixed (#625) |
+| [BG-228](#bg-228) | A tip-closure triangle at a sharp trailing edge is thin and is judged as if the mesher could do better | Fixed (#637) |
 | [BG-239](#bg-239) | A layer hosted on a spar cap does not reach the cap's elements where a web's foot splits the cap | Fixed (#627) |
 | [BG-225](#bg-225) | A section's regions lose a wall on GEOS 3.12.1, where an overlay of two touching polygons comes back empty | **Fixed** (#610, #617) |
 | [BG-230](#bg-230) | `shell_mesh` fails on a blade from sampled sections, whose loft returned a plain tuple without the side curves | **Fixed** (#617) |
+| [BG-240](#bg-240) | Shell elements keep the root row's partition in a bay where the layout changes, so a cap's area is wrong there | Open (#628) |
+| [BG-241](#bg-241) | A section's cap runs flip between two and four within millimetres of span where a web has dropped out | Open (#629) |
+| [BG-242](#bg-242) | Where a ply end shares a mesh row, the wall thickness does not follow the plies' covered share | Fixed (#637) |
+| [BG-243](#bg-243) | A layer whose span window ends a few millimetres from a mesh row is flagged as straddling a whole ring of elements | Fixed (#637) |
+| [BG-245](#bg-245) | Elements outboard of a ply end take the thicker wall when the end rounds down in the ninth decimal | Fixed (#637) |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
 cylinder cluster, pressure-skin holes, ParaView RGB, IEA 15 wrap, IEA 3.4
@@ -5407,3 +5413,129 @@ sides on the shared `x`, so a reader of `sides` has one case. Test:
 and a section's regions, with and without webs).
 
 **Status.** Fixed (#617).
+
+## BG-240
+
+**Symptom.** In a bay of the shell mesh where the layout changes along the span (a web ends and
+the spar caps are laid anew), the skin elements keep the partition they have at the bay's root row
+over the whole bay. Where a cap narrows quickly or ends inside that bay, the area of cap the
+elements carry is not the cap's area there. On gallery layout `3C-F-LE-0R` at `h=0.12` the cap
+narrows from 0.34 m to 0.27 m of the loop across the bay from 7.05 m to 7.17 m, and the mesh
+carries 21 % more cap area in that bay than the section has (eight cuts per bay); the bays away
+from the layout's changes are within 2 %. Nothing is raised or reported. Layouts whose webs drop
+out along the span have such bays; a blade with one layout from root to tip has none. Present in
+0.9.18.
+
+**Root cause.** An element of a bay where the partitions change is not measured by
+`mesh.shell.partition_shares` (R9.42): it is wholly its own partition's, and its partition is the
+root row's.
+
+**Status.** Open (#628).
+
+## BG-241
+
+**Symptom.** On a gallery layout whose webs drop out along the span, the section's shell graph
+changes its list of cap runs back and forth within a few millimetres of span. On `3C-F-LE-0R`,
+cut every millimetre between 9.4 m and 10.0 m, the cap runs change 54 times between two caps and
+four (`spar_cap_suction_surface_0` and `_1`, and the same on the pressure side), with the same two
+webs throughout: the four-cap state lasts about 2 mm and returns about every 13 mm. The caps cover
+0.09 m of the loop in one state and 0.19 m in the other. A shell mesh takes whichever state its
+row meets, so the cap area of the bays there depends on where the rows fall. The issue holds the
+lines that reproduce it.
+
+**Root cause.** Not found.
+
+**Status.** Open (#629).
+
+## BG-242
+
+**Symptom.** A layer's span window that ends within a tenth of an element edge of a mesh row that
+must be there stands on that row (BG-216), and the elements of the bay it lies in take the layer at
+the share of their span the window covers (BG-243). Where the blade's own wall steps at the same
+end, `ShellMesh.thickness` of those elements was still the wall at the element's owning row, whole,
+so the wall and the sum of the layers differed by up to the step on that ring of elements. On gallery
+layout `2D-F-PA-3R` (a rib at 6 m) with a skin one ply thicker inboard of an end 10 mm past the rib
+or 10 mm before it, and that ply on every skin host, the two disagree on the ring of skin elements
+beside the rib at `h=0.4`; with the end on the rib they agree.
+
+**Root cause.** An element takes its wall from the section at its owning row. Nothing told the wall
+that a window's end lies inside the element.
+
+**Fix.** The wall follows the same covered share as the layers (R9.46,
+`mesh.shell.span_walls.with_span_shared_walls`): the element's thickness, eccentricity and layer
+thicknesses move by the step of its partition's wall across the end, times the share of its span on
+the far side of the end from its owning row, with the 1 % floor of the layers. A wall with no step
+at the end is not changed. An end past a row by less than a section cut's step is covered too.
+
+**Test.** `tests/mesh/test_shell_span_window_shares.py`.
+
+**Status.** Fixed (#637, closes #633).
+
+## BG-245
+
+**Symptom.** Where a wall's thickness steps at the end of a layer's span window, the mesher puts a
+row on the end and the elements outboard of it should have the thinner wall. When the end's span
+position rounds down in the ninth decimal, the skin elements of the bay outboard of the row took
+`ShellMesh.thickness` from just inboard of the step, while their layers from
+`assign_layer_extents` were right. On a made-up blade (NACA 2424, chord 0.3 m, layout `0A-LC-0R`,
+skin 2 mm inboard of the end and 1 mm outboard, two 1 mm plies of which one ends there, `h=0.05`)
+24 skin elements disagree for an end at 0.5000000003 m and none for one at 0.5000000007 m.
+
+**Root cause.** A section is cut at `z` rounded to nine decimals (`LoftGeometry._cut_key`). The row
+stood at the end's own position and its cut was the one at the rounded position, up to half a
+nanometre inboard, where the wall is still the thicker one. An element takes its wall from the cut
+of the row at its bay's root.
+
+**Fix.** The row of a window's end stands on the section cut at or just outboard of the end
+(`mesh.shell.stations._cut_row`), less than a nanometre from it, so the row's cut is the wall of the
+bay that starts there. The end is then within round-off of the row.
+
+**Test.** `tests/mesh/test_shell_cut_rows.py`.
+
+**Status.** Fixed (#637, closes #632).
+
+## BG-243
+
+**Symptom.** A layer extent whose span window ends or starts a few millimetres from a mesh row
+that must be there (a rib, another window's end) gets no row of its own at a coarse element size:
+the mesher puts the end on that row and reports it (BG-216). `assign_layer_extents` then flagged
+the whole ring of elements in the bay beside the row as straddling and gave them none of the
+layer, so a consumer that refuses straddling elements refused the mesh. On gallery layout
+`2D-F-PA-3R` (a rib at 6 m) with a ply on every skin host ending at 6.003 m, 31 skin elements
+straddle at `h=0.12` and 25 at `h=0.2`; at a size fine enough for the end's own row there are none.
+
+**Root cause.** The straddle test and the coverage allowed for a layer edge whose mesh line
+stands a little off it across the chord (R9.36, R9.38) and had no such allowance along the span.
+
+**Fix.** A window end that shares a mesh row is carried at its covered share (R9.45): the elements
+of the bay it lies in take the layer at the share of their span the window covers, with the 1 %
+floor of the chordwise rule, and are not straddling. The layer's volume is kept, for an end just
+before the row or just past it and for a start as for an end. No mesh changes.
+
+**Test.** `tests/mesh/test_shell_span_window_shares.py`.
+
+**Status.** Fixed (#637, closes #631).
+
+## BG-228
+
+**Symptom.** On a blade with a sharp trailing edge at the tip, the tip closure has one triangle with
+a low scaled Jacobian (under 0.2 on one published blade at a coarse size), its three nodes all on the
+closure's boundary. A consumer's count of thin cells reports it as a fault of the mesh.
+
+**Root cause.** The triangle is the ear at the trailing-edge corner of the tip outline. The closure
+uses the skin's nodes on the tip row as they are, so the two boundary edges at that corner are two
+sides of one triangle whatever the mesher does: the best triangulation of that boundary, found
+exactly over all triangulations, has this ear. It is thin because the corner is sharp, and thinner
+where the skin's two edges at the corner are unequal. `mesh.fill.triangulate_ring` cannot improve
+it; the judgement was wrong, not the mesh.
+
+**Fix.** An ear is judged against what its corner allows (R9.44): `mesh.quality.ear_quality` reports
+each ear's corner angle, the ratio of its two boundary edges, its scaled Jacobian, the scaled
+Jacobian of the triangle with the same corner and equal edges, and the ratio of the two. Unequal
+edges stay visible in that ratio. No mesh changes. Like-length skin edges at a sharp trailing edge on
+a row with a closure would raise the ratio; that is left in the issue as the cure if a consumer
+needs it.
+
+**Test.** `tests/mesh/test_ear_quality.py`.
+
+**Status.** Fixed (#637, closes #616).

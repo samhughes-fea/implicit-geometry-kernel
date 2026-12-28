@@ -5641,6 +5641,9 @@ is not straight there.**
 
 **Test.** `tests/mesh/test_solid_blunt_base.py::test_a_bond_follows_a_cusped_trailing_edge_to_its_tip_bg250`.
 
+**Affects.** 0.9.19 and earlier: the bond's area, so the section's stiffness and mass, by up to a fifth
+of the bond.
+
 **Status.** Fixed (#PRNUM250, closes #644).
 
 ## BG-251
@@ -5675,4 +5678,6 @@ skins high, are up to 3.3 mm2 off a region, as before (R14 Limit 9).
 **Test.** `tests/mesh/test_solid_blunt_base.py::test_a_base_one_skin_high_on_a_thick_aerofoil_closes_on_both_corners_bg251`
 and `::test_a_short_wide_wedge_is_found_from_the_base_bg251`.
 
-**Status.** Fixed (#PRNUM250).
+**Affects.** 0.9.19 and earlier: a trailing skin up to 0.7 % short with no error, or the section refused.
+
+**Status.** Fixed (#PRNUM250, closes #655).

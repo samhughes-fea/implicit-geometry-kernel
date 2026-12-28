@@ -232,6 +232,8 @@ entries are from a retired repo-root log.
 | [BG-239](#bg-239) | A layer hosted on a spar cap does not reach the cap's elements where a web's foot splits the cap | Fixed (#627) |
 | [BG-225](#bg-225) | A section's regions lose a wall on GEOS 3.12.1, where an overlay of two touching polygons comes back empty | **Fixed** (#610, #617) |
 | [BG-230](#bg-230) | `shell_mesh` fails on a blade from sampled sections, whose loft returned a plain tuple without the side curves | **Fixed** (#617) |
+| [BG-231](#bg-231) | A cut of the skin beside one of its vertices leaves a wall segment of a few nanometres in the section cut | **Fixed** (#PRNUM) |
+| [BG-235](#bg-235) | A section's regions lose a trailing-edge skin where a second pair of touching polygons has an empty overlay | **Fixed** (#617) |
 | [BG-240](#bg-240) | Shell elements keep the root row's partition in a bay where the layout changes, so a cap's area is wrong there | Open (#628) |
 | [BG-241](#bg-241) | A section's cap runs flip between two and four within millimetres of span where a web has dropped out | Open (#629) |
 | [BG-242](#bg-242) | Where a ply end shares a mesh row, the wall thickness does not follow the plies' covered share | Fixed (#637) |
@@ -5411,6 +5413,53 @@ shell-meshed a blade from sampled sections.
 sides on the shared `x`, so a reader of `sides` has one case. Test:
 `tests/test_section_callable.py::test_a_blade_from_sampled_sections_meshes_and_cuts` (a shell mesh
 and a section's regions, with and without webs).
+
+**Status.** Fixed (#617).
+
+## BG-231
+
+**Symptom.** The section cut of a circular or elliptical blade with a web at mid-chord held two
+wall segments of a few nanometres ($5\times10^{-9}$ m at a chord of 1 m), beside segments of
+$6\times10^{-5}$ m and more. A consumer's thin-walled method lost its axial stiffness to
+round-off on them, with no warning. A spar cap that ends inside a skin panel could leave the same
+segment at its end; no blade is known to show it.
+
+**Root cause.** The skin half-ring is cut at each web foot and at each cap's end, and a cut kept
+every vertex of the half-ring more than $10^{-9}$ m from it. The cosine spacing has a sample at half
+chord, so a web there stands on a vertex but for a few nanometres, and both points stayed.
+
+**Fix.** The symptom as reported, at a web's foot, was cured by SG-047 (#564): a vertex within a
+thousandth of the skin gauge gives way to the foot. That rule is not applied at a cap's end. Now a
+vertex within the solve tolerance times the half-ring's arc length of any cut is the cut
+(`_VERTEX_AT_CUT_FRAC` in `section/midlines/skin_split.py`): the cut's position comes from a
+solve converged to that tolerance, so the two cannot be told apart. The cut does not move, and no
+golden number moves.
+
+**Test.** `tests/section/test_web_foot_skin_vertex.py::test_a_caps_end_beside_a_vertex_takes_its_place_bg231`
+(a cap's end; fails without this change) and
+`tests/test_shell_topology.py::test_a_web_foot_on_an_outline_sample_leaves_no_hairline_segment_bg231`
+(the reported case; passes since #564).
+
+A mid ring can still hold a segment some thousand times shorter than its neighbours where the
+corner of an offset falls beside a sample (micrometres at a thin blunt trailing edge). Those
+are the offset's own geometry, not a duplicate of a cut, and they stay.
+
+**Status.** Fixed (#PRNUM, closes #649).
+
+## BG-235
+
+**Symptom.** On GEOS 3.14.1 a trailing-edge skin region of some box spars with a pinched trailing
+edge came back with about half its material missing, and `section_solid_mesh` refused the section.
+
+**Root cause.** That of BG-225, on the GEOS version that is right for BG-225's own pair: the
+difference of two valid polygons that touch along an edge comes back empty where it is the whole
+skin piece ($1.58\times10^{-3}$ m$^2$), and their intersection is $3.8\times10^{-5}$ m$^2$ where they
+share none. GEOS 3.12.1 gives this pair right.
+
+**Fix.** The checked overlays of BG-225 (#617) find it and redo it on a precision grid. Nothing more
+was needed; the pair is kept as a test.
+
+**Test.** `tests/geos/test_checked_overlay.py::test_a_second_touching_pair_keeps_the_skin_bg235`.
 
 **Status.** Fixed (#617).
 

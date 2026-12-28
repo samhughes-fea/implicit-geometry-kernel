@@ -5,7 +5,7 @@
 
 Members of a thin-walled structure and how they combine (geometry only).
 
-8 modules, 1,977 lines, 80 public names. ↑ [Module map](../D11_module_map.md)
+8 modules, 1,989 lines, 80 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.structure`
 
@@ -62,7 +62,7 @@ What a structure is made of: four kinds of contribution. Module, 131 lines, [sou
 
 ## `implicit_geometry_kernel.structure.fibre_rule`
 
-Fibre rules: how a layer's fibre direction is laid on the surface (decision 0051). Module, 150 lines, [source](../../../src/implicit_geometry_kernel/structure/fibre_rule.py).
+Fibre rules: how a layer's fibre direction is laid on the surface (decision 0051). Module, 159 lines, [source](../../../src/implicit_geometry_kernel/structure/fibre_rule.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -105,7 +105,7 @@ Span laws: a scalar as a vectorised function of the spanwise coordinate `z`. Mod
 
 ## `implicit_geometry_kernel.structure.layer_extent`
 
-Layer extents: named layers that stack on a band of one partition (decision 0028 amending 0016). Module, 256 lines, [source](../../../src/implicit_geometry_kernel/structure/layer_extent.py).
+Layer extents: named layers that stack on a band of one partition (decision 0028 amending 0016). Module, 259 lines, [source](../../../src/implicit_geometry_kernel/structure/layer_extent.py).
 
 | Name | Kind | Summary |
 |---|---|---|

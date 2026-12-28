@@ -6,4 +6,4 @@ In-plane zero loops and feature curves (polylines, not meshes).
 
 ↑ [package](../README.md) · [docs](../../../docs/u/U7_packages/extract.md)
 
-`extract_zero_loops`, `feature_curve`, `classify_trailing_edge`.
+`extract_zero_loops`, `feature_curve`, `locate_shell_vertex`.

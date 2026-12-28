@@ -1,6 +1,5 @@
 """The kernel's one thin-wall integral (R7.24): closed forms, end faces, and the cut and jet that call it."""
 
-import warnings
 
 import numpy as np
 import pytest
@@ -142,34 +141,3 @@ def test_a_cut_and_a_jet_are_integrated_by_the_same_function():
     assert thin_wall_integrals(jet.cut) == jet.cut.integrals()
     with pytest.raises(ValueError, match="carries its own thicknesses"):
         thin_wall_integrals(jet.cut, 0.01)
-
-
-def test_a_skin_cut_gains_its_through_thickness_terms():
-    """A cut of a skin alone: the old ``geometric_integrals`` left out ``t^3`` terms worth 3e-4 of ``I_xx``."""
-    from implicit_geometry_kernel.blade.geometric import geometric_integrals
-
-    jet = _jet("0A-LC-0R")
-    walls = [r for r in jet.regions() if r.kind != "core"]
-    area = sum(r.area for r in walls)
-    cy = sum(r.area * r.centroid[1] for r in walls) / area
-    exact = sum(r.ixx + r.area * (r.centroid[1] - cy) ** 2 for r in walls)
-    new, old = jet.cut.integrals(), geometric_integrals(jet.cut)
-    assert new.area == pytest.approx(old.area, rel=1e-12)
-    assert abs(new.ixx / exact - 1.0) < 1e-5 < 1e-4 < abs(old.ixx / exact - 1.0)
-
-
-@pytest.mark.parametrize("package, name", [
-    ("implicit_geometry_kernel", "geometric_integrals"), ("implicit_geometry_kernel", "GeometricIntegrals"),
-    ("implicit_geometry_kernel.blade", "geometric_integrals"), ("implicit_geometry_kernel.blade", "GeometricIntegrals"),
-    ("implicit_geometry_kernel.blade", "JetIntegrals"), ("implicit_geometry_kernel.integration", "thin_wall_tensors"),
-    ("implicit_geometry_kernel.integration", "ThinWallTensors"),
-])
-def test_the_old_names_warn_and_still_work(package, name):
-    import importlib
-
-    module = importlib.import_module(package)
-    with warnings.catch_warnings(record=True) as seen:
-        warnings.simplefilter("always")
-        old = getattr(module, name)
-    assert old is not None
-    assert any(issubclass(w.category, DeprecationWarning) and "0.9.19" in str(w.message) for w in seen)

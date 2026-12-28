@@ -104,3 +104,25 @@ def test_margins_along_the_span_and_unknown_limits():
     assert [m.z for m in out] == [0.0, 1.0, 2.0]
     with pytest.raises(ValueError):
         out[0].of("cap_depth")
+
+
+def _feet(skin, aft):
+    return BladeGeometry(STATIONS, "2D-F-LC-0R", skin, spar_cap_thickness=0.002, shear_web_thickness=0.002,
+                         web_positions=lambda _z: ((0.3, 0.3), (aft, aft)), pitch_axis=0.3)
+
+
+def test_a_two_foot_web_shorter_than_four_skins_stands_between_the_skins():
+    """BG-165: the web is 40 mm tall outside the skins, so at 11 and 14 mm it is under four skins."""
+    outside = []
+    for skin in (0.008, 0.011, 0.014):
+        web = max(_feet(skin, 0.85).section_at(1.0).shell_graph().webs, key=lambda r: np.asarray(r.points)[:, 0].mean())
+        x, y = np.asarray(web.points, float)[:, :2].T
+        assert np.ptp(x) < 1e-9  # straight down the line through its feet
+        outside.append(np.ptp(y) + skin)  # from one skin mid-surface to the other
+    assert outside == pytest.approx([outside[0]] * 3, abs=6e-5)
+    assert 2.0 * 0.014 < outside[0] < 4.0 * 0.011
+
+
+def test_a_two_foot_web_no_taller_than_its_two_skins_is_refused():
+    with pytest.raises(InfeasibleSectionGeometry, match="too close for a skin"):
+        _feet(0.024, 0.85).section_at(1.0)

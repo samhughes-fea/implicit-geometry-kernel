@@ -34,6 +34,7 @@ from implicit_geometry_kernel.blade import (  # noqa: E402
 )
 
 LE = "skin_suction_surface:leading_edge"
+TE = "skin_suction_surface:trailing_edge"
 ALPHA = -30.0  # ply angle, deg
 START = (0.05, 0.2)  # (t, z) of every path
 
@@ -98,15 +99,21 @@ def check_darboux(patch, f):
     return kn, tg
 
 
-def check_tensors(cyl, cone) -> None:
+def check_tensors(cyl, cone, cone_te) -> None:
     print("4. surface tensors and Gauss-Bonnet (R8.19)")
     t, z = np.tile(np.linspace(0.1, 0.8, 8), 7), np.repeat(np.linspace(0.5, 3.5, 7), 8)
-    a, b = cyl.tensors(t, z), cone.tensors(t, z)
+    # The cone's leading-edge panel ends where the cap does, and the cap end crosses the
+    # cone's generators along the span (by about 0.9 deg), so between stations that patch
+    # is off the cone by a little: |K| about 1e-5. Developability is checked on the
+    # trailing-edge panel, whose edges (a web foot and the trailing edge) are generators.
+    a, b, le = cyl.tensors(t, z), cone_te.tensors(t, z), cone.tensors(t, z)
     k_cyl = np.maximum(np.abs(a.k1), np.abs(a.k2))
     end = cyl.tensors(np.array([0.98]), np.array([2.0]))
     print(f"   near the cap edge (t = 0.98) the cylinder's |k| is {max(abs(end.k1[0]), abs(end.k2[0])):.3f} "
           f"against 1/r = {1 / 0.498:.3f} 1/m (R8 Limit 6: a vertex near the end moves it)")
-    print(f"   |K| cylinder {np.abs(a.gaussian).max():.1e}, cone {np.abs(b.gaussian).max():.1e} 1/m^2; "
+    print(f"   |K| cylinder {np.abs(a.gaussian).max():.1e}, cone {np.abs(b.gaussian).max():.1e} 1/m^2 "
+          f"(trailing-edge panel; {np.abs(le.gaussian).max():.1e} on the leading-edge panel, whose cap end "
+          f"crosses the generators); "
           f"cylinder |k| - 1/r {np.abs(k_cyl - 1 / 0.498).max():.1e} 1/m")
     print(f"   Gauss-Bonnet residual: cylinder {cyl.gauss_bonnet():.1e}, cone {cone.gauss_bonnet():.1e} rad")
     assert np.abs(a.gaussian).max() < 1e-6 and np.abs(b.gaussian).max() < 1e-5
@@ -188,7 +195,7 @@ def main():
     paths_cyl = check_cylinder(cyl)
     paths_cone = check_cone(cone)
     kn, tg = check_darboux(cone, paths_cone[1])
-    check_tensors(cyl, cone)
+    check_tensors(cyl, cone, PartitionPatch(cone_geo, TE, stations))
     check_reference_field(cone_geo)
     figure(cyl, cone, paths_cyl, paths_cone, kn, tg)
 

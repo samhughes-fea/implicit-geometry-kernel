@@ -17,8 +17,8 @@ does to the surfaces. How stations are blended along the span is in
    $x=0$) to the trailing edge (TE, $x=1$) and $y$ is positive towards the suction
    side.
 2. **Upper and lower surfaces** $y_u(x)$ and $y_l(x)$: the parts of the contour
-   from the LE to the TE on the suction and pressure sides. The LE is the contour
-   point farthest from the mid-point of the two TE points.
+   from the LE to the TE on the suction and pressure sides. The LE is the foremost
+   contour point, the one of smallest $x$, so that both surfaces start there.
 3. **Camber and thickness, NACA sense.** A mean (camber) line $y_c(x)$ and a
    half-thickness $h(x)$ laid off normal to it {cite:p}`abbott1959`. The thickness
    ratio $t$ is the largest value of $2h$.
@@ -66,6 +66,14 @@ special treatment: a *corner* (a last segment that turns more than 20° and more
 three times the turn before it) ends the spline one point early and keeps a straight
 last segment, and a *round* closed end (steeper than 45°) gets a vertical end
 tangent. Both stop the spline bulging aft of the TE, where (A1) would fail.
+
+A cubic spline also rings beside a jump in the spacing of its points. The usual case is
+a cambered section tabulated from $x = 0$: the table cuts the nose off, and one segment
+of about 1 % of chord stands between points a few hundredths of that apart. Where the
+spline turns back in $x$ by more than $10^{-6}$ and a segment there is over five times
+as long as its neighbour, the samples come from the monotone piecewise cubic (PCHIP)
+through the same points, over that stretch and three segments either side. The rest of
+the surface keeps the spline.
 
 ### 3.2 NACA 4-digit sections
 
@@ -370,13 +378,12 @@ $1.6\times10^{-4}$); R7, Section 3.12 gives the green backend. The default is
 
 Building an `Airfoil` from points:
 
-1. Take the TE as the mid-point of the first and last points, and the LE as the
-   point farthest from it (Section 2, item 2).
+1. Take the LE as the point of smallest $x$ (Section 2, item 2).
 2. Split the contour there; call the side with the larger mean $y$ the upper
    surface. A contour given in reverse order is therefore read correctly.
 3. For each side, drop repeated points, classify the TE end (corner, round or
-   free, Section 3.1), fit the arc-length splines (R2.1), and sample, sort and
-   store them.
+   free, Section 3.1), fit the arc-length splines (R2.1), sample them, replace any
+   stretch where they ring (Section 3.1), and sort and store the samples.
 4. Record the extent $[x_0, x_1]$ over both sides for (R2.2).
 
 `from_selig` and `from_lednicer` parse `.dat` text into points in this form;
@@ -386,7 +393,7 @@ Lednicer files are reordered into Selig order first.
 
 | Result | Function (`implicit_geometry_kernel` unless stated) |
 |---|---|
-| (R2.1), (R2.2), Section 4 | `Airfoil.__init__`, `Airfoil._monotone`, `Airfoil.surface` |
+| (R2.1), (R2.2), Section 4 | `Airfoil.__init__`, `Airfoil._monotone`, `Airfoil._without_ringing`, `Airfoil.surface` |
 | (R2.3)–(R2.9) | `Airfoil.naca4`; `sdf.shapes.naca.naca_four_digit_vertices`, `naca_four_digit_thickness` |
 | (R2.10)–(R2.12) | `Airfoil.naca5`; `sdf.shapes.naca.naca_five_digit_vertices` |
 | (R2.13) | `Airfoil.naca6`; `sdf.shapes.naca.naca_six_series_vertices`, `six_series_camber_thickness` |

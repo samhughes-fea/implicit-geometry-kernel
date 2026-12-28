@@ -13,13 +13,17 @@ Mid-side nodes are placed on the geometry, not on the straight edge:
   patch :class:`~implicit_geometry_kernel.blade.patch.PartitionPatch` (decision
   0017) at the mean of its two corners' (t, z): ``t`` is each corner's
   normalised arc length across the partition on the cut at its own span, so an
-  edge along a station stays on that station's mid-line and an edge across a bay
-  goes on the surface at mid-bay;
+  edge along a station stays on that station's mid-line;
+* an edge across a bay goes on the patch at mid-bay, at the point closest to the
+  edge's own middle (R9.40), or on the partition's end where both corners are on
+  it. The mean of the corners' ``t`` is not that point where the partition's
+  extent changes in the bay; where the two are more than a quarter of the edge
+  apart the partition's end has jumped, and the node goes on the cut's mid-line;
 * an edge shared by the skin and a web (a junction line) goes on the web's
   patch, whose end row is the junction, so skin and web share that node;
 * where the patch cannot be used (a corner off the partition's mid-line, as on many nodes of
-  the ruled-strip mesh, or a partition present at too few
-  stations) the node goes on the cut's mid-line itself: the arc midpoint for an
+  the ruled-strip mesh, a partition present at too few stations, or one whose
+  end jumps in the bay) the node goes on the cut's mid-line itself: the arc midpoint for an
   edge along a station, the closest point at mid-bay for an edge across one;
 * the trailing-edge bond (decision 0030): its junction line with the skin goes
   on the skin's patch; an edge along a station goes on the bond's mid-line
@@ -49,6 +53,7 @@ from implicit_geometry_kernel.mesh.quality.shape import (
     tri6_derivatives,
 )
 from implicit_geometry_kernel.mesh.shell.types import ShellMesh
+from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES
 
 #: How each mid-side node was placed (``QuadraticShellMesh.mid_method``).
 MID_METHODS = ("patch", "section", "plane")
@@ -80,6 +85,13 @@ class FoldedElementsWarning(UserWarning):
         self.bays = bays
         self.min_scaled_jacobian = min_scaled_jacobian
 
+#: Parameters across a patch at which its curve at mid-bay is read to find the closest point.
+_CURVE_T = np.linspace(0.0, 1.0, 257)
+#: A corner this near an end of its partition's parameter is on that end.
+_END_T = DEFAULT_TOLERANCES.parameter
+#: The share of an edge a mid-side node may slide from its middle: at a quarter the Jacobian
+#: vanishes at the corner.
+_QUARTER = 0.25
 _SHEETS = ("skin", "web", "stringer", "trailing_edge_bond")
 
 
@@ -398,6 +410,23 @@ def _section_mid(cuts: _Cuts, member: str, pa: np.ndarray, pb: np.ndarray) -> np
     return np.array([xy[0], xy[1], zm])
 
 
+def _place_across(curve: np.ndarray, tm: float, pa: np.ndarray, pb: np.ndarray) -> float | None:
+    """The patch parameter of an edge across a bay (R9.40): that of its curve's closest point to the edge's middle.
+
+    ``curve`` is the patch at mid-bay (at :data:`_CURVE_T`) and ``tm`` the mean of
+    the corners' parameters. ``None`` where the two places are more than a quarter
+    of the edge apart: the partition's ends jump in the bay, so one parameter names
+    two places on its two stations and the patch between them is not the surface.
+    """
+    mid = 0.5 * (pa + pb)
+    s0 = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(curve[:, :2], axis=0), axis=1))])
+    s, _, _ = _project(curve, mid)
+    slide = abs(s - float(np.interp(tm, _CURVE_T, s0)))
+    if slide > _QUARTER * float(np.linalg.norm(pb - pa)):
+        return None
+    return float(np.interp(s, s0, _CURVE_T))
+
+
 def quadratic_shell_mesh(mesh: ShellMesh, geo, *, n_t: int = 33, tol: float = 1e-6,
                          strict: bool = False) -> QuadraticShellMesh:
     """The curved 8-node / 6-node version of ``mesh`` (plan G20).
@@ -495,6 +524,15 @@ def quadratic_shell_mesh(mesh: ShellMesh, geo, *, n_t: int = 33, tol: float = 1e
                 built[(a, b)] = None
         return built[(a, b)]
 
+    curves: dict = {}
+
+    def patch_curve(patch, zm: float) -> np.ndarray:
+        """The patch's curve at mid-bay ``zm``, at the parameters :data:`_CURVE_T`."""
+        key = (id(patch), round(zm, 12))
+        if key not in curves:
+            curves[key] = np.asarray(patch.points(_CURVE_T, zm), float)
+        return curves[key]
+
     mids: list[np.ndarray] = []
     methods: list[str] = []
     edge_ids: dict[tuple[int, int], int] = {}
@@ -536,9 +574,14 @@ def quadratic_shell_mesh(mesh: ShellMesh, geo, *, n_t: int = 33, tol: float = 1e
         if patch is not None:
             patch_by_id[id(patch)] = patch
             zm = 0.5 * (float(pa[2]) + float(pb[2]))
-            requests.setdefault((id(patch), round(zm, 12)), []).append((edge, 0.5 * (ta + tb), zm))
-            methods.append("patch")
-            continue
+            tm: float | None = 0.5 * (ta + tb)
+            along = abs(float(pa[2]) - float(pb[2])) <= 1e-9
+            if not along and not (max(ta, tb) <= _END_T or min(ta, tb) >= 1.0 - _END_T):
+                tm = _place_across(patch_curve(patch, zm), 0.5 * (ta + tb), pa, pb)
+            if tm is not None:
+                requests.setdefault((id(patch), round(zm, 12)), []).append((edge, tm, zm))
+                methods.append("patch")
+                continue
         q = _section_mid(cuts, member, pa, pb)
         if q is not None:
             mids[-1] = q

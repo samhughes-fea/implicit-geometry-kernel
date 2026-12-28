@@ -44,7 +44,7 @@ and not a design tool that chooses shapes.
 - Materials, ply definitions, the choice of angles, drop design rules, laminate
   stiffness (ABD), section stiffness: a layer is a key and a thickness here. A fibre
   rule a ply book hands with a layer extent is geometry the kernel evaluates into an
-  angle per element about E's `e1` ([decision 0051](docs/decisions/0051-fibre-rules-are-geometry.md));
+  angle per element and wall segment about E's `e1` ([decision 0051](docs/decisions/0051-fibre-rules-are-geometry.md));
   which angle a ply takes is never the kernel's choice.
 - Loads, solvers, element formulations, PCOMP cards or solver input decks.
 - A production mesh from any mesher but its own shell and solid meshers. Gmsh

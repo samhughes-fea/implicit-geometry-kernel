@@ -303,66 +303,13 @@ def tensor_sensitivity(raw: Any, draw: Any) -> dict[str, Any]:
     return {"area": da, "centroid": np.array([dcx, dcy]), "matrix": np.array([[diyy, dixy], [dixy, dixx]])}
 
 
-@dataclass(frozen=True)
-class ThinWallTensors:
-    """Thin-wall measures of a closed mid-line with wall thickness ``t(s)``.
-
-    Attributes
-    ----------
-    tensor:
-        :class:`SecondMomentTensor` of the wall: ``int t (r - c)(r - c)^T ds`` plus
-        ``int t^3/12 nu nu^T ds`` (the wall's own bending), area ``int t ds``.
-    enclosed_area:
-        Area inside the mid-line, m^2.
-    ds_over_t:
-        ``oint ds / t``, dimensionless.
-    bredt:
-        ``4 A^2 / oint(ds / t)``, the torsion constant of a homogeneous single
-        cell (m^4); geometric, multiply by a shear modulus downstream.
-    """
-
-    tensor: SecondMomentTensor
-    enclosed_area: float
-    ds_over_t: float
-    bredt: float
-
-
-def thin_wall_tensors(midline: Sequence[Sequence[float]], thickness: Any, *, smooth: bool = True) -> ThinWallTensors:
-    """Thin-wall tensors of a closed mid-line (anticlockwise) with thickness ``thickness``.
-
-    ``thickness`` is a number (metres) or an array with one value per mid-line
-    point (linear between points along each segment).
-    """
-    curve: ClosedSpline | PolygonCurve = ClosedSpline(midline) if smooth else PolygonCurve(midline)
-    n = curve.segments()
-    tk = np.broadcast_to(np.asarray(thickness, float), (n,)) if np.ndim(thickness) == 0 else np.asarray(thickness, float)[:n]
-    k = np.repeat(np.arange(n), _U.size)
-    u = np.tile(_U, n)
-    w = np.tile(_WU, n)
-    p = curve.evaluate(k, u, 0)
-    dp = curve.evaluate(k, u, 1)
-    speed = np.linalg.norm(dp, axis=1)
-    t = (1.0 - u) * tk[k] + u * tk[(k + 1) % n]
-    ds = w * speed
-    area = float(np.sum(t * ds))
-    c = np.sum((t * ds)[:, None] * p, axis=0) / area
-    r = p - c
-    nu = np.column_stack([dp[:, 1], -dp[:, 0]]) / speed[:, None]
-    j = np.einsum("i,ij,ik->jk", t * ds, r, r) + np.einsum("i,ij,ik->jk", t**3 / 12.0 * ds, nu, nu)
-    enclosed = float(raw_moments(curve)[0])
-    dsot = float(np.sum(ds / t))
-    return ThinWallTensors(SecondMomentTensor(area, c, j), enclosed, dsot, 4.0 * enclosed**2 / dsot)
-
-
 __all__ = [
     "ClosedCurve",
     "ClosedSpline",
     "PolygonCurve",
     "SecondMomentTensor",
-    "ThinWallTensors",
     "exact_second_moments",
     "moment_sensitivity",
     "raw_moments",
     "tensor_sensitivity",
-    "thin_wall_tensors",
 ]

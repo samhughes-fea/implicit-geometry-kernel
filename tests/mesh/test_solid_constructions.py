@@ -76,6 +76,20 @@ def test_the_medial_depth_of_a_straight_wedge_is_exact():
     assert depth == pytest.approx(r * np.tan(beta), abs=1e-15)
 
 
+@pytest.mark.parametrize("share", [0.5, 0.999, 1.001, 1.5])
+def test_a_medial_depth_asked_for_up_to_enough_is_the_depth_or_enough(share):
+    """(R14.4): with ``enough`` the answer is the smaller of the two, as the row scale reads it."""
+    beta, r = np.radians(7.0), 0.05
+    up = np.array([-np.cos(beta), np.sin(beta)])
+    down = np.array([-np.cos(beta), -np.sin(beta)])
+    A, B = _segments([np.array([np.zeros(2), 0.3 * up, 0.3 * down, np.zeros(2)])])
+    inward = np.array([-np.sin(beta), -np.cos(beta)])
+    gap = 2.0 * r * np.tan(beta) / np.cos(beta)
+    depth = _medial_depth(r * up, inward, A, B, gap)
+    enough = share * depth
+    assert min(enough, _medial_depth(r * up, inward, A, B, gap, enough)) == min(enough, depth)
+
+
 def test_the_medial_depth_moves_by_no_more_than_the_far_side_does():
     """(R14.5): moving the far side by ``delta`` moves the medial depth by at most ``delta``."""
     beta, r, delta = np.radians(7.0), 0.05, 1.0e-5
@@ -105,9 +119,11 @@ def test_area_error_orders_of_linear_and_quadratic_elements():
     def area(h: float, order: int) -> float:
         return float(sum(section_solid_mesh(cut, element_size=h, order=order).region_areas().values()))
 
-    reference = area(0.01, 2)
+    # the areas fall towards one value down to this size: the step from h = 0.01 is 1e-8
+    reference = area(0.005, 2)
     linear = [abs(area(h, 1) - reference) for h in (0.04, 0.02)]
-    quadratic = [abs(area(h, 2) - reference) for h in (0.08, 0.04, 0.02)]
+    # from h = 0.04 down: at 0.08 the nose's core is a few elements and the order only just three
+    quadratic = [abs(area(h, 2) - reference) for h in (0.04, 0.02, 0.01)]
     assert np.log2(linear[0] / linear[1]) > 1.7
     assert np.log2(quadratic[0] / quadratic[1]) > 3.0
     assert np.log2(quadratic[1] / quadratic[2]) > 3.5

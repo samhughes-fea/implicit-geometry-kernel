@@ -92,12 +92,34 @@ def _bays_from(distance: np.ndarray, first: float, rate: float) -> np.ndarray:
     return np.log1p(rate * distance / first) / rate
 
 
+def _level_rows(zs: Sequence[float]) -> list[float]:
+    """``zs`` with bays halved until none is more than :data:`_PITCH_GROWTH` times as long as one beside it.
+
+    A bay is halved only beside one shorter than its half, so no bay is made
+    shorter than the shortest already there.
+    """
+    out = list(zs)
+    most = _PITCH_GROWTH * (1.0 + DEFAULT_TOLERANCES.solve)
+    i = 0
+    while i < len(out) - 1:
+        pitch = out[i + 1] - out[i]
+        beside = [out[k + 1] - out[k] for k in (i - 1, i + 1) if 0 <= k < len(out) - 1]
+        if beside and pitch > most * min(beside):
+            out.insert(i + 1, 0.5 * (out[i] + out[i + 1]))
+            i = max(i - 1, 0)  # the bay before now has a shorter one beside it
+        else:
+            i += 1
+    return out
+
+
 def _fill_gaps(stations: Sequence[float], s_at) -> tuple[float, ...]:
     """Fit regular stations into the gaps. ``s_at(z)`` is the local target edge.
 
     A gap beside a bay shorter than half the target edge (an event close to
     another row) is filled with rows whose pitch grows from that bay's
-    (:func:`_graded_rows`); every other gap with equal bays.
+    (:func:`_graded_rows`); every other gap with equal bays. Where two bays side
+    by side still differ by more than :data:`_PITCH_GROWTH` (events so close that
+    both bays lie between two of them), the longer is halved (:func:`_level_rows`).
     """
     zs = sorted(float(z) for z in stations)
     if len(zs) < 2:
@@ -117,7 +139,7 @@ def _fill_gaps(stations: Sequence[float], s_at) -> tuple[float, ...]:
                 step = (z - start) / n
                 out.extend(start + step * k for k in range(1, n))
         out.append(z)
-    return _unique_z(out)
+    return _unique_z(_level_rows(out))
 
 
 def _drop_stations(geo) -> tuple[float, ...]:
@@ -139,9 +161,10 @@ def _band_events(sub_partitions) -> tuple[ShellEvent, ...]:
 
 OBSERVED_EVENTS = ("web_intersection", "cap_closure_contact")
 """Event kinds located by bisection on the geometry that may share a row. Every other
-kind is a row exactly: an authored ``z`` (a station, a rib, the end of a window), or a
-key crossing, whose two lines must meet on a row until lines closer than ``e h`` are
-one line (decision 0052, rule 1)."""
+kind is a row exactly: an authored ``z`` (a station, a rib), or a key crossing, whose
+two lines must meet on a row until lines closer than ``e h`` are one line (decision
+0052, rule 1). The end of a band's span window is authored too, and is a row exactly
+unless it is closer than ``e h`` to another row (:func:`_window_rows`)."""
 
 
 def _share_rows(events: Sequence[ShellEvent], rows: Sequence[float], s_at) -> tuple[float, ...]:
@@ -169,6 +192,49 @@ def _share_rows(events: Sequence[ShellEvent], rows: Sequence[float], s_at) -> tu
                    f"the {ev.change or ev.kind} of {ev.feature} at z = {z:.9g} m shares the mesh row at z = {row:.9g} m",
                    feature=ev.feature, event=ev.kind, event_z=z, row_z=row, distance=abs(row - z), reach=reach)
     return _unique_z(kept)
+
+def _window_rows(rows: Sequence[float], sub_partitions, s_at,
+                 report: bool = True) -> tuple[list[float], list[tuple[float, float] | None]]:
+    """``rows`` with a row for each end of a band's span window, and each band's window in rows.
+
+    The second value has one entry per band, in order: the two rows its window's
+    ends stand on, or ``None`` for a band with no span window.
+
+    An end takes the nearest row within ``Tolerances.mesh_line`` times the local
+    target edge ``s_at(z)``: a row already there (a station, a rib), else an end
+    placed before it, root to tip (decision 0052, rule 3; BG-216). Any other end
+    inside the rows' span is a row of its own. Each end that moves is reported as
+    a ``clamp`` event with its distance, at most that fraction of the edge. An end
+    at or beyond the first or last row stands on that row and is not reported:
+    the window covers the mesh's whole span there.
+    """
+    e = DEFAULT_TOLERANCES.mesh_line
+    kept = sorted(float(z) for z in rows)
+    lo, hi = kept[0], kept[-1]
+    on: dict[tuple[int, int], float] = {}
+    ends = sorted((float(z), i, k) for i, band in enumerate(sub_partitions)
+                  if band.z_range is not None for k, z in enumerate(band.z_range))
+    for z, i, k in ends:
+        if not lo < z < hi:
+            on[i, k] = lo if z <= lo else hi
+            continue
+        reach = e * float(s_at(z))
+        row = min(kept, key=lambda r: abs(r - z))
+        if abs(row - z) > reach:
+            kept.append(z)
+            on[i, k] = z
+            continue
+        on[i, k] = row
+        if report and abs(row - z) > DEFAULT_TOLERANCES.coincident:
+            band, change = sub_partitions[i], ("seed", "termination")[k]
+            emit_event("clamp", "mesh.shell.stations",
+                       f"the {change} of {band.name}'s span window at z = {z:.9g} m shares the mesh row at z = {row:.9g} m",
+                       feature=band.name, event="band_window", event_z=z, row_z=row,
+                       distance=abs(row - z), reach=reach)
+    windows = [(on[i, 0], on[i, 1]) if band.z_range is not None else None
+               for i, band in enumerate(sub_partitions)]
+    return sorted(kept), windows
+
 
 def _refine_stations(zs: Sequence[float], z0: float, z1: float,
                      refine: Sequence[tuple[float, float, float]]) -> tuple[float, ...]:
@@ -228,7 +294,20 @@ def mesh_stations(geo, n_span: int | None = None, *, h: float | None = None,
         base = [z for z in zs if z0 - 1e-9 <= z <= z1 + 1e-9]
         return _unique_z(list(base) + list(key_crossing_stations(geo, base)))
     s_at = lambda z, _h=h, _f=h_over_c: _target_edge(geo, z, _h, _f)
+    return _graded_stations(geo, anchors, s_at, z0, z1, refine)
+
+
+def _graded_stations(geo, anchors: Sequence[float], s_at, z0: float, z1: float,
+                     refine: Sequence[tuple[float, float, float]] = (), bands: Sequence = ()) -> tuple[float, ...]:
+    """Rows from the anchors: events that share a row, the ends of ``bands``' span windows, then graded fill.
+
+    The end of a band's span window is a row before the regular rows are placed
+    (decision 0052, rule 3), so the rows beside it are graded like those beside
+    any other event (rule 4; BG-224).
+    """
     anchors = _share_rows(_shell_events(geo), anchors, s_at)
+    if bands:
+        anchors = tuple(_window_rows(anchors, bands, s_at, report=False)[0])
     filled = _fill_gaps(anchors, s_at)
     filled = _refine_stations(filled, z0, z1, refine)
     crossings = _crossings_off_rows(key_crossing_stations(geo, filled), filled, s_at)
@@ -265,3 +344,7 @@ def _crossings_off_rows(crossings: Sequence[float], rows: Sequence[float], s_at)
     return tuple(own)
 
 
+def _rows_with_windows(geo, h: float, bands: Sequence) -> tuple[float, ...]:
+    """:func:`mesh_stations` at target edge ``h`` with the ends of ``bands``' span windows placed before the regular rows."""
+    z0, z1 = float(geo.stations[0].z), float(geo.stations[-1].z)
+    return _graded_stations(geo, _anchor_stations(geo, defining=False), lambda z: _target_edge(geo, z, h, None), z0, z1, (), bands)

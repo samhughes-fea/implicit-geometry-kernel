@@ -4,7 +4,6 @@ import numpy as np
 
 from implicit_geometry_kernel import Airfoil, BladeGeometry, Station
 from implicit_geometry_kernel.extract import extract_zero_loops, feature_curve
-from implicit_geometry_kernel.extract.curves import classify_trailing_edge
 from implicit_geometry_kernel.sdf import GeometrySolver
 from implicit_geometry_kernel.sdf.nodes import Circle
 
@@ -88,11 +87,3 @@ def test_feature_curve_two_circles():
     assert curve.shape == (3, 3)
     np.testing.assert_allclose(curve[:, 2], zs)
     np.testing.assert_allclose(curve[:, 0], 0.5, atol=1e-9)
-
-
-def test_classify_te_sharp_naca():
-    geo = _geo()
-    ring = geo.oml_polyline(4.0)
-    assert classify_trailing_edge(ring) in {"sharp", "blunt"}
-
-

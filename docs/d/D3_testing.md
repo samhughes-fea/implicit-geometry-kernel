@@ -47,12 +47,15 @@ slow test or a floor that a merge breaks shows red on `main` within about half a
 label a pull request `full-ci` when it touches the meshers or anything the slow tests
 cover. Every `pytest` job runs the tests on
 one worker per core (`pytest -n auto --dist worksteal`, pytest-xdist) with one BLAS thread
-per worker, and stops after 90 minutes. The 3.13 coverage run is two `coverage shard` jobs
-(`pytest --shard 1/2` and `2/2`, whole test files assigned longest first by the times in
+per worker, and stops after 90 minutes. The 3.13 coverage run is three `coverage shard` jobs
+(`pytest --shard 1/3` to `3/3`, whole test files assigned longest first by the times in
 `tests/shard_weights.json`); the job named `pytest (3.13)` combines their coverage data and
-applies the floors, and fails unless both shards passed. Refresh the times with
-`pytest -q -n auto --durations=0 > durations.txt && python scripts/shard_weights.py durations.txt`
-when the two shards drift apart by more than a few minutes. CI installs the pinned set in
+applies the floors, and fails unless every shard passed. Each shard job keeps its test
+times under coverage as the artifact `durations-shard-K`; when the shards drift apart
+by more than a few minutes, download all three from a full-tier run and run
+`python scripts/shard_weights.py durations-shard1.txt durations-shard2.txt durations-shard3.txt`. Times from a
+local run do not stand in for them: on 27 Dec two halves equal by local times, with or
+without coverage, took 27 and 52 minutes in CI. CI installs the pinned set in
 `requirements/ci.txt`; Dependabot proposes the bumps. GEOS comes from the Shapely
 wheel, so no job needs an apt mirror.
 

@@ -116,16 +116,43 @@ def test_a_transition_is_four_quads_on_two_inside_nodes():
 
 def test_held_lines_stand_clear_of_the_lines_that_are_there():
     u = np.linspace(0.0, 1.0, 101)
-    loop = SimpleNamespace(u=u, w=20.0 * u)  # twenty edges round the ring
+    loop = SimpleNamespace(u=u, w=20.0 * u, length=1.0)  # twenty edges round the ring
     live_a, held_1, held_2, live_b, met = ("a",), ("h", 1), ("h", 2), ("b",), ("m",)
     breaks = [[(("ring_start",), 0.0), (live_a, 0.2), (held_1, 0.2005), (held_2, 0.201), (live_b, 0.5),
                (met, 0.5), (("end", 1), 1.0)]]
-    mesher._space_held_lines(breaks, [frozenset({held_1, held_2, met})], [loop], frozenset(), [False])
+    mesher._space_held_lines(breaks, [frozenset({held_1, held_2, met})], [loop], [frozenset()], [0.0])
     at = dict(breaks[0])
     gaps = 20.0 * np.diff([at[live_a], at[held_1], at[held_2], at[live_b]])
     assert np.all(gaps >= mesher._HELD_CLEAR - 1e-12)
     assert at[live_a] == 0.2 and at[live_b] == 0.5  # lines that are there do not move
     assert at[met] == 0.5  # a held line on another stays on it
+
+
+def test_a_held_line_leaves_the_place_its_member_ended_at_gradually():
+    """BG-167: cleared of its neighbour at once, a web's old foot took the columns of a 20 mm bay sideways by half an edge."""
+    u = np.linspace(0.0, 1.0, 101)
+    loop = SimpleNamespace(u=u, w=20.0 * u, length=2.0)
+    z = [0.0, 0.02, 0.12, 0.42]
+    there, foot = ("a",), ("foot",)
+    breaks = [[(("ring_start",), 0.0), (there, 0.2), (foot, 0.201), (("end", 1), 1.0)] for _ in z]
+    mesher._space_held_lines(breaks, [frozenset()] + [frozenset({foot})] * 3, [loop] * 4, [frozenset()] * 4, z)
+    moved = np.array([dict(b)[foot] - 0.201 for b in breaks]) * loop.length
+    assert moved[0] == 0.0
+    assert np.all(np.diff(moved) <= mesher.LEAN * np.diff(z) + 1e-12)
+    assert moved[1] == pytest.approx(mesher.LEAN * 0.02)
+    assert dict(breaks[3])[foot] == pytest.approx(0.2 + mesher._HELD_CLEAR / 20.0)
+
+
+def test_the_strip_across_the_ring_start_is_as_wide_as_the_lines_that_are_left():
+    """BG-169: a line beside the ring start met it, and the next one, three edges away, was taken there with it."""
+    u = np.linspace(0.0, 1.0, 101)
+    loop = SimpleNamespace(u=u, w=20.0 * u, length=2.0, seam=0)
+    near, far, last = ("near",), ("far",), ("last",)
+    breaks = [[(("end", 0), 0.0), (near, 0.001), (far, 0.15), (last, 0.999), (("end", 1), 1.0)]]
+    mesher._meet_close_lines(breaks, [frozenset({near, far, last})], [loop], [frozenset()], [0.0], 0.1)
+    at = dict(breaks[0])
+    assert at[near] == 0.0 and at[last] == 1.0
+    assert at[far] == 0.15
 
 
 @pytest.fixture(scope="module")
@@ -184,3 +211,15 @@ def test_inside_nodes_are_on_the_section_at_their_own_span_position(tapered):
         assert distance < 1e-12  # R9.29: the closest point of the member's own section there
         checked += 1
     assert checked
+
+
+def test_a_strip_that_narrows_to_a_sliver_changes_count_a_row_earlier():
+    """BG-167: a pattern's inside edges are a third of its narrow edge, so not on a row under three merge distances."""
+    change = mesher._change_before_sliver
+    assert change([1, 1, 3, 1, 1], [0.97, 1.00, 1.26, 0.19, 0.14]) == [1, 1, 1, 1, 1]
+    assert change([3, 3, 3, 1], [1.52, 1.52, 1.19, 0.28]) == [3, 3, 1, 1]
+    # A row too wide for one column keeps its three, and a narrow row with room for the pattern keeps it.
+    assert change([3, 3, 1], [1.60, 1.52, 0.28]) == [3, 3, 1]
+    assert change([3, 3, 1], [1.60, 1.19, 0.90]) == [3, 3, 1]
+    # A row between five columns and one is left: five to one is no pattern.
+    assert change([5, 3, 1], [4.60, 1.40, 0.28]) == [5, 3, 1]

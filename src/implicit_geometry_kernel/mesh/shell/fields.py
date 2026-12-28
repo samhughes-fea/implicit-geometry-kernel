@@ -15,12 +15,15 @@ from typing import Any, Mapping, Sequence
 
 import numpy as np
 
+
 from implicit_geometry_kernel._numeric import segment_param
+from implicit_geometry_kernel.geos import signed_area
 from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES
 
 from implicit_geometry_kernel.blade.loft.parallel_cuts import shell_graph_at
+from implicit_geometry_kernel.mesh.extent_checks import extent_problems
 from implicit_geometry_kernel.mesh.shell.face_coordinates import FACE_HOST, RUN_SURFACES, face_coordinates
-from implicit_geometry_kernel.blade.hosts import resolve_insets
+from implicit_geometry_kernel.blade.hosts import check_rule_on_piece, piece_map, region_of, resolve_insets
 from implicit_geometry_kernel.blade.skeleton import run_t
 
 
@@ -38,11 +41,27 @@ def _project_t(points: np.ndarray, xy: np.ndarray) -> float:
     return float(tt[k] + w[k] * (tt[k + 1] - tt[k]))
 
 
+#: Surfaces that lie in a plane of constant ``z``; every other element is on a run of the shell graph.
+_PLANE_SURFACES = ("rib", "tip_closure")
+
+#: How far into its bay, as a share of the way to the element's centroid, a node is read on a partition
+#: that its own row no longer has.
+_INSIDE_BAY = 1e-6
+
+#: Mesh rows searched for an element's partition where the section at the element
+#: has none: the two ends of its bay and one row either side.
+_NEAR_ROWS = 4
+
+
 def element_tz(mesh, geo) -> tuple[np.ndarray, np.ndarray]:
     """``(t, z)`` of each element's centroid on its partition's patch.
 
     ``t`` is NaN for rib and tip-closure elements, which have no (t, z) patch.
-    ``z`` is the centroid's span position for every element.
+    ``z`` is the centroid's span position. Where the element's partition is not in
+    the section there, both are read where it is: the mean over the element's
+    nodes that have the partition (BG-136), and with no such node the closest
+    point on the partition at the nearest mesh station that has it (BG-201). A
+    layer or a field given on the partition is then looked up on its span.
     """
     nodes = np.asarray(mesh.nodes, float)
     n = len(mesh.elements)
@@ -52,17 +71,32 @@ def element_tz(mesh, geo) -> tuple[np.ndarray, np.ndarray]:
     for i, conn in enumerate(mesh.elements):
         c = nodes[list(conn)].mean(axis=0)
         z[i] = float(c[2])
-        if mesh.surface[i] not in ("skin", "web"):
+        if mesh.surface[i] in _PLANE_SURFACES:
             continue
         key = round(float(c[2]), 9)
         graph = cache.get(key)
         if graph is None:
             graph = shell_graph_at(geo, float(c[2]))
             cache[key] = graph
-        runs = {r.name: r for r in graph.loop + graph.webs}
+        runs = {r.name: r for r in (*graph.loop, *graph.webs, *graph.branches)}
         run = runs.get(mesh.partition[i])
         if run is not None:
             t[i] = _project_t(np.asarray(run.points, float), c[:2])
+            continue
+        # An element that lies in one station's plane (where partitions merge on a
+        # row) has its centroid off the mid-surface; its nodes are on it.
+        at_nodes = np.array([_node_t_on(geo, cache, mesh.partition[i], nodes[j]) for j in conn])
+        if np.isfinite(at_nodes).any():
+            on = np.isfinite(at_nodes)
+            z_on = nodes[list(conn), 2][on]
+            # The mean of equal numbers can round past them, off the partition's end.
+            t[i], z[i] = float(at_nodes[on].mean()), float(np.clip(z_on.mean(), z_on.min(), z_on.max()))
+            continue
+        for zj in sorted(_mesh_stations(mesh), key=lambda v: abs(v - z[i]))[:_NEAR_ROWS]:
+            t_row = _node_t_on(geo, cache, mesh.partition[i], np.array([c[0], c[1], zj]))
+            if np.isfinite(t_row):
+                t[i], z[i] = t_row, zj
+                break
     return t, z
 
 
@@ -122,7 +156,7 @@ def _patch_for(mesh, geo, patches: dict, part: str, n_t: int, curvature_tol: flo
     present = []
     for zs in sorted(float(v) for v in mesh.stations):
         graph = shell_graph_at(geo, zs)
-        if any(r.name == part for r in graph.loop + graph.webs):
+        if any(r.name == part for r in (*graph.loop, *graph.webs, *graph.branches)):
             present.append(zs)
     try:
         patch = PartitionPatch(geo, part, present, n_t=n_t, sampling="flag", curvature_tol=curvature_tol)
@@ -408,7 +442,7 @@ def element_curvature(mesh, geo, *, n_t: int = 33, curvature_tol: float = 1e-6,
     n = len(mesh.elements)
     out = _empty_curvature(n)
     elnorm = element_normals(mesh) if orient == "mesh" else None
-    flat = [i for i in range(n) if mesh.surface[i] not in ("skin", "web")]
+    flat = [i for i in range(n) if mesh.surface[i] in _PLANE_SURFACES]
     if flat:
         sign = 1.0 if elnorm is None else np.where(elnorm[flat, 2] < 0.0, -1.0, 1.0)
         _put(out, flat, _flat_plane(len(flat), sign))
@@ -416,7 +450,7 @@ def element_curvature(mesh, geo, *, n_t: int = 33, curvature_tol: float = 1e-6,
     patches: dict = {}
     by_part: dict = {}
     for i, part in enumerate(mesh.partition):
-        if mesh.surface[i] in ("skin", "web"):
+        if mesh.surface[i] not in _PLANE_SURFACES:
             by_part.setdefault(part, []).append(i)
     for part, members in by_part.items():
         idx = np.asarray(members, int)
@@ -481,6 +515,26 @@ def _corner_tz(mesh, geo, partition: str, members: Sequence[int]) -> dict[int, t
     return out
 
 
+def _corner_t_past_ends(mesh, geo, partition: str, conn, t: np.ndarray) -> np.ndarray:
+    """Corner ``t`` on a loop partition from the nodes' arc positions: below 0 or above 1 past its ends."""
+    arc = np.asarray(getattr(mesh, "node_arc", ()), float)
+    host = tuple(getattr(mesh, "node_host", ()))
+    nodes = np.asarray(mesh.nodes, float)
+    if len(arc) != len(nodes) or any(host[k] != "loop" for k in conn):
+        return t
+    out = np.array(t, float)
+    for q, k in enumerate(conn):
+        every = shell_graph_at(geo, float(nodes[k, 2])).arc_intervals()
+        if partition not in every:
+            return t
+        a0, a1 = every[partition]
+        ring = max(b for _a, b in every.values())
+        a = float(arc[k])
+        a += ring * round((0.5 * (a0 + a1) - a) / ring)  # the turn of the loop nearest the partition
+        out[q] = (a - a0) / (a1 - a0)
+    return out
+
+
 def surface_tensors(mesh, geo, *, partition: str, at: str = "nodes", order: int = 2,
                     n_t: int = 33) -> TensorSamples:
     """Fundamental forms, shape operator, H, K and area element on one partition (decision 0017).
@@ -499,7 +553,7 @@ def surface_tensors(mesh, geo, *, partition: str, at: str = "nodes", order: int 
     geo:
         The blade the mesh was made from.
     partition:
-        A skin, web or stringer partition name.
+        A skin, web, stringer or trailing-edge bond partition name.
     at:
         ``"nodes"`` (each node of the partition's elements at its own (t, z),
         so a node on a partition boundary takes this side's values),
@@ -533,6 +587,7 @@ def surface_tensors(mesh, geo, *, partition: str, at: str = "nodes", order: int 
     if patch is None:
         raise ValueError(f"no patch could be built for partition {partition!r}")
     tz = _corner_tz(mesh, geo, partition, members)
+    shared = tuple(getattr(mesh, "partition_shares", ()) or ())
     node: list[int] = []
     elem: list[int] = []
     xi: list[float] = []
@@ -554,6 +609,10 @@ def surface_tensors(mesh, geo, *, partition: str, at: str = "nodes", order: int 
             c = np.array([tz[k] for k in conn])
             if not np.all(np.isfinite(c)):
                 continue
+            if at == "centroids" and shared and len(shared[i]) > 1:
+                # corners past the partition's end are read there, so the centroid is the element's own (R9.42);
+                # at Gauss points the corners stay on the partition, whose area the element then integrates
+                c[:, 0] = _corner_t_past_ends(mesh, geo, partition, conn, c[:, 0])
             if at == "centroids":
                 pts = [(np.nan, np.nan, np.nan, c.mean(axis=0), np.nan)]
             elif len(conn) == 4:
@@ -576,7 +635,7 @@ def surface_tensors(mesh, geo, *, partition: str, at: str = "nodes", order: int 
                 eta.append(b)
                 wt.append(ww)
                 jacs.append(jac)
-                ts.append(float(p[0]))
+                ts.append(float(min(max(p[0], 0.0), 1.0)))
                 zs.append(float(p[1]))
     m = len(ts)
     if at != "nodes":
@@ -685,12 +744,19 @@ def area_report(mesh, geo, *, n_t: int = 33) -> dict[str, dict[str, float]]:
         for p in (np.asarray(mesh.nodes, float)[list(c)] for c in mesh.elements)])
     out: dict[str, dict[str, float]] = {}
     patches: dict = {}
-    for part in sorted({p for p, s in zip(mesh.partition, mesh.surface) if s not in ("rib", "tip_closure")}):
+    # an element that covers a second partition counts on each at its share (R9.42)
+    shared = tuple(getattr(mesh, "partition_shares", ()) or ())
+    on: dict[str, list[tuple[int, float]]] = {}
+    for i, part in enumerate(mesh.partition):
+        if mesh.surface[i] not in ("rib", "tip_closure"):
+            for name, share in (shared[i] if shared else ((part, 1.0),)):
+                on.setdefault(name, []).append((i, float(share)))
+    for part in sorted(on):
         patch = _patch_for(mesh, geo, patches, part, n_t, 1e-6)
         if patch is None:
             continue
         true = patch.area()
-        meshed = float(sum(areas[i] for i, p in enumerate(mesh.partition) if p == part))
+        meshed = float(sum(areas[i] * share for i, share in on.get(part, ())))
         out[part] = {"patch": true, "mesh": meshed, "rel_error": (meshed - true) / true}
     return out
 
@@ -727,10 +793,24 @@ def _node_t_on(geo, cache: dict, part: str, xyz: np.ndarray) -> float:
     if graph is None:
         graph = shell_graph_at(geo, float(xyz[2]))
         cache[key] = graph
-    for r in graph.loop + graph.webs:
+    for r in (*graph.loop, *graph.webs, *graph.branches):
         if r.name == part:
             return _project_t(np.asarray(r.points, float), xyz[:2])
     return float("nan")
+
+
+def _node_t_in_bay(geo, cache: dict, part: str, xyz: np.ndarray, z_inside: float) -> float:
+    """A node's ``t`` on a partition, read just inside the element's bay where the node's own row has no such partition.
+
+    An element is named from its bay's lower station (decision 0018). At a row where the section's
+    partitions change, the partition ends in the limit from inside the bay, and the section on the row
+    itself no longer has it (BG-214).
+    """
+    t = _node_t_on(geo, cache, part, xyz)
+    if np.isfinite(t) or z_inside == float(xyz[2]):
+        return t
+    inside = float(xyz[2]) + _INSIDE_BAY * (z_inside - float(xyz[2]))
+    return _node_t_on(geo, cache, part, np.array([xyz[0], xyz[1], inside]))
 
 
 def _mesh_stations(mesh) -> tuple[float, ...]:
@@ -741,50 +821,93 @@ def _mesh_stations(mesh) -> tuple[float, ...]:
     return tuple(sorted({round(float(v), 9): float(v) for v in z}.values()))
 
 
-def _covered_share(extent, nt: np.ndarray, nz: np.ndarray, zc: float) -> float:
-    """Share of an element's width in ``t`` that an extent covers, averaged over its node rows.
+def _clip(p: np.ndarray, d: np.ndarray) -> np.ndarray:
+    """The part of polygon ``p`` where ``d``, given at its corners and linear between them, is not negative."""
+    out = []
+    for a, b, da, db in zip(p, np.roll(p, -1, axis=0), d, np.roll(d, -1)):
+        if da >= 0.0:
+            out.append(a)
+        if (da >= 0.0) != (db >= 0.0):
+            out.append(a + (b - a) * (da / (da - db)))
+    return np.asarray(out, float).reshape(-1, 2)
 
-    The element's nodes are grouped by station (equal ``z``); on each row with
-    two nodes or more, the share is the overlap of the row's ``t`` interval with
-    the extent's window at that ``z``; an element with no such row takes its own
-    ``t`` interval against the window at the centroid. An element outside the extent's span
-    window (judged at the centroid, since span ends are stations) has none.
+
+def _covered_share(extent, nt: np.ndarray, nz: np.ndarray, zc: float) -> float:
+    """Share of an element's ``(t, z)`` area that an extent covers (R9.38).
+
+    The element, in the order of its nodes, is clipped by the extent's two edges,
+    each linear in ``z`` across the element. An element with no area in ``(t, z)``
+    takes its ``t`` interval against the window at the centroid. An element outside
+    the extent's span window (judged at the centroid, since span ends are stations)
+    has none.
     """
-    if extent.z_range is not None and not extent.z_range[0] <= zc <= extent.z_range[1]:
-        return 0.0
     zr = extent.z_range
-    rows: dict = {}
-    for t, z in zip(nt, nz):
-        rows.setdefault(round(float(z), 9), []).append(float(t))
-    shares = []
-    for zk, ts in rows.items():
-        if len(ts) < 2:
-            continue
-        a, b = min(ts), max(ts)
-        t0, t1 = extent.t_window(min(max(zk, zr[0]), zr[1]) if zr is not None else zk)
-        t0, t1 = float(t0), float(t1)
-        if b - a <= 1e-12:
-            shares.append(1.0 if t0 <= a <= t1 else 0.0)
-        else:
-            shares.append(max(0.0, min(b, t1) - max(a, t0)) / (b - a))
-    if not shares and len(nt) >= 2:
-        # No two nodes on one row (a triangle that zips two lines meeting between
-        # stations): the share is the element's own t interval at its centroid (BG-134).
-        a, b = float(np.min(nt)), float(np.max(nt))
-        t0, t1 = (float(v) for v in extent.t_window(zc))
-        if b - a <= 1e-12:
+    if zr is not None and not zr[0] <= zc <= zr[1]:
+        return 0.0
+
+    def window(z: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+        t0, t1 = extent.t_window(np.clip(z, *zr) if zr is not None else z)
+        return np.broadcast_to(np.asarray(t0, float), z.shape), np.broadcast_to(np.asarray(t1, float), z.shape)
+
+    p = np.column_stack([nt, nz]).astype(float)
+    whole = abs(signed_area(p)) if len(p) >= 3 else 0.0
+    a, b = float(np.min(nt)), float(np.max(nt))
+    flat = DEFAULT_TOLERANCES.solve
+    if whole <= flat * max(b - a, flat):
+        t0, t1 = (float(v[0]) for v in window(np.array([zc])))
+        if b - a <= flat:
             return 1.0 if t0 <= a <= t1 else 0.0
         return max(0.0, min(b, t1) - max(a, t0)) / (b - a)
-    return float(np.mean(shares)) if shares else 0.0
+    inside = _clip(p, p[:, 0] - window(p[:, 1])[0])
+    if len(inside) >= 3:
+        inside = _clip(inside, window(inside[:, 1])[1] - inside[:, 0])
+    return abs(signed_area(inside)) / whole if len(inside) >= 3 else 0.0
 
 
-def _strictly_both_sides(band, t: np.ndarray, z: np.ndarray, tol: float = 1e-6) -> bool:
-    """True when some nodes are inside the band and others outside, beyond ``tol`` of its edges."""
+#: A share this close to none or all of an element's width is none or all of it,
+#: where a layer's edge stands on a mesh line near it: an edge drawn on a line and
+#: a hair off it makes no partial ply (R9.36).
+_WHOLE_SHARE = 1e-2
+
+
+def _edge_offsets(mesh) -> dict:
+    """``{(band, edge, z): metres}``: how far each layer edge's mesh line stands from the edge (R9.36).
+
+    Holds the edges that moved or that change line along the span (R9.37), only.
+    """
+    out: dict = {}
+    for line in getattr(mesh, "skeleton", ()):
+        key = line.key[2] if line.kind == "web_line" else line.key
+        if key[0] == "band":
+            out.update({(key[1], key[2], round(float(z), 9)): abs(d)
+                        for z, d, held in zip(mesh.stations, line.offset, line.held) if d or (len(key) > 3 and not held)})
+    return out
+
+
+def _edge_slack(offsets: dict, cache: dict, part: str, name: str, z: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """The offsets of band ``name``'s two edges at stations ``z``, in the host's own ``t``."""
+    slack = np.zeros((2, len(z)))
+    for m, zm in enumerate(np.round(z, 9)):
+        for k in (0, 1):
+            d = offsets.get((name, k, float(zm)))
+            if d is not None:
+                run = next(r for r in cache[float(zm)].loop + cache[float(zm)].webs if r.name == part)
+                slack[k, m] = d / float(np.sum(np.linalg.norm(np.diff(np.asarray(run.points, float)[:, :2], axis=0), axis=1)))
+    return slack[0], slack[1]
+
+
+def _strictly_both_sides(band, t: np.ndarray, z: np.ndarray, slack: tuple[Any, Any] = (0.0, 0.0), tol: float = 1e-6) -> bool:
+    """True when some nodes are inside the band and others outside, beyond ``tol`` of its edges.
+
+    ``slack`` is how far each edge's mesh line stands from the edge, in ``t``: an
+    edge on such a line is on an element edge, not inside the element.
+    """
     za, zb = band.z_range if band.z_range is not None else (-np.inf, np.inf)
     t0, t1 = band.t_window(np.clip(z, za, zb) if band.z_range is not None else z)
     ztol = tol * max(1.0, float(np.max(np.abs(z))))
-    inside = (t > t0 + tol) & (t < t1 - tol) & (z > za + ztol) & (z < zb - ztol)
-    outside = (t < t0 - tol) | (t > t1 + tol) | (z < za - ztol) | (z > zb + ztol)
+    s0, s1 = slack
+    inside = (t > t0 + s0 + tol) & (t < t1 - s1 - tol) & (z > za + ztol) & (z < zb - ztol)
+    outside = (t < t0 - s0 - tol) | (t > t1 + s1 + tol) | (z < za - ztol) | (z > zb + ztol)
     return bool(inside.any() and outside.any())
 
 
@@ -843,6 +966,7 @@ def assign_sub_partitions(mesh, geo, subs: Sequence[Any], thickness: np.ndarray 
     t, z = element_tz(mesh, geo)
     nodes = np.asarray(mesh.nodes, float)
     cache: dict = {}
+    offsets = _edge_offsets(mesh)
     for i, part in enumerate(mesh.partition):
         bands = by_host.get(part)
         if not bands or not np.isfinite(t[i]):
@@ -859,7 +983,7 @@ def assign_sub_partitions(mesh, geo, subs: Sequence[Any], thickness: np.ndarray 
         ok = np.isfinite(nt)
         if ok.sum() >= 2:
             for s in bands:
-                if _strictly_both_sides(s, nt[ok], nz[ok]):
+                if _strictly_both_sides(s, nt[ok], nz[ok], _edge_slack(offsets, cache, part, s.name, nz[ok])):
                     straddles[i] = True
                     break
     if np.any(th < 0.0):
@@ -876,7 +1000,7 @@ class LayerAssignment:
     layers, layer_thicknesses:
         Per element, the keys and thicknesses (m) of the extents that cover it,
         innermost first; empty where none does. A layer an element carries in
-        part (``mesh_lines="span"``) has its thickness times its share.
+        part (``layer_shares``) has its thickness times its share.
     covered:
         True where at least one extent covers the element.
     straddles:
@@ -886,7 +1010,8 @@ class LayerAssignment:
     layer_shares:
         Per element, aligned with ``layers``: the share of the element's width
         each layer covers, 1 for a whole layer and below 1 where the edge of a
-        ``mesh_lines="span"`` extent crosses the element.
+        ``mesh_lines="span"`` extent crosses the element, or an edge that stands
+        on a mesh line close to it does.
     layer_angles:
         Per element, aligned with ``layers``: the fibre angle (rad) each layer's
         rule gives, about the element normal from ``e1`` of its laminate frame E,
@@ -907,12 +1032,15 @@ def assign_layer_extents(mesh, geo, extents: Sequence[Any]) -> LayerAssignment:
 
     An extent with ``mesh_lines="all"`` covers an element when the centroid's
     ``(t, z)`` on the element's partition lies in it. An extent with
-    ``mesh_lines="span"`` covers the share of the element's width in ``t``
-    that its window overlaps (averaged over the element's two station rows;
-    span ends are stations, so in ``z`` an element is in or out), and the
+    ``mesh_lines="span"`` covers the share of the element's ``(t, z)`` area
+    that lies in its window (span ends are stations, so in ``z`` an element
+    is in or out), and the
     element carries the layer's thickness times that share: the element's
     areal mass and membrane stiffness then match a mesh with a line at the
-    edge, without the line (decision 0031). The covering extents are ordered
+    edge, without the line (decision 0031). An extent with ``mesh_lines="all"``
+    whose edge stands on another mesh line close to it
+    (``SkeletonLine.offset``) is shared out the same way, so its area is
+    kept to 1 % of an element's width at each edge. The covering extents are ordered
     by ``position`` (innermost first, ties in the order given). Rib and
     tip-closure elements, which have no ``(t, z)``, are never covered. Where an
     extent carries a fibre rule, each covered element's angle for that layer is
@@ -942,15 +1070,7 @@ def assign_layer_extents(mesh, geo, extents: Sequence[Any]) -> LayerAssignment:
         answer on an element its extent covers.
     """
     extents = list(resolve_insets(extents, geo, _mesh_stations(mesh)))
-    # The checks of ``structure.check_layer_extents``, inline: ``mesh`` does not import ``structure``.
-    problems: list[str] = []
-    seen: set = set()
-    for k, a in enumerate(extents):
-        if a.name in seen:
-            problems.append(f"duplicate layer extent name {a.name!r}")
-        seen.add(a.name)
-        problems += [f"layer {a.layer!r} overlaps itself on {a.host!r} ({a.name!r}, {b.name!r})"
-                     for b in extents[k + 1:] if a.layer == b.layer and a.band.overlaps(b.band)]
+    problems = extent_problems(extents)
     if problems:
         raise ValueError("; ".join(problems))
     n = len(mesh.elements)
@@ -969,41 +1089,86 @@ def assign_layer_extents(mesh, geo, extents: Sequence[Any]) -> LayerAssignment:
     t, z = element_tz(mesh, geo)
     nodes = np.asarray(mesh.nodes, float)
     cache: dict = {}
+    offsets = _edge_offsets(mesh)
+    moved = {name for name, _edge, _z in offsets}
+    rank = {id(e): k for k, e in enumerate(extents[k] for k in order)}
+    shared = tuple(getattr(mesh, "partition_shares", ()) or ())
     for i, part in enumerate(mesh.partition):
-        on_host = by_host.get(part)
-        if not on_host:
+        # An element beside a strip too narrow for elements of its own covers the strip,
+        # and takes the layers of the strip's partition at the strip's share of it (R9.42).
+        parts = shared[i] if shared and len(shared[i]) > 1 else ((part, 1.0),)
+        if not any(name in by_host or region_of(name) in by_host for name, _s in parts):
             continue
         conn = list(mesh.elements[i])
-        nt = np.array([_node_t_on(geo, cache, part, nodes[j]) for j in conn])
         nz = nodes[conn, 2]
-        ok = np.isfinite(nt)
-        if not np.isfinite(t[i]):
-            if not ok.any():
+        found: dict = {}
+        for name, weight in parts:
+            on_host = by_host.get(name, [])
+            # A layer hosted on the region covers its pieces, t running over them in turn (R9.43);
+            # a layer given on the piece itself stands for that layer there.
+            on_region: list = []
+            to_region = (0.0, 1.0)
+            if region_of(name) != name and region_of(name) in by_host:
+                own = {e.layer for e in on_host}
+                graph_key = round(float(z[i]), 9)
+                if graph_key not in cache:
+                    cache[graph_key] = shell_graph_at(geo, float(z[i]))
+                graph = cache[graph_key]
+                found_map = piece_map((*graph.loop, *graph.webs, *graph.branches), name)
+                if found_map is not None:
+                    to_region = found_map
+                    on_region = [e for e in by_host[region_of(name)] if e.layer not in own]
+            if not on_host and not on_region:
                 continue
-            # An element that lies in one station's plane (where partitions merge on a
-            # row) has its centroid off the mid-surface; its nodes are on it (BG-136).
-            t[i] = float(np.mean(nt[ok]))
-        keys, ts, ss, src = [], [], [], []
-        for e in on_host:
-            if getattr(e, "mesh_lines", "all") == "span":
-                share = _covered_share(e, nt[ok], nz[ok], float(z[i])) if ok.sum() >= 2 else float(e.contains(t[i], z[i]))
+            nt = np.array([_node_t_in_bay(geo, cache, name, nodes[j], float(nz.mean())) for j in conn])
+            ok = np.isfinite(nt)
+            if name == part:
+                if not np.isfinite(t[i]):
+                    if not ok.any():
+                        continue
+                    # An element that lies in one station's plane (where partitions merge on a
+                    # row) has its centroid off the mid-surface; its nodes are on it (BG-136).
+                    t[i] = float(np.mean(nt[ok]))
+                t_on = float(t[i])
+            elif ok.any():
+                t_on = float(np.mean(nt[ok]))
             else:
-                share = 1.0 if bool(e.contains(t[i], z[i])) else 0.0
-            if share <= 1e-9:
                 continue
-            th = float(e.thickness_at(t[i], z[i])) if bool(e.contains(t[i], z[i])) else _thickness_inside(e, t[i], z[i])
-            if th < 0.0:
-                raise ValueError(f"layer extent {e.name!r} has a negative thickness")
-            keys.append(e.layer)
-            ts.append(th * share)
-            ss.append(share)
-            src.append(e)
-        if keys:
-            layers[i], thick[i], shares[i], sources[i] = tuple(keys), tuple(ts), tuple(ss), tuple(src)
+            piece_t, piece_nt = t_on, nt
+            for e in (*on_host, *on_region):
+                if e in on_region:
+                    t_on, nt = to_region[0] + to_region[1] * piece_t, to_region[0] + to_region[1] * piece_nt
+                    # A region's layer has no mesh line on a piece, so it is taken at its covered share.
+                    share = _covered_share(e, nt[ok], nz[ok], float(z[i])) if ok.sum() >= 2 else float(e.contains(t_on, z[i]))
+                    share = 0.0 if share <= _WHOLE_SHARE else 1.0 if share >= 1.0 - _WHOLE_SHARE else share
+                elif getattr(e, "mesh_lines", "all") == "span":
+                    share = _covered_share(e, nt[ok], nz[ok], float(z[i])) if ok.sum() >= 2 else float(e.contains(t_on, z[i]))
+                elif e.name in moved and ok.sum() >= 2:
+                    share = _covered_share(e, nt[ok], nz[ok], float(z[i]))
+                    share = 0.0 if share <= _WHOLE_SHARE else 1.0 if share >= 1.0 - _WHOLE_SHARE else share
+                else:
+                    share = 1.0 if bool(e.contains(t_on, z[i])) else 0.0
+                share *= weight
+                if share <= 1e-9:
+                    continue
+                if e in on_region:
+                    check_rule_on_piece(e, name)
+                th = float(e.thickness_at(t_on, z[i])) if bool(e.contains(t_on, z[i])) else _thickness_inside(e, t_on, z[i])
+                if th < 0.0:
+                    raise ValueError(f"layer extent {e.name!r} has a negative thickness")
+                was = found.get(e.layer)
+                found[e.layer] = (rank[id(e)], th * share, share, e) if was is None else (
+                    was[0], was[1] + th * share, was[2] + share, was[3])
+            t_on, nt = piece_t, piece_nt
+            if name == part and ok.sum() >= 2:
+                straddles[i] = any(_strictly_both_sides(e, nt[ok], nz[ok], _edge_slack(offsets, cache, part, e.name, nz[ok]))
+                                   for e in on_host
+                                   if getattr(e, "mesh_lines", "all") == "all")
+        if found:
+            stack = sorted(found.items(), key=lambda item: item[1][0])
+            layers[i] = tuple(key for key, _v in stack)
+            thick[i], shares[i], sources[i] = (tuple(v[k] for _key, v in stack) for k in (1, 2, 3))
             covered[i] = True
-        if ok.sum() >= 2:
-            straddles[i] = any(_strictly_both_sides(e, nt[ok], nz[ok]) for e in on_host
-                               if getattr(e, "mesh_lines", "all") == "all")
     angles: tuple[tuple[float, ...], ...] = ()
     if any(getattr(e, "fibre", None) is not None for e in extents):
         from implicit_geometry_kernel.mesh.shell.fibre import layer_angles

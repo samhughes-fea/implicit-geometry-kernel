@@ -199,6 +199,53 @@ raises a `ValueError`. Code that read `doc["outer_shape_bem"]` reads
 example 08's `load_windio` with its twist mirrored (BG-071); build it with
 `BladeGeometry.from_windio` instead.
 
+## 0.9.18 to 0.9.19: the old names of the thin-wall integrals are gone
+
+| Old | Use instead |
+|---|---|
+| `geometric_integrals(cut)`, `blade.geometric_integrals(cut)` | `SectionCut.integrals()` or `integration.thin_wall_integrals(cut)` |
+| `GeometricIntegrals`, `blade.JetIntegrals`, `integration.ThinWallTensors` | `integration.ThinWallIntegrals` |
+| `integration.thin_wall_tensors(...)` | `integration.thin_wall_integrals(midline, thickness)` |
+
+`thin_wall_integrals` keeps each wall's own bending (the `t^3/12` terms) that the old
+centre-line sums of `geometric_integrals` left out, so its second moments of a thick skin
+are a little larger (R7.24). The module `blade.geometric` is gone too.
+
+## 0.9.17 to 0.9.18: the names deprecated in 0.9.15 are gone
+
+The old names in the two "0.9.14 to 0.9.15" tables below no longer import, and the
+`SECTION_GEOMETRY_*` environment variables are ignored. Run a program on 0.9.17 with
+`python -W error::DeprecationWarning` to find what it still uses.
+
+The five old names of the thin-wall integrals warned until 0.9.19, which removes them:
+
+| Old | Use instead |
+|---|---|
+| `geometric_integrals(cut)`, `blade.geometric_integrals(cut)` | `SectionCut.integrals()` or `integration.thin_wall_integrals(cut)` |
+| `GeometricIntegrals`, `blade.JetIntegrals`, `integration.ThinWallTensors` | `integration.ThinWallIntegrals` |
+| `integration.thin_wall_tensors(...)` | `integration.thin_wall_integrals(midline, thickness)` |
+
+## 0.9.17 to 0.9.18: the shell mesh's element size
+
+Expect about half the elements at the same `h` as in 0.9.17. `h` is now the target
+edge (decision 0052): 0.9.17 halved most span bays and gave every strip between two
+mesh lines the largest column count any station needed, so its typical edge was near
+`h / 2`. Halve `h` to get the old density.
+
+Column counts now follow each strip's width along the span, and where a count changes
+the bay holds a pattern of skewed quads. For one count per strip along the whole span,
+as before, call `column_shell_mesh(geo, h=h, counts="span")`: no bay has a count
+change, and the columns thin where a strip narrows.
+
+## 0.9.17 to 0.9.18: reading spar caps from windIO
+
+| 0.9.17 | 0.9.18 |
+|---|---|
+| `blade_from_windio(path, cap_id="between_webs")` took any one-sided layer lying between the outermost web feet at some station as a spar cap, over its whole span, and added the thicknesses of all of them | Only for a file that names no layer as a cap: the caps are the unidirectional layers (orthotropic, `E1 >= 2 E2`, from the file's `materials`) of the web box that holds the most unidirectional thickness on both sides, at every station; a layer is no longer taken by its position alone, and a triaxial ply or core over the cap is skin. A file that names its caps is read as before (BG-208) |
+| `cap_id="between_webs"` read any file | It raises `ValueError` where the file cannot say: no `materials`, the two sides' caps in different web boxes, or a layer that is the cap at one station and in another box at another. The message lists what was found per side; name the caps with `cap_id=["<suction cap layer>", "<pressure cap layer>"]` |
+| the default reading (`cap_id=None`) of a file with webs and no layer named as a cap gave 5 mm placeholder caps silently | It gives the same placeholders and a `UserWarning` (BG-208); pass `cap_id` to read the file's caps. A test suite run with warnings as errors sees it as an error |
+| `structure` mappings given to the `windio_arc` cap functions with `cap_id="between_webs"` | They need the file's materials under `structure["materials"]`; `blade_from_windio` adds them |
+
 ## 0.9.16 to 0.9.17: the mesh's laminate frame on a bent axis
 
 The laminate frame E of the shell mesh takes `e1` from the blade's reference axis
@@ -217,9 +264,10 @@ one the kernel's layer angles are measured from.
 ## 0.9.14 to 0.9.15: helpers leaving the public API, gone in 0.9.18
 
 The shrink of the public API review (plan AF4): names in the internal tier of
-`tiers.toml` left `__all__`. Each still imports in 0.9.15 with a
-`DeprecationWarning` and leaves the public API in 0.9.18; the module it lives
-in is internal and can change in any release.
+`tiers.toml` left `__all__`. Each still imported from 0.9.15 to 0.9.17 with a
+`DeprecationWarning` and left the public API in 0.9.18; the module it lives
+in is internal and can change in any release. `classify_trailing_edge` is
+gone altogether.
 
 | Left the public API | Use instead |
 |---|---|
@@ -263,8 +311,9 @@ in is internal and can change in any release.
 
 ## 0.9.14 to 0.9.15: renamed public names, old names gone in 0.9.18
 
-The renames of the public API review (plan AF3). Each old name still works in
-0.9.15 with a `DeprecationWarning` and leaves the public API in 0.9.18.
+The renames of the public API review (plan AF3). Each old name still worked from
+0.9.15 to 0.9.17 with a `DeprecationWarning` and is gone in 0.9.18. An old
+environment variable is ignored without a warning.
 
 | Old | Use instead |
 |---|---|

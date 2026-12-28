@@ -63,12 +63,12 @@ def test_callable_path_does_not_morph_again():
         )
 
     def fail_morph(*_args, **_kwargs):
-        raise AssertionError("_morph_surfaces must not run on a callable section")
+        raise AssertionError("_morph_sides must not run on a callable section")
 
     import implicit_geometry_kernel.blade.loft.loft_cut as loft_cut
 
-    original = loft_cut._morph_surfaces
-    loft_cut._morph_surfaces = fail_morph
+    original = loft_cut._morph_sides
+    loft_cut._morph_sides = fail_morph
     try:
         geo = BladeGeometry.from_section(
             section, (0.0, 4.0), 1e-4, "0A-LC-0R", 0.002, knots=(1.0,), n_airfoil_points=49,
@@ -78,7 +78,7 @@ def test_callable_path_does_not_morph_again():
             gap = polyline_gap(placed_oml(section(z)), geo.oml_polyline(z)[:, :2])
             assert gap <= 1e-4 + 1e-12
         # the station table still morphs
-        loft_cut._morph_surfaces = original
+        loft_cut._morph_sides = original
         stations = [
             Station(0.0, 2.0, circle, pitch_axis=0.5),
             Station(4.0, 1.0, foil, pitch_axis=0.5),
@@ -91,11 +91,11 @@ def test_callable_path_does_not_morph_again():
             called["n"] += 1
             return original(*args, **kwargs)
 
-        loft_cut._morph_surfaces = count
+        loft_cut._morph_sides = count
         table.interpolate(1.0)
         assert called["n"] == 1
     finally:
-        loft_cut._morph_surfaces = original
+        loft_cut._morph_sides = original
 
 
 def test_tuple_return_and_endpoint_exact():
@@ -110,3 +110,19 @@ def test_tuple_return_and_endpoint_exact():
     assert offset == pytest.approx((0.1, -0.2))
     chord, twist, pitch, offset, _surfaces = geo.interpolate(1.0)
     assert (chord, twist, pitch) == pytest.approx((1.5, 3.0, 0.3))
+
+
+@pytest.mark.parametrize("layout", ["0A-LC-0R", "2D-F-LC-0R"])
+def test_a_blade_from_sampled_sections_meshes_and_cuts(layout):
+    # BG-230: the loft of a blade from sampled sections returned a plain tuple, without the
+    # side curves the shell mesher reads
+    from implicit_geometry_kernel.mesh import shell_mesh
+
+    foil = Airfoil.naca4("0018")
+    geo = BladeGeometry.from_section(lambda z: (1.0 - 0.04 * z, 0.0, 0.3, (0.0, 0.0), foil), (0.0, 4.0), 1e-3,
+                                     layout, 0.002, n_airfoil_points=61, pitch_axis=0.3)
+    mesh = shell_mesh(geo, h=0.5, method="partition")
+    assert len(mesh.nodes) > 100
+    assert np.isfinite(np.asarray(mesh.nodes, float)).all()
+    cut = geo.section_at(2.0)
+    assert {run.name for run in cut.shell_graph().loop} <= {r.name for r in cut.solid_regions()}

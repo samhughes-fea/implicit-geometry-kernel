@@ -190,6 +190,16 @@ def _law(z: list[float], v: list[float]):
     return float(v[0]) if np.allclose(v, v[0], rtol=0.0, atol=1e-12) else TableLaw(z, v)
 
 
+def _thickness_at(z: float, zt: np.ndarray, t: np.ndarray) -> float:
+    """The layer's thickness at ``z``: none past the ends of its own table (BG-227).
+
+    A table of one value has no ends; it holds along the whole span.
+    """
+    if len(zt) > 1 and not zt[0] - _EVENT_SIDE <= z <= zt[-1] + _EVENT_SIDE:
+        return 0.0
+    return float(np.interp(z, zt, t))
+
+
 _SEAM = DEFAULT_TOLERANCES.solve  # nd arc; the arc given to a base the file leaves out
 _ZERO_WIDTH = 1e-9  # nd arc; a window this narrow covers nothing
 #: nd arc; a run's end point this far from its neighbour landed on the other surface
@@ -278,15 +288,34 @@ def _recorded(run: list[tuple[float, float, float, float]],
               at: Mapping[float, float]) -> list[tuple[float, float, float, float]]:
     """A host's run with each sample beside a change of partitions recorded at the change.
 
-    Where the host is on both sides of the change, the first of the two samples stays.
+    Where the host is on both sides of the change, both samples stay at their own
+    places, the two sides a solve tolerance apart: the host's extent can change there
+    (a web that ends gives its bay to the panel beside it), so a layer's window on it
+    jumps. Recording only the inboard sample at the change interpolated the inboard
+    window out to the next sample, and spread a layer over the grown host (BG-212).
+    That offset stays inside the layer's laws: its span ends, which are mesh rows
+    with ``mesh_lines="span"``, are each recorded at the change (:func:`_run_ends`),
+    so a run that starts or ends there gives one mesh row, not two a tolerance apart.
     """
     out: list[tuple[float, float, float, float]] = []
+    own: list[float] = []  # each kept row's own sample
     for row in run:
         z = at.get(round(row[0], 9), row[0])
         if out and z <= out[-1][0]:
-            continue
+            # the host is on both sides of the change: each sample at its own place
+            out[-1] = (own[-1], *out[-1][1:])
+            z = row[0]
+            if z <= out[-1][0]:
+                continue
         out.append((z, *row[1:]))
+        own.append(row[0])
     return out
+
+
+def _run_ends(run: list[tuple[float, float, float, float]],
+              at: Mapping[float, float]) -> tuple[float, float]:
+    """A recorded run's span ends, each sample beside a change of partitions at the change."""
+    return (at.get(round(run[0][0], 9), run[0][0]), at.get(round(run[-1][0], 9), run[-1][0]))
 
 
 def windio_layer_extents(structure: Mapping[str, Any], geo, z_of_s: np.ndarray | None = None, *,
@@ -347,7 +376,7 @@ def windio_layer_extents(structure: Mapping[str, Any], geo, z_of_s: np.ndarray |
         zt = _grid_to_z(thick[0], z_of_s)
         samples = sorted({round(z, 9): z for z in [*base, *zt.tolist()] if z_lo <= z <= z_hi}.values())
         per_host: dict[str, list[tuple[float, float, float, float]]] = {}
-        live = [(z, th) for z in samples if (th := float(np.interp(z, zt, thick[1]))) > 0.0]
+        live = [(z, th) for z in samples if (th := _thickness_at(z, zt, thick[1])) > 0.0]
         arcs = {z: (float(np.interp(z, _grid_to_z(start[0], z_of_s), start[1])),
                     float(np.interp(z, _grid_to_z(end[0], z_of_s), end[1]))) for z, _th in live}
         # A window runs round the trailing edge (start past end) only for a layer
@@ -383,12 +412,14 @@ def windio_layer_extents(structure: Mapping[str, Any], geo, z_of_s: np.ndarray |
                 if any(prev[0] < z < row[0] for z in samples):
                     runs.append([])
                 runs[-1].append(row)
-            for k, run in enumerate(r for r in (_recorded(r, at_change) for r in runs) if len(r) >= 2):
+            # A run whose ends are both at one change (its two samples there) has no span.
+            for k, run in enumerate(r for r in (_recorded(r, at_change) for r in runs)
+                                    if len(r) >= 2 and _run_ends(r, at_change)[0] < _run_ends(r, at_change)[1]):
                 z = [r[0] for r in run]
                 extents.append(LayerExtent(
                     f"{name}@{host}" + (f"#{k}" if k else ""), host,
                     (_law(z, [r[1] for r in run]), _law(z, [r[2] for r in run])),
-                    _law(z, [r[3] for r in run]), (z[0], z[-1]), position=position, layer=name))
+                    _law(z, [r[3] for r in run]), _run_ends(run, at_change), position=position, layer=name))
                 placed = True
         if not placed:
             skipped.append(name)

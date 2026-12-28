@@ -14,6 +14,7 @@ from implicit_geometry_kernel.blade import (
     read_windio_outer_shape,
     windio_import_report,
 )
+from implicit_geometry_kernel.blade.loft.loft_tables import side_curves
 from implicit_geometry_kernel.blade.windio_arc import section_arc_loop
 from implicit_geometry_kernel.blade.windio_layers import windio_layer_extents
 
@@ -31,9 +32,10 @@ def _outer() -> BladeGeometry:
 
 def _arc_at(geo, z: float, x_target: float, side: str, convention: str) -> float:
     """Arc fraction of the point at chord fraction ``x_target`` on ``side``, under ``convention``."""
-    *_, (x, upper, lower) = geo.interpolate(z)
+    *_, surfaces = geo.interpolate(z)
+    x, upper, xl, lower = side_curves(surfaces)
     pts, arc, i_le = section_arc_loop(np.asarray(x), np.asarray(upper), np.asarray(lower),
-                                      arc_convention=convention)
+                                      arc_convention=convention, x_lower=xl)
     run = slice(0, i_le + 1) if side == "suction" else slice(i_le, len(pts))
     px, s = pts[run, 0], arc[run]
     order = np.argsort(px)
@@ -42,9 +44,10 @@ def _arc_at(geo, z: float, x_target: float, side: str, convention: str) -> float
 
 def _length(geo, z: float, convention: str) -> float:
     """Arc length in metres of the section at ``z`` under ``convention``."""
-    chord, *_rest, (x, upper, lower) = geo.interpolate(z)
+    chord, *_rest, surfaces = geo.interpolate(z)
+    x, upper, xl, lower = side_curves(surfaces)
     pts, _arc, _ = section_arc_loop(np.asarray(x), np.asarray(upper), np.asarray(lower),
-                                    arc_convention=convention)
+                                    arc_convention=convention, x_lower=xl)
     seg = np.linalg.norm(np.diff(pts, axis=0), axis=1)
     return float(seg.sum()) * float(chord)
 

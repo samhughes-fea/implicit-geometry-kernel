@@ -1,8 +1,11 @@
 """ctypes binding to ``libgeos_c``. WKB in, WKB out.
 
-Locate the library with ``GEOS_LIBRARY_PATH``, then conda prefixes, then the
-system loader (``find_library("geos_c")``), then the copy bundled in an installed
-Shapely wheel. A later C++ kernel links the same C API.
+The library is looked for in one fixed order, the same on every platform and whatever
+was imported before: the file ``GEOS_LIBRARY_PATH`` names (a path that cannot be loaded
+is an error, not a reason to try the next), the active conda prefix, the copy bundled
+in an installed Shapely wheel, and last the system loader (``find_library("geos_c")``).
+:func:`library_path` and :func:`geos_version` report what was loaded. A later C++ kernel
+links the same C API.
 """
 
 from __future__ import annotations
@@ -46,9 +49,6 @@ def _on_error(msg: bytes | None) -> None:
 
 def _candidate_paths() -> list[Path]:
     out: list[Path] = []
-    env = os.environ.get("GEOS_LIBRARY_PATH")
-    if env:
-        out.append(Path(env))
     prefix = os.environ.get("CONDA_PREFIX")
     if prefix:
         root = Path(prefix)
@@ -61,9 +61,8 @@ def _candidate_paths() -> list[Path]:
                 root / "lib" / "libgeos_c.dylib",
             ]
         )
-    found = ctypes.util.find_library("geos_c")
-    if found:
-        out.append(Path(found))
+    # the system loader comes last, in ``_load_lib``: on Linux it gives a bare name, on
+    # macOS a full path, and the order must not depend on that (BG-225)
     out.extend(_shapely_wheel_paths())
     return out
 
@@ -93,8 +92,16 @@ def _shapely_wheel_paths() -> list[Path]:
 
 def _load_lib():
     last: Exception | None = None
+    named = os.environ.get("GEOS_LIBRARY_PATH")
+    if named:
+        try:
+            if sys.platform == "win32" and Path(named).parent.is_dir():
+                os.add_dll_directory(str(Path(named).parent))
+            return ctypes.CDLL(named)
+        except OSError as exc:
+            raise OSError(f"GEOS_LIBRARY_PATH names {named!r}, which could not be loaded as libgeos_c: {exc}") from exc
     for path in _candidate_paths():
-        if not path.exists() and path.suffix != "":
+        if not path.exists():
             continue
         try:
             if sys.platform == "win32" and path.parent.is_dir():
@@ -152,6 +159,15 @@ def _bind(lib) -> None:
     lib.GEOSGeom_setPrecision_r.restype = p
     lib.GEOSMakeValid_r.argtypes = [p, p]
     lib.GEOSMakeValid_r.restype = p
+    if hasattr(lib, "GEOSMakeValidWithParams_r"):
+        lib.GEOSMakeValidParams_create_r.argtypes = [p]
+        lib.GEOSMakeValidParams_create_r.restype = p
+        lib.GEOSMakeValidParams_destroy_r.argtypes = [p, p]
+        lib.GEOSMakeValidParams_destroy_r.restype = None
+        lib.GEOSMakeValidParams_setMethod_r.argtypes = [p, p, ctypes.c_int]
+        lib.GEOSMakeValidParams_setMethod_r.restype = ctypes.c_int
+        lib.GEOSMakeValidWithParams_r.argtypes = [p, p, p]
+        lib.GEOSMakeValidWithParams_r.restype = p
     lib.GEOSGeom_createCollection_r.argtypes = [p, ctypes.c_int, ctypes.POINTER(p), ctypes.c_uint]
     lib.GEOSGeom_createCollection_r.restype = p
     lib.GEOSisValidReason_r.argtypes = [p, p]
@@ -160,6 +176,17 @@ def _bind(lib) -> None:
     lib.GEOSisValid_r.restype = ctypes.c_char
     lib.GEOSDistance_r.argtypes = [p, p, p, ctypes.POINTER(ctypes.c_double)]
     lib.GEOSDistance_r.restype = ctypes.c_int
+    lib.GEOSPointOnSurface_r.argtypes = [p, p]
+    lib.GEOSPointOnSurface_r.restype = p
+    lib.GEOSGetNumGeometries_r.argtypes = [p, p]
+    lib.GEOSGetNumGeometries_r.restype = ctypes.c_int
+    lib.GEOSGetGeometryN_r.argtypes = [p, p, ctypes.c_int]
+    lib.GEOSGetGeometryN_r.restype = p
+    lib.GEOSCovers_r.argtypes = [p, p, p]
+    lib.GEOSCovers_r.restype = ctypes.c_char
+    for name in ("GEOSArea_r", "GEOSLength_r"):
+        getattr(lib, name).argtypes = [p, p, ctypes.POINTER(ctypes.c_double)]
+        getattr(lib, name).restype = ctypes.c_int
     lib.GEOSversion.argtypes = []
     lib.GEOSversion.restype = ctypes.c_char_p
 
@@ -316,21 +343,116 @@ def buffer(
         _destroy(h, out)
 
 
+#: An overlay is checked by its area identity, ``area(a - b) + area(a & b) = area(a)``: the
+#: two results may differ from it by this fraction of ``area(a)``. It is the coincidence
+#: tolerance: a right overlay misses the identity by round-off (1e-13 of the area and less),
+#: a wrong one by a whole piece (BG-225).
+OVERLAY_AREA_RTOL: float = DEFAULT_TOLERANCES.coincident
+#: The precision grid an overlay that fails the identity is redone on, as a fraction of the
+#: first operand's boundary length: far above round-off in the coordinates (1e-16 of them)
+#: and far below the coincidence tolerance (1e-9).
+OVERLAY_REDO_GRID: float = 1.0e-12
+_PAIR = {"GEOSDifference_r": "GEOSIntersection_r", "GEOSIntersection_r": "GEOSDifference_r"}
+
+
+def _measure(h, geom, name: str) -> float:
+    value = ctypes.c_double()
+    if not geom or not getattr(_GEOS_C, name)(h, geom, ctypes.byref(value)):
+        return 0.0
+    return float(value.value)
+
+
+def _overlay(h, op_name: str, ga, gb, grid: float):
+    if grid > 0.0:
+        return getattr(_GEOS_C, op_name.replace("_r", "Prec_r"))(h, ga, gb, grid)
+    return getattr(_GEOS_C, op_name)(h, ga, gb)
+
+
+def _misplaced(h, result, ga, gb, in_b: bool, floor: float) -> float:
+    """Area of the parts of ``result`` whose inner point is not where the overlay says.
+
+    A part of an intersection lies in both operands, and a part of a difference in the
+    first and not in the second. The point is GEOS's point on the part's surface and the
+    test is GEOS's point location, neither of which is the overlay's own code. Parts of
+    ``floor`` or less are within the area identity's tolerance and are not tested.
+    """
+    wrong = 0.0
+    for k in range(max(_GEOS_C.GEOSGetNumGeometries_r(h, result), 0) if result else 0):
+        part = _GEOS_C.GEOSGetGeometryN_r(h, result, k)  # owned by ``result``
+        area = _measure(h, part, "GEOSArea_r")
+        if area <= floor:
+            continue
+        point = _GEOS_C.GEOSPointOnSurface_r(h, part)
+        try:
+            if not point or _GEOS_C.GEOSCovers_r(h, ga, point) != b"\x01" \
+                    or (_GEOS_C.GEOSCovers_r(h, gb, point) == b"\x01") != in_b:
+                wrong += area
+        finally:
+            _destroy(h, point)
+    return wrong
+
+
 def _binary(op_name: str, a: bytes, b: bytes) -> bytes:
+    """One overlay, checked in two ways and redone on a fine grid if a check fails.
+
+    GEOS can return a valid, wrong result for two polygons that touch along an edge, with
+    no error (BG-225): 3.12.1 gives an empty difference for one pair, and 3.12.1 and
+    3.14.1 alike give the whole first operand as the intersection of another pair that
+    shares one edge and nothing else. Two checks stand on every overlay. The difference
+    and the intersection of the same operands must add up to the first operand's area
+    (:data:`OVERLAY_AREA_RTOL`). And an inner point of every part of the intersection
+    must lie in both operands, and of every part of the difference in the first alone,
+    which catches a difference and an intersection that are wrong together. Where a check
+    fails, both overlays are redone with snap rounding on a grid of
+    :data:`OVERLAY_REDO_GRID` times the first operand's boundary length, the redo is
+    recorded as a ``clamp`` event, and a result that still fails raises.
+    """
     h = _handle()
     ga = _from_wkb(h, a)
     gb = _from_wkb(h, b)
-    out = None
+    made: list[Any] = []
+    cut = op_name == "GEOSIntersection_r"
+
+    def run(name: str, grid: float):
+        made.append(_overlay(h, name, ga, gb, grid))
+        return made[-1]
+
+    def missed(out, other, grid: float) -> float:
+        whole = _measure(h, ga, "GEOSArea_r")
+        slack = OVERLAY_AREA_RTOL * whole + 4.0 * grid * _measure(h, ga, "GEOSLength_r")
+        gap = abs(_measure(h, out, "GEOSArea_r") + _measure(h, other, "GEOSArea_r") - whole)
+        if gap > slack:
+            return gap
+        return _misplaced(h, out, ga, gb, cut, slack) + _misplaced(h, other, ga, gb, not cut, slack)
+
     try:
-        if _GRID > 0.0:
-            out = getattr(_GEOS_C, op_name.replace("_r", "Prec_r"))(h, ga, gb, _GRID)
-        else:
-            out = getattr(_GEOS_C, op_name)(h, ga, gb)
+        out = run(op_name, _GRID)
+        if _measure(h, ga, "GEOSArea_r") <= 0.0:
+            return _to_wkb(h, out)
+        gap = missed(out, run(_PAIR[op_name], _GRID), _GRID)
+        if gap > 0.0:
+            grid = max(_GRID, OVERLAY_REDO_GRID * _measure(h, ga, "GEOSLength_r"))
+            out = run(op_name, grid)
+            again = missed(out, run(_PAIR[op_name], grid), grid)
+            if again > 0.0:
+                raise RuntimeError(
+                    f"GEOS {geos_version()} returned an overlay whose difference and intersection misplace "
+                    f"{again:.3e} m2 of the first operand, also on a precision grid of {grid:.1e} m (BG-225)")
+            _overlay_redone(op_name, gap, grid)
         return _to_wkb(h, out)
     finally:
         _destroy(h, ga)
         _destroy(h, gb)
-        _destroy(h, out)
+        for geom in made:
+            _destroy(h, geom)
+
+
+def _overlay_redone(op_name: str, gap: float, grid: float) -> None:
+    from implicit_geometry_kernel.provenance import emit_event
+
+    emit_event("clamp", "geos.lib", "overlay redone on a precision grid: its difference and intersection "
+               "misplaced part of the first operand", operation=op_name.replace("GEOS", "").replace("_r", "").lower(),
+               area_missed_m2=gap, grid_m=grid, geos=geos_version())
 
 
 def intersection(a: bytes, b: bytes) -> bytes:
@@ -394,17 +516,50 @@ def unary_union(wkbs: bytes | list[bytes]) -> bytes:
         _destroy(h, out)
 
 
+#: ``GEOSMakeValidMethods``: the repair that keeps each ring's own inside (GEOS 3.10).
+_MAKE_VALID_STRUCTURE = 1
+
+
 def make_valid(wkb: bytes) -> bytes:
-    """WKB of a valid geometry covering the same points as ``wkb`` (GEOS ``MakeValid``)."""
+    """WKB of a valid geometry covering the same points as ``wkb`` (GEOS ``MakeValid``).
+
+    GEOS's default repair rebuilds the polygons from the noded linework. Where a ring
+    pinches shut on itself and crosses by round-off (a C-shaped region whose mouth
+    closes), that repair fills the enclosed pocket, so the result gains the pocket's
+    area (BG-225). A repair whose area leaves the input's by more than
+    :data:`OVERLAY_AREA_RTOL` is therefore done again by the method that keeps each
+    ring's own inside; if that one keeps the area it is returned, and the choice is
+    recorded as a ``clamp`` event. A ring that truly crosses itself has no area to
+    keep, and keeps the default repair.
+    """
     h = _handle()
     geom = _from_wkb(h, wkb)
-    out = None
+    out = alt = params = None
     try:
         out = _GEOS_C.GEOSMakeValid_r(h, geom)
+        whole = _measure(h, geom, "GEOSArea_r")
+        gained = _measure(h, out, "GEOSArea_r") - whole
+        if abs(gained) > OVERLAY_AREA_RTOL * whole and hasattr(_GEOS_C, "GEOSMakeValidWithParams_r"):
+            params = _GEOS_C.GEOSMakeValidParams_create_r(h)
+            _GEOS_C.GEOSMakeValidParams_setMethod_r(h, params, _MAKE_VALID_STRUCTURE)
+            alt = _GEOS_C.GEOSMakeValidWithParams_r(h, geom, params)
+            if alt and abs(_measure(h, alt, "GEOSArea_r") - whole) <= OVERLAY_AREA_RTOL * whole:
+                _repair_redone(gained)
+                return _to_wkb(h, alt)
         return _to_wkb(h, out)
     finally:
+        if params:
+            _GEOS_C.GEOSMakeValidParams_destroy_r(h, params)
         _destroy(h, geom)
         _destroy(h, out)
+        _destroy(h, alt)
+
+
+def _repair_redone(gained: float) -> None:
+    from implicit_geometry_kernel.provenance import emit_event
+
+    emit_event("clamp", "geos.lib", "polygon repaired ring by ring: the repair from the linework changed its area",
+               area_changed_m2=gained, geos=geos_version())
 
 
 def is_valid(wkb: bytes) -> bool:

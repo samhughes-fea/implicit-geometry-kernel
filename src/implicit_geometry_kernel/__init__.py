@@ -51,7 +51,6 @@ by geometry modules. Offset and overlay call GEOS through
 
 from __future__ import annotations
 
-from implicit_geometry_kernel._deprecation import deprecated_exports
 
 from implicit_geometry_kernel.blade import (
     Airfoil,
@@ -83,7 +82,7 @@ from implicit_geometry_kernel.catalogue import (
     resolve_system_type,
 )
 
-__version__ = "0.9.17"
+__version__ = "0.9.19"
 
 __all__ = [
     "Airfoil", "Anchor", "BladeConcept", "BladeGeometry",
@@ -98,17 +97,3 @@ __all__ = [
     "transverse_members_from_windio",
 ]
 
-__deprecated__ = {
-    # old public name: (where it lives now, what to use instead); warns until 0.9.18
-    "FeatureTable": ("implicit_geometry_kernel.sdf:FeatureTable", "sdf.FeatureTable"),
-    "FieldSample": ("implicit_geometry_kernel.sdf:FieldSample", "sdf.FieldSample"),
-    "GeometrySolver": ("implicit_geometry_kernel.sdf:GeometrySolver", "sdf.GeometrySolver"),
-    "LoftedPolygonSDF": ("implicit_geometry_kernel.sdf:LoftedPolygonSDF", "sdf.LoftedPolygonSDF"),
-    "NO_FEATURE": ("implicit_geometry_kernel.sdf:NO_FEATURE", "sdf.NO_FEATURE"),
-    "PriorityUnionNode": ("implicit_geometry_kernel.sdf:PriorityUnionNode", "sdf.PriorityUnionNode"),
-    "TagNode": ("implicit_geometry_kernel.sdf:TagNode", "sdf.TagNode"),
-    "GeometricIntegrals": ("implicit_geometry_kernel.blade.geometric:GeometricIntegrals", "integration.ThinWallIntegrals", "0.9.19"),
-    "geometric_integrals": ("implicit_geometry_kernel.blade.geometric:geometric_integrals", "SectionCut.integrals() or integration.thin_wall_integrals(cut)", "0.9.19"),
-    "wall_meta_from_cut": ("implicit_geometry_kernel.blade:wall_meta_from_cut", "blade.wall_meta_from_cut"),
-}
-__getattr__ = deprecated_exports(__name__, __deprecated__, removed_in="0.9.18")

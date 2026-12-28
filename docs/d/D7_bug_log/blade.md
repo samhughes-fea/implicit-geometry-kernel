@@ -183,7 +183,7 @@ entries are from a retired repo-root log.
 | [BG-185](#bg-185) | The section solid mesh puts the tip of a drawn-out pinched trailing edge outside the section | **Fixed** |
 | [BG-190](#bg-190) | The section mesher took a square trailing-edge corner for a thin wedge | **Fixed** |
 | [BG-204](#bg-204) | The wall of the section solid mesh bowed off a long straight base | **Fixed** |
-| [BG-195](#bg-195) | A medial trailing edge with a base of one to two walls has two folded elements in the section solid mesh | Fixed (#PRNUM246) |
+| [BG-195](#bg-195) | A medial trailing edge with a base of one to two walls has two folded elements in the section solid mesh | Fixed (#643) |
 | [BG-196](#bg-196) | A thick cap that ends beside a web on a sloping skin has a folded element in the section solid mesh | **Fixed** |
 | [BG-197](#bg-197) | The section solid mesh was returned without some of its cores | **Fixed** |
 | [BG-198](#bg-198) | A section whose nose radius is less than its wall's thickness is refused by the section solid mesh | **Open** |
@@ -237,8 +237,8 @@ entries are from a retired repo-root log.
 | [BG-242](#bg-242) | Where a ply end shares a mesh row, the wall thickness does not follow the plies' covered share | Fixed (#637) |
 | [BG-243](#bg-243) | A layer whose span window ends a few millimetres from a mesh row is flagged as straddling a whole ring of elements | Fixed (#637) |
 | [BG-245](#bg-245) | Elements outboard of a ply end take the thicker wall when the end rounds down in the ninth decimal | Fixed (#637) |
-| [BG-246](#bg-246) | The section solid mesh refuses a blunt trailing edge whose base is about as high as a skin is thick, and the section's regions give part of one trailing skin to the other | Fixed (#PRNUM246) |
-| [BG-248](#bg-248) | The section solid mesh builds the rear web short where the skin loop starts at its foot beside a cap's end | Fixed (#PRNUM246) |
+| [BG-246](#bg-246) | The section solid mesh refuses a blunt trailing edge whose base is about as high as a skin is thick, and the section's regions give part of one trailing skin to the other | Fixed (#643) |
+| [BG-248](#bg-248) | The section solid mesh builds the rear web short where the skin loop starts at its foot beside a cap's end | Fixed (#643) |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
 cylinder cluster, pressure-skin holes, ParaView RGB, IEA 15 wrap, IEA 3.4
@@ -4248,7 +4248,7 @@ beyond the base, and the two end columns crossed.
 **Fix.** With BG-246. Test:
 `tests/mesh/test_solid_blunt_base.py::test_a_bonded_edge_with_a_base_as_high_as_a_skin_has_no_folded_element_bg195`.
 
-**Status.** Fixed (#PRNUM246).
+**Status.** Fixed (#643).
 
 ## BG-196
 
@@ -5583,7 +5583,7 @@ Limit 9). No stored reference value moves. The layered solid keeps the old closi
 
 **Test.** `tests/mesh/test_solid_blunt_base.py`.
 
-**Status.** Fixed (#PRNUM246, closes #641).
+**Status.** Fixed (#643, closes #641).
 
 ## BG-248
 
@@ -5608,4 +5608,4 @@ length back, as one before the last run's start is taken one forward.
 
 **Test.** `tests/mesh/test_section_solid_mesh.py::test_a_web_at_the_loops_start_keeps_its_width_beside_a_caps_end_face_bg248`.
 
-**Status.** Fixed (#PRNUM246, closes #642).
+**Status.** Fixed (#643, closes #642).

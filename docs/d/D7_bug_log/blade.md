@@ -226,6 +226,8 @@ entries are from a retired repo-root log.
 | [BG-234](#bg-234) | An outline step at a layer's end is resolved inside one short bay of the shell mesh | Fixed (#625) |
 | [BG-236](#bg-236) | The shell mesh's chordwise edge size is not graded along the span | Fixed (#625) |
 | [BG-239](#bg-239) | A layer hosted on a spar cap does not reach the cap's elements where a web's foot splits the cap | Fixed (#627) |
+| [BG-225](#bg-225) | A section's regions lose a wall on GEOS 3.12.1, where an overlay of two touching polygons comes back empty | **Fixed** (#610, #617) |
+| [BG-230](#bg-230) | `shell_mesh` fails on a blade from sampled sections, whose loft returned a plain tuple without the side curves | **Fixed** (#617) |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
 cylinder cluster, pressure-skin holes, ParaView RGB, IEA 15 wrap, IEA 3.4
@@ -5253,3 +5255,85 @@ for that layer there, so it is not counted twice. No mesh changes.
 **Test.** `tests/blade/test_host_pieces.py`.
 
 **Status.** Fixed (#627, closes #626).
+## BG-225
+
+**Symptom.** With GEOS 3.12.1, the system library of Ubuntu 24.04, `SectionCut.solid_regions`
+returned one leading-edge skin region of twice its area and none for the other, on one cut of a
+two-station NACA 0024 blade (`z` = 1.5 m exactly; a tenth of a millimetre either side was right).
+`section_solid_mesh` raised on its region area check; before that check the mesh and the regions
+disagreed without a word. With GEOS 3.11, 3.13 and 3.14.1 (the Shapely 2.2.0 wheel, which the
+repository's tests loaded) the cut was right. A consumer's test found it.
+
+**Root cause.** The regions take a spar cap out of each wall piece that does not hold it with a
+polygon difference. For this cut the skin piece and the cap touch along an edge, and GEOS 3.12.1
+returns an empty polygon for the difference, and an intersection of $1.9\times10^{-5}$ m$^2$
+where the two share none. Both inputs are valid and GEOS reports no error; inputs one unit in
+the last place away give the right result, and so does the same call on a precision grid. The
+emptied piece went to the nearest wall as left-over material, so the tiling still added up.
+Nothing checked an overlay's result, nothing checked that every wall of the graph has a region,
+and the tests ran on one GEOS version.
+
+**Second form.** On the same GEOS a sandwich core of a published blade kept a strip of the spar
+cap beside it, so both regions counted the strip. No overlay was wrong there. The core's ring
+runs two whiskers of no width round the cap's pocket (along the skin and down a web face), and
+on GEOS 3.12.1 its vertices fell so that the ring crossed itself at round-off once moved to the
+blade frame. `ensure_polygon` repaired it with GEOS's default `MakeValid`, which rebuilds the
+polygons from the noded linework and so filled the pocket: the repair added the cap's strip to
+the core, on any GEOS given those vertices. The repair recorded the area before and after, and
+nothing compared them; nothing checked that the regions do not overlap.
+
+**Third form.** The check on the regions then found a catalogue section where GEOS 3.12.1 and
+3.14.1 alike return the whole web as the intersection of a web and the core beside it, and
+nothing as the difference. The two share one edge, with one end a unit in the last place apart.
+Wrong together, the two results add up to the web, so the area identity holds; one union of all
+the regions came back short of the web as well. The regions themselves were right there.
+
+**Fourth form, in the golden numbers.** With the checks in, nine catalogue sections (the aft
+core of three layouts with a central box) moved by $1.7\times10^{-6}$ m$^2$, $2.8\times10^{-4}$
+of that core. GEOS 3.14.1 drops a sliver from the core's intersection with its chord band, a box
+$10^9$ m long: the intersection and the difference miss that much of the operand. A clip of the
+same polygon by the band's edge, written out by hand, agrees with the redone result to
+$10^{-11}$, so the stored golden numbers were the wrong ones and are updated.
+
+**Fix.** Every difference and intersection through the GEOS binding is checked by its area
+identity, $A(a \setminus b) + A(a \cap b) = A(a)$, to the coincidence tolerance
+(`geos.lib.OVERLAY_AREA_RTOL`). One that fails is redone with snap rounding on a grid of
+$10^{-12}$ of the first operand's boundary length (`OVERLAY_REDO_GRID`) and recorded as a `clamp`
+event; one that still fails raises. Beside the identity, an inner point of every part of the
+intersection must lie in both operands and of every part of the difference in the first alone
+(GEOS's point on surface and point location, not the overlay's code), which catches the two
+being wrong together. `solid_regions` raises when a wall of the shell graph longer
+than the bands' reach has no region. `geos.lib.make_valid` compares the repaired area with the
+input's, and where they differ repairs ring by ring instead (GEOS's structure method), which
+keeps each ring's own inside, with a `clamp` event; a ring that truly crosses itself keeps the
+default repair. `solid_regions` then checks the whole section: the regions' areas must sum to
+the area of their union (the sum less what each pair shares, by the checked intersection, since
+a union has no identity to check it by), and to the area of the chord-frame constructive polygons they are cut
+from (the ring formula, with no overlay of the regions in between), both to
+`REGION_TILING_RTOL`, and it raises otherwise. The library search order is now the same on
+every platform (`GEOS_LIBRARY_PATH`, conda, the Shapely wheel, the system loader last), and a
+`GEOS_LIBRARY_PATH` that cannot be loaded is an error. A CI job runs the geometry tests of the fast tier on the
+distribution's GEOS. Tests: `tests/geos/test_checked_overlay.py` (the pair of polygons, the redo
+and its event, the cut and its mesh, the missing wall, a synthetic core with whiskers round a
+cap's pocket, overlapping and short regions, the load order).
+
+**Status.** Fixed (#610, #617).
+
+## BG-230
+
+**Symptom.** `shell_mesh` raised `AttributeError: 'tuple' object has no attribute 'sides'` on any
+blade made with `BladeGeometry.from_section`. Release 0.9.18 meshed the same blade. A consumer
+found it on main, before any release held the fault.
+
+**Root cause.** The fix of BG-184 gave the loft's interpolation each side's own samples, as an
+attribute `sides` on the tuple `interpolate_many` returns, and the shell mesher's leading- and
+trailing-edge points read that attribute. Two branches of `interpolate_many` still returned a
+plain tuple: the loft of a blade from sampled sections, and an empty list of heights. No test
+shell-meshed a blade from sampled sections.
+
+**Fix.** Both branches return the same record as a station loft (`ManySurfaces`), with both
+sides on the shared `x`, so a reader of `sides` has one case. Test:
+`tests/test_section_callable.py::test_a_blade_from_sampled_sections_meshes_and_cuts` (a shell mesh
+and a section's regions, with and without webs).
+
+**Status.** Fixed (#617).

@@ -71,6 +71,21 @@ def test_a_base_one_skin_high_on_a_thick_aerofoil_closes_on_both_corners_bg251(t
         assert abs(areas.get(name, 0.0) - area) <= AREA, name
 
 
+@pytest.mark.parametrize("kind, thickness, base, skin", [("medial", 0.3, 3.6e-3, 3e-3), ("medial", 0.4, 7.2e-3, 6e-3),
+                                                         ("medial", 0.5, 3.6e-3, 3e-3), ("pinch", 0.5, 3.0e-3, 3e-3),
+                                                         ("medial", 0.3, 4.5e-3, 3e-3), ("pinch", 0.4, 4.5e-3, 3e-3)])
+def test_a_short_wide_wedge_is_found_from_the_base_bg251(kind, thickness, base, skin):
+    """The walls of a thick section close only a few millimetres before a base about one skin high, between two
+    samples or at an angle past the facing rule. These sections were refused, or a skin was 12 mm2 short. On the
+    last two a hollow reaches the base, and there is no wedge."""
+    cut = _cut(kind, thickness, base, skin)
+    mesh = section_solid_mesh(cut, element_size=0.02, order=2, regions="walls")
+    assert np.all(mesh.min_jacobians() > 0.0)
+    areas = mesh.region_areas()
+    for name, area in _walls(cut).items():
+        assert abs(areas.get(name, 0.0) - area) <= AREA, name
+
+
 @pytest.mark.parametrize("thickness, base, skin", [(0.06, 3.0e-3, 4e-3), (0.12, 2.0e-3, 4e-3)])
 def test_a_bond_ends_on_the_base_of_a_slender_wedge_bg246(thickness, base, skin):
     """A wedge that stays thinner than two skins for many skin thicknesses still ends on its base: the bond

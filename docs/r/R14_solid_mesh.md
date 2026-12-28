@@ -176,8 +176,11 @@ $\mathbf{T}$ is where its disc touches the base. The wedge's paired columns stop
 their medial point passes the fork; the last pair of columns runs from $\mathbf{J}$ to the
 two corners, and the elements between them and $\mathbf{T}$ close the base. The wedge
 starts, on each side, where the medial depth first equals the stack, followed along the
-loop from the base's corner, however slender the wedge is. Where the hollow reaches the
-base ($b \ge 2D$ and more) each side has a whole wall there and the base is a wall of its
+loop from the base's corner, however slender the wedge is. A short, wide wedge on a thick
+section can lie between two samples, or close at an angle past the facing rule: where the
+samples hold no wedge the base is looked for beside each run end of the loop, and the wedge is
+taken from it if the last disc there is no wider than a wall (BG-251). Where the hollow reaches the
+base ($b \ge 2D$ and more, or where the last disc on the base is wider than a wall) each side has a whole wall there and the base is a wall of its
 own, as before. The base's material is the region's whose mid-line turns into it, and a
 bond's where a bond runs to it; the section's regions part the two skins there by the same
 medial axis, taken between the two parts of the outline (decision 0050 rule 2), and not by
@@ -604,9 +607,9 @@ with the end, $dt/dz = dt_{0,j}/dz$, and `span_rates` includes it.
    low, and this does not improve with $h$. And the elements between the last columns and the
    base are each one region's, where the section's regions can part them along a line: with a
    bond and a base 0.8 to 1 skin high, about 2 mm$^2$ of a 3 mm skin are in the next
-   region's elements, the walls' sum being right. Third, a short and wide wedge is not
-   recognised as one (the samples and the facing rule above): bonded sections 30 % thick and
-   more with a base 0.8 to 1.2 skins high are refused or up to 0.5 % off a region (BG-251).
+   region's elements, the walls' sum being right. Third, on
+   a section 50 % thick whose hollow ends just before the base (a base 1.1 to 1.2 skins high) a
+   trailing skin can be 0.2 % off (BG-251).
 
 10. **The mesh is checked against the section's regions.** `section_solid_mesh` compares the
     area of each region's elements with the region's own and refuses the mesh beyond a

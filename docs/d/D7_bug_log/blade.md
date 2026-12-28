@@ -240,7 +240,7 @@ entries are from a retired repo-root log.
 | [BG-246](#bg-246) | The section solid mesh refuses a blunt trailing edge whose base is about as high as a skin is thick, and the section's regions give part of one trailing skin to the other | Fixed (#643) |
 | [BG-248](#bg-248) | The section solid mesh builds the rear web short where the skin loop starts at its foot beside a cap's end | Fixed (#643) |
 | [BG-250](#bg-250) | The section solid mesh builds the bond of a cusped trailing edge short of its area | Fixed (#PRNUM250) |
-| [BG-251](#bg-251) | The section solid mesh refuses or misbuilds a section 30 to 50 % thick whose blunt base is about one skin high | **Open** (#PRNUM250 in part) |
+| [BG-251](#bg-251) | The section solid mesh refuses or misbuilds a section 30 to 50 % thick whose blunt base is about one skin high | Fixed (#PRNUM250) |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
 cylinder cluster, pressure-skin holes, ParaView RGB, IEA 15 wrap, IEA 3.4
@@ -5661,10 +5661,18 @@ where the base is lower than two walls.
 
 **Fix.** (A) Each side of the wedge starts at the loop's corner where the base's corner projects
 past it. This cures the pinched cases at 30 and 40 % and two of the four at 50 %.
-(B) is open: the base should be found on the outline first and the wedge taken from it. Until
-then bonded sections of 30 % and more with such a base, and a pinched one at 50 % with a 3 mm
-base and skins, are refused or off (R14 Limit 9).
+(B) Where the samples show no wedge with a corner of the loop in it, `_Mesher._wedge_from_outline`
+looks for the base on the outline beside the loop's run ends and takes the wedge from it, if the
+last disc on the base is no wider than a wall; where it is wider a hollow reaches the base and
+there is no wedge. Where the samples were thin only across a closure that is a run of the loop,
+the closure stays a wall of its own. An element beside the base that spans a short closure's end
+takes the name of the region that holds its middle; it took the run of its middle station, which
+put up to 16 mm2 of a skin under the closure's name with the walls' sum right.
+Of 112 sections 24 to 50 % thick with a base 1 to 2 skins high, bonded and pinched, 103 matched
+the section before (B) and 110 do after it. The other two, 50 % thick with a base 1.1 and 1.2
+skins high, are up to 3.3 mm2 off a region, as before (R14 Limit 9).
 
-**Test.** `tests/mesh/test_solid_blunt_base.py::test_a_base_one_skin_high_on_a_thick_aerofoil_closes_on_both_corners_bg251`.
+**Test.** `tests/mesh/test_solid_blunt_base.py::test_a_base_one_skin_high_on_a_thick_aerofoil_closes_on_both_corners_bg251`
+and `::test_a_short_wide_wedge_is_found_from_the_base_bg251`.
 
-**Status.** Open: (A) fixed (#PRNUM250), (B) not.
+**Status.** Fixed (#PRNUM250).

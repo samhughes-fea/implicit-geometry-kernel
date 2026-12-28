@@ -5,7 +5,7 @@
 
 The blade's conforming shell mesh, with its checks, fills and writers.
 
-66 modules, 24,029 lines, 283 public names. ↑ [Module map](../D11_module_map.md)
+67 modules, 24,341 lines, 290 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.mesh`
 
@@ -189,7 +189,21 @@ Mesh health registry: classify and flag issues for engineer judgement. Module, 8
 
 ## `implicit_geometry_kernel.mesh.quality`
 
-Per-element quality metrics and transparent mesh check rollups. Package, 16 lines, [source](../../../src/implicit_geometry_kernel/mesh/quality/__init__.py).
+Per-element quality metrics and transparent mesh check rollups. Package, 21 lines, [source](../../../src/implicit_geometry_kernel/mesh/quality/__init__.py).
+
+## `implicit_geometry_kernel.mesh.quality.classes`
+
+Shell elements by what shapes them, and the quality of each class (R9.48). Module, 307 lines, [source](../../../src/implicit_geometry_kernel/mesh/quality/classes.py).
+
+| Name | Kind | Summary |
+|---|---|---|
+| `ClassLimits` | class | Limits for one class of elements; `None` leaves a measure unjudged. |
+| `ClassQuality` | class | The worst measures of the elements of one class, and those past its limits. |
+| `element_classes` | function | The class of each element of a shell mesh (`CLASSES`). |
+| `lean_beyond_outline` | function | Per element, how far its columns lean beyond its partition's edges, in degrees (R9.49). |
+| `outline_step` | function | Per element, the lean its partition's edges have in its bay alone, in degrees (R9.50). |
+| `class_quality` | function | The quality of each class of a shell mesh's elements, in the order of `CLASSES`. |
+| `class_failures` | function | One line per class with elements past its limits; empty where the mesh is within them all. |
 
 ## `implicit_geometry_kernel.mesh.quality.ears`
 

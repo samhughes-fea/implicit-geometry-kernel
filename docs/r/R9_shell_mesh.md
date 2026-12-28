@@ -1429,6 +1429,68 @@ at the end is not changed, so a wall that only tapers keeps the value at its own
 The wall and the layers of an element then agree, for an end just before the row and
 just past it (BG-242).
 
+### 3.29 Quality by element class
+
+A corner of a wall quad is off square for one of three reasons. A plain element follows
+the blade's own lines: its corners lean as the outline and the partition lines do. An
+element of a count change is one of the pattern's own; an all-quad pattern that stands on
+one edge of the narrow row inside one bay has a node of that row carrying three quads on
+one side, so with the row straight and the column through the node upright its corners
+are at best
+
+\begin{equation}
+90^\circ - \tfrac{1}{2}\,90^\circ = 45^\circ \quad\text{off square, and}\quad 90^\circ - \tfrac{1}{3}\,180^\circ = 30^\circ
+\tag{R9.48}
+\end{equation}
+
+where the column may lean and its neighbours take the lean. An element beside a count
+change, in the same bay of the same partition, takes the sideways shift the change
+brings. These do not share a limit, so `mesh.quality.element_classes` names each
+element's class (`plain`, `beside_change`, `in_change`, `closure` for a rib or the tip
+closure) and `class_quality` reports each class apart: the worst and the median corner
+error (a corner's angle from the regular one), the longest edge over the shortest, the
+size jump to a neighbour, and the counts over 10 and 30 degrees. `ClassLimits` gives a
+class limits of its own; with none given nothing is judged.
+
+A plain element's corner error holds the outline's own lean: a taper, a twist, a
+trailing edge that steps at a ply's end. In a bay with no count change the first and the
+last column of a partition are the partition's edges, with leans
+$\lambda_0$ and $\lambda_n$ from the normal to the row. Columns that keep their share of
+the partition's width lean by the two blended across it, so column $k$ at the share
+$\xi_k$ of the root row's arc leans beyond the outline by
+
+\begin{equation}
+\Delta\lambda_k = \bigl|\lambda_k - \bigl((1-\xi_k)\,\lambda_0 + \xi_k\,\lambda_n\bigr)\bigr| ,
+\tag{R9.49}
+\end{equation}
+
+and an element by the larger of its two columns' (`lean_beyond_outline`). This is
+what the spacing of the columns between the edges adds to a plain element's lean, and the
+measure a limit on plain elements is set on (`ClassLimits.lean`).
+
+**A partition edge that steps in one bay.** Lean beyond the outline is silent where a
+partition's edge itself steps, and the elements there lean with it. Two things can do
+that. The blade's definition may step: a wall whose thickness drops at a ply's end moves
+the mid-surface and the point where the two skins meet within one bay. Or the mesher may
+join the edge across the bay to a point off the edge's own line (BG-247, #640). An edge
+leans much the same from one bay to the next otherwise, so the step of a partition's
+edge in bay $b$ is how far its lean stands from its lean in the nearer of the two bays
+beside it, and an element takes the two edges' steps blended as in (R9.49):
+
+\begin{equation}
+\sigma_k = (1-\xi_k)\,\min_{b'=b\pm1}\bigl|\lambda_0^{b}-\lambda_0^{b'}\bigr|
+ + \xi_k\,\min_{b'=b\pm1}\bigl|\lambda_n^{b}-\lambda_n^{b'}\bigr|
+\tag{R9.50}
+\end{equation}
+
+(`outline_step`). The nearer bay is taken so that the bays beside a step are not blamed
+for it; where a partition has no plain bay on both sides the step is not
+judged. The measure does not say which of the two causes a step has: compare the edge with
+the blade's own line at the bay's two rows. A step of the definition is cured there (a
+thickness that tapers over a length); a step the definition does not have is a fault of
+the mesh. The report keeps the step apart from the lean between the edges: `step_max` and
+`lean_max`, with a limit for each.
+
 ## 4. Algorithm
 
 `shell_mesh(geo, h=h)` with the partition mesher:
@@ -1504,6 +1566,9 @@ just past it (BG-242).
 | (R9.38) | `mesh.shell.fields._covered_share`, `_clip` |
 | (R9.45) | `mesh.shell.fields._span_share`, `_row_reach` |
 | (R9.46) | `mesh.shell.span_walls.with_span_shared_walls` |
+| (R9.48) | `mesh.quality.classes.element_classes`, `class_quality`, `class_failures` |
+| (R9.49) | `mesh.quality.classes.lean_beyond_outline` |
+| (R9.50) | `mesh.quality.classes.outline_step` |
 | (R9.37) | `mesh.shell.close_lines._split_crossing_edges` |
 | (R9.36) | `mesh.shell.close_lines._merge_close_lines` (`Tolerances.mesh_line`), `SkeletonLine.offset`; `mesh.shell.fields._edge_offsets`, `_covered_share` |
 | (R9.35) | `mesh.shell.curvature_class.curvature_classes`, `quality_by_class`, `TURN`, `CLASSES` |

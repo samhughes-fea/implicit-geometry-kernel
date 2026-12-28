@@ -232,7 +232,7 @@ entries are from a retired repo-root log.
 | [BG-239](#bg-239) | A layer hosted on a spar cap does not reach the cap's elements where a web's foot splits the cap | Fixed (#627) |
 | [BG-225](#bg-225) | A section's regions lose a wall on GEOS 3.12.1, where an overlay of two touching polygons comes back empty | **Fixed** (#610, #617) |
 | [BG-230](#bg-230) | `shell_mesh` fails on a blade from sampled sections, whose loft returned a plain tuple without the side curves | **Fixed** (#617) |
-| [BG-240](#bg-240) | Shell elements keep the root row's partition in a bay where the layout changes, so a cap's area is wrong there | Fixed (#PRNUMK) |
+| [BG-240](#bg-240) | Shell elements keep the root row's partition in a bay where the layout changes, so a cap's area is wrong there | Fixed (#662) |
 | [BG-241](#bg-241) | A section's cap runs flip between two and four within millimetres of span where a web has dropped out | Open (#629) |
 | [BG-242](#bg-242) | Where a ply end shares a mesh row, the wall thickness does not follow the plies' covered share | Fixed (#637) |
 | [BG-243](#bg-243) | A layer whose span window ends a few millimetres from a mesh row is flagged as straddling a whole ring of elements | Fixed (#637) |
@@ -5458,7 +5458,7 @@ root row's.
 partitions at eight levels of the bay, on the layout it stands on (R9 Section 3.23). The gallery bay carries its caps within 2 %.
 Test: `tests/mesh/test_shell_share_levels.py`.
 
-**Status.** Fixed (#PRNUMK, closes #628).
+**Status.** Fixed (#662, closes #628).
 
 ## BG-241
 

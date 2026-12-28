@@ -232,13 +232,31 @@ entries are from a retired repo-root log.
 | [BG-239](#bg-239) | A layer hosted on a spar cap does not reach the cap's elements where a web's foot splits the cap | Fixed (#627) |
 | [BG-225](#bg-225) | A section's regions lose a wall on GEOS 3.12.1, where an overlay of two touching polygons comes back empty | **Fixed** (#610, #617) |
 | [BG-230](#bg-230) | `shell_mesh` fails on a blade from sampled sections, whose loft returned a plain tuple without the side curves | **Fixed** (#617) |
-| [BG-240](#bg-240) | Shell elements keep the root row's partition in a bay where the layout changes, so a cap's area is wrong there | Open (#628) |
+| [BG-240](#bg-240) | Shell elements keep the root row's partition in a bay where the layout changes, so a cap's area is wrong there | Fixed (#PRNUMK) |
 | [BG-241](#bg-241) | A section's cap runs flip between two and four within millimetres of span where a web has dropped out | Open (#629) |
 | [BG-242](#bg-242) | Where a ply end shares a mesh row, the wall thickness does not follow the plies' covered share | Fixed (#637) |
 | [BG-243](#bg-243) | A layer whose span window ends a few millimetres from a mesh row is flagged as straddling a whole ring of elements | Fixed (#637) |
 | [BG-245](#bg-245) | Elements outboard of a ply end take the thicker wall when the end rounds down in the ninth decimal | Fixed (#637) |
 | [BG-246](#bg-246) | The section solid mesh refuses a blunt trailing edge whose base is about as high as a skin is thick, and the section's regions give part of one trailing skin to the other | Fixed (#643) |
 | [BG-248](#bg-248) | The section solid mesh builds the rear web short where the skin loop starts at its foot beside a cap's end | Fixed (#643) |
+| [BG-127](#bg-127) | Skin columns bunch beside the trailing-edge closure through the root transition of four- and five-web layouts | **Open** (#441) |
+| [BG-206](#bg-206) | The Gmsh wrapper stops on a region edge a fraction of a micrometre long | **Open** |
+| [BG-221](#bg-221) | The layered solid mesh refuses three root chunks where a web's foot and a cap's end swap order | **Open** |
+| [BG-223](#bg-223) | The layered solid mesh builds hairline wall strips where a web passes a cap's edge | **Open** (#611) |
+| [BG-231](#bg-231) | A cut of the skin beside one of its vertices leaves a wall segment of a few nanometres in the section cut | **Open** (#649) |
+| [BG-233](#bg-233) | The shell mesh gives a narrow gap between a cap's end and a web's foot a column of its own | **Open** (#658) |
+| [BG-238](#bg-238) | The layered solid mesh gives a region with width at only one end of a chunk its neighbour's name | **Open** |
+| [BG-247](#bg-247) | Shell columns slide across a cap's edge in one bay where the web beside the cap is absent | **Open** (#640) |
+| [BG-249](#bg-249) | The section solid mesh refuses a rounded trailing-edge base at elements finer than the wall | **Open** (#659) |
+| [BG-250](#bg-250) | The section solid mesh builds the bond of a cusped trailing edge short of its area | **Open** (#644) |
+| [BG-251](#bg-251) | The section solid mesh refuses or misbuilds a section 30 to 50 % thick whose blunt base is about one skin high | **Open** (#661) |
+| [BG-252](#bg-252) | The section solid mesh builds each spar cap short on a very thick section with a thick skin | **Open** (#660) |
+| [BG-253](#bg-253) | `wall_reference="oml"` moves the skin's nodes but not the reported offsets | **Open** (#646) |
+| [BG-254](#bg-254) | `wall_reference="oml"` gives skewed skin cells at the trailing edge, and no mesh where the skin steps | **Open** (#647) |
+| [BG-255](#bg-255) | A blade with unequal suction and pressure skins cannot be cut | **Open** (#648) |
+| [BG-256](#bg-256) | `blade_from_windio` reads a skin given as sectors round the loop as one stack of all of them | **Open** (#657) |
+| [BG-257](#bg-257) | The trailing-edge bond's normal changes side, so its layers can be listed upside down | **Open** (#572) |
+| [BG-258](#bg-258) | Two Gmsh partition tests fail where Gmsh can be imported | **Open** (#523) |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
 cylinder cluster, pressure-skin holes, ParaView RGB, IEA 15 wrap, IEA 3.4
@@ -5436,7 +5454,11 @@ out along the span have such bays; a blade with one layout from root to tip has 
 `mesh.shell.partition_shares` (R9.42): it is wholly its own partition's, and its partition is the
 root row's.
 
-**Status.** Open (#628).
+**Fix.** `partition_shares` measures every skin element of a bay whose two rows do not have the same
+partitions at eight levels of the bay, on the layout it stands on (R9 Section 3.23). The gallery bay carries its caps within 2 %.
+Test: `tests/mesh/test_shell_share_levels.py`.
+
+**Status.** Fixed (#PRNUMK, closes #628).
 
 ## BG-241
 
@@ -5613,3 +5635,366 @@ length back, as one before the last run's start is taken one forward.
 **Test.** `tests/mesh/test_section_solid_mesh.py::test_a_web_at_the_loops_start_keeps_its_width_beside_a_caps_end_face_bg248`.
 
 **Status.** Fixed (#643, closes #642).
+
+## BG-127
+
+**Symptom.** On the gallery's four- and five-web layouts anchored to the pitch axis, caps and aft
+web feet interrupt the trailing-edge closure where the cylindrical root becomes an aerofoil, and
+skin columns beside it bunch or skew. When reported, `5D-F-PA-10R` at 80 mm had a closure triangle
+with a 3.7 degree angle and a skin quad of 34 to 1 (#441).
+
+**Effect.** Poor elements in a few bays near the root. The mesh is conforming and its areas and
+layers are right.
+
+**Affected versions.** Reported before 0.9.17. The sizing rules since then (decision 0052) and the
+root strip fix removed most of it; the report's own case has not been measured again.
+
+**Reproduction.** `python examples/blade/09_blade_concepts/blade_concepts.py --keys 4D-F-PA-10R
+5D-F-PA-10R`.
+
+**Root cause.** Not traced for what is left.
+
+**Fix.** None yet. Measure the report's case again first.
+
+**Status.** Open (#441).
+
+## BG-206
+
+**Symptom.** `mesh.gmsh` raises on a section or blade whose regions have an edge a fraction of a
+micrometre long. The native meshers build it.
+
+**Effect.** No mesh from the wrapper, which is a benchmark only. Nothing wrong is returned.
+
+**Affected versions.** Not known yet.
+
+**Reproduction.** Seen on one published blade. There is no synthetic case yet.
+
+**Root cause.** Not traced yet.
+
+**Fix.** None yet.
+
+**Status.** Open.
+
+## BG-221
+
+**Symptom.** `mesh.layered_solid_mesh` refuses the root chunk of the gallery layouts `4D-F`,
+`5D-F` and `4D-CN`, in which a web's foot and the end of a cap's run change places along the span.
+
+**Effect.** No solid mesh of those chunks. It raises an error, so nothing wrong is returned.
+
+**Affected versions.** Seen before 0.9.19. Not checked again since.
+
+**Reproduction.** The root chunks of those layouts in the solid mesher's catalogue run.
+
+**Root cause.** The chunk's two sections do not have the same order of lines, and the mesher joins
+like with like.
+
+**Fix.** None yet.
+
+**Status.** Open.
+
+## BG-223
+
+**Symptom.** Wall elements that are needles: a strip of the wall a fraction of a millimetre wide
+at one station that closes to a line at the next. Their Jacobians are positive, so nothing is
+raised (#611).
+
+**Effect.** Needle elements in chunks where a web passes through a cap's edge along the span.
+
+**Affected versions.** None released. It shows only with the work that joins such chunks; released
+versions refuse them.
+
+**Reproduction.** Five inboard chunks of the layout catalogue, with that work.
+
+**Root cause.** A cap's end face is square to the chord line and the end of its run is square to
+the wall. They are one edge, but stand a fraction of the cap's thickness apart, and a section
+joins them only within its own snap.
+
+**Fix.** With that work: the cap's face stands on its run's end at every station of such a chunk,
+and two guards refuse what is left.
+
+**Status.** Open (#611).
+
+## BG-231
+
+**Symptom.** Where a spar cap's end falls within round-off of a vertex of the skin's mid-line, the
+section cut keeps both points and has a wall segment a few nanometres to a micrometre long (#649).
+At a web's foot SG-047 (#564) cured it.
+
+**Effect.** A thin-walled section model that solves the walls' bending can lose its stiffness to
+such a segment without a warning. The kernel's own meshes and areas do not show it.
+
+**Affected versions.** 0.9.18, 0.9.19 and `main` after it.
+
+**Reproduction.** A cap end placed on an outline vertex; the test comes with the fix.
+
+**Root cause.** Only a vertex within 1 nm of the cut gives way to it, while the cut's position
+comes from a solve converged to 1e-6 of the arc's length.
+
+**Fix.** Ready: a vertex within the solve's tolerance of any cut is the cut.
+
+**Status.** Open (#649).
+
+## BG-233
+
+**Symptom.** Where a cap's end stands close to a web's foot, but not within a tenth of the element
+size, the gap is one element wide from root to tip. `2D-F-PA-0R` at `h=0.12` has two such strips,
+1.1 to 4.1 % of the perimeter wide, and `3C-F-LE-0R` has eleven (#658).
+
+**Effect.** Long thin quads. Areas and layers are right.
+
+**Affected versions.** 0.9.19 and `main` after it. Earlier versions not checked.
+
+**Reproduction.** `shell_mesh` of those two gallery layouts at `h=0.12`.
+
+**Root cause.** A cap's end is put on a web's foot only within 0.1 h (`Tolerances.mesh_line`,
+decision 0052 rule 1).
+
+**Fix.** None yet. A longer reach needs the cap share of every skin element measured first: a
+trial without that gave wrong cap areas.
+
+**Status.** Open (#658).
+
+## BG-238
+
+**Symptom.** In `mesh.layered_solid_mesh` a region that has width at only one end of a chunk is
+meshed as part of the region beside it, under that region's name.
+
+**Effect.** Under 0.1 % of the volume has the wrong region name.
+
+**Affected versions.** Measured with work that is not released. `main` has not been checked.
+
+**Reproduction.** The solid mesher's catalogue run. There is no short case yet.
+
+**Root cause.** A region is named by the chunk's section where both ends have it.
+
+**Fix.** None yet.
+
+**Status.** Open.
+
+## BG-247
+
+**Symptom.** Where a spar cap is there and a web beside it is not (inboard of the web's start or
+outboard of its end), the columns of skin elements beside the cap's edge slide across the edge in
+one bay. On a made-up blade (elliptic section of constant chord, layout `2D-F-LC-0R`, the aft
+web's span window starting part way along the span, the cap's aft edge moving past the place the
+web will stand on, `h=0.2`) two skin elements of one bay stand on two partitions and the worst
+skin cell is 0.50, where 0.69 is reached with the edge kept as one line (#640).
+
+**Effect.** The shape of a few elements is wrong. Their layers are right, each element taking each
+partition at its share (R9 Section 3.23).
+
+**Affected versions.** 0.9.19 and `main` after it. Earlier versions not checked.
+
+**Reproduction.** The blade in #640.
+
+**Root cause.** A partition boundary is followed along the span under a key that holds the
+web-foot line before it round the ring, held feet included (`_track_boundaries`). A held foot is
+placed among the feet alone, so a cap edge can be on one side of it at one station and on the
+other at the next, and becomes a new line.
+
+**Fix.** Ready: a held foot stands on the side of a boundary that it has where its web is.
+
+**Status.** Open (#640).
+
+## BG-249
+
+**Symptom.** `section_solid_mesh` refuses a section whose trailing-edge base has rounded corners
+when the elements are finer than the wall: skin elements beside the base are inside out. A
+synthetic section with a 12 mm skin and a corner radius of 15 mm builds with 20 mm elements and is
+refused with 4 mm (#659).
+
+**Effect.** No mesh at that element size. It raises an error, so nothing wrong is returned.
+
+**Affected versions.** `main` after 0.9.19 (a4687e0c). Earlier versions not checked.
+
+**Reproduction.** The script in #659.
+
+**Root cause.** Not fully traced. It may be that of BG-198, a radius near the wall's depth, at the
+other end of the section.
+
+**Fix.** None yet. Coarser elements build.
+
+**Status.** Open (#659).
+
+## BG-250
+
+**Symptom.** With `trailing_edge="medial"` on an aerofoil with a cusped trailing edge,
+`section_solid_mesh` builds the trailing-edge bond short of its area with no error: 29.9 mm2 where
+the section has 37.4, on a unit-chord aerofoil with the NACA 0018 thickness form times $1 - x^6$
+on a 4 % parabolic camber line with 3 mm skins (#644).
+
+**Effect.** The bond's area, and the walls' total, are too small by that much.
+
+**Affected versions.** 0.9.19 and `main` after it. Earlier versions not checked.
+
+**Reproduction.** The case in #644.
+
+**Root cause.** A bond's elements run straight from the two skins' ends to the point where the
+skins' outer lines would meet if they were straight. On a cusp the outline closes more slowly and
+runs on past that point.
+
+**Fix.** Ready: the bond ends on the outline's own tip, with columns that follow the outline.
+
+**Status.** Open (#644).
+
+## BG-251
+
+**Symptom.** Unit-chord sections with a NACA thickness form, 30 to 50 % thick, and a base about
+one skin high are refused by `section_solid_mesh`, or built with a trailing-edge skin a few mm2
+short and no error (#661).
+
+**Effect.** No mesh, or a region short by up to 12 mm2 in the cases of #661.
+
+**Affected versions.** `main` after 0.9.19 (a4687e0c). Earlier versions not checked.
+
+**Reproduction.** The script in #661.
+
+**Root cause.** (A) On a pinched edge both corners of the base are nearest the same skin's
+mid-line, and the wedge on the base is dropped. (B) A short, wide wedge is not recognised as a
+wedge: it is looked for in samples 2 mm apart, and only where the two walls face each other within
+60 degrees (BG-190).
+
+**Fix.** Ready: the base is found on the outline first and the wedge taken from it.
+
+**Status.** Open (#661).
+
+## BG-252
+
+**Symptom.** `section_solid_mesh` builds each spar cap 22 mm2 short on a unit-chord section 50 %
+thick with 9 mm skins, and 9 mm2 short at 40 %, with no error. The amount does not change with the
+element size; with 6 mm skins the caps are right (#660).
+
+**Effect.** The caps' areas are too small by that much.
+
+**Affected versions.** `main` after 0.9.19 (a4687e0c). Earlier versions not checked.
+
+**Reproduction.** The script in #660.
+
+**Root cause.** Under a web's foot a cap's end face can start outside the cap's own run. The
+layers have no cap there, so nobody meshes the triangle between the face and the run's end.
+
+**Fix.** In work.
+
+**Status.** Open (#660).
+
+## BG-253
+
+**Symptom.** With `wall_reference="oml"` the skin's nodes stand on the outer mould line, but
+`ShellMesh.eccentricity` and `mesh.layer_intervals` stay those of a mesh on the mid-surface: the
+outer face of a 4 mm skin is reported 2 mm outside the mould line (#646).
+
+**Effect.** A consumer that places its laminate by the reported offset puts the whole wall half a
+skin too far out. The default, `"mid"`, is right.
+
+**Affected versions.** 0.9.19 and `main` after it. Earlier versions not checked.
+
+**Reproduction.** The script in #646.
+
+**Root cause.** `outer_surface_loop` (`blade/shell_graph_build.py`) replaces only the points of
+each run; the offsets and `mesh/shell/fields.py` assume the mid-surface.
+
+**Fix.** None yet. The offsets are to follow from where the nodes stand (decision 0036).
+
+**Status.** Open (#646).
+
+## BG-254
+
+**Symptom.** On a synthetic NACA 2418 blade with a 5 mm mesh and `wall_reference="oml"`, a skin
+corner near the trailing edge is 46 degrees off square, where the mesh on the mid-surface has 3.
+With a skin that steps along the span it is 55 degrees with a pinched edge, and
+`PartitionMeshError` with a bonded one (#647).
+
+**Effect.** Badly shaped elements, or no mesh, with that option only.
+
+**Affected versions.** 0.9.19 and `main` after it. Earlier versions not checked.
+
+**Reproduction.** The script in #647.
+
+**Root cause.** Not traced yet.
+
+**Fix.** None yet.
+
+**Status.** Open (#647).
+
+## BG-255
+
+**Symptom.** `section_at` raises `ValueError` on a blade whose suction and pressure skins differ
+in thickness, because the two skins' strips do not meet at the nose: 0.5 mm apart for skins of 5
+and 4 mm without webs, 1.0 mm with two (#648).
+
+**Effect.** No section and no mesh. Nothing wrong is returned.
+
+**Affected versions.** 0.9.19 and `main` after it. Earlier versions not checked.
+
+**Reproduction.** The script in #648.
+
+**Root cause.** Not traced yet.
+
+**Fix.** None yet. It is open whether a blade is to take unequal skins; if not, the input is to be
+refused with a message that says so.
+
+**Status.** Open (#648).
+
+## BG-256
+
+**Symptom.** `blade_from_windio` gives skin walls several times too thick when the file gives the
+skin as sectors round the loop. On a synthetic NACA 4418 blade (`0A-LC-0R`, chord 2 m to 1.5 m
+over 6 m) whose skin is four 4 mm sectors that tile the loop, every section's skin walls are 16 mm
+(#657).
+
+**Effect.** For such files the skin walls, the section's areas, the shell mesh's thickness and
+offsets and the trailing-edge measures are wrong. Files whose skin layers each cover the whole
+loop are not affected.
+
+**Affected versions.** 0.9.18 and 0.9.19 at least. The rule may be older.
+
+**Reproduction.** The script in #657.
+
+**Root cause.** The skin's gauge (`windio_blade._layer_gauge`, through `_skin_table` and
+`windio_gauges`) adds the thickness of every layer named as a skin, whatever part of the loop each
+covers.
+
+**Fix.** None yet.
+
+**Status.** Open (#657).
+
+## BG-257
+
+**Symptom.** With a bonded trailing edge the normal of the `trailing_edge_bond` elements points to
+the suction side on an untapered blade and to the pressure side on a tapered one, while
+`mesh.layer_intervals` always lists the bond's suction skin first (#572).
+
+**Effect.** On the untapered blade the suction side's stack is placed on the pressure side. A bond
+of two equal, symmetric stacks does not show it.
+
+**Affected versions.** 0.9.17 to 0.9.19 and `main` after it.
+
+**Reproduction.** The script in #572.
+
+**Root cause.** Not confirmed: `mesh/shell/orient.py` takes the direction to the trailing edge
+from the station's trailing-edge point, which may lie ahead of the bond's middle.
+
+**Fix.** None yet. One stated side for the normal, and the layers in that order.
+
+**Status.** Open (#572).
+
+## BG-258
+
+**Symptom.** With Gmsh importable, `test_gmsh_meshes_the_same_partitions` and
+`test_gmsh_per_bay_keeps_the_native_stations` (`tests/test_gmsh_partitions.py`) fail: skin
+triangles outside the trailing-edge closure, and trailing-edge bond rows without a skin node
+(#523).
+
+**Effect.** The benchmark mesh from Gmsh does not meet the shell mesh's own invariants. The native
+mesh is not affected.
+
+**Affected versions.** Seen before 0.9.17. Not checked again since.
+
+**Reproduction.** Those two tests, with Gmsh and `libGLU.so.1` installed.
+
+**Root cause.** Not traced yet.
+
+**Fix.** None yet: both pass, or the invariants are stated not to hold for the benchmark mesh.
+
+**Status.** Open (#523).

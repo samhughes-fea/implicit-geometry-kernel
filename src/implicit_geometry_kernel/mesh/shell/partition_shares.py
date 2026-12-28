@@ -23,7 +23,179 @@ from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES
 _NO_SHARE = 1e-9
 
 
-def partition_shares(mesh, geo) -> tuple[tuple[tuple[str, float], ...], ...]:
+#: The levels a bay is cut at where its two rows do not have the same partitions: the
+#: layout changes inside the bay, and each level's partitions are held to halfway.
+_LEVELS = 8
+
+
+def _clip(poly: list[tuple[float, float]], a: float, b: float, c: float) -> list[tuple[float, float]]:
+    """The part of a convex polygon ``(x, y)`` where ``a * x + b * y + c >= 0``."""
+    out: list[tuple[float, float]] = []
+    for q, (x1, y1) in enumerate(poly):
+        x0, y0 = poly[q - 1]
+        d0, d1 = a * x0 + b * y0 + c, a * x1 + b * y1 + c
+        if (d0 < 0.0) != (d1 < 0.0):
+            w = d0 / (d0 - d1)
+            out.append((x0 + w * (x1 - x0), y0 + w * (y1 - y0)))
+        if d1 >= 0.0:
+            out.append((x1, y1))
+    return out
+
+
+def _overlap(element: tuple[float, float, float, float], strip: tuple[float, float, float, float]) -> float:
+    """Mean width, over one slab of span, of an element on a strip (R9.42).
+
+    Each is ``(lo, hi)`` of the loop's arc at the slab's root level and ``(lo,
+    hi)`` at its tip level, with straight edges between: the area the two
+    trapezoids share, over the slab's height.
+    """
+    e0, e1, f0, f1 = element
+    s0, s1, t0, t1 = strip
+    if max(s1, t1) <= min(e0, f0) or min(s0, t0) >= max(e1, f1):
+        return 0.0
+    poly = [(e0, 0.0), (e1, 0.0), (f1, 1.0), (f0, 1.0)]
+    poly = _clip(poly, 1.0, -(t0 - s0), -s0)  # arc >= the strip's lower edge at this height
+    poly = _clip(poly, -1.0, t1 - s1, s1) if poly else poly
+    if len(poly) < 3:
+        return 0.0
+    x = np.array([q[0] for q in poly])
+    y = np.array([q[1] for q in poly])
+    return 0.5 * abs(float(np.dot(x, np.roll(y, -1)) - np.dot(y, np.roll(x, -1))))
+
+
+def _turn(arc: np.ndarray, ring: float) -> np.ndarray:
+    """``arc`` on the turn of the loop within half a ring of zero."""
+    return arc if ring <= 0.0 else (arc + 0.5 * ring) % ring - 0.5 * ring
+
+
+class _Bays:
+    """The skin loop's partitions over the bays of a mesh, level by level (R9.42)."""
+
+    def __init__(self, mesh, geo) -> None:
+        self.geo = geo
+        self.stations = np.asarray(sorted({float(z) for z in mesh.stations}), float)
+        self._cut: dict[float, tuple[dict, float, dict]] = {}
+        nodes = np.asarray(mesh.nodes, float)
+        origin = tuple(getattr(mesh, "node_origin", ()))
+        self.inside: dict[int, set[float]] = {}  # bay -> the z of the nodes inside it
+        bay = tuple(getattr(mesh, "bay", ()))
+        for i, conn in enumerate(mesh.elements if len(bay) == len(mesh.elements) else ()):
+            if mesh.surface[i] == "skin":
+                for k in conn:
+                    if len(origin) > k and origin[k] == "transition":
+                        self.inside.setdefault(int(bay[i]), set()).add(float(nodes[k, 2]))
+
+    def cut(self, z: float) -> tuple[dict, float, dict]:
+        """``(intervals, ring, runs)`` of the skin loop at ``z``."""
+        if z not in self._cut:
+            graph = shell_graph_at(self.geo, z)
+            every = graph.arc_intervals()
+            loop = {r.name: every[r.name] for r in graph.loop}
+            self._cut[z] = (loop, max((a1 for _a0, a1 in loop.values()), default=0.0), {r.name: r for r in graph.loop})
+        return self._cut[z]
+
+    def changes(self, bay: int) -> bool:
+        """Whether the bay's two rows do not have the same partitions."""
+        return set(self.cut(float(self.stations[bay]))[0]) != set(self.cut(float(self.stations[bay + 1]))[0])
+
+    def levels(self, bay: int) -> list[float]:
+        """The span positions the bay is read at, root to tip.
+
+        Its two rows and the positions of the nodes inside it; and, where the
+        rows do not have the same partitions, :data:`_LEVELS` equal steps from
+        just past the root row to just short of the tip row, the bay's own
+        layouts (a row where a member ends still has it, BG-143).
+        """
+        z0, z1 = float(self.stations[bay]), float(self.stations[bay + 1])
+        if not self.changes(bay):
+            return sorted({z0, z1, *self.inside.get(bay, ())})
+        side = min(DEFAULT_TOLERANCES.solve, 0.25 * (z1 - z0))
+        steps = {float(z) for z in np.linspace(z0 + side, z1 - side, _LEVELS + 1)}
+        return sorted(steps | {z for z in self.inside.get(bay, ()) if z0 + side < z < z1 - side})
+
+    def arc(self, z: float, xy: np.ndarray) -> float:
+        """The loop arc at level ``z`` of the loop's point nearest ``xy``."""
+        from implicit_geometry_kernel.mesh.shell.fields import _foot_arc
+
+        loop, _ring, runs = self.cut(z)
+        best = (np.inf, 0.0)
+        for name, run in runs.items():
+            if len(run.points) >= 2:
+                dist, along = _foot_arc(run.points, xy)
+                if dist < best[0]:
+                    best = (dist, loop[name][0] + along)
+        return float(best[1])
+
+    def run(self, bay: int, name: str):
+        """The run of partition ``name`` at the first level of the bay that has it, or ``None``."""
+        for z in self.levels(bay):
+            found = self.cut(z)[2].get(name)
+            if found is not None:
+                return found
+        return None
+
+    def shares(self, bay: int, points: np.ndarray) -> dict[str, float]:
+        """Each partition's share of the area of the element with corners ``points`` (R9.42).
+
+        The element is cut at the bay's levels. At a level it covers the loop's
+        arc between the feet of the points where its edges cross the level; the
+        partitions cover theirs; and between two levels both run straight. Where
+        two levels do not have the same partitions each is held to halfway.
+        """
+        levels = self.levels(bay)
+        z = points[:, 2]
+        lo_z, hi_z = float(z.min()), float(z.max())
+        spans: list[tuple[float, float, float] | None] = []
+        for q, level in enumerate(levels):
+            # the first and last level stand for the bay's rows
+            at = lo_z if q == 0 else hi_z if q == len(levels) - 1 else level
+            if not lo_z <= at <= hi_z:
+                spans.append(None)
+                continue
+            crossing = []
+            for k in range(len(points)):
+                a, b = points[k], points[(k + 1) % len(points)]
+                if min(a[2], b[2]) <= at <= max(a[2], b[2]):
+                    w = 0.0 if b[2] == a[2] else (at - a[2]) / (b[2] - a[2])
+                    crossing += [a[:2] + w * (b[:2] - a[:2])] if b[2] != a[2] else [a[:2], b[:2]]
+            arcs = np.array([self.arc(level, xy) for xy in crossing])
+            ring = self.cut(level)[1]
+            # arcs are read from the element's own first point, so a loop whose start moves
+            # between two levels (a closure that ends) moves nothing here
+            rel = _turn(arcs - arcs[0], ring)
+            spans.append((float(arcs[0]), float(rel.min()), float(rel.max())))
+        on: dict[str, float] = {}
+        whole = 0.0
+        for q in range(len(levels) - 1):
+            ea, eb = spans[q], spans[q + 1]
+            if ea is None or eb is None:
+                continue
+            za = lo_z if q == 0 else levels[q]
+            zb = hi_z if q == len(levels) - 2 else levels[q + 1]
+            height = zb - za
+            if height <= 0.0:
+                continue
+            (la, ra, _), (lb, rb, _) = self.cut(levels[q]), self.cut(levels[q + 1])
+            whole += 0.5 * ((ea[2] - ea[1]) + (eb[2] - eb[1])) * height
+            if set(la) == set(lb):
+                pieces = [(ea, eb, la, lb, ra, rb, height)]
+            else:  # each level's partitions, and the element as it stands there, held to halfway
+                pieces = [(ea, ea, la, la, ra, ra, 0.5 * height), (eb, eb, lb, lb, rb, rb, 0.5 * height)]
+            for (ref_a, e0, e1), (ref_b, f0, f1), low, high, ring_a, ring_b, tall in pieces:
+                for name, (a0, a1) in low.items():
+                    b0, b1 = high[name]
+                    s0 = float(_turn(np.array([a0 - ref_a]), ring_a)[0])
+                    # the same turn of the loop at both levels: the one nearest the root level's
+                    t0 = s0 + float(_turn(np.array([b0 - ref_b - s0]), ring_b)[0])
+                    for turn in (0.0, -1.0):  # a partition longer than half the loop reaches the element from behind
+                        s, t = s0 + turn * ring_a, t0 + turn * ring_b
+                        got = _overlap((e0, e1, f0, f1), (s, s + (a1 - a0), t, t + (b1 - b0)))
+                        if got > 0.0:
+                            on[name] = on.get(name, 0.0) + got * tall
+        return {name: s / whole for name, s in on.items()} if whole > 0.0 else {}
+
+
+def partition_shares(mesh, geo, bays: _Bays | None = None) -> tuple[tuple[tuple[str, float], ...], ...]:
     """Per element, the partitions it covers and the share of its area on each (R9.42).
 
     An element's edge along a station is an interval of the skin loop's arc
@@ -33,10 +205,15 @@ def partition_shares(mesh, geo) -> tuple[tuple[tuple[str, float], ...], ...]:
     element's stations: its share of the element's area where the partitions'
     edges run straight between the two stations, as the mesh's own lines do.
 
-    Only a skin element with every node on a station and its own partition in
-    the section at each of them is measured. Every other element (a web's, a
-    rib's, one beside a count change's inside nodes, one of a bay where the
-    partitions change) is wholly its own partition's.
+    In a bay whose two rows do not have the same partitions the layout
+    changes inside the bay, and the root row's partitions are not the bay's.
+    Every skin element of such a bay is cut at levels of the bay instead and
+    measured on the partitions of each (:class:`_Bays`).
+
+    Only a skin element with every node on the loop is measured, and in a bay
+    whose rows have the same partitions only one with every node on a row.
+    Every other element (a web's, a rib's, one with a count change's inside
+    node) is wholly its own partition's.
 
     Parameters
     ----------
@@ -72,6 +249,20 @@ def partition_shares(mesh, geo) -> tuple[tuple[tuple[str, float], ...], ...]:
         return at[z]
 
     out: list[tuple[tuple[str, float], ...]] = list(own)
+    bays = _Bays(mesh, geo) if bays is None else bays
+    n_bays = stations.size - 1
+    in_bay = tuple(getattr(mesh, "bay", ()))
+
+    def others_first(i: int, shares: Mapping[str, float]) -> None:
+        part = mesh.partition[i]
+        # a mesh line is straight between two rows and a partition's edge need not be: a share
+        # under the fidelity tolerance is that chord error, not a strip the element covers
+        others = sorted(((s, name) for name, s in shares.items()
+                         if name != part and s > DEFAULT_TOLERANCES.fidelity), reverse=True)
+        if others:
+            rest = min(sum(s for s, _name in others), 1.0)
+            out[i] = ((part, max(1.0 - rest, 0.0)),) + tuple((name, s) for s, name in others)
+
     for i in range(n):
         if mesh.surface[i] != "skin":
             continue
@@ -79,7 +270,13 @@ def partition_shares(mesh, geo) -> tuple[tuple[tuple[str, float], ...], ...]:
         if any(host[k] != "loop" for k in conn):
             continue
         row = np.argmin(np.abs(stations[None, :] - nodes[conn, 2][:, None]), axis=1)
-        if np.any(np.abs(stations[row] - nodes[conn, 2]) > DEFAULT_TOLERANCES.coincident):
+        on_rows = not np.any(np.abs(stations[row] - nodes[conn, 2]) > DEFAULT_TOLERANCES.coincident)
+        bay = int(in_bay[i]) if len(in_bay) == n else -1
+        if 0 <= bay < n_bays and bays.changes(bay):
+            # a bay whose layout changes: every element of it is cut level by level
+            others_first(i, bays.shares(bay, nodes[conn]))
+            continue
+        if not on_rows:
             continue
         part = mesh.partition[i]
         on: dict[str, float] = {}
@@ -176,7 +373,8 @@ def with_shared_walls(mesh, geo):
     """
     from dataclasses import replace
 
-    shares = list(partition_shares(mesh, geo))
+    bays = _Bays(mesh, geo)
+    shares = list(partition_shares(mesh, geo, bays))
     mixed = [i for i, s in enumerate(shares) if len(s) > 1]
     if not mixed:
         return mesh
@@ -194,7 +392,9 @@ def with_shared_walls(mesh, geo):
         walls = {mesh.partition[i]: (thickness[i], eccentricity[i], tuple(layers[i]), tuple(layer_t[i]))}
         for name, _s in shares[i][1:]:
             run = runs[z].get(name)
-            if run is None:  # the partition is in the sections of the element's rows but not at its owning station
+            if run is None:  # not at the element's owning station: the level of its bay that has it
+                run = bays.run(int(mesh.bay[i]), name)
+            if run is None:
                 walls = {}
                 break
             walls[name] = (run.thickness, run.eccentricity_m, tuple(run.layers), tuple(run.layer_thicknesses_m))

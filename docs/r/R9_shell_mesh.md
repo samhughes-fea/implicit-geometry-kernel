@@ -1284,6 +1284,37 @@ elements on a curved skin (Section 3.19): on a blade whose caps run 36 mm past a
 foot, at $h$ = 0.5 m, each cap's volume is within 0.03 % of the section's times the span,
 where 5.6 % of it was skin.
 
+**Bays where the layout changes.** Where the two rows of a bay do not have the same
+partitions, the layout changes inside the bay: a web has dropped out and the caps are
+laid anew. The partitions at the root row are then not the bay's, and (R9.42) on the
+two rows does not hold. Every skin element of such a bay is cut at levels of the span
+instead: eight equal steps from a solve tolerance past the root row to one short of the
+tip row (a row where a member ends still has it, Section 3.9), and the span positions
+of any nodes inside the bay. At a level $z_l$ the element covers the arc
+$[a^-_l, a^+_l]$ between the feet, on the section at $z_l$, of the points where its
+edges cross the level, and partition $q$ holds $[a^q_{0l}, a^q_{1l}]$; between two levels
+with the same partitions both run straight, and the share is the area the two
+trapezoids have in common, summed over the slabs, over the element's own:
+
+\begin{equation*}
+\sigma_q = \frac{\sum_l \int_{z_l}^{z_{l+1}} \big\lvert [a^-(z), a^+(z)] \cap [a^q_0(z), a^q_1(z)] \big\rvert \, dz}
+{\sum_l \int_{z_l}^{z_{l+1}} \big(a^+(z) - a^-(z)\big) \, dz} .
+\end{equation*}
+
+The integrals are exact: what two trapezoids have in common is a polygon. Arcs are
+read from the element's own first point at each level, so a loop whose start moves
+between two levels (a trailing-edge closure that ends) moves nothing. Between two
+levels that do not have the same partitions each level's partitions, and the element
+as it stands there, are held to halfway. A share under the fidelity tolerance, $10^{-3}$, is the
+chord error of a straight mesh line beside a partition's edge and is none. A partition that is not in the section at the
+element's owning station gives its wall from the first level of the bay that has it.
+On the gallery layout whose third web drops out, at $h$ = 0.12 m, the bay where the
+caps are laid anew carried 21 % more cap than the section has and now carries it within
+2 %, the tolerance of flat elements and eight levels. A section whose list of caps
+itself flips within millimetres of span (BG-241) is still carried as cut. In a bay
+whose rows have the same partitions an element with a count change's inside node stays
+wholly its own partition's, as before.
+
 An element with a node inside a bay, or in a bay where its own partition is not in both
 sections, is wholly its own partition's, as are web, rib and tip elements. An edge that
 crosses the loop's start, or ends on it, is measured round the loop. `ShellMesh.partition_shares` records the shares, and is empty where no

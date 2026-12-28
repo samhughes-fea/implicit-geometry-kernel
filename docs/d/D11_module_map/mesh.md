@@ -5,7 +5,7 @@
 
 The blade's conforming shell mesh, with its checks, fills and writers.
 
-67 modules, 24,341 lines, 290 public names. ↑ [Module map](../D11_module_map.md)
+67 modules, 24,541 lines, 290 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.mesh`
 
@@ -416,7 +416,7 @@ The (t, z) partition mesher: a structured quad grid on every partition (decision
 
 ## `implicit_geometry_kernel.mesh.shell.partition_shares`
 
-The share of each partition an element covers, where a mesh line is not on the partitions' edge (R9.42). Module, 222 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/partition_shares.py).
+The share of each partition an element covers, where a mesh line is not on the partitions' edge (R9.42). Module, 422 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/partition_shares.py).
 
 | Name | Kind | Summary |
 |---|---|---|

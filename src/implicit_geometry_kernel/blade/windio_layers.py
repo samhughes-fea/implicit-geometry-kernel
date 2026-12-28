@@ -190,6 +190,16 @@ def _law(z: list[float], v: list[float]):
     return float(v[0]) if np.allclose(v, v[0], rtol=0.0, atol=1e-12) else TableLaw(z, v)
 
 
+def _thickness_at(z: float, zt: np.ndarray, t: np.ndarray) -> float:
+    """The layer's thickness at ``z``: none past the ends of its own table (BG-227).
+
+    A table of one value has no ends; it holds along the whole span.
+    """
+    if len(zt) > 1 and not zt[0] - _EVENT_SIDE <= z <= zt[-1] + _EVENT_SIDE:
+        return 0.0
+    return float(np.interp(z, zt, t))
+
+
 _SEAM = DEFAULT_TOLERANCES.solve  # nd arc; the arc given to a base the file leaves out
 _ZERO_WIDTH = 1e-9  # nd arc; a window this narrow covers nothing
 #: nd arc; a run's end point this far from its neighbour landed on the other surface
@@ -366,7 +376,7 @@ def windio_layer_extents(structure: Mapping[str, Any], geo, z_of_s: np.ndarray |
         zt = _grid_to_z(thick[0], z_of_s)
         samples = sorted({round(z, 9): z for z in [*base, *zt.tolist()] if z_lo <= z <= z_hi}.values())
         per_host: dict[str, list[tuple[float, float, float, float]]] = {}
-        live = [(z, th) for z in samples if (th := float(np.interp(z, zt, thick[1]))) > 0.0]
+        live = [(z, th) for z in samples if (th := _thickness_at(z, zt, thick[1])) > 0.0]
         arcs = {z: (float(np.interp(z, _grid_to_z(start[0], z_of_s), start[1])),
                     float(np.interp(z, _grid_to_z(end[0], z_of_s), end[1]))) for z, _th in live}
         # A window runs round the trailing edge (start past end) only for a layer

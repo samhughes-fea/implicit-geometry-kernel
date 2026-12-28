@@ -201,6 +201,51 @@ def test_an_anchor_arc_given_as_a_width_is_that_width_along_the_surface(geo):
     assert hosts and not any("leading_edge" in h or "pressure" in h for h in hosts)
 
 
+def test_a_layer_is_not_there_past_the_ends_of_its_thickness_table():
+    """BG-227: a cap whose table runs from 20 to 80 % span was held to the root and the tip."""
+    from implicit_geometry_kernel.blade.windio_layers import _thickness_at
+
+    foil = Airfoil.naca4("2430").with_te_thickness(0.06, spacing="cosine")
+    blade = BladeGeometry([Station(0.0, 2.0, foil, pitch_axis=0.35), Station(5.0, 2.0, foil, pitch_axis=0.35)],
+                          "0A-LC-0R", 0.006, pitch_axis=0.35, trailing_edge="medial")
+    cap = {"name": "cap", "material": "carbon_ud", "thickness": _table([0.2, 0.6, 0.8], [0.03, 0.05, 0.02]),
+           "start_nd_arc": _table([0, 1], [0.2, 0.2]), "end_nd_arc": _table([0, 1], [0.3, 0.3])}
+    (placed,), skipped = windio_layer_extents({"layers": [cap]}, blade, Z_OF_S)
+    assert skipped == () and placed.z_range == pytest.approx((1.0, 4.0), abs=1e-6)
+    # a table of one value has no ends
+    assert _thickness_at(3.0, np.array([0.0]), np.array([0.01])) == 0.01
+
+
+@pytest.mark.parametrize("own_table", [False, True])
+@pytest.mark.parametrize("handle", ["end_nd_arc", "start_nd_arc"])
+def test_a_width_beside_a_blunt_trailing_edge_starts_at_its_corner(own_table, handle):
+    """BG-226: arc 0 is the middle of the base, and the width was measured from there."""
+    from implicit_geometry_kernel.blade.windio_arc import _arc_lengths, resolve_arc_widths
+
+    chord, width = 2.0, 0.2
+    foil = Airfoil.naca4("2430").with_te_thickness(0.15, spacing="cosine")
+    blade = BladeGeometry([Station(0.0, chord, foil, pitch_axis=0.35), Station(5.0, chord, foil, pitch_axis=0.35)],
+                          "0A-LC-0R", 0.006, pitch_axis=0.35, trailing_edge="medial")
+    x, upper, lower = (np.asarray(v, float) for v in blade.interpolate(2.5)[-1])
+    surface, with_base = (chord * v for v in _arc_lengths(x, upper, lower))
+    half_base = 0.5 * (with_base - surface)  # the open base's two halves, either side of arc 0
+    assert half_base > 0.05 * chord
+    for convention, corner, length in (("with_base", half_base, with_base), ("surface", 0.0, surface)):
+        edge = (corner + width) / length
+        if handle == "start_nd_arc":
+            edge = 1.0 - edge
+        fixed, placeholder = (0.0, 1.0) if handle == "end_nd_arc" else (1.0, 0.0)
+        own = edge if own_table else placeholder
+        other = "start_nd_arc" if handle == "end_nd_arc" else "end_nd_arc"
+        band = {"name": "te", other: _table([0, 1], [fixed, fixed]), handle: _table([0, 1], [own, own]),
+                "width": {"defines": [handle], **_table([0, 1], [width, width])}}
+        (got,) = resolve_arc_widths({"anchors": [band]}, blade, Z_OF_S, arc_convention=convention)["anchors"]
+        assert got[handle]["values"] == pytest.approx([edge] * len(got[handle]["values"]), abs=1e-9)
+        band["width"]["values"] = [0.0, 0.0]
+        (got,) = resolve_arc_widths({"anchors": [band]}, blade, Z_OF_S, arc_convention=convention)["anchors"]
+        assert set(got[handle]["values"]) == {fixed}  # no width, no band
+
+
 def test_a_partition_that_goes_and_comes_back_between_two_samples_is_seen(geo, monkeypatch):
     """BG-141: a sliver bay gone over part of the span, with the same partitions at both samples."""
     from implicit_geometry_kernel.blade import windio_layers
@@ -234,3 +279,36 @@ def test_the_trailing_edge_panel_takes_only_the_layers_that_reach_it(convention)
     (start, seam), (seam_ps, end) = on["te_ss"], on["te_ps"]
     assert start == pytest.approx(0.0) and end == pytest.approx(1.0) and seam == pytest.approx(seam_ps)
     assert 0.4 < seam < 0.6
+
+
+def test_a_width_that_defines_one_arc_is_not_evidence_of_the_arc_convention():
+    """BG-226: only an anchor whose width spans both of its arcs measures the arc length;
+    a trailing-edge band, whose other table may be a placeholder, must not decide it."""
+    from implicit_geometry_kernel.blade.windio_arc import _arc_lengths, detect_arc_convention
+
+    chord = 2.0
+    foil = Airfoil.naca4("2430").with_te_thickness(0.15, spacing="cosine")
+    blade = BladeGeometry([Station(0.0, chord, foil, pitch_axis=0.35), Station(5.0, chord, foil, pitch_axis=0.35)],
+                          "0A-LC-0R", 0.006, pitch_axis=0.35, trailing_edge="medial")
+    x, upper, lower = (np.asarray(v, float) for v in blade.interpolate(2.5)[-1])
+    surface, with_base = (chord * v for v in _arc_lengths(x, upper, lower))
+    cap = {"name": "cap", "start_nd_arc": _table([0, 1], [0.25, 0.25]), "end_nd_arc": _table([0, 1], [0.35, 0.35]),
+           "width": {"defines": ["start_nd_arc", "end_nd_arc"], **_table([0, 1], [0.1 * with_base] * 2)}}
+    for end in (1.0, (0.5 * (with_base - surface) + 0.2) / with_base):  # placeholder, then the file's own
+        band = {"name": "te", "start_nd_arc": _table([0, 1], [0.0, 0.0]), "end_nd_arc": _table([0, 1], [end, end]),
+                "width": {"defines": ["end_nd_arc"], **_table([0, 1], [0.2, 0.2])}}
+        evidence = detect_arc_convention({"anchors": [cap, band]}, blade, Z_OF_S)
+        assert evidence.convention == "with_base" and evidence.detected
+        assert {row[0] for row in evidence.samples} == {"cap"}
+
+
+def test_a_rib_without_a_thickness_takes_only_the_skin_layers_at_the_tip():
+    """BG-227: a skin layer that ends before the tip is not part of the tip's skin gauge."""
+    from implicit_geometry_kernel.blade.windio import transverse_members_from_windio
+
+    structure = {"layers": [
+        {"name": "shell_triax", "thickness": _table([0, 1], [0.002, 0.002])},
+        {"name": "skin_root_uniax", "thickness": _table([0.0, 0.5, 0.8], [0.01, 0.005, 0.001])}],
+        "ribs": [{"name": "rib", "nd_span": 0.5}]}
+    (rib,) = transverse_members_from_windio(structure, Z_OF_S)
+    assert rib.thickness == pytest.approx(0.002)

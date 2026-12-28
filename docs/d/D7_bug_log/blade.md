@@ -218,6 +218,8 @@ entries are from a retired repo-root log.
 | [BG-218](#bg-218) | A slanted edge beside the trailing-edge closure passes the longest edge of the sizing contract by 1 % | Fixed (#625) |
 | [BG-219](#bg-219) | `cap_id="between_webs"` built placeholder spar caps without a word when it found no cap | **Fixed** (#608) |
 | [BG-213](#bg-213) | A section's regions give part of one trailing-edge skin to the other where the skin curves across the tip's column | **Fixed** |
+| [BG-226](#bg-226) | A windIO width beside a blunt trailing edge was measured from the middle of the base | **Fixed** |
+| [BG-227](#bg-227) | A windIO layer was carried past the ends of its thickness table to the root and the tip | **Fixed** |
 | [BG-220](#bg-220) | The section solid mesh returned core triangles that are inside out, with no error | **Fixed** |
 | [BG-222](#bg-222) | The section solid mesh leaves a thin slit between a core and the skin beside the trailing-edge closure | **Open** (#613) |
 | [BG-229](#bg-229) | The section solid mesh gives a web rows of no width where the line of its junction stands beside one of its row lines | **Fixed** |
@@ -5072,6 +5074,52 @@ spar cap is a blade a file may describe. Test:
 `tests/blade/test_windio_spar_box.py::test_no_cap_found_between_the_webs_warns`.
 
 **Status.** Fixed (#608; issue #603).
+
+## BG-226
+
+**Symptom.** A trailing-edge band given as a width in metres from arc 0 (an anchor whose
+`width.defines` is `end_nd_arc` and whose start is the trailing edge), read with
+`arc_convention="with_base"`, ended half the base too early: on a synthetic blade with a 2 m
+chord, a base 0.15 chord high and a 0.2 m band, the band ended at arc 0.0431 where the
+file's own table, and the corner reading, give 0.0754. The pressure band likewise. Files that
+give both a table and a width agree with the corner reading, not the old one.
+
+**Root cause.** Under `"with_base"` arc 0 and arc 1 are the middle of a blunt base
+(decision 0033), and `resolve_arc_widths` added `width / L` to arc 0. A width is metres of
+surface from the trailing-edge corner: WISDEM's trailing-edge bands (`build_layer` 4 and 5)
+measure it from the first and last aerofoil point, which are the corners, on an arc that has
+no base. The windIO schema does not say where a width starts. A second fault followed: the
+convention detection took a width that defines one arc as a measure of the arc length, so a
+trailing-edge band, whose other table may be a placeholder (BG-139), could swing the
+decision.
+
+**Fix.** Where the other arc lies on the base, the width starts at that side's corner (the
+end of the base's half, read from the section's own loop, so a listed base whose halves
+differ is right too). A zero width still places nothing. `detect_arc_convention` counts only
+anchors whose width defines both arcs. `"surface"` and sharp trailing edges are unchanged.
+Tests: `tests/blade/test_windio_layers.py::test_a_width_beside_a_blunt_trailing_edge_starts_at_its_corner`,
+`::test_a_width_that_defines_one_arc_is_not_evidence_of_the_arc_convention`.
+
+**Status.** Fixed.
+
+## BG-227
+
+**Symptom.** A windIO layer whose thickness table runs from 20 to 80 % span was placed from
+the root to the tip at its end values (`LayerExtent.z_range` (0, 10) on a 10 m blade where
+(2, 8) is right). The tip rib's default gauge counted a skin layer that ends before the tip.
+
+**Root cause.** `windio_layer_extents` and `_layer_thickness_at_z` read a layer's thickness
+with `np.interp`, which holds the end values outside the table. windIO gives a layer only over
+its own grid; WISDEM reads it with `PchipInterpolator(..., extrapolate=False)` and zeros past
+the ends, and the kernel's own gauges (`_sum_tables`, BG-181) and `_layer_thickness_at` already
+do.
+
+**Fix.** Both read zero past the ends of the layer's own table. A table of one value has no
+ends and holds along the whole span. Tests:
+`tests/blade/test_windio_layers.py::test_a_layer_is_not_there_past_the_ends_of_its_thickness_table`,
+`::test_a_rib_without_a_thickness_takes_only_the_skin_layers_at_the_tip`.
+
+**Status.** Fixed.
 
 ## BG-220
 

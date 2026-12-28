@@ -18,7 +18,7 @@ def pytest_addoption(parser: pytest.Parser) -> None:
     parser.addoption(
         "--shard", default=None, metavar="K/N",
         help="run only the K-th of N shards of the collected tests (1 <= K <= N); "
-             "CI splits the coverage run over parallel jobs with it",
+             "CI splits the 3.12 run and the coverage run over parallel jobs with it",
     )
 
 

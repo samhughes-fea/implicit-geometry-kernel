@@ -21,7 +21,7 @@
 
 | Workflow | Trigger | Jobs | Required on `main` |
 |---|---|---|---|
-| [tests.yml](../../.github/workflows/tests.yml) | pull request (fast tier); push to `main`, weekly, by hand and a pull request labelled `full-ci` (full tier) | fast tier: `pytest (3.11)` (ruff, links, docstring coverage, mypy, the tests not marked slow, build), `core-install` (the package alone: every non-plotting module imports). Full tier adds: `pytest (3.12)`, every test on 3.11 and 3.12, `coverage shard` (3.13, two jobs: tests with coverage; lint and build on shard 1, mypy on shard 2), `pytest (3.13)` (combines the shards' coverage and applies the floors), `examples`; a new push to a pull request cancels its earlier run | `pytest (3.11)`, `core-install` |
+| [tests.yml](../../.github/workflows/tests.yml) | pull request (fast tier); push to `main`, weekly, by hand and a pull request labelled `full-ci` (full tier) | fast tier: `pytest (3.11)` (ruff, links, docstring coverage, mypy, the tests not marked slow, build), `core-install` (the package alone: every non-plotting module imports). Full tier adds: every test on 3.11, `3.12 shard` (three jobs: every test; lint and build on shard 1), `pytest (3.12)` (passes when every 3.12 shard does), `coverage shard` (3.13, three jobs: tests with coverage; lint and build on shard 1, mypy on shard 2), `pytest (3.13)` (combines the shards' coverage and applies the floors), `examples`; a new push to a pull request cancels its earlier run | `pytest (3.11)`, `core-install` |
 | [consumers.yml](../../.github/workflows/consumers.yml) | push to `main`, a pull request labelled `full-ci` | `consumer (...)`: each downstream package's suite against this checkout (`.github/consumers.json`); not in the weekly or manual runs, so another repository's code never runs scheduled in `main`'s context | |
 | [docs.yml](../../.github/workflows/docs.yml) | pull request, push to `main` | `build` (`sphinx-build -W --keep-going`), `deploy` to GitHub Pages from `main` | |
 | [pr-title.yml](../../.github/workflows/pr-title.yml) | pull request | `conventional`: the title is a Conventional Commit | |
@@ -47,7 +47,9 @@ slow test or a floor that a merge breaks shows red on `main` within about half a
 label a pull request `full-ci` when it touches the meshers or anything the slow tests
 cover. Every `pytest` job runs the tests on
 one worker per core (`pytest -n auto --dist worksteal`, pytest-xdist) with one BLAS thread
-per worker, and stops after 90 minutes. The 3.13 coverage run is three `coverage shard` jobs
+per worker, and stops after 90 minutes. The 3.12 run is three `3.12 shard` jobs, which stop
+after 60 minutes, and the job named `pytest (3.12)` fails unless every one of them passed.
+The 3.13 coverage run is three `coverage shard` jobs, split in the same way
 (`pytest --shard 1/3` to `3/3`, whole test files assigned longest first by the times in
 `tests/shard_weights.json`); the job named `pytest (3.13)` combines their coverage data and
 applies the floors, and fails unless every shard passed. Each shard job keeps its test

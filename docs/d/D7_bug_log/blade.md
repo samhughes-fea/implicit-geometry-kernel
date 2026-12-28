@@ -227,15 +227,15 @@ entries are from a retired repo-root log.
 | [BG-224](#bg-224) | Span window ends are added after the regular rows, so the bays beside them are not graded | Fixed (#625) |
 | [BG-234](#bg-234) | An outline step at a layer's end is resolved inside one short bay of the shell mesh | Fixed (#625) |
 | [BG-236](#bg-236) | The shell mesh's chordwise edge size is not graded along the span | Fixed (#625) |
-| [BG-228](#bg-228) | A tip-closure triangle at a sharp trailing edge is thin and is judged as if the mesher could do better | Fixed (#PRNUME) |
+| [BG-228](#bg-228) | A tip-closure triangle at a sharp trailing edge is thin and is judged as if the mesher could do better | Fixed (#637) |
 | [BG-239](#bg-239) | A layer hosted on a spar cap does not reach the cap's elements where a web's foot splits the cap | Fixed (#627) |
 | [BG-225](#bg-225) | A section's regions lose a wall on GEOS 3.12.1, where an overlay of two touching polygons comes back empty | **Fixed** (#610, #617) |
 | [BG-230](#bg-230) | `shell_mesh` fails on a blade from sampled sections, whose loft returned a plain tuple without the side curves | **Fixed** (#617) |
 | [BG-240](#bg-240) | Shell elements keep the root row's partition in a bay where the layout changes, so a cap's area is wrong there | Open (#628) |
 | [BG-241](#bg-241) | A section's cap runs flip between two and four within millimetres of span where a web has dropped out | Open (#629) |
-| [BG-242](#bg-242) | Where a ply end shares a mesh row, the wall thickness does not follow the plies' covered share | Fixed (#PRNUME) |
-| [BG-243](#bg-243) | A layer whose span window ends a few millimetres from a mesh row is flagged as straddling a whole ring of elements | Fixed (#PRNUME) |
-| [BG-245](#bg-245) | Elements outboard of a ply end take the thicker wall when the end rounds down in the ninth decimal | Fixed (#PRNUME) |
+| [BG-242](#bg-242) | Where a ply end shares a mesh row, the wall thickness does not follow the plies' covered share | Fixed (#637) |
+| [BG-243](#bg-243) | A layer whose span window ends a few millimetres from a mesh row is flagged as straddling a whole ring of elements | Fixed (#637) |
+| [BG-245](#bg-245) | Elements outboard of a ply end take the thicker wall when the end rounds down in the ninth decimal | Fixed (#637) |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
 cylinder cluster, pressure-skin holes, ParaView RGB, IEA 15 wrap, IEA 3.4
@@ -5447,7 +5447,7 @@ at the end is not changed. An end past a row by less than a section cut's step i
 
 **Test.** `tests/mesh/test_shell_span_window_shares.py`.
 
-**Status.** Fixed (#PRNUME, closes #633).
+**Status.** Fixed (#637, closes #633).
 
 ## BG-245
 
@@ -5470,7 +5470,7 @@ bay that starts there. The end is then within round-off of the row.
 
 **Test.** `tests/mesh/test_shell_cut_rows.py`.
 
-**Status.** Fixed (#PRNUME, closes #632).
+**Status.** Fixed (#637, closes #632).
 
 ## BG-243
 
@@ -5492,7 +5492,7 @@ before the row or just past it and for a start as for an end. No mesh changes.
 
 **Test.** `tests/mesh/test_shell_span_window_shares.py`.
 
-**Status.** Fixed (#PRNUME, closes #631).
+**Status.** Fixed (#637, closes #631).
 
 ## BG-228
 
@@ -5516,4 +5516,4 @@ needs it.
 
 **Test.** `tests/mesh/test_ear_quality.py`.
 
-**Status.** Fixed (#PRNUME, closes #616).
+**Status.** Fixed (#637, closes #616).

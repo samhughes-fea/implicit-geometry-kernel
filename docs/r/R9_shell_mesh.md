@@ -1320,6 +1320,75 @@ because a path is not carried from one piece to the next. The
 section's layer report (`layer_assignment`, `point_layers`) reads the same map, for
 a layer hosted on a skin's region; a cut does not split a cap (BG-239).
 
+### 3.26 An ear of a face mesh against its corner
+
+A tip closure or a rib is meshed inside the boundary it is given, the skin's nodes on
+that row, and no node may be added on it. At a corner of the boundary sharper than a
+triangle's own (a sharp trailing edge) the two boundary edges that meet there are two
+sides of one triangle in every triangulation, an *ear*. With $\theta$ the corner's angle
+and $a \ge b$ the two edges, the ear's shape is fixed by $\theta$ and $a/b$ alone. Its
+scaled Jacobian $J$ (R9.21) is therefore set beside the best a triangle with that corner
+can have, that of the triangle with $a = b$:
+
+\begin{equation}
+\rho = \frac{J(\theta, a/b)}{J(\theta, 1)} \le 1 .
+\tag{R9.44}
+\end{equation}
+
+$J(\theta, 1)$ is what the corner allows, 1 at 60 degrees and 0.34 at 10 degrees; $\rho$
+below 1 is the share lost to unequal edges, which the skin's spacing on that row sets.
+`mesh.quality.ear_quality` reports $\theta$, $a/b$, $J$, $J(\theta, 1)$ and $\rho$ for
+every ear of a face (BG-228). A thin ear at a sharp corner with $\rho$ near 1 is the
+outline's shape and no fault of the mesh.
+
+### 3.27 A span window's end that shares a mesh row
+
+A layer extent's span window ends on a mesh row. Where the end is within $e\,h$ of a row
+that is there for another reason (a rib, another window's end), rule 1 of decision 0052
+gives it no row of its own: it stands on that row, and so lies inside the elements of the
+bay on one side of it. An element of that bay, between rows at $z_0 < z_1$, takes a layer
+whose window is $[z_a, z_b]$ at the share of its span the window covers,
+
+\begin{equation}
+\sigma_z = \frac{\min(z_1, z_b) - \max(z_0, z_a)}{z_1 - z_0} ,
+\tag{R9.45}
+\end{equation}
+
+times its share across the chord where it has one (R9.38), with the same floor: a share
+within 1 % of none or all is none or all. The layer's volume is then what the window
+gives, whether its end is just before the row or just past it, and the element is not
+straddling: the end is on a mesh row, as an edge across the chord that stands on a mesh
+line near it is on that line (R9.36). An end further than $e\,h$ from both rows of an
+element was given no row by the mesher (a mesh built without the extent), and the element
+is flagged as straddling as before (BG-243).
+
+A section is cut at $z$ rounded to nine decimals, and an element takes its wall from the
+cut of the row at its bay's root. A row placed for a window's end therefore stands on the
+cut at or just outboard of the end, less than a nanometre from it: the wall of the bay that
+starts on the row is then the wall past the end, whichever way the end rounds (BG-245).
+
+### 3.28 The wall of an element a window's end lies inside
+
+The blade's own wall may step at the end of a layer's span window: a skin one ply
+thinner past the end of that ply. An element takes its wall from the section at its
+owning row, so an element the end lies inside (Section 3.27) would carry the wall of
+one side of the end, whole, while its layers follow the covered share (R9.45). The wall
+follows the same share. With $t^-$ and $t^+$ the thickness of the element's partition in
+the sections just inboard and just outboard of an end at $z_e$, and $\sigma_z$ the share
+of the element's span inboard of the end, with the 1 % floor,
+
+\begin{equation}
+t = \sigma_z\,t^- + (1 - \sigma_z)\,t^+ ,
+\tag{R9.46}
+\end{equation}
+
+applied as a change to the wall the element has: by $(1-\sigma_z)(t^+ - t^-)$ where its
+owning row is inboard of the end, and by $-\sigma_z(t^+ - t^-)$ where it is outboard. The
+eccentricity and the wall's own layer thicknesses move the same way. A wall with no step
+at the end is not changed, so a wall that only tapers keeps the value at its owning row.
+The wall and the layers of an element then agree, for an end just before the row and
+just past it (BG-242).
+
 ## 4. Algorithm
 
 `shell_mesh(geo, h=h)` with the partition mesher:
@@ -1392,6 +1461,8 @@ a layer hosted on a skin's region; a cut does not split a cap (BG-239).
 | (R9.41) | `mesh.shell.partition_mesh._space_held_lines`; the lines of boundaries `_track_boundaries`, `_ends_on_feet` |
 | (R9.40) | `mesh.shell.quadratic._place_across`, `_section_mid` |
 | (R9.38) | `mesh.shell.fields._covered_share`, `_clip` |
+| (R9.45) | `mesh.shell.fields._span_share`, `_row_reach` |
+| (R9.46) | `mesh.shell.span_walls.with_span_shared_walls` |
 | (R9.37) | `mesh.shell.close_lines._split_crossing_edges` |
 | (R9.36) | `mesh.shell.close_lines._merge_close_lines` (`Tolerances.mesh_line`), `SkeletonLine.offset`; `mesh.shell.fields._edge_offsets`, `_covered_share` |
 | (R9.35) | `mesh.shell.curvature_class.curvature_classes`, `quality_by_class`, `TURN`, `CLASSES` |

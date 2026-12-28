@@ -896,15 +896,18 @@ def _edge_slack(offsets: dict, cache: dict, part: str, name: str, z: np.ndarray)
     return slack[0], slack[1]
 
 
-def _strictly_both_sides(band, t: np.ndarray, z: np.ndarray, slack: tuple[Any, Any] = (0.0, 0.0), tol: float = 1e-6) -> bool:
+def _strictly_both_sides(band, t: np.ndarray, z: np.ndarray, slack: tuple[Any, Any] = (0.0, 0.0), tol: float = 1e-6,
+                         along: float = 0.0) -> bool:
     """True when some nodes are inside the band and others outside, beyond ``tol`` of its edges.
 
     ``slack`` is how far each edge's mesh line stands from the edge, in ``t``: an
-    edge on such a line is on an element edge, not inside the element.
+    edge on such a line is on an element edge, not inside the element. ``along``
+    is the same along the span, in metres: a window end that shares a mesh row
+    is on that row (R9.45).
     """
     za, zb = band.z_range if band.z_range is not None else (-np.inf, np.inf)
     t0, t1 = band.t_window(np.clip(z, za, zb) if band.z_range is not None else z)
-    ztol = tol * max(1.0, float(np.max(np.abs(z))))
+    ztol = max(tol * max(1.0, float(np.max(np.abs(z)))), along * (1.0 + DEFAULT_TOLERANCES.coincident))
     s0, s1 = slack
     inside = (t > t0 + s0 + tol) & (t < t1 - s1 - tol) & (z > za + ztol) & (z < zb - ztol)
     outside = (t < t0 - s0 - tol) | (t > t1 + s1 + tol) | (z < za - ztol) | (z > zb + ztol)
@@ -1040,7 +1043,9 @@ def assign_layer_extents(mesh, geo, extents: Sequence[Any]) -> LayerAssignment:
     edge, without the line (decision 0031). An extent with ``mesh_lines="all"``
     whose edge stands on another mesh line close to it
     (``SkeletonLine.offset``) is shared out the same way, so its area is
-    kept to 1 % of an element's width at each edge. The covering extents are ordered
+    kept to 1 % of an element's width at each edge. A span window's end that shares
+    a mesh row near it lies inside the elements of one bay, which take the layer at
+    the share of their span the window covers (R9.45). The covering extents are ordered
     by ``position`` (innermost first, ties in the order given). Rib and
     tip-closure elements, which have no ``(t, z)``, are never covered. Where an
     extent carries a fibre rule, each covered element's angle for that layer is
@@ -1092,6 +1097,7 @@ def assign_layer_extents(mesh, geo, extents: Sequence[Any]) -> LayerAssignment:
     offsets = _edge_offsets(mesh)
     moved = {name for name, _edge, _z in offsets}
     rank = {id(e): k for k, e in enumerate(extents[k] for k in order)}
+    reach = _row_reach(mesh)
     shared = tuple(getattr(mesh, "partition_shares", ()) or ())
     for i, part in enumerate(mesh.partition):
         # An element beside a strip too narrow for elements of its own covers the strip,
@@ -1136,24 +1142,30 @@ def assign_layer_extents(mesh, geo, extents: Sequence[Any]) -> LayerAssignment:
                 continue
             piece_t, piece_nt = t_on, nt
             for e in (*on_host, *on_region):
+                # A window end that shares a mesh row lies inside this element: the layer is
+                # taken at the share of the element's span its window covers (R9.45).
+                along = _span_share(e, nz, reach)
+                ze = float(z[i]) if along is None else float(min(max(float(z[i]), e.z_range[0]), e.z_range[1]))
                 if e in on_region:
                     t_on, nt = to_region[0] + to_region[1] * piece_t, to_region[0] + to_region[1] * piece_nt
                     # A region's layer has no mesh line on a piece, so it is taken at its covered share.
-                    share = _covered_share(e, nt[ok], nz[ok], float(z[i])) if ok.sum() >= 2 else float(e.contains(t_on, z[i]))
+                    share = _covered_share(e, nt[ok], nz[ok], ze) if ok.sum() >= 2 else float(e.contains(t_on, ze))
                     share = 0.0 if share <= _WHOLE_SHARE else 1.0 if share >= 1.0 - _WHOLE_SHARE else share
                 elif getattr(e, "mesh_lines", "all") == "span":
-                    share = _covered_share(e, nt[ok], nz[ok], float(z[i])) if ok.sum() >= 2 else float(e.contains(t_on, z[i]))
+                    share = _covered_share(e, nt[ok], nz[ok], ze) if ok.sum() >= 2 else float(e.contains(t_on, ze))
                 elif e.name in moved and ok.sum() >= 2:
-                    share = _covered_share(e, nt[ok], nz[ok], float(z[i]))
+                    share = _covered_share(e, nt[ok], nz[ok], ze)
                     share = 0.0 if share <= _WHOLE_SHARE else 1.0 if share >= 1.0 - _WHOLE_SHARE else share
                 else:
-                    share = 1.0 if bool(e.contains(t_on, z[i])) else 0.0
+                    share = 1.0 if bool(e.contains(t_on, ze)) else 0.0
+                if along is not None:
+                    share *= 0.0 if along <= _WHOLE_SHARE else 1.0 if along >= 1.0 - _WHOLE_SHARE else along
                 share *= weight
                 if share <= 1e-9:
                     continue
                 if e in on_region:
                     check_rule_on_piece(e, name)
-                th = float(e.thickness_at(t_on, z[i])) if bool(e.contains(t_on, z[i])) else _thickness_inside(e, t_on, z[i])
+                th = float(e.thickness_at(t_on, ze)) if bool(e.contains(t_on, ze)) else _thickness_inside(e, t_on, ze)
                 if th < 0.0:
                     raise ValueError(f"layer extent {e.name!r} has a negative thickness")
                 was = found.get(e.layer)
@@ -1161,7 +1173,8 @@ def assign_layer_extents(mesh, geo, extents: Sequence[Any]) -> LayerAssignment:
                     was[0], was[1] + th * share, was[2] + share, was[3])
             t_on, nt = piece_t, piece_nt
             if name == part and ok.sum() >= 2:
-                straddles[i] = any(_strictly_both_sides(e, nt[ok], nz[ok], _edge_slack(offsets, cache, part, e.name, nz[ok]))
+                straddles[i] = any(_strictly_both_sides(e, nt[ok], nz[ok], _edge_slack(offsets, cache, part, e.name, nz[ok]),
+                                                        along=reach if _span_share(e, nz, reach) is not None else 0.0)
                                    for e in on_host
                                    if getattr(e, "mesh_lines", "all") == "all")
         if found:
@@ -1175,6 +1188,36 @@ def assign_layer_extents(mesh, geo, extents: Sequence[Any]) -> LayerAssignment:
 
         angles = layer_angles(mesh, geo, sources, t, z, element_normals(mesh))
     return LayerAssignment(tuple(layers), tuple(thick), covered, straddles, tuple(shares), angles)
+
+
+def _row_reach(mesh) -> float:
+    """How far, in metres, a span window's end may stand from the mesh row it shares (decision 0052, rule 1)."""
+    recipe = getattr(mesh, "recipe", None)
+    edges = [float(v) for v in (getattr(recipe, "edge", None) or ()) if v]
+    h = max(edges) if edges else float(getattr(recipe, "h", None) or 0.0)
+    return DEFAULT_TOLERANCES.mesh_line * h
+
+
+def _span_share(extent, nz: np.ndarray, reach: float) -> float | None:
+    """Share of an element's span that an extent's window covers, where a window end shares a row (R9.45).
+
+    A window end within ``reach`` of a mesh row has no row of its own: it stands
+    on that row, and lies inside the elements of one bay beside it. Such an
+    element takes the layer at the share of its span the window covers.
+    ``None`` where no end of the window lies inside the element within
+    ``reach`` of one of its rows.
+    """
+    zr = extent.z_range
+    if zr is None or reach <= 0.0 or len(nz) < 2:
+        return None
+    z0, z1 = float(np.min(nz)), float(np.max(nz))
+    tol = DEFAULT_TOLERANCES.coincident * max(1.0, abs(z1))
+    if z1 - z0 <= tol:
+        return None
+    ends = [float(c) for c in zr if z0 + tol < float(c) < z1 - tol]
+    if not ends or any(min(c - z0, z1 - c) > reach * (1.0 + DEFAULT_TOLERANCES.coincident) for c in ends):
+        return None
+    return max(0.0, min(z1, float(zr[1])) - max(z0, float(zr[0]))) / (z1 - z0)
 
 
 def _thickness_inside(extent, t: float, z: float) -> float:

@@ -237,6 +237,7 @@ entries are from a retired repo-root log.
 | [BG-242](#bg-242) | Where a ply end shares a mesh row, the wall thickness does not follow the plies' covered share | Fixed (#637) |
 | [BG-243](#bg-243) | A layer whose span window ends a few millimetres from a mesh row is flagged as straddling a whole ring of elements | Fixed (#637) |
 | [BG-245](#bg-245) | Elements outboard of a ply end take the thicker wall when the end rounds down in the ninth decimal | Fixed (#637) |
+| [BG-248](#bg-248) | The section solid mesh builds the rear web short where the skin loop starts at its foot beside a cap's end | Fixed (#PRNUM246) |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
 cylinder cluster, pressure-skin holes, ParaView RGB, IEA 15 wrap, IEA 3.4
@@ -5539,3 +5540,28 @@ needs it.
 **Test.** `tests/mesh/test_ear_quality.py`.
 
 **Status.** Fixed (#637, closes #616).
+
+## BG-248
+
+**Symptom.** `section_solid_mesh` built some sections with the rear web short of its area and no
+error: 181 mm2 where the section has 237, on a unit-chord NACA 0012 thickness form with a 30 mm
+base, 2 mm skins and webs, 8 mm caps and a pinched trailing edge at 20 mm elements; with a 40 mm
+base it was right. The web's edge on the cap's side leaned from the cap's end face at one foot
+to the web's mid-line at the other. The area check allows three elements of the thinnest wall
+and let it through. Found by a consumer (#642).
+
+**Root cause.** The skin loop starts at the rear web's foot on the suction side, where the
+suction cap ends, and the web's first row line stands on the cap's end face 1 mm before the
+start. `_Loop.at(a, side)` reads a position on the run after a run end when `side` is +1. A
+position a round-off short of the loop's length is the loop's start, and its run is the first;
+its place on that run was then taken from the position itself, which is past the run's end, so
+the point returned was the first run's far end. The wall's inner face jumped at that position,
+the search for the foot of the web's line found the jump, and the foot was put on the loop's
+start. Whether a search lands on that position depends on the section's size to the last bit.
+
+**Fix.** A position past the first run's end that is read on the first run is taken one loop
+length back, as one before the last run's start is taken one forward.
+
+**Test.** `tests/mesh/test_section_solid_mesh.py::test_a_web_at_the_loops_start_keeps_its_width_beside_a_caps_end_face_bg248`.
+
+**Status.** Fixed (#PRNUM246, closes #642).

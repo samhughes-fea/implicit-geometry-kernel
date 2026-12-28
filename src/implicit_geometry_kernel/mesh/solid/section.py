@@ -737,6 +737,9 @@ class _Loop:
             sel = ks == k
             ai = am[sel]
             ai = np.where((ai < self.a0[k] - self.tol) & (k == len(self.runs) - 1), ai + self.length, ai)
+            # and the other way round the loop's start: a position a round-off short of the loop's
+            # length, read on the first run (the side after a run end), is that run's start (BG-248)
+            ai = np.where((ai > self.a1[k] + self.tol) & (k == 0), ai - self.length, ai)
             if side:
                 ai = ai + side * 2.0 * self.tol * np.array([self._at_break(x) for x in ai], float)
             t = np.clip((ai - self.a0[k]) / (self.a1[k] - self.a0[k]), 0.0, 1.0)

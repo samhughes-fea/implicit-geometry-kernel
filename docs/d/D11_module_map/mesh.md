@@ -5,7 +5,7 @@
 
 The blade's conforming shell mesh, with its checks, fills and writers.
 
-62 modules, 23,225 lines, 277 public names. ↑ [Module map](../D11_module_map.md)
+64 modules, 23,491 lines, 279 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.mesh`
 
@@ -189,7 +189,15 @@ Mesh health registry: classify and flag issues for engineer judgement. Module, 8
 
 ## `implicit_geometry_kernel.mesh.quality`
 
-Per-element quality metrics and transparent mesh check rollups. Package, 15 lines, [source](../../../src/implicit_geometry_kernel/mesh/quality/__init__.py).
+Per-element quality metrics and transparent mesh check rollups. Package, 16 lines, [source](../../../src/implicit_geometry_kernel/mesh/quality/__init__.py).
+
+## `implicit_geometry_kernel.mesh.quality.ears`
+
+Ears of a face mesh: triangles at a corner of the boundary, judged against what the corner allows. Module, 92 lines, [source](../../../src/implicit_geometry_kernel/mesh/quality/ears.py).
+
+| Name | Kind | Summary |
+|---|---|---|
+| `ear_quality` | function | The ears among the `elements` of one face mesh, each beside what its corner allows. |
 
 ## `implicit_geometry_kernel.mesh.quality.jacobian`
 
@@ -295,7 +303,7 @@ Fibre angles of layers on a shell mesh: the fibre rules of decision 0051, evalua
 
 ## `implicit_geometry_kernel.mesh.shell.fields`
 
-Per-element (t, z) coordinates, thickness fields and per-node thickness on a shell mesh. Module, 1,404 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/fields.py).
+Per-element (t, z) coordinates, thickness fields and per-node thickness on a shell mesh. Module, 1,447 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/fields.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -460,7 +468,7 @@ Global reach of a shell mesh's offsets (decision 0048, plan RB9). Module, 87 lin
 
 ## `implicit_geometry_kernel.mesh.shell.shell_mesh`
 
-The blade's conforming shell mesh: quads on the skin and webs, polygons on ribs and the tip. Module, 184 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/shell_mesh.py).
+The blade's conforming shell mesh: quads on the skin and webs, polygons on ribs and the tip. Module, 188 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/shell_mesh.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -499,13 +507,21 @@ A strip's columns faired along the span. Module, 153 lines, [source](../../../sr
 | `same_columns` | function | The joins of a bay whose two rows share their `n + 1` columns. |
 | `fair_strip` | function | A strip's node places faired along the span, through the bays where its count changes. |
 
+## `implicit_geometry_kernel.mesh.shell.span_walls`
+
+The wall of an element that a span window's end lies inside (R9.46). Module, 111 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/span_walls.py).
+
+| Name | Kind | Summary |
+|---|---|---|
+| `with_span_shared_walls` | function | `mesh` with the wall of every element a window's end lies inside taken at the covered share (R9.46). |
+
 ## `implicit_geometry_kernel.mesh.shell.spanwise`
 
 Leading- and trailing-edge span lines and the sagitta checks that refine stations. Module, 223 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/spanwise.py).
 
 ## `implicit_geometry_kernel.mesh.shell.stations`
 
-Span stations of the shell mesh: target edge length, anchor and drop stations, grading. Module, 350 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/stations.py).
+Span stations of the shell mesh: target edge length, anchor and drop stations, grading. Module, 365 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/stations.py).
 
 | Name | Kind | Summary |
 |---|---|---|

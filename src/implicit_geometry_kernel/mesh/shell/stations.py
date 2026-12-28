@@ -193,6 +193,19 @@ def _share_rows(events: Sequence[ShellEvent], rows: Sequence[float], s_at) -> tu
                    feature=ev.feature, event=ev.kind, event_z=z, row_z=row, distance=abs(row - z), reach=reach)
     return _unique_z(kept)
 
+def _cut_row(z: float) -> float:
+    """The span position of the section cut at or just outboard of ``z``.
+
+    A section is cut at ``z`` rounded to nine decimals (``LoftGeometry._cut_key``).
+    Where the wall steps at ``z`` and ``z`` rounds down, that cut is the wall
+    inboard of the step, and the bay that starts on a row at ``z`` would take it
+    (BG-245). The row stands on the next cut instead, less than a nanometre
+    outboard, where the wall is the one the bay has.
+    """
+    cut = round(float(z), 9)
+    return cut if cut >= float(z) else round(cut + 1e-9, 9)
+
+
 def _window_rows(rows: Sequence[float], sub_partitions, s_at,
                  report: bool = True) -> tuple[list[float], list[tuple[float, float] | None]]:
     """``rows`` with a row for each end of a band's span window, and each band's window in rows.
@@ -203,7 +216,8 @@ def _window_rows(rows: Sequence[float], sub_partitions, s_at,
     An end takes the nearest row within ``Tolerances.mesh_line`` times the local
     target edge ``s_at(z)``: a row already there (a station, a rib), else an end
     placed before it, root to tip (decision 0052, rule 3; BG-216). Any other end
-    inside the rows' span is a row of its own. Each end that moves is reported as
+    inside the rows' span is a row of its own, on the section cut at or just
+    outboard of it (:func:`_cut_row`). Each end that moves is reported as
     a ``clamp`` event with its distance, at most that fraction of the edge. An end
     at or beyond the first or last row stands on that row and is not reported:
     the window covers the mesh's whole span there.
@@ -221,8 +235,9 @@ def _window_rows(rows: Sequence[float], sub_partitions, s_at,
         reach = e * float(s_at(z))
         row = min(kept, key=lambda r: abs(r - z))
         if abs(row - z) > reach:
-            kept.append(z)
-            on[i, k] = z
+            own = min(_cut_row(z), hi)
+            kept.append(own)
+            on[i, k] = own
             continue
         on[i, k] = row
         if report and abs(row - z) > DEFAULT_TOLERANCES.coincident:

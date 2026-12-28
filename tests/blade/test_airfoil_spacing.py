@@ -19,8 +19,16 @@ def test_uniform_is_todays_sampling():
     x = np.linspace(0.0, 1.0, 161)
     pts = foil.contour_points(161, spacing="uniform")
     assert pts.shape == (321, 2)
-    assert np.array_equal(pts[:161, 0], x[::-1])
-    assert np.array_equal(pts[161:, 0], x[1:])
+    # evenly spaced in each side's parameter (Airfoil.point): the chord fraction itself
+    # wherever the side never turns back in x (BG-184)
+    assert np.array_equal(pts[:161], foil.point("upper", x[::-1]))
+    assert np.array_equal(pts[161:], foil.point("lower", x[1:]))
+    # a side that never turns back is spread evenly over its own span in x (all of
+    # the chord, or from a hair aft of x = 0 where the other side reaches further forward)
+    for side, part in (("upper", pts[:161][::-1]), ("lower", pts[160:])):
+        if not foil.turns_back(side):
+            step = (part[-1, 0] - part[0, 0]) / 160
+            assert np.allclose(np.diff(part[:, 0]), step, rtol=0.0, atol=1e-15)
 
 
 def test_cosine_clusters_at_both_ends():

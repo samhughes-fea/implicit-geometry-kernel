@@ -245,6 +245,22 @@ Refinement of whole meshes is in [V3](V3_mesh_convergence.md).
 | (R10.14) | Gate equals $a/2$ for four depths; a fixed band tested at maximum thickness (SG-039, SG-041) | exact | $10^{-15}$ | section 06, check 10; `tests/section/test_spar_cap_runout.py` |
 | R10, Section 3.11 | Flapwise web at 90° twist raises (SG-033); assembly refuses a drop | raises | raises | section 06, check 11 |
 
+### 3.11 Exported quantities outside the R derivations
+
+Public functions that return a geometric quantity but had no check of their own
+(plan row LT2, #482). Each is checked against a closed form on the smallest input
+whose answer is known. Test: `tests/validation/test_closed_forms.py`.
+
+| Quantity | Check | Measured | Asserted |
+|---|---|---|---|
+| `blade.oml_area` | Ellipse of $t/c$ 0.4 on a 2 m chord: area against $\pi ab$, at 161, 321 and 641 points per surface; centroid at mid-chord | deficit $4.2\times10^{-6}$ relative at 641; ratio per doubling 3.97, 3.88 (R7.8); centroid round-off | deficit positive and below $10^{-5}$; ratio in (3.6, 4.4); centroid $10^{-6}c$ |
+| `blade.chord_point` | Leading edge, pitch axis, mid-chord and trailing edge at twists 0°, 10°, −35°: distance from the pitch axis $(f - p)c$, direction the twisted chord (R1.12) | round-off | $10^{-12}$ m; $10^{-9}$ deg |
+| `blade.chord_fraction_from_pitch` | $f = p + x/c$ | exact | $10^{-15}$ |
+| `mesh.axis_directions` | Straight axis: $+z$ exactly; axis leaning $a$ per metre: $(a, 0, 1)/\sqrt{1+a^2}$ | exact; round-off | equality; $10^{-12}$ |
+| `sdf.sdf_oriented_box`, `sdf.sdf_rounded_box` | Distances outside a face, inside, and outside a rounded corner ($\lVert p - c\rVert - r$) | exact | $10^{-15}$ |
+| `structure.pchip_slopes` | Fritsch–Carlson interior weighted harmonic mean, zero at a plateau, three-point ends, two knots the secant | exact | $10^{-15}$ |
+| `mesh.mesh_quality` | Parallelogram (sides 2 and 1, 60°): aspect 2, Jacobian ratio 1, angles 60° and 120°, scaled Jacobian $\sin 60°$; trapezoid (bases 2 and 1, height 1): Jacobian ratio 1/2, angles $\arctan 2$ and its supplement, scaled Jacobian $\sin(\arctan 2)$ | exact | $10^{-12}$ |
+
 ## 4. What V1 does not cover
 
 - **Whole-section and whole-blade convergence.** V1 checks formulas on small cases.

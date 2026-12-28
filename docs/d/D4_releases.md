@@ -46,6 +46,15 @@ From 0.9.6 the changelog uses the shared form: the top section is
 `## [Unreleased]`, and the release PR renames it `## [0.9.N] - YYYY-MM-DD`.
 Older headings were normalised to the same form in 0.9.7.
 
+## The release message
+
+The squash message of the release PR is its body, and GitHub closes every issue or pull
+request that a closing word names in it: `close`, `fix` or `resolve` in any form, then a
+number. Only the release issue and the issues the release finishes take such a word
+(`Closes #N`). Name a known issue or a later fix without one, for example "known issue
+#549; its fix is #564, after this release". The 0.9.18 message said "fix #564 follows"
+and closed pull request #564 unmerged.
+
 ## History
 
 - `v0.9.4` was tagged by hand on the commit before its release PR merged, so it

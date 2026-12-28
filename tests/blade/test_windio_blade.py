@@ -49,13 +49,23 @@ def test_outer_shape_round_trips(sense):
         assert got.airfoil.max_thickness == pytest.approx(want.airfoil.max_thickness, abs=1e-4)  # R2.7: windIO resamples the outline
 
 
+def _to_polyline(p, poly):
+    """Distance from point ``p`` to the polyline ``poly``."""
+    a, b = poly[:-1], poly[1:]
+    d = b - a
+    t = np.clip(np.einsum("ij,ij->i", p - a, d) / np.maximum(np.einsum("ij,ij->i", d, d), 1e-300), 0.0, 1.0)
+    return float(np.min(np.linalg.norm(a + t[:, None] * d - p, axis=1)))
+
+
 def test_round_trip_places_the_same_outer_mould_line():
     geo = _blade("nose_up")
     back = BladeGeometry.from_windio(write_windio(geo, version="2.0"))
     for z in (0.0, 10.0, 20.0):
         a, b = geo.oml_polyline(z)[:, :2], back.oml_polyline(z)[:, :2]
         le_a, le_b = a[np.argmin(a[:, 0])], b[np.argmin(b[:, 0])]
-        assert le_b == pytest.approx(le_a, abs=2e-3)  # R2.7: windIO resamples the outline
+        # each leading edge lies on the other outline (the vertex at the least x slides
+        # along a blunt nose, so the two vertices need not coincide)
+        assert max(_to_polyline(le_b, a), _to_polyline(le_a, b)) < 2e-3  # R2.7: windIO resamples the outline
 
 
 def test_windio_twist_turns_the_leading_edge_to_the_pressure_side():

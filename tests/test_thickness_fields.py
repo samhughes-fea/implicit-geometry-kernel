@@ -61,10 +61,10 @@ def test_span_field_ignores_t():
     assert field([0.0, 0.7], 2.0).tolist() == pytest.approx([0.015, 0.015])
 
 
-def test_element_t_lies_in_the_unit_interval_on_skin_and_webs(blade_and_mesh):
+def test_element_t_lies_in_the_unit_interval_on_every_run(blade_and_mesh):
     geo, mesh = blade_and_mesh
     t, z = element_tz(mesh, geo)
-    on_patch = np.array([s in ("skin", "web") for s in mesh.surface])
+    on_patch = np.array([s not in ("rib", "tip_closure") for s in mesh.surface])
     assert np.all(np.isfinite(t[on_patch]))
     assert np.all((t[on_patch] >= 0.0) & (t[on_patch] <= 1.0))
     assert np.all(np.isnan(t[~on_patch]))

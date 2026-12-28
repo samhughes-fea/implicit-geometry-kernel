@@ -88,3 +88,113 @@ def test_the_builder_section_paths_are_gone():
     assert not hasattr(importlib.import_module("implicit_geometry_kernel.blade.normal_cut"), "section_normal_at")
     assert not hasattr(importlib.import_module("implicit_geometry_kernel.blade.cut_layers"), "cut_layer_assignment")
     assert not hasattr(BladeGeometry, "section_normal_at")
+
+
+# The section D renames (plan AF3) and the internal tier (plan AF4) of the public API
+# review, deprecated in 0.9.15, left the public API in 0.9.18; MIGRATING names what
+# replaces each.
+REVIEW_NAMES = (
+    ("implicit_geometry_kernel", "FeatureTable"),
+    ("implicit_geometry_kernel", "FieldSample"),
+    ("implicit_geometry_kernel", "GeometrySolver"),
+    ("implicit_geometry_kernel", "LoftedPolygonSDF"),
+    ("implicit_geometry_kernel", "NO_FEATURE"),
+    ("implicit_geometry_kernel", "PriorityUnionNode"),
+    ("implicit_geometry_kernel", "TagNode"),
+    ("implicit_geometry_kernel", "wall_meta_from_cut"),
+    ("implicit_geometry_kernel.blade", "FOOT_KINDS"),
+    ("implicit_geometry_kernel.blade", "KINDS"),
+    ("implicit_geometry_kernel.blade", "cap_chord_windows_from_windio_structure"),
+    ("implicit_geometry_kernel.blade", "cap_window_table_from_windio_structure"),
+    ("implicit_geometry_kernel.blade", "nd_arc_to_chord_frac"),
+    ("implicit_geometry_kernel.blade", "place_station_keys"),
+    ("implicit_geometry_kernel.blade", "refine_section_samples"),
+    ("implicit_geometry_kernel.blade", "rib_cell_polygons_from_samples"),
+    ("implicit_geometry_kernel.blade", "sample_region_polylines"),
+    ("implicit_geometry_kernel.blade", "shared_loft_names"),
+    ("implicit_geometry_kernel.blade", "web_position_table_from_windio_structure"),
+    ("implicit_geometry_kernel.blade", "web_positions_fn_from_windio_structure"),
+    ("implicit_geometry_kernel.blade", "web_positions_from_windio_structure"),
+    ("implicit_geometry_kernel.blade", "web_span_windows_from_windio_structure"),
+    ("implicit_geometry_kernel.blade", "windio_layer_extents"),
+    ("implicit_geometry_kernel.blade.topology", "hold_te_blunt"),
+    ("implicit_geometry_kernel.blade.topology", "te_blunt_eps"),
+    ("implicit_geometry_kernel.blade.topology", "te_blunt_flags_for_cuts"),
+    ("implicit_geometry_kernel.blade.topology", "te_blunt_of_cut"),
+    ("implicit_geometry_kernel.blade.topology", "te_is_blunt"),
+    ("implicit_geometry_kernel.extract", "classify_trailing_edge"),
+    ("implicit_geometry_kernel.frames", "TWISTED_PITCH_AXIS_BLADE_FRAME"),
+    ("implicit_geometry_kernel.frames", "ZERO_TWIST_CENTROID_AXIS_STATION_FRAME"),
+    ("implicit_geometry_kernel.frames", "ZERO_TWIST_PITCH_AXIS_STATION_FRAME"),
+    ("implicit_geometry_kernel.frames", "naca_to_twisted_pitch_axis_blade_frame"),
+    ("implicit_geometry_kernel.frames", "naca_to_zero_twist_pitch_axis_station_frame"),
+    ("implicit_geometry_kernel.frames", "rR_from_zL_scalars"),
+    ("implicit_geometry_kernel.frames", "rotate_twisted_pitch_axis_blade_frame_to_zero_twist_pitch_axis_station_frame"),
+    ("implicit_geometry_kernel.frames", "rotate_zero_twist_pitch_axis_station_frame_to_twisted_pitch_axis_blade_frame"),
+    ("implicit_geometry_kernel.frames", "rotate_zero_twist_pitch_axis_station_frame_to_twisted_pitch_axis_blade_frame_swapped_order"),
+    ("implicit_geometry_kernel.frames", "twisted_pitch_axis_blade_frame_to_naca"),
+    ("implicit_geometry_kernel.frames", "zero_twist_pitch_axis_station_frame_to_naca"),
+    ("implicit_geometry_kernel.integration", "QuadTreeSpec"),
+    ("implicit_geometry_kernel.integration", "build_root_quadtree"),
+    ("implicit_geometry_kernel.integration", "build_square_root_forest"),
+    ("implicit_geometry_kernel.integration", "contour_from_quadtree_marching_squares"),
+    ("implicit_geometry_kernel.integration", "summarize_quadtree"),
+    ("implicit_geometry_kernel.mesh", "mesh_failures"),
+    ("implicit_geometry_kernel.mesh", "off_root_open_edges"),
+    ("implicit_geometry_kernel.mesh", "probe"),
+    ("implicit_geometry_kernel.mesh", "trailing_face_failures"),
+    ("implicit_geometry_kernel.mesh", "transition_band_failures"),
+    ("implicit_geometry_kernel.plotting", "LOOP_STYLES"),
+    ("implicit_geometry_kernel.plotting", "draw_cell_wall_loops_dashed"),
+    ("implicit_geometry_kernel.plotting", "draw_cell_wall_loops_filled"),
+    ("implicit_geometry_kernel.plotting", "draw_component_midlines"),
+    ("implicit_geometry_kernel.sdf", "compile_expr"),
+    ("implicit_geometry_kernel.sdf", "flapwise_aligned_web_angle"),
+    ("implicit_geometry_kernel.sdf", "intersect_expr"),
+)
+
+
+@pytest.mark.parametrize(("module", "name"), REVIEW_NAMES)
+def test_a_name_of_the_api_review_left_the_public_api(module, name):
+    package = importlib.import_module(module)
+    assert name not in package.__all__
+    assert not hasattr(package, name)
+
+
+def test_the_replacements_of_the_renamed_names_are_public():
+    new = {
+        "frames": ("chord_to_blade", "naca_to_S", "rotate_B_to_S", "rotate_S_to_B", "rotate_S_to_B_swapped_order",
+                   "blade_to_chord", "S_to_naca", "r_over_R_from_z_over_L", "FRAME_ID_BY_LETTER"),
+        "integration": ("QuadtreeSpec",),
+        "mesh": ("probe_mesh",),
+        "blade": ("CURVATURE_KINDS", "FOOT_BAND_KINDS", "layer_extents_from_windio", "trailing_edge_measures"),
+    }
+    for package, names in new.items():
+        door = importlib.import_module(f"implicit_geometry_kernel.{package}")
+        assert set(names) <= set(door.__all__), package
+
+
+# The old names of the thin-wall integrals (plan row TW1, #462), deprecated in
+# 0.9.16, went in 0.9.19; integration.thin_wall_integrals and ThinWallIntegrals
+# replace them.
+THIN_WALL_NAMES = (
+    ("implicit_geometry_kernel", "geometric_integrals"),
+    ("implicit_geometry_kernel", "GeometricIntegrals"),
+    ("implicit_geometry_kernel.blade", "geometric_integrals"),
+    ("implicit_geometry_kernel.blade", "GeometricIntegrals"),
+    ("implicit_geometry_kernel.blade", "JetIntegrals"),
+    ("implicit_geometry_kernel.integration", "thin_wall_tensors"),
+    ("implicit_geometry_kernel.integration", "ThinWallTensors"),
+)
+
+
+@pytest.mark.parametrize(("module", "name"), THIN_WALL_NAMES)
+def test_an_old_name_of_the_thin_wall_integrals_is_gone(module, name):
+    package = importlib.import_module(module)
+    assert name not in package.__all__
+    assert not hasattr(package, name)
+
+
+def test_the_centre_line_sums_module_is_gone():
+    with pytest.raises(ModuleNotFoundError):
+        importlib.import_module("implicit_geometry_kernel.blade.geometric")

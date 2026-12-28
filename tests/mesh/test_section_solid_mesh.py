@@ -11,8 +11,19 @@ import numpy as np
 import pytest
 
 from implicit_geometry_kernel import Airfoil, BladeGeometry, Station
-from implicit_geometry_kernel.blade import solid_regions
+from implicit_geometry_kernel.blade import BladeConcept, solid_regions
+from implicit_geometry_kernel.blade.skeleton import run_t
 from implicit_geometry_kernel.mesh import SectionSolidMesh, section_solid_mesh
+from implicit_geometry_kernel.mesh.solid.section import (
+    _boundary_rings,
+    _check_elements,
+    _edge_curvatures,
+    _Mesher,
+    _spline,
+    _without_stubs,
+)
+from implicit_geometry_kernel.provenance import capture_events
+from tests.test_shell_topology import _09_stations
 
 H = 0.01
 
@@ -451,6 +462,19 @@ def test_a_sub_layer_of_no_thickness_gives_one_mesh_whatever_the_round_off(ulps)
     assert Counter(mesh.kinds) == {"Q8": 102, "T6": 4} and mesh.n_nodes == 394
 
 
+@pytest.mark.parametrize("layout, cap, size", [("2D-F-LC-0R", 0.020, None), ("3D-F-LC-0R", 0.008, 0.005)])
+def test_a_cap_thicker_than_the_element_size_is_joined_to_its_web_bg155(layout, cap, size):
+    """The web is one element long along a cap's end face, as the cap's row is: no slit between the two."""
+    af = Airfoil.naca4("2418")
+    stations = [Station(0.0, 1.2, af, twist=8.0, pitch_axis=0.3), Station(6.0, 0.8, af, twist=0.0, pitch_axis=0.3)]
+    cut = BladeGeometry(stations, layout, 0.003, cap, 0.002, pitch_axis=0.3, trailing_edge="medial").section_at(2.0)
+    mesh = section_solid_mesh(cut, element_size=size, regions="walls")
+    use = Counter(edge for _, edge, _ in _corner_edges(mesh))
+    # every node of the free boundary is on one closed curve; a slit's two ends are on two
+    ends = Counter(n for edge, count in use.items() if count == 1 for n in edge)
+    assert set(ends.values()) == {2}
+
+
 def test_a_cap_edge_half_the_loop_from_a_web_foot_does_not_take_the_foot():
     """BG-154: on a symmetric aerofoil the other skin's cap edge is half the loop from a web's
     foot, at the same chordwise position. Its two ends wrapped to opposite signs, so it read as
@@ -467,3 +491,230 @@ def test_a_cap_edge_half_the_loop_from_a_web_foot_does_not_take_the_foot():
     for name in ("shear_web_0", "shear_web_1"):
         y = np.concatenate([mesh.nodes[np.asarray(el, int), 1] for el, r in zip(mesh.elements, mesh.region) if r == name])
         assert y.max() > 0.05 and y.min() < -0.05
+
+
+@pytest.mark.parametrize("layout", ["4C-CN-LC-0R", "5D-CN-LC-0R"])
+@pytest.mark.parametrize("n", [2, 3, 4])
+def test_a_web_of_several_layers_beside_a_slanted_cap_face_does_not_fold(layout, n):
+    """BG-173: the row lines inside such a web ended on the cap's inner face carried on
+    past its slanted end, so the web's elements crossed one another."""
+    cut = _cut(layout, "medial")
+    webs = {key for run in cut.shell_graph().webs for key in run.layers}
+    mesh = section_solid_mesh(cut, element_size=0.02, split={key: [1.0] * n for key in webs})
+    assert mesh.min_jacobians().min() > 0.0
+    plain = section_solid_mesh(cut, element_size=0.02)
+    for name, area in plain.region_areas().items():
+        assert mesh.region_areas()[name] == pytest.approx(area, rel=1e-6), name
+
+
+def _pinched(foil: Airfoil, layout: str, skin: float, cap: float, web: float):
+    ends = [Station(z, 1.0, foil, pitch_axis=0.3) for z in (0.0, 2.0)]
+    return BladeGeometry(ends, layout, skin, cap, web, pitch_axis=0.3, trailing_edge="pinch").section_at(1.0)
+
+
+@pytest.mark.parametrize("h", [0.02, 0.01, 0.005])
+def test_the_last_quadratic_elements_of_a_pinched_edge_are_not_folded(h):
+    """BG-156: the mid-side nodes of the edges to the tip stood on the loop's half-way column,
+    which nears the edges' first ends as the columns close up, and the elements folded."""
+    cut = _pinched(Airfoil.naca4("0009"), "2D-F-LC-0R", 0.003, 0.004, 0.002)
+    mesh = section_solid_mesh(cut, element_size=h, order=2, regions="walls")
+    assert np.all(mesh.min_jacobians() > 0.0)
+
+
+def test_a_short_element_beside_a_slanted_cap_face_is_not_folded():
+    """BG-156: the same beside a cap's slanted end face, whose inner corner is off its column."""
+    foil = Airfoil.naca4("2418")
+    ends = [Station(0.0, 1.2, foil, twist=8.0, pitch_axis=0.3), Station(6.0, 0.8, foil, pitch_axis=0.3)]
+    cut = BladeGeometry(ends, "3D-F-LC-0R", 0.003, 0.008, 0.002, pitch_axis=0.3, trailing_edge="pinch").section_at(2.0)
+    mesh = section_solid_mesh(cut, element_size=0.004, order=2, regions="walls")
+    assert np.all(mesh.min_jacobians() > 0.0)
+
+
+@pytest.mark.parametrize("order", [1, 2])
+def test_the_tip_of_a_drawn_out_trailing_edge_is_the_outlines_own(order):
+    """BG-185: where the skins close slowly (1 degree here) and the outline shuts at its end, the
+    mitre of the skins' mid-lines meets far behind the section, and the tip was put there."""
+    x = 0.5 * (1.0 - np.cos(np.linspace(0.0, np.pi, 81)))
+    y = 0.6 * (0.2969 * np.sqrt(x) - 0.126 * x - 0.3516 * x**2 + 0.2843 * x**3 - 0.1036 * x**4)
+    aft = x > 0.5
+    y[aft] = np.minimum(np.maximum(y, 0.006 + 0.02 * (1.0 - x)), 0.4 * (1.0 - x))[aft]
+    foil = Airfoil(np.vstack([np.column_stack([x[::-1], y[::-1]]), np.column_stack([x[1:], -y[1:]])]), "drawn out")
+    cut = _pinched(foil, "0A-LC-0R", 0.013, 0.0, 0.0)
+    skins = sum(r.area for r in solid_regions(cut) if r.name.startswith("skin"))
+    for h, tol in ((0.02, 5e-3), (0.005, 5e-4)):
+        mesh = section_solid_mesh(cut, element_size=h, order=order, regions="walls")
+        assert mesh.nodes[:, 0].max() == pytest.approx(0.7, abs=1e-6)   # the trailing point
+        assert np.all(mesh.min_jacobians() > 0.0)
+        assert sum(mesh.region_areas().values()) == pytest.approx(skins, rel=tol), h  # R7.4
+    # the tail behind the mid-lines' corner has columns of its own, and its outer nodes stay
+    # on the outline when the skin thickens
+    aft = [i for i, name in enumerate(mesh.node_ident) if name and name[0] == "loop" and name[1][0] in ("tail", "tip")]
+    assert len(aft) > 5
+    rate = mesh.thickness_velocities(next(r.layers[0] for r in cut.shell_graph().loop))
+    outer = [i for i in aft if mesh.node_ident[i][2] == 0]
+    assert np.abs(rate[outer]).max() < 1e-9
+
+
+@pytest.mark.parametrize("base, skin, trailing_edge", [
+    (0.006, 0.003, "pinch"), (0.02, 0.003, "pinch"), (0.02, 0.006, "medial"), (0.003, 0.003, "pinch")])
+def test_a_square_trailing_edge_corner_is_not_a_thin_wedge_bg190(base, skin, trailing_edge):
+    # each stopped with "the thin zone holds no corner of the loop" or "thinner than two wall
+    # stacks in more than one place"; at 20 mm the wall's curve also bowed 8 mm off the base (BG-204)
+    foil = Airfoil.naca4("0018").with_te_thickness(base)
+    ends = [Station(z, 1.0, foil, pitch_axis=0.3) for z in (0.0, 2.0)]
+    cut = BladeGeometry(ends, "2D-F-LC-0R", skin, 0.006, 0.004, pitch_axis=0.3,
+                        trailing_edge=trailing_edge).section_at(1.0)
+    mesh = section_solid_mesh(cut, element_size=0.05)
+    assert mesh.min_jacobians().min() > 0.0
+    area = sum(float(r.area) for r in solid_regions(cut))
+    # R14.7: the elements' curved sides are off the outline's chords by its own sagitta
+    assert abs(sum(mesh.region_areas().values()) / area - 1.0) < 1e-4  # R14.7
+
+
+def test_a_curve_does_not_bow_off_a_long_straight_edge_beside_a_rounded_corner_bg204():
+    # a 60 mm straight base between two corners rounded with a point every 2 mm
+    turn = np.linspace(0.0, 0.5 * np.pi, 9)[:, None]
+    corner = 0.01 * np.hstack([np.sin(turn), 1.0 - np.cos(turn)])
+    points = np.vstack([[[-0.02, 0.0], [-0.01, 0.0]], corner, np.column_stack([corner[::-1, 0], 0.08 - corner[::-1, 1]]),
+                        [[-0.01, 0.08], [-0.02, 0.08]]])
+    t = run_t(points)
+    m, ends = _edge_curvatures(t, points, 1e-4)  # R14.1: the bow a 2 mm skin is allowed
+    q = np.linspace(0.0, 1.0, 2001)
+    at = _spline(t, points, m, q)[0]
+    chord = np.column_stack([np.interp(q, t, points[:, i]) for i in (0, 1)])
+    assert np.abs(at - chord).max() <= 1e-4  # R14.1
+    long = int(np.argmax(np.diff(t)))
+    assert ends == [long, long + 1] and not m[long].any()
+    one = _edge_curvatures(t, points, np.inf)[0]
+    assert np.abs(_spline(t, points, one, q)[0] - chord).max() > 5e-4
+
+
+def test_two_cells_that_touch_at_a_node_have_a_ring_each_bg197():
+    # two unit squares that share the node 2, each walked with its inside on the right; taking any
+    # edge out of the shared node made one ring of both, and the two cores were one region
+    nodes = np.array([[0.0, 0.0], [0.0, 1.0], [1.0, 1.0], [1.0, 0.0], [1.0, 2.0], [2.0, 2.0], [2.0, 1.0]])
+    edges = [(0, 1), (2, 4), (1, 2), (4, 5), (2, 3), (5, 6), (3, 0), (6, 2)]
+    rings = _boundary_rings(edges, nodes)
+    assert sorted(sorted(r) for r in rings) == [[0, 1, 2, 3], [2, 4, 5, 6]]
+    for ring in rings:
+        P = nodes[ring]
+        assert np.sum(P[:, 0] * np.roll(P[:, 1], -1) - np.roll(P[:, 0], -1) * P[:, 1]) < 0.0
+    # edges that do not close give no ring
+    assert _boundary_rings([(0, 1), (1, 2)], nodes) == []
+
+
+def test_a_stub_at_a_run_end_does_not_turn_the_column_there_bg199():
+    # a cut 0.05 mm from a point of the outline: the stub turns 45 degrees from the wall
+    points = np.array([[0.0, 0.0], [5e-5, 5e-5], [0.1, 5e-5], [0.2, 5e-5], [0.3, 5e-5]])
+    t = run_t(points)
+    out = _without_stubs(t, points, 1e-4)  # R14.1: a fraction of the wall's gauge
+    assert np.array_equal(out[[0, 2, 3, 4]], points[[0, 2, 3, 4]])
+    first, second = out[1] - out[0], out[2] - out[1]
+    assert abs(first[0] * second[1] - first[1] * second[0]) < 1e-18 and first @ second > 0.0
+    # a first edge longer than the limit, or one that runs on with the wall, stays
+    assert np.array_equal(_without_stubs(t, points, 1e-5), points)
+    straight = np.column_stack([np.array([0.0, 5e-5, 0.1, 0.2, 0.3]), np.zeros(5)])
+    assert np.array_equal(_without_stubs(run_t(straight), straight, 1e-4), straight)
+
+
+def test_a_mesh_without_one_of_the_sections_regions_is_refused_bg197():
+    cut = _cut("2D-F-LC-0R", "medial")
+    mesher = _Mesher(cut, H, 1, 1, None, "all")
+    areas = mesher.build().region_areas()
+    mesher._check_regions(areas)
+    core = next(r.name for r in mesher.regions if r.kind == "core")
+    cap = next(r.name for r in mesher.regions if r.kind == "cap")
+    with pytest.raises(ValueError, match=f"no element of region '{core}'"):
+        mesher._check_regions({name: area for name, area in areas.items() if name != core})
+    # a cap that another region holds a fifth of; a core may differ by more (BG-205)
+    with pytest.raises(ValueError, match=f"of region '{cap}' where the section has"):
+        mesher._check_regions({**areas, cap: 0.8 * areas[cap]})
+    mesher._check_regions({**areas, core: 0.9 * areas[core]})
+    with pytest.raises(ValueError, match=f"of region '{core}' where the section has"):
+        mesher._check_regions({**areas, core: 0.7 * areas[core]})
+    # a region smaller than one element of the thinnest wall is recorded, not refused
+    mesher.regions = [*mesher.regions, type("R", (), {"name": "speck", "kind": "bond", "area": 1e-9})()]
+    with capture_events() as events:
+        mesher._check_regions(areas)
+    assert [e.data["region"] for e in events if e.kind == "clamp"] == ["speck"]
+    # hollow cells are not missing cores
+    hollow = _Mesher(cut, H, 1, 1, None, "walls")
+    hollow._check_regions(hollow.build().region_areas())
+
+
+@pytest.mark.parametrize("layout, cap, z", [
+    ("2D-F-LC-0R", 0.02, 1.0), ("4D-CN-LC-0R", 0.02, 1.0), ("4C-CN-LC-0R", 0.02, 1.0), ("5C-F-LC-0R", 0.04, 3.0)])
+def test_a_thick_cap_beside_a_leaning_web_keeps_every_region_bg199(layout, cap, z):
+    # a 20 mm cap under a 6 mm skin on the gallery blade: the cap's partition boundary, square to the
+    # skin, leaves the web's face inside the cap, and the cap between them is a triangle. The cores
+    # beside the web were missing from the mesh and over a hundred elements were folded (BG-197)
+    stations = _09_stations()
+    axis = ([s.z for s in stations], [s.pitch_axis for s in stations])
+    geo = BladeGeometry.from_concept(BladeConcept(layout), stations, 0.006, spar_cap_thickness=cap,
+                                     shear_web_thickness=0.004, pitch_axis=axis)
+    cut = geo.section_at(z)
+    mesh = section_solid_mesh(cut, order=1)
+    assert mesh.min_jacobians().min() > 0.0
+    want: dict[str, float] = {}
+    for r in solid_regions(cut):
+        want[r.name] = want.get(r.name, 0.0) + float(r.area)
+    got = mesh.region_areas()
+    assert set(got) == set(want)
+    for name, area in want.items():
+        # R14 Section 3.4: a cap that ends on a leaning web's face gives the web the corner between them
+        assert abs(got[name] - area) <= 0.02 * area, name  # R14 Section 3.4
+
+
+def test_a_curved_wall_edge_that_folds_the_needle_on_it_is_made_straight_bg220():
+    # two walls meet 40 um apart at a core's corner: the core triangle on the 24 mm wall edge
+    # beside it is a needle 40 um high at one end, and the edge bows 20 um into it
+    from types import SimpleNamespace
+
+    def cell(apex):
+        nodes = [np.array([0.0, 0.0]), np.array([0.024, 0.0]), np.array(apex), np.array([0.012, 2.0e-5])]
+        return SimpleNamespace(nodes=nodes, mid={(0, 1): 3}, straight_mid=set())
+
+    needle = cell([0.024, 4.0e-5])
+    with capture_events() as events:
+        _Mesher._straighten_under(needle, [0, 1, 2])
+    assert needle.nodes[3] == pytest.approx([0.012, 0.0], abs=1e-15)
+    assert needle.straight_mid == {3}
+    assert [e.data["moved_m"] for e in events if e.kind == "clamp"] == pytest.approx([2.0e-5])
+    # the same edge under a triangle of its own height keeps its bow
+    sound = cell([0.012, 0.02])
+    _Mesher._straighten_under(sound, [0, 1, 2])
+    assert sound.nodes[3] == pytest.approx([0.012, 2.0e-5], abs=1e-15)
+    assert sound.straight_mid == set()
+
+
+def test_a_mesh_with_an_element_inside_out_is_refused_bg220():
+    from dataclasses import replace
+
+    mesh = section_solid_mesh(_cut("2D-F-LC-0R", "medial"), element_size=0.04, order=1)
+    _check_elements(mesh)
+    core = next(q for q, kind in enumerate(mesh.region_kind) if kind == "core")
+    elements = [list(el) for el in mesh.elements]
+    elements[core] = elements[core][::-1]
+    with pytest.raises(ValueError, match="1 elements of the section solid mesh are inside out"):
+        _check_elements(replace(mesh, elements=elements))
+
+
+@pytest.mark.parametrize("rows, first_ply", [(2, 0.48e-3), (2, 0.49e-3), (3, 0.5e-3), (3, 0.6e-3)])
+def test_a_webs_junction_line_beside_one_of_its_row_lines_leaves_no_row_without_width_bg229(rows, first_ply):
+    """Under a thick wall the junction's column passes beside the web's mid-line. With two rows a ply its line
+    is within the merge distance of a row line of the web, with three (and plies alike) a row line stands
+    between it and the mid-line, and with three and a thicker first ply both are so at the two webs. With a first
+    ply of 0.49 mm the two lines are just outside the merge distance and their feet on the loop within it."""
+    af = Airfoil.naca4("0024")
+    web = [first_ply, 0.5e-3, 0.5e-3, 0.5e-3]
+    stations = [Station(0.0, 1.0, af, pitch_axis=0.3), Station(6.0, 1.0, af, pitch_axis=0.3)]
+    cut = BladeGeometry(stations, "2D-F-LC-0R", 0.003, 0.008, sum(web), web_positions=(0.18, 0.48), pitch_axis=0.3,
+                        trailing_edge="pinch").section_at(3.0)
+    split = {w.label: [t / sum(web) for t in web] if w.kind == "web" else [1 / 6] * 6 if w.kind == "skin" else [1 / 16] * 16
+             for w in cut.walls}
+    mesh = section_solid_mesh(cut, element_size=0.02, order=2, rows_per_layer=rows, regions="walls", split=split)
+    assert np.all(mesh.min_jacobians() > 0.0)
+    areas = mesh.region_areas()
+    for region in solid_regions(cut):
+        if region.kind == "web":
+            assert areas[region.name] == pytest.approx(region.area, rel=1e-3)  # R14.6

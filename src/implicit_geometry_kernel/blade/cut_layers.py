@@ -15,6 +15,10 @@ segment's middle times that share: a segment's areal mass then matches a cut
 split at every extent edge. Section segments follow the aerofoil points, not the
 extents' edges, so ``straddles`` marks a segment that an ``mesh_lines="all"``
 edge falls inside.
+
+Where an extent carries a fibre rule, the segment or point also reports the layer's
+fibre angle, from the evaluator the shell mesh uses
+(:func:`~implicit_geometry_kernel.blade.fibre_rule_angles`, decision 0051).
 """
 
 from __future__ import annotations
@@ -28,8 +32,8 @@ import numpy as np
 from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES as _TOL
 from implicit_geometry_kernel._numeric import segment_param
 
-from implicit_geometry_kernel.blade.hosts import resolve_insets
-from implicit_geometry_kernel.blade.skeleton import run_t
+from implicit_geometry_kernel.blade.hosts import check_rule_on_piece, extents_on, resolve_insets
+from implicit_geometry_kernel.blade.skeleton import run_point_at, run_t
 
 #: Share below which an extent is taken not to reach a segment.
 _MIN_SHARE = 1e-9
@@ -57,6 +61,13 @@ class CutLayerAssignment:
     straddles:
         True where the ``t`` edge of an extent with ``mesh_lines="all"`` falls
         strictly inside the segment.
+    layer_angles:
+        Per segment, aligned with ``layers``: the fibre angle (rad) each layer's rule
+        gives, NaN for a layer whose extent has no rule. Empty when no extent has a rule.
+        As on the mesh (:attr:`~implicit_geometry_kernel.mesh.ShellMesh.layer_angles`),
+        it is counter-clockwise about the wall's normal ``e3`` (out of the section on the
+        skin, towards the trailing edge on webs, which is the segment's own normal) from
+        ``e1``, the reference axis tangent projected onto the wall, in ``(-pi/2, pi/2]``.
     """
 
     z: float
@@ -66,6 +77,7 @@ class CutLayerAssignment:
     layer_shares: tuple[tuple[float, ...], ...]
     covered: np.ndarray
     straddles: np.ndarray
+    layer_angles: tuple[tuple[float, ...], ...] = ()
 
     def thickness(self) -> np.ndarray:
         """Per segment, the sum of its layer thicknesses (0 where uncovered)."""
@@ -118,7 +130,42 @@ def _at(extents: Sequence[Any], z: float) -> list[Any]:
     return [e for e in extents if e.z_range is None or e.z_range[0] - _TOL.coincident <= z <= e.z_range[1] + _TOL.coincident]
 
 
-def _cut_layer_assignment(cut: Any, geo: Any, extents: Sequence[Any]) -> CutLayerAssignment:
+class _Angles:
+    """The places on a cut where layers with a fibre rule ask for their angle (decision 0051)."""
+
+    def __init__(self, geo: Any, field: Any, z: float, extents: Sequence[Any]) -> None:
+        self.geo, self.field, self.z = geo, field, z
+        self.asked = any(getattr(e, "fibre", None) is not None for e in extents)
+        self._jobs: dict[str, tuple[Any, list[tuple[int, int, float, np.ndarray]]]] = {}
+
+    def ask(self, extent: Any, place: int, layer: int, t: float, normal: np.ndarray) -> None:
+        """The angle of layer number ``layer`` of ``place``, at ``t`` of its host with in-plane ``normal``."""
+        if getattr(extent, "fibre", None) is not None:
+            self._jobs.setdefault(extent.name, (extent, []))[1].append((place, layer, t, normal))
+
+    def answer(self, layers: Sequence[Sequence[str]], what: str) -> tuple[tuple[float, ...], ...]:
+        if not self.asked:
+            return ()
+        out = [[float("nan")] * len(keys) for keys in layers]
+        if self._jobs:
+            from implicit_geometry_kernel.blade.field import BladeField
+            from implicit_geometry_kernel.blade.fibre_rules import fibre_rule_angles
+
+            field = self.field if self.field is not None else BladeField(self.geo)
+            for extent, places in self._jobs.values():
+                t = np.array([p[2] for p in places])
+                frame = field.reference_frame(extent.host, t, self.z)
+                # E's e3 is the wall's laminate normal: turn the frame about e1 where x_t x x_z runs against it
+                sense = np.sign(np.einsum("ij,ij->i", frame[:, 2, :2], np.array([p[3] for p in places])))
+                a = fibre_rule_angles(self.geo, extent, t, np.full(t.size, self.z), frame[:, 0],
+                                      sense[:, None] * frame[:, 2], field.run_stations(extent.host, self.z),
+                                      what, [p[0] for p in places])
+                for (place, layer, _, _), v in zip(places, a):
+                    out[place][layer] = float(v)
+        return tuple(tuple(a) for a in out)
+
+
+def _cut_layer_assignment(cut: Any, geo: Any, extents: Sequence[Any], field: Any = None) -> CutLayerAssignment:
     """Layer keys and thicknesses of each mid-surface segment of ``cut`` from ``extents``.
 
     Parameters
@@ -132,13 +179,18 @@ def _cut_layer_assignment(cut: Any, geo: Any, extents: Sequence[Any]) -> CutLaye
         passed to :func:`~implicit_geometry_kernel.mesh.assign_layer_extents`.
         Metric :class:`~implicit_geometry_kernel.structure.Inset` ends are
         resolved at the cut's ``z``.
+    field:
+        The blade's :class:`~implicit_geometry_kernel.blade.BladeField`, which fibre rules
+        are evaluated on; built when a rule needs one and none is given.
 
     Raises
     ------
     ValueError
-        A layer thickness is negative.
+        A layer thickness is negative, or a fibre rule has no answer on a segment its
+        extent reaches.
     """
     z = float(cut.z)
+    angles = _Angles(geo, field, z, extents)
     extents = resolve_insets(_at(extents, z), geo, (z,))
     order = sorted(range(len(extents)), key=lambda k: (extents[k].position, k))
     by_host: dict[str, list[Any]] = {}
@@ -169,8 +221,13 @@ def _cut_layer_assignment(cut: Any, geo: Any, extents: Sequence[Any]) -> CutLaye
         hosts.append(best)
         t0, t1 = best_t
         tm = 0.5 * (t0 + t1)
-        keys, ts, ss = [], [], []
-        for e in by_host.get(best, ()):
+        keys: list[str] = []
+        ts, ss = [], []
+        piece_t = (t0, t1)
+        for e, at, by in sorted(extents_on(by_host, (*loop, *webs), best), key=lambda item: item[0].position):
+            # A layer hosted on the region reaches its pieces; its t is the region's (R9.43).
+            t0, t1 = at + by * piece_t[0], at + by * piece_t[1]
+            tm = 0.5 * (t0 + t1)
             w0, w1 = (float(v) for v in e.t_window(z))
             if t1 > t0:
                 share = max(0.0, min(t1, w1) - max(t0, w0)) / (t1 - t0)
@@ -178,10 +235,13 @@ def _cut_layer_assignment(cut: Any, geo: Any, extents: Sequence[Any]) -> CutLaye
                 share = float(w0 <= tm <= w1)
             if share <= _MIN_SHARE:
                 continue
+            if e.host != best:
+                check_rule_on_piece(e, best)
             tq = min(max(tm, w0), w1)
             th = float(e.thickness_at(tq, z))
             if th < 0.0:
                 raise ValueError(f"layer extent {e.name!r} has a negative thickness")
+            angles.ask(e, i, len(keys), tq, np.array([a[1] - b[1], b[0] - a[0]]))
             keys.append(e.layer)
             ts.append(th * share)
             ss.append(share)
@@ -191,7 +251,8 @@ def _cut_layer_assignment(cut: Any, geo: Any, extents: Sequence[Any]) -> CutLaye
         thick.append(tuple(ts))
         shares.append(tuple(ss))
         covered[i] = bool(keys)
-    return CutLayerAssignment(z, tuple(hosts), tuple(layers), tuple(thick), tuple(shares), covered, straddles)
+    return CutLayerAssignment(z, tuple(hosts), tuple(layers), tuple(thick), tuple(shares), covered, straddles,
+                              angles.answer(layers, "segment"))
 
 
 @dataclass(frozen=True)
@@ -214,6 +275,10 @@ class PointLayers:
         Per point, ``(k, 2)`` the layers as intervals ``(n0, n1)`` of ``n``, as
         :meth:`CutLayerAssignment.intervals` gives them for a segment: a skin stack
         ends on the outer mould line, a web stack is centred.
+    layer_angles:
+        Per point, aligned with ``layers``: each layer's fibre angle (rad), as
+        :attr:`CutLayerAssignment.layer_angles` gives it for a segment. Empty when no
+        extent has a rule.
     """
 
     z: float
@@ -222,45 +287,77 @@ class PointLayers:
     layers: tuple[tuple[str, ...], ...]
     layer_thicknesses: tuple[tuple[float, ...], ...]
     intervals: tuple[np.ndarray, ...]
+    layer_angles: tuple[tuple[float, ...], ...] = ()
 
 
-def point_layers(cut: Any, geo: Any, extents: Sequence[Any], host: str, t: Any) -> PointLayers:
+def _wall_normals(cut: Any, points: np.ndarray, web: bool) -> np.ndarray:
+    """``(n, 2)`` laminate normal of the mid-surface segment nearest each point, webs or skins only."""
+    mid = cut.mid_surface()
+    P = np.asarray(mid.points, float)[:, :2]
+    ends = np.array([(s.start, s.end) for s in mid.segments if (s.kind == "web") == web])
+    a, ab = P[ends[:, 0]], P[ends[:, 1]] - P[ends[:, 0]]
+    out = np.zeros((len(points), 2))
+    for i, x in enumerate(points):
+        w = segment_param(np.einsum("ij,ij->i", x - a, ab), np.einsum("ij,ij->i", ab, ab))
+        d = ab[int(np.argmin(np.linalg.norm(a + w[:, None] * ab - x, axis=1)))]
+        out[i] = -d[1], d[0]
+    return out
+
+
+def point_layers(cut: Any, geo: Any, extents: Sequence[Any], host: str, t: Any, field: Any = None) -> PointLayers:
     """Layer keys, thicknesses and ``n`` intervals at points ``t`` of one wall of ``cut``.
 
     The per-point counterpart of :meth:`SectionJet.layer_assignment <implicit_geometry_kernel.blade.SectionJet.layer_assignment>`, so a laminate may vary
     within a wall: each extent on ``host`` whose window at the cut's ``z`` holds a point
     reaches it, with its thickness at that point. Where the layers are uniform along a
     segment, the report at any point of it equals the segment's. The layer keys stay
-    opaque; binding them to laminates is the ply book's.
+    opaque; binding them to laminates is the ply book's. ``field`` is the blade's
+    :class:`~implicit_geometry_kernel.blade.BladeField`, which fibre rules are evaluated
+    on; it is built when a rule needs one and none is given.
 
     Raises
     ------
     KeyError
         ``host`` is not a loop or web run of the cut's shell graph.
     ValueError
-        A layer thickness is negative.
+        A layer thickness is negative, or a fibre rule has no answer at a point.
     """
     z = float(cut.z)
+    angles = _Angles(geo, field, z, extents)
     graph = geo.section_at(z).shell_graph()
     gauge = {r.name: float(r.thickness) for r in (*graph.loop, *graph.webs)}
     if host not in gauge:
         raise KeyError(f"{host!r} is not a loop or web run of the section at z = {z:g}")
     is_web = host in {r.name for r in graph.webs}
-    on_host = [e for e in resolve_insets(_at(extents, z), geo, (z,)) if e.host == host]
-    on_host = [on_host[k] for k in sorted(range(len(on_host)), key=lambda k: (on_host[k].position, k))]
-    windows = [tuple(float(v) for v in e.t_window(z)) for e in on_host]
+    by_host: dict[str, list[Any]] = {}
+    for e in resolve_insets(_at(extents, z), geo, (z,)):
+        by_host.setdefault(e.host, []).append(e)
+    reach = extents_on(by_host, (*graph.loop, *graph.webs), host)
+    reach = [reach[k] for k in sorted(range(len(reach)), key=lambda k: (reach[k][0].position, k))]
+    windows = [tuple(float(v) for v in e.t_window(z)) for e, _a, _b in reach]
     tt = np.atleast_1d(np.asarray(t, float))
     layers: list[tuple[str, ...]] = []
     thick: list[tuple[float, ...]] = []
     intervals: list[np.ndarray] = []
-    for tq in tt:
-        keys, ts = [], []
-        for e, (w0, w1) in zip(on_host, windows):
+    normals = np.zeros((tt.size, 2))
+    if angles.asked:
+        run = next(r for r in (*graph.loop, *graph.webs) if r.name == host)
+        pts = np.asarray(run.points, float)[:, :2]
+        normals = _wall_normals(cut, np.array([run_point_at(pts, float(tq)) for tq in tt])[:, :2], is_web)
+    for i, tq in enumerate(tt):
+        keys: list[str] = []
+        ts = []
+        piece_tq = float(tq)
+        for (e, at, by), (w0, w1) in zip(reach, windows):
+            tq = at + by * piece_tq  # the layer's own t: the region's where it is hosted on the region (R9.43)
             if not (w0 - _TOL.parameter <= tq <= w1 + _TOL.parameter):
                 continue
             th = float(e.thickness_at(min(max(float(tq), w0), w1), z))
             if th < 0.0:
                 raise ValueError(f"layer extent {e.name!r} has a negative thickness")
+            if e.host != host:
+                check_rule_on_piece(e, host)
+            angles.ask(e, i, len(keys), float(np.clip(tq, 0.0, 1.0)), normals[i])
             keys.append(e.layer)
             ts.append(th)
         stack = np.asarray(ts, float)
@@ -270,7 +367,7 @@ def point_layers(cut: Any, geo: Any, extents: Sequence[Any], host: str, t: Any) 
         layers.append(tuple(keys))
         thick.append(tuple(ts))
         intervals.append(np.column_stack([edges[:-1], edges[1:]]))
-    return PointLayers(z, host, tt, tuple(layers), tuple(thick), tuple(intervals))
+    return PointLayers(z, host, tt, tuple(layers), tuple(thick), tuple(intervals), angles.answer(layers, "point"))
 
 
 __all__ = ["CutLayerAssignment", "PointLayers", "point_layers"]

@@ -80,7 +80,7 @@ basis from the axis point (R11.8). `to_blade(xy)` places either in `xyz`.
 | `regions()` | `tuple[JetRegion, ...]` | Exact solid regions with their properties (R11.13) |
 | `rates()` | `JetRates` | Span rates (R11.16, R12.8, R12.9) |
 | `point_record(host, t, extents=None)` | `PointRecord` | Points of one run with frame, curvature and layers (R11.14) |
-| `layer_assignment(extents)`, `point_layers(extents, host, t)` | layer reports | Layers per mid-surface segment, or per point (decision 0036) |
+| `layer_assignment(extents)`, `point_layers(extents, host, t)` | layer reports | Layers per mid-surface segment, or per point (decision 0036). `layer_angles` gives each layer's fibre angle in rad about the wall's normal (out of the section on the skin, towards the trailing edge on webs) from the projected axis tangent, NaN for a layer with no fibre rule, `()` when no extent has one (decision 0051) |
 
 ### `JetPlacement`
 
@@ -233,7 +233,7 @@ towards the normal, decision 0029; `orient="mesh"` takes each element's own norm
 |---|---|
 | `layers`, `layer_thicknesses` | Per element, the covering extents' keys and thicknesses (m), innermost first; a layer carried in part has its thickness times its share |
 | `covered` | True where at least one extent covers the element |
-| `straddles` | True where an extent edge with `mesh_lines="all"` falls inside the element |
+| `straddles` | True where an extent edge with `mesh_lines="all"` falls inside the element, further from its mesh line than `SkeletonLine.offset` records |
 | `layer_shares` | Per element and layer, the share of the element's width covered |
 
 ### `MeshSection` and `MeshSegment` (`mesh.probe_mesh`)
@@ -267,7 +267,7 @@ Every product and every file the kernel writes carries one
 | `dependencies` | object | `python`, `numpy`, `scipy`, `shapely`, `numba`, `geos` (the loaded `libgeos_c`); null when not installed |
 | `platform` | object | `system`, `release`, `machine`, `implementation` |
 | `tolerances` | object | the `Tolerances` classes in force (`coincident`, `collinear`, `parameter`, `solve`, `gap`, `fidelity`) |
-| `environment` | object | every `SECTION_GEOMETRY_*` / `IGK_*` variable that was set |
+| `environment` | object | every `IGK_*` variable that was set |
 | `inputs_digest` | str or null | SHA-256 of the inputs: the geometry digest for a mesh, the blade's digest at its defining stations for a jet |
 | `details` | object | product facts: mesher, size controls, counts and `digest` for a mesh; `s`, `z`, `plane` for a jet (enough to probe it again); options for a section result |
 | `events` | list | `{kind, where, message, data}`: where the kernel clamped, snapped, fell back or applied an environment setting instead of following its input |

@@ -5,11 +5,11 @@
 
 Generic 2-D signed distance field (SDF) and constructive solid geometry (CSG) toolbox.
 
-28 modules, 6,215 lines, 221 public names. ↑ [Module map](../D11_module_map.md)
+28 modules, 6,216 lines, 222 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.sdf`
 
-Generic 2-D signed distance field (SDF) and constructive solid geometry (CSG) toolbox. Package, 196 lines, [source](../../../src/implicit_geometry_kernel/sdf/__init__.py).
+Generic 2-D signed distance field (SDF) and constructive solid geometry (CSG) toolbox. Package, 187 lines, [source](../../../src/implicit_geometry_kernel/sdf/__init__.py).
 
 ## `implicit_geometry_kernel.sdf.analysis`
 
@@ -345,7 +345,7 @@ Section shapes: the airfoil distance field, NACA generators and smooth curves. P
 
 ## `implicit_geometry_kernel.sdf.shapes.airfoil`
 
-Convert a discrete airfoil polyline into a robust SDF callable. Module, 316 lines, [source](../../../src/implicit_geometry_kernel/sdf/shapes/airfoil.py).
+Convert a discrete airfoil polyline into a robust SDF callable. Module, 326 lines, [source](../../../src/implicit_geometry_kernel/sdf/shapes/airfoil.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -356,6 +356,7 @@ Convert a discrete airfoil polyline into a robust SDF callable. Module, 316 line
 | `AirfoilSDF.from_array` | method | Construct from an (N, 2) NumPy array. |
 | `AirfoilSDF.from_airfoil` | method | Build from a chord-normalised `Airfoil`. |
 | `AirfoilSDF.from_surface_graphs` | method | Build from interpolated upper/lower graphs at chordwise `x` in [0, 1]. |
+| `AirfoilSDF.from_side_curves` | method | Build from each side's own samples, leading edge to trailing edge, chord units. |
 | `AirfoilSDF.from_naca` | method | Generate a NACA 4-digit airfoil. |
 | `AirfoilSDF.from_naca_series` | method | Build from precompute spanwise convention (4-, 5-, or 6-series). |
 | `AirfoilSDF.vertices` | property | Airfoil contour vertices, shape (N, 2). |

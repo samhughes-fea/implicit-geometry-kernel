@@ -29,15 +29,25 @@ def _loop(name: str, t: float) -> dict:
             "start_nd_arc": _table([0.0, 0.0]), "end_nd_arc": _table([1.0, 1.0])}
 
 
-def _band(name: str, t: float, lo: float, hi: float) -> dict:
-    return {"name": name, "thickness": _table([t, t]),
+def _band(name: str, t: float, lo: float, hi: float, material: str = "glass_ud") -> dict:
+    return {"name": name, "material": material, "thickness": _table([t, t]),
             "start_nd_arc": _table([lo, lo]), "end_nd_arc": _table([hi, hi])}
+
+
+#: a unidirectional ply (E1 about three times E2), a triaxial one and a core: the spar-box
+#: rule of ``cap_id="between_webs"`` tells a cap by its material (BG-208)
+MATERIALS = [
+    {"name": "glass_ud", "orth": 1, "E": [41.6e9, 14.9e9, 14.9e9]},
+    {"name": "glass_triax", "orth": 1, "E": [21.8e9, 14.7e9, 14.7e9]},
+    {"name": "foam", "orth": 0, "E": 5.0e7},
+]
 
 
 def _doc() -> dict:
     """Caps named by place (``box_ud_*``), a whole-loop gelcoat, skin and lining, and a
     trailing-edge core band that is neither."""
     doc = write_windio(_outer(), version="2.0")
+    doc["materials"] = MATERIALS
     doc["components"]["blade"]["structure"] = {
         "webs": [
             {"name": "fore", "start_nd_arc": _table([0.36, 0.36]), "end_nd_arc": _table([0.64, 0.64])},
@@ -48,7 +58,7 @@ def _doc() -> dict:
             _loop("skin", 0.002),
             _band("box_ud_suction", 0.015, 0.22, 0.34),
             _band("box_ud_pressure", 0.012, 0.66, 0.78),
-            _band("te_core_suction", 0.010, 0.02, 0.18),
+            _band("te_core_suction", 0.010, 0.02, 0.18, material="foam"),
             _loop("lining", 0.0008),
             {"name": "fore_biax", "web": "fore", "thickness": _table([0.004, 0.004]),
              "start_nd_arc": _table([0.0, 0.0]), "end_nd_arc": _table([1.0, 1.0])},
@@ -58,13 +68,15 @@ def _doc() -> dict:
 
 
 def _structure() -> dict:
-    return _doc()["components"]["blade"]["structure"]
+    return {**_doc()["components"]["blade"]["structure"], "materials": MATERIALS}
 
 
 def test_caps_not_named_as_caps_are_missed_by_the_name_rule():
-    geo = blade_from_windio(_doc())
+    # and the reader says so: the placeholders are not the file's caps (BG-208)
+    with pytest.warns(UserWarning, match="5 mm placeholders.*BG-208"):
+        geo = blade_from_windio(_doc())
     assert geo._cap_windows_fn is None
-    assert geo._inputs["spar_cap_thickness"](3.0) == pytest.approx(0.005)  # CAP_FLOOR
+    assert geo._inputs["spar_cap_thickness"](3.0) == pytest.approx((0.005, 0.005))  # CAP_FLOOR, a pair (BG-181)
 
 
 def test_between_webs_keeps_the_place_named_caps_and_each_side():
@@ -76,8 +88,8 @@ def test_between_webs_keeps_the_place_named_caps_and_each_side():
 
 def test_cap_id_sets_the_gauge_windows_graph_and_layout_together():
     geo = blade_from_windio(_doc(), cap_id="between_webs")
-    # the thicker side's caps, not both sides summed
-    assert geo._inputs["spar_cap_thickness"](3.0) == pytest.approx(0.015)
+    # each side its own caps, not both sides summed nor the thicker for both (BG-181)
+    assert geo._inputs["spar_cap_thickness"](3.0) == pytest.approx((0.015, 0.012))
     windows = geo._cap_windows_fn(3.0)
     assert set(windows) == {"suction", "pressure"}
     rule = geo.spec.cap_placement
@@ -88,6 +100,7 @@ def test_cap_id_sets_the_gauge_windows_graph_and_layout_together():
     assert named._cap_windows_fn(3.0)["suction"] == pytest.approx(windows["suction"])
 
 
+@pytest.mark.filterwarnings("ignore:the file has webs but no layer named")
 def test_skin_whole_loop_counts_every_full_loop_layer_but_caps_and_cores():
     by_name = blade_from_windio(_doc())._inputs["skin_thickness"](3.0)
     whole = blade_from_windio(_doc(), skin_id="whole_loop")._inputs["skin_thickness"](3.0)
@@ -127,7 +140,7 @@ def test_a_wall_thinner_than_the_floor_keeps_its_own_gauge():
     z_of_s = np.array([[0.0, 0.0], [1.0, SPAN]])
     gauges = windio_gauges(structure, z_of_s)
     assert gauges["skin_thickness"](3.0) == pytest.approx(0.001)
-    assert gauges["spar_cap_thickness"](3.0) == pytest.approx(0.005)  # no cap layer: CAP_FLOOR
+    assert gauges["spar_cap_thickness"](3.0) == pytest.approx((0.005, 0.005))  # no cap layer: CAP_FLOOR
     structure["layers"].append({"name": "tip_skin", "thickness": {"grid": [0.0, 0.5, 1.0],
                                                                   "values": [0.0, 0.0, 0.002]},
                                 "start_nd_arc": _table([0.0, 0.0]), "end_nd_arc": _table([1.0, 1.0])})

@@ -52,6 +52,7 @@ def split_skin_at_cap_footprints(
         if side in side_hosts:
             side_hosts[side].append((i, s))
 
+    webs = [s for s in strips if wall_cell_face(s.label) == "web"]
     new_skins: list[ShellMidlineStrip] = []
     for side in (_SUCTION, _PRESSURE):
         hosts = side_hosts[side]
@@ -91,8 +92,15 @@ def split_skin_at_cap_footprints(
                 s_lo, s_hi = sorted(
                     (_s_on_polyline(hp[0], pts), _s_on_polyline(hp[-1], pts))
                 )
-                min_remnant = max(tol, 0.01 * max(L, 1e-12), 1e-3)
-                if (s_hi - s_lo) < min_remnant:
+                # a cut closer than this to a panel's end would leave a sliver of skin
+                floor = max(tol, 1e-3)
+                min_remnant = max(floor, 0.01 * max(L, 1e-12))
+                # but a piece of cap is dropped only if it lies in the corner of a
+                # junction: shorter than the skin is thick, or than half the nearest web,
+                # so it ends inside that web. A cap that runs on past a web's face is
+                # still cap there (BG-207), where any piece shorter than the sliver
+                # window was given to the skin beyond the foot.
+                if (s_hi - s_lo) < max(floor, float(hosts[0][1].thickness_m), _half_web_near(webs, hp)):
                     continue
                 overlap = []
                 for k in range(len(panels) - 1):
@@ -141,6 +149,19 @@ def split_skin_at_cap_footprints(
             new_bonds.append(replace(bond, host_label=best.label))
         remapped.append(replace(st, bonds=tuple(new_bonds)))
     return tuple(new_skins + remapped)
+
+
+def _half_web_near(webs: list[ShellMidlineStrip], piece: np.ndarray) -> float:
+    """Half the thickness of the web whose foot is nearest either end of ``piece``, or 0."""
+    best, half = float("inf"), 0.0
+    for web in webs:
+        mid = np.asarray(web.midline_twisted_pitch_axis_blade_frame, dtype=float)
+        if mid.shape[0] < 2:
+            continue
+        d = min(float(np.linalg.norm(f - e)) for f in (mid[0], mid[-1]) for e in (piece[0], piece[-1]))
+        if d < best:
+            best, half = d, 0.5 * float(web.thickness_m)
+    return half
 
 
 __all__ = ["split_skin_at_cap_footprints"]

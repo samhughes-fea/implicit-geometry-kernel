@@ -36,6 +36,8 @@ from typing import Any
 
 import numpy as np
 
+from implicit_geometry_kernel.blade.loft import side_curves
+
 from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES as _TOL
 from implicit_geometry_kernel.blade.windio_nd import (
     _anchors_by_name,
@@ -73,7 +75,7 @@ def _is_base_segment(a: np.ndarray, b: np.ndarray, c: np.ndarray) -> bool:
 
 
 def section_arc_loop(x: np.ndarray, upper: np.ndarray, lower: np.ndarray, *,
-                     arc_convention: str = "surface",
+                     arc_convention: str = "surface", x_lower: np.ndarray | None = None,
                      ) -> tuple[np.ndarray, np.ndarray, int]:
     """The unit-chord OML as an open polyline TE (suction) -> LE -> TE (pressure).
 
@@ -90,11 +92,15 @@ def section_arc_loop(x: np.ndarray, upper: np.ndarray, lower: np.ndarray, *,
     open base gets the mid-point of its two ends as the first and last point, so
     the arc starts and ends there, and a listed base keeps its two segments' length.
     On a closed sharp trailing edge the two conventions agree.
+
+    ``x`` is the upper side's x; ``x_lower`` (default ``x``) the lower side's, for
+    sides that each follow their own curve (``side_curves``, BG-184).
     """
     with_base = _check_convention(arc_convention) == "with_base"
     x = np.asarray(x, float)
+    xl = x if x_lower is None else np.asarray(x_lower, float)
     su = np.column_stack([x[::-1], np.asarray(upper, float)[::-1]])
-    pr = np.column_stack([x[1:], np.asarray(lower, float)[1:]])
+    pr = np.column_stack([xl[1:], np.asarray(lower, float)[1:]])
     pts = np.vstack([su, pr])
     i_le = len(x) - 1
     if with_base and np.linalg.norm(pts[0] - pts[-1]) > 1e-9:
@@ -111,11 +117,12 @@ def section_arc_loop(x: np.ndarray, upper: np.ndarray, lower: np.ndarray, *,
     return pts, cum / cum[-1], i_le
 
 
-def _arc_lengths(x: np.ndarray, upper: np.ndarray, lower: np.ndarray) -> tuple[float, float]:
+def _arc_lengths(x: np.ndarray, upper: np.ndarray, lower: np.ndarray,
+                 x_lower: np.ndarray | None = None) -> tuple[float, float]:
     """Unit-chord arc length of the section under each convention: ``(surface, with_base)``."""
     lengths = []
     for convention in ARC_CONVENTIONS:
-        pts, _arc, _ = section_arc_loop(x, upper, lower, arc_convention=convention)
+        pts, _arc, _ = section_arc_loop(x, upper, lower, arc_convention=convention, x_lower=x_lower)
         seg = np.linalg.norm(np.diff(pts, axis=0), axis=1)
         if convention == "surface" and len(pts) >= 7 and np.linalg.norm(pts[0] - pts[-1]) <= 1e-9:
             if _is_base_segment(pts[2], pts[1], pts[0]):
@@ -124,6 +131,24 @@ def _arc_lengths(x: np.ndarray, upper: np.ndarray, lower: np.ndarray) -> tuple[f
                 seg[-1] = 0.0
         lengths.append(float(seg.sum()))
     return lengths[0], lengths[1]
+
+
+def _te_corner_arcs(x: np.ndarray, upper: np.ndarray, lower: np.ndarray,
+                    x_lower: np.ndarray | None = None) -> tuple[float, float]:
+    """Arc fractions of the suction and pressure trailing-edge corners under ``"with_base"``.
+
+    The corners are where the two surfaces end and the base begins: ``(0, 1)`` on a sharp
+    trailing edge, the two ends of an open base (whose middle is arc 0), and the corners
+    of a base the section lists, whose halves need not be equal (BG-226).
+    """
+    pts, arc, _ = section_arc_loop(x, upper, lower, arc_convention="with_base", x_lower=x_lower)
+    if len(pts) >= 7 and np.linalg.norm(pts[0] - pts[-1]) <= _TOL.coincident:
+        su = float(arc[1]) if _is_base_segment(pts[2], pts[1], pts[0]) else 0.0
+        pr = float(arc[-2]) if _is_base_segment(pts[-3], pts[-2], pts[-1]) else 1.0
+        if su > 0.0 or pr < 1.0:
+            return su, pr
+        return 0.0, 1.0
+    return float(arc[1]), float(arc[-2])
 
 
 @dataclass(frozen=True)
@@ -152,8 +177,8 @@ def detect_arc_convention(structure: Mapping[str, Any], geo,
                           ratio: float = 3.0) -> ArcConventionEvidence:
     """Which arc convention a windIO ``structure`` measures its arcs in (decision 0033).
 
-    Anchors that give a ``width`` in metres and both arc tables are the
-    evidence: at each of their grid points, the width over the arc span
+    Anchors that give a ``width`` in metres that defines both arc tables are the
+    evidence (a width that defines one arc from another is not, BG-226): at each of their grid points, the width over the arc span
     (``end - start``) should equal the section's arc length in metres. Only
     sections whose trailing-edge base is at least ``min_base_share`` of the
     arc length count; elsewhere the two conventions agree. The convention whose
@@ -187,6 +212,11 @@ def detect_arc_convention(structure: Mapping[str, Any], geo,
         width = anchor.get("width")
         if width is None:
             continue
+        if isinstance(width, Mapping) and len({h for h in (width.get("defines") or _HANDLES)
+                                               if h in _HANDLES}) < 2:
+            # a width that defines one arc from another is surface from a corner, and its
+            # other table may be a placeholder: no measure of the arc length (BG-226)
+            continue
         start = resolve_nd_arc_table(anchor.get("start_nd_arc"), anchors)
         end = resolve_nd_arc_table(anchor.get("end_nd_arc"), anchors)
         if start is None or end is None:
@@ -200,9 +230,10 @@ def detect_arc_convention(structure: Mapping[str, Any], geo,
             if w <= 0.0 or span <= 1e-6:
                 continue
             z = _clip_z(float(_grid_to_z(np.asarray([g]), z_table)[0]), geo)
-            chord, _tw, _pa, _off, (x, upper, lower) = geo.interpolate(round(z, 9))
+            chord, _tw, _pa, _off, surfaces = geo.interpolate(round(z, 9))
+            x, upper, x_lo, lower = side_curves(surfaces)
             surface, with_base = _arc_lengths(np.asarray(x, float), np.asarray(upper, float),
-                                              np.asarray(lower, float))
+                                              np.asarray(lower, float), np.asarray(x_lo, float))
             if with_base - surface < min_base_share * surface:
                 continue
             implied = w / span / float(chord)
@@ -237,8 +268,10 @@ def resolve_arc_widths(structure: Mapping[str, Any], geo, z_of_s: np.ndarray | N
     an end of 1, say). Where ``defines`` names one arc, it becomes the other arc plus the
     width (an end) or minus it (a start), as a fraction of the arc length at each span
     sample of the width and the other arc and at each of the blade's stations
-    (BG-139). Where it names both, the file's two tables stand. The anchors are
-    copied; ``structure`` is unchanged.
+    (BG-139). The width is metres of the two surfaces. Under ``"with_base"`` arc 0 and
+    arc 1 are the middle of a blunt trailing edge, so a width from there starts at the
+    corner, half a base further on (BG-226). Where ``defines`` names both arcs, the
+    file's two tables stand. The anchors are copied; ``structure`` is unchanged.
 
     Parameters
     ----------
@@ -278,20 +311,27 @@ def resolve_arc_widths(structure: Mapping[str, Any], geo, z_of_s: np.ndarray | N
         values = []
         for g in grid:
             z = _clip_z(float(_grid_to_z(np.asarray([g]), z_table)[0]), geo)
-            chord, _tw, _pa, _off, (x, upper, lower) = geo.interpolate(round(z, 9))
-            length = _arc_lengths(np.asarray(x, float), np.asarray(upper, float),
-                                  np.asarray(lower, float))[ARC_CONVENTIONS.index(conv)]
+            chord, _tw, _pa, _off, surfaces = geo.interpolate(round(z, 9))
+            x, upper, x_lo, lower = side_curves(surfaces)
+            curves = (np.asarray(x, float), np.asarray(upper, float), np.asarray(lower, float),
+                      np.asarray(x_lo, float))
+            length = _arc_lengths(*curves)[ARC_CONVENTIONS.index(conv)]
+            # the trailing-edge corners: the ends of the base's halves; 0 and 1 along the surfaces
+            su, pr = _te_corner_arcs(*curves) if conv == "with_base" else (0.0, 1.0)
             share = float(np.interp(g, *w_table)) / (length * float(chord))
-            arc = float(np.interp(g, *base)) + (share if handle == "end_nd_arc" else -share)
+            arc = float(np.interp(g, *base))
+            if share > 0.0:  # no width is no band, on the base either
+                arc = min(max(arc, su), pr) + (share if handle == "end_nd_arc" else -share)
             values.append(min(max(arc, 0.0), 1.0))
         out_anchors.append({**row, handle: {"grid": grid.tolist(), "values": values}})
     return {**structure, "anchors": out_anchors}
 
 
 def arc_point(x: np.ndarray, upper: np.ndarray, lower: np.ndarray, s: float, *,
-              arc_convention: str = "surface") -> tuple[float, float, str]:
+              arc_convention: str = "surface", x_lower: np.ndarray | None = None,
+              ) -> tuple[float, float, str]:
     """``(x, y, side)`` of the unit-chord OML point at arc fraction ``s``."""
-    pts, arc, i_le = section_arc_loop(x, upper, lower, arc_convention=arc_convention)
+    pts, arc, i_le = section_arc_loop(x, upper, lower, arc_convention=arc_convention, x_lower=x_lower)
     u = float(np.clip(s, 0.0, 1.0))
     px = float(np.interp(u, arc, pts[:, 0]))
     py = float(np.interp(u, arc, pts[:, 1]))
@@ -301,15 +341,17 @@ def arc_point(x: np.ndarray, upper: np.ndarray, lower: np.ndarray, s: float, *,
 def section_arc_map(geo, *, arc_convention: str = "surface") -> ArcMap:
     """``f(z, s) -> (chord fraction, side)`` of arc fraction ``s`` on ``geo``'s section."""
     _check_convention(arc_convention)
-    cache: dict[float, tuple[np.ndarray, np.ndarray, np.ndarray]] = {}
+    cache: dict[float, tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]] = {}
 
     def at(z: float, s: float) -> tuple[float, str]:
         key = round(float(z), 9)
         if key not in cache:
-            *_, (x, upper, lower) = geo.interpolate(key)
-            cache[key] = (np.asarray(x, float), np.asarray(upper, float),
-                          np.asarray(lower, float))
-        px, _py, side = arc_point(*cache[key], s, arc_convention=arc_convention)
+            *_, surfaces = geo.interpolate(key)
+            xu, upper, xl, lower = side_curves(surfaces)
+            cache[key] = (np.asarray(xu, float), np.asarray(upper, float),
+                          np.asarray(lower, float), np.asarray(xl, float))
+        xu, upper, lower, xl = cache[key]
+        px, _py, side = arc_point(xu, upper, lower, s, arc_convention=arc_convention, x_lower=xl)
         return px, side
 
     return at
@@ -471,9 +513,9 @@ def _cap_decision(layer: Mapping[str, Any], cap_id) -> str:
 
     The default (``cap_id is None``) is the name rule: a non-web layer whose
     name contains ``spar`` or ``cap``. A sequence of names is an explicit list.
-    ``"between_webs"`` also keeps a non-web layer whose placed band sits
-    between the outermost web feet, which is how a keypoint-named file (no
-    ``cap`` in the name) still yields caps.
+    ``"between_webs"`` also considers the other non-web layers (``band``), which
+    :func:`_spar_box_caps` keeps or leaves by the spar-box rule (BG-208), so a
+    keypoint-named file (no ``cap`` in the name) still yields caps.
     """
     if layer.get("web") not in (None, ""):
         return "no"
@@ -487,12 +529,156 @@ def _cap_decision(layer: Mapping[str, Any], cap_id) -> str:
     return "no"
 
 
-def _band_between_webs(lo: float, hi: float, feet) -> bool:
-    if not feet or len(feet) < 2:
-        return False
-    left = min(min(a, b) for a, b in feet)
-    right = max(max(a, b) for a, b in feet)
-    return left - 1e-4 <= float(lo) and float(hi) <= right + 1e-4
+#: a material is unidirectional when its fibre-direction modulus is at least this many
+#: times its transverse modulus: a uniaxial ply is about 3, a triaxial one 1.5 (BG-208)
+_UNIDIRECTIONAL_RATIO = 2.0
+
+
+def _unidirectional_materials(structure: Mapping[str, Any]) -> set[str] | None:
+    """Names of the orthotropic materials with ``E1 >= 2 E2``, or ``None`` with no list."""
+    materials = structure.get("materials")
+    if not materials:
+        return None
+    out = set()
+    for m in materials:
+        if not isinstance(m, Mapping):
+            continue
+        e = m.get("E")
+        if int(m.get("orth", 0) or 0) == 1 and isinstance(e, (list, tuple)) and len(e) >= 2:
+            if float(e[0]) >= _UNIDIRECTIONAL_RATIO * float(e[1]):
+                out.add(str(m.get("name", "")))
+    return out
+
+
+def _layer_thickness_at(layer: Mapping[str, Any], g: float) -> float:
+    t = layer.get("thickness")
+    if isinstance(t, Mapping) and t.get("grid"):
+        grid = np.asarray(t["grid"], float)
+        if not grid[0] - _TOL.parameter <= g <= grid[-1] + _TOL.parameter:
+            return 0.0
+        return float(np.interp(g, grid, np.asarray(t["values"], float)))
+    return float(t) if isinstance(t, (int, float)) else 0.0
+
+
+def _spar_box_caps(structure: Mapping[str, Any], geo, z_of_s, *, arc_convention: str) -> set[str]:
+    """The layers not named as caps that ``cap_id="between_webs"`` keeps as spar caps (BG-208).
+
+    Only for a file with no layer named as a cap: one that names its caps keeps them,
+    and no other layer is added by position.
+
+    At each grid station with two or more webs, a candidate is a one-sided layer of
+    unidirectional material (orthotropic, ``E1 >= 2 E2``) with thickness there whose
+    band overlaps the box between two adjacent web feet by at least half the narrower of
+    the two (a cap wider than its box, or narrower and inside it). On each side the spar box is the box with the most unidirectional thickness;
+    both sides must name the same box, and the caps there are its candidates. A layer
+    is a cap if it is one at every station where it is a candidate: where it tapers to
+    nothing or the webs have not begun it is not a candidate, but a cap layer that is a
+    candidate on another box at some station is a switch of box, and the file does not
+    say which layer is the cap.
+
+    Raises
+    ------
+    ValueError
+        If the file gives no material list, if the two sides choose different boxes,
+        or if a layer is the cap at one station and not at another; the message lists
+        what was found and how to name the caps with ``cap_id``.
+    """
+    unidirectional = _unidirectional_materials(structure)
+    layers = [
+        layer for layer in (structure.get("layers") or ())
+        if isinstance(layer, Mapping) and _cap_decision(layer, "between_webs") == "band"
+    ]
+    named = any(
+        isinstance(layer, Mapping) and _cap_decision(layer, "between_webs") == "yes"
+        for layer in (structure.get("layers") or ())
+    )
+    if not layers or named:
+        # a file that names its caps keeps them; position never adds a layer to them
+        return set()
+    if unidirectional is None:
+        raise ValueError(
+            'cap_id="between_webs" needs the file\'s materials to tell a spar cap from '
+            "other layers; name the cap layers instead, for example "
+            'cap_id=["<suction cap layer>", "<pressure cap layer>"] (BG-208)'
+        )
+    layers = [layer for layer in layers if str(layer.get("material", "")) in unidirectional]
+    feet_fn = web_feet_fn_from_windio_structure(structure, geo, z_of_s, arc_convention=arc_convention)
+    if feet_fn is None or not layers:
+        return set()
+    anchors = _anchors_by_name(structure)
+    arc = section_arc_map(geo, arc_convention=arc_convention)
+    z_table = None if z_of_s is None else np.asarray(z_of_s, float)
+    placed = []
+    for layer in layers:
+        start = resolve_nd_arc_table(layer.get("start_nd_arc"), anchors)
+        end = resolve_nd_arc_table(layer.get("end_nd_arc"), anchors)
+        if start is not None and end is not None:
+            placed.append((str(layer.get("name", "")), layer, start, end))
+    grid = np.unique(np.concatenate([np.concatenate([a[0], b[0]]) for *_x, a, b in placed])) if placed else ()
+    chosen: dict[str, list[float]] = {}
+    lost: dict[str, list[tuple[float, str]]] = {}
+    for g, z in zip(grid, _grid_to_z(np.asarray(grid, float), z_table)):
+        feet = feet_fn(float(z))
+        if not feet or len(feet) < 2:
+            continue
+        zc = _clip_z(float(z), geo)
+        boxes = {side: [(feet[i][k], feet[i + 1][k]) for i in range(len(feet) - 1)]
+                 for k, side in enumerate(("suction", "pressure"))}
+        found: dict[str, dict[int, list[tuple[str, float]]]] = {"suction": {}, "pressure": {}}
+        for name, layer, start, end in placed:
+            t = _layer_thickness_at(layer, float(g))
+            if t <= 0.0:
+                continue
+            p = arc(zc, float(np.interp(g, *start)))
+            q = arc(zc, float(np.interp(g, *end)))
+            if p[1] != q[1] or p[1] not in found:
+                continue
+            lo, hi = min(p[0], q[0]), max(p[0], q[0])
+            for i, (a, b) in enumerate(boxes[p[1]]):
+                a, b = min(a, b), max(a, b)
+                if min(hi, b) - max(lo, a) >= 0.5 * min(b - a, hi - lo):
+                    found[p[1]].setdefault(i, []).append((name, t))
+        best = {side: max(by_box, key=lambda i: sum(t for _n, t in by_box[i]))
+                for side, by_box in found.items() if by_box}
+        if not best:
+            continue
+        if len(set(best.values())) > 1:
+            raise ValueError(_spar_box_message(
+                f"at span grid {float(g):.4g} the two sides' unidirectional layers lie in "
+                f"different web boxes", found))
+        box = next(iter(best.values()))
+        for side, by_box in found.items():
+            for i, entries in by_box.items():
+                for name, _t in entries:
+                    if i == box:
+                        chosen.setdefault(name, []).append(float(g))
+                    else:
+                        lost.setdefault(name, []).append((float(g), f"box {i}"))
+    switched = sorted(n for n in chosen if n in lost)
+    if switched:
+        n = switched[0]
+        raise ValueError(_spar_box_message(
+            f"layer {n!r} is a spar cap at span grid {chosen[n][0]:.4g} but lies in another "
+            f"web box at {lost[n][0][0]:.4g}", None))
+    return set(chosen)
+
+
+def _spar_box_message(what: str, found) -> str:
+    detail = ""
+    if found:
+        parts = []
+        for side, by_box in found.items():
+            boxes = "; ".join(
+                f"box {i}: " + ", ".join(f"{n} ({t * 1e3:.3g} mm)" for n, t in entries)
+                for i, entries in sorted(by_box.items())
+            )
+            parts.append(f"{side}: {boxes or 'none'}")
+        detail = " Found " + " | ".join(parts) + "."
+    return (
+        f'cap_id="between_webs" cannot tell the spar caps from the file: {what}.{detail} '
+        "Name the cap layers instead, for example "
+        'cap_id=["<suction cap layer>", "<pressure cap layer>"] (BG-208).'
+    )
 
 
 CapSeries = tuple[str, np.ndarray, np.ndarray]
@@ -530,13 +716,14 @@ def _named_cap_series(structure: Mapping[str, Any], geo, z_of_s, *, cap_id,
     anchors = _anchors_by_name(structure)
     arc = section_arc_map(geo, arc_convention=arc_convention)
     z_table = None if z_of_s is None else np.asarray(z_of_s, float)
-    feet_fn = web_feet_fn_from_windio_structure(structure, geo, z_of_s, arc_convention=arc_convention) if cap_id == "between_webs" else None
+    box_caps = (_spar_box_caps(structure, geo, z_of_s, arc_convention=arc_convention)
+                if cap_id == "between_webs" else set())
     out: list[tuple[str, str, np.ndarray, np.ndarray]] = []
     for layer in structure.get("layers") or ():
         if not isinstance(layer, Mapping):
             continue
         decision = _cap_decision(layer, cap_id)
-        if decision == "no":
+        if decision == "no" or (decision == "band" and str(layer.get("name", "")) not in box_caps):
             continue
         start = resolve_nd_arc_table(layer.get("start_nd_arc"), anchors)
         end = resolve_nd_arc_table(layer.get("end_nd_arc"), anchors)
@@ -554,11 +741,6 @@ def _named_cap_series(structure: Mapping[str, Any], geo, z_of_s, *, cap_id,
             sides.update((p[1], q[1]))
         if len(sides) != 1:
             continue
-        if decision == "band":
-            if feet_fn is None or not any(
-                _band_between_webs(lo, hi, feet_fn(float(z))) for z, (lo, hi) in zip(zs, rows)
-            ):
-                continue
         out.append((str(layer.get("name", "")), sides.pop(), zs, np.asarray(rows, float)))
     return out
 
@@ -587,8 +769,10 @@ def cap_side_windows_fn_from_windio_structure(
     """``f(z) -> {"suction": (lo, hi), "pressure": (lo, hi)}`` (``BladeGeometry
     (cap_windows=...)``): each side's cap window, the union of that side's cap layers
     live at z, their arcs interpolated to z and placed on the section at z (as
-    :func:`web_feet_fn_from_windio_structure`); ``None`` where a side has none, and
-    ``None`` overall when the file has no caps on both sides."""
+    :func:`web_feet_fn_from_windio_structure`); an empty mapping where neither side
+    has a cap of width at z (below a cap's first station, or where the file gives it
+    no width), ``None`` where only one side has one, and ``None`` overall when the
+    file has no caps on both sides."""
     series = cap_side_series_from_windio_structure(structure, geo, z_of_s, cap_id=cap_id,
                                                    arc_convention=arc_convention)
     if not {s for s, *_ in series} >= {"suction", "pressure"}:
@@ -597,12 +781,13 @@ def cap_side_windows_fn_from_windio_structure(
     arc = section_arc_map(geo, arc_convention=arc_convention)
     z_table = None if z_of_s is None else np.asarray(z_of_s, float)
     rows = []
-    feet_fn = web_feet_fn_from_windio_structure(structure, geo, z_of_s, arc_convention=arc_convention) if cap_id == "between_webs" else None
+    box_caps = (_spar_box_caps(structure, geo, z_of_s, arc_convention=arc_convention)
+                if cap_id == "between_webs" else set())
     for layer in structure.get("layers") or ():
         if not isinstance(layer, Mapping):
             continue
         decision = _cap_decision(layer, cap_id)
-        if decision == "no":
+        if decision == "no" or (decision == "band" and str(layer.get("name", "")) not in box_caps):
             continue
         start = resolve_nd_arc_table(layer.get("start_nd_arc"), anchors)
         end = resolve_nd_arc_table(layer.get("end_nd_arc"), anchors)
@@ -614,17 +799,13 @@ def cap_side_windows_fn_from_windio_structure(
         sides = {p[1] for p in placed}
         if len(sides) != 1:  # a band round the leading edge is not a cap
             continue
-        if decision == "band":
-            samples = []
-            for g, zg in zip(grid, _grid_to_z(grid, z_table)):
-                p = arc(_clip_z(zg, geo), float(np.interp(g, *start)))
-                q = arc(_clip_z(zg, geo), float(np.interp(g, *end)))
-                samples.append((float(zg), min(p[0], q[0]), max(p[0], q[0])))
-            if feet_fn is None or not any(
-                _band_between_webs(lo, hi, feet_fn(z)) for z, lo, hi in samples
-            ):
-                continue
-        rows.append((start, end, float(grid[0]), float(grid[-1])))
+        g0, g1 = float(grid[0]), float(grid[-1])
+        thickness = layer.get("thickness")
+        if isinstance(thickness, Mapping) and thickness.get("grid"):
+            # a layer exists only over its own grid, whatever span its arcs cover
+            g0 = max(g0, float(np.min(thickness["grid"])))
+            g1 = min(g1, float(np.max(thickness["grid"])))
+        rows.append((start, end, g0, g1))
 
     def at(z: float) -> dict[str, tuple[float, float]] | None:
         g = _grid_of_z(float(z), z_table)
@@ -643,6 +824,8 @@ def cap_side_windows_fn_from_windio_structure(
             if p[1] in out:
                 lo, hi = min(lo, out[p[1]][0]), max(hi, out[p[1]][1])
             out[p[1]] = (lo, hi)
+        if not out and rows:
+            return {}  # the file's caps are not live here: no caps, not the base layout's
         return out if set(out) == {"suction", "pressure"} else None
 
     return at

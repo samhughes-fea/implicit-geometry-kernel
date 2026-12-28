@@ -6,7 +6,6 @@ from typing import Any
 
 import numpy as np
 
-from implicit_geometry_kernel._numeric import unit_rows
 from numpy.typing import ArrayLike
 
 from implicit_geometry_kernel.sdf import GeometrySolver
@@ -79,64 +78,3 @@ def feature_curve(a: Any, b: Any, zs: ArrayLike, guess_xy: ArrayLike | None = No
         out.append(p)
         g = p[:2]
     return np.asarray(out)
-
-
-_TE_CORNER_DEG = 150.0
-"""A convex-hull vertex sharper than this is a trailing-edge corner; a smooth nose has none."""
-
-
-def _hull(pts: np.ndarray) -> np.ndarray:
-    """Counter-clockwise convex hull of 2D points (monotone chain), no repeated end."""
-    order = np.lexsort((pts[:, 1], pts[:, 0]))
-    p = pts[order]
-
-    def half(seq: np.ndarray) -> list[np.ndarray]:
-        out: list[np.ndarray] = []
-        for q in seq:
-            while len(out) >= 2:
-                a, b = out[-2], out[-1]
-                if (b[0] - a[0]) * (q[1] - a[1]) - (b[1] - a[1]) * (q[0] - a[0]) > 0.0:
-                    break
-                out.pop()
-            out.append(q)
-        return out
-
-    lower, upper = half(p), half(p[::-1])
-    return np.asarray(lower[:-1] + upper[:-1], float)
-
-
-def classify_trailing_edge(ring_xy: Any, blunt_tol: float = 1e-4) -> str:
-    """``sharp`` if the TE is a point; ``blunt`` if a finite edge remains.
-
-    Accepts an OML ring ``(N, 2|3)`` or a :class:`~implicit_geometry_kernel.blade.shell_graph.ShellGraph`
-    (stacked skin loop via ``loop_polygon``). The test needs no frame: the
-    trailing edge is the sharpest convex-hull corner, and it is blunt when the
-    next hull corner is also sharper than ``_TE_CORNER_DEG`` and lies more than
-    ``blunt_tol`` from it (the two ends of a flatback). A twisted section
-    classifies the same as an untwisted one.
-
-    .. deprecated:: 0.9.15
-        Use ``blade.trailing_edge_measures(geo, z).structure_shape`` (decision 0030,
-        amendment 1: cylindrical, blunt (round) or truncated; the ``"blunt"`` here
-        is ``"truncated"`` there). Leaves ``extract`` in 0.9.18.
-    """
-    if hasattr(ring_xy, "loop_polygon"):
-        pts = np.asarray(ring_xy.loop_polygon(), float)
-    else:
-        pts = np.asarray(ring_xy, float)
-    pts = pts[:, :2]
-    if np.linalg.norm(pts[0] - pts[-1]) < 1e-12:
-        pts = pts[:-1]
-    hull = _hull(pts)
-    n = len(hull)
-    if n < 3:
-        return "sharp"
-    into = hull - np.roll(hull, 1, axis=0)
-    out = np.roll(hull, -1, axis=0) - hull
-    cos = -(unit_rows(into, what="hull edge") * unit_rows(out, what="hull edge")).sum(1)
-    angle = np.degrees(np.arccos(np.clip(cos, -1.0, 1.0)))
-    i = int(np.argmin(angle))
-    for j in ((i - 1) % n, (i + 1) % n):
-        if angle[j] < _TE_CORNER_DEG and np.linalg.norm(hull[j] - hull[i]) > blunt_tol:
-            return "blunt"
-    return "sharp"

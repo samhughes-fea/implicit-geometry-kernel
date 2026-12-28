@@ -77,7 +77,7 @@ two dumps. [Example 20](../../../examples/blade/20_shell_mesh_checks/) runs all 
 | `mesh.tables` | edge and corner tables, failure queries and the CSV dump |
 | `mesh.export` | the VTK, VTU and mid-surface writers |
 | `mesh.fill` | planar fills of a polygon: conforming Voronoi (`polygon_mesh_ring`) and Delaunay with Steiner points (`triangulate_ring`), used for rib and tip faces |
-| `mesh.gmsh` | the optional Gmsh benchmark wrapper, extra `[mesh]` ([decision 0019](../../decisions/0019-gmsh-benchmark-wrapper.md)); never the production mesh |
+| `mesh.gmsh` | the optional Gmsh benchmark wrapper, extra `[mesh]` ([decision 0019](../../decisions/0019-gmsh-benchmark-wrapper.md)): `mesh_partitions` for the shell mesh, `section_solid_mesh` and `span_solid_mesh` for the solid meshes ([decision 0032](../../decisions/0032-solid-geometry-for-benchmarks.md)); never the production mesh |
 
 ## See also
 

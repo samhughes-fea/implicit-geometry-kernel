@@ -1,0 +1,117 @@
+"""A trailing-edge wedge that ends on a blunt base (R14 Section 3.3; BG-246, BG-195).
+
+The base is the face the outline ends in at a blunt trailing edge. Where it is lower than
+two walls are thick the two skins close on each other before it, and the wedge of the
+section solid mesh ends on the base's two corners; the section's regions part the two
+skins by the medial axis of the outline there.
+"""
+
+from __future__ import annotations
+
+import numpy as np
+import pytest
+
+from implicit_geometry_kernel import Airfoil, BladeGeometry, Station
+from implicit_geometry_kernel.blade import solid_regions
+from implicit_geometry_kernel.mesh import section_solid_mesh
+from implicit_geometry_kernel.mesh.solid.blunt import base_face
+
+#: A mesh's area of a region may differ from the section's by this, m2: the round-off of the
+#: regions' overlays and the chord error of a quadratic edge on the outline (1 mm2 of
+#: regions of 400 mm2 and more).
+AREA = 1.0e-6
+
+
+def _foil(thickness: float, base: float) -> Airfoil:
+    """A NACA four-digit thickness form of unit chord with a blunt base ``base`` high."""
+    x = (1.0 - np.cos(np.linspace(0.0, np.pi, 81))) / 2.0
+    y = 5.0 * thickness * (0.2969 * np.sqrt(x) - 0.1260 * x - 0.3516 * x**2 + 0.2843 * x**3 - 0.1036 * x**4)
+    y = y + 0.5 * base * x
+    return Airfoil(np.r_[np.c_[x[::-1], y[::-1]], np.c_[x[1:], -y[1:]]])
+
+
+def _cut(kind: str, thickness: float, base: float, skin: float):
+    stations = [Station(z, 1.0, _foil(thickness, base), pitch_axis=0.3) for z in (0.0, 6.0)]
+    return BladeGeometry(stations, "2D-F-LC-0R", skin, 8e-3, 2e-3, web_positions=(0.18, 0.48), pitch_axis=0.3,
+                         trailing_edge=kind).section_at(3.0)
+
+
+def _walls(cut) -> dict[str, float]:
+    return {r.name: float(r.area) for r in solid_regions(cut) if r.kind != "core"}
+
+
+# the base's height over the skin's thickness: 1, 1.5, 1.5, 1, 0.5 and 2, on a thick and a thin aerofoil
+BASES = [("pinch", 0.24, 3.0e-3, 3e-3), ("pinch", 0.12, 3.0e-3, 2e-3), ("medial", 0.12, 3.0e-3, 2e-3),
+         ("medial", 0.24, 6.0e-3, 6e-3), ("pinch", 0.24, 1.5e-3, 3e-3), ("pinch", 0.24, 6.0e-3, 3e-3)]
+
+
+@pytest.mark.parametrize("kind, thickness, base, skin", BASES)
+def test_a_base_about_as_high_as_a_skin_is_thick_meshes_with_the_sections_areas_bg246(kind, thickness, base, skin):
+    """The wedge ends on both corners of the base: no element is inside out, with sub-layers too, and each
+    wall has the section's area. These sections were refused, or built with a triangle beside the base missing."""
+    cut = _cut(kind, thickness, base, skin)
+    split = {w.label: [1 / 3] * 3 for w in cut.walls if w.kind == "skin"}
+    mesh = section_solid_mesh(cut, element_size=0.02, order=2, regions="walls", split=split)
+    assert np.all(mesh.min_jacobians() > 0.0)
+    areas = mesh.region_areas()
+    for name, area in _walls(cut).items():
+        assert abs(areas.get(name, 0.0) - area) <= AREA, name
+
+
+@pytest.mark.parametrize("thickness, base, skin", [(0.06, 3.0e-3, 4e-3), (0.12, 2.0e-3, 4e-3)])
+def test_a_bond_ends_on_the_base_of_a_slender_wedge_bg246(thickness, base, skin):
+    """A wedge that stays thinner than two skins for many skin thicknesses still ends on its base: the bond
+    has the section's area. Its elements ran on to the point where the two outer lines would meet."""
+    cut = _cut("medial", thickness, base, skin)
+    mesh = section_solid_mesh(cut, element_size=0.02, order=2, regions="walls")
+    areas = mesh.region_areas()
+    walls = _walls(cut)
+    assert walls["trailing_edge_bond"] > 10.0 * AREA
+    for name, area in walls.items():
+        if "trailing_edge" in name:
+            assert abs(areas.get(name, 0.0) - area) <= AREA, name
+
+
+def test_a_bonded_edge_with_a_base_as_high_as_a_skin_has_no_folded_element_bg195():
+    """The case of BG-195: a 6 mm base and 6 mm skins on a NACA 0018, at two element sizes."""
+    cut = _cut("medial", 0.18, 6.0e-3, 6e-3)
+    for size in (0.02, 0.005):
+        mesh = section_solid_mesh(cut, element_size=size, order=2, regions="walls")
+        assert np.all(mesh.min_jacobians() > 0.0)
+        areas = mesh.region_areas()
+        for name, area in _walls(cut).items():
+            assert abs(areas.get(name, 0.0) - area) <= AREA, name
+
+
+def test_a_low_base_leaves_each_trailing_skin_its_own_material_bg246():
+    """The suction skin's mid-line turns into a base three skins high. The column through that joint parted
+    the two skins and gave a strip of the suction skin, a tenth of it, to the pressure skin."""
+    base, skin = 6.0e-3, 2e-3
+    regions = {r.name: r for r in solid_regions(_cut("pinch", 0.12, base, skin))}
+    suction, pressure = (regions[f"skin_{side}_surface:trailing_edge"] for side in ("suction", "pressure"))
+    for region in (suction, pressure):
+        assert len(getattr(region.polygon, "geoms", [region.polygon])) == 1
+    # the section is symmetric but for the base, which is one skin's
+    assert abs(suction.area - pressure.area) <= 2.0 * base * skin
+
+
+def test_base_face_finds_the_corners_and_the_last_disc():
+    """A wedge 10 long from 3 high to a base 1 high: the last disc touches both sides and the base's middle."""
+    ring = np.array([[0.0, -1.5], [10.0, -0.5], [10.0, 0.5], [0.0, 1.5]])
+    slope = np.hypot(10.0, 1.0)
+    # the disc of radius r centred (10 - r, 0) touches the upper side where 1.5 - 0.1 (10 - r) = r slope / 10
+    radius = 0.5 / (slope / 10.0 - 0.1)
+
+    def depth(o, d):
+        # along the axis from the base's middle the disc is known; off it the depth is less
+        return radius - abs(float(o[1]))
+
+    found = base_face(ring, np.array([9.0, 0.0]), np.array([1.0, 0.0]), 4.0, np.radians(30.0), 1e-3, depth)
+    assert found is not None
+    assert sorted((tuple(found.first), tuple(found.second))) == [(10.0, -0.5), (10.0, 0.5)]
+    assert found.touch == pytest.approx([10.0, 0.0], abs=1e-9)
+    assert found.centre == pytest.approx([10.0 - radius, 0.0], abs=1e-9)
+    # a sharp tip has no base
+    sharp = np.array([[0.0, -1.5], [10.0, 0.0], [0.0, 1.5]])
+    assert base_face(np.vstack([sharp[:1], [[5.0, -0.75]], sharp[1:]]), np.array([9.0, 0.0]), np.array([1.0, 0.0]),
+                     4.0, np.radians(30.0), 1e-3, depth) is None

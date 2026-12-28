@@ -161,6 +161,28 @@ by $2\pi/3$ or more somewhere on it, a wedge of 60 degrees or less. The walls of
 other corner meet on their mitre (Section 3.2). Two stretches less than one stack
 apart are the two sides of one wedge.
 
+**A wedge that ends on a blunt base.** At a blunt trailing edge the outline ends in a
+face, the base, between two corners. The medial axis of the outline does not run to one
+point there: it runs to the centre $\mathbf{J}$ of the last disc inside the section, which
+touches both sides and the base, and forks to the two corners. With $b$ the base's height
+and $D$ a skin's stack, the two skins close on each other before the base wherever
+$b < 2D$, whatever the mid-lines do there (they cross before the base for $b < D$, and one
+of them turns a short edge into it up to $2D$). The base is found on the outline alone: the
+corner near the wedge's tip that lies farthest along its mitre, and the next corner along
+the outline, where a corner is a turn of 30 degrees or more seen over a length of outline
+that an overlay's round-off does not reach. $\mathbf{J}$ is the point of largest medial
+depth (R14.4) from the base, found by a golden-section search along it, and
+$\mathbf{T}$ is where its disc touches the base. The wedge's paired columns stop where
+their medial point passes the fork; the last pair of columns runs from $\mathbf{J}$ to the
+two corners, and the elements between them and $\mathbf{T}$ close the base. The wedge
+starts, on each side, where the medial depth first equals the stack, followed along the
+loop from the base's corner, however slender the wedge is. Where the hollow reaches the
+base ($b \ge 2D$ and more) each side has a whole wall there and the base is a wall of its
+own, as before. The base's material is the region's whose mid-line turns into it, and a
+bond's where a bond runs to it; the section's regions part the two skins there by the same
+medial axis, taken between the two parts of the outline (decision 0050 rule 2), and not by
+a column through the joint of the two mid-lines, which lies before the base.
+
 The far side is the polyline of Definition 4, not the curve. If it moves by
 $\delta$ along its normal, $\rho$ changes by $\delta$, and since
 $\mathrm{d}\rho/\mathrm{d}t = -\cos\varphi$ with $\varphi$ the angle between the
@@ -496,6 +518,7 @@ with the end, $dt/dz = dt_{0,j}/dz$, and `span_rates` includes it.
 | Section 3.1, cavities | two cells that touch at one node give two rings | `test_two_cells_that_touch_at_a_node_have_a_ring_each_bg197` |
 | Limit 11 | a needle 40 um high on a 24 mm wall edge that bows 20 um: the edge is made straight, with one `clamp` event; under a triangle of its own height it keeps its bow. A mesh with one element turned over is refused | `test_a_curved_wall_edge_that_folds_the_needle_on_it_is_made_straight_bg220`, `test_a_mesh_with_an_element_inside_out_is_refused_bg220` |
 | Limit 10 | a mesh without a core, with a fifth of a cap in another region, or with 30 % of a core elsewhere is refused; a core 10 % off is not; a region smaller than one wall element is a `clamp` event; a walls-only mesh is not missing its cores | `test_a_mesh_without_one_of_the_sections_regions_is_refused_bg197` |
+| Section 3.3, a wedge that ends on a blunt base | `mesh.solid.blunt.base_face` (the corners, $\mathbf{J}$ and $\mathbf{T}$); the wedge in `mesh.solid.blunt.wedge_on_base` and its last columns in `mesh.solid.section._Mesher._tail_columns`, the base's region in `_base_run`; the regions' side of it in `blade.solid_regions._nearer_side` |
 | (R14.6), (R14.7) | `SectionSolidMesh.region_areas`, `element_areas`; `LayeredSolidMesh.region_volumes` |
 | (R14.8), (R14.9) | `mesh.solid.layered._span_split` (each station's sub-layer thicknesses and the pocket), `SpanLayer`; the names of closed row lines in `mesh.solid.section._row_lines` |
 | (R14.10) | `mesh.solid.layered._span_split` (a web's layer); a web's row lines by name in `mesh.solid.section._Mesher._webs` (`web_lines`), followed along the span in `mesh.solid.layered._build` |
@@ -565,10 +588,14 @@ with the end, $dt/dz = dt_{0,j}/dz$, and `span_rates` includes it.
    layered solid, do not take extents. `thickness_velocities` of a layer follows one side's
    row line at an end where the lines of the two sides stand at one depth: the layer's own
    area rate is within 1 % there, on the ply layups of the tests.
-9. **A pinched blunt base.** The tip of a pinched trailing edge is one vertex of the
-   outline (Section 3.2). Where the outline ends in a flat base it is one of the base's two
-   corners, and the triangle to the other is left out: on a 6 mm base with 3 mm skins at
-   $h$ = 5 mm the area is 0.13 % low. This does not improve with $h$.
+9. **A blunt base.** A wedge that ends on a base lower than two walls closes on the base's
+   two corners (Section 3.3). Two things are left. The layered solid, and any mesh with
+   prescribed columns, still closes a pinched base onto one of its corners and leaves the
+   triangle to the other out: on a 6 mm base with 3 mm skins at $h$ = 5 mm the area is 0.13 %
+   low, and this does not improve with $h$. And the elements between the last columns and the
+   base are each one region's, where the section's regions can part them along a line: with a
+   bond and a base 0.8 to 1 skin high, about 2 mm$^2$ of a 3 mm skin are in the next
+   region's elements, the walls' sum being right.
 
 10. **The mesh is checked against the section's regions.** `section_solid_mesh` compares the
     area of each region's elements with the region's own and refuses the mesh beyond a
@@ -598,6 +625,7 @@ with the end, $dt/dz = dt_{0,j}/dz$, and `span_rates` includes it.
 | (R14.5) | moving the far side by $\delta$ moves the depth by $\delta/(1 + \cos\varphi)$ | `test_the_medial_depth_moves_by_no_more_than_the_far_side_does` |
 | Definition 1, an edge kept straight | a 60 mm base between corners with a point every 2 mm: the curve stays within the bow it is allowed, where one spline leaves the base by more than 1 mm | `tests/mesh/test_section_solid_mesh.py::test_a_curve_does_not_bow_off_a_long_straight_edge_beside_a_rounded_corner_bg204` |
 | Section 3.3, where the wedge is | NACA 0018 box sections with bases of 3 to 20 mm and skins of 3 and 6 mm: every Jacobian positive, the elements fill the outline to $10^{-4}$ | `tests/mesh/test_section_solid_mesh.py::test_a_square_trailing_edge_corner_is_not_a_thin_wedge_bg190` |
+| Section 3.3, a wedge that ends on a blunt base | sections with a pinched and a bonded trailing edge, bases of 0.5 to 2 skins on thick and thin aerofoils, three sub-layers a skin: every Jacobian positive and every wall's area within 1 mm$^2$ of the section's; a bond on a slender wedge has the section's area; the two trailing skins of a section with a base three skins high are one piece each; a wedge of straight sides gives $\mathbf{J}$ and $\mathbf{T}$ to $10^{-9}$ | `tests/mesh/test_solid_blunt_base.py` |
 | (R14.6), (R14.7) | on a NACA 2418 box-spar section the observed orders are 1.8 (linear, 40 to 20 mm) and 3.3 then 4.2 (quadratic, 80 to 40 to 20 mm); at 20 mm the quadratic mesh's area is within $10^{-6}$ of the 10 mm mesh | `test_area_error_orders_of_linear_and_quadratic_elements` |
 | (R14.8), (R14.9) | a 1 mm sub-layer of a 4 mm skin stopped at a station, innermost, middle and outermost, linear and quadratic: its elements end on free faces at the station, the ramp bay is short of the full section by half the sub-layer's volume within 2 %, the bays either side are full within $10^{-4}$, and no two nodes share a place. A 2 mm sub-layer of an 8 mm cap, on caps that end on webs and on caps with free end faces: the same, every element valid, every face shared by at most two elements, and the cap's volume the section's within 0.5 % | `tests/mesh/test_layered_solid_drops.py` |
 | (R14.10) | a 6 mm web on a box-spar blade that loses a 1 mm sub-layer on each face, a 2 mm one in its middle (quadratic), and 1 mm on one face: the web is as thick as the geometry before and after, about one mid-line to $10^{-9}$ m; the sub-layers that stay keep their volume within $10^{-3}$; the ramp bay is short by half the stopped sub-layers' volume within 2 %; the skin's strip between closing feet is wedges in the ramp bay only. A web whose mid-line would pass into another sub-layer is refused | `tests/mesh/test_layered_solid_drops.py` |

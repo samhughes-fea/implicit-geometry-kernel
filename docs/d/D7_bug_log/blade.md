@@ -183,7 +183,7 @@ entries are from a retired repo-root log.
 | [BG-185](#bg-185) | The section solid mesh puts the tip of a drawn-out pinched trailing edge outside the section | **Fixed** |
 | [BG-190](#bg-190) | The section mesher took a square trailing-edge corner for a thin wedge | **Fixed** |
 | [BG-204](#bg-204) | The wall of the section solid mesh bowed off a long straight base | **Fixed** |
-| [BG-195](#bg-195) | A medial trailing edge with a base of one to two walls has two folded elements in the section solid mesh | **Open** |
+| [BG-195](#bg-195) | A medial trailing edge with a base of one to two walls has two folded elements in the section solid mesh | Fixed (#PRNUM246) |
 | [BG-196](#bg-196) | A thick cap that ends beside a web on a sloping skin has a folded element in the section solid mesh | **Fixed** |
 | [BG-197](#bg-197) | The section solid mesh was returned without some of its cores | **Fixed** |
 | [BG-198](#bg-198) | A section whose nose radius is less than its wall's thickness is refused by the section solid mesh | **Open** |
@@ -237,6 +237,7 @@ entries are from a retired repo-root log.
 | [BG-242](#bg-242) | Where a ply end shares a mesh row, the wall thickness does not follow the plies' covered share | Fixed (#637) |
 | [BG-243](#bg-243) | A layer whose span window ends a few millimetres from a mesh row is flagged as straddling a whole ring of elements | Fixed (#637) |
 | [BG-245](#bg-245) | Elements outboard of a ply end take the thicker wall when the end rounds down in the ninth decimal | Fixed (#637) |
+| [BG-246](#bg-246) | The section solid mesh refuses a blunt trailing edge whose base is about as high as a skin is thick, and the section's regions give part of one trailing skin to the other | Fixed (#PRNUM246) |
 | [BG-248](#bg-248) | The section solid mesh builds the rear web short where the skin loop starts at its foot beside a cap's end | Fixed (#PRNUM246) |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
@@ -4241,9 +4242,13 @@ elements of `section_solid_mesh` at the tip have a negative Jacobian: a 1 m NACA
 section with a 6 mm base and 6 mm skins, or 10 mm and 12 mm. Nothing raises;
 `min_jacobians()` shows it. `trailing_edge="pinch"` has none.
 
-**Root cause.** Not traced yet.
+**Root cause.** That of BG-246: the wedge's tip was put where the two outer lines would meet,
+beyond the base, and the two end columns crossed.
 
-**Status.** Open (Refs #583).
+**Fix.** With BG-246. Test:
+`tests/mesh/test_solid_blunt_base.py::test_a_bonded_edge_with_a_base_as_high_as_a_skin_has_no_folded_element_bg195`.
+
+**Status.** Fixed (#PRNUM246).
 
 ## BG-196
 
@@ -5540,6 +5545,45 @@ needs it.
 **Test.** `tests/mesh/test_ear_quality.py`.
 
 **Status.** Fixed (#637, closes #616).
+
+## BG-246
+
+**Symptom.** `section_solid_mesh` refused sections whose blunt trailing-edge base is about as
+high as a skin is thick, with `trailing_edge="pinch"` and with `"medial"`: "N elements of the
+section solid mesh are inside out", or the region area check. On unit-chord NACA thickness forms
+with a base (layout `2D-F-LC-0R`, 20 mm elements, three sub-layers a skin) a 24 % section with a
+3 mm base and 3 mm skins, a 12 % one with 3 mm and 2 mm, and bonded ones with 3 mm and 2 mm or
+6 mm and 6 mm were refused. Sections that did build could be wrong with no error: a pinched edge
+left a triangle beside the base out, a bond on a slender wedge had more than twice its area, and
+the section's own regions gave a strip of one trailing skin to the other (77 mm2 of 1050 with a
+6 mm base and 2 mm skins). Of 132 such meshes (two trailing edges, three aerofoils, bases of 0 to
+3 skins, two element sizes) 103 built and 39 had the section's areas. Found by a consumer (#641).
+
+**Root cause.** Where the base is lower than two walls are thick the two skins close on each
+other before the base, and three places did not follow the outline there. (1) In
+`blade.solid_regions` a column through the joint of two runs' mid-lines parts their regions. For
+a base of one to two skins one mid-line turns a short edge into the base, and the column through
+that joint lies along the wall: its box, as long as the caps' reach, cut a strip off the skin and
+left it to the other. (2) The mesh's wedge at a pinched edge closed onto one vertex of the
+outline, one corner of the base (R14 Limit 9). The triangle to the other corner was left out, and
+with sub-layers a quadratic edge beside it folded. (3) With a bond the wedge's tip was the mitre
+point of the loop's corner, where the two outer lines would meet: beyond a base, so the end
+columns crossed, and on a slender wedge the bond's elements ran on past the base.
+
+**Fix.** The base is read from the outline (`mesh.solid.blunt.base_face`): its two corners, the
+centre of the last disc inside the section and the point where that disc touches the base. The
+wedge's paired columns stop at that centre, where the outline's medial axis forks, and the last
+pair runs to the base's two corners; the wedge starts where each side first has its whole stack,
+however slender it is (R14 Section 3.3). The base's elements take the region the section gives
+them. In the regions a run's end edge shorter than its wall that turns into the next gets no
+column, and the two skins are parted by the medial axis of the two parts of the outline
+(`_nearer_side`); a column's box cuts only the material joined to its own joint. All 132 meshes
+build and 126 have the section's areas within 0.7 mm2; the other six are within 2.1 mm2 (R14
+Limit 9). No stored reference value moves. The layered solid keeps the old closing (R14 Limit 9).
+
+**Test.** `tests/mesh/test_solid_blunt_base.py`.
+
+**Status.** Fixed (#PRNUM246, closes #641).
 
 ## BG-248
 

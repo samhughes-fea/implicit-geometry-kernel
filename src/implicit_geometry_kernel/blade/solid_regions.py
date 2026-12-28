@@ -154,7 +154,8 @@ def _area(geom: Any) -> float:
 _SHARP_WEDGE = 0.8660254037844386
 
 
-def _end_columns(graph: Any, reach: float) -> dict[str, list[Any]]:
+def _end_columns(graph: Any, reach: float, columns: dict[str, list[Any]] | None = None,
+                 blunt: set[frozenset[str]] | None = None) -> dict[str, list[Any]]:
     """Per loop run, the boxes beyond the column through each of its ends.
 
     Each box lies on the far side of the column, within twice ``reach`` of the run end,
@@ -167,6 +168,7 @@ def _end_columns(graph: Any, reach: float) -> dict[str, list[Any]]:
     bisector of the two tangents; where a trailing-edge bond starts at the joint, each run
     ends on its own normal and the bond takes the material between.
     """
+    columns = {} if columns is None else columns
     runs = [r for r in graph.loop if len(r.points) >= 2]
     if len(runs) < 2:
         return {}
@@ -201,6 +203,16 @@ def _end_columns(graph: Any, reach: float) -> dict[str, list[Any]]:
         at = min(reach, float(d[-1]))
         return unit(np.array([np.interp(at, d, P[:, 0]), np.interp(at, d, P[:, 1])]) - P[0])
 
+    def stub(P: np.ndarray, run: Any) -> bool:
+        # whether the run, seen from its end P[0], starts with an edge shorter than its wall is
+        # thick that turns a corner into the next: the base of a blunt edge, not a wall of its own
+        if len(P) < 3:
+            return False
+        e0, e1 = P[1] - P[0], P[2] - P[1]
+        l0, l1 = float(np.linalg.norm(e0)), float(np.linalg.norm(e1))
+        stack = float(sum(run.layer_thicknesses_m) or run.thickness)
+        return 0.0 < l0 < stack and l1 > 0.0 and float(e0 @ e1) <= _SHARP_WEDGE * l0 * l1
+
     out: dict[str, list[Any]] = {r.name: [] for r in runs}
     n = len(runs)
     for k in range(n):
@@ -210,6 +222,13 @@ def _end_columns(graph: Any, reach: float) -> dict[str, list[Any]]:
         n_prev, n_cur = outward(t_prev), outward(t_cur)
         at_bond = any(min(float(np.linalg.norm(e - P)) for e in ends) <= DEFAULT_TOLERANCES.coincident_at(float(np.ptp(ring, axis=0).max()))
                       for ends in bond_ends)
+        if stub(prev[::-1], runs[k - 1]) or stub(cur, runs[k]):
+            # a blunt edge whose base is lower than a wall is thick: the two walls close on each
+            # other before the base, and no column through the joint parts them. The medial
+            # axis of their outer mould lines does, as in the solid mesh (BG-246)
+            if blunt is not None:
+                blunt.add(frozenset((runs[k - 1].name, runs[k].name)))
+            continue
         if at_bond:
             out[runs[k - 1].name].append(beyond(P, n_prev, -t_prev))
             out[runs[k].name].append(beyond(P, n_cur, t_cur))
@@ -226,6 +245,11 @@ def _end_columns(graph: Any, reach: float) -> dict[str, list[Any]]:
             near = 2.0 * max(float(sum(r.layer_thicknesses_m) or r.thickness) for r in (runs[k - 1], runs[k]))
         out[runs[k - 1].name].append(beyond(P, b, -t_prev, near))
         out[runs[k].name].append(beyond(P, b, t_cur, near))
+        # the column's own stretch at the joint: well inside the thinner of the two walls
+        own = 0.25 * min(float(sum(r.layer_thicknesses_m) or r.thickness) for r in (runs[k - 1], runs[k])) * unit(b)
+        stretch = LineString([(float(x), float(y)) for x, y in (P - own, P + own)])
+        columns.setdefault(runs[k - 1].name, []).append(stretch)
+        columns.setdefault(runs[k].name, []).append(stretch)
     return out
 
 
@@ -282,6 +306,106 @@ def _medial_side(a: Any, b: Any, ccw: bool, reach: float, near: Any) -> Any:
     t = 0.5 * (lo_t + hi_t)
     ring = np.vstack([X0, (X0 + t[:, None] * N)[::-1]])
     return ensure_polygon(OPS.buffer(Polygon([(float(x), float(y)) for x, y in ring]), 0.0), allow_empty=True)
+
+
+#: The spacing of the outline's samples in :func:`_nearer_side`, in the thinner wall's stack: the
+#: boundary between the two sides is then true to a small part of the base of a blunt edge.
+_OUTLINE_STEP = 0.05
+
+
+def _to_polyline(X: np.ndarray, E0: np.ndarray, P: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """The distance from each point of ``X`` to the polyline ``P``, and how far the unit vector
+    ``E0`` at each point lies along the polyline's edge nearest it (the cosine, unsigned)."""
+    A, E = P[:-1], np.diff(P, axis=0)
+    L2 = np.maximum(np.einsum("ij,ij->i", E, E), float(np.finfo(float).tiny))
+    u = np.clip(np.einsum("pij,ij->pi", X[:, None, :] - A[None], E) / L2, 0.0, 1.0)
+    d = np.linalg.norm(A[None] + u[..., None] * E[None] - X[:, None, :], axis=2)
+    # nearest a vertex of the polyline, both its edges are as near: the one the vector lies along more
+    cos = np.abs(np.einsum("pj,ij->pi", E0, E / np.sqrt(L2)[:, None]))
+    nearest = d.min(axis=1)
+    return nearest, np.where(d <= nearest[:, None] * (1.0 + _SAME_DISTANCE), cos, 0.0).max(axis=1)
+
+
+#: Two edges of a polyline are as near a point within this part of the distance (round-off of two
+#: distances to one shared vertex).
+_SAME_DISTANCE = 1.0e-9
+#: Two mid-lines are as near an edge of the outline as each other within this factor: at the joint
+#: of two runs both are, and the edge is then the one's it runs along.
+_AS_NEAR = 1.5
+#: And an edge runs along both as well within this difference of the two cosines.
+_AS_ALONG = 0.1
+
+
+def _nearer_side(a: Any, b: Any, material: Any, reach: float, near: Any) -> Any:
+    """The material near ``near`` that is nearer run ``a``'s part of the outline than run ``b``'s.
+
+    The rule of :func:`_medial_side` (decision 0050 rule 2), read on the outline itself: at
+    a blunt edge a run's outer mould line turns the corner into the base, which no offset
+    of its mid-line follows. Each edge of the outline belongs to the run whose mid-line is
+    nearer its middle (of two as near, as at the runs' joint, the one it runs along; an edge that runs along both is halved). A sample of ``a``'s edges goes in along the edge's normal to the
+    point as far from ``b``'s edges as from the sample; every point of that stretch is
+    nearer ``a``, and the stretches of all the samples are the side. They cross where the
+    outline turns a corner, so the side is their union, strip by strip (BG-246).
+    """
+    part = max(_parts(material), key=_area)
+    ring = np.asarray(part.exterior.coords, float)[:, :2]
+    A, B = ring[:-1], ring[1:]
+    keep = np.linalg.norm(B - A, axis=1) > 0.0
+    A, B = A[keep], B[keep]
+    ccw = float(np.sum(A[:, 0] * B[:, 1] - B[:, 0] * A[:, 1])) > 0.0
+    pa, pb = (np.asarray(r.points, float)[:, :2] for r in (a, b))
+
+    def whose(A: np.ndarray, B: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+        mid = 0.5 * (A + B)
+        along = (B - A) / np.linalg.norm(B - A, axis=1)[:, None]
+        (da, ca), (db, cb) = _to_polyline(mid, along, pa), _to_polyline(mid, along, pb)
+        tie = np.maximum(da, db) <= _AS_NEAR * np.minimum(da, db)
+        both = tie & (np.abs(ca - cb) <= _AS_ALONG)
+        return np.where(tie & ~both, ca >= cb, da <= db), both, da, db
+
+    # an edge both mid-lines run along as well (a base between two runs that each turn into it) is
+    # halved, and each half is the nearer run's
+    _, both, da, db = whose(A, B)
+    halve = both & (np.minimum(da, db) <= reach)
+    if halve.any():
+        H = 0.5 * (A[halve] + B[halve])
+        A, B = np.vstack([A[~halve], A[halve], H]), np.vstack([B[~halve], H, B[halve]])
+    mid = 0.5 * (A + B)
+    a_nearer, _, da, db = whose(A, B)
+    V = np.vstack([np.asarray(r, float)[:, :2] for q in _parts(near)
+                   for r in (q.exterior.coords, *(h.coords for h in q.interiors))])
+    close = np.array([float(np.linalg.norm(V - m, axis=1).min()) <= 2.0 * reach for m in mid])
+    mine, theirs = close & a_nearer & (da <= reach), ~a_nearer & (db <= reach)
+    if not mine.any() or not theirs.any():
+        return Polygon()
+    step = _OUTLINE_STEP * min(float(sum(r.layer_thicknesses_m) or r.thickness) for r in (a, b))
+    oA, oE = A[theirs], (B - A)[theirs]
+    L2 = np.maximum(np.einsum("ij,ij->i", oE, oE), float(np.finfo(float).tiny))
+    strips = []
+    for P0, P1 in zip(A[mine], B[mine]):
+        e = P1 - P0
+        length = float(np.linalg.norm(e))
+        inward = np.array([-e[1], e[0]]) / length * (1.0 if ccw else -1.0)
+        m = max(1, int(np.ceil(length / step)))
+        X0 = P0 + (np.arange(m + 1) / m)[:, None] * e
+
+        def far(t: np.ndarray, X0: np.ndarray = X0, inward: np.ndarray = inward) -> np.ndarray:
+            X = X0 + t[:, None] * inward
+            u = np.clip(np.einsum("pij,ij->pi", X[:, None, :] - oA[None], oE) / L2, 0.0, 1.0)
+            return np.linalg.norm(oA[None] + u[..., None] * oE[None] - X[:, None, :], axis=2).min(axis=1) - t
+
+        lo_t, hi_t = np.zeros(len(X0)), np.full(len(X0), 2.0 * reach)
+        for _ in range(60):
+            half = 0.5 * (lo_t + hi_t)
+            f = far(half) > 0.0
+            lo_t, hi_t = np.where(f, half, lo_t), np.where(f, hi_t, half)
+        M = X0 + (0.5 * (lo_t + hi_t))[:, None] * inward
+        for k in range(m):
+            for tri in ((X0[k], X0[k + 1], M[k]), (X0[k + 1], M[k + 1], M[k])):
+                (ax, ay), (bx, by), (cx, cy) = tri
+                if abs((bx - ax) * (cy - ay) - (by - ay) * (cx - ax)) > 0.0:
+                    strips.append(Polygon([(float(x), float(y)) for x, y in tri]))
+    return ensure_polygon(unary_union(strips), allow_empty=True) if strips else Polygon()
 
 
 def constructive_polygons(cut: Any) -> dict[str, Any]:
@@ -392,7 +516,9 @@ def solid_regions(cut: Any) -> tuple[SolidRegion, ...]:
     pieces: dict[str, Any] = {}
     lines = {r.name: LineString([(float(x), float(y)) for x, y in np.asarray(r.points, float)[:, :2]])
              for r in carriers}
-    ends = _end_columns(graph, reach)
+    stretches: dict[str, list[Any]] = {}
+    blunt: set[frozenset[str]] = set()
+    ends = _end_columns(graph, reach, stretches, blunt)
     loop_runs = [r for r in carriers if r.name in ends]
     ring = np.vstack([np.asarray(r.points, float)[:-1, :2] for r in sorted(
         loop_runs, key=lambda r: graph.arc_intervals()[r.name][0])]) if loop_runs else np.zeros((0, 2))
@@ -401,9 +527,19 @@ def solid_regions(cut: Any) -> tuple[SolidRegion, ...]:
     # a loop partition ends on the column through each of its run ends: the mitre of
     # the two runs' normals, or the run's own normal where a trailing-edge bond starts
     # (decision 0050 rule 2; the solid mesh's columns)
+    seam = DEFAULT_TOLERANCES.coincident_at(float(np.ptp(ring, axis=0).max())) if len(ring) else 0.0
     for r in loop_runs:
         band = OPS.buffer(lines[r.name], reach)
-        for box in ends[r.name]:
+        for q, box in enumerate(ends[r.name]):
+            if q < len(stretches.get(r.name, ())):
+                # the column parts this wall from the next at the joint only. Material beyond
+                # it that is joined to the joint through another wall (the wall across a narrow
+                # hollow) is not the next wall's, and stays (BG-246)
+                beyond = _parts(ensure_polygon(OPS.intersection(shell_material, box), allow_empty=True))
+                joined = [g for g in beyond if OPS.distance(g, stretches[r.name][q]) <= seam]
+                if joined and len(joined) < len(beyond):
+                    band = OPS.difference(band, unary_union(joined))
+                    continue
             band = OPS.difference(band, box)
         pieces[r.name] = ensure_polygon(OPS.intersection(shell_material, band), allow_empty=True)
     # where two loop partitions' bands share material (the trailing-edge wedge, where
@@ -415,7 +551,8 @@ def solid_regions(cut: Any) -> tuple[SolidRegion, ...]:
             both = ensure_polygon(OPS.intersection(pieces[a.name], pieces[b.name]), allow_empty=True)
             if _area(both) <= floor:
                 continue
-            a_side = _medial_side(a, b, ccw, reach, both)
+            a_side = _nearer_side(a, b, shell_material, reach, both) if frozenset((a.name, b.name)) in blunt \
+                else _medial_side(a, b, ccw, reach, both)
             to_a = ensure_polygon(OPS.intersection(both, a_side), allow_empty=True) if _area(a_side) else Polygon()
             to_b = ensure_polygon(OPS.difference(both, to_a), allow_empty=True) if _area(to_a) else both
             if _area(to_b):

@@ -189,6 +189,7 @@ entries are from a retired repo-root log.
 | [BG-198](#bg-198) | A section whose nose radius is less than its wall's thickness is refused by the section solid mesh | **Open** |
 | [BG-199](#bg-199) | Wall columns square to the skin ran into a leaning web's face under a thick cap | **Fixed** |
 | [BG-157](#bg-157) | The section solid mesh gives a web's end to the spar cap it passes through | **Open** (#559) |
+| [BG-178](#bg-178) | A section cut of the quadratic shell mesh gives chords, not the curved mid-side points | **Open** (#580) |
 | [BG-160](#bg-160) | An `Airfoil` from points bulges past a corner that is not at the trailing edge | **Fixed** |
 | [BG-161](#bg-161) | The fields of a shell mesh had no surface for the trailing-edge bond | **Fixed** |
 | [BG-170](#bg-170) | A skin ply's thickness velocity moved the outer mould line at a medial trailing edge | **Fixed** |
@@ -3950,6 +3951,27 @@ there, where on the other layouts it stops at each of the web's faces.
 **Fix.** Open. No workaround but to check `region_areas()` against `solid_regions()`.
 
 **Status.** Open (#559).
+
+## BG-178
+
+**Symptom.** `probe_mesh` cuts a `QuadraticShellMesh` through its corner mesh, so every
+segment of the section is a chord and says nothing of the curve between its ends. At a
+station a caller can look the mid-side node up in `mid_edge`; between stations it would have
+to evaluate the element itself. This is a modelling gap, not a wrong result: the
+docstring says so.
+
+**Evidence.** A blade with a NACA 0024 root of 1.2 m chord and a NACA 2412 tip of 0.7 m chord at
+4 m (`2D-F-LC-0R`, 4 mm skins, `h = 0.2`), cut at its fourth station: at the leading edge the
+mid-side node is 1.15 mm off the chord of a 22.9 mm segment, 29 % of the skin thickness.
+Found by a consumer whose wall elements can be curved.
+
+**Root cause.** `probe_mesh` replaces the mesh by `mesh.linear` before it cuts.
+
+**Fix.** Open. Intended: `MeshSegment.middle`, the point of the curved element at the middle of
+the cut in its natural coordinates, with its weights on the element's nodes. Workaround: at a
+station, `mid_edge` with the segment's `edges`.
+
+**Status.** Open (#580).
 
 ## BG-154
 

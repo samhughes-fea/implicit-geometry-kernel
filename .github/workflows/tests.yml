@@ -3,7 +3,8 @@ name: tests
 # Two tiers (#477). A pull request runs the fast tier: lint, mypy, build and the tests
 # not marked slow on Python 3.11 (tests/conftest.py), in a few minutes. Every push to
 # main, the weekly run and a pull request labelled full-ci also run the full tier: the
-# whole suite on 3.11 and 3.12, the 3.13 coverage shards and their floors, the examples.
+# whole suite on 3.11 and 3.12 in shards, the 3.13 coverage shards and their floors, the
+# examples.
 # The consumers' suites are in consumers.yml. A job of the full tier says so in its `if`.
 
 on:
@@ -27,11 +28,13 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  pytest:
+  pytest-shard:
+    # The full suite on 3.11 and 3.12, each split over three jobs by whole test files like
+    # the coverage shards below: as one job a version ran up to 90 minutes on a slow runner.
+    # Full tier.
+    if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'full-ci')
     runs-on: ubuntu-latest
-    # A few minutes on the fast tier and about 25 on the full one; a hung run is
-    # stopped instead of holding the merge order for the six-hour default.
-    timeout-minutes: 90
+    timeout-minutes: 60
     env:
       # pytest-xdist runs one worker per core; each worker keeps one BLAS thread so
       # the workers do not oversubscribe the runner's four cores.
@@ -41,9 +44,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # 3.11 always; 3.12 on the full tier. 3.13 runs in the coverage-shard jobs
-        # below, and the job named pytest (3.13) combines them.
-        python-version: ${{ fromJSON((github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'full-ci')) && '["3.11", "3.12"]' || '["3.11"]') }}
+        python-version: ["3.11", "3.12"]
+        shard: [1, 2, 3]
+    name: ${{ matrix.python-version }} shard (${{ matrix.shard }}/3)
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -51,30 +54,97 @@ jobs:
           python-version: ${{ matrix.python-version }}
       - name: Install GEOS
         # libgeos_c from the Shapely wheel on PyPI: no apt mirror in the path.
-        # The kernel finds libgeos_c in the wheel itself; it never imports Shapely.
         run: |
           python -m pip install "shapely==2.2.0"
       - name: Install package
-        # Pinned set (requirements/ci.txt) so a new upstream release cannot turn main red;
-        # Dependabot proposes the bumps. core-install below stays unpinned.
         run: pip install -c requirements/ci.txt -e ".[dev]"
       - name: Lint
+        if: matrix.shard == 1
         run: |
           ruff check src tests examples scripts
           python scripts/check_links.py
           interrogate src/implicit_geometry_kernel
           python scripts/release_env.py --check --runtime
       - name: Typecheck
-        if: matrix.python-version == '3.11'
+        if: matrix.shard == 2 && matrix.python-version == '3.11'
         run: mypy src/implicit_geometry_kernel
       - name: Run tests
-        # The fast tier skips the tests marked slow (tests/conftest.py); the full tier
-        # runs them all. Every run spreads the tests over one worker per core
-        # (pytest-xdist). The condition names the fast tier, since an empty string
-        # after && would count as false.
-        run: pytest -q -n auto --dist worksteal ${{ (github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'full-ci')) && '-m "not slow"' || '' }}
+        run: pytest -q -n auto --dist worksteal --shard ${{ matrix.shard }}/3
       - name: Build sdist and wheel
+        if: matrix.shard == 1
         run: python -m build
+
+  pytest:
+    # The required check. On the fast tier it runs the tests itself. On the full tier the
+    # shards above run every test, and this job is their one result: it always runs and
+    # fails unless every shard passed, so a failed shard cannot leave the check skipped.
+    needs: pytest-shard
+    if: always()
+    runs-on: ubuntu-latest
+    # A few minutes on the fast tier; a hung run is stopped instead of holding the merge
+    # order for the six-hour default.
+    timeout-minutes: 90
+    name: pytest (3.11)
+    env:
+      FULL_TIER: ${{ github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'full-ci') }}
+      OMP_NUM_THREADS: "1"
+      OPENBLAS_NUM_THREADS: "1"
+      MKL_NUM_THREADS: "1"
+    steps:
+      - name: Every shard passed
+        if: env.FULL_TIER == 'true' && needs.pytest-shard.result != 'success'
+        run: |
+          echo "::error::a 3.11 or 3.12 shard did not pass (${{ needs.pytest-shard.result }})"
+          exit 1
+      - uses: actions/checkout@v7
+        if: env.FULL_TIER != 'true'
+      - uses: actions/setup-python@v7
+        if: env.FULL_TIER != 'true'
+        with:
+          python-version: "3.11"
+      - name: Install GEOS
+        # libgeos_c from the Shapely wheel on PyPI: no apt mirror in the path.
+        # The kernel finds libgeos_c in the wheel itself; it never imports Shapely.
+        if: env.FULL_TIER != 'true'
+        run: |
+          python -m pip install "shapely==2.2.0"
+      - name: Install package
+        # Pinned set (requirements/ci.txt) so a new upstream release cannot turn main red;
+        # Dependabot proposes the bumps. core-install below stays unpinned.
+        if: env.FULL_TIER != 'true'
+        run: pip install -c requirements/ci.txt -e ".[dev]"
+      - name: Lint
+        if: env.FULL_TIER != 'true'
+        run: |
+          ruff check src tests examples scripts
+          python scripts/check_links.py
+          interrogate src/implicit_geometry_kernel
+          python scripts/release_env.py --check --runtime
+      - name: Typecheck
+        if: env.FULL_TIER != 'true'
+        run: mypy src/implicit_geometry_kernel
+      - name: Run the fast tier
+        # Without the tests marked slow (tests/conftest.py), over one worker per core
+        # (pytest-xdist).
+        if: env.FULL_TIER != 'true'
+        run: pytest -q -n auto --dist worksteal -m "not slow"
+      - name: Build sdist and wheel
+        if: env.FULL_TIER != 'true'
+        run: python -m build
+
+  pytest-3-12:
+    # The result of the shards under the name the single 3.12 job had. Full tier.
+    needs: pytest-shard
+    if: always() && (github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'full-ci'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    name: pytest (3.12)
+    steps:
+      - name: Every shard passed
+        if: needs.pytest-shard.result != 'success'
+        run: |
+          echo "::error::a 3.11 or 3.12 shard did not pass (${{ needs.pytest-shard.result }})"
+          exit 1
 
   coverage-shard:
     # The full suite on 3.13 with line and branch coverage, split over three jobs by

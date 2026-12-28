@@ -232,7 +232,7 @@ entries are from a retired repo-root log.
 | [BG-239](#bg-239) | A layer hosted on a spar cap does not reach the cap's elements where a web's foot splits the cap | Fixed (#627) |
 | [BG-225](#bg-225) | A section's regions lose a wall on GEOS 3.12.1, where an overlay of two touching polygons comes back empty | **Fixed** (#610, #617) |
 | [BG-230](#bg-230) | `shell_mesh` fails on a blade from sampled sections, whose loft returned a plain tuple without the side curves | **Fixed** (#617) |
-| [BG-231](#bg-231) | A cut of the skin beside one of its vertices leaves a wall segment of a few nanometres in the section cut | **Fixed** (#PRNUM) |
+| [BG-231](#bg-231) | A cut of the skin beside one of its vertices leaves a wall segment of a few nanometres in the section cut | **Fixed** (#651) |
 | [BG-235](#bg-235) | A section's regions lose a trailing-edge skin where a second pair of touching polygons has an empty overlay | **Fixed** (#617) |
 | [BG-240](#bg-240) | Shell elements keep the root row's partition in a bay where the layout changes, so a cap's area is wrong there | Open (#628) |
 | [BG-241](#bg-241) | A section's cap runs flip between two and four within millimetres of span where a web has dropped out | Open (#629) |
@@ -5444,7 +5444,7 @@ A mid ring can still hold a segment some thousand times shorter than its neighbo
 corner of an offset falls beside a sample (micrometres at a thin blunt trailing edge). Those
 are the offset's own geometry, not a duplicate of a cut, and they stay.
 
-**Status.** Fixed (#PRNUM, closes #649).
+**Status.** Fixed (#651, closes #649).
 
 ## BG-235
 

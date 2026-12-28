@@ -59,6 +59,18 @@ def test_a_base_about_as_high_as_a_skin_is_thick_meshes_with_the_sections_areas_
         assert abs(areas.get(name, 0.0) - area) <= AREA, name
 
 
+@pytest.mark.parametrize("thickness, base, skin", [(0.4, 3.0e-3, 3e-3), (0.4, 6.0e-3, 6e-3), (0.3, 9.0e-3, 9e-3)])
+def test_a_base_one_skin_high_on_a_thick_aerofoil_closes_on_both_corners_bg251(thickness, base, skin):
+    """On a section 30 to 40 % thick with a base as high as a skin, both corners of the base are nearest one
+    skin's mid-line. The wedge on the base was dropped for that, and the pinched edge left a triangle out."""
+    cut = _cut("pinch", thickness, base, skin)
+    mesh = section_solid_mesh(cut, element_size=0.02, order=2, regions="walls")
+    assert np.all(mesh.min_jacobians() > 0.0)
+    areas = mesh.region_areas()
+    for name, area in _walls(cut).items():
+        assert abs(areas.get(name, 0.0) - area) <= AREA, name
+
+
 @pytest.mark.parametrize("thickness, base, skin", [(0.06, 3.0e-3, 4e-3), (0.12, 2.0e-3, 4e-3)])
 def test_a_bond_ends_on_the_base_of_a_slender_wedge_bg246(thickness, base, skin):
     """A wedge that stays thinner than two skins for many skin thicknesses still ends on its base: the bond

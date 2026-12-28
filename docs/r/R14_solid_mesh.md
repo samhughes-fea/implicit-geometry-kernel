@@ -598,13 +598,15 @@ with the end, $dt/dz = dt_{0,j}/dz$, and `span_rates` includes it.
    row line at an end where the lines of the two sides stand at one depth: the layer's own
    area rate is within 1 % there, on the ply layups of the tests.
 9. **A blunt base.** A wedge that ends on a base lower than two walls closes on the base's
-   two corners (Section 3.3). Two things are left. The layered solid, and any mesh with
+   two corners (Section 3.3). Three things are left. The layered solid, and any mesh with
    prescribed columns, still closes a pinched base onto one of its corners and leaves the
    triangle to the other out: on a 6 mm base with 3 mm skins at $h$ = 5 mm the area is 0.13 %
    low, and this does not improve with $h$. And the elements between the last columns and the
    base are each one region's, where the section's regions can part them along a line: with a
    bond and a base 0.8 to 1 skin high, about 2 mm$^2$ of a 3 mm skin are in the next
-   region's elements, the walls' sum being right.
+   region's elements, the walls' sum being right. Third, a short and wide wedge is not
+   recognised as one (the samples and the facing rule above): bonded sections 30 % thick and
+   more with a base 0.8 to 1.2 skins high are refused or up to 0.5 % off a region (BG-251).
 
 10. **The mesh is checked against the section's regions.** `section_solid_mesh` compares the
     area of each region's elements with the region's own and refuses the mesh beyond a

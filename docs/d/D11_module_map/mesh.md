@@ -5,7 +5,7 @@
 
 The blade's conforming shell mesh, with its checks, fills and writers.
 
-67 modules, 24,371 lines, 290 public names. ↑ [Module map](../D11_module_map.md)
+67 modules, 24,374 lines, 290 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.mesh`
 
@@ -600,7 +600,7 @@ The kernel's partition-conformal solid meshes (decision 0049, BG-106). Package, 
 
 ## `implicit_geometry_kernel.mesh.solid.blunt`
 
-The blunt base a trailing-edge wedge ends on (R14 Section 3.3, BG-246). Module, 170 lines, [source](../../../src/implicit_geometry_kernel/mesh/solid/blunt.py).
+The blunt base a trailing-edge wedge ends on (R14 Section 3.3, BG-246). Module, 173 lines, [source](../../../src/implicit_geometry_kernel/mesh/solid/blunt.py).
 
 | Name | Kind | Summary |
 |---|---|---|

@@ -240,6 +240,7 @@ entries are from a retired repo-root log.
 | [BG-246](#bg-246) | The section solid mesh refuses a blunt trailing edge whose base is about as high as a skin is thick, and the section's regions give part of one trailing skin to the other | Fixed (#643) |
 | [BG-248](#bg-248) | The section solid mesh builds the rear web short where the skin loop starts at its foot beside a cap's end | Fixed (#643) |
 | [BG-250](#bg-250) | The section solid mesh builds the bond of a cusped trailing edge short of its area | Fixed (#PRNUM250) |
+| [BG-251](#bg-251) | The section solid mesh refuses or misbuilds a section 30 to 50 % thick whose blunt base is about one skin high | **Open** (#PRNUM250 in part) |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
 cylinder cluster, pressure-skin holes, ParaView RGB, IEA 15 wrap, IEA 3.4
@@ -5641,3 +5642,29 @@ is not straight there.**
 **Test.** `tests/mesh/test_solid_blunt_base.py::test_a_bond_follows_a_cusped_trailing_edge_to_its_tip_bg250`.
 
 **Status.** Fixed (#PRNUM250, closes #644).
+
+## BG-251
+
+**Symptom.** After BG-246, sections 30 to 50 % thick with a blunt base 0.8 to 1.2 skins high are
+still refused by `section_solid_mesh` or built with a region off by up to 0.5 %. Of eleven such
+unit-chord sections (NACA thickness forms with a base, layout `2D-F-LC-0R`, 20 mm elements) three
+bonded ones were refused and eight were 5 to 51 mm2 off a region. Found by a consumer.
+
+**Root cause.** Two causes at the trailing edge. (A) On a pinched edge with a base about one skin
+high, both corners of the base are nearest the same skin's mid-line, since the two mid-lines
+cross right at one corner. `mesh.solid.blunt.wedge_on_base` looked for the loop's corner between
+the two corners' feet, found none and dropped the wedge on the base, so the edge closed onto one
+corner as before BG-246. (B) A short, wide wedge is not recognised as a wedge at all: it is
+looked for in samples 2 mm apart along the mid-line, and only where the two walls face each
+other within 60 degrees (BG-190). Its base is then meshed as two square corners, which fails
+where the base is lower than two walls.
+
+**Fix.** (A) Each side of the wedge starts at the loop's corner where the base's corner projects
+past it. This cures the pinched cases at 30 and 40 % and two of the four at 50 %.
+(B) is open: the base should be found on the outline first and the wedge taken from it. Until
+then bonded sections of 30 % and more with such a base, and a pinched one at 50 % with a 3 mm
+base and skins, are refused or off (R14 Limit 9).
+
+**Test.** `tests/mesh/test_solid_blunt_base.py::test_a_base_one_skin_high_on_a_thick_aerofoil_closes_on_both_corners_bg251`.
+
+**Status.** Open: (A) fixed (#PRNUM250), (B) not.

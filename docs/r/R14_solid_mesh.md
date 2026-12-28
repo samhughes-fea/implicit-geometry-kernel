@@ -183,6 +183,15 @@ bond's where a bond runs to it; the section's regions part the two skins there b
 medial axis, taken between the two parts of the outline (decision 0050 rule 2), and not by
 a column through the joint of the two mid-lines, which lies before the base.
 
+**A tail past the loop's corner.** The two mid-lines meet where the section is one gauge
+thick, and the outline runs on from there to its tip or its base. That tail has no loop
+station. Its columns cross the line from the corner to the tip (to $\mathbf{J}$ where there
+is a base) at right angles, from the outline on one side to the outline on the other, an
+element apart on a pinched edge. Under a bond the tail is the bond's and has no wall to size
+it, so its columns stand a skin's stack apart at most and each is the outline's two crossings
+of the line across the tail: both sides then follow a cusped outline, whose tail is bent by
+the camber and ends past the point where the skins' straight lines would meet (BG-250).
+
 The far side is the polyline of Definition 4, not the curve. If it moves by
 $\delta$ along its normal, $\rho$ changes by $\delta$, and since
 $\mathrm{d}\rho/\mathrm{d}t = -\cos\varphi$ with $\varphi$ the angle between the
@@ -625,7 +634,7 @@ with the end, $dt/dz = dt_{0,j}/dz$, and `span_rates` includes it.
 | (R14.5) | moving the far side by $\delta$ moves the depth by $\delta/(1 + \cos\varphi)$ | `test_the_medial_depth_moves_by_no_more_than_the_far_side_does` |
 | Definition 1, an edge kept straight | a 60 mm base between corners with a point every 2 mm: the curve stays within the bow it is allowed, where one spline leaves the base by more than 1 mm | `tests/mesh/test_section_solid_mesh.py::test_a_curve_does_not_bow_off_a_long_straight_edge_beside_a_rounded_corner_bg204` |
 | Section 3.3, where the wedge is | NACA 0018 box sections with bases of 3 to 20 mm and skins of 3 and 6 mm: every Jacobian positive, the elements fill the outline to $10^{-4}$ | `tests/mesh/test_section_solid_mesh.py::test_a_square_trailing_edge_corner_is_not_a_thin_wedge_bg190` |
-| Section 3.3, a wedge that ends on a blunt base | sections with a pinched and a bonded trailing edge, bases of 0.5 to 2 skins on thick and thin aerofoils, three sub-layers a skin: every Jacobian positive and every wall's area within 1 mm$^2$ of the section's; a bond on a slender wedge has the section's area; the two trailing skins of a section with a base three skins high are one piece each; a wedge of straight sides gives $\mathbf{J}$ and $\mathbf{T}$ to $10^{-9}$ | `tests/mesh/test_solid_blunt_base.py` |
+| Section 3.3, a wedge that ends on a blunt base | sections with a pinched and a bonded trailing edge, bases of 0.5 to 2 skins on thick and thin aerofoils, three sub-layers a skin: every Jacobian positive and every wall's area within 1 mm$^2$ of the section's; a bond on a slender wedge has the section's area; the two trailing skins of a section with a base three skins high are one piece each; a wedge of straight sides gives $\mathbf{J}$ and $\mathbf{T}$ to $10^{-9}$; the bond of a cusped, cambered aerofoil has the section's area within 1 mm$^2$ | `tests/mesh/test_solid_blunt_base.py` |
 | (R14.6), (R14.7) | on a NACA 2418 box-spar section the observed orders are 1.8 (linear, 40 to 20 mm) and 3.3 then 4.2 (quadratic, 80 to 40 to 20 mm); at 20 mm the quadratic mesh's area is within $10^{-6}$ of the 10 mm mesh | `test_area_error_orders_of_linear_and_quadratic_elements` |
 | (R14.8), (R14.9) | a 1 mm sub-layer of a 4 mm skin stopped at a station, innermost, middle and outermost, linear and quadratic: its elements end on free faces at the station, the ramp bay is short of the full section by half the sub-layer's volume within 2 %, the bays either side are full within $10^{-4}$, and no two nodes share a place. A 2 mm sub-layer of an 8 mm cap, on caps that end on webs and on caps with free end faces: the same, every element valid, every face shared by at most two elements, and the cap's volume the section's within 0.5 % | `tests/mesh/test_layered_solid_drops.py` |
 | (R14.10) | a 6 mm web on a box-spar blade that loses a 1 mm sub-layer on each face, a 2 mm one in its middle (quadratic), and 1 mm on one face: the web is as thick as the geometry before and after, about one mid-line to $10^{-9}$ m; the sub-layers that stay keep their volume within $10^{-3}$; the ramp bay is short by half the stopped sub-layers' volume within 2 %; the skin's strip between closing feet is wedges in the ramp bay only. A web whose mid-line would pass into another sub-layer is refused | `tests/mesh/test_layered_solid_drops.py` |

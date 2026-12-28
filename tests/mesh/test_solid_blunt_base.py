@@ -114,6 +114,28 @@ def test_parts_that_share_an_edge_but_for_round_off_are_one_region_bg246():
     assert len(_rejoined([square, apart], tol)) == 2
 
 
+@pytest.mark.parametrize("thickness, camber, power, skin", [(0.18, 0.04, 6, 3e-3), (0.18, 0.0, 6, 3e-3), (0.12, 0.03, 6, 2e-3)])
+def test_a_bond_follows_a_cusped_trailing_edge_to_its_tip_bg250(thickness, camber, power, skin):
+    """The two sides of a cusped aerofoil close on each other well before its tip and droop with the camber.
+    The bond ran straight to the point where the skins' lines would meet and was a fifth short."""
+    x = (1.0 - np.cos(np.linspace(0.0, np.pi, 121))) / 2.0
+    y = 5.0 * thickness * (0.2969 * np.sqrt(x) - 0.1260 * x - 0.3516 * x**2 + 0.2843 * x**3 - 0.1036 * x**4)
+    y = y * (1.0 - x**power)                  # the thickness and its slope both vanish at the tip
+    c = 4.0 * camber * x * (1.0 - x)
+    af = Airfoil(np.r_[np.c_[x[::-1], (c + y)[::-1]], np.c_[x[1:], (c - y)[1:]]])
+    stations = [Station(z, 1.0, af, pitch_axis=0.3) for z in (0.0, 6.0)]
+    cut = BladeGeometry(stations, "2D-F-LC-0R", skin, 8e-3, 2e-3, web_positions=(0.18, 0.48), pitch_axis=0.3,
+                        trailing_edge="medial").section_at(3.0)
+    mesh = section_solid_mesh(cut, element_size=0.02, order=2, regions="walls")
+    assert np.all(mesh.min_jacobians() > 0.0)
+    areas = mesh.region_areas()
+    walls = _walls(cut)
+    assert walls["trailing_edge_bond"] > 20.0 * AREA
+    for name, area in walls.items():
+        if "trailing_edge" in name:
+            assert abs(areas.get(name, 0.0) - area) <= AREA, name
+
+
 def test_base_face_finds_the_corners_and_the_last_disc():
     """A wedge 10 long from 3 high to a base 1 high: the last disc touches both sides and the base's middle."""
     ring = np.array([[0.0, -1.5], [10.0, -0.5], [10.0, 0.5], [0.0, 1.5]])

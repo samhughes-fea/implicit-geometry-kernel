@@ -239,6 +239,7 @@ entries are from a retired repo-root log.
 | [BG-245](#bg-245) | Elements outboard of a ply end take the thicker wall when the end rounds down in the ninth decimal | Fixed (#637) |
 | [BG-246](#bg-246) | The section solid mesh refuses a blunt trailing edge whose base is about as high as a skin is thick, and the section's regions give part of one trailing skin to the other | Fixed (#643) |
 | [BG-248](#bg-248) | The section solid mesh builds the rear web short where the skin loop starts at its foot beside a cap's end | Fixed (#643) |
+| [BG-250](#bg-250) | The section solid mesh builds the bond of a cusped trailing edge short of its area | Fixed (#PRNUM250) |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
 cylinder cluster, pressure-skin holes, ParaView RGB, IEA 15 wrap, IEA 3.4
@@ -5613,3 +5614,30 @@ length back, as one before the last run's start is taken one forward.
 **Test.** `tests/mesh/test_section_solid_mesh.py::test_a_web_at_the_loops_start_keeps_its_width_beside_a_caps_end_face_bg248`.
 
 **Status.** Fixed (#643, closes #642).
+
+## BG-250
+
+**Symptom.** With `trailing_edge="medial"` on an aerofoil with a cusped trailing edge,
+`section_solid_mesh` built the trailing-edge bond short of its area with no error: 29.9 mm2 where
+the section has 37.4, on a unit-chord aerofoil with the NACA 0018 thickness form times
+$1 - x^6$ on a 4 % parabolic camber line with 3 mm skins. The walls' total was short by the same
+amount, so the mesh did not fill the outline. Found on the tip station of a published blade,
+where the section is a few elements long (#644).
+
+**Root cause.** A bond's elements ran straight from the two skins' ends to the mitre point of the
+loop's corner, the point where the skins' outer lines would meet if they were straight. On a cusp
+the outline closes more slowly than that and runs on past the point, bent by the camber. A
+pinched edge already ended on the outline's own tip, with columns along its tail; a bond had
+none.
+
+**Fix.** A bond ends on the outline's own tip where that lies past the mitre point, and on the
+base where the cusp is cut off (the base is looked for at the outline's end, not within a few
+stacks of the loop's corner). Its tail has columns no more than a skin's stack apart, each the
+outline's two crossings of the line across the tail, so both sides follow the outline (R14
+Section 3.3). The tail's nodes are the bond's and are on no run, as the bond's other nodes.
+**The bond of every bonded section has more elements; its area changes only where the outline
+is not straight there.**
+
+**Test.** `tests/mesh/test_solid_blunt_base.py::test_a_bond_follows_a_cusped_trailing_edge_to_its_tip_bg250`.
+
+**Status.** Fixed (#PRNUM250, closes #644).

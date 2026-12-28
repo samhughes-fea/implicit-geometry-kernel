@@ -10,7 +10,7 @@ technical record that outlives an issue thread. Changelog lines cite the ids.
 | Prefix | Covers | Log | Entries | Open |
 |---|---|---|---|---|
 | SG | One station: layouts, walls, mid-lines, cells, feasibility (`section/`, `catalogue/`) | [section](D7_bug_log/section.md) | SG-001 to SG-046, SG-048 to SG-051 | 1 |
-| BG | The loft, spanwise members, the shell graph and the shell mesh (`blade/`, `mesh/`) | [blade](D7_bug_log/blade.md) | BG-001 to BG-072, BG-080 to BG-125, BG-128, BG-155 to BG-157, BG-160, BG-161, BG-170, BG-171, BG-173, BG-178, BG-180 to BG-185, BG-190 to BG-193, BG-195 to BG-205, BG-207 to BG-214, BG-216 to BG-220, BG-222, BG-224, BG-225, BG-228, BG-229, BG-230 to BG-232, BG-234 to BG-236, BG-239 to BG-243, BG-245 | 27 |
+| BG | The loft, spanwise members, the shell graph and the shell mesh (`blade/`, `mesh/`) | [blade](D7_bug_log/blade.md) | BG-001 to BG-072, BG-080 to BG-125, BG-128, BG-155 to BG-157, BG-160, BG-161, BG-170, BG-171, BG-173, BG-178, BG-180 to BG-185, BG-190 to BG-193, BG-195 to BG-205, BG-207 to BG-214, BG-216 to BG-220, BG-222, BG-224, BG-225, BG-228, BG-229 to BG-232, BG-234 to BG-236, BG-239 to BG-243, BG-245, BG-246, BG-248 | 26 |
 | CF | Coordinate frames and transforms (`frames/`) | [frames](D7_bug_log/frames.md) | CF-001 to CF-006 | 0 |
 | SD | Signed distance fields and CSG (`sdf/`) | [sdf](D7_bug_log/sdf.md) | SD-001 to SD-004 | 0 |
 | IN | Integration: shoelace and quadtree (`integration/`) | [integration](D7_bug_log/integration.md) | IN-001, IN-002 | 0 |
@@ -32,7 +32,6 @@ log at the repository root; the blade log says which.
 - [BG-193](D7_bug_log/blade.md#bg-193): a blade outline that folds back at a blunt trailing edge folds a strip of the shell mesh beside the closure (#587).
 - [BG-157](D7_bug_log/blade.md#bg-157): the section solid mesh gives the end of a web that passes through a spar cap to the cap, on two four-web layouts (#559).
 - [BG-178](D7_bug_log/blade.md#bg-178): a section cut of the quadratic shell mesh gives chords only, up to 29 % of the skin thickness off the curve at a leading edge (#580).
-- [BG-195](D7_bug_log/blade.md#bg-195): the section solid mesh folds two elements at a medial trailing edge whose blunt base is one to two walls thick (#583).
 - [BG-198](D7_bug_log/blade.md#bg-198): the section solid mesh refuses a section whose nose radius is less than its wall's thickness.
 - [BG-121](D7_bug_log/blade.md#bg-121): in the solid mesh a web's mid-line row line is up to 0.3 mm off the web's mid-line (NACA 2418 box spar, 4 mm skins).
 - [BG-123](D7_bug_log/blade.md#bg-123): windIO layer extents stop at the last span sample with a positive thickness, so walls near the tip (the IEA 15 MW webs past 109.8 m) get no layup (#281).

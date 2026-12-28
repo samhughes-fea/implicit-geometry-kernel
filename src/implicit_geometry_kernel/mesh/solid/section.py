@@ -2577,6 +2577,7 @@ class _Mesher:
             # has one count of row lines at every station of a blade
             centre = np.flatnonzero(np.abs(lines) <= _ROUNDOFF * max(total, _TINY))
             junction: list[float | None] = [None, None]
+            beside = [False, False]
             ends_of = {at: k_end for k_end, at in self._junctions().items()}
             for k in (0, 1):
                 if (run.name, k) in ends_of or (run.name, k) in self.web_junctions:
@@ -2589,17 +2590,27 @@ class _Mesher:
                         # (BG-121): it is no line of the web then
                         continue
                     junction[k] = a_run
-                    if centre.size:
+                    # (the mid-line's foot can go onto the junction's column while none of the
+                    # web's other lines stands between the two, or within the merge distance past it)
+                    # (lines, and their feet on the loop, are one within the same merge distance)
+                    foot_off = np.abs((np.asarray(feet[k]) - a_run + 0.5 * L) % L - 0.5 * L)
+                    if centre.size and not np.any((np.sign(lines) == np.sign(x_run))
+                                                  & (np.abs(lines) > _ROUNDOFF * max(total, _TINY))
+                                                  & ((np.abs(lines) <= abs(x_run) + self.merge) | (foot_off <= self.merge))):
                         for c in centre:
                             feet[k][int(c)] = a_run
                     elif not self._on_row_line(lines, x_run, feet[k], a_run):
+                        # (also where another of the web's lines stands between its mid-line and
+                        # the junction's column, BG-229: on the mid-line the two would cross)
+                        beside[k] = bool(centre.size)
                         per_end[k].append((x_run, a_run))
             # a sub-layer of no thickness on the mid-line (its two row lines are one line
             # there): the junction's line is inside it, a line of its own between the two,
             # as it is where the sub-layer has a thickness, so the web's lines keep their
             # count and their order along a blade where that sub-layer stops
-            inside_closed = centre.size > 0 and centre.size % 2 == 0 and any(j is not None for j in junction)
-            j_on = int(centre[centre.size // 2]) if centre.size % 2 == 1 and any(j is not None for j in junction) \
+            on_centre = any(j is not None and not off for j, off in zip(junction, beside))
+            inside_closed = centre.size > 0 and centre.size % 2 == 0 and on_centre
+            j_on = int(centre[centre.size // 2]) if centre.size % 2 == 1 and on_centre \
                 else None
             for k, f in enumerate(feet):
                 lo, hi = min(f, key=lambda x: (x - f[0] + 0.5 * L) % L), max(f, key=lambda x: (x - f[0] + 0.5 * L) % L)
@@ -2616,6 +2627,18 @@ class _Mesher:
                                                                          for y, _ in per_end[k]):
                             per_end[k].append((x, float(a)))
             extra = self._pair_extra_lines(lines, per_end)
+            # a junction's line within the merge distance of one of the web's own is that line
+            # here (BG-229): the two are meshed once, as two lines either side of a sub-layer
+            # of no thickness are, and the web keeps its count of lines. Left beside it, the
+            # two lines' feet share a column of the loop and the row between them has no width
+            taken: dict[int, tuple[float | None, float | None]] = {}
+            for i_x, (x, a0, a1) in enumerate(extra):
+                j_own = int(np.argmin(np.abs(lines - x)))
+                if abs(float(lines[j_own]) - x) <= self.merge or any(
+                        a_end is not None and abs((feet[k][j_own] - a_end + 0.5 * L) % L - 0.5 * L) <= self.merge
+                        for k, a_end in enumerate((a0, a1))):
+                    extra[i_x] = (float(lines[j_own]), a0, a1)
+                    taken[j_own] = (a0, a1)
             # each line's name by what put it there: a sub-layer's own, the junction's, a loop station's
             names: list[Any] = [("own", i) for i in range(len(lines))]
             order = [float(i) for i in range(len(lines))]
@@ -2642,7 +2665,7 @@ class _Mesher:
                 if centre.size:
                     for k in (0, 1):
                         at_junction = junction[k]
-                        if at_junction is not None:
+                        if at_junction is not None and not beside[k]:
                             for c in centre:
                                 feet[k][int(np.flatnonzero(rank == int(c))[0])] = at_junction
                 # an extra line was drawn from a loop station: it ends on that station's
@@ -2653,6 +2676,10 @@ class _Mesher:
                             a_src = extra[src - n_own][1 + k]
                             if a_src is not None:
                                 feet[k][row] = a_src
+                for j_own, ends in taken.items():
+                    for k, a_end in enumerate(ends):
+                        if a_end is not None:
+                            feet[k][int(np.flatnonzero(rank == j_own)[0])] = a_end
             # row lines that are one line here (a sub-layer of no thickness between them)
             # are meshed once, under the first's place in the count; the others keep theirs
             first = [i for i in range(len(lines)) if i == 0 or lines[i] != lines[i - 1]]

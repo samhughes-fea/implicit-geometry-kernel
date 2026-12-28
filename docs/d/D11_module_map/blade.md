@@ -5,7 +5,7 @@
 
 Blades and wings: airfoils, spanwise stations, lofting and cut sections.
 
-62 modules, 21,161 lines, 443 public names. ↑ [Module map](../D11_module_map.md)
+62 modules, 21,330 lines, 447 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.blade`
 
@@ -117,7 +117,7 @@ A cut section in the blade frame: wall midlines, cells and the merged mid-surfac
 
 ## `implicit_geometry_kernel.blade.cut_layers`
 
-Layer extents on a section cut: the layer keys and thicknesses of each wall segment (decision 0028). Module, 360 lines, [source](../../../src/implicit_geometry_kernel/blade/cut_layers.py).
+Layer extents on a section cut: the layer keys and thicknesses of each wall segment (decision 0028). Module, 373 lines, [source](../../../src/implicit_geometry_kernel/blade/cut_layers.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -231,12 +231,16 @@ Geometric section integrals at one station (deprecated: use `SectionCut.integral
 
 ## `implicit_geometry_kernel.blade.hosts`
 
-Host widths and metric band edges (decision 0031). Module, 115 lines, [source](../../../src/implicit_geometry_kernel/blade/hosts.py).
+Host widths and metric band edges (decision 0031). Module, 202 lines, [source](../../../src/implicit_geometry_kernel/blade/hosts.py).
 
 | Name | Kind | Summary |
 |---|---|---|
 | `host_width` | function | Arc length in metres of the shell-graph run `host` at each span `z`. |
 | `resolve_insets` | function | `bands` with every `Inset` end resolved at `zs`. |
+| `region_of` | function | The region a partition is a piece of: `spar_cap_suction_surface` for `spar_cap_suction_surface:bay_0`. |
+| `piece_map` | function | `(a, b)` with `t_region = a + b * t_piece` for `piece` among `runs`, or `None` if it is not there. |
+| `extents_on` | function | The extents that reach partition `name`, each with `(a, b)`: its own `t` is `a + b * t` of the partition. |
+| `check_rule_on_piece` | function | Raise if `extent`, hosted on a region, has a fibre rule that cannot be read on the region's `piece`. |
 
 ## `implicit_geometry_kernel.blade.joints`
 
@@ -281,7 +285,7 @@ Spanwise blade geometry: the implicit section geometry lofted between stations. 
 
 ## `implicit_geometry_kernel.blade.loft.loft_cut`
 
-Interpolate, OML polyline and section_at for BladeGeometry. Module, 682 lines, [source](../../../src/implicit_geometry_kernel/blade/loft/loft_cut.py).
+Interpolate, OML polyline and section_at for BladeGeometry. Module, 684 lines, [source](../../../src/implicit_geometry_kernel/blade/loft/loft_cut.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -603,7 +607,7 @@ The shell skeleton: tagged curves where partitions and members meet (decision 00
 
 ## `implicit_geometry_kernel.blade.solid_regions`
 
-The exact solid regions of a section cut, keyed by shell-graph partition (decision 0032, 0040). Module, 442 lines, [source](../../../src/implicit_geometry_kernel/blade/solid_regions.py).
+The exact solid regions of a section cut, keyed by shell-graph partition (decision 0032, 0040). Module, 509 lines, [source](../../../src/implicit_geometry_kernel/blade/solid_regions.py).
 
 | Name | Kind | Summary |
 |---|---|---|

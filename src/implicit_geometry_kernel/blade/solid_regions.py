@@ -295,13 +295,70 @@ def constructive_polygons(cut: Any) -> dict[str, Any]:
     ValueError
         The cut has no section host to build the constructive polygons from.
     """
+    if getattr(cut, "host", None) is None:
+        raise ValueError("solid_regions needs a cut with its section host (BladeGeometry.section_at)")
+    return {k: _to_blade(cut, v) for k, v in _chord_polygons(cut).items()}
+
+
+def _chord_polygons(cut: Any) -> dict[str, Any]:
     from implicit_geometry_kernel.section.boundary.cores import emit_constructive_polygons
 
-    host = getattr(cut, "host", None)
-    if host is None:
-        raise ValueError("solid_regions needs a cut with its section host (BladeGeometry.section_at)")
-    return {str(k): _to_blade(cut, v) for k, v in emit_constructive_polygons(host, chord_frame=True).items()
+    return {str(k): v for k, v in emit_constructive_polygons(cut.host, chord_frame=True).items()
             if not is_residual_label(str(k))}
+
+
+#: How far the regions' areas may be from tiling the section, as a fraction of the
+#: section's material: each region may drop parts below the coincidence tolerance times
+#: the wall's area (round-off slivers of the overlays), so the sum over the regions holds
+#: to a few hundred of those, and no further.
+REGION_TILING_RTOL: float = 1.0e3 * DEFAULT_TOLERANCES.coincident
+
+
+def _box(geom: Any) -> tuple[float, float, float, float]:
+    xy = np.vstack([np.asarray(p.exterior.coords, float)[:, :2] for p in _parts(geom)])
+    return float(xy[:, 0].min()), float(xy[:, 1].min()), float(xy[:, 0].max()), float(xy[:, 1].max())
+
+
+def _tiling(regions: Any, chord: dict[str, Any], scale: float) -> tuple[float, list[tuple[str, str, float]], float]:
+    """The regions' summed area, the area each pair of them shares, and the source polygons' area.
+
+    The union's area is the sum less the shared areas. They are taken pair by pair with
+    the checked intersection of ``geos.lib``, not from one union of all the regions: GEOS
+    has returned a union short of a web that shares one edge with a core (BG-225), and a
+    union has no identity to check it by.
+    """
+    total = float(sum(_area(r.polygon) for r in regions))
+    boxes = [_box(r.polygon) for r in regions]
+    shared = []
+    for i, a in enumerate(regions):
+        for j in range(i + 1, len(regions)):
+            p, q = boxes[i], boxes[j]
+            if p[0] > q[2] or q[0] > p[2] or p[1] > q[3] or q[1] > p[3]:
+                continue
+            both = _area(OPS.intersection(a.polygon, regions[j].polygon))
+            if both > 0.0:
+                shared.append((a.name, regions[j].name, both))
+    # the ring formula on the chord-frame polygons, before the move to the blade frame
+    # and the split among the walls: no overlay of this module stands between
+    source = float(sum(_area(p) for p in chord.values())) / (scale * scale)
+    return total, shared, source
+
+
+def _check_tiling(cut: Any, regions: Any, chord: dict[str, Any]) -> None:
+    total, shared, source = _tiling(regions, chord, float(getattr(cut, "scale", 1.0) or 1.0))
+    slack = REGION_TILING_RTOL * max(total, source)
+    twice = float(sum(both for _a, _b, both in shared))
+    if twice > slack:
+        a_name, b_name, both = max(shared, key=lambda q: q[2])
+        raise ValueError(
+            f"the section's solid regions overlap: their areas sum to {total:.6e} m2 and their union has "
+            f"{total - twice:.6e} m2; {a_name!r} and {b_name!r} share {both:.3e} m2. Report it with the GEOS "
+            "version (implicit_geometry_kernel.geos.lib.geos_version())")
+    if abs(total - source) > slack:
+        raise ValueError(
+            f"the section's solid regions do not hold the section's material: their areas sum to {total:.6e} m2 "
+            f"and the constructive polygons they are cut from have {source:.6e} m2. Report it with the GEOS "
+            "version (implicit_geometry_kernel.geos.lib.geos_version())")
 
 
 def solid_regions(cut: Any) -> tuple[SolidRegion, ...]:
@@ -316,7 +373,8 @@ def solid_regions(cut: Any) -> tuple[SolidRegion, ...]:
     Raises
     ------
     ValueError
-        The cut has no section host to build the constructive polygons from.
+        The cut has no section host to build the constructive polygons from, or a wall
+        of the shell graph longer than the bands' reach ends up without a region (BG-225).
     """
     polys = constructive_polygons(cut)
     graph = cut.shell_graph()
@@ -415,6 +473,14 @@ def solid_regions(cut: Any) -> tuple[SolidRegion, ...]:
         # a part below the floor is an overlay's round-off sliver: drop it (the tiling
         # holds to the floor: the coincidence tolerance times the wall's area)
         parts = [q for q in _parts(pieces[r.name]) if _area(q) > floor]
+        if not parts and r.name in ends and float(sum(r.layer_thicknesses_m) or r.thickness) > 0.0 \
+                and float(np.linalg.norm(np.diff(np.asarray(r.points, float)[:, :2], axis=0), axis=1).sum()) > reach:
+            # a wall of the graph without its material: an overlay went wrong, and the
+            # material has gone to a neighbour, so the areas still add up (BG-225)
+            raise ValueError(
+                f"the section's solid regions leave the wall {r.name!r} of the shell graph without a region: "
+                "its material was given to another wall. Report it with the GEOS version "
+                "(implicit_geometry_kernel.geos.lib.geos_version())")
         if parts:
             out.append(SolidRegion(r.name, r.kind, tuple(r.layers),
                                    _despike(parts[0] if len(parts) == 1 else MultiPolygon(parts)),
@@ -427,6 +493,7 @@ def solid_regions(cut: Any) -> tuple[SolidRegion, ...]:
         kind = run.kind if run is not None else label.rstrip("0123456789").rstrip("_")
         layers = tuple(run.layers) if run is not None else (label,)
         out.append(SolidRegion(label, kind, layers, _despike(poly)))
+    _check_tiling(cut, tuple(out), _chord_polygons(cut))
     return tuple(out)
 
 

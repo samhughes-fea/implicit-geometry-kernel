@@ -141,7 +141,7 @@ entries are from a retired repo-root log.
 | [BG-123](#bg-123) | windIO layer extents stop at the last positive thickness sample, leaving tip webs without a layup | **Open** (#281) |
 | [BG-124](#bg-124) | A windIO round-trip test failed when its two `write_windio` calls straddled a second | **Fixed** |
 | [BG-125](#bg-125) | A cut copied with `dataclasses.replace` lost its trailing-edge treatment and wall reference | **Fixed** |
-| [BG-128](#bg-128) | The shell mesh has no bound on element size against `h`: thin columns on every gallery layout, two layouts do not build | **Open** |
+| [BG-128](#bg-128) | The shell mesh has no bound on element size against `h`: thin columns on every gallery layout, two layouts do not build | **Fixed** |
 | [BG-129](#bg-129) | A key crossing found again nanometres from a row gave the shell mesh tens of thousands of rows | **Fixed** |
 | [BG-130](#bg-130) | A windIO layer whose start passes its end along the span was placed round the rest of the loop | **Fixed** |
 | [BG-131](#bg-131) | A windIO layer wrapped from arc 1 left a sliver extent on the pressure side of the trailing edge | **Fixed** |
@@ -214,14 +214,22 @@ entries are from a retired repo-root log.
 | [BG-209](#bg-209) | A strip too narrow for elements of its own lost its wall and layers in the shell mesh | **Fixed** |
 | [BG-211](#bg-211) | A partition edge on the start of the skin loop is no mesh line, and elements across it lost the other partition's layers | **Fixed** |
 | [BG-214](#bg-214) | A layer's side edges were measured at one row only in the bay before its partition ends | **Fixed** |
-| [BG-216](#bg-216) | Two band window ends a hair apart along the span make a mesh bay of no length | **Open** (#601) |
-| [BG-218](#bg-218) | A one-column skin panel passes the longest edge of the sizing contract by 1 % | **Open** (#602) |
+| [BG-216](#bg-216) | Two band window ends a hair apart along the span make a mesh bay of no length | Fixed (#625) |
+| [BG-218](#bg-218) | A slanted edge beside the trailing-edge closure passes the longest edge of the sizing contract by 1 % | Fixed (#625) |
 | [BG-219](#bg-219) | `cap_id="between_webs"` built placeholder spar caps without a word when it found no cap | **Fixed** (#608) |
 | [BG-213](#bg-213) | A section's regions give part of one trailing-edge skin to the other where the skin curves across the tip's column | **Fixed** |
 | [BG-226](#bg-226) | A windIO width beside a blunt trailing edge was measured from the middle of the base | **Fixed** |
 | [BG-227](#bg-227) | A windIO layer was carried past the ends of its thickness table to the root and the tip | **Fixed** |
 | [BG-220](#bg-220) | The section solid mesh returned core triangles that are inside out, with no error | **Fixed** |
 | [BG-222](#bg-222) | The section solid mesh leaves a thin slit between a core and the skin beside the trailing-edge closure | **Open** (#613) |
+| [BG-229](#bg-229) | The section solid mesh gives a web rows of no width where the line of its junction stands beside one of its row lines | **Fixed** |
+| [BG-232](#bg-232) | The section solid mesh reports no fibre angle for a layer with a fibre rule | **Open** |
+| [BG-224](#bg-224) | Span window ends are added after the regular rows, so the bays beside them are not graded | Fixed (#625) |
+| [BG-234](#bg-234) | An outline step at a layer's end is resolved inside one short bay of the shell mesh | Fixed (#625) |
+| [BG-236](#bg-236) | The shell mesh's chordwise edge size is not graded along the span | Fixed (#625) |
+| [BG-239](#bg-239) | A layer hosted on a spar cap does not reach the cap's elements where a web's foot splits the cap | Fixed (#627) |
+| [BG-225](#bg-225) | A section's regions lose a wall on GEOS 3.12.1, where an overlay of two touching polygons comes back empty | **Fixed** (#610, #617) |
+| [BG-230](#bg-230) | `shell_mesh` fails on a blade from sampled sections, whose loft returned a plain tuple without the side curves | **Fixed** (#617) |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
 cylinder cluster, pressure-skin holes, ParaView RGB, IEA 15 wrap, IEA 3.4
@@ -3260,9 +3268,12 @@ where the aft web starts, and rows beside a short bay are graded two to one (R9.
 all eighteen layouts build and none has a quad with scaled Jacobian under 0.36.
 Narrow members (#488): the thin quads left were webs 3 to 13 mm tall near their ends and the strips beside
 their feet, which are the geometry; the contract judges them against the member's own size (decision 0052),
-and every layout meets it.
+and every layout meets it. The catalogue (BG-166 to BG-169): the contract runs over its
+feasible layouts, at three sizes and with given stations too, and the four faults that showed are fixed.
 
-**Status.** Open.
+**Status.** Fixed. The list of recorded failures is gone, and
+`test_the_gallery_meets_the_sizing_contract` and `test_the_catalogue_meets_the_sizing_contract`
+hold the bound.
 
 ## BG-129
 
@@ -4110,6 +4121,9 @@ Where a cap takes the skin's place at the end of the trailing-edge closure the l
 held on the one that begins.
 So is any boundary that stays where it is: at the leading edge, when the caps
 reach it (2D-F-PA-10R at $h$ = 0.08 m).
+A line stands on the foot only where it comes to it slowly enough at both of the stations beside
+it: at the row where a web starts the section can change at once, and a line drawn onto the foot
+there leaned 116 mm across a bay of 112 mm (5C-CN-PA-0R at $h$ = 0.12 m).
 
 **Test.** `tests/mesh/test_shell_partition_lines.py::test_a_cap_edge_keeps_its_place_over_a_long_bay`,
 and `tests/mesh/test_track_boundaries.py` for the two rules alone.
@@ -4128,6 +4142,10 @@ start had met it, the strip to the next line, 140 mm away, was still given their
 millimetres, and that line met the start too.
 
 **Fix.** Once a line has met the start, the strips on its two sides are measured each on its own.
+Four layouts with a cap pad per web had the same fault from another cause at $h$ = 0.08 m: in the
+rows between two stretches with a closure, the strips of the nearest one were shut, so a strip that
+only the root's closure covers opened by 150 mm in one bay half-way. Such a row now shuts only the
+strips both closures have.
 
 **Test.** `tests/mesh/test_shell_count_transitions.py::test_the_strip_across_the_ring_start_is_as_wide_as_the_lines_that_are_left`.
 
@@ -5009,25 +5027,36 @@ bay a micrometre long between two rows: its elements have no area and some fold.
 differ after rounding to 1e-9 m. `stations._share_rows` joins only observed events (web ends and
 closure contacts found by bisection); an authored end is a row exactly (decision 0052, rule 3).
 
-**Fix.** Not yet. Join authored span rows closer than the tolerance with a `clamp` event, or refuse
-them with a message that names the two bands.
+**Fix.** `stations._window_rows` places the window ends root to tip: an end closer than
+`Tolerances.mesh_line` times the target edge to a row already there (a station, a rib, an end placed
+before it) stands on that row, with a `clamp` event that gives the distance (decision 0052, rule 3;
+R9.26). The mesher keeps the row of each end, so a band's lines begin and end on it.
 
-**Status.** Open (#601).
+**Regression test.** `tests/mesh/test_shell_event_rows.py::test_window_ends_a_hair_apart_stand_on_one_row_and_say_so`
+and `::test_a_mesh_with_window_ends_a_hair_apart_has_one_row_there`.
+
+**Status.** Fixed (#625, closes #601).
 
 ## BG-218
 
 **Symptom.** On the layout 5C-CN-PA-0R at $h$ = 0.12 m two quads have an edge of 0.182 m, against
-the sizing contract's longest edge of $1.5\,h$ = 0.18 m. They are in the skin panel aft of the last
-cap on each side, one column wide: 0.170 m at one row and 0.182 m at the next.
+the sizing contract's longest edge of $1.5\,h$ = 0.18 m. They are in the skin beside the
+trailing-edge closure on each side, in the bay where the fifth web ends.
 
-**Root cause.** A segment keeps its column count while its width grows by the count's slack
-(`_COUNT_SLACK`), so that counts do not flicker along the span. Nothing ties the slack to the
-contract's longest edge.
+**Root cause.** As first logged, the count's slack (`_COUNT_SLACK`) on a one-column panel: that was
+wrong. No segment is wider than its count allows at any row. The edge is a slanted one: in that bay
+the closure's edge on the skin moved 0.12 m round the section between two rows 0.11 m apart: at the
+row where the web ends the line was put on the web's foot, which it is near on that row only, and the
+quads beside the moving line leaned with it.
 
-**Fix.** Not yet. Bound the slack by the longest edge, and survey the catalogue for what it changes.
-The whole-catalogue survey finds the case; the test tier meshes one key of each layout and does not.
+**Fix.** `_ends_on_feet` puts a line on a foot only where it is near it from both sides along the
+span (with `_collapse_closure`, the changes that cured the 80 mm cases of the four- and five-web
+layouts). The bay is plain quads, its longest edge 0.116 m. Over the catalogue of 360 cases no case
+passes the longest edge; the largest is 1.49 times $h$.
 
-**Status.** Open (#602).
+**Regression test.** `tests/mesh/test_shell_sizing_contract.py::test_the_contract_holds_where_the_closure_narrows_as_the_aft_web_ends`.
+
+**Status.** Fixed (#625, closes #602).
 
 ## BG-219
 
@@ -5135,3 +5164,224 @@ Gauss points (Limit 11); it does not check that every edge inside the section is
 elements, or an element's corners.
 
 **Status.** Open (#613).
+
+## BG-229
+
+**Symptom.** `section_solid_mesh` with `rows_per_layer=2` or `3` refused many box spars whose
+caps end at the webs' mid-lines: "75 elements of the section solid mesh are inside out", all
+in a web, with Jacobians of the order of -1e-19. On a NACA 0024 box spar with 3 mm skins,
+8 mm caps and a 2 mm web of four plies, the first ply varied by up to 0.1 mm, none of 41
+sections was refused with one row a ply, 18 with two and 23 with three. Before the check of
+BG-220 the same meshes were returned, with web elements of no width and no error. Found by a
+consumer moving its section tests onto this mesh (#620).
+
+**Root cause.** Under a thick wall the column of a web's junction with the loop passes
+beside the web's mid-line (BG-121), here 0.2 mm from it. In `_Mesher._webs` the junction is
+a row line of the web: the mid-line where the web has a row line there, else a line of its
+own through the junction's column. Two cases were not seen. (1) The junction's own line
+stood within the merge distance of one of the web's row lines (16 um, with two rows a ply and
+a first ply 20 um thin): the two lines' feet are then one column of the loop, and the row
+between them has no width at the foot. (2) The web has a row line on its mid-line and another
+between the mid-line and the junction's column (three rows a ply): the mid-line's foot was
+put on the junction's column, past the foot of the line beside it, and the two crossed.
+Row lines equal to rounding were not the cause: they are dropped where they are equal.
+
+**Fix.** A junction's line within the merge distance of one of the web's own, or with its
+foot on the loop within that distance of the other's foot, is that line: the two are meshed
+once and the web keeps its count of lines. (The feet can be nearer than the lines: with a
+first ply 10 um thin the lines stand 21 um apart and their feet within 20 um.) The mid-line's foot goes onto
+the junction's column only while no other row line stands between the two or within the
+merge distance past it, by its place or by its foot; else the junction has its own line. Sections that built before are
+unchanged.
+
+**Test.** `tests/mesh/test_section_solid_mesh.py::test_a_webs_junction_line_beside_one_of_its_row_lines_leaves_no_row_without_width_bg229`.
+
+**Status.** Fixed (#621).
+
+## BG-232
+
+**Symptom.** `mesh.section_solid_mesh(extents=)` takes layers with a fibre rule
+(`LayerExtent.fibre`) and reports no angle for them, with no warning. `ShellMesh.layer_angles`
+and `CutLayerAssignment.layer_angles` do report it (decision 0051), so a solid section and a
+shell model of one blade can have different fibres: a reader of the solid mesh has only the
+laminate's own angle. Found by a consumer whose section analysis reads this mesh. On a
+NACA 0024 box spar (`2D-F-LC-0R`, 1 m chord) with 8 mm caps on a rule 30 degrees off the
+span and a laminate at 0 degrees, it reported an axial stiffness 2.7 times and a flapwise
+bending stiffness 3.3 times those with the rule applied.
+
+**Root cause.** Not a fault of a formula: the section solid mesh was built before fibre rules
+and was never given the field. `mesh/solid/` has no call of `blade.fibre_rules.fibre_rule_angles`;
+`SectionSolidMesh.fibre_directions` turns an angle the caller already has.
+
+**Fix.** Intended: a fibre angle per wall element, in radians in the element's own wall
+frame, NaN where the layer has no rule, from `fibre_rule_angles` at the element's place on its
+layer's host; a stated owner for the angle in the trailing-edge bond and in a column where
+the stack changes; the angle agreeing with the section cut's at the same places. Until then a
+reader takes the angle from `CutLayerAssignment.layer_angles` of the same cut.
+
+**Status.** Open.
+
+## BG-224
+
+**Symptom.** With `sub_partitions` that have span windows, a window end between two regular rows
+cuts a bay in two after the rows are placed. The shorter piece can be between 0.1 and 0.5 times the
+target edge while the bays beside it keep their length, so neighbouring bays differ by several times,
+against the 2 to 1 of decision 0052, rule 4. On blades with many layer extents there are a handful to
+a few tens of such bays; none of their elements is folded and none has a scaled Jacobian under 0.2.
+No such bay stands beside a rib, which is placed before the regular rows.
+
+**Root cause.** `_partition_mesh` calls `mesh_stations` without the bands and adds the window ends
+afterwards (`stations._window_rows`), so `stations._fill_gaps` never grades the rows beside them.
+
+**Fix.** The window ends are rows before the regular rows are filled in
+(`stations._rows_with_windows`, `_graded_stations`): they are anchors of `_fill_gaps` beside the
+loft's stations, the ribs and the observed events, so the bays beside them are graded 2 to 1 as
+beside any other event. A window end within reach of a row still stands on it (BG-216).
+
+**Test.** `tests/mesh/test_shell_event_rows.py::test_a_window_end_between_two_rows_has_graded_bays_beside_it`.
+
+**Status.** Fixed (#625, closes #612).
+
+## BG-234
+
+**Symptom.** Where a layer's span window ended between two regular rows, the row at the end stood a
+fraction of the target edge from its neighbour (BG-224). On a blade whose outline steps sideways at
+such an end (a skin thickness step moves the trailing edge's meeting line), the whole step was
+resolved inside that short bay: every skin quad of the bay was sheared, with corners tens of degrees
+off square, and neighbouring elements differed in area by an order of magnitude. A mesh near a tip
+with several ply ends was not smooth.
+
+**Root cause.** That of BG-224: the window ends were added after the regular rows, so a bay that
+carries a change of outline could be far shorter than the change is wide.
+
+**Fix.** With BG-224: the window ends are rows before the regular rows are filled in.
+
+**Test.** The test of BG-224.
+
+**Status.** Fixed (#625, closes #622).
+
+## BG-236
+
+**Symptom.** The chordwise edge size followed each row's own section (the sagitta rule and the
+grading round the ring), with nothing tying one row's size to the next. Where the curvature of a
+part of the outline falls below the rule's floor between two rows (a trailing-edge panel that
+flattens along the span), the refinement was on one row and gone on the next: the panel's column
+count dropped by several in one bay, and that bay's quads were skewed by up to about 45 degrees off
+square across the whole panel.
+
+**Root cause.** The size field was graded round the ring (R9.6) but not along the span.
+
+**Fix.** The edge a row asks for is capped by its neighbours' edge plus the grading times the span
+between them (`partition_mesh._grade_edges_along_span`, `_StationLoop.cap_along_span`), so a
+refinement fades over several bays. A change of count that then falls in a bay shorter than three
+quarters of the segment's edge, where the transition pattern is flat, is made in the first longer
+bay on the side of the smaller count (`_change_in_long_bays`).
+
+**Test.** `tests/mesh/test_shell_event_rows.py::test_the_edge_size_grows_along_the_span_no_faster_than_the_grading`
+and `::test_a_change_of_count_is_moved_out_of_a_bay_too_short_for_its_pattern`.
+
+**Status.** Fixed (#625, closes #623).
+
+## BG-239
+
+**Symptom.** A layer extent hosted on a spar cap did not reach the cap's shell elements at the
+stations where a web's foot falls inside the cap. The mesher's section graph splits the cap's
+partition there into pieces named `<cap>:<piece>`, and the elements of the pieces kept the default
+wall layers and none of the extents: a consumer that binds plies to the extents found cap elements
+without plies. On a blade whose cap end crosses a web's foot near the root it is one bay of
+elements.
+
+**Root cause.** `assign_layer_extents` matched an extent's host to the element's partition by its
+exact name, and so did the section's layer report (`blade/cut_layers.py`).
+
+**Fix.** A layer hosted on a region covers the region's pieces (`blade.hosts.piece_map`,
+`extents_on`, R9.43): the piece's `t` is mapped onto the region's by the pieces' arc lengths at the
+station, so a partial range, and one that crosses from one piece to the next, covers the right
+part, at the covered share of the elements an edge crosses. A layer given on a piece itself stands
+for that layer there, so it is not counted twice. No mesh changes.
+
+**Test.** `tests/blade/test_host_pieces.py`.
+
+**Status.** Fixed (#627, closes #626).
+## BG-225
+
+**Symptom.** With GEOS 3.12.1, the system library of Ubuntu 24.04, `SectionCut.solid_regions`
+returned one leading-edge skin region of twice its area and none for the other, on one cut of a
+two-station NACA 0024 blade (`z` = 1.5 m exactly; a tenth of a millimetre either side was right).
+`section_solid_mesh` raised on its region area check; before that check the mesh and the regions
+disagreed without a word. With GEOS 3.11, 3.13 and 3.14.1 (the Shapely 2.2.0 wheel, which the
+repository's tests loaded) the cut was right. A consumer's test found it.
+
+**Root cause.** The regions take a spar cap out of each wall piece that does not hold it with a
+polygon difference. For this cut the skin piece and the cap touch along an edge, and GEOS 3.12.1
+returns an empty polygon for the difference, and an intersection of $1.9\times10^{-5}$ m$^2$
+where the two share none. Both inputs are valid and GEOS reports no error; inputs one unit in
+the last place away give the right result, and so does the same call on a precision grid. The
+emptied piece went to the nearest wall as left-over material, so the tiling still added up.
+Nothing checked an overlay's result, nothing checked that every wall of the graph has a region,
+and the tests ran on one GEOS version.
+
+**Second form.** On the same GEOS a sandwich core of a published blade kept a strip of the spar
+cap beside it, so both regions counted the strip. No overlay was wrong there. The core's ring
+runs two whiskers of no width round the cap's pocket (along the skin and down a web face), and
+on GEOS 3.12.1 its vertices fell so that the ring crossed itself at round-off once moved to the
+blade frame. `ensure_polygon` repaired it with GEOS's default `MakeValid`, which rebuilds the
+polygons from the noded linework and so filled the pocket: the repair added the cap's strip to
+the core, on any GEOS given those vertices. The repair recorded the area before and after, and
+nothing compared them; nothing checked that the regions do not overlap.
+
+**Third form.** The check on the regions then found a catalogue section where GEOS 3.12.1 and
+3.14.1 alike return the whole web as the intersection of a web and the core beside it, and
+nothing as the difference. The two share one edge, with one end a unit in the last place apart.
+Wrong together, the two results add up to the web, so the area identity holds; one union of all
+the regions came back short of the web as well. The regions themselves were right there.
+
+**Fourth form, in the golden numbers.** With the checks in, nine catalogue sections (the aft
+core of three layouts with a central box) moved by $1.7\times10^{-6}$ m$^2$, $2.8\times10^{-4}$
+of that core. GEOS 3.14.1 drops a sliver from the core's intersection with its chord band, a box
+$10^9$ m long: the intersection and the difference miss that much of the operand. A clip of the
+same polygon by the band's edge, written out by hand, agrees with the redone result to
+$10^{-11}$, so the stored golden numbers were the wrong ones and are updated.
+
+**Fix.** Every difference and intersection through the GEOS binding is checked by its area
+identity, $A(a \setminus b) + A(a \cap b) = A(a)$, to the coincidence tolerance
+(`geos.lib.OVERLAY_AREA_RTOL`). One that fails is redone with snap rounding on a grid of
+$10^{-12}$ of the first operand's boundary length (`OVERLAY_REDO_GRID`) and recorded as a `clamp`
+event; one that still fails raises. Beside the identity, an inner point of every part of the
+intersection must lie in both operands and of every part of the difference in the first alone
+(GEOS's point on surface and point location, not the overlay's code), which catches the two
+being wrong together. `solid_regions` raises when a wall of the shell graph longer
+than the bands' reach has no region. `geos.lib.make_valid` compares the repaired area with the
+input's, and where they differ repairs ring by ring instead (GEOS's structure method), which
+keeps each ring's own inside, with a `clamp` event; a ring that truly crosses itself keeps the
+default repair. `solid_regions` then checks the whole section: the regions' areas must sum to
+the area of their union (the sum less what each pair shares, by the checked intersection, since
+a union has no identity to check it by), and to the area of the chord-frame constructive polygons they are cut
+from (the ring formula, with no overlay of the regions in between), both to
+`REGION_TILING_RTOL`, and it raises otherwise. The library search order is now the same on
+every platform (`GEOS_LIBRARY_PATH`, conda, the Shapely wheel, the system loader last), and a
+`GEOS_LIBRARY_PATH` that cannot be loaded is an error. A CI job runs the geometry tests of the fast tier on the
+distribution's GEOS. Tests: `tests/geos/test_checked_overlay.py` (the pair of polygons, the redo
+and its event, the cut and its mesh, the missing wall, a synthetic core with whiskers round a
+cap's pocket, overlapping and short regions, the load order).
+
+**Status.** Fixed (#610, #617).
+
+## BG-230
+
+**Symptom.** `shell_mesh` raised `AttributeError: 'tuple' object has no attribute 'sides'` on any
+blade made with `BladeGeometry.from_section`. Release 0.9.18 meshed the same blade. A consumer
+found it on main, before any release held the fault.
+
+**Root cause.** The fix of BG-184 gave the loft's interpolation each side's own samples, as an
+attribute `sides` on the tuple `interpolate_many` returns, and the shell mesher's leading- and
+trailing-edge points read that attribute. Two branches of `interpolate_many` still returned a
+plain tuple: the loft of a blade from sampled sections, and an empty list of heights. No test
+shell-meshed a blade from sampled sections.
+
+**Fix.** Both branches return the same record as a station loft (`ManySurfaces`), with both
+sides on the shared `x`, so a reader of `sides` has one case. Test:
+`tests/test_section_callable.py::test_a_blade_from_sampled_sections_meshes_and_cuts` (a shell mesh
+and a section's regions, with and without webs).
+
+**Status.** Fixed (#617).

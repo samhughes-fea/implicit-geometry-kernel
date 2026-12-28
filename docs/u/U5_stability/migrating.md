@@ -213,6 +213,18 @@ The five old names of the thin-wall integrals warn until 0.9.19:
 | `GeometricIntegrals`, `blade.JetIntegrals`, `integration.ThinWallTensors` | `integration.ThinWallIntegrals` |
 | `integration.thin_wall_tensors(...)` | `integration.thin_wall_integrals(midline, thickness)` |
 
+## 0.9.17 to 0.9.18: the shell mesh's element size
+
+Expect about half the elements at the same `h` as in 0.9.17. `h` is now the target
+edge (decision 0052): 0.9.17 halved most span bays and gave every strip between two
+mesh lines the largest column count any station needed, so its typical edge was near
+`h / 2`. Halve `h` to get the old density.
+
+Column counts now follow each strip's width along the span, and where a count changes
+the bay holds a pattern of skewed quads. For one count per strip along the whole span,
+as before, call `column_shell_mesh(geo, h=h, counts="span")`: no bay has a count
+change, and the columns thin where a strip narrows.
+
 ## 0.9.17 to 0.9.18: reading spar caps from windIO
 
 | 0.9.17 | 0.9.18 |

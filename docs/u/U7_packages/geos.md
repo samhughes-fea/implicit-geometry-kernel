@@ -20,8 +20,11 @@ it.
 
 ## Finding the library
 
-`geos.lib` looks for `libgeos_c` in this order: `GEOS_LIBRARY_PATH`, the active conda
-prefix, the system loader, then the copy bundled in an installed Shapely wheel. CI takes it from the
+`geos.lib` looks for `libgeos_c` in one fixed order, on every platform and whatever was
+imported before: the file `GEOS_LIBRARY_PATH` names (a path that cannot be loaded is an
+error), the active conda prefix, the copy bundled in an installed Shapely wheel, then the
+system loader. `geos.lib.library_path()` and `geos.lib.geos_version()` report what was
+loaded. CI takes it from the
 Shapely wheel; [installation](../U1_installation.md) lists the options. The
 validity check once always passed (fixed in 0.9.13; see the
 [changelog](../../../CHANGELOG.md)).

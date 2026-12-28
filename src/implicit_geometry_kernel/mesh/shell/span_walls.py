@@ -19,7 +19,7 @@ from implicit_geometry_kernel.mesh.shell.partition_mesh import shell_graph_at
 from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES
 
 #: One step of the span positions a section is cut at (``LoftGeometry._cut_key``).
-_CUT = 1e-9
+_CUT = DEFAULT_TOLERANCES.coincident
 
 
 def _cuts_beside(z: float) -> tuple[float, float]:

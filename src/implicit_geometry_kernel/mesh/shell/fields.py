@@ -907,7 +907,7 @@ def _strictly_both_sides(band, t: np.ndarray, z: np.ndarray, slack: tuple[Any, A
     """
     za, zb = band.z_range if band.z_range is not None else (-np.inf, np.inf)
     t0, t1 = band.t_window(np.clip(z, za, zb) if band.z_range is not None else z)
-    ztol = max(tol * max(1.0, float(np.max(np.abs(z)))), along * (1.0 + 1e-9))
+    ztol = max(tol * max(1.0, float(np.max(np.abs(z)))), along * (1.0 + DEFAULT_TOLERANCES.coincident))
     s0, s1 = slack
     inside = (t > t0 + s0 + tol) & (t < t1 - s1 - tol) & (z > za + ztol) & (z < zb - ztol)
     outside = (t < t0 - s0 - tol) | (t > t1 + s1 + tol) | (z < za - ztol) | (z > zb + ztol)
@@ -1215,7 +1215,7 @@ def _span_share(extent, nz: np.ndarray, reach: float) -> float | None:
     if z1 - z0 <= tol:
         return None
     ends = [float(c) for c in zr if z0 + tol < float(c) < z1 - tol]
-    if not ends or any(min(c - z0, z1 - c) > reach * (1.0 + 1e-9) for c in ends):
+    if not ends or any(min(c - z0, z1 - c) > reach * (1.0 + DEFAULT_TOLERANCES.coincident) for c in ends):
         return None
     return max(0.0, min(z1, float(zr[1])) - max(z0, float(zr[0]))) / (z1 - z0)
 

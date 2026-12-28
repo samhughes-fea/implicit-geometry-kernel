@@ -203,7 +203,7 @@ def _cut_row(z: float) -> float:
     outboard, where the wall is the one the bay has.
     """
     cut = round(float(z), 9)
-    return cut if cut >= float(z) else round(cut + 1e-9, 9)
+    return cut if cut >= float(z) else round(cut + DEFAULT_TOLERANCES.coincident, 9)
 
 
 def _window_rows(rows: Sequence[float], sub_partitions, s_at,

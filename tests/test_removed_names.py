@@ -172,3 +172,29 @@ def test_the_replacements_of_the_renamed_names_are_public():
     for package, names in new.items():
         door = importlib.import_module(f"implicit_geometry_kernel.{package}")
         assert set(names) <= set(door.__all__), package
+
+
+# The old names of the thin-wall integrals (plan row TW1, #462), deprecated in
+# 0.9.16, went in 0.9.19; integration.thin_wall_integrals and ThinWallIntegrals
+# replace them.
+THIN_WALL_NAMES = (
+    ("implicit_geometry_kernel", "geometric_integrals"),
+    ("implicit_geometry_kernel", "GeometricIntegrals"),
+    ("implicit_geometry_kernel.blade", "geometric_integrals"),
+    ("implicit_geometry_kernel.blade", "GeometricIntegrals"),
+    ("implicit_geometry_kernel.blade", "JetIntegrals"),
+    ("implicit_geometry_kernel.integration", "thin_wall_tensors"),
+    ("implicit_geometry_kernel.integration", "ThinWallTensors"),
+)
+
+
+@pytest.mark.parametrize(("module", "name"), THIN_WALL_NAMES)
+def test_an_old_name_of_the_thin_wall_integrals_is_gone(module, name):
+    package = importlib.import_module(module)
+    assert name not in package.__all__
+    assert not hasattr(package, name)
+
+
+def test_the_centre_line_sums_module_is_gone():
+    with pytest.raises(ModuleNotFoundError):
+        importlib.import_module("implicit_geometry_kernel.blade.geometric")

@@ -5,11 +5,11 @@
 
 Blades and wings: airfoils, spanwise stations, lofting and cut sections.
 
-62 modules, 21,330 lines, 447 public names. ↑ [Module map](../D11_module_map.md)
+61 modules, 21,239 lines, 445 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.blade`
 
-Blades and wings: airfoils, spanwise stations, lofting and cut sections. Package, 274 lines, [source](../../../src/implicit_geometry_kernel/blade/__init__.py).
+Blades and wings: airfoils, spanwise stations, lofting and cut sections. Package, 266 lines, [source](../../../src/implicit_geometry_kernel/blade/__init__.py).
 
 ## `implicit_geometry_kernel.blade.airfoil`
 
@@ -219,15 +219,6 @@ Sub-partitions at web feet: bond flanges, web feet and wedges (decision 0016). M
 | Name | Kind | Summary |
 |---|---|---|
 | `foot_sub_partitions` | function | Bands of `width` metres at every web foot (see the module docstring). |
-
-## `implicit_geometry_kernel.blade.geometric`
-
-Geometric section integrals at one station (deprecated: use `SectionCut.integrals()`). Module, 83 lines, [source](../../../src/implicit_geometry_kernel/blade/geometric.py).
-
-| Name | Kind | Summary |
-|---|---|---|
-| `GeometricIntegrals` | class | Wall area and second moments in the section frame (metres). |
-| `geometric_integrals` | function | Integrate every wall of a cut, caps on their own mid-line. |
 
 ## `implicit_geometry_kernel.blade.hosts`
 

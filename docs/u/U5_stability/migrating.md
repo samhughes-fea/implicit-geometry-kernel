@@ -199,13 +199,25 @@ raises a `ValueError`. Code that read `doc["outer_shape_bem"]` reads
 example 08's `load_windio` with its twist mirrored (BG-071); build it with
 `BladeGeometry.from_windio` instead.
 
+## 0.9.18 to 0.9.19: the old names of the thin-wall integrals are gone
+
+| Old | Use instead |
+|---|---|
+| `geometric_integrals(cut)`, `blade.geometric_integrals(cut)` | `SectionCut.integrals()` or `integration.thin_wall_integrals(cut)` |
+| `GeometricIntegrals`, `blade.JetIntegrals`, `integration.ThinWallTensors` | `integration.ThinWallIntegrals` |
+| `integration.thin_wall_tensors(...)` | `integration.thin_wall_integrals(midline, thickness)` |
+
+`thin_wall_integrals` keeps each wall's own bending (the `t^3/12` terms) that the old
+centre-line sums of `geometric_integrals` left out, so its second moments of a thick skin
+are a little larger (R7.24). The module `blade.geometric` is gone too.
+
 ## 0.9.17 to 0.9.18: the names deprecated in 0.9.15 are gone
 
 The old names in the two "0.9.14 to 0.9.15" tables below no longer import, and the
 `SECTION_GEOMETRY_*` environment variables are ignored. Run a program on 0.9.17 with
 `python -W error::DeprecationWarning` to find what it still uses.
 
-The five old names of the thin-wall integrals warn until 0.9.19:
+The five old names of the thin-wall integrals warned until 0.9.19, which removes them:
 
 | Old | Use instead |
 |---|---|

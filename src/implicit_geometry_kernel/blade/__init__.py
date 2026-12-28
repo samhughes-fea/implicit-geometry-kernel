@@ -1,6 +1,5 @@
 """Blades and wings: airfoils, spanwise stations, lofting and cut sections."""
 
-from implicit_geometry_kernel._deprecation import deprecated_exports
 from implicit_geometry_kernel.blade.airfoil import Airfoil
 from implicit_geometry_kernel.blade.concepts import (
     BladeConcept,
@@ -265,10 +264,3 @@ __all__ = [
     "wall_meta_from_cut",
 ]
 
-__deprecated__ = {
-    # old public name: (where it lives now, what to use instead); warns until 0.9.19
-    "GeometricIntegrals": ("implicit_geometry_kernel.blade.geometric:GeometricIntegrals", "integration.ThinWallIntegrals"),
-    "JetIntegrals": ("implicit_geometry_kernel.integration.boundary.thin_wall:ThinWallIntegrals", "integration.ThinWallIntegrals"),
-    "geometric_integrals": ("implicit_geometry_kernel.blade.geometric:geometric_integrals", "SectionCut.integrals() or integration.thin_wall_integrals(cut)"),
-}
-__getattr__ = deprecated_exports(__name__, __deprecated__, removed_in="0.9.19")

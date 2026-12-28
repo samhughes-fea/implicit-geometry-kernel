@@ -670,7 +670,7 @@ Backend `"green"` replaces steps 2 and 3:
 | (R7.11) | `integration.area.quadrature._accumulate_moments_vectorized`; `integration.area.moments._accumulate_cell` (hollow leaves) |
 | (R7.12) | `integration.area.soa._effective_refine_bands`, `_cells_need_refine_batch`; `integration.area.soa_build.build_shared_quadtree`; defaults in `section.properties.backend.quadtree_spec_for_airfoil` |
 | (R7.15)–(R7.17) | `integration.boundary.green.ClosedSpline`, `raw_moments`, `exact_second_moments`, `SecondMomentTensor` |
-| (R7.18) | `integration.boundary.green.thin_wall_tensors` (deprecated: the leading part of (R7.24)) |
+| (R7.18) | the leading part of (R7.24), in `integration.thin_wall_integrals` (`thin_wall_tensors` until 0.9.19) |
 | (R7.24), the measure | `_numeric.offset_measure`, `offset_moments`; also `PointRecord.band_area`, `SurfaceTensors.area_ratio`, `mesh.shell.node_records` |
 | (R7.24), (R7.25) | `integration.boundary.thin_wall.thin_wall_integrals`, `strip_integrals`, `as_strips`, `ThinWallIntegrals`; `SectionCut.integrals`, `SectionJet.integrals` |
 | (R7.19) | `sdf.analysis.sensitivity.shape_velocity`; `integration.boundary.green.moment_sensitivity`, `tensor_sensitivity` |

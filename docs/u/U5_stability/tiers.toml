@@ -207,15 +207,3 @@ structure = [
     "WallContribution", "WallThickness", "assemble",
 ]
 
-[internal.root]
-GeometricIntegrals = "integration.ThinWallIntegrals"
-geometric_integrals = "SectionCut.integrals() or integration.thin_wall_integrals(cut)"
-
-[internal.blade]
-GeometricIntegrals = "integration.ThinWallIntegrals"
-JetIntegrals = "integration.ThinWallIntegrals"
-geometric_integrals = "SectionCut.integrals() or integration.thin_wall_integrals(cut)"
-
-[internal.integration]
-ThinWallTensors = "integration.ThinWallIntegrals"
-thin_wall_tensors = "integration.thin_wall_integrals(midline, thickness)"

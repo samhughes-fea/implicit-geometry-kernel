@@ -5,11 +5,11 @@
 
 Area and moment integrals of 2-D regions, by two independent methods.
 
-18 modules, 3,461 lines, 75 public names. ↑ [Module map](../D11_module_map.md)
+18 modules, 3,401 lines, 73 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.integration`
 
-Area and moment integrals of 2-D regions, by two independent methods. Package, 99 lines, [source](../../../src/implicit_geometry_kernel/integration/__init__.py).
+Area and moment integrals of 2-D regions, by two independent methods. Package, 92 lines, [source](../../../src/implicit_geometry_kernel/integration/__init__.py).
 
 ## `implicit_geometry_kernel.integration.area`
 
@@ -119,7 +119,7 @@ Section integrals taken round the boundary (Green's theorem): one of the two met
 
 ## `implicit_geometry_kernel.integration.boundary.green`
 
-Exact area moments of regions bounded by smooth closed curves (Green's theorem). Module, 368 lines, [source](../../../src/implicit_geometry_kernel/integration/boundary/green.py).
+Exact area moments of regions bounded by smooth closed curves (Green's theorem). Module, 315 lines, [source](../../../src/implicit_geometry_kernel/integration/boundary/green.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -147,8 +147,6 @@ Exact area moments of regions bounded by smooth closed curves (Green's theorem).
 | `exact_second_moments` | function | Second-moment tensor of the region bounded by `loops` (outer anticlockwise, holes clockwise). |
 | `moment_sensitivity` | function | Derivative of `raw_moments` for a boundary moving with outward normal velocity `velocity`. |
 | `tensor_sensitivity` | function | Derivatives of area, centroid and the centroidal tensor from raw moments and their derivatives. |
-| `ThinWallTensors` | class | Thin-wall measures of a closed mid-line with wall thickness `t(s)`. |
-| `thin_wall_tensors` | function | Thin-wall tensors of a closed mid-line (anticlockwise) with thickness `thickness`. |
 
 ## `implicit_geometry_kernel.integration.boundary.offset_boundary`
 

@@ -5580,6 +5580,10 @@ column, and the two skins are parted by the medial axis of the two parts of the 
 (`_nearer_side`); a column's box cuts only the material joined to its own joint. All 132 meshes
 build and 126 have the section's areas within 0.7 mm2; the other six are within 2.1 mm2 (R14
 Limit 9). No stored reference value moves. The layered solid keeps the old closing (R14 Limit 9).
+On GEOS 3.12.1 the overlay left the two parts of one trailing skin with an end of their shared
+edge 2e-11 m apart, so the region had its right area but came back in two parts; 3.14.1 gave one.
+Two parts of one region that share an edge within the coincidence tolerance are now joined on it
+(`_rejoined`).
 
 **Test.** `tests/mesh/test_solid_blunt_base.py`.
 

@@ -15,6 +15,7 @@ from implicit_geometry_kernel import Airfoil, BladeGeometry, Station
 from implicit_geometry_kernel.blade import solid_regions
 from implicit_geometry_kernel.mesh import section_solid_mesh
 from implicit_geometry_kernel.mesh.solid.blunt import base_face
+from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES
 
 #: A mesh's area of a region may differ from the section's by this, m2: the round-off of the
 #: regions' overlays and the chord error of a quadratic edge on the outline (1 mm2 of
@@ -93,6 +94,24 @@ def test_a_low_base_leaves_each_trailing_skin_its_own_material_bg246():
         assert len(getattr(region.polygon, "geoms", [region.polygon])) == 1
     # the section is symmetric but for the base, which is one skin's
     assert abs(suction.area - pressure.area) <= 2.0 * base * skin
+
+
+def test_parts_that_share_an_edge_but_for_round_off_are_one_region_bg246():
+    """GEOS 3.12.1 left the two parts of a trailing skin with one end of their shared edge 2e-11 m apart.
+    Such parts are one; parts that meet at a point, or stand further apart than the tolerance, are not."""
+    from implicit_geometry_kernel.blade.solid_regions import _rejoined
+    from implicit_geometry_kernel.geos import Polygon
+
+    tol, off = DEFAULT_TOLERANCES.coincident, 2e-11
+    square = Polygon([(0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0)])
+    beside = [(1.0 + off, 0.0), (2.0, 0.0), (2.0, 1.0), (1.0, 1.0 + off)]
+    for ring in (beside, beside[::-1], beside[2:] + beside[:2]):
+        joined = _rejoined([square, Polygon(ring)], tol)
+        assert len(joined) == 1 and joined[0].area == pytest.approx(2.0, abs=off * 2.0)
+    at_a_point = Polygon([(1.0, 1.0), (2.0, 1.0), (2.0, 2.0), (1.0, 2.0)])
+    apart = Polygon([(1.0 + 1e-6, 0.0), (2.0, 0.0), (2.0, 1.0), (1.0 + 1e-6, 1.0)])
+    assert len(_rejoined([square, at_a_point], tol)) == 2
+    assert len(_rejoined([square, apart], tol)) == 2
 
 
 def test_base_face_finds_the_corners_and_the_last_disc():

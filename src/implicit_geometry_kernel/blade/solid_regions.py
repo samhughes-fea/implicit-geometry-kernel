@@ -145,6 +145,56 @@ def _despike(geom: Any, tol: float = DEFAULT_TOLERANCES.coincident) -> Any:
     return polys[0] if len(polys) == 1 else MultiPolygon(polys)
 
 
+def _rejoined(parts: list[Any], tol: float) -> list[Any]:
+    """The parts of one region, with two that share an edge but for round-off made one (BG-246).
+
+    A cut across a region and its union again can leave the two sides of the cut with ends a
+    round-off apart, on some GEOS versions and not on others (3.12.1 left 2e-11 m at a blunt
+    trailing edge where 3.14.1 left none). The parts then touch and no union joins them, so
+    one region comes back in two. Where an edge of one part and an edge of another run
+    between the same two points within ``tol``, those two vertices of the second are put on
+    the first's and the two are united. Nothing else moves, so the area changes by no more
+    than the shift times the edges that meet there: round-off. Parts that meet at one point only are left apart, and so are parts whose
+    union is still not one polygon.
+    """
+    parts = list(parts)
+    k = 0
+    while k < len(parts):
+        for m in range(k + 1, len(parts)):
+            one = _united_on_an_edge(parts[k], parts[m], tol)
+            if one is not None:
+                parts[k] = one
+                del parts[m]
+                break
+        else:
+            k += 1
+    return parts
+
+
+def _united_on_an_edge(a: Any, b: Any, tol: float) -> Any:
+    """``a`` and ``b`` as one polygon where an outer edge of each is the same within ``tol``, else ``None``."""
+    # each ring closed (a ring may or may not repeat its first point; an edge of no length matches none)
+    P, Q = (np.vstack([c[:, :2], c[:1, :2]]) for c in (np.asarray(g.exterior.coords, float) for g in (a, b)))
+    for p0, p1 in zip(P[:-1], P[1:]):
+        if np.linalg.norm(p1 - p0) <= tol:
+            continue
+        # the two rings run along the edge in opposite senses or, where one of them is turned the
+        # other way round, in the same
+        for start, end in ((p1, p0), (p0, p1)):
+            same = (np.linalg.norm(Q[:-1] - start, axis=1) <= tol) & (np.linalg.norm(Q[1:] - end, axis=1) <= tol)
+            if not same.any():
+                continue
+            j = int(np.argmax(same))
+            moved = Q.copy()
+            for old, to in ((Q[j], start), (Q[j + 1], end)):
+                moved[np.all(Q == old, axis=1)] = to
+            shell = [(float(x), float(y)) for x, y in moved]
+            one = _parts(unary_union([a, Polygon(shell, [list(h.coords) for h in b.interiors])]))
+            if len(one) == 1 and isinstance(one[0], Polygon):
+                return one[0]
+    return None
+
+
 def _area(geom: Any) -> float:
     return float(getattr(geom, "area", 0.0) or 0.0) if geom is not None else 0.0
 
@@ -609,7 +659,7 @@ def solid_regions(cut: Any) -> tuple[SolidRegion, ...]:
     for r in carriers:
         # a part below the floor is an overlay's round-off sliver: drop it (the tiling
         # holds to the floor: the coincidence tolerance times the wall's area)
-        parts = [q for q in _parts(pieces[r.name]) if _area(q) > floor]
+        parts = _rejoined([q for q in _parts(pieces[r.name]) if _area(q) > floor], seam)
         if not parts and r.name in ends and float(sum(r.layer_thicknesses_m) or r.thickness) > 0.0 \
                 and float(np.linalg.norm(np.diff(np.asarray(r.points, float)[:, :2], axis=0), axis=1).sum()) > reach:
             # a wall of the graph without its material: an overlay went wrong, and the

@@ -5,7 +5,7 @@
 
 The blade's conforming shell mesh, with its checks, fills and writers.
 
-67 modules, 24,729 lines, 290 public names. ↑ [Module map](../D11_module_map.md)
+68 modules, 24,854 lines, 291 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.mesh`
 
@@ -357,6 +357,14 @@ Geometric frames on a shell mesh: oriented normals, reference frames, directors,
 | `SeamReport` | class | Normal jump across one partition boundary of the skin. |
 | `check_seams` | function | Normal jumps across every skin partition boundary of a partition mesh. |
 
+## `implicit_geometry_kernel.mesh.shell.held_feet`
+
+Where a web is absent its foot's line is held on the side of a partition's edge it starts on (BG-247). Module, 122 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/held_feet.py).
+
+| Name | Kind | Summary |
+|---|---|---|
+| `settle_held_feet` | function | `(foot_lines, bounds)` with every held foot on one side of each boundary it meets (BG-247). |
+
 ## `implicit_geometry_kernel.mesh.shell.invariants`
 
 Hard invariants of a shell mesh: the pass/fail gate under the quality report. Module, 575 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/invariants.py).
@@ -406,7 +414,7 @@ Element orientation, crossed-triangle repair and welding for the shell mesh. Mod
 
 ## `implicit_geometry_kernel.mesh.shell.partition_mesh`
 
-The (t, z) partition mesher: a structured quad grid on every partition (decision 0015). Module, 2,619 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/partition_mesh.py).
+The (t, z) partition mesher: a structured quad grid on every partition (decision 0015). Module, 2,622 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/partition_mesh.py).
 
 | Name | Kind | Summary |
 |---|---|---|

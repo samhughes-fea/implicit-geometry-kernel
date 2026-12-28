@@ -69,6 +69,7 @@ from implicit_geometry_kernel.mesh.shell.close_lines import (
     _split_crossing_edges,
 )
 from implicit_geometry_kernel.mesh.shell.counts import solve_counts
+from implicit_geometry_kernel.mesh.shell.held_feet import settle_held_feet
 from implicit_geometry_kernel.mesh.shell.span_fairing import LEAN, Join, fair_strip, same_columns
 from implicit_geometry_kernel.mesh.shell.blocks import LOOP, BlockGraph, BlockMember, PartitionMeshError
 from implicit_geometry_kernel.mesh.shell.types import MeshRecipe, ShellMesh, SkeletonLine
@@ -1951,7 +1952,9 @@ def _partition_mesh(geo, *, h: float, zs: Sequence[float] | None, sub_partitions
         # With one count along the span the measure stays each station's own,
         # which the layered solid's columns are built on.
         _grade_edges_along_span(loops, z_list)
-    bounds = _track_boundaries(loops, feet, foot_lines, z_list)
+    # A held foot stands on the side of a boundary it starts on, so the boundary is one line (BG-247).
+    foot_lines, bounds = settle_held_feet(lambda at: _track_boundaries(loops, feet, at, z_list), feet, foot_lines,
+                                          [lp.length for lp in loops], z_list)
     on_feet = _ends_on_feet(loops, feet, foot_lines, bounds, z_list) if follow else [{} for _ in loops]
     real: list[dict] = []
     hints: list[dict] = []
